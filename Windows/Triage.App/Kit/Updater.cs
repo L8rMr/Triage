@@ -79,7 +79,8 @@ public sealed class Updater
             LastCheck = DateTime.Now; Store.Set("update.lastCheck", (double)DateTimeOffset.Now.ToUnixTimeSeconds());
             var mine = Installed;
             var built = File.GetLastWriteTime(Environment.ProcessPath ?? "");
-            var newer = mine == "local" ? LatestDate > built.AddMinutes(10) : sha.Length > 0 && !sha.StartsWith(mine) && !mine.StartsWith(sha);
+            // a different commit AND published after this copy was built (never "update" to an older build)
+            var newer = sha.Length > 0 && !sha.StartsWith(mine) && !mine.StartsWith(sha) && LatestDate > built.AddMinutes(-30);
             Set(newer && Download != null ? State.Available : State.UpToDate);
             if (Now == State.Available && auto && Automatic) await Install();
         }

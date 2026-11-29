@@ -77,7 +77,7 @@ public sealed class TriageApplication : Application
         ClipboardStore.Shared.Start();
         RuleStore.Shared.Start();
         RemoteServer.Shared.Start();
-        Updater.Shared.Start();
+        if (ShotsDir == null) Updater.Shared.Start();      // never self-update while CI is taking screenshots
         Hotkeys.Install();
         RemoteServer.Shared.PairingChanged += p => Dispatcher.BeginInvoke(() => ShowPairing(p));
         Theme.Changed += _ => Dispatcher.BeginInvoke(Look.Reload);
