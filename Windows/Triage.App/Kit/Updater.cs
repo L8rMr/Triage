@@ -64,26 +64,22 @@ public sealed class Updater
         try
         {
             using var h = Http();
-            var rel = JsonNode.Parse(await h.GetStringAsync($"https://api.github.com/repos/{Repo}/releases/tags/windows-latest"))!;
-            var sha = (string?)rel["target_commitish"] ?? "";
-            if (sha.Length < 40) sha = System.Text.RegularExpressions.Regex.Match((string?)rel["body"] ?? "", "[0-9a-f]{40}").Value;
+            // A plain download, not GitHub's API: no rate limit, no matter how often anyone checks.
+            var v = (await h.GetStringAsync($"https://github.com/{Repo}/releases/download/windows-latest/version.txt?t={DateTime.UtcNow.Ticks}")).Split('\n');
+            var sha = v[0].Trim();
             LatestSha = sha;
-            LatestDate = DateTime.TryParse((string?)rel["published_at"], out var d) ? d.ToLocalTime() : null;
-            Download = rel["assets"]?.AsArray().Select(a => (string?)a?["browser_download_url"]).FirstOrDefault(u => u != null && u.EndsWith(".exe"));
-            try
-            {
-                var c = JsonNode.Parse(await h.GetStringAsync($"https://api.github.com/repos/{Repo}/commits/{sha}"))!;
-                LatestNote = ((string?)c["commit"]?["message"] ?? "").Split('\n')[0];
-            }
-            catch { LatestNote = null; }
+            LatestDate = v.Length > 1 && DateTime.TryParse(v[1].Trim(), out var d) ? d.ToLocalTime() : null;
+            LatestNote = v.Length > 2 ? v[2].Trim() : null;
+            Download = $"https://github.com/{Repo}/releases/download/windows-latest/TriageSetup.exe";
             LastCheck = DateTime.Now; Store.Set("update.lastCheck", (double)DateTimeOffset.Now.ToUnixTimeSeconds());
             var mine = Installed;
-            var built = File.GetLastWriteTime(Environment.ProcessPath ?? "");
-            // a different commit AND published after this copy was built (never "update" to an older build)
-            var newer = sha.Length > 0 && !sha.StartsWith(mine) && !mine.StartsWith(sha) && LatestDate > built.AddMinutes(-30);
+            // the download is always the newest build of main: a different commit means newer (a hand-built copy never updates itself)
+            var newer = sha.Length >= 7 && mine != "local" && !sha.StartsWith(mine) && !mine.StartsWith(sha);
             Set(newer && Download != null ? State.Available : State.UpToDate);
             if (Now == State.Available && auto && Automatic) await Install();
         }
+        catch (System.Net.Http.HttpRequestException e) when (e.StatusCode == System.Net.HttpStatusCode.NotFound)
+        { Set(State.Failed, "A new version is being published right now. Try again in a few minutes."); }
         catch (Exception e) { Set(State.Failed, "GitHub didn't answer: " + e.Message); }
     }
 

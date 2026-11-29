@@ -70,5 +70,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          # version.txt: what the PC's updater reads (a plain download, so GitHub's API rate limit never applies)
+          $msg = (git log -1 --format=%s $env:GITHUB_SHA)
+          "$env:GITHUB_SHA`n$((Get-Date).ToUniversalTime().ToString('o'))`n$msg" | Set-Content -NoNewline -Encoding utf8 version.txt
           gh release delete windows-latest --yes --cleanup-tag 2>$null
-          gh release create windows-latest Windows/Output/TriageSetup.exe --title "Triage for Windows (latest)" --notes "Built from $env:GITHUB_SHA" --target $env:GITHUB_SHA --prerelease
+          gh release create windows-latest Windows/Output/TriageSetup.exe version.txt --title "Triage for Windows (latest)" --notes "Built from $env:GITHUB_SHA" --target $env:GITHUB_SHA --prerelease

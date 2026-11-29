@@ -164,7 +164,7 @@ public sealed class SettingsPage : PageBase
             Updater.State.Available => "New version: " + (u.LatestNote ?? "ready to install"),
             Updater.State.Installing => u.Message,
             Updater.State.Failed => "Couldn't update: " + u.Message,
-            Updater.State.UpToDate => "Up to date" + (u.LastCheck is DateTime t ? $" · checked {t:t}" : ""),
+            Updater.State.UpToDate => "Up to date" + (u.LatestSha is { Length: >= 7 } ls ? $" · newest is {ls[..7]}" : "") + (u.LastCheck is DateTime t ? $" · checked {t:t}" : ""),
             _ => "Checks GitHub every few hours",
         };
         if (u.Now == Updater.State.Available && u.Message.Length > 0) status = u.Message;
