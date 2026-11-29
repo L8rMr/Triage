@@ -27,6 +27,7 @@ jobs:
           if ($token) {
             "namespace Triage.Cloud; public static partial class BuildToken { static partial void Fill(ref string v) { v = `"$token`"; } }" | Out-File Windows/Triage.Core/Cloud/BuildToken.g.cs -Encoding utf8
           }
+          Get-ChildItem -Recurse "$env:USERPROFILE\.nuget\packages\microsoft.native.quic.msquic.schannel" -Filter *.dll -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName }
           dotnet publish Windows/Triage.App/Triage.App.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=false -p:SourceRevisionId=${{ github.sha }} -o out
       - name: Screenshots of every page (and a crash check)
         shell: pwsh
