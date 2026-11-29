@@ -9,6 +9,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using Triage.Remote;
 
 namespace Triage.App;
@@ -472,6 +473,7 @@ public sealed class FilesPage : PageBase
             case Key.Delete when sel.Count > 0: Trash(sel); break;
             case Key.F2 when sel.Count == 1: Rename(sel[0]); break;
             case Key.Enter when sel.Count > 0: foreach (var s in sel.Take(10)) { var it = p.Items.First(i => i.Path == s); Open(p, it); } break;
+            case Key.Space when sel.Count > 0: QuickLook.Show(Shell, sel[0]); break;
             case Key.Back: p.Up(); break;
             case Key.A when ctrl: foreach (var i in p.Shown) p.Selection.Add(i.Path); Render(); break;
             case Key.C when ctrl && sel.Count > 0: Copy(sel, false); break;
@@ -816,5 +818,53 @@ public static class Ask
         };
         w.ShowDialog();
         return result;
+    }
+}
+
+/// Space bar: a big preview of the selected file without opening an app (like the Mac's Quick Look). Space or Esc closes it.
+public static class QuickLook
+{
+    public static void Show(Window owner, string path)
+    {
+        var w = new Window
+        {
+            Owner = owner, Title = System.IO.Path.GetFileName(path), Width = Math.Min(1100, owner.ActualWidth * 0.85), Height = Math.Min(820, owner.ActualHeight * 0.9),
+            WindowStartupLocation = WindowStartupLocation.CenterOwner, Background = Look.Bg, ShowInTaskbar = false,
+        };
+        UIElement body;
+        var kind = RemoteApi.TypeOf(path);
+        if (Directory.Exists(path))
+        {
+            var items = new DirectoryInfo(path).EnumerateFileSystemInfos().Take(200).ToList();
+            body = Ui.V(10, new Image { Source = Thumbs.Icon(path, 256), Height = 128 }, Ui.T($"{items.Count}{(items.Count == 200 ? "+" : "")} items", 14, color: Look.Secondary).Also(t => t.HorizontalAlignment = HorizontalAlignment.Center))
+                .Also(v => { v.VerticalAlignment = VerticalAlignment.Center; v.HorizontalAlignment = HorizontalAlignment.Center; });
+        }
+        else if (kind is "text" or "code" && new FileInfo(path).Length < 2_000_000)
+        {
+            string text;
+            try { text = File.ReadAllText(path); } catch (Exception e) { text = e.Message; }
+            body = new TextBox { Text = text, IsReadOnly = true, FontFamily = Look.Mono, FontSize = 13, Background = Look.Card, Foreground = Look.Text, BorderThickness = new Thickness(0), Padding = new Thickness(14),
+                VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Auto, TextWrapping = kind == "text" ? TextWrapping.Wrap : TextWrapping.NoWrap };
+        }
+        else
+        {
+            var img = new Image { Stretch = Stretch.Uniform, Source = Thumbs.Icon(path, 256), Margin = new Thickness(16) };
+            if (kind == "image")
+                try { var b = new BitmapImage(); b.BeginInit(); b.UriSource = new Uri(path); b.CacheOption = BitmapCacheOption.OnLoad; b.DecodePixelWidth = 2400; b.EndInit(); img.Source = b; }
+                catch { }
+            else
+                Task.Run(() => Thumbs.Get(path, 1600)).ContinueWith(t => { if (t.Result != null) img.Source = t.Result; }, TaskScheduler.FromCurrentSynchronizationContext());
+            body = img;
+        }
+        var info = Ui.Row(Ui.V(1, Ui.T(System.IO.Path.GetFileName(path), 14, FontWeights.SemiBold), Ui.T(Directory.Exists(path) ? "Folder" : $"{Pane.KindOf(path)} · {Fmt.Bytes(new FileInfo(path).Length)}", 11, color: Look.Secondary)),
+            Ui.H(8, Ui.Btn("Open", () => { w.Close(); Platform.Open(path); }, primary: true, small: true), Ui.Btn("Show in Explorer", () => Platform.Reveal(path), small: true)));
+        info.Margin = new Thickness(16, 10, 16, 10);
+        var dock = new DockPanel();
+        DockPanel.SetDock(info, Dock.Bottom);
+        dock.Children.Add(info);
+        dock.Children.Add(body);
+        w.Content = dock;
+        w.PreviewKeyDown += (_, e) => { if (e.Key is Key.Space or Key.Escape) { w.Close(); e.Handled = true; } };
+        w.Show();
     }
 }

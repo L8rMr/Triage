@@ -308,7 +308,7 @@ public sealed class SettingsPage : PageBase
         {
             ("Search", "From any page", "Ctrl+K or Ctrl+F"), ("Back / Forward", "Mouse side buttons work too", "Alt+← / Alt+→"),
             ("Pages", "Home, Heart, Files, Space, Apps, Tools", "Ctrl+1 … Ctrl+6"), ("Settings", "", "Ctrl+,"), ("Help", "", "F1"),
-            ("Files: rename", "", "F2"), ("Files: Recycle Bin", "", "Delete"), ("Files: enclosing folder", "", "Backspace"),
+            ("Files: quick preview", "Space again or Esc closes it", "Space"), ("Files: rename", "", "F2"), ("Files: Recycle Bin", "", "Delete"), ("Files: enclosing folder", "", "Backspace"),
             ("Files: copy / cut / paste", "", "Ctrl+C / X / V"), ("Files: duplicate", "", "Ctrl+D"), ("Files: new folder", "", "Ctrl+Shift+N"),
             ("Files: switch pane", "With two panes open", "Tab"), ("PDF: undo / save", "", "Ctrl+Z / Ctrl+S"), ("PDF: zoom", "", "Ctrl + scroll"),
         };
