@@ -31,9 +31,21 @@ public sealed class PortMap
 
     public void Start(int port)
     {
+        if (renew != null && this.port == port) return;
+        renew?.Dispose();
         this.port = port;
-        if (renew != null) return;
         renew = new Timer(async _ => await Map(), null, 0, (int)TimeSpan.FromMinutes(50).TotalMilliseconds);
+    }
+
+    /// Close the door: tell the router to drop the forwarding.
+    public void Stop()
+    {
+        renew?.Dispose(); renew = null;
+        if (Mapped == null) return;
+        Mapped = null;
+        var p = port; var tcp = IsTCP;
+        _ = Task.Run(async () => { try { await Upnp.Unmap(p, tcp ? "TCP" : "UDP"); await NatPmp.Unmap(p, tcp); } catch { } });
+        RemoteServer.Shared.Record("Internet", $"Router {(tcp ? "TCP" : "UDP")} forwarding closed");
     }
 
     async Task Map()
@@ -130,6 +142,12 @@ static class Upnp
         return res.IsSuccessStatusCode ? text : null;
     }
 
+    public static async Task Unmap(int port, string proto)
+    {
+        if (!await Discover()) return;
+        await Soap("DeletePortMapping", $"<NewRemoteHost></NewRemoteHost><NewExternalPort>{port}</NewExternalPort><NewProtocol>{proto}</NewProtocol>");
+    }
+
     public static async Task<(string, int)?> Map(int port, string proto)
     {
         if (!await Discover()) return null;
@@ -160,6 +178,18 @@ static class NatPmp
                 .Select(g => g.Address).FirstOrDefault(a => a.AddressFamily == AddressFamily.InterNetwork && !a.Equals(IPAddress.Any));
         }
         catch { return null; }
+    }
+
+    public static async Task Unmap(int port, bool tcp)
+    {
+        var gw = Gateway();
+        if (gw == null) return;
+        using var udp = new UdpClient();
+        udp.Connect(gw, 5351);
+        var req = new byte[12];
+        req[1] = (byte)(tcp ? 2 : 1);
+        req[4] = (byte)(port >> 8); req[5] = (byte)port;                                  // lifetime 0 = delete
+        try { await udp.SendAsync(req, 12); await udp.ReceiveAsync().WaitAsync(TimeSpan.FromSeconds(1)); } catch { }
     }
 
     public static async Task<(string, int)?> Map(int port, bool tcp)
@@ -331,5 +361,48 @@ public sealed class QuicDoor
         File.WriteAllBytes(path, pfx);
         // Schannel can't use an ephemeral key: load it back from the PFX
         return new X509Certificate2(pfx, "triage", X509KeyStorageFlags.Exportable);
+    }
+}
+
+/// Everything a paired phone needs to find this PC again from anywhere, handed over on every connection
+/// (no iCloud, no server of ours): home addresses, the router's forwarded doors, and public IPv6 addresses.
+public static class Reach
+{
+    public static D Card()
+    {
+        var d = new D
+        {
+            ["id"] = RemoteServer.MacID, ["name"] = RemoteServer.ComputerName, ["os"] = "windows",
+            ["port"] = RemoteServer.Shared.Port > 0 ? RemoteServer.Shared.Port : RemoteServer.PreferredPort,
+            ["lan"] = Bonjour.LanAddresses().Select(a => a.ToString()).ToList(),
+            ["v6"] = PublicV6(),
+        };
+        if (PortMap.Tcp.Mapped is var (th, tp)) { d["publicHost"] = th; d["tcp"] = tp; }
+        if (PortMap.Udp.Mapped is var (uh, up)) { d["publicHost"] = uh; d["publicPort"] = up; }
+        return d;
+    }
+
+    /// Global IPv6 addresses (not temporary privacy ones, which change daily; not link-local or ULA).
+    public static List<string> PublicV6()
+    {
+        var l = new List<string>();
+        try
+        {
+            foreach (var n in NetworkInterface.GetAllNetworkInterfaces())
+            {
+                if (n.OperationalStatus != OperationalStatus.Up || n.NetworkInterfaceType is NetworkInterfaceType.Loopback or NetworkInterfaceType.Tunnel) continue;
+                foreach (var u in n.GetIPProperties().UnicastAddresses)
+                {
+                    var a = u.Address;
+                    if (a.AddressFamily != AddressFamily.InterNetworkV6 || a.IsIPv6LinkLocal || a.IsIPv6SiteLocal || a.IsIPv6Teredo) continue;
+                    var b = a.GetAddressBytes();
+                    if ((b[0] & 0xE0) != 0x20) continue;                                    // global unicast is 2000::/3
+                    if (OperatingSystem.IsWindows() && u.SuffixOrigin == SuffixOrigin.Random) continue;
+                    l.Add(a.ToString());
+                }
+            }
+        }
+        catch { }
+        return l.Distinct().Take(3).ToList();
     }
 }

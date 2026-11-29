@@ -148,6 +148,7 @@ final class RemoteServer: ObservableObject {
             listening = true
             port = l?.port?.rawValue ?? 0
             status = statusLine
+            CloudPresence.shared.openDoors()        // the router's doors, iCloud or not
         case .failed(let e):
             listening = false
             status = "Stopped: \(e.localizedDescription). Retrying…"
@@ -163,6 +164,7 @@ final class RemoteServer: ObservableObject {
     }
 
     private func stop() {
+        PortMap.udp.stop(); PortMap.tcp.stop()      // remote access off: close the router doors too
         retry?.cancel()
         listener?.cancel(); listener = nil
         queue.async { [weak self] in
@@ -182,13 +184,29 @@ final class RemoteServer: ObservableObject {
 
     /// A phone arriving over the internet (QUIC + length-prefixed frames instead of WebSocket).
     func acceptFramed(_ c: NWConnection) {     // on queue
-        guard mode != .off else { c.cancel(); return }
+        guard mode != .off, !throttled(c) else { c.cancel(); return }
         let s = RemoteSession(conn: c, server: self, framed: true)
         sessions[s.id] = s
         s.start()
     }
 
+    private var attempts: [String: (start: Date, n: Int)] = [:]
+
+    /// Internet addresses get 12 tries a minute; past that they're dropped unanswered. The home network is never throttled.
+    func throttled(_ c: NWConnection) -> Bool {     // on queue
+        guard case .hostPort(let host, _) = c.endpoint else { return false }
+        let h = "\(host)".split(separator: "%").first.map(String.init) ?? ""
+        if h.hasPrefix("192.168.") || h.hasPrefix("10.") || h.hasPrefix("fe80") || h.hasPrefix("fd") || h.hasPrefix("169.254.") || h == "127.0.0.1" || h == "::1" { return false }
+        if attempts.count > 500 { attempts.removeAll() }
+        let now = Date()
+        var e = attempts[h].flatMap { now.timeIntervalSince($0.start) < 60 ? $0 : nil } ?? (now, 0)
+        e.n += 1
+        attempts[h] = e
+        return e.n > 12
+    }
+
     private func accept(_ c: NWConnection) {   // on queue
+        if throttled(c) { c.cancel(); return }
         let s = RemoteSession(conn: c, server: self)
         sessions[s.id] = s
         s.start()
@@ -602,6 +620,12 @@ final class RemoteSession {
             deviceName = String(((o["name"] as? String) ?? "iPhone").prefix(60))
             clientPub = pub
             let known = server.secret(for: id) != nil
+            // From the internet, a phone this Mac has never paired gets nothing back, not even our name:
+            // to a scanner the port looks dead. (Pairing happens only on the home network anyway.)
+            if !known && !ToolHub.overLAN(self) && !((o["cloud"] as? [String]) ?? []).contains(RemoteServer.macID) {
+                DispatchQueue.main.async { RemoteServer.shared.record("Internet", "Ignored an unknown device") }
+                close(); return
+            }
             sendPlain(["t": "hello", "v": 1, "name": Host.current().localizedName ?? "Mac", "macID": RemoteServer.macID,
                        "pub": serverPubRaw.base64EncodedString(), "nonce": nonce.base64EncodedString(),
                        "paired": known, "mode": server.mode.rawValue])
@@ -723,6 +747,7 @@ enum RemoteAPI {
         var d = info()
         d["mode"] = mode.rawValue
         d["ops"] = allOps + (mode == .full ? Array(writeOps) : [])
+        d["reach"] = Reach.card()
         return d
     }
 

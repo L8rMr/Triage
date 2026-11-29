@@ -21,6 +21,10 @@ struct CloudMac: Identifiable, Equatable {
     let port: Int
     let mode: String
     let seen: Date
+    /// Public IPv6 addresses (from the computer's own card; iCloud records don't carry them).
+    var v6: [String] = []
+    /// Known through iCloud (can knock through it). False for a card the computer handed over itself.
+    var fromCloud = true
     /// The router's TCP door to the Mac's WebSocket port, when it opened one (sent inside "mode": "full;tcp=52384").
     var tcpPort: Int? { mode.split(separator: ";").first { $0.hasPrefix("tcp=") }.flatMap { Int($0.dropFirst(4)) } }
     /// "mac" or "windows" (a PC adds "os=windows" to "mode").
@@ -29,7 +33,24 @@ struct CloudMac: Identifiable, Equatable {
 
 final class CloudDirectory: ObservableObject {
     static let shared = CloudDirectory()
-    @Published private(set) var macs: [CloudMac] = []
+    /// Every computer reachable from anywhere: what iCloud knows, plus the cards paired computers handed this phone.
+    @Published private(set) var macs: [CloudMac] = Cards.all
+    private var fromICloud: [CloudMac] = []
+
+    /// iCloud's records win (they can knock); a card fills in what iCloud lacks or stands in when there's no iCloud.
+    private func merged() -> [CloudMac] {
+        let cards = Cards.all
+        var out = fromICloud.map { m -> CloudMac in
+            var m = m
+            if let c = cards.first(where: { $0.id == m.id }) { m.v6 = c.v6 }
+            return m
+        }
+        for c in cards where !out.contains(where: { $0.id == c.id || $0.name == c.name }) { out.append(c) }
+        return out
+    }
+
+    /// A computer just handed over a fresh card.
+    func cardsChanged() { DispatchQueue.main.async { self.macs = self.merged() } }
     @Published private(set) var status = ""
 
     private lazy var container = CKContainer(identifier: CloudIDs.container)
@@ -86,7 +107,7 @@ final class CloudDirectory: ObservableObject {
             let why = found.isEmpty
                 ? "No Mac in this iPhone's iCloud (\(records.count) record\(records.count == 1 ? "" : "s") found\(notes.first.map { " · " + $0 } ?? "")). Is the Mac signed into the same Apple Account?"
                 : ""
-            await MainActor.run { macs = found; status = why }
+            await MainActor.run { fromICloud = found; macs = merged(); status = Cards.all.isEmpty ? why : "" }
         } catch {
             await MainActor.run { status = "iCloud: \(error.localizedDescription)" }
         }
@@ -305,5 +326,48 @@ enum Resolve {
         if let v6 { return .ipv6(v6) }
         if let v4 { return .ipv4(v4) }
         return NWEndpoint.Host(host)
+    }
+}
+
+// MARK: - Cards: how to find a paired computer from anywhere, straight from the computer (no iCloud, no server)
+
+enum Cards {
+    private static let key = "link.cards"
+    private static var raw: [[String: Any]] {
+        get { (UserDefaults.standard.data(forKey: key)).flatMap { try? JSONSerialization.jsonObject(with: $0) as? [[String: Any]] } ?? [] }
+        set { UserDefaults.standard.set(try? JSONSerialization.data(withJSONObject: newValue), forKey: key) }
+    }
+
+    static var all: [CloudMac] {
+        raw.compactMap { d in
+            guard let id = d["id"] as? String, let name = d["name"] as? String else { return nil }
+            var mode = "full"
+            if let t = d["tcp"] as? Int { mode += ";tcp=\(t)" }
+            mode += ";os=\(d["os"] as? String ?? "mac")"
+            return CloudMac(id: id, name: name, secret: Data(), lan: d["lan"] as? [String] ?? [], tailscale: nil,
+                            publicHost: d["publicHost"] as? String, publicPort: d["publicPort"] as? Int,
+                            port: d["port"] as? Int ?? 52384, mode: mode,
+                            seen: Date(timeIntervalSince1970: d["seen"] as? Double ?? 0),
+                            v6: d["v6"] as? [String] ?? [], fromCloud: false)
+        }
+    }
+
+    /// Keep the newest card per computer. An address the router stopped forwarding is dropped; one it still
+    /// forwards (or a home address) is kept even when this connection's card left it out.
+    static func save(_ card: [String: Any]) {
+        guard let id = card["id"] as? String else { return }
+        var c = card
+        c["seen"] = Date().timeIntervalSince1970
+        if c["publicHost"] == nil, let old = raw.first(where: { $0["id"] as? String == id }) {
+            // no door this time (router asleep?): keep the last known public address to try anyway
+            c["publicHost"] = old["publicHost"]; c["tcp"] = old["tcp"]; c["publicPort"] = old["publicPort"]
+        }
+        raw = [c] + raw.filter { $0["id"] as? String != id }.prefix(11)
+        CloudDirectory.shared.cardsChanged()
+    }
+
+    static func forget(name: String) {
+        raw = raw.filter { $0["name"] as? String != name }
+        CloudDirectory.shared.cardsChanged()
     }
 }

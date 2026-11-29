@@ -181,6 +181,14 @@ final class MacLink: ObservableObject {
 
     static func endpoint(_ host: String) -> NWEndpoint {
         let h = host.trimmingCharacters(in: .whitespacesAndNewlines)
+        // "[2600:…]:52384" or a bare IPv6 address
+        if h.hasPrefix("["), let close = h.firstIndex(of: "]") {
+            let addr = String(h[h.index(after: h.startIndex)..<close])
+            let rest = h[h.index(after: close)...]
+            let port = rest.hasPrefix(":") ? UInt16(rest.dropFirst()) ?? 52384 : 52384
+            return .hostPort(host: NWEndpoint.Host(addr), port: NWEndpoint.Port(rawValue: port)!)
+        }
+        if h.filter({ $0 == ":" }).count > 1 { return .hostPort(host: NWEndpoint.Host(h), port: 52384) }
         let parts = h.split(separator: ":")
         let port = parts.count == 2 ? UInt16(parts[1]) ?? 52384 : 52384
         let name = String(parts.first ?? Substring(h))
@@ -210,10 +218,12 @@ final class MacLink: ObservableObject {
         var p: [Route] = []
         if PathWatch.shared.onWiFi, let m = lan.first(where: { $0.id == mac.name }) { p.append(.lan(m)) }
         if PathWatch.shared.onWiFi { p += mac.lan.prefix(2).map { .address("\($0):\(mac.port)", "Wi-Fi") } }
-        // Away: the router's TCP door first (gets through every carrier and relay), then QUIC, then a knock.
+        // Away: the router's TCP door first (gets through every carrier and relay), then IPv6 straight in,
+        // then QUIC, then (iCloud only) a knock.
         if let h = mac.publicHost, let t = mac.tcpPort { p.append(.address("\(h):\(t)", "Internet (router door)")) }
-        if mac.publicHost != nil { p.append(.direct(mac)) }
-        p.append(.p2p(mac))
+        p += mac.v6.prefix(2).map { .address("[\($0)]:\(mac.port)", "Internet (IPv6)") }
+        if mac.publicHost != nil && mac.publicPort != nil { p.append(.direct(mac)) }
+        if mac.fromCloud { p.append(.p2p(mac)) }
         return p
     }
 
@@ -458,6 +468,7 @@ final class MacLink: ObservableObject {
     func forgetMac() {
         if let id = macID { Keychain.delete(id) }
         Computers.forget(macName)
+        Cards.forget(name: macName)
         rememberedMac = nil
         disconnect()
     }
@@ -631,6 +642,12 @@ final class MacLink: ObservableObject {
             let os = body["platform"] as? String ?? "mac"
             let ops = Set(body["ops"] as? [String] ?? [])
             let via = label
+            // the computer's card: how to find it again from anywhere (kept on the phone, no iCloud needed)
+            if var card = body["reach"] as? [String: Any] {
+                if (card["name"] as? String ?? "").isEmpty { card["name"] = name ?? "" }
+                Cards.save(card)
+                if cloudMac == nil, let c = Cards.all.first(where: { $0.id == card["id"] as? String }) { cloudMac = c }
+            }
             DispatchQueue.main.async {
                 self.route = via
                 self.platform = os

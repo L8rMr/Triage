@@ -44,7 +44,7 @@ struct ConnectView: View {
     /// Bonjour can remember a Mac after you've left the Wi-Fi: only list it while actually on Wi-Fi.
     private var lanMacs: [FoundMac] { PathWatch.shared.onWiFi ? browser.macs : [] }
 
-    /// In iCloud but not on this Wi-Fi.
+    /// Reachable from anywhere (a saved card or iCloud) but not on this Wi-Fi.
     private var awayMacs: [CloudMac] { cloud.macs.filter { m in !lanMacs.contains { $0.id == m.name } } }
 
     private var isConnecting: Bool {
@@ -68,9 +68,9 @@ struct ConnectView: View {
         case .failed: return "Make sure your \(W.mac) is awake with Triage open and iPhone access on in Settings › iPhone."
 
         default:
-            if !awayMacs.isEmpty { return "Your computers, here on Wi-Fi or anywhere through iCloud." }
+            if !awayMacs.isEmpty { return "Your computers, here on Wi-Fi or from anywhere." }
             return lanMacs.isEmpty
-                ? "Open Triage on your Mac or PC and turn on Settings › iPhone. Same Wi-Fi, or the same iCloud account from anywhere."
+                ? "Open Triage on your Mac or PC and turn on Settings › iPhone. Pair once on the same Wi-Fi; after that it works from anywhere."
                 : "Computers on this Wi-Fi running Triage."
         }
     }
@@ -99,12 +99,12 @@ struct ConnectView: View {
                 Button { link.connect(anywhere: mac, lan: lanMacs) } label: {
                     Card {
                         HStack(spacing: 14) {
-                            Image(systemName: mac.os == "windows" ? "pc" : "icloud").font(.title2).foregroundStyle(Color.phosphor)
+                            Image(systemName: mac.os == "windows" ? "pc" : mac.fromCloud ? "icloud" : "laptopcomputer").font(.title2).foregroundStyle(Color.phosphor)
                                 .frame(width: 44, height: 44)
                                 .background(Color.phosphor.opacity(0.12), in: Circle())
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(mac.name).font(.headline)
-                                Text("\(mac.os == "windows" ? "PC" : "Mac") · through iCloud · no code · seen \(mac.seen.formatted(.relative(presentation: .named)))")
+                                Text("\(mac.os == "windows" ? "PC" : "Mac") · \(mac.fromCloud ? "through iCloud" : "from anywhere") · seen \(mac.seen.formatted(.relative(presentation: .named)))")
                                     .font(.caption).foregroundStyle(.secondary)
                             }
                             Spacer()
@@ -116,7 +116,7 @@ struct ConnectView: View {
             }
             if lanMacs.isEmpty && awayMacs.isEmpty {
                 ProgressView().padding(.top, 8)
-                Text(cloud.status.isEmpty ? (PathWatch.shared.onWiFi ? "Looking on this Wi-Fi and asking iCloud where your computer is…" : "Asking iCloud where your computer is…") : cloud.status)
+                Text(cloud.status.isEmpty ? (PathWatch.shared.onWiFi ? "Looking on this Wi-Fi…" : "Looking for your computers…") : cloud.status)
                     .font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.center)
                 if !PathWatch.shared.onWiFi {
                     Text("On cellular? Check Settings › Cellular › Triage is switched on.")

@@ -37,6 +37,7 @@ public static partial class RemoteApi
         var d = Info();
         d["mode"] = RemoteServer.Raw(mode);
         d["ops"] = AllOps.Concat(mode == RemoteMode.Full ? WriteOps : Enumerable.Empty<string>()).ToList();
+        d["reach"] = Cloud.Reach.Card();
         return d;
     }
 

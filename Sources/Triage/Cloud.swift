@@ -73,15 +73,8 @@ final class CloudPresence: ObservableObject {
             return
         }
         _ = try? await db.modifyRecordZones(saving: [CKRecordZone(zoneID: CloudIDs.zone)], deleting: [])
-        startQUIC()
-        // Ask the home router to forward our QUIC port (UPnP / NAT-PMP). With that door open, a phone on any
-        // carrier gets in directly, no knocking needed.
-        DispatchQueue.main.async {
-            PortMap.udp.start(port: CloudIDs.quicPort) { [weak self] mapped in Task { await self?.publish(known: mapped) } }
-            // and a TCP door for the same WebSocket the phone uses at home: gets through carrier networks and relays
-            // that drop UDP replies
-            PortMap.tcp.start(port: RemoteServer.preferredPort) { [weak self] _ in Task { await self?.publish() } }
-        }
+        cloudReady = true
+        DispatchQueue.main.async { self.openDoors() }
         await publish()
         DispatchQueue.main.async {
             self.publishTimer = Timer.scheduledTimer(withTimeInterval: 300, repeats: true) { [weak self] _ in Task { await self?.publish() } }
@@ -103,7 +96,10 @@ final class CloudPresence: ObservableObject {
         }
     }
 
+    private var cloudReady = false
+
     func publish(known: (host: String, port: Int)? = nil) async {
+        guard cloudReady else { return }        // no iCloud: phones still get our addresses on every connection
         let a: (host: String, port: Int)?
         if let m = PortMap.udp.mapped { a = m }
         else if let known { a = known } else { a = await Stun.query(localPort: CloudIDs.quicPort) }
@@ -152,6 +148,17 @@ final class CloudPresence: ObservableObject {
     }
 
     // MARK: The internet-facing door: QUIC on a fixed port
+
+    /// Ask the home router to forward our ports (UPnP / NAT-PMP through mDNSResponder) and listen for QUIC.
+    /// Paired phones learn the addresses on every connection, so this works with or without iCloud.
+    func openDoors() {
+        guard RemoteServer.shared.mode != .off else { return }
+        startQUIC()
+        PortMap.udp.start(port: CloudIDs.quicPort) { [weak self] mapped in Task { await self?.publish(known: mapped) } }
+        // and a TCP door for the same WebSocket the phone uses at home: gets through carrier networks and relays
+        // that drop UDP replies
+        PortMap.tcp.start(port: RemoteServer.preferredPort) { [weak self] _ in Task { await self?.publish() } }
+    }
 
     fileprivate func startQUIC() {
         guard quic == nil else { return }
@@ -300,6 +307,14 @@ final class PortMap {
     private var ref: DNSServiceRef?
     private var onChange: (((host: String, port: Int)) -> Void)?
 
+    func stop() {
+        guard let r = ref else { return }
+        DNSServiceRefDeallocate(r)                  // mDNSResponder removes the router's forwarding
+        ref = nil
+        mapped = nil
+        RemoteServer.shared.record("Internet", "Router \(isTCP ? "TCP" : "UDP") forwarding closed")
+    }
+
     func start(port: UInt16, onChange: @escaping ((host: String, port: Int)) -> Void) {
         guard ref == nil else { return }
         self.onChange = onChange
@@ -371,6 +386,28 @@ enum NetAddrs {
         return out
     }
 
+    /// Global IPv6 addresses (2000::/3): a phone with IPv6 can often reach these straight, no router door needed.
+    static func publicV6() -> [String] {
+        var out: [String] = []
+        var ifap: UnsafeMutablePointer<ifaddrs>?
+        guard getifaddrs(&ifap) == 0, let first = ifap else { return [] }
+        defer { freeifaddrs(ifap) }
+        var p: UnsafeMutablePointer<ifaddrs>? = first
+        while let cur = p {
+            let ifa = cur.pointee
+            if let sa = ifa.ifa_addr, sa.pointee.sa_family == UInt8(AF_INET6), (Int32(ifa.ifa_flags) & IFF_UP) != 0, (Int32(ifa.ifa_flags) & IFF_LOOPBACK) == 0,
+               String(cString: ifa.ifa_name).hasPrefix("en") {
+                var host = [CChar](repeating: 0, count: Int(NI_MAXHOST))
+                if getnameinfo(sa, socklen_t(sa.pointee.sa_len), &host, socklen_t(host.count), nil, 0, NI_NUMERICHOST) == 0 {
+                    let ip = String(cString: host)
+                    if let f = ip.first, f == "2" || f == "3" { out.append(ip) }
+                }
+            }
+            p = ifa.ifa_next
+        }
+        return Array(out.prefix(3))
+    }
+
     static func lan() -> [String] {
         ipv4s().filter { !$0.ip.hasPrefix("100.") && !$0.ip.hasPrefix("169.254.") }.map(\.ip)
     }
@@ -423,5 +460,21 @@ enum CloudSave {
     static func one(_ rec: CKRecord, in db: CKDatabase) async throws {
         let r = try await db.modifyRecords(saving: [rec], deleting: [], savePolicy: .allKeys)
         if case .failure(let e)? = r.saveResults[rec.recordID] { throw e }
+    }
+}
+
+// MARK: - The card a paired phone keeps to find this Mac again from anywhere
+
+/// Handed over on every connection (no iCloud, no server of ours): home addresses, the router's forwarded doors,
+/// and public IPv6 addresses. The phone tries them in order when it's away from home.
+enum Reach {
+    static func card() -> [String: Any] {
+        var d: [String: Any] = [
+            "id": RemoteServer.macID, "name": Host.current().localizedName ?? "Mac", "os": "mac",
+            "port": Int(RemoteServer.preferredPort), "lan": NetAddrs.lan(), "v6": NetAddrs.publicV6(),
+        ]
+        if let t = PortMap.tcp.mapped { d["publicHost"] = t.host; d["tcp"] = t.port }
+        if let u = PortMap.udp.mapped { d["publicHost"] = u.host; d["publicPort"] = u.port }
+        return d
     }
 }

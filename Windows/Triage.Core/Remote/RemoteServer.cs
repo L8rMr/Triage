@@ -112,6 +112,8 @@ public sealed class RemoteServer
             _ = AcceptLoop(l, cts.Token);
             Bonjour.Shared.Advertise(ComputerName, ServiceType, Port, new() { ["id"] = MacID, ["os"] = "windows" });
             Cloud.QuicDoor.Shared.Start();
+            Cloud.PortMap.Udp.Start(Cloud.Ports.Quic);
+            Cloud.PortMap.Tcp.Start(Port);
         }
         catch (Exception e)
         {
@@ -127,6 +129,7 @@ public sealed class RemoteServer
             TcpClient c;
             try { c = await l.AcceptTcpClientAsync(ct); }
             catch { break; }
+            if (c.Client.RemoteEndPoint is IPEndPoint rep && Throttled(rep.Address)) { try { c.Close(); } catch { } continue; }
             _ = Task.Run(async () =>
             {
                 try
@@ -143,10 +146,29 @@ public sealed class RemoteServer
         }
     }
 
+    readonly Dictionary<string, (DateTime start, int n)> attempts = new();
+
+    /// Internet addresses get 12 tries a minute; past that they're dropped unanswered (slows any guessing to a crawl).
+    /// The home network is never throttled.
+    public bool Throttled(IPAddress a)
+    {
+        if (a.IsIPv4MappedToIPv6) a = a.MapToIPv4();
+        if (Session.Lan(a)) return false;
+        lock (attempts)
+        {
+            var k = a.ToString(); var now = DateTime.UtcNow;
+            if (attempts.Count > 500) attempts.Clear();
+            var (start, n) = attempts.TryGetValue(k, out var v) && (now - v.start).TotalSeconds < 60 ? v : (now, 0);
+            attempts[k] = (start, n + 1);
+            return n + 1 > 12;
+        }
+    }
+
     /// A phone arriving over the internet (QUIC + length-prefixed frames instead of WebSocket).
     public void AcceptFramed(IPhoneLink link)
     {
         if (Mode == RemoteMode.Off) { link.Close(); return; }
+        if (link.Address is IPAddress fa && Throttled(fa)) { link.Close(); return; }
         var s = new Session(link, this);
         sessions[s.Id] = s;
         s.Start();
@@ -162,6 +184,9 @@ public sealed class RemoteServer
 
     void Stop()
     {
+        // remote access off: close the router doors too
+        Cloud.PortMap.Udp.Stop();
+        Cloud.PortMap.Tcp.Stop();
         cts?.Cancel();
         try { listener?.Stop(); } catch { }
         listener = null;

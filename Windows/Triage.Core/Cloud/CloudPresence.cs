@@ -40,8 +40,11 @@ public sealed class CloudPresence
         started = true;
         PortMap.Udp.Changed += m => { _ = Publish(); };
         PortMap.Tcp.Changed += m => { _ = Publish(); };
-        PortMap.Udp.Start(Ports.Quic);
-        PortMap.Tcp.Start(RemoteServer.PreferredPort);
+        if (RemoteServer.Shared.Mode != RemoteMode.Off)
+        {
+            PortMap.Udp.Start(Ports.Quic);
+            PortMap.Tcp.Start(RemoteServer.Shared.Port > 0 ? RemoteServer.Shared.Port : RemoteServer.PreferredPort);
+        }
         CloudKitWeb.Shared.SignedIn += () => _ = SetUp();
         _ = SetUp();
     }
