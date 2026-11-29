@@ -191,6 +191,7 @@ public sealed class Shell : Window
     /// Rebuild everything (theme changes, navigation). Pages keep their own state.
     public void Rebuild()
     {
+        Scrollbars.Apply();
         Background = Look.Bg;
         FontFamily = Look.Font;
         Foreground = Look.Text;

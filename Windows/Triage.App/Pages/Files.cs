@@ -452,6 +452,7 @@ public sealed class FilesPage : PageBase
     UIElement Column(Pane p, string dir, List<Item> items, string? open, bool current, List<Item> shown)
     {
         var list = new StackPanel { Margin = new Thickness(4) };
+        FrameworkElement? openRow = null;
         foreach (var it in items.Take(1500))
         {
             var item = it;
@@ -476,13 +477,17 @@ public sealed class FilesPage : PageBase
             Drag(b, p, item);
             b.ContextMenu = ItemMenu(p, item);
             if (item.Dir) { b.AllowDrop = true; b.Drop += (_, e) => DropInto(item.Path, e); }
+            if (inChain || (current && sel && openRow == null)) openRow = b;
             list.Children.Add(b);
         }
         if (items.Count == 0) list.Children.Add(Ui.T("Empty", 12, color: Look.Tertiary).Also(t => t.Margin = new Thickness(10)));
+        var scroller = new ScrollViewer { Content = list, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+        // keep the open folder (or the selection) in view, a little below the top
+        if (openRow != null) scroller.Loaded += (_, _) => { try { var y = openRow.TransformToAncestor(list).Transform(new Point(0, 0)).Y; if (y > scroller.ViewportHeight - 40) scroller.ScrollToVerticalOffset(y - 60); } catch { } };
         var col = new Border
         {
             Width = 220, BorderBrush = Look.Stroke, BorderThickness = new Thickness(0, 0, 1, 0),
-            Child = new ScrollViewer { Content = list, VerticalScrollBarVisibility = ScrollBarVisibility.Auto },
+            Child = scroller,
         };
         if (!current) { col.AllowDrop = true; col.Drop += (_, e) => DropInto(dir, e); }
         return col;

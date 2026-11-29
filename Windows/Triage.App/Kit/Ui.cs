@@ -518,3 +518,74 @@ public sealed class PulseLine : FrameworkElement
         dc.DrawEllipse(new SolidColorBrush(Color), null, p, 2, 2);
     }
 }
+
+/// Thin, rounded scrollbars in the theme's colors (instead of Windows' grey classic bars), for every scroll view.
+public static class Scrollbars
+{
+    public static void Apply()
+    {
+        var thumb = Look.Dark ? "#55FFFFFF" : "#44000000";
+        var hot = Look.Dark ? "#88FFFFFF" : "#77000000";
+        if (Look.Theme.Id is "win95" or "xp") { Application.Current.Resources.Remove(typeof(System.Windows.Controls.Primitives.ScrollBar)); return; }   // the retro themes keep the classic bars
+        var xaml = $@"
+<Style xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml' TargetType='ScrollBar'>
+  <Setter Property='Background' Value='Transparent'/>
+  <Setter Property='Width' Value='10'/>
+  <Setter Property='MinWidth' Value='10'/>
+  <Setter Property='Template'>
+    <Setter.Value>
+      <ControlTemplate TargetType='ScrollBar'>
+        <Grid Background='Transparent'>
+          <Track x:Name='PART_Track' IsDirectionReversed='True'>
+            <Track.Thumb>
+              <Thumb>
+                <Thumb.Template>
+                  <ControlTemplate TargetType='Thumb'>
+                    <Border x:Name='b' CornerRadius='3' Background='{thumb}' Margin='2,2,2,2'/>
+                    <ControlTemplate.Triggers>
+                      <Trigger Property='IsMouseOver' Value='True'><Setter TargetName='b' Property='Background' Value='{hot}'/></Trigger>
+                      <Trigger Property='IsDragging' Value='True'><Setter TargetName='b' Property='Background' Value='{hot}'/></Trigger>
+                    </ControlTemplate.Triggers>
+                  </ControlTemplate>
+                </Thumb.Template>
+              </Thumb>
+            </Track.Thumb>
+          </Track>
+        </Grid>
+      </ControlTemplate>
+    </Setter.Value>
+  </Setter>
+  <Style.Triggers>
+    <Trigger Property='Orientation' Value='Horizontal'>
+      <Setter Property='Width' Value='Auto'/>
+      <Setter Property='MinWidth' Value='0'/>
+      <Setter Property='Height' Value='10'/>
+      <Setter Property='MinHeight' Value='10'/>
+      <Setter Property='Template'>
+        <Setter.Value>
+          <ControlTemplate TargetType='ScrollBar'>
+            <Grid Background='Transparent'>
+              <Track x:Name='PART_Track' IsDirectionReversed='False'>
+                <Track.Thumb>
+                  <Thumb>
+                    <Thumb.Template>
+                      <ControlTemplate TargetType='Thumb'>
+                        <Border x:Name='b' CornerRadius='3' Background='{thumb}' Margin='2,2,2,2'/>
+                        <ControlTemplate.Triggers>
+                          <Trigger Property='IsMouseOver' Value='True'><Setter TargetName='b' Property='Background' Value='{hot}'/></Trigger>
+                        </ControlTemplate.Triggers>
+                      </ControlTemplate>
+                    </Thumb.Template>
+                  </Thumb>
+                </Track.Thumb>
+              </Track>
+            </Grid>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Trigger>
+  </Style.Triggers>
+</Style>";
+        try { Application.Current.Resources[typeof(System.Windows.Controls.Primitives.ScrollBar)] = (Style)System.Windows.Markup.XamlReader.Parse(xaml); } catch { }
+    }
+}
