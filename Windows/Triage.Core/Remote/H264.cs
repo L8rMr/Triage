@@ -277,7 +277,7 @@ public sealed class H264Encoder : IDisposable
         [PreserveSig] int ProcessEvent(uint id, IntPtr e);
         [PreserveSig] int ProcessMessage(uint msg, IntPtr param);
         [PreserveSig] int ProcessInput(uint id, IMFSample s, uint flags);
-        [PreserveSig] int ProcessOutput(uint flags, uint count, [In, Out] OutputBuffer[] buffers, out uint status);
+        [PreserveSig] int ProcessOutput(uint flags, uint count, [In, Out, MarshalAs(UnmanagedType.LPArray, SizeParamIndex = 1)] OutputBuffer[] buffers, out uint status);
     }
 
     [ComImport, Guid("44ae0fa8-ea31-4109-8d2e-4cae4997c555"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
