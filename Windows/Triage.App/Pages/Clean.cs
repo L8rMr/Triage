@@ -146,7 +146,7 @@ public sealed class CleanPage : PageBase
         var m = measured.Contains(t.Id);
         UIElement action = t.Id == "trash"
             ? Ui.Btn("Empty", () => Clear(t), small: true).Also(b => b.IsEnabled = working == null && t.Size > 0)
-            : Ui.IconBtn("square.and.arrow.up", () => { var f = t.Parts.FirstOrDefault(); if (f != null) Platform.Reveal(f.Path); }, "Show in Explorer");
+            : Ui.IconBtn("arrow.up.forward.square", () => { var f = t.Parts.FirstOrDefault(); if (f != null) Platform.Reveal(f.Path); }, "Show in Explorer");
         var row = Table.Row(cols, new UIElement?[]
         {
             box, name, badge,
@@ -179,7 +179,7 @@ public sealed class CleanPage : PageBase
                 selectable ? (UIElement)Ui.T(pk ? "☑" : "☐", 14, color: pk ? Look.Accent : Look.Secondary) : new Border(),
                 new System.Windows.Controls.Image { Source = Thumbs.Icon(p.Path, 32), Width = 16, Height = 16 },
                 Ui.T(p.Name, 12).Also(x => x.ToolTip = p.Path)),
-                Ui.H(8, Ui.T(Fmt.Bytes(p.Size), 11, color: Look.Secondary, mono: true), Ui.IconBtn("square.and.arrow.up", () => Platform.Reveal(part.Path), "Show in Explorer", 11)));
+                Ui.H(8, Ui.T(Fmt.Bytes(p.Size), 11, color: Look.Secondary, mono: true), Ui.IconBtn("arrow.up.forward.square", () => Platform.Reveal(part.Path), "Show in Explorer", 11)));
             var rb = new Border { Child = r, Padding = new Thickness(14, 3, 14, 3), Background = Brushes.Transparent, Cursor = System.Windows.Input.Cursors.Hand };
             rb.MouseLeftButtonUp += (_, _) =>
             {

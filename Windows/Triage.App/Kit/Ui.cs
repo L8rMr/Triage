@@ -19,7 +19,7 @@ public static class Ui
         var t = new TextBlock
         {
             Text = text, FontSize = size * Look.Scale, FontWeight = weight ?? FontWeights.Normal, Foreground = color ?? Look.Text,
-            FontFamily = mono ? Look.Mono : Look.Font, TextTrimming = TextTrimming.CharacterEllipsis,
+            FontFamily = mono ? Look.Mono : Look.Font, TextTrimming = TextTrimming.CharacterEllipsis, HorizontalAlignment = HorizontalAlignment.Left,
             TextWrapping = wrap ? TextWrapping.Wrap : TextWrapping.NoWrap,
         };
         if (Look.Theme.Glow is uint g && Store.Bool("theme.glow", true)) t.Effect = new DropShadowEffect { Color = Look.C(g), BlurRadius = 6, ShadowDepth = 0, Opacity = 0.55 };
@@ -42,15 +42,8 @@ public static class Ui
 
     static StackPanel Stack(Orientation o, double spacing, UIElement[] kids)
     {
-        var s = new StackPanel { Orientation = o };
-        for (var i = 0; i < kids.Length; i++)
-        {
-            if (kids[i] is FrameworkElement fe && i > 0)
-                fe.Margin = o == Orientation.Vertical ? new Thickness(fe.Margin.Left, fe.Margin.Top + spacing, fe.Margin.Right, fe.Margin.Bottom)
-                                                       : new Thickness(fe.Margin.Left + spacing, fe.Margin.Top, fe.Margin.Right, fe.Margin.Bottom);
-            if (kids[i] is FrameworkElement f2 && o == Orientation.Horizontal && f2.VerticalAlignment == VerticalAlignment.Stretch) f2.VerticalAlignment = VerticalAlignment.Center;
-            s.Children.Add(kids[i]);
-        }
+        var s = new Spaced { Orientation = o, Spacing = spacing };
+        foreach (var k in kids) s.Children.Add(k);
         return s;
     }
 
@@ -59,6 +52,8 @@ public static class Ui
     {
         var d = new DockPanel { LastChildFill = true };
         if (right != null) { DockPanel.SetDock(right, Dock.Right); d.Children.Add(right); }
+        if (left is FrameworkElement fl && fl.HorizontalAlignment == HorizontalAlignment.Stretch && left is not TextBlock) fl.HorizontalAlignment = HorizontalAlignment.Left;
+        if (right is FrameworkElement fr && fr.VerticalAlignment == VerticalAlignment.Stretch) fr.VerticalAlignment = VerticalAlignment.Center;
         d.Children.Add(left);
         return d;
     }
@@ -75,7 +70,7 @@ public static class Ui
         switch (th.CardStyle)
         {
             case CardStyle.Bevel:
-                b.BorderBrush = new LinearGradientBrush(Colors.White, Look.C(0x404040), 45);
+                b.BorderBrush = Bevel(true);
                 b.BorderThickness = new Thickness(2);
                 break;
             case CardStyle.OneBit:
@@ -93,17 +88,39 @@ public static class Ui
                 b.BorderBrush = Look.B(0x7A96DF);
                 break;
             case CardStyle.Dashed:
-                b.BorderBrush = Look.Accent;
+                b.BorderBrush = Dashes();
                 b.Background = tint ?? Look.Card;
                 break;
         }
         return b;
     }
 
+    /// Windows 95 bevel: light on the top and left edges, dark on the bottom and right (raised), or the other way (sunken).
+    public static Brush Bevel(bool raised)
+    {
+        var light = raised ? Colors.White : Look.C(0x404040);
+        var dark = raised ? Look.C(0x404040) : Colors.White;
+        var g = new DrawingGroup();
+        g.Children.Add(new GeometryDrawing(new SolidColorBrush(dark), null, new RectangleGeometry(new Rect(0, 0, 100, 100))));
+        g.Children.Add(new GeometryDrawing(new SolidColorBrush(light), null, new PathGeometry(new[] { new PathFigure(new Point(0, 0), new PathSegment[] { new LineSegment(new Point(100, 0), false), new LineSegment(new Point(98, 2), false), new LineSegment(new Point(2, 2), false), new LineSegment(new Point(2, 98), false), new LineSegment(new Point(0, 100), false) }, true) })));
+        return new DrawingBrush(g) { Stretch = Stretch.Fill };
+    }
+
+    /// A dashed edge (the CRT theme's cards), drawn as a tiled brush so any Border can use it.
+    static Brush Dashes()
+    {
+        var c = Look.Accent;
+        var g = new DrawingGroup();
+        g.Children.Add(new GeometryDrawing(Brushes.Transparent, null, new RectangleGeometry(new Rect(0, 0, 8, 8))));
+        g.Children.Add(new GeometryDrawing(c, null, new RectangleGeometry(new Rect(0, 0, 4, 4))));
+        g.Children.Add(new GeometryDrawing(c, null, new RectangleGeometry(new Rect(4, 4, 4, 4))));
+        return new DrawingBrush(g) { TileMode = TileMode.Tile, Viewport = new Rect(0, 0, 7, 7), ViewportUnits = BrushMappingMode.Absolute, Stretch = Stretch.None };
+    }
+
     public static Border Pill(string text, Brush? bg = null, Brush? fg = null) => new()
     {
         Child = T(text, 11, FontWeights.SemiBold, fg ?? Look.Text), Background = bg ?? Look.Faint,
-        CornerRadius = new CornerRadius(20), Padding = new Thickness(8, 2, 8, 3), VerticalAlignment = VerticalAlignment.Center,
+        CornerRadius = new CornerRadius(20), Padding = new Thickness(8, 2, 8, 3), VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Left,
     };
 
     // MARK: Buttons (template built in code: a rounded border around the content, with hover and press states)
@@ -198,33 +215,28 @@ public static class Ui
         {
             Text = text, Width = width, FontSize = 13 * Look.Scale, FontFamily = Look.Font, Padding = new Thickness(8, 5, 8, 5),
             Background = Look.Faint, Foreground = Look.Text, BorderBrush = Look.Stroke, CaretBrush = Look.Accent,
-            VerticalContentAlignment = VerticalAlignment.Center,
+            VerticalContentAlignment = VerticalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
         };
         if (placeholder != null) Placeholder(t, placeholder);
         return t;
     }
 
-    /// A gray hint inside an empty text box.
+    /// A gray hint inside an empty text box (drawn as its background, sized to the box).
     public static void Placeholder(TextBox t, string hint)
     {
         var bg = t.Background;
-        var g = new DrawingGroup();
-        var text = new FormattedText(hint, System.Globalization.CultureInfo.CurrentUICulture, FlowDirection.LeftToRight,
-            new Typeface(Look.Font, FontStyles.Normal, FontWeights.Normal, FontStretches.Normal), 13 * Look.Scale, Look.Tertiary, 1.0);
-        g.Children.Add(new GeometryDrawing(Brushes.Transparent, null, new RectangleGeometry(new Rect(0, 0, 2000, text.Height + 2))));
-        g.Children.Add(new GeometryDrawing(Look.Tertiary, null, text.BuildGeometry(new Point(0, 1))));
-        var hintBrush = new DrawingBrush(g) { Stretch = Stretch.None, AlignmentX = AlignmentX.Left, AlignmentY = AlignmentY.Center, Transform = new TranslateTransform(10, 0) };
-        void Upd() => t.Background = t.Text.Length == 0 ? Layer(bg, hintBrush) : bg;
+        void Upd()
+        {
+            if (t.Text.Length > 0 || t.ActualWidth <= 0) { t.Background = bg; return; }
+            var face = new Border
+            {
+                Width = t.ActualWidth, Height = t.ActualHeight, Background = bg,
+                Child = T(hint, 13, color: Look.Tertiary).Also(x => { x.VerticalAlignment = VerticalAlignment.Center; x.Margin = new Thickness(t.Padding.Left + 3, 0, 0, 0); }),
+            };
+            t.Background = new VisualBrush(face) { Stretch = Stretch.None, AlignmentX = AlignmentX.Left, AlignmentY = AlignmentY.Top };
+        }
         t.TextChanged += (_, _) => Upd();
-        Upd();
-    }
-
-    static Brush Layer(Brush bg, Brush top)
-    {
-        var v = new Grid { Width = 2000, Height = 40 };
-        v.Children.Add(new Border { Background = bg });
-        v.Children.Add(new Border { Background = top });
-        return new VisualBrush(v) { Stretch = Stretch.None, AlignmentX = AlignmentX.Left, AlignmentY = AlignmentY.Center };
+        t.SizeChanged += (_, _) => Upd();
     }
 
     /// A thin capsule progress bar.
@@ -254,6 +266,34 @@ public static class Ui
     {
         e.Cursor = Cursors.Hand;
         e.MouseLeftButtonUp += (_, ev) => { ev.Handled = true; onClick(); };
+    }
+}
+
+/// A stack that keeps a gap between its children, however they're added (children added later get it too).
+public sealed class Spaced : StackPanel
+{
+    public double Spacing;
+    static readonly System.Runtime.CompilerServices.ConditionalWeakTable<FrameworkElement, object> spaced = new();
+
+    protected override void OnVisualChildrenChanged(DependencyObject added, DependencyObject removed)
+    {
+        base.OnVisualChildrenChanged(added, removed);
+        if (removed is FrameworkElement r && spaced.TryGetValue(r, out _))
+        {
+            r.Margin = Orientation == Orientation.Vertical ? new Thickness(r.Margin.Left, r.Margin.Top - Spacing, r.Margin.Right, r.Margin.Bottom)
+                                                            : new Thickness(r.Margin.Left - Spacing, r.Margin.Top, r.Margin.Right, r.Margin.Bottom);
+            spaced.Remove(r);
+        }
+        if (added is FrameworkElement fe)
+        {
+            if (Orientation == Orientation.Horizontal && fe.VerticalAlignment == VerticalAlignment.Stretch) fe.VerticalAlignment = VerticalAlignment.Center;
+            if (Children.IndexOf(fe) > 0 && Spacing != 0 && !spaced.TryGetValue(fe, out _))
+            {
+                fe.Margin = Orientation == Orientation.Vertical ? new Thickness(fe.Margin.Left, fe.Margin.Top + Spacing, fe.Margin.Right, fe.Margin.Bottom)
+                                                                : new Thickness(fe.Margin.Left + Spacing, fe.Margin.Top, fe.Margin.Right, fe.Margin.Bottom);
+                spaced.Add(fe, true);
+            }
+        }
     }
 }
 
@@ -367,6 +407,7 @@ public sealed class PulseLine : FrameworkElement
         if (Store.Bool("theme.reduceMotion")) { if (samples.Count == 0) { for (var i = 0; i < 300; i++) samples.Add(Wave((i % 90) / 90.0)); InvalidateVisual(); } return; }
         var now = ((RenderingEventArgs)e).RenderingTime;
         if (last == TimeSpan.Zero) { last = now; return; }
+        if ((now - last).TotalMilliseconds < 30) return;          // ~30 frames a second is plenty for a trace
         var dt = Math.Min((now - last).TotalSeconds, 0.1);
         last = now;
         var perSec = 90.0;                                  // samples per second across the trace

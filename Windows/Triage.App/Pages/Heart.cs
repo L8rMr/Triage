@@ -84,7 +84,7 @@ public sealed class HeartPage : PageBase
     FrameworkElement Raising()
     {
         var total = Math.Max(Vitals.Snap.MemTotal, 1);
-        var top = Vitals.Apps.Where(a => !a.IsSystem).OrderByDescending(a => a.Cpu / 100 + (double)a.Memory / total).Take(3).ToList();
+        var top = Vitals.Apps.Where(a => !a.IsSystem && !Vitals.IsMe(a)).OrderByDescending(a => a.Cpu / 100 + (double)a.Memory / total).Take(3).ToList();
         var v = Ui.V(8, Ui.Caps("What's raising it"));
         foreach (var app in top)
         {

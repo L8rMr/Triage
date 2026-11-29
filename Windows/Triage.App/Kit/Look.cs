@@ -197,7 +197,17 @@ public static class Glyph
         "eye.slash" => "",
         "rotate.right" => "",
         "list.bullet" => "",
-        "sparkles" => "",
+        "arrow.up" => "\uE74A",
+        "arrow.up.right" => "\uE8A7",
+        "rectangle.split.2x1" => "\uE8A0",
+        "folder.badge.plus" => "\uE8F4",
+        "arrow.uturn.backward" => "\uE7A7",
+        "hourglass" => "\uE916",
+        "square.and.arrow.up.on.square" or "arrow.up.forward.square" => "\uE8A7",
+        "xmark.circle" => "\uE711",
+        "globe.americas" => "\uE909",
+        "lock.shield" => "\uE72E",
+                "sparkles" => "",
         _ => "",
     };
 }

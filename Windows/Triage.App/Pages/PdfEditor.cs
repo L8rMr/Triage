@@ -223,7 +223,7 @@ public sealed class PdfEditorPage : PageBase
             return (UIElement)e;
         }).ToArray());
         var right = Ui.H(6,
-            Ui.IconBtn("arrow.clockwise", Undo, "Undo (Ctrl+Z)").Also(b => b.IsEnabled = undo.Count > 0),
+            Ui.IconBtn("arrow.uturn.backward", Undo, "Undo (Ctrl+Z)").Also(b => b.IsEnabled = undo.Count > 0),
             Ui.T($"{Math.Round(zoom * 100)}%", 11, color: Look.Secondary).Also(t => { t.Cursor = Cursors.Hand; t.MouseLeftButtonUp += (_, _) => { zoom = 1; Render(); }; t.ToolTip = "Ctrl + scroll to zoom; click for 100%"; }),
             Ui.Btn("Save", () => Save(path!), primary: dirty, small: true),
             Ui.Btn("Save As…", () => { var d = new Microsoft.Win32.SaveFileDialog { Filter = "PDF|*.pdf", FileName = System.IO.Path.GetFileNameWithoutExtension(path) + " edited.pdf" }; if (d.ShowDialog() == true) Save(d.FileName); }, small: true),

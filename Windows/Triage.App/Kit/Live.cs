@@ -65,6 +65,9 @@ public static class Vitals
     public static List<AppUsage> Apps => Monitor.Shared.Read(m => m.Apps.ToList());
     public static Color HeartColor => Look.C(Heart == null ? Look.AccentRGB : Look.RGBOf(Heart.ColorKey));
     public static Brush HeartBrush => Look.B(HeartColor);
+    static readonly int me = Environment.ProcessId;
+    /// Triage itself: never suggested as the thing to quit.
+    public static bool IsMe(AppUsage a) => a.Processes.Any(p => p.Pid == me);
 }
 
 /// One line of advice (same rules as the Mac's Coach).
@@ -79,7 +82,7 @@ public static class Coach
         var o = new List<Suggestion>();
         var f = h.Factors.ToDictionary(x => x.Id, x => x.Stress);
         double F(string k) => f.TryGetValue(k, out var v) ? v : 0;
-        var real = apps.Where(a => !a.IsSystem).ToList();
+        var real = apps.Where(a => !a.IsSystem && !Vitals.IsMe(a)).ToList();
         var upDays = Platform.Uptime / 86_400;
 
         if (F("cpu") > 0.4 || F("thermal") > 0.3)

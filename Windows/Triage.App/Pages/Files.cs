@@ -260,7 +260,7 @@ public sealed class FilesPage : PageBase
 
     // MARK: A pane
 
-    static readonly Col[] Cols = { new("Name", 0, "name"), new("Date Modified", 160, "date"), new("Size", 90, "size", true), new("Kind", 130, "kind") };
+    static readonly Col[] Cols = { new("Name", 0, "name"), new("Date Modified", 138, "date"), new("Size", 78, "size", true), new("Kind", 104, "kind") };
 
     UIElement PaneView(int index)
     {
@@ -270,18 +270,18 @@ public sealed class FilesPage : PageBase
         dock.PreviewMouseDown += (_, _) => { if (active != index) { active = index; Render(); } };
 
         // toolbar
-        var crumbs = new WrapPanel { VerticalAlignment = VerticalAlignment.Center };
+        var crumbs = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
         foreach (var (name, path) in Crumbs(p.Dir))
         {
-            var c = Ui.T(name, 13, path == p.Dir ? FontWeights.SemiBold : FontWeights.Normal, path == p.Dir ? Look.Text : Look.Secondary);
+            var c = Ui.T(name, 11, path == p.Dir ? FontWeights.SemiBold : FontWeights.Normal, path == p.Dir ? Look.Text : Look.Secondary);
             c.Cursor = Cursors.Hand; c.Margin = new Thickness(0, 0, 4, 0);
             var pp = path;
             c.MouseLeftButtonUp += (_, _) => p.Go(pp);
             c.AllowDrop = true; c.Drop += (_, e) => DropInto(pp, e);
-            if (crumbs.Children.Count > 0) crumbs.Children.Add(Ui.T("›", 13, color: Look.Tertiary).Also(x => x.Margin = new Thickness(0, 0, 4, 0)));
+            if (crumbs.Children.Count > 0) crumbs.Children.Add(Ui.T("›", 11, color: Look.Tertiary).Also(x => x.Margin = new Thickness(0, 0, 4, 0)));
             crumbs.Children.Add(c);
         }
-        var filter = Ui.Field(p.Filter, "Filter", 150);
+        var filter = Ui.Field(p.Filter, "Filter", 120);
         filter.TextChanged += (_, _) => { p.Filter = filter.Text; RefreshList(index); };
         var right = Ui.H(4,
             filter,
@@ -294,13 +294,17 @@ public sealed class FilesPage : PageBase
             Ui.IconBtn("chevron.left", p.GoBack, "Back").Also(b => b.IsEnabled = p.Back.Count > 0),
             Ui.IconBtn("chevron.right", p.GoForward, "Forward").Also(b => b.IsEnabled = p.Forward.Count > 0),
             Ui.IconBtn("arrow.up", p.Up, "Enclosing folder (Backspace)"));
-        var bar = new DockPanel { Margin = new Thickness(12, 10, 12, 8) };
+        // top: arrows, the folder's name, tools · below: the path, every part clickable
+        var bar = new DockPanel { Margin = new Thickness(12, 10, 12, 2) };
         DockPanel.SetDock(nav, Dock.Left); bar.Children.Add(nav);
         DockPanel.SetDock(right, Dock.Right); bar.Children.Add(right);
-        crumbs.Margin = new Thickness(8, 0, 8, 0);
-        bar.Children.Add(crumbs);
+        bar.Children.Add(Ui.T(Folders.Name(p.Dir), 15, FontWeights.SemiBold).Also(t => { t.Margin = new Thickness(8, 0, 8, 0); t.VerticalAlignment = VerticalAlignment.Center; }));
         DockPanel.SetDock(bar, Dock.Top);
         dock.Children.Add(bar);
+        var path = new ScrollViewer { Content = crumbs, HorizontalScrollBarVisibility = ScrollBarVisibility.Hidden, VerticalScrollBarVisibility = ScrollBarVisibility.Disabled, Margin = new Thickness(20, 0, 12, 8) };
+        path.Loaded += (_, _) => path.ScrollToRightEnd();
+        DockPanel.SetDock(path, Dock.Top);
+        dock.Children.Add(path);
 
         var status = Ui.T(Status(p), 11, color: Look.Tertiary).Also(t => t.Margin = new Thickness(14, 4, 14, 8));
         DockPanel.SetDock(status, Dock.Bottom);

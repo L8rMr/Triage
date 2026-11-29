@@ -84,7 +84,7 @@ public sealed class Shell : Window
         Icon = new System.Windows.Media.Imaging.BitmapImage(new Uri("pack://application:,,,/Assets/Triage.ico"));
         WindowChrome.SetWindowChrome(this, new WindowChrome
         {
-            CaptionHeight = 0, ResizeBorderThickness = new Thickness(6), GlassFrameThickness = new Thickness(0, 0, 0, 1),
+            CaptionHeight = 0, ResizeBorderThickness = new Thickness(6), GlassFrameThickness = new Thickness(0),
             CornerRadius = new CornerRadius(0), UseAeroCaptionButtons = false,
         });
         SizeChanged += (_, e) => { if (WindowState == WindowState.Normal) { Store.Set("window.w", e.NewSize.Width); Store.Set("window.h", e.NewSize.Height); } };
@@ -195,7 +195,7 @@ public sealed class Shell : Window
         FontFamily = Look.Font;
         Foreground = Look.Text;
         TextOptions.SetTextFormattingMode(this, Look.Theme.Id is "phosphor" or "mac1bit" ? TextFormattingMode.Display : TextFormattingMode.Ideal);
-        var root = new DockPanel();
+        var root = new DockPanel { Background = Look.Bg };
         var bar = TitleBar.Make(this);
         DockPanel.SetDock(bar, Dock.Top);
         root.Children.Add(bar);
@@ -325,7 +325,8 @@ public sealed class Shell : Window
             Background = on ? Look.Selection : Brushes.Transparent, CornerRadius = new CornerRadius(Math.Min(14, Look.Radius + 4)),
         });
         var fg = on ? Look.SelectionText : Look.Secondary;
-        g.Children.Add(Ui.V(4, Ui.Icon(symbol, 18, fg), Ui.T(label, 10, FontWeights.Medium, fg).Also(t => { t.HorizontalAlignment = HorizontalAlignment.Center; t.MaxWidth = 60; }))
+        var name = new Viewbox { StretchDirection = StretchDirection.DownOnly, MaxWidth = 60 * Look.Density, Child = Ui.T(label, 10, FontWeights.Medium, fg).Also(t => t.TextTrimming = TextTrimming.None) };
+        g.Children.Add(Ui.V(4, Ui.Icon(symbol, 18, fg), name.Also(t => t.HorizontalAlignment = HorizontalAlignment.Center))
             .Also(s => { s.VerticalAlignment = VerticalAlignment.Center; s.HorizontalAlignment = HorizontalAlignment.Center; }));
         if (badge != null) g.Children.Add(badge);
         var b = new Border { Child = g, Background = Brushes.Transparent, ToolTip = tip ?? label, Cursor = Cursors.Hand };

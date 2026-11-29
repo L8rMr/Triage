@@ -522,7 +522,7 @@ public sealed class DuplicatesPage : PageBase
                 var file = f; var isKeep = f.Path == kept.Path;
                 v.Children.Add(Ui.Row(Ui.H(8, Ui.T(isKeep ? "◉" : "○", 13, color: isKeep ? Look.Good : Look.Secondary).Also(t => { t.Cursor = System.Windows.Input.Cursors.Hand; t.MouseLeftButtonUp += (_, _) => { foreach (var x in g) keep.Remove(x.Path); keep.Add(file.Path); Render(); }; t.ToolTip = "Keep this one"; }),
                     new System.Windows.Controls.Image { Source = Thumbs.Icon(f.Path, 32), Width = 16, Height = 16 }, Ui.T(Platform.Tilde(f.Path), 12, isKeep ? FontWeights.SemiBold : FontWeights.Normal)),
-                    Ui.H(8, Ui.T(isKeep ? "keep" : "recycle", 11, color: isKeep ? Look.Good : Look.Heat), Ui.IconBtn("square.and.arrow.up", () => Platform.Reveal(file.Path), "Show in Explorer", 11))));
+                    Ui.H(8, Ui.T(isKeep ? "keep" : "recycle", 11, color: isKeep ? Look.Good : Look.Heat), Ui.IconBtn("arrow.up.forward.square", () => Platform.Reveal(file.Path), "Show in Explorer", 11))));
             }
             col.Children.Add(Ui.Card(v, 12).Also(c => c.Margin = new Thickness(0, 0, 0, 8)));
         }

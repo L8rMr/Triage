@@ -224,20 +224,23 @@ public static class Tile
         var head = Ui.Row(Ui.H(6,
             new Border { Width = 22, Height = 22, CornerRadius = new CornerRadius(6), Background = Look.B(Color.FromArgb(38, tint.R, tint.G, tint.B)), Child = Ui.Icon(symbol, 11, Look.B(tint)) },
             Ui.T(title, 10, FontWeights.SemiBold, Look.Secondary)),
-            action != null ? Ui.Icon("square.and.arrow.up", 10, Look.Tertiary) : null);
-        var stack = new StackPanel();
+            action != null ? Ui.Icon("arrow.up.right", 10, Look.Tertiary) : null);
+        var stack = new StackPanel { Margin = new Thickness(16) };
         stack.Children.Add(head);
         content.SetValue(FrameworkElement.MarginProperty, new Thickness(0, 10, 0, 0));
         stack.Children.Add(content);
-        var g = new Grid { ClipToBounds = true };
-        g.Children.Add(new Ellipse
+        // the soft tinted glow in the top-right corner: a radial fill, so nothing gets clipped into a hard edge
+        var glow = new Border
         {
-            Width = 180, Height = 180, Fill = Look.B(Color.FromArgb(41, tint.R, tint.G, tint.B)), Effect = new BlurEffect { Radius = 50 },
-            HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, -60, -50, 0), IsHitTestVisible = false,
-        });
+            IsHitTestVisible = false,
+            Background = new RadialGradientBrush(Color.FromArgb(46, tint.R, tint.G, tint.B), Color.FromArgb(0, tint.R, tint.G, tint.B))
+            { Center = new Point(0.92, 0.02), GradientOrigin = new Point(0.92, 0.02), RadiusX = 0.55, RadiusY = 0.75 },
+        };
+        var g = new Grid();
+        g.Children.Add(glow);
         g.Children.Add(stack);
-        var card = Ui.Card(g, 16);
-        card.CornerRadius = new CornerRadius(Math.Max(Look.Radius, Look.Theme.Radius == 0 ? 0 : 18));
+        var card = Ui.Card(g, 0);
+        card.CornerRadius = new CornerRadius(Look.Theme.Radius == 0 ? 0 : Math.Max(Look.Radius, 18));
         card.Height = Height;
         card.ClipToBounds = true;
         if (action != null) card.Hand(action);
