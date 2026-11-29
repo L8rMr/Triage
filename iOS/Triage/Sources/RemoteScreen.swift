@@ -302,12 +302,13 @@ struct RemoteScreen: View {
                     // the pointer, drawn on the phone: tip at the exact spot, the same size at any zoom
                     ZStack(alignment: .topLeading) {
                         Color.clear
+                        // about the size a real pointer would be on the shrunken screen, never a giant arrow
                         Image(systemName: "cursorarrow")
-                            .font(.system(size: 18, weight: .regular))
+                            .font(.system(size: max(9, min(14, fitted.height * 0.024)), weight: .regular))
                             .foregroundStyle(.white)
-                            .shadow(color: .black, radius: 0.5).shadow(color: .black.opacity(0.6), radius: 1.5)
+                            .shadow(color: .black, radius: 0.4).shadow(color: .black.opacity(0.45), radius: 1)
                             .scaleEffect(1 / zoom, anchor: .topLeading)
-                            .offset(x: c.x * fitted.width - 3 / zoom, y: c.y * fitted.height - 2 / zoom)
+                            .offset(x: c.x * fitted.width - 2 / zoom, y: c.y * fitted.height - 1.5 / zoom)
                     }
                     .frame(width: fitted.width, height: fitted.height)
                     .position(x: fitted.midX, y: fitted.midY)

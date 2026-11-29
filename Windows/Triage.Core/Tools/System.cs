@@ -369,10 +369,15 @@ public sealed class Mixer
 
 // MARK: - Converter
 
-/// Images through Windows' own codecs (WIC, supplied by the app layer); audio and video through FFmpeg when it's installed.
+/// Images through Windows' own codecs (WIC, supplied by the app layer); PDFs and documents through the app layer too;
+/// data files here; audio and video through FFmpeg when it's installed. Same families and outputs as the Mac.
 public static class Converter
 {
     public static Func<string, string, string, double, string>? ConvertImage;     // src, ext, destDir, quality → output path
+    public static Func<string, string, string, double, List<string>>? ConvertDocument;   // PDFs, documents, image → PDF/text
+
+    static readonly string[] Docs = { "md", "markdown", "txt", "rtf", "html", "htm", "doc", "docx", "odt", "xml", "log" };
+    static readonly string[] Data = { "csv", "tsv", "json" };
 
     static readonly string[] Images = { "jpg", "jpeg", "png", "gif", "bmp", "tif", "tiff", "heic", "heif", "webp", "jxr", "ico" };
     static readonly string[] Video = { "mp4", "mov", "mkv", "avi", "wmv", "m4v", "webm", "flv", "mpg" };
@@ -381,12 +386,16 @@ public static class Converter
     public static string FamilyOf(string p)
     {
         var e = Path.GetExtension(p).TrimStart('.').ToLowerInvariant();
-        return Images.Contains(e) ? "image" : Video.Contains(e) ? "video" : Audio.Contains(e) ? "audio" : "unknown";
+        return e == "pdf" ? "pdf" : Data.Contains(e) ? "data" : Docs.Contains(e) ? "document"
+            : Images.Contains(e) ? "image" : Video.Contains(e) ? "video" : Audio.Contains(e) ? "audio" : "unknown";
     }
 
     public static IEnumerable<string> Outputs(string family) => family switch
     {
-        "image" => new[] { "jpg", "png", "tiff", "bmp", "gif" },
+        "image" => new[] { "png", "jpg", "tiff", "gif", "bmp", "pdf", "txt" },
+        "pdf" => new[] { "png", "jpg", "tiff", "txt", "rtf", "docx", "doc", "odt", "html" },
+        "document" => new[] { "pdf", "docx", "doc", "rtf", "odt", "html", "txt" },
+        "data" => new[] { "csv", "tsv", "json" },
         "video" => Ffmpeg != null ? new[] { "mp4", "mov", "gif", "mp3", "m4a" } : Array.Empty<string>(),
         "audio" => Ffmpeg != null ? new[] { "mp3", "m4a", "wav", "flac" } : Array.Empty<string>(),
         _ => Array.Empty<string>(),
@@ -395,7 +404,8 @@ public static class Converter
     public static string Describe(string ext) => ext switch
     {
         "jpg" => "JPEG", "png" => "PNG", "tiff" => "TIFF", "bmp" => "Bitmap", "gif" => "GIF", "mp4" => "MP4 video", "mov" => "QuickTime video",
-        "mp3" => "MP3 audio", "m4a" => "AAC audio", "wav" => "WAV audio", "flac" => "FLAC (lossless)", _ => ext.ToUpperInvariant(),
+        "mp3" => "MP3 audio", "m4a" => "AAC audio", "wav" => "WAV audio", "flac" => "FLAC (lossless)",
+        "txt" => "Text (.txt)", "docx" => "Word (.docx)", "doc" => "Word 97 (.doc)", "odt" => "OpenDocument", "pdf" => "PDF", _ => ext.ToUpperInvariant(),
     };
 
     static string? ffmpeg;
@@ -411,10 +421,85 @@ public static class Converter
         }
     }
 
+    // MARK: data files: CSV ⇄ TSV ⇄ JSON (an array of objects, first row = keys)
+
+    static string DataFile(string src, string ext, string dest)
+    {
+        var inExt = Path.GetExtension(src).TrimStart('.').ToLowerInvariant();
+        List<List<string>> rows;
+        if (inExt == "json")
+        {
+            using var doc = System.Text.Json.JsonDocument.Parse(File.ReadAllText(src));
+            var arr = doc.RootElement.ValueKind == System.Text.Json.JsonValueKind.Array ? doc.RootElement.EnumerateArray().ToList() : new() { doc.RootElement };
+            var keys = new List<string>();
+            foreach (var o in arr) if (o.ValueKind == System.Text.Json.JsonValueKind.Object) foreach (var p in o.EnumerateObject()) if (!keys.Contains(p.Name)) keys.Add(p.Name);
+            rows = new() { keys };
+            foreach (var o in arr)
+                rows.Add(o.ValueKind == System.Text.Json.JsonValueKind.Object
+                    ? keys.Select(k => o.TryGetProperty(k, out var v) ? (v.ValueKind == System.Text.Json.JsonValueKind.String ? v.GetString() ?? "" : v.GetRawText()) : "").ToList()
+                    : new List<string> { o.ValueKind == System.Text.Json.JsonValueKind.String ? o.GetString() ?? "" : o.GetRawText() });
+        }
+        else rows = ParseDelimited(File.ReadAllText(src), inExt == "tsv" ? '\t' : ',');
+        string outText;
+        if (ext == "json")
+        {
+            var keys = rows.Count > 0 ? rows[0] : new List<string>();
+            var list = rows.Skip(1).Select(r =>
+            {
+                var o = new Dictionary<string, object?>();
+                for (var i = 0; i < keys.Count; i++)
+                {
+                    var v = i < r.Count ? r[i] : "";
+                    o[keys[i]] = double.TryParse(v, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var d) && v.Trim() == v && v.Length > 0 && !(v.Length > 1 && v[0] == '0' && v[1] != '.') ? d
+                        : v is "true" or "false" ? v == "true" : v;
+                }
+                return o;
+            }).ToList();
+            outText = System.Text.Json.JsonSerializer.Serialize(list, new System.Text.Json.JsonSerializerOptions { WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
+        }
+        else
+        {
+            var sep = ext == "tsv" ? "\t" : ",";
+            string Cell(string c) => ext == "tsv" ? c.Replace('\t', ' ').Replace("\r", "").Replace('\n', ' ')
+                : c.IndexOfAny(new[] { ',', '"', '\n', '\r' }) >= 0 ? "\"" + c.Replace("\"", "\"\"") + "\"" : c;
+            outText = string.Join("\r\n", rows.Select(r => string.Join(sep, r.Select(Cell))));
+        }
+        File.WriteAllText(dest, outText, new System.Text.UTF8Encoding(false));
+        return dest;
+    }
+
+    static List<List<string>> ParseDelimited(string text, char sep)
+    {
+        var rows = new List<List<string>>(); var row = new List<string>(); var cell = new System.Text.StringBuilder();
+        var quoted = false;
+        for (var i = 0; i < text.Length; i++)
+        {
+            var c = text[i];
+            if (quoted)
+            {
+                if (c == '"') { if (i + 1 < text.Length && text[i + 1] == '"') { cell.Append('"'); i++; } else quoted = false; }
+                else cell.Append(c);
+            }
+            else if (c == '"' && cell.Length == 0) quoted = true;
+            else if (c == sep) { row.Add(cell.ToString()); cell.Clear(); }
+            else if (c == '\n' || c == '\r')
+            {
+                if (c == '\r' && i + 1 < text.Length && text[i + 1] == '\n') i++;
+                row.Add(cell.ToString()); cell.Clear(); rows.Add(row); row = new();
+            }
+            else cell.Append(c);
+        }
+        if (cell.Length > 0 || row.Count > 0) { row.Add(cell.ToString()); rows.Add(row); }
+        return rows;
+    }
+
     public static List<string> Convert(string src, string ext, string outDir, double quality)
     {
         var fam = FamilyOf(src);
         var dest = Remote.RemoteApi.UniquePath(Path.Combine(outDir, Path.GetFileNameWithoutExtension(src) + "." + ext));
+        if (fam is "pdf" or "document" || (fam == "image" && ext is "pdf" or "txt"))
+            return (ConvertDocument ?? throw new RemoteError("Document conversion isn't available"))(src, ext, outDir, quality);
+        if (fam == "data") return new() { DataFile(src, ext, dest) };
         if (fam == "image")
         {
             if (ConvertImage == null) throw new RemoteError("Image conversion isn't available");
