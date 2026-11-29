@@ -1,0 +1,290 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Linq;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using Microsoft.Win32;
+using Triage.Cloud;
+using Triage.Remote;
+
+namespace Triage.App;
+
+/// Settings: the same sections as the Mac (Menu Bar becomes Tray; Privacy isn't needed on Windows).
+public sealed class SettingsPage : PageBase
+{
+    string tab = "appearance";
+
+    static readonly (string id, string title, string symbol, uint tint)[] Tabs =
+    {
+        ("appearance", "Appearance", "paintpalette", 0x5E5CE6), ("general", "General", "gearshape", 0x8E8E93), ("tray", "Tray", "menubar.dock.rectangle", 0x0A84FF),
+        ("heart", "Heart & Readings", "heart.fill", 0xFF375F), ("iphone", "iPhone", "iphone", 0x30D158), ("files", "Files", "folder.fill", 0x64D2FF),
+        ("shortcuts", "Shortcuts", "keyboard", 0xAC8E68), ("advanced", "Advanced", "wrench.and.screwdriver", 0x48484A),
+    };
+
+    public SettingsPage(Shell s) : base(s)
+    {
+        RemoteServer.Shared.Changed += () => Dispatcher.BeginInvoke(() => { if (IsLoaded && tab == "iphone") Render(); });
+        CloudPresence.Shared.Changed += () => Dispatcher.BeginInvoke(() => { if (IsLoaded && tab == "iphone") Render(); });
+    }
+
+    public override void Reopen(string route)
+    {
+        if (route.StartsWith("settings:")) { tab = route[9..]; if (IsLoaded) Render(); }
+    }
+
+    protected override UIElement Build()
+    {
+        var g = new Grid();
+        g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(220) });
+        g.ColumnDefinitions.Add(new ColumnDefinition());
+        var side = new StackPanel { Margin = new Thickness(12, 20, 12, 12) };
+        foreach (var (id, title, symbol, tint) in Tabs)
+        {
+            var on = tab == id;
+            var row = Ui.H(10, new Border { Width = 24, Height = 24, CornerRadius = new CornerRadius(6), Background = Look.B(tint), Child = Ui.Icon(symbol, 12, Brushes.White) },
+                Ui.T(title, 13, on ? FontWeights.SemiBold : FontWeights.Normal));
+            var b = new Border { Child = row, Padding = new Thickness(8, 6, 8, 6), CornerRadius = new CornerRadius(8), Background = on ? Look.Faint : Brushes.Transparent, Cursor = System.Windows.Input.Cursors.Hand };
+            var t = id;
+            b.MouseLeftButtonUp += (_, _) => { tab = t; Render(); };
+            side.Children.Add(b);
+        }
+        g.Children.Add(new Border { Child = side, Background = Look.Sidebar, BorderBrush = Look.Stroke, BorderThickness = new Thickness(0, 0, 1, 0) });
+        var body = tab switch
+        {
+            "general" => General(), "tray" => TrayTab(), "heart" => HeartTab(), "iphone" => IPhone(), "files" => FilesTab(),
+            "shortcuts" => Shortcuts(), "advanced" => Advanced(), _ => Appearance(),
+        };
+        var sc = Ui.Scroll(body);
+        Grid.SetColumn(sc, 1);
+        g.Children.Add(sc);
+        return g;
+    }
+
+    // MARK: Building blocks (same as the Mac: page header, groups of rows)
+
+    static UIElement Header(string title, string subtitle) => Ui.V(4, Ui.T(title, 24, FontWeights.Bold), Ui.T(subtitle, 13, color: Look.Secondary, wrap: true)).Also(v => v.Margin = new Thickness(0, 0, 0, 18));
+
+    static UIElement Group(string title, params UIElement[] rows)
+    {
+        var v = new StackPanel();
+        for (var i = 0; i < rows.Length; i++)
+        {
+            if (i > 0) v.Children.Add(new Border { Height = 1, Background = Look.Stroke, Opacity = 0.6, Margin = new Thickness(0, 10, 0, 10) });
+            v.Children.Add(rows[i]);
+        }
+        return Ui.V(6, Ui.Caps(title), Ui.Card(v, 16)).Also(x => x.Margin = new Thickness(0, 0, 0, 18));
+    }
+
+    static UIElement Row(string title, string? hint, UIElement? control) =>
+        Ui.Row(Ui.V(2, Ui.T(title, 13, FontWeights.Medium), hint != null ? (UIElement)Ui.T(hint, 11, color: Look.Secondary, wrap: true).Also(t => t.MaxWidth = 520) : new Border()), control);
+
+    static CheckBox Switch(bool on, Action<bool> set) => Ui.Toggle("", on, set);
+
+    // MARK: Appearance
+
+    UIElement Appearance()
+    {
+        var v = new StackPanel();
+        v.Children.Add(Header("Appearance", "Each theme changes colors, type, cards, buttons and the window frame. Your files and settings stay the same."));
+        v.Children.Add(Ui.Grid(220, 14, AppTheme.All.Select(t =>
+        {
+            var on = Theme.ID == t.Id;
+            var swatch = new Grid { Height = 92 };
+            swatch.Children.Add(new Border { Background = Look.B(t.Dark == false ? t.Bg : t.Bg), CornerRadius = new CornerRadius(Math.Min(10, t.Radius)) });
+            var mini = Ui.V(6,
+                new Border { Height = 10, Width = 60, CornerRadius = new CornerRadius(3), Background = Look.B(t.Accent), HorizontalAlignment = HorizontalAlignment.Left },
+                new Border { Height = 30, CornerRadius = new CornerRadius(Math.Min(8, t.Radius)), Background = Look.B(t.Card), BorderBrush = Look.B(t.Stroke), BorderThickness = new Thickness(1),
+                    Child = new TextBlock { Text = "72 bpm", Foreground = Look.B(t.Good), FontWeight = FontWeights.Bold, Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center } });
+            mini.Margin = new Thickness(12);
+            swatch.Children.Add(mini);
+            var card = Ui.Card(Ui.V(8, swatch, Ui.Row(Ui.T(t.Name, 13, FontWeights.SemiBold), on ? Ui.Icon("checkmark.circle", 14, Look.Accent) : null), Ui.T(t.Era, 11, color: Look.Secondary), Ui.T(t.About, 11, color: Look.Tertiary, wrap: true).Also(x => x.MaxHeight = 44)), 10);
+            card.BorderBrush = on ? Look.Accent : Look.Stroke;
+            card.BorderThickness = new Thickness(on ? 2 : 1);
+            card.Hand(() => { Theme.ID = t.Id; });
+            return (UIElement)card;
+        })));
+        var accents = new uint[] { 0, 0x3DDC97, 0x0A84FF, 0xBF5AF2, 0xFF375F, 0xFF9F0A, 0xFFD60A, 0x64D2FF, 0x8E8E93 };
+        var cur = Store.Str("theme.accent");
+        var sw = Ui.H(6, accents.Select(a =>
+        {
+            var on = a == 0 ? cur == null : cur == a.ToString("X6");
+            var e = new System.Windows.Shapes.Ellipse
+            {
+                Width = 20, Height = 20, Cursor = System.Windows.Input.Cursors.Hand, ToolTip = a == 0 ? "The theme's own" : null,
+                Fill = a == 0 ? Look.B(Theme.Current.Accent) : Look.B(a), Stroke = on ? Look.Text : Brushes.Transparent, StrokeThickness = 2,
+            };
+            e.MouseLeftButtonUp += (_, _) => { Store.Set("theme.accent", a == 0 ? null : a.ToString("X6")); Look.Reload(); };
+            return (UIElement)e;
+        }).ToArray());
+        var scale = new Slider { Minimum = 0.85, Maximum = 1.3, Value = Store.Dbl("theme.textScale", 1), Width = 200, TickFrequency = 0.05, IsSnapToTickEnabled = true };
+        scale.PreviewMouseUp += (_, _) => { Store.Set("theme.textScale", scale.Value); Look.Reload(); };
+        v.Children.Add(Ui.V(0).Also(x => x.Margin = new Thickness(0, 18, 0, 0)));
+        v.Children.Add(Group("Look",
+            Row("Mode", Theme.Current.Dark == null ? "Follows Windows, or pick one" : "This theme has its own look",
+                Ui.Segments(new List<(string, string)> { ("auto", "Auto"), ("light", "Light"), ("dark", "Dark") }, Store.Str("theme.mode") ?? "auto", m => { Store.Set("theme.mode", m); Look.Reload(); })),
+            Row("Accent color", "The first one uses the theme's own color", sw),
+            Row("Layout density", null, Ui.Segments(new List<(string, string)> { ("compact", "Compact"), ("normal", "Normal"), ("roomy", "Roomy") }, Store.Str("theme.density") ?? "normal", d => { Store.Set("theme.density", d); Look.Reload(); })),
+            Row("Text size", $"{Math.Round(Store.Dbl("theme.textScale", 1) * 100)}%", scale)));
+        v.Children.Add(Group("Effects",
+            Row("Phosphor glow", "Soft glow on the CRT theme", Switch(Store.Bool("theme.glow", true), x => { Store.Set("theme.glow", x); Look.Reload(); })),
+            Row("Reduce motion", "Stops the moving heart line", Switch(Store.Bool("theme.reduceMotion"), x => { Store.Set("theme.reduceMotion", x); Look.Reload(); }))));
+        return v;
+    }
+
+    // MARK: General
+
+    const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
+
+    static bool OpensAtSignIn
+    {
+        get { using var k = Registry.CurrentUser.OpenSubKey(RunKey); return k?.GetValue("Triage") != null; }
+        set
+        {
+            using var k = Registry.CurrentUser.CreateSubKey(RunKey, true);
+            if (value) k.SetValue("Triage", $"\"{Environment.ProcessPath}\" --background"); else k.DeleteValue("Triage", false);
+        }
+    }
+
+    UIElement General()
+    {
+        var v = new StackPanel();
+        v.Children.Add(Header("General", "Make Triage yours."));
+        v.Children.Add(Group("Startup",
+            Row("Open at sign-in", "Starts quietly in the tray", Switch(OpensAtSignIn, on => { try { OpensAtSignIn = on; } catch (Exception e) { Shell.Toast(e.Message); } })),
+            Row("Start hidden", "When it opens at sign-in, stay in the tray until you click it", Switch(Store.Bool("app.startHidden", true), x => Store.Set("app.startHidden", x))),
+            Row("Show the welcome tour again", "Next time Triage opens", Ui.Btn("Show tour", () => { Store.Set("tour.seen", false); Tour.Start(Shell); }, small: true))));
+        v.Children.Add(Group("Window",
+            Row("Closing the window", "Triage keeps watching your PC (and stays reachable from your iPhone) from the tray", Ui.T("keeps running in the tray", 12, color: Look.Secondary)),
+            Row("Quit Triage", "Stops the monitor and remote access until you open it again", Ui.Btn("Quit", TriageApplication.Current.Quit, small: true))));
+        return v;
+    }
+
+    // MARK: Tray (the Mac's Menu Bar)
+
+    UIElement TrayTab()
+    {
+        var v = new StackPanel();
+        v.Children.Add(Header("Tray", "The icon by the clock. Hover it for the heart rate; right-click for quick actions; click to open Triage."));
+        v.Children.Add(Group("Tray icon",
+            Row("Tooltip shows", null, Ui.T("Heart rate and status", 12, color: Look.Secondary)),
+            Row("Keep the icon visible", "Windows hides new tray icons. Drag Triage out of the ^ overflow onto the taskbar, or turn it on here.",
+                Ui.Btn("Taskbar settings", () => Platform.Open("ms-settings:taskbar"), small: true))));
+        return v;
+    }
+
+    // MARK: Heart & Readings
+
+    UIElement HeartTab()
+    {
+        var v = new StackPanel();
+        v.Children.Add(Header("Heart & Readings", "How often Triage checks your PC. Slower readings use less battery."));
+        var rate = Store.Dbl("heart.rate", 1.5); var bg = Store.Dbl("heart.bgrate", 5);
+        v.Children.Add(Group("Readings",
+            Row("While a window is open", $"Every {rate:0.#} seconds", Ui.Segments(new List<(double, string)> { (1, "1 s"), (1.5, "1.5 s"), (3, "3 s"), (5, "5 s") }, rate, x => { Store.Set("heart.rate", x); Render(); })),
+            Row("In the background", $"Every {bg:0.#} seconds", Ui.Segments(new List<(double, string)> { (3, "3 s"), (5, "5 s"), (10, "10 s"), (30, "30 s") }, bg, x => { Store.Set("heart.bgrate", x); Render(); })),
+            Row("Still heart line", "Same as Reduce motion in Appearance", Switch(Store.Bool("theme.reduceMotion"), x => { Store.Set("theme.reduceMotion", x); Look.Reload(); }))));
+        return v;
+    }
+
+    // MARK: iPhone (remote access)
+
+    UIElement IPhone()
+    {
+        var r = RemoteServer.Shared; var cloud = CloudPresence.Shared;
+        var v = new StackPanel();
+        v.Children.Add(Header("iPhone", "Check on this PC from your iPhone: vitals, files, apps and the screen. Over Wi-Fi it stays on your network; from anywhere it goes through iCloud. Encrypted end to end."));
+        var hint = r.Mode switch
+        {
+            RemoteMode.Full => "Quit apps, move files to the Recycle Bin and control the screen. Every action is logged below.",
+            RemoteMode.View => "See vitals, browse files and watch the screen. Nothing can be changed.",
+            _ => "Remote access is off. Your iPhone can't see this PC.",
+        };
+        var rows = new List<UIElement>
+        {
+            Row("Your iPhone can", hint, Ui.Segments(new List<(RemoteMode, string)> { (RemoteMode.Off, "Off"), (RemoteMode.View, "View only"), (RemoteMode.Full, "Full control") }, r.Mode, m => { r.Mode = m; Render(); })),
+        };
+        if (r.Watcher != null) rows.Add(Row("Remote desktop", $"{r.Watcher} is viewing{(r.Mode == RemoteMode.Full ? " and controlling" : "")} this PC", Ui.Btn("Stop", r.EndDesktop, small: true)));
+        var signIn = !CloudKitWeb.Shared.Configured ? (UIElement)Ui.T("not in this build", 11, color: Look.Tertiary)
+            : CloudKitWeb.Shared.HasToken ? Ui.Btn("Sign out", () => { CloudKitWeb.Shared.SignOut(); Render(); }, small: true)
+            : Ui.Btn("Sign in to iCloud", async () =>
+            {
+                var url = await CloudKitWeb.Shared.BeginSignIn();
+                if (url != null) Platform.Open(url); else Shell.Toast("Couldn't reach iCloud. Check the internet connection.");
+            }, primary: true, small: true);
+        rows.Add(Row("From anywhere", cloud.PublicAddress != null ? $"{cloud.Status} · internet address {cloud.PublicAddress}" : cloud.Status, signIn));
+        rows.Add(Row("Status", r.KeepAwake ? $"{r.Status} · kept awake from the iPhone" : r.Status, Ui.T(r.Listening ? $"port {r.Port}" : "", 11, color: Look.Secondary, mono: true)));
+        rows.Add(Row("This PC is called", "Your iPhone shows this name, with a Windows badge, in its list of computers", Ui.T(RemoteServer.ComputerName, 13, FontWeights.SemiBold)));
+        rows.Add(Row("Windows Firewall", "The installer opens Triage's ports. If your iPhone can't find this PC, allow Triage here.", Ui.Btn("Firewall settings", () => Platform.Open("ms-settings:windowsdefender"), small: true)));
+        v.Children.Add(Group("Remote access", rows.ToArray()));
+
+        var devices = r.Devices.Select(d =>
+        {
+            var online = r.Connected.Values.Contains(d.Name);
+            return Row(d.Name, $"Paired {DateTimeOffset.FromUnixTimeSeconds((long)d.Paired).LocalDateTime:MMM d, yyyy}" + (online ? " · connected now" : d.LastSeen is double ls ? $" · last seen {SearchPage.Ago(ls)}" : ""),
+                Ui.Btn("Remove", () => { if (MessageBox.Show($"Remove {d.Name}? It will need the code again to connect.", "Triage", MessageBoxButton.OKCancel) == MessageBoxResult.OK) { r.Forget(d); Render(); } }, small: true));
+        }).ToList();
+        if (devices.Count == 0) devices.Add(Row("None yet", "Open Triage on your iPhone. This PC shows a 6-digit code to type in.", null));
+        v.Children.Add(Group("Paired iPhones", devices.ToArray()));
+
+        var log = r.Log.OrderByDescending(e => e.T).Take(40).Select(e => Row(e.Action, $"{e.Device} · {DateTimeOffset.FromUnixTimeSeconds((long)e.T).LocalDateTime:MMM d, h:mm tt}", null)).ToList();
+        if (log.Count == 0) log.Add(Row("Nothing yet", null, null));
+        v.Children.Add(Group("Activity", log.ToArray()));
+        return v;
+    }
+
+    // MARK: Files
+
+    UIElement FilesTab()
+    {
+        var v = new StackPanel();
+        v.Children.Add(Header("Files", "How the file manager starts out."));
+        v.Children.Add(Group("Browsing",
+            Row("Show hidden files", "Hidden and system files", Switch(Store.Bool("files.hidden"), x => Store.Set("files.hidden", x))),
+            Row("Folders first", "When sorting by name", Switch(Store.Bool("files.foldersFirst", true), x => Store.Set("files.foldersFirst", x))),
+            Row("Open PDFs in Triage", "Double-clicking a PDF opens the PDF Editor instead of your default app", Switch(Store.Bool("files.pdfInTriage"), x => Store.Set("files.pdfInTriage", x))),
+            Row("Start in", null, Ui.Segments(new List<(string, string)> { ("list", "List"), ("icons", "Icons") }, Store.Str("files.view") ?? "list", x => { Store.Set("files.view", x); Render(); }))));
+        return v;
+    }
+
+    // MARK: Shortcuts
+
+    UIElement Shortcuts()
+    {
+        var keys = new (string what, string hint, string key)[]
+        {
+            ("Search", "From any page", "Ctrl+K or Ctrl+F"), ("Back / Forward", "Mouse side buttons work too", "Alt+← / Alt+→"),
+            ("Pages", "Home, Heart, Files, Space, Apps, Tools", "Ctrl+1 … Ctrl+6"), ("Settings", "", "Ctrl+,"), ("Help", "", "F1"),
+            ("Files: rename", "", "F2"), ("Files: Recycle Bin", "", "Delete"), ("Files: enclosing folder", "", "Backspace"),
+            ("Files: copy / cut / paste", "", "Ctrl+C / X / V"), ("Files: duplicate", "", "Ctrl+D"), ("Files: new folder", "", "Ctrl+Shift+N"),
+            ("Files: switch pane", "With two panes open", "Tab"), ("PDF: undo / save", "", "Ctrl+Z / Ctrl+S"), ("PDF: zoom", "", "Ctrl + scroll"),
+        };
+        var v = new StackPanel();
+        v.Children.Add(Header("Shortcuts", "Keys that save you a trip to the mouse."));
+        v.Children.Add(Group("Keys", keys.Select(k => Row(k.what, k.hint.Length == 0 ? null : k.hint, Ui.T(k.key, 12, color: Look.Secondary, mono: true))).ToArray()));
+        return v;
+    }
+
+    // MARK: Advanced
+
+    UIElement Advanced()
+    {
+        var v = new StackPanel();
+        var me = Process.GetCurrentProcess();
+        v.Children.Add(Header("Advanced", "For tinkerers."));
+        v.Children.Add(Group("Performance",
+            Row("Triage right now", "Its own memory use, the same number Task Manager shows", Ui.T($"{Fmt.Bytes(me.PrivateMemorySize64)} · {me.Threads.Count} threads", 12, mono: true)),
+            Row("Settings folder", Platform.Tilde(Store.Dir), Ui.Btn("Open", () => Platform.Open(Store.Dir), small: true))));
+        v.Children.Add(Group("Reset",
+            Row("Reset all settings", "Theme, tray and page choices. Paired iPhones, rules and your signature stay.", Ui.Btn("Reset", () =>
+            {
+                if (MessageBox.Show("Reset all settings?", "Triage", MessageBoxButton.OKCancel) != MessageBoxResult.OK) return;
+                foreach (var k in new[] { "theme.id", "theme.mode", "theme.accent", "theme.density", "theme.textScale", "theme.glow", "theme.reduceMotion", "utilities.pinned", "files.view", "files.hidden", "heart.rate", "heart.bgrate", "apps.tab" })
+                    Store.Set(k, (string?)null);
+                Look.Reload();
+            }, small: true))));
+        v.Children.Add(Ui.T($"Triage {typeof(SettingsPage).Assembly.GetName().Version?.ToString(3)} for Windows · {Platform.OSName}", 11, color: Look.Tertiary));
+        return v;
+    }
+}

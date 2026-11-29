@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <RootNamespace>Triage.App</RootNamespace>
+    <AssemblyName>Triage</AssemblyName>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\Triage.ico</ApplicationIcon>
+    <StartupObject>Triage.App.Program</StartupObject>
+    <NoWarn>CA1416;CS8618;CS1998;CA2252;CS0067;WFAC010</NoWarn>
+    <LangVersion>latest</LangVersion>
+    <Version>1.0.0</Version>
+    <Product>Triage</Product>
+    <Company>Alen Lvovich</Company>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Triage.Core\Triage.Core.csproj" />
+    <Resource Include="Assets\Fonts\*.ttf" />
+    <Resource Include="Assets\AppIcon-1024.png" />
+    <Resource Include="Assets\Triage.ico" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="PDFsharp" Version="6.1.1" />
+  </ItemGroup>
+</Project>

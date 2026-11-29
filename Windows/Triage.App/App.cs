@@ -1,0 +1,299 @@
+using System;
+using System.IO;
+using System.IO.Pipes;
+using System.Linq;
+using System.Runtime.InteropServices;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Interop;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using System.Windows.Threading;
+using Triage.Remote;
+
+namespace Triage.App;
+
+public static class Program
+{
+    const string PipeName = "Triage.App.Show";
+
+    [STAThread]
+    public static int Main(string[] args)
+    {
+        // one Triage per user: a second launch just brings the first one forward
+        using var mutex = new Mutex(true, @"Local\Triage.App.Single", out var first);
+        if (!first)
+        {
+            try { using var c = new NamedPipeClientStream(".", PipeName, PipeDirection.Out); c.Connect(800); c.WriteByte(1); } catch { }
+            return 0;
+        }
+        var app = new TriageApplication(args.Contains("--background"));
+        Task.Run(() =>
+        {
+            while (true)
+            {
+                try
+                {
+                    using var s = new NamedPipeServerStream(PipeName, PipeDirection.In);
+                    s.WaitForConnection();
+                    s.ReadByte();
+                    app.Dispatcher.BeginInvoke(() => app.ShowMain());
+                }
+                catch { Thread.Sleep(500); }
+            }
+        });
+        return app.Run();
+    }
+}
+
+public sealed class TriageApplication : Application
+{
+    readonly bool background;
+    public Shell? Main;
+    Tray? tray;
+    PairingWindow? pairing;
+
+    public static new TriageApplication Current => (TriageApplication)Application.Current;
+
+    public TriageApplication(bool background)
+    {
+        this.background = background;
+        ShutdownMode = ShutdownMode.OnExplicitShutdown;
+        DispatcherUnhandledException += (_, e) =>
+        {
+            try { File.AppendAllText(Store.PathOf("crash.log"), $"{DateTime.Now:s} {e.Exception}\n\n"); } catch { }
+            e.Handled = true;
+        };
+        Startup += (_, _) => Boot();
+    }
+
+    void Boot()
+    {
+        InstallHooks();
+        Monitor.Shared.Start();
+        AppTime.Shared.Start();
+        ClipboardStore.Shared.Start();
+        RuleStore.Shared.Start();
+        RemoteServer.Shared.Start();
+        RemoteServer.Shared.PairingChanged += p => Dispatcher.BeginInvoke(() => ShowPairing(p));
+        Theme.Changed += _ => Dispatcher.BeginInvoke(Look.Reload);
+        tray = new Tray(this);
+        if (!background || !Store.Bool("app.startHidden", true)) ShowMain();
+    }
+
+    public void ShowMain()
+    {
+        if (Main == null || !Main.IsLoaded)
+        {
+            Main = new Shell();
+            Main.Closed += (_, _) => { Main = null; Monitor.Showing = false; };
+        }
+        Main.Show();
+        if (Main.WindowState == WindowState.Minimized) Main.WindowState = WindowState.Normal;
+        Main.Activate();
+        Main.Topmost = true; Main.Topmost = false;
+        Monitor.Showing = true;
+    }
+
+    public void Go(string route) { ShowMain(); Main!.Go(route); }
+
+    public void Quit()
+    {
+        tray?.Dispose();
+        Shutdown();
+        Environment.Exit(0);
+    }
+
+    void ShowPairing(PairingRequest? p)
+    {
+        if (p == null) { pairing?.Close(); pairing = null; return; }
+        pairing?.Close();
+        pairing = new PairingWindow(p);
+        pairing.Show();
+        pairing.Activate();
+    }
+
+    // MARK: What the core needs from Windows' imaging and UI
+
+    static void InstallHooks()
+    {
+        Hooks.EncodeJpeg = (px, w, h, stride, q) => Encode(new JpegBitmapEncoder { QualityLevel = Math.Clamp(q, 10, 100) }, px, w, h, stride);
+        Hooks.EncodePng = (px, w, h, stride) => Encode(new PngBitmapEncoder(), px, w, h, stride);
+        Hooks.Thumbnail = (path, max) =>
+        {
+            var src = Thumbs.Get(path, max);
+            if (src == null) return null;
+            var enc = new JpegBitmapEncoder { QualityLevel = 82 };
+            enc.Frames.Add(BitmapFrame.Create(src));
+            using var ms = new MemoryStream();
+            enc.Save(ms);
+            return ms.ToArray();
+        };
+        Hooks.Toast = (msg, undo) => Current?.Dispatcher.BeginInvoke(() => Current.Main?.Toast(msg, undo));
+        Converter.ConvertImage = ConvertImage;
+    }
+
+    static byte[]? Encode(BitmapEncoder enc, byte[] px, int w, int h, int stride)
+    {
+        try
+        {
+            var bmp = BitmapSource.Create(w, h, 96, 96, PixelFormats.Bgra32, null, px, stride);
+            bmp.Freeze();
+            enc.Frames.Add(BitmapFrame.Create(bmp));
+            using var ms = new MemoryStream();
+            enc.Save(ms);
+            return ms.ToArray();
+        }
+        catch { return null; }
+    }
+
+    static string ConvertImage(string src, string ext, string destDir, double quality)
+    {
+        BitmapSource frame;
+        using (var fs = File.OpenRead(src))
+        {
+            var dec = BitmapDecoder.Create(fs, BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.OnLoad);
+            frame = dec.Frames[0];
+        }
+        BitmapEncoder enc = ext switch
+        {
+            "png" => new PngBitmapEncoder(),
+            "bmp" => new BmpBitmapEncoder(),
+            "gif" => new GifBitmapEncoder(),
+            "tiff" or "tif" => new TiffBitmapEncoder(),
+            _ => new JpegBitmapEncoder { QualityLevel = (int)Math.Clamp(quality * 100, 10, 100) },
+        };
+        if (enc is JpegBitmapEncoder or BmpBitmapEncoder && frame.Format != PixelFormats.Bgr24)
+            frame = new FormatConvertedBitmap(frame, PixelFormats.Bgr24, null, 0);
+        enc.Frames.Add(BitmapFrame.Create(frame));
+        var dest = RemoteApi.UniquePath(Path.Combine(destDir, Path.GetFileNameWithoutExtension(src) + "." + (ext == "tif" ? "tiff" : ext)));
+        using (var o = File.Create(dest)) enc.Save(o);
+        return dest;
+    }
+}
+
+/// Shell thumbnails and icons (IShellItemImageFactory: the same pictures Explorer shows).
+public static class Thumbs
+{
+    [ComImport, Guid("bcc18b79-ba16-442f-80c4-8a59c30c463b"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    interface IShellItemImageFactory { [PreserveSig] int GetImage(SIZE size, int flags, out IntPtr phbm); }
+
+    [StructLayout(LayoutKind.Sequential)] struct SIZE { public int cx, cy; }
+
+    [DllImport("shell32.dll", CharSet = CharSet.Unicode, PreserveSig = false)]
+    static extern void SHCreateItemFromParsingName(string path, IntPtr pbc, [MarshalAs(UnmanagedType.LPStruct)] Guid riid, [MarshalAs(UnmanagedType.Interface)] out IShellItemImageFactory item);
+
+    [DllImport("gdi32.dll")] static extern bool DeleteObject(IntPtr o);
+
+    const int SIIGBF_RESIZETOFIT = 0, SIIGBF_BIGGERSIZEOK = 1, SIIGBF_ICONONLY = 4, SIIGBF_THUMBNAILONLY = 8;
+
+    static readonly System.Collections.Concurrent.ConcurrentDictionary<string, ImageSource> icons = new();
+
+    /// A thumbnail (or the file's icon when it has none), at most `max` pixels on a side.
+    public static BitmapSource? Get(string path, int max, bool iconOnly = false)
+    {
+        IntPtr hbm = IntPtr.Zero;
+        try
+        {
+            SHCreateItemFromParsingName(path, IntPtr.Zero, typeof(IShellItemImageFactory).GUID, out var f);
+            if (f.GetImage(new SIZE { cx = max, cy = max }, iconOnly ? SIIGBF_ICONONLY : SIIGBF_RESIZETOFIT, out hbm) != 0 || hbm == IntPtr.Zero) return null;
+            var src = Imaging.CreateBitmapSourceFromHBitmap(hbm, IntPtr.Zero, Int32Rect.Empty, BitmapSizeOptions.FromEmptyOptions());
+            // HBITMAPs from the shell carry alpha but come in as Bgr32; keep the alpha channel
+            var px = new byte[src.PixelWidth * src.PixelHeight * 4];
+            src.CopyPixels(px, src.PixelWidth * 4, 0);
+            var anyAlpha = false;
+            for (var i = 3; i < px.Length; i += 4) if (px[i] != 0) { anyAlpha = true; break; }
+            var outBmp = BitmapSource.Create(src.PixelWidth, src.PixelHeight, 96, 96, anyAlpha ? PixelFormats.Bgra32 : PixelFormats.Bgr32, null, px, src.PixelWidth * 4);
+            outBmp.Freeze();
+            Marshal.ReleaseComObject(f);
+            return outBmp;
+        }
+        catch { return null; }
+        finally { if (hbm != IntPtr.Zero) DeleteObject(hbm); }
+    }
+
+    /// The icon for a file, folder or program, cached by extension (by path for programs and folders).
+    public static ImageSource? Icon(string? path, int size = 32)
+    {
+        if (string.IsNullOrEmpty(path)) return null;
+        var ext = Path.GetExtension(path).ToLowerInvariant();
+        var key = ext is ".exe" or ".lnk" or ".ico" or "" ? path.ToLowerInvariant() + size : ext + size;
+        if (icons.TryGetValue(key, out var hit)) return hit;
+        var img = Get(path, size, iconOnly: true);
+        if (img != null) icons[key] = img;
+        return img;
+    }
+}
+
+/// The notification-area icon: open, the pulse in the tooltip, quick actions.
+public sealed class Tray : IDisposable
+{
+    readonly System.Windows.Forms.NotifyIcon icon;
+    readonly TriageApplication app;
+    readonly DispatcherTimer timer;
+
+    public Tray(TriageApplication app)
+    {
+        this.app = app;
+        icon = new System.Windows.Forms.NotifyIcon
+        {
+            Icon = LoadIcon(), Text = "Triage", Visible = true,
+        };
+        icon.MouseClick += (_, e) => { if (e.Button == System.Windows.Forms.MouseButtons.Left) app.Dispatcher.BeginInvoke(app.ShowMain); };
+        var m = new System.Windows.Forms.ContextMenuStrip();
+        m.Items.Add("Open Triage", null, (_, _) => app.Dispatcher.BeginInvoke(app.ShowMain));
+        m.Items.Add("Free Up Space", null, (_, _) => app.Dispatcher.BeginInvoke(() => app.Go("clean")));
+        m.Items.Add("Clipboard", null, (_, _) => app.Dispatcher.BeginInvoke(() => app.Go("tool:clipboard")));
+        m.Items.Add("iPhone access", null, (_, _) => app.Dispatcher.BeginInvoke(() => app.Go("settings:iphone")));
+        m.Items.Add(new System.Windows.Forms.ToolStripSeparator());
+        m.Items.Add("Quit Triage", null, (_, _) => app.Dispatcher.BeginInvoke(app.Quit));
+        icon.ContextMenuStrip = m;
+        timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
+        timer.Tick += (_, _) =>
+        {
+            var h = Monitor.Shared.Heart;
+            var t = h == null ? "Triage" : $"Triage · {Math.Round(Monitor.Shared.Bpm)} bpm · {h.Status}";
+            icon.Text = t.Length > 63 ? t[..63] : t;
+        };
+        timer.Start();
+    }
+
+    static System.Drawing.Icon LoadIcon()
+    {
+        try
+        {
+            var s = Application.GetResourceStream(new Uri("pack://application:,,,/Assets/Triage.ico"))?.Stream;
+            if (s != null) return new System.Drawing.Icon(s, 16, 16);
+        }
+        catch { }
+        return System.Drawing.SystemIcons.Application;
+    }
+
+    public void Dispose() { timer.Stop(); icon.Visible = false; icon.Dispose(); }
+}
+
+/// The code an iPhone shows to pair, big and readable, on top of everything.
+public sealed class PairingWindow : Window
+{
+    public PairingWindow(PairingRequest p)
+    {
+        Title = "Pair iPhone";
+        Width = 380; SizeToContent = SizeToContent.Height;
+        WindowStartupLocation = WindowStartupLocation.CenterScreen;
+        Topmost = true; ResizeMode = ResizeMode.NoResize;
+        Background = Look.Bg;
+        var code = string.Join("  ", p.Code.Chunk(3).Select(c => new string(c)));
+        Content = new System.Windows.Controls.Border
+        {
+            Padding = new Thickness(26),
+            Child = Ui.V(12,
+                Ui.Icon("iphone", 34, Look.Accent),
+                Ui.T($"“{p.Device}” wants to connect", 17, FontWeights.Bold).Also(t => t.HorizontalAlignment = HorizontalAlignment.Center),
+                Ui.T("Type this code on your iPhone:", 13, color: Look.Secondary).Also(t => t.HorizontalAlignment = HorizontalAlignment.Center),
+                Ui.T(code, 40, FontWeights.Bold, Look.Accent, mono: true).Also(t => t.HorizontalAlignment = HorizontalAlignment.Center),
+                Ui.T("Only pair phones you own. You can remove it any time in Settings › iPhone.", 11, color: Look.Tertiary, wrap: true).Also(t => t.TextAlignment = TextAlignment.Center),
+                Ui.Btn("Cancel", () => { RemoteServer.Shared.CancelPairing(); Close(); }).Also(b => b.HorizontalAlignment = HorizontalAlignment.Center)),
+        };
+    }
+}

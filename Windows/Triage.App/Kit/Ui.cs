@@ -1,0 +1,414 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Media.Effects;
+using System.Windows.Shapes;
+
+namespace Triage.App;
+
+/// Small building blocks so every page is written the same way (and looks like the Mac's).
+public static class Ui
+{
+    public static TextBlock T(string text, double size = 13, FontWeight? weight = null, Brush? color = null, bool mono = false, bool wrap = false)
+    {
+        var t = new TextBlock
+        {
+            Text = text, FontSize = size * Look.Scale, FontWeight = weight ?? FontWeights.Normal, Foreground = color ?? Look.Text,
+            FontFamily = mono ? Look.Mono : Look.Font, TextTrimming = TextTrimming.CharacterEllipsis,
+            TextWrapping = wrap ? TextWrapping.Wrap : TextWrapping.NoWrap,
+        };
+        if (Look.Theme.Glow is uint g && Store.Bool("theme.glow", true)) t.Effect = new DropShadowEffect { Color = Look.C(g), BlurRadius = 6, ShadowDepth = 0, Opacity = 0.55 };
+        return t;
+    }
+
+    public static TextBlock Caps(string text) =>
+        T(text.ToUpperInvariant(), 11, FontWeights.SemiBold, Look.Secondary).Also(t => t.Margin = new Thickness(0, 0, 0, 2));
+
+    public static TextBlock Icon(string sf, double size = 14, Brush? color = null) => new()
+    {
+        Text = Glyph.Of(sf), FontFamily = Look.Icons, FontSize = size, Foreground = color ?? Look.Text,
+        VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center,
+    };
+
+    public static T Also<T>(this T x, Action<T> f) { f(x); return x; }
+
+    public static StackPanel V(double spacing, params UIElement[] kids) => Stack(Orientation.Vertical, spacing, kids);
+    public static StackPanel H(double spacing, params UIElement[] kids) => Stack(Orientation.Horizontal, spacing, kids);
+
+    static StackPanel Stack(Orientation o, double spacing, UIElement[] kids)
+    {
+        var s = new StackPanel { Orientation = o };
+        for (var i = 0; i < kids.Length; i++)
+        {
+            if (kids[i] is FrameworkElement fe && i > 0)
+                fe.Margin = o == Orientation.Vertical ? new Thickness(fe.Margin.Left, fe.Margin.Top + spacing, fe.Margin.Right, fe.Margin.Bottom)
+                                                       : new Thickness(fe.Margin.Left + spacing, fe.Margin.Top, fe.Margin.Right, fe.Margin.Bottom);
+            if (kids[i] is FrameworkElement f2 && o == Orientation.Horizontal && f2.VerticalAlignment == VerticalAlignment.Stretch) f2.VerticalAlignment = VerticalAlignment.Center;
+            s.Children.Add(kids[i]);
+        }
+        return s;
+    }
+
+    /// A row: left content, flexible space, right content.
+    public static DockPanel Row(UIElement left, UIElement? right = null)
+    {
+        var d = new DockPanel { LastChildFill = true };
+        if (right != null) { DockPanel.SetDock(right, Dock.Right); d.Children.Add(right); }
+        d.Children.Add(left);
+        return d;
+    }
+
+    /// A card in the theme's style (flat, glass, Windows 95 bevel, one-bit, Aqua, XP, dashed CRT).
+    public static Border Card(UIElement child, double pad = 16, Brush? tint = null)
+    {
+        var th = Look.Theme;
+        var b = new Border
+        {
+            Child = child, Padding = new Thickness(pad * Look.Density), CornerRadius = new CornerRadius(th.Radius),
+            Background = tint ?? Look.Card, BorderBrush = Look.Stroke, BorderThickness = new Thickness(1),
+        };
+        switch (th.CardStyle)
+        {
+            case CardStyle.Bevel:
+                b.BorderBrush = new LinearGradientBrush(Colors.White, Look.C(0x404040), 45);
+                b.BorderThickness = new Thickness(2);
+                break;
+            case CardStyle.OneBit:
+                b.BorderThickness = new Thickness(1.5);
+                b.Effect = new DropShadowEffect { Color = Colors.Black, ShadowDepth = 3, Direction = 315, BlurRadius = 0, Opacity = 1 };
+                break;
+            case CardStyle.Glass:
+                b.Background = tint ?? (Look.Dark ? Look.B(0xFFFFFF, 12) : Look.B(0xFFFFFF, 190));
+                b.BorderBrush = Look.Dark ? Look.B(0xFFFFFF, 22) : Look.B(0x000000, 18);
+                break;
+            case CardStyle.Aqua:
+                b.Effect = new DropShadowEffect { BlurRadius = 8, ShadowDepth = 1, Opacity = 0.25 };
+                break;
+            case CardStyle.XP:
+                b.BorderBrush = Look.B(0x7A96DF);
+                break;
+            case CardStyle.Dashed:
+                b.BorderBrush = Look.Accent;
+                b.Background = tint ?? Look.Card;
+                break;
+        }
+        return b;
+    }
+
+    public static Border Pill(string text, Brush? bg = null, Brush? fg = null) => new()
+    {
+        Child = T(text, 11, FontWeights.SemiBold, fg ?? Look.Text), Background = bg ?? Look.Faint,
+        CornerRadius = new CornerRadius(20), Padding = new Thickness(8, 2, 8, 3), VerticalAlignment = VerticalAlignment.Center,
+    };
+
+    // MARK: Buttons (template built in code: a rounded border around the content, with hover and press states)
+
+    public static Button Btn(string text, Action onClick, bool primary = false, string? icon = null, bool small = false)
+    {
+        var content = icon == null ? (UIElement)T(text, small ? 12 : 13, FontWeights.SemiBold, primary ? OnAccent : Look.Text)
+                                   : H(6, Icon(icon, small ? 11 : 13, primary ? OnAccent : Look.Text), T(text, small ? 12 : 13, FontWeights.SemiBold, primary ? OnAccent : Look.Text));
+        var b = new Button { Content = content, Cursor = Cursors.Hand, Padding = small ? new Thickness(10, 3, 10, 4) : new Thickness(14, 6, 14, 7) };
+        b.Template = ButtonTemplate(primary ? Look.Accent : Look.Faint, primary);
+        b.Click += (_, _) => onClick();
+        return b;
+    }
+
+    public static Button IconBtn(string sf, Action onClick, string? tip = null, double size = 14)
+    {
+        var b = new Button { Content = Icon(sf, size, Look.Secondary), Cursor = Cursors.Hand, Padding = new Thickness(6), ToolTip = tip };
+        b.Template = ButtonTemplate(Brushes.Transparent, false);
+        b.Click += (_, _) => onClick();
+        return b;
+    }
+
+    static Brush OnAccent => Look.Theme.Id is "vitalos" or "phosphor" ? Look.B(0x06140E) : Brushes.White;
+
+    static ControlTemplate ButtonTemplate(Brush bg, bool primary)
+    {
+        var t = new ControlTemplate(typeof(Button));
+        var border = new FrameworkElementFactory(typeof(Border), "bd");
+        border.SetValue(Border.BackgroundProperty, bg);
+        var win95 = Look.Theme.CardStyle == CardStyle.Bevel;
+        border.SetValue(Border.CornerRadiusProperty, new CornerRadius(win95 ? 0 : Look.Theme.Id == "mac1bit" ? 4 : 8));
+        border.SetValue(Border.PaddingProperty, new TemplateBindingExtension(Control.PaddingProperty));
+        if (win95)
+        {
+            border.SetValue(Border.BorderBrushProperty, new LinearGradientBrush(Colors.White, Colors.Black, 45));
+            border.SetValue(Border.BorderThicknessProperty, new Thickness(2));
+            border.SetValue(Border.BackgroundProperty, Look.B(0xC0C0C0));
+        }
+        else if (Look.Theme.Id == "mac1bit")
+        {
+            border.SetValue(Border.BorderBrushProperty, Brushes.Black);
+            border.SetValue(Border.BorderThicknessProperty, new Thickness(1.5));
+        }
+        var cp = new FrameworkElementFactory(typeof(ContentPresenter));
+        cp.SetValue(ContentPresenter.HorizontalAlignmentProperty, HorizontalAlignment.Center);
+        cp.SetValue(ContentPresenter.VerticalAlignmentProperty, VerticalAlignment.Center);
+        border.AppendChild(cp);
+        t.VisualTree = border;
+        var hover = new Trigger { Property = UIElement.IsMouseOverProperty, Value = true };
+        hover.Setters.Add(new Setter(UIElement.OpacityProperty, 0.85, "bd"));
+        if (!primary && bg == Brushes.Transparent) hover.Setters.Add(new Setter(Border.BackgroundProperty, Look.Faint, "bd"));
+        t.Triggers.Add(hover);
+        var press = new Trigger { Property = ButtonBase.IsPressedProperty, Value = true };
+        press.Setters.Add(new Setter(UIElement.OpacityProperty, 0.65, "bd"));
+        t.Triggers.Add(press);
+        var off = new Trigger { Property = UIElement.IsEnabledProperty, Value = false };
+        off.Setters.Add(new Setter(UIElement.OpacityProperty, 0.4, "bd"));
+        t.Triggers.Add(off);
+        return t;
+    }
+
+    /// A segmented control (View only / Full control, theme mode…).
+    public static Border Segments<TVal>(IList<(TVal value, string label)> items, TVal current, Action<TVal> pick)
+    {
+        var p = new StackPanel { Orientation = Orientation.Horizontal };
+        foreach (var (v, label) in items)
+        {
+            var on = Equals(v, current);
+            var b = new Border
+            {
+                Child = T(label, 12, FontWeights.SemiBold, on ? OnAccent : Look.Text), Padding = new Thickness(14, 5, 14, 6),
+                Background = on ? Look.Accent : Brushes.Transparent, CornerRadius = new CornerRadius(7), Cursor = Cursors.Hand,
+            };
+            var val = v;
+            b.MouseLeftButtonUp += (_, _) => pick(val);
+            p.Children.Add(b);
+        }
+        return new Border { Child = p, Background = Look.Faint, CornerRadius = new CornerRadius(9), Padding = new Thickness(2) };
+    }
+
+    public static CheckBox Toggle(string label, bool on, Action<bool> changed)
+    {
+        var c = new CheckBox { Content = T(label, 13), IsChecked = on, VerticalContentAlignment = VerticalAlignment.Center, Foreground = Look.Text };
+        c.Checked += (_, _) => changed(true);
+        c.Unchecked += (_, _) => changed(false);
+        return c;
+    }
+
+    public static TextBox Field(string text = "", string? placeholder = null, double width = double.NaN)
+    {
+        var t = new TextBox
+        {
+            Text = text, Width = width, FontSize = 13 * Look.Scale, FontFamily = Look.Font, Padding = new Thickness(8, 5, 8, 5),
+            Background = Look.Faint, Foreground = Look.Text, BorderBrush = Look.Stroke, CaretBrush = Look.Accent,
+            VerticalContentAlignment = VerticalAlignment.Center,
+        };
+        if (placeholder != null) Placeholder(t, placeholder);
+        return t;
+    }
+
+    /// A gray hint inside an empty text box.
+    public static void Placeholder(TextBox t, string hint)
+    {
+        var bg = t.Background;
+        var g = new DrawingGroup();
+        var text = new FormattedText(hint, System.Globalization.CultureInfo.CurrentUICulture, FlowDirection.LeftToRight,
+            new Typeface(Look.Font, FontStyles.Normal, FontWeights.Normal, FontStretches.Normal), 13 * Look.Scale, Look.Tertiary, 1.0);
+        g.Children.Add(new GeometryDrawing(Brushes.Transparent, null, new RectangleGeometry(new Rect(0, 0, 2000, text.Height + 2))));
+        g.Children.Add(new GeometryDrawing(Look.Tertiary, null, text.BuildGeometry(new Point(0, 1))));
+        var hintBrush = new DrawingBrush(g) { Stretch = Stretch.None, AlignmentX = AlignmentX.Left, AlignmentY = AlignmentY.Center, Transform = new TranslateTransform(10, 0) };
+        void Upd() => t.Background = t.Text.Length == 0 ? Layer(bg, hintBrush) : bg;
+        t.TextChanged += (_, _) => Upd();
+        Upd();
+    }
+
+    static Brush Layer(Brush bg, Brush top)
+    {
+        var v = new Grid { Width = 2000, Height = 40 };
+        v.Children.Add(new Border { Background = bg });
+        v.Children.Add(new Border { Background = top });
+        return new VisualBrush(v) { Stretch = Stretch.None, AlignmentX = AlignmentX.Left, AlignmentY = AlignmentY.Center };
+    }
+
+    /// A thin capsule progress bar.
+    public static Grid Bar(double fraction, Brush color, double height = 6)
+    {
+        var g = new Grid { Height = height };
+        g.Children.Add(new Border { Background = Look.Faint, CornerRadius = new CornerRadius(height / 2) });
+        var fill = new Border { Background = color, CornerRadius = new CornerRadius(height / 2), HorizontalAlignment = HorizontalAlignment.Left };
+        g.Children.Add(fill);
+        g.SizeChanged += (_, e) => fill.Width = Math.Max(height, e.NewSize.Width * Math.Clamp(fraction, 0, 1));
+        return g;
+    }
+
+    public static ScrollViewer Scroll(UIElement content) => new()
+    {
+        Content = content, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+        Padding = new Thickness(28 * Look.Density, 22 * Look.Density, 28 * Look.Density, 28 * Look.Density),
+    };
+
+    /// Wrap panel with equal-width tiles (like a LazyVGrid with adaptive columns).
+    public static UniformGridAuto Grid(double minWidth, double spacing, IEnumerable<UIElement> items) => new UniformGridAuto(minWidth, spacing, items);
+
+    public static UIElement PageTitle(string title, string subtitle) =>
+        V(4, T(title, 28, FontWeights.Bold), T(subtitle, 13, color: Look.Secondary, wrap: true));
+
+    public static void Hand(this FrameworkElement e, Action onClick)
+    {
+        e.Cursor = Cursors.Hand;
+        e.MouseLeftButtonUp += (_, ev) => { ev.Handled = true; onClick(); };
+    }
+}
+
+/// Columns that fit the width (each at least `minWidth`), items laid out left to right.
+public sealed class UniformGridAuto : Panel
+{
+    readonly double min, gap;
+
+    public UniformGridAuto(double minWidth, double spacing, IEnumerable<UIElement> items)
+    {
+        min = minWidth; gap = spacing;
+        foreach (var i in items) Children.Add(i);
+    }
+
+    int Cols(double w) => Math.Max(1, (int)((w + gap) / (min + gap)));
+
+    protected override Size MeasureOverride(Size avail)
+    {
+        var w = double.IsInfinity(avail.Width) ? min * 3 : avail.Width;
+        var cols = Cols(w);
+        var cw = (w - gap * (cols - 1)) / cols;
+        double h = 0, rowH = 0;
+        for (var i = 0; i < Children.Count; i++)
+        {
+            Children[i].Measure(new Size(cw, double.PositiveInfinity));
+            rowH = Math.Max(rowH, Children[i].DesiredSize.Height);
+            if (i % cols == cols - 1 || i == Children.Count - 1) { h += rowH + (i == Children.Count - 1 ? 0 : gap); rowH = 0; }
+        }
+        return new Size(w, h);
+    }
+
+    protected override Size ArrangeOverride(Size final)
+    {
+        var cols = Cols(final.Width);
+        var cw = (final.Width - gap * (cols - 1)) / cols;
+        double y = 0;
+        for (var r = 0; r * cols < Children.Count; r++)
+        {
+            var row = Enumerable.Range(r * cols, Math.Min(cols, Children.Count - r * cols)).ToList();
+            var rowH = row.Max(i => Children[i].DesiredSize.Height);
+            foreach (var i in row) Children[i].Arrange(new Rect((i % cols) * (cw + gap), y, cw, rowH));
+            y += rowH + gap;
+        }
+        return final;
+    }
+}
+
+/// A line chart of recent values with a soft fill underneath.
+public sealed class Sparkline : FrameworkElement
+{
+    public IReadOnlyList<double> Values = Array.Empty<double>();
+    public double Max = 100;
+    public Color Color = Colors.LimeGreen;
+
+    public Sparkline(IReadOnlyList<double> values, double max, Color color) { Values = values; Max = max; Color = color; }
+
+    public void Set(IReadOnlyList<double> v) { Values = v; InvalidateVisual(); }
+
+    protected override void OnRender(DrawingContext dc)
+    {
+        var w = ActualWidth; var h = ActualHeight;
+        if (Values.Count < 2 || w <= 0 || h <= 0) return;
+        var max = Max > 0 ? Max : Math.Max(1, Values.Max());
+        var n = Monitor.HistoryLength;
+        var step = w / (n - 1);
+        var x0 = w - step * (Values.Count - 1);
+        var line = new StreamGeometry();
+        var fill = new StreamGeometry();
+        using (var g = line.Open())
+        using (var f = fill.Open())
+        {
+            for (var i = 0; i < Values.Count; i++)
+            {
+                var p = new Point(x0 + i * step, h - Math.Clamp(Values[i] / max, 0, 1) * (h - 2) - 1);
+                if (i == 0) { g.BeginFigure(p, false, false); f.BeginFigure(new Point(p.X, h), true, true); f.LineTo(p, false, false); }
+                else { g.LineTo(p, true, true); f.LineTo(p, false, false); }
+            }
+            f.LineTo(new Point(w, h), false, false);
+        }
+        dc.DrawGeometry(new LinearGradientBrush(Color.FromArgb(70, Color.R, Color.G, Color.B), Color.FromArgb(0, Color.R, Color.G, Color.B), 90), null, fill);
+        dc.DrawGeometry(null, new Pen(new SolidColorBrush(Color), 1.6) { LineJoin = PenLineJoin.Round }, line);
+    }
+}
+
+/// The ECG trace: a beat every 60/bpm seconds, scrolling, with a bright head and a glow, like a bedside monitor.
+public sealed class PulseLine : FrameworkElement
+{
+    public double Bpm = 60;
+    public Color Color = Colors.LimeGreen;
+    public bool Grid;
+    readonly List<double> samples = new();
+    double phase;
+    TimeSpan last;
+    readonly Random rnd = new();
+
+    public PulseLine(double bpm, Color color, bool grid = false)
+    {
+        Bpm = bpm; Color = color; Grid = grid;
+        Loaded += (_, _) => CompositionTarget.Rendering += Tick;
+        Unloaded += (_, _) => CompositionTarget.Rendering -= Tick;
+    }
+
+    /// The PQRST shape over one beat (0…1 → height −1…1).
+    static double Wave(double t) =>
+        Bump(t, 0.12, 0.035, 0.12) - Bump(t, 0.255, 0.012, 0.12) + Bump(t, 0.28, 0.014, 1.0) - Bump(t, 0.305, 0.014, 0.25) + Bump(t, 0.52, 0.06, 0.22);
+
+    static double Bump(double t, double c, double w, double a) => a * Math.Exp(-Math.Pow((t - c) / w, 2));
+
+    void Tick(object? s, EventArgs e)
+    {
+        if (Store.Bool("theme.reduceMotion")) { if (samples.Count == 0) { for (var i = 0; i < 300; i++) samples.Add(Wave((i % 90) / 90.0)); InvalidateVisual(); } return; }
+        var now = ((RenderingEventArgs)e).RenderingTime;
+        if (last == TimeSpan.Zero) { last = now; return; }
+        var dt = Math.Min((now - last).TotalSeconds, 0.1);
+        last = now;
+        var perSec = 90.0;                                  // samples per second across the trace
+        var n = (int)Math.Max(1, dt * perSec);
+        for (var i = 0; i < n; i++)
+        {
+            phase += Bpm / 60.0 / perSec;
+            if (phase >= 1) phase -= 1;
+            samples.Add(Wave(phase) + (rnd.NextDouble() - 0.5) * 0.02);
+        }
+        var cap = (int)Math.Max(60, ActualWidth / 2.2);
+        if (samples.Count > cap) samples.RemoveRange(0, samples.Count - cap);
+        InvalidateVisual();
+    }
+
+    protected override void OnRender(DrawingContext dc)
+    {
+        var w = ActualWidth; var h = ActualHeight;
+        if (w <= 0 || h <= 0) return;
+        if (Grid)
+        {
+            var gp = new Pen(new SolidColorBrush(Color.FromArgb(22, Color.R, Color.G, Color.B)), 1);
+            for (double x = 0; x < w; x += 24) dc.DrawLine(gp, new Point(x, 0), new Point(x, h));
+            for (double y = 0; y < h; y += 24) dc.DrawLine(gp, new Point(0, y), new Point(w, y));
+        }
+        if (samples.Count < 2) return;
+        var step = w / Math.Max(1, (int)Math.Max(60, w / 2.2) - 1);
+        var mid = h * 0.6;
+        var amp = h * 0.42;
+        var g = new StreamGeometry();
+        Point head = default;
+        using (var c = g.Open())
+        {
+            for (var i = 0; i < samples.Count; i++)
+            {
+                var p = new Point(i * step, mid - samples[i] * amp);
+                if (i == 0) c.BeginFigure(p, false, false); else c.LineTo(p, true, true);
+                head = p;
+            }
+        }
+        dc.DrawGeometry(null, new Pen(new SolidColorBrush(Color.FromArgb(60, Color.R, Color.G, Color.B)), 5) { LineJoin = PenLineJoin.Round }, g);
+        dc.DrawGeometry(null, new Pen(new SolidColorBrush(Color), 1.8) { LineJoin = PenLineJoin.Round }, g);
+        dc.DrawEllipse(Brushes.White, null, head, 3, 3);
+    }
+}

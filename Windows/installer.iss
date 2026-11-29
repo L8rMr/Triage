@@ -1,0 +1,50 @@
+; Triage for Windows installer (Inno Setup 6). CI passes /DSrc=<publish folder>.
+#ifndef Src
+  #define Src "..\out"
+#endif
+
+[Setup]
+AppId={{6E0B7C2A-4B1F-4E4B-9D7A-5A1C2E7F9B31}
+AppName=Triage
+AppVersion=1.0
+AppPublisher=Alen Lvovich
+DefaultDirName={autopf}\Triage
+DefaultGroupName=Triage
+DisableProgramGroupPage=yes
+PrivilegesRequired=admin
+OutputDir=Output
+OutputBaseFilename=TriageSetup
+SetupIconFile=Triage.App\Assets\Triage.ico
+UninstallDisplayIcon={app}\Triage.exe
+Compression=lzma2
+SolidCompression=yes
+WizardStyle=modern
+ArchitecturesAllowed=x64compatible
+ArchitecturesInstallIn64BitMode=x64compatible
+CloseApplications=yes
+
+[Files]
+Source: "{#Src}\*"; DestDir: "{app}"; Flags: recursesubdirs ignoreversion
+
+[Icons]
+Name: "{autoprograms}\Triage"; Filename: "{app}\Triage.exe"
+Name: "{autodesktop}\Triage"; Filename: "{app}\Triage.exe"; Tasks: desktopicon
+
+[Tasks]
+Name: "desktopicon"; Description: "Create a desktop shortcut"; Flags: unchecked
+Name: "startup"; Description: "Open Triage when I sign in (it waits in the tray)"
+
+[Registry]
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "Triage"; ValueData: """{app}\Triage.exe"" --background"; Tasks: startup; Flags: uninsdeletevalue
+
+[Run]
+; let the iPhone reach Triage on the local network (TCP for Wi-Fi, UDP for QUIC from anywhere)
+Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""Triage"""; Flags: runhidden
+Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""Triage"" dir=in action=allow program=""{app}\Triage.exe"" enable=yes profile=private,domain"; Flags: runhidden
+Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""Triage"" dir=in action=allow protocol=TCP localport=52384 enable=yes profile=private,domain"; Flags: runhidden
+Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""Triage"" dir=in action=allow protocol=UDP localport=52385 enable=yes profile=any"; Flags: runhidden
+Filename: "{app}\Triage.exe"; Description: "Open Triage"; Flags: nowait postinstall skipifsilent
+
+[UninstallRun]
+Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""Triage"""; Flags: runhidden; RunOnceId: "fw"
+Filename: "{sys}\taskkill.exe"; Parameters: "/IM Triage.exe /F"; Flags: runhidden; RunOnceId: "kill"
