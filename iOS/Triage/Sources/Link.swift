@@ -234,6 +234,9 @@ final class MacLink: ObservableObject {
         let quic = mac.publicHost != nil && mac.publicPort != nil
         if quic { p.append(.direct(mac)) }
         if let h = mac.publicHost, let t = mac.tcpPort { p.append(mac.tls ? .secure("\(h):\(t)", "Internet (secure door)") : .address("\(h):\(t)", "Internet (router door)")) }
+        // Behind a work VPN only ordinary HTTPS tends to get out. If you forwarded outside port 443 to this computer
+        // yourself (routers often won't let an app ask for it), that's the way in. Pairing proves it's the right one.
+        if PathWatch.shared.vpn, mac.tls, let h = mac.publicHost, mac.tcpPort != 443 { p.append(.secure("\(h):443", "Internet (secure door, HTTPS port)")) }
         p += mac.v6.prefix(2).map { .address("[\($0)]:\(mac.port)", "Internet (IPv6)") }
         if quic { p.append(.direct(mac)) }
         if mac.fromCloud { p.append(.p2p(mac)) }
