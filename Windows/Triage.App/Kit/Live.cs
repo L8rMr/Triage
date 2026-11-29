@@ -130,6 +130,9 @@ public static class Coach
                 o.Add(new("service", "battery.100", "Battery is wearing out",
                     $"It holds {(int)hl}% of its original charge after {b.Cycles ?? 0} cycles. Most makers replace batteries under 80%.", null, null));
         }
+        if (Triage.Remote.RemoteServer.Shared.Mode == Triage.Remote.RemoteMode.Off && !Store.Bool("tips.iphoneDismissed"))
+            o.Add(new("iphone", "iphone", "Your iPhone can't see this PC yet", "iPhone access is off. Turn it on to check this PC from the Triage iPhone app.",
+                "Turn on", () => shell.Go("settings:iphone")));
         if (o.Count == 0 && h.Stress >= 0.45)
             o.Add(new("general", "sparkles", "Close what you're not using", "Nothing single is to blame. Several things are busy at once.",
                 "See apps", () => shell.Go("apps")));

@@ -40,9 +40,10 @@ Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: 
 [Run]
 ; let the iPhone reach Triage on the local network (TCP for Wi-Fi, UDP for QUIC from anywhere)
 Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""Triage"""; Flags: runhidden
-Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""Triage"" dir=in action=allow program=""{app}\Triage.exe"" enable=yes profile=private,domain"; Flags: runhidden
-Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""Triage"" dir=in action=allow protocol=TCP localport=52384 enable=yes profile=private,domain"; Flags: runhidden
+Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""Triage"" dir=in action=allow program=""{app}\Triage.exe"" enable=yes profile=any"; Flags: runhidden
+Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""Triage"" dir=in action=allow protocol=TCP localport=52384 enable=yes profile=any"; Flags: runhidden
 Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""Triage"" dir=in action=allow protocol=UDP localport=52385 enable=yes profile=any"; Flags: runhidden
+Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""Triage"" dir=in action=allow protocol=UDP localport=5353 enable=yes profile=any"; Flags: runhidden
 Filename: "{app}\Triage.exe"; Description: "Open Triage"; Flags: nowait postinstall skipifsilent
 
 [UninstallRun]

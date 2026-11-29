@@ -216,7 +216,15 @@ public sealed class SettingsPage : PageBase
         rows.Add(Row("From anywhere", cloud.PublicAddress != null ? $"{cloud.Status} · internet address {cloud.PublicAddress}" : cloud.Status, signIn));
         rows.Add(Row("Status", r.KeepAwake ? $"{r.Status} · kept awake from the iPhone" : r.Status, Ui.T(r.Listening ? $"port {r.Port}" : "", 11, color: Look.Secondary, mono: true)));
         rows.Add(Row("This PC is called", "Your iPhone shows this name, with a Windows badge, in its list of computers", Ui.T(RemoteServer.ComputerName, 13, FontWeights.SemiBold)));
-        rows.Add(Row("Windows Firewall", "The installer opens Triage's ports. If your iPhone can't find this PC, allow Triage here.", Ui.Btn("Firewall settings", () => Platform.Open("ms-settings:windowsdefender"), small: true)));
+        var ips = Bonjour.LanAddresses().Select(a => a.ToString()).ToList();
+        rows.Add(Row("This PC's address", "Not in your iPhone's list? Tap “Not listed? Type its address” there and enter this.",
+            Ui.T(ips.Count == 0 ? "no network" : string.Join("  ·  ", ips), 13, FontWeights.SemiBold, Look.Accent, mono: true)));
+        if (netCategory == null && !checkingNet) { checkingNet = true; Work(() => Platform.PowerShell("(Get-NetConnectionProfile | Select-Object -ExpandProperty NetworkCategory) -join ','", 8000).Trim(), c => { netCategory = c; checkingNet = false; Render(); }); }
+        var isPublic = netCategory?.Contains("Public") == true;
+        rows.Add(Row("Let your iPhone in",
+            isPublic ? "Windows has this network marked Public, which blocks your iPhone. Fixing it marks the network Private and opens Triage's ports (Windows asks for permission)."
+                     : netCategory == null ? "Checking this network…" : $"This network is {netCategory}. If your iPhone still can't connect, open the ports again.",
+            Ui.Btn(isPublic ? "Fix it" : "Open the ports", LetIn, primary: isPublic, small: true)));
         v.Children.Add(Group("Remote access", rows.ToArray()));
 
         var devices = r.Devices.Select(d =>
@@ -232,6 +240,29 @@ public sealed class SettingsPage : PageBase
         if (log.Count == 0) log.Add(Row("Nothing yet", null, null));
         v.Children.Add(Group("Activity", log.ToArray()));
         return v;
+    }
+
+    string? netCategory; bool checkingNet;
+
+    /// Mark the network Private and add the firewall rules, in one elevated step (Windows shows its own permission prompt).
+    void LetIn()
+    {
+        var exe = Environment.ProcessPath;
+        var script = string.Join("; ", new[]
+        {
+            "Get-NetConnectionProfile | Where-Object NetworkCategory -eq 'Public' | Set-NetConnectionProfile -NetworkCategory Private",
+            "netsh advfirewall firewall delete rule name=Triage",
+            $"netsh advfirewall firewall add rule name=Triage dir=in action=allow program='{exe}' enable=yes profile=any",
+            "netsh advfirewall firewall add rule name=Triage dir=in action=allow protocol=TCP localport=52384 enable=yes profile=any",
+            "netsh advfirewall firewall add rule name=Triage dir=in action=allow protocol=UDP localport=52385 enable=yes profile=any",
+            "netsh advfirewall firewall add rule name=Triage dir=in action=allow protocol=UDP localport=5353 enable=yes profile=any",
+        });
+        try
+        {
+            var p = Process.Start(new ProcessStartInfo("powershell.exe", $"-NoProfile -WindowStyle Hidden -Command \"{script}\"") { Verb = "runas", UseShellExecute = true, WindowStyle = ProcessWindowStyle.Hidden });
+            Work(() => p?.WaitForExit(30_000), () => { netCategory = null; Shell.Toast("Done. Try connecting from your iPhone again."); Render(); });
+        }
+        catch { Shell.Toast("Windows didn't allow it. You can say Yes to the prompt next time."); }
     }
 
     // MARK: Files

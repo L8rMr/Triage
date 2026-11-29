@@ -6,6 +6,8 @@ struct ConnectView: View {
     @ObservedObject private var cloud = CloudDirectory.shared
     @EnvironmentObject var link: MacLink
     @State private var code = ""
+    @State private var address = UserDefaults.standard.string(forKey: "link.lastAddress") ?? ""
+    @State private var showAddress = false
     @FocusState private var codeFocused: Bool
 
     var body: some View {
@@ -121,6 +123,7 @@ struct ConnectView: View {
                         .font(.caption2).foregroundStyle(.tertiary).multilineTextAlignment(.center)
                 }
             }
+            addressEntry.padding(.top, 6)
             if !link.notes.isEmpty { notesCard.padding(.top, 10) }
             if case .failed = link.phase, awayMacs.isEmpty, !cloud.status.isEmpty {
                 Text(cloud.status).font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.center)
@@ -208,6 +211,30 @@ struct ConnectView: View {
             if !link.notes.isEmpty { notesCard }
             Button("Cancel") { link.disconnect() }.buttonStyle(.bordered)
         }
+    }
+
+    /// When Bonjour can't see it (another subnet, a guest network, a PC that won't announce itself): type the address the computer shows.
+    private var addressEntry: some View {
+        DisclosureGroup(isExpanded: $showAddress) {
+            HStack {
+                TextField("192.168.1.20", text: $address)
+                    .keyboardType(.numbersAndPunctuation).textInputAutocapitalization(.never).autocorrectionDisabled()
+                    .textFieldStyle(.roundedBorder)
+                    .onSubmit { connectAddress() }
+                Button("Connect") { connectAddress() }.buttonStyle(.borderedProminent).disabled(address.trimmingCharacters(in: .whitespaces).isEmpty)
+            }
+            Text("Your computer shows its address in Triage › Settings › iPhone.").font(.caption2).foregroundStyle(.secondary)
+        } label: {
+            Label("Not listed? Type its address", systemImage: "number").font(.subheadline)
+        }
+        .tint(.secondary)
+    }
+
+    private func connectAddress() {
+        let a = address.trimmingCharacters(in: .whitespaces)
+        guard !a.isEmpty else { return }
+        UserDefaults.standard.set(a, forKey: "link.lastAddress")
+        link.connect(host: a)
     }
 
     private var notesCard: some View {

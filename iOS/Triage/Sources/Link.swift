@@ -188,7 +188,7 @@ final class MacLink: ObservableObject {
     func connect(host: String) {
         let h = host.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !h.isEmpty else { return }
-        start([.address(h, "Tailscale")], cloud: nil)
+        start([.address(h, h.hasPrefix("100.") ? "Tailscale" : "Wi-Fi")], cloud: nil)
     }
 
     var viaInternet: Bool { route != "Wi-Fi" && !route.isEmpty }
@@ -259,9 +259,9 @@ final class MacLink: ObservableObject {
         label = r.label
         switch r {
         case .lan: say("Looking on this Wi-Fi")
-        case .address(let h, let l): say(l == "Wi-Fi" ? "Trying the Mac's Wi-Fi address \(h)" : "Trying \(l.lowercased()) at \(h)")
+        case .address(let h, let l): say(l == "Wi-Fi" ? "Trying the computer's address \(h)" : "Trying \(l.lowercased()) at \(h)")
         case .direct(let m): say("Trying a fast internet link (QUIC) to \(m.publicHost ?? "")")
-        case .p2p: say("Asking the Mac through iCloud to open a door")
+        case .p2p: say("Asking the computer through iCloud to open a door")
         }
         switch r {
         case .lan(let m): target = m; open()
