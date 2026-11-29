@@ -42,9 +42,9 @@ public sealed class PortMap
     {
         renew?.Dispose(); renew = null;
         if (Mapped == null) return;
+        var p = port; var tcp = IsTCP; var ext = Mapped?.port ?? port;
         Mapped = null;
-        var p = port; var tcp = IsTCP;
-        _ = Task.Run(async () => { try { await Upnp.Unmap(p, tcp ? "TCP" : "UDP"); await NatPmp.Unmap(p, tcp); } catch { } });
+        _ = Task.Run(async () => { try { await Upnp.Unmap(ext, tcp ? "TCP" : "UDP"); await NatPmp.Unmap(p, tcp); } catch { } });
         RemoteServer.Shared.Record("Internet", $"Router {(tcp ? "TCP" : "UDP")} forwarding closed");
     }
 
@@ -154,15 +154,25 @@ static class Upnp
         var gw = new Uri(control!).Host;
         var local = LocalFor(IPAddress.Parse(gw))?.ToString();
         if (local == null) return null;
-        string Add(int lease) => $"<NewRemoteHost></NewRemoteHost><NewExternalPort>{port}</NewExternalPort><NewProtocol>{proto}</NewProtocol>" +
+        string Add(int ext, int lease) => $"<NewRemoteHost></NewRemoteHost><NewExternalPort>{ext}</NewExternalPort><NewProtocol>{proto}</NewProtocol>" +
                                  $"<NewInternalPort>{port}</NewInternalPort><NewInternalClient>{local}</NewInternalClient><NewEnabled>1</NewEnabled>" +
                                  $"<NewPortMappingDescription>Triage</NewPortMappingDescription><NewLeaseDuration>{lease}</NewLeaseDuration>";
-        var ok = await Soap("AddPortMapping", Add(7200)) ?? await Soap("AddPortMapping", Add(0));
-        if (ok == null) return null;
+        // Another computer at home (a Mac running Triage) may already own the usual outside port: then take the
+        // next free one. The phone learns whichever port it is from this PC's card.
+        int? got = null;
+        foreach (var ext in new[] { port, port + 10, port + 20, port + 30, port + 40, port + 50 })
+        {
+            // never take over a door the router already gives another computer (some routers overwrite silently)
+            var have = await Soap("GetSpecificPortMappingEntry", $"<NewRemoteHost></NewRemoteHost><NewExternalPort>{ext}</NewExternalPort><NewProtocol>{proto}</NewProtocol>");
+            var owner = have == null ? null : Regex.Match(have, @"<NewInternalClient>\s*([^<]+)\s*<").Groups[1].Value;
+            if (!string.IsNullOrEmpty(owner) && owner != local) continue;
+            if (await Soap("AddPortMapping", Add(ext, 7200)) != null || await Soap("AddPortMapping", Add(ext, 0)) != null) { got = ext; break; }
+        }
+        if (got is not int extPort) return null;
         var ipx = await Soap("GetExternalIPAddress", "");
         var ip = ipx == null ? null : Regex.Match(ipx, @"<NewExternalIPAddress>\s*([^<]+)\s*<").Groups[1].Value;
         if (string.IsNullOrEmpty(ip) || ip.StartsWith("10.") || ip.StartsWith("192.168.") || ip.StartsWith("100.")) return null;   // double NAT: not reachable
-        return (ip, port);
+        return (ip, extPort);
     }
 }
 

@@ -198,6 +198,7 @@ final class RemoteServer: ObservableObject {
         guard case .hostPort(let host, _) = c.endpoint else { return false }
         let h = "\(host)".split(separator: "%").first.map(String.init) ?? ""
         if h.hasPrefix("192.168.") || h.hasPrefix("10.") || h.hasPrefix("fe80") || h.hasPrefix("fd") || h.hasPrefix("169.254.") || h == "127.0.0.1" || h == "::1" { return false }
+        if h.contains(":"), NetAddrs.publicV6().contains(where: { ToolHub.prefix64($0) == ToolHub.prefix64(h) }) { return false }
         if attempts.count > 500 { attempts.removeAll() }
         let now = Date()
         var e: (start: Date, n: Int) = attempts[h].flatMap { now.timeIntervalSince($0.start) < 60 ? $0 : nil } ?? (start: now, n: 0)

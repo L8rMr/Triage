@@ -50,7 +50,13 @@ enum Computers {
 
 /// Words that depend on which kind of computer you're connected to.
 enum W {
-    static var pc: Bool { MacLink.shared.platform == "windows" }
+    /// Which kind of computer: the live link's word first, then what this phone remembers about the one it's reaching
+    /// for (so "Not connected to your PC" stays right while reconnecting, before the computer has said hello).
+    static var pc: Bool {
+        let l = MacLink.shared
+        if l.phase == .ready { return l.platform == "windows" }
+        return Computers.os(of: l.macName).map { $0 == "windows" } ?? (l.platform == "windows")
+    }
     static var mac: String { pc ? "PC" : "Mac" }
     static var trash: String { pc ? "Recycle Bin" : "Trash" }
     static var finder: String { pc ? "File Explorer" : "Finder" }
@@ -218,14 +224,14 @@ final class MacLink: ObservableObject {
         var p: [Route] = []
         if PathWatch.shared.onWiFi, let m = lan.first(where: { $0.id == mac.name }) { p.append(.lan(m)) }
         if PathWatch.shared.onWiFi { p += mac.lan.prefix(2).map { .address("\($0):\(mac.port)", "Wi-Fi") } }
-        // Away: the router's TCP door first (gets through every carrier and relay), then IPv6 straight in,
-        // then QUIC, then (iCloud only) a knock.
-        if let h = mac.publicHost, let t = mac.tcpPort {
-            p.append(.address("\(h):\(t)", "Internet (router door)"))
-            p.append(.address("\(h):\(t)", "Internet (router door, again)"))     // a just-woken computer answers the second knock
-        }
+        // Away: QUIC through the router's door first. It's encrypted from the first byte, so carrier middleboxes
+        // can't meddle (on cellular they let the TCP door's connection in, then stall the WebSocket). Then the
+        // TCP door, IPv6 straight in, QUIC again (a just-woken computer answers the second knock), and (iCloud only) a knock.
+        let quic = mac.publicHost != nil && mac.publicPort != nil
+        if quic { p.append(.direct(mac)) }
+        if let h = mac.publicHost, let t = mac.tcpPort { p.append(.address("\(h):\(t)", "Internet (router door)")) }
         p += mac.v6.prefix(2).map { .address("[\($0)]:\(mac.port)", "Internet (IPv6)") }
-        if mac.publicHost != nil && mac.publicPort != nil { p.append(.direct(mac)) }
+        if quic { p.append(.direct(mac)) }
         if mac.fromCloud { p.append(.p2p(mac)) }
         return p
     }
@@ -252,7 +258,7 @@ final class MacLink: ObservableObject {
             self.q.asyncAfter(deadline: .now() + Self.giveUpAfter) { [weak self] in
                 guard let self, self.wantConnected, !self.connectedOnce, self.key == nil, self.startID == round else { return }
                 self.note("Gave up after \(Int(Self.giveUpAfter)) seconds")
-                self.fail("Couldn't reach \(cloud?.name ?? self.target?.id ?? "your Mac") in \(Int(Self.giveUpAfter)) seconds")
+                self.fail("Couldn't reach \(cloud?.name ?? self.target?.id ?? "your \(W.mac)") in \(Int(Self.giveUpAfter)) seconds")
             }
             self.wantConnected = true
             self.cloudMac = cloud
@@ -267,7 +273,7 @@ final class MacLink: ObservableObject {
         guard wantConnected else { return }
         guard !plan.isEmpty else {
             // nothing left this round: lost() waits a moment, then starts over from the top (fresh addresses)
-            lost("Couldn't reach \(macName.isEmpty ? "your Mac" : macName)")
+            lost("Couldn't reach \(macName.isEmpty ? "your \(W.mac)" : macName)")
             return
         }
         let r = plan.removeFirst()
@@ -376,7 +382,7 @@ final class MacLink: ObservableObject {
                 guard let self, let c, c === self.conn else { return }
                 switch st {
                 case .ready:
-                    self.say("Reached the Mac · saying hello")
+                    self.say("Reached the \(W.mac) · saying hello")
                     self.sendPlain(["t": "hello", "v": 1, "id": self.deviceID, "name": self.deviceName,
                                              "cloud": CloudDirectory.knownMacIDs,
                                              "pub": self.eph.publicKey.rawRepresentation.base64EncodedString()])
@@ -518,7 +524,7 @@ final class MacLink: ObservableObject {
             guard let self, let c, c === self.conn else { return }
             if let err { self.dropped(err.localizedDescription); return }
             if let meta = ctx?.protocolMetadata(definition: NWProtocolWebSocket.definition) as? NWProtocolWebSocket.Metadata,
-               meta.opcode == .close { self.lost("The Mac hung up"); return }
+               meta.opcode == .close { self.lost("The \(W.mac) hung up"); return }
             if let data, !data.isEmpty { self.handle(data) }
             if c === self.conn { self.receive(c) }
         }
@@ -577,7 +583,7 @@ final class MacLink: ObservableObject {
             serverPub = pub
             nonce = n
             heard = true
-            say("The Mac answered · checking this iPhone is paired")
+            say("The \(W.mac) answered · checking this iPhone is paired")
             macID = o["macID"] as? String ?? (o["name"] as? String)
             let name = o["name"] as? String ?? "Mac"
             let paired = o["paired"] as? Bool ?? false
@@ -604,7 +610,7 @@ final class MacLink: ObservableObject {
             if o["retry"] as? Bool == true {
                 DispatchQueue.main.async { self.phase = .needsCode(wrong: true) }
             } else {
-                let why = o["error"] as? String ?? "The Mac said no"
+                let why = o["error"] as? String ?? "The \(W.mac) said no"
                 fail(why, forget: why.contains("isn't paired") || why.contains("removed"))
             }
         default: break
@@ -692,7 +698,7 @@ final class MacLink: ObservableObject {
         case "desktopEnded":
             DispatchQueue.main.async { RemoteFrames.shared.ended = true }
         case "bye":
-            let why = (o["body"] as? [String: Any])?["reason"] as? String ?? "The Mac closed the connection"
+            let why = (o["body"] as? [String: Any])?["reason"] as? String ?? "The \(W.mac) closed the connection"
             fail(why, forget: why.contains("removed"))
         default: break
         }
@@ -703,7 +709,7 @@ final class MacLink: ObservableObject {
     func call(_ op: String, _ args: [String: Any] = [:]) async throws -> [String: Any] {
         try await withCheckedThrowingContinuation { cont in
             q.async {
-                guard self.key != nil, self.conn != nil else { cont.resume(throwing: LinkError("Not connected to your Mac")); return }
+                guard self.key != nil, self.conn != nil else { cont.resume(throwing: LinkError("Not connected to your \(W.mac)")); return }
                 self.seq += 1
                 let id = self.seq
                 self.pending[id] = { r in
@@ -715,7 +721,7 @@ final class MacLink: ObservableObject {
                 self.sendSealed(["id": id, "n": id, "op": op, "args": args])
                 self.q.asyncAfter(deadline: .now() + 25) {
                     if let done = self.pending.removeValue(forKey: id) {
-                        DispatchQueue.main.async { done(.failure(LinkError("Your Mac took too long to answer"))) }
+                        DispatchQueue.main.async { done(.failure(LinkError("Your \(W.mac) took too long to answer"))) }
                     }
                 }
             }
@@ -748,7 +754,7 @@ final class MacLink: ObservableObject {
         var offset = 0
         while true {
             let d = try await call("fetch", ["path": path, "offset": offset])
-            guard let b64 = d["data"] as? String, let data = Data(base64Encoded: b64) else { throw LinkError("The Mac sent something unreadable") }
+            guard let b64 = d["data"] as? String, let data = Data(base64Encoded: b64) else { throw LinkError("The \(W.mac) sent something unreadable") }
             try h.write(contentsOf: data)
             offset += data.count
             let size = max(d["size"] as? Int ?? 1, 1)

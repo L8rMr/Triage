@@ -65,7 +65,7 @@ final class CloudDirectory: ObservableObject {
     func refresh() async {
         do {
             guard try await container.accountStatus() == .available else {
-                await MainActor.run { status = "Sign in to iCloud to find your Macs anywhere" }
+                await MainActor.run { status = "Sign in to iCloud to find your computers anywhere" }
                 return
             }
             var records: [CKRecord] = []

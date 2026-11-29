@@ -46,6 +46,13 @@ public sealed class Session
     public static bool Lan(IPAddress a)
     {
         if (IPAddress.IsLoopback(a)) return true;
+        // a phone at home with a public IPv6 address shares this PC's /64: still the home network
+        if (a.AddressFamily == System.Net.Sockets.AddressFamily.InterNetworkV6 && !a.IsIPv4MappedToIPv6)
+        {
+            var b = a.GetAddressBytes();
+            foreach (var mine in Cloud.Reach.PublicV6())
+                if (IPAddress.TryParse(mine, out var m) && m.GetAddressBytes().Take(8).SequenceEqual(b.Take(8))) return true;
+        }
         var s = a.ToString().Split('%')[0];
         if (s.StartsWith("100.")) return false;            // Tailscale / carrier NAT
         if (s.StartsWith("192.168.") || s.StartsWith("10.") || s.StartsWith("169.254.") || s.StartsWith("fe80") || s.StartsWith("fd")) return true;
