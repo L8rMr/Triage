@@ -78,6 +78,7 @@ public sealed class TriageApplication : Application
         RuleStore.Shared.Start();
         RemoteServer.Shared.Start();
         Updater.Shared.Start();
+        Hotkeys.Install();
         RemoteServer.Shared.PairingChanged += p => Dispatcher.BeginInvoke(() => ShowPairing(p));
         Theme.Changed += _ => Dispatcher.BeginInvoke(Look.Reload);
         tray = new Tray(this);
@@ -238,8 +239,13 @@ public sealed class Tray : IDisposable
     readonly TriageApplication app;
     readonly DispatcherTimer timer;
 
+    static Tray? shared;
+    /// A notification from the tray icon, for when the window isn't open.
+    public static void Balloon(string title, string text) => shared?.icon.ShowBalloonTip(4000, title, text, System.Windows.Forms.ToolTipIcon.None);
+
     public Tray(TriageApplication app)
     {
+        shared = this;
         this.app = app;
         icon = new System.Windows.Forms.NotifyIcon
         {
@@ -249,7 +255,9 @@ public sealed class Tray : IDisposable
         var m = new System.Windows.Forms.ContextMenuStrip();
         m.Items.Add("Open Triage", null, (_, _) => app.Dispatcher.BeginInvoke(app.ShowMain));
         m.Items.Add("Free Up Space", null, (_, _) => app.Dispatcher.BeginInvoke(() => app.Go("clean")));
-        m.Items.Add("Clipboard", null, (_, _) => app.Dispatcher.BeginInvoke(() => app.Go("tool:clipboard")));
+        m.Items.Add("Search  (Alt+Space)", null, (_, _) => app.Dispatcher.BeginInvoke(QuickSearch.Toggle));
+        m.Items.Add("Grab text from the screen  (Ctrl+Shift+2)", null, (_, _) => app.Dispatcher.BeginInvoke(TextGrab.Start));
+        m.Items.Add("Clipboard history  (Alt+Shift+V)", null, (_, _) => app.Dispatcher.BeginInvoke(ClipPopup.Toggle));
         m.Items.Add("iPhone access", null, (_, _) => app.Dispatcher.BeginInvoke(() => app.Go("settings:iphone")));
         m.Items.Add(new System.Windows.Forms.ToolStripSeparator());
         m.Items.Add("Quit Triage", null, (_, _) => app.Dispatcher.BeginInvoke(app.Quit));

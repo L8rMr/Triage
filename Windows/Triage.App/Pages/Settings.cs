@@ -314,6 +314,9 @@ public sealed class SettingsPage : PageBase
         };
         var v = new StackPanel();
         v.Children.Add(Header("Shortcuts", "Keys that save you a trip to the mouse."));
+        v.Children.Add(Group("Anywhere on this PC", Hotkeys.All.Select(h => Row(h.what,
+            Hotkeys.Failed.Contains(h.keys) ? $"{h.keys} is taken by another app (PowerToys?), so it's off" : h.keys,
+            Switch(Store.Bool("hotkey." + h.id, true), on => { Hotkeys.Set(h.id, on); Render(); }))).ToArray()));
         v.Children.Add(Group("Keys", keys.Select(k => Row(k.what, k.hint.Length == 0 ? null : k.hint, Ui.T(k.key, 12, color: Look.Secondary, mono: true))).ToArray()));
         return v;
     }
