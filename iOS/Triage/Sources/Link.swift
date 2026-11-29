@@ -240,13 +240,24 @@ final class MacLink: ObservableObject {
         // A VPN on the phone (a work profile, say) can swallow connections to home. Try every internet way in on the
         // phone's own network first, then through the VPN as usual.
         if PathWatch.shared.vpn {
-            let away = p.filter { r in
-                switch r { case .lan, .p2p: return false
-                case .address(_, let l): return l != "Wi-Fi"
-                default: return true }
+            var home: [Route] = [], away: [Route] = []
+            for r in p {
+                switch r {
+                case .lan: home.append(r)
+                case .address(_, let l): if l == "Wi-Fi" { home.append(r) } else { away.append(r) }
+                case .p2p: break
+                default: away.append(r)
+                }
             }
-            let home = p.filter { r in if case .lan = r { return true }; if case .address(_, "Wi-Fi") = r { return true }; return false }
-            p = home + away.map { .aroundVPN($0) } + p.filter { r in !home.contains { "\($0.label)" == "\(r.label)" } }
+            var around: [Route] = []
+            for r in away { around.append(Route.aroundVPN(r)) }
+            var rest: [Route] = []
+            for r in p {
+                if case .lan = r { continue }
+                if case .address(_, let l) = r, l == "Wi-Fi" { continue }
+                rest.append(r)
+            }
+            p = home + around + rest
         }
         return p
     }
@@ -304,6 +315,7 @@ final class MacLink: ObservableObject {
         case .address(let h, let l), .secure(let h, let l): say(l == "Wi-Fi" ? "Trying the computer's address \(h)" : "Trying \(l.lowercased()) at \(h)")
         case .direct(let m): say("Trying a fast internet link (QUIC) to \(m.publicHost ?? "")")
         case .p2p: say("Asking the computer through iCloud to open a door")
+        case .aroundVPN: break
         }
         switch r {
         case .lan(let m): target = m; open()
@@ -322,6 +334,7 @@ final class MacLink: ObservableObject {
             guard let h = mac.publicHost, let pt = mac.publicPort, let port = NWEndpoint.Port(rawValue: UInt16(pt)) else { next(); return }
             target = FoundMac(id: mac.name, endpoint: .hostPort(host: Resolve.routable(h), port: port), quic: true, localPort: nil)
             open()
+        case .aroundVPN: next()                 // never nested
         case .p2p(let mac):
             let g = gen
             DispatchQueue.main.async { if self.phase != .ready { self.phase = .connecting(mac.name) } else { self.reconnecting = true } }
