@@ -301,10 +301,10 @@ public sealed class FilesPage : PageBase
         bar.Children.Add(Ui.T(Folders.Name(p.Dir), 15, FontWeights.SemiBold).Also(t => { t.Margin = new Thickness(8, 0, 8, 0); t.VerticalAlignment = VerticalAlignment.Center; }));
         DockPanel.SetDock(bar, Dock.Top);
         dock.Children.Add(bar);
-        var path = new ScrollViewer { Content = crumbs, HorizontalScrollBarVisibility = ScrollBarVisibility.Hidden, VerticalScrollBarVisibility = ScrollBarVisibility.Disabled, Margin = new Thickness(20, 0, 12, 8) };
-        path.Loaded += (_, _) => path.ScrollToRightEnd();
-        DockPanel.SetDock(path, Dock.Top);
-        dock.Children.Add(path);
+        var pathBar = new ScrollViewer { Content = crumbs, HorizontalScrollBarVisibility = ScrollBarVisibility.Hidden, VerticalScrollBarVisibility = ScrollBarVisibility.Disabled, Margin = new Thickness(20, 0, 12, 8) };
+        pathBar.Loaded += (_, _) => pathBar.ScrollToRightEnd();
+        DockPanel.SetDock(pathBar, Dock.Top);
+        dock.Children.Add(pathBar);
 
         var status = Ui.T(Status(p), 11, color: Look.Tertiary).Also(t => t.Margin = new Thickness(14, 4, 14, 8));
         DockPanel.SetDock(status, Dock.Bottom);
