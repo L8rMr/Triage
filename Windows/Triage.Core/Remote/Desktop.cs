@@ -74,6 +74,7 @@ public sealed class Screen
         thread = null;
         encoder?.Dispose();
         encoder = null;
+        DropFast();
     }
 
     public void RequestKeyframe() => forceKey = true;
@@ -148,10 +149,35 @@ public sealed class Screen
         return s;
     }
 
+    Duplication? dupl;
+    bool duplFilled;
+    long duplRetryAt;
+
+    /// The fast path: the GPU's copy of the desktop (DXGI duplication). Only when the phone draws the pointer itself,
+    /// since duplication leaves the pointer out. Falls back to GDI on the lock screen, UAC prompts and odd setups,
+    /// and tries the GPU again a couple of seconds later.
+    bool GrabFast(byte[] dst, int w, int h)
+    {
+        if (DrawCursor) return false;
+        if (dupl == null)
+        {
+            if (Environment.TickCount64 < duplRetryAt) return false;
+            dupl = Duplication.Create(Bounds);
+            duplFilled = false;
+            if (dupl == null) { duplRetryAt = Environment.TickCount64 + 5000; return false; }
+        }
+        if (dupl.Grab(dst, w, h, 0)) { duplFilled = true; return true; }
+        if (dupl.Broken) { dupl.Dispose(); dupl = null; duplRetryAt = Environment.TickCount64 + 2000; return false; }
+        return duplFilled;          // nothing new on screen: the last picture still stands
+    }
+
+    void DropFast() { dupl?.Dispose(); dupl = null; duplFilled = false; duplRetryAt = 0; }
+
     /// GDI capture of the shown display, scaled down, with the mouse pointer drawn in.
     bool Grab(byte[] dst, int w, int h)
     {
         if (!Platform.Win) return false;
+        if (GrabFast(dst, w, h)) return true;
         var b = Bounds;
         var screen = GetDC(IntPtr.Zero);
         if (screen == IntPtr.Zero) return false;
@@ -192,7 +218,9 @@ public sealed class Screen
         var b = Bounds.W > 0 ? Bounds : Displays().First(d => d.main).r;
         var keep = Bounds; Bounds = b;
         var buf = new byte[b.W * b.H * 4];
+        var keepCursor = DrawCursor; DrawCursor = true;     // GDI, with the pointer
         var ok = Grab(buf, b.W, b.H);
+        DrawCursor = keepCursor;
         Bounds = keep;
         return ok ? Hooks.EncodePng?.Invoke(buf, b.W, b.H, b.W * 4) : null;
     }
