@@ -258,6 +258,7 @@ final class MacLink: ObservableObject {
             self.q.asyncAfter(deadline: .now() + Self.giveUpAfter) { [weak self] in
                 guard let self, self.wantConnected, !self.connectedOnce, self.key == nil, self.startID == round else { return }
                 self.note("Gave up after \(Int(Self.giveUpAfter)) seconds")
+                if let d = cloud?.doors { self.note("Last seen at home, it reported: \(d)") }
                 self.fail("Couldn't reach \(cloud?.name ?? self.target?.id ?? "your \(W.mac)") in \(Int(Self.giveUpAfter)) seconds")
             }
             self.wantConnected = true

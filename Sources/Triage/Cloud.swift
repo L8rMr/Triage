@@ -160,6 +160,8 @@ final class CloudPresence: ObservableObject {
         PortMap.tcp.start(port: RemoteServer.preferredPort) { [weak self] _ in Task { await self?.publish() } }
     }
 
+    var quicOpen: Bool { quic != nil }
+
     fileprivate func startQUIC() {
         guard quic == nil else { return }
         guard let identity = QuicIdentity.load(), let sid = sec_identity_create(identity) else {
@@ -473,6 +475,7 @@ enum Reach {
             "id": RemoteServer.macID, "name": Host.current().localizedName ?? "Mac", "os": "mac",
             "port": Int(RemoteServer.preferredPort), "lan": NetAddrs.lan(), "v6": NetAddrs.publicV6(),
         ]
+        d["doors"] = "QUIC \(CloudPresence.shared.quicOpen ? "listening" : "off") · router UDP \(PortMap.udp.mapped.map { "\($0.port)" } ?? "none") · router TCP \(PortMap.tcp.mapped.map { "\($0.port)" } ?? "none")"
         if let t = PortMap.tcp.mapped { d["publicHost"] = t.host; d["tcp"] = t.port }
         if let u = PortMap.udp.mapped { d["publicHost"] = u.host; d["publicPort"] = u.port }
         return d

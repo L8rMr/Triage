@@ -25,6 +25,8 @@ struct CloudMac: Identifiable, Equatable {
     var v6: [String] = []
     /// Known through iCloud (can knock through it). False for a card the computer handed over itself.
     var fromCloud = true
+    /// What the computer said about its own doors last time it was reached ("QUIC listening · router UDP 52385 · …").
+    var doors: String? = nil
     /// The router's TCP door to the Mac's WebSocket port, when it opened one (sent inside "mode": "full;tcp=52384").
     var tcpPort: Int? { mode.split(separator: ";").first { $0.hasPrefix("tcp=") }.flatMap { Int($0.dropFirst(4)) } }
     /// "mac" or "windows" (a PC adds "os=windows" to "mode").
@@ -42,7 +44,7 @@ final class CloudDirectory: ObservableObject {
         let cards = Cards.all
         var out = fromICloud.map { m -> CloudMac in
             var m = m
-            if let c = cards.first(where: { $0.id == m.id }) { m.v6 = c.v6 }
+            if let c = cards.first(where: { $0.id == m.id }) { m.v6 = c.v6; m.doors = c.doors }
             return m
         }
         for c in cards where !out.contains(where: { $0.id == c.id || $0.name == c.name }) { out.append(c) }
@@ -348,7 +350,7 @@ enum Cards {
                             publicHost: d["publicHost"] as? String, publicPort: d["publicPort"] as? Int,
                             port: d["port"] as? Int ?? 52384, mode: mode,
                             seen: Date(timeIntervalSince1970: d["seen"] as? Double ?? 0),
-                            v6: d["v6"] as? [String] ?? [], fromCloud: false)
+                            v6: d["v6"] as? [String] ?? [], fromCloud: false, doors: d["doors"] as? String)
         }
     }
 

@@ -302,6 +302,7 @@ public sealed class QuicDoor
     public static readonly QuicDoor Shared = new();
     object? listener;
     public bool Open => listener != null;
+    public string? Why { get; private set; }
 
     public void Start()
     {
@@ -316,6 +317,7 @@ public sealed class QuicDoor
         {
             if (!QuicListener.IsSupported)
             {
+                Why = "not supported on this Windows";
                 RemoteServer.Shared.Record("Internet", "QUIC isn't available on this Windows version; the TCP door is used instead");
                 return;
             }
@@ -351,6 +353,7 @@ public sealed class QuicDoor
         catch (Exception e)
         {
             listener = null;
+            Why = e.Message;
             RemoteServer.Shared.Record("Internet", "QUIC door closed: " + e.Message);
         }
     }
@@ -387,6 +390,9 @@ public static class Reach
             ["lan"] = Bonjour.LanAddresses().Select(a => a.ToString()).ToList(),
             ["v6"] = PublicV6(),
         };
+        // what this PC knows about its own doors, so the phone can explain a failure away from home
+        d["doors"] = $"QUIC {(QuicDoor.Shared.Open ? "listening" : "off" + (QuicDoor.Shared.Why is string w ? $" ({w})" : ""))} · " +
+                     $"router UDP {(PortMap.Udp.Mapped is var (a, b) ? $"{b}" : "none")} · router TCP {(PortMap.Tcp.Mapped is var (c, e) ? $"{e}" : "none")}";
         if (PortMap.Tcp.Mapped is var (th, tp)) { d["publicHost"] = th; d["tcp"] = tp; }
         if (PortMap.Udp.Mapped is var (uh, up)) { d["publicHost"] = uh; d["publicPort"] = up; }
         return d;
