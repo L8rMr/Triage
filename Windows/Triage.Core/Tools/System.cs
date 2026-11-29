@@ -185,6 +185,41 @@ public sealed class Mixer
         Activate<IAudioEndpointVolume>(d).SetMute(m, ref g);
     }
 
+    /// The default microphone, muted for every app at once (like the Mac panel's mic button).
+    public bool MicMuted
+    {
+        get
+        {
+            if (!Platform.Win) return false;
+            try { if (Enum().GetDefaultAudioEndpoint(1, 1, out var d) != 0) return false; Activate<IAudioEndpointVolume>(d).GetMute(out var m); return m; }
+            catch { return false; }
+        }
+    }
+
+    public string? MicName
+    {
+        get
+        {
+            if (!Platform.Win) return null;
+            try { return Enum().GetDefaultAudioEndpoint(1, 1, out var d) == 0 ? NameOf(d) : null; } catch { return null; }
+        }
+    }
+
+    static string? NameOf(IMMDevice d)
+    {
+        d.OpenPropertyStore(0, out var ps);
+        var key = new PROPERTYKEY { fmtid = new Guid("a45c254e-df1c-4efd-8020-67d146a850e0"), pid = 14 };
+        ps.GetValue(ref key, out var pv);
+        return pv.vt == 31 ? Marshal.PtrToStringUni(pv.p) : null;
+    }
+
+    public void SetMicMute(bool m)
+    {
+        if (Enum().GetDefaultAudioEndpoint(1, 1, out var d) != 0) return;
+        var g = Guid.Empty;
+        Activate<IAudioEndpointVolume>(d).SetMute(m, ref g);
+    }
+
     /// Switching the default output goes through the (undocumented but stable) IPolicyConfig every audio switcher uses.
     public void SetOutput(int index)
     {

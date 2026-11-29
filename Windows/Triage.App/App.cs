@@ -251,7 +251,9 @@ public sealed class Tray : IDisposable
         {
             Icon = LoadIcon(), Text = "Triage", Visible = true,
         };
-        icon.MouseClick += (_, e) => { if (e.Button == System.Windows.Forms.MouseButtons.Left) app.Dispatcher.BeginInvoke(app.ShowMain); };
+        // click: the panel (like the Mac's menu bar panel) · double-click: the full window
+        icon.MouseClick += (_, e) => { if (e.Button == System.Windows.Forms.MouseButtons.Left) app.Dispatcher.BeginInvoke(TrayPanel.Toggle); };
+        icon.MouseDoubleClick += (_, e) => { if (e.Button == System.Windows.Forms.MouseButtons.Left) app.Dispatcher.BeginInvoke(app.ShowMain); };
         var m = new System.Windows.Forms.ContextMenuStrip();
         m.Items.Add("Open Triage", null, (_, _) => app.Dispatcher.BeginInvoke(app.ShowMain));
         m.Items.Add("Free Up Space", null, (_, _) => app.Dispatcher.BeginInvoke(() => app.Go("clean")));
@@ -331,6 +333,7 @@ public static class Shots
             plan.Add(("theme-" + id, () => { Theme.ID = id; w.Go("home"); }));
         }
         plan.Add(("theme-back", () => { Theme.ID = "vitalos"; w.Go("heart"); }));
+        foreach (var t in new[] { "vitals", "net", "sound" }) { var tt = t; plan.Add(("panel-" + tt, () => TrayPanel.Make().Show(tt))); }
         var i = 0;
         var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
         plan[0].act();
@@ -338,7 +341,7 @@ public static class Shots
         {
             try
             {
-                var el = (FrameworkElement)w.Content;
+                var el = plan[i].name.StartsWith("panel-") && TrayPanel.Current is { } tp ? (FrameworkElement)tp.Content : (FrameworkElement)w.Content;
                 var rtb = new RenderTargetBitmap((int)el.ActualWidth, (int)el.ActualHeight, 96, 96, PixelFormats.Pbgra32);
                 rtb.Render(el);
                 var enc = new PngBitmapEncoder(); enc.Frames.Add(BitmapFrame.Create(rtb));

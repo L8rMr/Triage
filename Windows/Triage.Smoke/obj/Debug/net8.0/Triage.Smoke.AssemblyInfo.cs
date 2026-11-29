@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("Triage.Smoke")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+1b4f6f31798e0839737ae2804b2730ed26224fed")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+455935230a353475c33893d002092699563070d5")]
 [assembly: System.Reflection.AssemblyProductAttribute("Triage.Smoke")]
 [assembly: System.Reflection.AssemblyTitleAttribute("Triage.Smoke")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]
