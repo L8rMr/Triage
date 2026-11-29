@@ -117,7 +117,7 @@ if (OperatingSystem.IsWindows())
         Console.WriteLine($"h264: {frames.Count} frames, first {(frames.Count > 0 ? $"{(char)frames[0][0]} key={frames[0][2]} sets={frames[0][3]} {frames[0].Length}B" : "none")}");
         if (frames.Count == 0 || frames[0][0] != 0x56 || frames[0][2] != 1) failures++;
     }
-    catch (Exception e) { Console.WriteLine("h264: " + e.Message); failures++; }
+    catch (Exception e) { Console.WriteLine("h264: " + e); failures++; }
     var ds = Triage.Remote.Desktop.Screen.Displays();
     Console.WriteLine($"displays: {string.Join("; ", ds.Select(d => $"{d.name} {d.r.W}x{d.r.H}"))}");
     Secrets.Set("smoke", new byte[] { 1, 2, 3 });

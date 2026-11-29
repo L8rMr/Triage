@@ -351,6 +351,7 @@ public sealed class ProcessSampler
     long lastWall;
     readonly Dictionary<string, string> names = new(StringComparer.OrdinalIgnoreCase);
     readonly Dictionary<(int, long), string> paths = new();
+    readonly Dictionary<string, string> mains = new(StringComparer.OrdinalIgnoreCase);
     readonly double cores = Math.Max(Environment.ProcessorCount, 1);
 
     public List<AppUsage> Sample() => Platform.Win ? SampleWindows() : SamplePortable();
@@ -434,8 +435,9 @@ public sealed class ProcessSampler
         // group an app's helpers under the app: C:\Program Files\Google\Chrome\Application\chrome.exe, its crashpad, etc.
         var dir = AppRoot(path);
         var key = "app:" + dir.ToLowerInvariant();
-        if (!names.TryGetValue(key, out var display)) names[key] = display = Display(MainExe(dir, path), name);
-        return (key, display, MainExe(dir, path));
+        if (!mains.TryGetValue(key, out var main)) mains[key] = main = MainExe(dir, path);
+        if (!names.TryGetValue(key, out var display)) names[key] = display = Display(main, name);
+        return (key, display, main);
     }
 
     static readonly HashSet<string> UserFacingSystemApps = new() { "notepad", "mspaint", "explorer", "taskmgr", "calc", "cmd", "regedit", "mmc", "snippingtool" };
@@ -468,7 +470,12 @@ public sealed class ProcessSampler
         try
         {
             var folder = Path.GetFileName(root).ToLowerInvariant();
-            foreach (var f in Directory.EnumerateFiles(root, "*.exe", SearchOption.AllDirectories).Take(200))
+            // the app's folder and one level down: enough to find Chrome\Application\chrome.exe, cheap enough to do once
+            var files = Directory.EnumerateFiles(root, "*.exe").Concat(Directory.EnumerateDirectories(root).Take(30).SelectMany(d =>
+            {
+                try { return Directory.EnumerateFiles(d, "*.exe").Take(30); } catch { return Enumerable.Empty<string>(); }
+            }));
+            foreach (var f in files.Take(200))
             {
                 var n = Path.GetFileNameWithoutExtension(f).ToLowerInvariant();
                 if (n == folder || folder.StartsWith(n) || n.StartsWith(folder)) return f;
