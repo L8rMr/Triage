@@ -505,13 +505,14 @@ final class RemoteSession {
         if framed || remote { internetPeer = peer }
         if framed { server.record("Internet", "Connection attempt from \(peer)") }
         else if remote { server.record("Internet", "TCP connection from \(peer)") }
+        let loud = framed || remote          // internet connections: log every step, so a failed way in can be explained
         conn.stateUpdateHandler = { [weak self] st in
             switch st {
-            case .ready: if framed { self?.server.record("Internet", "Secure link up with \(peer)") }
+            case .ready: if loud { self?.server.record("Internet", framed ? "Secure link up with \(peer)" : "WebSocket open with \(peer)") }
             case .failed(let e):
-                if framed { self?.server.record("Internet", "Link from \(peer) failed: \(e.localizedDescription)") }
+                if loud { self?.server.record("Internet", "Link from \(peer) failed: \(e.localizedDescription) (\(e))") }
                 self?.close()
-            case .waiting(let e): if framed { self?.server.record("Internet", "Link from \(peer) waiting: \(e.localizedDescription)") }
+            case .waiting(let e): if loud { self?.server.record("Internet", "Link from \(peer) waiting: \(e.localizedDescription)") }
             case .cancelled: self?.close()
             default: break
             }
@@ -542,7 +543,7 @@ final class RemoteSession {
     private func receive() {
         conn.receiveMessage { [weak self] data, ctx, _, err in
             guard let self, !self.closed else { return }
-            if err != nil { self.close(); return }
+            if let err { if let p = self.internetPeer { self.server.record("Internet", "Read from \(p) failed: \(err.localizedDescription)") }; self.close(); return }
             if !self.framed, let meta = ctx?.protocolMetadata(definition: NWProtocolWebSocket.definition) as? NWProtocolWebSocket.Metadata,
                meta.opcode == .close { self.close(); return }
             if let data, !data.isEmpty { self.handle(data) }
@@ -622,6 +623,7 @@ final class RemoteSession {
             deviceName = String(((o["name"] as? String) ?? "iPhone").prefix(60))
             clientPub = pub
             let known = server.secret(for: id) != nil
+            if let p = internetPeer { server.record("Internet", "Hello from \(deviceName) at \(p) (\(known ? "paired" : "not paired"))") }
             // From the internet, a phone this Mac has never paired gets nothing back, not even our name:
             // to a scanner the port looks dead. (Pairing happens only on the home network anyway.)
             if !known && !ToolHub.overLAN(self) && !((o["cloud"] as? [String]) ?? []).contains(RemoteServer.macID) {

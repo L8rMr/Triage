@@ -220,7 +220,10 @@ final class MacLink: ObservableObject {
         if PathWatch.shared.onWiFi { p += mac.lan.prefix(2).map { .address("\($0):\(mac.port)", "Wi-Fi") } }
         // Away: the router's TCP door first (gets through every carrier and relay), then IPv6 straight in,
         // then QUIC, then (iCloud only) a knock.
-        if let h = mac.publicHost, let t = mac.tcpPort { p.append(.address("\(h):\(t)", "Internet (router door)")) }
+        if let h = mac.publicHost, let t = mac.tcpPort {
+            p.append(.address("\(h):\(t)", "Internet (router door)"))
+            p.append(.address("\(h):\(t)", "Internet (router door, again)"))     // a just-woken computer answers the second knock
+        }
         p += mac.v6.prefix(2).map { .address("[\($0)]:\(mac.port)", "Internet (IPv6)") }
         if mac.publicHost != nil && mac.publicPort != nil { p.append(.direct(mac)) }
         if mac.fromCloud { p.append(.p2p(mac)) }
