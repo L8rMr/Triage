@@ -207,6 +207,7 @@ public static class Glyph
         "speaker.slash" => "\uE74F",
         "arrow.up.right" => "\uE8A7",
         "rectangle.split.2x1" => "\uE8A0",
+        "rectangle.split.3x1" => "\uE8A9",
         "folder.badge.plus" => "\uE8F4",
         "arrow.uturn.backward" => "\uE7A7",
         "hourglass" => "\uE916",

@@ -326,6 +326,7 @@ public static class Shots
         var plan = new System.Collections.Generic.List<(string name, Action act)>();
         void Page(string r) => plan.Add((r.Replace(":", "-"), () => w.Go(r)));
         foreach (var r in new[] { "home", "heart", "apps", "files", "clean", "utilities", "search", "settings:appearance", "settings:iphone" }) Page(r);
+        plan.Add(("files-columns", () => { Store.Set("files.view", "columns"); w.Go(@"place:C:\Windows\System32\drivers"); }));
         foreach (var t in Tools.All.Where(t => t.Id != "clean")) Page("tool:" + t.Id);
         foreach (var th in new[] { "win95", "xp", "aqua", "mac1bit", "phosphor", "braun", "apple", "win11", "gnome" })
         {

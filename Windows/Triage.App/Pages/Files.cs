@@ -60,35 +60,7 @@ public sealed class Pane
         var hidden = Store.Bool("files.hidden");
         Task.Run(() =>
         {
-            var list = new List<Item>();
-            string? err = null;
-            try
-            {
-                if (dir == "::drives")
-                    foreach (var d in DriveInfo.GetDrives())
-                    {
-                        long size = 0; string label = d.Name;
-                        try { if (d.IsReady) { size = d.TotalSize - d.TotalFreeSpace; label = Folders.Name(d.Name); } } catch { }
-                        list.Add(new Item { Path = d.Name, Name = label, Kind = d.DriveType == DriveType.Network ? "Network drive" : d.DriveType == DriveType.Removable ? "Removable disk" : "Local disk", Size = size, Dir = true });
-                    }
-                else
-                {
-                    var di = new DirectoryInfo(dir);
-                    foreach (var e in di.EnumerateFileSystemInfos())
-                    {
-                        var isHidden = (e.Attributes & (FileAttributes.Hidden | FileAttributes.System)) != 0 || e.Name.StartsWith('.');
-                        if (isHidden && !hidden) continue;
-                        var isDir = (e.Attributes & FileAttributes.Directory) != 0;
-                        list.Add(new Item
-                        {
-                            Path = e.FullName, Name = e.Name, Dir = isDir, Hidden = isHidden, Modified = e.LastWriteTime,
-                            Size = isDir ? 0 : ((FileInfo)e).Length, Kind = isDir ? "Folder" : KindOf(e.Name),
-                        });
-                    }
-                }
-            }
-            catch (UnauthorizedAccessException) { err = "Windows won't let Triage look inside this folder."; }
-            catch (Exception ex) { err = ex.Message; }
+            var list = Read(dir, hidden, out var err);
             Application.Current.Dispatcher.BeginInvoke(() =>
             {
                 if (dir != Dir) return;
@@ -97,6 +69,41 @@ public sealed class Pane
                 Changed?.Invoke();
             });
         });
+    }
+
+    /// Everything in one folder (or the drive list), as items.
+    public static List<Item> Read(string dir, bool hidden, out string? err)
+    {
+        var list = new List<Item>();
+        err = null;
+        try
+        {
+            if (dir == "::drives")
+                foreach (var d in DriveInfo.GetDrives())
+                {
+                    long size = 0; string label = d.Name;
+                    try { if (d.IsReady) { size = d.TotalSize - d.TotalFreeSpace; label = Folders.Name(d.Name); } } catch { }
+                    list.Add(new Item { Path = d.Name, Name = label, Kind = d.DriveType == DriveType.Network ? "Network drive" : d.DriveType == DriveType.Removable ? "Removable disk" : "Local disk", Size = size, Dir = true });
+                }
+            else
+            {
+                var di = new DirectoryInfo(dir);
+                foreach (var e in di.EnumerateFileSystemInfos())
+                {
+                    var isHidden = (e.Attributes & (FileAttributes.Hidden | FileAttributes.System)) != 0 || e.Name.StartsWith('.');
+                    if (isHidden && !hidden) continue;
+                    var isDir = (e.Attributes & FileAttributes.Directory) != 0;
+                    list.Add(new Item
+                    {
+                        Path = e.FullName, Name = e.Name, Dir = isDir, Hidden = isHidden, Modified = e.LastWriteTime,
+                        Size = isDir ? 0 : ((FileInfo)e).Length, Kind = isDir ? "Folder" : KindOf(e.Name),
+                    });
+                }
+            }
+        }
+        catch (UnauthorizedAccessException) { err = "Windows won't let Triage look inside this folder."; }
+        catch (Exception ex) { err = ex.Message; }
+        return list;
     }
 
     void Watch()
@@ -169,7 +176,7 @@ public sealed class FilesPage : PageBase
 
     public override void Reopen(string route)
     {
-        if (route.StartsWith("place:")) { var d = route[6..]; if (d == "::drives" || Directory.Exists(d)) A.Go(d); }
+        if (route.StartsWith("place:")) { A.View = Store.Str("files.view") ?? A.View; var d = route[6..]; if (d == "::drives" || Directory.Exists(d)) A.Go(d); }
     }
 
     protected override UIElement Build()
@@ -287,7 +294,8 @@ public sealed class FilesPage : PageBase
         var right = Ui.H(4,
             filter,
             Ui.IconBtn("plus", () => NewFolder(p), "New folder (Ctrl+Shift+N)"),
-            Ui.IconBtn(p.View == "list" ? "square.grid.2x2" : "list.bullet", () => { p.View = p.View == "list" ? "icons" : "list"; Store.Set("files.view", p.View); Render(); }, p.View == "list" ? "Icons" : "List"),
+            Ui.IconBtn(NextView(p.View) switch { "icons" => "square.grid.2x2", "columns" => "rectangle.split.3x1", _ => "list.bullet" },
+                () => { p.View = NextView(p.View); Store.Set("files.view", p.View); Render(); }, "Show as " + NextView(p.View)),
             Ui.IconBtn("eye", () => { Store.Set("files.hidden", !Store.Bool("files.hidden")); foreach (var x in panes) x.Load(); }, Store.Bool("files.hidden") ? "Hide hidden files" : "Show hidden files"),
             Ui.IconBtn("rectangle.split.2x1", ToggleSplit, panes.Count > 1 ? "One pane" : "Two panes"),
             Ui.IconBtn("photo.on.rectangle", () => { preview = !preview; Store.Set("files.preview", preview); Render(); }, "Preview"));
@@ -359,6 +367,7 @@ public sealed class FilesPage : PageBase
             return Ui.V(10, Ui.Icon("lock", 26, Look.Secondary), Ui.T(p.Error, 13, color: Look.Secondary, wrap: true).Also(t => t.TextAlignment = TextAlignment.Center),
                 Ui.Btn("Try Again", p.Load, primary: true)).Also(s => { s.VerticalAlignment = VerticalAlignment.Center; s.HorizontalAlignment = HorizontalAlignment.Center; s.Margin = new Thickness(30); });
         var shown = p.Shown;
+        if (p.View == "columns") return Columns(p, shown);
         if (shown.Count == 0 && !p.Loading)
             return Ui.V(8, Ui.T(p.Filter.Length > 0 ? "Nothing matches" : "This folder is empty", 14, color: Look.Secondary),
                 p.Filter.Length > 0 ? (UIElement)Ui.Btn("Clear filter", () => { p.Filter = ""; Render(); }, small: true) : new Border())
@@ -393,6 +402,90 @@ public sealed class FilesPage : PageBase
         dock.Children.Add(header);
         dock.Children.Add(new ScrollViewer { Content = list, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Padding = new Thickness(4) });
         return dock;
+    }
+
+    static string NextView(string v) => v switch { "list" => "icons", "icons" => "columns", _ => "list" };
+
+    // MARK: Columns (like Finder's column view)
+
+    static readonly Dictionary<string, (DateTime at, List<Item> items)> colCache = new(StringComparer.OrdinalIgnoreCase);
+
+    static List<Item> Cached(string dir)
+    {
+        if (colCache.TryGetValue(dir, out var c) && (DateTime.Now - c.at).TotalSeconds < 5) return c.items;
+        var items = Pane.Read(dir, Store.Bool("files.hidden"), out _);
+        var cmp = new NaturalComparer();
+        items = items.OrderByDescending(i => i.Dir).ThenBy(i => i.Name, cmp).ToList();
+        if (colCache.Count > 40) colCache.Clear();
+        colCache[dir] = (DateTime.Now, items);
+        return items;
+    }
+
+    static List<string> Chain(string dir)
+    {
+        var l = new List<string>();
+        var cur = dir;
+        while (!string.IsNullOrEmpty(cur) && cur != "::drives") { l.Insert(0, cur); cur = System.IO.Path.GetDirectoryName(cur.TrimEnd('\\'))!; }
+        l.Insert(0, "::drives");
+        return l;
+    }
+
+    UIElement Columns(Pane p, List<Item> shown)
+    {
+        var chain = Chain(p.Dir);
+        // keep the last few levels in view; the path bar covers the rest
+        var from = Math.Max(0, chain.Count - 5);
+        var row = new StackPanel { Orientation = Orientation.Horizontal };
+        for (var c = from; c < chain.Count; c++)
+        {
+            var dir = chain[c];
+            var last = c == chain.Count - 1;
+            var items = last ? shown : Cached(dir);
+            var next = last ? null : chain[c + 1];
+            row.Children.Add(Column(p, dir, items, next, last, shown));
+        }
+        var sv = new ScrollViewer { Content = row, HorizontalScrollBarVisibility = ScrollBarVisibility.Auto, VerticalScrollBarVisibility = ScrollBarVisibility.Disabled };
+        sv.Loaded += (_, _) => sv.ScrollToRightEnd();
+        return sv;
+    }
+
+    UIElement Column(Pane p, string dir, List<Item> items, string? open, bool current, List<Item> shown)
+    {
+        var list = new StackPanel { Margin = new Thickness(4) };
+        foreach (var it in items.Take(1500))
+        {
+            var item = it;
+            var inChain = open != null && string.Equals(it.Path.TrimEnd('\\'), open.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase);
+            var sel = current ? p.Selection.Contains(it.Path) : inChain;
+            var line = new DockPanel { LastChildFill = true };
+            if (it.Dir) { var chev = Ui.Icon("chevron.right", 9, sel ? Look.Text : Look.Tertiary); DockPanel.SetDock(chev, Dock.Right); line.Children.Add(chev); }
+            line.Children.Add(Ui.H(7, new System.Windows.Controls.Image { Source = Thumbs.Icon(it.Path, 32), Width = 16, Height = 16 },
+                Ui.T(it.Name, 12.5, color: it.Hidden ? Look.Secondary : null).Also(t => t.TextTrimming = TextTrimming.CharacterEllipsis)));
+            var b = new Border
+            {
+                Child = line, Padding = new Thickness(8, 4, 8, 4), CornerRadius = new CornerRadius(6), Cursor = Cursors.Hand,
+                Background = sel ? (current ? Look.Selection : Look.Faint) : Brushes.Transparent,
+            };
+            b.MouseLeftButtonDown += (_, e) =>
+            {
+                if (e.ClickCount == 2 && !item.Dir) { Open(p, item); return; }
+                if (item.Dir) { p.Go(item.Path); return; }
+                if (!current) { p.Go(dir); p.Selection.Add(item.Path); p.Anchor = item.Path; return; }
+                Select(p, item, shown);
+            };
+            Drag(b, p, item);
+            b.ContextMenu = ItemMenu(p, item);
+            if (item.Dir) { b.AllowDrop = true; b.Drop += (_, e) => DropInto(item.Path, e); }
+            list.Children.Add(b);
+        }
+        if (items.Count == 0) list.Children.Add(Ui.T("Empty", 12, color: Look.Tertiary).Also(t => t.Margin = new Thickness(10)));
+        var col = new Border
+        {
+            Width = 220, BorderBrush = Look.Stroke, BorderThickness = new Thickness(0, 0, 1, 0),
+            Child = new ScrollViewer { Content = list, VerticalScrollBarVisibility = ScrollBarVisibility.Auto },
+        };
+        if (!current) { col.AllowDrop = true; col.Drop += (_, e) => DropInto(dir, e); }
+        return col;
     }
 
     UIElement IconCell(Pane p, Item it, List<Item> shown)
@@ -488,6 +581,10 @@ public sealed class FilesPage : PageBase
                 idx = Math.Clamp(idx + (e.Key == Key.Down ? 1 : -1), 0, shown.Count - 1);
                 if (!shift) p.Selection.Clear();
                 p.Selection.Add(shown[idx].Path); p.Anchor = shown[idx].Path; Render(); break;
+            case Key.Right when p.View == "columns" && sel.Count == 1 && Directory.Exists(sel[0]): p.Go(sel[0]); break;
+            case Key.Left when p.View == "columns" && p.Dir != "::drives":
+                var came = p.Dir; p.Up();
+                p.Selection.Add(came); p.Anchor = came; break;
             case Key.Tab when panes.Count > 1: active = 1 - active; Render(); break;
             default: return;
         }
