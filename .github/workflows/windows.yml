@@ -43,6 +43,16 @@ jobs:
         with:
           name: Triage-Windows-screenshots
           path: shots/
+      - name: Keep the screenshots on the "shots" branch
+        if: hashFiles('Windows/Triage.App/Triage.App.csproj') != '' && github.ref == 'refs/heads/main'
+        shell: pwsh
+        run: |
+          if (-not (Test-Path shots)) { exit 0 }
+          cd shots
+          git init -q -b shots
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com add -A
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Screenshots for $env:GITHUB_SHA"
+          git push -f -q "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" shots
       - name: Installer
         shell: pwsh
         if: hashFiles('Windows/Triage.App/Triage.App.csproj') != ''
