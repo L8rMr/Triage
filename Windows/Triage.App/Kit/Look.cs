@@ -106,7 +106,7 @@ public static class Look
                 "VT323" => new FontFamily(Pack, "./Assets/Fonts/#VT323"),
                 "Space Grotesk" => new FontFamily(Pack, "./Assets/Fonts/#Space Grotesk"),
                 "Ubuntu" => new FontFamily(Pack, "./Assets/Fonts/#Ubuntu"),
-                "Geneva" => new FontFamily(Pack, "./Assets/Fonts/#Silkscreen"),
+                "Geneva" => new FontFamily("Verdana, Segoe UI"),          // Geneva's Windows cousin; Silkscreen stays for the title bar
                 "Lucida Grande" => new FontFamily("Lucida Sans Unicode, Segoe UI"),
                 null => new FontFamily("Segoe UI Variable Text, Segoe UI"),
                 _ => new FontFamily(f + ", Segoe UI"),

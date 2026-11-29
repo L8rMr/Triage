@@ -260,6 +260,7 @@ public sealed class Shell : Window
         bar.Children.Add(nav);
 
         var help = Ui.IconBtn("questionmark.circle", () => Help.Show(this), "Help (F1)", 15);
+        help.VerticalAlignment = VerticalAlignment.Center;
         help.Margin = new Thickness(10, 0, 0, 0);
         DockPanel.SetDock(help, Dock.Right);
         bar.Children.Add(help);
@@ -470,7 +471,7 @@ public static class TitleBar
         var grid = new Grid { Height = h, Background = bg };
         var macStyle = chrome is Chrome.Aqua or Chrome.Mac1Bit or Chrome.Braun or Chrome.Terminal;
         if (chrome == Chrome.Mac1Bit)
-            title = Ui.T("Triage", 12, FontWeights.Bold, Brushes.Black).Also(t => { t.Background = Brushes.White; t.Padding = new Thickness(8, 0, 8, 0); });
+            title = Ui.T("TRIAGE", 11, FontWeights.Normal, Brushes.Black).Also(t => { t.Background = Brushes.White; t.Padding = new Thickness(8, 0, 8, 0); t.FontFamily = new FontFamily(new Uri("pack://application:,,,/"), "./Assets/Fonts/#Silkscreen"); });
         title.HorizontalAlignment = macStyle || chrome == Chrome.Gnome ? HorizontalAlignment.Center : HorizontalAlignment.Left;
         title.VerticalAlignment = VerticalAlignment.Center;
         title.Margin = new Thickness(macStyle || chrome == Chrome.Gnome ? 0 : 12, 0, 0, 0);

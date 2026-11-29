@@ -357,9 +357,8 @@ public sealed class Sparkline : FrameworkElement
         var w = ActualWidth; var h = ActualHeight;
         if (Values.Count < 2 || w <= 0 || h <= 0) return;
         var max = Max > 0 ? Max : Math.Max(1, Values.Max());
-        var n = Monitor.HistoryLength;
-        var step = w / (n - 1);
-        var x0 = w - step * (Values.Count - 1);
+        var step = w / (Values.Count - 1);          // stretched across the width, like the Mac's
+        var x0 = 0.0;
         var line = new StreamGeometry();
         var fill = new StreamGeometry();
         using (var g = line.Open())
@@ -450,6 +449,6 @@ public sealed class PulseLine : FrameworkElement
         }
         dc.DrawGeometry(null, new Pen(new SolidColorBrush(Color.FromArgb(60, Color.R, Color.G, Color.B)), 5) { LineJoin = PenLineJoin.Round }, g);
         dc.DrawGeometry(null, new Pen(new SolidColorBrush(Color), 1.8) { LineJoin = PenLineJoin.Round }, g);
-        dc.DrawEllipse(Brushes.White, null, head, 3, 3);
+        dc.DrawEllipse(Look.Dark ? Brushes.White : new SolidColorBrush(Color), null, head, 3, 3);
     }
 }

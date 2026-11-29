@@ -176,7 +176,7 @@ public sealed class FilesPage : PageBase
         var g = new Grid();
         g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(232 * Look.Density) });
         g.ColumnDefinitions.Add(new ColumnDefinition());
-        if (preview) g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(270) });
+        if (preview) g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(240) });
         var side = new Border { Child = Sidebar(), BorderBrush = Look.Stroke, BorderThickness = new Thickness(0, 0, 1, 0), Background = Look.Sidebar };
         g.Children.Add(side);
         var panesGrid = new Grid();
