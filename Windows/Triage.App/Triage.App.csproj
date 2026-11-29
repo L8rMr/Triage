@@ -28,5 +28,7 @@
   <ItemGroup>
     <PackageReference Include="PDFsharp" Version="6.1.1" />
     <PackageReference Include="PdfPig" Version="0.1.9" />
+    <!-- QUIC for the iPhone link from anywhere: .NET looks for msquic.dll next to the app, and Windows doesn't ship one -->
+    <PackageReference Include="Microsoft.Native.Quic.MsQuic.Schannel" Version="2.5.8" />
   </ItemGroup>
 </Project>
