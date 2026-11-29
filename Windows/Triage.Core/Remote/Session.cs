@@ -179,6 +179,7 @@ public sealed class Session
                 DeviceName = name.Length > 60 ? name[..60] : name;
                 clientPub = pub;
                 var known = server.Secret(id) != null;
+                if (internetPeer != null) server.Record("Internet", $"Hello from {DeviceName} at {internetPeer} ({(known ? "paired" : "not paired")})");
                 // From the internet, a phone this PC has never paired gets nothing back, not even our name:
                 // to a scanner the port looks dead. (Pairing happens only on the home network anyway.)
                 if (!known && !OverLAN && !o.Strs("cloud").Contains(RemoteServer.MacID))

@@ -416,8 +416,18 @@ final class MacLink: ObservableObject {
         let c = NWConnection(to: target.endpoint, using: params)
         // Quick fail: a way in that hasn't said hello in a few seconds isn't the one; move on.
         let wait: Double = target.quic || label != "Wi-Fi" ? 5 : 3
+        linkUp = false
         q.asyncAfter(deadline: .now() + wait) { [weak self] in
             guard let self, self.gen == g, !self.heard, self.key == nil else { return }
+            // the link itself is up and hello is on its way: a slow first handshake (cold QUIC, a VPN in the path)
+            // deserves a few more seconds before giving up on this way in
+            if self.linkUp {
+                self.q.asyncAfter(deadline: .now() + 6) { [weak self] in
+                    guard let self, self.gen == g, !self.heard, self.key == nil else { return }
+                    self.fellThrough("Reached it, but no hello back in \(Int(wait) + 6) s")
+                }
+                return
+            }
             self.fellThrough("No answer in \(Int(wait)) s")
         }
         do {
@@ -430,6 +440,7 @@ final class MacLink: ObservableObject {
                 guard let self, let c, c === self.conn else { return }
                 switch st {
                 case .ready:
+                    self.linkUp = true
                     self.say("Reached the \(W.mac) · saying hello")
                     self.sendPlain(["t": "hello", "v": 1, "id": self.deviceID, "name": self.deviceName,
                                              "cloud": CloudDirectory.knownMacIDs,
@@ -454,6 +465,7 @@ final class MacLink: ObservableObject {
         }
     }
     private var quic = false
+    private var linkUp = false          // this attempt's connection is open (the computer just hasn't answered yet)
 
     /// A connection ended. Before the Mac answered: try the next way in. After: reconnect. On q.
     private func dropped(_ why: String) {

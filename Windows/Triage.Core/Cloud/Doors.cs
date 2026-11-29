@@ -347,11 +347,16 @@ public sealed class QuicDoor
                 {
                     try
                     {
-                        var stream = await c.AcceptInboundStreamAsync();
+                        RemoteServer.Shared.Record("Internet", $"QUIC connection from {c.RemoteEndPoint}");
+                        var stream = await c.AcceptInboundStreamAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(15));
                         var link = new FramedLink(stream, c.RemoteEndPoint, () => _ = c.DisposeAsync());
                         RemoteServer.Shared.AcceptFramed(link);
                     }
-                    catch { try { await c.DisposeAsync(); } catch { } }
+                    catch (Exception e)
+                    {
+                        RemoteServer.Shared.Record("Internet", $"QUIC from {c.RemoteEndPoint} failed: {e.Message}");
+                        try { await c.DisposeAsync(); } catch { }
+                    }
                 });
             }
         }
