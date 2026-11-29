@@ -43,7 +43,7 @@ public sealed class Updater
     public void Start()
     {
         _ = Check(auto: true);
-        timer = new DispatcherTimer { Interval = TimeSpan.FromHours(4) };
+        timer = new DispatcherTimer { Interval = TimeSpan.FromMinutes(30) };
         timer.Tick += (_, _) => _ = Check(auto: true);
         timer.Start();
     }

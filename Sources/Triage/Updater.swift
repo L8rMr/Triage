@@ -33,7 +33,7 @@ final class Updater: ObservableObject {
 
     func start() {
         Task { await check(auto: true) }
-        timer = Timer.scheduledTimer(withTimeInterval: 6 * 3600, repeats: true) { _ in Task { @MainActor in await Updater.shared.check(auto: true) } }
+        timer = Timer.scheduledTimer(withTimeInterval: 30 * 60, repeats: true) { _ in Task { @MainActor in await Updater.shared.check(auto: true) } }
     }
 
     /// Ask GitHub for the newest commit that touched the Mac app.
