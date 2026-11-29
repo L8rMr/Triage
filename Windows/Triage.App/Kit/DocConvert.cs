@@ -14,8 +14,8 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Xml.Linq;
 using PdfSharp.Drawing;
-using Triage.Core;
-using Triage.Core.Remote;
+
+using Triage.Remote;
 using WinPdf = Windows.Data.Pdf;
 
 namespace Triage.App;

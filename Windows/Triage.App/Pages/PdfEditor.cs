@@ -18,10 +18,89 @@ namespace Triage.App;
 
 /// Something drawn on a page. Positions are fractions of the page (0–1), so they survive any zoom.
 public abstract class Mark { public int Page; public Rect R; }
-public sealed class TextMark : Mark { public string Text = ""; public string Font = "Arial"; public double Size = 12; public Color Color = Colors.Black; public bool Bold; public Color? Cover; }
+public sealed class TextMark : Mark { public string Text = ""; public string Font = "Arial"; public double Size = 12; public Color Color = Colors.Black; public bool Bold, Italic; public Color? Cover; public double? Baseline; }
 public sealed class BoxMark : Mark { public string Kind = "highlight"; public Color Color = Color.FromRgb(255, 230, 0); }
 public sealed class ImageMark : Mark { public byte[] Png = Array.Empty<byte>(); }
 public sealed class InkMark : Mark { public List<List<Point>> Strokes = new(); public Color Color = Colors.Black; public double Width = 2; }
+
+/// The real text on a PDF page, as lines with their font, size, color and baseline, so a click can edit a line in place.
+public static class PdfText
+{
+    public sealed record Line(Rect Box, Rect Cover, string Text, string Font, bool Bold, bool Italic, double Size, Color Color, double Baseline);
+    static readonly Dictionary<string, List<Line>> cache = new();
+    public static void Clear() => cache.Clear();
+
+    public static Line? At(PageRef p, Point n)
+    {
+        if (p.File.Length == 0) return null;
+        var key = p.File + "#" + p.Source;
+        if (!cache.TryGetValue(key, out var lines)) cache[key] = lines = Read(p.File, p.Source);
+        return lines.Where(l => l.Cover.Contains(n)).OrderBy(l => l.Cover.Width * l.Cover.Height).FirstOrDefault();
+    }
+
+    static List<Line> Read(string file, int index)
+    {
+        var list = new List<Line>();
+        try
+        {
+            using var doc = UglyToad.PdfPig.PdfDocument.Open(file);
+            var page = doc.GetPage(index + 1);
+            double W = page.Width, H = page.Height;
+            var words = page.GetWords().Where(w => w.Letters.Count > 0).ToList();
+            var rows = new List<List<UglyToad.PdfPig.Content.Word>>();
+            foreach (var w in words.OrderByDescending(w => w.Letters[0].StartBaseLine.Y).ThenBy(w => w.BoundingBox.Left))
+            {
+                var bl = w.Letters[0].StartBaseLine.Y; var sz = Math.Max(1, w.Letters[0].PointSize);
+                // same baseline, same style, and close enough to be one phrase (columns stay apart)
+                var row = rows.LastOrDefault(r => Math.Abs(r[0].Letters[0].StartBaseLine.Y - bl) < sz * 0.25 && r[^1].FontName == w.FontName
+                    && Math.Abs(r[^1].Letters[0].PointSize - w.Letters[0].PointSize) < 0.6 && w.BoundingBox.Left - r[^1].BoundingBox.Right < sz * 1.2 && w.BoundingBox.Left >= r[^1].BoundingBox.Left);
+                if (row == null) rows.Add(new() { w }); else row.Add(w);
+            }
+            foreach (var r in rows)
+            {
+                var first = r[0].Letters[0];
+                var size = first.PointSize > 0 ? first.PointSize : Math.Max(4, r[0].BoundingBox.Height * 1.4);
+                double left = r.Min(w => w.BoundingBox.Left), right = r.Max(w => w.BoundingBox.Right), top = r.Max(w => w.BoundingBox.Top), bottom = r.Min(w => w.BoundingBox.Bottom);
+                var baseline = first.StartBaseLine.Y;
+                // cover a little past the glyphs: ascenders, descenders, anti-aliasing
+                double cTop = Math.Max(top, baseline + size * 0.78) + size * 0.06, cBottom = Math.Min(bottom, baseline - size * 0.24) - size * 0.04;
+                var box = new Rect(left / W, 1 - top / H, (right - left) / W, (top - bottom) / H);
+                var cover = new Rect((left - size * 0.08) / W, 1 - cTop / H, (right - left + size * 0.16) / W, (cTop - cBottom) / H);
+                var (fam, bold, italic) = Family(r[0].FontName ?? "");
+                var color = Colors.Black;
+                try { var (cr, cg, cb) = first.Color.ToRGBValues(); color = Color.FromRgb((byte)(cr * 255), (byte)(cg * 255), (byte)(cb * 255)); } catch { }
+                list.Add(new Line(box, cover, string.Join(" ", r.Select(w => w.Text)), fam, bold, italic, Math.Round(size * 2) / 2, color, 1 - baseline / H));
+            }
+        }
+        catch { }
+        return list;
+    }
+
+    static readonly string[] Installed = System.Windows.Media.Fonts.SystemFontFamilies.Select(f => f.Source).ToArray();
+
+    /// "ABCDEF+TimesNewRomanPS-BoldItalicMT" → ("Times New Roman", bold, italic)
+    public static (string family, bool bold, bool italic) Family(string pdfName)
+    {
+        var n = System.Text.RegularExpressions.Regex.Replace(pdfName, @"^[A-Z]{6}\+", "");
+        var bold = System.Text.RegularExpressions.Regex.IsMatch(n, "(?i)bold|black|heavy|semibold|demi");
+        var italic = System.Text.RegularExpressions.Regex.IsMatch(n, "(?i)italic|oblique");
+        var root = n.Split('-', ',')[0];
+        root = System.Text.RegularExpressions.Regex.Replace(root, "(PSMT|PS|MT|Std|LT|Pro)$", "");
+        var known = root.ToLowerInvariant() switch
+        {
+            "helvetica" or "arial" or "helveticaneue" => "Arial",
+            "times" or "timesnewroman" or "timesroman" => "Times New Roman",
+            "courier" or "couriernew" => "Courier New",
+            "segoeui" => "Segoe UI", "calibri" => "Calibri", "cambria" => "Cambria", "georgia" => "Georgia", "verdana" => "Verdana",
+            "tahoma" => "Tahoma", "garamond" => "Garamond", "consolas" => "Consolas", "trebuchetms" => "Trebuchet MS", "bookantiqua" => "Book Antiqua",
+            _ => null,
+        };
+        if (known != null) return (known, bold, italic);
+        var spaced = System.Text.RegularExpressions.Regex.Replace(root, "(?<=[a-z])(?=[A-Z])", " ");
+        var hit = Installed.FirstOrDefault(f => string.Equals(f, spaced, StringComparison.OrdinalIgnoreCase) || string.Equals(f.Replace(" ", ""), root, StringComparison.OrdinalIgnoreCase));
+        return (hit ?? (System.Text.RegularExpressions.Regex.IsMatch(root, "(?i)serif|roman|times|book") && !root.Contains("Sans") ? "Times New Roman" : "Arial"), bold, italic);
+    }
+}
 
 /// One page in the working document: which source page, rotation, and its picture.
 public sealed class PageRef { public int Source; public int Rotate; public BitmapSource? Image; public Size SizePt; public string File = ""; }
@@ -60,6 +139,7 @@ public sealed class PdfEditorPage : PageBase
 
     async void Open(string file)
     {
+        PdfText.Clear();
         if (dirty && MessageBox.Show("Discard your changes to the open PDF?", "PDF Editor", MessageBoxButton.OKCancel) != MessageBoxResult.OK) return;
         path = file; pages.Clear(); marks.Clear(); undo.Clear(); selected = null; dirty = false;
         status = "Opening…"; Render();
@@ -205,7 +285,7 @@ public sealed class PdfEditorPage : PageBase
         var tools = Ui.H(2,
             ToolBtn("select", "text.cursor", "Select and move (Esc)"),
             ToolBtn("text", "character.cursor.ibeam", "Add text: click where it goes"),
-            ToolBtn("replace", "pencil", "Replace text: drag over words to cover and retype them (colors are matched)"),
+            ToolBtn("replace", "pencil", "Edit text: click any line to change it in its own font, size and color. Or drag to cover an area and type over it"),
             ToolBtn("highlight", "highlighter", "Highlight: drag across"),
             ToolBtn("redact", "eye.slash", "Redact: drag across. The text underneath is really removed when you save"),
             ToolBtn("ink", "signature", "Draw"),
@@ -334,6 +414,19 @@ public sealed class PdfEditorPage : PageBase
                 Render();
                 return;
             }
+            if (tool == "replace" && e.ClickCount == 1 && PdfText.At(p, n) is { } hitLine)
+            {
+                Snapshot();
+                var (bg0, _) = Sample(p.Image!, hitLine.Cover);
+                var t = new TextMark
+                {
+                    Page = index, R = hitLine.Cover, Cover = bg0, Color = hitLine.Color, Font = hitLine.Font, Bold = hitLine.Bold, Italic = hitLine.Italic,
+                    Size = hitLine.Size, Baseline = hitLine.Baseline, Text = hitLine.Text,
+                };
+                marks.Add(t); selected = t;
+                EditText(t, isNew: true);
+                return;
+            }
             if (tool == "text")
             {
                 Snapshot();
@@ -363,8 +456,21 @@ public sealed class PdfEditorPage : PageBase
                 canvas.Children.Add(rubber);
             }
         };
+        Rectangle? hover = null;
         canvas.MouseMove += (_, e) =>
         {
+            if (start == null && tool == "replace")
+            {
+                var q = e.GetPosition(canvas);
+                var l = PdfText.At(p, new Point(q.X / w, q.Y / h));
+                if (l == null) { if (hover != null) hover.Visibility = Visibility.Collapsed; canvas.Cursor = Cursors.Cross; return; }
+                if (hover == null) { hover = new Rectangle { Stroke = Look.Accent, StrokeThickness = 1.2, StrokeDashArray = new DoubleCollection { 3, 2 }, Fill = new SolidColorBrush(Color.FromArgb(28, 0, 120, 255)), IsHitTestVisible = false, RadiusX = 2, RadiusY = 2 }; canvas.Children.Add(hover); }
+                hover.Visibility = Visibility.Visible;
+                Canvas.SetLeft(hover, l.Cover.X * w); Canvas.SetTop(hover, l.Cover.Y * h); hover.Width = l.Cover.Width * w; hover.Height = l.Cover.Height * h;
+                hover.ToolTip = $"{l.Font}{(l.Bold ? " Bold" : "")}{(l.Italic ? " Italic" : "")} · {l.Size:0.#} pt";
+                canvas.Cursor = Cursors.IBeam;
+                return;
+            }
             if (start == null) return;
             var pt = e.GetPosition(canvas);
             if (tool == "select" && selected != null)
@@ -372,6 +478,7 @@ public sealed class PdfEditorPage : PageBase
                 var dx = (pt.X - start.Value.X) / w; var dy = (pt.Y - start.Value.Y) / h;
                 if (selected is InkMark km) foreach (var s in km.Strokes) for (var i = 0; i < s.Count; i++) s[i] = new Point(s[i].X + dx, s[i].Y + dy);
                 selected.R = new Rect(selected.R.X + dx, selected.R.Y + dy, selected.R.Width, selected.R.Height);
+                if (selected is TextMark { Baseline: double b0 } tmv) tmv.Baseline = b0 + dy;
                 start = pt;
                 Render();
                 return;
@@ -467,7 +574,19 @@ public sealed class PdfEditorPage : PageBase
                 {
                     Text = t.Text.Length == 0 ? " " : t.Text, FontFamily = new FontFamily(t.Font), FontSize = t.Size * 96 / 72 * zoom,
                     Foreground = new SolidColorBrush(t.Color), FontWeight = t.Bold ? FontWeights.Bold : FontWeights.Normal, TextWrapping = TextWrapping.NoWrap,
+                    FontStyle = t.Italic ? FontStyles.Italic : FontStyles.Normal,
                 };
+                if (t.Baseline is double bl)
+                {
+                    // sits on the original line's baseline, like the text it replaces
+                    var cover = new Rectangle { Width = r.Width, Height = r.Height, Fill = t.Cover is Color cc ? new SolidColorBrush(cc) : Brushes.Transparent };
+                    var gridT = new Canvas { Width = r.Width, Height = r.Height, ClipToBounds = false };
+                    gridT.Children.Add(cover);
+                    Canvas.SetLeft(tb, t.Size * 0.08 * 96 / 72 * zoom); Canvas.SetTop(tb, bl * h - r.Y - tb.FontFamily.Baseline * tb.FontSize);
+                    gridT.Children.Add(tb);
+                    e = gridT;
+                    break;
+                }
                 tb.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
                 if (t.Cover is null) { r.Width = Math.Max(r.Width, tb.DesiredSize.Width + 2); r.Height = Math.Max(r.Height, tb.DesiredSize.Height); t.R = new Rect(t.R.X, t.R.Y, r.Width / w, r.Height / h); }
                 e = new Border { Child = tb, Background = t.Cover is Color c ? new SolidColorBrush(c) : Brushes.Transparent, Width = r.Width, Height = r.Height, VerticalAlignment = VerticalAlignment.Center, Padding = new Thickness(0) };
@@ -510,7 +629,7 @@ public sealed class PdfEditorPage : PageBase
 
     void EditText(TextMark t, bool isNew = false)
     {
-        var s = Ask.Text(isNew ? (t.Cover != null ? "Replace text" : "Add text") : "Edit text", t.Cover != null ? $"New text (colors matched; {t.Size:0.#} pt):" : "Text:", t.Text);
+        var s = Ask.Text(isNew ? (t.Cover != null ? "Replace text" : "Add text") : "Edit text", t.Baseline != null ? $"Change it ({t.Font}{(t.Bold ? " Bold" : "")}{(t.Italic ? " Italic" : "")}, {t.Size:0.#} pt, matched from the page):" : t.Cover != null ? $"New text (colors matched; {t.Size:0.#} pt):" : "Text:", t.Text);
         if (s == null) { if (isNew) { marks.Remove(t); if (undo.Count > 0) undo.Pop(); selected = null; } Render(); return; }
         if (!isNew) Snapshot();
         t.Text = s;
@@ -644,8 +763,10 @@ public sealed class PdfEditorPage : PageBase
                     case TextMark t:
                         var rr = R(t.R);
                         if (t.Cover is Color c) g.DrawRectangle(new XSolidBrush(XColor.FromArgb(255, c.R, c.G, c.B)), new XRect(rr.X - 0.5, rr.Y - 0.5, rr.Width + 1, rr.Height + 1));
-                        var xf = new XFont(t.Font == "Helvetica" ? "Arial" : t.Font, t.Size, t.Bold ? XFontStyleEx.Bold : XFontStyleEx.Regular);
-                        g.DrawString(t.Text, xf, new XSolidBrush(XColor.FromArgb(255, t.Color.R, t.Color.G, t.Color.B)), rr, XStringFormats.CenterLeft);
+                        var xf = new XFont(t.Font == "Helvetica" ? "Arial" : t.Font, t.Size, (t.Bold ? XFontStyleEx.Bold : XFontStyleEx.Regular) | (t.Italic ? XFontStyleEx.Italic : XFontStyleEx.Regular));
+                        var brush = new XSolidBrush(XColor.FromArgb(255, t.Color.R, t.Color.G, t.Color.B));
+                        if (t.Baseline is double bl) g.DrawString(t.Text, xf, brush, rr.X + t.Size * 0.08, bl * H, XStringFormats.BaseLineLeft);
+                        else g.DrawString(t.Text, xf, brush, rr, XStringFormats.CenterLeft);
                         break;
                     case ImageMark im:
                         using (var x = XImage.FromStream(new MemoryStream(im.Png))) g.DrawImage(x, R(im.R));
