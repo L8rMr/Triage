@@ -268,7 +268,7 @@ public sealed class RemoteServer
             if (sessions.TryGetValue(id, out var ss) && !ss.PushBinary(frame) && frame[0] == 0x56) Desktop.Screen.Shared.RequestKeyframe();
         };
         pointerTimer?.Dispose();
-        pointerTimer = new Timer(_ => FollowPointer(id), null, 0, 33);
+        pointerTimer = new Timer(_ => FollowPointer(id), null, 0, 15);       // ~60 Hz: the phone draws the pointer from these
         if (watchingSession != id) Record(s.DeviceName, "Started remote desktop");
         watchingSession = id;
         Watcher = s.DeviceName;

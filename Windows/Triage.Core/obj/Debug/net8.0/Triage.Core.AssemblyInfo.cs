@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("Triage.Core")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+28e70e9cb2c1889d77c9e77c7e4fdb8ab5d7491d")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+1b4f6f31798e0839737ae2804b2730ed26224fed")]
 [assembly: System.Reflection.AssemblyProductAttribute("Triage.Core")]
 [assembly: System.Reflection.AssemblyTitleAttribute("Triage.Core")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

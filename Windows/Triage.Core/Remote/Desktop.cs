@@ -35,9 +35,14 @@ public sealed class Screen
         return list;
     }
 
-    public void Start(int? display, int fps, int maxWidth, double quality, string codec, int bitrate)
+    /// Off when the phone draws the pointer itself (from the 60 Hz pointer pushes): then the pointer moves
+    /// as fast as the network, not as fast as capture + video.
+    public bool DrawCursor = true;
+
+    public void Start(int? display, int fps, int maxWidth, double quality, string codec, int bitrate, bool drawCursor = true)
     {
         Stop();
+        DrawCursor = drawCursor;
         var ds = Displays();
         var idx = display is int i && i >= 0 && i < ds.Count ? i : Math.Max(0, ds.FindIndex(d => d.main));
         DisplayIndex = idx;
@@ -54,6 +59,7 @@ public sealed class Screen
             try { encoder = new H264Encoder(w, h, this.fps, bitrate); Codec = "h264"; }
             catch { encoder = null; }
         }
+        if (Platform.Win) try { timeBeginPeriod(1); } catch { }      // 1 ms sleeps: frames go out on time instead of on Windows' 15.6 ms tick
         running = true;
         forceKey = true;
         thread = new Thread(Loop) { IsBackground = true, Name = "Triage screen", Priority = ThreadPriority.AboveNormal };
@@ -62,6 +68,7 @@ public sealed class Screen
 
     public void Stop()
     {
+        if (running && Platform.Win) try { timeEndPeriod(1); } catch { }
         running = false;
         thread?.Join(500);
         thread = null;
@@ -158,7 +165,7 @@ public sealed class Screen
             SetBrushOrgEx(mem, 0, 0, IntPtr.Zero);
             if (!StretchBlt(mem, 0, 0, w, h, screen, b.X, b.Y, b.W, b.H, 0x00CC0020 | 0x40000000)) return false;   // SRCCOPY | CAPTUREBLT
             var ci = new CURSORINFO { cbSize = Marshal.SizeOf<CURSORINFO>() };
-            if (GetCursorInfo(ref ci) && (ci.flags & 1) != 0 && GetIconInfo(ci.hCursor, out var ii))
+            if (DrawCursor && GetCursorInfo(ref ci) && (ci.flags & 1) != 0 && GetIconInfo(ci.hCursor, out var ii))
             {
                 var sx = (double)w / b.W; var sy = (double)h / b.H;
                 var x = (int)((ci.ptScreenPos.x - b.X - ii.xHotspot) * sx);
@@ -210,6 +217,8 @@ public sealed class Screen
     [DllImport("gdi32.dll")] static extern IntPtr SelectObject(IntPtr dc, IntPtr obj);
     [DllImport("gdi32.dll")] static extern bool DeleteObject(IntPtr obj);
     [DllImport("gdi32.dll")] static extern bool StretchBlt(IntPtr dst, int x, int y, int w, int h, IntPtr src, int sx, int sy, int sw, int sh, uint rop);
+    [DllImport("winmm.dll")] static extern uint timeBeginPeriod(uint ms);
+    [DllImport("winmm.dll")] static extern uint timeEndPeriod(uint ms);
     [DllImport("gdi32.dll")] static extern int SetStretchBltMode(IntPtr dc, int mode);
     [DllImport("gdi32.dll")] static extern bool SetBrushOrgEx(IntPtr dc, int x, int y, IntPtr old);
     [DllImport("gdi32.dll")] static extern bool GdiFlush();
@@ -438,11 +447,11 @@ public static class Ops
                 return new D { ["displays"] = Screen.Displays().Select((d, i) => new D { ["id"] = i, ["name"] = d.name, ["w"] = d.r.W, ["h"] = d.r.H, ["main"] = d.main }).ToList(), ["current"] = Screen.Shared.DisplayIndex };
             case "screenStart":
             {
-                Screen.Shared.Start(a.Int("display"), a.Int("fps") ?? 30, a.Int("maxWidth") ?? 1600, a.Dbl("quality") ?? 0.55, a.Str("codec") ?? "jpeg", a.Int("bitrate") ?? 6_000_000);
+                Screen.Shared.Start(a.Int("display"), a.Int("fps") ?? 30, a.Int("maxWidth") ?? 1600, a.Dbl("quality") ?? 0.55, a.Str("codec") ?? "jpeg", a.Int("bitrate") ?? 6_000_000, !(a.Bool("localCursor") ?? false));
                 RemoteServer.Shared.StartWatching(s);
                 Input.BringPointerHome();
                 var b = Screen.Shared.Bounds;
-                return new D { ["display"] = Screen.Shared.DisplayIndex, ["w"] = b.W, ["h"] = b.H, ["codec"] = Screen.Shared.Codec, ["input"] = true };
+                return new D { ["display"] = Screen.Shared.DisplayIndex, ["w"] = b.W, ["h"] = b.H, ["codec"] = Screen.Shared.Codec, ["input"] = true, ["localCursor"] = !Screen.Shared.DrawCursor };
             }
             case "keyframe": Screen.Shared.RequestKeyframe(); return new D();
             case "screenStop": RemoteServer.Shared.StopWatching(s); return new D();

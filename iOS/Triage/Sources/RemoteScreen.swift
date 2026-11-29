@@ -298,6 +298,24 @@ struct RemoteScreen: View {
                         .scaleEffect(zoom, anchor: .center)
                         .offset(pan)
                 }
+                if localCursor, let c = frames.cursor {
+                    // the pointer, drawn on the phone: tip at the exact spot, the same size at any zoom
+                    ZStack(alignment: .topLeading) {
+                        Color.clear
+                        Image(systemName: "cursorarrow")
+                            .font(.system(size: 18, weight: .regular))
+                            .foregroundStyle(.white)
+                            .shadow(color: .black, radius: 0.5).shadow(color: .black.opacity(0.6), radius: 1.5)
+                            .scaleEffect(1 / zoom, anchor: .topLeading)
+                            .offset(x: c.x * fitted.width - 3 / zoom, y: c.y * fitted.height - 2 / zoom)
+                    }
+                    .frame(width: fitted.width, height: fitted.height)
+                    .position(x: fitted.midX, y: fitted.midY)
+                    .scaleEffect(zoom, anchor: .center)
+                    .offset(pan)
+                    .allowsHitTesting(false)
+                    .animation(nil, value: c)
+                }
                 InputSurfaceView(mode: mode == "touch" ? .touch : .trackpad, sensitivity: sensitivity,
                                  mods: { takeMods() }, send: send,
                                  normalize: { p in
@@ -324,6 +342,7 @@ struct RemoteScreen: View {
         }
     }
 
+    @State private var localCursor = false
     @AppStorage("remote.edgePan") private var edgePan = true
 
     private func follow(_ c: CGPoint, fitted: CGRect, box: CGSize) {
@@ -619,9 +638,12 @@ struct RemoteScreen: View {
         if link.viaInternet { p = (30, min(p.quality, 0.45), min(p.maxWidth, 1600), min(p.bitrate, 2_500_000)) }
         frames.needKeyframe = { [link] in link.send("keyframe", [:]) }
         var args: [String: Any] = ["fps": p.fps, "quality": p.quality, "maxWidth": p.maxWidth, "codec": "hevc", "bitrate": p.bitrate]
+        // A PC's video is slower than a Mac's: draw the pointer here, from its 60 Hz position updates, so it never lags the finger.
+        if link.isPC { args["localCursor"] = true }
         if let display { args["display"] = display }
         do {
             let d = try await link.call("screenStart", args)
+            localCursor = (d["localCursor"] as? Bool) == true
             display = d["display"] as? Int
             noInput = (d["input"] as? Bool) == false
             if let ds = try? await link.call("displays") { displays = ds["displays"] as? [[String: Any]] ?? [] }
