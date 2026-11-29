@@ -321,8 +321,9 @@ public sealed class QuicDoor
         {
             if (!QuicListener.IsSupported)
             {
-                Why = "not supported on this Windows";
-                RemoteServer.Shared.Record("Internet", "QUIC isn't available on this Windows version; the TCP door is used instead");
+                var dll = Path.Combine(AppContext.BaseDirectory, "msquic.dll");
+                Why = $"not supported (Windows {Environment.OSVersion.Version}, msquic.dll {(File.Exists(dll) ? "present" : "missing")})";
+                RemoteServer.Shared.Record("Internet", $"QUIC isn't available: {Why}; the TCP door is used instead");
                 return;
             }
             var cert = Certificate();

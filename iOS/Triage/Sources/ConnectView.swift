@@ -180,7 +180,7 @@ struct ConnectView: View {
         VStack(spacing: 14) {
             Text(why).font(.callout).foregroundStyle(Color.amber).multilineTextAlignment(.center)
             if PathWatch.shared.vpn {
-                Label("A VPN is on and carries all of this iPhone's traffic, so it can't reach your \(W.mac). Turn the VPN off, then try again.", systemImage: "lock.shield")
+                Label("A VPN is on. Triage tried going around it on your own network and through it. If your VPN's owner (your work, say) requires all traffic to go through it, iOS won't let any app go around, so connect on home Wi-Fi or pause the VPN.", systemImage: "lock.shield")
                     .font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.leading)
                     .padding(12).background(Color.glass700, in: RoundedRectangle(cornerRadius: 12))
             }

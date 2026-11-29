@@ -321,6 +321,7 @@ public static class Shots
     {
         Directory.CreateDirectory(dir);
         Store.Set("tour.seen", true);
+        try { File.WriteAllText(Path.Combine(dir, "quic.txt"), $"QUIC supported: {System.Net.Quic.QuicListener.IsSupported} · Windows {Environment.OSVersion.Version} · msquic.dll next to exe: {File.Exists(Path.Combine(AppContext.BaseDirectory, "msquic.dll"))}"); } catch (Exception e) { File.WriteAllText(Path.Combine(dir, "quic.txt"), e.ToString()); }
         app.ShowMain();
         var w = app.Main!;
         w.Width = 1360; w.Height = 860;

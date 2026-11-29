@@ -66,7 +66,8 @@ enum W {
 }
 
 /// One way of reaching the Mac. Tried in order until one answers.
-enum Route {
+indirect enum Route {
+    case aroundVPN(Route)              // the same way in, asking iOS to go out on the phone's own network instead of a VPN tunnel
     case lan(FoundMac)                 // Bonjour on this Wi-Fi
     case address(String, String)       // host, label ("Wi-Fi", "Tailscale")
     case secure(String, String)        // the same, wrapped in TLS (the router door: carriers can't meddle with it)
@@ -79,6 +80,7 @@ enum Route {
         case .address(_, let l), .secure(_, let l): return l
         case .direct: return "Internet (QUIC)"
         case .p2p: return "Internet (iCloud knock)"
+        case .aroundVPN(let r): return r.label + " · around the VPN"
         }
     }
 }
@@ -235,6 +237,17 @@ final class MacLink: ObservableObject {
         p += mac.v6.prefix(2).map { .address("[\($0)]:\(mac.port)", "Internet (IPv6)") }
         if quic { p.append(.direct(mac)) }
         if mac.fromCloud { p.append(.p2p(mac)) }
+        // A VPN on the phone (a work profile, say) can swallow connections to home. Try every internet way in on the
+        // phone's own network first, then through the VPN as usual.
+        if PathWatch.shared.vpn {
+            let away = p.filter { r in
+                switch r { case .lan, .p2p: return false
+                case .address(_, let l): return l != "Wi-Fi"
+                default: return true }
+            }
+            let home = p.filter { r in if case .lan = r { return true }; if case .address(_, "Wi-Fi") = r { return true }; return false }
+            p = home + away.map { .aroundVPN($0) } + p.filter { r in !home.contains { "\($0.label)" == "\(r.label)" } }
+        }
         return p
     }
 
@@ -247,7 +260,10 @@ final class MacLink: ObservableObject {
     @Published private(set) var startedAt = Date()
     private func say(_ s: String) { DispatchQueue.main.async { self.step = s } }
     /// A first connection gives up after this long and says why; a link that was up keeps retrying.
-    static let giveUpAfter: TimeInterval = 16
+    static var giveUpAfter: TimeInterval { PathWatch.shared.vpn ? 28 : 16 }     // a VPN doubles the ways to try
+    /// This attempt asks iOS for the phone's own network (cellular or Wi-Fi), not the VPN tunnel. iOS allows it unless
+    /// the VPN's owner made the tunnel mandatory; then the attempt fails fast and the normal way is tried next.
+    private var aroundVPN = false
     private var connectedOnce = false
     private var startID = 0
 
@@ -279,7 +295,9 @@ final class MacLink: ObservableObject {
             lost("Couldn't reach \(macName.isEmpty ? "your \(W.mac)" : macName)")
             return
         }
-        let r = plan.removeFirst()
+        var r = plan.removeFirst()
+        aroundVPN = false
+        if case .aroundVPN(let inner) = r { r = inner; aroundVPN = true }
         label = r.label
         switch r {
         case .lan: say("Looking on this Wi-Fi")
@@ -370,6 +388,7 @@ final class MacLink: ObservableObject {
             ws.maximumMessageSize = 16 << 20
             params.defaultProtocolStack.applicationProtocols.insert(ws, at: 0)
         }
+        if aroundVPN, let t = PathWatch.shared.physical?.type { params.requiredInterfaceType = t; label += " · around the VPN" }
         params.serviceClass = .interactiveVideo
         // Straight to the Mac: never through iCloud Private Relay or another proxy. Relays open the connection but
         // stall the conversation, and the link is end-to-end encrypted anyway.
