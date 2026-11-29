@@ -163,6 +163,7 @@ public sealed class TrayPanel : Window
             Ui.IconBtn("gearshape", () => { Hide(); TriageApplication.Current.Go("settings"); }, "Settings"),
             Ui.Btn("Open Triage", () => { Hide(); TriageApplication.Current.ShowMain(); }, small: true)),
             Ui.Btn("Quit", TriageApplication.Current.Quit, small: true));
+        if (body.Parent is Panel old) old.Children.Remove(body);
         var v = Ui.V(8, tabs.Also(x => x.HorizontalAlignment = HorizontalAlignment.Stretch), body, footer);
         Content = new Border
         {
