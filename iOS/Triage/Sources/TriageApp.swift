@@ -115,6 +115,11 @@ struct MainView: View {
     @State private var columns: NavigationSplitViewVisibility = .automatic
 
     var body: some View {
+        // every screen's wording (PC or Mac, Recycle Bin or Trash) and the keyboard follow the computer you're on
+        content.id(link.platform)
+    }
+
+    private var content: some View {
         Group {
             if hsc == .regular {
                 NavigationSplitView(columnVisibility: $columns) {

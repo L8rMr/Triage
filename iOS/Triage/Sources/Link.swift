@@ -132,7 +132,9 @@ final class MacLink: ObservableObject {
     var canEdit: Bool { mode == "full" }
 
     /// "mac" or "windows": the computer at the other end (a Mac's hello doesn't say, so Mac is the default).
-    @Published private(set) var platform = "mac"
+    @Published private(set) var platform = UserDefaults.standard.string(forKey: "link.platform") ?? "mac" {
+        didSet { UserDefaults.standard.set(platform, forKey: "link.platform") }
+    }
     /// What the computer can do (from its hello). Empty means an older Mac that didn't say: assume everything.
     @Published private(set) var ops: Set<String> = []
     var isPC: Bool { platform == "windows" }

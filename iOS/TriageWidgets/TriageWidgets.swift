@@ -26,7 +26,7 @@ enum RefreshEvery: Int, AppEnum, CaseIterable {
 }
 
 struct VitalsConfig: WidgetConfigurationIntent {
-    static var title: LocalizedStringResource = "Mac vitals"
+    static var title: LocalizedStringResource = "Computer vitals"
     static var description = IntentDescription("Pick what each spot shows. Small uses spots 1–2, medium 1–4, large 1–6.")
 
     @Parameter(title: "Spot 1", default: .cpu) var s1: Metric
@@ -89,8 +89,8 @@ struct TriageVitalsWidget: Widget {
                 .containerBackground(for: .widget) { Palette.of(e.snap.themeID).bg }
                 .widgetURL(URL(string: "triage://home"))
         }
-        .configurationDisplayName("Mac vitals")
-        .description("Your Mac at a glance. Long-press › Edit Widget to choose what each spot shows.")
+        .configurationDisplayName("Computer vitals")
+        .description("Your Mac or PC at a glance. Long-press › Edit Widget to choose what each spot shows.")
         .supportedFamilies([.systemSmall, .systemMedium, .systemLarge, .accessoryRectangular, .accessoryCircular])
     }
 }

@@ -25,7 +25,29 @@ struct MacKeyboard: View {
     static let fSymbols = ["sun.min", "sun.max", "rectangle.3.group", "magnifyingglass", "mic", "moon",
                            "backward.fill", "playpause.fill", "forward.fill", "speaker.slash", "speaker.wave.1", "speaker.wave.3"]
 
-    private var rows: [[K]] {
+    private var rows: [[K]] { W.pc ? pcRows : macRows }
+
+    /// A PC laptop keyboard: Esc, plain F-keys, Delete · Backspace, Tab, Caps Lock, Enter, Shift.
+    private var pcRows: [[K]] {
+        var r: [[K]] = []
+        if showFRow {
+            r.append([K(label: "Esc", key: "escape", width: 1.2, small: true)] +
+                     (1...12).map { K(label: "F\($0)", key: "f\($0)", small: true) } +
+                     [K(label: "Del", key: "forwarddelete", width: 1.2, small: true)])
+        }
+        let num: [(String, String)] = [("`", "~"), ("1", "!"), ("2", "@"), ("3", "#"), ("4", "$"), ("5", "%"), ("6", "^"), ("7", "&"), ("8", "*"), ("9", "("), ("0", ")"), ("-", "_"), ("=", "+")]
+        r.append(num.map { K(label: $0.0, shifted: $0.1, key: $0.0) } + [K(label: "Backspace", key: "delete", width: 1.9, small: true)])
+        r.append([K(label: "Tab", key: "tab", width: 1.5, small: true)] + "qwertyuiop".map { K(label: String($0), key: String($0)) } +
+                 [K(label: "[", shifted: "{", key: "["), K(label: "]", shifted: "}", key: "]"), K(label: "\\", shifted: "|", key: "\\")])
+        r.append([K(label: "Caps Lock", key: "caps", width: 1.8, small: true)] + "asdfghjkl".map { K(label: String($0), key: String($0)) } +
+                 [K(label: ";", shifted: ":", key: ";"), K(label: "'", shifted: "\"", key: "'"), K(label: "Enter", key: "return", width: 1.8, small: true)])
+        r.append([K(label: "Shift", key: "", width: 2.3, mod: "shift", small: true)] + "zxcvbnm".map { K(label: String($0), key: String($0)) } +
+                 [K(label: ",", shifted: "<", key: ","), K(label: ".", shifted: ">", key: "."), K(label: "/", shifted: "?", key: "/"),
+                  K(label: "Shift", key: "", width: 2.3, mod: "shift", small: true)])
+        return r
+    }
+
+    private var macRows: [[K]] {
         var r: [[K]] = []
         if showFRow {
             r.append([K(label: "esc", key: "escape", width: 1.4, small: true)] +
@@ -106,14 +128,13 @@ struct MacKeyboard: View {
         let arrow = (unit * 3 - 4) / 3
         return HStack(spacing: 4) {
             if W.pc {
-                // a PC keyboard: Ctrl ⊞ Alt [space] Alt Ctrl (shortcuts sent as ⌘ arrive as Ctrl anyway)
-                modKey("ctrl", "ctrl", "control", width: unit, h: h)
-                modKey("win", "win", "square.grid.2x2", width: unit, h: h)
-                modKey("opt", "alt", "option", width: unit, h: h)
-                modKey("fn", "fn", "globe", width: unit * 1.25, h: h)
-                keyView(K(label: "", key: "space", width: 5), unit: unit, h: h)
-                modKey("opt", "alt", "option", width: unit * 1.25, h: h)
-                modKey("ctrl", "ctrl", "control", width: unit, h: h)
+                // a PC keyboard: Ctrl ⊞ Alt [space] Alt Ctrl
+                modKey("ctrl", "Ctrl", "control", width: unit * 1.25, h: h)
+                modKey("win", "Win", "square.grid.2x2", width: unit, h: h)
+                modKey("opt", "Alt", "option", width: unit * 1.25, h: h)
+                keyView(K(label: "", key: "space", width: 5.5), unit: unit, h: h)
+                modKey("opt", "Alt", "option", width: unit * 1.25, h: h)
+                modKey("ctrl", "Ctrl", "control", width: unit * 1.25, h: h)
             } else {
                 modKey("fn", "fn", "globe", width: unit, h: h)
                 modKey("ctrl", "control", "control", width: unit, h: h)

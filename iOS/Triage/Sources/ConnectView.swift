@@ -58,7 +58,7 @@ struct ConnectView: View {
         case .connecting(let n): return "Connecting to \(n)"
         case .needsCode: return "Type the code on your \(W.mac)"
         case .failed: return "Lost the pulse"
-        default: return lanMacs.isEmpty && awayMacs.isEmpty ? "Looking for your \(W.mac)" : "Pick your \(W.mac)"
+        default: return lanMacs.isEmpty && awayMacs.isEmpty ? "Looking for your computer" : "Pick your computer"
         }
     }
 
@@ -70,7 +70,7 @@ struct ConnectView: View {
         default:
             if !awayMacs.isEmpty { return "Your computers, here on Wi-Fi or anywhere through iCloud." }
             return lanMacs.isEmpty
-                ? "Open Triage on your \(W.mac) and turn on Settings › iPhone. Same Wi-Fi, or the same iCloud account from anywhere."
+                ? "Open Triage on your Mac or PC and turn on Settings › iPhone. Same Wi-Fi, or the same iCloud account from anywhere."
                 : "Computers on this Wi-Fi running Triage."
         }
     }
@@ -116,7 +116,7 @@ struct ConnectView: View {
             }
             if lanMacs.isEmpty && awayMacs.isEmpty {
                 ProgressView().padding(.top, 8)
-                Text(cloud.status.isEmpty ? (PathWatch.shared.onWiFi ? "Looking on this Wi-Fi and asking iCloud where your \(W.mac) is…" : "Asking iCloud where your \(W.mac) is…") : cloud.status)
+                Text(cloud.status.isEmpty ? (PathWatch.shared.onWiFi ? "Looking on this Wi-Fi and asking iCloud where your computer is…" : "Asking iCloud where your computer is…") : cloud.status)
                     .font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.center)
                 if !PathWatch.shared.onWiFi {
                     Text("On cellular? Check Settings › Cellular › Triage is switched on.")
