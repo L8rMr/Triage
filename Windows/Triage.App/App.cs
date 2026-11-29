@@ -138,6 +138,7 @@ public sealed class TriageApplication : Application
         };
         Hooks.Toast = (msg, undo) => Current?.Dispatcher.BeginInvoke(() => Current.Main?.Toast(msg, undo));
         Converter.ConvertImage = ConvertImage;
+        DocConvert.Install();
     }
 
     static byte[]? Encode(BitmapEncoder enc, byte[] px, int w, int h, int stride)
