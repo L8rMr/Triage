@@ -135,8 +135,13 @@ public sealed class RemoteServer
             {
                 try
                 {
-                    var link = await WebSocketLink.Accept(c);
-                    if (link == null) { c.Close(); return; }
+                    var from = (c.Client.RemoteEndPoint as IPEndPoint)?.Address;
+                    if (from?.IsIPv4MappedToIPv6 == true) from = from.MapToIPv4();
+                    var outside = from != null && !Session.Lan(from);
+                    WebSocketLink? link;
+                    try { link = await WebSocketLink.Accept(c); }
+                    catch (Exception e) { if (outside) Record("Internet", $"Door handshake from {from} failed: {e.Message}"); throw; }
+                    if (link == null) { if (outside) Record("Internet", $"Door handshake from {from} didn't finish"); c.Close(); return; }
                     if (Mode == RemoteMode.Off) { link.Close(); return; }
                     var s = new Session(link, this);
                     sessions[s.Id] = s;

@@ -77,7 +77,7 @@ public sealed class CloudPresence
         var a = PortMap.Udp.Mapped ?? (await Stun.Query(Ports.Quic) is var (h, p) ? (h, p) : null);
         if (a is var (ah, ap)) PublicAddress = $"{ah}:{ap}";
         var server = RemoteServer.Shared;
-        var mode = RemoteServer.Raw(server.Mode) + (PortMap.Tcp.Mapped is var (_, tp) ? $";tcp={tp}" : "") + ";os=windows";
+        var mode = RemoteServer.Raw(server.Mode) + (PortMap.Tcp.Mapped is var (_, tp) ? $";tcp={tp};tls" : "") + ";os=windows";
         var fields = new JsonObject
         {
             ["name"] = F(RemoteServer.ComputerName),

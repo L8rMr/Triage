@@ -31,6 +31,8 @@ struct CloudMac: Identifiable, Equatable {
     var tcpPort: Int? { mode.split(separator: ";").first { $0.hasPrefix("tcp=") }.flatMap { Int($0.dropFirst(4)) } }
     /// "mac" or "windows" (a PC adds "os=windows" to "mode").
     var os: String { mode.split(separator: ";").first { $0.hasPrefix("os=") }.map { String($0.dropFirst(3)) } ?? "mac" }
+    /// The router door wants TLS around the WebSocket.
+    var tls: Bool { mode.split(separator: ";").contains("tls") }
 }
 
 final class CloudDirectory: ObservableObject {
@@ -344,7 +346,7 @@ enum Cards {
         raw.compactMap { d in
             guard let id = d["id"] as? String, let name = d["name"] as? String else { return nil }
             var mode = "full"
-            if let t = d["tcp"] as? Int { mode += ";tcp=\(t)" }
+            if let t = d["tcp"] as? Int { mode += ";tcp=\(t)" + (d["tls"] as? Bool == true ? ";tls" : "") }
             mode += ";os=\(d["os"] as? String ?? "mac")"
             return CloudMac(id: id, name: name, secret: Data(), lan: d["lan"] as? [String] ?? [], tailscale: nil,
                             publicHost: d["publicHost"] as? String, publicPort: d["publicPort"] as? Int,
@@ -362,7 +364,7 @@ enum Cards {
         c["seen"] = Date().timeIntervalSince1970
         if c["publicHost"] == nil, let old = raw.first(where: { $0["id"] as? String == id }) {
             // no door this time (router asleep?): keep the last known public address to try anyway
-            c["publicHost"] = old["publicHost"]; c["tcp"] = old["tcp"]; c["publicPort"] = old["publicPort"]
+            c["publicHost"] = old["publicHost"]; c["tcp"] = old["tcp"]; c["publicPort"] = old["publicPort"]; c["tls"] = old["tls"]
         }
         raw = [c] + raw.filter { $0["id"] as? String != id }.prefix(11)
         CloudDirectory.shared.cardsChanged()

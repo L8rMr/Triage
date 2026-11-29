@@ -21,6 +21,7 @@ struct FoundMac: Identifiable, Hashable {
     var localPort: UInt16?  // QUIC must leave from the port STUN saw, or the hole doesn't match
     var local: NWEndpoint?  // …and from the same address family/interface
     var os = "mac"          // "mac" or "windows", from the Bonjour TXT record
+    var tls = false         // TLS around the WebSocket (the router door)
 }
 
 /// Every computer this phone has used (Macs and PCs), newest first, so you can flip between them.
@@ -68,13 +69,14 @@ enum W {
 enum Route {
     case lan(FoundMac)                 // Bonjour on this Wi-Fi
     case address(String, String)       // host, label ("Wi-Fi", "Tailscale")
+    case secure(String, String)        // the same, wrapped in TLS (the router door: carriers can't meddle with it)
     case direct(CloudMac)              // the Mac's internet address, when its router forwards the port
     case p2p(CloudMac)                 // straight across the internet, both sides opening their routers (iCloud relays the knock)
 
     var label: String {
         switch self {
         case .lan: return "Wi-Fi"
-        case .address(_, let l): return l
+        case .address(_, let l), .secure(_, let l): return l
         case .direct: return "Internet (QUIC)"
         case .p2p: return "Internet (iCloud knock)"
         }
@@ -229,7 +231,7 @@ final class MacLink: ObservableObject {
         // TCP door, IPv6 straight in, QUIC again (a just-woken computer answers the second knock), and (iCloud only) a knock.
         let quic = mac.publicHost != nil && mac.publicPort != nil
         if quic { p.append(.direct(mac)) }
-        if let h = mac.publicHost, let t = mac.tcpPort { p.append(.address("\(h):\(t)", "Internet (router door)")) }
+        if let h = mac.publicHost, let t = mac.tcpPort { p.append(mac.tls ? .secure("\(h):\(t)", "Internet (secure door)") : .address("\(h):\(t)", "Internet (router door)")) }
         p += mac.v6.prefix(2).map { .address("[\($0)]:\(mac.port)", "Internet (IPv6)") }
         if quic { p.append(.direct(mac)) }
         if mac.fromCloud { p.append(.p2p(mac)) }
@@ -281,7 +283,7 @@ final class MacLink: ObservableObject {
         label = r.label
         switch r {
         case .lan: say("Looking on this Wi-Fi")
-        case .address(let h, let l): say(l == "Wi-Fi" ? "Trying the computer's address \(h)" : "Trying \(l.lowercased()) at \(h)")
+        case .address(let h, let l), .secure(let h, let l): say(l == "Wi-Fi" ? "Trying the computer's address \(h)" : "Trying \(l.lowercased()) at \(h)")
         case .direct(let m): say("Trying a fast internet link (QUIC) to \(m.publicHost ?? "")")
         case .p2p: say("Asking the computer through iCloud to open a door")
         }
@@ -290,6 +292,12 @@ final class MacLink: ObservableObject {
         case .address(let h, let l):
             guard !h.isEmpty else { next(); return }
             target = FoundMac(id: cloudMac?.name ?? h, endpoint: Self.endpoint(h))
+            label = l
+            open()
+        case .secure(let h, let l):
+            var t = FoundMac(id: cloudMac?.name ?? h, endpoint: Self.endpoint(h))
+            t.tls = true
+            target = t
             label = l
             open()
         case .direct(let mac):
@@ -349,7 +357,14 @@ final class MacLink: ObservableObject {
             let tcp = NWProtocolTCP.Options()
             tcp.noDelay = true            // every touch goes out now, not batched: this is what makes the remote feel immediate
             tcp.connectionTimeout = 4
-            params = NWParameters(tls: nil, tcp: tcp)
+            var tlsOpts: NWProtocolTLS.Options? = nil
+            if target.tls {
+                // the computer's own certificate; who it really is gets proven inside, by the pairing secret
+                let o = NWProtocolTLS.Options()
+                sec_protocol_options_set_verify_block(o.securityProtocolOptions, { _, _, done in done(true) }, q)
+                tlsOpts = o
+            }
+            params = NWParameters(tls: tlsOpts, tcp: tcp)
             let ws = NWProtocolWebSocket.Options()
             ws.autoReplyPing = true
             ws.maximumMessageSize = 16 << 20

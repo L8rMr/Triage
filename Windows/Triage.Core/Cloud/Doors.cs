@@ -359,7 +359,10 @@ public sealed class QuicDoor
     }
 
     /// A self-signed certificate made once (the phone checks who we are with the pairing keys, not with this).
-    static X509Certificate2 Certificate()
+    static X509Certificate2? cert;
+    public static X509Certificate2 Certificate() => cert ??= MakeCertificate();
+
+    static X509Certificate2 MakeCertificate()
     {
         var path = Store.PathOf("remote-quic.pfx");
         if (File.Exists(path))
@@ -393,8 +396,8 @@ public static class Reach
         // what this PC knows about its own doors, so the phone can explain a failure away from home
         d["doors"] = $"QUIC {(QuicDoor.Shared.Open ? "listening" : "off" + (QuicDoor.Shared.Why is string w ? $" ({w})" : ""))} · " +
                      $"router UDP {(PortMap.Udp.Mapped is var (a, b) ? $"{b}" : "none")} · router TCP {(PortMap.Tcp.Mapped is var (c, e) ? $"{e}" : "none")}";
-        if (PortMap.Tcp.Mapped is var (th, tp)) { d["publicHost"] = th; d["tcp"] = tp; }
-        if (PortMap.Udp.Mapped is var (uh, up)) { d["publicHost"] = uh; d["publicPort"] = up; }
+        if (PortMap.Tcp.Mapped is var (th, tp)) { d["publicHost"] = th; d["tcp"] = tp; d["tls"] = true; }
+        if (QuicDoor.Shared.Open && PortMap.Udp.Mapped is var (uh, up)) { d["publicHost"] = uh; d["publicPort"] = up; }   // QUIC only when it's really listening
         return d;
     }
 

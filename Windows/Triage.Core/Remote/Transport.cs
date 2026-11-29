@@ -39,8 +39,21 @@ public sealed class WebSocketLink : IPhoneLink
     public static async Task<WebSocketLink?> Accept(TcpClient tcp)
     {
         tcp.NoDelay = true;
-        var stream = tcp.GetStream();
-        stream.ReadTimeout = 10_000;
+        Stream stream = tcp.GetStream();
+        // Away from home the phone wraps the WebSocket in TLS (first byte 0x16): carrier middleboxes can't read
+        // it, so they can't stall it. Same port, so the one router door serves both. Who's who is still proven by
+        // the pairing keys inside; the certificate is only the wrapping.
+        var first = new byte[1];
+        var peeked = await Task.Run(() => { try { tcp.Client.ReceiveTimeout = 10_000; return tcp.Client.Receive(first, SocketFlags.Peek); } catch { return 0; } });
+        if (peeked == 0) return null;
+        if (first[0] == 0x16)
+        {
+            var ssl = new System.Net.Security.SslStream(stream, false);
+            await ssl.AuthenticateAsServerAsync(new System.Net.Security.SslServerAuthenticationOptions { ServerCertificate = Cloud.QuicDoor.Certificate() })
+                .WaitAsync(TimeSpan.FromSeconds(10));
+            stream = ssl;
+        }
+        else stream.ReadTimeout = 10_000;
         // read the HTTP request head
         var head = new StringBuilder();
         var buf = new byte[1];
@@ -68,7 +81,7 @@ public sealed class WebSocketLink : IPhoneLink
         var resp = "HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n" +
                    $"Sec-WebSocket-Accept: {accept}\r\n\r\n";
         await stream.WriteAsync(Encoding.ASCII.GetBytes(resp));
-        stream.ReadTimeout = Timeout.Infinite;
+        if (stream is NetworkStream ns) ns.ReadTimeout = Timeout.Infinite;
         var ws = WebSocket.CreateFromStream(stream, new WebSocketCreationOptions { IsServer = true, KeepAliveInterval = TimeSpan.FromSeconds(20) });
         return new WebSocketLink(tcp, ws);
     }

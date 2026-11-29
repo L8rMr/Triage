@@ -136,6 +136,33 @@ final class RemoteServer: ObservableObject {
         listener = l
         status = "Starting…"
         l.start(queue: queue)
+        startTLS()
+    }
+
+    /// The router door's own listener: the same WebSocket, wrapped in TLS. Carrier middleboxes can't read it, so
+    /// they can't stall it (on cellular they let a plain connection in, then choke the WebSocket upgrade).
+    /// Who's who is still proven by the pairing keys inside; the certificate is only the wrapping.
+    static let tlsPort: UInt16 = 52386
+    private var tlsListener: NWListener?
+
+    private func startTLS() {
+        guard tlsListener == nil, let identity = QuicIdentity.load(), let sid = sec_identity_create(identity) else { return }
+        let tls = NWProtocolTLS.Options()
+        sec_protocol_options_set_local_identity(tls.securityProtocolOptions, sid)
+        let tcp = NWProtocolTCP.Options()
+        tcp.noDelay = true
+        let params = NWParameters(tls: tls, tcp: tcp)
+        let ws = NWProtocolWebSocket.Options()
+        ws.autoReplyPing = true
+        ws.maximumMessageSize = 16 << 20
+        params.defaultProtocolStack.applicationProtocols.insert(ws, at: 0)
+        guard let p = NWEndpoint.Port(rawValue: Self.tlsPort), let l = try? NWListener(using: params, on: p) else { return }
+        l.newConnectionHandler = { [weak self] c in self?.accept(c) }
+        l.stateUpdateHandler = { [weak self] st in
+            if case .failed(let e) = st { self?.record("Internet", "Secure door closed: \(e.localizedDescription)"); DispatchQueue.main.async { self?.tlsListener = nil } }
+        }
+        tlsListener = l
+        l.start(queue: queue)
     }
 
     private var statusLine: String {
@@ -166,6 +193,7 @@ final class RemoteServer: ObservableObject {
 
     private func stop() {
         PortMap.udp.stop(); PortMap.tcp.stop()      // remote access off: close the router doors too
+        tlsListener?.cancel(); tlsListener = nil
         retry?.cancel()
         listener?.cancel(); listener = nil
         queue.async { [weak self] in

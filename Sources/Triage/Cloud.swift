@@ -114,7 +114,7 @@ final class CloudPresence: ObservableObject {
         rec["publicPort"] = a?.port
         rec["port"] = Int(RemoteServer.preferredPort)
         rec["quicPort"] = Int(CloudIDs.quicPort)
-        rec["mode"] = RemoteServer.shared.mode.rawValue + (PortMap.tcp.mapped.map { ";tcp=\($0.port)" } ?? "")
+        rec["mode"] = RemoteServer.shared.mode.rawValue + (PortMap.tcp.mapped.map { ";tcp=\($0.port);tls" } ?? "")
         rec["seen"] = Date()
         do {
             try await CloudSave.one(rec, in: db)
@@ -157,7 +157,7 @@ final class CloudPresence: ObservableObject {
         PortMap.udp.start(port: CloudIDs.quicPort) { [weak self] mapped in Task { await self?.publish(known: mapped) } }
         // and a TCP door for the same WebSocket the phone uses at home: gets through carrier networks and relays
         // that drop UDP replies
-        PortMap.tcp.start(port: RemoteServer.preferredPort) { [weak self] _ in Task { await self?.publish() } }
+        PortMap.tcp.start(port: RemoteServer.tlsPort) { [weak self] _ in Task { await self?.publish() } }
     }
 
     var quicOpen: Bool { quic != nil }
@@ -476,7 +476,7 @@ enum Reach {
             "port": Int(RemoteServer.preferredPort), "lan": NetAddrs.lan(), "v6": NetAddrs.publicV6(),
         ]
         d["doors"] = "QUIC \(CloudPresence.shared.quicOpen ? "listening" : "off") · router UDP \(PortMap.udp.mapped.map { "\($0.port)" } ?? "none") · router TCP \(PortMap.tcp.mapped.map { "\($0.port)" } ?? "none")"
-        if let t = PortMap.tcp.mapped { d["publicHost"] = t.host; d["tcp"] = t.port }
+        if let t = PortMap.tcp.mapped { d["publicHost"] = t.host; d["tcp"] = t.port; d["tls"] = true }
         if let u = PortMap.udp.mapped { d["publicHost"] = u.host; d["publicPort"] = u.port }
         return d
     }
