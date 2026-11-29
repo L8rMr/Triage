@@ -28,6 +28,21 @@ jobs:
             "namespace Triage.Cloud; public static partial class BuildToken { static partial void Fill(ref string v) { v = `"$token`"; } }" | Out-File Windows/Triage.Core/Cloud/BuildToken.g.cs -Encoding utf8
           }
           dotnet publish Windows/Triage.App/Triage.App.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o out
+      - name: Screenshots of every page (and a crash check)
+        shell: pwsh
+        if: hashFiles('Windows/Triage.App/Triage.App.csproj') != ''
+        run: |
+          $env:TRIAGE_HOME = "$PWD\triage-home"
+          $p = Start-Process -FilePath out\Triage.exe -ArgumentList "--shots","$PWD\shots" -PassThru
+          if (-not $p.WaitForExit(300000)) { Stop-Process $p -Force; Write-Host "::warning::Triage didn't finish the screenshots in 5 minutes" }
+          Get-ChildItem shots -ErrorAction SilentlyContinue | Select-Object Name, Length | Format-Table | Out-String | Write-Host
+          if (Test-Path shots\errors.txt) { Get-Content shots\errors.txt | Write-Host }
+          if (Test-Path triage-home\crash.log) { Write-Host "--- crash.log ---"; Get-Content triage-home\crash.log | Write-Host }
+      - uses: actions/upload-artifact@v4
+        if: hashFiles('Windows/Triage.App/Triage.App.csproj') != ''
+        with:
+          name: Triage-Windows-screenshots
+          path: shots/
       - name: Installer
         shell: pwsh
         if: hashFiles('Windows/Triage.App/Triage.App.csproj') != ''

@@ -28,7 +28,8 @@ public static class Program
             try { using var c = new NamedPipeClientStream(".", PipeName, PipeDirection.Out); c.Connect(800); c.WriteByte(1); } catch { }
             return 0;
         }
-        var app = new TriageApplication(args.Contains("--background"));
+        var shots = Array.IndexOf(args, "--shots") is int si && si >= 0 && si + 1 < args.Length ? args[si + 1] : null;
+        var app = new TriageApplication(args.Contains("--background")) { ShotsDir = shots };
         Task.Run(() =>
         {
             while (true)
@@ -80,7 +81,10 @@ public sealed class TriageApplication : Application
         Theme.Changed += _ => Dispatcher.BeginInvoke(Look.Reload);
         tray = new Tray(this);
         if (!background || !Store.Bool("app.startHidden", true)) ShowMain();
+        if (ShotsDir != null) Shots.Run(this, ShotsDir);
     }
+
+    public string? ShotsDir;
 
     public void ShowMain()
     {
@@ -295,5 +299,47 @@ public sealed class PairingWindow : Window
                 Ui.T("Only pair phones you own. You can remove it any time in Settings › iPhone.", 11, color: Look.Tertiary, wrap: true).Also(t => t.TextAlignment = TextAlignment.Center),
                 Ui.Btn("Cancel", () => { RemoteServer.Shared.CancelPairing(); Close(); }).Also(b => b.HorizontalAlignment = HorizontalAlignment.Center)),
         };
+    }
+}
+
+/// For CI: open every page (and a few themes), save a picture of each, then quit. `Triage.exe --shots <folder>`
+public static class Shots
+{
+    public static void Run(TriageApplication app, string dir)
+    {
+        Directory.CreateDirectory(dir);
+        Store.Set("tour.seen", true);
+        app.ShowMain();
+        var w = app.Main!;
+        w.Width = 1360; w.Height = 860;
+        var plan = new System.Collections.Generic.List<(string name, Action act)>();
+        void Page(string r) => plan.Add((r.Replace(":", "-"), () => w.Go(r)));
+        foreach (var r in new[] { "home", "heart", "apps", "files", "clean", "utilities", "search", "settings:appearance", "settings:iphone" }) Page(r);
+        foreach (var t in Tools.All.Where(t => t.Id != "clean")) Page("tool:" + t.Id);
+        foreach (var th in new[] { "win95", "xp", "aqua", "mac1bit", "phosphor", "braun", "apple", "win11", "gnome" })
+        {
+            var id = th;
+            plan.Add(("theme-" + id, () => { Theme.ID = id; w.Go("home"); }));
+        }
+        plan.Add(("theme-back", () => { Theme.ID = "vitalos"; w.Go("heart"); }));
+        var i = 0;
+        var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
+        plan[0].act();
+        timer.Tick += (_, _) =>
+        {
+            try
+            {
+                var el = (FrameworkElement)w.Content;
+                var rtb = new RenderTargetBitmap((int)el.ActualWidth, (int)el.ActualHeight, 96, 96, PixelFormats.Pbgra32);
+                rtb.Render(el);
+                var enc = new PngBitmapEncoder(); enc.Frames.Add(BitmapFrame.Create(rtb));
+                using (var f = File.Create(Path.Combine(dir, $"{i:00}-{plan[i].name}.png"))) enc.Save(f);
+            }
+            catch (Exception e) { File.AppendAllText(Path.Combine(dir, "errors.txt"), $"{plan[i].name}: {e}\n"); }
+            i++;
+            if (i >= plan.Count) { timer.Stop(); app.Quit(); return; }
+            try { plan[i].act(); } catch (Exception e) { File.AppendAllText(Path.Combine(dir, "errors.txt"), $"{plan[i].name} (open): {e}\n"); }
+        };
+        timer.Start();
     }
 }
