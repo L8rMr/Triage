@@ -77,6 +77,7 @@ public sealed class TriageApplication : Application
         ClipboardStore.Shared.Start();
         RuleStore.Shared.Start();
         RemoteServer.Shared.Start();
+        Updater.Shared.Start();
         RemoteServer.Shared.PairingChanged += p => Dispatcher.BeginInvoke(() => ShowPairing(p));
         Theme.Changed += _ => Dispatcher.BeginInvoke(Look.Reload);
         tray = new Tray(this);

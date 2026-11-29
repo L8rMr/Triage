@@ -241,6 +241,39 @@ private struct GeneralPage: View {
                 Button("Show") { tourSeen = false }
             }
         }
+        UpdatesGroup()
+    }
+}
+
+/// Updates from GitHub: status, the newest change, install now, and automatic on/off.
+private struct UpdatesGroup: View {
+    @ObservedObject private var u = Updater.shared
+
+    var status: String {
+        switch u.state {
+        case .idle: return "Checks GitHub every few hours"
+        case .checking: return "Checking GitHub…"
+        case .upToDate: return "Up to date" + (u.lastCheck.map { " · checked \($0.formatted(.relative(presentation: .named)))" } ?? "")
+        case .available: return "New version: \(u.latest?.message ?? "")"
+        case .building(let s): return s + " Triage reopens by itself when it's done."
+        case .failed(let s): return "Couldn't update: \(s)"
+        }
+    }
+
+    var body: some View {
+        Group_(title: "Updates") {
+            Row(title: "Triage \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "") · \(String(Updater.installed.prefix(7)))", hint: status) {
+                switch u.state {
+                case .available: Button("Update now") { u.install() }.buttonStyle(.borderedProminent)
+                case .building, .checking: ProgressView().controlSize(.small)
+                case .failed: HStack { Button("Show log") { NSWorkspace.shared.open(u.log) }; Button("Try again") { Task { await u.check() } } }
+                default: Button("Check now") { Task { await u.check() } }
+                }
+            }
+            Row(title: "Update automatically", hint: "Downloads new versions from GitHub, builds them with your Xcode signing, and reopens Triage") {
+                Toggle("", isOn: Binding(get: { u.automatic }, set: { u.automatic = $0 })).labelsHidden().toggleStyle(.switch)
+            }
+        }
     }
 }
 

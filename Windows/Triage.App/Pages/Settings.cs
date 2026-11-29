@@ -26,6 +26,7 @@ public sealed class SettingsPage : PageBase
     public SettingsPage(Shell s) : base(s)
     {
         RemoteServer.Shared.Changed += () => Dispatcher.BeginInvoke(() => { if (IsLoaded && tab == "iphone") Render(); });
+        Updater.Shared.Changed += () => Dispatcher.BeginInvoke(() => { if (IsLoaded && tab == "general") Render(); });
         CloudPresence.Shared.Changed += () => Dispatcher.BeginInvoke(() => { if (IsLoaded && tab == "iphone") Render(); });
     }
 
@@ -155,6 +156,26 @@ public sealed class SettingsPage : PageBase
             Row("Open at sign-in", "Starts quietly in the tray", Switch(OpensAtSignIn, on => { try { OpensAtSignIn = on; } catch (Exception e) { Shell.Toast(e.Message); } })),
             Row("Start hidden", "When it opens at sign-in, stay in the tray until you click it", Switch(Store.Bool("app.startHidden", true), x => Store.Set("app.startHidden", x))),
             Row("Show the welcome tour again", "Next time Triage opens", Ui.Btn("Show tour", () => { Store.Set("tour.seen", false); Tour.Start(Shell); }, small: true))));
+        var u = Updater.Shared;
+        var status = u.Now switch
+        {
+            Updater.State.Checking => "Checking GitHub…",
+            Updater.State.Available => "New version: " + (u.LatestNote ?? "ready to install"),
+            Updater.State.Installing => u.Message,
+            Updater.State.Failed => "Couldn't update: " + u.Message,
+            Updater.State.UpToDate => "Up to date" + (u.LastCheck is DateTime t ? $" · checked {t:t}" : ""),
+            _ => "Checks GitHub every few hours",
+        };
+        if (u.Now == Updater.State.Available && u.Message.Length > 0) status = u.Message;
+        UIElement action = u.Now switch
+        {
+            Updater.State.Available => Ui.Btn("Update now", () => _ = u.Install(), primary: true, small: true),
+            Updater.State.Checking or Updater.State.Installing => Ui.T("…", 13, color: Look.Secondary),
+            _ => Ui.Btn("Check now", () => _ = u.Check(), small: true),
+        };
+        v.Children.Add(Group("Updates",
+            Row($"Triage {typeof(SettingsPage).Assembly.GetName().Version?.ToString(3)} · {(Updater.Installed.Length > 7 ? Updater.Installed[..7] : Updater.Installed)}", status, action),
+            Row("Update automatically", "New versions from GitHub install by themselves and Triage reopens. Windows asks for permission once each time.", Switch(u.Automatic, x => u.Automatic = x))));
         v.Children.Add(Group("Window",
             Row("Closing the window", "Triage keeps watching your PC (and stays reachable from your iPhone) from the tray", Ui.T("keeps running in the tray", 12, color: Look.Secondary)),
             Row("Quit Triage", "Stops the monitor and remote access until you open it again", Ui.Btn("Quit", TriageApplication.Current.Quit, small: true))));

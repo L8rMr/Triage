@@ -64,7 +64,13 @@ ditto "$APP" "/Applications/$NAME.app"
 rm -rf "$HOME/Applications/$NAME.app"
 touch "/Applications/$NAME.app"
 /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "/Applications/$NAME.app" >/dev/null 2>&1 || true
-killall Dock >/dev/null 2>&1 || true
+[ -n "${TRIAGE_UPDATE:-}" ] || killall Dock >/dev/null 2>&1 || true
+
+if [ -n "${TRIAGE_UPDATE:-}" ]; then
+  echo "✓ Updated: /Applications/$NAME.app"
+  open "/Applications/$NAME.app"
+  exit 0
+fi
 
 echo "▸ Making the DMG…"
 mkdir -p dist

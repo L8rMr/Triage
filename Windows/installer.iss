@@ -45,6 +45,8 @@ Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""T
 Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""Triage"" dir=in action=allow protocol=UDP localport=52385 enable=yes profile=any"; Flags: runhidden
 Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""Triage"" dir=in action=allow protocol=UDP localport=5353 enable=yes profile=any"; Flags: runhidden
 Filename: "{app}\Triage.exe"; Description: "Open Triage"; Flags: nowait postinstall skipifsilent
+; after a silent self-update, reopen Triage as you (not as the administrator who installed it)
+Filename: "{app}\Triage.exe"; Flags: nowait runasoriginaluser; Check: WizardSilent
 
 [UninstallRun]
 Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""Triage"""; Flags: runhidden; RunOnceId: "fw"
