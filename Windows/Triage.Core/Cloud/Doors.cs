@@ -160,12 +160,16 @@ static class Upnp
         // Another computer at home (a Mac running Triage) may already own the usual outside port: then take the
         // next free one. The phone learns whichever port it is from this PC's card.
         int? got = null;
-        foreach (var ext in new[] { port, port + 10, port + 20, port + 30, port + 40, port + 50 })
+        // TCP tries outside port 443 first: it's the HTTPS port, the one work VPNs and phone-network filters always let
+        // through (they cut connections to unusual ports). The door speaks TLS there, so it even looks like HTTPS.
+        var tries = (proto == "TCP" ? new[] { 443 } : Array.Empty<int>()).Concat(new[] { port, port + 10, port + 20, port + 30, port + 40, port + 50 });
+        foreach (var ext in tries)
         {
-            // never take over a door the router already gives another computer (some routers overwrite silently)
+            // never take over a door the router already gives anything else (another computer, or this PC's own web server)
             var have = await Soap("GetSpecificPortMappingEntry", $"<NewRemoteHost></NewRemoteHost><NewExternalPort>{ext}</NewExternalPort><NewProtocol>{proto}</NewProtocol>");
             var owner = have == null ? null : Regex.Match(have, @"<NewInternalClient>\s*([^<]+)\s*<").Groups[1].Value;
-            if (!string.IsNullOrEmpty(owner) && owner != local) continue;
+            var ownerPort = have == null ? null : Regex.Match(have, @"<NewInternalPort>\s*(\d+)\s*<").Groups[1].Value;
+            if (!string.IsNullOrEmpty(owner) && (owner != local || (ownerPort?.Length > 0 && ownerPort != port.ToString()))) continue;
             if (await Soap("AddPortMapping", Add(ext, 7200)) != null || await Soap("AddPortMapping", Add(ext, 0)) != null) { got = ext; break; }
         }
         if (got is not int extPort) return null;
