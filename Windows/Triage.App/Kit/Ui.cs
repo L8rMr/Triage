@@ -377,48 +377,108 @@ public sealed class Sparkline : FrameworkElement
     }
 }
 
-/// The ECG trace: a beat every 60/bpm seconds, scrolling, with a bright head and a glow, like a bedside monitor.
+/// The heart trace, the same way the Mac draws it: a bedside-monitor sweep. Each 3-second pass of trace is built once
+/// (lead II, beats spaced by the heart rate with a little breathing sway); a write head reveals it left to right while the
+/// previous pass is erased just ahead of it. Every display frame only moves the head, so it's as smooth as the screen.
 public sealed class PulseLine : FrameworkElement
 {
     public double Bpm = 60;
     public Color Color = Colors.LimeGreen;
     public bool Grid;
-    readonly List<double> samples = new();
-    double phase;
-    TimeSpan last;
+    const double Span = 3.0;
+    readonly List<(double t, double rr)> beats = new();
     readonly Random rnd = new();
+    StreamGeometry? fresh, old;
+    double passStart = -1, breath, drawnBpm, w0, h0;
+    Point[] headPath = Array.Empty<Point>();
+    readonly System.Diagnostics.Stopwatch clock = System.Diagnostics.Stopwatch.StartNew();
+    double Now => clock.Elapsed.TotalSeconds;
 
     public PulseLine(double bpm, Color color, bool grid = false)
     {
         Bpm = bpm; Color = color; Grid = grid;
+        IsHitTestVisible = false;
         Loaded += (_, _) => CompositionTarget.Rendering += Tick;
         Unloaded += (_, _) => CompositionTarget.Rendering -= Tick;
     }
 
-    /// The PQRST shape over one beat (0…1 → height −1…1).
-    static double Wave(double t) =>
-        Bump(t, 0.12, 0.035, 0.12) - Bump(t, 0.255, 0.012, 0.12) + Bump(t, 0.28, 0.014, 1.0) - Bump(t, 0.305, 0.014, 0.25) + Bump(t, 0.52, 0.06, 0.22);
+    double NextRR()
+    {
+        var rr = 60 / Math.Clamp(Bpm, 35, 200);
+        breath += rr;
+        var sway = Math.Sin(breath * 2 * Math.PI / 4.5) * 0.035;
+        return rr * (1 + sway + (rnd.NextDouble() - 0.5) * 0.03);
+    }
 
-    static double Bump(double t, double c, double w, double a) => a * Math.Exp(-Math.Pow((t - c) / w, 2));
+    void Fill(double end)
+    {
+        if (beats.Count > 0 && beats[^1].t < passStart - 2) beats.Clear();
+        if (beats.Count == 0) beats.Add((passStart + 0.3, 60 / Math.Clamp(Bpm, 35, 200)));
+        while (beats[^1].t < end) { var rr = NextRR(); beats.Add((beats[^1].t + rr, rr)); }
+        beats.RemoveAll(b => b.t < passStart - Span - 1);
+    }
+
+    /// Lead II from smooth bumps around each R peak; QT follows Bazett so fast beats tuck the T wave in.
+    double Signal(double t)
+    {
+        static double G(double x, double mu, double s, double a) { var z = (x - mu) / s; return a * Math.Exp(-0.5 * z * z); }
+        var v = 0.015 * Math.Sin(t * 2 * Math.PI / 6.5);
+        foreach (var b in beats)
+        {
+            if (b.t <= t - 0.75 || b.t >= t + 0.3) continue;
+            var d = t - b.t;
+            var qt = 0.40 * Math.Sqrt(b.rr);
+            var pr = 0.12 + 0.05 * Math.Min(b.rr, 1.2) / 1.2;
+            v += G(d, -pr, 0.024, 0.12) + G(d, -0.030, 0.008, -0.12) + G(d, 0, 0.010, 1.0) + G(d, 0.030, 0.010, -0.26) + G(d, qt * 0.66, qt * 0.12, 0.30);
+        }
+        return v;
+    }
+
+    /// The whole pass, sampled every 4 ms so the narrow QRS is never skipped.
+    StreamGeometry Trace(out Point[] head)
+    {
+        double w = ActualWidth, h = ActualHeight, mid = h * 0.62, scale = h * 0.55;
+        var g = new StreamGeometry();
+        var pts = new List<Point>();
+        double lastX = -10;
+        using (var c = g.Open())
+        {
+            for (var t = 0.0; t <= Span; t += 0.004)
+            {
+                var p = new Point(t / Span * w, mid - Signal(passStart + t) * scale);
+                if (t == 0) c.BeginFigure(p, false, false); else c.LineTo(p, true, true);
+                if (p.X - lastX >= 1.5) { pts.Add(p); lastX = p.X; }
+            }
+        }
+        g.Freeze();
+        head = pts.ToArray();
+        return g;
+    }
+
+    void Pass()
+    {
+        passStart = Now;
+        Fill(passStart + Span + 0.5);
+        drawnBpm = Bpm;
+        old = fresh;
+        fresh = Trace(out headPath);
+        w0 = ActualWidth; h0 = ActualHeight;
+    }
+
+    void Replan()
+    {
+        var n = Now;
+        beats.RemoveAll(b => b.t > n + 0.3);
+        Fill(passStart + Span + 0.5);
+        fresh = Trace(out headPath);
+        drawnBpm = Bpm;
+    }
 
     void Tick(object? s, EventArgs e)
     {
-        if (Store.Bool("theme.reduceMotion")) { if (samples.Count == 0) { for (var i = 0; i < 300; i++) samples.Add(Wave((i % 90) / 90.0)); InvalidateVisual(); } return; }
-        var now = ((RenderingEventArgs)e).RenderingTime;
-        if (last == TimeSpan.Zero) { last = now; return; }
-        if ((now - last).TotalMilliseconds < 30) return;          // ~30 frames a second is plenty for a trace
-        var dt = Math.Min((now - last).TotalSeconds, 0.1);
-        last = now;
-        var perSec = 90.0;                                  // samples per second across the trace
-        var n = (int)Math.Max(1, dt * perSec);
-        for (var i = 0; i < n; i++)
-        {
-            phase += Bpm / 60.0 / perSec;
-            if (phase >= 1) phase -= 1;
-            samples.Add(Wave(phase) + (rnd.NextDouble() - 0.5) * 0.02);
-        }
-        var cap = (int)Math.Max(60, ActualWidth / 2.2);
-        if (samples.Count > cap) samples.RemoveRange(0, samples.Count - cap);
+        if (ActualWidth < 4 || ActualHeight < 4) return;
+        if (passStart < 0 || Now - passStart >= Span || Math.Abs(ActualWidth - w0) > 0.5 || Math.Abs(ActualHeight - h0) > 0.5) Pass();
+        else if (Math.Abs(Bpm - drawnBpm) >= 2) Replan();
         InvalidateVisual();
     }
 
@@ -432,23 +492,29 @@ public sealed class PulseLine : FrameworkElement
             for (double x = 0; x < w; x += 24) dc.DrawLine(gp, new Point(x, 0), new Point(x, h));
             for (double y = 0; y < h; y += 24) dc.DrawLine(gp, new Point(0, y), new Point(w, y));
         }
-        if (samples.Count < 2) return;
-        var step = w / Math.Max(1, (int)Math.Max(60, w / 2.2) - 1);
-        var mid = h * 0.6;
-        var amp = h * 0.42;
-        var g = new StreamGeometry();
-        Point head = default;
-        using (var c = g.Open())
+        if (fresh == null) return;
+        var still = Store.Bool("theme.reduceMotion");
+        var frac = still ? 1 : Math.Clamp((Now - passStart) / Span, 0, 1);
+        var head = frac * w;
+        var gap = w * 0.06;
+        var pen = new Pen(new SolidColorBrush(Color), 1.6) { LineJoin = PenLineJoin.Round, StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round };
+        var glow = new Pen(new SolidColorBrush(Color.FromArgb(55, Color.R, Color.G, Color.B)), 5) { LineJoin = PenLineJoin.Round };
+        if (old != null && !still && head + gap < w)
         {
-            for (var i = 0; i < samples.Count; i++)
-            {
-                var p = new Point(i * step, mid - samples[i] * amp);
-                if (i == 0) c.BeginFigure(p, false, false); else c.LineTo(p, true, true);
-                head = p;
-            }
+            dc.PushClip(new RectangleGeometry(new Rect(head + gap, 0, w - head - gap, h)));
+            dc.DrawGeometry(null, glow, old); dc.DrawGeometry(null, pen, old);
+            dc.Pop();
         }
-        dc.DrawGeometry(null, new Pen(new SolidColorBrush(Color.FromArgb(60, Color.R, Color.G, Color.B)), 5) { LineJoin = PenLineJoin.Round }, g);
-        dc.DrawGeometry(null, new Pen(new SolidColorBrush(Color), 1.8) { LineJoin = PenLineJoin.Round }, g);
-        dc.DrawEllipse(Look.Dark ? Brushes.White : new SolidColorBrush(Color), null, head, 3, 3);
+        dc.PushClip(new RectangleGeometry(new Rect(0, 0, head, h)));
+        dc.DrawGeometry(null, glow, fresh); dc.DrawGeometry(null, pen, fresh);
+        dc.Pop();
+        if (still || headPath.Length == 0) return;
+        // the write head rides the trace
+        var i = Math.Clamp((int)(frac * (headPath.Length - 1)), 0, headPath.Length - 1);
+        var j = Math.Min(i + 1, headPath.Length - 1);
+        var k = frac * (headPath.Length - 1) - i;
+        var p = new Point(headPath[i].X + (headPath[j].X - headPath[i].X) * k, headPath[i].Y + (headPath[j].Y - headPath[i].Y) * k);
+        dc.DrawEllipse(new SolidColorBrush(Color.FromArgb(64, Color.R, Color.G, Color.B)), null, p, 4, 4);
+        dc.DrawEllipse(new SolidColorBrush(Color), null, p, 2, 2);
     }
 }

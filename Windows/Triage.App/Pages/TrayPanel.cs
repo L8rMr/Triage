@@ -208,7 +208,7 @@ public sealed class TrayPanel : Window
         }
         // the three quick fixes
         var idle = App.Vitals.Apps.Where(a => !a.IsSystem && !App.Vitals.IsMe(a) && a.Memory > 100_000_000 && a.Processes.All(p => { try { return Process.GetProcessById(p.Pid).MainWindowHandle == IntPtr.Zero; } catch { return true; } })).ToList();
-        var idleBytes = idle.Sum(a => a.Memory);
+        var idleBytes = idle.Aggregate(0UL, (t, a) => t + a.Memory);
         v.Children.Add(new UniformGrid3(
             Fix(idle.Count == 0 ? "No idle apps" : $"Quit {idle.Count} idle", idle.Count == 0 ? "memory in use" : $"frees {Fmt.Bytes(idleBytes)}", idle.Count > 0,
                 "Quits apps with no windows open: " + string.Join(", ", idle.Select(a => a.Name)), () => { foreach (var a in idle) Monitor.Shared.Quit(a); Draw(); }),
