@@ -1,0 +1,301 @@
+using System.Net;
+using System.Text.Json.Nodes;
+
+namespace Triage.Remote;
+
+/// One phone connection. Handshake in plain JSON (hello ⇄ hello → pair | auth | cloudPair), then every message is
+/// ChaChaPoly-sealed with a key fresh for this connection (P-256 ECDH, HKDF salted with the pairing secret + our nonce).
+public sealed class Session
+{
+    public Guid Id { get; } = Guid.NewGuid();
+    public readonly IPhoneLink Link;
+    readonly RemoteServer server;
+
+    public string? DeviceID;
+    public string DeviceName = "iPhone";
+    public volatile bool Subscribed;
+    public volatile bool ClipSync;
+    public bool Framed => Link.Framed;
+
+    readonly EphemeralKey eph = new();
+    byte[]? clientPub;
+    readonly byte[] nonce = Crypto.Random(32);
+    byte[]? key;
+    string? code;
+    int attempts;
+    long lastSeq;
+    volatile bool closed;
+    bool cloudCandidate;
+    string? internetPeer;
+    readonly CancellationTokenSource cts = new();
+
+    // screen frames in flight (drop instead of queueing lag)
+    int framesInFlight;
+    readonly List<DateTime> sentAt = new();
+    bool needKey;
+    readonly object frameGate = new();
+
+    public Session(IPhoneLink link, RemoteServer server)
+    {
+        Link = link;
+        this.server = server;
+    }
+
+    public bool Remote => Link.Address is IPAddress a && !Lan(a);
+
+    public static bool Lan(IPAddress a)
+    {
+        if (IPAddress.IsLoopback(a)) return true;
+        var s = a.ToString().Split('%')[0];
+        if (s.StartsWith("100.")) return false;            // Tailscale / carrier NAT
+        if (s.StartsWith("192.168.") || s.StartsWith("10.") || s.StartsWith("169.254.") || s.StartsWith("fe80") || s.StartsWith("fd")) return true;
+        if (s.StartsWith("172."))
+        {
+            var p = s.Split('.');
+            if (p.Length > 1 && int.TryParse(p[1], out var b) && b >= 16 && b <= 31) return true;
+        }
+        return false;
+    }
+
+    /// The phone reached us on the local network (so turning Wi-Fi off would cut it off).
+    public bool OverLAN => !Framed && Link.Address is IPAddress a && Lan(a);
+
+    public void Start()
+    {
+        var peer = Link.Peer;
+        if (Framed || Remote) internetPeer = peer;
+        if (Framed) server.Record("Internet", $"Connection attempt from {peer}");
+        else if (Remote) server.Record("Internet", $"TCP connection from {peer}");
+        _ = Task.Run(ReceiveLoop);
+        // anyone who hasn't finished the handshake in two minutes goes away
+        _ = Task.Delay(TimeSpan.FromMinutes(2)).ContinueWith(_ => { if (key == null) Close(); });
+    }
+
+    async Task ReceiveLoop()
+    {
+        while (!closed)
+        {
+            var d = await Link.ReceiveAsync(cts.Token);
+            if (d == null) { Close(); return; }
+            if (d.Length == 0) continue;
+            try { Handle(d); } catch (Exception e) { Reject("Couldn't read that: " + e.Message); }
+        }
+    }
+
+    public void Close()
+    {
+        if (closed) return;
+        closed = true;
+        try { cts.Cancel(); } catch { }
+        Link.Close();
+        server.Dropped(this);
+    }
+
+    public void Reject(string why)
+    {
+        if (internetPeer != null) server.Record("Internet", $"Refused {internetPeer}: {why}");
+        if (key != null) Push("bye", new D { ["reason"] = why }); else SendPlain(new D { ["t"] = "error", ["error"] = why });
+        _ = Task.Delay(300).ContinueWith(_ => Close());
+    }
+
+    // MARK: Sending
+
+    void SendPlain(D o) => _ = Link.SendAsync(Json.Bytes(o));
+
+    public void SendSecure(D o)
+    {
+        var k = key;
+        if (k == null || closed) return;
+        _ = Link.SendAsync(Crypto.Seal(k, Json.Bytes(o)));
+    }
+
+    public void Push(string type, D body) => SendSecure(new D { ["t"] = type, ["body"] = body });
+
+    /// Screen frames: sealed raw bytes, a few in flight at most, so a slow moment drops frames instead of building lag.
+    /// Returns false when the frame was dropped: video then needs a fresh keyframe.
+    public bool PushBinary(byte[] payload)
+    {
+        var k = key;
+        if (k == null || closed) return false;
+        var video = payload[0] == 0x56;
+        var isKey = video && payload.Length > 2 && payload[2] == 1;
+        lock (frameGate)
+        {
+            var now = DateTime.UtcNow;
+            sentAt.RemoveAll(t => (now - t).TotalSeconds > 1.0);
+            framesInFlight = Math.Min(framesInFlight, sentAt.Count);
+            if (video && needKey && !isKey) return true;
+            var limit = video ? (isKey ? 8 : 4) : 2;
+            if (framesInFlight >= limit)
+            {
+                if (video) needKey = true;
+                return false;
+            }
+            if (isKey) needKey = false;
+            framesInFlight++;
+            sentAt.Add(now);
+        }
+        var box = Crypto.Seal(k, payload);
+        _ = Link.SendAsync(box).ContinueWith(_ =>
+        {
+            lock (frameGate)
+            {
+                framesInFlight = Math.Max(0, framesInFlight - 1);
+                if (sentAt.Count > 0) sentAt.RemoveAt(0);
+            }
+        });
+        return true;
+    }
+
+    // MARK: Handshake
+
+    byte[] Transcript(string label) => Crypto.Cat(Crypto.Utf8(label), clientPub ?? Array.Empty<byte>(), eph.PublicRaw, nonce);
+
+    void Handle(byte[] data)
+    {
+        if (key != null) { HandleSecure(data); return; }
+        var o = Json.Parse(data);
+        var t = o.Str("t");
+        if (o == null || t == null) { Reject("Unreadable message"); return; }
+        switch (t)
+        {
+            case "hello":
+            {
+                if (server.Mode == RemoteMode.Off) { Reject("Remote access is off on this PC"); return; }
+                var id = o.Str("id");
+                var pubB64 = o.Str("pub");
+                byte[]? pub = null;
+                try { if (pubB64 != null) pub = Convert.FromBase64String(pubB64); } catch { }
+                if (string.IsNullOrEmpty(id) || id.Length >= 100 || pub == null || pub.Length != 64) { Reject("Bad hello"); return; }
+                DeviceID = id;
+                var name = o.Str("name") ?? "iPhone";
+                DeviceName = name.Length > 60 ? name[..60] : name;
+                clientPub = pub;
+                var known = server.Secret(id) != null;
+                SendPlain(new D
+                {
+                    ["t"] = "hello", ["v"] = 1, ["name"] = RemoteServer.ComputerName, ["macID"] = RemoteServer.MacID,
+                    ["pub"] = Convert.ToBase64String(eph.PublicRaw), ["nonce"] = Convert.ToBase64String(nonce),
+                    ["paired"] = known, ["mode"] = RemoteServer.Raw(server.Mode), ["platform"] = "windows",
+                });
+                // Same iCloud account? The phone read our pairing key from the private database: no code needed.
+                cloudCandidate = !known && o.Strs("cloud").Contains(RemoteServer.MacID);
+                if (!known && !cloudCandidate)
+                {
+                    // A new phone pairs with a code only on the same network: nobody on the internet can pop the code up.
+                    if (!OverLAN) { Reject("Pair on the same Wi-Fi first (or sign the phone into the same iCloud account)"); return; }
+                    code = server.BeginPairing(this);
+                }
+                break;
+            }
+            case "auth":
+            {
+                var secret = DeviceID == null ? null : server.Secret(DeviceID);
+                var mac = B64(o.Str("mac"));
+                if (secret == null || mac == null || !Crypto.HmacValid(secret, Transcript("auth"), mac))
+                {
+                    Reject("This iPhone isn't paired with this PC any more"); return;
+                }
+                Unlock(secret);
+                SendSecure(new D { ["t"] = "ready", ["body"] = RemoteApi.Hello(server.Mode) });
+                server.Authenticated(this);
+                break;
+            }
+            case "cloudPair":
+            {
+                var proof = B64(o.Str("proof"));
+                if (!cloudCandidate || DeviceID == null || clientPub == null || proof == null) { Reject("Not pairing"); return; }
+                var cloud = Cloud.CloudPresence.CloudSecret;
+                if (!Crypto.HmacValid(cloud, Transcript("cloudpair"), proof)) { Reject("This iPhone isn't on the same iCloud account"); return; }
+                var secret = Crypto.Hkdf(eph.Shared(clientPub), cloud, "triage-pair-v1");
+                server.StorePairing(DeviceID, DeviceName, secret);
+                server.Record(DeviceName, "Paired through iCloud");
+                Unlock(secret);
+                SendSecure(new D { ["t"] = "ready", ["body"] = RemoteApi.Hello(server.Mode) });
+                server.Authenticated(this);
+                break;
+            }
+            case "pair":
+            {
+                var proof = B64(o.Str("proof"));
+                if (code == null || DeviceID == null || clientPub == null || proof == null) { Reject("Not pairing"); return; }
+                var k = Crypto.Sha256(Crypto.Utf8(code));
+                if (!Crypto.HmacValid(k, Transcript("pair"), proof))
+                {
+                    attempts++;
+                    if (attempts >= 3)
+                    {
+                        server.EndPairing();
+                        server.Record(DeviceName, "Pairing failed: wrong code three times");
+                        Reject("Wrong code three times. Start pairing again.");
+                    }
+                    else SendPlain(new D { ["t"] = "error", ["error"] = "Wrong code", ["retry"] = true });
+                    return;
+                }
+                var secret = Crypto.Hkdf(eph.Shared(clientPub), Crypto.Utf8(code), "triage-pair-v1");
+                server.StorePairing(DeviceID, DeviceName, secret);
+                code = null;
+                Unlock(secret);
+                var hello = RemoteApi.Hello(server.Mode);
+                hello["secret"] = Convert.ToBase64String(secret);
+                SendSecure(new D { ["t"] = "ready", ["body"] = hello });
+                server.Authenticated(this);
+                break;
+            }
+            default:
+                Reject("Say hello first");
+                break;
+        }
+    }
+
+    static byte[]? B64(string? s)
+    {
+        if (s == null) return null;
+        try { return Convert.FromBase64String(s); } catch { return null; }
+    }
+
+    /// Fresh key for this connection: ECDH of two throwaway keys, salted with the pairing secret and our nonce.
+    void Unlock(byte[] secret)
+    {
+        if (clientPub == null) return;
+        key = Crypto.Hkdf(eph.Shared(clientPub), Crypto.Cat(secret, nonce), "triage-session-v1");
+    }
+
+    // MARK: Requests
+
+    void HandleSecure(byte[] data)
+    {
+        var plain = Crypto.Open(key!, data);
+        var req = plain == null ? null : Json.Parse(plain);
+        if (req == null) { Reject("Couldn't decrypt"); return; }
+        var seq = req.Long("n") ?? 0;
+        if (seq <= lastSeq) return;           // replayed frame
+        lastSeq = seq;
+        object rid = req.Long("id") ?? seq;
+        var op = req.Str("op") ?? "";
+        var args = req.Obj("args") ?? new JsonObject();
+
+        if (op == "input")                    // the hot path: no reply
+        {
+            if (server.Mode == RemoteMode.Full && args.Arr("events") is JsonArray ev) Desktop.Input.Handle(ev);
+            return;
+        }
+        if (op == "subscribe")
+        {
+            Subscribed = args.Bool("vitals") ?? true;
+            server.SubscriptionChanged();
+            SendSecure(new D { ["t"] = "reply", ["id"] = rid, ["ok"] = true, ["data"] = new D() });
+            return;
+        }
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                var d = await RemoteApi.Perform(op, args, this, server.Mode);
+                SendSecure(new D { ["t"] = "reply", ["id"] = rid, ["ok"] = true, ["data"] = d });
+            }
+            catch (RemoteError e) { SendSecure(new D { ["t"] = "reply", ["id"] = rid, ["ok"] = false, ["error"] = e.Message }); }
+            catch (Exception e) { SendSecure(new D { ["t"] = "reply", ["id"] = rid, ["ok"] = false, ["error"] = e.Message }); }
+        });
+    }
+}

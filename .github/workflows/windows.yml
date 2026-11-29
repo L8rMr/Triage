@@ -1,0 +1,46 @@
+name: Windows app
+
+on:
+  push:
+    paths: ['Windows/**', '.github/workflows/windows.yml']
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Smoke test (plays the iPhone against the real server)
+        shell: pwsh
+        run: dotnet run --project Windows/Triage.Smoke -c Release
+      - name: Build the app
+        shell: pwsh
+        if: hashFiles('Windows/Triage.App/Triage.App.csproj') != ''
+        run: |
+          $token = "${{ secrets.CK_WEB_TOKEN }}"
+          if ($token) {
+            "namespace Triage.Cloud; public static partial class BuildToken { static partial void Fill(ref string v) { v = `"$token`"; } }" | Out-File Windows/Triage.Core/Cloud/BuildToken.g.cs -Encoding utf8
+          }
+          dotnet publish Windows/Triage.App/Triage.App.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o out
+      - name: Installer
+        shell: pwsh
+        if: hashFiles('Windows/Triage.App/Triage.App.csproj') != ''
+        run: |
+          choco install innosetup -y --no-progress | Out-Null
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" /Qp /DSrc="$PWD\out" Windows\installer.iss
+      - uses: actions/upload-artifact@v4
+        if: hashFiles('Windows/Triage.App/Triage.App.csproj') != ''
+        with:
+          name: Triage-Windows
+          path: Windows/Output/*.exe
+      - name: Publish the installer as a download
+        if: hashFiles('Windows/Triage.App/Triage.App.csproj') != '' && github.ref == 'refs/heads/main'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete windows-latest --yes --cleanup-tag 2>$null
+          gh release create windows-latest Windows/Output/TriageSetup.exe --title "Triage for Windows (latest)" --notes "Built from $env:GITHUB_SHA" --prerelease

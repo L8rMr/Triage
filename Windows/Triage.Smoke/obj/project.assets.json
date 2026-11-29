@@ -1,0 +1,89 @@
+{
+  "version": 3,
+  "targets": {
+    "net8.0": {
+      "Triage.Core/1.0.0": {
+        "type": "project",
+        "framework": ".NETCoreApp,Version=v8.0",
+        "compile": {
+          "bin/placeholder/Triage.Core.dll": {}
+        },
+        "runtime": {
+          "bin/placeholder/Triage.Core.dll": {}
+        }
+      }
+    }
+  },
+  "libraries": {
+    "Triage.Core/1.0.0": {
+      "type": "project",
+      "path": "../Triage.Core/Triage.Core.csproj",
+      "msbuildProject": "../Triage.Core/Triage.Core.csproj"
+    }
+  },
+  "projectFileDependencyGroups": {
+    "net8.0": [
+      "Triage.Core >= 1.0.0"
+    ]
+  },
+  "packageFolders": {
+    "/root/.nuget/packages/": {}
+  },
+  "project": {
+    "version": "1.0.0",
+    "restore": {
+      "projectUniqueName": "/home/claude/triage/Windows/Triage.Smoke/Triage.Smoke.csproj",
+      "projectName": "Triage.Smoke",
+      "projectPath": "/home/claude/triage/Windows/Triage.Smoke/Triage.Smoke.csproj",
+      "packagesPath": "/root/.nuget/packages/",
+      "outputPath": "/home/claude/triage/Windows/Triage.Smoke/obj/",
+      "projectStyle": "PackageReference",
+      "configFilePaths": [
+        "/root/.nuget/NuGet/NuGet.Config"
+      ],
+      "originalTargetFrameworks": [
+        "net8.0"
+      ],
+      "sources": {
+        "/tmp/nugetempty": {}
+      },
+      "frameworks": {
+        "net8.0": {
+          "targetAlias": "net8.0",
+          "projectReferences": {
+            "/home/claude/triage/Windows/Triage.Core/Triage.Core.csproj": {
+              "projectPath": "/home/claude/triage/Windows/Triage.Core/Triage.Core.csproj"
+            }
+          }
+        }
+      },
+      "warningProperties": {
+        "warnAsError": [
+          "NU1605"
+        ]
+      }
+    },
+    "frameworks": {
+      "net8.0": {
+        "targetAlias": "net8.0",
+        "imports": [
+          "net461",
+          "net462",
+          "net47",
+          "net471",
+          "net472",
+          "net48",
+          "net481"
+        ],
+        "assetTargetFallback": true,
+        "warn": true,
+        "frameworkReferences": {
+          "Microsoft.NETCore.App": {
+            "privateAssets": "all"
+          }
+        },
+        "runtimeIdentifierGraphPath": "/usr/lib/dotnet/sdk/8.0.134/PortableRuntimeIdentifierGraph.json"
+      }
+    }
+  }
+}

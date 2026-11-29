@@ -1,0 +1,557 @@
+using System.Diagnostics;
+using System.Runtime.InteropServices;
+using System.Text.Json.Nodes;
+
+namespace Triage.Remote.Desktop;
+
+public readonly record struct Rect(int X, int Y, int W, int H);
+
+/// Remote desktop: the PC's screen out (JPEG or H.264 frames, same wire format as the Mac), the mouse and keyboard in.
+public sealed class Screen
+{
+    public static readonly Screen Shared = new();
+    public Action<byte[]>? OnFrame;
+    public Rect Bounds { get; private set; }
+    public int DisplayIndex { get; private set; }
+    public string Codec { get; private set; } = "jpeg";
+    volatile bool running;
+    Thread? thread;
+    int fps = 30, maxWidth = 1600, quality = 60, bitrate = 6_000_000;
+    volatile bool forceKey;
+    H264Encoder? encoder;
+
+    public static List<(Rect r, string name, bool main)> Displays()
+    {
+        var list = new List<(Rect, string, bool)>();
+        if (!Platform.Win) { list.Add((new Rect(0, 0, 1920, 1080), "Display", true)); return list; }
+        EnumDisplayMonitors(IntPtr.Zero, IntPtr.Zero, (IntPtr h, IntPtr dc, ref RECT rc, IntPtr d) =>
+        {
+            var mi = new MONITORINFOEX { cbSize = Marshal.SizeOf<MONITORINFOEX>() };
+            GetMonitorInfo(h, ref mi);
+            var name = mi.szDevice.Replace(@"\\.\", "").Replace("DISPLAY", "Display ");
+            list.Add((new Rect(mi.rcMonitor.left, mi.rcMonitor.top, mi.rcMonitor.right - mi.rcMonitor.left, mi.rcMonitor.bottom - mi.rcMonitor.top), name, (mi.dwFlags & 1) != 0));
+            return true;
+        }, IntPtr.Zero);
+        return list;
+    }
+
+    public void Start(int? display, int fps, int maxWidth, double quality, string codec, int bitrate)
+    {
+        Stop();
+        var ds = Displays();
+        var idx = display is int i && i >= 0 && i < ds.Count ? i : Math.Max(0, ds.FindIndex(d => d.main));
+        DisplayIndex = idx;
+        Bounds = ds[idx].r;
+        this.fps = Math.Clamp(fps, 5, 60);
+        this.maxWidth = Math.Max(320, maxWidth);
+        this.quality = (int)Math.Clamp(quality * 100, 20, 90);
+        this.bitrate = bitrate;
+        encoder = null;
+        Codec = "jpeg";
+        if (codec != "jpeg" && Platform.Win)
+        {
+            var (w, h) = Scaled();
+            try { encoder = new H264Encoder(w, h, this.fps, bitrate); Codec = "h264"; }
+            catch { encoder = null; }
+        }
+        running = true;
+        forceKey = true;
+        thread = new Thread(Loop) { IsBackground = true, Name = "Triage screen", Priority = ThreadPriority.AboveNormal };
+        thread.Start();
+    }
+
+    public void Stop()
+    {
+        running = false;
+        thread?.Join(500);
+        thread = null;
+        encoder?.Dispose();
+        encoder = null;
+    }
+
+    public void RequestKeyframe() => forceKey = true;
+
+    (int w, int h) Scaled()
+    {
+        var scale = Math.Min(1.0, (double)maxWidth / Bounds.W);
+        var w = Math.Max(320, (int)(Bounds.W * scale)) & ~1;
+        var h = Math.Max(200, (int)(Bounds.H * scale)) & ~1;
+        return (w, h);
+    }
+
+    void Loop()
+    {
+        var (w, h) = Scaled();
+        var stride = w * 4;
+        var buf = new byte[stride * h];
+        ulong lastSum = 0;
+        var idleFrames = 0;
+        var sw = Stopwatch.StartNew();
+        var interval = 1000.0 / fps;
+        var next = 0.0;
+        while (running)
+        {
+            var now = sw.Elapsed.TotalMilliseconds;
+            if (now < next) { Thread.Sleep(Math.Max(1, (int)(next - now))); continue; }
+            next = now + interval;
+            if (!Grab(buf, w, h)) { Thread.Sleep(200); continue; }
+            // only send a frame when the picture changed (or a fresh one was asked for); an idle desktop costs nothing
+            var sum = Checksum(buf);
+            var key = forceKey;
+            if (sum == lastSum && !key) { if (++idleFrames < fps * 2) continue; idleFrames = 0; }
+            lastSum = sum;
+            forceKey = false;
+            try
+            {
+                if (encoder != null)
+                {
+                    try { foreach (var f in encoder.Encode(buf, stride, key)) OnFrame?.Invoke(f); }
+                    catch { encoder.Dispose(); encoder = null; Codec = "jpeg"; forceKey = true; }     // video failed: carry on with pictures
+                }
+                else if (Hooks.EncodeJpeg?.Invoke(buf, w, h, stride, quality) is byte[] jpg)
+                {
+                    var frame = new byte[5 + jpg.Length];
+                    frame[0] = 0x46;
+                    frame[1] = (byte)(w >> 8); frame[2] = (byte)w; frame[3] = (byte)(h >> 8); frame[4] = (byte)h;
+                    jpg.CopyTo(frame, 5);
+                    OnFrame?.Invoke(frame);
+                }
+            }
+            catch { }
+        }
+    }
+
+    static unsafe ulong Checksum(byte[] b)
+    {
+        ulong s = 1469598103934665603;
+        fixed (byte* p = b)
+        {
+            var q = (ulong*)p;
+            var n = b.Length / 8;
+            for (var i = 0; i < n; i += 61) s = (s ^ q[i]) * 1099511628211;
+        }
+        return s;
+    }
+
+    /// GDI capture of the shown display, scaled down, with the mouse pointer drawn in.
+    bool Grab(byte[] dst, int w, int h)
+    {
+        if (!Platform.Win) return false;
+        var b = Bounds;
+        var screen = GetDC(IntPtr.Zero);
+        if (screen == IntPtr.Zero) return false;
+        var mem = CreateCompatibleDC(screen);
+        var bmi = new BITMAPINFO { biSize = 40, biWidth = w, biHeight = -h, biPlanes = 1, biBitCount = 32 };
+        var dib = CreateDIBSection(mem, ref bmi, 0, out var bits, IntPtr.Zero, 0);
+        var old = SelectObject(mem, dib);
+        try
+        {
+            SetStretchBltMode(mem, 4);              // HALFTONE: smooth downscale
+            SetBrushOrgEx(mem, 0, 0, IntPtr.Zero);
+            if (!StretchBlt(mem, 0, 0, w, h, screen, b.X, b.Y, b.W, b.H, 0x00CC0020 | 0x40000000)) return false;   // SRCCOPY | CAPTUREBLT
+            var ci = new CURSORINFO { cbSize = Marshal.SizeOf<CURSORINFO>() };
+            if (GetCursorInfo(ref ci) && (ci.flags & 1) != 0 && GetIconInfo(ci.hCursor, out var ii))
+            {
+                var sx = (double)w / b.W; var sy = (double)h / b.H;
+                var x = (int)((ci.ptScreenPos.x - b.X - ii.xHotspot) * sx);
+                var y = (int)((ci.ptScreenPos.y - b.Y - ii.yHotspot) * sy);
+                DrawIconEx(mem, x, y, ci.hCursor, (int)(32 * sx * 1.4), (int)(32 * sy * 1.4), 0, IntPtr.Zero, 3);
+                if (ii.hbmMask != IntPtr.Zero) DeleteObject(ii.hbmMask);
+                if (ii.hbmColor != IntPtr.Zero) DeleteObject(ii.hbmColor);
+            }
+            GdiFlush();
+            Marshal.Copy(bits, dst, 0, w * h * 4);
+            return true;
+        }
+        finally
+        {
+            SelectObject(mem, old);
+            DeleteObject(dib);
+            DeleteDC(mem);
+            ReleaseDC(IntPtr.Zero, screen);
+        }
+    }
+
+    public byte[]? Screenshot()
+    {
+        var b = Bounds.W > 0 ? Bounds : Displays().First(d => d.main).r;
+        var keep = Bounds; Bounds = b;
+        var buf = new byte[b.W * b.H * 4];
+        var ok = Grab(buf, b.W, b.H);
+        Bounds = keep;
+        return ok ? Hooks.EncodePng?.Invoke(buf, b.W, b.H, b.W * 4) : null;
+    }
+
+    // MARK: P/Invoke
+
+    [StructLayout(LayoutKind.Sequential)] public struct RECT { public int left, top, right, bottom; }
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    struct MONITORINFOEX { public int cbSize; public RECT rcMonitor, rcWork; public uint dwFlags; [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string szDevice; }
+    delegate bool MonitorEnum(IntPtr h, IntPtr dc, ref RECT rc, IntPtr data);
+    [DllImport("user32.dll")] static extern bool EnumDisplayMonitors(IntPtr dc, IntPtr clip, MonitorEnum cb, IntPtr data);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern bool GetMonitorInfo(IntPtr h, ref MONITORINFOEX mi);
+    [StructLayout(LayoutKind.Sequential)] struct BITMAPINFO { public int biSize, biWidth, biHeight; public short biPlanes, biBitCount; public int biCompression, biSizeImage, biXPelsPerMeter, biYPelsPerMeter, biClrUsed, biClrImportant; }
+    [StructLayout(LayoutKind.Sequential)] struct POINT { public int x, y; }
+    [StructLayout(LayoutKind.Sequential)] struct CURSORINFO { public int cbSize, flags; public IntPtr hCursor; public POINT ptScreenPos; }
+    [StructLayout(LayoutKind.Sequential)] struct ICONINFO { public bool fIcon; public int xHotspot, yHotspot; public IntPtr hbmMask, hbmColor; }
+    [DllImport("user32.dll")] static extern IntPtr GetDC(IntPtr h);
+    [DllImport("user32.dll")] static extern int ReleaseDC(IntPtr h, IntPtr dc);
+    [DllImport("gdi32.dll")] static extern IntPtr CreateCompatibleDC(IntPtr dc);
+    [DllImport("gdi32.dll")] static extern bool DeleteDC(IntPtr dc);
+    [DllImport("gdi32.dll")] static extern IntPtr CreateDIBSection(IntPtr dc, ref BITMAPINFO bmi, uint usage, out IntPtr bits, IntPtr section, uint offset);
+    [DllImport("gdi32.dll")] static extern IntPtr SelectObject(IntPtr dc, IntPtr obj);
+    [DllImport("gdi32.dll")] static extern bool DeleteObject(IntPtr obj);
+    [DllImport("gdi32.dll")] static extern bool StretchBlt(IntPtr dst, int x, int y, int w, int h, IntPtr src, int sx, int sy, int sw, int sh, uint rop);
+    [DllImport("gdi32.dll")] static extern int SetStretchBltMode(IntPtr dc, int mode);
+    [DllImport("gdi32.dll")] static extern bool SetBrushOrgEx(IntPtr dc, int x, int y, IntPtr old);
+    [DllImport("gdi32.dll")] static extern bool GdiFlush();
+    [DllImport("user32.dll")] static extern bool GetCursorInfo(ref CURSORINFO ci);
+    [DllImport("user32.dll")] static extern bool GetIconInfo(IntPtr h, out ICONINFO ii);
+    [DllImport("user32.dll")] static extern bool DrawIconEx(IntPtr dc, int x, int y, IntPtr icon, int w, int h, int step, IntPtr brush, int flags);
+}
+
+/// Mouse and keyboard from the phone. The phone speaks Mac (⌘ for shortcuts): ⌘ becomes Ctrl here, ⌥ Alt.
+public static class Input
+{
+    static readonly object gate = new();
+    static bool leftDown, rightDown;
+    static DateTime lastClick = DateTime.MinValue;
+
+    public static (int x, int y) Cursor()
+    {
+        if (!Platform.Win) return (0, 0);
+        GetCursorPos(out var p);
+        return (p.x, p.y);
+    }
+
+    public static void Handle(JsonArray events)
+    {
+        if (!Platform.Win) return;
+        Task.Run(() =>
+        {
+            lock (gate)
+                foreach (var e in events)
+                    if (e is JsonObject o) try { One(o); } catch { }
+        });
+    }
+
+    static Rect Display => Screen.Shared.Bounds.W > 0 ? Screen.Shared.Bounds : Screen.Displays().First(d => d.main).r;
+
+    static (int, int) Clamp(int x, int y)
+    {
+        var d = Display;
+        return (Math.Clamp(x, d.X, d.X + d.W - 1), Math.Clamp(y, d.Y, d.Y + d.H - 1));
+    }
+
+    public static void BringPointerHome()
+    {
+        if (!Platform.Win) return;
+        var d = Display;
+        var (x, y) = Cursor();
+        if (x < d.X || y < d.Y || x >= d.X + d.W || y >= d.Y + d.H) SetCursorPos(d.X + d.W / 2, d.Y + d.H / 2);
+    }
+
+    static List<ushort> Mods(JsonObject e)
+    {
+        var r = new List<ushort>();
+        foreach (var m in e.Strs("mods"))
+            switch (m)
+            {
+                case "cmd": case "ctrl": if (!r.Contains(0x11)) r.Add(0x11); break;   // VK_CONTROL
+                case "opt": case "alt": r.Add(0x12); break;                           // VK_MENU
+                case "shift": r.Add(0x10); break;
+                case "win": r.Add(0x5B); break;                                       // VK_LWIN
+            }
+        return r;
+    }
+
+    static void One(JsonObject e)
+    {
+        var k = e.Str("k") ?? "";
+        switch (k)
+        {
+            case "move":
+            {
+                var d = Display;
+                var (x, y) = Clamp(d.X + (int)(d.W * (e.Dbl("x") ?? 0)), d.Y + (int)(d.H * (e.Dbl("y") ?? 0)));
+                SetCursorPos(x, y);
+                break;
+            }
+            case "moveBy":
+            {
+                var (cx, cy) = Cursor();
+                // the phone sends Mac points; a Windows display is usually denser, so scale by its DPI
+                var scale = Dpi() / 96.0;
+                var (x, y) = Clamp(cx + (int)Math.Round((e.Dbl("dx") ?? 0) * scale), cy + (int)Math.Round((e.Dbl("dy") ?? 0) * scale));
+                SetCursorPos(x, y);
+                break;
+            }
+            case "down":
+            case "up":
+            {
+                var right = e.Str("b") == "right";
+                var mods = Mods(e);
+                if (k == "down") { foreach (var m in mods) Key(m, true); }
+                if (k == "down")
+                {
+                    if ((DateTime.Now - lastClick).TotalMilliseconds > GetDoubleClickTime()) lastClick = DateTime.Now;
+                    if (right) rightDown = true; else leftDown = true;
+                }
+                else { if (right) rightDown = false; else leftDown = false; }
+                uint flag = right ? (k == "down" ? 0x0008u : 0x0010u) : (k == "down" ? 0x0002u : 0x0004u);
+                Mouse(flag, 0);
+                if (k == "up") { foreach (var m in Enumerable.Reverse(mods)) Key(m, false); }
+                break;
+            }
+            case "click":
+            {
+                var b = e.Str("b") == "right" ? "right" : "left";
+                var mods = e["mods"]?.DeepClone();
+                One(new JsonObject { ["k"] = "down", ["b"] = b, ["mods"] = mods });
+                One(new JsonObject { ["k"] = "up", ["b"] = b, ["mods"] = mods?.DeepClone() });
+                break;
+            }
+            case "scroll":
+            {
+                var dy = e.Dbl("dy") ?? 0; var dx = e.Dbl("dx") ?? 0;
+                if (Math.Abs(dy) >= 0.5) Mouse(0x0800, (int)Math.Round(dy * 2.4));          // MOUSEEVENTF_WHEEL
+                if (Math.Abs(dx) >= 0.5) Mouse(0x01000, (int)Math.Round(-dx * 2.4));        // MOUSEEVENTF_HWHEEL
+                break;
+            }
+            case "key":
+            {
+                var name = (e.Str("key") ?? "").ToLowerInvariant();
+                if (!Vk.TryGetValue(name, out var vk)) return;
+                var mods = Mods(e);
+                // ⌘← / ⌘→ mean Home / End on a Mac; ⌘⌫ deletes the line: translate the common ones
+                if (e.Strs("mods").Contains("cmd") && !e.Strs("mods").Contains("ctrl"))
+                {
+                    if (name == "left") { mods.Remove(0x11); vk = 0x24; }
+                    else if (name == "right") { mods.Remove(0x11); vk = 0x23; }
+                    else if (name == "q") { mods.Remove(0x11); mods.Add(0x12); vk = 0x73; }            // ⌘Q → Alt+F4
+                    else if (name == "space") { mods.Remove(0x11); vk = 0x5B; }                       // ⌘Space → Start
+                    else if (name == "tab") { mods.Remove(0x11); mods.Add(0x12); }                    // ⌘Tab → Alt+Tab
+                }
+                foreach (var m in mods) Key(m, true);
+                Key(vk, true); Key(vk, false);
+                foreach (var m in Enumerable.Reverse(mods)) Key(m, false);
+                break;
+            }
+            case "media":
+                Media(e.Str("key") ?? "");
+                break;
+            case "text":
+                foreach (var ch in e.Str("s") ?? "")
+                {
+                    if (ch == '\n') { Key(0x0D, true); Key(0x0D, false); continue; }
+                    Unicode(ch);
+                }
+                break;
+        }
+    }
+
+    static void Media(string key)
+    {
+        ushort? vk = key switch
+        {
+            "f7" => 0xB1, "f8" => 0xB3, "f9" => 0xB0, "f10" => 0xAD, "f11" => 0xAE, "f12" => 0xAF,
+            "f4" => 0x5B, "f3" => null, _ => null,
+        };
+        if (key == "f3") { Key(0x5B, true); Key(0x09, true); Key(0x09, false); Key(0x5B, false); return; }   // Task View
+        if (vk is ushort v) { Key(v, true); Key(v, false); }
+    }
+
+    static double Dpi()
+    {
+        try { return GetDpiForSystem(); } catch { return 96; }
+    }
+
+    static readonly Dictionary<string, ushort> Vk = Build();
+
+    static Dictionary<string, ushort> Build()
+    {
+        var m = new Dictionary<string, ushort>
+        {
+            ["return"] = 0x0D, ["enter"] = 0x0D, ["tab"] = 0x09, ["space"] = 0x20, ["delete"] = 0x08, ["backspace"] = 0x08,
+            ["escape"] = 0x1B, ["esc"] = 0x1B, ["forwarddelete"] = 0x2E, ["home"] = 0x24, ["end"] = 0x23, ["pageup"] = 0x21, ["pagedown"] = 0x22,
+            ["left"] = 0x25, ["up"] = 0x26, ["right"] = 0x27, ["down"] = 0x28, ["insert"] = 0x2D, ["printscreen"] = 0x2C,
+            ["volumeup"] = 0xAF, ["volumedown"] = 0xAE, ["mute"] = 0xAD, ["win"] = 0x5B, ["menu"] = 0x5D,
+            ["-"] = 0xBD, ["="] = 0xBB, ["["] = 0xDB, ["]"] = 0xDD, ["\\"] = 0xDC, [";"] = 0xBA, ["'"] = 0xDE, [","] = 0xBC,
+            ["."] = 0xBE, ["/"] = 0xBF, ["`"] = 0xC0,
+        };
+        for (var c = 'a'; c <= 'z'; c++) m[c.ToString()] = (ushort)char.ToUpper(c);
+        for (var c = '0'; c <= '9'; c++) m[c.ToString()] = c;
+        for (var i = 1; i <= 12; i++) m["f" + i] = (ushort)(0x70 + i - 1);
+        return m;
+    }
+
+    static readonly HashSet<ushort> Extended = new() { 0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x27, 0x28, 0x2D, 0x2E, 0x5B, 0x5D, 0xA3, 0xA5 };
+
+    static void Key(ushort vk, bool down)
+    {
+        var ki = new Platform.KEYBDINPUT { wVk = vk, wScan = (ushort)MapVirtualKey(vk, 0), dwFlags = (down ? 0u : 2u) | (Extended.Contains(vk) ? 1u : 0u) };
+        Platform.SendInput(1, new[] { new Platform.INPUT { type = 1, ki = ki } }, Marshal.SizeOf<Platform.INPUT>());
+    }
+
+    static void Unicode(char c)
+    {
+        var a = new Platform.INPUT { type = 1, ki = new Platform.KEYBDINPUT { wScan = c, dwFlags = 0x0004 } };
+        var b = new Platform.INPUT { type = 1, ki = new Platform.KEYBDINPUT { wScan = c, dwFlags = 0x0004 | 0x0002 } };
+        Platform.SendInput(2, new[] { a, b }, Marshal.SizeOf<Platform.INPUT>());
+    }
+
+    static void Mouse(uint flags, int data)
+    {
+        var i = new Platform.INPUT { type = 0, mi = new Platform.MOUSEINPUT { dwFlags = flags, mouseData = unchecked((uint)data) } };
+        Platform.SendInput(1, new[] { i }, Marshal.SizeOf<Platform.INPUT>());
+    }
+
+    [StructLayout(LayoutKind.Sequential)] struct POINT { public int x, y; }
+    [DllImport("user32.dll")] static extern bool GetCursorPos(out POINT p);
+    [DllImport("user32.dll")] static extern bool SetCursorPos(int x, int y);
+    [DllImport("user32.dll")] static extern uint GetDoubleClickTime();
+    [DllImport("user32.dll")] static extern uint MapVirtualKey(uint code, uint type);
+    [DllImport("user32.dll")] static extern uint GetDpiForSystem();
+}
+
+/// The desktop requests: screenStart/Stop, keyframe, displays, screenshot, running apps, launching, clipboard.
+public static class Ops
+{
+    static readonly HashSet<string> Names = new() { "screenStart", "screenStop", "keyframe", "displays", "screenshot", "runningApps", "activate", "launchables", "launch", "clipSync", "pasteOnMac" };
+
+    public static async Task<D?> Handle(string op, JsonObject a, Session s)
+    {
+        if (!Names.Contains(op)) return null;
+        if (RemoteServer.Shared.Mode != RemoteMode.Full)
+            throw new RemoteError("Remote desktop needs Full control. Turn it on in Triage › Settings › iPhone on the PC.");
+        switch (op)
+        {
+            case "displays":
+                return new D { ["displays"] = Screen.Displays().Select((d, i) => new D { ["id"] = i, ["name"] = d.name, ["w"] = d.r.W, ["h"] = d.r.H, ["main"] = d.main }).ToList(), ["current"] = Screen.Shared.DisplayIndex };
+            case "screenStart":
+            {
+                Screen.Shared.Start(a.Int("display"), a.Int("fps") ?? 30, a.Int("maxWidth") ?? 1600, a.Dbl("quality") ?? 0.55, a.Str("codec") ?? "jpeg", a.Int("bitrate") ?? 6_000_000);
+                RemoteServer.Shared.StartWatching(s);
+                Input.BringPointerHome();
+                var b = Screen.Shared.Bounds;
+                return new D { ["display"] = Screen.Shared.DisplayIndex, ["w"] = b.W, ["h"] = b.H, ["codec"] = Screen.Shared.Codec, ["input"] = true };
+            }
+            case "keyframe": Screen.Shared.RequestKeyframe(); return new D();
+            case "screenStop": RemoteServer.Shared.StopWatching(s); return new D();
+            case "screenshot":
+            {
+                var png = await Task.Run(Screen.Shared.Screenshot) ?? throw new RemoteError("Couldn't take a screenshot");
+                return new D { ["png"] = Convert.ToBase64String(png) };
+            }
+            case "runningApps": return new D { ["apps"] = Windows.Running() };
+            case "activate":
+                if (a.Int("pid") is int pid && Windows.Activate(pid)) return new D();
+                throw new RemoteError("That app quit");
+            case "launchables": return new D { ["apps"] = await Task.Run(Windows.Launchables) };
+            case "launch":
+            {
+                var p = a.Str("path");
+                if (p == null || !(p.EndsWith(".lnk", StringComparison.OrdinalIgnoreCase) || p.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) || p.StartsWith("shell:"))) throw new RemoteError("Not an app");
+                Platform.Open(p);
+                RemoteServer.Shared.Record(s.DeviceName, "Opened " + Path.GetFileNameWithoutExtension(p));
+                return new D();
+            }
+            case "clipSync":
+                s.ClipSync = a.Bool("on") ?? true;
+                RemoteServer.Shared.ClipboardWatchChanged();
+                return new D { ["text"] = Platform.ClipboardText() ?? "" };
+            case "pasteOnMac":
+            {
+                var t = a.Str("text");
+                if (string.IsNullOrEmpty(t)) throw new RemoteError("Nothing to paste");
+                ClipboardStore.Shared.CopyText(t);
+                await Task.Delay(80);
+                Input.Handle(new JsonArray(new JsonObject { ["k"] = "key", ["key"] = "v", ["mods"] = new JsonArray("cmd") }));
+                return new D();
+            }
+        }
+        return null;
+    }
+}
+
+/// Top-level windows people switch between, and the Start menu's apps.
+public static class Windows
+{
+    public static List<D> Running()
+    {
+        var r = new Dictionary<int, D>();
+        if (!Platform.Win) return new();
+        var fg = GetForegroundWindow();
+        GetWindowThreadProcessId(fg, out var fgPid);
+        EnumWindows((h, _) =>
+        {
+            if (!IsWindowVisible(h) || GetWindowTextLength(h) == 0 || GetWindow(h, 4) != IntPtr.Zero) return true;    // GW_OWNER
+            if ((GetWindowLong(h, -20) & 0x80) != 0) return true;                                                     // tool windows
+            GetWindowThreadProcessId(h, out var pid);
+            if (r.ContainsKey((int)pid) || pid == Environment.ProcessId) return true;
+            try
+            {
+                using var p = Process.GetProcessById((int)pid);
+                var name = p.MainModule?.FileVersionInfo.FileDescription;
+                if (string.IsNullOrWhiteSpace(name)) name = p.ProcessName;
+                if (p.ProcessName.Equals("ApplicationFrameHost", StringComparison.OrdinalIgnoreCase)) return true;
+                r[(int)pid] = new D { ["name"] = name, ["bundle"] = p.MainModule?.FileName ?? p.ProcessName, ["active"] = pid == fgPid, ["pid"] = (int)pid };
+            }
+            catch { }
+            return true;
+        }, IntPtr.Zero);
+        return r.Values.OrderBy(d => (string)d["name"]!).ToList();
+    }
+
+    public static bool Activate(int pid)
+    {
+        IntPtr found = IntPtr.Zero;
+        EnumWindows((h, _) =>
+        {
+            GetWindowThreadProcessId(h, out var p);
+            if (p == pid && IsWindowVisible(h) && GetWindowTextLength(h) > 0 && GetWindow(h, 4) == IntPtr.Zero) { found = h; return false; }
+            return true;
+        }, IntPtr.Zero);
+        if (found == IntPtr.Zero) return false;
+        if (IsIconic(found)) ShowWindow(found, 9);
+        // Windows only lets the foreground app hand the foreground away; a synthetic Alt tap counts as "the user did something"
+        keybd_event(0x12, 0, 0, UIntPtr.Zero);
+        keybd_event(0x12, 0, 2, UIntPtr.Zero);
+        return SetForegroundWindow(found);
+    }
+
+    public static List<D> Launchables()
+    {
+        var dirs = new[]
+        {
+            Environment.GetFolderPath(Environment.SpecialFolder.CommonStartMenu),
+            Environment.GetFolderPath(Environment.SpecialFolder.StartMenu),
+        };
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var o = new List<D>();
+        foreach (var d in dirs.Where(Directory.Exists))
+        {
+            foreach (var f in Directory.EnumerateFiles(d, "*.lnk", new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true }))
+            {
+                var n = Path.GetFileNameWithoutExtension(f);
+                var low = n.ToLowerInvariant();
+                if (low.Contains("uninstall") || low.Contains("readme") || low.Contains("help") || low.Contains("website") || !seen.Add(n)) continue;
+                o.Add(new D { ["name"] = n, ["path"] = f });
+            }
+        }
+        return o.OrderBy(x => (string)x["name"]!, StringComparer.OrdinalIgnoreCase).ToList();
+    }
+
+    delegate bool EnumProc(IntPtr h, IntPtr l);
+    [DllImport("user32.dll")] static extern bool EnumWindows(EnumProc cb, IntPtr l);
+    [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
+    [DllImport("user32.dll")] static extern bool IsIconic(IntPtr h);
+    [DllImport("user32.dll")] static extern int GetWindowTextLength(IntPtr h);
+    [DllImport("user32.dll")] static extern IntPtr GetWindow(IntPtr h, uint cmd);
+    [DllImport("user32.dll")] static extern int GetWindowLong(IntPtr h, int idx);
+    [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+    [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr h);
+    [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr h, int cmd);
+    [DllImport("user32.dll")] static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);
+}

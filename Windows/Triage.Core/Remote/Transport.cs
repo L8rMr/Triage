@@ -1,0 +1,159 @@
+using System.Net;
+using System.Net.Sockets;
+using System.Net.WebSockets;
+using System.Security.Cryptography;
+using System.Text;
+
+namespace Triage.Remote;
+
+/// One phone's pipe: WebSocket on the local network / router door, or length-prefixed frames over QUIC.
+public interface IPhoneLink
+{
+    string Peer { get; }
+    IPAddress? Address { get; }
+    bool Framed { get; }
+    Task<byte[]?> ReceiveAsync(CancellationToken ct);
+    Task SendAsync(byte[] data);
+    void Close();
+}
+
+/// A WebSocket the phone opened (NWProtocolWebSocket on iOS). We do the HTTP upgrade ourselves, no web server needed.
+public sealed class WebSocketLink : IPhoneLink
+{
+    readonly TcpClient tcp;
+    readonly WebSocket ws;
+    readonly SemaphoreSlim sendGate = new(1, 1);
+    public string Peer { get; }
+    public IPAddress? Address { get; }
+    public bool Framed => false;
+
+    WebSocketLink(TcpClient tcp, WebSocket ws)
+    {
+        this.tcp = tcp;
+        this.ws = ws;
+        var ep = tcp.Client.RemoteEndPoint as IPEndPoint;
+        Address = ep?.Address.IsIPv4MappedToIPv6 == true ? ep.Address.MapToIPv4() : ep?.Address;
+        Peer = ep == null ? "?" : $"{Address}:{ep.Port}";
+    }
+
+    public static async Task<WebSocketLink?> Accept(TcpClient tcp)
+    {
+        tcp.NoDelay = true;
+        var stream = tcp.GetStream();
+        stream.ReadTimeout = 10_000;
+        // read the HTTP request head
+        var head = new StringBuilder();
+        var buf = new byte[1];
+        while (head.Length < 8192)
+        {
+            var n = await stream.ReadAsync(buf.AsMemory(0, 1)).AsTask().WaitAsync(TimeSpan.FromSeconds(10));
+            if (n == 0) return null;
+            head.Append((char)buf[0]);
+            if (head.Length >= 4 && head.ToString(head.Length - 4, 4) == "\r\n\r\n") break;
+        }
+        var lines = head.ToString().Split("\r\n");
+        string? key = null;
+        foreach (var l in lines)
+        {
+            var i = l.IndexOf(':');
+            if (i > 0 && l[..i].Trim().Equals("Sec-WebSocket-Key", StringComparison.OrdinalIgnoreCase)) key = l[(i + 1)..].Trim();
+        }
+        if (key == null)
+        {
+            var no = Encoding.ASCII.GetBytes("HTTP/1.1 400 Bad Request\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
+            await stream.WriteAsync(no);
+            return null;
+        }
+        var accept = Convert.ToBase64String(SHA1.HashData(Encoding.ASCII.GetBytes(key + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11")));
+        var resp = "HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n" +
+                   $"Sec-WebSocket-Accept: {accept}\r\n\r\n";
+        await stream.WriteAsync(Encoding.ASCII.GetBytes(resp));
+        stream.ReadTimeout = Timeout.Infinite;
+        var ws = WebSocket.CreateFromStream(stream, new WebSocketCreationOptions { IsServer = true, KeepAliveInterval = TimeSpan.FromSeconds(20) });
+        return new WebSocketLink(tcp, ws);
+    }
+
+    public async Task<byte[]?> ReceiveAsync(CancellationToken ct)
+    {
+        var ms = new MemoryStream();
+        var buf = new byte[64 * 1024];
+        while (true)
+        {
+            WebSocketReceiveResult r;
+            try { r = await ws.ReceiveAsync(buf, ct); }
+            catch { return null; }
+            if (r.MessageType == WebSocketMessageType.Close) return null;
+            ms.Write(buf, 0, r.Count);
+            if (ms.Length > 16 << 20) return null;
+            if (r.EndOfMessage) return ms.ToArray();
+        }
+    }
+
+    public async Task SendAsync(byte[] data)
+    {
+        await sendGate.WaitAsync();
+        try { if (ws.State == WebSocketState.Open) await ws.SendAsync(data, WebSocketMessageType.Binary, true, CancellationToken.None); }
+        catch { }
+        finally { sendGate.Release(); }
+    }
+
+    public void Close()
+    {
+        try { ws.Abort(); } catch { }
+        try { tcp.Close(); } catch { }
+    }
+}
+
+/// 4-byte big-endian length, then the message (QUIC streams from the internet; same messages as the WebSocket).
+public sealed class FramedLink : IPhoneLink
+{
+    readonly Stream stream;
+    readonly Action closeAll;
+    readonly SemaphoreSlim sendGate = new(1, 1);
+    public string Peer { get; }
+    public IPAddress? Address { get; }
+    public bool Framed => true;
+
+    public FramedLink(Stream stream, IPEndPoint? remote, Action closeAll)
+    {
+        this.stream = stream;
+        this.closeAll = closeAll;
+        Address = remote?.Address.IsIPv4MappedToIPv6 == true ? remote.Address.MapToIPv4() : remote?.Address;
+        Peer = remote == null ? "?" : $"{Address}:{remote.Port}";
+    }
+
+    public async Task<byte[]?> ReceiveAsync(CancellationToken ct)
+    {
+        try
+        {
+            var len = new byte[4];
+            await stream.ReadExactlyAsync(len, ct);
+            var n = (len[0] << 24) | (len[1] << 16) | (len[2] << 8) | len[3];
+            if (n < 0 || n > 16 << 20) return null;
+            var body = new byte[n];
+            await stream.ReadExactlyAsync(body, ct);
+            return body;
+        }
+        catch { return null; }
+    }
+
+    public async Task SendAsync(byte[] data)
+    {
+        await sendGate.WaitAsync();
+        try
+        {
+            var len = new byte[] { (byte)(data.Length >> 24), (byte)(data.Length >> 16), (byte)(data.Length >> 8), (byte)data.Length };
+            await stream.WriteAsync(len);
+            await stream.WriteAsync(data);
+            await stream.FlushAsync();
+        }
+        catch { }
+        finally { sendGate.Release(); }
+    }
+
+    public void Close()
+    {
+        try { stream.Dispose(); } catch { }
+        try { closeAll(); } catch { }
+    }
+}

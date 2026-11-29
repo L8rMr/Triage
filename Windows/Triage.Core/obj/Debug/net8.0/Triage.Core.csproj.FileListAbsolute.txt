@@ -1,0 +1,12 @@
+/home/claude/triage/Windows/Triage.Core/obj/Debug/net8.0/Triage.Core.GeneratedMSBuildEditorConfig.editorconfig
+/home/claude/triage/Windows/Triage.Core/obj/Debug/net8.0/Triage.Core.AssemblyInfoInputs.cache
+/home/claude/triage/Windows/Triage.Core/obj/Debug/net8.0/Triage.Core.AssemblyInfo.cs
+/home/claude/triage/Windows/Triage.Core/obj/Debug/net8.0/Triage.Core.csproj.CoreCompileInputs.cache
+/home/claude/triage/Windows/Triage.Core/obj/Debug/net8.0/Triage.Core.sourcelink.json
+/home/claude/triage/Windows/Triage.Core/bin/Debug/net8.0/Triage.Core.deps.json
+/home/claude/triage/Windows/Triage.Core/bin/Debug/net8.0/Triage.Core.dll
+/home/claude/triage/Windows/Triage.Core/bin/Debug/net8.0/Triage.Core.pdb
+/home/claude/triage/Windows/Triage.Core/obj/Debug/net8.0/Triage.Core.dll
+/home/claude/triage/Windows/Triage.Core/obj/Debug/net8.0/refint/Triage.Core.dll
+/home/claude/triage/Windows/Triage.Core/obj/Debug/net8.0/Triage.Core.pdb
+/home/claude/triage/Windows/Triage.Core/obj/Debug/net8.0/ref/Triage.Core.dll

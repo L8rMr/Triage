@@ -1,0 +1,149 @@
+using System.Runtime.InteropServices;
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+
+namespace Triage;
+
+/// Where Triage keeps its things: %APPDATA%\Triage on Windows (~/.config/Triage elsewhere, for tests).
+public static class Store
+{
+    public static string Dir
+    {
+        get
+        {
+            var root = Environment.GetEnvironmentVariable("TRIAGE_HOME");
+            if (string.IsNullOrEmpty(root))
+                root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Triage");
+            Directory.CreateDirectory(root);
+            return root;
+        }
+    }
+
+    public static string PathOf(string name) => System.IO.Path.Combine(Dir, name);
+
+    public static T? Load<T>(string name)
+    {
+        try
+        {
+            var p = PathOf(name);
+            if (!File.Exists(p)) return default;
+            return JsonSerializer.Deserialize<T>(File.ReadAllText(p), Json.Options);
+        }
+        catch { return default; }
+    }
+
+    public static void Save<T>(string name, T value)
+    {
+        try
+        {
+            var p = PathOf(name);
+            var tmp = p + ".tmp";
+            File.WriteAllText(tmp, JsonSerializer.Serialize(value, Json.Options));
+            File.Move(tmp, p, true);
+        }
+        catch { }
+    }
+
+    // MARK: Settings (UserDefaults)
+
+    static readonly object gate = new();
+    static JsonObject? settings;
+
+    static JsonObject S
+    {
+        get
+        {
+            lock (gate)
+            {
+                if (settings != null) return settings;
+                try { settings = JsonNode.Parse(File.ReadAllText(PathOf("settings.json"))) as JsonObject; } catch { }
+                return settings ??= new JsonObject();
+            }
+        }
+    }
+
+    static void Flush()
+    {
+        lock (gate)
+        {
+            try { File.WriteAllText(PathOf("settings.json"), S.ToJsonString(Json.Options)); } catch { }
+        }
+    }
+
+    public static string? Str(string key) { lock (gate) return S[key]?.GetValue<string>(); }
+    public static bool Bool(string key, bool def = false) { lock (gate) { try { return S[key]?.GetValue<bool>() ?? def; } catch { return def; } } }
+    public static double Dbl(string key, double def) { lock (gate) { try { return S[key]?.GetValue<double>() ?? def; } catch { return def; } } }
+    public static void Set(string key, string? v) { lock (gate) S[key] = v; Flush(); }
+    public static void Set(string key, bool v) { lock (gate) S[key] = v; Flush(); }
+    public static void Set(string key, double v) { lock (gate) S[key] = v; Flush(); }
+
+    public static event Action<string>? Changed;
+    public static void Notify(string key) => Changed?.Invoke(key);
+}
+
+/// Secrets (pairing keys): encrypted for this Windows user with DPAPI, one small file each.
+public static class Secrets
+{
+    static string FileFor(string account)
+    {
+        var dir = Path.Combine(Store.Dir, "keys");
+        Directory.CreateDirectory(dir);
+        var safe = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(account)))[..32];
+        return Path.Combine(dir, safe + ".key");
+    }
+
+    public static void Set(string account, byte[] secret)
+    {
+        try { File.WriteAllBytes(FileFor(account), Protect(secret)); } catch { }
+    }
+
+    public static byte[]? Get(string account)
+    {
+        try
+        {
+            var f = FileFor(account);
+            return File.Exists(f) ? Unprotect(File.ReadAllBytes(f)) : null;
+        }
+        catch { return null; }
+    }
+
+    public static void Delete(string account)
+    {
+        try { File.Delete(FileFor(account)); } catch { }
+    }
+
+    // DPAPI on Windows; elsewhere (tests) the bytes are stored as is.
+    static byte[] Protect(byte[] d) => OperatingSystem.IsWindows() ? Dpapi.Run(d, true) : d;
+    static byte[] Unprotect(byte[] d) => OperatingSystem.IsWindows() ? Dpapi.Run(d, false) : d;
+
+    static class Dpapi
+    {
+        [StructLayout(LayoutKind.Sequential)]
+        struct Blob { public int cb; public IntPtr pb; }
+
+        [DllImport("crypt32.dll", SetLastError = true)]
+        static extern bool CryptProtectData(ref Blob dataIn, string? desc, IntPtr entropy, IntPtr reserved, IntPtr prompt, int flags, ref Blob dataOut);
+        [DllImport("crypt32.dll", SetLastError = true)]
+        static extern bool CryptUnprotectData(ref Blob dataIn, IntPtr desc, IntPtr entropy, IntPtr reserved, IntPtr prompt, int flags, ref Blob dataOut);
+        [DllImport("kernel32.dll")] static extern IntPtr LocalFree(IntPtr p);
+
+        public static byte[] Run(byte[] data, bool protect)
+        {
+            var h = GCHandle.Alloc(data, GCHandleType.Pinned);
+            try
+            {
+                var input = new Blob { cb = data.Length, pb = h.AddrOfPinnedObject() };
+                var output = new Blob();
+                var ok = protect ? CryptProtectData(ref input, "Triage", IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, 1, ref output)
+                                 : CryptUnprotectData(ref input, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, 1, ref output);
+                if (!ok) throw new InvalidOperationException("DPAPI failed");
+                var r = new byte[output.cb];
+                Marshal.Copy(output.pb, r, 0, output.cb);
+                LocalFree(output.pb);
+                return r;
+            }
+            finally { h.Free(); }
+        }
+    }
+}
