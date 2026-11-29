@@ -209,7 +209,7 @@ struct HeartScreen: View {
                         awakeBusy = false
                     }
                 })) {
-                    Label("Keep \(link.macName) awake", systemImage: "cup.and.saucer.fill")
+                    Label("Keep \(link.macName) reachable", systemImage: "antenna.radiowaves.left.and.right")
                 }
                 .disabled(awakeBusy)
                 .padding(16)

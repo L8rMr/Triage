@@ -149,6 +149,7 @@ final class RemoteServer: ObservableObject {
             port = l?.port?.rawValue ?? 0
             status = statusLine
             CloudPresence.shared.openDoors()        // the router's doors, iCloud or not
+            if UserDefaults.standard.bool(forKey: "remote.keepAwake") { setKeepAwake(true, by: nil) }   // stay reachable again
         case .failed(let e):
             listening = false
             status = "Stopped: \(e.localizedDescription). Retrying…"
@@ -417,18 +418,19 @@ final class RemoteServer: ObservableObject {
     /// Survives restarts and app updates: the Mac stays awake until someone turns it off.
     func setKeepAwake(_ on: Bool, by device: String?) {
         UserDefaults.standard.set(on, forKey: "remote.keepAwake")
+        if on && mode == .off { return }        // remembered; applies when iPhone access is turned on
         guard on != keepAwake else { return }
         if on {
             let r = IOPMAssertionCreateWithName(kIOPMAssertionTypePreventUserIdleSystemSleep as CFString,
                                                 IOPMAssertionLevel(kIOPMAssertionLevelOn),
-                                                "Triage: kept awake from iPhone" as CFString, &assertion)
+                                                "Triage: stay reachable for your iPhone" as CFString, &assertion)
             keepAwake = r == kIOReturnSuccess
         } else {
             IOPMAssertionRelease(assertion)
             assertion = 0
             keepAwake = false
         }
-        if let device { record(device, on ? "Kept the Mac awake" : "Let the Mac sleep again") }
+        if let device { record(device, on ? "Stay reachable: on (the Mac won't sleep)" : "Stay reachable: off (the Mac can sleep)") }
     }
 
     // MARK: Activity log + storage

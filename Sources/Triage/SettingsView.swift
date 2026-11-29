@@ -342,7 +342,10 @@ private struct IPhonePage: View {
                     ?? "Home Wi-Fi only until your router opens a door: turn on UPnP or NAT-PMP in its settings.") {
                 Text(cloud.status).font(.ui(size: 12)).foregroundStyle(.secondary).multilineTextAlignment(.trailing).frame(maxWidth: 360, alignment: .trailing)
             }
-            Row(title: "Status", hint: remote.keepAwake ? "Kept awake from the iPhone" : nil) {
+            if remote.mode != .off { Row(title: "Stay reachable", hint: "This Mac never goes to sleep while iPhone access is on, so your iPhone can always get in. The screen still turns off. A MacBook with its lid closed sleeps anyway unless it's plugged in with a display attached.") {
+                Toggle("", isOn: Binding(get: { remote.keepAwake }, set: { remote.setKeepAwake($0, by: "This Mac") })).labelsHidden().toggleStyle(.switch)
+            } }
+            Row(title: "Status", hint: nil) {
                 HStack(spacing: 6) {
                     Circle().fill(remote.listening ? (remote.connected.isEmpty ? Color.orange : Color.green) : Color.secondary).frame(width: 8, height: 8)
                     Text(remote.status).font(.ui(size: 12)).foregroundStyle(.secondary)

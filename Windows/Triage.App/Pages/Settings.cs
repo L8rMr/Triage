@@ -242,8 +242,10 @@ public sealed class SettingsPage : PageBase
             : v6.Count > 0 ? $"Through IPv6 ({v6[0]}), if your router allows incoming connections. For a sure thing, turn on UPnP in your router's settings."
             : "Home Wi-Fi only for now: your router didn't open a door. Turn on UPnP (or NAT-PMP) in its settings, then reopen Triage.";
         rows.Add(Row("From anywhere", away, Ui.T(door is var (_, p2) ? $"port {p2}" : "", 11, color: Look.Secondary, mono: true)));
+        rows.Add(Row("Stay reachable", "This PC never goes to sleep while iPhone access is on, so your iPhone can always get in. The screen still turns off. Also on your iPhone.",
+            Switch(Store.Bool("remote.keepAwake"), on => { r.SetKeepAwake(on, "This PC"); Render(); })));
         rows.Add(Row("iCloud (optional)", cloud.PublicAddress != null ? $"{cloud.Status} · internet address {cloud.PublicAddress}" : cloud.Status, signIn));
-        rows.Add(Row("Status", r.KeepAwake ? $"{r.Status} · kept awake from the iPhone" : r.Status, Ui.T(r.Listening ? $"port {r.Port}" : "", 11, color: Look.Secondary, mono: true)));
+        rows.Add(Row("Status", r.KeepAwake ? $"{r.Status} · staying reachable" : r.Status, Ui.T(r.Listening ? $"port {r.Port}" : "", 11, color: Look.Secondary, mono: true)));
         rows.Add(Row("This PC is called", "Your iPhone shows this name, with a Windows badge, in its list of computers", Ui.T(RemoteServer.ComputerName, 13, FontWeights.SemiBold)));
         var ips = Bonjour.LanAddresses().Select(a => a.ToString()).ToList();
         rows.Add(Row("This PC's address", "Not in your iPhone's list? Tap “Not listed? Type its address” there and enter this.",

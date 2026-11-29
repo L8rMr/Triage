@@ -114,6 +114,7 @@ public sealed class RemoteServer
             Cloud.QuicDoor.Shared.Start();
             Cloud.PortMap.Udp.Start(Cloud.Ports.Quic);
             Cloud.PortMap.Tcp.Start(Port);
+            if (Store.Bool("remote.keepAwake")) SetKeepAwake(true, null);      // stay reachable again once access is back on
         }
         catch (Exception e)
         {
@@ -386,9 +387,10 @@ public sealed class RemoteServer
     public void SetKeepAwake(bool on, string? device)
     {
         Store.Set("remote.keepAwake", on);
+        if (on && Mode == RemoteMode.Off) return;          // remembered; applies when iPhone access is turned on
         if (on == KeepAwake) return;
         KeepAwake = Platform.KeepSystemAwake(on);
-        if (device != null) Record(device, on ? "Kept the PC awake" : "Let the PC sleep again");
+        if (device != null) Record(device, on ? "Stay reachable: on (the PC won't sleep)" : "Stay reachable: off (the PC can sleep)");
         Changed?.Invoke();
     }
 
