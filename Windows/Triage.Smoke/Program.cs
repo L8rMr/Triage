@@ -113,7 +113,15 @@ if (OperatingSystem.IsWindows())
         var bgra = new byte[640 * 360 * 4];
         new Random(1).NextBytes(bgra);
         var frames = new List<byte[]>();
-        for (var i = 0; i < 5; i++) frames.AddRange(enc.Encode(bgra, 640 * 4, i == 0));
+        var firstOut = -1;
+        for (var i = 0; i < 40; i++)
+        {
+            bgra[(i * 997) % bgra.Length] ^= 0xFF;
+            var got = enc.Encode(bgra, 640 * 4, i == 0).ToList();
+            if (got.Count > 0 && firstOut < 0) firstOut = i;
+            frames.AddRange(got);
+        }
+        Console.WriteLine($"h264: first output after frame {firstOut}");
         Console.WriteLine($"h264: {frames.Count} frames, first {(frames.Count > 0 ? $"{(char)frames[0][0]} key={frames[0][2]} sets={frames[0][3]} {frames[0].Length}B" : "none")}");
         if (frames.Count == 0 || frames[0][0] != 0x56 || frames[0][2] != 1) failures++;
     }
