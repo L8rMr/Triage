@@ -21,6 +21,7 @@ struct TriageRemoteApp: App {
             }
             .id(theme.activeID)                       // repaint everything when the theme changes
             .environmentObject(link)
+            .environmentObject(browser)
             .preferredColorScheme(theme.palette.scheme)
             .tint(theme.palette.accent)
             .fontDesign(theme.palette.mono ? .monospaced : .default)
@@ -171,9 +172,9 @@ private struct MacHeader: View {
     @EnvironmentObject var link: MacLink
     var body: some View {
         HStack(spacing: 10) {
-            Image(systemName: "laptopcomputer").foregroundStyle(Color.phosphor)
+            Image(systemName: W.symbol).foregroundStyle(Color.phosphor)
             VStack(alignment: .leading, spacing: 1) {
-                Text(link.macName).font(.subheadline.weight(.semibold)).foregroundStyle(.primary)
+                ComputerMenu().foregroundStyle(.primary)
                 if let v = link.vitals {
                     Text("\(Int(v.bpm)) bpm · \(v.status ?? "")").font(.caption.monospacedDigit()).foregroundStyle(Color.pulse(v.bpm))
                 }

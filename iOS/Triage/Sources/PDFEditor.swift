@@ -29,7 +29,7 @@ struct PDFEditorScreen: View {
                 Button { pickingMac = true } label: { Label("Open a PDF on \(link.macName)", systemImage: "laptopcomputer") }
                 Button { pickingPhone = true } label: { Label("Open a PDF on this iPhone", systemImage: "iphone") }
             } footer: {
-                Text("Draw, highlight, add text, sign, insert pictures, redact, fill forms and rearrange pages. Save back to the Mac or share it.")
+                Text("Draw, highlight, add text, sign, insert pictures, redact, fill forms and rearrange pages. Save back to the \(W.mac) or share it.")
             }
             if !recent.isEmpty {
                 Section("Recent on \(link.macName)") {
@@ -41,7 +41,7 @@ struct PDFEditorScreen: View {
         }
         .listStyle(.insetGrouped)
         .navigationTitle("PDF Editor")
-        .helpTip("Open a PDF from the Mac or the iPhone. ✏️ draws, T adds text, ✍️ signs, 🖼 adds a picture, ■ blacks out, the eraser removes marks, ▦ rearranges pages. Select text to highlight or redact it.")
+        .helpTip("Open a PDF from the \(W.mac) or the iPhone. ✏️ draws, T adds text, ✍️ signs, 🖼 adds a picture, ■ blacks out, the eraser removes marks, ▦ rearranges pages. Select text to highlight or redact it.")
         .overlay {
             if let loading {
                 VStack(spacing: 10) { ProgressView(); Text(loading).font(.footnote.weight(.semibold)) }
@@ -568,7 +568,7 @@ struct PDFEditView: View {
             .confirmationDialog("Save to \(link.macName)", isPresented: $askSave, titleVisibility: .visible) {
                 Button("Replace the original") { Task { await saveMac(replace: true) } }
                 Button("Save as a copy") { Task { await saveMac(replace: false) } }
-            } message: { Text("Replacing moves the original to the Trash on the Mac, so you can get it back.") }
+            } message: { Text("Replacing moves the original to the \(W.trash) on the \(W.mac), so you can get it back.") }
             .confirmationDialog("Leave without saving?", isPresented: $confirmLeave, titleVisibility: .visible) {
                 Button("Discard changes", role: .destructive) { dismiss() }
             }
@@ -594,7 +594,7 @@ struct PDFEditView: View {
                 Button { exportShare() } label: { Label("Share or save to iPhone", systemImage: "square.and.arrow.up") }
                 if let p = source.macPath, link.canEdit {
                     Button { Task { _ = try? await link.call("open", ["path": p]); flash($toast, "Opened on \(link.macName)") } } label: {
-                        Label("Edit existing words on the Mac", systemImage: "character.cursor.ibeam")
+                        Label("Edit existing words on the \(W.mac)", systemImage: "character.cursor.ibeam")
                     }
                 }
             } label: { Text("Save").fontWeight(.semibold) }

@@ -50,8 +50,9 @@ struct HomeScreen: View {
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         .background(Color.glass900)
         .navigationTitle("Home")
-        .helpTip("Your Mac at a glance: heart rate (how hard it's working), storage, memory and battery. Tap a tile for details. Amber “last reading” means you're offline and these numbers are old.")
+        .helpTip("Your \(W.mac) at a glance: heart rate (how hard it's working), storage, memory and battery. Tap a tile for details. Amber “last reading” means you're offline and these numbers are old.")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar { ToolbarItem(placement: .topBarLeading) { ComputerMenu() } }
         .task {
             while !Task.isCancelled {
                 if let d = try? await link.call("glance"), let g: Glance = decode(d) { glance = g }
@@ -208,7 +209,7 @@ struct HomeScreen: View {
     }
 
     private func macTile(_ g: Glance) -> some View {
-        tile("Your Mac", "laptopcomputer", tint: .phosphor) {
+        tile("Your \(W.mac)", W.symbol, tint: .phosphor) {
             if let s = g.setup {
                 let c = Calendar.current.dateComponents([.year, .month], from: Date(timeIntervalSince1970: s), to: Date())
                 Text("\(c.year ?? 0)y \(c.month ?? 0)m old").font(.system(size: 30, weight: .bold, design: .monospaced))
@@ -233,7 +234,7 @@ struct HomeScreen: View {
                 HStack { Text(a.name == "VitalOS" ? "Triage" : a.name).font(.caption); Spacer(); Text("\(Int(a.share * 100))%").font(.caption.monospacedDigit()).foregroundStyle(.secondary) }
             }
             if let sys = g.hungry.first(where: { $0.system == true }) {
-                Text("macOS itself (indexing, updates, backups) led \(Int(sys.share * 100))% of the time").font(.caption2).foregroundStyle(.secondary)
+                Text("\(W.os) itself (indexing, updates, backups) led \(Int(sys.share * 100))% of the time").font(.caption2).foregroundStyle(.secondary)
             }
         }
     }

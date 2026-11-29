@@ -48,7 +48,7 @@ public sealed class PdfEditorPage : PageBase
     {
         AllowDrop = true;
         Drop += (_, e) => { if (e.Data.GetData(DataFormats.FileDrop) is string[] f && f.FirstOrDefault(x => x.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase)) is string p) Open(p); };
-        PdfSharp.Fonts.GlobalFontSettings.UseWindowsFontsUnderWindows = true;
+        WinFonts.Install();
     }
 
     public override void Reopen(string route)
@@ -703,4 +703,45 @@ public static class SignaturePad
         w.ShowDialog();
         return result;
     }
+}
+
+/// PDFsharp needs to be told where fonts live: Windows' own Fonts folder.
+public sealed class WinFonts : PdfSharp.Fonts.IFontResolver
+{
+    static bool installed;
+    public static void Install()
+    {
+        if (installed) return;
+        installed = true;
+        try { PdfSharp.Fonts.GlobalFontSettings.FontResolver = new WinFonts(); } catch { }
+    }
+
+    static readonly Dictionary<string, string[]> Files = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["Arial"] = new[] { "arial", "arialbd", "ariali", "arialbi" }, ["Helvetica"] = new[] { "arial", "arialbd", "ariali", "arialbi" },
+        ["Times New Roman"] = new[] { "times", "timesbd", "timesi", "timesbi" }, ["Calibri"] = new[] { "calibri", "calibrib", "calibrii", "calibriz" },
+        ["Segoe UI"] = new[] { "segoeui", "segoeuib", "segoeuii", "segoeuiz" }, ["Georgia"] = new[] { "georgia", "georgiab", "georgiai", "georgiaz" },
+        ["Courier New"] = new[] { "cour", "courbd", "couri", "courbi" }, ["Verdana"] = new[] { "verdana", "verdanab", "verdanai", "verdanaz" },
+        ["Tahoma"] = new[] { "tahoma", "tahomabd", "tahoma", "tahomabd" }, ["Cambria"] = new[] { "cambria", "cambriab", "cambriai", "cambriaz" },
+    };
+
+    static string Dir => Environment.GetFolderPath(Environment.SpecialFolder.Fonts);
+
+    public PdfSharp.Fonts.FontResolverInfo? ResolveTypeface(string familyName, bool bold, bool italic)
+    {
+        var i = (bold ? 1 : 0) + (italic ? 2 : 0);
+        string? file = null;
+        if (Files.TryGetValue(familyName, out var names)) file = names[i];
+        else
+        {
+            var squashed = familyName.Replace(" ", "").ToLowerInvariant();
+            var hit = Directory.EnumerateFiles(Dir, "*.ttf").FirstOrDefault(f => System.IO.Path.GetFileNameWithoutExtension(f).ToLowerInvariant().StartsWith(squashed));
+            if (hit != null) file = System.IO.Path.GetFileNameWithoutExtension(hit);
+        }
+        file ??= Files["Arial"][i];
+        if (!File.Exists(System.IO.Path.Combine(Dir, file + ".ttf"))) file = "arial";
+        return new PdfSharp.Fonts.FontResolverInfo(file);
+    }
+
+    public byte[]? GetFont(string faceName) => File.ReadAllBytes(System.IO.Path.Combine(Dir, faceName + ".ttf"));
 }

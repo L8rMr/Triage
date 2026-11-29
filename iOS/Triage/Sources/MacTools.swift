@@ -353,18 +353,18 @@ struct DuplicatesScreen: View {
         }
         .listStyle(.insetGrouped)
         .navigationTitle("Duplicate Finder")
-        .helpTip("Finds files whose contents are identical, byte for byte. One copy of each always stays; the rest go to the Trash.")
+        .helpTip("Finds files whose contents are identical, byte for byte. One copy of each always stays; the rest go to the \(W.trash).")
         .safeAreaInset(edge: .bottom) {
             if link.canEdit && !marked.isEmpty && !running {
                 Button { confirm = true } label: {
-                    Text("Move \(marked.count) copies (\(Fmt.bytes(markedBytes))) to the Trash").font(.headline).frame(maxWidth: .infinity).padding(.vertical, 6)
+                    Text("Move \(marked.count) copies (\(Fmt.bytes(markedBytes))) to the \(W.trash)").font(.headline).frame(maxWidth: .infinity).padding(.vertical, 6)
                 }
                 .buttonStyle(.borderedProminent).tint(.coral).padding()
             }
         }
-        .confirmationDialog("Move \(marked.count) duplicate copies to the Trash?", isPresented: $confirm, titleVisibility: .visible) {
-            Button("Move to Trash", role: .destructive) { Task { await trash() } }
-        } message: { Text("One copy of every file stays. You can put them back from the Trash on the Mac.") }
+        .confirmationDialog("Move \(marked.count) duplicate copies to the \(W.trash)?", isPresented: $confirm, titleVisibility: .visible) {
+            Button("Move to \(W.trash)", role: .destructive) { Task { await trash() } }
+        } message: { Text("One copy of every file stays. You can put them back from the \(W.trash) on the \(W.mac).") }
         .sheet(isPresented: $choosing) { FolderChooser(title: "Look in") { root = $0 } }
         .toolChrome(error: $error, toast: $toast)
         .task { await state() }
@@ -409,7 +409,7 @@ struct DuplicatesScreen: View {
             let done = (d["trashed"] as? [String]) ?? []
             groups = groups.map { $0.filter { !done.contains($0.path) } }.filter { $0.count > 1 }
             marked.subtract(done)
-            flash($toast, "Moved \(done.count) to the Trash")
+            flash($toast, "Moved \(done.count) to the \(W.trash)")
         } catch { self.error = error.localizedDescription }
     }
 }
@@ -489,13 +489,13 @@ struct ForgottenScreen: View {
         .safeAreaInset(edge: .bottom) {
             if link.canEdit && !picks.isEmpty {
                 Button { confirm = true } label: {
-                    Text("Move \(picks.count) to the Trash").font(.headline).frame(maxWidth: .infinity).padding(.vertical, 6)
+                    Text("Move \(picks.count) to the \(W.trash)").font(.headline).frame(maxWidth: .infinity).padding(.vertical, 6)
                 }
                 .buttonStyle(.borderedProminent).tint(.coral).padding()
             }
         }
-        .confirmationDialog("Move \(picks.count) files to the Trash?", isPresented: $confirm, titleVisibility: .visible) {
-            Button("Move to Trash", role: .destructive) { Task { await trash() } }
+        .confirmationDialog("Move \(picks.count) files to the \(W.trash)?", isPresented: $confirm, titleVisibility: .visible) {
+            Button("Move to \(W.trash)", role: .destructive) { Task { await trash() } }
         }
         .toolChrome(error: $error, toast: $toast)
     }
@@ -519,7 +519,7 @@ struct ForgottenScreen: View {
             let done = Set((d["trashed"] as? [String]) ?? [])
             items.removeAll { done.contains($0.path) }
             picks.subtract(done)
-            flash($toast, "Moved \(done.count) to the Trash")
+            flash($toast, "Moved \(done.count) to the \(W.trash)")
         } catch { self.error = error.localizedDescription }
     }
 }
@@ -570,7 +570,7 @@ struct UninstallerScreen: View {
         }
         .listStyle(.insetGrouped)
         .navigationTitle("App Uninstaller")
-        .helpTip("Swipe an app to uninstall it along with the settings and caches it left behind. Everything goes to the Trash.")
+        .helpTip("Swipe an app to uninstall it along with the settings and caches it left behind. Everything goes to the \(W.trash).")
         .searchable(text: $query, prompt: "Find an app")
         .toolbar {
             Menu {
@@ -581,7 +581,7 @@ struct UninstallerScreen: View {
                             titleVisibility: .visible, presenting: removing) { a in
             Button("Uninstall \(a.name)", role: .destructive) { Task { await remove(a) } }
         } message: { a in
-            Text("The app (\(Fmt.bytes(a.size))) and \(a.leftovers) leftover item\(a.leftovers == 1 ? "" : "s") (\(Fmt.bytes(a.leftoverBytes))) go to the Trash. Undo is on the Mac.")
+            Text("The app (\(Fmt.bytes(a.size))) and \(a.leftovers) leftover item\(a.leftovers == 1 ? "" : "s") (\(Fmt.bytes(a.leftoverBytes))) go to the \(W.trash). Undo is on the \(W.mac).")
         }
         .toolChrome(error: $error, toast: $toast)
         .task { await poll() }
@@ -603,7 +603,7 @@ struct UninstallerScreen: View {
         do {
             _ = try await link.call("uninstallApp", ["path": a.path, "confirm": "REMOVE"])
             apps.removeAll { $0.path == a.path }
-            flash($toast, "\(a.name) is in the Trash")
+            flash($toast, "\(a.name) is in the \(W.trash)")
         } catch { self.error = error.localizedDescription }
     }
 }
@@ -723,7 +723,7 @@ struct NetworkScreen: View {
 
     var body: some View {
         List {
-            if !available { Text("This Mac doesn't have nettop, so per-app traffic isn't available.").foregroundStyle(.secondary) }
+            if !available { Text("This \(W.mac) doesn't have nettop, so per-app traffic isn't available.").foregroundStyle(.secondary) }
             let peak = max(apps.map { $0.down + $0.up }.max() ?? 1, 1)
             ForEach(apps) { a in
                 VStack(alignment: .leading, spacing: 5) {
@@ -779,7 +779,7 @@ struct PortsScreen: View {
                         Text(":\(l.port)").font(.headline.monospacedDigit()).frame(minWidth: 64, alignment: .leading)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(l.app).font(.subheadline.weight(.semibold))
-                            Text(l.local ? "This Mac only" : "Open to the network (\(l.host))").font(.caption)
+                            Text(l.local ? "This \(W.mac) only" : "Open to the network (\(l.host))").font(.caption)
                                 .foregroundStyle(l.local ? Color.secondary : Color.amber)
                         }
                         Spacer()
@@ -815,7 +815,7 @@ struct PortsScreen: View {
         }
         .listStyle(.insetGrouped)
         .navigationTitle("Servers & Ports")
-        .helpTip("Things listening for connections on the Mac (dev servers, databases) and Docker containers. Swipe to stop one.")
+        .helpTip("Things listening for connections on the \(W.mac) (dev servers, databases) and Docker containers. Swipe to stop one.")
         .confirmationDialog("Stop \(stopping?.app ?? "") on port \(stopping?.port ?? 0)?", isPresented: Binding(get: { stopping != nil }, set: { if !$0 { stopping = nil } }),
                             titleVisibility: .visible, presenting: stopping) { l in
             Button("Stop", role: .destructive) { Task { await kill(l) } }
@@ -897,7 +897,7 @@ struct HistoryScreen: View {
         }
         .listStyle(.insetGrouped)
         .navigationTitle("Health History")
-        .helpTip("Your Mac's heart rate (how hard it's working) over days, with the busiest moment and what caused it.")
+        .helpTip("Your \(W.mac)'s heart rate (how hard it's working) over days, with the busiest moment and what caused it.")
         .toolChrome(error: $error, toast: $toast)
         .task(id: hours) {
             do { let d = try await link.call("toolHistory", ["hours": hours]); samples = decode(d["samples"] ?? []) ?? [] }
@@ -955,7 +955,7 @@ struct DrivesScreen: View {
                 }
             }
             if !smartctl && !drives.isEmpty {
-                Section { Text("Install smartctl from Triage › Drive Health on the Mac for wear, hours and temperature.").font(.footnote).foregroundStyle(.secondary) }
+                Section { Text("Install smartctl from Triage › Drive Health on the \(W.mac) for wear, hours and temperature.").font(.footnote).foregroundStyle(.secondary) }
             }
             if !volumes.isEmpty {
                 Section("Volumes") {
@@ -972,7 +972,7 @@ struct DrivesScreen: View {
         }
         .listStyle(.insetGrouped)
         .navigationTitle("Drive Health")
-        .helpTip("SMART status and wear for each drive, plus free space per volume. Wear and temperature need smartctl on the Mac.")
+        .helpTip("SMART status and wear for each drive, plus free space per volume. Wear and temperature need smartctl on the \(W.mac).")
         .toolChrome(error: $error, toast: $toast)
         .task { await load(false) }
         .refreshable { await load(true) }
@@ -1049,19 +1049,19 @@ struct WiFiScreen: View {
                 } header: {
                     HStack { Text("Networks nearby"); Spacer(); if scanning { ProgressView() } }
                 } footer: {
-                    if !locationAllowed && nets.isEmpty { Text("Allow Location for Triage on the Mac (System Settings › Privacy) so macOS shares network names.") }
+                    if !locationAllowed && nets.isEmpty { Text("Allow Location for Triage on the \(W.mac) (System Settings › Privacy) so \(W.os) shares network names.") }
                 }
             }
         }
         .listStyle(.insetGrouped)
         .navigationTitle("Wi-Fi")
-        .helpTip("The Mac's Wi-Fi: signal, speed and nearby networks. Tap one to make the Mac join it.")
+        .helpTip("The \(W.mac)'s Wi-Fi: signal, speed and nearby networks. Tap one to make the \(W.mac) join it.")
         .toolbar { Button { Task { await load(scan: true) } } label: { Image(systemName: "arrow.clockwise") } }
         .alert("Join \(joining?.ssid ?? "")", isPresented: Binding(get: { joining != nil }, set: { if !$0 { joining = nil } })) {
             SecureField("Password", text: $password)
             Button("Join") { if let n = joining { Task { await join(n, password) } } }
             Button("Cancel", role: .cancel) {}
-        } message: { Text("The Mac joins this network. If your phone reaches the Mac over this Wi-Fi, it may drop for a moment.") }
+        } message: { Text("The \(W.mac) joins this network. If your phone reaches the \(W.mac) over this Wi-Fi, it may drop for a moment.") }
         .toolChrome(error: $error, toast: $toast)
         .task { await load(scan: false); await load(scan: true) }
     }
@@ -1134,7 +1134,7 @@ struct SoundScreen: View {
                 }
             } header: { Text("\(link.macName) volume") }
             Section {
-                if !supported { Text("Per-app volume needs macOS 14.2 or later.").foregroundStyle(.secondary) }
+                if !supported { Text("Per-app volume needs \(W.os) 14.2 or later.").foregroundStyle(.secondary) }
                 if apps.isEmpty && supported { Text("Nothing is playing sound.").foregroundStyle(.secondary) }
                 ForEach(apps) { a in
                     VStack(alignment: .leading, spacing: 4) {
@@ -1155,7 +1155,7 @@ struct SoundScreen: View {
         }
         .listStyle(.insetGrouped)
         .navigationTitle("Sound Mixer")
-        .helpTip("Volume for the whole Mac and for each app, and which speakers it plays through.")
+        .helpTip("Volume for the whole \(W.mac) and for each app, and which speakers it plays through.")
         .disabled(!link.canEdit)
         .toolChrome(error: $error, toast: $toast)
         .task {
@@ -1229,7 +1229,7 @@ struct TidyScreen: View {
         }
         .listStyle(.insetGrouped)
         .navigationTitle("Tidy Downloads")
-        .helpTip("Sorts loose downloads into folders by kind (Images, Documents…). Things in progress or just opened stay unticked. Undo is on the Mac.")
+        .helpTip("Sorts loose downloads into folders by kind (Images, Documents…). Things in progress or just opened stay unticked. Undo is on the \(W.mac).")
         .safeAreaInset(edge: .bottom) {
             if link.canEdit && !picks.isEmpty {
                 Button { Task { await apply() } } label: {
@@ -1254,7 +1254,7 @@ struct TidyScreen: View {
     private func apply() async {
         do {
             let d = try await link.call("tidyApply", ["paths": Array(picks)])
-            flash($toast, "Tidied \(d["moved"] as? Int ?? 0) files. Undo is on the Mac.")
+            flash($toast, "Tidied \(d["moved"] as? Int ?? 0) files. Undo is on the \(W.mac).")
             await load()
         } catch { self.error = error.localizedDescription }
     }
@@ -1274,7 +1274,7 @@ struct AutopilotScreen: View {
     var body: some View {
         List {
             if loaded && rules.isEmpty {
-                Text("No rules yet. Make them in Triage › Folder Autopilot on the Mac; they run every 15 minutes.").foregroundStyle(.secondary)
+                Text("No rules yet. Make them in Triage › Folder Autopilot on the \(W.mac); they run every 15 minutes.").foregroundStyle(.secondary)
             }
             ForEach(rules) { r in
                 Section {
@@ -1298,7 +1298,7 @@ struct AutopilotScreen: View {
         }
         .listStyle(.insetGrouped)
         .navigationTitle("Folder Autopilot")
-        .helpTip("Rules that keep folders tidy on their own, every 15 minutes. Make rules on the Mac; switch them on and run them here.")
+        .helpTip("Rules that keep folders tidy on their own, every 15 minutes. Make rules on the \(W.mac); switch them on and run them here.")
         .toolChrome(error: $error, toast: $toast)
         .task { await load() }
         .refreshable { await load() }
@@ -1315,7 +1315,7 @@ struct AutopilotScreen: View {
     private func run(_ r: RuleR) async {
         do {
             let d = try await link.call("ruleRun", ["id": r.id])
-            flash($toast, "Moved \(d["moved"] as? Int ?? 0) files. Undo is on the Mac.")
+            flash($toast, "Moved \(d["moved"] as? Int ?? 0) files. Undo is on the \(W.mac).")
             await load()
         } catch { self.error = error.localizedDescription }
     }
@@ -1398,7 +1398,7 @@ struct ConverterScreen: View {
         running = true; progress = 0; outputs = []; failed = []
         do {
             let d = try await link.call("convert", ["paths": files.map(\.path), "to": to, "quality": quality])
-            guard let job = d["job"] as? String else { throw LinkError("The Mac didn't start the job") }
+            guard let job = d["job"] as? String else { throw LinkError("The \(W.mac) didn't start the job") }
             while !Task.isCancelled {
                 try? await Task.sleep(for: .milliseconds(600))
                 let s = try await link.call("jobState", ["job": job])

@@ -28,40 +28,40 @@ struct HelpTip: View {
 struct HowToScreen: View {
     private let topics: [(String, String, [String])] = [
         ("Connect", "link", [
-            "At home, Triage finds your Mac on Wi-Fi by itself.",
+            "At home, Triage finds your \(W.mac) on Wi-Fi by itself.",
             "Away, it finds it through your iCloud and connects straight to it. Same Apple ID, no code.",
-            "First time on a new phone without iCloud: pair on the same Wi-Fi with the 6-digit code the Mac shows.",
-            "On the Mac: Settings › iPhone chooses Off, View only or Full control.",
+            "First time on a new phone without iCloud: pair on the same Wi-Fi with the 6-digit code the \(W.mac) shows.",
+            "On the \(W.mac): Settings › iPhone chooses Off, View only or Full control.",
         ]),
         ("Home", "house", [
-            "Your Mac's heart rate, memory, storage and battery at a glance. Tap a tile for more.",
+            "Your \(W.mac)'s heart rate, memory, storage and battery at a glance. Tap a tile for more.",
             "An amber “last reading” badge means you're not connected and the numbers are old.",
         ]),
         ("Remote", "display", [
             "Trackpad: one finger moves, tap clicks, two-finger tap right-clicks, two fingers scroll.",
             "Three-finger swipes (or four, in Settings) do Mission Control, App Exposé and Spaces.",
-            "Keyboard: the Mac keyboard has the F-row and modifiers. Tap a modifier once for the next key, twice to lock.",
-            "Type opens the iPhone keyboard: swipe-typing and autocorrect work, and it appears on the Mac as you go.",
-            "⚡ holds shortcuts. Apps opens and switches Mac apps. The paste button pastes your iPhone clipboard on the Mac.",
+            "Keyboard: the \(W.mac) keyboard has the F-row and modifiers. Tap a modifier once for the next key, twice to lock.",
+            "Type opens the iPhone keyboard: swipe-typing and autocorrect work, and it appears on the \(W.mac) as you go.",
+            "⚡ holds shortcuts. Apps opens and switches \(W.mac) apps. The paste button pastes your iPhone clipboard on the \(W.mac).",
             "iPhone Duo: half-fold it like a laptop for screen above, keyboard and trackpad below.",
         ]),
         ("Files", "folder", [
-            "Browse the Mac's folders. Tap a file to open it; long-press for Share, Open on Mac, Move, Rename, Info and more.",
+            "Browse the \(W.mac)'s folders. Tap a file to open it; long-press for Share, Open on \(W.mac), Move, Rename, Info and more.",
             "Ask in plain words: “pdfs from last month”, “largest videos”.",
-            "Send files and photos to the Mac from the ••• menu.",
+            "Send files and photos to the \(W.mac) from the ••• menu.",
         ]),
         ("Tools", "wrench.and.screwdriver", [
             "Everyday: PDF Editor, Converter, Batch Rename, Clipboard, Tidy Downloads, Autopilot, Wi-Fi, Sound.",
             "Make room: Free Up Space, Disk Map, Duplicates, Forgotten Files, App Uninstaller.",
-            "Fix a slow Mac: Heart monitor, Apps, Health History, Startup Items, Network, Ports, Drive Health.",
-            "Anything that deletes goes to the Mac's Trash first, so it can be undone.",
+            "Fix a slow \(W.mac): Heart monitor, Apps, Health History, Startup Items, Network, Ports, Drive Health.",
+            "Anything that deletes goes to the \(W.mac)'s \(W.trash) first, so it can be undone.",
         ]),
         ("Widgets", "square.grid.2x2", [
             "Long-press the Home Screen › + › Triage. Long-press a widget › Edit to choose what it shows.",
             "Live while Triage is open. When it's closed, iOS refreshes them every 15 minutes or so; tap one to refresh now.",
         ]),
         ("Settings", "gearshape", [
-            "Theme: match the Mac or pick your own. Widgets follow it.",
+            "Theme: match the \(W.mac) or pick your own. Widgets follow it.",
             "Remote: picture quality, pointer speed, gestures and key clicks.",
         ]),
     ]

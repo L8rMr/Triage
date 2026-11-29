@@ -54,22 +54,22 @@ struct ConnectView: View {
     private var title: String {
         switch link.phase {
         case .connecting(let n): return "Connecting to \(n)"
-        case .needsCode: return "Type the code on your Mac"
+        case .needsCode: return "Type the code on your \(W.mac)"
         case .failed: return "Lost the pulse"
-        default: return lanMacs.isEmpty && awayMacs.isEmpty ? "Looking for your Mac" : "Pick your Mac"
+        default: return lanMacs.isEmpty && awayMacs.isEmpty ? "Looking for your \(W.mac)" : "Pick your \(W.mac)"
         }
     }
 
     private var subtitle: String {
         switch link.phase {
         case .needsCode: return "\(link.macName) is showing six digits at the top of its screen."
-        case .failed: return "Make sure your Mac is awake with Triage open and iPhone access on in Settings › iPhone."
+        case .failed: return "Make sure your \(W.mac) is awake with Triage open and iPhone access on in Settings › iPhone."
 
         default:
-            if !awayMacs.isEmpty { return "Your Macs, here on Wi-Fi or anywhere through iCloud." }
+            if !awayMacs.isEmpty { return "Your computers, here on Wi-Fi or anywhere through iCloud." }
             return lanMacs.isEmpty
-                ? "Open Triage on your Mac and turn on Settings › iPhone. Same Wi-Fi, or the same iCloud account from anywhere."
-                : "Macs on this Wi-Fi running Triage."
+                ? "Open Triage on your \(W.mac) and turn on Settings › iPhone. Same Wi-Fi, or the same iCloud account from anywhere."
+                : "Computers on this Wi-Fi running Triage."
         }
     }
 
@@ -79,12 +79,12 @@ struct ConnectView: View {
                 Button { link.connect(mac) } label: {
                     Card {
                         HStack(spacing: 14) {
-                            Image(systemName: "laptopcomputer").font(.title2).foregroundStyle(Color.phosphor)
+                            Image(systemName: mac.os == "windows" ? "pc" : "laptopcomputer").font(.title2).foregroundStyle(Color.phosphor)
                                 .frame(width: 44, height: 44)
                                 .background(Color.phosphor.opacity(0.12), in: Circle())
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(mac.id).font(.headline)
-                                Text(mac.id == link.rememberedMac ? "Paired" : "Tap to pair").font(.caption).foregroundStyle(.secondary)
+                                Text("\(mac.os == "windows" ? "PC" : "Mac") · \(mac.id == link.rememberedMac ? "paired" : "tap to pair")").font(.caption).foregroundStyle(.secondary)
                             }
                             Spacer()
                             Image(systemName: "chevron.right").foregroundStyle(.tertiary)
@@ -97,12 +97,12 @@ struct ConnectView: View {
                 Button { link.connect(anywhere: mac, lan: lanMacs) } label: {
                     Card {
                         HStack(spacing: 14) {
-                            Image(systemName: "icloud").font(.title2).foregroundStyle(Color.phosphor)
+                            Image(systemName: mac.os == "windows" ? "pc" : "icloud").font(.title2).foregroundStyle(Color.phosphor)
                                 .frame(width: 44, height: 44)
                                 .background(Color.phosphor.opacity(0.12), in: Circle())
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(mac.name).font(.headline)
-                                Text("Through iCloud · no code · seen \(mac.seen.formatted(.relative(presentation: .named)))")
+                                Text("\(mac.os == "windows" ? "PC" : "Mac") · through iCloud · no code · seen \(mac.seen.formatted(.relative(presentation: .named)))")
                                     .font(.caption).foregroundStyle(.secondary)
                             }
                             Spacer()
@@ -114,7 +114,7 @@ struct ConnectView: View {
             }
             if lanMacs.isEmpty && awayMacs.isEmpty {
                 ProgressView().padding(.top, 8)
-                Text(cloud.status.isEmpty ? (PathWatch.shared.onWiFi ? "Looking on this Wi-Fi and asking iCloud where your Mac is…" : "Asking iCloud where your Mac is…") : cloud.status)
+                Text(cloud.status.isEmpty ? (PathWatch.shared.onWiFi ? "Looking on this Wi-Fi and asking iCloud where your \(W.mac) is…" : "Asking iCloud where your \(W.mac) is…") : cloud.status)
                     .font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.center)
                 if !PathWatch.shared.onWiFi {
                     Text("On cellular? Check Settings › Cellular › Triage is switched on.")
@@ -177,7 +177,7 @@ struct ConnectView: View {
         VStack(spacing: 14) {
             Text(why).font(.callout).foregroundStyle(Color.amber).multilineTextAlignment(.center)
             if PathWatch.shared.vpn {
-                Label("A VPN is on and carries all of this iPhone's traffic, so it can't reach your Mac. Turn the VPN off, then try again.", systemImage: "lock.shield")
+                Label("A VPN is on and carries all of this iPhone's traffic, so it can't reach your \(W.mac). Turn the VPN off, then try again.", systemImage: "lock.shield")
                     .font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.leading)
                     .padding(12).background(Color.glass700, in: RoundedRectangle(cornerRadius: 12))
             }

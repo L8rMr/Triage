@@ -48,7 +48,8 @@ struct MacKeyboard: View {
     @State private var echoAt = Date.distantPast
 
     private func sent(_ key: String, _ m: [String]) {
-        let marks = [("ctrl", "⌃"), ("opt", "⌥"), ("shift", "⇧"), ("cmd", "⌘")].filter { m.contains($0.0) }.map(\.1).joined()
+        let marks = (W.pc ? [("ctrl", "Ctrl+"), ("opt", "Alt+"), ("win", "⊞+"), ("shift", "⇧"), ("cmd", "Ctrl+")] : [("ctrl", "⌃"), ("opt", "⌥"), ("shift", "⇧"), ("cmd", "⌘")])
+            .filter { m.contains($0.0) }.map(\.1).joined()
         let names = ["delete": "⌫", "return": "↩", "tab": "⇥", "space": "␣", "escape": "esc", "left": "←", "right": "→", "up": "↑", "down": "↓"]
         var face = names[key] ?? key
         if face.count == 1, m.contains("shift") { face = face.uppercased() }
@@ -104,13 +105,24 @@ struct MacKeyboard: View {
         let unit = (width - 4 * 8) / 14.5
         let arrow = (unit * 3 - 4) / 3
         return HStack(spacing: 4) {
-            modKey("fn", "fn", "globe", width: unit, h: h)
-            modKey("ctrl", "control", "control", width: unit, h: h)
-            modKey("opt", "option", "option", width: unit, h: h)
-            modKey("cmd", "command", "command", width: unit * 1.25, h: h)
-            keyView(K(label: "", key: "space", width: 5), unit: unit, h: h)
-            modKey("cmd", "command", "command", width: unit * 1.25, h: h)
-            modKey("opt", "option", "option", width: unit, h: h)
+            if W.pc {
+                // a PC keyboard: Ctrl ⊞ Alt [space] Alt Ctrl (shortcuts sent as ⌘ arrive as Ctrl anyway)
+                modKey("ctrl", "ctrl", "control", width: unit, h: h)
+                modKey("win", "win", "square.grid.2x2", width: unit, h: h)
+                modKey("opt", "alt", "option", width: unit, h: h)
+                modKey("fn", "fn", "globe", width: unit * 1.25, h: h)
+                keyView(K(label: "", key: "space", width: 5), unit: unit, h: h)
+                modKey("opt", "alt", "option", width: unit * 1.25, h: h)
+                modKey("ctrl", "ctrl", "control", width: unit, h: h)
+            } else {
+                modKey("fn", "fn", "globe", width: unit, h: h)
+                modKey("ctrl", "control", "control", width: unit, h: h)
+                modKey("opt", "option", "option", width: unit, h: h)
+                modKey("cmd", "command", "command", width: unit * 1.25, h: h)
+                keyView(K(label: "", key: "space", width: 5), unit: unit, h: h)
+                modKey("cmd", "command", "command", width: unit * 1.25, h: h)
+                modKey("opt", "option", "option", width: unit, h: h)
+            }
             // inverted T
             VStack(spacing: 2) {
                 keyView(K(label: "▲", key: "up", small: true), unit: arrow, h: h / 2 - 1)

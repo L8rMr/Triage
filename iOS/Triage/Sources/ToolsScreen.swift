@@ -15,10 +15,10 @@ struct ToolsScreen: View {
                 tool("PDF Editor", "doc.richtext", "Mark up, sign, redact, fill and rearrange") { PDFEditorScreen() }
                 tool("Converter", "arrow.triangle.2.circlepath", "Images, PDFs, documents, audio, video, data") { ConverterScreen() }
                 tool("Batch Rename", "character.cursor.ibeam", "Patterns, numbering, find and replace") { RenameScreen() }
-                tool("Clipboard", "doc.on.clipboard", "The Mac's clipboard history") { ClipsScreen() }
+                tool("Clipboard", "doc.on.clipboard", "The \(W.mac)'s clipboard history") { ClipsScreen() }
                 tool("Tidy Downloads", "tray.and.arrow.down", "Sort loose downloads into folders") { TidyScreen() }
                 tool("Folder Autopilot", "wand.and.stars", "Rules that tidy folders on their own") { AutopilotScreen() }
-                tool("Wi-Fi", "wifi", "The Mac's network, signal and nearby networks") { WiFiScreen() }
+                tool("Wi-Fi", "wifi", "The \(W.mac)'s network, signal and nearby networks") { WiFiScreen() }
                 tool("Sound Mixer", "slider.vertical.3", "Volume for every app and the output") { SoundScreen() }
             }
             Section("Make room") {
@@ -28,8 +28,8 @@ struct ToolsScreen: View {
                 tool("Forgotten Files", "clock.badge.questionmark", "Big files you haven't opened in ages") { ForgottenScreen() }
                 tool("App Uninstaller", "trash.square", "Remove apps and what they leave behind") { UninstallerScreen() }
             }
-            Section("Fix a slow Mac") {
-                tool("Heart monitor", "waveform.path.ecg", "How hard the Mac is working right now") { HeartScreen() }
+            Section("Fix a slow \(W.mac)") {
+                tool("Heart monitor", "waveform.path.ecg", "How hard the \(W.mac) is working right now") { HeartScreen() }
                 tool("Apps", "square.stack.3d.up.fill", "What's running, and quit what's stuck") { AppsScreen() }
                 tool("Health History", "chart.xyaxis.line", "Heart rate over days, peaks and a report card") { HistoryScreen() }
                 tool("Startup Items", "power", "What opens at login or runs in the background") { StartupScreen() }
@@ -44,29 +44,29 @@ struct ToolsScreen: View {
                 if link.canEdit {
                     Button { act("sleepDisplay", "Display off") } label: { Label("Turn off display", systemImage: "display") }
                     Button { askSleep = true } label: { Label("Put to sleep", systemImage: "moon.fill") }
-                    Button(role: .destructive) { askEmpty = true } label: { Label("Empty Trash", systemImage: "trash.slash") }
+                    Button(role: .destructive) { askEmpty = true } label: { Label("Empty \(W.trash)", systemImage: "trash.slash") }
                 }
             } header: { Text(link.macName) } footer: {
-                Text(link.canEdit ? "Keep awake stops the Mac from sleeping while you're away, so it stays reachable."
-                     : "View only. Turn on Full control in Triage › Settings › iPhone on the Mac for these.")
+                Text(link.canEdit ? "Keep awake stops the \(W.mac) from sleeping while you're away, so it stays reachable."
+                     : "View only. Turn on Full control in Triage › Settings › iPhone on the \(W.mac) for these.")
             }
         }
         .listStyle(.insetGrouped)
         .scrollContentBackground(.hidden)
         .background(Color.glass900)
         .navigationTitle("Tools")
-        .helpTip("Every Triage tool from the Mac, run from here. Things that delete go to the Mac's Trash first, so they can be undone.")
+        .helpTip("Every Triage tool from the \(W.mac), run from here. Things that delete go to the \(W.mac)'s \(W.trash) first, so they can be undone.")
         .confirmationDialog("Put \(link.macName) to sleep?", isPresented: $askSleep, titleVisibility: .visible) {
             Button("Sleep") { act("sleepMac", "Sleeping") }
-        } message: { Text("The phone loses its connection until the Mac wakes up.") }
+        } message: { Text("The phone loses its connection until the \(W.mac) wakes up.") }
         // two steps on purpose: emptying the Trash can't be undone
-        .confirmationDialog("Empty the Trash on \(link.macName)?", isPresented: $askEmpty, titleVisibility: .visible) {
+        .confirmationDialog("Empty the \(W.trash) on \(link.macName)?", isPresented: $askEmpty, titleVisibility: .visible) {
             Button("Continue", role: .destructive) { reallyEmpty = true }
         } message: { Text("Everything in it is deleted for good.") }
         .alert("This can't be undone", isPresented: $reallyEmpty) {
-            Button("Empty Trash", role: .destructive) { act("emptyTrash", "Trash emptied", ["confirm": "EMPTY"]) }
+            Button("Empty \(W.trash)", role: .destructive) { act("emptyTrash", "\(W.trash) emptied", ["confirm": "EMPTY"]) }
             Button("Cancel", role: .cancel) {}
-        } message: { Text("Files in the Trash on \(link.macName) will be permanently deleted.") }
+        } message: { Text("Files in the \(W.trash) on \(link.macName) will be permanently deleted.") }
         .alert("Couldn't do that", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
             Button("OK", role: .cancel) {}
         } message: { Text(error ?? "") }
@@ -179,7 +179,7 @@ struct SpaceScreen: View {
         .safeAreaInset(edge: .bottom) {
             if link.canEdit && !picks.isEmpty {
                 Button { confirm = true } label: {
-                    Text("Move \(Fmt.bytes(pickedBytes)) to the Trash").font(.headline).frame(maxWidth: .infinity).padding(.vertical, 6)
+                    Text("Move \(Fmt.bytes(pickedBytes)) to the \(W.trash)").font(.headline).frame(maxWidth: .infinity).padding(.vertical, 6)
                 }
                 .buttonStyle(.borderedProminent)
                 .padding(.horizontal, 16).padding(.bottom, 8)
@@ -188,8 +188,8 @@ struct SpaceScreen: View {
         }
         .task { await load() }
         .refreshable { await load() }
-        .confirmationDialog("Move \(picks.count) items (\(Fmt.bytes(pickedBytes))) to the Trash on \(link.macName)?", isPresented: $confirm, titleVisibility: .visible) {
-            Button("Move to Trash", role: .destructive) { clean() }
+        .confirmationDialog("Move \(picks.count) items (\(Fmt.bytes(pickedBytes))) to the \(W.trash) on \(link.macName)?", isPresented: $confirm, titleVisibility: .visible) {
+            Button("Move to \(W.trash)", role: .destructive) { clean() }
         }
         .alert("Couldn't do that", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
             Button("OK", role: .cancel) {}
@@ -223,7 +223,7 @@ struct SpaceScreen: View {
                 let d = try await link.call("clean", ["paths": Array(picks)])
                 let freed = d["freed"] as? Double ?? Double(d["freed"] as? Int ?? 0)
                 UINotificationFeedbackGenerator().notificationOccurred(.success)
-                toast = "Breathing room: \(Fmt.bytes(freed)) freed. Your Mac thanks you."
+                toast = "Breathing room: \(Fmt.bytes(freed)) freed. Your \(W.mac) thanks you."
                 picks = []
                 await load()
                 try? await Task.sleep(for: .seconds(3)); toast = nil

@@ -20,6 +20,42 @@ struct FoundMac: Identifiable, Hashable {
     var quic = false        // the direct internet door (QUIC through a punched hole)
     var localPort: UInt16?  // QUIC must leave from the port STUN saw, or the hole doesn't match
     var local: NWEndpoint?  // …and from the same address family/interface
+    var os = "mac"          // "mac" or "windows", from the Bonjour TXT record
+}
+
+/// Every computer this phone has used (Macs and PCs), newest first, so you can flip between them.
+struct Computer: Codable, Identifiable, Hashable {
+    var id: String { name }
+    var name: String
+    var os: String          // "mac" or "windows"
+    var last: Date
+    var isPC: Bool { os == "windows" }
+    var symbol: String { isPC ? "pc" : "laptopcomputer" }
+    var kind: String { isPC ? "PC" : "Mac" }
+}
+
+enum Computers {
+    static var all: [Computer] {
+        get { (UserDefaults.standard.data(forKey: "link.computers")).flatMap { try? JSONDecoder().decode([Computer].self, from: $0) } ?? [] }
+        set { UserDefaults.standard.set(try? JSONEncoder().encode(newValue), forKey: "link.computers") }
+    }
+    static func note(_ name: String, os: String) {
+        var l = all.filter { $0.name != name }
+        l.insert(Computer(name: name, os: os, last: Date()), at: 0)
+        all = Array(l.prefix(12))
+    }
+    static func forget(_ name: String) { all = all.filter { $0.name != name } }
+    static func os(of name: String) -> String? { all.first { $0.name == name }?.os }
+}
+
+/// Words that depend on which kind of computer you're connected to.
+enum W {
+    static var pc: Bool { MacLink.shared.platform == "windows" }
+    static var mac: String { pc ? "PC" : "Mac" }
+    static var trash: String { pc ? "Recycle Bin" : "Trash" }
+    static var finder: String { pc ? "File Explorer" : "Finder" }
+    static var os: String { pc ? "Windows" : "macOS" }
+    static var symbol: String { pc ? "pc" : "laptopcomputer" }
 }
 
 /// One way of reaching the Mac. Tried in order until one answers.
@@ -47,11 +83,14 @@ final class MacBrowser: ObservableObject {
         guard browser == nil else { return }
         let params = NWParameters()
         params.includePeerToPeer = false
-        let b = NWBrowser(for: .bonjour(type: "_triage._tcp", domain: nil), using: params)
+        let b = NWBrowser(for: .bonjourWithTXTRecord(type: "_triage._tcp", domain: nil), using: params)
         b.browseResultsChangedHandler = { [weak self] results, _ in
             let list = results.compactMap { r -> FoundMac? in
-                if case let .service(name, _, _, _) = r.endpoint { return FoundMac(id: name, endpoint: r.endpoint) }
-                return nil
+                guard case let .service(name, _, _, _) = r.endpoint else { return nil }
+                var m = FoundMac(id: name, endpoint: r.endpoint)
+                if case let .bonjour(txt) = r.metadata, let os = txt["os"] { m.os = os }
+                else if let os = Computers.os(of: name) { m.os = os }
+                return m
             }.sorted { $0.id < $1.id }
             DispatchQueue.main.async { self?.macs = list }
         }
@@ -91,6 +130,13 @@ final class MacLink: ObservableObject {
     @Published private(set) var route = ""
 
     var canEdit: Bool { mode == "full" }
+
+    /// "mac" or "windows": the computer at the other end (a Mac's hello doesn't say, so Mac is the default).
+    @Published private(set) var platform = "mac"
+    /// What the computer can do (from its hello). Empty means an older Mac that didn't say: assume everything.
+    @Published private(set) var ops: Set<String> = []
+    var isPC: Bool { platform == "windows" }
+    func supports(_ op: String) -> Bool { ops.isEmpty || ops.contains(op) }
 
     /// The Mac we talk to without asking, once paired.
     @Published var rememberedMac: String? = UserDefaults.standard.string(forKey: "link.mac") {
@@ -388,6 +434,19 @@ final class MacLink: ObservableObject {
         }
     }
 
+    /// Hang up and connect to another computer you've used: Wi-Fi first when it's here, otherwise through iCloud.
+    func switchTo(_ name: String, lan: [FoundMac]) {
+        disconnect()
+        rememberedMac = name
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+            let here = lan.first { $0.id == name }
+            if PathWatch.shared.onWiFi, let m = here { self.connect(m) }
+            else if let c = CloudDirectory.shared.macs.first(where: { $0.name == name }) { self.connect(anywhere: c, lan: lan) }
+            else if let m = here { self.connect(m) }
+            else { self.phase = .failed("\(name) isn't on this Wi-Fi or in your iCloud right now") }
+        }
+    }
+
     func disconnect() {
         wantConnected = false
         q.async { self.teardown() }
@@ -396,6 +455,7 @@ final class MacLink: ObservableObject {
 
     func forgetMac() {
         if let id = macID { Keychain.delete(id) }
+        Computers.forget(macName)
         rememberedMac = nil
         disconnect()
     }
@@ -505,7 +565,8 @@ final class MacLink: ObservableObject {
             macID = o["macID"] as? String ?? (o["name"] as? String)
             let name = o["name"] as? String ?? "Mac"
             let paired = o["paired"] as? Bool ?? false
-            DispatchQueue.main.async { self.macName = name }
+            let os = o["platform"] as? String ?? "mac"
+            DispatchQueue.main.async { self.macName = name; self.platform = os }
             if paired, let id = macID, let secret = Keychain.get(id) {
                 let mac = HMAC<SHA256>.authenticationCode(for: transcript("auth"), using: SymmetricKey(data: secret))
                 unlock(secret)
@@ -565,9 +626,14 @@ final class MacLink: ObservableObject {
             let mode = body["mode"] as? String ?? "view"
             let name = target?.id
             let theme = body["theme"] as? String
+            let os = body["platform"] as? String ?? "mac"
+            let ops = Set(body["ops"] as? [String] ?? [])
             let via = label
             DispatchQueue.main.async {
                 self.route = via
+                self.platform = os
+                self.ops = ops
+                if let name { Computers.note(name, os: os) }
                 if let theme { ThemeModel.shared.macThemeID = theme }
                 self.info = info
                 self.mode = mode

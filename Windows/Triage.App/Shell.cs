@@ -130,7 +130,7 @@ public sealed class Shell : Window
 
     public void Go(string r)
     {
-        if (r == route) { pages.GetValueOrDefault(Key(r))?.Reopen(r); return; }
+        if (r == route) { pages.GetValueOrDefault(PageKey(r))?.Reopen(r); return; }
         back.Add(route);
         if (back.Count > 50) back.RemoveAt(0);
         forward.Clear();
@@ -140,7 +140,7 @@ public sealed class Shell : Window
     public void GoBack() { if (back.Count == 0) return; forward.Add(route); var r = back[^1]; back.RemoveAt(back.Count - 1); Show(r); }
     public void GoForward() { if (forward.Count == 0) return; back.Add(route); var r = forward[^1]; forward.RemoveAt(forward.Count - 1); Show(r); }
 
-    static string Key(string r) => r.StartsWith("place:") ? "files" : r.StartsWith("settings") ? "settings" : r;
+    static string PageKey(string r) => r.StartsWith("place:") ? "files" : r.StartsWith("settings") ? "settings" : r;
 
     void Show(string r)
     {
@@ -166,7 +166,7 @@ public sealed class Shell : Window
 
     PageBase PageFor(string r)
     {
-        var k = Key(r);
+        var k = PageKey(r);
         if (!pages.TryGetValue(k, out var p))
         {
             p = k switch

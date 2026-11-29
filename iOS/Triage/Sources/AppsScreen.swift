@@ -42,7 +42,7 @@ struct AppsScreen: View {
                 }
             } footer: {
                 if !link.canEdit {
-                    Text("View only. Turn on Full control in Triage › Settings › iPhone on your Mac to quit apps from here.")
+                    Text("View only. Turn on Full control in Triage › Settings › iPhone on your \(W.mac) to quit apps from here.")
                 }
             }
         }
@@ -92,7 +92,7 @@ struct AppsScreen: View {
                 .foregroundStyle(Color.vital(min(a.cpu / 100, 1)))
             VStack(alignment: .leading, spacing: 2) {
                 Text(a.name).font(.body).lineLimit(1)
-                Text(a.system == true ? "macOS itself" : "\(a.processes ?? 1) process\((a.processes ?? 1) == 1 ? "" : "es")")
+                Text(a.system == true ? "\(W.os) itself" : "\(a.processes ?? 1) process\((a.processes ?? 1) == 1 ? "" : "es")")
                     .font(.caption).foregroundStyle(.secondary)
             }
             Spacer()

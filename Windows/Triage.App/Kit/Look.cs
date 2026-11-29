@@ -50,6 +50,7 @@ public static class Look
     public static Color C(uint rgb, byte a = 255) => Color.FromArgb(a, (byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb);
     public static SolidColorBrush B(uint rgb, byte a = 255) { var b = new SolidColorBrush(C(rgb, a)); b.Freeze(); return b; }
     public static SolidColorBrush B(Color c) { var b = new SolidColorBrush(c); b.Freeze(); return b; }
+    public static SolidColorBrush B(Color c, byte a) => B(Color.FromArgb(a, c.R, c.G, c.B));
 
     static uint? accent;
     /// A custom accent from Settings › Appearance wins over the theme's.

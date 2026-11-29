@@ -23,6 +23,8 @@ struct CloudMac: Identifiable, Equatable {
     let seen: Date
     /// The router's TCP door to the Mac's WebSocket port, when it opened one (sent inside "mode": "full;tcp=52384").
     var tcpPort: Int? { mode.split(separator: ";").first { $0.hasPrefix("tcp=") }.flatMap { Int($0.dropFirst(4)) } }
+    /// "mac" or "windows" (a PC adds "os=windows" to "mode").
+    var os: String { mode.split(separator: ";").first { $0.hasPrefix("os=") }.map { String($0.dropFirst(3)) } ?? "mac" }
 }
 
 final class CloudDirectory: ObservableObject {

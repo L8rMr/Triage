@@ -42,7 +42,7 @@ struct FilesScreen: View {
                     }
                     .listRowBackground(Color.clear)
                     .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
-                } header: { Text("Ask your Mac") }
+                } header: { Text("Ask your \(W.mac)") }
                 Section("Places on \(link.macName)") {
                     ForEach(places) { p in
                         NavigationLink(value: FileEntry(name: p.name, path: p.path, dir: true)) {
@@ -56,7 +56,7 @@ struct FilesScreen: View {
         .scrollContentBackground(.hidden)
         .background(Color.glass900)
         .navigationTitle("Files")
-        .helpTip("Browse your Mac's folders. Ask in plain words (“big files in Downloads”). Tap a file to open it; long-press for Share, Open on Mac, Move, Rename, Info and more.")
+        .helpTip("Browse your \(W.mac)'s folders. Ask in plain words (“big files in Downloads”). Tap a file to open it; long-press for Share, Open on \(W.mac), Move, Rename, Info and more.")
         .navigationDestination(for: FileEntry.self) { e in FolderScreen(path: e.path) }
         // Results get the full folder screen: tap opens the file, long-press for every action.
         .navigationDestination(isPresented: Binding(get: { asked != nil }, set: { if !$0 { asked = nil } })) {
@@ -137,7 +137,7 @@ struct FolderScreen: View {
             .background(Color.glass900)
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
-            .searchable(text: $query, prompt: global ? "Ask your Mac" : "Search this folder")
+            .searchable(text: $query, prompt: global ? "Ask your \(W.mac)" : "Search this folder")
             .onSubmit(of: .search) { Task { await search() } }
             .onChange(of: query) { _, q in if q.isEmpty { results = nil } }
             .toolbar { toolbar }
@@ -169,8 +169,8 @@ struct FolderScreen: View {
                 Button("Cancel", role: .cancel) {}
             }
             .confirmationDialog(trashTitle, isPresented: Binding(get: { confirmTrash != nil }, set: { if !$0 { confirmTrash = nil } }), titleVisibility: .visible) {
-                Button("Move to Trash", role: .destructive) { if let t = confirmTrash { trash(t) } }
-            } message: { Text("They go to the Trash on \(link.macName), so you can still put them back.") }
+                Button("Move to \(W.trash)", role: .destructive) { if let t = confirmTrash { trash(t) } }
+            } message: { Text("They go to the \(W.trash) on \(link.macName), so you can still put them back.") }
             .fileImporter(isPresented: $importing, allowedContentTypes: [.item], allowsMultipleSelection: true) { r in
                 if case .success(let urls) = r { uploadFiles(urls) }
             }
@@ -276,15 +276,15 @@ struct FolderScreen: View {
         }
         a.append(FileAction(title: "Copy Path", symbol: "link") { UIPasteboard.general.string = e.path; say("Path copied") })
         if link.canEdit {
-            a.append(FileAction(title: "Open on Mac", symbol: "laptopcomputer") { simple("open", e, done: "Opened on \(link.macName)") })
-            a.append(FileAction(title: "Show in Finder on Mac", symbol: "magnifyingglass") { simple("reveal", e, done: "Shown in Finder") })
+            a.append(FileAction(title: "Open on \(W.mac)", symbol: W.symbol) { simple("open", e, done: "Opened on \(link.macName)") })
+            a.append(FileAction(title: "Show in \(W.finder) on \(W.mac)", symbol: "magnifyingglass") { simple("reveal", e, done: "Shown in \(W.finder)") })
             if e.trashable == true {
                 a.append(FileAction(title: "Rename", symbol: "pencil") { newName = e.name; renaming = e })
                 a.append(FileAction(title: "Move to…", symbol: "folder") { pickItems = [e]; pickOp = "move" })
             }
             a.append(FileAction(title: "Copy to…", symbol: "doc.on.doc") { pickItems = [e]; pickOp = "copy" })
             a.append(FileAction(title: "Duplicate", symbol: "plus.square.on.square") { run("copy", [e], to: (e.path as NSString).deletingLastPathComponent) })
-            if e.trashable == true { a.append(FileAction(title: "Move to Trash", symbol: "trash", destructive: true) { confirmTrash = [e] }) }
+            if e.trashable == true { a.append(FileAction(title: "Move to \(W.trash)", symbol: "trash", destructive: true) { confirmTrash = [e] }) }
         }
         return a
     }
@@ -321,7 +321,7 @@ struct FolderScreen: View {
                         Toggle(isOn: $hidden) { Label("Show Hidden Files", systemImage: "eye.slash") }
                     }
                     if link.canEdit {
-                        Button { simple("reveal", FileEntry(name: title, path: path, dir: true), done: "Shown in Finder") } label: { Label("Show in Finder on Mac", systemImage: "laptopcomputer") }
+                        Button { simple("reveal", FileEntry(name: title, path: path, dir: true), done: "Shown in \(W.finder)") } label: { Label("Show in \(W.finder) on \(W.mac)", systemImage: W.symbol) }
                     }
                 } label: { Image(systemName: "ellipsis.circle") }
             }
@@ -348,7 +348,7 @@ struct FolderScreen: View {
     private var trashTitle: String {
         let t = confirmTrash ?? []
         let size = Fmt.bytes(t.compactMap(\.size).reduce(0, +))
-        return t.count == 1 ? "Move \(t[0].name) (\(size)) to the Trash?" : "Move \(t.count) items (\(size)) to the Trash?"
+        return t.count == 1 ? "Move \(t[0].name) (\(size)) to the \(W.trash)?" : "Move \(t.count) items (\(size)) to the \(W.trash)?"
     }
 
     @ViewBuilder private var hud: some View {
@@ -475,7 +475,7 @@ struct FolderScreen: View {
                 let done = (d["trashed"] as? [String]) ?? []
                 let freed = items.filter { done.contains($0.path) }.compactMap(\.size).reduce(0, +)
                 UINotificationFeedbackGenerator().notificationOccurred(.success)
-                say("Breathing room: \(Fmt.bytes(freed)) moved to the Trash")
+                say("Breathing room: \(Fmt.bytes(freed)) moved to the \(W.trash)")
                 entries.removeAll { done.contains($0.path) }
                 results?.removeAll { done.contains($0.path) }
                 selecting = false; selection = []; inspected = nil

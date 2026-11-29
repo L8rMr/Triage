@@ -379,7 +379,7 @@ struct RemoteScreen: View {
                 }
                 Button { zoom = 1; pan = .zero } label: { Label("Reset Zoom", systemImage: "arrow.down.right.and.arrow.up.left") }
                 Button { screenshot() } label: { Label("Screenshot to iPhone", systemImage: "camera.viewfinder") }
-                Toggle(isOn: $clipAuto) { Label("Copy from Mac to iPhone automatically", systemImage: "doc.on.clipboard") }
+                Toggle(isOn: $clipAuto) { Label("Copy from \(W.mac) to iPhone automatically", systemImage: "doc.on.clipboard") }
             } label: { Image(systemName: "slider.horizontal.3").font(.headline).frame(width: 36, height: 36) }
                 .background(.ultraThinMaterial, in: Circle())
         }
@@ -436,7 +436,7 @@ struct RemoteScreen: View {
                 .pickerStyle(.segmented)
                 .frame(width: 150)
                 Spacer()
-                HelpTip("Trackpad: one finger moves, tap clicks, two-finger tap right-clicks, two fingers scroll, three (or four) swipe for Mission Control and Spaces. Keyboard: tap a modifier once for the next key, twice to lock. Aǀ opens the iPhone keyboard with swipe typing. ⚡ shortcuts, ▦ apps, 📋 pastes your iPhone clipboard on the Mac.")
+                HelpTip("Trackpad: one finger moves, tap clicks, two-finger tap right-clicks, two fingers scroll, three (or four) swipe for Mission Control and Spaces. Keyboard: tap a modifier once for the next key, twice to lock. Aǀ opens the iPhone keyboard with swipe typing. ⚡ shortcuts, ▦ apps, 📋 pastes your iPhone clipboard on the \(W.mac).")
                 Button { showShortcuts = true } label: { Image(systemName: "bolt.fill").frame(width: 30, height: 30) }
                     .popover(isPresented: $showShortcuts) {
                         shortcutGrid
@@ -500,9 +500,10 @@ struct RemoteScreen: View {
 
     private var modRow: some View {
         HStack(spacing: 6) {
-            ForEach([("cmd", "⌘"), ("opt", "⌥"), ("ctrl", "⌃"), ("shift", "⇧")], id: \.0) { m in
+            // a PC gets its own keys: Ctrl, Alt, the Windows key
+            ForEach(link.isPC ? [("ctrl", "Ctrl"), ("opt", "Alt"), ("win", "⊞"), ("shift", "⇧")] : [("cmd", "⌘"), ("opt", "⌥"), ("ctrl", "⌃"), ("shift", "⇧")], id: \.0) { m in
                 Button { if mods.contains(m.0) { mods.remove(m.0) } else { mods.insert(m.0) } } label: {
-                    Text(m.1).font(.system(size: 18, weight: .semibold)).frame(maxWidth: .infinity, minHeight: 36)
+                    Text(m.1).font(.system(size: m.1.count > 1 ? 14 : 18, weight: .semibold)).frame(maxWidth: .infinity, minHeight: 36)
                 }
                 .background(mods.contains(m.0) ? Color.phosphor.opacity(0.85) : Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
                 .foregroundStyle(mods.contains(m.0) ? .black : .white)
@@ -577,7 +578,7 @@ struct RemoteScreen: View {
                 Text("Connecting to \(link.macName)'s screen…").font(.footnote).foregroundStyle(.white.opacity(0.8))
             }
         } else if noInput {
-            Text("Viewing only: allow Triage under Accessibility on the Mac to control it.")
+            Text("Viewing only: allow Triage under Accessibility on the \(W.mac) to control it.")
                 .font(.caption.weight(.semibold)).padding(10)
                 .background(.ultraThinMaterial, in: Capsule())
                 .frame(maxHeight: .infinity, alignment: .bottom).padding(.bottom, 90)
@@ -709,7 +710,7 @@ private struct AppSwitcher: View {
                     }
                 }
             }
-            .searchable(text: $query, prompt: "Open an app on the Mac")
+            .searchable(text: $query, prompt: "Open an app on the \(W.mac)")
             .navigationTitle("Apps")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Done") { dismiss() } } }
@@ -1046,7 +1047,7 @@ private struct SwipeField: UIViewRepresentable {
 
     func makeUIView(context: Context) -> MirrorField {
         let f = MirrorField()
-        f.placeholder = "Type or swipe… it appears on the Mac as you go"
+        f.placeholder = "Type or swipe… it appears on the \(W.mac) as you go"
         f.textColor = .white
         f.tintColor = UIColor(Color.phosphor)
         f.font = .systemFont(ofSize: 16)

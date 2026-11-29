@@ -26,7 +26,7 @@ struct SettingsScreen: View {
                 TextField("Name", text: $deviceName, prompt: Text("Alen's iPhone Duo"))
                     .textInputAutocapitalization(.words)
             } header: { Text("This iPhone") } footer: {
-                Text("What your Mac calls this phone in its iPhone settings and activity log. iOS doesn't share the phone's real name with apps.")
+                Text("What your \(W.mac) calls this phone in its iPhone settings and activity log. iOS doesn't share the phone's real name with apps.")
             }
             Section {
                 Toggle("Feel the pulse", isOn: $haptics)
@@ -36,7 +36,7 @@ struct SettingsScreen: View {
                 .pickerStyle(.segmented)
                 Button("Feel it") { Pulse.beat(bpm: link.vitals?.bpm ?? 72) }
             } header: { Text("Heart") } footer: {
-                Text("A lub-dub tap for every beat of your Mac's heart while the monitor is on screen. It beats harder when the Mac is working hard.")
+                Text("A lub-dub tap for every beat of your \(W.mac)'s heart while the monitor is on screen. It beats harder when the \(W.mac) is working hard.")
             }
             remote
             connection
@@ -47,11 +47,11 @@ struct SettingsScreen: View {
         .scrollContentBackground(.hidden)
         .background(Color.glass900)
         .navigationTitle("Settings")
-        .helpTip("How the phone talks to the Mac, how it looks, and how the remote feels. Theme changes reach the widgets too.")
+        .helpTip("How the phone talks to the \(W.mac), how it looks, and how the remote feels. Theme changes reach the widgets too.")
         .overlay(alignment: .bottom) { Toast(text: note) }
         .confirmationDialog("Forget \(link.macName)?", isPresented: $confirmForget, titleVisibility: .visible) {
             Button("Forget", role: .destructive) { link.forgetMac() }
-        } message: { Text("You'll need a new code from the Mac to connect again.") }
+        } message: { Text("You'll need a new code from the \(W.mac) to connect again.") }
     }
 
     // MARK: Appearance
@@ -62,8 +62,8 @@ struct SettingsScreen: View {
                 HStack(spacing: 12) {
                     Swatch(p: theme.macPalette)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Match Mac").foregroundStyle(.primary)
-                        Text("Now \(theme.macPalette.name). Changes when the Mac's does.").font(.caption).foregroundStyle(.secondary)
+                        Text("Match \(W.mac)").foregroundStyle(.primary)
+                        Text("Now \(theme.macPalette.name). Changes when the \(W.mac)'s does.").font(.caption).foregroundStyle(.secondary)
                     }
                     Spacer()
                     if theme.followsMac { Image(systemName: "checkmark").foregroundStyle(Color.phosphor) }
@@ -89,10 +89,10 @@ struct SettingsScreen: View {
                         _ = try? await link.call("setTheme", ["id": theme.choice])
                         flash("\(link.macName) is wearing \(theme.palette.name) too")
                     }
-                } label: { Label("Use \(theme.palette.name) on the Mac too", systemImage: "laptopcomputer") }
+                } label: { Label("Use \(theme.palette.name) on the \(W.mac) too", systemImage: W.symbol) }
             }
         } header: { Text("Theme") } footer: {
-            Text("Follow the Mac, or give the phone its own look. Each device keeps its own choice.")
+            Text("Follow the \(W.mac), or give the phone its own look. Each device keeps its own choice.")
         }
     }
 
@@ -110,13 +110,13 @@ struct SettingsScreen: View {
                 Text("Trackpad speed")
                 Slider(value: $sensitivity, in: 0.6...3.2) { Text("Speed") } minimumValueLabel: { Image(systemName: "tortoise") } maximumValueLabel: { Image(systemName: "hare") }
             }
-            Toggle("Key clicks on the Mac keyboard", isOn: $keyClicks)
+            Toggle("Key clicks on the \(W.mac) keyboard", isOn: $keyClicks)
             Toggle("When zoomed in, scroll with the pointer", isOn: $edgePan)
             Picker("Swipe gestures", selection: $fingers) {
-                Text("3 fingers, like a Mac").tag(3)
+                Text("3 fingers, like a \(W.mac)").tag(3)
                 Text("4 fingers (iOS Zoom on)").tag(4)
             }
-            Toggle("Copy from Mac to iPhone automatically", isOn: $clipAuto)
+            Toggle("Copy from \(W.mac) to iPhone automatically", isOn: $clipAuto)
             DisclosureGroup("Trackpad gestures") {
                 VStack(alignment: .leading, spacing: 6) {
                     gesture("Tap", "Click")
@@ -147,16 +147,16 @@ struct SettingsScreen: View {
 
     private var connection: some View {
         Section {
-            LabeledContent("Mac", value: link.macName)
+            LabeledContent("\(W.mac)", value: link.macName)
             LabeledContent("Access", value: link.canEdit ? "Full control" : "View only")
             LabeledContent("Connected over", value: link.route.isEmpty ? "Wi-Fi" : link.route)
             Toggle("Keep \(link.macName) awake", isOn: Binding(get: { link.vitals?.keepAwake ?? false }, set: { on in
                 Task { try? await link.setKeepAwake(on) }
             }))
             Button("Disconnect") { link.disconnect() }
-            Button("Forget this Mac", role: .destructive) { confirmForget = true }
+            Button("Forget this \(W.mac)", role: .destructive) { confirmForget = true }
         } header: { Text("Connection") } footer: {
-            Text("At home the phone finds the Mac on Wi-Fi. Away, it finds it through your iCloud and connects straight to it, switching between Wi-Fi and cellular on its own. Nothing in between: iCloud only introduces them. Keep the Mac awake to reach it from outside. Change what the phone may do in Triage › Settings › iPhone on the Mac.")
+            Text("At home the phone finds the \(W.mac) on Wi-Fi. Away, it finds it through your iCloud and connects straight to it, switching between Wi-Fi and cellular on its own. Nothing in between: iCloud only introduces them. Keep the \(W.mac) awake to reach it from outside. Change what the phone may do in Triage › Settings › iPhone on the \(W.mac).")
         }
     }
 
