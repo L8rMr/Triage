@@ -499,6 +499,11 @@ final class MacLink: ObservableObject {
 
     /// Wi-Fi ↔ cellular: don't wait for the old road to time out, take the best one now.
     func networkChanged() {
+        // Gave up while a VPN blocked the way, and the VPN just went off: try again on our own, no tap needed.
+        if case .failed = phase, !PathWatch.shared.vpn, let c = cloudMac, !wantConnected {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1) { self.connect(anywhere: c, lan: []) }
+            return
+        }
         q.async {
             guard self.wantConnected, self.conn != nil else { return }
             let onWiFi = PathWatch.shared.onWiFi

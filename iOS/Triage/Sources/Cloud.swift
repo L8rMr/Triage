@@ -283,11 +283,12 @@ final class PathWatch {
             let wifi = p.usesInterfaceType(.wifi) || p.usesInterfaceType(.wiredEthernet)
             let real = p.availableInterfaces.filter { [.wifi, .wiredEthernet, .cellular].contains($0.type) }
             // iOS always has utun interfaces of its own; a VPN is only "on" when traffic actually goes through a tunnel
+            let vpnWas = self.vpn
             self.vpn = p.usesInterfaceType(.other)
             self.physical = real.first { $0.type != .cellular && wifi } ?? real.first { $0.type == .cellular } ?? real.first
             let was = self.onWiFi
             self.onWiFi = wifi
-            if was != wifi { DispatchQueue.main.async { self.changed?() } }
+            if was != wifi || vpnWas != self.vpn { DispatchQueue.main.async { self.changed?() } }
         }
         monitor.start(queue: DispatchQueue(label: "triage.path"))
     }
