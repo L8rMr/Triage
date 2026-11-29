@@ -102,6 +102,8 @@ async Task<Phone> Connect()
 // 4. Windows-only pieces: per-app sampling, H.264 encoder, screen grab
 if (OperatingSystem.IsWindows())
 {
+    try { var direct = new ProcessSampler().Sample(); Console.WriteLine($"sampler direct: {direct.Count} apps"); }
+    catch (Exception e) { Console.WriteLine("sampler: " + e); }
     var apps = Triage.Monitor.Shared.TopByCPU;
     Console.WriteLine($"apps sampled: {apps.Count} (top: {string.Join(", ", apps.Take(5).Select(a => a.Name))})");
     if (apps.Count < 3) failures++;

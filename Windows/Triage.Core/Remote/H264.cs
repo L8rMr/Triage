@@ -88,7 +88,11 @@ public sealed class H264Encoder : IDisposable
             Check(MFCreateMemoryBuffer(outSize, out var ob));
             Check(MFCreateSample(out var os));
             os.AddBuffer(ob);
-            var ptr = Marshal.GetComInterfaceForObject(os, typeof(IMFSample));
+            // the raw IMFSample pointer of the encoder-side object (GetComInterfaceForObject would try to build a CCW)
+            var unk = Marshal.GetIUnknownForObject(os);
+            var sid = typeof(IMFSample).GUID;
+            Marshal.QueryInterface(unk, ref sid, out var ptr);
+            Marshal.Release(unk);
             var data = new[] { new OutputBuffer { dwStreamID = 0, pSample = ptr } };
             var hr = mft.ProcessOutput(0, 1, data, out _);
             Marshal.Release(ptr);
