@@ -86,6 +86,7 @@ public sealed class Screen
         var buf = new byte[stride * h];
         ulong lastSum = 0;
         var idleFrames = 0;
+        var drain = 0;
         var sw = Stopwatch.StartNew();
         var interval = 1000.0 / fps;
         var next = 0.0;
@@ -98,7 +99,14 @@ public sealed class Screen
             // only send a frame when the picture changed (or a fresh one was asked for); an idle desktop costs nothing
             var sum = Checksum(buf);
             var key = forceKey;
-            if (sum == lastSum && !key) { if (++idleFrames < fps * 2) continue; idleFrames = 0; }
+            if (sum == lastSum && !key)
+            {
+                // the video encoder holds a few frames back: keep feeding the still picture until it's all out
+                if (encoder != null && drain > 0) drain--;
+                else if (++idleFrames < fps * 2) continue;
+                else idleFrames = 0;
+            }
+            else drain = 8;
             lastSum = sum;
             forceKey = false;
             try

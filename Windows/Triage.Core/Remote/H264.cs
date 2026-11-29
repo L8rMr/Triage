@@ -25,6 +25,16 @@ public sealed class H264Encoder : IDisposable
         mft = (IMFTransform)obj;
         codec = obj as ICodecAPI;
 
+        // rate control and latency have to be chosen before the media types are set
+        if (codec != null)
+        {
+            SetCodec(G.LowLatency, Variant.Bool(true));
+            SetCodec(G.RateControl, Variant.U4(0));          // CBR: steady over Wi-Fi and cellular
+            SetCodec(G.MeanBitrate, Variant.U4((uint)bitrate));
+            SetCodec(G.GopSize, Variant.U4((uint)(fps * 5)));
+            SetCodec(G.BFrames, Variant.U4(0));
+        }
+
         Check(MFCreateMediaType(out var outType));
         outType.SetGUID(G.MajorType, G.Video);
         outType.SetGUID(G.Subtype, G.H264);
@@ -45,15 +55,7 @@ public sealed class H264Encoder : IDisposable
         inType.SetUINT32(G.Interlace, 2);
         Check(mft.SetInputType(0, inType, 0));
 
-        if (codec != null)
-        {
-            SetCodec(G.LowLatency, Variant.Bool(true));
-            SetCodec(G.RateControl, Variant.U4(0));          // CBR: steady over Wi-Fi and cellular
-            SetCodec(G.MeanBitrate, Variant.U4((uint)bitrate));
-            SetCodec(G.GopSize, Variant.U4((uint)(fps * 5)));
-            SetCodec(G.BFrames, Variant.U4(0));
-        }
-
+        if (codec != null) SetCodec(G.LowLatency, Variant.Bool(true));     // again, after the types: some versions reset it
         Check(mft.GetOutputStreamInfo(0, out var info));
         outSize = Math.Max(info.cbSize, w * h * 2);
         mft.ProcessMessage(0x10000000, IntPtr.Zero);     // BEGIN_STREAMING
