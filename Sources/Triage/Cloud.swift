@@ -67,7 +67,7 @@ final class CloudPresence: ObservableObject {
     private func setUp() async {
         do {
             let st = try await container.accountStatus()
-            guard st == .available else { setStatus("Sign in to iCloud on this Mac to reach it from anywhere"); return }
+            guard st == .available else { setStatus("iCloud is off (optional): paired iPhones still connect straight through your router"); return }
         } catch {
             setStatus("iCloud isn't available: \(error.localizedDescription)")
             return

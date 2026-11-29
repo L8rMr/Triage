@@ -338,7 +338,8 @@ private struct IPhonePage: View {
                     Button("Stop") { remote.endDesktop() }
                 }
             }
-            Row(title: "From anywhere", hint: cloud.publicAddress.map { "Internet address \($0)" + (PortMap.udp.mapped != nil ? " · router forwards it" : "") }) {
+            Row(title: "From anywhere", hint: PortMap.tcp.mapped.map { "Ready. Your router forwards \($0.host):\($0.port) to this Mac, so paired iPhones connect from anywhere." }
+                    ?? "Home Wi-Fi only until your router opens a door: turn on UPnP or NAT-PMP in its settings.") {
                 Text(cloud.status).font(.ui(size: 12)).foregroundStyle(.secondary).multilineTextAlignment(.trailing).frame(maxWidth: 360, alignment: .trailing)
             }
             Row(title: "Status", hint: remote.keepAwake ? "Kept awake from the iPhone" : nil) {

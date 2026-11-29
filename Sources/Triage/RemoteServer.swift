@@ -199,7 +199,7 @@ final class RemoteServer: ObservableObject {
         if h.hasPrefix("192.168.") || h.hasPrefix("10.") || h.hasPrefix("fe80") || h.hasPrefix("fd") || h.hasPrefix("169.254.") || h == "127.0.0.1" || h == "::1" { return false }
         if attempts.count > 500 { attempts.removeAll() }
         let now = Date()
-        var e = attempts[h].flatMap { now.timeIntervalSince($0.start) < 60 ? $0 : nil } ?? (now, 0)
+        var e: (start: Date, n: Int) = attempts[h].flatMap { now.timeIntervalSince($0.start) < 60 ? $0 : nil } ?? (start: now, n: 0)
         e.n += 1
         attempts[h] = e
         return e.n > 12

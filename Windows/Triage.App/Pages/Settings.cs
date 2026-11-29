@@ -28,6 +28,7 @@ public sealed class SettingsPage : PageBase
         RemoteServer.Shared.Changed += () => Dispatcher.BeginInvoke(() => { if (IsLoaded && tab == "iphone") Render(); });
         Updater.Shared.Changed += () => Dispatcher.BeginInvoke(() => { if (IsLoaded && tab == "general") Render(); });
         CloudPresence.Shared.Changed += () => Dispatcher.BeginInvoke(() => { if (IsLoaded && tab == "iphone") Render(); });
+        PortMap.Tcp.Changed += _ => Dispatcher.BeginInvoke(() => { if (IsLoaded && tab == "iphone") Render(); });
     }
 
     public override void Reopen(string route)
@@ -215,7 +216,7 @@ public sealed class SettingsPage : PageBase
     {
         var r = RemoteServer.Shared; var cloud = CloudPresence.Shared;
         var v = new StackPanel();
-        v.Children.Add(Header("iPhone", "Check on this PC from your iPhone: vitals, files, apps and the screen. Over Wi-Fi it stays on your network; from anywhere it goes through iCloud. Encrypted end to end."));
+        v.Children.Add(Header("iPhone", "Check on this PC from your iPhone: vitals, files, apps and the screen. Pair once on your Wi-Fi; after that your iPhone connects straight to this PC from anywhere. Encrypted end to end, no servers in between."));
         var hint = r.Mode switch
         {
             RemoteMode.Full => "Quit apps, move files to the Recycle Bin and control the screen. Every action is logged below.",
@@ -234,7 +235,14 @@ public sealed class SettingsPage : PageBase
                 var url = await CloudKitWeb.Shared.BeginSignIn();
                 if (url != null) Platform.Open(url); else Shell.Toast("Couldn't reach iCloud. Check the internet connection.");
             }, primary: true, small: true);
-        rows.Add(Row("From anywhere", cloud.PublicAddress != null ? $"{cloud.Status} · internet address {cloud.PublicAddress}" : cloud.Status, signIn));
+        var v6 = Reach.PublicV6();
+        var door = PortMap.Tcp.Mapped;
+        var away = r.Mode == RemoteMode.Off ? "Off"
+            : door is var (dh, dp) ? $"Ready. Your router forwards {dh}:{dp} to this PC, so paired iPhones connect from anywhere."
+            : v6.Count > 0 ? $"Through IPv6 ({v6[0]}), if your router allows incoming connections. For a sure thing, turn on UPnP in your router's settings."
+            : "Home Wi-Fi only for now: your router didn't open a door. Turn on UPnP (or NAT-PMP) in its settings, then reopen Triage.";
+        rows.Add(Row("From anywhere", away, Ui.T(door is var (_, p2) ? $"port {p2}" : "", 11, color: Look.Secondary, mono: true)));
+        rows.Add(Row("iCloud (optional)", cloud.PublicAddress != null ? $"{cloud.Status} · internet address {cloud.PublicAddress}" : cloud.Status, signIn));
         rows.Add(Row("Status", r.KeepAwake ? $"{r.Status} · kept awake from the iPhone" : r.Status, Ui.T(r.Listening ? $"port {r.Port}" : "", 11, color: Look.Secondary, mono: true)));
         rows.Add(Row("This PC is called", "Your iPhone shows this name, with a Windows badge, in its list of computers", Ui.T(RemoteServer.ComputerName, 13, FontWeights.SemiBold)));
         var ips = Bonjour.LanAddresses().Select(a => a.ToString()).ToList();
