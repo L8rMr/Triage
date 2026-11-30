@@ -164,6 +164,7 @@ public sealed class CleanPage : PageBase
         card.CornerRadius = new CornerRadius(Math.Min(12, Look.Radius));
         if (!expanded.Contains(t.Id) || t.Parts.Count == 0) return card;
         var v = new StackPanel();
+        card.Child = null;                 // the row moves into the expanded stack (it can only have one parent)
         v.Children.Add(row);
         v.Children.Add(new Border { Height = 1, Background = Look.Stroke, Opacity = 0.5 });
         var selectable = t.Id != "trash";
