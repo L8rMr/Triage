@@ -104,6 +104,27 @@ struct CleanView: View {
         return t.size ?? 0
     }
     private var pickedBytes: Int64 { picked.reduce(0) { $0 + bytes($1) } }
+    /// Exactly the files a clear will move: the ticked ones when you picked some, otherwise all of them.
+    private func chosen(_ t: CleanTarget) -> [CleanPart] {
+        if let p = partPicks[t.id] { return t.parts.filter { p.contains($0.url) } }
+        return t.parts
+    }
+    private var yourFiles: Int { picked.filter { !$0.safe }.reduce(0) { $0 + chosen($1).count } }
+    /// The confirmation, by name: your own files one by one, caches by group.
+    private func manifest(_ list: [CleanTarget]) -> String {
+        var lines: [String] = []
+        for t in list where !t.safe {
+            let c = chosen(t)
+            lines.append("\(t.title): \(c.count) of \(t.parts.count) \(c.count == t.parts.count ? "(all of them)" : "(only the ones you ticked)"), to the Trash:")
+            lines += c.prefix(12).map { "   • \($0.name)   \(Fmt.bytes($0.size))" }
+            if c.count > 12 { lines.append("   …and \(c.count - 12) more") }
+            lines.append("")
+        }
+        let safe = list.filter(\.safe)
+        if !safe.isEmpty { lines.append("Also cleared (apps rebuild these): " + safe.map(\.title).joined(separator: ", ") + ".\n") }
+        lines.append("Nothing else is touched. You can Undo right after.")
+        return lines.joined(separator: "\n")
+    }
     private func toggle(_ t: CleanTarget) {
         var s = pickedIDs
         if s.contains(t.id) && partPicks[t.id] == nil { s.remove(t.id) } else { s.insert(t.id) }
@@ -174,7 +195,7 @@ struct CleanView: View {
                             .font(.ui(size: 22, weight: .semibold, design: .rounded))
                         Text("Ticked items are safe: caches and build products your apps quietly recreate. Tick anything marked Your call to add it.")
                             .font(.ui(size: 13)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-                        Button(working ?? (pickedBytes > 0 ? "Clear \(Fmt.bytes(pickedBytes))" : "Nothing ticked")) { clearPicked() }
+                        Button(working ?? (pickedBytes > 0 ? "Clear \(Fmt.bytes(pickedBytes))" + (yourFiles > 0 ? " · \(yourFiles) of your file\(yourFiles == 1 ? "" : "s")" : "") : "Nothing ticked")) { clearPicked() }
                             .buttonStyle(.borderedProminent).tint(Theme.accent).controlSize(.large)
                             .disabled(pickedBytes == 0 || working != nil)
                     }
@@ -203,7 +224,7 @@ struct CleanView: View {
         .confirmationDialog("Clear \(Fmt.bytes(pickedBytes))?", isPresented: $confirmPicked) {
             Button("Move to Trash", role: .destructive) { clearMany(picked); checked = nil; partPicks = [:] }
         } message: {
-            Text("Includes items marked Your call: " + picked.filter { !$0.safe }.map(\.title).joined(separator: ", ") + ". You can Undo right after.")
+            Text(manifest(picked))
         }
         .confirmationDialog(confirm.map { "Clear \($0.title)?" } ?? "",
                             isPresented: Binding(get: { confirm != nil }, set: { if !$0 { confirm = nil } })) {
@@ -212,7 +233,7 @@ struct CleanView: View {
                 confirm = nil
             }
         } message: {
-            Text(confirm?.id == "trash" ? "This can't be undone." : "You can Undo this right after.")
+            Text(confirm?.id == "trash" ? "This can't be undone." : confirm.map { manifest([$0]) } ?? "")
         }
     }
 
@@ -300,6 +321,12 @@ struct CleanView: View {
                 if selectable {
                     Button("Select all") { setParts(t, Set(t.parts.map(\.url))) }.buttonStyle(.borderless).font(.ui(size: 11))
                     Button("None") { setParts(t, []) }.buttonStyle(.borderless).font(.ui(size: 11))
+                    if pickedIDs.contains(t.id) {
+                        // just this group's ticked files, nothing else on the page
+                        Button("Clear \(chosen(t).count) ticked · \(Fmt.bytes(bytes(t)))") { if t.safe { clear(t) } else { confirm = t } }
+                            .buttonStyle(.borderedProminent).tint(Theme.accent).controlSize(.small)
+                            .disabled(working != nil)
+                    }
                 }
             }
             .padding(.horizontal, 14).padding(.vertical, 8)
@@ -368,7 +395,8 @@ struct CleanView: View {
             DispatchQueue.main.async {
                 working = nil
                 Task { await refresh() }
-                UndoCenter.shared.show("Moved \(Fmt.bytes(freed)) to the Trash") {
+                let n = list.filter { !$0.safe }.reduce(0) { $0 + chosen($1).count }
+                UndoCenter.shared.show("Moved \(Fmt.bytes(freed)) to the Trash" + (n > 0 ? " · \(n) of your file\(n == 1 ? "" : "s")" : "")) {
                     FileOps.moveBack(moved)
                     Task { await refresh() }
                 }
