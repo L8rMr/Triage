@@ -122,7 +122,13 @@ public static class Cleaner
     public static void Remove(string path)
     {
         var target = Targets().FirstOrDefault(t => t.Id != "trash" && Resolve(t).Any(p => string.Equals(p.Path, path, StringComparison.OrdinalIgnoreCase)));
-        if (target is { Safe: true })
+        Remove(path, target is { Safe: true });
+    }
+
+    /// Caches (safe) are deleted; anything else goes to the Recycle Bin, so it can be put back.
+    public static void Remove(string path, bool safe)
+    {
+        if (safe)
         {
             if (Directory.Exists(path))
             {

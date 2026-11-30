@@ -43,7 +43,7 @@ public static class Ui
     static StackPanel Stack(Orientation o, double spacing, UIElement[] kids)
     {
         var s = new Spaced { Orientation = o, Spacing = spacing };
-        foreach (var k in kids) s.Children.Add(k);
+        foreach (var k in kids) if (k != null) s.Children.Add(k);
         return s;
     }
 

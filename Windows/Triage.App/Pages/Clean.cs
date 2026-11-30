@@ -63,24 +63,44 @@ public sealed class CleanPage : PageBase
     void ClearPicked()
     {
         var list = PickedTargets;
-        if (list.Any(t => !t.Safe) &&
-            MessageBox.Show($"Clear {Fmt.Bytes(PickedBytes)}?\n\nIncludes items marked Your call: {string.Join(", ", list.Where(t => !t.Safe).Select(t => t.Title))}. Those go to the Recycle Bin, so you can Undo right after.",
-                "Free Up Space", MessageBoxButton.OKCancel, MessageBoxImage.Question) != MessageBoxResult.OK) return;
+        if (list.Any(t => !t.Safe) && !Confirm(list)) return;
         ClearMany(list);
+    }
+
+    /// Exactly what will happen, by name: your own files listed one by one, caches by group.
+    IEnumerable<CleanPart> Chosen(CleanTarget t) => partPicks.TryGetValue(t.Id, out var p) ? t.Parts.Where(x => p.Contains(x.Path)) : t.Parts;
+
+    bool Confirm(List<CleanTarget> list)
+    {
+        var sb = new System.Text.StringBuilder();
+        foreach (var t in list.Where(t => !t.Safe))
+        {
+            var chosen = Chosen(t).ToList();
+            sb.AppendLine($"{t.Title}: {chosen.Count} of {t.Parts.Count} {(chosen.Count == t.Parts.Count ? "(all of them)" : "(only the ones you ticked)")}, to the Recycle Bin:");
+            foreach (var p in chosen.Take(12)) sb.AppendLine($"   • {p.Name}   {Fmt.Bytes(p.Size)}");
+            if (chosen.Count > 12) sb.AppendLine($"   …and {chosen.Count - 12} more");
+            sb.AppendLine();
+        }
+        var safe = list.Where(t => t.Safe).ToList();
+        if (safe.Count > 0) sb.AppendLine($"Also deleted (apps rebuild these): {string.Join(", ", safe.Select(t => t.Title))}.\n");
+        sb.Append("Nothing else is touched. You can Undo right after.");
+        return MessageBox.Show(sb.ToString(), $"Clear {Fmt.Bytes(list.Sum(Bytes))}?", MessageBoxButton.OKCancel, MessageBoxImage.Question) == MessageBoxResult.OK;
     }
 
     void ClearMany(List<CleanTarget> list)
     {
-        var paths = list.SelectMany(t => partPicks.TryGetValue(t.Id, out var p) ? t.Parts.Where(x => p.Contains(x.Path)) : t.Parts).Select(x => x.Path).ToList();
-        var recycled = list.Where(t => !t.Safe).SelectMany(t => t.Parts.Select(x => x.Path)).Intersect(paths).ToList();
-        var bytes = PickedBytes;
+        var chosen = list.SelectMany(t => Chosen(t).Select(x => (x.Path, t.Safe))).ToList();
+        var paths = chosen.Select(c => c.Path).ToList();
+        var recycled = chosen.Where(c => !c.Safe).Select(c => c.Path).ToList();
+        var bytes = list.Sum(Bytes);
         var before = Vitals.Snap.DiskFree;
         working = "Clearing…";
         Render();
-        Work(() => { foreach (var p in paths) try { Cleaner.Remove(p); } catch { } }, () =>
+        Work(() => { foreach (var (p, safe) in chosen) try { Cleaner.Remove(p, safe); } catch { } }, () =>
         {
             working = null; checkedIds = null; partPicks.Clear();
-            Shell.Toast($"Cleared {Fmt.Bytes(bytes)}", recycled.Count > 0 ? () => RecycleBin.Restore(recycled) : null);
+            Shell.Toast(recycled.Count > 0 ? $"Cleared {Fmt.Bytes(bytes)} · {recycled.Count} file{(recycled.Count == 1 ? "" : "s")} in the Recycle Bin" : $"Cleared {Fmt.Bytes(bytes)}",
+                recycled.Count > 0 ? () => RecycleBin.Restore(recycled) : null);
             Refresh();
         });
     }
@@ -93,7 +113,7 @@ public sealed class CleanPage : PageBase
             Work(Platform.EmptyRecycleBin, () => { Shell.Toast("Recycle Bin emptied"); Refresh(); });
             return;
         }
-        if (!t.Safe && MessageBox.Show($"Clear {t.Title}? It goes to the Recycle Bin; you can Undo right after.", "Free Up Space", MessageBoxButton.OKCancel) != MessageBoxResult.OK) return;
+        if (!t.Safe && !Confirm(new() { t })) return;
         ClearMany(new() { t });
     }
 
@@ -108,7 +128,8 @@ public sealed class CleanPage : PageBase
         ring.Children.Add(new Ring(s.DiskUsedFraction, Look.C(s.DiskUsedFraction > 0.9 ? Look.Theme.Warn : s.DiskUsedFraction > 0.8 ? Look.Theme.Heat : Look.Theme.Good), 12));
         ring.Children.Add(Ui.V(0, Ui.T(Fmt.Bytes(s.DiskFree), 16, FontWeights.SemiBold).Also(t => t.HorizontalAlignment = HorizontalAlignment.Center),
             Ui.T("free", 11, color: Look.Secondary).Also(t => t.HorizontalAlignment = HorizontalAlignment.Center)).Also(v => v.VerticalAlignment = VerticalAlignment.Center));
-        var go = Ui.Btn(working ?? (PickedBytes > 0 ? $"Clear {Fmt.Bytes(PickedBytes)}" : "Nothing ticked"), ClearPicked, primary: true);
+        var yours = PickedTargets.Where(t => !t.Safe).Sum(t => Chosen(t).Count());
+        var go = Ui.Btn(working ?? (PickedBytes > 0 ? $"Clear {Fmt.Bytes(PickedBytes)}" + (yours > 0 ? $" · {yours} of your file{(yours == 1 ? "" : "s")}" : "") : "Nothing ticked"), ClearPicked, primary: true);
         go.IsEnabled = PickedBytes > 0 && working == null;
         go.HorizontalAlignment = HorizontalAlignment.Left;
         var summary = Ui.Card(Ui.H(22, ring, Ui.V(6,
@@ -169,7 +190,8 @@ public sealed class CleanPage : PageBase
         v.Children.Add(new Border { Height = 1, Background = Look.Stroke, Opacity = 0.5 });
         var selectable = t.Id != "trash";
         var head = Ui.Row(Ui.T($"{t.Parts.Count} item{(t.Parts.Count == 1 ? "" : "s")} make up {Fmt.Bytes(t.Size)}", 11, FontWeights.SemiBold, Look.Secondary),
-            selectable ? Ui.H(6, Ui.Btn("Select all", () => SetParts(t, t.Parts.Select(p => p.Path).ToHashSet()), small: true), Ui.Btn("None", () => SetParts(t, new()), small: true)) : null);
+            selectable ? Ui.H(6, Ui.Btn("Select all", () => SetParts(t, t.Parts.Select(p => p.Path).ToHashSet()), small: true), Ui.Btn("None", () => SetParts(t, new()), small: true),
+                Picked.Contains(t.Id) ? Ui.Btn($"Clear {Chosen(t).Count()} ticked · {Fmt.Bytes(Bytes(t))}", () => Clear(t), small: true, primary: true) : null) : null);
         head.Margin = new Thickness(14, 8, 14, 8);
         v.Children.Add(head);
         foreach (var p in t.Parts.Take(300))
