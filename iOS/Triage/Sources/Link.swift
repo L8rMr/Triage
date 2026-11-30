@@ -183,7 +183,7 @@ final class MacLink: ObservableObject {
     /// iOS hides the phone's real name from apps, so it's whatever you call it in Settings.
     var deviceName: String {
         let n = (UserDefaults.standard.string(forKey: "device.name") ?? "").trimmingCharacters(in: .whitespaces)
-        return n.isEmpty ? UIDevice.current.model : n
+        return n.isEmpty ? UIDevice.current.name : n
     }
 
     // MARK: Connect / disconnect
@@ -697,7 +697,7 @@ final class MacLink: ObservableObject {
             let secretData = secret.withUnsafeBytes { Data($0) }
             // Unlock now: if the code is right the Mac answers sealed, if wrong it answers in plain JSON.
             self.pendingSecret = (id, secretData)
-            self.sendPlain(["t": "pair", "proof": Data(proof).base64EncodedString()])
+            self.sendPlain(["t": "pair", "proof": Data(proof).base64EncodedString(), "name": self.deviceName])
             self.unlock(secretData)
         }
     }
@@ -803,6 +803,13 @@ final class MacLink: ObservableObject {
             self.seq += 1
             self.sendSealed(["id": self.seq, "n": self.seq, "op": op, "args": args])
         }
+    }
+
+    /// Tell the connected computer this phone's new name, so its Settings and activity log show it right away.
+    func rename(_ name: String) async {
+        let n = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !n.isEmpty, ops.contains("rename") else { return }
+        _ = try? await call("rename", ["name": n])
     }
 
     func setKeepAwake(_ on: Bool) async throws {

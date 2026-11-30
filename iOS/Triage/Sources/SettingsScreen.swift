@@ -25,6 +25,8 @@ struct SettingsScreen: View {
             Section {
                 TextField("Name", text: $deviceName, prompt: Text("Alen's iPhone Duo"))
                     .textInputAutocapitalization(.words)
+                    .submitLabel(.done)
+                    .onSubmit { Task { await link.rename(deviceName) } }
             } header: { Text("This iPhone") } footer: {
                 Text("What your \(W.mac) calls this phone in its iPhone settings and activity log. iOS doesn't share the phone's real name with apps.")
             }

@@ -696,6 +696,7 @@ final class RemoteSession {
             server.authenticated(self)
 
         case "pair":
+            if let n = (o["name"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines), !n.isEmpty { deviceName = String(n.prefix(40)) }
             guard let code, let id = deviceID, let clientPub,
                   let proofB64 = o["proof"] as? String, let proof = Data(base64Encoded: proofB64) else { reject("Not pairing"); return }
             let k = SymmetricKey(data: SHA256.hash(data: Data(code.utf8)))
@@ -798,6 +799,11 @@ enum RemoteAPI {
             case "search":
                 let scope = (a["scope"] as? String).map { URL(fileURLWithPath: ($0 as NSString).expandingTildeInPath) }
                 RemoteSearch.run((a["q"] as? String) ?? "", limit: min((a["limit"] as? Int) ?? 80, 300), scope: scope) { done(.success(["hits": $0])) }
+            case "rename":
+                // the phone's own name for itself (iOS won't tell apps the real one)
+                let n = String(((a["name"] as? String) ?? "").trimmingCharacters(in: .whitespacesAndNewlines).prefix(40))
+                if !n.isEmpty { s.deviceName = n; RemoteServer.shared.authenticated(s) }
+                done(.success(["name": s.deviceName]))
             case "keepAwake":
                 let on = (a["on"] as? Bool) ?? true
                 RemoteServer.shared.setKeepAwake(on, by: s.deviceName)

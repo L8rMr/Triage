@@ -10,7 +10,7 @@ extension RemoteAPI {
     static let writeOps: Set<String> = Set(["quitApp", "trash", "emptyTrash", "clean", "open", "reveal", "sleepDisplay", "sleepMac",
                                         "rename", "mkdir", "move", "copy", "upload", "setClipboard"]).union(toolWriteOps)
 
-    static let allOps = ["vitals", "info", "apps", "list", "search", "keepAwake", "glance", "space", "clips", "thumb", "fetch",
+    static let allOps = ["vitals", "info", "apps", "list", "search", "keepAwake", "rename", "glance", "space", "clips", "thumb", "fetch",
                          "favorites", "setTheme"] + toolReadOps
 
     /// Handled here: returns false when the op isn't one of ours.

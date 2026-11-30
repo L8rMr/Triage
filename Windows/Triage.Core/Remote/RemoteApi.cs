@@ -29,7 +29,7 @@ public static partial class RemoteApi
 
     public static string[] AllOps => allOps ??= new[]
     {
-        "vitals", "info", "apps", "list", "search", "keepAwake", "glance", "space", "clips", "thumb", "fetch", "favorites", "setTheme",
+        "vitals", "info", "apps", "list", "search", "keepAwake", "rename", "glance", "space", "clips", "thumb", "fetch", "favorites", "setTheme",
     }.Concat(ToolReadOps).ToArray();
 
     public static D Hello(RemoteMode mode)
@@ -52,6 +52,14 @@ public static partial class RemoteApi
             case "apps": return new D { ["apps"] = Monitor.Shared.TopByCPU.Take(60).Select(AppDict).ToList() };
             case "list": return List(a);
             case "search": return await Search(a);
+            case "rename":
+            {
+                // the phone's own name for itself (iOS won't tell apps the real one)
+                var n = (a.Str("name") ?? "").Trim();
+                if (n.Length > 40) n = n[..40];
+                if (n.Length > 0) { s.DeviceName = n; RemoteServer.Shared.Authenticated(s); }
+                return new D { ["name"] = s.DeviceName };
+            }
             case "keepAwake":
                 RemoteServer.Shared.SetKeepAwake(a.Bool("on") ?? true, s.DeviceName);
                 return new D { ["keepAwake"] = RemoteServer.Shared.KeepAwake };

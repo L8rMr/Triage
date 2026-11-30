@@ -6,6 +6,7 @@ struct ConnectView: View {
     @ObservedObject private var cloud = CloudDirectory.shared
     @EnvironmentObject var link: MacLink
     @State private var code = ""
+    @AppStorage("device.name") private var phoneName = ""
     @State private var address = UserDefaults.standard.string(forKey: "link.lastAddress") ?? ""
     @State private var showAddress = false
     @FocusState private var codeFocused: Bool
@@ -164,6 +165,16 @@ struct ConnectView: View {
                 .contentShape(Rectangle())
                 .onTapGesture { codeFocused = true }
             }
+            // iOS won't tell apps the phone's real name, so ask once, right where it matters
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Call this phone").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                TextField("", text: $phoneName, prompt: Text("Alen's iPhone"))
+                    .textInputAutocapitalization(.words)
+                    .padding(10)
+                    .background(Color.glass700, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                Text("Your \(W.mac) shows this name in its settings and activity log.").font(.caption2).foregroundStyle(.secondary)
+            }
+            .frame(maxWidth: 300)
             if wrong {
                 Label("That code didn't match. Try again.", systemImage: "exclamationmark.triangle.fill")
                     .font(.footnote.weight(.semibold)).foregroundStyle(Color.coral)

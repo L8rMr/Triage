@@ -232,6 +232,7 @@ public sealed class Session
             }
             case "pair":
             {
+                if (o.Str("name") is { Length: > 0 } pn) DeviceName = pn.Trim().Length > 40 ? pn.Trim()[..40] : pn.Trim();
                 var proof = B64(o.Str("proof"));
                 if (code == null || DeviceID == null || clientPub == null || proof == null) { Reject("Not pairing"); return; }
                 var k = Crypto.Sha256(Crypto.Utf8(code));
