@@ -1,0 +1,151 @@
+import Foundation
+import UIKit
+import CloudKit
+import UserNotifications
+
+// MARK: - "Your AI needs you"
+//
+// A computer sends an alert when an AI agent on it needs a person. With this app open it arrives over the encrypted
+// link and becomes a local notification. With the app closed, the computer leaves a small TriageAlert record in this
+// Apple Account's private iCloud database; this phone is subscribed to new ones, so Apple pushes it. Either way,
+// tapping it opens that computer's screen. The record is deleted as soon as it lands.
+
+final class AlertCenter: NSObject, ObservableObject, UNUserNotificationCenterDelegate {
+    static let shared = AlertCenter()
+    static let category = "TRIAGE_AI"
+    static let subscriptionID = "triage-ai-alerts"
+
+    /// A tapped alert: open this computer's remote screen (cleared once it's on screen).
+    @Published var openRemote: String?
+    @Published private(set) var allowed: Bool?          // nil until we've asked iOS
+    @Published private(set) var cloudNote = ""
+
+    private lazy var db = CKContainer(identifier: CloudIDs.container).privateCloudDatabase
+
+    func setUp() {
+        UNUserNotificationCenter.current().delegate = self
+        Task { await refresh() }
+    }
+
+    /// Where notifications stand, and if they're on: make sure iOS and iCloud know to push.
+    func refresh() async {
+        let st = await UNUserNotificationCenter.current().notificationSettings()
+        let ok: Bool? = st.authorizationStatus == .notDetermined ? nil : [.authorized, .provisional, .ephemeral].contains(st.authorizationStatus)
+        await MainActor.run { allowed = ok }
+        if ok == true { await subscribe() }
+    }
+
+    /// Asked once, the first time a computer that can send alerts is connected (or from Settings).
+    func askOnce() {
+        guard !UserDefaults.standard.bool(forKey: "ai.asked") else { return }
+        UserDefaults.standard.set(true, forKey: "ai.asked")
+        Task { await ask() }
+    }
+
+    func ask() async {
+        _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge])
+        await refresh()
+    }
+
+    /// Apple pushes new TriageAlert records to this phone, even when Triage is closed.
+    private func subscribe() async {
+        await MainActor.run { UIApplication.shared.registerForRemoteNotifications() }
+        guard (try? await CKContainer(identifier: CloudIDs.container).accountStatus()) == .available else {
+            await MainActor.run { cloudNote = "Sign in to iCloud on this iPhone to get alerts while Triage is closed." }
+            return
+        }
+        let version = 1
+        if UserDefaults.standard.integer(forKey: "ai.subscription") == version { await MainActor.run { cloudNote = "" }; return }
+        let sub = CKQuerySubscription(recordType: "TriageAlert", predicate: NSPredicate(value: true),
+                                      subscriptionID: Self.subscriptionID, options: [.firesOnRecordCreation])
+        sub.zoneID = CloudIDs.zone
+        let info = CKSubscription.NotificationInfo()
+        // the words come from the record; these keys (Localizable.strings) just pass them through
+        info.titleLocalizationKey = "AI_ALERT_TITLE"
+        info.titleLocalizationArgs = ["title"]
+        info.subtitleLocalizationKey = "AI_ALERT_SUBTITLE"
+        info.subtitleLocalizationArgs = ["computer"]
+        info.alertLocalizationKey = "AI_ALERT_BODY"
+        info.alertLocalizationArgs = ["message"]
+        info.soundName = "default"
+        info.desiredKeys = ["computer", "macID", "os"]
+        info.category = Self.category
+        info.shouldSendContentAvailable = true          // lets the app tidy the record away even if you never tap it
+        sub.notificationInfo = info
+        do {
+            _ = try await db.modifySubscriptions(saving: [sub], deleting: [])
+            UserDefaults.standard.set(version, forKey: "ai.subscription")
+            await MainActor.run { cloudNote = "" }
+        } catch {
+            await MainActor.run { cloudNote = "iCloud alerts aren't on yet: \(error.localizedDescription)" }
+        }
+    }
+
+    // MARK: Arriving
+
+    /// Over the link, from a computer that's connected right now.
+    func show(_ b: [String: Any], from computer: String) {
+        let c = UNMutableNotificationContent()
+        c.title = b["title"] as? String ?? "Your AI needs you"
+        c.subtitle = b["computer"] as? String ?? computer
+        c.body = b["message"] as? String ?? ""
+        c.sound = .default
+        c.categoryIdentifier = Self.category
+        c.userInfo = ["computer": b["computer"] as? String ?? computer, "macID": b["macID"] as? String ?? ""]
+        let id = b["id"] as? String ?? UUID().uuidString
+        UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: id, content: c, trigger: nil))
+    }
+
+    /// A push from iCloud (app in the background or just woken): delete the record, it's done its job.
+    func received(_ userInfo: [AnyHashable: Any]) async {
+        guard let n = CKNotification(fromRemoteNotificationDictionary: userInfo) as? CKQueryNotification,
+              let id = n.recordID else { return }
+        _ = try? await db.modifyRecords(saving: [], deleting: [id])
+    }
+
+    /// Anything left over (the phone was off, or the push was dropped): clear it out when the app comes up.
+    func sweep() {
+        Task {
+            let q = CKQuery(recordType: "TriageAlert", predicate: NSPredicate(value: true))
+            guard let res = try? await db.records(matching: q, inZoneWith: CloudIDs.zone, resultsLimit: 50) else { return }
+            let ids = res.matchResults.map { $0.0 }
+            if !ids.isEmpty { _ = try? await db.modifyRecords(saving: [], deleting: ids) }
+        }
+    }
+
+    private static func computer(in userInfo: [AnyHashable: Any]) -> String? {
+        if let c = userInfo["computer"] as? String, !c.isEmpty { return c }
+        if let n = CKNotification(fromRemoteNotificationDictionary: userInfo) as? CKQueryNotification {
+            return n.recordFields?["computer"] as? String
+        }
+        return nil
+    }
+
+    // MARK: UNUserNotificationCenterDelegate
+
+    func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
+        let info = notification.request.content.userInfo
+        Task { await received(info) }
+        return [.banner, .list, .sound]
+    }
+
+    func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
+        let info = response.notification.request.content.userInfo
+        Task { await received(info) }
+        guard response.actionIdentifier == UNNotificationDefaultActionIdentifier, let name = Self.computer(in: info) else { return }
+        await MainActor.run { openRemote = name }
+    }
+}
+
+/// Remote notifications need an app delegate: register with Apple, and catch silent wake-ups.
+final class TriageAppDelegate: NSObject, UIApplicationDelegate {
+    func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
+        AlertCenter.shared.setUp()
+        return true
+    }
+
+    func application(_ application: UIApplication, didReceiveRemoteNotification userInfo: [AnyHashable: Any]) async -> UIBackgroundFetchResult {
+        await AlertCenter.shared.received(userInfo)
+        return .newData
+    }
+}

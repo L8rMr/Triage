@@ -18,7 +18,7 @@
     <key>BGTaskSchedulerPermittedIdentifiers</key>
     <array><string>com.alenlvovich.triage.ios.refresh</string></array>
     <key>UIBackgroundModes</key>
-    <array><string>fetch</string></array>
+    <array><string>fetch</string><string>remote-notification</string></array>
     <key>CFBundleURLTypes</key>
     <array><dict><key>CFBundleURLSchemes</key><array><string>triage</string></array></dict></array>
     <key>UIApplicationSceneManifest</key>

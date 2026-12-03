@@ -24,6 +24,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         RuleStore.shared.start()
         ClipboardStore.shared.start()
         RemoteServer.shared.start()   // iPhone companion (off until turned on in Settings)
+        AIAlerts.shared.start()       // `triage notify …` from AI agents → the iPhone
         Updater.shared.start()        // new code on GitHub → build, install, reopen
         // ⌘⇧2: grab text from anywhere on screen · ⌥⇧V: clipboard history
         HotKey.shared.register(id: 2, keyCode: UInt32(kVK_ANSI_2), modifiers: UInt32(cmdKey | shiftKey)) {
@@ -49,7 +50,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
 }
 
-@main
 struct TriageApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @StateObject private var monitor = SystemMonitor.shared

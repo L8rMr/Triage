@@ -126,6 +126,30 @@ final class CloudPresence: ObservableObject {
         }
     }
 
+    // MARK: "Your AI needs you" while the iPhone app is closed
+
+    /// iCloud can carry an alert (the phone subscribes to new TriageAlert records, and Apple pushes them).
+    var canAlert: Bool { cloudReady }
+
+    /// One small record: who's asking, on which computer, and the short message. The phone deletes it when it lands;
+    /// AIAlerts deletes it here after a few minutes either way.
+    func postAlert(id: String, title: String, message: String) async throws {
+        guard cloudReady else { throw RemoteError(message: "iCloud isn't available on this Mac") }
+        let rec = CKRecord(recordType: "TriageAlert", recordID: CKRecord.ID(recordName: id, zoneID: CloudIDs.zone))
+        rec["macID"] = RemoteServer.macID
+        rec["computer"] = Host.current().localizedName ?? "Mac"
+        rec["os"] = "mac"
+        rec["title"] = title
+        rec["message"] = message
+        rec["at"] = Date()
+        try await CloudSave.one(rec, in: db)
+    }
+
+    func deleteAlerts(_ ids: [String]) async {
+        guard cloudReady, !ids.isEmpty else { return }
+        _ = try? await db.modifyRecords(saving: [], deleting: ids.map { CKRecord.ID(recordName: $0, zoneID: CloudIDs.zone) })
+    }
+
     // MARK: A phone knocking from the internet
 
     private func pollPunch() async {

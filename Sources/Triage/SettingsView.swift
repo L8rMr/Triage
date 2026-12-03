@@ -352,6 +352,7 @@ private struct IPhonePage: View {
                 }
             }
         }
+        AIAlertsGroup()
         Group_(title: "Paired iPhones") {
             if remote.devices.isEmpty {
                 Row(title: "None yet", hint: "Open Triage on your iPhone. This Mac shows a 6-digit code to type in.") { EmptyView() }
@@ -369,6 +370,86 @@ private struct IPhonePage: View {
                 Row(title: e.action, hint: "\(e.device) · \(e.t.formatted(date: .abbreviated, time: .shortened))") { EmptyView() }
             }
         }
+    }
+}
+
+// MARK: - AI alerts
+
+private struct AIAlertsGroup: View {
+    @ObservedObject private var ai = AIAlerts.shared
+    @ObservedObject private var remote = RemoteServer.shared
+    @State private var said: String?
+
+    private var hook: String {
+        """
+        {
+          "hooks": {
+            "Notification": [
+              {
+                "matcher": "permission_prompt|idle_prompt|elicitation_dialog",
+                "hooks": [
+                  { "type": "command", "command": "\(ai.hookCommand) notify --from \\"Claude Code\\"" }
+                ]
+              }
+            ]
+          }
+        }
+        """
+    }
+
+    private var agentLine: String {
+        "When you need me (a password, a payment, an Allow button, a question), run: \(ai.hookCommand) notify \"<what you need>\""
+    }
+
+    var body: some View {
+        Group_(title: "AI alerts") {
+            Row(title: "When your AI needs you, your iPhone says so",
+                hint: "Leave an AI agent working on this Mac. When it gets stuck at a sign-in, a payment or an Allow button, it runs one command and your iPhone shows an alert. Tap it to see this Mac's screen.") { EmptyView() }
+            Row(title: "The triage command", hint: ai.installedAt.map { "Installed at \($0.replacingOccurrences(of: NSHomeDirectory(), with: "~"))" }
+                    ?? "Not installed yet. It goes in /usr/local/bin if you can write there, otherwise ~/.local/bin. No password needed.") {
+                if ai.installedAt == nil {
+                    Button("Install command") { said = ai.install() }
+                } else {
+                    Button("Remove") { ai.uninstall(); said = nil }
+                }
+            }
+            if let said { Row(title: said) { EmptyView() } }
+            CommandRow(title: "Send an alert", text: "\(ai.command) notify \"Waiting at a sign-in\"")
+            if ai.installedAt?.contains("/.local/bin") == true {
+                CommandRow(title: "If Terminal can't find it, add ~/.local/bin to your PATH", text: "echo 'export PATH=\"$HOME/.local/bin:$PATH\"' >> ~/.zshrc")
+            }
+            CommandRow(title: "Claude Code: add this to ~/.claude/settings.json", text: hook)
+            CommandRow(title: "Any other agent: put this line in its instructions (CLAUDE.md, AGENTS.md, custom instructions)", text: agentLine)
+            Row(title: "Try it", hint: ai.last ?? (remote.mode == .off ? "Turn on iPhone access above first, so tapping the alert can open this Mac's screen." : "Sends a test alert to your iPhone.")) {
+                Button("Send a test") { ai.sendTest() }
+            }
+        }
+    }
+}
+
+private struct CommandRow: View {
+    let title: String
+    let text: String
+    @State private var copied = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Text(title).font(.ui(size: 12)).foregroundStyle(.secondary)
+                Spacer()
+                Button(copied ? "Copied" : "Copy") {
+                    NSPasteboard.general.clearContents()
+                    NSPasteboard.general.setString(text, forType: .string)
+                    copied = true
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { copied = false }
+                }
+            }
+            Text(text).font(.system(size: 11, design: .monospaced)).textSelection(.enabled)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(8).background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+        }
+        .padding(.horizontal, 14).padding(.vertical, 10)
+        .overlay(alignment: .top) { Rectangle().fill(Theme.stroke.opacity(0.5)).frame(height: 0.5) }
     }
 }
 

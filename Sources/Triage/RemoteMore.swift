@@ -11,7 +11,7 @@ extension RemoteAPI {
                                         "rename", "mkdir", "move", "copy", "upload", "setClipboard"]).union(toolWriteOps)
 
     static let allOps = ["vitals", "info", "apps", "list", "search", "keepAwake", "rename", "glance", "space", "clips", "thumb", "fetch",
-                         "favorites", "setTheme"] + toolReadOps
+                         "favorites", "setTheme", "aiAlerts"] + toolReadOps
 
     /// Handled here: returns false when the op isn't one of ours.
     static func more(_ op: String, _ a: [String: Any], _ s: RemoteSession, _ done: @escaping Done) -> Bool {

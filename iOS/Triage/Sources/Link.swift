@@ -739,6 +739,8 @@ final class MacLink: ObservableObject {
                 if case .service = self.target?.endpoint { self.rememberedMac = name }
             }
             Task { _ = try? await self.call("subscribe", ["vitals": true]) }
+            // a computer that can send "your AI needs you" alerts: ask for notifications once, now that it's paired
+            if ops.contains("aiAlerts") { DispatchQueue.main.async { AlertCenter.shared.askOnce() } }
         case "reply":
             let id = o["id"] as? Int ?? -1
             guard let done = pending.removeValue(forKey: id) else { return }
@@ -762,6 +764,11 @@ final class MacLink: ObservableObject {
         case "cursor":
             if let b = o["body"] as? [String: Any], let x = b["x"] as? Double, let y = b["y"] as? Double {
                 DispatchQueue.main.async { RemoteFrames.shared.cursor = CGPoint(x: x, y: y) }
+            }
+        case "alert":
+            if let b = o["body"] as? [String: Any] {
+                let from = target?.id ?? ""
+                DispatchQueue.main.async { AlertCenter.shared.show(b, from: self.macName.isEmpty ? from : self.macName) }
             }
         case "desktopEnded":
             DispatchQueue.main.async { RemoteFrames.shared.ended = true }

@@ -14,6 +14,7 @@ struct SettingsScreen: View {
     @AppStorage("remote.keyClicks") private var keyClicks = true
     @AppStorage("remote.autocorrect") private var autocorrect = true
     @AppStorage("remote.edgePan") private var edgePan = true
+    @ObservedObject private var alerts = AlertCenter.shared
     @State private var confirmForget = false
     @State private var note: String?
 
@@ -41,6 +42,7 @@ struct SettingsScreen: View {
             } header: { Text("Heart") } footer: {
                 Text("A lub-dub tap for every beat of your \(W.mac)'s heart while the monitor is on screen. It beats harder when the \(W.mac) is working hard.")
             }
+            aiAlerts
             remote
             connection
             Section("About") {
@@ -55,6 +57,27 @@ struct SettingsScreen: View {
         .confirmationDialog("Forget \(link.macName)?", isPresented: $confirmForget, titleVisibility: .visible) {
             Button("Forget", role: .destructive) { link.forgetMac() }
         } message: { Text("You'll need a new code from the \(W.mac) to connect again.") }
+    }
+
+    // MARK: AI alerts
+
+    private var aiAlerts: some View {
+        Section {
+            switch alerts.allowed {
+            case .none:
+                Button("Turn on AI alerts") { Task { await alerts.ask() } }
+            case .some(true):
+                Label("On", systemImage: "checkmark.circle.fill").foregroundStyle(Color.phosphor)
+            case .some(false):
+                Button("Allow notifications in iOS Settings") {
+                    if let u = URL(string: UIApplication.openNotificationSettingsURLString) { UIApplication.shared.open(u) }
+                }
+            }
+            if !alerts.cloudNote.isEmpty { Text(alerts.cloudNote).font(.footnote).foregroundStyle(.secondary) }
+        } header: { Text("AI alerts") } footer: {
+            Text("When an AI agent on your computer needs you (a sign-in, a payment, an Allow button), it runs `triage notify` and this iPhone shows an alert. Tap it to open that computer's screen. Set up the command in Triage's Settings on the computer, under iPhone. With Triage closed, alerts come through your iCloud.")
+        }
+        .task { await alerts.refresh() }
     }
 
     // MARK: Appearance

@@ -431,6 +431,16 @@ final class RemoteServer: ObservableObject {
 
     // MARK: Live vitals
 
+    /// "Your AI needs you": hand the alert to every phone that's connected right now. Answers how many got it.
+    func pushAlert(_ body: [String: Any], done: @escaping (Int) -> Void) {
+        guard listening else { done(0); return }
+        queue.async {
+            let live = self.sessions.values.filter { $0.ready && $0.subscribed }
+            live.forEach { $0.push("alert", body) }
+            DispatchQueue.main.async { done(live.count) }
+        }
+    }
+
     private func pushVitals() {
         guard listening, Self.watching else { return }
         let v = RemoteAPI.vitals()
@@ -505,6 +515,8 @@ final class RemoteSession {
     private var clientPub: P256.KeyAgreement.PublicKey?
     private let nonce = Data((0..<32).map { _ in UInt8.random(in: 0...255) })
     private var key: SymmetricKey?
+    /// The handshake is done: sealed messages can go out.
+    var ready: Bool { key != nil && !closed }
     private var code: String?
     private var attempts = 0
     private var lastSeq = 0

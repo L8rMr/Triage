@@ -2,6 +2,8 @@ import SwiftUI
 
 @main
 struct TriageRemoteApp: App {
+    @UIApplicationDelegateAdaptor(TriageAppDelegate.self) private var appDelegate
+    @ObservedObject private var alerts = AlertCenter.shared
     @StateObject private var link = MacLink.shared
     @StateObject private var browser = MacBrowser()
     @StateObject private var cloud = CloudDirectory.shared
@@ -34,7 +36,7 @@ struct TriageRemoteApp: App {
             }
             .onChange(of: scenePhase) { _, p in
                 switch p {
-                case .active: browser.start(); link.resume(); Task { await cloud.refresh(); fallBackToHost() }
+                case .active: browser.start(); link.resume(); AlertCenter.shared.sweep(); Task { await cloud.refresh(); fallBackToHost(); await AlertCenter.shared.refresh() }
                 case .background: link.suspend(); browser.stop(); WidgetFeed.shared.schedule()
                 default: break
                 }
@@ -48,6 +50,11 @@ struct TriageRemoteApp: App {
                     try? await Task.sleep(for: .seconds(10))
                     if link.phase != .ready && cloud.macs.isEmpty { await cloud.refresh() }
                 }
+            }
+            // A tapped "your AI needs you" alert: go to that computer (MainView then opens its screen)
+            .onChange(of: alerts.openRemote) { _, name in
+                guard let name, !(link.phase == .ready && link.macName == name) else { return }
+                link.switchTo(name, lan: browser.macs)
             }
             // Paired before? Walk straight back in as soon as Bonjour sees that Mac.
             .onChange(of: browser.macs) { _, macs in
@@ -158,6 +165,15 @@ struct MainView: View {
             }
         }
         .animation(.snappy, value: link.reconnecting)
+        // a tapped "your AI needs you" alert for this computer: straight to its screen
+        .onReceive(AlertCenter.shared.$openRemote) { name in openRemoteIfAsked(name) }
+        .onChange(of: link.session) { _, _ in openRemoteIfAsked(AlertCenter.shared.openRemote) }
+    }
+
+    private func openRemoteIfAsked(_ name: String?) {
+        guard let name, link.phase == .ready, link.macName == name else { return }
+        section = .remote
+        DispatchQueue.main.async { AlertCenter.shared.openRemote = nil }
     }
 
     @ViewBuilder private func screen(_ s: Pane) -> some View {
