@@ -9,6 +9,8 @@ struct MacKeyboard: View {
     @Binding var locked: Set<String>
     var showFRow = true
     let press: (_ key: String, _ mods: [String]) -> Void
+    /// Plain text straight to the computer (autocorrect's replacement words).
+    var type: (String) -> Void = { _ in }
 
     private struct K: Identifiable {
         let id = UUID()
@@ -134,9 +136,48 @@ struct MacKeyboard: View {
 
     private func fire(_ k: K) {
         let m = Array(mods.union(locked))
+        let plain = m.allSatisfy { $0 == "shift" }
+        // Backspace right after an autocorrect puts your own word back, like the iPhone does
+        if k.key == "delete", plain, let c = spell.lastFix {
+            spell.undo(c, press: { press($0, []) }, type: type)
+            sent("↶" + c.typed, [])
+            if !mods.isEmpty { mods = [] }
+            return
+        }
+        // a word just ended: fix it first if it's misspelled, then the space or punctuation goes out
+        if plain, spell.enders.contains(k.key), autocorrect { spell.correct(press: { press($0, []) }, type: type, flash: { sent("✓" + $0, []) }) }
         press(k.key, m)
         sent(k.key, m)
+        spell.track(k.key, shifted: m.contains("shift"), plain: plain)
         if !mods.isEmpty { mods = [] }
+    }
+
+    @StateObject private var spell = Speller()
+    @AppStorage("remote.autocorrect") private var autocorrect = true
+
+    /// The iPhone's suggestion strip: your word as typed, then the best fixes and completions. Tap one to use it.
+    private var suggestionBar: some View {
+        HStack(spacing: 0) {
+            ForEach(Array(spell.suggestions.enumerated()), id: \.offset) { i, w in
+                if i > 0 { Rectangle().fill(.white.opacity(0.15)).frame(width: 1, height: 18) }
+                Button {
+                    KeyFeel.down(sound: 1104)
+                    spell.use(w, press: { press($0, []) }, type: type)
+                    sent(w, [])
+                } label: {
+                    Text(i == 0 && spell.suggestions.count > 1 ? "“\(w)”" : w)
+                        .font(.system(size: 15, weight: i == 1 ? .semibold : .regular))
+                        .foregroundStyle(.white)
+                        .lineLimit(1).minimumScaleFactor(0.6)
+                        .frame(maxWidth: .infinity, minHeight: 30)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .frame(height: 30)
+        .opacity(spell.suggestions.isEmpty ? 0 : 1)
+        .animation(.easeOut(duration: 0.12), value: spell.suggestions)
     }
 
     /// Touch down: everything happens now, in this order: the feel, the light and balloon, then the key goes out.
@@ -174,6 +215,13 @@ struct MacKeyboard: View {
     }
 
     var body: some View {
+        VStack(spacing: 2) {
+            if autocorrect { suggestionBar }
+            keys
+        }
+    }
+
+    private var keys: some View {
         GeometryReader { g in
             let w = g.size.width
             let rowsCount = CGFloat(rows.count + 1)
@@ -203,7 +251,7 @@ struct MacKeyboard: View {
             .onPreferenceChange(KeyHitsKey.self) { hits = $0 }
         }
         .onAppear { KeyFeel.prepare() }
-        .onDisappear { repeater.stopAll() }
+        .onDisappear { repeater.stopAll(); spell.reset() }
         .overlay(alignment: .topTrailing) {
             if !echo.isEmpty {
                 Text(echo.joined(separator: " "))
@@ -419,3 +467,111 @@ private struct KeyBalloon: View {
     }
 }
 
+
+
+// MARK: - Autocorrect, from the iPhone's own dictionary (on the phone, nothing leaves it)
+
+/// Follows the word you're typing, fixes a misspelling when it ends (space, return, punctuation), offers fixes and
+/// completions in a strip, and lets backspace undo a fix. Any key that moves the cursor (arrows, Tab, a shortcut)
+/// forgets the word, so it never rewrites text it can't see. A pause of 6 s does too: you may have clicked elsewhere.
+@MainActor
+final class Speller: ObservableObject {
+    struct Fix { let typed: String; let fixed: String; let ender: String }
+
+    @Published private(set) var suggestions: [String] = []
+    private(set) var lastFix: Fix?
+    private var word = ""
+    private var at = Date.distantPast
+    private let checker = UITextChecker()
+    private var ignored: Set<String> = []
+    let enders: Set<String> = ["space", "return", ".", ",", "?", "!", ";", ":"]
+
+    private var lang: String {
+        let want = Locale.preferredLanguages.first?.replacingOccurrences(of: "-", with: "_") ?? "en_US"
+        let all = UITextChecker.availableLanguages
+        return all.first { $0 == want } ?? all.first { $0.hasPrefix(String(want.prefix(2))) } ?? "en_US"
+    }
+
+    func reset() { word = ""; lastFix = nil; suggestions = [] }
+
+    /// What a key did to the word in progress.
+    func track(_ key: String, shifted: Bool, plain: Bool) {
+        if Date().timeIntervalSince(at) > 6 { word = "" }
+        at = Date()
+        if !enders.contains(key) { lastFix = nil }
+        if !plain { reset(); return }
+        if key.count == 1, let c = key.first, c.isLetter || c == "'" {
+            word.append(shifted ? Character(key.uppercased()) : c)
+        } else if key == "delete" {
+            if !word.isEmpty { word.removeLast() }
+        } else if enders.contains(key) {
+            word = ""
+        } else {
+            reset(); return        // digits, arrows, tab, symbols: start over
+        }
+        refresh()
+    }
+
+    private func refresh() {
+        guard word.count >= 2, let r = Optional(NSRange(location: 0, length: word.utf16.count)) else { suggestions = []; return }
+        var out = [word]
+        let bad = checker.rangeOfMisspelledWord(in: word, range: r, startingAt: 0, wrap: false, language: lang).location != NSNotFound
+        if bad { out += (checker.guesses(forWordRange: r, in: word, language: lang) ?? []).prefix(2) }
+        if out.count < 3 { out += (checker.completions(forPartialWordRange: r, in: word, language: lang) ?? []).filter { $0.lowercased() != word.lowercased() }.prefix(3 - out.count) }
+        suggestions = out.count > 1 ? out.map { matchCase($0) } : []
+    }
+
+    private func matchCase(_ w: String) -> String {
+        guard let f = word.first, f.isUppercase, w != word else { return w }
+        return w.prefix(1).uppercased() + w.dropFirst()
+    }
+
+    /// The word ended: if the dictionary is sure it's a typo (a close guess exists), swap it in.
+    func correct(press: (String) -> Void, type: (String) -> Void, flash: (String) -> Void) {
+        defer { suggestions = [] }
+        guard word.count >= 2, !ignored.contains(word.lowercased()) else { return }
+        // ALL CAPS and words with capitals inside (iPhone, NetWatch) are left alone
+        if word.dropFirst().contains(where: \.isUppercase) { return }
+        let r = NSRange(location: 0, length: word.utf16.count)
+        guard checker.rangeOfMisspelledWord(in: word, range: r, startingAt: 0, wrap: false, language: lang).location != NSNotFound,
+              let g = checker.guesses(forWordRange: r, in: word, language: lang)?.first,
+              Self.distance(g.lowercased(), word.lowercased()) <= 2 else { return }
+        let fixed = matchCase(g)
+        for _ in 0..<word.count { press("delete") }
+        type(fixed)
+        lastFix = Fix(typed: word, fixed: fixed, ender: "")
+        flash(fixed)
+        word = ""
+    }
+
+    /// Backspace straight after a fix: remove the fix and the key after it, put back what you typed, and learn it.
+    func undo(_ f: Fix, press: (String) -> Void, type: (String) -> Void) {
+        for _ in 0..<(f.fixed.count + 1) { press("delete") }
+        type(f.typed)
+        ignored.insert(f.typed.lowercased())
+        lastFix = nil
+        word = f.typed
+        suggestions = []
+    }
+
+    /// A tap on the strip: replace the word with that one and add a space, like the iPhone.
+    func use(_ w: String, press: (String) -> Void, type: (String) -> Void) {
+        for _ in 0..<word.count { press("delete") }
+        type(w + " ")
+        if w == word { ignored.insert(w.lowercased()) }
+        word = ""; lastFix = nil; suggestions = []
+        at = Date()
+    }
+
+    static func distance(_ a: String, _ b: String) -> Int {
+        let x = Array(a), y = Array(b)
+        if x.isEmpty { return y.count }; if y.isEmpty { return x.count }
+        var prev = Array(0...y.count)
+        for i in 1...x.count {
+            var cur = [i] + Array(repeating: 0, count: y.count)
+            for j in 1...y.count { cur[j] = min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (x[i - 1] == y[j - 1] ? 0 : 1)) }
+            prev = cur
+        }
+        return prev[y.count]
+    }
+}

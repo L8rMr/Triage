@@ -12,6 +12,7 @@ struct SettingsScreen: View {
     @AppStorage("remote.clipAuto") private var clipAuto = true
     @AppStorage("remote.fingers") private var fingers = 3
     @AppStorage("remote.keyClicks") private var keyClicks = true
+    @AppStorage("remote.autocorrect") private var autocorrect = true
     @AppStorage("remote.edgePan") private var edgePan = true
     @State private var confirmForget = false
     @State private var note: String?
@@ -113,6 +114,7 @@ struct SettingsScreen: View {
                 Slider(value: $sensitivity, in: 0.6...3.2) { Text("Speed") } minimumValueLabel: { Image(systemName: "tortoise") } maximumValueLabel: { Image(systemName: "hare") }
             }
             Toggle("Key clicks on the \(W.mac) keyboard", isOn: $keyClicks)
+            Toggle("Autocorrect on the \(W.mac) keyboard", isOn: $autocorrect)
             Toggle("When zoomed in, scroll with the pointer", isOn: $edgePan)
             Picker("Swipe gestures", selection: $fingers) {
                 Text("3 fingers, like a \(W.mac)").tag(3)

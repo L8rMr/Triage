@@ -413,7 +413,7 @@ struct RemoteScreen: View {
     private var floatingBar: some View {
         VStack(spacing: 10) {
             if deckTab == "keys" {
-                MacKeyboard(mods: $mods, locked: $locked, showFRow: true) { k, m in sendKey(k, m) }
+                MacKeyboard(mods: $mods, locked: $locked, showFRow: true, press: { k, m in sendKey(k, m) }, type: { t in send([["k": "text", "s": t]]) })
                     .frame(maxWidth: 620).frame(height: hsc == .regular ? 250 : 210)
             }
             HStack(spacing: 8) {
@@ -474,14 +474,14 @@ struct RemoteScreen: View {
             .tint(.white)
             switch deckTab {
             case "keys":
-                MacKeyboard(mods: $mods, locked: $locked, showFRow: true) { k, m in sendKey(k, m) }
+                MacKeyboard(mods: $mods, locked: $locked, showFRow: true, press: { k, m in sendKey(k, m) }, type: { t in send([["k": "text", "s": t]]) })
             case "trackpad":
                 trackpad
                 HStack(spacing: 8) { clickButton("Click", "left"); clickButton("Right-click", "right") }.frame(height: 44)
             default:
                 GeometryReader { g in
                     VStack(spacing: 8) {
-                        MacKeyboard(mods: $mods, locked: $locked, showFRow: true) { k, m in sendKey(k, m) }
+                        MacKeyboard(mods: $mods, locked: $locked, showFRow: true, press: { k, m in sendKey(k, m) }, type: { t in send([["k": "text", "s": t]]) })
                             .frame(height: g.size.height * 0.62)
                         trackpad.padding(.horizontal, g.size.width * 0.18)    // centered, like a MacBook's
                     }
