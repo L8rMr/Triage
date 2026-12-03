@@ -1051,6 +1051,7 @@ footer .brand{font-size:20px;color:var(--ink)}
 .flatphone canvas,.flatopen canvas{width:100%;height:100%;display:block}
 .d3host{position:absolute;inset:0}
 @media(min-width:861px){html:not(.sqr) .d3host{inset:-140px -160px}}
+@media(max-width:860px){.d3host{inset:-36px calc(-1*var(--pad))}}
 .d3host canvas,.d3s canvas{display:block;width:100%!important;height:100%!important;pointer-events:none;touch-action:pan-y}
 .d3ov{position:absolute;left:0;top:0;transform-origin:0 0;opacity:0;pointer-events:none;transition:opacity .25s;will-change:transform,opacity}
 .d3ov.show{opacity:1}
@@ -1721,12 +1722,14 @@ const quadT = (el, w, h, q) => {
   el.style.transform=`matrix3d(${a/w},${d/w},0,${g/w},${b/h},${e/h},0,${hh/h},0,0,1,0,${c},${f},0,1)`;
 };
 const fitD = (el, base, units) => { const r=el.getBoundingClientRect(); if(!r.width) return base; const ppu=Math.min(r.width/17, r.height/16.5); return Math.max(base, 40*units*ppu/r.width) };
-const bleedK = () => { const h=d3.offsetHeight, H=$('#d3host').offsetHeight; return h&&H ? H/h : 1 };
+const ppuOf = el => Math.min(el.offsetWidth/17, el.offsetHeight/16.5);
+const bleedK = () => { const a=ppuOf(d3), b=ppuOf($('#d3host')); return a&&b ? b/a : 1 };
 const VIEW = o => ({ openness:o, distance: Math.max(31.5, fitD(d3, 0, lerp(9.6, 17.6, o)))*bleedK(), pitch: lerp(1.53, 1.5, o), yaw: lerp(-.34, 0, o) });
 addEventListener('resize', ()=>{ if(duo3) duo3.set(VIEW(openTgt)) });
 /* a still of the closed Duo stands in until the 3D is ready: same pose and size, with the live outer screen on top,
    so the hand-off can't be seen. Its geometry was measured from the 3D render; it scales with the camera (px per unit / distance). */
 const STILLS=[{src:'img/duo-still.webp',W:726.73,H:720,D:31.5,q:[[-203.84,-322.1],[202.17,-301.78],[199.32,294.29],[-200.72,325.68]],x:-230.37,y:-337.33,w:442.33,h:677},
+  {src:'img/duo-still-mid.webp',W:430,H:577.75,D:35,q:[[-107.8,-170.34],[107.84,-160.97],[106.48,157.21],[-106.31,172.53]],x:-122.33,y:-178.54,w:235.67,h:359.33},
   {src:'img/duo-still-far.webp',W:1046.73,H:1000,D:43.75,q:[[-204.09,-322.48],[207.32,-309.46],[205.21,302.99],[-201.86,327.57]],x:-232.7,y:-337.67,w:450.67,h:680}];
 // the camera's distance shapes the perspective, so use the still taken from the nearest distance
 const STILL=(()=>{ const D=VIEW(0).distance; return STILLS.reduce((a,b)=>Math.abs(Math.log(b.D/D))<Math.abs(Math.log(a.D/D))?b:a) })();
@@ -2249,7 +2252,7 @@ const sOut=mkc(774*RES_O,1125*RES_O), sIn=mkc(1600*RES_I,1125*RES_I), sOX=sOut.g
 let sp=0, lastCap=-1, duoS=null, sPaint=0;
 const sizeDuo = () => {};
 const QUARTER=Math.PI/2; let TILT=-15*Math.PI/180;  // laptop mode leans 15° toward you to show the keyboard and trackpad
-const sBleed = () => { const h=dstage.offsetHeight, H=$('#d3s').offsetHeight; return h&&H ? H/h : 1 };
+const sBleed = () => { const a=ppuOf(dstage), b=ppuOf($('#d3s')); return a&&b ? b/a : 1 };
 const storyState = p => {
   const open=ease(seg(p,.05,.3)), turn=ease(seg(p,.5,.58)), lap=ease(seg(p,.58,.68));
   return { openness: lerp(lerp(0,1,open), .5, lap), distance: Math.max(lerp(lerp(33.5,33.5,open), 40, lap) - lerp(0,2.5,ease(seg(p,.74,.8))), fitD(dstage, 0, lerp(lerp(9.6,17.6,open), 13.5, lap)))*sBleed(),
