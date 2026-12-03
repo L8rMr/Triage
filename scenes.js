@@ -12,6 +12,7 @@
   const wave = t => gs(t, .16, .035, .12) + gs(t, .295, .009, -.12) + gs(t, .32, .011, 1) + gs(t, .345, .012, -.26) + gs(t, .56, .06, .28);
   const mix = (a, b, t) => { const p = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); const A = p(a), B = p(b); return `rgb(${A.map((v, i) => Math.round(v + (B[i] - v) * t)).join(',')})`; };
 
+  const ecgCache = new Map();
   function kit(ctx) {
     const k = {
       rr(x, y, w, h, r, fill, stroke, lw = 2) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); if (fill) { ctx.fillStyle = fill; ctx.fill(); } if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); } },
@@ -23,7 +24,13 @@
         let ph;
         if (typeof bpm === 'function') { ph = 0; const a = Math.min(0, i0); for (let i = a; i < i0; i++) ph += B(Math.max(0, i * dt)) / 60 * dt; if (a === i0 && i0 < 0) ph = i0 * dt * B(0) / 60; }
         else ph = i0 * dt * bpm / 60;
-        if (typeof bpm === 'function' && i0 > 0) { ph = 0; for (let i = 0; i < i0; i++) ph += B(i * dt) / 60 * dt; }
+        if (typeof bpm === 'function' && i0 > 0) {
+          const c = ecgCache.get(bpm); let from = 0; ph = 0;
+          if (c && c.dt === dt && c.i <= i0) { from = c.i; ph = c.ph; }
+          else if (c && c.dt === dt && c.i - i0 < 4000) { ph = c.ph; for (let i = i0; i < c.i; i++) ph -= B(i * dt) / 60 * dt; from = i0; }
+          for (let i = from; i < i0; i++) ph += B(i * dt) / 60 * dt;
+          ecgCache.set(bpm, { dt, i: i0, ph });
+        }
         const px = [], py = [];
         for (let i = i0; i <= i1; i++) { const s = i * dt; px.push(x + (s - (t - win)) / win * w); py.push(y - wave(((ph % 1) + 1) % 1) * h * amp); ph += B(Math.max(0, s)) / 60 * dt; }
         ctx.save(); ctx.beginPath(); ctx.rect(x, y - h, w, h * 2); ctx.clip();
@@ -55,8 +62,10 @@
   }
 
   /* ---------- the closed phone: the app on the outer display ---------- */
-  function outerPulse(ctx, W, H, t) {
+  const PULSE_BPM = s => s < 2.8 ? 112 : s > 4.6 ? 72 : lerp(112, 72, ease(seg(s, 2.8, 4.6)));
+  function outerPulse(ctx, W, H, tt) {
     const k = kit(ctx); k.bg(W, H);
+    const t = Math.min(tt, 6.4);   // the story stops at its calm ending; only the trace keeps moving
     k.status(70, W - 60);
     k.tx('‹ Den PC', 56, 150, 30, G, { w: 500 }); k.tx('live', W - 56, 150, 26, MUT, { f: MONO, a: 'right' });
     k.tx('Heart', 56, 232, 72, INK, { w: 700 });
@@ -69,7 +78,7 @@
     k.tx(String(bpm), 76, 430, 170, col, { w: 600, f: DISP });
     k.tx('bpm', 76 + ctx.measureText(String(bpm)).width + 14, 428, 30, col, { f: MONO });
     k.tx(state, W - 76, 428, 28, col, { f: MONO, a: 'right' });
-    k.ecg(76, 560, W - 152, 70, t, s => s < 2.8 ? 112 : lerp(112, 72, ease(seg(s, 2.8, 4.6))), col);
+    k.ecg(76, 560, W - 152, 70, tt, PULSE_BPM, col);
     k.tx("WHAT'S RAISING IT", 56, 700, 26, MUT, { f: MONO });
     // list: the first row slides away once Quit is pressed
     const rows = [['Video exporter', '34% CPU · 2.1 GB', AMB, '▶'], ['Browser', '6% CPU', '#2b343d', '◎'], ['Cloud backup', '3% CPU', '#2b343d', '☁'], ['Music', '1% CPU', '#2b343d', '♪']];
@@ -92,7 +101,7 @@
     k.finger(lerp(W * .7, W - 145, fm), lerp(1060, 792, fm), fa, t > 2.3 && t < 2.55 ? 1 : 0);
     k.ripple(W - 145, 792, seg(t, 2.35, 2.95), COR);
     // quiet confirmation
-    const ok = seg(t, 3.4, 3.8) * (1 - seg(t, 6.0, 6.3));
+    const ok = seg(t, 3.4, 3.8) * (1 - seg(t, 6.0, 6.3));  // confirmation shows, then clears
     if (ok > 0) { ctx.globalAlpha = ok; k.rr(70, 1010, W - 140, 72, 36, '#0f2a20'); k.tx('Quit Video exporter. Pulse settling.', W / 2, 1056, 26, G, { w: 600, a: 'center' }); ctx.globalAlpha = 1; }
   }
   outerPulse.len = 6.6;
