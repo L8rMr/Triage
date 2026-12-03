@@ -63,9 +63,10 @@
 
   /* ---------- the closed phone: the app on the outer display ---------- */
   const PULSE_BPM = s => s < 2.8 ? 112 : s > 4.6 ? 72 : lerp(112, 72, ease(seg(s, 2.8, 4.6)));
-  function outerPulse(ctx, W, H, tt) {
+  function outerPulse(ctx, W, H, tt, opt = {}) {
     const k = kit(ctx); k.bg(W, H);
-    const t = Math.min(tt, 6.4);   // the story stops at its calm ending; only the trace keeps moving
+    // the story (hog, quit, settling) runs on its own clock or on one supplied by the page (the scroll); the trace always moves in real time
+    const t = Math.min(opt.story != null ? opt.story : tt, 6.4);
     k.status(70, W - 60);
     k.tx('‹ Den PC', 56, 150, 30, G, { w: 500 }); k.tx('live', W - 56, 150, 26, MUT, { f: MONO, a: 'right' });
     k.tx('Heart', 56, 232, 72, INK, { w: 700 });
@@ -78,7 +79,7 @@
     k.tx(String(bpm), 76, 430, 170, col, { w: 600, f: DISP });
     k.tx('bpm', 76 + ctx.measureText(String(bpm)).width + 14, 428, 30, col, { f: MONO });
     k.tx(state, W - 76, 428, 28, col, { f: MONO, a: 'right' });
-    k.ecg(76, 560, W - 152, 70, tt, PULSE_BPM, col);
+    k.ecg(76, 560, W - 152, 70, tt, opt.bpm || PULSE_BPM, col);
     k.tx("WHAT'S RAISING IT", 56, 700, 26, MUT, { f: MONO });
     // list: the first row slides away once Quit is pressed
     const rows = [['Video exporter', '34% CPU · 2.1 GB', AMB, '▶'], ['Browser', '6% CPU', '#2b343d', '◎'], ['Cloud backup', '3% CPU', '#2b343d', '☁'], ['Music', '1% CPU', '#2b343d', '♪']];
@@ -438,5 +439,5 @@
   }
   laptop.len = 7;
 
-  window.TriageScenes = { outerPulse, outerHome, innerSpace, innerTouch, innerFiles, innerMac, laptop };
+  window.TriageScenes = { PULSE_BPM, outerPulse, outerHome, innerSpace, innerTouch, innerFiles, innerMac, laptop };
 })();
