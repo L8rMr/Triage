@@ -282,6 +282,11 @@ button{font:inherit;color:inherit}
 .sug .sz{font:500 15px var(--mono);white-space:nowrap;text-align:right}
 .tag{display:inline-block;font:500 12px var(--text);padding:2px 8px;border-radius:99px;background:#123425;color:var(--g);margin-left:6px;white-space:nowrap;vertical-align:1px}
 .tag.y{background:#3a2a10;color:var(--amb)}
+/* the scroll presses Clear, then each picked item swipes off to the Trash */
+.clearrow{position:relative}
+.sfinger{position:absolute;left:0;top:0;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:#ffffff38;border:2px solid #ffffffc0;opacity:0;pointer-events:none;transform:scale(var(--fs,1));z-index:3}
+#clear.pressing{transform:scale(.95);filter:brightness(.9)}
+.sug label{will-change:translate,opacity}
 .clearrow{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:14px}
 .toast{font-size:15px;color:var(--mut)}
 .toast button{background:none;border:0;color:var(--g);font-weight:600;cursor:pointer;min-height:44px;padding:0 6px;text-decoration:underline}
@@ -357,9 +362,9 @@ button{font:inherit;color:inherit}
 [data-m=unfold]::after{content:"";position:absolute;left:50%;top:0;bottom:0;width:2px;margin-left:-1px;background:linear-gradient(transparent,#3DDC97 30%,#bfffe2 50%,#3DDC97 70%,transparent);opacity:var(--cr,0);pointer-events:none;box-shadow:0 0 18px 2px #3ddc9755}
 [data-pop]{position:relative}
 #page{overflow-x:clip}
-h2.ul{padding-bottom:16px;position:relative}
+h2.ul{padding-bottom:24px;position:relative}
 /* the underline reads with you: it runs the full width of the heading and ends in one heartbeat */
-h2.ul::after{content:"";position:absolute;left:0;bottom:0;width:var(--tw,100%);height:22px;pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 22'%3E%3Cpath d='M0 20.5H9L12 17L16 21L20 2L24 20.5L27 18.5L30 20.5H34' fill='none' stroke='%233DDC97' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat 100% 100%/34px 22px,linear-gradient(var(--g),var(--g)) no-repeat 0 100%/calc(100% - 30px) 3px;border-radius:0 0 0 2px;clip-path:inset(-6px calc((1 - var(--u,1))*100%) 0 0);filter:drop-shadow(0 0 5px #3ddc9755)}
+h2.ul::after{content:"";position:absolute;left:0;bottom:0;width:var(--tw,100%);height:14px;pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 14'%3E%3Cpath d='M0 12.5H7L9 10.5L12 13.2L15 2L18 12.5L20.5 11L22.5 12.5H26' fill='none' stroke='%233DDC97' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat 100% 100%/26px 14px,linear-gradient(var(--g),var(--g)) no-repeat 0 100%/calc(100% - 22px) 3px;clip-path:inset(-6px calc((1 - var(--u,1))*100%) 0 0);filter:drop-shadow(0 0 4px #3ddc9744)}
 .code span i{display:block;font-style:normal;will-change:transform}
 .boot{position:absolute;inset:0;background:#000;display:grid;place-items:center;z-index:3;font-family:var(--mono);color:#cfd8dc}
 .boot .bw{width:min(80%,420px);text-align:center}
@@ -1205,7 +1210,7 @@ footer .brand{font-size:20px;color:var(--ink)}
       </div>
       <div>
         <div class="sug" id="sug" data-pop></div>
-        <div class="clearrow"><button class="btn pri" id="clear">Clear 922 MB</button><span class="toast" id="toast" aria-live="polite"></span></div>
+        <div class="clearrow"><button class="btn pri" id="clear">Clear 922 MB</button><span class="sfinger" id="sfinger" aria-hidden="true"></span><span class="toast" id="toast" aria-live="polite"></span></div>
       </div>
     </div>
   </div>
@@ -1721,6 +1726,32 @@ $('#sug').addEventListener('change', upd); upd();
 $('#clear').addEventListener('click', () => { const p=picked(); if(!p) return; cleared=p; free=+(free+p/1000).toFixed(1); countTo(free); $('#toast').innerHTML = `${fmt(p)} moved to the Recycle Bin. <button id="undo">Undo</button>`; SUG.forEach((s,i)=>{ if($('#sg'+i).checked){ $('#sg'+i).checked=false; $('#sg'+i).disabled=true } }); upd() });
 $('#toast').addEventListener('click', e => { if(e.target.id!=='undo'||!cleared) return; free=+(free-cleared/1000).toFixed(1); cleared=null; countTo(free); SUG.forEach((s,i)=>{ const el=$('#sg'+i); el.disabled=false; el.checked=s[3] }); $('#toast').textContent='Put back. Nothing lost.'; upd() });
 let ringDone=false;
+/* scroll-driven clean-up: a finger presses Clear, then the picked items swipe away one by one at the pace of the scroll; scroll back and they return */
+const spaceScroll = (()=>{
+  const box=$('#space .space'), btn=$('#clear'), fing=$('#sfinger'), labs=[...$$('#sug label')], toast=$('#toast');
+  const picks=SUG.map((s,i)=>i).filter(i=>SUG[i][3]); const total=picks.reduce((a,i)=>a+SUG[i][2],0);
+  let manual=false, lastF=-1;
+  btn.addEventListener('click',()=>{ manual=true; labs.forEach(l=>{ l.style.translate=''; l.style.opacity='' }); fing.style.opacity=0 },true);
+  return vh=>{
+    if(manual||RM) return;
+    const r=box.getBoundingClientRect(); const k=clamp((vh*.8-r.top)/(vh*.8+r.height*.2));
+    // the finger finds the button, presses, lets go
+    const br=btn.getBoundingClientRect(), rr=btn.parentElement.getBoundingClientRect();
+    const fa=seg(k,.18,.26)*(1-seg(k,.36,.42)), press=k>.3&&k<.38;
+    fing.style.left=(br.left-rr.left+br.width*.55)+'px'; fing.style.top=(br.top-rr.top+br.height*.55+(1-ease(seg(k,.18,.3)))*40)+'px';
+    fing.style.opacity=fa.toFixed(3); fing.style.setProperty('--fs', press?.8:1); btn.classList.toggle('pressing',press);
+    // then the rows go, each tied to its own stretch of the scroll
+    let gone=0;
+    picks.forEach((i,j)=>{ const t=ease(seg(k,.38+j*.14,.52+j*.14)); const l=labs[i];
+      l.style.translate=t>0?`${(t*115).toFixed(1)}% 0`:''; l.style.opacity=t>0?(1-t).toFixed(3):''; gone+=SUG[i][2]*t });
+    const f=gone/total;
+    if(Math.abs(f-lastF)>.001){ lastF=f;
+      if(k>.38){ const v=30.8+gone/1000; $('#free').textContent=v.toFixed(1)+' GB'; drawRing(v); shown=v }
+      btn.textContent = f>=.999 ? 'Cleared' : 'Clear '+fmt(Math.round(total*(1-f)));
+      toast.textContent = f>=.999 ? '922 MB moved to the Recycle Bin. Undo anytime.' : '' }
+  };
+})();
+
 
 /* search */
 const SQ = [
@@ -2063,6 +2094,7 @@ const onScroll = () => {
   const FS=Math.max(28,Math.min(120,(fan.clientWidth*.9-(fcards[0]?.offsetWidth||150))/4)); fcards.forEach((c,i)=>{ const a=(i-2)*9*fk*(1-fx); const ty=-fk*40 - fx*(260+i*30) + Math.abs(i-2)*fk*14; c.style.transform=`translate(calc(-50% + ${((i-2)*fk*FS*(1+fx*2)).toFixed(1)}px),${ty.toFixed(1)}px) rotate(${(a+fx*(i-2)*40).toFixed(2)}deg) scale(${(1-fx*.4).toFixed(3)})`; c.style.opacity=(1-fx).toFixed(3) });
   const re=ease(clamp((vh-rb.top)/(vh*.7))); ringSvg.style.transform=`rotate(${(-90-(1-re)*320).toFixed(1)}deg) scale(${(.7+.3*re).toFixed(3)})`;
   if(!ringDone&&rb.top<vh*.8){ ringDone=true; countTo(free) }
+  spaceScroll(vh);
   pairScroll(clamp((vh*.85-wr.top)/(vh*.85+wr.height*.6)));
   const bk=clamp((vh*.95-tr.top)/(vh*.55)); bootbar.style.transform=`scaleX(${bk.toFixed(3)})`; boot.style.opacity=clamp((1-bk)*7).toFixed(3); boot.style.visibility=bk>=.999?'hidden':'visible';
 };
