@@ -160,7 +160,7 @@
       k.icon(76, y + 18, 44, r[1], null); k.tx(r[0], 142, y + 52, 32, on ? G : '#cfd6db', { w: on ? 600 : 500 });
     });
     k.tx('● 38 ms · encrypted', 56, 1076, 24, MUT, { f: MONO });
-    ctx.fillStyle = LINE; ctx.fillRect(799, 0, 2, 1125);
+    // no divider at the fold: the two panes read as one screen, like the real split view
   }
 
   /* 02 · Space back, safely */
