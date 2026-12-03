@@ -298,13 +298,31 @@ function sameDress(a: Dress, b: Dress): boolean {
 		a.dim === b.dim
 	);
 }
-export function loadModel(
+/** The model ships gzipped (the host serves .usdc uncompressed): fetch it once, unzip in the browser, reuse it. */
+let modelBuffer: Promise<ArrayBuffer> | null = null;
+export function prefetchModel(): Promise<ArrayBuffer> {
+	return (modelBuffer ??= (async () => {
+		if (typeof DecompressionStream !== 'undefined') {
+			try {
+				const r = await fetch(`${MODEL_URL}.gz`);
+				if (r.ok) {
+					const raw = await r.arrayBuffer(), b = new Uint8Array(raw, 0, 2);
+					// some hosts already unzip it on the way (Content-Encoding); only unzip what's still zipped
+					if (b[0] !== 0x1f || b[1] !== 0x8b) return raw;
+					return await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+				}
+			} catch { /* fall through to the plain file */ }
+		}
+		return (await fetch(MODEL_URL)).arrayBuffer();
+	})());
+}
+export async function loadModel(
 	onProgress?: (fraction: number) => void,
 ): Promise<Group> {
-	return new USDLoader().loadAsync(MODEL_URL, (event) => {
-		const total = event.total || MODEL_BYTES;
-		onProgress?.(Math.min(event.loaded / total, 1));
-	});
+	const buffer = await prefetchModel();
+	onProgress?.(1);
+	const base = MODEL_URL.slice(0, MODEL_URL.lastIndexOf('/') + 1);
+	return new Promise((resolve, reject) => new USDLoader().parse(buffer, base, resolve as (g: Group) => void, reject));
 }
 export function createFoldable(
 	model: Group,
@@ -417,6 +435,7 @@ export function createFoldable(
 				color: 0x000000,
 				emissive: 0xffffff,
 				emissiveMap: wipe.texture(kind),
+				// the bending strip of the body sits a hair in front of the glass at the fold; keep the screen on top
 				envMap: environment,
 				roughness: inner ? 1 : 0.06,
 				metalness: 0,

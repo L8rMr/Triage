@@ -1,6 +1,6 @@
 // Triage landing page: the device driven by page scroll, with live app screens laid over its displays.
 import { MathUtils, Vector3 } from 'three';
-import { createFoldable, loadModel } from './device/foldable';
+import { createFoldable, loadModel, prefetchModel } from './device/foldable';
 import { loadLockScreen } from './device/screens';
 import { createStage } from './stage/stage';
 
@@ -34,11 +34,19 @@ export interface Duo {
   readonly canvas: HTMLCanvasElement;
 }
 
+/** Start every download now (model, its textures, the lock screen art) so mounting later is just parsing. */
+let lockScreen: ReturnType<typeof loadLockScreen> | null = null;
+const getLock = () => (lockScreen ??= loadLockScreen());
+export function prefetchDuo(textures: string[] = []): void {
+  prefetchModel(); getLock();
+  for (const name of textures) fetch(`${import.meta.env.BASE_URL}assets/textures/${name}`, { priority: 'low' } as RequestInit).catch(() => {});
+}
+
 export async function mountDuo(host: HTMLElement): Promise<Duo> {
   const obstacle = document.createElement('div');
   obstacle.style.cssText = 'position:absolute;width:0;height:0;pointer-events:none';
   host.appendChild(obstacle);
-  const [model, lock] = await Promise.all([loadModel(), loadLockScreen()]);
+  const [model, lock] = await Promise.all([loadModel(), getLock()]);
   const stage = createStage(host, obstacle);
   stage.setOrbitEnabled(false);
   // the page scrolls through the device: it never takes touches or the wheel
