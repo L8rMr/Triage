@@ -61,6 +61,7 @@ export async function mountDuo(host: HTMLElement): Promise<Duo> {
   let painter: ((t: number) => boolean | 'inner' | 'outer') | null = null;
   let running = true;
   let force = 6;
+  let fresh = true;
   new ResizeObserver(() => { force = 6; }).observe(host);
   let focus: 'inner' | 'outer' | null = null;
   const eye = new Vector3();
@@ -140,7 +141,9 @@ export async function mountDuo(host: HTMLElement): Promise<Duo> {
   }
   stage.renderer.setAnimationLoop(frame);
   return {
-    set(state) { const f = want.focus; want = { ...want, ...state }; if (want.focus !== f) force = Math.max(force, 2); },
+    set(state) { const f = want.focus; want = { ...want, ...state }; if (want.focus !== f) force = Math.max(force, 2);
+      // the first pose lands at once: the page shows a still of exactly this pose until the 3D is ready
+      if (fresh) { fresh = false; Object.assign(now, { openness: want.openness, distance: want.distance, pitch: want.pitch, yaw: want.yaw, pose: [...(want.pose ?? [0, 0, 0])], lift: want.lift ?? 0 }); force = 6; } },
     panels(inner, outer) { foldable.showPanels(inner, outer); foldable.setBlend(1); force = 6; },
     onFrame(cb) { listener = cb; },
     onPaint(cb) { painter = cb; },
