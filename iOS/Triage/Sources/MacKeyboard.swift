@@ -486,10 +486,22 @@ final class Speller: ObservableObject {
     private var ignored: Set<String> = []
     let enders: Set<String> = ["space", "return", ".", ",", "?", "!", ";", ":"]
 
+    /// The dictionary for the word in front of us: a word in Latin letters is checked in English (or another
+    /// Latin-letter language you use), Cyrillic in Russian, and so on. The phone's first language alone was wrong
+    /// for a Russian-first phone typing English: every word looked misspelled and nothing was ever suggested.
     private var lang: String {
-        let want = Locale.preferredLanguages.first?.replacingOccurrences(of: "-", with: "_") ?? "en_US"
         let all = UITextChecker.availableLanguages
-        return all.first { $0 == want } ?? all.first { $0.hasPrefix(String(want.prefix(2))) } ?? "en_US"
+        func pick(_ code: String) -> String? {
+            let c = code.replacingOccurrences(of: "-", with: "_")
+            return all.first { $0 == c } ?? all.first { $0.hasPrefix(String(c.prefix(2))) }
+        }
+        let cyrillic = word.unicodeScalars.contains { (0x0400...0x04FF).contains($0.value) }
+        let wanted = Locale.preferredLanguages.filter { l in
+            let isCyr = ["ru", "uk", "be", "bg", "sr", "mk", "kk"].contains(String(l.prefix(2)))
+            return isCyr == cyrillic
+        }
+        for l in wanted + (cyrillic ? ["ru_RU"] : ["en_US"]) { if let p = pick(l) { return p } }
+        return all.first ?? "en_US"
     }
 
     func reset() { word = ""; lastFix = nil; suggestions = [] }
@@ -513,12 +525,14 @@ final class Speller: ObservableObject {
     }
 
     private func refresh() {
-        guard word.count >= 2, let r = Optional(NSRange(location: 0, length: word.utf16.count)) else { suggestions = []; return }
+        guard !word.isEmpty else { suggestions = []; return }
+        guard word.count >= 2 else { suggestions = [word]; return }
+        let r = NSRange(location: 0, length: word.utf16.count)
         var out = [word]
         let bad = checker.rangeOfMisspelledWord(in: word, range: r, startingAt: 0, wrap: false, language: lang).location != NSNotFound
         if bad { out += (checker.guesses(forWordRange: r, in: word, language: lang) ?? []).prefix(2) }
         if out.count < 3 { out += (checker.completions(forPartialWordRange: r, in: word, language: lang) ?? []).filter { $0.lowercased() != word.lowercased() }.prefix(3 - out.count) }
-        suggestions = out.count > 1 ? out.map { matchCase($0) } : []
+        suggestions = out.map { matchCase($0) }
     }
 
     private func matchCase(_ w: String) -> String {
