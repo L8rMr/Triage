@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script>(function(){var w=0,set=function(){if(innerWidth===w)return;w=innerWidth;window.__sv=innerHeight;document.documentElement.style.setProperty("--sv",innerHeight/100+"px")};window.SVH=function(){return window.__sv||innerHeight};set();addEventListener("resize",set)})()</script>
+<script>(function(){var w=0,set=function(){if(innerWidth===w)return;w=innerWidth;window.__sv=innerHeight;document.documentElement.style.setProperty("--sv",innerHeight/100+"px");var r=innerWidth/innerHeight;document.documentElement.classList.toggle("sqr",r>=.8&&r<=1.25);if(window.__sqrCb)window.__sqrCb()};window.SVH=function(){return window.__sv||innerHeight};set();addEventListener("resize",set)})()</script>
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -480,7 +480,7 @@ h2.ul::after{content:"";position:absolute;left:0;bottom:0;width:var(--tw,100%);h
 .dt .list{margin-top:14px;gap:8px}
 .dd{margin-top:18px}
 .tside{display:none}
-@media(min-width:880px),(min-aspect-ratio:4/5) and (max-aspect-ratio:5/4) and (min-width:600px){
+@media(min-width:880px){
   .tools2{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr)}
   .tl{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
   .tl .th{grid-template-columns:40px minmax(0,1fr) 24px;min-height:58px;gap:10px}
@@ -493,6 +493,20 @@ h2.ul::after{content:"";position:absolute;left:0;bottom:0;width:var(--tw,100%);h
   .tl .ti.open{margin-inline:0}
   .tside{display:block;position:sticky;top:84px;background:var(--card2);border:1px solid var(--line);border-radius:16px;padding:clamp(16px,2.4vw,28px);min-height:420px}
   .tside .dt{padding:0}
+}
+@media(min-width:600px){
+  html.sqr .tools2{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr)}
+  html.sqr .tl{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  html.sqr .tl .th{grid-template-columns:40px minmax(0,1fr) 24px;min-height:58px;gap:10px}
+  html.sqr .tl .tt span{display:none}
+  html.sqr .tl .tic{width:40px;height:40px}
+  html.sqr .tl .chev{width:24px;height:24px;transform:rotate(-90deg)}
+  html.sqr .tl .th[aria-expanded=true] .chev{transform:rotate(-90deg)}
+  html.sqr .tl .th[aria-expanded=true] .chev::after{transform:rotate(90deg)}
+  html.sqr .tl .tb{display:none}
+  html.sqr .tl .ti.open{margin-inline:0}
+  html.sqr .tside{display:block;position:sticky;top:84px;background:var(--card2);border:1px solid var(--line);border-radius:16px;padding:clamp(16px,2.4vw,28px);min-height:420px}
+  html.sqr .tside .dt{padding:0}
 }
 @media(max-width:1060px){.tl{grid-template-columns:minmax(0,1fr)!important}.tl .tt span{display:block!important}}
 @media(min-width:1180px){.tl .tt span{display:block}}
@@ -541,13 +555,21 @@ h2.ul::after{content:"";position:absolute;left:0;bottom:0;width:var(--tw,100%);h
 .kbtool{display:flex;justify-content:space-around;color:#cfd3d6;font:500 calc(var(--S)*.017) var(--text);flex:.9;align-items:center}
 .balloon{position:absolute;width:calc(var(--S)*.06);height:calc(var(--S)*.075);background:var(--g);color:#06140d;border-radius:calc(var(--S)*.014);display:grid;place-items:center;font:600 calc(var(--S)*.042) var(--text);transform:translate(-50%,-100%);pointer-events:none;opacity:0;z-index:5;box-shadow:0 4px 10px -2px #000}
 .balloon::after{content:"";position:absolute;bottom:-28%;left:22%;right:22%;height:32%;background:var(--g);border-radius:0 0 30% 30%}
-@media(max-width:900px),(min-aspect-ratio:4/5) and (max-aspect-ratio:5/4) and (max-width:1100px){
+@media(max-width:900px){
   .stage{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;align-items:stretch;padding-top:64px;padding-bottom:max(18px,env(safe-area-inset-bottom,0px));gap:8px}
   .caps{order:2;min-height:clamp(150px,calc(var(--sv,1vh)*24),200px);align-self:end}
   .capx h2{font-size:clamp(24px,6vw,40px)}
   .capx p{font-size:15px;margin-top:8px}
   .capx .step{margin-bottom:6px;font-size:13px}
   .prog{bottom:auto;top:-14px}
+}
+@media(max-width:1100px){
+  html.sqr .stage{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;align-items:stretch;padding-top:64px;padding-bottom:max(18px,env(safe-area-inset-bottom,0px));gap:8px}
+  html.sqr .caps{order:2;min-height:clamp(150px,calc(var(--sv,1vh)*24),200px);align-self:end}
+  html.sqr .capx h2{font-size:clamp(24px,6vw,40px)}
+  html.sqr .capx p{font-size:15px;margin-top:8px}
+  html.sqr .capx .step{margin-bottom:6px;font-size:13px}
+  html.sqr .prog{bottom:auto;top:-14px}
 }
 @media(max-width:340px){.capx p{font-size:14px}.caps{min-height:170px}}
 
@@ -1855,7 +1877,12 @@ const demo = d => {
 };
 const tl=$('#tl'), tside=$('#tside');
 tl.innerHTML = TOOLS.map((t,i)=>`<div class="ti"><button class="th" id="th${i}" aria-expanded="false" aria-controls="tb${i}"><span class="tic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${IC[t[0]]}</svg></span><span class="tt"><b>${t[0]}</b><span>${t[2]}</span></span><span class="chev" aria-hidden="true"></span></button><div class="tb" id="tb${i}" role="region" aria-labelledby="th${i}"><div class="tbi"></div></div></div>`).join('');
-const wideQ = matchMedia('(min-width:880px), (min-aspect-ratio:4/5) and (max-aspect-ratio:5/4) and (min-width:600px)');
+// wide layout for the tools: a wide screen, or a square-ish one (an open foldable). Measured with the height frozen at load,
+// so a phone browser's toolbar sliding in and out can't flip the layout mid-scroll.
+const wideQ = (()=>{ const fns=[]; const calc=()=>innerWidth>=880 || (innerWidth>=600 && document.documentElement.classList.contains('sqr'));
+  const q={ matches:calc(), addEventListener:(_,f)=>fns.push(f) };
+  window.__sqrCb=()=>{ const m=calc(); if(m!==q.matches){ q.matches=m; fns.forEach(f=>f()) } };
+  addEventListener('resize',()=>window.__sqrCb()); return q })();
 let openI = -1;
 const detailHTML = i => { const t=TOOLS[i]; return `<div class="dt"><div class="grp">${t[1]}</div><h3>${t[0]}</h3><ul class="list">${t[3].map(b=>`<li><span>${esc2(b)}</span></li>`).join('')}</ul><div class="dd">${demo(t[4])}</div></div>` };
 const renameList = root => { const inp=root.querySelector('.rin'); if(!inp) return; const v=inp.value||'{n}'; root.querySelector('.rl').innerHTML=['IMG_4471.HEIC','IMG_4472.HEIC','IMG_4480.HEIC','VID_0091.MOV'].map((f,i)=>`<div><span class="mut">${f}</span><span>→</span><b>${esc2(v.replace('{date}','2026-07-14').replace('{n}',String(i+1).padStart(2,'0')))}${f.slice(f.lastIndexOf('.'))}</b></div>`).join('') };
