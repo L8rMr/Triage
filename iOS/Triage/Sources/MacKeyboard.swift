@@ -106,6 +106,14 @@ struct MacKeyboard: View {
             }
             .frame(width: w, height: g.size.height, alignment: .bottom)
         }
+        .overlayPreferenceValue(KeyPopKey.self) { pop in
+            GeometryReader { g in
+                if let pop, let a = pop.rect {
+                    KeyBalloon(text: pop.text, key: g[a]).id(pop.text)
+                }
+            }
+            .animation(.spring(response: 0.16, dampingFraction: 0.7), value: pop?.text)
+        }
         .overlay(alignment: .topTrailing) {
             if !echo.isEmpty {
                 Text(echo.joined(separator: " "))
@@ -200,7 +208,8 @@ struct MacKeyboard: View {
             }
             .buttonStyle(KeyStyle(active: false, locked: false))
         } else {
-            RepeatKey(repeats: ["delete", "left", "right", "up", "down", "space"].contains(k.key), sound: k.key == "delete" ? 1155 : (k.small ? 1156 : 1104)) {
+            RepeatKey(repeats: ["delete", "left", "right", "up", "down", "space"].contains(k.key), sound: k.key == "delete" ? 1155 : (k.small ? 1156 : 1104),
+                      pop: k.symbol != nil || k.small ? nil : (k.shifted.map { shifted ? $0 : k.label } ?? (k.label.count == 1 && shifted ? k.label.uppercased() : k.label))) {
                 let m = Array(mods.union(locked))
                 press(k.key, m)
                 sent(k.key, m)
@@ -252,11 +261,46 @@ enum KeyFeel {
     }
 }
 
+/// The key you're pressing, for the balloon the keyboard draws over it.
+struct KeyPop { let text: String; let rect: Anchor<CGRect>? }
+struct KeyPopKey: PreferenceKey {
+    static var defaultValue: KeyPop? = nil
+    static func reduce(value: inout KeyPop?, nextValue: () -> KeyPop?) { if let n = nextValue() { value = n } }
+}
+
+/// The iPhone keyboard's balloon: the key grows up out of itself, wider than the key, with the letter big at the top,
+/// so you see what you hit even under your thumb.
+private struct KeyBalloon: View {
+    let text: String
+    let key: CGRect
+    var body: some View {
+        let bw = max(key.width * 1.55, key.width + 18), bh = key.height * 1.25
+        let top = key.minY - bh + 6
+        ZStack(alignment: .top) {
+            // the neck: exactly the key, so the balloon grows out of it
+            RoundedRectangle(cornerRadius: 6, style: .continuous)
+                .fill(Color.phosphor)
+                .frame(width: key.width, height: key.height)
+                .position(x: key.midX, y: key.midY)
+            RoundedRectangle(cornerRadius: 11, style: .continuous)
+                .fill(Color.phosphor)
+                .frame(width: bw, height: bh)
+                .overlay(Text(text).font(.system(size: max(22, key.height * 0.62), weight: .regular)).foregroundStyle(.black).minimumScaleFactor(0.5).lineLimit(1).padding(.horizontal, 4))
+                .position(x: key.midX, y: top + bh / 2)
+                .shadow(color: .black.opacity(0.45), radius: 6, y: 3)
+        }
+        .allowsHitTesting(false)
+        .transition(.asymmetric(insertion: .scale(scale: 0.7, anchor: .bottom).combined(with: .opacity), removal: .opacity))
+    }
+}
+
 /// Fires on touch-down (feels instant) and repeats while held for delete, arrows and space.
 /// Even the quickest tap lights the key and pops it up for a moment, so you always see what you hit.
 private struct RepeatKey<Label: View>: View {
     let repeats: Bool
     var sound: SystemSoundID = 1104
+    /// The character the key balloon shows (nil: no balloon, like iOS for space, delete, arrows and wide keys).
+    var pop: String? = nil
     let action: () -> Void
     @ViewBuilder let label: Label
     @State private var down = false
@@ -269,14 +313,10 @@ private struct RepeatKey<Label: View>: View {
             .background(lit ? Color.phosphor : Color.white.opacity(0.11), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
             .scaleEffect(lit ? 0.93 : 1)
             .animation(.spring(response: 0.18, dampingFraction: 0.6), value: lit)
-            .overlay(alignment: .top) {
-                if lit && !repeats {      // the pop-up like iOS, so you see what you hit
-                    label.foregroundStyle(.black).scaleEffect(1.35)
-                        .background(Color.phosphor, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
-                        .shadow(color: .black.opacity(0.5), radius: 6, y: 3)
-                        .offset(y: -44).allowsHitTesting(false)
-                        .transition(.scale(scale: 0.6, anchor: .bottom).combined(with: .opacity))
-                }
+            // the balloon itself is drawn by the keyboard, above every row, so no neighbour ever covers it
+            .anchorPreference(key: KeyPopKey.self, value: .bounds) { a in
+                guard lit, !repeats, let p = pop, !p.isEmpty else { return nil }
+                return KeyPop(text: p, rect: a)
             }
             .contentShape(Rectangle())
             .onAppear { KeyFeel.prepare() }
