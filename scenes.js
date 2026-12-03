@@ -131,8 +131,9 @@
     k.rr(40, 178, 52, 52, 26, '#1a1f25'); k.rr(53, 194, 26, 17, 3, null, G, 2.6); ctx.fillStyle = G; ctx.fillRect(50, 213, 32, 3);
     k.tx('Home', W / 2, 214, 30, INK, { w: 600, a: 'center' });
     // greeting and status line, as the app words them
-    k.tx('Thursday, December 3', 44, 282, 24, MUT);
-    k.tx('Good afternoon, Alex', 42, 334, 50, INK, { w: 700 });
+    const now = new Date(), hr = now.getHours();
+    k.tx(now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }), 44, 282, 24, MUT);
+    k.tx(`Good ${hr < 12 ? 'morning' : hr < 17 ? 'afternoon' : 'evening'}, Alen`, 42, 334, 50, INK, { w: 700 });
     k.tx('Studio Mac is running easy.', 44, 378, 25, MUT); k.tx('Nothing needs you right now.', 44, 410, 25, MUT);
     // tiles
     const tile = (y, h, label, color, arrow) => { k.rr(32, y, W - 64, h, 30, CARD); k.tx(label, 92, y + 46, 22, color, { w: 700 }); if (arrow) k.tx('↗', W - 66, y + 46, 24, MUT, { a: 'right', w: 700 }); };
