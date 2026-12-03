@@ -1585,7 +1585,7 @@ const quadT = (el, w, h, q) => {
   el.style.transform=`matrix3d(${a/w},${d/w},0,${g/w},${b/h},${e/h},0,${hh/h},0,0,1,0,${c},${f},0,1)`;
 };
 const fitD = (el, base, units) => { const r=el.getBoundingClientRect(); if(!r.width) return base; const ppu=Math.min(r.width/17, r.height/16.5); return Math.max(base, 40*units*ppu/r.width) };
-const VIEW = o => ({ openness:o, distance: Math.max(lerp(31.5, 33.5, o), fitD(d3, 0, lerp(9.6, 17.6, o))), pitch: lerp(1.53, 1.5, o), yaw: lerp(-.34, 0, o) });
+const VIEW = o => ({ openness:o, distance: Math.max(31.5, fitD(d3, 0, lerp(9.6, 17.6, o))), pitch: lerp(1.53, 1.5, o), yaw: lerp(-.34, 0, o) });
 addEventListener('resize', ()=>{ if(duo3) duo3.set(VIEW(openTgt)) });
 const setStep = k => { if(k===stepK) return; stepK=k; stepT0=performance.now(); dots.forEach((d,i)=>d.classList.toggle('on','abcd'[i]===k)) };
 /* no 3D? show the same live screens in a flat frame */
