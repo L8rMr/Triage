@@ -715,9 +715,9 @@ footer .brand{font-size:20px;color:var(--ink)}
 .mapps button{width:24px;height:24px;border:0;border-radius:6px;background:#ffffff14;color:#e9ecee;cursor:pointer;font:700 11px var(--text)}
 .mapps button:hover{background:#ff7a6b55}
 .mfix{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:10px 0 0}
-.mfix div{background:#2fb879e6;color:#f2fff8;border-radius:9px;padding:7px 6px;text-align:center}
-.mfix b{display:block;font-size:12px;font-weight:600;white-space:nowrap}
-.mfix small{display:block;font-size:10px;opacity:.78;white-space:nowrap;margin-top:2px}
+.mfix div{background:#2fb879e6;color:#f2fff8;border-radius:9px;padding:7px 6px;text-align:center;min-width:0;display:flex;flex-direction:column;justify-content:center}
+.mfix b{display:block;font-size:12px;font-weight:600;line-height:1.2;text-wrap:balance}
+.mfix small{display:block;font-size:10px;opacity:.78;line-height:1.2;margin-top:2px;text-wrap:balance}
 /* the menu bar demo holds still while the scroll taps through its three tabs, then lets the page go on */
 .mbpin{position:relative;height:calc(var(--sv,1vh)*100 + 900px)}
 .mbpin>.mb{position:sticky;top:max(72px,calc((var(--sv,1vh)*100 - var(--mbh,640px))/2 + 20px))}
