@@ -31,7 +31,7 @@ public sealed class HomePage : PageBase
         {
             var h = DateTime.Now.Hour;
             var part = h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
-            var first = Platform.FullUserName.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? Platform.UserName;
+            var first = TriageApplication.Current?.ShotsDir != null ? "Alex" : Platform.FullUserName.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? Platform.UserName;
             return $"{part}, {first}";
         }
     }
