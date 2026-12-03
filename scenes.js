@@ -68,7 +68,7 @@
     // the story (hog, quit, settling) runs on its own clock or on one supplied by the page (the scroll); the trace always moves in real time
     const t = Math.min(opt.story != null ? opt.story : tt, 6.4);
     k.status(70, W - 60);
-    k.tx('‹ Den PC', 56, 150, 30, G, { w: 500 }); k.tx('live', W - 56, 150, 26, MUT, { f: MONO, a: 'right' });
+    k.tx('‹ Alen PC', 56, 150, 30, G, { w: 500 }); k.tx('live', W - 56, 150, 26, MUT, { f: MONO, a: 'right' });
     k.tx('Heart', 56, 232, 72, INK, { w: 700 });
     // the hog gets quit: 112 → 84 → 72
     const q = seg(t, 2.5, 3.2), calm = ease(seg(t, 2.8, 4.6));
@@ -126,7 +126,7 @@
       k.rr(x + 16, 119, 20, 14, 3, null, on ? INK : MUT, 2.4); k.tx(label, x + 46, 137, 24, on ? INK : '#c9cfd4', { w: on ? 600 : 500 });
       k.tx(String(bpm), x + w - 18, 137, 23, G, { w: 700, f: MONO, a: 'right' }); return w; };
     const beat = Math.round(72 + Math.sin(t * 1.3) * 1.2);
-    const w1 = chip(40, 'Studio Mac', beat, true); chip(40 + w1 + 14, 'Den PC', 76, false);
+    const w1 = chip(40, 'Studio Mac', beat, true); chip(40 + w1 + 14, 'Alen PC', 76, false);
     // nav bar: computer menu on the left, "Home" in the middle
     k.rr(40, 178, 52, 52, 26, '#1a1f25'); k.rr(53, 194, 26, 17, 3, null, G, 2.6); ctx.fillStyle = G; ctx.fillRect(50, 213, 32, 3);
     k.tx('Home', W / 2, 214, 30, INK, { w: 600, a: 'center' });
@@ -160,7 +160,7 @@
     k.status(56, 760, 62, false);
     k.tx('Triage', 56, 150, 52, INK, { w: 700 });
     k.rr(48, 186, 704, 72, 36, '#14191e'); k.rr(54, 192, 344, 60, 30, '#0f1f19');
-    k.tx('Den PC', 226, 232, 28, G, { w: 600, a: 'center' }); k.tx('Studio Mac', 574, 232, 28, MUT, { w: 600, a: 'center' });
+    k.tx('Alen PC', 226, 232, 28, G, { w: 600, a: 'center' }); k.tx('Studio Mac', 574, 232, 28, MUT, { w: 600, a: 'center' });
     k.rr(48, 284, 704, 250, 32, CARD);
     k.tx('72', 84, 410, 120, G, { w: 600, f: DISP }); k.tx('bpm · resting', 210, 404, 26, G, { f: MONO });
     k.ecg(84, 500, 632, 54, t, 72, G);
@@ -308,9 +308,9 @@
     const phase2 = seg(t, 5.0, 5.5);
     // --- part one: convert a document, saved on the computer
     ctx.save(); ctx.globalAlpha = 1 - phase2;
-    k.tx('Files', X, 150, 62, INK, { w: 700 }); k.tx('Den PC › Documents', X, 196, 24, MUT, { f: MONO });
+    k.tx('Files', X, 150, 62, INK, { w: 700 }); k.tx('Alen PC › Documents', X, 196, 24, MUT, { f: MONO });
     const conv = seg(t, 2.6, 4.0), done = t > 4.0;
-    const files = [[done ? 'Budget draft.pdf' : 'Budget draft.docx', done ? 'Saved to Den PC › Documents' : (conv > 0 ? 'Converting to PDF…' : '48 KB · Tuesday'), done ? G : '#8fc7ff', done ? 'P' : 'W'], ['Q3 slides.key', '48 MB · Monday', AMB, 'K'], ['Trip photos.zip', '1.2 GB · last week', '#c9a2ff', 'Z'], ['Invoice 0412.pdf', '180 KB · April', G, 'P']];
+    const files = [[done ? 'Budget draft.pdf' : 'Budget draft.docx', done ? 'Saved to Alen PC › Documents' : (conv > 0 ? 'Converting to PDF…' : '48 KB · Tuesday'), done ? G : '#8fc7ff', done ? 'P' : 'W'], ['Q3 slides.key', '48 MB · Monday', AMB, 'K'], ['Trip photos.zip', '1.2 GB · last week', '#c9a2ff', 'Z'], ['Invoice 0412.pdf', '180 KB · April', G, 'P']];
     k.rr(X, 230, R - X, 4 * 120, 30, CARD);
     const press = t > .9 && t < 1.6;
     files.forEach((f, i) => {
@@ -333,7 +333,7 @@
     // --- part two: the AI on the computer waits at checkout; you do that part
     if (phase2 > 0) {
       ctx.save(); ctx.globalAlpha = phase2;
-      k.tx('Den PC · screen', X, 140, 28, MUT, { f: MONO });
+      k.tx('Alen PC · screen', X, 140, 28, MUT, { f: MONO });
       k.rr(X, 170, R - X, 330, 26, '#14191e', '#2a333c');
       k.tx('AI chat', X + 30, 214, 22, G, { f: MONO });
       k.rr(X + 30, 236, R - X - 60, 110, 18, '#1e2a33'); k.tx('Book the cheapest nonstop to Miami on the 14th.', X + 54, 302, 24, INK);

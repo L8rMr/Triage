@@ -653,7 +653,7 @@ h2.ul::after{content:"";position:absolute;left:0;bottom:0;width:var(--tw,100%);h
 .tabs{display:flex;flex-wrap:wrap;gap:8px;margin:26px 0 18px}
 .tabs button{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 14px;cursor:pointer;font-size:15px}
 .tabs button[aria-pressed=true]{border-color:var(--g);color:var(--g)}
-.tv{position:relative;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:#000;max-width:980px}
+.tv{position:relative;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:#000;width:min(1320px,calc(100vw - 2*var(--pad)));margin-left:calc(50% - min(660px,50vw - var(--pad)))}
 .tv img{width:100%;height:auto;aspect-ratio:1320/780;display:block;transition:transform .22s ease-in,filter .22s}
 .tv.flip img{transform:scaleY(.008) scaleX(1.05);filter:brightness(3)}
 .tv .lbl{position:absolute;right:12px;bottom:12px;font:500 13px var(--mono);background:#000c;color:var(--g);padding:4px 10px;border-radius:6px}
@@ -988,6 +988,7 @@ footer .brand{font-size:20px;color:var(--ink)}
 .flatopen{width:min(620px,96%);aspect-ratio:1600/1125;border-radius:6%/8%;overflow:hidden;box-shadow:0 0 0 6px #1a1d21,0 0 0 8px #cfcac2,0 30px 60px -20px #000}
 .flatphone canvas,.flatopen canvas{width:100%;height:100%;display:block}
 .d3host{position:absolute;inset:0}
+@media(min-width:861px){html:not(.sqr) .d3host{inset:-140px -160px}}
 .d3host canvas,.d3s canvas{display:block;width:100%!important;height:100%!important;pointer-events:none;touch-action:pan-y}
 .d3ov{position:absolute;left:0;top:0;transform-origin:0 0;opacity:0;pointer-events:none;transition:opacity .25s;will-change:transform,opacity}
 .d3ov.show{opacity:1}
@@ -1311,10 +1312,10 @@ footer .brand{font-size:20px;color:var(--ink)}
       </div>
       <div class="agph" aria-hidden="true"><div class="agps">
         <div class="agn" id="agn"><b>DEN PC · NEEDS YOU</b>Your AI stopped at a sign-in. It's waiting for you.</div>
-        <div class="agsw"><span id="swMac" class="on">Studio Mac</span><span id="swPc">Den PC</span></div>
-        <div class="agvital one"><div id="agv1"><b id="agv1b">82</b><span id="agv1s">Studio Mac · 82 bpm</span></div><div id="agv2" hidden><b id="agv2b">76</b><span>Den PC</span></div></div>
+        <div class="agsw"><span id="swMac" class="on">Studio Mac</span><span id="swPc">Alen PC</span></div>
+        <div class="agvital one"><div id="agv1"><b id="agv1b">82</b><span id="agv1s">Studio Mac · 82 bpm</span></div><div id="agv2" hidden><b id="agv2b">76</b><span>Alen PC</span></div></div>
         <div class="agscr" id="agscr">
-          <span class="lbl" id="agscrl">Den PC · screen</span>
+          <span class="lbl" id="agscrl">Alen PC · screen</span>
           <span class="aghint">The AI found the flight, then paused at checkout.</span>
           <span class="site">SkyFare · Miami, Dec 14 · $142</span>
           <span class="agl">Your password</span>
@@ -1327,7 +1328,7 @@ footer .brand{font-size:20px;color:var(--ink)}
         <div class="agkeys" id="agkeys"></div>
       </div></div>
       <div class="agc" id="agB">
-        <div class="agt"><i></i><i></i><i></i><span>Den PC</span><em id="agBs">AI working</em></div>
+        <div class="agt"><i></i><i></i><i></i><span>Alen PC</span><em id="agBs">AI working</em></div>
         <div class="agb">
           <div class="msg me">Find the cheapest nonstop to Miami on the 14th and book it.</div>
           <div class="msg ai"><small>AI chat</small>Found one: $142 nonstop, 8:05 AM. Opening checkout…</div>
@@ -1422,7 +1423,7 @@ footer .brand{font-size:20px;color:var(--ink)}
 </main>
 <footer><div class="wrap"><a class="brand" href="#top"><img src="img/icon.png" alt="">Triage</a><span>Activity monitor, file manager and toolbox for Mac and Windows, with a phone that can reach it.</span></div></footer>
 
-<script src="scenes.js?v=1796332263"></script>
+<script src="scenes.js?v=1796332789"></script>
 <script>
 {
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1499,7 +1500,7 @@ const phoneHome = () => `<div class="app"><div class="stat"><span>9:41</span><sp
   <div class="stay">Stay reachable <em></em></div>
   <div class="rows"><div>Apps <span>11 running</span></div><div>Files <span>Browse</span></div><div>Screen <span>Take control</span></div></div></div>`;
 
-$('#lookScr').innerHTML = `<div class="app" style="padding:0"><div class="stat"><span>9:41</span><span>5G</span></div></div><div class="look">${ecgSvg(200,60,2.2,'sweep')}<b>Looking for a pulse</b><span>Den PC, here on Wi-Fi or from anywhere.</span><div class="pbar"><i></i></div><span>Trying the internet…</span></div>`;
+$('#lookScr').innerHTML = `<div class="app" style="padding:0"><div class="stat"><span>9:41</span><span>5G</span></div></div><div class="look">${ecgSvg(200,60,2.2,'sweep')}<b>Looking for a pulse</b><span>Alen PC, here on Wi-Fi or from anywhere.</span><div class="pbar"><i></i></div><span>Trying the internet…</span></div>`;
 $('#widgetScr').innerHTML = `<div class="app" style="padding:0"><div class="stat"><span>9:41</span><span>5G</span></div></div><div class="hs"><div class="wg"><div class="wt"><img src="img/icon.png" alt="">Computer vitals</div><b>72<small>bpm</small></b>${ecgSvg(200,40,3)}<div class="wr"><span>30.8 GB free</span><span>3.6 GB</span></div></div></div>`;
 /* nav pulse: the shared trace, following the bpm number beside it */
 { const navTrace=Trace($('#navecg'),{bpm:72}); new MutationObserver(()=>navTrace.set('bpm', +$('#navbpm').textContent||72)).observe($('#navbpm'),{childList:true,characterData:true,subtree:true}) }
@@ -1509,8 +1510,8 @@ const LOCK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-wi
 const CUR='<svg viewBox="0 0 16 22"><path d="M1 1v17l4.5-4 3 7 3-1.3-3-6.7H15z" fill="#fff" stroke="#000" stroke-width="1.2"/></svg>';
 const scA = `<div class="scn" data-s="a"><h4>Something's raising it</h4><div class="aw"><div class="alert"><i class="ai"></i><span>Video exporter<small>34% CPU · 2.1 GB</small></span><b>Quit</b></div><div class="okmsg">Quit. Pulse settling.</div></div><div class="sub">Also running</div><div class="hogs"><div><span>Browser</span><span>6%</span></div><div><span>Cloud backup</span><span>3%</span></div><div><span>Music</span><span>1%</span></div></div></div>`;
 const scB = `<div class="scn" data-s="b"><h4>Free up 18.4 GB</h4><div class="mring"><svg viewBox="0 0 80 80"><circle cx="40" cy="40" r="36" stroke="#1d2329"/><circle class="v" cx="40" cy="40" r="36"/></svg><div><b class="mfree">42.1 GB</b><span class="sub">free of 256 GB</span><br><span class="pill">Clear 18.4 GB</span></div></div><div class="hogs"><div><span>Developer caches</span><span>9.2 GB</span></div><div><span>Old installers</span><span>6.8 GB</span></div><div><span>Temp files</span><span>2.4 GB</span></div></div><div class="sub">Trash first, with Undo.</div></div>`;
-const scC = `<div class="scn" data-s="c"><h4>Use Den PC by touch</h4><div class="desk2"><div class="w"></div><i class="rp"></i><i class="tp t1"></i><i class="tp t2"></i><span class="lbl2 a">Tap</span><span class="lbl2 b">Pinch to zoom</span></div><div class="krow">${'qwertyuiop'.split('').map(k=>{const d='type'.indexOf(k);return `<span data-k="${k}" style="${d<0?'animation:none':''};--d:${d<0?0:d}" class="${d<0?'np':''}">${k}</span>`}).join('')}</div></div>`;
-const scD = `<div class="scn" data-s="d"><h4>Convert, then send it home</h4><div class="conv"><div class="fn"><i>DOCX</i>Budget draft<i class="pdf">PDF</i></div><div class="bar2"><i></i></div><div class="sub">Saving to <b>Den PC › Downloads</b></div></div><div class="sub">Recent on Den PC</div><div class="hogs"><div><span>Q3 slides.key</span><span>48 MB</span></div><div><span>Invoice 0412.pdf</span><span>180 KB</span></div><div><span>Trip photos.zip</span><span>1.2 GB</span></div></div></div>`;
+const scC = `<div class="scn" data-s="c"><h4>Use Alen PC by touch</h4><div class="desk2"><div class="w"></div><i class="rp"></i><i class="tp t1"></i><i class="tp t2"></i><span class="lbl2 a">Tap</span><span class="lbl2 b">Pinch to zoom</span></div><div class="krow">${'qwertyuiop'.split('').map(k=>{const d='type'.indexOf(k);return `<span data-k="${k}" style="${d<0?'animation:none':''};--d:${d<0?0:d}" class="${d<0?'np':''}">${k}</span>`}).join('')}</div></div>`;
+const scD = `<div class="scn" data-s="d"><h4>Convert, then send it home</h4><div class="conv"><div class="fn"><i>DOCX</i>Budget draft<i class="pdf">PDF</i></div><div class="bar2"><i></i></div><div class="sub">Saving to <b>Alen PC › Downloads</b></div></div><div class="sub">Recent on Alen PC</div><div class="hogs"><div><span>Q3 slides.key</span><span>48 MB</span></div><div><span>Invoice 0412.pdf</span><span>180 KB</span></div><div><span>Trip photos.zip</span><span>1.2 GB</span></div></div></div>`;
 /* hero: the 3D iPhone Duo; every screen is drawn live on canvas by scenes.js, one scene per step */
 const steps=$$('.tstep'), dots=$$('.tdots i'), d3=$('#d3');
 const SC=window.TriageScenes;
@@ -1568,7 +1569,7 @@ const paintHero = now => {
 };
 /* app switcher, driven by u (0 → 1): swipe up, the screen shrinks to a card, the cards slide, a tap, the next one opens */
 let scrub=null, scrubT=null, swLast=0, shownK=null, sceneT0=performance.now();
-const ORD='bcd', SWL={b:'Space',c:'Den PC',d:'Files'};
+const ORD='bcd', SWL={b:'Space',c:'Alen PC',d:'Files'};
 const cardC={}; const cardOf=k=>{ if(!cardC[k]){ cardC[k]=mkc(1600*RES_I,1125*RES_I); drawInner(cardC[k].getContext('2d'),k,0) } return cardC[k] };
 const swBg=mkc(400,281), bX=swBg.getContext('2d');
 (()=>{ bX.fillStyle='#07090c'; bX.fillRect(0,0,400,281);
@@ -1650,7 +1651,8 @@ const quadT = (el, w, h, q) => {
   el.style.transform=`matrix3d(${a/w},${d/w},0,${g/w},${b/h},${e/h},0,${hh/h},0,0,1,0,${c},${f},0,1)`;
 };
 const fitD = (el, base, units) => { const r=el.getBoundingClientRect(); if(!r.width) return base; const ppu=Math.min(r.width/17, r.height/16.5); return Math.max(base, 40*units*ppu/r.width) };
-const VIEW = o => ({ openness:o, distance: Math.max(31.5, fitD(d3, 0, lerp(9.6, 17.6, o))), pitch: lerp(1.53, 1.5, o), yaw: lerp(-.34, 0, o) });
+const bleedK = () => { const h=d3.offsetHeight, H=$('#d3host').offsetHeight; return h&&H ? H/h : 1 };
+const VIEW = o => ({ openness:o, distance: Math.max(31.5, fitD(d3, 0, lerp(9.6, 17.6, o)))*bleedK(), pitch: lerp(1.53, 1.5, o), yaw: lerp(-.34, 0, o) });
 addEventListener('resize', ()=>{ if(duo3) duo3.set(VIEW(openTgt)) });
 const setStep = k => { if(k===stepK) return; stepK=k; stepT0=performance.now(); dots.forEach((d,i)=>d.classList.toggle('on','abcd'[i]===k)) };
 /* no 3D? show the same live screens in a flat frame */
@@ -1665,7 +1667,7 @@ const whenSettled = (()=>{ let p=null; return ()=> p || (p=new Promise(res=>{ le
 (document.fonts ? document.fonts.ready : Promise.resolve()).then(whenSettled).then(()=>{
   const gl=(()=>{ try{ const c=document.createElement('canvas'); return !!(c.getContext('webgl2')||c.getContext('webgl')) }catch(e){ return false } })();
   if(!gl){ flat(); return }
-  import('./duo/duo.js?v=1796332263').then(async m=>{
+  import('./duo/duo.js?v=1796332789').then(async m=>{
     duo3 = await m.mountDuo($('#d3host'));
     d3.appendChild(ovO);
     duo3.onFrame((c, st)=>{
@@ -2045,7 +2047,7 @@ $('#getbtn').addEventListener('click', e => { e.preventDefault(); flatOn(); $('.
   const pw=$('#agpw'), code=$('#agcode'), pay=$('#agpay'), ok=$('#agok'), n=$('#agn'), swM=$('#swMac'), swP=$('#swPc');
   let T=[]; const at=(ms,f)=>T.push(setTimeout(f,ms));
   const press = () => { const k=K[Math.floor(Math.random()*K.length)]; k.classList.add('dn'); setTimeout(()=>k.classList.remove('dn'),130) };
-  const view = s => { swM.classList.toggle('on',s==='m'); swP.classList.toggle('on',s==='p'); $('#agscrl').textContent=(s==='m'?'Studio Mac':'Den PC')+' · screen'; const pc=s==='p'; $('#agv1b').textContent=pc?$('#agv2b').textContent:$('#agv1b').dataset.m||'82'; $('#agv1s').textContent=(pc?'Den PC':'Studio Mac')+' · live'; $('#agv1').classList.toggle('hot', pc && B.classList.contains('need')) };
+  const view = s => { swM.classList.toggle('on',s==='m'); swP.classList.toggle('on',s==='p'); $('#agscrl').textContent=(s==='m'?'Studio Mac':'Alen PC')+' · screen'; const pc=s==='p'; $('#agv1b').textContent=pc?$('#agv2b').textContent:$('#agv1b').dataset.m||'82'; $('#agv1s').textContent=(pc?'Alen PC':'Studio Mac')+' · live'; $('#agv1').classList.toggle('hot', pc && B.classList.contains('need')) };
   const reset = () => {
     T.forEach(clearTimeout); T=[];
     [...mA,...mB].forEach(m=>m.classList.remove('on')); $('#agAbar').style.width='0';
@@ -2125,7 +2127,7 @@ function story_(p){
   if(ci!==lastCap){ lastCap=ci; caps.forEach((c,i)=>c.classList.toggle('on',i===ci)); progI.forEach((x,i)=>x.classList.toggle('on',i<=ci)) }
 }
 new Promise(res=>{ const io=new IntersectionObserver(es=>{ if(es[0].isIntersecting){ io.disconnect(); res() } },{rootMargin:'150% 0px'}); io.observe(dstage) }).then(whenSettled).then(()=>{
-  import('./duo/duo.js?v=1796332263').then(async m=>{
+  import('./duo/duo.js?v=1796332789').then(async m=>{
     duoS = await m.mountDuo($('#d3s'));
     const sOv=document.createElement('div'); sOv.className='d3ov o'; const sOC=mkc(774*RES_O,1125*RES_O); sOC.style.cssText='width:100%;height:100%;display:block'; sOv.appendChild(sOC); $('#d3s').appendChild(sOv); const sOVX=sOC.getContext('2d'); let sOn=false, sVis=false;
     duoS.onFrame((c,st)=>{ const on=!!c.outer && st.openness<.004; if(on){ const r=$('#d3s').getBoundingClientRect(); quadT(sOv,387,562.5,c.outer.map(([x,y])=>[x-r.left,y-r.top])) } if(on!==sOn){ sOn=on; sOv.classList.toggle('show',on) } });
