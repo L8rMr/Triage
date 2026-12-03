@@ -1390,10 +1390,6 @@ footer .brand{font-size:20px;color:var(--ink)}
     <div><b>A widget</b><p>"Computer vitals" on your Home Screen. Glance, don't open.</p></div>
     <div><b>"Looking for a pulse"</b><p>If it can't reach your computer, it says so, tries Wi-Fi and the internet, and tells you what happened.</p></div>
   </div>
-  <div class="wrap phones rv" style="margin-top:44px">
-    <div class="phone"><div class="scr" id="lookScr"></div></div>
-    <div class="phone"><div class="scr" id="widgetScr"></div></div>
-  </div>
 </section>
 
 <div class="div" data-ecg aria-hidden="true"></div>
@@ -1503,8 +1499,6 @@ const phoneHome = () => `<div class="app"><div class="stat"><span>9:41</span><sp
   <div class="stay">Stay reachable <em></em></div>
   <div class="rows"><div>Apps <span>11 running</span></div><div>Files <span>Browse</span></div><div>Screen <span>Take control</span></div></div></div>`;
 
-$('#lookScr').innerHTML = `<div class="app" style="padding:0"><div class="stat"><span>9:41</span><span>5G</span></div></div><div class="look">${ecgSvg(200,60,2.2,'sweep')}<b>Looking for a pulse</b><span>Alen PC, here on Wi-Fi or from anywhere.</span><div class="pbar"><i></i></div><span>Trying the internet…</span></div>`;
-$('#widgetScr').innerHTML = `<div class="app" style="padding:0"><div class="stat"><span>9:41</span><span>5G</span></div></div><div class="hs"><div class="wg"><div class="wt"><img src="img/icon.png" alt="">Computer vitals</div><b>72<small>bpm</small></b>${ecgSvg(200,40,3)}<div class="wr"><span>30.8 GB free</span><span>3.6 GB</span></div></div></div>`;
 /* nav pulse: the shared trace, following the bpm number beside it */
 { const navTrace=Trace($('#navecg'),{bpm:72}); new MutationObserver(()=>navTrace.set('bpm', +$('#navbpm').textContent||72)).observe($('#navbpm'),{childList:true,characterData:true,subtree:true}) }
 
