@@ -67,7 +67,7 @@
     const k = kit(ctx); k.bg(W, H);
     // the story (hog, quit, settling) runs on its own clock or on one supplied by the page (the scroll); the trace always moves in real time
     const t = Math.min(opt.story != null ? opt.story : tt, 6.4);
-    k.status(70, W - 60);
+    k.status(70, W - 130, 62, false);  // the outer screen has a camera hole top-right, not an island: keep the icons clear of it
     k.tx('‹ Alen PC', 56, 150, 30, G, { w: 500 }); k.tx('live', W - 56, 150, 26, MUT, { f: MONO, a: 'right' });
     k.tx('Heart', 56, 232, 72, INK, { w: 700 });
     // the hog gets quit: 112 → 84 → 72
@@ -119,7 +119,7 @@
     ctx.restore();
   }
   function outerHome(ctx, W, H, t) {
-    const k = kit(ctx); k.bg(W, H, '#0b0e11'); k.status(70, W - 60);
+    const k = kit(ctx); k.bg(W, H, '#0b0e11'); k.status(70, W - 130, 62, false);
     // more than one computer connected: their live pulses along the top, tap to switch
     const chip = (x, label, bpm, on) => { ctx.font = `${on ? 600 : 500} 24px ${TXT}`; const w = 46 + ctx.measureText(label).width + 52;
       k.rr(x, 104, w, 50, 25, on ? '#173a2b' : '#1a1f25', on ? '#3ddc97aa' : null, 2);
