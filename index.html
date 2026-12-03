@@ -622,8 +622,12 @@ footer .brand{font-size:20px;color:var(--ink)}
 .tri .ph svg{width:16px;height:13px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6}
 .mbi{color:#c9ced2;font-size:12px}
 .mbclk{font-variant-numeric:tabular-nums}
-.mpanel{position:absolute;top:42px;right:clamp(70px,12vw,170px);width:min(330px,calc(100% - 24px));background:rgba(22,27,32,.92);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid #ffffff1c;border-radius:14px;padding:14px;box-shadow:0 30px 60px -20px #000;transform-origin:85% 0;transition:transform .45s cubic-bezier(.2,1.3,.4,1),opacity .3s;font-size:14px}
-.mpanel.shut{transform:scale(.6) translateY(-14px);opacity:0;pointer-events:none}
+.mpanel{position:absolute;top:34px;right:var(--pr,clamp(70px,12vw,170px));width:min(330px,calc(100% - 24px));background:rgba(22,27,32,.97);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid #ffffff1c;border-top:0;border-radius:0 0 14px 14px;padding:14px;box-shadow:0 30px 60px -20px #000;transform-origin:var(--po,85%) 0;transition:transform .45s cubic-bezier(.2,1.3,.4,1),opacity .3s;font-size:14px}
+.mpanel.shut{transform:scaleY(.2) scaleX(.9);opacity:0;pointer-events:none}
+/* the open item and the panel read as one piece */
+.mbr{align-self:stretch}.tri{align-self:stretch;height:auto;border-radius:0!important}
+.tri.open{background:rgb(22,27,32);box-shadow:inset 1px 0 0 #ffffff1c,inset -1px 0 0 #ffffff1c;position:relative}
+.tri.open::after{content:"";position:absolute;left:0;right:0;top:100%;height:2px;z-index:3;background:rgb(22,27,32);box-shadow:1px 0 0 #ffffff1c,-1px 0 0 #ffffff1c}
 .mph{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}
 .mph b{font:700 30px/1 var(--disp);color:var(--g);transition:color .3s}
 .mph b small{font:500 13px var(--mono);color:var(--mut);margin-left:6px}
@@ -642,7 +646,7 @@ footer .brand{font-size:20px;color:var(--ink)}
 .mpick p{width:100%;margin:0 0 2px;font:500 12px var(--mono);color:var(--mut)}
 .mpick button{min-height:38px;border-radius:99px;border:1px solid var(--line);background:#0d1114;color:var(--mut);padding:0 13px;font:500 13px var(--mono);cursor:pointer;transition:all .2s}
 .mpick button[aria-pressed="true"]{border-color:#24493a;color:var(--g);background:#0f1f19}
-@media(max-width:700px){.mbl{display:none}.mbar{justify-content:flex-end}.mpanel{right:12px;top:42px}.mb{min-height:600px}.mpick{max-width:none}}
+@media(max-width:700px){.mbl{display:none}.mbar{justify-content:flex-end}.mpanel{top:34px}.mb{min-height:600px}.mpick{max-width:none}}
 
 .mwin{position:absolute;left:clamp(24px,5vw,70px);top:72px;width:min(380px,40%);background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;box-shadow:0 24px 50px -20px #000;transition:transform .5s cubic-bezier(.3,1.3,.4,1),opacity .4s;transform-origin:50% 0}
 .mwin.gone{transform:scale(.85) translateY(-10px);opacity:0}
@@ -1715,6 +1719,10 @@ $('#getbtn').addEventListener('click', e => { e.preventDefault(); flatOn(); $('.
 /* menu bar section: live readings you pick, panel drops down, a hog shows up and gets quit, the phone looks in */
 {
   const tri=$('#tri'), panel=$('#mpanel'), txt=$('#mbtxt'), ph=$('#mbph'), al=$('#malert');
+  const mbox=panel.parentElement, place=()=>{ const b=mbox.getBoundingClientRect(), t=tri.getBoundingClientRect(), w=panel.offsetWidth;
+    let right=b.right-t.right; right=Math.max(12, Math.min(right, b.width-w-12)); panel.style.setProperty('--pr', right+'px');
+    const ox=(t.left+t.width/2)-(b.right-right-w); panel.style.setProperty('--po', Math.max(0,Math.min(w,ox))+'px') };
+  place(); addEventListener('resize', place); new ResizeObserver(place).observe(tri); document.fonts && document.fonts.ready.then(place);
   const mon = Monitor($('#mpcv'), {bpm:72, speed:70, amp:.4});
   const ITEMS = [['heart','Heart',1],['cpu','CPU',1],['memory','Memory',0],['network','Network',1],['disk','Disk',0],['battery','Battery',0],['buds','Headphones',0]];
   const on = new Set(ITEMS.filter(i=>i[2]).map(i=>i[0]));
