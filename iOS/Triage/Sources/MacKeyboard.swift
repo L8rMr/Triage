@@ -99,7 +99,10 @@ struct MacKeyboard: View {
                     let units = rows[i].reduce(0) { $0 + $1.width }
                     let unit = (w - 4 * CGFloat(rows[i].count - 1)) / units
                     HStack(spacing: 4) {
-                        ForEach(rows[i]) { k in keyView(k, unit: unit, h: i == 0 && showFRow ? h * 0.72 : h) }
+                        // by position, not by a fresh id: the keys are rebuilt on every redraw (each press redraws the
+                        // echo), and new ids made SwiftUI throw away the key under your finger mid-press: lost
+                        // presses, no balloon, a delete that kept repeating
+                        ForEach(Array(rows[i].enumerated()), id: \.offset) { _, k in keyView(k, unit: unit, h: i == 0 && showFRow ? h * 0.72 : h) }
                     }
                 }
                 bottomRow(width: w, h: h)
