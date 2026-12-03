@@ -1375,18 +1375,20 @@ const paintHero = now => {
   else fadeFrom=null;
   return stepK==='a' ? true : 'inner';
 };
-if(location.hash==='#dbg') window.__sw=(n,dt)=>{ openTgt=1; stepK='c'; lastInner={k:'b',t:1,loop:0}; const T0=performance.now()+1e5; stepT0=T0; const o=[]; for(let i=0;i<n;i++){ lastPaint=0; paintHero(T0+i*dt); o.push(hIn.toDataURL('image/jpeg',.6)) } return o };
 /* app switcher: swipe up, the screen shrinks to a card, the cards slide, tap the next one, it opens */
 const SW_LEN=1.5; let sw=null;
 const iNext=mkc(1600*RES_I,1125*RES_I), nX=iNext.getContext('2d');
 const swBg=mkc(400,281), bX=swBg.getContext('2d');
+(()=>{ bX.fillStyle='#07090c'; bX.fillRect(0,0,400,281);
+  const glow=(x,y,r,c)=>{ const g=bX.createRadialGradient(x,y,0,x,y,r); g.addColorStop(0,c); g.addColorStop(1,'rgba(0,0,0,0)'); bX.fillStyle=g; bX.fillRect(0,0,400,281) };
+  glow(90,60,260,'rgba(61,220,151,.22)'); glow(330,240,280,'rgba(80,70,190,.28)'); glow(250,40,160,'rgba(40,120,160,.14)') })();
 const SWL={b:'Space',c:'Den PC',d:'Files'};
 const icon=new Image(); icon.src='img/icon.png';
 const switcher = now => {
   const W=1600, H=1125, u=Math.min(1,(now-sw.t0)/1000/SW_LEN), R=RES_I;
   if(!sw.bg){ // first frame: freeze both screens, make a dimmed blurred wallpaper from the old one
     drawInner(pX, sw.from, sw.ft); drawInner(nX, sw.to, 0);
-    bX.filter='blur(14px) brightness(.45) saturate(1.3)'; bX.drawImage(iPrev,-30,-30,460,341); bX.filter='none'; sw.bg=1 }
+    sw.bg=1 }
   const E=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2, S=(a,b)=>E(clamp((u-a)/(b-a)));
   const shrink=S(0,.3), slide=S(.3,.66), grow=S(.74,1);
   const cs=.6, gap=W*cs+70;               // card scale and spacing
