@@ -147,9 +147,10 @@ struct MainView: View {
             if hsc == .regular {
                 NavigationSplitView(columnVisibility: $columns) {
                     List(selection: Binding(get: { Optional(section) }, set: { section = $0 ?? .home })) {
+                        ComputersSection()
                         Section {
                             ForEach(Pane.allCases) { s in Label(s.title, systemImage: s.symbol).tag(s) }
-                        } header: { MacHeader() }
+                        }
                     }
                     .navigationTitle("Triage")
                     .navigationSplitViewColumnWidth(min: 220, ideal: 260, max: 320)
@@ -166,8 +167,8 @@ struct MainView: View {
                 }
             }
         }
-        // several computers connected: their pulses along the top, tap to switch (the remote screen has its own)
-        .safeAreaInset(edge: .top, spacing: 0) { if section != .remote { ComputerStrip() } }
+        // one place to switch computers per layout: the sidebar's Computers list when open, the title-bar menu when
+        // closed (the remote screen keeps its own chips). The old floating strip sat on top of the title bar.
         .onChange(of: section) { old, new in
             if new == .remote { previous = old == .remote ? .home : old; columns = .detailOnly } else { columns = .automatic }
             if hsc != .regular && new == .heart { section = .home }
@@ -207,19 +208,41 @@ struct MainView: View {
     }
 }
 
-private struct MacHeader: View {
+/// The sidebar's one computer switcher: every connected computer with its live heart rate, the one on screen checked,
+/// then the rest (switch to one you've used, or pair another).
+private struct ComputersSection: View {
     @EnvironmentObject var link: MacLink
+    @ObservedObject private var links = Links.shared
+
     var body: some View {
-        HStack(spacing: 10) {
-            Image(systemName: W.symbol).foregroundStyle(Color.phosphor)
-            VStack(alignment: .leading, spacing: 1) {
-                ComputerMenu().foregroundStyle(.primary)
-                if let v = link.vitals {
-                    Text("\(Int(v.bpm)) bpm · \(v.status ?? "")").font(.caption.monospacedDigit()).foregroundStyle(Color.pulse(v.bpm))
+        Section("Computers") {
+            ForEach(links.live.isEmpty ? [link] : links.live, id: \.macName) { l in Row(l: l, on: l === link) }
+            ComputerMenu(title: "Switch or pair…")
+        }
+    }
+
+    private struct Row: View {
+        @ObservedObject var l: MacLink
+        let on: Bool
+        var body: some View {
+            Button { withAnimation(.snappy) { Links.shared.select(l) } } label: {
+                HStack(spacing: 10) {
+                    Image(systemName: l.isPC ? "pc" : "laptopcomputer").foregroundStyle(on ? Color.phosphor : .secondary).frame(width: 24)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(l.macName).font(.subheadline.weight(on ? .semibold : .regular)).lineLimit(1)
+                        if l.phase == .ready, !l.reconnecting, let v = l.vitals {
+                            Text("\(Int(v.bpm)) bpm\(v.status.map { " · \($0)" } ?? "")").font(.caption.monospacedDigit()).foregroundStyle(Color.pulse(v.bpm))
+                        } else {
+                            Text(l.reconnecting ? "Reconnecting…" : "Connecting…").font(.caption).foregroundStyle(.secondary)
+                        }
+                    }
+                    Spacer(minLength: 4)
+                    if on { Image(systemName: "checkmark").font(.footnote.weight(.semibold)).foregroundStyle(Color.phosphor) }
                 }
             }
+            .buttonStyle(.plain)
+            .contextMenu { Button(role: .destructive) { Links.shared.close(l) } label: { Label("Disconnect", systemImage: "xmark") } }
+            .accessibilityLabel("\(l.macName)\(on ? ", on screen" : "")")
         }
-        .textCase(nil)
-        .padding(.bottom, 6)
     }
 }

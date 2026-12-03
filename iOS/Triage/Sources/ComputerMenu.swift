@@ -6,6 +6,8 @@ struct ComputerMenu: View {
     @EnvironmentObject var browser: MacBrowser
     @ObservedObject private var cloud = CloudDirectory.shared
     @ObservedObject private var links = Links.shared
+    /// Set in the sidebar, where the computers are already listed: the menu is just "the rest".
+    var title: String? = nil
 
     struct Choice: Identifiable {
         var id: String { name }
@@ -56,12 +58,18 @@ struct ComputerMenu: View {
             }
             Button { Links.shared.addAnother() } label: { Label("Pair another computer…", systemImage: "plus") }
         } label: {
-            HStack(spacing: 6) {
-                Image(systemName: W.symbol)
-                Text(link.macName).lineLimit(1)
-                if !others.isEmpty || !live.isEmpty { Image(systemName: "chevron.up.chevron.down").font(.caption2.weight(.semibold)) }
+            if let title {
+                Label(title, systemImage: "ellipsis.circle").foregroundStyle(.secondary)
+            } else {
+                HStack(spacing: 6) {
+                    Image(systemName: W.symbol)
+                    Text(link.macName).lineLimit(1)
+                    // the live pulse right in the title: no separate strip of computers needed
+                    if let v = link.vitals { Text("\(Int(v.bpm))").monospacedDigit().foregroundStyle(Color.pulse(v.bpm)) }
+                    if !others.isEmpty || !live.isEmpty { Image(systemName: "chevron.up.chevron.down").font(.caption2.weight(.semibold)) }
+                }
+                .font(.subheadline.weight(.semibold))
             }
-            .font(.subheadline.weight(.semibold))
         }
         .accessibilityLabel("Connected to \(link.macName). Switch computer")
     }

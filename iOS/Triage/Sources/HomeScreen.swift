@@ -3,6 +3,7 @@ import Charts
 
 /// The Mac's Home "At a Glance" dashboard, on the phone.
 struct HomeScreen: View {
+    @Environment(\.horizontalSizeClass) private var hsc
     @EnvironmentObject var link: MacLink
     @State private var glance: Glance?
     @State private var width: CGFloat = 0
@@ -52,7 +53,7 @@ struct HomeScreen: View {
         .navigationTitle("Home")
         .helpTip("Your \(W.mac) at a glance: heart rate (how hard it's working), storage, memory and battery. Tap a tile for details. Amber “last reading” means you're offline and these numbers are old.")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar { ToolbarItem(placement: .topBarLeading) { ComputerMenu() } }
+        .toolbar { ToolbarItem(placement: .topBarLeading) { if hsc != .regular { ComputerMenu() } } }   // open: the sidebar lists the computers
         .task {
             while !Task.isCancelled {
                 if let d = try? await link.call("glance"), let g: Glance = decode(d) { glance = g }
