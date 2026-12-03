@@ -681,6 +681,9 @@ footer .brand{font-size:20px;color:var(--ink)}
 .mfix div{background:#2fb879e6;color:#f2fff8;border-radius:9px;padding:7px 6px;text-align:center}
 .mfix b{display:block;font-size:12px;font-weight:600;white-space:nowrap}
 .mfix small{display:block;font-size:10px;opacity:.78;white-space:nowrap;margin-top:2px}
+/* the menu bar demo holds still while the scroll taps through its three tabs, then lets the page go on */
+.mbpin{position:relative;height:calc(var(--sv,1vh)*100 + 900px)}
+.mbpin>.mb{position:sticky;top:max(72px,calc((var(--sv,1vh)*100 - var(--mbh,640px))/2 + 20px))}
 .mpanes{display:grid;position:relative}
 .mpane{grid-area:1/1;transition:opacity .28s,transform .32s cubic-bezier(.2,.8,.2,1)}
 .mpane:not(.on){opacity:0;transform:translateX(var(--dx,14px));pointer-events:none}
@@ -1120,6 +1123,7 @@ footer .brand{font-size:20px;color:var(--ink)}
   <div class="wrap">
     <h2 class="ul">Always on top. A heartbeat in your menu bar.</h2>
     <p class="lede rv">Triage lives up top, in the menu bar on a Mac and the tray on Windows. A beating heart and the readings you pick, live, so you see trouble before the fan does. Click it for the whole chart and a one-tap fix. When your phone is looking in, a little phone appears beside it.</p>
+    <div class="mbpin" id="mbpin">
     <div class="mb" data-m="unfold">
       <div class="mbar"><span class="mbl"><b>Triage</b><span>File</span><span>Edit</span><span>View</span><span>Window</span><span>Help</span></span>
         <span class="mbr">
@@ -1161,6 +1165,7 @@ footer .brand{font-size:20px;color:var(--ink)}
         <div class="mfoot"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg></span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></span><span>Open Triage</span><span class="q">Quit</span></div>
       </div>
       <div class="mpick" role="group" aria-label="Pick what the menu bar shows"><p>Pick what sits up top:</p></div>
+    </div>
     </div>
   </div>
 </section>
@@ -1895,9 +1900,12 @@ $('#getbtn').addEventListener('click', e => { e.preventDefault(); flatOn(); $('.
     const show=i=>{ if(i===cur) return; panes.forEach((p,j)=>{ p.style.setProperty('--dx',(j<i?-14:14)+'px'); p.classList.toggle('on',j===i) }); segs.forEach((s,j)=>s.classList.toggle('on',j===i)); cur=i };
     const tap=(i,a,press)=>{ if(i<0){ touch.style.opacity=0; return } const pr=panel.getBoundingClientRect(), r=segs[i].getBoundingClientRect(), box=touch.parentElement.getBoundingClientRect();
       touch.style.left=(r.left+r.width/2-box.left)+'px'; touch.style.top=(r.top+r.height/2-box.top)+'px'; touch.style.opacity=a; touch.style.transform=`scale(${press?0.78:1})` };
-    const step=()=>{ const vh=SVH(), r=mbx.getBoundingClientRect(); const k=clamp((vh*.75-r.top)/(vh*.75+r.height*.35));
-      const want = k<.42?0 : k<.7?1 : 2; const next = k<.42?1 : k<.7?2 : -1, edge = k<.42?.42 : .7;
-      const d=edge-k; const near = next>=0 && d<.07 && d>0; tap(near?next:-1, near?1:0, d<.025);
+    const pin=$('#mbpin'); const setH=()=>pin.style.setProperty('--mbh', mbx.offsetHeight+'px'); setH(); new ResizeObserver(setH).observe(mbx);
+    const step=()=>{ const vh=SVH(), pr=pin.getBoundingClientRect(), stick=parseFloat(getComputedStyle(mbx).top)||72;
+      // 0 when the demo first settles in place, 1 when it is about to scroll away
+      const k=clamp((stick-pr.top)/Math.max(1, pr.height-mbx.offsetHeight));
+      const want = k<.3?0 : k<.65?1 : 2; const next = k<.3?1 : k<.65?2 : -1, edge = k<.3?.3 : .65;
+      const d=edge-k; const near = next>=0 && d<.09 && d>0; tap(near?next:-1, near?1:0, d<.03);
       show(RM?0:want) };
     let q=false; addEventListener('scroll',()=>{ if(!q){ q=true; requestAnimationFrame(()=>{ q=false; step() }) } },{passive:true}); step(); }
   /* phones: the panel starts closed so the bar reads first, then drops down */
