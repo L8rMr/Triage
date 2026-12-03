@@ -358,7 +358,9 @@ button{font:inherit;color:inherit}
 [data-pop]{position:relative}
 #page{overflow-x:clip}
 h2.ul{padding-bottom:16px;position:relative}
-h2.ul::after{content:"";position:absolute;left:0;bottom:0;width:min(160px,40%);height:3px;border-radius:2px;background:var(--g);transform-origin:0 50%;transform:scaleX(var(--u,1))}
+/* the underline reads with you: it runs the full width of the heading and ends in one heartbeat */
+h2.ul::after{content:"";position:absolute;left:0;bottom:0;width:calc(var(--tw,100%) - 34px);height:3px;border-radius:2px;background:var(--g);transform-origin:0 50%;transform:scaleX(var(--u,1))}
+h2.ul::before{content:"";position:absolute;left:calc(var(--tw,100%) - 34px);bottom:-.5px;width:34px;height:22px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 22'%3E%3Cpath d='M0 20.5H9L12 17L16 21.5L20 2L24 20.5L27 18.5L30 20.5H34' fill='none' stroke='%233DDC97' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat 0 100%/34px 22px;clip-path:inset(0 calc((1 - var(--b,1))*100%) 0 0);filter:drop-shadow(0 0 6px #3ddc9766)}
 .code span i{display:block;font-style:normal;will-change:transform}
 .boot{position:absolute;inset:0;background:#000;display:grid;place-items:center;z-index:3;font-family:var(--mono);color:#cfd8dc}
 .boot .bw{width:min(80%,420px);text-align:center}
@@ -899,7 +901,7 @@ footer .brand{font-size:20px;color:var(--ink)}
 .msg.warn{border-color:#5a4219;background:#1c160c;color:#f7dcb1}.msg.warn small{color:var(--amb)}
 .agbar{height:5px;border-radius:9px;background:#222a31;overflow:hidden;margin-top:4px}.agbar i{display:block;height:100%;width:0;background:var(--g);transition:width .8s}
 .agv{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;border-top:1px solid var(--line);font:500 12px var(--mono);color:var(--mut)}
-.agv canvas{width:120px;height:26px}
+.agv{gap:14px}.agv span{white-space:nowrap}.agv canvas{flex:1;min-width:0;max-width:220px;height:26px}
 .agph{justify-self:center;width:min(100%,250px);aspect-ratio:9/18.5;border-radius:38px;background:#050607;padding:9px;box-shadow:inset 0 0 0 1.5px #b9b4ac,inset 0 0 0 3px #3a3834,0 30px 60px -24px #000;position:relative}
 .agps{position:relative;height:100%;border-radius:30px;background:#0b0e11;overflow:hidden;display:flex;flex-direction:column;padding:34px 12px 12px;gap:10px;font-size:13px}
 .agps::before{content:"";position:absolute;top:9px;left:50%;width:30%;height:18px;border-radius:99px;background:#000;transform:translateX(-50%)}
@@ -1299,7 +1301,8 @@ function Monitor(cv, opt){
     for(let s=0;s<steps;s++){
       const dx=o.speed*dt/steps; ph += dx/(o.speed*60/o.bpm);
       if(flat>0) flat-=dt/steps; if(shock>0) shock=Math.max(0,shock-dt/steps*1.6);
-      const nx = x+dx; const y=yAt();
+      const nx = x+dx; let y=yAt();
+      if(flat<=0 && shock<=0){ const inc=dx/(o.speed*60/o.bpm); let best=0; for(let q=0;q<6;q++){ const v=wave(((ph-inc*q/6)%1+1)%1); if(Math.abs(v)>Math.abs(best)) best=v } y=H*.62-best*H*o.amp }
       ctx.clearRect(nx+1,0,26,H);
       if(lastY!==null){ ctx.lineCap='round'; ctx.strokeStyle=o.color; ctx.globalAlpha=.22; ctx.lineWidth=6; ctx.beginPath(); ctx.moveTo(x,lastY); ctx.lineTo(nx,y); ctx.stroke(); ctx.globalAlpha=1; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(x,lastY); ctx.lineTo(nx,y); ctx.stroke() }
       x=nx; lastY=y; if(x>W){x=0;lastY=null;ctx.clearRect(0,0,28,H)}
@@ -1310,6 +1313,30 @@ function Monitor(cv, opt){
   const io=new IntersectionObserver(es=>{ const vis=es[0].isIntersecting; if(RM) return; if(vis&&!run){run=true;last=0;requestAnimationFrame(frame)} else if(!vis) run=false });
   io.observe(cv);
   return { set(k,v){o[k]=v; if(RM) still()}, flatline(s){flat=s}, shock(){shock=1;flat=0}, get o(){return o} };
+}
+
+/* scrolling pulse trace: fixed time grid, even beats, a head dot that flares on each beat; only runs while visible */
+function Trace(cv, opt){
+  const o=Object.assign({bpm:72, win:2.6, color:'#3DDC97', amp:.6, base:.78},opt);
+  const x=cv.getContext('2d'); let W=0,H=0,D=1,N=0,dt=0,ys=null,ph=0,i0=-1,last=0,flare=0,vis=false;
+  const size=()=>{ D=Math.min(3,devicePixelRatio||1); W=cv.clientWidth||46; H=cv.clientHeight||16; cv.width=W*D; cv.height=H*D; N=Math.max(24,Math.round(W/1.6)); dt=o.win/N; ys=new Float32Array(N+2); i0=-1; if(RM) still() };
+  const still=()=>{ x.setTransform(D,0,0,D,0,0); x.clearRect(0,0,W,H); x.strokeStyle=o.color; x.lineWidth=1.5; x.beginPath(); for(let k=0;k<=W;k++){ const yy=H*o.base-wave((k/W*o.win*o.bpm/60)%1)*H*o.amp; k?x.lineTo(k,yy):x.moveTo(k,yy) } x.stroke() };
+  const frame=now=>{ requestAnimationFrame(frame); if(!vis||document.hidden||RM||!ys){ last=0; return }
+    const t=now/1000, i=Math.floor(t/dt);
+    if(i0<0||i-i0>N){ i0=i-N-1; ys.fill(0) }
+    while(i0<i){ i0++; const p0=ph, inc=o.bpm/60*dt; ph=(ph+inc)%1; if((p0<.32&&ph>=.32)||(ph<p0&&p0<.32)) flare=1;
+      let best=0; for(let q=1;q<=8;q++){ const v=wave((p0+inc*q/8)%1); if(Math.abs(v)>Math.abs(best)) best=v } ys.copyWithin(0,1); ys[ys.length-1]=best }
+    const frac=t/dt-i, step=W/N, Y=v=>H*o.base-v*H*o.amp;
+    x.setTransform(D,0,0,D,0,0); x.clearRect(0,0,W,H); x.lineJoin='round'; x.lineCap='round';
+    x.beginPath(); for(let k=0;k<ys.length;k++){ const px=(k-frac-1)*step; k?x.lineTo(px,Y(ys[k])):x.moveTo(px,Y(ys[k])) }
+    x.strokeStyle=o.color; x.globalAlpha=.25; x.lineWidth=3.4; x.stroke(); x.globalAlpha=1; x.lineWidth=1.5; x.stroke();
+    if(last) flare=Math.max(0,flare-(now-last)/380); last=now;
+    const hx=Math.min(W-2,(ys.length-2-frac)*step), hy=Y(ys[ys.length-1]);
+    x.fillStyle=`rgba(234,255,244,${.6+.4*flare})`; x.beginPath(); x.arc(hx,hy,1.6+1.3*flare,0,7); x.fill() };
+  new ResizeObserver(size).observe(cv); size();
+  new IntersectionObserver(es=>{ vis=es[0].isIntersecting }).observe(cv);
+  requestAnimationFrame(frame);
+  return { set(k,v){ o[k]=v; if(RM) still() }, get o(){ return o } };
 }
 
 /* phone screens */
@@ -1324,32 +1351,8 @@ const phoneHome = () => `<div class="app"><div class="stat"><span>9:41</span><sp
 
 $('#lookScr').innerHTML = `<div class="app" style="padding:0"><div class="stat"><span>9:41</span><span>5G</span></div></div><div class="look">${ecgSvg(200,60,2.2,'sweep')}<b>Looking for a pulse</b><span>Den PC, here on Wi-Fi or from anywhere.</span><div class="pbar"><i></i></div><span>Trying the internet…</span></div>`;
 $('#widgetScr').innerHTML = `<div class="app" style="padding:0"><div class="stat"><span>9:41</span><span>5G</span></div></div><div class="hs"><div class="wg"><div class="wt"><img src="img/icon.png" alt="">Computer vitals</div><b>72<small>bpm</small></b>${ecgSvg(200,40,3)}<div class="wr"><span>30.8 GB free</span><span>3.6 GB</span></div></div></div>`;
-/* nav pulse: a tiny bedside monitor. The trace scrolls on a fixed time grid (no re-sampling, so no flicker),
-   its beats follow the bpm number, and the leading dot flares on each heartbeat. Runs only while it's visible. */
-(()=>{ const cv=$('#navecg'), pill=$('.navpulse'); if(!cv) return;
-  const W=46, H=16, D=Math.min(3, devicePixelRatio||1); cv.width=W*D; cv.height=H*D; const x=cv.getContext('2d');
-  const WIN=2.6, N=92, dt=WIN/N; const ys=new Float32Array(N+2); let ph=0, i0=-1, last=0, flare=0;
-  const bpmNow=()=> +($('#navbpm').textContent)||72;
-  const frame=now=>{
-    requestAnimationFrame(frame);
-    if(document.hidden || pill.classList.contains('docked')) { last=0; return }
-    const t=now/1000; const i=Math.floor(t/dt);
-    if(i0<0 || i-i0>N){ i0=i-N-1; for(let k=0;k<ys.length;k++) ys[k]=0 }
-    while(i0<i){ i0++; const p0=ph, inc=bpmNow()/60*dt; ph=(ph+inc)%1; if(p0<.32 && ph>=.32 || ph<p0 && p0<.32) flare=1;
-      // the R spike is narrower than one sample: keep the strongest point inside each step so every beat peaks the same
-      let best=0; for(let q=1;q<=8;q++){ const v=wave((p0+inc*q/8)%1); if(Math.abs(v)>Math.abs(best)) best=v }
-      ys.copyWithin(0,1); ys[ys.length-1]=best }
-    const frac=(t/dt)-i, step=W/N;
-    x.setTransform(D,0,0,D,0,0); x.clearRect(0,0,W,H); x.lineJoin='round'; x.lineCap='round';
-    x.beginPath(); for(let k=0;k<ys.length;k++){ const px=(k-frac-1)*step, py=12-ys[k]*9.5; k?x.lineTo(px,py):x.moveTo(px,py) }
-    x.strokeStyle='rgba(61,220,151,.25)'; x.lineWidth=3.2; x.stroke(); x.strokeStyle='#3DDC97'; x.lineWidth=1.4; x.stroke();
-    if(last) flare=Math.max(0, flare-(now-last)/380); last=now;
-    const hx=(ys.length-1-frac-1)*step, hy=12-ys[ys.length-1]*9.5;
-    x.fillStyle=`rgba(234,255,244,${.6+.4*flare})`; x.beginPath(); x.arc(Math.min(W-1.6,hx),hy,1.5+1.2*flare,0,7); x.fill();
-  };
-  if(RM){ x.setTransform(D,0,0,D,0,0); x.strokeStyle='#3DDC97'; x.lineWidth=1.4; x.beginPath(); for(let k=0;k<=W;k++){ const yy=12-wave((k/W*2)%1)*9.5; k?x.lineTo(k,yy):x.moveTo(k,yy) } x.stroke(); return }
-  requestAnimationFrame(frame);
-})();
+/* nav pulse: the shared trace, following the bpm number beside it */
+{ const navTrace=Trace($('#navecg'),{bpm:72}); new MutationObserver(()=>navTrace.set('bpm', +$('#navbpm').textContent||72)).observe($('#navbpm'),{childList:true,characterData:true,subtree:true}) }
 
 /* hero: a live, busy Triage phone */
 const LOCK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
@@ -1756,7 +1759,7 @@ $('#getbtn').addEventListener('click', e => { e.preventDefault(); flatOn(); $('.
 /* AI agents: two computers working, one needs you, you do the sensitive part from the phone and hand it back */
 {
   const A=$('#agA'), B=$('#agB'), mA=$$('#agA .msg'), mB=$$('#agB .msg');
-  const monA = Monitor($('#agAcv'), {bpm:82, speed:60, amp:.4}), monB = Monitor($('#agBcv'), {bpm:76, speed:60, amp:.4});
+  const monA = Trace($('#agAcv'), {bpm:82}), monB = Trace($('#agBcv'), {bpm:76});
   const keys=$('#agkeys'); keys.innerHTML='<i></i>'.repeat(20); const K=$$('#agkeys i');
   const pw=$('#agpw'), code=$('#agcode'), pay=$('#agpay'), ok=$('#agok'), n=$('#agn'), swM=$('#swMac'), swP=$('#swPc');
   let T=[]; const at=(ms,f)=>T.push(setTimeout(f,ms));
@@ -1849,6 +1852,9 @@ const backOut = k => { const c1=1.25,c3=c1+1; return 1+c3*((k-1)**3)+c1*((k-1)**
 const UNF = $$('[data-m=unfold]');
 const POPS = $$('[data-pop]');
 const ULS = $$('h2.ul');
+// the underline matches the longest line of the heading as it's actually laid out
+const ulWidth = () => ULS.forEach(h=>{ const r=document.createRange(); r.selectNodeContents(h); let w=0; const L=h.getBoundingClientRect().left; for(const q of r.getClientRects()) w=Math.max(w,q.right-L); if(w) h.style.setProperty('--tw', Math.ceil(w+6)+'px') });
+ulWidth(); addEventListener('resize', ulWidth); document.fonts && document.fonts.ready.then(ulWidth);
 const wire=$('#wire'), wphone=$('#wphone'), wline=$('#wline'), wpath=$('#wpath'), pkt=$('#pkt'), digits=$$('#code i');
 const WL = wline.getTotalLength(); wline.style.strokeDasharray=WL;
 const ringSvg=$('.ringbox svg'), ringBox=$('.ringbox'), tv=$('#tv'), boot=$('#boot'), bootbar=$('#bootbar'), fan=$('#fan');
@@ -1877,7 +1883,7 @@ const onScroll = () => {
         k.style.transform=`translate(${dx.toFixed(1)}px,${dy.toFixed(1)}px) rotate(${rz.toFixed(2)}deg) scale(${sc.toFixed(3)})` }
       else k.style.transform=`scale(${sc.toFixed(3)})`;
       k.style.opacity=clamp(t*2.2).toFixed(3); i++ } });
-  ULS.forEach((h,i)=>h.style.setProperty('--u', ease(clamp((vh*.92-lR[i].top)/(vh*.4))).toFixed(3)));
+  ULS.forEach((h,i)=>{ const u=ease(clamp((vh*.92-lR[i].top)/(vh*.4))); h.style.setProperty('--u', u.toFixed(3)); h.style.setProperty('--b', clamp((u-.9)/.1).toFixed(3)) });
   const now=performance.now(), dy=Math.abs(scrollY-lastSY), dt=Math.max(16,now-lastST); lastSY=scrollY; lastST=now;
   scrollV = scrollV*.8 + (dy/dt)*.2; const rate = 1+Math.min(1.6, scrollV*.9);
   divs.forEach((d,i)=>{ const b=dR[i]; d.vis = !(b.bottom<0||b.top>vh); if(!d.vis) return; d.tk=clamp((vh*.98-b.top)/(vh*.62)); d.tg=rate }); startDiv();
