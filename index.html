@@ -693,6 +693,10 @@ footer .brand{font-size:20px;color:var(--ink)}
 /* the menu bar demo holds still while the scroll taps through its three tabs, then lets the page go on */
 .mbpin{position:relative;height:calc(var(--sv,1vh)*100 + 900px)}
 .mbpin>.mb{position:sticky;top:max(72px,calc((var(--sv,1vh)*100 - var(--mbh,640px))/2 + 20px))}
+.mcur{position:absolute;left:0;top:0;width:22px;height:22px;margin:-3px 0 0 -5px;z-index:9;pointer-events:none;opacity:0;transform-origin:5px 3px;filter:drop-shadow(0 2px 3px #0009)}
+.mcur svg{width:22px;height:22px;display:block}
+.mcur i{position:absolute;left:5px;top:3px;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;border:2px solid #ffffffb0;opacity:0;transform:scale(.4);transition:opacity .25s,transform .25s}
+.mcur.down i{opacity:1;transform:scale(1)}
 .mpanes{display:grid;position:relative}
 .mpane{grid-area:1/1;transition:opacity .28s,transform .32s cubic-bezier(.2,.8,.2,1)}
 .mpane:not(.on){opacity:0;transform:translateX(var(--dx,14px));pointer-events:none}
@@ -1215,7 +1219,7 @@ footer .brand{font-size:20px;color:var(--ink)}
       </div>
       <div>
         <div class="sug" id="sug" data-pop></div>
-        <div class="clearrow"><button class="btn pri" id="clear">Clear 922 MB</button><span class="sfinger" id="sfinger" aria-hidden="true"></span><span class="toast" id="toast" aria-live="polite"></span></div>
+        <div class="clearrow"><button class="btn pri" id="clear">Clear 6.0 GB</button><span class="sfinger" id="sfinger" aria-hidden="true"></span><span class="toast" id="toast" aria-live="polite"></span></div>
       </div>
     </div>
     </div>
@@ -1727,9 +1731,9 @@ $('#ask').addEventListener('click', e => { const b=e.target.closest('button'); i
 
 /* space */
 const SUG = [
-  ['Developer caches','npm, pip, NuGet and Gradle download caches.',588,true,1],
-  ['Temporary files','Leftovers installers dropped in Temp.',330,true,1],
-  ['Thumbnail cache','Picture previews. Rebuilt as you browse.',4,true,1],
+  ['Developer caches','npm, pip, NuGet and Gradle download caches.',3900,true,1],
+  ['Temporary files','Leftovers installers dropped in Temp.',1800,true,1],
+  ['Thumbnail cache','Picture previews. Rebuilt as you browse.',300,true,1],
   ['Old installers in Downloads','setup-2023.dmg and 3 more, untouched since spring.',2400,false,0]
 ];
 $('#sug').innerHTML = SUG.map((s,i)=>`<label><input type="checkbox" id="sg${i}" ${s[3]?'checked':''}><span class="t"><b>${s[0]}</b><span class="tag ${s[4]?'':'y'}">${s[4]?'Comes back on its own':'Your call'}</span><small>${s[1]}</small></span><span class="sz">${s[2]>=1000?(s[2]/1000).toFixed(1)+' GB':s[2]+' MB'}</span></label>`).join('');
@@ -1769,7 +1773,7 @@ const spaceScroll = (()=>{
     if(Math.abs(f-lastF)>.001){ lastF=f;
       if(k>.38){ const v=30.8+gone/1000; $('#free').textContent=v.toFixed(1)+' GB'; drawRing(v); shown=v }
       btn.textContent = f>=.999 ? 'Cleared' : 'Clear '+fmt(Math.round(total*(1-f)));
-      toast.textContent = f>=.999 ? '922 MB moved to the Recycle Bin. Undo anytime.' : '' }
+      toast.textContent = f>=.999 ? fmt(total)+' moved to the Recycle Bin. Undo anytime.' : '' }
   };
 })();
 
@@ -1779,7 +1783,7 @@ const SQ = [
   [/^(\d+(?:\.\d+)?)\s*usd\s*(to|in)\s*eur$/i, m=>[`€${(m[1]*0.92).toFixed(2)}`,`${m[1]} US dollars in euros, at a sample rate of 0.92`]],
   [/^(\d+(?:\.\d+)?)\s*km\s*(to|in)\s*mi(les)?$/i, m=>[`${(m[1]*0.621371).toFixed(2)} mi`,`${m[1]} kilometres in miles`]],
   [/^(\d+(?:\.\d+)?)\s*(f|°f)\s*(to|in)\s*c$/i, m=>[`${((m[1]-32)*5/9).toFixed(1)} °C`,`Hotter than your processor? Probably not.`]],
-  [/free up space|clean|space/i, ()=>['Free Up Space','922 MB comes back on its own. Open the page, review, clear.']],
+  [/free up space|clean|space/i, ()=>['Free Up Space','6.0 GB comes back on its own. Open the page, review, clear.']],
   [/big videos?/i, ()=>['3 videos, 6.1 GB','Movies over 1 GB, newest first, in Downloads and Desktop.']],
   [/^quit (.+)/i, m=>[`Quit ${m[1]}?`,'Asks the app nicely first. Force quit is one more click.']],
   [/theme\s*(.*)/i, ()=>['Change theme','Nine to pick from, Windows 95 included.']]
@@ -1949,22 +1953,42 @@ $('#getbtn').addEventListener('click', e => { e.preventDefault(); flatOn(); $('.
   };
   paint(); if(!RM) setInterval(tick, 1000);
 
-  /* as the section scrolls past, a finger taps through the three tabs: heart, Wi-Fi, sound */
-  { const segs=[...$$('.mseg span')], panes=[...$$('.mpane')], touch=$('#mtouch'), mbx=$('.mb'); let cur=0, tch=-1;
+  /* the scroll drives a Mac pointer: it clicks the heart in the menu bar to open the panel, then clicks Heart, Wi-Fi, Sound */
+  { const segs=[...$$('.mseg span')], panes=[...$$('.mpane')], mbx=$('.mb'); let cur=0, isOpen=null;
+    const cursor=document.createElement('div'); cursor.className='mcur'; cursor.setAttribute('aria-hidden','true');
+    cursor.innerHTML='<svg viewBox="0 0 24 24"><path d="M5 3l14 8-6.2 1.6L10 19z" fill="#fff" stroke="#000" stroke-width="1.4" stroke-linejoin="round"/></svg><i></i>';
+    mbx.appendChild(cursor);
+    $('#mtouch')?.remove();
     const show=i=>{ if(i===cur) return; panes.forEach((p,j)=>{ p.style.setProperty('--dx',(j<i?-14:14)+'px'); p.classList.toggle('on',j===i) }); segs.forEach((s,j)=>s.classList.toggle('on',j===i)); cur=i };
-    const tap=(i,a,press)=>{ if(i<0){ touch.style.opacity=0; return } const pr=panel.getBoundingClientRect(), r=segs[i].getBoundingClientRect(), box=touch.parentElement.getBoundingClientRect();
-      touch.style.left=(r.left+r.width/2-box.left)+'px'; touch.style.top=(r.top+r.height/2-box.top)+'px'; touch.style.opacity=a; touch.style.transform=`scale(${press?0.78:1})` };
+    const open=o=>{ if(o===isOpen) return; isOpen=o; panel.classList.toggle('shut',!o); tri.classList.toggle('open',o); tri.setAttribute('aria-expanded',o) };
+    const at=el=>{ const b=mbx.getBoundingClientRect(), r=el.getBoundingClientRect(); return [r.left+r.width/2-b.left, r.top+r.height/2-b.top] };
     const pin=$('#mbpin'); const setH=()=>pin.style.setProperty('--mbh', mbx.offsetHeight+'px'); setH(); new ResizeObserver(setH).observe(mbx);
-    const step=()=>{ const vh=SVH(), pr=pin.getBoundingClientRect(), stick=parseFloat(getComputedStyle(mbx).top)||72;
-      // 0 when the demo first settles in place, 1 when it is about to scroll away
+    // where the pointer is at each moment: start low in the window, glide to the heart, click, then to each tab and click
+    const stops=()=>{ const b=mbx.getBoundingClientRect(); const home=[b.width*.42, b.height*.62];
+      // panel geometry is only right once it's open, so place the tabs as if open
+      const was=panel.classList.contains('shut'); if(was){ panel.style.transition='none'; panel.classList.remove('shut') }
+      const p=[home, at(tri), at(segs[1]), at(segs[2])];
+      if(was){ panel.classList.add('shut'); panel.offsetHeight; panel.style.transition='' }
+      return p };
+    let S=stops(); addEventListener('resize',()=>{ S=stops() }); document.fonts && document.fonts.ready.then(()=>{ S=stops() });
+    const E=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
+    const step=()=>{ const pr=pin.getBoundingClientRect(), stick=parseFloat(getComputedStyle(mbx).top)||72;
       const k=clamp((stick-pr.top)/Math.max(1, pr.height-mbx.offsetHeight));
-      const want = k<.3?0 : k<.65?1 : 2; const next = k<.3?1 : k<.65?2 : -1, edge = k<.3?.3 : .65;
-      const d=edge-k; const near = next>=0 && d<.09 && d>0; tap(near?next:-1, near?1:0, d<.03);
-      show(RM?0:want) };
+      if(RM){ open(true); show(0); cursor.style.opacity=0; return }
+      // timeline: glide to heart .02–.14, click .14–.18 (opens), heart tab shows until .44; glide .44–.52, click Wi-Fi .52–.56;
+      // glide .70–.78, click Sound .78–.82; pointer drifts off at the end
+      let x,y,press=false;
+      const mv=(a,b2,t)=>{ const e=E(clamp(t)); x=lerp(a[0],b2[0],e); y=lerp(a[1],b2[1],e) };
+      if(k<.14) mv(S[0],S[1],seg(k,.02,.14));
+      else if(k<.44){ x=S[1][0]; y=S[1][1]; press=k<.18; if(k>.2) mv(S[1],S[2],seg(k,.36,.52)) }
+      else if(k<.56){ mv(S[1],S[2],seg(k,.36,.52)); press=k>=.52 }
+      else if(k<.82){ mv(S[2],S[3],seg(k,.7,.78)); press=k>=.78 }
+      else mv(S[3],[S[3][0]+60,S[3][1]+90],seg(k,.9,1));
+      const vis=seg(k,0,.04)*(1-seg(k,.94,1));
+      cursor.style.transform=`translate(${x.toFixed(1)}px,${y.toFixed(1)}px) scale(${press?.86:1})`; cursor.style.opacity=vis.toFixed(3); cursor.classList.toggle('down',press);
+      open(k>=.16);
+      show(k<.54?0:k<.8?1:2) };
     let q=false; addEventListener('scroll',()=>{ if(!q){ q=true; requestAnimationFrame(()=>{ q=false; step() }) } },{passive:true}); step(); }
-  /* phones: the panel starts closed so the bar reads first, then drops down */
-  if(innerWidth<700){ panel.classList.add('shut'); tri.classList.remove('open'); tri.setAttribute('aria-expanded',false);
-    new IntersectionObserver((es,o)=>{ if(es[0].isIntersecting){ setTimeout(()=>{ panel.classList.remove('shut'); tri.classList.add('open'); tri.setAttribute('aria-expanded',true) }, RM?0:1400); o.disconnect() } },{threshold:.5}).observe($('.mb')) }
 }
 
 /* AI agents: two computers working, one needs you, you do the sensitive part from the phone and hand it back */
