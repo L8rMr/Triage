@@ -660,6 +660,62 @@ h2.ul::after{content:"";position:absolute;left:0;bottom:0;width:var(--tw,100%);h
 .tv.flip img{transform:scaleY(.008) scaleX(1.05);filter:brightness(3)}
 .tv .lbl{position:absolute;right:12px;bottom:12px;font:500 13px var(--mono);background:#000c;color:var(--g);padding:4px 10px;border-radius:6px}
 
+/* widgets: drawn to the iPhone widget's own layout (TriageWidgets.swift), in points */
+.wgx{display:grid;grid-template-columns:minmax(0,.75fr) minmax(0,1.25fr);grid-template-rows:1fr auto auto 1fr;column-gap:clamp(24px,4vw,56px);margin-top:30px}
+.wgx>.lede{grid-column:1;grid-row:1;align-self:end}.wgx>.wgpick{grid-column:1;grid-row:2}.wgx>.wgnote{grid-column:1;grid-row:3;align-self:start}.wgx>.hsw{grid-column:2;grid-row:1/5;align-self:center}
+.wgx .lede{margin-top:0}
+.wgpick{display:flex;flex-wrap:wrap;gap:6px;margin-top:18px}
+.wgpick button{min-height:36px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--mut);padding:0 12px;font:500 13px var(--text);cursor:pointer;display:inline-flex;align-items:center;gap:7px}
+.wgpick button i{width:10px;height:10px;border-radius:50%;box-shadow:0 0 0 1px #ffffff30}
+.wgpick button[aria-pressed=true]{border-color:var(--g);color:var(--ink)}
+.wgnote{font:500 12px var(--mono);color:var(--mut);margin-top:12px}
+.hsw{position:relative;border-radius:28px;padding:22px;background:radial-gradient(120% 90% at 20% 0%,#1d3b52 0%,#13202c 40%,#0b0f14 100%);border:1px solid var(--line);overflow:hidden}
+.hsw::before{content:"";position:absolute;inset:0;background:radial-gradient(60% 50% at 85% 90%,#3ddc9722,transparent 70%);pointer-events:none}
+.hsb{position:relative;width:var(--bw);height:var(--bh);transform-origin:0 0;transform:scale(var(--k,1))}
+.hsbox{position:relative;height:calc(var(--bh)*var(--k,1))}
+.hsg{display:grid;grid-template-columns:364px 364px;gap:20px}
+.hsg .col{display:grid;gap:20px;align-content:start}
+.hsg .row{display:grid;grid-template-columns:170px 170px;gap:24px}
+html.wgn .hsg{grid-template-columns:364px}
+.w{--fg:#fff;--fg2:#ebebf599;position:relative;border-radius:22px;padding:16px;overflow:hidden;color:var(--fg);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,"Helvetica Neue",Arial,sans-serif;box-shadow:0 10px 30px -12px #000a;transition:background .35s,color .35s}
+.w.s{width:170px;height:170px}.w.m{width:364px;height:170px}.w.l{width:364px;height:382px}
+.w .v{display:flex;flex-direction:column;gap:6px;height:100%}
+.w.l .v{gap:8px}
+.wh{display:flex;align-items:center;gap:5px;font-size:11px;font-weight:700;line-height:13px;white-space:nowrap}
+.wh .nm{overflow:hidden;text-overflow:ellipsis}
+.wh .dot{width:5px;height:5px;border-radius:50%;flex:none}
+.wh .ago{margin-left:auto;color:var(--fg2);font-weight:400;font-variant-numeric:tabular-nums}
+.wi{width:12px;height:12px;flex:none;display:block}
+.wt2{display:flex;flex-direction:column;gap:3px;padding:6px 8px;border-radius:var(--r);background:var(--card);box-shadow:inset 0 0 0 .5px var(--stroke);min-width:0}
+.wt2 .lb{display:flex;align-items:center;gap:4px;font-size:11px;font-weight:700;line-height:13px;color:var(--fg2)}
+.wt2 .lb .wi{width:11px;height:11px}
+.wt2 .vl{display:flex;align-items:baseline;gap:2px;white-space:nowrap;min-width:0}
+.wt2 .vl b{font:700 18px/22px ui-rounded,"SF Pro Rounded",-apple-system,system-ui,sans-serif;overflow:hidden;text-overflow:ellipsis}
+.w.mono .wt2 .vl b{font-family:ui-monospace,Menlo,"IBM Plex Mono",monospace}
+.wt2 .vl span{font-size:11px;font-weight:600;color:var(--fg2)}
+.wt2 .br{height:3px;border-radius:2px;overflow:hidden}
+.wt2 .br i{display:block;height:100%;border-radius:2px;transition:width .6s}
+.wg4{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.wst{display:flex;align-items:center;gap:5px;font-size:12px;font-weight:600;line-height:15px;color:var(--acc)}
+.wapps{padding:8px;border-radius:var(--r);background:var(--card);display:flex;flex-direction:column;gap:4px}
+.wapps .hd{display:flex;align-items:center;gap:4px;font-size:11px;font-weight:700;color:var(--acc)}
+.wapps .ap2{display:flex;align-items:center;gap:6px;font-size:12px;line-height:15px}
+.wapps .ap2 .wi{color:var(--fg2);width:11px;height:11px}
+.wapps .ap2 em{margin-left:auto;font-style:normal;color:var(--fg2);font-variant-numeric:tabular-nums}
+.lock{width:170px;height:170px;border-radius:22px;background:linear-gradient(160deg,#2a3d55,#121a24 70%);position:relative;overflow:hidden;color:#fff;font-family:-apple-system,BlinkMacSystemFont,system-ui,sans-serif;box-shadow:0 10px 30px -12px #000a}
+.lock .tm{position:absolute;left:0;right:0;top:12px;text-align:center;font:700 40px/1 ui-rounded,-apple-system,system-ui,sans-serif;letter-spacing:-.5px;opacity:.92}
+.lock .acc{position:absolute;left:10px;right:8px;bottom:16px;display:flex;gap:7px;align-items:center}
+.lock .circ{width:46px;height:46px;flex:none;position:relative}
+.lock .circ svg{width:100%;height:100%}
+.lock .circ b{position:absolute;left:0;right:0;top:15px;text-align:center;font:600 14px/1 ui-rounded,-apple-system,system-ui,sans-serif}
+.lock .circ .wi{position:absolute;left:50%;bottom:5px;width:10px;height:10px;margin-left:-5px}
+.lock .rect{flex:1;min-width:0;font-size:9.5px;line-height:12.5px;white-space:nowrap}
+.lock .rect .t1{display:flex;gap:4px;align-items:center;font-weight:600;white-space:nowrap}
+.lock .rect .t3{opacity:.6}
+.lock .cap{position:absolute;left:0;right:0;top:58px;text-align:center;font:600 10px var(--mono);letter-spacing:.06em;opacity:.55}
+.hsdock{display:flex;justify-content:space-between;margin-top:18px;font:500 11px var(--mono);color:var(--mut)}
+@media(max-width:900px){.wgx{grid-template-columns:minmax(0,1fr);grid-template-rows:none}.wgx>*{grid-column:1!important;grid-row:auto!important}.wgx>.hsw{margin-top:22px;order:1}.wgx>.wgpick{order:2}.wgx>.wgnote{order:3}.wgpick{justify-content:center}.wgnote{text-align:center}}
+@media(max-width:700px){.hsw{padding:12px;border-radius:22px;margin:0 calc(-.5*var(--pad))}.hsdock{margin-top:10px}}
 /* final */
 .final{text-align:center;padding-bottom:clamp(70px,10vw,130px)}
 .final h2{font-size:clamp(48px,9vw,120px)}
@@ -1394,6 +1450,18 @@ footer .brand{font-size:20px;color:var(--ink)}
 
 <div class="div" data-ecg aria-hidden="true"></div>
 
+<section class="band" id="widgets">
+  <div class="wrap">
+    <h2 class="ul">On your Home Screen.</h2>
+    <div class="wgx">
+        <p class="lede rv">Computer vitals, the widget. Small shows two readings, medium four, large six plus the busiest apps. Long-press and pick what each spot shows: heart rate, CPU, memory, storage, network, uptime, temperature and more. It wears whatever theme Triage wears.</p>
+        <div class="wgpick" id="wgpick" role="group" aria-label="Widget theme"></div>
+        <p class="wgnote">Updates every few seconds while Triage is open, every 15 minutes when it isn't.</p>
+      <div class="hsw" aria-label="Triage widgets on an iPhone Home Screen and Lock Screen" role="img"><div class="hsbox" id="hsbox"><div class="hsb" id="hsb"></div></div><div class="hsdock"><span>Home Screen</span><span>Lock Screen</span></div></div>
+    </div>
+  </div>
+</section>
+
 <section class="band" id="themes">
   <div class="wrap">
     <h2 class="ul">Ten looks. Same heart.</h2>
@@ -1932,6 +2000,65 @@ wideQ.addEventListener('change', syncTools);
 if(wideQ.matches) toolsEmpty();
 
 /* themes */
+/* iPhone widgets, laid out like TriageWidgets.swift: header, tiles (icon + label, value, thin bar), status, busiest apps */
+if(document.getElementById('hsb')){
+  const P={vitalos:['Triage',1,'#0B0D10','#14191E','#1E242C','#3DDC97','#3DDC97','#FF7A6B','#F5B451',12],
+    apple:['Apple Pro',1,'#000000','#1C1C1E','#38383A','#0A84FF','#30D158','#FF453A','#FF9F0A',12],
+    aqua:['Aqua',0,'#ECECEC','#FFFFFF','#A5A5A5','#2F7FE0','#2E9E3A','#D8382E','#D9A400',8],
+    win95:['Windows 95',0,'#C0C0C0','#D4D0C8','#808080','#000080','#008000','#800000','#808000',0],
+    xp:['Windows XP',0,'#ECE9D8','#FFFFFF','#ACA899','#316AC5','#3C9A3C','#C83C14','#D9A400',3],
+    win11:['Windows 11',0,'#F3F3F3','#FBFBFB','#E0E0E0','#0067C0','#0F7B0F','#C42B1C','#C19C00',8],
+    mac1bit:['Macintosh',0,'#FFFFFF','#FFFFFF','#000000','#000000','#000000','#000000','#000000',0],
+    gnome:['Linux',0,'#FAFAFA','#FFFFFF','#D5D5D5','#E95420','#26A269','#C01C28','#E5A50A',12],
+    braun:['Braun',0,'#EDEAE3','#F6F4EF','#CFC9BC','#F25C05','#3B7D3A','#C8401A','#C98A1A',6],
+    phosphor:['Phosphor',1,'#030703','#061206','#1E9A3E','#33FF66','#33FF66','#FF6B4A','#FFD166',0,1]};
+  const I={laptop:'<path d="M3 5.5h10v6H3z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M1 12.6h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
+    cpu:'<rect x="4" y="4" width="8" height="8" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="6.5" y="6.5" width="3" height="3" fill="currentColor"/><path d="M6 1.5v2M10 1.5v2M6 12.5v2M10 12.5v2M1.5 6h2M1.5 10h2M12.5 6h2M12.5 10h2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>',
+    memory:'<rect x="1.5" y="4.5" width="13" height="6.5" rx="1" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M4.5 7h1.5v2H4.5zM7.25 7h1.5v2h-1.5zM10 7h1.5v2H10z" fill="currentColor"/><path d="M3.5 11v2M6 11v2M8.5 11v2M11 11v2" stroke="currentColor" stroke-width="1.2"/>',
+    storage:'<rect x="1.5" y="5" width="13" height="7" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="11.5" cy="8.5" r="1" fill="currentColor"/>',
+    network:'<path d="M5 13V3M2.5 5.5 5 3l2.5 2.5M11 3v10M8.5 10.5 11 13l2.5-2.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>',
+    uptime:'<circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 4.5V8l2.5 1.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>',
+    health:'<path d="M4 2v4a3 3 0 0 0 6 0V2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M7 9v1.5a3 3 0 0 0 6 0V9" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="13" cy="7.5" r="1.6" fill="currentColor"/>',
+    heart:'<path d="M1 9h3l1.5-4 2.5 8 2-6 1.2 2H15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>',
+    flame:'<path d="M8 1.5c.5 2.5 4 4 4 8A4 4 0 0 1 4 9.5c0-2 1.2-3 1.8-4.2C6.3 7 7 7.5 7.5 7.5 7.5 5 8 3.5 8 1.5z" fill="currentColor"/>',
+    app:'<rect x="2.5" y="2.5" width="11" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-dasharray="2.2 1.6"/>'};
+  const ic=(k,c)=>`<svg class="wi" viewBox="0 0 16 16"${c?` style="color:${c}"`:''}>${I[k]}</svg>`;
+  const S={mac:'Studio Mac',bpm:72,cpu:18,mem:.70,free:'112 GB',used:.77,net:'361 KB',health:92,up:'22h',status:'Running easy',
+    top:[['Safari',8.2],['Xcode',5.1],['Mail',1.3]]};
+  const box=$('#hsbox'), b=$('#hsb'), pick=$('#wgpick');
+  let cur='vitalos', ago=4;
+  const tile=(p,k,v)=>{ const T={cpu:['cpu','CPU',S.cpu|0,'%',S.cpu/100],memory:['memory','MEMORY',Math.round(S.mem*100),'%',S.mem],
+      storage:['storage','STORAGE',S.free,' free',S.used],network:['network','NETWORK',S.net,'/s',null],uptime:['uptime','UPTIME',S.up,'',null],
+      health:['health','HEALTH',S.health,'/100',S.health/100],heart:['heart','HEART',S.bpm,' bpm',null]}[k];
+    const tint=p[5];
+    return `<div class="wt2"><div class="lb">${ic(T[0],tint)}${T[1]}</div><div class="vl"><b>${T[2]}</b><span>${T[3]}</span></div>${T[4]!=null?`<div class="br" style="background:${tint}33"><i style="width:${Math.max(2,T[4]*100)}%;background:${tint}"></i></div>`:''}</div>` };
+  const head=p=>`<div class="wh">${ic('laptop',p[5])}<span class="nm">${S.mac}</span><span class="dot" style="background:${p[6]}"></span><span class="ago">${ago} sec</span></div>`;
+  const wrap=(p,cls,inner)=>{ const dark=p[1], v=`--fg:${dark?'#fff':'#000'};--fg2:${dark?'#ebebf599':'#3c3c4399'};--card:${p[3]};--stroke:${p[4]};--acc:${p[5]};--r:${Math.min(p[9],12)}px;background:${p[2]}`;
+    return `<div class="w ${cls}${p[10]?' mono':''}" style="${v}"><div class="v">${inner}</div></div>` };
+  const draw=()=>{ const p=P[cur];
+    const small=wrap(p,'s',head(p)+tile(p,'cpu')+tile(p,'memory'));
+    const medium=wrap(p,'m',head(p)+`<div class="wg4">${['cpu','memory','storage','network'].map(k=>tile(p,k)).join('')}</div>`);
+    const large=wrap(p,'l',head(p)+`<div class="wst">${ic('health',p[5])}${S.status}</div><div class="wg4">${['cpu','memory','storage','network','uptime','health'].map(k=>tile(p,k)).join('')}</div>`+
+      `<div class="wapps"><div class="hd">${ic('flame')}BUSIEST APPS</div>${S.top.map(a=>`<div class="ap2">${ic('app')}<span>${a[0]}</span><em>${a[1].toFixed(0)}%</em></div>`).join('')}</div>`);
+    const R=2*Math.PI*22, f=Math.min(S.cpu,100)/100;
+    const lock=`<div class="lock"><div class="tm">9:41</div><div class="cap">THURSDAY 3</div><div class="acc"><div class="circ"><svg viewBox="0 0 54 54"><circle cx="27" cy="27" r="22" fill="none" stroke="#ffffff33" stroke-width="5" stroke-dasharray="${R*.75} ${R}" transform="rotate(135 27 27)" stroke-linecap="round"/><circle cx="27" cy="27" r="22" fill="none" stroke="#fff" stroke-width="5" stroke-dasharray="${R*.75*f} ${R}" transform="rotate(135 27 27)" stroke-linecap="round"/></svg><b>${S.cpu|0}</b>${ic('cpu')}</div>`+
+      `<div class="rect"><div class="t1">${ic('laptop')}${S.mac}</div><div>CPU ${S.cpu|0}% · Mem ${Math.round(S.mem*100)}%</div><div class="t3">${S.free} free</div></div></div></div>`;
+    const narrow=document.documentElement.classList.contains('wgn');
+    b.innerHTML = narrow ? `<div class="hsg"><div class="col">${medium}${large}<div class="row">${small}${lock}</div></div></div>`
+      : `<div class="hsg"><div class="col">${large}</div><div class="col">${medium}<div class="row">${small}${lock}</div></div></div>`;
+    fit() };
+  const fit=()=>{ const narrow=document.documentElement.classList.contains('wgn'); const bw=narrow?364:748, bh=narrow?170+382+170+40:382+0;
+    const bh2=narrow?bh:Math.max(382,170+20+170); b.style.setProperty('--bw',bw+'px'); b.style.setProperty('--bh',bh2+'px');
+    box.style.setProperty('--bh',bh2+'px'); const k=Math.min(1,box.clientWidth/bw); b.style.setProperty('--k',k); box.style.setProperty('--k',k);
+    b.style.marginLeft=Math.max(0,(box.clientWidth-bw*k)/2)+'px' };
+  const mode=()=>{ const n=innerWidth<700; if(n!==document.documentElement.classList.contains('wgn')){ document.documentElement.classList.toggle('wgn',n); draw() } else fit() };
+  pick.innerHTML=Object.entries(P).map(([id,p])=>`<button type="button" data-id="${id}" aria-pressed="${id===cur}"><i style="background:${p[2]};box-shadow:inset 0 0 0 3px ${p[2]},inset 0 0 0 10px ${p[5]}"></i>${p[0]}</button>`).join('');
+  pick.addEventListener('click',e=>{ const t=e.target.closest('button'); if(!t) return; cur=t.dataset.id; pick.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===t)); draw() });
+  document.documentElement.classList.toggle('wgn',innerWidth<700); draw(); addEventListener('resize',mode);
+  // while Triage is open the widgets redraw every few seconds: readings drift a little, the clock in the corner resets
+  let vis=false; new IntersectionObserver(es=>{ vis=es[0].isIntersecting }).observe(box);
+  setInterval(()=>{ if(!vis||RM) return; ago++; if(ago>=7){ ago=1; S.cpu=Math.max(9,Math.min(34,S.cpu+(Math.random()*8-4))); S.mem=Math.max(.66,Math.min(.74,S.mem+(Math.random()*.02-.01))); S.top[0][1]=Math.max(3,S.cpu*.45) } b.querySelectorAll('.ago').forEach(x=>x.textContent=ago+' sec'); if(ago===1) draw() },1000);
+}
 const THEMES = [['t-vitalos','Triage','Clinical dark'],['t-apple','Apple Pro','First-party, today'],['t-aqua','Aqua','Mac OS X · 2001–2007'],['t-win95','Windows 95','1995 · beveled gray'],['t-xp','Windows XP','2001 · Luna'],['t-win11','Windows 11','2021 · Fluent'],['t-mac1bit','Macintosh','1984–1991 · System 7'],['t-gnome','Linux','Ubuntu · GNOME'],['t-braun','Braun','Dieter Rams'],['t-phosphor','Phosphor','CRT terminal']];
 $('#tabs').innerHTML = THEMES.map((t,i)=>`<button data-i="${i}" aria-pressed="${!i}">${t[1]}</button>`).join('');
 THEMES.forEach(t=>{ const im=new Image(); im.src='img/'+t[0]+'.webp?v=1796333877' });
