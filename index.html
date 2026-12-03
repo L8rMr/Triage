@@ -283,6 +283,11 @@ button{font:inherit;color:inherit}
 .sug .sz{font:500 15px var(--mono);white-space:nowrap;text-align:right}
 .tag{display:inline-block;font:500 12px var(--text);padding:2px 8px;border-radius:99px;background:#123425;color:var(--g);margin-left:6px;white-space:nowrap;vertical-align:1px}
 .tag.y{background:#3a2a10;color:var(--amb)}
+/* portrait phones: the whole card, Clear button included, fits one screen while it holds */
+@media(max-width:820px){.space{gap:12px;padding:14px}.ringbox{width:min(30vw,112px)}.ringbox .mid b{font-size:22px}.ringbox .mid span{font-size:10px}.ringbox circle{stroke-width:13}
+.sug{gap:6px}.sug label{grid-template-columns:22px minmax(0,1fr) auto;gap:10px;padding:8px 12px;border-radius:10px}.sug input{width:20px;height:20px}
+.sug .t b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}.sug .t .tag{display:none}.sug .t small{font-size:12px;line-height:1.3}.sug .sz{font-size:13px;grid-column:auto;text-align:right!important}
+.clearrow{margin-top:10px}.clearrow .btn{min-height:46px}}
 /* the clean-up holds in place while the scroll presses Clear and swipes the files away, then lets the page go on */
 .sppin{position:relative;height:calc(var(--sv,1vh)*100 + 700px);margin-top:32px}
 .sppin>.space{position:sticky;top:max(72px,calc((var(--sv,1vh)*100 - var(--sph,420px))/2 + 10px));margin-top:0!important}
