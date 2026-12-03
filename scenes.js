@@ -97,21 +97,51 @@
   }
   outerPulse.len = 6.6;
 
-  /* the closed phone, Phone section: vitals home, then Screen is tapped */
+  /* the closed phone, Phone section: the real iPhone app's Home (computer strip, greeting, Heart / Storage / Memory
+     tiles, tab bar), then Remote is tapped */
+  function tabIcon(ctx, kind, x, y, c) {
+    ctx.save(); ctx.strokeStyle = c; ctx.fillStyle = c; ctx.lineWidth = 3.2; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    if (kind === 'home') { ctx.beginPath(); ctx.moveTo(x - 17, y - 1); ctx.lineTo(x, y - 16); ctx.lineTo(x + 17, y - 1); ctx.lineTo(x + 12, y - 1); ctx.lineTo(x + 12, y + 14); ctx.lineTo(x - 12, y + 14); ctx.lineTo(x - 12, y - 1); ctx.closePath(); ctx.fill(); }
+    else if (kind === 'files') { ctx.beginPath(); ctx.moveTo(x - 18, y - 12); ctx.lineTo(x - 5, y - 12); ctx.lineTo(x - 1, y - 7); ctx.lineTo(x + 18, y - 7); ctx.lineTo(x + 18, y + 13); ctx.lineTo(x - 18, y + 13); ctx.closePath(); ctx.fill(); }
+    else if (kind === 'remote') { ctx.beginPath(); ctx.roundRect(x - 19, y - 15, 38, 25, 4); ctx.stroke(); ctx.beginPath(); ctx.moveTo(x - 8, y + 16); ctx.lineTo(x + 8, y + 16); ctx.stroke(); }
+    else if (kind === 'tools') { ctx.beginPath(); ctx.moveTo(x - 14, y + 14); ctx.lineTo(x + 8, y - 8); ctx.stroke(); ctx.beginPath(); ctx.arc(x + 11, y - 11, 7, 0, 7); ctx.stroke(); ctx.beginPath(); ctx.moveTo(x + 14, y + 14); ctx.lineTo(x - 8, y - 8); ctx.stroke(); }
+    else if (kind === 'settings') { ctx.beginPath(); ctx.arc(x, y, 13, 0, 7); ctx.stroke(); ctx.beginPath(); ctx.arc(x, y, 5, 0, 7); ctx.fill(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; ctx.beginPath(); ctx.moveTo(x + Math.cos(a) * 13, y + Math.sin(a) * 13); ctx.lineTo(x + Math.cos(a) * 18, y + Math.sin(a) * 18); ctx.stroke(); } }
+    ctx.restore();
+  }
   function outerHome(ctx, W, H, t) {
-    const k = kit(ctx); k.bg(W, H); k.status(70, W - 60);
-    k.tx('Studio Mac', 56, 196, 66, INK, { w: 700 }); k.tx('● online · encrypted', 58, 240, 24, G, { f: MONO });
-    k.rr(40, 280, W - 80, 300, 36, CARD);
-    k.tx('72', 76, 440, 170, G, { w: 600, f: DISP }); k.tx('bpm · resting', 250, 436, 28, G, { f: MONO });
-    k.ecg(76, 540, W - 152, 60, t, 72, G);
-    k.rr(40, 604, (W - 100) / 2, 150, 30, CARD); k.tx('30.8 GB', 70, 680, 50, INK, { w: 600, f: DISP }); k.tx('free', 70, 722, 24, MUT);
-    k.rr(60 + (W - 100) / 2, 604, (W - 100) / 2, 150, 30, CARD); k.tx('3.6 GB', 90 + (W - 100) / 2, 680, 50, INK, { w: 600, f: DISP }); k.tx('memory', 90 + (W - 100) / 2, 722, 24, MUT);
-    const rows = [['Apps', '11 running'], ['Files', 'Browse'], ['Screen', 'Use it by touch']];
-    const hit = seg(t, 2.1, 2.3) * (1 - seg(t, 3.0, 3.2));
-    rows.forEach((r, i) => { const y = 780 + i * 104; k.rr(40, y, W - 80, 88, 26, i === 2 ? mix(CARD, '#173a2b', hit) : CARD); k.tx(r[0], 76, y + 56, 32, i === 2 && hit ? G : INK); k.tx(r[1] + ' ›', W - 76, y + 56, 26, MUT, { a: 'right' }); });
+    const k = kit(ctx); k.bg(W, H, '#0b0e11'); k.status(70, W - 60);
+    // more than one computer connected: their live pulses along the top, tap to switch
+    const chip = (x, label, bpm, on) => { ctx.font = `${on ? 600 : 500} 24px ${TXT}`; const w = 46 + ctx.measureText(label).width + 52;
+      k.rr(x, 104, w, 50, 25, on ? '#173a2b' : '#1a1f25', on ? '#3ddc97aa' : null, 2);
+      k.rr(x + 16, 119, 20, 14, 3, null, on ? INK : MUT, 2.4); k.tx(label, x + 46, 137, 24, on ? INK : '#c9cfd4', { w: on ? 600 : 500 });
+      k.tx(String(bpm), x + w - 18, 137, 23, G, { w: 700, f: MONO, a: 'right' }); return w; };
+    const beat = Math.round(72 + Math.sin(t * 1.3) * 1.2);
+    const w1 = chip(40, 'Studio Mac', beat, true); chip(40 + w1 + 14, 'Den PC', 76, false);
+    // nav bar: computer menu on the left, "Home" in the middle
+    k.rr(40, 178, 52, 52, 26, '#1a1f25'); k.rr(53, 194, 26, 17, 3, null, G, 2.6); ctx.fillStyle = G; ctx.fillRect(50, 213, 32, 3);
+    k.tx('Home', W / 2, 214, 30, INK, { w: 600, a: 'center' });
+    // greeting and status line, as the app words them
+    k.tx('Thursday, December 3', 44, 282, 24, MUT);
+    k.tx('Good afternoon, Alex', 42, 334, 50, INK, { w: 700 });
+    k.tx('Studio Mac is running easy.', 44, 378, 25, MUT); k.tx('Nothing needs you right now.', 44, 410, 25, MUT);
+    // tiles
+    const tile = (y, h, label, color, arrow) => { k.rr(32, y, W - 64, h, 30, CARD); k.tx(label, 92, y + 46, 22, color, { w: 700 }); if (arrow) k.tx('↗', W - 66, y + 46, 24, MUT, { a: 'right', w: 700 }); };
+    tile(440, 236, 'HEART', G); ctx.fillStyle = G; ctx.beginPath(); const hx = 66, hy = 478; ctx.moveTo(hx, hy + 9); ctx.bezierCurveTo(hx - 13, hy - 1, hx - 6, hy - 13, hx, hy - 5); ctx.bezierCurveTo(hx + 6, hy - 13, hx + 13, hy - 1, hx, hy + 9); ctx.fill();
+    const bw = k.tx(String(beat), 62, 560, 62, G, { w: 700, f: MONO }); k.tx('bpm', 70 + bw, 556, 22, MUT, { f: MONO }); k.tx('resting', W - 66, 556, 26, G, { w: 600, a: 'right' });
+    k.ecg(62, 640, W - 124, 44, t, 72, G, .75);
+    const bar = (y, f, c) => { k.rr(62, y, W - 124, 12, 6, '#222a31'); k.rr(62, y, (W - 124) * f, 12, 6, c); };
+    tile(692, 172, 'STORAGE', AMB, true); k.tx('30.8 GB', 62, 790, 46, INK, { w: 700, f: MONO }); k.tx('free of 512 GB', 64, 824, 22, MUT); bar(842, .94, AMB);
+    tile(880, 116, 'MEMORY', G); k.tx('3.6 GB', 62, 962, 40, INK, { w: 700, f: MONO }); k.tx('of 16 GB', 236, 960, 22, MUT); k.rr(400, 948, W - 462, 12, 6, '#222a31'); k.rr(400, 948, (W - 462) * .23, 12, 6, G);
+    // tab bar, Remote gets tapped
+    ctx.fillStyle = '#12161acc'; ctx.fillRect(0, 1010, W, H - 1010); ctx.fillStyle = LINE; ctx.fillRect(0, 1010, W, 2);
+    const hit = seg(t, 2.1, 2.3) * (1 - seg(t, 3.4, 3.8));
+    const tabs = [['home', 'Home'], ['files', 'Files'], ['remote', 'Remote'], ['tools', 'Tools'], ['settings', 'Settings']];
+    tabs.forEach((tb, i) => { const x = W * (i + .5) / 5, on = i === 0 ? 1 - hit : i === 2 ? hit : 0; const c = mix('#8a939b', G, on);
+      tabIcon(ctx, tb[0], x, 1046, c); k.tx(tb[1], x, 1090, 19, c, { w: 600, a: 'center' }); });
+    const rx = W * 2.5 / 5, ry = 1056;
     const fa = seg(t, 1.2, 1.5) * (1 - seg(t, 2.6, 2.9)), fm = ease(seg(t, 1.2, 2.0));
-    k.finger(lerp(W * .3, W * .62, fm), lerp(1080, 780 + 2 * 104 + 44, fm), fa, t > 2.05 && t < 2.3 ? 1 : 0);
-    k.ripple(W * .62, 780 + 2 * 104 + 44, seg(t, 2.1, 2.7));
+    k.finger(lerp(W * .78, rx, fm), lerp(760, ry, fm), fa, t > 2.05 && t < 2.3 ? 1 : 0);
+    k.ripple(rx, ry, seg(t, 2.1, 2.7));
   }
   outerHome.len = 4.2;
 

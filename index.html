@@ -1142,7 +1142,7 @@ footer .brand{font-size:20px;color:var(--ink)}
   <div class="stage" id="stage">
     <div class="caps" id="caps">
       <div class="prog" id="prog"><i></i><i></i><i></i><i></i></div>
-      <div class="capx on"><div class="step">Closed</div><h2>Vitals in your pocket.</h2><p>The Triage app on the outer screen: heart rate, free space, the app that's hogging it. Tap Screen to go in.</p></div>
+      <div class="capx on"><div class="step">Closed</div><h2>Vitals in your pocket.</h2><p>The Triage app on the outer screen: each computer's pulse along the top, then heart rate, free space and memory. Tap Remote to take over the screen.</p></div>
       <div class="capx"><div class="step">Open</div><h2>Open it, and you're on your computer.</h2><p>The computer's whole screen inside the app. Tap to click, drag to move, pinch to zoom. Switch to Trackpad mode any time.</p></div>
       <div class="capx"><div class="step">Half-folded</div><h2>Laptop mode.</h2><p>Fold it halfway and it reaches your Mac: home Wi-Fi or the internet, 38 ms, encrypted. The Mac's screen stands up top, a full keyboard and trackpad lie below.</p></div>
       <div class="capx"><div class="step">Typing</div><h2>Type on your Mac from the phone.</h2><p>Every key pops a green balloon, with haptics and autocorrect. Here it searches the Mac for "free up space".</p></div>
@@ -1809,6 +1809,7 @@ $('#getbtn').addEventListener('click', e => { e.preventDefault(); flatOn(); $('.
 
 /* the fold story: the same 3D Duo, driven by scroll — vitals, open onto the Mac, laptop mode connecting, typing */
 const caps=$$('.capx'), progI=$$('#prog i'), story=$('#phone'), stage=$('#stage'), dstage=$('#dstage');
+const panA=mkc(1600*RES_I,1125*RES_I), panB=mkc(1600*RES_I,1125*RES_I);
 const sOut=mkc(774*RES_O,1125*RES_O), sIn=mkc(1600*RES_I,1125*RES_I), sOX=sOut.getContext('2d'), sIX=sIn.getContext('2d');
 let sp=0, lastCap=-1, duoS=null, sPaint=0;
 const sizeDuo = () => {};
@@ -1828,8 +1829,19 @@ const paintStory = now => {
   if(p<.3){ const ot = storyOT(p, Math.floor(tc*10)/10), k='o'+ot.toFixed(3);
     if(k!==sKeyO){ sKeyO=k; sOX.setTransform(RES_O,0,0,RES_O,0,0); SC.outerHome(sOX,774,1125, ot); o=true } }
   if(p>.03){ let k, f;
-    if(p<.5){ const t=Math.floor(tc*30)/30 % SC.innerMac.len; k='m'+t.toFixed(3); f=()=>SC.innerMac(sIX,1600,1125,t) }
-    else if(p<.76){ const t=Math.round(seg(p,.6,.76)*2.9*60)/60; k='c'+t; f=()=>SC.laptop(sIX,1600,1125,t,{typing:false}) }
+    if(p>=.47 && p<.63){
+      // turning into laptop mode: the Mac screen pans out as laptop mode pans in, scrubbed by the scroll
+      const u=ease(seg(p,.47,.63)), t=Math.floor(tc*15)/15 % SC.innerMac.len; k='x'+u.toFixed(3)+'|'+t.toFixed(2);
+      f=()=>{ const A=panA.getContext('2d'), B=panB.getContext('2d');
+        A.setTransform(RES_I,0,0,RES_I,0,0); SC.innerMac(A,1600,1125,t);
+        B.setTransform(RES_I,0,0,RES_I,0,0); SC.laptop(B,1600,1125,0,{typing:false});
+        const w=sIn.width, h=sIn.height; sIX.setTransform(1,0,0,1,0,0); sIX.fillStyle='#000'; sIX.fillRect(0,0,w,h);
+        // old screen slides left and dims; the new one comes in from the right with a soft edge shadow
+        sIX.save(); sIX.globalAlpha=1-u*.6; sIX.drawImage(panA,-w*.35*u,0); sIX.restore();
+        const nx=w*(1-u); sIX.save(); sIX.shadowColor='rgba(0,0,0,.55)'; sIX.shadowBlur=60; sIX.shadowOffsetX=-12; sIX.fillStyle='#000'; sIX.fillRect(nx,0,w,h); sIX.restore();
+        sIX.drawImage(panB,nx,0); } }
+    else if(p<.5){ const t=Math.floor(tc*30)/30 % SC.innerMac.len; k='m'+t.toFixed(3); f=()=>SC.innerMac(sIX,1600,1125,t) }
+    else if(p<.76){ const t=Math.round(seg(p,.63,.76)*2.9*60)/60; k='c'+t; f=()=>SC.laptop(sIX,1600,1125,t,{typing:false}) }
     else { const t=Math.round((3+seg(p,.78,.97)*3.4)*60)/60; k='t'+t; f=()=>SC.laptop(sIX,1600,1125,t,{typing:true}) }
     if(k!==sKeyI){ sKeyI=k; sIX.setTransform(RES_I,0,0,RES_I,0,0); f(); i=true } }
   return o&&i ? true : o ? 'outer' : i ? 'inner' : false;
