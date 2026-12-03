@@ -1,0 +1,1 @@
+QUIC supported: True · Windows 10.0.26100.0 · msquic.dll next to exe: True
