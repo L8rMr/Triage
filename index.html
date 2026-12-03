@@ -608,13 +608,51 @@ footer .brand{font-size:20px;color:var(--ink)}
 .js .rv:not(.in){opacity:0;transform:translateY(28px)}
 @media(prefers-reduced-motion:reduce){.scn.on *,.scn.on{animation:none!important}[data-m=unfold]::after{display:none}.boot{display:none}html{scroll-behavior:auto}.rv,.capx,.tv img,.ringbox .val{transition:none!important}.js .rv:not(.in){opacity:1;transform:none}.sweep path,.look .pbar i,.lsearch .caret{animation:none}.sweep path{stroke-dashoffset:0}}
 /* menu bar section */
-.mb{position:relative;margin-top:40px;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:radial-gradient(120% 140% at 80% 0%,#12302a 0%,#0c1513 45%,#090b0d 100%);min-height:clamp(380px,46vw,470px)}
+.mb{position:relative;margin-top:40px;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:radial-gradient(120% 140% at 80% 0%,#12302a 0%,#0c1513 45%,#090b0d 100%);min-height:640px}
 .mbar{display:flex;align-items:center;justify-content:space-between;gap:12px;height:34px;padding:0 14px;background:rgba(20,24,28,.78);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid #ffffff12;font:500 13px/1 var(--text);color:#e9ecee;white-space:nowrap}
 .mbl{display:flex;gap:16px;overflow:hidden;min-width:0}.mbl b{font-weight:700}
 .mbr{display:flex;align-items:center;gap:14px;flex:none}
 .tri{display:flex;align-items:center;gap:7px;padding:3px 8px;border-radius:6px;font:500 13px/1 var(--mono);cursor:pointer;border:0;background:none;color:inherit;transition:background .2s,color .2s}
 .tri.open,.tri:hover{background:#ffffff1f}
 .tri.hot{color:var(--amb)}
+/* the real Triage menu bar panel: segmented header, pulse, four readings, what's using the most, one-tap fixes */
+.mpanel{position:absolute;top:40px;right:var(--pr,clamp(70px,12vw,170px));width:min(340px,calc(100% - 24px));background:rgba(30,34,38,.9);backdrop-filter:blur(22px) saturate(1.4);-webkit-backdrop-filter:blur(22px) saturate(1.4);border:1px solid #ffffff1f;border-radius:16px;padding:12px;box-shadow:0 30px 60px -20px #000,inset 0 1px 0 #ffffff0d;transform-origin:var(--po,85%) 0;transition:transform .35s cubic-bezier(.2,1.2,.4,1),opacity .2s;font:13px/1.2 var(--text);color:#e9ecee}
+.mpanel.shut{transform:scale(.94) translateY(-6px);opacity:0;pointer-events:none}
+.mseg{display:flex;align-items:center;gap:6px;margin-bottom:12px}
+.mseg span{flex:1;height:30px;display:grid;place-items:center;border-radius:9px;background:#ffffff0d;color:#cfd5da}
+.mseg span.on{background:#3ddc9759;box-shadow:inset 0 0 0 1px #3ddc9799;color:#b8ffd9}
+.mseg svg{width:16px;height:16px}
+.mseg em{width:30px;display:grid;place-items:center;color:#cfd5da}
+.mhr{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;background:#00000040;margin-bottom:8px}
+.mhr b{display:block;font:600 30px/1 var(--text);font-variant-numeric:tabular-nums;color:var(--g);transition:color .3s}
+.mhr small{display:block;font-size:11px;color:#9aa3ab;margin-top:3px;white-space:nowrap}
+.mhr canvas{flex:1;min-width:0;height:44px}
+.mstats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:12px}
+.mstats div{background:#ffffff0d;border-radius:8px;padding:7px 8px}
+.mstats span{display:block;font-size:10px;color:#9aa3ab}
+.mstats b{display:block;font-weight:600;font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.mstats .c{color:#5aa9ff}.mstats .m{color:#d08bff}.mstats .h{color:var(--amb)}.mstats .g{color:var(--g)}
+.mlab{font-size:10px;font-weight:600;letter-spacing:.06em;color:#9aa3ab;margin:0 2px 4px}
+.mapps .ap{display:grid;grid-template-columns:20px minmax(0,1fr) 46px 62px 24px;gap:8px;align-items:center;padding:5px 2px;max-height:34px;overflow:hidden;transition:max-height .35s,opacity .3s,padding .35s}
+.mapps .ap.gone{max-height:0;opacity:0;padding-top:0;padding-bottom:0}
+.mapps .ic{width:20px;height:20px;border-radius:5px;display:grid;place-items:center;font:700 11px var(--text);color:#fff}
+.mapps .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mapps .cp{text-align:right;font-size:12px;font-variant-numeric:tabular-nums;color:var(--g)}
+.mapps .cp.hot{color:var(--amb)}
+.mapps .mm{text-align:right;font-size:12px;font-variant-numeric:tabular-nums;color:#9aa3ab}
+.mapps button{width:24px;height:24px;border:0;border-radius:6px;background:#ffffff14;color:#e9ecee;cursor:pointer;font:700 11px var(--text)}
+.mapps button:hover{background:#ff7a6b55}
+.mfix{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:10px 0 0}
+.mfix div{background:#2fb879e6;color:#f2fff8;border-radius:9px;padding:7px 6px;text-align:center}
+.mfix b{display:block;font-size:12px;font-weight:600;white-space:nowrap}
+.mfix small{display:block;font-size:10px;opacity:.78;white-space:nowrap;margin-top:2px}
+.mfoot{display:flex;gap:6px;margin-top:12px;align-items:center}
+.mfoot span{height:26px;padding:0 10px;display:grid;place-items:center;border-radius:8px;background:#3ddc9733;color:#b8ffd9;font-size:12px;font-weight:600}
+.mfoot span svg{width:13px;height:13px}
+.mfoot .q{margin-left:auto}
+.tri{border-radius:99px!important;padding:4px 10px}
+@media(max-width:420px){.mstats div{padding:7px 6px}.mstats b{font-size:12px;letter-spacing:-.02em}}
+.tri.open{background:#ffffff2b}
 .tri .hrt{width:13px;height:13px;fill:currentColor;animation:hb var(--beat,.83s) infinite}
 @keyframes hb{0%,100%{transform:scale(1)}14%{transform:scale(1.28)}28%{transform:scale(1)}42%{transform:scale(1.14)}}
 .tri .ph{width:0;height:13px;overflow:hidden;transition:width .35s;display:inline-flex}
@@ -622,36 +660,16 @@ footer .brand{font-size:20px;color:var(--ink)}
 .tri .ph svg{width:16px;height:13px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6}
 .mbi{color:#c9ced2;font-size:12px}
 .mbclk{font-variant-numeric:tabular-nums}
-.mpanel{position:absolute;top:34px;right:var(--pr,clamp(70px,12vw,170px));width:min(330px,calc(100% - 24px));background:rgba(22,27,32,.97);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid #ffffff1c;border-top:0;border-radius:0 0 14px 14px;padding:14px;box-shadow:0 30px 60px -20px #000;transform-origin:var(--po,85%) 0;transition:transform .45s cubic-bezier(.2,1.3,.4,1),opacity .3s;font-size:14px}
-.mpanel.shut{transform:scaleY(.2) scaleX(.9);opacity:0;pointer-events:none}
-/* the open item and the panel read as one piece */
-.mbr{align-self:stretch}.tri{align-self:stretch;height:auto;border-radius:0!important}
-.tri.open{background:rgb(22,27,32);box-shadow:inset 1px 0 0 #ffffff1c,inset -1px 0 0 #ffffff1c;position:relative}
-.tri.open::after{content:"";position:absolute;left:0;right:0;top:100%;height:2px;z-index:3;background:rgb(22,27,32);box-shadow:1px 0 0 #ffffff1c,-1px 0 0 #ffffff1c}
-.mph{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}
-.mph b{font:700 30px/1 var(--disp);color:var(--g);transition:color .3s}
-.mph b small{font:500 13px var(--mono);color:var(--mut);margin-left:6px}
-.mph span{font:500 12px var(--mono);color:var(--mut)}
-.mpanel canvas{display:block;width:100%;height:54px;border-radius:8px;background:#0a0d10;margin-bottom:10px}
-.mrow{display:grid;grid-template-columns:92px minmax(0,1fr) 72px;gap:10px;align-items:center;padding:5px 0;font:500 12.5px var(--mono);color:#cfd6db}
-.mrow i{height:6px;border-radius:9px;background:#222a31;overflow:hidden;display:block}
-.mrow i em{display:block;height:100%;background:var(--g);border-radius:9px;transition:width .6s cubic-bezier(.3,.8,.3,1),background .3s;width:0}
-.mrow span:last-child{text-align:right;color:#eef1f3}
-.malert{display:flex;align-items:center;gap:10px;margin-top:8px;padding:9px 10px;border-radius:10px;background:#2a1f10;border:1px solid #5a4219;color:var(--amb);font:500 12.5px var(--mono);max-height:0;opacity:0;overflow:hidden;padding-top:0;padding-bottom:0;transition:max-height .4s,opacity .3s,padding .4s}
-.malert.on{max-height:60px;opacity:1;padding-top:9px;padding-bottom:9px}
-.malert b{margin-left:auto;color:#140d04;background:var(--amb);padding:4px 9px;border-radius:6px;font-weight:600}
-.mphone{display:flex;align-items:center;gap:8px;margin-top:10px;font:500 12px var(--mono);color:var(--mut)}
-.mphone.on{color:var(--g)}
 .mpick{position:absolute;left:clamp(14px,3vw,28px);bottom:clamp(14px,3vw,26px);right:clamp(14px,3vw,28px);display:flex;flex-wrap:wrap;gap:8px;max-width:420px}
 .mpick p{width:100%;margin:0 0 2px;font:500 12px var(--mono);color:var(--mut)}
 .mpick button{min-height:38px;border-radius:99px;border:1px solid var(--line);background:#0d1114;color:var(--mut);padding:0 13px;font:500 13px var(--mono);cursor:pointer;transition:all .2s}
 .mpick button[aria-pressed="true"]{border-color:#24493a;color:var(--g);background:#0f1f19}
-@media(max-width:700px){.mbl{display:none}.mbar{justify-content:flex-end}.mpanel{top:34px}.mb{min-height:600px}.mpick{max-width:none}}
+@media(max-width:700px){.mbl{display:none}.mbar{justify-content:flex-end}.mpanel{top:40px}.mb{min-height:660px}.mpick{max-width:none}}
 
 .mwin{position:absolute;left:clamp(24px,5vw,70px);top:72px;width:min(380px,40%);background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;box-shadow:0 24px 50px -20px #000;transition:transform .5s cubic-bezier(.3,1.3,.4,1),opacity .4s;transform-origin:50% 0}
 .mwin.gone{transform:scale(.85) translateY(-10px);opacity:0}
 .mwb{padding:14px;display:grid;gap:10px;font:500 13px var(--mono);color:#cfd6db}.mwb small{color:var(--mut);font-size:12px}
-@media(max-width:700px){.mwin{display:none}.mb{min-height:540px}}
+@media(max-width:700px){.mwin{display:none}.mb{min-height:660px}}
 /* scroll tour: the phone holds still while four steps go by */
 .tour{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);column-gap:clamp(12px,2vw,32px);padding-top:clamp(32px,5vw,64px)}
 .heroCopy{grid-column:1;grid-row:1;align-self:center;min-height:calc(calc(var(--sv,1svh)*100) - 60px - clamp(150px,22vw,250px) - 40px);display:flex;flex-direction:column;justify-content:center}
@@ -1054,15 +1072,13 @@ footer .brand{font-size:20px;color:var(--ink)}
       </div>
       <div class="mwin" id="mwin" aria-hidden="true"><div class="agt"><i></i><i></i><i></i><span>Video exporter</span></div><div class="mwb"><span>Exporting Beach wedding 4K.mov</span><div class="agbar"><i id="mwbar"></i></div><small id="mwp">Idle</small></div></div>
       <div class="mpanel" id="mpanel">
-        <div class="mph"><b id="mpbpm">72<small>bpm</small></b><span id="mpst">Studio Mac · resting</span></div>
-        <canvas id="mpcv"></canvas>
-        <div class="mrow"><span>CPU</span><i><em id="mcpu"></em></i><span id="mcpuv">14%</span></div>
-        <div class="mrow"><span>Memory</span><i><em id="mmem"></em></i><span id="mmemv">58%</span></div>
-        <div class="mrow"><span>Network</span><i><em id="mnet"></em></i><span id="mnetv">↓1.2 MB/s</span></div>
-        <div class="mrow"><span>Disk</span><i><em id="mdsk"></em></i><span id="mdskv">312 GB</span></div>
-        <div class="mrow"><span>Headphones</span><i><em id="mbud"></em></i><span id="mbudv">70%</span></div>
-        <div class="malert" id="malert">Video exporter is raising it<b>Quit</b></div>
-        <div class="mphone" id="mphone"><svg width="14" height="14" viewBox="0 0 16 13" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="5" y="1" width="6" height="11" rx="1.6"/></svg><span id="mphonet">No phone connected</span></div>
+        <div class="mseg"><span class="on"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 21s-7.5-4.6-9.6-9.3C.8 8 3 4 6.9 4c2.1 0 3.6 1.1 5.1 3 1.5-1.9 3-3 5.1-3C21 4 23.2 8 21.6 11.7 19.5 16.4 12 21 12 21z"/></svg></span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9a15 15 0 0 1 20 0"/><path d="M5.5 12.5a10 10 0 0 1 13 0"/><path d="M9 16a5 5 0 0 1 6 0"/><circle cx="12" cy="19.5" r=".8" fill="currentColor"/></svg></span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16 9a4 4 0 0 1 0 6"/><path d="M18.5 6.5a8 8 0 0 1 0 11"/></svg></span><em><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></em></div>
+        <div class="mhr"><div><b id="mpbpm">72</b><small id="mpst">bpm · Resting</small></div><canvas id="mpcv"></canvas></div>
+        <div class="mstats"><div><span>CPU</span><b class="c" id="mcpuv">14%</b></div><div><span>Memory</span><b class="m" id="mmemv">9.4 GB</b></div><div><span>Heat</span><b class="h" id="mheatv">Cool</b></div><div><span>Disk free</span><b class="g" id="mdskv">105.2 GB</b></div></div>
+        <div class="mlab">USING THE MOST</div>
+        <div class="mapps" id="mapps"></div>
+        <div class="mfix"><div><b id="mfix1">Quit 4 idle</b><small id="mfix1s">frees 282.5 MB RAM</small></div><div><b>Restart tonight</b><small>resets 2.64 GB swap</small></div><div><b>Clear 3.41 GB</b><small>of disk (caches)</small></div></div>
+        <div class="mfoot"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg></span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></span><span>Open Triage</span><span class="q">Quit</span></div>
       </div>
       <div class="mpick" role="group" aria-label="Pick what the menu bar shows"><p>Pick what sits up top:</p></div>
     </div>
@@ -1718,12 +1734,15 @@ $('#getbtn').addEventListener('click', e => { e.preventDefault(); flatOn(); $('.
 
 /* menu bar section: live readings you pick, panel drops down, a hog shows up and gets quit, the phone looks in */
 {
-  const tri=$('#tri'), panel=$('#mpanel'), txt=$('#mbtxt'), ph=$('#mbph'), al=$('#malert');
+  const tri=$('#tri'), panel=$('#mpanel'), txt=$('#mbtxt'), ph=$('#mbph');
   const mbox=panel.parentElement, place=()=>{ const b=mbox.getBoundingClientRect(), t=tri.getBoundingClientRect(), w=panel.offsetWidth;
     let right=b.right-t.right; right=Math.max(12, Math.min(right, b.width-w-12)); panel.style.setProperty('--pr', right+'px');
     const ox=(t.left+t.width/2)-(b.right-right-w); panel.style.setProperty('--po', Math.max(0,Math.min(w,ox))+'px') };
   place(); addEventListener('resize', place); new ResizeObserver(place).observe(tri); document.fonts && document.fonts.ready.then(place);
-  const mon = Monitor($('#mpcv'), {bpm:72, speed:70, amp:.4});
+  const mon = Trace($('#mpcv'), {bpm:72, amp:.62, base:.8});
+  const APPS=[['Video exporter','#e0603c','▶',0],['Browser','#3b82f6','◎',11],['Mail','#2d9cdb','✉',6.8],['Notes','#e0b13c','✎',1.1]], MEM=['2.10 GB','1.01 GB','1.02 GB','595.9 MB'];
+  const appsEl=$('#mapps'); const rows=APPS.map((a,i)=>{ const r=document.createElement('div'); r.className='ap'+(i===0?' gone':''); r.innerHTML=`<span class="ic" style="background:${a[1]}">${a[2]}</span><span class="nm">${a[0]}</span><span class="cp"></span><span class="mm">${MEM[i]}</span><button aria-label="Quit ${a[0]}">✕</button>`; appsEl.appendChild(r); return r });
+  rows.forEach((r,i)=>r.querySelector('button').onclick=()=>{ if(i===0){ hog=0; $('#mwin').classList.add('gone'); paint() } else r.classList.add('gone') });
   const ITEMS = [['heart','Heart',1],['cpu','CPU',1],['memory','Memory',0],['network','Network',1],['disk','Disk',0],['battery','Battery',0],['buds','Headphones',0]];
   const on = new Set(ITEMS.filter(i=>i[2]).map(i=>i[0]));
   const pick = $('.mpick');
@@ -1736,15 +1755,15 @@ $('#getbtn').addEventListener('click', e => { e.preventDefault(); flatOn(); $('.
     if(on.has('network')) p.push(fmtNet(v.net)); if(on.has('disk')) p.push(v.disk+' GB free'); if(on.has('battery')) p.push(v.bat+'%'); if(on.has('buds')) p.push('Buds '+v.buds+'%');
     txt.textContent = p.join('  ');
     const hot = v.cpu>60; tri.classList.toggle('hot',hot); tri.style.setProperty('--beat',(60/v.bpm).toFixed(2)+'s');
-    $('#mpbpm').innerHTML = Math.round(v.bpm)+'<small>bpm</small>'; $('#mpbpm').style.color = hot?'var(--amb)':'';
-    $('#mpst').textContent = 'Studio Mac · '+(hot?'working hard':v.bpm>78?'settling':'resting');
-    const bar=(id,f,val,c)=>{ const e=$('#'+id); e.style.width=(clamp(f)*100).toFixed(0)+'%'; e.style.background=c||''; $('#'+id+'v').textContent=val };
-    bar('mcpu',v.cpu/100,Math.round(v.cpu)+'%',hot?'var(--amb)':''); bar('mmem',v.mem/100,Math.round(v.mem)+'%'); bar('mnet',v.net/12,fmtNet(v.net)); bar('mdsk',1-v.disk/1000,v.disk+' GB'); bar('mbud',v.buds/100,v.buds+'%');
-    ph.classList.toggle('on',phone); $('#mphone').classList.toggle('on',phone); $('#mphonet').textContent = phone ? 'Your phone is looking in · encrypted' : 'No phone connected';
+    $('#mpbpm').textContent = Math.round(v.bpm); $('#mpbpm').style.color = hot?'var(--amb)':'';
+    $('#mpst').textContent = 'bpm · '+(hot?'Working hard':v.bpm>78?'Settling':'Resting');
+    $('#mcpuv').textContent = Math.round(v.cpu)+'%'; $('#mmemv').textContent = (v.mem*.16).toFixed(2)+' GB'; $('#mheatv').textContent = v.cpu>55?'Warm':'Cool'; $('#mdskv').textContent = '105.22 GB';
+    rows[0].classList.toggle('gone', !hog); rows[0].querySelector('.cp').textContent = Math.round(v.cpu*.8)+'%'; rows[0].querySelector('.cp').classList.toggle('hot', hog>0);
+    [11,6.8,1.1].forEach((c,i)=>{ rows[i+1].querySelector('.cp').textContent = (c*(0.85+Math.random()*.3)).toFixed(c<2?1:c<10?1:0)+'%' });
     mon.set('bpm',v.bpm); mon.set('color',hot?'#F5B451':'#3DDC97');
+    ph.classList.toggle('on',phone);
   };
   tri.onclick = () => { const s=panel.classList.toggle('shut'); tri.classList.toggle('open',!s); tri.setAttribute('aria-expanded',!s) };
-  al.querySelector('b').onclick = () => { hog=0; $('#mwin').classList.add('gone'); al.classList.remove('on'); paint() };
   const clk=$('#mbclk'); let mins=41;
   let t=0, vis=false;
   new IntersectionObserver(es=>{ vis=es[0].isIntersecting }).observe($('.mb'));
@@ -1757,7 +1776,7 @@ $('#getbtn').addEventListener('click', e => { e.preventDefault(); flatOn(); $('.
     v.mem = clamp(v.mem + (hog?2.2:-1.4) + (Math.random()-.5), 48, 79);
     v.net = Math.max(.05, (phone? 2.6 : .6) * (0.4+Math.random()*1.4) + (c===5?8:0));
     if(t%7===0){ mins=(mins+1)%60; clk.textContent='Thu 9:'+String(mins).padStart(2,'0') }
-    al.classList.toggle('on', !!hog); paint();
+    paint();
     const mw=$('#mwin'); mw.classList.toggle('gone', !hog && c>=8); if(hog){ const pc=Math.min(97,(c-2)*13); $('#mwbar').style.width=pc+'%'; $('#mwp').textContent='Exporting · '+pc+'% · fans up' } else if(c<3){ mw.classList.remove('gone'); $('#mwbar').style.width='8%'; $('#mwp').textContent='Queued' }
   };
   paint(); if(!RM) setInterval(tick, 1000);
