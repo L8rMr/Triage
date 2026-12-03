@@ -650,7 +650,9 @@ h2.ul::after{content:"";position:absolute;left:0;bottom:0;width:var(--tw,100%);h
 @keyframes pb{0%{transform:translateX(-100%)}100%{transform:translateX(250%)}}
 
 /* themes */
-.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:26px 0 18px}
+.tabs{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:18px 0 0}
+.lede+.tv{margin-top:26px}
+@media(max-width:600px){.tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.tabs button{min-height:40px;font-size:14px;padding:0 10px;border-radius:9px}}
 .tabs button{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 14px;cursor:pointer;font-size:15px}
 .tabs button[aria-pressed=true]{border-color:var(--g);color:var(--g)}
 .tv{position:relative;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:#000;width:min(1320px,calc(100vw - 2*var(--pad)));margin-left:calc(50% - min(660px,50vw - var(--pad)))}
@@ -1400,8 +1402,8 @@ footer .brand{font-size:20px;color:var(--ink)}
   <div class="wrap">
     <h2 class="ul">Ten looks. Same heart.</h2>
     <p class="lede rv">The real app, in each of its ten themes. Same readings, different decade. Change the channel.</p>
-    <div class="tabs" id="tabs" role="group" aria-label="Theme"></div>
     <div class="tv" id="tv" data-m="unfold"><img id="tvimg" src="img/t-vitalos.webp?v=1796333877" alt="Triage Home in the Triage theme" width="1320" height="780"><span class="lbl" id="tvlbl">Triage · Clinical dark</span></div>
+    <div class="tabs" id="tabs" role="group" aria-label="Theme"></div>
   </div>
 </section>
 
