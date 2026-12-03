@@ -375,11 +375,6 @@ h2.ul{padding-bottom:24px;position:relative}
 /* the underline reads with you: it runs the full width of the heading and ends in one heartbeat */
 h2.ul::after{content:"";position:absolute;left:0;bottom:0;width:var(--tw,100%);height:14px;pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 14'%3E%3Cpath d='M0 12.5H7L9 10.5L12 13.2L15 2L18 12.5L20.5 11L22.5 12.5H26' fill='none' stroke='%233DDC97' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat 100% 100%/26px 14px,linear-gradient(var(--g),var(--g)) no-repeat 0 100%/calc(100% - 22px) 3px;clip-path:inset(-6px calc((1 - var(--u,1))*100%) 0 0);filter:drop-shadow(0 0 4px #3ddc9744)}
 .code span i{display:block;font-style:normal;will-change:transform}
-.boot{position:absolute;inset:0;background:#000;display:grid;place-items:center;z-index:3;font-family:var(--mono);color:#cfd8dc}
-.boot .bw{width:min(80%,420px);text-align:center}
-.boot b{display:block;font:700 clamp(34px,6vw,64px)/1 var(--disp);color:#fff;letter-spacing:.01em}
-.boot b sup{font-size:.4em;color:var(--g);vertical-align:top;margin-left:.15em}
-.boot span{display:block;font-size:14px;margin:10px 0 16px;color:#9AA3AB}
 .bbar{height:18px;border:2px solid #55606b;padding:2px;border-radius:2px}
 .bbar i{display:block;height:100%;background:repeating-linear-gradient(90deg,var(--g) 0 14px,transparent 14px 18px);transform-origin:0 50%;transform:scaleX(0)}
 @media(horizontal-viewport-segments:2){.split,.split.rev,.herogrid,.space,.tdetail{grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:calc(env(viewport-segment-left 1 0,50vw) - env(viewport-segment-right 0 0,50vw) + 56px)}.stage{grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:calc(env(viewport-segment-left 1 0,50vw) - env(viewport-segment-right 0 0,50vw) + 40px)}}
@@ -683,7 +678,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:center}
 footer .brand{font-size:20px;color:var(--ink)}
 .rv{transition:opacity .7s,transform .7s cubic-bezier(.2,.8,.2,1)}
 .js .rv:not(.in){opacity:0;transform:translateY(28px)}
-@media(prefers-reduced-motion:reduce){.scn.on *,.scn.on{animation:none!important}[data-m=unfold]::after{display:none}.boot{display:none}html{scroll-behavior:auto}.rv,.capx,.tv img,.ringbox .val{transition:none!important}.js .rv:not(.in){opacity:1;transform:none}.sweep path,.look .pbar i,.lsearch .caret{animation:none}.sweep path{stroke-dashoffset:0}}
+@media(prefers-reduced-motion:reduce){.scn.on *,.scn.on{animation:none!important}[data-m=unfold]::after{display:none}html{scroll-behavior:auto}.rv,.capx,.tv img,.ringbox .val{transition:none!important}.js .rv:not(.in){opacity:1;transform:none}.sweep path,.look .pbar i,.lsearch .caret{animation:none}.sweep path{stroke-dashoffset:0}}
 /* menu bar section */
 .mb{position:relative;margin-top:40px;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:radial-gradient(120% 140% at 80% 0%,#12302a 0%,#0c1513 45%,#090b0d 100%);min-height:640px}
 .mbar{display:flex;align-items:center;justify-content:space-between;gap:12px;height:34px;padding:0 14px;background:rgba(20,24,28,.78);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid #ffffff12;font:500 13px/1 var(--text);color:#e9ecee;white-space:nowrap}
@@ -1406,7 +1401,7 @@ footer .brand{font-size:20px;color:var(--ink)}
     <h2 class="ul">Ten looks. Same heart.</h2>
     <p class="lede rv">The real app, in each of its ten themes. Same readings, different decade. Change the channel.</p>
     <div class="tabs" id="tabs" role="group" aria-label="Theme"></div>
-    <div class="tv" id="tv" data-m="unfold"><div class="boot" id="boot" aria-hidden="true"><div class="bw"><b>Triage<sup>95</sup></b><span>Starting up. Checking for a pulse…</span><div class="bbar"><i id="bootbar"></i></div></div></div><img id="tvimg" src="img/t-vitalos.webp?v=1796333877" alt="Triage Home in the Triage theme" width="1320" height="780"><span class="lbl" id="tvlbl">Triage · Clinical dark</span></div>
+    <div class="tv" id="tv" data-m="unfold"><img id="tvimg" src="img/t-vitalos.webp?v=1796333877" alt="Triage Home in the Triage theme" width="1320" height="780"><span class="lbl" id="tvlbl">Triage · Clinical dark</span></div>
   </div>
 </section>
 
@@ -2159,7 +2154,7 @@ const ULS = $$('h2.ul');
 const ulWidth = () => ULS.forEach(h=>{ const r=document.createRange(); r.selectNodeContents(h); let w=0; const L=h.getBoundingClientRect().left; for(const q of r.getClientRects()) w=Math.max(w,q.right-L); if(w) h.style.setProperty('--tw', Math.ceil(w+6)+'px') });
 ulWidth(); addEventListener('resize', ulWidth); document.fonts && document.fonts.ready.then(ulWidth);
 const wire=$('#wire');
-const ringSvg=$('.ringbox svg'), ringBox=$('.ringbox'), tv=$('#tv'), boot=$('#boot'), bootbar=$('#bootbar'), fan=$('#fan');
+const ringSvg=$('.ringbox svg'), ringBox=$('.ringbox'), tv=$('#tv'), fan=$('#fan');
 let ticking=false;
 const kick = () => { if(!ticking){ ticking=true; requestAnimationFrame(onScroll) } };
 const onScroll = () => {
@@ -2173,7 +2168,7 @@ const onScroll = () => {
   const fr=fan.getBoundingClientRect(), wr=wire.getBoundingClientRect(), rb=ringBox.getBoundingClientRect(), tr=tv.getBoundingClientRect();
   /* writes */
   story_(clamp(-sr.top/(sr.height-vh)));
-  if(RM){ divs.forEach((d,i)=>{ if(dR[i].bottom>0&&dR[i].top<vh) drawDiv(d,1,1) }); fcards.forEach((c,i)=>c.style.transform=`translate(calc(-50% + ${(i-2)*Math.max(28,Math.min(120,(fan.clientWidth*.9-fcards[0].offsetWidth)/4))}px),-40px) rotate(${(i-2)*9}deg)`); wline.style.strokeDashoffset=0; const pt=wpath.getPointAtLength(wpath.getTotalLength()*.5); pkt.setAttribute('transform',`translate(${pt.x} ${pt.y})`); boot.style.display='none'; if(!ringDone&&rb.top<vh){ringDone=true;countTo(free)} return }
+  if(RM){ divs.forEach((d,i)=>{ if(dR[i].bottom>0&&dR[i].top<vh) drawDiv(d,1,1) }); fcards.forEach((c,i)=>c.style.transform=`translate(calc(-50% + ${(i-2)*Math.max(28,Math.min(120,(fan.clientWidth*.9-fcards[0].offsetWidth)/4))}px),-40px) rotate(${(i-2)*9}deg)`); wline.style.strokeDashoffset=0; const pt=wpath.getPointAtLength(wpath.getTotalLength()*.5); pkt.setAttribute('transform',`translate(${pt.x} ${pt.y})`); if(!ringDone&&rb.top<vh){ringDone=true;countTo(free)} return }
   UNF.forEach((el,i)=>{ const r=uR[i]; if(r.bottom<-50||r.top>vh+50) return;
     const e=ease(clamp((vh-r.top)/(Math.min(vh,r.height)*.75+vh*.15))); const x=ease(clamp(1-(r.bottom)/(vh*.35)));
     const c=Math.max(0,(1-e)*40+x*26); el.style.clipPath = c<.05?'none':`inset(0 ${c.toFixed(2)}% 0 ${c.toFixed(2)}% round 14px)`; el.style.setProperty('--cr',(Math.min(1,c/14)).toFixed(3)) });
@@ -2196,7 +2191,7 @@ const onScroll = () => {
   if(!ringDone&&rb.top<vh*.8){ ringDone=true; countTo(free) }
   spaceScroll(vh);
   pairScroll(clamp((vh*.85-wr.top)/(vh*.85+wr.height*.6)));
-  const bk=clamp((vh*.95-tr.top)/(vh*.55)); bootbar.style.transform=`scaleX(${bk.toFixed(3)})`; boot.style.opacity=clamp((1-bk)*7).toFixed(3); boot.style.visibility=bk>=.999?'hidden':'visible';
+  
 };
 
 /* pairing: digits go in with the scroll; the phone's pulse and the Mac's pulse close the gap and lock into one line;
