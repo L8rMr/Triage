@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script>(function(){var w=0,set=function(){if(innerWidth===w)return;w=innerWidth;window.__sv=innerHeight;document.documentElement.style.setProperty("--sv",innerHeight/100+"px");var r=innerWidth/innerHeight;document.documentElement.classList.toggle("sqr",r>=.8&&r<=1.25);if(window.__sqrCb)window.__sqrCb()};window.SVH=function(){return window.__sv||innerHeight};set();addEventListener("resize",set)})()</script>
+<script>(function(){var w=-999,set=function(){if(Math.abs(innerWidth-w)<60)return;w=innerWidth;window.__sv=innerHeight;document.documentElement.style.setProperty("--sv",innerHeight/100+"px");var r=innerWidth/innerHeight;document.documentElement.classList.toggle("sqr",r>=.8&&r<=1.25);if(window.__sqrCb)window.__sqrCb()};window.SVH=function(){return window.__sv||innerHeight};set();addEventListener("resize",set)})()</script>
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
