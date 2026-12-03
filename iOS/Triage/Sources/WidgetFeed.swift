@@ -17,11 +17,12 @@ final class WidgetFeed {
     private var pending: DispatchWorkItem?
 
     func start() {
-        let link = MacLink.shared
-        bag = link.$vitals
-            .compactMap { $0 }
+        // the computer on screen feeds the widget; switching computers switches the widget too
+        bag = Links.shared.$active
+            .map { l in l.$vitals.compactMap { $0 }.map { (v: $0, mac: l.macName) } }
+            .switchToLatest()
             .receive(on: DispatchQueue.main)
-            .sink { [weak self] v in self?.store(v, mac: link.macName) }
+            .sink { [weak self] x in self?.store(x.v, mac: x.mac) }
     }
 
     private func store(_ v: Vitals, mac: String) {

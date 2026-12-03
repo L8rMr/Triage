@@ -5,6 +5,7 @@ struct ComputerMenu: View {
     @EnvironmentObject var link: MacLink
     @EnvironmentObject var browser: MacBrowser
     @ObservedObject private var cloud = CloudDirectory.shared
+    @ObservedObject private var links = Links.shared
 
     struct Choice: Identifiable {
         var id: String { name }
@@ -31,27 +32,34 @@ struct ComputerMenu: View {
     }
 
     var body: some View {
-        let others = choices.filter { $0.name != link.macName }
+        let live = links.live.filter { $0 !== link }
+        let others = choices.filter { c in c.name != link.macName && !live.contains { $0.macName == c.name } }
         Menu {
             Section("Connected") {
                 Label("\(link.macName) · \(W.mac)", systemImage: W.symbol)
+                // the others stay connected: one tap puts them on screen
+                ForEach(live, id: \.macName) { l in
+                    Button { Links.shared.select(l) } label: {
+                        Label("\(l.macName) · \(l.vitals.map { "\(Int($0.bpm)) bpm" } ?? "connecting")", systemImage: l.isPC ? "pc" : "laptopcomputer")
+                    }
+                }
             }
             if !others.isEmpty {
                 Section("Switch to") {
                     ForEach(others) { c in
-                        Button { link.switchTo(c.name, lan: browser.macs) } label: {
+                        Button { Links.shared.switchTo(c.name, lan: browser.macs) } label: {
                             Label("\(c.name) · \(c.kind), \(c.how)", systemImage: c.symbol)
                         }
                         .disabled(!c.here && !c.away)
                     }
                 }
             }
-            Button { link.disconnect() } label: { Label("Pair another computer…", systemImage: "plus") }
+            Button { Links.shared.addAnother() } label: { Label("Pair another computer…", systemImage: "plus") }
         } label: {
             HStack(spacing: 6) {
                 Image(systemName: W.symbol)
                 Text(link.macName).lineLimit(1)
-                if !others.isEmpty { Image(systemName: "chevron.up.chevron.down").font(.caption2.weight(.semibold)) }
+                if !others.isEmpty || !live.isEmpty { Image(systemName: "chevron.up.chevron.down").font(.caption2.weight(.semibold)) }
             }
             .font(.subheadline.weight(.semibold))
         }

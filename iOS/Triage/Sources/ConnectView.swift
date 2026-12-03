@@ -78,8 +78,9 @@ struct ConnectView: View {
 
     private var macList: some View {
         VStack(spacing: 12) {
+            BackToLive()
             ForEach(lanMacs) { mac in
-                Button { link.connect(mac) } label: {
+                Button { if let l = Links.shared.link(for: mac.id), l !== link { Links.shared.select(l) } else { link.connect(mac) } } label: {
                     Card {
                         HStack(spacing: 14) {
                             Image(systemName: mac.os == "windows" ? "pc" : "laptopcomputer").font(.title2).foregroundStyle(Color.phosphor)
@@ -97,7 +98,7 @@ struct ConnectView: View {
                 .buttonStyle(.plain)
             }
             ForEach(awayMacs) { mac in
-                Button { link.connect(anywhere: mac, lan: lanMacs) } label: {
+                Button { if let l = Links.shared.link(for: mac.name), l !== link { Links.shared.select(l) } else { link.connect(anywhere: mac, lan: lanMacs) } } label: {
                     Card {
                         HStack(spacing: 14) {
                             Image(systemName: mac.os == "windows" ? "pc" : mac.fromCloud ? "icloud" : "laptopcomputer").font(.title2).foregroundStyle(Color.phosphor)

@@ -117,8 +117,16 @@ final class MacBrowser: ObservableObject {
     }
 }
 
+/// One live connection to one computer. The phone can hold several at once (see Links): the one on screen streams;
+/// the others just keep their pulse coming.
 final class MacLink: ObservableObject {
-    static let shared = MacLink()
+    /// The computer on screen right now.
+    static var shared: MacLink { Links.shared.active }
+
+    /// This link is the one on screen (set by Links on main; read from the link's queue for screen frames).
+    fileprivate(set) var foreground = true
+    /// The computer's theme, kept so switching back to it repaints right away.
+    private(set) var macTheme: String?
 
     enum Phase: Equatable {
         case idle
@@ -523,17 +531,18 @@ final class MacLink: ObservableObject {
         }
     }
 
-    /// Hang up and connect to another computer you've used: Wi-Fi first when it's here, otherwise through iCloud.
-    func switchTo(_ name: String, lan: [FoundMac]) {
-        disconnect()
-        rememberedMac = name
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
-            let here = lan.first { $0.id == name }
-            if PathWatch.shared.onWiFi, let m = here { self.connect(m) }
-            else if let c = CloudDirectory.shared.macs.first(where: { $0.name == name }) { self.connect(anywhere: c, lan: lan) }
-            else if let m = here { self.connect(m) }
-            else { self.phase = .failed("\(name) isn't on this Wi-Fi or in your iCloud right now") }
-        }
+    /// Go to another computer you've used (other links stay up): instantly if it's already connected.
+    func switchTo(_ name: String, lan: [FoundMac]) { Links.shared.switchTo(name, lan: lan) }
+
+    /// Connect this link to a computer you've used: Wi-Fi first when it's here, otherwise through iCloud.
+    func reach(_ name: String, lan: [FoundMac]) {      // on main
+        macName = name
+        phase = .connecting(name)
+        let here = lan.first { $0.id == name }
+        if PathWatch.shared.onWiFi, let m = here { connect(m) }
+        else if let c = CloudDirectory.shared.macs.first(where: { $0.name == name }) { connect(anywhere: c, lan: lan) }
+        else if let m = here { connect(m) }
+        else { phase = .failed("\(name) isn't on this Wi-Fi or in your iCloud right now") }
     }
 
     func disconnect() {
@@ -546,6 +555,7 @@ final class MacLink: ObservableObject {
         if let id = macID { Keychain.delete(id) }
         Computers.forget(macName)
         Cards.forget(name: macName)
+        Links.shared.forgot(macName)
         rememberedMac = nil
         disconnect()
     }
@@ -628,7 +638,7 @@ final class MacLink: ObservableObject {
         var plainJSON: [String: Any]? { (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] }
         if let key {
             if let box = try? ChaChaPoly.SealedBox(combined: data), let plain = try? ChaChaPoly.open(box, using: key) {
-                if plain.first == 0x46 || plain.first == 0x56 { RemoteFrames.shared.receive(plain); return }   // "F" JPEG or "V" video frame
+                if plain.first == 0x46 || plain.first == 0x56 { if foreground { RemoteFrames.shared.receive(plain) }; return }   // "F" JPEG or "V" video frame
                 if let o = (try? JSONSerialization.jsonObject(with: plain)) as? [String: Any] { handleSecure(o); return }
             }
             // A wrong pairing code (or a rejected auth) comes back in plain JSON.
@@ -730,13 +740,14 @@ final class MacLink: ObservableObject {
                 self.platform = os
                 self.ops = ops
                 if let name { Computers.note(name, os: os) }
-                if let theme { ThemeModel.shared.macThemeID = theme }
+                if let theme { self.macTheme = theme; if self.foreground { ThemeModel.shared.macThemeID = theme } }
                 self.info = info
                 self.mode = mode
                 self.phase = .ready
                 self.reconnecting = false
                 self.session += 1
-                if case .service = self.target?.endpoint { self.rememberedMac = name }
+                if case .service = self.target?.endpoint, self.foreground { self.rememberedMac = name }
+                Links.shared.ready(self)
             }
             Task { _ = try? await self.call("subscribe", ["vitals": true]) }
             // a computer that can send "your AI needs you" alerts: ask for notifications once, now that it's paired
@@ -752,18 +763,21 @@ final class MacLink: ObservableObject {
             if let v: Vitals = decode(o["body"] ?? [:]) { DispatchQueue.main.async { self.vitals = v } }
         case "theme":
             if let id = (o["body"] as? [String: Any])?["id"] as? String {
-                DispatchQueue.main.async { withAnimation(.easeInOut(duration: 0.4)) { ThemeModel.shared.macThemeID = id } }
+                DispatchQueue.main.async {
+                    self.macTheme = id
+                    if self.foreground { withAnimation(.easeInOut(duration: 0.4)) { ThemeModel.shared.macThemeID = id } }
+                }
             }
         case "clipboard":
             if let t = (o["body"] as? [String: Any])?["text"] as? String, UserDefaults.standard.object(forKey: "remote.clipAuto") as? Bool ?? true {
                 DispatchQueue.main.async {
                     UIPasteboard.general.string = t
-                    RemoteFrames.shared.flash("Copied from \(self.macName)")
+                    if self.foreground { RemoteFrames.shared.flash("Copied from \(self.macName)") }
                 }
             }
         case "cursor":
             if let b = o["body"] as? [String: Any], let x = b["x"] as? Double, let y = b["y"] as? Double {
-                DispatchQueue.main.async { RemoteFrames.shared.cursor = CGPoint(x: x, y: y) }
+                DispatchQueue.main.async { if self.foreground { RemoteFrames.shared.cursor = CGPoint(x: x, y: y) } }
             }
         case "alert":
             if let b = o["body"] as? [String: Any] {
@@ -771,7 +785,7 @@ final class MacLink: ObservableObject {
                 DispatchQueue.main.async { AlertCenter.shared.show(b, from: self.macName.isEmpty ? from : self.macName) }
             }
         case "desktopEnded":
-            DispatchQueue.main.async { RemoteFrames.shared.ended = true }
+            DispatchQueue.main.async { if self.foreground { RemoteFrames.shared.ended = true } }
         case "bye":
             let why = (o["body"] as? [String: Any])?["reason"] as? String ?? "The \(W.mac) closed the connection"
             fail(why, forget: why.contains("removed"))
@@ -863,6 +877,144 @@ final class MacLink: ObservableObject {
         } while i < data.count
         return target ?? dir
     }
+}
+
+// MARK: - Several computers at once
+
+/// Keeps a live link to each computer you're using (up to three), so every pulse stays current and switching is
+/// instant. Only the computer on screen streams its display; the others send vitals only.
+final class Links: ObservableObject {
+    static let shared = Links()
+    static let maxLive = 3
+
+    @Published private(set) var all: [MacLink]
+    @Published private(set) var active: MacLink
+    /// Bumps when any link connects, drops or changes computer, so the switcher redraws (vitals don't bump it).
+    @Published private(set) var version = 0
+    private var bags: [ObjectIdentifier: AnyCancellable] = [:]
+
+    private init() {
+        let l = MacLink()
+        all = [l]
+        active = l
+        watch(l)
+    }
+
+    private func watch(_ l: MacLink) {
+        bags[ObjectIdentifier(l)] = l.$phase.map { _ in () }.merge(with: l.$macName.map { _ in () })
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] in self?.version += 1 }
+    }
+
+    /// Computers to keep connected next time (the one on screen comes back through rememberedMac).
+    private var saved: [String] {
+        get { UserDefaults.standard.stringArray(forKey: "link.live") ?? [] }
+        set { UserDefaults.standard.set(Array(newValue.prefix(Self.maxLive)), forKey: "link.live") }
+    }
+
+    /// Links that are connected, connecting or retrying, by name: the switcher shows these.
+    var live: [MacLink] { all.filter { !$0.macName.isEmpty && $0.phase != .idle } }
+
+    func link(for name: String) -> MacLink? { all.first { $0.macName == name && $0.phase != .idle } }
+
+    /// Put this computer on screen. The one before stops streaming its display and keeps sending vitals.
+    func select(_ l: MacLink) {
+        guard l !== active else { return }
+        let old = active
+        if old.phase == .ready { old.send("screenStop", [:]); old.send("clipSync", ["on": false]) }
+        old.foreground = false
+        l.foreground = true
+        active = l
+        if l.phase == .ready, !l.macName.isEmpty { l.rememberedMac = l.macName }
+        if let t = l.macTheme { withAnimation(.easeInOut(duration: 0.4)) { ThemeModel.shared.macThemeID = t } }
+        if old.phase == .idle || old.macName.isEmpty { all.removeAll { $0 === old } }
+        remember()
+    }
+
+    /// Go to a computer: instantly if it's already connected, otherwise on a new link (the others stay up).
+    func switchTo(_ name: String, lan: [FoundMac]) {
+        if let l = link(for: name) {
+            select(l)
+            if case .failed = l.phase { l.reach(name, lan: lan) }
+            return
+        }
+        let l = fresh()
+        l.rememberedMac = name
+        select(l)
+        l.reach(name, lan: lan)
+        trim()
+    }
+
+    /// "Pair another computer": a fresh link on the connect screen, the others stay connected.
+    func addAnother() { select(fresh()) }
+
+    /// Back on another live computer from the connect screen.
+    func back(to l: MacLink) { select(l) }
+
+    private func fresh() -> MacLink {
+        if let l = all.first(where: { $0 !== active && $0.phase == .idle }) { return l }
+        let l = MacLink()
+        l.foreground = false
+        all.append(l)
+        watch(l)
+        return l
+    }
+
+    /// At most maxLive links: the one used longest ago hangs up.
+    private func trim() {
+        while live.count > Self.maxLive, let drop = live.first(where: { $0 !== active }) {
+            drop.disconnect()
+            all.removeAll { $0 === drop }
+        }
+    }
+
+    /// A link just connected (on main). Two links to the same computer make no sense: keep this one.
+    func ready(_ l: MacLink) {
+        for other in all where other !== l && other.macName == l.macName {
+            if other === active { select(l) }
+            other.disconnect()
+            all.removeAll { $0 === other }
+        }
+        if l === active { l.rememberedMac = l.macName }
+        remember()
+    }
+
+    /// Hang up one computer that isn't on screen.
+    func close(_ l: MacLink) {
+        guard l !== active else { l.disconnect(); return }
+        l.disconnect()
+        all.removeAll { $0 === l }
+        remember()
+    }
+
+    func forgot(_ name: String) { saved = saved.filter { $0 != name } }
+
+    private func remember() {
+        let names = ([active] + all.filter { $0 !== active }).filter { $0.phase == .ready }.map(\.macName).filter { !$0.isEmpty }
+        if !names.isEmpty { saved = names }
+    }
+
+    /// After launch (or coming home): bring back the other computers that were connected last time.
+    func keepUp(lan: [FoundMac]) {
+        guard active.phase == .ready else { return }
+        for name in saved where link(for: name) == nil && name != active.macName && live.count < Self.maxLive {
+            let known = lan.contains { $0.id == name } || CloudDirectory.shared.macs.contains { $0.name == name }
+            guard known else { continue }
+            let l = fresh()
+            l.reach(name, lan: lan)
+        }
+    }
+
+    // Everyone at once
+    func suspend() { all.forEach { $0.suspend() } }
+    func resume() { all.forEach { $0.resume() } }
+    func networkChanged() { all.forEach { $0.networkChanged() } }
+    func upgrade(_ macs: [FoundMac]) {
+        for l in all where l.phase == .ready && l.viaInternet {
+            if let m = macs.first(where: { $0.id == l.macName }) { l.upgrade(to: m) }
+        }
+    }
+    func rename(_ name: String) async { for l in all where l.phase == .ready { await l.rename(name) } }
 }
 
 func decode<T: Decodable>(_ o: Any) -> T? {

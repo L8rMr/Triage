@@ -3,82 +3,98 @@ import SwiftUI
 @main
 struct TriageRemoteApp: App {
     @UIApplicationDelegateAdaptor(TriageAppDelegate.self) private var appDelegate
-    @ObservedObject private var alerts = AlertCenter.shared
-    @StateObject private var link = MacLink.shared
+    @ObservedObject private var links = Links.shared
     @StateObject private var browser = MacBrowser()
-    @StateObject private var cloud = CloudDirectory.shared
-    @ObservedObject private var theme = ThemeModel.shared
-    @Environment(\.scenePhase) private var scenePhase
 
     init() { WidgetFeed.shared.register() }      // background refreshes for the Home Screen widgets
 
     var body: some Scene {
         WindowGroup {
-            Group {
-                if link.phase == .ready {
-                    MainView()
-                } else {
-                    ConnectView(browser: browser)
-                }
-            }
-            .id(theme.activeID)                       // repaint everything when the theme changes
-            .environmentObject(link)
-            .environmentObject(browser)
-            .preferredColorScheme(theme.palette.scheme)
-            .tint(theme.palette.accent)
-            .fontDesign(theme.palette.mono ? .monospaced : .default)
-            .background(Color.glass900.ignoresSafeArea())
-            .onAppear {
-                WidgetFeed.shared.start()
-                browser.start()
-                PathWatch.shared.changed = { link.networkChanged(); cloud.refreshSoon() }
-                Task { await cloud.refresh(); fallBackToHost() }
-            }
-            .onChange(of: scenePhase) { _, p in
-                switch p {
-                case .active: browser.start(); link.resume(); AlertCenter.shared.sweep(); Task { await cloud.refresh(); fallBackToHost(); await AlertCenter.shared.refresh() }
-                case .background: link.suspend(); browser.stop(); WidgetFeed.shared.schedule()
-                default: break
-                }
-            }
-            .onChange(of: theme.activeID) { _, _ in WidgetFeed.shared.themeChanged() }
-            // iCloud answered late (or the Mac just showed up there): go find it
-            .onChange(of: cloud.macs.count) { _, n in if n > 0 { fallBackToHost() } }
-            // Nothing found yet: keep asking iCloud every 10 seconds while the connect screen is up
-            .task {
-                while !Task.isCancelled {
-                    try? await Task.sleep(for: .seconds(10))
-                    if link.phase != .ready && cloud.macs.isEmpty { await cloud.refresh() }
-                }
-            }
-            // A tapped "your AI needs you" alert: go to that computer (MainView then opens its screen)
-            .onChange(of: alerts.openRemote) { _, name in
-                guard let name, !(link.phase == .ready && link.macName == name) else { return }
-                link.switchTo(name, lan: browser.macs)
-            }
-            // Paired before? Walk straight back in as soon as Bonjour sees that Mac.
-            .onChange(of: browser.macs) { _, macs in
-                // Already in over the internet and now home: hop onto Wi-Fi.
-                if link.phase == .ready, link.viaInternet, let mac = macs.first(where: { $0.id == link.macName }) {
-                    link.upgrade(to: mac); return
-                }
-                // Bonjour can hold on to a Mac it saw on Wi-Fi after you've left; only walk in when actually on Wi-Fi
-                guard link.phase == .idle, PathWatch.shared.onWiFi, let want = link.rememberedMac, let mac = macs.first(where: { $0.id == want }) else { return }
-                link.connect(mac)
-            }
+            // the computer on screen; the others stay connected underneath (Links)
+            Root(link: links.active, browser: browser)
         }
     }
 }
 
-extension TriageRemoteApp {
+private struct Root: View {
+    @ObservedObject var link: MacLink
+    @ObservedObject var browser: MacBrowser
+    @ObservedObject private var alerts = AlertCenter.shared
+    @ObservedObject private var cloud = CloudDirectory.shared
+    @ObservedObject private var theme = ThemeModel.shared
+    @Environment(\.scenePhase) private var scenePhase
+    private var links: Links { Links.shared }
+
+    var body: some View {
+        Group {
+            if link.phase == .ready {
+                MainView()
+            } else {
+                ConnectView(browser: browser)
+            }
+        }
+        .id(theme.activeID)                       // repaint everything when the theme changes
+        .environmentObject(link)
+        .environmentObject(browser)
+        .preferredColorScheme(theme.palette.scheme)
+        .tint(theme.palette.accent)
+        .fontDesign(theme.palette.mono ? .monospaced : .default)
+        .background(Color.glass900.ignoresSafeArea())
+        .onAppear {
+            WidgetFeed.shared.start()
+            browser.start()
+            PathWatch.shared.changed = { Links.shared.networkChanged(); CloudDirectory.shared.refreshSoon() }
+            Task { await cloud.refresh(); fallBackToHost() }
+        }
+        .onChange(of: scenePhase) { _, p in
+            switch p {
+            case .active: browser.start(); links.resume(); AlertCenter.shared.sweep(); Task { await cloud.refresh(); fallBackToHost(); await AlertCenter.shared.refresh() }
+            case .background: links.suspend(); browser.stop(); WidgetFeed.shared.schedule()
+            default: break
+            }
+        }
+        .onChange(of: theme.activeID) { _, _ in WidgetFeed.shared.themeChanged() }
+        // iCloud answered late (or the Mac just showed up there): go find it
+        .onChange(of: cloud.macs.count) { _, n in if n > 0 { fallBackToHost(); links.keepUp(lan: browser.macs) } }
+        // Nothing found yet: keep asking iCloud every 10 seconds while the connect screen is up
+        .task {
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(10))
+                if Links.shared.active.phase != .ready && cloud.macs.isEmpty { await cloud.refresh() }
+            }
+        }
+        // On screen and connected: bring back the other computers that were connected last time
+        .onChange(of: link.session) { _, _ in links.keepUp(lan: browser.macs) }
+        // A tapped "your AI needs you" alert: go to that computer (MainView then opens its screen)
+        .onChange(of: alerts.openRemote) { _, name in
+            guard let name, !(link.phase == .ready && link.macName == name) else { return }
+            links.switchTo(name, lan: browser.macs)
+        }
+        // Paired before? Walk straight back in as soon as Bonjour sees that Mac.
+        .onChange(of: browser.macs) { _, macs in
+            // Already in over the internet and now home: hop onto Wi-Fi (every connected computer).
+            links.upgrade(macs)
+            if link.phase == .ready { links.keepUp(lan: macs); return }
+            // Bonjour can hold on to a Mac it saw on Wi-Fi after you've left; only walk in when actually on Wi-Fi
+            guard link.phase == .idle, PathWatch.shared.onWiFi, let want = link.rememberedMac, links.link(for: want) == nil,
+                  let mac = macs.first(where: { $0.id == want }) else { return }
+            link.connect(mac)
+        }
+    }
+
     /// Not on the Mac's Wi-Fi? If Bonjour hasn't found it after a moment, go the long way round:
     /// find the Mac through iCloud and connect straight to it across the internet.
     func fallBackToHost() {
         DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) {
+            let link = Links.shared.active
             guard link.phase == .idle || { if case .failed = link.phase { return true }; return false }() else { return }
+            // "Pair another computer" is on screen while that one's connected underneath: leave it be
+            if let want = link.rememberedMac, let other = Links.shared.link(for: want), other !== link { return }
             if PathWatch.shared.onWiFi, let want = link.rememberedMac, browser.macs.contains(where: { $0.id == want }) { return }
             let mine = cloud.macs.first { $0.name == link.rememberedMac } ?? (cloud.macs.count == 1 ? cloud.macs.first : nil)
-            if let mine { link.connect(anywhere: mine, lan: browser.macs) }
+            if let mine, Links.shared.link(for: mine.name) == nil || Links.shared.link(for: mine.name) === link {
+                link.connect(anywhere: mine, lan: browser.macs)
+            }
         }
     }
 }
@@ -150,6 +166,8 @@ struct MainView: View {
                 }
             }
         }
+        // several computers connected: their pulses along the top, tap to switch (the remote screen has its own)
+        .safeAreaInset(edge: .top, spacing: 0) { if section != .remote { ComputerStrip() } }
         .onChange(of: section) { old, new in
             if new == .remote { previous = old == .remote ? .home : old; columns = .detailOnly } else { columns = .automatic }
             if hsc != .regular && new == .heart { section = .home }

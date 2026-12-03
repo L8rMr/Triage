@@ -201,6 +201,7 @@ struct RemoteScreen: View {
     @State private var pan: CGSize = .zero
     @State private var shareShot: [UIImage] = []
     @State private var sharing = false
+    @State private var streamLink: MacLink?          // the computer whose screen is streaming (to stop the right one)
 
     var body: some View {
         GeometryReader { proxy in
@@ -261,6 +262,8 @@ struct RemoteScreen: View {
             if p == .active { Task { try? await Task.sleep(for: .milliseconds(700)); if link.phase == .ready { await start() } } }
         }
         .onChange(of: link.session) { _, _ in Task { await start() } }
+        // switched to another connected computer: its screen, right away
+        .onChange(of: ObjectIdentifier(link)) { _, _ in Task { await start() } }
         .onChange(of: frames.ended) { _, e in if e { exit() } }
         .persistentSystemOverlays(.hidden)
     }
@@ -376,7 +379,8 @@ struct RemoteScreen: View {
         HStack(spacing: 10) {
             Button { exit() } label: { Image(systemName: "xmark").font(.headline).frame(width: 36, height: 36) }
                 .background(.ultraThinMaterial, in: Circle())
-            Spacer()
+            // more than one computer connected: flip the screen between them
+            ComputerStrip(compact: true, fill: true).frame(maxWidth: .infinity)
             if hsc != .regular && vsc != .compact {
                 Button { withAnimation(.snappy) { compactFull.toggle(); chrome = true } } label: {
                     Image(systemName: compactFull ? "keyboard" : "arrow.up.left.and.arrow.down.right")
@@ -634,6 +638,7 @@ struct RemoteScreen: View {
         error = nil
         starting = true
         frames.reset()
+        streamLink = link
         var p = RemotePrefs.stream
         // Away from home the path is thinner and longer: a lighter stream stays smooth instead of stalling.
         if link.viaInternet { p = (30, min(p.quality, 0.45), min(p.maxWidth, 1600), min(p.bitrate, 2_500_000)) }
@@ -656,9 +661,10 @@ struct RemoteScreen: View {
     }
 
     private func stop() {
+        let l = streamLink ?? link
         Task {
-            _ = try? await link.call("screenStop")
-            _ = try? await link.call("clipSync", ["on": false])
+            _ = try? await l.call("screenStop")
+            _ = try? await l.call("clipSync", ["on": false])
         }
     }
 

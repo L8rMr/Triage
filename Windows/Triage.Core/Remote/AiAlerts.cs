@@ -37,10 +37,12 @@ public sealed class AiAlerts
 
     NamedPipeServerStream Open()
     {
-        var me = WindowsIdentity.GetCurrent().User!;
+        using var id = WindowsIdentity.GetCurrent();
+        var me = id.User!;
         var sec = new PipeSecurity();
-        sec.SetOwner(me);
-        sec.AddAccessRule(new PipeAccessRule(me, PipeAccessRights.ReadWrite | PipeAccessRights.CreateNewInstance, AccessControlType.Allow));
+        // the owner the client checks for (CurrentUserOnly compares it with its own token's owner)
+        sec.SetOwner(id.Owner ?? me);
+        sec.AddAccessRule(new PipeAccessRule(me, PipeAccessRights.FullControl, AccessControlType.Allow));
         // nobody coming in over the network, not even this same account
         sec.AddAccessRule(new PipeAccessRule(new SecurityIdentifier(WellKnownSidType.NetworkSid, null), PipeAccessRights.FullControl, AccessControlType.Deny));
         return NamedPipeServerStreamAcl.Create(PipeName, PipeDirection.InOut, NamedPipeServerStream.MaxAllowedServerInstances,
