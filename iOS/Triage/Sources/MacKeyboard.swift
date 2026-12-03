@@ -88,35 +88,122 @@ struct MacKeyboard: View {
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) { if echoAt == at { withAnimation(.easeOut(duration: 0.3)) { echo = [] } } }
     }
 
+    // MARK: Touch: one UIKit layer over the whole keyboard, like the iPhone's own
+
+    /// The bottom row, as keys too (mods carry no key name: they arm or lock instead).
+    private var bottomKeys: [K] {
+        W.pc
+        ? [K(label: "Ctrl", key: "", width: 1.25, mod: "ctrl", small: true, symbol: "control"),
+           K(label: "Win", key: "", width: 1, mod: "win", small: true, symbol: "square.grid.2x2"),
+           K(label: "Alt", key: "", width: 1.25, mod: "opt", small: true, symbol: "option"),
+           K(label: "", key: "space", width: 5.5),
+           K(label: "Alt", key: "", width: 1.25, mod: "opt", small: true, symbol: "option"),
+           K(label: "Ctrl", key: "", width: 1.25, mod: "ctrl", small: true, symbol: "control")]
+        : [K(label: "fn", key: "", width: 1, mod: "fn", small: true, symbol: "globe"),
+           K(label: "control", key: "", width: 1, mod: "ctrl", small: true, symbol: "control"),
+           K(label: "option", key: "", width: 1, mod: "opt", small: true, symbol: "option"),
+           K(label: "command", key: "", width: 1.25, mod: "cmd", small: true, symbol: "command"),
+           K(label: "", key: "space", width: 5),
+           K(label: "command", key: "", width: 1.25, mod: "cmd", small: true, symbol: "command"),
+           K(label: "option", key: "", width: 1, mod: "opt", small: true, symbol: "option")]
+    }
+    private static let arrows: [String: K] = ["up": K(label: "▲", key: "up", small: true), "left": K(label: "◀", key: "left", small: true),
+                                              "down": K(label: "▼", key: "down", small: true), "right": K(label: "▶", key: "right", small: true)]
+
+    /// Every key has a fixed id by where it sits ("3.5" is row 3, key 5; "b.2" the bottom row; "a.up" an arrow).
+    private func key(_ id: String) -> K? {
+        let p = id.split(separator: ".")
+        guard p.count == 2 else { return nil }
+        if p[0] == "b" { return Int(p[1]).flatMap { bottomKeys.indices.contains($0) ? bottomKeys[$0] : nil } }
+        if p[0] == "a" { return Self.arrows[String(p[1])] }
+        guard let r = Int(p[0]), let c = Int(p[1]), rows.indices.contains(r), rows[r].indices.contains(c) else { return nil }
+        return rows[r][c]
+    }
+    private static let repeating: Set<String> = ["delete", "left", "right", "up", "down", "space"]
+
+    @State private var pressed: Set<String> = []        // keys under a finger right now (or lit a moment after)
+    @State private var balloon: String?                 // the key whose balloon shows
+    @State private var hits: [KeyHit] = []
+    @State private var repeater = Repeater()
+
+    private func popText(_ k: K) -> String? {
+        if k.symbol != nil || k.small || k.mod != nil || Self.repeating.contains(k.key) { return nil }
+        if let s = k.shifted { return shifted ? s : k.label }
+        return k.label.count == 1 && shifted ? k.label.uppercased() : k.label
+    }
+
+    private func fire(_ k: K) {
+        let m = Array(mods.union(locked))
+        press(k.key, m)
+        sent(k.key, m)
+        if !mods.isEmpty { mods = [] }
+    }
+
+    /// Touch down: everything happens now, in this order: the feel, the light and balloon, then the key goes out.
+    private func down(_ id: String) {
+        guard let k = key(id) else { return }
+        pressed.insert(id)
+        if let mod = k.mod {
+            KeyFeel.modifier()
+            if locked.contains(mod) { locked.remove(mod); mods.remove(mod) }
+            else if mods.contains(mod) { mods.remove(mod); locked.insert(mod) }      // second tap locks it
+            else { mods.insert(mod) }
+            return
+        }
+        if k.key == "caps" {
+            KeyFeel.modifier()
+            if locked.contains("shift") { locked.remove("shift") } else { locked.insert("shift") }
+            return
+        }
+        KeyFeel.down(sound: k.key == "delete" ? 1155 : (k.small ? 1156 : 1104))
+        if popText(k) != nil { balloon = id }
+        fire(k)
+        if Self.repeating.contains(k.key) {
+            repeater.start(id) { [k] in fire(k); KeyFeel.repeatTick() }
+        }
+    }
+
+    private func up(_ id: String) {
+        repeater.stop(id)
+        if let k = key(id), k.mod == nil, k.key != "caps" { KeyFeel.up() }
+        // keep the light on long enough to be seen, even after a lightning-fast tap
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.07) {
+            pressed.remove(id)
+            if balloon == id { balloon = nil }
+        }
+    }
+
     var body: some View {
         GeometryReader { g in
             let w = g.size.width
             let rowsCount = CGFloat(rows.count + 1)
             let h = min((g.size.height - 4 * rowsCount) / rowsCount, w / 15 * 1.05)
-            VStack(spacing: 4) {
-                ForEach(rows.indices, id: \.self) { i in
-                    // every row fills exactly the width there is: no key ever hangs off an edge
-                    let units = rows[i].reduce(0) { $0 + $1.width }
-                    let unit = (w - 4 * CGFloat(rows[i].count - 1)) / units
-                    HStack(spacing: 4) {
-                        // by position, not by a fresh id: the keys are rebuilt on every redraw (each press redraws the
-                        // echo), and new ids made SwiftUI throw away the key under your finger mid-press: lost
-                        // presses, no balloon, a delete that kept repeating
-                        ForEach(Array(rows[i].enumerated()), id: \.offset) { _, k in keyView(k, unit: unit, h: i == 0 && showFRow ? h * 0.72 : h) }
+            ZStack(alignment: .bottom) {
+                VStack(spacing: 4) {
+                    ForEach(rows.indices, id: \.self) { i in
+                        // every row fills exactly the width there is: no key ever hangs off an edge
+                        let units = rows[i].reduce(0) { $0 + $1.width }
+                        let unit = (w - 4 * CGFloat(rows[i].count - 1)) / units
+                        HStack(spacing: 4) {
+                            ForEach(Array(rows[i].enumerated()), id: \.offset) { j, k in
+                                face(k, id: "\(i).\(j)", width: unit * k.width, h: i == 0 && showFRow ? h * 0.72 : h)
+                            }
+                        }
                     }
+                    bottomRow(width: w, h: h)
                 }
-                bottomRow(width: w, h: h)
-            }
-            .frame(width: w, height: g.size.height, alignment: .bottom)
-        }
-        .overlayPreferenceValue(KeyPopKey.self) { pop in
-            GeometryReader { g in
-                if let pop, let a = pop.rect {
-                    KeyBalloon(text: pop.text, key: g[a]).id(pop.text)
+                .frame(width: w, height: g.size.height, alignment: .bottom)
+                // the balloon, above every row so nothing covers it
+                if let id = balloon, let k = key(id), let t = popText(k), let r = hits.first(where: { $0.id == id })?.rect {
+                    KeyBalloon(text: t, key: r).frame(width: w, height: g.size.height, alignment: .topLeading)
                 }
+                KeyTouchLayer(hits: hits, down: down, up: up)
             }
-            .animation(.spring(response: 0.16, dampingFraction: 0.7), value: pop?.text)
+            .coordinateSpace(name: "kb")
+            .onPreferenceChange(KeyHitsKey.self) { hits = $0 }
         }
+        .onAppear { KeyFeel.prepare() }
+        .onDisappear { repeater.stopAll() }
         .overlay(alignment: .topTrailing) {
             if !echo.isEmpty {
                 Text(echo.joined(separator: " "))
@@ -132,36 +219,21 @@ struct MacKeyboard: View {
         }
     }
 
-    /// fn ⌃ ⌥ ⌘ [space] ⌘ ⌥ ◀▲▼▶, in MacBook proportions, summing to the full width.
+    /// fn ⌃ ⌥ ⌘ [space] ⌘ ⌥ ◀▲▼▶ (or Ctrl Win Alt [space] Alt Ctrl), in laptop proportions, summing to the full width.
     private func bottomRow(width: CGFloat, h: CGFloat) -> some View {
-        // 1 + 1 + 1 + 1.25 + space 5 + 1.25 + 1 + arrows 3 = 14.5 units, 8 gaps of 4 pt
-        let unit = (width - 4 * 8) / 14.5
+        let keys = bottomKeys
+        let units = keys.reduce(0) { $0 + $1.width } + 3          // + the arrows' 3 units
+        let unit = (width - 4 * CGFloat(keys.count)) / units
         let arrow = (unit * 3 - 4) / 3
         return HStack(spacing: 4) {
-            if W.pc {
-                // a PC keyboard: Ctrl ⊞ Alt [space] Alt Ctrl
-                modKey("ctrl", "Ctrl", "control", width: unit * 1.25, h: h)
-                modKey("win", "Win", "square.grid.2x2", width: unit, h: h)
-                modKey("opt", "Alt", "option", width: unit * 1.25, h: h)
-                keyView(K(label: "", key: "space", width: 5.5), unit: unit, h: h)
-                modKey("opt", "Alt", "option", width: unit * 1.25, h: h)
-                modKey("ctrl", "Ctrl", "control", width: unit * 1.25, h: h)
-            } else {
-                modKey("fn", "fn", "globe", width: unit, h: h)
-                modKey("ctrl", "control", "control", width: unit, h: h)
-                modKey("opt", "option", "option", width: unit, h: h)
-                modKey("cmd", "command", "command", width: unit * 1.25, h: h)
-                keyView(K(label: "", key: "space", width: 5), unit: unit, h: h)
-                modKey("cmd", "command", "command", width: unit * 1.25, h: h)
-                modKey("opt", "option", "option", width: unit, h: h)
-            }
+            ForEach(Array(keys.enumerated()), id: \.offset) { j, k in face(k, id: "b.\(j)", width: unit * k.width, h: h) }
             // inverted T
             VStack(spacing: 2) {
-                keyView(K(label: "▲", key: "up", small: true), unit: arrow, h: h / 2 - 1)
+                face(Self.arrows["up"]!, id: "a.up", width: arrow, h: h / 2 - 1)
                 HStack(spacing: 2) {
-                    keyView(K(label: "◀", key: "left", small: true), unit: arrow, h: h / 2 - 1)
-                    keyView(K(label: "▼", key: "down", small: true), unit: arrow, h: h / 2 - 1)
-                    keyView(K(label: "▶", key: "right", small: true), unit: arrow, h: h / 2 - 1)
+                    face(Self.arrows["left"]!, id: "a.left", width: arrow, h: h / 2 - 1)
+                    face(Self.arrows["down"]!, id: "a.down", width: arrow, h: h / 2 - 1)
+                    face(Self.arrows["right"]!, id: "a.right", width: arrow, h: h / 2 - 1)
                 }
             }
             .frame(width: unit * 3)
@@ -169,77 +241,134 @@ struct MacKeyboard: View {
         .frame(width: width)
     }
 
-    private func modKey(_ mod: String, _ label: String, _ symbol: String, width: CGFloat, h: CGFloat) -> some View {
-        let on = mods.contains(mod), lock = locked.contains(mod)
-        return Button {
-            KeyFeel.modifier()
-            if lock { locked.remove(mod); mods.remove(mod) }
-            else if on { mods.remove(mod); locked.insert(mod) }       // second tap locks it
-            else { mods.insert(mod) }
-        } label: {
-            VStack(alignment: .leading, spacing: 1) {
-                Image(systemName: symbol).font(.system(size: max(9, h * 0.28)))
-                Text(label).font(.system(size: max(7, h * 0.2)))
-            }
-            .padding(.leading, 4).padding(.bottom, 3)
-            .frame(width: width, height: h, alignment: .bottomLeading)
-        }
-        .buttonStyle(KeyStyle(active: on || lock, locked: lock))
-    }
-
-    @ViewBuilder private func keyView(_ k: K, unit: CGFloat, h: CGFloat) -> some View {
-        if let mod = k.mod {
-            let on = mods.contains(mod), lock = locked.contains(mod)
-            Button {
-                KeyFeel.modifier()
-                if lock { locked.remove(mod); mods.remove(mod) } else if on { mods.remove(mod); locked.insert(mod) } else { mods.insert(mod) }
-            } label: {
-                Text("⇧ " + k.label).font(.system(size: max(8, h * 0.24))).lineLimit(1).minimumScaleFactor(0.6).frame(width: unit * k.width, height: h)
-            }
-            .buttonStyle(KeyStyle(active: on || lock, locked: lock))
-        } else if k.key == "caps" {
-            let lock = locked.contains("shift")
-            Button {
-                KeyFeel.modifier()
-                if lock { locked.remove("shift") } else { locked.insert("shift") }
-            } label: {
+    /// How a key looks. It never handles touches itself: it just says where it is, and the touch layer does the rest.
+    @ViewBuilder private func face(_ k: K, id: String, width: CGFloat, h: CGFloat) -> some View {
+        let lit = pressed.contains(id)
+        let on = k.mod.map { mods.contains($0) || locked.contains($0) } ?? false
+        let lock = k.mod.map { locked.contains($0) } ?? (k.key == "caps" && locked.contains("shift"))
+        Group {
+            if k.mod != nil {
+                if k.symbol != nil {
+                    VStack(alignment: .leading, spacing: 1) {
+                        Image(systemName: k.symbol!).font(.system(size: max(9, h * 0.28)))
+                        Text(k.label).font(.system(size: max(7, h * 0.2)))
+                    }
+                    .padding(.leading, 4).padding(.bottom, 3)
+                    .frame(width: width, height: h, alignment: .bottomLeading)
+                } else {
+                    Text("⇧ " + k.label).font(.system(size: max(8, h * 0.24))).lineLimit(1).minimumScaleFactor(0.6)
+                        .frame(width: width, height: h)
+                }
+            } else if k.key == "caps" {
                 HStack {
                     Circle().fill(lock ? Color.phosphor : Color.white.opacity(0.25)).frame(width: 5, height: 5)
                     Text(k.label).font(.system(size: max(8, h * 0.22))).lineLimit(1).minimumScaleFactor(0.6)
                 }
-                .frame(width: unit * k.width, height: h)
-            }
-            .buttonStyle(KeyStyle(active: false, locked: false))
-        } else {
-            RepeatKey(repeats: ["delete", "left", "right", "up", "down", "space"].contains(k.key), sound: k.key == "delete" ? 1155 : (k.small ? 1156 : 1104),
-                      pop: k.symbol != nil || k.small ? nil : (k.shifted.map { shifted ? $0 : k.label } ?? (k.label.count == 1 && shifted ? k.label.uppercased() : k.label))) {
-                let m = Array(mods.union(locked))
-                press(k.key, m)
-                sent(k.key, m)
-                if !mods.isEmpty { mods = [] }
-            } label: {
-                Group {
-                    if let sym = k.symbol {
-                        VStack(spacing: 1) {
-                            if !(mods.contains("fn") || locked.contains("fn")) {
-                                Image(systemName: sym).font(.system(size: max(9, h * 0.36), weight: .medium))
-                            }
-                            Text(k.label).font(.system(size: max(6, h * 0.2))).opacity(mods.contains("fn") || locked.contains("fn") ? 1 : 0.5)
-                        }
-                    } else if let s = k.shifted {
-                        VStack(spacing: 0) {
-                            Text(s).font(.system(size: max(8, h * 0.26))).opacity(shifted ? 1 : 0.55)
-                            Text(k.label).font(.system(size: max(10, h * 0.32))).opacity(shifted ? 0.55 : 1)
-                        }
-                    } else {
-                        Text(k.label.count == 1 && shifted ? k.label.uppercased() : k.label)
-                            .font(.system(size: k.small ? max(8, h * 0.24) : max(12, h * 0.42), weight: k.small ? .regular : .medium))
+                .frame(width: width, height: h)
+            } else if let sym = k.symbol {
+                VStack(spacing: 1) {
+                    if !(mods.contains("fn") || locked.contains("fn")) {
+                        Image(systemName: sym).font(.system(size: max(9, h * 0.36), weight: .medium))
                     }
+                    Text(k.label).font(.system(size: max(6, h * 0.2))).opacity(mods.contains("fn") || locked.contains("fn") ? 1 : 0.5)
                 }
-                .frame(width: unit * k.width, height: h)
-                .lineLimit(1).minimumScaleFactor(0.6)
+                .frame(width: width, height: h)
+            } else if let sh = k.shifted {
+                VStack(spacing: 0) {
+                    Text(sh).font(.system(size: max(8, h * 0.26))).opacity(shifted ? 1 : 0.55)
+                    Text(k.label).font(.system(size: max(10, h * 0.32))).opacity(shifted ? 0.55 : 1)
+                }
+                .frame(width: width, height: h)
+            } else {
+                Text(k.label.count == 1 && shifted ? k.label.uppercased() : k.label)
+                    .font(.system(size: k.small ? max(8, h * 0.24) : max(12, h * 0.42), weight: k.small ? .regular : .medium))
+                    .frame(width: width, height: h)
             }
         }
+        .lineLimit(1).minimumScaleFactor(0.6)
+        .foregroundStyle(lit || on ? Color.black : .white)
+        .background(lit ? Color.phosphor : on ? Color.phosphor.opacity(lock ? 1 : 0.75) : Color.white.opacity(0.11),
+                    in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+        .scaleEffect(lit && balloon != id ? 0.94 : 1)
+        .background(GeometryReader { gg in
+            Color.clear.preference(key: KeyHitsKey.self, value: [KeyHit(id: id, rect: gg.frame(in: .named("kb")))])
+        })
+    }
+}
+
+/// Where each key sits, so the touch layer can tell which one a finger landed on.
+struct KeyHit: Equatable { let id: String; let rect: CGRect }
+struct KeyHitsKey: PreferenceKey {
+    static var defaultValue: [KeyHit] = []
+    static func reduce(value: inout [KeyHit], nextValue: () -> [KeyHit]) { value.append(contentsOf: nextValue()) }
+}
+
+/// Held delete, space and arrows: one press now, then repeats after a beat, like any keyboard.
+final class Repeater {
+    private var timers: [String: Timer] = [:]
+    func start(_ id: String, _ act: @escaping () -> Void) {
+        stop(id)
+        let started = Date()
+        timers[id] = Timer.scheduledTimer(withTimeInterval: 0.42, repeats: false) { [weak self] _ in
+            self?.timers[id] = Timer.scheduledTimer(withTimeInterval: 0.06, repeats: true) { t in
+                // belt and braces: never more than 8 seconds of repeating
+                guard Date().timeIntervalSince(started) < 8 else { t.invalidate(); return }
+                act()
+            }
+        }
+    }
+    func stop(_ id: String) { timers.removeValue(forKey: id)?.invalidate() }
+    func stopAll() { timers.values.forEach { $0.invalidate() }; timers = [:] }
+}
+
+/// The iPhone keyboard's way of touching: raw UIKit touches over the whole keyboard, every finger on its own,
+/// acting the instant it lands (no gesture recognizer waiting to decide). A touch that lands in a gap goes to the
+/// nearest key; release always ends that touch's key, so nothing can stick.
+private struct KeyTouchLayer: UIViewRepresentable {
+    let hits: [KeyHit]
+    let down: (String) -> Void
+    let up: (String) -> Void
+
+    func makeUIView(context: Context) -> KeyTouchView { KeyTouchView() }
+    func updateUIView(_ v: KeyTouchView, context: Context) { v.hits = hits; v.down = down; v.up = up }
+}
+
+final class KeyTouchView: UIView {
+    var hits: [KeyHit] = []
+    var down: (String) -> Void = { _ in }
+    var up: (String) -> Void = { _ in }
+    private var active: [ObjectIdentifier: String] = [:]
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        isMultipleTouchEnabled = true
+        isExclusiveTouch = false
+        backgroundColor = .clear
+    }
+    required init?(coder: NSCoder) { fatalError() }
+
+    private func key(at p: CGPoint) -> String? {
+        if let h = hits.first(where: { $0.rect.contains(p) }) { return h.id }
+        // in a gap between keys: the closest one, if it's really close
+        let near = hits.min { a, b in Self.dist(p, a.rect) < Self.dist(p, b.rect) }
+        return near.flatMap { Self.dist(p, $0.rect) < 10 ? $0.id : nil }
+    }
+    private static func dist(_ p: CGPoint, _ r: CGRect) -> CGFloat {
+        let dx = max(r.minX - p.x, 0, p.x - r.maxX), dy = max(r.minY - p.y, 0, p.y - r.maxY)
+        return (dx * dx + dy * dy).squareRoot()
+    }
+
+    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
+        for t in touches {
+            guard let id = key(at: t.location(in: self)) else { continue }
+            active[ObjectIdentifier(t)] = id
+            down(id)
+        }
+    }
+    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) { finish(touches) }
+    override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) { finish(touches) }
+    private func finish(_ touches: Set<UITouch>) {
+        for t in touches { if let id = active.removeValue(forKey: ObjectIdentifier(t)) { up(id) } }
     }
 }
 
@@ -262,13 +391,6 @@ enum KeyFeel {
         downGen.impactOccurred(intensity: 0.7); downGen.prepare()
         if clicks { AudioServicesPlaySystemSound(1156) }
     }
-}
-
-/// The key you're pressing, for the balloon the keyboard draws over it.
-struct KeyPop { let text: String; let rect: Anchor<CGRect>? }
-struct KeyPopKey: PreferenceKey {
-    static var defaultValue: KeyPop? = nil
-    static func reduce(value: inout KeyPop?, nextValue: () -> KeyPop?) { if let n = nextValue() { value = n } }
 }
 
 /// The iPhone keyboard's balloon: the key grows up out of itself, wider than the key, with the letter big at the top,
@@ -297,82 +419,3 @@ private struct KeyBalloon: View {
     }
 }
 
-/// Fires on touch-down (feels instant) and repeats while held for delete, arrows and space.
-/// Even the quickest tap lights the key and pops it up for a moment, so you always see what you hit.
-private struct RepeatKey<Label: View>: View {
-    let repeats: Bool
-    var sound: SystemSoundID = 1104
-    /// The character the key balloon shows (nil: no balloon, like iOS for space, delete, arrows and wide keys).
-    var pop: String? = nil
-    let action: () -> Void
-    @ViewBuilder let label: Label
-    @State private var down = false
-    @State private var lit = false
-    @State private var timer: Timer?
-
-    var body: some View {
-        label
-            .foregroundStyle(lit ? Color.black : .white)
-            .background(lit ? Color.phosphor : Color.white.opacity(0.11), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
-            .scaleEffect(lit ? 0.93 : 1)
-            .animation(.spring(response: 0.18, dampingFraction: 0.6), value: lit)
-            // the balloon itself is drawn by the keyboard, above every row, so no neighbour ever covers it
-            .anchorPreference(key: KeyPopKey.self, value: .bounds) { a in
-                guard lit, !repeats, let p = pop, !p.isEmpty else { return nil }
-                return KeyPop(text: p, rect: a)
-            }
-            .contentShape(Rectangle())
-            .onAppear { KeyFeel.prepare() }
-            .onDisappear { stop() }
-            // @GestureState resets itself when the touch ends *or* is interrupted (a redraw, a scroll, a system
-            // gesture), so a held key can never get stuck repeating.
-            .onChange(of: pressing) { _, now in if !now { release() } }
-            .gesture(
-                DragGesture(minimumDistance: 0)
-                    .updating($pressing) { _, state, _ in state = true }
-                    .onChanged { _ in
-                        guard !down else { return }
-                        down = true
-                        lit = true
-                        KeyFeel.down(sound: sound)
-                        action()
-                        if repeats {
-                            let started = Date()
-                            timer = Timer.scheduledTimer(withTimeInterval: 0.42, repeats: false) { _ in
-                                timer = Timer.scheduledTimer(withTimeInterval: 0.06, repeats: true) { t in
-                                    // belt and braces: stop if the finger is gone, or after 8 seconds of holding
-                                    guard down, Date().timeIntervalSince(started) < 8 else { t.invalidate(); return }
-                                    action(); KeyFeel.repeatTick()
-                                }
-                            }
-                        }
-                    }
-                    .onEnded { _ in release() }
-            )
-    }
-
-    @GestureState private var pressing = false
-
-    private func stop() { timer?.invalidate(); timer = nil; down = false; lit = false }
-
-    private func release() {
-        guard down else { return }
-        down = false; timer?.invalidate(); timer = nil
-        KeyFeel.up()
-        // keep the light on long enough to be seen, even after a lightning-fast tap
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) { if !down { lit = false } }
-    }
-}
-
-private struct KeyStyle: ButtonStyle {
-    var active: Bool
-    var locked: Bool
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .foregroundStyle(active ? .black : .white)
-            .background(
-                active ? Color.phosphor.opacity(locked ? 1 : 0.75) : Color.white.opacity(configuration.isPressed ? 0.3 : 0.11),
-                in: RoundedRectangle(cornerRadius: 6, style: .continuous)
-            )
-    }
-}
