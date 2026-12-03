@@ -14,7 +14,10 @@ enum Shots {
     static func run(_ dir: String) -> Int32 {
         active = true
         SystemMonitor.demo = true
+        // no welcome sheet or tour over the pictures
         UserDefaults.standard.set(true, forKey: "tour.seen")
+        UserDefaults.standard.set(true, forKey: "perm.onboarded")
+        UserDefaults.standard.set(max(UserDefaults.standard.integer(forKey: "perm.version"), 2), forKey: "perm.version")
         let app = NSApplication.shared
         app.setActivationPolicy(.regular)
         var code: Int32 = 0

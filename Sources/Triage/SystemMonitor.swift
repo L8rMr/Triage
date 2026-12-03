@@ -66,7 +66,7 @@ final class SystemMonitor: ObservableObject {
         s.netOut = 190_000 + 60_000 * j
         s.diskTotal = 1_000_000_000_000
         s.diskFree = 412_000_000_000
-        s.battery = BatteryInfo(percent: 84, charging: false, onAC: false, minutesLeft: 312, cycles: 143, health: 0.94)
+        s.battery = BatteryInfo(percent: 92, charging: false, onAC: true, minutesLeft: nil, cycles: 143, health: 94)
         let list: [(String, String, String?, Double, UInt64)] = [
             ("video", "Video Exporter", nil, 11.5, 2_400_000_000),
             ("safari", "Safari", "/Applications/Safari.app", 6.2, 3_100_000_000),
