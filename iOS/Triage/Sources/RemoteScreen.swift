@@ -991,7 +991,10 @@ final class KeyCaptureView: UIView, UIKeyInput {
     var keyboardAppearance: UIKeyboardAppearance = .dark
     var returnKeyType: UIReturnKeyType = .default
 
+    private let tap = UIImpactFeedbackGenerator(style: .light)
+
     func insertText(_ text: String) {
+        tap.impactOccurred(intensity: 0.6); tap.prepare()
         let m = mods()
         if !m.isEmpty, text.count == 1, text != "\n" {
             // a modifier is armed: ⌘ + "c" is a shortcut, not the letter c
@@ -1003,7 +1006,7 @@ final class KeyCaptureView: UIView, UIKeyInput {
         }
     }
 
-    func deleteBackward() { send([["k": "key", "key": "delete", "mods": mods()]]) }
+    func deleteBackward() { tap.impactOccurred(intensity: 0.45); tap.prepare(); send([["k": "key", "key": "delete", "mods": mods()]]) }
 
     override func resignFirstResponder() -> Bool {
         let r = super.resignFirstResponder()
@@ -1073,7 +1076,9 @@ private struct SwipeField: UIViewRepresentable {
         f.placeholder = "Type or swipe… it appears on the \(W.mac) as you go"
         f.textColor = .white
         f.tintColor = UIColor(Color.phosphor)
-        f.font = .systemFont(ofSize: 16)
+        f.font = .systemFont(ofSize: 17)
+        let pad = UIView(frame: CGRect(x: 0, y: 0, width: 8, height: 1))
+        f.leftView = pad; f.leftViewMode = .always
         f.keyboardAppearance = .dark
         f.autocorrectionType = .default
         f.autocapitalizationType = .sentences
@@ -1099,13 +1104,39 @@ final class MirrorField: UITextField, UITextFieldDelegate {
     var mods: () -> [String] = { [] }
     var onDone: () -> Void = {}
     private var sent = ""      // what the Mac has from this strip so far
+    private let tap = UIImpactFeedbackGenerator(style: .light)
+    private let thud = UIImpactFeedbackGenerator(style: .rigid)
+
+    /// Every keystroke that leaves for the computer: a light tap you feel, and the strip's edge glows green for a
+    /// moment, so you know it went even before the picture catches up (the screen is a video, a beat behind).
+    private func felt(_ events: [[String: Any]]) {
+        let deleting = events.contains { ($0["key"] as? String) == "delete" }
+        let ret = events.contains { ($0["key"] as? String) == "return" }
+        if ret { thud.impactOccurred(intensity: 0.8) } else { tap.impactOccurred(intensity: deleting ? 0.45 : 0.6) }
+        tap.prepare(); thud.prepare()
+        layer.removeAnimation(forKey: "sent")
+        let a = CABasicAnimation(keyPath: "borderColor")
+        a.fromValue = UIColor(Color.phosphor).cgColor
+        a.toValue = UIColor.clear.cgColor
+        a.duration = ret ? 0.5 : 0.28
+        layer.add(a, forKey: "sent")
+        send(events)
+    }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        layer.borderWidth = 1.5
+        layer.cornerRadius = 8
+        layer.borderColor = UIColor.clear.cgColor
+        tap.prepare(); thud.prepare()
+    }
 
     @objc func changed() {
         let now = text ?? ""
         let m = mods()
         if !m.isEmpty, now.count == sent.count + 1, now.hasPrefix(sent), let c = now.last {
             // a modifier is armed: ⌘ + c is a shortcut, not the letter
-            send([["k": "key", "key": String(c).lowercased(), "mods": m]])
+            felt([["k": "key", "key": String(c).lowercased(), "mods": m]])
             text = sent
             return
         }
@@ -1115,21 +1146,21 @@ final class MirrorField: UITextField, UITextFieldDelegate {
         while i < a.count && i < b.count && a[i] == b[i] { i += 1 }
         var events: [[String: Any]] = Array(repeating: ["k": "key", "key": "delete", "mods": [String]()], count: a.count - i)
         if i < b.count { events.append(["k": "text", "s": String(b[i...])]) }
-        if !events.isEmpty { send(events) }
+        if !events.isEmpty { felt(events) }
         sent = now
         // keep the strip short: once a sentence is long, start fresh (the Mac keeps everything)
         if now.count > 160, now.hasSuffix(" ") { text = ""; sent = "" }
     }
 
     func textFieldShouldReturn(_ f: UITextField) -> Bool {
-        send([["k": "key", "key": "return", "mods": mods()]])
+        felt([["k": "key", "key": "return", "mods": mods()]])
         text = ""; sent = ""
         return false
     }
 
     /// Backspace on an empty strip still deletes on the Mac.
     override func deleteBackward() {
-        if (text ?? "").isEmpty { send([["k": "key", "key": "delete", "mods": mods()]]); return }
+        if (text ?? "").isEmpty { felt([["k": "key", "key": "delete", "mods": mods()]]); return }
         super.deleteBackward()
     }
 
