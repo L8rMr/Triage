@@ -27740,6 +27740,7 @@ function Px(i, e, t, n) {
         color: 0,
         emissive: 16777215,
         emissiveMap: w.texture($),
+        // the bending strip of the body sits a hair in front of the glass at the fold; keep the screen on top
         envMap: n,
         roughness: le ? 1 : 0.06,
         metalness: 0,

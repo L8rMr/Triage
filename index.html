@@ -956,7 +956,7 @@ footer .brand{font-size:20px;color:var(--ink)}
 .d3ov.i{width:800px;height:562.5px;border-radius:30px;overflow:hidden}
 .d3ov.i .xin{position:absolute;inset:0;opacity:1!important;transform:none;border-radius:30px;box-shadow:none;padding:0}
 .d3.flatfallback .d3ov.o{position:relative;opacity:1;margin:0 auto;transform:scale(.62);transform-origin:50% 0}
-@media(max-width:860px){.d3{height:calc((calc(var(--sv,1svh)*100) - 60px)*.5)}}
+@media(max-width:860px){.d3{height:calc((calc(var(--sv,1svh)*100) - 60px)*.58)}}
 .d3s{position:absolute;inset:0}.d3s canvas{display:block;width:100%!important;height:100%!important}
 .d3s .flatopen{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
 .tl .ti{opacity:0;transform:translateY(12px);transition:opacity .45s ease,transform .45s cubic-bezier(.2,.8,.2,1);transition-delay:calc(var(--i,0)*25ms)}
@@ -1567,6 +1567,8 @@ const seeThrough = (ctx, inner, outer, o) => {
   const q=ease(seg(o,.015,.82)), W=inner.width, H=inner.height, x0=W/2, w=W/2, cx=x0+w/2, cy=H*.5;
   const r=q*Math.hypot(w,H)*.62, sc=1+q*.12;
   ctx.save(); ctx.setTransform(1,0,0,1,0,0);
+  // stay on the right half (where the small screen sits), and cut the growing window out of it
+  ctx.beginPath(); ctx.rect(x0,0,w,H); ctx.clip();
   ctx.beginPath(); ctx.rect(x0,0,w,H); ctx.arc(cx,cy,Math.max(.1,r),0,Math.PI*2); ctx.clip('evenodd');
   ctx.globalAlpha=1-q*.35; ctx.drawImage(outer, cx-w*sc/2, cy-H*sc/2, w*sc, H*sc); ctx.restore();
   // a soft glowing rim on the window's edge
@@ -1583,7 +1585,7 @@ const quadT = (el, w, h, q) => {
   el.style.transform=`matrix3d(${a/w},${d/w},0,${g/w},${b/h},${e/h},0,${hh/h},0,0,1,0,${c},${f},0,1)`;
 };
 const fitD = (el, base, units) => { const r=el.getBoundingClientRect(); if(!r.width) return base; const ppu=Math.min(r.width/17, r.height/16.5); return Math.max(base, 40*units*ppu/r.width) };
-const VIEW = o => ({ openness:o, distance: Math.max(lerp(34.5, 36.5, o), fitD(d3, 0, lerp(9.6, 17.6, o))), pitch: lerp(1.53, 1.5, o), yaw: lerp(-.34, 0, o) });
+const VIEW = o => ({ openness:o, distance: Math.max(lerp(31.5, 33.5, o), fitD(d3, 0, lerp(9.6, 17.6, o))), pitch: lerp(1.53, 1.5, o), yaw: lerp(-.34, 0, o) });
 addEventListener('resize', ()=>{ if(duo3) duo3.set(VIEW(openTgt)) });
 const setStep = k => { if(k===stepK) return; stepK=k; stepT0=performance.now(); dots.forEach((d,i)=>d.classList.toggle('on','abcd'[i]===k)) };
 /* no 3D? show the same live screens in a flat frame */
@@ -1963,7 +1965,7 @@ const sizeDuo = () => {};
 const QUARTER=Math.PI/2; let TILT=-15*Math.PI/180;  // laptop mode leans 15° toward you to show the keyboard and trackpad
 const storyState = p => {
   const open=ease(seg(p,.05,.3)), turn=ease(seg(p,.5,.58)), lap=ease(seg(p,.58,.68));
-  return { openness: lerp(lerp(0,1,open), .5, lap), distance: Math.max(lerp(lerp(40,38,open), 44, lap) - lerp(0,2.5,ease(seg(p,.74,.8))), fitD(dstage, 0, lerp(lerp(9.6,17.6,open), 13.5, lap))),
+  return { openness: lerp(lerp(0,1,open), .5, lap), distance: Math.max(lerp(lerp(33.5,33.5,open), 40, lap) - lerp(0,2.5,ease(seg(p,.74,.8))), fitD(dstage, 0, lerp(lerp(9.6,17.6,open), 13.5, lap))),
     pitch: lerp(lerp(1.53,1.5,open), 1.32, lap) + TILT*ease(seg(p,.64,.72)), yaw: lerp(-.3,0,open), pose:[0,0,QUARTER*turn], lift: -.4*lap,
     focus: open<.04 ? 'outer' : 'inner' };
 };
@@ -2081,8 +2083,11 @@ const pairScroll = (()=>{
     x.setTransform(D,0,0,D,0,0); x.clearRect(0,0,w,h); x.lineJoin='round'; x.lineCap='round';
     // before pairing: two separate pulses, each from its own end, with a gap that closes as digits go in
     const gap=(1-typed/6)*(1-lock)*.7*L, aEnd=(L-gap)/2, bStart=(L+gap)/2;
+    // rigid time grid: each sample is pinned to a moment, so the trace slides as one piece instead of re-sampling
+    const dt=step/speed;
     const seg1=(from,to,bpm,off,col,al)=>{ if(to-from<2) return; x.beginPath(); let first=true;
-      for(let s=from;s<=to;s+=step){ const tt=t-(L-s)/speed, inc=bpm/60*step/speed; const v=peak(tt*bpm/60+off,inc); const yy=mid-v*amp; const X=vert?yy:s, Y=vert?s:yy; first?x.moveTo(X,Y):x.lineTo(X,Y); first=false }
+      const i0=Math.ceil((t-(L-from)/speed)/dt), i1=Math.floor((t-(L-to)/speed)/dt);
+      for(let i=i0;i<=i1;i++){ const ti=i*dt, s=L-(t-ti)*speed; const v=peak(ti*bpm/60+off, bpm/60*dt); const yy=mid-v*amp; const X=vert?yy:s, Y=vert?s:yy; first?x.moveTo(X,Y):x.lineTo(X,Y); first=false }
       x.strokeStyle=col; x.globalAlpha=al*.25; x.lineWidth=5; x.stroke(); x.globalAlpha=al; x.lineWidth=2; x.stroke(); x.globalAlpha=1 };
     if(lock<1){ seg1(0,aEnd,72,0,'#3DDC97',1-lock*.5); seg1(bStart,L,76,.37,'#3DDC97',1-lock*.5) }
     if(lock>0) seg1(0,L,72,0,'#3DDC97',lock);
