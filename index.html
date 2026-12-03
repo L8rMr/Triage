@@ -2021,6 +2021,15 @@ $('#getbtn').addEventListener('click', e => { e.preventDefault(); flatOn(); $('.
       const p=[home, at(tri), at(segs[1]), at(segs[2])];
       if(was){ panel.classList.add('shut'); panel.offsetHeight; panel.style.transition='' }
       return p };
+    // narrow screens: the panel sits over the picker, so grow the card until the picker clears the tallest pane
+    const pickEl=$('.mpick'); const fitMb=()=>{ mbx.style.minHeight=''; if(innerWidth>700) return;
+      const was=panel.classList.contains('shut'), c0=cur; panel.style.transition='none'; panel.classList.remove('shut');
+      const gone=[...panel.querySelectorAll('.ap.gone')]; gone.forEach(a=>{ a.style.transition='none'; a.classList.remove('gone') });
+      let low=0; panes.forEach((p,j)=>{ panes.forEach((q,k)=>q.classList.toggle('on',k===j)); low=Math.max(low, panel.offsetTop+panel.offsetHeight) });
+      gone.forEach(a=>{ a.classList.add('gone'); a.offsetHeight; a.style.transition='' });
+      panes.forEach((q,k)=>q.classList.toggle('on',k===c0)); if(was) panel.classList.add('shut'); panel.offsetHeight; panel.style.transition='';
+      const gap=parseFloat(getComputedStyle(pickEl).bottom)||20; mbx.style.minHeight=Math.ceil(low+18+pickEl.offsetHeight+gap)+'px' };
+    fitMb(); addEventListener('resize',fitMb); document.fonts && document.fonts.ready.then(fitMb);
     let S=stops(); addEventListener('resize',()=>{ S=stops() }); document.fonts && document.fonts.ready.then(()=>{ S=stops() });
     const E=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
     const step=()=>{ const pr=pin.getBoundingClientRect(), stick=parseFloat(getComputedStyle(mbx).top)||72;
