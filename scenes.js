@@ -382,21 +382,49 @@
       }
     });
     draw(keysHalf, (w, h) => {
-      const rows = ['1234567890', 'qwertyuiop', 'asdfghjkl', 'zxcvbnm,.'];
-      const typed = typing ? 'free up space'.slice(0, Math.max(0, Math.floor((t - 3.0) / .17))) : '';
-      const cur = typed.length ? typed[typed.length - 1] : ''; const fresh = typing && typed.length && (t - 3.0) % .17 < .12;
+      // the Mac keyboard from the Triage iPhone app's laptop mode, key for key, with a plain trackpad under it
+      const TEXT = 'free up space', DT = .17, T0 = 3.0;
+      const n = typing ? Math.max(0, Math.min(TEXT.length, Math.floor((t - T0) / DT))) : 0;
+      const live = typing && n > 0 && t < T0 + TEXT.length * DT + .12;        // only while keys are going in
+      const cur = live ? TEXT[n - 1] : null, down = live && (t - T0) % DT < .12;
+      const F = 'F', S = 's';  // small label keys
+      const rows = [
+        [['esc', 1.4, S], ...Array.from({ length: 12 }, (_, i) => ['F' + (i + 1), 1, F])],
+        [...'`1234567890-='.split('').map(c => [c, 1]), ['delete', 1.5, S]],
+        [['tab', 1.5, S], ...'qwertyuiop[]\\'.split('').map(c => [c, 1])],
+        [['caps lock', 1.8, S], ...'asdfghjkl;\''.split('').map(c => [c, 1]), ['return', 1.8, S]],
+        [['shift', 2.3, S], ...'zxcvbnm,./'.split('').map(c => [c, 1]), ['shift', 2.3, S]],
+        [['fn', 1, S], ['control', 1, S], ['option', 1, S], ['command', 1.25, S], [' ', 5], ['command', 1.25, S], ['option', 1, S], ['ARROWS', 3]],
+      ];
+      const u = (w - 56) / 14.6, gap = u * .1, kh = u * .86, top = 22;
+      let y = top;
       rows.forEach((r, ri) => {
-        const kw = w / 12.4, gap = kw * .12, rw = r.length * (kw + gap) - gap, x0 = (w - rw) / 2 + ri * kw * .25;
-        r.split('').forEach((c, ci) => {
-          const x = x0 + ci * (kw + gap), y = 30 + ri * (kw * .86);
-          const dn = fresh && c === cur;
-          k.rr(x, y - (dn ? 4 : 0), kw, kw * .72, 10, dn ? G : '#30363c'); k.tx(c, x + kw / 2, y + kw * .5 - (dn ? 4 : 0), kw * .34, dn ? '#06140d' : '#d8dde1', { a: 'center' });
-          if (dn) { k.rr(x - 8, y - kw * 1.1, kw + 16, kw * .95, 16, G); k.tx(c, x + kw / 2, y - kw * .45, kw * .6, '#06140d', { a: 'center', w: 700 }); }
+        const rh = ri === 0 ? kh * .62 : kh;
+        const tot = r.reduce((a, k2) => a + k2[1], 0), scale = 14.6 / tot;
+        let x = 28;
+        r.forEach(([lab, kw, kind]) => {
+          const ww = kw * u * scale - gap;
+          if (lab === 'ARROWS') {   // inverted T
+            const aw = (ww - gap * 2) / 3, ah = (rh - gap) / 2;
+            [['▲', 1, 0], ['◀', 0, 1], ['▼', 1, 1], ['▶', 2, 1]].forEach(([g, cx, cy]) => { k.rr(x + cx * (aw + gap), y + cy * (ah + gap), aw, ah, 6, '#262c32'); k.tx(g, x + cx * (aw + gap) + aw / 2, y + cy * (ah + gap) + ah * .68, ah * .42, '#aeb6bd', { a: 'center' }); });
+          } else {
+            const hit = down && (lab === cur || (cur === ' ' && lab === ' '));
+            k.rr(x, y - (hit ? 3 : 0), ww, rh, 8, hit ? G : '#262c32');
+            ctx.fillStyle = '#ffffff0a'; ctx.fillRect(x + 6, y + 2 - (hit ? 3 : 0), ww - 12, 1.5);
+            if (lab !== ' ') {
+              const small = kind === S || kind === F;
+              k.tx(lab, small ? x + 9 : x + ww / 2, small ? y + rh - 10 : y + rh * .62, small ? rh * (ri === 0 ? .34 : .22) : rh * .38, hit ? '#06140d' : (small ? '#9aa3ab' : '#e3e7ea'), { a: small ? 'left' : 'center', w: small ? 500 : 500 });
+            }
+            if (hit && lab.length === 1 && lab !== ' ') { k.rr(x - 10, y - rh * 1.25, ww + 20, rh * 1.1, 16, G); k.tx(lab, x + ww / 2, y - rh * .5, rh * .62, '#06140d', { a: 'center', w: 700 }); }
+          }
+          x += ww + gap;
         });
+        y += rh + gap;
       });
-      const sy = 30 + 4 * (w / 12.4 * .86), sp = fresh && cur === ' ';
-      k.rr(w * .28, sy, w * .44, w / 12.4 * .72, 10, sp ? G : '#30363c');
-      k.rr(w * .3, sy + w / 12.4 + 20, w * .4, h - (sy + w / 12.4 + 40), 22, '#1a1f24', '#2a3036'); k.tx('trackpad', w / 2, sy + w / 12.4 + 20 + (h - (sy + w / 12.4 + 40)) / 2, 22, '#4a545e', { f: MONO, a: 'center' });
+      // trackpad: plain glass, like the real one
+      const tw = w * .44, th = h - y - 26, tx = (w - tw) / 2, ty = y + 12;
+      k.rr(tx, ty, tw, th, 22, '#171b20', '#2a3036', 2);
+      ctx.fillStyle = '#ffffff08'; ctx.fillRect(tx + 18, ty + 3, tw - 36, 2);
     });
   }
   laptop.len = 7;

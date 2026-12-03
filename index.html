@@ -68,7 +68,7 @@ button{font:inherit;color:inherit}
 .monitor{position:relative;margin:0 calc(-1*var(--pad));height:clamp(150px,22vw,250px);background:#06080a;border-bottom:1px solid var(--line);overflow:hidden}
 .monitor canvas{position:absolute;inset:0;width:100%;height:100%}
 .monitor .grid{position:absolute;inset:0;background-image:linear-gradient(#11181d 1px,transparent 1px),linear-gradient(90deg,#11181d 1px,transparent 1px);background-size:24px 24px;opacity:.7}
-.readout{position:absolute;right:var(--pad);top:14px;text-align:right;font-family:var(--mono);color:var(--g);z-index:2;background:#06080acc;padding:4px 0 6px 14px}
+.readout{position:absolute;right:0;top:0;bottom:0;display:flex;flex-direction:column;justify-content:center;text-align:right;font-family:var(--mono);color:var(--g);z-index:2;padding:0 var(--pad) 0 70px;background:linear-gradient(90deg,#06080a00,#06080af2 60px)}
 .readout b{display:block;font-family:var(--disp);font-size:clamp(48px,7vw,88px);line-height:.9;font-weight:600;font-variant-numeric:tabular-nums}
 .readout span{font-size:13px;letter-spacing:.04em}
 .mlabel{position:absolute;left:var(--pad);top:14px;font:500 13px var(--mono);color:var(--g);z-index:2}
@@ -545,6 +545,41 @@ h2.ul::after{content:"";position:absolute;left:0;bottom:0;width:var(--tw,100%);h
 /* anywhere */
 .wire{position:relative;background:var(--card2);border:1px solid var(--line);border-radius:20px;padding:clamp(18px,3vw,32px);overflow:hidden}
 .wire svg{width:100%;height:auto;display:block}
+/* pairing: the real Mac pairing card and iPhone code entry; typing the code pulls their two pulses into one line, which then stays straight wherever the phone goes */
+.pw{padding:clamp(18px,3vw,30px)}
+.pwst{display:grid;grid-template-columns:minmax(0,190px) minmax(40px,1fr) minmax(0,250px);align-items:center;gap:0}
+.pwph{position:relative;aspect-ratio:9/18.6;border-radius:30px;background:#0b0e11;border:6px solid #1d2329;box-shadow:0 0 0 1px #2c343c,0 30px 50px -25px #000;padding:14px 12px;display:flex;flex-direction:column;font-family:var(--text)}
+.pwsb{display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:600;color:#e9ecee;margin-bottom:16px}
+.pwsb i{width:52px;height:15px;border-radius:9px;background:#000}
+.pwt{font-weight:700;font-size:17px;color:#f2f4f5}
+.pws{font-size:11.5px;color:#9aa3ab;margin:3px 0 14px}
+.pwcode{display:flex;gap:4px;justify-content:center}
+.pwcode span{flex:1;max-width:24px;aspect-ratio:44/58;border-radius:7px;background:#151a1f;border:1px solid #ffffff14;display:grid;place-items:center;font:700 15px var(--mono);color:var(--g);transition:border-color .2s}
+.pwcode span.cur{border:1.5px solid var(--g)}
+.pwcode b{width:4px}
+.pwok{margin-top:14px;font-size:11.5px;color:var(--g);opacity:0;transform:translateY(4px);transition:opacity .3s,transform .3s}
+.pw.paired .pwok{opacity:1;transform:none}
+.pwwhere{position:relative;margin-top:auto;height:30px}
+.pwwhere span{position:absolute;inset:0;display:grid;place-items:center;border-radius:99px;background:#ffffff0d;font-size:11px;color:#cfd5da;opacity:0;transform:translateY(6px);transition:opacity .35s,transform .35s;white-space:nowrap}
+.pwwhere span.on{opacity:1;transform:none}
+.pwln{width:100%;height:120px;display:block}
+.pwmac{border-radius:18px;background:rgba(14,21,19,.92);border:1px solid #2bf59a59;padding:18px 16px;text-align:center;box-shadow:0 30px 60px -30px #000;transition:border-color .4s}
+.pwmh{display:flex;gap:8px;justify-content:center;align-items:center;font:600 13px var(--text);color:#e9ecee}
+.pwmh svg{width:18px;height:18px;color:#2BF59A;flex:none}
+.pwbig{font:700 clamp(28px,3.6vw,40px)/1.1 var(--mono);letter-spacing:.08em;color:#2BF59A;text-shadow:0 0 14px #2bf59a99;margin:12px 0 8px;white-space:nowrap}
+.pwmsm{font-size:12px;color:#9aa3ab}
+.pwnn{display:inline-block;margin-top:12px;padding:4px 12px;border-radius:7px;background:#ffffff14;font-size:12px;color:#cfd5da;transition:opacity .3s}
+.pw.paired .pwnn{opacity:0}
+.pw.paired .pwbig{color:#9aa3ab;text-shadow:none;font-size:clamp(20px,2.4vw,26px)}
+.pwft{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:18px;font-size:13px;color:#9aa3ab;flex-wrap:wrap}
+.pwft #pwLat{color:var(--g)}
+.pwq{color:#e9ecee;font-weight:600}
+@media(max-width:700px){
+  .pwst{grid-template-columns:minmax(0,1fr);justify-items:center}
+  .pwph{width:min(210px,62vw)}
+  .pwln{width:120px;height:110px}
+  .pwmac{width:min(320px,100%)}
+}
 .wcap{text-align:center;color:var(--mut);font-size:15px;margin-bottom:10px}
 .code{display:flex;gap:6px;justify-content:center;margin:0 0 30px}
 .code span{width:clamp(30px,6vw,46px);height:clamp(42px,8vw,60px);border-radius:10px;background:#0b0e11;border:1px solid #2a323b;display:grid;place-items:center;font:600 clamp(24px,4vw,34px) var(--disp);color:var(--g);overflow:hidden}
@@ -646,6 +681,29 @@ footer .brand{font-size:20px;color:var(--ink)}
 .mfix div{background:#2fb879e6;color:#f2fff8;border-radius:9px;padding:7px 6px;text-align:center}
 .mfix b{display:block;font-size:12px;font-weight:600;white-space:nowrap}
 .mfix small{display:block;font-size:10px;opacity:.78;white-space:nowrap;margin-top:2px}
+.mpanes{display:grid;position:relative}
+.mpane{grid-area:1/1;transition:opacity .28s,transform .32s cubic-bezier(.2,.8,.2,1)}
+.mpane:not(.on){opacity:0;transform:translateX(var(--dx,14px));pointer-events:none}
+.mtouch{position:absolute;left:0;top:0;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;background:#ffffff40;border:1.5px solid #ffffffb3;opacity:0;pointer-events:none;transition:opacity .2s,transform .15s;z-index:5}
+.mwifi,.mmic{display:flex;gap:10px;align-items:center;padding:10px;border-radius:10px;background:#3ddc971f;margin-bottom:8px}
+.mwifi span,.mbth span{color:var(--g);display:grid}.mwifi svg,.mbth svg{width:18px;height:18px}
+.mwifi b,.mmic b,.mdev b{display:block;font-size:13px;font-weight:600}
+.mwifi small,.mmic small,.mdev small{display:block;font-size:10.5px;color:#9aa3ab;margin-top:2px}
+.mtools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:8px}
+.mtools div{background:#ffffff12;border-radius:9px;padding:7px 6px;text-align:center}
+.mtools b{display:block;font-size:11.5px;font-weight:600;white-space:nowrap}.mtools small{display:block;font-size:9.5px;color:#9aa3ab;white-space:nowrap;margin-top:2px}
+.mother{display:flex;justify-content:space-between;font-size:12px;font-weight:600;padding:6px 2px 10px;border-bottom:1px solid #ffffff12;margin-bottom:10px}
+.mbth{display:flex;gap:8px;align-items:center;margin-bottom:6px}.mbth span{color:#5aa9ff}.mbth b{font-size:13px}
+.mdev{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:center;padding:5px 2px}
+.mdi{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:#ffffff14;color:#9aa3ab}.mdi.on{background:#5aa9ff;color:#fff}.mdi svg{width:14px;height:14px}
+.mdev em{font:11px var(--mono);font-style:normal;color:#9aa3ab}
+.mmaster{display:grid;grid-template-columns:20px minmax(0,1fr) 36px;gap:10px;align-items:center;margin-bottom:8px}.mmaster svg{width:18px;height:18px}
+.mmaster i,.msl i{height:6px;border-radius:9px;background:#ffffff1a;display:block;overflow:hidden}.mmaster em,.msl em{display:block;height:100%;background:var(--g);border-radius:9px}
+.mmaster small,.msl small{font-size:11px;color:#9aa3ab;text-align:right;font-variant-numeric:tabular-nums}
+.mout{display:flex;justify-content:space-between;font-size:12px;color:#9aa3ab;margin-bottom:12px}.mout span{color:#e9ecee}
+.msl{display:grid;grid-template-columns:20px 96px minmax(0,1fr) 36px;gap:8px;align-items:center;padding:5px 2px;font-size:12px}
+.msl .ic{width:20px;height:20px;border-radius:5px;display:grid;place-items:center;font:700 11px var(--text);color:#fff}
+.mmic{margin-top:12px;background:#ffffff0d}.mmic span{width:26px;height:26px;border-radius:7px;background:#3ddc97e6;color:#fff;display:grid;place-items:center}.mmic svg{width:14px;height:14px}
 .mfoot{display:flex;gap:6px;margin-top:12px;align-items:center}
 .mfoot span{height:26px;padding:0 10px;display:grid;place-items:center;border-radius:8px;background:#3ddc9733;color:#b8ffd9;font-size:12px;font-weight:600}
 .mfoot span svg{width:13px;height:13px}
@@ -975,7 +1033,6 @@ footer .brand{font-size:20px;color:var(--ink)}
   <div class="monitor" aria-hidden="true">
     <div class="grid"></div>
     <canvas id="heroecg"></canvas>
-    <div class="mlabel">ECG II&nbsp;&nbsp;Studio PC</div>
     <div class="readout"><span>HR</span><b id="herobpm">72</b><span id="herostate">RESTING</span></div>
   </div>
   <div class="wrap tour" id="tour">
@@ -1073,11 +1130,34 @@ footer .brand{font-size:20px;color:var(--ink)}
       <div class="mwin" id="mwin" aria-hidden="true"><div class="agt"><i></i><i></i><i></i><span>Video exporter</span></div><div class="mwb"><span>Exporting Beach wedding 4K.mov</span><div class="agbar"><i id="mwbar"></i></div><small id="mwp">Idle</small></div></div>
       <div class="mpanel" id="mpanel">
         <div class="mseg"><span class="on"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 21s-7.5-4.6-9.6-9.3C.8 8 3 4 6.9 4c2.1 0 3.6 1.1 5.1 3 1.5-1.9 3-3 5.1-3C21 4 23.2 8 21.6 11.7 19.5 16.4 12 21 12 21z"/></svg></span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9a15 15 0 0 1 20 0"/><path d="M5.5 12.5a10 10 0 0 1 13 0"/><path d="M9 16a5 5 0 0 1 6 0"/><circle cx="12" cy="19.5" r=".8" fill="currentColor"/></svg></span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16 9a4 4 0 0 1 0 6"/><path d="M18.5 6.5a8 8 0 0 1 0 11"/></svg></span><em><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></em></div>
+        <div class="mpanes">
+        <div class="mpane on" data-p="0">
         <div class="mhr"><div><b id="mpbpm">72</b><small id="mpst">bpm · Resting</small></div><canvas id="mpcv"></canvas></div>
         <div class="mstats"><div><span>CPU</span><b class="c" id="mcpuv">14%</b></div><div><span>Memory</span><b class="m" id="mmemv">9.4 GB</b></div><div><span>Heat</span><b class="h" id="mheatv">Cool</b></div><div><span>Disk free</span><b class="g" id="mdskv">105.2 GB</b></div></div>
         <div class="mlab">USING THE MOST</div>
         <div class="mapps" id="mapps"></div>
         <div class="mfix"><div><b id="mfix1">Quit 4 idle</b><small id="mfix1s">frees 282.5 MB RAM</small></div><div><b>Restart tonight</b><small>resets 2.64 GB swap</small></div><div><b>Clear 3.41 GB</b><small>of disk (caches)</small></div></div>
+        </div>
+        <div class="mpane" data-p="1">
+          <div class="mwifi"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9a15 15 0 0 1 20 0"/><path d="M5.5 12.5a10 10 0 0 1 13 0"/><path d="M9 16a5 5 0 0 1 6 0"/><circle cx="12" cy="19.5" r=".8" fill="currentColor"/></svg></span><div><b>Home Wi-Fi</b><small>Strong · 5 GHz · 866 Mbps</small></div></div>
+          <div class="mtools"><div><b>Speed test</b><small>about 15 s</small></div><div><b>Copy IP</b><small>192.168.1.20</small></div><div><b>Wi-Fi settings</b><small>passwords, sharing</small></div></div>
+          <div class="mother">Other networks<span>›</span></div>
+          <div class="mbth"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7l10 10-5 4V3l5 4L7 17"/></svg></span><b>Bluetooth</b></div>
+          <div class="mdev"><span class="mdi on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4" height="6" rx="1.5" fill="currentColor"/><rect x="17" y="14" width="4" height="6" rx="1.5" fill="currentColor"/></svg></span><div><b>Headphones</b><small>Connected</small></div><em>70%</em></div>
+          <div class="mdev"><span class="mdi on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="7" width="19" height="10" rx="2"/><path d="M6 11h.01M10 11h.01M14 11h.01M18 11h.01M7 14h10"/></svg></span><div><b>Keyboard</b><small>Connected</small></div><em>82%</em></div>
+          <div class="mdev"><span class="mdi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="3" width="10" height="18" rx="5"/><path d="M12 7v3"/></svg></span><div><b>Mouse</b><small>Not connected · click to connect</small></div><em></em></div>
+        </div>
+        <div class="mpane" data-p="2">
+          <div class="mmaster"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16 9a4 4 0 0 1 0 6"/><path d="M18.5 6.5a8 8 0 0 1 0 11"/></svg><i><em style="width:64%"></em></i><small>64%</small></div>
+          <div class="mout">Output<span>MacBook Speakers ⌄</span></div>
+          <div class="mlab">APPS</div>
+          <div class="msl"><span class="ic" style="background:#3b82f6">◎</span><span>Browser</span><i><em style="width:80%"></em></i><small>80%</small></div>
+          <div class="msl"><span class="ic" style="background:#e0465a">♪</span><span>Music</span><i><em style="width:55%"></em></i><small>55%</small></div>
+          <div class="msl"><span class="ic" style="background:#e0603c">▶</span><span>Video exporter</span><i><em style="width:20%"></em></i><small>20%</small></div>
+          <div class="mmic"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></span><div><b>MacBook Microphone</b><small>On · click to mute it everywhere</small></div></div>
+        </div>
+        <div class="mtouch" id="mtouch"></div>
+        </div>
         <div class="mfoot"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg></span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></span><span>Open Triage</span><span class="q">Quit</span></div>
       </div>
       <div class="mpick" role="group" aria-label="Pick what the menu bar shows"><p>Pick what sits up top:</p></div>
@@ -1228,23 +1308,26 @@ footer .brand{font-size:20px;color:var(--ink)}
       <h2>Pair once at home. Then it's a straight line.</h2>
       <p class="lede">On your Wi-Fi, the computer shows a code. Type it on the phone, done. After that, Triage finds your Mac or PC from anywhere, over cellular, and the connection goes phone to computer. No servers in the middle reading along. No account to make.</p>
     </div>
-    <div class="wire" data-m="unfold" id="wire">
-      <p class="wcap">Your computer shows a code. Type it on the phone, once.</p>
-      <div class="code" id="code" aria-label="Pairing code 482 913"><span><i>4</i></span><span><i>8</i></span><span><i>2</i></span><span class="gap"></span><span><i>9</i></span><span><i>1</i></span><span><i>3</i></span></div>
-      <svg viewBox="0 0 520 250" id="wiresvg" aria-hidden="true">
-        <defs><linearGradient id="lg" x1="0" x2="1"><stop offset="0" stop-color="#3DDC97" stop-opacity=".2"/><stop offset=".5" stop-color="#3DDC97"/><stop offset="1" stop-color="#3DDC97" stop-opacity=".2"/></linearGradient></defs>
-        <g transform="translate(260 40)"><path d="M-34 10a14 14 0 0 1 4-27a20 20 0 0 1 38-2a14 14 0 0 1 26 12a12 12 0 0 1-4 17z" fill="none" stroke="#FF7A6B" stroke-width="2" stroke-dasharray="4 4"/><path d="M-30 -24l56 44" stroke="#FF7A6B" stroke-width="2.5"/><text x="0" y="42" fill="#FF7A6B" font-size="13" text-anchor="middle" font-family="IBM Plex Mono,monospace">no cloud in between</text></g>
-        <g id="wphone"><rect x="18" y="104" width="58" height="108" rx="12" fill="#15191e" stroke="#2c333c"/><rect x="24" y="112" width="46" height="92" rx="8" fill="#07090b"/>
-        <path d="M30 160h8l4-10 5 20 4-10h14" fill="none" stroke="#3DDC97" stroke-width="2"/></g>
-        <text x="47" y="238" fill="#9AA3AB" font-size="13" text-anchor="middle" font-family="IBM Plex Mono,monospace">phone</text>
-        <path d="M384 124l58-40 58 40v88h-116z" fill="#14191E" stroke="#2c333c"/>
-        <rect x="408" y="142" width="68" height="44" rx="4" fill="#07090b" stroke="#2c333c"/><rect x="432" y="186" width="20" height="8" fill="#2c333c"/>
-        <path d="M414 166h10l4-9 5 16 4-7h33" fill="none" stroke="#3DDC97" stroke-width="2"/>
-        <text x="442" y="238" fill="#9AA3AB" font-size="13" text-anchor="middle" font-family="IBM Plex Mono,monospace">home computer</text>
-        <path id="wpath" d="M84 160 H378" fill="none" stroke="url(#lg)" stroke-width="2.5" stroke-dasharray="6 7" opacity=".35"/><path id="wline" d="M84 160 H378" fill="none" stroke="#3DDC97" stroke-width="2.5"/>
-        <text x="230" y="196" fill="#3DDC97" font-size="13" text-anchor="middle" font-family="IBM Plex Mono,monospace">end-to-end encrypted</text>
-        <g id="pkt"><rect x="-14" y="-13" width="28" height="26" rx="7" fill="#3DDC97"/><path d="M-4 -1v-3.5a4 4 0 0 1 8 0v3.5" fill="none" stroke="#06140d" stroke-width="2" stroke-linecap="round"/><rect x="-6.5" y="-1" width="13" height="9.5" rx="2" fill="#06140d"/><circle cx="0" cy="3.6" r="1.3" fill="#3DDC97"/></g>
-      </svg>
+    <div class="wire pw" data-m="unfold" id="wire">
+      <div class="pwst">
+        <div class="pwph" id="pwPh">
+          <div class="pwsb"><span>9:41</span><i></i><span>5G</span></div>
+          <div class="pwt">Studio Mac</div>
+          <div class="pws">Type the code your Mac shows.</div>
+          <div class="pwcode" id="pwCode"><span></span><span></span><span></span><b></b><span></span><span></span><span></span></div>
+          <div class="pwok" id="pwOk">Paired. Reaching Studio Mac from anywhere.</div>
+          <div class="pwwhere" id="pwWhere"><span class="on">On the couch · home Wi-Fi</span><span>On the train · 5G</span><span>Café in Lisbon · 5G</span></div>
+        </div>
+        <canvas class="pwln" id="pwLn" aria-hidden="true"></canvas>
+        <div class="pwmac" id="pwMac">
+          <div class="pwmh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M3.5 9a7 7 0 0 0 0 6M20.5 9a7 7 0 0 1 0 6"/></svg><span id="pwMt">Alen's iPhone wants to connect</span></div>
+          <div class="pwbig" id="pwBig">482 913</div>
+          <div class="pwmsm" id="pwMs">Type this code on your iPhone to pair it with Triage.</div>
+          <div class="pwnn" id="pwNn">Not now</div>
+        </div>
+      </div>
+      <div class="pwft"><span id="pwDist">0 mi apart</span><span id="pwLat">not paired yet</span><span class="pwq">Nothing in between.</span></div>
+    </div>
     </div>
   </div>
   <div class="wrap feat" data-pop>
@@ -1408,9 +1491,16 @@ const paintHero = now => {
     oX.setTransform(RES_O,0,0,RES_O,0,0); SC.outerPulse(oX,774,1125, t % SC.outerPulse.len);
     return paintHero.innerReady===1 ? (paintHero.innerReady=2, true) : 'outer';
   }
-  if(now-lastPaint<33) return false; lastPaint=now;
+  // between two steps the iOS app switcher plays, scrubbed by the scroll (slow scroll, slow switch; scroll up, it reverses).
+  // The scroll arrives in uneven chunks, so the switcher eases toward it every frame instead of jumping with each chunk.
+  if(scrubT && !RM){
+    if(!scrub || scrub.from!==scrubT.from){ scrub={from:scrubT.from,to:scrubT.to,u:scrubT.u}; swLast=now }
+    const dt=Math.min(.05,(now-swLast)/1000); swLast=now; scrub.u += (scrubT.u-scrub.u)*(1-Math.exp(-dt*14));
+    if(Math.abs(scrubT.u-scrub.u)<.0008) scrub.u=scrubT.u;
+    if(scrub.u<=.0005 || scrub.u>=.9995){ if(scrub.u>=.9995 && stepK===scrub.from) {} scrub=null }
+  } else scrub=null;
+  if(!scrub && now-lastPaint<33) return false; lastPaint=now;
   if(stepK==='a') { oX.setTransform(RES_O,0,0,RES_O,0,0); SC.outerPulse(oX,774,1125, t % SC.outerPulse.len) }
-  // between two steps the iOS app switcher plays, scrubbed by the scroll (slow scroll, slow switch; scroll up, it reverses)
   if(scrub && !RM){
     // entering the switcher: the screen you were on becomes its card exactly as it looked, so nothing pops
     if(shownK){ const k0=shownK, c=cardC[k0]||(cardC[k0]=mkc(1600*RES_I,1125*RES_I)), cx=c.getContext('2d'); cx.setTransform(1,0,0,1,0,0); cx.drawImage(hIn,0,0); cardC._live=k0 }
@@ -1426,10 +1516,11 @@ const paintHero = now => {
   drawInner(iX, k, tt);
   if(f<1){ drawInner(pX, fadeFrom.k, fadeFrom.t); iX.setTransform(1,0,0,1,0,0); iX.globalAlpha=1-(f*f*(3-2*f)); iX.drawImage(iPrev,0,0); iX.globalAlpha=1 }
   else fadeFrom=null;
+  if(openTgt>.015 && openTgt<.82) seeThrough(iX, hIn, hOut, openTgt);
   return stepK==='a' ? true : 'inner';
 };
 /* app switcher, driven by u (0 → 1): swipe up, the screen shrinks to a card, the cards slide, a tap, the next one opens */
-let scrub=null, shownK=null, sceneT0=performance.now();
+let scrub=null, scrubT=null, swLast=0, shownK=null, sceneT0=performance.now();
 const ORD='bcd', SWL={b:'Space',c:'Den PC',d:'Files'};
 const cardC={}; const cardOf=k=>{ if(!cardC[k]){ cardC[k]=mkc(1600*RES_I,1125*RES_I); drawInner(cardC[k].getContext('2d'),k,0) } return cardC[k] };
 const swBg=mkc(400,281), bX=swBg.getContext('2d');
@@ -1446,8 +1537,8 @@ const switcher = (from, to, u) => {
   const cy = lerp(H/2, H/2+20, shrink*(1-grow));
   const card=(img,label,cx,scale,a)=>{ const w=W*scale, h=H*scale, x=cx-w/2, y=cy-h/2, r=lerp(0,34,Math.min(1,(1-scale)/(1-cs)));
     if(x>W||x+w<0||a<=0) return;
-    iX.save(); iX.globalAlpha=a; iX.shadowColor='rgba(0,0,0,.5)'; iX.shadowBlur=40*(1-grow);
-    iX.beginPath(); iX.roundRect(x,y,w,h,r); iX.fillStyle='#000'; iX.fill(); iX.shadowBlur=0; iX.clip(); iX.drawImage(img,x,y,w,h); iX.restore();
+    iX.save(); iX.globalAlpha=a*(1-grow)*.45; iX.fillStyle='#000'; iX.beginPath(); iX.roundRect(x-6,y+10,w+12,h+12,r+8); iX.fill(); iX.globalAlpha=a;
+    iX.beginPath(); iX.roundRect(x,y,w,h,r); iX.clip(); iX.drawImage(img,x,y,w,h); iX.restore();
     const la=a*clamp((1-scale)/(1-cs)*1.4-.3); if(la>0){ iX.save(); iX.globalAlpha=la; if(icon.complete) iX.drawImage(icon,x+4,y-58,40,40);
       iX.fillStyle='#fff'; iX.font='600 26px -apple-system,system-ui,sans-serif'; iX.textBaseline='middle'; iX.fillText('Triage · '+label,x+56,y-38); iX.restore() } };
   // the three Triage screens sit side by side in step order; the strip slides from one to the next
@@ -1463,6 +1554,20 @@ const switcher = (from, to, u) => {
   const fing=(x,y,a,r)=>{ if(a<=0) return; iX.save(); iX.globalAlpha=a; iX.fillStyle='rgba(255,255,255,.28)'; iX.strokeStyle='rgba(255,255,255,.7)'; iX.lineWidth=3; iX.beginPath(); iX.arc(x,y,r,0,7); iX.fill(); iX.stroke(); iX.restore() };
   if(u<.3){ const q=u/.3; fing(W*.75, lerp(H-30, H*.55, E(q)), Math.sin(q*Math.PI), 34) }
   if(u>.66 && u<.84){ const q=(u-.66)/.18; fing(W/2, cy, Math.sin(q*Math.PI), lerp(40,30,Math.sin(q*Math.PI))) }
+};
+/* unfolding, the way the Duo does it: the small screen's picture sits where it was, on the big screen's right half,
+   and a window opens in its middle and grows, so you look through the small screen into the big one */
+const seeThrough = (ctx, inner, outer, o) => {
+  if(RM || o<=.015 || o>=.82) return;
+  const q=ease(seg(o,.015,.82)), W=inner.width, H=inner.height, x0=W/2, w=W/2, cx=x0+w/2, cy=H*.5;
+  const r=q*Math.hypot(w,H)*.62, sc=1+q*.12;
+  ctx.save(); ctx.setTransform(1,0,0,1,0,0);
+  ctx.beginPath(); ctx.rect(x0,0,w,H); ctx.arc(cx,cy,Math.max(.1,r),0,Math.PI*2); ctx.clip('evenodd');
+  ctx.globalAlpha=1-q*.35; ctx.drawImage(outer, cx-w*sc/2, cy-H*sc/2, w*sc, H*sc); ctx.restore();
+  // a soft glowing rim on the window's edge
+  if(r>2){ ctx.save(); ctx.setTransform(1,0,0,1,0,0); ctx.beginPath(); ctx.rect(x0,0,w,H); ctx.clip();
+    ctx.strokeStyle=`rgba(191,255,226,${(.5*(1-q)).toFixed(3)})`; ctx.lineWidth=W*.004; ctx.shadowColor='#3DDC97'; ctx.shadowBlur=W*.02;
+    ctx.beginPath(); ctx.arc(cx,cy,r,0,Math.PI*2); ctx.stroke(); ctx.restore() }
 };
 const quadT = (el, w, h, q) => {
   const [x0,y0]=q[0],[x1,y1]=q[1],[x2,y2]=q[2],[x3,y3]=q[3];
@@ -1514,9 +1619,9 @@ const pickStep = () => {
   const o = ease(clamp((ac - line)/(ac - bc) * 1.35 - .15));
   openTgt = RM ? (o>.5?1:0) : o;
   const cen = st => { const r=st.getBoundingClientRect(); return mob ? r.top+40 : r.top+r.height/2 };
-  scrub=null;
-  for(let i=1;i<steps.length-1;i++){ const c1=cen(steps[i]), c2=cen(steps[i+1]); const g=(c1-line)/(c1-c2); const u=clamp((g-.22)/.56);
-    if(u>0 && u<1){ scrub={from:steps[i].dataset.s, to:steps[i+1].dataset.s, u}; break } }
+  scrubT=null;
+  for(let i=1;i<steps.length-1;i++){ const c1=cen(steps[i]), c2=cen(steps[i+1]); const g=(c1-line)/(c1-c2);
+    if(g>=0 && g<=1){ scrubT={from:steps[i].dataset.s, to:steps[i+1].dataset.s, u:clamp((g-.22)/.56)}; break } }
   setStep(best ? best.dataset.s : 'a');
   if(duo3) duo3.set(VIEW(openTgt));
 };
@@ -1780,6 +1885,17 @@ $('#getbtn').addEventListener('click', e => { e.preventDefault(); flatOn(); $('.
     const mw=$('#mwin'); mw.classList.toggle('gone', !hog && c>=8); if(hog){ const pc=Math.min(97,(c-2)*13); $('#mwbar').style.width=pc+'%'; $('#mwp').textContent='Exporting · '+pc+'% · fans up' } else if(c<3){ mw.classList.remove('gone'); $('#mwbar').style.width='8%'; $('#mwp').textContent='Queued' }
   };
   paint(); if(!RM) setInterval(tick, 1000);
+
+  /* as the section scrolls past, a finger taps through the three tabs: heart, Wi-Fi, sound */
+  { const segs=[...$$('.mseg span')], panes=[...$$('.mpane')], touch=$('#mtouch'), mbx=$('.mb'); let cur=0, tch=-1;
+    const show=i=>{ if(i===cur) return; panes.forEach((p,j)=>{ p.style.setProperty('--dx',(j<i?-14:14)+'px'); p.classList.toggle('on',j===i) }); segs.forEach((s,j)=>s.classList.toggle('on',j===i)); cur=i };
+    const tap=(i,a,press)=>{ if(i<0){ touch.style.opacity=0; return } const pr=panel.getBoundingClientRect(), r=segs[i].getBoundingClientRect(), box=touch.parentElement.getBoundingClientRect();
+      touch.style.left=(r.left+r.width/2-box.left)+'px'; touch.style.top=(r.top+r.height/2-box.top)+'px'; touch.style.opacity=a; touch.style.transform=`scale(${press?0.78:1})` };
+    const step=()=>{ const vh=SVH(), r=mbx.getBoundingClientRect(); const k=clamp((vh*.75-r.top)/(vh*.75+r.height*.35));
+      const want = k<.42?0 : k<.7?1 : 2; const next = k<.42?1 : k<.7?2 : -1, edge = k<.42?.42 : .7;
+      const d=edge-k; const near = next>=0 && d<.07 && d>0; tap(near?next:-1, near?1:0, d<.025);
+      show(RM?0:want) };
+    let q=false; addEventListener('scroll',()=>{ if(!q){ q=true; requestAnimationFrame(()=>{ q=false; step() }) } },{passive:true}); step(); }
   /* phones: the panel starts closed so the bar reads first, then drops down */
   if(innerWidth<700){ panel.classList.add('shut'); tri.classList.remove('open'); tri.setAttribute('aria-expanded',false);
     new IntersectionObserver((es,o)=>{ if(es[0].isIntersecting){ setTimeout(()=>{ panel.classList.remove('shut'); tri.classList.add('open'); tri.setAttribute('aria-expanded',true) }, RM?0:1400); o.disconnect() } },{threshold:.5}).observe($('.mb')) }
@@ -1859,7 +1975,8 @@ const paintStory = now => {
         sIX.save(); sIX.globalAlpha=1-u*.6; sIX.drawImage(panA,-w*.35*u,0); sIX.restore();
         const nx=w*(1-u); sIX.save(); sIX.shadowColor='rgba(0,0,0,.55)'; sIX.shadowBlur=60; sIX.shadowOffsetX=-12; sIX.fillStyle='#000'; sIX.fillRect(nx,0,w,h); sIX.restore();
         sIX.drawImage(panB,nx,0); } }
-    else if(p<.5){ const t=Math.floor(tc*30)/30 % SC.innerMac.len; k='m'+t.toFixed(3); f=()=>SC.innerMac(sIX,1600,1125,t) }
+    else if(p<.5){ const t=Math.floor(tc*30)/30 % SC.innerMac.len, op=ease(seg(p,.05,.3)); k='m'+t.toFixed(3)+(op>.015&&op<.82?'|'+op.toFixed(3):'');
+      f=()=>{ SC.innerMac(sIX,1600,1125,t); seeThrough(sIX, sIn, sOut, op) } }
     else if(p<.76){ const t=Math.round(seg(p,.63,.76)*2.9*60)/60; k='c'+t; f=()=>SC.laptop(sIX,1600,1125,t,{typing:false}) }
     else { const t=Math.round((3+seg(p,.78,.97)*3.4)*60)/60; k='t'+t; f=()=>SC.laptop(sIX,1600,1125,t,{typing:true}) }
     if(k!==sKeyI){ sKeyI=k; sIX.setTransform(RES_I,0,0,RES_I,0,0); f(); i=true } }
@@ -1896,8 +2013,7 @@ const ULS = $$('h2.ul');
 // the underline matches the longest line of the heading as it's actually laid out
 const ulWidth = () => ULS.forEach(h=>{ const r=document.createRange(); r.selectNodeContents(h); let w=0; const L=h.getBoundingClientRect().left; for(const q of r.getClientRects()) w=Math.max(w,q.right-L); if(w) h.style.setProperty('--tw', Math.ceil(w+6)+'px') });
 ulWidth(); addEventListener('resize', ulWidth); document.fonts && document.fonts.ready.then(ulWidth);
-const wire=$('#wire'), wphone=$('#wphone'), wline=$('#wline'), wpath=$('#wpath'), pkt=$('#pkt'), digits=$$('#code i');
-const WL = wline.getTotalLength(); wline.style.strokeDasharray=WL;
+const wire=$('#wire');
 const ringSvg=$('.ringbox svg'), ringBox=$('.ringbox'), tv=$('#tv'), boot=$('#boot'), bootbar=$('#bootbar'), fan=$('#fan');
 let ticking=false;
 const kick = () => { if(!ticking){ ticking=true; requestAnimationFrame(onScroll) } };
@@ -1933,13 +2049,43 @@ const onScroll = () => {
   const FS=Math.max(28,Math.min(120,(fan.clientWidth*.9-(fcards[0]?.offsetWidth||150))/4)); fcards.forEach((c,i)=>{ const a=(i-2)*9*fk*(1-fx); const ty=-fk*40 - fx*(260+i*30) + Math.abs(i-2)*fk*14; c.style.transform=`translate(calc(-50% + ${((i-2)*fk*FS*(1+fx*2)).toFixed(1)}px),${ty.toFixed(1)}px) rotate(${(a+fx*(i-2)*40).toFixed(2)}deg) scale(${(1-fx*.4).toFixed(3)})`; c.style.opacity=(1-fx).toFixed(3) });
   const re=ease(clamp((vh-rb.top)/(vh*.7))); ringSvg.style.transform=`rotate(${(-90-(1-re)*320).toFixed(1)}deg) scale(${(.7+.3*re).toFixed(3)})`;
   if(!ringDone&&rb.top<vh*.8){ ringDone=true; countTo(free) }
-  const wk=clamp((vh*.95-wr.top)/(vh*.6)); const we=ease(wk);
-  wphone.setAttribute('transform',`translate(${(-(1-we)*170).toFixed(1)} ${(-(1-we)*60).toFixed(1)}) rotate(${(-(1-we)*28).toFixed(1)} 47 158)`);
-  const w2=seg(wk,.45,1); wline.style.strokeDashoffset=(WL*(1-w2)).toFixed(1);
-  const pl=wpath.getTotalLength(); const pt=wpath.getPointAtLength(pl*w2); pkt.setAttribute('transform',`translate(${pt.x.toFixed(1)} ${pt.y.toFixed(1)})`); pkt.style.opacity=w2>0?1:0;
-  digits.forEach((d,i)=>{ const t=ease(clamp(wk*1.6-i*.1)); d.style.transform=`translateY(${((1-t)*110).toFixed(1)}%)` });
+  pairScroll(clamp((vh*.85-wr.top)/(vh*.85+wr.height*.6)));
   const bk=clamp((vh*.95-tr.top)/(vh*.55)); bootbar.style.transform=`scaleX(${bk.toFixed(3)})`; boot.style.opacity=clamp((1-bk)*7).toFixed(3); boot.style.visibility=bk>=.999?'hidden':'visible';
 };
+
+/* pairing: digits go in with the scroll; the phone's pulse and the Mac's pulse close the gap and lock into one line;
+   then the phone travels (couch, train, Lisbon) and the line stays straight with the same beat */
+const pairScroll = (()=>{
+  const W=$('#wire'), cells=[...$$('#pwCode span')], where=[...$$('#pwWhere span')], cv=$('#pwLn'), x=cv.getContext('2d');
+  const CODE='482913', MI=['0 mi apart','14 mi apart','3,412 mi apart'];
+  let k=0, vis=false, D=1, w=0, h=0, vert=false;
+  const size=()=>{ D=Math.min(2,devicePixelRatio||1); w=cv.clientWidth; h=cv.clientHeight; cv.width=w*D; cv.height=h*D; vert=h>w };
+  new ResizeObserver(size).observe(cv); size();
+  new IntersectionObserver(es=>{ vis=es[0].isIntersecting }).observe(W);
+  const peak=(p0,inc)=>{ let best=0; for(let q=0;q<=6;q++){ const v=wave(((p0+inc*q/6)%1+1)%1); if(Math.abs(v)>Math.abs(best)) best=v } return best };
+  const draw=now=>{ requestAnimationFrame(draw); if(!vis||document.hidden) return;
+    const t=now/1000, typed=Math.min(6,Math.floor(seg(k,.06,.42)*6.999)), lock=ease(seg(k,.4,.5)), travel=seg(k,.55,.95);
+    const L=vert?h:w, S=vert?w:h, mid=S*.5, amp=S*.36, step=2, speed=L/2.2;
+    x.setTransform(D,0,0,D,0,0); x.clearRect(0,0,w,h); x.lineJoin='round'; x.lineCap='round';
+    // before pairing: two separate pulses, each from its own end, with a gap that closes as digits go in
+    const gap=(1-typed/6)*(1-lock)*.7*L, aEnd=(L-gap)/2, bStart=(L+gap)/2;
+    const seg1=(from,to,bpm,off,col,al)=>{ if(to-from<2) return; x.beginPath(); let first=true;
+      for(let s=from;s<=to;s+=step){ const tt=t-(L-s)/speed, inc=bpm/60*step/speed; const v=peak(tt*bpm/60+off,inc); const yy=mid-v*amp; const X=vert?yy:s, Y=vert?s:yy; first?x.moveTo(X,Y):x.lineTo(X,Y); first=false }
+      x.strokeStyle=col; x.globalAlpha=al*.25; x.lineWidth=5; x.stroke(); x.globalAlpha=al; x.lineWidth=2; x.stroke(); x.globalAlpha=1 };
+    if(lock<1){ seg1(0,aEnd,72,0,'#3DDC97',1-lock*.5); seg1(bStart,L,76,.37,'#3DDC97',1-lock*.5) }
+    if(lock>0) seg1(0,L,72,0,'#3DDC97',lock);
+    // travelling: distance marks slide past underneath while the line itself stays put
+    if(travel>0&&travel<1){ x.fillStyle='#ffffff26'; const sp=(t*90)%40; for(let s=-sp;s<L;s+=40){ const X=vert?mid+amp+10:s, Y=vert?s:mid+amp+10; x.fillRect(X,Y,vert?6:2,vert?2:6) } }
+  };
+  requestAnimationFrame(draw);
+  let last={};
+  return kk=>{ k=kk;
+    const typed=Math.min(6,Math.floor(seg(k,.06,.42)*6.999)), paired=k>=.45, place=k<.62?0:k<.8?1:2;
+    if(last.typed!==typed){ cells.forEach((c,i)=>{ c.textContent=i<typed?CODE[i]:''; c.classList.toggle('cur',i===typed&&!paired) }); last.typed=typed }
+    if(last.paired!==paired){ W.classList.toggle('paired',paired); $('#pwMt').textContent=paired?'Paired with Alen’s iPhone':'Alen’s iPhone wants to connect'; $('#pwMs').textContent=paired?'Encrypted, phone to Mac. No account.':'Type this code on your iPhone to pair it with Triage.'; last.paired=paired }
+    if(last.place!==place||last.pp!==paired){ last.pp=paired; where.forEach((e,i)=>e.classList.toggle('on',i===place)); $('#pwDist').textContent=paired?MI[place]:'Same Wi-Fi, once'; $('#pwLat').textContent=paired?['12 ms','38 ms','61 ms'][place]+' · encrypted':'not paired yet'; last.place=place }
+  };
+})();
 addEventListener('scroll', kick, {passive:true});
 
 /* foldable reflow: when the screen widens or contracts a lot (opening or closing a foldable), keep the same section in view and animate the change */
