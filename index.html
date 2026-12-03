@@ -359,8 +359,7 @@ button{font:inherit;color:inherit}
 #page{overflow-x:clip}
 h2.ul{padding-bottom:16px;position:relative}
 /* the underline reads with you: it runs the full width of the heading and ends in one heartbeat */
-h2.ul::after{content:"";position:absolute;left:0;bottom:0;width:calc(var(--tw,100%) - 34px);height:3px;border-radius:2px;background:var(--g);transform-origin:0 50%;transform:scaleX(var(--u,1))}
-h2.ul::before{content:"";position:absolute;left:calc(var(--tw,100%) - 34px);bottom:-.5px;width:34px;height:22px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 22'%3E%3Cpath d='M0 20.5H9L12 17L16 21.5L20 2L24 20.5L27 18.5L30 20.5H34' fill='none' stroke='%233DDC97' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat 0 100%/34px 22px;clip-path:inset(0 calc((1 - var(--b,1))*100%) 0 0);filter:drop-shadow(0 0 6px #3ddc9766)}
+h2.ul::after{content:"";position:absolute;left:0;bottom:0;width:var(--tw,100%);height:22px;pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 22'%3E%3Cpath d='M0 20.5H9L12 17L16 21L20 2L24 20.5L27 18.5L30 20.5H34' fill='none' stroke='%233DDC97' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat 100% 100%/34px 22px,linear-gradient(var(--g),var(--g)) no-repeat 0 100%/calc(100% - 30px) 3px;border-radius:0 0 0 2px;clip-path:inset(-6px calc((1 - var(--u,1))*100%) 0 0);filter:drop-shadow(0 0 5px #3ddc9755)}
 .code span i{display:block;font-style:normal;will-change:transform}
 .boot{position:absolute;inset:0;background:#000;display:grid;place-items:center;z-index:3;font-family:var(--mono);color:#cfd8dc}
 .boot .bw{width:min(80%,420px);text-align:center}
@@ -1391,60 +1390,59 @@ const paintHero = now => {
   }
   if(now-lastPaint<33) return false; lastPaint=now;
   if(stepK==='a') { oX.setTransform(RES_O,0,0,RES_O,0,0); SC.outerPulse(oX,774,1125, t % SC.outerPulse.len) }
+  // between two steps the iOS app switcher plays, scrubbed by the scroll (slow scroll, slow switch; scroll up, it reverses)
+  if(scrub && !RM){
+    // entering the switcher: the screen you were on becomes its card exactly as it looked, so nothing pops
+    if(shownK){ const k0=shownK, c=cardC[k0]||(cardC[k0]=mkc(1600*RES_I,1125*RES_I)), cx=c.getContext('2d'); cx.setTransform(1,0,0,1,0,0); cx.drawImage(hIn,0,0); cardC._live=k0 }
+    shownK=null; switcher(scrub.from, scrub.to, scrub.u); return 'inner' }
+  if(cardC._live){ delete cardC[cardC._live]; delete cardC._live }
   const k = stepK==='a' ? 'b' : stepK, s = SCENE[k];
-  // a step change plays the iOS app switcher; the next screen's own animation starts once it lands
-  if(k!==lastInner.k && !RM){ sw={from:lastInner.k, ft:lastInner.t, to:k, t0:now, dir:'bcd'.indexOf(k)>'bcd'.indexOf(lastInner.k)?1:-1, bg:null}; fadeFrom=null }
-  const ts = sw && sw.to===k ? Math.max(0, t - SW_LEN) : t;
+  if(k!==shownK){ shownK=k; sceneT0=now; fadeFrom=null }   // a screen's own animation starts when it lands
+  const ts=(now-sceneT0)/1000;
   const loop = stepK==='a' ? 0 : Math.floor(ts / s.len), tt = stepK==='a' ? 0 : ts % s.len;
   if(k===lastInner.k && loop!==lastInner.loop){ fadeFrom={k:lastInner.k, t:lastInner.t}; fadeT0=now; }
   lastInner={k,t:tt,loop};
-  if(sw && (now-sw.t0)/1000 < SW_LEN){ switcher(now); return 'inner' }
-  sw=null;
   const f = fadeFrom ? Math.min(1,(now-fadeT0)/1000/FADE) : 1;
   drawInner(iX, k, tt);
   if(f<1){ drawInner(pX, fadeFrom.k, fadeFrom.t); iX.setTransform(1,0,0,1,0,0); iX.globalAlpha=1-(f*f*(3-2*f)); iX.drawImage(iPrev,0,0); iX.globalAlpha=1 }
   else fadeFrom=null;
   return stepK==='a' ? true : 'inner';
 };
-/* app switcher: swipe up, the screen shrinks to a card, the cards slide, tap the next one, it opens */
-const SW_LEN=1.5; let sw=null;
-const iNext=mkc(1600*RES_I,1125*RES_I), nX=iNext.getContext('2d');
+/* app switcher, driven by u (0 → 1): swipe up, the screen shrinks to a card, the cards slide, a tap, the next one opens */
+let scrub=null, shownK=null, sceneT0=performance.now();
+const ORD='bcd', SWL={b:'Space',c:'Den PC',d:'Files'};
+const cardC={}; const cardOf=k=>{ if(!cardC[k]){ cardC[k]=mkc(1600*RES_I,1125*RES_I); drawInner(cardC[k].getContext('2d'),k,0) } return cardC[k] };
 const swBg=mkc(400,281), bX=swBg.getContext('2d');
 (()=>{ bX.fillStyle='#07090c'; bX.fillRect(0,0,400,281);
   const glow=(x,y,r,c)=>{ const g=bX.createRadialGradient(x,y,0,x,y,r); g.addColorStop(0,c); g.addColorStop(1,'rgba(0,0,0,0)'); bX.fillStyle=g; bX.fillRect(0,0,400,281) };
   glow(90,60,260,'rgba(61,220,151,.22)'); glow(330,240,280,'rgba(80,70,190,.28)'); glow(250,40,160,'rgba(40,120,160,.14)') })();
-const SWL={b:'Space',c:'Den PC',d:'Files'};
 const icon=new Image(); icon.src='img/icon.png';
-const switcher = now => {
-  const W=1600, H=1125, u=Math.min(1,(now-sw.t0)/1000/SW_LEN), R=RES_I;
-  if(!sw.bg){ // first frame: freeze both screens, make a dimmed blurred wallpaper from the old one
-    drawInner(pX, sw.from, sw.ft); drawInner(nX, sw.to, 0);
-    sw.bg=1 }
-  const E=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2, S=(a,b)=>E(clamp((u-a)/(b-a)));
-  const shrink=S(0,.3), slide=S(.3,.66), grow=S(.74,1);
-  const cs=.6, gap=W*cs+70;               // card scale and spacing
-  const sc=lerp(lerp(1,cs,shrink),1,grow);
-  iX.setTransform(1,0,0,1,0,0); iX.drawImage(swBg,0,0,W*R,H*R);
-  iX.setTransform(R,0,0,R,0,0);
+const switcher = (from, to, u) => {
+  const W=1600, H=1125, R=RES_I;
+  const E=x=>x<.5?2*x*x:1-Math.pow(-2*x+2,2)/2, S=(a,b)=>E(clamp((u-a)/(b-a)));
+  const shrink=S(0,.3), slide=S(.3,.68), grow=S(.74,1);
+  const cs=.6, gap=W*cs+70;
+  iX.setTransform(1,0,0,1,0,0); iX.drawImage(swBg,0,0,W*R,H*R); iX.setTransform(R,0,0,R,0,0);
   const cy = lerp(H/2, H/2+20, shrink*(1-grow));
   const card=(img,label,cx,scale,a)=>{ const w=W*scale, h=H*scale, x=cx-w/2, y=cy-h/2, r=lerp(0,34,Math.min(1,(1-scale)/(1-cs)));
+    if(x>W||x+w<0||a<=0) return;
     iX.save(); iX.globalAlpha=a; iX.shadowColor='rgba(0,0,0,.5)'; iX.shadowBlur=40*(1-grow);
     iX.beginPath(); iX.roundRect(x,y,w,h,r); iX.fillStyle='#000'; iX.fill(); iX.shadowBlur=0; iX.clip(); iX.drawImage(img,x,y,w,h); iX.restore();
     const la=a*clamp((1-scale)/(1-cs)*1.4-.3); if(la>0){ iX.save(); iX.globalAlpha=la; if(icon.complete) iX.drawImage(icon,x+4,y-58,40,40);
       iX.fillStyle='#fff'; iX.font='600 26px -apple-system,system-ui,sans-serif'; iX.textBaseline='middle'; iX.fillText('Triage · '+label,x+56,y-38); iX.restore() } };
-  // cards: old at 0, new one step over; positions shift by the slide
-  const off = -sw.dir*gap*slide;
-  const others = 'bcd'.split('').filter(x=>x!==sw.from&&x!==sw.to);
-  // a third card peeks on the far side so it reads as a stack of apps
-  const third=others[0]; if(third && grow<1){ drawInner(pX,third,0); }
-  if(grow<1 && third) card(iPrev, SWL[third], W/2+off+sw.dir*gap*2, cs, (1-grow)*shrink*.9);
-  drawInner(pX, sw.from, sw.ft);
-  card(iPrev, SWL[sw.from], W/2+off, grow>0?cs:sc, 1-grow);
-  card(iNext, SWL[sw.to], W/2+off+sw.dir*gap, slide>.999?sc:cs, 1);
-  // finger: swipe up from the home bar, then a tap on the next card
-  const fing=(x,y,a,r)=>{ iX.save(); iX.globalAlpha=a; iX.fillStyle='rgba(255,255,255,.28)'; iX.strokeStyle='rgba(255,255,255,.7)'; iX.lineWidth=3; iX.beginPath(); iX.arc(x,y,r,0,7); iX.fill(); iX.stroke(); iX.restore() };
+  // the three Triage screens sit side by side in step order; the strip slides from one to the next
+  const fi=ORD.indexOf(from), ti=ORD.indexOf(to);
+  for(let i=0;i<ORD.length;i++){
+    const k=ORD[i], cx=W/2+(i-fi)*gap-(ti-fi)*gap*slide;
+    const isFrom=i===fi, isTo=i===ti;
+    const scale = isFrom && slide<.001 ? lerp(1,cs,shrink) : isTo && slide>.999 ? lerp(cs,1,grow) : cs;
+    const a = isTo ? 1 : isFrom ? 1-grow : shrink*(1-grow)*.9;
+    card(cardOf(k), SWL[k], cx, scale, a);
+  }
+  // a finger: swipe up from the home bar, then a tap on the next card
+  const fing=(x,y,a,r)=>{ if(a<=0) return; iX.save(); iX.globalAlpha=a; iX.fillStyle='rgba(255,255,255,.28)'; iX.strokeStyle='rgba(255,255,255,.7)'; iX.lineWidth=3; iX.beginPath(); iX.arc(x,y,r,0,7); iX.fill(); iX.stroke(); iX.restore() };
   if(u<.3){ const q=u/.3; fing(W*.75, lerp(H-30, H*.55, E(q)), Math.sin(q*Math.PI), 34) }
-  if(u>.64 && u<.82){ const q=(u-.64)/.18; fing(W/2, cy, Math.sin(q*Math.PI), lerp(40,30,Math.sin(q*Math.PI))) }
+  if(u>.66 && u<.84){ const q=(u-.66)/.18; fing(W/2, cy, Math.sin(q*Math.PI), lerp(40,30,Math.sin(q*Math.PI))) }
 };
 const quadT = (el, w, h, q) => {
   const [x0,y0]=q[0],[x1,y1]=q[1],[x2,y2]=q[2],[x3,y3]=q[3];
@@ -1495,6 +1493,10 @@ const pickStep = () => {
   const ac = mob ? a.top+40 : a.top+a.height/2, bc = mob ? b.top+40 : b.top+b.height/2;
   const o = ease(clamp((ac - line)/(ac - bc) * 1.35 - .15));
   openTgt = RM ? (o>.5?1:0) : o;
+  const cen = st => { const r=st.getBoundingClientRect(); return mob ? r.top+40 : r.top+r.height/2 };
+  scrub=null;
+  for(let i=1;i<steps.length-1;i++){ const c1=cen(steps[i]), c2=cen(steps[i+1]); const g=(c1-line)/(c1-c2); const u=clamp((g-.22)/.56);
+    if(u>0 && u<1){ scrub={from:steps[i].dataset.s, to:steps[i+1].dataset.s, u}; break } }
   setStep(best ? best.dataset.s : 'a');
   if(duo3) duo3.set(VIEW(openTgt));
 };
