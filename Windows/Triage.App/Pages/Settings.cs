@@ -257,6 +257,7 @@ public sealed class SettingsPage : PageBase
                      : netCategory == null ? "Checking this network…" : $"This network is {netCategory}. If your iPhone still can't connect, open the ports again.",
             Ui.Btn(isPublic ? "Fix it" : "Open the ports", LetIn, primary: isPublic, small: true)));
         v.Children.Add(Group("Remote access", rows.ToArray()));
+        v.Children.Add(AiAlertsGroup());
 
         var devices = r.Devices.Select(d =>
         {
@@ -274,6 +275,93 @@ public sealed class SettingsPage : PageBase
     }
 
     string? netCategory; bool checkingNet;
+
+    // MARK: AI alerts
+
+    static string CmdDir => System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Triage", "bin");
+    static string CmdFile => System.IO.Path.Combine(CmdDir, "triage.cmd");
+    static string Exe => Environment.ProcessPath ?? @"C:\Program Files\Triage\Triage.exe";
+    string? aiSaid;
+
+    UIElement AiAlertsGroup()
+    {
+        var installed = System.IO.File.Exists(CmdFile);
+        var exe = Exe.Replace('\\', '/');
+        var hook = "{\n  \"hooks\": {\n    \"Notification\": [\n      {\n        \"matcher\": \"permission_prompt|idle_prompt|elicitation_dialog\",\n" +
+                   "        \"hooks\": [\n          { \"type\": \"command\", \"command\": \"\\\"" + exe + "\\\" notify --from \\\"Claude Code\\\"\" }\n        ]\n      }\n    ]\n  }\n}";
+        var rows = new List<UIElement>
+        {
+            Row("When your AI needs you, your iPhone says so",
+                "Leave an AI agent working on this PC. When it gets stuck at a sign-in, a payment or an Allow button, it runs one command and your iPhone shows an alert. Tap it to see this PC's screen.", null),
+            Row("The triage command", installed ? $"Installed in {Platform.Tilde(CmdDir)} and added to your PATH. Open a new terminal to use it."
+                    : "Adds triage to your PATH (just for you, no admin needed).",
+                installed ? Ui.Btn("Remove", () => { aiSaid = UninstallCommand(); Render(); }, small: true)
+                          : Ui.Btn("Install command", () => { aiSaid = InstallCommand(); Render(); }, primary: true, small: true)),
+        };
+        if (aiSaid != null) rows.Add(Row(aiSaid, null, null));
+        rows.Add(CommandBox("Send an alert", (installed ? "triage" : $"\"{Exe}\"") + " notify \"Waiting at a sign-in\""));
+        rows.Add(CommandBox("Claude Code: add this to %USERPROFILE%\\.claude\\settings.json", hook));
+        rows.Add(CommandBox("Any other agent: put this line in its instructions (CLAUDE.md, AGENTS.md, custom instructions)",
+            $"When you need me (a password, a payment, an Allow button, a question), run: \"{exe}\" notify \"<what you need>\""));
+        var cloudHint = CloudKitWeb.Shared.HasToken ? "With Triage closed on the iPhone, alerts go through your iCloud."
+            : "Arrives while Triage is open on your iPhone. To reach it when it's closed, sign in to iCloud above.";
+        rows.Add(Row("Try it", AiAlerts.Shared.Last ?? cloudHint, Ui.Btn("Send a test", async () => { await AiAlerts.Shared.SendTest(); Render(); }, small: true)));
+        return Group("AI alerts", rows.ToArray());
+    }
+
+    UIElement CommandBox(string title, string text)
+    {
+        var code = new TextBox
+        {
+            Text = text, IsReadOnly = true, TextWrapping = TextWrapping.Wrap, BorderThickness = new Thickness(0), Background = Look.Faint, Foreground = Look.Text,
+            FontFamily = new FontFamily("Consolas"), FontSize = 11.5, Padding = new Thickness(8, 6, 8, 6), Margin = new Thickness(0, 6, 0, 0),
+        };
+        var copy = Ui.Btn("Copy", () => { try { Clipboard.SetText(text); Shell.Toast("Copied"); } catch { } }, small: true);
+        return Ui.V(0, Ui.Row(Ui.T(title, 12, color: Look.Secondary, wrap: true), copy), code).Also(x => x.Margin = new Thickness(0, 6, 0, 6));
+    }
+
+    /// A tiny triage.cmd that runs this Triage.exe (cmd waits for it, so exit codes and output come back), in a folder
+    /// added to this user's PATH. No admin rights, nothing outside your own profile.
+    static string InstallCommand()
+    {
+        try
+        {
+            System.IO.Directory.CreateDirectory(CmdDir);
+            System.IO.File.WriteAllText(CmdFile, $"@echo off\r\n\"{Exe}\" notify %*\r\nexit /b %ERRORLEVEL%\r\n");
+            using var env = Registry.CurrentUser.CreateSubKey("Environment");
+            var path = env.GetValue("Path", "", RegistryValueOptions.DoNotExpandEnvironmentNames) as string ?? "";
+            var parts = path.Split(';', StringSplitOptions.RemoveEmptyEntries).ToList();
+            if (!parts.Any(p => string.Equals(p.TrimEnd('\\'), CmdDir, StringComparison.OrdinalIgnoreCase)))
+            {
+                parts.Add(CmdDir);
+                env.SetValue("Path", string.Join(";", parts), RegistryValueKind.ExpandString);
+                BroadcastEnvironment();
+            }
+            return "Installed. Open a new terminal and type: triage notify \"hello\"";
+        }
+        catch (Exception e) { return "Couldn't install the command: " + e.Message; }
+    }
+
+    static string UninstallCommand()
+    {
+        try
+        {
+            if (System.IO.File.Exists(CmdFile)) System.IO.File.Delete(CmdFile);
+            using var env = Registry.CurrentUser.CreateSubKey("Environment");
+            var path = env.GetValue("Path", "", RegistryValueOptions.DoNotExpandEnvironmentNames) as string ?? "";
+            var parts = path.Split(';', StringSplitOptions.RemoveEmptyEntries).Where(p => !string.Equals(p.TrimEnd('\\'), CmdDir, StringComparison.OrdinalIgnoreCase)).ToList();
+            env.SetValue("Path", string.Join(";", parts), RegistryValueKind.ExpandString);
+            BroadcastEnvironment();
+            return "Removed.";
+        }
+        catch (Exception e) { return "Couldn't remove it: " + e.Message; }
+    }
+
+    [System.Runtime.InteropServices.DllImport("user32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+    static extern IntPtr SendMessageTimeout(IntPtr hWnd, uint msg, IntPtr wParam, string lParam, uint flags, uint timeout, out IntPtr result);
+
+    /// New terminals pick up the PATH change without signing out.
+    static void BroadcastEnvironment() => SendMessageTimeout((IntPtr)0xffff, 0x001A, IntPtr.Zero, "Environment", 0x0002, 2000, out _);
 
     /// Mark the network Private and add the firewall rules, in one elevated step (Windows shows its own permission prompt).
     void LetIn()

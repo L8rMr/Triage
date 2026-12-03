@@ -18,9 +18,19 @@ public static class Program
 {
     const string PipeName = "Triage.App.Show";
 
+    [DllImport("kernel32.dll")] static extern bool AttachConsole(int pid);
+
     [STAThread]
     public static int Main(string[] args)
     {
+        // `triage notify "…"`: an AI agent asking for you. Runs, hands the message to the running Triage, and exits.
+        if (args.Length > 0 && args[0].Equals("notify", StringComparison.OrdinalIgnoreCase))
+        {
+            AttachConsole(-1);           // print into the terminal it was typed in (a GUI app has none of its own)
+            return AiAlerts.Cli(args[1..],
+                () => System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath!, "--background") { UseShellExecute = true }),
+                Console.Out, Console.Error, () => Console.IsInputRedirected ? Console.In.ReadToEnd() : null);
+        }
         // one Triage per user: a second launch just brings the first one forward
         using var mutex = new Mutex(true, @"Local\Triage.App.Single", out var first);
         if (!first)
@@ -77,6 +87,7 @@ public sealed class TriageApplication : Application
         ClipboardStore.Shared.Start();
         RuleStore.Shared.Start();
         RemoteServer.Shared.Start();
+        AiAlerts.Shared.Start();      // `triage notify …` from AI agents → the iPhone
         if (ShotsDir == null) Updater.Shared.Start();      // never self-update while CI is taking screenshots
         Hotkeys.Install();
         RemoteServer.Shared.PairingChanged += p => Dispatcher.BeginInvoke(() => ShowPairing(p));

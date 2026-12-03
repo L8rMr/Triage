@@ -79,6 +79,41 @@ async Task<Phone> Connect()
         Console.WriteLine($"{(ok ? "ok  " : "FAIL")} {op}: {note}");
         if (!ok && op != "displays") failures++;
     }
+    // "Your AI needs you": `triage notify` → the named pipe → the app → this phone, sealed
+    if (OperatingSystem.IsWindows())
+    {
+        id++;
+        await p.Call(id, "subscribe", new() { ["vitals"] = true });
+        await p.ReadReply(id);
+        AiAlerts.Shared.Start();
+        await Task.Delay(500);
+        async Task<JsonObject?> NextAlert(string text)
+        {
+            var until = DateTime.UtcNow.AddSeconds(20);
+            while (DateTime.UtcNow < until)
+            {
+                var o = await p.ReadSealed();
+                if (o?["t"]?.ToString() == "alert" && o["body"]?["message"]?.ToString() == text) return o;
+            }
+            return null;
+        }
+        var asked = Task.Run(() => AiAlerts.Ask(new JsonObject { ["message"] = "Smoke test: waiting at a sign-in", ["from"] = "Smoke" }));
+        var alert = await NextAlert("Smoke test: waiting at a sign-in");
+        var answer = await asked;
+        Console.WriteLine($"ai alert: pipe said {answer?.ToJsonString()} · phone got \"{alert?["body"]?["title"]}\" from {alert?["body"]?["computer"]}");
+        if (answer?["via"]?.ToString() != "link" || alert == null) { Console.WriteLine("FAIL: ai alert over the link"); failures++; }
+        // a Claude Code Notification hook hands its JSON on stdin
+        var hookText = "Claude needs your permission to use Bash";
+        var cli = Task.Run(() => AiAlerts.Cli(new[] { "--from", "Claude Code" }, () => { }, Console.Out, Console.Error,
+            () => "{\"session_id\":\"x\",\"hook_event_name\":\"Notification\",\"message\":\"" + hookText + "\"}"));
+        var hooked = await NextAlert(hookText);
+        var exit = await cli;
+        Console.WriteLine($"ai alert from hook JSON: exit {exit}, title \"{hooked?["body"]?["title"]}\"");
+        if (exit != 0 || hooked?["body"]?["title"]?.ToString() != "Claude Code needs you") { Console.WriteLine("FAIL: ai alert from hook JSON"); failures++; }
+        // the same message again within a minute is refused (an agent stuck in a loop)
+        var again = AiAlerts.Ask(new JsonObject { ["message"] = hookText });
+        if (again?["ok"]?.GetValue<bool>() != false) { Console.WriteLine("FAIL: repeat alert not refused"); failures++; }
+    }
     var made = Path.Combine(Platform.Home, "triage-smoke-folder");
     if (Directory.Exists(made)) Directory.Delete(made);
     p.Close();

@@ -29,7 +29,7 @@ public static partial class RemoteApi
 
     public static string[] AllOps => allOps ??= new[]
     {
-        "vitals", "info", "apps", "list", "search", "keepAwake", "rename", "glance", "space", "clips", "thumb", "fetch", "favorites", "setTheme",
+        "vitals", "info", "apps", "list", "search", "keepAwake", "rename", "glance", "space", "clips", "thumb", "fetch", "favorites", "setTheme", "aiAlerts",
     }.Concat(ToolReadOps).ToArray();
 
     public static D Hello(RemoteMode mode)

@@ -16,6 +16,8 @@ public sealed class Session
     public volatile bool Subscribed;
     public volatile bool ClipSync;
     public bool Framed => Link.Framed;
+    /// The handshake is done: sealed messages can go out.
+    public bool Ready => key != null && !closed;
 
     readonly EphemeralKey eph = new();
     byte[]? clientPub;

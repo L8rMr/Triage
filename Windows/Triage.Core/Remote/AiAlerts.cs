@@ -1,0 +1,276 @@
+using System.IO.Pipes;
+using System.Security.AccessControl;
+using System.Security.Principal;
+using System.Text;
+using System.Text.Json.Nodes;
+using Triage.Cloud;
+
+namespace Triage.Remote;
+
+/// "Your AI needs you". An AI agent (Claude Code, ChatGPT, Cursor, any script) runs `triage notify "Waiting at a sign-in"`
+/// when it needs a person. The command hands the message to the running app over a named pipe that only this Windows user
+/// can open (network clients are refused), and the app sends it to the paired iPhone: over the encrypted link when the
+/// phone app is open, otherwise as a tiny record in the user's private iCloud database that the phone is subscribed to,
+/// so Apple's own push wakes it. That second way needs this PC signed in to iCloud (Settings › iPhone). No server of ours.
+public sealed class AiAlerts
+{
+    public static readonly AiAlerts Shared = new();
+    public string? Last { get; private set; }
+    public event Action? Changed;
+    readonly List<(DateTime at, string msg)> recent = new();
+    readonly object gate = new();
+    bool started;
+    Timer? sweeper;
+
+    /// Per Windows user: two people signed in to the same PC each get their own.
+    public static string PipeName => "Triage.AI." + (OperatingSystem.IsWindows() ? WindowsIdentity.GetCurrent().User?.Value ?? Environment.UserName : Environment.UserName);
+
+    public void Start()
+    {
+        if (started || !OperatingSystem.IsWindows()) return;
+        started = true;
+        _ = Task.Run(Loop);
+        sweeper = new Timer(async _ => await Sweep(), null, TimeSpan.FromSeconds(30), TimeSpan.FromMinutes(2));
+    }
+
+    // MARK: The local door (this user only)
+
+    NamedPipeServerStream Open()
+    {
+        var me = WindowsIdentity.GetCurrent().User!;
+        var sec = new PipeSecurity();
+        sec.SetOwner(me);
+        sec.AddAccessRule(new PipeAccessRule(me, PipeAccessRights.ReadWrite | PipeAccessRights.CreateNewInstance, AccessControlType.Allow));
+        // nobody coming in over the network, not even this same account
+        sec.AddAccessRule(new PipeAccessRule(new SecurityIdentifier(WellKnownSidType.NetworkSid, null), PipeAccessRights.FullControl, AccessControlType.Deny));
+        return NamedPipeServerStreamAcl.Create(PipeName, PipeDirection.InOut, NamedPipeServerStream.MaxAllowedServerInstances,
+            PipeTransmissionMode.Byte, PipeOptions.Asynchronous, 4096, 4096, sec);
+    }
+
+    async Task Loop()
+    {
+        while (true)
+        {
+            NamedPipeServerStream s;
+            try { s = Open(); await s.WaitForConnectionAsync(); }
+            catch { await Task.Delay(2000); continue; }
+            _ = Task.Run(() => Serve(s));
+        }
+    }
+
+    async Task Serve(NamedPipeServerStream s)
+    {
+        using (s)
+        {
+            try
+            {
+                using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+                var ms = new MemoryStream();
+                var buf = new byte[4096];
+                while (ms.Length < 16_384)
+                {
+                    var n = await s.ReadAsync(buf, cts.Token);
+                    if (n <= 0) break;
+                    ms.Write(buf, 0, n);
+                    if (Array.IndexOf(buf, (byte)'\n', 0, n) >= 0) break;
+                }
+                var o = JsonNode.Parse(Encoding.UTF8.GetString(ms.ToArray())) as JsonObject;
+                var answer = o == null ? Fail("Triage didn't understand that")
+                    : await Handle(o["message"]?.ToString() ?? "", o["title"]?.ToString(), o["from"]?.ToString());
+                var bytes = Encoding.UTF8.GetBytes(answer.ToJsonString() + "\n");
+                await s.WriteAsync(bytes);
+                await s.FlushAsync();
+                try { s.WaitForPipeDrain(); } catch { }
+            }
+            catch { }
+        }
+    }
+
+    static JsonObject Fail(string why) => new() { ["ok"] = false, ["error"] = why };
+
+    public static string Clip(string s, int n)
+    {
+        var t = s.Trim().Replace("\r", " ").Replace("\n", " ");
+        return t.Length > n ? t[..(n - 1)] + "…" : t;
+    }
+
+    async Task<JsonObject> Handle(string message, string? title, string? from)
+    {
+        var msg = Clip(message, 240);
+        if (msg.Length == 0) return Fail("Nothing to send: add a message");
+        from = string.IsNullOrWhiteSpace(from) ? null : Clip(from, 40);
+        var t = Clip(string.IsNullOrWhiteSpace(title) ? $"{from ?? "Your AI"} needs you" : title, 80);
+        // an agent stuck in a loop shouldn't buzz the phone forever
+        lock (gate)
+        {
+            var now = DateTime.UtcNow;
+            recent.RemoveAll(r => (now - r.at).TotalMinutes >= 10);
+            if (recent.Any(r => r.msg == msg && (now - r.at).TotalSeconds < 60)) return Fail("Already sent that a moment ago");
+            if (recent.Count >= 20) return Fail("Too many alerts in 10 minutes: try again later");
+            recent.Add((now, msg));
+        }
+        return await Send(t, msg);
+    }
+
+    // MARK: Delivery
+
+    /// Over the link to every phone that's open right now; otherwise through iCloud.
+    public async Task<JsonObject> Send(string title, string message)
+    {
+        var id = "alert-" + Guid.NewGuid().ToString().ToUpperInvariant();
+        var body = new D
+        {
+            ["id"] = id, ["title"] = title, ["message"] = message, ["computer"] = RemoteServer.ComputerName,
+            ["macID"] = RemoteServer.MacID, ["os"] = "windows", ["at"] = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() / 1000.0,
+        };
+        if (RemoteServer.Shared.PushAlert(body) > 0)
+        {
+            Note("Sent to your iPhone: " + message);
+            RemoteServer.Shared.Record("AI alert", message);
+            return new JsonObject { ["ok"] = true, ["via"] = "link", ["note"] = "Sent to your iPhone" };
+        }
+        var ck = CloudKitWeb.Shared;
+        if (!ck.Configured || !ck.HasToken)
+        {
+            var why = !ck.Configured ? "No iPhone is connected, and this build can't reach iCloud"
+                : "No iPhone is connected. To reach it while Triage is closed on the phone, sign in to iCloud in Settings › iPhone";
+            Note("Not sent: " + why);
+            return Fail(why);
+        }
+        try
+        {
+            await ck.Save(id, "TriageAlert", new JsonObject
+            {
+                ["macID"] = F(RemoteServer.MacID), ["computer"] = F(RemoteServer.ComputerName), ["os"] = F("windows"),
+                ["title"] = F(title), ["message"] = F(message), ["at"] = F(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()),
+            });
+            Remember(id);
+            Note("Sent through iCloud: " + message);
+            RemoteServer.Shared.Record("AI alert", message + " (through iCloud)");
+            return new JsonObject { ["ok"] = true, ["via"] = "icloud", ["note"] = "Sent to your iPhone through iCloud" };
+        }
+        catch (Exception e)
+        {
+            Note("Not sent: iCloud didn't take it: " + e.Message);
+            return Fail("iCloud didn't take it: " + e.Message);
+        }
+    }
+
+    public Task<JsonObject> SendTest() => Send("Test from Triage", "This is what it looks like when your AI needs you.");
+
+    static JsonObject F(object v) => new() { ["value"] = v switch { string s => s, long l => l, _ => JsonValue.Create(v.ToString()) } };
+
+    void Note(string s) { Last = $"{s} · {DateTime.Now:h:mm tt}"; Changed?.Invoke(); }
+
+    // MARK: Tidying iCloud: alerts are deleted a few minutes after they were sent, read or not
+
+    void Remember(string id)
+    {
+        lock (gate)
+        {
+            var d = Store.Load<Dictionary<string, double>>("ai-alerts-sent.json") ?? new();
+            d[id] = Time.Now;
+            Store.Save("ai-alerts-sent.json", d);
+        }
+    }
+
+    async Task Sweep()
+    {
+        Dictionary<string, double> d;
+        lock (gate) d = Store.Load<Dictionary<string, double>>("ai-alerts-sent.json") ?? new();
+        var old = d.Where(x => Time.Now - x.Value > 15 * 60).Select(x => x.Key).ToList();
+        if (old.Count == 0 || !CloudKitWeb.Shared.HasToken) return;
+        try { await CloudKitWeb.Shared.Delete(old); } catch { return; }
+        lock (gate)
+        {
+            var now = Store.Load<Dictionary<string, double>>("ai-alerts-sent.json") ?? new();
+            foreach (var k in old) now.Remove(k);
+            Store.Save("ai-alerts-sent.json", now);
+        }
+    }
+
+    // MARK: The command line side (Triage.exe notify …)
+
+    public const string Usage = "triage notify \"message\" [--title \"Title\"] [--from \"Claude Code\"]\n" +
+        "  Sends the message to your paired iPhone. Tapping it opens this PC's screen in Triage.\n" +
+        "  With no message, reads it from standard input (plain text, or a hook's JSON with a \"message\" field).";
+
+    /// Runs `notify`: returns the process exit code. `launch` starts Triage when it isn't running.
+    public static int Cli(string[] a, Action launch, TextWriter output, TextWriter error, Func<string?> readStdin)
+    {
+        string? title = null, from = null;
+        var words = new List<string>();
+        for (var i = 0; i < a.Length; i++)
+        {
+            switch (a[i])
+            {
+                case "--title" or "-t": if (++i < a.Length) title = a[i]; break;
+                case "--from" or "-f": if (++i < a.Length) from = a[i]; break;
+                case "--help" or "-h" or "/?": output.WriteLine(Usage); return 0;
+                default: words.Add(a[i]); break;
+            }
+        }
+        var message = string.Join(" ", words);
+        if (message.Length == 0 || message == "-")
+        {
+            var input = readStdin() ?? "";
+            try
+            {
+                if (JsonNode.Parse(input) is JsonObject o)
+                {
+                    message = o["message"]?.ToString() ?? "";
+                    if (title == null && o["title"]?.ToString() is { Length: > 0 } t) title = t;
+                }
+                else message = input;
+            }
+            catch { message = input; }
+        }
+        message = message.Trim();
+        if (message.Length == 0) { error.WriteLine(Usage); return 64; }
+        var req = new JsonObject { ["message"] = message };
+        if (title != null) req["title"] = title;
+        if (from != null) req["from"] = from;
+
+        var answer = Ask(req);
+        if (answer == null)
+        {
+            // Triage isn't running: start it in the tray and try again for a few seconds
+            try { launch(); } catch { }
+            for (var i = 0; i < 30 && answer == null; i++) { Thread.Sleep(500); answer = Ask(req); }
+        }
+        if (answer == null) { error.WriteLine("triage: Triage isn't running. Open it and try again."); return 69; }
+        if (answer["ok"]?.GetValue<bool>() == true) { output.WriteLine(answer["note"]?.ToString() ?? "Sent"); return 0; }
+        error.WriteLine("triage: " + (answer["error"]?.ToString() ?? "Not sent"));
+        return 75;
+    }
+
+    /// One round trip over the app's pipe. null when nobody's listening.
+    public static JsonObject? Ask(JsonObject req)
+    {
+        try
+        {
+            // CurrentUserOnly: only talk to a pipe this same user created (no impostor listening in)
+            using var c = new NamedPipeClientStream(".", PipeName, PipeDirection.InOut, PipeOptions.CurrentUserOnly);
+            c.Connect(800);
+            var bytes = Encoding.UTF8.GetBytes(req.ToJsonString() + "\n");
+            c.Write(bytes);
+            c.Flush();
+            var ms = new MemoryStream();
+            var buf = new byte[4096];
+            var task = Task.Run(() =>
+            {
+                int n;
+                while ((n = c.Read(buf, 0, buf.Length)) > 0)
+                {
+                    ms.Write(buf, 0, n);
+                    if (Array.IndexOf(buf, (byte)'\n', 0, n) >= 0) break;
+                }
+            });
+            if (!task.Wait(TimeSpan.FromSeconds(20))) return Fail("Triage didn't answer in time");
+            return JsonNode.Parse(Encoding.UTF8.GetString(ms.ToArray())) as JsonObject ?? Fail("Triage didn't answer");
+        }
+        catch (TimeoutException) { return null; }
+        catch (IOException) { return null; }
+        catch (UnauthorizedAccessException) { return Fail("That pipe belongs to someone else"); }
+    }
+}

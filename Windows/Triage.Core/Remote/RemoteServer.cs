@@ -382,6 +382,15 @@ public sealed class RemoteServer
         foreach (var s in sessions.Values.Where(x => x.Subscribed)) s.Push("vitals", v);
     }
 
+    /// "Your AI needs you": hand the alert to every phone that's connected right now. Answers how many got it.
+    public int PushAlert(D body)
+    {
+        if (!Listening) return 0;
+        var live = sessions.Values.Where(s => s.Ready && s.Subscribed).ToList();
+        foreach (var s in live) s.Push("alert", body);
+        return live.Count;
+    }
+
     public void SubscriptionChanged() => Watching = sessions.Values.Any(s => s.Subscribed);
 
     void Each(Action<Session> f) { foreach (var s in sessions.Values) f(s); }

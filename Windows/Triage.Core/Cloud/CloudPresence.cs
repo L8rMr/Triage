@@ -201,6 +201,16 @@ public sealed class CloudKitWeb
             throw new RemoteError(r["reason"]?.ToString() ?? r["serverErrorCode"]!.ToString());
     }
 
+    public async Task Delete(IEnumerable<string> recordNames)
+    {
+        var ops = new JsonArray(recordNames.Select(n => (JsonNode)new JsonObject
+        {
+            ["operationType"] = "forceDelete", ["record"] = new JsonObject { ["recordName"] = n },
+        }).ToArray());
+        if (ops.Count == 0) return;
+        await Post("records/modify", new JsonObject { ["operations"] = ops, ["zoneID"] = new JsonObject { ["zoneName"] = "Triage" } });
+    }
+
     public async Task<JsonObject?> Lookup(string recordName)
     {
         var o = await Post("records/lookup", new JsonObject
