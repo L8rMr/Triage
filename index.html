@@ -720,6 +720,108 @@ html.wgn .hsg{grid-template-columns:364px}
 .hsdock{display:flex;justify-content:space-between;margin-top:18px;font:500 11px var(--mono);color:var(--mut)}
 @media(max-width:900px){.wgx{grid-template-columns:minmax(0,1fr);grid-template-rows:none}.wgx>*{grid-column:1!important;grid-row:auto!important}.wgx>.hsw{margin-top:22px;order:1}.wgx>.wgpick{order:2}.wgx>.wgnote{order:3}.wgpick{justify-content:center}.wgnote{text-align:center}}
 @media(max-width:700px){.hsw{padding:12px;border-radius:22px;margin:0 calc(-.5*var(--pad))}.hsdock{margin-top:10px}}
+/* AI section: one pinned story. The page holds while the scroll plays it; the phone shows what the computers really show */
+.agpin{position:relative;height:calc(var(--sv,1vh)*100 + 2800px);margin-top:26px}
+.agstage{position:sticky;top:60px;height:calc(var(--sv,1vh)*100 - 60px);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:clamp(20px,4vw,60px);align-items:center;padding:14px 0}
+.agwins{display:grid;gap:14px;align-content:center;min-width:0}
+.agwins .agb{min-height:0;padding:10px 12px}
+.msg code{display:block;margin-top:6px;font:500 11px var(--mono);color:#f5b451cc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.agphone{--ph:min(660px,calc(var(--sv,1vh)*100 - 100px));height:var(--ph);width:calc(var(--ph)*.462);border-radius:calc(var(--ph)*.078);background:#050607;padding:calc(var(--ph)*.013);box-shadow:inset 0 0 0 1.5px #b9b4ac,inset 0 0 0 3px #3a3834,0 40px 80px -30px #000;flex:none}
+.aqip{position:relative;height:100%;border-radius:calc(var(--ph)*.066);background:#000;overflow:hidden;container-type:inline-size;color:#fff;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;isolation:isolate}
+.aqist{position:absolute;left:0;right:0;top:0;height:12cqw;display:flex;align-items:center;padding:0 7cqw;z-index:6}
+.aqist b{font:600 4.4cqw/1 inherit}
+.aqist .aqisl{position:absolute;left:50%;top:2.8cqw;width:30cqw;height:8.6cqw;border-radius:99px;background:#000;transform:translateX(-50%)}
+.aqist .aqico{margin-left:auto;display:flex;gap:1.6cqw;align-items:center}.aqist .aqico svg{height:3.4cqw;color:#fff}
+.aqstrip{position:absolute;top:13.5cqw;left:0;right:0;display:flex;gap:2.4cqw;padding:0 3.5cqw;z-index:3}
+.aqchip{display:flex;align-items:center;gap:1.6cqw;padding:1.8cqw 2.8cqw;border-radius:99px;background:#ffffff14;font-size:3.7cqw;white-space:nowrap;position:relative;transition:background .3s,box-shadow .3s}
+.aqchip svg{width:3.8cqw;height:3.8cqw;flex:none}
+.aqchip canvas{width:9cqw;height:3.6cqw}
+.aqchip.on{background:#3ddc9738;box-shadow:inset 0 0 0 1px #3ddc97b3;font-weight:600}
+.aqchip .aqneed{position:absolute;top:.4cqw;right:.4cqw;width:2.4cqw;height:2.4cqw;border-radius:50%;background:var(--amb);opacity:0;animation:hb 1s infinite}
+.aqrview{position:absolute;top:25cqw;bottom:27cqw;left:0;right:0;overflow:hidden;background:#000}
+.aqcs{position:absolute;left:0;top:0;width:100cqw;aspect-ratio:16/10;transform-origin:0 0;container-type:inline-size;overflow:hidden;border-radius:1cqw;will-change:transform}
+.aqcs>div{position:absolute;inset:0}
+.aqrbar{position:absolute;left:3cqw;right:3cqw;bottom:8cqw;display:grid;grid-template-columns:repeat(5,1fr);gap:1.6cqw;z-index:2}
+.aqrbar span{display:grid;justify-items:center;gap:.8cqw;padding:2cqw 0 1.6cqw;border-radius:3cqw;background:#ffffff14;font-size:2.7cqw;color:#e8eaec;transition:background .2s}
+.aqrbar span.aqdn{background:#3ddc9755}
+.aqrbar svg{width:5.2cqw;height:3.8cqw}
+.aqhm{position:absolute;left:50%;bottom:2cqw;width:34cqw;height:1.3cqw;border-radius:9px;background:#fff;transform:translateX(-50%);z-index:9}
+.aqikb{position:absolute;left:0;right:0;bottom:0;height:72cqw;background:#2c2c2e;padding:2.4cqw 1cqw 10cqw;display:grid;gap:2.6cqw;align-content:start;transform:translateY(100%);z-index:5}
+.aqkr{display:flex;justify-content:center;gap:1.4cqw}
+.aqkr i{flex:0 0 8.4cqw;height:10.6cqw;border-radius:1.4cqw;background:#5c5c60;display:grid;place-items:center;font:400 4.6cqw/1 inherit;font-style:normal;color:#fff;box-shadow:0 .4cqw 0 #0008;transition:background .08s,transform .08s}
+.aqkr i.aqw2{flex:0 0 18cqw;font-size:3.6cqw;background:#3a3a3c}.aqkr i.aqsp{flex:0 0 50cqw;font-size:3.6cqw}
+.aqkr i.aqdn{background:#a5a5aa;transform:translateY(-.6cqw)}
+.aqban{position:absolute;left:2.6cqw;right:2.6cqw;top:2.6cqw;z-index:8;display:grid;grid-template-columns:9cqw 1fr;gap:3cqw;align-items:start;padding:3.2cqw;border-radius:6cqw;background:rgba(44,44,48,.94);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);transform:translateY(-140%);box-shadow:0 3cqw 8cqw -2cqw #000c}
+.aqban img{width:9cqw;height:9cqw;border-radius:2.2cqw}
+.aqban small{display:flex;font-size:2.9cqw;color:#ffffffa0;letter-spacing:.04em}.aqban small em{margin-left:auto;font-style:normal}
+.aqban b{display:block;font-size:3.9cqw;margin-top:.6cqw}.aqban span{display:block;font-size:3.5cqw;font-weight:600;color:#ffffffd0}.aqban p{margin:.4cqw 0 0;font-size:3.5cqw;color:#ffffffd0}
+.aqfg{position:absolute;left:0;top:0;width:10cqw;height:10cqw;margin:-5cqw 0 0 -5cqw;border-radius:50%;background:#ffffff4a;box-shadow:0 0 0 .5cqw #ffffffb0,0 1cqw 3cqw #0008;opacity:0;z-index:10;pointer-events:none}
+/* Studio Mac's screen: Finder tidying Downloads */
+.aqmac{background:radial-gradient(120% 120% at 20% 0%,#5b3fa8 0%,#2b2f7a 40%,#141a3a 75%,#0c1020 100%);font-family:-apple-system,system-ui,sans-serif}
+.aqmbar{height:3.4cqw;display:flex;align-items:center;gap:2.4cqw;padding:0 2cqw;background:#ffffff26;font-size:1.9cqw;color:#fff}
+.aqmbar b:first-child{width:1.6cqw;height:1.9cqw;border-radius:40% 40% 45% 45%;background:#fff}.aqmbar em{margin-left:auto;font-style:normal}
+.aqfwin{position:absolute;left:7%;top:9%;width:86%;height:80%;background:#1f1f22;border-radius:1.4cqw;box-shadow:0 2cqw 5cqw #000a,inset 0 0 0 .15cqw #ffffff22;overflow:hidden}
+.aqftb{height:5cqw;display:flex;align-items:center;gap:.9cqw;padding:0 1.8cqw;background:#2a2a2d;border-bottom:.15cqw solid #000}
+.aqftb i{width:1.3cqw;height:1.3cqw;border-radius:50%;background:#ff5f57}.aqftb i:nth-child(2){background:#febc2e}.aqftb i:nth-child(3){background:#28c840}
+.aqftb b{margin-left:2cqw;font-size:2.2cqw}.aqftb em{margin-left:auto;font-style:normal;font-size:1.8cqw;color:#ffffff80}
+.aqfside{position:absolute;left:0;top:5cqw;bottom:0;width:18%;background:#262629;padding:1.6cqw 1.2cqw;display:grid;gap:1cqw;align-content:start;font-size:1.8cqw;color:#ffffffb0}
+.aqfside small{font-size:1.4cqw;color:#ffffff60;font-weight:700}.aqfside .on{background:#ffffff1f;border-radius:.8cqw;padding:.3cqw .8cqw;margin:0 -.8cqw;color:#fff}
+.aqfmain,.aqflist{position:absolute;left:18%;right:0;top:5cqw;bottom:0}
+.aqfi{position:absolute;width:12%;display:grid;justify-items:center;gap:.5cqw;font-size:1.45cqw;color:#e6e6e6;text-align:center;line-height:1.2}
+.aqfi i{width:4.6cqw;height:5.6cqw;border-radius:.5cqw;background:#e9e9ec;position:relative;display:grid;place-items:end center;font:700 1.1cqw/1.6 var(--mono);font-style:normal;color:#fff}
+.aqfi i::after{content:attr(data-x);display:block;width:100%;text-align:center;border-radius:0 0 .5cqw .5cqw}
+.aqfi.tpdf i::after{background:#e5483d}.aqfi.timg i::after{background:#2f8be0}.aqfi.tdmg i::after{background:#7d7d83}.aqfi.tdoc i::after{background:#3b9e5a}
+.aqfi.aqfold i{width:6cqw;height:4.6cqw;background:linear-gradient(#6cc0ff,#3c97e8);border-radius:.5cqw .9cqw .5cqw .5cqw}
+.aqfi.aqfold i::after{content:none}
+.aqfi.aqfold i::before{content:"";position:absolute;left:0;top:-.7cqw;width:45%;height:1.2cqw;background:#5ab3f8;border-radius:.4cqw .4cqw 0 0}
+.aqfi span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.aqfi em{font-style:normal;color:#ffffff70;font-size:1.25cqw}
+.aqflist{padding:1.4cqw 2cqw;opacity:0;display:grid;align-content:start;gap:.2cqw;font-size:1.7cqw}
+.aqflist div{display:grid;grid-template-columns:3cqw 1fr auto;align-items:center;gap:1cqw;padding:.8cqw 1cqw;border-radius:.6cqw}
+.aqflist div:nth-child(odd){background:#ffffff08}
+.aqflist div i{width:2cqw;height:2.4cqw;border-radius:.3cqw;background:#e9e9ec;box-shadow:inset 0 -.7cqw 0 #e5483d}
+.aqflist div em{font-style:normal;color:#ffffff70}
+.aqflist div b{font-weight:400;transition:color .3s}.aqflist div b.new{color:#7fe3b4}
+/* Alen PC's screen: a browser at checkout on Windows */
+.aqwin{background:radial-gradient(70% 90% at 70% 70%,#2a6fdb 0%,#123a8c 45%,#081a40 100%);font-family:"Segoe UI",-apple-system,system-ui,sans-serif;opacity:0}
+.aqedge{position:absolute;left:3%;right:3%;top:3%;bottom:7.5cqw;background:#fff;border-radius:1cqw;overflow:hidden;color:#1b1b1b;box-shadow:0 2cqw 5cqw #0008}
+.aqetabs{height:4.2cqw;background:#e3e6ea;display:flex;align-items:end;padding:0 1.4cqw}
+.aqetab{display:flex;align-items:center;gap:.8cqw;background:#fff;border-radius:1cqw 1cqw 0 0;padding:.9cqw 2cqw;font-size:1.7cqw}
+.aqetab i{width:1.7cqw;height:1.7cqw;border-radius:.4cqw;background:#ff6a3d}
+.aqetabs em{margin-left:auto;align-self:center;font-style:normal;font-size:1.7cqw;color:#555;letter-spacing:.6cqw}
+.aqeaddr{height:4cqw;display:flex;align-items:center;padding:0 1.6cqw;border-bottom:.15cqw solid #e3e3e3}
+.aqeaddr span{flex:1;background:#f1f3f4;border-radius:2cqw;padding:.6cqw 1.6cqw;font-size:1.7cqw;color:#333}
+.aqepage{position:absolute;left:0;right:0;top:8.2cqw;bottom:0;background:#f6f7f9}
+.aqehd{display:flex;align-items:baseline;gap:2cqw;padding:1.6cqw 3cqw;background:#fff;border-bottom:.15cqw solid #e6e6e6}
+.aqehd b{font-size:2.8cqw;color:#ff5a1f;letter-spacing:-.02em}.aqehd span{font-size:1.6cqw;color:#666}
+.aqebody{display:grid;grid-template-columns:1fr 1fr;gap:2.6cqw;padding:2.4cqw 3cqw}
+.aqetrip{background:#fff;border-radius:1.2cqw;padding:2cqw;display:grid;gap:.8cqw;font-size:1.7cqw;color:#444;align-content:start;box-shadow:0 .2cqw .6cqw #0001}
+.aqetrip small{font-size:1.4cqw;color:#888;text-transform:uppercase;letter-spacing:.06em}.aqetrip b{font-size:2.1cqw;color:#111}.aqetrip strong{font-size:3.6cqw;color:#111;margin-top:.6cqw}
+.aqeform{background:#fff;border-radius:1.2cqw;padding:2cqw;display:grid;gap:.7cqw;align-content:start;box-shadow:0 .2cqw .6cqw #0001}
+.aqeform small{font-size:2cqw;font-weight:600;color:#111;margin-bottom:.4cqw}
+.aqeform label{font-size:1.5cqw;color:#555}
+.aqein{height:3.8cqw;border-radius:.6cqw;border:.18cqw solid #c9ccd1;background:#fff;display:flex;align-items:center;padding:0 1.2cqw;font:600 2cqw/1 var(--mono);letter-spacing:.3cqw;color:#111;transition:border-color .2s,box-shadow .2s}
+.aqein.focus{border-color:#0f6cbd;box-shadow:0 0 0 .4cqw #0f6cbd33}
+.aqein.focus::after{content:"";width:.2cqw;height:2.2cqw;background:#111;margin-left:.2cqw;animation:blink 1s steps(1) infinite}
+.aqenote{font-size:1.35cqw;color:#777}
+.aqepay{margin-top:.8cqw;height:4.4cqw;border-radius:.8cqw;background:#c9ccd1;color:#fff;display:grid;place-items:center;font-size:2cqw;font-weight:600;transition:background .3s,transform .1s}
+.aqepay.ready{background:#ff5a1f}.aqepay.aqdn{transform:scale(.95);filter:brightness(1.15)}
+.aqedone{position:absolute;inset:0;display:grid;place-content:center;gap:1cqw;text-align:center;background:#f6f7f9;opacity:0}
+.aqedone b{font-size:3.4cqw;color:#1a8f4e}.aqedone span{font-size:1.8cqw;color:#555}
+.aqwtask{position:absolute;left:0;right:0;bottom:0;height:5.6cqw;background:#1f2430ee;display:flex;align-items:center;justify-content:center;gap:1.6cqw}
+.aqwtask i{width:2.8cqw;height:2.8cqw;border-radius:.5cqw;background:#3b82f6}
+.aqwtask .aqst{background:conic-gradient(#3aa0ff 0 25%,#3aa0ff 0 50%,#3aa0ff 0 75%,#3aa0ff 0);clip-path:polygon(0 0,46% 0,46% 46%,54% 46%,54% 0,100% 0,100% 46%,54% 46%,54% 54%,100% 54%,100% 100%,54% 100%,54% 54%,46% 54%,46% 100%,0 100%,0 54%,46% 54%,46% 46%,0 46%)}
+.aqwtask .aqsr{background:#ffffff30;border-radius:50%}.aqwtask .aqed{background:linear-gradient(135deg,#35c1f1,#1f7ae0 60%,#3ad67a)}.aqwtask .aqex{background:#f7c843}
+.aqwtask em{position:absolute;right:2cqw;font-style:normal;font-size:1.5cqw;color:#fff}
+@keyframes blink{50%{opacity:0}}
+@media(max-width:860px){
+  .agpin{height:calc(var(--sv,1vh)*100 + 2600px)}
+  .agstage{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:10px;align-items:start;justify-items:center;padding:8px 0}
+  .agwins{grid-template-columns:1fr 1fr;gap:8px;width:100%}
+  .agwins .agb .msg:not(.last){display:none}.agwins .agb{padding:7px 8px}.agwins .agv{display:none}
+  .agwins .msg{font-size:12px;max-width:100%;padding:6px 8px}.agwins .agt{font-size:12.5px;padding:7px 9px;white-space:nowrap}.agwins .agt span{overflow:hidden;text-overflow:ellipsis;margin-left:3px}.agwins .agt em{flex:none}.agwins .agt i:nth-child(n){flex:none}.agwins .agt em{font-size:10.5px}.agwins .agt i{width:7px;height:7px}
+  .msg code{display:none}
+  .agphone{--ph:min(600px,calc(var(--sv,1vh)*100 - 60px - 150px))}
+}
 /* final */
 .final{text-align:center;padding-bottom:clamp(70px,10vw,130px)}
 .final h2{font-size:clamp(48px,9vw,120px)}
@@ -1367,45 +1469,50 @@ footer .brand{font-size:20px;color:var(--ink)}
 <section class="band" id="agents">
   <div class="wrap">
     <h2 class="ul">Let the AI drive. Keep the keys.</h2>
-    <p class="lede rv">Pair your Mac and your PC and leave an AI chat working on each. Check in from your phone, jump between them in one tap, and when one of them reaches a password, a payment or an "Allow" button, open its screen and do that part yourself. Then hand it back.</p>
-    <div class="ag" data-m="unfold" id="ag">
-      <div class="agc" id="agA">
-        <div class="agt"><i></i><i></i><i></i><span>Studio Mac</span><em id="agAs">AI working</em></div>
-        <div class="agb">
-          <div class="msg me">Sort my Downloads and rename the receipts by date.</div>
-          <div class="msg ai"><small>AI chat</small>Moved 212 files into folders. Renaming 48 receipts…<div class="agbar"><i id="agAbar"></i></div></div>
-          <div class="msg ai"><small>AI chat</small>Done. 48 receipts, oldest first. Nothing deleted.</div>
+    <p class="lede rv">Pair your Mac and your PC and leave an AI working on each. When one reaches a password, a payment or an "Allow" button, it pings your phone. Tap the alert, do that part yourself on its screen, then hand it back.</p>
+    <div class="agpin" id="agpin"><div class="agstage" id="agstage">
+      <div class="agwins">
+        <div class="agc" id="agA">
+          <div class="agt"><i></i><i></i><i></i><span>Studio Mac</span><em id="agAs">AI working</em></div>
+          <div class="agb">
+            <div class="msg me" data-k=".02">Sort my Downloads and rename the receipts by date.</div>
+            <div class="msg ai" data-k=".07" id="agAm"><small>AI chat</small><span id="agAt">Sorting 212 files into folders…</span><div class="agbar"><i id="agAbar"></i></div></div>
+            <div class="msg ai" data-k=".64"><small>AI chat</small>Done. 212 files in 4 folders, 48 receipts renamed, oldest first. Nothing deleted.</div>
+          </div>
+          <div class="agv"><span id="agAv">82 bpm · busy</span><canvas id="agAcv"></canvas></div>
         </div>
-        <div class="agv"><span id="agAv">82 bpm · busy</span><canvas id="agAcv"></canvas></div>
+        <div class="agc" id="agB">
+          <div class="agt"><i></i><i></i><i></i><span>Alen PC</span><em id="agBs">AI working</em></div>
+          <div class="agb">
+            <div class="msg me" data-k=".04">Find the cheapest nonstop to Miami on the 14th and book it.</div>
+            <div class="msg ai" data-k=".15"><small>AI chat</small>Found one: SkyFare, $142 nonstop, 8:05 AM. Opening checkout…</div>
+            <div class="msg ai warn" data-k=".29"><small>Waiting for you</small>Checkout wants your password and a code from your bank. Those are yours to type, so I've pinged your phone.<code>triage notify "Waiting at checkout"</code></div>
+            <div class="msg ai" data-k=".81"><small>AI chat</small>Thanks. Booked: confirmation SKY4X7Q, saved to Documents.</div>
+          </div>
+          <div class="agv"><span id="agBv">76 bpm · calm</span><canvas id="agBcv"></canvas></div>
+        </div>
       </div>
-      <div class="agph" aria-hidden="true"><div class="agps">
-        <div class="agn" id="agn"><b>DEN PC · NEEDS YOU</b>Your AI stopped at a sign-in. It's waiting for you.</div>
-        <div class="agsw"><span id="swMac" class="on">Studio Mac</span><span id="swPc">Alen PC</span></div>
-        <div class="agvital one"><div id="agv1"><b id="agv1b">82</b><span id="agv1s">Studio Mac · 82 bpm</span></div><div id="agv2" hidden><b id="agv2b">76</b><span>Alen PC</span></div></div>
-        <div class="agscr" id="agscr">
-          <span class="lbl" id="agscrl">Alen PC · screen</span>
-          <span class="aghint">The AI found the flight, then paused at checkout.</span>
-          <span class="site">SkyFare · Miami, Dec 14 · $142</span>
-          <span class="agl">Your password</span>
-          <div class="agin" id="agpw"></div>
-          <span class="agl">Code from your bank</span>
-          <div class="agin" id="agcode"></div>
-          <div class="agpay" id="agpay">Pay $142</div>
-          <div class="agok" id="agok">You did that part.<small>Handed back to the AI</small></div>
-        </div>
-        <div class="agkeys" id="agkeys"></div>
+      <div class="agphone" aria-label="The Triage iPhone app: an alert from Alen PC, its screen at checkout, the password and code typed from the phone" role="img"><div class="aqip" id="ip">
+        <div class="aqist"><b>9:41</b><i class="aqisl"></i><span class="aqico"><svg viewBox="0 0 18 12"><path d="M1 11h2V8H1zM5 11h2V6H5zM9 11h2V4H9zM13 11h2V1h-2z" fill="currentColor"/></svg><svg viewBox="0 0 26 12"><rect x=".5" y=".5" width="22" height="11" rx="3" fill="none" stroke="currentColor" opacity=".5"/><rect x="2" y="2" width="16" height="8" rx="1.6" fill="currentColor"/></svg></span></div>
+        <div class="aqstrip"><div class="aqchip on" id="chA"><svg viewBox="0 0 16 16"><path d="M3 5.5h10v6H3z" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M1 12.6h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span>Studio Mac</span><canvas id="chAcv"></canvas></div><div class="aqchip" id="chB"><svg viewBox="0 0 16 16"><rect x="2" y="2.5" width="12" height="8" rx="1" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M6 13.5h4M8 10.5v3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span>Alen PC</span><canvas id="chBcv"></canvas><i class="aqneed"></i></div></div>
+        <div class="aqrview" id="rview"><div class="aqcs" id="cs">
+          <div class="aqmac" id="scrMac"><div class="aqmbar"><b></b><b>Finder</b><span>File</span><span>Edit</span><span>View</span><span>Go</span><span>Window</span><em>Thu 9:41</em></div>
+            <div class="aqfwin"><div class="aqftb"><i></i><i></i><i></i><b id="fttl">Downloads</b><em id="fcount">212 items</em></div>
+              <div class="aqfside"><small>Favorites</small><span class="on">Downloads</span><span>Documents</span><span>Desktop</span><span>Applications</span></div>
+              <div class="aqfmain" id="fmain"></div><div class="aqflist" id="flist"></div></div></div>
+          <div class="aqwin" id="scrWin"><div class="aqedge"><div class="aqetabs"><span class="aqetab"><i></i>SkyFare · Checkout</span><em>— ▢ ✕</em></div><div class="aqeaddr"><span>🔒 skyfare.com/checkout</span></div>
+              <div class="aqepage"><div class="aqehd"><b>SkyFare</b><span>Secure checkout</span></div>
+                <div class="aqebody"><div class="aqetrip"><small>Your flight</small><b>New York (JFK) → Miami (MIA)</b><span>Sun, Dec 14 · 8:05 AM · Nonstop</span><span>1 adult · Economy</span><strong>$142</strong></div>
+                  <div class="aqeform" id="eform"><small>Sign in to pay</small><label>Password</label><div class="aqein" id="wpw"></div><label>Code from your bank</label><div class="aqein" id="wcode"></div><span class="aqenote">We texted a 6-digit code to your phone.</span><div class="aqepay" id="wpay">Pay $142</div></div></div>
+                <div class="aqedone" id="wdone"><b>✓ You're booked</b><span>Confirmation SKY4X7Q · sent to your email</span></div></div></div>
+            <div class="aqwtask"><i class="aqst"></i><i class="aqsr"></i><i class="aqed"></i><i class="aqex"></i><em>9:41 AM</em></div></div>
+        </div></div>
+        <div class="aqrbar" id="rbar"><span><svg viewBox="0 0 20 14"><rect x="1" y="1" width="18" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M4 5h2M8 5h2M12 5h2M5 9h10" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>Keyboard</span><span id="rbType"><svg viewBox="0 0 20 14"><path d="M8 2h4M10 2v10M8 12h4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>Type</span><span><svg viewBox="0 0 20 14"><path d="M7 2l7 5-3 .8 2 4-1.6.8-2-4L7 11z" fill="currentColor"/></svg>Click</span><span><svg viewBox="0 0 20 14"><path d="M5 2l7 5-3 .8 2 4-1.6.8-2-4L5 11z" fill="currentColor"/><circle cx="16" cy="4" r="1.6" fill="currentColor"/></svg>Right</span><span><svg viewBox="0 0 20 14"><path d="M5 2h4v4H5zM11 2h4v4h-4zM5 8h4v4H5zM11 8h4v4h-4z" fill="currentColor"/></svg>Apps</span></div>
+        <div class="aqikb" id="ikb"><div class="aqkr" id="kr1"></div><div class="aqkr" id="kr2"></div><div class="aqkr" id="kr3"></div><div class="aqkr aqkb"><i class="aqw2" id="k123">123</i><i class="aqsp">space</i><i class="aqw2">return</i></div></div>
+        <div class="aqban" id="ban"><img src="img/icon.png" alt=""><div><small>TRIAGE <em>now</em></small><b>Your AI needs you</b><span>Alen PC</span><p>Waiting at checkout</p></div></div>
+        <i class="aqfg" id="fg1"></i><i class="aqfg" id="fg2"></i><i class="aqhm"></i>
       </div></div>
-      <div class="agc" id="agB">
-        <div class="agt"><i></i><i></i><i></i><span>Alen PC</span><em id="agBs">AI working</em></div>
-        <div class="agb">
-          <div class="msg me">Find the cheapest nonstop to Miami on the 14th and book it.</div>
-          <div class="msg ai"><small>AI chat</small>Found one: $142 nonstop, 8:05 AM. Opening checkout…</div>
-          <div class="msg ai warn"><small>Waiting for you</small>This needs your password and card. I won't type those. Over to you.</div>
-          <div class="msg ai"><small>AI chat</small>Thanks. Booked, confirmation saved to Documents.</div>
-        </div>
-        <div class="agv"><span id="agBv">76 bpm · calm</span><canvas id="agBcv"></canvas></div>
-      </div>
-    </div>
+    </div></div>
     <div class="feat" data-pop>
       <div><b>Two computers, one phone</b><p>Pair a Mac and a PC, then switch between them and their screens in one tap.</p></div>
       <div><b>The parts you keep</b><p>Passwords, two-factor codes, payments and "Allow" prompts. The AI does the rest; you type those yourself, from anywhere.</p></div>
@@ -2207,45 +2314,103 @@ $('#getbtn').addEventListener('click', e => { e.preventDefault(); flatOn(); $('.
     let q=false; addEventListener('scroll',()=>{ if(!q){ q=true; requestAnimationFrame(()=>{ q=false; step() }) } },{passive:true}); step(); }
 }
 
-/* AI agents: two computers working, one needs you, you do the sensitive part from the phone and hand it back */
-{
-  const A=$('#agA'), B=$('#agB'), mA=$$('#agA .msg'), mB=$$('#agB .msg');
-  const monA = Trace($('#agAcv'), {bpm:82}), monB = Trace($('#agBcv'), {bpm:76});
-  const keys=$('#agkeys'); keys.innerHTML='<i></i>'.repeat(20); const K=$$('#agkeys i');
-  const pw=$('#agpw'), code=$('#agcode'), pay=$('#agpay'), ok=$('#agok'), n=$('#agn'), swM=$('#swMac'), swP=$('#swPc');
-  let T=[]; const at=(ms,f)=>T.push(setTimeout(f,ms));
-  const press = () => { const k=K[Math.floor(Math.random()*K.length)]; k.classList.add('dn'); setTimeout(()=>k.classList.remove('dn'),130) };
-  const view = s => { swM.classList.toggle('on',s==='m'); swP.classList.toggle('on',s==='p'); $('#agscrl').textContent=(s==='m'?'Studio Mac':'Alen PC')+' · screen'; const pc=s==='p'; $('#agv1b').textContent=pc?$('#agv2b').textContent:$('#agv1b').dataset.m||'82'; $('#agv1s').textContent=(pc?'Alen PC':'Studio Mac')+' · live'; $('#agv1').classList.toggle('hot', pc && B.classList.contains('need')) };
-  const reset = () => {
-    T.forEach(clearTimeout); T=[];
-    [...mA,...mB].forEach(m=>m.classList.remove('on')); $('#agAbar').style.width='0';
-    A.classList.remove('done'); B.classList.remove('need','done'); $('#agAs').textContent='AI working'; $('#agBs').textContent='AI working';
-    pw.textContent=''; code.textContent=''; pw.classList.remove('focus'); code.classList.remove('focus'); pay.classList.remove('ready','press'); ok.classList.remove('on'); n.classList.remove('on'); swP.classList.remove('need'); view('m'); $('#agAv').textContent='82 bpm · busy'; $('#agBv').textContent='76 bpm · calm';
-    $('#agv2').classList.remove('hot'); $('#agv2b').textContent='76'; $('#agv1b').textContent='82'; monA.set('bpm',82); monB.set('bpm',76);
+/* AI agents, one pinned story driven by the scroll: the Mac's AI tidies Downloads while the phone watches its screen;
+   the PC's AI reaches checkout and runs `triage notify`; the alert lands, you open Alen PC's screen, zoom in, type the
+   password and the bank code, pay, and hand it back. Everything on the phone is what that computer is showing. */
+if($('#agpin')){
+  const pin=$('#agpin'), stg=$('#agstage'), ip=$('#ip'), cs=$('#cs'), rview=$('#rview');
+  const A=$('#agA'), B=$('#agB'), msgs=[...$$('#agA .msg'),...$$('#agB .msg')];
+  const monA=Trace($('#agAcv'),{bpm:82}), monB=Trace($('#agBcv'),{bpm:76});
+  const chA=$('#chA'), chB=$('#chB'), cA=Trace($('#chAcv'),{bpm:82}), cB=Trace($('#chBcv'),{bpm:76});
+  const mac=$('#scrMac'), win=$('#scrWin'), fmain=$('#fmain'), flist=$('#flist');
+  const ban=$('#ban'), ikb=$('#ikb'), fg1=$('#fg1'), fg2=$('#fg2');
+  const pw=$('#wpw'), code=$('#wcode'), pay=$('#wpay'), done=$('#wdone'), form=$('#eform');
+  // Finder: twelve loose files, then four folders take them in
+  const FILES=[['IMG_2231.png','timg',2],['invoice(3).pdf','tpdf',0],['scan0042.pdf','tpdf',0],['Setup-2.4.dmg','tdmg',1],['IMG_2232.png','timg',2],['receipt.pdf','tpdf',0],
+    ['notes.txt','tdoc',3],['scan0043.pdf','tpdf',0],['Zoom.pkg','tdmg',1],['Screenshot.png','timg',2],['statement.pdf','tdoc',3],['scan0044.pdf','tpdf',0]];
+  const FOLD=[['Receipts',48],['Installers',31],['Images',96],['Documents',37]];
+  const cell=(c,r)=>[4+c*15.6, 5+r*30];
+  fmain.innerHTML=FOLD.map((f,j)=>{ const [x,y]=cell(j,0); return `<div class="aqfi aqfold" style="left:${x}%;top:${y}%"><i></i><span>${f[0]}</span><em>0 items</em></div>` }).join('')+
+    FILES.map((f,i)=>{ const [x,y]=cell(i%6,1+(i/6|0)); return `<div class="aqfi ${f[1]}" style="left:${x}%;top:${y}%"><i data-x="${f[0].split('.').pop().toUpperCase()}"></i><span>${f[0]}</span></div>` }).join('');
+  const fold=[...fmain.querySelectorAll('.aqfold')], fil=[...fmain.querySelectorAll('.aqfi:not(.aqfold)')];
+  const REN=[['scan0042.pdf','2026-01-04 Receipt.pdf','1.2 MB'],['invoice(3).pdf','2026-02-11 Receipt.pdf','88 KB'],['receipt.pdf','2026-03-20 Receipt.pdf','240 KB'],['scan0043.pdf','2026-05-02 Receipt.pdf','1.1 MB'],['scan0044.pdf','2026-07-18 Receipt.pdf','1.3 MB'],['IMG_8812.pdf','2026-09-07 Receipt.pdf','410 KB']];
+  flist.innerHTML=REN.map(r=>`<div><i></i><b>${r[0]}</b><em>${r[2]}</em></div>`).join(''); const rows=[...flist.querySelectorAll('b')];
+  // the iPhone keyboard: letters, then 123 for the code
+  const ABC=['qwertyuiop','asdfghjkl','zxcvbnm'], NUM=['1234567890','-/:;()$&@"','.,?!\''];
+  let kbMode=''; const kb=mode=>{ if(mode===kbMode) return; kbMode=mode; const L=mode==='num'?NUM:ABC;
+    ['#kr1','#kr2','#kr3'].forEach((id,r)=>{ $(id).innerHTML=(r===2?'<i class="aqw2">'+(mode==='num'?'#+=':'⇧')+'</i>':'')+[...L[r]].map(c=>`<i>${c}</i>`).join('')+(r===2?'<i class="aqw2">⌫</i>':'') }); $('#k123').textContent=mode==='num'?'ABC':'123' };
+  kb('abc');
+  const keyAt = n => { const k=[...ikb.querySelectorAll('.aqkr:not(.aqkb) i:not(.aqw2)')]; return k[(n*7+3)%k.length] };
+  let lastKey=null; const flash = el => { if(lastKey&&lastKey!==el) lastKey.classList.remove('aqdn'); if(el) el.classList.add('aqdn'); lastKey=el };
+  // where things are on the phone, for the finger
+  const rel = el => { const a=ip.getBoundingClientRect(), b=el.getBoundingClientRect(); return [(b.left+b.width/2-a.left)/a.width*100,(b.top+b.height/2-a.top)/a.height*100] };
+  const finger = (el, xy, t, press) => { if(t<=0||t>=1){ el.style.opacity=0; return } const a=Math.min(1,Math.min(t,1-t)*6);
+    el.style.opacity=a; el.style.transform=`translate(${xy[0]*ip.clientWidth/100}px,${xy[1]*ip.clientHeight/100}px) scale(${press?.82:1})` };
+  // zoom: the remote view can pinch in on part of the computer's screen
+  const view=(z,fx,fy,ty)=>{ const W=rview.clientWidth, H=rview.clientHeight, cw=W, ch=W*10/16;
+    const x=W/2-fx*cw*z, y=H*ty-fy*ch*z; const minX=W-cw*z, maxX=0; const tx=z>1?Math.min(maxX,Math.max(minX,x)):0, tyy=z>1?y:(H-ch)/2;
+    cs.style.transform=`translate(${tx}px,${tyy}px) scale(${z})` };
+  const set=(el,on,cls='on')=>el.classList.toggle(cls,on);
+  const render=()=>{
+    const pr=pin.getBoundingClientRect(), stick=parseFloat(getComputedStyle(stg).top)||60;
+    const k=RM?1:clamp((stick-pr.top)/Math.max(1,pr.height-stg.offsetHeight));
+    msgs.forEach(m=>set(m,k>=parseFloat(m.dataset.k)));
+    // phones show only the latest line of each chat
+    [A,B].forEach(c=>{ const on=[...c.querySelectorAll('.msg.on')]; c.querySelectorAll('.msg').forEach(m=>m.classList.toggle('last',m===on[on.length-1])) });
+    // Studio Mac: sort (.08–.30), rename (.30–.62), done
+    const sortT=seg(k,.08,.30), renT=seg(k,.30,.62);
+    $('#agAbar').style.width=(k<.30?sortT:renT)*100+'%';
+    $('#agAt').textContent= k<.30 ? `Sorting 212 files into folders… ${Math.round(sortT*212)}` : `Moved 212 files into 4 folders. Renaming 48 receipts… ${Math.round(renT*48)}`;
+    const aDone=k>=.64; set(A,aDone,'done'); $('#agAs').textContent=aDone?'Done':'AI working';
+    const bpmA=aDone?68:82; $('#agAv').textContent=`${bpmA} bpm · ${aDone?'resting':'busy'}`;
+    if(monA.o?.bpm!==bpmA){ monA.set('bpm',bpmA); cA.set('bpm',bpmA) }
+    // Finder on the Mac's screen
+    fil.forEach((f,i)=>{ const t=ease(seg(k,.09+i*.014,.15+i*.014)), j=FILES[i][2], [x0,y0]=cell(i%6,1+(i/6|0)), [x1,y1]=cell(j,0);
+      f.style.left=lerp(x0,x1,t)+'%'; f.style.top=lerp(y0,y1,t)+'%'; f.style.opacity=1-t; f.style.transform=`scale(${1-.55*t})` });
+    fold.forEach((f,j)=>{ const n=fil.filter((x,i)=>FILES[i][2]===j).length, got=fil.filter((x,i)=>FILES[i][2]===j && seg(k,.09+i*.014,.15+i*.014)>=1).length;
+      const t=seg(k,.08,.12); f.style.opacity=t; f.style.transform=`scale(${.6+.4*ease(t)})`;
+      f.querySelector('em').textContent = `${got===n ? FOLD[j][1] : Math.round(FOLD[j][1]*got/Math.max(1,n))} items` });
+    const listOn = k>=.30; fmain.style.opacity=listOn?0:1; flist.style.opacity=listOn?1:0;
+    $('#fttl').textContent=listOn?'Receipts':'Downloads'; $('#fcount').textContent=listOn?'48 items':(k<.08?'212 items':'4 folders');
+    rows.forEach((b,i)=>{ const r=renT*REN.length>i+.5 || k>=.62; b.textContent=r?REN[i][1]:REN[i][0]; b.classList.toggle('new',r) });
+    // Alen PC: needs you .29 → paid .78 → done .81
+    const need=k>=.29&&k<.79, bDone=k>=.81; set(B,need,'need'); set(B,bDone,'done');
+    $('#agBs').textContent=bDone?'Done':need?'Needs you':'AI working';
+    const bpmB=need?84:bDone?70:76; $('#agBv').textContent=`${bpmB} bpm · ${need?'waiting':bDone?'resting':'calm'}`; if(monB.o?.bpm!==bpmB){ monB.set('bpm',bpmB); cB.set('bpm',bpmB) }
+    chB.querySelector('.aqneed').style.opacity=need?1:0;
+    // the alert: drops at .30, tapped at .35, gone by .37
+    const bIn=ease(seg(k,.30,.325)), bOut=ease(seg(k,.355,.375)); ban.style.transform=`translateY(${(-140+140*bIn-140*bOut)}%)`;
+    // which computer is on screen: Mac, then Alen PC from .36, back to the Mac at .88
+    const pc = k>=.36 && k<.89; set(chA,!pc); set(chB,pc);
+    const toPc=seg(k,.36,.40), toMac=seg(k,.89,.93); const pcA=toPc*(1-toMac);
+    mac.style.opacity=1-pcA; win.style.opacity=pcA;
+    // zoom in on the form (.41–.47), out once paid (.82–.87)
+    const zin=ease(seg(k,.41,.47)), zout=ease(seg(k,.79,.85)), z=1+1.35*zin*(1-zout);
+    view(z, .72, .52, .34);
+    // typing: tap the field (.48), Type (.50), keyboard up; 10 dots (.51–.62); 123 (.635); six digits (.65–.72); keyboard down (.735)
+    const kbUp = k>=.505 && k<.735; ikb.style.transform=`translateY(${kbUp?0:100}%)`; ikb.style.transition='transform .28s cubic-bezier(.2,.8,.2,1)';
+    kb(k>=.64?'num':'abc');
+    const nPw=Math.floor(seg(k,.51,.62)*10+1e-6), nCode=Math.floor(seg(k,.65,.72)*6+1e-6);
+    pw.textContent='•'.repeat(nPw); code.textContent='482913'.slice(0,nCode);
+    set(pw,k>=.48&&k<.64,'focus'); set(code,k>=.64&&k<.735,'focus');
+    const typing = (k>=.51&&k<.62) ? seg(k,.51,.62)*10 : (k>=.65&&k<.72) ? seg(k,.65,.72)*6 : -1;
+    flash(typing>=0 && (typing%1)<.55 ? keyAt(Math.floor(typing)+(k>=.65?20:0)) : (k>=.632&&k<.642 ? $('#k123') : null));
+    $('#rbType').classList.toggle('aqdn', k>=.493&&k<.505);
+    pay.classList.toggle('ready', k>=.735); pay.classList.toggle('aqdn', k>=.765&&k<.78);
+    done.style.opacity=seg(k,.778,.786);
+    // the finger
+    let f=null;
+    if(k>=.33&&k<.36) f=[rel(ban),seg(k,.33,.36),k>=.345&&k<.355];
+    else if(k>=.475&&k<.49) f=[rel(pw),seg(k,.475,.49),k>=.48&&k<.486];
+    else if(k>=.49&&k<.505) f=[rel($('#rbType')),seg(k,.49,.505),k>=.493&&k<.5];
+    else if(k>=.755&&k<.785) f=[rel(pay),seg(k,.755,.785),k>=.765&&k<.775];
+    else if(k>=.875&&k<.9) f=[rel(chA),seg(k,.875,.9),k>=.884&&k<.892];
+    if(f) finger(fg1,f[0],f[1],f[2]); else if(!(k>=.40&&k<.475)) finger(fg1,[0,0],0);
+    // the pinch: two fingers spread over the form
+    if(k>=.40&&k<.475){ const t=seg(k,.40,.475), s=ease(seg(k,.41,.47)), c=[60,43]; finger(fg1,[c[0]-6-14*s,c[1]-4-9*s],t,false); finger(fg2,[c[0]+6+14*s,c[1]+4+9*s],t,false) } else finger(fg2,[0,0],0);
   };
-  const run = () => {
-    reset();
-    at(200,()=>{mA[0].classList.add('on'); mB[0].classList.add('on')});
-    at(1100,()=>{mA[1].classList.add('on'); $('#agAbar').style.width='35%'});
-    at(1700,()=>mB[1].classList.add('on'));
-    at(2600,()=>$('#agAbar').style.width='70%');
-    at(3200,()=>{ mB[2].classList.add('on'); B.classList.add('need'); $('#agBs').textContent='Needs you'; });
-    at(4600,()=>{ view('p'); pw.classList.add('focus') });
-    for(let i=1;i<=10;i++) at(4800+i*170,()=>{ pw.textContent='•'.repeat(i); press() });
-    at(6700,()=>{ pw.classList.remove('focus'); code.classList.add('focus') });
-    '482913'.split('').forEach((d,i)=>at(6900+i*200,()=>{ code.textContent+=d; press() }));
-    at(8200,()=>{ code.classList.remove('focus'); pay.classList.add('ready') });
-    at(9000,()=>pay.classList.add('press'));
-    at(9250,()=>{ pay.classList.remove('press'); ok.classList.add('on'); swP.classList.remove('need'); B.classList.remove('need'); $('#agBs').textContent='AI working'; $('#agv2').classList.remove('hot') });
-    at(9600,()=>$('#agAbar').style.width='100%');
-    at(10400,()=>{ mA[2].classList.add('on'); A.classList.add('done'); $('#agAs').textContent='Done'; $('#agv1b').textContent='68'; monA.set('bpm',68); $('#agAv').textContent='68 bpm · resting' });
-    at(11000,()=>{ mB[3].classList.add('on'); B.classList.add('done'); $('#agBs').textContent='Done'; $('#agBv').textContent='70 bpm · resting'; $('#agv2b').textContent='70'; monB.set('bpm',70) });
-    at(11800,()=>view('m'));
-    at(14500,()=>{ if(agVis && !document.hidden) run(); else agPending=true });
-  };
-  let agVis=false, agPending=true;
-  if(RM){ [...mA,...mB].forEach(m=>m.classList.add('on')); $('#agAbar').style.width='100%'; pw.textContent='••••••••••'; code.textContent='482913'; ok.classList.add('on'); view('p') }
-  else new IntersectionObserver(es=>{ agVis=es[0].isIntersecting; if(agVis && agPending){ agPending=false; run() } },{threshold:.35}).observe($('#ag'));
+  let q=false; const go=()=>{ if(!q){ q=true; requestAnimationFrame(()=>{ q=false; render() }) } };
+  addEventListener('scroll',go,{passive:true}); addEventListener('resize',go); document.fonts&&document.fonts.ready.then(go); render();
 }
 
 /* the fold story: the same 3D Duo, driven by scroll — vitals, open onto the Mac, laptop mode connecting, typing */
