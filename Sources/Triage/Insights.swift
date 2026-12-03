@@ -334,7 +334,7 @@ struct GlanceDashboard: View {
     private struct Hungry: Identifiable { let name: String; let count: Int; var id: String { name } }
 
     private func battery(_ b: BatteryInfo) -> some View {
-        let health = b.health ?? 1
+        let health = (b.health ?? 100) / 100      // the battery reports percent
         let tint = health > 0.85 ? Theme.good : health > 0.75 ? Theme.net : Theme.heat
         return Tile(title: "BATTERY", symbol: "battery.100.bolt", tint: tint) {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
