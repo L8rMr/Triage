@@ -309,7 +309,7 @@ struct WorkbenchHome: View {
     private var greeting: String {
         let h = Calendar.current.component(.hour, from: Date())
         let part = h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening"
-        return "\(part), \(NSFullUserName().split(separator: " ").first.map(String.init) ?? NSUserName())"
+        return "\(part), \(Shots.firstName ?? NSFullUserName().split(separator: " ").first.map(String.init) ?? NSUserName())"
     }
 
     var body: some View {

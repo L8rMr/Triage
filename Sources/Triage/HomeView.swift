@@ -26,7 +26,7 @@ struct HomeView: View {
     private var greeting: String {
         let h = Calendar.current.component(.hour, from: Date())
         let part = h < 5 ? "Up late" : h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening"
-        let first = NSFullUserName().split(separator: " ").first.map(String.init) ?? NSUserName()
+        let first = Shots.firstName ?? NSFullUserName().split(separator: " ").first.map(String.init) ?? NSUserName()
         return "\(part), \(first)"
     }
 

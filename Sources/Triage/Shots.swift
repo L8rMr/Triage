@@ -1,0 +1,125 @@
+import AppKit
+import SwiftUI
+
+// MARK: - Pictures of every theme for the website: `Triage --shots <folder>`
+//
+// Opens the real main window once per theme (Home and Heart pages), fed with made-up readings (no names, processes or
+// addresses from the machine it runs on), saves each at 2x as mac-theme-<id>-<page>.png, then quits. CI runs it.
+
+enum Shots {
+    static var active = false
+    /// The greeting's name in pictures.
+    static var firstName: String? { active ? "Alex" : nil }
+
+    static func run(_ dir: String) -> Int32 {
+        active = true
+        SystemMonitor.demo = true
+        UserDefaults.standard.set(true, forKey: "tour.seen")
+        let app = NSApplication.shared
+        app.setActivationPolicy(.regular)
+        var code: Int32 = 0
+        DispatchQueue.main.async {
+            Task { @MainActor in
+                code = await shoot(URL(fileURLWithPath: dir))
+                app.stop(nil)
+                // stop() only takes effect after an event: post one
+                app.postEvent(NSEvent.otherEvent(with: .applicationDefined, location: .zero, modifierFlags: [], timestamp: 0,
+                                                 windowNumber: 0, context: nil, subtype: 0, data1: 0, data2: 0)!, atStart: true)
+            }
+        }
+        app.run()
+        return code
+    }
+
+    @MainActor private static func shoot(_ out: URL) async -> Int32 {
+        try? FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
+        let monitor = SystemMonitor.shared
+        for i in 0..<SystemMonitor.historyLength { monitor.feedDemo(i) }
+        let model = AppModel()
+        let store = ThemeStore.shared
+        let saved = (store.themeID, store.mode)
+        var failures = 0
+        var runs: [(id: String, mode: String, name: String)] = []
+        for t in AppTheme.all {
+            if t.scheme == nil { runs += [(t.id, "dark", "\(t.id)-dark"), (t.id, "light", "\(t.id)-light")] }
+            else { runs.append((t.id, "auto", t.id)) }
+        }
+        for r in runs {
+            store.themeID = r.id
+            store.mode = r.mode
+            for (route, page) in [(Route.home, "home"), (Route.heart, "heart")] {
+                model.route = route
+                let root = RootView()
+                    .environmentObject(monitor)
+                    .environmentObject(model)
+                    .environmentObject(UndoCenter.shared)
+                    .frame(width: 1100, height: 800)
+                    .themed()
+                let w = NSWindow(contentRect: NSRect(x: 60, y: 60, width: 1100, height: 800),
+                                 styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
+                                 backing: .buffered, defer: false)
+                w.isReleasedWhenClosed = false
+                w.titlebarAppearsTransparent = true
+                w.titleVisibility = .hidden
+                let host = NSHostingView(rootView: root)
+                w.contentView = host
+                w.orderFrontRegardless()
+                // let it lay out, load icons and settle its animations, with a few fresh readings on the way
+                for k in 0..<6 {
+                    try? await Task.sleep(for: .milliseconds(300))
+                    monitor.feedDemo(SystemMonitor.historyLength + k)
+                }
+                let file = out.appendingPathComponent("mac-theme-\(r.name)-\(page).png")
+                // the whole window as drawn (title bar buttons included), else just the content
+                let frame = host.superview ?? host
+                if let png = capture(frame) ?? capture(host) ?? render(root) {
+                    try? png.write(to: file)
+                    print("shot \(file.lastPathComponent)")
+                } else {
+                    print("FAILED \(file.lastPathComponent)")
+                    failures += 1
+                }
+                w.orderOut(nil)
+                w.close()
+            }
+        }
+        store.themeID = saved.0
+        store.mode = saved.1
+        return failures == 0 ? 0 : 1
+    }
+
+    /// The view as it sits in its window, at 2x. nil if it came out blank (some setups don't draw SwiftUI this way).
+    @MainActor private static func capture(_ v: NSView) -> Data? {
+        let b = v.bounds
+        guard b.width > 0, let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(b.width * 2), pixelsHigh: Int(b.height * 2),
+                                                      bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+                                                      colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0) else { return nil }
+        rep.size = b.size
+        v.cacheDisplay(in: b, to: rep)
+        guard !blank(rep) else { print("(blank capture of \(type(of: v)), trying another way)"); return nil }
+        return rep.representation(using: .png, properties: [:])
+    }
+
+    @MainActor private static func render<V: View>(_ v: V) -> Data? {
+        let r = ImageRenderer(content: v)
+        r.scale = 2
+        guard let img = r.nsImage, let tiff = img.tiffRepresentation, let rep = NSBitmapImageRep(data: tiff) else { return nil }
+        print("(drawn with ImageRenderer)")
+        return rep.representation(using: .png, properties: [:])
+    }
+
+    /// Almost every sampled pixel the same colour: nothing was drawn.
+    private static func blank(_ rep: NSBitmapImageRep) -> Bool {
+        var seen = Set<UInt32>()
+        let w = rep.pixelsWide, h = rep.pixelsHigh
+        for y in stride(from: 0, to: h, by: max(h / 24, 1)) {
+            for x in stride(from: 0, to: w, by: max(w / 24, 1)) {
+                guard let c = rep.colorAt(x: x, y: y)?.usingColorSpace(.deviceRGB) else { continue }
+                let v = UInt32(c.redComponent * 255) << 16 | UInt32(c.greenComponent * 255) << 8 | UInt32(c.blueComponent * 255)
+                seen.insert(v / 8)
+                if seen.count > 6 { return false }
+            }
+        }
+        return true
+    }
+}

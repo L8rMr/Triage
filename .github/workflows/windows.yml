@@ -45,16 +45,24 @@ jobs:
         with:
           name: Triage-Windows-screenshots
           path: shots/
-      - name: Keep the screenshots on the "shots" branch
+      - name: Keep the screenshots on the "shots" branch (under windows/)
         if: hashFiles('Windows/Triage.App/Triage.App.csproj') != '' && github.ref == 'refs/heads/main'
-        shell: pwsh
+        shell: bash
         run: |
-          if (-not (Test-Path shots)) { exit 0 }
-          cd shots
-          git init -q -b shots
-          git -c user.name=ci -c user.email=ci@users.noreply.github.com add -A
-          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Screenshots for $env:GITHUB_SHA"
-          git push -f -q "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" shots
+          [ -d shots ] || exit 0
+          url="https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git"
+          for try in 1 2 3; do
+            rm -rf shotsrepo
+            git clone -q --depth 1 --branch shots "$url" shotsrepo 2>/dev/null || { mkdir shotsrepo && git -C shotsrepo init -q -b shots && git -C shotsrepo remote add origin "$url"; }
+            cd shotsrepo
+            find . -maxdepth 1 -type f ! -name '.*' -delete      # older runs kept everything at the top
+            rm -rf windows && mkdir windows && cp -R ../shots/. windows/
+            git add -A
+            git -c user.name="Alen Lvovich" -c user.email="L8rMr@users.noreply.github.com" commit -qm "Windows screenshots for $GITHUB_SHA" || exit 0
+            if git push -q origin shots; then exit 0; fi
+            cd ..; sleep 5
+          done
+          exit 1
       - name: Installer
         shell: pwsh
         if: hashFiles('Windows/Triage.App/Triage.App.csproj') != ''

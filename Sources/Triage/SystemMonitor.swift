@@ -49,7 +49,43 @@ final class SystemMonitor: ObservableObject {
     }
 
     private var tickCount2 = 0
+    /// Screenshots for the website (`--shots`): made-up readings, never this machine's.
+    static var demo = false
+
+    func feedDemo(_ i: Int) {
+        let w = sin(Double(i) / 6), j = Double(i % 7) / 7
+        var s = SystemSnapshot()
+        s.cpu = 24 + 9 * w + 4 * j
+        s.memTotal = 32 << 30
+        s.memUsed = UInt64(Double(s.memTotal) * (0.58 + 0.03 * w))
+        s.memApp = s.memUsed * 6 / 10
+        s.memWired = 3 << 30
+        s.memCompressed = 1 << 30
+        s.pressureLevel = 1
+        s.netIn = 1_400_000 + 500_000 * w
+        s.netOut = 190_000 + 60_000 * j
+        s.diskTotal = 1_000_000_000_000
+        s.diskFree = 412_000_000_000
+        s.battery = BatteryInfo(percent: 84, charging: false, onAC: false, minutesLeft: 312, cycles: 143, health: 0.94)
+        let list: [(String, String, String?, Double, UInt64)] = [
+            ("video", "Video Exporter", nil, 11.5, 2_400_000_000),
+            ("safari", "Safari", "/Applications/Safari.app", 6.2, 3_100_000_000),
+            ("macos", "macOS", nil, 3.8, 2_200_000_000),
+            ("mail", "Mail", "/System/Applications/Mail.app", 1.4, 640_000_000),
+            ("music", "Music", "/System/Applications/Music.app", 0.9, 410_000_000),
+            ("notes", "Notes", "/System/Applications/Notes.app", 0.3, 220_000_000),
+            ("preview", "Preview", "/System/Applications/Preview.app", 0.2, 180_000_000),
+        ]
+        let a = list.enumerated().map { k, x in
+            let cpu = max(0, x.3 * (1 + 0.25 * sin(Double(i + k * 3) / 4)))
+            return AppUsage(id: x.0, name: x.1, bundlePath: x.2, cpu: cpu, memory: x.4,
+                            processes: [ProcUsage(pid: pid_t(4000 + k), name: x.1, cpu: cpu, memory: x.4)])
+        }
+        apply(s, a)
+    }
+
     private func tick() {
+        if Self.demo { return }
         tickCount2 &+= 1
         let showing = AppVisibility.anythingShowing || RemoteServer.watching
         let d = UserDefaults.standard
@@ -110,7 +146,7 @@ final class SystemMonitor: ObservableObject {
         factorHistory = fh
 
         logTicks += 1
-        if logTicks % 40 == 0 {   // ~ once a minute
+        if logTicks % 40 == 0, !Self.demo {   // ~ once a minute
             HealthLog.shared.add(HealthSample(t: Date(), bpm: bpm, cpu: s.cpu, mem: s.memFraction * 100,
                                               health: reading.health, top: topByCPU.first?.name))
         }

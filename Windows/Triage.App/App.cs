@@ -341,12 +341,20 @@ public static class Shots
         foreach (var r in new[] { "home", "heart", "apps", "files", "clean", "utilities", "search", "settings:appearance", "settings:iphone" }) Page(r);
         plan.Add(("files-columns", () => { Store.Set("files.view", "columns"); w.Go(@"place:C:\Windows\System32\drivers"); }));
         foreach (var t in Tools.All.Where(t => t.Id != "clean")) Page("tool:" + t.Id);
-        foreach (var th in new[] { "win95", "xp", "aqua", "mac1bit", "phosphor", "braun", "apple", "win11", "gnome" })
+        // every theme the app has, Home and Heart (Apple Pro in both its dark and light looks), drawn at 2x for the website
+        foreach (var th in AppTheme.All)
         {
-            var id = th;
-            plan.Add(("theme-" + id, () => { Theme.ID = id; w.Go("home"); }));
+            var id = th.Id;
+            foreach (var mode in id == "apple" ? new[] { "dark", "light" } : new[] { "" })
+            {
+                var m = mode;
+                var name = "theme-" + id + (m.Length > 0 ? "-" + m : "");
+                void Set() { if (m.Length > 0) { Store.Set("theme.mode", m); Look.Reload(); } Theme.ID = id; }
+                plan.Add((name + "-home", () => { Set(); w.Go("home"); }));
+                plan.Add((name + "-heart", () => { Set(); w.Go("heart"); }));
+            }
         }
-        plan.Add(("theme-back", () => { Theme.ID = "vitalos"; w.Go("heart"); }));
+        plan.Add(("theme-back", () => { Store.Set("theme.mode", "auto"); Theme.ID = "vitalos"; w.Go("heart"); }));
         foreach (var t in new[] { "vitals", "net", "sound" }) { var tt = t; plan.Add(("panel-" + tt, () => TrayPanel.Make().Show(tt))); }
         var i = 0;
         var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
@@ -356,7 +364,8 @@ public static class Shots
             try
             {
                 var el = plan[i].name.StartsWith("panel-") && TrayPanel.Current is { } tp ? (FrameworkElement)tp.Content : (FrameworkElement)w.Content;
-                var rtb = new RenderTargetBitmap((int)el.ActualWidth, (int)el.ActualHeight, 96, 96, PixelFormats.Pbgra32);
+                var k = plan[i].name.StartsWith("theme-") ? 2 : 1;      // theme pictures at 2x
+                var rtb = new RenderTargetBitmap((int)el.ActualWidth * k, (int)el.ActualHeight * k, 96 * k, 96 * k, PixelFormats.Pbgra32);
                 rtb.Render(el);
                 var enc = new PngBitmapEncoder(); enc.Frames.Add(BitmapFrame.Create(rtb));
                 using (var f = File.Create(Path.Combine(dir, $"{i:00}-{plan[i].name}.png"))) enc.Save(f);
