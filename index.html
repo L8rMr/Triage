@@ -510,6 +510,12 @@ h2.ul::after{content:"";position:absolute;left:0;bottom:0;width:var(--tw,100%);h
 }
 @media(max-width:1060px){.tl{grid-template-columns:minmax(0,1fr)!important}.tl .tt span{display:block!important}}
 @media(min-width:1180px){.tl .tt span{display:block}}
+.tempty{min-height:360px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px;color:var(--mut)}
+.tempty svg{width:44px;height:44px;color:var(--g);animation:tapnudge 2.4s ease-in-out infinite}
+.tempty b{color:var(--ink,#f2f4f5);font-size:20px}
+.tempty span{max-width:28ch;font-size:15px}
+@keyframes tapnudge{0%,100%{transform:translateY(0)}45%{transform:translateY(-6px)}55%{transform:translateY(2px)}}
+@media(prefers-reduced-motion:reduce){.tempty svg{animation:none}}
 .rows2{display:grid;gap:6px}
 .rows2>div,.rows2>label{display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px;min-height:48px}
 .rows2 b{font:500 15px var(--mono);white-space:nowrap;color:var(--g)}
@@ -1920,9 +1926,11 @@ toolsRoot.addEventListener('click', e => {
   const st=e.target.closest('.mini'); if(st){ st.textContent = st.textContent==='Stop'?'Stopped':'Stop'; st.classList.toggle('off'); return }
 });
 toolsRoot.addEventListener('input', e => { if(e.target.classList.contains('rin')) renameList(e.target.closest('.dren').parentElement); if(e.target.type==='range') e.target.nextElementSibling.textContent=e.target.value+'%' });
-const syncTools = () => { const i=openI<0?0:openI; openI=-1; openTool(i) };
+// nothing opens by itself; the side panel invites a tap until one is picked
+const toolsEmpty = () => { tside.innerHTML = '<div class="tempty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11.5V5.5a1.5 1.5 0 0 1 3 0V11"/><path d="M12 10.5V9a1.5 1.5 0 0 1 3 0v2"/><path d="M15 10.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-.6a6 6 0 0 1-4.7-2.3L4.4 15.9a1.5 1.5 0 0 1 2.2-2l1.9 1.6"/></svg><b>Pick a tool</b><span>Tap any of the eighteen to see what it does, right here.</span></div>' };
+const syncTools = () => { if(openI<0){ if(wideQ.matches) toolsEmpty(); return } const i=openI; openI=-1; openTool(i) };
 wideQ.addEventListener('change', syncTools);
-if(wideQ.matches) openTool(0);
+if(wideQ.matches) toolsEmpty();
 
 /* themes */
 const THEMES = [['t-vitalos','Triage','Clinical dark'],['t-apple','Apple Pro','First-party, today'],['t-aqua','Aqua','Mac OS X · 2001–2007'],['t-win95','Windows 95','1995 · beveled gray'],['t-xp','Windows XP','2001 · Luna'],['t-win11','Windows 11','2021 · Fluent'],['t-mac1bit','Macintosh','1984–1991 · System 7'],['t-gnome','Linux','Ubuntu · GNOME'],['t-braun','Braun','Dieter Rams'],['t-phosphor','Phosphor','CRT terminal']];
