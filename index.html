@@ -942,7 +942,7 @@ footer .brand{font-size:20px;color:var(--ink)}
   <div class="wrap">
     <a class="brand" href="#top"><img src="img/icon.png" alt="">Triage</a>
     <div class="links"><a href="#checkup">Checkup</a><a href="#files">Files</a><a href="#tools">Tools</a><a href="#phone">Phone</a><a href="#agents">AI</a><a href="#anywhere">Privacy</a><a href="#themes">Themes</a></div>
-    <span class="navpulse docked" aria-label="Live heart rate"><svg viewBox="0 0 46 16" class="sweep"><path id="navecg" fill="none" stroke="#3DDC97" stroke-width="1.5"/></svg><span id="navbpm">72</span>&nbsp;bpm</span>
+    <span class="navpulse docked" aria-label="Live heart rate"><canvas id="navecg" width="46" height="16" style="width:46px;height:16px;display:block"></canvas><span id="navbpm">72</span>&nbsp;bpm</span>
     <a class="btn pri" href="#get">Get Triage</a>
   </div>
 </nav>
@@ -1324,7 +1324,32 @@ const phoneHome = () => `<div class="app"><div class="stat"><span>9:41</span><sp
 
 $('#lookScr').innerHTML = `<div class="app" style="padding:0"><div class="stat"><span>9:41</span><span>5G</span></div></div><div class="look">${ecgSvg(200,60,2.2,'sweep')}<b>Looking for a pulse</b><span>Den PC, here on Wi-Fi or from anywhere.</span><div class="pbar"><i></i></div><span>Trying the internet…</span></div>`;
 $('#widgetScr').innerHTML = `<div class="app" style="padding:0"><div class="stat"><span>9:41</span><span>5G</span></div></div><div class="hs"><div class="wg"><div class="wt"><img src="img/icon.png" alt="">Computer vitals</div><b>72<small>bpm</small></b>${ecgSvg(200,40,3)}<div class="wr"><span>30.8 GB free</span><span>3.6 GB</span></div></div></div>`;
-$('#navecg').setAttribute('d', ecgPath(46,16,2,9,12)); $('#navecg').style.setProperty('--len','110');
+/* nav pulse: a tiny bedside monitor. The trace scrolls on a fixed time grid (no re-sampling, so no flicker),
+   its beats follow the bpm number, and the leading dot flares on each heartbeat. Runs only while it's visible. */
+(()=>{ const cv=$('#navecg'), pill=$('.navpulse'); if(!cv) return;
+  const W=46, H=16, D=Math.min(3, devicePixelRatio||1); cv.width=W*D; cv.height=H*D; const x=cv.getContext('2d');
+  const WIN=2.6, N=92, dt=WIN/N; const ys=new Float32Array(N+2); let ph=0, i0=-1, last=0, flare=0;
+  const bpmNow=()=> +($('#navbpm').textContent)||72;
+  const frame=now=>{
+    requestAnimationFrame(frame);
+    if(document.hidden || pill.classList.contains('docked')) { last=0; return }
+    const t=now/1000; const i=Math.floor(t/dt);
+    if(i0<0 || i-i0>N){ i0=i-N-1; for(let k=0;k<ys.length;k++) ys[k]=0 }
+    while(i0<i){ i0++; const p0=ph, inc=bpmNow()/60*dt; ph=(ph+inc)%1; if(p0<.32 && ph>=.32 || ph<p0 && p0<.32) flare=1;
+      // the R spike is narrower than one sample: keep the strongest point inside each step so every beat peaks the same
+      let best=0; for(let q=1;q<=8;q++){ const v=wave((p0+inc*q/8)%1); if(Math.abs(v)>Math.abs(best)) best=v }
+      ys.copyWithin(0,1); ys[ys.length-1]=best }
+    const frac=(t/dt)-i, step=W/N;
+    x.setTransform(D,0,0,D,0,0); x.clearRect(0,0,W,H); x.lineJoin='round'; x.lineCap='round';
+    x.beginPath(); for(let k=0;k<ys.length;k++){ const px=(k-frac-1)*step, py=12-ys[k]*9.5; k?x.lineTo(px,py):x.moveTo(px,py) }
+    x.strokeStyle='rgba(61,220,151,.25)'; x.lineWidth=3.2; x.stroke(); x.strokeStyle='#3DDC97'; x.lineWidth=1.4; x.stroke();
+    if(last) flare=Math.max(0, flare-(now-last)/380); last=now;
+    const hx=(ys.length-1-frac-1)*step, hy=12-ys[ys.length-1]*9.5;
+    x.fillStyle=`rgba(234,255,244,${.6+.4*flare})`; x.beginPath(); x.arc(Math.min(W-1.6,hx),hy,1.5+1.2*flare,0,7); x.fill();
+  };
+  if(RM){ x.setTransform(D,0,0,D,0,0); x.strokeStyle='#3DDC97'; x.lineWidth=1.4; x.beginPath(); for(let k=0;k<=W;k++){ const yy=12-wave((k/W*2)%1)*9.5; k?x.lineTo(k,yy):x.moveTo(k,yy) } x.stroke(); return }
+  requestAnimationFrame(frame);
+})();
 
 /* hero: a live, busy Triage phone */
 const LOCK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
