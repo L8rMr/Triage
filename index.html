@@ -263,7 +263,7 @@ button{font:inherit;color:inherit}
 
 /* space */
 .space{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:clamp(24px,4vw,56px);align-items:center;background:var(--card2);border:1px solid var(--line);border-radius:20px;padding:clamp(18px,3vw,36px)}
-@media(max-width:820px){.space{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:820px){.space{grid-template-columns:minmax(0,1fr);gap:16px;padding:16px}}
 .ringbox{position:relative;width:min(100%,320px);aspect-ratio:1;margin:0 auto}
 .ringbox svg{width:100%;height:100%;transform:rotate(-90deg)}
 .ringbox circle{fill:none;stroke-width:16}
@@ -272,6 +272,7 @@ button{font:inherit;color:inherit}
 .ringbox .mid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
 .ringbox .mid b{font:600 clamp(38px,5vw,54px)/1 var(--disp);font-variant-numeric:tabular-nums}
 .ringbox .mid span{color:var(--mut);font-size:15px}
+@media(max-width:820px){.ringbox{width:min(40vw,150px)}.sug .t small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ringbox circle{stroke-width:14}.ringbox .mid b{font-size:30px}.ringbox .mid span{font-size:12px}.sug label{padding:9px 12px}.sug small{font-size:12px}}
 .sug{display:grid;gap:8px}
 .sug label{display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;cursor:pointer}
 .sug input{appearance:none;width:22px;height:22px;border-radius:6px;border:2px solid #39434d;display:grid;place-items:center;margin:0;cursor:pointer}
@@ -282,6 +283,9 @@ button{font:inherit;color:inherit}
 .sug .sz{font:500 15px var(--mono);white-space:nowrap;text-align:right}
 .tag{display:inline-block;font:500 12px var(--text);padding:2px 8px;border-radius:99px;background:#123425;color:var(--g);margin-left:6px;white-space:nowrap;vertical-align:1px}
 .tag.y{background:#3a2a10;color:var(--amb)}
+/* the clean-up holds in place while the scroll presses Clear and swipes the files away, then lets the page go on */
+.sppin{position:relative;height:calc(var(--sv,1vh)*100 + 700px);margin-top:32px}
+.sppin>.space{position:sticky;top:max(72px,calc((var(--sv,1vh)*100 - var(--sph,420px))/2 + 10px));margin-top:0!important}
 /* the scroll presses Clear, then each picked item swipes off to the Trash */
 .clearrow{position:relative}
 .sfinger{position:absolute;left:0;top:0;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:#ffffff38;border:2px solid #ffffffc0;opacity:0;pointer-events:none;transform:scale(var(--fs,1));z-index:3}
@@ -1203,6 +1207,7 @@ footer .brand{font-size:20px;color:var(--ink)}
   <div class="wrap">
     <h2 class="rv">Free up space without the cold sweat.</h2>
     <p class="lede rv">Ticked items come back on their own: caches your apps quietly rebuild. "Your call" items are yours to pick, file by file. Everything goes to the Trash or Recycle Bin first, the confirmation lists exactly which of your files go, and every clear has Undo.</p>
+    <div class="sppin" id="sppin">
     <div class="space" data-m="unfold" style="margin-top:32px">
       <div class="ringbox">
         <svg viewBox="0 0 200 200" aria-hidden="true"><circle class="trk" cx="100" cy="100" r="84"/><circle class="val" id="ring" cx="100" cy="100" r="84"/></svg>
@@ -1212,6 +1217,7 @@ footer .brand{font-size:20px;color:var(--ink)}
         <div class="sug" id="sug" data-pop></div>
         <div class="clearrow"><button class="btn pri" id="clear">Clear 922 MB</button><span class="sfinger" id="sfinger" aria-hidden="true"></span><span class="toast" id="toast" aria-live="polite"></span></div>
       </div>
+    </div>
     </div>
   </div>
 </section>
@@ -1746,15 +1752,18 @@ const spaceScroll = (()=>{
   btn.addEventListener('click',()=>{ manual=true; labs.forEach(l=>{ l.style.translate=''; l.style.opacity='' }); fing.style.opacity=0 },true);
   return vh=>{
     if(manual||RM) return;
-    const r=box.getBoundingClientRect(); const k=clamp((vh*.8-r.top)/(vh*.8+r.height*.2));
+    const pin=$('#sppin'), pr=pin.getBoundingClientRect(), stick=parseFloat(getComputedStyle(box).top)||72;
+    pin.style.setProperty('--sph', box.offsetHeight+'px');
+    // 0 when the box settles in place, 1 when it is about to scroll on; a short rest first so the list reads
+    const k=clamp((stick-pr.top)/Math.max(1, pr.height-box.offsetHeight)*1.05 - .02);
     // the finger finds the button, presses, lets go
     const br=btn.getBoundingClientRect(), rr=btn.parentElement.getBoundingClientRect();
-    const fa=seg(k,.18,.26)*(1-seg(k,.36,.42)), press=k>.3&&k<.38;
-    fing.style.left=(br.left-rr.left+br.width*.55)+'px'; fing.style.top=(br.top-rr.top+br.height*.55+(1-ease(seg(k,.18,.3)))*40)+'px';
+    const fa=seg(k,.16,.24)*(1-seg(k,.36,.42)), press=k>.29&&k<.37;
+    fing.style.left=(br.left-rr.left+br.width*.55)+'px'; fing.style.top=(br.top-rr.top+br.height*.55+(1-ease(seg(k,.16,.28)))*40)+'px';
     fing.style.opacity=fa.toFixed(3); fing.style.setProperty('--fs', press?.8:1); btn.classList.toggle('pressing',press);
     // then the rows go, each tied to its own stretch of the scroll
     let gone=0;
-    picks.forEach((i,j)=>{ const t=ease(seg(k,.38+j*.14,.52+j*.14)); const l=labs[i];
+    picks.forEach((i,j)=>{ const t=ease(seg(k,.4+j*.17,.56+j*.17)); const l=labs[i];
       l.style.translate=t>0?`${(t*115).toFixed(1)}% 0`:''; l.style.opacity=t>0?(1-t).toFixed(3):''; gone+=SUG[i][2]*t });
     const f=gone/total;
     if(Math.abs(f-lastF)>.001){ lastF=f;
