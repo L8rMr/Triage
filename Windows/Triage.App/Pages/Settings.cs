@@ -254,7 +254,7 @@ public sealed class SettingsPage : PageBase
         var isPublic = netCategory?.Contains("Public") == true;
         rows.Add(Row("Let your iPhone in",
             isPublic ? "Windows has this network marked Public, which blocks your iPhone. Fixing it marks the network Private and opens Triage's ports (Windows asks for permission)."
-                     : netCategory == null ? "Checking this network…" : $"This network is {netCategory}. If your iPhone still can't connect, open the ports again.",
+                     : netCategory == null ? "Checking this network…" : (NetworkRepair.Last ?? $"This network is {netCategory}.") + " Triage keeps its firewall rules fixed on its own; this button is only a backup.",
             Ui.Btn(isPublic ? "Fix it" : "Open the ports", LetIn, primary: isPublic, small: true)));
         v.Children.Add(Group("Remote access", rows.ToArray()));
         v.Children.Add(AiAlertsGroup());
@@ -390,10 +390,27 @@ public sealed class SettingsPage : PageBase
     /// Mark the network Private and add the firewall rules, in one elevated step (Windows shows its own permission prompt).
     void LetIn()
     {
+        // Public network: only the person can decide to mark it Private, so that still goes through Windows' prompt.
+        // Otherwise the repair task fixes Triage's rules with no prompt at all.
+        if (netCategory?.Contains("Public") != true)
+        {
+            Work(() => NetworkRepair.RunTask(), ok =>
+            {
+                if (ok) { _ = NetworkRepair.CheckAsync(); Shell.Toast("Done. Try connecting from your iPhone again."); Render(); }
+                else LetInElevated();
+            });
+            return;
+        }
+        LetInElevated();
+    }
+
+    void LetInElevated()
+    {
         var exe = Environment.ProcessPath;
         var script = string.Join("; ", new[]
         {
             "Get-NetConnectionProfile | Where-Object NetworkCategory -eq 'Public' | Set-NetConnectionProfile -NetworkCategory Private",
+            "Get-NetFirewallApplicationFilter | Where-Object { $_.Program -like '*\\Triage.exe' } | Get-NetFirewallRule | Where-Object { $_.Action -eq 'Block' } | Remove-NetFirewallRule",
             "netsh advfirewall firewall delete rule name=Triage",
             $"netsh advfirewall firewall add rule name=Triage dir=in action=allow program='{exe}' enable=yes profile=any",
             "netsh advfirewall firewall add rule name=Triage dir=in action=allow protocol=TCP localport=52384 enable=yes profile=any",

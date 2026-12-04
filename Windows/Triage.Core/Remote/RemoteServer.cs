@@ -102,8 +102,9 @@ public sealed class RemoteServer
                 return four;
             }
             TcpListener l;
+            var fallback = false;
             try { l = Make(PreferredPort); }
-            catch (SocketException) { l = Make(0); }
+            catch (SocketException) { l = Make(0); fallback = true; }
             listener = l;
             Port = ((IPEndPoint)l.LocalEndpoint).Port;
             cts = new CancellationTokenSource();
@@ -115,12 +116,39 @@ public sealed class RemoteServer
             Cloud.PortMap.Udp.Start(Cloud.Ports.Quic);
             Cloud.PortMap.Tcp.Start(Port);
             if (Store.Bool("remote.keepAwake")) SetKeepAwake(true, null);      // stay reachable again once access is back on
+            if (fallback) _ = ReclaimPort(l, Make);
         }
         catch (Exception e)
         {
             Status = $"Couldn't start: {e.Message}";
         }
         Changed?.Invoke();
+    }
+
+    /// The usual port was taken when Triage started (most often the copy it's replacing during an update hasn't let go
+    /// yet). Keep trying for a while and move back to it, so the firewall rule and the router door for 52384 match again.
+    async Task ReclaimPort(TcpListener temp, Func<int, TcpListener> make)
+    {
+        for (var i = 0; i < 120; i++)                       // every 5 s for 10 minutes
+        {
+            await Task.Delay(5000);
+            if (listener != temp) return;                    // stopped, or already moved
+            TcpListener l;
+            try { l = make(PreferredPort); } catch (SocketException) { continue; }
+            var old = cts;
+            listener = l;
+            Port = PreferredPort;
+            cts = new CancellationTokenSource();
+            _ = AcceptLoop(l, cts.Token);
+            try { temp.Stop(); } catch { }                    // connections already open stay open
+            old?.Cancel();
+            Bonjour.Shared.Advertise(ComputerName, ServiceType, Port, new() { ["id"] = MacID, ["os"] = "windows" });
+            Cloud.PortMap.Tcp.Stop();
+            Cloud.PortMap.Tcp.Start(Port);
+            Status = StatusLine;
+            Changed?.Invoke();
+            return;
+        }
     }
 
     async Task AcceptLoop(TcpListener l, CancellationToken ct)

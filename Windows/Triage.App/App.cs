@@ -88,6 +88,7 @@ public sealed class TriageApplication : Application
         RuleStore.Shared.Start();
         RemoteServer.Shared.Start();
         AiAlerts.Shared.Start();      // `triage notify …` from AI agents → the iPhone
+        if (ShotsDir == null) NetworkRepair.Start();   // keeps Windows' firewall from locking the iPhone out, no clicks
         AutoInstallCommand();
         var ask = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(8) };
         ask.Tick += (_, _) => { ask.Interval = TimeSpan.FromMinutes(2); AskToConnectAi(); };
