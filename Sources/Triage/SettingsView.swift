@@ -382,8 +382,6 @@ private struct AIAlertsGroup: View {
 
     var body: some View {
         Group_(title: "AI alerts") {
-            Row(title: "When your AI needs you, your iPhone says so",
-                hint: "Leave an AI agent working on this Mac. When it gets stuck at a sign-in, a payment or an Allow button, it runs one command and your iPhone shows an alert. Tap it to see this Mac's screen.") { EmptyView() }
             Row(title: "The triage command", hint: ai.installedAt.map { "Installed at \($0.replacingOccurrences(of: NSHomeDirectory(), with: "~"))" }
                     ?? "Not installed yet. It goes in /usr/local/bin if you can write there, otherwise ~/.local/bin. No password needed.") {
                 if ai.installedAt == nil {
@@ -395,7 +393,6 @@ private struct AIAlertsGroup: View {
             if let said { Row(title: said) { EmptyView() } }
             ConnectAIRows()
             PingPrefsRows()
-            Row(title: "Which AI can send alerts", hint: "Agents that run commands on this Mac: Claude Code, Codex, Gemini CLI, Cursor's agent and the like. Chat apps (the ChatGPT, Gemini or Claude apps and websites) can't run commands here, so they can't buzz your iPhone.") { EmptyView() }
             CommandRow(title: "Any other agent: put this line in its instructions", text: AIConnect.line)
             CommandRow(title: "Send an alert yourself", text: "\(ai.command) notify \"Waiting at a sign-in\"")
             Row(title: "Try it", hint: ai.last ?? (remote.mode == .off ? "Turn on iPhone access above first, so tapping the alert can open this Mac's screen." : "Sends a test alert to your iPhone.")) {
@@ -421,7 +418,6 @@ private struct PingPrefsRows: View {
     }
 
     var body: some View {
-        Row(title: "What your AI may ping you for", hint: "Agents follow these. Change one and every connected tool gets the new rules right away.") { EmptyView() }
         ForEach(AIPrefs.kinds) { k in
             Row(title: AIPrefs.labels[k.id]?.0 ?? k.title, hint: AIPrefs.labels[k.id]?.1) {
                 Toggle("", isOn: Binding(get: { allow[k.id] ?? true }, set: { allow[k.id] = $0; AIPrefs.setAllowed(k.id, $0) }))
@@ -471,10 +467,8 @@ private struct ConnectAIRows: View {
     @State private var tick = 0
 
     var body: some View {
-        Row(title: "Connect your AI",
-            hint: c.tools.isEmpty ? "No AI tools found on this Mac yet (Claude Code, Codex, Gemini CLI, Windsurf, Cursor). Install one and come back, or copy the line below into any agent."
-                : "Triage adds a short, marked note to each tool's own instructions so it knows to call you. Disconnect takes exactly that back out.") {
-            if c.connectable.contains(where: { !c.connected.contains($0.id) }) {
+        if c.connectable.contains(where: { !c.connected.contains($0.id) }) {
+            Row(title: "Connect your AI", hint: nil) {
                 Button("Connect all") { said = c.connectAll() }
             }
         }
