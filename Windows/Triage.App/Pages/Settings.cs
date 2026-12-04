@@ -295,8 +295,6 @@ public sealed class SettingsPage : PageBase
                    "        \"hooks\": [\n          { \"type\": \"command\", \"command\": \"\\\"" + exe + "\\\" notify --from \\\"Claude Code\\\"\" }\n        ]\n      }\n    ]\n  }\n}";
         var rows = new List<UIElement>
         {
-            Row("When your AI needs you, your iPhone says so",
-                "Leave an AI agent working on this PC. When it gets stuck at a sign-in, a payment or an Allow button, it runs one command and your iPhone shows an alert. Tap it to see this PC's screen.", null),
             Row("The triage command", installed ? $"Installed in {Platform.Tilde(CmdDir)} and added to your PATH. Open a new terminal to use it."
                     : "Adds triage to your PATH (just for you, no admin needed).",
                 installed ? Ui.Btn("Remove", () => { aiSaid = UninstallCommand(); Render(); }, small: true)
@@ -305,7 +303,6 @@ public sealed class SettingsPage : PageBase
         if (aiSaid != null) rows.Add(Row(aiSaid, null, null));
         rows.AddRange(ConnectAiRows());
         rows.AddRange(PingPrefRows());
-        rows.Add(Row("Which AI can send alerts", "Agents that run commands on this PC: Claude Code, Codex, Gemini CLI, Cursor's agent and the like. Chat apps (the ChatGPT, Gemini or Claude apps and websites) can't run commands here, so they can't buzz your iPhone.", null));
         rows.Add(CommandBox("Any other agent: put this line in its instructions", AiConnect.Line));
         rows.Add(CommandBox("Send an alert yourself", (installed ? "triage" : $"\"{Exe}\"") + " notify \"Waiting at a sign-in\""));
         var cloudHint = CloudKitWeb.Shared.HasToken ? "With Triage closed on the iPhone, alerts go through your iCloud."
@@ -319,7 +316,6 @@ public sealed class SettingsPage : PageBase
     /// What agents may ping you for, your own rule, and quiet hours. Saved choices rewrite every connected tool's skill and note.
     IEnumerable<UIElement> PingPrefRows()
     {
-        yield return Row("What your AI may ping you for", "Agents follow these. Change one and every connected tool gets the new rules right away.", null);
         foreach (var k in AiPrefs.Kinds)
         {
             var (title, hint) = AiPrefs.Labels[k.Id];
@@ -369,10 +365,8 @@ public sealed class SettingsPage : PageBase
         AiConnect.Exe = Exe;
         var found = AiConnect.Found();
         var open = found.Where(t => t.File != null && !AiConnect.IsConnected(t)).ToList();
-        yield return Row("Connect your AI",
-            found.Count == 0 ? "No AI tools found on this PC yet (Claude Code, Codex, Gemini CLI, Windsurf, Cursor). Install one and come back, or copy the line below into any agent."
-                : "Triage adds a short, marked note to each tool's own instructions so it knows to call you. Disconnect takes exactly that back out.",
-            open.Count > 0 ? Ui.Btn("Connect all", () => { if (!System.IO.File.Exists(CmdFile)) InstallCommand(); connectSaid = AiConnect.ConnectAll(); Render(); }, primary: true, small: true) : null);
+        if (open.Count > 0)
+            yield return Row("Connect your AI", null, Ui.Btn("Connect all", () => { if (!System.IO.File.Exists(CmdFile)) InstallCommand(); connectSaid = AiConnect.ConnectAll(); Render(); }, primary: true, small: true));
         foreach (var t in found)
         {
             UIElement? control = null;
