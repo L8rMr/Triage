@@ -17,6 +17,8 @@ struct AITool: Identifiable, Equatable {
     /// The instruction file the block goes into (nil: the tool keeps its rules somewhere we can't write; copy instead).
     let file: String?
     let hint: String
+    /// Folder for the full triage-notify skill, for tools that load skills.
+    var skillDir: String? = nil
 }
 
 final class AIConnect: ObservableObject {
@@ -34,11 +36,13 @@ final class AIConnect: ObservableObject {
 
     static let all: [AITool] = [
         AITool(id: "claude", name: "Claude Code", home: h + "/.claude", file: h + "/.claude/CLAUDE.md",
-               hint: "Its permission prompts and questions alert your iPhone on their own, and it knows to call you for sign-ins and payments."),
+               hint: "Gets the full triage-notify skill, and its permission prompts and questions alert your iPhone on their own.",
+               skillDir: h + "/.claude/skills/triage-notify"),
         AITool(id: "codex", name: "Codex", home: h + "/.codex", file: h + "/.codex/AGENTS.md",
-               hint: "Added to its global AGENTS.md."),
+               hint: "Gets the full triage-notify skill, plus the short version in its global AGENTS.md.",
+               skillDir: h + "/.codex/skills/triage-notify"),
         AITool(id: "gemini", name: "Gemini CLI", home: h + "/.gemini", file: h + "/.gemini/GEMINI.md",
-               hint: "Added to its global GEMINI.md."),
+               hint: "The rules for when and how to reach you, in its global GEMINI.md."),
         AITool(id: "windsurf", name: "Windsurf", home: h + "/.codeium/windsurf", file: h + "/.codeium/windsurf/memories/global_rules.md",
                hint: "Added to its global rules."),
         AITool(id: "cursor", name: "Cursor", home: h + "/.cursor", file: nil,
@@ -65,19 +69,102 @@ final class AIConnect: ObservableObject {
 
     // MARK: What the agent is told
 
-    static var block: String {
-        let cmd = AIAlerts.shared.hookCommand
-        return """
-        \(begin)
-        ## Reaching me on my iPhone (Triage)
-        When you can't go on without me (a password or sign-in, a 2FA code, a payment, an Allow or permission button, or a question only I can answer), run:
+    /// The same text ships in the Windows app (Windows/Triage.Core/Remote/AiConnect.cs): change both together.
+    static let skillTemplate = #"""
+---
+name: triage-notify
+description: Ping the user's iPhone through Triage when you are blocked on something only they can do (a sign-in, a 2FA code, a CAPTCHA, a payment, an Allow or admin prompt, a decision that is theirs to make) or when they asked to be told when a long task finishes. Use it whenever you would otherwise stop and wait for the user while they may be away from this {COMPUTER}.
+---
 
-            "\(cmd)" notify "<one short line saying what you need>"
+# Reaching the user on their iPhone (Triage)
+{CUSTOM}
+The user may have stepped away from this {COMPUTER}. Triage, running here, sends a notification to their paired iPhone. Tapping it opens this {COMPUTER}'s screen on the phone, so they can do their part (type a password, click Allow, approve a payment) from wherever they are.
 
-        It buzzes my iPhone, and tapping it opens this computer's screen so I can do my part. Send it once per stop, then wait; don't repeat it while you wait.
-        \(end)
-        """
+## The command
+
+    "{PATH}" notify "<what you need, one line>" --from "<your name>"
+
+- `--from`: your tool's name ("Claude Code", "Codex", "Gemini CLI"). The alert's title becomes "<name> needs you".
+- `--title "<short heading>"`: only when a different heading helps.
+- Keep the message to one line, under about 100 characters, so it reads in full on the lock screen.
+- Always use the full path above: your shell may not have Triage on its PATH.
+
+What it answers, and what to do:
+
+| Exit | Output | Meaning | Then |
+|---|---|---|---|
+| 0 | `Sent…` | On its way to the iPhone | Wait (see below) |
+| 0 | `Queued…` | Triage isn't open; sent as soon as it is | Wait, and mention it in chat |
+| 0 | `Held…` | It's the user's quiet hours; sent when they end | Wait. Don't resend |
+| 75 | `triage: <reason>` | Not delivered (no iPhone reachable, or a limit below) | Say so in chat with the reason. Don't retry in a loop |
+| 69 | `triage: Triage isn't running…` | Triage couldn't be started | Say so in chat |
+| 64 | usage text | Empty message | Fix the command |
+
+{QUIET}Limits: the same message is dropped if sent again within 60 seconds, and at most 20 alerts go out per 10 minutes.
+
+If your sandbox refuses to run it (permission or network error), ask once to run it outside the sandbox. Triage also accepts the alert through this user's temp folder, which most sandboxes allow, so this is rarely needed.
+
+## Ping when you're blocked on the person, and only then
+
+{WHEN}
+
+## Don't ping
+
+- For progress updates, or questions you can settle with a sensible default.{DONT}
+- For anything you can fix yourself: retry, read the docs, try another way first.
+- While they're plainly at the keyboard and answering you in chat. Ask in chat instead.
+- More than once for the same wait. After pinging, wait (see below).
+- With secrets or private content in the message. Never include passwords, one-time codes, tokens, API keys, card numbers or the text of private messages. Say what's needed, never the secret itself.
+
+## Writing the message
+
+Lead with what you need from them, then where. Make it something they can act on from the lock screen.
+
+Good:
+- `Sign in to GitHub in Chrome: it wants your 2FA code`
+- `Click Allow on the Screen Recording prompt for Terminal`
+- `Confirm the $49 Figma renewal in Chrome. I stopped before paying`
+- `OK to delete 12 GB of old Docker images? Answer in chat`
+- `Build done: all 214 tests pass. PR #42 is ready to review`
+- `Failed: deploy stopped at database migration 0042. Details in chat`
+
+Bad:
+- `Need help`, `Error`, `Done`: too vague to act on.
+- `Your code is 482913`: a secret.
+- Three pings for one sign-in screen.
+
+## After pinging
+
+- Wait. Every minute or so, check whether they've acted: look at the screen or the state, or retry the step that was blocked.
+- When the blocker clears, carry on without another ping. Don't ping to say you've resumed.
+- If nothing changes for 15 minutes, you may send one reminder starting with `Still waiting:`. After that, keep waiting quietly and leave a clear note in chat.
+- If they answer in chat instead, follow what they said.
+"""#
+
+    static let blockTemplate = #"""
+## Reaching me on my iPhone (Triage)
+{CUSTOM_SHORT}When you're blocked on me and I may be away from this {COMPUTER}, run:
+
+    "{PATH}" notify "<what you need, one line>" --from "<your name>"
+
+Tapping the alert opens this {COMPUTER}'s screen on my phone so I can do my part.
+- Ping only for: {WHEN_SHORT}.
+- Never for progress updates, things you can fix yourself, or while I'm answering you in chat.{DONT_SHORT}
+- One ping per wait. Then check every minute or so and carry on when it clears. At most one "Still waiting:" reminder after 15 minutes.
+- Lead with what you need and where, e.g. "Click Allow on the Screen Recording prompt for Terminal". Never put passwords, codes, tokens or card numbers in it.
+- Exit code 0 means sent (or queued until Triage opens). Anything else: tell me in chat, don't retry in a loop.
+"""#
+
+    private static func render(_ t: String) -> String {
+        AIPrefs.fill(t).replacingOccurrences(of: "{PATH}", with: AIAlerts.shared.hookCommand).replacingOccurrences(of: "{COMPUTER}", with: "Mac")
     }
+
+    static func block(for t: AITool?) -> String {
+        var b = render(blockTemplate)
+        if t?.skillDir != nil { b += "\n\nFull guidance: the triage-notify skill." }
+        return "\(begin)\n\(b)\n\(end)"
+    }
+    static var skill: String { render(skillTemplate) }
 
     /// The same instruction as one line, for tools we can't write to.
     static var line: String {
@@ -105,7 +192,8 @@ final class AIConnect: ObservableObject {
     func connect(_ t: AITool) -> Bool {
         guard let f = t.file else { return false }
         if AIAlerts.shared.installedAt == nil { _ = AIAlerts.shared.install() }
-        guard Self.writeBlock(f) else { return false }
+        guard Self.writeBlock(f, Self.block(for: t)) else { return false }
+        if let d = t.skillDir { Self.writeSkill(d) }
         if t.id == "claude" { _ = Self.setClaudeHook(on: true) }
         refresh()
         return true
@@ -113,6 +201,7 @@ final class AIConnect: ObservableObject {
 
     func disconnect(_ t: AITool) {
         if let f = t.file { Self.removeBlock(f) }
+        if let d = t.skillDir { Self.removeSkill(d) }
         if t.id == "claude" { _ = Self.setClaudeHook(on: false) }
         refresh()
     }
@@ -123,15 +212,40 @@ final class AIConnect: ObservableObject {
 
     // MARK: Instruction files: one marked block, replaced in place, never anything else touched
 
-    static func writeBlock(_ path: String) -> Bool {
+    static func writeBlock(_ path: String, _ text: String) -> Bool {
         let fm = FileManager.default
         try? fm.createDirectory(atPath: (path as NSString).deletingLastPathComponent, withIntermediateDirectories: true)
         var s = (try? String(contentsOfFile: path, encoding: .utf8)) ?? ""
         s = stripped(s)
         while s.hasSuffix("\n") || s.hasSuffix("\r") { s.removeLast() }
         if !s.isEmpty { s += "\n\n" }
-        s += block + "\n"
+        s += text + "\n"
         do { try s.write(toFile: path, atomically: true, encoding: .utf8); return true } catch { return false }
+    }
+
+    // MARK: The skill: its own folder, so it's ours to replace and to take away
+
+    static func writeSkill(_ dir: String) {
+        try? FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
+        try? skill.write(toFile: dir + "/SKILL.md", atomically: true, encoding: .utf8)
+    }
+
+    static func removeSkill(_ dir: String) {
+        let fm = FileManager.default
+        try? fm.removeItem(atPath: dir + "/SKILL.md")
+        if (try? fm.contentsOfDirectory(atPath: dir))?.isEmpty == true { try? fm.removeItem(atPath: dir) }
+    }
+
+    /// Tools connected by an older Triage (or before the command moved) get the current text and skill.
+    func upgrade() {
+        refresh()
+        for t in tools where connected.contains(t.id) {
+            guard let f = t.file else { continue }
+            let want = Self.block(for: t)
+            if (try? String(contentsOfFile: f, encoding: .utf8))?.contains(want) != true { _ = Self.writeBlock(f, want) }
+            if let d = t.skillDir, (try? String(contentsOfFile: d + "/SKILL.md", encoding: .utf8)) != Self.skill { Self.writeSkill(d) }
+            if t.id == "claude" { _ = Self.setClaudeHook(on: true) }
+        }
     }
 
     static func removeBlock(_ path: String) {
@@ -167,9 +281,9 @@ final class AIConnect: ObservableObject {
         } else if !on { return true }
         var hooks = root["hooks"] as? [String: Any] ?? [:]
         var list = (hooks["Notification"] as? [[String: Any]] ?? []).filter { !isOurs($0) }
-        if on {
+        if on, let matcher = AIPrefs.claudeMatcher {
             list.append([
-                "matcher": "permission_prompt|idle_prompt|elicitation_dialog",
+                "matcher": matcher,
                 "hooks": [["type": "command", "command": "\"\(AIAlerts.shared.hookCommand)\" notify --from \"Claude Code\""]],
             ])
         }

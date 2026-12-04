@@ -394,11 +394,61 @@ private struct AIAlertsGroup: View {
             }
             if let said { Row(title: said) { EmptyView() } }
             ConnectAIRows()
+            PingPrefsRows()
             Row(title: "Which AI can send alerts", hint: "Agents that run commands on this Mac: Claude Code, Codex, Gemini CLI, Cursor's agent and the like. Chat apps (the ChatGPT, Gemini or Claude apps and websites) can't run commands here, so they can't buzz your iPhone.") { EmptyView() }
             CommandRow(title: "Any other agent: put this line in its instructions", text: AIConnect.line)
             CommandRow(title: "Send an alert yourself", text: "\(ai.command) notify \"Waiting at a sign-in\"")
             Row(title: "Try it", hint: ai.last ?? (remote.mode == .off ? "Turn on iPhone access above first, so tapping the alert can open this Mac's screen." : "Sends a test alert to your iPhone.")) {
                 Button("Send a test") { ai.sendTest() }
+            }
+        }
+    }
+}
+
+// What agents may ping you for, your own rule, and quiet hours. Saved choices rewrite every connected tool's skill and note.
+private struct PingPrefsRows: View {
+    @State private var allow: [String: Bool] = Dictionary(uniqueKeysWithValues: AIPrefs.kinds.map { ($0.id, AIPrefs.allowed($0.id)) })
+    @State private var finished = AIPrefs.finished
+    @State private var rule = AIPrefs.rule
+    @State private var quietOn = AIPrefs.quietOn
+    @State private var start = AIPrefs.quietStart
+    @State private var end = AIPrefs.quietEnd
+
+    private func time(_ m: Binding<Int>) -> Binding<Date> {
+        Binding(get: { Calendar.current.startOfDay(for: Date()).addingTimeInterval(Double(m.wrappedValue) * 60) },
+                set: { let c = Calendar.current.dateComponents([.hour, .minute], from: $0); m.wrappedValue = (c.hour ?? 0) * 60 + (c.minute ?? 0) })
+    }
+
+    var body: some View {
+        Row(title: "What your AI may ping you for", hint: "Agents follow these. Change one and every connected tool gets the new rules right away.") { EmptyView() }
+        ForEach(AIPrefs.kinds) { k in
+            Row(title: AIPrefs.labels[k.id]?.0 ?? k.title, hint: AIPrefs.labels[k.id]?.1) {
+                Toggle("", isOn: Binding(get: { allow[k.id] ?? true }, set: { allow[k.id] = $0; AIPrefs.setAllowed(k.id, $0) }))
+                    .labelsHidden().toggleStyle(.switch)
+            }
+        }
+        Row(title: "When a long task finishes", hint: "Long means more than a few minutes.") {
+            Picker("", selection: Binding(get: { finished }, set: { finished = $0; AIPrefs.finished = $0 })) {
+                Text("Never").tag("never")
+                Text("Only when I ask").tag("asked")
+                Text("Always").tag("always")
+            }.labelsHidden().frame(width: 170)
+        }
+        Row(title: "Your own rule", hint: "In your words; it comes before everything above. For example: Never ping me about work repos. Or: Always ping before any git push.") {
+            TextField("Optional", text: $rule, onCommit: { AIPrefs.rule = rule })
+                .textFieldStyle(.roundedBorder).frame(width: 280)
+                .onChange(of: rule) { _, v in
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { if v == rule { AIPrefs.rule = v } }
+                }
+        }
+        Row(title: "Quiet hours", hint: quietOn ? "Triage holds alerts from \(AIPrefs.hhmm(start)) to \(AIPrefs.hhmm(end)) and sends them when quiet hours end. Triage enforces this itself, whatever the agent does." : "Hold alerts overnight and send them in the morning.") {
+            HStack(spacing: 6) {
+                if quietOn {
+                    DatePicker("", selection: time(Binding(get: { start }, set: { start = $0; AIPrefs.quietStart = $0 })), displayedComponents: .hourAndMinute).labelsHidden()
+                    Text("to").foregroundStyle(.secondary)
+                    DatePicker("", selection: time(Binding(get: { end }, set: { end = $0; AIPrefs.quietEnd = $0 })), displayedComponents: .hourAndMinute).labelsHidden()
+                }
+                Toggle("", isOn: Binding(get: { quietOn }, set: { quietOn = $0; AIPrefs.quietOn = $0 })).labelsHidden().toggleStyle(.switch)
             }
         }
     }

@@ -13,3 +13,7 @@ dist/
 iOS/*.xcodeproj/
 Mac/*.xcodeproj/
 Mac/Generated/
+
+# .NET build output
+Windows/*/bin/
+Windows/*/obj/
