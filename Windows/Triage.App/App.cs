@@ -88,6 +88,10 @@ public sealed class TriageApplication : Application
         RuleStore.Shared.Start();
         RemoteServer.Shared.Start();
         AiAlerts.Shared.Start();      // `triage notify …` from AI agents → the iPhone
+        AutoInstallCommand();
+        var ask = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(8) };
+        ask.Tick += (_, _) => { ask.Interval = TimeSpan.FromMinutes(2); AskToConnectAi(); };
+        ask.Start();
         if (ShotsDir == null) Updater.Shared.Start();      // never self-update while CI is taking screenshots
         Hotkeys.Install();
         RemoteServer.Shared.PairingChanged += p => Dispatcher.BeginInvoke(() => ShowPairing(p));
@@ -95,6 +99,40 @@ public sealed class TriageApplication : Application
         tray = new Tray(this);
         if (!background || !Store.Bool("app.startHidden", true)) ShowMain();
         if (ShotsDir != null) Shots.Run(this, ShotsDir);
+    }
+
+    /// The `triage` command is there from the first launch, no button to find. Once only: if the person removes it,
+    /// it stays removed. A command left pointing at an old copy of Triage (moved or reinstalled elsewhere) is rewritten.
+    static void AutoInstallCommand()
+    {
+        try
+        {
+            var cmd = SettingsPage.CmdFile;
+            var exe = Environment.ProcessPath ?? "";
+            if (File.Exists(cmd)) { if (exe.Length > 0 && !File.ReadAllText(cmd).Contains(exe, StringComparison.OrdinalIgnoreCase)) SettingsPage.InstallCommand(); return; }
+            if (Store.Bool("ai.autoInstalled")) return;
+            Store.Set("ai.autoInstalled", true);
+            SettingsPage.InstallCommand();
+        }
+        catch { }
+    }
+
+    /// Once a phone is paired and there's an AI tool here, ask a single time whether it may reach the iPhone.
+    void AskToConnectAi()
+    {
+        try
+        {
+            Triage.Remote.AiConnect.Exe = Environment.ProcessPath ?? Triage.Remote.AiConnect.Exe;
+            if (!Triage.Remote.AiConnect.ShouldAsk()) return;
+            Store.Set(Triage.Remote.AiConnect.AskedKey, true);
+            var names = Triage.Remote.AiConnect.List(Triage.Remote.AiConnect.Connectable().Select(t => t.Name).ToList());
+            var r = MessageBox.Show(
+                $"Triage found {names} on this PC. When an agent gets stuck at a sign-in, a payment or an Allow button, it can buzz your iPhone, and tapping the alert opens this PC's screen.\n\n" +
+                "Triage adds a short, marked note to each tool's own instructions. You can take it back out any time in Settings › iPhone.",
+                "Let your AI reach your iPhone?", MessageBoxButton.YesNo, MessageBoxImage.Question);
+            if (r == MessageBoxResult.Yes) Triage.Remote.AiConnect.ConnectAll();
+        }
+        catch { }
     }
 
     public string? ShotsDir;
