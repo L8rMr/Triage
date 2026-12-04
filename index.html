@@ -1064,10 +1064,9 @@ footer .brand{font-size:20px;color:var(--ink)}
 .d3ov.show{opacity:1}
 .d3still{position:absolute;pointer-events:none;user-select:none;max-width:none}
 .d3ov.o{width:387px;height:562.5px;border-radius:46px;overflow:hidden;transition:none;backface-visibility:hidden}
-/* Safari skips a parent's rounded clip for a canvas inside a 3D-transformed box: round the box with clip-path and the canvas itself too */
-.d3ov.o{clip-path:inset(0 round 46px);-webkit-mask-image:-webkit-radial-gradient(white,black)}
-.d3ov.o canvas{border-radius:46px}
-.d3ov.i{clip-path:inset(0 round 30px)}
+/* Safari doesn't clip children of a 3D-transformed box to its rounded corners: every layer inside rounds itself */
+.d3ov.o canvas,.d3ov.o::after{border-radius:46px}
+.d3ov.i .xin,.d3ov.i canvas{border-radius:30px}
 /* the overlay stands in for the 3D outer screen, so it wears the same glass: blacks lifted a touch, and the camera hole */
 .d3ov.o::after{content:"";position:absolute;inset:0;background:#0a0a0b;mix-blend-mode:screen;pointer-events:none}
 .d3ov.o .cam{position:absolute;left:332px;top:24px;width:30px;height:30px;border-radius:50%;z-index:2;background:radial-gradient(circle at 50% 50%,#020203 0 3.5px,#2a2d31 4.5px 5.5px,#121417 6.5px 9px,#0b0c0e 10px 12.5px,#0e1012 13.5px 15px);box-shadow:inset 0 0 0 1px #ffffff08}
@@ -1459,7 +1458,7 @@ footer .brand{font-size:20px;color:var(--ink)}
 </main>
 <footer><div class="wrap"><a class="brand" href="#top"><img src="img/icon.png" alt="">Triage</a><span>Activity monitor, file manager and toolbox for Mac and Windows, with a phone that can reach it.</span></div></footer>
 
-<script src="scenes.js?v=1796412134"></script>
+<script src="scenes.js?v=1796412261"></script>
 <script>
 {
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1725,7 +1724,7 @@ const whenSettled = (()=>{ let p=null; return ()=> p || (p=new Promise(res=>{ le
   setTimeout(()=>idle(go,{timeout:800}), 500) })) })();
 // start every Duo download the moment the page has loaded, so mounting later is only unpacking
 const DUO_TEX='eLHPUXBUiNIFPvE.jpg WtnoGtLPrKgUvTg.jpg lOidToIFtyVJmEb.jpg KJqLujGRCuLHVMP.png vkcFRmtsVsGOTlu.png DRxasyqSkWckIrI.jpg bRLlvSMXjHGTFMA.avif rfsQSaQvLDpPofO.png OojuzFaMfhmMMQJ.png emyijVNNjxbdMoc.png GCFUBJEXhtlOOwh.png FTaCvSOaoEkwlkh.jpg NIkNdQidncmTXRN.png SBLhpyPpRJBlAtY.jpg osFUZiKUOMQppcQ.jpg dGXJTDPlTkOQabf.jpg dkizPfAaJCeekxv.png FAMtGVpXliwWBrA.jpg FusPnwQfcVrhWbQ.png PlfJwuXpFgcfAdz.jpg ruKXUyAdnObASeD.jpg TvJgPVlZXbHKHmC.png VTnktJhSuvwHttZ.png ZcxyUBDxwrfjkaY.jpg hquGbaWoaoEEZtM.png yBIFDghPQEnweBt.jpg ZsHNiHKcJhErviz.jpg zzFlgBpVdJMInHJ.jpg GSWJxiCgBOzzWvI.jpg QwHxhDOdZRIscbe.jpg SUHpVLjLHwaMAVl.jpg PxuSYzMqDrQVAED.jpg JPjlyCIBrJGaate.jpg TzYVtWJouKRcoEt.jpg'.split(' ');
-const duoMod = new Promise(res=>{ const go=()=>res(import('./duo/duo.js?v=1796412134').then(m=>{ m.prefetchDuo&&m.prefetchDuo(DUO_TEX); return m })); go() });
+const duoMod = new Promise(res=>{ const go=()=>res(import('./duo/duo.js?v=1796412261').then(m=>{ m.prefetchDuo&&m.prefetchDuo(DUO_TEX); return m })); go() });
 (document.fonts ? document.fonts.ready : Promise.resolve()).then(whenSettled).then(()=>{
   const gl=(()=>{ try{ const c=document.createElement('canvas'); return !!(c.getContext('webgl2')||c.getContext('webgl')) }catch(e){ return false } })();
   if(!gl){ flat(); return }
