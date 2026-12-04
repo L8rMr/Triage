@@ -49,7 +49,7 @@ public static class AiConnect
     public const string SkillTemplate = """""
 ---
 name: triage-notify
-description: Ping the user's iPhone through Triage when you are blocked on something only they can do (a sign-in, a 2FA code, a CAPTCHA, a payment, an Allow or admin prompt, a decision that is theirs to make) or when they asked to be told when a long task finishes. Use it whenever you would otherwise stop and wait for the user while they may be away from this {COMPUTER}.
+description: Ping the user's iPhone through Triage when they ask you to ("ping me", "notify me", "text my phone when done", "test the alert"), or when you are blocked on something only they can do (a sign-in, a 2FA code, a CAPTCHA, a payment, an Allow or admin prompt, a decision that is theirs to make) or when they asked to be told when a long task finishes. Use it whenever you would otherwise stop and wait for the user while they may be away from this {COMPUTER}.
 ---
 
 # Reaching the user on their iPhone (Triage)
@@ -80,7 +80,11 @@ What it answers, and what to do:
 
 If your sandbox refuses to run it (permission or network error), ask once to run it outside the sandbox. Triage also accepts the alert through this user's temp folder, which most sandboxes allow, so this is rarely needed.
 
-## Ping when you're blocked on the person, and only then
+## When the user asks you to, always
+
+If the user asks you to ping them, to test this, or to remind them about something later, send it right away, even while they're at the keyboard. Their request comes before every rule below (quiet hours still apply; Triage handles those).
+
+## Otherwise, ping when you're blocked on the person, and only then
 
 {WHEN}
 
@@ -88,7 +92,7 @@ If your sandbox refuses to run it (permission or network error), ask once to run
 
 - For progress updates, or questions you can settle with a sensible default.{DONT}
 - For anything you can fix yourself: retry, read the docs, try another way first.
-- While they're plainly at the keyboard and answering you in chat. Ask in chat instead.
+- While they're plainly at the keyboard and answering you in chat, unless they asked you to ping them. Ask in chat instead.
 - More than once for the same wait. After pinging, wait (see below).
 - With secrets or private content in the message. Never include passwords, one-time codes, tokens, API keys, card numbers or the text of private messages. Say what's needed, never the secret itself.
 
@@ -124,8 +128,9 @@ Bad:
     "{PATH}" notify "<what you need, one line>" --from "<your name>"
 
 Tapping the alert opens this {COMPUTER}'s screen on my phone so I can do my part.
-- Ping only for: {WHEN_SHORT}.
-- Never for progress updates, things you can fix yourself, or while I'm answering you in chat.{DONT_SHORT}
+- Always ping when I ask you to (including to test it or to remind me later).
+- Otherwise ping only for: {WHEN_SHORT}.
+- Never for progress updates, things you can fix yourself, or while I'm answering you in chat (unless I asked).{DONT_SHORT}
 - One ping per wait. Then check every minute or so and carry on when it clears. At most one "Still waiting:" reminder after 15 minutes.
 - Lead with what you need and where, e.g. "Click Allow on the Screen Recording prompt for Terminal". Never put passwords, codes, tokens or card numbers in it.
 - Exit code 0 means sent (or queued until Triage opens). Anything else: tell me in chat, don't retry in a loop.
@@ -144,6 +149,7 @@ Tapping the alert opens this {COMPUTER}'s screen on my phone so I can do my part
         if (t.File == null || !WriteBlock(t.File, BlockFor(t))) return false;
         if (t.SkillDir != null) WriteSkill(t.SkillDir);
         if (t.Id == "claude") SetClaudeHook(true);
+        if (t.Id == "codex") CodexNote = SetCodexNotify(true);
         return true;
     }
 
@@ -152,6 +158,7 @@ Tapping the alert opens this {COMPUTER}'s screen on my phone so I can do my part
         if (t.File != null) RemoveBlock(t.File);
         if (t.SkillDir != null) RemoveSkill(t.SkillDir);
         if (t.Id == "claude") SetClaudeHook(false);
+        if (t.Id == "codex") SetCodexNotify(false);
     }
 
     /// Connects every tool it can write to; returns a sentence for Settings.
@@ -218,7 +225,37 @@ Tapping the alert opens this {COMPUTER}'s screen on my phone so I can do my part
                 try { if (!System.IO.File.Exists(f) || System.IO.File.ReadAllText(f) != Skill) WriteSkill(t.SkillDir); } catch { }
             }
             if (t.Id == "claude") SetClaudeHook(true);
+            if (t.Id == "codex") CodexNote = SetCodexNotify(true);
         }
+    }
+
+    // MARK: Codex's own hook: `notify` in ~/.codex/config.toml, run every time it finishes a turn and hands back to you
+
+    public const string TomlMark = "# triage:ai-alerts";
+    /// Set when Codex already runs a notify program of its own, which Triage leaves alone.
+    public static string? CodexNote { get; private set; }
+
+    /// null when done; a sentence when Codex already has a notify program of its own (left alone).
+    public static string? SetCodexNotify(bool on)
+    {
+        var path = P(".codex", "config.toml");
+        try
+        {
+            var text = System.IO.File.Exists(path) ? System.IO.File.ReadAllText(path) : "";
+            var lines = text.Length == 0 ? new List<string>() : text.Split('\n').ToList();
+            var ours = lines.FindIndex(l => l.Contains(TomlMark));
+            var top = lines.FindIndex(l => l.TrimStart().StartsWith('['));          // only top-level keys count
+            if (top < 0) top = lines.Count;
+            var theirs = lines.Take(top).Any(l => System.Text.RegularExpressions.Regex.IsMatch(l, @"^\s*notify\s*=") && !l.Contains(TomlMark));
+            var changed = false;
+            if (ours >= 0) { lines.RemoveAt(ours); changed = true; }
+            string? note = null;
+            if (on && theirs) note = "Codex already runs its own notify program, so Triage left it alone. Codex still has the skill.";
+            else if (on) { lines.Insert(0, $"notify = ['{Cmd.Replace("'", "")}', 'notify', '--auto', '--from', 'Codex']  {TomlMark}"); changed = true; }
+            if (changed) { Directory.CreateDirectory(Path.GetDirectoryName(path)!); System.IO.File.WriteAllText(path, string.Join("\n", lines)); }
+            return note;
+        }
+        catch { return null; }
     }
 
     public static void RemoveBlock(string path)
@@ -275,7 +312,7 @@ Tapping the alert opens this {COMPUTER}'s screen on my phone so I can do my part
                 list.Add(new JsonObject
                 {
                     ["matcher"] = matcher,
-                    ["hooks"] = new JsonArray(new JsonObject { ["type"] = "command", ["command"] = $"\"{Cmd}\" notify --from \"Claude Code\"" }),
+                    ["hooks"] = new JsonArray(new JsonObject { ["type"] = "command", ["command"] = $"\"{Cmd}\" notify --auto --from \"Claude Code\"" }),
                 });
             if (list.Count == 0) hooks.Remove("Notification"); else hooks["Notification"] = list;
             if (hooks.Count == 0) root.Remove("hooks"); else root["hooks"] = hooks;
