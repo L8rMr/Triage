@@ -723,7 +723,11 @@ html.wgn .hsg{grid-template-columns:364px}
 /* AI section: one pinned story. The page holds while the scroll plays it; the phone shows what the computers really show */
 .agpin{position:relative;height:calc(var(--sv,1vh)*100 + 2800px);margin-top:26px}
 .agstage{position:sticky;top:60px;height:calc(var(--sv,1vh)*100 - 60px);display:grid;grid-template-rows:auto minmax(0,1fr);gap:clamp(12px,2vh,22px);align-items:center;justify-items:center;padding:12px 0}
-.agwins{display:grid;grid-template-columns:1fr 1fr;gap:14px;width:100%;min-width:0}
+.agwins{display:grid;grid-template-columns:1fr 1fr;gap:14px;width:100%;min-width:0;height:var(--wh,150px)}
+.agwins .agc{min-height:0;overflow:hidden}
+.agwins .agb{flex:1;min-height:0;overflow:hidden}
+.agwins .msg.last{max-width:100%;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+.agwins .msg.last .agbar{display:block}
 .agwins .agb .msg:not(.last){display:none}
 .agwins .agb{min-height:0;padding:10px 12px}
 .msg code{display:block;margin-top:6px;font:500 11px var(--mono);color:#f5b451cc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -749,10 +753,11 @@ html.wgn .hsg{grid-template-columns:364px}
 .aqrbar span.aqdn{background:#3ddc9766}
 .aqrbar svg{width:5cqh;height:3.8cqh}
 .aqhm{position:absolute;left:50%;bottom:1.6cqh;width:34cqh;height:1.2cqh;border-radius:9px;background:#ffffffcc;transform:translateX(-50%);z-index:9}
-.aqikb{position:absolute;left:0;right:0;bottom:0;height:52cqh;background:#2c2c2ef2;padding:1.8cqh 14cqh 7cqh;display:grid;gap:1.8cqh;align-content:start;transform:translateY(100%);z-index:5}
-.aqkr{display:flex;justify-content:center;gap:1.2cqh}
-.aqkr i{flex:1 1 0;max-width:15cqh;height:8.6cqh;border-radius:1.2cqh;background:#5c5c60;display:grid;place-items:center;font:400 4cqh/1 inherit;font-style:normal;color:#fff;box-shadow:0 .4cqh 0 #0008;transition:background .08s,transform .08s}
-.aqkr i.aqw2{flex:0 0 22cqh;max-width:none;font-size:3.2cqh;background:#3a3a3c}.aqkr i.aqsp{flex:0 0 90cqh;max-width:none;font-size:3.2cqh}
+.aqikb{position:absolute;left:0;right:0;bottom:0;height:54cqh;background:#2b2b2d;padding:2cqh 12cqh 6cqh;box-shadow:0 -1px 0 #ffffff14;display:grid;gap:1.8cqh;align-content:start;transform:translateY(100%);z-index:5}
+.aqkr{display:flex;justify-content:center;gap:1.4cqh}
+.aqkr:nth-child(2){padding:0 4.5%}
+.aqkr i{flex:1 1 0;height:9cqh;border-radius:1.2cqh;background:#5c5c60;display:grid;place-items:center;font:400 4cqh/1 inherit;font-style:normal;color:#fff;box-shadow:0 .4cqh 0 #0008;transition:background .08s,transform .08s}
+.aqkr i.aqw2{flex:0 0 13%;font-size:3.2cqh;background:#3a3a3c}.aqkr i.aqsp{flex:1 1 auto;font-size:3.2cqh}
 .aqkr i.aqdn{background:#a5a5aa;transform:translateY(-.5cqh)}
 .aqban{position:absolute;left:50%;width:104cqh;margin-left:-52cqh;top:2.6cqh;z-index:8;display:grid;grid-template-columns:9cqh 1fr;gap:2.6cqh;align-items:start;padding:2.8cqh;border-radius:5.6cqh;background:rgba(44,44,48,.94);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);transform:translateY(-140%);box-shadow:0 3cqh 8cqh -2cqh #000c}
 .aqban img{width:9cqh;height:9cqh;border-radius:2.2cqh}
@@ -818,9 +823,14 @@ html.wgn .hsg{grid-template-columns:364px}
 @keyframes blink{50%{opacity:0}}
 @media(max-width:860px){
   .agpin{height:calc(var(--sv,1vh)*100 + 2600px)}
-  .agstage{gap:10px;padding:8px 0;align-content:center}
-  .agwins{gap:8px}
-  .agwins .agb .msg:not(.last){display:none}.agwins .agb{padding:7px 8px}.agwins .agv{display:none}
+  .agstage{gap:10px;padding:8px 0}
+  .agphone{order:-1;justify-self:stretch}
+  .agstage{grid-template-rows:auto minmax(0,1fr);align-content:stretch}
+  .agwins{gap:8px;grid-template-columns:minmax(0,1fr);grid-template-rows:1fr 1fr;height:100%!important;align-self:stretch}
+  .agwins .agb .msg:not(.last){display:block}.agwins .agb .msg:not(.on){display:none}
+  .agwins .agb{align-content:end}.agwins .msg.last{-webkit-line-clamp:unset;display:block}
+  .agwins .agt i{display:none}
+  .agwins .agb{padding:7px 8px}.agwins .agv{display:none}
   .agwins .msg{font-size:12px;max-width:100%;padding:6px 8px}.agwins .agt{font-size:12.5px;padding:7px 9px;white-space:nowrap}.agwins .agt span{overflow:hidden;text-overflow:ellipsis;margin-left:3px}.agwins .agt em{flex:none}.agwins .agt i:nth-child(n){flex:none}.agwins .agt em{font-size:10.5px}.agwins .agt i{display:none}
   .msg code{display:none}
 }
@@ -1308,7 +1318,7 @@ footer .brand{font-size:20px;color:var(--ink)}
       <p class="lede">A greeting, one status line, and three big cards: Heart, Storage, Memory. Underneath, At a Glance tiles you actually read.</p>
       <div class="glance" data-pop>
         <div><b>Screen time</b>today, by app</div>
-        <div><b>24h heart</b>calm vs. peak</div>
+        <div><b>Heart, last 24 hours</b>calm vs. peak</div>
         <div><b>Uptime</b>since last restart</div>
         <div><b>Its age</b>and its specs</div>
         <div><b>Hungriest app</b>this week</div>
@@ -2354,10 +2364,9 @@ if($('#agpin')){
     x = cw*z>W ? Math.min(0,Math.max(W-cw*z,x)) : (W-cw*z)/2; y = ch*z>H ? Math.min(0,Math.max(H-ch*z,y)) : (H-ch*z)/2;
     cs.style.transform=`translate(${x}px,${y}px) scale(${z})` };
   const wins=$('.agwins'), phone=$('.agphone');
-  const sizePhone=()=>{ const room=stg.clientHeight-wins.offsetHeight-40; phone.style.setProperty('--pw', Math.max(260,Math.min(stg.clientWidth, room/.4615, 1180))+'px') };
+  const sizePhone=()=>{ const room=innerWidth<=860 ? 1e4 : stg.clientHeight-(parseFloat(getComputedStyle(wins).height)||150)-40; phone.style.setProperty('--pw', Math.max(260,Math.min(stg.clientWidth, room/.4615, 1180))+'px') };
   const set=(el,on,cls='on')=>el.classList.toggle(cls,on);
   const render=()=>{
-    sizePhone();
     const pr=pin.getBoundingClientRect(), stick=parseFloat(getComputedStyle(stg).top)||60;
     const k=RM?1:clamp((stick-pr.top)/Math.max(1,pr.height-stg.offsetHeight));
     msgs.forEach(m=>set(m,k>=parseFloat(m.dataset.k)));
@@ -2392,7 +2401,9 @@ if($('#agpin')){
     mac.style.opacity=1-pcA; win.style.opacity=pcA;
     // zoom in on the form (.41–.47), out once paid (.82–.87)
     const zin=ease(seg(k,.41,.47)), zout=ease(seg(k,.79,.85)), z=1+.55*zin*(1-zout);
-    view(z, .73, .55, .36);
+    // keep the field you're typing in above the keyboard: pan down to the code field when it's its turn
+    const pan=ease(seg(k,.635,.66))*(1-ease(seg(k,.73,.76)));
+    view(z, .73, lerp(.5,.66,pan), lerp(.34,.2,ease(seg(k,.49,.51))*(1-ease(seg(k,.73,.76)))));
     // typing: tap the field (.48), Type (.50), keyboard up; 10 dots (.51–.62); 123 (.635); six digits (.65–.72); keyboard down (.735)
     const kbUp = k>=.505 && k<.735; ikb.style.transform=`translateY(${kbUp?0:100}%)`; ikb.style.transition='transform .28s cubic-bezier(.2,.8,.2,1)';
     kb(k>=.64?'num':'abc');
@@ -2416,7 +2427,7 @@ if($('#agpin')){
     if(k>=.40&&k<.475){ const t=seg(k,.40,.475), s=ease(seg(k,.41,.47)), c=rel(form); finger(fg1,[c[0]-3-7*s,c[1]-5-10*s],t,false); finger(fg2,[c[0]+3+7*s,c[1]+5+10*s],t,false) } else finger(fg2,[0,0],0);
   };
   let q=false; const go=()=>{ if(!q){ q=true; requestAnimationFrame(()=>{ q=false; render() }) } };
-  addEventListener('scroll',go,{passive:true}); addEventListener('resize',go); document.fonts&&document.fonts.ready.then(go); render();
+  addEventListener('scroll',go,{passive:true}); let rw=0; addEventListener('resize',()=>{ if(Math.abs(innerWidth-rw)>40){ rw=innerWidth; sizePhone() } go() }); rw=innerWidth; sizePhone(); document.fonts&&document.fonts.ready.then(go); render();
 }
 
 /* the fold story: the same 3D Duo, driven by scroll — vitals, open onto the Mac, laptop mode connecting, typing */
