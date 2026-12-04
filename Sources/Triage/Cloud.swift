@@ -18,6 +18,8 @@ import dnssd
 enum CloudIDs {
     static let container = "iCloud.com.alenlvovich.triage"
     static let zone = CKRecordZone.ID(zoneName: "Triage", ownerName: CKCurrentUserDefaultName)
+    /// AI alerts live in a zone of their own: the phone watches the whole zone, so nothing else may write here.
+    static let alertZone = CKRecordZone.ID(zoneName: "TriageAlerts", ownerName: CKCurrentUserDefaultName)
     static let quicPort: UInt16 = 52385
 }
 
@@ -72,7 +74,7 @@ final class CloudPresence: ObservableObject {
             setStatus("iCloud isn't available: \(error.localizedDescription)")
             return
         }
-        _ = try? await db.modifyRecordZones(saving: [CKRecordZone(zoneID: CloudIDs.zone)], deleting: [])
+        _ = try? await db.modifyRecordZones(saving: [CKRecordZone(zoneID: CloudIDs.zone), CKRecordZone(zoneID: CloudIDs.alertZone)], deleting: [])
         cloudReady = true
         DispatchQueue.main.async { self.openDoors() }
         await publish()
@@ -128,14 +130,18 @@ final class CloudPresence: ObservableObject {
 
     // MARK: "Your AI needs you" while the iPhone app is closed
 
-    /// iCloud can carry an alert (the phone subscribes to new TriageAlert records, and Apple pushes them).
+    /// iCloud can carry an alert (the phone watches the TriageAlerts zone, and Apple pushes each change).
     var canAlert: Bool { cloudReady }
 
     /// One small record: who's asking, on which computer, and the short message. The phone deletes it when it lands;
     /// AIAlerts deletes it here after a few minutes either way.
     func postAlert(id: String, title: String, message: String) async throws {
         guard cloudReady else { throw RemoteError(message: "iCloud isn't available on this Mac") }
-        let rec = CKRecord(recordType: "TriageAlert", recordID: CKRecord.ID(recordName: id, zoneID: CloudIDs.zone))
+        if !alertZoneMade {
+            _ = try? await db.modifyRecordZones(saving: [CKRecordZone(zoneID: CloudIDs.alertZone)], deleting: [])
+            alertZoneMade = true
+        }
+        let rec = CKRecord(recordType: "TriageAlert", recordID: CKRecord.ID(recordName: id, zoneID: CloudIDs.alertZone))
         rec["macID"] = RemoteServer.macID
         rec["computer"] = Host.current().localizedName ?? "Mac"
         rec["os"] = "mac"
@@ -147,8 +153,9 @@ final class CloudPresence: ObservableObject {
 
     func deleteAlerts(_ ids: [String]) async {
         guard cloudReady, !ids.isEmpty else { return }
-        _ = try? await db.modifyRecords(saving: [], deleting: ids.map { CKRecord.ID(recordName: $0, zoneID: CloudIDs.zone) })
+        _ = try? await db.modifyRecords(saving: [], deleting: ids.map { CKRecord.ID(recordName: $0, zoneID: CloudIDs.alertZone) })
     }
+    private var alertZoneMade = false
 
     // MARK: A phone knocking from the internet
 

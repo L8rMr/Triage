@@ -328,7 +328,7 @@ final class AIAlerts: ObservableObject {
         let old = d.filter { Date().timeIntervalSince1970 - $0.value > 15 * 60 }.map(\.key)
         guard !old.isEmpty, CloudPresence.shared.canAlert else { return }
         Task {
-            await CloudPresence.shared.deleteAlerts(old)
+            // left for the phone to clear: it hears about every change in the alerts zone, so deleting here would buzz it
             var now = UserDefaults.standard.dictionary(forKey: Self.sentKey) as? [String: Double] ?? [:]
             old.forEach { now[$0] = nil }
             UserDefaults.standard.set(now, forKey: Self.sentKey)

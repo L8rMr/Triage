@@ -14,6 +14,7 @@ namespace Triage.Remote;
 /// so Apple's own push wakes it. That second way needs this PC signed in to iCloud (Settings › iPhone). No server of ours.
 public sealed class AiAlerts
 {
+    static bool alertZoneMade;
     public static readonly AiAlerts Shared = new();
     public string? Last { get; private set; }
     public event Action? Changed;
@@ -222,11 +223,12 @@ public sealed class AiAlerts
         }
         try
         {
+            if (!alertZoneMade) { await ck.EnsureZone(CloudKitWeb.AlertZone); alertZoneMade = true; }
             await ck.Save(id, "TriageAlert", new JsonObject
             {
                 ["macID"] = F(RemoteServer.MacID), ["computer"] = F(RemoteServer.ComputerName), ["os"] = F("windows"),
                 ["title"] = F(title), ["message"] = F(message), ["at"] = F(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()),
-            });
+            }, zone: CloudKitWeb.AlertZone);
             Remember(id);
             Note("Sent through iCloud: " + message);
             RemoteServer.Shared.Record("AI alert", message + " (through iCloud)");
@@ -288,8 +290,9 @@ public sealed class AiAlerts
         Dictionary<string, double> d;
         lock (gate) d = Store.Load<Dictionary<string, double>>("ai-alerts-sent.json") ?? new();
         var old = d.Where(x => Time.Now - x.Value > 15 * 60).Select(x => x.Key).ToList();
-        if (old.Count == 0 || !CloudKitWeb.Shared.HasToken) return;
-        try { await CloudKitWeb.Shared.Delete(old); } catch { return; }
+        if (old.Count == 0) return;
+        // Old alerts stay in iCloud for the phone to clear: the phone is told about every change in the alerts zone, so a
+        // delete from here would buzz it with an empty alert.
         lock (gate)
         {
             var now = Store.Load<Dictionary<string, double>>("ai-alerts-sent.json") ?? new();

@@ -8,6 +8,8 @@ import Security
 enum CloudIDs {
     static let container = "iCloud.com.alenlvovich.triage"
     static let zone = CKRecordZone.ID(zoneName: "Triage", ownerName: CKCurrentUserDefaultName)
+    /// AI alerts: a zone of their own, watched as a whole (iCloud production refuses new record-type sign-ups).
+    static let alertZone = CKRecordZone.ID(zoneName: "TriageAlerts", ownerName: CKCurrentUserDefaultName)
 }
 
 struct CloudMac: Identifiable, Equatable {
