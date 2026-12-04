@@ -13,7 +13,7 @@ import UserNotifications
 final class AlertCenter: NSObject, ObservableObject, UNUserNotificationCenterDelegate {
     static let shared = AlertCenter()
     static let category = "TRIAGE_AI"
-    static let subscriptionID = "triage-ai-alerts"
+    static let subscriptionID = "triage-ai-alerts-zone"
 
     /// A tapped alert: open this computer's remote screen (cleared once it's on screen).
     @Published var openRemote: String?
@@ -54,71 +54,41 @@ final class AlertCenter: NSObject, ObservableObject, UNUserNotificationCenterDel
             await MainActor.run { cloudNote = "Sign in to iCloud on this iPhone to get alerts while Triage is closed." }
             return
         }
-        // Ask iCloud whether this phone's sign-up is really there, every launch. A note saved by another build (a
-        // development build signs up in iCloud's development setup, which TestFlight and App Store builds don't use)
-        // must not stop this one from signing up for real.
-        if let have = try? await db.subscription(for: Self.subscriptionID), (have as? CKQuerySubscription)?.zoneID == CloudIDs.zone {
+        // Ask iCloud whether this phone's sign-up is really there, every launch (a saved flag can't be trusted).
+        if (try? await db.subscription(for: Self.subscriptionID)) is CKRecordZoneSubscription {
             await MainActor.run { cloudNote = "" }
             return
         }
-        // iCloud reports a refused sign-up per item, not as a thrown error, so each try reads its own result. If the full
-        // version is refused, simpler ones follow; the first one iCloud takes wins, and a refusal is shown in Settings.
+        // Watch the whole alerts zone. iCloud production refuses a sign-up for one record type unless it was first made in
+        // development, but a zone sign-up (what Apple's own sync uses) is always allowed. The push can't carry the
+        // record's words, so it says something general and the notification add-on swaps in the real ones on arrival.
+        let sub = CKRecordZoneSubscription(zoneID: CloudIDs.alertZone, subscriptionID: Self.subscriptionID)
+        let info = CKSubscription.NotificationInfo()
+        info.title = "Your AI needs you"
+        info.alertBody = "Tap to see what it's asking."
+        info.soundName = "default"
+        info.category = Self.category
+        info.shouldSendMutableContent = true
+        sub.notificationInfo = info
         var why = ""
-        for (n, sub) in Self.candidates().enumerated() {
-            do {
-                let res = try await db.modifySubscriptions(saving: [sub], deleting: [])
-                switch res.saveResults[Self.subscriptionID] {
-                case .success?:
-                    UserDefaults.standard.removeObject(forKey: "ai.subscription")
-                    UserDefaults.standard.set(n, forKey: "ai.subscriptionVariant")
-                    await MainActor.run { cloudNote = "" }
-                    return
-                case .failure(let e)?: why = Self.describe(e)
-                case nil: why = "iCloud didn't confirm the sign-up"
-                }
-            } catch { why = Self.describe(error) }
-        }
+        do {
+            _ = try? await db.modifyRecordZones(saving: [CKRecordZone(zoneID: CloudIDs.alertZone)], deleting: [])
+            let res = try await db.modifySubscriptions(saving: [sub], deleting: [])
+            switch res.saveResults[Self.subscriptionID] {      // a refusal comes back here, not thrown
+            case .success?:
+                UserDefaults.standard.removeObject(forKey: "ai.subscription")
+                await MainActor.run { cloudNote = "" }
+                return
+            case .failure(let e)?: why = Self.describe(e)
+            case nil: why = "iCloud didn't confirm the sign-up"
+            }
+        } catch { why = Self.describe(error) }
         await MainActor.run { cloudNote = "iCloud alerts aren't on yet: \(why)" }
-    }
-
-    /// The sign-ups to try, fullest first.
-    private static func candidates() -> [CKQuerySubscription] {
-        func make(_ fill: (CKSubscription.NotificationInfo) -> Void) -> CKQuerySubscription {
-            let sub = CKQuerySubscription(recordType: "TriageAlert", predicate: NSPredicate(value: true),
-                                          subscriptionID: subscriptionID, options: [.firesOnRecordCreation])
-            sub.zoneID = CloudIDs.zone
-            let info = CKSubscription.NotificationInfo()
-            info.soundName = "default"
-            fill(info)
-            sub.notificationInfo = info
-            return sub
-        }
-        return [
-            make { info in      // the words come from the record; these keys (Localizable.strings) just pass them through
-                info.titleLocalizationKey = "AI_ALERT_TITLE"; info.titleLocalizationArgs = ["title"]
-                info.subtitleLocalizationKey = "AI_ALERT_SUBTITLE"; info.subtitleLocalizationArgs = ["computer"]
-                info.alertLocalizationKey = "AI_ALERT_BODY"; info.alertLocalizationArgs = ["message"]
-                info.desiredKeys = ["computer", "macID", "os"]
-                info.category = category
-                info.shouldSendContentAvailable = true      // lets the app tidy the record away even if you never tap it
-            },
-            make { info in      // no extras
-                info.titleLocalizationKey = "AI_ALERT_TITLE"; info.titleLocalizationArgs = ["title"]
-                info.alertLocalizationKey = "AI_ALERT_BODY"; info.alertLocalizationArgs = ["message"]
-                info.desiredKeys = ["computer"]
-            },
-            make { info in      // plainest: fixed words
-                info.title = "Your AI needs you"
-                info.alertBody = "Open Triage to see what it's asking."
-                info.desiredKeys = ["computer"]
-            },
-        ]
     }
 
     private static func describe(_ e: Error) -> String {
         let ns = e as NSError
-        let server = (ns.userInfo[NSLocalizedDescriptionKey] as? String) ?? ns.localizedDescription
-        return "\(server) (CK \(ns.code))"
+        return "\(ns.localizedDescription) (CK \(ns.code))"
     }
 
     // MARK: Arriving
@@ -136,28 +106,24 @@ final class AlertCenter: NSObject, ObservableObject, UNUserNotificationCenterDel
         UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: id, content: c, trigger: nil))
     }
 
-    /// A push from iCloud (app in the background or just woken): delete the record, it's done its job.
+    /// An alert was seen or tapped: clear it out of iCloud, it's done its job.
     func received(_ userInfo: [AnyHashable: Any]) async {
-        guard let n = CKNotification(fromRemoteNotificationDictionary: userInfo) as? CKQueryNotification,
-              let id = n.recordID else { return }
-        _ = try? await db.modifyRecords(saving: [], deleting: [id])
+        if let id = userInfo["alertID"] as? String, !id.isEmpty {
+            _ = try? await db.modifyRecords(saving: [], deleting: [CKRecord.ID(recordName: id, zoneID: CloudIDs.alertZone)])
+        }
     }
 
     /// Anything left over (the phone was off, or the push was dropped): clear it out when the app comes up.
     func sweep() {
         Task {
-            let q = CKQuery(recordType: "TriageAlert", predicate: NSPredicate(value: true))
-            guard let res = try? await db.records(matching: q, inZoneWith: CloudIDs.zone, resultsLimit: 50) else { return }
-            let ids = res.matchResults.map { $0.0 }
+            guard let ch = try? await db.recordZoneChanges(inZoneWith: CloudIDs.alertZone, since: nil) else { return }
+            let ids = ch.modificationResultsByID.keys.map { $0 }
             if !ids.isEmpty { _ = try? await db.modifyRecords(saving: [], deleting: ids) }
         }
     }
 
     private static func computer(in userInfo: [AnyHashable: Any]) -> String? {
         if let c = userInfo["computer"] as? String, !c.isEmpty { return c }
-        if let n = CKNotification(fromRemoteNotificationDictionary: userInfo) as? CKQueryNotification {
-            return n.recordFields?["computer"] as? String
-        }
         return nil
     }
 
@@ -165,6 +131,7 @@ final class AlertCenter: NSObject, ObservableObject, UNUserNotificationCenterDel
 
     func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
         let info = notification.request.content.userInfo
+        if info["empty"] as? Bool == true { return [] }      // the app's own clean-up, nothing new to show
         Task { await received(info) }
         return [.banner, .list, .sound]
     }

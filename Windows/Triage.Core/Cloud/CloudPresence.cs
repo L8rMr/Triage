@@ -180,35 +180,38 @@ public sealed class CloudKitWeb
         if (res.Headers.TryGetValues("X-Apple-CloudKit-Web-Auth-Token", out var h) && h.FirstOrDefault() is { Length: > 10 } ht) Token = ht;
     }
 
-    public async Task EnsureZone()
+    /// AI alerts live in a zone of their own: the phone watches the whole zone, so nothing else may write there.
+    public const string AlertZone = "TriageAlerts";
+
+    public async Task EnsureZone(string zone = "Triage")
     {
         await Post("zones/modify", new JsonObject
         {
-            ["operations"] = new JsonArray(new JsonObject { ["operationType"] = "create", ["zone"] = new JsonObject { ["zoneID"] = new JsonObject { ["zoneName"] = "Triage" } } }),
+            ["operations"] = new JsonArray(new JsonObject { ["operationType"] = "create", ["zone"] = new JsonObject { ["zoneID"] = new JsonObject { ["zoneName"] = zone } } }),
         }).ContinueWith(t => { });       // "already exists" is fine
     }
 
-    public async Task Save(string recordName, string type, JsonObject fields, string? changeTag = null)
+    public async Task Save(string recordName, string type, JsonObject fields, string? changeTag = null, string zone = "Triage")
     {
         var rec = new JsonObject { ["recordName"] = recordName, ["recordType"] = type, ["fields"] = fields.DeepClone() };
         if (changeTag != null) rec["recordChangeTag"] = changeTag;
         var o = await Post("records/modify", new JsonObject
         {
             ["operations"] = new JsonArray(new JsonObject { ["operationType"] = changeTag != null ? "update" : "forceReplace", ["record"] = rec }),
-            ["zoneID"] = new JsonObject { ["zoneName"] = "Triage" },
+            ["zoneID"] = new JsonObject { ["zoneName"] = zone },
         });
         if (o["records"] is JsonArray a && a.FirstOrDefault() is JsonObject r && r["serverErrorCode"] != null)
             throw new RemoteError(r["reason"]?.ToString() ?? r["serverErrorCode"]!.ToString());
     }
 
-    public async Task Delete(IEnumerable<string> recordNames)
+    public async Task Delete(IEnumerable<string> recordNames, string zone = "Triage")
     {
         var ops = new JsonArray(recordNames.Select(n => (JsonNode)new JsonObject
         {
             ["operationType"] = "forceDelete", ["record"] = new JsonObject { ["recordName"] = n },
         }).ToArray());
         if (ops.Count == 0) return;
-        await Post("records/modify", new JsonObject { ["operations"] = ops, ["zoneID"] = new JsonObject { ["zoneName"] = "Triage" } });
+        await Post("records/modify", new JsonObject { ["operations"] = ops, ["zoneID"] = new JsonObject { ["zoneName"] = zone } });
     }
 
     public async Task<JsonObject?> Lookup(string recordName)

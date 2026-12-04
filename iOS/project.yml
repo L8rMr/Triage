@@ -29,6 +29,7 @@ targets:
         ENABLE_PREVIEWS: YES
     dependencies:
       - target: TriageWidgets
+      - target: TriageNotify
   TriageWidgets:
     type: app-extension
     platform: iOS
@@ -42,5 +43,18 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.alenlvovich.triage.ios.widgets
         INFOPLIST_FILE: TriageWidgets/Info.plist
         CODE_SIGN_ENTITLEMENTS: TriageWidgets/TriageWidgets.entitlements
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SKIP_INSTALL: YES
+  TriageNotify:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: TriageNotify
+    settings:
+      base:
+        PRODUCT_NAME: TriageNotify
+        PRODUCT_BUNDLE_IDENTIFIER: com.alenlvovich.triage.ios.notify
+        INFOPLIST_FILE: TriageNotify/Info.plist
+        CODE_SIGN_ENTITLEMENTS: TriageNotify/TriageNotify.entitlements
         TARGETED_DEVICE_FAMILY: "1,2"
         SKIP_INSTALL: YES
