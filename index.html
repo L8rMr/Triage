@@ -460,13 +460,6 @@ h2.ul::after{content:"";position:absolute;left:0;bottom:0;width:var(--tw,100%);h
 .hdot{width:10px;height:10px;border-radius:50%;background:var(--g);box-shadow:0 0 0 0 #3ddc9788;animation:ping 1.8s infinite}
 @keyframes ping{70%{box-shadow:0 0 0 10px #3ddc9700}100%{box-shadow:0 0 0 0 #3ddc9700}}
 .tools2{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;margin-top:16px;align-items:start}
-.tphc{margin:clamp(36px,5vw,56px) 0 14px;color:var(--mut);font-size:15px}
-.tph{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(12px,2vw,22px)}
-.tph figure{margin:0}
-.tph .dz{aspect-ratio:2080/1463;border-radius:6.5%/9.2%;padding:2.2%;background:#050607;box-shadow:inset 0 0 0 1.5px #b9b4ac,inset 0 0 0 3px #3a3834,0 26px 50px -26px #000}
-.tph img{display:block;width:100%;height:100%;object-fit:cover;border-radius:5%/7.1%}
-.tph figcaption{margin-top:10px;text-align:center;font:500 12px var(--mono);color:var(--mut)}
-@media(max-width:760px){.tph{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:86%;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px;margin:0 calc(-1*var(--pad));padding-inline:var(--pad);scroll-padding-inline:var(--pad)}.tph figure{scroll-snap-align:start}}
 .tl{display:grid;gap:8px}
 .ti{transition:margin .45s cubic-bezier(.2,.9,.25,1.1)}
 .ti.open{margin-inline:-6px}
@@ -1384,12 +1377,6 @@ footer .brand{font-size:20px;color:var(--ink)}
     <p class="lede rv">Grouped by what you're trying to do: fix a slow computer, make room, get organised, handle files.</p>
     <p class="hint"><span class="hdot"></span>Tap any tool to try it.</p>
     <div class="tools2"><div class="tl" id="tl"></div><div class="tside" id="tside" aria-live="polite"></div></div>
-    <p class="tphc rv">The same tray on the iPhone, with one-tap actions for the Mac at the bottom.</p>
-    <div class="tph" data-pop>
-      <figure><div class="dz"><img src="img/real-tools1.webp" alt="Triage on iPhone: Tools, Everyday: PDF Editor, Converter, Batch Rename, Clipboard, Tidy Downloads, Folder Autopilot, Wi-Fi, Sound Mixer" loading="lazy" width="2080" height="1463"></div><figcaption>Everyday</figcaption></figure>
-      <figure><div class="dz"><img src="img/real-tools2.webp" alt="Triage on iPhone: Tools, Make room and Fix a slow Mac: Free Up Space, Disk Map, Duplicate Finder, Forgotten Files, App Uninstaller, Heart monitor, Apps" loading="lazy" width="2080" height="1463"></div><figcaption>Make room · Fix a slow Mac</figcaption></figure>
-      <figure><div class="dz"><img src="img/real-tools3.webp" alt="Triage on iPhone: more tools, then actions for Alen's MacBook Air: Keep awake, Turn off display, Put to sleep, Empty Trash" loading="lazy" width="2080" height="1463"></div><figcaption>Your Mac, one tap</figcaption></figure>
-    </div>
   </div>
 </section>
 
@@ -1513,7 +1500,7 @@ footer .brand{font-size:20px;color:var(--ink)}
 </main>
 <footer><div class="wrap"><a class="brand" href="#top"><img src="img/icon.png" alt="">Triage</a><span>Activity monitor, file manager and toolbox for Mac and Windows, with a phone that can reach it.</span></div></footer>
 
-<script src="scenes.js?v=1796351965"></script>
+<script src="scenes.js?v=1796353396"></script>
 <script>
 {
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1610,7 +1597,7 @@ const hOut=mkc(774*RES_O,1125*RES_O), hIn=mkc(1600*RES_I,1125*RES_I), oX=hOut.ge
 const iPrev=mkc(1600*RES_I,1125*RES_I), pX=iPrev.getContext('2d');
 /* real screenshots of the iPhone app stand in for the drawn screens wherever there is one (drawn version shows until the image arrives) */
 const realScene=(src,fallback)=>{ const im=new Image(); im.decoding='async'; im.src=src;
-  const f=(ctx,w,h,t)=>{ if(im.complete&&im.naturalWidth) ctx.drawImage(im,0,0,w,h); else fallback(ctx,w,h,t) }; f.len=fallback.len||4; return f };
+  const f=(ctx,w,h,t)=>{ if(im.complete&&im.naturalWidth) ctx.drawImage(im,0,0,w,h); else fallback(ctx,w,h,t) }; f.len=fallback.len||4; f.ready=()=>im.complete&&im.naturalWidth>0; return f };
 const SCENE={a:SC.outerPulse,b:SC.innerSpace,c:realScene('img/real-remote.webp',SC.innerTouch),d:realScene('img/real-files.webp',SC.innerFiles)};
 let stepK='a', stepT0=performance.now(), pulseT0=performance.now(), duo3=null, openTgt=0, lastPaint=0;
 let fadeFrom=null, fadeT0=0, lastInner={k:'b',t:0,loop:0};
@@ -1661,38 +1648,22 @@ const paintHero = now => {
 /* app switcher, driven by u (0 → 1): swipe up, the screen shrinks to a card, the cards slide, a tap, the next one opens */
 let scrub=null, scrubT=null, swLast=0, shownK=null, sceneT0=performance.now();
 const ORD='bcd', SWL={b:'Space',c:'Alen’s PC',d:'Files'};
-const cardC={}; const cardOf=k=>{ if(!cardC[k]){ cardC[k]=mkc(1600*RES_I,1125*RES_I); drawInner(cardC[k].getContext('2d'),k,0) } return cardC[k] };
+const cardC={}; const cardOf=k=>{ const r=SCENE[k].ready; if(!cardC[k] || (cardC[k].stale && r && r())){ cardC[k]=cardC[k]||mkc(1600*RES_I,1125*RES_I); drawInner(cardC[k].getContext('2d'),k,0); cardC[k].stale = r ? !r() : false } return cardC[k] };
 const swBg=mkc(400,281), bX=swBg.getContext('2d');
 (()=>{ bX.fillStyle='#07090c'; bX.fillRect(0,0,400,281);
   const glow=(x,y,r,c)=>{ const g=bX.createRadialGradient(x,y,0,x,y,r); g.addColorStop(0,c); g.addColorStop(1,'rgba(0,0,0,0)'); bX.fillStyle=g; bX.fillRect(0,0,400,281) };
   glow(90,60,260,'rgba(61,220,151,.22)'); glow(330,240,280,'rgba(80,70,190,.28)'); glow(250,40,160,'rgba(40,120,160,.14)') })();
 const icon=new Image(); icon.src='img/icon.png';
 const switcher = (from, to, u) => {
-  const W=1600, H=1125, R=RES_I;
-  const E=x=>x<.5?2*x*x:1-Math.pow(-2*x+2,2)/2, S=(a,b)=>E(clamp((u-a)/(b-a)));
-  const shrink=S(0,.3), slide=S(.3,.68), grow=S(.74,1);
-  const cs=.6, gap=W*cs+70;
-  iX.setTransform(1,0,0,1,0,0); iX.drawImage(swBg,0,0,W*R,H*R); iX.setTransform(R,0,0,R,0,0);
-  const cy = lerp(H/2, H/2+20, shrink*(1-grow));
-  const card=(img,label,cx,scale,a)=>{ const w=W*scale, h=H*scale, x=cx-w/2, y=cy-h/2, r=lerp(0,34,Math.min(1,(1-scale)/(1-cs)));
-    if(x>W||x+w<0||a<=0) return;
-    iX.save(); iX.globalAlpha=a*(1-grow)*.45; iX.fillStyle='#000'; iX.beginPath(); iX.roundRect(x-6,y+10,w+12,h+12,r+8); iX.fill(); iX.globalAlpha=a;
-    iX.beginPath(); iX.roundRect(x,y,w,h,r); iX.clip(); iX.drawImage(img,x,y,w,h); iX.restore();
-    const la=a*clamp((1-scale)/(1-cs)*1.4-.3); if(la>0){ iX.save(); iX.globalAlpha=la; if(icon.complete) iX.drawImage(icon,x+4,y-58,40,40);
-      iX.fillStyle='#fff'; iX.font='600 26px -apple-system,system-ui,sans-serif'; iX.textBaseline='middle'; iX.fillText('Triage · '+label,x+56,y-38); iX.restore() } };
-  // the three Triage screens sit side by side in step order; the strip slides from one to the next
-  const fi=ORD.indexOf(from), ti=ORD.indexOf(to);
-  for(let i=0;i<ORD.length;i++){
-    const k=ORD[i], cx=W/2+(i-fi)*gap-(ti-fi)*gap*slide;
-    const isFrom=i===fi, isTo=i===ti;
-    const scale = isFrom && slide<.001 ? lerp(1,cs,shrink) : isTo && slide>.999 ? lerp(cs,1,grow) : cs;
-    const a = isTo ? 1 : isFrom ? 1-grow : shrink*(1-grow)*.9;
-    card(cardOf(k), SWL[k], cx, scale, a);
-  }
-  // a finger: swipe up from the home bar, then a tap on the next card
-  const fing=(x,y,a,r)=>{ if(a<=0) return; iX.save(); iX.globalAlpha=a; iX.fillStyle='rgba(255,255,255,.28)'; iX.strokeStyle='rgba(255,255,255,.7)'; iX.lineWidth=3; iX.beginPath(); iX.arc(x,y,r,0,7); iX.fill(); iX.stroke(); iX.restore() };
-  if(u<.3){ const q=u/.3; fing(W*.75, lerp(H-30, H*.55, E(q)), Math.sin(q*Math.PI), 34) }
-  if(u>.66 && u<.84){ const q=(u-.66)/.18; fing(W/2, cy, Math.sin(q*Math.PI), lerp(40,30,Math.sin(q*Math.PI))) }
+  // moving between Triage's own screens: a push, scrubbed by the scroll. The screen you're on eases left and dims,
+  // the next slides in from the right with a soft shadow on its edge. Scroll back and it reverses.
+  const fi=ORD.indexOf(from), ti=ORD.indexOf(to), dir=ti>=fi?1:-1;
+  const q=ease(clamp(u)), W=1600*RES_I, H=1125*RES_I, A=cardOf(from), B=cardOf(to);
+  iX.setTransform(1,0,0,1,0,0); iX.fillStyle='#000'; iX.fillRect(0,0,W,H);
+  iX.save(); iX.drawImage(A,-dir*W*.3*q,0,W,H); iX.fillStyle=`rgba(0,0,0,${(.5*q).toFixed(3)})`; iX.fillRect(0,0,W,H); iX.restore();
+  const nx=dir*W*(1-q);
+  if(q>0){ iX.save(); iX.shadowColor='rgba(0,0,0,.6)'; iX.shadowBlur=W*.04; iX.shadowOffsetX=-dir*W*.008; iX.fillStyle='#000'; iX.fillRect(nx,0,W,H); iX.restore();
+    iX.drawImage(B,nx,0,W,H) }
 };
 /* unfolding, the way the Duo does it: the small screen's picture sits where it was, on the big screen's right half,
    and a window opens in its middle and grows, so you look through the small screen into the big one */
@@ -1780,7 +1751,7 @@ const whenSettled = (()=>{ let p=null; return ()=> p || (p=new Promise(res=>{ le
   setTimeout(()=>idle(go,{timeout:800}), 500) })) })();
 // start every Duo download the moment the page has loaded, so mounting later is only unpacking
 const DUO_TEX='eLHPUXBUiNIFPvE.jpg WtnoGtLPrKgUvTg.jpg lOidToIFtyVJmEb.jpg KJqLujGRCuLHVMP.png vkcFRmtsVsGOTlu.png DRxasyqSkWckIrI.jpg bRLlvSMXjHGTFMA.avif rfsQSaQvLDpPofO.png OojuzFaMfhmMMQJ.png emyijVNNjxbdMoc.png GCFUBJEXhtlOOwh.png FTaCvSOaoEkwlkh.jpg NIkNdQidncmTXRN.png SBLhpyPpRJBlAtY.jpg osFUZiKUOMQppcQ.jpg dGXJTDPlTkOQabf.jpg dkizPfAaJCeekxv.png FAMtGVpXliwWBrA.jpg FusPnwQfcVrhWbQ.png PlfJwuXpFgcfAdz.jpg ruKXUyAdnObASeD.jpg TvJgPVlZXbHKHmC.png VTnktJhSuvwHttZ.png ZcxyUBDxwrfjkaY.jpg hquGbaWoaoEEZtM.png yBIFDghPQEnweBt.jpg ZsHNiHKcJhErviz.jpg zzFlgBpVdJMInHJ.jpg GSWJxiCgBOzzWvI.jpg QwHxhDOdZRIscbe.jpg SUHpVLjLHwaMAVl.jpg PxuSYzMqDrQVAED.jpg JPjlyCIBrJGaate.jpg TzYVtWJouKRcoEt.jpg'.split(' ');
-const duoMod = new Promise(res=>{ const go=()=>res(import('./duo/duo.js?v=1796351965').then(m=>{ m.prefetchDuo&&m.prefetchDuo(DUO_TEX); return m })); go() });
+const duoMod = new Promise(res=>{ const go=()=>res(import('./duo/duo.js?v=1796353396').then(m=>{ m.prefetchDuo&&m.prefetchDuo(DUO_TEX); return m })); go() });
 (document.fonts ? document.fonts.ready : Promise.resolve()).then(whenSettled).then(()=>{
   const gl=(()=>{ try{ const c=document.createElement('canvas'); return !!(c.getContext('webgl2')||c.getContext('webgl')) }catch(e){ return false } })();
   if(!gl){ flat(); return }
