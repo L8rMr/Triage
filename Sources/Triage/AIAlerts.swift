@@ -40,8 +40,26 @@ final class AIAlerts: ObservableObject {
 
     func start() {
         q.async { self.listen() }
+        autoInstall()
         sweep()
-        sweeper = Timer.scheduledTimer(withTimeInterval: 120, repeats: true) { [weak self] _ in self?.sweep() }
+        sweeper = Timer.scheduledTimer(withTimeInterval: 120, repeats: true) { [weak self] _ in
+            self?.sweep()
+            AIConnect.shared.askIfNeeded()
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 8) { AIConnect.shared.askIfNeeded() }
+    }
+
+    /// The `triage` command is there from the first launch, no button to find. Once only: if the person removes it,
+    /// it stays removed. A link left pointing at an old copy of the app (moved, or a second build) is refreshed.
+    private func autoInstall() {
+        let key = "ai.autoInstalled"
+        if let p = installedAt, let dest = try? FileManager.default.destinationOfSymbolicLink(atPath: p),
+           dest != Bundle.main.executablePath, !FileManager.default.fileExists(atPath: dest) {
+            _ = install(); return
+        }
+        guard installedAt == nil, !UserDefaults.standard.bool(forKey: key) else { return }
+        UserDefaults.standard.set(true, forKey: key)
+        _ = install()
     }
 
     // MARK: The local door (this user only)

@@ -278,8 +278,8 @@ public sealed class SettingsPage : PageBase
 
     // MARK: AI alerts
 
-    static string CmdDir => System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Triage", "bin");
-    static string CmdFile => System.IO.Path.Combine(CmdDir, "triage.cmd");
+    internal static string CmdDir => System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Triage", "bin");
+    internal static string CmdFile => System.IO.Path.Combine(CmdDir, "triage.cmd");
     static string Exe => Environment.ProcessPath ?? @"C:\Program Files\Triage\Triage.exe";
     string? aiSaid;
 
@@ -299,14 +299,37 @@ public sealed class SettingsPage : PageBase
                           : Ui.Btn("Install command", () => { aiSaid = InstallCommand(); Render(); }, primary: true, small: true)),
         };
         if (aiSaid != null) rows.Add(Row(aiSaid, null, null));
-        rows.Add(CommandBox("Send an alert", (installed ? "triage" : $"\"{Exe}\"") + " notify \"Waiting at a sign-in\""));
-        rows.Add(CommandBox("Claude Code: add this to %USERPROFILE%\\.claude\\settings.json", hook));
-        rows.Add(CommandBox("Any other agent: put this line in its instructions (CLAUDE.md, AGENTS.md, custom instructions)",
-            $"When you need me (a password, a payment, an Allow button, a question), run: \"{exe}\" notify \"<what you need>\""));
+        rows.AddRange(ConnectAiRows());
+        rows.Add(CommandBox("Any other agent: put this line in its instructions", AiConnect.Line));
+        rows.Add(CommandBox("Send an alert yourself", (installed ? "triage" : $"\"{Exe}\"") + " notify \"Waiting at a sign-in\""));
         var cloudHint = CloudKitWeb.Shared.HasToken ? "With Triage closed on the iPhone, alerts go through your iCloud."
             : "Arrives while Triage is open on your iPhone. To reach it when it's closed, sign in to iCloud above.";
         rows.Add(Row("Try it", AiAlerts.Shared.Last ?? cloudHint, Ui.Btn("Send a test", async () => { await AiAlerts.Shared.SendTest(); Render(); }, small: true)));
         return Group("AI alerts", rows.ToArray());
+    }
+
+    string? connectSaid;
+
+    /// "Connect your AI": each AI tool found on this PC, one button to tell it how to reach the iPhone.
+    IEnumerable<UIElement> ConnectAiRows()
+    {
+        AiConnect.Exe = Exe;
+        var found = AiConnect.Found();
+        var open = found.Where(t => t.File != null && !AiConnect.IsConnected(t)).ToList();
+        yield return Row("Connect your AI",
+            found.Count == 0 ? "No AI tools found on this PC yet (Claude Code, Codex, Gemini CLI, Windsurf, Cursor). Install one and come back, or copy the line below into any agent."
+                : "Triage adds a short, marked note to each tool's own instructions so it knows to call you. Disconnect takes exactly that back out.",
+            open.Count > 0 ? Ui.Btn("Connect all", () => { if (!System.IO.File.Exists(CmdFile)) InstallCommand(); connectSaid = AiConnect.ConnectAll(); Render(); }, primary: true, small: true) : null);
+        foreach (var t in found)
+        {
+            UIElement? control = null;
+            if (t.File != null)
+                control = AiConnect.IsConnected(t)
+                    ? Ui.Btn("Disconnect", () => { AiConnect.Disconnect(t); connectSaid = null; Render(); }, small: true)
+                    : Ui.Btn("Connect", () => { connectSaid = AiConnect.Connect(t) ? $"Connected {t.Name}." : $"Couldn't write to {t.Name}'s instructions; copy the line below instead."; Render(); }, small: true);
+            yield return Row(t.Name + (AiConnect.IsConnected(t) ? "  ·  connected" : ""), t.Hint, control);
+        }
+        if (connectSaid != null) yield return Row(connectSaid, null, null);
     }
 
     UIElement CommandBox(string title, string text)
@@ -322,7 +345,7 @@ public sealed class SettingsPage : PageBase
 
     /// A tiny triage.cmd that runs this Triage.exe (cmd waits for it, so exit codes and output come back), in a folder
     /// added to this user's PATH. No admin rights, nothing outside your own profile.
-    static string InstallCommand()
+    internal static string InstallCommand()
     {
         try
         {

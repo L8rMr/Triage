@@ -380,27 +380,6 @@ private struct AIAlertsGroup: View {
     @ObservedObject private var remote = RemoteServer.shared
     @State private var said: String?
 
-    private var hook: String {
-        """
-        {
-          "hooks": {
-            "Notification": [
-              {
-                "matcher": "permission_prompt|idle_prompt|elicitation_dialog",
-                "hooks": [
-                  { "type": "command", "command": "\(ai.hookCommand) notify --from \\"Claude Code\\"" }
-                ]
-              }
-            ]
-          }
-        }
-        """
-    }
-
-    private var agentLine: String {
-        "When you need me (a password, a payment, an Allow button, a question), run: \(ai.hookCommand) notify \"<what you need>\""
-    }
-
     var body: some View {
         Group_(title: "AI alerts") {
             Row(title: "When your AI needs you, your iPhone says so",
@@ -414,16 +393,44 @@ private struct AIAlertsGroup: View {
                 }
             }
             if let said { Row(title: said) { EmptyView() } }
-            CommandRow(title: "Send an alert", text: "\(ai.command) notify \"Waiting at a sign-in\"")
-            if ai.installedAt?.contains("/.local/bin") == true {
-                CommandRow(title: "If Terminal can't find it, add ~/.local/bin to your PATH", text: "echo 'export PATH=\"$HOME/.local/bin:$PATH\"' >> ~/.zshrc")
-            }
-            CommandRow(title: "Claude Code: add this to ~/.claude/settings.json", text: hook)
-            CommandRow(title: "Any other agent: put this line in its instructions (CLAUDE.md, AGENTS.md, custom instructions)", text: agentLine)
+            ConnectAIRows()
+            CommandRow(title: "Any other agent: put this line in its instructions", text: AIConnect.line)
+            CommandRow(title: "Send an alert yourself", text: "\(ai.command) notify \"Waiting at a sign-in\"")
             Row(title: "Try it", hint: ai.last ?? (remote.mode == .off ? "Turn on iPhone access above first, so tapping the alert can open this Mac's screen." : "Sends a test alert to your iPhone.")) {
                 Button("Send a test") { ai.sendTest() }
             }
         }
+    }
+}
+
+// "Connect your AI": each AI tool found on this Mac, one button to tell it how to reach the iPhone
+private struct ConnectAIRows: View {
+    @ObservedObject private var c = AIConnect.shared
+    @State private var said: String?
+
+    var body: some View {
+        Row(title: "Connect your AI",
+            hint: c.tools.isEmpty ? "No AI tools found on this Mac yet (Claude Code, Codex, Gemini CLI, Windsurf, Cursor). Install one and come back, or copy the line below into any agent."
+                : "Triage adds a short, marked note to each tool's own instructions so it knows to call you. Disconnect takes exactly that back out.") {
+            if c.connectable.contains(where: { !c.connected.contains($0.id) }) {
+                Button("Connect all") { said = c.connectAll() }
+            }
+        }
+        ForEach(c.tools) { t in
+            Row(title: t.name, hint: t.hint) {
+                if t.file == nil {
+                    EmptyView()
+                } else if c.connected.contains(t.id) {
+                    HStack(spacing: 8) {
+                        Text("Connected").font(.ui(size: 12)).foregroundStyle(.green)
+                        Button("Disconnect") { c.disconnect(t); said = nil }
+                    }
+                } else {
+                    Button("Connect") { said = c.connect(t) ? "Connected \(t.name)." : "Couldn't write to \(t.name)'s instructions; copy the line below instead." }
+                }
+            }
+        }
+        if let said { Row(title: said) { EmptyView() } }
     }
 }
 

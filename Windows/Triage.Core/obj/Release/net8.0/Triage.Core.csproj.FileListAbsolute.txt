@@ -1,0 +1,12 @@
+/tmp/trepo/Windows/Triage.Core/bin/Release/net8.0/Triage.Core.deps.json
+/tmp/trepo/Windows/Triage.Core/bin/Release/net8.0/Triage.Core.dll
+/tmp/trepo/Windows/Triage.Core/bin/Release/net8.0/Triage.Core.pdb
+/tmp/trepo/Windows/Triage.Core/obj/Release/net8.0/Triage.Core.GeneratedMSBuildEditorConfig.editorconfig
+/tmp/trepo/Windows/Triage.Core/obj/Release/net8.0/Triage.Core.AssemblyInfoInputs.cache
+/tmp/trepo/Windows/Triage.Core/obj/Release/net8.0/Triage.Core.AssemblyInfo.cs
+/tmp/trepo/Windows/Triage.Core/obj/Release/net8.0/Triage.Core.csproj.CoreCompileInputs.cache
+/tmp/trepo/Windows/Triage.Core/obj/Release/net8.0/Triage.Core.sourcelink.json
+/tmp/trepo/Windows/Triage.Core/obj/Release/net8.0/Triage.Core.dll
+/tmp/trepo/Windows/Triage.Core/obj/Release/net8.0/refint/Triage.Core.dll
+/tmp/trepo/Windows/Triage.Core/obj/Release/net8.0/Triage.Core.pdb
+/tmp/trepo/Windows/Triage.Core/obj/Release/net8.0/ref/Triage.Core.dll

@@ -1,0 +1,54 @@
+{
+  "version": 2,
+  "dgSpecHash": "SqsB9NkOviqCugHZ7jgxhzwDDCY1bIT0iIBb0XBmMedwXqZkgB7ULw3NFzlzDUpHe4j4fYXHssk4QdjS4tnArA==",
+  "success": false,
+  "projectFilePath": "/tmp/trepo/Windows/Triage.App/Triage.App.csproj",
+  "expectedPackageFiles": [],
+  "logs": [
+    {
+      "code": "NU1101",
+      "level": "Error",
+      "message": "Unable to find package PDFsharp. No packages exist with this id in source(s): /tmp/emptysrc",
+      "libraryId": "PDFsharp",
+      "targetGraphs": [
+        "net8.0-windows10.0.19041"
+      ]
+    },
+    {
+      "code": "NU1101",
+      "level": "Error",
+      "message": "Unable to find package PdfPig. No packages exist with this id in source(s): /tmp/emptysrc",
+      "libraryId": "PdfPig",
+      "targetGraphs": [
+        "net8.0-windows10.0.19041"
+      ]
+    },
+    {
+      "code": "NU1101",
+      "level": "Error",
+      "message": "Unable to find package Microsoft.Native.Quic.MsQuic.Schannel. No packages exist with this id in source(s): /tmp/emptysrc",
+      "libraryId": "Microsoft.Native.Quic.MsQuic.Schannel",
+      "targetGraphs": [
+        "net8.0-windows10.0.19041"
+      ]
+    },
+    {
+      "code": "NU1101",
+      "level": "Error",
+      "message": "Unable to find package Microsoft.WindowsDesktop.App.Ref. No packages exist with this id in source(s): /tmp/emptysrc",
+      "libraryId": "Microsoft.WindowsDesktop.App.Ref",
+      "targetGraphs": [
+        "net8.0-windows10.0.19041"
+      ]
+    },
+    {
+      "code": "NU1101",
+      "level": "Error",
+      "message": "Unable to find package Microsoft.Windows.SDK.NET.Ref. No packages exist with this id in source(s): /tmp/emptysrc",
+      "libraryId": "Microsoft.Windows.SDK.NET.Ref",
+      "targetGraphs": [
+        "net8.0-windows10.0.19041"
+      ]
+    }
+  ]
+}
