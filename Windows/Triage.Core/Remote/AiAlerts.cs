@@ -30,7 +30,7 @@ public sealed class AiAlerts
         if (started || !OperatingSystem.IsWindows()) return;
         started = true;
         _ = Task.Run(Loop);
-        sweeper = new Timer(async _ => await Sweep(), null, TimeSpan.FromSeconds(30), TimeSpan.FromMinutes(2));
+        sweeper = new Timer(async _ => await Sweep(), null, TimeSpan.FromSeconds(10), TimeSpan.FromMinutes(1));
         foreach (var d in DropDirs) try { Directory.CreateDirectory(d); } catch { }
         dropper = new Timer(_ => SweepDrops(), null, TimeSpan.FromSeconds(1), TimeSpan.FromMilliseconds(750));
     }
@@ -165,6 +165,14 @@ public sealed class AiAlerts
     /// Over the link to every phone that's open right now; otherwise through iCloud.
     public async Task<JsonObject> Send(string title, string message)
     {
+        // Quiet hours: Triage holds it and sends it when they end, whatever the agent was told.
+        if (AiPrefs.QuietNow() && !title.StartsWith("Test from Triage"))
+        {
+            Hold(title, message);
+            var until = AiPrefs.Hhmm(AiPrefs.QuietEnd);
+            Note($"Held for quiet hours (until {until}): {message}");
+            return new JsonObject { ["ok"] = true, ["via"] = "held", ["note"] = $"Held: it's your quiet hours. Triage sends it to your iPhone at {until}." };
+        }
         var id = "alert-" + Guid.NewGuid().ToString().ToUpperInvariant();
         var body = new D
         {
@@ -222,8 +230,34 @@ public sealed class AiAlerts
         }
     }
 
+    // MARK: Quiet hours: held alerts, kept across restarts, sent when quiet hours end
+
+    static void Hold(string title, string message)
+    {
+        lock (heldGate)
+        {
+            var a = Held();
+            a.Add(new JsonObject { ["title"] = title, ["message"] = message });
+            while (a.Count > 20) a.RemoveAt(0);
+            Store.Set("ai.held", a.ToJsonString());
+        }
+    }
+
+    static JsonArray Held() { try { return JsonNode.Parse(Store.Str("ai.held") ?? "[]") as JsonArray ?? new(); } catch { return new(); } }
+    static readonly object heldGate = new();
+
+    async Task ReleaseHeld()
+    {
+        if (AiPrefs.QuietNow()) return;
+        JsonArray a;
+        lock (heldGate) { a = Held(); if (a.Count == 0) return; Store.Set("ai.held", (string?)null); }
+        foreach (var h in a)
+            await Send(h?["title"]?.ToString() ?? "Your AI needs you", "(held during quiet hours) " + (h?["message"]?.ToString() ?? ""));
+    }
+
     async Task Sweep()
     {
+        try { await ReleaseHeld(); } catch { }
         Dictionary<string, double> d;
         lock (gate) d = Store.Load<Dictionary<string, double>>("ai-alerts-sent.json") ?? new();
         var old = d.Where(x => Time.Now - x.Value > 15 * 60).Select(x => x.Key).ToList();

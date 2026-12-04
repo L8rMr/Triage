@@ -304,6 +304,7 @@ public sealed class SettingsPage : PageBase
         };
         if (aiSaid != null) rows.Add(Row(aiSaid, null, null));
         rows.AddRange(ConnectAiRows());
+        rows.AddRange(PingPrefRows());
         rows.Add(Row("Which AI can send alerts", "Agents that run commands on this PC: Claude Code, Codex, Gemini CLI, Cursor's agent and the like. Chat apps (the ChatGPT, Gemini or Claude apps and websites) can't run commands here, so they can't buzz your iPhone.", null));
         rows.Add(CommandBox("Any other agent: put this line in its instructions", AiConnect.Line));
         rows.Add(CommandBox("Send an alert yourself", (installed ? "triage" : $"\"{Exe}\"") + " notify \"Waiting at a sign-in\""));
@@ -314,6 +315,47 @@ public sealed class SettingsPage : PageBase
     }
 
     string? connectSaid;
+
+    /// What agents may ping you for, your own rule, and quiet hours. Saved choices rewrite every connected tool's skill and note.
+    IEnumerable<UIElement> PingPrefRows()
+    {
+        yield return Row("What your AI may ping you for", "Agents follow these. Change one and every connected tool gets the new rules right away.", null);
+        foreach (var k in AiPrefs.Kinds)
+        {
+            var (title, hint) = AiPrefs.Labels[k.Id];
+            var id = k.Id;
+            yield return Row(title, hint, Switch(AiPrefs.Allowed(id), on => AiPrefs.SetAllowed(id, on)));
+        }
+        var fin = new ComboBox { Width = 170, FontSize = 12 };
+        foreach (var (tag, label) in new[] { ("never", "Never"), ("asked", "Only when I ask"), ("always", "Always") })
+            fin.Items.Add(new ComboBoxItem { Content = label, Tag = tag, IsSelected = AiPrefs.Finished == tag });
+        fin.SelectionChanged += (_, _) => { if (fin.SelectedItem is ComboBoxItem c && c.Tag is string t) AiPrefs.Finished = t; };
+        yield return Row("When a long task finishes", "Long means more than a few minutes.", fin);
+
+        var rule = new TextBox { Text = AiPrefs.Rule, Width = 280, FontSize = 12, Padding = new Thickness(6, 4, 6, 4) };
+        rule.LostFocus += (_, _) => { if (AiPrefs.Clean(rule.Text) != AiPrefs.Rule) AiPrefs.Rule = rule.Text; };
+        rule.KeyDown += (_, e) => { if (e.Key == System.Windows.Input.Key.Enter) AiPrefs.Rule = rule.Text; };
+        yield return Row("Your own rule", "In your words; it comes before everything above. For example: Never ping me about work repos. Or: Always ping before any git push.", rule);
+
+        ComboBox Times(int value, Action<int> set)
+        {
+            var c = new ComboBox { Width = 80, FontSize = 12 };
+            for (var m = 0; m < 24 * 60; m += 30) c.Items.Add(new ComboBoxItem { Content = AiPrefs.Hhmm(m), Tag = m, IsSelected = m == value - value % 30 });
+            c.SelectionChanged += (_, _) => { if (c.SelectedItem is ComboBoxItem i && i.Tag is int m) { set(m); Render(); } };
+            return c;
+        }
+        var quiet = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+        if (AiPrefs.QuietOn)
+        {
+            quiet.Children.Add(Times(AiPrefs.QuietStart, m => AiPrefs.QuietStart = m));
+            quiet.Children.Add(new TextBlock { Text = "to", Margin = new Thickness(6, 0, 6, 0), VerticalAlignment = VerticalAlignment.Center, Foreground = Look.Secondary });
+            quiet.Children.Add(Times(AiPrefs.QuietEnd, m => AiPrefs.QuietEnd = m).Also(x => x.Margin = new Thickness(0, 0, 10, 0)));
+        }
+        quiet.Children.Add(Switch(AiPrefs.QuietOn, on => { AiPrefs.QuietOn = on; Render(); }));
+        yield return Row("Quiet hours", AiPrefs.QuietOn
+                ? $"Triage holds alerts from {AiPrefs.Hhmm(AiPrefs.QuietStart)} to {AiPrefs.Hhmm(AiPrefs.QuietEnd)} and sends them when quiet hours end. Triage enforces this itself, whatever the agent does."
+                : "Hold alerts overnight and send them in the morning.", quiet);
+    }
 
     /// "Connect your AI": each AI tool found on this PC, one button to tell it how to reach the iPhone.
     IEnumerable<UIElement> ConnectAiRows()

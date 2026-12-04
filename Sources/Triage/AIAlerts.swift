@@ -44,8 +44,10 @@ final class AIAlerts: ObservableObject {
         sweep()
         sweeper = Timer.scheduledTimer(withTimeInterval: 120, repeats: true) { [weak self] _ in
             self?.sweep()
+            self?.releaseHeld()
             AIConnect.shared.askIfNeeded()
         }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 3) { AIConnect.shared.upgrade(); AIAlerts.shared.releaseHeld() }
         DispatchQueue.main.asyncAfter(deadline: .now() + 8) { AIConnect.shared.askIfNeeded() }
     }
 
@@ -225,6 +227,14 @@ final class AIAlerts: ObservableObject {
 
     /// On main. Over the link to every phone that's open right now; otherwise through iCloud.
     func send(_ a: AIAlert, done: @escaping ([String: Any]) -> Void) {
+        // Quiet hours: Triage holds it and sends it when they end, whatever the agent was told.
+        if AIPrefs.quietNow(), !a.title.hasPrefix("Test from Triage") {
+            hold(a)
+            let until = AIPrefs.hhmm(AIPrefs.quietEnd)
+            noted("Held for quiet hours (until \(until)): \(a.message)")
+            done(["ok": true, "via": "held", "note": "Held: it's your quiet hours. Triage sends it to your iPhone at \(until)."])
+            return
+        }
         RemoteServer.shared.pushAlert(a.body) { n in
             if n > 0 {
                 self.noted("Sent to your iPhone: \(a.message)")
@@ -254,6 +264,28 @@ final class AIAlerts: ObservableObject {
                     done(["ok": false, "error": why])
                 }
             }
+        }
+    }
+
+    // MARK: Quiet hours: held alerts, kept across restarts, sent when quiet hours end
+
+    private static let heldKey = "ai.held"
+
+    private func hold(_ a: AIAlert) {
+        var list = UserDefaults.standard.array(forKey: Self.heldKey) as? [[String: String]] ?? []
+        list.append(["title": a.title, "message": a.message, "from": a.from ?? ""])
+        UserDefaults.standard.set(Array(list.suffix(20)), forKey: Self.heldKey)
+    }
+
+    /// On main. Called every couple of minutes and at start.
+    func releaseHeld() {
+        guard !AIPrefs.quietNow() else { return }
+        let list = UserDefaults.standard.array(forKey: Self.heldKey) as? [[String: String]] ?? []
+        guard !list.isEmpty else { return }
+        UserDefaults.standard.removeObject(forKey: Self.heldKey)
+        for h in list {
+            send(AIAlert(id: "alert-" + UUID().uuidString, title: h["title"] ?? "Your AI needs you",
+                         message: "(held during quiet hours) " + (h["message"] ?? ""), from: h["from"].flatMap { $0.isEmpty ? nil : $0 })) { _ in }
         }
     }
 

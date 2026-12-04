@@ -7,7 +7,7 @@ namespace Triage.Remote;
 /// this PC and, with one OK, tells each of them: a short marked block in the tool's own instruction file (the file the
 /// person would edit by hand), and for Claude Code also its built-in Notification hook, which fires on permission prompts
 /// and questions on its own. Disconnect takes exactly that back out, nothing else.
-public sealed record AiTool(string Id, string Name, string Home, string? File, string Hint);
+public sealed record AiTool(string Id, string Name, string Home, string? File, string Hint, string? SkillDir = null);
 
 public static class AiConnect
 {
@@ -25,9 +25,10 @@ public static class AiConnect
     public static IReadOnlyList<AiTool> All => new[]
     {
         new AiTool("claude", "Claude Code", P(".claude"), P(".claude", "CLAUDE.md"),
-            "Its permission prompts and questions alert your iPhone on their own, and it knows to call you for sign-ins and payments."),
-        new AiTool("codex", "Codex", P(".codex"), P(".codex", "AGENTS.md"), "Added to its global AGENTS.md."),
-        new AiTool("gemini", "Gemini CLI", P(".gemini"), P(".gemini", "GEMINI.md"), "Added to its global GEMINI.md."),
+            "Gets the full triage-notify skill, and its permission prompts and questions alert your iPhone on their own.", P(".claude", "skills", "triage-notify")),
+        new AiTool("codex", "Codex", P(".codex"), P(".codex", "AGENTS.md"),
+            "Gets the full triage-notify skill, plus the short version in its global AGENTS.md.", P(".codex", "skills", "triage-notify")),
+        new AiTool("gemini", "Gemini CLI", P(".gemini"), P(".gemini", "GEMINI.md"), "The rules for when and how to reach you, in its global GEMINI.md."),
         new AiTool("windsurf", "Windsurf", P(".codeium", "windsurf"), P(".codeium", "windsurf", "memories", "global_rules.md"), "Added to its global rules."),
         new AiTool("cursor", "Cursor", P(".cursor"), null,
             "Cursor keeps its rules inside the app: copy the line below into Cursor Settings › Rules › User Rules."),
@@ -44,20 +45,104 @@ public static class AiConnect
 
     static string Cmd => Exe.Replace('\\', '/');
 
-    public static string Block =>
-        $"{Begin}\n" +
-        "## Reaching me on my iPhone (Triage)\n" +
-        "When you can't go on without me (a password or sign-in, a 2FA code, a payment, an Allow or permission button, or a question only I can answer), run:\n\n" +
-        $"    \"{Cmd}\" notify \"<one short line saying what you need>\"\n\n" +
-        "It buzzes my iPhone, and tapping it opens this computer's screen so I can do my part. Send it once per stop, then wait; don't repeat it while you wait.\n" +
-        $"{End}";
+    /// The same text ships in the Mac app (Sources/Triage/AIConnect.swift): change both together.
+    public const string SkillTemplate = """""
+---
+name: triage-notify
+description: Ping the user's iPhone through Triage when you are blocked on something only they can do (a sign-in, a 2FA code, a CAPTCHA, a payment, an Allow or admin prompt, a decision that is theirs to make) or when they asked to be told when a long task finishes. Use it whenever you would otherwise stop and wait for the user while they may be away from this {COMPUTER}.
+---
+
+# Reaching the user on their iPhone (Triage)
+{CUSTOM}
+The user may have stepped away from this {COMPUTER}. Triage, running here, sends a notification to their paired iPhone. Tapping it opens this {COMPUTER}'s screen on the phone, so they can do their part (type a password, click Allow, approve a payment) from wherever they are.
+
+## The command
+
+    "{PATH}" notify "<what you need, one line>" --from "<your name>"
+
+- `--from`: your tool's name ("Claude Code", "Codex", "Gemini CLI"). The alert's title becomes "<name> needs you".
+- `--title "<short heading>"`: only when a different heading helps.
+- Keep the message to one line, under about 100 characters, so it reads in full on the lock screen.
+- Always use the full path above: your shell may not have Triage on its PATH.
+
+What it answers, and what to do:
+
+| Exit | Output | Meaning | Then |
+|---|---|---|---|
+| 0 | `Sent…` | On its way to the iPhone | Wait (see below) |
+| 0 | `Queued…` | Triage isn't open; sent as soon as it is | Wait, and mention it in chat |
+| 0 | `Held…` | It's the user's quiet hours; sent when they end | Wait. Don't resend |
+| 75 | `triage: <reason>` | Not delivered (no iPhone reachable, or a limit below) | Say so in chat with the reason. Don't retry in a loop |
+| 69 | `triage: Triage isn't running…` | Triage couldn't be started | Say so in chat |
+| 64 | usage text | Empty message | Fix the command |
+
+{QUIET}Limits: the same message is dropped if sent again within 60 seconds, and at most 20 alerts go out per 10 minutes.
+
+If your sandbox refuses to run it (permission or network error), ask once to run it outside the sandbox. Triage also accepts the alert through this user's temp folder, which most sandboxes allow, so this is rarely needed.
+
+## Ping when you're blocked on the person, and only then
+
+{WHEN}
+
+## Don't ping
+
+- For progress updates, or questions you can settle with a sensible default.{DONT}
+- For anything you can fix yourself: retry, read the docs, try another way first.
+- While they're plainly at the keyboard and answering you in chat. Ask in chat instead.
+- More than once for the same wait. After pinging, wait (see below).
+- With secrets or private content in the message. Never include passwords, one-time codes, tokens, API keys, card numbers or the text of private messages. Say what's needed, never the secret itself.
+
+## Writing the message
+
+Lead with what you need from them, then where. Make it something they can act on from the lock screen.
+
+Good:
+- `Sign in to GitHub in Chrome: it wants your 2FA code`
+- `Click Allow on the Screen Recording prompt for Terminal`
+- `Confirm the $49 Figma renewal in Chrome. I stopped before paying`
+- `OK to delete 12 GB of old Docker images? Answer in chat`
+- `Build done: all 214 tests pass. PR #42 is ready to review`
+- `Failed: deploy stopped at database migration 0042. Details in chat`
+
+Bad:
+- `Need help`, `Error`, `Done`: too vague to act on.
+- `Your code is 482913`: a secret.
+- Three pings for one sign-in screen.
+
+## After pinging
+
+- Wait. Every minute or so, check whether they've acted: look at the screen or the state, or retry the step that was blocked.
+- When the blocker clears, carry on without another ping. Don't ping to say you've resumed.
+- If nothing changes for 15 minutes, you may send one reminder starting with `Still waiting:`. After that, keep waiting quietly and leave a clear note in chat.
+- If they answer in chat instead, follow what they said.
+""""";
+
+    public const string BlockTemplate = """""
+## Reaching me on my iPhone (Triage)
+{CUSTOM_SHORT}When you're blocked on me and I may be away from this {COMPUTER}, run:
+
+    "{PATH}" notify "<what you need, one line>" --from "<your name>"
+
+Tapping the alert opens this {COMPUTER}'s screen on my phone so I can do my part.
+- Ping only for: {WHEN_SHORT}.
+- Never for progress updates, things you can fix yourself, or while I'm answering you in chat.{DONT_SHORT}
+- One ping per wait. Then check every minute or so and carry on when it clears. At most one "Still waiting:" reminder after 15 minutes.
+- Lead with what you need and where, e.g. "Click Allow on the Screen Recording prompt for Terminal". Never put passwords, codes, tokens or card numbers in it.
+- Exit code 0 means sent (or queued until Triage opens). Anything else: tell me in chat, don't retry in a loop.
+""""";
+
+    static string Render(string t) => AiPrefs.Fill(t).Replace("{PATH}", Cmd).Replace("{COMPUTER}", "PC");
+    public static string Skill => Render(SkillTemplate);
+    public static string BlockFor(AiTool? t) =>
+        $"{Begin}\n{Render(BlockTemplate)}{(t?.SkillDir != null ? "\n\nFull guidance: the triage-notify skill." : "")}\n{End}";
 
     /// The same instruction as one line, for tools we can't write to.
     public static string Line => $"When you need me (a password, a 2FA code, a payment, an Allow button, a question), run: \"{Cmd}\" notify \"<what you need>\"";
 
     public static bool Connect(AiTool t)
     {
-        if (t.File == null || !WriteBlock(t.File)) return false;
+        if (t.File == null || !WriteBlock(t.File, BlockFor(t))) return false;
+        if (t.SkillDir != null) WriteSkill(t.SkillDir);
         if (t.Id == "claude") SetClaudeHook(true);
         return true;
     }
@@ -65,6 +150,7 @@ public static class AiConnect
     public static void Disconnect(AiTool t)
     {
         if (t.File != null) RemoveBlock(t.File);
+        if (t.SkillDir != null) RemoveSkill(t.SkillDir);
         if (t.Id == "claude") SetClaudeHook(false);
     }
 
@@ -88,17 +174,51 @@ public static class AiConnect
 
     // MARK: instruction files: one marked block, replaced in place, nothing else touched
 
-    public static bool WriteBlock(string path)
+    public static bool WriteBlock(string path, string text)
     {
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
             var s = (System.IO.File.Exists(path) ? Stripped(System.IO.File.ReadAllText(path)) : "").TrimEnd('\r', '\n');
             if (s.Length > 0) s += "\n\n";
-            System.IO.File.WriteAllText(path, s + Block + "\n");
+            System.IO.File.WriteAllText(path, s + text + "\n");
             return true;
         }
         catch { return false; }
+    }
+
+    // MARK: the skill: its own folder, so it's ours to replace and to take away
+
+    public static void WriteSkill(string dir)
+    {
+        try { Directory.CreateDirectory(dir); System.IO.File.WriteAllText(Path.Combine(dir, "SKILL.md"), Skill); } catch { }
+    }
+
+    public static void RemoveSkill(string dir)
+    {
+        try
+        {
+            var f = Path.Combine(dir, "SKILL.md");
+            if (System.IO.File.Exists(f)) System.IO.File.Delete(f);
+            if (Directory.Exists(dir) && !Directory.EnumerateFileSystemEntries(dir).Any()) Directory.Delete(dir);
+        }
+        catch { }
+    }
+
+    /// Tools connected by an older Triage (or before the command moved) get the current text and skill.
+    public static void Upgrade()
+    {
+        foreach (var t in Found().Where(IsConnected))
+        {
+            var want = BlockFor(t);
+            try { if (!System.IO.File.ReadAllText(t.File!).Contains(want)) WriteBlock(t.File!, want); } catch { }
+            if (t.SkillDir != null)
+            {
+                var f = Path.Combine(t.SkillDir, "SKILL.md");
+                try { if (!System.IO.File.Exists(f) || System.IO.File.ReadAllText(f) != Skill) WriteSkill(t.SkillDir); } catch { }
+            }
+            if (t.Id == "claude") SetClaudeHook(true);
+        }
     }
 
     public static void RemoveBlock(string path)
@@ -151,10 +271,10 @@ public static class AiConnect
             var list = new JsonArray();
             if (hooks["Notification"] is JsonArray old)
                 foreach (var e in old.ToList()) if (e != null && !IsOurs(e)) list.Add(e.DeepClone());
-            if (on)
+            if (on && AiPrefs.ClaudeMatcher is { } matcher)
                 list.Add(new JsonObject
                 {
-                    ["matcher"] = "permission_prompt|idle_prompt|elicitation_dialog",
+                    ["matcher"] = matcher,
                     ["hooks"] = new JsonArray(new JsonObject { ["type"] = "command", ["command"] = $"\"{Cmd}\" notify --from \"Claude Code\"" }),
                 });
             if (list.Count == 0) hooks.Remove("Notification"); else hooks["Notification"] = list;
