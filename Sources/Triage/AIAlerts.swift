@@ -39,7 +39,7 @@ final class AIAlerts: ObservableObject {
     private init() {}
 
     func start() {
-        q.async { self.listen() }
+        q.async { self.listen(); self.watchDrops() }
         autoInstall()
         sweep()
         sweeper = Timer.scheduledTimer(withTimeInterval: 120, repeats: true) { [weak self] _ in
@@ -57,6 +57,7 @@ final class AIAlerts: ObservableObject {
            dest != Bundle.main.executablePath, !FileManager.default.fileExists(atPath: dest) {
             _ = install(); return
         }
+        if let p = installedAt, p.hasPrefix(NSHomeDirectory()) { Self.addToPath() }    // installs from before this was automatic
         guard installedAt == nil, !UserDefaults.standard.bool(forKey: key) else { return }
         UserDefaults.standard.set(true, forKey: key)
         _ = install()
@@ -118,16 +119,83 @@ final class AIAlerts: ObservableObject {
             Self.reply(c, ["ok": false, "error": "Triage didn't understand that"])
             return
         }
+        handle(o) { r in Self.reply(c, r) }
+    }
+
+    /// On q. One request from `triage notify`, however it arrived (the socket, or the drop folder).
+    private func handle(_ o: [String: Any], answer: @escaping ([String: Any]) -> Void) {
         let msg = Self.clip(o["message"] as? String ?? "", 240)
         let from = (o["from"] as? String).map { Self.clip($0, 40) }.flatMap { $0.isEmpty ? nil : $0 }
         let title = Self.clip((o["title"] as? String).flatMap { $0.isEmpty ? nil : $0 } ?? "\(from ?? "Your AI") needs you", 80)
-        guard !msg.isEmpty else { Self.reply(c, ["ok": false, "error": "Nothing to send: add a message"]); return }
-        if let why = flooded(msg) { Self.reply(c, ["ok": false, "error": why]); return }
+        guard !msg.isEmpty else { answer(["ok": false, "error": "Nothing to send: add a message"]); return }
+        if let why = flooded(msg) { answer(["ok": false, "error": why]); return }
         DispatchQueue.main.async {
             self.send(AIAlert(id: "alert-" + UUID().uuidString, title: title, message: msg, from: from)) { r in
-                self.q.async { Self.reply(c, r) }
+                self.q.async { answer(r) }
             }
         }
+    }
+
+    // MARK: The drop folder (for agents in a sandbox)
+    //
+    // Some agents run commands in a sandbox that can't open the socket (Codex on a Mac does). They can still write to
+    // this user's own temporary folder, so `triage notify` leaves the request there as a file and Triage picks it up
+    // within a second. Only files owned by this user, in folders only this user can open, are read.
+
+    static var dropDirs: [String] {
+        let tmp = (ProcessInfo.processInfo.environment["TMPDIR"] ?? NSTemporaryDirectory())
+        return [(tmp as NSString).appendingPathComponent("triage-alerts"), "/tmp/triage-alerts-\(getuid())"]
+    }
+
+    private var dropTimer: DispatchSourceTimer?
+
+    private func watchDrops() {     // on q
+        for d in Self.dropDirs {
+            let old = umask(0o077)
+            try? FileManager.default.createDirectory(atPath: d, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
+            umask(old)
+        }
+        let t = DispatchSource.makeTimerSource(queue: q)
+        t.schedule(deadline: .now() + 1, repeating: 0.75)
+        t.setEventHandler { [weak self] in self?.sweepDrops() }
+        t.resume()
+        dropTimer = t
+    }
+
+    static func privateDir(_ d: String) -> Bool {
+        var st = stat()
+        return lstat(d, &st) == 0 && (st.st_mode & S_IFMT) == S_IFDIR && st.st_uid == getuid() && (st.st_mode & 0o077) == 0
+    }
+
+    private func sweepDrops() {     // on q
+        let fm = FileManager.default
+        for d in Self.dropDirs where Self.privateDir(d) {
+            guard let names = try? fm.contentsOfDirectory(atPath: d) else { continue }
+            for n in names where n.hasSuffix(".json") {
+                let p = (d as NSString).appendingPathComponent(n)
+                var st = stat()
+                guard lstat(p, &st) == 0, (st.st_mode & S_IFMT) == S_IFREG, st.st_uid == getuid(), st.st_size < 16_384 else {
+                    try? fm.removeItem(atPath: p); continue
+                }
+                let data = fm.contents(atPath: p)
+                try? fm.removeItem(atPath: p)
+                let reply = (d as NSString).appendingPathComponent(String(n.dropLast(5)) + ".reply")
+                guard let data, let o = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else {
+                    Self.writeReply(reply, ["ok": false, "error": "Triage didn't understand that"]); continue
+                }
+                handle(o) { r in Self.writeReply(reply, r) }
+            }
+            // replies nobody collected
+            for n in names where n.hasSuffix(".reply") {
+                let p = (d as NSString).appendingPathComponent(n)
+                if let a = try? fm.attributesOfItem(atPath: p), let m = a[.modificationDate] as? Date, Date().timeIntervalSince(m) > 120 { try? fm.removeItem(atPath: p) }
+            }
+        }
+    }
+
+    private static func writeReply(_ path: String, _ o: [String: Any]) {
+        guard let d = try? JSONSerialization.data(withJSONObject: o) else { return }
+        FileManager.default.createFile(atPath: path, contents: d, attributes: [.posixPermissions: 0o600])
     }
 
     private static func reply(_ c: Int32, _ o: [String: Any]) {
@@ -223,7 +291,25 @@ final class AIAlerts: ObservableObject {
     /// Where the command can live without asking for an admin password: /usr/local/bin when it's yours to write
     /// (it's on every Mac's PATH), otherwise ~/.local/bin.
     static var linkDirs: [String] {
-        ["/usr/local/bin", NSHomeDirectory() + "/.local/bin"]
+        ["/usr/local/bin", "/opt/homebrew/bin", NSHomeDirectory() + "/.local/bin"]
+    }
+
+    /// ~/.local/bin isn't on a Mac's PATH out of the box: add it for new Terminal windows with one marked line in
+    /// ~/.zprofile (zsh, the Mac's shell), which Remove takes back out.
+    static let pathMark = "# added by Triage: the triage command"
+    static func addToPath() {
+        let f = NSHomeDirectory() + "/.zprofile"
+        var s = (try? String(contentsOfFile: f, encoding: .utf8)) ?? ""
+        guard !s.contains(pathMark) else { return }
+        if !s.isEmpty && !s.hasSuffix("\n") { s += "\n" }
+        s += "export PATH=\"$HOME/.local/bin:$PATH\"  \(pathMark)\n"
+        try? s.write(toFile: f, atomically: true, encoding: .utf8)
+    }
+    static func removeFromPath() {
+        let f = NSHomeDirectory() + "/.zprofile"
+        guard let s = try? String(contentsOfFile: f, encoding: .utf8), s.contains(pathMark) else { return }
+        let out = s.components(separatedBy: "\n").filter { !$0.contains(pathMark) }.joined(separator: "\n")
+        try? out.write(toFile: f, atomically: true, encoding: .utf8)
     }
 
     static func findInstalled() -> String? {
@@ -237,7 +323,7 @@ final class AIAlerts: ObservableObject {
 
     /// The command to show and paste into hooks: the short name once it's installed, the full path otherwise.
     var command: String {
-        if let p = installedAt { return p.hasPrefix("/usr/local/bin") ? "triage" : p.replacingOccurrences(of: NSHomeDirectory(), with: "~") }
+        if let p = installedAt { return p.hasPrefix(NSHomeDirectory()) ? p.replacingOccurrences(of: NSHomeDirectory(), with: "~") : "triage" }
         return "\"\(Bundle.main.executablePath ?? "/Applications/Triage.app/Contents/MacOS/Triage")\""
     }
 
@@ -251,7 +337,7 @@ final class AIAlerts: ObservableObject {
         let fm = FileManager.default
         guard let exe = Bundle.main.executablePath else { return "Couldn't find Triage's own program file" }
         for dir in Self.linkDirs {
-            if dir.hasPrefix("/usr/local") && !fm.isWritableFile(atPath: dir) { continue }
+            if !dir.hasPrefix(NSHomeDirectory()) && !fm.isWritableFile(atPath: dir) { continue }
             try? fm.createDirectory(atPath: dir, withIntermediateDirectories: true)
             let p = dir + "/triage"
             if let attrs = try? fm.attributesOfItem(atPath: p) {
@@ -263,8 +349,8 @@ final class AIAlerts: ObservableObject {
             do {
                 try fm.createSymbolicLink(atPath: p, withDestinationPath: exe)
                 installedAt = p
-                return dir.hasPrefix("/usr/local") ? "Installed. Type triage in any Terminal window."
-                    : "Installed at \(p.replacingOccurrences(of: NSHomeDirectory(), with: "~")). If Terminal says “command not found”, add ~/.local/bin to your PATH (below)."
+                if dir.hasPrefix(NSHomeDirectory()) { Self.addToPath() }
+                return dir.hasPrefix(NSHomeDirectory()) ? "Installed. Open a new Terminal window and type triage." : "Installed. Type triage in any Terminal window."
             } catch { continue }
         }
         return "Couldn't install the command. You can still use the full path shown below."
@@ -272,6 +358,7 @@ final class AIAlerts: ObservableObject {
 
     func uninstall() {
         if let p = installedAt { try? FileManager.default.removeItem(atPath: p) }
+        Self.removeFromPath()
         installedAt = Self.findInstalled()
     }
 }
@@ -324,18 +411,32 @@ enum TriageCLI {
         if let from { req["from"] = from }
 
         var answer = ask(req)
+        if answer == nil { answer = drop(req) }
         if answer == nil {
-            // Triage isn't running: open it in the background and try again for a few seconds.
+            // Triage isn't running: open it in the background, then wait for it to answer (or pick up the dropped file).
             let p = Process()
             p.executableURL = URL(fileURLWithPath: "/usr/bin/open")
             p.arguments = ["-g", "-b", "com.alenlvovich.triage"]
             try? p.run(); p.waitUntilExit()
             for _ in 0..<30 where answer == nil {
                 usleep(500_000)
-                answer = ask(req)
+                if let f = dropped {
+                    let reply = String(f.dropLast(5)) + ".reply"
+                    if let r = FileManager.default.contents(atPath: reply) {
+                        try? FileManager.default.removeItem(atPath: reply)
+                        answer = (try? JSONSerialization.jsonObject(with: r)) as? [String: Any] ?? ["ok": true, "note": "Sent"]
+                    }
+                } else {
+                    answer = ask(req)
+                }
             }
         }
         guard let o = answer else {
+            if dropped != nil {
+                // Left in the drop folder: Triage sends it the moment it's open.
+                print("Queued: Triage will send it to your iPhone as soon as it's open on this Mac.")
+                return 0
+            }
             FileHandle.standardError.write(Data("triage: Triage isn't running. Open it and try again.\n".utf8))
             return 69
         }
@@ -345,6 +446,37 @@ enum TriageCLI {
         }
         FileHandle.standardError.write(Data("triage: \(o["error"] as? String ?? "Not sent")\n".utf8))
         return 75
+    }
+
+    /// The request file left in the drop folder when the socket couldn't be reached (nil if none could be written).
+    private static var dropped: String?
+
+    /// For sandboxed agents: write the request where Triage looks, then wait a few seconds for its answer.
+    private static func drop(_ req: [String: Any]) -> [String: Any]? {
+        guard let d = try? JSONSerialization.data(withJSONObject: req) else { return nil }
+        let fm = FileManager.default
+        let id = UUID().uuidString
+        for dir in AIAlerts.dropDirs {
+            let old = umask(0o077)
+            try? fm.createDirectory(atPath: dir, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
+            umask(old)
+            guard AIAlerts.privateDir(dir) else { continue }
+            let part = (dir as NSString).appendingPathComponent(id + ".part")
+            let file = (dir as NSString).appendingPathComponent(id + ".json")
+            guard fm.createFile(atPath: part, contents: d, attributes: [.posixPermissions: 0o600]),
+                  rename(part, file) == 0 else { try? fm.removeItem(atPath: part); continue }
+            dropped = file
+            let reply = (dir as NSString).appendingPathComponent(id + ".reply")
+            for _ in 0..<40 {                       // up to 10 s for Triage to pick it up and answer
+                usleep(250_000)
+                if let r = fm.contents(atPath: reply) {
+                    try? fm.removeItem(atPath: reply)
+                    return (try? JSONSerialization.jsonObject(with: r)) as? [String: Any] ?? ["ok": true, "note": "Sent"]
+                }
+            }
+            return nil                              // still queued; Triage may be closed (the launch below may fail in a sandbox too)
+        }
+        return nil
     }
 
     /// One round trip over the app's socket. nil when nobody's listening.
