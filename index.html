@@ -670,14 +670,14 @@ h2.ul::after{content:"";position:absolute;left:0;bottom:0;width:var(--tw,100%);h
 .tv .lbl{position:absolute;right:12px;bottom:12px;font:500 13px var(--mono);background:#000c;color:var(--g);padding:4px 10px;border-radius:6px}
 
 /* widgets: drawn to the iPhone widget's own layout (TriageWidgets.swift), in points */
-.wgx{display:grid;grid-template-columns:minmax(0,.75fr) minmax(0,1.25fr);grid-template-rows:1fr auto auto 1fr;column-gap:clamp(24px,4vw,56px);margin-top:30px}
-.wgx>.lede{grid-column:1;grid-row:1;align-self:end}.wgx>.wgpick{grid-column:1;grid-row:2}.wgx>.wgnote{grid-column:1;grid-row:3;align-self:start}.wgx>.hsw{grid-column:2;grid-row:1/5;align-self:center}
+.wgx{display:grid;grid-template-columns:minmax(0,.75fr) minmax(0,1.25fr);align-items:start;column-gap:clamp(24px,4vw,56px);margin-top:30px}
 .wgx .lede{margin-top:0}
 .wgpick{display:flex;flex-wrap:wrap;gap:6px;margin-top:18px}
 .wgpick button{min-height:36px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--mut);padding:0 12px;font:500 13px var(--text);cursor:pointer;display:inline-flex;align-items:center;gap:7px}
 .wgpick button i{width:10px;height:10px;border-radius:50%;box-shadow:0 0 0 1px #ffffff30}
 .wgpick button[aria-pressed=true]{border-color:var(--g);color:var(--ink)}
-.wgnote{font:500 12px var(--mono);color:var(--mut);margin-top:12px}
+.wgnote{font:500 12px var(--mono);color:var(--mut);margin-top:16px}
+.wgtx .lede{margin:0}
 .hsw{position:relative;border-radius:28px;padding:22px;background:radial-gradient(120% 90% at 20% 0%,#1d3b52 0%,#13202c 40%,#0b0f14 100%);border:1px solid var(--line);overflow:hidden}
 .hsw::before{content:"";position:absolute;inset:0;background:radial-gradient(60% 50% at 85% 90%,#3ddc9722,transparent 70%);pointer-events:none}
 .hsb{position:relative;width:var(--bw);height:var(--bh);transform-origin:0 0;transform:scale(var(--k,1))}
@@ -723,7 +723,7 @@ html.wgn .hsg{grid-template-columns:364px}
 .lock .rect .t3{opacity:.6}
 .lock .cap{position:absolute;left:0;right:0;top:58px;text-align:center;font:600 10px var(--mono);letter-spacing:.06em;opacity:.55}
 .hsdock{display:flex;justify-content:space-between;margin-top:18px;font:500 11px var(--mono);color:var(--mut)}
-@media(max-width:900px){.wgx{grid-template-columns:minmax(0,1fr);grid-template-rows:none}.wgx>*{grid-column:1!important;grid-row:auto!important}.wgx>.hsw{margin-top:22px;order:1}.wgx>.wgpick{order:2}.wgx>.wgnote{order:3}.wgpick{justify-content:center}.wgnote{text-align:center}}
+@media(max-width:900px){.wgx{grid-template-columns:minmax(0,1fr)}.wgx>.hsw{margin-top:22px}}
 @media(max-width:700px){.hsw{padding:12px;border-radius:22px;margin:0 calc(-.5*var(--pad))}.hsdock{margin-top:10px}}
 /* AI section: the real recording, scrubbed by the scroll while the section holds */
 .agpin{position:relative;height:calc(var(--sv,1vh)*100 + 3200px);margin-top:26px}
@@ -737,6 +737,11 @@ html.wgn .hsg{grid-template-columns:364px}
 .agsteps code{display:inline-block;margin-top:8px;font:500 12px var(--mono);color:var(--amb);background:#1c160c;border:1px solid #5a4219;border-radius:7px;padding:4px 8px}
 .agduo{position:relative;justify-self:center;width:min(100%,calc((var(--sv,1vh)*100 - 100px)*1.42));aspect-ratio:2854/2008;border-radius:4.2%/6%;padding:1.3%;background:#050607;box-shadow:inset 0 0 0 1.5px #b9b4ac,inset 0 0 0 3px #3a3834,0 40px 80px -30px #000}
 .agduo video{display:block;width:100%;height:100%;border-radius:3.4%/4.9%;background:#000;object-fit:cover}
+.agduo{transition:background .2s,box-shadow .2s}
+.agduo.on3{background:transparent;box-shadow:none}
+.agduo video{opacity:calc(1 - var(--f,0))}
+.ag3d{position:absolute;inset:-60% -12%;pointer-events:none;opacity:var(--f,0)}
+.ag3d canvas{display:block;width:100%!important;height:100%!important;pointer-events:none;touch-action:pan-y}
 @media(max-width:860px){
   .agpin{height:calc(var(--sv,1vh)*100 + 2700px)}
   .agst{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr;align-content:center;gap:14px}
@@ -1398,7 +1403,7 @@ footer .brand{font-size:20px;color:var(--ink)}
         <li data-t="1.45"><span>02</span><b>The AI pings you.</b><p>It runs one command when it needs a person, and the alert lands on your phone.</p><code>triage notify "Waiting at checkout"</code></li>
         <li data-t="2.35"><span>03</span><b>Tap, and you're on its screen.</b><p>The whole computer, full screen on the Duo. Tap to click, drag to move, pinch to zoom.</p></li>
         <li data-t="5.6"><span>04</span><b>Do your part, hand it back.</b><p>A full Mac keyboard for the password or the code. Nothing you type goes through the AI's chat.</p></li>
-        <li data-t="8.7"><span>05</span><b>Fold it into a laptop.</b><p>Turn the Duo sideways and half-close it: the Mac's screen on top, a full keyboard and trackpad below.</p></li>
+        <li data-t="7.9"><span>05</span><b>Fold it into a laptop.</b><p>Turn the Duo sideways and half-close it: the Mac's screen on top, a full keyboard and trackpad below.</p></li>
       </ol>
       <div class="agduo"><video id="agvid" muted playsinline preload="auto" poster="img/ai-real-poster.jpg" aria-label="Recording of the Triage iPhone app: an AI alert arrives, a tap opens the Mac's screen, and the keyboard types on it, then it folds into a laptop"><source src="img/ai-real.mp4?v=1796349637" type="video/mp4"></video></div>
     </div></div>
@@ -1459,9 +1464,10 @@ footer .brand{font-size:20px;color:var(--ink)}
   <div class="wrap">
     <h2 class="ul">On your Home Screen.</h2>
     <div class="wgx">
+      <div class="wgtx">
         <p class="lede rv">Computer vitals, the widget. Small shows two readings, medium four, large six plus the busiest apps. Long-press and pick what each spot shows: heart rate, CPU, memory, storage, network, uptime, temperature and more. It wears whatever theme Triage wears.</p>
-        <div class="wgpick" id="wgpick" role="group" aria-label="Widget theme"></div>
         <p class="wgnote">Updates every few seconds while Triage is open, every 15 minutes when it isn't.</p>
+      </div>
       <div class="hsw" aria-label="Triage widgets on an iPhone Home Screen and Lock Screen" role="img"><div class="hsbox" id="hsbox"><div class="hsb" id="hsb"></div></div><div class="hsdock"><span>Home Screen</span><span>Lock Screen</span></div></div>
     </div>
   </div>
@@ -1495,7 +1501,7 @@ footer .brand{font-size:20px;color:var(--ink)}
 </main>
 <footer><div class="wrap"><a class="brand" href="#top"><img src="img/icon.png" alt="">Triage</a><span>Activity monitor, file manager and toolbox for Mac and Windows, with a phone that can reach it.</span></div></footer>
 
-<script src="scenes.js?v=1796350222"></script>
+<script src="scenes.js?v=1796350988"></script>
 <script>
 {
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1759,7 +1765,7 @@ const whenSettled = (()=>{ let p=null; return ()=> p || (p=new Promise(res=>{ le
   setTimeout(()=>idle(go,{timeout:800}), 500) })) })();
 // start every Duo download the moment the page has loaded, so mounting later is only unpacking
 const DUO_TEX='eLHPUXBUiNIFPvE.jpg WtnoGtLPrKgUvTg.jpg lOidToIFtyVJmEb.jpg KJqLujGRCuLHVMP.png vkcFRmtsVsGOTlu.png DRxasyqSkWckIrI.jpg bRLlvSMXjHGTFMA.avif rfsQSaQvLDpPofO.png OojuzFaMfhmMMQJ.png emyijVNNjxbdMoc.png GCFUBJEXhtlOOwh.png FTaCvSOaoEkwlkh.jpg NIkNdQidncmTXRN.png SBLhpyPpRJBlAtY.jpg osFUZiKUOMQppcQ.jpg dGXJTDPlTkOQabf.jpg dkizPfAaJCeekxv.png FAMtGVpXliwWBrA.jpg FusPnwQfcVrhWbQ.png PlfJwuXpFgcfAdz.jpg ruKXUyAdnObASeD.jpg TvJgPVlZXbHKHmC.png VTnktJhSuvwHttZ.png ZcxyUBDxwrfjkaY.jpg hquGbaWoaoEEZtM.png yBIFDghPQEnweBt.jpg ZsHNiHKcJhErviz.jpg zzFlgBpVdJMInHJ.jpg GSWJxiCgBOzzWvI.jpg QwHxhDOdZRIscbe.jpg SUHpVLjLHwaMAVl.jpg PxuSYzMqDrQVAED.jpg JPjlyCIBrJGaate.jpg TzYVtWJouKRcoEt.jpg'.split(' ');
-const duoMod = new Promise(res=>{ const go=()=>res(import('./duo/duo.js?v=1796350222').then(m=>{ m.prefetchDuo&&m.prefetchDuo(DUO_TEX); return m })); go() });
+const duoMod = new Promise(res=>{ const go=()=>res(import('./duo/duo.js?v=1796350988').then(m=>{ m.prefetchDuo&&m.prefetchDuo(DUO_TEX); return m })); go() });
 (document.fonts ? document.fonts.ready : Promise.resolve()).then(whenSettled).then(()=>{
   const gl=(()=>{ try{ const c=document.createElement('canvas'); return !!(c.getContext('webgl2')||c.getContext('webgl')) }catch(e){ return false } })();
   if(!gl){ flat(); return }
@@ -2056,7 +2062,7 @@ if(document.getElementById('hsb')){
   const ic=(k,c)=>`<svg class="wi" viewBox="0 0 16 16"${c?` style="color:${c}"`:''}>${I[k]}</svg>`;
   const S={mac:'Alen’s MacBook Air',bpm:72,cpu:18,mem:.70,free:'112 GB',used:.77,net:'361 KB',health:92,up:'22h',status:'Running easy',
     top:[['Safari',8.2],['Xcode',5.1],['Mail',1.3]]};
-  const box=$('#hsbox'), b=$('#hsb'), pick=$('#wgpick');
+  const box=$('#hsbox'), b=$('#hsb'), pick=null;
   let cur='vitalos', ago=4;
   const tile=(p,k,v)=>{ const T={cpu:['cpu','CPU',S.cpu|0,'%',S.cpu/100],memory:['memory','MEMORY',Math.round(S.mem*100),'%',S.mem],
       storage:['storage','STORAGE',S.free,' free',S.used],network:['network','NETWORK',S.net,'/s',null],uptime:['uptime','UPTIME',S.up,'',null],
@@ -2083,8 +2089,8 @@ if(document.getElementById('hsb')){
     box.style.setProperty('--bh',bh2+'px'); const k=Math.min(1,box.clientWidth/bw); b.style.setProperty('--k',k); box.style.setProperty('--k',k);
     b.style.marginLeft=Math.max(0,(box.clientWidth-bw*k)/2)+'px' };
   const mode=()=>{ const n=innerWidth<700; if(n!==document.documentElement.classList.contains('wgn')){ document.documentElement.classList.toggle('wgn',n); draw() } else fit() };
-  pick.innerHTML=Object.entries(P).map(([id,p])=>`<button type="button" data-id="${id}" aria-pressed="${id===cur}"><i style="background:${p[2]};box-shadow:inset 0 0 0 3px ${p[2]},inset 0 0 0 10px ${p[5]}"></i>${p[0]}</button>`).join('');
-  pick.addEventListener('click',e=>{ const t=e.target.closest('button'); if(!t) return; cur=t.dataset.id; pick.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===t)); draw() });
+  if(pick) pick.innerHTML=Object.entries(P).map(([id,p])=>`<button type="button" data-id="${id}" aria-pressed="${id===cur}"><i style="background:${p[2]};box-shadow:inset 0 0 0 3px ${p[2]},inset 0 0 0 10px ${p[5]}"></i>${p[0]}</button>`).join('');
+  if(pick) pick.addEventListener('click',e=>{ const t=e.target.closest('button'); if(!t) return; cur=t.dataset.id; pick.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===t)); draw() });
   document.documentElement.classList.toggle('wgn',innerWidth<700); draw(); addEventListener('resize',mode);
   // while Triage is open the widgets redraw every few seconds: readings drift a little, the clock in the corner resets
   let vis=false; new IntersectionObserver(es=>{ vis=es[0].isIntersecting }).observe(box);
@@ -2206,6 +2212,23 @@ $('#getbtn').addEventListener('click', e => { e.preventDefault(); flatOn(); $('.
 /* AI agents: the real recording, scrubbed by the scroll. Steps light up with the moment they describe. */
 if($('#agpin')){
   const pin=$('#agpin'), stg=$('#agstage'), v=$('#agvid'), steps=[...$$('#agsteps li')], duo=$('.agduo'), ol=$('#agsteps');
+  /* step 4 → 5 in 3D: as the keyboard blurs away, the real Duo takes over from the recording (same picture on its inner screen),
+     turns sideways and folds into laptop pose, all on the scroll; the recording keeps playing on its screen */
+  const host=document.createElement('div'); host.className='ag3d'; duo.appendChild(host);
+  const pan=mkc(1600*RES_I,1125*RES_I), pX2=pan.getContext('2d'); let d3a=null, lastVT=-1;
+  const T0=7.25, T1=7.85;
+  const agState=t=>{ const turn=ease(seg(t,7.9,9.0)), lap=ease(seg(t,8.5,9.7)), tilt=ease(seg(t,9.3,10.2));
+    const k=ppuOf(duo)?ppuOf(host)/ppuOf(duo):1;
+    return { openness: lerp(1,.5,lap), distance: Math.max(lerp(33.5,40,lap), fitD(duo,0,lerp(15.2,12.8,lap)))*k,
+      pitch: lerp(1.5,1.68,lap)-TILT*tilt, yaw: 0, pose:[0,0,-QUARTER*turn], lift: .4*lap, focus:'inner' } };
+  const three=t=>{ const f=RM?(t>=T1?1:0):clamp((t-T0)/(T1-T0));
+    duo.style.setProperty('--f',f.toFixed(3)); duo.classList.toggle('on3',f>0);
+    if(d3a){ d3a.set(agState(t)); if(f>0) d3a.active(true) } };
+  const paintAg=()=>{ if(!v.readyState||v.currentTime===lastVT) return false; lastVT=v.currentTime;
+    pX2.setTransform(1,0,0,1,0,0); pX2.drawImage(v,0,0,pan.width,pan.height); return 'inner' };
+  new Promise(res=>{ const io=new IntersectionObserver(es=>{ if(es[0].isIntersecting){ io.disconnect(); res() } },{rootMargin:'100% 0px'}); io.observe(pin) }).then(whenSettled).then(()=>
+    duoMod.then(async m=>{ d3a=await m.mountDuo(host); lastVT=-1; paintAg(); d3a.panels(pan,null); d3a.onPaint(paintAg); d3a.set(agState(want));
+      new IntersectionObserver(es=>d3a.active(es[0].isIntersecting && duo.classList.contains('on3'))).observe(pin); render() }).catch(()=>{}));
   let primed=false, want=0, busy=false;
   const prime=()=>{ if(primed) return; primed=true; const p=v.play(); if(p&&p.then) p.then(()=>v.pause()).catch(()=>{}) };
   new IntersectionObserver(es=>{ if(es[0].isIntersecting) prime() },{rootMargin:'50% 0px'}).observe(pin);
@@ -2217,17 +2240,9 @@ if($('#agpin')){
     const k=RM?0.75:clamp((stick-pr.top)/Math.max(1,pr.height-stg.offsetHeight));
     const d=v.duration||8.7; want=Math.min(d-.05,k*d); seek();
     let on=0; steps.forEach((s,i)=>{ if(want>=parseFloat(s.dataset.t)) on=i }); steps.forEach((s,i)=>s.classList.toggle('on',i===on));
-    // laptop mode: the recording turns sideways when the Duo folds, so the frame turns with it (like turning the phone) and stands upright
-    const r=RM?(want>=8.7?1:0):ease(clamp((want-8.7)/.7));
-    if(r!==render.r){ render.r=r;
-      if(r<=0){ duo.style.transform='' } else {
-        const w=duo.offsetWidth, h=duo.offsetHeight, H=stg.clientHeight, below=ol.offsetTop>duo.offsetTop;
-        const room=(below?ol.offsetTop-14:H)-(below?16:56), sc=Math.min(1,room/w,stg.clientWidth/h);
-        const ty=below?(room+16)/2-(duo.offsetTop+h/2):0;
-        duo.style.transform=`translateY(${(ty*r).toFixed(1)}px) rotate(${(90*r).toFixed(2)}deg) scale(${(1+(sc-1)*r).toFixed(4)})`;
-      } }
+    three(want);
   };
-  let q=false; addEventListener('scroll',()=>{ if(!q){ q=true; requestAnimationFrame(()=>{ q=false; render() }) } },{passive:true}); addEventListener('resize',()=>{ render.r=-1; render() }); render();
+  let q=false; addEventListener('scroll',()=>{ if(!q){ q=true; requestAnimationFrame(()=>{ q=false; render() }) } },{passive:true}); addEventListener('resize',render); render();
 }
 
 /* the fold story: the same 3D Duo, driven by scroll — vitals, open onto the Mac, laptop mode connecting, typing */
