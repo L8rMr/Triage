@@ -1458,7 +1458,7 @@ footer .brand{font-size:20px;color:var(--ink)}
 </main>
 <footer><div class="wrap"><a class="brand" href="#top"><img src="img/icon.png" alt="">Triage</a><span>Activity monitor, file manager and toolbox for Mac and Windows, with a phone that can reach it.</span></div></footer>
 
-<script src="scenes.js?v=1796412261"></script>
+<script src="scenes.js?v=1796412409"></script>
 <script>
 {
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1724,7 +1724,7 @@ const whenSettled = (()=>{ let p=null; return ()=> p || (p=new Promise(res=>{ le
   setTimeout(()=>idle(go,{timeout:800}), 500) })) })();
 // start every Duo download the moment the page has loaded, so mounting later is only unpacking
 const DUO_TEX='eLHPUXBUiNIFPvE.jpg WtnoGtLPrKgUvTg.jpg lOidToIFtyVJmEb.jpg KJqLujGRCuLHVMP.png vkcFRmtsVsGOTlu.png DRxasyqSkWckIrI.jpg bRLlvSMXjHGTFMA.avif rfsQSaQvLDpPofO.png OojuzFaMfhmMMQJ.png emyijVNNjxbdMoc.png GCFUBJEXhtlOOwh.png FTaCvSOaoEkwlkh.jpg NIkNdQidncmTXRN.png SBLhpyPpRJBlAtY.jpg osFUZiKUOMQppcQ.jpg dGXJTDPlTkOQabf.jpg dkizPfAaJCeekxv.png FAMtGVpXliwWBrA.jpg FusPnwQfcVrhWbQ.png PlfJwuXpFgcfAdz.jpg ruKXUyAdnObASeD.jpg TvJgPVlZXbHKHmC.png VTnktJhSuvwHttZ.png ZcxyUBDxwrfjkaY.jpg hquGbaWoaoEEZtM.png yBIFDghPQEnweBt.jpg ZsHNiHKcJhErviz.jpg zzFlgBpVdJMInHJ.jpg GSWJxiCgBOzzWvI.jpg QwHxhDOdZRIscbe.jpg SUHpVLjLHwaMAVl.jpg PxuSYzMqDrQVAED.jpg JPjlyCIBrJGaate.jpg TzYVtWJouKRcoEt.jpg'.split(' ');
-const duoMod = new Promise(res=>{ const go=()=>res(import('./duo/duo.js?v=1796412261').then(m=>{ m.prefetchDuo&&m.prefetchDuo(DUO_TEX); return m })); go() });
+const duoMod = new Promise(res=>{ const go=()=>res(import('./duo/duo.js?v=1796412409').then(m=>{ m.prefetchDuo&&m.prefetchDuo(DUO_TEX); return m })); go() });
 (document.fonts ? document.fonts.ready : Promise.resolve()).then(whenSettled).then(()=>{
   const gl=(()=>{ try{ const c=document.createElement('canvas'); return !!(c.getContext('webgl2')||c.getContext('webgl')) }catch(e){ return false } })();
   if(!gl){ flat(); return }
@@ -2307,22 +2307,36 @@ const pairScroll = (()=>{
   new ResizeObserver(size).observe(cv); size();
   new IntersectionObserver(es=>{ vis=es[0].isIntersecting }).observe(W);
   const peak=(p0,inc)=>{ let best=0; for(let q=0;q<=6;q++){ const v=wave(((p0+inc*q/6)%1+1)%1); if(Math.abs(v)>Math.abs(best)) best=v } return best };
+  const ecg={};
   const draw=now=>{ requestAnimationFrame(draw); if(!vis||document.hidden) return;
     const t=now/1000, typed=Math.min(6,Math.floor(seg(k,.06,.42)*6.999)), lock=ease(seg(k,.4,.5)), travel=seg(k,.55,.95);
     // no pulse until the code checks out: a flat line while it's typed, the heartbeat starts with the "Paired" check
     const beat=ease(seg(k,.45,.53));
-    const L=vert?h:w, S=vert?w:h, mid=S*.5, amp=S*.36*beat, step=2, speed=L/2.2;
+    const L=vert?h:w, S=vert?w:h, mid=S*.5, amp=S*.36, step=2, speed=L/2.2;
     x.setTransform(D,0,0,D,0,0); x.clearRect(0,0,w,h); x.lineJoin='round'; x.lineCap='round';
-    // before pairing: two separate pulses, each from its own end, with a gap that closes as digits go in
+    // a real monitor: a pen sweeps across and writes each moment as it passes, with a blank gap just ahead of it that
+    // wipes the old trace. Beats are drawn as they happen, never slid in already formed.
+    const cols=Math.ceil(L/step)+1, dt=step/speed;
+    if(!ecg.buf||ecg.buf.length!==cols){ ecg.buf=new Float32Array(cols).fill(NaN); ecg.head=0; ecg.t=t }
+    const dtF=Math.min(.1,Math.max(0,t-ecg.t)); ecg.t=t;
+    const from=ecg.head, to=from+dtF*speed;
+    for(let c=Math.floor(from/step)+1;c<=Math.floor(to/step);c++){
+      const ti=t-(to-c*step)/speed;                                    // the moment the pen passed this column
+      ecg.buf[c%cols]=beat>0 ? beat*peak(ti*72/60, 72/60*dt) : 0;      // flat until paired, then the heartbeat
+    }
+    ecg.head=to%(cols*step);
+    // before pairing the two ends don't meet: the middle stays blank, closing as digits go in
     const gap=(1-typed/6)*(1-lock)*.7*L, aEnd=(L-gap)/2, bStart=(L+gap)/2;
-    // rigid time grid: each sample is pinned to a moment, so the trace slides as one piece instead of re-sampling
-    const dt=step/speed;
-    const seg1=(from,to,bpm,off,col,al)=>{ if(to-from<2) return; x.beginPath(); let first=true;
-      const i0=Math.ceil((t-(L-from)/speed)/dt), i1=Math.floor((t-(L-to)/speed)/dt);
-      for(let i=i0;i<=i1;i++){ const ti=i*dt, s=L-(t-ti)*speed; const v=peak(ti*bpm/60+off, bpm/60*dt); const yy=mid-v*amp; const X=vert?yy:s, Y=vert?s:yy; first?x.moveTo(X,Y):x.lineTo(X,Y); first=false }
-      x.strokeStyle=col; x.globalAlpha=al*.25; x.lineWidth=5; x.stroke(); x.globalAlpha=al; x.lineWidth=2; x.stroke(); x.globalAlpha=1 };
-    // the Mac's pulse falls into step with the phone's, so when the gap closes they are the same single line
-    if(lock>=1) seg1(0,L,72,0,'#3DDC97',1); else { seg1(0,aEnd,72,0,'#3DDC97',1); seg1(bStart,L,76-4*lock,.37*(1-lock),'#3DDC97',1) }
+    const headX=ecg.head, wipe=L*.07;
+    const blank=X=>{ const ahead=(X-headX+cols*step)%(cols*step); return ahead>0&&ahead<wipe || (X>aEnd&&X<bStart) };
+    const trace=()=>{ x.beginPath(); let pen=false;
+      for(let c=0;c<cols;c++){ const X=c*step, v=ecg.buf[c];
+        if(Number.isNaN(v)||blank(X)){ pen=false; continue }
+        const yy=mid-v*amp, PX=vert?yy:X, PY=vert?X:yy; pen?x.lineTo(PX,PY):x.moveTo(PX,PY); pen=true } };
+    x.strokeStyle='#3DDC97'; trace(); x.globalAlpha=.25; x.lineWidth=5; x.stroke(); x.globalAlpha=1; x.lineWidth=2; x.stroke();
+    // the pen: a bright dot where the trace is being written
+    if(!blank(headX)){ const hv=ecg.buf[Math.floor(headX/step)%cols]||0, HX=vert?mid-hv*amp:headX, HY=vert?headX:mid-hv*amp;
+      x.fillStyle='#bff7dc'; x.shadowColor='#3DDC97'; x.shadowBlur=10; x.beginPath(); x.arc(HX,HY,2.6,0,Math.PI*2); x.fill(); x.shadowBlur=0 }
     // travelling: distance marks slide past underneath while the line itself stays put
     if(travel>0&&travel<1){ x.fillStyle='#ffffff26'; const sp=(t*90)%40; for(let s=-sp;s<L;s+=40){ const X=vert?mid+amp+10:s, Y=vert?s:mid+amp+10; x.fillRect(X,Y,vert?6:2,vert?2:6) } }
   };
