@@ -725,30 +725,6 @@ html.wgn .hsg{grid-template-columns:364px}
 .hsdock{display:flex;justify-content:space-between;margin-top:18px;font:500 11px var(--mono);color:var(--mut)}
 @media(max-width:900px){.wgx{grid-template-columns:minmax(0,1fr)}.wgx>.hsw{margin-top:22px}}
 @media(max-width:700px){.hsw{padding:12px;border-radius:22px;margin:0 calc(-.5*var(--pad))}.hsdock{margin-top:10px}}
-/* AI section: the real recording, scrubbed by the scroll while the section holds */
-.agpin{position:relative;height:calc(var(--sv,1vh)*100 + 2600px);margin-top:26px}
-.agst{position:sticky;top:60px;height:calc(var(--sv,1vh)*100 - 60px);display:grid;grid-template-columns:minmax(0,.7fr) minmax(0,1.6fr);gap:clamp(20px,3.5vw,52px);align-items:center;padding:16px 0}
-.agsteps{list-style:none;margin:0;padding:0;display:grid;gap:10px}
-.agsteps li{padding:14px 16px;border-radius:14px;border:1px solid transparent;opacity:.38;transition:opacity .3s,border-color .3s,background .3s}
-.agsteps li.on{opacity:1;border-color:var(--line);background:var(--card)}
-.agsteps span{font:500 12px var(--mono);color:var(--g)}
-.agsteps b{display:block;font:600 clamp(19px,1.8vw,24px)/1.2 var(--disp);margin:4px 0}
-.agsteps p{margin:0;color:var(--mut);font-size:14.5px;line-height:1.45}
-.agsteps code{display:inline-block;margin-top:8px;font:500 12px var(--mono);color:var(--amb);background:#1c160c;border:1px solid #5a4219;border-radius:7px;padding:4px 8px}
-.agduo{position:relative;justify-self:center;width:min(100%,calc((var(--sv,1vh)*100 - 100px)*1.42));aspect-ratio:2854/2008;border-radius:4.2%/6%;padding:1.3%;background:#050607;box-shadow:inset 0 0 0 1.5px #b9b4ac,inset 0 0 0 3px #3a3834,0 40px 80px -30px #000}
-.agduo video{display:block;width:100%;height:100%;border-radius:3.4%/4.9%;background:#000;object-fit:cover}
-.agduo{transition:background .2s,box-shadow .2s}
-.agduo.on3{background:transparent;box-shadow:none}
-.agduo video{opacity:calc(1 - var(--f,0))}
-.ag3d{position:absolute;inset:-60% -12%;pointer-events:none;opacity:var(--f,0)}
-.ag3d canvas{display:block;width:100%!important;height:100%!important;pointer-events:none;touch-action:pan-y}
-@media(max-width:860px){
-  .agpin{height:calc(var(--sv,1vh)*100 + 2200px)}
-  .agst{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr;align-content:center;gap:14px}
-  .agduo{order:-1;width:100%}
-  .agsteps li{display:none;opacity:1;border-color:var(--line);background:var(--card)}
-  .agsteps li.on{display:block}
-}
 /* final */
 .final{text-align:center;padding-bottom:clamp(70px,10vw,130px)}
 .final h2{font-size:clamp(48px,9vw,120px)}
@@ -1164,7 +1140,7 @@ footer .brand{font-size:20px;color:var(--ink)}
 <nav class="nav" aria-label="Main">
   <div class="wrap">
     <a class="brand" href="#top"><img src="img/icon.png" alt="">Triage</a>
-    <div class="links"><a href="#checkup">Checkup</a><a href="#files">Files</a><a href="#tools">Tools</a><a href="#phone">Phone</a><a href="#agents">AI</a><a href="#anywhere">Privacy</a><a href="#themes">Themes</a></div>
+    <div class="links"><a href="#checkup">Checkup</a><a href="#files">Files</a><a href="#tools">Tools</a><a href="#phone">Phone</a><a href="#anywhere">Privacy</a><a href="#themes">Themes</a></div>
     <span class="navpulse docked" aria-label="Live heart rate"><canvas id="navecg" width="46" height="16" style="width:46px;height:16px;display:block"></canvas><span id="navbpm">72</span>&nbsp;bpm</span>
     <a class="btn pri" href="#get">Get Triage</a>
   </div>
@@ -1192,7 +1168,7 @@ footer .brand{font-size:20px;color:var(--ink)}
       <li class="tstep" data-s="a"><span class="tn">01 / 04</span><h3>It has a pulse.</h3><p>Processor, memory, heat and disk become one heart rate. When it races, Triage names the app raising it and gives you a Quit button.</p><a href="#checkup">The checkup →</a></li>
       <li class="tstep" data-s="b"><span class="tn">02 / 04</span><h3>Space back, safely.</h3><p>Caches, old installers and leftovers, sized up and explained. Everything goes to the Trash first, with Undo.</p><a href="#space">Free Up Space →</a></li>
       <li class="tstep" data-s="c"><span class="tn">03 / 04</span><h3>Run it by touch.</h3><p>Tap, drag and pinch to zoom on the computer's real screen, with a full keyboard that pops and buzzes like the iPhone's.</p><a href="#phone">The phone →</a></li>
-      <li class="tstep" data-s="d"><span class="tn">04 / 04</span><h3>Files, and a hand for your AI.</h3><p>Convert a document and send it home. When the AI on your computer stops at a password or a payment, open its screen from the phone and do that part yourself.</p><a href="#agents">AI + Triage →</a></li>
+      <li class="tstep" data-s="d"><span class="tn">04 / 04</span><h3>Files, and a hand for your AI.</h3><p>Convert a document and send it home. When the AI on your computer stops at a password or a payment, open its screen from the phone and do that part yourself.</p><a href="#files">Files →</a></li>
     </ol>
   </div>
   <div class="wrap">
@@ -1387,35 +1363,12 @@ footer .brand{font-size:20px;color:var(--ink)}
       <div class="capx on"><div class="step">Closed</div><h2>Vitals in your pocket.</h2><p>The Triage app on the outer screen: each computer's pulse along the top, then heart rate, free space and memory. Tap Remote to take over the screen.</p></div>
       <div class="capx"><div class="step">Open</div><h2>Open it, and you're on your computer.</h2><p>The computer's whole screen inside the app. Tap to click, drag to move, pinch to zoom. Switch to Trackpad mode any time.</p></div>
       <div class="capx"><div class="step">Half-folded</div><h2>Laptop mode.</h2><p>Fold it halfway and it reaches your Mac: home Wi-Fi or the internet, 38 ms, encrypted. The Mac's screen stands up top, a full keyboard and trackpad lie below.</p></div>
-      <div class="capx"><div class="step">Typing</div><h2>Type on your Mac from the phone.</h2><p>A full Mac keyboard with haptics and autocorrect, and every key pops a green balloon as it lands on the Mac.</p></div>
+      <div class="capx"><div class="step">Typing</div><h2>Type on your Mac from the phone.</h2><p>Every key pops a green balloon, with haptics and autocorrect. Here it searches the Mac for "free up space".</p></div>
     </div>
     <div class="dstage" id="dstage" aria-label="An iPhone Duo opens to show a computer's screen, then folds into laptop mode with a keyboard" role="img"><div class="d3s" id="d3s"></div></div>
   </div>
 </section>
 
-<section class="band" id="agents">
-  <div class="wrap">
-    <h2 class="ul">Let the AI drive. Keep the keys.</h2>
-    <p class="lede rv">Leave an AI working on your Mac or PC. When it reaches a sign-in, a payment or an "Allow" button, it pings your phone. Tap the alert, do that part yourself on the computer's screen, then hand it back. This is the real app, recorded on an iPhone Duo.</p>
-    <div class="agpin" id="agpin"><div class="agst" id="agstage">
-      <ol class="agsteps" id="agsteps">
-        <li data-t="0"><span>01</span><b>It keeps the pulse.</b><p>Your computers in the sidebar, each with its live heart rate, while the AI works.</p></li>
-        <li data-t="1.45"><span>02</span><b>The AI pings you.</b><p>It runs one command when it needs a person, and the alert lands on your phone.</p><code>triage notify "Waiting at checkout"</code></li>
-        <li data-t="2.35"><span>03</span><b>Tap, and you're on its screen.</b><p>The whole computer, full screen on the Duo. Tap to click, drag to move, pinch to zoom.</p></li>
-        <li data-t="4.7"><span>04</span><b>Fold it into a laptop, do your part.</b><p>The Mac's screen on top, a full keyboard and trackpad below, for the password or the code. Nothing you type goes through the AI's chat.</p></li>
-      </ol>
-      <div class="agduo"><video id="agvid" muted playsinline preload="auto" poster="img/ai-real-poster.jpg" aria-label="Recording of the Triage iPhone app: an AI alert arrives, a tap opens the Mac's screen, then it folds into a laptop with a keyboard"><source src="img/ai-real.mp4?v=1796349637" type="video/mp4"></video></div>
-    </div></div>
-    <div class="feat" data-pop>
-      <div><b>Two computers, one phone</b><p>Pair a Mac and a PC, then switch between them and their screens in one tap.</p></div>
-      <div><b>The parts you keep</b><p>Passwords, two-factor codes, payments and "Allow" prompts. The AI does the rest; you type those yourself, from anywhere.</p></div>
-      <div><b>Catch a runaway</b><p>If an agent spins the fans up or eats your memory, the pulse spikes and you can quit it from the train.</p></div>
-      <div><b>Nothing in the middle</b><p>What you type goes phone to computer, end-to-end encrypted. Not through a server, and not through the AI's chat.</p></div>
-      <div><b>Lights out when you're done</b><p>Turn the computer's screen off from your phone, so the desk doesn't show what you were working on.</p></div>
-      <div><b>Check before it sends</b><p>Read the email draft, the files it wants to delete, the order it's about to place. Then let it go.</p></div>
-    </div>
-  </div>
-</section>
 
 <div class="div" data-ecg aria-hidden="true"></div>
 
@@ -1500,7 +1453,7 @@ footer .brand{font-size:20px;color:var(--ink)}
 </main>
 <footer><div class="wrap"><a class="brand" href="#top"><img src="img/icon.png" alt="">Triage</a><span>Activity monitor, file manager and toolbox for Mac and Windows, with a phone that can reach it.</span></div></footer>
 
-<script src="scenes.js?v=1796353396"></script>
+<script src="scenes.js?v=1796353760"></script>
 <script>
 {
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1595,10 +1548,7 @@ const mkc=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;
 let RES_O = 1.4; const RES_I = (devicePixelRatio||1) > 1 ? 1.3 : 1;
 const hOut=mkc(774*RES_O,1125*RES_O), hIn=mkc(1600*RES_I,1125*RES_I), oX=hOut.getContext('2d'), iX=hIn.getContext('2d');
 const iPrev=mkc(1600*RES_I,1125*RES_I), pX=iPrev.getContext('2d');
-/* real screenshots of the iPhone app stand in for the drawn screens wherever there is one (drawn version shows until the image arrives) */
-const realScene=(src,fallback)=>{ const im=new Image(); im.decoding='async'; im.src=src;
-  const f=(ctx,w,h,t)=>{ if(im.complete&&im.naturalWidth) ctx.drawImage(im,0,0,w,h); else fallback(ctx,w,h,t) }; f.len=fallback.len||4; f.ready=()=>im.complete&&im.naturalWidth>0; return f };
-const SCENE={a:SC.outerPulse,b:SC.innerSpace,c:realScene('img/real-remote.webp',SC.innerTouch),d:realScene('img/real-files.webp',SC.innerFiles)};
+const SCENE={a:SC.outerPulse,b:SC.innerSpace,c:SC.innerTouch,d:SC.innerFiles};
 let stepK='a', stepT0=performance.now(), pulseT0=performance.now(), duo3=null, openTgt=0, lastPaint=0;
 let fadeFrom=null, fadeT0=0, lastInner={k:'b',t:0,loop:0};
 const FADE=.55;
@@ -1648,22 +1598,38 @@ const paintHero = now => {
 /* app switcher, driven by u (0 → 1): swipe up, the screen shrinks to a card, the cards slide, a tap, the next one opens */
 let scrub=null, scrubT=null, swLast=0, shownK=null, sceneT0=performance.now();
 const ORD='bcd', SWL={b:'Space',c:'Alen’s PC',d:'Files'};
-const cardC={}; const cardOf=k=>{ const r=SCENE[k].ready; if(!cardC[k] || (cardC[k].stale && r && r())){ cardC[k]=cardC[k]||mkc(1600*RES_I,1125*RES_I); drawInner(cardC[k].getContext('2d'),k,0); cardC[k].stale = r ? !r() : false } return cardC[k] };
+const cardC={}; const cardOf=k=>{ if(!cardC[k]){ cardC[k]=mkc(1600*RES_I,1125*RES_I); drawInner(cardC[k].getContext('2d'),k,0) } return cardC[k] };
 const swBg=mkc(400,281), bX=swBg.getContext('2d');
 (()=>{ bX.fillStyle='#07090c'; bX.fillRect(0,0,400,281);
   const glow=(x,y,r,c)=>{ const g=bX.createRadialGradient(x,y,0,x,y,r); g.addColorStop(0,c); g.addColorStop(1,'rgba(0,0,0,0)'); bX.fillStyle=g; bX.fillRect(0,0,400,281) };
   glow(90,60,260,'rgba(61,220,151,.22)'); glow(330,240,280,'rgba(80,70,190,.28)'); glow(250,40,160,'rgba(40,120,160,.14)') })();
 const icon=new Image(); icon.src='img/icon.png';
 const switcher = (from, to, u) => {
-  // moving between Triage's own screens: a push, scrubbed by the scroll. The screen you're on eases left and dims,
-  // the next slides in from the right with a soft shadow on its edge. Scroll back and it reverses.
-  const fi=ORD.indexOf(from), ti=ORD.indexOf(to), dir=ti>=fi?1:-1;
-  const q=ease(clamp(u)), W=1600*RES_I, H=1125*RES_I, A=cardOf(from), B=cardOf(to);
-  iX.setTransform(1,0,0,1,0,0); iX.fillStyle='#000'; iX.fillRect(0,0,W,H);
-  iX.save(); iX.drawImage(A,-dir*W*.3*q,0,W,H); iX.fillStyle=`rgba(0,0,0,${(.5*q).toFixed(3)})`; iX.fillRect(0,0,W,H); iX.restore();
-  const nx=dir*W*(1-q);
-  if(q>0){ iX.save(); iX.shadowColor='rgba(0,0,0,.6)'; iX.shadowBlur=W*.04; iX.shadowOffsetX=-dir*W*.008; iX.fillStyle='#000'; iX.fillRect(nx,0,W,H); iX.restore();
-    iX.drawImage(B,nx,0,W,H) }
+  const W=1600, H=1125, R=RES_I;
+  const E=x=>x<.5?2*x*x:1-Math.pow(-2*x+2,2)/2, S=(a,b)=>E(clamp((u-a)/(b-a)));
+  const shrink=S(0,.3), slide=S(.3,.68), grow=S(.74,1);
+  const cs=.6, gap=W*cs+70;
+  iX.setTransform(1,0,0,1,0,0); iX.drawImage(swBg,0,0,W*R,H*R); iX.setTransform(R,0,0,R,0,0);
+  const cy = lerp(H/2, H/2+20, shrink*(1-grow));
+  const card=(img,label,cx,scale,a)=>{ const w=W*scale, h=H*scale, x=cx-w/2, y=cy-h/2, r=lerp(0,34,Math.min(1,(1-scale)/(1-cs)));
+    if(x>W||x+w<0||a<=0) return;
+    iX.save(); iX.globalAlpha=a*(1-grow)*.45; iX.fillStyle='#000'; iX.beginPath(); iX.roundRect(x-6,y+10,w+12,h+12,r+8); iX.fill(); iX.globalAlpha=a;
+    iX.beginPath(); iX.roundRect(x,y,w,h,r); iX.clip(); iX.drawImage(img,x,y,w,h); iX.restore();
+    const la=a*clamp((1-scale)/(1-cs)*1.4-.3); if(la>0){ iX.save(); iX.globalAlpha=la; if(icon.complete) iX.drawImage(icon,x+4,y-58,40,40);
+      iX.fillStyle='#fff'; iX.font='600 26px -apple-system,system-ui,sans-serif'; iX.textBaseline='middle'; iX.fillText('Triage · '+label,x+56,y-38); iX.restore() } };
+  // the three Triage screens sit side by side in step order; the strip slides from one to the next
+  const fi=ORD.indexOf(from), ti=ORD.indexOf(to);
+  for(let i=0;i<ORD.length;i++){
+    const k=ORD[i], cx=W/2+(i-fi)*gap-(ti-fi)*gap*slide;
+    const isFrom=i===fi, isTo=i===ti;
+    const scale = isFrom && slide<.001 ? lerp(1,cs,shrink) : isTo && slide>.999 ? lerp(cs,1,grow) : cs;
+    const a = isTo ? 1 : isFrom ? 1-grow : shrink*(1-grow)*.9;
+    card(cardOf(k), SWL[k], cx, scale, a);
+  }
+  // a finger: swipe up from the home bar, then a tap on the next card
+  const fing=(x,y,a,r)=>{ if(a<=0) return; iX.save(); iX.globalAlpha=a; iX.fillStyle='rgba(255,255,255,.28)'; iX.strokeStyle='rgba(255,255,255,.7)'; iX.lineWidth=3; iX.beginPath(); iX.arc(x,y,r,0,7); iX.fill(); iX.stroke(); iX.restore() };
+  if(u<.3){ const q=u/.3; fing(W*.75, lerp(H-30, H*.55, E(q)), Math.sin(q*Math.PI), 34) }
+  if(u>.66 && u<.84){ const q=(u-.66)/.18; fing(W/2, cy, Math.sin(q*Math.PI), lerp(40,30,Math.sin(q*Math.PI))) }
 };
 /* unfolding, the way the Duo does it: the small screen's picture sits where it was, on the big screen's right half,
    and a window opens in its middle and grows, so you look through the small screen into the big one */
@@ -1751,7 +1717,7 @@ const whenSettled = (()=>{ let p=null; return ()=> p || (p=new Promise(res=>{ le
   setTimeout(()=>idle(go,{timeout:800}), 500) })) })();
 // start every Duo download the moment the page has loaded, so mounting later is only unpacking
 const DUO_TEX='eLHPUXBUiNIFPvE.jpg WtnoGtLPrKgUvTg.jpg lOidToIFtyVJmEb.jpg KJqLujGRCuLHVMP.png vkcFRmtsVsGOTlu.png DRxasyqSkWckIrI.jpg bRLlvSMXjHGTFMA.avif rfsQSaQvLDpPofO.png OojuzFaMfhmMMQJ.png emyijVNNjxbdMoc.png GCFUBJEXhtlOOwh.png FTaCvSOaoEkwlkh.jpg NIkNdQidncmTXRN.png SBLhpyPpRJBlAtY.jpg osFUZiKUOMQppcQ.jpg dGXJTDPlTkOQabf.jpg dkizPfAaJCeekxv.png FAMtGVpXliwWBrA.jpg FusPnwQfcVrhWbQ.png PlfJwuXpFgcfAdz.jpg ruKXUyAdnObASeD.jpg TvJgPVlZXbHKHmC.png VTnktJhSuvwHttZ.png ZcxyUBDxwrfjkaY.jpg hquGbaWoaoEEZtM.png yBIFDghPQEnweBt.jpg ZsHNiHKcJhErviz.jpg zzFlgBpVdJMInHJ.jpg GSWJxiCgBOzzWvI.jpg QwHxhDOdZRIscbe.jpg SUHpVLjLHwaMAVl.jpg PxuSYzMqDrQVAED.jpg JPjlyCIBrJGaate.jpg TzYVtWJouKRcoEt.jpg'.split(' ');
-const duoMod = new Promise(res=>{ const go=()=>res(import('./duo/duo.js?v=1796353396').then(m=>{ m.prefetchDuo&&m.prefetchDuo(DUO_TEX); return m })); go() });
+const duoMod = new Promise(res=>{ const go=()=>res(import('./duo/duo.js?v=1796353760').then(m=>{ m.prefetchDuo&&m.prefetchDuo(DUO_TEX); return m })); go() });
 (document.fonts ? document.fonts.ready : Promise.resolve()).then(whenSettled).then(()=>{
   const gl=(()=>{ try{ const c=document.createElement('canvas'); return !!(c.getContext('webgl2')||c.getContext('webgl')) }catch(e){ return false } })();
   if(!gl){ flat(); return }
@@ -2196,41 +2162,6 @@ $('#getbtn').addEventListener('click', e => { e.preventDefault(); flatOn(); $('.
 }
 
 /* AI agents: the real recording, scrubbed by the scroll. Steps light up with the moment they describe. */
-if($('#agpin')){
-  const pin=$('#agpin'), stg=$('#agstage'), v=$('#agvid'), steps=[...$$('#agsteps li')], duo=$('.agduo'), ol=$('#agsteps');
-  /* step 4 → 5 in 3D: as the keyboard blurs away, the real Duo takes over from the recording (same picture on its inner screen),
-     turns sideways and folds into laptop pose, all on the scroll; the recording keeps playing on its screen */
-  const host=document.createElement('div'); host.className='ag3d'; duo.appendChild(host);
-  const pan=mkc(1600*RES_I,1125*RES_I), pX2=pan.getContext('2d'); let d3a=null, lastVT=-1;
-  const T0=4.5, T1=5.05;
-  const agState=t=>{ const turn=ease(seg(t,5.1,6.2)), lap=ease(seg(t,5.6,6.8)), tilt=0;
-    const k=ppuOf(duo)?ppuOf(host)/ppuOf(duo):1;
-    return { openness: lerp(1,.62,lap), distance: Math.max(lerp(33.5,40,lap), fitD(duo,0,lerp(15.2,12.8,lap)))*k,
-      pitch: lerp(1.5,1.78,lap), yaw: 0, pose:[0,0,-QUARTER*turn], lift: .3*lap, focus:'inner' } };
-  const three=t=>{ const f=RM?(t>=T1?1:0):clamp((t-T0)/(T1-T0));
-    duo.style.setProperty('--f',f.toFixed(3)); duo.classList.toggle('on3',f>0);
-    if(d3a){ d3a.set(agState(t)); if(f>0) d3a.active(true) } };
-  const paintAg=()=>{ if(!v.readyState||v.currentTime===lastVT) return false; lastVT=v.currentTime;
-    pX2.setTransform(1,0,0,1,0,0); pX2.drawImage(v,0,0,pan.width,pan.height); return 'inner' };
-  new Promise(res=>{ const io=new IntersectionObserver(es=>{ if(es[0].isIntersecting){ io.disconnect(); res() } },{rootMargin:'100% 0px'}); io.observe(pin) }).then(whenSettled).then(()=>
-    duoMod.then(async m=>{ d3a=await m.mountDuo(host); lastVT=-1; paintAg(); d3a.panels(pan,null); d3a.onPaint(paintAg); d3a.set(agState(0));
-      new IntersectionObserver(es=>d3a.active(es[0].isIntersecting && duo.classList.contains('on3'))).observe(pin); render() }).catch(()=>{}));
-  let primed=false, want=0, busy=false;
-  const prime=()=>{ if(primed) return; primed=true; const p=v.play(); if(p&&p.then) p.then(()=>v.pause()).catch(()=>{}) };
-  new IntersectionObserver(es=>{ if(es[0].isIntersecting) prime() },{rootMargin:'50% 0px'}).observe(pin);
-  const seek=()=>{ if(busy||!v.duration) return; if(Math.abs(v.currentTime-want)<1/40) return; busy=true; clearTimeout(seek.t); seek.t=setTimeout(()=>{ busy=false },300); v.currentTime=want };
-  v.addEventListener('seeked',()=>{ busy=false; clearTimeout(seek.t); seek() });
-  v.addEventListener('loadedmetadata',()=>render());
-  const render=()=>{
-    const pr=pin.getBoundingClientRect(), stick=parseFloat(getComputedStyle(stg).top)||60;
-    const k=RM?0.75:clamp((stick-pr.top)/Math.max(1,pr.height-stg.offsetHeight));
-    // the recording's keyboard part (5.2–8.7 s) is skipped: Remote goes straight into laptop mode
-    const d=(v.duration||17.3)-3.5, u=k*d; want=Math.min((v.duration||17.3)-.05, u<5.15 ? u : u+3.55); seek();
-    let on=0; steps.forEach((s,i)=>{ if(u>=parseFloat(s.dataset.t)) on=i }); steps.forEach((s,i)=>s.classList.toggle('on',i===on));
-    three(u);
-  };
-  let q=false; addEventListener('scroll',()=>{ if(!q){ q=true; requestAnimationFrame(()=>{ q=false; render() }) } },{passive:true}); addEventListener('resize',render); render();
-}
 
 /* the fold story: the same 3D Duo, driven by scroll — vitals, open onto the Mac, laptop mode connecting, typing */
 const caps=$$('.capx'), progI=$$('#prog i'), story=$('#phone'), stage=$('#stage'), dstage=$('#dstage');
@@ -2242,30 +2173,35 @@ const QUARTER=Math.PI/2; let TILT=-15*Math.PI/180;  // laptop mode leans 15° to
 const sBleed = () => { const a=ppuOf(dstage), b=ppuOf($('#d3s')); return a&&b ? b/a : 1 };
 const storyState = p => {
   const open=ease(seg(p,.05,.3)), turn=ease(seg(p,.5,.58)), lap=ease(seg(p,.58,.68));
-  return { openness: lerp(lerp(0,1,open), .62, lap), distance: Math.max(lerp(lerp(33.5,33.5,open), 40, lap) - lerp(0,2.5,ease(seg(p,.74,.8))), fitD(dstage, 0, lerp(lerp(9.6,17.6,open), 13.5, lap)))*sBleed(),
-    pitch: lerp(lerp(1.53,1.5,open), 1.78, lap), yaw: lerp(-.3,0,open), pose:[0,0,-QUARTER*turn], lift: .3*lap,
+  return { openness: lerp(lerp(0,1,open), .5, lap), distance: Math.max(lerp(lerp(33.5,33.5,open), 40, lap) - lerp(0,2.5,ease(seg(p,.74,.8))), fitD(dstage, 0, lerp(lerp(9.6,17.6,open), 13.5, lap)))*sBleed(),
+    pitch: lerp(lerp(1.53,1.5,open), 1.32, lap) + TILT*ease(seg(p,.64,.72)), yaw: lerp(-.3,0,open), pose:[0,0,QUARTER*turn], lift: -.4*lap,
     focus: open<.04 ? 'outer' : 'inner' };
 };
 const storyOT=(p,tc)=> p<.02 ? tc % SC.outerHome.len : Math.min(SC.outerHome.len-.01, 2.6 + seg(p,.02,.06));
 // paint only the screen that is visible and only when its picture changes
 let sKeyO='', sKeyI='';
-const sv=document.createElement('video'); sv.muted=true; sv.playsInline=true; sv.setAttribute('playsinline',''); sv.preload='auto';
-sv.src=$('#agvid source').getAttribute('src');
-let svWant=0, svBusy=false, svGot=-1, svDrawn=-2;
-const svSeek=t=>{ svWant=t; if(svBusy||sv.readyState<1) return; if(Math.abs(sv.currentTime-t)<1/40){ if(svGot<0&&sv.readyState>=2) svGot=sv.currentTime; return } svBusy=true; clearTimeout(svSeek.t); svSeek.t=setTimeout(()=>{ svBusy=false },300); sv.currentTime=t };
-sv.addEventListener('seeked',()=>{ svBusy=false; clearTimeout(svSeek.t); svGot=sv.currentTime; if(Math.abs(sv.currentTime-svWant)>=1/40) svSeek(svWant) });
-sv.addEventListener('loadeddata',()=>svSeek(svWant));
-new IntersectionObserver(es=>{ if(es[0].isIntersecting&&!sv.primed){ sv.primed=1; const q=sv.play(); if(q&&q.then) q.then(()=>sv.pause()).catch(()=>{}) } },{rootMargin:'100% 0px'}).observe(dstage);
 const paintStory = now => {
   if(now-sPaint<33) return false; sPaint=now; const p=sp, tc=now/1000;
   let o=false, i=false;
   if(p<.3){ const ot = storyOT(p, Math.floor(tc*10)/10), gl=ease(seg(p,.05,.2)), k='o'+ot.toFixed(3)+'|'+gl.toFixed(3);
     if(k!==sKeyO){ sKeyO=k; sOX.setTransform(RES_O,0,0,RES_O,0,0); SC.outerHome(sOX,774,1125, ot); glassOuter(sOX, sOut, sIn, gl); o=true } }
-  if(p>.03){
-    // the real recording on the inner screen: Remote, the keyboard, then laptop mode and typing, scrubbed by the scroll
-    svSeek(p<.45 ? lerp(2.5,5.1,seg(p,.05,.45)) : p<.58 ? lerp(5.2,8.65,seg(p,.45,.58)) : lerp(8.75,17.2,seg(p,.58,.97)));
-    if(sv.readyState>=2 && svGot>=0){ if(svGot!==svDrawn){ svDrawn=svGot; sIX.setTransform(1,0,0,1,0,0); sIX.drawImage(sv,0,0,sIn.width,sIn.height); i=true } }
-    else if(sKeyI!=='m'){ sKeyI='m'; sIX.setTransform(RES_I,0,0,RES_I,0,0); SC.innerMac(sIX,1600,1125,0); i=true } }
+  if(p>.03){ let k, f;
+    if(p>=.47 && p<.63){
+      // turning into laptop mode: the Mac screen pans out as laptop mode pans in, scrubbed by the scroll
+      const u=ease(seg(p,.47,.63)), t=Math.floor(tc*15)/15 % SC.innerMac.len; k='x'+u.toFixed(3)+'|'+t.toFixed(2);
+      f=()=>{ const A=panA.getContext('2d'), B=panB.getContext('2d');
+        A.setTransform(RES_I,0,0,RES_I,0,0); SC.innerMac(A,1600,1125,t);
+        B.setTransform(RES_I,0,0,RES_I,0,0); SC.laptop(B,1600,1125,0,{typing:false});
+        const w=sIn.width, h=sIn.height; sIX.setTransform(1,0,0,1,0,0); sIX.fillStyle='#000'; sIX.fillRect(0,0,w,h);
+        // old screen slides left and dims; the new one comes in from the right with a soft edge shadow
+        sIX.save(); sIX.globalAlpha=1-u*.6; sIX.drawImage(panA,-w*.35*u,0); sIX.restore();
+        const nx=w*(1-u); sIX.save(); sIX.shadowColor='rgba(0,0,0,.55)'; sIX.shadowBlur=60; sIX.shadowOffsetX=-12; sIX.fillStyle='#000'; sIX.fillRect(nx,0,w,h); sIX.restore();
+        sIX.drawImage(panB,nx,0); } }
+    else if(p<.5){ const t=Math.floor(tc*30)/30 % SC.innerMac.len, op=ease(seg(p,.05,.3)); k='m'+t.toFixed(3)+(op>.015&&op<.82?'|'+op.toFixed(3):'');
+      f=()=>{ SC.innerMac(sIX,1600,1125,t) } }
+    else if(p<.76){ const t=Math.round(seg(p,.63,.76)*2.9*60)/60; k='c'+t; f=()=>SC.laptop(sIX,1600,1125,t,{typing:false}) }
+    else { const t=Math.round((3+seg(p,.78,.97)*3.4)*60)/60; k='t'+t; f=()=>SC.laptop(sIX,1600,1125,t,{typing:true}) }
+    if(k!==sKeyI){ sKeyI=k; sIX.setTransform(RES_I,0,0,RES_I,0,0); f(); i=true } }
   return o&&i ? true : o ? 'outer' : i ? 'inner' : false;
 };
 function story_(p){
