@@ -78,6 +78,8 @@ uniform float uiPreviousParallax;
 uniform float uiPreviousSettle;
 uniform float uiBlend;
 uniform sampler2D uiPreviousMap;
+uniform float uiDirect;
+uniform sampler2D uiDirectMap;
 uniform float uiVibrance;
 uniform vec2 uiShade;
 uniform float uiWipePosition;
@@ -86,7 +88,7 @@ vec3 vibrance(vec3 color) {
   float luma = dot(color, vec3(0.2126, 0.7152, 0.0722));
   return max(vec3(0.0), mix(vec3(luma), color, uiVibrance));
 }
-vec3 screenLayer(sampler2D map, float parallax, float settle) {
+vec3 screenLayer(sampler2D map, float parallax, float settle, float direct) {
   float depth = (0.24948 - uiReferenceEye.z) / (vUIPosition.z - uiReferenceEye.z);
   vec2 plane = uiReferenceEye.xy + (vUIPosition.xy - uiReferenceEye.xy) * depth;
   #ifndef INNER_UI
@@ -117,16 +119,20 @@ vec3 screenLayer(sampler2D map, float parallax, float settle) {
     float band = 0.72 * exp(-offset * offset / 0.02) + 0.28 * exp(-offset * offset / 0.0016);
     float glint = sin(3.141592654 * clamp((progress - 0.04) / 0.8, 0.0, 1.0));
   #endif
-  vec3 color = vibrance(texture(map, uv).rgb) * wipe * edges;
+  // a live screen is sampled straight from its own picture: the wipe chain resamples it several times and softens text
+  vec2 dp = (uv - 0.5) / 0.9 + 0.5;
+  float inside = step(0.0, dp.x) * step(dp.x, 1.0) * step(0.0, dp.y) * step(dp.y, 1.0);
+  vec3 picked = direct > 0.5 ? texture(uiDirectMap, clamp(dp, 0.0, 1.0)).rgb * inside : texture(map, uv).rgb;
+  vec3 color = vibrance(picked) * wipe * edges;
   #ifndef INNER_UI
     color = mix(color, vec3(1.0, 0.985, 0.96), 0.15 * glint * band);
   #endif
   return color;
 }
 vec3 screenColor() {
-  vec3 incoming = screenLayer(emissiveMap, uiParallax, uiSettle);
+  vec3 incoming = screenLayer(emissiveMap, uiParallax, uiSettle, uiDirect);
   if (uiBlend >= 1.0) return incoming;
-  return mix(screenLayer(uiPreviousMap, uiPreviousParallax, uiPreviousSettle), incoming, uiBlend);
+  return mix(screenLayer(uiPreviousMap, uiPreviousParallax, uiPreviousSettle, 0.0), incoming, uiBlend);
 }
 `;
 const foldShader = `
@@ -457,6 +463,8 @@ export function createFoldable(
 				uiPreviousParallax: knobs.previousParallax,
 				uiBlend: knobs.blend,
 				uiPreviousMap: { value: previousWipe.texture(kind) },
+				uiDirect: { value: 0 },
+				uiDirectMap: { value: null as Texture | null },
 				screenFrame: { value: inner ? INNER_UI_FRAME : OUTER_UI_FRAME },
 				uiWipePosition: { value: inner ? 1 : 0 },
 				uiShade: { value: inner ? new Vector2(0.5, 1) : new Vector2(0, 1) },
@@ -594,6 +602,9 @@ export function createFoldable(
 			knobs.previousSettle.value = previous?.settled ? 0 : 1;
 			knobs.previousParallax.value = previous?.fit ? 0 : viewAmount;
 			knobs.blend.value = previous ? fade : 1;
+			const own = panelTexture[kind];
+			screens[kind].uniforms.uiDirect.value = own && current.backdrop === own ? 1 : 0;
+			screens[kind].uniforms.uiDirectMap.value = own ?? null;
 		}
 		light();
 	}
@@ -725,6 +736,7 @@ export function createFoldable(
 			panelTexture[kind] = tex;
 		}
 		dress();
+		sync();
 		dirty = true;
 	}
 	return {
