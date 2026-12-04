@@ -25,6 +25,8 @@ CloseApplications=yes
 
 [Files]
 Source: "{#Src}\*"; DestDir: "{app}"; Flags: recursesubdirs ignoreversion
+Source: "repair-network.ps1"; DestDir: "{app}"; Flags: ignoreversion
+Source: "register-repair.ps1"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
 Name: "{autoprograms}\Triage"; Filename: "{app}\Triage.exe"
@@ -44,6 +46,8 @@ Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""T
 Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""Triage"" dir=in action=allow protocol=TCP localport=52384 enable=yes profile=any"; Flags: runhidden
 Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""Triage"" dir=in action=allow protocol=UDP localport=52385 enable=yes profile=any"; Flags: runhidden
 Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""Triage"" dir=in action=allow protocol=UDP localport=5353 enable=yes profile=any"; Flags: runhidden
+; a repair task Triage can start without asking again: removes Windows' block rules for Triage, restores the allow rules
+Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile -NonInteractive -ExecutionPolicy Bypass -WindowStyle Hidden -File ""{app}\register-repair.ps1"""; Flags: runhidden
 Filename: "{app}\Triage.exe"; Description: "Open Triage"; Flags: nowait postinstall skipifsilent
 ; after a silent self-update, reopen Triage as you (not as the administrator who installed it)
 Filename: "{app}\Triage.exe"; Flags: nowait runasoriginaluser; Check: WizardSilent
@@ -51,3 +55,4 @@ Filename: "{app}\Triage.exe"; Flags: nowait runasoriginaluser; Check: WizardSile
 [UninstallRun]
 Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""Triage"""; Flags: runhidden; RunOnceId: "fw"
 Filename: "{sys}\taskkill.exe"; Parameters: "/IM Triage.exe /F"; Flags: runhidden; RunOnceId: "kill"
+Filename: "{sys}\schtasks.exe"; Parameters: "/Delete /TN ""Triage Network Repair"" /F"; Flags: runhidden; RunOnceId: "repairtask"
