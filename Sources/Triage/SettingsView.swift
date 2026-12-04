@@ -413,6 +413,7 @@ private struct PingPrefsRows: View {
     @State private var quietOn = AIPrefs.quietOn
     @State private var start = AIPrefs.quietStart
     @State private var end = AIPrefs.quietEnd
+    @State private var away = AIPrefs.awayMinutes
 
     private func time(_ m: Binding<Int>) -> Binding<Date> {
         Binding(get: { Calendar.current.startOfDay(for: Date()).addingTimeInterval(Double(m.wrappedValue) * 60) },
@@ -426,6 +427,15 @@ private struct PingPrefsRows: View {
                 Toggle("", isOn: Binding(get: { allow[k.id] ?? true }, set: { allow[k.id] = $0; AIPrefs.setAllowed(k.id, $0) }))
                     .labelsHidden().toggleStyle(.switch)
             }
+        }
+        Row(title: "Automatic pings", hint: "Claude Code and Codex ping on their own whenever they stop and wait for you. To keep your desk quiet, they only buzz your phone once you've been away from this Mac for:") {
+            Picker("", selection: Binding(get: { away }, set: { away = $0; AIPrefs.awayMinutes = $0 })) {
+                Text("Always ping").tag(0)
+                Text("1 minute").tag(1)
+                Text("2 minutes").tag(2)
+                Text("5 minutes").tag(5)
+                Text("10 minutes").tag(10)
+            }.labelsHidden().frame(width: 150)
         }
         Row(title: "When a long task finishes", hint: "Long means more than a few minutes.") {
             Picker("", selection: Binding(get: { finished }, set: { finished = $0; AIPrefs.finished = $0 })) {
@@ -458,6 +468,7 @@ private struct PingPrefsRows: View {
 private struct ConnectAIRows: View {
     @ObservedObject private var c = AIConnect.shared
     @State private var said: String?
+    @State private var tick = 0
 
     var body: some View {
         Row(title: "Connect your AI",
@@ -468,7 +479,8 @@ private struct ConnectAIRows: View {
             }
         }
         ForEach(c.tools) { t in
-            Row(title: t.name, hint: t.hint) {
+            Row(title: t.name, hint: ([t.hint, AIPrefs.last(t.name).map { "Last alert: \($0)." }, t.id == "codex" ? c.codexNote : nil]
+                    .compactMap { $0 }.joined(separator: " ")) + (tick > 0 ? "" : "")) {
                 if t.file == nil {
                     EmptyView()
                 } else if c.connected.contains(t.id) {
@@ -482,6 +494,7 @@ private struct ConnectAIRows: View {
             }
         }
         if let said { Row(title: said) { EmptyView() } }
+        Color.clear.frame(height: 0).onReceive(NotificationCenter.default.publisher(for: .aiLastChanged)) { _ in tick += 1 }
     }
 }
 

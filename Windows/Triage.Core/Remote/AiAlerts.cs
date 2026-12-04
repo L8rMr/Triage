@@ -67,7 +67,7 @@ public sealed class AiAlerts
                     JsonObject? o = null;
                     try { o = text == null ? null : JsonNode.Parse(text) as JsonObject; } catch { }
                     if (o == null) { WriteReply(reply, Fail("Triage didn't understand that")); continue; }
-                    _ = Task.Run(async () => WriteReply(reply, await Handle(o["message"]?.ToString() ?? "", o["title"]?.ToString(), o["from"]?.ToString())));
+                    _ = Task.Run(async () => WriteReply(reply, await Handle(o["message"]?.ToString() ?? "", o["title"]?.ToString(), o["from"]?.ToString(), o["auto"]?.GetValue<bool>() == true)));
                 }
                 foreach (var f in Directory.GetFiles(d, "*.reply"))
                     try { if (DateTime.UtcNow - File.GetLastWriteTimeUtc(f) > TimeSpan.FromMinutes(2)) File.Delete(f); } catch { }
@@ -124,7 +124,7 @@ public sealed class AiAlerts
                 }
                 var o = JsonNode.Parse(Encoding.UTF8.GetString(ms.ToArray())) as JsonObject;
                 var answer = o == null ? Fail("Triage didn't understand that")
-                    : await Handle(o["message"]?.ToString() ?? "", o["title"]?.ToString(), o["from"]?.ToString());
+                    : await Handle(o["message"]?.ToString() ?? "", o["title"]?.ToString(), o["from"]?.ToString(), o["auto"]?.GetValue<bool>() == true);
                 var bytes = Encoding.UTF8.GetBytes(answer.ToJsonString() + "\n");
                 await s.WriteAsync(bytes);
                 await s.FlushAsync();
@@ -142,11 +142,38 @@ public sealed class AiAlerts
         return t.Length > n ? t[..(n - 1)] + "…" : t;
     }
 
-    async Task<JsonObject> Handle(string message, string? title, string? from)
+    async Task<JsonObject> Handle(string message, string? title, string? from, bool auto = false)
     {
         var msg = Clip(message, 240);
         if (msg.Length == 0) return Fail("Nothing to send: add a message");
         from = string.IsNullOrWhiteSpace(from) ? null : Clip(from, 40);
+        // A tool's own hook fires every time the agent stops for you. Only buzz the phone if you've stepped away.
+        if (auto && AiPrefs.AwayMinutes > 0 && IdleSeconds() is double idle && idle < AiPrefs.AwayMinutes * 60)
+        {
+            AiPrefs.NoteLast(from, "not sent, you were at this PC");
+            return new JsonObject { ["ok"] = true, ["via"] = "skipped", ["note"] = $"Not sent: you're at this PC (used it {(int)idle} s ago)." };
+        }
+        var r = await HandleSend(msg, title, from);
+        AiPrefs.NoteLast(from, r["ok"]?.GetValue<bool>() == true ? (r["via"]?.ToString() == "held" ? "held for quiet hours" : "sent")
+            : "not sent, " + (r["error"]?.ToString() ?? "").ToLowerInvariant());
+        return r;
+    }
+
+    /// Seconds since the last keyboard or mouse input in this Windows session (null where that can't be read).
+    public static double? IdleSeconds()
+    {
+        if (!OperatingSystem.IsWindows()) return null;
+        var li = new LASTINPUTINFO { cbSize = (uint)System.Runtime.InteropServices.Marshal.SizeOf<LASTINPUTINFO>() };
+        if (!GetLastInputInfo(ref li)) return null;
+        return unchecked((uint)Environment.TickCount - li.dwTime) / 1000.0;
+    }
+    [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
+    struct LASTINPUTINFO { public uint cbSize; public uint dwTime; }
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    static extern bool GetLastInputInfo(ref LASTINPUTINFO plii);
+
+    async Task<JsonObject> HandleSend(string msg, string? title, string? from)
+    {
         var t = Clip(string.IsNullOrWhiteSpace(title) ? $"{from ?? "Your AI"} needs you" : title, 80);
         // an agent stuck in a loop shouldn't buzz the phone forever
         lock (gate)
@@ -281,6 +308,7 @@ public sealed class AiAlerts
     public static int Cli(string[] a, Action launch, TextWriter output, TextWriter error, Func<string?> readStdin)
     {
         string? title = null, from = null;
+        var auto = false;
         var words = new List<string>();
         for (var i = 0; i < a.Length; i++)
         {
@@ -288,9 +316,27 @@ public sealed class AiAlerts
             {
                 case "--title" or "-t": if (++i < a.Length) title = a[i]; break;
                 case "--from" or "-f": if (++i < a.Length) from = a[i]; break;
+                case "--auto": auto = true; break;    // run by a tool's own hook, not by the model: only pings when you're away
                 case "--help" or "-h" or "/?": output.WriteLine(Usage); return 0;
                 default: words.Add(a[i]); break;
             }
+        }
+        // Codex runs its notify program with a JSON description of the turn as the last argument.
+        if (words.Count > 0 && words[^1].StartsWith('{'))
+        {
+            try
+            {
+                if (JsonNode.Parse(words[^1]) is JsonObject turn && turn["type"] != null)
+                {
+                    words.RemoveAt(words.Count - 1);
+                    if (words.Count == 0)
+                    {
+                        var said = Clip(turn["last-assistant-message"]?.ToString() ?? "", 140);
+                        words.Add(said.Length == 0 ? "Finished its turn and is waiting for you" : "Waiting for you: " + said);
+                    }
+                }
+            }
+            catch { }
         }
         var message = string.Join(" ", words);
         if (message.Length == 0 || message == "-")
@@ -310,6 +356,7 @@ public sealed class AiAlerts
         message = message.Trim();
         if (message.Length == 0) { error.WriteLine(Usage); return 64; }
         var req = new JsonObject { ["message"] = message };
+        if (auto) req["auto"] = true;
         if (title != null) req["title"] = title;
         if (from != null) req["from"] = from;
 

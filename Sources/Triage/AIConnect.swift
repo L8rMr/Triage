@@ -27,6 +27,8 @@ final class AIConnect: ObservableObject {
     @Published private(set) var tools: [AITool] = []
     @Published private(set) var connected: Set<String> = []
     @Published private(set) var note: String?
+    /// Set when Codex already runs a notify program of its own, which Triage leaves alone.
+    @Published private(set) var codexNote: String?
 
     static let begin = "<!-- triage:ai-alerts -->"
     static let end = "<!-- /triage:ai-alerts -->"
@@ -200,6 +202,7 @@ Tapping the alert opens this {COMPUTER}'s screen on my phone so I can do my part
         guard Self.writeBlock(f, Self.block(for: t)) else { return false }
         if let d = t.skillDir { Self.writeSkill(d) }
         if t.id == "claude" { _ = Self.setClaudeHook(on: true) }
+        if t.id == "codex" { codexNote = Self.setCodexNotify(on: true) }
         refresh()
         return true
     }
@@ -208,6 +211,7 @@ Tapping the alert opens this {COMPUTER}'s screen on my phone so I can do my part
         if let f = t.file { Self.removeBlock(f) }
         if let d = t.skillDir { Self.removeSkill(d) }
         if t.id == "claude" { _ = Self.setClaudeHook(on: false) }
+        if t.id == "codex" { _ = Self.setCodexNotify(on: false) }
         refresh()
     }
 
@@ -250,6 +254,7 @@ Tapping the alert opens this {COMPUTER}'s screen on my phone so I can do my part
             if (try? String(contentsOfFile: f, encoding: .utf8))?.contains(want) != true { _ = Self.writeBlock(f, want) }
             if let d = t.skillDir, (try? String(contentsOfFile: d + "/SKILL.md", encoding: .utf8)) != Self.skill { Self.writeSkill(d) }
             if t.id == "claude" { _ = Self.setClaudeHook(on: true) }
+            if t.id == "codex" { codexNote = Self.setCodexNotify(on: true) }
         }
     }
 
@@ -289,7 +294,7 @@ Tapping the alert opens this {COMPUTER}'s screen on my phone so I can do my part
         if on, let matcher = AIPrefs.claudeMatcher {
             list.append([
                 "matcher": matcher,
-                "hooks": [["type": "command", "command": "\"\(AIAlerts.shared.hookCommand)\" notify --from \"Claude Code\""]],
+                "hooks": [["type": "command", "command": "\"\(AIAlerts.shared.hookCommand)\" notify --auto --from \"Claude Code\""]],
             ])
         }
         if list.isEmpty { hooks["Notification"] = nil } else { hooks["Notification"] = list }
@@ -305,6 +310,37 @@ Tapping the alert opens this {COMPUTER}'s screen on my phone so I can do my part
             let c = h["command"] as? String ?? ""
             return c.contains(" notify") && (c.contains("/MacOS/Triage") || c.contains("/triage\"") || c.contains("/triage "))
         }
+    }
+
+    // MARK: Codex's own hook: `notify` in ~/.codex/config.toml, run every time it finishes a turn and hands back to you
+
+    static let tomlMark = "# triage:ai-alerts"
+
+    /// nil when done; a sentence when Codex already has a notify program of its own (left alone).
+    static func setCodexNotify(on: Bool) -> String? {
+        let path = h + "/.codex/config.toml"
+        let text = (try? String(contentsOfFile: path, encoding: .utf8)) ?? ""
+        var lines = text.isEmpty ? [] : text.components(separatedBy: "\n")
+        let ours = lines.firstIndex { $0.contains(tomlMark) }
+        // only top-level keys count: everything before the first [table]
+        let top = lines.firstIndex { $0.trimmingCharacters(in: .whitespaces).hasPrefix("[") } ?? lines.count
+        let theirs = lines[..<top].firstIndex { $0.range(of: #"^\s*notify\s*="#, options: .regularExpression) != nil && !$0.contains(tomlMark) }
+        if let o = ours { lines.remove(at: o) }
+        if on {
+            if theirs != nil { writeToml(path, lines, changed: ours != nil); return "Codex already runs its own notify program, so Triage left it alone. Codex still has the skill." }
+            let exe = AIAlerts.shared.hookCommand.replacingOccurrences(of: "'", with: "")
+            lines.insert("notify = ['\(exe)', 'notify', '--auto', '--from', 'Codex']  \(tomlMark)", at: 0)
+            writeToml(path, lines, changed: true)
+        } else if ours != nil {
+            writeToml(path, lines, changed: true)
+        }
+        return nil
+    }
+
+    private static func writeToml(_ path: String, _ lines: [String], changed: Bool) {
+        guard changed else { return }
+        try? FileManager.default.createDirectory(atPath: h + "/.codex", withIntermediateDirectories: true)
+        try? lines.joined(separator: "\n").write(toFile: path, atomically: true, encoding: .utf8)
     }
 
     // MARK: The one-time ask

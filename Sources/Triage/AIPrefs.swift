@@ -64,6 +64,28 @@ enum AIPrefs {
         set { d.set(newValue, forKey: "ai.quiet.end"); changed() }
     }
 
+    /// Pings from a tool's own hook (Claude Code, Codex) only go out after this many minutes without keyboard or
+    /// mouse input here. 0: always.
+    static var awayMinutes: Int {
+        get { d.object(forKey: "ai.awayMinutes") as? Int ?? 2 }
+        set { d.set(newValue, forKey: "ai.awayMinutes") }
+    }
+
+    /// The last alert from each tool, for Settings: "12:41 · sent".
+    static func noteLast(_ from: String?, _ status: String) {
+        let key = (from ?? "Your AI").lowercased()
+        let line = Date().formatted(date: .omitted, time: .shortened) + " · " + status
+        DispatchQueue.main.async {
+            var all = d.dictionary(forKey: "ai.lastByTool") as? [String: String] ?? [:]
+            all[key] = line
+            d.set(all, forKey: "ai.lastByTool")
+            NotificationCenter.default.post(name: .aiLastChanged, object: nil)
+        }
+    }
+    static func last(_ name: String) -> String? {
+        (d.dictionary(forKey: "ai.lastByTool") as? [String: String])?[name.lowercased()]
+    }
+
     static func clean(_ s: String) -> String {
         let one = s.replacingOccurrences(of: "\n", with: " ").replacingOccurrences(of: "<!--", with: "").replacingOccurrences(of: "-->", with: "")
             .trimmingCharacters(in: .whitespacesAndNewlines)
@@ -132,4 +154,8 @@ enum AIPrefs {
         if finished != "never" || allowed("stuck") { m.append("idle_prompt") }
         return m.isEmpty ? nil : m.joined(separator: "|")
     }
+}
+
+extension Notification.Name {
+    static let aiLastChanged = Notification.Name("triage.ai.lastChanged")
 }

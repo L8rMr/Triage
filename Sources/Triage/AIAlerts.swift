@@ -1,6 +1,7 @@
 import Foundation
 import AppKit
 import Darwin
+import CoreGraphics
 
 // MARK: - "Your AI needs you"
 //
@@ -130,12 +131,28 @@ final class AIAlerts: ObservableObject {
         let from = (o["from"] as? String).map { Self.clip($0, 40) }.flatMap { $0.isEmpty ? nil : $0 }
         let title = Self.clip((o["title"] as? String).flatMap { $0.isEmpty ? nil : $0 } ?? "\(from ?? "Your AI") needs you", 80)
         guard !msg.isEmpty else { answer(["ok": false, "error": "Nothing to send: add a message"]); return }
-        if let why = flooded(msg) { answer(["ok": false, "error": why]); return }
+        // A tool's own hook fires every time the agent stops for you. Only buzz the phone if you've stepped away.
+        if o["auto"] as? Bool == true {
+            let idle = Self.idleSeconds(), away = AIPrefs.awayMinutes * 60
+            if away > 0, idle < Double(away) {
+                AIPrefs.noteLast(from, "not sent, you were at this Mac")
+                answer(["ok": true, "via": "skipped", "note": "Not sent: you're at this Mac (used it \(Int(idle)) s ago)."])
+                return
+            }
+        }
+        if let why = flooded(msg) { AIPrefs.noteLast(from, "not sent, " + why.lowercased()); answer(["ok": false, "error": why]); return }
         DispatchQueue.main.async {
             self.send(AIAlert(id: "alert-" + UUID().uuidString, title: title, message: msg, from: from)) { r in
+                let via = r["via"] as? String
+                AIPrefs.noteLast(from, r["ok"] as? Bool == true ? (via == "held" ? "held for quiet hours" : "sent") : "not sent, " + ((r["error"] as? String) ?? "").lowercased())
                 self.q.async { answer(r) }
             }
         }
+    }
+
+    /// Seconds since the last keyboard, mouse or trackpad input on this Mac.
+    static func idleSeconds() -> Double {
+        CGEventSource.secondsSinceLastEventType(.hidSystemState, eventType: CGEventType(rawValue: ~0)!)
     }
 
     // MARK: The drop folder (for agents in a sandbox)
@@ -415,16 +432,25 @@ enum TriageCLI {
     """
 
     private static func notify(_ a: [String]) -> Int32 {
-        var title: String?, from: String?, words: [String] = []
+        var title: String?, from: String?, words: [String] = [], auto = false
         var i = 0
         while i < a.count {
             switch a[i] {
             case "--title", "-t": i += 1; if i < a.count { title = a[i] }
             case "--from", "-f": i += 1; if i < a.count { from = a[i] }
+            case "--auto": auto = true          // run by a tool's own hook, not by the model: only pings when you're away
             case "--help", "-h": print(usage); return 0
             default: words.append(a[i])
             }
             i += 1
+        }
+        // Codex runs its notify program with a JSON description of the turn as the last argument.
+        if let last = words.last, last.hasPrefix("{"), let o = (try? JSONSerialization.jsonObject(with: Data(last.utf8))) as? [String: Any], o["type"] != nil {
+            words.removeLast()
+            if words.isEmpty {
+                let said = AIAlerts.clip((o["last-assistant-message"] as? String) ?? "", 140)
+                words = [said.isEmpty ? "Finished its turn and is waiting for you" : "Waiting for you: " + said]
+            }
         }
         var message = words.joined(separator: " ")
         if message.isEmpty || message == "-", isatty(0) == 0 {
@@ -439,6 +465,7 @@ enum TriageCLI {
         message = message.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !message.isEmpty else { FileHandle.standardError.write(Data((usage + "\n").utf8)); return 64 }
         var req: [String: Any] = ["message": message]
+        if auto { req["auto"] = true }
         if let title { req["title"] = title }
         if let from { req["from"] = from }
 

@@ -149,6 +149,7 @@ Tapping the alert opens this {COMPUTER}'s screen on my phone so I can do my part
         if (t.File == null || !WriteBlock(t.File, BlockFor(t))) return false;
         if (t.SkillDir != null) WriteSkill(t.SkillDir);
         if (t.Id == "claude") SetClaudeHook(true);
+        if (t.Id == "codex") CodexNote = SetCodexNotify(true);
         return true;
     }
 
@@ -157,6 +158,7 @@ Tapping the alert opens this {COMPUTER}'s screen on my phone so I can do my part
         if (t.File != null) RemoveBlock(t.File);
         if (t.SkillDir != null) RemoveSkill(t.SkillDir);
         if (t.Id == "claude") SetClaudeHook(false);
+        if (t.Id == "codex") SetCodexNotify(false);
     }
 
     /// Connects every tool it can write to; returns a sentence for Settings.
@@ -223,7 +225,37 @@ Tapping the alert opens this {COMPUTER}'s screen on my phone so I can do my part
                 try { if (!System.IO.File.Exists(f) || System.IO.File.ReadAllText(f) != Skill) WriteSkill(t.SkillDir); } catch { }
             }
             if (t.Id == "claude") SetClaudeHook(true);
+            if (t.Id == "codex") CodexNote = SetCodexNotify(true);
         }
+    }
+
+    // MARK: Codex's own hook: `notify` in ~/.codex/config.toml, run every time it finishes a turn and hands back to you
+
+    public const string TomlMark = "# triage:ai-alerts";
+    /// Set when Codex already runs a notify program of its own, which Triage leaves alone.
+    public static string? CodexNote { get; private set; }
+
+    /// null when done; a sentence when Codex already has a notify program of its own (left alone).
+    public static string? SetCodexNotify(bool on)
+    {
+        var path = P(".codex", "config.toml");
+        try
+        {
+            var text = System.IO.File.Exists(path) ? System.IO.File.ReadAllText(path) : "";
+            var lines = text.Length == 0 ? new List<string>() : text.Split('\n').ToList();
+            var ours = lines.FindIndex(l => l.Contains(TomlMark));
+            var top = lines.FindIndex(l => l.TrimStart().StartsWith('['));          // only top-level keys count
+            if (top < 0) top = lines.Count;
+            var theirs = lines.Take(top).Any(l => System.Text.RegularExpressions.Regex.IsMatch(l, @"^\s*notify\s*=") && !l.Contains(TomlMark));
+            var changed = false;
+            if (ours >= 0) { lines.RemoveAt(ours); changed = true; }
+            string? note = null;
+            if (on && theirs) note = "Codex already runs its own notify program, so Triage left it alone. Codex still has the skill.";
+            else if (on) { lines.Insert(0, $"notify = ['{Cmd.Replace("'", "")}', 'notify', '--auto', '--from', 'Codex']  {TomlMark}"); changed = true; }
+            if (changed) { Directory.CreateDirectory(Path.GetDirectoryName(path)!); System.IO.File.WriteAllText(path, string.Join("\n", lines)); }
+            return note;
+        }
+        catch { return null; }
     }
 
     public static void RemoveBlock(string path)
@@ -280,7 +312,7 @@ Tapping the alert opens this {COMPUTER}'s screen on my phone so I can do my part
                 list.Add(new JsonObject
                 {
                     ["matcher"] = matcher,
-                    ["hooks"] = new JsonArray(new JsonObject { ["type"] = "command", ["command"] = $"\"{Cmd}\" notify --from \"Claude Code\"" }),
+                    ["hooks"] = new JsonArray(new JsonObject { ["type"] = "command", ["command"] = $"\"{Cmd}\" notify --auto --from \"Claude Code\"" }),
                 });
             if (list.Count == 0) hooks.Remove("Notification"); else hooks["Notification"] = list;
             if (hooks.Count == 0) root.Remove("hooks"); else root["hooks"] = hooks;

@@ -326,6 +326,12 @@ public sealed class SettingsPage : PageBase
             var id = k.Id;
             yield return Row(title, hint, Switch(AiPrefs.Allowed(id), on => AiPrefs.SetAllowed(id, on)));
         }
+        var away = new ComboBox { Width = 150, FontSize = 12 };
+        foreach (var (m, label) in new[] { (0, "Always ping"), (1, "1 minute"), (2, "2 minutes"), (5, "5 minutes"), (10, "10 minutes") })
+            away.Items.Add(new ComboBoxItem { Content = label, Tag = m, IsSelected = AiPrefs.AwayMinutes == m });
+        away.SelectionChanged += (_, _) => { if (away.SelectedItem is ComboBoxItem c && c.Tag is int m) AiPrefs.AwayMinutes = m; };
+        yield return Row("Automatic pings", "Claude Code and Codex ping on their own whenever they stop and wait for you. To keep your desk quiet, they only buzz your phone once you've been away from this PC for:", away);
+
         var fin = new ComboBox { Width = 170, FontSize = 12 };
         foreach (var (tag, label) in new[] { ("never", "Never"), ("asked", "Only when I ask"), ("always", "Always") })
             fin.Items.Add(new ComboBoxItem { Content = label, Tag = tag, IsSelected = AiPrefs.Finished == tag });
@@ -374,7 +380,8 @@ public sealed class SettingsPage : PageBase
                 control = AiConnect.IsConnected(t)
                     ? Ui.Btn("Disconnect", () => { AiConnect.Disconnect(t); connectSaid = null; Render(); }, small: true)
                     : Ui.Btn("Connect", () => { connectSaid = AiConnect.Connect(t) ? $"Connected {t.Name}." : $"Couldn't write to {t.Name}'s instructions; copy the line below instead."; Render(); }, small: true);
-            yield return Row(t.Name + (AiConnect.IsConnected(t) ? "  ·  connected" : ""), t.Hint, control);
+            var hint = string.Join(" ", new[] { t.Hint, AiPrefs.Last(t.Name) is { } last ? $"Last alert: {last}." : null, t.Id == "codex" ? AiConnect.CodexNote : null }.Where(x => x != null));
+            yield return Row(t.Name + (AiConnect.IsConnected(t) ? "  ·  connected" : ""), hint, control);
         }
         if (connectSaid != null) yield return Row(connectSaid, null, null);
     }

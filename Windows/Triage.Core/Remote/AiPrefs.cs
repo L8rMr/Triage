@@ -40,6 +40,20 @@ public static class AiPrefs
     public static int QuietStart { get => (int)Store.Dbl("ai.quiet.start", 23 * 60); set { Store.Set("ai.quiet.start", (double)value); Changed(); } }
     public static int QuietEnd { get => (int)Store.Dbl("ai.quiet.end", 7 * 60); set { Store.Set("ai.quiet.end", (double)value); Changed(); } }
 
+    /// Pings from a tool's own hook (Claude Code, Codex) only go out after this many minutes without keyboard or
+    /// mouse input here. 0: always.
+    public static int AwayMinutes { get => (int)Store.Dbl("ai.awayMinutes", 2); set => Store.Set("ai.awayMinutes", (double)value); }
+
+    /// The last alert from each tool, for Settings: "12:41 PM · sent".
+    public static void NoteLast(string? from, string status)
+    {
+        var key = "ai.last." + (from ?? "Your AI").ToLowerInvariant();
+        Store.Set(key, $"{DateTime.Now:h:mm tt} · {status}");
+        LastChanged?.Invoke();
+    }
+    public static string? Last(string name) => Store.Str("ai.last." + name.ToLowerInvariant());
+    public static event Action? LastChanged;
+
     public static string Clean(string s)
     {
         var one = s.Replace("\r", " ").Replace("\n", " ").Replace("<!--", "").Replace("-->", "").Trim();
