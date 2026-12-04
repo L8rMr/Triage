@@ -1453,7 +1453,7 @@ footer .brand{font-size:20px;color:var(--ink)}
 </main>
 <footer><div class="wrap"><a class="brand" href="#top"><img src="img/icon.png" alt="">Triage</a><span>Activity monitor, file manager and toolbox for Mac and Windows, with a phone that can reach it.</span></div></footer>
 
-<script src="scenes.js?v=1796384384"></script>
+<script src="scenes.js?v=1796389255"></script>
 <script>
 {
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1719,7 +1719,7 @@ const whenSettled = (()=>{ let p=null; return ()=> p || (p=new Promise(res=>{ le
   setTimeout(()=>idle(go,{timeout:800}), 500) })) })();
 // start every Duo download the moment the page has loaded, so mounting later is only unpacking
 const DUO_TEX='eLHPUXBUiNIFPvE.jpg WtnoGtLPrKgUvTg.jpg lOidToIFtyVJmEb.jpg KJqLujGRCuLHVMP.png vkcFRmtsVsGOTlu.png DRxasyqSkWckIrI.jpg bRLlvSMXjHGTFMA.avif rfsQSaQvLDpPofO.png OojuzFaMfhmMMQJ.png emyijVNNjxbdMoc.png GCFUBJEXhtlOOwh.png FTaCvSOaoEkwlkh.jpg NIkNdQidncmTXRN.png SBLhpyPpRJBlAtY.jpg osFUZiKUOMQppcQ.jpg dGXJTDPlTkOQabf.jpg dkizPfAaJCeekxv.png FAMtGVpXliwWBrA.jpg FusPnwQfcVrhWbQ.png PlfJwuXpFgcfAdz.jpg ruKXUyAdnObASeD.jpg TvJgPVlZXbHKHmC.png VTnktJhSuvwHttZ.png ZcxyUBDxwrfjkaY.jpg hquGbaWoaoEEZtM.png yBIFDghPQEnweBt.jpg ZsHNiHKcJhErviz.jpg zzFlgBpVdJMInHJ.jpg GSWJxiCgBOzzWvI.jpg QwHxhDOdZRIscbe.jpg SUHpVLjLHwaMAVl.jpg PxuSYzMqDrQVAED.jpg JPjlyCIBrJGaate.jpg TzYVtWJouKRcoEt.jpg'.split(' ');
-const duoMod = new Promise(res=>{ const go=()=>res(import('./duo/duo.js?v=1796384384').then(m=>{ m.prefetchDuo&&m.prefetchDuo(DUO_TEX); return m })); go() });
+const duoMod = new Promise(res=>{ const go=()=>res(import('./duo/duo.js?v=1796389255').then(m=>{ m.prefetchDuo&&m.prefetchDuo(DUO_TEX); return m })); go() });
 (document.fonts ? document.fonts.ready : Promise.resolve()).then(whenSettled).then(()=>{
   const gl=(()=>{ try{ const c=document.createElement('canvas'); return !!(c.getContext('webgl2')||c.getContext('webgl')) }catch(e){ return false } })();
   if(!gl){ flat(); return }
@@ -2172,10 +2172,24 @@ const sOut=mkc(774*RES_O,1125*RES_O), sIn=mkc(1600*RES_I,1125*RES_I), sOX=sOut.g
 let sp=0, lastCap=-1, duoS=null, sPaint=0;
 const sizeDuo = () => {};
 const QUARTER=Math.PI/2; let TILT=-15*Math.PI/180;  // laptop mode leans 15° toward you to show the keyboard and trackpad
+/* keep the whole Duo inside its stage whatever the browser does to the viewport (toolbars sliding in and out, odd screens):
+   measure where its screens land while it lies flat (closed, open, turning; folded screens don't report true corners), carry that into laptop pose, and back the camera off if any corner, plus a bezel margin, would cross the edge */
+let sFit=1, sT=1;
+const turnBump = p => Math.sin(Math.PI*ease(seg(p,.5,.58)));
+const fitStory = c => { const pts=[...(c.inner||[]),...(c.outer||[])]; if(!pts.length) return;
+  const r=dstage.getBoundingClientRect(); if(!r.width) return; const cx=r.left+r.width/2, cy=r.top+r.height/2;
+  const xs=pts.map(p=>p[0]), ys=pts.map(p=>p[1]); const pad=.05*Math.max(Math.max(...xs)-Math.min(...xs), Math.max(...ys)-Math.min(...ys));
+  let need=0; for(const [x,y] of pts) need=Math.max(need,(Math.abs(x-cx)+pad)/(r.width/2),(Math.abs(y-cy)+pad)/(r.height/2));
+  if(!(need>1.005 || need<.88)) return;
+  const b=turnBump(sp), m=sFit+(Math.max(sFit,sT)-sFit)*b, mn=Math.min(2.5,Math.max(1,m*Math.pow(need/.96,.6)));
+  const a=sFit, t=sT;
+  if(sp<.5) sFit=mn;                                  // closed and open: the base fit, carried into laptop pose
+  else if(b>.05) sT=Math.max(sFit, sFit+(mn-sFit)/b); // mid-turn only: extra room for the diagonal, gone once it's upright
+  if((sFit!==a||sT!==t) && duoS) duoS.set(storyState(sp)) };
 const sBleed = () => { const a=ppuOf(dstage), b=ppuOf($('#d3s')); return a&&b ? b/a : 1 };
 const storyState = p => {
   const open=ease(seg(p,.05,.3)), turn=ease(seg(p,.5,.58)), lap=ease(seg(p,.58,.68));
-  return { openness: lerp(lerp(0,1,open), .5, lap), distance: Math.max(lerp(lerp(33.5,33.5,open), 40, lap) - lerp(0,2.5,ease(seg(p,.74,.8))), fitD(dstage, 0, lerp(lerp(9.6,17.6,open), 13.5, lap)), lap*fitDH(dstage, 19))*sBleed(),
+  return { openness: lerp(lerp(0,1,open), .5, lap), distance: Math.max(lerp(lerp(33.5,33.5,open), 40, lap) - lerp(0,2.5,ease(seg(p,.74,.8))), fitD(dstage, 0, lerp(lerp(9.6,17.6,open), 13.5, lap)), lap*fitDH(dstage, 19))*sBleed()*(sFit+(Math.max(sFit,sT)-sFit)*turnBump(p)),
     pitch: lerp(lerp(1.53,1.5,open), 1.32, lap) + TILT*ease(seg(p,.64,.72)), yaw: lerp(-.3,0,open), pose:[0,0,QUARTER*turn], lift: -.4*lap,
     focus: open<.04 ? 'outer' : 'inner' };
 };
@@ -2216,7 +2230,7 @@ new Promise(res=>{ const io=new IntersectionObserver(es=>{ if(es[0].isIntersecti
   duoMod.then(async m=>{
     duoS = await m.mountDuo($('#d3s'));
     const sOv=document.createElement('div'); sOv.className='d3ov o'; sOv.innerHTML='<i class="cam"></i>'; const sOC=mkc(774*RES_O,1125*RES_O); sOC.style.cssText='width:100%;height:100%;display:block'; sOv.appendChild(sOC); $('#d3s').appendChild(sOv); const sOVX=sOC.getContext('2d'); let sOn=false, sVis=false;
-    duoS.onFrame((c,st)=>{ const on=!!c.outer && st.openness<.004; if(on){ const r=$('#d3s').getBoundingClientRect(); quadT(sOv,387,562.5,c.outer.map(([x,y])=>[x-r.left,y-r.top])) } if(on!==sOn){ sOn=on; sOv.classList.toggle('show',on) } });
+    duoS.onFrame((c,st)=>{ if(st.openness<.03||st.openness>.97) fitStory(c); const on=!!c.outer && st.openness<.004; if(on){ const r=$('#d3s').getBoundingClientRect(); quadT(sOv,387,562.5,c.outer.map(([x,y])=>[x-r.left,y-r.top])) } if(on!==sOn){ sOn=on; sOv.classList.toggle('show',on) } });
     const sLoop=now=>{ if(sOn&&sVis){ sOVX.setTransform(RES_O,0,0,RES_O,0,0); SC.outerHome(sOVX,774,1125, storyOT(sp, now/1000)) } requestAnimationFrame(sLoop) }; requestAnimationFrame(sLoop);
     new IntersectionObserver(es=>{ sVis=es[0].isIntersecting }).observe(dstage);
     sKeyO=sKeyI=''; sp=Math.max(sp,.04); paintStory(performance.now()+99); sp=0; sKeyO=''; paintStory(performance.now()+199); duoS.panels(sIn, sOut); duoS.onPaint(paintStory); duoS.set(storyState(sp));
