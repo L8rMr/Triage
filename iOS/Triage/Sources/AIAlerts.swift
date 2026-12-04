@@ -61,29 +61,64 @@ final class AlertCenter: NSObject, ObservableObject, UNUserNotificationCenterDel
             await MainActor.run { cloudNote = "" }
             return
         }
-        let sub = CKQuerySubscription(recordType: "TriageAlert", predicate: NSPredicate(value: true),
-                                      subscriptionID: Self.subscriptionID, options: [.firesOnRecordCreation])
-        sub.zoneID = CloudIDs.zone
-        let info = CKSubscription.NotificationInfo()
-        // the words come from the record; these keys (Localizable.strings) just pass them through
-        info.titleLocalizationKey = "AI_ALERT_TITLE"
-        info.titleLocalizationArgs = ["title"]
-        info.subtitleLocalizationKey = "AI_ALERT_SUBTITLE"
-        info.subtitleLocalizationArgs = ["computer"]
-        info.alertLocalizationKey = "AI_ALERT_BODY"
-        info.alertLocalizationArgs = ["message"]
-        info.soundName = "default"
-        info.desiredKeys = ["computer", "macID", "os"]
-        info.category = Self.category
-        info.shouldSendContentAvailable = true          // lets the app tidy the record away even if you never tap it
-        sub.notificationInfo = info
-        do {
-            _ = try await db.modifySubscriptions(saving: [sub], deleting: [])
-            UserDefaults.standard.removeObject(forKey: "ai.subscription")
-            await MainActor.run { cloudNote = "" }
-        } catch {
-            await MainActor.run { cloudNote = "iCloud alerts aren't on yet: \(error.localizedDescription)" }
+        // iCloud reports a refused sign-up per item, not as a thrown error, so each try reads its own result. If the full
+        // version is refused, simpler ones follow; the first one iCloud takes wins, and a refusal is shown in Settings.
+        var why = ""
+        for (n, sub) in Self.candidates().enumerated() {
+            do {
+                let res = try await db.modifySubscriptions(saving: [sub], deleting: [])
+                switch res.saveResults[Self.subscriptionID] {
+                case .success?:
+                    UserDefaults.standard.removeObject(forKey: "ai.subscription")
+                    UserDefaults.standard.set(n, forKey: "ai.subscriptionVariant")
+                    await MainActor.run { cloudNote = "" }
+                    return
+                case .failure(let e)?: why = Self.describe(e)
+                case nil: why = "iCloud didn't confirm the sign-up"
+                }
+            } catch { why = Self.describe(error) }
         }
+        await MainActor.run { cloudNote = "iCloud alerts aren't on yet: \(why)" }
+    }
+
+    /// The sign-ups to try, fullest first.
+    private static func candidates() -> [CKQuerySubscription] {
+        func make(_ fill: (CKSubscription.NotificationInfo) -> Void) -> CKQuerySubscription {
+            let sub = CKQuerySubscription(recordType: "TriageAlert", predicate: NSPredicate(value: true),
+                                          subscriptionID: subscriptionID, options: [.firesOnRecordCreation])
+            sub.zoneID = CloudIDs.zone
+            let info = CKSubscription.NotificationInfo()
+            info.soundName = "default"
+            fill(info)
+            sub.notificationInfo = info
+            return sub
+        }
+        return [
+            make { info in      // the words come from the record; these keys (Localizable.strings) just pass them through
+                info.titleLocalizationKey = "AI_ALERT_TITLE"; info.titleLocalizationArgs = ["title"]
+                info.subtitleLocalizationKey = "AI_ALERT_SUBTITLE"; info.subtitleLocalizationArgs = ["computer"]
+                info.alertLocalizationKey = "AI_ALERT_BODY"; info.alertLocalizationArgs = ["message"]
+                info.desiredKeys = ["computer", "macID", "os"]
+                info.category = category
+                info.shouldSendContentAvailable = true      // lets the app tidy the record away even if you never tap it
+            },
+            make { info in      // no extras
+                info.titleLocalizationKey = "AI_ALERT_TITLE"; info.titleLocalizationArgs = ["title"]
+                info.alertLocalizationKey = "AI_ALERT_BODY"; info.alertLocalizationArgs = ["message"]
+                info.desiredKeys = ["computer"]
+            },
+            make { info in      // plainest: fixed words
+                info.title = "Your AI needs you"
+                info.alertBody = "Open Triage to see what it's asking."
+                info.desiredKeys = ["computer"]
+            },
+        ]
+    }
+
+    private static func describe(_ e: Error) -> String {
+        let ns = e as NSError
+        let server = (ns.userInfo[NSLocalizedDescriptionKey] as? String) ?? ns.localizedDescription
+        return "\(server) (CK \(ns.code))"
     }
 
     // MARK: Arriving
