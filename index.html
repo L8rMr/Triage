@@ -587,8 +587,8 @@ h2.ul::after{content:"";position:absolute;left:0;bottom:0;width:var(--tw,100%);h
 .wire{position:relative;background:var(--card2);border:1px solid var(--line);border-radius:20px;padding:clamp(18px,3vw,32px);overflow:hidden}
 .wire svg{width:100%;height:auto;display:block}
 /* pairing: the real Mac pairing card and iPhone code entry; typing the code pulls their two pulses into one line, which then stays straight wherever the phone goes */
-.pw{padding:clamp(18px,3vw,30px)}
-.pwst{display:grid;grid-template-columns:minmax(0,190px) minmax(40px,1fr) minmax(0,250px);align-items:center;gap:0}
+.pw{padding:clamp(18px,3vw,30px);container-type:inline-size}
+.pwst{display:grid;grid-template-columns:minmax(0,175px) minmax(100px,1fr) minmax(0,235px);align-items:center;gap:0}
 .pwph{position:relative;aspect-ratio:9/18.6;border-radius:30px;background:#0b0e11;border:6px solid #1d2329;box-shadow:0 0 0 1px #2c343c,0 30px 50px -25px #000;padding:14px 12px;display:flex;flex-direction:column;font-family:var(--text)}
 .pwsb{display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:600;color:#e9ecee;margin-bottom:16px}
 .pwsb i{width:52px;height:15px;border-radius:9px;background:#000}
@@ -615,7 +615,8 @@ h2.ul::after{content:"";position:absolute;left:0;bottom:0;width:var(--tw,100%);h
 .pwft{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:18px;font-size:13px;color:#9aa3ab;flex-wrap:wrap}
 .pwft #pwLat{color:var(--g)}
 .pwq{color:#e9ecee;font-weight:600}
-@media(max-width:700px){
+/* too narrow for the line to run across: stack phone, line, Mac (by the box's own width, not the window's) */
+@container (max-width:500px){
   .pwst{grid-template-columns:minmax(0,1fr);justify-items:center}
   .pwph{width:min(210px,62vw)}
   .pwln{width:120px;height:110px}
@@ -2549,7 +2550,7 @@ const pairScroll = (()=>{
   const W=$('#wire'), cells=[...$$('#pwCode span')], where=[...$$('#pwWhere span')], cv=$('#pwLn'), x=cv.getContext('2d');
   const CODE='482913', MI=['0 mi apart','14 mi apart','3,412 mi apart'];
   let k=0, vis=false, D=1, w=0, h=0, vert=false;
-  const size=()=>{ D=Math.min(2,devicePixelRatio||1); w=cv.clientWidth; h=cv.clientHeight; cv.width=w*D; cv.height=h*D; vert=h>w };
+  const size=()=>{ D=Math.min(2,devicePixelRatio||1); w=cv.clientWidth; h=cv.clientHeight; cv.width=w*D; cv.height=h*D; vert=getComputedStyle($('.pwst')).gridTemplateColumns.split(' ').length<2 };
   new ResizeObserver(size).observe(cv); size();
   new IntersectionObserver(es=>{ vis=es[0].isIntersecting }).observe(W);
   const peak=(p0,inc)=>{ let best=0; for(let q=0;q<=6;q++){ const v=wave(((p0+inc*q/6)%1+1)%1); if(Math.abs(v)>Math.abs(best)) best=v } return best };
