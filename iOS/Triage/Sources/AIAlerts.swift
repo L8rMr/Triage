@@ -54,8 +54,13 @@ final class AlertCenter: NSObject, ObservableObject, UNUserNotificationCenterDel
             await MainActor.run { cloudNote = "Sign in to iCloud on this iPhone to get alerts while Triage is closed." }
             return
         }
-        let version = 1
-        if UserDefaults.standard.integer(forKey: "ai.subscription") == version { await MainActor.run { cloudNote = "" }; return }
+        // Ask iCloud whether this phone's sign-up is really there, every launch. A note saved by another build (a
+        // development build signs up in iCloud's development setup, which TestFlight and App Store builds don't use)
+        // must not stop this one from signing up for real.
+        if let have = try? await db.subscription(for: Self.subscriptionID), (have as? CKQuerySubscription)?.zoneID == CloudIDs.zone {
+            await MainActor.run { cloudNote = "" }
+            return
+        }
         let sub = CKQuerySubscription(recordType: "TriageAlert", predicate: NSPredicate(value: true),
                                       subscriptionID: Self.subscriptionID, options: [.firesOnRecordCreation])
         sub.zoneID = CloudIDs.zone
@@ -74,7 +79,7 @@ final class AlertCenter: NSObject, ObservableObject, UNUserNotificationCenterDel
         sub.notificationInfo = info
         do {
             _ = try await db.modifySubscriptions(saving: [sub], deleting: [])
-            UserDefaults.standard.set(version, forKey: "ai.subscription")
+            UserDefaults.standard.removeObject(forKey: "ai.subscription")
             await MainActor.run { cloudNote = "" }
         } catch {
             await MainActor.run { cloudNote = "iCloud alerts aren't on yet: \(error.localizedDescription)" }
