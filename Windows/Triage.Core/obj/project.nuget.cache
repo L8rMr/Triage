@@ -1,18 +1,8 @@
 {
   "version": 2,
-  "dgSpecHash": "Tm0a9RuDlCHP8rcm/HsV/d1z1zRc1ZR3PatjUohYAb10k7mu5fx4XmlQ4w6+GfDysO2vopTioZQqDE0B81aGQg==",
-  "success": false,
+  "dgSpecHash": "e7G/YALFFDG9TK8/Rky2jyypqOfy+rGzP0lGpfY1+jlPEmTRqdTkwwkVTg7aMMoqVL22UsxqvHBkZIdanPDdXA==",
+  "success": true,
   "projectFilePath": "/tmp/trepo/Windows/Triage.Core/Triage.Core.csproj",
   "expectedPackageFiles": [],
-  "logs": [
-    {
-      "code": "NU1101",
-      "level": "Error",
-      "message": "Unable to find package Microsoft.WindowsDesktop.App.Ref. No packages exist with this id in source(s): /tmp/emptysrc",
-      "libraryId": "Microsoft.WindowsDesktop.App.Ref",
-      "targetGraphs": [
-        "net8.0"
-      ]
-    }
-  ]
+  "logs": []
 }

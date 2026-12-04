@@ -31,7 +31,53 @@ public sealed class AiAlerts
         started = true;
         _ = Task.Run(Loop);
         sweeper = new Timer(async _ => await Sweep(), null, TimeSpan.FromSeconds(30), TimeSpan.FromMinutes(2));
+        foreach (var d in DropDirs) try { Directory.CreateDirectory(d); } catch { }
+        dropper = new Timer(_ => SweepDrops(), null, TimeSpan.FromSeconds(1), TimeSpan.FromMilliseconds(750));
     }
+
+    // MARK: The drop folder (for agents in a sandbox)
+    //
+    // Some agents run commands in a sandbox that can't open the pipe (Codex's Windows sandbox runs them under a
+    // restricted token). They can still write to this user's own temp folder, which only this user can open, so
+    // `triage notify` leaves the request there as a file and Triage picks it up within a second.
+
+    Timer? dropper;
+    int sweepingDrops;
+
+    public static IReadOnlyList<string> DropDirs => new[]
+    {
+        Path.Combine(Path.GetTempPath(), "triage-alerts"),
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Temp", "triage-alerts"),
+    }.Select(Path.GetFullPath).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+
+    void SweepDrops()
+    {
+        if (Interlocked.Exchange(ref sweepingDrops, 1) == 1) return;
+        try
+        {
+            foreach (var d in DropDirs)
+            {
+                if (!Directory.Exists(d)) continue;
+                foreach (var f in Directory.GetFiles(d, "*.json"))
+                {
+                    string? text = null;
+                    try { if (new FileInfo(f).Length < 16_384) text = File.ReadAllText(f); } catch { continue; }
+                    try { File.Delete(f); } catch { continue; }    // whoever deletes it, sends it: never twice
+                    var reply = Path.ChangeExtension(f, ".reply");
+                    JsonObject? o = null;
+                    try { o = text == null ? null : JsonNode.Parse(text) as JsonObject; } catch { }
+                    if (o == null) { WriteReply(reply, Fail("Triage didn't understand that")); continue; }
+                    _ = Task.Run(async () => WriteReply(reply, await Handle(o["message"]?.ToString() ?? "", o["title"]?.ToString(), o["from"]?.ToString())));
+                }
+                foreach (var f in Directory.GetFiles(d, "*.reply"))
+                    try { if (DateTime.UtcNow - File.GetLastWriteTimeUtc(f) > TimeSpan.FromMinutes(2)) File.Delete(f); } catch { }
+            }
+        }
+        catch { }
+        finally { sweepingDrops = 0; }
+    }
+
+    static void WriteReply(string path, JsonObject o) { try { File.WriteAllText(path, o.ToJsonString()); } catch { } }
 
     // MARK: The local door (this user only)
 
@@ -234,19 +280,66 @@ public sealed class AiAlerts
         if (from != null) req["from"] = from;
 
         var answer = Ask(req);
+        string? dropped = null;
+        if (answer == null) answer = Drop(req, out dropped);
         if (answer == null)
         {
-            // Triage isn't running: start it in the tray and try again for a few seconds
+            // Triage isn't running: start it in the tray, then wait for it to answer (or to pick up the dropped file)
             try { launch(); } catch { }
-            for (var i = 0; i < 30 && answer == null; i++) { Thread.Sleep(500); answer = Ask(req); }
+            for (var i = 0; i < 30 && answer == null; i++)
+            {
+                Thread.Sleep(500);
+                answer = dropped != null ? ReadReply(dropped) : Ask(req);
+            }
         }
+        if (answer == null && dropped != null) { output.WriteLine("Queued: Triage will send it to your iPhone as soon as it's open on this PC."); return 0; }
         if (answer == null) { error.WriteLine("triage: Triage isn't running. Open it and try again."); return 69; }
         if (answer["ok"]?.GetValue<bool>() == true) { output.WriteLine(answer["note"]?.ToString() ?? "Sent"); return 0; }
         error.WriteLine("triage: " + (answer["error"]?.ToString() ?? "Not sent"));
         return 75;
     }
 
-    /// One round trip over the app's pipe. null when nobody's listening.
+    /// For sandboxed agents: write the request where Triage looks, then wait a few seconds for its answer.
+    static JsonObject? Drop(JsonObject req, out string? dropped)
+    {
+        dropped = null;
+        foreach (var d in DropDirs)
+        {
+            try
+            {
+                Directory.CreateDirectory(d);
+                var id = Guid.NewGuid().ToString("N");
+                var part = Path.Combine(d, id + ".part");
+                var file = Path.Combine(d, id + ".json");
+                File.WriteAllText(part, req.ToJsonString());
+                File.Move(part, file);
+                dropped = file;
+            }
+            catch { continue; }
+            for (var i = 0; i < 40; i++)                 // up to 10 s for Triage to pick it up and answer
+            {
+                Thread.Sleep(250);
+                if (ReadReply(dropped) is { } r) return r;
+            }
+            return null;
+        }
+        return null;
+    }
+
+    static JsonObject? ReadReply(string dropped)
+    {
+        var reply = Path.ChangeExtension(dropped, ".reply");
+        try
+        {
+            if (!File.Exists(reply)) return null;
+            var text = File.ReadAllText(reply);
+            File.Delete(reply);
+            return JsonNode.Parse(text) as JsonObject ?? new JsonObject { ["ok"] = true, ["note"] = "Sent" };
+        }
+        catch { return null; }
+    }
+
+    /// One round trip over the app's pipe. null when nobody's listening (or a sandbox won't let us reach it).
     public static JsonObject? Ask(JsonObject req)
     {
         try
@@ -273,6 +366,7 @@ public sealed class AiAlerts
         }
         catch (TimeoutException) { return null; }
         catch (IOException) { return null; }
-        catch (UnauthorizedAccessException) { return Fail("That pipe belongs to someone else"); }
+        catch (UnauthorizedAccessException) { return null; }   // a sandbox in the way, or not our pipe: use the drop folder
+        catch (Exception) { return null; }
     }
 }

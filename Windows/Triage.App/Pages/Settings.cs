@@ -300,6 +300,7 @@ public sealed class SettingsPage : PageBase
         };
         if (aiSaid != null) rows.Add(Row(aiSaid, null, null));
         rows.AddRange(ConnectAiRows());
+        rows.Add(Row("Which AI can send alerts", "Agents that run commands on this PC: Claude Code, Codex, Gemini CLI, Cursor's agent and the like. Chat apps (the ChatGPT, Gemini or Claude apps and websites) can't run commands here, so they can't buzz your iPhone.", null));
         rows.Add(CommandBox("Any other agent: put this line in its instructions", AiConnect.Line));
         rows.Add(CommandBox("Send an alert yourself", (installed ? "triage" : $"\"{Exe}\"") + " notify \"Waiting at a sign-in\""));
         var cloudHint = CloudKitWeb.Shared.HasToken ? "With Triage closed on the iPhone, alerts go through your iCloud."
