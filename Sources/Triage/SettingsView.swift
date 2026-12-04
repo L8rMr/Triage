@@ -394,6 +394,7 @@ private struct AIAlertsGroup: View {
             }
             if let said { Row(title: said) { EmptyView() } }
             ConnectAIRows()
+            Row(title: "Which AI can send alerts", hint: "Agents that run commands on this Mac: Claude Code, Codex, Gemini CLI, Cursor's agent and the like. Chat apps (the ChatGPT, Gemini or Claude apps and websites) can't run commands here, so they can't buzz your iPhone.") { EmptyView() }
             CommandRow(title: "Any other agent: put this line in its instructions", text: AIConnect.line)
             CommandRow(title: "Send an alert yourself", text: "\(ai.command) notify \"Waiting at a sign-in\"")
             Row(title: "Try it", hint: ai.last ?? (remote.mode == .off ? "Turn on iPhone access above first, so tapping the alert can open this Mac's screen." : "Sends a test alert to your iPhone.")) {

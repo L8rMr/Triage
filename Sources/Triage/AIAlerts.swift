@@ -57,6 +57,7 @@ final class AIAlerts: ObservableObject {
            dest != Bundle.main.executablePath, !FileManager.default.fileExists(atPath: dest) {
             _ = install(); return
         }
+        if let p = installedAt, p.hasPrefix(NSHomeDirectory()) { Self.addToPath() }    // installs from before this was automatic
         guard installedAt == nil, !UserDefaults.standard.bool(forKey: key) else { return }
         UserDefaults.standard.set(true, forKey: key)
         _ = install()
@@ -290,7 +291,25 @@ final class AIAlerts: ObservableObject {
     /// Where the command can live without asking for an admin password: /usr/local/bin when it's yours to write
     /// (it's on every Mac's PATH), otherwise ~/.local/bin.
     static var linkDirs: [String] {
-        ["/usr/local/bin", NSHomeDirectory() + "/.local/bin"]
+        ["/usr/local/bin", "/opt/homebrew/bin", NSHomeDirectory() + "/.local/bin"]
+    }
+
+    /// ~/.local/bin isn't on a Mac's PATH out of the box: add it for new Terminal windows with one marked line in
+    /// ~/.zprofile (zsh, the Mac's shell), which Remove takes back out.
+    static let pathMark = "# added by Triage: the triage command"
+    static func addToPath() {
+        let f = NSHomeDirectory() + "/.zprofile"
+        var s = (try? String(contentsOfFile: f, encoding: .utf8)) ?? ""
+        guard !s.contains(pathMark) else { return }
+        if !s.isEmpty && !s.hasSuffix("\n") { s += "\n" }
+        s += "export PATH=\"$HOME/.local/bin:$PATH\"  \(pathMark)\n"
+        try? s.write(toFile: f, atomically: true, encoding: .utf8)
+    }
+    static func removeFromPath() {
+        let f = NSHomeDirectory() + "/.zprofile"
+        guard let s = try? String(contentsOfFile: f, encoding: .utf8), s.contains(pathMark) else { return }
+        let out = s.components(separatedBy: "\n").filter { !$0.contains(pathMark) }.joined(separator: "\n")
+        try? out.write(toFile: f, atomically: true, encoding: .utf8)
     }
 
     static func findInstalled() -> String? {
@@ -304,7 +323,7 @@ final class AIAlerts: ObservableObject {
 
     /// The command to show and paste into hooks: the short name once it's installed, the full path otherwise.
     var command: String {
-        if let p = installedAt { return p.hasPrefix("/usr/local/bin") ? "triage" : p.replacingOccurrences(of: NSHomeDirectory(), with: "~") }
+        if let p = installedAt { return p.hasPrefix(NSHomeDirectory()) ? p.replacingOccurrences(of: NSHomeDirectory(), with: "~") : "triage" }
         return "\"\(Bundle.main.executablePath ?? "/Applications/Triage.app/Contents/MacOS/Triage")\""
     }
 
@@ -318,7 +337,7 @@ final class AIAlerts: ObservableObject {
         let fm = FileManager.default
         guard let exe = Bundle.main.executablePath else { return "Couldn't find Triage's own program file" }
         for dir in Self.linkDirs {
-            if dir.hasPrefix("/usr/local") && !fm.isWritableFile(atPath: dir) { continue }
+            if !dir.hasPrefix(NSHomeDirectory()) && !fm.isWritableFile(atPath: dir) { continue }
             try? fm.createDirectory(atPath: dir, withIntermediateDirectories: true)
             let p = dir + "/triage"
             if let attrs = try? fm.attributesOfItem(atPath: p) {
@@ -330,8 +349,8 @@ final class AIAlerts: ObservableObject {
             do {
                 try fm.createSymbolicLink(atPath: p, withDestinationPath: exe)
                 installedAt = p
-                return dir.hasPrefix("/usr/local") ? "Installed. Type triage in any Terminal window."
-                    : "Installed at \(p.replacingOccurrences(of: NSHomeDirectory(), with: "~")). If Terminal says “command not found”, add ~/.local/bin to your PATH (below)."
+                if dir.hasPrefix(NSHomeDirectory()) { Self.addToPath() }
+                return dir.hasPrefix(NSHomeDirectory()) ? "Installed. Open a new Terminal window and type triage." : "Installed. Type triage in any Terminal window."
             } catch { continue }
         }
         return "Couldn't install the command. You can still use the full path shown below."
@@ -339,6 +358,7 @@ final class AIAlerts: ObservableObject {
 
     func uninstall() {
         if let p = installedAt { try? FileManager.default.removeItem(atPath: p) }
+        Self.removeFromPath()
         installedAt = Self.findInstalled()
     }
 }
