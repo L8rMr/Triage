@@ -68,7 +68,7 @@
     // the story (hog, quit, settling) runs on its own clock or on one supplied by the page (the scroll); the trace always moves in real time
     const t = Math.min(opt.story != null ? opt.story : tt, 6.4);
     k.status(70, W - 130, 62, false);  // the outer screen has a camera hole top-right, not an island: keep the icons clear of it
-    k.tx('‹ Alen PC', 56, 150, 30, G, { w: 500 }); k.tx('live', W - 56, 150, 26, MUT, { f: MONO, a: 'right' });
+    k.tx('‹ Alen’s PC', 56, 150, 30, G, { w: 500 }); k.tx('live', W - 56, 150, 26, MUT, { f: MONO, a: 'right' });
     k.tx('Heart', 56, 232, 72, INK, { w: 700 });
     // the hog gets quit: 112 → 84 → 72
     const q = seg(t, 2.5, 3.2), calm = ease(seg(t, 2.8, 4.6));
@@ -126,7 +126,7 @@
       k.rr(x + 16, 119, 20, 14, 3, null, on ? INK : MUT, 2.4); k.tx(label, x + 46, 137, 24, on ? INK : '#c9cfd4', { w: on ? 600 : 500 });
       k.tx(String(bpm), x + w - 18, 137, 23, G, { w: 700, f: MONO, a: 'right' }); return w; };
     const beat = Math.round(72 + Math.sin(t * 1.3) * 1.2);
-    const w1 = chip(40, 'Studio Mac', beat, true); chip(40 + w1 + 14, 'Alen PC', 76, false);
+    const w1 = chip(40, 'Alen’s MacBook Air', beat, true); chip(40 + w1 + 14, 'Alen’s PC', 76, false);
     // nav bar: computer menu on the left, "Home" in the middle
     k.rr(40, 178, 52, 52, 26, '#1a1f25'); k.rr(53, 194, 26, 17, 3, null, G, 2.6); ctx.fillStyle = G; ctx.fillRect(50, 213, 32, 3);
     k.tx('Home', W / 2, 214, 30, INK, { w: 600, a: 'center' });
@@ -134,7 +134,7 @@
     const now = new Date(), hr = now.getHours();
     k.tx(now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }), 44, 282, 24, MUT);
     k.tx(`Good ${hr < 12 ? 'morning' : hr < 17 ? 'afternoon' : 'evening'}, Alen`, 42, 334, 50, INK, { w: 700 });
-    k.tx('Studio Mac is running easy.', 44, 378, 25, MUT); k.tx('Nothing needs you right now.', 44, 410, 25, MUT);
+    k.tx('Alen’s MacBook Air is running easy.', 44, 378, 25, MUT); k.tx('Nothing needs you right now.', 44, 410, 25, MUT);
     // tiles
     const tile = (y, h, label, color, arrow) => { k.rr(32, y, W - 64, h, 30, CARD); k.tx(label, 92, y + 46, 22, color, { w: 700 }); if (arrow) k.tx('↗', W - 66, y + 46, 24, MUT, { a: 'right', w: 700 }); };
     tile(440, 236, 'HEART', G); ctx.fillStyle = G; ctx.beginPath(); const hx = 66, hy = 478; ctx.moveTo(hx, hy + 9); ctx.bezierCurveTo(hx - 13, hy - 1, hx - 6, hy - 13, hx, hy - 5); ctx.bezierCurveTo(hx + 6, hy - 13, hx + 13, hy - 1, hx, hy + 9); ctx.fill();
@@ -161,7 +161,7 @@
     k.status(56, 760, 62, false);
     k.tx('Triage', 56, 150, 52, INK, { w: 700 });
     k.rr(48, 186, 704, 72, 36, '#14191e'); k.rr(54, 192, 344, 60, 30, '#0f1f19');
-    k.tx('Alen PC', 226, 232, 28, G, { w: 600, a: 'center' }); k.tx('Studio Mac', 574, 232, 28, MUT, { w: 600, a: 'center' });
+    k.tx('Alen’s PC', 226, 232, 28, G, { w: 600, a: 'center' }); k.tx('Alen’s MacBook Air', 574, 232, 28, MUT, { w: 600, a: 'center' });
     k.rr(48, 284, 704, 250, 32, CARD);
     k.tx('72', 84, 410, 120, G, { w: 600, f: DISP }); k.tx('bpm · resting', 210, 404, 26, G, { f: MONO });
     k.ecg(84, 500, 632, 54, t, 72, G);
@@ -260,7 +260,7 @@
   /* 03 · Run it by touch */
   function innerTouch(ctx, W, H, t) {
     const k = kit(ctx); k.bg(W, H, '#0b0e11');
-    k.tx('‹ Studio Mac', 40, 64, 28, G, { w: 500 });
+    k.tx('‹ Alen’s MacBook Air', 40, 64, 28, G, { w: 500 });
     k.tx('● 38 ms · encrypted', 800, 62, 24, MUT, { f: MONO, a: 'center' });
     k.rr(1180, 26, 260, 54, 27, '#161b21'); k.rr(1184, 30, 124, 46, 23, '#0f1f19'); k.tx('Touch', 1246, 62, 22, G, { w: 600, a: 'center' }); k.tx('Trackpad', 1374, 62, 22, MUT, { w: 600, a: 'center' });
     k.rr(1470, 28, 96, 50, 12, null, '#2a333c'); k.tx('⌨', 1518, 64, 30, '#cfd6db', { a: 'center' });
@@ -309,9 +309,9 @@
     const phase2 = seg(t, 5.0, 5.5);
     // --- part one: convert a document, saved on the computer
     ctx.save(); ctx.globalAlpha = 1 - phase2;
-    k.tx('Files', X, 150, 62, INK, { w: 700 }); k.tx('Alen PC › Documents', X, 196, 24, MUT, { f: MONO });
+    k.tx('Files', X, 150, 62, INK, { w: 700 }); k.tx('Alen’s PC › Documents', X, 196, 24, MUT, { f: MONO });
     const conv = seg(t, 2.6, 4.0), done = t > 4.0;
-    const files = [[done ? 'Budget draft.pdf' : 'Budget draft.docx', done ? 'Saved to Alen PC › Documents' : (conv > 0 ? 'Converting to PDF…' : '48 KB · Tuesday'), done ? G : '#8fc7ff', done ? 'P' : 'W'], ['Q3 slides.key', '48 MB · Monday', AMB, 'K'], ['Trip photos.zip', '1.2 GB · last week', '#c9a2ff', 'Z'], ['Invoice 0412.pdf', '180 KB · April', G, 'P']];
+    const files = [[done ? 'Budget draft.pdf' : 'Budget draft.docx', done ? 'Saved to Alen’s PC › Documents' : (conv > 0 ? 'Converting to PDF…' : '48 KB · Tuesday'), done ? G : '#8fc7ff', done ? 'P' : 'W'], ['Q3 slides.key', '48 MB · Monday', AMB, 'K'], ['Trip photos.zip', '1.2 GB · last week', '#c9a2ff', 'Z'], ['Invoice 0412.pdf', '180 KB · April', G, 'P']];
     k.rr(X, 230, R - X, 4 * 120, 30, CARD);
     const press = t > .9 && t < 1.6;
     files.forEach((f, i) => {
@@ -334,7 +334,7 @@
     // --- part two: the AI on the computer waits at checkout; you do that part
     if (phase2 > 0) {
       ctx.save(); ctx.globalAlpha = phase2;
-      k.tx('Alen PC · screen', X, 140, 28, MUT, { f: MONO });
+      k.tx('Alen’s PC · screen', X, 140, 28, MUT, { f: MONO });
       k.rr(X, 170, R - X, 330, 26, '#14191e', '#2a333c');
       k.tx('AI chat', X + 30, 214, 22, G, { f: MONO });
       k.rr(X + 30, 236, R - X - 60, 110, 18, '#1e2a33'); k.tx('Book the cheapest nonstop to Miami on the 14th.', X + 54, 302, 24, INK);
@@ -357,7 +357,7 @@
   /* Phone section, open: the Mac's screen by touch */
   function innerMac(ctx, W, H, t) {
     const k = kit(ctx); k.bg(W, H, '#0b0e11');
-    k.tx('‹ Studio Mac', 40, 64, 28, G); k.tx('● 38 ms · encrypted', 800, 62, 24, MUT, { f: MONO, a: 'center' });
+    k.tx('‹ Alen’s MacBook Air', 40, 64, 28, G); k.tx('● 38 ms · encrypted', 800, 62, 24, MUT, { f: MONO, a: 'center' });
     macDesk(k, ctx, 0, 100, W, H - 100, t, {});
     const fa = seg(t, .6, .9) * (1 - seg(t, 2.4, 2.7)), fm = ease(seg(t, .6, 1.2));
     const tx0 = 520 + 990 * .32, ty0 = 100 + 70 + 990 * 779 / 1320 * .38;
@@ -379,7 +379,7 @@
       const c = seg(t, 0, 1.4), reach = seg(t, 1.4, 2.0), desk = seg(t, 2.0, 2.6);
       if (desk < 1) {
         ctx.save(); ctx.globalAlpha = 1 - desk;
-        k.tx('Studio Mac', w / 2, h * .34, 54, INK, { w: 700, a: 'center' });
+        k.tx('Alen’s MacBook Air', w / 2, h * .34, 54, INK, { w: 700, a: 'center' });
         const steps = [['Wi-Fi at home', c > .2], ['Reaching it', c > .6], ['38 ms · encrypted', reach > .5]];
         steps.forEach((s, i) => { const y = h * .48 + i * 54; k.tx((s[1] ? '✓ ' : '· ') + s[0], w / 2, y, 28, s[1] ? G : MUT, { f: MONO, a: 'center' }); });
         k.rr(w * .3, h * .82, w * .4, 10, 5, '#222a31'); k.rr(w * .3, h * .82, w * .4 * Math.min(1, c * .7 + reach * .3), 10, 5, G);
