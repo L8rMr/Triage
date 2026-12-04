@@ -342,7 +342,16 @@ public sealed class QuicDoor
             RemoteServer.Shared.Record("Internet", $"QUIC door listening on UDP {Ports.Quic}");
             while (true)
             {
-                var c = await l.AcceptConnectionAsync();
+                // One phone's (or a stranger's) handshake failing or timing out is reported here, but the door stays
+                // usable: note it and keep listening. Only the listener itself going away ends the loop.
+                QuicConnection c;
+                try { c = await l.AcceptConnectionAsync(); }
+                catch (ObjectDisposedException) { throw; }
+                catch (Exception e) when (e is QuicException or System.Security.Authentication.AuthenticationException or OperationCanceledException or TimeoutException)
+                {
+                    RemoteServer.Shared.Record("Internet", "A QUIC knock didn't finish (" + e.Message + "); the door stays open");
+                    continue;
+                }
                 _ = Task.Run(async () =>
                 {
                     try
@@ -364,7 +373,9 @@ public sealed class QuicDoor
         {
             listener = null;
             Why = e.Message;
-            RemoteServer.Shared.Record("Internet", "QUIC door closed: " + e.Message);
+            RemoteServer.Shared.Record("Internet", "QUIC door closed: " + e.Message + "; reopening it in 5 s");
+            await Task.Delay(5000);
+            Start();                                   // never stay closed: the phone's fast way in from anywhere depends on it
         }
     }
 

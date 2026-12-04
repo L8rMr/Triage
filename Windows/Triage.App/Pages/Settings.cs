@@ -241,6 +241,10 @@ public sealed class SettingsPage : PageBase
             : door is var (dh, dp) ? $"Ready. Your router forwards {dh}:{dp} to this PC, so paired iPhones connect from anywhere."
             : v6.Count > 0 ? $"Through IPv6 ({v6[0]}), if your router allows incoming connections. For a sure thing, turn on UPnP in your router's settings."
             : "Home Wi-Fi only for now: your router didn't open a door. Turn on UPnP (or NAT-PMP) in its settings, then reopen Triage.";
+        if (r.Mode != RemoteMode.Off)
+            away += !QuicDoor.Shared.Open ? $" Fast link (QUIC): not running{(QuicDoor.Shared.Why is { } w ? " (" + w + ")" : "")}."
+                  : PortMap.Udp.Mapped is var (uh, up) ? $" Fast link (QUIC): open on {uh}:{up}, the way in on phone networks."
+                  : " Fast link (QUIC): your router didn't forward it, so phone networks may stall the connection. Turn on UPnP in the router, or forward UDP 52385 to this PC.";
         rows.Add(Row("From anywhere", away, Ui.T(door is var (_, p2) ? $"port {p2}" : "", 11, color: Look.Secondary, mono: true)));
         rows.Add(Row("Stay reachable", "This PC never goes to sleep while iPhone access is on, so your iPhone can always get in. The screen still turns off. Also on your iPhone.",
             Switch(Store.Bool("remote.keepAwake"), on => { r.SetKeepAwake(on, "This PC"); Render(); })));
