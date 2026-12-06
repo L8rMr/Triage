@@ -74,7 +74,7 @@ struct ThemeSegments<T: Hashable>: View {
         case .xp: RoundedRectangle(cornerRadius: 4).fill(Color(hex6: 0xECE9D8)).overlay(RoundedRectangle(cornerRadius: 4).stroke(Color(hex6: 0x919B9C)))
         case .aqua: Capsule().fill(LinearGradient(colors: [Color(hex6: 0xF4F4F4), Color(hex6: 0xD9D9D9)], startPoint: .top, endPoint: .bottom)).overlay(Capsule().stroke(Color(hex6: 0x9A9A9A)))
         case .braun: Capsule().fill(Color(hex6: 0xE3DFD5))
-        case .vitalos: RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color(hex6: 0x0B0D10)).overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(Color(hex6: 0x1E242C)))
+        case .vitalos: RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color(hex6: 0x111314)).overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(Color(hex6: 0x262B2D)))
         default: RoundedRectangle(cornerRadius: 9, style: .continuous).fill(Color.primary.opacity(0.07))
         }
     }
@@ -111,8 +111,8 @@ struct ThemeSegments<T: Hashable>: View {
             }
         case .vitalos:
             if on {
-                RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Color(hex6: 0x1E2E27))
-                    .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).stroke(Color(hex6: 0x3DDC97).opacity(0.35)))
+                RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Color(hex6: 0x004F46))
+                    .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).stroke(Color(hex6: 0x00B49B).opacity(0.35)))
                     .matchedGeometryEffect(id: "seg", in: ns)
             }
         default:
