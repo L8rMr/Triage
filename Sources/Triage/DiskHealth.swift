@@ -220,7 +220,7 @@ struct DiskHealthView: View {
         ToolPage(tool: .diskhealth, trailing: {
             HStack {
                 Button("Open Disk Utility") { NSWorkspace.shared.open(URL(fileURLWithPath: "/System/Applications/Utilities/Disk Utility.app")) }
-                Button { m.load() } label: { Image(systemName: "arrow.clockwise") }
+                Button { m.load() } label: { Image(systemName: "arrow.clockwise") }.iconHelp("Refresh")
             }
         }) {
             ScrollView {

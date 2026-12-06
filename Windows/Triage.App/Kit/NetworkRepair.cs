@@ -46,6 +46,7 @@ public static class NetworkRepair
         {
             var r = Platform.PowerShell(Probe, 30_000).Trim().Split(',');
             if (r.Length != 2 || !int.TryParse(r[0], out var blocks) || !int.TryParse(r[1], out var allows)) return;   // couldn't read: leave it
+            Triage.Remote.AwayCheck.FirewallOk = blocks == 0 && allows >= 4;
             if (blocks == 0 && allows >= 4) { Note("Firewall: Triage is allowed in."); return; }
             if (DateTime.UtcNow - lastRepair < TimeSpan.FromMinutes(2)) return;   // don't loop if the repair can't help
             lastRepair = DateTime.UtcNow;

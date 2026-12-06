@@ -439,7 +439,7 @@ struct ConverterView: View {
                                 Text(j.status).foregroundStyle(j.failed ? Theme.warn : (j.outputs.isEmpty ? .secondary : Theme.good)).lineLimit(1)
                                 if let o = j.outputs.first {
                                     Button { NSWorkspace.shared.activateFileViewerSelecting(j.outputs) } label: { Image(systemName: "arrow.up.forward.square") }
-                                        .buttonStyle(.borderless).help(o.lastPathComponent)
+                                        .buttonStyle(.borderless).iconHelp(o.lastPathComponent)
                                 }
                             }
                             .frame(width: 200, alignment: .leading)
@@ -800,7 +800,7 @@ struct AutopilotView: View {
                             }
                             .disabled(n == 0 || (r.action != "trash" && r.destination.isEmpty))
                             Button("Edit") { editing = r }
-                            Button { store.rules.removeAll { $0.id == r.id } } label: { Image(systemName: "trash") }.buttonStyle(.borderless)
+                            Button { store.rules.removeAll { $0.id == r.id } } label: { Image(systemName: "trash") }.iconHelp("Delete rule").buttonStyle(.borderless)
                         }
                         .controlSize(.small)
                         .padding(14).glass(12)

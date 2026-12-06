@@ -329,7 +329,7 @@ struct MixerPanel: View {
                                 Image(systemName: mixer.level(a) == 0 ? "speaker.slash.fill" : "speaker.fill")
                             }
                             .buttonStyle(.borderless)
-                            .help(mixer.level(a) == 0 ? "Unmute" : "Mute")
+                            .iconHelp(mixer.level(a) == 0 ? "Unmute" : "Mute")
                         }
                         .contextMenu {
                             Button("Mute") { mixer.setLevel(a, 0) }
@@ -367,5 +367,6 @@ struct SoundView: View {
                 .frame(maxWidth: 560, alignment: .topLeading)
                 .glass(12)
         }
+        .onAppear { Permissions.shared.askWhenNeeded(.audio) }
     }
 }

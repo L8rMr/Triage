@@ -265,7 +265,7 @@ struct ClipboardView: View {
                     Divider()
                     Button("Clear history (keeps pinned)", role: .destructive) { store.clearUnpinned() }
                 } label: { Image(systemName: "gearshape") }
-                .menuIndicator(.hidden).fixedSize()
+                .menuIndicator(.hidden).fixedSize().iconHelp("Clipboard options")
             }
         }) {
             HStack(spacing: 10) {
@@ -316,8 +316,8 @@ struct ClipboardView: View {
                     Label(c.kindLabel, systemImage: c.symbol).font(.ui(size: 12, weight: .semibold)).foregroundStyle(Theme.accent)
                     Text("· \(c.source ?? "Unknown app") · \(c.date.formatted(.relative(presentation: .named)))").font(.ui(size: 11)).foregroundStyle(.secondary)
                     Spacer()
-                    Button { store.togglePin(c) } label: { Image(systemName: c.pinned ? "pin.fill" : "pin") }.buttonStyle(.borderless)
-                    Button { store.delete(c); selected = nil } label: { Image(systemName: "trash") }.buttonStyle(.borderless)
+                    Button { store.togglePin(c) } label: { Image(systemName: c.pinned ? "pin.fill" : "pin") }.iconHelp(c.pinned ? "Unpin" : "Pin").buttonStyle(.borderless)
+                    Button { store.delete(c); selected = nil } label: { Image(systemName: "trash") }.iconHelp("Delete").buttonStyle(.borderless)
                 }
                 if c.text != nil {
                     TextEditor(text: $draft)

@@ -165,7 +165,7 @@ public sealed class AiAlerts
         // A tool's own hook fires every time the agent stops for you. Only buzz the phone if you've stepped away.
         if (auto && AiPrefs.AwayMinutes > 0 && IdleSeconds() is double idle && idle < AiPrefs.AwayMinutes * 60)
         {
-            AiPrefs.NoteLast(from, "not sent, you were at this PC");
+            AiPrefs.NoteLast(from, "skipped — you were at the PC");
             return new JsonObject { ["ok"] = true, ["via"] = "skipped", ["note"] = $"Not sent: you're at this PC (used it {(int)idle} s ago)." };
         }
         var r = await HandleSend(msg, title, from);

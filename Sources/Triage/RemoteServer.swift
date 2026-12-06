@@ -794,6 +794,7 @@ enum RemoteAPI {
         d["mode"] = mode.rawValue
         d["ops"] = allOps + (mode == .full ? Array(writeOps) : [])
         d["reach"] = Reach.card()
+        d["away"] = AwayCheck.now().wire        // "Ready for away?": the phone shows the same verdict
         return d
     }
 

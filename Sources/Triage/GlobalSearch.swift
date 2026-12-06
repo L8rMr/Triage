@@ -256,7 +256,7 @@ struct InlineSearchField: View {
                 Text("⌘K").font(.ui(size: 11, design: .monospaced)).foregroundStyle(.tertiary)
             } else {
                 SearchStatus(engine: engine)
-                Button { engine.text = "" } label: { Image(systemName: "xmark.circle.fill") }
+                Button { engine.text = "" } label: { Image(systemName: "xmark.circle.fill") }.iconHelp("Clear search")
                     .buttonStyle(.plain).foregroundStyle(.secondary)
             }
         }

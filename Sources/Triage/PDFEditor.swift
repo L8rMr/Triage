@@ -1710,10 +1710,10 @@ struct PDFEditorView: View {
     private var ribbon: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 10) {
-                Button { m.commitEditing(); m.openPanel() } label: { Image(systemName: "folder") }.help("Open")
-                Button { m.save() } label: { Image(systemName: "square.and.arrow.down") }.help("Save (⌘S)")
+                Button { m.commitEditing(); m.openPanel() } label: { Image(systemName: "folder") }.iconHelp("Open")
+                Button { m.save() } label: { Image(systemName: "square.and.arrow.down") }.iconHelp("Save (⌘S)")
                     .keyboardShortcut("s", modifiers: .command).disabled(m.doc == nil)
-                Button { m.undoLast() } label: { Image(systemName: "arrow.uturn.backward") }.help("Undo (⌘Z)")
+                Button { m.undoLast() } label: { Image(systemName: "arrow.uturn.backward") }.iconHelp("Undo (⌘Z)")
                     .keyboardShortcut(m.editing ? nil : KeyboardShortcut("z", modifiers: .command))   // while typing, ⌘Z belongs to the text
                     .disabled(m.doc == nil)
                 Divider().frame(height: 16)
@@ -1732,8 +1732,8 @@ struct PDFEditorView: View {
                     TextField("Find in PDF", text: $m.findText).textFieldStyle(.plain).frame(width: 130).onSubmit { m.find() }
                     if !m.matches.isEmpty {
                         Text("\(m.matchIndex + 1)/\(m.matches.count)").font(.ui(size: 10)).foregroundStyle(.secondary)
-                        Button { m.nextMatch(-1) } label: { Image(systemName: "chevron.up") }.buttonStyle(.borderless)
-                        Button { m.nextMatch(1) } label: { Image(systemName: "chevron.down") }.buttonStyle(.borderless)
+                        Button { m.nextMatch(-1) } label: { Image(systemName: "chevron.up") }.iconHelp("Previous match").buttonStyle(.borderless)
+                        Button { m.nextMatch(1) } label: { Image(systemName: "chevron.down") }.iconHelp("Next match").buttonStyle(.borderless)
                     }
                 }
                 .padding(.horizontal, 8).padding(.vertical, 5)
@@ -1845,11 +1845,11 @@ struct PDFEditorView: View {
                 section("Pages") {
                     Text(m.pageLabel).font(.ui(size: 11)).foregroundStyle(.secondary)
                     HStack {
-                        Button { m.rotate(-90) } label: { Image(systemName: "rotate.left") }.help("Rotate left")
-                        Button { m.rotate(90) } label: { Image(systemName: "rotate.right") }.help("Rotate right")
-                        Button { m.movePage(-1) } label: { Image(systemName: "arrow.up") }.help("Move page up")
-                        Button { m.movePage(1) } label: { Image(systemName: "arrow.down") }.help("Move page down")
-                        Button { m.deletePage() } label: { Image(systemName: "trash") }.help("Delete page")
+                        Button { m.rotate(-90) } label: { Image(systemName: "rotate.left") }.iconHelp("Rotate left")
+                        Button { m.rotate(90) } label: { Image(systemName: "rotate.right") }.iconHelp("Rotate right")
+                        Button { m.movePage(-1) } label: { Image(systemName: "arrow.up") }.iconHelp("Move page up")
+                        Button { m.movePage(1) } label: { Image(systemName: "arrow.down") }.iconHelp("Move page down")
+                        Button { m.deletePage() } label: { Image(systemName: "trash") }.iconHelp("Delete page")
                     }
                 }
                 section("Scans") {
@@ -1957,7 +1957,7 @@ struct FormatPanel: View {
                         Spacer()
                         ColorPicker("", selection: Binding(get: { Color(nsColor: f.color) }, set: { c in m.applyFormat { $0.color = NSColor(c) } })).labelsHidden()
                         Button { NSColorSampler().show { c in if let c { m.applyFormat { $0.color = c } } } } label: { Image(systemName: "eyedropper") }
-                            .help("Pick a color from anywhere on screen, like the ink in the scan")
+                            .iconHelp("Pick a color from anywhere on screen, like the ink in the scan")
                     }
                     HStack(spacing: 4) {
                         toggle("bold", f.isBold) { m.applyFormat { $0 = $0.withTrait(.boldFontMask, on: !$0.isBold) } }

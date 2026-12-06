@@ -150,7 +150,7 @@ final class AIAlerts: ObservableObject {
         if o["auto"] as? Bool == true {
             let idle = Self.idleSeconds(), away = AIPrefs.awayMinutes * 60
             if away > 0, idle < Double(away) {
-                AIPrefs.noteLast(from, "not sent, you were at this Mac")
+                AIPrefs.noteLast(from, "skipped — you were at the Mac")
                 answer(["ok": true, "via": "skipped", "note": "Not sent: you're at this Mac (used it \(Int(idle)) s ago)."])
                 return
             }
