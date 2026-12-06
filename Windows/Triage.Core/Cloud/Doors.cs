@@ -419,6 +419,7 @@ public static class Reach
                      $"router UDP {(PortMap.Udp.Mapped is var (a, b) ? $"{b}" : "none")} · router TCP {(PortMap.Tcp.Mapped is var (c, e) ? $"{e}" : "none")}";
         if (PortMap.Tcp.Mapped is var (th, tp)) { d["publicHost"] = th; d["tcp"] = tp; d["tls"] = true; }
         if (QuicDoor.Shared.Open && PortMap.Udp.Mapped is var (uh, up)) { d["publicHost"] = uh; d["publicPort"] = up; }   // QUIC only when it's really listening
+        d["rv"] = Introducer.Token;          // lets this phone ask Triage's introducer to knock for it
         return d;
     }
 
