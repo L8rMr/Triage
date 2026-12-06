@@ -4,7 +4,10 @@
 The certificate itself is public, so it isn't kept anywhere: this asks the App Store Connect API for the team's
 Developer ID Application certificates and keeps the one whose public key matches the private key.
 
-  devid_cert.py <private-key.pem> <asc-key.p8> <asc-key-id> <asc-issuer-id> <out.p12> <p12-password>
+  devid_cert.py <private-key.pem> <asc-key.p8> <asc-key-id> <asc-issuer-id> <out.p12> <p12-password> [<bundle-id> <out.provisionprofile>]
+
+With a bundle ID it also writes a Developer ID provisioning profile for that app and this certificate (making one
+through the API the first time), since the export can't make it: the API key has no cloud-signing access.
 """
 import json, sys, time, urllib.request
 import jwt  # PyJWT
@@ -13,6 +16,7 @@ from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.serialization import pkcs12
 
 key_pem, p8, kid, iss, out, pw = sys.argv[1:7]
+bundle, prof_out = (sys.argv[7], sys.argv[8]) if len(sys.argv) > 8 else (None, None)
 import base64, re
 # A pasted secret can lose its line breaks, have its dashes turned into em dashes by a phone keyboard, or pick up
 # stray text: drop the BEGIN/END labels, keep the base64 that starts the key (DER always opens with "MII"), decode it.
@@ -35,8 +39,20 @@ token = jwt.encode({"iss": iss, "iat": now, "exp": now + 600, "aud": "appstoreco
                    open(p8).read(), algorithm="ES256", headers={"kid": kid, "typ": "JWT"})
 url = ("https://api.appstoreconnect.apple.com/v1/certificates"
        "?filter[certificateType]=DEVELOPER_ID_APPLICATION_G2,DEVELOPER_ID_APPLICATION&limit=200")
-req = urllib.request.Request(url, headers={"Authorization": f"Bearer {token}"})
-data = json.load(urllib.request.urlopen(req))["data"]
+API = "https://api.appstoreconnect.apple.com/v1/"
+
+def call(path, body=None):
+    r = urllib.request.Request(path if path.startswith("http") else API + path,
+                               data=json.dumps(body).encode() if body else None,
+                               method="POST" if body else "GET",
+                               headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"})
+    try:
+        return json.load(urllib.request.urlopen(r))
+    except urllib.error.HTTPError as e:
+        sys.exit(f"App Store Connect API {e.code} on {path}: {e.read().decode()[:600]}")
+
+import urllib.error
+data = call(url)["data"]
 
 import base64
 for c in data:
@@ -49,6 +65,21 @@ for c in data:
                .build(pw.encode()))
         open(out, "wb").write(pkcs12.serialize_key_and_certificates(b"Developer ID", key, cert, None, enc))
         print(f"Developer ID certificate {c['id']}, valid until {cert.not_valid_after_utc:%Y-%m-%d}")
+        if bundle:
+            from urllib.parse import quote
+            bids = call(f"bundleIds?filter[identifier]={quote(bundle)}&limit=50")["data"]
+            bids = [b for b in bids if b["attributes"]["identifier"] == bundle]
+            if not bids:
+                sys.exit(f"No App ID {bundle} in the developer account")
+            bid = next((b for b in bids if b["attributes"].get("platform") in ("MAC_OS", "UNIVERSAL")), bids[0])["id"]
+            name = f"Triage Developer ID {c['id']}"
+            found = call(f"profiles?filter[name]={quote(name)}&filter[profileType]=MAC_APP_DIRECT&filter[profileState]=ACTIVE")["data"]
+            prof = found[0] if found else call("profiles", {"data": {"type": "profiles",
+                "attributes": {"name": name, "profileType": "MAC_APP_DIRECT"},
+                "relationships": {"bundleId": {"data": {"type": "bundleIds", "id": bid}},
+                                  "certificates": {"data": [{"type": "certificates", "id": c["id"]}]}}}})["data"]
+            open(prof_out, "wb").write(base64.b64decode(prof["attributes"]["profileContent"]))
+            print(f"Developer ID profile '{name}' ({'existing' if found else 'new'})")
         sys.exit(0)
 
 sys.exit(f"No Developer ID Application certificate matches the private key ({len(data)} found)")
