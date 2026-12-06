@@ -737,10 +737,10 @@ final class MacLink: ObservableObject {
             let os = body["platform"] as? String ?? "mac"
             let ops = Set(body["ops"] as? [String] ?? [])
             let via = label
-            // a newer computer may say "away" outright; otherwise a router door in its card means it's reachable
-            let away: Bool? = (body["reach"] as? [String: Any]).map { r in
-                (r["away"] as? Bool) ?? (r["publicHost"] != nil)
-            }
+            // a newer computer sends its "Ready for away?" check ({ready, reachable, screen, control});
+            // an older one only has its card, where a router door means it's reachable
+            let away: Bool? = ((body["away"] as? [String: Any])?["reachable"] as? Bool)
+                ?? (body["reach"] as? [String: Any]).map { r in (r["away"] as? Bool) ?? (r["publicHost"] != nil) }
             // the computer's card: how to find it again from anywhere (kept on the phone, no iCloud needed)
             if var card = body["reach"] as? [String: Any] {
                 if (card["name"] as? String ?? "").isEmpty { card["name"] = name ?? "" }
