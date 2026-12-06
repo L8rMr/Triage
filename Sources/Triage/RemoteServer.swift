@@ -794,6 +794,7 @@ enum RemoteAPI {
         d["mode"] = mode.rawValue
         d["ops"] = allOps + (mode == .full ? Array(writeOps) : [])
         d["reach"] = Reach.card()
+        License.stamp(&d)
         return d
     }
 
@@ -805,6 +806,7 @@ enum RemoteAPI {
             }
             switch op {
             case "vitals": done(.success(vitals()))
+            case "license": license(a, s, done)
             case "info": done(.success(info()))
             case "apps": done(.success(["apps": SystemMonitor.shared.topByCPU.prefix(60).map(appDict)]))
             case "list": list(a, done)
@@ -847,6 +849,7 @@ enum RemoteAPI {
             "keepAwake": RemoteServer.shared.keepAwake,
             "top": m.topByCPU.prefix(6).map(appDict),
         ]
+        License.stamp(&d)
         if let h = m.heart {
             d["health"] = h.health
             d["status"] = h.status

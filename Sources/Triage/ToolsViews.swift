@@ -126,6 +126,7 @@ struct CleanView: View {
         return lines.joined(separator: "\n")
     }
     private func toggle(_ t: CleanTarget) {
+        if !t.safe && !pickedIDs.contains(t.id) && !Pro.allow("Your call cleanup") { return }
         var s = pickedIDs
         if s.contains(t.id) && partPicks[t.id] == nil { s.remove(t.id) } else { s.insert(t.id) }
         partPicks[t.id] = nil
@@ -142,6 +143,7 @@ struct CleanView: View {
         setParts(t, set)
     }
     private func setParts(_ t: CleanTarget, _ set: Set<URL>) {
+        if !t.safe && !set.isEmpty && !Pro.allow("Your call cleanup") { return }
         var s = pickedIDs
         if set.isEmpty { s.remove(t.id); partPicks[t.id] = nil }
         else if set.count == t.parts.count { s.insert(t.id); partPicks[t.id] = nil }
@@ -374,6 +376,7 @@ struct CleanView: View {
     }
 
     private func clear(_ t: CleanTarget) {
+        if case .trash = t.source {} else if !t.safe && !Pro.allow("Your call cleanup") { return }
         if case .trash = t.source {
             FileOps.emptyTrash()
             UndoCenter.shared.show("Asked Finder to empty the Trash")

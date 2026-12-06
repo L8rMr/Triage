@@ -6,6 +6,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationWillFinishLaunching(_ notification: Notification) {
         if AppBundler.relaunchAsBundleIfNeeded() { exit(0) }
         RenameMigration.run()
+        _ = License.shared            // trial clock and key, before any gate asks
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -28,10 +29,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         Updater.shared.start()        // new code on GitHub → build, install, reopen
         // ⌘⇧2: grab text from anywhere on screen · ⌥⇧V: clipboard history
         HotKey.shared.register(id: 2, keyCode: UInt32(kVK_ANSI_2), modifiers: UInt32(cmdKey | shiftKey)) {
-            ClipboardStore.shared.captureScreenText()
+            if Pro.allow("Grab text from the screen", page: "clipboard") { ClipboardStore.shared.captureScreenText() }
         }
         HotKey.shared.register(id: 3, keyCode: UInt32(kVK_ANSI_V), modifiers: UInt32(optionKey | shiftKey)) {
-            ClipboardPanel.shared.toggle()
+            if Pro.allow("Clipboard history", page: "clipboard") { ClipboardPanel.shared.toggle() }
         }
     }
 
@@ -137,6 +138,7 @@ struct RootView: View {
     @EnvironmentObject var model: AppModel
     @EnvironmentObject var monitor: SystemMonitor
     @EnvironmentObject var undo: UndoCenter
+    @ObservedObject private var license = License.shared
 
     /// Pages opened from Smart Search actions.
     private func go(_ p: String) {
@@ -185,6 +187,7 @@ struct RootView: View {
         .sheet(isPresented: Binding(get: { !model.pendingTrash.isEmpty }, set: { if !$0 { model.pendingTrash = [] } })) {
             TrashReview().environmentObject(model)
         }
+        .sheet(item: $license.asking) { ProAskSheet(ask: $0) }
         .sheet(isPresented: $model.showHelp) {
             HelpCenter().environmentObject(model)
         }
@@ -241,9 +244,9 @@ struct RootView: View {
         case .hardware: HeartView()   // the Mac page lives at the bottom of Heart now
         case .files, .place: FilesWorkspace()
         case .clean: CleanView()
-        case .tidy: TidyView()
+        case .tidy: ProGate(Pro.locks(.tidy)) { TidyView() }
         case .utilities: UtilitiesView()
-        case .tool(let t): t.page
+        case .tool(let t): ProGate(Pro.locks(t)) { t.page }
         }
     }
 }

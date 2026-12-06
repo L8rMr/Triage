@@ -5,7 +5,7 @@ import ServiceManagement
 struct SettingsView: View {
     enum Section: String, CaseIterable, Identifiable {
         case appearance = "Appearance", general = "General", menubar = "Menu Bar", heart = "Heart & Readings", iphone = "iPhone"
-        case files = "Files", privacy = "Privacy & Permissions", shortcuts = "Shortcuts", advanced = "Advanced"
+        case files = "Files", privacy = "Privacy & Permissions", shortcuts = "Shortcuts", advanced = "Advanced", license = "License"
         var id: String { rawValue }
         var symbol: String {
             switch self {
@@ -18,6 +18,7 @@ struct SettingsView: View {
             case .privacy: return "hand.raised.fill"
             case .shortcuts: return "command"
             case .advanced: return "wrench.and.screwdriver.fill"
+            case .license: return "checkmark.seal.fill"
             }
         }
         var tint: Color {
@@ -31,6 +32,7 @@ struct SettingsView: View {
             case .privacy: return Color(hex6: 0x636366)
             case .shortcuts: return Color(hex6: 0xAC8E68)
             case .advanced: return Color(hex6: 0x48484A)
+            case .license: return Color(hex6: 0xFF9F0A)
             }
         }
     }
@@ -84,6 +86,7 @@ struct SettingsView: View {
         case .privacy: PermissionsView(firstRun: false)
         case .shortcuts: ShortcutsPage()
         case .advanced: AdvancedPage()
+        case .license: LicensePage()
         }
     }
 }
@@ -144,10 +147,12 @@ private struct AppearancePage: View {
             ForEach(AppTheme.all) { t in
                 Button { store.themeID = t.id; store.accentHex = "" } label: { ThemeTile(theme: t, selected: store.themeID == t.id) }
                     .buttonStyle(.plain)
+                    .overlay(alignment: .topTrailing) { if !Pro.allowsTheme(t.id) { Image(systemName: "lock.fill").font(.system(size: 10)).padding(6).foregroundStyle(.secondary) } }
                     .help(t.about)
             }
         }
         Text(store.current.about).font(.ui(size: 12)).foregroundStyle(.secondary)
+        if !Pro.allowsTheme(store.themeID) { ProLocked(feature: "Every theme", compact: true) }
 
         Group_(title: "Look") {
             Row(title: "Mode", hint: store.current.scheme == nil ? "Follows your Mac, or pick one" : "This theme has its own look") {
@@ -352,7 +357,7 @@ private struct IPhonePage: View {
                 }
             }
         }
-        AIAlertsGroup()
+        ProGate(Pro.isUnlocked ? nil : "AI alerts") { AIAlertsGroup() }
         Group_(title: "Paired iPhones") {
             if remote.devices.isEmpty {
                 Row(title: "None yet", hint: "Open Triage on your iPhone. This Mac shows a 6-digit code to type in.") { EmptyView() }

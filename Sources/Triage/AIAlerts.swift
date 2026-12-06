@@ -146,6 +146,7 @@ final class AIAlerts: ObservableObject {
         let from = (o["from"] as? String).map { Self.clip($0, 40) }.flatMap { $0.isEmpty ? nil : $0 }
         let title = Self.clip((o["title"] as? String).flatMap { $0.isEmpty ? nil : $0 } ?? "\(from ?? "Your AI") needs you", 80)
         guard !msg.isEmpty else { answer(["ok": false, "error": "Nothing to send: add a message"]); return }
+        guard Pro.isUnlocked else { answer(["ok": false, "error": "AI alerts are part of Triage Pro. Open Triage › Settings › License."]); return }
         // A tool's own hook fires every time the agent stops for you. Only buzz the phone if you've stepped away.
         if o["auto"] as? Bool == true {
             let idle = Self.idleSeconds(), away = AIPrefs.awayMinutes * 60

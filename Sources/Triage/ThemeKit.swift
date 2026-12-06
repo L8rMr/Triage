@@ -164,7 +164,10 @@ final class ThemeStore: ObservableObject {
         Fonts.registerBundled()
     }
 
-    var current: AppTheme { AppTheme.all.first { $0.id == themeID } ?? AppTheme.all[0] }
+    var current: AppTheme {
+        let t = AppTheme.all.first { $0.id == themeID } ?? AppTheme.all[0]
+        return Pro.allowsTheme(t.id) ? t : AppTheme.all.first { $0.id == "apple" } ?? t     // the Pro themes wait for a key
+    }
     /// Compact shrinks type and targets, Touch grows them (easy to hit on a touch screen or from the couch).
     var densityScale: CGFloat { density == "compact" ? 0.88 : density == "touch" ? 1.22 : 1 }
     var accent: Color { Color(hexString: accentHex) ?? current.accent }
@@ -173,7 +176,7 @@ final class ThemeStore: ObservableObject {
         return mode == "light" ? .light : mode == "dark" ? .dark : nil
     }
     /// Changing any of these rebuilds the view tree so every static Theme color is read again.
-    var revision: String { "\(themeID)|\(accentHex)|\(mode)|\(density)|\(textScale)|\(chromeOn)|\(glowOn)" }
+    var revision: String { "\(themeID)|\(accentHex)|\(mode)|\(density)|\(textScale)|\(chromeOn)|\(glowOn)|\(Pro.isUnlocked)" }
     var usesCustomChrome: Bool { chromeOn && ![.vitalos, .apple].contains(current.chrome) }
 }
 

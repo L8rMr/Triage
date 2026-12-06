@@ -60,7 +60,7 @@ final class Updater: ObservableObject {
             let builtAt = (try? Bundle.main.bundleURL.appendingPathComponent("Contents/Info.plist").resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast
             let newer = Self.installed == "local" ? n.2 > builtAt : !n.0.hasPrefix(Self.installed) && n.0 != Self.installed
             state = newer ? .available : .upToDate
-            if newer && auto && automatic { install() }
+            if newer && auto && automatic && License.shared.coversUpdate(released: n.2) { install() }
         } catch {
             state = .failed(error.localizedDescription)
         }

@@ -767,6 +767,7 @@ struct MenuPanel: View {
                 .help("Settings")
             Button("Open Triage") { openMain() }
             Spacer()
+            TrialChip()
             Button("Quit") { NSApp.terminate(nil) }
         }
         .controlSize(.small)

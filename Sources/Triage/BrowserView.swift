@@ -12,7 +12,7 @@ struct BrowserView: View {
             BrowserToolbar(pane: model.active, mode: $mode)
             HStack(spacing: 1) {
                 ForEach(Array(model.panes.enumerated()), id: \.element.id) { i, pane in
-                    PaneView(pane: pane, isActive: i == model.activePane, mode: mode)
+                    PaneView(pane: pane, isActive: i == model.activePane, mode: Pro.isUnlocked ? mode : "list")   // free: the list
                         .simultaneousGesture(TapGesture().onEnded { model.activePane = i })
                 }
                 if showInspector { InspectorSlot(pane: model.active) }
@@ -96,7 +96,7 @@ struct BrowserToolbar: View {
             .menuStyle(.borderlessButton)
             .fixedSize()
             .help("Sort and group")
-            Picker("", selection: $mode) {
+            Picker("", selection: Binding(get: { Pro.isUnlocked ? mode : "list" }, set: { if $0 == "list" || Pro.allow("Icon view") { mode = $0 } })) {
                 Image(systemName: "square.grid.2x2").tag("grid")
                 Image(systemName: "list.bullet").tag("list")
             }

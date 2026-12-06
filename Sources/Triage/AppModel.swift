@@ -167,6 +167,7 @@ final class AppModel: ObservableObject {
     }
 
     func toggleSplit() {
+        if panes.count == 1 && !Pro.allow("Two panes") { return }
         if panes.count > 1 {
             panes = [active]
             activePane = 0
