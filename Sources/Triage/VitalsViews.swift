@@ -597,6 +597,7 @@ struct MenuPanel: View {
                 clearing = false
                 let freed = cacheBytes ?? 0
                 cacheBytes = 0
+                TrashKeeper.remember(moved, bytes: freed)
                 UndoCenter.shared.show("Moved \(Fmt.bytes(freed)) of caches to the Trash. Empty it to get the space.") { FileOps.moveBack(moved); measureCaches() }
             }
         }

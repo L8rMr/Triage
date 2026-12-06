@@ -520,11 +520,17 @@ private struct CommandRow: View {
 
 private struct FilesPage: View {
     @AppStorage("files.hidden") private var hidden = false
+    @AppStorage("clean.autoEmpty") private var autoEmpty = false
     var body: some View {
         PageHeader(title: "Files", subtitle: "How the file manager starts out.")
         Group_(title: "Browsing") {
             Row(title: "Show hidden files", hint: "Files that start with a dot. ⇧⌘. switches it in any window") {
                 Toggle("", isOn: $hidden).labelsHidden().toggleStyle(.switch)
+            }
+        }
+        Group_(title: "Free Up Space") {
+            Row(title: "Auto-empty Triage's clears after 7 days", hint: "Clears go to the Trash so you can undo them, and your disk gets the space back when they're emptied. With this on, Triage empties just its own clears a week later. The rest of your Trash is left alone.") {
+                Toggle("", isOn: $autoEmpty).labelsHidden().toggleStyle(.switch)
             }
         }
     }

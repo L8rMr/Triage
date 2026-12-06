@@ -26,6 +26,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         RemoteServer.shared.start()   // iPhone companion (off until turned on in Settings)
         AIAlerts.shared.start()       // `triage notify …` from AI agents → the iPhone
         Updater.shared.start()        // new code on GitHub → build, install, reopen
+        TrashKeeper.start()           // empties Triage's own clears from the Trash when they're due
         // ⌘⇧2: grab text from anywhere on screen · ⌥⇧V: clipboard history
         HotKey.shared.register(id: 2, keyCode: UInt32(kVK_ANSI_2), modifiers: UInt32(cmdKey | shiftKey)) {
             ClipboardStore.shared.captureScreenText()

@@ -483,6 +483,9 @@ public sealed class SettingsPage : PageBase
             Row("Folders first", "When sorting by name", Switch(Store.Bool("files.foldersFirst", true), x => Store.Set("files.foldersFirst", x))),
             Row("Open PDFs in Triage", "Double-clicking a PDF opens the PDF Editor instead of your default app", Switch(Store.Bool("files.pdfInTriage"), x => Store.Set("files.pdfInTriage", x))),
             Row("Start in", null, Ui.Segments(new List<(string, string)> { ("list", "List"), ("icons", "Icons") }, Store.Str("files.view") ?? "list", x => { Store.Set("files.view", x); Render(); }))));
+        v.Children.Add(Group("Free Up Space",
+            Row("Auto-empty Triage's clears after 7 days", "Your own files go to the Recycle Bin so you can undo, and your disk gets the space back when they're emptied. With this on, Triage empties just its own clears a week later. The rest of the Recycle Bin is left alone.",
+                Switch(RecycleKeeper.AutoEmpty, x => RecycleKeeper.AutoEmpty = x))));
         return v;
     }
 
