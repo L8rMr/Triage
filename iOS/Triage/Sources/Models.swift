@@ -98,6 +98,7 @@ struct FileEntry: Decodable, Identifiable, Hashable {
 
 extension Color {
     static var phosphor: Color { ThemeModel.current.accent }
+    static var folder: Color { ThemeModel.current.folder ?? ThemeModel.current.accent }
     static var healthy: Color { ThemeModel.current.good }
     static var amber: Color { ThemeModel.current.heat }
     static var coral: Color { ThemeModel.current.warn }

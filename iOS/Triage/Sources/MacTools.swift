@@ -176,7 +176,7 @@ struct DiskMapScreen: View {
                 ForEach(nodes) { n in
                     let row = VStack(alignment: .leading, spacing: 4) {
                         HStack {
-                            Image(systemName: n.dir ? "folder.fill" : "doc").foregroundStyle(n.dir ? Color.phosphor : .secondary).frame(width: 22)
+                            Image(systemName: n.dir ? "folder.fill" : "doc").foregroundStyle(n.dir ? Color.folder : .secondary).frame(width: 22)
                             Text(n.name).lineLimit(1)
                             Spacer()
                             Text(Fmt.bytes(n.size)).font(.subheadline.monospacedDigit()).foregroundStyle(.secondary)
