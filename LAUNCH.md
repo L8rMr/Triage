@@ -31,6 +31,7 @@ Files: `index.html`, `security/index.html`, `privacy/index.html`, `press/index.h
 
 - Download buttons go to the right files; the "Available December 15" notes are gone.
 - `/buy/` jumps straight to Paddle; `/buy/?plan=family` lands on Family.
+- One-tap unlock: in a test purchase's email, tap **Unlock Triage** on a Mac, a PC and the iPhone (TestFlight build with Associated Domains). Each should say "Pro unlocked". `https://triage.alenlvovich.com/.well-known/apple-app-site-association` must load as JSON.
 - The sign-up says "You're on the list" with a real address.
 - Founder's Lifetime: set `FOUNDERS_URL` in config.js to the Worker's `/founders` endpoint so the pricing card shows the real count. When it reads 0, the button greys out by itself; close the Paddle product too. Afterwards, remove the `.founding` card and the FAQ sentence.
 - Refunds: the FAQ says "write to us and we'll sort out a refund". If you settle on a fixed window, put the number there.
