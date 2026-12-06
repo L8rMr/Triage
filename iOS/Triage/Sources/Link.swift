@@ -853,6 +853,14 @@ final class MacLink: ObservableObject {
             if let b = o["body"] as? [String: Any], let c = ScrollCtx(b) {
                 DispatchQueue.main.async { if self.foreground { RemoteFrames.shared.context(c) } }
             }
+        case "windows":          // App mode's switcher: a window opened, closed or was retitled
+            if let b = o["body"] as? [String: Any] {
+                DispatchQueue.main.async { if self.foreground { RemoteFrames.shared.takeWindows(b) } }
+            }
+        case "appGone":          // the window App mode shows closed
+            if let id = (o["body"] as? [String: Any])?["id"] as? Int {
+                DispatchQueue.main.async { if self.foreground { RemoteFrames.shared.appGone = id } }
+            }
         case "desktopEnded":
             DispatchQueue.main.async { if self.foreground { RemoteFrames.shared.ended = true } }
         case "bye":
