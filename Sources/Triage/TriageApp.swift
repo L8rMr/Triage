@@ -94,8 +94,8 @@ struct TriageApp: App {
             }
             CommandGroup(replacing: .help) {
                 Button("How to Use Triage") { model.showHelp = true }
-                Button("Permissions…") { model.showPermissions = true }
                     .keyboardShortcut("/", modifiers: [.command, .shift])
+                Button("Extras & Permissions…") { model.showPermissions = true }
                 Button("Quick Tour") { model.startTour(.quick) }
                 Button("In-Depth Tour") { model.startTour(.deep) }
             }
@@ -189,18 +189,17 @@ struct RootView: View {
         .sheet(isPresented: $model.showHelp) {
             HelpCenter().environmentObject(model)
         }
-        .sheet(isPresented: $model.showPermissions, onDismiss: {
-            UserDefaults.standard.set(true, forKey: "perm.onboarded")
-            if !UserDefaults.standard.bool(forKey: "tour.seen") { model.startTour(.quick) }
-        }) {
-            PermissionsView(firstRun: !UserDefaults.standard.bool(forKey: "perm.onboarded"))
+        .sheet(isPresented: $model.showPermissions) {
+            PermissionsView()
+        }
+        .sheet(isPresented: $model.showAISetup) {
+            AISetupSheet()
         }
         .task {
-            // first launch, or setup gained new permissions since you last ran it
-            if !UserDefaults.standard.bool(forKey: "perm.onboarded") || (UserDefaults.standard.integer(forKey: "perm.version") < 2 && !Permissions.shared.allGood) {
-                try? await Task.sleep(nanoseconds: 600_000_000)
-                model.showPermissions = true
-            } else if !UserDefaults.standard.bool(forKey: "tour.seen") {
+            // Value first: no permission wall. Home and the live heart need nothing; each extra is asked for
+            // the first time its feature opens.
+            UserDefaults.standard.set(true, forKey: "perm.onboarded")
+            if !UserDefaults.standard.bool(forKey: "tour.seen") {
                 try? await Task.sleep(nanoseconds: 800_000_000)
                 model.startTour(.quick)
             }

@@ -254,6 +254,7 @@ struct CleanView: View {
             .padding(.top, 8)
         }
         .task { await refresh() }
+        .onAppear { Permissions.shared.askWhenNeeded(.files) }
         .confirmationDialog("Clear \(Fmt.bytes(pickedBytes))?", isPresented: $confirmPicked) {
             Button("Move to Trash", role: .destructive) { clearMany(picked); checked = nil; partPicks = [:] }
         } message: {

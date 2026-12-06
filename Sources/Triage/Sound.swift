@@ -367,5 +367,6 @@ struct SoundView: View {
                 .frame(maxWidth: 560, alignment: .topLeading)
                 .glass(12)
         }
+        .onAppear { Permissions.shared.askWhenNeeded(.audio) }
     }
 }

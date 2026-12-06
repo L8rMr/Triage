@@ -460,8 +460,8 @@ struct MenuPanel: View {
                     if customizing { customize }
                     else {
                         switch tab {
-                        case "net", "wifi": connectivity
-                        case "sound": sound
+                        case "net", "wifi": connectivity.onAppear { Permissions.shared.askWhenNeeded(.bluetooth) }
+                        case "sound": sound.onAppear { Permissions.shared.askWhenNeeded(.audio) }
                         default: vitals
                         }
                     }
