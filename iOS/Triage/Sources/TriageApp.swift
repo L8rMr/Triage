@@ -22,6 +22,7 @@ private struct Root: View {
     @ObservedObject private var alerts = AlertCenter.shared
     @ObservedObject private var cloud = CloudDirectory.shared
     @ObservedObject private var theme = ThemeModel.shared
+    @ObservedObject private var pro = Pro.shared
     @Environment(\.scenePhase) private var scenePhase
     private var links: Links { Links.shared }
 
@@ -36,12 +37,14 @@ private struct Root: View {
         .id(theme.activeID)                       // repaint everything when the theme changes
         .environmentObject(link)
         .environmentObject(browser)
+        .sheet(item: $pro.asking) { ProAskSheet(ask: $0) }     // a Pro feature reached for while locked
         .preferredColorScheme(theme.palette.scheme)
         .tint(theme.palette.accent)
         .fontDesign(theme.palette.mono ? .monospaced : .default)
         .background(Color.glass900.ignoresSafeArea())
         .onAppear {
             WidgetFeed.shared.start()
+            Pro.shared.start()
             browser.start()
             PathWatch.shared.changed = { Links.shared.networkChanged(); CloudDirectory.shared.refreshSoon() }
             Task { await cloud.refresh(); fallBackToHost() }
@@ -200,7 +203,7 @@ struct MainView: View {
         case .home: HomeScreen(go: { section = $0 })
         case .heart: HeartScreen()
         case .files: FilesScreen(path: nil)
-        case .remote: RemoteScreen(exit: { section = previous })
+        case .remote: ProGate("Remote screen") { RemoteScreen(exit: { section = previous }) }
         case .tools: ToolsScreen()
         case .settings: SettingsScreen()
         case .help: HowToScreen()

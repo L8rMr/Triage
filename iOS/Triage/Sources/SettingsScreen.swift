@@ -15,6 +15,7 @@ struct SettingsScreen: View {
     @AppStorage("remote.autocorrect") private var autocorrect = true
     @AppStorage("remote.edgePan") private var edgePan = true
     @ObservedObject private var alerts = AlertCenter.shared
+    @ObservedObject private var pro = Pro.shared
     @State private var confirmForget = false
     @State private var note: String?
 
@@ -23,6 +24,7 @@ struct SettingsScreen: View {
             Section {
                 NavigationLink { HowToScreen() } label: { Label("How to use Triage", systemImage: "questionmark.circle") }
             }
+            ProSection()
             appearance
             Section {
                 TextField("Name", text: $deviceName, prompt: Text("Alen's iPhone Duo"))
@@ -42,7 +44,7 @@ struct SettingsScreen: View {
             } header: { Text("Heart") } footer: {
                 Text("A lub-dub tap for every beat of your \(W.mac)'s heart while the monitor is on screen. It beats harder when the \(W.mac) is working hard.")
             }
-            aiAlerts
+            if pro.isUnlocked { aiAlerts } else { Section("AI alerts") { ProLocked(feature: "AI alerts").frame(maxWidth: .infinity) } }
             remote
             connection
             Section("About") {

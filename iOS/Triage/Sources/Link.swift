@@ -156,6 +156,8 @@ final class MacLink: ObservableObject {
     }
     /// What the computer can do (from its hello). Empty means an older Mac that didn't say: assume everything.
     @Published private(set) var ops: Set<String> = []
+    /// The computer is Triage Pro (licensed or in its trial), so this phone is too. Older computers don't say: Pro.
+    @Published private(set) var pro = false
     var isPC: Bool { platform == "windows" }
     func supports(_ op: String) -> Bool { ops.isEmpty || ops.contains(op) }
 
@@ -729,6 +731,7 @@ final class MacLink: ObservableObject {
             let theme = body["theme"] as? String
             let os = body["platform"] as? String ?? "mac"
             let ops = Set(body["ops"] as? [String] ?? [])
+            let pro = body["pro"] as? Bool ?? true
             let via = label
             // the computer's card: how to find it again from anywhere (kept on the phone, no iCloud needed)
             if var card = body["reach"] as? [String: Any] {
@@ -740,6 +743,8 @@ final class MacLink: ObservableObject {
                 self.route = via
                 self.platform = os
                 self.ops = ops
+                self.pro = pro
+                Pro.shared.computersChanged()
                 if let name { Computers.note(name, os: os) }
                 if let theme { self.macTheme = theme; if self.foreground { ThemeModel.shared.macThemeID = theme } }
                 self.info = info
@@ -762,6 +767,9 @@ final class MacLink: ObservableObject {
             DispatchQueue.main.async { done(r) }
         case "vitals":
             if let v: Vitals = decode(o["body"] ?? [:]) { DispatchQueue.main.async { self.vitals = v } }
+            if let p = (o["body"] as? [String: Any])?["pro"] as? Bool {
+                DispatchQueue.main.async { if self.pro != p { self.pro = p; Pro.shared.computersChanged() } }
+            }
         case "theme":
             if let id = (o["body"] as? [String: Any])?["id"] as? String {
                 DispatchQueue.main.async {
@@ -936,6 +944,7 @@ final class Links: ObservableObject {
 
     /// Go to a computer: instantly if it's already connected, otherwise on a new link (the others stay up).
     func switchTo(_ name: String, lan: [FoundMac]) {
+        if link(for: name) == nil && active.phase == .ready && !Pro.allow("A second computer") { return }
         if let l = link(for: name) {
             select(l)
             if case .failed = l.phase { l.reach(name, lan: lan) }
@@ -949,7 +958,7 @@ final class Links: ObservableObject {
     }
 
     /// "Pair another computer": a fresh link on the connect screen, the others stay connected.
-    func addAnother() { select(fresh()) }
+    func addAnother() { if Pro.allow("A second computer") { select(fresh()) } }
 
     /// Back on another live computer from the connect screen.
     func back(to l: MacLink) { select(l) }
@@ -999,7 +1008,7 @@ final class Links: ObservableObject {
 
     /// After launch (or coming home): bring back the other computers that were connected last time.
     func keepUp(lan: [FoundMac]) {
-        guard active.phase == .ready else { return }
+        guard active.phase == .ready, Pro.shared.isUnlocked else { return }
         for name in saved where link(for: name) == nil && name != active.macName && live.count < Self.maxLive {
             let known = lan.contains { $0.id == name } || CloudDirectory.shared.macs.contains { $0.name == name }
             guard known else { continue }

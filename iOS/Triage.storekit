@@ -1,0 +1,48 @@
+{
+  "identifier" : "5B1C2E70",
+  "nonRenewingSubscriptions" : [
+
+  ],
+  "products" : [
+    {
+      "displayPrice" : "39.99",
+      "familyShareable" : false,
+      "internalID" : "6740000001",
+      "localizations" : [
+        {
+          "description" : "Remote screen, file actions, AI alerts and a second computer. One purchase, yours to keep.",
+          "displayName" : "Triage Pro",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "com.alenlvovich.triage.pro",
+      "referenceName" : "Triage Pro",
+      "type" : "NonConsumable"
+    },
+    {
+      "displayPrice" : "0.0",
+      "familyShareable" : false,
+      "internalID" : "6740000002",
+      "localizations" : [
+        {
+          "description" : "Everything in Triage Pro for 14 days. Nothing is charged; buy Pro to keep it.",
+          "displayName" : "14-Day Free Trial of Triage Pro",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "com.alenlvovich.triage.trial",
+      "referenceName" : "14-Day Free Trial",
+      "type" : "NonConsumable"
+    }
+  ],
+  "settings" : {
+
+  },
+  "subscriptionGroups" : [
+
+  ],
+  "version" : {
+    "major" : 3,
+    "minor" : 0
+  }
+}

@@ -402,6 +402,7 @@ struct FolderScreen: View {
     }
 
     private func fetch(_ items: [FileEntry]) async -> [URL] {
+        guard Pro.allow("Remote files") else { return [] }
         var out: [URL] = []
         for (i, e) in items.enumerated() {
             busy = items.count == 1 ? "Getting \(e.name)…" : "Getting \(i + 1) of \(items.count): \(e.name)"
@@ -435,12 +436,14 @@ struct FolderScreen: View {
     }
 
     private func simple(_ op: String, _ e: FileEntry, done: String) {
+        guard Pro.allow("Remote files") else { return }
         Task {
             do { _ = try await link.call(op, ["path": e.path]); say(done) } catch { self.error = error.localizedDescription }
         }
     }
 
     private func rename(_ e: FileEntry, to n: String) {
+        guard Pro.allow("Remote files") else { return }
         Task {
             do {
                 _ = try await link.call("rename", ["path": e.path, "name": n])
@@ -451,12 +454,14 @@ struct FolderScreen: View {
     }
 
     private func mkdir(_ n: String) {
+        guard Pro.allow("Remote files") else { return }
         Task {
             do { _ = try await link.call("mkdir", ["dir": path, "name": n]); await load() } catch { self.error = error.localizedDescription }
         }
     }
 
     private func run(_ op: String, _ items: [FileEntry], to dir: String) {
+        guard Pro.allow("Remote files") else { return }
         Task {
             do {
                 let d = try await link.call(op, ["paths": items.map(\.path), "dir": dir])
@@ -469,6 +474,7 @@ struct FolderScreen: View {
     }
 
     private func trash(_ items: [FileEntry]) {
+        guard Pro.allow("Remote files") else { return }
         Task {
             do {
                 let d = try await link.call("trash", ["paths": items.map(\.path)])
@@ -485,6 +491,7 @@ struct FolderScreen: View {
 
     /// iPhone → Mac: anything from the Files app (iCloud Drive, On My iPhone, other apps' folders).
     private func uploadFiles(_ urls: [URL]) {
+        guard Pro.allow("Remote files") else { return }
         Task {
             var sent = 0
             for u in urls {
@@ -500,6 +507,7 @@ struct FolderScreen: View {
     }
 
     private func uploadPhotos(_ items: [PhotosPickerItem]) {
+        guard Pro.allow("Remote files") else { return }
         Task {
             var sent = 0
             for (i, item) in items.enumerated() {
