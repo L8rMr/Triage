@@ -93,7 +93,13 @@ async Task<Phone> Connect()
             while (DateTime.UtcNow < until)
             {
                 var o = await p.ReadSealed();
-                if (o?["t"]?.ToString() == "alert" && o["body"]?["message"]?.ToString() == text) return o;
+                if (o?["t"]?.ToString() == "alert" && o["body"]?["message"]?.ToString() == text)
+                {
+                    // like the real phone: a receipt, or the PC falls back to iCloud
+                    id++;
+                    await p.Call(id, "alertSeen", new() { ["id"] = o["body"]?["id"]?.ToString() });
+                    return o;
+                }
             }
             return null;
         }

@@ -46,6 +46,9 @@ public static partial class RemoteApi
                 RemoteServer.Shared.Record(s.DeviceName, $"Changed the PC's theme to {Theme.Current.Name}");
                 return new D { ["theme"] = id };
             }
+            case "alertSeen":
+                if (a.Str("id") is { } seenID) AiAlerts.Seen(seenID);
+                return new D();
             case "rename": return Rename(a, s);
             case "mkdir": return Mkdir(a, s);
             case "move":

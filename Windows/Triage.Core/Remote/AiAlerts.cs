@@ -14,6 +14,20 @@ namespace Triage.Remote;
 /// so Apple's own push wakes it. That second way needs this PC signed in to iCloud (Settings › iPhone). No server of ours.
 public sealed class AiAlerts
 {
+    static readonly System.Collections.Concurrent.ConcurrentDictionary<string, TaskCompletionSource<bool>> receipts = new();
+
+    /// The phone app's "alertSeen": proof an alert handed over the link was really shown.
+    public static void Seen(string id) { if (receipts.TryRemove(id, out var t)) t.TrySetResult(true); }
+
+    static async Task<bool> Receipt(string id, TimeSpan wait)
+    {
+        var t = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        receipts[id] = t;
+        var done = await Task.WhenAny(t.Task, Task.Delay(wait));
+        receipts.TryRemove(id, out _);
+        return done == t.Task;
+    }
+
     static bool alertZoneMade;
     public static readonly AiAlerts Shared = new();
     public string? Last { get; private set; }
@@ -207,7 +221,9 @@ public sealed class AiAlerts
             ["id"] = id, ["title"] = title, ["message"] = message, ["computer"] = RemoteServer.ComputerName,
             ["macID"] = RemoteServer.MacID, ["os"] = "windows", ["at"] = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() / 1000.0,
         };
-        if (RemoteServer.Shared.PushAlert(body) > 0)
+        // A link can look open while iOS has the phone app asleep in the background, so "handed over" isn't "seen".
+        // The phone answers with a receipt; with none within a few seconds, the alert goes through iCloud as well.
+        if (RemoteServer.Shared.PushAlert(body) > 0 && await Receipt(id, TimeSpan.FromSeconds(4)))
         {
             Note("Sent to your iPhone: " + message);
             RemoteServer.Shared.Record("AI alert", message);

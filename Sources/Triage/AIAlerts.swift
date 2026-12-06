@@ -22,6 +22,21 @@ struct AIAlert {
     }
 }
 
+/// Receipts from the phone app ("alertSeen"): proof an alert handed over the link was really shown.
+final class AlertReceipts {
+    static let shared = AlertReceipts()
+    private var waiting: [String: (Bool) -> Void] = [:]      // on main
+
+    func wait(for id: String, seconds: Double, _ done: @escaping (Bool) -> Void) {
+        waiting[id] = done
+        DispatchQueue.main.asyncAfter(deadline: .now() + seconds) { self.waiting.removeValue(forKey: id)?(false) }
+    }
+
+    func seen(_ id: String) {
+        DispatchQueue.main.async { self.waiting.removeValue(forKey: id)?(true) }
+    }
+}
+
 final class AIAlerts: ObservableObject {
     static let shared = AIAlerts()
 
@@ -252,34 +267,44 @@ final class AIAlerts: ObservableObject {
             done(["ok": true, "via": "held", "note": "Held: it's your quiet hours. Triage sends it to your iPhone at \(until)."])
             return
         }
+        // A link can look open while iOS has the phone app asleep in the background, so "handed over" isn't "seen".
+        // The phone answers with a receipt; with none within a few seconds, the alert goes through iCloud as well.
         RemoteServer.shared.pushAlert(a.body) { n in
-            if n > 0 {
-                self.noted("Sent to your iPhone: \(a.message)")
-                RemoteServer.shared.record("AI alert", a.message)
-                done(["ok": true, "via": "link", "note": "Sent to your iPhone"])
-                return
-            }
-            guard CloudPresence.shared.canAlert else {
-                let why = CloudPresence.entitled ? "No iPhone is connected and iCloud isn't available on this Mac"
-                    : "No iPhone is connected, and this build of Triage isn't signed for iCloud"
-                self.noted("Not sent: \(why)")
-                done(["ok": false, "error": why])
-                return
-            }
-            Task {
-                do {
-                    try await CloudPresence.shared.postAlert(id: a.id, title: a.title, message: a.message)
-                    self.remember(a.id)
-                    await MainActor.run {
-                        self.noted("Sent through iCloud: \(a.message)")
-                        RemoteServer.shared.record("AI alert", a.message + " (through iCloud)")
-                    }
-                    done(["ok": true, "via": "icloud", "note": "Sent to your iPhone through iCloud"])
-                } catch {
-                    let why = "iCloud didn't take it: \(error.localizedDescription)"
-                    await MainActor.run { self.noted("Not sent: \(why)") }
-                    done(["ok": false, "error": why])
+            guard n > 0 else { self.viaCloud(a, done: done); return }
+            AlertReceipts.shared.wait(for: a.id, seconds: 4) { seen in
+                if seen {
+                    self.noted("Sent to your iPhone: \(a.message)")
+                    RemoteServer.shared.record("AI alert", a.message)
+                    done(["ok": true, "via": "link", "note": "Sent to your iPhone"])
+                } else {
+                    self.viaCloud(a, done: done)
                 }
+            }
+        }
+    }
+
+    /// On main.
+    private func viaCloud(_ a: AIAlert, done: @escaping ([String: Any]) -> Void) {
+        guard CloudPresence.shared.canAlert else {
+            let why = CloudPresence.entitled ? "No iPhone is connected and iCloud isn't available on this Mac"
+                : "No iPhone is connected, and this build of Triage isn't signed for iCloud"
+            self.noted("Not sent: \(why)")
+            done(["ok": false, "error": why])
+            return
+        }
+        Task {
+            do {
+                try await CloudPresence.shared.postAlert(id: a.id, title: a.title, message: a.message)
+                self.remember(a.id)
+                await MainActor.run {
+                    self.noted("Sent through iCloud: \(a.message)")
+                    RemoteServer.shared.record("AI alert", a.message + " (through iCloud)")
+                }
+                done(["ok": true, "via": "icloud", "note": "Sent to your iPhone through iCloud"])
+            } catch {
+                let why = "iCloud didn't take it: \(error.localizedDescription)"
+                await MainActor.run { self.noted("Not sent: \(why)") }
+                done(["ok": false, "error": why])
             }
         }
     }
@@ -526,7 +551,7 @@ enum TriageCLI {
                   rename(part, file) == 0 else { try? fm.removeItem(atPath: part); continue }
             dropped = file
             let reply = (dir as NSString).appendingPathComponent(id + ".reply")
-            for _ in 0..<40 {                       // up to 10 s for Triage to pick it up and answer
+            for _ in 0..<64 {                       // up to 16 s for Triage to pick it up and answer
                 usleep(250_000)
                 if let r = fm.contents(atPath: reply) {
                     try? fm.removeItem(atPath: reply)

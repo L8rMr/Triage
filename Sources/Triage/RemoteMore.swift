@@ -11,7 +11,7 @@ extension RemoteAPI {
                                         "rename", "mkdir", "move", "copy", "upload", "setClipboard"]).union(toolWriteOps)
 
     static let allOps = ["vitals", "info", "apps", "list", "search", "keepAwake", "rename", "glance", "space", "clips", "thumb", "fetch",
-                         "favorites", "setTheme", "aiAlerts"] + toolReadOps
+                         "favorites", "setTheme", "aiAlerts", "alertSeen"] + toolReadOps
 
     /// Handled here: returns false when the op isn't one of ours.
     static func more(_ op: String, _ a: [String: Any], _ s: RemoteSession, _ done: @escaping Done) -> Bool {
@@ -48,6 +48,9 @@ extension RemoteAPI {
             ThemeStore.shared.themeID = id
             RemoteServer.shared.record(s.deviceName, "Changed the Mac's theme to \(ThemeStore.shared.current.name)")
             done(.success(["theme": id]))
+        case "alertSeen":
+            if let id = a["id"] as? String { AlertReceipts.shared.seen(id) }
+            done(.success([:]))
         case "rename": rename(a, s, done)
         case "mkdir": mkdir(a, s, done)
         case "move", "copy": moveCopy(op, a, s, done)
