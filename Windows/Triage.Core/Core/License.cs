@@ -123,8 +123,8 @@ public sealed class License
     public static string? Refusal(string op, bool deviceRename = false)
     {
         if (RemoteUnlocked || deviceRename || FreeOps.Contains(op)) return null;
-        var feature = Remote.Desktop.Ops.Names.Contains(op) || op == "input" ? "Remote screen"
-            : op.StartsWith("tool") || Remote.RemoteApi.ToolWriteOps.Contains(op) ? "Tools" : op == "aiAlerts" ? "AI alerts" : "Remote files";
+        var feature = Triage.Remote.Desktop.Ops.Names.Contains(op) || op == "input" ? "Remote screen"
+            : op.StartsWith("tool") || Triage.Remote.RemoteApi.ToolWriteOps.Contains(op) ? "Tools" : op == "aiAlerts" ? "AI alerts" : "Remote files";
         return $"Part of Triage Pro: {feature}. Unlock it on this PC (Settings › License) or buy Pro on the iPhone.";
     }
     public static readonly HashSet<string> FreeTools = new() { "clean" };
