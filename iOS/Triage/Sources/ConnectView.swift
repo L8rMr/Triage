@@ -10,6 +10,7 @@ struct ConnectView: View {
     @State private var address = UserDefaults.standard.string(forKey: "link.lastAddress") ?? ""
     @State private var showAddress = false
     @FocusState private var codeFocused: Bool
+    @State private var scanning = false
 
     var body: some View {
         ScrollView {
@@ -65,7 +66,8 @@ struct ConnectView: View {
 
     private var subtitle: String {
         switch link.phase {
-        case .needsCode: return "\(link.macName) is showing six digits at the top of its screen."
+        case .needsCode: return link.pairAllowed ? "Scan the code on \(link.macName)'s screen, or type its six digits."
+            : "Click Allow on \(link.macName) if it asks, then type the six digits it shows."
         case .failed: return "Make sure your \(W.mac) is awake with Triage open and iPhone access on in Settings › iPhone."
 
         default:
@@ -176,12 +178,20 @@ struct ConnectView: View {
                 Text("Your \(W.mac) shows this name in its settings and activity log.").font(.caption2).foregroundStyle(.secondary)
             }
             .frame(maxWidth: 300)
-            if wrong {
+            if link.pairAllowed {      // the computer is showing a QR (older computers only show digits)
+                Button { codeFocused = false; scanning = true } label: { Label("Scan the code instead", systemImage: "qrcode.viewfinder") }
+                    .buttonStyle(.bordered)
+            }
+            if let why = link.scanNote {
+                Label(why, systemImage: "exclamationmark.triangle.fill")
+                    .font(.footnote.weight(.semibold)).foregroundStyle(Color.coral).multilineTextAlignment(.center)
+            } else if wrong {
                 Label("That code didn't match. Try again.", systemImage: "exclamationmark.triangle.fill")
                     .font(.footnote.weight(.semibold)).foregroundStyle(Color.coral)
             }
             Button("Cancel") { link.disconnect(); code = "" }.foregroundStyle(.secondary)
         }
+        .sheet(isPresented: $scanning) { PairScanner { link.submit(qr: $0) } }
         .onAppear { code = ""; codeFocused = true }
         .onChange(of: wrong) { _, w in
             if w { code = ""; UINotificationFeedbackGenerator().notificationOccurred(.error) }

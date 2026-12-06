@@ -227,6 +227,14 @@ public sealed class SettingsPage : PageBase
         {
             Row("Your iPhone can", hint, Ui.Segments(new List<(RemoteMode, string)> { (RemoteMode.Off, "Off"), (RemoteMode.View, "View only"), (RemoteMode.Full, "Full control") }, r.Mode, m => { r.Mode = m; Render(); })),
         };
+        if (r.Mode != RemoteMode.Off)
+            rows.Add(Row("Reach this PC from anywhere", r.ReachAnywhere
+                    ? "Paired iPhones connect away from home. Triage asks your router to open ports 52384 and 52385 and keeps this PC's address in your iCloud."
+                    : "Off: your iPhone connects on this Wi-Fi only. Nothing is opened on your router and nothing goes to iCloud.",
+                Switch(r.ReachAnywhere, on => { r.ReachAnywhere = on; Render(); })));
+        if (r.PairingBlocked)
+            rows.Add(Row("Pairing is off", "Someone typed too many wrong codes, so new iPhones can't pair. Phones already paired still connect.",
+                Ui.Btn("Turn pairing back on", () => { r.ResumePairing(); Render(); }, small: true)));
         if (r.Watcher != null) rows.Add(Row("Remote desktop", $"{r.Watcher} is viewing{(r.Mode == RemoteMode.Full ? " and controlling" : "")} this PC", Ui.Btn("Stop", r.EndDesktop, small: true)));
         var signIn = !CloudKitWeb.Shared.Configured ? (UIElement)Ui.T("not in this build", 11, color: Look.Tertiary)
             : CloudKitWeb.Shared.HasToken ? Ui.Btn("Sign out", () => { CloudKitWeb.Shared.SignOut(); Render(); }, small: true)
@@ -237,11 +245,11 @@ public sealed class SettingsPage : PageBase
             }, primary: true, small: true);
         var v6 = Reach.PublicV6();
         var door = PortMap.Tcp.Mapped;
-        var away = r.Mode == RemoteMode.Off ? "Off"
+        var away = r.Mode == RemoteMode.Off ? "Off" : !r.ReachAnywhere ? "Home network only (Reach this PC from anywhere is off)"
             : door is var (dh, dp) ? $"Ready. Your router forwards {dh}:{dp} to this PC, so paired iPhones connect from anywhere."
             : v6.Count > 0 ? $"Through IPv6 ({v6[0]}), if your router allows incoming connections. For a sure thing, turn on UPnP in your router's settings."
             : "Home Wi-Fi only for now: your router didn't open a door. Turn on UPnP (or NAT-PMP) in its settings, then reopen Triage.";
-        if (r.Mode != RemoteMode.Off)
+        if (r.Exposed)
             away += !QuicDoor.Shared.Open ? $" Fast link (QUIC): not running{(QuicDoor.Shared.Why is { } w ? " (" + w + ")" : "")}."
                   : PortMap.Udp.Mapped is var (uh, up) ? $" Fast link (QUIC): open on {uh}:{up}, the way in on phone networks."
                   : " Fast link (QUIC): your router didn't forward it, so phone networks may stall the connection. Turn on UPnP in the router, or forward UDP 52385 to this PC.";
@@ -263,16 +271,17 @@ public sealed class SettingsPage : PageBase
         v.Children.Add(Group("Remote access", rows.ToArray()));
         v.Children.Add(AiAlertsGroup());
 
-        var devices = r.Devices.Select(d =>
+        var connectedNames = r.ConnectedNames();
+        var devices = r.DevicesSnapshot().Select(d =>
         {
-            var online = r.Connected.Values.Contains(d.Name);
+            var online = connectedNames.Contains(d.Name);
             return Row(d.Name, $"Paired {DateTimeOffset.FromUnixTimeSeconds((long)d.Paired).LocalDateTime:MMM d, yyyy}" + (online ? " · connected now" : d.LastSeen is double ls ? $" · last seen {SearchPage.Ago(ls)}" : ""),
                 Ui.Btn("Remove", () => { if (MessageBox.Show($"Remove {d.Name}? It will need the code again to connect.", "Triage", MessageBoxButton.OKCancel) == MessageBoxResult.OK) { r.Forget(d); Render(); } }, small: true));
         }).ToList();
         if (devices.Count == 0) devices.Add(Row("None yet", "Open Triage on your iPhone. This PC shows a 6-digit code to type in.", null));
         v.Children.Add(Group("Paired iPhones", devices.ToArray()));
 
-        var log = r.Log.OrderByDescending(e => e.T).Take(40).Select(e => Row(e.Action, $"{e.Device} · {DateTimeOffset.FromUnixTimeSeconds((long)e.T).LocalDateTime:MMM d, h:mm tt}", null)).ToList();
+        var log = r.LogSnapshot().OrderByDescending(e => e.T).Take(40).Select(e => Row(e.Action, $"{e.Device} · {DateTimeOffset.FromUnixTimeSeconds((long)e.T).LocalDateTime:MMM d, h:mm tt}", null)).ToList();
         if (log.Count == 0) log.Add(Row("Nothing yet", null, null));
         v.Children.Add(Group("Activity", log.ToArray()));
         return v;

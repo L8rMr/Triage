@@ -305,10 +305,12 @@ public sealed class AiAlerts
         try { await ReleaseHeld(); } catch { }
         Dictionary<string, double> d;
         lock (gate) d = Store.Load<Dictionary<string, double>>("ai-alerts-sent.json") ?? new();
-        var old = d.Where(x => Time.Now - x.Value > 15 * 60).Select(x => x.Key).ToList();
+        var old = d.Where(x => Time.Now - x.Value > 30 * 60).Select(x => x.Key).ToList();
         if (old.Count == 0) return;
-        // Old alerts stay in iCloud for the phone to clear: the phone is told about every change in the alerts zone, so a
-        // delete from here would buzz it with an empty alert.
+        // The phone clears an alert when it lands; this catches the ones it never saw, so the words don't sit in iCloud.
+        // One batch, after the phone's own 30-minute window, and the phone stays quiet for a clean-up.
+        if (CloudKitWeb.Shared.HasToken)
+            try { await CloudKitWeb.Shared.Delete(old, CloudKitWeb.AlertZone); } catch { return; }
         lock (gate)
         {
             var now = Store.Load<Dictionary<string, double>>("ai-alerts-sent.json") ?? new();
