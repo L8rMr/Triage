@@ -80,6 +80,15 @@
     </table>
     <p>That's the whole list. No analytics, no crash reporters, no tracking. Your license key is checked on the computer, offline. More in the <a href="../privacy/">privacy policy</a>.</p>
 
+    <h2 class="ul">Technical questions</h2>
+    <h3>Is it safe to open my router?</h3>
+    <p>Triage only asks your router for a door (UPnP or NAT-PMP, ports 52385 and 52386) when you turn on <b>Reach from anywhere</b>, and it starts off. Turn it off, or turn phone access off, and the door closes.</p>
+    <p>What sits behind that door won't talk to strangers. Only phones you've paired get in, every connection gets its own key, internet addresses get 12 tries a minute, and 5 wrong pairing codes pause pairing for 10 minutes (20 turn it off until you turn it back on). Pairing itself only starts when someone at the computer clicks Allow.</p>
+    <h3>Why doesn't it connect on some networks?</h3>
+    <p>Some office and carrier networks block direct connections between devices. When the phone can't get in directly, it asks the introducer to have the computer open the way from its side, which gets through most of them. When nothing works, Triage says so instead of spinning, and Settings › iPhone › Ready for away? on the computer shows what to fix.</p>
+    <h3>Does Triage contact anything else?</h3>
+    <p>Only what's in the table above: currency rates when you convert money, address lookups while Reach from anywhere is on, a few hundred bytes in your private iCloud, update checks, and a speed test when you run one. No analytics, no tracking. <a href="../privacy/">Privacy policy</a>.</p>
+
     <h2 class="ul">Read the code</h2>
     <p>Don't take our word for it. The source is public:</p>
     <ul>

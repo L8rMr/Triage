@@ -1536,48 +1536,78 @@ footer .brand{font-size:20px;color:var(--ink)}
 <div class="div" data-ecg aria-hidden="true"></div>
 
 <section class="band" id="faq">
+  <style>.fqg{font:600 13px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--g);margin:28px 0 6px}.fqg:first-child{margin-top:0}</style>
   <div class="wrap">
     <h2 class="ul">Questions people ask first.</h2>
     <div class="faq">
+      <h3 class="fqg">Your computer's health</h3>
       <details>
-        <summary>Is it safe to open my router?</summary>
-        <div class="a">
-          <p>Triage only asks your router for a door (UPnP or NAT-PMP, ports 52385 and 52386) when you turn on <b>Reach from anywhere</b>, and it starts off. Turn it off, or turn phone access off, and the door closes.</p>
-          <p>What sits behind that door won't talk to strangers. Only phones you've paired get in, every connection gets its own key, internet addresses get 12 tries a minute, and 5 wrong pairing codes pause pairing for 10 minutes (20 turn it off until you turn it back on). Pairing itself only starts when someone at the computer clicks Allow. <a href="security/">The whole story</a>.</p>
-        </div>
+        <summary>What is my computer's "heart rate"?</summary>
+        <div class="a"><p>One number for how hard your computer is working right now: the processor, memory, disk and heat, read every second and a half and turned into beats per minute. Resting is calm. When it climbs, Triage tells you which app is behind it, in plain English, with a Quit button next to it.</p></div>
       </details>
       <details>
-        <summary>Does it work on cellular?</summary>
-        <div class="a">
-          <p>Yes, once Reach from anywhere is on: from home Wi-Fi or cellular, on most networks. Some office and carrier networks block direct connections. When that happens, Triage says so instead of spinning, and Settings › iPhone › Ready for away? shows what to fix.</p>
-        </div>
+        <summary>My computer feels slow. Will this help?</summary>
+        <div class="a"><p>That's the first thing it's for. It shows what's raising the heart rate, which apps are eating memory, whether your disk is nearly full and how your drive and battery are holding up, then suggests a fix. You decide what to do; it never quits or deletes anything on its own.</p></div>
       </details>
       <details>
-        <summary>What leaves my computer?</summary>
-        <div class="a">
-          <p>Your screen, files and keystrokes go only to your paired phone, encrypted. Besides that: currency rates from open.er-api.com when you convert money; address lookups to Google's and Cloudflare's STUN servers while Reach from anywhere is on; a few hundred bytes in <i>your</i> private iCloud (the computer's address while Reach from anywhere is on, and an AI alert when the phone app is closed); update checks; and a speed test when you run one. No analytics, no tracking. <a href="privacy/">Privacy policy</a>.</p>
-        </div>
+        <summary>Will Triage itself slow my computer down?</summary>
+        <div class="a"><p>It's built to stay light, and it lists itself in its own readings like any other app, so you can always see exactly what it uses.</p></div>
+      </details>
+      <h3 class="fqg">Cleanup and files</h3>
+      <details>
+        <summary>Is it safe to let it clean up?</summary>
+        <div class="a"><p>Nothing is deleted outright. Everything goes to the Trash (or Recycle Bin on a PC) first, and every cleanup has Undo. Ticked items are caches your apps quietly rebuild; anything marked "Your call" is yours to pick file by file, and the confirmation lists exactly which of your files go.</p></div>
       </details>
       <details>
-        <summary>Why does it want Screen Recording and Accessibility?</summary>
-        <div class="a">
-          <p>So your phone can see the screen (Screen Recording) and click and type on it (Accessibility). Your phone can't grant them from afar, so Triage asks for both together in Settings › iPhone, before you leave the house. The checkup, Files and the tools don't need them.</p>
-        </div>
+        <summary>What else does it do besides the checkup?</summary>
+        <div class="a"><p>Files in a simple list with Quick Look, plus eighteen tools for everyday chores: free up space, see what's eating your disk, convert files, edit a PDF, remove apps cleanly, keep a clipboard history, stop things launching at startup, check your drive's health and more. <a href="#tools">See the tools</a>.</p></div>
+      </details>
+      <h3 class="fqg">Your iPhone</h3>
+      <details>
+        <summary>What can I do from my iPhone?</summary>
+        <div class="a"><p>Check your computer's pulse at a glance, or on a home-screen widget. With Pro you can also use its screen with a trackpad and keyboard, quit apps, browse folders and download a file, so you can sort things out from the couch or across town.</p></div>
+      </details>
+      <details>
+        <summary>Does it work when I'm away from home?</summary>
+        <div class="a"><p>Yes, once you turn on <b>Reach from anywhere</b> on the computer: on Wi-Fi or cellular, on most networks. If a network blocks the connection, Triage says so and tells you what to fix instead of spinning. <a href="security/">How it connects</a>.</p></div>
+      </details>
+      <details>
+        <summary>Why does it ask for Screen Recording and Accessibility?</summary>
+        <div class="a"><p>So your phone can see the screen (Screen Recording) and click and type on it (Accessibility). You can't grant those from your phone, so Triage asks for both at once in Settings › iPhone, before you leave the house. The checkup, Files and the tools don't need them.</p></div>
       </details>
       <details>
         <summary>Android?</summary>
         <div class="a"><p>Coming, not ready. No date yet, and no screenshots until there's something real to show.</p></div>
       </details>
+      <h3 class="fqg">AI alerts</h3>
+      <details>
+        <summary>What are AI alerts?</summary>
+        <div class="a"><p>If you use an AI assistant that works on your computer (Claude, ChatGPT's Codex, Gemini, Cursor and others), it often stops and waits for you: a sign-in, a payment, an Allow button. Triage buzzes your iPhone the moment that happens. Tap the alert and you're looking at that computer's screen, ready to handle it.</p></div>
+      </details>
+      <details>
+        <summary>Do I have to set it up?</summary>
+        <div class="a"><p>Barely. Triage installs what it needs and offers to connect your AI tools in one step. Claude Code and Codex also ping you on their own when they're waiting and you've been away from the computer for a couple of minutes.</p></div>
+      </details>
+      <details>
+        <summary>Can I choose what it pings me for?</summary>
+        <div class="a"><p>Yes. Pick which kinds of requests count (sign-ins, payments, permission prompts, decisions, being stuck), whether you want a ping when a task finishes, quiet hours when alerts wait until morning, and a rule of your own in plain words.</p></div>
+      </details>
+      <details>
+        <summary>Does the iPhone app need to be open?</summary>
+        <div class="a"><p>No. If Triage on your phone is closed, the alert comes through your own iCloud and shows up like any other notification.</p></div>
+      </details>
+      <h3 class="fqg">Buying, privacy and safety</h3>
       <details>
         <summary>What does it cost, and can I get a refund?</summary>
-        <div class="a">
-          <p>Free for the checkup. Pro is $39 once, Family $59, and the first 1,000 buyers can take Founder's Lifetime for $59: every update, forever. Try every Pro feature for 14 days first, so you know it works on your computer before you pay.</p>
-          <p>Bought through the site? Paddle handles the payment; write to us and we'll sort out a refund. Bought in the iPhone app? Apple handles refunds at reportaproblem.apple.com.</p>
-        </div>
+        <div class="a"><p>Free for the checkup. Pro is $39 once, Family $59, and the first 1,000 buyers can take Founder's Lifetime for $59: every update, forever. Try every Pro feature for 14 days first, so you know it works on your computer before you pay.</p><p>Bought through the site? Paddle handles the payment; write to us and we'll sort out a refund. Bought in the iPhone app? Apple handles refunds at reportaproblem.apple.com.</p></div>
       </details>
       <details>
         <summary>Do I need an account?</summary>
         <div class="a"><p>No. There's nothing to sign up for and no Triage account to sign in to. A Pro key arrives by email and works offline.</p></div>
+      </details>
+      <details>
+        <summary>Can anyone else get into my computer?</summary>
+        <div class="a"><p>Only phones you've paired, and pairing only starts when someone sitting at the computer clicks Allow. Everything between your phone and computer is encrypted end to end, and nothing of yours goes through a Triage server. No ads, no analytics, no tracking. The technical details, from routers to encryption, are on the <a href="security/">security page</a>.</p></div>
       </details>
     </div>
   </div>
@@ -2355,21 +2385,31 @@ const QUARTER=Math.PI/2; let TILT=-15*Math.PI/180;  // laptop mode leans 15° to
 /* keep the whole Duo inside its stage whatever the browser does to the viewport (toolbars sliding in and out, odd screens):
    measure where its screens land while it lies flat (closed, open, turning; folded screens don't report true corners), carry that into laptop pose, and back the camera off if any corner, plus a bezel margin, would cross the edge */
 let sFit=1, sT=1;
-const turnBump = p => Math.sin(Math.PI*ease(seg(p,.5,.58)));
+// extra room from the start of the turn until laptop mode's own fit takes over: the upright, half-folding Duo is the
+// biggest it gets on screen (its keyboard half leans toward you), so the room holds through the fold, not just the turn
+const turnBump = p => ease(seg(p,.5,.56))*(1-ease(seg(p,.7,.76)));
+const foldLean = p => 1+.16*Math.sin(Math.PI*seg(p,.56,.72));
 const fitStory = c => { const pts=[...(c.inner||[]),...(c.outer||[])]; if(!pts.length) return;
   const r=dstage.getBoundingClientRect(); if(!r.width) return; const cx=r.left+r.width/2, cy=r.top+r.height/2;
   const xs=pts.map(p=>p[0]), ys=pts.map(p=>p[1]); const pad=.05*Math.max(Math.max(...xs)-Math.min(...xs), Math.max(...ys)-Math.min(...ys));
   let need=0; for(const [x,y] of pts) need=Math.max(need,(Math.abs(x-cx)+pad)/(r.width/2),(Math.abs(y-cy)+pad)/(r.height/2));
+  // lying open (before the turn): the turn swings the Duo through its diagonal, so reserve that room now, not mid-turn
+  if(sp>.2 && sp<.58 && c.inner && c.inner.length>1){
+    // the screen's own diagonal (farthest pair of corners) doesn't change as it turns, so it can be read at any angle
+    let d=0; for(const a of c.inner) for(const q of c.inner) d=Math.max(d,Math.hypot(a[0]-q[0],a[1]-q[1]));
+    const sc=sFit+(Math.max(sFit,sT)-sFit)*turnBump(sp), half=d*sc/sFit*1.1/2;                      // as it would be at sFit (a farther camera draws it smaller), + bezel
+    const want=Math.max(sFit, sFit*half/(.95*Math.min(r.width,r.height)/2));
+    if(Math.abs(want-sT)>.01){ sT=want; if(duoS) duoS.set(storyState(sp)) } }
   if(!(need>1.005 || need<.88)) return;
   const b=turnBump(sp), m=sFit+(Math.max(sFit,sT)-sFit)*b, mn=Math.min(2.5,Math.max(1,m*Math.pow(need/.96,.6)));
   const a=sFit, t=sT;
   if(sp<.5) sFit=mn;                                  // closed and open: the base fit, carried into laptop pose
-  else if(b>.05) sT=Math.max(sFit, sFit+(mn-sFit)/b); // mid-turn only: extra room for the diagonal, gone once it's upright
+  else if(b>.05) sT=Math.max(sT, sFit+(mn-sFit)/b);   // mid-turn: only ever more room than the diagonal estimate, never less
   if((sFit!==a||sT!==t) && duoS) duoS.set(storyState(sp)) };
 const sBleed = () => { const a=ppuOf(dstage), b=ppuOf($('#d3s')); return a&&b ? b/a : 1 };
 const storyState = p => {
   const open=ease(seg(p,.05,.3)), turn=ease(seg(p,.5,.58)), lap=ease(seg(p,.58,.68));
-  return { openness: lerp(lerp(0,1,open), .5, lap), distance: Math.max(lerp(lerp(33.5,33.5,open), 40, lap) - lerp(0,2.5,ease(seg(p,.74,.8))), fitD(dstage, 0, lerp(lerp(9.6,17.6,open), 13.5, lap)), lap*fitDH(dstage, 19))*sBleed()*(sFit+(Math.max(sFit,sT)-sFit)*turnBump(p)),
+  return { openness: lerp(lerp(0,1,open), .5, lap), distance: Math.max(lerp(lerp(33.5,33.5,open), 40, lap) - lerp(0,2.5,ease(seg(p,.74,.8))), fitD(dstage, 0, lerp(lerp(9.6,17.6,open), 13.5, lap)), lap*fitDH(dstage, 19))*sBleed()*(sFit+(Math.max(sFit,sT)-sFit)*turnBump(p))*foldLean(p),
     pitch: lerp(lerp(1.53,1.5,open), 1.32, lap) + TILT*ease(seg(p,.64,.72)), yaw: lerp(-.3,0,open), pose:[0,0,QUARTER*turn], lift: -.4*lap,
     focus: open<.04 ? 'outer' : 'inner' };
 };
