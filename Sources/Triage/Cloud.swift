@@ -185,6 +185,7 @@ final class CloudPresence: ObservableObject {
     func openDoors() {
         guard RemoteServer.shared.mode != .off else { return }
         startQUIC()
+        Introducer.shared.start()       // the way in when none of the direct ones work
         PortMap.udp.start(port: CloudIDs.quicPort) { [weak self] mapped in Task { await self?.publish(known: mapped) } }
         // and a TCP door for the same WebSocket the phone uses at home: gets through carrier networks and relays
         // that drop UDP replies
@@ -509,6 +510,7 @@ enum Reach {
         d["doors"] = "QUIC \(CloudPresence.shared.quicOpen ? "listening" : "off") · router UDP \(PortMap.udp.mapped.map { "\($0.port)" } ?? "none") · router TCP \(PortMap.tcp.mapped.map { "\($0.port)" } ?? "none")"
         if let t = PortMap.tcp.mapped { d["publicHost"] = t.host; d["tcp"] = t.port; d["tls"] = true }
         if let u = PortMap.udp.mapped { d["publicHost"] = u.host; d["publicPort"] = u.port }
+        d["rv"] = Introducer.token          // lets this phone ask Triage's introducer to knock for it
         return d
     }
 }

@@ -32,6 +32,8 @@ struct CloudMac: Identifiable, Equatable {
     /// The same home's address as another computer reports it now: a PC that isn't in iCloud sits behind the same
     /// router as a Mac that is, so when the home's address changes, the Mac's fresh one is the PC's too.
     var homeNow: String? = nil
+    /// The computer's token at Triage's introducer (from its card): lets this phone ask it to knock.
+    var rv: String? = nil
     /// The router's TCP door to the Mac's WebSocket port, when it opened one (sent inside "mode": "full;tcp=52384").
     var tcpPort: Int? { mode.split(separator: ";").first { $0.hasPrefix("tcp=") }.flatMap { Int($0.dropFirst(4)) } }
     /// "mac" or "windows" (a PC adds "os=windows" to "mode").
@@ -51,7 +53,7 @@ final class CloudDirectory: ObservableObject {
         let cards = Cards.all
         var out = fromICloud.map { m -> CloudMac in
             var m = m
-            if let c = cards.first(where: { $0.id == m.id }) { m.v6 = c.v6; m.doors = c.doors }
+            if let c = cards.first(where: { $0.id == m.id }) { m.v6 = c.v6; m.doors = c.doors; m.rv = c.rv }
             return m
         }
         for c in cards where !out.contains(where: { $0.id == c.id || $0.name == c.name }) { out.append(c) }
@@ -367,7 +369,7 @@ enum Cards {
     }
 
     static var all: [CloudMac] {
-        raw.compactMap { d in
+        raw.compactMap { d -> CloudMac? in
             guard let id = d["id"] as? String, let name = d["name"] as? String else { return nil }
             var mode = "full"
             if let t = d["tcp"] as? Int { mode += ";tcp=\(t)" + (d["tls"] as? Bool == true ? ";tls" : "") }
@@ -376,7 +378,8 @@ enum Cards {
                             publicHost: d["publicHost"] as? String, publicPort: d["publicPort"] as? Int,
                             port: d["port"] as? Int ?? 52384, mode: mode,
                             seen: Date(timeIntervalSince1970: d["seen"] as? Double ?? 0),
-                            v6: d["v6"] as? [String] ?? [], fromCloud: false, doors: d["doors"] as? String)
+                            v6: d["v6"] as? [String] ?? [], fromCloud: false, doors: d["doors"] as? String,
+                            rv: d["rv"] as? String)
         }
     }
 
@@ -397,5 +400,28 @@ enum Cards {
     static func forget(name: String) {
         raw = raw.filter { $0["name"] as? String != name }
         CloudDirectory.shared.cardsChanged()
+    }
+}
+
+// MARK: - Triage's introducer (a Cloudflare Worker): knocks for us when the computer isn't in iCloud
+
+enum IntroducerClient {
+    static let base = "https://triage-relay.alenlvovich.workers.dev"
+
+    /// Ask the computer (through the introducer) to open its router toward us; it answers with its fresh address.
+    static func knock(_ mac: CloudMac, from me: (host: String, port: Int)) async throws -> (host: String, port: Int) {
+        guard let rv = mac.rv, let url = URL(string: "\(base)/knock/\(rv)") else { throw LinkError("No introducer token for \(mac.name)") }
+        var req = URLRequest(url: url, timeoutInterval: 9)
+        req.httpMethod = "POST"
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        req.httpBody = try JSONSerialization.data(withJSONObject: ["host": me.host, "port": me.port])
+        let (data, resp) = try await URLSession.shared.data(for: req)
+        let o = (try? JSONSerialization.jsonObject(with: data) as? [String: Any]) ?? [:]
+        guard (resp as? HTTPURLResponse)?.statusCode == 200 else {
+            throw LinkError(o["error"] as? String ?? "The introducer couldn't reach \(mac.name)")
+        }
+        // the computer's own STUN answer; failing that, the home address the introducer saw and the port it last had
+        guard let h = (o["host"] as? String) ?? (o["home"] as? String) else { throw LinkError("\(mac.name) didn't say where to find it") }
+        return (h, (o["port"] as? Int) ?? mac.publicPort ?? 52385)
     }
 }

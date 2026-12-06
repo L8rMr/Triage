@@ -77,6 +77,7 @@ public sealed class RemoteServer
         Apply();
         if (Store.Bool("remote.keepAwake")) SetKeepAwake(true, null);
         Cloud.CloudPresence.Shared.Start();
+        Cloud.Introducer.Shared.Start();          // the way in when none of the direct ones work (no iCloud needed)
         Monitor.Shared.Ticked += PushVitals;
         Theme.Changed += id => Each(s => s.Push("theme", new D { ["id"] = id }));
     }
