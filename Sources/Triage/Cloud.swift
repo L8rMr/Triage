@@ -32,26 +32,40 @@ final class CloudPresence: ObservableObject {
     private lazy var container = CKContainer(identifier: CloudIDs.container)
     private var db: CKDatabase { container.privateCloudDatabase }
     private var publishTimer: Timer?
-    private var pollTimer: Timer?
+    private var pollWork: DispatchWorkItem?
+    private var pollDelay: TimeInterval = 3
+    private var warmUntil = Date()
     private var keepAlive: Timer?
     private var quic: NWListener?
     private var lastPunch: Date?
     private var started = false
 
     /// Shared with phones through the private database only; proves "same iCloud account" during pairing.
+    /// Kept in the Keychain (this Mac only); older builds kept it in preferences, so it moves over once.
     static var cloudSecret: Data {
-        if let s = UserDefaults.standard.string(forKey: "remote.cloudSecret"), let d = Data(base64Encoded: s) { return d }
-        let d = Data((0..<32).map { _ in UInt8.random(in: 0...255) })
-        UserDefaults.standard.set(d.base64EncodedString(), forKey: "remote.cloudSecret")
+        secretLock.lock(); defer { secretLock.unlock() }
+        if let d = cachedSecret { return d }
+        let account = "cloud-secret"
+        if let d = RemoteKeychain.get(account) { cachedSecret = d; return d }
+        let old = UserDefaults.standard.string(forKey: "remote.cloudSecret").flatMap { Data(base64Encoded: $0) }
+        var bytes = [UInt8](repeating: 0, count: 32)
+        _ = SecRandomCopyBytes(kSecRandomDefault, bytes.count, &bytes)
+        let d = old ?? Data(bytes)
+        RemoteKeychain.set(d, for: account)
+        if RemoteKeychain.get(account) == d { UserDefaults.standard.removeObject(forKey: "remote.cloudSecret") }
+        else if old == nil { UserDefaults.standard.set(d.base64EncodedString(), forKey: "remote.cloudSecret") }   // no Keychain: don't lose it
+        cachedSecret = d
         return d
     }
+    private static var cachedSecret: Data?
+    private static let secretLock = NSLock()
 
     func start() {
         guard !started else { return }
         started = true
         // A build without the iCloud entitlement would crash on CKContainer: check first.
         guard Self.entitled else {
-            startQUIC()
+            if RemoteServer.shared.exposed { startQUIC() }
             setStatus("This build isn't signed for iCloud. Build with Build Triage.command to turn it on.")
             return
         }
@@ -76,19 +90,54 @@ final class CloudPresence: ObservableObject {
         }
         _ = try? await db.modifyRecordZones(saving: [CKRecordZone(zoneID: CloudIDs.zone), CKRecordZone(zoneID: CloudIDs.alertZone)], deleting: [])
         cloudReady = true
-        DispatchQueue.main.async { self.openDoors() }
-        await publish()
-        DispatchQueue.main.async {
-            self.publishTimer = Timer.scheduledTimer(withTimeInterval: 300, repeats: true) { [weak self] _ in Task { await self?.publish() } }
+        DispatchQueue.main.async { self.exposureChanged() }
+    }
+
+    /// iPhone access or "Reach from anywhere" changed (on main). Only while both are on does this Mac publish itself,
+    /// ping STUN and check for knocks; otherwise nothing leaves the Mac, and the old record comes out of iCloud.
+    func exposureChanged() {
+        if RemoteServer.shared.exposed {
+            guard cloudReady, publishTimer == nil else { return }
+            openDoors()
+            Task { await publish() }
+            publishTimer = Timer.scheduledTimer(withTimeInterval: 300, repeats: true) { [weak self] _ in Task { await self?.publish() } }
             // the router forgets idle UDP mappings in about a minute; a tiny STUN ping keeps ours open
-            self.keepAlive = Timer.scheduledTimer(withTimeInterval: 25, repeats: true) { [weak self] _ in Task { await self?.refreshAddress() } }
-            self.pollTimer = Timer.scheduledTimer(withTimeInterval: 3, repeats: true) { [weak self] _ in Task { await self?.pollPunch() } }
+            keepAlive = Timer.scheduledTimer(withTimeInterval: 25, repeats: true) { [weak self] _ in Task { await self?.refreshAddress() } }
+            warmUntil = Date().addingTimeInterval(900)
+            pollDelay = 3
+            schedulePoll(after: 3)
+        } else {
+            publishTimer?.invalidate(); publishTimer = nil
+            keepAlive?.invalidate(); keepAlive = nil
+            pollWork?.cancel(); pollWork = nil
+            publicAddress = nil
+            guard cloudReady else { return }
+            setStatus(RemoteServer.shared.mode == .off ? "Off" : "Home network only. Turn on Reach from anywhere to connect away from home.")
+            if UserDefaults.standard.bool(forKey: "cloud.published") { Task { await unpublish() } }
         }
+    }
+
+    /// A phone was just around: check for knocks every 3 s for the next 15 minutes, then slow down to once a minute.
+    func warm() {
+        DispatchQueue.main.async {
+            self.warmUntil = Date().addingTimeInterval(900)
+            guard self.pollWork != nil, self.pollDelay > 3 else { return }
+            self.pollDelay = 3
+            self.schedulePoll(after: 3)
+        }
+    }
+
+    private func schedulePoll(after d: TimeInterval) {     // on main
+        pollWork?.cancel()
+        let w = DispatchWorkItem { [weak self] in Task { await self?.pollPunch() } }
+        pollWork = w
+        DispatchQueue.main.asyncAfter(deadline: .now() + d, execute: w)
     }
 
     // MARK: Publishing this Mac
 
     private func refreshAddress() async {
+        guard RemoteServer.shared.exposed else { return }
         if PortMap.udp.mapped != nil { return }       // the router forwards our port: that address doesn't drift
         guard let a = await Stun.query(localPort: CloudIDs.quicPort) else { return }
         let s = "\(a.host):\(a.port)"
@@ -101,7 +150,7 @@ final class CloudPresence: ObservableObject {
     private var cloudReady = false
 
     func publish(known: (host: String, port: Int)? = nil) async {
-        guard cloudReady else { return }        // no iCloud: phones still get our addresses on every connection
+        guard cloudReady, RemoteServer.shared.exposed else { return }   // no iCloud: phones still get our addresses on every connection
         let a: (host: String, port: Int)?
         if let m = PortMap.udp.mapped { a = m }
         else if let known { a = known } else { a = await Stun.query(localPort: CloudIDs.quicPort) }
@@ -120,12 +169,19 @@ final class CloudPresence: ObservableObject {
         rec["seen"] = Date()
         do {
             try await CloudSave.one(rec, in: db)
+            UserDefaults.standard.set(true, forKey: "cloud.published")
             setStatus(a == nil ? "In iCloud · direct internet connection unavailable on this network"
                       : PortMap.udp.mapped != nil ? "In iCloud · reachable from anywhere (router door open)"
                       : "In iCloud · reachable from most networks (router has no automatic port forwarding)")
         } catch {
             setStatus("Couldn't update iCloud: \(error.localizedDescription)")
         }
+    }
+
+    /// Reach from anywhere went off: take this Mac's addresses back out of iCloud.
+    private func unpublish() async {
+        let id = CKRecord.ID(recordName: "mac-\(RemoteServer.macID)", zoneID: CloudIDs.zone)
+        if (try? await db.modifyRecords(saving: [], deleting: [id])) != nil { UserDefaults.standard.set(false, forKey: "cloud.published") }
     }
 
     // MARK: "Your AI needs you" while the iPhone app is closed
@@ -159,13 +215,24 @@ final class CloudPresence: ObservableObject {
 
     // MARK: A phone knocking from the internet
 
+    /// Every 3 s while a phone has been around lately, backing off to once a minute when nobody is.
     private func pollPunch() async {
-        guard RemoteServer.shared.mode != .off else { return }
+        let served = await servePunch()
+        DispatchQueue.main.async {
+            guard self.pollWork != nil, RemoteServer.shared.exposed else { return }
+            if served { self.warmUntil = Date().addingTimeInterval(900) }
+            self.pollDelay = Date() < self.warmUntil ? 3 : min(self.pollDelay * 2, 60)
+            self.schedulePoll(after: self.pollDelay)
+        }
+    }
+
+    private func servePunch() async -> Bool {
+        guard RemoteServer.shared.exposed else { return false }
         let id = CKRecord.ID(recordName: "punch-\(RemoteServer.macID)", zoneID: CloudIDs.zone)
         guard let rec = try? await db.record(for: id), (rec["state"] as? String) == "ask",
               let ph = rec["phoneHost"] as? String, let pp = rec["phonePort"] as? Int,
-              let at = rec["at"] as? Date, -at.timeIntervalSinceNow < 30 else { return }
-        if let last = lastPunch, -last.timeIntervalSinceNow < 1 { return }
+              let at = rec["at"] as? Date, -at.timeIntervalSinceNow < 30 else { return false }
+        if let last = lastPunch, -last.timeIntervalSinceNow < 1 { return false }
         lastPunch = Date()
         // fresh mapping first (the router may have moved us), then open the door toward the phone
         var me = PortMap.udp.mapped
@@ -176,6 +243,7 @@ final class CloudPresence: ObservableObject {
         rec["macPort"] = me?.port ?? (rec["macPort"] as? Int)
         try? await CloudSave.one(rec, in: db)
         RemoteServer.shared.record("iPhone", "Opened a direct internet connection")
+        return true
     }
 
     // MARK: The internet-facing door: QUIC on a fixed port
@@ -183,7 +251,7 @@ final class CloudPresence: ObservableObject {
     /// Ask the home router to forward our ports (UPnP / NAT-PMP through mDNSResponder) and listen for QUIC.
     /// Paired phones learn the addresses on every connection, so this works with or without iCloud.
     func openDoors() {
-        guard RemoteServer.shared.mode != .off else { return }
+        guard RemoteServer.shared.exposed else { return }
         startQUIC()
         PortMap.udp.start(port: CloudIDs.quicPort) { [weak self] mapped in Task { await self?.publish(known: mapped) } }
         // and a TCP door for the same WebSocket the phone uses at home: gets through carrier networks and relays
@@ -192,6 +260,11 @@ final class CloudPresence: ObservableObject {
     }
 
     var quicOpen: Bool { quic != nil }
+
+    func closeQUIC() {
+        quic?.cancel()
+        quic = nil
+    }
 
     fileprivate func startQUIC() {
         guard quic == nil else { return }
@@ -253,6 +326,8 @@ final class TriageFramer: NWProtocolFramerImplementation {
                 return 4
             }
             guard got else { return 4 }
+            // the same 16 MB ceiling the WebSocket has: a stranger can't make us hold more before the handshake
+            if len > 16 << 20 { framer.markFailed(error: .posix(.EMSGSIZE)); return 0 }
             let msg = NWProtocolFramer.Message(definition: Self.definition)
             if !framer.deliverInputNoCopy(length: Int(len), message: msg, isComplete: true) { return 0 }
         }
