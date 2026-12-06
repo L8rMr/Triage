@@ -426,27 +426,12 @@ struct CleanView: View {
 
     @ViewBuilder private var resultCard: some View {
         if let r = result {
-            let size = Fmt.bytes(r.bytes)
-            let (symbol, headline, detail): (String, String, String) = {
-                switch r.state {
-                case .inTrash:
-                    return ("trash", "\(size) is in the Trash.", "Your disk gets it back when the Trash is emptied."
-                            + (r.yours > 0 ? " That includes \(r.yours) of your own file\(r.yours == 1 ? "" : "s")." : ""))
-                case .scheduled(let due):
-                    return ("calendar.badge.clock", "\(size) is in the Trash until \(due.formatted(date: .abbreviated, time: .omitted)).",
-                            "Triage empties just these then, and Undo works until it does. Change this in Settings › Files.")
-                case .emptying:
-                    return ("hourglass", "Emptying \(size) from the Trash…", "Only what this clear moved.")
-                case .emptied(let gone):
-                    return ("checkmark.circle.fill", "\(Fmt.bytes(gone)) is back on your disk.",
-                            "Only what this clear moved was emptied. Anything else in your Trash was left alone.")
-                }
-            }()
+            let info = describe(r)
             HStack(alignment: .top, spacing: 12) {
-                Image(systemName: symbol).font(.system(size: 20)).foregroundStyle(Theme.accent).frame(width: 26)
+                Image(systemName: info.symbol).font(.system(size: 20)).foregroundStyle(Theme.accent).frame(width: 26)
                 VStack(alignment: .leading, spacing: 8) {
-                    Text(headline).font(.ui(size: 15, weight: .semibold))
-                    Text(detail).font(.ui(size: 12)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    Text(info.headline).font(.ui(size: 15, weight: .semibold))
+                    Text(info.detail).font(.ui(size: 12)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                     HStack(spacing: 10) {
                         if r.fresh {
                             Button("Empty Trash now") { emptyNow(r) }.buttonStyle(.borderedProminent).tint(Theme.accent)
@@ -466,6 +451,23 @@ struct CleanView: View {
             .padding(16)
             .glass(12)
             .transition(.move(edge: .top).combined(with: .opacity))
+        }
+    }
+
+    private func describe(_ r: ClearResult) -> (symbol: String, headline: String, detail: String) {
+        let size = Fmt.bytes(r.bytes)
+        switch r.state {
+        case .inTrash:
+            return ("trash", "\(size) is in the Trash.", "Your disk gets it back when the Trash is emptied."
+                    + (r.yours > 0 ? " That includes \(r.yours) of your own file\(r.yours == 1 ? "" : "s")." : ""))
+        case .scheduled(let due):
+            return ("calendar.badge.clock", "\(size) is in the Trash until \(due.formatted(date: .abbreviated, time: .omitted)).",
+                    "Triage empties just these then, and Undo works until it does. Change this in Settings › Files.")
+        case .emptying:
+            return ("hourglass", "Emptying \(size) from the Trash…", "Only what this clear moved.")
+        case .emptied(let gone):
+            return ("checkmark.circle.fill", "\(Fmt.bytes(gone)) is back on your disk.",
+                    "Only what this clear moved was emptied. Anything else in your Trash was left alone.")
         }
     }
 
@@ -508,7 +510,7 @@ struct CleanView: View {
                 let batch = TrashKeeper.remember(moved, bytes: freed)
                 withAnimation(.snappy(duration: 0.25)) {
                     result = ClearResult(batch: batch?.id, moved: moved, bytes: freed, yours: n,
-                                         state: batch?.due.map { .scheduled($0) } ?? .inTrash)
+                                         state: batch?.due.map { ClearResult.State.scheduled($0) } ?? ClearResult.State.inTrash)
                 }
             }
         }
