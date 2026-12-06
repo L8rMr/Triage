@@ -13,15 +13,21 @@ from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.serialization import pkcs12
 
 key_pem, p8, kid, iss, out, pw = sys.argv[1:7]
-import re, textwrap
-# A pasted secret can lose its line breaks or pick up stray text around it: keep only the base64 between the
-# BEGIN/END lines and lay it out again.
-raw = open(key_pem).read()
-m = re.search(r"-----BEGIN ([A-Z ]*PRIVATE KEY)-----(.*?)-----END \1-----", raw, re.S)
-if not m:
-    sys.exit("DEVID_PRIVATE_KEY has no -----BEGIN … PRIVATE KEY----- / -----END … PRIVATE KEY----- block")
-body = "\n".join(textwrap.wrap(re.sub(r"[^A-Za-z0-9+/=]", "", m.group(2)), 64))
-key = serialization.load_pem_private_key(f"-----BEGIN {m.group(1)}-----\n{body}\n-----END {m.group(1)}-----\n".encode(), None)
+import base64, re
+# A pasted secret can lose its line breaks, have its dashes turned into em dashes by a phone keyboard, or pick up
+# stray text: drop the BEGIN/END labels, keep the base64 that starts the key (DER always opens with "MII"), decode it.
+raw = open(key_pem, encoding="utf-8", errors="ignore").read()
+raw = re.sub(r"(BEGIN|END)\s+(RSA\s+)?PRIVATE\s+KEY", " ", raw)
+b64 = re.sub(r"[^A-Za-z0-9+/=]", "", raw)
+at = b64.find("MII")
+if at < 0:
+    sys.exit(f"DEVID_PRIVATE_KEY doesn't look like a private key ({len(b64)} base64 characters, no key start found)")
+b64 = b64[at:].split("=")[0]
+b64 += "=" * (-len(b64) % 4)
+try:
+    key = serialization.load_der_private_key(base64.b64decode(b64), None)
+except Exception as e:
+    sys.exit(f"DEVID_PRIVATE_KEY couldn't be read ({len(b64)} base64 characters): {e}")
 mine = key.public_key().public_numbers()
 
 now = int(time.time())
