@@ -1,13 +1,28 @@
 #!/bin/bash
-# Builds a Release Triage.app, installs it in /Applications, and makes a drag-to-install DMG in ./dist.
-# Builds through Xcode (signed for iCloud, so Triage is reachable from anywhere); falls back to SwiftPM if that fails.
+# Builds Triage for the Mac. Two ways:
+#   ./release.sh            Developer build (Build Triage.command, and the updater on developer copies): a Release
+#                           Triage.app signed with your Xcode identity, installed in /Applications, plus a DMG in ./dist.
+#                           Builds through Xcode (signed for iCloud); falls back to SwiftPM if that fails.
+#   ./release.sh --release  Customer build: Developer ID signed with the hardened runtime, notarized and stapled,
+#                           app and DMG in ./dist. Never installs anything. Each missing credential is skipped with a note.
+# Customer builds read these (all optional):
+#   TRIAGE_VERSION                                    version to stamp (default: Info.plist's)
+#   DEVELOPER_ID_IDENTITY + MAC_PROVISION_PROFILE     sign by hand with this keychain identity ("Developer ID Application: …")
+#                                                     and a Developer ID provisioning profile (iCloud needs one)
+#   ASC_KEY_ID + ASC_ISSUER_ID + ASC_KEY_PATH         App Store Connect API key: Xcode exports with the cloud-managed
+#                                                     Developer ID certificate (what CI uses)
+#   NOTARY_KEY_ID + NOTARY_ISSUER + NOTARY_KEY_PATH   notarytool API key (defaults to the ASC key), or
+#   TRIAGE_NOTARY_PROFILE                             a keychain profile from `xcrun notarytool store-credentials`
+#   SPARKLE_PUBLIC_KEY                                EdDSA public key for updates, when Info.plist's SUPublicEDKey is empty
 set -uo pipefail
 cd "$(dirname "$0")"
 
 NAME="Triage"
 BUNDLE_ID="com.alenlvovich.triage"
+TEAM="5ZC643A2XK"
 VERSION=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" Resources/Info.plist 2>/dev/null || echo "1.0")
 BUILD=$(date +%Y%m%d%H%M)
+MODE="dev"; [ "${1:-}" = "--release" ] || [ -n "${TRIAGE_RELEASE:-}" ] && MODE="release"
 
 echo "▸ Icon…"
 ICONSET="build/AppIcon.iconset"
@@ -19,11 +34,27 @@ for s in 16 32 128 256 512; do
 done
 iconutil -c icns "$ICONSET" -o Mac/Generated/AppIcon.icns
 
+# XcodeGen, pinned to one version and checked against its known SHA-256
+XG_VERSION="2.49.0"
+XG_SHA256="ae5598b33a19ad1e23e775d6648f97375c3529c970905f489358a21055b65e53"
 TOOLS="$HOME/.triage-tools"
-XG="$(command -v xcodegen || echo "$TOOLS/xcodegen/bin/xcodegen")"
-if [ ! -x "$XG" ]; then
-  echo "▸ Getting XcodeGen (one time)…"
-  mkdir -p "$TOOLS" && (cd "$TOOLS" && curl -fsSL -o xcodegen.zip https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip && unzip -oq xcodegen.zip && rm xcodegen.zip)
+XG="$(command -v xcodegen || true)"
+if [ -z "$XG" ]; then
+  XG="$TOOLS/xcodegen-$XG_VERSION/xcodegen/bin/xcodegen"
+  if [ ! -x "$XG" ]; then
+    echo "▸ Getting XcodeGen $XG_VERSION (one time)…"
+    mkdir -p "$TOOLS/xcodegen-$XG_VERSION"
+    ZIP="$TOOLS/xcodegen-$XG_VERSION/xcodegen.zip"
+    curl -fsSL -o "$ZIP" "https://github.com/yonaskolb/XcodeGen/releases/download/$XG_VERSION/xcodegen.zip" || { echo "✗ Couldn't download XcodeGen"; exit 1; }
+    if [ "$(shasum -a 256 "$ZIP" | cut -d' ' -f1)" != "$XG_SHA256" ]; then rm -f "$ZIP"; echo "✗ XcodeGen download didn't match its checksum"; exit 1; fi
+    (cd "$TOOLS/xcodegen-$XG_VERSION" && unzip -oq xcodegen.zip && rm xcodegen.zip)
+  fi
+fi
+
+if [ "$MODE" = "release" ]; then
+  # shellcheck source=/dev/null
+  . "$(pwd)/Mac/release-customer.sh"
+  exit $?
 fi
 
 APP=""

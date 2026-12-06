@@ -31,5 +31,10 @@
     <key>NSAppleEventsUsageDescription</key><string>Triage asks Finder to empty the Trash when you tell it to.</string>
     <key>NSLocalNetworkUsageDescription</key><string>Triage lets your paired iPhone see this Mac's vitals and files over your Wi-Fi.</string>
     <key>NSBonjourServices</key><array><string>_triage._tcp</string></array>
+    <!-- Sparkle (release builds only). SUPublicEDKey is the public half of the EdDSA key that signs each update:
+         run Sparkle's generate_keys once, paste the public key here or set it as the SPARKLE_PUBLIC_KEY repo variable
+         (release.sh fills it in). Keep the private key in the SPARKLE_ED_PRIVATE_KEY secret, never in the repo. -->
+    <key>SUPublicEDKey</key><string></string>
+    <key>SUEnableAutomaticChecks</key><true/>
 </dict>
 </plist>
