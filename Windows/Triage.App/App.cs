@@ -81,6 +81,7 @@ public sealed class TriageApplication : Application
 
     void Boot()
     {
+        if (ShotsDir != null) License.Showcase = true;    // pictures show everything
         InstallHooks();
         Monitor.Shared.Start();
         AppTime.Shared.Start();
@@ -98,6 +99,7 @@ public sealed class TriageApplication : Application
         Hotkeys.Install();
         RemoteServer.Shared.PairingChanged += p => Dispatcher.BeginInvoke(() => ShowPairing(p));
         Theme.Changed += _ => Dispatcher.BeginInvoke(Look.Reload);
+        License.Shared.Changed += () => Dispatcher.BeginInvoke(Look.Reload);   // a key typed here or sent from the phone
         tray = new Tray(this);
         if (!background || !Store.Bool("app.startHidden", true)) ShowMain();
         if (ShotsDir != null) Shots.Run(this, ShotsDir);
@@ -378,7 +380,7 @@ public static class Shots
         w.Width = 1360; w.Height = 860;
         var plan = new System.Collections.Generic.List<(string name, Action act)>();
         void Page(string r) => plan.Add((r.Replace(":", "-"), () => w.Go(r)));
-        foreach (var r in new[] { "home", "heart", "apps", "files", "clean", "utilities", "search", "settings:appearance", "settings:iphone" }) Page(r);
+        foreach (var r in new[] { "home", "heart", "apps", "files", "clean", "utilities", "search", "settings:appearance", "settings:iphone", "settings:license" }) Page(r);
         plan.Add(("files-columns", () => { Store.Set("files.view", "columns"); w.Go(@"place:C:\Windows\System32\drivers"); }));
         foreach (var t in Tools.All.Where(t => t.Id != "clean")) Page("tool:" + t.Id);
         // every theme the app has, Home and Heart (Apple Pro in both its dark and light looks), drawn at 2x for the website

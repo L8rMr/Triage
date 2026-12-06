@@ -41,6 +41,7 @@ public sealed class CleanPage : PageBase
 
     void Toggle(CleanTarget t)
     {
+        if (!t.Safe && t.Id != "trash" && !Picked.Contains(t.Id) && !Pro.Allow("Your call cleanup")) return;
         var s = Picked;
         if (s.Contains(t.Id) && !partPicks.ContainsKey(t.Id)) s.Remove(t.Id); else s.Add(t.Id);
         partPicks.Remove(t.Id);
@@ -50,6 +51,7 @@ public sealed class CleanPage : PageBase
 
     void SetParts(CleanTarget t, HashSet<string> set)
     {
+        if (!t.Safe && set.Count > 0 && !Pro.Allow("Your call cleanup")) return;
         var s = Picked;
         if (set.Count == 0) { s.Remove(t.Id); partPicks.Remove(t.Id); }
         else if (set.Count == t.Parts.Count) { s.Add(t.Id); partPicks.Remove(t.Id); }
@@ -113,6 +115,7 @@ public sealed class CleanPage : PageBase
             Work(Platform.EmptyRecycleBin, () => { Shell.Toast("Recycle Bin emptied"); Refresh(); });
             return;
         }
+        if (!t.Safe && !Pro.Allow("Your call cleanup")) return;
         if (!t.Safe && !Confirm(new() { t })) return;
         ClearMany(new() { t });
     }

@@ -161,6 +161,7 @@ public sealed class AiAlerts
     {
         var msg = Clip(message, 240);
         if (msg.Length == 0) return Fail("Nothing to send: add a message");
+        if (!License.IsUnlocked) return Fail("AI alerts are part of Triage Pro. Open Triage › Settings › License.");
         from = string.IsNullOrWhiteSpace(from) ? null : Clip(from, 40);
         // A tool's own hook fires every time the agent stops for you. Only buzz the phone if you've stepped away.
         if (auto && AiPrefs.AwayMinutes > 0 && IdleSeconds() is double idle && idle < AiPrefs.AwayMinutes * 60)

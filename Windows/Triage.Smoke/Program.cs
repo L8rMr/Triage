@@ -22,6 +22,18 @@ Console.WriteLine($"server: {RemoteServer.Shared.Status} (port {port})");
 
 var failures = 0;
 var phoneID = "SMOKE-PHONE-1";
+
+// 0. license keys: the same bytes the Worker (Tools/license) mints, checked offline with BouncyCastle
+{
+    var fam = LicenseKey.Decode(LicenseVectors.Family.ToLowerInvariant().Replace("-", " "), LicenseVectors.TestPublicKey);
+    Console.WriteLine($"license: {fam}");
+    if (fam is not { Plan: "family", Computers: 10, People: 5, Id: "af7482ecf4887620" } || fam.Issued != new DateTime(2026, 1, 10) || fam.UpdatesUntil != new DateTime(2027, 1, 10))
+    { Console.WriteLine("FAIL: license vector"); failures++; }
+    var tampered = LicenseVectors.Family.Replace("TRIAGE-AEBAUBIC", "TRIAGE-AEBAUBID");
+    if (LicenseKey.Decode(tampered, LicenseVectors.TestPublicKey) != null) { Console.WriteLine("FAIL: tampered key accepted"); failures++; }
+    if (LicenseKey.Decode(LicenseVectors.Family) != null) { Console.WriteLine("FAIL: test key accepted by the shipped public key"); failures++; }
+    if (!License.IsUnlocked || License.Shared.State != License.Kind.Trial) { Console.WriteLine("FAIL: a fresh install isn't in its trial"); failures++; }
+}
 byte[]? secret = null;
 
 async Task<Phone> Connect()
@@ -58,6 +70,18 @@ async Task<Phone> Connect()
     var ready = await p.ReadSealed();
     if (ready?["t"]?.ToString() != "ready") { Console.WriteLine("FAIL: auth not accepted"); return 1; }
     Console.WriteLine("auth: ok");
+    // Triage Pro: the phone learns whether this PC is Pro (a fresh install is in its trial) and can hand it a key
+    var pro = ready?["body"]?["pro"];
+    var hasLicenseOp = (ready?["body"]?["ops"] as JsonArray)?.Any(o => o?.ToString() == "license") == true;
+    Console.WriteLine($"pro in hello: {pro?.ToJsonString() ?? "missing"} · trialDays {ready?["body"]?["trialDays"]} · license op {hasLicenseOp}");
+    if (pro?.GetValue<bool>() != true || !hasLicenseOp) { Console.WriteLine("FAIL: hello doesn't say pro"); failures++; }
+    await p.Call(900, "license", new());
+    var lic = await p.ReadReply(900);
+    if (lic?["ok"]?.GetValue<bool>() != true || lic["data"]?["pro"]?.GetValue<bool>() != true) { Console.WriteLine("FAIL: license op"); failures++; }
+    await p.Call(901, "license", new() { ["key"] = LicenseVectors.Family });   // signed by the test key, not the shipped one
+    var wrong = await p.ReadReply(901);
+    Console.WriteLine($"license from phone, foreign key: {wrong?["error"]}");
+    if (wrong?["ok"]?.GetValue<bool>() != false) { Console.WriteLine("FAIL: a key from another key pair was accepted"); failures++; }
 
     var ops = new (string op, JsonObject args)[]
     {
@@ -175,6 +199,14 @@ if (OperatingSystem.IsWindows())
 
 Console.WriteLine(failures == 0 ? "SMOKE PASSED" : $"SMOKE FAILED ({failures})");
 return failures == 0 ? 0 : 1;
+
+static class LicenseVectors
+{
+    // Made with Tools/license/worker/src/license.js and a throwaway key pair (its private half was discarded):
+    // family plan, smoke@example.com, issued 2026-01-10. Cross-checked with Python's `cryptography`.
+    public const string TestPublicKey = "ZShWQu+93VVuTRuappLnIYEB9uhFU5pzfJO3mvr+d54=";
+    public const string Family = "TRIAGE-AEBAUBIC-4QCFDL3U-QLWPJCDW-EAMVGOEL-57ERW4YJ-RTWUFC2M-GZXCWRMF-WXSABYWP-IV4I6FXF-V4YU2CID-NKTMO72C-ZCX4DBMG-LJQ5RBFZ-BTDTK2TV-TEZG52D7-6IPOUHQA";
+}
 
 sealed class Phone
 {

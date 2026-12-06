@@ -167,6 +167,8 @@ public sealed class Shell : Window
     PageBase PageFor(string r)
     {
         var k = PageKey(r);
+        if (k.StartsWith("pro:")) return new LockedPage(this, k[4..]);
+        if (k.StartsWith("tool:") && Pro.Locks(k[5..]) is { } locked) return new LockedPage(this, locked);
         if (!pages.TryGetValue(k, out var p))
         {
             p = k switch

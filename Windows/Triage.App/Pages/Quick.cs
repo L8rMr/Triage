@@ -45,8 +45,8 @@ public static class Hotkeys
             return IntPtr.Zero;
         });
         actions[1] = QuickSearch.Toggle;
-        actions[2] = TextGrab.Start;
-        actions[3] = ClipPopup.Toggle;
+        actions[2] = () => { if (Pro.Allow("Grab text from the screen")) TextGrab.Start(); };
+        actions[3] = () => { if (Pro.Allow("Clipboard history")) ClipPopup.Toggle(); };
         foreach (var (id, keys, _, mods, vk) in All)
             if (Store.Bool("hotkey." + id, true) && !RegisterHotKey(sink.Handle, id, mods | NOREPEAT, vk)) Failed.Add(keys);
     }

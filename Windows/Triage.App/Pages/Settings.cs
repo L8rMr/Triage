@@ -21,6 +21,7 @@ public sealed class SettingsPage : PageBase
         ("appearance", "Appearance", "paintpalette", 0x5E5CE6), ("general", "General", "gearshape", 0x8E8E93), ("tray", "Tray", "menubar.dock.rectangle", 0x0A84FF),
         ("heart", "Heart & Readings", "heart.fill", 0xFF375F), ("iphone", "iPhone", "iphone", 0x30D158), ("files", "Files", "folder.fill", 0x64D2FF),
         ("shortcuts", "Shortcuts", "keyboard", 0xAC8E68), ("advanced", "Advanced", "wrench.and.screwdriver", 0x48484A),
+        ("license", "License", "checkmark.seal.fill", 0xFF9F0A),
     };
 
     public SettingsPage(Shell s) : base(s)
@@ -56,7 +57,7 @@ public sealed class SettingsPage : PageBase
         var body = tab switch
         {
             "general" => General(), "tray" => TrayTab(), "heart" => HeartTab(), "iphone" => IPhone(), "files" => FilesTab(),
-            "shortcuts" => Shortcuts(), "advanced" => Advanced(), _ => Appearance(),
+            "shortcuts" => Shortcuts(), "advanced" => Advanced(), "license" => LicenseTab(), _ => Appearance(),
         };
         var sc = Ui.Scroll(body);
         Grid.SetColumn(sc, 1);
@@ -104,7 +105,8 @@ public sealed class SettingsPage : PageBase
             var card = Ui.Card(Ui.V(8, swatch, Ui.Row(Ui.T(t.Name, 13, FontWeights.SemiBold), on ? Ui.Icon("checkmark.circle", 14, Look.Accent) : null), Ui.T(t.Era, 11, color: Look.Secondary), Ui.T(t.About, 11, color: Look.Tertiary, wrap: true).Also(x => x.MaxHeight = 44)), 10);
             card.BorderBrush = on ? Look.Accent : Look.Stroke;
             card.BorderThickness = new Thickness(on ? 2 : 1);
-            card.Hand(() => { Theme.ID = t.Id; });
+            if (!License.AllowsTheme(t.Id)) card.Opacity = 0.55;
+            card.Hand(() => { if (License.AllowsTheme(t.Id) || Pro.Allow("Every theme")) Theme.ID = t.Id; });
             return (UIElement)card;
         })));
         var accents = new uint[] { 0, 0x3DDC97, 0x0A84FF, 0xBF5AF2, 0xFF375F, 0xFF9F0A, 0xFFD60A, 0x64D2FF, 0x8E8E93 };
@@ -261,7 +263,7 @@ public sealed class SettingsPage : PageBase
                      : netCategory == null ? "Checking this network…" : (NetworkRepair.Last ?? $"This network is {netCategory}.") + " Triage keeps its firewall rules fixed on its own; this button is only a backup.",
             Ui.Btn(isPublic ? "Fix it" : "Open the ports", LetIn, primary: isPublic, small: true)));
         v.Children.Add(Group("Remote access", rows.ToArray()));
-        v.Children.Add(AiAlertsGroup());
+        v.Children.Add(Pro.IsUnlocked ? AiAlertsGroup() : Pro.Card("AI alerts", compact: true).Also(c => c.Margin = new Thickness(0, 0, 0, 18)));
 
         var devices = r.Devices.Select(d =>
         {
@@ -508,6 +510,45 @@ public sealed class SettingsPage : PageBase
     }
 
     // MARK: Advanced
+
+    // MARK: License
+
+    string? licenseError;
+
+    UIElement LicenseTab()
+    {
+        var l = License.Shared;
+        var v = new StackPanel();
+        v.Children.Add(Header("License", "One price, no subscription, no account. Your key is checked on this PC, offline."));
+        if (l.Info is { } i)
+            v.Children.Add(Group("Triage Pro",
+                Row(i.PlanName, i.Seats, Ui.Icon("checkmark.seal.fill", 18, Look.Good)),
+                Row("Updates", $"Included until {i.UpdatesUntil:MMMM d, yyyy}. After that Triage keeps working as it is.", null),
+                Row("License " + i.Id, $"Issued {i.Issued:MMM d, yyyy}", Ui.Btn("Remove key from this PC", l.Remove, small: true))));
+        else
+        {
+            v.Children.Add(Group("Status", l.State == License.Kind.Trial
+                ? Row($"Pro trial: {l.DaysLeft} day{(l.DaysLeft == 1 ? "" : "s")} left", $"Everything is on until {l.TrialEnds.ToLocalTime():MMMM d}. Then the free parts stay free: Heart, Checkup, Home, Files and safe cleanup.", null)
+                : Row("Free", "Heart, Checkup, the tray pulse, Home, Files and safe cleanup are yours to keep. Pro adds remote control from your iPhone, AI alerts, every tool and theme, and more.", null)));
+            var box = Ui.Field("", "TRIAGE-XXXXXXXX-XXXXXXXX-…", 520);
+            box.FontFamily = Look.Mono;
+            box.TextWrapping = TextWrapping.Wrap;
+            void Take(string text) { licenseError = l.Enter(text); if (licenseError != null) Render(); }   // a good key reloads everything (License.Changed)
+            box.KeyDown += (_, e) => { if (e.Key == System.Windows.Input.Key.Enter) Take(box.Text); };
+            var rows = new List<UIElement>
+            {
+                box,
+                Ui.H(8, Ui.Btn("Enter Key", () => Take(box.Text), primary: true), Ui.Btn("Paste", () => Take(Clipboard.ContainsText() ? Clipboard.GetText() : "")),
+                    Ui.Btn($"Buy Triage Pro — {License.Price}", Pro.Buy)),
+            };
+            if (licenseError != null) rows.Insert(1, Ui.T(licenseError, 12, color: Look.Warn, wrap: true));
+            v.Children.Add(Group("Enter key", rows.ToArray()));
+        }
+        v.Children.Add(Group("Plans and restore",
+            Ui.T($"Pro, {License.Price} once: you, on up to 3 computers (PC or Mac), every phone, 12 months of updates. Family, $59: 5 people, 10 computers.", 12, color: Look.Secondary, wrap: true),
+            Ui.T("Restore on a new PC: paste the key from your receipt email. Bought Pro on your iPhone? Open Triage there › Settings › Triage Pro › Unlock this computer.", 12, color: Look.Secondary, wrap: true)));
+        return v;
+    }
 
     UIElement Advanced()
     {

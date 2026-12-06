@@ -76,7 +76,7 @@ public sealed class Updater
             // the download is always the newest build of main: a different commit means newer (a hand-built copy never updates itself)
             var newer = sha.Length >= 7 && mine != "local" && !sha.StartsWith(mine) && !mine.StartsWith(sha);
             Set(newer && Download != null ? State.Available : State.UpToDate);
-            if (Now == State.Available && auto && Automatic) await Install();
+            if (Now == State.Available && auto && Automatic && (LatestDate is not { } rel || License.Shared.CoversUpdate(rel))) await Install();
         }
         catch (System.Net.Http.HttpRequestException e) when (e.StatusCode == System.Net.HttpStatusCode.NotFound)
         { Set(State.Failed, "A new version is being published right now. Try again in a few minutes."); }

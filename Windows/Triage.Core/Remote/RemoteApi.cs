@@ -38,6 +38,7 @@ public static partial class RemoteApi
         d["mode"] = RemoteServer.Raw(mode);
         d["ops"] = AllOps.Concat(mode == RemoteMode.Full ? WriteOps : Enumerable.Empty<string>()).ToList();
         d["reach"] = Cloud.Reach.Card();
+        License.Stamp(d);
         return d;
     }
 
@@ -48,6 +49,7 @@ public static partial class RemoteApi
         switch (op)
         {
             case "vitals": return Vitals();
+            case "license": return License.Remote(a.Str("key"), s.DeviceName, RemoteServer.Shared.Record);
             case "info": return Info();
             case "apps": return new D { ["apps"] = Monitor.Shared.TopByCPU.Take(60).Select(AppDict).ToList() };
             case "list": return List(a);
@@ -109,6 +111,7 @@ public static partial class RemoteApi
                     ["percent"] = b.Percent, ["charging"] = b.Charging, ["onAC"] = b.OnAC, ["minutesLeft"] = b.MinutesLeft ?? -1,
                     ["cycles"] = b.Cycles ?? -1, ["health"] = b.Health ?? -1,
                 };
+            License.Stamp(d);
             return d;
         });
     }
