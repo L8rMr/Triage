@@ -944,7 +944,7 @@ final class RemoteSession {
         let args = req["args"] as? [String: Any] ?? [:]
 
         if op == "input" {                         // the hot path: no reply, no main thread
-            if server.mode == .full, License.isUnlocked, let ev = args["events"] as? [[String: Any]] {
+            if server.mode == .full, License.reallyUnlocked, let ev = args["events"] as? [[String: Any]] {
                 if RemoteInput.trusted { RemoteInput.handle(ev) } else { RemoteInput.askForAccess() }
             }
             return
@@ -988,13 +988,11 @@ enum RemoteAPI {
         DispatchQueue.main.async {
             // `rename` without a path is an older phone renaming itself (now `renameDevice`)
             let deviceRename = op == "renameDevice" || (op == "rename" && a["path"] == nil)
+            // the free tier is vitals and looking around; control, file actions, tools and AI alerts need Pro (or the
+            // trial) on this Mac. One list (License.freeOps), and a line the phone turns into its locked card.
+            if let no = License.refusal(op, a) { done(.failure(RemoteError(message: no))); return }
             if writeOps.contains(op) && mode != .full && !deviceRename {
                 done(.failure(RemoteError(message: "This Mac only allows viewing. Turn on Full control in Triage › Settings › iPhone.")))
-                return
-            }
-            // the free tier is vitals and looking around: control, changes and AI alerts need Pro (or the trial) on this Mac
-            if !License.isUnlocked && !deviceRename && (writeOps.contains(op) || desktopOps.contains(op) || op == "aiAlerts") {
-                done(.failure(RemoteError(message: "That needs Triage Pro on this Mac. Enter your key or try it in Triage › Settings.")))
                 return
             }
             // View only: your home folder, minus dotfiles and Library, for every op that names a place or answers with paths

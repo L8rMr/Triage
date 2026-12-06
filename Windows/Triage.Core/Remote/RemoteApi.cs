@@ -82,11 +82,11 @@ public static partial class RemoteApi
     {
         // `rename` without a path is an older phone renaming itself (now `renameDevice`)
         var deviceRename = op == "renameDevice" || (op == "rename" && a.Str("path") == null);
+        // the free tier is vitals and looking around; control, file actions, tools and AI alerts need Pro (or the
+        // trial) on this PC. One list (License.FreeOps), and a line the phone turns into its locked card.
+        if (License.Refusal(op, deviceRename) is { } no) throw new RemoteError(no);
         if (WriteOps.Contains(op) && mode != RemoteMode.Full && !deviceRename)
             throw new RemoteError("This PC only allows viewing. Turn on Full control in Triage › Settings › iPhone.");
-        // the free tier is vitals and looking around: control, changes and AI alerts need Pro (or the trial) on this PC
-        if (!License.IsUnlocked && !deviceRename && (WriteOps.Contains(op) || Desktop.Ops.Names.Contains(op) || op == "aiAlerts"))
-            throw new RemoteError("That needs Triage Pro on this PC. Enter your key or try it in Triage › Settings.");
         if (deviceRename)
         {
             // the phone's own name for itself (iOS won't tell apps the real one)

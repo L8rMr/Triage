@@ -153,6 +153,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           if ($env:SIGNED -ne 'yes') { Write-Host "::warning::Not published: TriageSetup.exe isn't signed, and the updater refuses unsigned installers."; exit 0 }
+          # the committed license key was made in a coding session and its private half is gone: Tools/license/keygen.mjs --write
+          if (Select-String -Quiet -SimpleMatch '3DUVa1bhGVGQQF6jtG5r0ydItYrN273E7CaUOZurB/s=' Windows/Triage.Core/Core/License.cs) { Write-Host "::error::The license public key is still the placeholder. Run node Tools/license/keygen.mjs --write before tagging."; exit 1 }
           $tag = $env:GITHUB_REF_NAME
           $hash = (Get-FileHash Windows/Output/TriageSetup.exe -Algorithm SHA256).Hash.ToLowerInvariant()
           # version.json: what the PC's updater reads; it checks the installer against sha256 before running it

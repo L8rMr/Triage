@@ -12,10 +12,11 @@
 // The apps hold only the public key and check keys offline. Nothing ever phones home to check one.
 // Uses WebCrypto only, so the same file runs in a Cloudflare Worker and in Node 20+.
 
-export const PLANS = { pro: 1, family: 2, appstore: 3 };
-export const PLAN_NAMES = { 1: "pro", 2: "family", 3: "appstore" };
+export const PLANS = { pro: 1, family: 2, appstore: 3, test: 4 };
+export const PLAN_NAMES = { 1: "pro", 2: "family", 3: "appstore", 4: "test" };
 /// Seats per plan: one person and up to 3 computers; Family is 5 people and 10 computers. Phones are unlimited.
-export const SEATS = { pro: [3, 1], family: [10, 5], appstore: [3, 1] };
+/// test: a sandbox (TestFlight) purchase on a staging Worker; the apps only honor it until its updates-until date.
+export const SEATS = { pro: [3, 1], family: [10, 5], appstore: [3, 1], test: [3, 1] };
 export const EPOCH = Date.UTC(2024, 0, 1);
 const DAY = 86400000;
 const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";

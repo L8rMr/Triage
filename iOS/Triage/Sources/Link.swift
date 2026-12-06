@@ -167,7 +167,7 @@ final class MacLink: ObservableObject {
     }
     /// What the computer can do (from its hello). Empty means an older Mac that didn't say: assume everything.
     @Published private(set) var ops: Set<String> = []
-    /// The computer is Triage Pro (licensed or in its trial), so this phone is too. Older computers don't say: Pro.
+    /// The computer is Triage Pro (licensed or in its trial), so this phone is too. Older computers don't say: not Pro.
     @Published private(set) var pro = false
     var isPC: Bool { platform == "windows" }
     func supports(_ op: String) -> Bool { ops.isEmpty || ops.contains(op) }
@@ -794,6 +794,7 @@ final class MacLink: ObservableObject {
                 self.ops = ops
                 self.pro = pro
                 Pro.shared.computersChanged()
+                if !pro { Pro.shared.carryKey(to: self) }     // bought Pro on this phone: the computer gets the key too
                 if let name { Computers.note(name, os: os) }
                 if let theme { self.macTheme = theme; if self.foreground { ThemeModel.shared.macThemeID = theme } }
                 self.info = info
@@ -813,6 +814,10 @@ final class MacLink: ObservableObject {
             let r: Result<[String: Any], LinkError> = (o["ok"] as? Bool == true)
                 ? .success(o["data"] as? [String: Any] ?? [:])
                 : .failure(LinkError(o["error"] as? String ?? "Something went wrong"))
+            // the computer checks Pro itself: its "Part of Triage Pro: Remote screen. …" opens the locked card here
+            if case .failure(let e) = r, let f = Pro.feature(fromRefusal: e.message) {
+                DispatchQueue.main.async { Pro.shared.asking = ProAsk(feature: f) }
+            }
             DispatchQueue.main.async { done(r) }
         case "vitals":
             if let v: Vitals = decode(o["body"] ?? [:]) { DispatchQueue.main.async { self.vitals = v } }

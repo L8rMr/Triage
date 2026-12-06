@@ -325,7 +325,7 @@ public sealed class Session
 
         if (op == "input")                    // the hot path: no reply
         {
-            if (server.Mode == RemoteMode.Full && License.IsUnlocked && args.Arr("events") is JsonArray ev) Desktop.Input.Handle(ev);
+            if (server.Mode == RemoteMode.Full && License.RemoteUnlocked && args.Arr("events") is JsonArray ev) Desktop.Input.Handle(ev);
             return;
         }
         if (op == "subscribe")

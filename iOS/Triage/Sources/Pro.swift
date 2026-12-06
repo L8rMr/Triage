@@ -56,6 +56,15 @@ final class Pro: ObservableObject {
 
     func computersChanged() { objectWillChange.send() }
 
+    /// "Part of Triage Pro: Remote screen. Unlock it on …" → "Remote screen". The computer refuses Pro requests
+    /// itself when it isn't Pro; the phone turns that into its calm locked card instead of an error.
+    static func feature(fromRefusal m: String) -> String? {
+        guard m.hasPrefix("Part of Triage Pro") else { return nil }
+        let rest = m.dropFirst("Part of Triage Pro".count).drop { $0 == ":" || $0 == " " }
+        let f = rest.prefix { $0 != "." }
+        return f.isEmpty ? "Triage Pro" : String(f)
+    }
+
     func start() {
         guard updates == nil else { return }
         updates = Task.detached { [weak self] in
@@ -122,13 +131,20 @@ final class Pro: ObservableObject {
         await MainActor.run { key = k; UserDefaults.standard.set(k, forKey: "pro.key") }
     }
 
+    /// The computer checks Pro for remote requests itself, so a key bought here goes along to each computer this phone
+    /// connects to (one person, up to 3 computers). Quietly; once per connection.
+    func carryKey(to link: MacLink) {
+        guard key != nil, link.supports("license") else { return }
+        Task { await unlock(link, quiet: true) }
+    }
+
     /// Hand the key to a computer over the link: it checks it offline, like a key typed there.
-    func unlock(_ link: MacLink) async {
+    func unlock(_ link: MacLink, quiet: Bool = false) async {
         guard let key else { return }
         do {
             _ = try await link.call("license", ["key": key])
             await say("\(link.macName) is Triage Pro now")
-        } catch { await say(error.localizedDescription) }
+        } catch { if !quiet { await say(error.localizedDescription) } }
     }
 
     private func say(_ s: String) async {

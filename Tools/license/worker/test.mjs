@@ -1,6 +1,8 @@
 // node test.mjs — the Worker end to end with a throwaway key pair, Paddle's signature scheme and fake email/Apple.
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import worker, { paddleSignatureOK, jwsPayload } from "./src/index.js";
+import { trust, APPLE_ROOT_G3 } from "./src/appstore.js";
 import { generate, importPublic, verify } from "./src/license.js";
 
 const { privateKey, publicKey } = await generate();
@@ -57,23 +59,44 @@ const fd = await verify(await importPublic(publicKey), sent[2].text.match(/TRIAG
 assert.equal(fd.plan, "family"); assert.equal(fd.people, 5); assert.equal(fd.computers, 10);
 console.log("family ok:", JSON.stringify(fd));
 
-// App Store exchange: not configured → 503; configured → a key from Apple's answer
-const jws = `x.${Buffer.from(JSON.stringify({ transactionId: "2000" })).toString("base64url")}.y`;
-r = await worker.fetch(new Request("https://x/api/license/appstore", { method: "POST", body: JSON.stringify({ jws }) }), env);
-assert.equal(r.status, 503);
-const { privateKey: ecPem } = await (async () => {
-  const k = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign"]);
-  const der = Buffer.from(await crypto.subtle.exportKey("pkcs8", k.privateKey)).toString("base64");
-  return { privateKey: `-----BEGIN PRIVATE KEY-----\n${der}\n-----END PRIVATE KEY-----` };
-})();
-const env2 = { ...env, APPSTORE_PRIVATE_KEY: ecPem, APPSTORE_KEY_ID: "K", APPSTORE_ISSUER_ID: "I" };
-r = await worker.fetch(new Request("https://x/api/license/appstore", { method: "POST", body: JSON.stringify({ jws }) }), env2);
-const a = await r.json();
+// App Store exchange: only Apple-signed transactions; sandbox never mints a real key
+const fx = JSON.parse(readFileSync(new URL("./test/appstore-fixtures.json", import.meta.url)));
+trust.root = fx.root;                       // the fixtures' stand-in for Apple Root CA - G3
+const ask = (jws, e = env) => worker.fetch(new Request("https://x/api/license/appstore", { method: "POST", body: JSON.stringify({ jws }) }), e);
+r = await ask(fx.production);
+let a = await r.json();
 assert.equal(r.status, 200, JSON.stringify(a));
 const ad = await verify(await importPublic(publicKey), a.key);
-assert.equal(ad.plan, "appstore"); assert.equal(ad.issued, "2026-12-01");
+assert.equal(ad.plan, "appstore"); assert.equal(ad.issued, "2025-12-01");
 console.log("app store ok:", JSON.stringify(ad));
-assert.equal(jwsPayload(jws).transactionId, "2000");
+// a forged transaction: right fields, no Apple signature
+const forged = `${fx.production.split(".")[0]}.${Buffer.from(JSON.stringify({ ...jwsPayload(fx.production), originalTransactionId: "42" })).toString("base64url")}.${fx.production.split(".")[2]}`;
+assert.equal((await ask(forged)).status, 400, "forged payload refused");
+assert.equal((await ask(`x.${Buffer.from(JSON.stringify({ transactionId: "20001" })).toString("base64url")}.y`)).status, 400, "bare transaction id refused");
+assert.equal((await ask(fx.rogue)).status, 400, "a developer cert chaining to the root refused");
+// sandbox: off by default; on a staging Worker, a 14-day test key
+r = await ask(fx.sandbox);
+assert.equal(r.status, 403, "sandbox mints nothing by default");
+r = await ask(fx.sandbox, { ...env, APPSTORE_ALLOW_SANDBOX: "true" });
+a = await r.json();
+const sd = await verify(await importPublic(publicKey), a.key);
+assert.equal(sd.plan, "test"); assert.equal(sd.updatesUntil, "2025-12-15");
+console.log("sandbox → test key:", JSON.stringify(sd));
+trust.root = APPLE_ROOT_G3;
+assert.equal((await ask(fx.production)).status, 400, "the real pinned root rejects the test chain");
+
+// Paddle: a malformed timestamp doesn't skip the age check; an odd plan name still mints and emails
+const fakeTs = async (ts) => {
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const mac = Buffer.from(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(`${ts}:${event}`))).toString("hex");
+  return `ts=${ts};h1=${mac}`;
+};
+assert.equal(await paddleSignatureOK(await fakeTs("x"), event, secret), false, "ts=x refused");
+const odd = event.replace('{ "id": "pri_pro" }', "").replace('"price":{"id":"pri_pro"}', '"price":{"id":"pri_x","custom_data":{"plan":"Weird"}}').replace("txn_1", "txn_3");
+const before = sent.length;
+r = await worker.fetch(new Request("https://x/api/license/paddle", { method: "POST", body: odd, headers: { "Paddle-Signature": await signed(odd) } }), env);
+assert.equal(r.status, 200, "an unknown plan name still mints");
+assert.equal(sent.length, before + 1);
 
 globalThis.fetch = realFetch;
 console.log("all good");
