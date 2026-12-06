@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta name="robots" content="noindex, nofollow">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>How Triage connects · Triage</title>
+<meta name="description" content="How Triage pairs, encrypts and reaches your computer: no account, no Triage server, with links to the code.">
+<link rel="icon" href="../favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="../favicon-32.png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="stylesheet" href="../css/base.css?v=1">
+<link rel="stylesheet" href="../css/parts.css?v=1">
+</head>
+<body>
+<nav class="nav" aria-label="Main">
+  <div class="wrap">
+    <a class="brand" href="../"><img src="../img/icon.png" alt="">Triage</a>
+    <div class="links"><a href="../security/" aria-current="page">Security</a><a href="../privacy/">Privacy</a><a href="../press/">Press</a><a href="../#pricing">Pricing</a></div>
+    <a class="btn pri" href="../#get">Get Triage</a>
+  </div>
+</nav>
+<main id="page">
+<article class="doc">
+  <div class="wrap">
+    <div class="kick">SECURITY</div>
+    <h1>How Triage connects.</h1>
+    <p class="lede">No account. No Triage server. Your phone talks to your computer directly, encrypted end to end. Here is every step, in plain words, with links to the code that does it.</p>
+    <p class="meta">Applies to Triage for Mac, Windows and iPhone · Last checked against the code December 2026</p>
+
+    <h2 class="ul">The short version</h2>
+    <ul>
+      <li>Phone access is <b>off</b> until you turn it on, and you choose <b>View only</b> or <b>Full control</b>.</li>
+      <li>A phone pairs only after someone at the computer clicks <b>Allow</b>, then scans a QR code or types a 6-digit code.</li>
+      <li>Every connection gets its own key. Wrong codes lock pairing.</li>
+      <li><b>Reach from anywhere</b> is a separate switch, off on new installs. Until you turn it on, the computer only answers your home network.</li>
+      <li>Screens, files and keystrokes go to your paired phone and nowhere else.</li>
+    </ul>
+
+    <h2 class="ul">Step by step</h2>
+    <ol class="steps">
+      <li><b>You decide what a phone may do.</b>
+        <p>Settings › iPhone › <i>Your iPhone can</i>: <b>Off</b> (Triage isn't listening), <b>View only</b> (vitals, apps, and your home folder without Library or hidden files), or <b>Full control</b> (also quit apps, move files to the Trash, and use the screen). Every action a phone takes is written to the Activity list on the computer.</p></li>
+      <li><b>Pairing happens on your Wi-Fi, with you watching.</b>
+        <p>Open Triage on the phone. The computer shows "<i>Sam's iPhone</i> wants to connect" and waits. Nothing happens until you click <b>Allow</b> ("Only allow a phone you're holding right now"). Then it shows a QR code and a 6-digit code. Scanning proves the phone with a one-time 128-bit token; typing proves it with the code. One phone pairs at a time.</p></li>
+      <li><b>Wrong codes lock the door.</b>
+        <p>5 wrong codes pause pairing for 10 minutes. 20 turn pairing off until you turn it back on in Settings. Phones you've already paired keep working. Separately, each internet address gets 12 connection attempts a minute (30 on your home network); past that it's ignored.</p></li>
+      <li><b>Every connection gets a fresh key.</b>
+        <p>Phone and computer agree on a new key each time (P-256 key exchange, HKDF-SHA256 mixed with the secret from pairing), and every message is sealed with ChaCha20-Poly1305. A recording of one session is no use for the next.</p></li>
+      <li><b>Away from home is opt-in.</b>
+        <p><b>Reach this Mac from anywhere</b> (or this PC) is off on new installs. Computers that already had a paired phone before this setting existed keep it on when they update. Turn it on and Triage:</p>
+        <ul>
+          <li>asks your router to forward ports 52385 (QUIC) and 52386 (TCP with TLS, for networks that mangle UDP), using UPnP or NAT-PMP;</li>
+          <li>asks public STUN servers (Google and Cloudflare) for your internet address;</li>
+          <li>keeps a small record in <i>your</i> private iCloud: the computer's name, its addresses and ports, and a secret that proves the phone is on the same iCloud account. On Windows, you sign in to iCloud in Settings › iPhone for this.</li>
+        </ul>
+        <p>Turn it off, or turn phone access off, and the router doors close and the record stops being updated. Before you leave the house, Settings › iPhone › <i>Ready for away?</i> checks three things: reachable from outside, Screen Recording, Accessibility.</p></li>
+      <li><b>How far it reaches.</b>
+        <p>From home Wi-Fi or cellular, on most networks. Some office and carrier networks block direct connections. When that happens, Triage tells you instead of pretending.</p></li>
+      <li><b>AI alerts take the shortest way.</b>
+        <p><code>triage notify</code> hands its message to Triage over a socket only your user account can open. If the phone app is open, the alert goes over the encrypted connection. If it's closed, the computer leaves a tiny record (who's asking, which computer, the one-line message) in an alerts area of your private iCloud, so Apple's push wakes the phone. The phone deletes it when it arrives; the computer deletes it after a few minutes either way.</p></li>
+      <li><b>Lost a phone?</b>
+        <p>Settings › iPhone › Paired iPhones › <b>Forget</b>. It can't connect again without pairing from scratch, at the computer, with you clicking Allow.</p></li>
+    </ol>
+
+    <h2 class="ul">What leaves your computer</h2>
+    <table>
+      <thead><tr><th>What</th><th>Where to</th><th>When</th></tr></thead>
+      <tbody>
+        <tr><td>Screen, files, keystrokes, vitals</td><td>Your paired phone, encrypted</td><td>Only while it's connected</td></tr>
+        <tr><td>The computer's name, addresses, ports</td><td>Your private iCloud</td><td>Only with Reach from anywhere on</td></tr>
+        <tr><td>An address lookup</td><td>STUN servers at Google and Cloudflare</td><td>Only with Reach from anywhere on</td></tr>
+        <tr><td>A one-line AI alert</td><td>Your private iCloud</td><td>When the phone app is closed</td></tr>
+        <tr><td>"Which currencies?"</td><td>open.er-api.com</td><td>When you convert money in search</td></tr>
+        <tr><td>"Is there an update?"</td><td>GitHub</td><td>Update checks</td></tr>
+        <tr><td>A speed test</td><td>Cloudflare</td><td>When you run one</td></tr>
+      </tbody>
+    </table>
+    <p>That's the whole list. No analytics, no crash reporters, no tracking. Your license key is checked on the computer, offline. More in the <a href="../privacy/">privacy policy</a>.</p>
+
+    <h2 class="ul">Read the code</h2>
+    <p>Don't take our word for it. The source is public:</p>
+    <ul>
+      <li><a href="https://github.com/L8rMr/Triage/blob/main/Sources/Triage/RemoteServer.swift">RemoteServer.swift</a>: pairing, lockouts, encryption, View only and Full control (Mac)</li>
+      <li><a href="https://github.com/L8rMr/Triage/blob/main/Sources/Triage/Cloud.swift">Cloud.swift</a>: the iCloud record, STUN and the router doors (Mac)</li>
+      <li><a href="https://github.com/L8rMr/Triage/blob/main/Sources/Triage/AIAlerts.swift">AIAlerts.swift</a>: <code>triage notify</code> and how alerts travel (Mac)</li>
+      <li><a href="https://github.com/L8rMr/Triage/blob/main/Windows/Triage.Core/Remote/RemoteServer.cs">RemoteServer.cs</a>: the same on Windows</li>
+    </ul>
+    <div class="callout"><p><b>Found a problem?</b> Please tell us privately first: <span data-mail="privacy">the security contact address is being set up</span>. We'll answer, fix it, and credit you if you like.</p></div>
+  </div>
+</article>
+</main>
+<footer><div class="wrap"><a class="brand" href="../"><img src="../img/icon.png" alt="">Triage</a><span>Nothing needs you right now.</span><nav class="flinks" aria-label="Footer"><a href="../security/">Security</a><a href="../privacy/">Privacy</a><a href="../press/">Press</a><a href="https://github.com/L8rMr/Triage/releases">Changelog</a><a href="https://github.com/L8rMr/Triage">GitHub</a></nav></div></footer>
+<script src="../config.js?v=1"></script>
+<script src="../site.js?v=1"></script>
+</body>
+</html>

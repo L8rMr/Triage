@@ -1,0 +1,52 @@
+/* Triage site: download buttons, the sign-up, and contact addresses, all fed from config.js. No third-party scripts. */
+(function () {
+  const set = v => typeof v === 'string' && v.trim() !== '' && !/[<>]/.test(v);
+  const URLS = { mac: MAC_DMG_URL, win: WIN_SETUP_URL, ios: TESTFLIGHT_URL };
+
+  // downloads: a real link once its constant is set; until then a calm "Available December 15" that points at the sign-up
+  document.querySelectorAll('[data-dl]').forEach(a => {
+    const url = URLS[a.dataset.dl];
+    const note = a.querySelector('.dlnote');
+    if (set(url)) { a.href = url; a.removeAttribute('aria-disabled'); if (note) note.remove(); return; }
+    a.setAttribute('aria-disabled', 'true');
+    a.removeAttribute('href'); a.setAttribute('role', 'link'); a.tabIndex = 0;
+    if (note) note.textContent = 'Available ' + LAUNCH_DAY;
+    const label = a.getAttribute('aria-label') || '';
+    if (label && !/available/i.test(label)) a.setAttribute('aria-label', label + ', available ' + LAUNCH_DAY);
+    const go = e => { e.preventDefault(); const f = document.querySelector('.signup input[type=email]'); if (f) { f.scrollIntoView({ block: 'center' }); f.focus({ preventScroll: true }); } };
+    a.addEventListener('click', go);
+    a.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') go(e); });
+  });
+  // the whole download row says so once, too
+  const anyLive = Object.values(URLS).some(set);
+  document.querySelectorAll('[data-when-live]').forEach(el => { el.hidden = !anyLive; });
+  document.querySelectorAll('[data-until-live]').forEach(el => { el.hidden = anyLive; });
+
+  // contact addresses
+  const MAIL = { privacy: PRIVACY_EMAIL, press: PRESS_EMAIL };
+  document.querySelectorAll('[data-mail]').forEach(el => {
+    const m = MAIL[el.dataset.mail];
+    if (set(m)) { const a = document.createElement('a'); a.href = 'mailto:' + m; a.textContent = m; el.replaceChildren(a); }
+  });
+
+  // sign-up: POST {email} to the waitlist, answer in place
+  document.querySelectorAll('form.signup').forEach(form => {
+    const input = form.querySelector('input[type=email]'), btn = form.querySelector('button'), msg = form.querySelector('.smsg');
+    const say = (t, cls) => { msg.textContent = t; msg.className = 'smsg' + (cls ? ' ' + cls : ''); };
+    form.addEventListener('submit', async e => {
+      e.preventDefault();
+      const email = input.value.trim();
+      if (!input.checkValidity() || !email) { say('That address doesn’t look right. Check it and try again.', 'err'); input.focus(); return; }
+      if (!set(WAITLIST_URL)) { say('The list opens in a few days. Nothing was sent.', 'err'); return; }
+      btn.disabled = true; say('Sending…');
+      try {
+        const r = await fetch(WAITLIST_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email }) });
+        if (!r.ok) throw new Error(String(r.status));
+        form.classList.add('done');
+        say('You’re on the list. One email on ' + LAUNCH_DAY + ', then quiet.', 'ok');
+      } catch (err) {
+        say('Couldn’t reach the list just now. Try again in a minute.', 'err');
+      } finally { btn.disabled = false; }
+    });
+  });
+})();
