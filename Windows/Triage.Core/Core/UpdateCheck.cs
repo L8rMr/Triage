@@ -1,0 +1,143 @@
+using System.Runtime.InteropServices;
+using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
+using System.Text.Json.Nodes;
+
+namespace Triage;
+
+/// One published Windows release, as version.json on the GitHub release describes it.
+public sealed record UpdateInfo(Version Version, string Sha, DateTime? Date, string? Note, string Url, string Sha256);
+
+/// Everything the updater checks before it lets Windows run an installer as administrator:
+/// the download comes from this repo's releases, matches the SHA-256 published with it,
+/// carries a valid Authenticode signature, and that signature is Triage's publisher's.
+public static class UpdateCheck
+{
+    public const string Repo = "L8rMr/Triage";
+    /// The newest non-prerelease release's version.json (a plain download, so GitHub's API rate limit never applies).
+    public const string Feed = "https://github.com/" + Repo + "/releases/latest/download/version.json";
+    public const string DownloadPrefix = "https://github.com/" + Repo + "/releases/download/";
+
+    /// Who signs TriageSetup.exe: the certificate's name. Azure Trusted Signing renews its certificate every few
+    /// days, so the name is what stays the same. Change it if the certificate is issued to a company name.
+    public const string SignerName = "Alen Lvovich";
+    /// Certificates from a PFX (WIN_CERT_PFX_BASE64) can be pinned by thumbprint instead. Upper-case hex, no spaces.
+    public static readonly string[] SignerThumbprints = Array.Empty<string>();
+
+    /// Reads version.json; null when anything is missing or points somewhere it shouldn't.
+    public static UpdateInfo? Parse(string json)
+    {
+        try
+        {
+            if (JsonNode.Parse(json) is not JsonObject o) return null;
+            var v = o["version"]?.GetValue<string>()?.Trim().TrimStart('v');
+            var url = o["url"]?.GetValue<string>()?.Trim();
+            var hash = o["sha256"]?.GetValue<string>()?.Trim().ToLowerInvariant();
+            if (v == null || !Version.TryParse(v, out var version)) return null;
+            if (url == null || !url.StartsWith(DownloadPrefix, StringComparison.OrdinalIgnoreCase) || !url.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) || url.Contains("..")) return null;
+            if (hash == null || hash.Length != 64 || !hash.All(Uri.IsHexDigit)) return null;
+            DateTime? date = DateTime.TryParse(o["date"]?.GetValue<string>(), out var d) ? d.ToLocalTime() : null;
+            return new UpdateInfo(Norm(version), o["sha"]?.GetValue<string>() ?? "", date, o["note"]?.GetValue<string>(), url, hash);
+        }
+        catch { return null; }
+    }
+
+    static Version Norm(Version v) => new(v.Major, v.Minor, Math.Max(v.Build, 0));
+
+    public static bool IsNewer(UpdateInfo u, Version mine) => u.Version > Norm(mine);
+
+    public static string Sha256(Stream s) => Convert.ToHexString(SHA256.HashData(s)).ToLowerInvariant();
+
+    /// Null when the installer at `file` may run; otherwise the plain reason it may not.
+    /// Hold `file` open with FileShare.Read while checking and starting it, so it can't change in between.
+    public static string? Refuse(string file, Stream held, UpdateInfo u)
+    {
+        held.Position = 0;
+        if (Sha256(held) != u.Sha256)
+            return "The download didn't match the published version, so Triage didn't install it. Try again later.";
+        if (!OperatingSystem.IsWindows()) return "Updates install on Windows only.";
+        if (!SignatureTrusted(file))
+            return "The update isn't signed, or Windows doesn't trust its signature, so Triage didn't install it.";
+        if (!FromPublisher(file))
+            return "The update is signed by someone other than Triage's publisher, so Triage didn't install it.";
+        return null;
+    }
+
+    /// Whether the signer is Triage's publisher (by thumbprint, or by the certificate's name).
+    public static bool FromPublisher(string file)
+    {
+        try
+        {
+            using var cert = new X509Certificate2(X509Certificate.CreateFromSignedFile(file));
+            if (SignerThumbprints.Contains(cert.Thumbprint, StringComparer.OrdinalIgnoreCase)) return true;
+            return string.Equals(cert.GetNameInfo(X509NameType.SimpleName, false), SignerName, StringComparison.Ordinal);
+        }
+        catch { return false; }
+    }
+
+    // MARK: WinVerifyTrust (Authenticode: signature intact, chain trusted, not revoked)
+
+    static readonly Guid GenericVerifyV2 = new("00AAC56B-CD44-11d0-8CC2-00C04FC295EE");
+
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    struct WinTrustFileInfo
+    {
+        public uint cbStruct;
+        [MarshalAs(UnmanagedType.LPWStr)] public string pcwszFilePath;
+        public IntPtr hFile;
+        public IntPtr pgKnownSubject;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    struct TrustData
+    {
+        public uint cbStruct;
+        public IntPtr pPolicyCallbackData;
+        public IntPtr pSIPClientData;
+        public uint dwUIChoice;
+        public uint fdwRevocationChecks;
+        public uint dwUnionChoice;
+        public IntPtr pFile;
+        public uint dwStateAction;
+        public IntPtr hWVTStateData;
+        public IntPtr pwszURLReference;
+        public uint dwProvFlags;
+        public uint dwUIContext;
+        public IntPtr pSignatureSettings;
+    }
+
+    [DllImport("wintrust.dll", ExactSpelling = true, SetLastError = false, CharSet = CharSet.Unicode)]
+    static extern int WinVerifyTrust(IntPtr hwnd, ref Guid action, ref TrustData data);
+
+    public static bool SignatureTrusted(string file)
+    {
+        if (!OperatingSystem.IsWindows()) return false;
+        var info = new WinTrustFileInfo { cbStruct = (uint)Marshal.SizeOf<WinTrustFileInfo>(), pcwszFilePath = file };
+        var pInfo = Marshal.AllocHGlobal(Marshal.SizeOf<WinTrustFileInfo>());
+        try
+        {
+            Marshal.StructureToPtr(info, pInfo, false);
+            var data = new TrustData
+            {
+                cbStruct = (uint)Marshal.SizeOf<TrustData>(),
+                dwUIChoice = 2,              // WTD_UI_NONE
+                fdwRevocationChecks = 1,     // WTD_REVOKE_WHOLECHAIN
+                dwUnionChoice = 1,           // WTD_CHOICE_FILE
+                pFile = pInfo,
+                dwStateAction = 1,           // WTD_STATEACTION_VERIFY
+                dwProvFlags = 0x80,          // WTD_REVOCATION_CHECK_CHAIN_EXCLUDE_ROOT
+            };
+            var action = GenericVerifyV2;
+            var result = WinVerifyTrust(new IntPtr(-1), ref action, ref data);
+            data.dwStateAction = 2;          // WTD_STATEACTION_CLOSE
+            WinVerifyTrust(new IntPtr(-1), ref action, ref data);
+            return result == 0;
+        }
+        catch { return false; }
+        finally
+        {
+            Marshal.DestroyStructure<WinTrustFileInfo>(pInfo);
+            Marshal.FreeHGlobal(pInfo);
+        }
+    }
+}

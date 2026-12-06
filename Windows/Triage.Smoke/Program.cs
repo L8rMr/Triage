@@ -173,6 +173,37 @@ if (OperatingSystem.IsWindows())
     Console.WriteLine($"dpapi: {(Secrets.Get("smoke") is { Length: 3 } ? "ok" : "FAIL")}");
 }
 
+// 5. the updater refuses anything it can't vouch for
+{
+    var good = "{\"version\":\"1.2.0\",\"sha\":\"abc1234def\",\"url\":\"https://github.com/L8rMr/Triage/releases/download/v1.2.0/TriageSetup.exe\",\"sha256\":\"" + new string('a', 64) + "\"}";
+    var info = UpdateCheck.Parse(good);
+    void Check(bool ok, string what) { Console.WriteLine($"update: {what} {(ok ? "ok" : "FAIL")}"); if (!ok) failures++; }
+    Check(info != null && info.Version == new Version(1, 2, 0), "reads version.json");
+    Check(info != null && UpdateCheck.IsNewer(info, new Version(1, 1, 9, 0)) && !UpdateCheck.IsNewer(info, new Version(1, 2, 0, 0)), "compares versions");
+    Check(UpdateCheck.Parse(good.Replace("github.com/L8rMr/Triage/releases/download", "example.com/x")) == null, "refuses a download from elsewhere");
+    Check(UpdateCheck.Parse(good.Replace(new string('a', 64), "abc")) == null, "refuses a missing hash");
+    var tmp = Path.Combine(home, "TriageSetup-test.exe");
+    File.WriteAllBytes(tmp, Encoding.UTF8.GetBytes("not an installer"));
+    using (var held = new FileStream(tmp, FileMode.Open, FileAccess.Read, FileShare.Read))
+    {
+        Check(UpdateCheck.Refuse(tmp, held, info!) is string r1 && r1.Contains("didn't match"), "refuses a wrong hash");
+        held.Position = 0;
+        var right = info! with { Sha256 = UpdateCheck.Sha256(held) };
+        if (OperatingSystem.IsWindows())
+            Check(UpdateCheck.Refuse(tmp, held, right) is string r2 && r2.Contains("isn't signed"), "refuses an unsigned file");
+    }
+    if (OperatingSystem.IsWindows())
+    {
+        // a Microsoft-signed system file: trusted by Windows, but not Triage's publisher
+        var sysFile = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "System32", "WindowsPowerShell", "v1.0", "powershell.exe");
+        if (File.Exists(sysFile))
+        {
+            Console.WriteLine($"update: system file signature trusted={UpdateCheck.SignatureTrusted(sysFile)} publisher={UpdateCheck.FromPublisher(sysFile)}");
+            if (UpdateCheck.FromPublisher(sysFile)) { Console.WriteLine("update: accepted a stranger's signature FAIL"); failures++; }
+        }
+    }
+}
+
 Console.WriteLine(failures == 0 ? "SMOKE PASSED" : $"SMOKE FAILED ({failures})");
 return failures == 0 ? 0 : 1;
 

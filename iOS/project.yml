@@ -17,6 +17,8 @@ targets:
     platform: iOS
     sources:
       - path: Triage
+      - path: PrivacyInfo.xcprivacy
+        buildPhase: resources
     settings:
       base:
         PRODUCT_NAME: Triage
@@ -37,6 +39,8 @@ targets:
       - path: TriageWidgets
       - path: Triage/Sources/Theme.swift
       - path: Triage/Sources/WidgetSnap.swift
+      - path: PrivacyInfo.xcprivacy
+        buildPhase: resources
     settings:
       base:
         PRODUCT_NAME: TriageWidgets
@@ -50,6 +54,8 @@ targets:
     platform: iOS
     sources:
       - path: TriageNotify
+      - path: PrivacyInfo.xcprivacy
+        buildPhase: resources
     settings:
       base:
         PRODUCT_NAME: TriageNotify
