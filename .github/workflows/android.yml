@@ -48,6 +48,7 @@ jobs:
           name: android-reports
           path: |
             Android/app/build/reports/
+            Android/app/build/intermediates/lint_intermediate_text_report/
             Android/app/build/test-results/
       - name: Keep it with the run
         uses: actions/upload-artifact@v4

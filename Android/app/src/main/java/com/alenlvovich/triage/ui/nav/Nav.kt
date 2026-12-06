@@ -71,6 +71,7 @@ import com.alenlvovich.triage.feature.settings.SettingsScreen
 import com.alenlvovich.triage.feature.tools.ToolsScreen
 import com.alenlvovich.triage.feature.widgets.WidgetsScreen
 import com.alenlvovich.triage.ui.components.FeaturePlaceholder
+import com.alenlvovich.triage.ui.components.pulseColor
 import com.alenlvovich.triage.ui.theme.Triage
 
 /** The iPhone's panes (Pane in TriageApp.swift). The tab bar holds five; Heart lives on Home, How to in Settings. */
@@ -167,6 +168,29 @@ fun MainShell(link: MacLink, onPairAnother: () -> Unit) {
     }
 }
 
+/** One connected computer in the switcher, with its live heart rate. */
+@Composable
+private fun LiveRow(l: MacLink, on: Boolean, onClick: () -> Unit) {
+    val p = Triage.palette
+    val n by l.macName.collectAsState()
+    val phase by l.phase.collectAsState()
+    val vt by l.vitals.collectAsState()
+    val again by l.reconnecting.collectAsState()
+    val v = vt
+    DropdownMenuItem(
+        text = {
+            Column {
+                Text(n)
+                Text(if (phase == Phase.Ready && !again && v != null) "${v.bpm.toInt()} bpm" + (v.status?.let { " · $it" } ?: "")
+                     else if (again) "Reconnecting…" else "Connecting…",
+                    style = MaterialTheme.typography.bodySmall, color = if (v != null && phase == Phase.Ready) pulseColor(v.bpm) else p.secondary)
+            }
+        },
+        leadingIcon = { if (on) Icon(Icons.Filled.Check, null, tint = p.accent) },
+        onClick = onClick,
+    )
+}
+
 /** The title-bar computer switcher: every live computer with its pulse, the ones you've used, pair another. */
 @Composable
 fun ComputerMenu(link: MacLink, onPairAnother: () -> Unit) {
@@ -184,24 +208,8 @@ fun ComputerMenu(link: MacLink, onPairAnother: () -> Unit) {
             Icon(Icons.Filled.ExpandMore, null, tint = p.secondary)
         }
         DropdownMenu(open, onDismissRequest = { open = false }) {
-            val live = Core.links.live
-            for (l in live) {
-                val n = l.macName.value
-                DropdownMenuItem(
-                    text = {
-                        Column {
-                            Text(n)
-                            val vt = l.vitals.value
-                            Text(if (l.phase.value == Phase.Ready && vt != null) "${vt.bpm.toInt()} bpm" + (vt.status?.let { " · $it" } ?: "")
-                                 else if (l.reconnecting.value) "Reconnecting…" else "Connecting…",
-                                style = MaterialTheme.typography.bodySmall, color = p.secondary)
-                        }
-                    },
-                    leadingIcon = { if (l === link) Icon(Icons.Filled.Check, null, tint = p.accent) },
-                    onClick = { open = false; Core.links.select(l) },
-                )
-            }
-            val others = used.filter { c -> live.none { it.macName.value == c.name } }
+            for (l in Core.links.live) LiveRow(l, on = l === link) { open = false; Core.links.select(l) }
+            val others = used.filter { c -> Core.links.link(c.name) == null }
             if (others.isNotEmpty()) HorizontalDivider()
             for (c in others) DropdownMenuItem(
                 text = { Text(c.name) },

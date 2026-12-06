@@ -210,9 +210,14 @@ private fun MacList(link: MacLink, lan: List<Found>, away: List<Card>, onWiFi: B
 @Composable
 private fun BackToLive(link: MacLink) {
     @Suppress("UNUSED_VARIABLE") val v by Core.links.version.collectAsState()
-    for (l in Core.links.live.filter { it !== link && it.phase.value == Phase.Ready }) {
-        OutlinedButton(onClick = { Core.links.select(l) }, Modifier.fillMaxWidth()) { Text("Back to ${l.macName.value}") }
-    }
+    for (l in Core.links.live) if (l !== link) BackRow(l)
+}
+
+@Composable
+private fun BackRow(l: MacLink) {
+    val phase by l.phase.collectAsState()
+    val name by l.macName.collectAsState()
+    if (phase == Phase.Ready) OutlinedButton(onClick = { Core.links.select(l) }, Modifier.fillMaxWidth()) { Text("Back to $name") }
 }
 
 @Composable
