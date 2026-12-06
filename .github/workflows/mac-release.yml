@@ -91,7 +91,7 @@ jobs:
           fi
 
       # Developer ID from the private key alone: the certificate is fetched from Apple, and the export below then uses
-      # it from the keychain (Xcode makes the Developer ID profile itself with the ASC key).
+      # it from the keychain, signing by hand with a Developer ID profile fetched (or made) through the API.
       - name: Developer ID certificate
         env:
           DEVID_PRIVATE_KEY: ${{ secrets.DEVID_PRIVATE_KEY }}
@@ -102,7 +102,7 @@ jobs:
           python3 -m pip install --quiet --break-system-packages pyjwt cryptography 2>/dev/null \
             || python3 -m pip install --quiet pyjwt cryptography
           pw="$(uuidgen)"
-          python3 Tools/ci/devid_cert.py "$keys/devid.pem" "$ASC_KEY_PATH" "$ASC_KEY_ID" "$ASC_ISSUER_ID" "$keys/devid.p12" "$pw"
+          python3 Tools/ci/devid_cert.py "$keys/devid.pem" "$ASC_KEY_PATH" "$ASC_KEY_ID" "$ASC_ISSUER_ID" "$keys/devid.p12" "$pw" com.alenlvovich.triage "$keys/Triage.provisionprofile"
           rm -f "$keys/devid.pem"
           kc="$RUNNER_TEMP/devid.keychain-db"; kcpw="$(uuidgen)"
           security create-keychain -p "$kcpw" "$kc"
@@ -115,6 +115,9 @@ jobs:
           security list-keychains -d user -s "$kc" $(security list-keychains -d user | tr -d '"')
           rm -f "$keys/devid.p12"
           security find-identity -v -p codesigning "$kc" | grep "Developer ID Application" || { echo "::error::Developer ID identity didn't import"; exit 1; }
+          id=$(security find-identity -v -p codesigning "$kc" | grep "Developer ID Application" | head -1 | sed -E 's/.*"(.*)"/\1/')
+          # sign by hand with this identity and profile (the automatic export wants cloud signing the key can't use)
+          { echo "DEVELOPER_ID_IDENTITY=$id"; echo "MAC_PROVISION_PROFILE=$keys/Triage.provisionprofile"; } >> "$GITHUB_ENV"
 
       - name: Build, sign, notarize
         env:
