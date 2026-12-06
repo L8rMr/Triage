@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>How Triage connects · Triage</title>
-<meta name="description" content="How Triage pairs, encrypts and reaches your computer: no account, no Triage server, with links to the code.">
+<meta name="description" content="How Triage pairs, encrypts and reaches your computer: no account, nothing of yours on a Triage server, with links to the code.">
 <link rel="icon" href="../favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="../favicon-32.png">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
@@ -25,7 +25,7 @@
   <div class="wrap">
     <div class="kick">SECURITY</div>
     <h1>How Triage connects.</h1>
-    <p class="lede">No account. No Triage server. Your phone talks to your computer directly, encrypted end to end. Here is every step, in plain words, with links to the code that does it.</p>
+    <p class="lede">No account, and nothing of yours goes through a Triage server. A tiny introducer only helps your phone find your computer; after that they talk directly, encrypted end to end. Here is every step, in plain words, with links to the code that does it.</p>
     <p class="meta">Applies to Triage for Mac, Windows and iPhone · Last checked against the code December 2026</p>
 
     <h2 class="ul">The short version</h2>
@@ -52,6 +52,7 @@
         <ul>
           <li>asks your router to forward ports 52385 (QUIC) and 52386 (TCP with TLS, for networks that mangle UDP), using UPnP or NAT-PMP;</li>
           <li>asks public STUN servers (Google and Cloudflare) for your internet address;</li>
+          <li>keeps one small connection open to Triage's introducer, a Cloudflare Worker, under a random token only your paired phones know. When no direct way in works, your phone asks it to knock: the computer opens its router toward the phone and says where to find it. Only those internet addresses pass through it, never screens, files, keys or keystrokes, and nothing is stored;</li>
           <li>keeps a small record in <i>your</i> private iCloud: the computer's name, its addresses and ports, and a secret that proves the phone is on the same iCloud account. On Windows, you sign in to iCloud in Settings › iPhone for this.</li>
         </ul>
         <p>Turn it off, or turn phone access off, and the router doors close and the record stops being updated. Before you leave the house, Settings › iPhone › <i>Ready for away?</i> checks three things: reachable from outside, Screen Recording, Accessibility.</p></li>
@@ -69,6 +70,7 @@
       <tbody>
         <tr><td>Screen, files, keystrokes, vitals</td><td>Your paired phone, encrypted</td><td>Only while it's connected</td></tr>
         <tr><td>The computer's name, addresses, ports</td><td>Your private iCloud</td><td>Only with Reach from anywhere on</td></tr>
+        <tr><td>Its own and your phone's internet addresses</td><td>Triage's introducer (Cloudflare)</td><td>Only when your phone can't get in directly</td></tr>
         <tr><td>An address lookup</td><td>STUN servers at Google and Cloudflare</td><td>Only with Reach from anywhere on</td></tr>
         <tr><td>A one-line AI alert</td><td>Your private iCloud</td><td>When the phone app is closed</td></tr>
         <tr><td>"Which currencies?"</td><td>open.er-api.com</td><td>When you convert money in search</td></tr>
@@ -84,6 +86,7 @@
       <li><a href="https://github.com/L8rMr/Triage/blob/main/Sources/Triage/RemoteServer.swift">RemoteServer.swift</a>: pairing, lockouts, encryption, View only and Full control (Mac)</li>
       <li><a href="https://github.com/L8rMr/Triage/blob/main/Sources/Triage/Cloud.swift">Cloud.swift</a>: the iCloud record, STUN and the router doors (Mac)</li>
       <li><a href="https://github.com/L8rMr/Triage/blob/main/Sources/Triage/AIAlerts.swift">AIAlerts.swift</a>: <code>triage notify</code> and how alerts travel (Mac)</li>
+      <li><a href="https://github.com/L8rMr/Triage/blob/main/Sources/Triage/Introducer.swift">Introducer.swift</a> and <a href="https://github.com/L8rMr/Triage/tree/relay/relay">the introducer itself</a>: the whole server is one short file</li>
       <li><a href="https://github.com/L8rMr/Triage/blob/main/Windows/Triage.Core/Remote/RemoteServer.cs">RemoteServer.cs</a>: the same on Windows</li>
     </ul>
     <div class="callout"><p><b>Found a problem?</b> Please tell us privately first: <span data-mail="privacy">the security contact address is being set up</span>. We'll answer, fix it, and credit you if you like.</p></div>
