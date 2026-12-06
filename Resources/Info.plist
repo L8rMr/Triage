@@ -34,7 +34,7 @@
     <!-- Sparkle (release builds only). SUPublicEDKey is the public half of the EdDSA key that signs each update:
          run Sparkle's generate_keys once, paste the public key here or set it as the SPARKLE_PUBLIC_KEY repo variable
          (release.sh fills it in). Keep the private key in the SPARKLE_ED_PRIVATE_KEY secret, never in the repo. -->
-    <key>SUPublicEDKey</key><string></string>
+    <key>SUPublicEDKey</key><string>IphfQVKbzG2ffC1stLKPjeMj9sJXm/LKb3vKCNAZAWY=</string>
     <key>SUEnableAutomaticChecks</key><true/>
 </dict>
 </plist>
