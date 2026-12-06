@@ -1,3 +1,6 @@
+import java.time.LocalDate
+import java.time.ZoneOffset
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -8,7 +11,7 @@ plugins {
 // One version for every Triage app: the iPhone's MARKETING_VERSION (iOS/project.yml) is the shared source.
 val sharedVersion: String = rootDir.parentFile.resolve("iOS/project.yml").takeIf { it.exists() }?.readText()
     ?.let { Regex("MARKETING_VERSION:\\s*\"?([0-9.]+)").find(it)?.groupValues?.get(1) } ?: "1.0"
-val buildDay: String = java.time.LocalDate.now(java.time.ZoneOffset.UTC).toString()
+val buildDay: String = LocalDate.now(ZoneOffset.UTC).toString()
 
 val releaseKeystore = System.getenv("ANDROID_KEYSTORE_PATH")?.takeIf { it.isNotBlank() && file(it).exists() }
 
