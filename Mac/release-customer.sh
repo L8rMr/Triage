@@ -52,7 +52,7 @@ LOCAL_ID="${DEVELOPER_ID_IDENTITY:-}"
 sign() { codesign --force --sign "$DEVELOPER_ID_IDENTITY" --options runtime --timestamp "$@" || die "codesign failed on ${*: -1}"; }
 
 if [ -n "${DEVELOPER_ID_IDENTITY:-}" ]; then
-  echo "▸ Signing with $DEVELOPER_ID_IDENTITY…"
+  echo "▸ Signing with ${DEVELOPER_ID_IDENTITY}…"
   [ -f "${MAC_PROVISION_PROFILE:-}" ] || die "DEVELOPER_ID_IDENTITY needs MAC_PROVISION_PROFILE: a Developer ID provisioning profile for $BUNDLE_ID with iCloud"
   ditto "$ARCHIVE/Products/Applications/$NAME.app" "$APP"
   cp "$MAC_PROVISION_PROFILE" "$APP/Contents/embedded.provisionprofile"
