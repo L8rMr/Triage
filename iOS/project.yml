@@ -19,6 +19,9 @@ targets:
       - path: Triage
       - path: PrivacyInfo.xcprivacy
         buildPhase: resources
+      # the themes' typefaces (Phosphor's VT323, Linux's Ubuntu, Braun's Space Grotesk), shared with the Mac app
+      - path: ../Resources/Fonts
+        buildPhase: resources
     settings:
       base:
         PRODUCT_NAME: Triage

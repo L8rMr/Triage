@@ -136,12 +136,136 @@ struct Card<Content: View>: View {
     var fill = false
     @ViewBuilder var content: Content
     var body: some View {
-        let p = ThemeModel.current
         content
             .padding(padding)
             .frame(maxWidth: .infinity, maxHeight: fill ? .infinity : nil, alignment: .topLeading)
-            .background(p.card, in: RoundedRectangle(cornerRadius: p.radius + 6, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: p.radius + 6, style: .continuous).stroke(p.stroke.opacity(p.id == "mac1bit" ? 1 : 0.6), lineWidth: 1))
+            .modifier(ThemedCard())
+    }
+}
+
+/// The Mac's card styles (ThemeKit.swift's ThemedCard), on the phone: a Win95 bevel, System 7's frame and hard
+/// shadow, Aqua's gloss, XP's blue rim, Phosphor's dashes. Corners are exactly the theme's radius.
+struct ThemedCard: ViewModifier {
+    func body(content: Content) -> some View {
+        let p = ThemeModel.current
+        let r = p.radius
+        switch p.cardStyle {
+        case .glass:
+            content
+                .background(p.card, in: RoundedRectangle(cornerRadius: r, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: r, style: .continuous).strokeBorder(p.stroke.opacity(0.7), lineWidth: 0.5))
+        case .flat:
+            content
+                .background(p.card, in: RoundedRectangle(cornerRadius: r, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: r, style: .continuous).strokeBorder(p.stroke.opacity(0.6), lineWidth: 1))
+        case .bevel:
+            // sunken, like a Windows 95 group box: dark on the top-left edge, white on the bottom-right
+            content
+                .background(p.card)
+                .overlay(
+                    ZStack {
+                        Rectangle().strokeBorder(Palette.hex(0x808080), lineWidth: 1).padding(.trailing, 1).padding(.bottom, 1)
+                        Rectangle().strokeBorder(Color.white, lineWidth: 1).padding(.leading, 1).padding(.top, 1)
+                    }
+                    .allowsHitTesting(false)
+                )
+        case .oneBit:
+            content
+                .background(Color.white)
+                .overlay(Rectangle().strokeBorder(.black, lineWidth: 1).allowsHitTesting(false))
+                .background(Rectangle().fill(.black).offset(x: 2, y: 2))
+        case .aqua:
+            content
+                .background(LinearGradient(colors: [.white, Palette.hex(0xF2F2F2)], startPoint: .top, endPoint: .bottom),
+                            in: RoundedRectangle(cornerRadius: r, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: r, style: .continuous).strokeBorder(Palette.hex(0xA5A5A5), lineWidth: 1))
+                .shadow(color: .black.opacity(0.15), radius: 2, y: 1)
+        case .xp:
+            content
+                .background(Color.white, in: RoundedRectangle(cornerRadius: r))
+                .overlay(RoundedRectangle(cornerRadius: r).strokeBorder(Palette.hex(0x7F9DB9), lineWidth: 1))
+        case .dashed:
+            content
+                .background(p.card)
+                .overlay(Rectangle().strokeBorder(p.stroke, style: StrokeStyle(lineWidth: 1, dash: [4, 3])).allowsHitTesting(false))
+        }
+    }
+}
+
+/// Behind every screen: the theme's color, Aqua's pinstripes or Phosphor's scanlines.
+struct ThemeBackdrop: View {
+    var body: some View {
+        let p = ThemeModel.current
+        switch p.backdrop {
+        case .pinstripe:
+            Canvas { ctx, size in
+                ctx.fill(Path(CGRect(origin: .zero, size: size)), with: .color(p.bg))
+                var y: CGFloat = 0
+                while y < size.height { ctx.fill(Path(CGRect(x: 0, y: y, width: size.width, height: 2)), with: .color(.white.opacity(0.45))); y += 4 }
+            }
+        case .scanlines:
+            Canvas { ctx, size in
+                ctx.fill(Path(CGRect(origin: .zero, size: size)), with: .color(p.bg))
+                var y: CGFloat = 0
+                while y < size.height { ctx.fill(Path(CGRect(x: 0, y: y, width: size.width, height: 1)), with: .color(.black.opacity(0.28))); y += 3 }
+            }
+        case .plain:
+            p.bg
+        }
+    }
+}
+
+extension View {
+    /// The screen's background, edge to edge, in the theme's look.
+    func themeBackdrop() -> some View { background { ThemeBackdrop().ignoresSafeArea() } }
+}
+
+/// A level bar's fill. Colors on every theme but System 7, which has only black and white: there a 50% checker
+/// means normal, a 75% dither elevated and solid black critical, like MacPaint's patterns (and colorblind-safe).
+struct VitalFill: View {
+    let stress: Double
+    var color: Color? = nil
+    var body: some View {
+        if ThemeModel.current.oneBit {
+            if stress >= 0.75 {
+                Color.black
+            } else {
+                let dense = stress >= 0.45
+                Canvas { ctx, size in
+                    ctx.fill(Path(CGRect(origin: .zero, size: size)), with: .color(.white))
+                    var y: CGFloat = 0, row = 0
+                    while y < size.height {
+                        var x: CGFloat = row % 2 == 0 ? 0 : 1
+                        while x < size.width {
+                            ctx.fill(Path(CGRect(x: x, y: y, width: 1, height: 1)), with: .color(.black))
+                            x += dense ? (row % 2 == 0 ? 1 : 2) : 2
+                        }
+                        y += 1; row += 1
+                    }
+                }
+                .overlay(Rectangle().strokeBorder(.black, lineWidth: 0.5))
+            }
+        } else {
+            color ?? Color.vital(stress)
+        }
+    }
+}
+
+extension Font {
+    /// The big numbers (heart rate, free space): the theme's face, at a size already scaled for Dynamic Type.
+    static func hero(_ size: CGFloat, weight: Font.Weight = .bold) -> Font {
+        let p = ThemeModel.current
+        if let f = p.font { return .custom(f, fixedSize: size * p.fontScale).weight(weight) }
+        if p.condensed { return .system(size: size * p.fontScale, weight: weight).width(.condensed) }
+        return .system(size: size, weight: weight, design: .monospaced)
+    }
+
+    /// Body text for the whole app: the theme's face, still following the reader's text size.
+    static var themeBody: Font? {
+        let p = ThemeModel.current
+        if let f = p.font { return .custom(f, size: 17 * p.fontScale, relativeTo: .body) }
+        if p.condensed { return .body.width(.condensed) }
+        return nil
     }
 }
 
@@ -158,7 +282,17 @@ struct Glance: Decodable {
     struct Span: Decodable, Identifiable { var id: String; var name: String; var secs: Double }
     struct Day: Decodable, Identifiable { var label: String; var secs: Double; var id: String { label } }
     struct Beat: Decodable, Identifiable { var t: Double; var bpm: Double; var id: Double { t } }
-    struct Hungry: Decodable, Identifiable { var name: String; var share: Double; var system: Bool?; var id: String { name } }
+    struct Hungry: Decodable, Identifiable {
+        var name: String; var share: Double; var system: Bool?; var id: String { name }
+        private enum CodingKeys: String, CodingKey { case name, share, system }
+        init(from d: Decoder) throws {
+            let c = try d.container(keyedBy: CodingKeys.self)
+            let n = try c.decode(String.self, forKey: .name)
+            name = n == "VitalOS" ? "Triage" : n          // a Mac still on the old build calls it by its old name
+            share = try c.decode(Double.self, forKey: .share)
+            system = try c.decodeIfPresent(Bool.self, forKey: .system)
+        }
+    }
     var todayTotal: Double
     var today: [Span]
     var week: [Day]

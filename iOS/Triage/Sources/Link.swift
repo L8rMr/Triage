@@ -152,6 +152,12 @@ final class MacLink: ObservableObject {
     @Published private(set) var pairAllowed = false
     /// Why a scanned pairing QR wasn't used.
     @Published private(set) var scanNote: String?
+    /// Will this computer answer away from home? From what it reported on this connection: true when its router
+    /// forwards a door (or it says so itself, or we're already in over the internet), false when it's home Wi-Fi
+    /// only, nil when it didn't say (an older computer).
+    @Published private(set) var worksAway: Bool?
+    /// This connection is the first one after pairing: the phone shows the away-from-home verdict once.
+    @Published var justPaired = false
 
     var canEdit: Bool { mode == "full" }
 
@@ -753,6 +759,7 @@ final class MacLink: ObservableObject {
         let t = o["t"] as? String ?? ""
         switch t {
         case "ready":
+            let fresh = pendingSecret != nil
             if let (id, s) = pendingSecret { Keychain.set(s, for: id); pendingSecret = nil }
             attempt = 0
             connectedOnce = true
@@ -765,6 +772,10 @@ final class MacLink: ObservableObject {
             let os = body["platform"] as? String ?? "mac"
             let ops = Set(body["ops"] as? [String] ?? [])
             let via = label
+            // a newer computer sends its "Ready for away?" check ({ready, reachable, screen, control});
+            // an older one only has its card, where a router door means it's reachable
+            let away: Bool? = ((body["away"] as? [String: Any])?["reachable"] as? Bool)
+                ?? (body["reach"] as? [String: Any]).map { r in (r["away"] as? Bool) ?? (r["publicHost"] != nil) }
             // the computer's card: how to find it again from anywhere (kept on the phone, no iCloud needed)
             if var card = body["reach"] as? [String: Any] {
                 if (card["name"] as? String ?? "").isEmpty { card["name"] = name ?? "" }
@@ -773,6 +784,8 @@ final class MacLink: ObservableObject {
             }
             DispatchQueue.main.async {
                 self.route = via
+                self.worksAway = (via != "Wi-Fi") ? true : away
+                if fresh { self.justPaired = true }
                 self.platform = os
                 self.ops = ops
                 if let name { Computers.note(name, os: os) }

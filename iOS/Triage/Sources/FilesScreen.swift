@@ -54,7 +54,7 @@ struct FilesScreen: View {
         }
         .listStyle(.insetGrouped)
         .scrollContentBackground(.hidden)
-        .background(Color.glass900)
+        .themeBackdrop()
         .navigationTitle("Files")
         .helpTip("Browse your \(W.mac)'s folders. Ask in plain words (“big files in Downloads”). Tap a file to open it; long-press for Share, Open on \(W.mac), Move, Rename, Info and more.")
         .navigationDestination(for: FileEntry.self) { e in FolderScreen(path: e.path) }
@@ -134,7 +134,7 @@ struct FolderScreen: View {
 
     var body: some View {
         content
-            .background(Color.glass900)
+            .themeBackdrop()
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .searchable(text: $query, prompt: global ? "Ask your \(W.mac)" : "Search this folder")
