@@ -2,16 +2,20 @@
 //
 //   POST /api/license/paddle     Paddle Billing webhook (transaction.completed) → key → email
 //   POST /api/license/appstore   {"jws": "<StoreKit 2 signed transaction>"} → {"key": "TRIAGE-…"} for a phone purchase
+//   POST /waitlist               {"email": "…"} from the landing page → stored in KV (WAITLIST), see waitlist.js
+//   GET  /waitlist/export        Authorization: Bearer <WAITLIST_EXPORT_TOKEN> → CSV
 //
 // Secrets (wrangler secret put …): LICENSE_PRIVATE_KEY, PADDLE_WEBHOOK_SECRET, PADDLE_API_KEY, EMAIL_API_KEY,
 // APPSTORE_ISSUER_ID, APPSTORE_KEY_ID, APPSTORE_PRIVATE_KEY. See ../README.md.
 import { importPrivate, sign, idHash, parse, describe } from "./license.js";
 import { verifyAppleJWS } from "./appstore.js";
+import { waitlist } from "./waitlist.js";
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
     try {
+      if (/\/waitlist(\/export)?\/?$/.test(url.pathname)) return await waitlist(request, env, ctx, url);
       if (request.method === "POST" && url.pathname.endsWith("/paddle")) return await paddle(request, env);
       if (request.method === "POST" && url.pathname.endsWith("/appstore")) return await appStore(request, env);
       return json({ ok: true, service: "triage-license" });
