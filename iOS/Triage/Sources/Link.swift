@@ -784,6 +784,8 @@ final class MacLink: ObservableObject {
             if let b = o["body"] as? [String: Any] {
                 let from = target?.id ?? ""
                 DispatchQueue.main.async { AlertCenter.shared.show(b, from: self.macName.isEmpty ? from : self.macName) }
+                // A receipt: the computer only trusts the link if the phone answers; otherwise it goes through iCloud.
+                if let id = b["id"] as? String { send("alertSeen", ["id": id]) }
             }
         case "desktopEnded":
             DispatchQueue.main.async { if self.foreground { RemoteFrames.shared.ended = true } }
