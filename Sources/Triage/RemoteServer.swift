@@ -920,7 +920,7 @@ final class RemoteSession {
         let args = req["args"] as? [String: Any] ?? [:]
 
         if op == "input" {                         // the hot path: no reply, no main thread
-            if server.mode == .full, let ev = args["events"] as? [[String: Any]] {
+            if server.mode == .full, License.reallyUnlocked, let ev = args["events"] as? [[String: Any]] {
                 if RemoteInput.trusted { RemoteInput.handle(ev) } else { RemoteInput.askForAccess() }
             }
             return
@@ -964,6 +964,7 @@ enum RemoteAPI {
         DispatchQueue.main.async {
             // `rename` without a path is an older phone renaming itself (now `renameDevice`)
             let deviceRename = op == "renameDevice" || (op == "rename" && a["path"] == nil)
+            if let no = License.refusal(op, a) { done(.failure(RemoteError(message: no))); return }   // Pro, checked here too
             if writeOps.contains(op) && mode != .full && !deviceRename {
                 done(.failure(RemoteError(message: "This Mac only allows viewing. Turn on Full control in Triage › Settings › iPhone.")))
                 return

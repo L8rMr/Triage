@@ -12,12 +12,22 @@ It never checks a key, so if it's down, nobody's Triage stops working.
 | Who | anyone | 1 person | 5 people |
 | Computers | any | up to 3, any mix of Mac and PC | up to 10 |
 | Phones | 1 computer's vitals + widget | unlimited | unlimited |
-| Updates | always | 12 months, then the app keeps working as it is | same |
+| Updates | always | 12 months; renew for $19 a year | same |
 
 Free: Heart and Checkup with diagnoses and Quit, the menu bar pulse, Home, Files (list view, Quick Look), safe cleanup.
 Pro: remote screen control, remote files, AI-agent alerts, two-computer switching, every tool and theme, App Uninstaller,
 "Your call" cleanup, the grab-text and clipboard hotkeys. Every computer gets a 14-day full-Pro trial, counted down
 quietly in the menu bar / tray panel. The founding price ($29) is a Paddle discount, not something the apps know about.
+
+**Updates:** a key unlocks every build made on or before its *updates until* date (release builds stamp
+`TriageBuildDate` into the Mac's Info.plist; Windows stamps `BuildDate` into Triage.Core). Those builds stay Pro for good.
+A newer build runs free with a calm "Renew updates ($19 a year) or keep using a version from before …" card, and the
+updaters won't auto-install a build the key wouldn't unlock. A renewal is a new key for the same email with 12 more
+months (give the renewal price `custom_data {"plan": "renew"}`, or `"family"` for a Family renewal).
+
+**Enforced on the computer:** the Mac and PC refuse the phone's Pro requests themselves when they aren't Pro
+(licensed or in their trial): remote screen and input, file actions, tools, AI alerts. Vitals, browsing and Quit stay
+free. The refusal starts with "Part of Triage Pro", which the phone shows as its locked card.
 
 ## The key format
 
@@ -39,14 +49,15 @@ the same bytes. Input is forgiving: any case, with or without dashes, spaces or 
 
 ## One-time setup
 
-1. **Make the key pair** (Node 20+):
+1. **Make the key pair. Do this first** (Node 20+):
    ```sh
    node Tools/license/keygen.mjs --write
    ```
-   It prints the private key once and writes the public key into the Mac and Windows apps. Put the private key in your
-   password manager. Never commit it. The public key committed now was made when this was built; if you don't hold
-   its private key, run this before you sell anything. Rotating later means keys from the old pair stop working in
-   new builds.
+   The public key committed today (`3DUVa1bh…`) is a throwaway from the coding session; its private half was deleted,
+   so nobody can mint keys for it, you included. Tagged releases refuse to build while it's still there (mac-release.yml
+   and windows.yml check). The script prints the new private key once and writes the public key into the Mac and
+   Windows apps; put the private key in your password manager and never commit it. Rotating later means keys from the
+   old pair stop working in new builds.
 
 2. **Paddle (Billing)**: make a product "Triage Pro" with a $39 one-time price, and "Triage Family" at $59. Add a
    discount for the founding price. Point the website's buy button (`https://triage.alenlvovich.com/buy`) at a Paddle
@@ -66,10 +77,14 @@ the same bytes. Input is forgiving: any case, with or without dashes, spaces or 
    npx wrangler deploy
    ```
    Edit `wrangler.toml` first: `PADDLE_PRICE_FAMILY` (the Family price id), `EMAIL_FROM`, `EMAIL_PROVIDER`, and the
-   route if the site lives elsewhere. Use `PADDLE_ENV = "sandbox"` with sandbox keys to try it end to end.
+   route if the site lives elsewhere. Make the `SENT` KV namespace (`npx wrangler kv namespace create SENT`) and paste
+   its id into `wrangler.toml`, so a retried webhook never emails twice. Use `PADDLE_ENV = "sandbox"` with sandbox keys
+   to try it end to end. A webhook with a malformed timestamp is refused; an unexpected plan name mints Pro (logged)
+   instead of failing, so a buyer always gets an email.
 
-5. **iPhone purchases** (optional until the App Store build sells Pro): in App Store Connect › Users and Access ›
-   Integrations › In-App Purchase, make a key, then
+5. **iPhone purchases**: nothing is needed to mint keys for App Store purchases (the Worker checks Apple's signature
+   itself). Optionally, so refunds are noticed, make an In-App Purchase key in App Store Connect › Users and Access ›
+   Integrations › In-App Purchase, then
    ```sh
    npx wrangler secret put APPSTORE_ISSUER_ID
    npx wrangler secret put APPSTORE_KEY_ID
@@ -80,17 +95,22 @@ the same bytes. Input is forgiving: any case, with or without dashes, spaces or 
 
 The phone can't sign keys, and the computers shouldn't need to parse Apple's certificate chain. So:
 
-1. The phone buys `com.alenlvovich.triage.pro` with StoreKit 2. That alone makes the phone Pro.
-2. It sends the signed transaction (JWS) to `POST /api/license/appstore`. The Worker doesn't trust the JWS's contents:
-   it takes the transaction id and asks Apple's App Store Server API for that transaction with our own App Store
-   Connect key, checks the bundle id, product id and that it wasn't refunded, then mints a normal key (plan 3) from
-   Apple's answer. The same purchase always gets the same key, so asking again is "restore".
-3. The phone shows the key (copy it to any computer) and offers **Unlock this computer**, which sends it over the
-   existing encrypted link (`license` op). The computer checks it offline like any other key.
+1. The phone buys `com.alenlvovich.triage.pro` with StoreKit 2.
+2. It sends the signed transaction (JWS) to `POST /api/license/appstore`. The Worker checks it really is Apple's:
+   the ES256 signature against the leaf certificate in its `x5c` header, leaf ← intermediate ← root, the root pinned to
+   Apple Root CA - G3 by SHA-256, and Apple's App Store marker extensions on the leaf and intermediate (so a developer
+   certificate can't sign a fake purchase). A bare or copied transaction id gets nothing. It checks the bundle id,
+   product id and refunds (and asks the App Store Server API too, when its key is set), then mints a key (plan 3).
+   The same purchase always gets the same key, so asking again is "restore".
+3. **Sandbox (TestFlight) purchases are free, so they never mint a real key.** `APPSTORE_ALLOW_SANDBOX` is `"false"`;
+   set it to `"true"` only on a staging Worker, where sandbox purchases get a *test* key (plan 4) that the apps honor
+   for 14 days.
+4. The phone shows the key (copy it to any computer), and sends it by itself to each computer it connects to over the
+   encrypted link (`license` op), since the computers enforce Pro. The computer checks it offline like any other key.
 
 The other way round needs no server: a computer that's Pro (licensed or in its trial) says `"pro": true` in its hello
-and vitals, and a phone paired to it unlocks its Pro screens. Older computers that don't send the field are treated as
-Pro, so nothing breaks mid-update.
+and vitals, and the phone unlocks its Pro screens. A computer that doesn't send the field (pre-licensing) counts as
+not Pro on the phone.
 
 ## Day to day
 

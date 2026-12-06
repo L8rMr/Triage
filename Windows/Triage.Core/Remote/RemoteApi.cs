@@ -50,6 +50,7 @@ public static partial class RemoteApi
     {
         // `rename` without a path is an older phone renaming itself (now `renameDevice`)
         var deviceRename = op == "renameDevice" || (op == "rename" && a.Str("path") == null);
+        if (License.Refusal(op, deviceRename) is { } no) throw new RemoteError(no);   // Pro, checked here too
         if (WriteOps.Contains(op) && mode != RemoteMode.Full && !deviceRename)
             throw new RemoteError("This PC only allows viewing. Turn on Full control in Triage › Settings › iPhone.");
         // View only: your user folder, minus AppData and hidden files

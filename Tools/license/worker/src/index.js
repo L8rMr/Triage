@@ -6,6 +6,7 @@
 // Secrets (wrangler secret put …): LICENSE_PRIVATE_KEY, PADDLE_WEBHOOK_SECRET, PADDLE_API_KEY, EMAIL_API_KEY,
 // APPSTORE_ISSUER_ID, APPSTORE_KEY_ID, APPSTORE_PRIVATE_KEY. See ../README.md.
 import { importPrivate, sign, idHash, parse, describe } from "./license.js";
+import { verifyAppleJWS } from "./appstore.js";
 
 export default {
   async fetch(request, env) {
@@ -35,8 +36,9 @@ export async function paddleSignatureOK(header, raw, secret, now = Date.now()) {
     if (k?.trim() === "ts") ts = v?.trim();
     if (k?.trim() === "h1") h1.push(v?.trim());
   }
-  if (!ts || h1.length === 0) return false;
-  if (Math.abs(now / 1000 - Number(ts)) > 300) return false;        // a replay from long ago
+  const t = Number(ts);
+  if (!ts || h1.length === 0 || !Number.isFinite(t)) return false;  // "ts=x" would slip past the age check (NaN > 300 is false)
+  if (Math.abs(now / 1000 - t) > 300) return false;                 // a replay from long ago
   const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   const mac = hex(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(`${ts}:${raw}`)));
   return h1.some(h => h && h.length === mac.length && timingSafe(h, mac));
@@ -55,13 +57,14 @@ async function paddle(request, env) {
 
   const email = (t.custom_data?.email ?? await customerEmail(t.customer_id, env))?.trim();
   if (!email) return json({ ok: false, error: "No email for this customer" }, 500);   // Paddle retries
-  const family = (env.PADDLE_PRICE_FAMILY ?? "").split(",").map(s => s.trim()).filter(Boolean);
+  const list = (v) => (v ?? "").split(",").map(s => s.trim()).filter(Boolean);
+  const family = list(env.PADDLE_PRICE_FAMILY);
   const issued = new Date(t.billed_at ?? t.created_at ?? event.occurred_at ?? Date.now());
   const priv = await importPrivate(env.LICENSE_PRIVATE_KEY);
 
   const keys = [];
   for (const item of t.items ?? []) {
-    const plan = item.price?.custom_data?.plan ?? (family.includes(item.price?.id) ? "family" : "pro");
+    const plan = planFor(item.price, family);
     const n = Math.max(1, Math.min(20, item.quantity ?? 1));
     for (let i = 0; i < n; i++) {
       // the same purchase always mints the same key (Ed25519 is deterministic), so a retried webhook is harmless
@@ -73,6 +76,15 @@ async function paddle(request, env) {
   await sendEmail(env, email, keys);
   if (env.SENT) await env.SENT.put(t.id, "1", { expirationTtl: 60 * 60 * 24 * 30 });
   return json({ ok: true, sent: keys.length });
+}
+
+/// "Family", "family ", a renewal price, something new: never throw (a throw means no email and days of Paddle retries).
+/// Renewals ($19/yr of updates) mint a fresh key for the same email, with 12 more months from today.
+export function planFor(price, familyPrices = []) {
+  const named = String(price?.custom_data?.plan ?? "").trim().toLowerCase();
+  if (named === "pro" || named === "family") return named;
+  if (named && named !== "renew") console.warn(`Unknown plan "${named}" on price ${price?.id}: minting Pro`);
+  return familyPrices.includes(price?.id) ? "family" : "pro";
 }
 
 async function customerEmail(id, env) {
@@ -128,9 +140,12 @@ async function sendEmail(env, to, keys) {
 
 // MARK: App Store (a purchase made on the iPhone → a key the computers accept)
 //
-// The phone sends the signed transaction StoreKit gave it. Rather than trust what's inside, the Worker asks Apple's
-// App Store Server API for that transaction by id (authenticated with our own App Store Connect key, over TLS), then
-// mints from Apple's answer. Deterministic: the same purchase always gets the same key, so "restore" just asks again.
+// The phone posts the signed transaction StoreKit gave it. The Worker checks Apple's signature on it (the x5c chain up to
+// a pinned Apple Root CA - G3, see appstore.js), so a made-up or copied transaction id gets nothing. If App Store Connect
+// keys are set, it also asks Apple's App Store Server API whether the purchase was refunded since.
+// Sandbox (TestFlight) purchases are free: they never mint a real key. With APPSTORE_ALLOW_SANDBOX = "true" (a staging
+// Worker only) they mint a test key (plan 4) that stops unlocking after 14 days.
+// Deterministic: the same purchase always gets the same key, so "restore" just asks again.
 
 const b64url = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((s.length + 3) % 4)), c => c.charCodeAt(0));
 const b64urlOf = (u8) => btoa(String.fromCharCode(...u8)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
@@ -147,31 +162,29 @@ async function appStoreToken(env) {
   return `${head}.${body}.${b64urlOf(sig)}`;
 }
 
-async function lookUp(id, env) {
-  const token = await appStoreToken(env);
-  const hosts = ["https://api.storekit.itunes.apple.com"];
-  if (env.APPSTORE_ALLOW_SANDBOX !== "false") hosts.push("https://api.storekit-sandbox.itunes.apple.com");   // TestFlight
-  for (const h of hosts) {
-    const r = await fetch(`${h}/inApps/v1/transactions/${encodeURIComponent(id)}`, { headers: { Authorization: `Bearer ${token}` } });
-    if (r.status === 404) continue;
-    if (!r.ok) throw new Error(`App Store said ${r.status}`);
-    return jwsPayload((await r.json()).signedTransactionInfo);
-  }
-  return null;
+/// Apple's current view of the transaction (refunds show up here), or null when the server API isn't set up.
+async function lookUp(t, env) {
+  if (!env.APPSTORE_PRIVATE_KEY || !env.APPSTORE_KEY_ID || !env.APPSTORE_ISSUER_ID) return null;
+  const host = t.environment === "Sandbox" ? "https://api.storekit-sandbox.itunes.apple.com" : "https://api.storekit.itunes.apple.com";
+  const r = await fetch(`${host}/inApps/v1/transactions/${encodeURIComponent(t.transactionId)}`, { headers: { Authorization: `Bearer ${await appStoreToken(env)}` } });
+  if (!r.ok) throw new Error(`App Store said ${r.status}`);
+  return jwsPayload((await r.json()).signedTransactionInfo);
 }
 
 async function appStore(request, env) {
-  if (!env.APPSTORE_PRIVATE_KEY || !env.APPSTORE_KEY_ID || !env.APPSTORE_ISSUER_ID)
-    return json({ ok: false, error: "App Store keys aren't set up on the server yet" }, 503);
-  let claimed;
-  try { claimed = jwsPayload((await request.json()).jws); } catch { return json({ ok: false, error: "Send {\"jws\": …}" }, 400); }
-  if (!claimed?.transactionId) return json({ ok: false, error: "No transaction in that" }, 400);
-  const t = await lookUp(String(claimed.transactionId), env);
-  if (!t) return json({ ok: false, error: "Apple doesn't know that purchase" }, 404);
+  let jws;
+  try { jws = (await request.json()).jws; } catch { return json({ ok: false, error: "Send {\"jws\": …}" }, 400); }
+  let t;
+  try { t = await verifyAppleJWS(jws); } catch (e) { return json({ ok: false, error: `That purchase didn't check out: ${e.message}` }, 400); }
   if (t.bundleId !== env.APP_BUNDLE_ID || t.productId !== env.APP_PRO_PRODUCT) return json({ ok: false, error: "That isn't a Triage Pro purchase" }, 400);
   if (t.revocationDate) return json({ ok: false, error: "That purchase was refunded" }, 410);
-  const key = await sign(await importPrivate(env.LICENSE_PRIVATE_KEY), {
-    plan: "appstore", issued: new Date(t.originalPurchaseDate ?? t.purchaseDate), id: await idHash("appstore:" + t.originalTransactionId),
-  });
+  const sandbox = t.environment !== "Production";
+  if (sandbox && env.APPSTORE_ALLOW_SANDBOX !== "true") return json({ ok: false, error: "Test purchases don't make license keys" }, 403);
+  const now = await lookUp(t, env);
+  if (now?.revocationDate) return json({ ok: false, error: "That purchase was refunded" }, 410);
+  const issued = new Date(t.originalPurchaseDate ?? t.purchaseDate);
+  const key = await sign(await importPrivate(env.LICENSE_PRIVATE_KEY), sandbox
+    ? { plan: "test", issued, updatesUntil: new Date(issued.getTime() + 14 * 86400000), id: await idHash("sandbox:" + t.originalTransactionId) }
+    : { plan: "appstore", issued, id: await idHash("appstore:" + t.originalTransactionId) });
   return json({ ok: true, key, ...describe(parse(key)) });
 }

@@ -10,14 +10,16 @@ routes = [{ pattern = "triage.alenlvovich.com/api/license/*", zone_name = "alenl
 [vars]
 PADDLE_ENV = "production"            # "sandbox" while testing with Paddle's sandbox
 PADDLE_PRICE_FAMILY = ""             # Paddle price id(s) of the Family plan, comma separated; anything else mints Pro
+# Renewals ($19/yr of updates): give that price custom_data {"plan": "renew"} (or "family" for a Family renewal).
 EMAIL_PROVIDER = "resend"            # or "postmark"
 EMAIL_FROM = "Triage <keys@alenlvovich.com>"
 EMAIL_REPLY_TO = ""
 APP_BUNDLE_ID = "com.alenlvovich.triage.ios"
 APP_PRO_PRODUCT = "com.alenlvovich.triage.pro"
-APPSTORE_ALLOW_SANDBOX = "true"      # TestFlight purchases are sandbox purchases
+APPSTORE_ALLOW_SANDBOX = "false"     # sandbox/TestFlight purchases are free: never real keys. "true" only on a staging Worker (14-day test keys)
 
-# Optional: stops a retried webhook from emailing twice (keys are the same either way).
+# Stops a retried webhook from emailing twice (keys are the same either way). Set it up once:
+#   npx wrangler kv namespace create SENT     → paste the id below and uncomment
 # [[kv_namespaces]]
 # binding = "SENT"
 # id = "<kv namespace id>"

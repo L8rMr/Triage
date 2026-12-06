@@ -42,7 +42,7 @@ public static class LicenseKey
         }
         catch { return null; }
         DateTime Day(int i) => Epoch.AddDays(b[i] << 8 | b[i + 1]);
-        var plan = b[1] switch { 2 => "family", 3 => "appstore", _ => "pro" };
+        var plan = b[1] switch { 2 => "family", 3 => "appstore", 4 => "test", _ => "pro" };
         return new LicenseInfo(plan, b[2], b[3], Day(4), Day(6), Convert.ToHexString(b, 8, 8).ToLowerInvariant());
     }
 
@@ -65,12 +65,28 @@ public sealed class License
 {
     public static readonly License Shared = new();
     public const string BuyUrl = "https://triage.alenlvovich.com/buy";
+    public const string RenewUrl = "https://triage.alenlvovich.com/renew";
     public const string Price = "$39";
+    public const string RenewPrice = "$19 a year";
     public const int TrialDays = 14;
     /// CI screenshots (--shots) and the smoke test show everything.
     public static bool Showcase;
 
-    public enum Kind { Licensed, Trial, Expired }
+    /// UpdatesEnded: a good key whose 12 months of updates ended before this build came out. Builds from before then
+    /// stay Pro for good; this one runs free until updates are renewed.
+    public enum Kind { Licensed, Trial, UpdatesEnded, Expired }
+
+    /// When this build was made (BuildDate assembly metadata, stamped by Triage.Core.csproj).
+    public static readonly DateTime BuildDate =
+        typeof(License).Assembly.GetCustomAttributes(typeof(System.Reflection.AssemblyMetadataAttribute), false)
+            .OfType<System.Reflection.AssemblyMetadataAttribute>().FirstOrDefault(m => m.Key == "BuildDate")?.Value is { } v
+        && DateTime.TryParse(v, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.AdjustToUniversal | System.Globalization.DateTimeStyles.AssumeUniversal, out var d)
+            ? d : DateTime.UtcNow;
+
+    /// Does this key unlock a build made on `build`? Test keys (sandbox purchases) only until their date, whatever the build.
+    public static bool Covers(LicenseInfo i, DateTime? build = null, DateTime? now = null) => i.Plan == "test"
+        ? (now ?? DateTime.UtcNow) <= i.UpdatesUntil.AddDays(1)
+        : (build ?? BuildDate).ToUniversalTime() <= i.UpdatesUntil.AddDays(1);
     public event Action? Changed;
     public LicenseInfo? Info { get; private set; }
     public DateTime TrialStart { get; private set; }
@@ -78,14 +94,39 @@ public sealed class License
 
     License()
     {
+        Migrate();
         TrialStart = LoadTrialStart();
-        var k = Secrets.Get("license.key") is { } raw ? Encoding.UTF8.GetString(raw) : Store.Str("license.key");
+        var k = ReadFile("key") ?? Store.Str("license.key");
         Info = k != null ? LicenseKey.Decode(k) : null;
     }
 
-    public Kind State => Info != null ? Kind.Licensed : DaysLeft > 0 ? Kind.Trial : Kind.Expired;
+    public Kind State => Info != null && Covers(Info, now: Now) ? Kind.Licensed : DaysLeft > 0 ? Kind.Trial : Info != null ? Kind.UpdatesEnded : Kind.Expired;
     public int DaysLeft => Math.Clamp(TrialDays - (int)((Now - TrialStart).TotalDays), 0, TrialDays);
-    public static bool IsUnlocked => Showcase || Shared.State != Kind.Expired;
+    public static bool IsUnlocked => Showcase || RemoteUnlocked;
+    /// What the iPhone gets: the real state, never the screenshot showcase.
+    public static bool RemoteUnlocked => Shared.State is Kind.Licensed or Kind.Trial;
+
+    /// "Renew updates ($19 a year) or keep using a version from before …"
+    public static string EndedLine(LicenseInfo i) =>
+        $"Your key covers versions released until {i.UpdatesUntil:MMM d, yyyy}. This one came out {BuildDate:MMM d, yyyy}. Renew updates ({RenewPrice}) to keep Pro here, or keep using a version from before {i.UpdatesUntil:MMM d, yyyy}: it stays Pro for good.";
+
+    /// For the smoke test only: pretend the trial began on `start`.
+    public void TestTrialStart(DateTime start) { TrialStart = start; Changed?.Invoke(); }
+
+    // MARK: The iPhone's Pro requests, checked here (not just on the phone)
+
+    /// What a free PC still answers: vitals and the widget, looking around its files, quitting an app.
+    public static readonly HashSet<string> FreeOps = new() { "vitals", "info", "apps", "list", "search", "renameDevice", "glance", "space", "thumb",
+        "favorites", "setTheme", "alertSeen", "license", "keepAwake", "quitApp", "displays", "screenStop" };
+
+    /// null when the phone may do this; otherwise the line it shows (it opens its locked card on "Part of Triage Pro").
+    public static string? Refusal(string op, bool deviceRename = false)
+    {
+        if (RemoteUnlocked || deviceRename || FreeOps.Contains(op)) return null;
+        var feature = Remote.Desktop.Ops.Names.Contains(op) || op == "input" ? "Remote screen"
+            : op.StartsWith("tool") || Remote.RemoteApi.ToolWriteOps.Contains(op) ? "Tools" : op == "aiAlerts" ? "AI alerts" : "Remote files";
+        return $"Part of Triage Pro: {feature}. Unlock it on this PC (Settings › License) or buy Pro on the iPhone.";
+    }
     public static readonly HashSet<string> FreeTools = new() { "clean" };
     public static readonly HashSet<string> FreeThemes = new() { "vitalos", "apple" };
     public static bool AllowsTheme(string id) => IsUnlocked || FreeThemes.Contains(id);
@@ -97,7 +138,7 @@ public sealed class License
         if (t.Length == 0) return "Paste your key first";
         var i = LicenseKey.Decode(t);
         if (i == null) return "That key doesn't check out. Copy it again from your receipt email, dashes and all.";
-        Secrets.Set("license.key", Encoding.UTF8.GetBytes(t));
+        WriteFile("key", t);
         Store.Set("license.key", t);
         Info = i;
         Changed?.Invoke();
@@ -106,19 +147,20 @@ public sealed class License
 
     public void Remove()
     {
-        Secrets.Delete("license.key");
+        try { File.Delete(PathOf("key")); } catch { }
         Store.Set("license.key", (string?)null);
         Info = null;
         Changed?.Invoke();
     }
 
     /// 12 months of updates, then Triage keeps working as it is: auto-update stops installing anything newer.
-    public bool CoversUpdate(DateTime released) => Info == null || released.ToUniversalTime() <= Info.UpdatesUntil.AddDays(1);
+    /// (Free copies, and keys that already don't cover this build, update as usual: they have nothing to lose.)
+    public bool CoversUpdate(DateTime released) => Info == null || Info.Plan == "test" || State != Kind.Licensed || Covers(Info, released);
 
     /// The phone's hello and vitals carry this, so the phone can unlock its own Pro screens.
     public static void Stamp(D d)
     {
-        d["pro"] = IsUnlocked;
+        d["pro"] = RemoteUnlocked;
         if (Shared.State == Kind.Trial) d["trialDays"] = Shared.DaysLeft;
     }
 
@@ -151,16 +193,33 @@ public sealed class License
 
     const string RegPath = @"Software\Triage\License";
 
+    // Not in Secrets: that store is keyed by names a phone can pick (its device id), so nothing of ours may live there.
+    // Nothing here is secret anyway; it only has to survive someone deleting the settings file.
+    static string PathOf(string name) { var dir = Path.Combine(Store.Dir, "license"); Directory.CreateDirectory(dir); return Path.Combine(dir, name); }
+    static string? ReadFile(string name) { try { var p = PathOf(name); return File.Exists(p) ? File.ReadAllText(p).Trim() : null; } catch { return null; } }
+    static void WriteFile(string name, string v) { try { File.WriteAllText(PathOf(name), v); } catch { } }
+
+    /// Earlier builds kept these in Secrets: move them out once.
+    static void Migrate()
+    {
+        foreach (var n in new[] { "key", "trial" })
+            if (Secrets.Get("license." + n) is { } raw)
+            {
+                if (ReadFile(n) == null) WriteFile(n, Encoding.UTF8.GetString(raw));
+                Secrets.Delete("license." + n);
+            }
+    }
+
     static DateTime LoadTrialStart()
     {
         var found = new List<DateTime> { DateTime.UtcNow };
-        if (Secrets.Get("license.trial") is { } raw && long.TryParse(Encoding.UTF8.GetString(raw), out var a)) found.Add(new DateTime(a, DateTimeKind.Utc));
+        if (ReadFile("trial") is { } raw && long.TryParse(raw, out var a)) found.Add(new DateTime(a, DateTimeKind.Utc));
         if (Store.Str("license.trialStart") is { } p && long.TryParse(p, out var b)) found.Add(new DateTime(b, DateTimeKind.Utc));
         if (OperatingSystem.IsWindows())
             try { if (Registry.CurrentUser.OpenSubKey(RegPath)?.GetValue("t") is string r && long.TryParse(r, out var c)) found.Add(new DateTime(c, DateTimeKind.Utc)); } catch { }
         var start = found.Where(d => d.Year >= 2024).Min();
         var ticks = start.Ticks.ToString();
-        Secrets.Set("license.trial", Encoding.UTF8.GetBytes(ticks));
+        WriteFile("trial", ticks);
         Store.Set("license.trialStart", ticks);
         if (OperatingSystem.IsWindows())
             try { using var k = Registry.CurrentUser.CreateSubKey(RegPath); k.SetValue("t", ticks); } catch { }

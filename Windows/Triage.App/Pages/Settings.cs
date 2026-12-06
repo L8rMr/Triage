@@ -568,7 +568,11 @@ public sealed class SettingsPage : PageBase
         var l = License.Shared;
         var v = new StackPanel();
         v.Children.Add(Header("License", "One price, no subscription, no account. Your key is checked on this PC, offline."));
-        if (l.Info is { } i)
+        if (l.State == License.Kind.UpdatesEnded && l.Info is { } old)
+            v.Children.Add(Group("Updates ended",
+                Row(old.PlanName, License.EndedLine(old), Ui.Btn($"Renew Updates — {License.RenewPrice}", Pro.Renew, primary: true, small: true)),
+                Row("License " + old.Id, "A renewed key replaces this one below.", Ui.Btn("Remove key from this PC", l.Remove, small: true))));
+        if (l.State == License.Kind.Licensed && l.Info is { } i)
             v.Children.Add(Group("Triage Pro",
                 Row(i.PlanName, i.Seats, Ui.Icon("checkmark.seal.fill", 18, Look.Good)),
                 Row("Updates", $"Included until {i.UpdatesUntil:MMMM d, yyyy}. After that Triage keeps working as it is.", null),

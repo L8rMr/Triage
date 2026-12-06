@@ -5,8 +5,9 @@ import UserNotifications
 import Sparkle
 #endif
 
-/// Where release builds look for new versions: an appcast attached to the newest GitHub release (see release.sh).
-let triageAppcastURL = "https://github.com/L8rMr/Triage/releases/latest/download/appcast.xml"
+/// Where release builds look for new versions: a fixed "mac-appcast" prerelease (mac-release.yml), so a Windows-only
+/// or half-published v* release never leaves Macs without a feed.
+let triageAppcastURL = "https://github.com/L8rMr/Triage/releases/download/mac-appcast/appcast.xml"
 
 /// Keeps Triage current.
 /// Release builds (Developer ID signed and notarized, `TriageRelease` in Info.plist) use Sparkle: they read an

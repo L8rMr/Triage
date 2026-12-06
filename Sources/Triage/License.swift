@@ -11,7 +11,7 @@ import AppKit
 // Nothing ever asks a server whether a key is good. The trial start lives in the Keychain, so deleting prefs won't reset it.
 
 struct LicenseInfo: Equatable {
-    let plan: String          // pro, family, appstore
+    let plan: String          // pro, family, appstore, test (a 14-day key from a sandbox purchase)
     let computers: Int
     let people: Int
     let issued: Date
@@ -40,7 +40,7 @@ enum LicenseKey {
               let key = try? Curve25519.Signing.PublicKey(rawRepresentation: raw),
               key.isValidSignature(Data(b[16..<80]), for: Data(b[0..<16])) else { return nil }
         let day: (Int) -> Date = { epoch.addingTimeInterval(Double(Int(b[$0]) << 8 | Int(b[$0 + 1])) * 86400) }
-        let plan = [1: "pro", 2: "family", 3: "appstore"][Int(b[1])] ?? "pro"
+        let plan = [1: "pro", 2: "family", 3: "appstore", 4: "test"][Int(b[1])] ?? "pro"
         return LicenseInfo(plan: plan, computers: Int(b[2]), people: Int(b[3]), issued: day(4), updatesUntil: day(6),
                            id: b[8..<16].map { String(format: "%02x", $0) }.joined())
     }
@@ -59,10 +59,30 @@ enum LicenseKey {
 final class License: ObservableObject {
     static let shared = License()
     static let buyURL = URL(string: "https://triage.alenlvovich.com/buy")!
+    static let renewURL = URL(string: "https://triage.alenlvovich.com/renew")!
     static let price = "$39"
+    static let renewPrice = "$19 a year"
     static let trialDays = 14
 
-    enum State: Equatable { case licensed(LicenseInfo), trial(daysLeft: Int), expired }
+    /// updatesEnded: a good key whose 12 months of updates ended before this build came out. Builds from before then
+    /// stay Pro forever; this one runs free until updates are renewed.
+    enum State: Equatable { case licensed(LicenseInfo), trial(daysLeft: Int), updatesEnded(LicenseInfo), expired }
+
+    /// When this copy was built: TriageBuildDate (yyyy-MM-dd, stamped by the release build), else when the app's
+    /// executable was written (builds from source).
+    static let buildDate: Date = {
+        if let s = Bundle.main.object(forInfoDictionaryKey: "TriageBuildDate") as? String {
+            let f = DateFormatter(); f.locale = Locale(identifier: "en_US_POSIX"); f.timeZone = TimeZone(identifier: "UTC"); f.dateFormat = "yyyy-MM-dd"
+            if let d = f.date(from: s) { return d }
+        }
+        let exe = Bundle.main.executableURL.flatMap { try? $0.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate }
+        return exe ?? Date()
+    }()
+
+    /// Does this key unlock this build? Test keys (sandbox purchases) only until their date, whatever the build.
+    static func covers(_ i: LicenseInfo, build: Date = License.buildDate, now: Date = Date()) -> Bool {
+        i.plan == "test" ? now <= i.updatesUntil.addingTimeInterval(86400) : build <= i.updatesUntil.addingTimeInterval(86400)
+    }
 
     @Published private(set) var info: LicenseInfo? = nil
     @Published private(set) var trialStart: Date
@@ -84,16 +104,23 @@ final class License: ObservableObject {
     }
 
     var state: State {
-        if let info { return .licensed(info) }
+        if let info, Self.covers(info, now: Self.now) { return .licensed(info) }
         let left = Self.trialDays - Int(Self.now.timeIntervalSince(trialStart) / 86400)
-        return left > 0 ? .trial(daysLeft: min(left, Self.trialDays)) : .expired
+        if left > 0 { return .trial(daysLeft: min(left, Self.trialDays)) }
+        if let info { return .updatesEnded(info) }
+        return .expired
     }
 
+    var isLicensed: Bool { if case .licensed = state { return true }; return false }
     var trialEnds: Date { trialStart.addingTimeInterval(Double(Self.trialDays) * 86400) }
 
     /// Safe from any thread.
     static var isUnlocked: Bool {
         if Shots.active { return true }               // CI screenshots show everything
+        return reallyUnlocked
+    }
+    /// What the iPhone gets: the real state, never the screenshot showcase.
+    static var reallyUnlocked: Bool {
         lock.lock(); defer { lock.unlock() }
         return unlocked
     }
@@ -126,16 +153,38 @@ final class License: ObservableObject {
         refresh()
     }
 
-    /// 12 months of updates, then Triage keeps working as it is: auto-update stops installing anything newer.
+    /// 12 months of updates, then Triage keeps working as it is: auto-update won't install a build this key
+    /// wouldn't unlock (it would turn Pro off). Free copies, and keys that already don't cover this build, update as usual.
     func coversUpdate(released: Date) -> Bool {
-        guard let info else { return true }
-        return released <= info.updatesUntil.addingTimeInterval(86400)
+        guard let info, info.plan != "test", case .licensed = state else { return true }
+        return Self.covers(info, build: released)
+    }
+
+    // MARK: The iPhone's Pro requests, checked here (not just on the phone)
+
+    /// What a free computer still answers: vitals and the widget, looking around its files, quitting an app.
+    static let freeOps: Set<String> = ["vitals", "info", "apps", "list", "search", "renameDevice", "glance", "space", "thumb",
+                                       "favorites", "setTheme", "alertSeen", "license", "keepAwake", "quitApp", "displays", "screenStop"]
+
+    /// nil when the phone may do this; otherwise the line it shows (it opens its locked card on "Part of Triage Pro").
+    static func refusal(_ op: String, _ a: [String: Any] = [:]) -> String? {
+        if reallyUnlocked || freeOps.contains(op) || (op == "rename" && a["path"] == nil) { return nil }
+        let feature = RemoteAPI.desktopOps.contains(op) || op == "input" ? "Remote screen"
+            : op.hasPrefix("tool") || RemoteAPI.toolWriteOps.contains(op) ? "Tools"
+            : op == "aiAlerts" ? "AI alerts" : "Remote files"
+        return "Part of Triage Pro: \(feature). Unlock it on this Mac (Settings › License) or buy Pro on the iPhone."
     }
 
     /// The phone's hello and vitals carry this, so the phone can unlock its own Pro screens.
     static func stamp(_ d: inout [String: Any]) {
-        d["pro"] = isUnlocked
+        d["pro"] = reallyUnlocked
         if case .trial(let n) = shared.state, shared.info == nil { d["trialDays"] = n }
+    }
+
+    /// "Renew updates ($19 a year) or keep using a version from before …"
+    static func endedLine(_ i: LicenseInfo) -> String {
+        let d: (Date) -> String = { $0.formatted(date: .abbreviated, time: .omitted) }
+        return "Your key covers versions released until \(d(i.updatesUntil)). This one came out \(d(buildDate)). Renew updates (\(renewPrice)) to keep Pro here, or keep using a version from before \(d(i.updatesUntil)): it stays Pro for good."
     }
 
     func openSettings() {
@@ -245,15 +294,20 @@ struct ProLocked: View {
         default: return "Try it free for 14 days."
         }
     }
+    private var ended: LicenseInfo? { if case .updatesEnded(let i) = license.state { return i }; return nil }
 
     var body: some View {
         VStack(alignment: compact ? .leading : .center, spacing: 10) {
             Image(systemName: "lock.fill").font(.system(size: compact ? 16 : 26)).foregroundStyle(.secondary)
             Text(feature).font(.ui(size: compact ? 14 : 18, weight: .semibold))
-            Text("Part of Triage Pro — \(License.price) once. \(trialLine)")
+            Text(ended.map { License.endedLine($0) } ?? "Part of Triage Pro — \(License.price) once. \(trialLine)")
                 .font(.ui(size: 12)).foregroundStyle(.secondary).multilineTextAlignment(compact ? .leading : .center)
             HStack(spacing: 8) {
-                Button("Buy") { NSWorkspace.shared.open(License.buyURL) }.buttonStyle(.borderedProminent)
+                if ended != nil {
+                    Button("Renew Updates") { NSWorkspace.shared.open(License.renewURL) }.buttonStyle(.borderedProminent)
+                } else {
+                    Button("Buy") { NSWorkspace.shared.open(License.buyURL) }.buttonStyle(.borderedProminent)
+                }
                 Button("Enter Key") { license.asking = nil; license.openSettings() }
             }
         }
@@ -285,6 +339,8 @@ struct TrialChip: View {
                 .buttonStyle(.borderless).foregroundStyle(.secondary).help("Everything in Triage Pro is on until \(license.trialEnds.formatted(date: .abbreviated, time: .omitted))")
         case .expired:
             Button("Free") { license.openSettings() }.buttonStyle(.borderless).foregroundStyle(.secondary).help("Triage Pro is \(License.price) once")
+        case .updatesEnded:
+            Button("Updates ended") { license.openSettings() }.buttonStyle(.borderless).foregroundStyle(.secondary).help("Renew updates to keep Pro in this version")
         case .licensed:
             EmptyView()
         }
@@ -312,6 +368,13 @@ struct LicensePage: View {
                     .font(.ui(size: 12)).foregroundStyle(.secondary)
                 Text("License \(i.id) · issued \(i.issued.formatted(date: .abbreviated, time: .omitted))").font(.ui(size: 11)).foregroundStyle(.tertiary).textSelection(.enabled)
                 Button("Remove Key From This Mac") { license.remove() }.controlSize(.small)
+            case .updatesEnded(let i):
+                Label("\(i.planName): updates ended", systemImage: "clock.badge.exclamationmark").font(.ui(size: 16, weight: .semibold))
+                Text(License.endedLine(i)).font(.ui(size: 12)).foregroundStyle(.secondary)
+                HStack {
+                    Button("Renew Updates — \(License.renewPrice)") { NSWorkspace.shared.open(License.renewURL) }.buttonStyle(.borderedProminent)
+                    Button("Remove Key From This Mac") { license.remove() }
+                }.controlSize(.small)
             case .trial(let n):
                 Label("Pro trial: \(n) day\(n == 1 ? "" : "s") left", systemImage: "hourglass").font(.ui(size: 16, weight: .semibold))
                 Text("Everything is on until \(license.trialEnds.formatted(date: .long, time: .omitted)). Then the free parts stay free: Heart, Checkup, Home, Files and safe cleanup.")
@@ -324,7 +387,7 @@ struct LicensePage: View {
         }
         .padding(16).frame(maxWidth: .infinity, alignment: .leading).glass(12)
 
-        if license.info == nil {
+        if !license.isLicensed {
             VStack(alignment: .leading, spacing: 10) {
                 Text("ENTER KEY").font(.ui(size: 10, weight: .semibold)).kerning(0.8).foregroundStyle(.secondary)
                 TextField("TRIAGE-XXXXXXXX-XXXXXXXX-…", text: $key, axis: .vertical)

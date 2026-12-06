@@ -21,11 +21,15 @@ plist_set CFBundleShortVersionString string "$VERSION"
 plist_set CFBundleVersion string "$BUILD"        # Sparkle compares this number
 plist_set TriageRelease bool true                # turns on Sparkle and hides developer-only settings
 [ -n "$COMMIT" ] && plist_set TriageCommit string "$COMMIT"
+plist_set TriageBuildDate string "$(date -u +%Y-%m-%d)"   # a license key unlocks builds released before its updates-until
 if [ -z "$($PB -c 'Print :SUPublicEDKey' Resources/Info.plist 2>/dev/null)" ] && [ -n "${SPARKLE_PUBLIC_KEY:-}" ]; then
   plist_set SUPublicEDKey string "$SPARKLE_PUBLIC_KEY"
 fi
-[ -n "$($PB -c 'Print :SUPublicEDKey' Resources/Info.plist 2>/dev/null)" ] \
-  || echo "▸ Note: no SUPublicEDKey (Info.plist or SPARKLE_PUBLIC_KEY), so this copy can't update itself."
+if [ -z "$($PB -c 'Print :SUPublicEDKey' Resources/Info.plist 2>/dev/null)" ]; then
+  # a tagged release without it would ship copies that can never update themselves
+  [ -n "${REQUIRE_SPARKLE:-}" ] && die "No SUPublicEDKey (Info.plist or the SPARKLE_PUBLIC_KEY variable): refusing to ship a release that can't update."
+  echo "▸ Note: no SUPublicEDKey (Info.plist or SPARKLE_PUBLIC_KEY), so this copy can't update itself."
+fi
 
 echo "▸ Archiving with Xcode…"
 (cd Mac && "$XG" generate --quiet) || die "XcodeGen failed"

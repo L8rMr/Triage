@@ -39,6 +39,13 @@ var phoneID = "SMOKE-PHONE-1";
     if (LicenseKey.Decode(tampered, LicenseVectors.TestPublicKey) != null) { Console.WriteLine("FAIL: tampered key accepted"); failures++; }
     if (LicenseKey.Decode(LicenseVectors.Family) != null) { Console.WriteLine("FAIL: test key accepted by the shipped public key"); failures++; }
     if (!License.IsUnlocked || License.Shared.State != License.Kind.Trial) { Console.WriteLine("FAIL: a fresh install isn't in its trial"); failures++; }
+    // 12 months of updates: a key unlocks builds made before its updates-until, not after
+    Console.WriteLine($"build date: {License.BuildDate:yyyy-MM-dd}");
+    if (Math.Abs((DateTime.UtcNow - License.BuildDate).TotalDays) > 3) { Console.WriteLine("FAIL: no build date stamped"); failures++; }
+    if (fam != null && (!License.Covers(fam, new DateTime(2026, 6, 1)) || License.Covers(fam, new DateTime(2027, 3, 1))))
+    { Console.WriteLine("FAIL: updates-until vs build date"); failures++; }
+    var test = fam! with { Plan = "test" };
+    if (License.Covers(test, now: new DateTime(2027, 2, 1)) || !License.Covers(test, now: new DateTime(2026, 6, 1))) { Console.WriteLine("FAIL: sandbox test key lifetime"); failures++; }
 }
 byte[]? secret = null;
 
@@ -110,6 +117,22 @@ async Task<Phone> Connect()
     var wrong = await p.ReadReply(901);
     Console.WriteLine($"license from phone, foreign key: {wrong?["error"]}");
     if (wrong?["ok"]?.GetValue<bool>() != false) { Console.WriteLine("FAIL: a key from another key pair was accepted"); failures++; }
+    // a free PC (trial over) refuses Pro requests itself, whatever the phone thinks, and still answers vitals
+    License.Shared.TestTrialStart(DateTime.UtcNow.AddDays(-30));
+    foreach (var (n, op, args, wantOk) in new (int, string, JsonObject, bool)[]
+    {
+        (910, "screenStart", new(), false), (911, "mkdir", new() { ["dir"] = Platform.Home, ["name"] = "triage-smoke-free" }, false),
+        (912, "toolPorts", new(), false), (913, "vitals", new(), true), (914, "list", new() { ["path"] = "~" }, true),
+    })
+    {
+        await p.Call(n, op, args);
+        var rr = await p.ReadReply(n);
+        var ok = rr?["ok"]?.GetValue<bool>() == true;
+        Console.WriteLine($"free PC, {op}: {(ok ? "ok" : rr?["error"])}");
+        if (ok != wantOk || (!ok && rr?["error"]?.ToString().StartsWith("Part of Triage Pro") != true)) { Console.WriteLine($"FAIL: free PC and {op}"); failures++; }
+    }
+    if (License.RemoteUnlocked || License.Shared.State != License.Kind.Expired) { Console.WriteLine("FAIL: trial over but still Pro"); failures++; }
+    License.Shared.TestTrialStart(DateTime.UtcNow);
     // "Ready for away?" rides along in the hello: four yes/no answers the phone can show
     var away = ready?["body"]?["away"] as JsonObject;
     Console.WriteLine($"away: {away?.ToJsonString()}");

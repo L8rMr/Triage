@@ -12,4 +12,8 @@
     <!-- Ed25519 for license keys (.NET 8 has none built in); pure managed, so single-file publish is fine -->
     <PackageReference Include="BouncyCastle.Cryptography" Version="2.4.0" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- when this build was made: a license key unlocks builds made before its updates-until date -->
+    <AssemblyMetadata Include="BuildDate" Value="$([System.DateTime]::UtcNow.ToString('yyyy-MM-dd'))" />
+  </ItemGroup>
 </Project>

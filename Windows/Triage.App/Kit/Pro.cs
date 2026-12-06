@@ -22,6 +22,8 @@ public static class Pro
         return false;
     }
 
+    public static void Renew() { try { Process.Start(new ProcessStartInfo(License.RenewUrl) { UseShellExecute = true }); } catch { } }
+
     public static void Buy() { try { Process.Start(new ProcessStartInfo(License.BuyUrl) { UseShellExecute = true }); } catch { } }
 
     static string TrialLine => License.Shared.State == License.Kind.Expired
@@ -31,11 +33,13 @@ public static class Pro
     /// "Part of Triage Pro — $39 once. Try it free for 14 days." with Buy and Enter Key.
     public static Border Card(string feature, bool compact = false)
     {
+        var ended = License.Shared.State == License.Kind.UpdatesEnded ? License.Shared.Info : null;
         var v = Ui.V(10,
             Ui.Icon("lock", compact ? 16 : 26, Look.Secondary),
             Ui.T(feature, compact ? 14 : 18, FontWeights.SemiBold),
-            Ui.T($"Part of Triage Pro — {License.Price} once. {TrialLine}", 12, color: Look.Secondary, wrap: true),
-            Ui.H(8, Ui.Btn("Buy", Buy, primary: true), Ui.Btn("Enter Key", () => TriageApplication.Current.Go("settings:license"))));
+            Ui.T(ended != null ? License.EndedLine(ended) : $"Part of Triage Pro — {License.Price} once. {TrialLine}", 12, color: Look.Secondary, wrap: true),
+            Ui.H(8, ended != null ? Ui.Btn("Renew Updates", Renew, primary: true) : Ui.Btn("Buy", Buy, primary: true),
+                Ui.Btn("Enter Key", () => TriageApplication.Current.Go("settings:license"))));
         if (!compact) foreach (UIElement c in v.Children) if (c is FrameworkElement f) f.HorizontalAlignment = HorizontalAlignment.Center;
         var card = Ui.Card(v, compact ? 14 : 28);
         if (!compact) { card.MaxWidth = 440; card.HorizontalAlignment = HorizontalAlignment.Center; card.VerticalAlignment = VerticalAlignment.Center; }
@@ -47,7 +51,7 @@ public static class Pro
     {
         var l = License.Shared;
         if (l.State == License.Kind.Licensed || License.Showcase) return null;
-        var text = l.State == License.Kind.Trial ? $"Pro trial · {l.DaysLeft} day{(l.DaysLeft == 1 ? "" : "s")}" : "Free";
+        var text = l.State == License.Kind.Trial ? $"Pro trial · {l.DaysLeft} day{(l.DaysLeft == 1 ? "" : "s")}" : l.State == License.Kind.UpdatesEnded ? "Updates ended" : "Free";
         var t = Ui.T(text, 11, color: Look.Secondary);
         t.Cursor = Cursors.Hand;
         t.VerticalAlignment = VerticalAlignment.Center;
