@@ -15,6 +15,8 @@ public sealed class Session
     public string DeviceName = "iPhone";
     public volatile bool Subscribed;
     public volatile bool ClipSync;
+    /// App mode's switcher is open: push "windows" when they change.
+    public volatile bool AppWatch;
     public bool Framed => Link.Framed;
     /// The handshake is done: sealed messages can go out.
     public bool Ready => key != null && !closed;

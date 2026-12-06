@@ -4,6 +4,8 @@ import Foundation
 if let code = TriageCLI.run(CommandLine.arguments) { exit(code) }
 // `--rate-check`: the screen stream's bitrate rules (CI), then quit.
 if CommandLine.arguments.contains("--rate-check") { exit(RateControl.selfCheck()) }
+// `--appfit-check`: App mode's window-fitting and tap-mapping math (CI), then quit.
+if CommandLine.arguments.contains("--appfit-check") { exit(AppFit.selfCheck()) }
 // `--shots <folder>`: pictures of every theme for the website (CI), then quit.
 if let i = CommandLine.arguments.firstIndex(of: "--shots"), i + 1 < CommandLine.arguments.count {
     exit(MainActor.assumeIsolated { Shots.run(CommandLine.arguments[i + 1]) })
