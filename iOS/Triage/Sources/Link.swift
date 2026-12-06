@@ -241,6 +241,12 @@ final class MacLink: ObservableObject {
         // can't meddle (on cellular they let the TCP door's connection in, then stall the WebSocket). Then the
         // TCP door, IPv6 straight in, QUIC again (a just-woken computer answers the second knock), and (iCloud only) a knock.
         let quic = mac.publicHost != nil && mac.publicPort != nil
+        // The home's address changed, and a computer in iCloud behind the same router says what it is now: the same
+        // doors there. Freshest word on it, so first.
+        if let h = mac.homeNow {
+            if quic { var m = mac; m.publicHost = h; p.append(.direct(m)) }
+            if let t = mac.tcpPort { p.append(mac.tls ? .secure("\(h):\(t)", "Internet (home's new address)") : .address("\(h):\(t)", "Internet (home's new address)")) }
+        }
         if quic { p.append(.direct(mac)) }
         if let h = mac.publicHost, let t = mac.tcpPort { p.append(mac.tls ? .secure("\(h):\(t)", "Internet (secure door)") : .address("\(h):\(t)", "Internet (router door)")) }
         // Behind a work VPN only ordinary HTTPS tends to get out. If you forwarded outside port 443 to this computer

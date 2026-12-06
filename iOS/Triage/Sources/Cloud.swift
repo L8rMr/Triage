@@ -18,7 +18,7 @@ struct CloudMac: Identifiable, Equatable {
     let secret: Data
     let lan: [String]
     let tailscale: String?
-    let publicHost: String?
+    var publicHost: String?
     let publicPort: Int?
     let port: Int
     let mode: String
@@ -29,6 +29,9 @@ struct CloudMac: Identifiable, Equatable {
     var fromCloud = true
     /// What the computer said about its own doors last time it was reached ("QUIC listening · router UDP 52385 · …").
     var doors: String? = nil
+    /// The same home's address as another computer reports it now: a PC that isn't in iCloud sits behind the same
+    /// router as a Mac that is, so when the home's address changes, the Mac's fresh one is the PC's too.
+    var homeNow: String? = nil
     /// The router's TCP door to the Mac's WebSocket port, when it opened one (sent inside "mode": "full;tcp=52384").
     var tcpPort: Int? { mode.split(separator: ";").first { $0.hasPrefix("tcp=") }.flatMap { Int($0.dropFirst(4)) } }
     /// "mac" or "windows" (a PC adds "os=windows" to "mode").
@@ -52,7 +55,25 @@ final class CloudDirectory: ObservableObject {
             return m
         }
         for c in cards where !out.contains(where: { $0.id == c.id || $0.name == c.name }) { out.append(c) }
-        return out
+        return Self.withHomeNow(out)
+    }
+
+    /// Computers seen behind the same address are remembered as sharing a home. Later, if one of them (in iCloud,
+    /// so always fresh) reports a new address, the others that can't say so themselves are tried there too.
+    /// Computers on different networks never match, so nothing changes for them.
+    static func withHomeNow(_ all: [CloudMac]) -> [CloudMac] {
+        var twins = UserDefaults.standard.dictionary(forKey: "home.twins") as? [String: String] ?? [:]
+        let fresh = all.filter { $0.fromCloud && $0.publicHost != nil }
+        for m in all where !m.fromCloud {
+            if let h = m.publicHost, let t = fresh.first(where: { $0.publicHost == h && $0.id != m.id }) { twins[m.id] = t.id }
+        }
+        UserDefaults.standard.set(twins, forKey: "home.twins")
+        return all.map { m in
+            var m = m
+            if !m.fromCloud, let tid = twins[m.id], let t = fresh.first(where: { $0.id == tid }),
+               let h = t.publicHost, h != m.publicHost { m.homeNow = h }
+            return m
+        }
     }
 
     /// A computer just handed over a fresh card.
