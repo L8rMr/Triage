@@ -256,11 +256,31 @@ public sealed class Screen
 }
 
 /// Mouse and keyboard from the phone. The phone speaks Mac (⌘ for shortcuts): ⌘ becomes Ctrl here, ⌥ Alt.
+/// The phone's pixel scrolls as wheel units (120 = one notch), carrying fractions so slow scrolls aren't lost.
+public sealed class WheelCarry
+{
+    public const double PerPixel = 2.4;
+    double rx, ry;
+
+    /// Returns the (horizontal, vertical) wheel amounts to send now. Horizontal is flipped: HWHEEL's positive is right.
+    public (int x, int y) Add(double dx, double dy, bool fresh = false)
+    {
+        if (fresh) rx = ry = 0;
+        if (!double.IsFinite(dx)) dx = 0;
+        if (!double.IsFinite(dy)) dy = 0;
+        ry += dy * PerPixel; rx += -dx * PerPixel;
+        var y = Math.Clamp(Math.Truncate(ry), -120_000, 120_000); var x = Math.Clamp(Math.Truncate(rx), -120_000, 120_000);
+        ry -= y; rx -= x;
+        return ((int)x, (int)y);
+    }
+}
+
 public static class Input
 {
     static readonly object gate = new();
     static bool leftDown, rightDown;
     static DateTime lastClick = DateTime.MinValue;
+    static readonly WheelCarry wheel = new();
 
     public static (int x, int y) Cursor()
     {
@@ -358,9 +378,10 @@ public static class Input
             }
             case "scroll":
             {
-                var dy = e.Dbl("dy") ?? 0; var dx = e.Dbl("dx") ?? 0;
-                if (Math.Abs(dy) >= 0.5) Mouse(0x0800, (int)Math.Round(dy * 2.4));          // MOUSEEVENTF_WHEEL
-                if (Math.Abs(dx) >= 0.5) Mouse(0x01000, (int)Math.Round(-dx * 2.4));        // MOUSEEVENTF_HWHEEL
+                // small wheel steps every frame (not 120s), fractions carried: Chrome and Edge scroll by the pixel
+                var (wx, wy) = wheel.Add(e.Dbl("dx") ?? 0, e.Dbl("dy") ?? 0, e.Str("ph") == "began" || e.Str("mph") == "begin");
+                if (wy != 0) Mouse(0x0800, wy);          // MOUSEEVENTF_WHEEL
+                if (wx != 0) Mouse(0x01000, wx);         // MOUSEEVENTF_HWHEEL
                 break;
             }
             case "key":

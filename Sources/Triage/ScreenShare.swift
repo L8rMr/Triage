@@ -341,8 +341,7 @@ enum RemoteInput {
             one(["k": "down", "b": right ? "right" : "left", "mods": e["mods"] ?? []])
             one(["k": "up", "b": right ? "right" : "left", "mods": e["mods"] ?? []])
         case "scroll":
-            let dy = Int32((e["dy"] as? Double ?? 0).rounded()), dx = Int32((e["dx"] as? Double ?? 0).rounded())
-            CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 2, wheel1: dy, wheel2: dx, wheel3: 0)?.post(tap: .cghidEventTap)
+            scroll(e)
         case "key":
             guard let name = e["key"] as? String, let code = keyCodes[name.lowercased()] else { return }
             let f = flags(e)
@@ -378,6 +377,29 @@ enum RemoteInput {
     }
 
     /// NX_KEYTYPE_* system keys (volume, brightness, playback) go out as "system defined" events, the way a real keyboard sends them.
+    private static var scrollRest = (x: 0.0, y: 0.0)     // fractions of a pixel not posted yet
+
+    /// A phone scroll as a trackpad scroll: pixel deltas with nothing lost to rounding, and (from newer phones)
+    /// the gesture and momentum phases, so browsers scroll smoothly, glide and rubber-band like on a MacBook.
+    private static func scroll(_ e: [String: Any]) {
+        let ph = e["ph"] as? String, mph = e["mph"] as? String
+        if ph == "began" || mph == "begin" { scrollRest = (0, 0) }
+        let (iy, ry) = ScrollCarry.split(scrollRest.y + (e["dy"] as? Double ?? 0))
+        let (ix, rx) = ScrollCarry.split(scrollRest.x + (e["dx"] as? Double ?? 0))
+        scrollRest = (rx, ry)
+        guard let ev = CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 2, wheel1: iy, wheel2: ix, wheel3: 0) else { return }
+        if ph != nil || mph != nil {
+            ev.setIntegerValueField(.scrollWheelEventIsContinuous, value: 1)
+            ev.setIntegerValueField(.scrollWheelEventPointDeltaAxis1, value: Int64(iy))
+            ev.setIntegerValueField(.scrollWheelEventPointDeltaAxis2, value: Int64(ix))
+            ev.setDoubleValueField(.scrollWheelEventFixedPtDeltaAxis1, value: Double(iy))
+            ev.setDoubleValueField(.scrollWheelEventFixedPtDeltaAxis2, value: Double(ix))
+            ev.setIntegerValueField(.scrollWheelEventScrollPhase, value: mph == nil ? ScrollCarry.phase(ph) : 0)
+            ev.setIntegerValueField(.scrollWheelEventMomentumPhase, value: ScrollCarry.momentum(mph))
+        }
+        ev.post(tap: .cghidEventTap)
+    }
+
     private static func systemKey(_ code: Int32) {
         for down in [true, false] {
             let flags = NSEvent.ModifierFlags(rawValue: down ? 0xa00 : 0xb00)
@@ -517,6 +539,38 @@ extension RemoteAPI {
 
 
 /// Character → the key (and Shift/Option) that types it on the Mac's current keyboard layout.
+/// The pure parts of turning phone scrolls into Mac scroll events.
+enum ScrollCarry {
+    /// Whole pixels to post now, and the fraction to carry into the next event.
+    static func split(_ v: Double) -> (Int32, Double) {
+        guard v.isFinite else { return (0, 0) }
+        let whole = max(-100_000, min(100_000, v.rounded(.towardZero)))
+        return (Int32(whole), v - whole)
+    }
+
+    /// NSEvent.Phase bits.
+    static func phase(_ ph: String?) -> Int64 {
+        switch ph {
+        case "began": return 1
+        case "changed": return 4
+        case "ended": return 8
+        case "cancelled": return 16
+        case "mayBegin": return 128
+        default: return 0
+        }
+    }
+
+    /// CGMomentumScrollPhase.
+    static func momentum(_ mph: String?) -> Int64 {
+        switch mph {
+        case "begin": return 1
+        case "continue": return 2
+        case "end": return 3
+        default: return 0
+        }
+    }
+}
+
 enum KeyLayout {
     private static var map: [Character: (CGKeyCode, CGEventFlags)] = [:]
     private static var layoutID = ""
