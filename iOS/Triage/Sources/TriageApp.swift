@@ -38,6 +38,10 @@ private struct Root: View {
         .environmentObject(link)
         .environmentObject(browser)
         .sheet(item: $pro.asking) { ProAskSheet(ask: $0) }     // a Pro feature reached for while locked
+        // the receipt email's "Unlock Triage": triage://license?key=… or the https Universal Link
+        .onOpenURL { url in if let k = LicenseLink.key(from: url) { pro.openLink(k) } }
+        .alert(pro.unlocked?.title ?? "", isPresented: Binding(get: { pro.unlocked != nil }, set: { if !$0 { pro.unlocked = nil } }),
+               presenting: pro.unlocked) { _ in Button("OK") {} } message: { u in Text(u.message) }
         .preferredColorScheme(theme.palette.scheme)
         .tint(theme.palette.accent)
         .fontDesign(theme.palette.mono ? .monospaced : .default)

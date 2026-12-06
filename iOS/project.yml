@@ -19,6 +19,8 @@ targets:
     platform: iOS
     sources:
       - path: Triage
+      # the offline license-key check and the one-tap unlock links, shared with the Mac app
+      - path: ../Sources/Triage/LicenseKey.swift
       - path: PrivacyInfo.xcprivacy
         buildPhase: resources
       # the themes' typefaces (Phosphor's VT323, Linux's Ubuntu, Braun's Space Grotesk), shared with the Mac app

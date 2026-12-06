@@ -45,7 +45,19 @@ final class Pro: ObservableObject {
     /// The connected computer that makes this phone Pro, if any.
     var viaComputer: String? { Links.shared.all.first { $0.phase == .ready && $0.pro }?.macName }
 
-    var isUnlocked: Bool { purchased || trialDaysLeft != nil || viaComputer != nil }
+    /// A license key on this phone (bought on the web, or minted for this phone's App Store purchase), checked offline.
+    /// A key covers every phone its owner has; a test key (a sandbox purchase) only until its date.
+    var keyInfo: LicenseInfo? { key.flatMap { LicenseKey.decode($0) } }
+    var keyUnlocks: Bool {
+        guard let i = keyInfo else { return false }
+        return i.plan != "test" || Date() <= i.updatesUntil.addingTimeInterval(86400)
+    }
+
+    var isUnlocked: Bool { purchased || keyUnlocks || trialDaysLeft != nil || viaComputer != nil }
+
+    /// What the receipt email's "Unlock Triage" link (or a pasted key) came to. The root view shows it as an alert.
+    struct Unlocked: Identifiable { let id = UUID(); let ok: Bool; let title: String; let message: String }
+    @Published var unlocked: Unlocked?
 
     /// For buttons: true when unlocked; otherwise shows the calm locked card and says no.
     @discardableResult static func allow(_ feature: String) -> Bool {
@@ -129,6 +141,32 @@ final class Pro: ObservableObject {
         guard let (data, _) = try? await URLSession.shared.data(for: req),
               let o = try? JSONSerialization.jsonObject(with: data) as? [String: Any], let k = o["key"] as? String else { return }
         await MainActor.run { key = k; UserDefaults.standard.set(k, forKey: "pro.key") }
+    }
+
+    /// A key pasted in Settings › Triage Pro: checked here, offline. Returns why it didn't take, or nil.
+    @discardableResult func enter(_ text: String) -> String? {
+        let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let p = LicenseLink.shapeProblem(t) { return t.isEmpty ? "Paste your key first" : p }
+        guard LicenseKey.decode(t) != nil else { return "That key doesn't check out. Copy it again from your receipt email, dashes and all." }
+        key = t
+        UserDefaults.standard.set(t, forKey: "pro.key")
+        // and on to every computer connected right now, as with a key bought here
+        for l in Links.shared.all where l.phase == .ready { carryKey(to: l) }
+        return nil
+    }
+
+    /// triage://license?key=… or https://triage.alenlvovich.com/activate#… (a Universal Link): never silent.
+    func openLink(_ k: String) {
+        let same = key != nil && LicenseKey.decode(k) != nil && LicenseKey.decode(k) == keyInfo
+        if let e = same ? nil : enter(k) {
+            unlocked = Unlocked(ok: false, title: "Triage Pro didn't unlock", message: e + " You can paste it in Settings › Triage Pro.")
+            return
+        }
+        guard let i = keyInfo else { return }
+        let computers = Links.shared.all.filter { $0.phase == .ready && $0.supports("license") }.map(\.macName)
+        let lines = [i.planName, i.seats, i.founder.map { "Founder #\($0) of 1,000." },
+                     computers.isEmpty ? "Connect to a computer and it gets the key too." : "Sending the key to \(computers.joined(separator: ", ")) too."]
+        unlocked = Unlocked(ok: true, title: same ? "Triage Pro is already unlocked" : "Pro unlocked", message: lines.compactMap { $0 }.joined(separator: "\n"))
     }
 
     /// The computer checks Pro for remote requests itself, so a key bought here goes along to each computer this phone
@@ -235,6 +273,8 @@ struct ProSection: View {
         Section {
             if pro.purchased {
                 Label("Triage Pro", systemImage: "checkmark.seal.fill").foregroundStyle(Color.phosphor)
+            } else if pro.keyUnlocks, let i = pro.keyInfo {
+                Label(i.planName, systemImage: "checkmark.seal.fill").foregroundStyle(Color.phosphor)
             } else if let via = pro.viaComputer {
                 Label("Pro through \(via)", systemImage: "checkmark.seal.fill").foregroundStyle(Color.phosphor)
             } else if let n = pro.trialDaysLeft {
@@ -242,7 +282,7 @@ struct ProSection: View {
             } else {
                 Label("Free: vitals and the widget for one computer", systemImage: "heart")
             }
-            if !pro.purchased {
+            if !pro.purchased && !pro.keyUnlocks {
                 Button(pro.busy == ProIDs.pro ? "Buying…" : "Buy Triage Pro — \(pro.products[ProIDs.pro]?.displayPrice ?? "$39.99")") {
                     Task { await pro.buy(ProIDs.pro) }
                 }
@@ -262,10 +302,35 @@ struct ProSection: View {
                     Button("Unlock \(link.macName) Too") { Task { await pro.unlock(link) } }
                 }
             }
+            if pro.key == nil { KeyEntry() }
             Button("Restore Purchases") { Task { await pro.restore() } }
             if let n = pro.note { Text(n).font(.footnote).foregroundStyle(.secondary) }
         } header: { Text("Triage Pro") } footer: {
             Text("Pro adds the remote screen, file actions, AI alerts and a second computer. One purchase covers you on up to 3 computers, any mix of Mac and PC, and every phone. A computer with Triage Pro makes this phone Pro too.")
+        }
+    }
+}
+
+/// Settings › Triage Pro: paste a key bought on the web (or tap "Unlock Triage" in the receipt email instead).
+private struct KeyEntry: View {
+    @ObservedObject private var pro = Pro.shared
+    @State private var text = ""
+    @State private var error: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Have a key? Tap Unlock Triage in your receipt email, or paste it here.").font(.caption).foregroundStyle(.secondary)
+            TextField("TRIAGE-XXXXXXXX-…", text: $text, axis: .vertical)
+                .font(.caption.monospaced()).lineLimit(2...4)
+                .textInputAutocapitalization(.characters).autocorrectionDisabled()
+                .onSubmit { error = pro.enter(text) }
+            HStack {
+                Button("Enter Key") { error = pro.enter(text) }.disabled(text.isEmpty)
+                Spacer()
+                Button("Paste") { text = UIPasteboard.general.string ?? ""; error = pro.enter(text) }
+            }
+            .buttonStyle(.borderless)
+            if let error { Text(error).font(.footnote).foregroundStyle(.orange) }
         }
     }
 }

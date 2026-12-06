@@ -48,7 +48,7 @@ Ed25519 signature of them:
 
 Older app builds read a lifetime key as Pro with updates until the year 2203, so it works there too.
 
-`worker/src/license.js` is the reference; `Sources/Triage/License.swift` and `Windows/Triage.Core/Core/License.cs` read
+`worker/src/license.js` is the reference; `Sources/Triage/LicenseKey.swift` and `Windows/Triage.Core/Core/License.cs` read
 the same bytes. Input is forgiving: any case, with or without dashes, spaces or the prefix, and `0/1/8` for `O/I/B`.
 
 ## One-time setup

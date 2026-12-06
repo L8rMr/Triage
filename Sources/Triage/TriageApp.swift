@@ -37,8 +37,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    /// Finder "Open With → Triage", or launched with --open-pdf <path>.
-    func application(_ app: NSApplication, open urls: [URL]) { urls.forEach(Self.openInEditor) }
+    /// Finder "Open With → Triage", or launched with --open-pdf <path>. A triage://license link (from the receipt
+    /// email's activation page) unlocks Pro instead.
+    func application(_ app: NSApplication, open urls: [URL]) {
+        for u in urls {
+            if let key = LicenseLink.key(from: u) { License.shared.openLink(key) }
+            else if u.isFileURL { Self.openInEditor(u) }
+            else { NSApp.activate(ignoringOtherApps: true) }      // another triage:// link: just come forward
+        }
+    }
 
     static func openInEditor(_ u: URL) {
         let ext = u.pathExtension.lowercased()

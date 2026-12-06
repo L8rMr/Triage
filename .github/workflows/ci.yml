@@ -34,6 +34,8 @@ jobs:
         run: .build/release/Triage --rate-check
       - name: App mode fitting and tap mapping
         run: .build/release/Triage --appfit-check
+      - name: One-tap unlock links from the receipt email
+        run: .build/release/Triage --link-check
       - name: Pictures of every theme (made-up readings)
         timeout-minutes: 10
         run: |

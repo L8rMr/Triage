@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.IO.Pipes;
 using System.Linq;
@@ -31,15 +32,25 @@ public static class Program
                 () => System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath!, "--background") { UseShellExecute = true }),
                 Console.Out, Console.Error, () => Console.IsInputRedirected ? Console.In.ReadToEnd() : null);
         }
-        // one Triage per user: a second launch just brings the first one forward
+        // triage://license?key=… (the receipt email's Unlock Triage button, by way of the website)
+        var link = LicenseLink.KeyFromArgs(args);
+        // one Triage per user: a second launch just brings the first one forward (and hands it the link, if any)
         using var mutex = new Mutex(true, @"Local\Triage.App.Single", out var first);
         if (!first)
         {
-            try { using var c = new NamedPipeClientStream(".", PipeName, PipeDirection.Out); c.Connect(800); c.WriteByte(1); } catch { }
+            try
+            {
+                using var c = new NamedPipeClientStream(".", PipeName, PipeDirection.Out);
+                c.Connect(2000);
+                if (link == null) c.WriteByte(1);
+                else { c.WriteByte(2); var b = System.Text.Encoding.UTF8.GetBytes(link); c.Write(b, 0, b.Length); }
+                c.Flush();
+            }
+            catch { }
             return 0;
         }
         var shots = Array.IndexOf(args, "--shots") is int si && si >= 0 && si + 1 < args.Length ? args[si + 1] : null;
-        var app = new TriageApplication(args.Contains("--background")) { ShotsDir = shots };
+        var app = new TriageApplication(args.Contains("--background") && link == null) { ShotsDir = shots, PendingLink = link };
         Task.Run(() =>
         {
             while (true)
@@ -48,8 +59,11 @@ public static class Program
                 {
                     using var s = new NamedPipeServerStream(PipeName, PipeDirection.In);
                     s.WaitForConnection();
-                    s.ReadByte();
-                    app.Dispatcher.BeginInvoke(() => app.ShowMain());
+                    // 1: come forward · 2 + UTF-8 key: come forward and unlock with it
+                    var kind = s.ReadByte();
+                    string? key = null;
+                    if (kind == 2) { using var r = new StreamReader(s, System.Text.Encoding.UTF8); key = r.ReadToEnd(); }
+                    app.Dispatcher.BeginInvoke(() => { if (key != null) app.OpenLink(key); else app.ShowMain(); });
                 }
                 catch { Thread.Sleep(500); }
             }
@@ -102,8 +116,43 @@ public sealed class TriageApplication : Application
         Theme.Changed += _ => Dispatcher.BeginInvoke(Look.Reload);
         License.Shared.Changed += () => Dispatcher.BeginInvoke(Look.Reload);   // a key typed here or sent from the phone
         tray = new Tray(this);
+        if (ShotsDir == null) LicenseLink.Register(Environment.ProcessPath ?? "");   // triage: links open this copy
         if (!background || !Store.Bool("app.startHidden", true)) ShowMain();
         if (ShotsDir != null) Shots.Run(this, ShotsDir);
+        if (PendingLink is { } k) { PendingLink = null; Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, () => OpenLink(k)); }
+    }
+
+    /// Launched (or handed) a triage://license link: set when Triage starts with one.
+    public string? PendingLink { get; set; }
+
+    /// The receipt email's "Unlock Triage", by way of triage://license?key=…: the same offline check as a pasted key,
+    /// then a plain answer either way. Never silent: a bad link says why and offers Settings › License.
+    public void OpenLink(string key)
+    {
+        ShowMain();
+        var l = License.Shared;
+        var same = l.State == License.Kind.Licensed && l.Info != null && LicenseKey.Decode(key) == l.Info;
+        var error = LicenseLink.ShapeProblem(key) ?? (same ? null : l.Enter(key));
+        var owner = (Window?)Main ?? MainWindow;
+        MessageBoxResult Ask(string text, string title, MessageBoxButton b, MessageBoxImage img) =>
+            owner != null ? MessageBox.Show(owner, text, title, b, img) : MessageBox.Show(text, title, b, img);
+        if (error != null)
+        {
+            if (Ask(error + "\n\nOpen Settings › License now?", "Triage Pro didn't unlock", MessageBoxButton.YesNo, MessageBoxImage.Warning) == MessageBoxResult.Yes)
+                Go("settings:license");
+            return;
+        }
+        if (l.Info is not { } i) return;
+        if (l.State == License.Kind.UpdatesEnded)
+        {
+            if (Ask(License.EndedLine(i) + "\n\nRenew updates now?", $"Key saved: {i.PlanName}", MessageBoxButton.YesNo, MessageBoxImage.Warning) == MessageBoxResult.Yes)
+                try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(License.RenewUrl) { UseShellExecute = true }); } catch { }
+            return;
+        }
+        var lines = new List<string> { i.PlanName, i.Seats };
+        if (i.Founder is int n) lines.Add($"Founder #{n} of 1,000. Thank you for being early.");
+        lines.Add(i.UpdatesLine);
+        Ask(string.Join("\n", lines), same ? "Triage Pro is already unlocked here" : "Pro unlocked", MessageBoxButton.OK, MessageBoxImage.Information);
     }
 
     /// The `triage` command is there from the first launch, no button to find. Once only: if the person removes it,

@@ -495,6 +495,31 @@ if (OperatingSystem.IsWindows())
     Console.WriteLine($"appfit: {wins.Count} open windows ({string.Join(", ", wins.Take(5).Select(w => w.App))}), {((D)wire["icons"]!).Count} icons");
 }
 
+// 4e. one-tap unlock: the receipt email's https link and the page's triage:// link carry the key; nothing else does
+{
+    void Check(bool ok, string what) { Console.WriteLine($"link: {what} {(ok ? "ok" : "FAIL")}"); if (!ok) failures++; }
+    var k = LicenseVectors.Family;
+    var email = "https://triage.alenlvovich.com/activate#" + k;
+    Check(LicenseLink.KeyFrom(email) == k, "the email's https link");
+    Check(LicenseLink.KeyFrom("https://triage.alenlvovich.com/activate/#" + k) == k, "with a trailing slash");
+    Check(LicenseLink.KeyFrom("triage://license?key=" + k) == k, "the page's triage:// link");
+    Check(LicenseLink.KeyFrom("triage://license/?key=" + k) == k, "with a slash before the query (as some browsers pass it)");
+    Check(LicenseLink.KeyFrom("TRIAGE://License?Key=" + k) == k, "any case");
+    Check(LicenseLink.KeyFrom("triage://license?key=" + Uri.EscapeDataString(k)) == k, "percent-encoded");
+    Check(LicenseLink.KeyFrom("triage://license#" + k) == k, "the key in the fragment");
+    Check(LicenseLink.KeyFrom("triage://license") == "", "a license link with no key");
+    Check(LicenseLink.KeyFrom("triage://pair?t=1&f=2&m=3") == null, "pairing links aren't license links");
+    Check(LicenseLink.KeyFrom("https://example.com/activate#" + k) == null, "another site's link isn't one");
+    Check(LicenseLink.KeyFrom("--background") == null && LicenseLink.KeyFrom(@"C:\Users\a\file.pdf") == null && LicenseLink.KeyFrom(null) == null, "flags and files aren't");
+    Check(LicenseLink.KeyFromArgs(new[] { "--background", "triage://license?key=" + k }) == k, "found among the arguments");
+    var d = LicenseKey.Decode(LicenseLink.KeyFrom(email)!, LicenseVectors.TestPublicKey);
+    Check(d is { Plan: "family" }, "the link's key checks out offline");
+    Check(LicenseLink.ShapeProblem(k) == null, "a whole key is the right shape");
+    Check(LicenseLink.ShapeProblem(k[..^20])?.Contains("cut short") == true, "a cut-off key says so");
+    Check(LicenseLink.ShapeProblem("")?.Contains("no key") == true, "an empty one says so");
+    Check(LicenseLink.Command(@"C:\Program Files\Triage\Triage.exe") == "\"C:\\Program Files\\Triage\\Triage.exe\" \"%1\"", "Windows runs the exe with the link as one argument");
+}
+
 // 5. the updater refuses anything it can't vouch for
 {
     var good = "{\"version\":\"1.2.0\",\"sha\":\"abc1234def\",\"url\":\"https://github.com/L8rMr/Triage/releases/download/v1.2.0/TriageSetup.exe\",\"sha256\":\"" + new string('a', 64) + "\"}";

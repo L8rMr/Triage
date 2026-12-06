@@ -1,12 +1,12 @@
 // The one Triage server: it mints license keys and emails them. It never checks a key; the apps do that offline.
 //
 //   POST /api/license/paddle     Paddle Billing webhook (transaction.completed) → key → email
-//   POST /api/license/appstore   {"jws": "<StoreKit 2 signed transaction>"} → {"key": "TRIAGE-…"} for a phone purchase
+//   POST /api/license/appstore   {"jws": "<StoreKit 2 signed transaction>"} → {"key": "TRIAGE-…", "link": "https://…/activate#TRIAGE-…"}
 //   GET  /api/license/founders   {"cap": 1000, "sold": n, "left": m}: the site's Founder's Lifetime counter (CORS)
 //
 // Secrets (wrangler secret put …): LICENSE_PRIVATE_KEY, PADDLE_WEBHOOK_SECRET, PADDLE_API_KEY, EMAIL_API_KEY,
 // APPSTORE_ISSUER_ID, APPSTORE_KEY_ID, APPSTORE_PRIVATE_KEY. See ../README.md.
-import { importPrivate, sign, idHash, parse, describe } from "./license.js";
+import { importPrivate, sign, idHash, parse, describe, activateURL } from "./license.js";
 import { verifyAppleJWS } from "./appstore.js";
 
 export default {
@@ -142,35 +142,70 @@ async function customerEmail(id, env) {
 
 // MARK: Email
 
-export function emailText(keys) {
-  const lines = keys.map(k => {
+function keyLines(keys) {
+  return keys.map(k => {
     const d = describe(parse(k.key));
     const what = d.plan === "family" ? `Triage Family: ${d.people} people, ${d.computers} computers`
       : d.plan === "lifetime" ? `Triage Founder's Lifetime, Founder #${d.founder} of 1,000: you, on up to ${d.computers} computers`
       : `Triage Pro: you, on up to ${d.computers} computers`;
-    return `${what}\n\n${k.key}\n`;
+    return { what, key: k.key, link: activateURL(k.key) };
   });
+}
+
+function updatesLine(keys) {
   const d0 = describe(parse(keys[0].key));
-  const updates = d0.plan === "lifetime"
+  return d0.plan === "lifetime"
     ? "Every update is yours, forever: new versions, future major versions and the Android app when it comes. Thank you for being one of the first."
     : `Updates are included until ${d0.updatesUntil}. After that, Triage keeps working as it is (or renew updates for $19 a year).`;
+}
+
+export function emailText(keys) {
+  const lines = keyLines(keys).map(k => `${k.what}\n\nUnlock Triage (one tap, on the computer or phone that has Triage):\n${k.link}\n\nOr paste the key yourself:\n${k.key}\n`);
   return [
     "Thanks for buying Triage.",
     "",
     ...lines,
-    "To unlock: open Triage › Settings › License, paste the key and press Enter Key.",
+    "To unlock by hand: open Triage › Settings › License, paste the key and press Enter Key.",
     "It works offline, on any mix of Macs and PCs, and every phone you own.",
-    updates,
+    updatesLine(keys),
     "",
     "Keep this email: it's your receipt and your key. Lost it? Reply and we'll send it again.",
   ].join("\n");
 }
 
-async function sendEmail(env, to, keys) {
-  await sendMail(env, to, keys.length > 1 ? "Your Triage keys" : "Your Triage key", emailText(keys));
+const esc = (s) => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+/// The same email with a big "Unlock Triage" button per key. Plain tables and inline styles: what every mail app renders.
+export function emailHTML(keys) {
+  const font = "font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif";
+  const blocks = keyLines(keys).map(k => `
+<tr><td style="padding:24px 0 6px;${font};font-size:17px;font-weight:600;color:#0c1d3e">${esc(k.what)}</td></tr>
+<tr><td style="padding:10px 0 18px">
+  <table role="presentation" cellspacing="0" cellpadding="0" border="0"><tr>
+    <td style="border-radius:12px;background:#00b49b">
+      <a href="${esc(k.link)}" style="display:inline-block;padding:16px 34px;${font};font-size:19px;font-weight:700;color:#06163a;text-decoration:none;border-radius:12px">Unlock Triage</a>
+    </td></tr></table>
+  <p style="margin:10px 0 0;${font};font-size:13px;color:#5b6670">Open this email on the computer or phone that has Triage, then tap the button.</p>
+</td></tr>
+<tr><td style="padding:0 0 6px;${font};font-size:13px;color:#5b6670">Or paste the key yourself (Triage › Settings › License):</td></tr>
+<tr><td style="padding:12px 14px;background:#f2f4f5;border-radius:8px;font-family:Menlo,Consolas,monospace;font-size:13px;line-height:1.6;color:#0c1d3e;word-break:break-all">${esc(k.key)}</td></tr>`).join("");
+  const p = (t, extra = "") => `<tr><td style="padding:14px 0 0;${font};font-size:15px;line-height:1.5;color:#33404a;${extra}">${esc(t)}</td></tr>`;
+  return `<!DOCTYPE html><html><body style="margin:0;padding:0;background:#ffffff">
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0"><tr><td align="center" style="padding:28px 16px">
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:560px">
+<tr><td style="${font};font-size:26px;font-weight:700;color:#0c1d3e">Thanks for buying Triage.</td></tr>
+${blocks}
+${p("It works offline, on any mix of Macs and PCs, and every phone you own.", "padding-top:24px")}
+${p(updatesLine(keys))}
+${p("Keep this email: it's your receipt and your key. Lost it? Reply and we'll send it again.", "color:#5b6670;font-size:13px")}
+</table></td></tr></table></body></html>`;
 }
 
-async function sendMail(env, to, subject, text) {
+async function sendEmail(env, to, keys) {
+  await sendMail(env, to, keys.length > 1 ? "Your Triage keys" : "Your Triage key", emailText(keys), emailHTML(keys));
+}
+
+async function sendMail(env, to, subject, text, html) {
   const from = env.EMAIL_FROM ?? "Triage <keys@alenlvovich.com>";
   const provider = (env.EMAIL_PROVIDER ?? "resend").toLowerCase();
   let r;
@@ -178,13 +213,13 @@ async function sendMail(env, to, subject, text) {
     r = await fetch("https://api.postmarkapp.com/email", {
       method: "POST",
       headers: { "content-type": "application/json", accept: "application/json", "X-Postmark-Server-Token": env.EMAIL_API_KEY },
-      body: JSON.stringify({ From: from, To: to, Subject: subject, TextBody: text, MessageStream: env.POSTMARK_STREAM ?? "outbound" }),
+      body: JSON.stringify({ From: from, To: to, Subject: subject, TextBody: text, ...(html ? { HtmlBody: html } : {}), MessageStream: env.POSTMARK_STREAM ?? "outbound" }),
     });
   } else {
     r = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: { "content-type": "application/json", Authorization: `Bearer ${env.EMAIL_API_KEY}` },
-      body: JSON.stringify({ from, to: [to], subject, text, reply_to: env.EMAIL_REPLY_TO }),
+      body: JSON.stringify({ from, to: [to], subject, text, ...(html ? { html } : {}), reply_to: env.EMAIL_REPLY_TO }),
     });
   }
   if (!r.ok) throw new Error(`${provider} said ${r.status}: ${await r.text()}`);
@@ -238,5 +273,5 @@ async function appStore(request, env) {
   const key = await sign(await importPrivate(env.LICENSE_PRIVATE_KEY), sandbox
     ? { plan: "test", issued, updatesUntil: new Date(issued.getTime() + 14 * 86400000), id: await idHash("sandbox:" + t.originalTransactionId) }
     : { plan: "appstore", issued, id: await idHash("appstore:" + t.originalTransactionId) });
-  return json({ ok: true, key, ...describe(parse(key)) });
+  return json({ ok: true, key, link: activateURL(key), ...describe(parse(key)) });
 }

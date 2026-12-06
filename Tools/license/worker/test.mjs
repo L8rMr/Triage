@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import worker, { paddleSignatureOK, jwsPayload } from "./src/index.js";
 import { trust, APPLE_ROOT_G3 } from "./src/appstore.js";
-import { generate, importPublic, verify } from "./src/license.js";
+import { generate, importPublic, verify, parse, activateURL } from "./src/license.js";
 
 const { privateKey, publicKey } = await generate();
 const secret = "pdl_ntfset_test";
@@ -48,6 +48,22 @@ const d = await verify(await importPublic(publicKey), key);
 assert.equal(d.plan, "pro"); assert.equal(d.computers, 3); assert.equal(d.issued, "2026-12-05"); assert.equal(d.updatesUntil, "2027-12-05");
 console.log("paddle → email ok:", key.slice(0, 24) + "…", JSON.stringify(d));
 
+// one tap: the email carries https://triage.alenlvovich.com/activate#<key> as a big button, and the raw key to paste
+const unlocks = (m, k) => {
+  const link = activateURL(k);
+  assert.equal(link, "https://triage.alenlvovich.com/activate#" + k);
+  assert.ok(m.text.includes(link), "plain text has the link");
+  assert.ok(m.text.includes("\n" + k + "\n"), "plain text has the raw key on its own line");
+  assert.ok(m.html, "an HTML body is sent");
+  assert.match(m.html, new RegExp(`<a href="${link.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}"[^>]*>Unlock Triage</a>`), "the button links to the activation page");
+  assert.ok(m.html.includes(`>${k}</td>`), "the HTML shows the raw key too");
+  assert.ok(!/\?key=|activate\?/.test(m.html + m.text), "the key never rides in a query string (servers log those)");
+  const frag = new URL(link).hash.slice(1);
+  assert.ok(parse(frag), "the fragment parses back to the key");
+};
+unlocks(sent[0], key);
+console.log("email has the Unlock Triage button:", activateURL(key).slice(0, 56) + "…");
+
 // the same webhook again mints the very same key
 await worker.fetch(new Request("https://x/api/license/paddle", { method: "POST", body: event, headers: { "Paddle-Signature": await signed(event) } }), env);
 assert.equal(sent[1].text.match(/TRIAGE-[A-Z2-7-]+/)[0], key);
@@ -57,6 +73,7 @@ const fam = event.replace("pri_pro", "pri_family").replace("txn_1", "txn_2");
 await worker.fetch(new Request("https://x/api/license/paddle", { method: "POST", body: fam, headers: { "Paddle-Signature": await signed(fam) } }), env);
 const fd = await verify(await importPublic(publicKey), sent[2].text.match(/TRIAGE-[A-Z2-7-]+/)[0]);
 assert.equal(fd.plan, "family"); assert.equal(fd.people, 5); assert.equal(fd.computers, 10);
+unlocks(sent[2], sent[2].text.match(/TRIAGE-[A-Z2-7-]+/)[0]);
 console.log("family ok:", JSON.stringify(fd));
 
 // App Store exchange: only Apple-signed transactions; sandbox never mints a real key
@@ -68,6 +85,7 @@ let a = await r.json();
 assert.equal(r.status, 200, JSON.stringify(a));
 const ad = await verify(await importPublic(publicKey), a.key);
 assert.equal(ad.plan, "appstore"); assert.equal(ad.issued, "2025-12-01");
+assert.equal(a.link, activateURL(a.key), "the phone gets the same one-tap link");
 console.log("app store ok:", JSON.stringify(ad));
 // a forged transaction: right fields, no Apple signature
 const forged = `${fx.production.split(".")[0]}.${Buffer.from(JSON.stringify({ ...jwsPayload(fx.production), originalTransactionId: "42" })).toString("base64url")}.${fx.production.split(".")[2]}`;
@@ -109,6 +127,8 @@ assert.equal(r.status, 200, await r.clone().text());
 const l1 = await verify(await importPublic(publicKey), lastKey());
 assert.equal(l1.plan, "lifetime"); assert.equal(l1.updatesUntil, "never"); assert.equal(l1.founder, 1); assert.equal(l1.computers, 3); assert.equal(l1.people, 1);
 assert.match(sent.at(-1).text, /Founder #1 of 1,000/); assert.match(sent.at(-1).text, /forever/);
+unlocks(sent.at(-1), lastKey());
+assert.match(sent.at(-1).html, /Founder #1 of 1,000/);
 const k1 = lastKey();
 await post(life("txn_L1"));                                   // Paddle retries: same number, same key
 assert.equal(lastKey(), k1);
@@ -118,6 +138,7 @@ const sentBefore = sent.length;
 r = await post(life("txn_L3"));                               // #3 with a cap of 2: no key, Alen told once
 assert.equal(r.status, 409);
 assert.equal(sent.length, sentBefore + 1); assert.deepEqual(sent.at(-1).to, ["alen@example.com"]); assert.match(sent.at(-1).subject, /Refund needed/);
+assert.equal(sent.at(-1).html, undefined, "Alen's refund alert stays plain text");
 r = await post(life("txn_L3"));
 assert.equal(r.status, 409); assert.equal(sent.length, sentBefore + 1, "the refund alert goes out once");
 // a "lifetime" plan name on some other price is just Pro
