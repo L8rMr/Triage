@@ -561,7 +561,7 @@ struct MenuPanel: View {
                 QuickFix.remindRestartTonight()
             }
             fix(clearing ? "Clearing…" : cacheBytes.map { "Clear \(Fmt.bytes($0))" } ?? "Clear caches", "of disk (caches)",
-                help: "Developer and app caches that rebuild on their own. They go to the Trash, so you can undo.",
+                help: "Clear caches (moves them to the Trash; empty it to get the space). Developer and app caches that rebuild on their own.",
                 enabled: (cacheBytes ?? 0) > 0 && !clearing) { clearCaches() }
         }
     }
@@ -597,7 +597,7 @@ struct MenuPanel: View {
                 clearing = false
                 let freed = cacheBytes ?? 0
                 cacheBytes = 0
-                UndoCenter.shared.show("Moved \(Fmt.bytes(freed)) of caches to the Trash") { FileOps.moveBack(moved); measureCaches() }
+                UndoCenter.shared.show("Moved \(Fmt.bytes(freed)) of caches to the Trash. Empty it to get the space.") { FileOps.moveBack(moved); measureCaches() }
             }
         }
     }

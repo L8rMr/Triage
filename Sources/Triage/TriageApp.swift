@@ -109,7 +109,7 @@ struct TriageApp: App {
                 Button("Apps") { model.route = .apps }.keyboardShortcut("2", modifiers: .command)
                 Button("Hardware") { model.route = .hardware }.keyboardShortcut("3", modifiers: .command)
                 Button("Files") { model.route = .files }.keyboardShortcut("4", modifiers: .command)
-                Button("Utilities") { model.route = .utilities }.keyboardShortcut("5", modifiers: .command)
+                Button("Tools") { model.route = .utilities }.keyboardShortcut("5", modifiers: .command)
                 Button("Free Up Space") { model.route = .clean }
                 Button("Tidy Downloads") { model.route = .tidy }.keyboardShortcut("6", modifiers: .command)
                 Button("Show Hidden Files") { model.active.showHidden.toggle() }
@@ -314,8 +314,8 @@ struct Sidebar: View {
                             }
                     }
                     addFolderMenu
-                    header("Utilities")
-                    row("All Utilities", "square.grid.2x2", .utilities)
+                    header("Tools")
+                    row("All Tools", "wrench.and.screwdriver", .utilities)
                     ForEach(starredTools) { t in row(t.title, t.symbol, t.route) }
                     if showMoreTools {
                         ForEach(ToolID.allCases.filter { !starredTools.contains($0) }) { t in row(t.title, t.symbol, t.route) }

@@ -134,7 +134,7 @@ struct UtilitiesView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 HStack(alignment: .bottom) {
-                    PageTitle(title: "Tools", subtitle: "\(ToolID.allCases.count) tools, grouped by what you're trying to do. Right-click one to pin it or open it.")
+                    PageTitle(title: "Tools", subtitle: "\(ToolID.allCases.count) tools, grouped by what you're trying to do. Star one, or drag it onto the bar on the left, to pin it there and to Home.")
                     Spacer()
                     FilterPill("Find a tool", text: $query)
                 }
@@ -173,7 +173,7 @@ struct UtilitiesView: View {
                         Image(systemName: isPinned ? "star.fill" : "star").foregroundStyle(isPinned ? Color.yellow : Color.secondary)
                     }
                     .buttonStyle(.plain)
-                    .iconHelp(isPinned ? "Remove from favorites (sidebar and Home)" : "Add to favorites (sidebar and Home) — or drag the card onto the sidebar")
+                    .iconHelp(isPinned ? "Unpin from the left bar and Home" : "Pin to the left bar and Home")
                 }
                 Text(t.title).font(.ui(size: 14, weight: .semibold))
                 Text(t.blurb).font(.ui(size: 12)).foregroundStyle(.secondary)

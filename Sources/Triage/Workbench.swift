@@ -189,7 +189,7 @@ struct WorkbenchRail: View {
         RailItem(id: "home", label: "Home", symbol: "house.fill", route: .home),
         RailItem(id: "heart", label: "Heart", symbol: "heart.fill", route: .heart),
         RailItem(id: "files", label: "Files", symbol: "folder.fill", route: .files),
-        RailItem(id: "space", label: "Space", symbol: "internaldrive.fill", route: .clean),
+        RailItem(id: "space", label: "Free Up Space", symbol: "internaldrive.fill", route: .clean),
         RailItem(id: "apps", label: "Apps", symbol: "square.grid.2x2.fill", route: .apps),
         RailItem(id: "tools", label: "Tools", symbol: "wrench.and.screwdriver.fill", route: .utilities),
     ]
@@ -211,7 +211,7 @@ struct WorkbenchRail: View {
                 Button { model.route = item.route } label: {
                     VStack(spacing: 4) {
                         Image(systemName: item.symbol).font(.system(size: 18))
-                        Text(item.label).font(.ui(size: 10, weight: .medium))
+                        Text(item.label).font(.ui(size: 10, weight: .medium)).lineLimit(1).minimumScaleFactor(0.7)
                     }
                     .frame(width: 64.d, height: 56.d)
                     .foregroundStyle(on ? Theme.selectionText : Color.secondary)
@@ -272,13 +272,13 @@ struct WorkbenchRail: View {
                     .contentShape(Rectangle())
                     .onTapGesture { model.route = t.route }
                     .accessibilityAddTraits(.isButton)
-                    .help("\(t.title) · drag off the sidebar to remove")
+                    .help("\(t.title) · right-click or drag off the bar to remove")
                     .draggable(FavoriteDrag.fav(t)) {
                         Label(t.title, systemImage: t.symbol).padding(8).background(.regularMaterial, in: Capsule())
                     }
                     .contextMenu {
                         Button("Open \(t.title)") { model.route = t.route }
-                        Button("Remove from Sidebar") { Favorites.remove(t.rawValue) }
+                        Button("Remove from Favorites") { Favorites.remove(t.rawValue) }
                     }
                 }
                 if dropTargeted {
