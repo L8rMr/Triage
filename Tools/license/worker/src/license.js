@@ -12,11 +12,14 @@
 // The apps hold only the public key and check keys offline. Nothing ever phones home to check one.
 // Uses WebCrypto only, so the same file runs in a Cloudflare Worker and in Node 20+.
 
-export const PLANS = { pro: 1, family: 2, appstore: 3, test: 4 };
-export const PLAN_NAMES = { 1: "pro", 2: "family", 3: "appstore", 4: "test" };
+export const PLANS = { pro: 1, family: 2, appstore: 3, test: 4, lifetime: 5 };
+export const PLAN_NAMES = { 1: "pro", 2: "family", 3: "appstore", 4: "test", 5: "lifetime" };
 /// Seats per plan: one person and up to 3 computers; Family is 5 people and 10 computers. Phones are unlimited.
 /// test: a sandbox (TestFlight) purchase on a staging Worker; the apps only honor it until its updates-until date.
-export const SEATS = { pro: [3, 1], family: [10, 5], appstore: [3, 1], test: [3, 1] };
+/// lifetime: Founder's Lifetime ($59, the first 1,000 buyers): Pro's seats, every update forever. Its updates-until is
+/// NEVER (0xFFFF), and the last 2 bytes of its id carry the founder number (1…1000).
+export const SEATS = { pro: [3, 1], family: [10, 5], appstore: [3, 1], test: [3, 1], lifetime: [3, 1] };
+export const NEVER = 0xffff;
 export const EPOCH = Date.UTC(2024, 0, 1);
 const DAY = 86400000;
 const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
@@ -64,16 +67,20 @@ export async function idHash(who) {
   return d.slice(0, 8);
 }
 
-export function payload({ plan = "pro", computers, people, issued = new Date(), updatesUntil, id }) {
+export function payload({ plan = "pro", computers, people, issued = new Date(), updatesUntil, id, serial }) {
   const p = PLANS[plan];
   if (!p) throw new Error("plan must be one of " + Object.keys(PLANS).join(", "));
   const [c, n] = SEATS[plan];
   const until = updatesUntil ?? new Date(issued.getTime() + 365 * DAY);
   const b = new Uint8Array(16);
   b[0] = 1; b[1] = p; b[2] = computers ?? c; b[3] = people ?? n;
-  const i = toDays(issued), u = toDays(until);
+  const i = toDays(issued), u = plan === "lifetime" ? NEVER : toDays(until);
   b[4] = i >> 8; b[5] = i & 255; b[6] = u >> 8; b[7] = u & 255;
   b.set(id, 8);
+  if (plan === "lifetime") {
+    if (!(serial >= 1 && serial <= 0xffff)) throw new Error("a lifetime key needs its founder number (serial)");
+    b[14] = serial >> 8; b[15] = serial & 255;
+  }
   return b;
 }
 
@@ -82,8 +89,9 @@ export function describe(bytes) {
   return {
     version: b[0], plan: PLAN_NAMES[b[1]] ?? "unknown", computers: b[2], people: b[3],
     issued: fromDays((b[4] << 8) | b[5]).toISOString().slice(0, 10),
-    updatesUntil: fromDays((b[6] << 8) | b[7]).toISOString().slice(0, 10),
+    updatesUntil: ((b[6] << 8) | b[7]) === NEVER ? "never" : fromDays((b[6] << 8) | b[7]).toISOString().slice(0, 10),
     id: [...b.slice(8, 16)].map(x => x.toString(16).padStart(2, "0")).join(""),
+    ...(b[1] === PLANS.lifetime ? { founder: (b[14] << 8) | b[15] } : {}),
   };
 }
 

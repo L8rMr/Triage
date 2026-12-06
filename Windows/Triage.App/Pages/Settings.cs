@@ -573,10 +573,13 @@ public sealed class SettingsPage : PageBase
                 Row(old.PlanName, License.EndedLine(old), Ui.Btn($"Renew Updates — {License.RenewPrice}", Pro.Renew, primary: true, small: true)),
                 Row("License " + old.Id, "A renewed key replaces this one below.", Ui.Btn("Remove key from this PC", l.Remove, small: true))));
         if (l.State == License.Kind.Licensed && l.Info is { } i)
-            v.Children.Add(Group("Triage Pro",
+            v.Children.Add(Group("Triage Pro", new[]
+            {
                 Row(i.PlanName, i.Seats, Ui.Icon("checkmark.seal.fill", 18, Look.Good)),
-                Row("Updates", $"Included until {i.UpdatesUntil:MMMM d, yyyy}. After that Triage keeps working as it is.", null),
-                Row("License " + i.Id, $"Issued {i.Issued:MMM d, yyyy}", Ui.Btn("Remove key from this PC", l.Remove, small: true))));
+                Row("Updates", i.UpdatesLine, null),
+                i.Founder is int n ? Row($"Founder #{n} of 1,000", "Thank you for being early.", null) : null,
+                Row("License " + i.Id, $"Issued {i.Issued:MMM d, yyyy}", Ui.Btn("Remove key from this PC", l.Remove, small: true)),
+            }.OfType<UIElement>().ToArray()));
         else
         {
             v.Children.Add(Group("Status", l.State == License.Kind.Trial

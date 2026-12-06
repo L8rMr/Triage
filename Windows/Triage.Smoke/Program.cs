@@ -54,6 +54,12 @@ var phoneID = Id("SMOKE-PHONE-1");
     if (Math.Abs((DateTime.UtcNow - License.BuildDate).TotalDays) > 3) { Console.WriteLine("FAIL: no build date stamped"); failures++; }
     if (fam != null && (!License.Covers(fam, new DateTime(2026, 6, 1)) || License.Covers(fam, new DateTime(2027, 3, 1))))
     { Console.WriteLine("FAIL: updates-until vs build date"); failures++; }
+    // Founder's Lifetime: updates forever, whatever the build; Founder #42; Pro seats
+    var life = LicenseKey.Decode(LicenseVectors.Lifetime, LicenseVectors.LifetimePublicKey);
+    Console.WriteLine($"lifetime: {life} founder {life?.Founder}");
+    if (life is not { Plan: "lifetime", Lifetime: true, Computers: 3, People: 1, Founder: 42 } || life.UpdatesUntil != DateTime.MaxValue
+        || !License.Covers(life, new DateTime(2099, 1, 1)) || !License.Covers(life, now: new DateTime(2099, 1, 1)) || !life.PlanName.Contains("updates forever"))
+    { Console.WriteLine("FAIL: Founder's Lifetime key"); failures++; }
     var test = fam! with { Plan = "test" };
     if (License.Covers(test, now: new DateTime(2027, 2, 1)) || !License.Covers(test, now: new DateTime(2026, 6, 1))) { Console.WriteLine("FAIL: sandbox test key lifetime"); failures++; }
 }
@@ -449,6 +455,9 @@ static class LicenseVectors
     // Made with Tools/license/worker/src/license.js and a throwaway key pair (its private half was discarded):
     // family plan, smoke@example.com, issued 2026-01-10. Cross-checked with Python's `cryptography`.
     public const string TestPublicKey = "ZShWQu+93VVuTRuappLnIYEB9uhFU5pzfJO3mvr+d54=";
+    // Founder's Lifetime #42 (founder@example.com, 2026-12-06), from another throwaway pair (private half discarded)
+    public const string LifetimePublicKey = "myZ2hXjWcxwmYdHaEWzEg/nlD+KjhcmLRceM+jRFYDI=";
+    public const string Lifetime = "TRIAGE-AECQGAIE-F3777SLR-JIA5OWIA-FIOYLNCK-74N437FO-JU7FMHV2-254ZJI5C-FUOBOMUZ-GFCW53O5-S5332U7D-232BDIXR-35LFDTPR-UBZNTQCT-AP4L2HKG-JTVBQPGS-3XOVJ5QM";
     public const string Family = "TRIAGE-AEBAUBIC-4QCFDL3U-QLWPJCDW-EAMVGOEL-57ERW4YJ-RTWUFC2M-GZXCWRMF-WXSABYWP-IV4I6FXF-V4YU2CID-NKTMO72C-ZCX4DBMG-LJQ5RBFZ-BTDTK2TV-TEZG52D7-6IPOUHQA";
 }
 

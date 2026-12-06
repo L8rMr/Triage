@@ -2,6 +2,7 @@
 //
 //   POST /api/license/paddle     Paddle Billing webhook (transaction.completed) → key → email
 //   POST /api/license/appstore   {"jws": "<StoreKit 2 signed transaction>"} → {"key": "TRIAGE-…"} for a phone purchase
+//   GET  /api/license/founders   {"cap": 1000, "sold": n, "left": m}: the site's Founder's Lifetime counter (CORS)
 //
 // Secrets (wrangler secret put …): LICENSE_PRIVATE_KEY, PADDLE_WEBHOOK_SECRET, PADDLE_API_KEY, EMAIL_API_KEY,
 // APPSTORE_ISSUER_ID, APPSTORE_KEY_ID, APPSTORE_PRIVATE_KEY. See ../README.md.
@@ -14,6 +15,7 @@ export default {
     try {
       if (request.method === "POST" && url.pathname.endsWith("/paddle")) return await paddle(request, env);
       if (request.method === "POST" && url.pathname.endsWith("/appstore")) return await appStore(request, env);
+      if (url.pathname.endsWith("/founders")) return await founders(request, env);
       return json({ ok: true, service: "triage-license" });
     } catch (e) {
       console.error(e);
@@ -57,27 +59,77 @@ async function paddle(request, env) {
 
   const email = (t.custom_data?.email ?? await customerEmail(t.customer_id, env))?.trim();
   if (!email) return json({ ok: false, error: "No email for this customer" }, 500);   // Paddle retries
-  const family = (env.PADDLE_PRICE_FAMILY ?? "").split(",").map(s => s.trim()).filter(Boolean);
+  const list = (v) => (v ?? "").split(",").map(s => s.trim()).filter(Boolean);
+  const family = list(env.PADDLE_PRICE_FAMILY), lifetime = list(env.PADDLE_PRICE_LIFETIME);
   const issued = new Date(t.billed_at ?? t.created_at ?? event.occurred_at ?? Date.now());
   const priv = await importPrivate(env.LICENSE_PRIVATE_KEY);
 
-  const keys = [];
+  const keys = [], soldOut = [];
   for (const item of t.items ?? []) {
     // a typo'd plan name on a Paddle price mustn't stop the buyer's email (Paddle would retry for days): Pro, and say so
     const named = String(item.price?.custom_data?.plan ?? "").trim().toLowerCase();
-    let plan = named || (family.includes(item.price?.id) ? "family" : "pro");
-    if (plan !== "pro" && plan !== "family") { console.log(`unknown plan "${named}" on price ${item.price?.id}: minting Pro`); plan = "pro"; }
+    let plan = lifetime.includes(item.price?.id) ? "lifetime" : named || (family.includes(item.price?.id) ? "family" : "pro");
+    // a lifetime key is only ever minted from the configured price id (and counted): a plan name on another price isn't enough
+    if (plan === "lifetime" && !lifetime.includes(item.price?.id)) plan = "pro";
+    if (plan !== "pro" && plan !== "family" && plan !== "lifetime") { console.log(`unknown plan "${named}" on price ${item.price?.id}: minting Pro`); plan = "pro"; }
     const n = Math.max(1, Math.min(20, item.quantity ?? 1));
     for (let i = 0; i < n; i++) {
       // the same purchase always mints the same key (Ed25519 is deterministic), so a retried webhook is harmless
       const id = await idHash(i === 0 ? email : `${email}#${t.id}#${i}`);
-      keys.push({ plan, key: await sign(priv, { plan, issued, id }) });
+      let serial;
+      if (plan === "lifetime") {
+        serial = await claimFounder(env, `${t.id}#${item.price?.id}#${i}`);
+        if (serial == null) { soldOut.push(i); continue; }
+      }
+      keys.push({ plan, key: await sign(priv, { plan, issued, id, serial }) });
     }
+  }
+  if (soldOut.length) {
+    // #1,001 (or more): no key. Tell Alen once so he can refund it, and keep failing so Paddle shows it as undelivered.
+    console.error(`Founder's Lifetime sold out: transaction ${t.id} (${email}) needs a refund`);
+    if (!(await env.FOUNDERS.get(`alerted:${t.id}`))) {
+      if (env.ALERT_EMAIL) await sendMail(env, env.ALERT_EMAIL, `Refund needed: Founder's Lifetime #${foundersCap(env) + 1}+ sold`,
+        `Founder's Lifetime is sold out (${foundersCap(env)} keys), but Paddle transaction ${t.id} from ${email} bought ${soldOut.length} more.\n` +
+        `No key was sent. Refund it in Paddle, and close the Founder's Lifetime price if it's still on sale.`);
+      await env.FOUNDERS.put(`alerted:${t.id}`, "1");
+    }
+    return json({ ok: false, error: "Founder's Lifetime is sold out: refund this purchase", transaction: t.id }, 409);
   }
   if (keys.length === 0) return json({ ok: true, ignored: "no items" });
   await sendEmail(env, email, keys);
   if (env.SENT) await env.SENT.put(t.id, "1", { expirationTtl: 60 * 60 * 24 * 30 });
   return json({ ok: true, sent: keys.length });
+}
+
+// MARK: Founder's Lifetime: the first 1,000 only
+
+export const foundersCap = (env) => Number(env.FOUNDERS_CAP ?? 1000);
+
+/// The founder number for one unit of one purchase: the same slot always gets the same number (Paddle retries), and
+/// nothing past the cap. KV is eventually consistent, so two purchases in the same second near the end could both
+/// pass; close the Paddle price at 1,000 too (README).
+async function claimFounder(env, slot) {
+  if (!env.FOUNDERS) throw new Error("No FOUNDERS KV namespace bound: can't count Founder's Lifetime keys");
+  const had = await env.FOUNDERS.get(`slot:${slot}`);
+  if (had) return Number(had);
+  const sold = Number((await env.FOUNDERS.get("sold")) ?? 0);
+  if (sold >= foundersCap(env)) return null;
+  const serial = sold + 1;
+  await env.FOUNDERS.put("sold", String(serial));
+  await env.FOUNDERS.put(`slot:${slot}`, String(serial));
+  return serial;
+}
+
+/// GET /founders → {cap, sold, left}, for the site's live counter.
+async function founders(request, env) {
+  const origin = env.SITE_ORIGIN ?? "https://triage.alenlvovich.com";
+  const cors = { "access-control-allow-origin": origin, "access-control-allow-methods": "GET, OPTIONS", vary: "Origin" };
+  if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
+  if (request.method !== "GET") return new Response("GET only", { status: 405, headers: cors });
+  const cap = foundersCap(env);
+  const sold = Math.min(cap, Number((env.FOUNDERS && await env.FOUNDERS.get("sold")) ?? 0));
+  return new Response(JSON.stringify({ cap, sold, left: cap - sold }),
+    { headers: { ...cors, "content-type": "application/json", "cache-control": "public, max-age=30" } });
 }
 
 async function customerEmail(id, env) {
@@ -93,25 +145,32 @@ async function customerEmail(id, env) {
 export function emailText(keys) {
   const lines = keys.map(k => {
     const d = describe(parse(k.key));
-    const what = d.plan === "family" ? `Triage Family: ${d.people} people, ${d.computers} computers` : `Triage Pro: you, on up to ${d.computers} computers`;
+    const what = d.plan === "family" ? `Triage Family: ${d.people} people, ${d.computers} computers`
+      : d.plan === "lifetime" ? `Triage Founder's Lifetime, Founder #${d.founder} of 1,000: you, on up to ${d.computers} computers`
+      : `Triage Pro: you, on up to ${d.computers} computers`;
     return `${what}\n\n${k.key}\n`;
   });
-  const until = describe(parse(keys[0].key)).updatesUntil;
+  const d0 = describe(parse(keys[0].key));
+  const updates = d0.plan === "lifetime"
+    ? "Every update is yours, forever: new versions, future major versions and the Android app when it comes. Thank you for being one of the first."
+    : `Updates are included until ${d0.updatesUntil}. After that, Triage keeps working as it is (or renew updates for $19 a year).`;
   return [
     "Thanks for buying Triage.",
     "",
     ...lines,
     "To unlock: open Triage › Settings › License, paste the key and press Enter Key.",
     "It works offline, on any mix of Macs and PCs, and every phone you own.",
-    `Updates are included until ${until}. After that, Triage keeps working as it is.`,
+    updates,
     "",
     "Keep this email: it's your receipt and your key. Lost it? Reply and we'll send it again.",
   ].join("\n");
 }
 
 async function sendEmail(env, to, keys) {
-  const subject = keys.length > 1 ? "Your Triage keys" : "Your Triage key";
-  const text = emailText(keys);
+  await sendMail(env, to, keys.length > 1 ? "Your Triage keys" : "Your Triage key", emailText(keys));
+}
+
+async function sendMail(env, to, subject, text) {
   const from = env.EMAIL_FROM ?? "Triage <keys@alenlvovich.com>";
   const provider = (env.EMAIL_PROVIDER ?? "resend").toLowerCase();
   let r;

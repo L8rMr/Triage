@@ -98,5 +98,42 @@ r = await worker.fetch(new Request("https://x/api/license/paddle", { method: "PO
 assert.equal(r.status, 200, "an unknown plan name still mints");
 assert.equal(sent.length, before + 1);
 
+// Founder's Lifetime: its own price id, updates forever, numbered, capped (here at 2), counted on /founders
+const kv = () => { const m = new Map(); return { get: async (k) => m.get(k) ?? null, put: async (k, v) => { m.set(k, v); } }; };
+const fenv = { ...env, PADDLE_PRICE_LIFETIME: "pri_life", FOUNDERS_CAP: "2", ALERT_EMAIL: "alen@example.com", FOUNDERS: kv() };
+const life = (txn) => event.replace("pri_pro", "pri_life").replace("txn_1", txn);
+const post = async (body, e = fenv) => worker.fetch(new Request("https://x/api/license/paddle", { method: "POST", body, headers: { "Paddle-Signature": await signed(body) } }), e);
+const lastKey = () => sent.at(-1).text.match(/TRIAGE-[A-Z2-7-]+/)[0];
+r = await post(life("txn_L1"));
+assert.equal(r.status, 200, await r.clone().text());
+const l1 = await verify(await importPublic(publicKey), lastKey());
+assert.equal(l1.plan, "lifetime"); assert.equal(l1.updatesUntil, "never"); assert.equal(l1.founder, 1); assert.equal(l1.computers, 3); assert.equal(l1.people, 1);
+assert.match(sent.at(-1).text, /Founder #1 of 1,000/); assert.match(sent.at(-1).text, /forever/);
+const k1 = lastKey();
+await post(life("txn_L1"));                                   // Paddle retries: same number, same key
+assert.equal(lastKey(), k1);
+await post(life("txn_L2"));
+assert.equal((await verify(await importPublic(publicKey), lastKey())).founder, 2);
+const sentBefore = sent.length;
+r = await post(life("txn_L3"));                               // #3 with a cap of 2: no key, Alen told once
+assert.equal(r.status, 409);
+assert.equal(sent.length, sentBefore + 1); assert.deepEqual(sent.at(-1).to, ["alen@example.com"]); assert.match(sent.at(-1).subject, /Refund needed/);
+r = await post(life("txn_L3"));
+assert.equal(r.status, 409); assert.equal(sent.length, sentBefore + 1, "the refund alert goes out once");
+// a "lifetime" plan name on some other price is just Pro
+const sneaky = event.replace('"id":"pri_pro"', '"id":"pri_other","custom_data":{"plan":"lifetime"}').replace("txn_1", "txn_S");
+await post(sneaky);
+assert.equal((await verify(await importPublic(publicKey), lastKey())).plan, "pro");
+// the site's counter
+r = await worker.fetch(new Request("https://x/api/license/founders"), fenv);
+assert.deepEqual(await r.json(), { cap: 2, sold: 2, left: 0 });
+assert.equal(r.headers.get("access-control-allow-origin"), "https://triage.alenlvovich.com");
+r = await worker.fetch(new Request("https://x/api/license/founders", { method: "OPTIONS" }), fenv);
+assert.equal(r.status, 204);
+// no counter bound: lifetime refuses to mint rather than mint uncounted
+r = await post(life("txn_L9"), { ...fenv, FOUNDERS: undefined });
+assert.equal(r.status, 500);
+console.log("founder's lifetime ok:", JSON.stringify(l1));
+
 globalThis.fetch = realFetch;
 console.log("all good");

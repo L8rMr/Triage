@@ -4,6 +4,8 @@
 //   TRIAGE_LICENSE_PRIVATE_KEY=… node issue.mjs --email someone@example.com [--plan pro|family]
 //                                              [--issued 2026-12-05] [--updates-until 2027-12-05]
 //                                              [--computers 3] [--people 1]
+//   --plan lifetime --serial 17         Founder's Lifetime (updates forever); the number must be one the Worker hasn't
+//                                       used (check GET /api/license/founders), and minting by hand doesn't move its counter
 //   node issue.mjs --key-file ~/triage-license.key --email …       (the private key in a file instead)
 import { readFileSync } from "node:fs";
 import { importPrivate, sign, verify, idHash, parse, describe } from "./worker/src/license.js";
@@ -22,6 +24,7 @@ const key = await sign(await importPrivate(seed), {
   updatesUntil: args["updates-until"] ? new Date(args["updates-until"] + "T00:00:00Z") : undefined,
   computers: args.computers ? Number(args.computers) : undefined,
   people: args.people ? Number(args.people) : undefined,
+  serial: args.serial ? Number(args.serial) : undefined,
   id: await idHash(args.email),
 });
 console.log(key);
