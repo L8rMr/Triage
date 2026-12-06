@@ -32,7 +32,7 @@ public sealed class Pane
     public HashSet<string> Selection = new(StringComparer.OrdinalIgnoreCase);
     public string? Anchor;
     public string Sort = "name"; public bool Asc = true;
-    public string View = Store.Str("files.view") ?? "list";
+    public string View = License.IsUnlocked ? Store.Str("files.view") ?? "list" : "list";   // free: the list
     public string Filter = "";
     public string? Error;
     public bool Loading;
@@ -295,7 +295,7 @@ public sealed class FilesPage : PageBase
             filter,
             Ui.IconBtn("plus", () => NewFolder(p), "New folder (Ctrl+Shift+N)"),
             Ui.IconBtn(NextView(p.View) switch { "icons" => "square.grid.2x2", "columns" => "rectangle.split.3x1", _ => "list.bullet" },
-                () => { p.View = NextView(p.View); Store.Set("files.view", p.View); Render(); }, "Show as " + NextView(p.View)),
+                () => { if (NextView(p.View) != "list" && !Pro.Allow("Icon and column views")) return; p.View = NextView(p.View); Store.Set("files.view", p.View); Render(); }, "Show as " + NextView(p.View)),
             Ui.IconBtn("eye", () => { Store.Set("files.hidden", !Store.Bool("files.hidden")); foreach (var x in panes) x.Load(); }, Store.Bool("files.hidden") ? "Hide hidden files" : "Show hidden files"),
             Ui.IconBtn("rectangle.split.2x1", ToggleSplit, panes.Count > 1 ? "One pane" : "Two panes"),
             Ui.IconBtn("photo.on.rectangle", () => { preview = !preview; Store.Set("files.preview", preview); Render(); }, "Preview"));
@@ -769,6 +769,7 @@ public sealed class FilesPage : PageBase
 
     void ToggleSplit()
     {
+        if (panes.Count == 1 && !Pro.Allow("Two panes")) return;
         if (panes.Count > 1) { panes.RemoveAt(1); active = 0; }
         else { var p = new Pane(); Hook(p); p.Go(A.Dir, false); panes.Add(p); active = 1; }
         Render();
@@ -885,6 +886,45 @@ public static class RecycleBin
             }
         }
         catch { }
+    }
+
+    /// Deletes for good just these items from the Recycle Bin (matched by where they came from). Everything else
+    /// in the bin is left alone. Returns how many it removed.
+    public static int Purge(List<string> originals)
+    {
+        var n = 0;
+        try
+        {
+            var t = Type.GetTypeFromProgID("Shell.Application");
+            if (t == null) return 0;
+            dynamic sh = Activator.CreateInstance(t)!;
+            var bin = sh.NameSpace(10);
+            var want = new HashSet<string>(originals, StringComparer.OrdinalIgnoreCase);
+            var paths = new List<string>();
+            foreach (var item in bin.Items())
+            {
+                string orig = System.IO.Path.Combine((string)bin.GetDetailsOf(item, 1), (string)item.Name);
+                var match = want.FirstOrDefault(w => string.Equals(System.IO.Path.GetFileNameWithoutExtension(w), System.IO.Path.GetFileNameWithoutExtension(orig), StringComparison.OrdinalIgnoreCase)
+                    && string.Equals(System.IO.Path.GetDirectoryName(w), System.IO.Path.GetDirectoryName(orig), StringComparison.OrdinalIgnoreCase));
+                if (match != null) paths.Add((string)item.Path);
+            }
+            foreach (var p in paths)
+            {
+                // $R… holds the data, $I… the "where it came from" note: both go
+                if (!p.Contains("$Recycle.Bin", StringComparison.OrdinalIgnoreCase)) continue;
+                var dir = System.IO.Path.GetDirectoryName(p) ?? "";
+                var name = System.IO.Path.GetFileName(p);
+                try
+                {
+                    if (System.IO.Directory.Exists(p)) System.IO.Directory.Delete(p, true); else System.IO.File.Delete(p);
+                    if (name.StartsWith("$R", StringComparison.OrdinalIgnoreCase)) System.IO.File.Delete(System.IO.Path.Combine(dir, "$I" + name[2..]));
+                    n++;
+                }
+                catch { }
+            }
+        }
+        catch { }
+        return n;
     }
 }
 

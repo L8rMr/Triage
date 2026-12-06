@@ -21,15 +21,18 @@ public static partial class RemoteApi
     // properties, not fields: partial files initialize in no particular order
     static HashSet<string>? writeOps;
     static string[]? allOps;
+    /// (keepAwake holds the PC awake and clips can hold copied secrets, so they need Full control too.)
     public static HashSet<string> WriteOps => writeOps ??= new(new[]
     {
         "quitApp", "trash", "emptyTrash", "clean", "open", "reveal", "sleepDisplay", "sleepMac", "rename", "mkdir", "move", "copy",
-        "upload", "setClipboard",
+        "upload", "setClipboard", "keepAwake", "clips",
     }.Concat(ToolWriteOps));
 
+    /// `renameDevice` is the phone naming itself; `rename` (with a path) renames a file and needs Full control.
     public static string[] AllOps => allOps ??= new[]
     {
-        "vitals", "info", "apps", "list", "search", "keepAwake", "rename", "glance", "space", "clips", "thumb", "fetch", "favorites", "setTheme", "aiAlerts", "alertSeen",
+        "vitals", "info", "apps", "list", "search", "renameDevice", "glance", "space", "thumb", "fetch", "favorites", "setTheme", "aiAlerts", "alertSeen",
+        "license",   // a key from the phone only ever unlocks Pro: allowed with View only too
     }.Concat(ToolReadOps).ToArray();
 
     public static D Hello(RemoteMode mode)
@@ -38,28 +41,36 @@ public static partial class RemoteApi
         d["mode"] = RemoteServer.Raw(mode);
         d["ops"] = AllOps.Concat(mode == RemoteMode.Full ? WriteOps : Enumerable.Empty<string>()).ToList();
         d["reach"] = Cloud.Reach.Card();
+        d["away"] = AwayCheck.Now().Wire();      // "Ready for away?": the phone shows the same verdict
+        License.Stamp(d);
         return d;
     }
 
     public static async Task<D> Perform(string op, JsonObject a, Session s, RemoteMode mode)
     {
-        if (WriteOps.Contains(op) && mode != RemoteMode.Full)
+        // `rename` without a path is an older phone renaming itself (now `renameDevice`)
+        var deviceRename = op == "renameDevice" || (op == "rename" && a.Str("path") == null);
+        if (WriteOps.Contains(op) && mode != RemoteMode.Full && !deviceRename)
             throw new RemoteError("This PC only allows viewing. Turn on Full control in Triage › Settings › iPhone.");
+        // View only: your user folder, minus AppData and hidden files
+        if (mode != RemoteMode.Full && (op is "list" or "fetch" or "thumb") && !Viewable(Expand(a.Str("path")) ?? (op == "list" ? Platform.Home : "")))
+            throw new RemoteError("With View only, the iPhone sees your user folder (not AppData or hidden files). Turn on Full control to see more.");
+        if (deviceRename)
+        {
+            // the phone's own name for itself (iOS won't tell apps the real one)
+            var n = (a.Str("name") ?? "").Trim();
+            if (n.Length > 40) n = n[..40];
+            if (n.Length > 0) { s.DeviceName = n; RemoteServer.Shared.Authenticated(s); }
+            return new D { ["name"] = s.DeviceName };
+        }
         switch (op)
         {
             case "vitals": return Vitals();
+            case "license": return License.Remote(a.Str("key"), s.DeviceName, RemoteServer.Shared.Record);
             case "info": return Info();
             case "apps": return new D { ["apps"] = Monitor.Shared.TopByCPU.Take(60).Select(AppDict).ToList() };
-            case "list": return List(a);
+            case "list": return List(a, mode == RemoteMode.Full);
             case "search": return await Search(a);
-            case "rename":
-            {
-                // the phone's own name for itself (iOS won't tell apps the real one)
-                var n = (a.Str("name") ?? "").Trim();
-                if (n.Length > 40) n = n[..40];
-                if (n.Length > 0) { s.DeviceName = n; RemoteServer.Shared.Authenticated(s); }
-                return new D { ["name"] = s.DeviceName };
-            }
             case "keepAwake":
                 RemoteServer.Shared.SetKeepAwake(a.Bool("on") ?? true, s.DeviceName);
                 return new D { ["keepAwake"] = RemoteServer.Shared.KeepAwake };
@@ -109,6 +120,7 @@ public static partial class RemoteApi
                     ["percent"] = b.Percent, ["charging"] = b.Charging, ["onAC"] = b.OnAC, ["minutesLeft"] = b.MinutesLeft ?? -1,
                     ["cycles"] = b.Cycles ?? -1, ["health"] = b.Health ?? -1,
                 };
+            License.Stamp(d);
             return d;
         });
     }
@@ -183,6 +195,32 @@ public static partial class RemoteApi
         "Links", "Saved Games", "Searches", "Contacts", "3D Objects",
     };
 
+    /// What a View-only phone may look at: your user folder, never AppData or hidden/dot folders.
+    public static bool Viewable(string raw)
+    {
+        string p;
+        try { p = Path.GetFullPath(raw).TrimEnd('\\', '/'); } catch { return false; }
+        var home = Platform.Home.TrimEnd('\\', '/');
+        if (p.Equals(home, StringComparison.OrdinalIgnoreCase)) return true;
+        if (!p.StartsWith(home + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)) return false;
+        var parts = p[(home.Length + 1)..].Split('\\', '/');
+        if (parts.Any(x => x.StartsWith('.'))) return false;
+        if (parts[0].Equals("AppData", StringComparison.OrdinalIgnoreCase)) return false;
+        // hidden or system things on the way (NTUSER files, junctions like "Application Data")
+        var cur = home;
+        foreach (var part in parts)
+        {
+            cur = Path.Combine(cur, part);
+            try
+            {
+                if (!File.Exists(cur) && !Directory.Exists(cur)) break;
+                if ((File.GetAttributes(cur) & (FileAttributes.Hidden | FileAttributes.System)) != 0) return false;
+            }
+            catch { return false; }
+        }
+        return true;
+    }
+
     /// Only things inside your user folder, never a top-level folder itself, never AppData (except temp and caches) or dotfiles.
     public static bool Trashable(string raw)
     {
@@ -204,10 +242,10 @@ public static partial class RemoteApi
         return true;
     }
 
-    static D List(JsonObject a)
+    static D List(JsonObject a, bool full = true)
     {
         var path = Expand(a.Str("path")) ?? Platform.Home;
-        var hidden = a.Bool("hidden") ?? false;
+        var hidden = (a.Bool("hidden") ?? false) && full;
         if (path == "::drives" || path == "\\" || path == "/")
         {
             var drives = DriveInfo.GetDrives().Where(d => d.IsReady).Select(d => new D

@@ -148,7 +148,9 @@ final class ThemeStore: ObservableObject {
     @Published var mode: String { didSet { d.set(mode, forKey: "theme.mode") } }            // auto, light, dark
     @Published var density: String { didSet { d.set(density, forKey: "theme.density") } }   // compact, comfortable, touch
     @Published var textScale: Double { didSet { d.set(textScale, forKey: "theme.text") } }
-    @Published var reduceMotion: Bool { didSet { d.set(reduceMotion, forKey: "theme.motion") } }
+    /// Follows macOS's Reduce Motion until the person flips the switch in Triage; then their choice sticks.
+    @Published var reduceMotion: Bool { didSet { if !followingSystem { d.set(reduceMotion, forKey: "theme.motion") } } }
+    private var followingSystem = false
     @Published var chromeOn: Bool { didSet { d.set(chromeOn, forKey: "theme.chrome") } }
     @Published var glowOn: Bool { didSet { d.set(glowOn, forKey: "theme.glow") } }
 
@@ -158,13 +160,26 @@ final class ThemeStore: ObservableObject {
         mode = d.string(forKey: "theme.mode") ?? "auto"
         density = d.string(forKey: "theme.density") ?? "comfortable"
         textScale = d.object(forKey: "theme.text") as? Double ?? 1
-        reduceMotion = d.object(forKey: "theme.motion") as? Bool ?? false
+        reduceMotion = d.object(forKey: "theme.motion") as? Bool ?? NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
         chromeOn = d.object(forKey: "theme.chrome") as? Bool ?? true
         glowOn = d.object(forKey: "theme.glow") as? Bool ?? true
         Fonts.registerBundled()
+        NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.accessibilityDisplayOptionsDidChangeNotification,
+                                                          object: nil, queue: .main) { [weak self] _ in self?.followSystemMotion() }
     }
 
-    var current: AppTheme { AppTheme.all.first { $0.id == themeID } ?? AppTheme.all[0] }
+    /// The system setting changed: follow it, unless the person chose their own in Triage.
+    func followSystemMotion() {
+        guard d.object(forKey: "theme.motion") == nil else { return }
+        followingSystem = true
+        reduceMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        followingSystem = false
+    }
+
+    var current: AppTheme {
+        let t = AppTheme.all.first { $0.id == themeID } ?? AppTheme.all[0]
+        return Pro.allowsTheme(t.id) ? t : AppTheme.all.first { $0.id == "apple" } ?? t     // the Pro themes wait for a key
+    }
     /// Compact shrinks type and targets, Touch grows them (easy to hit on a touch screen or from the couch).
     var densityScale: CGFloat { density == "compact" ? 0.88 : density == "touch" ? 1.22 : 1 }
     var accent: Color { Color(hexString: accentHex) ?? current.accent }
@@ -173,7 +188,7 @@ final class ThemeStore: ObservableObject {
         return mode == "light" ? .light : mode == "dark" ? .dark : nil
     }
     /// Changing any of these rebuilds the view tree so every static Theme color is read again.
-    var revision: String { "\(themeID)|\(accentHex)|\(mode)|\(density)|\(textScale)|\(chromeOn)|\(glowOn)" }
+    var revision: String { "\(themeID)|\(accentHex)|\(mode)|\(density)|\(textScale)|\(chromeOn)|\(glowOn)|\(Pro.isUnlocked)" }
     var usesCustomChrome: Bool { chromeOn && ![.vitalos, .apple].contains(current.chrome) }
 }
 

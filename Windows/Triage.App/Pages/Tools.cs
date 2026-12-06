@@ -22,7 +22,7 @@ public sealed class ToolsHub : PageBase
         var col = new StackPanel();
         var find = Ui.Field(query, "Find a tool", 220);
         find.TextChanged += (_, _) => { query = find.Text; grid.Refresh(); };
-        col.Children.Add(Ui.Row(Ui.PageTitle("Tools", $"{Tools.All.Length} tools, grouped by what you're trying to do. Right-click one to pin it or open it."), find));
+        col.Children.Add(Ui.Row(Ui.PageTitle("Tools", $"{Tools.All.Length} tools, grouped by what you're trying to do. Right-click one to pin it to the bar on the left and to Home."), find));
         grid = new Live(Cards, onTick: false);
         col.Children.Add(grid);
         return Ui.Scroll(col);

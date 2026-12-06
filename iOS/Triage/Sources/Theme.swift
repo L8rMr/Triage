@@ -1,6 +1,10 @@
 import SwiftUI
 import UIKit
 
+/// Same names as ThemeKit.swift on the Mac.
+enum CardStyle { case glass, flat, bevel, oneBit, aqua, xp, dashed }
+enum Backdrop { case plain, pinstripe, scanlines }
+
 /// The Mac's ten themes, translated for the phone. Same ids as ThemeKit.swift on the Mac so they can sync.
 struct Palette: Identifiable {
     let id: String
@@ -12,6 +16,16 @@ struct Palette: Identifiable {
     var radius: CGFloat = 16
     var mono = false
     var glow = false
+    var cardStyle: CardStyle = .flat
+    /// A bundled typeface (VT323, Ubuntu, Space Grotesk); nil keeps San Francisco.
+    var font: String? = nil
+    var fontScale: CGFloat = 1
+    /// Win95 and XP: Tahoma isn't on the phone, so San Francisco narrowed to feel like it.
+    var condensed = false
+    var backdrop: Backdrop = .plain
+
+    /// One bit: black and white only, so levels are drawn as dither patterns instead of colors.
+    var oneBit: Bool { cardStyle == .oneBit }
 
     static func hex(_ v: UInt32) -> Color {
         Color(.sRGB, red: Double((v >> 16) & 0xFF) / 255, green: Double((v >> 8) & 0xFF) / 255, blue: Double(v & 0xFF) / 255)
@@ -23,31 +37,35 @@ struct Palette: Identifiable {
                 accent: hex(0x3DDC97), good: hex(0x3DDC97), warn: hex(0xFF7A6B), heat: hex(0xF5B451), glow: true),
         Palette(id: "apple", name: "Apple Pro", era: "First-party, today", scheme: nil,
                 bg: Color(.systemGroupedBackground), card: Color(.secondarySystemGroupedBackground), stroke: Color(.separator),
-                accent: .blue, good: .green, warn: .red, heat: .orange, radius: 14),
+                accent: .blue, good: .green, warn: .red, heat: .orange, radius: 14, cardStyle: .glass),
         Palette(id: "aqua", name: "Aqua", era: "Mac OS X · 2001–2007", scheme: .light,
                 bg: hex(0xECECEC), card: .white, stroke: hex(0xA5A5A5),
-                accent: hex(0x2F7FE0), good: hex(0x2E9E3A), warn: hex(0xD8382E), heat: hex(0xD9A400), radius: 8),
+                accent: hex(0x2F7FE0), good: hex(0x2E9E3A), warn: hex(0xD8382E), heat: hex(0xD9A400), radius: 8,
+                cardStyle: .aqua, backdrop: .pinstripe),
         Palette(id: "win95", name: "Windows 95", era: "1995 · beveled gray", scheme: .light,
                 bg: hex(0xC0C0C0), card: hex(0xD4D0C8), stroke: hex(0x808080),
-                accent: hex(0x000080), good: hex(0x008000), warn: hex(0x800000), heat: hex(0x808000), radius: 0),
+                accent: hex(0x000080), good: hex(0x008000), warn: hex(0x800000), heat: hex(0x808000), radius: 0,
+                cardStyle: .bevel, fontScale: 0.95, condensed: true),
         Palette(id: "xp", name: "Windows XP", era: "2001 · Luna", scheme: .light,
                 bg: hex(0xECE9D8), card: .white, stroke: hex(0xACA899),
-                accent: hex(0x316AC5), good: hex(0x3C9A3C), warn: hex(0xC83C14), heat: hex(0xD9A400), radius: 3),
+                accent: hex(0x316AC5), good: hex(0x3C9A3C), warn: hex(0xC83C14), heat: hex(0xD9A400), radius: 3,
+                cardStyle: .xp, condensed: true),
         Palette(id: "win11", name: "Windows 11", era: "2021 · Fluent", scheme: .light,
                 bg: hex(0xF3F3F3), card: hex(0xFBFBFB), stroke: hex(0xE0E0E0),
                 accent: hex(0x0067C0), good: hex(0x0F7B0F), warn: hex(0xC42B1C), heat: hex(0xC19C00), radius: 8),
         Palette(id: "mac1bit", name: "Macintosh", era: "1984–1991 · System 7", scheme: .light,
                 bg: .white, card: .white, stroke: .black,
-                accent: .black, good: .black, warn: .black, heat: .black, radius: 0),
+                accent: .black, good: .black, warn: .black, heat: .black, radius: 0, cardStyle: .oneBit),
         Palette(id: "gnome", name: "Linux", era: "Ubuntu · GNOME", scheme: .light,
                 bg: hex(0xFAFAFA), card: .white, stroke: hex(0xD5D5D5),
-                accent: hex(0xE95420), good: hex(0x26A269), warn: hex(0xC01C28), heat: hex(0xE5A50A), radius: 12),
+                accent: hex(0xE95420), good: hex(0x26A269), warn: hex(0xC01C28), heat: hex(0xE5A50A), radius: 12, font: "Ubuntu"),
         Palette(id: "braun", name: "Braun", era: "Dieter Rams", scheme: .light,
                 bg: hex(0xEDEAE3), card: hex(0xF6F4EF), stroke: hex(0xCFC9BC),
-                accent: hex(0xF25C05), good: hex(0x3B7D3A), warn: hex(0xC8401A), heat: hex(0xC98A1A), radius: 6),
+                accent: hex(0xF25C05), good: hex(0x3B7D3A), warn: hex(0xC8401A), heat: hex(0xC98A1A), radius: 6, font: "Space Grotesk"),
         Palette(id: "phosphor", name: "Phosphor", era: "CRT terminal", scheme: .dark,
                 bg: hex(0x030703), card: hex(0x061206), stroke: hex(0x1E9A3E),
-                accent: hex(0x33FF66), good: hex(0x33FF66), warn: hex(0xFF6B4A), heat: hex(0xFFD166), radius: 0, mono: true, glow: true),
+                accent: hex(0x33FF66), good: hex(0x33FF66), warn: hex(0xFF6B4A), heat: hex(0xFFD166), radius: 0, mono: true, glow: true,
+                cardStyle: .dashed, font: "VT323", fontScale: 1.3, backdrop: .scanlines),
     ]
 }
 

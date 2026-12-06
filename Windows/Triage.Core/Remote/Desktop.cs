@@ -475,6 +475,8 @@ public static class Ops
                 return new D { ["displays"] = Screen.Displays().Select((d, i) => new D { ["id"] = i, ["name"] = d.name, ["w"] = d.r.W, ["h"] = d.r.H, ["main"] = d.main }).ToList(), ["current"] = Screen.Shared.DisplayIndex };
             case "screenStart":
             {
+                if (RemoteServer.Shared.ScreenBusy(s) is string other)
+                    throw new RemoteError($"Another iPhone ({other}) is using the screen. Stop it there, or in Triage › Settings › iPhone on the PC.");
                 Screen.Shared.Start(a.Int("display"), a.Int("fps") ?? 30, a.Int("maxWidth") ?? 1600, a.Dbl("quality") ?? 0.55, a.Str("codec") ?? "jpeg", a.Int("bitrate") ?? 6_000_000, !(a.Bool("localCursor") ?? false));
                 RemoteServer.Shared.StartWatching(s);
                 Input.BringPointerHome();

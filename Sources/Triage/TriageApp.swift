@@ -6,6 +6,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationWillFinishLaunching(_ notification: Notification) {
         if AppBundler.relaunchAsBundleIfNeeded() { exit(0) }
         RenameMigration.run()
+        _ = License.shared            // trial clock and key, before any gate asks
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -26,12 +27,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         RemoteServer.shared.start()   // iPhone companion (off until turned on in Settings)
         AIAlerts.shared.start()       // `triage notify …` from AI agents → the iPhone
         Updater.shared.start()        // new code on GitHub → build, install, reopen
+        TrashKeeper.start()           // empties Triage's own clears from the Trash when they're due
         // ⌘⇧2: grab text from anywhere on screen · ⌥⇧V: clipboard history
         HotKey.shared.register(id: 2, keyCode: UInt32(kVK_ANSI_2), modifiers: UInt32(cmdKey | shiftKey)) {
-            ClipboardStore.shared.captureScreenText()
+            if Pro.allow("Grab text from the screen", page: "clipboard") { ClipboardStore.shared.captureScreenText() }
         }
         HotKey.shared.register(id: 3, keyCode: UInt32(kVK_ANSI_V), modifiers: UInt32(optionKey | shiftKey)) {
-            ClipboardPanel.shared.toggle()
+            if Pro.allow("Clipboard history", page: "clipboard") { ClipboardPanel.shared.toggle() }
         }
     }
 
@@ -93,8 +95,8 @@ struct TriageApp: App {
             }
             CommandGroup(replacing: .help) {
                 Button("How to Use Triage") { model.showHelp = true }
-                Button("Permissions…") { model.showPermissions = true }
                     .keyboardShortcut("/", modifiers: [.command, .shift])
+                Button("Extras & Permissions…") { model.showPermissions = true }
                 Button("Quick Tour") { model.startTour(.quick) }
                 Button("In-Depth Tour") { model.startTour(.deep) }
             }
@@ -109,7 +111,7 @@ struct TriageApp: App {
                 Button("Apps") { model.route = .apps }.keyboardShortcut("2", modifiers: .command)
                 Button("Hardware") { model.route = .hardware }.keyboardShortcut("3", modifiers: .command)
                 Button("Files") { model.route = .files }.keyboardShortcut("4", modifiers: .command)
-                Button("Utilities") { model.route = .utilities }.keyboardShortcut("5", modifiers: .command)
+                Button("Tools") { model.route = .utilities }.keyboardShortcut("5", modifiers: .command)
                 Button("Free Up Space") { model.route = .clean }
                 Button("Tidy Downloads") { model.route = .tidy }.keyboardShortcut("6", modifiers: .command)
                 Button("Show Hidden Files") { model.active.showHidden.toggle() }
@@ -137,6 +139,7 @@ struct RootView: View {
     @EnvironmentObject var model: AppModel
     @EnvironmentObject var monitor: SystemMonitor
     @EnvironmentObject var undo: UndoCenter
+    @ObservedObject private var license = License.shared
 
     /// Pages opened from Smart Search actions.
     private func go(_ p: String) {
@@ -185,21 +188,21 @@ struct RootView: View {
         .sheet(isPresented: Binding(get: { !model.pendingTrash.isEmpty }, set: { if !$0 { model.pendingTrash = [] } })) {
             TrashReview().environmentObject(model)
         }
+        .sheet(item: $license.asking) { ProAskSheet(ask: $0) }
         .sheet(isPresented: $model.showHelp) {
             HelpCenter().environmentObject(model)
         }
-        .sheet(isPresented: $model.showPermissions, onDismiss: {
-            UserDefaults.standard.set(true, forKey: "perm.onboarded")
-            if !UserDefaults.standard.bool(forKey: "tour.seen") { model.startTour(.quick) }
-        }) {
-            PermissionsView(firstRun: !UserDefaults.standard.bool(forKey: "perm.onboarded"))
+        .sheet(isPresented: $model.showPermissions) {
+            PermissionsView()
+        }
+        .sheet(isPresented: $model.showAISetup) {
+            AISetupSheet()
         }
         .task {
-            // first launch, or setup gained new permissions since you last ran it
-            if !UserDefaults.standard.bool(forKey: "perm.onboarded") || (UserDefaults.standard.integer(forKey: "perm.version") < 2 && !Permissions.shared.allGood) {
-                try? await Task.sleep(nanoseconds: 600_000_000)
-                model.showPermissions = true
-            } else if !UserDefaults.standard.bool(forKey: "tour.seen") {
+            // Value first: no permission wall. Home and the live heart need nothing; each extra is asked for
+            // the first time its feature opens.
+            UserDefaults.standard.set(true, forKey: "perm.onboarded")
+            if !UserDefaults.standard.bool(forKey: "tour.seen") {
                 try? await Task.sleep(nanoseconds: 800_000_000)
                 model.startTour(.quick)
             }
@@ -241,9 +244,9 @@ struct RootView: View {
         case .hardware: HeartView()   // the Mac page lives at the bottom of Heart now
         case .files, .place: FilesWorkspace()
         case .clean: CleanView()
-        case .tidy: TidyView()
+        case .tidy: ProGate(Pro.locks(.tidy)) { TidyView() }
         case .utilities: UtilitiesView()
-        case .tool(let t): t.page
+        case .tool(let t): ProGate(Pro.locks(t)) { t.page }
         }
     }
 }
@@ -314,8 +317,8 @@ struct Sidebar: View {
                             }
                     }
                     addFolderMenu
-                    header("Utilities")
-                    row("All Utilities", "square.grid.2x2", .utilities)
+                    header("Tools")
+                    row("All Tools", "wrench.and.screwdriver", .utilities)
                     ForEach(starredTools) { t in row(t.title, t.symbol, t.route) }
                     if showMoreTools {
                         ForEach(ToolID.allCases.filter { !starredTools.contains($0) }) { t in row(t.title, t.symbol, t.route) }
@@ -474,7 +477,7 @@ struct NavButtons: View {
         .buttonStyle(.plain)
         .foregroundStyle(enabled ? Color.primary : Color.secondary.opacity(0.4))
         .disabled(!enabled)
-        .help(help)
+        .iconHelp(help)
     }
 }
 

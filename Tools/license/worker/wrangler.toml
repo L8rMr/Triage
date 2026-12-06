@@ -1,0 +1,23 @@
+# Triage license Worker: mints keys after a Paddle purchase (and for iPhone purchases). Never checks keys.
+# Setup: ../README.md
+name = "triage-license"
+main = "src/index.js"
+compatibility_date = "2025-06-01"
+
+# Same host as the website, under /api/license/*
+routes = [{ pattern = "triage.alenlvovich.com/api/license/*", zone_name = "alenlvovich.com" }]
+
+[vars]
+PADDLE_ENV = "production"            # "sandbox" while testing with Paddle's sandbox
+PADDLE_PRICE_FAMILY = ""             # Paddle price id(s) of the Family plan, comma separated; anything else mints Pro
+EMAIL_PROVIDER = "resend"            # or "postmark"
+EMAIL_FROM = "Triage <keys@alenlvovich.com>"
+EMAIL_REPLY_TO = ""
+APP_BUNDLE_ID = "com.alenlvovich.triage.ios"
+APP_PRO_PRODUCT = "com.alenlvovich.triage.pro"
+APPSTORE_ALLOW_SANDBOX = "true"      # TestFlight purchases are sandbox purchases
+
+# Optional: stops a retried webhook from emailing twice (keys are the same either way).
+# [[kv_namespaces]]
+# binding = "SENT"
+# id = "<kv namespace id>"

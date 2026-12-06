@@ -167,6 +167,8 @@ public sealed class Shell : Window
     PageBase PageFor(string r)
     {
         var k = PageKey(r);
+        if (k.StartsWith("pro:")) return new LockedPage(this, k[4..]);
+        if (k.StartsWith("tool:") && Pro.Locks(k[5..]) is { } locked) return new LockedPage(this, locked);
         if (!pages.TryGetValue(k, out var p))
         {
             p = k switch
@@ -307,7 +309,7 @@ public sealed class Shell : Window
     static readonly (string id, string label, string symbol, string route)[] RailItems =
     {
         ("home", "Home", "house.fill", "home"), ("heart", "Heart", "heart.fill", "heart"), ("files", "Files", "folder.fill", "files"),
-        ("space", "Space", "internaldrive.fill", "clean"), ("apps", "Apps", "square.grid.2x2.fill", "apps"), ("tools", "Tools", "wrench.and.screwdriver", "utilities"),
+        ("space", "Free Up Space", "internaldrive.fill", "clean"), ("apps", "Apps", "square.grid.2x2.fill", "apps"), ("tools", "Tools", "wrench.and.screwdriver", "utilities"),
     };
 
     bool IsOn(string r)
@@ -362,7 +364,7 @@ public sealed class Shell : Window
             var item = (FrameworkElement)RailButton(t!.Title, t.Symbol, route == r, () => Go(r), $"{t.Title} · right-click to remove");
             var menu = new ContextMenu();
             menu.Items.Add(Menu($"Open {t.Title}", () => Go(r)));
-            menu.Items.Add(Menu("Remove from Sidebar", () => { Tools.Pin(t.Id, false); Rebuild(); }));
+            menu.Items.Add(Menu("Remove from Favorites", () => { Tools.Pin(t.Id, false); Rebuild(); }));
             item.ContextMenu = menu;
             item.Margin = new Thickness(0, 0, 0, 4);
             stack.Children.Add(item);

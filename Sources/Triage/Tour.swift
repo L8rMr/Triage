@@ -37,14 +37,17 @@ enum TourScript {
                  tip: "⌥Space opens the same search from any app.",
                  action: { $0.search.text = "pdfs from last week" }),
         TourStep(route: .clean, symbol: "externaldrive.badge.minus", title: "Free up space safely",
-                 body: "Suggestions split into Safe to clear and Your call. Everything goes to the Trash first, with Undo.",
+                 body: "Suggestions split into Comes back on its own and Your call. Everything goes to the Trash first, with Undo. Empty the Trash to get the space back.",
                  action: { $0.search.text = "" }),
-        TourStep(route: .utilities, symbol: "square.grid.2x2", title: "Utilities",
-                 body: "15 tools in one place: Clipboard, PDF Editor, Converter, Disk Map, Duplicates, App Uninstaller, Dev Servers & Ports, Health History and more.",
-                 tip: "Star a tool to keep it in the sidebar. ⌘⇧2 grabs text from anywhere on screen."),
+        TourStep(route: .utilities, symbol: "wrench.and.screwdriver", title: "Tools",
+                 body: "\(ToolID.allCases.count) tools in one place: Clipboard, PDF Editor, Converter, Disk Map, Duplicates, App Uninstaller, Dev Servers & Ports, Health History and more.",
+                 tip: "Star a tool to pin it to the bar on the left and to Home. ⌘⇧2 grabs text from anywhere on screen."),
         TourStep(route: .home, symbol: "menubar.rectangle", title: "The menu bar panel",
                  body: "Click Triage in the menu bar: Vitals with one-tap fixes, Connectivity for Wi-Fi and Bluetooth batteries, and Sound with a volume for every app and a mic mute.",
                  tip: "The slider button in the panel picks which numbers sit in the menu bar."),
+        TourStep(route: .home, symbol: "iphone.radiowaves.left.and.right", title: "Get a tap on your phone when Claude Code needs you",
+                 body: "Pair your iPhone and connect Claude Code, and its permission prompts and questions buzz your phone once you've stepped away. The card on Home walks you through it in four steps.",
+                 tip: "Or Settings › iPhone. Type \u{201C}alerts\u{201D} in search to jump there."),
         TourStep(route: .home, symbol: "paintpalette", title: "Make it yours",
                  body: "Settings › Appearance has 10 themes, from Windows 95 and Aqua to a green CRT terminal, plus accent color, text size and a Touch layout.",
                  tip: "Press ⌘, any time. Type \u{201C}theme xp\u{201D} in search to switch instantly."),
@@ -116,13 +119,14 @@ enum TourScript {
                  body: "The same search floats over any app, Spotlight-style, with a live preview pane. ⌥Return opens the result right here in Triage.",
                  action: { $0.search.text = "" }),
         TourStep(route: .clean, symbol: "externaldrive.badge.minus", title: "Free Up Space",
-                 body: "Ten suggestions: Xcode and simulator caches, npm, pip and Homebrew downloads, logs, old and huge downloads, archives and the Trash. Safe items clear in one click.",
-                 tip: "Every clear can be undone from the toast."),
+                 body: "Ten suggestions: Xcode and simulator caches, npm, pip and Homebrew downloads, logs, old and huge downloads, archives and the Trash. Things that come back on their own clear in one click.",
+                 tip: "Clears go to the Trash, so you can undo. Your disk gets the space back when the Trash is emptied."),
         TourStep(route: .tidy, symbol: "tray.and.arrow.down", title: "Tidy Downloads",
                  body: "Loose files sorted into folders by kind, biggest first, with sizes. It flags installers you already have, likely duplicates and files older than 90 days.",
                  tip: "Untick anything you want left where it is."),
-        TourStep(route: .utilities, symbol: "square.grid.2x2", title: "All Utilities",
-                 body: "Every tool lives on this page, grouped into Storage, Files & documents, and Apps & system. Star the ones you use most to pin them in the sidebar; the rest stay behind Show more."),
+        TourStep(route: .utilities, symbol: "wrench.and.screwdriver", title: "Tools",
+                 body: "All \(ToolID.allCases.count) tools live on this page, grouped into Fix a slow Mac, Make room and Everyday. Star the ones you use most, or drag a card onto the bar on the left, to pin them there and to Home.",
+                 tip: "Right-click a pinned tool on the left to remove it."),
         TourStep(route: .tool(.clipboard), symbol: "doc.on.clipboard", title: "Clipboard",
                  body: "Everything you copy is kept, searchable and filterable. Press ⌘⇧2 anywhere and drag over text in a video, image, PDF or screen share to copy it. QR codes work too.",
                  tip: "⌥⇧V opens your history over any app and pastes the one you pick."),
@@ -151,8 +155,8 @@ enum TourScript {
         TourStep(route: .tool(.sound), symbol: "slider.vertical.3", title: "Sound Mixer",
                  body: "A volume slider for every app making sound, like Spotify or Firefox, plus the output device and master volume. Also in the menu bar panel."),
         TourStep(route: .home, symbol: "menubar.rectangle", title: "The menu bar panel",
-                 body: "Vitals: the heart line, four readouts, the 3 busiest apps with a quit button, and three labeled fixes: quit idle apps (frees memory), restart tonight (resets swap) and clear caches (frees disk). Connectivity: Wi-Fi, a speed test, Copy IP, and Bluetooth devices with battery levels; click one to connect. Sound: a volume for every app plus a mic mute for all apps.",
-                 tip: "Fixes that clear files move them to the Trash, so you can undo."),
+                 body: "Vitals: the heart line, four readouts, the 3 busiest apps with a quit button, and three labeled fixes: quit idle apps (frees memory), restart tonight (resets swap) and clear caches (moves them to the Trash; empty it to get the space). Connectivity: Wi-Fi, a speed test, Copy IP, and Bluetooth devices with battery levels; click one to connect. Sound: a volume for every app plus a mic mute for all apps.",
+                 tip: "Fixes that clear files move them to the Trash, so you can undo. Empty the Trash to get the space back."),
         TourStep(route: .tool(.autopilot), symbol: "wand.and.stars", title: "Folder Autopilot",
                  body: "Rules that tidy folders on their own every 15 minutes, like moving old screenshots off the Desktop. Start from a template."),
         TourStep(route: .home, symbol: "arrow.left.arrow.right", title: "Back and forward",
@@ -164,8 +168,11 @@ enum TourScript {
                  body: "Settings › Appearance: Triage, Apple Pro, Aqua, Windows 95, Windows XP, Windows 11, Macintosh, Linux, Braun and Phosphor. Each changes colors, type, cards, buttons and the window frame.",
                  tip: "Turn off Theme window frames to keep the usual macOS buttons.",
                  action: { _ in NSApp.sendAction(Selector(("showSettingsWindow:")), to: nil, from: nil) }),
+        TourStep(route: .home, symbol: "iphone.radiowaves.left.and.right", title: "Get a tap on your phone when Claude Code needs you",
+                 body: "Settings › iPhone: turn on iPhone access, pair, connect Claude Code and send a test. Real pings wait until you've been away from this Mac for a couple of minutes, so your desk stays quiet. Before you leave home, Ready for away? checks that your iPhone can reach this Mac from outside.",
+                 tip: "With the phone app closed, alerts come through iCloud: sign both into the same Apple Account."),
         TourStep(route: .home, symbol: "slider.horizontal.3", title: "Settings",
-                 body: "Accent color, Auto/Light/Dark, Compact/Comfortable/Touch, text size and Reduce motion live in Appearance. Heart & Readings sets how often Triage checks your Mac. Files, Menu Bar, Privacy, Shortcuts and Advanced are there too.",
+                 body: "Accent color, Auto/Light/Dark, Compact/Comfortable/Touch, text size and Reduce motion live in Appearance. Heart & Readings sets how often Triage checks your Mac. iPhone turns on remote access and AI alerts. Files, Menu Bar, Privacy, Shortcuts and Advanced are there too.",
                  tip: "⌘, opens Settings from anywhere in Triage."),
         TourStep(route: .heart, symbol: "leaf", title: "Light on your Mac",
                  body: "Triage slows its readings to every 5 seconds when no window is showing and stops the heart line when nobody can see it. Settings › Advanced shows how much memory Triage itself is using."),
@@ -197,7 +204,7 @@ struct TourOverlay: View {
                     }
                     Spacer()
                     Button { model.endTour() } label: { Image(systemName: "xmark") }
-                        .buttonStyle(.plain).foregroundStyle(.secondary).help("End tour")
+                        .buttonStyle(.plain).foregroundStyle(.secondary).iconHelp("End tour")
                 }
                 Text(step.body).font(.ui(size: 13)).fixedSize(horizontal: false, vertical: true)
                 if let tip = step.tip {
@@ -259,7 +266,7 @@ enum HelpCatalog {
         HelpItem(section: "Menu bar", symbol: "menubar.rectangle", title: "Menu bar monitor",
                  detail: "♥ and live numbers in the menu bar. Click for the panel: Vitals, Connectivity and Sound."),
         HelpItem(section: "Menu bar", symbol: "bolt.heart", title: "Quick fixes",
-                 detail: "Quit idle apps (frees memory), Restart tonight (a 10 pm reminder that resets swap), Clear caches (frees disk; goes to the Trash so you can undo)."),
+                 detail: "Quit idle apps (frees memory), Restart tonight (a 10 pm reminder that resets swap), Clear caches (moves them to the Trash; empty it to get the space)."),
         HelpItem(section: "Menu bar", symbol: "xmark.circle", title: "Busiest apps",
                  detail: "The 3 apps working hardest, with CPU, memory and a quit button."),
         HelpItem(section: "Menu bar", symbol: "wifi", title: "Connectivity",
@@ -302,18 +309,24 @@ enum HelpCatalog {
         HelpItem(section: "Files", symbol: "terminal", title: "Open in Terminal", detail: "Opens the current folder in Terminal.", keys: "⌥⇧⌘T"),
         HelpItem(section: "Files", symbol: "eye.slash", title: "Hidden files", detail: "Show or hide dotfiles.", keys: "⇧⌘."),
         HelpItem(section: "Files", symbol: "trash", title: "Trash with Undo", detail: "Every move to the Trash shows an Undo toast.", keys: "⌘⌫"),
-        HelpItem(section: "Utilities", symbol: "externaldrive.badge.minus", title: "Free Up Space",
-                 detail: "Ten cleanup suggestions, split into Safe to clear and Your call. Everything can be undone.", keys: "⌘5", route: .clean),
-        HelpItem(section: "Utilities", symbol: "tray.and.arrow.down", title: "Tidy Downloads",
+        HelpItem(section: "Tools", symbol: "externaldrive.badge.minus", title: "Free Up Space",
+                 detail: "Ten cleanup suggestions, split into Comes back on its own and Your call. Everything goes to the Trash first, so it can be undone.", route: .clean),
+        HelpItem(section: "Tools", symbol: "tray.and.arrow.down", title: "Tidy Downloads",
                  detail: "Sorts loose downloads by kind with sizes. Flags installers you already have, duplicates and old files.", keys: "⌘6", route: .tidy),
         HelpItem(section: "Files", symbol: "checkmark.shield", title: "Can I delete this?",
                  detail: "The info panel and the Delete? column say whether something is safe to delete and why. Risky deletes ask first.", keys: "⌥⌘I", route: .files),
-        HelpItem(section: "Utilities", symbol: "square.grid.2x2", title: "All Utilities",
-                 detail: "Every tool on one page. Star tools to pin them in the sidebar.", keys: "⌘5", route: .utilities),
+        HelpItem(section: "Tools", symbol: "wrench.and.screwdriver", title: "All \(ToolID.allCases.count) tools",
+                 detail: "Every tool on one page. Star one, or drag it onto the bar on the left, to pin it there and to Home.", keys: "⌘5", route: .utilities),
     ] + ToolID.allCases.filter { $0 != .clean && $0 != .tidy }.map { t in
-        HelpItem(section: "Utilities", symbol: t.symbol, title: t.title, detail: t.blurb,
+        HelpItem(section: "Tools", symbol: t.symbol, title: t.title, detail: t.blurb,
                  keys: t == .clipboard ? "⌘⇧2 · ⌥⇧V" : nil, route: t.route)
     } + [
+        HelpItem(section: "iPhone", symbol: "iphone.radiowaves.left.and.right", title: "AI alerts",
+                 detail: "Get a tap on your phone when Claude Code needs you. Settings › iPhone: turn on access, pair, connect Claude Code, send a test. Real pings wait until you've stepped away.", keys: "⌘,"),
+        HelpItem(section: "iPhone", symbol: "checkmark.shield", title: "Ready for away?",
+                 detail: "Settings › iPhone checks that your iPhone can reach, see and control this Mac once it leaves home Wi-Fi, with a Fix button for each problem.", keys: "⌘,"),
+        HelpItem(section: "iPhone", symbol: "hand.raised", title: "Extras and permissions",
+                 detail: "Triage asks for each one the first time you open the feature that needs it. Help › Extras & Permissions lists them all."),
         HelpItem(section: "Appearance", symbol: "paintpalette", title: "Themes",
                  detail: "10 looks in Settings › Appearance: Triage, Apple Pro, Aqua, Windows 95, Windows XP, Windows 11, Macintosh, Linux, Braun and Phosphor.", keys: "⌘,"),
         HelpItem(section: "Appearance", symbol: "circle.lefthalf.filled", title: "Mode and accent color",
@@ -323,9 +336,9 @@ enum HelpCatalog {
         HelpItem(section: "Appearance", symbol: "macwindow", title: "Theme window frames",
                  detail: "Retro and Windows themes draw their own title bar and window buttons. Turn it off to keep the macOS ones."),
         HelpItem(section: "Appearance", symbol: "figure.walk.motion", title: "Reduce motion",
-                 detail: "Stops the moving heart line and the CRT glow."),
+                 detail: "Follows your system setting. Stops the moving heart line."),
         HelpItem(section: "Settings", symbol: "gearshape", title: "All settings",
-                 detail: "Appearance, General (open at login), Menu Bar, Heart & Readings, Files, Privacy & Permissions, Shortcuts and Advanced.", keys: "⌘,"),
+                 detail: "Appearance, General (open at login), Menu Bar, Heart & Readings, iPhone, Files, Privacy & Permissions, Shortcuts and Advanced.", keys: "⌘,"),
         HelpItem(section: "Settings", symbol: "speedometer", title: "How often Triage checks",
                  detail: "Settings › Heart & Readings: every 1, 1.5 or 3 seconds with a window open, and 5, 15 or 60 seconds in the background."),
         HelpItem(section: "Settings", symbol: "leaf", title: "Triage's own usage",
@@ -333,7 +346,7 @@ enum HelpCatalog {
         HelpItem(section: "Getting around", symbol: "arrow.left.arrow.right", title: "Back and forward",
                  detail: "Like a browser: the arrows by the ?, mouse side buttons, three-finger swipe.", keys: "⌘[  ⌘]"),
         HelpItem(section: "Getting around", symbol: "sidebar.left", title: "The icon rail",
-                 detail: "Home, Heart, Files, Space, Apps, Mac, Tools and PDF down the left, Settings at the bottom. The search bar and heart-rate pill sit along the top."),
+                 detail: "Home, Heart, Files, Free Up Space, Apps and Tools down the left, then the tools you pinned, with Settings at the bottom. The search bar and heart-rate pill sit along the top."),
         HelpItem(section: "Getting around", symbol: "questionmark.circle", title: "This help and the tours",
                  detail: "The ? in the top-right corner, or the Help menu.", keys: "⇧⌘/"),
     ]
@@ -358,7 +371,7 @@ struct HelpCenter: View {
                     Text("Take a tour, or find a feature and jump straight to it.").font(.ui(size: 12)).foregroundStyle(.secondary)
                 }
                 Spacer()
-                Button { dismiss() } label: { Image(systemName: "xmark.circle.fill").font(.ui(size: 18)) }
+                Button { dismiss() } label: { Image(systemName: "xmark.circle.fill").font(.ui(size: 18)) }.iconHelp("Close")
                     .buttonStyle(.plain).foregroundStyle(.secondary).keyboardShortcut(.cancelAction)
             }
 
@@ -376,7 +389,7 @@ struct HelpCenter: View {
 
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 6) {
-                    let sections = ["Heart", "Vitals", "Menu bar", "Search", "Files", "Utilities", "Appearance", "Settings", "Getting around"]
+                    let sections = ["Heart", "Vitals", "Menu bar", "Search", "Files", "Tools", "iPhone", "Appearance", "Settings", "Getting around"]
                     ForEach(sections, id: \.self) { sec in
                         let items = filtered.filter { $0.section == sec }
                         if !items.isEmpty {
@@ -455,6 +468,6 @@ struct HelpButton: View {
         }
         .buttonStyle(.plain)
         .onHover { hover = $0 }
-        .help("How to use Triage (⌘?)")
+        .iconHelp("How to use Triage (⌘?)")
     }
 }

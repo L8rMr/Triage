@@ -10,6 +10,7 @@ struct HelpTip: View {
     var body: some View {
         Button { shown = true } label: {
             Image(systemName: "questionmark.circle").font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
+                .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Help")
@@ -38,11 +39,11 @@ struct HowToScreen: View {
             "An amber “last reading” badge means you're not connected and the numbers are old.",
         ]),
         ("Remote", "display", [
-            "Trackpad: one finger moves, tap clicks, two-finger tap right-clicks, two fingers scroll.",
+            "Cursor or Finger, one tap at the top of the controls. Cursor: sliding on the screen moves the pointer, a tap clicks where it is. Finger: tap right where you want to click.",
+            "The trackpad below the screen is always a trackpad: one finger moves, tap clicks, two-finger tap right-clicks, two fingers scroll.",
             "Three-finger swipes (or four, in Settings) do Mission Control, App Exposé and Spaces.",
-            "Keyboard: the \(W.mac) keyboard has the F-row and modifiers. Tap a modifier once for the next key, twice to lock.",
-            "Type opens the iPhone keyboard: swipe-typing and autocorrect work, and it appears on the \(W.mac) as you go.",
-            "⚡ holds shortcuts. Apps opens and switches \(W.mac) apps. The paste button pastes your iPhone clipboard on the \(W.mac).",
+            "\(W.mac) or iPhone keyboard, also one tap. The \(W.mac) keyboard has the F-row and modifiers: tap a modifier once for the next key, twice to lock. The iPhone keyboard has swipe typing and autocorrect, and it appears on the \(W.mac) as you go. A hardware keyboard works with either.",
+            "Shortcuts holds common key combos. Apps opens and switches \(W.mac) apps. Paste pastes your iPhone clipboard on the \(W.mac).",
             "iPhone Duo: half-fold it like a laptop for screen above, keyboard and trackpad below.",
         ]),
         ("Files", "folder", [
@@ -75,11 +76,11 @@ struct HowToScreen: View {
                     }
                 } header: { Label(t.0, systemImage: t.1) }
             }
-            Section { Text("Tap any ⓘ-style question mark in the app for a quick explanation of what's next to it.").font(.footnote).foregroundStyle(.secondary) }
+            Section { Text("Tap any question mark in the app for a quick explanation of what's next to it.").font(.footnote).foregroundStyle(.secondary) }
         }
         .listStyle(.insetGrouped)
         .scrollContentBackground(.hidden)
-        .background(Color.glass900)
+        .themeBackdrop()
         .navigationTitle("How to")
     }
 }

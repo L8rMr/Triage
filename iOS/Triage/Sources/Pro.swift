@@ -1,0 +1,255 @@
+import SwiftUI
+import StoreKit
+
+// MARK: - Triage Pro on the phone
+//
+// Free: vitals and the widget for one computer. Pro: the remote screen, file actions, AI alerts, a second computer.
+// The phone is Pro when (a) it bought Pro here, (b) its free 14-day trial is running, or (c) a computer it's connected
+// to says "pro" (a computer with a key, or in its own trial). A purchase here also gets a license key from the Worker
+// (Tools/license, /appstore), which the phone can hand to the computer over the link, so one purchase covers both.
+
+enum ProIDs {
+    /// Non-consumable, $39.99.
+    static let pro = "com.alenlvovich.triage.pro"
+    /// Non-consumable at $0: Apple's pattern for a free trial of a one-time purchase. Its purchase date starts the clock.
+    static let trial = "com.alenlvovich.triage.trial"
+    static let trialDays = 14
+    /// The one server: turns this phone's App Store purchase into a key the computers accept (never checks keys).
+    static let keyEndpoint = URL(string: "https://triage.alenlvovich.com/api/license/appstore")!
+    static let buyOnWeb = URL(string: "https://triage.alenlvovich.com/buy")!
+}
+
+struct ProAsk: Identifiable { let id = UUID(); let feature: String }
+
+final class Pro: ObservableObject {
+    static let shared = Pro()
+
+    @Published private(set) var purchased = UserDefaults.standard.bool(forKey: "pro.purchased")
+    @Published private(set) var trialStarted = UserDefaults.standard.object(forKey: "pro.trialStarted") as? Date
+    @Published private(set) var products: [String: Product] = [:]
+    @Published private(set) var key = UserDefaults.standard.string(forKey: "pro.key")
+    @Published private(set) var busy: String?
+    @Published var note: String?
+    /// US storefront: a "Buy on the web" link is allowed there (App Review Guideline 3.1.1(a)).
+    @Published private(set) var webLinkAllowed = false
+    /// A Pro feature someone just reached for while locked: the root view shows the locked card.
+    @Published var asking: ProAsk?
+
+    private var updates: Task<Void, Never>?
+
+    var trialEnds: Date? { trialStarted.map { $0.addingTimeInterval(Double(ProIDs.trialDays) * 86400) } }
+    var trialDaysLeft: Int? {
+        guard let end = trialEnds, end > Date() else { return nil }
+        return max(1, Int(ceil(end.timeIntervalSinceNow / 86400)))
+    }
+    /// The connected computer that makes this phone Pro, if any.
+    var viaComputer: String? { Links.shared.all.first { $0.phase == .ready && $0.pro }?.macName }
+
+    var isUnlocked: Bool { purchased || trialDaysLeft != nil || viaComputer != nil }
+
+    /// For buttons: true when unlocked; otherwise shows the calm locked card and says no.
+    @discardableResult static func allow(_ feature: String) -> Bool {
+        if shared.isUnlocked { return true }
+        DispatchQueue.main.async { shared.asking = ProAsk(feature: feature) }
+        return false
+    }
+
+    func computersChanged() { objectWillChange.send() }
+
+    func start() {
+        guard updates == nil else { return }
+        updates = Task.detached { [weak self] in
+            for await r in Transaction.updates {
+                if case .verified(let t) = r { await t.finish() }
+                await self?.refresh()
+            }
+        }
+        Task {
+            await refresh()
+            let p = (try? await Product.products(for: [ProIDs.pro, ProIDs.trial])) ?? []
+            let us = await Storefront.current?.countryCode == "USA"
+            await MainActor.run {
+                products = Dictionary(uniqueKeysWithValues: p.map { ($0.id, $0) })
+                webLinkAllowed = us
+            }
+        }
+    }
+
+    /// What the App Store says this Apple ID owns.
+    func refresh() async {
+        var bought = false, trial: Date?, jws: String?
+        for await r in Transaction.currentEntitlements {
+            guard case .verified(let t) = r, t.revocationDate == nil else { continue }
+            if t.productID == ProIDs.pro { bought = true; jws = r.jwsRepresentation }
+            if t.productID == ProIDs.trial { trial = t.originalPurchaseDate }
+        }
+        let b = bought, tr = trial
+        await MainActor.run {
+            purchased = b
+            UserDefaults.standard.set(b, forKey: "pro.purchased")
+            if let tr { trialStarted = tr; UserDefaults.standard.set(tr, forKey: "pro.trialStarted") }
+        }
+        if bought, key == nil, let jws { await fetchKey(jws) }
+    }
+
+    func buy(_ id: String) async {
+        guard let p = products[id] else { await say("The App Store isn't answering. Try again in a moment."); return }
+        await MainActor.run { busy = id }
+        defer { Task { await MainActor.run { self.busy = nil } } }
+        do {
+            if case .success(let r) = try await p.purchase(), case .verified(let t) = r {
+                await t.finish()
+                await refresh()
+                if id == ProIDs.pro { await fetchKey(r.jwsRepresentation) }
+            }
+        } catch { await say(error.localizedDescription) }
+    }
+
+    func restore() async {
+        do { try await AppStore.sync() } catch { await say(error.localizedDescription); return }
+        await refresh()
+        await say(purchased ? "Triage Pro is back" : "No Triage Pro purchase on this Apple ID")
+    }
+
+    /// The Worker asks Apple about this purchase and answers with a license key for the computers.
+    func fetchKey(_ jws: String) async {
+        var req = URLRequest(url: ProIDs.keyEndpoint)
+        req.httpMethod = "POST"
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        req.httpBody = try? JSONSerialization.data(withJSONObject: ["jws": jws])
+        guard let (data, _) = try? await URLSession.shared.data(for: req),
+              let o = try? JSONSerialization.jsonObject(with: data) as? [String: Any], let k = o["key"] as? String else { return }
+        await MainActor.run { key = k; UserDefaults.standard.set(k, forKey: "pro.key") }
+    }
+
+    /// Hand the key to a computer over the link: it checks it offline, like a key typed there.
+    func unlock(_ link: MacLink) async {
+        guard let key else { return }
+        do {
+            _ = try await link.call("license", ["key": key])
+            await say("\(link.macName) is Triage Pro now")
+        } catch { await say(error.localizedDescription) }
+    }
+
+    private func say(_ s: String) async {
+        await MainActor.run { note = s }
+        try? await Task.sleep(for: .seconds(3))
+        await MainActor.run { if note == s { note = nil } }
+    }
+}
+
+// MARK: - The calm locked state
+
+/// `ProGate("Remote screen") { RemoteScreen(…) }`: the screen when unlocked, the locked card when not.
+struct ProGate<Content: View>: View {
+    let feature: String
+    let content: Content
+    @ObservedObject private var pro = Pro.shared
+    @ObservedObject private var links = Links.shared
+
+    init(_ feature: String, @ViewBuilder content: () -> Content) {
+        self.feature = feature
+        self.content = content()
+    }
+
+    var body: some View {
+        if pro.isUnlocked {
+            content
+        } else {
+            ScrollView { ProLocked(feature: feature).padding(20) }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(Color.glass900)
+        }
+    }
+}
+
+struct ProLocked: View {
+    let feature: String
+    @ObservedObject private var pro = Pro.shared
+
+    private var price: String { pro.products[ProIDs.pro]?.displayPrice ?? "$39.99" }
+
+    var body: some View {
+        VStack(spacing: 12) {
+            Image(systemName: "lock.fill").font(.title).foregroundStyle(.secondary)
+            Text(feature).font(.title3.weight(.semibold))
+            Text("Part of Triage Pro — \(price) once." + (pro.trialStarted == nil ? " Try it free for 14 days." : ""))
+                .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
+            Button { Task { await pro.buy(ProIDs.pro) } } label: {
+                Text(pro.busy == ProIDs.pro ? "Buying…" : "Buy").frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderedProminent).disabled(pro.busy != nil)
+            if pro.trialStarted == nil {
+                Button { Task { await pro.buy(ProIDs.trial) } } label: { Text("Try Free for 14 Days").frame(maxWidth: .infinity) }
+                    .buttonStyle(.bordered).disabled(pro.busy != nil)
+            }
+            if pro.webLinkAllowed {
+                Link("Buy on the web", destination: ProIDs.buyOnWeb).font(.footnote)
+            }
+            Text("Already have Triage Pro on your computer? Connect to it and this phone is Pro too.")
+                .font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
+            if let n = pro.note { Text(n).font(.footnote).foregroundStyle(.orange) }
+        }
+        .padding(20)
+        .frame(maxWidth: 420)
+        .background(Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+    }
+}
+
+struct ProAskSheet: View {
+    let ask: ProAsk
+    var body: some View {
+        VStack(spacing: 12) {
+            ProLocked(feature: ask.feature)
+            Button("Not now") { Pro.shared.asking = nil }
+        }
+        .padding()
+        .presentationDetents([.medium, .large])
+    }
+}
+
+// MARK: - Settings › Triage Pro
+
+struct ProSection: View {
+    @EnvironmentObject var link: MacLink
+    @ObservedObject private var pro = Pro.shared
+    @ObservedObject private var links = Links.shared
+
+    var body: some View {
+        Section {
+            if pro.purchased {
+                Label("Triage Pro", systemImage: "checkmark.seal.fill").foregroundStyle(Color.phosphor)
+            } else if let via = pro.viaComputer {
+                Label("Pro through \(via)", systemImage: "checkmark.seal.fill").foregroundStyle(Color.phosphor)
+            } else if let n = pro.trialDaysLeft {
+                Label("Pro trial: \(n) day\(n == 1 ? "" : "s") left", systemImage: "hourglass")
+            } else {
+                Label("Free: vitals and the widget for one computer", systemImage: "heart")
+            }
+            if !pro.purchased {
+                Button(pro.busy == ProIDs.pro ? "Buying…" : "Buy Triage Pro — \(pro.products[ProIDs.pro]?.displayPrice ?? "$39.99")") {
+                    Task { await pro.buy(ProIDs.pro) }
+                }
+                .disabled(pro.busy != nil)
+                if pro.trialStarted == nil {
+                    Button("Try Free for 14 Days") { Task { await pro.buy(ProIDs.trial) } }.disabled(pro.busy != nil)
+                }
+                if pro.webLinkAllowed { Link("Buy on the web", destination: ProIDs.buyOnWeb) }
+            }
+            if let key = pro.key {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Your key for Macs and PCs").font(.caption).foregroundStyle(.secondary)
+                    Text(key).font(.caption.monospaced()).textSelection(.enabled)
+                }
+                Button("Copy Key") { UIPasteboard.general.string = key }
+                if link.phase == .ready, link.supports("license"), !link.pro {
+                    Button("Unlock \(link.macName) Too") { Task { await pro.unlock(link) } }
+                }
+            }
+            Button("Restore Purchases") { Task { await pro.restore() } }
+            if let n = pro.note { Text(n).font(.footnote).foregroundStyle(.secondary) }
+        } header: { Text("Triage Pro") } footer: {
+            Text("Pro adds the remote screen, file actions, AI alerts and a second computer. One purchase covers you on up to 3 computers, any mix of Mac and PC, and every phone. A computer with Triage Pro makes this phone Pro too.")
+        }
+    }
+}

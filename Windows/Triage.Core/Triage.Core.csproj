@@ -8,4 +8,8 @@
     <NoWarn>CA1416;CS8618;CS1998;CA2252</NoWarn>
     <LangVersion>latest</LangVersion>
   </PropertyGroup>
+  <ItemGroup>
+    <!-- Ed25519 for license keys (.NET 8 has none built in); pure managed, so single-file publish is fine -->
+    <PackageReference Include="BouncyCastle.Cryptography" Version="2.4.0" />
+  </ItemGroup>
 </Project>
