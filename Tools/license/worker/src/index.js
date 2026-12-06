@@ -36,9 +36,9 @@ export async function paddleSignatureOK(header, raw, secret, now = Date.now()) {
     if (k?.trim() === "ts") ts = v?.trim();
     if (k?.trim() === "h1") h1.push(v?.trim());
   }
+  if (!ts || h1.length === 0) return false;
   const t = Number(ts);
-  if (!ts || h1.length === 0 || !Number.isFinite(t)) return false;  // "ts=x" would slip past the age check (NaN > 300 is false)
-  if (Math.abs(now / 1000 - t) > 300) return false;                 // a replay from long ago
+  if (!Number.isFinite(t) || Math.abs(now / 1000 - t) > 300) return false;        // a replay from long ago (or no real time)
   const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   const mac = hex(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(`${ts}:${raw}`)));
   return h1.some(h => h && h.length === mac.length && timingSafe(h, mac));
@@ -57,14 +57,16 @@ async function paddle(request, env) {
 
   const email = (t.custom_data?.email ?? await customerEmail(t.customer_id, env))?.trim();
   if (!email) return json({ ok: false, error: "No email for this customer" }, 500);   // Paddle retries
-  const list = (v) => (v ?? "").split(",").map(s => s.trim()).filter(Boolean);
-  const family = list(env.PADDLE_PRICE_FAMILY);
+  const family = (env.PADDLE_PRICE_FAMILY ?? "").split(",").map(s => s.trim()).filter(Boolean);
   const issued = new Date(t.billed_at ?? t.created_at ?? event.occurred_at ?? Date.now());
   const priv = await importPrivate(env.LICENSE_PRIVATE_KEY);
 
   const keys = [];
   for (const item of t.items ?? []) {
-    const plan = planFor(item.price, family);
+    // a typo'd plan name on a Paddle price mustn't stop the buyer's email (Paddle would retry for days): Pro, and say so
+    const named = String(item.price?.custom_data?.plan ?? "").trim().toLowerCase();
+    let plan = named || (family.includes(item.price?.id) ? "family" : "pro");
+    if (plan !== "pro" && plan !== "family") { console.log(`unknown plan "${named}" on price ${item.price?.id}: minting Pro`); plan = "pro"; }
     const n = Math.max(1, Math.min(20, item.quantity ?? 1));
     for (let i = 0; i < n; i++) {
       // the same purchase always mints the same key (Ed25519 is deterministic), so a retried webhook is harmless
@@ -76,15 +78,6 @@ async function paddle(request, env) {
   await sendEmail(env, email, keys);
   if (env.SENT) await env.SENT.put(t.id, "1", { expirationTtl: 60 * 60 * 24 * 30 });
   return json({ ok: true, sent: keys.length });
-}
-
-/// "Family", "family ", a renewal price, something new: never throw (a throw means no email and days of Paddle retries).
-/// Renewals ($19/yr of updates) mint a fresh key for the same email, with 12 more months from today.
-export function planFor(price, familyPrices = []) {
-  const named = String(price?.custom_data?.plan ?? "").trim().toLowerCase();
-  if (named === "pro" || named === "family") return named;
-  if (named && named !== "renew") console.warn(`Unknown plan "${named}" on price ${price?.id}: minting Pro`);
-  return familyPrices.includes(price?.id) ? "family" : "pro";
 }
 
 async function customerEmail(id, env) {

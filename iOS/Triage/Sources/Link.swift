@@ -773,7 +773,8 @@ final class MacLink: ObservableObject {
             let theme = body["theme"] as? String
             let os = body["platform"] as? String ?? "mac"
             let ops = Set(body["ops"] as? [String] ?? [])
-            let pro = body["pro"] as? Bool ?? false      // a computer that doesn't say (pre-licensing) unlocks nothing new
+            // a computer that knows licensing always says; one from before licensing has nothing to lock
+            let pro = body["pro"] as? Bool ?? !ops.contains("license")
             let via = label
             // a newer computer sends its "Ready for away?" check ({ready, reachable, screen, control});
             // an older one only has its card, where a router door means it's reachable

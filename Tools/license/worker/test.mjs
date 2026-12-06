@@ -1,7 +1,7 @@
 // node test.mjs — the Worker end to end with a throwaway key pair, Paddle's signature scheme and fake email/Apple.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import worker, { paddleSignatureOK, jwsPayload, planFor } from "./src/index.js";
+import worker, { paddleSignatureOK, jwsPayload } from "./src/index.js";
 import { trust, APPLE_ROOT_G3 } from "./src/appstore.js";
 import { generate, importPublic, verify } from "./src/license.js";
 
@@ -36,6 +36,7 @@ const event = JSON.stringify({ event_type: "transaction.completed", occurred_at:
 let r = await worker.fetch(new Request("https://x/api/license/paddle", { method: "POST", body: event, headers: { "Paddle-Signature": "ts=1;h1=00" } }), env);
 assert.equal(r.status, 401);
 assert.equal(await paddleSignatureOK(await signed(event, 1000), event, secret), false, "old timestamp refused");
+assert.equal(await paddleSignatureOK(await signed(event, "x"), event, secret), false, "non-numeric timestamp refused");
 
 // good one
 r = await worker.fetch(new Request("https://x/api/license/paddle", { method: "POST", body: event, headers: { "Paddle-Signature": await signed(event) } }), env);
@@ -91,9 +92,6 @@ const fakeTs = async (ts) => {
   return `ts=${ts};h1=${mac}`;
 };
 assert.equal(await paddleSignatureOK(await fakeTs("x"), event, secret), false, "ts=x refused");
-assert.equal(planFor({ id: "p", custom_data: { plan: "Family " } }), "family");
-assert.equal(planFor({ id: "p", custom_data: { plan: "lifetime" } }), "pro");
-assert.equal(planFor({ id: "pri_family" }, ["pri_family"]), "family");
 const odd = event.replace('{ "id": "pri_pro" }', "").replace('"price":{"id":"pri_pro"}', '"price":{"id":"pri_x","custom_data":{"plan":"Weird"}}').replace("txn_1", "txn_3");
 const before = sent.length;
 r = await worker.fetch(new Request("https://x/api/license/paddle", { method: "POST", body: odd, headers: { "Paddle-Signature": await signed(odd) } }), env);
