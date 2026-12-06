@@ -6,6 +6,9 @@
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <!-- Bonjour-style discovery of Triage computers on the Wi-Fi -->
     <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
+    <!-- scanning the pairing QR on the computer's screen (optional: the six digits work without it) -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
 
     <application
         android:name=".TriageApp"
@@ -18,10 +21,29 @@
         <activity
             android:name=".MainActivity"
             android:exported="true"
+            android:launchMode="singleTask"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- One-tap activation from the receipt email: https://triage.alenlvovich.com/activate#TRIAGE-…
+                 TODO(site): publish https://triage.alenlvovich.com/.well-known/assetlinks.json for package
+                 com.alenlvovich.triage with the SHA-256 fingerprint of the release signing certificate
+                 (keytool -list -v -keystore <ANDROID_KEYSTORE> -alias <ANDROID_KEY_ALIAS>, "SHA256:" line), plus the
+                 Play App Signing certificate's SHA-256 from Play Console › Setup › App integrity if Play re-signs it. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="triage.alenlvovich.com" android:path="/activate" />
+            </intent-filter>
+            <!-- triage://license?key=TRIAGE-… -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="triage" android:host="license" />
             </intent-filter>
         </activity>
     </application>
