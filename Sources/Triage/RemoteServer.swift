@@ -713,8 +713,8 @@ final class RemoteSession {
     }
 
     private var internetPeer: String?
-    /// Came from outside the home network (QUIC, the TLS door, or a public address).
-    var fromOutside: Bool { internetPeer != nil }
+    /// Came from outside the home network (QUIC or a public address; Tailscale counts as home).
+    var fromOutside: Bool { framed || !(RemoteServer.host(conn).map(RemoteServer.isLocal) ?? true) }
 
     /// The person at the Mac clicked Allow on the pairing HUD.
     func pairingAllowed() {     // on queue
