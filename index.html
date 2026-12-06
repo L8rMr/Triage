@@ -1524,7 +1524,7 @@ footer .brand{font-size:20px;color:var(--ink)}
         <a class="btn" href="buy/?plan=family">Buy Family</a>
       </div>
     </div>
-    <div class="founding rv"><b>$29</b><span><b style="font:inherit;color:var(--ink)">Founding price for Pro.</b> For the first 30 days after launch, or the first 1,000 buyers, whichever comes first.</span></div>
+    <div class="founding rv"><b>$59</b><span><b style="font:inherit;color:var(--ink)">Founder's Lifetime.</b> Pro with every update, forever: Android and every future version included. Only for the first 1,000 buyers. <span id="flLeft" style="color:var(--g);white-space:nowrap"></span></span><a class="btn" href="buy/?plan=lifetime">Become a founder</a></div>
     <div class="pfine">
       <div><b>Updates</b>12 months of updates are included. After that, renewing is optional: $19 a year. Skip it and the version you have stays Pro for good.</div>
       <div><b>Bought on the iPhone?</b>Pro is also an in-app purchase in the iPhone app ($39.99 through the App Store). It unlocks the phone, and your computers too.</div>
@@ -1571,7 +1571,7 @@ footer .brand{font-size:20px;color:var(--ink)}
       <details>
         <summary>What does it cost, and can I get a refund?</summary>
         <div class="a">
-          <p>Free for the checkup. Pro is $39 once ($29 founding price at launch), Family $59. Try every Pro feature for 14 days first, so you know it works on your computer before you pay.</p>
+          <p>Free for the checkup. Pro is $39 once, Family $59, and the first 1,000 buyers can take Founder's Lifetime for $59: every update, forever. Try every Pro feature for 14 days first, so you know it works on your computer before you pay.</p>
           <p>Bought through the site? Paddle handles the payment; write to us and we'll sort out a refund. Bought in the iPhone app? Apple handles refunds at reportaproblem.apple.com.</p>
         </div>
       </details>
@@ -1994,6 +1994,10 @@ const VERD = [
 ];
 const setV = i => { $('#verdict').innerHTML = `<b>${VERD[i][0]}</b>${VERD[i][1]}`; $('#verdict').style.borderColor = ['#3DDC97','#3DDC97','#FF7A6B','#F5B451'][i]; $$('#ask button').forEach(b=>b.setAttribute('aria-pressed', b.dataset.i==i)) };
 $('#ask').addEventListener('click', e => { const b=e.target.closest('button'); if(b) setV(+b.dataset.i) }); setV(0);
+
+/* founders: a real count from the license server, or nothing */
+if (typeof FOUNDERS_URL==='string' && FOUNDERS_URL) fetch(FOUNDERS_URL).then(r=>r.ok?r.json():null).then(d=>{ const left=d&&Number.isFinite(+d.left)?Math.max(0,Math.floor(+d.left)):null; if(left===null) return;
+  $('#flLeft').textContent = left ? `${left.toLocaleString()} of 1,000 left.` : 'All 1,000 are spoken for.'; if(!left){ const b=$('.founding .btn'); b.removeAttribute('href'); b.setAttribute('aria-disabled','true'); b.style.opacity=.5 } }).catch(()=>{});
 
 /* space */
 const SUG = [

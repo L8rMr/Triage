@@ -32,6 +32,6 @@ Files: `index.html`, `security/index.html`, `privacy/index.html`, `press/index.h
 - Download buttons go to the right files; the "Available December 15" notes are gone.
 - `/buy/` jumps straight to Paddle; `/buy/?plan=family` lands on Family.
 - The sign-up says "You're on the list" with a real address.
-- Founding price: the $29 note in `#pricing` and the FAQ. Take it down when the 30 days or 1,000 buyers are up.
+- Founder's Lifetime: set `FOUNDERS_URL` in config.js to the Worker's `/founders` endpoint so the pricing card shows the real count. When it reads 0, the button greys out by itself; close the Paddle product too. Afterwards, remove the `.founding` card and the FAQ sentence.
 - Refunds: the FAQ says "write to us and we'll sort out a refund". If you settle on a fixed window, put the number there.
 - Founder photo: the press kit and "Who makes this" have an empty badge; add `img/alen.jpg` when you have one.
