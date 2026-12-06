@@ -14,6 +14,8 @@ if(!location.hash){ scrollTo(0,0); addEventListener('load',()=>scrollTo(0,0)); a
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="description" content="Triage is an activity monitor, file manager and toolbox for Mac and Windows, with an iPhone app that checks it, fixes it and pages you when your AI agent needs you. No account. No Triage server.">
+<link rel="stylesheet" href="css/parts.css?v=1">
 <style>
 /* VOICE  launch page: confident, clinical, a little funny
    IDEA   a bedside monitor wired to a computer; the phone is the nurse's pager
@@ -1142,7 +1144,7 @@ footer .brand{font-size:20px;color:var(--ink)}
 <nav class="nav" aria-label="Main">
   <div class="wrap">
     <a class="brand" href="#top"><img src="img/icon.png" alt="">Triage</a>
-    <div class="links"><a href="#checkup">Checkup</a><a href="#files">Files</a><a href="#tools">Tools</a><a href="#phone">Phone</a><a href="#anywhere">Privacy</a><a href="#themes">Themes</a></div>
+    <div class="links"><a href="#ai">AI alerts</a><a href="#checkup">Checkup</a><a href="#tools">Tools</a><a href="#phone">Phone</a><a href="security/">Security</a><a href="#pricing">Pricing</a><a href="#faq">FAQ</a></div>
     <span class="navpulse docked" aria-label="Live heart rate"><canvas id="navecg" width="46" height="16" style="width:46px;height:16px;display:block"></canvas><span id="navbpm">72</span>&nbsp;bpm</span>
     <a class="btn pri" href="#get">Get Triage</a>
   </div>
@@ -1158,7 +1160,7 @@ footer .brand{font-size:20px;color:var(--ink)}
   <div class="wrap tour" id="tour">
     <div class="heroCopy">
       <h1>Your computer has a pulse. <em>Now you can feel it from anywhere.</em></h1>
-      <p class="lede">Triage is an activity monitor, file manager and eighteen-tool toolbox for Mac and Windows. The phone app checks its vitals, quits what's hogging it and runs the computer by touch, from the couch or from another country.</p>
+      <p class="lede">Triage is an activity monitor, file manager and eighteen-tool toolbox for Mac and Windows. The phone app checks its vitals, quits what's hogging it and runs the computer by touch, from the couch or across town.</p>
       <div class="ctas">
         <a class="btn pri" href="#get">Get Triage</a>
         <a class="btn" href="#checkup">Skip the tour</a>
@@ -1177,11 +1179,45 @@ footer .brand{font-size:20px;color:var(--ink)}
     <div class="facts" data-pop>
       <div><b>Mac + Windows</b><span>Identical apps that update themselves</span></div>
       <div><b>18 tools</b><span>From Disk Map to a PDF editor</span></div>
-      <div><b>No account</b><span>Phone to computer, encrypted, nothing in between</span></div>
+      <div><b>No account</b><span>No Triage server. <a href="security/">How it connects</a></span></div>
       <div><b>10 themes</b><span>Including Windows 95. You're welcome.</span></div>
     </div>
   </div>
 </header>
+
+<section class="band" id="ai">
+  <div class="wrap split aiq rv">
+    <div>
+      <h2 class="ul">When your AI needs you, your phone says so.</h2>
+      <p class="lede">Agents stop at passwords, payments and Allow buttons, then sit there. One line, <span class="mono">triage notify</span>, and your phone shows which computer needs you. Tap it and that computer's screen opens. Do your part, hand it back.</p>
+      <div class="term">
+        <div class="tb" aria-hidden="true"><i></i><i></i><i></i><span>Terminal</span></div>
+        <pre tabindex="0" aria-label="Example commands"><code><span class="p">$</span> triage notify <span class="s">"Waiting at a sign-in"</span> --from <span class="s">"Cursor"</span>
+<span class="c"># Claude Code: Triage adds this hook for you</span>
+<span class="s">"command"</span>: <span class="s">"triage notify --auto --from \"Claude Code\""</span></code></pre>
+      </div>
+      <ul class="list">
+        <li><span><b>Quiet while you're at the desk.</b> Claude Code and Codex ping on their own when they stop for you, but only once you've been away from the computer for 2 minutes. Pick 1, 5 or 10, or always.</span></li>
+        <li><span><b>Even with the app closed.</b> The alert comes through your own private iCloud, so Apple's push wakes the phone.</span></li>
+        <li><span><b>Mac or PC.</b> Pair both and switch between them in one tap. AI alerts are part of Pro.</span></li>
+      </ul>
+    </div>
+    <figure style="margin:0">
+      <div class="lk" role="img" aria-label="An iPhone lock screen with a Triage notification: Claude Code needs you, Studio Mac, waiting at a sign-in">
+        <div class="lk-gl">
+          <i class="lk-isl"></i>
+          <div class="lk-sb" aria-hidden="true"><span>9:41</span><span>5G</span></div>
+          <div class="lk-dt" aria-hidden="true">Tuesday, December 15</div>
+          <div class="lk-tm" aria-hidden="true">9:41</div>
+          <div class="note2 n2" aria-hidden="true"><img src="img/icon.png" alt=""><div><div class="h"><span>Codex needs you</span><small>12m ago</small></div><div class="sub">Den PC</div><div class="smsg">Finished its turn and is waiting for you</div></div></div>
+          <div class="note2 n1" aria-hidden="true"><img src="img/icon.png" alt=""><div><div class="h"><span>Claude Code needs you</span><small>now</small></div><div class="sub">Studio Mac</div><div class="smsg">Waiting at a sign-in</div></div></div>
+          <i class="lk-tap" aria-hidden="true"></i>
+        </div>
+      </div>
+      <figcaption class="lockcap">Drawn, not a screenshot. The words are the app's own.</figcaption>
+    </figure>
+  </div>
+</section>
 
 <div class="div" data-ecg aria-hidden="true"></div>
 
@@ -1298,7 +1334,7 @@ footer .brand{font-size:20px;color:var(--ink)}
     </div>
     <div class="rv">
       <h2 class="ul">A file manager that knows what's safe to delete.</h2>
-      <p class="lede">List, icons and Finder-style columns. Two panes. Quick Look with Space. Drag and drop, zip and unzip, rename, duplicates. And when you're staring at something called <span class="mono">hiberfil.sys</span>, an advisor you can ask.</p>
+      <p class="lede">List, icons and Finder-style columns. Two panes. Quick Look with Space. Drag and drop, zip and unzip, rename, duplicates. And when you're staring at something called <span class="mono">hiberfil.sys</span>, ask "Can I delete this?" and get a straight answer from rules that know the usual suspects.</p>
       <div class="ask" id="ask" role="group" aria-label="Can I delete this?">
         <button data-i="0" aria-pressed="true">setup-2023.dmg</button>
         <button data-i="1" aria-pressed="false">node_modules</button>
@@ -1364,7 +1400,7 @@ footer .brand{font-size:20px;color:var(--ink)}
       <div class="prog" id="prog"><i></i><i></i><i></i><i></i></div>
       <div class="capx on"><div class="step">Closed</div><h2>Vitals in your pocket.</h2><p>The Triage app on the outer screen: each computer's pulse along the top, then heart rate, free space and memory. Tap Remote to take over the screen.</p></div>
       <div class="capx"><div class="step">Open</div><h2>Open it, and you're on your computer.</h2><p>The computer's whole screen inside the app. Tap to click, drag to move, pinch to zoom. Switch to Trackpad mode any time.</p></div>
-      <div class="capx"><div class="step">Half-folded</div><h2>Laptop mode.</h2><p>Fold it halfway and it reaches your Mac: home Wi-Fi or the internet, 38 ms, encrypted. The Mac's screen stands up top, a full keyboard and trackpad lie below.</p></div>
+      <div class="capx"><div class="step">Half-folded</div><h2>Laptop mode.</h2><p>Fold it halfway and it reaches your Mac over home Wi-Fi, or from outside once you turn on Reach from anywhere. Encrypted end to end. The Mac's screen stands up top, a full keyboard and trackpad lie below.</p></div>
       <div class="capx"><div class="step">Typing</div><h2>Type on your Mac from the phone.</h2><p>Every key pops a green balloon, with haptics and autocorrect. Here it searches the Mac for "free up space".</p></div>
     </div>
     <div class="dstage" id="dstage" aria-label="A foldable phone opens onto a computer's screen, then turns and half-folds into laptop mode with a keyboard" role="img"><div class="d3s" id="d3s"></div></div>
@@ -1378,37 +1414,40 @@ footer .brand{font-size:20px;color:var(--ink)}
   <div class="wrap split">
     <div class="rv">
       <h2>Pair once at home. Then it's a straight line.</h2>
-      <p class="lede">On your Wi-Fi, the computer shows a code. Type it on the phone, done. After that, Triage finds your Mac or PC from anywhere, over cellular, and the connection goes phone to computer. No servers in the middle reading along. No account to make.</p>
+      <p class="lede">On your Wi-Fi, open Triage on the phone. The computer checks with you first: click Allow, then scan the QR code it shows, or type the 6 digits. From then on the phone talks straight to the computer, end to end encrypted. No account. No Triage server.</p>
+      <p class="lede">Away from home, it's your call: turn on <b>Reach this Mac from anywhere</b> (or this PC) in Settings › iPhone, and Triage asks your router to open a door and keeps the computer's address in your own private iCloud. It starts off.</p>
+      <p class="reachnote"><b>How far it reaches.</b> From home Wi-Fi or cellular, on most networks. Some office and carrier networks block direct connections, and Triage tells you when.</p>
+      <a class="tlink" href="security/">How Triage connects, step by step →</a>
     </div>
     <div class="wire pw" data-m="unfold" id="wire">
       <div class="pwst">
         <div class="pwph" id="pwPh">
           <div class="pwsb"><span>9:41</span><i></i><span>5G</span></div>
-          <div class="pwt">Alen’s MacBook Air</div>
-          <div class="pws">Type the code your Mac shows.</div>
+          <div class="pwt">Studio Mac</div>
+          <div class="pws">Scan the code on your Mac, or type it.</div>
           <div class="pwcode" id="pwCode"><span></span><span></span><span></span><b></b><span></span><span></span><span></span></div>
-          <div class="pwok" id="pwOk">Paired. Reaching Alen’s MacBook Air from anywhere.</div>
-          <div class="pwwhere" id="pwWhere"><span class="on">On the couch · home Wi-Fi</span><span>On the train · 5G</span><span>Café in Lisbon · 5G</span></div>
+          <div class="pwok" id="pwOk">Paired with Studio Mac.</div>
+          <div class="pwwhere" id="pwWhere"><span class="on">On the couch · home Wi-Fi</span><span>On the train · 5G</span><span>Across town · 5G</span></div>
         </div>
         <canvas class="pwln" id="pwLn" aria-hidden="true"></canvas>
         <div class="pwmac" id="pwMac">
-          <div class="pwmh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M3.5 9a7 7 0 0 0 0 6M20.5 9a7 7 0 0 1 0 6"/></svg><span id="pwMt">Alen's iPhone wants to connect</span></div>
+          <div class="pwmh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M3.5 9a7 7 0 0 0 0 6M20.5 9a7 7 0 0 1 0 6"/></svg><span id="pwMt">Sam’s iPhone wants to connect</span></div>
           <div class="pwbig" id="pwBig">482 913</div>
-          <div class="pwmsm" id="pwMs">Type this code on your iPhone to pair it with Triage.</div>
+          <div class="pwmsm" id="pwMs">Scan this with Triage on your iPhone, or type the code.</div>
           <div class="pwnn" id="pwNn">Not now</div>
         </div>
       </div>
-      <div class="pwft"><span id="pwDist">0 mi apart</span><span id="pwLat">not paired yet</span><span class="pwq">Nothing in between.</span></div>
+      <div class="pwft"><span id="pwDist">0 mi apart</span><span id="pwLat">not paired yet</span><span class="pwq">No Triage server.</span></div>
     </div>
     </div>
   </div>
   <div class="wrap feat" data-pop>
-    <div><b>End-to-end encrypted</b><p>The phone and the computer hold the keys. Nobody else is on the line.</p></div>
+    <div><b>End-to-end encrypted</b><p>The phone and the computer hold the keys. A fresh key for every connection.</p></div>
     <div><b>Mac and PC, one tap apart</b><p>Pair both, switch between them from the top of the app.</p></div>
-    <div><b>Stay reachable</b><p>While phone access is on, the computer never sleeps. The screen still turns off, so nobody sees you working.</p></div>
+    <div><b>Stay reachable</b><p>While phone access is on, the computer stays awake. The screen still turns off, so nobody sees you working.</p></div>
     <div><b>Apps and files, remotely</b><p>Quit apps, browse folders, download a file, move junk to the Trash.</p></div>
-    <div><b>A widget</b><p>"Computer vitals" on your Home Screen. Glance, don't open.</p></div>
-    <div><b>"Looking for a pulse"</b><p>If it can't reach your computer, it says so, tries Wi-Fi and the internet, and tells you what happened.</p></div>
+    <div><b>View only or Full control</b><p>Decide what a phone may do: look, or also quit apps, move files and take the screen. Every action is logged.</p></div>
+    <div><b>"Ready for away?"</b><p>Three ticks on the computer before you leave: reachable from outside, Screen Recording, Accessibility. A red one says why.</p></div>
   </div>
 </section>
 
@@ -1436,25 +1475,151 @@ footer .brand{font-size:20px;color:var(--ink)}
   </div>
 </section>
 
+<section class="band" id="pricing">
+  <div class="wrap">
+    <h2 class="ul">Pay once. Keep it.</h2>
+    <p class="lede rv">The checkup is free for good. Pro is one payment, not a subscription. Every computer gets 14 days of full Pro first, counted down quietly in the menu bar, with no card asked for.</p>
+    <div class="prices" data-pop>
+      <div class="plan">
+        <h3>Free</h3>
+        <div class="pwho">anyone, any number of computers</div>
+        <div class="amt"><b>$0</b></div>
+        <div class="once">For as long as you like.</div>
+        <ul>
+          <li><span>Heart and its diagnoses, with Quit</span></li>
+          <li><span>The menu bar pulse</span></li>
+          <li><span>Home, and Files in a list with Quick Look</span></li>
+          <li><span>Safe cleanup: the ticked-for-you caches</span></li>
+          <li><span>iPhone vitals and the widget for one computer</span></li>
+        </ul>
+        <a class="btn" href="#get">Download</a>
+      </div>
+      <div class="plan pro">
+        <span class="ptag">14 days free</span>
+        <h3>Pro</h3>
+        <div class="pwho">you, on up to 3 computers, every phone</div>
+        <div class="amt"><b>$39</b><span>once</span></div>
+        <div class="once">Mac and PC in any mix.</div>
+        <ul>
+          <li><span>The computer's screen by touch, and its files, from your phone</span></li>
+          <li><span>AI alerts with <span class="mono">triage notify</span></span></li>
+          <li><span>Two computers, one tap apart</span></li>
+          <li><span>All eighteen tools and all ten themes</span></li>
+          <li><span>"Your call" cleanup, App Uninstaller, the grab-text and clipboard hotkeys</span></li>
+        </ul>
+        <a class="btn pri" href="buy/">Buy Pro</a>
+      </div>
+      <div class="plan">
+        <h3>Family</h3>
+        <div class="pwho">5 people, up to 10 computers</div>
+        <div class="amt"><b>$59</b><span>once</span></div>
+        <div class="once">Everything in Pro, for the household.</div>
+        <ul>
+          <li><span>Everything in Pro</span></li>
+          <li><span>Five people, every phone</span></li>
+          <li><span>Up to 10 Macs and PCs</span></li>
+        </ul>
+        <a class="btn" href="buy/?plan=family">Buy Family</a>
+      </div>
+    </div>
+    <div class="founding rv"><b>$29</b><span><b style="font:inherit;color:var(--ink)">Founding price for Pro.</b> For the first 30 days after launch, or the first 1,000 buyers, whichever comes first.</span></div>
+    <div class="pfine">
+      <div><b>Updates</b>12 months of updates are included. After that, renewing is optional: $19 a year. Skip it and the version you have stays Pro for good.</div>
+      <div><b>Bought on the iPhone?</b>Pro is also an in-app purchase in the iPhone app ($39.99 through the App Store). It unlocks the phone, and your computers too.</div>
+      <div><b>No account</b>Your license is a key sent to your email, checked on your computer with no server asked. Payments go through Paddle.</div>
+    </div>
+  </div>
+</section>
+
+<div class="div" data-ecg aria-hidden="true"></div>
+
+<section class="band" id="faq">
+  <div class="wrap">
+    <h2 class="ul">Questions people ask first.</h2>
+    <div class="faq">
+      <details>
+        <summary>Is it safe to open my router?</summary>
+        <div class="a">
+          <p>Triage only asks your router for a door (UPnP or NAT-PMP, ports 52385 and 52386) when you turn on <b>Reach from anywhere</b>, and it starts off. Turn it off, or turn phone access off, and the door closes.</p>
+          <p>What sits behind that door won't talk to strangers. Only phones you've paired get in, every connection gets its own key, internet addresses get 12 tries a minute, and 5 wrong pairing codes pause pairing for 10 minutes (20 turn it off until you turn it back on). Pairing itself only starts when someone at the computer clicks Allow. <a href="security/">The whole story</a>.</p>
+        </div>
+      </details>
+      <details>
+        <summary>Does it work on cellular?</summary>
+        <div class="a">
+          <p>Yes, once Reach from anywhere is on: from home Wi-Fi or cellular, on most networks. Some office and carrier networks block direct connections. When that happens, Triage says so instead of spinning, and Settings › iPhone › Ready for away? shows what to fix.</p>
+        </div>
+      </details>
+      <details>
+        <summary>What leaves my computer?</summary>
+        <div class="a">
+          <p>Your screen, files and keystrokes go only to your paired phone, encrypted. Besides that: currency rates from open.er-api.com when you convert money; address lookups to Google's and Cloudflare's STUN servers while Reach from anywhere is on; a few hundred bytes in <i>your</i> private iCloud (the computer's address while Reach from anywhere is on, and an AI alert when the phone app is closed); update checks; and a speed test when you run one. No analytics, no tracking. <a href="privacy/">Privacy policy</a>.</p>
+        </div>
+      </details>
+      <details>
+        <summary>Why does it want Screen Recording and Accessibility?</summary>
+        <div class="a">
+          <p>So your phone can see the screen (Screen Recording) and click and type on it (Accessibility). Your phone can't grant them from afar, so Triage asks for both together in Settings › iPhone, before you leave the house. The checkup, Files and the tools don't need them.</p>
+        </div>
+      </details>
+      <details>
+        <summary>Android?</summary>
+        <div class="a"><p>Coming, not ready. No date yet, and no screenshots until there's something real to show.</p></div>
+      </details>
+      <details>
+        <summary>What does it cost, and can I get a refund?</summary>
+        <div class="a">
+          <p>Free for the checkup. Pro is $39 once ($29 founding price at launch), Family $59. Try every Pro feature for 14 days first, so you know it works on your computer before you pay.</p>
+          <p>Bought through the site? Paddle handles the payment; write to us and we'll sort out a refund. Bought in the iPhone app? Apple handles refunds at reportaproblem.apple.com.</p>
+        </div>
+      </details>
+      <details>
+        <summary>Do I need an account?</summary>
+        <div class="a"><p>No. There's nothing to sign up for and no Triage server to sign in to. A Pro key arrives by email and works offline.</p></div>
+      </details>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="who" style="padding-top:0">
+  <div class="wrap maker rv">
+    <div class="badge" aria-hidden="true"><div class="bh">STAFF</div><div class="bph">photo<br>goes here</div><div class="bnm">Alen Lvovich</div><div class="brl">ON CALL · NEW YORK</div></div>
+    <div>
+      <h2>Who makes this.</h2>
+      <p class="lede">One person in New York: Alen Lvovich, a finance professional by day. He built Triage for his own Mac, PC and foldable, and for the AI agents that kept waiting for him at sign-ins.</p>
+      <p>The source is on <a href="https://github.com/L8rMr/Triage">GitHub</a>, so you can read what it sends and where. <a href="press/">Press kit</a>.</p>
+    </div>
+  </div>
+</section>
+
 <section class="band final" id="get">
   <div class="wrap">
     <h2>Check its pulse.</h2>
     <div class="flat" aria-hidden="true"><canvas id="flatecg"></canvas></div>
     <div class="flatmsg" id="flatmsg">72 bpm. Steady.</div>
     <a class="btn pri big" id="getbtn" href="#">Get Triage</a>
+    <p class="reqs" aria-label="System requirements"><span><b>Mac</b> macOS 14 Sonoma or later</span><span><b>Windows</b> Windows 10 (1809) or later, or Windows 11</span><span><b>iPhone</b> iOS 18 or later</span></p>
     <div class="plats" data-pop>
-      <a href="#" aria-label="Triage for Mac" title="Mac"><svg viewBox="0 0 64 44" aria-hidden="true"><rect x="9" y="3" width="46" height="31" rx="3" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M3 37h58l-3 4H6z" fill="currentColor"/><g transform="translate(22.6 8.8) scale(.78)" fill="currentColor"><path d="M16.37 12.6c-.02-2.07 1.69-3.07 1.77-3.12-.97-1.41-2.47-1.6-3-1.62-1.27-.13-2.49.75-3.13.75-.65 0-1.64-.73-2.7-.71-1.39.02-2.67.81-3.38 2.05-1.45 2.51-.37 6.22 1.03 8.26.69.99 1.5 2.1 2.57 2.06 1.04-.04 1.43-.67 2.68-.67 1.25 0 1.6.67 2.7.65 1.11-.02 1.82-1.01 2.5-2.01.79-1.15 1.11-2.27 1.13-2.33-.02-.01-2.15-.83-2.17-3.31zM14.34 6.53c.57-.69.95-1.65.85-2.6-.82.03-1.81.55-2.4 1.24-.53.61-.99 1.58-.87 2.52.91.07 1.85-.47 2.42-1.16z"/></g></svg></a>
-      <a href="#" aria-label="Triage for Windows" title="Windows"><svg viewBox="0 0 64 44" aria-hidden="true"><g fill="currentColor"><rect x="13" y="3" width="18" height="18"/><rect x="33" y="3" width="18" height="18"/><rect x="13" y="23" width="18" height="18"/><rect x="33" y="23" width="18" height="18"/></g></svg></a>
-      <a href="#" aria-label="Triage for iPhone" title="iPhone"><svg viewBox="0 0 64 44" aria-hidden="true"><rect x="20" y="1.5" width="24" height="41" rx="5" fill="none" stroke="currentColor" stroke-width="2.4"/><rect x="28" y="5" width="8" height="2.2" rx="1.1" fill="currentColor"/><g transform="translate(23.6 13.8) scale(.7)" fill="currentColor"><path d="M16.37 12.6c-.02-2.07 1.69-3.07 1.77-3.12-.97-1.41-2.47-1.6-3-1.62-1.27-.13-2.49.75-3.13.75-.65 0-1.64-.73-2.7-.71-1.39.02-2.67.81-3.38 2.05-1.45 2.51-.37 6.22 1.03 8.26.69.99 1.5 2.1 2.57 2.06 1.04-.04 1.43-.67 2.68-.67 1.25 0 1.6.67 2.7.65 1.11-.02 1.82-1.01 2.5-2.01.79-1.15 1.11-2.27 1.13-2.33-.02-.01-2.15-.83-2.17-3.31zM14.34 6.53c.57-.69.95-1.65.85-2.6-.82.03-1.81.55-2.4 1.24-.53.61-.99 1.58-.87 2.52.91.07 1.85-.47 2.42-1.16z"/></g></svg></a>
-      <a href="#" class="soon" aria-disabled="true" aria-label="Triage for Android, coming soon" title="Android"><svg viewBox="0 0 64 44" aria-hidden="true"><g fill="currentColor"><path d="M14 33a18 18 0 0 1 36 0z"/><path d="M20.5 15.5l-4.2-7.3M43.5 15.5l4.2-7.3" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></g><circle cx="24.5" cy="26" r="2.2" fill="var(--card)"/><circle cx="39.5" cy="26" r="2.2" fill="var(--card)"/></svg><span>Coming soon</span></a>
+      <a data-dl="mac" href="#" aria-label="Triage for Mac" title="Mac"><svg viewBox="0 0 64 44" aria-hidden="true"><rect x="9" y="3" width="46" height="31" rx="3" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M3 37h58l-3 4H6z" fill="currentColor"/><g transform="translate(22.6 8.8) scale(.78)" fill="currentColor"><path d="M16.37 12.6c-.02-2.07 1.69-3.07 1.77-3.12-.97-1.41-2.47-1.6-3-1.62-1.27-.13-2.49.75-3.13.75-.65 0-1.64-.73-2.7-.71-1.39.02-2.67.81-3.38 2.05-1.45 2.51-.37 6.22 1.03 8.26.69.99 1.5 2.1 2.57 2.06 1.04-.04 1.43-.67 2.68-.67 1.25 0 1.6.67 2.7.65 1.11-.02 1.82-1.01 2.5-2.01.79-1.15 1.11-2.27 1.13-2.33-.02-.01-2.15-.83-2.17-3.31zM14.34 6.53c.57-.69.95-1.65.85-2.6-.82.03-1.81.55-2.4 1.24-.53.61-.99 1.58-.87 2.52.91.07 1.85-.47 2.42-1.16z"/></g></svg><span class="dlnote"></span></a>
+      <a data-dl="win" href="#" aria-label="Triage for Windows" title="Windows"><svg viewBox="0 0 64 44" aria-hidden="true"><g fill="currentColor"><rect x="13" y="3" width="18" height="18"/><rect x="33" y="3" width="18" height="18"/><rect x="13" y="23" width="18" height="18"/><rect x="33" y="23" width="18" height="18"/></g></svg><span class="dlnote"></span></a>
+      <a data-dl="ios" href="#" aria-label="Triage for iPhone on TestFlight" title="iPhone"><svg viewBox="0 0 64 44" aria-hidden="true"><rect x="20" y="1.5" width="24" height="41" rx="5" fill="none" stroke="currentColor" stroke-width="2.4"/><rect x="28" y="5" width="8" height="2.2" rx="1.1" fill="currentColor"/><g transform="translate(23.6 13.8) scale(.7)" fill="currentColor"><path d="M16.37 12.6c-.02-2.07 1.69-3.07 1.77-3.12-.97-1.41-2.47-1.6-3-1.62-1.27-.13-2.49.75-3.13.75-.65 0-1.64-.73-2.7-.71-1.39.02-2.67.81-3.38 2.05-1.45 2.51-.37 6.22 1.03 8.26.69.99 1.5 2.1 2.57 2.06 1.04-.04 1.43-.67 2.68-.67 1.25 0 1.6.67 2.7.65 1.11-.02 1.82-1.01 2.5-2.01.79-1.15 1.11-2.27 1.13-2.33-.02-.01-2.15-.83-2.17-3.31zM14.34 6.53c.57-.69.95-1.65.85-2.6-.82.03-1.81.55-2.4 1.24-.53.61-.99 1.58-.87 2.52.91.07 1.85-.47 2.42-1.16z"/></g></svg><span class="dlnote"></span></a>
+      <a class="soon" aria-disabled="true" aria-label="Triage for Android, coming soon" title="Android"><svg viewBox="0 0 64 44" aria-hidden="true"><g fill="currentColor"><path d="M14 33a18 18 0 0 1 36 0z"/><path d="M20.5 15.5l-4.2-7.3M43.5 15.5l4.2-7.3" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></g><circle cx="24.5" cy="26" r="2.2" fill="var(--card)"/><circle cx="39.5" cy="26" r="2.2" fill="var(--card)"/></svg><span>Coming soon</span></a>
     </div>
-    <p class="note">Download links go live with the public release.</p>
+    <form class="signup" novalidate>
+      <label for="wl-email">Tell me when it's out.</label>
+      <div class="srow"><input id="wl-email" type="email" name="email" autocomplete="email" placeholder="you@example.com" required><button class="btn pri" type="submit">Notify me</button></div>
+      <p class="smsg" role="status" aria-live="polite"></p>
+      <p class="fine">One email on launch day. That’s it. <a href="privacy/#waitlist">What happens to your address</a>.</p>
+    </form>
+    <div class="after"><a href="https://github.com/L8rMr/Triage/releases">Changelog</a><a href="security/">How it connects</a><a href="https://github.com/L8rMr/Triage">Source on GitHub</a></div>
   </div>
 </section>
 
 </main>
-<footer><div class="wrap"><a class="brand" href="#top"><img src="img/icon.png" alt="">Triage</a><span>Activity monitor, file manager and toolbox for Mac and Windows, with a phone that can reach it.</span></div></footer>
+<footer><div class="wrap"><a class="brand" href="#top"><img src="img/icon.png" alt="">Triage</a><span>Nothing needs you right now.</span><nav class="flinks" aria-label="Footer"><a href="security/">Security</a><a href="privacy/">Privacy</a><a href="press/">Press</a><a href="https://github.com/L8rMr/Triage/releases">Changelog</a><a href="https://github.com/L8rMr/Triage">GitHub</a></nav></div></footer>
 
+<script src="config.js?v=1"></script>
+<script src="site.js?v=1"></script>
 <script src="scenes.js?v=1796412409"></script>
 <script src="fold.js?v=2"></script>
 <script>
@@ -1541,8 +1706,8 @@ const LOCK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-wi
 const CUR='<svg viewBox="0 0 16 22"><path d="M1 1v17l4.5-4 3 7 3-1.3-3-6.7H15z" fill="#fff" stroke="#000" stroke-width="1.2"/></svg>';
 const scA = `<div class="scn" data-s="a"><h4>Something's raising it</h4><div class="aw"><div class="alert"><i class="ai"></i><span>Video exporter<small>34% CPU · 2.1 GB</small></span><b>Quit</b></div><div class="okmsg">Quit. Pulse settling.</div></div><div class="sub">Also running</div><div class="hogs"><div><span>Browser</span><span>6%</span></div><div><span>Cloud backup</span><span>3%</span></div><div><span>Music</span><span>1%</span></div></div></div>`;
 const scB = `<div class="scn" data-s="b"><h4>Free up 18.4 GB</h4><div class="mring"><svg viewBox="0 0 80 80"><circle cx="40" cy="40" r="36" stroke="#1d2329"/><circle class="v" cx="40" cy="40" r="36"/></svg><div><b class="mfree">42.1 GB</b><span class="sub">free of 256 GB</span><br><span class="pill">Clear 18.4 GB</span></div></div><div class="hogs"><div><span>Developer caches</span><span>9.2 GB</span></div><div><span>Old installers</span><span>6.8 GB</span></div><div><span>Temp files</span><span>2.4 GB</span></div></div><div class="sub">Trash first, with Undo.</div></div>`;
-const scC = `<div class="scn" data-s="c"><h4>Use Alen’s PC by touch</h4><div class="desk2"><div class="w"></div><i class="rp"></i><i class="tp t1"></i><i class="tp t2"></i><span class="lbl2 a">Tap</span><span class="lbl2 b">Pinch to zoom</span></div><div class="krow">${'qwertyuiop'.split('').map(k=>{const d='type'.indexOf(k);return `<span data-k="${k}" style="${d<0?'animation:none':''};--d:${d<0?0:d}" class="${d<0?'np':''}">${k}</span>`}).join('')}</div></div>`;
-const scD = `<div class="scn" data-s="d"><h4>Convert, then send it home</h4><div class="conv"><div class="fn"><i>DOCX</i>Budget draft<i class="pdf">PDF</i></div><div class="bar2"><i></i></div><div class="sub">Saving to <b>Alen’s PC › Downloads</b></div></div><div class="sub">Recent on Alen’s PC</div><div class="hogs"><div><span>Q3 slides.key</span><span>48 MB</span></div><div><span>Invoice 0412.pdf</span><span>180 KB</span></div><div><span>Trip photos.zip</span><span>1.2 GB</span></div></div></div>`;
+const scC = `<div class="scn" data-s="c"><h4>Use Den PC by touch</h4><div class="desk2"><div class="w"></div><i class="rp"></i><i class="tp t1"></i><i class="tp t2"></i><span class="lbl2 a">Tap</span><span class="lbl2 b">Pinch to zoom</span></div><div class="krow">${'qwertyuiop'.split('').map(k=>{const d='type'.indexOf(k);return `<span data-k="${k}" style="${d<0?'animation:none':''};--d:${d<0?0:d}" class="${d<0?'np':''}">${k}</span>`}).join('')}</div></div>`;
+const scD = `<div class="scn" data-s="d"><h4>Convert, then send it home</h4><div class="conv"><div class="fn"><i>DOCX</i>Budget draft<i class="pdf">PDF</i></div><div class="bar2"><i></i></div><div class="sub">Saving to <b>Den PC › Downloads</b></div></div><div class="sub">Recent on Den PC</div><div class="hogs"><div><span>Q3 slides.key</span><span>48 MB</span></div><div><span>Invoice 0412.pdf</span><span>180 KB</span></div><div><span>Trip photos.zip</span><span>1.2 GB</span></div></div></div>`;
 /* hero: the foldable (fold.js); every screen is drawn live on canvas by scenes.js, one scene per step */
 const steps=$$('.tstep'), dots=$$('.tdots i'), d3=$('#d3');
 const SC=window.TriageScenes;
@@ -1598,7 +1763,7 @@ const paintHero = now => {
 };
 /* app switcher, driven by u (0 → 1): swipe up, the screen shrinks to a card, the cards slide, a tap, the next one opens */
 let scrub=null, scrubT=null, swLast=0, shownK=null, sceneT0=performance.now();
-const ORD='bcd', SWL={b:'Space',c:'Alen’s PC',d:'Files'};
+const ORD='bcd', SWL={b:'Space',c:'Den PC',d:'Files'};
 const cardC={}; const cardOf=k=>{ if(!cardC[k]){ cardC[k]=mkc(1600*RES_I,1125*RES_I); drawInner(cardC[k].getContext('2d'),k,0) } return cardC[k] };
 const swBg=mkc(400,281), bX=swBg.getContext('2d');
 (()=>{ bX.fillStyle='#07090c'; bX.fillRect(0,0,400,281);
@@ -1944,7 +2109,7 @@ if(document.getElementById('hsb')){
     flame:'<path d="M8 1.5c.5 2.5 4 4 4 8A4 4 0 0 1 4 9.5c0-2 1.2-3 1.8-4.2C6.3 7 7 7.5 7.5 7.5 7.5 5 8 3.5 8 1.5z" fill="currentColor"/>',
     app:'<rect x="2.5" y="2.5" width="11" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-dasharray="2.2 1.6"/>'};
   const ic=(k,c)=>`<svg class="wi" viewBox="0 0 16 16"${c?` style="color:${c}"`:''}>${I[k]}</svg>`;
-  const S={mac:'Alen’s MacBook Air',bpm:72,cpu:18,mem:.70,free:'112 GB',used:.77,net:'361 KB',health:92,up:'22h',status:'Running easy',
+  const S={mac:'Studio Mac',bpm:72,cpu:18,mem:.70,free:'112 GB',used:.77,net:'361 KB',health:92,up:'22h',status:'Running easy',
     top:[['Safari',8.2],['Xcode',5.1],['Mail',1.3]]};
   const box=$('#hsbox'), b=$('#hsb'), pick=null;
   let cur='vitalos', ago=4;
@@ -2199,10 +2364,10 @@ const onScroll = () => {
 };
 
 /* pairing: digits go in with the scroll; the phone's pulse and the Mac's pulse close the gap and lock into one line;
-   then the phone travels (couch, train, Lisbon) and the line stays straight with the same beat */
+   then the phone travels (couch, train, across town) and the line stays straight with the same beat */
 const pairScroll = (()=>{
   const W=$('#wire'), cells=[...$$('#pwCode span')], where=[...$$('#pwWhere span')], cv=$('#pwLn'), x=cv.getContext('2d');
-  const CODE='482913', MI=['0 mi apart','14 mi apart','3,412 mi apart'];
+  const CODE='482913', MI=['0 mi apart','6 mi apart','14 mi apart'];
   let k=0, vis=false, D=1, w=0, h=0, vert=false;
   const size=()=>{ D=Math.min(2,devicePixelRatio||1); w=cv.clientWidth; h=cv.clientHeight; cv.width=w*D; cv.height=h*D; vert=false };  // the pulse always runs across, like a heart monitor, even when the phone and computer stack
   new ResizeObserver(size).observe(cv); size();
@@ -2246,7 +2411,7 @@ const pairScroll = (()=>{
   return kk=>{ k=kk;
     const typed=Math.min(6,Math.floor(seg(k,.06,.42)*6.999)), paired=k>=.45, place=k<.62?0:k<.8?1:2;
     if(last.typed!==typed){ cells.forEach((c,i)=>{ c.textContent=i<typed?CODE[i]:''; c.classList.toggle('cur',i===typed&&!paired) }); last.typed=typed }
-    if(last.paired!==paired){ W.classList.toggle('paired',paired); $('#pwMt').textContent=paired?'Paired with Alen’s iPhone':'Alen’s iPhone wants to connect'; $('#pwMs').textContent=paired?'Encrypted, phone to Mac. No account.':'Type this code on your iPhone to pair it with Triage.'; last.paired=paired }
+    if(last.paired!==paired){ W.classList.toggle('paired',paired); $('#pwMt').textContent=paired?'Paired with Sam’s iPhone':'Sam’s iPhone wants to connect'; $('#pwMs').textContent=paired?'Encrypted, phone to Mac. No account.':'Scan this with Triage on your iPhone, or type the code.'; last.paired=paired }
     if(last.place!==place||last.pp!==paired){ last.pp=paired; where.forEach((e,i)=>e.classList.toggle('on',i===place)); $('#pwDist').textContent=paired?MI[place]:'Same Wi-Fi, once'; $('#pwLat').textContent=paired?['12 ms','38 ms','61 ms'][place]+' · encrypted':'not paired yet'; last.place=place }
   };
 })();

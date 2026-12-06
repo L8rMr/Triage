@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta name="robots" content="noindex, nofollow">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Buy Triage Pro · Triage</title>
+<meta name="description" content="Buy Triage Pro">
+<link rel="icon" href="../favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="../favicon-32.png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="stylesheet" href="../css/base.css?v=1">
+<link rel="stylesheet" href="../css/parts.css?v=1">
+<script src="../config.js?v=1"></script>
+<script>/* the checkout link lives in config.js (PADDLE_CHECKOUT_URL); until it's set, this page waits calmly */
+if (typeof PADDLE_CHECKOUT_URL === 'string' && /^https:\/\//.test(PADDLE_CHECKOUT_URL)) { location.replace(PADDLE_CHECKOUT_URL + location.search); document.documentElement.className = 'going'; }</script>
+<style>.going .wait>*{visibility:hidden}</style>
+</head>
+<body>
+<nav class="nav" aria-label="Main">
+  <div class="wrap">
+    <a class="brand" href="../"><img src="../img/icon.png" alt="">Triage</a>
+    <div class="links"><a href="../security/">Security</a><a href="../privacy/">Privacy</a><a href="../press/">Press</a><a href="../#pricing">Pricing</a></div>
+    <a class="btn pri" href="../#get">Get Triage</a>
+  </div>
+</nav>
+<main id="page">
+<section class="wait">
+  <div>
+    <h1>Checkout opens at launch on December 15.</h1>
+    <svg class="flatline" viewBox="0 0 520 60" aria-hidden="true"><path d="M0 40H190L200 34L210 44L222 8L234 52L244 40H520" fill="none" stroke="#3DDC97" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <p>Triage Pro is $39 once ($29 founding price for the first 30 days). Until the doors open, join the list and you’ll get one email the moment you can buy, with the founding price.</p>
+    <form class="signup" novalidate>
+      <label for="wl-email">Join the list</label>
+      <div class="srow"><input id="wl-email" type="email" name="email" autocomplete="email" placeholder="you@example.com" required><button class="btn pri" type="submit">Notify me</button></div>
+      <p class="smsg" role="status" aria-live="polite"></p>
+      <p class="fine">One email on launch day. That’s it. <a href="../privacy/#waitlist">What happens to your address</a>.</p>
+    </form>
+    <p><a class="tlink" href="../#pricing">See what Pro includes →</a></p>
+  </div>
+</section>
+</main>
+<footer><div class="wrap"><a class="brand" href="../"><img src="../img/icon.png" alt="">Triage</a><span>Nothing needs you right now.</span><nav class="flinks" aria-label="Footer"><a href="../security/">Security</a><a href="../privacy/">Privacy</a><a href="../press/">Press</a><a href="https://github.com/L8rMr/Triage/releases">Changelog</a><a href="https://github.com/L8rMr/Triage">GitHub</a></nav></div></footer>
+<script src="../site.js?v=1"></script>
+</body>
+</html>
