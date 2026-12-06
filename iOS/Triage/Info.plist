@@ -14,6 +14,15 @@
     <key>LSRequiresIPhoneOS</key><true/>
     <key>ITSAppUsesNonExemptEncryption</key><false/>
     <key>NSLocalNetworkUsageDescription</key><string>Triage finds your Mac on this Wi-Fi so you can check its vitals and files.</string>
+    <key>UIAppFonts</key>
+    <array>
+        <string>VT323-Regular.ttf</string>
+        <string>SpaceGrotesk.ttf</string>
+        <string>Ubuntu-Regular.ttf</string>
+        <string>Ubuntu-Medium.ttf</string>
+        <string>Ubuntu-Bold.ttf</string>
+        <string>Silkscreen-Regular.ttf</string>
+    </array>
     <key>NSBonjourServices</key><array><string>_triage._tcp</string></array>
     <key>BGTaskSchedulerPermittedIdentifiers</key>
     <array><string>com.alenlvovich.triage.ios.refresh</string></array>

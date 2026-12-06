@@ -529,7 +529,7 @@ struct PDFEditView: View {
 
     var body: some View {
         PDFKitView(model: m)
-            .background(Color.glass900)
+            .themeBackdrop()
             .overlay(alignment: .top) {
                 if let hint {
                     Text(hint).font(.footnote.weight(.semibold)).padding(.horizontal, 14).padding(.vertical, 8)

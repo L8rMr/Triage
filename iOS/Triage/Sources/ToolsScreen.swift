@@ -53,7 +53,7 @@ struct ToolsScreen: View {
         }
         .listStyle(.insetGrouped)
         .scrollContentBackground(.hidden)
-        .background(Color.glass900)
+        .themeBackdrop()
         .navigationTitle("Tools")
         .helpTip("Every Triage tool from the \(W.mac), run from here. Things that delete go to the \(W.mac)'s \(W.trash) first, so they can be undone.")
         .confirmationDialog("Put \(link.macName) to sleep?", isPresented: $askSleep, titleVisibility: .visible) {
@@ -174,7 +174,7 @@ struct SpaceScreen: View {
         }
         .listStyle(.insetGrouped)
         .scrollContentBackground(.hidden)
-        .background(Color.glass900)
+        .themeBackdrop()
         .navigationTitle("Free Up Space")
         .safeAreaInset(edge: .bottom) {
             if link.canEdit && !picks.isEmpty {
@@ -265,7 +265,7 @@ struct ClipsScreen: View {
         }
         .listStyle(.insetGrouped)
         .scrollContentBackground(.hidden)
-        .background(Color.glass900)
+        .themeBackdrop()
         .navigationTitle("Clipboard")
         .task { await load() }
         .refreshable { await load() }
