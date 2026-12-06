@@ -252,7 +252,7 @@ public sealed class CloudKitWeb
             var ctx = ctxTask.Result;
             var token = ctx.Request.QueryString["ckWebAuthToken"] ?? ctx.Request.QueryString["ckSession"];
             var ok = !string.IsNullOrEmpty(token);
-            var page = ok ? "<html><body style='font-family:Segoe UI;background:#111314;color:#00B49B;text-align:center;padding-top:20vh'><h2>Triage is signed in to iCloud.</h2><p style='color:#999'>You can close this tab.</p></body></html>"
+            var page = ok ? "<html><body style='font-family:Segoe UI;background:#051230;color:#00B49B;text-align:center;padding-top:20vh'><h2>Triage is signed in to iCloud.</h2><p style='color:#999'>You can close this tab.</p></body></html>"
                           : "<html><body style='font-family:Segoe UI;text-align:center;padding-top:20vh'><h2>That didn't work.</h2><p>Try signing in again from Triage.</p></body></html>";
             var b = Encoding.UTF8.GetBytes(page);
             ctx.Response.ContentType = "text/html; charset=utf-8";

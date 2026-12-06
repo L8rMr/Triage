@@ -588,7 +588,7 @@ struct ThumbView: View {
             } else {
                 Image(systemName: entry.symbol)
                     .resizable().scaledToFit().padding(entry.isDir ? 2 : 6)
-                    .foregroundStyle(entry.isDir ? Color.phosphor : .secondary)
+                    .foregroundStyle(entry.isDir ? Color.folder : .secondary)
             }
         }
         .task(id: entry.path) {

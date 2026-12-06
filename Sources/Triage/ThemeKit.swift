@@ -45,15 +45,16 @@ extension AppTheme {
 
     static let all: [AppTheme] = [
         AppTheme(id: "vitalos", name: "Triage", era: "Clinical dark",
-                 about: "The default. Calm and dark like a bedside monitor, in Sanzo Wada's plate No. 340: sea green when healthy, peach red under strain, apricot for heat.",
+                 about: "The default. The icon's night blue, in Sanzo Wada's colors: deep indigo ground, sea green when healthy, peach red under strain, apricot for heat.",
                  chrome: .vitalos, scheme: .dark,
-                 // Wada No. 340 (Black, Sea Green, Neutral Gray, Peach Red), with No. 284's Apricot Yellow and Dusky Green
-                 bg: Color(hex6: 0x111314), sidebar: Color(hex6: 0x0D0F10), card: Color(hex6: 0x181B1C), stroke: Color(hex6: 0x262B2D),
+                 // Matches the icon: Wada No. 155's Deep Indigo ground and No. 67's Dark Tyrian Blue for cards, with No. 340's
+                 // Sea Green, Neutral Gray and Peach Red, and No. 284's Apricot Yellow
+                 bg: Color(hex6: 0x051230), sidebar: Color(hex6: 0x040E28), card: Color(hex6: 0x0C1D3E), stroke: Color(hex6: 0x1A2D52),
                  accent: Color(hex6: 0x00B49B), good: Color(hex6: 0x00B49B), heart: Color(hex6: 0xF15A30), cpu: Color(hex6: 0x5A82B3),
                  mem: Color(hex6: 0xB5B1D8), net: Color(hex6: 0xF3A257), heat: Color(hex6: 0xFFDD00), warn: Color(hex6: 0xF15A30),
-                 selection: Color(hex6: 0x004F46), selectionText: Color(hex6: 0xB6EDE4),
+                 selection: Color(hex6: 0x12354E), selectionText: Color(hex6: 0x78CDD0),
                  font: nil, boldFont: nil, mono: nil, radius: 16, cardStyle: .flat,
-                 swatch: (Color(hex6: 0x004F46), Color(hex6: 0x111314), Color(hex6: 0x181B1C), Color(hex6: 0x00B49B))),
+                 swatch: (Color(hex6: 0x12354E), Color(hex6: 0x051230), Color(hex6: 0x0C1D3E), Color(hex6: 0x00B49B))),
         AppTheme(id: "apple", name: "Apple Pro", era: "First-party, today",
                  about: "As if Apple made it: system colors, translucent sidebar, SF Pro and pill buttons. Follows Light and Dark mode.",
                  chrome: .apple, scheme: nil,

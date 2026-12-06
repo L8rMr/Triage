@@ -16,10 +16,10 @@ public sealed record AppTheme(
     public static readonly AppTheme[] All =
     {
         new("vitalos", "Triage", "Clinical dark",
-            "The default. Calm and dark like a bedside monitor, in Sanzo Wada's plate No. 340: sea green when healthy, peach red under strain, apricot for heat.",
-            // Wada No. 340 (Black, Sea Green, Neutral Gray, Peach Red), with No. 284's Apricot Yellow and Dusky Green
-            Chrome.Triage, true, 0x111314, 0x0D0F10, 0x181B1C, 0x262B2D,
-            0x00B49B, 0x00B49B, 0xF15A30, 0x5A82B3, 0xB5B1D8, 0xF3A257, 0xFFDD00, 0xF15A30, 0x004F46, 0xB6EDE4,
+            "The default. The icon's night blue, in Sanzo Wada's colors: deep indigo ground, sea green when healthy, peach red under strain, apricot for heat.",
+            // Matches the icon: Wada No. 155's Deep Indigo and No. 67's Dark Tyrian Blue, with No. 340's Sea Green and Peach Red
+            Chrome.Triage, true, 0x051230, 0x040E28, 0x0C1D3E, 0x1A2D52,
+            0x00B49B, 0x00B49B, 0xF15A30, 0x5A82B3, 0xB5B1D8, 0xF3A257, 0xFFDD00, 0xF15A30, 0x12354E, 0x78CDD0,
             null, null, 1, 16, CardStyle.Flat),
         new("apple", "Apple Pro", "First-party, today",
             "As if Apple made it: system colors, translucent sidebar and pill buttons. Follows Light and Dark mode.",
