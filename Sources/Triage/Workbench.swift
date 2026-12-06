@@ -189,7 +189,7 @@ struct WorkbenchRail: View {
         RailItem(id: "home", label: "Home", symbol: "house.fill", route: .home),
         RailItem(id: "heart", label: "Heart", symbol: "heart.fill", route: .heart),
         RailItem(id: "files", label: "Files", symbol: "folder.fill", route: .files),
-        RailItem(id: "space", label: "Space", symbol: "internaldrive.fill", route: .clean),
+        RailItem(id: "space", label: "Free Up Space", symbol: "internaldrive.fill", route: .clean),
         RailItem(id: "apps", label: "Apps", symbol: "square.grid.2x2.fill", route: .apps),
         RailItem(id: "tools", label: "Tools", symbol: "wrench.and.screwdriver.fill", route: .utilities),
     ]
@@ -211,7 +211,7 @@ struct WorkbenchRail: View {
                 Button { model.route = item.route } label: {
                     VStack(spacing: 4) {
                         Image(systemName: item.symbol).font(.system(size: 18))
-                        Text(item.label).font(.ui(size: 10, weight: .medium))
+                        Text(item.label).font(.ui(size: 10, weight: .medium)).lineLimit(1).minimumScaleFactor(0.7)
                     }
                     .frame(width: 64.d, height: 56.d)
                     .foregroundStyle(on ? Theme.selectionText : Color.secondary)
@@ -231,7 +231,7 @@ struct WorkbenchRail: View {
             Button { openSettings() } label: {
                 Image(systemName: "gearshape.fill").font(.system(size: 16)).frame(width: 64, height: 44).foregroundStyle(.secondary).contentShape(Rectangle())
             }
-            .buttonStyle(.plain).help("Settings (⌘,)")
+            .buttonStyle(.plain).iconHelp("Settings (⌘,)")
         }
         .padding(.vertical, 12)
         .frame(width: 84.d)
@@ -272,13 +272,13 @@ struct WorkbenchRail: View {
                     .contentShape(Rectangle())
                     .onTapGesture { model.route = t.route }
                     .accessibilityAddTraits(.isButton)
-                    .help("\(t.title) · drag off the sidebar to remove")
+                    .help("\(t.title) · right-click or drag off the bar to remove")
                     .draggable(FavoriteDrag.fav(t)) {
                         Label(t.title, systemImage: t.symbol).padding(8).background(.regularMaterial, in: Capsule())
                     }
                     .contextMenu {
                         Button("Open \(t.title)") { model.route = t.route }
-                        Button("Remove from Sidebar") { Favorites.remove(t.rawValue) }
+                        Button("Remove from Favorites") { Favorites.remove(t.rawValue) }
                     }
                 }
                 if dropTargeted {
@@ -305,6 +305,10 @@ struct WorkbenchHome: View {
     @EnvironmentObject var model: AppModel
     @EnvironmentObject var monitor: SystemMonitor
     @AppStorage("utilities.pinned") private var pinnedTools = "clean,tidy,clipboard,pdf"
+    @AppStorage("home.welcomeDone") private var welcomeDone = false
+    @AppStorage("home.aiCardDone") private var aiCardDone = false
+    @ObservedObject private var aiConnect = AIConnect.shared
+    @ObservedObject private var remote = RemoteServer.shared
 
     private var greeting: String {
         let h = Calendar.current.component(.hour, from: Date())
@@ -326,6 +330,7 @@ struct WorkbenchHome: View {
                         .font(.ui(size: 14)).foregroundStyle(.secondary).lineLimit(2)
                 }
                 tipLine
+                nudges
 
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 240), spacing: 14)], spacing: 14) {
                     card("HEART", value: "\(Int(monitor.bpm.rounded())) bpm", color: color,
@@ -382,6 +387,46 @@ struct WorkbenchHome: View {
         .onAppear { pageSize = geo.size }
         .onChange(of: geo.size) { _, v in pageSize = v }
         }
+    }
+
+    // MARK: First-run cards: what works now, and the one extra worth setting up
+
+    private var showAICard: Bool { !aiCardDone && !(aiConnect.connected.contains("claude") && !remote.devices.isEmpty) }
+
+    @ViewBuilder private var nudges: some View {
+        if !Shots.active && (!welcomeDone || showAICard) {
+            HStack(alignment: .top, spacing: 14) {
+                if !welcomeDone {
+                    nudge("heart.text.square.fill", "Triage works now. Turn on extras when you need them.",
+                          "Files, Wi-Fi names, Bluetooth and the Sound Mixer each ask macOS the first time you open them. Nothing to set up before you start.",
+                          button: "See extras", action: { model.showPermissions = true }, close: { welcomeDone = true })
+                }
+                if showAICard {
+                    nudge("iphone.radiowaves.left.and.right", "Get a tap on your phone when Claude Code needs you",
+                          "Permission prompts and questions buzz your iPhone once you've stepped away from this Mac.",
+                          button: "Set it up", action: { model.showAISetup = true }, close: { aiCardDone = true })
+                }
+            }
+            .frame(maxWidth: 900, alignment: .leading)
+        }
+    }
+
+    private func nudge(_ symbol: String, _ title: String, _ detail: String, button: String,
+                       action: @escaping () -> Void, close: @escaping () -> Void) -> some View {
+        HStack(alignment: .top, spacing: 12) {
+            Image(systemName: symbol).font(.system(size: 18)).foregroundStyle(Theme.accent).frame(width: 24)
+            VStack(alignment: .leading, spacing: 6) {
+                Text(title).font(.ui(size: 13, weight: .semibold)).fixedSize(horizontal: false, vertical: true)
+                Text(detail).font(.ui(size: 12)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                Button(button, action: action).controlSize(.small)
+            }
+            Spacer(minLength: 0)
+            Button(action: { withAnimation { close() } }) { Image(systemName: "xmark").font(.system(size: 10, weight: .bold)) }
+                .buttonStyle(.plain).foregroundStyle(.secondary).iconHelp("Hide this")
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .glass(12)
     }
 
     // MARK: Suggestions: one calm line, never more
@@ -554,6 +599,7 @@ struct FilesWorkspace: View {
             Rectangle().fill(Theme.stroke).frame(width: 1)
             BrowserView()
         }
+        .onAppear { Permissions.shared.askWhenNeeded(.files) }
     }
 }
 
@@ -661,7 +707,7 @@ struct LocationsSidebar: View {
             if let dot { Circle().fill(dot).frame(width: 7, height: 7) }
             if let eject {
                 Button(action: eject) { Image(systemName: "eject.fill").font(.system(size: 10)) }
-                    .buttonStyle(.plain).foregroundStyle(.secondary).help("Eject")
+                    .buttonStyle(.plain).foregroundStyle(.secondary).iconHelp("Eject")
             }
         }
         .padding(.horizontal, 10).frame(height: 32.d)

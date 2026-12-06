@@ -133,7 +133,7 @@ struct StartupView: View {
                 Button("Login Items Settings") {
                     NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.LoginItems-Settings.extension")!)
                 }
-                Button { m.load() } label: { Image(systemName: "arrow.clockwise") }
+                Button { m.load() } label: { Image(systemName: "arrow.clockwise") }.iconHelp("Refresh")
             }
         }) {
             VStack(alignment: .leading, spacing: 8) {
@@ -150,7 +150,7 @@ struct StartupView: View {
                                 HStack(spacing: 6) {
                                     Text(n).font(.ui(size: 12))
                                     Button { m.removeLoginItem(n) } label: { Image(systemName: "xmark.circle.fill") }
-                                        .buttonStyle(.plain).foregroundStyle(.secondary).help("Stop opening at login")
+                                        .buttonStyle(.plain).foregroundStyle(.secondary).iconHelp("Stop opening at login")
                                 }
                                 .padding(.horizontal, 10).padding(.vertical, 5)
                                 .background(Color.primary.opacity(0.06), in: Capsule())
@@ -429,7 +429,7 @@ struct PortsView: View {
 
     var body: some View {
         ToolPage(tool: .ports, subtitle: "Every program listening for connections, so “port 3000 is already in use” takes one click to fix.", trailing: {
-            Button { m.refresh() } label: { Image(systemName: "arrow.clockwise") }
+            Button { m.refresh() } label: { Image(systemName: "arrow.clockwise") }.iconHelp("Refresh")
         }) {
             TableBox(footer: "\(m.listeners.count) listening · \(m.listeners.filter { !$0.isLocalOnly }.count) reachable from your network") {
                 HStack(spacing: 0) {

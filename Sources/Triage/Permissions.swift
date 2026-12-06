@@ -42,15 +42,27 @@ enum Perm: String, CaseIterable, Identifiable {
         case .location: return "macOS only shares Wi-Fi network names with apps that have it. Never used to track you."
         case .bluetooth: return "Lists your Bluetooth devices with their battery levels, and connects them in one click."
         case .audio: return "Sets each app's own volume in the Sound Mixer. Nothing is recorded."
-        case .screen: return "Copy text from anywhere on screen (⌘⇧2)."
-        case .accessibility: return "Paste straight from the clipboard panel (⌥⇧V) into the app you're in."
+        case .screen: return "Lets your iPhone see this Mac's screen, and lets you copy text from anything on screen (⌘⇧2)."
+        case .accessibility: return "Lets your iPhone click and type on this Mac, and pastes from clipboard history."
         case .notifications: return "Alerts when your Mac's heart rate stays strained."
         case .fullDisk: return "Lets Free Up Space, Disk Map and search see everything, like Mail and app caches."
         }
     }
     /// Permissions macOS can't prompt for: the person flips a switch in System Settings.
     var settingsOnly: Bool { self == .fullDisk }
-    var optional: Bool { self == .fullDisk || self == .accessibility }
+    var optional: Bool { self == .fullDisk }
+    /// Where Triage asks for it, the first time that feature opens.
+    var askedFrom: String {
+        switch self {
+        case .files: return "Asked when you first open Files or Free Up Space."
+        case .location: return "Asked when you first open Wi-Fi."
+        case .bluetooth: return "Asked when you first open Connectivity in the menu bar."
+        case .audio: return "Asked when you first open Sound Mixer."
+        case .screen, .accessibility: return "Asked together in Settings › iPhone, since your iPhone can't grant them later."
+        case .notifications: return "Asked when you turn on an alert that needs it."
+        case .fullDisk: return "macOS won't prompt for this one. Click Open, then switch on Triage."
+        }
+    }
 
     var settingsURL: URL {
         let pane: String
@@ -200,13 +212,25 @@ final class Permissions: NSObject, ObservableObject, CLLocationManagerDelegate {
         }
     }
 
-    /// One after another, so the macOS prompts don't stack on top of each other.
+    /// Just in time: the first time a feature that needs `p` opens, ask once. Never again after that (the row in
+    /// Settings › Privacy & Permissions, or the feature's own hint, can ask again), and never while taking pictures.
+    func askWhenNeeded(_ p: Perm) {
+        guard !Shots.active, !p.settingsOnly else { return }
+        let key = "perm.jit." + p.rawValue
+        guard !UserDefaults.standard.bool(forKey: key) else { return }
+        refresh()
+        guard state[p] != .granted else { return }
+        UserDefaults.standard.set(true, forKey: key)
+        guard state[p] != .denied else { return }      // they said no before: don't nag, the feature shows how to fix it
+        Task { await ask(p) }
+    }
+
+    /// Your iPhone's screen view needs both, and can't grant them from the phone. One step, one prompt after the other.
     @MainActor
-    func askAll() async {
-        for p in Perm.allCases where !p.settingsOnly && state[p] != .granted && !(p == .accessibility && state[p] == .denied) {
-            await ask(p)
-            try? await Task.sleep(nanoseconds: 400_000_000)
-        }
+    func askRemoteControl() async {
+        refresh()
+        if state[.screen] != .granted { await ask(.screen); try? await Task.sleep(nanoseconds: 400_000_000) }
+        if state[.accessibility] != .granted { await ask(.accessibility) }
     }
 
     private func finishLocation() {
@@ -227,17 +251,15 @@ struct PermissionsView: View {
     @ObservedObject var perms = Permissions.shared
     @Environment(\.dismiss) private var dismiss
     var firstRun = false
-    @State private var running = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             HStack(spacing: 12) {
                 Image(systemName: "checkmark.shield.fill").font(.ui(size: 28)).foregroundStyle(Theme.accent)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(firstRun ? "Let's get Triage set up" : "Permissions").font(.ui(size: 20, weight: .bold, design: .rounded))
-                    Text(firstRun ? "Here's what Triage can do so far. Allow All asks for each missing one, one prompt at a time. Everything stays on your Mac."
-                                  : "macOS asks once for each of these. Everything stays on your Mac.")
-                        .font(.ui(size: 12)).foregroundStyle(.secondary)
+                    Text("Extras").font(.ui(size: 20, weight: .bold, design: .rounded))
+                    Text("Triage works without any of these. Each one is asked for the first time you open the feature that needs it, or turn it on here. Everything stays on your Mac.")
+                        .font(.ui(size: 12)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 }
             }
             VStack(spacing: 6) {
@@ -251,16 +273,7 @@ struct PermissionsView: View {
             HStack {
                 Button("Check again") { perms.checkFoldersNow() }.buttonStyle(.borderless).font(.ui(size: 11))
                 Spacer()
-                Button(firstRun ? "Later" : "Done") { finish() }
-                Button {
-                    running = true
-                    Task { await perms.askAll(); running = false }
-                } label: {
-                    Text(running ? "Asking…" : "Allow All").frame(minWidth: 80)
-                }
-                .buttonStyle(.borderedProminent)
-                .disabled(running || perms.allGood)
-                .keyboardShortcut(.defaultAction)
+                Button("Done") { finish() }.keyboardShortcut(.defaultAction)
             }
             Text("Full Disk Access is the only one macOS won't prompt for. Click Open, then switch on Triage (use + to add it if it's not listed).")
                 .font(.ui(size: 10)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
@@ -284,9 +297,11 @@ struct PermissionsView: View {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
                     Text(p.title).font(.ui(size: 13, weight: .semibold))
-                    if p.optional { Text("Optional").font(.ui(size: 9, weight: .medium)).padding(.horizontal, 5).padding(.vertical, 1).background(Color.primary.opacity(0.08), in: Capsule()) }
                 }
                 Text(p.why).font(.ui(size: 11)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                if st != .granted {
+                    Text(p.askedFrom).font(.ui(size: 10)).foregroundStyle(.tertiary).fixedSize(horizontal: false, vertical: true)
+                }
             }
             Spacer()
             if perms.asking == p {
@@ -296,7 +311,7 @@ struct PermissionsView: View {
             } else if st == .denied || p.settingsOnly {
                 Button(p.settingsOnly ? "Open" : "Fix in Settings") { NSWorkspace.shared.open(p.settingsURL) }.controlSize(.small)
             } else {
-                Button("Allow") { Task { await perms.ask(p) } }.controlSize(.small)
+                Button("Turn on") { Task { await perms.ask(p) } }.controlSize(.small)
             }
         }
         .padding(.horizontal, 12).padding(.vertical, 9)

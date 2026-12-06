@@ -886,6 +886,45 @@ public static class RecycleBin
         }
         catch { }
     }
+
+    /// Deletes for good just these items from the Recycle Bin (matched by where they came from). Everything else
+    /// in the bin is left alone. Returns how many it removed.
+    public static int Purge(List<string> originals)
+    {
+        var n = 0;
+        try
+        {
+            var t = Type.GetTypeFromProgID("Shell.Application");
+            if (t == null) return 0;
+            dynamic sh = Activator.CreateInstance(t)!;
+            var bin = sh.NameSpace(10);
+            var want = new HashSet<string>(originals, StringComparer.OrdinalIgnoreCase);
+            var paths = new List<string>();
+            foreach (var item in bin.Items())
+            {
+                string orig = System.IO.Path.Combine((string)bin.GetDetailsOf(item, 1), (string)item.Name);
+                var match = want.FirstOrDefault(w => string.Equals(System.IO.Path.GetFileNameWithoutExtension(w), System.IO.Path.GetFileNameWithoutExtension(orig), StringComparison.OrdinalIgnoreCase)
+                    && string.Equals(System.IO.Path.GetDirectoryName(w), System.IO.Path.GetDirectoryName(orig), StringComparison.OrdinalIgnoreCase));
+                if (match != null) paths.Add((string)item.Path);
+            }
+            foreach (var p in paths)
+            {
+                // $R… holds the data, $I… the "where it came from" note: both go
+                if (!p.Contains("$Recycle.Bin", StringComparison.OrdinalIgnoreCase)) continue;
+                var dir = System.IO.Path.GetDirectoryName(p) ?? "";
+                var name = System.IO.Path.GetFileName(p);
+                try
+                {
+                    if (System.IO.Directory.Exists(p)) System.IO.Directory.Delete(p, true); else System.IO.File.Delete(p);
+                    if (name.StartsWith("$R", StringComparison.OrdinalIgnoreCase)) System.IO.File.Delete(System.IO.Path.Combine(dir, "$I" + name[2..]));
+                    n++;
+                }
+                catch { }
+            }
+        }
+        catch { }
+        return n;
+    }
 }
 
 /// The Windows Properties sheet for a file.

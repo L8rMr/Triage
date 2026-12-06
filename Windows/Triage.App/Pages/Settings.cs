@@ -131,7 +131,7 @@ public sealed class SettingsPage : PageBase
             Row("Text size", $"{Math.Round(Store.Dbl("theme.textScale", 1) * 100)}%", scale)));
         v.Children.Add(Group("Effects",
             Row("Phosphor glow", "Soft glow on the CRT theme", Switch(Store.Bool("theme.glow", true), x => { Store.Set("theme.glow", x); Look.Reload(); })),
-            Row("Reduce motion", "Stops the moving heart line", Switch(Store.Bool("theme.reduceMotion"), x => { Store.Set("theme.reduceMotion", x); Look.Reload(); }))));
+            Row("Reduce motion", "Follows your system setting. Stops the moving heart line.", Switch(Look.ReduceMotion, x => { Store.Set("theme.reduceMotion", x); Look.Reload(); }))));
         return v;
     }
 
@@ -206,7 +206,7 @@ public sealed class SettingsPage : PageBase
         v.Children.Add(Group("Readings",
             Row("While a window is open", $"Every {rate:0.#} seconds", Ui.Segments(new List<(double, string)> { (1, "1 s"), (1.5, "1.5 s"), (3, "3 s"), (5, "5 s") }, rate, x => { Store.Set("heart.rate", x); Render(); })),
             Row("In the background", $"Every {bg:0.#} seconds", Ui.Segments(new List<(double, string)> { (3, "3 s"), (5, "5 s"), (10, "10 s"), (30, "30 s") }, bg, x => { Store.Set("heart.bgrate", x); Render(); })),
-            Row("Still heart line", "Same as Reduce motion in Appearance", Switch(Store.Bool("theme.reduceMotion"), x => { Store.Set("theme.reduceMotion", x); Look.Reload(); }))));
+            Row("Still heart line", "Same as Reduce motion in Appearance", Switch(Look.ReduceMotion, x => { Store.Set("theme.reduceMotion", x); Look.Reload(); }))));
         return v;
     }
 
@@ -216,7 +216,8 @@ public sealed class SettingsPage : PageBase
     {
         var r = RemoteServer.Shared; var cloud = CloudPresence.Shared;
         var v = new StackPanel();
-        v.Children.Add(Header("iPhone", "Check on this PC from your iPhone: vitals, files, apps and the screen. Pair once on your Wi-Fi; after that your iPhone connects straight to this PC from anywhere. Encrypted end to end, no servers in between."));
+        v.Children.Add(Header("iPhone", "Check on this PC from your iPhone: vitals, files, apps and the screen. Pair once on your Wi-Fi; after that it works from anywhere your router allows (Ready for away? below checks). Encrypted end to end, no servers in between."));
+        v.Children.Add(Ui.Btn("Get a tap on your phone when Claude Code needs you", () => AiSetup.Show(Shell), icon: "iphone", small: true).Also(b => { b.HorizontalAlignment = HorizontalAlignment.Left; b.Margin = new Thickness(0, 0, 0, 18); }));
         var hint = r.Mode switch
         {
             RemoteMode.Full => "Quit apps, move files to the Recycle Bin and control the screen. Every action is logged below.",
@@ -250,9 +251,9 @@ public sealed class SettingsPage : PageBase
             : v6.Count > 0 ? $"Through IPv6 ({v6[0]}), if your router allows incoming connections. For a sure thing, turn on UPnP in your router's settings."
             : "Home Wi-Fi only for now: your router didn't open a door. Turn on UPnP (or NAT-PMP) in its settings, then reopen Triage.";
         if (r.Exposed)
-            away += !QuicDoor.Shared.Open ? $" Fast link (QUIC): not running{(QuicDoor.Shared.Why is { } w ? " (" + w + ")" : "")}."
-                  : PortMap.Udp.Mapped is var (uh, up) ? $" Fast link (QUIC): open on {uh}:{up}, the way in on phone networks."
-                  : " Fast link (QUIC): your router didn't forward it, so phone networks may stall the connection. Turn on UPnP in the router, or forward UDP 52385 to this PC.";
+            away += !QuicDoor.Shared.Open ? $" Fast link: not running{(QuicDoor.Shared.Why is { } w ? " (" + w + ")" : "")}."
+                  : PortMap.Udp.Mapped is var (uh, up) ? $" Fast link: open on {uh}:{up}, the way in on phone networks."
+                  : " Fast link: your router didn't forward it, so phone networks may stall the connection. Turn on UPnP in the router, or forward UDP 52385 to this PC.";
         rows.Add(Row("From anywhere", away, Ui.T(door is var (_, p2) ? $"port {p2}" : "", 11, color: Look.Secondary, mono: true)));
         rows.Add(Row("Stay reachable", "This PC never goes to sleep while iPhone access is on, so your iPhone can always get in. The screen still turns off. Also on your iPhone.",
             Switch(Store.Bool("remote.keepAwake"), on => { r.SetKeepAwake(on, "This PC"); Render(); })));
@@ -269,6 +270,8 @@ public sealed class SettingsPage : PageBase
                      : netCategory == null ? "Checking this network…" : (NetworkRepair.Last ?? $"This network is {netCategory}.") + " Triage keeps its firewall rules fixed on its own; this button is only a backup.",
             Ui.Btn(isPublic ? "Fix it" : "Open the ports", LetIn, primary: isPublic, small: true)));
         v.Children.Add(Group("Remote access", rows.ToArray()));
+        AwayCheck.PublicNetwork = netCategory == null ? null : isPublic;
+        v.Children.Add(AwayGroup());
         v.Children.Add(AiAlertsGroup());
 
         var connectedNames = r.ConnectedNames();
@@ -288,6 +291,33 @@ public sealed class SettingsPage : PageBase
     }
 
     string? netCategory; bool checkingNet;
+
+    // MARK: Ready for away?
+
+    /// Two ticks before you leave home: reachable from outside, and Windows' firewall letting Triage in. Each red one
+    /// says why in one sentence and has a Fix button, because neither can be fixed from the phone.
+    UIElement AwayGroup()
+    {
+        var c = AwayCheck.Now();
+        var r = RemoteServer.Shared;
+        UIElement Tick(bool ok, UIElement? fix) => Ui.H(10, ok ? new Border() : fix ?? new Border(),
+            Ui.Icon(ok ? "checkmark.circle" : "xmark.circle", 16, ok ? Look.Good : Look.Heat).Also(i => System.Windows.Automation.AutomationProperties.SetName(i, ok ? "Ready" : "Not ready")));
+        UIElement? reachFix = r.Mode == RemoteMode.Off ? Ui.Btn("Turn on", () => { r.Mode = RemoteMode.View; Render(); }, small: true)
+            : AwayCheck.AnywhereSetting == false ? null
+            : Ui.Btn("Check again", () =>
+            {
+                PortMap.Udp.Stop(); PortMap.Tcp.Stop();
+                PortMap.Udp.Start(Ports.Quic); if (r.Port > 0) PortMap.Tcp.Start(r.Port);
+                var t = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(4) };
+                t.Tick += (_, _) => { t.Stop(); Render(); };
+                t.Start();
+            }, small: true);
+        return Group("Ready for away?",
+            Row(c.Ready ? "Works away from home ✓" : "Only works on home Wi-Fi for now",
+                c.Ready ? "Your iPhone can reach this PC from anywhere." : "Fix the red ones before you leave. They can't be fixed from your phone.", null),
+            Row("Reachable from outside", c.Reachable ? null : c.ReachWhy, Tick(c.Reachable, reachFix)),
+            Row("Windows firewall lets Triage in", c.Firewall ? null : c.FirewallWhy, Tick(c.Firewall, Ui.Btn("Fix", LetIn, small: true))));
+    }
 
     // MARK: AI alerts
 
@@ -317,6 +347,9 @@ public sealed class SettingsPage : PageBase
         var cloudHint = CloudKitWeb.Shared.HasToken ? "With Triage closed on the iPhone, alerts go through your iCloud."
             : "Arrives while Triage is open on your iPhone. To reach it when it's closed, sign in to iCloud above.";
         rows.Add(Row("Try it", AiAlerts.Shared.Last ?? cloudHint, Ui.Btn("Send a test", async () => { await AiAlerts.Shared.SendTest(); Render(); }, small: true)));
+        // the test always goes out; real pings follow the away rule, so say it right here
+        rows.Add(Row(AiSetup.AwayRule + (AiPrefs.AwayMinutes == 0 ? "" : " Change this under Automatic pings."),
+            CloudKitWeb.Shared.HasToken ? null : "To get alerts with the phone app closed, sign in to iCloud above with the same Apple Account as your iPhone.", null));
         return Group("AI alerts", rows.ToArray());
     }
 
@@ -383,8 +416,11 @@ public sealed class SettingsPage : PageBase
                 control = AiConnect.IsConnected(t)
                     ? Ui.Btn("Disconnect", () => { AiConnect.Disconnect(t); connectSaid = null; Render(); }, small: true)
                     : Ui.Btn("Connect", () => { connectSaid = AiConnect.Connect(t) ? $"Connected {t.Name}." : $"Couldn't write to {t.Name}'s instructions; copy the line below instead."; Render(); }, small: true);
-            var hint = string.Join(" ", new[] { t.Hint, AiPrefs.Last(t.Name) is { } last ? $"Last alert: {last}." : null, t.Id == "codex" ? AiConnect.CodexNote : null }.Where(x => x != null));
+            var hint = string.Join(" ", new[] { t.Hint, t.Id == "codex" ? AiConnect.CodexNote : null }.Where(x => x != null));
             yield return Row(t.Name + (AiConnect.IsConnected(t) ? "  ·  connected" : ""), hint, control);
+            // a visible status line: "Last ping from Claude Code: skipped — you were at the PC (12:41 PM)"
+            if (AiSetup.LastLine(t.Name) is { } line)
+                yield return Row(line, null, new System.Windows.Shapes.Ellipse { Width = 8, Height = 8, Fill = line.Contains("skipped") || line.Contains("not sent") ? Look.Heat : Look.Good });
         }
         if (connectSaid != null) yield return Row(connectSaid, null, null);
     }
@@ -492,6 +528,9 @@ public sealed class SettingsPage : PageBase
             Row("Folders first", "When sorting by name", Switch(Store.Bool("files.foldersFirst", true), x => Store.Set("files.foldersFirst", x))),
             Row("Open PDFs in Triage", "Double-clicking a PDF opens the PDF Editor instead of your default app", Switch(Store.Bool("files.pdfInTriage"), x => Store.Set("files.pdfInTriage", x))),
             Row("Start in", null, Ui.Segments(new List<(string, string)> { ("list", "List"), ("icons", "Icons") }, Store.Str("files.view") ?? "list", x => { Store.Set("files.view", x); Render(); }))));
+        v.Children.Add(Group("Free Up Space",
+            Row("Auto-empty Triage's clears after 7 days", "Your own files go to the Recycle Bin so you can undo, and your disk gets the space back when they're emptied. With this on, Triage empties just its own clears a week later. The rest of the Recycle Bin is left alone.",
+                Switch(RecycleKeeper.AutoEmpty, x => RecycleKeeper.AutoEmpty = x))));
         return v;
     }
 

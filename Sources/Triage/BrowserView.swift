@@ -48,17 +48,17 @@ struct BrowserToolbar: View {
             Spacer()
             Group {
                 Button { model.newFolder() } label: { Image(systemName: "folder.badge.plus") }
-                    .help("New Folder (⇧⌘N)")
+                    .iconHelp("New Folder (⇧⌘N)")
                 Button { model.peek = pane.selection.first } label: { Image(systemName: "eye") }
                     .keyboardShortcut(.space, modifiers: [])
-                    .help("Peek (Space)")
+                    .iconHelp("Peek (Space)")
                     .disabled(pane.selection.isEmpty)
                 Button { model.trash(Array(pane.selection)) } label: { Image(systemName: "trash") }
                     .keyboardShortcut(.delete, modifiers: .command)
-                    .help("Move to Trash (⌘⌫)")
+                    .iconHelp("Move to Trash (⌘⌫)")
                     .disabled(pane.selection.isEmpty)
                 Button { FileOps.openTerminal(at: pane.url) } label: { Image(systemName: "terminal") }
-                    .help("Open in Terminal (⌥⇧⌘T)")
+                    .iconHelp("Open in Terminal (⌥⇧⌘T)")
             }
             Divider().frame(height: 18)
             if model.panes.count > 1 {
@@ -72,12 +72,12 @@ struct BrowserToolbar: View {
                 .disabled(pane.selection.isEmpty)
             }
             Button { showInspector.toggle() } label: { Image(systemName: "sidebar.right") }
-                .help("Info & “Can I delete this?” (⌥⌘I)")
+                .iconHelp("Info & “Can I delete this?” (⌥⌘I)")
                 .keyboardShortcut("i", modifiers: [.command, .option])
             Button { model.toggleSplit() } label: {
                 Image(systemName: model.panes.count > 1 ? "rectangle" : "rectangle.split.2x1")
             }
-            .help("Dual pane (⌘D)")
+            .iconHelp("Dual pane (⌘D)")
             Menu {
                 Picker("Sort by", selection: Binding(get: { currentSortKey }, set: { pane.setSort($0, ascending: sortAscending) })) {
                     Text("Name").tag("name"); Text("Kind").tag("kind"); Text("Date modified").tag("modified")
@@ -95,7 +95,7 @@ struct BrowserToolbar: View {
             }
             .menuStyle(.borderlessButton)
             .fixedSize()
-            .help("Sort and group")
+            .iconHelp("Sort and group")
             Picker("", selection: $mode) {
                 Image(systemName: "square.grid.2x2").tag("grid")
                 Image(systemName: "list.bullet").tag("list")
@@ -375,9 +375,9 @@ struct PathBar: View {
 
     var body: some View {
         HStack(spacing: 6) {
-            Button { pane.goBack() } label: { Image(systemName: "chevron.left") }.disabled(!pane.canGoBack)
-            Button { pane.goForward() } label: { Image(systemName: "chevron.right") }.disabled(!pane.canGoForward)
-            Button { pane.goUp() } label: { Image(systemName: "arrow.up") }
+            Button { pane.goBack() } label: { Image(systemName: "chevron.left") }.iconHelp("Back").disabled(!pane.canGoBack)
+            Button { pane.goForward() } label: { Image(systemName: "chevron.right") }.iconHelp("Forward").disabled(!pane.canGoForward)
+            Button { pane.goUp() } label: { Image(systemName: "arrow.up") }.iconHelp("Up one folder")
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 2) {
                     ForEach(pane.crumbs, id: \.self) { u in
@@ -403,7 +403,7 @@ struct PathBar: View {
             Text("\(pane.items.count) items").font(.ui(size: 11)).foregroundStyle(.secondary)
             Toggle(isOn: $pane.showHidden) { Image(systemName: "eye.slash") }
                 .toggleStyle(.button)
-                .help("Show hidden files (⇧⌘.)")
+                .iconHelp("Show hidden files (⇧⌘.)")
         }
         .buttonStyle(.borderless)
         .padding(.horizontal, 14).padding(.vertical, 8)

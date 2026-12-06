@@ -23,6 +23,8 @@ final class AppModel: ObservableObject {
     @Published var searchFocus = 0
     @Published var showHelp = false
     @Published var showPermissions = false
+    /// "Get a tap on your phone when Claude Code needs you": the guided setup.
+    @Published var showAISetup = false
     @Published var pinned: [URL] = (UserDefaults.standard.stringArray(forKey: "pinned.folders") ?? [])
         .map { URL(fileURLWithPath: $0) }
 
