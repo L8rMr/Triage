@@ -1131,7 +1131,7 @@ struct KeyCapture: UIViewRepresentable {
         v.send = send
         v.mods = mods
         if active && !v.isFirstResponder { DispatchQueue.main.async { v.becomeFirstResponder() } }
-        if !active && v.isFirstResponder { DispatchQueue.main.async { v.resignFirstResponder() } }
+        if !active && v.isFirstResponder { DispatchQueue.main.async { _ = v.resignFirstResponder() } }
     }
 }
 
