@@ -1052,32 +1052,35 @@ footer .brand{font-size:20px;color:var(--ink)}
 .xban b{display:block;font-size:1.9cqw}.xban small{display:block;color:#b9c2c9;font-size:1.6cqw;margin-top:.3cqw}
 .xban em{margin-left:auto;font-style:normal;font-weight:700;color:#06140d;background:var(--g);border-radius:99px;padding:.7cqw 1.6cqw;font-size:1.7cqw;flex:none}
 @media(max-width:860px){.xd{--pw:min(190px,46vw,calc((calc(var(--sv,1svh)*100) - 60px)*.46*.714))}}
-/* the foldable: two leaves on a hinge, drawn from plain boxes (fold.js). Graphite body, steel edge, screens from scenes.js */
+/* 3D iPhone Duo (three.js) with live Triage screens laid over its displays */
 .d3{position:relative;width:100%;height:min(720px,calc(calc(var(--sv,1svh)*100) - 100px));margin:0 auto}
+.d3.flat2{display:grid;place-items:center}
+.flatphone{width:min(300px,60%);aspect-ratio:774/1125;border-radius:12%/8%;overflow:hidden;box-shadow:0 0 0 6px #1a1d21,0 0 0 8px #cfcac2,0 30px 60px -20px #000}
+.flatopen{width:min(620px,96%);aspect-ratio:1600/1125;border-radius:6%/8%;overflow:hidden;box-shadow:0 0 0 6px #1a1d21,0 0 0 8px #cfcac2,0 30px 60px -20px #000}
+.flatphone canvas,.flatopen canvas{width:100%;height:100%;display:block}
+.d3host{position:absolute;inset:0}
+@media(min-width:861px){html:not(.sqr) .d3host{inset:-140px -160px}}
+@media(max-width:860px){.d3host{inset:-36px calc(-1*var(--pad))}}
+.d3host canvas,.d3s canvas{display:block;width:100%!important;height:100%!important;pointer-events:none;touch-action:pan-y}
+.d3ov{position:absolute;left:0;top:0;transform-origin:0 0;opacity:0;pointer-events:none;transition:opacity .25s;will-change:transform,opacity}
+.d3ov.show{opacity:1}
+.d3still{position:absolute;pointer-events:none;user-select:none;max-width:none}
+.d3ov.o{width:387px;height:562.5px;border-radius:46px;overflow:hidden;transition:none;backface-visibility:hidden}
+/* Safari doesn't clip children of a 3D-transformed box to its rounded corners: every layer inside rounds itself */
+.d3ov.o canvas,.d3ov.o::after{border-radius:46px}
+.d3ov.i .xin,.d3ov.i canvas{border-radius:30px}
+/* the overlay stands in for the 3D outer screen, so it wears the same glass: blacks lifted a touch, and the camera hole */
+.d3ov.o::after{content:"";position:absolute;inset:0;background:#0a0a0b;mix-blend-mode:screen;pointer-events:none}
+.d3ov.o .cam{position:absolute;left:332px;top:24px;width:30px;height:30px;border-radius:50%;z-index:2;background:radial-gradient(circle at 50% 50%,#020203 0 3.5px,#2a2d31 4.5px 5.5px,#121417 6.5px 9px,#0b0c0e 10px 12.5px,#0e1012 13.5px 15px);box-shadow:inset 0 0 0 1px #ffffff08}
+.d3ov.o .xscr,.d3ov.o .ios{width:100%;height:100%}
+.d3ov.o .ios{border-radius:44px}
+.d3ov.i{width:800px;height:562.5px;border-radius:30px;overflow:hidden}
+.d3ov.i .xin{position:absolute;inset:0;opacity:1!important;transform:none;border-radius:30px;box-shadow:none;padding:0}
+.d3.flatfallback .d3ov.o{position:relative;opacity:1;margin:0 auto;transform:scale(.62);transform-origin:50% 0}
 @media(max-width:860px){.d3{height:calc((calc(var(--sv,1svh)*100) - 60px)*.58)}}
 .d3s{position:absolute;inset:0}
-.fold{position:absolute;inset:0;perspective:2400px;perspective-origin:50% 35%;pointer-events:none;--B:calc(var(--P)*.028);--R:calc(var(--P)*.11)}
-.fdev{position:absolute;left:50%;top:50%;width:calc(var(--P)*2);height:calc(var(--P)*1.40625);transform-style:preserve-3d;will-change:transform}
-.fl{position:absolute;top:0;width:50%;height:100%;transform-style:preserve-3d}
-.fl.l{left:0;transform-origin:100% 50%}
-.fl.r{left:50%;transform-origin:0 50%}
-.ff{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;background:#101214;overflow:hidden}
-.fs{position:absolute;overflow:hidden;background:#07090b}
-.fs canvas{display:block;width:100%;height:100%}
-/* inner faces: bezel on the three outer edges, none at the hinge, so the big screen reads as one */
-.fl.l .ff.in{border-radius:var(--R) 0 0 var(--R);box-shadow:inset 1px 0 0 #3b4046,inset 0 1px 0 #3b4046,inset 0 -1px 0 #24282c}
-.fl.l .ff.in .fs{inset:var(--B) 0 var(--B) var(--B);border-radius:calc(var(--R) - var(--B)) 0 0 calc(var(--R) - var(--B))}
-.fl.r .ff.in{border-radius:0 var(--R) var(--R) 0;box-shadow:inset -1px 0 0 #3b4046,inset 0 1px 0 #3b4046,inset 0 -1px 0 #24282c}
-.fl.r .ff.in .fs{inset:var(--B) var(--B) var(--B) 0;border-radius:0 calc(var(--R) - var(--B)) calc(var(--R) - var(--B)) 0}
-.fl.r .fs canvas.fin{width:200%;margin-left:-100%}
-/* the cover screen, on the back of the left leaf, a hair proud of the right leaf when shut */
-.ff.out{transform:rotateY(180deg) translateZ(2px);border-radius:var(--R);box-shadow:inset 0 0 0 1px #4a5057,inset 0 0 0 2px #15181b}
-.ff.out .fs{inset:var(--B);border-radius:calc(var(--R) - var(--B))}
-.fcam{position:absolute;left:50%;top:calc(var(--B) + var(--P)*.035);width:calc(var(--P)*.05);height:calc(var(--P)*.05);margin-left:calc(var(--P)*-.025);border-radius:50%;background:#020304;box-shadow:0 0 0 1px #1d2125}
-/* the steel side you see while it's turned a little */
-.fedge{position:absolute;right:0;top:calc(var(--R)*.5);bottom:calc(var(--R)*.5);width:calc(var(--P)*.045);transform-origin:100% 50%;transform:rotateY(90deg);background:linear-gradient(90deg,#3a3f45,#8c939a 40%,#5b6168 70%,#2b2f33);border-radius:2px}
-.fold:not(.fshut) .fedge{display:none}
-.ffloor{position:absolute;left:50%;top:50%;width:calc(var(--P)*.9);height:calc(var(--P)*.12);border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.8),rgba(0,0,0,0));transform-origin:50% 50%}
+@media(min-width:861px){html:not(.sqr) .d3s{inset:-80px -170px}}.d3s canvas{display:block;width:100%!important;height:100%!important}
+.d3s .flatopen{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
 .tl .ti{opacity:0;transform:translateY(12px);transition:opacity .45s ease,transform .45s cubic-bezier(.2,.8,.2,1);transition-delay:calc(var(--i,0)*25ms)}
 .tl.in .ti{opacity:1;transform:none}
 @media(prefers-reduced-motion:reduce){.tl .ti{opacity:1;transform:none;transition:none}}
@@ -1167,7 +1170,7 @@ footer .brand{font-size:20px;color:var(--ink)}
       </div>
       <p class="scrollhint" aria-hidden="true">Scroll for a quick tour <span>↓</span></p>
     </div>
-    <div class="tphone"><div class="tstick"><div class="d3" id="d3" role="img" aria-label="A foldable phone running Triage: closed, it shows the computer's heart rate; scroll and it opens onto the big screen"></div><div class="tdots" aria-hidden="true"><i class="on"></i><i></i><i></i><i></i></div></div></div>
+    <div class="tphone"><div class="tstick"><div class="d3" id="d3"><div class="d3host" id="d3host"></div></div><div class="tdots" aria-hidden="true"><i class="on"></i><i></i><i></i><i></i></div></div></div>
     <ol class="tsteps" aria-label="Quick tour">
       <li class="tstep" data-s="a"><span class="tn">01 / 04</span><h3>It has a pulse.</h3><p>Processor, memory, heat and disk become one heart rate. When it races, Triage names the app raising it and gives you a Quit button.</p><a href="#checkup">The checkup →</a></li>
       <li class="tstep" data-s="b"><span class="tn">02 / 04</span><h3>Space back, safely.</h3><p>Caches, old installers and leftovers, sized up and explained. Everything goes to the Trash first, with Undo.</p><a href="#space">Free Up Space →</a></li>
@@ -1214,7 +1217,6 @@ footer .brand{font-size:20px;color:var(--ink)}
           <i class="lk-tap" aria-hidden="true"></i>
         </div>
       </div>
-      <figcaption class="lockcap">Drawn, not a screenshot. The words are the app's own.</figcaption>
     </figure>
   </div>
 </section>
@@ -1403,7 +1405,7 @@ footer .brand{font-size:20px;color:var(--ink)}
       <div class="capx"><div class="step">Half-folded</div><h2>Laptop mode.</h2><p>Fold it halfway and it reaches your Mac over home Wi-Fi, or from outside once you turn on Reach from anywhere. Encrypted end to end. The Mac's screen stands up top, a full keyboard and trackpad lie below.</p></div>
       <div class="capx"><div class="step">Typing</div><h2>Type on your Mac from the phone.</h2><p>Every key pops a green balloon, with haptics and autocorrect. Here it searches the Mac for "free up space".</p></div>
     </div>
-    <div class="dstage" id="dstage" aria-label="A foldable phone opens onto a computer's screen, then turns and half-folds into laptop mode with a keyboard" role="img"><div class="d3s" id="d3s"></div></div>
+    <div class="dstage" id="dstage" aria-label="An iPhone Duo opens to show a computer's screen, then folds into laptop mode with a keyboard" role="img"><div class="d3s" id="d3s"></div></div>
   </div>
 </section>
 
@@ -1621,7 +1623,6 @@ footer .brand{font-size:20px;color:var(--ink)}
 <script src="config.js?v=1"></script>
 <script src="site.js?v=1"></script>
 <script src="scenes.js?v=1796412410"></script>
-<script src="fold.js?v=2"></script>
 <script>
 {
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1708,7 +1709,7 @@ const scA = `<div class="scn" data-s="a"><h4>Something's raising it</h4><div cla
 const scB = `<div class="scn" data-s="b"><h4>Free up 18.4 GB</h4><div class="mring"><svg viewBox="0 0 80 80"><circle cx="40" cy="40" r="36" stroke="#1d2329"/><circle class="v" cx="40" cy="40" r="36"/></svg><div><b class="mfree">42.1 GB</b><span class="sub">free of 256 GB</span><br><span class="pill">Clear 18.4 GB</span></div></div><div class="hogs"><div><span>Developer caches</span><span>9.2 GB</span></div><div><span>Old installers</span><span>6.8 GB</span></div><div><span>Temp files</span><span>2.4 GB</span></div></div><div class="sub">Trash first, with Undo.</div></div>`;
 const scC = `<div class="scn" data-s="c"><h4>Use Den PC by touch</h4><div class="desk2"><div class="w"></div><i class="rp"></i><i class="tp t1"></i><i class="tp t2"></i><span class="lbl2 a">Tap</span><span class="lbl2 b">Pinch to zoom</span></div><div class="krow">${'qwertyuiop'.split('').map(k=>{const d='type'.indexOf(k);return `<span data-k="${k}" style="${d<0?'animation:none':''};--d:${d<0?0:d}" class="${d<0?'np':''}">${k}</span>`}).join('')}</div></div>`;
 const scD = `<div class="scn" data-s="d"><h4>Convert, then send it home</h4><div class="conv"><div class="fn"><i>DOCX</i>Budget draft<i class="pdf">PDF</i></div><div class="bar2"><i></i></div><div class="sub">Saving to <b>Den PC › Downloads</b></div></div><div class="sub">Recent on Den PC</div><div class="hogs"><div><span>Q3 slides.key</span><span>48 MB</span></div><div><span>Invoice 0412.pdf</span><span>180 KB</span></div><div><span>Trip photos.zip</span><span>1.2 GB</span></div></div></div>`;
-/* hero: the foldable (fold.js); every screen is drawn live on canvas by scenes.js, one scene per step */
+/* hero: the 3D iPhone Duo; every screen is drawn live on canvas by scenes.js, one scene per step */
 const steps=$$('.tstep'), dots=$$('.tdots i'), d3=$('#d3');
 const SC=window.TriageScenes;
 const mkc=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
@@ -1717,20 +1718,22 @@ let RES_O = 1.4; const RES_I = (devicePixelRatio||1) > 1 ? 1.3 : 1;
 const hOut=mkc(774*RES_O,1125*RES_O), hIn=mkc(1600*RES_I,1125*RES_I), oX=hOut.getContext('2d'), iX=hIn.getContext('2d');
 const iPrev=mkc(1600*RES_I,1125*RES_I), pX=iPrev.getContext('2d');
 const SCENE={a:SC.outerPulse,b:SC.innerSpace,c:SC.innerTouch,d:SC.innerFiles};
-let stepK='a', stepT0=performance.now(), pulseT0=performance.now(), openTgt=0, lastPaint=0;
+let stepK='a', stepT0=performance.now(), pulseT0=performance.now(), duo3=null, openTgt=0, lastPaint=0;
 let fadeFrom=null, fadeT0=0, lastInner={k:'b',t:0,loop:0};
 const FADE=.55;
 const drawInner = (ctx, k, t) => { ctx.setTransform(RES_I,0,0,RES_I,0,0); SCENE[k](ctx,1600,1125,t); };
 /* closed: only the outer screen changes, so it's redrawn every frame (smooth pulse line);
    open: only the inner screen changes, at a lighter rate */
-let lastOuter=0;
+let lastOuter=0, ovOn=false;
+const ovO=document.createElement('div'); ovO.className='d3ov o'; ovO.innerHTML='<i class="cam"></i>'; const ovC=mkc(774*RES_O,1125*RES_O); ovC.style.cssText='width:100%;height:100%;display:block'; ovO.appendChild(ovC); const ovX=ovC.getContext('2d');
 const paintHero = now => {
   const closed = openTgt < .02 && stepK==='a';
   const t=(now-stepT0)/1000;
   if(closed){
     if(!paintHero.innerReady){ drawInner(iX,'b',0); paintHero.innerReady=1 }
     // while the live overlay covers the glass, the 3D screen underneath is left alone
-    if(now-lastOuter<33) return false; lastOuter=now;
+    if(ovOn) return paintHero.innerReady===1 ? (paintHero.innerReady=2, 'inner') : false;
+    if(now-lastOuter<100) return false; lastOuter=now;
     drawPulse(oX, now);
     return paintHero.innerReady===1 ? (paintHero.innerReady=2, true) : 'outer';
   }
@@ -1799,6 +1802,20 @@ const switcher = (from, to, u) => {
 };
 /* unfolding, the way the Duo does it: the small screen's picture sits where it was, on the big screen's right half,
    and a window opens in its middle and grows, so you look through the small screen into the big one */
+const seeThrough = (ctx, inner, outer, o) => {
+  if(RM || o<=.015 || o>=.82) return;
+  const q=ease(seg(o,.015,.82)), W=inner.width, H=inner.height, x0=W/2, w=W/2, cx=x0+w/2, cy=H*.5;
+  const r=q*Math.hypot(w,H)*.62, sc=1+q*.12;
+  ctx.save(); ctx.setTransform(1,0,0,1,0,0);
+  // stay on the right half (where the small screen sits), and cut the growing window out of it
+  ctx.beginPath(); ctx.rect(x0,0,w,H); ctx.clip();
+  ctx.beginPath(); ctx.rect(x0,0,w,H); ctx.arc(cx,cy,Math.max(.1,r),0,Math.PI*2); ctx.clip('evenodd');
+  ctx.globalAlpha=1-q*.35; ctx.drawImage(outer, cx-w*sc/2, cy-H*sc/2, w*sc, H*sc); ctx.restore();
+  // a soft glowing rim on the window's edge
+  if(r>2){ ctx.save(); ctx.setTransform(1,0,0,1,0,0); ctx.beginPath(); ctx.rect(x0,0,w,H); ctx.clip();
+    ctx.strokeStyle=`rgba(191,255,226,${(.5*(1-q)).toFixed(3)})`; ctx.lineWidth=W*.004; ctx.shadowColor='#3DDC97'; ctx.shadowBlur=W*.02;
+    ctx.beginPath(); ctx.arc(cx,cy,r,0,Math.PI*2); ctx.stroke(); ctx.restore() }
+};
 /* the cover screen turns to glass as the phone opens: it fades to show the big screen underneath, with a sheen sweeping across */
 const glassOuter = (ctx, outer, inner, g) => {
   if(RM || g<=.005) return;
@@ -1822,18 +1839,75 @@ const pulseClock = now => { const s=(now-pulseT0)/1000;
 const histBpm = s => { let lo=0, hi=bpmHist.length-1; if(s<=bpmHist[0][0]) return bpmHist[0][1];
   while(lo<hi){ const m=(lo+hi+1)>>1; if(bpmHist[m][0]<=s) lo=m; else hi=m-1 } return bpmHist[lo][1] };
 const drawPulse = (ctx, now) => { ctx.setTransform(RES_O,0,0,RES_O,0,0); SC.outerPulse(ctx,774,1125, pulseClock(now), {story:pulseStory, bpm:histBpm}) };
+const quadT = (el, w, h, q) => {
+  const [x0,y0]=q[0],[x1,y1]=q[1],[x2,y2]=q[2],[x3,y3]=q[3];
+  const dx1=x1-x2, dx2=x3-x2, dx3=x0-x1+x2-x3, dy1=y1-y2, dy2=y3-y2, dy3=y0-y1+y2-y3;
+  let g=0,hh=0; const den=dx1*dy2-dx2*dy1;
+  if(Math.abs(dx3)>1e-6||Math.abs(dy3)>1e-6){ g=(dx3*dy2-dx2*dy3)/den; hh=(dx1*dy3-dx3*dy1)/den }
+  const a=x1-x0+g*x1, b=x3-x0+hh*x3, c=x0, d=y1-y0+g*y1, e=y3-y0+hh*y3, f=y0;
+  el.style.transform=`matrix3d(${a/w},${d/w},0,${g/w},${b/h},${e/h},0,${hh/h},0,0,1,0,${c},${f},0,1)`;
+};
+// fit by height: laptop pose stands taller than it is wide, so narrow layouts need this too
+const fitDH = (el, units) => { const r=el.getBoundingClientRect(); if(!r.height) return 0; const ppu=Math.min(r.width/17, r.height/16.5); return 40*units*ppu/r.height };
+const fitD = (el, base, units) => { const r=el.getBoundingClientRect(); if(!r.width) return base; const ppu=Math.min(r.width/17, r.height/16.5); return Math.max(base, 40*units*ppu/r.width) };
+const ppuOf = el => Math.min(el.offsetWidth/17, el.offsetHeight/16.5);
+const bleedK = () => { const a=ppuOf(d3), b=ppuOf($('#d3host')); return a&&b ? b/a : 1 };
+const VIEW = o => ({ openness:o, distance: Math.max(31.5, fitD(d3, 0, lerp(9.6, 17.6, o)))*bleedK(), pitch: lerp(1.53, 1.5, o), yaw: lerp(-.34, 0, o) });
+addEventListener('resize', ()=>{ if(duo3) duo3.set(VIEW(openTgt)) });
+/* a still of the closed Duo stands in until the 3D is ready: same pose and size, with the live outer screen on top,
+   so the hand-off can't be seen. Its geometry was measured from the 3D render; it scales with the camera (px per unit / distance). */
+const STILLS=[{src:'img/duo-still.webp',W:726.73,H:720,D:31.5,q:[[-203.84,-322.1],[202.17,-301.78],[199.32,294.29],[-200.72,325.68]],x:-230.37,y:-337.33,w:442.33,h:677},
+  {src:'img/duo-still-mid.webp',W:430,H:577.75,D:35,q:[[-107.8,-170.34],[107.84,-160.97],[106.48,157.21],[-106.31,172.53]],x:-122.33,y:-178.54,w:235.67,h:359.33},
+  {src:'img/duo-still-far.webp',W:1046.73,H:1000,D:43.75,q:[[-204.09,-322.48],[207.32,-309.46],[205.21,302.99],[-201.86,327.57]],x:-232.7,y:-337.67,w:450.67,h:680}];
+// the camera's distance shapes the perspective, so use the still taken from the nearest distance
+const STILL=(()=>{ const D=VIEW(0).distance; return STILLS.reduce((a,b)=>Math.abs(Math.log(b.D/D))<Math.abs(Math.log(a.D/D))?b:a) })();
+let still=null, ovLoopOn=false;
+const startOv=()=>{ if(ovLoopOn) return; ovLoopOn=true; const ovLoop=now=>{ if(ovOn){ drawPulse(ovX, now) } requestAnimationFrame(ovLoop) }; requestAnimationFrame(ovLoop) };
+const placeStill=()=>{ if(!still) return; const hr=$('#d3host').getBoundingClientRect(), r=d3.getBoundingClientRect(); if(!hr.width) return;
+  const s=(Math.min(hr.width/17,hr.height/16.5)/VIEW(0).distance)/(Math.min(STILL.W/17,STILL.H/16.5)/STILL.D);
+  const cx=hr.left+hr.width/2-r.left, cy=hr.top+hr.height/2-r.top;
+  Object.assign(still.style,{left:cx+STILL.x*s+'px',top:cy+STILL.y*s+'px',width:STILL.w*s+'px',height:STILL.h*s+'px'});
+  quadT(ovO,387,562.5,STILL.q.map(([x,y])=>[cx+x*s,cy+y*s])) };
+const dropStill=()=>{ if(!still) return; const el=still; still=null; const soft=openTgt>.02;
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{ if(soft){ el.style.transition='opacity .25s'; el.style.opacity=0; setTimeout(()=>el.remove(),300) } else el.remove() })) };
+if(scrollY<10 && (()=>{ try{ const c=document.createElement('canvas'); return !!(c.getContext('webgl2')||c.getContext('webgl')) }catch(e){ return false } })()){
+  const im=new Image(); im.className='d3still'; im.alt=''; im.decoding='async'; im.src=STILL.src;
+  im.onload=()=>{ if(duo3||d3.classList.contains('flat2')) return; still=im; d3.appendChild(im); d3.appendChild(ovO); placeStill();
+    ovOn=true; ovO.classList.add('show'); startOv(); addEventListener('resize',placeStill) };
+}
+
 const setStep = k => { if(k===stepK) return; stepK=k; stepT0=performance.now(); dots.forEach((d,i)=>d.classList.toggle('on','abcd'[i]===k)) };
-/* the foldable comes up once the fonts are in; the screens paint on their own clock while it's on screen */
-let fold=null;
+/* no 3D? show the same live screens in a flat frame */
+const flat = () => {
+  still=null; d3.classList.add('flat2'); d3.innerHTML=''; const fo=document.createElement('div'); fo.className='flatphone'; fo.appendChild(hOut); const fi=document.createElement('div'); fi.className='flatopen'; fi.appendChild(hIn); d3.append(fo,fi);
+  const loop=now=>{ paintHero(now); fo.style.display = openTgt>.5?'none':''; fi.style.display = openTgt>.5?'':'none'; requestAnimationFrame(loop) }; requestAnimationFrame(loop);
+};
+/* the 3D phones are heavy to unpack; wait until the page has painted and settled, or the visitor scrolls, so the first heartbeat never stalls */
 const whenSettled = (()=>{ let p=null; return ()=> p || (p=new Promise(res=>{ let done=false; const go=()=>{ if(done) return; done=true; removeEventListener('scroll',go); res() };
   addEventListener('scroll',go,{passive:true,once:true}); const idle=window.requestIdleCallback||((f)=>setTimeout(f,1));
-  setTimeout(()=>idle(go,{timeout:800}), 300) })) })();
-(document.fonts ? document.fonts.ready : Promise.resolve()).then(()=>{
-  fold = Fold(d3, hIn, hOut); fold.set({open:openTgt});
-  let vis=true; new IntersectionObserver(es=>{ vis=es[0].isIntersecting }).observe(d3);
-  paintHero(performance.now()+99); fold.sync();
-  const loop=now=>{ requestAnimationFrame(loop); if(!vis||document.hidden) return; const r=paintHero(now); if(r===true||r==='inner') fold.sync() };
-  requestAnimationFrame(loop);
+  setTimeout(()=>idle(go,{timeout:800}), 500) })) })();
+// start every Duo download the moment the page has loaded, so mounting later is only unpacking
+const DUO_TEX='eLHPUXBUiNIFPvE.jpg WtnoGtLPrKgUvTg.jpg lOidToIFtyVJmEb.jpg KJqLujGRCuLHVMP.png vkcFRmtsVsGOTlu.png DRxasyqSkWckIrI.jpg bRLlvSMXjHGTFMA.avif rfsQSaQvLDpPofO.png OojuzFaMfhmMMQJ.png emyijVNNjxbdMoc.png GCFUBJEXhtlOOwh.png FTaCvSOaoEkwlkh.jpg NIkNdQidncmTXRN.png SBLhpyPpRJBlAtY.jpg osFUZiKUOMQppcQ.jpg dGXJTDPlTkOQabf.jpg dkizPfAaJCeekxv.png FAMtGVpXliwWBrA.jpg FusPnwQfcVrhWbQ.png PlfJwuXpFgcfAdz.jpg ruKXUyAdnObASeD.jpg TvJgPVlZXbHKHmC.png VTnktJhSuvwHttZ.png ZcxyUBDxwrfjkaY.jpg hquGbaWoaoEEZtM.png yBIFDghPQEnweBt.jpg ZsHNiHKcJhErviz.jpg zzFlgBpVdJMInHJ.jpg GSWJxiCgBOzzWvI.jpg QwHxhDOdZRIscbe.jpg SUHpVLjLHwaMAVl.jpg PxuSYzMqDrQVAED.jpg JPjlyCIBrJGaate.jpg TzYVtWJouKRcoEt.jpg'.split(' ');
+const duoMod = new Promise(res=>{ const go=()=>res(import('./duo/duo.js?v=1796412409').then(m=>{ m.prefetchDuo&&m.prefetchDuo(DUO_TEX); return m })); go() });
+(document.fonts ? document.fonts.ready : Promise.resolve()).then(whenSettled).then(()=>{
+  const gl=(()=>{ try{ const c=document.createElement('canvas'); return !!(c.getContext('webgl2')||c.getContext('webgl')) }catch(e){ return false } })();
+  if(!gl){ flat(); return }
+  duoMod.then(async m=>{
+    duo3 = await m.mountDuo($('#d3host'));
+    d3.appendChild(ovO);
+    duo3.onFrame((c, st)=>{
+      if(still) dropStill();
+      const on = !!c.outer && st.openness < .004;
+      if(on){ const r=d3.getBoundingClientRect(); const q=c.outer.map(([x,y])=>[x-r.left,y-r.top]); quadT(ovO,387,562.5,q) }
+      if(on!==ovOn){ ovOn=on; ovO.classList.toggle('show',on); if(!on){ oX.setTransform(1,0,0,1,0,0); oX.drawImage(ovC,0,0) } }
+    });
+    // the overlay draws on its own clock at the display's frame rate, independent of the 3D renderer
+    startOv();
+    paintHero(performance.now()+99); duo3.panels(hIn, hOut);
+    duo3.onPaint(paintHero);
+    duo3.set(VIEW(openTgt));
+    new IntersectionObserver(es=>duo3.active(es[0].isIntersecting)).observe(d3);
+  }).catch(err=>{ console.warn('3D device unavailable', err); flat() });
 });
 const pickStep = () => {
   const vh=SVH(), mob=innerWidth<=860; const line = mob ? vh*.7 : vh*.5;
@@ -1853,7 +1927,7 @@ const pickStep = () => {
   for(let i=1;i<steps.length-1;i++){ const c1=cen(steps[i]), c2=cen(steps[i+1]); const g=(c1-line)/(c1-c2);
     if(g>=0 && g<=1){ scrubT={from:steps[i].dataset.s, to:steps[i+1].dataset.s, u:clamp((g-.22)/.56)}; break } }
   setStep(best ? best.dataset.s : 'a');
-  if(fold) fold.set({open:openTgt});
+  if(duo3) duo3.set(VIEW(openTgt));
 };
 { let pk=false; addEventListener('scroll',()=>{ if(!pk){ pk=true; requestAnimationFrame(()=>{ pk=false; pickStep() }) } },{passive:true}); requestAnimationFrame(pickStep) }
 
@@ -1943,8 +2017,10 @@ let ringDone=false;
 /* scroll-driven clean-up: a finger presses Clear, then the picked items swipe away one by one at the pace of the scroll; scroll back and they return */
 const spaceScroll = (()=>{
   const box=$('#space .space'), btn=$('#clear'), fing=$('#sfinger'), labs=[...$$('#sug label')], toast=$('#toast');
-  const picks=SUG.map((s,i)=>i).filter(i=>SUG[i][3]); const total=picks.reduce((a,i)=>a+SUG[i][2],0);
-  let manual=false, lastF=-1;
+  // the boxes the visitor touches are theirs; the last one ("Your call") the finger ticks on its own unless they've touched it
+  const LAST=SUG.length-1, touched=new Set();
+  $('#sug').addEventListener('change',e=>{ const i=+(e.target.id||'').replace('sg',''); if(!isNaN(i)) touched.add(i) });
+  let manual=false, lastKey='';
   btn.addEventListener('click',()=>{ manual=true; labs.forEach(l=>{ l.style.translate=''; l.style.opacity='' }); fing.style.opacity=0 },true);
   return vh=>{
     if(manual||RM) return;
@@ -1952,20 +2028,25 @@ const spaceScroll = (()=>{
     pin.style.setProperty('--sph', box.offsetHeight+'px');
     // 0 when the box settles in place, 1 when it is about to scroll on; a short rest first so the list reads
     const k=clamp((stick-pr.top)/Math.max(1, pr.height-box.offsetHeight)*1.05 - .02);
-    // the finger finds the button, presses, lets go
-    const br=btn.getBoundingClientRect(), rr=btn.parentElement.getBoundingClientRect();
-    const fa=seg(k,.16,.24)*(1-seg(k,.36,.42)), press=k>.29&&k<.37;
-    fing.style.left=(br.left-rr.left+br.width*.55)+'px'; fing.style.top=(br.top-rr.top+br.height*.55+(1-ease(seg(k,.16,.28)))*40)+'px';
-    fing.style.opacity=fa.toFixed(3); fing.style.setProperty('--fs', press?.8:1); btn.classList.toggle('pressing',press);
-    // then the rows go, each tied to its own stretch of the scroll
-    let gone=0;
-    picks.forEach((i,j)=>{ const t=ease(seg(k,.4+j*.17,.56+j*.17)); const l=labs[i];
+    // the finger ticks the last box, then finds the button, presses, lets go
+    const cb=$('#sg'+LAST), cr=cb.getBoundingClientRect(), br=btn.getBoundingClientRect(), rr=btn.parentElement.getBoundingClientRect();
+    if(!touched.has(LAST) && !cb.disabled) cb.checked = k>.13;
+    const tick=k>.11&&k<.15, press=k>.29&&k<.37;
+    const toBtn=ease(seg(k,.17,.27));
+    const cx=cr.left-rr.left+cr.width*.55, cy=cr.top-rr.top+cr.height*.55, bx=br.left-rr.left+br.width*.55, by=br.top-rr.top+br.height*.55;
+    const fa=seg(k,.03,.09)*(1-seg(k,.36,.42));
+    fing.style.left=lerp(cx,bx,toBtn)+'px'; fing.style.top=(lerp(cy,by,toBtn)+(1-ease(seg(k,.03,.1)))*40)+'px';
+    fing.style.opacity=fa.toFixed(3); fing.style.setProperty('--fs', (tick||press)?.8:1); btn.classList.toggle('pressing',press);
+    // then whatever is ticked goes, each row tied to its own stretch of the scroll
+    const picks=SUG.map((s,i)=>i).filter(i=>$('#sg'+i).checked); const total=picks.reduce((a,i)=>a+SUG[i][2],0);
+    let gone=0; labs.forEach(l=>{ l.style.translate=''; l.style.opacity='' });
+    picks.forEach((i,j)=>{ const t=ease(seg(k,.4+j*.14,.54+j*.14)); const l=labs[i];
       l.style.translate=t>0?`${(t*115).toFixed(1)}% 0`:''; l.style.opacity=t>0?(1-t).toFixed(3):''; gone+=SUG[i][2]*t });
-    const f=gone/total;
-    if(Math.abs(f-lastF)>.001){ lastF=f;
-      if(k>.38){ const v=30.8+gone/1000; $('#free').textContent=v.toFixed(1)+' GB'; drawRing(v); shown=v }
-      btn.textContent = f>=.999 ? 'Cleared' : 'Clear '+fmt(Math.round(total*(1-f)));
-      toast.textContent = f>=.999 ? fmt(total)+' moved to the Recycle Bin. Undo anytime.' : '' }
+    const f=total?gone/total:0, key=f.toFixed(3)+'|'+total;
+    if(key!==lastKey){ lastKey=key;
+      const v=30.8+gone/1000; $('#free').textContent=v.toFixed(1)+' GB'; if(k>.38){ drawRing(v); shown=v }
+      btn.textContent = !total ? 'Nothing picked' : f>=.999 ? 'Cleared' : 'Clear '+fmt(Math.round(total*(1-f)));
+      toast.textContent = total&&f>=.999 ? fmt(total)+' moved to the Recycle Bin. Undo anytime.' : '' }
   };
 })();
 
@@ -2264,17 +2345,37 @@ $('#getbtn').addEventListener('click', e => { e.preventDefault(); flatOn(); $('.
 const caps=$$('.capx'), progI=$$('#prog i'), story=$('#phone'), stage=$('#stage'), dstage=$('#dstage');
 const panA=mkc(1600*RES_I,1125*RES_I), panB=mkc(1600*RES_I,1125*RES_I);
 const sOut=mkc(774*RES_O,1125*RES_O), sIn=mkc(1600*RES_I,1125*RES_I), sOX=sOut.getContext('2d'), sIX=sIn.getContext('2d');
-let sp=0, lastCap=-1, foldS=null, sPaint=0;
+let sp=0, lastCap=-1, duoS=null, sPaint=0;
 const sizeDuo = () => {};
-/* closed, then open onto the Mac, then a quarter turn and half a fold: laptop mode */
-const storyState = p => ({ open: ease(seg(p,.05,.3)), lap: ease(seg(p,.5,.68)) });
+const QUARTER=Math.PI/2; let TILT=-15*Math.PI/180;  // laptop mode leans 15° toward you to show the keyboard and trackpad
+/* keep the whole Duo inside its stage whatever the browser does to the viewport (toolbars sliding in and out, odd screens):
+   measure where its screens land while it lies flat (closed, open, turning; folded screens don't report true corners), carry that into laptop pose, and back the camera off if any corner, plus a bezel margin, would cross the edge */
+let sFit=1, sT=1;
+const turnBump = p => Math.sin(Math.PI*ease(seg(p,.5,.58)));
+const fitStory = c => { const pts=[...(c.inner||[]),...(c.outer||[])]; if(!pts.length) return;
+  const r=dstage.getBoundingClientRect(); if(!r.width) return; const cx=r.left+r.width/2, cy=r.top+r.height/2;
+  const xs=pts.map(p=>p[0]), ys=pts.map(p=>p[1]); const pad=.05*Math.max(Math.max(...xs)-Math.min(...xs), Math.max(...ys)-Math.min(...ys));
+  let need=0; for(const [x,y] of pts) need=Math.max(need,(Math.abs(x-cx)+pad)/(r.width/2),(Math.abs(y-cy)+pad)/(r.height/2));
+  if(!(need>1.005 || need<.88)) return;
+  const b=turnBump(sp), m=sFit+(Math.max(sFit,sT)-sFit)*b, mn=Math.min(2.5,Math.max(1,m*Math.pow(need/.96,.6)));
+  const a=sFit, t=sT;
+  if(sp<.5) sFit=mn;                                  // closed and open: the base fit, carried into laptop pose
+  else if(b>.05) sT=Math.max(sFit, sFit+(mn-sFit)/b); // mid-turn only: extra room for the diagonal, gone once it's upright
+  if((sFit!==a||sT!==t) && duoS) duoS.set(storyState(sp)) };
+const sBleed = () => { const a=ppuOf(dstage), b=ppuOf($('#d3s')); return a&&b ? b/a : 1 };
+const storyState = p => {
+  const open=ease(seg(p,.05,.3)), turn=ease(seg(p,.5,.58)), lap=ease(seg(p,.58,.68));
+  return { openness: lerp(lerp(0,1,open), .5, lap), distance: Math.max(lerp(lerp(33.5,33.5,open), 40, lap) - lerp(0,2.5,ease(seg(p,.74,.8))), fitD(dstage, 0, lerp(lerp(9.6,17.6,open), 13.5, lap)), lap*fitDH(dstage, 19))*sBleed()*(sFit+(Math.max(sFit,sT)-sFit)*turnBump(p)),
+    pitch: lerp(lerp(1.53,1.5,open), 1.32, lap) + TILT*ease(seg(p,.64,.72)), yaw: lerp(-.3,0,open), pose:[0,0,QUARTER*turn], lift: -.4*lap,
+    focus: open<.04 ? 'outer' : 'inner' };
+};
 const storyOT=(p,tc)=> p<.02 ? tc % SC.outerHome.len : Math.min(SC.outerHome.len-.01, 2.6 + seg(p,.02,.06));
 // paint only the screen that is visible and only when its picture changes
 let sKeyO='', sKeyI='';
 const paintStory = now => {
   if(now-sPaint<33) return false; sPaint=now; const p=sp, tc=now/1000;
   let o=false, i=false;
-  if(p<.3){ const ot = storyOT(p, Math.floor(tc*30)/30), gl=ease(seg(p,.05,.2)), k='o'+ot.toFixed(3)+'|'+gl.toFixed(3);
+  if(p<.3){ const ot = storyOT(p, Math.floor(tc*10)/10), gl=ease(seg(p,.05,.2)), k='o'+ot.toFixed(3)+'|'+gl.toFixed(3);
     if(k!==sKeyO){ sKeyO=k; sOX.setTransform(RES_O,0,0,RES_O,0,0); SC.outerHome(sOX,774,1125, ot); glassOuter(sOX, sOut, sIn, gl); o=true } }
   if(p>.03){ let k, f;
     if(p>=.47 && p<.63){
@@ -2296,17 +2397,21 @@ const paintStory = now => {
   return o&&i ? true : o ? 'outer' : i ? 'inner' : false;
 };
 function story_(p){
-  sp=p; if(foldS) foldS.set(storyState(p));
+  sp=p; if(duoS) duoS.set(storyState(p));
   $('#caps').style.opacity = (1-seg(p,.965,1)).toFixed(3);
   const ci = p<.32?0 : p<.56?1 : p<.76?2 : 3;
   if(ci!==lastCap){ lastCap=ci; caps.forEach((c,i)=>c.classList.toggle('on',i===ci)); progI.forEach((x,i)=>x.classList.toggle('on',i<=ci)) }
 }
 new Promise(res=>{ const io=new IntersectionObserver(es=>{ if(es[0].isIntersecting){ io.disconnect(); res() } },{rootMargin:'150% 0px'}); io.observe(dstage) }).then(whenSettled).then(()=>{
-  sKeyO=sKeyI=''; const p0=sp; sp=Math.max(p0,.04); paintStory(performance.now()+99); sp=p0; sKeyO=''; paintStory(performance.now()+199);
-  foldS = Fold($('#d3s'), sIn, sOut); foldS.set(storyState(sp)); foldS.sync();
-  let vis=false; new IntersectionObserver(es=>{ vis=es[0].isIntersecting }).observe(dstage);
-  const loop=now=>{ requestAnimationFrame(loop); if(!vis||document.hidden) return; const r=paintStory(now); if(r===true||r==='inner') foldS.sync() };
-  requestAnimationFrame(loop);
+  duoMod.then(async m=>{
+    duoS = await m.mountDuo($('#d3s'));
+    const sOv=document.createElement('div'); sOv.className='d3ov o'; sOv.innerHTML='<i class="cam"></i>'; const sOC=mkc(774*RES_O,1125*RES_O); sOC.style.cssText='width:100%;height:100%;display:block'; sOv.appendChild(sOC); $('#d3s').appendChild(sOv); const sOVX=sOC.getContext('2d'); let sOn=false, sVis=false;
+    duoS.onFrame((c,st)=>{ if(st.openness<.03||st.openness>.97) fitStory(c); const on=!!c.outer && st.openness<.004; if(on){ const r=$('#d3s').getBoundingClientRect(); quadT(sOv,387,562.5,c.outer.map(([x,y])=>[x-r.left,y-r.top])) } if(on!==sOn){ sOn=on; sOv.classList.toggle('show',on) } });
+    const sLoop=now=>{ if(sOn&&sVis){ sOVX.setTransform(RES_O,0,0,RES_O,0,0); SC.outerHome(sOVX,774,1125, storyOT(sp, now/1000)) } requestAnimationFrame(sLoop) }; requestAnimationFrame(sLoop);
+    new IntersectionObserver(es=>{ sVis=es[0].isIntersecting }).observe(dstage);
+    sKeyO=sKeyI=''; sp=Math.max(sp,.04); paintStory(performance.now()+99); sp=0; sKeyO=''; paintStory(performance.now()+199); duoS.panels(sIn, sOut); duoS.onPaint(paintStory); duoS.set(storyState(sp));
+    const io=new IntersectionObserver(es=>duoS.active(es[0].isIntersecting)); io.observe(dstage); duoS.active(false);
+  }).catch(()=>{ const f=document.createElement('div'); f.className='flatopen'; f.appendChild(sIn); $('#d3s').appendChild(f); const loop=now=>{ paintStory(now); requestAnimationFrame(loop) }; requestAnimationFrame(loop) });
 });
 
 /* reveal */
