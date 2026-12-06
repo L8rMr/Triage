@@ -474,7 +474,7 @@ struct NavButtons: View {
         .buttonStyle(.plain)
         .foregroundStyle(enabled ? Color.primary : Color.secondary.opacity(0.4))
         .disabled(!enabled)
-        .help(help)
+        .iconHelp(help)
     }
 }
 

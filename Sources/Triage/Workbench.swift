@@ -231,7 +231,7 @@ struct WorkbenchRail: View {
             Button { openSettings() } label: {
                 Image(systemName: "gearshape.fill").font(.system(size: 16)).frame(width: 64, height: 44).foregroundStyle(.secondary).contentShape(Rectangle())
             }
-            .buttonStyle(.plain).help("Settings (⌘,)")
+            .buttonStyle(.plain).iconHelp("Settings (⌘,)")
         }
         .padding(.vertical, 12)
         .frame(width: 84.d)
@@ -661,7 +661,7 @@ struct LocationsSidebar: View {
             if let dot { Circle().fill(dot).frame(width: 7, height: 7) }
             if let eject {
                 Button(action: eject) { Image(systemName: "eject.fill").font(.system(size: 10)) }
-                    .buttonStyle(.plain).foregroundStyle(.secondary).help("Eject")
+                    .buttonStyle(.plain).foregroundStyle(.secondary).iconHelp("Eject")
             }
         }
         .padding(.horizontal, 10).frame(height: 32.d)

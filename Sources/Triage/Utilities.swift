@@ -173,7 +173,7 @@ struct UtilitiesView: View {
                         Image(systemName: isPinned ? "star.fill" : "star").foregroundStyle(isPinned ? Color.yellow : Color.secondary)
                     }
                     .buttonStyle(.plain)
-                    .help(isPinned ? "Remove from favorites (sidebar and Home)" : "Add to favorites (sidebar and Home) — or drag the card onto the sidebar")
+                    .iconHelp(isPinned ? "Remove from favorites (sidebar and Home)" : "Add to favorites (sidebar and Home) — or drag the card onto the sidebar")
                 }
                 Text(t.title).font(.ui(size: 14, weight: .semibold))
                 Text(t.blurb).font(.ui(size: 12)).foregroundStyle(.secondary)

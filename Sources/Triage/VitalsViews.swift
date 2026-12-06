@@ -163,7 +163,7 @@ struct AppRow: View {
                     .foregroundStyle(.secondary)
                     .opacity(hover && !app.isSystem ? 1 : 0)
                     .disabled(app.isSystem)
-                    .help("Quit \(app.name)")
+                    .iconHelp("Quit \(app.name)")
                     .frame(width: 18)
             }
             .padding(.horizontal, 14).padding(.vertical, 10)
@@ -452,7 +452,7 @@ struct MenuPanel: View {
                     Image(systemName: "slider.horizontal.3").frame(width: 26, height: 22)
                         .foregroundStyle(customizing ? Theme.accent : .secondary)
                 }
-                .buttonStyle(.borderless).help("Choose what shows in the menu bar")
+                .buttonStyle(.borderless).iconHelp("Choose what shows in the menu bar")
             }
             // Fixed height: the menu bar window re-anchors when its size changes, so every tab gets the same box.
             ScrollView(.vertical, showsIndicators: false) {
@@ -525,7 +525,7 @@ struct MenuPanel: View {
                             .frame(width: 22, height: 22)
                             .background(Color.primary.opacity(0.08), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
                     }
-                    .buttonStyle(.plain).help("Quit \(app.name)")
+                    .buttonStyle(.plain).iconHelp("Quit \(app.name)")
                 }
                 .frame(minHeight: 28)
             }
@@ -576,7 +576,7 @@ struct MenuPanel: View {
             .background(enabled ? Theme.accent.opacity(0.9) : Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
             .foregroundStyle(enabled ? Color.white : Color.secondary)
         }
-        .buttonStyle(.plain).disabled(!enabled).help(help)
+        .buttonStyle(.plain).disabled(!enabled).iconHelp(help)
     }
 
     private func measureCaches() {
@@ -720,7 +720,7 @@ struct MenuPanel: View {
                         .background((micMuted ? Theme.warn : Theme.accent).opacity(0.9), in: RoundedRectangle(cornerRadius: 7, style: .continuous))
                         .foregroundStyle(Color.white)
                 }
-                .buttonStyle(.plain).help(micMuted ? "Unmute the microphone" : "Mute the microphone for every app")
+                .buttonStyle(.plain).iconHelp(micMuted ? "Unmute the microphone" : "Mute the microphone for every app")
                 VStack(alignment: .leading, spacing: 1) {
                     Text(Mic.name).font(.ui(size: 12, weight: .semibold)).lineLimit(1)
                     Text(micMuted ? "Muted for every app" : "On · click to mute it everywhere").font(.ui(size: 10)).foregroundStyle(.secondary)
@@ -762,9 +762,9 @@ struct MenuPanel: View {
     private var footer: some View {
         HStack {
             Button { GlobalSearch.shared.show() } label: { Image(systemName: "magnifyingglass") }
-                .help("Smart Search (⌥Space)")
+                .iconHelp("Smart Search (⌥Space)")
             SettingsLink { Image(systemName: "gearshape") }
-                .help("Settings")
+                .iconHelp("Settings")
             Button("Open Triage") { openMain() }
             Spacer()
             Button("Quit") { NSApp.terminate(nil) }

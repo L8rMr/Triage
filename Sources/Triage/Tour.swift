@@ -197,7 +197,7 @@ struct TourOverlay: View {
                     }
                     Spacer()
                     Button { model.endTour() } label: { Image(systemName: "xmark") }
-                        .buttonStyle(.plain).foregroundStyle(.secondary).help("End tour")
+                        .buttonStyle(.plain).foregroundStyle(.secondary).iconHelp("End tour")
                 }
                 Text(step.body).font(.ui(size: 13)).fixedSize(horizontal: false, vertical: true)
                 if let tip = step.tip {
@@ -358,7 +358,7 @@ struct HelpCenter: View {
                     Text("Take a tour, or find a feature and jump straight to it.").font(.ui(size: 12)).foregroundStyle(.secondary)
                 }
                 Spacer()
-                Button { dismiss() } label: { Image(systemName: "xmark.circle.fill").font(.ui(size: 18)) }
+                Button { dismiss() } label: { Image(systemName: "xmark.circle.fill").font(.ui(size: 18)) }.iconHelp("Close")
                     .buttonStyle(.plain).foregroundStyle(.secondary).keyboardShortcut(.cancelAction)
             }
 
@@ -455,6 +455,6 @@ struct HelpButton: View {
         }
         .buttonStyle(.plain)
         .onHover { hover = $0 }
-        .help("How to use Triage (⌘?)")
+        .iconHelp("How to use Triage (⌘?)")
     }
 }

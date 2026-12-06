@@ -177,7 +177,7 @@ private struct AppearancePage: View {
         Group_(title: "Effects") {
             Row(title: "Theme window frames", hint: "Draw the theme's own title bar and window buttons") { Toggle("", isOn: $store.chromeOn).labelsHidden().toggleStyle(.switch) }
             Row(title: "Phosphor glow", hint: "Soft glow on the CRT theme") { Toggle("", isOn: $store.glowOn).labelsHidden().toggleStyle(.switch) }
-            Row(title: "Reduce motion", hint: "Stops the moving heart line") { Toggle("", isOn: $store.reduceMotion).labelsHidden().toggleStyle(.switch) }
+            Row(title: "Reduce motion", hint: "Follows your system setting. Stops the moving heart line.") { Toggle("", isOn: $store.reduceMotion).labelsHidden().toggleStyle(.switch) }
         }
     }
 }
@@ -571,7 +571,8 @@ private struct AdvancedPage: View {
                     UserDefaults.standard.removeObject(forKey: k)
                 }
                 let s = ThemeStore.shared
-                s.themeID = "apple"; s.accentHex = ""; s.mode = "auto"; s.density = "comfortable"; s.textScale = 1; s.reduceMotion = false; s.chromeOn = true; s.glowOn = true
+                s.themeID = "apple"; s.accentHex = ""; s.mode = "auto"; s.density = "comfortable"; s.textScale = 1; s.chromeOn = true; s.glowOn = true
+                s.followSystemMotion()
             }
         }
     }

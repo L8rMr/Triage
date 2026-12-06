@@ -131,7 +131,7 @@ public sealed class SettingsPage : PageBase
             Row("Text size", $"{Math.Round(Store.Dbl("theme.textScale", 1) * 100)}%", scale)));
         v.Children.Add(Group("Effects",
             Row("Phosphor glow", "Soft glow on the CRT theme", Switch(Store.Bool("theme.glow", true), x => { Store.Set("theme.glow", x); Look.Reload(); })),
-            Row("Reduce motion", "Stops the moving heart line", Switch(Store.Bool("theme.reduceMotion"), x => { Store.Set("theme.reduceMotion", x); Look.Reload(); }))));
+            Row("Reduce motion", "Follows your system setting. Stops the moving heart line.", Switch(Look.ReduceMotion, x => { Store.Set("theme.reduceMotion", x); Look.Reload(); }))));
         return v;
     }
 
@@ -206,7 +206,7 @@ public sealed class SettingsPage : PageBase
         v.Children.Add(Group("Readings",
             Row("While a window is open", $"Every {rate:0.#} seconds", Ui.Segments(new List<(double, string)> { (1, "1 s"), (1.5, "1.5 s"), (3, "3 s"), (5, "5 s") }, rate, x => { Store.Set("heart.rate", x); Render(); })),
             Row("In the background", $"Every {bg:0.#} seconds", Ui.Segments(new List<(double, string)> { (3, "3 s"), (5, "5 s"), (10, "10 s"), (30, "30 s") }, bg, x => { Store.Set("heart.bgrate", x); Render(); })),
-            Row("Still heart line", "Same as Reduce motion in Appearance", Switch(Store.Bool("theme.reduceMotion"), x => { Store.Set("theme.reduceMotion", x); Look.Reload(); }))));
+            Row("Still heart line", "Same as Reduce motion in Appearance", Switch(Look.ReduceMotion, x => { Store.Set("theme.reduceMotion", x); Look.Reload(); }))));
         return v;
     }
 

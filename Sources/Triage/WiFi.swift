@@ -162,7 +162,7 @@ struct WiFiPanel: View {
                     Text("NETWORKS").font(.ui(size: 10, weight: .semibold)).kerning(0.6).foregroundStyle(.secondary)
                     Spacer()
                     if wifi.scanning { ProgressView().controlSize(.mini) }
-                    Button { wifi.scan() } label: { Image(systemName: "arrow.clockwise") }.buttonStyle(.borderless).controlSize(.small)
+                    Button { wifi.scan() } label: { Image(systemName: "arrow.clockwise") }.iconHelp("Scan again").buttonStyle(.borderless).controlSize(.small)
                 }
                 ScrollView {
                     VStack(spacing: 2) {

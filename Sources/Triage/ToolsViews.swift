@@ -250,7 +250,7 @@ struct CleanView: View {
                                 .font(.system(size: 18)).foregroundStyle(pickedIDs.contains(t.id) ? Theme.accent : Color.secondary)
                                 .frame(width: 26)
                         }
-                        .buttonStyle(.plain).help(pickedIDs.contains(t.id) ? "Untick to keep" : "Tick to clear")
+                        .buttonStyle(.plain).iconHelp(pickedIDs.contains(t.id) ? "Untick to keep" : "Tick to clear")
                     }
                     VStack(alignment: .leading, spacing: 2) {
                         HStack(spacing: 6) {
@@ -282,7 +282,7 @@ struct CleanView: View {
                     }
                     if t.id != "trash", case .contents(let u) = t.source {
                         Button { NSWorkspace.shared.activateFileViewerSelecting([u]) } label: { Image(systemName: "arrow.up.forward.square") }
-                            .buttonStyle(.borderless).help("Show in Finder")
+                            .buttonStyle(.borderless).iconHelp("Show in Finder")
                     }
                 }
                 .padding(.horizontal, 14).padding(.vertical, 10)
@@ -343,7 +343,7 @@ struct CleanView: View {
                     Spacer(minLength: 8)
                     Text(Fmt.bytes(p.size)).font(.ui(size: 11)).monospacedDigit().foregroundStyle(.secondary)
                     Button { NSWorkspace.shared.activateFileViewerSelecting([p.url]) } label: { Image(systemName: "arrow.up.forward.square") }
-                        .buttonStyle(.borderless).help("Show in Finder")
+                        .buttonStyle(.borderless).iconHelp("Show in Finder")
                 }
                 .padding(.horizontal, 14).padding(.vertical, 4)
                 .contentShape(Rectangle())
@@ -636,7 +636,7 @@ struct TidyView: View {
                 set: { on in visible.forEach { if on { excluded.remove($0.url) } else { excluded.insert($0.url) } } }))
                 .labelsHidden().toggleStyle(.checkbox)
                 .frame(width: wCheck, alignment: .leading)
-                .help("Tick or untick everything shown")
+                .iconHelp("Tick or untick everything shown")
             ColumnHeader("Name", sortKey: "name", sort: $sort, text: $fName)
             ColumnHeader("Kind", width: wKind, sortKey: "kind", sort: $sort, options: kindOptions, selection: $fKinds)
             ColumnHeader("Size", width: wSize, sortKey: "size", sort: $sort,
