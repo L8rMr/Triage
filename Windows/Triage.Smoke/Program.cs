@@ -176,13 +176,13 @@ async Task<Phone> Connect()
     if (wrong?["ok"]?.GetValue<bool>() != false) { Console.WriteLine("FAIL: a key from another key pair was accepted"); failures++; }
     // a free PC (trial over) refuses Pro requests itself, whatever the phone thinks, and still answers vitals
     License.Shared.TestTrialStart(DateTime.UtcNow.AddDays(-30));
-    foreach (var (n, op, args, wantOk) in new (int, string, JsonObject, bool)[]
+    foreach (var (n, op, freeArgs, wantOk) in new (int, string, JsonObject, bool)[]
     {
         (910, "screenStart", new(), false), (911, "mkdir", new() { ["dir"] = Platform.Home, ["name"] = "triage-smoke-free" }, false),
         (912, "toolPorts", new(), false), (913, "vitals", new(), true), (914, "list", new() { ["path"] = "~" }, true),
     })
     {
-        await p.Call(n, op, args);
+        await p.Call(n, op, freeArgs);
         var rr = await p.ReadReply(n);
         var ok = rr?["ok"]?.GetValue<bool>() == true;
         Console.WriteLine($"free PC, {op}: {(ok ? "ok" : rr?["error"])}");
