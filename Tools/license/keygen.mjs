@@ -14,7 +14,7 @@ import { generate } from "./worker/src/license.js";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "../..");
 export const EMBEDDED = [
-  "Sources/Triage/License.swift",
+  "Sources/Triage/LicenseKey.swift",       // the Mac and iPhone apps
   "Windows/Triage.Core/Core/License.cs",
 ];
 const MARK = /("[A-Za-z0-9+/=]{44}")(;?\s*\/\/ LICENSE_PUBLIC_KEY)/;

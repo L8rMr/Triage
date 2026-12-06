@@ -7,64 +7,10 @@ import AppKit
 //
 // Free: Heart and Checkup (with Quit), the menu bar pulse, Home, Files in a list with Quick Look, safe cleanup.
 // Pro ($39 once, one person on up to 3 computers, every phone): everything else.
-// A key is Ed25519-signed by the Worker (Tools/license) and checked here, offline, against the public key below.
+// A key is Ed25519-signed by the Worker (Tools/license) and checked here, offline, against the public key in LicenseKey.swift.
 // Nothing ever asks a server whether a key is good. The trial start lives in the Keychain, so deleting prefs won't reset it.
 
-struct LicenseInfo: Equatable {
-    let plan: String          // pro, family, appstore, test (a 14-day key from a sandbox purchase), lifetime (Founder's)
-    let computers: Int
-    let people: Int
-    let issued: Date
-    let updatesUntil: Date
-    let id: String            // 8 bytes of a hash of the buyer's email, hex
-    /// Founder's Lifetime only: which of the first 1,000 (the last 2 bytes of the id).
-    var founder: Int? = nil
-
-    /// Founder's Lifetime: every update forever (its updates-until is "never").
-    var lifetime: Bool { plan == "lifetime" }
-    var planName: String { plan == "family" ? "Triage Family" : lifetime ? "Founder's Lifetime · updates forever" : "Triage Pro" }
-    var updatesLine: String {
-        lifetime ? "Updates forever, including future major versions."
-            : "Updates until \(updatesUntil.formatted(date: .long, time: .omitted)). After that Triage keeps working as it is."
-    }
-    var seats: String {
-        plan == "family" ? "\(people) people, up to \(computers) computers, every phone"
-            : "You, on up to \(computers) computers (any mix of Mac and PC), plus all your phones"
-    }
-}
-
-enum LicenseKey {
-    static let publicKey = "jdz3zwb+GNU3/QZyyLTmIVxKplgqu/tNq+F7UjQXWD8=" // LICENSE_PUBLIC_KEY (Tools/license/keygen.mjs --write)
-    private static let alphabet = Array("ABCDEFGHIJKLMNOPQRSTUVWXYZ234567")
-    private static let epoch = Date(timeIntervalSince1970: 1_704_067_200)   // 2024-01-01 UTC
-
-    /// Forgiving: any case, spaces or dashes, with or without "TRIAGE-", and 0/1/8 typed for O/I/B.
-    static func decode(_ text: String, publicKey: String = publicKey) -> LicenseInfo? {
-        var s = String(String.UnicodeScalarView(text.uppercased().unicodeScalars.filter { (65...90).contains($0.value) || (48...57).contains($0.value) }))
-        s = s.replacingOccurrences(of: "0", with: "O").replacingOccurrences(of: "1", with: "I").replacingOccurrences(of: "8", with: "B")
-        if s.count == 134 && s.hasPrefix("TRIAGE") { s.removeFirst(6) }
-        guard s.count == 128, let b = unbase32(s), b.count == 80, b[0] == 1,
-              let raw = Data(base64Encoded: publicKey),
-              let key = try? Curve25519.Signing.PublicKey(rawRepresentation: raw),
-              key.isValidSignature(Data(b[16..<80]), for: Data(b[0..<16])) else { return nil }
-        let day: (Int) -> Date = { epoch.addingTimeInterval(Double(Int(b[$0]) << 8 | Int(b[$0 + 1])) * 86400) }
-        let plan = [1: "pro", 2: "family", 3: "appstore", 4: "test", 5: "lifetime"][Int(b[1])] ?? "pro"
-        return LicenseInfo(plan: plan, computers: Int(b[2]), people: Int(b[3]), issued: day(4),
-                           updatesUntil: plan == "lifetime" ? .distantFuture : day(6),
-                           id: b[8..<16].map { String(format: "%02x", $0) }.joined(),
-                           founder: plan == "lifetime" ? Int(b[14]) << 8 | Int(b[15]) : nil)
-    }
-
-    private static func unbase32(_ s: String) -> [UInt8]? {
-        var out: [UInt8] = [], bits = 0, value = 0
-        for c in s {
-            guard let i = alphabet.firstIndex(of: c) else { return nil }
-            value = (value << 5 | i) & 0xFFFF; bits += 5
-            if bits >= 8 { out.append(UInt8((value >> (bits - 8)) & 0xFF)); bits -= 8 }
-        }
-        return out
-    }
-}
+// LicenseInfo and LicenseKey (the offline check) live in LicenseKey.swift, shared with the iPhone app.
 
 final class License: ObservableObject {
     static let shared = License()
@@ -155,6 +101,41 @@ final class License: ObservableObject {
         info = i
         refresh()
         return nil
+    }
+
+    /// The receipt email's "Unlock Triage" button, by way of triage://license?key=…: the same offline check as a pasted
+    /// key, then a plain answer either way. Never silent: a bad link says why and offers Settings › License.
+    func openLink(_ key: String) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {     // let a cold launch put its window up first
+            NSApp.activate(ignoringOtherApps: true)
+            let same = self.isLicensed && self.info != nil && LicenseKey.decode(key) == self.info
+            let error: String? = LicenseLink.shapeProblem(key) ?? (same ? nil : self.enter(key))
+            let a = NSAlert()
+            if let error {
+                a.alertStyle = .warning
+                a.messageText = "Triage Pro didn't unlock"
+                a.informativeText = error
+                a.addButton(withTitle: "Open Settings › License")
+                a.addButton(withTitle: "Not Now")
+                if a.runModal() == .alertFirstButtonReturn { self.openSettings() }
+                return
+            }
+            guard let i = self.info else { return }
+            if case .updatesEnded = self.state {
+                a.alertStyle = .warning
+                a.messageText = "Key saved: \(i.planName)"
+                a.informativeText = License.endedLine(i)
+                a.addButton(withTitle: "Renew Updates")
+                a.addButton(withTitle: "OK")
+                if a.runModal() == .alertFirstButtonReturn { NSWorkspace.shared.open(License.renewURL) }
+                return
+            }
+            a.messageText = same ? "Triage Pro is already unlocked here" : "Pro unlocked"
+            a.informativeText = [i.planName, i.seats, i.founder.map { "Founder #\($0) of 1,000. Thank you for being early." }, i.updatesLine]
+                .compactMap { $0 }.joined(separator: "\n")
+            a.addButton(withTitle: "OK")
+            a.runModal()
+        }
     }
 
     func remove() {

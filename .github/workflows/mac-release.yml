@@ -48,7 +48,7 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v')
         run: |
           # the committed key was made in a coding session and its private half is gone: run Tools/license/keygen.mjs --write
-          if grep -q '3DUVa1bhGVGQQF6jtG5r0ydItYrN273E7CaUOZurB/s=' Sources/Triage/License.swift Windows/Triage.Core/Core/License.cs; then
+          if grep -q '3DUVa1bhGVGQQF6jtG5r0ydItYrN273E7CaUOZurB/s=' Sources/Triage/LicenseKey.swift Windows/Triage.Core/Core/License.cs; then
             echo "::error::The license public key is still the placeholder. Run node Tools/license/keygen.mjs --write and commit before tagging."; exit 1
           fi
 
