@@ -9,6 +9,8 @@ struct SettingsScreen: View {
     @AppStorage("remote.quality") private var quality = "balanced"
     @AppStorage("remote.sensitivity") private var sensitivity = 1.6
     @AppStorage("remote.mode") private var pointer = "trackpad"
+    @AppStorage("remote.keyboard") private var keyboard = "mac"
+    @AppStorage("connect.details") private var details = false
     @AppStorage("remote.clipAuto") private var clipAuto = true
     @AppStorage("remote.fingers") private var fingers = 3
     @AppStorage("remote.keyClicks") private var keyClicks = true
@@ -25,7 +27,7 @@ struct SettingsScreen: View {
             }
             appearance
             Section {
-                TextField("Name", text: $deviceName, prompt: Text("Alen's iPhone Duo"))
+                TextField("Name", text: $deviceName, prompt: Text(UIDevice.current.model))
                     .textInputAutocapitalization(.words)
                     .submitLabel(.done)
                     .onSubmit { Task { await Links.shared.rename(deviceName) } }
@@ -50,7 +52,7 @@ struct SettingsScreen: View {
             }
         }
         .scrollContentBackground(.hidden)
-        .background(Color.glass900)
+        .themeBackdrop()
         .navigationTitle("Settings")
         .helpTip("How the phone talks to the \(W.mac), how it looks, and how the remote feels. Theme changes reach the widgets too.")
         .overlay(alignment: .bottom) { Toast(text: note) }
@@ -95,17 +97,29 @@ struct SettingsScreen: View {
                     if theme.followsMac { Image(systemName: "checkmark").foregroundStyle(Color.phosphor) }
                 }
             }
+            .accessibilityAddTraits(theme.followsMac ? .isSelected : [])
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 96), spacing: 10)], spacing: 12) {
                 ForEach(Palette.all) { p in
+                    let on = !theme.followsMac && theme.choice == p.id
                     Button { withAnimation { theme.choice = p.id } } label: {
                         VStack(spacing: 6) {
                             Swatch(p: p, big: true)
-                                .overlay(RoundedRectangle(cornerRadius: 12).stroke(!theme.followsMac && theme.choice == p.id ? Color.phosphor : .clear, lineWidth: 3))
+                                .overlay(RoundedRectangle(cornerRadius: 12).stroke(on ? Color.primary : .clear, lineWidth: 3))
+                                .overlay(alignment: .topTrailing) {
+                                    // a checkmark too, not just a colored ring (the ring alone vanishes on some themes)
+                                    if on {
+                                        Image(systemName: "checkmark.circle.fill").font(.body.weight(.bold))
+                                            .symbolRenderingMode(.palette).foregroundStyle(Color.white, Color.black).padding(4)
+                                    }
+                                }
                             Text(p.name).font(.caption.weight(.semibold)).foregroundStyle(.primary)
                             Text(p.era).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
                         }
                     }
                     .buttonStyle(.plain)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("\(p.name) theme, \(p.era)")
+                    .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
                 }
             }
             .padding(.vertical, 6)
@@ -130,7 +144,12 @@ struct SettingsScreen: View {
                 Text("Fastest").tag("fast"); Text("Balanced").tag("balanced"); Text("Sharpest").tag("sharp")
             }
             Picker("Pointer", selection: $pointer) {
-                Text("Trackpad").tag("trackpad"); Text("Touch").tag("touch")
+                Label("Cursor", systemImage: "cursorarrow").tag("trackpad")
+                Label("Finger", systemImage: "hand.point.up.left").tag("touch")
+            }
+            Picker("Keyboard", selection: $keyboard) {
+                Label("\(W.mac) keyboard", systemImage: "keyboard").tag("mac")
+                Label("iPhone keyboard", systemImage: "character.cursor.ibeam").tag("iphone")
             }
             VStack(alignment: .leading) {
                 Text("Trackpad speed")
@@ -162,7 +181,7 @@ struct SettingsScreen: View {
                 .font(.callout)
             }
         } header: { Text("Remote desktop") } footer: {
-            Text("If three-finger swipes zoom the iPhone instead, iOS Zoom is on (Settings › Accessibility › Zoom): turn it off or pick 4 fingers here. Fastest favors smooth motion, Sharpest favors crisp text. On iPhone Duo, half-fold it like a laptop for a screen up top and a keyboard and trackpad below.")
+            Text("Cursor: your finger moves the pointer and a tap clicks where it is. Finger: tap right where you want to click. The trackpad under the screen always works like a trackpad. Both switches are also on the remote screen itself. If three-finger swipes zoom the iPhone instead, iOS Zoom is on (Settings › Accessibility › Zoom): turn it off or pick 4 fingers here. Fastest favors smooth motion, Sharpest favors crisp text. On iPhone Duo, half-fold it like a laptop for a screen up top and a keyboard and trackpad below.")
         }
     }
 
@@ -176,7 +195,10 @@ struct SettingsScreen: View {
         Section {
             LabeledContent("\(W.mac)", value: link.macName)
             LabeledContent("Access", value: link.canEdit ? "Full control" : "View only")
-            LabeledContent("Connected over", value: link.route.isEmpty ? "Wi-Fi" : link.route)
+            // "Internet (QUIC)" and friends only with Details on; otherwise just where it's coming from
+            LabeledContent("Connected over", value: link.route.isEmpty ? "Wi-Fi"
+                           : details || !link.route.hasPrefix("Internet") ? link.route : "Internet")
+            if let away = link.worksAway { ReachVerdict(away: away) }
             Toggle(isOn: Binding(get: { link.vitals?.keepAwake ?? false }, set: { on in
                 Task { try? await link.setKeepAwake(on) }
             })) {
@@ -185,6 +207,7 @@ struct SettingsScreen: View {
                     Text("\(link.macName) never sleeps, so you can always get in. Its screen still turns off.").font(.caption).foregroundStyle(.secondary)
                 }
             }
+            Toggle("Show connection details", isOn: $details)
             Button("Disconnect") { link.disconnect() }
             Button("Forget this \(W.mac)", role: .destructive) { confirmForget = true }
         } header: { Text("Connection") } footer: {
