@@ -207,7 +207,7 @@
   innerSpace.len = 7.2;
 
   /* the Mac's screen as the phone shows it: wallpaper, menu bar, a Finder window, the real Triage window, the Dock */
-  const IMG = {}; ['img/t-vitalos.webp?v=1796333877', 'img/icon.png'].forEach(src => { const im = new Image(); im.src = src; IMG[src] = im; });
+  const IMG = {}; ['img/t-vitalos.webp?v=1796333878', 'img/icon.png'].forEach(src => { const im = new Image(); im.src = src; IMG[src] = im; });
   const ready = im => im && im.complete && im.naturalWidth;
   function macDesk(k, ctx, x, y, w, h, t, { typed = '', field = false, result = 0 } = {}) {
     const u = w / 1600; // scale: everything is laid out for a 1600-wide screen
@@ -237,7 +237,7 @@
       k.rr(cx + 10 * u, cy + 50 * u, 50 * u, 18 * u, 4 * u, f[1]); k.tx(f[0], cx + 35 * u, cy + 112 * u, 14 * u, '#e3e4e8', { a: 'center' });
     });
     // the real Triage window
-    const im = IMG['img/t-vitalos.webp?v=1796333877'];
+    const im = IMG['img/t-vitalos.webp?v=1796333878'];
     const tx = x + 520 * u, ty = y + 70 * u, tw = 990 * u, th = tw * 779 / 1320;
     ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.55)'; ctx.shadowBlur = 50 * u; ctx.shadowOffsetY = 18 * u; k.rr(tx, ty, tw, th, 12 * u, '#0b0d10'); ctx.restore();
     if (ready(im)) { ctx.save(); ctx.beginPath(); ctx.roundRect(tx, ty, tw, th, 12 * u); ctx.clip(); ctx.drawImage(im, tx, ty, tw, th);
