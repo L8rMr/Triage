@@ -19,8 +19,9 @@ struct Palette: Identifiable {
 
     static let all: [Palette] = [
         Palette(id: "vitalos", name: "Triage", era: "Clinical dark", scheme: .dark,
-                bg: hex(0x0B0D10), card: hex(0x14191E), stroke: hex(0x1E242C),
-                accent: hex(0x3DDC97), good: hex(0x3DDC97), warn: hex(0xFF7A6B), heat: hex(0xF5B451), glow: true),
+                // Wada No. 340 (Black, Sea Green, Peach Red) with No. 284's Apricot Yellow: same as the Mac
+                bg: hex(0x111314), card: hex(0x181B1C), stroke: hex(0x262B2D),
+                accent: hex(0x00B49B), good: hex(0x00B49B), warn: hex(0xF15A30), heat: hex(0xFFDD00), glow: true),
         Palette(id: "apple", name: "Apple Pro", era: "First-party, today", scheme: nil,
                 bg: Color(.systemGroupedBackground), card: Color(.secondarySystemGroupedBackground), stroke: Color(.separator),
                 accent: .blue, good: .green, warn: .red, heat: .orange, radius: 14),

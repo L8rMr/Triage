@@ -107,7 +107,7 @@ public sealed class SettingsPage : PageBase
             card.Hand(() => { Theme.ID = t.Id; });
             return (UIElement)card;
         })));
-        var accents = new uint[] { 0, 0x3DDC97, 0x0A84FF, 0xBF5AF2, 0xFF375F, 0xFF9F0A, 0xFFD60A, 0x64D2FF, 0x8E8E93 };
+        var accents = new uint[] { 0, 0x00B49B, 0x0A84FF, 0xBF5AF2, 0xFF375F, 0xFF9F0A, 0xFFD60A, 0x64D2FF, 0x8E8E93 };
         var cur = Store.Str("theme.accent");
         var sw = Ui.H(6, accents.Select(a =>
         {
