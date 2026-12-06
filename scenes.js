@@ -1,7 +1,7 @@
 /* Triage screens drawn on canvas, one scene per thing the page describes.
    Each scene paints a full display at a moment t (seconds) of its loop. */
 (function () {
-  const G = '#3DDC97', AMB = '#F5B451', COR = '#FF7A6B', INK = '#F2F4F5', MUT = '#9AA3AB', BG = '#0d1013', CARD = '#151a1f', LINE = '#222a31';
+  const G = '#00b49b', AMB = '#ffdd00', COR = '#f15a30', INK = '#F2F4F5', MUT = '#b6bfc1', BG = '#0d0f10', CARD = '#151a1f', LINE = '#222a31';
   const DISP = '"Barlow Condensed", "Arial Narrow", sans-serif', TXT = '"Barlow", "Helvetica Neue", Arial, sans-serif', MONO = '"IBM Plex Mono", Menlo, monospace';
   const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
   const lerp = (a, b, t) => a + (b - a) * t;
@@ -54,8 +54,8 @@
         k.rr(x1 - 54, y - 22, 44, 22, 6, null, INK, 2); k.rr(x1 - 50, y - 18, 30, 14, 3, INK);
         if (island) k.rr((x0 + x1) / 2 - 120, 22, 240, 62, 31, '#000');
       },
-      icon(x, y, s, color, glyph) { k.rr(x, y, s, s, s * .28, color); if (glyph) k.tx(glyph, x + s / 2, y + s * .68, s * .5, '#0b0d10', { w: 700, a: 'center', f: MONO }); },
-      check(x, y, on) { ctx.beginPath(); ctx.arc(x, y, 17, 0, 7); if (on > 0) { ctx.fillStyle = mix('#222a31', G, on); ctx.fill(); ctx.strokeStyle = '#06140d'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(x - 8, y); ctx.lineTo(x - 2, y + 7); ctx.lineTo(x + 9, y - 7); ctx.globalAlpha = on; ctx.stroke(); ctx.globalAlpha = 1; } else { ctx.strokeStyle = '#4a5560'; ctx.lineWidth = 3; ctx.stroke(); } },
+      icon(x, y, s, color, glyph) { k.rr(x, y, s, s, s * .28, color); if (glyph) k.tx(glyph, x + s / 2, y + s * .68, s * .5, '#111314', { w: 700, a: 'center', f: MONO }); },
+      check(x, y, on) { ctx.beginPath(); ctx.arc(x, y, 17, 0, 7); if (on > 0) { ctx.fillStyle = mix('#222a31', G, on); ctx.fill(); ctx.strokeStyle = '#041311'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(x - 8, y); ctx.lineTo(x - 2, y + 7); ctx.lineTo(x + 9, y - 7); ctx.globalAlpha = on; ctx.stroke(); ctx.globalAlpha = 1; } else { ctx.strokeStyle = '#4a5560'; ctx.lineWidth = 3; ctx.stroke(); } },
       bg(w, h, c = BG) { ctx.fillStyle = c; ctx.fillRect(0, 0, w, h); },
     };
     return k;
@@ -90,7 +90,7 @@
       let y = 724 + i * 128 - (i > 0 ? lift * 128 : 0); let x = 40;
       if (i === 0) { x -= gone * (W + 40); ctx.globalAlpha = 1 - gone; }
       if (i > 0 && i < 3) { ctx.strokeStyle = LINE; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x + 30, y); ctx.lineTo(x + W - 110, y); ctx.stroke(); }
-      k.icon(x + 30, y + 34, 60, r[2], null); k.tx(r[3], x + 60, y + 76, 26, i ? '#cfd6db' : '#0b0d10', { a: 'center' });
+      k.icon(x + 30, y + 34, 60, r[2], null); k.tx(r[3], x + 60, y + 76, 26, i ? '#cfd6db' : '#111314', { a: 'center' });
       k.tx(r[0], x + 112, y + 60, 34, INK, { w: 500 }); k.tx(r[1], x + 112, y + 100, 24, MUT, { f: MONO });
       if (i === 0) { const pr = t > 2.3 && t < 2.55 ? 1 : 0; const pw = 130 * (1 - pr * .1); k.rr(x + W - 210 + (130 - pw) / 2, y + 40, pw, 56, 28, pr ? '#5a2424' : '#3a1d1d'); k.tx('Quit', x + W - 145, y + 78, 28, COR, { w: 700, a: 'center' }); }
       else k.tx(r[1].split(' ')[0], x + W - 120, y + 78, 26, MUT, { f: MONO, a: 'right' });
@@ -122,7 +122,7 @@
     const k = kit(ctx); k.bg(W, H, '#0b0e11'); k.status(70, W - 130, 62, false);
     // more than one computer connected: their live pulses along the top, tap to switch
     const chip = (x, label, bpm, on) => { ctx.font = `${on ? 600 : 500} 24px ${TXT}`; const w = 46 + ctx.measureText(label).width + 52;
-      k.rr(x, 104, w, 50, 25, on ? '#173a2b' : '#1a1f25', on ? '#3ddc97aa' : null, 2);
+      k.rr(x, 104, w, 50, 25, on ? '#173a2b' : '#1a1f25', on ? '#00b49baa' : null, 2);
       k.rr(x + 16, 119, 20, 14, 3, null, on ? INK : MUT, 2.4); k.tx(label, x + 46, 137, 24, on ? INK : '#c9cfd4', { w: on ? 600 : 500 });
       k.tx(String(bpm), x + w - 18, 137, 23, G, { w: 700, f: MONO, a: 'right' }); return w; };
     const beat = Math.round(72 + Math.sin(t * 1.3) * 1.2);
@@ -160,12 +160,12 @@
   function sidebar(k, ctx, t, sel) {
     k.status(56, 760, 62, false);
     k.tx('Triage', 56, 150, 52, INK, { w: 700 });
-    k.rr(48, 186, 704, 72, 36, '#14191e'); k.rr(54, 192, 344, 60, 30, '#0f1f19');
+    k.rr(48, 186, 704, 72, 36, '#181b1c'); k.rr(54, 192, 344, 60, 30, '#0b1f1c');
     k.tx('Den PC', 226, 232, 28, G, { w: 600, a: 'center' }); k.tx('Studio Mac', 574, 232, 28, MUT, { w: 600, a: 'center' });
     k.rr(48, 284, 704, 250, 32, CARD);
     k.tx('72', 84, 410, 120, G, { w: 600, f: DISP }); k.tx('bpm · resting', 210, 404, 26, G, { f: MONO });
     k.ecg(84, 500, 632, 54, t, 72, G);
-    [['Heart', G], ['Free Up Space', AMB], ['Screen', '#8fc7ff'], ['Files', '#c9a2ff']].forEach((r, i) => {
+    [['Heart', G], ['Free Up Space', AMB], ['Screen', '#8fa9cc'], ['Files', '#c9a2ff']].forEach((r, i) => {
       const y = 566 + i * 92; const on = r[0] === sel;
       if (on) k.rr(48, y, 704, 80, 24, '#1b2a24');
       k.icon(76, y + 18, 44, r[1], null); k.tx(r[0], 142, y + 52, 32, on ? G : '#cfd6db', { w: on ? 600 : 500 });
@@ -195,7 +195,7 @@
     });
     const pr = t > 2.55 && t < 2.8;
     k.rr(X, 830, R - X, 96, 28, cleared > .02 ? '#1b2229' : (pr ? '#2fb07a' : G));
-    k.tx(cleared > .02 ? 'Cleared' : 'Clear 18.4 GB', (X + R) / 2, 892, 34, cleared > .02 ? MUT : '#06140d', { w: 700, a: 'center' });
+    k.tx(cleared > .02 ? 'Cleared' : 'Clear 18.4 GB', (X + R) / 2, 892, 34, cleared > .02 ? MUT : '#041311', { w: 700, a: 'center' });
     const fa = seg(t, .5, .7) * (1 - seg(t, 2.9, 3.1));
     const fp = t < 2.0 ? [X + 52, 500 + Math.min(2, Math.floor(seg(t, .6, 2.0) * 3)) * 120] : [lerp(X + 52, (X + R) / 2, ease(seg(t, 2.0, 2.5))), lerp(740, 878, ease(seg(t, 2.0, 2.5)))];
     const tapNow = [0, 1, 2].some(i => t > .9 + i * .45 && t < 1.05 + i * .45) || pr;
@@ -231,7 +231,7 @@
     k.tx('Favorites', fx + 18 * u, fy + 66 * u, 13 * u, '#7d8086', { w: 600 });
     ['Recents', 'Applications', 'Desktop', 'Documents', 'Downloads'].forEach((f, i) => { if (i === 3) k.rr(fx + 8 * u, fy + 76 * u + i * 30 * u, 154 * u, 26 * u, 6 * u, '#3a3b42'); k.tx(f, fx + 22 * u, fy + 94 * u + i * 30 * u, 15 * u, '#e3e4e8'); });
     k.tx('Documents', fx + 196 * u, fy + 30 * u, 17 * u, '#e3e4e8', { w: 700 });
-    [['Budget draft', '#8fc7ff'], ['Q3 slides', AMB], ['Trip photos', '#c9a2ff'], ['Invoice 0412', G], ['Notes', '#cfd6db'], ['Taxes 2026', '#8fc7ff']].forEach((f, i) => {
+    [['Budget draft', '#8fa9cc'], ['Q3 slides', AMB], ['Trip photos', '#c9a2ff'], ['Invoice 0412', G], ['Notes', '#cfd6db'], ['Taxes 2026', '#8fa9cc']].forEach((f, i) => {
       const cx = fx + 230 * u + (i % 3) * 130 * u, cy = fy + 80 * u + Math.floor(i / 3) * 150 * u;
       ctx.fillStyle = '#e9edf2'; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + 52 * u, cy); ctx.lineTo(cx + 70 * u, cy + 18 * u); ctx.lineTo(cx + 70 * u, cy + 86 * u); ctx.lineTo(cx, cy + 86 * u); ctx.closePath(); ctx.fill();
       k.rr(cx + 10 * u, cy + 50 * u, 50 * u, 18 * u, 4 * u, f[1]); k.tx(f[0], cx + 35 * u, cy + 112 * u, 14 * u, '#e3e4e8', { a: 'center' });
@@ -239,14 +239,14 @@
     // the real Triage window
     const im = IMG['img/t-vitalos.webp?v=1796333878'];
     const tx = x + 520 * u, ty = y + 70 * u, tw = 990 * u, th = tw * 779 / 1320;
-    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.55)'; ctx.shadowBlur = 50 * u; ctx.shadowOffsetY = 18 * u; k.rr(tx, ty, tw, th, 12 * u, '#0b0d10'); ctx.restore();
+    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.55)'; ctx.shadowBlur = 50 * u; ctx.shadowOffsetY = 18 * u; k.rr(tx, ty, tw, th, 12 * u, '#111314'); ctx.restore();
     if (ready(im)) { ctx.save(); ctx.beginPath(); ctx.roundRect(tx, ty, tw, th, 12 * u); ctx.clip(); ctx.drawImage(im, tx, ty, tw, th);
       if (field || typed) { // the app's own search field, typed into from the phone
         const sx = tx + tw * .156, sy = ty + th * .045, sw = tw * .5, sh = th * .05;
         k.rr(sx, sy, sw, sh, 8 * u, '#0b0e11', G, 2 * u); k.tx(typed, sx + 16 * u, sy + sh * .68, 18 * u, INK, { f: MONO });
         if (Math.floor(t * 2) % 2 === 0) { ctx.fillStyle = G; ctx.fillRect(sx + 18 * u + ctx.measureText(typed).width, sy + sh * .2, 2 * u, sh * .6); }
       }
-      if (result > 0) { ctx.globalAlpha = result; const rx2 = tx + tw * .156, ry2 = ty + th * .105; k.rr(rx2, ry2, tw * .5, 92 * u, 10 * u, '#14191e', G, 2 * u); k.tx('Free Up Space', rx2 + 18 * u, ry2 + 36 * u, 20 * u, INK, { w: 700 }); k.tx('922 MB comes back on its own · Clear', rx2 + 18 * u, ry2 + 70 * u, 16 * u, G, { f: MONO }); ctx.globalAlpha = 1; }
+      if (result > 0) { ctx.globalAlpha = result; const rx2 = tx + tw * .156, ry2 = ty + th * .105; k.rr(rx2, ry2, tw * .5, 92 * u, 10 * u, '#181b1c', G, 2 * u); k.tx('Free Up Space', rx2 + 18 * u, ry2 + 36 * u, 20 * u, INK, { w: 700 }); k.tx('922 MB comes back on its own · Clear', rx2 + 18 * u, ry2 + 70 * u, 16 * u, G, { f: MONO }); ctx.globalAlpha = 1; }
       ctx.restore(); }
     // Dock
     const n = 10, s = 62 * u, gap = 12 * u, dw = n * s + (n - 1) * gap, dx = x + (w - dw) / 2, dy = y + h - s - 20 * u;
@@ -262,7 +262,7 @@
     const k = kit(ctx); k.bg(W, H, '#0b0e11');
     k.tx('‹ Studio Mac', 40, 64, 28, G, { w: 500 });
     k.tx('● 38 ms · encrypted', 800, 62, 24, MUT, { f: MONO, a: 'center' });
-    k.rr(1180, 26, 260, 54, 27, '#161b21'); k.rr(1184, 30, 124, 46, 23, '#0f1f19'); k.tx('Touch', 1246, 62, 22, G, { w: 600, a: 'center' }); k.tx('Trackpad', 1374, 62, 22, MUT, { w: 600, a: 'center' });
+    k.rr(1180, 26, 260, 54, 27, '#161b21'); k.rr(1184, 30, 124, 46, 23, '#0b1f1c'); k.tx('Touch', 1246, 62, 22, G, { w: 600, a: 'center' }); k.tx('Trackpad', 1374, 62, 22, MUT, { w: 600, a: 'center' });
     k.rr(1470, 28, 96, 50, 12, null, '#2a333c'); k.tx('⌨', 1518, 64, 30, '#cfd6db', { a: 'center' });
     const dx = 0, dy = 100, dw = W, dh = H - 100;
     // pinch: zoom in around the Triage window, then back out
@@ -285,11 +285,11 @@
         r.split('').forEach((c, ci) => {
           const x = x0 + ci * (kw + gap), y = ky + 24 + ri * 82;
           const dn = fresh && c === cur;
-          k.rr(x, y - (dn ? 6 : 0), kw, 68, 12, dn ? G : '#4a5056'); k.tx(c, x + kw / 2, y + 46 - (dn ? 6 : 0), 32, dn ? '#06140d' : INK, { a: 'center', w: dn ? 700 : 500 });
-          if (dn) { k.rr(x - 10, y - 110, kw + 20, 96, 20, G); k.tx(c, x + kw / 2, y - 44, 56, '#06140d', { a: 'center', w: 700 }); }
+          k.rr(x, y - (dn ? 6 : 0), kw, 68, 12, dn ? G : '#4a5056'); k.tx(c, x + kw / 2, y + 46 - (dn ? 6 : 0), 32, dn ? '#041311' : INK, { a: 'center', w: dn ? 700 : 500 });
+          if (dn) { k.rr(x - 10, y - 110, kw + 20, 96, 20, G); k.tx(c, x + kw / 2, y - 44, 56, '#041311', { a: 'center', w: 700 }); }
         });
       });
-      const sp = typed.endsWith(' ') && fresh; k.rr(W / 2 - 360, ky + 24 + 3 * 82, 720, 64, 12, sp ? G : '#4a5056'); k.tx('space', W / 2, ky + 24 + 3 * 82 + 42, 26, sp ? '#06140d' : INK, { a: 'center' });
+      const sp = typed.endsWith(' ') && fresh; k.rr(W / 2 - 360, ky + 24 + 3 * 82, 720, 64, 12, sp ? G : '#4a5056'); k.tx('space', W / 2, ky + 24 + 3 * 82 + 42, 26, sp ? '#041311' : INK, { a: 'center' });
     }
     // touches: tap a row, pinch out and back
     const tapA = seg(t, .5, .8) * (1 - seg(t, 1.6, 1.8)), tm = ease(seg(t, .5, 1.1));
@@ -311,7 +311,7 @@
     ctx.save(); ctx.globalAlpha = 1 - phase2;
     k.tx('Files', X, 150, 62, INK, { w: 700 }); k.tx('Den PC › Documents', X, 196, 24, MUT, { f: MONO });
     const conv = seg(t, 2.6, 4.0), done = t > 4.0;
-    const files = [[done ? 'Budget draft.pdf' : 'Budget draft.docx', done ? 'Saved to Den PC › Documents' : (conv > 0 ? 'Converting to PDF…' : '48 KB · Tuesday'), done ? G : '#8fc7ff', done ? 'P' : 'W'], ['Q3 slides.key', '48 MB · Monday', AMB, 'K'], ['Trip photos.zip', '1.2 GB · last week', '#c9a2ff', 'Z'], ['Invoice 0412.pdf', '180 KB · April', G, 'P']];
+    const files = [[done ? 'Budget draft.pdf' : 'Budget draft.docx', done ? 'Saved to Den PC › Documents' : (conv > 0 ? 'Converting to PDF…' : '48 KB · Tuesday'), done ? G : '#8fa9cc', done ? 'P' : 'W'], ['Q3 slides.key', '48 MB · Monday', AMB, 'K'], ['Trip photos.zip', '1.2 GB · last week', '#c9a2ff', 'Z'], ['Invoice 0412.pdf', '180 KB · April', G, 'P']];
     k.rr(X, 230, R - X, 4 * 120, 30, CARD);
     const press = t > .9 && t < 1.6;
     files.forEach((f, i) => {
@@ -335,7 +335,7 @@
     if (phase2 > 0) {
       ctx.save(); ctx.globalAlpha = phase2;
       k.tx('Den PC · screen', X, 140, 28, MUT, { f: MONO });
-      k.rr(X, 170, R - X, 330, 26, '#14191e', '#2a333c');
+      k.rr(X, 170, R - X, 330, 26, '#181b1c', '#2a333c');
       k.tx('AI chat', X + 30, 214, 22, G, { f: MONO });
       k.rr(X + 30, 236, R - X - 60, 110, 18, '#1e2a33'); k.tx('Book the cheapest nonstop to Miami on the 14th.', X + 54, 302, 24, INK);
       k.rr(X + 30, 362, R - X - 60, 116, 18, '#1c160c', '#5a4219'); k.tx('Waiting for you', X + 54, 398, 20, AMB, { f: MONO }); k.tx("Checkout needs your password and card. Over to you.", X + 54, 446, 24, '#f7dcb1');
@@ -345,7 +345,7 @@
       k.rr(X, 616, R - X, 72, 18, '#0a0d10', n > 0 && n < 10 ? G : '#2a333c'); k.tx('•'.repeat(n), X + 28, 664, 36, INK, { f: MONO });
       const paid = t > 8.0, pp = t > 7.7 && t < 8.0;
       k.rr(X, 720, R - X, 92, 24, paid ? '#0f2a20' : (n >= 10 ? (pp ? '#2fb07a' : G) : '#1b2229'));
-      k.tx(paid ? 'Paid. The AI is finishing the booking.' : 'Pay $142', (X + R) / 2, 778, 32, paid ? G : (n >= 10 ? '#06140d' : MUT), { w: 700, a: 'center' });
+      k.tx(paid ? 'Paid. The AI is finishing the booking.' : 'Pay $142', (X + R) / 2, 778, 32, paid ? G : (n >= 10 ? '#041311' : MUT), { w: 700, a: 'center' });
       const fa = seg(t, 5.7, 5.9) * (1 - seg(t, 8.2, 8.4));
       k.finger(t < 7.4 ? X + 200 + (n % 4) * 120 : lerp(X + 600, (X + R) / 2, ease(seg(t, 7.4, 7.7))), t < 7.4 ? 652 : lerp(652, 766, ease(seg(t, 7.4, 7.7))), fa, (t < 7.4 && (t - 6.0) % .14 < .07) || pp ? 1 : 0);
       k.ripple((X + R) / 2, 766, seg(t, 7.8, 8.4));
@@ -424,9 +424,9 @@
             ctx.fillStyle = '#ffffff0a'; ctx.fillRect(x + 6, y + 2 - (hit ? 3 : 0), ww - 12, 1.5);
             if (lab !== ' ') {
               const small = kind === S || kind === F;
-              k.tx(lab, small ? x + 9 : x + ww / 2, small ? y + rh - 10 : y + rh * .62, small ? rh * (ri === 0 ? .34 : .22) : rh * .38, hit ? '#06140d' : (small ? '#9aa3ab' : '#e3e7ea'), { a: small ? 'left' : 'center', w: small ? 500 : 500 });
+              k.tx(lab, small ? x + 9 : x + ww / 2, small ? y + rh - 10 : y + rh * .62, small ? rh * (ri === 0 ? .34 : .22) : rh * .38, hit ? '#041311' : (small ? '#b6bfc1' : '#e3e7ea'), { a: small ? 'left' : 'center', w: small ? 500 : 500 });
             }
-            if (hit && lab.length === 1 && lab !== ' ') { k.rr(x - 10, y - rh * 1.25, ww + 20, rh * 1.1, 16, G); k.tx(lab, x + ww / 2, y - rh * .5, rh * .62, '#06140d', { a: 'center', w: 700 }); }
+            if (hit && lab.length === 1 && lab !== ' ') { k.rr(x - 10, y - rh * 1.25, ww + 20, rh * 1.1, 16, G); k.tx(lab, x + ww / 2, y - rh * .5, rh * .62, '#041311', { a: 'center', w: 700 }); }
           }
           x += ww + gap;
         });

@@ -58,7 +58,7 @@
 .plan li{display:grid;grid-template-columns:16px minmax(0,1fr);gap:10px}
 .plan li::before{content:"";width:9px;height:9px;margin-top:8px;border:2px solid var(--g);border-radius:2px}
 .plan .btn{margin-top:auto;width:100%}
-.plan .ptag{position:absolute;top:-11px;left:20px;background:var(--g);color:#06140d;font:600 12px var(--mono);border-radius:99px;padding:3px 10px;letter-spacing:.02em}
+.plan .ptag{position:absolute;top:-11px;left:20px;background:var(--g);color:#041311;font:600 12px var(--mono);border-radius:99px;padding:3px 10px;letter-spacing:.02em}
 .founding{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px 18px;align-items:center;margin-top:16px;padding:16px 20px;border:1px dashed #6a5530;border-radius:14px;color:var(--mut);font-size:16px}
 .founding b{font:600 28px/1 var(--disp);color:var(--amb)}
 .pfine{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:22px}
@@ -82,8 +82,8 @@
 
 /* who makes this: a name badge on a lanyard, no photo yet */
 .maker{display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:center;max-width:980px}
-.badge{width:200px;border-radius:14px;background:#eef0ea;color:#14191e;padding:0 0 14px;box-shadow:0 30px 50px -30px #000;font-family:var(--text);transform:rotate(-2.5deg);overflow:hidden}
-.badge .bh{background:var(--g);color:#06140d;font:700 13px var(--mono);letter-spacing:.12em;padding:8px 12px;text-align:center}
+.badge{width:200px;border-radius:14px;background:#eef0ea;color:#181b1c;padding:0 0 14px;box-shadow:0 30px 50px -30px #000;font-family:var(--text);transform:rotate(-2.5deg);overflow:hidden}
+.badge .bh{background:var(--g);color:#041311;font:700 13px var(--mono);letter-spacing:.12em;padding:8px 12px;text-align:center}
 .badge .bph{width:96px;height:112px;margin:14px auto 10px;border:1.5px dashed #9aa19a;border-radius:6px;display:grid;place-items:center;text-align:center;font:500 11px/1.3 var(--mono);color:#6d746d;padding:6px}
 .badge .bnm{text-align:center;font:700 24px/1 var(--disp)}
 .badge .brl{text-align:center;font:500 11px var(--mono);color:#59605a;margin-top:6px;letter-spacing:.04em}
