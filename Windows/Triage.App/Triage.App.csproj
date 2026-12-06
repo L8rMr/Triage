@@ -28,6 +28,8 @@
   <ItemGroup>
     <PackageReference Include="PDFsharp" Version="6.1.1" />
     <PackageReference Include="PdfPig" Version="0.1.9" />
+    <!-- the pairing QR on the PC's screen (MIT, no System.Drawing) -->
+    <PackageReference Include="QRCoder" Version="1.6.0" />
     <!-- QUIC for the iPhone link from anywhere: .NET looks for msquic.dll next to the app, and Windows doesn't ship one -->
     <PackageReference Include="Microsoft.Native.Quic.MsQuic.Schannel" Version="2.6.4" GeneratePathProperty="true" />
   </ItemGroup>

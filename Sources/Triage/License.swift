@@ -136,7 +136,6 @@ final class License: ObservableObject {
     static func stamp(_ d: inout [String: Any]) {
         d["pro"] = isUnlocked
         if case .trial(let n) = shared.state, shared.info == nil { d["trialDays"] = n }
-        if var ops = d["ops"] as? [String] { ops.append("license"); d["ops"] = ops }
     }
 
     func openSettings() {

@@ -182,7 +182,7 @@ private struct AppearancePage: View {
         Group_(title: "Effects") {
             Row(title: "Theme window frames", hint: "Draw the theme's own title bar and window buttons") { Toggle("", isOn: $store.chromeOn).labelsHidden().toggleStyle(.switch) }
             Row(title: "Phosphor glow", hint: "Soft glow on the CRT theme") { Toggle("", isOn: $store.glowOn).labelsHidden().toggleStyle(.switch) }
-            Row(title: "Reduce motion", hint: "Stops the moving heart line") { Toggle("", isOn: $store.reduceMotion).labelsHidden().toggleStyle(.switch) }
+            Row(title: "Reduce motion", hint: "Follows your system setting. Stops the moving heart line.") { Toggle("", isOn: $store.reduceMotion).labelsHidden().toggleStyle(.switch) }
         }
     }
 }
@@ -256,8 +256,8 @@ private struct UpdatesGroup: View {
 
     var status: String {
         switch u.state {
-        case .idle: return "Checks GitHub every few hours"
-        case .checking: return "Checking GitHub…"
+        case .idle: return Updater.buildsFromSource ? "Checks GitHub every few hours" : "Checks for new versions every day"
+        case .checking: return Updater.buildsFromSource ? "Checking GitHub…" : "Checking for a new version…"
         case .upToDate: return "Up to date" + (u.lastCheck.map { " · checked \($0.formatted(.relative(presentation: .named)))" } ?? "")
         case .available: return "New version: \(u.latest?.message ?? "")"
         case .building(let s): return s + " Triage reopens by itself when it's done."
@@ -271,11 +271,12 @@ private struct UpdatesGroup: View {
                 switch u.state {
                 case .available: Button("Update now") { u.install() }.buttonStyle(.borderedProminent)
                 case .building, .checking: ProgressView().controlSize(.small)
-                case .failed: HStack { Button("Show log") { NSWorkspace.shared.open(u.log) }; Button("Try again") { Task { await u.check() } } }
+                case .failed: HStack { if Updater.buildsFromSource { Button("Show log") { NSWorkspace.shared.open(u.log) } }; Button("Try again") { Task { await u.check() } } }
                 default: Button("Check now") { Task { await u.check() } }
                 }
             }
-            Row(title: "Update automatically", hint: "Downloads new versions from GitHub, builds them with your Xcode signing, and reopens Triage") {
+            Row(title: "Update automatically", hint: Updater.buildsFromSource ? "Downloads new versions from GitHub, builds them with your Xcode signing, and reopens Triage"
+                                                                            : "Triage checks for new versions and installs them for you") {
                 Toggle("", isOn: Binding(get: { u.automatic }, set: { u.automatic = $0 })).labelsHidden().toggleStyle(.switch)
             }
         }
@@ -329,9 +330,15 @@ private struct HeartPage: View {
 private struct IPhonePage: View {
     @ObservedObject private var remote = RemoteServer.shared
     @ObservedObject private var cloud = CloudPresence.shared
+    @State private var showSetup = false
 
     var body: some View {
         PageHeader(title: "iPhone", subtitle: "Check on this Mac from your iPhone over Wi-Fi: vitals, files, apps. Everything stays on your network, encrypted end to end.")
+        Button { showSetup = true } label: {
+            Label("Get a tap on your phone when Claude Code needs you", systemImage: "iphone.radiowaves.left.and.right")
+        }
+        .buttonStyle(.borderless)
+        .sheet(isPresented: $showSetup) { AISetupSheet().themedPanel() }
         Group_(title: "Remote access") {
             Row(title: "Your iPhone can", hint: remote.mode == .full ? "Quit apps and move files to the Trash. Every action is logged below."
                     : remote.mode == .view ? "Look, but not touch" : "Nothing: Triage isn't listening") {
@@ -343,10 +350,22 @@ private struct IPhonePage: View {
                     Button("Stop") { remote.endDesktop() }
                 }
             }
-            Row(title: "From anywhere", hint: PortMap.tcp.mapped.map { "Ready. Your router forwards \($0.host):\($0.port) to this Mac, so paired iPhones connect from anywhere." }
+            if remote.mode != .off {
+                Row(title: "Reach this Mac from anywhere", hint: remote.reachAnywhere
+                        ? "Paired iPhones connect away from home. Triage asks your router to open ports 52385 and 52386 and keeps this Mac's address in your iCloud."
+                        : "Off: your iPhone connects on this Wi-Fi only. Nothing is opened on your router and nothing goes to iCloud.") {
+                    Toggle("", isOn: $remote.reachAnywhere).labelsHidden().toggleStyle(.switch)
+                }
+            }
+            if remote.pairingBlocked {
+                Row(title: "Pairing is off", hint: "Someone typed too many wrong codes, so new iPhones can't pair. Phones already paired still connect.") {
+                    Button("Turn pairing back on") { remote.resumePairing() }
+                }
+            }
+            if remote.exposed { Row(title: "From anywhere", hint: PortMap.tcp.mapped.map { "Ready. Your router forwards \($0.host):\($0.port) to this Mac, so paired iPhones connect from anywhere." }
                     ?? "Home Wi-Fi only until your router opens a door: turn on UPnP or NAT-PMP in its settings.") {
                 Text(cloud.status).font(.ui(size: 12)).foregroundStyle(.secondary).multilineTextAlignment(.trailing).frame(maxWidth: 360, alignment: .trailing)
-            }
+            } }
             if remote.mode != .off { Row(title: "Stay reachable", hint: "This Mac never goes to sleep while iPhone access is on, so your iPhone can always get in. The screen still turns off. A MacBook with its lid closed sleeps anyway unless it's plugged in with a display attached.") {
                 Toggle("", isOn: Binding(get: { remote.keepAwake }, set: { remote.setKeepAwake($0, by: "This Mac") })).labelsHidden().toggleStyle(.switch)
             } }
@@ -357,6 +376,7 @@ private struct IPhonePage: View {
                 }
             }
         }
+        ReadyForAwayGroup()
         ProGate(Pro.isUnlocked ? nil : "AI alerts") { AIAlertsGroup() }
         Group_(title: "Paired iPhones") {
             if remote.devices.isEmpty {
@@ -373,6 +393,66 @@ private struct IPhonePage: View {
             if remote.log.isEmpty { Row(title: "Nothing yet") { EmptyView() } }
             ForEach(remote.log.prefix(40)) { e in
                 Row(title: e.action, hint: "\(e.device) · \(e.t.formatted(date: .abbreviated, time: .shortened))") { EmptyView() }
+            }
+        }
+    }
+}
+
+// MARK: - Ready for away?
+
+/// Three ticks before you leave home: reachable from outside, Screen Recording, Accessibility. Each red one says why
+/// in one sentence and has a Fix button, because none of them can be fixed from the phone.
+private struct ReadyForAwayGroup: View {
+    @ObservedObject private var remote = RemoteServer.shared
+    @State private var check = AwayCheck.now()
+    private let clock = Timer.publish(every: 2, on: .main, in: .common).autoconnect()
+
+    var body: some View {
+        Group_(title: "Ready for away?") {
+            Row(title: check.ready ? "Works away from home ✓" : "Only works on home Wi-Fi for now",
+                hint: check.ready ? "Your iPhone can reach, see and control this Mac from anywhere." : "Fix the red ones before you leave. They can't be fixed from your phone.") { EmptyView() }
+            tick("Reachable from outside", ok: check.reachable, why: check.reachWhy) {
+                if remote.mode == .off {
+                    Button("Turn on") { remote.mode = .view; refresh() }
+                } else if AwayCheck.anywhereSetting != false {
+                    Button("Check again") {
+                        PortMap.udp.stop(); PortMap.tcp.stop()
+                        CloudPresence.shared.openDoors()
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 3) { refresh() }
+                    }
+                }
+            }
+            if !check.screen || !check.control {
+                Row(title: "Let your iPhone see and control this Mac", hint: "Needs Screen Recording and Accessibility. You can't grant these from your phone later.") {
+                    Button("Allow both") { Task { await Permissions.shared.askRemoteControl(); refresh() } }.buttonStyle(.borderedProminent)
+                }
+            }
+            tick("Screen Recording", ok: check.screen, why: "Without it your iPhone sees a blank screen.") {
+                Button("Fix") { fix(.screen, asked: "perm.screen.asked") }
+            }
+            tick("Accessibility", ok: check.control, why: "Without it your iPhone can watch but can't click or type.") {
+                Button("Fix") { fix(.accessibility, asked: "perm.ax.asked") }
+            }
+        }
+        .onReceive(clock) { _ in refresh() }
+    }
+
+    private func refresh() { check = AwayCheck.now() }
+
+    /// Asks the first time; after that macOS won't ask again, so open the right pane in System Settings.
+    private func fix(_ p: Perm, asked: String) {
+        if UserDefaults.standard.bool(forKey: asked) { NSWorkspace.shared.open(p.settingsURL) }
+        else { Task { await Permissions.shared.ask(p); refresh() } }
+    }
+
+    private func tick<Fix: View>(_ title: String, ok: Bool, why: String, @ViewBuilder fix: () -> Fix) -> some View {
+        let button = fix()
+        return Row(title: title, hint: ok ? nil : why) {
+            HStack(spacing: 10) {
+                if !ok { button }
+                Image(systemName: ok ? "checkmark.circle.fill" : "xmark.circle.fill")
+                    .font(.system(size: 16)).foregroundStyle(ok ? Theme.good : Theme.heat)
+                    .accessibilityLabel(ok ? "Ready" : "Not ready")
             }
         }
     }
@@ -403,6 +483,9 @@ private struct AIAlertsGroup: View {
             Row(title: "Try it", hint: ai.last ?? (remote.mode == .off ? "Turn on iPhone access above first, so tapping the alert can open this Mac's screen." : "Sends a test alert to your iPhone.")) {
                 Button("Send a test") { ai.sendTest() }
             }
+            // The test always goes out; real pings follow the away rule. Say so right here.
+            Row(title: AIPrefs.awayRule + (AIPrefs.awayMinutes == 0 ? "" : " Change this under Automatic pings."),
+                hint: CloudPresence.shared.canAlert ? nil : "To get alerts with the phone app closed, sign both into the same Apple Account.") { EmptyView() }
         }
     }
 }
@@ -478,7 +561,7 @@ private struct ConnectAIRows: View {
             }
         }
         ForEach(c.tools) { t in
-            Row(title: t.name, hint: ([t.hint, AIPrefs.last(t.name).map { "Last alert: \($0)." }, t.id == "codex" ? c.codexNote : nil]
+            Row(title: t.name, hint: ([t.hint, t.id == "codex" ? c.codexNote : nil]
                     .compactMap { $0 }.joined(separator: " ")) + (tick > 0 ? "" : "")) {
                 if t.file == nil {
                     EmptyView()
@@ -490,6 +573,13 @@ private struct ConnectAIRows: View {
                 } else {
                     Button("Connect") { said = c.connect(t) ? "Connected \(t.name)." : "Couldn't write to \(t.name)'s instructions; copy the line below instead." }
                 }
+            }
+        }
+        // a visible status line per tool: "Last ping from Claude Code: skipped — you were at the Mac (12:41)"
+        ForEach(c.tools.filter { AIPrefs.last($0.name) != nil }) { t in
+            let line = AIPrefs.lastLine(t.name) ?? ""
+            Row(title: line + (tick > 0 ? "" : "")) {
+                Circle().fill(line.contains("skipped") || line.contains("not sent") ? Theme.heat : Theme.good).frame(width: 8, height: 8)
             }
         }
         if let said { Row(title: said) { EmptyView() } }
@@ -525,11 +615,17 @@ private struct CommandRow: View {
 
 private struct FilesPage: View {
     @AppStorage("files.hidden") private var hidden = false
+    @AppStorage("clean.autoEmpty") private var autoEmpty = false
     var body: some View {
         PageHeader(title: "Files", subtitle: "How the file manager starts out.")
         Group_(title: "Browsing") {
             Row(title: "Show hidden files", hint: "Files that start with a dot. ⇧⌘. switches it in any window") {
                 Toggle("", isOn: $hidden).labelsHidden().toggleStyle(.switch)
+            }
+        }
+        Group_(title: "Free Up Space") {
+            Row(title: "Auto-empty Triage's clears after 7 days", hint: "Clears go to the Trash so you can undo them, and your disk gets the space back when they're emptied. With this on, Triage empties just its own clears a week later. The rest of your Trash is left alone.") {
+                Toggle("", isOn: $autoEmpty).labelsHidden().toggleStyle(.switch)
             }
         }
     }
@@ -561,7 +657,9 @@ private struct AdvancedPage: View {
         PageHeader(title: "Advanced", subtitle: "For tinkerers.")
         Group_(title: "Performance") {
             Row(title: "Triage right now", hint: "Its own memory use, the same number Activity Monitor shows") { Text(usage).font(.ui(size: 12, design: .monospaced)) }
-            Row(title: "Usage log", hint: "Writes Triage's CPU and memory to TestFiles/perf.log once a minute") { Toggle("", isOn: $perfLog).labelsHidden().toggleStyle(.switch) }
+            if !Updater.isRelease {   // a developer tool: release builds never show it
+                Row(title: "Usage log", hint: "Writes Triage's CPU and memory to TestFiles/perf.log once a minute") { Toggle("", isOn: $perfLog).labelsHidden().toggleStyle(.switch) }
+            }
         }
         Group_(title: "Reset") {
             Row(title: "Reset all settings", hint: "Theme, menu bar and panel choices. Files, servers and your signature stay.") {
@@ -576,7 +674,8 @@ private struct AdvancedPage: View {
                     UserDefaults.standard.removeObject(forKey: k)
                 }
                 let s = ThemeStore.shared
-                s.themeID = "apple"; s.accentHex = ""; s.mode = "auto"; s.density = "comfortable"; s.textScale = 1; s.reduceMotion = false; s.chromeOn = true; s.glowOn = true
+                s.themeID = "apple"; s.accentHex = ""; s.mode = "auto"; s.density = "comfortable"; s.textScale = 1; s.chromeOn = true; s.glowOn = true
+                s.followSystemMotion()
             }
         }
     }

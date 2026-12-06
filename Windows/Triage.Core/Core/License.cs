@@ -120,7 +120,6 @@ public sealed class License
     {
         d["pro"] = IsUnlocked;
         if (Shared.State == Kind.Trial) d["trialDays"] = Shared.DaysLeft;
-        if (d.TryGetValue("ops", out var ops) && ops is List<string> l && !l.Contains("license")) l.Add("license");
     }
 
     /// The `license` op: the phone hands over a key it was given (or bought), or just asks how things stand.

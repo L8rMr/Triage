@@ -90,6 +90,7 @@ public sealed class TriageApplication : Application
         RemoteServer.Shared.Start();
         AiAlerts.Shared.Start();      // `triage notify …` from AI agents → the iPhone
         if (ShotsDir == null) NetworkRepair.Start();   // keeps Windows' firewall from locking the iPhone out, no clicks
+        if (ShotsDir == null) RecycleKeeper.Start();   // empties Triage's own clears from the Recycle Bin when they're due
         AutoInstallCommand();
         _ = Task.Run(() => { Triage.Remote.AiConnect.Exe = Environment.ProcessPath ?? Triage.Remote.AiConnect.Exe; Triage.Remote.AiConnect.Upgrade(); });
         var ask = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(8) };
@@ -342,7 +343,7 @@ public sealed class Tray : IDisposable
     public void Dispose() { timer.Stop(); icon.Visible = false; icon.Dispose(); }
 }
 
-/// The code an iPhone shows to pair, big and readable, on top of everything.
+/// A phone wants to pair: Allow first, then the QR (and the code, as a fallback) big and readable, on top of everything.
 public sealed class PairingWindow : Window
 {
     public PairingWindow(PairingRequest p)
@@ -352,18 +353,58 @@ public sealed class PairingWindow : Window
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
         Topmost = true; ResizeMode = ResizeMode.NoResize;
         Background = Look.Bg;
-        var code = string.Join("  ", p.Code.Chunk(3).Select(c => new string(c)));
-        Content = new System.Windows.Controls.Border
+        var head = Ui.T($"“{p.Device}” wants to connect", 17, FontWeights.Bold).Also(t => t.HorizontalAlignment = HorizontalAlignment.Center);
+        UIElement body;
+        if (!p.Allowed)
         {
-            Padding = new Thickness(26),
-            Child = Ui.V(12,
+            body = Ui.V(12,
                 Ui.Icon("iphone", 34, Look.Accent),
-                Ui.T($"“{p.Device}” wants to connect", 17, FontWeights.Bold).Also(t => t.HorizontalAlignment = HorizontalAlignment.Center),
-                Ui.T("Type this code on your iPhone:", 13, color: Look.Secondary).Also(t => t.HorizontalAlignment = HorizontalAlignment.Center),
-                Ui.T(code, 40, FontWeights.Bold, Look.Accent, mono: true).Also(t => t.HorizontalAlignment = HorizontalAlignment.Center),
-                Ui.T("Only pair phones you own. You can remove it any time in Settings › iPhone.", 11, color: Look.Tertiary, wrap: true).Also(t => t.TextAlignment = TextAlignment.Center),
-                Ui.Btn("Cancel", () => { RemoteServer.Shared.CancelPairing(); Close(); }).Also(b => b.HorizontalAlignment = HorizontalAlignment.Center)),
-        };
+                head,
+                Ui.T("Only allow a phone you're holding right now. The code shows after you click Allow.", 13, color: Look.Secondary, wrap: true).Also(t => t.TextAlignment = TextAlignment.Center),
+                Ui.H(10,
+                    Ui.Btn("Not now", () => { RemoteServer.Shared.CancelPairing(); Close(); }),
+                    Ui.Btn("Allow", () => RemoteServer.Shared.AllowPairing(), primary: true)).Also(h => h.HorizontalAlignment = HorizontalAlignment.Center));
+        }
+        else
+        {
+            var code = string.Join("  ", p.Code.Chunk(3).Select(c => new string(c)));
+            var kids = new System.Collections.Generic.List<UIElement> { head };
+            if (Qr(p.Qr) is BitmapSource qr)
+            {
+                var img = new System.Windows.Controls.Image { Source = qr, Width = 176, Height = 176 };
+                RenderOptions.SetBitmapScalingMode(img, BitmapScalingMode.NearestNeighbor);
+                kids.Add(new System.Windows.Controls.Border
+                {
+                    Background = Brushes.White, Padding = new Thickness(10), CornerRadius = new CornerRadius(12),
+                    HorizontalAlignment = HorizontalAlignment.Center, Child = img,
+                });
+            }
+            kids.Add(Ui.T("Scan this with Triage on your iPhone, or type the code:", 13, color: Look.Secondary, wrap: true).Also(t => t.TextAlignment = TextAlignment.Center));
+            kids.Add(Ui.T(code, 36, FontWeights.Bold, Look.Accent, mono: true).Also(t => t.HorizontalAlignment = HorizontalAlignment.Center));
+            kids.Add(Ui.T("Only pair phones you own. You can remove it any time in Settings › iPhone.", 11, color: Look.Tertiary, wrap: true).Also(t => t.TextAlignment = TextAlignment.Center));
+            kids.Add(Ui.Btn("Cancel", () => { RemoteServer.Shared.CancelPairing(); Close(); }).Also(b => b.HorizontalAlignment = HorizontalAlignment.Center));
+            body = Ui.V(12, kids.ToArray());
+        }
+        Content = new System.Windows.Controls.Border { Padding = new Thickness(26), Child = body };
+    }
+
+    /// Black-on-white QR, one pixel per module (shown without smoothing).
+    static BitmapSource? Qr(string text)
+    {
+        try
+        {
+            using var gen = new QRCoder.QRCodeGenerator();
+            using var data = gen.CreateQrCode(text, QRCoder.QRCodeGenerator.ECCLevel.M);
+            var png = new QRCoder.PngByteQRCode(data).GetGraphic(8);
+            var bmp = new BitmapImage();
+            bmp.BeginInit();
+            bmp.CacheOption = BitmapCacheOption.OnLoad;
+            bmp.StreamSource = new MemoryStream(png);
+            bmp.EndInit();
+            bmp.Freeze();
+            return bmp;
+        }
+        catch { return null; }
     }
 }
 

@@ -23,7 +23,12 @@ public static partial class RemoteApi
             }
             case "thumb": return await Task.Run(() => Thumb(a));
             case "fetch": return await Task.Run(() => Fetch(a, s));
-            case "favorites": return new D { ["places"] = Favorites() };
+            case "favorites":
+            {
+                var places = Favorites();
+                if (RemoteServer.Shared.Mode != RemoteMode.Full) places = places.Where(p => Viewable(p["path"]?.ToString() ?? "")).ToList();
+                return new D { ["places"] = places };
+            }
             case "open":
             case "reveal":
             {
@@ -261,27 +266,33 @@ public static partial class RemoteApi
         Directory.Delete(src, true);
     }
 
-    /// Phone → PC, in chunks: first chunk creates the file (uniquely named), later ones append.
+    /// Phone → PC, in chunks: first chunk creates the file (uniquely named) and answers an upload id; later chunks
+    /// send that id and append. Only files this connection created can be appended to, and only ones that exist.
     static D Upload(JsonObject a, Session s)
     {
         var b64 = a.Str("data");
         if (b64 == null) throw new RemoteError("No data");
         var data = Convert.FromBase64String(b64);
-        if (a.Str("target") is string target)
+        var last = a.Bool("last") == true;
+        if (a.Str("upload") != null || a.Str("target") != null)
         {
-            if (!target.StartsWith(Platform.Home + "\\", StringComparison.OrdinalIgnoreCase) && !WritableDir(Path.GetDirectoryName(target) ?? ""))
-                throw new RemoteError("Lost track of that upload");
+            // by id, or (older phones) by the exact path this connection's first chunk created
+            string? id = a.Str("upload") is string u0 && s.Uploads.ContainsKey(u0) ? u0
+                : a.Str("target") is string t ? s.Uploads.FirstOrDefault(x => string.Equals(x.Value, t, StringComparison.OrdinalIgnoreCase)).Key : null;
+            if (id == null || !s.Uploads.TryGetValue(id, out var target) || !File.Exists(target)) throw new RemoteError("Lost track of that upload");
             using (var f = new FileStream(target, FileMode.Append, FileAccess.Write)) f.Write(data);
-            if (a.Bool("last") == true) RemoteServer.Shared.Record(s.DeviceName, $"Sent {Platform.Tilde(target)} from the iPhone");
-            return new D { ["target"] = target };
+            if (last) { s.Uploads.TryRemove(id, out _); RemoteServer.Shared.Record(s.DeviceName, $"Sent {Platform.Tilde(target)} from the iPhone"); }
+            return new D { ["target"] = target, ["upload"] = id };
         }
         var dir = a.Str("dir");
         var n = CleanName(a.Str("name"));
         if (dir == null || n == null || !WritableDir(dir)) throw new RemoteError("Can't save there");
         var u = UniquePath(Path.Combine(dir, n));
         File.WriteAllBytes(u, data);
-        if (a.Bool("last") == true) RemoteServer.Shared.Record(s.DeviceName, $"Sent {Platform.Tilde(u)} from the iPhone");
-        return new D { ["target"] = u };
+        var newID = Guid.NewGuid().ToString("N");
+        if (last) RemoteServer.Shared.Record(s.DeviceName, $"Sent {Platform.Tilde(u)} from the iPhone");
+        else s.Uploads[newID] = u;
+        return new D { ["target"] = u, ["upload"] = newID };
     }
 
     /// PC → phone, 4 MB at a time.

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
@@ -138,6 +139,7 @@ public static class Ui
     public static Button IconBtn(string sf, Action onClick, string? tip = null, double size = 14)
     {
         var b = new Button { Content = Icon(sf, size, Look.Secondary), Cursor = Cursors.Hand, Padding = new Thickness(6), ToolTip = tip };
+        AutomationProperties.SetName(b, tip ?? sf);   // Narrator reads this, not the icon font's private-use glyph
         b.Template = ButtonTemplate(Brushes.Transparent, false);
         b.Click += (_, _) => onClick();
         return b;
@@ -493,7 +495,7 @@ public sealed class PulseLine : FrameworkElement
             for (double y = 0; y < h; y += 24) dc.DrawLine(gp, new Point(0, y), new Point(w, y));
         }
         if (fresh == null) return;
-        var still = Store.Bool("theme.reduceMotion");
+        var still = Look.ReduceMotion;
         var frac = still ? 1 : Math.Clamp((Now - passStart) / Span, 0, 1);
         var head = frac * w;
         var gap = w * 0.06;

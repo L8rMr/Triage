@@ -11,8 +11,14 @@ var home = Path.Combine(Path.GetTempPath(), "triage-smoke-" + Guid.NewGuid().ToS
 Environment.SetEnvironmentVariable("TRIAGE_HOME", home);
 Directory.CreateDirectory(home);
 
-string? code = null;
-RemoteServer.Shared.PairingChanged += p => { if (p != null) code = p.Code; };
+string? code = null, qr = null;
+var autoAllow = true;          // plays the person clicking Allow on the PC's pairing window
+RemoteServer.Shared.PairingChanged += p =>
+{
+    if (p == null) return;
+    if (p.Allowed) { code = p.Code; qr = p.Qr; }
+    else if (autoAllow) _ = Task.Run(async () => { await Task.Delay(50); RemoteServer.Shared.AllowPairing(); });
+};
 Triage.Monitor.Shared.Start();
 RemoteServer.Shared.Start();
 RemoteServer.Shared.Mode = RemoteMode.Full;
@@ -52,10 +58,32 @@ async Task<Phone> Connect()
     for (var i = 0; i < 30 && code == null; i++) await Task.Delay(100);
     if (code == null) { Console.WriteLine("FAIL: no pairing code"); return 1; }
     p.Server(hello!);
+    var allowed = await p.ReadPlain();
+    if (allowed?["t"]?.ToString() != "pairing") { Console.WriteLine($"FAIL: no 'allowed' after Allow ({allowed?.ToJsonString()})"); return 1; }
     secret = await p.Pair(code);
     var ready = await p.ReadSealed();
     Console.WriteLine($"paired: ready={ready?["t"]} {ready?["body"]?["reason"]} ops={(ready?["body"]?["ops"] as JsonArray)?.Count}");
     if (ready?["t"]?.ToString() != "ready") { Console.WriteLine("FAIL: not ready after pairing"); return 1; }
+    p.Close();
+}
+
+// 1b. pair a second phone by scanning the QR (128-bit token + this connection's key fingerprint)
+{
+    code = null; qr = null;
+    var p = await Connect();
+    await p.Hello("SMOKE-PHONE-QR");
+    var hello = await p.ReadPlain();
+    for (var i = 0; i < 30 && qr == null; i++) await Task.Delay(100);
+    p.Server(hello!);
+    await p.ReadPlain();          // "pairing allowed"
+    var q = System.Web.HttpUtility.ParseQueryString(new Uri(qr!).Query);
+    var ok = q["f"] == p.Fingerprint && q["m"] == hello!["macID"]?.ToString();
+    var t = q["t"]!.Replace('-', '+').Replace('_', '/');
+    t = t.PadRight(t.Length + (4 - t.Length % 4) % 4, '=');
+    await p.PairQR(Convert.FromBase64String(t));
+    var ready = await p.ReadSealed();
+    Console.WriteLine($"qr pairing: fingerprint {(ok ? "matches" : "MISMATCH")}, {ready?["t"]}");
+    if (!ok || ready?["t"]?.ToString() != "ready") { Console.WriteLine("FAIL: QR pairing"); failures++; }
     p.Close();
 }
 
@@ -82,6 +110,11 @@ async Task<Phone> Connect()
     var wrong = await p.ReadReply(901);
     Console.WriteLine($"license from phone, foreign key: {wrong?["error"]}");
     if (wrong?["ok"]?.GetValue<bool>() != false) { Console.WriteLine("FAIL: a key from another key pair was accepted"); failures++; }
+    // "Ready for away?" rides along in the hello: four yes/no answers the phone can show
+    var away = ready?["body"]?["away"] as JsonObject;
+    Console.WriteLine($"away: {away?.ToJsonString()}");
+    if (away == null || new[] { "ready", "reachable", "screen", "control" }.Any(k => away[k] is not JsonValue v || !v.TryGetValue<bool>(out _)))
+    { Console.WriteLine("FAIL: hello has no away verdict"); failures++; }
 
     var ops = new (string op, JsonObject args)[]
     {
@@ -91,6 +124,7 @@ async Task<Phone> Connect()
         ("renamePreview", new() { ["paths"] = new JsonArray(Path.Combine(home, "settings.json")), ["pattern"] = "{name}-{n}" }),
         ("toolDiskMap", new() { ["path"] = home }), ("keepAwake", new() { ["on"] = false }), ("displays", new()),
         ("mkdir", new() { ["dir"] = Platform.Home, ["name"] = "triage-smoke-folder" }),
+        ("renameDevice", new() { ["name"] = "Smoke iPhone" }),
     };
     var id = 0;
     foreach (var (op, opArgs) in ops)
@@ -145,23 +179,122 @@ async Task<Phone> Connect()
         if (again?["ok"]?.GetValue<bool>() != false) { Console.WriteLine("FAIL: repeat alert not refused"); failures++; }
     }
     var made = Path.Combine(Platform.Home, "triage-smoke-folder");
-    if (Directory.Exists(made)) Directory.Delete(made);
+    // file rename really renames the file (it used to rename the phone), and the phone's own name is separate
+    var before = Path.Combine(made, "smoke.txt");
+    File.WriteAllText(before, "hello");
+    id++;
+    await p.Call(id, "rename", new() { ["path"] = before, ["name"] = "renamed.txt" });
+    var rn = await p.ReadReply(id);
+    var renamedOk = rn?["ok"]?.GetValue<bool>() == true && File.Exists(Path.Combine(made, "renamed.txt")) && !File.Exists(before);
+    Console.WriteLine($"{(renamedOk ? "ok  " : "FAIL")} file rename on disk: {rn?["error"]}");
+    if (!renamedOk) failures++;
+    id++;
+    await p.Call(id, "rename", new() { ["name"] = "Old-style name" });          // older phones: rename without a path
+    var dn = await p.ReadReply(id);
+    if (dn?["data"]?["name"]?.ToString() != "Old-style name") { Console.WriteLine("FAIL: rename without a path should rename the phone"); failures++; }
+    // uploads: the first chunk answers an id; later chunks name it, never a path
+    id++;
+    await p.Call(id, "upload", new() { ["dir"] = made, ["name"] = "up.bin", ["data"] = Convert.ToBase64String("abc"u8.ToArray()), ["last"] = false });
+    var up1 = await p.ReadReply(id);
+    var uploadID = up1?["data"]?["upload"]?.ToString();
+    id++;
+    await p.Call(id, "upload", new() { ["upload"] = uploadID, ["data"] = Convert.ToBase64String("def"u8.ToArray()), ["last"] = true });
+    var up2 = await p.ReadReply(id);
+    var upFile = Path.Combine(made, "up.bin");
+    var upOk = uploadID != null && up2?["ok"]?.GetValue<bool>() == true && File.Exists(upFile) && File.ReadAllText(upFile) == "abcdef";
+    Console.WriteLine($"{(upOk ? "ok  " : "FAIL")} upload by id: {up2?["error"]}");
+    if (!upOk) failures++;
+    var evil = Path.Combine(Platform.Home, "triage-smoke-evil.txt");
+    foreach (var bad in new JsonObject[] { new() { ["target"] = evil }, new() { ["upload"] = "not-a-real-id" }, new() { ["upload"] = uploadID } })
+    {
+        bad["data"] = Convert.ToBase64String("x"u8.ToArray());
+        id++;
+        await p.Call(id, "upload", bad);
+        var r = await p.ReadReply(id);
+        if (r?["ok"]?.GetValue<bool>() != false || File.Exists(evil)) { Console.WriteLine($"FAIL: upload accepted {bad.ToJsonString()}"); failures++; }
+    }
+    if (File.Exists(evil)) File.Delete(evil);
+    // View only: no AppData, no hidden files, no keeping the PC awake, no clipboard history, no file rename
+    RemoteServer.Shared.Mode = RemoteMode.View;
+    var viewChecks = new (string op, JsonObject args, bool allowed)[]
+    {
+        ("list", new() { ["path"] = "~" }, true),
+        ("list", new() { ["path"] = Path.Combine(Platform.Home, "AppData") }, false),
+        ("fetch", new() { ["path"] = Path.Combine(Platform.Home, "AppData", "Roaming", "x") }, false),
+        ("keepAwake", new() { ["on"] = true }, false),
+        ("clips", new(), false),
+        ("rename", new() { ["path"] = Path.Combine(made, "renamed.txt"), ["name"] = "nope.txt" }, false),
+        ("renameDevice", new() { ["name"] = "Smoke iPhone" }, true),
+    };
+    foreach (var (op, opArgs, allowed) in viewChecks)
+    {
+        id++;
+        await p.Call(id, op, opArgs);
+        var r = await p.ReadReply(id);
+        var ok = r?["ok"]?.GetValue<bool>() == true;
+        Console.WriteLine($"{(ok == allowed ? "ok  " : "FAIL")} view only {op}: {(ok ? "allowed" : r?["error"])}");
+        if (ok != allowed) failures++;
+    }
+    RemoteServer.Shared.Mode = RemoteMode.Full;
+    if (Directory.Exists(made)) Directory.Delete(made, true);
     p.Close();
 }
 
 // 3. a stranger with a wrong code gets refused after three tries
+async Task<string?> Stranger(string id, int tries)
 {
     code = null;
     var p = await Connect();
-    await p.Hello("SMOKE-STRANGER");
+    await p.Hello(id);
     var hello = await p.ReadPlain();
+    if (hello?["t"]?.ToString() == "error") { p.Close(); return hello["error"]?.ToString(); }
     for (var i = 0; i < 30 && code == null; i++) await Task.Delay(100);
     p.Server(hello!);
-    for (var i = 0; i < 3; i++) await p.Pair("000000" == code ? "111111" : "000000", expectSealed: false);
-    var last = await p.ReadPlain();
-    Console.WriteLine($"wrong code: {last?["error"]}");
-    if (last?["error"]?.ToString()?.Contains("three times") != true && last?["error"]?.ToString() != "Wrong code") failures++;
+    await p.ReadPlain();          // "pairing allowed"
+    string? last = null;
+    for (var i = 0; i < tries; i++)
+    {
+        await p.Pair("000000" == code ? "111111" : "000000", expectSealed: false);
+        last = (await p.ReadPlain())?["error"]?.ToString();
+    }
     p.Close();
+    await Task.Delay(300);
+    return last;
+}
+{
+    var last = await Stranger("SMOKE-STRANGER", 3);
+    Console.WriteLine($"wrong code: {last}");
+    if (last?.Contains("three times") != true) failures++;
+}
+
+// 3b. one pairing at a time: a second new phone is turned away while the first is pairing
+{
+    autoAllow = false;
+    var a = await Connect();
+    await a.Hello("SMOKE-PAIRING-A");
+    await a.ReadPlain();
+    var b = await Connect();
+    await b.Hello("SMOKE-PAIRING-B");
+    var no = await b.ReadPlain();
+    Console.WriteLine($"second pairing: {no?["error"]}");
+    if (no?["error"]?.ToString()?.Contains("Another device is pairing") != true) { Console.WriteLine("FAIL: two pairings at once"); failures++; }
+    a.Close(); b.Close();
+    await Task.Delay(500);
+    RemoteServer.Shared.CancelPairing();
+    autoAllow = true;
+}
+
+// 3c. wrong codes add up across connections: five pause pairing, and Settings turns it back on
+{
+    var last = await Stranger("SMOKE-STRANGER-2", 2);      // 3 + 2 = 5
+    Console.WriteLine($"fifth wrong code: {last}");
+    var paused = await Stranger("SMOKE-STRANGER-3", 1);
+    Console.WriteLine($"after five: {paused}");
+    if (last?.Contains("Too many wrong codes") != true || paused?.Contains("paused") != true) { Console.WriteLine("FAIL: pairing lockout"); failures++; }
+    RemoteServer.Shared.ResumePairing();
+    var again = await Stranger("SMOKE-STRANGER-4", 1);
+    Console.WriteLine($"after turning it back on: {again}");
+    if (again != "Wrong code") { Console.WriteLine("FAIL: pairing didn't come back on"); failures++; }
 }
 
 // 4. Windows-only pieces: per-app sampling, H.264 encoder, screen grab
@@ -195,6 +328,37 @@ if (OperatingSystem.IsWindows())
     Console.WriteLine($"displays: {string.Join("; ", ds.Select(d => $"{d.name} {d.r.W}x{d.r.H}"))}");
     Secrets.Set("smoke", new byte[] { 1, 2, 3 });
     Console.WriteLine($"dpapi: {(Secrets.Get("smoke") is { Length: 3 } ? "ok" : "FAIL")}");
+}
+
+// 5. the updater refuses anything it can't vouch for
+{
+    var good = "{\"version\":\"1.2.0\",\"sha\":\"abc1234def\",\"url\":\"https://github.com/L8rMr/Triage/releases/download/v1.2.0/TriageSetup.exe\",\"sha256\":\"" + new string('a', 64) + "\"}";
+    var info = UpdateCheck.Parse(good);
+    void Check(bool ok, string what) { Console.WriteLine($"update: {what} {(ok ? "ok" : "FAIL")}"); if (!ok) failures++; }
+    Check(info != null && info.Version == new Version(1, 2, 0), "reads version.json");
+    Check(info != null && UpdateCheck.IsNewer(info, new Version(1, 1, 9, 0)) && !UpdateCheck.IsNewer(info, new Version(1, 2, 0, 0)), "compares versions");
+    Check(UpdateCheck.Parse(good.Replace("github.com/L8rMr/Triage/releases/download", "example.com/x")) == null, "refuses a download from elsewhere");
+    Check(UpdateCheck.Parse(good.Replace(new string('a', 64), "abc")) == null, "refuses a missing hash");
+    var tmp = Path.Combine(home, "TriageSetup-test.exe");
+    File.WriteAllBytes(tmp, Encoding.UTF8.GetBytes("not an installer"));
+    using (var held = new FileStream(tmp, FileMode.Open, FileAccess.Read, FileShare.Read))
+    {
+        Check(UpdateCheck.Refuse(tmp, held, info!) is string r1 && r1.Contains("didn't match"), "refuses a wrong hash");
+        held.Position = 0;
+        var right = info! with { Sha256 = UpdateCheck.Sha256(held) };
+        if (OperatingSystem.IsWindows())
+            Check(UpdateCheck.Refuse(tmp, held, right) is string r2 && r2.Contains("isn't signed"), "refuses an unsigned file");
+    }
+    if (OperatingSystem.IsWindows())
+    {
+        // a Microsoft-signed system file: trusted by Windows, but not Triage's publisher
+        var sysFile = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "System32", "WindowsPowerShell", "v1.0", "powershell.exe");
+        if (File.Exists(sysFile))
+        {
+            Console.WriteLine($"update: system file signature trusted={UpdateCheck.SignatureTrusted(sysFile)} publisher={UpdateCheck.FromPublisher(sysFile)}");
+            if (UpdateCheck.FromPublisher(sysFile)) { Console.WriteLine("update: accepted a stranger's signature FAIL"); failures++; }
+        }
+    }
 }
 
 Console.WriteLine(failures == 0 ? "SMOKE PASSED" : $"SMOKE FAILED ({failures})");
@@ -259,6 +423,17 @@ sealed class Phone
     {
         serverPub = Convert.FromBase64String(hello["pub"]!.ToString());
         nonce = Convert.FromBase64String(hello["nonce"]!.ToString());
+    }
+
+    public string Fingerprint => Convert.ToHexString(Crypto.Sha256(serverPub)[..8]).ToLowerInvariant();
+
+    public async Task<byte[]> PairQR(byte[] token)
+    {
+        var proof = Crypto.Hmac(token, Transcript("pairqr"));
+        var secret = Crypto.Hkdf(eph.Shared(serverPub), token, "triage-pair-v1");
+        await SendJson(new JsonObject { ["t"] = "pair", ["qr"] = true, ["proof"] = Convert.ToBase64String(proof) });
+        Unlock(secret);
+        return secret;
     }
 
     byte[] Transcript(string label) => Crypto.Cat(Crypto.Utf8(label), eph.PublicRaw, serverPub, nonce);

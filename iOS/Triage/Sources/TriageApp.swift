@@ -41,7 +41,8 @@ private struct Root: View {
         .preferredColorScheme(theme.palette.scheme)
         .tint(theme.palette.accent)
         .fontDesign(theme.palette.mono ? .monospaced : .default)
-        .background(Color.glass900.ignoresSafeArea())
+        .font(Font.themeBody)                     // the theme's typeface, still scaling with the reader's text size
+        .themeBackdrop()
         .onAppear {
             WidgetFeed.shared.start()
             Pro.shared.start()

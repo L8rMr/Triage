@@ -19,6 +19,14 @@ public sealed class CleanPage : PageBase
     string? working;
     string sortKey = "size"; bool asc;
     bool started;
+    /// The last clear that sent your own files to the Recycle Bin, shown as a card until you decide.
+    Result? result;
+
+    sealed class Result
+    {
+        public string? Batch; public List<string> Paths = new(); public long Bytes; public long Deleted;
+        public DateTime? Due; public bool Emptying; public int? Emptied;
+    }
 
     public CleanPage(Shell s) : base(s) { Loaded += (_, _) => { if (!started) { started = true; Refresh(); } }; }
 
@@ -101,8 +109,14 @@ public sealed class CleanPage : PageBase
         Work(() => { foreach (var (p, safe) in chosen) try { Cleaner.Remove(p, safe); } catch { } }, () =>
         {
             working = null; checkedIds = null; partPicks.Clear();
-            Shell.Toast(recycled.Count > 0 ? $"Cleared {Fmt.Bytes(bytes)} · {recycled.Count} file{(recycled.Count == 1 ? "" : "s")} in the Recycle Bin" : $"Cleared {Fmt.Bytes(bytes)}",
-                recycled.Count > 0 ? () => RecycleBin.Restore(recycled) : null);
+            if (recycled.Count > 0)
+            {
+                // caches are gone for good; your own files wait in the Recycle Bin, so the disk doesn't get them back yet
+                var binBytes = list.Where(t => !t.Safe).Sum(Bytes);
+                var batch = RecycleKeeper.Remember(recycled, binBytes);
+                result = new Result { Batch = batch.Id, Paths = recycled, Bytes = binBytes, Deleted = bytes - binBytes, Due = batch.Due };
+            }
+            else Shell.Toast($"Cleared {Fmt.Bytes(bytes)}. It's back on your disk.");
             Refresh();
         });
     }
@@ -124,13 +138,19 @@ public sealed class CleanPage : PageBase
     {
         var s = Vitals.Snap;
         var col = new StackPanel();
-        col.Children.Add(Ui.PageTitle("Free Up Space", "Your own files go to the Recycle Bin first, and every clear has an Undo. Caches are rebuilt by the apps that made them."));
+        col.Children.Add(Ui.PageTitle("Free Up Space", "Caches are deleted (the apps that made them rebuild them). Your own files go to the Recycle Bin first, with Undo; your disk gets that space back when the Recycle Bin is emptied."));
         var allMeasured = measured.Count >= targets.Count;
         var reclaim = targets.Where(t => t.Safe).Sum(t => t.Size);
         var ring = new Grid { Width = 120, Height = 120 };
-        ring.Children.Add(new Ring(s.DiskUsedFraction, Look.C(s.DiskUsedFraction > 0.9 ? Look.Theme.Warn : s.DiskUsedFraction > 0.8 ? Look.Theme.Heat : Look.Theme.Good), 12));
+        // the faded part of the ring is what the Recycle Bin is holding: free once it's emptied
+        var binNow = targets.FirstOrDefault(t => t.Id == "trash" && measured.Contains("trash"))?.Size ?? 0;
+        var ghost = s.DiskTotal > 0 ? Math.Min(s.DiskUsedFraction, (double)binNow / s.DiskTotal) : 0;
+        var ringColor = Look.C(s.DiskUsedFraction > 0.9 ? Look.Theme.Warn : s.DiskUsedFraction > 0.8 ? Look.Theme.Heat : Look.Theme.Good);
+        if (ghost > 0.002) ring.Children.Add(new Ring(s.DiskUsedFraction, Color.FromArgb(90, ringColor.R, ringColor.G, ringColor.B), 12));
+        ring.Children.Add(new Ring(s.DiskUsedFraction - ghost, ringColor, 12));
         ring.Children.Add(Ui.V(0, Ui.T(Fmt.Bytes(s.DiskFree), 16, FontWeights.SemiBold).Also(t => t.HorizontalAlignment = HorizontalAlignment.Center),
-            Ui.T("free", 11, color: Look.Secondary).Also(t => t.HorizontalAlignment = HorizontalAlignment.Center)).Also(v => v.VerticalAlignment = VerticalAlignment.Center));
+            Ui.T(binNow > 0 ? "free now" : "free", 11, color: Look.Secondary).Also(t => t.HorizontalAlignment = HorizontalAlignment.Center)).Also(v => v.VerticalAlignment = VerticalAlignment.Center));
+        if (binNow > 0) ring.ToolTip = $"{Fmt.Bytes(s.DiskFree)} free now · {Fmt.Bytes(s.DiskFree + binNow)} free after emptying the Recycle Bin";
         var yours = PickedTargets.Where(t => !t.Safe).Sum(t => Chosen(t).Count());
         var go = Ui.Btn(working ?? (PickedBytes > 0 ? $"Clear {Fmt.Bytes(PickedBytes)}" + (yours > 0 ? $" · {yours} of your file{(yours == 1 ? "" : "s")}" : "") : "Nothing ticked"), ClearPicked, primary: true);
         go.IsEnabled = PickedBytes > 0 && working == null;
@@ -141,6 +161,8 @@ public sealed class CleanPage : PageBase
             go)), 18);
         summary.Margin = new Thickness(0, 18, 0, 18);
         col.Children.Add(summary);
+        if (result != null) col.Children.Add(ResultCard(result));
+        else if (binNow > 0) col.Children.Add(Ui.T($"{Fmt.Bytes(binNow)} is waiting in the Recycle Bin. The faded part of the ring comes back when it's emptied.", 12, color: Look.Secondary, wrap: true).Also(t => t.Margin = new Thickness(0, 0, 0, 14)));
 
         var cols = new[] { new Col("", 30), new Col("Item", 0, "name"), new Col("", 170), new Col("Size", 90, "size", true), new Col("Items", 64, "count", true), new Col("", 80) };
         col.Children.Add(Table.Header(cols, sortKey, asc, k => { Table.Toggle(ref sortKey, ref asc, k, k != "name"); Render(); }));
@@ -154,6 +176,40 @@ public sealed class CleanPage : PageBase
         col.Children.Add(Ui.Caps($"{targets.Count} suggestions").Also(t => t.Margin = new Thickness(0, 12, 0, 8)));
         foreach (var t in l) col.Children.Add(Row(t, cols));
         return Ui.Scroll(col);
+    }
+
+    /// After a clear: "12 GB is in the Recycle Bin", with Empty now, Keep for 7 days, and Undo.
+    UIElement ResultCard(Result r)
+    {
+        var size = Fmt.Bytes(r.Bytes);
+        var (head, detail) = r.Emptied is int n ? ($"{Fmt.Bytes(r.Bytes)} is back on your disk.", $"Emptied {n} item{(n == 1 ? "" : "s")} this clear moved. Anything else in your Recycle Bin was left alone.")
+            : r.Emptying ? ($"Emptying {size} from the Recycle Bin…", "Only what this clear moved.")
+            : r.Due is DateTime due ? ($"{size} is in the Recycle Bin until {due:MMM d}.", "Triage empties just these then, and Undo works until it does. Change this in Settings › Files.")
+            : ($"{size} is in the Recycle Bin.", "Your disk gets it back when the Recycle Bin is emptied." + (r.Deleted > 0 ? $" The {Fmt.Bytes(r.Deleted)} of caches is already free." : ""));
+        var buttons = Ui.H(8);
+        if (r.Emptied == null && !r.Emptying && r.Due == null)
+        {
+            buttons.Children.Add(Ui.Btn("Empty Recycle Bin now", () =>
+            {
+                r.Emptying = true; Render();
+                var id = r.Batch;
+                Work(() => id != null ? RecycleKeeper.EmptyNow(id) : RecycleBin.Purge(r.Paths), gone => { r.Emptying = false; r.Emptied = gone; Refresh(); });
+            }, primary: true, small: true));
+            if (r.Batch != null) buttons.Children.Add(Ui.Btn("Keep for 7 days, then empty", () => { r.Due = RecycleKeeper.Schedule(r.Batch); Render(); }, small: true));
+        }
+        if (r.Emptied == null && !r.Emptying)
+        {
+            buttons.Children.Add(Ui.T("—", 13, color: Look.Secondary).Also(t => t.VerticalAlignment = VerticalAlignment.Center));
+            buttons.Children.Add(Ui.Btn("Undo", () =>
+            {
+                if (r.Batch != null) RecycleKeeper.Forget(r.Batch);
+                var paths = r.Paths; result = null;
+                Work(() => RecycleBin.Restore(paths), () => { Shell.Toast($"Put {size} back where it was"); Refresh(); });
+            }, small: true));
+        }
+        var body = Ui.V(8, Ui.T(head, 15, FontWeights.SemiBold), Ui.T(detail, 12, color: Look.Secondary, wrap: true).Also(t => t.MaxWidth = 640), buttons);
+        var row = Ui.Row(Ui.H(12, Ui.Icon(r.Emptied != null ? "checkmark.circle" : "trash", 20, Look.Accent), body), Ui.IconBtn("xmark", () => { result = null; Render(); }, "Dismiss", 11));
+        return Ui.Card(row, 16).Also(c => c.Margin = new Thickness(0, 0, 0, 18));
     }
 
     UIElement Row(CleanTarget t, Col[] cols)
@@ -221,4 +277,68 @@ public sealed class CleanPage : PageBase
         card.Child = v;
         return card;
     }
+}
+
+/// What Free Up Space sent to the Recycle Bin, so the space can come back: empty just those now, or 7 days later,
+/// while Undo still works in between. The rest of the Recycle Bin is never touched.
+public static class RecycleKeeper
+{
+    public sealed class Batch
+    {
+        public string Id { get; set; } = Guid.NewGuid().ToString("N");
+        public List<string> Originals { get; set; } = new();
+        public long Bytes { get; set; }
+        public DateTime At { get; set; }
+        public DateTime? Due { get; set; }
+    }
+
+    const string BatchFile = "recycle-batches.json";
+    public const int KeepDays = 7;
+    static readonly object gate = new();
+    static System.Threading.Timer? timer;
+
+    /// Settings › Files: every clear empties itself 7 days later.
+    public static bool AutoEmpty { get => Store.Bool("clean.autoEmpty"); set => Store.Set("clean.autoEmpty", value); }
+
+    static List<Batch> All { get { lock (gate) return Store.Load<List<Batch>>(BatchFile) ?? new(); } }
+    static void Save(List<Batch> l) { lock (gate) Store.Save(BatchFile, l.TakeLast(200).ToList()); }
+
+    public static Batch Remember(List<string> originals, long bytes)
+    {
+        var b = new Batch { Originals = originals, Bytes = bytes, At = DateTime.Now, Due = AutoEmpty ? DateTime.Now.AddDays(KeepDays) : null };
+        var l = All; l.Add(b); Save(l);
+        return b;
+    }
+
+    public static DateTime Schedule(string id)
+    {
+        var due = DateTime.Now.AddDays(KeepDays);
+        var l = All;
+        foreach (var b in l.Where(b => b.Id == id)) b.Due = due;
+        Save(l);
+        return due;
+    }
+
+    public static void Forget(string id) => Save(All.Where(b => b.Id != id).ToList());
+
+    /// Deletes this batch from the Recycle Bin for good; returns how many items went.
+    public static int EmptyNow(string id)
+    {
+        var b = All.FirstOrDefault(x => x.Id == id);
+        Forget(id);
+        return b == null ? 0 : RecycleBin.Purge(b.Originals);
+    }
+
+    /// Empties batches that are due. Runs at start and every hour.
+    public static void Sweep()
+    {
+        var now = DateTime.Now;
+        var l = All;
+        var due = l.Where(b => b.Due is DateTime d && d <= now).ToList();
+        if (due.Count == 0) return;
+        foreach (var b in due) RecycleBin.Purge(b.Originals);
+        Save(l.Where(b => !due.Contains(b)).ToList());
+    }
+
+    public static void Start() => timer = new System.Threading.Timer(_ => { try { Sweep(); } catch { } }, null, TimeSpan.FromSeconds(30), TimeSpan.FromHours(1));
 }

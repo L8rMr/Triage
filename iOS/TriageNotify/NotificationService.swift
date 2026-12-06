@@ -26,6 +26,8 @@ final class NotificationService: UNNotificationServiceExtension {
                 var info = c.userInfo
                 info["empty"] = true          // a clean-up, not a new alert: the app hides it if it's open
                 c.userInfo = info
+                // and with nothing to say, nothing to show or sound (a computer tidying old alerts out of iCloud)
+                c.title = ""; c.subtitle = ""; c.body = ""; c.sound = nil
             }
             finish()
         }

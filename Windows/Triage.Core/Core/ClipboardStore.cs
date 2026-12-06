@@ -23,7 +23,41 @@ public sealed class ClipboardStore
     uint lastSeq;
     public event Action? Changed;
 
-    ClipboardStore() { clips = Store.Load<List<Clip>>("clipboard.json") ?? new(); }
+    ClipboardStore() { clips = Load(); }
+
+    // History is encrypted for this Windows user (DPAPI). Older builds kept clipboard.json in plain text: read it once,
+    // then it's replaced.
+    const string File_ = "clipboard.dat";
+
+    static List<Clip> Load()
+    {
+        try
+        {
+            var p = Store.PathOf(File_);
+            if (File.Exists(p))
+                return System.Text.Json.JsonSerializer.Deserialize<List<Clip>>(Secrets.Unprotect(File.ReadAllBytes(p)), Json.Options) ?? new();
+        }
+        catch { }
+        var old = Store.Load<List<Clip>>("clipboard.json");
+        if (old != null)
+        {
+            Save(old);
+            try { File.Delete(Store.PathOf("clipboard.json")); } catch { }
+        }
+        return old ?? new();
+    }
+
+    static void Save(List<Clip> list)
+    {
+        try
+        {
+            var p = Store.PathOf(File_);
+            var tmp = p + ".tmp";
+            File.WriteAllBytes(tmp, Secrets.Protect(System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(list, Json.Options)));
+            File.Move(tmp, p, true);
+        }
+        catch { }
+    }
 
     public List<Clip> Clips { get { lock (gate) return clips.OrderByDescending(c => c.Pinned).ThenByDescending(c => c.Date).ToList(); } }
 
@@ -46,6 +80,7 @@ public sealed class ClipboardStore
         if (seq == lastSeq) return;
         lastSeq = seq;
         if (Paused) return;
+        if (Platform.ClipboardIsPrivate()) return;          // password managers and apps that mark copies as private
         var text = Platform.ClipboardText();
         if (string.IsNullOrEmpty(text) || text.Length > 200_000) return;
         Add(text, Foreground());
@@ -63,7 +98,7 @@ public sealed class ClipboardStore
                 var unpinned = clips.Where(c => !c.Pinned).OrderByDescending(c => c.Date).Skip(Store.Dbl("clipboard.limit", 200) is var l ? (int)l : 200).ToList();
                 foreach (var c in unpinned) clips.Remove(c);
             }
-            Store.Save("clipboard.json", clips);
+            Save(clips);
         }
         Changed?.Invoke();
     }
@@ -76,9 +111,9 @@ public sealed class ClipboardStore
         Remote.RemoteServer.Shared.NoteOwnClipboardChange(text);
     }
 
-    public void Pin(string id, bool on) { lock (gate) { var c = clips.FirstOrDefault(x => x.Id == id); if (c != null) c.Pinned = on; Store.Save("clipboard.json", clips); } Changed?.Invoke(); }
-    public void Remove(string id) { lock (gate) { clips.RemoveAll(x => x.Id == id); Store.Save("clipboard.json", clips); } Changed?.Invoke(); }
-    public void Clear() { lock (gate) { clips.RemoveAll(x => !x.Pinned); Store.Save("clipboard.json", clips); } Changed?.Invoke(); }
+    public void Pin(string id, bool on) { lock (gate) { var c = clips.FirstOrDefault(x => x.Id == id); if (c != null) c.Pinned = on; Save(clips); } Changed?.Invoke(); }
+    public void Remove(string id) { lock (gate) { clips.RemoveAll(x => x.Id == id); Save(clips); } Changed?.Invoke(); }
+    public void Clear() { lock (gate) { clips.RemoveAll(x => !x.Pinned); Save(clips); } Changed?.Invoke(); }
 
     static string KindOf(string t)
     {

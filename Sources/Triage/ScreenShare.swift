@@ -441,6 +441,10 @@ extension RemoteAPI {
         switch op {
         case "displays": done(.success(["displays": ScreenShare.displays, "current": Int(ScreenShare.shared.displayID)]))
         case "screenStart":
+            if let other = RemoteServer.shared.screenBusy(for: s) {
+                done(.failure(RemoteError(message: "Another iPhone (\(other)) is using the screen. Stop it there, or in Triage › Settings › iPhone on the Mac.")))
+                return true
+            }
             if !RemoteInput.trusted { RemoteInput.askForAccess() }
             let id = (a["display"] as? Int).map { CGDirectDisplayID($0) }
             Task {
