@@ -11,7 +11,13 @@ namespace Triage;
 
 public sealed record LicenseInfo(string Plan, int Computers, int People, DateTime Issued, DateTime UpdatesUntil, string Id)
 {
-    public string PlanName => Plan == "family" ? "Triage Family" : "Triage Pro";
+    /// Founder's Lifetime only: which of the first 1,000 (the last 2 bytes of the id).
+    public int? Founder { get; init; }
+    /// Founder's Lifetime: every update forever (its updates-until is "never", DateTime.MaxValue here).
+    public bool Lifetime => Plan == "lifetime";
+    public string PlanName => Plan == "family" ? "Triage Family" : Lifetime ? "Founder's Lifetime · updates forever" : "Triage Pro";
+    public string UpdatesLine => Lifetime ? "Updates forever, including future major versions."
+        : $"Included until {UpdatesUntil:MMMM d, yyyy}. After that Triage keeps working as it is.";
     public string Seats => Plan == "family" ? $"{People} people, up to {Computers} computers, every phone"
         : $"You, on up to {Computers} computers (any mix of Mac and PC), plus all your phones";
 }
@@ -42,8 +48,10 @@ public static class LicenseKey
         }
         catch { return null; }
         DateTime Day(int i) => Epoch.AddDays(b[i] << 8 | b[i + 1]);
-        var plan = b[1] switch { 2 => "family", 3 => "appstore", 4 => "test", _ => "pro" };
-        return new LicenseInfo(plan, b[2], b[3], Day(4), Day(6), Convert.ToHexString(b, 8, 8).ToLowerInvariant());
+        var plan = b[1] switch { 2 => "family", 3 => "appstore", 4 => "test", 5 => "lifetime", _ => "pro" };
+        var life = plan == "lifetime";
+        return new LicenseInfo(plan, b[2], b[3], Day(4), life ? DateTime.MaxValue : Day(6), Convert.ToHexString(b, 8, 8).ToLowerInvariant())
+            { Founder = life ? b[14] << 8 | b[15] : null };
     }
 
     static byte[]? Unbase32(string s)
@@ -84,9 +92,9 @@ public sealed class License
             ? d : DateTime.UtcNow;
 
     /// Does this key unlock a build made on `build`? Test keys (sandbox purchases) only until their date, whatever the build.
-    public static bool Covers(LicenseInfo i, DateTime? build = null, DateTime? now = null) => i.Plan == "test"
+    public static bool Covers(LicenseInfo i, DateTime? build = null, DateTime? now = null) => i.Lifetime || (i.Plan == "test"
         ? (now ?? DateTime.UtcNow) <= i.UpdatesUntil.AddDays(1)
-        : (build ?? BuildDate).ToUniversalTime() <= i.UpdatesUntil.AddDays(1);
+        : (build ?? BuildDate).ToUniversalTime() <= i.UpdatesUntil.AddDays(1));
     public event Action? Changed;
     public LicenseInfo? Info { get; private set; }
     public DateTime TrialStart { get; private set; }
@@ -155,7 +163,7 @@ public sealed class License
 
     /// 12 months of updates, then Triage keeps working as it is: auto-update stops installing anything newer.
     /// (Free copies, and keys that already don't cover this build, update as usual: they have nothing to lose.)
-    public bool CoversUpdate(DateTime released) => Info == null || Info.Plan == "test" || State != Kind.Licensed || Covers(Info, released);
+    public bool CoversUpdate(DateTime released) => Info == null || Info.Lifetime || Info.Plan == "test" || State != Kind.Licensed || Covers(Info, released);
 
     /// The phone's hello and vitals carry this, so the phone can unlock its own Pro screens.
     public static void Stamp(D d)

@@ -11,6 +11,10 @@ routes = [{ pattern = "triage.alenlvovich.com/api/license/*", zone_name = "alenl
 PADDLE_ENV = "production"            # "sandbox" while testing with Paddle's sandbox
 PADDLE_PRICE_FAMILY = ""             # Paddle price id(s) of the Family plan, comma separated; anything else mints Pro
 # Renewals ($19/yr of updates): give that price custom_data {"plan": "renew"} (or "family" for a Family renewal).
+PADDLE_PRICE_LIFETIME = ""           # Paddle price id(s) of Founder's Lifetime ($59, first 1,000): mints plan "lifetime"
+FOUNDERS_CAP = "1000"                # the 1,001st gets no key: ALERT_EMAIL hears about it, Paddle sees a 409 to refund
+ALERT_EMAIL = ""                     # where "refund needed" goes (Alen)
+SITE_ORIGIN = "https://triage.alenlvovich.com"   # the only site allowed to read GET /founders from a browser
 EMAIL_PROVIDER = "resend"            # or "postmark"
 EMAIL_FROM = "Triage <keys@alenlvovich.com>"
 EMAIL_REPLY_TO = ""
@@ -22,4 +26,9 @@ APPSTORE_ALLOW_SANDBOX = "false"     # sandbox/TestFlight purchases are free: ne
 #   npx wrangler kv namespace create SENT     → paste the id below and uncomment
 # [[kv_namespaces]]
 # binding = "SENT"
+# id = "<kv namespace id>"
+
+# Founder's Lifetime counter (required before selling it):  npx wrangler kv namespace create FOUNDERS  → paste the id
+# [[kv_namespaces]]
+# binding = "FOUNDERS"
 # id = "<kv namespace id>"

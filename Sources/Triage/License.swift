@@ -11,14 +11,22 @@ import AppKit
 // Nothing ever asks a server whether a key is good. The trial start lives in the Keychain, so deleting prefs won't reset it.
 
 struct LicenseInfo: Equatable {
-    let plan: String          // pro, family, appstore, test (a 14-day key from a sandbox purchase)
+    let plan: String          // pro, family, appstore, test (a 14-day key from a sandbox purchase), lifetime (Founder's)
     let computers: Int
     let people: Int
     let issued: Date
     let updatesUntil: Date
     let id: String            // 8 bytes of a hash of the buyer's email, hex
+    /// Founder's Lifetime only: which of the first 1,000 (the last 2 bytes of the id).
+    var founder: Int? = nil
 
-    var planName: String { plan == "family" ? "Triage Family" : "Triage Pro" }
+    /// Founder's Lifetime: every update forever (its updates-until is "never").
+    var lifetime: Bool { plan == "lifetime" }
+    var planName: String { plan == "family" ? "Triage Family" : lifetime ? "Founder's Lifetime · updates forever" : "Triage Pro" }
+    var updatesLine: String {
+        lifetime ? "Updates forever, including future major versions."
+            : "Updates until \(updatesUntil.formatted(date: .long, time: .omitted)). After that Triage keeps working as it is."
+    }
     var seats: String {
         plan == "family" ? "\(people) people, up to \(computers) computers, every phone"
             : "You, on up to \(computers) computers (any mix of Mac and PC), plus all your phones"
@@ -40,9 +48,11 @@ enum LicenseKey {
               let key = try? Curve25519.Signing.PublicKey(rawRepresentation: raw),
               key.isValidSignature(Data(b[16..<80]), for: Data(b[0..<16])) else { return nil }
         let day: (Int) -> Date = { epoch.addingTimeInterval(Double(Int(b[$0]) << 8 | Int(b[$0 + 1])) * 86400) }
-        let plan = [1: "pro", 2: "family", 3: "appstore", 4: "test"][Int(b[1])] ?? "pro"
-        return LicenseInfo(plan: plan, computers: Int(b[2]), people: Int(b[3]), issued: day(4), updatesUntil: day(6),
-                           id: b[8..<16].map { String(format: "%02x", $0) }.joined())
+        let plan = [1: "pro", 2: "family", 3: "appstore", 4: "test", 5: "lifetime"][Int(b[1])] ?? "pro"
+        return LicenseInfo(plan: plan, computers: Int(b[2]), people: Int(b[3]), issued: day(4),
+                           updatesUntil: plan == "lifetime" ? .distantFuture : day(6),
+                           id: b[8..<16].map { String(format: "%02x", $0) }.joined(),
+                           founder: plan == "lifetime" ? Int(b[14]) << 8 | Int(b[15]) : nil)
     }
 
     private static func unbase32(_ s: String) -> [UInt8]? {
@@ -81,7 +91,8 @@ final class License: ObservableObject {
 
     /// Does this key unlock this build? Test keys (sandbox purchases) only until their date, whatever the build.
     static func covers(_ i: LicenseInfo, build: Date = License.buildDate, now: Date = Date()) -> Bool {
-        i.plan == "test" ? now <= i.updatesUntil.addingTimeInterval(86400) : build <= i.updatesUntil.addingTimeInterval(86400)
+        i.lifetime ? true
+            : i.plan == "test" ? now <= i.updatesUntil.addingTimeInterval(86400) : build <= i.updatesUntil.addingTimeInterval(86400)
     }
 
     @Published private(set) var info: LicenseInfo? = nil
@@ -156,7 +167,7 @@ final class License: ObservableObject {
     /// 12 months of updates, then Triage keeps working as it is: auto-update won't install a build this key
     /// wouldn't unlock (it would turn Pro off). Free copies, and keys that already don't cover this build, update as usual.
     func coversUpdate(released: Date) -> Bool {
-        guard let info, info.plan != "test", case .licensed = state else { return true }
+        guard let info, info.plan != "test", !info.lifetime, case .licensed = state else { return true }
         return Self.covers(info, build: released)
     }
 
@@ -364,7 +375,8 @@ struct LicensePage: View {
             case .licensed(let i):
                 Label(i.planName, systemImage: "checkmark.seal.fill").font(.ui(size: 16, weight: .semibold)).foregroundStyle(Theme.good)
                 Text(i.seats).font(.ui(size: 12)).foregroundStyle(.secondary)
-                Text("Updates until \(i.updatesUntil.formatted(date: .long, time: .omitted)). After that Triage keeps working as it is.")
+                if let n = i.founder { Text("Founder #\(n) of 1,000. Thank you for being early.").font(.ui(size: 12, weight: .medium)).foregroundStyle(Theme.accent) }
+                Text(i.updatesLine)
                     .font(.ui(size: 12)).foregroundStyle(.secondary)
                 Text("License \(i.id) · issued \(i.issued.formatted(date: .abbreviated, time: .omitted))").font(.ui(size: 11)).foregroundStyle(.tertiary).textSelection(.enabled)
                 Button("Remove Key From This Mac") { license.remove() }.controlSize(.small)
