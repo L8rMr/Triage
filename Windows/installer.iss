@@ -40,6 +40,12 @@ Name: "desktopicon"; Description: "Create a desktop shortcut"; Flags: unchecked
 Name: "startup"; Description: "Open Triage when I sign in (it waits in the tray)"
 
 [Registry]
+; triage://license?key=… (the receipt email's Unlock Triage button, by way of the website) opens Triage. Triage also
+; writes these on every launch, for the person actually using it.
+Root: HKCU; Subkey: "Software\Classes\triage"; ValueType: string; ValueName: ""; ValueData: "URL:Triage"; Flags: uninsdeletekey
+Root: HKCU; Subkey: "Software\Classes\triage"; ValueType: string; ValueName: "URL Protocol"; ValueData: ""
+Root: HKCU; Subkey: "Software\Classes\triage\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: """{app}\Triage.exe"",0"
+Root: HKCU; Subkey: "Software\Classes\triage\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\Triage.exe"" ""%1"""
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "Triage"; ValueData: """{app}\Triage.exe"" --background"; Tasks: startup; Flags: uninsdeletevalue
 
 [Run]
