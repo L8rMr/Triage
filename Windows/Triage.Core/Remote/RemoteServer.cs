@@ -485,9 +485,13 @@ public sealed class RemoteServer
     {
         var id = s.Id;
         Platform.HoldDisplay(true);
-        Desktop.Screen.Shared.OnFrame = frame =>
+        var screen = Desktop.Screen.Shared;
+        screen.OnFrame = frame =>
         {
-            if (sessions.TryGetValue(id, out var ss) && !ss.PushBinary(frame) && frame[0] == 0x56) Desktop.Screen.Shared.RequestKeyframe();
+            if (!sessions.TryGetValue(id, out var ss) || ss.PushBinary(frame, screen.FrameSent)) return;
+            // dropped: the link is backed up. The bitrate steps down; video asks for a keyframe (throttled in Screen)
+            screen.FrameDropped();
+            if (frame[0] == 0x56) screen.RequestKeyframe();
         };
         pointerTimer?.Dispose();
         scrollContext.Reset();

@@ -30,6 +30,11 @@ final class ScreenShare: NSObject, SCStreamOutput, SCStreamDelegate {
     private var lastPB: CVPixelBuffer?
     private var lastPTS = CMTime.zero
     private(set) var codecName = "jpeg"
+    /// Bitrate, frame rate and JPEG quality that follow the link: down when it backs up, back up when it clears (on q).
+    private var rate = RateControl(bitrate: 6_000_000, fps: 30)
+    private var askedQuality: CGFloat = 0.55
+    private var config: SCStreamConfiguration?
+    private var rateTimer: DispatchSourceTimer?
 
     static var displays: [[String: Any]] {
         NSScreen.screens.compactMap { s in
@@ -69,6 +74,9 @@ final class ScreenShare: NSObject, SCStreamOutput, SCStreamDelegate {
         // Hardware video: the Mac's media engine compresses each change into a few KB, instead of a whole JPEG.
         q.sync {
             encoder = nil; lastPB = nil
+            rate = RateControl(bitrate: bitrate, fps: min(max(fps, 5), 60))
+            askedQuality = self.quality
+            config = cfg
             if codec != "jpeg", let e = VideoEncoder(width: Int32(cfg.width), height: Int32(cfg.height), fps: min(max(fps, 5), 60),
                                                      bitrate: bitrate, preferHEVC: codec == "hevc") {
                 e.output = { [weak self] d in self?.onFrame?(d) }
@@ -84,6 +92,28 @@ final class ScreenShare: NSObject, SCStreamOutput, SCStreamDelegate {
         try await s.startCapture()
         stream = s
         running = true
+        q.sync {
+            let t = DispatchSource.makeTimerSource(queue: q)
+            t.schedule(deadline: .now() + 1, repeating: 1)
+            t.setEventHandler { [weak self] in self?.followLink() }
+            t.resume()
+            rateTimer = t
+        }
+    }
+
+    /// The link's report on each frame, for the bitrate to follow.
+    func frameSent(_ ms: Double) { q.async { self.rate.sent(ms) } }
+    func frameDropped() { q.async { self.rate.dropped() } }
+
+    /// Once a second (on q): step the encoder, the JPEG quality and the capture rate to what the link takes now.
+    private func followLink() {
+        guard rate.tick(ProcessInfo.processInfo.systemUptime) else { return }
+        encoder?.setBitrate(rate.bitrate)
+        quality = min(askedQuality, 0.2 + (askedQuality - 0.2) * CGFloat(rate.level))
+        if let c = config, let s = stream, c.minimumFrameInterval.timescale != CMTimeScale(rate.fps) {
+            c.minimumFrameInterval = CMTime(value: 1, timescale: CMTimeScale(rate.fps))
+            s.updateConfiguration(c) { _ in }
+        }
     }
 
     func stop() { Task { await stopAsync() } }
@@ -106,7 +136,7 @@ final class ScreenShare: NSObject, SCStreamOutput, SCStreamDelegate {
     }
 
     private func stopAsync() async {
-        q.sync { encoder?.invalidate(); encoder = nil; lastPB = nil }
+        q.sync { encoder?.invalidate(); encoder = nil; lastPB = nil; rateTimer?.cancel(); rateTimer = nil; config = nil }
         guard let s = stream else { return }
         stream = nil
         running = false
@@ -190,6 +220,13 @@ final class VideoEncoder {
         VTSessionSetProperty(s, key: kVTCompressionPropertyKey_MaxKeyFrameInterval, value: (fps * 5) as CFNumber)
         VTSessionSetProperty(s, key: kVTCompressionPropertyKey_MaxKeyFrameIntervalDuration, value: 5 as CFNumber)
         VTCompressionSessionPrepareToEncodeFrames(s)
+    }
+
+    /// A new target bitrate mid-stream (the busy-link step-down), with a cap so a busy moment can't burst past it.
+    func setBitrate(_ bitrate: Int) {
+        guard let s = session else { return }
+        VTSessionSetProperty(s, key: kVTCompressionPropertyKey_AverageBitRate, value: bitrate as CFNumber)
+        VTSessionSetProperty(s, key: kVTCompressionPropertyKey_DataRateLimits, value: [bitrate * 3 / 2 / 8, 1] as CFArray)
     }
 
     func invalidate() {

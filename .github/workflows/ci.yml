@@ -30,6 +30,8 @@ jobs:
         run: |
           set -o pipefail
           swift build -c release 2>&1 | grep -E "error|Compiling|Build complete" | tail -n 80
+      - name: Screen stream bitrate rules
+        run: .build/release/Triage --rate-check
       - name: Pictures of every theme (made-up readings)
         timeout-minutes: 10
         run: |

@@ -437,6 +437,29 @@ if (OperatingSystem.IsWindows())
     Console.WriteLine($"scroll: under pointer ({c.x}, {c.y}) scrolls = {over?.ToString() ?? "unknown"}");
 }
 
+// 4c. a backed-up link (the PC downloading) turns the screen stream down, and a clear one turns it back up
+{
+    void Check(bool ok, string what) { Console.WriteLine($"rate: {what} {(ok ? "ok" : "FAIL")}"); if (!ok) failures++; }
+    var r = new Triage.Remote.Desktop.RateControl(6_000_000, 30);
+    var t = 0.0;
+    bool Second(int drops = 0, double slowMs = 5) { for (var i = 0; i < drops; i++) r.Dropped(); r.Sent(slowMs); t += 1.0; return r.Tick(t); }
+    r.Tick(t);                                                         // starts the first window
+    Check(!Second() && r.Bitrate == 6_000_000 && r.Fps == 30, "a clean link stays put");
+    Check(Second(drops: 3) && r.Bitrate == 3_600_000 && r.Fps == 30, "drops cut the bitrate 40%");
+    Check(Second(drops: 1) && r.Bitrate == 2_160_000 && r.Fps < 30, "still backed up: fewer frames too");
+    for (var i = 0; i < 10; i++) Second(slowMs: 400);                  // slow sends count as backed up
+    Check(r.Bitrate == Triage.Remote.Desktop.RateControl.FloorBitrate && r.Fps == Triage.Remote.Desktop.RateControl.FloorFps, $"floors at 1 Mbps / 15 fps ({r.Bitrate}, {r.Fps})");
+    Check(!Second() && !Second() && r.Bitrate == 1_000_000, "waits out 3 clean seconds");
+    Check(Second() && r.Bitrate == 1_150_000 && r.Fps > 15, "then steps up 15%");
+    for (var i = 0; i < 120; i++) Second();
+    Check(r.Bitrate == 6_000_000 && r.Fps == 30 && r.Level == 1, "climbs back to what the phone asked for");
+    r.Dropped(); r.Tick(t + 0.5);
+    Check(r.Bitrate == 6_000_000, "decides once a second, not per frame");
+    var low = new Triage.Remote.Desktop.RateControl(800_000, 10);
+    low.Tick(0); low.Dropped(); low.Tick(1); low.Dropped(); low.Tick(2);
+    Check(low.Bitrate == 800_000 && low.Fps == 10, "a low ask is its own floor");
+}
+
 // 5. the updater refuses anything it can't vouch for
 {
     var good = "{\"version\":\"1.2.0\",\"sha\":\"abc1234def\",\"url\":\"https://github.com/L8rMr/Triage/releases/download/v1.2.0/TriageSetup.exe\",\"sha256\":\"" + new string('a', 64) + "\"}";
