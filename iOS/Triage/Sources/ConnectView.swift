@@ -10,6 +10,9 @@ struct ConnectView: View {
     @State private var address = UserDefaults.standard.string(forKey: "link.lastAddress") ?? ""
     @State private var showAddress = false
     @FocusState private var codeFocused: Bool
+    @State private var scanning = false
+    /// The raw story (each way tried, the countdown, transport names): for when something's wrong and you want to know why.
+    @AppStorage("connect.details") private var details = false
 
     var body: some View {
         ScrollView {
@@ -58,22 +61,44 @@ struct ConnectView: View {
         switch link.phase {
         case .connecting(let n): return "Connecting to \(n)"
         case .needsCode: return "Type the code on your \(W.mac)"
-        case .failed: return "Lost the pulse"
+        case .failed: return "Can't reach \(targetName) from here"
         default: return lanMacs.isEmpty && awayMacs.isEmpty ? "Looking for your computer" : "Pick your computer"
         }
     }
 
     private var subtitle: String {
         switch link.phase {
-        case .needsCode: return "\(link.macName) is showing six digits at the top of its screen."
-        case .failed: return "Make sure your \(W.mac) is awake with Triage open and iPhone access on in Settings › iPhone."
+        case .needsCode: return link.pairAllowed ? "Scan the code on \(link.macName)'s screen, or type its six digits."
+            : "Click Allow on \(link.macName) if it asks, then type the six digits it shows."
+        case .failed: return plainCause
 
         default:
             if !awayMacs.isEmpty { return "Your computers, here on Wi-Fi or from anywhere." }
             return lanMacs.isEmpty
-                ? "Open Triage on your Mac or PC and turn on Settings › iPhone. Pair once on the same Wi-Fi; after that it works from anywhere."
+                ? "Open Triage on your Mac or PC and turn on Settings › iPhone. Pair once on the same Wi-Fi; after that it works from anywhere your router allows. Triage checks this for you."
                 : "Computers on this Wi-Fi running Triage."
         }
+    }
+
+    /// The computer this attempt was for, by name when the phone knows it.
+    private var targetName: String {
+        if !link.macName.isEmpty { return link.macName }
+        return link.rememberedMac ?? "your \(W.mac)"
+    }
+
+    /// One likely cause in plain words, from what the phone can see and what the computer last said about its doors.
+    private var plainCause: String {
+        let doors = cloud.macs.first { $0.name == targetName }?.doors ?? ""
+        if lanMacs.contains(where: { $0.id == targetName }) {
+            return "It's on this Wi-Fi but didn't answer. Check that iPhone access is on in Settings › iPhone on the \(W.mac)."
+        }
+        if doors.contains("UDP none") && doors.contains("TCP none") {
+            return "Your router doesn't let outside connections in yet, so it only works on home Wi-Fi. Fix it on your \(W.mac): Settings › iPhone."
+        }
+        if !PathWatch.shared.onWiFi {
+            return "It may be asleep, or Triage isn't open on it. Turn on Stay reachable on the \(W.mac) so it's always ready."
+        }
+        return "Make sure your \(W.mac) is awake with Triage open and iPhone access on in Settings › iPhone."
     }
 
     private var macList: some View {
@@ -126,7 +151,7 @@ struct ConnectView: View {
                 }
             }
             addressEntry.padding(.top, 6)
-            if !link.notes.isEmpty { notesCard.padding(.top, 10) }
+            if !link.notes.isEmpty { detailsCard(nil).padding(.top, 10) }
             if case .failed = link.phase, awayMacs.isEmpty, !cloud.status.isEmpty {
                 Text(cloud.status).font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.center)
             }
@@ -137,11 +162,13 @@ struct ConnectView: View {
         VStack(spacing: 16) {
             ZStack {
                 // the real field, invisible; the boxes just draw what's in it
-                TextField("", text: $code)
+                TextField("Pairing code", text: $code)
                     .keyboardType(.numberPad)
                     .textContentType(.oneTimeCode)
                     .focused($codeFocused)
                     .opacity(0.01)
+                    .accessibilityLabel("Pairing code, 6 digits")
+                    .accessibilityHint("Type the code \(link.macName) is showing")
                     .onChange(of: code) { _, v in
                         let digits = String(v.filter(\.isNumber).prefix(6))
                         if digits != v { code = digits }
@@ -159,29 +186,38 @@ struct ConnectView: View {
                             .frame(width: 44, height: 58)
                             .background(Color.glass700, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                             .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous)
-                                .stroke(i == code.count ? Color.phosphor : Color.white.opacity(0.08), lineWidth: i == code.count ? 2 : 1))
+                                .stroke(i == code.count ? Color.phosphor : Color.stroke.opacity(0.5), lineWidth: i == code.count ? 2 : 1))
                         if i == 2 { Spacer().frame(width: 6) }
                     }
                 }
                 .contentShape(Rectangle())
                 .onTapGesture { codeFocused = true }
+                .accessibilityHidden(true)          // the field above speaks for the boxes
             }
             // iOS won't tell apps the phone's real name, so ask once, right where it matters
             VStack(alignment: .leading, spacing: 6) {
                 Text("Call this phone").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
-                TextField("", text: $phoneName, prompt: Text("Alen's iPhone"))
+                TextField("Call this phone", text: $phoneName, prompt: Text(UIDevice.current.model))
                     .textInputAutocapitalization(.words)
                     .padding(10)
                     .background(Color.glass700, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                 Text("Your \(W.mac) shows this name in its settings and activity log.").font(.caption2).foregroundStyle(.secondary)
             }
             .frame(maxWidth: 300)
-            if wrong {
+            if link.pairAllowed {      // the computer is showing a QR (older computers only show digits)
+                Button { codeFocused = false; scanning = true } label: { Label("Scan the code instead", systemImage: "qrcode.viewfinder") }
+                    .buttonStyle(.bordered)
+            }
+            if let why = link.scanNote {
+                Label(why, systemImage: "exclamationmark.triangle.fill")
+                    .font(.footnote.weight(.semibold)).foregroundStyle(Color.coral).multilineTextAlignment(.center)
+            } else if wrong {
                 Label("That code didn't match. Try again.", systemImage: "exclamationmark.triangle.fill")
                     .font(.footnote.weight(.semibold)).foregroundStyle(Color.coral)
             }
-            Button("Cancel") { link.disconnect(); code = "" }.foregroundStyle(.secondary)
+            Button("Cancel") { link.disconnect(); code = "" }.foregroundStyle(.secondary).frame(minHeight: 44)
         }
+        .sheet(isPresented: $scanning) { PairScanner { link.submit(qr: $0) } }
         .onAppear { code = ""; codeFocused = true }
         .onChange(of: wrong) { _, w in
             if w { code = ""; UINotificationFeedbackGenerator().notificationOccurred(.error) }
@@ -190,7 +226,6 @@ struct ConnectView: View {
 
     private func failed(_ why: String) -> some View {
         VStack(spacing: 14) {
-            Text(why).font(.callout).foregroundStyle(Color.amber).multilineTextAlignment(.center)
             if PathWatch.shared.vpn {
                 Label("A VPN is on. Triage tried going around it on your own network and through it. If your VPN's owner (your work, say) requires all traffic to go through it, iOS won't let any app go around, so connect on home Wi-Fi or pause the VPN.", systemImage: "lock.shield")
                     .font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.leading)
@@ -198,7 +233,7 @@ struct ConnectView: View {
             }
             Button("Try again") { link.disconnect() }
                 .buttonStyle(.borderedProminent)
-            if !link.notes.isEmpty { notesCard }
+            detailsCard(why)
         }
     }
 
@@ -207,20 +242,22 @@ struct ConnectView: View {
         VStack(spacing: 14) {
             HStack(spacing: 10) {
                 ProgressView()
-                Text(link.step.isEmpty ? "Starting" : link.step).font(.callout.weight(.semibold))
+                Text(details ? (link.step.isEmpty ? "Starting" : link.step) : plainStep).font(.callout.weight(.semibold))
                     .multilineTextAlignment(.leading)
                     .contentTransition(.opacity)
                     .animation(.snappy, value: link.step)
             }
-            TimelineView(.periodic(from: .now, by: 1)) { ctx in
-                let t = Int(ctx.date.timeIntervalSince(link.startedAt))
-                let left = max(Int(MacLink.giveUpAfter) - t, 0)
-                VStack(spacing: 6) {
-                    ProgressView(value: min(Double(t) / MacLink.giveUpAfter, 1)).tint(.phosphor).frame(maxWidth: 240)
-                    Text("\(t) s · gives up in \(left) s").font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+            if details {
+                TimelineView(.periodic(from: .now, by: 1)) { ctx in
+                    let t = Int(ctx.date.timeIntervalSince(link.startedAt))
+                    let left = max(Int(MacLink.giveUpAfter) - t, 0)
+                    VStack(spacing: 6) {
+                        ProgressView(value: min(Double(t) / MacLink.giveUpAfter, 1)).tint(.phosphor).frame(maxWidth: 240)
+                        Text("\(t) s · gives up in \(left) s").font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                    }
                 }
             }
-            if !link.notes.isEmpty { notesCard }
+            detailsCard(nil)
             Button("Cancel") { link.disconnect() }.buttonStyle(.bordered)
         }
     }
@@ -249,13 +286,68 @@ struct ConnectView: View {
         link.connect(host: a)
     }
 
-    private var notesCard: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text("What happened").font(.caption.weight(.bold)).foregroundStyle(.secondary)
-            ForEach(Array(link.notes.enumerated()), id: \.offset) { _, n in Text("• " + n).font(.caption).foregroundStyle(.secondary) }
+    /// What the phone is doing, without transport names (those live under Details).
+    private var plainStep: String {
+        let s = link.step
+        if s.isEmpty || s == "Starting" { return "Starting" }
+        if s.hasPrefix("Connected") { return "Connected" }
+        if s.contains("answered") { return "\(targetName) answered · checking this iPhone" }
+        if s.contains("iCloud") { return "Asking through iCloud" }
+        if s.contains("Wi-Fi") || s.contains("computer's address") { return "Looking on this Wi-Fi" }
+        return "Trying over the internet"
+    }
+
+    /// The raw notes (each way tried and why it failed, the computer's own report), folded away until asked for.
+    @ViewBuilder private func detailsCard(_ why: String?) -> some View {
+        if why != nil || !link.notes.isEmpty || link.phase.isConnecting {
+            DisclosureGroup(isExpanded: $details) {
+                VStack(alignment: .leading, spacing: 4) {
+                    if let why { Text(why).font(.caption.weight(.semibold)).foregroundStyle(Color.amber) }
+                    ForEach(Array(link.notes.enumerated()), id: \.offset) { _, n in Text("• " + n).font(.caption).foregroundStyle(.secondary) }
+                    if link.notes.isEmpty && why == nil { Text("Nothing's gone wrong yet.").font(.caption).foregroundStyle(.secondary) }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.top, 6)
+            } label: {
+                Text("Details").font(.caption.weight(.bold)).foregroundStyle(.secondary).frame(minHeight: 44)
+            }
+            .tint(.secondary)
+            .padding(.horizontal, 12)
+            .background(Color.glass700, in: RoundedRectangle(cornerRadius: 12))
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(12)
-        .background(Color.glass700, in: RoundedRectangle(cornerRadius: 12))
+    }
+}
+
+private extension MacLink.Phase {
+    var isConnecting: Bool { if case .connecting = self { return true }; return false }
+}
+
+/// After pairing: will this work away from home? Straight from what the computer reported on this connection.
+struct ReachVerdict: View {
+    let away: Bool
+    var onClose: (() -> Void)? = nil
+    var body: some View {
+        HStack(alignment: .top, spacing: 10) {
+            Image(systemName: away ? "checkmark.seal.fill" : "house.fill")
+                .foregroundStyle(away ? Color.healthy : Color.amber)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(away ? "Works away from home" : "Only works on home Wi-Fi for now").font(.subheadline.weight(.semibold))
+                Text(away ? "Your router lets your iPhone in from anywhere: cellular, a café, the office."
+                          : "Fix it on your \(W.mac): Settings › iPhone. Turn on Reach from anywhere there; if your router asks, turn on UPnP or NAT-PMP in its settings.")
+                    .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 0)
+            if let onClose {
+                Button(action: onClose) {
+                    Image(systemName: "xmark").font(.caption.weight(.bold)).foregroundStyle(.secondary)
+                        .frame(width: 44, height: 44).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .padding(-12)
+                .accessibilityLabel("Dismiss")
+            }
+        }
+        .accessibilityElement(children: .contain)
     }
 }

@@ -8,7 +8,8 @@ public enum RemoteMode { Off, View, Full }
 
 public record RemoteDevice(string Id, string Name, double Paired, double? LastSeen);
 public record RemoteEvent(double T, string Device, string Action);
-public record PairingRequest(Guid Session, string Device, string Code);
+/// Qr: a one-time 128-bit token and this connection's key fingerprint. The code and QR show only once Allowed.
+public record PairingRequest(Guid Session, string Device, string Code, string Qr, bool Allowed = false);
 
 /// Triage Remote for Windows: the same door the iPhone uses on a Mac.
 /// Bonjour `_triage._tcp`, a WebSocket on TCP 52384, the same handshake, the same sealed messages.
@@ -44,6 +45,13 @@ public sealed class RemoteServer
     public PairingRequest? Pairing { get; private set; }
     public bool KeepAwake { get; private set; }
     public string? Watcher { get; private set; }
+    /// Too many wrong codes: pairing stays off until someone turns it back on in Settings.
+    public bool PairingBlocked => Store.Bool(BlockedKey);
+
+    /// Copies for the UI thread: sessions and background work change the live lists.
+    public List<RemoteDevice> DevicesSnapshot() { lock (gate) return Devices.ToList(); }
+    public List<RemoteEvent> LogSnapshot() { lock (gate) return Log.ToList(); }
+    public List<string> ConnectedNames() { lock (gate) return Connected.Values.ToList(); }
 
     /// Anything visible changed: status, devices, log, pairing.
     public event Action? Changed;
@@ -63,9 +71,27 @@ public sealed class RemoteServer
         {
             var old = Mode;
             Store.Set("remote.mode", value.ToString().ToLowerInvariant());
-            if (old != value) { Record("This PC", $"Remote access set to {Title(value)}"); Apply(); }
+            if (old != value) { Record("This PC", $"Remote access set to {Title(value)}"); Apply(); Cloud.CloudPresence.Shared.ExposureChanged(); }
         }
     }
+
+    /// Separate from iPhone access: only when this is on does Triage open router ports, listen for QUIC, accept
+    /// connections from outside the home network, learn its public address (STUN) and publish itself to iCloud.
+    public bool ReachAnywhere
+    {
+        get => Store.Bool("remote.reachAnywhere");
+        set
+        {
+            var old = ReachAnywhere;
+            Store.Set("remote.reachAnywhere", value);
+            if (old == value) return;
+            Record("This PC", value ? "Reach from anywhere: on" : "Reach from anywhere: off (home network only)");
+            ApplyReach();
+        }
+    }
+
+    /// iPhone access is on and reachable from outside the home network.
+    public bool Exposed => Mode != RemoteMode.Off && ReachAnywhere;
 
     public static string Title(RemoteMode m) => m switch { RemoteMode.View => "View only", RemoteMode.Full => "Full control", _ => "Off" };
     public static string Raw(RemoteMode m) => m.ToString().ToLowerInvariant();
@@ -74,6 +100,10 @@ public sealed class RemoteServer
     {
         Devices = Store.Load<List<RemoteDevice>>("remote-devices.json") ?? new();
         Log = Store.Load<List<RemoteEvent>>("remote-log.json") ?? new();
+        MigrateSecrets();
+        // New setting: PCs already paired with a phone keep reaching it from anywhere; new installs start home-only.
+        if (!Store.Has("remote.reachAnywhere"))
+            Store.Set("remote.reachAnywhere", Mode != RemoteMode.Off && Devices.Count > 0);
         Apply();
         if (Store.Bool("remote.keepAwake")) SetKeepAwake(true, null);
         Cloud.CloudPresence.Shared.Start();
@@ -113,9 +143,7 @@ public sealed class RemoteServer
             Status = StatusLine;
             _ = AcceptLoop(l, cts.Token);
             Bonjour.Shared.Advertise(ComputerName, ServiceType, Port, new() { ["id"] = MacID, ["os"] = "windows" });
-            Cloud.QuicDoor.Shared.Start();
-            Cloud.PortMap.Udp.Start(Cloud.Ports.Quic);
-            Cloud.PortMap.Tcp.Start(Port);
+            if (Exposed) OpenDoors();
             if (Store.Bool("remote.keepAwake")) SetKeepAwake(true, null);      // stay reachable again once access is back on
             if (fallback) _ = ReclaimPort(l, Make);
         }
@@ -123,6 +151,34 @@ public sealed class RemoteServer
         {
             Status = $"Couldn't start: {e.Message}";
         }
+        Changed?.Invoke();
+    }
+
+    void OpenDoors()
+    {
+        Cloud.QuicDoor.Shared.Start();
+        Cloud.PortMap.Udp.Start(Cloud.Ports.Quic);
+        Cloud.PortMap.Tcp.Start(Port > 0 ? Port : PreferredPort);
+    }
+
+    /// Router ports and the QUIC door: everything the internet could reach.
+    static void CloseDoors()
+    {
+        Cloud.PortMap.Udp.Stop();
+        Cloud.PortMap.Tcp.Stop();
+        Cloud.QuicDoor.Shared.Stop();
+    }
+
+    /// "Reach from anywhere" flipped while iPhone access is on.
+    void ApplyReach()
+    {
+        if (Exposed) { if (Listening) OpenDoors(); }
+        else
+        {
+            CloseDoors();
+            foreach (var s in sessions.Values.Where(x => x.FromOutside)) s.Reject("This PC only answers on its home network now");
+        }
+        Cloud.CloudPresence.Shared.ExposureChanged();
         Changed?.Invoke();
     }
 
@@ -145,7 +201,7 @@ public sealed class RemoteServer
             old?.Cancel();
             Bonjour.Shared.Advertise(ComputerName, ServiceType, Port, new() { ["id"] = MacID, ["os"] = "windows" });
             Cloud.PortMap.Tcp.Stop();
-            Cloud.PortMap.Tcp.Start(Port);
+            if (Exposed) Cloud.PortMap.Tcp.Start(Port);
             Status = StatusLine;
             Changed?.Invoke();
             return;
@@ -159,7 +215,7 @@ public sealed class RemoteServer
             TcpClient c;
             try { c = await l.AcceptTcpClientAsync(ct); }
             catch { break; }
-            if (c.Client.RemoteEndPoint is IPEndPoint rep && Throttled(rep.Address)) { try { c.Close(); } catch { } continue; }
+            if (c.Client.RemoteEndPoint is IPEndPoint rep && (Throttled(rep.Address) || (!Exposed && !Local(rep.Address)))) { try { c.Close(); } catch { } continue; }
             _ = Task.Run(async () =>
             {
                 try
@@ -183,26 +239,36 @@ public sealed class RemoteServer
 
     readonly Dictionary<string, (DateTime start, int n)> attempts = new();
 
-    /// Internet addresses get 12 tries a minute; past that they're dropped unanswered (slows any guessing to a crawl).
-    /// The home network is never throttled.
+    /// Internet addresses get 12 tries a minute, home-network ones 30; past that they're dropped unanswered (slows any
+    /// guessing to a crawl). Only this PC itself is never throttled.
     public bool Throttled(IPAddress a)
     {
         if (a.IsIPv4MappedToIPv6) a = a.MapToIPv4();
-        if (Session.Lan(a)) return false;
+        if (IPAddress.IsLoopback(a)) return false;
+        var limit = Session.Lan(a) ? 30 : 12;
         lock (attempts)
         {
             var k = a.ToString(); var now = DateTime.UtcNow;
             if (attempts.Count > 500) attempts.Clear();
             var (start, n) = attempts.TryGetValue(k, out var v) && (now - v.start).TotalSeconds < 60 ? v : (now, 0);
             attempts[k] = (start, n + 1);
-            return n + 1 > 12;
+            return n + 1 > limit;
         }
+    }
+
+    /// The home network, this PC, or the user's own Tailscale network (100.64.0.0/10).
+    public static bool Local(IPAddress a)
+    {
+        if (a.IsIPv4MappedToIPv6) a = a.MapToIPv4();
+        if (Session.Lan(a)) return true;
+        var b = a.GetAddressBytes();
+        return b.Length == 4 && b[0] == 100 && b[1] >= 64 && b[1] <= 127;
     }
 
     /// A phone arriving over the internet (QUIC + length-prefixed frames instead of WebSocket).
     public void AcceptFramed(IPhoneLink link)
     {
-        if (Mode == RemoteMode.Off) { link.Close(); return; }
+        if (!Exposed) { link.Close(); return; }
         if (link.Address is IPAddress fa && Throttled(fa)) { link.Close(); return; }
         var s = new Session(link, this);
         sessions[s.Id] = s;
@@ -219,9 +285,7 @@ public sealed class RemoteServer
 
     void Stop()
     {
-        // remote access off: close the router doors too
-        Cloud.PortMap.Udp.Stop();
-        Cloud.PortMap.Tcp.Stop();
+        CloseDoors();       // remote access off: close the router doors too
         cts?.Cancel();
         try { listener?.Stop(); } catch { }
         listener = null;
@@ -248,6 +312,7 @@ public sealed class RemoteServer
         string? name;
         lock (gate) { Connected.Remove(s.Id, out name); }
         if (name != null) Record(name, "Disconnected");
+        lock (pairGate) if (pairingSession == s.Id) pairingSession = null;
         if (Pairing?.Session == s.Id) EndPairing();
         if (Listening) Status = StatusLine;
         Changed?.Invoke();
@@ -255,23 +320,96 @@ public sealed class RemoteServer
 
     public void Authenticated(Session s)
     {
-        lock (gate) Connected[s.Id] = s.DeviceName;
-        var i = Devices.FindIndex(d => d.Id == s.DeviceID);
-        if (i >= 0) { Devices[i] = Devices[i] with { LastSeen = Time.Now, Name = s.DeviceName }; SaveDevices(); }
+        Cloud.CloudPresence.Shared.Warm();       // a phone is around: answer knocks quickly for a while
+        lock (gate)
+        {
+            Connected[s.Id] = s.DeviceName;
+            var i = Devices.FindIndex(d => d.Id == s.DeviceID);
+            if (i >= 0) { Devices[i] = Devices[i] with { LastSeen = Time.Now, Name = s.DeviceName }; SaveDevices(); }
+        }
         Record(s.DeviceName, "Connected");
         Status = StatusLine;
         Changed?.Invoke();
     }
 
     // MARK: Pairing
+    //
+    // One phone pairs at a time, and only after the person at the PC clicks Allow. Wrong codes count across every
+    // connection: 5 pause pairing for 10 minutes, 20 turn it off until it's turned back on in Settings.
 
-    public string BeginPairing(Session s)
+    const string FailsKey = "remote.pairFails", PausedKey = "remote.pairPausedUntil", BlockedKey = "remote.pairBlocked";
+    readonly object pairGate = new();
+    Guid? pairingSession;
+    readonly Dictionary<string, DateTime> lastAsk = new();
+
+    /// null when this new phone may start pairing (and it's now the one pairing); otherwise why not.
+    public string? ClaimPairing(Session s)
+    {
+        if (Store.Bool(BlockedKey)) return "Pairing is off on this PC after too many wrong codes. Turn it back on in Triage › Settings › iPhone.";
+        var left = Store.Dbl(PausedKey, 0) - Time.Now;
+        if (left > 0) return $"Too many wrong codes. Pairing is paused on this PC for {(int)(left / 60) + 1} more minutes.";
+        lock (pairGate)
+        {
+            if (pairingSession is Guid p && p != s.Id && sessions.ContainsKey(p)) return "Another device is pairing with this PC. Try again in a minute.";
+            // one pairing request per address every 10 s, so nobody can keep popping the window up
+            var from = s.Link.Address?.ToString() ?? "";
+            if (!IPAddress.IsLoopback(s.Link.Address ?? IPAddress.Loopback) && lastAsk.TryGetValue(from, out var at) && (DateTime.UtcNow - at).TotalSeconds < 10)
+                return "Wait a few seconds, then try pairing again.";
+            if (lastAsk.Count > 200) lastAsk.Clear();
+            lastAsk[from] = DateTime.UtcNow;
+            pairingSession = s.Id;
+        }
+        return null;
+    }
+
+    /// The phone's way in: a 6-digit code and a 128-bit QR token, shown once the person at the PC allows it.
+    public (string code, byte[] token) BeginPairing(Session s, string fingerprint)
     {
         var code = System.Security.Cryptography.RandomNumberGenerator.GetInt32(0, 1_000_000).ToString("D6");
-        Pairing = new PairingRequest(s.Id, s.DeviceName, code);
+        var token = Crypto.Random(16);
+        var t = Convert.ToBase64String(token).Replace('+', '-').Replace('/', '_').TrimEnd('=');
+        Pairing = new PairingRequest(s.Id, s.DeviceName, code, $"triage://pair?t={t}&f={fingerprint}&m={MacID}");
         PairingChanged?.Invoke(Pairing);
         Changed?.Invoke();
-        return code;
+        return (code, token);
+    }
+
+    /// The person clicked Allow: show the code and QR, and let the phone try.
+    public void AllowPairing()
+    {
+        var p = Pairing;
+        if (p == null || p.Allowed) return;
+        Pairing = p with { Allowed = true };
+        if (sessions.TryGetValue(p.Session, out var s)) s.PairingAllowed();
+        PairingChanged?.Invoke(Pairing);
+        Changed?.Invoke();
+    }
+
+    /// A wrong code or QR proof. Answers true when pairing just got paused or turned off.
+    public bool PairingFailed()
+    {
+        int n;
+        lock (pairGate) { n = (int)Store.Dbl(FailsKey, 0) + 1; Store.Set(FailsKey, n); }
+        if (n >= 20)
+        {
+            Store.Set(BlockedKey, true);
+            Record("This PC", $"Pairing turned off: {n} wrong codes. Turn it back on in Settings");
+            return true;
+        }
+        if (n % 5 == 0)
+        {
+            Store.Set(PausedKey, Time.Now + 600);
+            Record("This PC", $"Pairing paused for 10 minutes: {n} wrong codes");
+            return true;
+        }
+        return false;
+    }
+
+    /// Settings › iPhone: "Turn pairing back on".
+    public void ResumePairing()
+    {
+        Store.Set(FailsKey, 0); Store.Set(PausedKey, 0); Store.Set(BlockedKey, false);
+        Record("This PC", "Pairing turned back on");
     }
 
     public void EndPairing()
@@ -293,21 +431,38 @@ public sealed class RemoteServer
 
     public void StorePairing(string id, string name, byte[] secret)
     {
-        Secrets.Set(id, secret);
-        Devices.RemoveAll(d => d.Id == id);
-        Devices.Add(new RemoteDevice(id, name, Time.Now, Time.Now));
-        SaveDevices();
+        Secrets.Set(PairKey(id), secret);
+        lock (pairGate) { pairingSession = null; Store.Set(FailsKey, 0); }
+        lock (gate)
+        {
+            Devices.RemoveAll(d => d.Id == id);
+            Devices.Add(new RemoteDevice(id, name, Time.Now, Time.Now));
+            SaveDevices();
+        }
         EndPairing();
         Record(name, "Paired");
     }
 
-    public byte[]? Secret(string id) => Secrets.Get(id);
+    /// Pairing secrets live under their own prefix, apart from the license key, iCloud tokens and the like, and only for
+    /// UUID-shaped phone ids.
+    static string PairKey(string id) => "pair:" + id;
+    public byte[]? Secret(string id) => Guid.TryParse(id, out _) ? Secrets.Get(PairKey(id)) : null;
+
+    /// Older builds filed pairing secrets under the bare phone id: move them under "pair:" once.
+    void MigrateSecrets()
+    {
+        foreach (var d in DevicesSnapshot())
+        {
+            if (Secrets.Get(d.Id) is not { } old) continue;
+            if (Guid.TryParse(d.Id, out _) && Secrets.Get(PairKey(d.Id)) == null) Secrets.Set(PairKey(d.Id), old);
+            Secrets.Delete(d.Id);
+        }
+    }
 
     public void Forget(RemoteDevice d)
     {
-        Secrets.Delete(d.Id);
-        Devices.RemoveAll(x => x.Id == d.Id);
-        SaveDevices();
+        Secrets.Delete(PairKey(d.Id));
+        lock (gate) { Devices.RemoveAll(x => x.Id == d.Id); SaveDevices(); }
         Record(d.Name, "Forgotten on this PC");
         foreach (var s in sessions.Values.Where(x => x.DeviceID == d.Id)) s.Reject("This iPhone was removed on the PC");
         Changed?.Invoke();
@@ -318,16 +473,30 @@ public sealed class RemoteServer
     Guid? watchingSession;
     Timer? pointerTimer;
     (int x, int y) lastPointer = (-1, -1);
+    readonly ScrollContext scrollContext = new();
+
+    /// Another phone is already watching: its name. Only one screen stream at a time.
+    public string? ScreenBusy(Session s)
+    {
+        if (watchingSession is not Guid id || id == s.Id || !sessions.ContainsKey(id)) return null;
+        return Watcher ?? "Another iPhone";
+    }
 
     public void StartWatching(Session s)
     {
         var id = s.Id;
         Platform.HoldDisplay(true);
-        Desktop.Screen.Shared.OnFrame = frame =>
+        var screen = Desktop.Screen.Shared;
+        screen.OnFrame = frame =>
         {
-            if (sessions.TryGetValue(id, out var ss) && !ss.PushBinary(frame) && frame[0] == 0x56) Desktop.Screen.Shared.RequestKeyframe();
+            if (!sessions.TryGetValue(id, out var ss) || ss.PushBinary(frame, screen.FrameSent)) return;
+            // dropped: the link is backed up. The bitrate steps down; video asks for a keyframe (throttled in Screen)
+            screen.FrameDropped();
+            if (frame[0] == 0x56) screen.RequestKeyframe();
         };
+        screen.OnAppGone = wid => { if (sessions.TryGetValue(id, out var gs)) gs.Push("appGone", new D { ["id"] = wid }); };
         pointerTimer?.Dispose();
+        scrollContext.Reset();
         pointerTimer = new Timer(_ => FollowPointer(id), null, 0, 15);       // ~60 Hz: the phone draws the pointer from these
         if (watchingSession != id) Record(s.DeviceName, "Started remote desktop");
         watchingSession = id;
@@ -339,8 +508,19 @@ public sealed class RemoteServer
     void FollowPointer(Guid id)
     {
         var p = Desktop.Input.Cursor();
+        // what's under the pointer scrolls? (older phones ignore "ctx")
+        scrollContext.Tick(p != lastPointer, p.x, p.y, c =>
+        {
+            if (sessions.TryGetValue(id, out var cs)) cs.Push("ctx", new D { ["scrollable"] = c.Scrollable, ["app"] = c.App, ["browser"] = c.Browser });
+        });
         if (p == lastPointer) return;
         lastPointer = p;
+        if (Desktop.Screen.Shared.App is { } a)          // App mode: on the window's picture
+        {
+            if (Desktop.AppFit.Unmap(p.x, p.y, a.Crop, a.OutW, a.OutH) is { } n && sessions.TryGetValue(id, out var cs2))
+                cs2.Push("cursor", new D { ["x"] = n.x, ["y"] = n.y });
+            return;
+        }
         var d = Desktop.Screen.Shared.Bounds;
         if (d.W <= 0 || p.x < d.X || p.y < d.Y || p.x >= d.X + d.W || p.y >= d.Y + d.H) return;
         if (sessions.TryGetValue(id, out var s))
@@ -349,8 +529,10 @@ public sealed class RemoteServer
 
     public void StopWatching(Session s)
     {
+        if (s.AppWatch) { s.AppWatch = false; AppWatchChanged(null); }
         if (watchingSession != s.Id) return;
         pointerTimer?.Dispose(); pointerTimer = null;
+        Desktop.AppWindows.Restore();
         Desktop.Screen.Shared.OnFrame = null;
         Desktop.Screen.Shared.Stop();
         Platform.HoldDisplay(false);
@@ -365,6 +547,7 @@ public sealed class RemoteServer
     {
         if (watchingSession is not Guid id) return;
         pointerTimer?.Dispose(); pointerTimer = null;
+        Desktop.AppWindows.Restore();
         Desktop.Screen.Shared.OnFrame = null;
         Desktop.Screen.Shared.Stop();
         Platform.HoldDisplay(false);
@@ -373,6 +556,38 @@ public sealed class RemoteServer
         Watcher = null;
         if (sessions.TryGetValue(id, out var s)) s.Push("desktopEnded", new D());
         Changed?.Invoke();
+    }
+
+    // MARK: App mode's window list
+
+    Timer? appTimer;
+    string appSig = "";
+    readonly object appGate = new();
+
+    /// A phone opened or closed App mode's switcher: while any phone watches, look at the open windows once a
+    /// second and push "windows" when one opens, closes or is retitled. `sig`: what the phone was just sent.
+    public void AppWatchChanged(string? sig)
+    {
+        lock (appGate)
+        {
+            if (sig != null) appSig = sig;
+            var any = sessions.Values.Any(x => x.AppWatch);
+            if (any && appTimer == null) appTimer = new Timer(_ => PollWindows(), null, 1000, 1000);
+            else if (!any) { appTimer?.Dispose(); appTimer = null; }
+        }
+    }
+
+    void PollWindows()
+    {
+        try
+        {
+            var wins = Desktop.AppWindows.List();
+            var sig = Desktop.AppWindows.Signature(wins);
+            lock (appGate) { if (sig == appSig) return; appSig = sig; }
+            var body = Desktop.AppWindows.Wire(wins);
+            foreach (var s in sessions.Values.Where(x => x.AppWatch)) s.Push("windows", body);
+        }
+        catch { }
     }
 
     // MARK: Clipboard sync
@@ -399,6 +614,7 @@ public sealed class RemoteServer
         if (t == null || t == lastClip) return;
         lastClip = t;
         if (t.Length == 0 || t.Length >= 200_000) return;
+        if (Platform.ClipboardIsPrivate()) return;           // password managers' copies stay on the PC
         foreach (var s in sessions.Values.Where(x => x.ClipSync)) s.Push("clipboard", new D { ["text"] = t });
     }
 

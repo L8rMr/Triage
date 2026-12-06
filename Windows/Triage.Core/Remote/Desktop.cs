@@ -16,9 +16,17 @@ public sealed class Screen
     public string Codec { get; private set; } = "jpeg";
     volatile bool running;
     Thread? thread;
-    int fps = 30, maxWidth = 1600, quality = 60, bitrate = 6_000_000;
-    volatile bool forceKey;
+    int fps = 30, maxWidth = 1600, quality = 60, bitrate = 6_000_000, askedQuality = 60;
+    volatile bool forceKey, keyWanted;
     H264Encoder? encoder;
+    bool rebuild;
+    /// Bitrate and frame rate that follow the link: down when it backs up (the PC downloading), back up when it clears.
+    public RateControl Rate { get; private set; } = new(6_000_000, 30);
+    /// App mode: the window shown and what's captured around it; null for the whole display.
+    volatile AppView? app;
+    public AppView? App => app;
+    /// The App mode window closed.
+    public Action<long>? OnAppGone;
 
     public static List<(Rect r, string name, bool main)> Displays()
     {
@@ -39,7 +47,9 @@ public sealed class Screen
     /// as fast as the network, not as fast as capture + video.
     public bool DrawCursor = true;
 
-    public void Start(int? display, int fps, int maxWidth, double quality, string codec, int bitrate, bool drawCursor = true)
+    /// `appWindow`: App mode, just this window (what's visible of it now) in a picture of w × h, the phone's own size.
+    public void Start(int? display, int fps, int maxWidth, double quality, string codec, int bitrate, bool drawCursor = true,
+                      (long id, Rect frame, int w, int h)? appWindow = null)
     {
         Stop();
         DrawCursor = drawCursor;
@@ -47,11 +57,17 @@ public sealed class Screen
         var idx = display is int i && i >= 0 && i < ds.Count ? i : Math.Max(0, ds.FindIndex(d => d.main));
         DisplayIndex = idx;
         Bounds = ds[idx].r;
+        app = appWindow is { } aw
+            ? new AppView(aw.id, AppFit.Crop(RectD.From(aw.frame), RectD.From(Bounds), (double)aw.w / Math.Max(aw.h, 1)), aw.w, aw.h)
+            : null;
         this.fps = Math.Clamp(fps, 5, 60);
         this.maxWidth = Math.Max(320, maxWidth);
-        this.quality = (int)Math.Clamp(quality * 100, 20, 90);
+        this.quality = askedQuality = (int)Math.Clamp(quality * 100, 20, 90);
         this.bitrate = bitrate;
+        Rate = new RateControl(bitrate, this.fps);
         encoder = null;
+        rebuild = false;
+        keyWanted = false;
         Codec = "jpeg";
         if (codec != "jpeg" && Platform.Win)
         {
@@ -77,10 +93,25 @@ public sealed class Screen
         DropFast();
     }
 
-    public void RequestKeyframe() => forceKey = true;
+    /// A frame went missing on the way (or the phone asked): a fresh full picture soon. At most one per quarter second,
+    /// like the Mac: on a busy link every drop asking for a big keyframe at once only makes more drops.
+    public void RequestKeyframe() => keyWanted = true;
+
+    /// The link's report on each frame, for the bitrate to follow.
+    public void FrameSent(double ms) => Rate.Sent(ms);
+    public void FrameDropped() => Rate.Dropped();
+
+    /// The rate control moved: tell the encoder (or make a new one at the next keyframe if it won't change live),
+    /// and scale the JPEG quality the same way.
+    void Adapt(RateControl rate)
+    {
+        quality = (int)Math.Clamp(Math.Round(20 + (askedQuality - 20) * rate.Level), 20, askedQuality);
+        if (encoder != null && !encoder.SetBitrate(rate.Bitrate)) { rebuild = true; keyWanted = true; }
+    }
 
     (int w, int h) Scaled()
     {
+        if (app is { } a) return (a.OutW, a.OutH);       // App mode: the phone's own size
         var scale = Math.Min(1.0, (double)maxWidth / Bounds.W);
         var w = Math.Max(320, (int)(Bounds.W * scale)) & ~1;
         var h = Math.Max(200, (int)(Bounds.H * scale)) & ~1;
@@ -96,17 +127,22 @@ public sealed class Screen
         var idleFrames = 0;
         var drain = 0;
         var sw = Stopwatch.StartNew();
-        var interval = 1000.0 / fps;
+        var rate = Rate;
+        var interval = 1000.0 / rate.Fps;
         var next = 0.0;
+        var lastKeyAt = double.NegativeInfinity;
         while (running)
         {
             var now = sw.Elapsed.TotalMilliseconds;
             if (now < next) { Thread.Sleep(Math.Max(1, (int)(next - now))); continue; }
+            if (rate.Tick(now / 1000)) { interval = 1000.0 / rate.Fps; Adapt(rate); }
             next = now + interval;
+            TrackApp();
             if (!Grab(buf, w, h)) { Thread.Sleep(200); continue; }
             // only send a frame when the picture changed (or a fresh one was asked for); an idle desktop costs nothing
             var sum = Checksum(buf);
-            var key = forceKey;
+            // a wanted keyframe waits out the quarter second; the loop keeps grabbing, so a still screen re-sends its last picture
+            var key = forceKey || (keyWanted && now - lastKeyAt >= 250);
             if (sum == lastSum && !key)
             {
                 // the video encoder holds a few frames back: keep feeding the still picture until it's all out
@@ -117,8 +153,15 @@ public sealed class Screen
             else drain = 8;
             lastSum = sum;
             forceKey = false;
+            if (key) { keyWanted = false; lastKeyAt = now; }
             try
             {
+                if (key && rebuild && encoder != null)
+                {
+                    // this encoder won't change its bitrate live: a new one at the new rate, starting on this keyframe
+                    rebuild = false;
+                    try { var fresh = new H264Encoder(w, h, rate.Fps, rate.Bitrate); encoder.Dispose(); encoder = fresh; } catch { }
+                }
                 if (encoder != null)
                 {
                     try { foreach (var f in encoder.Encode(buf, stride, key)) OnFrame?.Invoke(f); }
@@ -135,6 +178,36 @@ public sealed class Screen
             }
             catch { }
         }
+    }
+
+    bool appGoneSent;
+
+    /// App mode, every frame: follow the window as it moves or resizes (a cheap DWM call); say so once when it closes.
+    void TrackApp()
+    {
+        if (app is not { } a) { appGoneSent = false; return; }
+        if (!AppWindows.Alive(a.Id))
+        {
+            if (!appGoneSent) { appGoneSent = true; OnAppGone?.Invoke(a.Id); }
+            return;
+        }
+        appGoneSent = false;
+        var crop = AppFit.Crop(RectD.From(AppWindows.Bounds(new IntPtr(a.Id))), RectD.From(Bounds), (double)a.OutW / Math.Max(a.OutH, 1));
+        if (crop != a.Crop) app = a with { Crop = crop };
+    }
+
+    /// The App mode crop in this display's pixels, and where it lands in the w × h picture.
+    (Rect src, Rect dst)? Region(int w, int h)
+    {
+        if (app is not { } a) return null;
+        var b = Bounds;
+        var sx = (int)Math.Round(a.Crop.X) - b.X; var sy = (int)Math.Round(a.Crop.Y) - b.Y;
+        var sw = Math.Clamp((int)Math.Round(a.Crop.W), 2, b.W); var sh = Math.Clamp((int)Math.Round(a.Crop.H), 2, b.H);
+        sx = Math.Clamp(sx, 0, b.W - sw); sy = Math.Clamp(sy, 0, b.H - sh);
+        var c = AppFit.Content(a.Crop, w, h);
+        var dw = Math.Clamp((int)Math.Round(c.W), 2, w); var dh = Math.Clamp((int)Math.Round(c.H), 2, h);
+        var dx = Math.Clamp((int)Math.Round(c.X), 0, w - dw); var dy = Math.Clamp((int)Math.Round(c.Y), 0, h - dh);
+        return (new Rect(sx, sy, sw, sh), new Rect(dx, dy, dw, dh));
     }
 
     static unsafe ulong Checksum(byte[] b)
@@ -166,7 +239,8 @@ public sealed class Screen
             duplFilled = false;
             if (dupl == null) { duplRetryAt = Environment.TickCount64 + 5000; return false; }
         }
-        if (dupl.Grab(dst, w, h, 0)) { duplFilled = true; return true; }
+        var reg = Region(w, h);
+        if (dupl.Grab(dst, w, h, 0, reg?.src, reg?.dst)) { duplFilled = true; return true; }
         if (dupl.Broken) { dupl.Dispose(); dupl = null; duplRetryAt = Environment.TickCount64 + 2000; return false; }
         return duplFilled;          // nothing new on screen: the last picture still stands
     }
@@ -179,6 +253,10 @@ public sealed class Screen
         if (!Platform.Win) return false;
         if (GrabFast(dst, w, h)) return true;
         var b = Bounds;
+        // App mode: the window's part of the display, into its spot in the picture (bars stay black)
+        var reg = Region(w, h);
+        var src = reg is { } rg ? new Rect(b.X + rg.src.X, b.Y + rg.src.Y, rg.src.W, rg.src.H) : b;
+        var to = reg?.dst ?? new Rect(0, 0, w, h);
         var screen = GetDC(IntPtr.Zero);
         if (screen == IntPtr.Zero) return false;
         var mem = CreateCompatibleDC(screen);
@@ -189,13 +267,14 @@ public sealed class Screen
         {
             SetStretchBltMode(mem, 4);              // HALFTONE: smooth downscale
             SetBrushOrgEx(mem, 0, 0, IntPtr.Zero);
-            if (!StretchBlt(mem, 0, 0, w, h, screen, b.X, b.Y, b.W, b.H, 0x00CC0020 | 0x40000000)) return false;   // SRCCOPY | CAPTUREBLT
+            if (to.W != w || to.H != h) PatBlt(mem, 0, 0, w, h, 0x00000042);                                       // BLACKNESS
+            if (!StretchBlt(mem, to.X, to.Y, to.W, to.H, screen, src.X, src.Y, src.W, src.H, 0x00CC0020 | 0x40000000)) return false;   // SRCCOPY | CAPTUREBLT
             var ci = new CURSORINFO { cbSize = Marshal.SizeOf<CURSORINFO>() };
             if (DrawCursor && GetCursorInfo(ref ci) && (ci.flags & 1) != 0 && GetIconInfo(ci.hCursor, out var ii))
             {
-                var sx = (double)w / b.W; var sy = (double)h / b.H;
-                var x = (int)((ci.ptScreenPos.x - b.X - ii.xHotspot) * sx);
-                var y = (int)((ci.ptScreenPos.y - b.Y - ii.yHotspot) * sy);
+                var sx = (double)to.W / src.W; var sy = (double)to.H / src.H;
+                var x = to.X + (int)((ci.ptScreenPos.x - src.X - ii.xHotspot) * sx);
+                var y = to.Y + (int)((ci.ptScreenPos.y - src.Y - ii.yHotspot) * sy);
                 DrawIconEx(mem, x, y, ci.hCursor, (int)(32 * sx * 1.4), (int)(32 * sy * 1.4), 0, IntPtr.Zero, 3);
                 if (ii.hbmMask != IntPtr.Zero) DeleteObject(ii.hbmMask);
                 if (ii.hbmColor != IntPtr.Zero) DeleteObject(ii.hbmColor);
@@ -219,7 +298,9 @@ public sealed class Screen
         var keep = Bounds; Bounds = b;
         var buf = new byte[b.W * b.H * 4];
         var keepCursor = DrawCursor; DrawCursor = true;     // GDI, with the pointer
+        var keepApp = app; app = null;                       // the whole display, App mode or not
         var ok = Grab(buf, b.W, b.H);
+        app = keepApp;
         DrawCursor = keepCursor;
         Bounds = keep;
         return ok ? Hooks.EncodePng?.Invoke(buf, b.W, b.H, b.W * 4) : null;
@@ -244,6 +325,7 @@ public sealed class Screen
     [DllImport("gdi32.dll")] static extern IntPtr CreateDIBSection(IntPtr dc, ref BITMAPINFO bmi, uint usage, out IntPtr bits, IntPtr section, uint offset);
     [DllImport("gdi32.dll")] static extern IntPtr SelectObject(IntPtr dc, IntPtr obj);
     [DllImport("gdi32.dll")] static extern bool DeleteObject(IntPtr obj);
+    [DllImport("gdi32.dll")] static extern bool PatBlt(IntPtr dc, int x, int y, int w, int h, uint rop);
     [DllImport("gdi32.dll")] static extern bool StretchBlt(IntPtr dst, int x, int y, int w, int h, IntPtr src, int sx, int sy, int sw, int sh, uint rop);
     [DllImport("winmm.dll")] static extern uint timeBeginPeriod(uint ms);
     [DllImport("winmm.dll")] static extern uint timeEndPeriod(uint ms);
@@ -256,11 +338,31 @@ public sealed class Screen
 }
 
 /// Mouse and keyboard from the phone. The phone speaks Mac (⌘ for shortcuts): ⌘ becomes Ctrl here, ⌥ Alt.
+/// The phone's pixel scrolls as wheel units (120 = one notch), carrying fractions so slow scrolls aren't lost.
+public sealed class WheelCarry
+{
+    public const double PerPixel = 2.4;
+    double rx, ry;
+
+    /// Returns the (horizontal, vertical) wheel amounts to send now. Horizontal is flipped: HWHEEL's positive is right.
+    public (int x, int y) Add(double dx, double dy, bool fresh = false)
+    {
+        if (fresh) rx = ry = 0;
+        if (!double.IsFinite(dx)) dx = 0;
+        if (!double.IsFinite(dy)) dy = 0;
+        ry += dy * PerPixel; rx += -dx * PerPixel;
+        var y = Math.Clamp(Math.Truncate(ry), -120_000, 120_000); var x = Math.Clamp(Math.Truncate(rx), -120_000, 120_000);
+        ry -= y; rx -= x;
+        return ((int)x, (int)y);
+    }
+}
+
 public static class Input
 {
     static readonly object gate = new();
     static bool leftDown, rightDown;
     static DateTime lastClick = DateTime.MinValue;
+    static readonly WheelCarry wheel = new();
 
     public static (int x, int y) Cursor()
     {
@@ -317,6 +419,13 @@ public static class Input
         {
             case "move":
             {
+                if (Screen.Shared.App is { } a)     // App mode: 0…1 across the window's picture
+                {
+                    var (ax, ay) = AppFit.Map(e.Dbl("x") ?? 0, e.Dbl("y") ?? 0, a.Crop, a.OutW, a.OutH);
+                    var (cx2, cy2) = Clamp((int)Math.Round(ax), (int)Math.Round(ay));
+                    SetCursorPos(cx2, cy2);
+                    break;
+                }
                 var d = Display;
                 var (x, y) = Clamp(d.X + (int)(d.W * (e.Dbl("x") ?? 0)), d.Y + (int)(d.H * (e.Dbl("y") ?? 0)));
                 SetCursorPos(x, y);
@@ -358,9 +467,10 @@ public static class Input
             }
             case "scroll":
             {
-                var dy = e.Dbl("dy") ?? 0; var dx = e.Dbl("dx") ?? 0;
-                if (Math.Abs(dy) >= 0.5) Mouse(0x0800, (int)Math.Round(dy * 2.4));          // MOUSEEVENTF_WHEEL
-                if (Math.Abs(dx) >= 0.5) Mouse(0x01000, (int)Math.Round(-dx * 2.4));        // MOUSEEVENTF_HWHEEL
+                // small wheel steps every frame (not 120s), fractions carried: Chrome and Edge scroll by the pixel
+                var (wx, wy) = wheel.Add(e.Dbl("dx") ?? 0, e.Dbl("dy") ?? 0, e.Str("ph") == "began" || e.Str("mph") == "begin");
+                if (wy != 0) Mouse(0x0800, wy);          // MOUSEEVENTF_WHEEL
+                if (wx != 0) Mouse(0x01000, wx);         // MOUSEEVENTF_HWHEEL
                 break;
             }
             case "key":
@@ -462,7 +572,7 @@ public static class Input
 /// The desktop requests: screenStart/Stop, keyframe, displays, screenshot, running apps, launching, clipboard.
 public static class Ops
 {
-    static readonly HashSet<string> Names = new() { "screenStart", "screenStop", "keyframe", "displays", "screenshot", "runningApps", "activate", "launchables", "launch", "clipSync", "pasteOnMac" };
+    public static readonly HashSet<string> Names = new() { "screenStart", "screenStop", "keyframe", "displays", "screenshot", "runningApps", "activate", "launchables", "launch", "clipSync", "pasteOnMac", "appWindows" };
 
     public static async Task<D?> Handle(string op, JsonObject a, Session s)
     {
@@ -475,13 +585,38 @@ public static class Ops
                 return new D { ["displays"] = Screen.Displays().Select((d, i) => new D { ["id"] = i, ["name"] = d.name, ["w"] = d.r.W, ["h"] = d.r.H, ["main"] = d.main }).ToList(), ["current"] = Screen.Shared.DisplayIndex };
             case "screenStart":
             {
-                Screen.Shared.Start(a.Int("display"), a.Int("fps") ?? 30, a.Int("maxWidth") ?? 1600, a.Dbl("quality") ?? 0.55, a.Str("codec") ?? "jpeg", a.Int("bitrate") ?? 6_000_000, !(a.Bool("localCursor") ?? false));
+                if (RemoteServer.Shared.ScreenBusy(s) is string other)
+                    throw new RemoteError($"Another iPhone ({other}) is using the screen. Stop it there, or in Triage › Settings › iPhone on the PC.");
+                // App mode: one window, brought forward (and fitted to the phone), streamed at the phone's size
+                var display = a.Int("display");
+                (long id, Rect frame, int w, int h)? appWindow = null;
+                var fitted = false;
+                if (a.Long("app") is long wid)
+                {
+                    double vw = a.Dbl("viewW") ?? 390, vh = a.Dbl("viewH") ?? 844;
+                    var f = AppWindows.Focus(wid, vw, vh, a.Bool("fit") ?? true) ?? throw new RemoteError("That window closed");
+                    fitted = f.fitted;
+                    display = AppWindows.DisplayIndex(f.frame);
+                    var (ow, oh) = AppFit.Output(vw, vh, a.Dbl("viewScale") ?? 3, a.Int("maxWidth") ?? 1600);
+                    appWindow = (wid, f.frame, ow, oh);
+                }
+                else AppWindows.Restore();
+                Screen.Shared.Start(display, a.Int("fps") ?? 30, a.Int("maxWidth") ?? 1600, a.Dbl("quality") ?? 0.55, a.Str("codec") ?? "jpeg", a.Int("bitrate") ?? 6_000_000, !(a.Bool("localCursor") ?? false), appWindow);
                 RemoteServer.Shared.StartWatching(s);
-                Input.BringPointerHome();
+                if (appWindow == null) Input.BringPointerHome();
                 var b = Screen.Shared.Bounds;
-                return new D { ["display"] = Screen.Shared.DisplayIndex, ["w"] = b.W, ["h"] = b.H, ["codec"] = Screen.Shared.Codec, ["input"] = true, ["localCursor"] = !Screen.Shared.DrawCursor };
+                var reply = new D { ["display"] = Screen.Shared.DisplayIndex, ["w"] = b.W, ["h"] = b.H, ["codec"] = Screen.Shared.Codec, ["input"] = true, ["localCursor"] = !Screen.Shared.DrawCursor };
+                if (appWindow is { } aw) { reply["app"] = aw.id; reply["fitted"] = fitted; }
+                return reply;
             }
             case "keyframe": Screen.Shared.RequestKeyframe(); return new D();
+            case "appWindows":      // App mode's switcher; "watch" pushes "windows" when one opens or closes
+            {
+                s.AppWatch = a.Bool("watch") ?? false;
+                var wins = await Task.Run(AppWindows.List);
+                RemoteServer.Shared.AppWatchChanged(AppWindows.Signature(wins));
+                return AppWindows.Wire(wins);
+            }
             case "screenStop": RemoteServer.Shared.StopWatching(s); return new D();
             case "screenshot":
             {

@@ -161,11 +161,12 @@ public sealed class AiAlerts
     {
         var msg = Clip(message, 240);
         if (msg.Length == 0) return Fail("Nothing to send: add a message");
+        if (!License.IsUnlocked) return Fail("AI alerts are part of Triage Pro. Open Triage › Settings › License.");
         from = string.IsNullOrWhiteSpace(from) ? null : Clip(from, 40);
         // A tool's own hook fires every time the agent stops for you. Only buzz the phone if you've stepped away.
         if (auto && AiPrefs.AwayMinutes > 0 && IdleSeconds() is double idle && idle < AiPrefs.AwayMinutes * 60)
         {
-            AiPrefs.NoteLast(from, "not sent, you were at this PC");
+            AiPrefs.NoteLast(from, "skipped — you were at the PC");
             return new JsonObject { ["ok"] = true, ["via"] = "skipped", ["note"] = $"Not sent: you're at this PC (used it {(int)idle} s ago)." };
         }
         var r = await HandleSend(msg, title, from);
@@ -305,10 +306,12 @@ public sealed class AiAlerts
         try { await ReleaseHeld(); } catch { }
         Dictionary<string, double> d;
         lock (gate) d = Store.Load<Dictionary<string, double>>("ai-alerts-sent.json") ?? new();
-        var old = d.Where(x => Time.Now - x.Value > 15 * 60).Select(x => x.Key).ToList();
+        var old = d.Where(x => Time.Now - x.Value > 30 * 60).Select(x => x.Key).ToList();
         if (old.Count == 0) return;
-        // Old alerts stay in iCloud for the phone to clear: the phone is told about every change in the alerts zone, so a
-        // delete from here would buzz it with an empty alert.
+        // The phone clears an alert when it lands; this catches the ones it never saw, so the words don't sit in iCloud.
+        // One batch, after the phone's own 30-minute window, and the phone stays quiet for a clean-up.
+        if (CloudKitWeb.Shared.HasToken)
+            try { await CloudKitWeb.Shared.Delete(old, CloudKitWeb.AlertZone); } catch { return; }
         lock (gate)
         {
             var now = Store.Load<Dictionary<string, double>>("ai-alerts-sent.json") ?? new();

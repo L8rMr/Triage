@@ -91,5 +91,5 @@ public static class Theme
         }
     }
 
-    public static AppTheme Current => AppTheme.All.FirstOrDefault(t => t.Id == ID) ?? AppTheme.All[0];
+    public static AppTheme Current => AppTheme.All.FirstOrDefault(t => t.Id == ID && License.AllowsTheme(t.Id)) ?? AppTheme.All[0];   // Pro themes wait for a key
 }

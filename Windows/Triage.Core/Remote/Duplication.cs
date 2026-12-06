@@ -90,7 +90,8 @@ public sealed unsafe class Duplication : IDisposable
 
     /// Fills dst (w×h BGRA) with the screen, scaled. False if nothing changed since last time (dst is left as it was)
     /// or capture isn't possible right now (Broken is then set and the caller uses GDI).
-    public bool Grab(byte[] dst, int w, int h, int waitMs)
+    /// `src`/`to` (App mode): just that part of the display (its pixels), into that spot of dst; the rest goes black.
+    public bool Grab(byte[] dst, int w, int h, int waitMs, Rect? src = null, Rect? to = null)
     {
         if (Broken || dup == IntPtr.Zero) return false;
         var info = stackalloc byte[64];
@@ -110,8 +111,13 @@ public sealed unsafe class Duplication : IDisposable
             if (((delegate* unmanaged[Stdcall]<IntPtr, IntPtr, uint, int, uint, byte*, int>)V(context)[14])(context, staging, 0, 1, 0, map) < 0) return false;   // Map(READ)
             try
             {
-                var src = *(byte**)map; var pitch = *(uint*)(map + 8);
-                Scale(src, (int)pitch, dst, w, h);
+                var px = *(byte**)map; var pitch = *(uint*)(map + 8);
+                var s = src ?? new Rect(0, 0, sw, sh);
+                var d = to ?? new Rect(0, 0, w, h);
+                if (s.X < 0 || s.Y < 0 || s.W < 2 || s.H < 2 || s.X + s.W > sw || s.Y + s.H > sh) s = new Rect(0, 0, sw, sh);
+                if (d.X < 0 || d.Y < 0 || d.W < 1 || d.H < 1 || d.X + d.W > w || d.Y + d.H > h) d = new Rect(0, 0, w, h);
+                if (d.W != w || d.H != h) Array.Clear(dst);
+                Scale(px, (int)pitch, dst, w, s, d);
             }
             finally { ((delegate* unmanaged[Stdcall]<IntPtr, IntPtr, uint, void>)V(context)[15])(context, staging, 0); }   // Unmap
             return true;
@@ -124,25 +130,27 @@ public sealed unsafe class Duplication : IDisposable
     }
 
     /// Down-scale by averaging a 2×2 neighbourhood at each sample: smooth enough for text, a few ms per frame.
-    void Scale(byte* src, int pitch, byte[] dst, int w, int h)
+    /// `s`: the part of the display (pixels); `d`: where it goes in dst (w pixels wide).
+    void Scale(byte* src, int pitch, byte[] dst, int w, Rect s, Rect d)
     {
         fixed (byte* d0 = dst)
         {
-            if (w == sw && h == sh)
+            if (s.W == d.W && s.H == d.H)
             {
-                for (var y = 0; y < h; y++) Buffer.MemoryCopy(src + (long)y * pitch, d0 + (long)y * w * 4, w * 4, w * 4);
+                for (var y = 0; y < d.H; y++)
+                    Buffer.MemoryCopy(src + (long)(s.Y + y) * pitch + s.X * 4, d0 + ((long)(d.Y + y) * w + d.X) * 4, d.W * 4, d.W * 4);
                 return;
             }
-            var fx = (double)sw / w; var fy = (double)sh / h;
-            var xs = stackalloc int[w];
-            for (var x = 0; x < w; x++) xs[x] = Math.Min(sw - 2, (int)(x * fx + fx * 0.25)) * 4;
+            var fx = (double)s.W / d.W; var fy = (double)s.H / d.H;
+            var xs = stackalloc int[d.W];
+            for (var x = 0; x < d.W; x++) xs[x] = (s.X + Math.Min(s.W - 2, (int)(x * fx + fx * 0.25))) * 4;
             var step = fx >= 1.5 ? 4 : 0;
-            for (var y = 0; y < h; y++)
+            for (var y = 0; y < d.H; y++)
             {
-                var sy = Math.Min(sh - 2, (int)(y * fy + fy * 0.25));
+                var sy = s.Y + Math.Min(s.H - 2, (int)(y * fy + fy * 0.25));
                 var r0 = src + (long)sy * pitch; var r1 = fy >= 1.5 ? r0 + pitch : r0;
-                var o = d0 + (long)y * w * 4;
-                for (var x = 0; x < w; x++)
+                var o = d0 + ((long)(d.Y + y) * w + d.X) * 4;
+                for (var x = 0; x < d.W; x++)
                 {
                     var a = r0 + xs[x]; var b = r1 + xs[x];
                     o[0] = (byte)((a[0] + a[step] + b[0] + b[step] + 2) >> 2);

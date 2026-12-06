@@ -266,6 +266,34 @@ public static partial class Platform
 
     static string? fakeClip;
 
+    /// The app that copied asked for it to stay out of clipboard managers, history and cloud sync (password managers do):
+    /// ExcludeClipboardContentFromMonitorProcessing present, or CanIncludeInClipboardHistory / CanUploadToCloudClipboard = 0.
+    public static bool ClipboardIsPrivate()
+    {
+        if (!Win) return false;
+        if (IsClipboardFormatAvailable(RegisterClipboardFormat("ExcludeClipboardContentFromMonitorProcessing"))) return true;
+        foreach (var name in new[] { "CanIncludeInClipboardHistory", "CanUploadToCloudClipboard" })
+        {
+            var f = RegisterClipboardFormat(name);
+            if (f == 0 || !IsClipboardFormatAvailable(f)) continue;
+            for (var i = 0; i < 5; i++)
+            {
+                if (!OpenClipboard(IntPtr.Zero)) { Thread.Sleep(15); continue; }
+                try
+                {
+                    var h = GetClipboardData(f);
+                    if (h == IntPtr.Zero) return true;              // there but unreadable: play safe
+                    var p = GlobalLock(h);
+                    try { if (p == IntPtr.Zero || Marshal.ReadInt32(p) == 0) return true; }
+                    finally { GlobalUnlock(h); }
+                }
+                finally { CloseClipboard(); }
+                break;
+            }
+        }
+        return false;
+    }
+
     public static void SetClipboardText(string text)
     {
         if (!Win) { fakeClip = text; return; }
@@ -357,6 +385,8 @@ public static partial class Platform
     [DllImport("user32.dll")] static extern IntPtr GetClipboardData(uint fmt);
     [DllImport("user32.dll")] static extern IntPtr SetClipboardData(uint fmt, IntPtr h);
     [DllImport("user32.dll")] static extern uint GetClipboardSequenceNumber();
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern uint RegisterClipboardFormat(string name);
+    [DllImport("user32.dll")] static extern bool IsClipboardFormatAvailable(uint fmt);
     [DllImport("kernel32.dll")] static extern IntPtr GlobalLock(IntPtr h);
     [DllImport("kernel32.dll")] static extern bool GlobalUnlock(IntPtr h);
     [DllImport("kernel32.dll")] static extern IntPtr GlobalAlloc(uint flags, UIntPtr bytes);

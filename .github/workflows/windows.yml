@@ -1,8 +1,17 @@
 name: Windows app
 
+# Branch pushes that touch Windows/ build and test. A tag like v1.2.0 builds that version, signs it when
+# signing secrets are set, and publishes it as a GitHub release the PC's updater reads (version.json).
+#
+# Signing secrets (either one):
+#   Azure Trusted Signing: AZURE_TENANT_ID, AZURE_CLIENT_ID, AZURE_CLIENT_SECRET,
+#                          AZURE_SIGNING_ENDPOINT (e.g. https://eus.codesigning.azure.net/), AZURE_SIGNING_ACCOUNT, AZURE_SIGNING_PROFILE
+#   A PFX certificate:     WIN_CERT_PFX_BASE64, WIN_CERT_PASSWORD
 on:
   push:
+    branches: ['**']
     paths: ['Windows/**', '.github/workflows/windows.yml']
+    tags: ['v*']
   workflow_dispatch:
 
 permissions:
@@ -11,6 +20,9 @@ permissions:
 jobs:
   build:
     runs-on: windows-latest
+    env:
+      AZURE_SIGNING: ${{ secrets.AZURE_CLIENT_ID != '' && secrets.AZURE_SIGNING_ACCOUNT != '' && 'yes' || '' }}
+      PFX_SIGNING: ${{ secrets.WIN_CERT_PFX_BASE64 != '' && 'yes' || '' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
@@ -19,6 +31,15 @@ jobs:
       - name: Smoke test (plays the iPhone against the real server)
         shell: pwsh
         run: dotnet run --project Windows/Triage.Smoke -c Release
+      - name: Version
+        shell: pwsh
+        run: |
+          # tags give the release version; every other build is 0.0.<run> so any real release counts as newer
+          $v = if ($env:GITHUB_REF -like 'refs/tags/v*') { $env:GITHUB_REF_NAME.TrimStart('v') } else { "0.0.$env:GITHUB_RUN_NUMBER" }
+          "TRIAGE_VERSION=$v" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+          if ($env:AZURE_SIGNING -or $env:PFX_SIGNING) { "SIGNED=yes" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV }
+          else { Write-Host "::notice::No signing secrets (Azure Trusted Signing or WIN_CERT_PFX_BASE64): Triage.exe and TriageSetup.exe stay unsigned." }
+          Write-Host "Version $v"
       - name: Build the app
         shell: pwsh
         if: hashFiles('Windows/Triage.App/Triage.App.csproj') != ''
@@ -27,9 +48,30 @@ jobs:
           if ($token) {
             "namespace Triage.Cloud; public static partial class BuildToken { static partial void Fill(ref string v) { v = `"$token`"; } }" | Out-File Windows/Triage.Core/Cloud/BuildToken.g.cs -Encoding utf8
           }
-          dotnet publish Windows/Triage.App/Triage.App.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=false -p:SourceRevisionId=${{ github.sha }} -o out
+          dotnet publish Windows/Triage.App/Triage.App.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=false "-p:Version=$env:TRIAGE_VERSION" -p:SourceRevisionId=${{ github.sha }} -o out
           Get-ChildItem -Recurse "$env:USERPROFILE\.nuget\packages\microsoft.native.quic.msquic.schannel" -ErrorAction SilentlyContinue | Where-Object { -not $_.PSIsContainer } | ForEach-Object { "pkg: " + $_.FullName }
           Get-ChildItem out -Filter *.dll | ForEach-Object { "out: " + $_.Name }
+      - name: Sign Triage.exe (Azure Trusted Signing)
+        if: env.AZURE_SIGNING == 'yes' && hashFiles('Windows/Triage.App/Triage.App.csproj') != ''
+        uses: azure/artifact-signing-action@v2.0.0
+        with:
+          azure-tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          azure-client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          azure-client-secret: ${{ secrets.AZURE_CLIENT_SECRET }}
+          endpoint: ${{ secrets.AZURE_SIGNING_ENDPOINT }}
+          signing-account-name: ${{ secrets.AZURE_SIGNING_ACCOUNT }}
+          certificate-profile-name: ${{ secrets.AZURE_SIGNING_PROFILE }}
+          files: ${{ github.workspace }}\out\Triage.exe
+          file-digest: SHA256
+          timestamp-rfc3161: http://timestamp.acs.microsoft.com
+          timestamp-digest: SHA256
+      - name: Sign Triage.exe (PFX)
+        if: env.AZURE_SIGNING != 'yes' && env.PFX_SIGNING == 'yes' && hashFiles('Windows/Triage.App/Triage.App.csproj') != ''
+        shell: pwsh
+        env:
+          WIN_CERT_PFX_BASE64: ${{ secrets.WIN_CERT_PFX_BASE64 }}
+          WIN_CERT_PASSWORD: ${{ secrets.WIN_CERT_PASSWORD }}
+        run: ./Windows/sign.ps1 out\Triage.exe
       - name: Screenshots of every page (and a crash check)
         shell: pwsh
         if: hashFiles('Windows/Triage.App/Triage.App.csproj') != ''
@@ -68,19 +110,79 @@ jobs:
         if: hashFiles('Windows/Triage.App/Triage.App.csproj') != ''
         run: |
           choco install innosetup -y --no-progress | Out-Null
-          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" /Qp /DSrc="$PWD\out" Windows\installer.iss
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" /Qp /DSrc="$PWD\out" /DAppVer="$env:TRIAGE_VERSION" Windows\installer.iss
+      - name: Sign TriageSetup.exe (Azure Trusted Signing)
+        if: env.AZURE_SIGNING == 'yes' && hashFiles('Windows/Triage.App/Triage.App.csproj') != ''
+        uses: azure/artifact-signing-action@v2.0.0
+        with:
+          azure-tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          azure-client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          azure-client-secret: ${{ secrets.AZURE_CLIENT_SECRET }}
+          endpoint: ${{ secrets.AZURE_SIGNING_ENDPOINT }}
+          signing-account-name: ${{ secrets.AZURE_SIGNING_ACCOUNT }}
+          certificate-profile-name: ${{ secrets.AZURE_SIGNING_PROFILE }}
+          files: ${{ github.workspace }}\Windows\Output\TriageSetup.exe
+          file-digest: SHA256
+          timestamp-rfc3161: http://timestamp.acs.microsoft.com
+          timestamp-digest: SHA256
+      - name: Sign TriageSetup.exe (PFX)
+        if: env.AZURE_SIGNING != 'yes' && env.PFX_SIGNING == 'yes' && hashFiles('Windows/Triage.App/Triage.App.csproj') != ''
+        shell: pwsh
+        env:
+          WIN_CERT_PFX_BASE64: ${{ secrets.WIN_CERT_PFX_BASE64 }}
+          WIN_CERT_PASSWORD: ${{ secrets.WIN_CERT_PASSWORD }}
+        run: ./Windows/sign.ps1 Windows\Output\TriageSetup.exe
+      - name: Check the signatures
+        if: env.SIGNED == 'yes' && hashFiles('Windows/Triage.App/Triage.App.csproj') != ''
+        shell: pwsh
+        run: |
+          foreach ($f in 'out\Triage.exe', 'Windows\Output\TriageSetup.exe') {
+            $sig = Get-AuthenticodeSignature $f
+            Write-Host "$f : $($sig.Status) · $($sig.SignerCertificate.Subject) · $($sig.SignerCertificate.Thumbprint)"
+            if ($sig.Status -ne 'Valid') { Write-Host "::error::$f isn't validly signed"; exit 1 }
+          }
       - uses: actions/upload-artifact@v4
         if: hashFiles('Windows/Triage.App/Triage.App.csproj') != ''
         with:
           name: Triage-Windows
           path: Windows/Output/*.exe
-      - name: Publish the installer as a download
+      - name: Publish the release (tags only)
+        if: hashFiles('Windows/Triage.App/Triage.App.csproj') != '' && startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ($env:SIGNED -ne 'yes') { Write-Host "::warning::Not published: TriageSetup.exe isn't signed, and the updater refuses unsigned installers."; exit 0 }
+          # the committed license key was made in a coding session and its private half is gone: Tools/license/keygen.mjs --write
+          if (Select-String -Quiet -SimpleMatch '3DUVa1bhGVGQQF6jtG5r0ydItYrN273E7CaUOZurB/s=' Windows/Triage.Core/Core/License.cs) { Write-Host "::error::The license public key is still the placeholder. Run node Tools/license/keygen.mjs --write before tagging."; exit 1 }
+          $tag = $env:GITHUB_REF_NAME
+          $hash = (Get-FileHash Windows/Output/TriageSetup.exe -Algorithm SHA256).Hash.ToLowerInvariant()
+          # version.json: what the PC's updater reads; it checks the installer against sha256 before running it
+          [ordered]@{
+            version = $env:TRIAGE_VERSION
+            sha     = $env:GITHUB_SHA
+            date    = (Get-Date).ToUniversalTime().ToString('o')
+            note    = (git log -1 --format=%s $env:GITHUB_SHA)
+            url     = "https://github.com/$env:GITHUB_REPOSITORY/releases/download/$tag/TriageSetup.exe"
+            sha256  = $hash
+          } | ConvertTo-Json | Set-Content -Encoding utf8NoBOM version.json
+          Get-Content version.json | Write-Host
+          for ($try = 1; $try -le 5; $try++) {
+            gh release view $tag 2>$null | Out-Null
+            if ($LASTEXITCODE -ne 0) { gh release create $tag --verify-tag --title "Triage $env:TRIAGE_VERSION" --notes "Triage $env:TRIAGE_VERSION" }
+            gh release upload $tag Windows/Output/TriageSetup.exe version.json --clobber
+            if ($LASTEXITCODE -eq 0) { exit 0 }
+            Start-Sleep 10
+          }
+          exit 1
+      - name: Publish the installer as a download (main, for PCs still on the old updater)
+        # Transition only: copies from before versioned releases read windows-latest/version.txt. This build carries
+        # the new updater, which reads tagged releases instead. Remove this step once every PC has updated.
         if: hashFiles('Windows/Triage.App/Triage.App.csproj') != '' && github.ref == 'refs/heads/main'
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          # version.txt: what the PC's updater reads (a plain download, so GitHub's API rate limit never applies)
           $msg = (git log -1 --format=%s $env:GITHUB_SHA)
           "$env:GITHUB_SHA`n$((Get-Date).ToUniversalTime().ToString('o'))`n$msg" | Set-Content -NoNewline -Encoding utf8 version.txt
           gh release delete windows-latest --yes --cleanup-tag 2>$null

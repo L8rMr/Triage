@@ -58,7 +58,7 @@ struct AppsScreen: View {
         }
         .refreshable { await load(rerank: true) }
         .onChange(of: sort) { _, _ in withAnimation(.snappy) { apps = ranked(apps) } }
-        .background(Color.glass900)
+        .themeBackdrop()
         .confirmationDialog(confirm.map { "\($0.force ? "Force quit" : "Quit") \($0.app.name) on \(link.macName)?" } ?? "",
                             isPresented: Binding(get: { confirm != nil }, set: { if !$0 { confirm = nil } }),
                             titleVisibility: .visible) {

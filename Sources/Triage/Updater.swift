@@ -1,30 +1,59 @@
 import Foundation
 import AppKit
 import UserNotifications
+#if canImport(Sparkle)
+import Sparkle
+#endif
 
-/// Keeps Triage current from GitHub: when the Mac app's code changes on `main`, Triage downloads that exact
-/// commit, builds it with your own Xcode signing (so Screen Recording, Accessibility and iCloud keep working),
-/// installs it over itself and reopens. Nothing to download by hand.
+/// Where release builds look for new versions: a fixed "mac-appcast" prerelease (mac-release.yml), so a Windows-only
+/// or half-published v* release never leaves Macs without a feed.
+let triageAppcastURL = "https://github.com/L8rMr/Triage/releases/download/mac-appcast/appcast.xml"
+
+/// Keeps Triage current.
+/// Release builds (Developer ID signed and notarized, `TriageRelease` in Info.plist) use Sparkle: they read an
+/// EdDSA-signed appcast on GitHub Releases and install the notarized DMG it points at.
+/// Developer builds keep the old path: when the Mac app's code changes on `main`, download that commit, build it
+/// with your own Xcode signing, install it over this copy and reopen. A release build only takes that path when
+/// `defaults write com.alenlvovich.triage update.fromSource -bool YES` is set.
 @MainActor
 final class Updater: ObservableObject {
     static let shared = Updater()
 
     enum State: Equatable { case idle, checking, upToDate, available, building(String), failed(String) }
 
-    @Published private(set) var state: State = .idle
-    @Published private(set) var latest: (sha: String, message: String, date: Date)? = nil { didSet { objectWillChange.send() } }
-    @Published private(set) var lastCheck: Date? = UserDefaults.standard.object(forKey: "update.lastCheck") as? Date
+    @Published fileprivate(set) var state: State = .idle
+    @Published fileprivate(set) var latest: (sha: String, message: String, date: Date)? = nil { didSet { objectWillChange.send() } }
+    @Published fileprivate(set) var lastCheck: Date? = UserDefaults.standard.object(forKey: "update.lastCheck") as? Date
 
     var automatic: Bool {
         get { UserDefaults.standard.object(forKey: "update.auto") as? Bool ?? true }
-        set { UserDefaults.standard.set(newValue, forKey: "update.auto"); objectWillChange.send() }
+        set {
+            UserDefaults.standard.set(newValue, forKey: "update.auto"); objectWillChange.send()
+            #if canImport(Sparkle)
+            sparkle?.updater.automaticallyChecksForUpdates = newValue
+            sparkle?.updater.automaticallyDownloadsUpdates = newValue
+            #endif
+        }
     }
 
     /// The commit this copy was built from (release.sh writes it into Info.plist). "local" = built by hand.
     static var installed: String { Bundle.main.object(forInfoDictionaryKey: "TriageCommit") as? String ?? "local" }
 
+    /// A signed, notarized copy made by `release.sh --release` (or the Mac release workflow).
+    static var isRelease: Bool { Bundle.main.object(forInfoDictionaryKey: "TriageRelease") as? Bool ?? false }
+
+    /// Developer builds rebuild themselves from GitHub source; release builds use Sparkle unless the hidden flag is on.
+    static var buildsFromSource: Bool { !isRelease || UserDefaults.standard.bool(forKey: "update.fromSource") }
+
+    /// Sparkle checks every download against this key (SUPublicEDKey in Info.plist, filled in by the release build).
+    static var publicEDKey: String { (Bundle.main.object(forInfoDictionaryKey: "SUPublicEDKey") as? String ?? "").trimmingCharacters(in: .whitespaces) }
+
     private let repo = "L8rMr/Triage"
     private var timer: Timer?
+    #if canImport(Sparkle)
+    private var sparkle: SPUStandardUpdaterController?
+    private let bridge = SparkleBridge()
+    #endif
 
     var work: URL {
         FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("Triage/Update")
@@ -32,12 +61,33 @@ final class Updater: ObservableObject {
     var log: URL { work.appendingPathComponent("build.log") }
 
     func start() {
+        if !Self.buildsFromSource { startSparkle(); return }
         Task { await check(auto: true) }
         timer = Timer.scheduledTimer(withTimeInterval: 2 * 3600, repeats: true) { _ in Task { @MainActor in await Updater.shared.check(auto: true) } }
     }
 
-    /// Ask GitHub for the newest commit that touched the Mac app.
+    private func startSparkle() {
+        #if canImport(Sparkle)
+        guard !Self.publicEDKey.isEmpty else { state = .failed("Updates aren't set up in this copy. Download the newest Triage from the website."); return }
+        let c = SPUStandardUpdaterController(startingUpdater: true, updaterDelegate: bridge, userDriverDelegate: nil)
+        c.updater.automaticallyChecksForUpdates = automatic
+        c.updater.automaticallyDownloadsUpdates = automatic
+        sparkle = c
+        #else
+        state = .failed("Updates aren't available in this copy. Download the newest Triage from the website.")
+        #endif
+    }
+
+    /// Release builds: ask Sparkle. Developer builds: ask GitHub for the newest commit that touched the Mac app.
     func check(auto: Bool = false) async {
+        if !Self.buildsFromSource {
+            #if canImport(Sparkle)
+            guard let s = sparkle, s.updater.canCheckForUpdates else { return }
+            state = .checking
+            s.updater.checkForUpdatesInBackground()
+            #endif
+            return
+        }
         if case .building = state { return }
         state = .checking
         do {
@@ -60,14 +110,21 @@ final class Updater: ObservableObject {
             let builtAt = (try? Bundle.main.bundleURL.appendingPathComponent("Contents/Info.plist").resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast
             let newer = Self.installed == "local" ? n.2 > builtAt : !n.0.hasPrefix(Self.installed) && n.0 != Self.installed
             state = newer ? .available : .upToDate
-            if newer && auto && automatic { install() }
+            if newer && auto && automatic && License.shared.coversUpdate(released: n.2) { install() }
         } catch {
             state = .failed(error.localizedDescription)
         }
     }
 
-    /// Download that commit, build it, install it, reopen. Runs on its own, so it survives Triage quitting to be replaced.
+    /// Release builds: Sparkle's window downloads, checks and installs the update. Developer builds: download that
+    /// commit, build it, install it, reopen. Runs on its own, so it survives Triage quitting to be replaced.
     func install() {
+        if !Self.buildsFromSource {
+            #if canImport(Sparkle)
+            sparkle?.checkForUpdates(nil)
+            #endif
+            return
+        }
         guard let sha = latest?.sha else { return }
         guard FileManager.default.fileExists(atPath: "/usr/bin/xcodebuild") else { state = .failed("Updating needs Xcode or its Command Line Tools"); return }
         state = .building("Downloading \(sha.prefix(7))…")
@@ -103,8 +160,53 @@ final class Updater: ObservableObject {
         catch { state = .failed(error.localizedDescription) }
     }
 
+    /// What Sparkle found, in the same words Settings shows for developer builds.
+    fileprivate func sparkleFound(version: String?, note: String?, date: Date?) {
+        lastCheck = Date(); UserDefaults.standard.set(lastCheck, forKey: "update.lastCheck")
+        if let version {
+            latest = (version, note ?? "Triage \(version)", date ?? Date())
+            state = .available
+        } else {
+            state = .upToDate
+        }
+    }
+
+    fileprivate func sparkleFailed(_ message: String) { state = .failed(message) }
+
     private func notify(_ title: String, _ body: String) {
         let c = UNMutableNotificationContent(); c.title = title; c.body = body
         UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "update", content: c, trigger: nil))
     }
 }
+
+#if canImport(Sparkle)
+/// Points Sparkle at the appcast and passes what it finds back to Settings.
+private final class SparkleBridge: NSObject, SPUUpdaterDelegate {
+    func feedURLString(for updater: SPUUpdater) -> String? { triageAppcastURL }
+
+    func updater(_ updater: SPUUpdater, didFindValidUpdate item: SUAppcastItem) {
+        let version = item.displayVersionString, note = item.title, date = item.date
+        Task { @MainActor in Updater.shared.sparkleFound(version: version, note: note, date: date) }
+    }
+
+    /// A license's 12 months of updates are over: Triage keeps working, it just stops installing newer builds on its own.
+    /// (Checking by hand still offers them.)
+    func updater(_ updater: SPUUpdater, shouldProceedWithUpdate updateItem: SUAppcastItem, updateCheck: SPUUpdateCheck) throws {
+        guard updateCheck == .updatesInBackground, let released = updateItem.date,
+              !License.shared.coversUpdate(released: released) else { return }
+        throw NSError(domain: "Triage", code: 1, userInfo: [NSLocalizedDescriptionKey: "Your license's updates ended. Triage keeps working as it is."])
+    }
+
+    func updaterDidNotFindUpdate(_ updater: SPUUpdater) {
+        Task { @MainActor in Updater.shared.sparkleFound(version: nil, note: nil, date: nil) }
+    }
+
+    func updater(_ updater: SPUUpdater, didAbortWithError error: Error) {
+        let e = error as NSError
+        // "no update" also arrives here as an error; it isn't a failure
+        if e.domain == "SUSparkleErrorDomain" && e.code == 1001 { return }   // SUNoUpdateError
+        let message = e.localizedDescription
+        Task { @MainActor in Updater.shared.sparkleFailed(message) }
+    }
+}
+#endif

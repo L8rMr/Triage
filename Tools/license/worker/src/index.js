@@ -1,0 +1,242 @@
+// The one Triage server: it mints license keys and emails them. It never checks a key; the apps do that offline.
+//
+//   POST /api/license/paddle     Paddle Billing webhook (transaction.completed) → key → email
+//   POST /api/license/appstore   {"jws": "<StoreKit 2 signed transaction>"} → {"key": "TRIAGE-…"} for a phone purchase
+//   GET  /api/license/founders   {"cap": 1000, "sold": n, "left": m}: the site's Founder's Lifetime counter (CORS)
+//
+// Secrets (wrangler secret put …): LICENSE_PRIVATE_KEY, PADDLE_WEBHOOK_SECRET, PADDLE_API_KEY, EMAIL_API_KEY,
+// APPSTORE_ISSUER_ID, APPSTORE_KEY_ID, APPSTORE_PRIVATE_KEY. See ../README.md.
+import { importPrivate, sign, idHash, parse, describe } from "./license.js";
+import { verifyAppleJWS } from "./appstore.js";
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    try {
+      if (request.method === "POST" && url.pathname.endsWith("/paddle")) return await paddle(request, env);
+      if (request.method === "POST" && url.pathname.endsWith("/appstore")) return await appStore(request, env);
+      if (url.pathname.endsWith("/founders")) return await founders(request, env);
+      return json({ ok: true, service: "triage-license" });
+    } catch (e) {
+      console.error(e);
+      return json({ ok: false, error: "Something went wrong minting the key" }, 500);
+    }
+  },
+};
+
+const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { "content-type": "application/json" } });
+const hex = (buf) => [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, "0")).join("");
+
+// MARK: Paddle
+
+/// Paddle-Signature: ts=1671552777;h1=eb4d… — HMAC-SHA256 of "ts:rawBody" with the notification's secret key.
+export async function paddleSignatureOK(header, raw, secret, now = Date.now()) {
+  if (!header || !secret) return false;
+  let ts = null; const h1 = [];
+  for (const kv of header.split(";")) {
+    const [k, v] = kv.split("=");
+    if (k?.trim() === "ts") ts = v?.trim();
+    if (k?.trim() === "h1") h1.push(v?.trim());
+  }
+  if (!ts || h1.length === 0) return false;
+  const t = Number(ts);
+  if (!Number.isFinite(t) || Math.abs(now / 1000 - t) > 300) return false;        // a replay from long ago (or no real time)
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const mac = hex(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(`${ts}:${raw}`)));
+  return h1.some(h => h && h.length === mac.length && timingSafe(h, mac));
+}
+
+function timingSafe(a, b) { let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; }
+
+async function paddle(request, env) {
+  const raw = await request.text();
+  if (!(await paddleSignatureOK(request.headers.get("Paddle-Signature"), raw, env.PADDLE_WEBHOOK_SECRET)))
+    return json({ ok: false, error: "Bad signature" }, 401);
+  const event = JSON.parse(raw);
+  if (event.event_type !== "transaction.completed") return json({ ok: true, ignored: event.event_type });
+  const t = event.data;
+  if (env.SENT && await env.SENT.get(t.id)) return json({ ok: true, duplicate: t.id });
+
+  const email = (t.custom_data?.email ?? await customerEmail(t.customer_id, env))?.trim();
+  if (!email) return json({ ok: false, error: "No email for this customer" }, 500);   // Paddle retries
+  const list = (v) => (v ?? "").split(",").map(s => s.trim()).filter(Boolean);
+  const family = list(env.PADDLE_PRICE_FAMILY), lifetime = list(env.PADDLE_PRICE_LIFETIME);
+  const issued = new Date(t.billed_at ?? t.created_at ?? event.occurred_at ?? Date.now());
+  const priv = await importPrivate(env.LICENSE_PRIVATE_KEY);
+
+  const keys = [], soldOut = [];
+  for (const item of t.items ?? []) {
+    // a typo'd plan name on a Paddle price mustn't stop the buyer's email (Paddle would retry for days): Pro, and say so
+    const named = String(item.price?.custom_data?.plan ?? "").trim().toLowerCase();
+    let plan = lifetime.includes(item.price?.id) ? "lifetime" : named || (family.includes(item.price?.id) ? "family" : "pro");
+    // a lifetime key is only ever minted from the configured price id (and counted): a plan name on another price isn't enough
+    if (plan === "lifetime" && !lifetime.includes(item.price?.id)) plan = "pro";
+    if (plan !== "pro" && plan !== "family" && plan !== "lifetime") { console.log(`unknown plan "${named}" on price ${item.price?.id}: minting Pro`); plan = "pro"; }
+    const n = Math.max(1, Math.min(20, item.quantity ?? 1));
+    for (let i = 0; i < n; i++) {
+      // the same purchase always mints the same key (Ed25519 is deterministic), so a retried webhook is harmless
+      const id = await idHash(i === 0 ? email : `${email}#${t.id}#${i}`);
+      let serial;
+      if (plan === "lifetime") {
+        serial = await claimFounder(env, `${t.id}#${item.price?.id}#${i}`);
+        if (serial == null) { soldOut.push(i); continue; }
+      }
+      keys.push({ plan, key: await sign(priv, { plan, issued, id, serial }) });
+    }
+  }
+  if (soldOut.length) {
+    // #1,001 (or more): no key. Tell Alen once so he can refund it, and keep failing so Paddle shows it as undelivered.
+    console.error(`Founder's Lifetime sold out: transaction ${t.id} (${email}) needs a refund`);
+    if (!(await env.FOUNDERS.get(`alerted:${t.id}`))) {
+      if (env.ALERT_EMAIL) await sendMail(env, env.ALERT_EMAIL, `Refund needed: Founder's Lifetime #${foundersCap(env) + 1}+ sold`,
+        `Founder's Lifetime is sold out (${foundersCap(env)} keys), but Paddle transaction ${t.id} from ${email} bought ${soldOut.length} more.\n` +
+        `No key was sent. Refund it in Paddle, and close the Founder's Lifetime price if it's still on sale.`);
+      await env.FOUNDERS.put(`alerted:${t.id}`, "1");
+    }
+    return json({ ok: false, error: "Founder's Lifetime is sold out: refund this purchase", transaction: t.id }, 409);
+  }
+  if (keys.length === 0) return json({ ok: true, ignored: "no items" });
+  await sendEmail(env, email, keys);
+  if (env.SENT) await env.SENT.put(t.id, "1", { expirationTtl: 60 * 60 * 24 * 30 });
+  return json({ ok: true, sent: keys.length });
+}
+
+// MARK: Founder's Lifetime: the first 1,000 only
+
+export const foundersCap = (env) => Number(env.FOUNDERS_CAP ?? 1000);
+
+/// The founder number for one unit of one purchase: the same slot always gets the same number (Paddle retries), and
+/// nothing past the cap. KV is eventually consistent, so two purchases in the same second near the end could both
+/// pass; close the Paddle price at 1,000 too (README).
+async function claimFounder(env, slot) {
+  if (!env.FOUNDERS) throw new Error("No FOUNDERS KV namespace bound: can't count Founder's Lifetime keys");
+  const had = await env.FOUNDERS.get(`slot:${slot}`);
+  if (had) return Number(had);
+  const sold = Number((await env.FOUNDERS.get("sold")) ?? 0);
+  if (sold >= foundersCap(env)) return null;
+  const serial = sold + 1;
+  await env.FOUNDERS.put("sold", String(serial));
+  await env.FOUNDERS.put(`slot:${slot}`, String(serial));
+  return serial;
+}
+
+/// GET /founders → {cap, sold, left}, for the site's live counter.
+async function founders(request, env) {
+  const origin = env.SITE_ORIGIN ?? "https://triage.alenlvovich.com";
+  const cors = { "access-control-allow-origin": origin, "access-control-allow-methods": "GET, OPTIONS", vary: "Origin" };
+  if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
+  if (request.method !== "GET") return new Response("GET only", { status: 405, headers: cors });
+  const cap = foundersCap(env);
+  const sold = Math.min(cap, Number((env.FOUNDERS && await env.FOUNDERS.get("sold")) ?? 0));
+  return new Response(JSON.stringify({ cap, sold, left: cap - sold }),
+    { headers: { ...cors, "content-type": "application/json", "cache-control": "public, max-age=30" } });
+}
+
+async function customerEmail(id, env) {
+  if (!id || !env.PADDLE_API_KEY) return null;
+  const host = env.PADDLE_ENV === "sandbox" ? "https://sandbox-api.paddle.com" : "https://api.paddle.com";
+  const r = await fetch(`${host}/customers/${id}`, { headers: { Authorization: `Bearer ${env.PADDLE_API_KEY}` } });
+  if (!r.ok) throw new Error(`Paddle customer lookup: ${r.status}`);
+  return (await r.json()).data?.email ?? null;
+}
+
+// MARK: Email
+
+export function emailText(keys) {
+  const lines = keys.map(k => {
+    const d = describe(parse(k.key));
+    const what = d.plan === "family" ? `Triage Family: ${d.people} people, ${d.computers} computers`
+      : d.plan === "lifetime" ? `Triage Founder's Lifetime, Founder #${d.founder} of 1,000: you, on up to ${d.computers} computers`
+      : `Triage Pro: you, on up to ${d.computers} computers`;
+    return `${what}\n\n${k.key}\n`;
+  });
+  const d0 = describe(parse(keys[0].key));
+  const updates = d0.plan === "lifetime"
+    ? "Every update is yours, forever: new versions, future major versions and the Android app when it comes. Thank you for being one of the first."
+    : `Updates are included until ${d0.updatesUntil}. After that, Triage keeps working as it is (or renew updates for $19 a year).`;
+  return [
+    "Thanks for buying Triage.",
+    "",
+    ...lines,
+    "To unlock: open Triage › Settings › License, paste the key and press Enter Key.",
+    "It works offline, on any mix of Macs and PCs, and every phone you own.",
+    updates,
+    "",
+    "Keep this email: it's your receipt and your key. Lost it? Reply and we'll send it again.",
+  ].join("\n");
+}
+
+async function sendEmail(env, to, keys) {
+  await sendMail(env, to, keys.length > 1 ? "Your Triage keys" : "Your Triage key", emailText(keys));
+}
+
+async function sendMail(env, to, subject, text) {
+  const from = env.EMAIL_FROM ?? "Triage <keys@alenlvovich.com>";
+  const provider = (env.EMAIL_PROVIDER ?? "resend").toLowerCase();
+  let r;
+  if (provider === "postmark") {
+    r = await fetch("https://api.postmarkapp.com/email", {
+      method: "POST",
+      headers: { "content-type": "application/json", accept: "application/json", "X-Postmark-Server-Token": env.EMAIL_API_KEY },
+      body: JSON.stringify({ From: from, To: to, Subject: subject, TextBody: text, MessageStream: env.POSTMARK_STREAM ?? "outbound" }),
+    });
+  } else {
+    r = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { "content-type": "application/json", Authorization: `Bearer ${env.EMAIL_API_KEY}` },
+      body: JSON.stringify({ from, to: [to], subject, text, reply_to: env.EMAIL_REPLY_TO }),
+    });
+  }
+  if (!r.ok) throw new Error(`${provider} said ${r.status}: ${await r.text()}`);
+}
+
+// MARK: App Store (a purchase made on the iPhone → a key the computers accept)
+//
+// The phone posts the signed transaction StoreKit gave it. The Worker checks Apple's signature on it (the x5c chain up to
+// a pinned Apple Root CA - G3, see appstore.js), so a made-up or copied transaction id gets nothing. If App Store Connect
+// keys are set, it also asks Apple's App Store Server API whether the purchase was refunded since.
+// Sandbox (TestFlight) purchases are free: they never mint a real key. With APPSTORE_ALLOW_SANDBOX = "true" (a staging
+// Worker only) they mint a test key (plan 4) that stops unlocking after 14 days.
+// Deterministic: the same purchase always gets the same key, so "restore" just asks again.
+
+const b64url = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((s.length + 3) % 4)), c => c.charCodeAt(0));
+const b64urlOf = (u8) => btoa(String.fromCharCode(...u8)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+export const jwsPayload = (jws) => JSON.parse(new TextDecoder().decode(b64url(String(jws).split(".")[1] ?? "")));
+
+async function appStoreToken(env) {
+  const pem = env.APPSTORE_PRIVATE_KEY.replace(/-----[^-]+-----/g, "").replace(/\s+/g, "");
+  const key = await crypto.subtle.importKey("pkcs8", Uint8Array.from(atob(pem), c => c.charCodeAt(0)), { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"]);
+  const now = Math.floor(Date.now() / 1000);
+  const enc = (o) => b64urlOf(new TextEncoder().encode(JSON.stringify(o)));
+  const head = enc({ alg: "ES256", kid: env.APPSTORE_KEY_ID, typ: "JWT" });
+  const body = enc({ iss: env.APPSTORE_ISSUER_ID, iat: now, exp: now + 600, aud: "appstoreconnect-v1", bid: env.APP_BUNDLE_ID });
+  const sig = new Uint8Array(await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, key, new TextEncoder().encode(`${head}.${body}`)));
+  return `${head}.${body}.${b64urlOf(sig)}`;
+}
+
+/// Apple's current view of the transaction (refunds show up here), or null when the server API isn't set up.
+async function lookUp(t, env) {
+  if (!env.APPSTORE_PRIVATE_KEY || !env.APPSTORE_KEY_ID || !env.APPSTORE_ISSUER_ID) return null;
+  const host = t.environment === "Sandbox" ? "https://api.storekit-sandbox.itunes.apple.com" : "https://api.storekit.itunes.apple.com";
+  const r = await fetch(`${host}/inApps/v1/transactions/${encodeURIComponent(t.transactionId)}`, { headers: { Authorization: `Bearer ${await appStoreToken(env)}` } });
+  if (!r.ok) throw new Error(`App Store said ${r.status}`);
+  return jwsPayload((await r.json()).signedTransactionInfo);
+}
+
+async function appStore(request, env) {
+  let jws;
+  try { jws = (await request.json()).jws; } catch { return json({ ok: false, error: "Send {\"jws\": …}" }, 400); }
+  let t;
+  try { t = await verifyAppleJWS(jws); } catch (e) { return json({ ok: false, error: `That purchase didn't check out: ${e.message}` }, 400); }
+  if (t.bundleId !== env.APP_BUNDLE_ID || t.productId !== env.APP_PRO_PRODUCT) return json({ ok: false, error: "That isn't a Triage Pro purchase" }, 400);
+  if (t.revocationDate) return json({ ok: false, error: "That purchase was refunded" }, 410);
+  const sandbox = t.environment !== "Production";
+  if (sandbox && env.APPSTORE_ALLOW_SANDBOX !== "true") return json({ ok: false, error: "Test purchases don't make license keys" }, 403);
+  const now = await lookUp(t, env);
+  if (now?.revocationDate) return json({ ok: false, error: "That purchase was refunded" }, 410);
+  const issued = new Date(t.originalPurchaseDate ?? t.purchaseDate);
+  const key = await sign(await importPrivate(env.LICENSE_PRIVATE_KEY), sandbox
+    ? { plan: "test", issued, updatesUntil: new Date(issued.getTime() + 14 * 86400000), id: await idHash("sandbox:" + t.originalTransactionId) }
+    : { plan: "appstore", issued, id: await idHash("appstore:" + t.originalTransactionId) });
+  return json({ ok: true, key, ...describe(parse(key)) });
+}

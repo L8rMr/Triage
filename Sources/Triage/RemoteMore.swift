@@ -7,11 +7,14 @@ import UniformTypeIdentifiers
 
 extension RemoteAPI {
     /// Requests that change something on the Mac. View-only phones get a polite no.
+    /// (keepAwake holds the Mac awake and clips can hold copied secrets, so they need Full control too.)
     static let writeOps: Set<String> = Set(["quitApp", "trash", "emptyTrash", "clean", "open", "reveal", "sleepDisplay", "sleepMac",
-                                        "rename", "mkdir", "move", "copy", "upload", "setClipboard"]).union(toolWriteOps)
+                                        "rename", "mkdir", "move", "copy", "upload", "setClipboard", "keepAwake", "clips"]).union(toolWriteOps)
 
-    static let allOps = ["vitals", "info", "apps", "list", "search", "keepAwake", "rename", "glance", "space", "clips", "thumb", "fetch",
-                         "favorites", "setTheme", "aiAlerts", "alertSeen"] + toolReadOps
+    /// `renameDevice` is the phone naming itself; `rename` (with a path) renames a file and needs Full control.
+    static let allOps = ["vitals", "info", "apps", "list", "search", "renameDevice", "glance", "space", "thumb", "fetch",
+                         "favorites", "setTheme", "aiAlerts", "alertSeen",
+                         "license"] + toolReadOps     // a key from the phone only ever unlocks Pro: allowed with View only too
 
     /// Handled here: returns false when the op isn't one of ours.
     static func more(_ op: String, _ a: [String: Any], _ s: RemoteSession, _ done: @escaping Done) -> Bool {
@@ -142,6 +145,11 @@ extension RemoteAPI {
     // MARK: File manager
 
     static func favorites() -> [[String: Any]] {
+        let all = allFavorites()
+        return RemoteServer.shared.mode == .full ? all : all.filter { viewable($0["path"] as? String ?? "") }
+    }
+
+    private static func allFavorites() -> [[String: Any]] {
         let h = NSHomeDirectory()
         var out: [[String: Any]] = [["name": "Home", "path": h, "symbol": "house.fill"]]
         for (n, sym) in [("Desktop", "menubar.dock.rectangle"), ("Documents", "doc.fill"), ("Downloads", "arrow.down.circle.fill"),
@@ -233,17 +241,23 @@ extension RemoteAPI {
         }
     }
 
-    /// Phone → Mac, in chunks: first chunk creates the file (uniquely named), later ones append.
+    /// Phone → Mac, in chunks: first chunk creates the file (uniquely named) and answers an upload id; later chunks
+    /// send that id and append. Only files this connection created can be appended to.
     static func upload(_ a: [String: Any], _ s: RemoteSession, _ done: @escaping Done) {
         guard let b64 = a["data"] as? String, let data = Data(base64Encoded: b64) else { done(.failure(RemoteError(message: "No data"))); return }
         let fm = FileManager.default
-        if let target = a["target"] as? String {          // a later chunk
-            guard target.hasPrefix(NSHomeDirectory() + "/"), let h = FileHandle(forWritingAtPath: target) else {
+        let last = (a["last"] as? Bool) == true
+        // a later chunk: by id, or (older phones) by the exact path this connection's first chunk created
+        var known: (id: String, url: URL)?
+        if let id = a["upload"] as? String, let u = s.uploads[id] { known = (id: id, url: u) }
+        else if let t = a["target"] as? String, let hit = s.uploads.first(where: { $0.value.path == t }) { known = (id: hit.key, url: hit.value) }
+        if a["upload"] != nil || a["target"] != nil {
+            guard let known, let h = FileHandle(forWritingAtPath: known.url.path) else {
                 done(.failure(RemoteError(message: "Lost track of that upload"))); return
             }
             h.seekToEndOfFile(); h.write(data); try? h.close()
-            if (a["last"] as? Bool) == true { RemoteServer.shared.record(s.deviceName, "Sent \(tilde(target)) from the iPhone") }
-            done(.success(["target": target]))
+            if last { s.uploads[known.id] = nil; RemoteServer.shared.record(s.deviceName, "Sent \(tilde(known.url.path)) from the iPhone") }
+            done(.success(["target": known.url.path, "upload": known.id]))
             return
         }
         guard let dir = a["dir"] as? String, writableDir(dir), let n = (a["name"] as? String).flatMap(cleanName) else {
@@ -251,8 +265,9 @@ extension RemoteAPI {
         }
         let u = uniqueURL(URL(fileURLWithPath: dir).appendingPathComponent(n))
         guard fm.createFile(atPath: u.path, contents: data) else { done(.failure(RemoteError(message: "Couldn't save \(n)"))); return }
-        if (a["last"] as? Bool) == true { RemoteServer.shared.record(s.deviceName, "Sent \(tilde(u.path)) from the iPhone") }
-        done(.success(["target": u.path]))
+        let id = UUID().uuidString
+        if last { RemoteServer.shared.record(s.deviceName, "Sent \(tilde(u.path)) from the iPhone") } else { s.uploads[id] = u }
+        done(.success(["target": u.path, "upload": id]))
     }
 
     /// Mac → phone, 4 MB at a time, so any size works without one giant message.

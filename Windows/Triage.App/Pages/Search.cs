@@ -46,6 +46,7 @@ public static class SearchCommands
             new("recycle", "Empty the Recycle Bin", "", "trash", new[] { "empty", "trash", "recycle", "bin" }, () => { Platform.EmptyRecycleBin(); Say("Recycle Bin emptied"); }),
             new("sleep", "Sleep", "Put the PC to sleep", "power", new[] { "sleep", "suspend" }, Platform.SleepPC),
             new("pair", "Pair an iPhone", "Remote access from the Triage iPhone app", "iphone", new[] { "iphone", "phone", "pair", "remote" }, () => shell.Go("settings:iphone")),
+            new("ai-alerts", "iPhone & AI alerts", "Settings › iPhone: Claude Code alerts, Ready for away?", "iphone", new[] { "iphone", "alerts", "alert", "claude", "codex", "ai", "notify", "ping", "away" }, () => shell.Go("settings:iphone")),
         };
         foreach (var t in Tools.All)
             c.Add(new("tool-" + t.Id, t.Title, "Triage tool", "wrench.and.screwdriver", t.Title.ToLowerInvariant().Split(' ').Append(t.Id).ToArray(), () => shell.Go(Tools.Route(t))));

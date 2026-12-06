@@ -11,25 +11,27 @@ using System.Windows.Threading;
 
 namespace Triage.App;
 
-/// Keeps Triage current from GitHub: every new build CI publishes ("windows-latest") is downloaded and
-/// installed over this one, then Triage reopens. Windows asks once per update, because Triage lives in Program Files.
+/// Keeps Triage current from GitHub Releases: reads version.json from the newest tagged release ("v1.2.0"),
+/// downloads its installer, and runs it only after checking its SHA-256 against version.json, its Authenticode
+/// signature, and that the signer is Triage's publisher (UpdateCheck). Windows asks once per update, because
+/// Triage lives in Program Files.
 public sealed class Updater
 {
     public static readonly Updater Shared = new();
-    const string Repo = "L8rMr/Triage";
 
     public enum State { Idle, Checking, UpToDate, Available, Installing, Failed }
     public State Now { get; private set; } = State.Idle;
     public string Message { get; private set; } = "";
     public string? LatestSha, LatestNote, Download;
     public DateTime? LatestDate;
+    public UpdateInfo? Latest;
     public DateTime? LastCheck = Store.Dbl("update.lastCheck", 0) is var t && t > 0 ? DateTimeOffset.FromUnixTimeSeconds((long)t).LocalDateTime : null;
     public event Action? Changed;
     DispatcherTimer? timer;
 
     public bool Automatic { get => Store.Bool("update.auto", true); set => Store.Set("update.auto", value); }
 
-    /// The commit this copy was built from (CI stamps it into the version as "1.0.0+sha"); "local" when built by hand.
+    /// The commit this copy was built from (CI stamps it into the version as "1.2.0+sha"); "local" when built by hand.
     public static string Installed
     {
         get
@@ -39,6 +41,8 @@ public sealed class Updater
             return i >= 0 && v.Length > i + 7 ? v[(i + 1)..] : "local";
         }
     }
+
+    static Version Mine => Assembly.GetEntryAssembly()?.GetName().Version ?? new Version(0, 0, 0);
 
     public void Start()
     {
@@ -64,38 +68,45 @@ public sealed class Updater
         try
         {
             using var h = Http();
-            // A plain download, not GitHub's API: no rate limit, no matter how often anyone checks.
-            var v = (await h.GetStringAsync($"https://github.com/{Repo}/releases/download/windows-latest/version.txt?t={DateTime.UtcNow.Ticks}")).Split('\n');
-            var sha = v[0].Trim();
-            LatestSha = sha;
-            LatestDate = v.Length > 1 && DateTime.TryParse(v[1].Trim(), out var d) ? d.ToLocalTime() : null;
-            LatestNote = v.Length > 2 ? v[2].Trim() : null;
-            Download = $"https://github.com/{Repo}/releases/download/windows-latest/TriageSetup.exe";
+            var info = UpdateCheck.Parse(await h.GetStringAsync($"{UpdateCheck.Feed}?t={DateTime.UtcNow.Ticks}"));
             LastCheck = DateTime.Now; Store.Set("update.lastCheck", (double)DateTimeOffset.Now.ToUnixTimeSeconds());
-            var mine = Installed;
-            // the download is always the newest build of main: a different commit means newer (a hand-built copy never updates itself)
-            var newer = sha.Length >= 7 && mine != "local" && !sha.StartsWith(mine) && !mine.StartsWith(sha);
-            Set(newer && Download != null ? State.Available : State.UpToDate);
-            if (Now == State.Available && auto && Automatic) await Install();
+            if (info == null) { Set(State.Failed, "The newest release on GitHub doesn't describe its installer properly."); return; }
+            Latest = info;
+            LatestSha = info.Sha;
+            LatestDate = info.Date;
+            LatestNote = $"Triage {info.Version.ToString(3)}" + (string.IsNullOrWhiteSpace(info.Note) ? "" : $" · {info.Note}");
+            Download = info.Url;
+            // a hand-built copy never updates itself
+            var newer = Installed != "local" && UpdateCheck.IsNewer(info, Mine);
+            Set(newer ? State.Available : State.UpToDate);
+            // a license's 12 months of updates over: Triage keeps working, it just stops installing newer builds on its own
+            if (Now == State.Available && auto && Automatic && (info.Date is not { } rel || License.Shared.CoversUpdate(rel))) await Install();
         }
         catch (System.Net.Http.HttpRequestException e) when (e.StatusCode == System.Net.HttpStatusCode.NotFound)
-        { Set(State.Failed, "A new version is being published right now. Try again in a few minutes."); }
+        { Latest = null; LatestSha = null; Set(State.UpToDate); }      // nothing released yet (or one is being published right now)
         catch (Exception e) { Set(State.Failed, "GitHub didn't answer: " + e.Message); }
     }
 
-    /// Download the installer, run it silently (it closes Triage, installs, and reopens it).
+    /// Download the installer, check it, then run it silently (it closes Triage, installs, and reopens it).
     public async Task Install()
     {
-        if (Download == null) return;
+        if (Latest is not UpdateInfo info) return;
         Set(State.Installing, "Downloading the update…");
         try
         {
-            var file = Path.Combine(Path.GetTempPath(), $"TriageSetup-{(LatestSha ?? "new")[..Math.Min(7, (LatestSha ?? "new").Length)]}.exe");
+            var file = Path.Combine(Path.GetTempPath(), $"TriageSetup-{info.Version.ToString(3)}.exe");
             using (var h = Http())
-            using (var s = await h.GetStreamAsync(Download))
+            using (var s = await h.GetStreamAsync(info.Url))
             using (var f = File.Create(file)) await s.CopyToAsync(f);
-            Set(State.Installing, "Installing… Triage reopens by itself.");
-            Process.Start(new ProcessStartInfo(file, "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS") { UseShellExecute = true, Verb = "runas" });
+            // keep it open read-only (others may read, nobody may write) from the checks until Windows has started it
+            using (var held = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.Read))
+            {
+                Set(State.Installing, "Checking the download…");
+                var why = await Task.Run(() => UpdateCheck.Refuse(file, held, info));
+                if (why != null) { held.Dispose(); try { File.Delete(file); } catch { } Set(State.Failed, why); return; }
+                Set(State.Installing, "Installing… Triage reopens by itself.");
+                Process.Start(new ProcessStartInfo(file, "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS") { UseShellExecute = true, Verb = "runas" });
+            }
             await Task.Delay(1500);
             TriageApplication.Current.Quit();
         }
