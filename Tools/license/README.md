@@ -77,7 +77,7 @@ the same bytes. Input is forgiving: any case, with or without dashes, spaces or 
    npx wrangler deploy
    ```
    Edit `wrangler.toml` first: `PADDLE_PRICE_FAMILY` (the Family price id), `EMAIL_FROM`, `EMAIL_PROVIDER`, and the
-   route if the site lives elsewhere. Make the `SENT` KV namespace (`npx wrangler kv namespace create SENT`) and paste
+   route (see *Where the Worker lives* below). Make the `SENT` KV namespace (`npx wrangler kv namespace create SENT`) and paste
    its id into `wrangler.toml`, so a retried webhook never emails twice. Use `PADDLE_ENV = "sandbox"` with sandbox keys
    to try it end to end. A webhook with a malformed timestamp is refused; an unexpected plan name mints Pro (logged)
    instead of failing, so a buyer always gets an email.
@@ -90,6 +90,55 @@ the same bytes. Input is forgiving: any case, with or without dashes, spaces or 
    npx wrangler secret put APPSTORE_KEY_ID
    npx wrangler secret put APPSTORE_PRIVATE_KEY    # the whole .p8 file
    ```
+
+## Where the Worker lives
+
+Two ways, same code (it matches on the end of the path, so both work at once):
+
+- **workers.dev only (the default):** `workers_dev = true` and no `routes`. Nothing about alenlvovich.com has to be on
+  Cloudflare. `npx wrangler deploy` prints the URL, `https://triage-license.<your-subdomain>.workers.dev` (your
+  subdomain is under Workers & Pages › Overview). Use `<that>/paddle` as the Paddle destination, and point the iPhone's
+  `Pro.keyEndpoint` (`iOS/Triage/Sources/Pro.swift`, today `https://triage.alenlvovich.com/api/license/appstore`) at
+  `<that>/appstore`, or turn on the route below before shipping the phone app.
+- **Under the website's host:** once alenlvovich.com is a Cloudflare zone, uncomment `routes` in `wrangler.toml`
+  (`triage.alenlvovich.com/api/license/*`) and deploy again. Then `/api/license/paddle`, `/api/license/appstore` and
+  `/api/license/waitlist` work there too.
+
+## The waitlist
+
+The landing page at `https://triage.alenlvovich.com` posts `{"email": "…"}` to `POST /waitlist` and gets `{"ok": true}`.
+Only that origin (and `http://localhost:*` / `127.0.0.1` for testing; add more in `WAITLIST_ORIGINS`) passes CORS. The
+Worker checks the address, ignores anyone who filled the hidden `website` field (bots), allows 5 tries a minute per IP,
+and stores `{email, at, source}` in KV under the lowercased email. Signing up twice changes nothing and sends nothing.
+
+Setup, once:
+
+```sh
+cd Tools/license/worker
+npx wrangler kv namespace create WAITLIST         # paste the id into wrangler.toml's WAITLIST block and uncomment it
+openssl rand -hex 24 | npx wrangler secret put WAITLIST_EXPORT_TOKEN   # or type one; keep a copy for exports
+npx wrangler secret put RESEND_API_KEY            # optional: sends "You're on the list for Triage. One email at launch, nothing else."
+npx wrangler deploy
+```
+
+`WAITLIST_FROM` in `wrangler.toml` is the sender (its domain must be verified in Resend). No `RESEND_API_KEY`, no email.
+Optionally uncomment the `[[ratelimits]]` block to use Cloudflare's rate limiter instead of KV counters.
+
+The site's form should post to `https://triage-license.<your-subdomain>.workers.dev/waitlist` (or
+`https://triage.alenlvovich.com/api/license/waitlist` with the route on):
+
+```js
+await fetch(WAITLIST_URL, { method: "POST", headers: { "content-type": "application/json" },
+  body: JSON.stringify({ email, website: honeypotInput.value, source: "landing" }) });
+```
+
+Get the list as a CSV (email, at, source):
+
+```sh
+curl -H "Authorization: Bearer $WAITLIST_EXPORT_TOKEN" https://triage-license.<your-subdomain>.workers.dev/waitlist/export -o waitlist.csv
+```
+
+Try it from a terminal: `curl -X POST -H 'content-type: application/json' -d '{"email":"you@example.com"}' <url>/waitlist`.
 
 ## How an iPhone purchase unlocks the computers
 
