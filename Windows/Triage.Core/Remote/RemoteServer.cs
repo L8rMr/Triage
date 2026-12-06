@@ -472,6 +472,7 @@ public sealed class RemoteServer
     Guid? watchingSession;
     Timer? pointerTimer;
     (int x, int y) lastPointer = (-1, -1);
+    readonly ScrollContext scrollContext = new();
 
     /// Another phone is already watching: its name. Only one screen stream at a time.
     public string? ScreenBusy(Session s)
@@ -489,6 +490,7 @@ public sealed class RemoteServer
             if (sessions.TryGetValue(id, out var ss) && !ss.PushBinary(frame) && frame[0] == 0x56) Desktop.Screen.Shared.RequestKeyframe();
         };
         pointerTimer?.Dispose();
+        scrollContext.Reset();
         pointerTimer = new Timer(_ => FollowPointer(id), null, 0, 15);       // ~60 Hz: the phone draws the pointer from these
         if (watchingSession != id) Record(s.DeviceName, "Started remote desktop");
         watchingSession = id;
@@ -500,6 +502,11 @@ public sealed class RemoteServer
     void FollowPointer(Guid id)
     {
         var p = Desktop.Input.Cursor();
+        // what's under the pointer scrolls? (older phones ignore "ctx")
+        scrollContext.Tick(p != lastPointer, p.x, p.y, c =>
+        {
+            if (sessions.TryGetValue(id, out var cs)) cs.Push("ctx", new D { ["scrollable"] = c.Scrollable, ["app"] = c.App, ["browser"] = c.Browser });
+        });
         if (p == lastPointer) return;
         lastPointer = p;
         var d = Desktop.Screen.Shared.Bounds;

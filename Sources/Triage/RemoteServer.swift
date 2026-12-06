@@ -511,14 +511,20 @@ final class RemoteServer: ObservableObject {
 
     private var pointerTimer: Timer?
     private var lastPointer = CGPoint(x: -1, y: -1)
+    private let scrollContext = ScrollContext()
 
     /// While the phone watches, tell it where the pointer is (on the shown screen, 0…1), so a zoomed-in phone can
     /// follow it like a strategy game's camera. Only when it moves; at most 30 times a second.
     private func followPointer(_ id: UUID) {
         pointerTimer?.invalidate()
+        scrollContext.reset()
         pointerTimer = Timer.scheduledTimer(withTimeInterval: 1.0 / 30, repeats: true) { [weak self] _ in
             guard let self else { return }
             let p = CGEvent(source: nil)?.location ?? .zero
+            // what's under the pointer scrolls? (older phones ignore "ctx")
+            self.scrollContext.tick(moved: p != self.lastPointer, at: p) { body in
+                self.queue.async { self.sessions[id]?.push("ctx", body) }
+            }
             guard p != self.lastPointer else { return }
             self.lastPointer = p
             let d = CGDisplayBounds(ScreenShare.shared.displayID)

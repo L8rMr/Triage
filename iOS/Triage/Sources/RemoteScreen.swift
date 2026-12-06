@@ -16,6 +16,9 @@ final class RemoteFrames: ObservableObject {
     @Published var ended = false
     /// Where the Mac's pointer is on the shown screen (0…1), sent while streaming.
     @Published var cursor: CGPoint?
+    /// What's under the computer's pointer: a page or list that scrolls, and in which app. Nil from older computers.
+    @Published var scrollCtx: ScrollCtx?
+    private var lastChip = (app: "", at: Date.distantPast)
     /// Fires when the decoder lost its place and needs a fresh full picture from the Mac.
     var needKeyframe: () -> Void = {}
 
@@ -131,8 +134,19 @@ final class RemoteFrames: ObservableObject {
         }
     }
 
+    /// A newer computer says what's under its pointer. Only a change shows the chip, and not more than every few seconds.
+    func context(_ c: ScrollCtx) {
+        guard c != scrollCtx else { return }
+        scrollCtx = c
+        guard c.scrollable, ScrollCtx.smart, !c.app.isEmpty else { return }
+        if c.app == lastChip.app && Date().timeIntervalSince(lastChip.at) < 30 { return }
+        guard Date().timeIntervalSince(lastChip.at) > 3 else { return }
+        lastChip = (c.app, Date())
+        flash("Scrolling · \(c.app)", for: 1.1)
+    }
+
     func reset() {
-        image = nil; videoSize = nil; ended = false
+        image = nil; videoSize = nil; ended = false; scrollCtx = nil
         q.async { self.format = nil; self.waitingForKey = true; self.layer.sampleBufferRenderer.flush(removingDisplayedImage: true) {} }
     }
 }
@@ -933,6 +947,52 @@ struct InputSurfaceView: UIViewRepresentable {
     }
 }
 
+/// The computer's "ctx" push: whether the pointer is over something that scrolls (a web page, a list).
+struct ScrollCtx: Equatable {
+    var scrollable: Bool
+    var app: String
+    var browser: Bool
+
+    init?(_ b: [String: Any]) {
+        guard let s = b["scrollable"] as? Bool else { return nil }
+        scrollable = s
+        app = String((b["app"] as? String ?? "").prefix(40))
+        browser = b["browser"] as? Bool ?? false
+    }
+
+    /// Settings › Smart scrolling (on unless turned off).
+    static var smart: Bool { UserDefaults.standard.object(forKey: "remote.smartScroll") as? Bool ?? true }
+}
+
+/// A fling's glide after the fingers lift: the speed eases out by `decay` every 60th of a second.
+struct ScrollGlide {
+    static let decay = 0.95
+    static let minFling = 150.0      // px/s: a slower lift doesn't drift
+    static let stopBelow = 20.0      // px/s: slower than this, the glide is over
+    static let maxSpeed = 9000.0
+    private(set) var vx = 0.0, vy = 0.0
+    var active: Bool { hypot(vx, vy) >= Self.stopBelow }
+
+    /// Starts a glide at the lift speed (px/s); false when too slow to bother.
+    mutating func start(vx: Double, vy: Double) -> Bool {
+        let s = hypot(vx, vy)
+        guard s >= Self.minFling, s.isFinite else { stop(); return false }
+        let k = min(1, Self.maxSpeed / s)
+        self.vx = vx * k; self.vy = vy * k
+        return true
+    }
+
+    /// Moves on by dt seconds and returns how far it went.
+    mutating func step(_ dt: Double) -> (dx: Double, dy: Double) {
+        let d = (dx: vx * dt, dy: vy * dt)
+        let f = pow(Self.decay, dt * 60)
+        vx *= f; vy *= f
+        return d
+    }
+
+    mutating func stop() { vx = 0; vy = 0 }
+}
+
 final class InputSurface: UIView, UIGestureRecognizerDelegate {
     var mode: InputSurfaceView.Mode = .trackpad
     var sensitivity: CGFloat = 1.6
@@ -945,6 +1005,9 @@ final class InputSurface: UIView, UIGestureRecognizerDelegate {
     private let tick = UIImpactFeedbackGenerator(style: .light)
     private let thunk = UIImpactFeedbackGenerator(style: .medium)
     private var holdLast: CGPoint = .zero
+    private var fingerScrolls = false, holdDrags = false
+    /// Finger mode over something the computer says scrolls, with Smart scrolling on.
+    private var smartScroll: Bool { mode == .touch && ScrollCtx.smart && RemoteFrames.shared.scrollCtx?.scrollable == true }
     private var pinchLast: CGPoint = .zero
 
     override init(frame: CGRect) {
@@ -1003,6 +1066,9 @@ final class InputSurface: UIView, UIGestureRecognizerDelegate {
             let a = accel(g.velocity(in: self))
             if t != .zero { send([["k": "moveBy", "dx": Double(t.x * a), "dy": Double(t.y * a)]]) }
         case .touch:
+            // over a page that scrolls, one finger scrolls it (hold, then drag still selects)
+            if g.state == .began { fingerScrolls = smartScroll }
+            if fingerScrolls { scroll(g); return }
             let p = g.location(in: self)
             switch g.state {
             case .began:
@@ -1015,11 +1081,97 @@ final class InputSurface: UIView, UIGestureRecognizerDelegate {
         }
     }
 
-    @objc private func pan2(_ g: UIPanGestureRecognizer) {
+    @objc private func pan2(_ g: UIPanGestureRecognizer) { scroll(g) }
+
+    // MARK: Scrolling like a trackpad: one send per frame with phases, then a glide after a fling
+
+    private var scrollLink: CADisplayLink?
+    private var scrollPending = CGPoint.zero
+    private var scrollPhase: String?          // "began" until the first frame goes out, then "changed"; nil when no fingers
+    private var glide = ScrollGlide()
+    private var gliding = false, glideBegun = false
+    private var lastFrame: CFTimeInterval = 0
+
+    private func scroll(_ g: UIPanGestureRecognizer) {
         let t = g.translation(in: self)
         g.setTranslation(.zero, in: self)
-        if t != .zero { send([["k": "scroll", "dx": Double(t.x * 2), "dy": Double(t.y * 2)]]) }
+        switch g.state {
+        case .began:
+            endGlide()
+            scrollPending = CGPoint(x: t.x * 2, y: t.y * 2)
+            scrollPhase = "began"
+            startScrollLink()
+        case .changed:
+            scrollPending.x += t.x * 2; scrollPending.y += t.y * 2
+        default:
+            guard scrollPhase != nil else { return }
+            scrollPending.x += t.x * 2; scrollPending.y += t.y * 2
+            flushScroll()
+            let done = g.state == .ended
+            send([["k": "scroll", "dx": 0.0, "dy": 0.0, "ph": done ? "ended" : "cancelled"]])
+            scrollPhase = nil
+            let v = g.velocity(in: self)
+            if done, !UIAccessibility.isReduceMotionEnabled, glide.start(vx: Double(v.x * 2), vy: Double(v.y * 2)) {
+                gliding = true; glideBegun = false
+                startScrollLink()
+            } else { stopScrollLink() }
+        }
     }
+
+    private func flushScroll() {
+        guard let ph = scrollPhase, ph == "began" || scrollPending != .zero else { return }
+        send([["k": "scroll", "dx": Double(scrollPending.x), "dy": Double(scrollPending.y), "ph": ph]])
+        scrollPending = .zero
+        scrollPhase = "changed"
+    }
+
+    fileprivate func scrollFrame(_ l: CADisplayLink) {
+        let dt = lastFrame > 0 ? min(l.timestamp - lastFrame, 0.05) : 1.0 / 60
+        lastFrame = l.timestamp
+        if scrollPhase != nil { flushScroll(); return }
+        guard gliding else { stopScrollLink(); return }
+        let d = glide.step(dt)
+        guard glide.active else { endGlide(); return }
+        send([["k": "scroll", "dx": d.dx, "dy": d.dy, "mph": glideBegun ? "continue" : "begin"]])
+        glideBegun = true
+    }
+
+    /// Stops a glide where it is (a new touch catches it, like a trackpad).
+    private func endGlide() {
+        if gliding && glideBegun { send([["k": "scroll", "dx": 0.0, "dy": 0.0, "mph": "end"]]) }
+        gliding = false; glideBegun = false
+        glide.stop()
+        if scrollPhase == nil { stopScrollLink() }
+    }
+
+    private final class LinkTarget: NSObject {
+        weak var owner: InputSurface?
+        init(_ o: InputSurface) { owner = o }
+        @objc func tick(_ l: CADisplayLink) { owner?.scrollFrame(l) }
+    }
+
+    private func startScrollLink() {
+        guard scrollLink == nil else { return }
+        let l = CADisplayLink(target: LinkTarget(self), selector: #selector(LinkTarget.tick(_:)))
+        l.preferredFrameRateRange = CAFrameRateRange(minimum: 60, maximum: 60, preferred: 60)
+        l.add(to: .main, forMode: .common)
+        scrollLink = l
+        lastFrame = 0
+    }
+
+    private func stopScrollLink() { scrollLink?.invalidate(); scrollLink = nil }
+
+    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
+        if gliding { endGlide() }
+        super.touchesBegan(touches, with: event)
+    }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        if window == nil { endGlide(); scrollPhase = nil; stopScrollLink() }
+    }
+
+    deinit { scrollLink?.invalidate() }
 
     @objc private func tap1(_ g: UITapGestureRecognizer) {
         tick.impactOccurred()
@@ -1075,7 +1227,14 @@ final class InputSurface: UIView, UIGestureRecognizerDelegate {
         case .began:
             thunk.impactOccurred()
             holdLast = p
-            if mode == .touch {
+            holdDrags = smartScroll
+            if holdDrags {
+                // one finger scrolls here, so hold-then-drag is how you select or drag
+                var ev: [[String: Any]] = []
+                if let m = absMove(p) { ev.append(m) }
+                ev.append(["k": "down", "b": "left", "mods": mods()])
+                send(ev)
+            } else if mode == .touch {
                 // long press in touch mode = right click where you are
                 var ev: [[String: Any]] = []
                 if let m = absMove(p) { ev.append(m) }
@@ -1085,12 +1244,14 @@ final class InputSurface: UIView, UIGestureRecognizerDelegate {
                 send([["k": "down", "b": "left", "mods": mods()]])      // hold, then drag
             }
         case .changed:
+            if holdDrags { if let m = absMove(p) { send([m]) }; return }
             guard mode == .trackpad else { return }
             let d = CGPoint(x: p.x - holdLast.x, y: p.y - holdLast.y)
             holdLast = p
             send([["k": "moveBy", "dx": Double(d.x * sensitivity * 1.2), "dy": Double(d.y * sensitivity * 1.2)]])
         default:
-            if mode == .trackpad { send([["k": "up", "b": "left"]]) }
+            if mode == .trackpad || holdDrags { send([["k": "up", "b": "left"]]) }
+            holdDrags = false
         }
     }
 
