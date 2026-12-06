@@ -38,6 +38,9 @@ public static class Tour
         new("settings:iphone", "iphone", "Your iPhone, too",
             "The Triage iPhone app connects to this PC just like it does to a Mac: vitals, files, apps and the screen, on Wi-Fi or from anywhere. Turn it on here when you're ready.",
             "Your iPhone lists every computer it's paired with, and you can switch between them."),
+        new("home", "iphone", "Get a tap on your phone when Claude Code needs you",
+            "Pair your iPhone and connect Claude Code, and its permission prompts and questions buzz your phone once you've stepped away. The card on Home walks you through it in four steps.",
+            "Or Settings › iPhone. Type “alerts” in search to jump there."),
         new("settings:appearance", "paintpalette", "Make it yours",
             "Ten themes, from Windows 95 and XP to Aqua and a green CRT terminal, plus accent color, text size and density.",
             "Type “theme xp” in search to switch instantly."),
@@ -123,6 +126,8 @@ public static class Help
         ("Tools", "Wi-Fi", "Signal, speed, switch networks.", "tool:wifi"),
         ("Tools", "Sound Mixer", "A volume for every app.", "tool:sound"),
         ("iPhone", "Remote access", "Vitals, files, apps and the screen from your iPhone.", "settings:iphone"),
+        ("iPhone", "AI alerts", "Get a tap on your phone when Claude Code needs you. Real pings wait until you've stepped away.", "settings:iphone"),
+        ("iPhone", "Ready for away?", "Checks that your iPhone can reach this PC once it leaves home Wi-Fi, with a Fix button for each problem.", "settings:iphone"),
         ("Appearance", "Themes", "Ten looks, accent color, text size.", "settings:appearance"),
         ("Getting around", "Keyboard shortcuts", "Ctrl+K search, Ctrl+1–6 pages, Alt+arrows back/forward.", "settings:shortcuts"),
     };

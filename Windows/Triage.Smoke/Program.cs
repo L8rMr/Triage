@@ -58,6 +58,11 @@ async Task<Phone> Connect()
     var ready = await p.ReadSealed();
     if (ready?["t"]?.ToString() != "ready") { Console.WriteLine("FAIL: auth not accepted"); return 1; }
     Console.WriteLine("auth: ok");
+    // "Ready for away?" rides along in the hello: four yes/no answers the phone can show
+    var away = ready?["body"]?["away"] as JsonObject;
+    Console.WriteLine($"away: {away?.ToJsonString()}");
+    if (away == null || new[] { "ready", "reachable", "screen", "control" }.Any(k => away[k] is not JsonValue v || !v.TryGetValue<bool>(out _)))
+    { Console.WriteLine("FAIL: hello has no away verdict"); failures++; }
 
     var ops = new (string op, JsonObject args)[]
     {

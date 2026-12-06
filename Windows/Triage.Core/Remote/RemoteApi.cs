@@ -38,6 +38,7 @@ public static partial class RemoteApi
         d["mode"] = RemoteServer.Raw(mode);
         d["ops"] = AllOps.Concat(mode == RemoteMode.Full ? WriteOps : Enumerable.Empty<string>()).ToList();
         d["reach"] = Cloud.Reach.Card();
+        d["away"] = AwayCheck.Now().Wire();      // "Ready for away?": the phone shows the same verdict
         return d;
     }
 
