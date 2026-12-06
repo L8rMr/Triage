@@ -498,7 +498,11 @@ final class RemoteServer: ObservableObject {
         ScreenShare.shared.onFrame = { [weak self] frame in
             guard let self else { return }
             self.queue.async {
-                if self.sessions[id]?.pushBinary(frame) == false && frame.first == 0x56 { ScreenShare.shared.requestKeyframe() }
+                guard let ss = self.sessions[id] else { return }
+                if ss.pushBinary(frame, sent: { ScreenShare.shared.frameSent($0) }) { return }
+                // dropped: the link is backed up. The bitrate steps down; video asks for a keyframe (throttled in ScreenShare)
+                ScreenShare.shared.frameDropped()
+                if frame.first == 0x56 { ScreenShare.shared.requestKeyframe() }
             }
         }
         DispatchQueue.main.async { self.followPointer(id) }
@@ -788,7 +792,7 @@ final class RemoteSession {
     /// Screen frames: sealed raw bytes, at most two on the wire, so a slow moment drops frames instead of building lag.
     /// Returns false when the frame was dropped (link busy): video then needs a fresh keyframe.
     @discardableResult
-    func pushBinary(_ payload: Data) -> Bool {       // on queue
+    func pushBinary(_ payload: Data, sent: ((Double) -> Void)? = nil) -> Bool {       // on queue
         guard let key, !closed else { return false }
         let video = payload.first == 0x56
         let isKey = video && payload.count > 2 && payload[payload.startIndex + 2] == 1
@@ -805,7 +809,9 @@ final class RemoteSession {
         if isKey { needKey = false }
         framesInFlight += 1
         sentAt.append(now)
+        let started = ProcessInfo.processInfo.systemUptime
         conn.send(content: box.combined, contentContext: context, isComplete: true, completion: .contentProcessed { [weak self] _ in
+            sent?((ProcessInfo.processInfo.systemUptime - started) * 1000)
             guard let self else { return }
             self.server.queue.async {
                 self.framesInFlight = max(0, self.framesInFlight - 1)

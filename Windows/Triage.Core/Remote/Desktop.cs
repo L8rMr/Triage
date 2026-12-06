@@ -16,9 +16,12 @@ public sealed class Screen
     public string Codec { get; private set; } = "jpeg";
     volatile bool running;
     Thread? thread;
-    int fps = 30, maxWidth = 1600, quality = 60, bitrate = 6_000_000;
-    volatile bool forceKey;
+    int fps = 30, maxWidth = 1600, quality = 60, bitrate = 6_000_000, askedQuality = 60;
+    volatile bool forceKey, keyWanted;
     H264Encoder? encoder;
+    bool rebuild;
+    /// Bitrate and frame rate that follow the link: down when it backs up (the PC downloading), back up when it clears.
+    public RateControl Rate { get; private set; } = new(6_000_000, 30);
 
     public static List<(Rect r, string name, bool main)> Displays()
     {
@@ -49,9 +52,12 @@ public sealed class Screen
         Bounds = ds[idx].r;
         this.fps = Math.Clamp(fps, 5, 60);
         this.maxWidth = Math.Max(320, maxWidth);
-        this.quality = (int)Math.Clamp(quality * 100, 20, 90);
+        this.quality = askedQuality = (int)Math.Clamp(quality * 100, 20, 90);
         this.bitrate = bitrate;
+        Rate = new RateControl(bitrate, this.fps);
         encoder = null;
+        rebuild = false;
+        keyWanted = false;
         Codec = "jpeg";
         if (codec != "jpeg" && Platform.Win)
         {
@@ -77,7 +83,21 @@ public sealed class Screen
         DropFast();
     }
 
-    public void RequestKeyframe() => forceKey = true;
+    /// A frame went missing on the way (or the phone asked): a fresh full picture soon. At most one per quarter second,
+    /// like the Mac: on a busy link every drop asking for a big keyframe at once only makes more drops.
+    public void RequestKeyframe() => keyWanted = true;
+
+    /// The link's report on each frame, for the bitrate to follow.
+    public void FrameSent(double ms) => Rate.Sent(ms);
+    public void FrameDropped() => Rate.Dropped();
+
+    /// The rate control moved: tell the encoder (or make a new one at the next keyframe if it won't change live),
+    /// and scale the JPEG quality the same way.
+    void Adapt(RateControl rate)
+    {
+        quality = (int)Math.Clamp(Math.Round(20 + (askedQuality - 20) * rate.Level), 20, askedQuality);
+        if (encoder != null && !encoder.SetBitrate(rate.Bitrate)) { rebuild = true; keyWanted = true; }
+    }
 
     (int w, int h) Scaled()
     {
@@ -96,17 +116,21 @@ public sealed class Screen
         var idleFrames = 0;
         var drain = 0;
         var sw = Stopwatch.StartNew();
-        var interval = 1000.0 / fps;
+        var rate = Rate;
+        var interval = 1000.0 / rate.Fps;
         var next = 0.0;
+        var lastKeyAt = double.NegativeInfinity;
         while (running)
         {
             var now = sw.Elapsed.TotalMilliseconds;
             if (now < next) { Thread.Sleep(Math.Max(1, (int)(next - now))); continue; }
+            if (rate.Tick(now / 1000)) { interval = 1000.0 / rate.Fps; Adapt(rate); }
             next = now + interval;
             if (!Grab(buf, w, h)) { Thread.Sleep(200); continue; }
             // only send a frame when the picture changed (or a fresh one was asked for); an idle desktop costs nothing
             var sum = Checksum(buf);
-            var key = forceKey;
+            // a wanted keyframe waits out the quarter second; the loop keeps grabbing, so a still screen re-sends its last picture
+            var key = forceKey || (keyWanted && now - lastKeyAt >= 250);
             if (sum == lastSum && !key)
             {
                 // the video encoder holds a few frames back: keep feeding the still picture until it's all out
@@ -117,8 +141,15 @@ public sealed class Screen
             else drain = 8;
             lastSum = sum;
             forceKey = false;
+            if (key) { keyWanted = false; lastKeyAt = now; }
             try
             {
+                if (key && rebuild && encoder != null)
+                {
+                    // this encoder won't change its bitrate live: a new one at the new rate, starting on this keyframe
+                    rebuild = false;
+                    try { var fresh = new H264Encoder(w, h, rate.Fps, rate.Bitrate); encoder.Dispose(); encoder = fresh; } catch { }
+                }
                 if (encoder != null)
                 {
                     try { foreach (var f in encoder.Encode(buf, stride, key)) OnFrame?.Invoke(f); }

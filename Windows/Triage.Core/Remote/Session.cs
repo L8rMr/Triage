@@ -135,8 +135,8 @@ public sealed class Session
     public void Push(string type, D body) => SendSecure(new D { ["t"] = type, ["body"] = body });
 
     /// Screen frames: sealed raw bytes, a few in flight at most, so a slow moment drops frames instead of building lag.
-    /// Returns false when the frame was dropped: video then needs a fresh keyframe.
-    public bool PushBinary(byte[] payload)
+    /// Returns false when the frame was dropped: video then needs a fresh keyframe. `sent` hears how long the send took (ms).
+    public bool PushBinary(byte[] payload, Action<double>? sent = null)
     {
         var k = key;
         if (k == null || closed) return false;
@@ -159,8 +159,10 @@ public sealed class Session
             sentAt.Add(now);
         }
         var box = Crypto.Seal(k, payload);
+        var started = System.Diagnostics.Stopwatch.GetTimestamp();
         _ = Link.SendAsync(box).ContinueWith(_ =>
         {
+            sent?.Invoke(System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds);
             lock (frameGate)
             {
                 framesInFlight = Math.Max(0, framesInFlight - 1);
