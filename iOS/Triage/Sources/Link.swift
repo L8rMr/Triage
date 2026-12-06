@@ -371,7 +371,9 @@ final class MacLink: ObservableObject {
                                            : try await CloudDirectory.shared.knock(mac, from: (me.host, me.port))
                     self.q.async {
                         guard self.gen == g, self.wantConnected else { return }
-                        self.target = FoundMac(id: mac.name, endpoint: .hostPort(host: NWEndpoint.Host(there.host),
+                        // the computer's address in the form this network can dial: on IPv6-only carriers (T-Mobile and
+                        // others) its IPv4 goes through the carrier's NAT64, matching the IPv6 spot STUN left us on
+                        self.target = FoundMac(id: mac.name, endpoint: .hostPort(host: Resolve.routable(there.host),
                                                                                 port: NWEndpoint.Port(rawValue: UInt16(there.port))!),
                                                quic: true, localPort: nil, local: me.local)
                         self.open()
