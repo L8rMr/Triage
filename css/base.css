@@ -9,7 +9,7 @@
 @font-face{font-family:"IBM Plex Mono";font-weight:400;font-style:normal;font-display:swap;src:url(../fonts/ibm-plex-mono-latin-400-normal.woff2) format("woff2")}
 @font-face{font-family:"IBM Plex Mono";font-weight:500;font-style:normal;font-display:swap;src:url(../fonts/ibm-plex-mono-latin-500-normal.woff2) format("woff2")}
 @font-face{font-family:"IBM Plex Mono";font-weight:600;font-style:normal;font-display:swap;src:url(../fonts/ibm-plex-mono-latin-600-normal.woff2) format("woff2")}
-:root{color-scheme:dark;--bg:#111314;--card:#181b1c;--card2:#101418;--line:#262b2d;--g:#00b49b;--gd:#1f6e4d;--warn:#f15a30;--amb:#ffdd00;--ink:#F2F4F5;--mut:#b6bfc1;--disp:"Barlow Condensed","Arial Narrow",sans-serif;--text:"Barlow","Helvetica Neue",Arial,sans-serif;--mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;--pad:max(5vw,16px,env(safe-area-inset-left,0px))}
+:root{color-scheme:dark;--bg:#051230;--card:#0c1d3e;--card2:#0e2148;--line:#1a2d52;--g:#00b49b;--gd:#1f6e4d;--warn:#f15a30;--amb:#ffdd00;--ink:#F2F4F5;--mut:#b6bfc1;--disp:"Barlow Condensed","Arial Narrow",sans-serif;--text:"Barlow","Helvetica Neue",Arial,sans-serif;--mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;--pad:max(5vw,16px,env(safe-area-inset-left,0px))}
 *{box-sizing:border-box;min-width:0}
 html{scroll-behavior:smooth;scroll-padding-top:64px;background:var(--bg)}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 var(--text);overflow-x:clip;-webkit-font-smoothing:antialiased}
@@ -29,21 +29,21 @@ button{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--g);outline-offset:3px;border-radius:6px}
 
 /* nav */
-.nav{position:sticky;top:0;z-index:200;isolation:isolate;transform:translateZ(0);background:rgba(11,13,16,.94);border-bottom:1px solid var(--line);padding:0 var(--pad);padding-top:env(safe-area-inset-top,0px)}
+.nav{position:sticky;top:0;z-index:200;isolation:isolate;transform:translateZ(0);background:rgba(4,14,40,.94);border-bottom:1px solid var(--line);padding:0 var(--pad);padding-top:env(safe-area-inset-top,0px)}
 .nav .wrap{display:flex;align-items:center;gap:20px;height:60px}
 .brand{display:flex;align-items:center;gap:10px;font-family:var(--disp);font-weight:700;font-size:24px;text-decoration:none;letter-spacing:.01em}
 .brand img{width:32px;height:32px;border-radius:8px}
 .links{display:flex;gap:22px;margin-left:auto;font-size:15px;color:var(--mut)}
 .links a{text-decoration:none;white-space:nowrap}
 .links a:hover{color:var(--ink)}
-.navpulse{font-family:var(--mono);font-size:13px;color:var(--g);display:flex;align-items:center;gap:8px;border:1px solid #0f3f38;border-radius:99px;padding:5px 12px 5px 8px;white-space:nowrap;transition:opacity .45s,transform .45s cubic-bezier(.2,.8,.2,1),filter .45s}
+.navpulse{font-family:var(--mono);font-size:13px;color:var(--g);display:flex;align-items:center;gap:8px;border:1px solid #12354e;border-radius:99px;padding:5px 12px 5px 8px;white-space:nowrap;transition:opacity .45s,transform .45s cubic-bezier(.2,.8,.2,1),filter .45s}
 /* while the big monitor is on screen the pill would repeat it; it drops into the nav once the monitor scrolls away */
 .navpulse.docked{opacity:0;transform:translateY(14px) scale(.85);filter:blur(2px);pointer-events:none}
 .navpulse svg{width:46px;height:16px}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:46px;padding:0 20px;border-radius:12px;border:1px solid var(--line);background:var(--card);text-decoration:none;font-weight:600;font-size:16px;cursor:pointer;transition:transform .15s,background .15s,border-color .15s;white-space:nowrap}
 .btn:hover{border-color:#2f3a46;background:#182027}
 .btn:active{transform:translateY(1px)}
-.btn.pri{background:var(--g);color:#041311;border-color:var(--g)}
+.btn.pri{background:var(--g);color:#06163a;border-color:var(--g)}
 .btn.pri:hover{background:#5be6aa}
 .btn small{font-weight:500;opacity:.7;font-size:13px}
 .btn svg{width:18px;height:18px;flex:none}

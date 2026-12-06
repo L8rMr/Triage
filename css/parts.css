@@ -3,7 +3,7 @@
 
 /* AI pager: a terminal and a lock screen */
 .aiq{align-items:center}
-.term{margin-top:26px;border:1px solid var(--line);border-radius:12px;background:#07090b;overflow:hidden}
+.term{margin-top:26px;border:1px solid var(--line);border-radius:12px;background:#040c24;overflow:hidden}
 .term .tb{display:flex;align-items:center;gap:6px;height:28px;padding:0 10px;background:#15191e;border-bottom:1px solid var(--line);font:500 12px var(--mono);color:var(--mut)}
 .term .tb i{width:9px;height:9px;border-radius:50%;background:#2a313a}
 .term .tb span{margin-left:6px}
@@ -16,7 +16,7 @@
 .aiq .list b{color:var(--ink)}
 /* the lock screen: a drawn slab of glass, the clock, one notification */
 .lk{position:relative;width:min(380px,100%);margin:0 auto;aspect-ratio:380/470;border-radius:46px 46px 0 0;padding:12px 12px 0;background:#1b1f23;box-shadow:inset 0 0 0 1px #3a4047,inset 0 0 0 2px #0f1215;-webkit-mask-image:linear-gradient(#000 80%,transparent);mask-image:linear-gradient(#000 80%,transparent)}
-.lk .lk-gl{position:relative;height:100%;border-radius:36px 36px 0 0;overflow:hidden;background:linear-gradient(180deg,#0d1417 0%,#0a1210 55%,#07090b 100%)}
+.lk .lk-gl{position:relative;height:100%;border-radius:36px 36px 0 0;overflow:hidden;background:linear-gradient(180deg,#0d1417 0%,#0a1210 55%,#040c24 100%)}
 .lk .lk-isl{position:absolute;left:50%;top:12px;width:104px;height:30px;margin-left:-52px;border-radius:99px;background:#000}
 .lk .lk-sb{display:flex;justify-content:space-between;padding:16px 30px 0;font:600 14px var(--text);color:#e9edf0}
 .lk .lk-dt{margin-top:34px;text-align:center;font:500 17px var(--text);color:#cfd6db}
@@ -58,7 +58,7 @@
 .plan li{display:grid;grid-template-columns:16px minmax(0,1fr);gap:10px}
 .plan li::before{content:"";width:9px;height:9px;margin-top:8px;border:2px solid var(--g);border-radius:2px}
 .plan .btn{margin-top:auto;width:100%}
-.plan .ptag{position:absolute;top:-11px;left:20px;background:var(--g);color:#041311;font:600 12px var(--mono);border-radius:99px;padding:3px 10px;letter-spacing:.02em}
+.plan .ptag{position:absolute;top:-11px;left:20px;background:var(--g);color:#06163a;font:600 12px var(--mono);border-radius:99px;padding:3px 10px;letter-spacing:.02em}
 .founding{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px 18px;align-items:center;margin-top:16px;padding:16px 20px;border:1px dashed #6a5530;border-radius:14px;color:var(--mut);font-size:16px}
 .founding b{font:600 28px/1 var(--disp);color:var(--amb)}
 .pfine{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:22px}
@@ -82,8 +82,8 @@
 
 /* who makes this: a name badge on a lanyard, no photo yet */
 .maker{display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:center;max-width:980px}
-.badge{width:200px;border-radius:14px;background:#eef0ea;color:#181b1c;padding:0 0 14px;box-shadow:0 30px 50px -30px #000;font-family:var(--text);transform:rotate(-2.5deg);overflow:hidden}
-.badge .bh{background:var(--g);color:#041311;font:700 13px var(--mono);letter-spacing:.12em;padding:8px 12px;text-align:center}
+.badge{width:200px;border-radius:14px;background:#eef0ea;color:#0c1d3e;padding:0 0 14px;box-shadow:0 30px 50px -30px #000;font-family:var(--text);transform:rotate(-2.5deg);overflow:hidden}
+.badge .bh{background:var(--g);color:#06163a;font:700 13px var(--mono);letter-spacing:.12em;padding:8px 12px;text-align:center}
 .badge .bph{width:96px;height:112px;margin:14px auto 10px;border:1.5px dashed #9aa19a;border-radius:6px;display:grid;place-items:center;text-align:center;font:500 11px/1.3 var(--mono);color:#6d746d;padding:6px}
 .badge .bnm{text-align:center;font:700 24px/1 var(--disp)}
 .badge .brl{text-align:center;font:500 11px var(--mono);color:#59605a;margin-top:6px;letter-spacing:.04em}
@@ -106,7 +106,7 @@
 .signup{max-width:560px;margin:34px auto 0;text-align:left}
 .signup label{display:block;font:600 22px var(--disp);margin-bottom:10px;text-align:center}
 .signup .srow{display:flex;gap:8px}
-.signup input{flex:1;min-width:0;min-height:50px;border-radius:12px;border:1px solid #2a333c;background:#0a0d10;color:var(--ink);font:16px var(--text);padding:0 14px}
+.signup input{flex:1;min-width:0;min-height:50px;border-radius:12px;border:1px solid #1d3358;background:#071533;color:var(--ink);font:16px var(--text);padding:0 14px}
 .signup input:focus-visible{outline:2px solid var(--g);outline-offset:1px;border-color:var(--g)}
 .signup input::placeholder{color:#78828b}
 .signup .btn{min-height:50px}
