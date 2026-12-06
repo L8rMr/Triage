@@ -1,7 +1,7 @@
 /* Triage screens drawn on canvas, one scene per thing the page describes.
    Each scene paints a full display at a moment t (seconds) of its loop. */
 (function () {
-  const G = '#00b49b', AMB = '#ffdd00', COR = '#f15a30', INK = '#F2F4F5', MUT = '#b6bfc1', BG = '#040e28', CARD = '#151a1f', LINE = '#15294f';
+  const G = '#00b49b', AMB = '#ffdd00', COR = '#f15a30', INK = '#F2F4F5', MUT = '#b6bfc1', BG = '#07080a', CARD = '#151a1f', LINE = '#15294f';
   const DISP = '"Barlow Condensed", "Arial Narrow", sans-serif', TXT = '"Barlow", "Helvetica Neue", Arial, sans-serif', MONO = '"IBM Plex Mono", Menlo, monospace';
   const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
   const lerp = (a, b, t) => a + (b - a) * t;
@@ -119,7 +119,7 @@
     ctx.restore();
   }
   function outerHome(ctx, W, H, t) {
-    const k = kit(ctx); k.bg(W, H, '#071430'); k.status(70, W - 130, 62, false);
+    const k = kit(ctx); k.bg(W, H, BG); k.status(70, W - 130, 62, false);
     // more than one computer connected: their live pulses along the top, tap to switch
     const chip = (x, label, bpm, on) => { ctx.font = `${on ? 600 : 500} 24px ${TXT}`; const w = 46 + ctx.measureText(label).width + 52;
       k.rr(x, 104, w, 50, 25, on ? '#173a2b' : '#1a1f25', on ? '#00b49baa' : null, 2);
@@ -259,7 +259,7 @@
 
   /* 03 · Run it by touch */
   function innerTouch(ctx, W, H, t) {
-    const k = kit(ctx); k.bg(W, H, '#071430');
+    const k = kit(ctx); k.bg(W, H, BG);
     k.tx('‹ Studio Mac', 40, 64, 28, G, { w: 500 });
     k.tx('● 38 ms · encrypted', 800, 62, 24, MUT, { f: MONO, a: 'center' });
     k.rr(1180, 26, 260, 54, 27, '#161b21'); k.rr(1184, 30, 124, 46, 23, '#0c1f3f'); k.tx('Touch', 1246, 62, 22, G, { w: 600, a: 'center' }); k.tx('Trackpad', 1374, 62, 22, MUT, { w: 600, a: 'center' });
@@ -356,7 +356,7 @@
 
   /* Phone section, open: the Mac's screen by touch */
   function innerMac(ctx, W, H, t) {
-    const k = kit(ctx); k.bg(W, H, '#071430');
+    const k = kit(ctx); k.bg(W, H, BG);
     k.tx('‹ Studio Mac', 40, 64, 28, G); k.tx('● 38 ms · encrypted', 800, 62, 24, MUT, { f: MONO, a: 'center' });
     macDesk(k, ctx, 0, 100, W, H - 100, t, {});
     const fa = seg(t, .6, .9) * (1 - seg(t, 2.4, 2.7)), fm = ease(seg(t, .6, 1.2));
@@ -368,7 +368,7 @@
   /* Phone section, laptop mode: connecting to the Mac on the top half, keyboard on the bottom half.
      `top` is the half of the inner canvas that stands up. */
   function laptop(ctx, W, H, t, { typing = false } = {}) {
-    const k = kit(ctx); k.bg(W, H, '#071430');
+    const k = kit(ctx); k.bg(W, H, BG);
     const half = W / 2;
     // measured on the model: in the laptop pose the right half stands up, the left half lies flat;
     // on both, the screen's "up" runs along +x away from the fold and its "right" along +y
