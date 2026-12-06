@@ -1,0 +1,12 @@
+name = "triage-relay"
+main = "src/index.js"
+compatibility_date = "2025-01-01"
+workers_dev = true
+
+[[durable_objects.bindings]]
+name = "DOOR"
+class_name = "Door"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Door"]
