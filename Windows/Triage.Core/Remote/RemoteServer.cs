@@ -100,6 +100,7 @@ public sealed class RemoteServer
     {
         Devices = Store.Load<List<RemoteDevice>>("remote-devices.json") ?? new();
         Log = Store.Load<List<RemoteEvent>>("remote-log.json") ?? new();
+        MigrateSecrets();
         // New setting: PCs already paired with a phone keep reaching it from anywhere; new installs start home-only.
         if (!Store.Has("remote.reachAnywhere"))
             Store.Set("remote.reachAnywhere", Mode != RemoteMode.Off && Devices.Count > 0);
@@ -338,6 +339,7 @@ public sealed class RemoteServer
     const string FailsKey = "remote.pairFails", PausedKey = "remote.pairPausedUntil", BlockedKey = "remote.pairBlocked";
     readonly object pairGate = new();
     Guid? pairingSession;
+    readonly Dictionary<string, DateTime> lastAsk = new();
 
     /// null when this new phone may start pairing (and it's now the one pairing); otherwise why not.
     public string? ClaimPairing(Session s)
@@ -348,6 +350,12 @@ public sealed class RemoteServer
         lock (pairGate)
         {
             if (pairingSession is Guid p && p != s.Id && sessions.ContainsKey(p)) return "Another device is pairing with this PC. Try again in a minute.";
+            // one pairing request per address every 10 s, so nobody can keep popping the window up
+            var from = s.Link.Address?.ToString() ?? "";
+            if (!IPAddress.IsLoopback(s.Link.Address ?? IPAddress.Loopback) && lastAsk.TryGetValue(from, out var at) && (DateTime.UtcNow - at).TotalSeconds < 10)
+                return "Wait a few seconds, then try pairing again.";
+            if (lastAsk.Count > 200) lastAsk.Clear();
+            lastAsk[from] = DateTime.UtcNow;
             pairingSession = s.Id;
         }
         return null;
@@ -422,7 +430,7 @@ public sealed class RemoteServer
 
     public void StorePairing(string id, string name, byte[] secret)
     {
-        Secrets.Set(id, secret);
+        Secrets.Set(PairKey(id), secret);
         lock (pairGate) { pairingSession = null; Store.Set(FailsKey, 0); }
         lock (gate)
         {
@@ -434,11 +442,25 @@ public sealed class RemoteServer
         Record(name, "Paired");
     }
 
-    public byte[]? Secret(string id) => Secrets.Get(id);
+    /// Pairing secrets live under their own prefix, apart from the license key, iCloud tokens and the like, and only for
+    /// UUID-shaped phone ids.
+    static string PairKey(string id) => "pair:" + id;
+    public byte[]? Secret(string id) => Guid.TryParse(id, out _) ? Secrets.Get(PairKey(id)) : null;
+
+    /// Older builds filed pairing secrets under the bare phone id: move them under "pair:" once.
+    void MigrateSecrets()
+    {
+        foreach (var d in DevicesSnapshot())
+        {
+            if (Secrets.Get(d.Id) is not { } old) continue;
+            if (Guid.TryParse(d.Id, out _) && Secrets.Get(PairKey(d.Id)) == null) Secrets.Set(PairKey(d.Id), old);
+            Secrets.Delete(d.Id);
+        }
+    }
 
     public void Forget(RemoteDevice d)
     {
-        Secrets.Delete(d.Id);
+        Secrets.Delete(PairKey(d.Id));
         lock (gate) { Devices.RemoveAll(x => x.Id == d.Id); SaveDevices(); }
         Record(d.Name, "Forgotten on this PC");
         foreach (var s in sessions.Values.Where(x => x.DeviceID == d.Id)) s.Reject("This iPhone was removed on the PC");

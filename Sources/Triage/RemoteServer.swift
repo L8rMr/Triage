@@ -114,6 +114,7 @@ final class RemoteServer: ObservableObject {
 
     func start() {
         load()
+        migrateSecrets()
         // New setting: Macs already paired with a phone keep reaching it from anywhere; new installs start home-only.
         if UserDefaults.standard.object(forKey: "remote.reachAnywhere") == nil {
             reachAnywhere = mode != .off && !devices.isEmpty
@@ -349,8 +350,16 @@ final class RemoteServer: ObservableObject {
         let left = d.double(forKey: Self.pausedKey) - Date().timeIntervalSince1970
         if left > 0 { return "Too many wrong codes. Pairing is paused on this Mac for \(Int(left / 60) + 1) more minutes." }
         if let p = pairingSession, p != s.id, sessions[p] != nil { return "Another device is pairing with this Mac. Try again in a minute." }
+        // one pairing request per address every 10 s, so nobody can keep popping the HUD up
+        let from = Self.host(s.conn) ?? ""
+        if !(from.hasPrefix("127.") || from == "::1") {
+            if let at = lastAsk[from], -at.timeIntervalSinceNow < 10 { return "Wait a few seconds, then try pairing again." }
+            if lastAsk.count > 200 { lastAsk.removeAll() }
+            lastAsk[from] = Date()
+        }
         return nil
     }
+    private var lastAsk: [String: Date] = [:]          // on queue
 
     /// The phone's way in: a 6-digit code and a 128-bit QR token, shown once the person at the Mac allows it.
     func beginPairing(_ s: RemoteSession, fingerprint: String) -> (code: String, token: Data) {     // on queue
@@ -420,7 +429,7 @@ final class RemoteServer: ObservableObject {
     }
 
     func storePairing(id: String, name: String, secret: Data) {     // on queue
-        RemoteKeychain.set(secret, for: id)
+        RemoteKeychain.set(secret, for: Self.pairKey(id))
         pairingSession = nil
         UserDefaults.standard.removeObject(forKey: Self.failsKey)
         DispatchQueue.main.async {
@@ -432,10 +441,21 @@ final class RemoteServer: ObservableObject {
         }
     }
 
-    func secret(for id: String) -> Data? { RemoteKeychain.get(id) }
+    /// Pairing secrets live under their own prefix, apart from the iCloud pairing key, and only for UUID-shaped phone ids.
+    static func pairKey(_ id: String) -> String { "pair:" + id }
+    func secret(for id: String) -> Data? { UUID(uuidString: id) == nil ? nil : RemoteKeychain.get(Self.pairKey(id)) }
+
+    /// Older builds filed pairing secrets under the bare phone id: move them under "pair:" once.
+    private func migrateSecrets() {
+        for d in devices {
+            guard let old = RemoteKeychain.get(d.id) else { continue }
+            if UUID(uuidString: d.id) != nil, RemoteKeychain.get(Self.pairKey(d.id)) == nil { RemoteKeychain.set(old, for: Self.pairKey(d.id)) }
+            if RemoteKeychain.get(Self.pairKey(d.id)) != nil || UUID(uuidString: d.id) == nil { RemoteKeychain.delete(d.id) }
+        }
+    }
 
     func forget(_ d: RemoteDevice) {
-        RemoteKeychain.delete(d.id)
+        RemoteKeychain.delete(Self.pairKey(d.id))
         devices.removeAll { $0.id == d.id }
         save()
         record(d.name, "Forgotten on this Mac")
@@ -805,7 +825,8 @@ final class RemoteSession {
         switch t {
         case "hello":
             guard server.mode != .off else { reject("Remote access is off on this Mac"); return }
-            guard let id = o["id"] as? String, !id.isEmpty, id.count < 100,
+            // phones name themselves with a UUID; anything else could collide with this Mac's other secrets
+            guard let id = o["id"] as? String, UUID(uuidString: id) != nil,
                   let pubB64 = o["pub"] as? String, let pubData = Data(base64Encoded: pubB64),
                   let pub = try? P256.KeyAgreement.PublicKey(rawRepresentation: pubData) else { reject("Bad hello"); return }
             deviceID = id
@@ -871,7 +892,10 @@ final class RemoteSession {
             // scanned QR: the 128-bit token keys the proof (nothing to guess or crack); typed: the 6-digit code
             let qr = (o["qr"] as? Bool) == true
             let k = qr ? SymmetricKey(data: token) : SymmetricKey(data: SHA256.hash(data: Data(code.utf8)))
-            guard pairAllowed, HMAC<SHA256>.isValidAuthenticationCode(proof, authenticating: transcript(qr ? "pairqr" : "pair"), using: k) else {
+            // before Allow there's no code on screen to guess: say so, and count nothing (else anyone on the network
+            // could run up the lockout without the person at the Mac ever seeing a request)
+            guard pairAllowed else { sendPlain(["t": "error", "error": "Click Allow on the Mac first", "retry": true]); return }
+            guard HMAC<SHA256>.isValidAuthenticationCode(proof, authenticating: transcript(qr ? "pairqr" : "pair"), using: k) else {
                 attempts += 1
                 let paused = server.pairingFailed(self)
                 if paused || attempts >= 3 {
@@ -879,7 +903,7 @@ final class RemoteSession {
                     server.record(deviceName, paused ? "Pairing failed: too many wrong codes" : "Pairing failed: wrong code three times")
                     reject(paused ? "Too many wrong codes. Pairing is paused on this Mac." : "Wrong code three times. Start pairing again.")
                 } else {
-                    sendPlain(["t": "error", "error": pairAllowed ? "Wrong code" : "Click Allow on the Mac first", "retry": true])
+                    sendPlain(["t": "error", "error": "Wrong code", "retry": true])
                 }
                 return
             }
@@ -920,7 +944,7 @@ final class RemoteSession {
         let args = req["args"] as? [String: Any] ?? [:]
 
         if op == "input" {                         // the hot path: no reply, no main thread
-            if server.mode == .full, let ev = args["events"] as? [[String: Any]] {
+            if server.mode == .full, License.isUnlocked, let ev = args["events"] as? [[String: Any]] {
                 if RemoteInput.trusted { RemoteInput.handle(ev) } else { RemoteInput.askForAccess() }
             }
             return
@@ -968,11 +992,21 @@ enum RemoteAPI {
                 done(.failure(RemoteError(message: "This Mac only allows viewing. Turn on Full control in Triage › Settings › iPhone.")))
                 return
             }
-            // View only: your home folder, minus dotfiles and Library
-            if mode != .full, ["list", "fetch", "thumb"].contains(op),
-               let p = (a["path"] as? String) ?? (op == "list" ? NSHomeDirectory() : nil), !viewable(p) {
-                done(.failure(RemoteError(message: "With View only, the iPhone sees your home folder (not Library or hidden files). Turn on Full control to see more.")))
+            // the free tier is vitals and looking around: control, changes and AI alerts need Pro (or the trial) on this Mac
+            if !License.isUnlocked && !deviceRename && (writeOps.contains(op) || desktopOps.contains(op) || op == "aiAlerts") {
+                done(.failure(RemoteError(message: "That needs Triage Pro on this Mac. Enter your key or try it in Triage › Settings.")))
                 return
+            }
+            // View only: your home folder, minus dotfiles and Library, for every op that names a place or answers with paths
+            var done = done
+            if mode != .full, scopedOps.contains(op) {
+                let named = ["path", "root", "scope", "dir"].compactMap { a[$0] as? String } + ((a["paths"] as? [String]) ?? [])
+                if (named.isEmpty && (op == "fetch" || op == "thumb")) || named.contains(where: { !viewable($0) }) {
+                    done(.failure(RemoteError(message: "With View only, the iPhone sees your home folder (not Library or hidden files). Turn on Full control to see more.")))
+                    return
+                }
+                let inner = done
+                done = { r in inner(r.map { scrub($0) as? [String: Any] ?? $0 }) }
             }
             if deviceRename {
                 // the phone's own name for itself (iOS won't tell apps the real one)
@@ -1082,6 +1116,19 @@ enum RemoteAPI {
             } catch {
                 done(.failure(RemoteError(message: "Can't open \(u.lastPathComponent): \(error.localizedDescription)")))
             }
+        }
+    }
+
+    /// Ops that name places on disk or answer with file paths.
+    static let scopedOps: Set<String> = ["list", "fetch", "thumb", "search", "toolDiskMap", "toolScan", "renamePreview", "convertTargets"]
+
+    /// Drops every listed item whose path a View-only phone may not see (search hits, disk map, scan results).
+    static func scrub(_ v: Any) -> Any {
+        switch v {
+        case let d as [String: Any]: return d.mapValues(scrub)
+        case let list as [Any]:
+            return list.filter { !((($0 as? [String: Any])?["path"] as? String).map { !viewable($0) } ?? false) }.map(scrub)
+        default: return v
         }
     }
 

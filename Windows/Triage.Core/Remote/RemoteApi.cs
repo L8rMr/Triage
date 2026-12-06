@@ -46,15 +46,47 @@ public static partial class RemoteApi
         return d;
     }
 
+    /// Ops that name places on disk or answer with file paths: View only keeps them inside the user folder.
+    static readonly HashSet<string> Scoped = new() { "list", "fetch", "thumb", "search", "toolDiskMap", "toolScan", "renamePreview", "convertTargets" };
+
     public static async Task<D> Perform(string op, JsonObject a, Session s, RemoteMode mode)
+    {
+        if (mode == RemoteMode.Full || !Scoped.Contains(op)) return await PerformCore(op, a, s, mode);
+        var named = new[] { "path", "root", "scope", "dir" }.Select(a.Str).Concat(a.Strs("paths")).Where(x => x != null).ToList();
+        if ((op is "fetch" or "thumb" && named.Count == 0) || named.Any(x => !Viewable(Expand(x)!)))
+            throw new RemoteError("With View only, the iPhone sees your user folder (not AppData or hidden files). Turn on Full control to see more.");
+        return (D)Scrub(await PerformCore(op, a, s, mode))!;
+    }
+
+    /// Drops every listed item whose path a View-only phone may not see (search hits, disk map, scan results).
+    static object? Scrub(object? v)
+    {
+        switch (v)
+        {
+            case D d:
+            {
+                var o = new D();
+                foreach (var kv in d) o[kv.Key] = Scrub(kv.Value);
+                return o;
+            }
+            case string: return v;
+            case System.Collections.IEnumerable e:
+                return e.Cast<object?>()
+                    .Where(x => !(x is D item && item.TryGetValue("path", out var p) && p is string ps && !Viewable(ps)))
+                    .Select(Scrub).ToList();
+            default: return v;
+        }
+    }
+
+    static async Task<D> PerformCore(string op, JsonObject a, Session s, RemoteMode mode)
     {
         // `rename` without a path is an older phone renaming itself (now `renameDevice`)
         var deviceRename = op == "renameDevice" || (op == "rename" && a.Str("path") == null);
         if (WriteOps.Contains(op) && mode != RemoteMode.Full && !deviceRename)
             throw new RemoteError("This PC only allows viewing. Turn on Full control in Triage › Settings › iPhone.");
-        // View only: your user folder, minus AppData and hidden files
-        if (mode != RemoteMode.Full && (op is "list" or "fetch" or "thumb") && !Viewable(Expand(a.Str("path")) ?? (op == "list" ? Platform.Home : "")))
-            throw new RemoteError("With View only, the iPhone sees your user folder (not AppData or hidden files). Turn on Full control to see more.");
+        // the free tier is vitals and looking around: control, changes and AI alerts need Pro (or the trial) on this PC
+        if (!License.IsUnlocked && !deviceRename && (WriteOps.Contains(op) || Desktop.Ops.Names.Contains(op) || op == "aiAlerts"))
+            throw new RemoteError("That needs Triage Pro on this PC. Enter your key or try it in Triage › Settings.");
         if (deviceRename)
         {
             // the phone's own name for itself (iOS won't tell apps the real one)

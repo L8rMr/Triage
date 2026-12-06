@@ -34,6 +34,7 @@ const event = JSON.stringify({ event_type: "transaction.completed", occurred_at:
 let r = await worker.fetch(new Request("https://x/api/license/paddle", { method: "POST", body: event, headers: { "Paddle-Signature": "ts=1;h1=00" } }), env);
 assert.equal(r.status, 401);
 assert.equal(await paddleSignatureOK(await signed(event, 1000), event, secret), false, "old timestamp refused");
+assert.equal(await paddleSignatureOK(await signed(event, "x"), event, secret), false, "non-numeric timestamp refused");
 
 // good one
 r = await worker.fetch(new Request("https://x/api/license/paddle", { method: "POST", body: event, headers: { "Paddle-Signature": await signed(event) } }), env);

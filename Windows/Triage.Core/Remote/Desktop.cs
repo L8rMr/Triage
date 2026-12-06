@@ -462,7 +462,7 @@ public static class Input
 /// The desktop requests: screenStart/Stop, keyframe, displays, screenshot, running apps, launching, clipboard.
 public static class Ops
 {
-    static readonly HashSet<string> Names = new() { "screenStart", "screenStop", "keyframe", "displays", "screenshot", "runningApps", "activate", "launchables", "launch", "clipSync", "pasteOnMac" };
+    public static readonly HashSet<string> Names = new() { "screenStart", "screenStop", "keyframe", "displays", "screenshot", "runningApps", "activate", "launchables", "launch", "clipSync", "pasteOnMac" };
 
     public static async Task<D?> Handle(string op, JsonObject a, Session s)
     {

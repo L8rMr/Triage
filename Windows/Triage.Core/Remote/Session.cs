@@ -189,7 +189,8 @@ public sealed class Session
                 var pubB64 = o.Str("pub");
                 byte[]? pub = null;
                 try { if (pubB64 != null) pub = Convert.FromBase64String(pubB64); } catch { }
-                if (string.IsNullOrEmpty(id) || id.Length >= 100 || pub == null || pub.Length != 64) { Reject("Bad hello"); return; }
+                // phones name themselves with a UUID; anything else could collide with this PC's other secrets ("license.key")
+                if (string.IsNullOrEmpty(id) || !Guid.TryParse(id, out _) || pub == null || pub.Length != 64) { Reject("Bad hello"); return; }
                 DeviceID = id;
                 var name = o.Str("name") ?? "iPhone";
                 DeviceName = name.Length > 60 ? name[..60] : name;
@@ -262,7 +263,10 @@ public sealed class Session
                 // scanned QR: the 128-bit token keys the proof (nothing to guess or crack); typed: the 6-digit code
                 var qr = o.Bool("qr") == true;
                 var k = qr ? pairToken : Crypto.Sha256(Crypto.Utf8(code));
-                if (!pairAllowed || !Crypto.HmacValid(k, Transcript(qr ? "pairqr" : "pair"), proof))
+                // before Allow there's no code on screen to guess: say so, and count nothing (else anyone on the
+                // network could run up the lockout without the person at the PC ever seeing a request)
+                if (!pairAllowed) { SendPlain(new D { ["t"] = "error", ["error"] = "Click Allow on the PC first", ["retry"] = true }); return; }
+                if (!Crypto.HmacValid(k, Transcript(qr ? "pairqr" : "pair"), proof))
                 {
                     attempts++;
                     var paused = server.PairingFailed();
@@ -272,7 +276,7 @@ public sealed class Session
                         server.Record(DeviceName, paused ? "Pairing failed: too many wrong codes" : "Pairing failed: wrong code three times");
                         Reject(paused ? "Too many wrong codes. Pairing is paused on this PC." : "Wrong code three times. Start pairing again.");
                     }
-                    else SendPlain(new D { ["t"] = "error", ["error"] = pairAllowed ? "Wrong code" : "Click Allow on the PC first", ["retry"] = true });
+                    else SendPlain(new D { ["t"] = "error", ["error"] = "Wrong code", ["retry"] = true });
                     return;
                 }
                 var secret = Crypto.Hkdf(eph.Shared(clientPub), qr ? pairToken : Crypto.Utf8(code), "triage-pair-v1");
@@ -321,7 +325,7 @@ public sealed class Session
 
         if (op == "input")                    // the hot path: no reply
         {
-            if (server.Mode == RemoteMode.Full && args.Arr("events") is JsonArray ev) Desktop.Input.Handle(ev);
+            if (server.Mode == RemoteMode.Full && License.IsUnlocked && args.Arr("events") is JsonArray ev) Desktop.Input.Handle(ev);
             return;
         }
         if (op == "subscribe")

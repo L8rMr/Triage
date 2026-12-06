@@ -19,6 +19,16 @@ RemoteServer.Shared.PairingChanged += p =>
     if (p.Allowed) { code = p.Code; qr = p.Qr; }
     else if (autoAllow) _ = Task.Run(async () => { await Task.Delay(50); RemoteServer.Shared.AllowPairing(); });
 };
+// phones name themselves with a UUID (a stable one per test phone here)
+static string Id(string name) => new Guid(System.Security.Cryptography.MD5.HashData(System.Text.Encoding.UTF8.GetBytes(name))).ToString().ToUpperInvariant();
+
+// an iPhone paired by an older build: its secret was filed under the bare phone id, next to the PC's other secrets
+var legacyID = Id("SMOKE-LEGACY");
+var legacySecret = Crypto.Random(32);
+Store.Save("remote-devices.json", new List<RemoteDevice> { new(legacyID, "Old iPhone", Time.Now, null) });
+Secrets.Set(legacyID, legacySecret);
+Secrets.Set("license.key", System.Text.Encoding.UTF8.GetBytes("TRIAGE-SMOKE-NOT-A-PAIRING-SECRET"));
+
 Triage.Monitor.Shared.Start();
 RemoteServer.Shared.Start();
 RemoteServer.Shared.Mode = RemoteMode.Full;
@@ -27,7 +37,7 @@ var port = RemoteServer.Shared.Port;
 Console.WriteLine($"server: {RemoteServer.Shared.Status} (port {port})");
 
 var failures = 0;
-var phoneID = "SMOKE-PHONE-1";
+var phoneID = Id("SMOKE-PHONE-1");
 
 // 0. license keys: the same bytes the Worker (Tools/license) mints, checked offline with BouncyCastle
 {
@@ -71,7 +81,7 @@ async Task<Phone> Connect()
 {
     code = null; qr = null;
     var p = await Connect();
-    await p.Hello("SMOKE-PHONE-QR");
+    await p.Hello(Id("SMOKE-PHONE-QR"));
     var hello = await p.ReadPlain();
     for (var i = 0; i < 30 && qr == null; i++) await Task.Delay(100);
     p.Server(hello!);
@@ -85,6 +95,53 @@ async Task<Phone> Connect()
     Console.WriteLine($"qr pairing: fingerprint {(ok ? "matches" : "MISMATCH")}, {ready?["t"]}");
     if (!ok || ready?["t"]?.ToString() != "ready") { Console.WriteLine("FAIL: QR pairing"); failures++; }
     p.Close();
+}
+
+// 1c. other secrets on this PC (the license key) are never a phone's pairing secret
+{
+    var p = await Connect();
+    await p.Hello("license.key");
+    var no = await p.ReadPlain();
+    Console.WriteLine($"hello as \"license.key\": {no?["t"]} {no?["error"]}");
+    if (no?["t"]?.ToString() != "error") { Console.WriteLine("FAIL: a non-UUID phone id was answered"); failures++; }
+    p.Close();
+}
+
+// 1d. a phone paired by an older build still gets in (its secret moved under "pair:")
+{
+    var p = await Connect();
+    await p.Hello(legacyID);
+    var hello = await p.ReadPlain();
+    p.Server(hello!);
+    await p.Auth(legacySecret);
+    var ready = await p.ReadSealed();
+    var moved = Secrets.Get(legacyID) == null;
+    Console.WriteLine($"legacy pairing: {ready?["t"]} · old entry removed {moved}");
+    if (ready?["t"]?.ToString() != "ready" || !moved) { Console.WriteLine("FAIL: legacy pairing secret migration"); failures++; }
+    p.Close();
+}
+
+// 1e. proofs sent before anyone clicks Allow don't count toward the lockout
+{
+    autoAllow = false;
+    var p = await Connect();
+    await p.Hello(Id("SMOKE-EARLY"));
+    var hello = await p.ReadPlain();
+    p.Server(hello!);
+    string? said = null;
+    for (var i = 0; i < 8; i++)
+    {
+        await p.Pair("000000", expectSealed: false);
+        said = (await p.ReadPlain())?["error"]?.ToString();
+        if (said != "Click Allow on the PC first") break;
+    }
+    var fails = Store.Dbl("remote.pairFails", 0);
+    Console.WriteLine($"before Allow: \"{said}\" · counted {fails}");
+    if (said != "Click Allow on the PC first" || fails != 0 || RemoteServer.Shared.PairingBlocked) { Console.WriteLine("FAIL: pre-Allow proofs counted"); failures++; }
+    p.Close();
+    await Task.Delay(500);
+    RemoteServer.Shared.CancelPairing();
+    autoAllow = true;
 }
 
 // 2. come back with the stored secret and use it
@@ -245,7 +302,7 @@ async Task<string?> Stranger(string id, int tries)
 {
     code = null;
     var p = await Connect();
-    await p.Hello(id);
+    await p.Hello(Id(id));
     var hello = await p.ReadPlain();
     if (hello?["t"]?.ToString() == "error") { p.Close(); return hello["error"]?.ToString(); }
     for (var i = 0; i < 30 && code == null; i++) await Task.Delay(100);
@@ -271,10 +328,10 @@ async Task<string?> Stranger(string id, int tries)
 {
     autoAllow = false;
     var a = await Connect();
-    await a.Hello("SMOKE-PAIRING-A");
+    await a.Hello(Id("SMOKE-PAIRING-A"));
     await a.ReadPlain();
     var b = await Connect();
-    await b.Hello("SMOKE-PAIRING-B");
+    await b.Hello(Id("SMOKE-PAIRING-B"));
     var no = await b.ReadPlain();
     Console.WriteLine($"second pairing: {no?["error"]}");
     if (no?["error"]?.ToString()?.Contains("Another device is pairing") != true) { Console.WriteLine("FAIL: two pairings at once"); failures++; }

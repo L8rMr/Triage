@@ -36,7 +36,8 @@ export async function paddleSignatureOK(header, raw, secret, now = Date.now()) {
     if (k?.trim() === "h1") h1.push(v?.trim());
   }
   if (!ts || h1.length === 0) return false;
-  if (Math.abs(now / 1000 - Number(ts)) > 300) return false;        // a replay from long ago
+  const t = Number(ts);
+  if (!Number.isFinite(t) || Math.abs(now / 1000 - t) > 300) return false;        // a replay from long ago (or no real time)
   const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   const mac = hex(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(`${ts}:${raw}`)));
   return h1.some(h => h && h.length === mac.length && timingSafe(h, mac));
@@ -61,7 +62,10 @@ async function paddle(request, env) {
 
   const keys = [];
   for (const item of t.items ?? []) {
-    const plan = item.price?.custom_data?.plan ?? (family.includes(item.price?.id) ? "family" : "pro");
+    // a typo'd plan name on a Paddle price mustn't stop the buyer's email (Paddle would retry for days): Pro, and say so
+    const named = String(item.price?.custom_data?.plan ?? "").trim().toLowerCase();
+    let plan = named || (family.includes(item.price?.id) ? "family" : "pro");
+    if (plan !== "pro" && plan !== "family") { console.log(`unknown plan "${named}" on price ${item.price?.id}: minting Pro`); plan = "pro"; }
     const n = Math.max(1, Math.min(20, item.quantity ?? 1));
     for (let i = 0; i < n; i++) {
       // the same purchase always mints the same key (Ed25519 is deterministic), so a retried webhook is harmless
@@ -150,7 +154,7 @@ async function appStoreToken(env) {
 async function lookUp(id, env) {
   const token = await appStoreToken(env);
   const hosts = ["https://api.storekit.itunes.apple.com"];
-  if (env.APPSTORE_ALLOW_SANDBOX !== "false") hosts.push("https://api.storekit-sandbox.itunes.apple.com");   // TestFlight
+  if (env.APPSTORE_ALLOW_SANDBOX === "true") hosts.push("https://api.storekit-sandbox.itunes.apple.com");   // TestFlight
   for (const h of hosts) {
     const r = await fetch(`${h}/inApps/v1/transactions/${encodeURIComponent(id)}`, { headers: { Authorization: `Bearer ${token}` } });
     if (r.status === 404) continue;
@@ -170,8 +174,11 @@ async function appStore(request, env) {
   if (!t) return json({ ok: false, error: "Apple doesn't know that purchase" }, 404);
   if (t.bundleId !== env.APP_BUNDLE_ID || t.productId !== env.APP_PRO_PRODUCT) return json({ ok: false, error: "That isn't a Triage Pro purchase" }, 400);
   if (t.revocationDate) return json({ ok: false, error: "That purchase was refunded" }, 410);
+  const issued = new Date(t.originalPurchaseDate ?? t.purchaseDate);
   const key = await sign(await importPrivate(env.LICENSE_PRIVATE_KEY), {
-    plan: "appstore", issued: new Date(t.originalPurchaseDate ?? t.purchaseDate), id: await idHash("appstore:" + t.originalTransactionId),
+    plan: "appstore", issued, id: await idHash("appstore:" + t.originalTransactionId),
+    // a TestFlight (sandbox) purchase is free: its key only covers two weeks of updates
+    ...(t.environment === "Sandbox" ? { updatesUntil: new Date(issued.getTime() + 14 * 86400000) } : {}),
   });
   return json({ ok: true, key, ...describe(parse(key)) });
 }

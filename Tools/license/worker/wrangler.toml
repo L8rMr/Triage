@@ -15,7 +15,7 @@ EMAIL_FROM = "Triage <keys@alenlvovich.com>"
 EMAIL_REPLY_TO = ""
 APP_BUNDLE_ID = "com.alenlvovich.triage.ios"
 APP_PRO_PRODUCT = "com.alenlvovich.triage.pro"
-APPSTORE_ALLOW_SANDBOX = "true"      # TestFlight purchases are sandbox purchases
+APPSTORE_ALLOW_SANDBOX = "false"     # "true" only on a staging Worker: TestFlight purchases are free sandbox purchases
 
 # Optional: stops a retried webhook from emailing twice (keys are the same either way).
 # [[kv_namespaces]]
