@@ -16,6 +16,7 @@ struct SettingsScreen: View {
     @AppStorage("remote.keyClicks") private var keyClicks = true
     @AppStorage("remote.autocorrect") private var autocorrect = true
     @AppStorage("remote.edgePan") private var edgePan = true
+    @AppStorage("remote.smartScroll") private var smartScroll = true
     @ObservedObject private var alerts = AlertCenter.shared
     @ObservedObject private var pro = Pro.shared
     @State private var confirmForget = false
@@ -160,6 +161,7 @@ struct SettingsScreen: View {
             Toggle("Key clicks on the \(W.mac) keyboard", isOn: $keyClicks)
             Toggle("Autocorrect on the \(W.mac) keyboard", isOn: $autocorrect)
             Toggle("When zoomed in, scroll with the pointer", isOn: $edgePan)
+            Toggle("Smart scrolling", isOn: $smartScroll)
             Picker("Swipe gestures", selection: $fingers) {
                 Text("3 fingers, like a \(W.mac)").tag(3)
                 Text("4 fingers (iOS Zoom on)").tag(4)
@@ -183,7 +185,7 @@ struct SettingsScreen: View {
                 .font(.callout)
             }
         } header: { Text("Remote desktop") } footer: {
-            Text("Cursor: your finger moves the pointer and a tap clicks where it is. Finger: tap right where you want to click. The trackpad under the screen always works like a trackpad. Both switches are also on the remote screen itself. If three-finger swipes zoom the iPhone instead, iOS Zoom is on (Settings › Accessibility › Zoom): turn it off or pick 4 fingers here. Fastest favors smooth motion, Sharpest favors crisp text. On iPhone Duo, half-fold it like a laptop for a screen up top and a keyboard and trackpad below.")
+            Text("Cursor: your finger moves the pointer and a tap clicks where it is. Finger: tap right where you want to click. The trackpad under the screen always works like a trackpad. Both switches are also on the remote screen itself. Smart scrolling: in Finger mode over a web page or list, one finger scrolls it like on iPhone (hold, then drag to select). If three-finger swipes zoom the iPhone instead, iOS Zoom is on (Settings › Accessibility › Zoom): turn it off or pick 4 fingers here. Fastest favors smooth motion, Sharpest favors crisp text. On iPhone Duo, half-fold it like a laptop for a screen up top and a keyboard and trackpad below.")
         }
     }
 

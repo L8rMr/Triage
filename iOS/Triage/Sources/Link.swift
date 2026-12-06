@@ -849,6 +849,10 @@ final class MacLink: ObservableObject {
                 // A receipt: the computer only trusts the link if the phone answers; otherwise it goes through iCloud.
                 if let id = b["id"] as? String { send("alertSeen", ["id": id]) }
             }
+        case "ctx":
+            if let b = o["body"] as? [String: Any], let c = ScrollCtx(b) {
+                DispatchQueue.main.async { if self.foreground { RemoteFrames.shared.context(c) } }
+            }
         case "desktopEnded":
             DispatchQueue.main.async { if self.foreground { RemoteFrames.shared.ended = true } }
         case "bye":

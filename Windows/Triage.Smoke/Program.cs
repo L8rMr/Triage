@@ -410,6 +410,27 @@ if (OperatingSystem.IsWindows())
     Console.WriteLine($"dpapi: {(Secrets.Get("smoke") is { Length: 3 } ? "ok" : "FAIL")}");
 }
 
+// 4b. smooth scrolling: wheel fractions carry over, and the scroll context names browsers
+{
+    void Check(bool ok, string what) { Console.WriteLine($"scroll: {what} {(ok ? "ok" : "FAIL")}"); if (!ok) failures++; }
+    var w = new Triage.Remote.Desktop.WheelCarry();
+    int sy = 0, sx = 0;
+    for (var i = 0; i < 10; i++) { var (x, y) = w.Add(0.1, 0.1); sx += x; sy += y; }
+    Check(sy == 2 && sx == -2, $"tiny scrolls add up ({sx}, {sy})");            // 10 × 0.1 px × 2.4 = 2.4 → 2
+    var (_, big) = w.Add(0, 50, fresh: true);
+    Check(Math.Abs(big - 120) <= 1, "50 px is one notch");
+    var (_, back) = w.Add(0, -0.3);
+    Check(back == 0, "a fraction waits");
+    var (nx, ny) = w.Add(double.NaN, double.PositiveInfinity);
+    Check(nx == 0 && ny == 0, "ignores junk");
+    Check(ScrollContext.Classify("msedge") == ("Edge", true) && ScrollContext.Classify("Chrome.exe") == ("Chrome", true), "knows browsers");
+    Check(ScrollContext.Classify("notepad", "Notepad") == ("Notepad", false), "other apps by name");
+    // the real UI Automation call, so a wrong COM layout fails here and not on Alen's PC
+    var c = Triage.Remote.Desktop.Input.Cursor();
+    var over = ScrollContext.UnderPointer(c.x, c.y);
+    Console.WriteLine($"scroll: under pointer ({c.x}, {c.y}) scrolls = {over?.ToString() ?? "unknown"}");
+}
+
 // 5. the updater refuses anything it can't vouch for
 {
     var good = "{\"version\":\"1.2.0\",\"sha\":\"abc1234def\",\"url\":\"https://github.com/L8rMr/Triage/releases/download/v1.2.0/TriageSetup.exe\",\"sha256\":\"" + new string('a', 64) + "\"}";
