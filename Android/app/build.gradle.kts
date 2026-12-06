@@ -4,6 +4,8 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+val releaseKeystore = System.getenv("ANDROID_KEYSTORE_PATH")?.takeIf { it.isNotBlank() && file(it).exists() }
+
 android {
     namespace = "com.alenlvovich.triage"
     compileSdk = 35
@@ -17,25 +19,15 @@ android {
         versionName = "1.0 · " + (System.getenv("GITHUB_SHA")?.take(7) ?: "local")
     }
 
+    // Release builds are signed only with the private key from repo secrets (ANDROID_KEYSTORE_PATH and friends).
+    // Without it a release build stops instead of quietly using a debug key. Debug builds use the SDK's own debug key.
     signingConfigs {
-        // One debug key kept in the repo, so every CI build can install over the last one while sideloading.
-        // (A store release gets its own private key later.)
-        getByName("debug") {
-            storeFile = file("debug.keystore")
-            storePassword = "android"
-            keyAlias = "androiddebugkey"
-            keyPassword = "android"
-        }
-        // A release key from repo secrets when there is one; otherwise the debug key, so the APK still installs.
-        create("release") {
-            val ks = System.getenv("ANDROID_KEYSTORE_PATH")
-            if (ks != null && file(ks).exists()) {
-                storeFile = file(ks)
+        if (releaseKeystore != null) {
+            create("release") {
+                storeFile = file(releaseKeystore)
                 storePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
                 keyAlias = System.getenv("ANDROID_KEY_ALIAS")
                 keyPassword = System.getenv("ANDROID_KEY_PASSWORD")
-            } else {
-                initWith(getByName("debug"))
             }
         }
     }
@@ -43,7 +35,7 @@ android {
     buildTypes {
         release {
             isMinifyEnabled = false
-            signingConfig = signingConfigs.getByName("release")
+            if (releaseKeystore != null) signingConfig = signingConfigs.getByName("release")
         }
     }
     compileOptions {
@@ -52,6 +44,14 @@ android {
     }
     kotlinOptions { jvmTarget = "17" }
     buildFeatures { compose = true }
+}
+
+// A release build with no release key stops here, so a debug-signed APK never goes out as a release.
+gradle.taskGraph.whenReady {
+    val wantsRelease = allTasks.any { it.project == project && Regex("^(assemble|bundle|package)Release$").matches(it.name) }
+    if (wantsRelease && releaseKeystore == null) {
+        throw GradleException("No release key: set ANDROID_KEYSTORE_PATH, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS and ANDROID_KEY_PASSWORD, or build the debug variant.")
+    }
 }
 
 dependencies {

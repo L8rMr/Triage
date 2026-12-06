@@ -251,8 +251,8 @@ private struct UpdatesGroup: View {
 
     var status: String {
         switch u.state {
-        case .idle: return "Checks GitHub every few hours"
-        case .checking: return "Checking GitHub…"
+        case .idle: return Updater.buildsFromSource ? "Checks GitHub every few hours" : "Checks for new versions every day"
+        case .checking: return Updater.buildsFromSource ? "Checking GitHub…" : "Checking for a new version…"
         case .upToDate: return "Up to date" + (u.lastCheck.map { " · checked \($0.formatted(.relative(presentation: .named)))" } ?? "")
         case .available: return "New version: \(u.latest?.message ?? "")"
         case .building(let s): return s + " Triage reopens by itself when it's done."
@@ -266,11 +266,12 @@ private struct UpdatesGroup: View {
                 switch u.state {
                 case .available: Button("Update now") { u.install() }.buttonStyle(.borderedProminent)
                 case .building, .checking: ProgressView().controlSize(.small)
-                case .failed: HStack { Button("Show log") { NSWorkspace.shared.open(u.log) }; Button("Try again") { Task { await u.check() } } }
+                case .failed: HStack { if Updater.buildsFromSource { Button("Show log") { NSWorkspace.shared.open(u.log) } }; Button("Try again") { Task { await u.check() } } }
                 default: Button("Check now") { Task { await u.check() } }
                 }
             }
-            Row(title: "Update automatically", hint: "Downloads new versions from GitHub, builds them with your Xcode signing, and reopens Triage") {
+            Row(title: "Update automatically", hint: Updater.buildsFromSource ? "Downloads new versions from GitHub, builds them with your Xcode signing, and reopens Triage"
+                                                                            : "Triage checks for new versions and installs them for you") {
                 Toggle("", isOn: Binding(get: { u.automatic }, set: { u.automatic = $0 })).labelsHidden().toggleStyle(.switch)
             }
         }
@@ -556,7 +557,9 @@ private struct AdvancedPage: View {
         PageHeader(title: "Advanced", subtitle: "For tinkerers.")
         Group_(title: "Performance") {
             Row(title: "Triage right now", hint: "Its own memory use, the same number Activity Monitor shows") { Text(usage).font(.ui(size: 12, design: .monospaced)) }
-            Row(title: "Usage log", hint: "Writes Triage's CPU and memory to TestFiles/perf.log once a minute") { Toggle("", isOn: $perfLog).labelsHidden().toggleStyle(.switch) }
+            if !Updater.isRelease {   // a developer tool: release builds never show it
+                Row(title: "Usage log", hint: "Writes Triage's CPU and memory to TestFiles/perf.log once a minute") { Toggle("", isOn: $perfLog).labelsHidden().toggleStyle(.switch) }
+            }
         }
         Group_(title: "Reset") {
             Row(title: "Reset all settings", hint: "Theme, menu bar and panel choices. Files, servers and your signature stay.") {

@@ -1,12 +1,15 @@
-; Triage for Windows installer (Inno Setup 6). CI passes /DSrc=<publish folder>.
+; Triage for Windows installer (Inno Setup 6). CI passes /DSrc=<publish folder> and /DAppVer=<version>.
 #ifndef Src
   #define Src "..\out"
+#endif
+#ifndef AppVer
+  #define AppVer "1.0"
 #endif
 
 [Setup]
 AppId={{6E0B7C2A-4B1F-4E4B-9D7A-5A1C2E7F9B31}
 AppName=Triage
-AppVersion=1.0
+AppVersion={#AppVer}
 AppPublisher=Alen Lvovich
 DefaultDirName={autopf}\Triage
 DefaultGroupName=Triage

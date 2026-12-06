@@ -243,7 +243,7 @@ struct PermissionsView: View {
             VStack(spacing: 6) {
                 ForEach(Perm.allCases) { p in row(p) }
             }
-            if AppBundler.signingIdentity == "-" {
+            if Updater.installed == "local" && !Updater.isRelease && AppBundler.signingIdentity == "-" {   // developer builds only
                 Label("This copy has a temporary signature, so macOS forgets these answers after each rebuild. A free Apple Development certificate fixes it: Xcode › Settings › Accounts › your Apple ID › Manage Certificates › +.",
                       systemImage: "exclamationmark.triangle.fill")
                     .font(.ui(size: 11)).foregroundStyle(Theme.heat).fixedSize(horizontal: false, vertical: true)
