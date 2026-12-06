@@ -13,7 +13,15 @@ from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.serialization import pkcs12
 
 key_pem, p8, kid, iss, out, pw = sys.argv[1:7]
-key = serialization.load_pem_private_key(open(key_pem, "rb").read(), None)
+import re, textwrap
+# A pasted secret can lose its line breaks or pick up stray text around it: keep only the base64 between the
+# BEGIN/END lines and lay it out again.
+raw = open(key_pem).read()
+m = re.search(r"-----BEGIN ([A-Z ]*PRIVATE KEY)-----(.*?)-----END \1-----", raw, re.S)
+if not m:
+    sys.exit("DEVID_PRIVATE_KEY has no -----BEGIN … PRIVATE KEY----- / -----END … PRIVATE KEY----- block")
+body = "\n".join(textwrap.wrap(re.sub(r"[^A-Za-z0-9+/=]", "", m.group(2)), 64))
+key = serialization.load_pem_private_key(f"-----BEGIN {m.group(1)}-----\n{body}\n-----END {m.group(1)}-----\n".encode(), None)
 mine = key.public_key().public_numbers()
 
 now = int(time.time())
