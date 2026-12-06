@@ -61,6 +61,7 @@ import androidx.navigation.compose.rememberNavController
 import com.alenlvovich.triage.core.Core
 import com.alenlvovich.triage.core.link.MacLink
 import com.alenlvovich.triage.core.link.Phase
+import com.alenlvovich.triage.feature.alerts.AlertsHook
 import com.alenlvovich.triage.feature.alerts.AlertsScreen
 import com.alenlvovich.triage.feature.apps.AppsScreen
 import com.alenlvovich.triage.feature.files.FilesScreen
@@ -113,6 +114,7 @@ fun NavHostController.tab(route: String) = navigate(route) {
 @Composable
 fun MainShell(link: MacLink, onPairAnother: () -> Unit) {
     val nav = rememberNavController()
+    AlertsHook(nav)   // notification permission prompt, and a tapped alert opening its computer's screen
     val p = Triage.palette
     val entry by nav.currentBackStackEntryAsState()
     val route = entry?.destination?.route ?: Routes.HOME

@@ -1,0 +1,197 @@
+package com.alenlvovich.triage.feature.alerts
+
+import android.annotation.SuppressLint
+import android.app.NotificationChannel
+import android.app.NotificationChannelGroup
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
+import android.provider.Settings
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
+import com.alenlvovich.triage.R
+import com.alenlvovich.triage.core.Core
+import com.alenlvovich.triage.core.link.LinkEvent
+import com.alenlvovich.triage.core.link.Phase
+import com.alenlvovich.triage.core.models.WireJson
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
+import kotlinx.serialization.builtins.ListSerializer
+
+// MARK: "Your AI needs you" on Android
+//
+// A computer sends an alert when an AI agent on it runs `triage notify "…" --from "Claude Code"`. It arrives over the
+// encrypted link from any connected computer (LinkEvent.Alert; MacLink already sends the "alertSeen" receipt) and
+// becomes a notification on the channel for its kind. Tapping it opens that computer's screen.
+//
+// With Triage closed the iPhone gets alerts through iCloud push. Android has no iCloud and no APNs, and the computers
+// don't keep alerts for phones that aren't connected, so here a closed app only sees alerts that land while a
+// background check has the link up (CheckWorker, every 15 minutes on Wi-Fi). ARCHITECTURE.md and the PR spell it out.
+
+object AlertCenter {
+    const val EXTRA_COMPUTER = "triage.alert.computer"
+    const val EXTRA_ID = "triage.alert.id"
+    const val POST = "android.permission.POST_NOTIFICATIONS"
+    private const val HISTORY = "alerts.history"
+    private const val ASKED = "ai.asked"
+    private const val PERM_ASKED = "alerts.permAsked"
+    /** Look for alerts while Triage is closed (on by default; Settings › AI alerts). */
+    const val BACKGROUND = "alerts.background"
+    private const val GROUP = "triage.ai"
+
+    private lateinit var app: Context
+    @Volatile private var started = false
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    private val serializer = ListSerializer(ReceivedAlert.serializer())
+
+    private val _history = MutableStateFlow<List<ReceivedAlert>>(emptyList())
+    /** The last 50 alerts, newest first. */
+    val history: StateFlow<List<ReceivedAlert>> = _history
+
+    /** A tapped alert: open this computer's remote screen (the shell clears it once it's on screen). */
+    val openRemote = MutableStateFlow<String?>(null)
+
+    /** Asking Android for permission needs an activity: the shell's AlertsHook shows the prompt when this is set. */
+    val wantsAsk = MutableStateFlow(false)
+
+    private val _allowed = MutableStateFlow<Boolean?>(null)
+    /** null until we've asked; true when notifications can show; false when they're off in Android's settings. */
+    val allowed: StateFlow<Boolean?> = _allowed
+
+    val background: Boolean get() = Core.prefs.bool(BACKGROUND, true)
+
+    /** Once per process. Safe to call from anywhere (the app's boot, a background check, a tapped notification). */
+    @Synchronized
+    fun start(context: Context) {
+        if (started) return
+        started = true
+        app = context.applicationContext
+        _history.value = load()
+        createChannels()
+        refresh()
+        scope.launch {
+            Core.links.events.collect { (_, e) -> if (e is LinkEvent.Alert) arrived(e) }
+        }
+        // a computer that can send "your AI needs you" alerts: ask for notifications once, now that it's paired
+        scope.launch {
+            Core.links.version.collect {
+                if (Core.links.all.value.any { l -> l.phase.value == Phase.Ready && "aiAlerts" in l.ops.value }) askOnce()
+            }
+        }
+    }
+
+    // MARK: Permission
+
+    /** Android 13+ asks before an app may post notifications. */
+    fun needsPermission(): Boolean =
+        Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(app, POST) != PackageManager.PERMISSION_GRANTED
+
+    /** Where notifications stand. */
+    fun refresh() {
+        if (!started) return
+        val on = !needsPermission() && NotificationManagerCompat.from(app).areNotificationsEnabled()
+        _allowed.value = when {
+            on -> true
+            needsPermission() && !Core.prefs.bool(PERM_ASKED) -> null
+            else -> false
+        }
+    }
+
+    /** Asked once, the first time a computer that can send alerts is connected (or from Settings). */
+    fun askOnce() {
+        if (Core.prefs.bool(ASKED)) return
+        Core.prefs.putBool(ASKED, true)
+        ask()
+    }
+
+    fun ask() { if (needsPermission()) wantsAsk.value = true else refresh() }
+
+    /** The shell is about to show Android's prompt. */
+    fun asking() { Core.prefs.putBool(PERM_ASKED, true) }
+
+    /** Turned off (or the prompt was declined twice): only Android's settings can turn it back on. */
+    fun settingsIntent(): Intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+        .putExtra(Settings.EXTRA_APP_PACKAGE, app.packageName)
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+
+    // MARK: Arriving
+
+    private fun arrived(e: LinkEvent.Alert) {
+        val a = ReceivedAlert.from(e.body, e.from)
+        if (_history.value.any { it.id == a.id }) return
+        save(AlertHistory.add(_history.value, a))
+        show(a)
+    }
+
+    /** One notification per alert, on its kind's channel; tapping it opens that computer's screen. */
+    @SuppressLint("MissingPermission")   // checked just below (needsPermission covers Android 13+)
+    private fun show(a: ReceivedAlert) {
+        val nm = NotificationManagerCompat.from(app)
+        if (needsPermission() || !nm.areNotificationsEnabled()) return
+        val tap = Intent(app, AlertOpenActivity::class.java)
+            .putExtra(EXTRA_COMPUTER, a.computer)
+            .putExtra(EXTRA_ID, a.id)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        val pi = PendingIntent.getActivity(app, a.id.hashCode(), tap, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        val k = a.kind
+        val n = NotificationCompat.Builder(app, k.channel)
+            .setSmallIcon(R.drawable.ic_stat_alert)
+            .setContentTitle(a.title)
+            .setContentText(a.text)
+            .setSubText(a.computer)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(a.text))
+            .setWhen((a.at * 1000).toLong())
+            .setShowWhen(true)
+            .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .setPriority(if (k.urgent) NotificationCompat.PRIORITY_HIGH else NotificationCompat.PRIORITY_DEFAULT)
+            .setAutoCancel(true)
+            .setGroup(GROUP)
+            .setContentIntent(pi)
+            .addAction(0, "Open ${a.computer}", pi)
+            .build()
+        nm.notify(a.id, 0, n)
+    }
+
+    private fun createChannels() {
+        val nm = app.getSystemService(NotificationManager::class.java) ?: return
+        nm.createNotificationChannelGroup(NotificationChannelGroup("ai", "AI alerts"))
+        nm.createNotificationChannels(AlertKind.entries.map { k ->
+            NotificationChannel(k.channel, k.label, if (k.urgent) NotificationManager.IMPORTANCE_HIGH else NotificationManager.IMPORTANCE_DEFAULT).apply {
+                description = k.about
+                group = "ai"
+            }
+        })
+    }
+
+    // MARK: History
+
+    fun markRead(id: String) { save(AlertHistory.markRead(_history.value, id)) }
+    fun markAllRead() { save(AlertHistory.markAllRead(_history.value)) }
+
+    fun delete(id: String) {
+        save(AlertHistory.remove(_history.value, id))
+        if (started) NotificationManagerCompat.from(app).cancel(id, 0)
+    }
+
+    fun clear() {
+        val ids = _history.value.map { it.id }
+        save(emptyList())
+        if (started) ids.forEach { NotificationManagerCompat.from(app).cancel(it, 0) }
+    }
+
+    private fun load(): List<ReceivedAlert> =
+        Core.prefs.string(HISTORY)?.let { runCatching { WireJson.decodeFromString(serializer, it) }.getOrNull() } ?: emptyList()
+
+    private fun save(l: List<ReceivedAlert>) {
+        _history.value = l
+        Core.prefs.put(HISTORY, WireJson.encodeToString(serializer, l))
+    }
+}
