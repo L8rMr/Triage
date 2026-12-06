@@ -34,7 +34,7 @@ struct LicenseInfo: Equatable {
 }
 
 enum LicenseKey {
-    static let publicKey = "3DUVa1bhGVGQQF6jtG5r0ydItYrN273E7CaUOZurB/s=" // LICENSE_PUBLIC_KEY (Tools/license/keygen.mjs --write)
+    static let publicKey = "jdz3zwb+GNU3/QZyyLTmIVxKplgqu/tNq+F7UjQXWD8=" // LICENSE_PUBLIC_KEY (Tools/license/keygen.mjs --write)
     private static let alphabet = Array("ABCDEFGHIJKLMNOPQRSTUVWXYZ234567")
     private static let epoch = Date(timeIntervalSince1970: 1_704_067_200)   // 2024-01-01 UTC
 

@@ -24,7 +24,7 @@ public sealed record LicenseInfo(string Plan, int Computers, int People, DateTim
 
 public static class LicenseKey
 {
-    public const string PublicKey = "3DUVa1bhGVGQQF6jtG5r0ydItYrN273E7CaUOZurB/s="; // LICENSE_PUBLIC_KEY (Tools/license/keygen.mjs --write)
+    public const string PublicKey = "jdz3zwb+GNU3/QZyyLTmIVxKplgqu/tNq+F7UjQXWD8="; // LICENSE_PUBLIC_KEY (Tools/license/keygen.mjs --write)
     const string Alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
     static readonly DateTime Epoch = new(2024, 1, 1, 0, 0, 0, DateTimeKind.Utc);
 
