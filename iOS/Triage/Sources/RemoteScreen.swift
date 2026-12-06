@@ -2,6 +2,7 @@ import SwiftUI
 import UIKit
 import AVFoundation
 import CoreMedia
+import GameController
 
 // MARK: - Frames from the Mac
 
@@ -123,10 +124,10 @@ final class RemoteFrames: ObservableObject {
         return sb
     }
 
-    func flash(_ s: String) {
+    func flash(_ s: String, for seconds: Double = 1.8) {
         DispatchQueue.main.async {
             self.note = s
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) { if self.note == s { self.note = nil } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + seconds) { if self.note == s { self.note = nil } }
         }
     }
 
@@ -178,7 +179,11 @@ struct RemoteScreen: View {
     @EnvironmentObject var link: MacLink
     @ObservedObject private var frames = RemoteFrames.shared
     @Environment(\.horizontalSizeClass) private var hsc
+    /// What a finger on the screen picture does. "trackpad" (Cursor): moves the pointer, tap clicks where it is.
+    /// "touch" (Finger): tap clicks right there, drag drags. The trackpad under the screen is a trackpad either way.
     @AppStorage("remote.mode") private var mode = "trackpad"
+    /// Which keyboard comes up: "mac" (the full computer keyboard drawn by the app) or "iphone" (the system one, swipe typing).
+    @AppStorage("remote.keyboard") private var keyboard = "mac"
     @AppStorage("remote.sensitivity") private var sensitivity = 1.6
     @AppStorage("remote.deck") private var deckTab = "both"
     @AppStorage("remote.clipAuto") private var clipAuto = true
@@ -194,6 +199,8 @@ struct RemoteScreen: View {
     @State private var mods: Set<String> = []
     @State private var locked: Set<String> = []
     @State private var typing = false
+    @State private var barKeys = false                // full screen: a keyboard is up
+    @State private var hardwareKeys = false            // a hardware keyboard is attached
     @State private var showApps = false
     @State private var showShortcuts = false
     @State private var chrome = true
@@ -222,7 +229,8 @@ struct RemoteScreen: View {
                             floatingBar.padding(.bottom, 12).transition(.move(edge: .bottom).combined(with: .opacity))
                         } else {
                             Button { chrome = true } label: {
-                                Capsule().fill(.white.opacity(0.35)).frame(width: 64, height: 6).padding(14)
+                                Capsule().fill(.white.opacity(0.35)).frame(width: 64, height: 6).padding(.horizontal, 14).frame(minHeight: 44)
+                                    .contentShape(Rectangle())
                             }
                             .accessibilityLabel("Show controls")
                         }
@@ -266,6 +274,19 @@ struct RemoteScreen: View {
         .onChange(of: ObjectIdentifier(link)) { _, _ in Task { await start() } }
         .onChange(of: frames.ended) { _, e in if e { exit() } }
         .persistentSystemOverlays(.hidden)
+        // the iPhone keyboard was put away by hand: in full screen that means the keys are down
+        .onChange(of: typing) { _, t in if !t && keyboard == "iphone" && fullScreen { barKeys = false } }
+        .onChange(of: deckTab) { _, tab in
+            if tab == "trackpad" { typing = false } else if keyboard == "iphone" && !fullScreen { typing = true }
+        }
+        // a hardware keyboard (Magic Keyboard, the Duo's keyboard case) types into the computer whichever keyboard is picked
+        .background {
+            KeyCapture(active: .constant(hardwareKeys && !typing && !showApps), send: send, mods: { takeMods() })
+                .frame(width: 1, height: 1).accessibilityHidden(true)
+        }
+        .onAppear { hardwareKeys = GCKeyboard.coalesced != nil }
+        .onReceive(NotificationCenter.default.publisher(for: .GCKeyboardDidConnect)) { _ in hardwareKeys = true }
+        .onReceive(NotificationCenter.default.publisher(for: .GCKeyboardDidDisconnect)) { _ in hardwareKeys = false }
     }
 
     /// Open Duo, a phone held sideways, or the closed phone with Full screen picked: the Mac edge to edge.
@@ -301,7 +322,8 @@ struct RemoteScreen: View {
                         .scaleEffect(zoom, anchor: .center)
                         .offset(pan)
                 }
-                if localCursor, let c = frames.cursor {
+                // Finger mode taps right where you touch, so there's no pointer to steer: don't draw one
+                if localCursor, mode != "touch", let c = frames.cursor {
                     // the pointer, drawn on the phone: tip at the exact spot, the same size at any zoom
                     ZStack(alignment: .topLeading) {
                         Color.clear
@@ -377,23 +399,20 @@ struct RemoteScreen: View {
 
     private var topBar: some View {
         HStack(spacing: 10) {
-            Button { exit() } label: { Image(systemName: "xmark").font(.headline).frame(width: 36, height: 36) }
+            Button { exit() } label: { Image(systemName: "xmark").font(.headline).frame(width: 44, height: 44) }
                 .background(.ultraThinMaterial, in: Circle())
+                .accessibilityLabel("Close remote")
             // more than one computer connected: flip the screen between them
             ComputerStrip(compact: true, fill: true).frame(maxWidth: .infinity)
             if hsc != .regular && vsc != .compact {
                 Button { withAnimation(.snappy) { compactFull.toggle(); chrome = true } } label: {
-                    Image(systemName: compactFull ? "keyboard" : "arrow.up.left.and.arrow.down.right")
-                        .font(.headline).frame(width: 36, height: 36)
+                    Image(systemName: compactFull ? "rectangle.bottomhalf.inset.filled" : "arrow.up.left.and.arrow.down.right")
+                        .font(.headline).frame(width: 44, height: 44)
                 }
                 .background(.ultraThinMaterial, in: Circle())
                 .accessibilityLabel(compactFull ? "Keyboard and trackpad" : "Full screen")
             }
             Menu {
-                Picker("Pointer", selection: $mode) {
-                    Label("Trackpad", systemImage: "rectangle.and.hand.point.up.left").tag("trackpad")
-                    Label("Touch", systemImage: "hand.point.up").tag("touch")
-                }
                 if displays.count > 1 {
                     Picker("Display", selection: Binding(get: { display ?? 0 }, set: { switchDisplay($0) })) {
                         ForEach(displays.indices, id: \.self) { i in
@@ -404,8 +423,9 @@ struct RemoteScreen: View {
                 Button { zoom = 1; pan = .zero } label: { Label("Reset Zoom", systemImage: "arrow.down.right.and.arrow.up.left") }
                 Button { screenshot() } label: { Label("Screenshot to iPhone", systemImage: "camera.viewfinder") }
                 Toggle(isOn: $clipAuto) { Label("Copy from \(W.mac) to iPhone automatically", systemImage: "doc.on.clipboard") }
-            } label: { Image(systemName: "slider.horizontal.3").font(.headline).frame(width: 36, height: 36) }
+            } label: { Image(systemName: "slider.horizontal.3").font(.headline).frame(width: 44, height: 44) }
                 .background(.ultraThinMaterial, in: Circle())
+                .accessibilityLabel("Remote options")
         }
         .foregroundStyle(.white)
         .padding(.horizontal, 12)
@@ -413,22 +433,17 @@ struct RemoteScreen: View {
         .opacity(chrome || !fullScreen ? 1 : 0)
     }
 
-    /// Fully open: a slim dock you can hide by tapping the screen with three fingers… or the eye.
+    /// Fully open: a slim dock you can hide by tapping the screen with three fingers… or the chevron.
     private var floatingBar: some View {
         VStack(spacing: 10) {
-            if deckTab == "keys" {
-                MacKeyboard(mods: $mods, locked: $locked, showFRow: true, press: { k, m in sendKey(k, m) }, type: { t in send([["k": "text", "s": t]]) })
-                    .frame(maxWidth: 620).frame(height: hsc == .regular ? 250 : 210)
+            if barKeys && keyboard == "mac" {
+                macKeyboard.frame(maxWidth: 620).frame(height: hsc == .regular ? 250 : 210)
             }
-            HStack(spacing: 8) {
-                barButton("keyboard", deckTab == "keys" ? "Hide keys" : "Keyboard") { deckTab = deckTab == "keys" ? "both" : "keys" }
-                barButton("character.cursor.ibeam", typing ? "Done" : "Type") { typing.toggle() }
-                barButton("cursorarrow.click", "Click") { send([["k": "click", "b": "left", "mods": takeMods()]]) }
-                barButton("cursorarrow.click.2", "Right") { send([["k": "click", "b": "right", "mods": takeMods()]]) }
-                barButton("square.grid.2x2", "Apps") { showApps = true }
-                PasteButton(payloadType: String.self) { s in pasteOnMac(s.first ?? "") }
-                    .labelStyle(.iconOnly).buttonBorderShape(.circle).tint(.white.opacity(0.2))
-                barButton("chevron.down", "Hide") { chrome = false }
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 8) { switches(titles: true); barActions }
+                HStack(spacing: 6) { switches(titles: false); barActions }
+                VStack(spacing: 8) { switches(titles: true); barActions }
+                VStack(spacing: 8) { switches(titles: false); ScrollView(.horizontal, showsIndicators: false) { barActions } }
             }
             SwipeTyper(active: $typing, send: send, mods: { takeMods() })
         }
@@ -437,57 +452,171 @@ struct RemoteScreen: View {
         .environment(\.colorScheme, .dark)
     }
 
-    private func barButton(_ symbol: String, _ label: String, action: @escaping () -> Void) -> some View {
+    private var barActions: some View {
+        HStack(spacing: 4) {
+            barButton(barKeys ? "keyboard.chevron.compact.down" : keyboardSymbol, barKeys ? "Hide keys" : "Keys",
+                      spoken: barKeys ? "Hide keyboard" : keyboard == "iphone" ? "Show iPhone keyboard" : "Show \(W.mac) keyboard") {
+                barKeys.toggle()
+                typing = barKeys && keyboard == "iphone"
+            }
+            barButton("cursorarrow.click", "Click") { send([["k": "click", "b": "left", "mods": takeMods()]]) }
+            barButton("cursorarrow.click.2", "Right", spoken: "Right-click") { send([["k": "click", "b": "right", "mods": takeMods()]]) }
+            barButton("square.grid.2x2", "Apps") { showApps = true }
+            PasteButton(payloadType: String.self) { s in pasteOnMac(s.first ?? "") }
+                .labelStyle(.iconOnly).buttonBorderShape(.circle).tint(.white.opacity(0.2)).controlSize(.large)
+            barButton("chevron.down", "Hide", spoken: "Hide controls") { chrome = false }
+        }
+    }
+
+    private func barButton(_ symbol: String, _ label: String, spoken: String? = nil, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             VStack(spacing: 3) {
                 Image(systemName: symbol).font(.system(size: 17, weight: .semibold))
-                Text(label).font(.caption2)
+                Text(label).font(.caption2).lineLimit(1)
             }
-            .frame(width: 62, height: 46)
+            .frame(minWidth: 54, minHeight: 46)
+            .contentShape(Rectangle())
         }
         .foregroundStyle(.white)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(spoken ?? label)
+        .accessibilityAddTraits(.isButton)
+    }
+
+    // MARK: The two switches (Cursor or Finger · Mac or iPhone keyboard)
+
+    private var keyboardSymbol: String { keyboard == "iphone" ? "character.cursor.ibeam" : "keyboard" }
+
+    private func switches(titles: Bool) -> some View {
+        HStack(spacing: 8) { pointerSwitch(titles: titles); keyboardSwitch(titles: titles) }
+    }
+
+    private func pointerSwitch(titles: Bool) -> some View {
+        Segments(name: "Pointer", options: [
+            .init(id: "trackpad", symbol: "cursorarrow", title: "Cursor", hint: "Your finger moves the pointer; a tap clicks where the pointer is"),
+            .init(id: "touch", symbol: "hand.point.up.left", title: "Finger", hint: "Tap right where you want to click; drag to drag"),
+        ], selection: $mode, titles: titles) { m in
+            frames.flash(m == "touch" ? "Finger: tap where you want to click" : "Cursor: slide to move the pointer, tap to click", for: 1)
+        }
+    }
+
+    private func keyboardSwitch(titles: Bool) -> some View {
+        Segments(name: "Keyboard", options: [
+            .init(id: "mac", symbol: "keyboard", title: W.mac, spoken: "\(W.mac) keyboard", hint: "Every key, with the F-row and modifiers"),
+            .init(id: "iphone", symbol: "character.cursor.ibeam", title: "iPhone", spoken: "iPhone keyboard", hint: "Swipe typing and autocorrect"),
+        ], selection: $keyboard, titles: titles) { k in
+            frames.flash(k == "iphone" ? "iPhone keyboard: swipe typing and autocorrect" : "\(W.mac) keyboard: every key, F-row and modifiers", for: 1)
+            // the one that was up goes away and the other comes up right now
+            if fullScreen { barKeys = true } else if deckTab == "trackpad" { deckTab = "both" }
+            typing = k == "iphone"
+        }
+    }
+
+    private var macKeyboard: some View {
+        MacKeyboard(mods: $mods, locked: $locked, showFRow: true, press: { k, m in sendKey(k, m) }, type: { t in send([["k": "text", "s": t]]) })
+    }
+
+    /// Where the keyboard goes when the iPhone keyboard is picked but put away: one tap brings it back.
+    private var phoneKeyboardButton: some View {
+        Button { typing = true } label: {
+            Label("Type with the iPhone keyboard", systemImage: "character.cursor.ibeam")
+                .font(.subheadline.weight(.semibold))
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .contentShape(Rectangle())
+        }
+        .frame(minHeight: 44)
+        .background(Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .foregroundStyle(.white)
+    }
+
+    private var deckTabs: some View {
+        Segments(name: "Layout", options: [
+            .init(id: "both", symbol: "laptopcomputer", title: "Both", spoken: "Keyboard and trackpad"),
+            .init(id: "trackpad", symbol: "rectangle.and.hand.point.up.left", title: "Trackpad"),
+            .init(id: "keys", symbol: "rectangle.grid.3x2", title: "Keys", spoken: "Keyboard only"),
+        ], selection: $deckTab, titles: false)
+    }
+
+    private func iconButton(_ symbol: String, _ label: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol).font(.system(size: 16, weight: .semibold)).frame(width: 44, height: 44).contentShape(Rectangle())
+        }
+        .accessibilityLabel(label)
+    }
+
+    private var tools: some View {
+        HStack(spacing: 0) {
+            HelpTip(remoteHelp)
+            iconButton("bolt.fill", "Shortcuts") { showShortcuts = true }
+            iconButton("square.grid.2x2", "Apps") { showApps = true }
+            PasteButton(payloadType: String.self) { s in pasteOnMac(s.first ?? "") }
+                .labelStyle(.iconOnly).buttonBorderShape(.capsule).controlSize(.large)
+        }
+    }
+
+    private var remoteHelp: String {
+        "Cursor or Finger: with Cursor, sliding on the screen picture moves the pointer and a tap clicks where it is. With Finger, tap right where you want to click, and drag to drag. "
+        + "The trackpad below always works like a trackpad: tap clicks, two-finger tap right-clicks, two fingers scroll, three (or four) fingers swipe for Mission Control and Spaces. "
+        + "\(W.mac) or iPhone keyboard: the \(W.mac) keyboard has every key, the F-row and modifiers (tap a modifier once for the next key, twice to lock). The iPhone keyboard has swipe typing and autocorrect. A hardware keyboard works with either. "
+        + "Shortcuts, Apps and Paste (your iPhone clipboard, pasted on the \(W.mac)) sit next to them."
+    }
+
+    /// Closed phone: two rows. Half folded or open: one.
+    private var deckHeader: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 8) { deckTabs; switches(titles: true); Spacer(minLength: 0); tools }
+            HStack(spacing: 6) { deckTabs; switches(titles: false); Spacer(minLength: 0); tools }
+            VStack(spacing: 6) {
+                HStack(spacing: 8) { switches(titles: true); Spacer(minLength: 0) }
+                HStack(spacing: 6) { deckTabs; Spacer(minLength: 0); tools }
+            }
+            VStack(spacing: 6) {
+                HStack(spacing: 6) { switches(titles: false); Spacer(minLength: 0) }
+                HStack(spacing: 4) { deckTabs; Spacer(minLength: 0); tools }
+            }
+        }
+        .tint(.white)
+        .popover(isPresented: $showShortcuts) {
+            shortcutGrid
+                .padding(12)
+                .frame(width: 340)
+                .background(Color(white: 0.1))
+                .environment(\.colorScheme, .dark)
+                .presentationCompactAdaptation(.popover)
+        }
     }
 
     /// The bottom half, MacBook-style: keyboard over trackpad, or either one on its own.
     private func deck(compact: Bool) -> some View {
         VStack(spacing: 8) {
-            HStack(spacing: 8) {
-                Picker("", selection: $deckTab) {
-                    Image(systemName: "laptopcomputer").tag("both")
-                    Image(systemName: "rectangle.and.hand.point.up.left").tag("trackpad")
-                    Image(systemName: "keyboard").tag("keys")
-                }
-                .pickerStyle(.segmented)
-                .frame(width: 150)
-                Spacer()
-                HelpTip("Trackpad: one finger moves, tap clicks, two-finger tap right-clicks, two fingers scroll, three (or four) swipe for Mission Control and Spaces. Keyboard: tap a modifier once for the next key, twice to lock. Aǀ opens the iPhone keyboard with swipe typing. ⚡ shortcuts, ▦ apps, 📋 pastes your iPhone clipboard on the \(W.mac).")
-                Button { showShortcuts = true } label: { Image(systemName: "bolt.fill").frame(width: 30, height: 30) }
-                    .popover(isPresented: $showShortcuts) {
-                        shortcutGrid
-                            .padding(12)
-                            .frame(width: 340)
-                            .background(Color(white: 0.1))
-                            .environment(\.colorScheme, .dark)
-                            .presentationCompactAdaptation(.popover)
-                    }
-                Button { typing.toggle() } label: { Image(systemName: typing ? "keyboard.chevron.compact.down" : "character.cursor.ibeam").frame(width: 30, height: 30) }
-                Button { showApps = true } label: { Image(systemName: "square.grid.2x2").frame(width: 30, height: 30) }
-                PasteButton(payloadType: String.self) { s in pasteOnMac(s.first ?? "") }
-                    .labelStyle(.iconOnly).buttonBorderShape(.capsule)
-            }
-            .tint(.white)
+            deckHeader
             switch deckTab {
             case "keys":
-                MacKeyboard(mods: $mods, locked: $locked, showFRow: true, press: { k, m in sendKey(k, m) }, type: { t in send([["k": "text", "s": t]]) })
+                if keyboard == "iphone" {
+                    if typing {
+                        Text("Type or swipe below. It goes straight to the \(W.mac).")
+                            .font(.footnote).foregroundStyle(.white.opacity(0.6))
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    } else {
+                        phoneKeyboardButton.frame(maxHeight: .infinity)
+                    }
+                } else {
+                    macKeyboard
+                }
             case "trackpad":
                 trackpad
                 HStack(spacing: 8) { clickButton("Click", "left"); clickButton("Right-click", "right") }.frame(height: 44)
             default:
-                GeometryReader { g in
-                    VStack(spacing: 8) {
-                        MacKeyboard(mods: $mods, locked: $locked, showFRow: true, press: { k, m in sendKey(k, m) }, type: { t in send([["k": "text", "s": t]]) })
-                            .frame(height: g.size.height * 0.62)
-                        trackpad.padding(.horizontal, g.size.width * 0.18)    // centered, like a MacBook's
+                if keyboard == "iphone" {
+                    // the iPhone keyboard slides up from the bottom: the trackpad gets the room above it
+                    trackpad
+                    if !typing { phoneKeyboardButton.frame(height: 44) }
+                } else {
+                    GeometryReader { g in
+                        VStack(spacing: 8) {
+                            macKeyboard.frame(height: g.size.height * 0.62)
+                            trackpad.padding(.horizontal, g.size.width * 0.18)    // centered, like a MacBook's
+                        }
                     }
                 }
             }
@@ -520,31 +649,6 @@ struct RemoteScreen: View {
         }
         .background(Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
         .foregroundStyle(.white)
-    }
-
-    private var modRow: some View {
-        HStack(spacing: 6) {
-            // a PC gets its own keys: Ctrl, Alt, the Windows key
-            ForEach(link.isPC ? [("ctrl", "Ctrl"), ("opt", "Alt"), ("win", "⊞"), ("shift", "⇧")] : [("cmd", "⌘"), ("opt", "⌥"), ("ctrl", "⌃"), ("shift", "⇧")], id: \.0) { m in
-                Button { if mods.contains(m.0) { mods.remove(m.0) } else { mods.insert(m.0) } } label: {
-                    Text(m.1).font(.system(size: m.1.count > 1 ? 14 : 18, weight: .semibold)).frame(maxWidth: .infinity, minHeight: 36)
-                }
-                .background(mods.contains(m.0) ? Color.phosphor.opacity(0.85) : Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
-                .foregroundStyle(mods.contains(m.0) ? .black : .white)
-            }
-        }
-    }
-
-    private var keyRow: some View {
-        HStack(spacing: 6) {
-            ForEach([("escape", "esc"), ("tab", "⇥"), ("left", "←"), ("up", "↑"), ("down", "↓"), ("right", "→"), ("delete", "⌫"), ("return", "⏎")], id: \.0) { k in
-                Button { key(k.0) } label: {
-                    Text(k.1).font(.system(size: 15, weight: .semibold, design: .rounded)).frame(maxWidth: .infinity, minHeight: 36)
-                }
-                .background(Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
-                .foregroundStyle(.white)
-            }
-        }
     }
 
     private struct Shortcut: Identifiable { let id: String; let symbol: String; let key: String; let mods: [String] }
@@ -700,6 +804,58 @@ struct RemoteScreen: View {
                 }
             } catch { frames.flash(error.localizedDescription) }
         }
+    }
+}
+
+// MARK: - A one-tap switch
+
+/// Two or three ways of doing one thing, side by side: tap the one you want. Each part is at least 44 pt, speaks its
+/// name, and says which one is on. White on the dark deck in every theme (an accent color can vanish on System 7).
+private struct Segments: View {
+    struct Option {
+        let id: String
+        let symbol: String
+        let title: String
+        var spoken: String? = nil
+        var hint: String? = nil
+    }
+    let name: String
+    let options: [Option]
+    @Binding var selection: String
+    var titles = true
+    var changed: (String) -> Void = { _ in }
+
+    var body: some View {
+        HStack(spacing: 2) {
+            ForEach(options, id: \.id) { o in
+                let on = selection == o.id
+                Button {
+                    guard !on else { return }
+                    UISelectionFeedbackGenerator().selectionChanged()
+                    selection = o.id
+                    changed(o.id)
+                } label: {
+                    HStack(spacing: 5) {
+                        Image(systemName: o.symbol).font(.system(size: 15, weight: .semibold))
+                        if titles { Text(o.title).font(.caption.weight(.semibold)).lineLimit(1).fixedSize() }
+                    }
+                    .padding(.horizontal, titles ? 10 : 0)
+                    .frame(minWidth: 44, minHeight: 44)
+                    .foregroundStyle(on ? Color.black : Color.white)
+                    .background(on ? Color.white : Color.clear, in: Capsule())
+                    .contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(o.spoken ?? o.title)
+                .accessibilityHint(o.hint ?? "")
+                .accessibilityAddTraits(on ? .isSelected : [])
+            }
+        }
+        .padding(2)
+        .background(Color.white.opacity(0.1), in: Capsule())
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(name)
+        .animation(.snappy(duration: 0.2), value: selection)
     }
 }
 
@@ -984,6 +1140,17 @@ final class KeyCaptureView: UIView, UIKeyInput {
     var mods: () -> [String] = { [] }
     var onResign: () -> Void = {}
 
+    /// Only for hardware keyboards: an empty input view, so no on-screen keyboard ever pops up for it.
+    private let blank = UIView(frame: .zero)
+    override var inputView: UIView? { blank }
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        inputAssistantItem.leadingBarButtonGroups = []
+        inputAssistantItem.trailingBarButtonGroups = []
+    }
+    required init?(coder: NSCoder) { fatalError() }
+
     override var canBecomeFirstResponder: Bool { true }
     override var editingInteractionConfiguration: UIEditingInteractionConfiguration { .none }
     var hasText: Bool { true }
@@ -1062,10 +1229,13 @@ struct SwipeTyper: View {
                 Image(systemName: "hand.draw").foregroundStyle(Color.phosphor)
                 SwipeField(active: $active, send: send, mods: mods)
                     .frame(height: 34)
-                Button { active = false } label: { Image(systemName: "keyboard.chevron.compact.down") }
-                    .foregroundStyle(.white)
+                Button { active = false } label: {
+                    Image(systemName: "keyboard.chevron.compact.down").frame(width: 44, height: 44).contentShape(Rectangle())
+                }
+                .foregroundStyle(.white)
+                .accessibilityLabel("Hide iPhone keyboard")
             }
-            .padding(.horizontal, 12).padding(.vertical, 6)
+            .padding(.leading, 12).padding(.trailing, 2).padding(.vertical, 1)
             .background(Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             .transition(.move(edge: .bottom).combined(with: .opacity))
         }
