@@ -1,0 +1,160 @@
+package com.alenlvovich.triage.core.pro
+
+import com.alenlvovich.triage.core.link.LinkException
+import com.alenlvovich.triage.core.link.Links
+import com.alenlvovich.triage.core.link.MacLink
+import com.alenlvovich.triage.core.link.Phase
+import com.alenlvovich.triage.core.store.Prefs
+import com.alenlvovich.triage.core.store.Secrets
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import java.time.LocalDate
+import java.time.ZoneOffset
+import kotlin.math.ceil
+
+// Triage Pro on Android. Free: vitals and the widget for one computer. Pro: the remote screen, file actions, AI alerts,
+// a second computer. The phone is Pro when (a) a license key is entered here (checked offline, like the Mac and PC),
+// (b) its 14-day trial is running, or (c) a computer it's connected to says "pro". No purchases in the app (Play
+// policy): a key comes from the receipt email, an activation link, or a computer that already has one.
+
+data class ProState(
+    val license: LicenseInfo? = null,
+    /** A key that's good but whose updates ended before this build. */
+    val updatesEnded: Boolean = false,
+    val trialStarted: Boolean = false,
+    val trialDaysLeft: Int? = null,
+    val viaComputer: String? = null,
+) {
+    val licensed get() = license != null && !updatesEnded
+    val isUnlocked get() = licensed || trialDaysLeft != null || viaComputer != null
+}
+
+class Pro(
+    private val prefs: Prefs,
+    private val secrets: Secrets,
+    private val links: Links,
+    /** When this build was made (BuildConfig.BUILD_DATE), for the 12-months-of-updates rule. */
+    private val buildDate: LocalDate,
+) {
+    companion object { const val TRIAL_DAYS = 14 }
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    private val _state = MutableStateFlow(ProState()); val state: StateFlow<ProState> = _state
+    /** A Pro feature someone just reached for while locked: the root shows the calm locked card. */
+    val asking = MutableStateFlow<String?>(null)
+    /** A short line to show (key took, computer unlocked, why a key didn't check out). */
+    val note = MutableStateFlow<String?>(null)
+
+    val isUnlocked get() = _state.value.isUnlocked
+    val key: String? get() = secrets.get("license.key")?.toString(Charsets.UTF_8)
+
+    init {
+        links.allow = ::allow
+        links.unlocked = { isUnlocked }
+        links.onProRefusal = { f -> asking.value = f }
+        links.onProChanged = { l -> refresh(); if (!l.pro.value) carryKey(l) }
+        refresh()
+    }
+
+    /** A clock wound back doesn't buy more trial. */
+    private fun now(): Double {
+        val seen = prefs.double("license.seen") ?: 0.0
+        val n = maxOf(System.currentTimeMillis() / 1000.0, seen)
+        if (n - seen > 3600) prefs.put("license.seen", n.toString())
+        return n
+    }
+
+    /** The earliest of the encrypted store and the prefs: clearing one doesn't reset the trial. */
+    private fun trialStart(): Double? {
+        val a = secrets.get("license.trial")?.toString(Charsets.UTF_8)?.toDoubleOrNull()
+        val b = prefs.double("pro.trialStarted")
+        return listOfNotNull(a, b).minOrNull()
+    }
+
+    fun refresh() {
+        val n = now()
+        val today = LocalDate.ofEpochDay((n / 86400).toLong())
+        val info = key?.let { LicenseKey.decode(it) }
+        val ended = info != null && !LicenseKey.covers(info, buildDate, today)
+        val start = trialStart()
+        val left = start?.let { s ->
+            val end = s + TRIAL_DAYS * 86400.0
+            if (end > n) maxOf(1, ceil((end - n) / 86400).toInt()) else null
+        }
+        val via = links.all.value.firstOrNull { it.phase.value == Phase.Ready && it.pro.value }?.macName?.value
+        _state.value = ProState(info, ended, start != null, left, via)
+    }
+
+    /** For buttons: true when unlocked; otherwise shows the locked card and says no. */
+    fun allow(feature: String): Boolean {
+        refresh()
+        if (isUnlocked) return true
+        asking.value = feature
+        return false
+    }
+
+    /** The 14 days start when the person asks for them (like the iPhone's free trial), once per install. */
+    fun startTrial() {
+        if (trialStart() != null) return
+        val n = now().toString()
+        secrets.set("license.trial", n.toByteArray(Charsets.UTF_8))
+        prefs.put("pro.trialStarted", n)
+        refresh()
+    }
+
+    /** Returns an error to show, or null when the key took. */
+    fun enter(text: String): String? {
+        val t = text.trim()
+        if (t.isEmpty()) return "Paste your key first"
+        val i = LicenseKey.decode(t) ?: return "That key doesn't check out. Copy it again from your receipt email, dashes and all."
+        secrets.set("license.key", t.toByteArray(Charsets.UTF_8))
+        refresh()
+        say(if (_state.value.updatesEnded) "${i.planName}: this key's updates ended before this version" else "Pro unlocked: ${i.planName}")
+        // the computers this phone is connected to get it too (one person, up to 3 computers)
+        for (l in links.all.value) if (l.phase.value == Phase.Ready && !l.pro.value) carryKey(l)
+        return null
+    }
+
+    /** An activation link (https://triage.alenlvovich.com/activate#… or triage://license?key=…). */
+    fun activate(uri: String): Boolean {
+        val k = LicenseKey.fromLink(uri) ?: return false
+        val e = enter(k)
+        if (e != null) say(e)
+        return true
+    }
+
+    fun remove() {
+        secrets.delete("license.key")
+        refresh()
+    }
+
+    /** The computer checks Pro for remote requests itself, so a key entered here goes along to it. Quietly. */
+    fun carryKey(link: MacLink) {
+        if (key == null || !link.supports("license")) return
+        scope.launch { unlock(link, quiet = true) }
+    }
+
+    /** Hand the key to a computer over the link: it checks it offline, like a key typed there. */
+    suspend fun unlock(link: MacLink, quiet: Boolean = false) {
+        val k = key ?: return
+        try {
+            link.call("license", buildJsonObject { put("key", k) })
+            say("${link.macName.value} is Triage Pro now")
+        } catch (e: LinkException) { if (!quiet) say(e.message ?: "") }
+    }
+
+    private fun say(s: String) {
+        note.value = s
+        scope.launch { delay(4000); if (note.value == s) note.value = null }
+    }
+}
+
+/** Today's date as the license rules count it (UTC). */
+fun todayUtc(): LocalDate = LocalDate.now(ZoneOffset.UTC)

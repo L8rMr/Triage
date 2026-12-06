@@ -1,0 +1,65 @@
+package com.alenlvovich.triage.core
+
+import android.content.ClipData
+import android.content.ClipDescription
+import android.content.ClipboardManager
+import android.content.Context
+import android.os.Build
+import android.os.PersistableBundle
+import com.alenlvovich.triage.BuildConfig
+import com.alenlvovich.triage.core.discovery.Discovery
+import com.alenlvovich.triage.core.discovery.NetWatch
+import com.alenlvovich.triage.core.link.LinkEvent
+import com.alenlvovich.triage.core.link.Links
+import com.alenlvovich.triage.core.link.Repo
+import com.alenlvovich.triage.core.pro.Pro
+import com.alenlvovich.triage.core.store.KeystoreSecrets
+import com.alenlvovich.triage.core.store.Prefs
+import com.alenlvovich.triage.core.store.Secrets
+import com.alenlvovich.triage.core.store.SharedPrefs
+import com.alenlvovich.triage.core.transport.WebSocketTransports
+import com.alenlvovich.triage.ui.theme.ThemeModel
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import java.time.LocalDate
+
+/** The app's one set of core services. TriageApp calls [init] once; everything else reads from here. */
+object Core {
+    lateinit var prefs: Prefs; private set
+    lateinit var secrets: Secrets; private set
+    lateinit var net: NetWatch; private set
+    lateinit var discovery: Discovery; private set
+    lateinit var links: Links; private set
+    lateinit var repo: Repo; private set
+    lateinit var pro: Pro; private set
+    lateinit var theme: ThemeModel; private set
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+
+    fun init(app: Context) {
+        prefs = SharedPrefs(app.getSharedPreferences("triage", Context.MODE_PRIVATE))
+        secrets = KeystoreSecrets(app)
+        net = NetWatch(app)
+        discovery = Discovery(app)
+        links = Links(prefs, secrets, net, WebSocketTransports())
+        links.defaultName = listOf(Build.MANUFACTURER.replaceFirstChar { it.uppercase() }, Build.MODEL).distinct().joinToString(" ")
+        repo = Repo(links)
+        theme = ThemeModel(prefs)
+        links.onTheme = { theme.setMacTheme(it) }
+        pro = Pro(prefs, secrets, links, runCatching { LocalDate.parse(BuildConfig.BUILD_DATE) }.getOrDefault(LocalDate.now()))
+        net.changed = { scope.launch { links.networkChanged() } }
+        net.start()
+        val clip = app.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        scope.launch {
+            links.events.collect { (_, e) ->
+                // Copies that come from the computer stay on this phone (marked sensitive, so they aren't previewed)
+                if (e is LinkEvent.Clipboard) {
+                    val c = ClipData.newPlainText("Triage", e.text)
+                    if (Build.VERSION.SDK_INT >= 33) c.description.extras = PersistableBundle().apply { putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true) }
+                    clip.setPrimaryClip(c)
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,106 @@
+package com.alenlvovich.triage.ui.theme
+
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import com.alenlvovich.triage.R
+import com.alenlvovich.triage.core.store.Prefs
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+
+/** Same names as ThemeKit.swift on the Mac and Theme.swift on the iPhone. */
+enum class CardStyle { Glass, Flat, Bevel, OneBit, Aqua, Xp, Dashed }
+enum class Backdrop { Plain, Pinstripe, Scanlines }
+enum class Scheme { Dark, Light, System }
+
+/** The Mac's ten themes, translated for the phone. Same ids as the Mac so they can sync ("Match Mac"). */
+data class Palette(
+    val id: String,
+    val name: String,
+    val era: String,
+    val scheme: Scheme,
+    val bg: Color, val card: Color, val stroke: Color,
+    val accent: Color, val good: Color, val warn: Color, val heat: Color,
+    val text: Color, val secondary: Color,
+    val radius: Float = 16f,
+    val mono: Boolean = false,
+    val glow: Boolean = false,
+    val cardStyle: CardStyle = CardStyle.Flat,
+    /** A bundled typeface (VT323, Ubuntu, Space Grotesk); null keeps the system face. */
+    val font: FontFamily? = null,
+    val fontScale: Float = 1f,
+    /** Win95 and XP: Tahoma isn't on the phone, so the system face set tighter to feel like it. */
+    val condensed: Boolean = false,
+    val backdrop: Backdrop = Backdrop.Plain,
+) {
+    /** One bit: black and white only, so levels are drawn as dither patterns instead of colors. */
+    val oneBit get() = cardStyle == CardStyle.OneBit
+    val dark get() = scheme == Scheme.Dark
+
+    companion object {
+        fun hex(v: Long) = Color(0xFF000000 or v)
+        private val darkText = hex(0xF2F4F5); private val darkSecondary = hex(0x9AA3AB)
+        private val lightText = hex(0x1C1C1E); private val lightSecondary = hex(0x6C6C70)
+
+        val Ubuntu = FontFamily(Font(R.font.ubuntu_regular), Font(R.font.ubuntu_medium, FontWeight.Medium), Font(R.font.ubuntu_bold, FontWeight.Bold))
+        val SpaceGrotesk = FontFamily(Font(R.font.space_grotesk))
+        val VT323 = FontFamily(Font(R.font.vt323_regular))
+
+        val all: List<Palette> = listOf(
+            Palette("vitalos", "Triage", "Clinical dark", Scheme.Dark,
+                hex(0x0B0D10), hex(0x14191E), hex(0x1E242C), hex(0x3DDC97), hex(0x3DDC97), hex(0xFF7A6B), hex(0xF5B451),
+                darkText, darkSecondary, glow = true),
+            // "Apple Pro" follows the phone's light or dark setting: these are its light colors (appleDark below)
+            Palette("apple", "Apple Pro", "First-party, today", Scheme.System,
+                hex(0xF2F2F7), Color.White, hex(0xC6C6C8), hex(0x007AFF), hex(0x34C759), hex(0xFF3B30), hex(0xFF9500),
+                lightText, lightSecondary, radius = 14f, cardStyle = CardStyle.Glass),
+            Palette("aqua", "Aqua", "Mac OS X · 2001–2007", Scheme.Light,
+                hex(0xECECEC), Color.White, hex(0xA5A5A5), hex(0x2F7FE0), hex(0x2E9E3A), hex(0xD8382E), hex(0xD9A400),
+                lightText, lightSecondary, radius = 8f, cardStyle = CardStyle.Aqua, backdrop = Backdrop.Pinstripe),
+            Palette("win95", "Windows 95", "1995 · beveled gray", Scheme.Light,
+                hex(0xC0C0C0), hex(0xD4D0C8), hex(0x808080), hex(0x000080), hex(0x008000), hex(0x800000), hex(0x808000),
+                Color.Black, hex(0x404040), radius = 0f, cardStyle = CardStyle.Bevel, fontScale = 0.95f, condensed = true),
+            Palette("xp", "Windows XP", "2001 · Luna", Scheme.Light,
+                hex(0xECE9D8), Color.White, hex(0xACA899), hex(0x316AC5), hex(0x3C9A3C), hex(0xC83C14), hex(0xD9A400),
+                lightText, lightSecondary, radius = 3f, cardStyle = CardStyle.Xp, condensed = true),
+            Palette("win11", "Windows 11", "2021 · Fluent", Scheme.Light,
+                hex(0xF3F3F3), hex(0xFBFBFB), hex(0xE0E0E0), hex(0x0067C0), hex(0x0F7B0F), hex(0xC42B1C), hex(0xC19C00),
+                lightText, lightSecondary, radius = 8f),
+            Palette("mac1bit", "Macintosh", "1984–1991 · System 7", Scheme.Light,
+                Color.White, Color.White, Color.Black, Color.Black, Color.Black, Color.Black, Color.Black,
+                Color.Black, Color.Black, radius = 0f, cardStyle = CardStyle.OneBit),
+            Palette("gnome", "Linux", "Ubuntu · GNOME", Scheme.Light,
+                hex(0xFAFAFA), Color.White, hex(0xD5D5D5), hex(0xE95420), hex(0x26A269), hex(0xC01C28), hex(0xE5A50A),
+                lightText, lightSecondary, radius = 12f, font = Ubuntu),
+            Palette("braun", "Braun", "Dieter Rams", Scheme.Light,
+                hex(0xEDEAE3), hex(0xF6F4EF), hex(0xCFC9BC), hex(0xF25C05), hex(0x3B7D3A), hex(0xC8401A), hex(0xC98A1A),
+                lightText, lightSecondary, radius = 6f, font = SpaceGrotesk),
+            Palette("phosphor", "Phosphor", "CRT terminal", Scheme.Dark,
+                hex(0x030703), hex(0x061206), hex(0x1E9A3E), hex(0x33FF66), hex(0x33FF66), hex(0xFF6B4A), hex(0xFFD166),
+                hex(0x33FF66), hex(0x1E9A3E), radius = 0f, mono = true, glow = true, cardStyle = CardStyle.Dashed,
+                font = VT323, fontScale = 1.3f, backdrop = Backdrop.Scanlines),
+        )
+
+        val appleDark = all[1].copy(
+            bg = Color.Black, card = hex(0x1C1C1E), stroke = hex(0x38383A), accent = hex(0x0A84FF), good = hex(0x30D158),
+            warn = hex(0xFF453A), heat = hex(0xFF9F0A), text = darkText, secondary = hex(0x98989F),
+        )
+    }
+}
+
+/** "Match Mac" follows whatever the computer is wearing; picking a theme here keeps the phone on its own. */
+class ThemeModel(private val prefs: Prefs) {
+    private val _mac = MutableStateFlow(prefs.string("theme.mac") ?: "vitalos"); val macThemeID: StateFlow<String> = _mac
+    private val _choice = MutableStateFlow(prefs.string("theme.choice") ?: "mac"); val choice: StateFlow<String> = _choice
+
+    fun setMacTheme(id: String) { _mac.value = id; prefs.put("theme.mac", id) }
+    fun choose(id: String) { _choice.value = id; prefs.put("theme.choice", id) }
+
+    val followsMac get() = _choice.value == "mac"
+    fun activeID(choice: String = _choice.value, mac: String = _mac.value) = if (choice == "mac") mac else choice
+    fun palette(id: String, systemDark: Boolean): Palette {
+        val p = Palette.all.firstOrNull { it.id == id } ?: Palette.all[0]
+        return if (p.id == "apple" && systemDark) Palette.appleDark else p
+    }
+}

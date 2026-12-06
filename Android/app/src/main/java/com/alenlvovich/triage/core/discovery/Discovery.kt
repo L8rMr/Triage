@@ -1,4 +1,4 @@
-package com.alenlvovich.triage
+package com.alenlvovich.triage.core.discovery
 
 import android.content.Context
 import android.net.nsd.NsdManager
