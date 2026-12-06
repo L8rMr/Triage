@@ -5,6 +5,8 @@ import AppKit
 import SwiftUI
 import Combine
 import IOKit.pwr_mgt
+import CoreImage
+import Security
 
 // MARK: - Triage Remote: the iPhone companion's way in
 //
@@ -50,6 +52,10 @@ final class RemoteServer: ObservableObject {
         let session: UUID
         let device: String
         let code: String
+        /// What the QR on the HUD holds: a one-time 128-bit token and this connection's key fingerprint.
+        let qr: String
+        /// The code (and QR) only show after the person at the Mac clicks Allow.
+        var allowed = false
     }
 
     @Published private(set) var listening = false
@@ -60,6 +66,8 @@ final class RemoteServer: ObservableObject {
     @Published private(set) var log: [RemoteEvent] = []
     @Published private(set) var pairing: PairingRequest?
     @Published private(set) var keepAwake = false
+    /// Too many wrong codes: pairing stays off until someone turns it back on in Settings.
+    @Published private(set) var pairingBlocked = UserDefaults.standard.bool(forKey: "remote.pairBlocked")
 
     /// Stable id the phone files this Mac's pairing secret under.
     static var macID: String {
@@ -75,9 +83,23 @@ final class RemoteServer: ObservableObject {
     @Published var mode: RemoteMode = RemoteMode(rawValue: UserDefaults.standard.string(forKey: "remote.mode") ?? "off") ?? .off {
         didSet {
             UserDefaults.standard.set(mode.rawValue, forKey: "remote.mode")
-            if mode != oldValue { record("This Mac", "Remote access set to \(mode.title)"); apply() }
+            if mode != oldValue { record("This Mac", "Remote access set to \(mode.title)"); apply(); CloudPresence.shared.exposureChanged() }
         }
     }
+
+    /// Separate from iPhone access: only when this is on does Triage open router ports, listen for QUIC/TLS from the
+    /// internet, learn its public address (STUN) and publish itself to iCloud. Off: home network only, nothing phones out.
+    @Published var reachAnywhere = UserDefaults.standard.bool(forKey: "remote.reachAnywhere") {
+        didSet {
+            UserDefaults.standard.set(reachAnywhere, forKey: "remote.reachAnywhere")
+            guard reachAnywhere != oldValue, started else { return }
+            record("This Mac", reachAnywhere ? "Reach from anywhere: on" : "Reach from anywhere: off (home network only)")
+            applyReach()
+        }
+    }
+
+    /// iPhone access is on and reachable from outside the home network.
+    var exposed: Bool { mode != .off && reachAnywhere }
 
     let queue = DispatchQueue(label: "triage.remote")
     private var listener: NWListener?
@@ -86,11 +108,17 @@ final class RemoteServer: ObservableObject {
     private var vitalsSink: AnyCancellable?
     private var themeSink: AnyCancellable?
     private var retry: DispatchWorkItem?
+    private var started = false
 
     private init() {}
 
     func start() {
         load()
+        // New setting: Macs already paired with a phone keep reaching it from anywhere; new installs start home-only.
+        if UserDefaults.standard.object(forKey: "remote.reachAnywhere") == nil {
+            reachAnywhere = mode != .off && !devices.isEmpty
+        }
+        started = true
         apply()
         if UserDefaults.standard.bool(forKey: "remote.keepAwake") { setKeepAwake(true, by: nil) }
         CloudPresence.shared.start()            // reachable from anywhere through the user's iCloud
@@ -136,7 +164,26 @@ final class RemoteServer: ObservableObject {
         listener = l
         status = "Starting…"
         l.start(queue: queue)
-        startTLS()
+        if exposed { startTLS() }
+    }
+
+    /// "Reach from anywhere" flipped while iPhone access is on.
+    private func applyReach() {
+        if exposed {
+            startTLS()
+            if listening { CloudPresence.shared.openDoors() }
+        } else {
+            closeDoors()
+            queue.async { self.sessions.values.filter(\.fromOutside).forEach { $0.reject("This Mac only answers on its home network now") } }
+        }
+        CloudPresence.shared.exposureChanged()
+    }
+
+    /// Router ports, the QUIC door and the TLS door: everything the internet could reach.
+    private func closeDoors() {
+        PortMap.udp.stop(); PortMap.tcp.stop()
+        tlsListener?.cancel(); tlsListener = nil
+        CloudPresence.shared.closeQUIC()
     }
 
     /// The router door's own listener: the same WebSocket, wrapped in TLS. Carrier middleboxes can't read it, so
@@ -175,7 +222,7 @@ final class RemoteServer: ObservableObject {
             listening = true
             port = l?.port?.rawValue ?? 0
             status = statusLine
-            CloudPresence.shared.openDoors()        // the router's doors, iCloud or not
+            if exposed { CloudPresence.shared.openDoors() }     // the router's doors, iCloud or not
             if UserDefaults.standard.bool(forKey: "remote.keepAwake") { setKeepAwake(true, by: nil) }   // stay reachable again
         case .failed(let e):
             listening = false
@@ -192,8 +239,7 @@ final class RemoteServer: ObservableObject {
     }
 
     private func stop() {
-        PortMap.udp.stop(); PortMap.tcp.stop()      // remote access off: close the router doors too
-        tlsListener?.cancel(); tlsListener = nil
+        closeDoors()                                // remote access off: close the router doors too
         retry?.cancel()
         listener?.cancel(); listener = nil
         queue.async { [weak self] in
@@ -213,7 +259,7 @@ final class RemoteServer: ObservableObject {
 
     /// A phone arriving over the internet (QUIC + length-prefixed frames instead of WebSocket).
     func acceptFramed(_ c: NWConnection) {     // on queue
-        guard mode != .off, !throttled(c) else { c.cancel(); return }
+        guard exposed, !throttled(c) else { c.cancel(); return }
         let s = RemoteSession(conn: c, server: self, framed: true)
         sessions[s.id] = s
         s.start()
@@ -221,22 +267,40 @@ final class RemoteServer: ObservableObject {
 
     private var attempts: [String: (start: Date, n: Int)] = [:]
 
-    /// Internet addresses get 12 tries a minute; past that they're dropped unanswered. The home network is never throttled.
+    static func host(_ c: NWConnection) -> String? {
+        guard case .hostPort(let host, _) = c.endpoint else { return nil }
+        return "\(host)".split(separator: "%").first.map(String.init) ?? ""
+    }
+
+    /// The home network (or this Mac itself, or the user's own Tailscale network).
+    static func isLocal(_ h: String) -> Bool {
+        if h.hasPrefix("192.168.") || h.hasPrefix("10.") || h.hasPrefix("fe80") || h.hasPrefix("fd") || h.hasPrefix("169.254.")
+            || h.hasPrefix("127.") || h == "::1" { return true }
+        let p = h.split(separator: ".").compactMap { Int($0) }
+        if p.count == 4 && p[0] == 172 && (16...31).contains(p[1]) { return true }
+        if p.count == 4 && p[0] == 100 && (64...127).contains(p[1]) { return true }     // Tailscale
+        if h.contains(":"), NetAddrs.publicV6().contains(where: { ToolHub.prefix64($0) == ToolHub.prefix64(h) }) { return true }
+        return false
+    }
+
+    /// Internet addresses get 12 tries a minute, home-network ones 30; past that they're dropped unanswered.
+    /// Only this Mac itself is never throttled.
     func throttled(_ c: NWConnection) -> Bool {     // on queue
-        guard case .hostPort(let host, _) = c.endpoint else { return false }
-        let h = "\(host)".split(separator: "%").first.map(String.init) ?? ""
-        if h.hasPrefix("192.168.") || h.hasPrefix("10.") || h.hasPrefix("fe80") || h.hasPrefix("fd") || h.hasPrefix("169.254.") || h == "127.0.0.1" || h == "::1" { return false }
-        if h.contains(":"), NetAddrs.publicV6().contains(where: { ToolHub.prefix64($0) == ToolHub.prefix64(h) }) { return false }
+        guard let h = Self.host(c) else { return false }
+        if h.hasPrefix("127.") || h == "::1" { return false }
+        let limit = Self.isLocal(h) ? 30 : 12
         if attempts.count > 500 { attempts.removeAll() }
         let now = Date()
         var e: (start: Date, n: Int) = attempts[h].flatMap { now.timeIntervalSince($0.start) < 60 ? $0 : nil } ?? (start: now, n: 0)
         e.n += 1
         attempts[h] = e
-        return e.n > 12
+        return e.n > limit
     }
 
     private func accept(_ c: NWConnection) {   // on queue
         if throttled(c) { c.cancel(); return }
+        // home network only unless "Reach from anywhere" is on
+        if !exposed, let h = Self.host(c), !Self.isLocal(h) { c.cancel(); return }
         let s = RemoteSession(conn: c, server: self)
         sessions[s.id] = s
         s.start()
@@ -244,6 +308,7 @@ final class RemoteServer: ObservableObject {
 
     func dropped(_ s: RemoteSession) {        // on queue
         sessions[s.id] = nil
+        if pairingSession == s.id { pairingSession = nil }
         stopWatching(s)
         if s.clipSync { clipboardWatchChanged() }
         let anyWatching = sessions.values.contains { $0.subscribed }
@@ -256,6 +321,7 @@ final class RemoteServer: ObservableObject {
     }
 
     func authenticated(_ s: RemoteSession) {  // on queue
+        CloudPresence.shared.warm()             // a phone is around: answer knocks quickly for a while
         DispatchQueue.main.async {
             self.connected[s.id] = s.deviceName
             if let i = self.devices.firstIndex(where: { $0.id == s.deviceID }) {
@@ -269,16 +335,76 @@ final class RemoteServer: ObservableObject {
     }
 
     // MARK: Pairing
+    //
+    // One phone pairs at a time, and only after the person at the Mac clicks Allow. Wrong codes count across every
+    // connection: 5 pause pairing for 10 minutes, 20 turn it off until it's turned back on in Settings.
 
-    func beginPairing(_ s: RemoteSession) -> String {
+    private var pairingSession: UUID?          // on queue
+    private static let failsKey = "remote.pairFails", pausedKey = "remote.pairPausedUntil", blockedKey = "remote.pairBlocked"
+
+    /// nil when this new phone may start pairing; otherwise why not.
+    func pairingRefusal(_ s: RemoteSession) -> String? {     // on queue
+        let d = UserDefaults.standard
+        if d.bool(forKey: Self.blockedKey) { return "Pairing is off on this Mac after too many wrong codes. Turn it back on in Triage › Settings › iPhone." }
+        let left = d.double(forKey: Self.pausedKey) - Date().timeIntervalSince1970
+        if left > 0 { return "Too many wrong codes. Pairing is paused on this Mac for \(Int(left / 60) + 1) more minutes." }
+        if let p = pairingSession, p != s.id, sessions[p] != nil { return "Another device is pairing with this Mac. Try again in a minute." }
+        return nil
+    }
+
+    /// The phone's way in: a 6-digit code and a 128-bit QR token, shown once the person at the Mac allows it.
+    func beginPairing(_ s: RemoteSession, fingerprint: String) -> (code: String, token: Data) {     // on queue
+        pairingSession = s.id
         let code = String(format: "%06d", Int.random(in: 0...999_999))
+        var bytes = [UInt8](repeating: 0, count: 16)
+        _ = SecRandomCopyBytes(kSecRandomDefault, bytes.count, &bytes)
+        let token = Data(bytes)
+        let t = token.base64EncodedString().replacingOccurrences(of: "+", with: "-").replacingOccurrences(of: "/", with: "_")
+            .replacingOccurrences(of: "=", with: "")
+        let qr = "triage://pair?t=\(t)&f=\(fingerprint)&m=\(Self.macID)"
         DispatchQueue.main.async {
-            let req = PairingRequest(session: s.id, device: s.deviceName, code: code)
+            let req = PairingRequest(session: s.id, device: s.deviceName, code: code, qr: qr)
             self.pairing = req
             PairingHUD.shared.show(req)
             NSSound(named: "Glass")?.play()
         }
-        return code
+        return (code, token)
+    }
+
+    /// The person clicked Allow: show the code and QR, and let the phone try.
+    func allowPairing() {
+        guard var p = pairing, !p.allowed else { return }
+        p.allowed = true
+        pairing = p
+        PairingHUD.shared.show(p)
+        queue.async { self.sessions[p.session]?.pairingAllowed() }
+    }
+
+    /// A wrong code or QR proof. Answers true when pairing just got paused or turned off.
+    func pairingFailed(_ s: RemoteSession) -> Bool {     // on queue
+        let d = UserDefaults.standard
+        let n = d.integer(forKey: Self.failsKey) + 1
+        d.set(n, forKey: Self.failsKey)
+        if n >= 20 {
+            d.set(true, forKey: Self.blockedKey)
+            DispatchQueue.main.async { self.pairingBlocked = true }
+            record("This Mac", "Pairing turned off: \(n) wrong codes. Turn it back on in Settings")
+            return true
+        }
+        if n % 5 == 0 {
+            d.set(Date().timeIntervalSince1970 + 600, forKey: Self.pausedKey)
+            record("This Mac", "Pairing paused for 10 minutes: \(n) wrong codes")
+            return true
+        }
+        return false
+    }
+
+    /// Settings › iPhone: "Turn pairing back on".
+    func resumePairing() {
+        let d = UserDefaults.standard
+        d.removeObject(forKey: Self.failsKey); d.removeObject(forKey: Self.pausedKey); d.removeObject(forKey: Self.blockedKey)
+        pairingBlocked = false
+        record("This Mac", "Pairing turned back on")
     }
 
     func endPairing() {
@@ -293,8 +419,10 @@ final class RemoteServer: ObservableObject {
         queue.async { self.sessions[p.session]?.reject("Pairing was cancelled on the Mac") }
     }
 
-    func storePairing(id: String, name: String, secret: Data) {
+    func storePairing(id: String, name: String, secret: Data) {     // on queue
         RemoteKeychain.set(secret, for: id)
+        pairingSession = nil
+        UserDefaults.standard.removeObject(forKey: Self.failsKey)
         DispatchQueue.main.async {
             self.devices.removeAll { $0.id == id }
             self.devices.append(RemoteDevice(id: id, name: name, paired: Date(), lastSeen: Date()))
@@ -336,6 +464,12 @@ final class RemoteServer: ObservableObject {
             IOPMAssertionRelease(displayAssertion)
             displayAssertion = 0
         }
+    }
+
+    /// Another phone is already watching: its name. Only one screen stream at a time.
+    func screenBusy(for s: RemoteSession) -> String? {     // on main
+        guard let id = watchingSession, id != s.id, connected[id] != nil else { return nil }
+        return watcher ?? "Another iPhone"
     }
 
     func startWatching(_ s: RemoteSession) {
@@ -425,7 +559,8 @@ final class RemoteServer: ObservableObject {
         let c = NSPasteboard.general.changeCount
         guard c != clipCount else { return }
         clipCount = c
-        guard let text = NSPasteboard.general.string(forType: .string), !text.isEmpty, text.count < 200_000 else { return }
+        guard !ClipboardPolicy.isPrivate(NSPasteboard.general),      // password managers' copies stay on the Mac
+              let text = NSPasteboard.general.string(forType: .string), !text.isEmpty, text.count < 200_000 else { return }
         queue.async { self.sessions.values.filter { $0.clipSync }.forEach { $0.push("clipboard", ["text": text]) } }
     }
 
@@ -518,7 +653,11 @@ final class RemoteSession {
     /// The handshake is done: sealed messages can go out.
     var ready: Bool { key != nil && !closed }
     private var code: String?
+    private var pairToken: Data?
+    private var pairAllowed = false
     private var attempts = 0
+    /// Uploads this connection started: opaque id → the file it created. Later chunks name the id, never a path.
+    var uploads: [String: URL] = [:]       // on main
     private var lastSeq = 0
     private var closed = false
 
@@ -574,6 +713,15 @@ final class RemoteSession {
     }
 
     private var internetPeer: String?
+    /// Came from outside the home network (QUIC or a public address; Tailscale counts as home).
+    var fromOutside: Bool { framed || !(RemoteServer.host(conn).map(RemoteServer.isLocal) ?? true) }
+
+    /// The person at the Mac clicked Allow on the pairing HUD.
+    func pairingAllowed() {     // on queue
+        guard code != nil, key == nil else { return }
+        pairAllowed = true
+        sendPlain(["t": "pairing", "state": "allowed"])      // older phones ignore it
+    }
 
     func reject(_ why: String) {
         if let p = internetPeer { server.record("Internet", "Refused \(p): \(why)") }
@@ -664,22 +812,31 @@ final class RemoteSession {
             deviceName = String(((o["name"] as? String) ?? "iPhone").prefix(60))
             clientPub = pub
             let known = server.secret(for: id) != nil
+            let sameCloud = ((o["cloud"] as? [String]) ?? []).contains(RemoteServer.macID)
             if let p = internetPeer { server.record("Internet", "Hello from \(deviceName) at \(p) (\(known ? "paired" : "not paired"))") }
             // From the internet, a phone this Mac has never paired gets nothing back, not even our name:
             // to a scanner the port looks dead. (Pairing happens only on the home network anyway.)
-            if !known && !ToolHub.overLAN(self) && !((o["cloud"] as? [String]) ?? []).contains(RemoteServer.macID) {
+            if !known && !ToolHub.overLAN(self) && !sameCloud {
                 DispatchQueue.main.async { RemoteServer.shared.record("Internet", "Ignored an unknown device") }
                 close(); return
+            }
+            // one new phone at a time, and none while pairing is paused after wrong codes
+            if !known && !sameCloud, let why = server.pairingRefusal(self) {
+                server.record(deviceName, "Pairing refused: \(why)")
+                reject(why); return
             }
             sendPlain(["t": "hello", "v": 1, "name": Host.current().localizedName ?? "Mac", "macID": RemoteServer.macID,
                        "pub": serverPubRaw.base64EncodedString(), "nonce": nonce.base64EncodedString(),
                        "paired": known, "mode": server.mode.rawValue])
             // Same iCloud account? The phone read our pairing key from the private database: no code needed.
-            cloudCandidate = !known && ((o["cloud"] as? [String]) ?? []).contains(RemoteServer.macID)
+            cloudCandidate = !known && sameCloud
             if !known && !cloudCandidate {
                 // A new phone pairs with a code only on the same network: nobody on the internet can pop the code up.
                 guard ToolHub.overLAN(self) else { reject("Pair on the same Wi-Fi first (or sign the phone into the same iCloud account)"); return }
-                code = server.beginPairing(self)
+                let fp = SHA256.hash(data: serverPubRaw).prefix(8).map { String(format: "%02x", $0) }.joined()
+                let p = server.beginPairing(self, fingerprint: fp)
+                code = p.code
+                pairToken = p.token
             }
 
         case "auth":
@@ -709,26 +866,30 @@ final class RemoteSession {
 
         case "pair":
             if let n = (o["name"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines), !n.isEmpty { deviceName = String(n.prefix(40)) }
-            guard let code, let id = deviceID, let clientPub,
+            guard let code, let token = pairToken, let id = deviceID, let clientPub,
                   let proofB64 = o["proof"] as? String, let proof = Data(base64Encoded: proofB64) else { reject("Not pairing"); return }
-            let k = SymmetricKey(data: SHA256.hash(data: Data(code.utf8)))
-            guard HMAC<SHA256>.isValidAuthenticationCode(proof, authenticating: transcript("pair"), using: k) else {
+            // scanned QR: the 128-bit token keys the proof (nothing to guess or crack); typed: the 6-digit code
+            let qr = (o["qr"] as? Bool) == true
+            let k = qr ? SymmetricKey(data: token) : SymmetricKey(data: SHA256.hash(data: Data(code.utf8)))
+            guard pairAllowed, HMAC<SHA256>.isValidAuthenticationCode(proof, authenticating: transcript(qr ? "pairqr" : "pair"), using: k) else {
                 attempts += 1
-                if attempts >= 3 {
+                let paused = server.pairingFailed(self)
+                if paused || attempts >= 3 {
                     DispatchQueue.main.async { self.server.endPairing() }
-                    server.record(deviceName, "Pairing failed: wrong code three times")
-                    reject("Wrong code three times. Start pairing again.")
+                    server.record(deviceName, paused ? "Pairing failed: too many wrong codes" : "Pairing failed: wrong code three times")
+                    reject(paused ? "Too many wrong codes. Pairing is paused on this Mac." : "Wrong code three times. Start pairing again.")
                 } else {
-                    sendPlain(["t": "error", "error": "Wrong code", "retry": true])
+                    sendPlain(["t": "error", "error": pairAllowed ? "Wrong code" : "Click Allow on the Mac first", "retry": true])
                 }
                 return
             }
             guard let shared = try? eph.sharedSecretFromKeyAgreement(with: clientPub) else { reject("Key exchange failed"); return }
-            let secret = shared.hkdfDerivedSymmetricKey(using: SHA256.self, salt: Data(code.utf8),
+            let secret = shared.hkdfDerivedSymmetricKey(using: SHA256.self, salt: qr ? token : Data(code.utf8),
                                                         sharedInfo: Data("triage-pair-v1".utf8), outputByteCount: 32)
             let secretData = secret.withUnsafeBytes { Data($0) }
             server.storePairing(id: id, name: deviceName, secret: secretData)
             self.code = nil
+            self.pairToken = nil
             unlock(with: secretData)
             sendSecure(["t": "ready", "body": RemoteAPI.hello(mode: server.mode).merging(["secret": secretData.base64EncodedString()]) { $1 }])
             server.authenticated(self)
@@ -799,8 +960,23 @@ enum RemoteAPI {
 
     static func perform(_ op: String, _ a: [String: Any], session s: RemoteSession, mode: RemoteMode, done: @escaping Done) {
         DispatchQueue.main.async {
-            if writeOps.contains(op) && mode != .full {
+            // `rename` without a path is an older phone renaming itself (now `renameDevice`)
+            let deviceRename = op == "renameDevice" || (op == "rename" && a["path"] == nil)
+            if writeOps.contains(op) && mode != .full && !deviceRename {
                 done(.failure(RemoteError(message: "This Mac only allows viewing. Turn on Full control in Triage › Settings › iPhone.")))
+                return
+            }
+            // View only: your home folder, minus dotfiles and Library
+            if mode != .full, ["list", "fetch", "thumb"].contains(op),
+               let p = (a["path"] as? String) ?? (op == "list" ? NSHomeDirectory() : nil), !viewable(p) {
+                done(.failure(RemoteError(message: "With View only, the iPhone sees your home folder (not Library or hidden files). Turn on Full control to see more.")))
+                return
+            }
+            if deviceRename {
+                // the phone's own name for itself (iOS won't tell apps the real one)
+                let n = String(((a["name"] as? String) ?? "").trimmingCharacters(in: .whitespacesAndNewlines).prefix(40))
+                if !n.isEmpty { s.deviceName = n; RemoteServer.shared.authenticated(s) }
+                done(.success(["name": s.deviceName]))
                 return
             }
             switch op {
@@ -811,11 +987,6 @@ enum RemoteAPI {
             case "search":
                 let scope = (a["scope"] as? String).map { URL(fileURLWithPath: ($0 as NSString).expandingTildeInPath) }
                 RemoteSearch.run((a["q"] as? String) ?? "", limit: min((a["limit"] as? Int) ?? 80, 300), scope: scope) { done(.success(["hits": $0])) }
-            case "rename":
-                // the phone's own name for itself (iOS won't tell apps the real one)
-                let n = String(((a["name"] as? String) ?? "").trimmingCharacters(in: .whitespacesAndNewlines).prefix(40))
-                if !n.isEmpty { s.deviceName = n; RemoteServer.shared.authenticated(s) }
-                done(.success(["name": s.deviceName]))
             case "keepAwake":
                 let on = (a["on"] as? Bool) ?? true
                 RemoteServer.shared.setKeepAwake(on, by: s.deviceName)
@@ -892,7 +1063,7 @@ enum RemoteAPI {
 
     static func list(_ a: [String: Any], _ done: @escaping Done) {
         let path = (a["path"] as? String).map { ($0 as NSString).expandingTildeInPath } ?? NSHomeDirectory()
-        let hidden = (a["hidden"] as? Bool) ?? false
+        let hidden = ((a["hidden"] as? Bool) ?? false) && RemoteServer.shared.mode == .full
         DispatchQueue.global(qos: .userInitiated).async {
             let u = URL(fileURLWithPath: path)
             do {
@@ -908,6 +1079,17 @@ enum RemoteAPI {
                 done(.failure(RemoteError(message: "Can't open \(u.lastPathComponent): \(error.localizedDescription)")))
             }
         }
+    }
+
+    /// What a View-only phone may look at: your home folder, never Library (except iCloud Drive) or dotfiles.
+    static func viewable(_ raw: String) -> Bool {
+        let home = URL(fileURLWithPath: NSHomeDirectory()).resolvingSymlinksInPath().path
+        let p = URL(fileURLWithPath: (raw as NSString).expandingTildeInPath).standardizedFileURL.resolvingSymlinksInPath().path
+        guard p == home || p.hasPrefix(home + "/") else { return false }
+        let parts = p.dropFirst(home.count).split(separator: "/").map(String.init)
+        if parts.contains(where: { $0.hasPrefix(".") }) { return false }
+        if parts.first == "Library" && !(parts.count >= 3 && parts[1] == "Mobile Documents") { return false }
+        return true
     }
 
     /// Only things inside your home folder, never a top-level folder itself, never Library (except caches) or dotfiles.
@@ -1091,28 +1273,55 @@ final class PairingHUD {
 
 private struct PairingCard: View {
     let req: RemoteServer.PairingRequest
+    private let green = Color(hex6: 0x2BF59A)
+
     var body: some View {
         VStack(spacing: 12) {
             HStack(spacing: 8) {
                 Image(systemName: "iphone.radiowaves.left.and.right").font(.system(size: 18, weight: .semibold))
-                    .foregroundStyle(Color(hex6: 0x2BF59A))
+                    .foregroundStyle(green)
                 Text("\(req.device) wants to connect").font(.system(size: 14, weight: .semibold))
             }
-            Text(req.code.prefix(3) + " " + req.code.suffix(3))
-                .font(.system(size: 44, weight: .bold, design: .monospaced))
-                .kerning(4)
-                .foregroundStyle(Color(hex6: 0x2BF59A))
-                .shadow(color: Color(hex6: 0x2BF59A).opacity(0.6), radius: 10)
-            Text("Type this code on your iPhone to pair it with Triage.")
-                .font(.system(size: 12)).foregroundStyle(.secondary)
-            Button("Not now") { RemoteServer.shared.cancelPairing() }
-                .buttonStyle(.bordered).controlSize(.small)
+            if req.allowed {
+                if let qr = Self.qr(req.qr) {
+                    Image(decorative: qr, scale: 1).interpolation(.none).resizable().frame(width: 168, height: 168)
+                        .padding(10).background(Color.white, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                }
+                Text("Scan this with Triage on your iPhone, or type the code:")
+                    .font(.system(size: 12)).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                Text(req.code.prefix(3) + " " + req.code.suffix(3))
+                    .font(.system(size: 34, weight: .bold, design: .monospaced))
+                    .kerning(4)
+                    .foregroundStyle(green)
+                    .shadow(color: green.opacity(0.6), radius: 10)
+                Button("Not now") { RemoteServer.shared.cancelPairing() }
+                    .buttonStyle(.bordered).controlSize(.small)
+            } else {
+                Text("Only allow a phone you're holding right now. The code shows after you click Allow.")
+                    .font(.system(size: 12)).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                HStack(spacing: 10) {
+                    Button("Not now") { RemoteServer.shared.cancelPairing() }
+                        .buttonStyle(.bordered)
+                    Button("Allow") { RemoteServer.shared.allowPairing() }
+                        .buttonStyle(.borderedProminent).tint(green)
+                }
+                .controlSize(.regular)
+            }
         }
         .padding(.horizontal, 28).padding(.vertical, 20)
         .frame(width: 360)
         .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
         .background(Color(hex6: 0x0E1513).opacity(0.85), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(Color(hex6: 0x2BF59A).opacity(0.35), lineWidth: 1))
+        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(green.opacity(0.35), lineWidth: 1))
         .environment(\.colorScheme, .dark)
+    }
+
+    /// Black-on-white QR, one pixel per module (scaled up without smoothing).
+    static func qr(_ text: String) -> CGImage? {
+        guard let f = CIFilter(name: "CIQRCodeGenerator") else { return nil }
+        f.setValue(Data(text.utf8), forKey: "inputMessage")
+        f.setValue("M", forKey: "inputCorrectionLevel")
+        guard let out = f.outputImage else { return nil }
+        return CIContext().createCGImage(out, from: out.extent)
     }
 }

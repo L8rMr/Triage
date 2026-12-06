@@ -339,10 +339,22 @@ private struct IPhonePage: View {
                     Button("Stop") { remote.endDesktop() }
                 }
             }
-            Row(title: "From anywhere", hint: PortMap.tcp.mapped.map { "Ready. Your router forwards \($0.host):\($0.port) to this Mac, so paired iPhones connect from anywhere." }
+            if remote.mode != .off {
+                Row(title: "Reach this Mac from anywhere", hint: remote.reachAnywhere
+                        ? "Paired iPhones connect away from home. Triage asks your router to open ports 52385 and 52386 and keeps this Mac's address in your iCloud."
+                        : "Off: your iPhone connects on this Wi-Fi only. Nothing is opened on your router and nothing goes to iCloud.") {
+                    Toggle("", isOn: $remote.reachAnywhere).labelsHidden().toggleStyle(.switch)
+                }
+            }
+            if remote.pairingBlocked {
+                Row(title: "Pairing is off", hint: "Someone typed too many wrong codes, so new iPhones can't pair. Phones already paired still connect.") {
+                    Button("Turn pairing back on") { remote.resumePairing() }
+                }
+            }
+            if remote.exposed { Row(title: "From anywhere", hint: PortMap.tcp.mapped.map { "Ready. Your router forwards \($0.host):\($0.port) to this Mac, so paired iPhones connect from anywhere." }
                     ?? "Home Wi-Fi only until your router opens a door: turn on UPnP or NAT-PMP in its settings.") {
                 Text(cloud.status).font(.ui(size: 12)).foregroundStyle(.secondary).multilineTextAlignment(.trailing).frame(maxWidth: 360, alignment: .trailing)
-            }
+            } }
             if remote.mode != .off { Row(title: "Stay reachable", hint: "This Mac never goes to sleep while iPhone access is on, so your iPhone can always get in. The screen still turns off. A MacBook with its lid closed sleeps anyway unless it's plugged in with a display attached.") {
                 Toggle("", isOn: Binding(get: { remote.keepAwake }, set: { remote.setKeepAwake($0, by: "This Mac") })).labelsHidden().toggleStyle(.switch)
             } }

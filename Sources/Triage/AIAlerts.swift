@@ -350,10 +350,12 @@ final class AIAlerts: ObservableObject {
 
     private func sweep() {
         let d = UserDefaults.standard.dictionary(forKey: Self.sentKey) as? [String: Double] ?? [:]
-        let old = d.filter { Date().timeIntervalSince1970 - $0.value > 15 * 60 }.map(\.key)
+        let old = d.filter { Date().timeIntervalSince1970 - $0.value > 30 * 60 }.map(\.key)
         guard !old.isEmpty, CloudPresence.shared.canAlert else { return }
         Task {
-            // left for the phone to clear: it hears about every change in the alerts zone, so deleting here would buzz it
+            // The phone clears an alert when it lands; this catches the ones it never saw, so the words don't sit in
+            // iCloud. One batch, after the phone's own 30-minute window, and the phone stays quiet for a clean-up.
+            await CloudPresence.shared.deleteAlerts(old)
             var now = UserDefaults.standard.dictionary(forKey: Self.sentKey) as? [String: Double] ?? [:]
             old.forEach { now[$0] = nil }
             UserDefaults.standard.set(now, forKey: Self.sentKey)

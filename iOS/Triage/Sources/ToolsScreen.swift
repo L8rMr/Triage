@@ -250,7 +250,7 @@ struct ClipsScreen: View {
                 if clips.isEmpty { Text("Nothing copied yet.").foregroundStyle(.secondary) }
                 ForEach(clips) { c in
                     Button {
-                        UIPasteboard.general.string = c.text
+                        Pasteboard.copyLocal(c.text)
                         UINotificationFeedbackGenerator().notificationOccurred(.success)
                         flash("Copied to iPhone")
                     } label: {

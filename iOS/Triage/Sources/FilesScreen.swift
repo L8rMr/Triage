@@ -442,6 +442,10 @@ struct FolderScreen: View {
 
     private func rename(_ e: FileEntry, to n: String) {
         Task {
+            guard link.canRenameFiles else {
+                self.error = "Update Triage on your \(link.isPC ? "PC" : "Mac") to rename files from the iPhone."
+                return
+            }
             do {
                 _ = try await link.call("rename", ["path": e.path, "name": n])
                 UISelectionFeedbackGenerator().selectionChanged()

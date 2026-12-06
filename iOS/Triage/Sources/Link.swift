@@ -5,6 +5,7 @@ import CryptoKit
 import Security
 import UIKit
 import SwiftUI
+import UniformTypeIdentifiers
 
 // The phone's side of Triage Remote. Mirrors RemoteServer.swift on the Mac:
 // hello ⇄ hello → pair (6-digit code) | auth (stored secret) → ChaChaPoly frames.
@@ -147,6 +148,10 @@ final class MacLink: ObservableObject {
     @Published private(set) var session = 0
     /// How we're talking right now: Wi-Fi, Tailscale, Internet (direct).
     @Published private(set) var route = ""
+    /// The computer's pairing HUD: true once someone clicked Allow there (newer computers say so).
+    @Published private(set) var pairAllowed = false
+    /// Why a scanned pairing QR wasn't used.
+    @Published private(set) var scanNote: String?
 
     var canEdit: Bool { mode == "full" }
 
@@ -683,8 +688,10 @@ final class MacLink: ObservableObject {
                 unlock(s)
             } else {
                 if let id = macID { Keychain.delete(id) }
-                DispatchQueue.main.async { self.phase = .needsCode(wrong: false); self.reconnecting = false }
+                DispatchQueue.main.async { self.phase = .needsCode(wrong: false); self.reconnecting = false; self.pairAllowed = false; self.scanNote = nil }
             }
+        case "pairing":
+            if o["state"] as? String == "allowed" { DispatchQueue.main.async { self.pairAllowed = true } }
         case "error":
             if o["retry"] as? Bool == true {
                 DispatchQueue.main.async { self.phase = .needsCode(wrong: true) }
@@ -713,6 +720,34 @@ final class MacLink: ObservableObject {
         }
     }
     private var pendingSecret: (String, Data)?
+
+    /// The person scanned the QR on the computer's pairing HUD: a 128-bit one-time token (nothing to guess) and the
+    /// fingerprint of the key this connection got, so a look-alike in the middle can't stand in for the computer.
+    func submit(qr: String) {
+        q.async {
+            guard let serverPub = self.serverPub, let id = self.macID,
+                  let shared = try? self.eph.sharedSecretFromKeyAgreement(with: serverPub) else { return }
+            let items = URLComponents(string: qr)?.queryItems ?? []
+            func item(_ n: String) -> String? { items.first { $0.name == n }?.value }
+            var t = (item("t") ?? "").replacingOccurrences(of: "-", with: "+").replacingOccurrences(of: "_", with: "/")
+            while t.count % 4 != 0 { t += "=" }
+            let fp = SHA256.hash(data: serverPub.rawRepresentation).prefix(8).map { String(format: "%02x", $0) }.joined()
+            let why: String? = {
+                if let m = item("m"), m != id { return "That code is for another computer." }
+                guard item("f") == fp else { return "That code is from an older or different connection. Scan the one showing now." }
+                return Data(base64Encoded: t)?.count == 16 ? nil : "That isn't a Triage pairing code."
+            }()
+            if let why { DispatchQueue.main.async { self.scanNote = why }; return }
+            let token = Data(base64Encoded: t)!
+            let proof = HMAC<SHA256>.authenticationCode(for: self.transcript("pairqr"), using: SymmetricKey(data: token))
+            let secretData = shared.hkdfDerivedSymmetricKey(using: SHA256.self, salt: token, sharedInfo: Data("triage-pair-v1".utf8),
+                                                            outputByteCount: 32).withUnsafeBytes { Data($0) }
+            DispatchQueue.main.async { self.scanNote = nil }
+            self.pendingSecret = (id, secretData)
+            self.sendPlain(["t": "pair", "qr": true, "proof": Data(proof).base64EncodedString(), "name": self.deviceName])
+            self.unlock(secretData)
+        }
+    }
 
     private func handleSecure(_ o: [String: Any]) {   // on q
         let t = o["t"] as? String ?? ""
@@ -772,7 +807,7 @@ final class MacLink: ObservableObject {
         case "clipboard":
             if let t = (o["body"] as? [String: Any])?["text"] as? String, UserDefaults.standard.object(forKey: "remote.clipAuto") as? Bool ?? true {
                 DispatchQueue.main.async {
-                    UIPasteboard.general.string = t
+                    Pasteboard.copyLocal(t)
                     if self.foreground { RemoteFrames.shared.flash("Copied from \(self.macName)") }
                 }
             }
@@ -830,11 +865,16 @@ final class MacLink: ObservableObject {
     }
 
     /// Tell the connected computer this phone's new name, so its Settings and activity log show it right away.
+    /// (Older computers call it `rename`, which newer ones keep as an alias when there's no path.)
     func rename(_ name: String) async {
         let n = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !n.isEmpty, ops.contains("rename") else { return }
-        _ = try? await call("rename", ["name": n])
+        guard !n.isEmpty else { return }
+        if ops.contains("renameDevice") { _ = try? await call("renameDevice", ["name": n]) }
+        else if ops.contains("rename") { _ = try? await call("rename", ["name": n]) }
     }
+
+    /// File rename needs a computer that tells it apart from the phone's own name (older ones renamed the phone).
+    var canRenameFiles: Bool { ops.contains("renameDevice") }
 
     func setKeepAwake(_ on: Bool) async throws {
         _ = try await call("keepAwake", ["on": on])
@@ -867,13 +907,16 @@ final class MacLink: ObservableObject {
     func upload(_ data: Data, name: String, to dir: String, progress: @escaping (Double) -> Void) async throws -> String {
         let chunk = 4 << 20
         var target: String?
+        var uploadID: String?
         var i = 0
         repeat {
             let piece = data.subdata(in: i..<min(i + chunk, data.count))
             var args: [String: Any] = ["data": piece.base64EncodedString(), "last": i + chunk >= data.count]
-            if let target { args["target"] = target } else { args["dir"] = dir; args["name"] = name }
+            // newer computers hand back an upload id for later chunks; older ones only know the path
+            if let uploadID { args["upload"] = uploadID } else if let target { args["target"] = target } else { args["dir"] = dir; args["name"] = name }
             let d = try await call("upload", args)
             target = d["target"] as? String
+            uploadID = d["upload"] as? String
             i += chunk
             let done = Double(min(i, data.count)) / Double(max(data.count, 1))
             await MainActor.run { progress(done) }
@@ -1048,3 +1091,11 @@ enum Keychain {
 }
 
 private extension String { var nilIfEmpty: String? { isEmpty ? nil : self } }
+
+/// Copies that come from the computer stay on this iPhone (no Universal Clipboard) and clear themselves after two minutes.
+enum Pasteboard {
+    static func copyLocal(_ text: String) {
+        UIPasteboard.general.setItems([[UTType.utf8PlainText.identifier: text]],
+                                      options: [.localOnly: true, .expirationDate: Date().addingTimeInterval(120)])
+    }
+}

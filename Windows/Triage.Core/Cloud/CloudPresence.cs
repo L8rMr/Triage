@@ -15,22 +15,38 @@ public sealed class CloudPresence
     public string Status { get; private set; } = "Starting…";
     public string? PublicAddress { get; private set; }
     public event Action? Changed;
-    bool started;
+    bool started, ready;
     Timer? publishTimer, pollTimer, keepAlive;
     DateTime lastPunch = DateTime.MinValue;
+    readonly object timerGate = new();
+    DateTime warmUntil = DateTime.MinValue;
+    double pollDelay = 3;
 
     /// Shared with phones through the private database only; proves "same iCloud account" during pairing.
+    /// Encrypted for this Windows user (DPAPI); older builds kept it in settings.json, so it moves over once.
     public static byte[] CloudSecret
     {
         get
         {
-            var s = Store.Str("remote.cloudSecret");
-            if (s != null) try { return Convert.FromBase64String(s); } catch { }
-            var d = Crypto.Random(32);
-            Store.Set("remote.cloudSecret", Convert.ToBase64String(d));
-            return d;
+            lock (secretGate)
+            {
+                if (cached != null) return cached;
+                var d = Secrets.Get("cloud-secret");
+                if (d == null)
+                {
+                    byte[]? old = null;
+                    if (Store.Str("remote.cloudSecret") is string s) try { old = Convert.FromBase64String(s); } catch { }
+                    d = old ?? Crypto.Random(32);
+                    Secrets.Set("cloud-secret", d);
+                    if (Secrets.Get("cloud-secret") is { } back && back.SequenceEqual(d)) Store.Set("remote.cloudSecret", (string?)null);
+                    else if (old == null) Store.Set("remote.cloudSecret", Convert.ToBase64String(d));      // no DPAPI: don't lose it
+                }
+                return cached = d;
+            }
         }
     }
+    static byte[]? cached;
+    static readonly object secretGate = new();
 
     void Set(string s) { Status = s; Changed?.Invoke(); }
 
@@ -40,11 +56,6 @@ public sealed class CloudPresence
         started = true;
         PortMap.Udp.Changed += m => { _ = Publish(); };
         PortMap.Tcp.Changed += m => { _ = Publish(); };
-        if (RemoteServer.Shared.Mode != RemoteMode.Off)
-        {
-            PortMap.Udp.Start(Ports.Quic);
-            PortMap.Tcp.Start(RemoteServer.Shared.Port > 0 ? RemoteServer.Shared.Port : RemoteServer.PreferredPort);
-        }
         CloudKitWeb.Shared.SignedIn += () => _ = SetUp();
         _ = SetUp();
     }
@@ -55,14 +66,59 @@ public sealed class CloudPresence
         if (!CloudKitWeb.Shared.HasToken) { Set("Sign in to iCloud (Settings › iPhone) to reach this PC from anywhere"); return; }
         try { await CloudKitWeb.Shared.EnsureZone(); }
         catch (Exception e) { Set("iCloud: " + e.Message); return; }
-        await Publish();
-        publishTimer ??= new Timer(async _ => await Publish(), null, TimeSpan.FromMinutes(5), TimeSpan.FromMinutes(5));
-        keepAlive ??= new Timer(async _ => await RefreshAddress(), null, TimeSpan.FromSeconds(25), TimeSpan.FromSeconds(25));
-        pollTimer ??= new Timer(async _ => await PollPunch(), null, TimeSpan.FromSeconds(3), TimeSpan.FromSeconds(3));
+        ready = true;
+        ExposureChanged();
+    }
+
+    /// iPhone access or "Reach from anywhere" changed. Only while both are on does this PC publish itself, ping STUN
+    /// and check for knocks; otherwise nothing leaves the PC, and the old record comes out of iCloud.
+    public void ExposureChanged()
+    {
+        if (!ready) return;
+        lock (timerGate)
+        {
+            if (RemoteServer.Shared.Exposed)
+            {
+                if (publishTimer != null) return;
+                _ = Publish();
+                publishTimer = new Timer(async _ => await Publish(), null, TimeSpan.FromMinutes(5), TimeSpan.FromMinutes(5));
+                keepAlive = new Timer(async _ => await RefreshAddress(), null, TimeSpan.FromSeconds(25), TimeSpan.FromSeconds(25));
+                warmUntil = DateTime.UtcNow.AddMinutes(15);
+                pollDelay = 3;
+                pollTimer = new Timer(async _ => await PollPunch(), null, TimeSpan.FromSeconds(3), Timeout.InfiniteTimeSpan);
+            }
+            else
+            {
+                publishTimer?.Dispose(); publishTimer = null;
+                keepAlive?.Dispose(); keepAlive = null;
+                pollTimer?.Dispose(); pollTimer = null;
+                PublicAddress = null;
+                Set(RemoteServer.Shared.Mode == RemoteMode.Off ? "Off" : "Home network only. Turn on Reach from anywhere to connect away from home.");
+                if (Store.Bool("cloud.published")) _ = Unpublish();
+            }
+        }
+    }
+
+    /// A phone was just around: check for knocks every 3 s for the next 15 minutes, then slow down to once a minute.
+    public void Warm()
+    {
+        lock (timerGate)
+        {
+            warmUntil = DateTime.UtcNow.AddMinutes(15);
+            if (pollTimer == null || pollDelay <= 3) return;
+            pollDelay = 3;
+            pollTimer.Change(TimeSpan.FromSeconds(3), Timeout.InfiniteTimeSpan);
+        }
+    }
+
+    async Task Unpublish()
+    {
+        try { await CloudKitWeb.Shared.Delete(new[] { "mac-" + RemoteServer.MacID }); Store.Set("cloud.published", false); } catch { }
     }
 
     async Task RefreshAddress()
     {
+        if (!RemoteServer.Shared.Exposed) return;
         if (PortMap.Udp.Mapped != null) return;
         if (await Stun.Query(Ports.Quic) is var (h, p))
         {
@@ -73,7 +129,7 @@ public sealed class CloudPresence
 
     public async Task Publish()
     {
-        if (!CloudKitWeb.Shared.HasToken) return;
+        if (!CloudKitWeb.Shared.HasToken || !RemoteServer.Shared.Exposed) return;
         var a = PortMap.Udp.Mapped ?? (await Stun.Query(Ports.Quic) is var (h, p) ? (h, p) : null);
         if (a is var (ah, ap)) PublicAddress = $"{ah}:{ap}";
         var server = RemoteServer.Shared;
@@ -93,6 +149,7 @@ public sealed class CloudPresence
         try
         {
             await CloudKitWeb.Shared.Save("mac-" + RemoteServer.MacID, "TriageMac", fields);
+            Store.Set("cloud.published", true);
             Set(PortMap.Tcp.Mapped != null || PortMap.Udp.Mapped != null ? "In iCloud · reachable from anywhere (router door open)"
                 : PublicAddress != null ? "In iCloud · reachable through iCloud knock" : "In iCloud");
         }
@@ -101,18 +158,31 @@ public sealed class CloudPresence
 
     static JsonObject F(object v) => new() { ["value"] = v switch { string s => s, int i => i, long l => l, _ => JsonValue.Create(v) } };
 
+    /// Every 3 s while a phone has been around lately, backing off to once a minute when nobody is.
     async Task PollPunch()
     {
-        if (RemoteServer.Shared.Mode == RemoteMode.Off || !CloudKitWeb.Shared.HasToken) return;
+        var served = await ServePunch();
+        lock (timerGate)
+        {
+            if (pollTimer == null) return;
+            if (served) warmUntil = DateTime.UtcNow.AddMinutes(15);
+            pollDelay = DateTime.UtcNow < warmUntil ? 3 : Math.Min(pollDelay * 2, 60);
+            pollTimer.Change(TimeSpan.FromSeconds(pollDelay), Timeout.InfiniteTimeSpan);
+        }
+    }
+
+    async Task<bool> ServePunch()
+    {
+        if (!RemoteServer.Shared.Exposed || !CloudKitWeb.Shared.HasToken) return false;
         try
         {
             var rec = await CloudKitWeb.Shared.Lookup("punch-" + RemoteServer.MacID);
             var f = rec?["fields"] as JsonObject;
-            if (f == null || V(f, "state") != "ask") return;
+            if (f == null || V(f, "state") != "ask") return false;
             var ph = V(f, "phoneHost");
-            if (ph == null || !int.TryParse(V(f, "phonePort"), out var pp)) return;
-            if (!long.TryParse(V(f, "at"), out var at) || DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() - at > 30_000) return;
-            if ((DateTime.UtcNow - lastPunch).TotalSeconds < 1) return;
+            if (ph == null || !int.TryParse(V(f, "phonePort"), out var pp)) return false;
+            if (!long.TryParse(V(f, "at"), out var at) || DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() - at > 30_000) return false;
+            if ((DateTime.UtcNow - lastPunch).TotalSeconds < 1) return false;
             lastPunch = DateTime.UtcNow;
             var me = PortMap.Udp.Mapped ?? (await Stun.Query(Ports.Quic) is var (h, p) ? (h, p) : null);
             Punch.Knock(Ports.Quic, ph, pp);
@@ -120,8 +190,9 @@ public sealed class CloudPresence
             if (me is var (mh, mp)) { f["macHost"] = F(mh); f["macPort"] = F(mp); }
             await CloudKitWeb.Shared.Save("punch-" + RemoteServer.MacID, "TriagePunch", f, rec?["recordChangeTag"]?.GetValue<string>());
             RemoteServer.Shared.Record("iPhone", "Opened a direct internet connection");
+            return true;
         }
-        catch { }
+        catch { return false; }
     }
 
     static string? V(JsonObject f, string k) => f[k]?["value"]?.ToString();

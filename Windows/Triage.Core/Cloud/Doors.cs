@@ -314,9 +314,21 @@ public sealed class QuicDoor
         if (OperatingSystem.IsWindows()) _ = Run();
     }
 
+    /// "Reach from anywhere" or iPhone access went off: close the internet door.
+    public void Stop()
+    {
+        var l = listener;
+        listener = null;
+        if (l != null && OperatingSystem.IsWindows()) Dispose(l);
+    }
+
+    [SupportedOSPlatform("windows")]
+    static void Dispose(object l) { if (l is QuicListener q) _ = q.DisposeAsync(); }
+
     [SupportedOSPlatform("windows")]
     async Task Run()
     {
+        object? mine = null;
         try
         {
             if (!QuicListener.IsSupported)
@@ -338,7 +350,7 @@ public sealed class QuicDoor
                     ServerAuthenticationOptions = new SslServerAuthenticationOptions { ApplicationProtocols = alpn, ServerCertificate = cert },
                 }),
             });
-            listener = l;
+            listener = mine = l;
             RemoteServer.Shared.Record("Internet", $"QUIC door listening on UDP {Ports.Quic}");
             while (true)
             {
@@ -371,11 +383,13 @@ public sealed class QuicDoor
         }
         catch (Exception e)
         {
+            if (mine != null && !ReferenceEquals(listener, mine)) return;     // closed on purpose (and maybe reopened since)
             listener = null;
             Why = e.Message;
+            if (!RemoteServer.Shared.Exposed) return;
             RemoteServer.Shared.Record("Internet", "QUIC door closed: " + e.Message + "; reopening it in 5 s");
             await Task.Delay(5000);
-            Start();                                   // never stay closed: the phone's fast way in from anywhere depends on it
+            if (RemoteServer.Shared.Exposed) Start();  // never stay closed: the phone's fast way in from anywhere depends on it
         }
     }
 
