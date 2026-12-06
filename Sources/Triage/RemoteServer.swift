@@ -312,6 +312,7 @@ final class RemoteServer: ObservableObject {
         if pairingSession == s.id { pairingSession = nil }
         stopWatching(s)
         if s.clipSync { clipboardWatchChanged() }
+        if s.appWatch { DispatchQueue.main.async { self.appWatchChanged(nil) } }
         let anyWatching = sessions.values.contains { $0.subscribed }
         DispatchQueue.main.async {
             if let name = self.connected.removeValue(forKey: s.id) { self.record(name, "Disconnected") }
@@ -505,6 +506,9 @@ final class RemoteServer: ObservableObject {
                 if frame.first == 0x56 { ScreenShare.shared.requestKeyframe() }
             }
         }
+        ScreenShare.shared.onAppGone = { [weak self] wid in
+            self?.queue.async { self?.sessions[id]?.push("appGone", ["id": Int(wid)]) }
+        }
         DispatchQueue.main.async { self.followPointer(id) }
         DispatchQueue.main.async {
             if self.watchingSession != id { self.record(s.deviceName, "Started remote desktop") }
@@ -531,6 +535,11 @@ final class RemoteServer: ObservableObject {
             }
             guard p != self.lastPointer else { return }
             self.lastPointer = p
+            if let a = ScreenShare.shared.app {             // App mode: on the window's picture
+                guard let n = AppFit.unmap(p, crop: a.crop, out: a.out) else { return }
+                self.queue.async { self.sessions[id]?.push("cursor", ["x": n.x, "y": n.y]) }
+                return
+            }
             let d = CGDisplayBounds(ScreenShare.shared.displayID)
             guard d.width > 0, d.contains(p) else { return }
             let x = (p.x - d.minX) / d.width, y = (p.y - d.minY) / d.height
@@ -540,8 +549,10 @@ final class RemoteServer: ObservableObject {
 
     func stopWatching(_ s: RemoteSession) {
         DispatchQueue.main.async {
+            if s.appWatch { s.appWatch = false; self.appWatchChanged(nil) }
             guard self.watchingSession == s.id else { return }
             self.pointerTimer?.invalidate(); self.pointerTimer = nil
+            AppFocus.shared.restore()
             ScreenShare.shared.onFrame = nil
             ScreenShare.shared.stop()
             self.holdDisplay(false)
@@ -555,6 +566,7 @@ final class RemoteServer: ObservableObject {
     func endDesktop() {
         guard let id = watchingSession else { return }
         pointerTimer?.invalidate(); pointerTimer = nil
+        AppFocus.shared.restore()
         ScreenShare.shared.onFrame = nil
         ScreenShare.shared.stop()
         holdDisplay(false)
@@ -562,6 +574,38 @@ final class RemoteServer: ObservableObject {
         watchingSession = nil
         watcher = nil
         queue.async { self.sessions[id]?.push("desktopEnded", [:]) }
+    }
+
+    // MARK: App mode's window list
+
+    private var appWatchTimer: Timer?
+    private var appSig = ""
+
+    /// A phone opened or closed App mode's switcher: while any phone watches, look at the open windows once a
+    /// second and push "windows" when one opens, closes or is retitled. `sig`: what the phone was just sent.
+    func appWatchChanged(_ sig: String?) {       // on main
+        if let sig { appSig = sig }
+        queue.async {
+            let any = self.sessions.values.contains { $0.appWatch }
+            DispatchQueue.main.async {
+                if any && self.appWatchTimer == nil {
+                    let t = Timer(timeInterval: 1, repeats: true) { [weak self] _ in self?.pollWindows() }
+                    RunLoop.main.add(t, forMode: .common)
+                    self.appWatchTimer = t
+                } else if !any {
+                    self.appWatchTimer?.invalidate(); self.appWatchTimer = nil
+                }
+            }
+        }
+    }
+
+    private func pollWindows() {
+        let wins = AppWindows.list()
+        let sig = AppWindows.signature(wins)
+        guard sig != appSig else { return }
+        appSig = sig
+        let body = AppWindows.wire(wins)
+        queue.async { self.sessions.values.filter { $0.appWatch }.forEach { $0.push("windows", body) } }
     }
 
     /// Phones that asked for it get whatever the Mac copies, as it happens.
@@ -672,6 +716,7 @@ final class RemoteSession {
     var deviceName = "iPhone"
     var subscribed = false
     var clipSync = false
+    var appWatch = false                    // App mode's switcher is open: push "windows" when they change
     private var framesInFlight = 0
     private var sentAt: [Date] = []         // when each in-flight frame left; a slot frees itself after a second regardless
     private var needKey = false             // a video frame was dropped: everything until the next keyframe is useless

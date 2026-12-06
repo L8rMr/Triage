@@ -19,6 +19,11 @@ final class RemoteFrames: ObservableObject {
     /// What's under the computer's pointer: a page or list that scrolls, and in which app. Nil from older computers.
     @Published var scrollCtx: ScrollCtx?
     private var lastChip = (app: "", at: Date.distantPast)
+    /// App mode: the computer's open windows (front to back) and each app's icon, by process id.
+    @Published private(set) var windows: [AppWin] = []
+    @Published private(set) var appIcons: [Int: UIImage] = [:]
+    /// The window App mode shows closed on the computer.
+    @Published var appGone: Int?
     /// Fires when the decoder lost its place and needs a fresh full picture from the Mac.
     var needKeyframe: () -> Void = {}
 
@@ -145,6 +150,17 @@ final class RemoteFrames: ObservableObject {
         flash("Scrolling · \(c.app)", for: 1.1)
     }
 
+    /// A window list from the computer (the reply to appWindows, or its "windows" push).
+    func takeWindows(_ b: [String: Any]) {
+        let ws = (b["windows"] as? [[String: Any]] ?? []).compactMap(AppWin.init)
+        var icons = appIcons
+        for (k, v) in b["icons"] as? [String: String] ?? [:] {
+            if let pid = Int(k), icons[pid] == nil, let d = Data(base64Encoded: v), let img = UIImage(data: d) { icons[pid] = img }
+        }
+        if icons.count != appIcons.count { appIcons = icons }
+        if ws != windows { windows = ws }
+    }
+
     func reset() {
         image = nil; videoSize = nil; ended = false; scrollCtx = nil
         q.async { self.format = nil; self.waitingForKey = true; self.layer.sampleBufferRenderer.flush(removingDisplayedImage: true) {} }
@@ -223,6 +239,17 @@ struct RemoteScreen: View {
     @State private var shareShot: [UIImage] = []
     @State private var sharing = false
     @State private var streamLink: MacLink?          // the computer whose screen is streaming (to stop the right one)
+    // App mode: one window of the computer's, filling the phone
+    @AppStorage("remote.appFit") private var appFit = true      // "Fit app to phone": the computer sizes the window to the phone
+    @Environment(\.displayScale) private var displayScale
+    @State private var appsOK = false                 // the computer answers appWindows (older ones don't: no App mode)
+    @State private var appID: Int?                    // the window shown; nil = the whole screen
+    @State private var appRing: [Int] = []            // windows in the order the bottom bar swaps through, latest pick first
+    @State private var showSwitcher = false
+    @State private var modeBeforeApp: String?         // App mode is Finger mode; this comes back after
+    @State private var viewSize: CGSize = .zero
+    @State private var sentSize: CGSize?              // the phone size the computer last fitted the window to
+    @State private var fitTask: Task<Void, Never>?
 
     var body: some View {
         GeometryReader { proxy in
@@ -241,6 +268,8 @@ struct RemoteScreen: View {
                         screen
                         if chrome {
                             floatingBar.padding(.bottom, 12).transition(.move(edge: .bottom).combined(with: .opacity))
+                        } else if appID != nil {
+                            appEdgeBar
                         } else {
                             Button { chrome = true } label: {
                                 Capsule().fill(.white.opacity(0.35)).frame(width: 64, height: 6).padding(.horizontal, 14).frame(minHeight: 44)
@@ -258,6 +287,8 @@ struct RemoteScreen: View {
                 }
             }
             .frame(width: proxy.size.width, height: proxy.size.height)
+            .onAppear { viewSize = proxy.size }
+            .onChange(of: proxy.size) { _, s in viewSize = s }
         }
         .background(Color.black)
         .ignoresSafeArea(.container, edges: fullScreen ? .all : [])
@@ -276,8 +307,30 @@ struct RemoteScreen: View {
         .animation(.easeInOut(duration: 0.25), value: chrome)
         .sheet(isPresented: $showApps) { AppSwitcher().environmentObject(link).presentationDetents([.medium, .large]) }
         .sheet(isPresented: $sharing) { ShareSheet(items: shareShot) }
+        .sheet(isPresented: $showSwitcher) {
+            WindowSwitcher(current: appID, computer: link.macName, pick: { pickApp($0) },
+                           launch: { showSwitcher = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { showApps = true } })
+                .presentationDetents([.medium, .large])
+        }
+        // the computer's window list stays fresh while the switcher is open or an app is shown
+        .onChange(of: showSwitcher || appID != nil) { _, on in watchApps(on) }
+        .onChange(of: frames.appGone) { _, gone in
+            guard let gone else { return }
+            frames.appGone = nil
+            guard gone == appID else { return }
+            UINotificationFeedbackGenerator().notificationOccurred(.warning)
+            frames.flash("That window closed")
+            leaveApp()
+            showSwitcher = true
+        }
+        // turned the phone (or opened the Duo): the window is fitted again to the new shape
+        .onChange(of: viewSize) { _, s in if appID != nil, s != sentSize, s.width > 0 { fitSoon() } }
+        .onChange(of: appFit) { _, _ in if appID != nil { fitSoon() } }
         .task { await start() }
-        .onDisappear { stop() }
+        .onDisappear {
+            stop()
+            if let m = modeBeforeApp { mode = m; modeBeforeApp = nil }
+        }
         // Back from the background, or the link came back on a new road: the Mac's stream ended with the old
         // connection, so start a fresh one instead of showing a black screen.
         .onChange(of: scenePhase) { _, p in
@@ -288,6 +341,8 @@ struct RemoteScreen: View {
         .onChange(of: ObjectIdentifier(link)) { _, _ in Task { await start() } }
         .onChange(of: frames.ended) { _, e in if e { exit() } }
         .persistentSystemOverlays(.hidden)
+        // App mode's bottom bar swipes: the system's home swipe waits for a second swipe
+        .defersSystemGestures(on: appID != nil ? .bottom : [])
         // the iPhone keyboard was put away by hand: in full screen that means the keys are down
         .onChange(of: typing) { _, t in if !t && keyboard == "iphone" && fullScreen { barKeys = false } }
         .onChange(of: deckTab) { _, tab in
@@ -304,7 +359,7 @@ struct RemoteScreen: View {
     }
 
     /// Open Duo, a phone held sideways, or the closed phone with Full screen picked: the Mac edge to edge.
-    private var fullScreen: Bool { hsc == .regular || vsc == .compact || compactFull }
+    private var fullScreen: Bool { hsc == .regular || vsc == .compact || compactFull || appID != nil }
 
     static func fold(_ proxy: GeometryProxy) -> CGRect? {
         if #available(iOS 27.1, *) {
@@ -418,7 +473,15 @@ struct RemoteScreen: View {
                 .accessibilityLabel("Close remote")
             // more than one computer connected: flip the screen between them
             ComputerStrip(compact: true, fill: true).frame(maxWidth: .infinity)
-            if hsc != .regular && vsc != .compact {
+            if appsOK {
+                Button { showSwitcher = true } label: {
+                    Image(systemName: appID == nil ? "square.stack.3d.up" : "square.stack.3d.up.fill").font(.headline).frame(width: 44, height: 44)
+                }
+                .background(.ultraThinMaterial, in: Circle())
+                .accessibilityLabel("Open apps")
+                .accessibilityHint("Pick one app to fill the phone, or the whole screen")
+            }
+            if hsc != .regular && vsc != .compact && appID == nil {
                 Button { withAnimation(.snappy) { compactFull.toggle(); chrome = true } } label: {
                     Image(systemName: compactFull ? "rectangle.bottomhalf.inset.filled" : "arrow.up.left.and.arrow.down.right")
                         .font(.headline).frame(width: 44, height: 44)
@@ -434,6 +497,12 @@ struct RemoteScreen: View {
                         }
                     }
                 }
+                if appID != nil {
+                    Button { leaveApp() } label: { Label("All screen", systemImage: "rectangle.on.rectangle") }
+                }
+                if appsOK {
+                    Toggle(isOn: $appFit) { Label("Fit app to phone", systemImage: "iphone.gen3") }
+                }
                 Button { zoom = 1; pan = .zero } label: { Label("Reset Zoom", systemImage: "arrow.down.right.and.arrow.up.left") }
                 Button { screenshot() } label: { Label("Screenshot to iPhone", systemImage: "camera.viewfinder") }
                 Toggle(isOn: $clipAuto) { Label("Copy from \(W.mac) to iPhone automatically", systemImage: "doc.on.clipboard") }
@@ -445,6 +514,7 @@ struct RemoteScreen: View {
         .padding(.horizontal, 12)
         .padding(.top, fullScreen ? 14 : 6)
         .opacity(chrome || !fullScreen ? 1 : 0)
+        .allowsHitTesting(chrome || !fullScreen)      // hidden, it mustn't eat taps meant for the app underneath
     }
 
     /// Fully open: a slim dock you can hide by tapping the screen with three fingers… or the chevron.
@@ -475,7 +545,7 @@ struct RemoteScreen: View {
             }
             barButton("cursorarrow.click", "Click") { send([["k": "click", "b": "left", "mods": takeMods()]]) }
             barButton("cursorarrow.click.2", "Right", spoken: "Right-click") { send([["k": "click", "b": "right", "mods": takeMods()]]) }
-            barButton("square.grid.2x2", "Apps") { showApps = true }
+            barButton(appsOK ? "square.stack.3d.up" : "square.grid.2x2", "Apps") { if appsOK { showSwitcher = true } else { showApps = true } }
             PasteButton(payloadType: String.self) { s in pasteOnMac(s.first ?? "") }
                 .labelStyle(.iconOnly).buttonBorderShape(.circle).tint(.white.opacity(0.2)).controlSize(.large)
             barButton("chevron.down", "Hide", spoken: "Hide controls") { chrome = false }
@@ -562,7 +632,7 @@ struct RemoteScreen: View {
         HStack(spacing: 0) {
             HelpTip(remoteHelp)
             iconButton("bolt.fill", "Shortcuts") { showShortcuts = true }
-            iconButton("square.grid.2x2", "Apps") { showApps = true }
+            iconButton(appsOK ? "square.stack.3d.up" : "square.grid.2x2", "Apps") { if appsOK { showSwitcher = true } else { showApps = true } }
             PasteButton(payloadType: String.self) { s in pasteOnMac(s.first ?? "") }
                 .labelStyle(.iconOnly).buttonBorderShape(.capsule).controlSize(.large)
         }
@@ -717,7 +787,8 @@ struct RemoteScreen: View {
         } else if starting && frames.image == nil && frames.videoSize == nil {
             VStack(spacing: 10) {
                 ProgressView().tint(.white)
-                Text("Connecting to \(link.macName)'s screen…").font(.footnote).foregroundStyle(.white.opacity(0.8))
+                Text(appName.map { "Bringing up \($0)…" } ?? "Connecting to \(link.macName)'s screen…")
+                    .font(.footnote).foregroundStyle(.white.opacity(0.8))
             }
         } else if noInput {
             Text("Viewing only: allow Triage under Accessibility on the \(W.mac) to control it.")
@@ -756,6 +827,10 @@ struct RemoteScreen: View {
         error = nil
         starting = true
         frames.reset()
+        if streamLink !== link {          // another computer: its own windows
+            appsOK = false; appID = nil; appRing = []; sentSize = nil
+            if let m = modeBeforeApp { mode = m; modeBeforeApp = nil }
+        }
         streamLink = link
         var p = RemotePrefs.stream
         // Away from home the path is thinner and longer: a lighter stream stays smooth instead of stalling.
@@ -765,17 +840,126 @@ struct RemoteScreen: View {
         // A PC's video is slower than a Mac's: draw the pointer here, from its 60 Hz position updates, so it never lags the finger.
         if link.isPC { args["localCursor"] = true }
         if let display { args["display"] = display }
+        let app = appID, size = viewSize
+        if let app, size.width > 0 {
+            // App mode: the computer fits the window to this shape and streams it at the phone's own pixels
+            args["app"] = app; args["fit"] = appFit
+            args["viewW"] = Double(size.width); args["viewH"] = Double(size.height); args["viewScale"] = Double(displayScale)
+        }
         do {
             let d = try await link.call("screenStart", args)
+            if app != nil { sentSize = size }
             localCursor = (d["localCursor"] as? Bool) == true
             display = d["display"] as? Int
             noInput = (d["input"] as? Bool) == false
             if let ds = try? await link.call("displays") { displays = ds["displays"] as? [[String: Any]] ?? [] }
             _ = try? await link.call("clipSync", ["on": true])
+            // a computer that lists its windows gets App mode (older ones answer "Unknown request")
+            if !appsOK, let w = try? await link.call("appWindows", ["watch": showSwitcher || appID != nil]) {
+                frames.takeWindows(w)
+                appsOK = true
+            }
         } catch {
+            if app != nil {
+                // the window closed on the way: back to the whole screen, and the switcher to pick another
+                appID = nil; sentSize = nil
+                if let m = modeBeforeApp { mode = m; modeBeforeApp = nil }
+                frames.flash(error.localizedDescription)
+                starting = false
+                showSwitcher = true
+                await start()
+                return
+            }
             self.error = error.localizedDescription
         }
         starting = false
+    }
+
+    // MARK: App mode
+
+    private var appName: String? {
+        guard let appID else { return nil }
+        return frames.windows.first { $0.id == appID }?.app
+    }
+
+    /// From the switcher: a window (nil = the whole screen).
+    private func pickApp(_ w: AppWin?) {
+        guard let w else { leaveApp(); return }
+        appRing.removeAll { $0 == w.id }
+        appRing.insert(w.id, at: 0)
+        enterApp(w.id)
+    }
+
+    private func enterApp(_ id: Int) {
+        if appID == nil { modeBeforeApp = mode; mode = "touch" }      // like a touch-built app: tap where you mean
+        appID = id
+        zoom = 1; pan = .zero
+        chrome = false; barKeys = false; typing = false
+        UISelectionFeedbackGenerator().selectionChanged()
+        if let n = appName { frames.flash(n, for: 0.9) }
+        fitSoon()
+    }
+
+    private func leaveApp() {
+        guard appID != nil else { return }
+        fitTask?.cancel()
+        appID = nil; sentSize = nil
+        if let m = modeBeforeApp { mode = m; modeBeforeApp = nil }
+        zoom = 1; pan = .zero
+        chrome = true
+        Task { await start() }
+    }
+
+    /// Once the layout has settled (going full screen, turning the phone), ask the computer for the window at this size.
+    private func fitSoon() {
+        fitTask?.cancel()
+        fitTask = Task {
+            try? await Task.sleep(for: .milliseconds(350))
+            guard !Task.isCancelled, appID != nil else { return }
+            await start()
+        }
+    }
+
+    /// The bottom bar's swipe: the next (1) or previous (-1) open window, iOS-style.
+    private func swapApp(_ step: Int) {
+        let open = frames.windows.map(\.id)
+        var ring = appRing.filter { open.contains($0) }
+        ring += open.filter { !ring.contains($0) }
+        guard let cur = appID, ring.count > 1, let i = ring.firstIndex(of: cur) else {
+            UINotificationFeedbackGenerator().notificationOccurred(.warning)
+            frames.flash("No other app open")
+            return
+        }
+        appRing = ring
+        enterApp(ring[(i + step + ring.count) % ring.count])
+    }
+
+    private func watchApps(_ on: Bool) {
+        guard appsOK else { return }
+        Task { if let w = try? await link.call("appWindows", ["watch": on]) { frames.takeWindows(w) } }
+    }
+
+    /// App mode's home bar: swipe up for the open apps, sideways to swap between them, tap for the controls.
+    private var appEdgeBar: some View {
+        Capsule().fill(.white.opacity(0.6)).frame(width: 134, height: 5)
+            .shadow(color: .black.opacity(0.5), radius: 2)
+            .frame(maxWidth: .infinity).frame(height: 34)
+            .contentShape(Rectangle())
+            .padding(.bottom, 4)
+            .gesture(DragGesture(minimumDistance: 10).onEnded { v in
+                let dx = v.translation.width, dy = v.translation.height
+                if dy < -24 && abs(dy) > abs(dx) { showSwitcher = true }
+                else if abs(dx) > 40 { swapApp(dx > 0 ? 1 : -1) }
+            })
+            .onTapGesture { chrome = true }
+            .accessibilityElement()
+            .accessibilityLabel("App bar")
+            .accessibilityHint("Swipe up for open apps, sideways to swap apps, tap for controls")
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction(named: "Open apps") { showSwitcher = true }
+            .accessibilityAction(named: "Next app") { swapApp(1) }
+            .accessibilityAction(named: "Previous app") { swapApp(-1) }
+            .accessibilityAction(named: "All screen") { leaveApp() }
     }
 
     private func stop() {
@@ -870,6 +1054,125 @@ private struct Segments: View {
         .accessibilityElement(children: .contain)
         .accessibilityLabel(name)
         .animation(.snappy(duration: 0.2), value: selection)
+    }
+}
+
+// MARK: - App mode's switcher: the computer's open windows
+
+/// One open window on the computer.
+struct AppWin: Identifiable, Equatable {
+    let id: Int
+    let pid: Int
+    let app: String
+    let title: String
+    let front: Bool
+
+    init?(_ d: [String: Any]) {
+        guard let id = d["id"] as? Int else { return nil }
+        self.id = id
+        pid = d["pid"] as? Int ?? 0
+        app = String((d["app"] as? String ?? "App").prefix(60))
+        title = String((d["title"] as? String ?? "").prefix(120))
+        front = d["front"] as? Bool ?? false
+    }
+}
+
+/// Big icons for the apps (tap one for its front window), each app's windows under it, and "All screen" first.
+private struct WindowSwitcher: View {
+    @ObservedObject private var frames = RemoteFrames.shared
+    let current: Int?
+    let computer: String
+    let pick: (AppWin?) -> Void
+    let launch: () -> Void
+    @Environment(\.dismiss) private var dismiss
+
+    private struct AppGroup: Identifiable { let id: Int; let app: String; var windows: [AppWin] }
+
+    /// Apps in the computer's front-to-back order, windows grouped under them.
+    private var groups: [AppGroup] {
+        var out: [AppGroup] = []
+        for w in frames.windows {
+            if let i = out.firstIndex(where: { $0.id == w.pid }) { out[i].windows.append(w) }
+            else { out.append(AppGroup(id: w.pid, app: w.app, windows: [w])) }
+        }
+        return out
+    }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 20) {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(alignment: .top, spacing: 14) {
+                            tile(nil, label: "All screen")
+                            ForEach(groups) { g in tile(g.windows.first, label: g.app) }
+                        }
+                        .padding(.horizontal, 16).padding(.vertical, 4)
+                    }
+                    ForEach(groups) { g in
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text(g.app).font(.caption.weight(.semibold)).foregroundStyle(.secondary).padding(.horizontal, 20)
+                            ForEach(g.windows) { w in row(w) }
+                        }
+                    }
+                    if frames.windows.isEmpty {
+                        Text("No app windows are open on the \(W.mac).").font(.footnote).foregroundStyle(.secondary)
+                            .frame(maxWidth: .infinity).padding(.top, 20)
+                    }
+                }
+                .padding(.vertical, 12)
+            }
+            .navigationTitle("Open on \(computer)")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Done") { dismiss() } }
+                ToolbarItem(placement: .primaryAction) {
+                    Button { launch() } label: { Label("Open an app", systemImage: "plus.app") }
+                }
+            }
+        }
+    }
+
+    @ViewBuilder private func icon(_ pid: Int?, size: CGFloat) -> some View {
+        if let pid, let img = frames.appIcons[pid] {
+            Image(uiImage: img).resizable().interpolation(.high).frame(width: size, height: size)
+        } else {
+            Image(systemName: pid == nil ? "rectangle.on.rectangle" : "app.dashed")
+                .font(.system(size: size * 0.5, weight: .semibold))
+                .frame(width: size, height: size)
+                .background(Color.secondary.opacity(0.15), in: RoundedRectangle(cornerRadius: size * 0.22, style: .continuous))
+        }
+    }
+
+    private func tile(_ w: AppWin?, label: String) -> some View {
+        let on = w == nil ? current == nil : frames.windows.contains { $0.id == current && $0.pid == w?.pid }
+        return Button { pick(w); dismiss() } label: {
+            VStack(spacing: 6) {
+                icon(w?.pid, size: 56)
+                    .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Color.accentColor, lineWidth: on ? 3 : 0).padding(-4))
+                Text(label).font(.caption2).lineLimit(1).frame(width: 72)
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(w == nil ? "All screen, the whole \(W.mac) desktop" : label)
+        .accessibilityAddTraits(on ? .isSelected : [])
+    }
+
+    private func row(_ w: AppWin) -> some View {
+        Button { pick(w); dismiss() } label: {
+            HStack(spacing: 12) {
+                icon(w.pid, size: 28)
+                Text(w.title.isEmpty ? w.app : w.title).lineLimit(1)
+                Spacer(minLength: 0)
+                if w.id == current { Image(systemName: "checkmark").foregroundStyle(Color.accentColor) }
+            }
+            .padding(.horizontal, 14).frame(minHeight: 48)
+            .background(Color.secondary.opacity(w.id == current ? 0.18 : 0.08), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .padding(.horizontal, 16)
+        .accessibilityAddTraits(w.id == current ? .isSelected : [])
     }
 }
 

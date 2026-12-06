@@ -460,6 +460,41 @@ if (OperatingSystem.IsWindows())
     Check(low.Bitrate == 800_000 && low.Fps == 10, "a low ask is its own floor");
 }
 
+// 4d. App mode: a window fitted to the phone, captured in the phone's shape, taps landing where they should (the Mac's cases)
+{
+    void Check(bool ok, string what) { Console.WriteLine($"appfit: {what} {(ok ? "ok" : "FAIL")}"); if (!ok) failures++; }
+    bool Near(Triage.Remote.Desktop.RectD x, double X, double Y, double W, double H) => Math.Abs(x.X - X) < 0.01 && Math.Abs(x.Y - Y) < 0.01 && Math.Abs(x.W - W) < 0.01 && Math.Abs(x.H - H) < 0.01;
+    var tall = Triage.Remote.Desktop.AppFit.Size(390, 844, 1.75, 1440, 875);
+    Check(tall.h == 875 && Math.Abs(tall.w / tall.h - 390.0 / 844) < 0.01, $"portrait phone: as tall as the screen, the phone's shape ({tall})");
+    var wide = Triage.Remote.Desktop.AppFit.Size(844, 390, 1.75, 1440, 875);
+    Check(wide.w == 1440 && wide.h == 665, $"sideways phone: as wide as the screen ({wide})");
+    var roomy = Triage.Remote.Desktop.AppFit.Size(390, 844, 1.75, 3000, 2000);
+    Check(roomy == (683, 1477), $"a big screen: phone × 1.75 ({roomy})");
+    var placed = Triage.Remote.Desktop.AppFit.Place(new Triage.Remote.Desktop.RectD(100, 100, 800, 600), 404, 875, new Triage.Remote.Desktop.RectD(0, 25, 1440, 875));
+    Check(Near(placed, 298, 25, 404, 875), $"centred where it was, kept under the top edge ({placed})");
+    var display = new Triage.Remote.Desktop.RectD(0, 0, 1440, 900);
+    var grown = Triage.Remote.Desktop.AppFit.Crop(new Triage.Remote.Desktop.RectD(100, 100, 300, 300), display, 0.5);
+    Check(Near(grown, 100, 0, 300, 600), $"crop grows to the phone's shape, stays on screen ({grown})");
+    var big = Triage.Remote.Desktop.AppFit.Crop(new Triage.Remote.Desktop.RectD(200, 100, 600, 600), display, 0.5);
+    Check(Near(big, 200, 0, 600, 900), $"too big: bars, never cut ({big})");
+    Check(Near(Triage.Remote.Desktop.AppFit.Content(big, 500, 1000), 0, 125, 500, 750), "bars split evenly");
+    var mid = Triage.Remote.Desktop.AppFit.Map(0.5, 0.5, grown, 500, 1000);
+    Check(Math.Abs(mid.x - 250) < 0.01 && Math.Abs(mid.y - 300) < 0.01, "the middle of the phone is the middle of the crop");
+    var corner = Triage.Remote.Desktop.AppFit.Map(0, 0, grown, 500, 1000);
+    Check(Math.Abs(corner.x - 100) < 0.01 && Math.Abs(corner.y) < 0.01, "the corner is the corner");
+    Check(Triage.Remote.Desktop.AppFit.Map(0.5, 0.05, big, 500, 1000).y == 0, "a tap on a bar lands on the edge");
+    var there = Triage.Remote.Desktop.AppFit.Map(0.3, 0.7, big, 500, 1000);
+    var back = Triage.Remote.Desktop.AppFit.Unmap(there.x, there.y, big, 500, 1000) ?? (0, 0);
+    Check(Math.Abs(back.x - 0.3) < 0.001 && Math.Abs(back.y - 0.7) < 0.001, "pointer maps back to the same spot");
+    Check(Triage.Remote.Desktop.AppFit.Unmap(50, 50, big, 500, 1000) == null, "a pointer outside the window isn't drawn");
+    var px = Triage.Remote.Desktop.AppFit.Output(390, 844, 3, 2200);
+    Check(px == (1016, 2200), $"picture: the phone's pixels, long side capped, even ({px})");
+    // the real window list, so a wrong P/Invoke fails here and not on Alen's PC
+    var wins = Triage.Remote.Desktop.AppWindows.List();
+    var wire = Triage.Remote.Desktop.AppWindows.Wire(wins);
+    Console.WriteLine($"appfit: {wins.Count} open windows ({string.Join(", ", wins.Take(5).Select(w => w.App))}), {((D)wire["icons"]!).Count} icons");
+}
+
 // 5. the updater refuses anything it can't vouch for
 {
     var good = "{\"version\":\"1.2.0\",\"sha\":\"abc1234def\",\"url\":\"https://github.com/L8rMr/Triage/releases/download/v1.2.0/TriageSetup.exe\",\"sha256\":\"" + new string('a', 64) + "\"}";

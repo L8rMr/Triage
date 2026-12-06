@@ -493,6 +493,7 @@ public sealed class RemoteServer
             screen.FrameDropped();
             if (frame[0] == 0x56) screen.RequestKeyframe();
         };
+        screen.OnAppGone = wid => { if (sessions.TryGetValue(id, out var gs)) gs.Push("appGone", new D { ["id"] = wid }); };
         pointerTimer?.Dispose();
         scrollContext.Reset();
         pointerTimer = new Timer(_ => FollowPointer(id), null, 0, 15);       // ~60 Hz: the phone draws the pointer from these
@@ -513,6 +514,12 @@ public sealed class RemoteServer
         });
         if (p == lastPointer) return;
         lastPointer = p;
+        if (Desktop.Screen.Shared.App is { } a)          // App mode: on the window's picture
+        {
+            if (Desktop.AppFit.Unmap(p.x, p.y, a.Crop, a.OutW, a.OutH) is { } n && sessions.TryGetValue(id, out var cs2))
+                cs2.Push("cursor", new D { ["x"] = n.x, ["y"] = n.y });
+            return;
+        }
         var d = Desktop.Screen.Shared.Bounds;
         if (d.W <= 0 || p.x < d.X || p.y < d.Y || p.x >= d.X + d.W || p.y >= d.Y + d.H) return;
         if (sessions.TryGetValue(id, out var s))
@@ -521,8 +528,10 @@ public sealed class RemoteServer
 
     public void StopWatching(Session s)
     {
+        if (s.AppWatch) { s.AppWatch = false; AppWatchChanged(null); }
         if (watchingSession != s.Id) return;
         pointerTimer?.Dispose(); pointerTimer = null;
+        Desktop.AppWindows.Restore();
         Desktop.Screen.Shared.OnFrame = null;
         Desktop.Screen.Shared.Stop();
         Platform.HoldDisplay(false);
@@ -537,6 +546,7 @@ public sealed class RemoteServer
     {
         if (watchingSession is not Guid id) return;
         pointerTimer?.Dispose(); pointerTimer = null;
+        Desktop.AppWindows.Restore();
         Desktop.Screen.Shared.OnFrame = null;
         Desktop.Screen.Shared.Stop();
         Platform.HoldDisplay(false);
@@ -545,6 +555,38 @@ public sealed class RemoteServer
         Watcher = null;
         if (sessions.TryGetValue(id, out var s)) s.Push("desktopEnded", new D());
         Changed?.Invoke();
+    }
+
+    // MARK: App mode's window list
+
+    Timer? appTimer;
+    string appSig = "";
+    readonly object appGate = new();
+
+    /// A phone opened or closed App mode's switcher: while any phone watches, look at the open windows once a
+    /// second and push "windows" when one opens, closes or is retitled. `sig`: what the phone was just sent.
+    public void AppWatchChanged(string? sig)
+    {
+        lock (appGate)
+        {
+            if (sig != null) appSig = sig;
+            var any = sessions.Values.Any(x => x.AppWatch);
+            if (any && appTimer == null) appTimer = new Timer(_ => PollWindows(), null, 1000, 1000);
+            else if (!any) { appTimer?.Dispose(); appTimer = null; }
+        }
+    }
+
+    void PollWindows()
+    {
+        try
+        {
+            var wins = Desktop.AppWindows.List();
+            var sig = Desktop.AppWindows.Signature(wins);
+            lock (appGate) { if (sig == appSig) return; appSig = sig; }
+            var body = Desktop.AppWindows.Wire(wins);
+            foreach (var s in sessions.Values.Where(x => x.AppWatch)) s.Push("windows", body);
+        }
+        catch { }
     }
 
     // MARK: Clipboard sync

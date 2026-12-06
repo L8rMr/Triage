@@ -35,6 +35,16 @@ final class ScreenShare: NSObject, SCStreamOutput, SCStreamDelegate {
     private var askedQuality: CGFloat = 0.55
     private var config: SCStreamConfiguration?
     private var rateTimer: DispatchSourceTimer?
+    /// App mode: the window shown, the part of the screen captured around it (global points) and the picture's size.
+    /// Read from the input queue too, so behind a lock.
+    struct AppView: Equatable { let id: CGWindowID; var crop: CGRect; let out: CGSize }
+    private let appLock = NSLock()
+    private var _app: AppView?
+    var app: AppView? { appLock.lock(); defer { appLock.unlock() }; return _app }
+    private func setApp(_ a: AppView?) { appLock.lock(); _app = a; appLock.unlock() }
+    /// The App mode window closed.
+    var onAppGone: ((CGWindowID) -> Void)?
+    private var appTimer: Timer?             // main thread
 
     static var displays: [[String: Any]] {
         NSScreen.screens.compactMap { s in
@@ -45,7 +55,9 @@ final class ScreenShare: NSObject, SCStreamOutput, SCStreamDelegate {
         }
     }
 
-    func start(display: CGDirectDisplayID?, fps: Int, maxWidth: Int, quality: CGFloat, codec: String = "jpeg", bitrate: Int = 6_000_000) async throws {
+    /// `app`: App mode, just this window (its frame now) in a picture of `out` pixels, the phone's own size.
+    func start(display: CGDirectDisplayID?, fps: Int, maxWidth: Int, quality: CGFloat, codec: String = "jpeg", bitrate: Int = 6_000_000,
+               app: (id: CGWindowID, frame: CGRect, out: CGSize)? = nil) async throws {
         guard CGPreflightScreenCaptureAccess() else {
             _ = CGRequestScreenCaptureAccess()
             throw RemoteError(message: "Allow Triage under Screen Recording on the Mac (System Settings › Privacy & Security), then try again.")
@@ -71,6 +83,17 @@ final class ScreenShare: NSObject, SCStreamOutput, SCStreamDelegate {
         cfg.pixelFormat = codec == "jpeg" ? kCVPixelFormatType_32BGRA : kCVPixelFormatType_420YpCbCr8BiPlanarFullRange
         cfg.colorSpaceName = CGColorSpace.sRGB
         cfg.capturesAudio = false
+        var view: AppView?
+        if let app {
+            // just the window, grown to the phone's shape, at the phone's resolution: it fills the phone edge to edge
+            let db = CGDisplayBounds(d.displayID)
+            let crop = AppFit.crop(app.frame, display: db, aspect: app.out.width / max(app.out.height, 1))
+            cfg.width = Int(app.out.width); cfg.height = Int(app.out.height)
+            cfg.sourceRect = crop.offsetBy(dx: -db.minX, dy: -db.minY)
+            cfg.preservesAspectRatio = true
+            view = AppView(id: app.id, crop: crop, out: app.out)
+        }
+        setApp(view)
         // Hardware video: the Mac's media engine compresses each change into a few KB, instead of a whole JPEG.
         q.sync {
             encoder = nil; lastPB = nil
@@ -92,12 +115,40 @@ final class ScreenShare: NSObject, SCStreamOutput, SCStreamDelegate {
         try await s.startCapture()
         stream = s
         running = true
+        if view != nil {
+            DispatchQueue.main.async {
+                self.appTimer?.invalidate()
+                let t = Timer(timeInterval: 0.25, repeats: true) { [weak self] _ in self?.trackApp() }
+                RunLoop.main.add(t, forMode: .common)
+                self.appTimer = t
+            }
+        }
         q.sync {
             let t = DispatchSource.makeTimerSource(queue: q)
             t.schedule(deadline: .now() + 1, repeating: 1)
             t.setEventHandler { [weak self] in self?.followLink() }
             t.resume()
             rateTimer = t
+        }
+    }
+
+    /// App mode, 4 times a second (main): follow the window as it moves or resizes; say so when it closes.
+    private func trackApp() {
+        guard let a = app else { appTimer?.invalidate(); appTimer = nil; return }
+        guard let w = AppWindows.find(a.id) else {
+            appTimer?.invalidate(); appTimer = nil
+            setApp(nil)
+            onAppGone?(a.id)
+            return
+        }
+        let db = CGDisplayBounds(displayID)
+        let crop = AppFit.crop(w.bounds, display: db, aspect: a.out.width / max(a.out.height, 1))
+        guard crop != a.crop else { return }
+        setApp(AppView(id: a.id, crop: crop, out: a.out))
+        q.async {
+            guard let c = self.config, let s = self.stream else { return }
+            c.sourceRect = crop.offsetBy(dx: -db.minX, dy: -db.minY)
+            s.updateConfiguration(c) { _ in }
         }
     }
 
@@ -136,6 +187,8 @@ final class ScreenShare: NSObject, SCStreamOutput, SCStreamDelegate {
     }
 
     private func stopAsync() async {
+        setApp(nil)
+        DispatchQueue.main.async { self.appTimer?.invalidate(); self.appTimer = nil }
         q.sync { encoder?.invalidate(); encoder = nil; lastPB = nil; rateTimer?.cancel(); rateTimer = nil; config = nil }
         guard let s = stream else { return }
         stream = nil
@@ -354,8 +407,9 @@ enum RemoteInput {
     private static func one(_ e: [String: Any]) {
         let k = e["k"] as? String ?? ""
         switch k {
-        case "move":       // absolute, 0…1 across the shown display
+        case "move":       // absolute, 0…1 across the shown display (App mode: across the window)
             let x = e["x"] as? Double ?? 0, y = e["y"] as? Double ?? 0
+            if let a = ScreenShare.shared.app { moveTo(AppFit.map(CGPoint(x: x, y: y), crop: a.crop, out: a.out)); return }
             let d = display
             moveTo(CGPoint(x: d.minX + d.width * x, y: d.minY + d.height * y))
         case "moveBy":     // relative, in points (trackpad)
@@ -489,7 +543,7 @@ enum RemoteInput {
 
 extension RemoteAPI {
     static let desktopOps: Set<String> = ["screenStart", "screenStop", "keyframe", "displays", "screenshot", "runningApps", "activate",
-                                          "launchables", "launch", "clipSync", "pasteOnMac"]
+                                          "launchables", "launch", "clipSync", "pasteOnMac", "appWindows"]
 
     static func desktop(_ op: String, _ a: [String: Any], _ s: RemoteSession, _ done: @escaping Done) -> Bool {
         guard desktopOps.contains(op) else { return false }
@@ -505,21 +559,45 @@ extension RemoteAPI {
                 return true
             }
             if !RemoteInput.trusted { RemoteInput.askForAccess() }
-            let id = (a["display"] as? Int).map { CGDirectDisplayID($0) }
+            var id = (a["display"] as? Int).map { CGDirectDisplayID($0) }
+            // App mode: one window, brought forward (and fitted to the phone), streamed at the phone's size
+            var app: (id: CGWindowID, frame: CGRect, out: CGSize)?
+            var fitted = false
+            if let wid = (a["app"] as? Int).map({ CGWindowID(truncatingIfNeeded: $0) }) {
+                let view = CGSize(width: a["viewW"] as? Double ?? 390, height: a["viewH"] as? Double ?? 844)
+                guard let f = AppFocus.shared.focus(wid, view: view, fit: a["fit"] as? Bool ?? true) else {
+                    done(.failure(RemoteError(message: "That window closed"))); return true
+                }
+                fitted = f.fitted
+                id = AppFocus.display(for: f.frame) ?? id
+                app = (wid, f.frame, AppFit.output(view: view, scale: CGFloat(a["viewScale"] as? Double ?? 3), maxLong: a["maxWidth"] as? Int ?? 1600))
+            } else {
+                AppFocus.shared.restore()
+            }
+            let shown = id, app0 = app, fitted0 = fitted       // the Task gets constants
             Task {
+                let id = shown, app = app0, fitted = fitted0
                 do {
                     try await ScreenShare.shared.start(display: id, fps: a["fps"] as? Int ?? 30, maxWidth: a["maxWidth"] as? Int ?? 1600,
                                                        quality: CGFloat(a["quality"] as? Double ?? 0.55),
-                                                       codec: a["codec"] as? String ?? "jpeg", bitrate: a["bitrate"] as? Int ?? 6_000_000)
+                                                       codec: a["codec"] as? String ?? "jpeg", bitrate: a["bitrate"] as? Int ?? 6_000_000,
+                                                       app: app)
                     RemoteServer.shared.startWatching(s)
-                    RemoteInput.bringPointerHome()
+                    if app == nil { RemoteInput.bringPointerHome() }
                     let b = CGDisplayBounds(ScreenShare.shared.displayID)
-                    done(.success(["display": Int(ScreenShare.shared.displayID), "w": b.width, "h": b.height, "codec": ScreenShare.shared.codecName,
-                                   "input": RemoteInput.trusted]))
+                    var reply: [String: Any] = ["display": Int(ScreenShare.shared.displayID), "w": b.width, "h": b.height,
+                                                "codec": ScreenShare.shared.codecName, "input": RemoteInput.trusted]
+                    if let app { reply["app"] = Int(app.id); reply["fitted"] = fitted }
+                    done(.success(reply))
                 } catch {
                     done(.failure((error as? RemoteError) ?? RemoteError(message: error.localizedDescription)))
                 }
             }
+        case "appWindows":     // App mode's switcher; "watch" pushes "windows" when one opens or closes
+            s.appWatch = (a["watch"] as? Bool) ?? false
+            let wins = AppWindows.list()
+            RemoteServer.shared.appWatchChanged(AppWindows.signature(wins))
+            done(.success(AppWindows.wire(wins)))
         case "keyframe":
             ScreenShare.shared.requestKeyframe()
             done(.success([:]))
