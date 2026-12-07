@@ -32,9 +32,9 @@ import kotlinx.serialization.builtins.ListSerializer
 // encrypted link from any connected computer (LinkEvent.Alert; MacLink already sends the "alertSeen" receipt) and
 // becomes a notification on the channel for its kind. Tapping it opens that computer's screen.
 //
-// With Triage closed the iPhone gets alerts through iCloud push. Android has no iCloud and no APNs, and the computers
-// don't keep alerts for phones that aren't connected, so here a closed app only sees alerts that land while a
-// background check has the link up (CheckWorker, every 15 minutes on Wi-Fi). ARCHITECTURE.md and the PR spell it out.
+// With Triage closed the iPhone gets alerts through iCloud push. Here a computer that finds no phone on the link seals
+// the alert for this phone and sends it through the Triage relay as a Firebase push (core/push/Push.kt), and keeps it
+// to hand over on the next connection too. The background check (CheckWorker) stays as the fallback.
 
 object AlertCenter {
     const val EXTRA_COMPUTER = "triage.alert.computer"
@@ -123,6 +123,10 @@ object AlertCenter {
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 
     // MARK: Arriving
+
+    /** An alert that came another way than the link (a push through the relay): same history, same notification. */
+    @Synchronized
+    fun receive(body: kotlinx.serialization.json.JsonObject, from: String) = arrived(LinkEvent.Alert(body, from))
 
     private fun arrived(e: LinkEvent.Alert) {
         val a = ReceivedAlert.from(e.body, e.from)

@@ -16,6 +16,11 @@ val buildTime: Long = System.currentTimeMillis() / 1000
 
 val releaseKeystore = System.getenv("ANDROID_KEYSTORE_PATH")?.takeIf { it.isNotBlank() && file(it).exists() }
 
+// Firebase (push for AI alerts) without a google-services.json in the repo: the app's Firebase settings come from Gradle
+// properties (-PFIREBASE_APP_ID=…, or ~/.gradle/gradle.properties) or the environment (CI secrets). Empty: push stays off.
+fun setting(name: String, default: String = ""): String =
+    (findProperty(name) as String?)?.takeIf { it.isNotBlank() } ?: System.getenv(name)?.takeIf { it.isNotBlank() } ?: default
+
 android {
     namespace = "com.alenlvovich.triage"
     compileSdk = 35
@@ -34,6 +39,9 @@ android {
         buildConfigField("boolean", "UPDATE_CHECK", if (System.getenv("TRIAGE_PLAY_BUILD") == "1") "false" else "true")
         // Sideloaded APKs sell Pro like the iPhone does (Paddle checkout on the website); a Play build doesn't
         buildConfigField("boolean", "PURCHASE_UI", if (System.getenv("TRIAGE_PLAY_BUILD") == "1") "false" else "true")
+        // The Triage relay (Tools/license/worker/src/relay.js) and the Firebase app it pushes to
+        buildConfigField("String", "RELAY_URL", "\"${setting("TRIAGE_RELAY_URL", "https://triage.alenlvovich.com/api/relay")}\"")
+        for (k in listOf("FIREBASE_APP_ID", "FIREBASE_API_KEY", "FIREBASE_PROJECT_ID", "FIREBASE_SENDER_ID")) buildConfigField("String", k, "\"${setting(k)}\"")
     }
 
     // Release builds are signed only with the private key from repo secrets (ANDROID_KEYSTORE_PATH and friends).
@@ -58,17 +66,24 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+        // the QUIC library uses newer Java collection APIs: older Androids get them from the desugaring library
+        isCoreLibraryDesugaringEnabled = true
     }
     kotlinOptions { jvmTarget = "17" }
     buildFeatures { compose = true; buildConfig = true }
     packaging {
-        resources { excludes += setOf("META-INF/versions/9/OSGI-INF/MANIFEST.MF", "META-INF/{AL2.0,LGPL2.1}", "META-INF/DEPENDENCIES") }
+        resources {
+            excludes += setOf("META-INF/versions/9/OSGI-INF/MANIFEST.MF", "META-INF/{AL2.0,LGPL2.1}", "META-INF/DEPENDENCIES",
+                "module-info.class", "META-INF/versions/*/module-info.class", "META-INF/LICENSE*", "META-INF/NOTICE*")
+        }
     }
     lint {
         abortOnError = true
         checkReleaseBuilds = false
         // version nags need the network and say nothing about this app
-        disable += setOf("GradleDependency", "NewerVersionAvailable", "AndroidGradlePluginVersion", "ObsoleteLintCustomCheck")
+        disable += setOf("GradleDependency", "NewerVersionAvailable", "AndroidGradlePluginVersion", "ObsoleteLintCustomCheck",
+            // the QUIC library (kwik) references javax.naming for certificate host names, which Triage never checks
+            "InvalidPackage")
     }
     testOptions { unitTests.isReturnDefaultValues = true }
 }
@@ -118,6 +133,12 @@ dependencies {
     implementation("androidx.window:window:1.3.0")
     // Buying Pro on sideloaded builds: the website's checkout in a Custom Tab
     implementation("androidx.browser:browser:1.8.0")
+
+    // the QUIC door (the iPhone's first way in from away): pure-Java QUIC + TLS 1.3, no platform QUIC on Android
+    implementation("tech.kwik:kwik:0.12.5")
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.3")
+    // pushes from the Triage relay (AI alerts with the app closed); set up from build settings, see FIREBASE_* above
+    implementation("com.google.firebase:firebase-messaging:24.1.0")
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.9.0")

@@ -205,6 +205,7 @@ private fun MacList(link: MacLink, lan: List<Found>, away: List<Card>, onWiFi: B
                 Text("Your computer shows its address in Triage › Settings › iPhone.", style = MaterialTheme.typography.labelSmall, color = p.secondary)
             }
         }
+        PairAnywhere(link)
         if (notes.isNotEmpty()) DetailsCard(link, null)
     }
 }
@@ -320,8 +321,8 @@ private fun Connecting(link: MacLink, target: String) {
         }
         if (details) {
             val t = ((now - started) / 1000).toInt().coerceAtLeast(0)
-            val left = (MacLink.GIVE_UP_SECONDS - t).coerceAtLeast(0)
-            LinearProgressIndicator(progress = { (t.toFloat() / MacLink.GIVE_UP_SECONDS).coerceAtMost(1f) }, Modifier.width(240.dp), color = p.accent)
+            val left = (link.giveUpSeconds - t).coerceAtLeast(0)
+            LinearProgressIndicator(progress = { (t.toFloat() / link.giveUpSeconds).coerceAtMost(1f) }, Modifier.width(240.dp), color = p.accent)
             Text("$t s · gives up in $left s", style = MaterialTheme.typography.labelSmall, color = p.secondary)
         }
         DetailsCard(link, null, details) { details = it; Core.prefs.putBool("connect.details", it) }

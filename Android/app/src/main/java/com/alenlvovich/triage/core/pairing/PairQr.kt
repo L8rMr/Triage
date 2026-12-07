@@ -14,7 +14,7 @@ object PairQr {
         data class Refused(val why: String) : Result
     }
 
-    fun looksLikePairing(s: String) = s.startsWith("triage://pair")
+    fun looksLikePairing(s: String) = s.startsWith("triage://pair") || s.startsWith("triage://invite")
 
     fun items(qr: String): Map<String, String> {
         val query = runCatching { URI(qr).rawQuery }.getOrNull() ?: qr.substringAfter('?', "")

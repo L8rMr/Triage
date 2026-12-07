@@ -94,10 +94,10 @@ object LinkCrypto {
         return ByteArray(length).also { g.generateBytes(it, 0, length) }
     }
 
-    /** ChaChaPoly.seal(…).combined: nonce || ciphertext || tag. */
-    fun seal(key: ByteArray, plain: ByteArray, nonce: ByteArray = ByteArray(12).also { random.nextBytes(it) }): ByteArray {
+    /** ChaChaPoly.seal(…).combined: nonce || ciphertext || tag. [aad] is CryptoKit's `authenticating:`. */
+    fun seal(key: ByteArray, plain: ByteArray, nonce: ByteArray = ByteArray(12).also { random.nextBytes(it) }, aad: ByteArray? = null): ByteArray {
         val c = ChaCha20Poly1305()
-        c.init(true, AEADParameters(KeyParameter(key), 128, nonce))
+        c.init(true, AEADParameters(KeyParameter(key), 128, nonce, aad))
         val out = ByteArray(c.getOutputSize(plain.size))
         val n = c.processBytes(plain, 0, plain.size, out, 0)
         c.doFinal(out, n)
@@ -105,11 +105,11 @@ object LinkCrypto {
     }
 
     /** Opens a combined box; null when it isn't one (wrong key, plain JSON, tampered). */
-    fun open(key: ByteArray, combined: ByteArray): ByteArray? {
+    fun open(key: ByteArray, combined: ByteArray, aad: ByteArray? = null): ByteArray? {
         if (combined.size < 12 + 16) return null
         return try {
             val c = ChaCha20Poly1305()
-            c.init(false, AEADParameters(KeyParameter(key), 128, combined.copyOfRange(0, 12)))
+            c.init(false, AEADParameters(KeyParameter(key), 128, combined.copyOfRange(0, 12), aad))
             val out = ByteArray(c.getOutputSize(combined.size - 12))
             val n = c.processBytes(combined, 12, combined.size - 12, out, 0)
             c.doFinal(out, n)

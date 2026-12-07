@@ -16,6 +16,20 @@ class NetWatch(context: Context) : NetState {
     val state: StateFlow<Pair<Boolean, Boolean>> = _state
     override val onWiFi get() = _state.value.first
     override val vpn get() = _state.value.second
+
+    /**
+     * The real network under a VPN (Wi-Fi first, else cellular): internet ways in can go out on it directly, as the
+     * iPhone's "around the VPN" routes do. Android allows it unless the VPN's owner made it mandatory.
+     */
+    @Suppress("DEPRECATION")   // allNetworks: the only way to list every network, VPN or not, before API 31
+    override val physical: Network?
+        get() {
+            val nets = cm.allNetworks.mapNotNull { n -> cm.getNetworkCapabilities(n)?.let { n to it } }
+                .filter { (_, c) -> !c.hasTransport(NetworkCapabilities.TRANSPORT_VPN) && c.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) }
+            return nets.firstOrNull { (_, c) -> c.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) || c.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) }?.first
+                ?: nets.firstOrNull { (_, c) -> c.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) }?.first
+                ?: nets.firstOrNull()?.first
+        }
     var changed: (() -> Unit)? = null
 
     private fun read(c: NetworkCapabilities?): Pair<Boolean, Boolean> {

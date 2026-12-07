@@ -156,7 +156,7 @@ final class License: ObservableObject {
 
     /// What a free computer still answers: vitals and the widget, looking around its files, quitting an app.
     static let freeOps: Set<String> = ["vitals", "info", "apps", "list", "search", "renameDevice", "glance", "space", "thumb",
-                                       "favorites", "setTheme", "alertSeen", "license", "keepAwake", "quitApp", "displays", "screenStop"]
+                                       "favorites", "setTheme", "alertSeen", "pushRegister", "license", "keepAwake", "quitApp", "displays", "screenStop"]
 
     /// nil when the phone may do this; otherwise the line it shows (it opens its locked card on "Part of Triage Pro").
     static func refusal(_ op: String, _ a: [String: Any] = [:]) -> String? {

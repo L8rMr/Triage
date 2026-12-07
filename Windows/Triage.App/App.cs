@@ -438,7 +438,7 @@ public sealed class PairingWindow : Window
     }
 
     /// Black-on-white QR, one pixel per module (shown without smoothing).
-    static BitmapSource? Qr(string text)
+    internal static BitmapSource? Qr(string text)
     {
         try
         {
@@ -454,6 +454,35 @@ public sealed class PairingWindow : Window
             return bmp;
         }
         catch { return null; }
+    }
+}
+
+/// Pair from anywhere: a one-time code (and QR) a phone without iCloud types or scans away from home. 10 minutes.
+public sealed class InviteWindow : Window
+{
+    public InviteWindow(string code, string qrText)
+    {
+        Title = "Pair a phone from anywhere";
+        Width = 380; SizeToContent = SizeToContent.Height;
+        WindowStartupLocation = WindowStartupLocation.CenterScreen;
+        Topmost = true; ResizeMode = ResizeMode.NoResize;
+        Background = Look.Bg;
+        var kids = new System.Collections.Generic.List<UIElement> { Ui.T("Pair a phone from anywhere", 17, FontWeights.Bold).Also(t => t.HorizontalAlignment = HorizontalAlignment.Center) };
+        if (PairingWindow.Qr(qrText) is BitmapSource qr)
+        {
+            var img = new System.Windows.Controls.Image { Source = qr, Width = 176, Height = 176 };
+            RenderOptions.SetBitmapScalingMode(img, BitmapScalingMode.NearestNeighbor);
+            kids.Add(new System.Windows.Controls.Border
+            {
+                Background = Brushes.White, Padding = new Thickness(10), CornerRadius = new CornerRadius(12),
+                HorizontalAlignment = HorizontalAlignment.Center, Child = img,
+            });
+        }
+        kids.Add(Ui.T(code, 24, FontWeights.Bold, Look.Accent, mono: true).Also(t => t.HorizontalAlignment = HorizontalAlignment.Center));
+        kids.Add(Ui.T("In Triage on the phone: Away from your computer? Pair with its code. Scan this or type the code. It works once, for the next 10 minutes, and only travels sealed: the relay can't read it.",
+            12, color: Look.Secondary, wrap: true).Also(t => t.TextAlignment = TextAlignment.Center));
+        kids.Add(Ui.Btn("Done", Close).Also(b => b.HorizontalAlignment = HorizontalAlignment.Center));
+        Content = new System.Windows.Controls.Border { Padding = new Thickness(26), Child = Ui.V(12, kids.ToArray()) };
     }
 }
 

@@ -31,7 +31,7 @@ public static partial class RemoteApi
     /// `renameDevice` is the phone naming itself; `rename` (with a path) renames a file and needs Full control.
     public static string[] AllOps => allOps ??= new[]
     {
-        "vitals", "info", "apps", "list", "search", "renameDevice", "glance", "space", "thumb", "fetch", "favorites", "setTheme", "aiAlerts", "alertSeen",
+        "vitals", "info", "apps", "list", "search", "renameDevice", "glance", "space", "thumb", "fetch", "favorites", "setTheme", "aiAlerts", "alertSeen", "pushRegister",
         "license",   // a key from the phone only ever unlocks Pro: allowed with View only too
     }.Concat(ToolReadOps).ToArray();
 
