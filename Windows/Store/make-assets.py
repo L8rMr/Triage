@@ -14,6 +14,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 SRC = os.path.join(ROOT, "Resources", "AppIcon-1024.png")
 BG = (12, 15, 52, 255)          # the icon's own navy edge: wide tiles and the splash screen sit on it
 SCALES = (100, 125, 150, 200, 400)
+LIMIT = 200 * 1024
 
 icon = Image.open(SRC).convert("RGBA")
 
@@ -48,7 +49,13 @@ def main(out):
     os.makedirs(d, exist_ok=True)
 
     def save(img, name):
-        img.save(os.path.join(d, name), optimize=True)
+        path = os.path.join(d, name)
+        img.save(path, optimize=True)
+        # the Store's certification kit refuses any image of 200 KB or more: big ones go to a 256-color palette
+        if os.path.getsize(path) >= LIMIT:
+            img.quantize(colors=256, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.FLOYDSTEINBERG).save(path, optimize=True)
+        if os.path.getsize(path) >= LIMIT:
+            raise SystemExit(f"{name} is still {os.path.getsize(path)} bytes")
 
     for sc in SCALES:
         f = sc / 100

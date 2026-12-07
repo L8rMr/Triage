@@ -99,7 +99,8 @@ jobs:
             $res = $t.RESULT.'#cdata-section'; if (-not $res) { $res = $t.RESULT.InnerText }
             if ($res -ne 'PASS') { Write-Host "$res : $($t.NAME) — $(($t.MESSAGES.MESSAGE | ForEach-Object { $_.TEXT }) -join ' | ')" }
           }
-          if ($overall -eq 'FAIL') { Write-Host "::warning::App Certification Kit: FAIL (see the wack-report artifact)" }
+          # "Blocked executables" always lists CreateProcess/ShellExecute for full-trust apps: informational, the overall result stays PASS
+          if ($overall -ne 'PASS') { Write-Host "::error::App Certification Kit: $overall (see the wack-report artifact)"; exit 1 }
       - uses: actions/upload-artifact@v4
         if: always()
         with:
