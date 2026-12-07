@@ -3,7 +3,7 @@
    buttons say "Available December 15"; /get/ (the one link the apps' QR codes and the beta email use) always works,
    so testers can install from these links today. An empty string means "not live yet". */
 const LAUNCHED = false;            // true on launch day: the homepage's download buttons link straight to the files below
-const MAC_DMG_URL = 'https://github.com/L8rMr/Triage/releases/download/v0.9.6/Triage-0.9.6.dmg';   // the signed, notarized .dmg (each release replaces it)
+const MAC_DMG_URL = 'https://github.com/L8rMr/Triage/releases/download/v0.9.7/Triage-0.9.7.dmg';   // the signed, notarized .dmg (each release replaces it)
 const WIN_STORE_URL = 'https://apps.microsoft.com/detail/9PH23BJ2138M';   // Triage in the Microsoft Store (what Windows gets first)
 const WIN_SETUP_URL = '';          // the signed Windows installer (.exe): offered under the Store button, and used if WIN_STORE_URL is empty
 const TESTFLIGHT_URL = 'https://testflight.apple.com/join/ARta6Fa5';         // the public TestFlight link (https://testflight.apple.com/join/…): iPhones go here until APP_STORE_URL is set
