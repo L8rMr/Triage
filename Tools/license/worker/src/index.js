@@ -3,16 +3,20 @@
 //   POST /api/license/paddle     Paddle Billing webhook (transaction.completed) → key → email
 //   POST /api/license/appstore   {"jws": "<StoreKit 2 signed transaction>"} → {"key": "TRIAGE-…", "link": "https://…/activate#TRIAGE-…"}
 //   GET  /api/license/founders   {"cap": 1000, "sold": n, "left": m}: the site's Founder's Lifetime counter (CORS)
+//   /api/relay/*                 phones without iCloud (Android): blind mailbox + push, all end-to-end encrypted (relay.js)
 //
 // Secrets (wrangler secret put …): LICENSE_PRIVATE_KEY, PADDLE_WEBHOOK_SECRET, PADDLE_API_KEY, EMAIL_API_KEY,
-// APPSTORE_ISSUER_ID, APPSTORE_KEY_ID, APPSTORE_PRIVATE_KEY. See ../README.md.
+// APPSTORE_ISSUER_ID, APPSTORE_KEY_ID, APPSTORE_PRIVATE_KEY, and for the relay's pushes FCM_SERVICE_ACCOUNT_JSON
+// (+ optional FCM_PROJECT_ID). See ../README.md.
 import { importPrivate, sign, idHash, parse, describe, activateURL } from "./license.js";
 import { verifyAppleJWS } from "./appstore.js";
+import { relay } from "./relay.js";
 
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     try {
+      if (url.pathname.startsWith("/api/relay/")) return await relay(request, env, url);
       if (request.method === "POST" && url.pathname.endsWith("/paddle")) return await paddle(request, env);
       if (request.method === "POST" && url.pathname.endsWith("/appstore")) return await appStore(request, env);
       if (url.pathname.endsWith("/founders")) return await founders(request, env);
