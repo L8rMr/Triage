@@ -39,7 +39,7 @@ Ed25519 signature of them:
 | byte | meaning |
 |---|---|
 | 0 | format version, 1 |
-| 1 | plan: 1 Pro, 2 Family, 3 Pro bought on the iPhone, 4 test (sandbox, 14 days), 5 Founder's Lifetime |
+| 1 | plan: 1 Pro, 2 Family, 3 Pro bought on the iPhone, 4 test (sandbox, 14 days), 5 Founder's Lifetime, 6 beta (format version 2 only) |
 | 2 | computers |
 | 3 | people |
 | 4–5 | issued, days since 2024-01-01 UTC (big-endian) |
@@ -47,6 +47,12 @@ Ed25519 signature of them:
 | 8–15 | first 8 bytes of SHA-256 of `triage-license-v1:` + the lowercased email (or `appstore:` + the original transaction id). For Founder's Lifetime, bytes 14–15 are the founder number instead |
 
 Older app builds read a lifetime key as Pro with updates until the year 2203, so it works there too.
+
+**Beta keys** (plan 6) are format **version 2**: byte 0 is 2, and bytes 6–7 are the day the beta ends (default
+2027-03-31). Pro's seats until then, whatever the build; after it the apps go free and show "Beta ended — thanks!" with
+a link to `triage.fyi/beta/thanks/` (40% off Founder's Lifetime, Paddle code `BETA40`). Builds from before betas only take
+version 1, so they refuse a beta key whole instead of reading plan 6 as Pro. Every verifier now refuses a plan byte it
+doesn't know, and a plan in the wrong version.
 
 `worker/src/license.js` is the reference; `Sources/Triage/LicenseKey.swift` and `Windows/Triage.Core/Core/License.cs` read
 the same bytes. Input is forgiving: any case, with or without dashes, spaces or the prefix, and `0/1/8` for `O/I/B`.
@@ -123,6 +129,20 @@ The phone can't sign keys, and the computers shouldn't need to parse Apple's cer
 The other way round needs no server: a computer that's Pro (licensed or in its trial) says `"pro": true` in its hello
 and vitals, and the phone unlocks its Pro screens. A computer that doesn't send the field (pre-licensing) counts as
 not Pro on the phone.
+
+## Beta testers
+
+- **The sign-up page** (`triage.fyi/beta`) posts to `POST /api/beta` on the Worker, which emails one beta key per address.
+  Off until you set `BETA_OPEN = "true"` in wrangler.toml; it also needs the `BETA` KV namespace
+  (`npx wrangler kv namespace create BETA`, paste the id). `BETA_CAP` (default 500) caps keys handed out; `BETA_ENDS` sets
+  the end date for new keys. 5 sign-ups an hour per IP (or the optional `BETA_LIMIT` rate limiter); a hidden `website`
+  field catches bots without a captcha. It stores only a hash of each address and a count.
+- **Friends, by hand** (no Paddle, no Worker): mint a batch and forward one key each.
+  ```sh
+  LICENSE_PRIVATE_KEY=… node Tools/license/mint-beta.mjs --count 25 --label friends        # → beta-keys-friends.csv
+  LICENSE_PRIVATE_KEY=… node Tools/license/mint-beta.mjs --emails friends.txt [--ends 2027-03-31]
+  ```
+  The CSV holds live keys: it's git-ignored, keep it out of the repo.
 
 ## Day to day
 
