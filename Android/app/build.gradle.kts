@@ -12,6 +12,7 @@ plugins {
 val sharedVersion: String = rootDir.parentFile.resolve("iOS/project.yml").takeIf { it.exists() }?.readText()
     ?.let { Regex("MARKETING_VERSION:\\s*\"?([0-9.]+)").find(it)?.groupValues?.get(1) } ?: "1.0"
 val buildDay: String = LocalDate.now(ZoneOffset.UTC).toString()
+val buildTime: Long = System.currentTimeMillis() / 1000
 
 val releaseKeystore = System.getenv("ANDROID_KEYSTORE_PATH")?.takeIf { it.isNotBlank() && file(it).exists() }
 
@@ -28,6 +29,9 @@ android {
         versionName = "$sharedVersion · " + (System.getenv("GITHUB_SHA")?.take(7) ?: "local")
         // License keys cover builds made before their updates-until date (same rule as the Mac and PC)
         buildConfigField("String", "BUILD_DATE", "\"$buildDay\"")
+        // Sideloaded builds look for a newer APK on GitHub; a Play build (TRIAGE_PLAY_BUILD=1) leaves updates to Play
+        buildConfigField("long", "BUILD_TIME", "${buildTime}L")
+        buildConfigField("boolean", "UPDATE_CHECK", if (System.getenv("TRIAGE_PLAY_BUILD") == "1") "false" else "true")
     }
 
     // Release builds are signed only with the private key from repo secrets (ANDROID_KEYSTORE_PATH and friends).
@@ -102,6 +106,9 @@ dependencies {
     implementation("androidx.camera:camera-lifecycle:$camerax")
     implementation("androidx.camera:camera-view:$camerax")
     implementation("com.google.mlkit:barcode-scanning:17.3.0")
+    // alerts and widget readings while the app is closed, and the home-screen widgets
+    implementation("androidx.work:work-runtime-ktx:2.9.1")
+    implementation("androidx.glance:glance-appwidget:1.1.1")
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.9.0")

@@ -63,3 +63,24 @@ additive `composable("files/{path}")` line and say so in your PR.
 - No iCloud: no same-Apple-ID pairing and no iCloud "knock". A phone pairs with the code or QR once on Wi-Fi; the
   computer's card (handed over on every connect) finds it from anywhere afterwards.
 - No "go around the VPN" routing yet.
+- No iCloud/APNs push for AI alerts. Alerts arrive over the link while Triage is open (any connected computer), and
+  while it's closed only during a background check (`feature/widgets/Background.kt`: WorkManager, every 15 minutes on
+  Wi-Fi, ~30 s connected, no foreground service). The computers don't queue alerts for a phone that isn't connected
+  (they fall back to iCloud, which Android can't read), so an alert sent between checks never reaches Android. Closing
+  that gap needs either a host-side queue the phone can ask for on connect, or an opt-in foreground service.
+
+## Alerts, settings and widgets (feature/alerts, feature/settings, feature/widgets)
+
+- `FeatureBoot` (a manifest content provider) starts `AlertCenter` and `WidgetFeed` in every process, right after
+  `TriageApp.onCreate`. `AlertsHook(nav)` sits in `MainShell` (permission prompt, tapped alert → that computer's screen).
+- Alert channels: one per kind (`AlertKind`: Claude Code, Codex/ChatGPT, Gemini, Cursor, other agents, held for quiet
+  hours, tests). History: last 50 in prefs `alerts.history`.
+- Settings write the iPhone's @AppStorage keys through `Core.prefs`: `heart.haptics`, `pulse.strength` (0–2),
+  `remote.quality` (fast/balanced/sharp), `remote.mode` (trackpad/touch), `remote.keyboard` (mac/iphone = the phone's
+  own keyboard), `remote.sensitivity` (0.6–3.2), `remote.keyClicks`, `remote.autocorrect`, `remote.edgePan`,
+  `remote.smartScroll`, `remote.fingers` (3/4), `remote.clipAuto`, `connect.details`, `device.name`. Bools are
+  "true"/"false" (`prefs.bool`), numbers are their `toString()`.
+- Widgets: `VitalsWidget` (Glance, responsive 1×1 / strip / small / medium / large), fed by `WidgetFeed` from the
+  computer on screen; one config for all widgets (`widget.config`), set on the Widgets screen.
+- Update check (sideloaded builds, `BuildConfig.UPDATE_CHECK`; set `TRIAGE_PLAY_BUILD=1` for Play): reads the
+  `android-latest` release, compares versionCode if the notes carry "versionCode N", else commit + publish time.

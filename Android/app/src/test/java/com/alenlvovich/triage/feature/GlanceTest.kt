@@ -1,0 +1,264 @@
+package com.alenlvovich.triage.feature
+
+import com.alenlvovich.triage.core.link.Words
+import com.alenlvovich.triage.core.models.AppInfo
+import com.alenlvovich.triage.core.models.Battery
+import com.alenlvovich.triage.core.models.Factor
+import com.alenlvovich.triage.core.models.FileEntry
+import com.alenlvovich.triage.core.models.Glance
+import com.alenlvovich.triage.core.models.SpaceTarget
+import com.alenlvovich.triage.core.models.Vitals
+import com.alenlvovich.triage.feature.apps.AppOrder
+import com.alenlvovich.triage.feature.heart.EcgEngine
+import com.alenlvovich.triage.feature.heart.HeartHaptics
+import com.alenlvovich.triage.feature.heart.batteryDetail
+import com.alenlvovich.triage.feature.heart.diagnosis
+import com.alenlvovich.triage.feature.home.HomeText
+import com.alenlvovich.triage.feature.home.howTopics
+import com.alenlvovich.triage.feature.tools.DupFile
+import com.alenlvovich.triage.feature.tools.Dupes
+import com.alenlvovich.triage.feature.tools.History
+import com.alenlvovich.triage.feature.tools.Installed
+import com.alenlvovich.triage.feature.tools.Sample
+import com.alenlvovich.triage.feature.tools.SpacePicks
+import com.alenlvovich.triage.feature.tools.Tidy
+import com.alenlvovich.triage.feature.tools.TidyItem
+import com.alenlvovich.triage.feature.tools.Treemap
+import com.alenlvovich.triage.feature.tools.Uninstall
+import com.alenlvovich.triage.feature.tools.fileName
+import com.alenlvovich.triage.feature.tools.folderOf
+import com.alenlvovich.triage.feature.tools.hasQuality
+import com.alenlvovich.triage.feature.tools.pickOrder
+import com.alenlvovich.triage.feature.tools.plural
+import com.alenlvovich.triage.feature.tools.rate
+import com.alenlvovich.triage.feature.tools.signalWord
+import com.alenlvovich.triage.feature.tools.toolSections
+import com.alenlvovich.triage.core.models.WireJson
+import com.alenlvovich.triage.feature.tools.Drive
+import kotlinx.serialization.decodeFromString
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.time.LocalDate
+import java.time.ZoneOffset
+import kotlin.math.abs
+import kotlin.random.Random
+
+/** Home, Heart, Apps and Tools: the words, numbers and orders they show (the iPhone's rules). */
+class GlanceTest {
+    private fun f(id: String, stress: Double, cause: String? = null, label: String = id) = Factor(id, id.uppercase(), label, stress, "", cause)
+
+    @Test fun greeting() {
+        assertEquals("Still up", HomeText.greeting(3, null))
+        assertEquals("Good morning, Alen", HomeText.greeting(9, "Alen Lvovich"))
+        assertEquals("Good afternoon", HomeText.greeting(13, "  "))
+        assertEquals("Good evening, Sam", HomeText.greeting(20, "Sam"))
+    }
+
+    @Test fun statusLine() {
+        assertEquals("Listening for Studio…", HomeText.status(null, "Studio"))
+        assertEquals("Studio is running easy. Nothing needs you right now.", HomeText.status(Vitals(factors = listOf(f("cpu", 0.1))), "Studio"))
+        assertEquals("Processor is busy. Xcode is doing the most.", HomeText.status(Vitals(factors = listOf(f("cpu", 0.8, "Xcode", "Processor"), f("mem", 0.4))), "Studio"))
+        assertEquals("Studio is working, but nothing's urgent.", HomeText.status(Vitals(factors = listOf(f("mem", 0.5))), "Studio"))
+    }
+
+    @Test fun relativeAge() {
+        assertEquals("12 sec", HomeText.ago(12.0))
+        assertEquals("3 min", HomeText.ago(180.0))
+        assertEquals("3 min, 5 sec", HomeText.ago(185.0))
+        assertEquals("2 hr, 5 min", HomeText.ago(7500.0))
+        assertEquals("1 day", HomeText.ago(86_400.0))
+        assertEquals("2 days, 3 hr", HomeText.ago(2 * 86_400.0 + 3 * 3600))
+        assertEquals("0 sec", HomeText.ago(-5.0))
+    }
+
+    @Test fun computerAge() {
+        val setup = LocalDate.of(2022, 3, 10).atStartOfDay(ZoneOffset.UTC).toEpochSecond().toDouble()
+        val now = LocalDate.of(2025, 7, 11).atStartOfDay(ZoneOffset.UTC).toEpochSecond().toDouble()
+        assertEquals("3y 4m old", HomeText.age(setup, now, ZoneOffset.UTC))
+        assertEquals("0y 0m old", HomeText.age(now, setup, ZoneOffset.UTC))
+    }
+
+    @Test fun batteryAndRestart() {
+        val b = Battery(15.0, charging = false, onAC = false, minutesLeft = 125, cycles = 312, health = 92.0)
+        assertEquals("On battery · health 92% · 312 cycles", HomeText.batteryLine(b))
+        assertTrue(HomeText.batteryLow(b))
+        assertFalse(HomeText.batteryLow(b.copy(onAC = true)))
+        assertEquals("Plugged in", HomeText.batteryLine(Battery(80.0, false, true, cycles = 0)))
+        assertEquals("Health 92% · 312 cycles · 2h 5m left", batteryDetail(92.0, 312, 125))
+        assertEquals("A restart would freshen things up.", HomeText.restartAdvice(15 * 86_400.0))
+        assertEquals("Fresh enough. No restart needed.", HomeText.restartAdvice(86_400.0))
+    }
+
+    @Test fun stressAndColumns() {
+        assertEquals(0.0, HomeText.diskStress(Vitals(diskFree = 80.0, diskTotal = 100.0)), 1e-9)
+        assertEquals(1.0, HomeText.diskStress(Vitals(diskFree = 5.0, diskTotal = 100.0)), 1e-9)
+        assertEquals(0.0, HomeText.memStress(Vitals(memUsed = 4.0, memTotal = 16.0)), 1e-9)
+        assertEquals(1, HomeText.columns(400f)); assertEquals(2, HomeText.columns(800f)); assertEquals(3, HomeText.columns(1200f))
+    }
+
+    @Test fun hungry() {
+        val g = Glance(hungry = listOf(Glance.Hungry("WindowServer", 0.2, true), Glance.Hungry("Chrome", 0.4), Glance.Hungry("Slack", 0.1)))
+        val (apps, sys) = HomeText.hungry(g)
+        assertEquals(listOf("Chrome", "Slack"), apps.map { it.name })
+        assertEquals("WindowServer", sys?.name)
+    }
+
+    @Test fun diagnosisLines() {
+        assertNull(diagnosis(Vitals()))
+        assertEquals("Resting heart rate. Nothing needs you right now.", diagnosis(Vitals(factors = listOf(f("cpu", 0.2)))))
+        assertEquals("Pulse is up to 131. Xcode is doing most of the lifting.", diagnosis(Vitals(bpm = 131.6, factors = listOf(f("cpu", 0.8, "Xcode")))))
+        assertEquals("The processor is working hard.", diagnosis(Vitals(factors = listOf(f("cpu", 0.8)))))
+        assertEquals("Memory's tight. Chrome is holding the most.", diagnosis(Vitals(factors = listOf(f("mem", 0.8, "Chrome")))))
+        assertEquals("Your disk is 91% full. Files can help you find what's hogging it.",
+            diagnosis(Vitals(diskFree = 9.0, diskTotal = 100.0, factors = listOf(f("disk", 0.9)))))
+        assertEquals("Running warm. Give it some air, or close something heavy.", diagnosis(Vitals(factors = listOf(f("thermal", 0.9)))))
+        assertEquals("Battery's getting low. Time for the charger.", diagnosis(Vitals(factors = listOf(f("battery", 0.9)))))
+    }
+
+    @Test fun ecgShape() {
+        // the R wave is the tallest point of a beat, near phase 0.29
+        val peak = (0 until 1000).map { it / 1000.0 }.maxByOrNull { EcgEngine.pqrst(it, 60.0) }!!
+        assertEquals(0.29, peak, 0.01)
+        assertTrue(EcgEngine.pqrst(0.29, 60.0) > 0.9)
+        // faster hearts pull T toward QRS (Bazett)
+        val tSlow = (500 until 1000).map { it / 1000.0 }.maxByOrNull { EcgEngine.pqrst(it, 60.0) }!!
+        val tFast = (350 until 1000).map { it / 1000.0 }.maxByOrNull { EcgEngine.pqrst(it, 150.0) }!!
+        assertTrue(tFast < tSlow)
+        assertTrue(EcgEngine.still(100, 70.0, flat = true).all { it == 0.0 })
+    }
+
+    @Test fun ecgBeatsAndEasing() {
+        val e = EcgEngine(300, Random(1))
+        var beats = 0
+        e.onBeat = { beats++ }
+        var t = 0L
+        e.advance(t, 60.0, 300, flat = false)
+        while (t < 10_000) { t += 33; e.advance(t, 60.0, 300, flat = false) }
+        assertTrue("beats $beats", beats in 9..11)
+        // speeding up never jumps: the shown rate climbs over seconds
+        val before = e.shownBpm
+        t += 33; e.advance(t, 160.0, 300, flat = false)
+        assertTrue(e.shownBpm > before && e.shownBpm < 70)
+        repeat(300) { t += 33; e.advance(t, 160.0, 300, flat = false) }
+        assertTrue(abs(e.shownBpm - 160) < 5)
+        // a flat line doesn't beat
+        beats = 0
+        repeat(200) { t += 33; e.advance(t, 60.0, 300, flat = true) }
+        assertEquals(0, beats)
+    }
+
+    @Test fun heartHaptics() {
+        assertEquals(0.45, HeartHaptics.lub(60.0, 0), 1e-9)
+        assertEquals(1.0, HeartHaptics.lub(160.0, 2), 1e-9)
+        assertEquals(0.95, HeartHaptics.lub(160.0, 1), 1e-9)
+        assertEquals(0.3, HeartHaptics.gap(60.0), 1e-9)
+        assertTrue(HeartHaptics.gap(150.0) < HeartHaptics.gap(60.0))
+    }
+
+    private fun app(id: String, cpu: Double, mem: Double) = AppInfo(id, id, cpu, mem)
+
+    @Test fun appOrder() {
+        val a = listOf(app("a", 5.0, 300.0), app("b", 50.0, 100.0), app("c", 20.0, 200.0))
+        assertEquals(listOf("b", "c", "a"), AppOrder.ranked(a, "cpu").map { it.id })
+        assertEquals(listOf("a", "c", "b"), AppOrder.ranked(a, "mem").map { it.id })
+        // rows keep their place, numbers update, quit apps go, new ones join at the bottom
+        val old = AppOrder.ranked(a, "cpu")
+        val fresh = listOf(app("a", 90.0, 300.0), app("c", 1.0, 200.0), app("d", 3.0, 1.0), app("e", 7.0, 1.0))
+        val m = AppOrder.merge(old, fresh, "cpu")
+        assertEquals(listOf("c", "a", "e", "d"), m.map { it.id })
+        assertEquals(90.0, m[1].cpu, 0.0)
+        assertEquals(listOf("a", "e", "d", "c"), AppOrder.merge(old, fresh, "cpu", rerank = true).map { it.id })
+        assertEquals("Windows itself", AppOrder.subtitle(AppInfo("s", "System", 1.0, 1.0, system = true), "Windows"))
+        assertEquals("1 process", AppOrder.subtitle(app("x", 0.0, 0.0), "macOS"))
+        assertEquals("4 processes", AppOrder.subtitle(AppInfo("x", "x", 0.0, 0.0, processes = 4), "macOS"))
+    }
+
+    @Test fun spacePicks() {
+        val t = listOf(
+            SpaceTarget("caches", "Caches", "", "folder", safe = true, size = 300.0, count = 3, parts = listOf(SpaceTarget.Part("/c1", "c1", 100.0), SpaceTarget.Part("/c2", "c2", 200.0))),
+            SpaceTarget("big", "Big", "", "doc", safe = false, size = 50.0, count = 1, parts = listOf(SpaceTarget.Part("/b", "b", 50.0))),
+            SpaceTarget("trash", "Trash", "", "trash", safe = true, size = 10.0, count = 1, parts = listOf(SpaceTarget.Part("/t", "t", 10.0))),
+        )
+        assertEquals(listOf("caches", "big"), SpacePicks.cleanable(t).map { it.id })
+        val picks = SpacePicks.initial(t)
+        assertEquals(setOf("/c1", "/c2"), picks)
+        assertEquals(300.0, SpacePicks.bytes(t, picks), 0.0)
+        assertEquals(true, SpacePicks.state(t[0], picks))
+        assertEquals(null, SpacePicks.state(t[0], setOf("/c1")))
+        assertEquals(false, SpacePicks.state(t[1], picks))
+        assertEquals(emptySet<String>(), SpacePicks.toggleAll(t[0], picks))
+        assertEquals(setOf("/c1", "/c2"), SpacePicks.toggleAll(t[0], setOf("/c1")))
+    }
+
+    @Test fun treemapFillsTheBox() {
+        val sizes = listOf(500.0, 300.0, 120.0, 60.0, 20.0)
+        val r = Treemap.layout(sizes, 300.0, 200.0)
+        assertEquals(sizes.size, r.size)
+        val total = sizes.sum()
+        // every tile's area is its share of the box, and they stay inside it
+        r.zip(sizes).forEach { (b, s) ->
+            assertEquals(s / total * 300 * 200, b.w * b.h, 1e-6)
+            assertTrue(b.x >= -1e-9 && b.y >= -1e-9 && b.x + b.w <= 300 + 1e-6 && b.y + b.h <= 200 + 1e-6)
+        }
+        assertEquals(300.0 * 200, r.sumOf { it.w * it.h }, 1e-6)
+        assertTrue(Treemap.layout(listOf(0.0, 0.0), 100.0, 100.0).all { it.w == 0.0 })
+    }
+
+    @Test fun duplicates() {
+        val g = listOf(listOf(DupFile("/a/long/x", 10.0, 300.0), DupFile("/b/x", 10.0, 100.0), DupFile("/c/xx", 10.0, 200.0)))
+        assertEquals(setOf("/a/long/x", "/c/xx"), Dupes.marked(g, Dupes.Keep.Oldest))
+        assertEquals(setOf("/b/x", "/c/xx"), Dupes.marked(g, Dupes.Keep.Newest))
+        assertEquals(setOf("/a/long/x", "/c/xx"), Dupes.marked(g, Dupes.Keep.ShortestPath))
+        assertEquals(emptyList<List<DupFile>>(), Dupes.after(g, listOf("/a/long/x", "/c/xx")))
+        assertEquals(2, Dupes.after(g, listOf("/c/xx")).single().size)
+    }
+
+    @Test fun uninstallerAndHistory() {
+        val a = listOf(Installed("/A.app", "Alpha", 10.0, leftoverBytes = 1.0), Installed("/B.app", "beta", 5.0, leftoverBytes = 20.0))
+        assertEquals(listOf("beta", "Alpha"), Uninstall.shown(a, "", true).map { it.name })
+        assertEquals(listOf("Alpha", "beta"), Uninstall.shown(a, "", false).map { it.name })
+        assertEquals(listOf("beta"), Uninstall.shown(a, "BET", true).map { it.name })
+        assertEquals("v2.1 · never opened · 3 leftovers", Uninstall.detail(Installed("/x", "x", version = "2.1", leftovers = 3)))
+        val s = listOf(Sample(1.0, 80.0), Sample(2.0, 120.0, top = "Xcode"), Sample(3.0, 70.0), Sample(4.0, 90.0))
+        assertEquals(120.0, History.peak(s)!!.bpm, 0.0)
+        assertEquals(90.0, History.avg(s), 1e-9)
+        assertEquals(0.75, History.calm(s), 1e-9)
+        assertEquals(0.0, History.avg(emptyList()), 0.0)
+    }
+
+    @Test fun tidy() {
+        val i = listOf(TidyItem("/1", kind = "Images"), TidyItem("/2", kind = "Documents", flags = listOf("recent")), TidyItem("/3", kind = "Images"))
+        assertEquals(listOf("Documents", "Images"), Tidy.kinds(i))
+        assertEquals(setOf("/1", "/3"), Tidy.initial(i))
+    }
+
+    @Test fun smallWords() {
+        assertEquals("excellent", signalWord(-50)); assertEquals("good", signalWord(-60)); assertEquals("fair", signalWord(-70)); assertEquals("weak", signalWord(-80))
+        assertEquals("0", rate(0.5)); assertEquals("1.5 MB/s", rate(1_500_000.0))
+        assertEquals("a.txt", fileName("/Users/me/a.txt")); assertEquals("Docs", fileName("C:\\Users\\me\\Docs\\"))
+        assertEquals("~/Downloads", folderOf("/Users/me/Downloads/x.zip", "/Users/me"))
+        assertEquals("C:\\Users\\me", folderOf("C:\\Users\\me\\x.zip", null))
+        assertEquals("1 file", plural(1, "file")); assertEquals("3 files", plural(3, "file")); assertEquals("2 clashes", plural(2, "clash", "clashes"))
+        assertTrue(hasQuality("jpg")); assertFalse(hasQuality("png"))
+        val e = pickOrder(listOf(FileEntry("b.txt", "/b.txt"), FileEntry("Zed", "/Zed", dir = true), FileEntry("A.txt", "/A.txt"), FileEntry("apps", "/apps", dir = true)))
+        assertEquals(listOf("apps", "Zed", "A.txt", "b.txt"), e.map { it.name })
+    }
+
+    @Test fun windowsWording() {
+        val pc = Words(pc = true)
+        assertEquals("Fix a slow PC", toolSections(pc.mac)[2].first)
+        assertTrue(toolSections(pc.mac)[0].second.any { it.blurb == "The PC's clipboard history" })
+        val tools = howTopics(pc).first { it.first == "Tools" }.third
+        assertTrue(tools.last().contains("PC's Recycle Bin first"))
+        assertTrue(howTopics(Words(pc = false)).first { it.first == "Home" }.third[0].startsWith("Your Mac's heart rate"))
+    }
+
+    @Test fun driveDecodesInternalKey() {
+        val d = WireJson.decodeFromString<Drive>("""{"id":"disk0","name":"APPLE SSD","internal":false,"ssd":true,"size":1e12,"smart":"Verified","level":"good","summary":"Healthy","notes":[],"hours":1200}""")
+        assertFalse(d.isInternal)
+        assertEquals(1200, d.hours)
+    }
+}
