@@ -36,7 +36,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -95,7 +94,8 @@ fun PdfPageImage(pages: PdfPages, index: Int, modifier: Modifier = Modifier, ver
     val (pw, ph) = pages.sizes.getOrElse(index) { 612 to 792 }
     BoxWithConstraints(modifier.fillMaxWidth().aspectRatio(pw.toFloat() / maxOf(ph, 1)).background(Color.White)) {
         val px = with(LocalDensity.current) { maxWidth.toPx() }.toInt()
-        val bmp by produceState<Bitmap?>(null, pages, index, px, version) { value = pages.render(index, px) }
+        var bmp by remember(pages, index) { mutableStateOf<Bitmap?>(null) }
+        LaunchedEffect(pages, index, px, version) { bmp = pages.render(index, px) }
         bmp?.let { Image(it.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds) }
     }
 }
@@ -141,8 +141,9 @@ fun PreviewDialog(file: File, onEditPdf: (() -> Unit)?, onClose: () -> Unit) {
 
 @Composable
 private fun ZoomImage(file: File) {
-    val bmp by produceState<Bitmap?>(null, file) {
-        value = withContext(Dispatchers.IO) {
+    var bmp by remember(file) { mutableStateOf<Bitmap?>(null) }
+    LaunchedEffect(file) {
+        bmp = withContext(Dispatchers.IO) {
             val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }
             BitmapFactory.decodeFile(file.path, o)
             var s = 1
@@ -182,8 +183,9 @@ private fun PdfScroll(file: File) {
 
 @Composable
 private fun TextPreview(file: File) {
-    val text by produceState("", file) {
-        value = withContext(Dispatchers.IO) {
+    var text by remember(file) { mutableStateOf("") }
+    LaunchedEffect(file) {
+        text = withContext(Dispatchers.IO) {
             file.inputStream().use { s ->
                 val buf = ByteArray(512 * 1024)
                 val n = s.read(buf).coerceAtLeast(0)

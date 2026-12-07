@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
@@ -282,7 +283,7 @@ fun MacFilePicker(title: String, exts: Set<String>?, onCancel: () -> Unit, onPic
 /** The editor, full screen over whatever opened it. */
 @Composable
 fun PdfEditDialog(source: PdfSource, onClose: () -> Unit) {
-    Dialog(onDismissRequest = {}, properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnBackPress = false, decorFitsSystemWindows = false)) {
+    Dialog(onDismissRequest = {}, properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnBackPress = false)) {
         PdfEditView(source, onClose)
     }
 }
@@ -383,7 +384,7 @@ fun PdfEditView(source: PdfSource, onClose: () -> Unit) {
     val pageNow = (list.firstVisibleItemIndex + 1).coerceAtMost(m.refs.size)
 
     ThemeBackdrop {
-        Column(Modifier.fillMaxSize().padding(top = 24.dp)) {
+        Column(Modifier.fillMaxSize().imePadding()) {
             // top bar: Close, the name, Undo, Save
             Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 TextButton(onClick = { if (m.dirty) confirmLeave = true else onClose() }) { Text("Close", color = p.accent) }
@@ -441,7 +442,6 @@ fun PdfEditView(source: PdfSource, onClose: () -> Unit) {
                 if (fields.isNotEmpty()) ToolButton(Icons.AutoMirrored.Filled.Assignment, "Fill form", false) { m.switchMode(PdfMode.View); filling = true }
                 ToolButton(Icons.Filled.Search, "Find", finding) { finding = !finding }
             }
-            Spacer(Modifier.height(16.dp))
         }
     }
 
@@ -778,7 +778,7 @@ private fun PagesSheet(m: PdfEditorModel, onDone: () -> Unit) {
     var selected by remember { mutableStateOf<Int?>(null) }
     Dialog(onDismissRequest = onDone, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         ThemeBackdrop {
-            Column(Modifier.fillMaxSize().padding(top = 24.dp)) {
+            Column(Modifier.fillMaxSize()) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Spacer(Modifier.width(64.dp))
                     Text("Pages", Modifier.weight(1f), textAlign = TextAlign.Center, fontWeight = FontWeight.SemiBold, color = p.text)
@@ -812,7 +812,6 @@ private fun PagesSheet(m: PdfEditorModel, onDone: () -> Unit) {
                     IconButton(onClick = { m.blank(sel); selected = ((sel ?: (m.refs.size - 2)) + 1) }) { Icon(Icons.Filled.AddBox, "Blank page", tint = p.accent) }
                     IconButton(onClick = { sel?.let { m.delete(it); selected = null } }, enabled = sel != null && m.refs.size > 1) { Icon(Icons.Filled.Delete, "Delete", tint = p.warn) }
                 }
-                Spacer(Modifier.height(16.dp))
             }
         }
     }
