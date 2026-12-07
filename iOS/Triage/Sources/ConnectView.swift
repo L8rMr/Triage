@@ -150,6 +150,10 @@ struct ConnectView: View {
                         .font(.caption2).foregroundStyle(.tertiary).multilineTextAlignment(.center)
                 }
             }
+            // never paired a computer: maybe it doesn't have Triage yet
+            if lanMacs.isEmpty && awayMacs.isEmpty && link.rememberedMac == nil && Links.shared.all.count <= 1 {
+                GetComputerCard().padding(.top, 6)
+            }
             addressEntry.padding(.top, 6)
             if !link.notes.isEmpty { detailsCard(nil).padding(.top, 10) }
             if case .failed = link.phase, awayMacs.isEmpty, !cloud.status.isEmpty {

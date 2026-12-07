@@ -281,6 +281,7 @@ public sealed class SettingsPage : PageBase
         v.Children.Add(Group("Remote access", rows.ToArray()));
         AwayCheck.PublicNetwork = netCategory == null ? null : isPublic;
         v.Children.Add(AwayGroup());
+        v.Children.Add(GetPhone.Card().Also(c => c.Margin = new Thickness(0, 0, 0, 18)));
         v.Children.Add(Pro.IsUnlocked ? AiAlertsGroup() : Pro.Card("AI alerts", compact: true).Also(c => c.Margin = new Thickness(0, 0, 0, 18)));
 
         var connectedNames = r.ConnectedNames();

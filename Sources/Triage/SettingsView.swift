@@ -382,6 +382,7 @@ private struct IPhonePage: View {
             }
         }
         ReadyForAwayGroup()
+        GetPhoneCard()
         ProGate(Pro.isUnlocked ? nil : "AI alerts") { AIAlertsGroup() }
         Group_(title: "Paired iPhones") {
             if remote.devices.isEmpty {

@@ -28,6 +28,7 @@ struct SettingsScreen: View {
                 NavigationLink { HowToScreen() } label: { Label("How to use Triage", systemImage: "questionmark.circle") }
             }
             ProSection()
+            GetComputerSection()
             appearance
             Section {
                 TextField("Name", text: $deviceName, prompt: Text(UIDevice.current.model))

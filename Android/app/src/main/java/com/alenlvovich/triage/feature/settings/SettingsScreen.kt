@@ -107,6 +107,10 @@ fun SettingsScreen(nav: NavHostController) {
             Column(Modifier.readable(), verticalArrangement = Arrangement.spacedBy(20.dp)) {
                 Section("Help") { LinkRow("How to use Triage", Icons.AutoMirrored.Filled.HelpOutline) { nav.navigate(Routes.HELP) } }
                 LicenseSection()
+                Section("Get Triage for your computer", "Type that on your Mac or PC, or send it there. It picks the right download: the Mac app, or the Microsoft Store on a PC.") {
+                    com.alenlvovich.triage.ui.connect.GetComputerAddress()
+                    com.alenlvovich.triage.ui.connect.GetComputerActions()
+                }
                 ThemeSection(link, ::flash)
                 PhoneSection(words.mac)
                 HeartSection(words.mac)

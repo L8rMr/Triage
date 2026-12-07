@@ -438,6 +438,7 @@ final class RemoteServer: ObservableObject {
         DispatchQueue.main.async {
             self.devices.removeAll { $0.id == id }
             self.devices.append(RemoteDevice(id: id, name: name, paired: Date(), lastSeen: Date()))
+            UserDefaults.standard.set(true, forKey: "getPhone.everPaired")   // Home stops offering "Get Triage on your phone"
             self.save()
             self.endPairing()
             self.record(name, "Paired")
@@ -700,7 +701,10 @@ final class RemoteServer: ObservableObject {
 
     private func load() {
         let dec = JSONDecoder()
-        if let d = try? Data(contentsOf: devicesURL), let v = try? dec.decode([RemoteDevice].self, from: d) { devices = v }
+        if let d = try? Data(contentsOf: devicesURL), let v = try? dec.decode([RemoteDevice].self, from: d) {
+            devices = v
+            if !v.isEmpty { UserDefaults.standard.set(true, forKey: "getPhone.everPaired") }
+        }
         if let d = try? Data(contentsOf: logURL), let v = try? dec.decode([RemoteEvent].self, from: d) { log = v }
     }
     private func save() { try? JSONEncoder().encode(devices).write(to: devicesURL, options: .atomic) }

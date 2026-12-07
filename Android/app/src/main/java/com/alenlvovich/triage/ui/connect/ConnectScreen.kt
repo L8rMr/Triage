@@ -191,6 +191,9 @@ private fun MacList(link: MacLink, lan: List<Found>, away: List<Card>, onWiFi: B
             if (!onWiFi) Text("On mobile data? Check Settings › Apps › Triage › Mobile data is allowed.",
                 style = MaterialTheme.typography.labelSmall, color = p.secondary.copy(alpha = 0.7f), textAlign = TextAlign.Center)
         }
+        // never paired a computer: maybe it doesn't have Triage yet
+        val links by Core.links.all.collectAsState()
+        if (lan.isEmpty() && away.isEmpty() && remembered == null && links.size <= 1) GetComputerCard(Modifier.padding(top = 6.dp))
         // When discovery can't see it (another subnet, a guest network, a PC that won't announce itself): type its address.
         TextButton(onClick = { showAddress = !showAddress }) { Text("Not listed? Type its address", color = p.secondary) }
         AnimatedVisibility(showAddress) {
