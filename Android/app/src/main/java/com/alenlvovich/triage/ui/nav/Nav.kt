@@ -26,6 +26,11 @@ import androidx.compose.material.icons.filled.LaptopMac
 import androidx.compose.material.icons.filled.MonitorHeart
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.automirrored.filled.HelpOutline
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.IconButton
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -71,7 +76,10 @@ import com.alenlvovich.triage.feature.remote.RemoteScreen
 import com.alenlvovich.triage.feature.settings.SettingsScreen
 import com.alenlvovich.triage.feature.tools.ToolsScreen
 import com.alenlvovich.triage.feature.widgets.WidgetsScreen
-import com.alenlvovich.triage.ui.components.FeaturePlaceholder
+import com.alenlvovich.triage.feature.home.HowToScreen
+import com.alenlvovich.triage.feature.tools.TOOL_ROUTE
+import com.alenlvovich.triage.feature.tools.ToolHost
+import com.alenlvovich.triage.feature.tools.toolArgs
 import com.alenlvovich.triage.ui.components.pulseColor
 import com.alenlvovich.triage.ui.theme.Triage
 
@@ -102,6 +110,23 @@ object Routes {
     const val WIDGETS = "widgets"
 }
 
+/**
+ * What the screen on top wants in the title bar: its own title ("Disk Map", the computer's name on Heart) and buttons
+ * (a help tip, refresh). A screen sets it with [TitleBar]; it's cleared when that screen leaves.
+ */
+object ScreenBar {
+    var title by mutableStateOf<String?>(null)
+    var actions by mutableStateOf<(@Composable RowScope.() -> Unit)?>(null)
+    internal var owner: Any? = null
+}
+
+@Composable
+fun TitleBar(title: String?, actions: (@Composable RowScope.() -> Unit)? = null) {
+    val me = remember { Any() }
+    SideEffect { ScreenBar.owner = me; ScreenBar.title = title; ScreenBar.actions = actions }
+    DisposableEffect(me) { onDispose { if (ScreenBar.owner === me) { ScreenBar.owner = null; ScreenBar.title = null; ScreenBar.actions = null } } }
+}
+
 /** Go to a tab the way the tab bar does (one copy of each tab, state kept). */
 fun NavHostController.tab(route: String) = navigate(route) {
     popUpTo(graph.findStartDestination().id) { saveState = true }
@@ -125,8 +150,14 @@ fun MainShell(link: MacLink, onPairAnother: () -> Unit) {
         containerColor = p.bg,
         topBar = {
             TopAppBar(
-                title = { Text(Pane.entries.firstOrNull { it.route == route }?.title ?: "", fontWeight = FontWeight.SemiBold) },
-                navigationIcon = { ComputerMenu(link, onPairAnother) },
+                title = { Text(ScreenBar.title ?: Pane.entries.firstOrNull { it.route == route }?.title ?: "", fontWeight = FontWeight.SemiBold, maxLines = 1) },
+                // a pushed screen gets a back arrow (the system back gesture works too); a tab gets the computer switcher
+                navigationIcon = {
+                    if (Pane.tabs.none { it.route == route } && nav.previousBackStackEntry != null)
+                        IconButton(onClick = { nav.popBackStack() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
+                    else ComputerMenu(link, onPairAnother)
+                },
+                actions = { ScreenBar.actions?.invoke(this) },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = p.bg, titleContentColor = p.text, navigationIconContentColor = p.accent),
             )
         },
@@ -153,7 +184,8 @@ fun MainShell(link: MacLink, onPairAnother: () -> Unit) {
                 composable(Routes.REMOTE) { RemoteScreen(nav) }
                 composable(Routes.TOOLS) { ToolsScreen(nav) }
                 composable(Routes.SETTINGS) { SettingsScreen(nav) }
-                composable(Routes.HELP) { FeaturePlaceholder("How to", "Short answers for the things people ask.") }
+                composable(Routes.HELP) { HowToScreen() }
+                composable(TOOL_ROUTE, arguments = toolArgs) { e -> ToolHost(nav, e.arguments) }
                 composable(Routes.APPS) { AppsScreen(nav) }
                 composable(Routes.ALERTS) { AlertsScreen(nav) }
                 composable(Routes.WIDGETS) { WidgetsScreen(nav) }
@@ -202,11 +234,14 @@ fun ComputerMenu(link: MacLink, onPairAnother: () -> Unit) {
     val pc = link.isPC
     @Suppress("UNUSED_VARIABLE") val v by Core.links.version.collectAsState()
     val used by Core.links.computers.all.collectAsState()
+    val vt by link.vitals.collectAsState()
     Box {
         TextButton(onClick = { open = true }) {
             Icon(if (pc) Icons.Filled.Computer else Icons.Filled.LaptopMac, null, tint = p.accent)
             Spacer(Modifier.width(6.dp))
             Text(name, color = p.text, maxLines = 1)
+            // the live pulse right in the title (ComputerMenu.swift)
+            vt?.let { Spacer(Modifier.width(6.dp)); Text("${it.bpm.toInt()}", color = pulseColor(it.bpm), fontWeight = FontWeight.SemiBold) }
             Icon(Icons.Filled.ExpandMore, null, tint = p.secondary)
         }
         DropdownMenu(open, onDismissRequest = { open = false }) {
