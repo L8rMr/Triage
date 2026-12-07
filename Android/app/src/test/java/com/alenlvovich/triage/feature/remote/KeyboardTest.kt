@@ -137,6 +137,27 @@ class KeyboardTest {
         assertEquals(3, keys.size); assertEquals(listOf("hello "), typed)
     }
 
+    @Test fun completionsComeFromTheCheckersGuesses() {
+        // the checker's guesses for a word in progress: only the ones that carry on from it are completions
+        assertEquals(listOf("hello", "help"), Speller.completionsFrom("hel", listOf("he'll", "hello", "Hello", "help", "hel", "hell o")))
+        assertEquals(listOf("Thanks"), Speller.completionsFrom("Th", listOf("Thanks", "the")).take(1))
+        assertTrue(Speller.completionsFrom("", listOf("a")).isEmpty())
+    }
+
+    @Test fun hingeSplitsTheRemoteLikeTheDuo() {
+        // a hinge 1000…1040 px down the window, the remote starting 100 px down and 2000 tall
+        assertEquals(900f to 940f, Hinge.local(HingeBand(1000f, 1040f), 100f, 2000f))
+        // above or below the view: no split
+        assertNull(Hinge.local(HingeBand(10f, 40f), 100f, 2000f))
+        assertNull(Hinge.local(HingeBand(2200f, 2240f), 100f, 2000f))
+        assertNull(Hinge.local(null, 0f, 2000f))
+        // only a horizontal fold that's bent (or splits two screens) counts
+        assertTrue(Hinge.counts(horizontal = true, halfOpen = true, separating = false))
+        assertTrue(Hinge.counts(horizontal = true, halfOpen = false, separating = true))
+        assertFalse(Hinge.counts(horizontal = true, halfOpen = false, separating = false))
+        assertFalse(Hinge.counts(horizontal = false, halfOpen = true, separating = true))
+    }
+
     @Test fun videoPackets() {
         // a keyframe: 'V', H.264, key, 2 sets (SPS 0x67…, PPS 0x68…), then two NALs with 4-byte lengths
         val sps = byteArrayOf(0x67, 0x42, 0x00, 0x1f); val pps = byteArrayOf(0x68, 0xce.toByte(), 0x3c)

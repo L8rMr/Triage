@@ -469,7 +469,9 @@ class AndroidSpellDict(private val ctx: Context) : SpellDict, SpellCheckerSessio
 
     override fun misspelled(word: String) = cache[word.lowercase()]?.bad ?: false
     override fun guesses(word: String) = cache[word.lowercase()]?.guesses ?: emptyList()
-    override fun completions(word: String): List<String> = emptyList()     // Android's checker doesn't complete words
+    // Android's checker has no completion call; its guesses for a word in progress ("hel" → help, hello) are the
+    // completions, so the strip offers them like the iPhone's (UITextChecker.completions)
+    override fun completions(word: String): List<String> = Speller.completionsFrom(word, cache[word.lowercase()]?.guesses.orEmpty())
 
     override fun onGetSuggestions(results: Array<out SuggestionsInfo>?) {}
 

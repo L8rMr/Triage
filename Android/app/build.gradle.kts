@@ -112,6 +112,8 @@ dependencies {
     // alerts and widget readings while the app is closed, and the home-screen widgets
     implementation("androidx.work:work-runtime-ktx:2.9.1")
     implementation("androidx.glance:glance-appwidget:1.1.1")
+    // Remote: a half-folded phone puts the computer above the hinge and the keyboard below (like the iPhone Duo)
+    implementation("androidx.window:window:1.3.0")
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.9.0")

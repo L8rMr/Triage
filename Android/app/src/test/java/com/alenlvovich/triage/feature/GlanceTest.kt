@@ -158,6 +158,24 @@ class GlanceTest {
         assertTrue(HeartHaptics.gap(150.0) < HeartHaptics.gap(60.0))
     }
 
+    @Test fun heartWaveformFollowsTheIphoneCurve() {
+        // firm, 60 bpm: lub at full strength, dub at 0.6 of it, 300 ms apart from lub start to dub start
+        val (t, a) = HeartHaptics.waveform(60.0, 2)
+        assertEquals(4, t.size); assertEquals(4, a.size)
+        assertEquals(0, a[0]); assertEquals(0, a[2])
+        assertEquals(255, a[1])
+        assertEquals(HeartHaptics.amplitude(0.6), a[3])
+        assertEquals(300L, t[1] + t[2])
+        // soft is gentler than firm, and a racing heart is both stronger and quicker
+        assertTrue(HeartHaptics.waveform(60.0, 0).second[1] < a[1])
+        val fast = HeartHaptics.waveform(150.0, 0)
+        assertTrue(fast.second[1] > HeartHaptics.waveform(60.0, 0).second[1])
+        assertTrue(fast.first[1] + fast.first[2] < 300L)
+        // amplitudes stay in the vibrator's range
+        assertTrue(HeartHaptics.amplitude(-1.0) >= 1)
+        assertTrue(HeartHaptics.amplitude(0.0) in 1..255 && HeartHaptics.amplitude(2.0) == 255)
+    }
+
     private fun app(id: String, cpu: Double, mem: Double) = AppInfo(id, id, cpu, mem)
 
     @Test fun appOrder() {

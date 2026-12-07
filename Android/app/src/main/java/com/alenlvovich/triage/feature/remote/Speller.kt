@@ -103,6 +103,13 @@ class Speller(private val dict: SpellDict, private val now: () -> Long = { Syste
     }
 
     companion object {
+        /** The guesses that carry on from what's typed: longer words that start with it, case ignored, no repeats. */
+        fun completionsFrom(word: String, guesses: List<String>): List<String> {
+            if (word.isEmpty()) return emptyList()
+            return guesses.filter { it.length > word.length && it.startsWith(word, ignoreCase = true) && ' ' !in it }
+                .distinctBy { it.lowercase() }
+        }
+
         fun distance(a: String, b: String): Int {
             if (a.isEmpty()) return b.length
             if (b.isEmpty()) return a.length

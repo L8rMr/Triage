@@ -31,6 +31,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.IconButton
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material3.DropdownMenu
@@ -112,6 +113,18 @@ object Routes {
     const val WIDGETS = "widgets"
 }
 
+/** The tab you were on before Remote, so closing Remote goes back there, like the iPhone (`section = previous`). */
+object TabMemory {
+    private var last = Routes.HOME
+    var beforeRemote = Routes.HOME; private set
+
+    /** The shell reports every route it shows; pushed screens (a folder, a tool) belong to the tab under them. */
+    fun saw(route: String) {
+        if (route == Routes.REMOTE) beforeRemote = last
+        else if (Pane.tabs.any { it.route == route }) last = route
+    }
+}
+
 /**
  * What the screen on top wants in the title bar: its own title ("Disk Map", the computer's name on Heart) and buttons
  * (a help tip, refresh). A screen sets it with [TitleBar]; it's cleared when that screen leaves.
@@ -150,6 +163,7 @@ fun MainShell(link: MacLink, onPairAnother: () -> Unit) {
     val name by link.macName.collectAsState()
     // Remote is edge to edge with its own controls, like the iPhone hides its tab and title bars there
     val full = route == Routes.REMOTE
+    LaunchedEffect(route) { TabMemory.saw(route) }
     Scaffold(
         containerColor = p.bg,
         topBar = {

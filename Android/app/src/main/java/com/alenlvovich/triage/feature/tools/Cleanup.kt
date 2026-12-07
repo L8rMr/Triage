@@ -1,5 +1,8 @@
 package com.alenlvovich.triage.feature.tools
 
+import com.alenlvovich.triage.ui.components.SwipeTint
+import com.alenlvovich.triage.ui.components.SwipeRow
+import com.alenlvovich.triage.ui.components.SwipeAction
 import android.graphics.BitmapFactory
 import android.util.Base64
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -17,7 +20,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material3.DropdownMenu
@@ -337,7 +339,7 @@ fun UninstallerScreen() {
                 DropdownMenuItem(text = { Text("A to Z", fontWeight = if (!bySize) FontWeight.SemiBold else null) }, onClick = { sortMenu = false; bySize = false })
             }
         }
-        HelpTip("Long-press an app to uninstall it along with the settings and caches it left behind. Everything goes to the ${w.trash}.")
+        HelpTip("Swipe an app to uninstall it along with the settings and caches it left behind. Everything goes to the ${w.trash}.")
     }
     ToolChrome(s) {
         ToolList(onRefresh = { round++ }) {
@@ -348,9 +350,10 @@ fun UninstallerScreen() {
             if (loading) item(key = "busy") { Busy("Measuring apps…") }
             rows(Uninstall.shown(apps, query, bySize), key = { it.path }, headerKey = "apps") { a ->
                 var menu by remember { mutableStateOf(false) }
-                Box {
-                    Row(Modifier.combinedClickable(enabled = edit, onClick = { menu = true }, onLongClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); menu = true })
-                        .padding(start = 16.dp, end = if (edit) 4.dp else 16.dp, top = 10.dp, bottom = 10.dp).fillMaxWidth(),
+                // the iPhone's swipe: Uninstall from the right; long-press opens the same thing
+                SwipeRow(trailing = if (edit) listOf(SwipeAction("Uninstall", SwipeTint.destructive) { removing = a }) else emptyList()) { Box {
+                    Row(Modifier.combinedClickable(enabled = edit, onClick = {}, onLongClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); menu = true })
+                        .padding(horizontal = 16.dp, vertical = 10.dp).fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         AppIcon(a.path)
                         Column(Modifier.weight(1f)) {
@@ -358,13 +361,12 @@ fun UninstallerScreen() {
                             Text(Uninstall.detail(a), style = MaterialTheme.typography.bodySmall, color = Triage.palette.secondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                         Text(Fmt.bytes(a.size + a.leftoverBytes), style = MaterialTheme.typography.bodyMedium, color = Triage.palette.text)
-                        if (edit) IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, "Uninstall ${a.name}", tint = Triage.palette.secondary) }
                     }
                     DropdownMenu(menu, onDismissRequest = { menu = false }) {
                         DropdownMenuItem(text = { Text("Uninstall…", color = Triage.palette.warn) }, leadingIcon = { Icon(Icons.Filled.Delete, null, tint = Triage.palette.warn) },
                             onClick = { menu = false; removing = a })
                     }
-                }
+                } }
             }
         }
     }

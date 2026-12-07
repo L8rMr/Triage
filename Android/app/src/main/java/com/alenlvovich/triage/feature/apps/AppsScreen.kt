@@ -1,5 +1,8 @@
 package com.alenlvovich.triage.feature.apps
 
+import com.alenlvovich.triage.ui.components.SwipeTint
+import com.alenlvovich.triage.ui.components.SwipeRow
+import com.alenlvovich.triage.ui.components.SwipeAction
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -14,12 +17,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Cancel
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
@@ -147,11 +148,13 @@ private fun AppRow(a: AppInfo, os: String, actions: Boolean, onQuit: () -> Unit,
     val haptic = LocalHapticFeedback.current
     var menu by remember { mutableStateOf(false) }
     val c = vitalColor(minOf(a.cpu / 100, 1.0))
-    Box {
+    // the iPhone's swipe from the right: Force Quit at the edge, Quit next to it (no full swipe); long-press too
+    val swipes = if (actions) listOf(SwipeAction("Force Quit", SwipeTint.destructive) { onForce() }, SwipeAction("Quit", p.heat) { onQuit() }) else emptyList()
+    SwipeRow(trailing = swipes, fullSwipe = false) { Box {
         Row(
             Modifier.fillMaxWidth()
-                .combinedClickable(enabled = actions, onClick = { menu = true }, onLongClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); menu = true })
-                .padding(start = 16.dp, end = if (actions) 4.dp else 16.dp, top = 10.dp, bottom = 10.dp),
+                .combinedClickable(enabled = actions, onClick = {}, onLongClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); menu = true })
+                .padding(horizontal = 16.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Box(Modifier.size(36.dp).background(c.copy(alpha = 0.18f), RoundedCornerShape(9.dp)), contentAlignment = Alignment.Center) {
@@ -165,11 +168,10 @@ private fun AppRow(a: AppInfo, os: String, actions: Boolean, onQuit: () -> Unit,
                 Text(Fmt.pct(a.cpu), style = MaterialTheme.typography.bodyLarge, color = c)
                 Text(Fmt.bytes(a.memory), style = MaterialTheme.typography.bodySmall, color = p.secondary)
             }
-            if (actions) IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, "Quit ${a.name}", tint = p.secondary) }
         }
         DropdownMenu(menu, onDismissRequest = { menu = false }) {
             DropdownMenuItem(text = { Text("Quit ${a.name}") }, leadingIcon = { Icon(Icons.Filled.Cancel, null) }, onClick = { menu = false; onQuit() })
             DropdownMenuItem(text = { Text("Force Quit", color = p.warn) }, leadingIcon = { Icon(Icons.Filled.Bolt, null, tint = p.warn) }, onClick = { menu = false; onForce() })
         }
-    }
+    } }
 }
