@@ -640,10 +640,11 @@ fun RemoteDesktop(exit: () -> Unit) {
     @Composable
     fun Deck(modifier: Modifier) = Column(modifier.background(Color(0xFF121212)).navigationBarsPadding().imePadding().padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         BoxWithConstraints(Modifier.fillMaxWidth()) {
-            if (maxWidth > 620.dp) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            val bw = maxWidth
+            if (bw > 620.dp) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 DeckTabs(); Switches(true); Spacer(Modifier.weight(1f)); Tools()
             } else Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Row(Modifier.horizontalScroll(rememberScrollState())) { Switches(maxWidth > 360.dp) }
+                Row(Modifier.horizontalScroll(rememberScrollState())) { Switches(bw > 360.dp) }
                 Row(verticalAlignment = Alignment.CenterVertically) { DeckTabs(); Spacer(Modifier.weight(1f)); Tools() }
             }
         }
@@ -665,9 +666,10 @@ fun RemoteDesktop(exit: () -> Unit) {
                 if (!typing) PhoneKeyboardButton(Modifier.height(44.dp))
             } else BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
                 val kh = maxHeight * 0.62f
+                val side = maxWidth * 0.18f
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Keys(Modifier.fillMaxWidth().height(kh))
-                    Trackpad(Modifier.padding(horizontal = maxWidth * 0.18f).fillMaxWidth().weight(1f))    // centered, like a MacBook's
+                    Trackpad(Modifier.padding(horizontal = side).fillMaxWidth().weight(1f))    // centered, like a MacBook's
                 }
             }
         }
@@ -706,9 +708,10 @@ fun RemoteDesktop(exit: () -> Unit) {
     ) {
         if (barKeys && keyboard == "mac") Keys(Modifier.widthIn(max = 620.dp).fillMaxWidth().height(if (regular) 250.dp else 210.dp))
         BoxWithConstraints {
-            if (maxWidth > 640.dp) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) { Switches(true); BarActions() }
+            val bw = maxWidth
+            if (bw > 640.dp) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) { Switches(true); BarActions() }
             else Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(Modifier.horizontalScroll(rememberScrollState())) { Switches(maxWidth > 360.dp) }
+                Row(Modifier.horizontalScroll(rememberScrollState())) { Switches(bw > 360.dp) }
                 Row(Modifier.horizontalScroll(rememberScrollState())) { BarActions() }
             }
         }
@@ -771,6 +774,7 @@ fun RemoteDesktop(exit: () -> Unit) {
 
     BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black)) {
         val vs = Sz(maxWidth.value.toDouble(), maxHeight.value.toDouble())
+        val screenH = maxWidth * 0.66f
         SideEffect { if (vs != viewSize) viewSize = vs }
         if (fullScreen) {
             // the whole display is the computer. Controls float and fade away.
@@ -792,7 +796,7 @@ fun RemoteDesktop(exit: () -> Unit) {
         } else {
             // a phone held upright: screen up top, controls below
             Column(Modifier.fillMaxSize()) {
-                Screen(Modifier.fillMaxWidth().height(maxWidth * 0.66f).statusBarsPadding())
+                Screen(Modifier.fillMaxWidth().height(screenH).statusBarsPadding())
                 Deck(Modifier.fillMaxWidth().weight(1f))
             }
         }
