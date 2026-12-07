@@ -260,20 +260,23 @@ fun Quiet(text: String) {
 /** Full control on the computer (Settings › iPhone › Full control): actions that change things need it. */
 @Composable
 fun canEdit(): Boolean {
-    val m by Core.repo.mode.collectAsState(Core.repo.link.value.mode.value)
+    val link by Core.repo.link.collectAsState()
+    val m by link.mode.collectAsState()
     return m == "full"
 }
 
 /** The words for the computer on screen (Mac or PC), recomposed when the platform changes. */
 @Composable
 fun words(): com.alenlvovich.triage.core.link.Words {
-    @Suppress("UNUSED_VARIABLE") val pf by Core.repo.platform.collectAsState(Core.repo.link.value.platform.value)
-    return Core.repo.words
+    val link by Core.repo.link.collectAsState()
+    @Suppress("UNUSED_VARIABLE") val pf by link.platform.collectAsState()
+    return link.words
 }
 
 @Composable
 fun macName(): String {
-    val n by Core.repo.macName.collectAsState(Core.repo.link.value.macName.value)
+    val link by Core.repo.link.collectAsState()
+    val n by link.macName.collectAsState()
     return n
 }
 

@@ -140,7 +140,7 @@ fun HomeScreen(nav: NavHostController) {
             BoxWithConstraints(Modifier.fillMaxSize()) {
                 val n = HomeText.columns(maxWidth.value)
                 Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
-                    Header(vitals, offline, info?.user, name, justPaired, worksAway, w.mac)
+                    Header(vitals, offline, info?.user, name, justPaired, worksAway, w.mac) { link.justPaired.value = false }
                     val tiles = buildList<@Composable () -> Unit> {
                         add { HeartTile(vitals, offline) { nav.navigate(Routes.HEART) } }
                         add { StorageTile(vitals) { nav.tab(Routes.TOOLS) } }
@@ -172,7 +172,7 @@ fun HomeScreen(nav: NavHostController) {
 }
 
 @Composable
-private fun Header(v: Vitals?, offline: Boolean, user: String?, name: String, justPaired: Boolean, worksAway: Boolean?, mac: String) {
+private fun Header(v: Vitals?, offline: Boolean, user: String?, name: String, justPaired: Boolean, worksAway: Boolean?, mac: String, onDismissReach: () -> Unit) {
     val p = Triage.palette
     val now = LocalDateTime.now()
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -191,9 +191,8 @@ private fun Header(v: Vitals?, offline: Boolean, user: String?, name: String, ju
             }
         }
         // just paired: say now whether it'll work away from home, not later on a street corner
-        val link = Core.repo.link.value
         if (justPaired && worksAway != null) {
-            Box(Modifier.padding(top = 8.dp)) { ReachVerdict(worksAway, mac) { link.justPaired.value = false } }
+            Box(Modifier.padding(top = 8.dp)) { ReachVerdict(worksAway, mac) { onDismissReach() } }
         }
     }
 }

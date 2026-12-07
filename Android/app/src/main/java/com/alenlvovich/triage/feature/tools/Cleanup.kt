@@ -30,6 +30,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -109,7 +110,9 @@ fun DuplicatesScreen() {
     val s = rememberToolState()
     val view = LocalView.current
     val w = words(); val edit = canEdit()
-    val home = Core.repo.link.value.info.value?.home
+    val link by Core.repo.link.collectAsState()
+    val info by link.info.collectAsState()
+    val home = info?.home
     val scope = rememberCoroutineScope()
     var groups by remember { mutableStateOf<List<List<DupFile>>>(emptyList()) }
     var running by remember { mutableStateOf(false) }
@@ -218,7 +221,9 @@ fun ForgottenScreen() {
     val s = rememberToolState()
     val view = LocalView.current
     val w = words(); val edit = canEdit()
-    val home = Core.repo.link.value.info.value?.home
+    val link by Core.repo.link.collectAsState()
+    val info by link.info.collectAsState()
+    val home = info?.home
     val scope = rememberCoroutineScope()
     var items by remember { mutableStateOf<List<Forgotten>>(emptyList()) }
     var running by remember { mutableStateOf(false) }
