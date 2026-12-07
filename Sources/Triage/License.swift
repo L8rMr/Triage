@@ -14,8 +14,8 @@ import AppKit
 
 final class License: ObservableObject {
     static let shared = License()
-    static let buyURL = URL(string: "https://triage.alenlvovich.com/buy")!
-    static let renewURL = URL(string: "https://triage.alenlvovich.com/renew")!
+    static let buyURL = URL(string: "https://triage.fyi/buy")!
+    static let renewURL = URL(string: "https://triage.fyi/renew")!
     static let price = "$39"
     static let renewPrice = "$19 a year"
     static let trialDays = 14

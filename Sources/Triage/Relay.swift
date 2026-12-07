@@ -51,7 +51,7 @@ struct RelayKeys {
 
 final class Relay {
     static let shared = Relay()
-    static let base = UserDefaults.standard.string(forKey: "relay.url") ?? "https://triage.alenlvovich.com/api/relay"
+    static let base = UserDefaults.standard.string(forKey: "relay.url") ?? "https://triage.fyi/api/relay"
     private let q = DispatchQueue(label: "triage.relay")
     private var timer: Timer?
     private var knockDelay: TimeInterval = 3

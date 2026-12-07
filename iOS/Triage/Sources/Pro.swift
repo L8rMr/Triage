@@ -15,8 +15,8 @@ enum ProIDs {
     static let trial = "com.alenlvovich.triage.trial"
     static let trialDays = 14
     /// The one server: turns this phone's App Store purchase into a key the computers accept (never checks keys).
-    static let keyEndpoint = URL(string: "https://triage.alenlvovich.com/api/license/appstore")!
-    static let buyOnWeb = URL(string: "https://triage.alenlvovich.com/buy")!
+    static let keyEndpoint = URL(string: "https://triage.fyi/api/license/appstore")!
+    static let buyOnWeb = URL(string: "https://triage.fyi/buy")!
 }
 
 struct ProAsk: Identifiable { let id = UUID(); let feature: String }
@@ -155,7 +155,7 @@ final class Pro: ObservableObject {
         return nil
     }
 
-    /// triage://license?key=… or https://triage.alenlvovich.com/activate#… (a Universal Link): never silent.
+    /// triage://license?key=… or https://triage.fyi/activate#… (a Universal Link): never silent.
     func openLink(_ k: String) {
         let same = key != nil && LicenseKey.decode(k) != nil && LicenseKey.decode(k) == keyInfo
         if let e = same ? nil : enter(k) {

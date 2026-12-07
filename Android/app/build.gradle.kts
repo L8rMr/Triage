@@ -40,7 +40,7 @@ android {
         // Sideloaded APKs sell Pro like the iPhone does (Paddle checkout on the website); a Play build doesn't
         buildConfigField("boolean", "PURCHASE_UI", if (System.getenv("TRIAGE_PLAY_BUILD") == "1") "false" else "true")
         // The Triage relay (Tools/license/worker/src/relay.js) and the Firebase app it pushes to
-        buildConfigField("String", "RELAY_URL", "\"${setting("TRIAGE_RELAY_URL", "https://triage.alenlvovich.com/api/relay")}\"")
+        buildConfigField("String", "RELAY_URL", "\"${setting("TRIAGE_RELAY_URL", "https://triage.fyi/api/relay")}\"")
         for (k in listOf("FIREBASE_APP_ID", "FIREBASE_API_KEY", "FIREBASE_PROJECT_ID", "FIREBASE_SENDER_ID")) buildConfigField("String", k, "\"${setting(k)}\"")
     }
 

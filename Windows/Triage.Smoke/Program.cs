@@ -565,9 +565,10 @@ if (OperatingSystem.IsWindows())
 {
     void Check(bool ok, string what) { Console.WriteLine($"link: {what} {(ok ? "ok" : "FAIL")}"); if (!ok) failures++; }
     var k = LicenseVectors.Family;
-    var email = "https://triage.alenlvovich.com/activate#" + k;
+    var email = "https://triage.fyi/activate#" + k;
     Check(LicenseLink.KeyFrom(email) == k, "the email's https link");
-    Check(LicenseLink.KeyFrom("https://triage.alenlvovich.com/activate/#" + k) == k, "with a trailing slash");
+    Check(LicenseLink.KeyFrom("https://triage.fyi/activate/#" + k) == k, "with a trailing slash");
+    Check(LicenseLink.KeyFrom("https://triage.alenlvovich.com/activate#" + k) == k, "an email sent before the move (old host)");
     Check(LicenseLink.KeyFrom("triage://license?key=" + k) == k, "the page's triage:// link");
     Check(LicenseLink.KeyFrom("triage://license/?key=" + k) == k, "with a slash before the query (as some browsers pass it)");
     Check(LicenseLink.KeyFrom("TRIAGE://License?Key=" + k) == k, "any case");

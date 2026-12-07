@@ -64,12 +64,14 @@ enum LicenseKey {
 
 // MARK: - One-tap unlock from the receipt email
 //
-// The email's button is https://triage.alenlvovich.com/activate#TRIAGE-… (the key in the fragment, so no server
+// The email's button is https://triage.fyi/activate#TRIAGE-… (the key in the fragment, so no server
 // ever logs it). That page opens triage://license?key=TRIAGE-…; on the iPhone the https link itself is a Universal Link.
 // Either way the key is checked here, offline, exactly like one pasted in Settings › License.
 
 enum LicenseLink {
-    static let host = "triage.alenlvovich.com"
+    static let host = "triage.fyi"
+    /// Hosts whose /activate links unlock: the site, and its old address (receipts sent before the move still point there).
+    static let hosts: Set<String> = [host, "www." + host, "triage.alenlvovich.com", "www.triage.alenlvovich.com"]
 
     /// The key a link carries; "" for a license link with no key in it; nil when the URL isn't a license link at all
     /// (triage://pair, triage://home, a file…), so the caller handles it as before.
@@ -82,7 +84,7 @@ enum LicenseLink {
             return (q ?? frag ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         }
         if scheme == "https" || scheme == "http" {
-            guard let h = url.host?.lowercased(), h == host || h == "www." + host, url.path.lowercased().hasPrefix("/activate") else { return nil }
+            guard let h = url.host?.lowercased(), hosts.contains(h), url.path.lowercased().hasPrefix("/activate") else { return nil }
             return (frag ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         }
         return nil
@@ -105,9 +107,11 @@ enum LicenseLink {
         // the smoke test's Family vector (Windows/Triage.Smoke), signed by a throwaway pair whose private half is gone
         let pub = "ZShWQu+93VVuTRuappLnIYEB9uhFU5pzfJO3mvr+d54="
         let k = "TRIAGE-AEBAUBIC-4QCFDL3U-QLWPJCDW-EAMVGOEL-57ERW4YJ-RTWUFC2M-GZXCWRMF-WXSABYWP-IV4I6FXF-V4YU2CID-NKTMO72C-ZCX4DBMG-LJQ5RBFZ-BTDTK2TV-TEZG52D7-6IPOUHQA"
-        let email = URL(string: "https://triage.alenlvovich.com/activate#" + k)!
+        let email = URL(string: "https://triage.fyi/activate#" + k)!
         check(key(from: email) == k, "the email's https link")
-        check(key(from: URL(string: "https://triage.alenlvovich.com/activate/#" + k)!) == k, "with a trailing slash")
+        check(key(from: URL(string: "https://triage.fyi/activate/#" + k)!) == k, "with a trailing slash")
+        check(key(from: URL(string: "https://triage.alenlvovich.com/activate#" + k)!) == k, "an email sent before the move (old host)")
+        check(key(from: URL(string: "https://example.com/activate#" + k)!) == nil, "someone else's /activate isn't one")
         check(key(from: URL(string: "triage://license?key=" + k)!) == k, "the page's triage:// link")
         check(key(from: URL(string: "triage://license#" + k)!) == k, "triage:// with the key in the fragment")
         check(key(from: URL(string: "triage://license")!) == "", "a license link with no key")

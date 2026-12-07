@@ -64,7 +64,7 @@ export function parse(text) {
 
 /// The one-tap link in the receipt email. The key rides in the fragment (after #), which browsers never send to a
 /// server, so it stays out of every log. The page there hands it to the app (triage://license?key=…), or shows it to copy.
-export const ACTIVATE_URL = "https://triage.alenlvovich.com/activate";
+export const ACTIVATE_URL = "https://triage.fyi/activate";
 export function activateURL(key) { return `${ACTIVATE_URL}#${key}`; }
 
 export async function idHash(who) {

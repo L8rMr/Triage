@@ -72,8 +72,8 @@ public static class LicenseKey
 public sealed class License
 {
     public static readonly License Shared = new();
-    public const string BuyUrl = "https://triage.alenlvovich.com/buy";
-    public const string RenewUrl = "https://triage.alenlvovich.com/renew";
+    public const string BuyUrl = "https://triage.fyi/buy";
+    public const string RenewUrl = "https://triage.fyi/renew";
     public const string Price = "$39";
     public const string RenewPrice = "$19 a year";
     public const int TrialDays = 14;

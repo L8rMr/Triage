@@ -122,7 +122,7 @@ class Pro(
         return null
     }
 
-    /** An activation link (https://triage.alenlvovich.com/activate#… or triage://license?key=…). */
+    /** An activation link (https://triage.fyi/activate#… or triage://license?key=…). */
     fun activate(uri: String): Boolean {
         val k = LicenseKey.fromLink(uri) ?: return false
         val e = enter(k)

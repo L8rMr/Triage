@@ -30,8 +30,9 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- One-tap activation from the receipt email: https://triage.alenlvovich.com/activate#TRIAGE-…
-                 TODO(site): publish https://triage.alenlvovich.com/.well-known/assetlinks.json for package
+            <!-- One-tap activation from the receipt email: https://triage.fyi/activate#TRIAGE-… (and the old
+                 host, for receipts sent before the move).
+                 TODO(site): publish https://triage.fyi/.well-known/assetlinks.json (and the same on the old host) for package
                  com.alenlvovich.triage with the SHA-256 fingerprint of the release signing certificate
                  (keytool -list -v -keystore <ANDROID_KEYSTORE> -alias <ANDROID_KEY_ALIAS>, "SHA256:" line), plus the
                  Play App Signing certificate's SHA-256 from Play Console › Setup › App integrity if Play re-signs it. -->
@@ -39,6 +40,7 @@
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="triage.fyi" android:path="/activate" />
                 <data android:scheme="https" android:host="triage.alenlvovich.com" android:path="/activate" />
             </intent-filter>
             <!-- triage://license?key=TRIAGE-… -->

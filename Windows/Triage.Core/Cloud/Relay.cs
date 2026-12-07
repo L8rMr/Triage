@@ -63,7 +63,7 @@ public sealed class RelayKeys
 public sealed class Relay
 {
     public static readonly Relay Shared = new();
-    public static string Base = Environment.GetEnvironmentVariable("TRIAGE_RELAY_URL") ?? "https://triage.alenlvovich.com/api/relay";
+    public static string Base = Environment.GetEnvironmentVariable("TRIAGE_RELAY_URL") ?? "https://triage.fyi/api/relay";
     static readonly HttpClient http = new() { Timeout = TimeSpan.FromSeconds(8) };
     readonly object gate = new();
     Timer? timer;

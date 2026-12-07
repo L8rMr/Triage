@@ -13,7 +13,7 @@ import com.alenlvovich.triage.BuildConfig
  * build (TRIAGE_PLAY_BUILD=1) shows none of this.
  */
 object Buy {
-    const val SITE = "https://triage.alenlvovich.com"
+    const val SITE = "https://triage.fyi"
 
     enum class Plan(val query: String?, val label: String) {
         Pro(null, "Buy Pro \$39"),

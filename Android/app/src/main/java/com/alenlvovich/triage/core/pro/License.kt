@@ -81,7 +81,7 @@ object LicenseKey {
         return if (i.plan == "test") !now.isAfter(until.plusDays(1)) else !build.isAfter(until.plusDays(1))
     }
 
-    /** Activation links: https://triage.alenlvovich.com/activate#TRIAGE-… and triage://license?key=TRIAGE-… */
+    /** Activation links: https://triage.fyi/activate#TRIAGE-… and triage://license?key=TRIAGE-… */
     fun fromLink(uri: String): String? {
         val u = runCatching { java.net.URI(uri) }.getOrNull() ?: return null
         val raw = when {
