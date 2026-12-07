@@ -1,0 +1,67 @@
+# Deploys the license Worker (Tools/license/worker) to Cloudflare.
+# Runs by hand (Actions › Deploy license Worker › Run workflow) and on pushes to main or integrate/all that touch the Worker.
+# Needs repo secret CLOUDFLARE_API_TOKEN. Optional secrets are pushed to the Worker only when set:
+#   LICENSE_PRIVATE_KEY, PADDLE_API_KEY, PADDLE_WEBHOOK_SECRET, EMAIL_API_KEY (Resend),
+#   FCM_SERVICE_ACCOUNT_JSON, APPSTORE_ISSUER_ID, APPSTORE_KEY_ID, APPSTORE_PRIVATE_KEY
+name: Deploy license Worker
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, integrate/all]
+    paths: ["Tools/license/worker/**", ".github/workflows/worker-deploy.yml"]
+
+concurrency: { group: worker-deploy, cancel-in-progress: false }
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: Tools/license/worker } }
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - name: Tests
+        run: node test.mjs
+      - name: Install wrangler
+        run: npm i -g wrangler@4
+      - name: KV namespaces (create once, then reuse)
+        run: |
+          set -euo pipefail
+          list=$(wrangler kv namespace list)
+          for b in SENT FOUNDERS RELAY BETA; do
+            title="triage-license-$b"
+            id=$(echo "$list" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const a=JSON.parse(s);const n=a.find(x=>x.title===process.argv[1]);process.stdout.write(n?n.id:"")})' "$title")
+            if [ -z "$id" ]; then
+              id=$(wrangler kv namespace create "$title" 2>&1 | grep -oE '[0-9a-f]{32}' | head -1)
+            fi
+            [ -n "$id" ] || { echo "no id for $b"; exit 1; }
+            printf '\n[[kv_namespaces]]\nbinding = "%s"\nid = "%s"\n' "$b" "$id" >> wrangler.toml
+            echo "$b -> $id"
+          done
+      - name: Deploy
+        run: wrangler deploy
+      - name: Secrets (only the ones set in GitHub)
+        env:
+          LICENSE_PRIVATE_KEY: ${{ secrets.LICENSE_PRIVATE_KEY }}
+          PADDLE_API_KEY: ${{ secrets.PADDLE_API_KEY }}
+          PADDLE_WEBHOOK_SECRET: ${{ secrets.PADDLE_WEBHOOK_SECRET }}
+          EMAIL_API_KEY: ${{ secrets.EMAIL_API_KEY }}
+          FCM_SERVICE_ACCOUNT_JSON: ${{ secrets.FCM_SERVICE_ACCOUNT_JSON }}
+          APPSTORE_ISSUER_ID: ${{ secrets.APPSTORE_ISSUER_ID }}
+          APPSTORE_KEY_ID: ${{ secrets.APPSTORE_KEY_ID }}
+          APPSTORE_PRIVATE_KEY: ${{ secrets.APPSTORE_PRIVATE_KEY }}
+        run: |
+          node -e '
+            const names=["LICENSE_PRIVATE_KEY","PADDLE_API_KEY","PADDLE_WEBHOOK_SECRET","EMAIL_API_KEY","FCM_SERVICE_ACCOUNT_JSON","APPSTORE_ISSUER_ID","APPSTORE_KEY_ID","APPSTORE_PRIVATE_KEY"];
+            const o={}; for (const n of names) if (process.env[n]) o[n]=process.env[n];
+            require("fs").writeFileSync("/tmp/secrets.json", JSON.stringify(o));
+            console.log("setting:", Object.keys(o).join(", ") || "(none)");'
+          [ "$(cat /tmp/secrets.json)" = "{}" ] || wrangler secret bulk /tmp/secrets.json
+          rm -f /tmp/secrets.json
+      - name: Smoke
+        run: |
+          sleep 5
+          curl -fsS https://triage.fyi/api/license/founders || curl -sS -i https://triage.fyi/api/license/founders | head -20
