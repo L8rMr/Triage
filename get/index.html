@@ -20,13 +20,13 @@
 <link rel="icon" href="../favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="../favicon-32.png">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
-<link rel="stylesheet" href="../css/base.css?v=bdb00e72">
-<link rel="stylesheet" href="../css/parts.css?v=bdb00e72">
-<script src="../config.js?v=bdb00e72"></script>
+<link rel="stylesheet" href="../css/base.css?v=09d03109">
+<link rel="stylesheet" href="../css/parts.css?v=09d03109">
+<script src="../config.js?v=09d03109"></script>
 <style>
 /* The one link the apps' QR codes, the beta email and the share sheets point at. It finds a pulse (which device
-   this is) and sends you on: iPhone → App Store/TestFlight, Android → the APK, Mac → the .dmg, PC → the Microsoft Store.
-   ?p=mac|win|ios|android picks one; ?stay=1 just shows the four. Every link comes from config.js. Nothing is tracked. */
+   this is) and highlights its tile; the same four tiles as the homepage, wired by site.js from config.js.
+   ?p=mac|win|ios|android picks one. Nothing downloads on its own, and nothing is tracked. */
 .get .wrap{max-width:880px}
 .get h1{font-size:clamp(48px,8vw,96px);line-height:.92;margin-top:10px}
 .get .pulse{width:min(560px,100%);height:64px;margin:26px 0 0;display:block;overflow:visible}
@@ -35,27 +35,14 @@
 .get .state{font:500 15px var(--mono);color:var(--mut);min-height:1.6em;margin-top:8px}
 .get .state b{color:var(--g);font-weight:600}
 .get .state button{background:none;border:0;padding:0 0 0 10px;color:var(--mut);text-decoration:underline;cursor:pointer;font:inherit}
-.devs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:30px}
-.dev{display:grid;grid-template-columns:56px 1fr;gap:4px 16px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
-.dev.here{border-color:var(--g);box-shadow:0 0 0 1px var(--g) inset,0 0 36px -12px rgba(0,180,155,.55)}
-.dev svg{width:56px;height:40px;color:var(--ink);grid-row:span 2}
-.dev.here svg{color:var(--g)}
-.get .dev h2{font-size:30px;line-height:1;margin:0}
-.dev .what{font:500 12.5px var(--mono);color:var(--mut)}
-.dev .go{grid-column:1/-1;margin-top:12px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
-.dev .go .btn{flex:1 1 auto}
-.dev .go .alt{font-size:14px;color:var(--mut)}
-.dev .hint{grid-column:1/-1;font-size:14px;color:var(--mut);margin-top:8px}
-.dev .btn[aria-disabled=true]{opacity:.55;pointer-events:none}
-.dev .here-tag{display:none;font:600 11px var(--mono);letter-spacing:.08em;color:var(--g);margin-left:8px;vertical-align:middle}
-.dev.here .here-tag{display:inline}
+.get .plats{margin:30px 0 0;max-width:none}
+.get .winhint,.get .testers{text-align:left}
 .next{margin-top:34px;border-left:3px solid var(--g);background:var(--card);border-radius:0 14px 14px 0;padding:18px 20px}
 .next h3{font-size:24px}
 .next ol{margin:10px 0 0;padding-left:1.2em;display:grid;gap:6px;color:#c6cdd3}
 .next a,.small a{color:var(--g);font-weight:600}
 .small{margin-top:22px;font-size:15px;color:var(--mut)}
 .short{font:700 clamp(28px,5vw,44px) var(--mono);color:var(--ink);letter-spacing:-.02em}
-@media(max-width:700px){.devs{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){.get .pulse path{animation:none;stroke-dashoffset:0}}
 </style>
 </head>
@@ -75,37 +62,13 @@
     <svg class="pulse" viewBox="0 0 560 64" aria-hidden="true"><path d="M0 40H210L222 33L234 46L248 6L262 58L274 40H560" fill="none" stroke="#00b49b" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
     <p class="state" id="state" role="status" aria-live="polite">Checking which device this is…</p>
 
-    <div class="devs" id="devs">
-      <section class="dev" data-os="mac">
-        <svg viewBox="0 0 64 44" aria-hidden="true"><rect x="9" y="3" width="46" height="31" rx="3" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M3 37h58l-3 4H6z" fill="currentColor"/></svg>
-        <h2>Mac<span class="here-tag">THIS ONE</span></h2>
-        <div class="what">macOS 14 Sonoma or later · .dmg</div>
-        <div class="go"><a class="btn pri" data-link="mac" href="#">Download for Mac</a></div>
-        <p class="hint">Open the .dmg and drag Triage to Applications. It’s signed and notarized by Apple.</p>
-      </section>
-      <section class="dev" data-os="win">
-        <svg viewBox="0 0 64 44" aria-hidden="true"><g fill="currentColor"><rect x="13" y="3" width="18" height="18"/><rect x="33" y="3" width="18" height="18"/><rect x="13" y="23" width="18" height="18"/><rect x="33" y="23" width="18" height="18"/></g></svg>
-        <h2>Windows<span class="here-tag">THIS ONE</span></h2>
-        <div class="what">Windows 10 (1809) or later, or 11 · Microsoft Store</div>
-        <div class="go"><a class="btn pri" data-link="win" href="#">Get it from Microsoft</a><a class="alt" id="winexe" href="#" hidden>or the installer (.exe)</a></div>
-        <p class="hint">The Store keeps it up to date for you.</p>
-      </section>
-      <section class="dev" data-os="ios">
-        <svg viewBox="0 0 64 44" aria-hidden="true"><rect x="20" y="1.5" width="24" height="41" rx="5" fill="none" stroke="currentColor" stroke-width="2.4"/><rect x="28" y="5" width="8" height="2.2" rx="1.1" fill="currentColor"/></svg>
-        <h2>iPhone<span class="here-tag">THIS ONE</span></h2>
-        <div class="what" id="ioswhat">iOS 18 or later · TestFlight beta</div>
-        <div class="go"><a class="btn pri" data-link="ios" href="#">Get it on TestFlight</a></div>
-        <p class="hint" id="ioshint">TestFlight is Apple’s beta app. If it isn’t on your phone yet, the link offers it first, then Triage.</p>
-      </section>
-      <section class="dev" data-os="android">
-        <svg viewBox="0 0 64 44" aria-hidden="true"><g fill="currentColor"><path d="M14 33a18 18 0 0 1 36 0z"/><path d="M20.5 15.5l-4.2-7.3M43.5 15.5l4.2-7.3" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></g><circle cx="24.5" cy="26" r="2.2" fill="var(--card)"/><circle cx="39.5" cy="26" r="2.2" fill="var(--card)"/></svg>
-        <h2>Android<span class="here-tag">THIS ONE</span></h2>
-        <div class="what">Android 10 or later · beta .apk</div>
-        <div class="go"><a class="btn pri" data-link="android" href="#">Download for Android</a></div>
-        <p class="hint">Your phone asks once whether your browser may install apps: say yes, then tap the download.</p>
-      </section>
+    <div class="plats" id="download">
+      <a class="plat" data-dl="mac" href="?p=mac" aria-label="Download Triage for Mac"><svg viewBox="0 0 64 44" aria-hidden="true"><rect x="9" y="3" width="46" height="31" rx="3" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M3 37h58l-3 4H6z" fill="currentColor"/><g transform="translate(22.6 8.8) scale(.78)" fill="currentColor"><path d="M16.37 12.6c-.02-2.07 1.69-3.07 1.77-3.12-.97-1.41-2.47-1.6-3-1.62-1.27-.13-2.49.75-3.13.75-.65 0-1.64-.73-2.7-.71-1.39.02-2.67.81-3.38 2.05-1.45 2.51-.37 6.22 1.03 8.26.69.99 1.5 2.1 2.57 2.06 1.04-.04 1.43-.67 2.68-.67 1.25 0 1.6.67 2.7.65 1.11-.02 1.82-1.01 2.5-2.01.79-1.15 1.11-2.27 1.13-2.33-.02-.01-2.15-.83-2.17-3.31zM14.34 6.53c.57-.69.95-1.65.85-2.6-.82.03-1.81.55-2.4 1.24-.53.61-.99 1.58-.87 2.52.91.07 1.85-.47 2.42-1.16z"/></g></svg><b>Mac</b><span class="act">Download</span></a>
+      <a class="plat" data-dl="win" href="?p=win" aria-label="Download Triage for Windows"><svg viewBox="0 0 64 44" aria-hidden="true"><g fill="currentColor"><rect x="13" y="3" width="18" height="18"/><rect x="33" y="3" width="18" height="18"/><rect x="13" y="23" width="18" height="18"/><rect x="33" y="23" width="18" height="18"/></g></svg><b>Windows</b><span class="act">Download</span></a>
+      <a class="plat" data-dl="ios" href="?p=ios" aria-label="Join the Triage beta for iPhone"><svg viewBox="0 0 64 44" aria-hidden="true"><rect x="20" y="1.5" width="24" height="41" rx="5" fill="none" stroke="currentColor" stroke-width="2.4"/><rect x="28" y="5" width="8" height="2.2" rx="1.1" fill="currentColor"/><g transform="translate(23.6 13.8) scale(.7)" fill="currentColor"><path d="M16.37 12.6c-.02-2.07 1.69-3.07 1.77-3.12-.97-1.41-2.47-1.6-3-1.62-1.27-.13-2.49.75-3.13.75-.65 0-1.64-.73-2.7-.71-1.39.02-2.67.81-3.38 2.05-1.45 2.51-.37 6.22 1.03 8.26.69.99 1.5 2.1 2.57 2.06 1.04-.04 1.43-.67 2.68-.67 1.25 0 1.6.67 2.7.65 1.11-.02 1.82-1.01 2.5-2.01.79-1.15 1.11-2.27 1.13-2.33-.02-.01-2.15-.83-2.17-3.31zM14.34 6.53c.57-.69.95-1.65.85-2.6-.82.03-1.81.55-2.4 1.24-.53.61-.99 1.58-.87 2.52.91.07 1.85-.47 2.42-1.16z"/></g></svg><b>iPhone</b><span class="act">Join the beta</span></a>
+      <a class="plat" data-dl="android" href="?p=android" aria-label="Download Triage for Android"><svg viewBox="0 0 64 44" aria-hidden="true"><g fill="currentColor"><path d="M14 33a18 18 0 0 1 36 0z"/><path d="M20.5 15.5l-4.2-7.3M43.5 15.5l4.2-7.3" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></g><circle cx="24.5" cy="26" r="2.2" fill="var(--card)"/><circle cx="39.5" cy="26" r="2.2" fill="var(--card)"/></svg><b>Android</b><span class="act">Download</span></a>
     </div>
-
+    <p class="winhint" data-winhint hidden>Windows may warn you: More info → Run anyway</p>
     <div class="next">
       <h3>Then pair them</h3>
       <ol>
@@ -119,62 +82,17 @@
 </article>
 </main>
 <footer><div class="wrap"><a class="brand" href="../" aria-label="Triage"><img src="../img/icon.png" alt=""><span class="wm">Tr<span class="ii-w"><span class="ii">i</span><svg class="blip" viewBox="0 0 24 14" aria-hidden="true"><path d="M0 9 H7 L9 7 L11 12 L14 1 L16 9 H24" fill="none" stroke="#00b49b" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>age</span></a><span>Nothing needs you right now.</span><nav class="flinks" aria-label="Footer"><a href="../get/">Get the apps</a><a href="../beta/">Beta</a><a href="../security/">Security</a><a href="../privacy/">Privacy</a><a href="../terms/">Terms</a><a href="../refunds/">Refunds</a><a href="../press/">Press</a><a href="https://github.com/L8rMr/Triage/releases">Changelog</a><a href="https://github.com/L8rMr/Triage">GitHub</a><a href="mailto:hello@triage.fyi">hello@triage.fyi</a></nav></div></footer>
-<script src="../site.js?v=bdb00e72"></script>
+<script src="../site.js?v=09d03109"></script>
 <script>
 (function () {
-  const ok = v => typeof v === 'string' && /^https:\/\//.test(v.trim()) && !/[<>"]/.test(v);
-  const str = v => (typeof v === 'string' ? v : '');
-  const appStore = typeof APP_STORE_URL === 'string' ? APP_STORE_URL : '';
-  const winSetup = typeof WIN_SETUP_URL === 'string' ? WIN_SETUP_URL : '';
-  const L = {
-    mac: str(typeof MAC_DMG_URL !== 'undefined' && MAC_DMG_URL),
-    win: [typeof WIN_STORE_URL !== 'undefined' && WIN_STORE_URL, winSetup].find(ok) || '',
-    ios: [appStore, typeof TESTFLIGHT_URL !== 'undefined' && TESTFLIGHT_URL].find(ok) || '',
-    android: str(typeof ANDROID_APK_URL !== 'undefined' && ANDROID_APK_URL),
-  };
+  // the tiles are wired by site.js; here, just say which device this looks like and put its tile first
+  const T = window.TRIAGE || {}, state = document.getElementById('state');
   const NAME = { mac: 'Mac', win: 'PC', ios: 'iPhone', android: 'Android phone' };
-  const DEST = { mac: 'Downloading Triage for Mac', win: 'Opening the Microsoft Store', ios: ok(appStore) ? 'Opening the App Store' : 'Opening TestFlight', android: 'Downloading Triage for Android' };
-
-  // the buttons: a link when config.js has one, a calm "soon" when it doesn't
-  document.querySelectorAll('[data-link]').forEach(a => {
-    const u = L[a.dataset.link];
-    if (ok(u)) a.href = u;
-    else { a.removeAttribute('href'); a.setAttribute('aria-disabled', 'true'); a.textContent = 'Link coming soon'; }
-  });
-  if (ok(winSetup) && winSetup !== L.win) { const x = document.getElementById('winexe'); x.href = winSetup; x.hidden = false; }
-  // until the Store listing is live, Windows gets the unsigned beta installer: say so honestly, and how to get past SmartScreen
-  if (L.win && L.win === winSetup) {
-    const card = document.querySelector('.dev[data-os="win"]');
-    card.querySelector('[data-link="win"]').textContent = 'Download the beta installer';
-    card.querySelector('.what').textContent = 'Windows 10 (1809) or later, or 11 · beta installer';
-    card.querySelector('.hint').textContent = 'Not signed yet, so Windows says it protected your PC: click More info, then Run anyway. The Microsoft Store version replaces it soon.';
-  }
-  if (ok(appStore)) {
-    document.getElementById('ioswhat').textContent = 'iOS 18 or later · App Store';
-    document.querySelector('[data-link=ios]').textContent = 'Get it on the App Store';
-    document.getElementById('ioshint').textContent = 'Free to download. Pro is a one-time purchase.';
-  }
-
-  // which device: an explicit ?p= wins; iPadOS says "Macintosh" but has a touch screen
-  const q = new URLSearchParams(location.search);
-  const ua = navigator.userAgent || '';
-  const touchMac = /Macintosh/.test(ua) && (navigator.maxTouchPoints || 0) > 1;
-  const sniff = /iPhone|iPad|iPod/.test(ua) || touchMac ? 'ios' : /Android/i.test(ua) ? 'android'
-    : /Windows/.test(ua) ? 'win' : /Macintosh|Mac OS X/.test(ua) ? 'mac' : '';
-  const asked = (q.get('p') || '').toLowerCase().replace(/^(iphone|ipad)$/, 'ios').replace(/^(pc|windows)$/, 'win');
-  const os = Object.prototype.hasOwnProperty.call(L, asked) ? asked : sniff;
-  const state = document.getElementById('state');
-
-  if (os) {
-    const card = document.querySelector('.dev[data-os="' + os + '"]');
-    card.classList.add('here');
-    card.parentNode.prepend(card);
-  }
-  if (!os) { state.textContent = 'Pick your device below.'; return; }
-  if (!ok(L[os])) { state.textContent = 'The ' + NAME[os] + ' link is on its way. Everything else is below.'; return; }
-  // never start a download on its own: point at the right card and let them tap it
-  const b = document.createElement('b'); b.textContent = 'This looks like ' + (/^[AEIOU]/i.test(NAME[os]) ? 'an ' : 'a ') + NAME[os] + '.';
-  state.replaceChildren(b, ' Its download is first below.');
+  const tile = T.os && document.querySelector('.plat[data-dl="' + T.os + '"]');
+  if (!tile) { state.textContent = 'Pick your device below.'; return; }
+  tile.parentNode.prepend(tile);
+  const b = document.createElement('b'); b.textContent = 'This looks like ' + (/^[AEIOU]/i.test(NAME[T.os]) ? 'an ' : 'a ') + NAME[T.os] + '.';
+  state.replaceChildren(b, ' Its tile is first: tap it.');
 })();
 </script>
 </body>
