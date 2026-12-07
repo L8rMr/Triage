@@ -64,6 +64,22 @@ var phoneID = Id("SMOKE-PHONE-1");
     { Console.WriteLine("FAIL: Founder's Lifetime key"); failures++; }
     var test = fam! with { Plan = "test" };
     if (License.Covers(test, now: new DateTime(2027, 2, 1)) || !License.Covers(test, now: new DateTime(2026, 6, 1))) { Console.WriteLine("FAIL: sandbox test key lifetime"); failures++; }
+    // beta keys: format version 2, plan 6, Pro until their end date whatever the build, then free with the thank-you
+    var beta = LicenseKey.Decode(LicenseVectors.Beta.ToLowerInvariant().Replace("-", " "), LicenseVectors.BetaPublicKey);
+    Console.WriteLine($"beta: {beta}");
+    if (beta is not { Plan: "beta", Beta: true, Expires: true, Computers: 3, People: 1, Id: "32755137d13cdca8" }
+        || beta.Issued != new DateTime(2026, 12, 7) || beta.UpdatesUntil != new DateTime(2027, 3, 31) || beta.PlanName != "Triage Beta")
+    { Console.WriteLine("FAIL: beta key vector"); failures++; }
+    else
+    {
+        if (!License.Covers(beta, new DateTime(2099, 1, 1), now: new DateTime(2027, 3, 31, 23, 0, 0)) || License.Covers(beta, new DateTime(2026, 1, 1), now: new DateTime(2027, 4, 2)))
+        { Console.WriteLine("FAIL: beta end date"); failures++; }
+        if (!License.EndedLine(beta).Contains("40% off Founder's Lifetime") || License.EndedUrl(beta) != "https://triage.fyi/beta/thanks/" || License.EndedUrl(fam!) != License.RenewUrl)
+        { Console.WriteLine("FAIL: beta ended offer"); failures++; }
+    }
+    if (LicenseKey.Decode(LicenseVectors.UnknownPlan, LicenseVectors.BetaPublicKey) != null) { Console.WriteLine("FAIL: unknown plan accepted"); failures++; }
+    if (LicenseKey.Decode(LicenseVectors.BetaV1, LicenseVectors.BetaPublicKey) != null) { Console.WriteLine("FAIL: beta plan in a v1 key accepted"); failures++; }
+    if (LicenseKey.Decode(LicenseVectors.Beta) != null) { Console.WriteLine("FAIL: beta vector accepted by the shipped public key"); failures++; }
 }
 byte[]? secret = null;
 
@@ -629,6 +645,12 @@ static class LicenseVectors
     // Founder's Lifetime #42 (founder@example.com, 2026-12-06), from another throwaway pair (private half discarded)
     public const string LifetimePublicKey = "myZ2hXjWcxwmYdHaEWzEg/nlD+KjhcmLRceM+jRFYDI=";
     public const string Lifetime = "TRIAGE-AECQGAIE-F3777SLR-JIA5OWIA-FIOYLNCK-74N437FO-JU7FMHV2-254ZJI5C-FUOBOMUZ-GFCW53O5-S5332U7D-232BDIXR-35LFDTPR-UBZNTQCT-AP4L2HKG-JTVBQPGS-3XOVJ5QM";
+    // A beta key (format v2, plan 6; beta@example.com, 2026-12-07 → 2027-03-31), an unknown plan 9, and a beta plan
+    // wrongly in a v1 key, all from a third throwaway pair (private half discarded). Android LicenseTest and the Mac's --license-check use them too.
+    public const string BetaPublicKey = "IMO2lSwJ12ajBUtineP+k7dzykntddOb820vnBbdLLo=";
+    public const string Beta = "TRIAGE-AIDAGAIE-F4CKCMTV-KE35CPG4-VBAMYS4A-QBRBAZGD-5LOID7ZF-PZNTCPFU-6ZIA5VBL-VGATBPOR-LWVLIXZO-FWF333QA-DYFADC4Y-AE2UGF7N-CKFMLIVV-QN3BRD7K-UZRMDJQH";
+    public const string UnknownPlan = "TRIAGE-AEEQGAIE-F4CKCMTV-KE35CPG4-VDC3LGLJ-C6RMNJ7B-M2DKOW6Q-YZGAOOKG-MJFE72J6-VV5Y2TBT-NZMQ7CCF-CAVR7PQX-E2FJPIVW-6NQR32RW-AQ6374FB-FDN4Y2U2-YMG3XVAO";
+    public const string BetaV1 = "TRIAGE-AEDAGAIE-F4CKCMTV-KE35CPG4-VAQYI4SM-TOCUG6IQ-LDSYHUQP-U37IXUHB-GXEHVTMT-PHPRHWST-BJPQNABP-DAL6OBRL-F2YDALBM-DHSBE6IG-GEFLYTK6-HMHVKJOK-QPGH32YL";
     public const string Family = "TRIAGE-AEBAUBIC-4QCFDL3U-QLWPJCDW-EAMVGOEL-57ERW4YJ-RTWUFC2M-GZXCWRMF-WXSABYWP-IV4I6FXF-V4YU2CID-NKTMO72C-ZCX4DBMG-LJQ5RBFZ-BTDTK2TV-TEZG52D7-6IPOUHQA";
 }
 

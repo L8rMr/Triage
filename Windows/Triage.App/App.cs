@@ -145,8 +145,8 @@ public sealed class TriageApplication : Application
         if (l.Info is not { } i) return;
         if (l.State == License.Kind.UpdatesEnded)
         {
-            if (Ask(License.EndedLine(i) + "\n\nRenew updates now?", $"Key saved: {i.PlanName}", MessageBoxButton.YesNo, MessageBoxImage.Warning) == MessageBoxResult.Yes)
-                try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(License.RenewUrl) { UseShellExecute = true }); } catch { }
+            if (Ask(License.EndedLine(i) + (i.Beta ? "\n\nOpen the offer now?" : "\n\nRenew updates now?"), i.Beta ? LicenseInfo.BetaEndedTitle : $"Key saved: {i.PlanName}", MessageBoxButton.YesNo, MessageBoxImage.Warning) == MessageBoxResult.Yes)
+                try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(License.EndedUrl(i)) { UseShellExecute = true }); } catch { }
             return;
         }
         var lines = new List<string> { i.PlanName, i.Seats };

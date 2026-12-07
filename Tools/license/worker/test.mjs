@@ -163,5 +163,8 @@ console.log("founder's lifetime ok:", JSON.stringify(l1));
 globalThis.fetch = realFetch;
 console.log("all good");
 
+// beta keys and POST /api/beta
+await import("./test-beta.mjs");
+
 // the relay for Android (push, mailbox, invites)
 await import("./test-relay.mjs");

@@ -36,6 +36,8 @@ jobs:
         run: .build/release/Triage --appfit-check
       - name: One-tap unlock links from the receipt email
         run: .build/release/Triage --link-check
+      - name: Beta keys, end dates and unknown plans
+        run: .build/release/Triage --license-check
       - name: Pictures of every theme (made-up readings)
         timeout-minutes: 10
         run: |

@@ -9,6 +9,8 @@ routes = [
   { pattern = "triage.fyi/api/license/*", zone_name = "triage.fyi" },
   # the relay for phones without iCloud (Android): end-to-end encrypted alerts, route cards, knocks, invites (src/relay.js)
   { pattern = "triage.fyi/api/relay/*", zone_name = "triage.fyi" },
+  # beta sign-ups from triage.fyi/beta (src/beta.js)
+  { pattern = "triage.fyi/api/beta", zone_name = "triage.fyi" },
   # the old host, for apps built before the move (and Paddle's webhook until it's repointed). Drop once nothing calls it.
   { pattern = "triage.alenlvovich.com/api/license/*", zone_name = "alenlvovich.com" },
   { pattern = "triage.alenlvovich.com/api/relay/*", zone_name = "alenlvovich.com" },
@@ -27,6 +29,9 @@ EMAIL_FROM = "Triage <hello@triage.fyi>"   # verify triage.fyi as a sending doma
 EMAIL_REPLY_TO = ""
 APP_BUNDLE_ID = "com.alenlvovich.triage.ios"
 APP_PRO_PRODUCT = "com.alenlvovich.triage.pro"
+BETA_OPEN = "false"                  # "true" opens POST /api/beta (triage.fyi/beta): one free beta key per email
+BETA_CAP = "500"                     # beta keys the sign-up page hands out in all (forwarded keys from mint-beta.mjs don't count)
+BETA_ENDS = "2027-03-31"             # the day beta keys stop unlocking Pro (it's inside each key; changing it only affects new ones)
 APPSTORE_ALLOW_SANDBOX = "false"     # sandbox/TestFlight purchases are free: never real keys. "true" only on a staging Worker (14-day test keys)
 
 # Stops a retried webhook from emailing twice (keys are the same either way). Set it up once:
@@ -34,6 +39,16 @@ APPSTORE_ALLOW_SANDBOX = "false"     # sandbox/TestFlight purchases are free: ne
 # [[kv_namespaces]]
 # binding = "SENT"
 # id = "<kv namespace id>"
+
+# Beta sign-ups (required before BETA_OPEN = "true"): npx wrangler kv namespace create BETA  → paste the id
+# [[kv_namespaces]]
+# binding = "BETA"
+# id = "<kv namespace id>"
+# Optional: Cloudflare's own rate limiter for sign-ups (otherwise 5 an hour per IP, per isolate)
+# [[ratelimits]]
+# name = "BETA_LIMIT"
+# namespace_id = "1002"
+# simple = { limit = 5, period = 3600 }
 
 # Founder's Lifetime counter (required before selling it):  npx wrangler kv namespace create FOUNDERS  → paste the id
 # [[kv_namespaces]]

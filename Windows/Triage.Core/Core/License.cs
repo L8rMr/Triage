@@ -15,9 +15,20 @@ public sealed record LicenseInfo(string Plan, int Computers, int People, DateTim
     public int? Founder { get; init; }
     /// Founder's Lifetime: every update forever (its updates-until is "never", DateTime.MaxValue here).
     public bool Lifetime => Plan == "lifetime";
-    public string PlanName => Plan == "family" ? "Triage Family" : Lifetime ? "Founder's Lifetime · updates forever" : "Triage Pro";
+    /// A free beta-tester key: Pro until the beta ends (UpdatesUntil holds that day), whatever the build, then free.
+    public bool Beta => Plan == "beta";
+    /// Keys that stop on a date rather than covering builds up to one: beta keys and sandbox test keys.
+    public bool Expires => Beta || Plan == "test";
+    /// For keys that expire: still on at `now` (through the whole of the last day).
+    public bool Active(DateTime? now = null) => !Expires || (now ?? DateTime.UtcNow) <= UpdatesUntil.AddDays(1);
+    public string PlanName => Plan == "family" ? "Triage Family" : Lifetime ? "Founder's Lifetime · updates forever" : Beta ? "Triage Beta" : "Triage Pro";
     public string UpdatesLine => Lifetime ? "Updates forever, including future major versions."
+        : Beta ? $"Pro until {UpdatesUntil:MMMM d, yyyy}, then Triage keeps going on the free plan. Thank you for testing."
         : $"Included until {UpdatesUntil:MMMM d, yyyy}. After that Triage keeps working as it is.";
+    /// After a beta: the thank-you (and the 40% off Founder's Lifetime) the apps show once a beta key runs out.
+    public const string BetaEndedTitle = "Beta ended — thanks!";
+    public const string BetaEndedLine = "Your beta key ran out, so Triage is on the free plan now. Here's 40% off Founder's Lifetime: every update, forever.";
+    public const string BetaOfferUrl = "https://triage.fyi/beta/thanks/";
     public string Seats => Plan == "family" ? $"{People} people, up to {Computers} computers, every phone"
         : $"You, on up to {Computers} computers (any mix of Mac and PC), plus all your phones";
 }
@@ -38,7 +49,8 @@ public static class LicenseKey
         if (s.Length == 134 && s.StartsWith("TRIAGE")) s = s[6..];
         if (s.Length != 128) return null;
         var b = Unbase32(s);
-        if (b == null || b.Length != 80 || b[0] != 1) return null;
+        // version 1 for every plan but beta (6), which is version 2; a plan byte we don't know is no key at all
+        if (b == null || b.Length != 80 || b[1] is < 1 or > 6 || b[0] != (b[1] == 6 ? 2 : 1)) return null;
         try
         {
             var v = new Ed25519Signer();
@@ -48,7 +60,8 @@ public static class LicenseKey
         }
         catch { return null; }
         DateTime Day(int i) => Epoch.AddDays(b[i] << 8 | b[i + 1]);
-        var plan = b[1] switch { 2 => "family", 3 => "appstore", 4 => "test", 5 => "lifetime", _ => "pro" };
+        var plan = b[1] switch { 1 => "pro", 2 => "family", 3 => "appstore", 4 => "test", 5 => "lifetime", 6 => "beta", _ => null };
+        if (plan == null) return null;
         var life = plan == "lifetime";
         return new LicenseInfo(plan, b[2], b[3], Day(4), life ? DateTime.MaxValue : Day(6), Convert.ToHexString(b, 8, 8).ToLowerInvariant())
             { Founder = life ? b[14] << 8 | b[15] : null };
@@ -91,9 +104,9 @@ public sealed class License
         && DateTime.TryParse(v, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.AdjustToUniversal | System.Globalization.DateTimeStyles.AssumeUniversal, out var d)
             ? d : DateTime.UtcNow;
 
-    /// Does this key unlock a build made on `build`? Test keys (sandbox purchases) only until their date, whatever the build.
-    public static bool Covers(LicenseInfo i, DateTime? build = null, DateTime? now = null) => i.Lifetime || (i.Plan == "test"
-        ? (now ?? DateTime.UtcNow) <= i.UpdatesUntil.AddDays(1)
+    /// Does this key unlock a build made on `build`? Test keys (sandbox purchases) and beta keys only until their date, whatever the build.
+    public static bool Covers(LicenseInfo i, DateTime? build = null, DateTime? now = null) => i.Lifetime || (i.Expires
+        ? i.Active(now)
         : (build ?? BuildDate).ToUniversalTime() <= i.UpdatesUntil.AddDays(1));
     public event Action? Changed;
     public LicenseInfo? Info { get; private set; }
@@ -115,8 +128,12 @@ public sealed class License
     public static bool RemoteUnlocked => Shared.State is Kind.Licensed or Kind.Trial;
 
     /// "Renew updates ($19 a year) or keep using a version from before …"
-    public static string EndedLine(LicenseInfo i) =>
+    public static string EndedLine(LicenseInfo i) => i.Beta ? LicenseInfo.BetaEndedLine :
         $"Your key covers versions released until {i.UpdatesUntil:MMM d, yyyy}. This one came out {BuildDate:MMM d, yyyy}. Renew updates ({RenewPrice}) to keep Pro here, or keep using a version from before {i.UpdatesUntil:MMM d, yyyy}: it stays Pro for good.";
+
+    /// The button under EndedLine, and where it goes: renew updates, or (after a beta) 40% off Founder's Lifetime.
+    public static string EndedButton(LicenseInfo i) => i.Beta ? "Get 40% Off Founder's Lifetime" : "Renew Updates";
+    public static string EndedUrl(LicenseInfo i) => i.Beta ? LicenseInfo.BetaOfferUrl : RenewUrl;
 
     /// For the smoke test only: pretend the trial began on `start`.
     public void TestTrialStart(DateTime start) { TrialStart = start; Changed?.Invoke(); }
@@ -163,7 +180,7 @@ public sealed class License
 
     /// 12 months of updates, then Triage keeps working as it is: auto-update stops installing anything newer.
     /// (Free copies, and keys that already don't cover this build, update as usual: they have nothing to lose.)
-    public bool CoversUpdate(DateTime released) => Info == null || Info.Lifetime || Info.Plan == "test" || State != Kind.Licensed || Covers(Info, released);
+    public bool CoversUpdate(DateTime released) => Info == null || Info.Lifetime || Info.Expires || State != Kind.Licensed || Covers(Info, released);
 
     /// The phone's hello and vitals carry this, so the phone can unlock its own Pro screens.
     public static void Stamp(D d)

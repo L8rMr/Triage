@@ -3,6 +3,7 @@
 //   POST /api/license/paddle     Paddle Billing webhook (transaction.completed) → key → email
 //   POST /api/license/appstore   {"jws": "<StoreKit 2 signed transaction>"} → {"key": "TRIAGE-…", "link": "https://…/activate#TRIAGE-…"}
 //   GET  /api/license/founders   {"cap": 1000, "sold": n, "left": m}: the site's Founder's Lifetime counter (CORS)
+//   POST /api/beta               {"email": "…"} → a free beta-tester key by email (BETA_OPEN, BETA_CAP; beta.js)
 //   /api/relay/*                 phones without iCloud (Android): blind mailbox + push, all end-to-end encrypted (relay.js)
 //
 // Secrets (wrangler secret put …): LICENSE_PRIVATE_KEY, PADDLE_WEBHOOK_SECRET, PADDLE_API_KEY, EMAIL_API_KEY,
@@ -11,12 +12,14 @@
 import { importPrivate, sign, idHash, parse, describe, activateURL } from "./license.js";
 import { verifyAppleJWS } from "./appstore.js";
 import { relay } from "./relay.js";
+import { beta } from "./beta.js";
 
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     try {
       if (url.pathname.startsWith("/api/relay/")) return await relay(request, env, url);
+      if (/^\/api\/(license\/)?beta\/?$/.test(url.pathname)) return await beta(request, env, sendMail);
       if (request.method === "POST" && url.pathname.endsWith("/paddle")) return await paddle(request, env);
       if (request.method === "POST" && url.pathname.endsWith("/appstore")) return await appStore(request, env);
       if (url.pathname.endsWith("/founders")) return await founders(request, env);

@@ -147,6 +147,7 @@ fun LicenseSection() {
     Section("Triage Pro", if (Buy.enabled) "Pro adds the remote screen, file actions, AI alerts and a second computer. One purchase covers you on up to 3 computers, any mix of Mac and PC, and every phone. A computer with Triage Pro makes this phone Pro too." else "Pro adds the remote screen, file actions, AI alerts and a second computer. One key covers you on up to 3 computers, any mix of Mac and PC, and every phone. A computer with Triage Pro makes this phone Pro too.") {
         val line = when {
             s.licensed -> s.license!!.planName
+            s.license?.beta == true && s.updatesEnded -> com.alenlvovich.triage.core.pro.LicenseInfo.BETA_ENDED_TITLE
             s.license != null && s.updatesEnded -> "${s.license!!.planName}: updates ended before this version"
             s.viaComputer != null -> "Pro through ${s.viaComputer}"
             s.trialDaysLeft != null -> "Pro trial: ${s.trialDaysLeft} day${if (s.trialDaysLeft == 1) "" else "s"} left"
@@ -158,6 +159,16 @@ fun LicenseSection() {
         }
         s.license?.let { Text(it.seats, style = MaterialTheme.typography.bodySmall, color = p.secondary) }
         s.license?.founder?.let { Text("Founder #$it of 1,000. Thank you for being early.", style = MaterialTheme.typography.bodySmall, color = p.accent) }
+        if (s.license?.beta == true) {
+            if (s.updatesEnded) {
+                Text(com.alenlvovich.triage.core.pro.LicenseInfo.BETA_ENDED_LINE, style = MaterialTheme.typography.bodySmall, color = p.secondary)
+                if (Buy.enabled) {
+                    val ctx = LocalContext.current
+                    Button(onClick = { runCatching { ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(com.alenlvovich.triage.core.pro.LicenseInfo.BETA_OFFER_URL))) } },
+                        Modifier.fillMaxWidth()) { Text("Get 40% Off Founder's Lifetime") }
+                }
+            } else s.license?.updatesUntil?.let { Text("Pro until $it, then Triage keeps going on the free plan. Thank you for testing.", style = MaterialTheme.typography.bodySmall, color = p.secondary) }
+        }
         // a sideloaded APK sells Pro like the iPhone's Settings (the website's checkout); a Play build doesn't
         if (!s.licensed && Buy.enabled) {
             val ctx = LocalContext.current
