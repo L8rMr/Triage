@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Unlock Triage Pro · Triage</title>
+<meta name="description" content="Unlock Triage Pro with the key from your receipt email">
+<link rel="icon" href="../favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="../favicon-32.png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="stylesheet" href="../css/base.css?v=1">
+<link rel="stylesheet" href="../css/parts.css?v=1">
+<script src="../config.js?v=1"></script>
+<style>
+/* the key arrives after the # in the link: browsers never send that part to any server, and this page sends it nowhere */
+.act .wrap{max-width:780px}
+.act h1{font-size:clamp(44px,7vw,84px);line-height:.95;margin-top:10px}
+.pulse{width:min(520px,100%);height:60px;margin:22px 0 0;display:block}
+.pulse path{transition:d .6s cubic-bezier(.2,.8,.2,1)}
+.state{font:500 14px var(--mono);color:var(--mut);min-height:1.5em;margin-top:6px}
+.state.ok{color:var(--g)}
+.state.err{color:var(--warn)}
+.keybox{margin-top:26px;border:1px solid var(--line);border-left:3px solid var(--g);border-radius:0 12px 12px 0;background:var(--card);padding:16px 18px}
+.keybox.bad{border-left-color:var(--warn)}
+.keybox label,.keybox .lbl{display:block;font:500 12px var(--mono);color:var(--mut);letter-spacing:.06em}
+.keybox code{display:block;margin-top:8px;font:500 15px/1.7 var(--mono);color:var(--ink);word-break:break-all;user-select:all}
+.keybox .row{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.keybox textarea{width:100%;margin-top:8px;min-height:84px;border-radius:10px;border:1px solid #1d3358;background:#071533;color:var(--ink);font:500 14px/1.6 var(--mono);padding:10px 12px;resize:vertical}
+.keybox textarea:focus-visible{outline:2px solid var(--g);outline-offset:1px;border-color:var(--g)}
+.act .plats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:16px}
+.act .plats a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 10px;text-decoration:none;min-height:84px;color:var(--ink)}
+.act .plats a:hover{border-color:var(--g);color:var(--g)}
+.act .plats a.here{border-color:var(--g)}
+.act .plats b{font:600 20px var(--disp)}
+.act .plats span{font:500 12px var(--mono);color:var(--mut)}
+.act .plats a.soon{opacity:.6}
+@media(max-width:640px){.act .plats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(prefers-reduced-motion:reduce){.pulse path{transition:none}}
+</style>
+</head>
+<body>
+<nav class="nav" aria-label="Main">
+  <div class="wrap">
+    <a class="brand" href="../"><img src="../img/icon.png" alt="">Triage</a>
+    <div class="links"><a href="../security/">Security</a><a href="../privacy/">Privacy</a><a href="../press/">Press</a><a href="../#pricing">Pricing</a></div>
+    <a class="btn pri" href="../#get">Get Triage</a>
+  </div>
+</nav>
+<main id="page">
+<article class="doc act">
+  <div class="wrap">
+    <div class="kick">ACTIVATE</div>
+    <h1>Unlock Triage Pro</h1>
+    <svg class="pulse" viewBox="0 0 520 60" aria-hidden="true"><path id="beat" d="M0 40H190L200 40L210 40L222 40L234 40L244 40H520" fill="none" stroke="#00b49b" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <p class="state" id="state" role="status" aria-live="polite">Reading your key…</p>
+
+    <div class="keybox" id="keybox" hidden>
+      <div class="lbl">YOUR KEY</div>
+      <code id="key"></code>
+      <div class="row">
+        <a class="btn pri" id="open" href="#">Open Triage</a>
+        <button class="btn" id="copy" type="button">Copy key</button>
+      </div>
+    </div>
+
+    <div class="keybox bad" id="nokey" hidden>
+      <label for="paste">PASTE YOUR KEY</label>
+      <p id="why" style="margin-top:6px"></p>
+      <textarea id="paste" spellcheck="false" autocapitalize="characters" autocomplete="off" placeholder="TRIAGE-XXXXXXXX-XXXXXXXX-…"></textarea>
+      <div class="row"><button class="btn pri" id="use" type="button">Use this key</button></div>
+    </div>
+
+    <h2>Three steps</h2>
+    <ol class="steps">
+      <li><b>Have Triage on this device</b><p>No Triage here yet? Get it below, open it once, then come back to this page (or tap the button in your email again).</p></li>
+      <li><b>Tap Open Triage</b><p>Your browser asks whether to open Triage: say yes. Triage checks the key itself, offline, and says “Pro unlocked”.</p></li>
+      <li><b>Or paste it</b><p>Copy the key, then in Triage go to <b>Settings › License</b> (iPhone: <b>Settings › Triage Pro</b>) and paste it. One key covers you on up to 3 computers, any mix of Mac and PC, and every phone. A phone that’s connected to your computer passes it along.</p></li>
+    </ol>
+
+    <h2>Get Triage</h2>
+    <div class="plats" id="plats">
+      <a data-dl="mac" data-os="mac" href="#" aria-label="Triage for Mac"><b>Mac</b><span class="dlnote">Download</span></a>
+      <a data-dl="win" data-os="win" href="#" aria-label="Triage for Windows"><b>Windows</b><span class="dlnote">Download</span></a>
+      <a data-dl="ios" data-os="ios" href="#" aria-label="Triage for iPhone on TestFlight"><b>iPhone</b><span class="dlnote">TestFlight</span></a>
+      <a class="soon" data-os="android" aria-disabled="true" aria-label="Triage for Android, coming soon"><b>Android</b><span>Coming soon</span></a>
+    </div>
+
+    <div class="callout"><p><b>Your key stays with you.</b> It rides after the <code>#</code> in the link, the part browsers never send to a server, and this page doesn’t send it anywhere either. Lost the email? Reply to any Triage email and we’ll send it again.</p></div>
+  </div>
+</article>
+</main>
+<footer><div class="wrap"><a class="brand" href="../"><img src="../img/icon.png" alt="">Triage</a><span>Nothing needs you right now.</span><nav class="flinks" aria-label="Footer"><a href="../security/">Security</a><a href="../privacy/">Privacy</a><a href="../press/">Press</a><a href="https://github.com/L8rMr/Triage/releases">Changelog</a><a href="https://github.com/L8rMr/Triage">GitHub</a></nav></div></footer>
+<script src="../site.js?v=1"></script>
+<script>
+(function () {
+  // Same rules as the apps (Tools/license/worker/src/license.js parse): any case, spaces or dashes, the prefix or not,
+  // 0/1/8 typed for O/I/B; 128 base32 characters underneath. The signature is checked by the app, offline.
+  const ANDROID_PACKAGE = 'com.alenlvovich.triage';
+  const $ = id => document.getElementById(id);
+  const ua = navigator.userAgent;
+  const os = /Android/i.test(ua) ? 'android' : /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? 'ios'
+    : /Windows/i.test(ua) ? 'win' : /Macintosh|Mac OS X/i.test(ua) ? 'mac' : '';
+
+  function normalize(text) {
+    let s = String(text || '').toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/0/g, 'O').replace(/1/g, 'I').replace(/8/g, 'B');
+    if (s.length === 134 && s.startsWith('TRIAGE')) s = s.slice(6);
+    return s;
+  }
+  function check(text) {
+    const s = normalize(text);
+    if (!s) return { why: 'This link has no key in it. Paste the key from your receipt email.' };
+    if (s.length < 128) return { why: 'This key looks cut short (some mail apps break long links). Paste the whole key from your receipt email.' };
+    if (s.length > 128 || !/^[A-Z2-7]+$/.test(s)) return { why: 'That doesn’t look like a Triage key. Paste it again from your receipt email, dashes and all.' };
+    if (s.slice(0, 2) !== 'AE') return { why: 'That doesn’t look like a Triage key. Paste it again from your receipt email, dashes and all.' };   // version 1
+    return { key: 'TRIAGE-' + s.match(/.{8}/g).join('-') };
+  }
+  function appURL(key) {
+    const plain = 'triage://license?key=' + encodeURIComponent(key);
+    if (os !== 'android') return plain;
+    // Android: open the app if it's there; otherwise Chrome comes back here (with ?app=missing, so we don't loop)
+    const back = location.origin + location.pathname + '?app=missing#' + key;
+    return 'intent://license?key=' + encodeURIComponent(key) + '#Intent;scheme=triage;package=' + ANDROID_PACKAGE +
+      ';S.browser_fallback_url=' + encodeURIComponent(back) + ';end';
+  }
+  function say(t, cls) { const el = $('state'); el.textContent = t; el.className = 'state' + (cls ? ' ' + cls : ''); }
+  function beat(on) { $('beat').setAttribute('d', on ? 'M0 40H190L200 34L210 44L222 8L234 52L244 40H520' : 'M0 40H190L200 40L210 40L222 40L234 40L244 40H520'); }
+
+  function show(key, auto) {
+    $('nokey').hidden = true; $('keybox').hidden = false;
+    $('key').textContent = key;
+    const url = appURL(key);
+    $('open').href = url;
+    beat(true);
+    if (history.replaceState) history.replaceState(null, '', location.pathname + (location.search.includes('app=missing') ? location.search : '') + '#' + key);
+    if (new URLSearchParams(location.search).get('app') === 'missing') {
+      say(os === 'android' ? 'Triage for Android isn’t on this phone yet. Copy your key for later, or open this link on a computer that has Triage.' : 'Triage didn’t open. Get it below, or copy the key.', 'err');
+      return;
+    }
+    say('Key looks right. Tap Open Triage on the device that has Triage.', 'ok');
+    // try once by itself on a computer; on phones a tap is more reliable (and iPhone opens Triage before this page if it's installed)
+    if (auto && (os === 'mac' || os === 'win')) {
+      let left = false;
+      const gone = () => { left = true; };
+      window.addEventListener('blur', gone, { once: true });
+      document.addEventListener('visibilitychange', gone, { once: true });
+      setTimeout(() => { location.href = url; }, 400);
+      setTimeout(() => { if (left) say('Sent to Triage. It says “Pro unlocked” when it’s done.', 'ok'); else say('If Triage didn’t open, it may not be installed here: get it below, or copy the key and paste it in Settings › License.'); }, 2600);
+    }
+  }
+  function ask(why) {
+    $('keybox').hidden = true; $('nokey').hidden = false;
+    $('why').textContent = why; beat(false);
+    say('Flatline: no key read yet.', 'err');
+  }
+
+  $('copy').addEventListener('click', async () => {
+    const k = $('key').textContent;
+    try { await navigator.clipboard.writeText(k); }
+    catch (e) { const r = document.createRange(); r.selectNodeContents($('key')); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); document.execCommand('copy'); }
+    $('copy').textContent = 'Copied'; setTimeout(() => { $('copy').textContent = 'Copy key'; }, 1800);
+  });
+  $('use').addEventListener('click', () => { const r = check($('paste').value); r.key ? show(r.key, false) : ask(r.why); });
+
+  // this device's download first
+  const here = document.querySelector('#plats [data-os="' + os + '"]');
+  if (here) { here.classList.add('here'); here.parentNode.prepend(here); }
+
+  let raw = '';
+  try { raw = decodeURIComponent(location.hash.slice(1)); } catch (e) { raw = location.hash.slice(1); }
+  const r = check(raw);
+  r.key ? show(r.key, true) : ask(raw ? r.why : 'This page needs the key from your receipt email. Tap Unlock Triage there, or paste the key here.');
+})();
+</script>
+</body>
+</html>
