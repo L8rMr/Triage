@@ -29,11 +29,14 @@ public static class Program
         {
             AttachConsole(-1);           // print into the terminal it was typed in (a GUI app has none of its own)
             return AiAlerts.Cli(args[1..],
-                () => System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath!, "--background") { UseShellExecute = true }),
+                () => System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Flavor.Exe, "--background") { UseShellExecute = true }),
                 Console.Out, Console.Error, () => Console.IsInputRedirected ? Console.In.ReadToEnd() : null);
         }
         // triage://license?key=… (the receipt email's Unlock Triage button, by way of the website)
         var link = LicenseLink.KeyFromArgs(args);
+        // the Store copy: Windows says whether it was started at sign-in or by a triage: link
+        var (atSignIn, activatedLink) = Flavor.IsStore ? StorePackage.Activation() : (false, (string?)null);
+        if (link == null && activatedLink != null) link = LicenseLink.KeyFrom(activatedLink);
         // one Triage per user: a second launch just brings the first one forward (and hands it the link, if any)
         using var mutex = new Mutex(true, @"Local\Triage.App.Single", out var first);
         if (!first)
@@ -50,7 +53,7 @@ public static class Program
             return 0;
         }
         var shots = Array.IndexOf(args, "--shots") is int si && si >= 0 && si + 1 < args.Length ? args[si + 1] : null;
-        var app = new TriageApplication(args.Contains("--background") && link == null) { ShotsDir = shots, PendingLink = link };
+        var app = new TriageApplication((args.Contains("--background") || atSignIn) && link == null) { ShotsDir = shots, PendingLink = link };
         Task.Run(() =>
         {
             while (true)
@@ -103,20 +106,20 @@ public sealed class TriageApplication : Application
         RuleStore.Shared.Start();
         RemoteServer.Shared.Start();
         AiAlerts.Shared.Start();      // `triage notify …` from AI agents → the iPhone
-        if (ShotsDir == null) NetworkRepair.Start();   // keeps Windows' firewall from locking the iPhone out, no clicks
+        if (ShotsDir == null && !Flavor.IsStore) NetworkRepair.Start();   // (the Store package declares its firewall rules) keeps Windows' firewall from locking the iPhone out, no clicks
         if (ShotsDir == null) RecycleKeeper.Start();   // empties Triage's own clears from the Recycle Bin when they're due
         AutoInstallCommand();
-        _ = Task.Run(() => { Triage.Remote.AiConnect.Exe = Environment.ProcessPath ?? Triage.Remote.AiConnect.Exe; Triage.Remote.AiConnect.Upgrade(); });
+        _ = Task.Run(() => { Triage.Remote.AiConnect.Exe = Flavor.Exe; Triage.Remote.AiConnect.Upgrade(); });
         var ask = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(8) };
         ask.Tick += (_, _) => { ask.Interval = TimeSpan.FromMinutes(2); AskToConnectAi(); };
         ask.Start();
-        if (ShotsDir == null) Updater.Shared.Start();      // never self-update while CI is taking screenshots
+        if (ShotsDir == null && !Flavor.IsStore) Updater.Shared.Start();      // never self-update while CI is taking screenshots; the Store updates its own copy
         Hotkeys.Install();
         RemoteServer.Shared.PairingChanged += p => Dispatcher.BeginInvoke(() => ShowPairing(p));
         Theme.Changed += _ => Dispatcher.BeginInvoke(Look.Reload);
         License.Shared.Changed += () => Dispatcher.BeginInvoke(Look.Reload);   // a key typed here or sent from the phone
         tray = new Tray(this);
-        if (ShotsDir == null) LicenseLink.Register(Environment.ProcessPath ?? "");   // triage: links open this copy
+        if (ShotsDir == null && !Flavor.IsStore) LicenseLink.Register(Environment.ProcessPath ?? "");   // triage: links open this copy (the Store package declares them)
         if (!background || !Store.Bool("app.startHidden", true)) ShowMain();
         if (ShotsDir != null) Shots.Run(this, ShotsDir);
         if (PendingLink is { } k) { PendingLink = null; Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, () => OpenLink(k)); }
@@ -162,7 +165,7 @@ public sealed class TriageApplication : Application
         try
         {
             var cmd = SettingsPage.CmdFile;
-            var exe = Environment.ProcessPath ?? "";
+            var exe = Flavor.Exe;
             if (File.Exists(cmd)) { if (exe.Length > 0 && !File.ReadAllText(cmd).Contains(exe, StringComparison.OrdinalIgnoreCase)) SettingsPage.InstallCommand(); return; }
             if (Store.Bool("ai.autoInstalled")) return;
             Store.Set("ai.autoInstalled", true);
@@ -176,7 +179,7 @@ public sealed class TriageApplication : Application
     {
         try
         {
-            Triage.Remote.AiConnect.Exe = Environment.ProcessPath ?? Triage.Remote.AiConnect.Exe;
+            Triage.Remote.AiConnect.Exe = Flavor.Exe;
             if (!Triage.Remote.AiConnect.ShouldAsk()) return;
             Store.Set(Triage.Remote.AiConnect.AskedKey, true);
             var names = Triage.Remote.AiConnect.List(Triage.Remote.AiConnect.Connectable().Select(t => t.Name).ToList());

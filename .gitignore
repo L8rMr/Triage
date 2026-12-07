@@ -17,3 +17,7 @@ Mac/Generated/
 # .NET build output
 Windows/*/bin/
 Windows/*/obj/
+
+# Microsoft Store package build (Windows/Store/build-msix.ps1)
+obj-msix/
+msix/

@@ -1,0 +1,108 @@
+name: Microsoft Store package
+
+# Builds Triage-Store.msixupload (x64 + arm64, unsigned: the Store signs it) for Partner Center › Packages, plus a
+# throwaway test-signed bundle to sideload, installs that on the runner and starts it, and runs the Windows App
+# Certification Kit when the runner has it. Never publishes anything. See Store/LISTING.md.
+on:
+  push:
+    branches: [main, integrate/all]
+    tags: ['v*']
+    paths: ['Windows/**', 'Store/**', 'Resources/AppIcon-1024.png', 'Resources/Info.plist', '.github/workflows/store.yml']
+  pull_request:
+    branches: [main, integrate/all]
+    paths: ['Windows/**', 'Store/**', 'Resources/AppIcon-1024.png', 'Resources/Info.plist', '.github/workflows/store.yml']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version A.B.C (default: the tag, else Resources/Info.plist)'
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  msix:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Version
+        shell: pwsh
+        run: |
+          # the shared version: a v1.2.0 tag, or what you typed, or the Mac's Info.plist (CFBundleShortVersionString)
+          $v = "${{ github.event.inputs.version }}"
+          if (-not $v -and $env:GITHUB_REF -like 'refs/tags/v*') { $v = $env:GITHUB_REF_NAME.TrimStart('v') }
+          if (-not $v) { $v = ([regex]'CFBundleShortVersionString</key>\s*<string>([^<]+)').Match((Get-Content Resources/Info.plist -Raw)).Groups[1].Value }
+          "TRIAGE_VERSION=$v" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+          Write-Host "Version $v"
+      - name: Build the Store package
+        shell: pwsh
+        run: |
+          python -m pip install --quiet pillow
+          $token = "${{ secrets.CK_WEB_TOKEN }}"
+          if ($token) {
+            "namespace Triage.Cloud; public static partial class BuildToken { static partial void Fill(ref string v) { v = `"$token`"; } }" | Out-File Windows/Triage.Core/Cloud/BuildToken.g.cs -Encoding utf8
+          }
+          ./Windows/Store/build-msix.ps1 -Version $env:TRIAGE_VERSION -Out msix -TestSign -Revision ${{ github.sha }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Triage-Store.msixupload
+          path: msix/Triage-Store.msixupload
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Triage-Store-test-signed
+          path: |
+            msix/Triage-Store-test.msixbundle
+            msix/Triage-Store-test.cer
+      - name: Install the test-signed package and start it (page screenshots through the triage alias)
+        shell: pwsh
+        run: |
+          Import-Certificate -FilePath msix\Triage-Store-test.cer -CertStoreLocation Cert:\LocalMachine\TrustedPeople | Out-Null
+          Add-AppxPackage -Path msix\Triage-Store-test.msixbundle
+          $pkg = Get-AppxPackage RetroGamingInsider.Triage
+          $pkg | Select-Object Name, Version, Architecture, PackageFamilyName, InstallLocation | Format-List | Out-String | Write-Host
+          if (-not $pkg) { Write-Host "::error::The package didn't install"; exit 1 }
+          $alias = "$env:LOCALAPPDATA\Microsoft\WindowsApps\triage.exe"
+          if (-not (Test-Path $alias)) { Write-Host "::error::No triage.exe alias after install"; exit 1 }
+          $env:TRIAGE_HOME = "$PWD\store-home"
+          $p = Start-Process -FilePath $alias -ArgumentList "--shots","$PWD\store-shots" -PassThru
+          if (-not $p.WaitForExit(300000)) { Stop-Process $p -Force -ErrorAction SilentlyContinue; Write-Host "::warning::The Store copy didn't finish the screenshots in 5 minutes" }
+          $n = @(Get-ChildItem store-shots -Filter *.png -ErrorAction SilentlyContinue).Count
+          Write-Host "$n screenshots from the installed Store copy"
+          foreach ($f in 'store-shots\errors.txt', 'store-home\crash.log', "$env:APPDATA\Triage\crash.log") { if (Test-Path $f) { Write-Host "--- $f ---"; Get-Content $f | Write-Host } }
+          if ($n -eq 0) { Write-Host "::error::The installed Store copy took no screenshots (it didn't start, or crashed)"; exit 1 }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Triage-Store-screenshots
+          path: store-shots/
+          if-no-files-found: ignore
+      - name: Windows App Certification Kit
+        shell: pwsh
+        run: |
+          $kit = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\App Certification Kit\appcert.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $kit) { Write-Host "::notice::No App Certification Kit on this runner; skipped. Run it on a PC (Store/LISTING.md)."; exit 0 }
+          Get-AppxPackage RetroGamingInsider.Triage | Remove-AppxPackage
+          & $kit.FullName reset | Out-Null
+          & $kit.FullName test -appxpackagepath "$PWD\msix\Triage-Store-test.msixbundle" -reportoutputpath "$PWD\wack-report.xml"
+          if (-not (Test-Path wack-report.xml)) { Write-Host "::warning::The certification kit wrote no report (exit $LASTEXITCODE)"; exit 0 }
+          [xml]$r = Get-Content wack-report.xml
+          $overall = $r.REPORT.OVERALL_RESULT
+          Write-Host "Overall: $overall"
+          foreach ($t in $r.SelectNodes('//TEST')) {
+            $res = $t.RESULT.'#cdata-section'; if (-not $res) { $res = $t.RESULT.InnerText }
+            if ($res -ne 'PASS') { Write-Host "$res : $($t.NAME) — $(($t.MESSAGES.MESSAGE | ForEach-Object { $_.TEXT }) -join ' | ')" }
+          }
+          if ($overall -eq 'FAIL') { Write-Host "::warning::App Certification Kit: FAIL (see the wack-report artifact)" }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: wack-report
+          path: wack-report.xml
+          if-no-files-found: ignore

@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Microsoft Store package. build-msix.ps1 fills the $…$ tokens from store.json, the version and the architecture. -->
+<Package
+  xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+  xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+  xmlns:uap3="http://schemas.microsoft.com/appx/manifest/uap/windows10/3"
+  xmlns:desktop="http://schemas.microsoft.com/appx/manifest/desktop/windows10"
+  xmlns:desktop2="http://schemas.microsoft.com/appx/manifest/desktop/windows10/2"
+  xmlns:desktop6="http://schemas.microsoft.com/appx/manifest/desktop/windows10/6"
+  xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+  IgnorableNamespaces="uap uap3 desktop desktop2 desktop6 rescap">
+
+  <Identity Name="$NAME$" Publisher="$PUBLISHER$" Version="$VERSION$" ProcessorArchitecture="$ARCH$" />
+
+  <Properties>
+    <DisplayName>Triage</DisplayName>
+    <PublisherDisplayName>$PUBLISHERDISPLAYNAME$</PublisherDisplayName>
+    <Logo>Assets\StoreLogo.png</Logo>
+    <Description>A heart monitor for your PC, a fast file manager and a kit of everyday tools, with your iPhone as the remote.</Description>
+    <!-- Triage is a system utility: Startup Items, the triage command on PATH, AI tool settings and its own data have to
+         land in the real registry and AppData, not a per-package copy only Triage can see. -->
+    <desktop6:FileSystemWriteVirtualization>disabled</desktop6:FileSystemWriteVirtualization>
+    <desktop6:RegistryWriteVirtualization>disabled</desktop6:RegistryWriteVirtualization>
+  </Properties>
+
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.17763.0" MaxVersionTested="10.0.26100.0" />
+  </Dependencies>
+
+  <Resources>
+    <Resource Language="en-us" />
+  </Resources>
+
+  <Applications>
+    <Application Id="Triage" Executable="Triage.exe" EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements DisplayName="Triage" Description="Triage: your PC's heart rate, files and tools, and your iPhone as the remote."
+                          BackgroundColor="transparent" Square150x150Logo="Assets\Square150x150Logo.png" Square44x44Logo="Assets\Square44x44Logo.png">
+        <uap:DefaultTile Wide310x150Logo="Assets\Wide310x150Logo.png" Square71x71Logo="Assets\Square71x71Logo.png"
+                         Square310x310Logo="Assets\Square310x310Logo.png" ShortName="Triage">
+          <uap:ShowNameOnTiles>
+            <uap:ShowOn Tile="square150x150Logo" />
+            <uap:ShowOn Tile="wide310x150Logo" />
+            <uap:ShowOn Tile="square310x310Logo" />
+          </uap:ShowNameOnTiles>
+        </uap:DefaultTile>
+        <uap:SplashScreen Image="Assets\SplashScreen.png" BackgroundColor="#0C0F34" />
+      </uap:VisualElements>
+      <Extensions>
+        <!-- triage://license?key=… from the receipt email: Windows starts Triage.exe with the link as its argument -->
+        <uap:Extension Category="windows.protocol">
+          <uap:Protocol Name="triage" Parameters="&quot;%1&quot;">
+            <uap:DisplayName>Triage</uap:DisplayName>
+          </uap:Protocol>
+        </uap:Extension>
+        <!-- Settings › General › Open at sign-in (off until the person turns it on) -->
+        <desktop:Extension Category="windows.startupTask" Executable="Triage.exe" EntryPoint="Windows.FullTrustApplication">
+          <desktop:StartupTask TaskId="TriageAtSignIn" Enabled="false" DisplayName="Triage" />
+        </desktop:Extension>
+        <!-- `triage notify …` for AI agents: an alias on PATH that survives Store updates (the real exe moves each version) -->
+        <uap3:Extension Category="windows.appExecutionAlias" Executable="Triage.exe" EntryPoint="Windows.FullTrustApplication">
+          <uap3:AppExecutionAlias>
+            <desktop:ExecutionAlias Alias="triage.exe" />
+          </uap3:AppExecutionAlias>
+        </uap3:Extension>
+      </Extensions>
+    </Application>
+  </Applications>
+
+  <Extensions>
+    <!-- what the desktop installer's netsh rules did: the paired iPhone reaches Triage (TCP on Wi-Fi, QUIC from anywhere, Bonjour) -->
+    <desktop2:Extension Category="windows.firewallRules">
+      <desktop2:FirewallRules Executable="Triage.exe">
+        <desktop2:Rule Direction="in" IPProtocol="TCP" LocalPortMin="52384" LocalPortMax="52384" Profile="all" />
+        <desktop2:Rule Direction="in" IPProtocol="UDP" LocalPortMin="52385" LocalPortMax="52385" Profile="all" />
+        <desktop2:Rule Direction="in" IPProtocol="UDP" LocalPortMin="5353" LocalPortMax="5353" Profile="all" />
+      </desktop2:FirewallRules>
+    </desktop2:Extension>
+  </Extensions>
+
+  <Capabilities>
+    <Capability Name="internetClient" />
+    <Capability Name="internetClientServer" />
+    <Capability Name="privateNetworkClientServer" />
+    <rescap:Capability Name="runFullTrust" />
+    <rescap:Capability Name="unvirtualizedResources" />
+  </Capabilities>
+</Package>
