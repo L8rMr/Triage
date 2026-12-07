@@ -4,7 +4,7 @@
 // after Cloudflare's 4-hour browser cache.   node .github/stamp.mjs          rewrite every page
 //                                            node .github/stamp.mjs --check  CI: fail if a page is out of date
 //
-// Search indexing follows LAUNCHED in config.js, the same flag that turns on the download buttons. While it's false,
+// Search indexing follows LAUNCHED in config.js (it no longer gates the download tiles). While it's false,
 // every page says <meta name="robots" content="noindex, nofollow">. Flip it to true, run this script, commit: the public
 // pages say "index, follow" and sitemap.xml lists them with fresh lastmod dates. The pages in PRIVATE stay noindex
 // for good (checkout, renewal, key activation, the post-beta thank-you). robots.txt never changes: crawlers have to

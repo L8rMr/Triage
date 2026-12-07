@@ -1,14 +1,15 @@
 /* Triage site settings. Every page reads these; nothing else in the site holds a link or an address.
-   Launch day: set LAUNCHED to true and fill in the empty ones (Tools/site/LAUNCH.md on the main branch). Until LAUNCHED, the homepage's download
-   buttons say "Available December 15"; /get/ (the one link the apps' QR codes and the beta email use) always works,
-   so testers can install from these links today. An empty string means "not live yet". */
-const LAUNCHED = false;            // true on launch day: the homepage's download buttons link straight to the files below,
-                                   // and search engines may index the site. After flipping it, run node .github/stamp.mjs and commit:
-                                   // that rewrites every page's robots tag (noindex until now) and sitemap.xml. CI fails if you forget.
+   The download tiles (homepage and /get/) always link straight to the files below. An empty string means "not live yet"
+   (that tile falls back to /get/). Launch-day steps: Tools/site/LAUNCH.md on the main branch. */
+const LAUNCHED = false;            // search indexing only: true lets search engines index the site. After flipping it, run
+                                   // node .github/stamp.mjs and commit: that rewrites every page's robots tag (noindex until now)
+                                   // and sitemap.xml. CI fails if you forget. It no longer gates the download tiles.
 const MAC_DMG_URL = 'https://github.com/L8rMr/Triage/releases/download/v0.9.7/Triage-0.9.7.dmg';   // the signed, notarized .dmg (each release replaces it)
 const WIN_STORE_URL = '';   // put back 'https://apps.microsoft.com/detail/9PH23BJ2138M' the day the Store listing is live   // Triage in the Microsoft Store (what Windows gets first)
-const WIN_SETUP_URL = 'https://github.com/L8rMr/Triage/releases/download/windows-beta/TriageSetup-beta.exe';          // the signed Windows installer (.exe): offered under the Store button, and used if WIN_STORE_URL is empty
-const TESTFLIGHT_URL = 'https://testflight.apple.com/join/ARta6Fa5';         // the public TestFlight link (https://testflight.apple.com/join/…): iPhones go here until APP_STORE_URL is set
+const WIN_SETUP_URL = 'https://github.com/L8rMr/Triage/releases/download/windows-beta/TriageSetup-beta.exe';          // the signed Windows installer (.exe): the Windows tile uses it while WIN_STORE_URL is empty
+const TESTFLIGHT_URL = 'https://testflight.apple.com/join/ARta6Fa5';         // the public TestFlight link (https://testflight.apple.com/join/…)
+const TESTFLIGHT_LIVE = false;     // false while Apple reviews the beta: the iPhone tile says "Join the beta" and opens /beta/.
+                                   // true once the TestFlight link works: the iPhone tile opens TESTFLIGHT_URL. APP_STORE_URL beats both.
 const APP_STORE_URL = '';          // the App Store page, once it's out of TestFlight; wins over TESTFLIGHT_URL
 const ANDROID_APK_URL = 'https://github.com/L8rMr/Triage/releases/download/android-beta/Triage-beta.apk';   // the Android beta APK
 const BETA_URL = 'https://triage.fyi/api/beta';   // POST {"email", "computer", "phone"} → a beta request Alen approves (the license Worker)
