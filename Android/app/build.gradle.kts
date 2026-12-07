@@ -103,7 +103,8 @@ dependencies {
     implementation("androidx.camera:camera-view:$camerax")
     implementation("com.google.mlkit:barcode-scanning:17.3.0")
     // Files: the PDF editor reads words and writes marks, pages and forms (Android's PdfRenderer only draws)
-    implementation("com.tom-roush:pdfbox-android:2.0.27.0")
+    // (its own Bouncy Castle is left out: the app's newer one above has the same classes)
+    implementation("com.tom-roush:pdfbox-android:2.0.27.0") { exclude(group = "org.bouncycastle") }
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.9.0")

@@ -125,7 +125,9 @@ class PdfEditorModel(private val ctx: Context, val source: PdfSource) {
 
     val canUndo get() = marks.isNotEmpty()
 
-    suspend fun open() = withContext(Dispatchers.IO) {
+    suspend fun open() { withContext(Dispatchers.IO) { openNow() } }
+
+    private fun openNow() {
         try {
             PDFBoxResourceLoader.init(ctx.applicationContext)
             val pg = PdfPages(working)
