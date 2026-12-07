@@ -223,4 +223,65 @@ class PdfGeometryTest {
         val off = PdfWriter.displayToUser(0, 20f, 30f, 620f, 830f)
         assertArrayEquals(floatArrayOf(20f, 30f), map(off, 0f, 0f), 0.001f)
     }
+    /** Marks become annotations in user space and fields come back to the screen: the two maps undo each other. */
+    @Test fun displayAndUserSpaceRoundTrip() {
+        for (rot in listOf(0, 90, 180, 270)) {
+            val turned = rot % 180 != 0
+            val pw = if (turned) 800f else 600f; val ph = if (turned) 600f else 800f
+            val sp = PdfWriter.Space(PdfWriter.displayToUser(rot, 0f, 0f, 600f, 800f), 1f, 1f, ph)
+            for ((x, y) in listOf(0f to 0f, 120f to 45f, pw to ph)) {
+                val (ux, uy) = sp.toUser(x, y)
+                val back = sp.pointToDisplay(ux, uy)
+                assertEquals("rot $rot x", x, back.x, 0.01f); assertEquals("rot $rot y", y, back.y, 0.01f)
+            }
+            // a rect survives the trip, whatever the turn
+            val r = Rect(100f, 50f, 180f, 70f)
+            val u = sp.rectToUser(r)
+            val again = sp.toDisplay(u[0], u[1], u[2], u[3])
+            assertEquals(r.left, again.left, 0.01f); assertEquals(r.top, again.top, 0.01f)
+            assertEquals(r.right, again.right, 0.01f); assertEquals(r.bottom, again.bottom, 0.01f)
+        }
+        // upright page: a word near the top of the screen is near the top of the PDF (y up), and the quad reads
+        // top-left, top-right, bottom-left, bottom-right
+        val sp = PdfWriter.Space(PdfWriter.displayToUser(0, 0f, 0f, 600f, 800f), 1f, 1f, 800f)
+        assertArrayEquals(floatArrayOf(100f, 750f, 180f, 750f, 100f, 730f, 180f, 730f), sp.quad(Rect(100f, 50f, 180f, 70f)), 0.01f)
+        // Android's rendering a different size than the crop box: scaled to fit
+        val half = PdfWriter.Space(PdfWriter.displayToUser(0, 0f, 0f, 600f, 800f), 2f, 2f, 400f)
+        assertEquals(600f to 800f, half.toUser(300f, 0f))
+    }
+
+    @Test fun changedWordsKeepTheirFace() {
+        // the subset tag goes, the family and weight stay (PDFEditorModel.usable on the iPhone)
+        assertEquals(TextLook("helvetica", bold = true), TextLook.of("ABCDEF+Helvetica-Bold"))
+        assertEquals(TextLook("helvetica"), TextLook.of("ArialMT"))
+        assertEquals(TextLook("times", italic = true), TextLook.of("TimesNewRomanPS-ItalicMT"))
+        assertEquals(TextLook("courier"), TextLook.of("CourierNewPSMT"))
+        assertEquals(TextLook("times", bold = true), TextLook.of("Georgia-Bold"))
+        assertEquals(TextLook("sans", bold = true), TextLook.of("XYZABC+Inter-SemiBold"))
+        assertEquals(TextLook("sans"), TextLook.of("NotoSansCJK"))     // "sans" isn't a serif
+        assertEquals(TextLook(), TextLook.of(null))
+        assertEquals("fonts/NotoSans-BoldItalic.ttf", PdfFonts.notoFile(TextLook(bold = true, italic = true)))
+        assertEquals("fonts/NotoSans-Regular.ttf", PdfFonts.notoFile(TextLook.placed))
+    }
+
+    @Test fun selectionHandles() {
+        // words 0…1 selected: the start handle is at "Total"'s left edge, the end handle at "due:"'s right edge
+        assertEquals(0, PdfGeometry.handleAt(page, 0, 1, Offset(11f, 95f), 6f))
+        assertEquals(1, PdfGeometry.handleAt(page, 1, 0, Offset(54f, 100f), 6f))
+        assertNull(PdfGeometry.handleAt(page, 0, 1, Offset(30f, 95f), 6f))
+        assertNull(PdfGeometry.handleAt(page, 0, 9, Offset(11f, 95f), 6f))
+    }
+
+    @Test fun pinchZoom() {
+        // 2× around (100, 100) from rest: the point under the fingers stays put
+        val (l, x, y) = PdfZoom.step(1f, 1f, 0f, 0f, 2f, 0f, 0f, 100f, 100f)
+        assertEquals(2f, l, 0.001f); assertEquals(-100f, x, 0.001f); assertEquals(-100f, y, 0.001f)
+        // never past 4× in all, never below 1×
+        assertEquals(4f / 3f, PdfZoom.step(3f, 1f, 0f, 0f, 10f, 0f, 0f, 0f, 0f).first, 0.001f)
+        assertEquals(1f, PdfZoom.step(1f, 1f, 0f, 0f, 0.2f, 0f, 0f, 0f, 0f).first, 0.001f)
+        // committed: a scroll of 50 at 2× with the picture shifted by -100 lands at 200
+        assertEquals(200f, PdfZoom.scrollAfter(50f, 2f, -100f), 0.001f)
+        assertEquals(6f, FormLayout.fontSize(4f, false), 0.001f)
+        assertEquals(14f, FormLayout.fontSize(40f, false), 0.001f)
+    }
 }

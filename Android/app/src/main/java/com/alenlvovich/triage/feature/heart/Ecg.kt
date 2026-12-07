@@ -1,8 +1,12 @@
 package com.alenlvovich.triage.feature.heart
 
 import android.content.Context
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.os.VibratorManager
 import android.provider.Settings
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
@@ -200,9 +204,9 @@ private fun DrawScope.draw(samples: DoubleArray, cursor: Int?, color: Color, glo
 
 /**
  * A real heartbeat is two sounds: lub (valves closing, strong) then dub (softer), closer together as it races.
- * Strength follows "pulse.strength" (0 soft, 1 medium, 2 firm), like the iPhone. Android's view haptics need no
- * permission and follow the phone's own touch-feedback setting; they come in steps, not a dial, so the intensity
- * picks the step.
+ * Strength follows "pulse.strength" (0 soft, 1 medium, 2 firm), like the iPhone. The iPhone's heavy impact takes an
+ * intensity from 0 to 1; Android's vibrator takes an amplitude from 1 to 255, so each beat is one short waveform
+ * (lub, a pause, dub) with the same intensity curve. Phones without amplitude control fall back to view haptics.
  */
 object HeartHaptics {
     private val main by lazy { Handler(Looper.getMainLooper()) }
@@ -216,15 +220,43 @@ object HeartHaptics {
     /** Seconds between lub and dub. */
     fun gap(bpm: Double) = 0.3 * sqrt(60 / max(bpm, 40.0))
 
-    /** The haptic step for an intensity. */
+    /** Intensity 0…1 → vibrator amplitude 1…255. A heavy impact at 0.45 is still a clear knock, so the floor is felt. */
+    fun amplitude(i: Double): Int = (30 + i.coerceIn(0.0, 1.0) * 225).toInt().coerceIn(1, 255)
+
+    /** How long each knock lasts (ms): a firmer knock is a touch longer, like the heavy impact's thud. */
+    fun knockMs(i: Double): Long = (12 + i.coerceIn(0.0, 1.0) * 10).toLong()
+
+    /** One beat as a waveform: off, lub, pause, dub (pure, for tests). */
+    fun waveform(bpm: Double, strength: Int): Pair<LongArray, IntArray> {
+        val l = lub(bpm, strength)
+        val d = l * 0.6
+        val lubMs = knockMs(l)
+        val pause = max(1L, (gap(bpm) * 1000).toLong() - lubMs)
+        return longArrayOf(0, lubMs, pause, knockMs(d)) to intArrayOf(0, amplitude(l), 0, amplitude(d))
+    }
+
+    /** The haptic step for an intensity (phones without amplitude control). */
     fun step(i: Double): Int = when {
         i >= 0.85 -> HapticFeedbackConstants.VIRTUAL_KEY
         i >= 0.55 -> HapticFeedbackConstants.KEYBOARD_TAP
         else -> HapticFeedbackConstants.CLOCK_TICK
     }
 
-    fun beat(view: View, bpm: Double) {
-        val strength = Core.prefs.string("pulse.strength")?.toIntOrNull() ?: 2
+    @Suppress("DEPRECATION")
+    private fun vibrator(ctx: Context): Vibrator? =
+        if (Build.VERSION.SDK_INT >= 31) (ctx.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager)?.defaultVibrator
+        else ctx.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
+
+    fun beat(view: View, bpm: Double) = play(view, bpm, Core.prefs.string("pulse.strength")?.toIntOrNull() ?: 2)
+
+    /** One lub-dub at a given strength (Settings' "Feel it" plays the one you're choosing). */
+    fun play(view: View, bpm: Double, strength: Int) {
+        val v = vibrator(view.context)
+        if (v != null && v.hasVibrator() && v.hasAmplitudeControl()) {
+            val (t, a) = waveform(bpm, strength)
+            runCatching { v.vibrate(VibrationEffect.createWaveform(t, a, -1)) }
+            return
+        }
         val lub = lub(bpm, strength)
         view.performHapticFeedback(step(lub))
         main.postDelayed({ view.performHapticFeedback(step(lub * 0.6)) }, (gap(bpm) * 1000).toLong())

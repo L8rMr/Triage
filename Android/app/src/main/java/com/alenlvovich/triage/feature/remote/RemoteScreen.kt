@@ -1,6 +1,9 @@
 package com.alenlvovich.triage.feature.remote
 
 import android.app.Activity
+import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.runtime.mutableFloatStateOf
 import android.content.ContentValues
 import android.content.Context
 import android.content.ContextWrapper
@@ -132,7 +135,7 @@ import com.alenlvovich.triage.core.link.MacLink
 import com.alenlvovich.triage.core.link.Phase
 import com.alenlvovich.triage.core.link.args
 import com.alenlvovich.triage.ui.components.ProGate
-import com.alenlvovich.triage.ui.nav.Routes
+import com.alenlvovich.triage.ui.nav.TabMemory
 import com.alenlvovich.triage.ui.nav.tab
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -159,7 +162,8 @@ private val after = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 @Composable
 fun RemoteScreen(nav: NavHostController) {
     ProGate("Remote screen") {
-        RemoteDesktop(exit = { if (!nav.popBackStack()) nav.tab(Routes.HOME) })
+        // closing goes back to the tab you came from (the iPhone's `section = previous`)
+        RemoteDesktop(exit = { nav.tab(TabMemory.beforeRemote) })
     }
 }
 
@@ -247,10 +251,13 @@ fun RemoteDesktop(exit: () -> Unit) {
     var fitJob by remember { mutableStateOf<Job?>(null) }
     val hardwareKeys = conf.keyboard == Configuration.KEYBOARD_QWERTY && conf.hardKeyboardHidden == Configuration.HARDKEYBOARDHIDDEN_NO
 
+    // Half folded like a laptop (a horizontal hinge): the computer on the top half, keyboard and trackpad below.
+    val hinge = rememberHorizontalHinge(remember(ctx) { ctx.activity() })
+    var rootTop by remember { mutableFloatStateOf(0f) }
     // Open foldable, a tablet, a phone held sideways, or Full screen picked: the computer edge to edge.
     val regular = conf.screenWidthDp >= 600
     val compactHeight = conf.screenHeightDp < 480
-    val fullScreen = regular || compactHeight || compactFull || appID != null
+    val fullScreen = hinge == null && (regular || compactHeight || compactFull || appID != null)
 
     fun takeMods(): List<String> {
         val m = (mods + locked).toList()
@@ -772,11 +779,19 @@ fun RemoteDesktop(exit: () -> Unit) {
         }
     }
 
-    BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black)) {
+    BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black).onGloballyPositioned { rootTop = it.positionInWindow().y }) {
         val vs = Sz(maxWidth.value.toDouble(), maxHeight.value.toDouble())
         val screenH = maxWidth * 0.66f
         SideEffect { if (vs != viewSize) viewSize = vs }
-        if (fullScreen) {
+        val fold = Hinge.local(hinge, rootTop, constraints.maxHeight.toFloat())
+        if (fold != null) {
+            // half folded: the picture down to the hinge, the hinge left black, the deck on the bottom half
+            Column(Modifier.fillMaxSize()) {
+                Screen(Modifier.fillMaxWidth().height(with(density) { fold.first.toDp() }).statusBarsPadding())
+                Spacer(Modifier.fillMaxWidth().height(with(density) { (fold.second - fold.first).toDp() }))
+                Deck(Modifier.fillMaxWidth().weight(1f))
+            }
+        } else if (fullScreen) {
             // the whole display is the computer. Controls float and fade away.
             Box(Modifier.fillMaxSize()) {
                 Screen(Modifier.fillMaxSize())

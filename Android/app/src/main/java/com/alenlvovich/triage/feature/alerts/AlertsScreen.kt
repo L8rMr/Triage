@@ -1,5 +1,8 @@
 package com.alenlvovich.triage.feature.alerts
 
+import com.alenlvovich.triage.ui.components.SwipeTint
+import com.alenlvovich.triage.ui.components.SwipeRow
+import com.alenlvovich.triage.ui.components.SwipeAction
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -102,7 +105,12 @@ private fun AlertsBody() {
                 }
                 for ((section, rows) in list.groupBy { AlertHistory.section(it.at, now, offset) }) {
                     item(key = "h-$section") { SectionLabel(section, Modifier.padding(top = 4.dp)) }
-                    items(rows, key = { it.id }) { a -> AlertRow(a, now) { open = a.id; AlertCenter.markRead(a.id) } }
+                    // swipe one away like a notification on the iPhone (Notification Center); tap opens it
+                    items(rows, key = { it.id }) { a ->
+                        SwipeRow(trailing = listOf(SwipeAction("Delete", SwipeTint.destructive, Icons.Filled.Delete) { AlertCenter.delete(a.id) })) {
+                            AlertRow(a, now) { open = a.id; AlertCenter.markRead(a.id) }
+                        }
+                    }
                 }
             }
             item { HowToCard() }

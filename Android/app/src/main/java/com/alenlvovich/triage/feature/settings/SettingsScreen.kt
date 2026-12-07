@@ -1,10 +1,11 @@
 package com.alenlvovich.triage.feature.settings
 
+import androidx.compose.ui.platform.LocalView
+import com.alenlvovich.triage.feature.heart.HeartHaptics
+import com.alenlvovich.triage.feature.home.HelpBar
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import android.os.VibrationEffect
-import android.os.Vibrator
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -95,6 +96,7 @@ fun SettingsScreen(nav: NavHostController) {
     val scope = rememberCoroutineScope()
     fun flash(s: String) { note = s; scope.launch { delay(2500); if (note == s) note = null } }
     val words = link.words
+    HelpBar(null, "How the phone talks to the ${words.mac}, how it looks, and how the remote feels. Theme changes reach the widgets too.")
 
     ThemeBackdrop {
         Column(
@@ -250,23 +252,19 @@ private fun PhoneSection(mac: String) {
 
 @Composable
 private fun HeartSection(mac: String) {
-    val ctx = LocalContext.current
+    val view = LocalView.current
+    val vt by Core.repo.vitals.collectAsState(null)
     var haptics by rememberBool("heart.haptics", false)
     var strength by rememberInt("pulse.strength", 2)
     Section("Heart", "A lub-dub tap for every beat of your $mac's heart while the monitor is on screen. It beats harder when the $mac is working hard.") {
         SwitchRow("Feel the pulse", haptics) { haptics = it }
         Segments(listOf(0 to "Soft", 1 to "Medium", 2 to "Strong"), strength) { strength = it }
-        OutlinedButton(onClick = { beat(ctx, strength) }, Modifier.fillMaxWidth()) { Text("Feel it") }
+        // the same beat as the monitor, at the computer's own heart rate (72 when there's no reading)
+        OutlinedButton(onClick = { HeartHaptics.play(view, vt?.bpm ?: 72.0, strength) }, Modifier.fillMaxWidth()) { Text("Feel it") }
     }
 }
 
 /** One lub-dub, as strong as the setting. */
-private fun beat(ctx: Context, strength: Int) {
-    @Suppress("DEPRECATION") val v = ctx.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator ?: return
-    if (!v.hasVibrator()) return
-    val (lub, dub) = when (strength) { 0 -> 70 to 45; 1 -> 150 to 95; else -> 255 to 170 }
-    v.vibrate(VibrationEffect.createWaveform(longArrayOf(0, 35, 110, 28), intArrayOf(0, lub, 0, dub), -1))
-}
 
 // MARK: AI alerts
 

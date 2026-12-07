@@ -187,6 +187,9 @@ private fun MacList(link: MacLink, lan: List<Found>, away: List<Card>, onWiFi: B
             Text(if (onWiFi) "Looking on this Wi-Fi…" else "Looking for your computers…", style = MaterialTheme.typography.bodySmall, color = p.secondary, textAlign = TextAlign.Center)
             if (!onWiFi) Text("Pair on the same Wi-Fi as your computer first. After that, the phone finds it from anywhere your router allows.",
                 style = MaterialTheme.typography.labelSmall, color = p.secondary.copy(alpha = 0.7f), textAlign = TextAlign.Center)
+            // the iPhone's "On cellular?" hint: Android can switch mobile data off per app too
+            if (!onWiFi) Text("On mobile data? Check Settings › Apps › Triage › Mobile data is allowed.",
+                style = MaterialTheme.typography.labelSmall, color = p.secondary.copy(alpha = 0.7f), textAlign = TextAlign.Center)
         }
         // When discovery can't see it (another subnet, a guest network, a PC that won't announce itself): type its address.
         TextButton(onClick = { showAddress = !showAddress }) { Text("Not listed? Type its address", color = p.secondary) }

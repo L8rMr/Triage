@@ -1,5 +1,8 @@
 package com.alenlvovich.triage.feature.tools
 
+import com.alenlvovich.triage.ui.components.SwipeTint
+import com.alenlvovich.triage.ui.components.SwipeRow
+import com.alenlvovich.triage.ui.components.SwipeAction
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -73,20 +76,24 @@ fun Dot(on: Boolean, size: Int = 7) {
     Box(Modifier.size(size.dp).background(if (on) Triage.palette.good else Triage.palette.secondary.copy(alpha = 0.4f), CircleShape))
 }
 
-/** A row with a long-press menu and a ⋮ for the same actions (the iPhone's swipe actions). */
+/**
+ * A row with a long-press menu. With [swipes] it's the iPhone's swipe row (the buttons slide in from the right, and
+ * long-press is the extra); without, a ⋮ shows the same actions (the iPhone's ⋯ menu).
+ */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun MenuRow(enabled: Boolean, menu: @Composable (close: () -> Unit) -> Unit, content: @Composable () -> Unit) {
+fun MenuRow(enabled: Boolean, menu: @Composable (close: () -> Unit) -> Unit, swipes: List<SwipeAction> = emptyList(), content: @Composable () -> Unit) {
     val haptic = LocalHapticFeedback.current
     var open by remember { mutableStateOf(false) }
-    Box {
-        Row(Modifier.fillMaxWidth().combinedClickable(enabled = enabled, onClick = { open = true }, onLongClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); open = true })
-            .padding(start = 16.dp, end = if (enabled) 4.dp else 16.dp, top = 10.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+    val swiping = swipes.isNotEmpty()
+    SwipeRow(trailing = if (enabled) swipes else emptyList()) { Box {
+        Row(Modifier.fillMaxWidth().combinedClickable(enabled = enabled, onClick = { if (!swiping) open = true }, onLongClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); open = true })
+            .padding(start = 16.dp, end = if (enabled && !swiping) 4.dp else 16.dp, top = 10.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f)) { content() }
-            if (enabled) IconButton(onClick = { open = true }) { Icon(Icons.Filled.MoreVert, "Actions", tint = Triage.palette.secondary) }
+            if (enabled && !swiping) IconButton(onClick = { open = true }) { Icon(Icons.Filled.MoreVert, "Actions", tint = Triage.palette.secondary) }
         }
         DropdownMenu(open, onDismissRequest = { open = false }) { menu { open = false } }
-    }
+    } }
 }
 
 // MARK: Startup Items
@@ -119,15 +126,13 @@ fun StartupScreen() {
     HelpBar("Startup Items", "What opens at login and what runs in the background. Your own items can be switched off; system ones are shown so you know.")
     ToolChrome(s) {
         ToolList(onRefresh = { load() }) {
-            section("Opens at login", footer = "Long-press one to stop it opening when you log in.", key = "login") {
+            section("Opens at login", footer = "Swipe to stop one opening when you log in.", key = "login") {
                 if (login.isEmpty()) Quiet(if (loaded) "None" else "Loading…")
                 login.forEachIndexed { i, n ->
+                    fun remove() { scope.launch { s.attempt { Core.repo.call("loginItemRemove", args("name" to n)); login = login - n; s.flash(view, "Removed") } } }
                     MenuRow(edit, menu = { close ->
-                        DropdownMenuItem(text = { Text("Remove", color = Triage.palette.warn) }, onClick = {
-                            close()
-                            scope.launch { s.attempt { Core.repo.call("loginItemRemove", args("name" to n)); login = login - n; s.flash(view, "Removed") } }
-                        })
-                    }) {
+                        DropdownMenuItem(text = { Text("Remove", color = Triage.palette.warn) }, onClick = { close(); remove() })
+                    }, swipes = listOf(SwipeAction("Remove", SwipeTint.destructive) { remove() })) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             Icon(Icons.Filled.PowerSettingsNew, null, tint = Triage.palette.accent); Text(n, color = Triage.palette.text)
                         }
@@ -239,13 +244,14 @@ fun PortsScreen() {
         s.attempt { Core.repo.call("docker", args("id" to c.id, "verb" to verb)); s.flash(view, "${verb.replaceFirstChar { it.uppercase() }}: ${c.name}") }
     }
 
-    HelpBar("Servers & Ports", "Things listening for connections on the ${w.mac} (dev servers, databases) and Docker containers. Long-press to stop one.")
+    HelpBar("Servers & Ports", "Things listening for connections on the ${w.mac} (dev servers, databases) and Docker containers. Swipe to stop one.")
     ToolChrome(s) {
         ToolList {
             val sorted = listeners.sortedBy { it.port }
-            if (sorted.isEmpty()) section("Listening", footer = "Long-press to stop a server.", key = "empty") { Quiet("Nothing is listening.") }
-            else rows(sorted, key = { it.id }, header = "Listening", footer = "Long-press to stop a server.", headerKey = "listening") { l ->
-                MenuRow(edit, menu = { close -> DropdownMenuItem(text = { Text("Stop", color = p.warn) }, onClick = { close(); stopping = l }) }) {
+            if (sorted.isEmpty()) section("Listening", footer = "Swipe to stop a server.", key = "empty") { Quiet("Nothing is listening.") }
+            else rows(sorted, key = { it.id }, header = "Listening", footer = "Swipe to stop a server.", headerKey = "listening") { l ->
+                MenuRow(edit, menu = { close -> DropdownMenuItem(text = { Text("Stop", color = p.warn) }, onClick = { close(); stopping = l }) },
+                    swipes = listOf(SwipeAction("Stop", SwipeTint.destructive) { stopping = l })) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(":${l.port}", Modifier.widthIn(min = 64.dp), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = p.text)
                         Column {

@@ -1,5 +1,9 @@
 package com.alenlvovich.triage.feature.files
 
+import androidx.compose.material.icons.outlined.Info
+import com.alenlvovich.triage.ui.components.SwipeTint
+import com.alenlvovich.triage.ui.components.SwipeRow
+import com.alenlvovich.triage.ui.components.SwipeAction
 import android.webkit.MimeTypeMap
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -369,11 +373,19 @@ fun FolderScreen(nav: NavHostController, path: String, global: Boolean = false, 
                 } else {
                     LazyColumn(Modifier.fillMaxSize()) {
                         items(shown, key = { it.id }) { e ->
-                            Box {
-                                FileRow(e, subtitle = if (results == null) null else Paths.tilde(Paths.parent(e.path), info?.home),
-                                    selected = if (selecting) e.id in selection else null,
-                                    modifier = Modifier.combinedClickable(onClick = { tap(e) }, onLongClick = { menuFor = e.id }))
-                                RowMenu(menuFor == e.id, actions(e), onInfo = { inspected = e }) { menuFor = null }
+                            // the iPhone's swipes: Trash and Info from the right, To Phone from the left
+                            val trailing = buildList {
+                                if (canEdit && e.trashable == true) add(SwipeAction("Trash", SwipeTint.destructive, Icons.Filled.Delete) { confirmTrash = listOf(e) })
+                                add(SwipeAction("Info", SwipeTint.gray, Icons.Outlined.Info) { inspected = e })
+                            }
+                            val leading = if (e.isDir) emptyList() else listOf(SwipeAction("To Phone", p.accent, Icons.Filled.PhoneAndroid) { save(listOf(e)) })
+                            SwipeRow(trailing = if (selecting) emptyList() else trailing, leading = if (selecting) emptyList() else leading) {
+                                Box {
+                                    FileRow(e, subtitle = if (results == null) null else Paths.tilde(Paths.parent(e.path), info?.home),
+                                        selected = if (selecting) e.id in selection else null,
+                                        modifier = Modifier.combinedClickable(onClick = { tap(e) }, onLongClick = { menuFor = e.id }))
+                                    RowMenu(menuFor == e.id, actions(e), onInfo = { inspected = e }) { menuFor = null }
+                                }
                             }
                         }
                     }
