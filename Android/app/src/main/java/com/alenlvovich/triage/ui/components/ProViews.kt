@@ -34,6 +34,8 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.alenlvovich.triage.core.Core
+import com.alenlvovich.triage.core.pro.Buy
+import androidx.compose.ui.platform.LocalContext
 import com.alenlvovich.triage.ui.theme.Triage
 
 /** `ProGate("Remote screen") { RemoteScreen() }`: the screen when unlocked, the calm locked card when not. */
@@ -48,19 +50,31 @@ fun ProGate(feature: String, content: @Composable () -> Unit) {
     }
 }
 
-/** The locked card. No prices and no buying here (Play policy): a trial, a key, or a computer that has Pro. */
+/**
+ * The locked card, laid out like the iPhone's ProLocked: the feature, the price, Buy, the trial, and Pro through a
+ * computer. A sideloaded APK sells Pro through the website's checkout; a Play build has no prices or buying (Play
+ * policy) and takes a key instead.
+ */
 @Composable
 fun ProLocked(feature: String, modifier: Modifier = Modifier) {
     val p = Triage.palette
+    val ctx = LocalContext.current
     val s by Core.pro.state.collectAsState()
+    val selling = Buy.enabled
     TriageCard(modifier.readable(), padding = 20) {
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Icon(Icons.Filled.Lock, null, tint = p.secondary)
             Text(feature, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = p.text)
-            Text("Part of Triage Pro." + if (!s.trialStarted) " Try it free for 14 days." else "",
+            Text((if (selling) "Part of Triage Pro — \$39 once." else "Part of Triage Pro.") + if (!s.trialStarted) " Try it free for 14 days." else "",
                 style = MaterialTheme.typography.bodyMedium, color = p.secondary, textAlign = TextAlign.Center)
-            if (!s.trialStarted) Button(onClick = { Core.pro.startTrial() }, Modifier.fillMaxWidth()) { Text("Try Free for 14 Days") }
-            LicenseField()
+            if (selling) {
+                Button(onClick = { Buy.open(ctx, Buy.Plan.Pro) }, Modifier.fillMaxWidth()) { Text(Buy.Plan.Pro.label) }
+                OutlinedButton(onClick = { Buy.open(ctx, Buy.Plan.Lifetime) }, Modifier.fillMaxWidth()) { Text(Buy.Plan.Lifetime.label) }
+            }
+            if (!s.trialStarted) OutlinedButton(onClick = { Core.pro.startTrial() }, Modifier.fillMaxWidth()) { Text("Try Free for 14 Days") }
+            if (selling) Text("After you buy, tap Unlock Triage in the receipt email on this phone.",
+                style = MaterialTheme.typography.bodySmall, color = p.secondary, textAlign = TextAlign.Center)
+            else LicenseField()
             Text("Already have Triage Pro on your computer? Connect to it and this phone is Pro too.",
                 style = MaterialTheme.typography.bodySmall, color = p.secondary, textAlign = TextAlign.Center)
         }

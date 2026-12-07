@@ -37,6 +37,8 @@ android {
         // Sideloaded builds look for a newer APK on GitHub; a Play build (TRIAGE_PLAY_BUILD=1) leaves updates to Play
         buildConfigField("long", "BUILD_TIME", "${buildTime}L")
         buildConfigField("boolean", "UPDATE_CHECK", if (System.getenv("TRIAGE_PLAY_BUILD") == "1") "false" else "true")
+        // Sideloaded APKs sell Pro like the iPhone does (Paddle checkout on the website); a Play build doesn't
+        buildConfigField("boolean", "PURCHASE_UI", if (System.getenv("TRIAGE_PLAY_BUILD") == "1") "false" else "true")
         // The Triage relay (Tools/license/worker/src/relay.js) and the Firebase app it pushes to
         buildConfigField("String", "RELAY_URL", "\"${setting("TRIAGE_RELAY_URL", "https://triage.alenlvovich.com/api/relay")}\"")
         for (k in listOf("FIREBASE_APP_ID", "FIREBASE_API_KEY", "FIREBASE_PROJECT_ID", "FIREBASE_SENDER_ID")) buildConfigField("String", k, "\"${setting(k)}\"")
@@ -129,6 +131,8 @@ dependencies {
     implementation("androidx.glance:glance-appwidget:1.1.1")
     // Remote: a half-folded phone puts the computer above the hinge and the keyboard below (like the iPhone Duo)
     implementation("androidx.window:window:1.3.0")
+    // Buying Pro on sideloaded builds: the website's checkout in a Custom Tab
+    implementation("androidx.browser:browser:1.8.0")
 
     // the QUIC door (the iPhone's first way in from away): pure-Java QUIC + TLS 1.3, no platform QUIC on Android
     implementation("tech.kwik:kwik:0.12.5")

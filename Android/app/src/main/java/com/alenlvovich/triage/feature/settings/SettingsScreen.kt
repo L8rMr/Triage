@@ -1,5 +1,6 @@
 package com.alenlvovich.triage.feature.settings
 
+import com.alenlvovich.triage.core.pro.Buy
 import androidx.compose.ui.platform.LocalView
 import com.alenlvovich.triage.feature.heart.HeartHaptics
 import com.alenlvovich.triage.feature.home.HelpBar
@@ -143,7 +144,7 @@ fun LicenseSection() {
     val name by link.macName.collectAsState()
     val clip = LocalClipboardManager.current
     val scope = rememberCoroutineScope()
-    Section("Triage Pro", "Pro adds the remote screen, file actions, AI alerts and a second computer. One key covers you on up to 3 computers, any mix of Mac and PC, and every phone. A computer with Triage Pro makes this phone Pro too.") {
+    Section("Triage Pro", if (Buy.enabled) "Pro adds the remote screen, file actions, AI alerts and a second computer. One purchase covers you on up to 3 computers, any mix of Mac and PC, and every phone. A computer with Triage Pro makes this phone Pro too." else "Pro adds the remote screen, file actions, AI alerts and a second computer. One key covers you on up to 3 computers, any mix of Mac and PC, and every phone. A computer with Triage Pro makes this phone Pro too.") {
         val line = when {
             s.licensed -> s.license!!.planName
             s.license != null && s.updatesEnded -> "${s.license!!.planName}: updates ended before this version"
@@ -157,7 +158,13 @@ fun LicenseSection() {
         }
         s.license?.let { Text(it.seats, style = MaterialTheme.typography.bodySmall, color = p.secondary) }
         s.license?.founder?.let { Text("Founder #$it of 1,000. Thank you for being early.", style = MaterialTheme.typography.bodySmall, color = p.accent) }
-        if (!s.isUnlocked && !s.trialStarted) Button(onClick = { Core.pro.startTrial() }, Modifier.fillMaxWidth()) { Text("Try Free for 14 Days") }
+        // a sideloaded APK sells Pro like the iPhone's Settings (the website's checkout); a Play build doesn't
+        if (!s.licensed && Buy.enabled) {
+            val ctx = LocalContext.current
+            Button(onClick = { Buy.open(ctx, Buy.Plan.Pro) }, Modifier.fillMaxWidth()) { Text(Buy.Plan.Pro.label) }
+            OutlinedButton(onClick = { Buy.open(ctx, Buy.Plan.Lifetime) }, Modifier.fillMaxWidth()) { Text(Buy.Plan.Lifetime.label) }
+        }
+        if (!s.isUnlocked && !s.trialStarted) OutlinedButton(onClick = { Core.pro.startTrial() }, Modifier.fillMaxWidth()) { Text("Try Free for 14 Days") }
         val key = Core.pro.key
         if (key != null) {
             Text("Your key for Macs and PCs", style = MaterialTheme.typography.bodySmall, color = p.secondary)

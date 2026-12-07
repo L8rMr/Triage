@@ -1,6 +1,8 @@
 package com.alenlvovich.triage.feature.files
 
 import android.graphics.Bitmap
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.withFrameNanos
@@ -339,7 +341,7 @@ fun PdfEditView(source: PdfSource, onClose: () -> Unit) {
     var confirmLeave by remember { mutableStateOf(false) }
     var finding by remember { mutableStateOf(false) }
     var findText by remember { mutableStateOf("") }
-    var hits by remember { mutableStateOf<List<Triple<Long, Int, Int>>>(emptyList()) }
+    var hits by remember { mutableStateOf<List<Sel>>(emptyList()) }
     var hit by remember { mutableStateOf(0) }
     LaunchedEffect(m) { m.open() }
     DisposableEffect(m) { onDispose { m.close() } }
@@ -392,7 +394,7 @@ fun PdfEditView(source: PdfSource, onClose: () -> Unit) {
         hit = ((i % hits.size) + hits.size) % hits.size
         val h = hits[hit]
         m.selection = h
-        val idx = m.refs.indexOfFirst { it.key == h.first }
+        val idx = m.refs.indexOfFirst { it.key == h.aKey }
         if (idx >= 0) scope.launch { list.animateScrollToItem(idx) }
     }
 
@@ -618,6 +620,9 @@ private fun MarksLayer(m: PdfEditorModel, r: PageRef, pw: Float) {
     var boxFrom by remember { mutableStateOf<Offset?>(null) }
     var boxTo by remember { mutableStateOf<Offset?>(null) }
     var anchor by remember { mutableStateOf<Int?>(null) }
+    val here = remember { arrayOfNulls<LayoutCoordinates>(1) }
+    val scope = rememberCoroutineScope()
+    DisposableEffect(r.key) { onDispose { m.frames.remove(r.key) } }
     // the form field being typed in, or whose list is open
     var typingIn by remember { mutableStateOf<FormWidget?>(null) }
     var choosing by remember { mutableStateOf<FormWidget?>(null) }
@@ -625,6 +630,12 @@ private fun MarksLayer(m: PdfEditorModel, r: PageRef, pw: Float) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val s = with(density) { maxWidth.toPx() } / pw
         fun pt(o: Offset) = Offset(o.x / s, o.y / s)
+        // the word under the finger on whichever page it's over now (a selection can run onto the next page)
+        fun wordUnder(o: Offset): Pair<Long, Int>? {
+            val c = here[0]
+            if (c != null && c.isAttached) m.wordAtScreen(c.localToWindow(o))?.let { return it }
+            return PdfGeometry.wordAt(words, pt(o), 40f)?.let { r.key to it }
+        }
         val handleTol = with(density) { 22.dp.toPx() } / s
         // a tap on a form field: type in it, tick it, or open its list (like tapping a field in PDFKit)
         fun tapField(o: Offset): Boolean {
@@ -642,8 +653,8 @@ private fun MarksLayer(m: PdfEditorModel, r: PageRef, pw: Float) {
                 .pointerInput(r.key, "tap") { detectTapGestures(onTap = { o -> if (!tapField(o)) m.selection = null }) }
                 .pointerInput(r.key, words) {
                     detectDragGesturesAfterLongPress(
-                        onDragStart = { o -> PdfGeometry.wordAt(words, pt(o))?.let { i -> anchor = i; m.selection = Triple(r.key, i, i) } },
-                        onDrag = { ch, _ -> val a = anchor; if (a != null) PdfGeometry.wordAt(words, pt(ch.position), 40f)?.let { i -> m.selection = Triple(r.key, a, i) } },
+                        onDragStart = { o -> PdfGeometry.wordAt(words, pt(o))?.let { i -> anchor = i; m.selection = Sel(r.key, i, r.key, i) } },
+                        onDrag = { ch, _ -> val a = anchor; if (a != null) wordUnder(ch.position)?.let { (k, i) -> m.selection = Sel(r.key, a, k, i) } },
                         onDragEnd = { anchor = null },
                     )
                 }
@@ -651,22 +662,27 @@ private fun MarksLayer(m: PdfEditorModel, r: PageRef, pw: Float) {
                 .pointerInput(r.key, words, "handles") {
                     awaitEachGesture {
                         val down = awaitFirstDown(requireUnconsumed = false)
-                        val sel = m.selection?.takeIf { it.first == r.key } ?: return@awaitEachGesture
-                        val lo = minOf(sel.second, sel.third); val hi = maxOf(sel.second, sel.third)
+                        val (start, end) = m.ends() ?: return@awaitEachGesture
+                        val piece = m.selectedPieces().firstOrNull { it.first == r.key } ?: return@awaitEachGesture
+                        val lo = piece.second; val hi = piece.second + piece.third.size - 1
                         val which = PdfGeometry.handleAt(words, lo, hi, pt(down.position), handleTol) ?: return@awaitEachGesture
-                        val fixed = if (which == 0) hi else lo
+                        // only the page holding that end has its handle
+                        if ((which == 0 && start.first != r.key) || (which == 1 && end.first != r.key)) return@awaitEachGesture
+                        val fixed = if (which == 0) end else start
                         down.consume()
                         while (true) {
                             val e = awaitPointerEvent()
                             val ch = e.changes.firstOrNull() ?: break
                             if (!ch.pressed) break
                             ch.consume()
-                            PdfGeometry.wordAt(words, pt(ch.position), 40f)?.let { i -> m.selection = Triple(r.key, i, fixed) }
+                            wordUnder(ch.position)?.let { (k, i) -> m.selection = Sel(fixed.first, fixed.second, k, i) }
                         }
                     }
                 }
             PdfMode.Place -> Modifier.pointerInput(r.key, "place") { detectTapGestures(onTap = { o -> m.placeAt(r.key, pt(o)) }) }
-            PdfMode.Erase -> Modifier.pointerInput(r.key, "erase") { detectTapGestures(onTap = { o -> m.eraseAt(r.key, pt(o)) }) }
+            PdfMode.Erase -> Modifier.pointerInput(r.key, "erase") {
+                detectTapGestures(onTap = { o -> if (m.eraseAt(r.key, pt(o))) scope.launch { m.redraw() } })
+            }
             PdfMode.Box -> Modifier.pointerInput(r.key, "box") {
                 detectDragGestures(
                     onDragStart = { o -> boxFrom = pt(o); boxTo = pt(o) },
@@ -706,19 +722,24 @@ private fun MarksLayer(m: PdfEditorModel, r: PageRef, pw: Float) {
             }
         }
         val fields = m.widgetsFor(r)
-        Canvas(Modifier.fillMaxSize().then(gestures)) {
+        Canvas(Modifier.fillMaxSize().onGloballyPositioned { c -> here[0] = c; m.frames[r.key] = c to s }.then(gestures)) {
             // the form, as filled so far: a light field color, the words, the ticks (PdfRenderer doesn't draw fields)
             for (f in fields) drawField(f, m.formValues[f.field].orEmpty(), s, f == typingIn)
             for (mk in m.marksOn(r.key)) drawMark(mk, s)
-            m.selectedWords()?.takeIf { it.first == r.key }?.second?.let { ws ->
+            val ends = m.ends()
+            m.selectedPieces().firstOrNull { it.first == r.key }?.third?.let { ws ->
                 for (l in PdfGeometry.lines(ws)) drawRect(p.accent.copy(alpha = 0.3f), Offset(l.box.left * s, l.box.top * s), Size(l.box.width * s, l.box.height * s))
-                // the handles: a bar at each end, a dot above the start and below the end
+                // the handles: a bar at each end, a dot above the start and below the end (each on its own page)
                 val a = ws.first().box; val b = ws.last().box
                 val knob = 5.dp.toPx(); val bar = 2.dp.toPx()
-                drawLine(p.accent, Offset(a.left * s, a.top * s), Offset(a.left * s, a.bottom * s), bar)
-                drawCircle(p.accent, knob, Offset(a.left * s, a.top * s - knob))
-                drawLine(p.accent, Offset(b.right * s, b.top * s), Offset(b.right * s, b.bottom * s), bar)
-                drawCircle(p.accent, knob, Offset(b.right * s, b.bottom * s + knob))
+                if (ends?.first?.first == r.key) {
+                    drawLine(p.accent, Offset(a.left * s, a.top * s), Offset(a.left * s, a.bottom * s), bar)
+                    drawCircle(p.accent, knob, Offset(a.left * s, a.top * s - knob))
+                }
+                if (ends?.second?.first == r.key) {
+                    drawLine(p.accent, Offset(b.right * s, b.top * s), Offset(b.right * s, b.bottom * s), bar)
+                    drawCircle(p.accent, knob, Offset(b.right * s, b.bottom * s + knob))
+                }
             }
             if (live.size > 1) {
                 val path = Path().apply { moveTo(live[0].x * s, live[0].y * s); for (o in live.drop(1)) lineTo(o.x * s, o.y * s) }

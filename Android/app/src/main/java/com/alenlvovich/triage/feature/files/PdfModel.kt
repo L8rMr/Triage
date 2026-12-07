@@ -114,6 +114,15 @@ sealed class Mark {
 /** One page of the document as it will be saved: which original page (or a blank one), and the turn you gave it. */
 data class PageRef(val key: Long, val src: Int, val rot: Int = 0, val blank: Boolean = false)
 
+/** A selection from word [a] on page [aKey] to word [b] on page [bKey] (either way round, possibly across pages). */
+data class Sel(val aKey: Long, val a: Int, val bKey: Long, val b: Int)
+
+/** A note or mark that was already in the file: original page, its index in that page's annotations, where it is. */
+data class Existing(val src: Int, val index: Int, val rect: Rect)
+
+/** Fields, links and pop-ups stay live annotations; everything else is a note or mark you see on the page. */
+fun liveAnnotation(a: PDAnnotation) = a is PDAnnotationWidget || a is PDAnnotationLink || a.subtype == "Popup"
+
 /** A word on a page, in the page's displayed points, with the PDF font it's set in and its color. */
 data class Word(val text: String, val box: Rect, val size: Float, val baseline: Float, val font: String? = null, val color: Int = 0xFF000000.toInt())
 
@@ -157,7 +166,13 @@ class PdfEditorModel(private val ctx: Context, val source: PdfSource) {
     var dirty by mutableStateOf(false)
     var placing: Placeable? = null
     /** The selected words: a page and a range of its words (inclusive). */
-    var selection by mutableStateOf<Triple<Long, Int, Int>?>(null)
+    var selection by mutableStateOf<Sel?>(null)
+    /** Each page on screen right now and its points-to-pixels scale, for selecting across pages. */
+    val frames = HashMap<Long, Pair<androidx.compose.ui.layout.LayoutCoordinates, Float>>()
+    /** Notes and marks that were already in the file, by original page (the eraser can take them away). */
+    var existing by mutableStateOf<Map<Int, List<Existing>>>(emptyMap()); private set
+    /** Those you erased: (original page, its index in the page's annotations). Gone from the saved file. */
+    val removedExisting = mutableStateListOf<Pair<Int, Int>>()
     var failed by mutableStateOf<String?>(null)
     /** The form's boxes, by original page. */
     var widgets by mutableStateOf<Map<Int, List<FormWidget>>>(emptyMap()); private set
@@ -181,34 +196,63 @@ class PdfEditorModel(private val ctx: Context, val source: PdfSource) {
             PDFBoxResourceLoader.init(ctx.applicationContext)
             // Android's renderer draws no annotations: notes and marks already in the file are drawn into a copy
             // just for the screen, so they show like they do in PDFView
-            val pg = PdfPages(runCatching { shownCopy(working) }.getOrNull() ?: working)
+            val pg = PdfPages(runCatching { shownCopy(working, emptySet()) }.getOrNull() ?: working)
             pages = pg
             refs.clear()
             for (i in 0 until pg.count) refs += PageRef(nextKey++, i)
             val d = runCatching { PDDocument.load(working) }.getOrNull()
             doc = d
-            if (d != null) runCatching { readForm(d, pg.sizes) }
+            if (d != null) { runCatching { readForm(d, pg.sizes) }; runCatching { readExisting(d, pg.sizes) } }
         } catch (e: Exception) {
             failed = "This PDF can't be opened here: ${e.message ?: "it may be locked with a password"}"
         }
     }
 
-    /** A copy of [f] with its annotations painted into the pages (fields and links stay live), or null if none. */
-    private fun shownCopy(f: File): File? = PDDocument.load(f).use { d ->
-        val live = { a: PDAnnotation -> a is PDAnnotationWidget || a is PDAnnotationLink || a.subtype == "Popup" }
+    /**
+     * A copy of [f] with its annotations painted into the pages (fields and links stay live), leaving out the ones in
+     * [gone], or null if there's nothing to paint.
+     */
+    private fun shownCopy(f: File, gone: Set<Pair<Int, Int>>): File? = PDDocument.load(f).use { d ->
         var any = false
         for (i in 0 until d.numberOfPages) {
             val page = d.getPage(i)
             val annots = page.annotations
-            if (annots.all(live)) continue
-            PdfWriter.flattenAnnotations(d, page, skip = live)
-            page.annotations = annots.filter(live)
+            if (annots.all(::liveAnnotation)) continue
+            val erased = annots.filterIndexed { j, _ -> (i to j) in gone }.toSet()
+            PdfWriter.flattenAnnotations(d, page, skip = { liveAnnotation(it) || it in erased })
+            page.annotations = annots.filter(::liveAnnotation)
             any = true
         }
         if (!any) return@use null
         val out = File(ctx.cacheDir, "pdf/shown-" + System.nanoTime().toString(36) + ".pdf").apply { parentFile?.mkdirs() }
         d.save(out)
         out
+    }
+
+    private fun readExisting(d: PDDocument, sizes: List<Pair<Int, Int>>) {
+        val out = HashMap<Int, List<Existing>>()
+        for (i in 0 until d.numberOfPages) {
+            val page = d.getPage(i)
+            val (pw, ph) = sizes.getOrElse(i) { 612 to 792 }
+            val sp = PdfWriter.space(page, page.rotation, pw.toFloat(), ph.toFloat())
+            val list = page.annotations.mapIndexedNotNull { j, a ->
+                if (liveAnnotation(a) || a.isHidden) return@mapIndexedNotNull null
+                val r = a.rectangle ?: return@mapIndexedNotNull null
+                Existing(i, j, sp.toDisplay(r.lowerLeftX, r.lowerLeftY, r.upperRightX, r.upperRightY))
+            }
+            if (list.isNotEmpty()) out[i] = list
+        }
+        existing = out
+    }
+
+    /** The pages drawn again (after erasing a note that was in the file). */
+    suspend fun redraw() {
+        val gone = removedExisting.toSet()
+        val fresh = withContext(Dispatchers.IO) { PdfPages(runCatching { shownCopy(working, gone) }.getOrNull() ?: working) }
+        val old = pages
+        pages = fresh
+        old?.close()
+        version++
     }
 
     fun close() {
@@ -228,10 +272,19 @@ class PdfEditorModel(private val ctx: Context, val source: PdfSource) {
 
     fun undo() { if (marks.isNotEmpty()) marks.removeAt(marks.lastIndex) }
 
-    /** The eraser: the topmost mark under the finger. */
-    fun eraseAt(key: Long, pt: Offset) {
-        val hit = marks.lastOrNull { it.first == key && it.second.bounds.inflate(6f).contains(pt) } ?: return
-        marks.remove(hit); dirty = true
+    /**
+     * The eraser: the topmost mark under the finger, or else a note, mark or picture that was already in the file
+     * (like the iPhone's eraser, which removes any annotation but a form field). True when the pages need [redraw].
+     */
+    fun eraseAt(key: Long, pt: Offset): Boolean {
+        val hit = marks.lastOrNull { it.first == key && it.second.bounds.inflate(6f).contains(pt) }
+        if (hit != null) { marks.remove(hit); dirty = true; return false }
+        val ref = refs.firstOrNull { it.key == key } ?: return false
+        if (ref.blank || refs.firstOrNull { !it.blank && it.src == ref.src }?.key != key) return false
+        val old = existing[ref.src].orEmpty().lastOrNull { (it.src to it.index) !in removedExisting && it.rect.inflate(6f).contains(pt) } ?: return false
+        removedExisting += old.src to old.index
+        dirty = true
+        return true
     }
 
     /** The ink eraser while drawing: strokes the finger passes over. */
@@ -272,21 +325,57 @@ class PdfEditorModel(private val ctx: Context, val source: PdfSource) {
         return list
     }
 
-    fun selectedWords(): Pair<Long, List<Word>>? {
-        val (key, a, b) = selection ?: return null
-        val ref = refs.firstOrNull { it.key == key } ?: return null
-        val ws = wordCache[ref.src] ?: return null
-        val lo = minOf(a, b).coerceAtLeast(0); val hi = maxOf(a, b).coerceAtMost(ws.lastIndex)
-        if (lo > hi) return null
-        return key to ws.subList(lo, hi + 1)
+    /** The selection's two ends in reading order: (page key, word) first, then last. Null when nothing is selected. */
+    fun ends(): Pair<Pair<Long, Int>, Pair<Long, Int>>? {
+        val sl = selection ?: return null
+        val ia = refs.indexOfFirst { it.key == sl.aKey }; val ib = refs.indexOfFirst { it.key == sl.bKey }
+        if (ia < 0 || ib < 0) return null
+        return if (PdfGeometry.before(ia, sl.a, ib, sl.b)) (sl.aKey to sl.a) to (sl.bKey to sl.b) else (sl.bKey to sl.b) to (sl.aKey to sl.a)
     }
 
-    val selectedText: String get() = selectedWords()?.second?.joinToString(" ") { it.text } ?: ""
+    /** The selected words page by page (a selection can run across pages): page key, first word index, the words. */
+    fun selectedPieces(): List<Triple<Long, Int, List<Word>>> {
+        val (start, end) = ends() ?: return emptyList()
+        val i0 = refs.indexOfFirst { it.key == start.first }; val i1 = refs.indexOfFirst { it.key == end.first }
+        val out = mutableListOf<Triple<Long, Int, List<Word>>>()
+        for (pi in i0..i1) {
+            val ref = refs[pi]
+            if (ref.blank) continue
+            val ws = wordCache[ref.src] ?: continue
+            val lo = (if (pi == i0) start.second else 0).coerceAtLeast(0)
+            val hi = (if (pi == i1) end.second else ws.lastIndex).coerceAtMost(ws.lastIndex)
+            if (lo <= hi) out += Triple(ref.key, lo, ws.subList(lo, hi + 1))
+        }
+        return out
+    }
+
+    /** The first page's part of the selection (Change words works there, like the iPhone's). */
+    fun selectedWords(): Pair<Long, List<Word>>? = selectedPieces().firstOrNull()?.let { it.first to it.third }
+
+    val selectedText: String get() = selectedPieces().joinToString(" ") { p -> p.third.joinToString(" ") { it.text } }
+
+    /** The word under a point on screen (window pixels), on whichever page is there: for dragging a selection across pages. */
+    fun wordAtScreen(window: Offset): Pair<Long, Int>? {
+        var best: Pair<Long, Offset>? = null; var bestD = Float.MAX_VALUE; var bestS = 1f
+        for ((key, f) in frames) {
+            val (c, sc) = f
+            if (!c.isAttached) continue
+            val local = c.windowToLocal(window)
+            val h = c.size.height.toFloat()
+            val d = if (local.y < 0f) -local.y else if (local.y > h) local.y - h else 0f
+            if (d < bestD) { bestD = d; best = key to local; bestS = sc }
+        }
+        val (key, local) = best ?: return null
+        val ref = refs.firstOrNull { it.key == key } ?: return null
+        val ws = wordCache[ref.src] ?: return null
+        val c = frames[key]?.first ?: return null
+        val pt = Offset(local.x / bestS, local.y.coerceIn(0f, c.size.height.toFloat()) / bestS)
+        return PdfGeometry.wordAt(ws, pt, 60f)?.let { key to it }
+    }
 
     /** Highlight, underline, strike or redact the selected words, a line at a time (the iPhone's colors). */
     fun markSelection(kind: String) {
-        val (key, ws) = selectedWords() ?: return
-        for (line in PdfGeometry.lines(ws)) {
+        for ((key, _, ws) in selectedPieces()) for (line in PdfGeometry.lines(ws)) {
             val r = line.box
             val w = maxOf(line.size * 0.07f, 0.8f)
             when (kind) {
@@ -323,9 +412,9 @@ class PdfEditorModel(private val ctx: Context, val source: PdfSource) {
     }
 
     /** Find: every place the words appear, as selections, in page order. */
-    suspend fun find(q: String): List<Triple<Long, Int, Int>> {
-        val out = mutableListOf<Triple<Long, Int, Int>>()
-        for (r in refs) out += PdfGeometry.find(words(r), q).map { (a, b) -> Triple(r.key, a, b) }
+    suspend fun find(q: String): List<Sel> {
+        val out = mutableListOf<Sel>()
+        for (r in refs) out += PdfGeometry.find(words(r), q).map { (a, b) -> Sel(r.key, a, r.key, b) }
         return out
     }
 
@@ -447,6 +536,14 @@ class PdfEditorModel(private val ctx: Context, val source: PdfSource) {
             val orig = (0 until d.numberOfPages).map { d.getPage(it) }
             // inherited page attributes stay with each page once the tree is rebuilt
             for (pg in orig) { pg.resources = pg.resources; pg.mediaBox = pg.mediaBox; pg.cropBox = pg.cropBox; pg.rotation = pg.rotation }
+            // notes you erased that were in the file: gone, with their pop-ups
+            for ((src, idx) in removedExisting.groupBy({ it.first }, { it.second })) {
+                val pg = orig.getOrNull(src) ?: continue
+                val list = pg.annotations
+                val gone = idx.mapNotNull { list.getOrNull(it) }
+                val pops = gone.mapNotNull { (it as? PDAnnotationMarkup)?.let { m -> runCatching { m.popup }.getOrNull() } }
+                pg.annotations = list.filter { a -> gone.none { it.cosObject === a.cosObject } && pops.none { it.cosObject === a.cosObject } }
+            }
             val used = HashSet<Int>()
             val out = mutableListOf<PDPage>()
             for ((i, r) in refs.withIndex()) {
@@ -633,10 +730,14 @@ object PdfWriter {
         cs.restoreGraphicsState()
     }
 
-    /** Typed words as real text in their face; letters no bundled face has (Chinese, emoji) go in as a crisp picture. */
+    /**
+     * Typed words as real text: each line in pieces, each piece in a font that has its letters (Latin, Cyrillic,
+     * Greek, Chinese, Japanese, Korean, Arabic and Hebrew shaped right to left, emoji). Only letters no bundled face
+     * has go in as a crisp picture. Returns the first font's name (for the annotation's DA).
+     */
     private fun text(d: PDDocument, cs: PDPageContentStream, mk: Mark.Text, ph: Float): String? {
-        val font = PdfFonts.pick(d, mk.look, mk.text)
-        if (font == null) {
+        val lines = mk.lines.map { PdfFonts.runs(d, mk.look, it) }
+        if (lines.any { it == null }) {
             val bmp = PdfGeometry.textBitmap(mk.lines, mk.size, mk.color, scale = 4f, face = PdfFonts.typeface(mk.look))
             val r = mk.bounds
             cs.drawImage(LosslessFactory.createFromImage(d, bmp), r.left, ph - r.bottom, r.width, r.height)
@@ -644,17 +745,23 @@ object PdfWriter {
             return null
         }
         cs.setNonStrokingColor(rgb(mk.color))
-        for ((i, line) in mk.lines.withIndex()) {
-            val w = font.getStringWidth(line) / 1000f * mk.size
+        var first: String? = null
+        for ((i, runs) in lines.withIndex()) {
+            val pieces = runs ?: continue
+            if (pieces.isEmpty()) continue
+            val w = pieces.sumOf { (t, f) -> (f.getStringWidth(t) / 1000f * mk.size).toDouble() }.toFloat()
             val x = if (mk.rightEdge) mk.at.x - w else mk.at.x
             val baseline = mk.at.y + mk.size * 0.85f + i * mk.size * 1.2f
             cs.beginText()
-            cs.setFont(font, mk.size)
             cs.newLineAtOffset(x, ph - baseline)
-            cs.showText(line)
+            for ((t, f) in pieces) {
+                if (first == null) first = f.name
+                cs.setFont(f, mk.size)
+                cs.showText(t)
+            }
             cs.endText()
         }
-        return font.name
+        return first ?: "Helv"
     }
 
     /** An appearance for an annotation over [rect]: drawn in the page's displayed space, like the page itself. */
@@ -856,6 +963,9 @@ object PdfGeometry {
         val s = near(a.left, a.top, a.bottom); val e = near(b.right, b.top, b.bottom)
         return when { s && e -> if (dStart <= dEnd) 0 else 1; s -> 0; e -> 1; else -> null }
     }
+
+    /** Reading order: is (page [pa], word [a]) at or before (page [pb], word [b])? */
+    fun before(pa: Int, a: Int, pb: Int, b: Int) = pa < pb || (pa == pb && a <= b)
 
     /** Where [q] appears in the words (case ignored, across word gaps): word index ranges, inclusive. */
     fun find(ws: List<Word>, q: String): List<Pair<Int, Int>> {
