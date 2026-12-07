@@ -1638,7 +1638,7 @@ footer .brand{font-size:20px;color:var(--ink)}.brand .ii-w{position:relative;dis
     <h2>Check its pulse.</h2>
     <div class="flat" aria-hidden="true"><canvas id="flatecg"></canvas></div>
     <div class="flatmsg" id="flatmsg">72 bpm. Steady.</div>
-    <a class="btn pri big" id="getbtn" href="#">Get Triage</a>
+    <a class="btn pri big" id="getbtn" href="get/">Get Triage</a>
     <p class="reqs" aria-label="System requirements"><span><b>Mac</b> macOS 14 Sonoma or later</span><span><b>Windows</b> Windows 10 (1809) or later, or Windows 11</span><span><b>iPhone</b> iOS 18 or later</span><span><b>Android</b> Android 10 or later</span></p>
     <div class="plats" data-pop>
       <a data-dl="mac" href="#" aria-label="Triage for Mac" title="Mac"><svg viewBox="0 0 64 44" aria-hidden="true"><rect x="9" y="3" width="46" height="31" rx="3" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M3 37h58l-3 4H6z" fill="currentColor"/><g transform="translate(22.6 8.8) scale(.78)" fill="currentColor"><path d="M16.37 12.6c-.02-2.07 1.69-3.07 1.77-3.12-.97-1.41-2.47-1.6-3-1.62-1.27-.13-2.49.75-3.13.75-.65 0-1.64-.73-2.7-.71-1.39.02-2.67.81-3.38 2.05-1.45 2.51-.37 6.22 1.03 8.26.69.99 1.5 2.1 2.57 2.06 1.04-.04 1.43-.67 2.68-.67 1.25 0 1.6.67 2.7.65 1.11-.02 1.82-1.01 2.5-2.01.79-1.15 1.11-2.27 1.13-2.33-.02-.01-2.15-.83-2.17-3.31zM14.34 6.53c.57-.69.95-1.65.85-2.6-.82.03-1.81.55-2.4 1.24-.53.61-.99 1.58-.87 2.52.91.07 1.85-.47 2.42-1.16z"/></g></svg><span class="dlnote"></span></a>
@@ -2287,7 +2287,7 @@ const flatOn = () => { if(ft) return; fin.flatline(9); $('#flatmsg').textContent
 const flatOff = () => { clearTimeout(ft); ft=null; fin.flatline(0); fin.set('bpm',72); $('#flatmsg').textContent='72 bpm. Steady.'; $('#flatmsg').style.color='#00b49b' };
 $('#getbtn').addEventListener('mouseenter', flatOn); $('#getbtn').addEventListener('focus', flatOn);
 $('#getbtn').addEventListener('mouseleave', flatOff); $('#getbtn').addEventListener('blur', flatOff);
-$('#getbtn').addEventListener('click', e => { e.preventDefault(); flatOn(); $('.plats').scrollIntoView({behavior:RM?'auto':'smooth',block:'center'}) });
+$('#getbtn').addEventListener('click', () => flatOn());   // goes to /get/: the right download for this device, tapped, never automatic
 
 
 /* menu bar section: live readings you pick, panel drops down, a hog shows up and gets quit, the phone looks in */
