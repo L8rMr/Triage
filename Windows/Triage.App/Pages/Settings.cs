@@ -143,9 +143,14 @@ public sealed class SettingsPage : PageBase
 
     static bool OpensAtSignIn
     {
-        get { using var k = Registry.CurrentUser.OpenSubKey(RunKey); return k?.GetValue("Triage") != null; }
+        get
+        {
+            if (Flavor.IsStore) return StorePackage.OpensAtSignIn;   // the package's startup task, not the Run key
+            using var k = Registry.CurrentUser.OpenSubKey(RunKey); return k?.GetValue("Triage") != null;
+        }
         set
         {
+            if (Flavor.IsStore) { StorePackage.SetOpensAtSignIn(value); return; }
             using var k = Registry.CurrentUser.CreateSubKey(RunKey, true);
             if (value) k.SetValue("Triage", $"\"{Environment.ProcessPath}\" --background"); else k.DeleteValue("Triage", false);
         }
@@ -176,6 +181,11 @@ public sealed class SettingsPage : PageBase
             Updater.State.Checking or Updater.State.Installing => Ui.T("…", 13, color: Look.Secondary),
             _ => Ui.Btn("Check now", () => _ = u.Check(), small: true),
         };
+        if (Flavor.IsStore)
+            v.Children.Add(Group("Updates",
+                Row($"Triage {typeof(SettingsPage).Assembly.GetName().Version?.ToString(3)}", "The Microsoft Store keeps Triage up to date.",
+                    Ui.Btn("Open in Store", () => { try { Platform.Open(Flavor.StoreLink); } catch { } }, small: true))));
+        else
         v.Children.Add(Group("Updates",
             Row($"Triage {typeof(SettingsPage).Assembly.GetName().Version?.ToString(3)} · {(Updater.Installed.Length > 7 ? Updater.Installed[..7] : Updater.Installed)}", status, action),
             Row("Update automatically", "New versions from GitHub install by themselves and Triage reopens. Windows asks for permission once each time.", Switch(u.Automatic, x => u.Automatic = x))));
@@ -332,7 +342,7 @@ public sealed class SettingsPage : PageBase
 
     internal static string CmdDir => System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Triage", "bin");
     internal static string CmdFile => System.IO.Path.Combine(CmdDir, "triage.cmd");
-    static string Exe => Environment.ProcessPath ?? @"C:\Program Files\Triage\Triage.exe";
+    static string Exe => Flavor.Exe;
     string? aiSaid;
 
     UIElement AiAlertsGroup()
@@ -584,6 +594,8 @@ public sealed class SettingsPage : PageBase
             {
                 Row(i.PlanName, i.Seats, Ui.Icon("checkmark.seal.fill", 18, Look.Good)),
                 Row("Updates", i.UpdatesLine, null),
+                l.UpdatesDaysLeft is int ud ? Row($"{ud} day{(ud == 1 ? "" : "s")} of updates left", RenewReminder.Detail(Flavor.IsStore),
+                    Ui.Btn("Renew — $19", () => { try { Platform.Open(l.RenewLink); } catch { } }, primary: ud <= 30, small: true)) : null,
                 i.Founder is int n ? Row($"Founder #{n} of 1,000", "Thank you for being early.", null) : null,
                 Row("License " + i.Id, $"Issued {i.Issued:MMM d, yyyy}", Ui.Btn("Remove key from this PC", l.Remove, small: true)),
             }.OfType<UIElement>().ToArray()));

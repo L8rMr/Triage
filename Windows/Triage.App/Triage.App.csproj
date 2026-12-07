@@ -33,9 +33,13 @@
     <!-- QUIC for the iPhone link from anywhere: .NET looks for msquic.dll next to the app, and Windows doesn't ship one -->
     <PackageReference Include="Microsoft.Native.Quic.MsQuic.Schannel" Version="2.6.4" GeneratePathProperty="true" />
   </ItemGroup>
+  <PropertyGroup>
+    <MsQuicArch>x64</MsQuicArch>
+    <MsQuicArch Condition="'$(RuntimeIdentifier)' == 'win-arm64'">arm64</MsQuicArch>
+  </PropertyGroup>
   <ItemGroup Condition="'$(PkgMicrosoft_Native_Quic_MsQuic_Schannel)' != ''">
-    <!-- the package keeps its DLL under build/native: put the x64 one beside Triage.exe -->
-    <None Include="$(PkgMicrosoft_Native_Quic_MsQuic_Schannel)/**/win-x64/**/msquic.dll;$(PkgMicrosoft_Native_Quic_MsQuic_Schannel)/**/x64/msquic.dll" Link="msquic.dll"
+    <!-- the package keeps its DLLs under build/native/bin/<arch>: put the one for this build beside Triage.exe -->
+    <None Include="$(PkgMicrosoft_Native_Quic_MsQuic_Schannel)/**/win-$(MsQuicArch)/**/msquic.dll;$(PkgMicrosoft_Native_Quic_MsQuic_Schannel)/**/$(MsQuicArch)/msquic.dll" Link="msquic.dll"
           CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" Visible="false" />
   </ItemGroup>
 </Project>

@@ -2,6 +2,7 @@ import Foundation
 import CryptoKit
 import SwiftUI
 import AppKit
+import UserNotifications
 
 // MARK: - Triage Pro: free tier, 14-day trial, license keys
 //
@@ -57,7 +58,53 @@ final class License: ObservableObject {
         refresh()
         ready = true
         // the trial ends while Triage is open: lock without a restart
-        timer = Timer.scheduledTimer(withTimeInterval: 600, repeats: true) { _ in DispatchQueue.main.async { License.shared.refresh() } }
+        timer = Timer.scheduledTimer(withTimeInterval: 600, repeats: true) { _ in
+            DispatchQueue.main.async { License.shared.refresh(); License.shared.remindIfDue() }
+        }
+        if !Shots.active { DispatchQueue.main.asyncAfter(deadline: .now() + 15) { License.shared.remindIfDue() } }
+    }
+
+    // MARK: Renewal reminders (RenewReminder has the rules)
+
+    /// Days of updates left on a key that runs out and covers this build; nil otherwise (free, trial, Lifetime, ended).
+    var updatesDaysLeft: Int? {
+        guard case .licensed(let i) = state, RenewReminder.applies(plan: i.plan, licensed: true) else { return nil }
+        return RenewReminder.daysLeft(i.updatesUntil, now: Self.now)
+    }
+    /// The renew page, carrying only the start of this Mac's key.
+    var renewLink: URL { RenewReminder.renewLink(Self.storedKey()) }
+
+    private static func tags(_ name: String) -> Set<String> { Set(UserDefaults.standard.stringArray(forKey: name) ?? []) }
+    private static func addTag(_ name: String, _ tag: String) {
+        var l = UserDefaults.standard.stringArray(forKey: name) ?? []
+        guard !l.contains(tag) else { return }
+        l.append(tag)
+        UserDefaults.standard.set(Array(l.suffix(30)), forKey: name)
+    }
+
+    /// The Home card's threshold, until closed.
+    var reminderBanner: Int? {
+        guard case .licensed(let i) = state else { return nil }
+        return RenewReminder.banner(plan: i.plan, id: i.id, until: i.updatesUntil, licensed: true, now: Self.now, dismissed: Self.tags("license.renewDismissed"))
+    }
+
+    func dismissReminder() {
+        guard case .licensed(let i) = state, let t = reminderBanner else { return }
+        Self.addTag("license.renewDismissed", RenewReminder.tag(id: i.id, until: i.updatesUntil, t))
+        objectWillChange.send()
+    }
+
+    /// One notification at 30, 7 and 1 days left, each once per key and expiry date.
+    func remindIfDue() {
+        guard !Shots.active, case .licensed(let i) = state,
+              let t = RenewReminder.due(plan: i.plan, id: i.id, until: i.updatesUntil, licensed: true, now: Self.now, fired: Self.tags("license.renewFired")),
+              let days = updatesDaysLeft else { return }
+        Self.addTag("license.renewFired", RenewReminder.tag(id: i.id, until: i.updatesUntil, t))
+        let c = UNMutableNotificationContent()
+        c.title = RenewReminder.title(days)
+        c.body = RenewReminder.detail()
+        UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "renew-\(t)", content: c, trigger: nil))
+        objectWillChange.send()
     }
 
     var state: State {
@@ -359,6 +406,16 @@ struct LicensePage: View {
                 if let n = i.founder { Text("Founder #\(n) of 1,000. Thank you for being early.").font(.ui(size: 12, weight: .medium)).foregroundStyle(Theme.accent) }
                 Text(i.updatesLine)
                     .font(.ui(size: 12)).foregroundStyle(.secondary)
+                if let d = license.updatesDaysLeft {
+                    HStack(spacing: 10) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("\(d) day\(d == 1 ? "" : "s") of updates left").font(.ui(size: 12, weight: .semibold))
+                            Text(RenewReminder.detail()).font(.ui(size: 11)).foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        Button("Renew — $19") { NSWorkspace.shared.open(license.renewLink) }.controlSize(.small)
+                    }
+                }
                 Text("License \(i.id) · issued \(i.issued.formatted(date: .abbreviated, time: .omitted))").font(.ui(size: 11)).foregroundStyle(.tertiary).textSelection(.enabled)
                 Button("Remove Key From This Mac") { license.remove() }.controlSize(.small)
             case .updatesEnded(let i):
