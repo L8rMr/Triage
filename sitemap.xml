@@ -2,11 +2,14 @@
 <!-- Written by node .github/stamp.mjs: every page except the private ones listed there. -->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://triage.fyi/</loc><lastmod>2026-12-07</lastmod></url>
+  <url><loc>https://triage.fyi/ai-alerts/</loc><lastmod>2026-12-07</lastmod></url>
   <url><loc>https://triage.fyi/beta/</loc><lastmod>2026-12-07</lastmod></url>
   <url><loc>https://triage.fyi/get/</loc><lastmod>2026-12-07</lastmod></url>
+  <url><loc>https://triage.fyi/iphone/</loc><lastmod>2026-12-07</lastmod></url>
   <url><loc>https://triage.fyi/press/</loc><lastmod>2026-12-07</lastmod></url>
   <url><loc>https://triage.fyi/privacy/</loc><lastmod>2026-12-07</lastmod></url>
   <url><loc>https://triage.fyi/refunds/</loc><lastmod>2026-12-07</lastmod></url>
   <url><loc>https://triage.fyi/security/</loc><lastmod>2026-12-07</lastmod></url>
   <url><loc>https://triage.fyi/terms/</loc><lastmod>2026-12-07</lastmod></url>
+  <url><loc>https://triage.fyi/windows/</loc><lastmod>2026-12-07</lastmod></url>
 </urlset>
