@@ -27,7 +27,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 20 }
-      - name: Tests (test.mjs runs every suite: Paddle, renewals, beta, waitlist, relay)
+      - name: "Tests (test.mjs runs every suite: Paddle, renewals, beta, waitlist, relay)"
         run: node test.mjs
       - name: Install wrangler
         run: npm i -g wrangler@4
