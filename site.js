@@ -23,7 +23,7 @@
   document.querySelectorAll('[data-until-live]').forEach(el => { el.hidden = anyLive; });
 
   // contact addresses
-  const MAIL = { privacy: PRIVACY_EMAIL, press: PRESS_EMAIL };
+  const MAIL = { privacy: PRIVACY_EMAIL, press: PRESS_EMAIL, support: typeof SUPPORT_EMAIL === 'string' ? SUPPORT_EMAIL : '' };
   document.querySelectorAll('[data-mail]').forEach(el => {
     const m = MAIL[el.dataset.mail];
     if (set(m)) { const a = document.createElement('a'); a.href = 'mailto:' + m; a.textContent = m; el.replaceChildren(a); }
