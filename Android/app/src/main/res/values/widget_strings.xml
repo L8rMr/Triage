@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="widget_label">Computer vitals</string>
-    <string name="widget_description">Your Mac or PC at a glance. Pick what each spot shows in Triage › Settings › Widgets.</string>
+    <string name="widget_description">Your Mac or PC at a glance. Long-press › Widget settings to choose what each spot shows.</string>
+    <string name="widget_gauge_label">Computer vitals · CPU</string>
+    <string name="widget_gauge_description">The iPhone\'s lock-screen circle: how busy your computer\'s CPU is.</string>
+    <string name="widget_line_label">Computer vitals · Line</string>
+    <string name="widget_line_description">The iPhone\'s lock-screen line: your computer, CPU, memory and free space.</string>
 </resources>
