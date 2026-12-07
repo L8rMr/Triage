@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta name="robots" content="noindex, nofollow">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Join the beta · Triage</title>
+<meta name="description" content="Test Triage before launch: every Pro feature, free, on all your computers and phones.">
+<link rel="canonical" href="https://triage.fyi/beta/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Triage">
+<meta property="og:title" content="Join the Triage beta">
+<meta property="og:description" content="Every Pro feature, free, until March 31, 2027. Tell us what breaks.">
+<meta property="og:url" content="https://triage.fyi/beta/">
+<meta property="og:image" content="https://triage.fyi/img/icon.png">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="../favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="../favicon-32.png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="stylesheet" href="../css/base.css?v=2">
+<link rel="stylesheet" href="../css/parts.css?v=2">
+<script src="../config.js?v=2"></script>
+<style>
+/* Sign up → the license Worker (POST /api/beta) emails one beta key. The "website" field is a honeypot: hidden from
+   people (and screen readers), so only bots fill it in. */
+.beta .wrap{max-width:820px}
+.beta h1{font-size:clamp(48px,8vw,96px);line-height:.92;margin-top:10px}
+.beta .signup{margin:30px 0 0;max-width:600px}
+.beta .signup label{text-align:left}
+.beta .signup .smsg,.beta .signup .fine{text-align:left}
+.beta .trap{position:absolute!important;left:-10000px;width:1px;height:1px;overflow:hidden}
+.deal{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:40px}
+.deal section{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px}
+.deal h2{font-size:28px;margin:0}
+.deal ul{margin:12px 0 0;padding-left:1.15em;display:grid;gap:8px;color:#c6cdd3}
+.deal .give{border-top:3px solid var(--g)}
+.deal .ask{border-top:3px solid var(--amb)}
+.deal a{color:var(--g);font-weight:600}
+.chart{display:flex;align-items:center;gap:12px;margin-top:26px;font:500 13px var(--mono);color:var(--mut)}
+.chart svg{width:220px;height:34px;flex:none}
+@media(max-width:700px){.deal{grid-template-columns:minmax(0,1fr)}.chart svg{width:140px}}
+</style>
+</head>
+<body>
+<nav class="nav" aria-label="Main">
+  <div class="wrap">
+    <a class="brand" href="../" aria-label="Triage"><img src="../img/icon.png" alt=""><span class="wm">Tr<span class="ii-w"><span class="ii">i</span><svg class="blip" viewBox="0 0 24 14" aria-hidden="true"><path d="M0 9 H7 L9 7 L11 12 L14 1 L16 9 H24" fill="none" stroke="#00b49b" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>age</span></a>
+    <div class="links"><a href="../security/">Security</a><a href="../privacy/">Privacy</a><a href="../get/">Get the apps</a><a href="../#pricing">Pricing</a></div>
+    <a class="btn pri" href="../get/">Get Triage</a>
+  </div>
+</nav>
+<main id="page">
+<article class="doc beta">
+  <div class="wrap">
+    <div class="kick">BETA TESTERS WANTED</div>
+    <h1>Be the first pulse.</h1>
+    <p class="lede">Triage is nearly ready. Before it opens to everyone, a few hundred people get all of Pro, free, on every computer and phone they own. In return: tell us when something’s off.</p>
+
+    <form class="signup" data-beta novalidate>
+      <label for="beta-email">Send me a beta key</label>
+      <div class="srow"><input id="beta-email" type="email" name="email" autocomplete="email" placeholder="you@example.com" required><button class="btn pri" type="submit">Send my key</button></div>
+      <div class="trap" aria-hidden="true"><label for="beta-website">Leave this empty</label><input id="beta-website" type="text" name="website" tabindex="-1" autocomplete="off"></div>
+      <p class="smsg" role="status" aria-live="polite"></p>
+      <p class="fine">One key per address, by email, in about a minute. We use your address to send the key and, rarely, to ask about a bug you reported. <a href="../privacy/">Privacy</a>.</p>
+    </form>
+
+    <div class="chart" aria-hidden="true"><svg viewBox="0 0 220 34"><path d="M0 24H70L78 19L86 28L96 4L106 32L114 24H220" fill="none" stroke="#00b49b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Pro until March 31, 2027 · then free, plus a thank-you</span></div>
+
+    <div class="deal">
+      <section class="give">
+        <h2>What you get</h2>
+        <ul>
+          <li><b>Every Pro feature</b>: the remote screen from your phone, remote files, AI-agent alerts, every tool and theme.</li>
+          <li>On up to 3 computers, any mix of Mac and PC, and all your phones (iPhone and Android).</li>
+          <li>Until <b>March 31, 2027</b>. After that Triage keeps working on the free plan, nothing breaks.</li>
+          <li>And as a thank-you: <b>40% off Founder’s Lifetime</b>, every update forever.</li>
+        </ul>
+      </section>
+      <section class="ask">
+        <h2>What we ask</h2>
+        <ul>
+          <li>Use it like you mean it: on your real computers, every day.</li>
+          <li>When something breaks, looks wrong or confuses you, write to <a href="mailto:hello@triage.fyi?subject=Triage%20beta%20bug">hello@triage.fyi</a>. A screenshot and which device helps a lot.</li>
+          <li>Say what you’d change. A person reads every email.</li>
+        </ul>
+      </section>
+    </div>
+
+    <h2 class="ul">How it works</h2>
+    <ol>
+      <li>Get the apps for your devices: <a class="tlink" href="../get/">triage.fyi/get</a></li>
+      <li>Open the email with your key and tap <b>Unlock Triage</b> on each device, or paste the key in Settings › License.</li>
+      <li>Pair your phone with your computer, and tell us what you find.</li>
+    </ol>
+    <p>Already have a key from a friend? It works the same: no sign-up needed.</p>
+  </div>
+</article>
+</main>
+<footer><div class="wrap"><a class="brand" href="../" aria-label="Triage"><img src="../img/icon.png" alt=""><span class="wm">Tr<span class="ii-w"><span class="ii">i</span><svg class="blip" viewBox="0 0 24 14" aria-hidden="true"><path d="M0 9 H7 L9 7 L11 12 L14 1 L16 9 H24" fill="none" stroke="#00b49b" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>age</span></a><span>Nothing needs you right now.</span><nav class="flinks" aria-label="Footer"><a href="../get/">Get the apps</a><a href="../beta/">Beta</a><a href="../security/">Security</a><a href="../privacy/">Privacy</a><a href="../terms/">Terms</a><a href="../refunds/">Refunds</a><a href="../press/">Press</a><a href="https://github.com/L8rMr/Triage/releases">Changelog</a><a href="https://github.com/L8rMr/Triage">GitHub</a><a href="mailto:hello@triage.fyi">hello@triage.fyi</a></nav></div></footer>
+<script src="../site.js?v=2"></script>
+</body>
+</html>

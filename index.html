@@ -750,6 +750,7 @@ html.wgn .hsg{grid-template-columns:364px}
 .plats b{font:600 22px var(--disp);display:block}
 .plats span{font:500 12px var(--mono);color:var(--mut);letter-spacing:.02em}
 .plats a.soon{opacity:.6}
+.testers{margin-top:18px;color:var(--mut);font-size:15px}.testers a{color:var(--g);font-weight:600}
 @media(max-width:760px){.plats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:340px){.plats{grid-template-columns:minmax(0,1fr)}}
 footer{border-top:1px solid var(--line);padding:28px var(--pad) calc(28px + env(safe-area-inset-bottom,0px));color:var(--mut);font-size:14px}
@@ -1638,13 +1639,14 @@ footer .brand{font-size:20px;color:var(--ink)}.brand .ii-w{position:relative;dis
     <div class="flat" aria-hidden="true"><canvas id="flatecg"></canvas></div>
     <div class="flatmsg" id="flatmsg">72 bpm. Steady.</div>
     <a class="btn pri big" id="getbtn" href="#">Get Triage</a>
-    <p class="reqs" aria-label="System requirements"><span><b>Mac</b> macOS 14 Sonoma or later</span><span><b>Windows</b> Windows 10 (1809) or later, or Windows 11</span><span><b>iPhone</b> iOS 18 or later</span></p>
+    <p class="reqs" aria-label="System requirements"><span><b>Mac</b> macOS 14 Sonoma or later</span><span><b>Windows</b> Windows 10 (1809) or later, or Windows 11</span><span><b>iPhone</b> iOS 18 or later</span><span><b>Android</b> Android 10 or later</span></p>
     <div class="plats" data-pop>
       <a data-dl="mac" href="#" aria-label="Triage for Mac" title="Mac"><svg viewBox="0 0 64 44" aria-hidden="true"><rect x="9" y="3" width="46" height="31" rx="3" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M3 37h58l-3 4H6z" fill="currentColor"/><g transform="translate(22.6 8.8) scale(.78)" fill="currentColor"><path d="M16.37 12.6c-.02-2.07 1.69-3.07 1.77-3.12-.97-1.41-2.47-1.6-3-1.62-1.27-.13-2.49.75-3.13.75-.65 0-1.64-.73-2.7-.71-1.39.02-2.67.81-3.38 2.05-1.45 2.51-.37 6.22 1.03 8.26.69.99 1.5 2.1 2.57 2.06 1.04-.04 1.43-.67 2.68-.67 1.25 0 1.6.67 2.7.65 1.11-.02 1.82-1.01 2.5-2.01.79-1.15 1.11-2.27 1.13-2.33-.02-.01-2.15-.83-2.17-3.31zM14.34 6.53c.57-.69.95-1.65.85-2.6-.82.03-1.81.55-2.4 1.24-.53.61-.99 1.58-.87 2.52.91.07 1.85-.47 2.42-1.16z"/></g></svg><span class="dlnote"></span></a>
       <a data-dl="win" href="#" aria-label="Triage for Windows" title="Windows"><svg viewBox="0 0 64 44" aria-hidden="true"><g fill="currentColor"><rect x="13" y="3" width="18" height="18"/><rect x="33" y="3" width="18" height="18"/><rect x="13" y="23" width="18" height="18"/><rect x="33" y="23" width="18" height="18"/></g></svg><span class="dlnote"></span></a>
       <a data-dl="ios" href="#" aria-label="Triage for iPhone on TestFlight" title="iPhone"><svg viewBox="0 0 64 44" aria-hidden="true"><rect x="20" y="1.5" width="24" height="41" rx="5" fill="none" stroke="currentColor" stroke-width="2.4"/><rect x="28" y="5" width="8" height="2.2" rx="1.1" fill="currentColor"/><g transform="translate(23.6 13.8) scale(.7)" fill="currentColor"><path d="M16.37 12.6c-.02-2.07 1.69-3.07 1.77-3.12-.97-1.41-2.47-1.6-3-1.62-1.27-.13-2.49.75-3.13.75-.65 0-1.64-.73-2.7-.71-1.39.02-2.67.81-3.38 2.05-1.45 2.51-.37 6.22 1.03 8.26.69.99 1.5 2.1 2.57 2.06 1.04-.04 1.43-.67 2.68-.67 1.25 0 1.6.67 2.7.65 1.11-.02 1.82-1.01 2.5-2.01.79-1.15 1.11-2.27 1.13-2.33-.02-.01-2.15-.83-2.17-3.31zM14.34 6.53c.57-.69.95-1.65.85-2.6-.82.03-1.81.55-2.4 1.24-.53.61-.99 1.58-.87 2.52.91.07 1.85-.47 2.42-1.16z"/></g></svg><span class="dlnote"></span></a>
-      <a class="soon" aria-disabled="true" aria-label="Triage for Android, coming soon" title="Android"><svg viewBox="0 0 64 44" aria-hidden="true"><g fill="currentColor"><path d="M14 33a18 18 0 0 1 36 0z"/><path d="M20.5 15.5l-4.2-7.3M43.5 15.5l4.2-7.3" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></g><circle cx="24.5" cy="26" r="2.2" fill="var(--card)"/><circle cx="39.5" cy="26" r="2.2" fill="var(--card)"/></svg><span>Coming soon</span></a>
+      <a data-dl="android" href="#" aria-label="Triage for Android" title="Android"><svg viewBox="0 0 64 44" aria-hidden="true"><g fill="currentColor"><path d="M14 33a18 18 0 0 1 36 0z"/><path d="M20.5 15.5l-4.2-7.3M43.5 15.5l4.2-7.3" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></g><circle cx="24.5" cy="26" r="2.2" fill="var(--card)"/><circle cx="39.5" cy="26" r="2.2" fill="var(--card)"/></svg><span class="dlnote"></span></a>
     </div>
+    <p class="testers" data-until-live>Testing before launch? <a href="get/">Get the apps now</a> · <a href="beta/">Join the beta, free</a></p>
     <form class="signup" novalidate>
       <label for="wl-email">Tell me when it's out.</label>
       <div class="srow"><input id="wl-email" type="email" name="email" autocomplete="email" placeholder="you@example.com" required><button class="btn pri" type="submit">Notify me</button></div>
@@ -1656,10 +1658,10 @@ footer .brand{font-size:20px;color:var(--ink)}.brand .ii-w{position:relative;dis
 </section>
 
 </main>
-<footer><div class="wrap"><a class="brand" href="#top" aria-label="Triage"><img src="img/icon.png" alt=""><span class="wm">Tr<span class="ii-w"><span class="ii">i</span><svg class="blip" viewBox="0 0 24 14" aria-hidden="true"><path d="M0 9 H7 L9 7 L11 12 L14 1 L16 9 H24" fill="none" stroke="#00b49b" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>age</span></a><span>Nothing needs you right now.</span><nav class="flinks" aria-label="Footer"><a href="security/">Security</a><a href="privacy/">Privacy</a><a href="terms/">Terms</a><a href="refunds/">Refunds</a><a href="press/">Press</a><a href="https://github.com/L8rMr/Triage/releases">Changelog</a><a href="https://github.com/L8rMr/Triage">GitHub</a><a href="mailto:hello@triage.fyi">hello@triage.fyi</a></nav></div></footer>
+<footer><div class="wrap"><a class="brand" href="#top" aria-label="Triage"><img src="img/icon.png" alt=""><span class="wm">Tr<span class="ii-w"><span class="ii">i</span><svg class="blip" viewBox="0 0 24 14" aria-hidden="true"><path d="M0 9 H7 L9 7 L11 12 L14 1 L16 9 H24" fill="none" stroke="#00b49b" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>age</span></a><span>Nothing needs you right now.</span><nav class="flinks" aria-label="Footer"><a href="get/">Get the apps</a><a href="beta/">Beta</a><a href="security/">Security</a><a href="privacy/">Privacy</a><a href="terms/">Terms</a><a href="refunds/">Refunds</a><a href="press/">Press</a><a href="https://github.com/L8rMr/Triage/releases">Changelog</a><a href="https://github.com/L8rMr/Triage">GitHub</a><a href="mailto:hello@triage.fyi">hello@triage.fyi</a></nav></div></footer>
 
-<script src="config.js?v=1"></script>
-<script src="site.js?v=1"></script>
+<script src="config.js?v=2"></script>
+<script src="site.js?v=2"></script>
 <script src="scenes.js?v=1796601673"></script>
 <script>
 {

@@ -1,15 +1,33 @@
 # Launch day (December 15)
 
-Everything the site links to lives in one file, `config.js`. An empty value means "not live yet": the page shows
-"Available December 15" or "Checkout opens at launch" instead of a link.
+Everything the site links to lives in one file, `config.js`. `LAUNCHED = false` keeps the homepage's download buttons on
+"Available December 15"; flip it to `true` on launch day. `/get/` (the link in the apps' QR codes, the beta email and the
+"Get Triage for your computer" share sheets) always links, so testers can install today. An empty value means "not live
+yet": that platform says "Link coming soon".
+
+## Before launch: testers
+
+- `/get/` detects the device and forwards: iPhone/iPad → `APP_STORE_URL` (else `TESTFLIGHT_URL`), Android → `ANDROID_APK_URL`,
+  Mac → `MAC_DMG_URL`, Windows → `WIN_STORE_URL` (with `WIN_SETUP_URL` offered under it). `?p=mac|win|ios|android` picks one;
+  `?stay=1` only shows the four. **Fill in `TESTFLIGHT_URL`** (public link), and bump `MAC_DMG_URL` with each Mac release.
+- `/beta/` asks the license Worker (`BETA_URL`, `POST /api/beta`) for a key by email. Turn it on in the Worker:
+  `BETA_OPEN = "true"` and a `BETA` KV namespace (Tools/license/README.md). Friends without the form: mint keys with
+  `Tools/license/mint-beta.mjs` and forward them.
+- `/beta/thanks/` is where the apps send a tester once their key runs out (default March 31, 2027). Make a Paddle discount
+  `BETA40` (40% off, Founder's Lifetime price only; or change `BETA_DISCOUNT_CODE`). The button passes it on as
+  `/buy/?plan=lifetime&discount_code=BETA40`; check that your Paddle checkout applies it, or testers type it in.
 
 ## 1. Fill in `config.js`
 
 | Constant | Set it to |
 |---|---|
-| `MAC_DMG_URL` | The notarized Mac download (`.dmg`), e.g. the GitHub release asset |
-| `WIN_SETUP_URL` | The signed Windows installer (`.exe`) |
+| `LAUNCHED` | `true`: the homepage's download buttons link straight to the files below |
+| `MAC_DMG_URL` | The notarized Mac download (`.dmg`), the GitHub release asset (set: v0.9.6; bump each release) |
+| `WIN_STORE_URL` | Set: the Microsoft Store page (`9PH23BJ2138M`) |
+| `WIN_SETUP_URL` | The signed Windows installer (`.exe`): offered under the Store button |
 | `TESTFLIGHT_URL` | The public TestFlight link (`https://testflight.apple.com/join/…`) |
+| `APP_STORE_URL` | The App Store page once it's out of TestFlight (wins over TestFlight) |
+| `ANDROID_APK_URL` | Set: the `android-beta` release's APK |
 | `PADDLE_CHECKOUT_URL` | Paddle checkout for Triage Pro. `/buy/?plan=family` forwards `?plan=family`, so either read that on the checkout page or point the Family button (`index.html`, `#pricing`) at its own link |
 | `PADDLE_RENEW_URL` | Paddle checkout for the $19 updates renewal (the apps link to `/renew`) |
 | `WAITLIST_URL` | The Worker's waitlist endpoint: replace `<account>` in `https://triage-license.<account>.workers.dev/waitlist`. It receives `POST {"email": "…"}` and should answer 2xx. Set this now, before launch, so the list fills up |

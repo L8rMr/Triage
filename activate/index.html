@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <link rel="stylesheet" href="../css/base.css?v=1">
 <link rel="stylesheet" href="../css/parts.css?v=1">
-<script src="../config.js?v=1"></script>
+<script src="../config.js?v=2"></script>
 <style>
 /* the key arrives after the # in the link: browsers never send that part to any server, and this page sends it nowhere */
 .act .wrap{max-width:780px}
@@ -81,18 +81,19 @@
 
     <h2>Get Triage</h2>
     <div class="plats" id="plats">
-      <a data-dl="mac" data-os="mac" href="#" aria-label="Triage for Mac"><b>Mac</b><span class="dlnote">Download</span></a>
-      <a data-dl="win" data-os="win" href="#" aria-label="Triage for Windows"><b>Windows</b><span class="dlnote">Download</span></a>
-      <a data-dl="ios" data-os="ios" href="#" aria-label="Triage for iPhone on TestFlight"><b>iPhone</b><span class="dlnote">TestFlight</span></a>
-      <a class="soon" data-os="android" aria-disabled="true" aria-label="Triage for Android, coming soon"><b>Android</b><span>Coming soon</span></a>
+      <!-- through /get/, which always links (testers and beta keys arrive here before launch day) -->
+      <a data-os="mac" href="../get/?p=mac" aria-label="Triage for Mac"><b>Mac</b><span>Download</span></a>
+      <a data-os="win" href="../get/?p=win" aria-label="Triage for Windows"><b>Windows</b><span>Microsoft Store</span></a>
+      <a data-os="ios" href="../get/?p=ios" aria-label="Triage for iPhone"><b>iPhone</b><span>TestFlight</span></a>
+      <a data-os="android" href="../get/?p=android" aria-label="Triage for Android"><b>Android</b><span>Download</span></a>
     </div>
 
     <div class="callout"><p><b>Your key stays with you.</b> It rides after the <code>#</code> in the link, the part browsers never send to a server, and this page doesn’t send it anywhere either. Lost the email? Reply to any Triage email and we’ll send it again.</p></div>
   </div>
 </article>
 </main>
-<footer><div class="wrap"><a class="brand" href="../"><img src="../img/icon.png" alt="">Triage</a><span>Nothing needs you right now.</span><nav class="flinks" aria-label="Footer"><a href="../security/">Security</a><a href="../privacy/">Privacy</a><a href="../terms/">Terms</a><a href="../refunds/">Refunds</a><a href="../press/">Press</a><a href="https://github.com/L8rMr/Triage/releases">Changelog</a><a href="https://github.com/L8rMr/Triage">GitHub</a><a href="mailto:hello@triage.fyi">hello@triage.fyi</a></nav></div></footer>
-<script src="../site.js?v=1"></script>
+<footer><div class="wrap"><a class="brand" href="../"><img src="../img/icon.png" alt="">Triage</a><span>Nothing needs you right now.</span><nav class="flinks" aria-label="Footer"><a href="../get/">Get the apps</a><a href="../beta/">Beta</a><a href="../security/">Security</a><a href="../privacy/">Privacy</a><a href="../terms/">Terms</a><a href="../refunds/">Refunds</a><a href="../press/">Press</a><a href="https://github.com/L8rMr/Triage/releases">Changelog</a><a href="https://github.com/L8rMr/Triage">GitHub</a><a href="mailto:hello@triage.fyi">hello@triage.fyi</a></nav></div></footer>
+<script src="../site.js?v=2"></script>
 <script>
 (function () {
   // Same rules as the apps (Tools/license/worker/src/license.js parse): any case, spaces or dashes, the prefix or not,
