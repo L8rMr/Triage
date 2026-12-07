@@ -183,15 +183,92 @@ object Scripts {
     }
 }
 
-/** Arabic joined into its connected forms and right-to-left text in display order, with Android's own ICU. */
+/**
+ * Arabic joined into its connected forms (Unicode's presentation forms, which the bundled Noto Sans Arabic has) and
+ * right-to-left text put in display order, since a PDF draws letters left to right exactly as given. PDFKit does the
+ * same on the iPhone. Pure Kotlin plus java.text.Bidi, so it's tested on the JVM.
+ */
 object Shaping {
+    /** isolated, final, initial, medial; 0 where a letter has no such form (right-joining letters). */
+    private val forms: Map<Int, IntArray> = buildMap {
+        fun r(c: Int, iso: Int) = put(c, intArrayOf(iso, iso + 1, 0, 0))
+        fun d(c: Int, iso: Int) = put(c, intArrayOf(iso, iso + 1, iso + 2, iso + 3))
+        put(0x0621, intArrayOf(0xFE80, 0, 0, 0))
+        r(0x0622, 0xFE81); r(0x0623, 0xFE83); r(0x0624, 0xFE85); r(0x0625, 0xFE87); d(0x0626, 0xFE89); r(0x0627, 0xFE8D)
+        d(0x0628, 0xFE8F); r(0x0629, 0xFE93); d(0x062A, 0xFE95); d(0x062B, 0xFE99); d(0x062C, 0xFE9D); d(0x062D, 0xFEA1)
+        d(0x062E, 0xFEA5); r(0x062F, 0xFEA9); r(0x0630, 0xFEAB); r(0x0631, 0xFEAD); r(0x0632, 0xFEAF); d(0x0633, 0xFEB1)
+        d(0x0634, 0xFEB5); d(0x0635, 0xFEB9); d(0x0636, 0xFEBD); d(0x0637, 0xFEC1); d(0x0638, 0xFEC5); d(0x0639, 0xFEC9)
+        d(0x063A, 0xFECD); d(0x0641, 0xFED1); d(0x0642, 0xFED5); d(0x0643, 0xFED9); d(0x0644, 0xFEDD); d(0x0645, 0xFEE1)
+        d(0x0646, 0xFEE5); d(0x0647, 0xFEE9); r(0x0648, 0xFEED); r(0x0649, 0xFEEF); d(0x064A, 0xFEF1)
+        // Persian and Urdu letters
+        d(0x067E, 0xFB56); d(0x0686, 0xFB7A); r(0x0698, 0xFB8A); d(0x06A9, 0xFB8E); d(0x06AF, 0xFB92); d(0x06CC, 0xFBFC)
+    }
+    /** Lam + alef: one ligature (isolated, final). */
+    private val lamAlef = mapOf(0x0622 to 0xFEF5, 0x0623 to 0xFEF7, 0x0625 to 0xFEF9, 0x0627 to 0xFEFB)
+    private const val LAM = 0x0644
+    private const val TATWEEL = 0x0640
+
+    private fun transparent(c: Int) = c in 0x064B..0x065F || c == 0x0670 || c in 0x06D6..0x06ED
+    /** Joins to the letter after it (in reading order). */
+    private fun joinsForward(c: Int) = c == TATWEEL || (forms[c]?.let { it[2] != 0 } ?: false)
+    /** Joins to the letter before it. */
+    private fun joinsBack(c: Int) = c == TATWEEL || (forms[c]?.let { it[1] != 0 } ?: false)
+
+    /** Arabic letters in their joined forms, still in reading order. */
+    fun shape(s: String): String {
+        val cps = s.codePoints().toArray()
+        fun prev(i: Int): Int? { var j = i - 1; while (j >= 0 && transparent(cps[j])) j--; return if (j >= 0) cps[j] else null }
+        fun next(i: Int): Int? { var j = i + 1; while (j < cps.size && transparent(cps[j])) j++; return if (j < cps.size) cps[j] else null }
+        val out = StringBuilder()
+        var i = 0
+        while (i < cps.size) {
+            val c = cps[i]
+            val f = forms[c]
+            if (f == null) { out.appendCodePoint(c); i++; continue }
+            val back = prev(i)?.let { joinsForward(it) } ?: false
+            if (c == LAM && i + 1 < cps.size && cps[i + 1] in lamAlef) {
+                out.appendCodePoint(lamAlef.getValue(cps[i + 1]) + if (back) 1 else 0)
+                i += 2; continue
+            }
+            val fwd = joinsForward(c) && (next(i)?.let { joinsBack(it) } ?: false)
+            val form = when {
+                back && fwd && f[3] != 0 -> f[3]
+                back && f[1] != 0 -> f[1]
+                fwd && f[2] != 0 -> f[2]
+                else -> f[0]
+            }
+            out.appendCodePoint(form)
+            i++
+        }
+        return out.toString()
+    }
+
+    private val mirror = mapOf('(' to ')', ')' to '(', '[' to ']', ']' to '[', '{' to '}', '}' to '{', '<' to '>', '>' to '<', '«' to '»', '»' to '«')
+
+    /** A right-to-left run backwards, keeping each mark after its letter, brackets mirrored. */
+    private fun reversed(run: String): String {
+        val clusters = mutableListOf<StringBuilder>()
+        for (cp in run.codePoints().toArray()) {
+            val isMark = Character.getType(cp) == Character.NON_SPACING_MARK.toInt()
+            if (isMark && clusters.isNotEmpty()) clusters.last().appendCodePoint(cp)
+            else clusters += StringBuilder().apply { if (cp < 0x10000 && cp.toChar() in mirror) append(mirror.getValue(cp.toChar())) else appendCodePoint(cp) }
+        }
+        return clusters.asReversed().joinToString("")
+    }
+
+    /** One line, shaped and in display (left-to-right drawing) order. */
     fun visual(s: String): String {
         if (!Scripts.rtl(s)) return s
-        return runCatching {
-            val shaped = android.icu.text.ArabicShaping(android.icu.text.ArabicShaping.LETTERS_SHAPE or
-                android.icu.text.ArabicShaping.LENGTH_GROW_SHRINK or android.icu.text.ArabicShaping.TEXT_DIRECTION_LOGICAL).shape(s)
-            val bidi = android.icu.text.Bidi(shaped, android.icu.text.Bidi.DIRECTION_DEFAULT_LEFT_TO_RIGHT.toInt())
-            bidi.writeReordered(android.icu.text.Bidi.DO_MIRRORING.toInt())
-        }.getOrNull() ?: s
+        val shaped = shape(s)
+        val bidi = java.text.Bidi(shaped, java.text.Bidi.DIRECTION_DEFAULT_LEFT_TO_RIGHT)
+        if (bidi.isLeftToRight) return shaped
+        val n = bidi.runCount
+        val levels = ByteArray(n) { bidi.getRunLevel(it).toByte() }
+        val runs = Array<Any>(n) {
+            val t = shaped.substring(bidi.getRunStart(it), bidi.getRunLimit(it))
+            if (bidi.getRunLevel(it) % 2 == 1) reversed(t) else t
+        }
+        java.text.Bidi.reorderVisually(levels, 0, runs, 0, n)
+        return runs.joinToString("")
     }
 }

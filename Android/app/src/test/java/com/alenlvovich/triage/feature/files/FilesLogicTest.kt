@@ -305,4 +305,18 @@ class PdfGeometryTest {
         assertFalse(PdfGeometry.before(2, 4, 2, 3))
         assertFalse(PdfGeometry.before(3, 0, 1, 9))
     }
+    @Test fun arabicJoinsAndRightToLeftReads() {
+        // سلام: seen (initial), lam-alef (final ligature), meem (isolated after the alef breaks the join)
+        assertEquals("\uFEB3\uFEFC\uFEE1", Shaping.shape("سلام"))
+        // drawn left to right, so the shaped word comes out backwards
+        assertEquals("\uFEE1\uFEFC\uFEB3", Shaping.visual("سلام"))
+        // a Hebrew word inside an English line: only it turns round; brackets mirror inside right-to-left text
+        assertEquals("Hi םולש", Shaping.visual("Hi שלום"))
+        assertEquals("(םולש)", Shaping.visual("(שלום)"))
+        // nothing right-to-left: untouched
+        assertEquals("Привет 你好", Shaping.visual("Привет 你好"))
+        // beh between two joiners is medial; a mark stays after its letter
+        assertEquals("\uFE91\uFE92\uFE90", Shaping.shape("ببب"))
+        assertEquals("\uFE8F\u064E", Shaping.visual("\u0628\u064E"))
+    }
 }
