@@ -8,10 +8,11 @@ the wire protocol is byte-identical to it (checked by `app/src/test` against vec
 | Package | What lives there | Owner |
 |---|---|---|
 | `core.crypto` | `P256Key`, `LinkCrypto` (HKDF, HMAC, ChaChaPoly combined), `Handshake` (pair / QR / auth / session key) | Foundation |
-| `core.transport` | `Transport`, `WebSocketTransports` (ws/wss, OkHttp), `Endpoints`, `LengthFramer` (QUIC framing, unused yet) | Foundation |
+| `core.transport` | `Transport`, `Doors`, `WebSocketTransports` (ws/wss, OkHttp), `QuicTransports` (kwik), `Endpoints`, `LengthFramer`, `Stun` | Foundation |
 | `core.discovery` | `Discovery` (NSD `_triage._tcp`, gives `Found`), `NetWatch` (Wi-Fi / VPN) | Foundation |
 | `core.link` | `MacLink` (one computer), `Links` (up to 3 at once), `Repo` (what screens use), `Computers`, `Cards`, `args()` | Foundation |
 | `core.models` | `Vitals`, `MacInfo`, `AppInfo`, `FileEntry`, `Glance`, `SpaceTarget`, `Clip`, `Place`, `Fmt`, `WireJson` | Foundation (add models in your feature package if only you use them) |
+| `core.relay`, `core.push` | the Triage relay (mailboxes, invites, knock) and Firebase push | Parity-Net |
 | `core.pro` | `LicenseKey` (offline Ed25519 check), `Pro` (trial, key, Pro-through-computer, `allow`) | Foundation |
 | `core.store` | `Prefs` (SharedPreferences), `Secrets` (EncryptedSharedPreferences + Keystore) | Foundation |
 | `core.Core` | the app's one set of services: `Core.repo`, `Core.links`, `Core.pro`, `Core.theme`, `Core.prefs`, `Core.discovery` | Foundation |
@@ -56,18 +57,21 @@ keeps the signature `@Composable fun XScreen(nav: NavHostController)`. Go somewh
 switch tabs with `nav.tab(Routes.FILES)`. Need sub-routes (a folder path, a tool)? Add them in `ui/nav/Nav.kt` as one
 additive `composable("files/{path}")` line and say so in your PR.
 
-## Known gaps versus the iPhone
+## Away from home, push and the relay (iCloud's jobs, without iCloud)
 
-- No QUIC door yet (Android has no platform QUIC client): away from home uses the router's TCP door (plain or TLS)
-  and IPv6, which every computer also offers. `LengthFramer` is ready for a QUIC transport.
-- No iCloud: no same-Apple-ID pairing and no iCloud "knock". A phone pairs with the code or QR once on Wi-Fi; the
-  computer's card (handed over on every connect) finds it from anywhere afterwards.
-- No "go around the VPN" routing yet.
-- No iCloud/APNs push for AI alerts. Alerts arrive over the link while Triage is open (any connected computer), and
-  while it's closed only during a background check (`feature/widgets/Background.kt`: WorkManager, every 15 minutes on
-  Wi-Fi, ~30 s connected, no foreground service). The computers don't queue alerts for a phone that isn't connected
-  (they fall back to iCloud, which Android can't read), so an alert sent between checks never reaches Android. Closing
-  that gap needs either a host-side queue the phone can ask for on connect, or an opt-in foreground service.
+- `core.transport`: `Doors` picks the transport by scheme: `quic://` → `QuicTransports` (kwik, ALPN `triage`, one
+  bidirectional stream, `LengthFramer` frames), else the WebSocket. `OpenOptions(network, localPort)` sends an attempt
+  out on the phone's own network (around a VPN) or from the UDP port a STUN answer saw (after a knock). `Stun` as Cloud.swift.
+- `MacLink.plan` is Link.swift's order: Wi-Fi, the card's LAN addresses, QUIC, the TCP/TLS door, the 443 door (VPN),
+  IPv6, QUIC again, then `Route.Knock` when there's a relay mailbox. With a VPN on, every internet way is tried as
+  `Route.AroundVpn` first (`NetWatch.physical`), then through the VPN; give-up is 28 s instead of 16.
+- `core.relay`: one mailbox per pairing on the Worker (`Tools/license/worker/src/relay.js`): `RelayKeys` (auth/id/key
+  from the pairing secret), `RelayClient` (signed HTTP), `Relay` (fresh route cards before an away connection, the
+  knock, invites), `Invite` (pair from anywhere: 16-letter code / `triage://invite` QR, proof `pairinvite`).
+- `core.push`: Firebase set up from BuildConfig `FIREBASE_*` (no google-services.json). After every connection the
+  phone sends `pushRegister {token, platform}`; computers push alerts no phone took over the link through the relay
+  (sealed, kind `alert`) and keep them for the next `pushRegister`. `TriageMessagingService` opens them and calls
+  `AlertCenter.receive`. No Firebase settings: push stays off, alerts still come over the link and `CheckWorker`.
 
 ## Alerts, settings and widgets (feature/alerts, feature/settings, feature/widgets)
 
