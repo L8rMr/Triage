@@ -187,7 +187,7 @@ fun MacKeyboard(
             setModsNow(curMods, if ("shift" in curLocked) curLocked - "shift" else curLocked + "shift")
             return
         }
-        feel.down(if (k.key == "delete") AudioManager.FX_KEYPRESS_DELETE else if (k.small) AudioManager.FX_KEYPRESS_SPACEBAR else AudioManager.FX_KEYPRESS_STANDARD)
+        feel.down(if (k.key == "delete") KeyFeel.Sound.Delete else if (k.small) KeyFeel.Sound.Small else KeyFeel.Sound.Key)
         if (KeyLayout.popText(k, "shift" in curMods || "shift" in curLocked) != null) balloon = id
         fire(k)
         if (k.key in KeyLayout.repeating) {
@@ -214,7 +214,7 @@ fun MacKeyboard(
     Box(modifier) {
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         if (autocorrect) SuggestionBar(suggestions) { w ->
-            feel.down(AudioManager.FX_KEYPRESS_STANDARD)
+            feel.down(KeyFeel.Sound.Key)
             spell.use(w, { pressNow(it, emptyList()) }, typeNow)
             sent(w, emptyList())
         }
@@ -413,9 +413,15 @@ class KeyFeel(ctx: Context, private val view: View) {
     private val clicks get() = Core.prefs.bool("remote.keyClicks", true)
 
     fun prepare() {}
-    fun down(sound: Int) {
+    enum class Sound { Key, Delete, Small }
+
+    fun down(sound: Sound) {
         view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-        if (clicks) audio.playSoundEffect(sound)
+        if (clicks) when (sound) {
+            Sound.Key -> audio.playSoundEffect(AudioManager.FX_KEYPRESS_STANDARD)
+            Sound.Delete -> audio.playSoundEffect(AudioManager.FX_KEYPRESS_DELETE)
+            Sound.Small -> audio.playSoundEffect(AudioManager.FX_KEYPRESS_SPACEBAR)
+        }
     }
     fun up() { view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_RELEASE) }
     fun tick() { view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK) }
