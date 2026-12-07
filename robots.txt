@@ -1,6 +1,6 @@
+# Checkout, renewal and key-activation pages are kept out of search with a noindex tag, not blocked here:
+# a crawler has to fetch a page to see its noindex. Until launch every page is noindex (LAUNCHED in config.js).
 User-agent: *
-Disallow: /buy/
-Disallow: /renew/
-Disallow: /activate
+Disallow: /api/
 
 Sitemap: https://triage.fyi/sitemap.xml
