@@ -14,7 +14,7 @@ const BETA_DISCOUNT_CODE = 'BETA40';   // after the beta: 40% off Founder's Life
 // Checkout: Paddle.js overlay on /buy/ and /renew/. Empty token → those pages wait calmly ("opens at launch").
 // The client-side token is public by design (Paddle › Developer tools › Authentication › Client-side tokens); a
 // token starting "test_" uses Paddle's sandbox.
-const PADDLE_CLIENT_TOKEN = '';
+const PADDLE_CLIENT_TOKEN = 'live_7929c1b4920d11406862fd66233';
 const PADDLE_PRICES = {            // the Worker mints from these same price ids (Tools/license/worker/wrangler.toml)
   pro: 'pri_01m98h9y7grdg3rn2d46z2byc0',        // Triage Pro, $39
   family: 'pri_01m98hb1aa6exbxg6jjkffp85k',     // Triage Family, $59
@@ -22,7 +22,7 @@ const PADDLE_PRICES = {            // the Worker mints from these same price ids
   renew: 'pri_01m98hbaq60x6bhns7ex87nqws',      // 12 more months of updates for an existing key, $19 (/renew/ only)
 };
 const FOUNDERS_URL = 'https://triage.fyi/api/license/founders';   // GET → {"sold": n, "left": n} from the license Worker; empty hides the counter
-const TURNSTILE_SITE_KEY = '';     // Cloudflare Turnstile site key for the beta and waitlist forms; empty → those forms say they're paused
+const TURNSTILE_SITE_KEY = '0x4AAAAAAGkv7bOb0LAQb97z';     // Cloudflare Turnstile site key for the beta and waitlist forms; empty → those forms say they're paused
 const WAITLIST_URL = 'https://triage.fyi/api/waitlist';   // POST {"email", "turnstile"}: the license Worker keeps the launch list (double opt-in; one email on launch day)
 const PRIVACY_EMAIL = 'privacy@triage.fyi';   // privacy and security reports (Cloudflare Email Routing)
 const PRESS_EMAIL = 'press@triage.fyi';       // press and review requests
