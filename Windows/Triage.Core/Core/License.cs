@@ -135,6 +135,30 @@ public sealed class License
     public static string EndedButton(LicenseInfo i) => i.Beta ? "Get 40% Off Founder's Lifetime" : "Renew Updates";
     public static string EndedUrl(LicenseInfo i) => i.Beta ? LicenseInfo.BetaOfferUrl : RenewUrl;
 
+    // MARK: Renewal reminders (RenewReminder has the rules)
+
+    /// Days of updates left on a key that runs out and covers this build; null otherwise (free, trial, Lifetime, ended).
+    public int? UpdatesDaysLeft => RenewReminder.Applies(Info, State == Kind.Licensed) ? RenewReminder.DaysLeft(Info!.UpdatesUntil, Now) : null;
+    /// The renew page, carrying only the start of this PC's key.
+    public string RenewLink => RenewReminder.RenewLink(ReadFile("key") ?? Store.Str("license.key"));
+
+    static List<string> Tags(string name) => (Store.Str(name) ?? "").Split('\n', StringSplitOptions.RemoveEmptyEntries).ToList();
+    static void AddTag(string name, string tag) { var l = Tags(name); if (!l.Contains(tag)) { l.Add(tag); Store.Set(name, string.Join("\n", l.TakeLast(30))); } }
+
+    /// The reminder to notify about now (marked as sent, so it never comes again), or null.
+    public int? TakeDueReminder()
+    {
+        if (RenewReminder.Due(Info, State == Kind.Licensed, Now, Tags("license.renewFired")) is not int t) return null;
+        AddTag("license.renewFired", RenewReminder.Tag(Info!, t));
+        return t;
+    }
+    /// The Home card's threshold, until closed.
+    public int? ReminderBanner => RenewReminder.Banner(Info, State == Kind.Licensed, Now, Tags("license.renewDismissed"));
+    public void DismissReminder()
+    {
+        if (ReminderBanner is int t) AddTag("license.renewDismissed", RenewReminder.Tag(Info!, t));
+    }
+
     /// For the smoke test only: pretend the trial began on `start`.
     public void TestTrialStart(DateTime start) { TrialStart = start; Changed?.Invoke(); }
 

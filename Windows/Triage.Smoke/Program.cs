@@ -603,6 +603,42 @@ if (OperatingSystem.IsWindows())
     Check(LicenseLink.Command(@"C:\Program Files\Triage\Triage.exe") == "\"C:\\Program Files\\Triage\\Triage.exe\" \"%1\"", "Windows runs the exe with the link as one argument");
 }
 
+// 4b. renewal reminders: 30, 7 and 1 days before updates run out, each once per key and expiry date
+{
+    void Check(bool ok, string what) { Console.WriteLine($"renew: {what} {(ok ? "ok" : "FAIL")}"); if (!ok) failures++; }
+    var now = new DateTime(2027, 3, 1, 15, 0, 0, DateTimeKind.Utc);
+    LicenseInfo Key(int daysLeft, string plan = "pro", string id = "00aa11bb22cc33dd") =>
+        new(plan, 3, 1, now.AddDays(-300).Date, now.Date.AddDays(daysLeft), id);
+    var none = new HashSet<string>();
+    int? Due(int days) => RenewReminder.Due(Key(days), true, now, none);
+    Check(Due(31) == null, "31 days: nothing yet");
+    Check(Due(30) == 30, "30 days: the 30-day one");
+    Check(Due(8) == 30, "8 days: still the 30-day one");
+    Check(Due(7) == 7, "7 days: the 7-day one");
+    Check(Due(2) == 7, "2 days: still the 7-day one");
+    Check(Due(1) == 1, "1 day: the last one");
+    Check(Due(0) == null && Due(-5) == null, "0 days: nothing (updates have run out)");
+    var k7 = Key(7);
+    var fired = new HashSet<string> { RenewReminder.Tag(k7, 7) };
+    Check(RenewReminder.Due(k7, true, now, fired) == null, "the 7-day one fires once");
+    Check(RenewReminder.Due(k7, true, now.AddDays(2), fired) == null, "and not again two days later");
+    Check(RenewReminder.Due(k7, true, now.AddDays(6), fired) == 1, "the 1-day one still comes");
+    Check(RenewReminder.Banner(k7, true, now, new HashSet<string>()) == 7, "Home card shows");
+    Check(RenewReminder.Banner(k7, true, now, new HashSet<string> { RenewReminder.Tag(k7, 7) }) == null, "a closed card stays closed");
+    var renewed = new LicenseInfo("pro", 3, 1, now.Date, now.Date.AddDays(372), k7.Id);
+    Check(RenewReminder.Due(renewed, true, now, fired) == null, "renewed mid-window: nothing (a year left)");
+    Check(RenewReminder.Tag(renewed, 7) != RenewReminder.Tag(k7, 7), "a renewed key counts its reminders afresh");
+    Check(RenewReminder.Due(Key(7, "lifetime"), true, now, none) == null && RenewReminder.Due(Key(7, "test"), true, now, none) == null, "Lifetime and test keys: never");
+    Check(RenewReminder.Due(k7, false, now, none) == null && RenewReminder.Due(null, false, now, none) == null, "ended, free or trial: never");
+    Check(RenewReminder.Due(Key(7), true, now.Date.AddHours(23.9), none) == 7 && RenewReminder.DaysLeft(now.Date.AddDays(1), now.Date.AddMinutes(1)) == 1, "counts whole days");
+    var key = "TRIAGE-ABCDEFGH-IJKLMNOP-QRSTUVWX";
+    Check(RenewReminder.KeyPrefix(key) == "TRIAGE-ABCDEFGH" && RenewReminder.KeyPrefix("abcdefghijkl") == "TRIAGE-ABCDEFGH", "key prefix: the first 8 only");
+    Check(RenewReminder.RenewLink(key) == "https://triage.fyi/buy/?plan=renew&key=TRIAGE-ABCDEFGH" && !RenewReminder.RenewLink(key).Contains("IJKL"), "renew link never carries the whole key");
+    Check(RenewReminder.RenewLink(null) == "https://triage.fyi/buy/?plan=renew", "renew link without a key");
+    Check(RenewReminder.Message(7, false).Contains("in 7 days") && RenewReminder.Message(7, false).Contains("keeps working either way"), "desktop words");
+    Check(RenewReminder.Message(1, true).Contains("tomorrow") && RenewReminder.Message(1, true).Contains("switch this PC to Free"), "Store words");
+}
+
 // 5. the updater refuses anything it can't vouch for
 {
     var good = "{\"version\":\"1.2.0\",\"sha\":\"abc1234def\",\"url\":\"https://github.com/L8rMr/Triage/releases/download/v1.2.0/TriageSetup.exe\",\"sha256\":\"" + new string('a', 64) + "\"}";

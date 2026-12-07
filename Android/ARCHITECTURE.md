@@ -84,7 +84,12 @@ additive `composable("files/{path}")` line and say so in your PR.
   own keyboard), `remote.sensitivity` (0.6–3.2), `remote.keyClicks`, `remote.autocorrect`, `remote.edgePan`,
   `remote.smartScroll`, `remote.fingers` (3/4), `remote.clipAuto`, `connect.details`, `device.name`. Bools are
   "true"/"false" (`prefs.bool`), numbers are their `toString()`.
-- Widgets: `VitalsWidget` (Glance, responsive 1×1 / strip / small / medium / large), fed by `WidgetFeed` from the
-  computer on screen; one config for all widgets (`widget.config`), set on the Widgets screen.
+- Widgets (TriageWidgets.swift, one for one): `VitalsWidget` (small / medium / large, Glance), `GaugeWidget` (1×1, the
+  lock-screen circle) and `LineWidget` (2×1, the lock-screen rectangle). Each widget has its own settings
+  (`WidgetConfigActivity`, the iPhone's Edit Widget: spots 1–6, status line, busiest apps, refresh), stored as
+  `widget.config.<appWidgetId>`; the Widgets screen's `widget.config` is what a widget shows until it has its own. Fed by
+  `WidgetFeed` from the computer on screen (redraws every 3 s while open), `CheckWorker` on the most eager widget's
+  schedule, and one extra reading when a relay push arrives. A tap opens Home on the widget's computer
+  (`WidgetOpenActivity`, also `triage://home`). Pure formatting lives in `WidgetModel.kt` (`Readings`) and is unit-tested.
 - Update check (sideloaded builds, `BuildConfig.UPDATE_CHECK`; set `TRIAGE_PLAY_BUILD=1` for Play): reads the
   `android-latest` release, compares versionCode if the notes carry "versionCode N", else commit + publish time.

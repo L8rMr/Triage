@@ -80,6 +80,7 @@ import com.alenlvovich.triage.feature.home.HomeScreen
 import com.alenlvovich.triage.feature.remote.RemoteScreen
 import com.alenlvovich.triage.feature.settings.SettingsScreen
 import com.alenlvovich.triage.feature.tools.ToolsScreen
+import com.alenlvovich.triage.feature.widgets.WidgetsHook
 import com.alenlvovich.triage.feature.widgets.WidgetsScreen
 import com.alenlvovich.triage.feature.home.HowToScreen
 import com.alenlvovich.triage.feature.tools.TOOL_ROUTE
@@ -157,6 +158,7 @@ fun NavHostController.tab(route: String) = navigate(route) {
 fun MainShell(link: MacLink, onPairAnother: () -> Unit) {
     val nav = rememberNavController()
     AlertsHook(nav)   // notification permission prompt, and a tapped alert opening its computer's screen
+    WidgetsHook(nav)  // a tapped home-screen widget opening Home on its computer
     val p = Triage.palette
     val entry by nav.currentBackStackEntryAsState()
     val route = entry?.destination?.route ?: Routes.HOME

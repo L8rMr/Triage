@@ -102,6 +102,51 @@
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/vitals_widget_info" />
         </receiver>
+        <!-- The iPhone's lock-screen widgets as small home-screen ones: the CPU circle (1×1) and the line (2×1) -->
+        <receiver
+            android:name=".feature.widgets.GaugeWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_gauge_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/gauge_widget_info" />
+        </receiver>
+        <receiver
+            android:name=".feature.widgets.LineWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_line_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/line_widget_info" />
+        </receiver>
+        <!-- A widget's own settings (the iPhone's Edit Widget): on placing it, and long-press › Widget settings -->
+        <activity
+            android:name=".feature.widgets.WidgetConfigActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:label="@string/widget_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+        <!-- A tapped widget, or triage://home: opens Home on the computer it showed, shows nothing itself -->
+        <activity
+            android:name=".feature.widgets.WidgetOpenActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="triage" android:host="home" />
+            </intent-filter>
+        </activity>
         <!-- Pushes from the Triage relay (end-to-end encrypted AI alerts). Idle unless the build has FIREBASE_* settings. -->
         <service
             android:name=".core.push.TriageMessagingService"

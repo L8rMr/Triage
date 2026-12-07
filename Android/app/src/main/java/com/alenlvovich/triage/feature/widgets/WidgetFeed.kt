@@ -38,9 +38,33 @@ object WidgetStore {
 
     fun persist() { _snap.value?.let { Core.prefs.put(SNAP, WireJson.encodeToString(WidgetSnap.serializer(), it)) } }
 
+    /** The Widgets screen's choice: what a newly placed widget starts with, and what older widgets without their own show. */
     fun setConfig(c: WidgetConfig) {
         _config.value = c
         Core.prefs.put(CONFIG, WireJson.encodeToString(WidgetConfig.serializer(), c))
+    }
+
+    // Each widget's own choice (the iPhone's Edit Widget is per widget), by app widget id.
+    private val _configs = MutableStateFlow<Map<Int, WidgetConfig>>(emptyMap())
+    /** Changes whenever any widget's own choice does (the Glance views redraw on it). */
+    val configs: StateFlow<Map<Int, WidgetConfig>> get() = _configs
+
+    private fun key(widget: Int) = "$CONFIG.$widget"
+
+    /** This widget's choice; the Widgets screen's one until it has its own. */
+    fun config(widget: Int): WidgetConfig = _configs.value[widget]
+        ?: Core.prefs.string(key(widget))?.let { runCatching { WireJson.decodeFromString(WidgetConfig.serializer(), it) }.getOrNull() }
+        ?: _config.value
+
+    fun setConfig(widget: Int, c: WidgetConfig) {
+        _configs.value = _configs.value + (widget to c)
+        Core.prefs.put(key(widget), WireJson.encodeToString(WidgetConfig.serializer(), c))
+    }
+
+    /** The widget was removed from the home screen. */
+    fun forget(widget: Int) {
+        _configs.value = _configs.value - widget
+        Core.prefs.put(key(widget), null)
     }
 
     /** A background check that couldn't reach the computer: the dot turns amber, the numbers stay. */
@@ -52,7 +76,8 @@ object WidgetStore {
 /**
  * Keeps the home-screen widgets fed (WidgetFeed.swift).
  * - While Triage is open: every vitals update from the computer on screen is kept, and the widgets redraw at most every
- *   5 seconds (light enough to be free, quick enough to feel live).
+ *   3 seconds, like the iPhone (light enough to be free, quick enough to feel live).
+ * - A push from the relay: one fresh reading right away (CheckWorker, as soon as Android runs it).
  * - While it's closed: CheckWorker wakes up on the schedule the widgets asked for, reconnects, takes one fresh reading
  *   and redraws them.
  */
@@ -85,15 +110,37 @@ object WidgetFeed {
         }
     }
 
+    /** Every kind of Triage widget: the vitals (small, medium, large) and the two lock-screen-style ones. */
+    private val receivers = listOf(VitalsWidgetReceiver::class.java, GaugeWidgetReceiver::class.java, LineWidgetReceiver::class.java)
+
+    /** The ids of the Triage widgets on the home screen. */
+    fun ids(context: Context): List<Int> = runCatching {
+        val m = AppWidgetManager.getInstance(context)
+        receivers.flatMap { m.getAppWidgetIds(ComponentName(context, it)).toList() }
+    }.getOrDefault(emptyList())
+
     /** Is a Triage widget on the home screen? */
-    fun placed(context: Context): Boolean = runCatching {
-        AppWidgetManager.getInstance(context).getAppWidgetIds(ComponentName(context, VitalsWidgetReceiver::class.java)).isNotEmpty()
-    }.getOrDefault(false)
+    fun placed(context: Context): Boolean = ids(context).isNotEmpty()
+
+    /** Minutes between background readings the widgets on the home screen want together (the most eager wins). */
+    fun refresh(context: Context): Int = CheckPlan.eagerest(ids(context).map { WidgetStore.config(it).refresh })
+
+    /**
+     * A push arrived (the relay only wakes the phone for something worth seeing): take a fresh reading for the widgets
+     * now instead of waiting for the next scheduled check, unless the one they show is under two minutes old.
+     */
+    fun pushed(context: Context) {
+        val app = context.applicationContext
+        if (!placed(app)) return
+        val age = System.currentTimeMillis() / 1000.0 - (WidgetStore.snap.value?.t ?: 0.0)
+        if (age < 120) return
+        Background.now(app)
+    }
 
     private fun reloadSoon() {
         if (pending?.isActive == true) return
         pending = scope.launch {
-            delay(max(0L, 5000L - (System.currentTimeMillis() - last)))
+            delay(max(0L, 3000L - (System.currentTimeMillis() - last)))
             last = System.currentTimeMillis()
             reload(app)
         }
@@ -105,6 +152,10 @@ object WidgetFeed {
     /** Save the reading and redraw every Triage widget now. */
     suspend fun reload(context: Context) {
         WidgetStore.persist()
-        if (placed(context)) runCatching { VitalsWidget().updateAll(context) }
+        if (placed(context)) {
+            runCatching { VitalsWidget().updateAll(context) }
+            runCatching { GaugeWidget().updateAll(context) }
+            runCatching { LineWidget().updateAll(context) }
+        }
     }
 }

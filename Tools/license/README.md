@@ -133,8 +133,8 @@ not Pro on the phone.
 ## Beta testers
 
 - **The sign-up page** (`triage.fyi/beta`) posts to `POST /api/beta` on the Worker, which emails one beta key per address.
-  Off until you set `BETA_OPEN = "true"` in wrangler.toml; it also needs the `BETA` KV namespace
-  (`npx wrangler kv namespace create BETA`, paste the id). `BETA_CAP` (default 500) caps keys handed out; `BETA_ENDS` sets
+  On while `BETA_OPEN = "true"` in wrangler.toml (set "false" to close it); it needs the `BETA` KV namespace, which
+  .github/workflows/worker-deploy.yml creates and binds. `BETA_CAP` (default 500) caps keys handed out; `BETA_ENDS` sets
   the end date for new keys. 5 sign-ups an hour per IP (or the optional `BETA_LIMIT` rate limiter); a hidden `website`
   field catches bots without a captcha. It stores only a hash of each address and a count.
 - **Friends, by hand** (no Paddle, no Worker): mint a batch and forward one key each.

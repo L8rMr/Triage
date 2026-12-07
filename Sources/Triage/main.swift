@@ -10,6 +10,8 @@ if CommandLine.arguments.contains("--appfit-check") { exit(AppFit.selfCheck()) }
 if CommandLine.arguments.contains("--link-check") { exit(LicenseLink.selfCheck()) }
 // `--license-check`: beta keys (format v2), end dates and unknown plans (CI), then quit.
 if CommandLine.arguments.contains("--license-check") { exit(LicenseKey.selfCheck()) }
+// `--renew-check`: the renewal reminder thresholds (CI), then quit.
+if CommandLine.arguments.contains("--renew-check") { exit(RenewReminder.selfCheck()) }
 // `--shots <folder>`: pictures of every theme for the website (CI), then quit.
 if let i = CommandLine.arguments.firstIndex(of: "--shots"), i + 1 < CommandLine.arguments.count {
     exit(MainActor.assumeIsolated { Shots.run(CommandLine.arguments[i + 1]) })

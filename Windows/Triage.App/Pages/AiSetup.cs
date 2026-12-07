@@ -38,7 +38,7 @@ public static class AiSetup
         void Fill()
         {
             var r = RemoteServer.Shared;
-            AiConnect.Exe = Environment.ProcessPath ?? AiConnect.Exe;
+            AiConnect.Exe = Flavor.Exe;
             var claude = AiConnect.Found().FirstOrDefault(t => t.Id == "claude");
             var connected = claude != null && AiConnect.IsConnected(claude);
             var tested = AiAlerts.Shared.Last?.StartsWith("Sent", StringComparison.Ordinal) == true;

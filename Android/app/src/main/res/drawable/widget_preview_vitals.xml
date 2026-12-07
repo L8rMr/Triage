@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- the small widget, roughly, for the widget picker on Android 10 and 11 -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:width="160dp" android:height="160dp" android:drawable="@drawable/wp_bg" />
+    <item android:width="12dp" android:height="12dp" android:left="14dp" android:top="14dp" android:drawable="@drawable/ic_wp_laptop" />
+    <item android:width="132dp" android:height="54dp" android:left="14dp" android:top="34dp" android:drawable="@drawable/wp_tile" />
+    <item android:width="116dp" android:height="3dp" android:left="22dp" android:top="78dp" android:drawable="@drawable/wp_track" />
+    <item android:width="21dp" android:height="3dp" android:left="22dp" android:top="78dp" android:drawable="@drawable/wp_bar" />
+    <item android:width="132dp" android:height="54dp" android:left="14dp" android:top="94dp" android:drawable="@drawable/wp_tile" />
+    <item android:width="116dp" android:height="3dp" android:left="22dp" android:top="138dp" android:drawable="@drawable/wp_track" />
+    <item android:width="81dp" android:height="3dp" android:left="22dp" android:top="138dp" android:drawable="@drawable/wp_bar" />
+</layer-list>

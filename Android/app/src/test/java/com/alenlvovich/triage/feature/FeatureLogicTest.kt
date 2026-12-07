@@ -9,6 +9,7 @@ import com.alenlvovich.triage.feature.alerts.AlertKind
 import com.alenlvovich.triage.feature.alerts.ReceivedAlert
 import com.alenlvovich.triage.feature.settings.Updates
 import com.alenlvovich.triage.feature.widgets.CheckPlan
+import com.alenlvovich.triage.feature.widgets.Glyph
 import com.alenlvovich.triage.feature.widgets.Metric
 import com.alenlvovich.triage.feature.widgets.Readings
 import com.alenlvovich.triage.feature.widgets.Tone
@@ -167,6 +168,76 @@ class WidgetTest {
         assertEquals("now", Readings.age(90.0, 100.0))
         assertEquals("5 min", Readings.age(0.5, 300.5))
     }
+
+    @Test fun relativeTimeReadsLikeSwiftUI() {
+        assertEquals("", Readings.relative(0.0, 100.0))
+        assertEquals("0 sec", Readings.relative(100.0, 100.0))
+        assertEquals("12 sec", Readings.relative(100.0, 112.0))
+        assertEquals("4 min, 12 sec", Readings.relative(100.0, 352.0))
+        assertEquals("4 min", Readings.relative(100.0, 340.0))
+        assertEquals("1 hr, 5 min", Readings.relative(0.5, 3900.5))
+        assertEquals("1 day, 3 hr", Readings.relative(1.0, 1.0 + 86_400 + 3 * 3600 + 59))
+        assertEquals("2 days", Readings.relative(1.0, 1.0 + 2 * 86_400))
+        // the small widget's narrow slot keeps the first unit
+        assertEquals("4 min", Readings.relative(100.0, 352.0, compact = true))
+        // a clock that's a little behind the computer's never reads negative
+        assertEquals("0 sec", Readings.relative(200.0, 100.0))
+    }
+
+    @Test fun percentagesRoundLikeStringFormat() {
+        assertEquals("9", Readings.whole(8.6))
+        assertEquals("8", Readings.whole(8.2))
+        assertEquals(" 9%", Readings.unit(Metric.Apps, s.copy(top = listOf(WidgetSnap.TopApp("Chrome", 8.6, 1e9)))))
+        assertEquals("8%", Readings.appCpu(s.top[0]))
+        assertEquals("5%", Readings.appCpu(s.top[1]))
+        assertEquals("1%", Readings.appCpu(s.top[2]))
+        // whole numbers elsewhere are cut off, like Int(x) on the iPhone
+        assertEquals("18", Readings.value(Metric.Cpu, s.copy(cpu = 18.9)))
+    }
+
+    @Test fun lockScreenWidgets() {
+        assertEquals("CPU 18% · Mem 70%", Readings.lockLine(s))
+        assertEquals("112 GB free", Readings.lockFree(s))
+        assertEquals(0.18, Readings.gauge(s), 1e-9)
+        assertEquals(1.0, Readings.gauge(s.copy(cpu = 400.0)), 0.0)
+        assertEquals(0.0, Readings.gauge(s.copy(cpu = -3.0)), 0.0)
+        assertEquals("18", Readings.gaugeValue(s))
+    }
+
+    @Test fun glyphsFollowTheSymbols() {
+        assertEquals(Glyph.Battery, Readings.glyph(Metric.Battery, s))
+        assertEquals(Glyph.BatteryBolt, Readings.glyph(Metric.Battery, s.copy(charging = true)))
+        assertEquals(Glyph.Ecg, Readings.glyph(Metric.Heart, s))
+        assertEquals(Glyph.Cpu, Readings.glyph(Metric.Cpu, s))
+        assertEquals(Glyph.MemoryChip, Readings.glyph(Metric.Memory, s))
+        assertEquals(Glyph.UpDown, Readings.glyph(Metric.Network, s))
+        assertEquals(Glyph.Flame, Readings.glyph(Metric.Apps, s))
+        assertEquals(Glyph.Thermometer, Readings.glyph(Metric.Temperature, s))
+    }
+
+    @Test fun valuesShrinkToFitButNotPastSixtyPercent() {
+        assertEquals(18f, Readings.valueSize("18", "%", 120f, mono = false), 0f)
+        assertEquals(18f, Readings.valueSize("112 GB", " free", 120f, mono = false), 0f)
+        val long = Readings.valueSize("Google Chrome Helper", " 12%", 120f, mono = false)
+        assertTrue(long < 18f)
+        assertEquals(18f * 0.6f, long, 0.01f)
+        val mid = Readings.valueSize("Activity Mon", " 3%", 150f, mono = false)
+        assertTrue(mid in (18f * 0.6f)..18f)
+    }
+
+    @Test fun longNamesGetAnEllipsis() {
+        assertEquals("MacBook Air", Readings.fitName("MacBook Air", 200f))
+        val cut = Readings.fitName("Alen's MacBook Pro (Work)", 66f)
+        assertEquals(10, cut.length)
+        assertTrue(cut.endsWith("…"))
+        assertEquals(3, Readings.fitName("Studio Display", 1f).length)
+    }
+
+    @Test fun refreshChoicesAreTheIPhones() {
+        assertEquals(listOf(5, 15, 30, 60), WidgetConfig.refreshChoices.map { it.first })
+        assertEquals("Every 5 minutes (as often as Android allows)", WidgetConfig.refreshChoices[0].second)
+        assertEquals(15, WidgetConfig().refresh)
+    }
 }
 
 /** When the background check runs. */
@@ -179,6 +250,14 @@ class CheckPlanTest {
         assertEquals(15, CheckPlan.minutes(paired = true, widgets = true, widgetRefresh = 60, alerts = true))
         assertEquals(15, CheckPlan.minutes(paired = true, widgets = false, widgetRefresh = 60, alerts = true))
         assertEquals(15, CheckPlan.minutes(paired = true, widgets = true, widgetRefresh = 5, alerts = false))
+    }
+
+    @Test fun theMostEagerWidgetWins() {
+        assertEquals(0, CheckPlan.eagerest(emptyList()))
+        assertEquals(0, CheckPlan.eagerest(listOf(0, 0)))
+        assertEquals(30, CheckPlan.eagerest(listOf(60, 30, 0)))
+        assertEquals(5, CheckPlan.eagerest(listOf(60, 5, 15)))
+        assertEquals(15, CheckPlan.minutes(paired = true, widgets = true, widgetRefresh = CheckPlan.eagerest(listOf(60, 5)), alerts = false))
     }
 
     @Test fun connectOnlyWhenItsWorthIt() {

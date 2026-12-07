@@ -6,6 +6,7 @@ import kotlinx.serialization.Serializable
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
+import java.util.Locale
 
 // What the home-screen widgets show (WidgetSnap.swift and TriageWidgets.swift on the iPhone), the pure half: the saved
 // reading, the readings you can put in each spot, and how each one reads. The Glance views and the Widgets screen
@@ -91,15 +92,16 @@ data class WidgetConfig(
     val status: Boolean = true,
     /** Large: the busiest apps. */
     val apps: Boolean = true,
-    /** Minutes between readings while Triage is closed; 0 = only while it's open. Android's shortest is 15. */
+    /** Minutes between readings while Triage is closed (5, 15, 30, 60; 0 from older builds = only while it's open). */
     val refresh: Int = 15,
 ) {
     val metrics: List<Metric> get() = (spots + List(6) { "nothing" }).take(6).map { Metric.of(it) }
     fun withSpot(spot: Int, m: Metric) = copy(spots = metrics.mapIndexed { i, x -> if (i == spot) m.id else x.id })
 
     companion object {
-        val refreshChoices = listOf(15 to "Every 15 minutes (as often as Android allows)", 30 to "Every 30 minutes",
-            60 to "Every hour", 0 to "Only while Triage is open")
+        /** The iPhone's four (RefreshEvery). Android's shortest background interval is 15 minutes, so 5 runs every 15. */
+        val refreshChoices = listOf(5 to "Every 5 minutes (as often as Android allows)", 15 to "Every 15 minutes",
+            30 to "Every 30 minutes", 60 to "Every hour")
     }
 }
 
@@ -144,7 +146,7 @@ object Readings {
         Metric.Storage -> " free"
         Metric.Network -> "/s"
         Metric.Health -> "/100"
-        Metric.Apps -> s.top.firstOrNull()?.let { " ${it.cpu.toInt()}%" } ?: ""
+        Metric.Apps -> s.top.firstOrNull()?.let { " ${whole(it.cpu)}%" } ?: ""
         Metric.Uptime, Metric.Temperature, Metric.None -> ""
     }
 
@@ -158,7 +160,13 @@ object Readings {
         else -> null
     }?.coerceIn(0.0, 1.0)
 
-    /** The header's age: "now", "4 min", "2 h", "3 d"; nothing for the sample. */
+    /** String(format: "%.0f", x): rounded, not cut off like Int(x). */
+    fun whole(x: Double): String = String.format(Locale.US, "%.0f", x)
+
+    /** One busiest-app row's figure (large widget). */
+    fun appCpu(a: WidgetSnap.TopApp) = "${whole(a.cpu)}%"
+
+    /** The header's age for Settings' "Last check": "now", "4 min", "2 h", "3 d"; nothing for the sample. */
     fun age(t: Double, now: Double): String {
         if (t <= 0) return ""
         val s = (now - t).coerceAtLeast(0.0)
@@ -170,9 +178,64 @@ object Readings {
         }
     }
 
-    /** The one-row widget (the iPhone's lock-screen rectangle). */
+    /**
+     * The header's time, as SwiftUI's Text(date, style: .relative) writes it: the two largest units, "12 sec",
+     * "4 min, 12 sec", "1 hr, 5 min", "2 days, 3 hr". [compact] (the small widget's 48-point slot) keeps the first one.
+     */
+    fun relative(t: Double, now: Double, compact: Boolean = false): String {
+        if (t <= 0) return ""
+        val s = (now - t).coerceAtLeast(0.0).toLong()
+        val parts = mutableListOf<String>()
+        val d = s / 86_400; val h = s % 86_400 / 3600; val m = s % 3600 / 60; val sec = s % 60
+        when {
+            d > 0 -> { parts += "$d ${if (d == 1L) "day" else "days"}"; if (h > 0) parts += "$h hr" }
+            h > 0 -> { parts += "$h hr"; if (m > 0) parts += "$m min" }
+            m > 0 -> { parts += "$m min"; if (sec > 0) parts += "$sec sec" }
+            else -> parts += "$sec sec"
+        }
+        return if (compact) parts.first() else parts.joinToString(", ")
+    }
+
+    /** The one-row strip a launcher squeezes the big widget into. */
     fun strip(s: WidgetSnap) = "CPU ${s.cpu.toInt()}% · Mem ${(s.memFraction * 100).toInt()}% · ${Fmt.bytes(s.diskFree)} free"
+
+    /** The lock-screen rectangle's two lines under the computer's name. */
+    fun lockLine(s: WidgetSnap) = "CPU ${s.cpu.toInt()}% · Mem ${(s.memFraction * 100).toInt()}%"
+    fun lockFree(s: WidgetSnap) = "${Fmt.bytes(s.diskFree)} free"
+
+    /** The lock-screen circle: CPU out of 100, and the number in the middle. */
+    fun gauge(s: WidgetSnap) = (min(s.cpu, 100.0) / 100).coerceAtLeast(0.0)
+    fun gaugeValue(s: WidgetSnap) = "${s.cpu.toInt()}"
+
+    /** Each reading's SF Symbol (symbol(_:) in TriageWidgets.swift), drawn on Android with the nearest Material icon. */
+    fun glyph(m: Metric, s: WidgetSnap): Glyph = when (m) {
+        Metric.Heart -> Glyph.Ecg; Metric.Cpu -> Glyph.Cpu; Metric.Memory -> Glyph.MemoryChip; Metric.Storage -> Glyph.Drive
+        Metric.Battery -> if (s.charging == true) Glyph.BatteryBolt else Glyph.Battery
+        Metric.Network -> Glyph.UpDown; Metric.Health -> Glyph.Stethoscope; Metric.Uptime -> Glyph.Clock
+        Metric.Apps -> Glyph.Flame; Metric.Temperature -> Glyph.Thermometer; Metric.None -> Glyph.Circle
+    }
+
+    /**
+     * The tile's number is 18 points and shrinks to 60% to fit one line (.minimumScaleFactor(0.6)). Glance can't scale
+     * text to fit, so the size is worked out from how many characters the tile has room for.
+     */
+    fun valueSize(value: String, unit: String, tileWidthDp: Float, mono: Boolean): Float {
+        val perChar = if (mono) 11f else 10.5f          // an 18-point bold digit, about
+        val room = (tileWidthDp - 16f - unit.length * 6.5f).coerceAtLeast(1f)
+        val fits = room / perChar
+        val n = value.length.coerceAtLeast(1)
+        return if (n <= fits) 18f else (18f * fits / n).coerceIn(18f * 0.6f, 18f)
+    }
+
+    /** The computer's name with an ellipsis when it would push the header's time off the edge (lineLimit(1)). */
+    fun fitName(name: String, roomDp: Float): String {
+        val max = (roomDp / 6.6f).toInt().coerceAtLeast(3)
+        return if (name.length <= max) name else name.take(max - 1).trimEnd() + "…"
+    }
 }
+
+/** The SF Symbols the iPhone widget uses, by meaning. */
+enum class Glyph { Laptop, Cpu, MemoryChip, Drive, Battery, BatteryBolt, UpDown, Stethoscope, Clock, Flame, Thermometer, Ecg, App, Circle }
 
 /** When background readings run (WorkManager). Pure, so the rules are tested. */
 object CheckPlan {
@@ -191,6 +254,12 @@ object CheckPlan {
         ).minOrNull() ?: return null
         return max(MIN_MINUTES, want)
     }
+
+    /**
+     * What the widgets on the home screen ask for together: the most eager one wins (TriageWidgets.swift's Provider
+     * keeps the shortest). 0 when none wants background readings.
+     */
+    fun eagerest(refreshes: List<Int>): Int = refreshes.filter { it > 0 }.minOrNull() ?: 0
 
     /**
      * One check: does it connect at all? Widgets want a reading on any network (the computer's card reaches it from
