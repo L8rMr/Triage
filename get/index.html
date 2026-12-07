@@ -162,14 +162,9 @@
   }
   if (!os) { state.textContent = 'Pick your device below.'; return; }
   if (!ok(L[os])) { state.textContent = 'The ' + NAME[os] + ' link is on its way. Everything else is below.'; return; }
-  if (q.get('stay') === '1') { state.textContent = 'This looks like ' + (/^[AEIOU]/i.test(NAME[os]) ? 'an ' : 'a ') + NAME[os] + '. Its download is first.'; return; }
-
-  // found a pulse: say where we're going, give it a beat (the line draws), then go. "Stay here" cancels.
-  const b = document.createElement('b'); b.textContent = (/^[AEIOU]/i.test(NAME[os]) ? 'An ' : 'A ') + NAME[os] + '.';
-  const stay = document.createElement('button'); stay.type = 'button'; stay.textContent = 'Stay here';
-  state.replaceChildren(b, ' ' + DEST[os] + '…', stay);
-  const t = setTimeout(() => { location.href = L[os]; }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 300 : 1200);
-  stay.addEventListener('click', () => { clearTimeout(t); state.replaceChildren(b, ' Its download is first below.'); });
+  // never start a download on its own: point at the right card and let them tap it
+  const b = document.createElement('b'); b.textContent = 'This looks like ' + (/^[AEIOU]/i.test(NAME[os]) ? 'an ' : 'a ') + NAME[os] + '.';
+  state.replaceChildren(b, ' Its download is first below.');
 })();
 </script>
 </body>
