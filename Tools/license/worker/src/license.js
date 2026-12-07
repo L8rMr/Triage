@@ -139,6 +139,23 @@ export async function sign(privateKey, fields) {
   return format(out);
 }
 
+/// Sign an exact 16-byte payload (renewals copy an old key's payload and move its updates-until).
+export async function signPayload(privateKey, p) {
+  const sig = new Uint8Array(await crypto.subtle.sign({ name: "Ed25519" }, privateKey, p));
+  const out = new Uint8Array(80); out.set(p); out.set(sig, 16);
+  return format(out);
+}
+
+/// Did this private key sign that key? Ed25519 signatures are deterministic, so re-signing the payload gives back the
+/// very same signature only if it's ours. (The Worker holds the private key, not the public one.)
+export async function signedBy(privateKey, text) {
+  const b = parse(text);
+  if (!wellFormed(b)) return null;
+  const sig = new Uint8Array(await crypto.subtle.sign({ name: "Ed25519" }, privateKey, b.slice(0, 16)));
+  let d = 0; for (let i = 0; i < 64; i++) d |= sig[i] ^ b[16 + i];
+  return d === 0 ? b : null;
+}
+
 export async function verify(publicKey, text) {
   const b = parse(text);
   if (!wellFormed(b)) return null;
