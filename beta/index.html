@@ -19,7 +19,7 @@
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <link rel="stylesheet" href="../css/base.css?v=2">
 <link rel="stylesheet" href="../css/parts.css?v=2">
-<script src="../config.js?v=2"></script>
+<script src="../config.js?v=3"></script>
 <style>
 /* Sign up → the license Worker (POST /api/beta) emails one beta key. The "website" field is a honeypot: hidden from
    people (and screen readers), so only bots fill it in. */
@@ -28,6 +28,14 @@
 .beta .signup{margin:30px 0 0;max-width:600px}
 .beta .signup label{text-align:left}
 .beta .signup .smsg,.beta .signup .fine{text-align:left}
+.beta .pick{border:0;padding:0;margin:0 0 14px;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.beta .pick legend{float:left;font:500 13px var(--mono);color:var(--mut);letter-spacing:.04em;margin:0 10px 0 0;padding:0;min-width:7.5em}
+.beta .pick label{display:inline-flex;margin:0;font:600 15px var(--text);text-align:left;cursor:pointer}
+.beta .pick input{position:absolute;opacity:0;width:1px;height:1px}
+.beta .pick span{display:inline-flex;align-items:center;min-height:42px;padding:0 16px;border:1px solid #1d3358;border-radius:99px;background:#071533;color:var(--mut);transition:border-color .15s,color .15s}
+.beta .pick input:checked+span{border-color:var(--g);color:var(--ink);background:rgba(0,180,155,.14)}
+.beta .pick input:focus-visible+span{outline:2px solid var(--g);outline-offset:2px}
+@media(max-width:520px){.beta .pick legend{float:none;display:block;width:100%;margin:0 0 6px}}
 .beta .trap{position:absolute!important;left:-10000px;width:1px;height:1px;overflow:hidden}
 .deal{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:40px}
 .deal section{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px}
@@ -45,7 +53,7 @@
 <nav class="nav" aria-label="Main">
   <div class="wrap">
     <a class="brand" href="../" aria-label="Triage"><img src="../img/icon.png" alt=""><span class="wm">Tr<span class="ii-w"><span class="ii">i</span><svg class="blip" viewBox="0 0 24 14" aria-hidden="true"><path d="M0 9 H7 L9 7 L11 12 L14 1 L16 9 H24" fill="none" stroke="#00b49b" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>age</span></a>
-    <div class="links"><a href="../security/">Security</a><a href="../privacy/">Privacy</a><a href="../get/">Get the apps</a><a href="../#pricing">Pricing</a></div>
+    <div class="links"><a href="../#ai">AI alerts</a><a href="../#checkup">Checkup</a><a href="../#tools">Tools</a><a href="../#phone">Phone</a><a href="../security/">Security</a><a href="../#pricing">Pricing</a><a href="../#faq">FAQ</a></div>
     <a class="btn pri" href="../get/">Get Triage</a>
   </div>
 </nav>
@@ -54,14 +62,24 @@
   <div class="wrap">
     <div class="kick">BETA TESTERS WANTED</div>
     <h1>Be the first pulse.</h1>
-    <p class="lede">Triage is nearly ready. Before it opens to everyone, a few hundred people get all of Pro, free, on every computer and phone they own. In return: tell us when something’s off.</p>
+    <p class="lede">Triage is nearly ready. Before it opens to everyone, a few hundred people get all of Pro, free, on every computer and phone they own. Tell us what you’ll test on, and we’ll let you in. In return: tell us when something’s off.</p>
 
     <form class="signup" data-beta novalidate>
-      <label for="beta-email">Send me a beta key</label>
-      <div class="srow"><input id="beta-email" type="email" name="email" autocomplete="email" placeholder="you@example.com" required><button class="btn pri" type="submit">Send my key</button></div>
+      <label for="beta-email">Ask for a spot</label>
+      <fieldset class="pick"><legend>Your computer</legend>
+        <label><input type="radio" name="computer" value="mac" required><span>Mac</span></label>
+        <label><input type="radio" name="computer" value="windows"><span>Windows</span></label>
+        <label><input type="radio" name="computer" value="both"><span>Both</span></label>
+      </fieldset>
+      <fieldset class="pick"><legend>Your phone</legend>
+        <label><input type="radio" name="phone" value="iphone" required><span>iPhone</span></label>
+        <label><input type="radio" name="phone" value="android"><span>Android</span></label>
+        <label><input type="radio" name="phone" value="none"><span>No phone</span></label>
+      </fieldset>
+      <div class="srow"><input id="beta-email" type="email" name="email" autocomplete="email" placeholder="you@example.com" required><button class="btn pri" type="submit">Ask to join</button></div>
       <div class="trap" aria-hidden="true"><label for="beta-website">Leave this empty</label><input id="beta-website" type="text" name="website" tabindex="-1" autocomplete="off"></div>
       <p class="smsg" role="status" aria-live="polite"></p>
-      <p class="fine">One key per address, by email, in about a minute. We use your address to send the key and, rarely, to ask about a bug you reported. <a href="../privacy/">Privacy</a>.</p>
+      <p class="fine">We read every request and let people in in small batches, so we can keep up with what they find. Your key comes by email when you’re in. <a href="../privacy/#beta">What happens to your address</a>.</p>
     </form>
 
     <div class="chart" aria-hidden="true"><svg viewBox="0 0 220 34"><path d="M0 24H70L78 19L86 28L96 4L106 32L114 24H220" fill="none" stroke="#00b49b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Pro until March 31, 2027 · then free, plus a thank-you</span></div>
@@ -89,7 +107,7 @@
     <h2 class="ul">How it works</h2>
     <ol>
       <li>Get the apps for your devices: <a class="tlink" href="../get/">triage.fyi/get</a></li>
-      <li>Open the email with your key and tap <b>Unlock Triage</b> on each device, or paste the key in Settings › License.</li>
+      <li>When you’re in, open the email with your key and tap <b>Unlock Triage</b> on each device, or paste the key in Settings › License.</li>
       <li>Pair your phone with your computer, and tell us what you find.</li>
     </ol>
     <p>Already have a key from a friend? It works the same: no sign-up needed.</p>
@@ -97,6 +115,6 @@
 </article>
 </main>
 <footer><div class="wrap"><a class="brand" href="../" aria-label="Triage"><img src="../img/icon.png" alt=""><span class="wm">Tr<span class="ii-w"><span class="ii">i</span><svg class="blip" viewBox="0 0 24 14" aria-hidden="true"><path d="M0 9 H7 L9 7 L11 12 L14 1 L16 9 H24" fill="none" stroke="#00b49b" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>age</span></a><span>Nothing needs you right now.</span><nav class="flinks" aria-label="Footer"><a href="../get/">Get the apps</a><a href="../beta/">Beta</a><a href="../security/">Security</a><a href="../privacy/">Privacy</a><a href="../terms/">Terms</a><a href="../refunds/">Refunds</a><a href="../press/">Press</a><a href="https://github.com/L8rMr/Triage/releases">Changelog</a><a href="https://github.com/L8rMr/Triage">GitHub</a><a href="mailto:hello@triage.fyi">hello@triage.fyi</a></nav></div></footer>
-<script src="../site.js?v=2"></script>
+<script src="../site.js?v=3"></script>
 </body>
 </html>

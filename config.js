@@ -9,12 +9,12 @@ const WIN_SETUP_URL = '';          // the signed Windows installer (.exe): offer
 const TESTFLIGHT_URL = '';         // the public TestFlight link (https://testflight.apple.com/join/…): iPhones go here until APP_STORE_URL is set
 const APP_STORE_URL = '';          // the App Store page, once it's out of TestFlight; wins over TESTFLIGHT_URL
 const ANDROID_APK_URL = 'https://github.com/L8rMr/Triage/releases/download/android-beta/Triage-beta.apk';   // the Android beta APK
-const BETA_URL = 'https://triage.fyi/api/beta';   // POST {"email": "…"} → a beta key by email (the license Worker; BETA_OPEN must be "true" there)
+const BETA_URL = 'https://triage.fyi/api/beta';   // POST {"email", "computer", "phone"} → a beta request Alen approves (the license Worker)
 const BETA_DISCOUNT_CODE = 'BETA40';   // after the beta: 40% off Founder's Lifetime (make this code in Paddle, see LAUNCH.md)
 const PADDLE_CHECKOUT_URL = '';    // Paddle checkout for Triage Pro; /buy/?plan=family passes its query string along
 const PADDLE_RENEW_URL = '';
 const FOUNDERS_URL = 'https://triage.fyi/api/license/founders';          // GET → {"sold": n, "left": n} from the license Worker's /founders; empty hides the counter       // Paddle checkout for the $19 updates renewal (the apps link to /renew)
-const WAITLIST_URL = 'https://triage-license.<account>.workers.dev/waitlist';   // POST {"email": "…"}; replace <account>
+const WAITLIST_URL = 'https://triage.fyi/api/waitlist';   // POST {"email": "…"}: the license Worker keeps the launch list (one email on launch day)
 const PRIVACY_EMAIL = 'privacy@triage.fyi';   // privacy and security reports (Cloudflare Email Routing)
 const PRESS_EMAIL = 'press@triage.fyi';       // press and review requests
 const SUPPORT_EMAIL = 'hello@triage.fyi';     // everything else; the receipt emails come from here too

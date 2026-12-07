@@ -1148,6 +1148,7 @@ footer .brand{font-size:20px;color:var(--ink)}.brand .ii-w{position:relative;dis
 @media(max-width:900px){.ag{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.agph{grid-column:1/-1;grid-row:1;width:min(64vw,250px)}}
 @media(max-width:560px){.ag{grid-template-columns:minmax(0,1fr)}.agb{min-height:0}}
 
+.trap{position:absolute!important;left:-10000px;width:1px;height:1px;overflow:hidden}
 </style>
 </head>
 <body>
@@ -1650,6 +1651,7 @@ footer .brand{font-size:20px;color:var(--ink)}.brand .ii-w{position:relative;dis
     <form class="signup" novalidate>
       <label for="wl-email">Tell me when it's out.</label>
       <div class="srow"><input id="wl-email" type="email" name="email" autocomplete="email" placeholder="you@example.com" required><button class="btn pri" type="submit">Notify me</button></div>
+      <div class="trap" aria-hidden="true"><label for="wl-website">Leave this empty</label><input id="wl-website" type="text" name="website" tabindex="-1" autocomplete="off"></div>
       <p class="smsg" role="status" aria-live="polite"></p>
       <p class="fine">One email on launch day. That’s it. <a href="privacy/#waitlist">What happens to your address</a>.</p>
     </form>
@@ -1660,8 +1662,8 @@ footer .brand{font-size:20px;color:var(--ink)}.brand .ii-w{position:relative;dis
 </main>
 <footer><div class="wrap"><a class="brand" href="#top" aria-label="Triage"><img src="img/icon.png" alt=""><span class="wm">Tr<span class="ii-w"><span class="ii">i</span><svg class="blip" viewBox="0 0 24 14" aria-hidden="true"><path d="M0 9 H7 L9 7 L11 12 L14 1 L16 9 H24" fill="none" stroke="#00b49b" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>age</span></a><span>Nothing needs you right now.</span><nav class="flinks" aria-label="Footer"><a href="get/">Get the apps</a><a href="beta/">Beta</a><a href="security/">Security</a><a href="privacy/">Privacy</a><a href="terms/">Terms</a><a href="refunds/">Refunds</a><a href="press/">Press</a><a href="https://github.com/L8rMr/Triage/releases">Changelog</a><a href="https://github.com/L8rMr/Triage">GitHub</a><a href="mailto:hello@triage.fyi">hello@triage.fyi</a></nav></div></footer>
 
-<script src="config.js?v=2"></script>
-<script src="site.js?v=2"></script>
+<script src="config.js?v=3"></script>
+<script src="site.js?v=3"></script>
 <script src="scenes.js?v=1796601673"></script>
 <script>
 {

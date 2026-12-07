@@ -10,9 +10,12 @@ yet": that platform says "Link coming soon".
 - `/get/` detects the device and forwards: iPhone/iPad → `APP_STORE_URL` (else `TESTFLIGHT_URL`), Android → `ANDROID_APK_URL`,
   Mac → `MAC_DMG_URL`, Windows → `WIN_STORE_URL` (with `WIN_SETUP_URL` offered under it). `?p=mac|win|ios|android` picks one;
   `?stay=1` only shows the four. **Fill in `TESTFLIGHT_URL`** (public link), and bump `MAC_DMG_URL` with each Mac release.
-- `/beta/` asks the license Worker (`BETA_URL`, `POST /api/beta`) for a key by email. Turn it on in the Worker:
-  `BETA_OPEN = "true"` and a `BETA` KV namespace (Tools/license/README.md). Friends without the form: mint keys with
-  `Tools/license/mint-beta.mjs` and forward them.
+- `/beta/` sends a request (email, computer, phone) to the license Worker (`BETA_URL`, `POST /api/beta`). Alen gets an
+  email per request with an **Approve** button, and a daily 8am summary while anyone waits; the tracker link in those
+  emails lists everyone (and the waitlist) with CSV. The Worker needs `BETA_ADMIN_SECRET` (Tools/license/README.md).
+  Friends without the form: mint keys with `Tools/license/mint-beta.mjs` and forward them.
+- The homepage's "Tell me when it's out" posts to `WAITLIST_URL` (`POST /api/waitlist`). On launch day, open the tracker's
+  Waitlist tab and send "Triage is out" (type SEND; 40 at a time, once per address).
 - `/beta/thanks/` is where the apps send a tester once their key runs out (default March 31, 2027). Make a Paddle discount
   `BETA40` (40% off, Founder's Lifetime price only; or change `BETA_DISCOUNT_CODE`). The button passes it on as
   `/buy/?plan=lifetime&discount_code=BETA40`; check that your Paddle checkout applies it, or testers type it in.
@@ -30,7 +33,7 @@ yet": that platform says "Link coming soon".
 | `ANDROID_APK_URL` | Set: the `android-beta` release's APK |
 | `PADDLE_CHECKOUT_URL` | Paddle checkout for Triage Pro. `/buy/?plan=family` forwards `?plan=family`, so either read that on the checkout page or point the Family button (`index.html`, `#pricing`) at its own link |
 | `PADDLE_RENEW_URL` | Paddle checkout for the $19 updates renewal (the apps link to `/renew`) |
-| `WAITLIST_URL` | The Worker's waitlist endpoint: replace `<account>` in `https://triage-license.<account>.workers.dev/waitlist`. It receives `POST {"email": "…"}` and should answer 2xx. Set this now, before launch, so the list fills up |
+| `WAITLIST_URL` | Set: `https://triage.fyi/api/waitlist` (the license Worker keeps the list) |
 | `PRIVACY_EMAIL` | Set: `privacy@triage.fyi` (shown on /privacy and /security) |
 | `PRESS_EMAIL` | Set: `press@triage.fyi` (shown on /press) |
 | `SUPPORT_EMAIL` | Set: `hello@triage.fyi` (general questions; the receipt emails come from it) |
