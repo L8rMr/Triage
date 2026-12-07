@@ -8,6 +8,14 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
+# two pushes in a row must not race each other deleting and re-creating the same release
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: false
+env:
+  # The production signing certificate (SHA-256). A release APK signed with anything else is not published:
+  # a different key would make the update refuse to install over what people already have.
+  RELEASE_CERT_SHA256: e1aa5f632108aebeff5eecdf81c3245e25725eacfe199d51e3d79d2d889324a3
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -22,14 +30,27 @@ jobs:
           gradle-version: '8.10.2'
       - name: Release key from repo secrets
         env:
-          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          # pushes (and manual runs) on these branches publish a download, so they must be release-signed
+          PUBLISHES: ${{ github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/integrate/all') }}
         run: |
-          if [ -z "$ANDROID_KEYSTORE_BASE64" ]; then
-            echo "::notice::No ANDROID_KEYSTORE_BASE64 secret: building a debug APK only, nothing is published."
+          missing=""
+          for v in ANDROID_KEYSTORE_B64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
+            [ -n "${!v}" ] || missing="$missing $v"
+          done
+          if [ -n "$missing" ]; then
+            if [ "$PUBLISHES" = true ]; then
+              echo "::error title=No Android release key::Missing repo secrets:$missing. $GITHUB_REF publishes a download and must be release-signed; refusing to publish a debug build."
+              exit 1
+            fi
+            echo "::notice::No release key ($missing ): building a debug APK for tests only, nothing is published."
             exit 0
           fi
-          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
-          echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
+          printf '%s' "$ANDROID_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
           echo "RELEASE_KEY=yes" >> "$GITHUB_ENV"
       - name: Build the APK
         env:
@@ -44,6 +65,24 @@ jobs:
         run: |
           if [ "$RELEASE_KEY" = yes ]; then gradle -p Android assembleRelease --no-daemon --stacktrace
           else gradle -p Android assembleDebug --no-daemon --stacktrace; fi
+      - name: Verify the release APK (signature, key, not debuggable)
+        if: env.RELEASE_KEY == 'yes'
+        run: |
+          bt="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
+          apk=Android/app/build/outputs/apk/release/app-release.apk
+          [ -f "$apk" ] || { echo "::error::$apk was not built (unsigned?)"; ls -R Android/app/build/outputs/apk; exit 1; }
+          "$bt/apksigner" verify --verbose --print-certs "$apk" | tee apksigner.txt
+          [ "$(grep -m1 '^Number of signers:' apksigner.txt | awk '{print $NF}')" = 1 ] || { echo "::error::Expected exactly one signer"; exit 1; }
+          cert=$(grep -m1 -E 'Signer( #1)?: certificate SHA-256 digest:' apksigner.txt | awk '{print $NF}')
+          if [ "$cert" != "$RELEASE_CERT_SHA256" ]; then
+            echo "::error::APK is signed by $cert, not the production key $RELEASE_CERT_SHA256"; exit 1
+          fi
+          if "$bt/aapt2" dump xmltree --file AndroidManifest.xml "$apk" | grep -q 'debuggable.*=true' \
+             || "$bt/aapt2" dump badging "$apk" | grep -q '^application-debuggable'; then
+            echo "::error::Release APK is debuggable"; exit 1
+          fi
+          "$bt/aapt2" dump badging "$apk" | head -1
+          echo "APK_PATH=$apk" >> "$GITHUB_ENV"
       - name: Unit tests and lint
         run: gradle -p Android testDebugUnitTest lintDebug --no-daemon --stacktrace
       - name: Test and lint reports
@@ -60,24 +99,17 @@ jobs:
         with:
           name: Triage-android
           path: Android/app/build/outputs/apk/*/*.apk
-      - name: Publish as a download
-        if: github.ref == 'refs/heads/main' && env.RELEASE_KEY == 'yes'
+      - name: Publish (main -> android-latest, integrate/all -> android-beta)
+        if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/integrate/all')
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp Android/app/build/outputs/apk/release/app-release.apk Triage.apk
+          # belt and braces: the key step already failed this run if there was no release key
+          [ "$RELEASE_KEY" = yes ] && [ -n "$APK_PATH" ] || { echo "::error::Not publishing: no verified release APK"; exit 1; }
+          if [ "$GITHUB_REF" = refs/heads/main ]; then tag=android-latest; name=Triage.apk; title="Triage for Android (latest)"
+          else tag=android-beta; name=Triage-beta.apk; title="Triage for Android (beta)"; fi
+          cp "$APK_PATH" "$name"
           printf '%s\n%s\n%s' "$GITHUB_SHA" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$(git log -1 --format=%s)" > version.txt
-          gh release delete android-latest --yes --cleanup-tag 2>/dev/null || true
-          gh release create android-latest Triage.apk version.txt --title "Triage for Android (latest)" --notes "Built from $GITHUB_SHA" --target "$GITHUB_SHA" --prerelease
-      - name: Publish the beta (integrate/all) as a download
-        if: github.ref == 'refs/heads/integrate/all'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          apk=$(ls Android/app/build/outputs/apk/release/*.apk Android/app/build/outputs/apk/debug/*.apk 2>/dev/null | head -1)
-          cp "$apk" Triage-beta.apk
-          printf '%s\n%s\n%s' "$GITHUB_SHA" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$(git log -1 --format=%s)" > version.txt
-          gh release delete android-beta --yes --cleanup-tag 2>/dev/null || true
-          gh release create android-beta Triage-beta.apk version.txt --title "Triage for Android (beta)" \
-            --notes "Beta from integrate/all, built from $GITHUB_SHA. $( [ "$RELEASE_KEY" = yes ] && echo 'Release-signed.' || echo 'Debug-signed: uninstall it before installing a release build.')" \
-            --target "$GITHUB_SHA" --prerelease
+          gh release delete "$tag" --yes --cleanup-tag 2>/dev/null || true
+          gh release create "$tag" "$name" version.txt --title "$title" --prerelease --target "$GITHUB_SHA" \
+            --notes "versionCode $GITHUB_RUN_NUMBER · Built from $GITHUB_SHA. Release-signed (cert SHA-256 $RELEASE_CERT_SHA256)."

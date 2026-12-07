@@ -1,5 +1,6 @@
 package com.alenlvovich.triage.feature.settings
 
+import com.alenlvovich.triage.BuildConfig
 import com.alenlvovich.triage.core.models.WireJson
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -13,12 +14,13 @@ import java.util.concurrent.TimeUnit
 
 /**
  * For the sideloaded APK only (BuildConfig.UPDATE_CHECK; a Play build leaves updates to Play): reads the
- * "android-latest" GitHub release that CI publishes from main, and says whether it's newer than this build. Never
+ * GitHub release this build's branch publishes to (BuildConfig.UPDATE_TAG: "android-beta" from integrate/all,
+ * "android-latest" from main; both release-signed with the same key), and says whether it's newer than this build. Never
  * installs anything: "Update" opens the APK's download in the browser and Android's installer takes it from there.
  */
 object Updates {
-    const val RELEASE = "https://api.github.com/repos/L8rMr/triage/releases/tags/android-latest"
-    const val PAGE = "https://github.com/L8rMr/triage/releases/tag/android-latest"
+    val RELEASE = "https://api.github.com/repos/L8rMr/triage/releases/tags/${BuildConfig.UPDATE_TAG}"
+    val PAGE = "https://github.com/L8rMr/triage/releases/tag/${BuildConfig.UPDATE_TAG}"
 
     data class Latest(
         /** The CI run that built it (this build's versionCode is its own run's number). */
@@ -49,8 +51,8 @@ object Updates {
         versionName.substringAfter("· ", "").trim().takeIf { Regex("^[0-9a-f]{7,40}$").matches(it) }
 
     /**
-     * Newer than this build? By versionCode when the release notes say it ("versionCode 123"). CI's notes today say
-     * only "Built from <sha>": then it's newer when it's a different commit published after this build was made.
+     * Newer than this build? By versionCode when the release notes say it ("versionCode 123", which CI writes). Older
+     * notes said only "Built from <sha>": then it's newer when it's a different commit published after this build was made.
      */
     fun isNewer(l: Latest, myCode: Int, mySha: String?, builtAt: Long): Boolean {
         l.code?.let { return it > myCode }
