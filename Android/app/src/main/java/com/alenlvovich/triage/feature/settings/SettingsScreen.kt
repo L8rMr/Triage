@@ -415,7 +415,7 @@ private fun ComputersSection(active: MacLink) {
                     Text(
                         when {
                             here -> "On screen"
-                            live?.phase?.value == Phase.Ready -> "Connected"
+                            isUp(live) -> "Connected"
                             else -> "${c.kind} · last used ${AlertHistory.ago(c.last, System.currentTimeMillis() / 1000.0)}"
                         },
                         style = MaterialTheme.typography.bodySmall, color = p.secondary,
@@ -443,6 +443,8 @@ private fun ComputersSection(active: MacLink) {
         )
     }
 }
+
+private fun isUp(l: MacLink?) = l?.phase?.value == Phase.Ready
 
 // MARK: Updates (sideloaded builds only)
 
