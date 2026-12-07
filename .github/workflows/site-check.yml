@@ -1,0 +1,19 @@
+name: Site checks
+# The site branch is served as-is by GitHub Pages. These keep it honest: every page loads the current ?v= of the shared
+# scripts and CSS (node .github/stamp.mjs fixes it), and key.js reads real v1 and v2 keys the way the apps do.
+on:
+  push:
+  pull_request:
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - name: Cache-busting stamp is current
+        run: node .github/stamp.mjs --check
+      - name: key.js accepts every key the apps accept
+        run: node .github/key-check.mjs
+      - name: No TODOs on public pages
+        run: "! grep -rIl --include=*.html 'TODO' --exclude-dir=.github --exclude-dir=duo ."
