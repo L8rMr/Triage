@@ -23,7 +23,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.OpenInNew
+import androidx.compose.material.icons.filled.NorthEast
 import androidx.compose.material.icons.filled.BatteryFull
 import androidx.compose.material.icons.filled.Computer
 import androidx.compose.material.icons.filled.Favorite
@@ -210,7 +210,7 @@ private fun Tile(title: String, icon: ImageVector, tint: Color, onOpen: (() -> U
             if (onOpen != null) {
                 // a 48 dp target without making the header taller
                 IconButton(onClick = onOpen, Modifier.size(24.dp)) {
-                    Icon(Icons.AutoMirrored.Filled.OpenInNew, "Open $title", Modifier.size(16.dp), tint = p.secondary)
+                    Icon(Icons.Filled.NorthEast, "Open $title", Modifier.size(16.dp), tint = p.secondary)   // the iPhone's arrow.up.right
                 }
             }
         }

@@ -16,7 +16,7 @@ the wire protocol is byte-identical to it (checked by `app/src/test` against vec
 | `core.store` | `Prefs` (SharedPreferences), `Secrets` (EncryptedSharedPreferences + Keystore) | Foundation |
 | `core.Core` | the app's one set of services: `Core.repo`, `Core.links`, `Core.pro`, `Core.theme`, `Core.prefs`, `Core.discovery` | Foundation |
 | `ui.theme` | `Palette` (the 10 themes, same ids as the Mac), `ThemeModel`, `TriageTheme`, `Triage.palette` | Foundation |
-| `ui.components` | `TriageCard`, `Modifier.themedCard()`, `ThemeBackdrop`, `SectionLabel`, `VitalFill`, `Pulse`, `ProGate`, `ProLocked`, `LicenseField`, `ReachVerdict`, `Badge`, `levelColor/vitalColor/pulseColor` | Foundation |
+| `ui.components` | `TriageCard`, `Modifier.themedCard()`, `ThemeBackdrop`, `SectionLabel`, `VitalFill`, `Pulse`, `ProGate`, `ProLocked`, `LicenseField`, `ReachVerdict`, `Badge`, `levelColor/vitalColor/pulseColor`, `SwipeRow` (the iPhone's `.swipeActions`) | Foundation |
 | `ui.nav` | `Pane`, `Routes`, `MainShell` (tabs + NavHost), `ComputerMenu`, `NavHostController.tab()` | Foundation (shared: additive edits only) |
 | `ui.connect` | `ConnectScreen`, code entry, `PairScanner` (CameraX + ML Kit) | Foundation |
 | `feature.<name>` | home, heart, apps, tools, files, remote, alerts, settings, widgets: one `XScreen(nav)` each | the feature agent |
