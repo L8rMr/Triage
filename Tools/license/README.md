@@ -76,7 +76,7 @@ the same bytes. Input is forgiving: any case, with or without dashes, spaces or 
    `https://triage.fyi/api/license/paddle` for `transaction.completed`, and copy its secret key. Make an
    API key with *customers: read* (the webhook only carries a customer id; the Worker looks the email up).
 
-3. **Email**: a [Resend](https://resend.com) (or Postmark) account with the sending domain verified, and an API key.
+3. **Email**: a [Resend](https://resend.com) (or Postmark) account with `triage.fyi` verified as a sending domain (its SPF/DKIM records go in Cloudflare DNS next to the Email Routing MX records; they don't clash), and an API key. Keys go out from `hello@triage.fyi`; Email Routing forwards replies to it, `privacy@` and `press@`.
 
 4. **Deploy the Worker**:
    ```sh
