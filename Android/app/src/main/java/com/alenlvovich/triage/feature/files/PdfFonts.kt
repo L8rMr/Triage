@@ -83,16 +83,52 @@ object PdfFonts {
         return f
     }
 
+    /** A bundled font for another script, loaded once per document and embedded as a subset. */
+    private fun script(d: PDDocument, file: String): PDType0Font? {
+        val am = assets ?: return null
+        val per = embedded.getOrPut(d) { HashMap() }
+        per[file]?.let { return it }
+        val f = runCatching { am.open(file).use { PDType0Font.load(d, it, true) } }.getOrNull() ?: return null
+        per[file] = f
+        return f
+    }
+
     /**
      * The font that writes [text] as real, selectable text: the standard face when its letters fit (Latin), else Noto
-     * Sans (Cyrillic, Greek, accents and symbols). Null when nothing bundled has the letters (Chinese, Arabic, emoji):
-     * those go in as a sharp picture, with the words still in the annotation's text.
+     * Sans. Null when a line needs more than one font: use [runs] for that.
      */
     fun pick(d: PDDocument, look: TextLook, text: String): PDFont? {
         val plain = text.replace("\n", "")
         standard(look)?.let { if (fits(it, plain)) return it }
         val n = noto(d, look) ?: noto(d, TextLook(bold = look.bold)) ?: return null
         return if (fits(n, plain)) n else null
+    }
+
+    /**
+     * One line as pieces, each in a font that has its letters, in the order they're drawn: Arabic is joined into its
+     * connected forms and right-to-left words are put in display order first (PDFKit does this on the iPhone).
+     * Latin uses the standard face or Noto Sans, then Noto Sans Arabic, Hebrew, SC/JP/KR (Japanese text keeps its
+     * kanji in the JP face) and Noto Emoji. Null if some letter is in none of them.
+     */
+    fun runs(d: PDDocument, look: TextLook, line: String): List<Pair<String, PDFont>>? {
+        val shown = Scripts.drawable(Shaping.visual(line))
+        val ja = Scripts.japanese(line)
+        val std = standard(look)
+        val out = mutableListOf<Pair<StringBuilder, PDFont>>()
+        var i = 0
+        while (i < shown.length) {
+            val cp = shown.codePointAt(i)
+            val ch = String(Character.toChars(cp))
+            i += Character.charCount(cp)
+            val font = sequence {
+                if (std != null) yield(std)
+                noto(d, look)?.let { yield(it) }
+                for (f in Scripts.files(cp, ja)) script(d, f)?.let { yield(it) }
+            }.firstOrNull { fits(it, ch) } ?: return null
+            val last = out.lastOrNull()
+            if (last != null && last.second === font) last.first.append(ch) else out += StringBuilder(ch) to font
+        }
+        return out.map { it.first.toString() to it.second }
     }
 
     /** The face drawn on the phone's screen for a look, so what you see is what gets saved. */
@@ -107,5 +143,55 @@ object PdfFonts {
                 else -> assets?.let { am -> runCatching { Typeface.createFromAsset(am, notoFile(look)) }.getOrNull() } ?: Typeface.create(Typeface.SANS_SERIF, style)
             }
         }
+    }
+}
+
+/** Which bundled face a letter needs (pure, so it's tested). */
+object Scripts {
+    private fun inRange(cp: Int, vararg r: IntRange) = r.any { cp in it }
+    fun arabic(cp: Int) = inRange(cp, 0x0600..0x06FF, 0x0750..0x077F, 0x08A0..0x08FF, 0xFB50..0xFDFF, 0xFE70..0xFEFF)
+    fun hebrew(cp: Int) = inRange(cp, 0x0590..0x05FF, 0xFB1D..0xFB4F)
+    fun kana(cp: Int) = inRange(cp, 0x3040..0x30FF, 0x31F0..0x31FF, 0xFF66..0xFF9F)
+    fun hangul(cp: Int) = inRange(cp, 0xAC00..0xD7A3, 0x1100..0x11FF, 0x3130..0x318F)
+    fun han(cp: Int) = inRange(cp, 0x4E00..0x9FFF, 0x3400..0x4DBF, 0xF900..0xFAFF, 0x3000..0x303F, 0xFF00..0xFF65)
+    fun emoji(cp: Int) = inRange(cp, 0x1F000..0x1FAFF, 0x2600..0x27BF, 0x2300..0x23FF, 0x2B00..0x2BFF, 0x1F1E6..0x1F1FF)
+
+    /** Right-to-left letters in the line (Arabic, Hebrew): it's shaped and reordered before it's drawn. */
+    fun rtl(s: String) = s.codePoints().anyMatch { arabic(it) || hebrew(it) }
+
+    /** Kana anywhere in the line: its kanji are Japanese, drawn in the JP face. */
+    fun japanese(s: String) = s.codePoints().anyMatch { kana(it) }
+
+    /** Zero-width joiners and emoji style selectors have nothing to draw; they'd stop a line from being text. */
+    fun drawable(s: String): String = buildString {
+        s.codePoints().forEach { if (it != 0x200D && it != 0xFE0F && it != 0xFE0E && it != 0x200E && it != 0x200F) appendCodePoint(it) }
+    }
+
+    /** The bundled faces to try for a letter, best first. */
+    fun files(cp: Int, japanese: Boolean): List<String> {
+        val sc = "fonts/NotoSansSC-Regular.ttf"; val jp = "fonts/NotoSansJP-Regular.ttf"; val kr = "fonts/NotoSansKR-Regular.ttf"
+        val ar = "fonts/NotoSansArabic-Regular.ttf"; val he = "fonts/NotoSansHebrew-Regular.ttf"; val em = "fonts/NotoEmoji-Regular.ttf"
+        return when {
+            arabic(cp) -> listOf(ar)
+            hebrew(cp) -> listOf(he)
+            kana(cp) -> listOf(jp)
+            hangul(cp) -> listOf(kr)
+            han(cp) -> if (japanese) listOf(jp, sc, kr) else listOf(sc, jp, kr)
+            emoji(cp) -> listOf(em)
+            else -> listOf(em, sc, jp, kr, ar, he)
+        }
+    }
+}
+
+/** Arabic joined into its connected forms and right-to-left text in display order, with Android's own ICU. */
+object Shaping {
+    fun visual(s: String): String {
+        if (!Scripts.rtl(s)) return s
+        return runCatching {
+            val shaped = android.icu.text.ArabicShaping(android.icu.text.ArabicShaping.LETTERS_SHAPE or
+                android.icu.text.ArabicShaping.LENGTH_GROW_SHRINK or android.icu.text.ArabicShaping.TEXT_DIRECTION_LOGICAL).shape(s)
+            val bidi = android.icu.text.Bidi(shaped, android.icu.text.Bidi.DIRECTION_DEFAULT_LEFT_TO_RIGHT.toInt())
+            bidi.writeReordered(android.icu.text.Bidi.DO_MIRRORING.toInt())
+        }.getOrNull() ?: s
     }
 }

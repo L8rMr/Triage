@@ -32,6 +32,8 @@ android {
         // Sideloaded builds look for a newer APK on GitHub; a Play build (TRIAGE_PLAY_BUILD=1) leaves updates to Play
         buildConfigField("long", "BUILD_TIME", "${buildTime}L")
         buildConfigField("boolean", "UPDATE_CHECK", if (System.getenv("TRIAGE_PLAY_BUILD") == "1") "false" else "true")
+        // Sideloaded APKs sell Pro like the iPhone does (Paddle checkout on the website); a Play build doesn't
+        buildConfigField("boolean", "PURCHASE_UI", if (System.getenv("TRIAGE_PLAY_BUILD") == "1") "false" else "true")
     }
 
     // Release builds are signed only with the private key from repo secrets (ANDROID_KEYSTORE_PATH and friends).
@@ -114,6 +116,8 @@ dependencies {
     implementation("androidx.glance:glance-appwidget:1.1.1")
     // Remote: a half-folded phone puts the computer above the hinge and the keyboard below (like the iPhone Duo)
     implementation("androidx.window:window:1.3.0")
+    // Buying Pro on sideloaded builds: the website's checkout in a Custom Tab
+    implementation("androidx.browser:browser:1.8.0")
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.9.0")
