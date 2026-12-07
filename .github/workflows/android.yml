@@ -1,7 +1,7 @@
 name: Android app
 on:
   push:
-    branches: [main, 'android/**']
+    branches: [main, 'integrate/all', 'android/**']
     paths: ['Android/**', '.github/workflows/android.yml']
   pull_request:
     paths: ['Android/**', '.github/workflows/android.yml']
@@ -69,3 +69,15 @@ jobs:
           printf '%s\n%s\n%s' "$GITHUB_SHA" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$(git log -1 --format=%s)" > version.txt
           gh release delete android-latest --yes --cleanup-tag 2>/dev/null || true
           gh release create android-latest Triage.apk version.txt --title "Triage for Android (latest)" --notes "Built from $GITHUB_SHA" --target "$GITHUB_SHA" --prerelease
+      - name: Publish the beta (integrate/all) as a download
+        if: github.ref == 'refs/heads/integrate/all'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          apk=$(ls Android/app/build/outputs/apk/release/*.apk Android/app/build/outputs/apk/debug/*.apk 2>/dev/null | head -1)
+          cp "$apk" Triage-beta.apk
+          printf '%s\n%s\n%s' "$GITHUB_SHA" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$(git log -1 --format=%s)" > version.txt
+          gh release delete android-beta --yes --cleanup-tag 2>/dev/null || true
+          gh release create android-beta Triage-beta.apk version.txt --title "Triage for Android (beta)" \
+            --notes "Beta from integrate/all, built from $GITHUB_SHA. $( [ "$RELEASE_KEY" = yes ] && echo 'Release-signed.' || echo 'Debug-signed: uninstall it before installing a release build.')" \
+            --target "$GITHUB_SHA" --prerelease
