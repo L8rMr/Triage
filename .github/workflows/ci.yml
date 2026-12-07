@@ -3,8 +3,18 @@ name: Build check
 on:
   push:
     branches: [main]
+    paths-ignore: ['Windows/**', 'Android/**', '**/*.md', '.github/workflows/windows.yml', '.github/workflows/android.yml']
   pull_request:
+    paths-ignore: ['Windows/**', 'Android/**', '**/*.md', '.github/workflows/windows.yml', '.github/workflows/android.yml']
   workflow_dispatch:
+
+# The Mac/iPhone jobs share a small pool of xcode-27 runners. Every push to a PR
+# used to start a fresh set while the old set still waited, so jobs sat in the
+# queue until GitHub gave up ("not acquired by Runner") and mailed a failure.
+# One run per PR (or per main push) at a time; a newer push replaces the older run.
+concurrency:
+  group: build-check-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: write
