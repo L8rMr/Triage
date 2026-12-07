@@ -1698,7 +1698,6 @@ footer .brand{font-size:20px;color:var(--ink)}.brand .ii-w{position:relative;dis
       <div class="trap" aria-hidden="true"><label for="bk-website">Leave this empty</label><input id="bk-website" type="text" name="website" tabindex="-1" autocomplete="off"></div>
       <div class="ts"></div>
       <p class="smsg" role="status" aria-live="polite"></p>
-      <p class="fine">Approval comes by email, with your key. No spam. <a href="privacy/#beta">What happens to your address</a>.</p>
     </form>
     <div class="after"><a href="https://github.com/L8rMr/Triage/releases">Changelog</a><a href="security/">How it connects</a><a href="https://github.com/L8rMr/Triage">Source on GitHub</a></div>
   </div>
@@ -1942,7 +1941,11 @@ const ppuOf = el => Math.min(el.offsetWidth/17, el.offsetHeight/16.5);
 const bleedK = () => { const a=ppuOf(d3), b=ppuOf($('#d3host')); return a&&b ? b/a : 1 };
 // the camera makes room for the open width early in the opening (while the Duo is still narrow), so it never fills
 // past the edge mid-swing and then visibly shrinks; plus room for the near half swinging toward you, most on phones
-const VIEW = o => ({ openness:o, distance: Math.max(31.5, fitD(d3, 0, lerp(9.6, 17.6, ease(Math.min(1, o*2.4)))))*bleedK()*(1+(innerWidth<861?.16:.08)*Math.sin(Math.PI*o)), pitch: lerp(1.53, 1.5, o), yaw: lerp(-.34, 0, o) });
+const rawD = o => Math.max(31.5, fitD(d3, 0, lerp(9.6, 17.6, ease(Math.min(1, o*2.4)))))*bleedK();
+// one camera distance for the whole opening: the farthest any frame needs, so the Duo never changes size as you scroll
+let camD=0, camKey='';
+const fixedD = () => { const k=d3.offsetWidth+'x'+d3.offsetHeight; if(k!==camKey||!camD){ camKey=k; camD=0; for(let i=0;i<=40;i++) camD=Math.max(camD, rawD(i/40)) } return camD };
+const VIEW = o => ({ openness:o, distance: fixedD(), pitch: lerp(1.53, 1.5, o), yaw: lerp(-.34, 0, o) });
 addEventListener('resize', ()=>{ if(duo3) duo3.set(VIEW(openTgt)) });
 /* a still of the closed Duo stands in until the 3D is ready: same pose and size, with the live outer screen on top,
    so the hand-off can't be seen. Its geometry was measured from the 3D render; it scales with the camera (px per unit / distance). */
