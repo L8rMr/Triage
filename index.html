@@ -1652,7 +1652,7 @@ footer .brand{font-size:20px;color:var(--ink)}
 
 <script src="config.js?v=1"></script>
 <script src="site.js?v=1"></script>
-<script src="scenes.js?v=1796601258"></script>
+<script src="scenes.js?v=1796601673"></script>
 <script>
 {
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1806,10 +1806,11 @@ const icon=new Image(); icon.src='img/icon.png';
 const switcher = (from, to, u) => {
   const W=1600, H=1125, R=RES_I;
   const E=x=>x<.5?2*x*x:1-Math.pow(-2*x+2,2)/2, S=(a,b)=>E(clamp((u-a)/(b-a)));
-  const shrink=S(0,.3), slide=S(.3,.68), grow=S(.74,1);
+  // like iOS: first the swipe lifts the screen alone, then it pans out and the other apps slide in beside it
+  const lift=S(0,.16), zoom=S(.13,.36), shrink=zoom, slide=S(.36,.7), grow=S(.76,1);
   const cs=.6, gap=W*cs+70;
   iX.setTransform(1,0,0,1,0,0); iX.drawImage(swBg,0,0,W*R,H*R); iX.setTransform(R,0,0,R,0,0);
-  const cy = lerp(H/2, H/2+20, shrink*(1-grow));
+  const cy = lerp(H/2, H/2+20, zoom*(1-grow)) - lift*(1-zoom)*H*.13;
   const card=(img,label,cx,scale,a)=>{ const w=W*scale, h=H*scale, x=cx-w/2, y=cy-h/2, r=lerp(0,34,Math.min(1,(1-scale)/(1-cs)));
     if(x>W||x+w<0||a<=0) return;
     iX.save(); iX.globalAlpha=a*(1-grow)*.45; iX.fillStyle='#000'; iX.beginPath(); iX.roundRect(x-6,y+10,w+12,h+12,r+8); iX.fill(); iX.globalAlpha=a;
@@ -1819,16 +1820,16 @@ const switcher = (from, to, u) => {
   // the three Triage screens sit side by side in step order; the strip slides from one to the next
   const fi=ORD.indexOf(from), ti=ORD.indexOf(to);
   for(let i=0;i<ORD.length;i++){
-    const k=ORD[i], cx=W/2+(i-fi)*gap-(ti-fi)*gap*slide;
+    const k=ORD[i], cx=W/2+(i-fi)*gap*(1+(1-zoom)*.9)-(ti-fi)*gap*slide;
     const isFrom=i===fi, isTo=i===ti;
-    const scale = isFrom && slide<.001 ? lerp(1,cs,shrink) : isTo && slide>.999 ? lerp(cs,1,grow) : cs;
-    const a = isTo ? 1 : isFrom ? 1-grow : shrink*(1-grow)*.9;
+    const scale = isFrom && slide<.001 ? lerp(lerp(1,.86,lift),cs,zoom) : isTo && slide>.999 ? lerp(cs,1,grow) : cs;
+    const a = isFrom ? 1-grow : isTo ? Math.max(zoom, grow) : zoom*(1-grow)*.9;
     card(cardOf(k), SWL[k], cx, scale, a);
   }
   // a finger: swipe up from the home bar, then a tap on the next card
   const fing=(x,y,a,r)=>{ if(a<=0) return; iX.save(); iX.globalAlpha=a; iX.fillStyle='rgba(255,255,255,.28)'; iX.strokeStyle='rgba(255,255,255,.7)'; iX.lineWidth=3; iX.beginPath(); iX.arc(x,y,r,0,7); iX.fill(); iX.stroke(); iX.restore() };
-  if(u<.3){ const q=u/.3; fing(W*.75, lerp(H-30, H*.55, E(q)), Math.sin(q*Math.PI), 34) }
-  if(u>.66 && u<.84){ const q=(u-.66)/.18; fing(W/2, cy, Math.sin(q*Math.PI), lerp(40,30,Math.sin(q*Math.PI))) }
+  if(u<.2){ const q=u/.2; fing(W/2, lerp(H-30, H*.62, E(q)), Math.sin(q*Math.PI), 34) }
+  if(u>.68 && u<.86){ const q=(u-.68)/.18; fing(W/2, cy, Math.sin(q*Math.PI), lerp(40,30,Math.sin(q*Math.PI))) }
 };
 /* unfolding, the way the Duo does it: the small screen's picture sits where it was, on the big screen's right half,
    and a window opens in its middle and grows, so you look through the small screen into the big one */
@@ -1882,7 +1883,9 @@ const fitDH = (el, units) => { const r=el.getBoundingClientRect(); if(!r.height)
 const fitD = (el, base, units) => { const r=el.getBoundingClientRect(); if(!r.width) return base; const ppu=Math.min(r.width/17, r.height/16.5); return Math.max(base, 40*units*ppu/r.width) };
 const ppuOf = el => Math.min(el.offsetWidth/17, el.offsetHeight/16.5);
 const bleedK = () => { const a=ppuOf(d3), b=ppuOf($('#d3host')); return a&&b ? b/a : 1 };
-const VIEW = o => ({ openness:o, distance: Math.max(31.5, fitD(d3, 0, lerp(9.6, 17.6, o)))*bleedK(), pitch: lerp(1.53, 1.5, o), yaw: lerp(-.34, 0, o) });
+// the camera makes room for the open width early in the opening (while the Duo is still narrow), so it never fills
+// past the edge mid-swing and then visibly shrinks; plus room for the near half swinging toward you, most on phones
+const VIEW = o => ({ openness:o, distance: Math.max(31.5, fitD(d3, 0, lerp(9.6, 17.6, ease(Math.min(1, o*2.4)))))*bleedK()*(1+(innerWidth<861?.16:.08)*Math.sin(Math.PI*o)), pitch: lerp(1.53, 1.5, o), yaw: lerp(-.34, 0, o) });
 addEventListener('resize', ()=>{ if(duo3) duo3.set(VIEW(openTgt)) });
 /* a still of the closed Duo stands in until the 3D is ready: same pose and size, with the live outer screen on top,
    so the hand-off can't be seen. Its geometry was measured from the 3D render; it scales with the camera (px per unit / distance). */
