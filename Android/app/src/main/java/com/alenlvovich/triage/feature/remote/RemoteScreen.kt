@@ -1,14 +1,887 @@
 package com.alenlvovich.triage.feature.remote
 
+import android.app.Activity
+import android.content.ContentValues
+import android.content.Context
+import android.content.ContextWrapper
+import android.content.Intent
+import android.content.res.Configuration
+import android.graphics.SurfaceTexture
+import android.provider.MediaStore
+import android.provider.Settings
+import android.view.HapticFeedbackConstants
+import android.view.Surface
+import android.view.TextureView
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.systemGestureExclusion
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Apps
+import androidx.compose.material.icons.filled.CameraAlt
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.ContentPaste
+import androidx.compose.material.icons.filled.DesktopWindows
+import androidx.compose.material.icons.filled.FilterNone
+import androidx.compose.material.icons.filled.FlashOn
+import androidx.compose.material.icons.filled.Fullscreen
+import androidx.compose.material.icons.filled.FullscreenExit
+import androidx.compose.material.icons.filled.Gesture
+import androidx.compose.material.icons.filled.Keyboard
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardHide
+import androidx.compose.material.icons.filled.LaptopMac
+import androidx.compose.material.icons.filled.Layers
+import androidx.compose.material.icons.filled.MoreHoriz
+import androidx.compose.material.icons.filled.Mouse
+import androidx.compose.material.icons.filled.PhoneAndroid
+import androidx.compose.material.icons.filled.TextFields
+import androidx.compose.material.icons.filled.TouchApp
+import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.filled.ViewModule
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material.icons.filled.ZoomOutMap
+import androidx.compose.material.icons.outlined.Layers
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.navigation.NavHostController
-import com.alenlvovich.triage.ui.components.FeaturePlaceholder
+import com.alenlvovich.triage.core.Core
+import com.alenlvovich.triage.core.link.LinkEvent
+import com.alenlvovich.triage.core.link.MacLink
+import com.alenlvovich.triage.core.link.Phase
+import com.alenlvovich.triage.core.link.args
 import com.alenlvovich.triage.ui.components.ProGate
+import com.alenlvovich.triage.ui.nav.Routes
+import com.alenlvovich.triage.ui.nav.tab
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.jsonPrimitive
+import kotlin.math.abs
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.roundToInt
 
-/** Placeholder: the remote feature agent replaces this file's body (keep the signature; the nav graph calls it). */
+/** Requests that must finish after the screen is gone (screenStop, clipSync off). */
+private val after = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+/** The Remote tab: the computer's screen, with touch, keyboard and mouse. Back goes to the tab you came from. */
 @Composable
 fun RemoteScreen(nav: NavHostController) {
     ProGate("Remote screen") {
-        FeaturePlaceholder("Remote", "Your computer's screen, with touch, keyboard and mouse.")
+        RemoteDesktop(exit = { if (!nav.popBackStack()) nav.tab(Routes.HOME) })
     }
+}
+
+/** A string or bool setting kept in Prefs, like the iPhone's @AppStorage. */
+@Composable
+private fun pref(key: String, default: String): MutableState<String> {
+    val s = remember { mutableStateOf(Core.prefs.string(key) ?: default) }
+    return remember {
+        object : MutableState<String> by s {
+            override var value: String
+                get() = s.value
+                set(v) { s.value = v; Core.prefs.put(key, v) }
+        }
+    }
+}
+
+@Composable
+private fun prefBool(key: String, default: Boolean): MutableState<Boolean> {
+    val s = remember { mutableStateOf(Core.prefs.bool(key, default)) }
+    return remember {
+        object : MutableState<Boolean> by s {
+            override var value: Boolean
+                get() = s.value
+                set(v) { s.value = v; Core.prefs.putBool(key, v) }
+        }
+    }
+}
+
+private tailrec fun Context.activity(): Activity? = when (this) { is Activity -> this; is ContextWrapper -> baseContext.activity(); else -> null }
+
+@Composable
+fun RemoteDesktop(exit: () -> Unit) {
+    val ctx = LocalContext.current
+    val view = LocalView.current
+    val density = LocalDensity.current
+    val conf = LocalConfiguration.current
+    val scope = rememberCoroutineScope()
+    val clipboard = LocalClipboardManager.current
+    val link by Core.links.active.collectAsState()
+    val macName by link.macName.collectAsState()
+    val platform by link.platform.collectAsState()
+    val session by link.session.collectAsState()
+    val pc = platform == "windows"
+    val mac = if (pc) "PC" else "Mac"
+
+    // What a finger on the screen picture does: "trackpad" (Cursor) or "touch" (Finger)
+    var mode by pref("remote.mode", "trackpad")
+    // Which keyboard comes up: "mac" (the full computer keyboard) or "iphone" (the phone's own, swipe typing)
+    var keyboard by pref("remote.keyboard", "mac")
+    var deckTab by pref("remote.deck", "both")
+    var clipAuto by prefBool("remote.clipAuto", true)
+    var compactFull by prefBool("remote.compactFull", false)
+    var appFit by prefBool("remote.appFit", true)
+    val sensitivity = remember { Core.prefs.double("remote.sensitivity") ?: 1.6 }
+    val edgePan = remember { Core.prefs.bool("remote.edgePan", true) }
+    val fingers = remember { Core.prefs.string("remote.fingers")?.toDoubleOrNull()?.toInt() ?: 3 }
+    RemoteFrames.smart = remember { Core.prefs.bool("remote.smartScroll", true) }
+
+    var starting by remember { mutableStateOf(true) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var noInput by remember { mutableStateOf(false) }
+    var displays by remember { mutableStateOf<List<Display>>(emptyList()) }
+    var display by remember { mutableStateOf<Int?>(null) }
+    var mods by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var locked by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var typing by remember { mutableStateOf(false) }
+    var barKeys by remember { mutableStateOf(false) }
+    var showApps by remember { mutableStateOf(false) }
+    var showShortcuts by remember { mutableStateOf(false) }
+    var showMenu by remember { mutableStateOf(false) }
+    var chrome by remember { mutableStateOf(true) }
+    var zoom by remember { mutableStateOf(1.0) }
+    var pan by remember { mutableStateOf(Pt(0.0, 0.0)) }
+    var localCursor by remember { mutableStateOf(false) }
+    var streamLink by remember { mutableStateOf<MacLink?>(null) }
+    // App mode: one window of the computer's, filling the phone
+    var appsOK by remember { mutableStateOf(false) }
+    var appID by remember { mutableStateOf<Int?>(null) }
+    var appRing by remember { mutableStateOf<List<Int>>(emptyList()) }
+    var showSwitcher by remember { mutableStateOf(false) }
+    var modeBeforeApp by remember { mutableStateOf<String?>(null) }
+    var viewSize by remember { mutableStateOf(Sz(0.0, 0.0)) }          // dp
+    var sentSize by remember { mutableStateOf<Sz?>(null) }
+    var startJob by remember { mutableStateOf<Job?>(null) }
+    var fitJob by remember { mutableStateOf<Job?>(null) }
+    val hardwareKeys = conf.keyboard == Configuration.KEYBOARD_QWERTY && conf.hardKeyboardHidden == Configuration.HARDKEYBOARDHIDDEN_NO
+
+    // Open foldable, a tablet, a phone held sideways, or Full screen picked: the computer edge to edge.
+    val regular = conf.screenWidthDp >= 600
+    val compactHeight = conf.screenHeightDp < 480
+    val fullScreen = regular || compactHeight || compactFull || appID != null
+
+    fun takeMods(): List<String> {
+        val m = (mods + locked).toList()
+        if (mods.isNotEmpty()) mods = emptySet()
+        return m
+    }
+    fun send(events: List<JsonObject>) = Core.repo.send("input", inputArgs(events))
+    fun sendKey(k: String, m: List<String>) = send(keyEvents(k, m))
+    fun haptic(c: Int) { view.performHapticFeedback(c) }
+
+    // MARK: Talking to the computer
+
+    suspend fun start() {
+        error = null
+        starting = true
+        RemoteFrames.reset()
+        val l = Core.links.active.value
+        if (streamLink !== l) {          // another computer: its own windows
+            appsOK = false; appID = null; appRing = emptyList(); sentSize = null
+            modeBeforeApp?.let { mode = it; modeBeforeApp = null }
+        }
+        streamLink = l
+        var p = StreamPrefs.of(Core.prefs.string("remote.quality"))
+        if (l.viaInternet) p = p.away()
+        RemoteFrames.needKeyframe = { l.send("keyframe") }
+        val app = appID; val size = viewSize
+        val a = streamArgs(p, RemoteFrames.codec, l.isPC, display,
+            if (app != null && size.w > 0) AppView(app, appFit, size.w, size.h, density.density.toDouble()) else null)
+        try {
+            val d = l.call("screenStart", a)
+            if (app != null) sentSize = size
+            localCursor = d["localCursor"]?.jsonPrimitive?.booleanOrNull == true
+            display = d["display"]?.jsonPrimitive?.intOrNull
+            noInput = d["input"]?.jsonPrimitive?.booleanOrNull == false
+            runCatching { l.call("displays") }.getOrNull()?.let { displays = displays(it) }
+            runCatching { l.call("clipSync", args("on" to true)) }
+            // a computer that lists its windows gets App mode (older ones answer "Unknown request")
+            if (!appsOK) runCatching { l.call("appWindows", args("watch" to (showSwitcher || appID != null))) }.getOrNull()?.let {
+                RemoteFrames.takeWindows(it); appsOK = true
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            if (app != null) {
+                // the window closed on the way: back to the whole screen, and the switcher to pick another
+                appID = null; sentSize = null
+                modeBeforeApp?.let { mode = it; modeBeforeApp = null }
+                RemoteFrames.flash(e.message ?: "That window closed")
+                starting = false
+                showSwitcher = true
+                start()
+                return
+            }
+            error = e.message ?: "Couldn't start the screen"
+        }
+        starting = false
+    }
+
+    fun restart() { startJob?.cancel(); startJob = scope.launch { start() } }
+
+    fun stop() {
+        val l = streamLink ?: Core.links.active.value
+        after.launch {
+            runCatching { l.call("screenStop") }
+            runCatching { l.call("clipSync", args("on" to false)) }
+        }
+    }
+
+    fun pasteOnMac(s: String) {
+        if (s.isEmpty()) return
+        scope.launch {
+            try { Core.repo.call("pasteOnMac", args("text" to s)); RemoteFrames.flash("Pasted on $macName") }
+            catch (e: CancellationException) { throw e }
+            catch (e: Exception) { RemoteFrames.flash(e.message ?: "Couldn't paste") }
+        }
+    }
+    fun pastePhone() = pasteOnMac(clipboard.getText()?.text ?: "")
+
+    fun screenshot() {
+        scope.launch {
+            try {
+                val d = Core.repo.call("screenshot")
+                val png = d.s("png")?.let { android.util.Base64.decode(it, android.util.Base64.DEFAULT) } ?: return@launch
+                val uri = withContext(Dispatchers.IO) {
+                    val cv = ContentValues().apply {
+                        put(MediaStore.Images.Media.DISPLAY_NAME, "$macName ${System.currentTimeMillis()}.png")
+                        put(MediaStore.Images.Media.MIME_TYPE, "image/png")
+                        put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/Triage")
+                    }
+                    val r = ctx.contentResolver
+                    r.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, cv)?.also { u -> r.openOutputStream(u)?.use { it.write(png) } }
+                } ?: return@launch
+                ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply {
+                    type = "image/png"; putExtra(Intent.EXTRA_STREAM, uri); addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                }, null))
+            } catch (e: CancellationException) { throw e }
+            catch (e: Exception) { RemoteFrames.flash(e.message ?: "Couldn't take a screenshot") }
+        }
+    }
+
+    // MARK: App mode
+
+    val appName = appID?.let { id -> RemoteFrames.windows.firstOrNull { it.id == id }?.app }
+
+    /** Once the layout has settled (going full screen, turning the phone), ask the computer for the window at this size. */
+    fun fitSoon() {
+        fitJob?.cancel()
+        fitJob = scope.launch {
+            delay(350)
+            if (appID != null) restart()
+        }
+    }
+
+    fun enterApp(id: Int) {
+        if (appID == null) { modeBeforeApp = mode; mode = "touch" }      // like a touch-built app: tap where you mean
+        appID = id
+        zoom = 1.0; pan = Pt(0.0, 0.0)
+        chrome = false; barKeys = false; typing = false
+        haptic(HapticFeedbackConstants.CLOCK_TICK)
+        RemoteFrames.windows.firstOrNull { it.id == id }?.app?.let { RemoteFrames.flash(it, 0.9) }
+        fitSoon()
+    }
+
+    fun leaveApp() {
+        if (appID == null) return
+        fitJob?.cancel()
+        appID = null; sentSize = null
+        modeBeforeApp?.let { mode = it; modeBeforeApp = null }
+        zoom = 1.0; pan = Pt(0.0, 0.0)
+        chrome = true
+        restart()
+    }
+
+    fun pickApp(w: AppWin?) {
+        if (w == null) { leaveApp(); return }
+        appRing = pickRing(appRing, w.id)
+        enterApp(w.id)
+    }
+
+    /** The bottom bar's swipe: the next (1) or previous (-1) open window. */
+    fun swapApp(step: Int) {
+        val r = swapRing(appRing, RemoteFrames.windows.map { it.id }, appID, step)
+        if (r == null) {
+            haptic(HapticFeedbackConstants.LONG_PRESS)
+            RemoteFrames.flash("No other app open")
+            return
+        }
+        appRing = r.first
+        enterApp(r.second)
+    }
+
+    fun switchDisplay(id: Int) { display = id; restart() }
+
+    /** Four-finger swipe on the picture: next or previous screen, with its name flashed so you know where you are. */
+    fun nextDisplayStep(step: Int) {
+        val next = nextDisplay(displays.map { it.id }, display, step)
+        if (next == null) { RemoteFrames.flash("Only one display"); return }
+        RemoteFrames.flash(displays.firstOrNull { it.id == next }?.name ?: "Display")
+        switchDisplay(next)
+    }
+
+    // MARK: Lifecycle
+
+    // the computer's screen, from the start; again on every reconnection (the stream ended with the old connection)
+    // and when another connected computer is put on screen
+    LaunchedEffect(link, session) { if (link.phase.value == Phase.Ready) restart() }
+    DisposableEffect(Unit) {
+        view.keepScreenOn = true
+        onDispose {
+            view.keepScreenOn = false
+            startJob?.cancel(); fitJob?.cancel()
+            stop()
+            modeBeforeApp?.let { Core.prefs.put("remote.mode", it) }
+            RemoteFrames.reset()
+        }
+    }
+    // frames and pushes from the computer on screen
+    LaunchedEffect(Unit) { withContext(Dispatchers.Default) { Core.repo.frames.collect { RemoteFrames.receive(it) } } }
+    LaunchedEffect(Unit) {
+        Core.repo.events.collect { e ->
+            when (e) {
+                is LinkEvent.Cursor -> RemoteFrames.cursor = Pt(e.x, e.y)
+                is LinkEvent.Ctx -> ScrollCtx.parse(e.body)?.let { RemoteFrames.context(it) }
+                is LinkEvent.Windows -> RemoteFrames.takeWindows(e.body)
+                is LinkEvent.AppGone -> RemoteFrames.appGone = e.id
+                is LinkEvent.DesktopEnded -> RemoteFrames.ended = true
+                is LinkEvent.Clipboard -> RemoteFrames.flash("Copied from ${Core.links.active.value.macName.value}")
+                else -> {}
+            }
+        }
+    }
+    LaunchedEffect(Unit) { snapshotFlow { RemoteFrames.ended }.collect { if (it) exit() } }
+    LaunchedEffect(Unit) {
+        snapshotFlow { RemoteFrames.appGone }.collect { gone ->
+            if (gone == null) return@collect
+            RemoteFrames.appGone = null
+            if (gone != appID) return@collect
+            haptic(HapticFeedbackConstants.LONG_PRESS)
+            RemoteFrames.flash("That window closed")
+            leaveApp()
+            showSwitcher = true
+        }
+    }
+    // the computer's window list stays fresh while the switcher is open or an app is shown
+    val watching = showSwitcher || appID != null
+    LaunchedEffect(watching) {
+        if (appsOK) runCatching { Core.repo.call("appWindows", args("watch" to watching)) }.getOrNull()?.let { RemoteFrames.takeWindows(it) }
+    }
+    // turned the phone (or opened the foldable): the window is fitted again to the new shape
+    LaunchedEffect(viewSize) { if (appID != null && viewSize != sentSize && viewSize.w > 0) fitSoon() }
+    LaunchedEffect(appFit) { if (appID != null) fitSoon() }
+    LaunchedEffect(Unit) {
+        snapshotFlow { deckTab }.drop(1).collect { tab -> if (tab == "trackpad") typing = false else if (keyboard == "iphone" && !fullScreen) typing = true }
+    }
+    LaunchedEffect(typing) { if (!typing && keyboard == "iphone" && fullScreen) barKeys = false }
+
+    // full screen: no status or navigation bars; they come back with a swipe from the edge
+    DisposableEffect(fullScreen) {
+        val w = ctx.activity()?.window
+        val c = w?.let { WindowCompat.getInsetsController(it, view) }
+        if (fullScreen && c != null) {
+            c.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            c.hide(WindowInsetsCompat.Type.systemBars())
+        }
+        onDispose { c?.show(WindowInsetsCompat.Type.systemBars()) }
+    }
+
+    // MARK: Layout
+
+    val reduceMotion = remember { runCatching { Settings.Global.getFloat(ctx.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }.getOrDefault(false) }
+    val armed = { takeMods() }
+
+    @Composable
+    fun Screen(modifier: Modifier) {
+        BoxWithConstraints(modifier.background(Color.Black).clipToBounds()) {
+            val box = Sz(constraints.maxWidth.toDouble(), constraints.maxHeight.toDouble())
+            val img = RemoteFrames.image
+            val src = RemoteFrames.videoSize ?: img?.let { Sz(it.width.toDouble(), it.height.toDouble()) } ?: Sz(16.0, 10.0)
+            val fitted = Geo.fit(src, box)
+            val z = zoom; val pn = pan
+            Box(Modifier.fillMaxSize().graphicsLayer {
+                scaleX = z.toFloat(); scaleY = z.toFloat(); translationX = pn.x.toFloat(); translationY = pn.y.toFloat()
+                transformOrigin = TransformOrigin.Center
+            }) {
+                val fw = with(density) { fitted.w.toFloat().toDp() }; val fh = with(density) { fitted.h.toFloat().toDp() }
+                val at = Modifier.offset { IntOffset(fitted.x.roundToInt(), fitted.y.roundToInt()) }.size(fw, fh)
+                if (RemoteFrames.video) VideoView(at)
+                else if (img != null) Image(img, null, at, contentScale = ContentScale.FillBounds)
+                // Finger mode taps right where you touch, so there's no pointer to steer: don't draw one
+                val c = RemoteFrames.cursor
+                if (localCursor && mode != "touch" && c != null) {
+                    val pt = max(9f, min(14f, (fitted.h / density.density * 0.024).toFloat()))
+                    Canvas(at) {
+                        val s = pt * density.density * 1.25f / z.toFloat()
+                        val tip = Offset((c.x * size.width).toFloat(), (c.y * size.height).toFloat())
+                        val path = Path().apply {
+                            moveTo(tip.x, tip.y); lineTo(tip.x, tip.y + s); lineTo(tip.x + s * 0.28f, tip.y + s * 0.74f)
+                            lineTo(tip.x + s * 0.48f, tip.y + s * 1.08f); lineTo(tip.x + s * 0.6f, tip.y + s * 1.02f)
+                            lineTo(tip.x + s * 0.42f, tip.y + s * 0.7f); lineTo(tip.x + s * 0.74f, tip.y + s * 0.7f); close()
+                        }
+                        drawPath(path, Color.White)
+                        drawPath(path, Color.Black, style = Stroke(width = 1.2f * density.density / z.toFloat()))
+                    }
+                }
+            }
+            val handler = rememberInput(density.density.toDouble())
+            SideEffect {
+                handler.mode = if (mode == "touch") InputMode.Touch else InputMode.Trackpad
+                handler.sensitivity = sensitivity
+                handler.mods = armed
+                handler.send = { send(it) }
+                handler.normalize = { x, y -> Geo.normalize(Pt(x, y), box, fitted, zoom, pan) }
+                handler.onPinch = { scale, tx, ty, _ ->
+                    val (nz, np) = Geo.pinch(zoom, pan, scale, tx, ty); zoom = nz; pan = np
+                }
+                handler.onDisplaySwipe = { nextDisplayStep(it) }
+                handler.fingers = { fingers }
+                handler.smartScroll = { RemoteFrames.smart && RemoteFrames.scrollCtx?.scrollable == true }
+                handler.reduceMotion = { reduceMotion }
+                handler.tick = { haptic(HapticFeedbackConstants.KEYBOARD_TAP) }
+                handler.thunk = { haptic(HapticFeedbackConstants.CONTEXT_CLICK) }
+            }
+            InputSurface(handler, inputFrames.value, Modifier.fillMaxSize().systemGestureExclusion())
+            // Zoomed in? The view follows the pointer: nudge it toward an edge and the picture scrolls to keep it in sight.
+            LaunchedEffect(box, fitted) {
+                snapshotFlow { RemoteFrames.cursor }.collect { c ->
+                    if (c != null && zoom > 1.01 && edgePan) Geo.follow(c, fitted, box, zoom, pan)?.let { pan = it }
+                }
+            }
+        }
+    }
+
+    @Composable
+    fun Trackpad(modifier: Modifier) {
+        val handler = rememberInput(density.density.toDouble())
+        SideEffect {
+            handler.mode = InputMode.Trackpad
+            handler.sensitivity = sensitivity
+            handler.mods = armed
+            handler.send = { send(it) }
+            handler.normalize = { _, _ -> null }
+            handler.onPinch = null
+            handler.onDisplaySwipe = null
+            handler.fingers = { fingers }
+            handler.reduceMotion = { reduceMotion }
+            handler.tick = { haptic(HapticFeedbackConstants.KEYBOARD_TAP) }
+            handler.thunk = { haptic(HapticFeedbackConstants.CONTEXT_CLICK) }
+        }
+        InputSurface(handler, inputFrames.value, modifier
+            .background(Brush.verticalGradient(listOf(Color(0xFF292929), Color(0xFF1F1F1F))), RoundedCornerShape(16.dp))
+            .border(1.dp, Color.White.copy(alpha = 0.1f), RoundedCornerShape(16.dp))
+            .semantics { contentDescription = "Trackpad" })
+    }
+
+    @Composable
+    fun Keys(modifier: Modifier) {
+        MacKeyboard(pc, mods, locked, { a, b -> mods = a; locked = b }, { k, m -> sendKey(k, m) }, { t -> send(listOf(Ev.text(t))) }, modifier)
+    }
+
+    @Composable
+    fun PointerSwitch(titles: Boolean) = Segments("Pointer", listOf(
+        SegOption("trackpad", Icons.Filled.Mouse, "Cursor", hint = "Your finger moves the pointer; a tap clicks where the pointer is"),
+        SegOption("touch", Icons.Filled.TouchApp, "Finger", hint = "Tap right where you want to click; drag to drag"),
+    ), mode, titles) { m ->
+        mode = m
+        RemoteFrames.flash(if (m == "touch") "Finger: tap where you want to click" else "Cursor: slide to move the pointer, tap to click", 1.0)
+    }
+
+    @Composable
+    fun KeyboardSwitch(titles: Boolean) = Segments("Keyboard", listOf(
+        SegOption("mac", Icons.Filled.Keyboard, mac, spoken = "$mac keyboard", hint = "Every key, with the F-row and modifiers"),
+        SegOption("iphone", Icons.Filled.TextFields, "Phone", spoken = "Phone keyboard", hint = "Swipe typing and autocorrect"),
+    ), keyboard, titles) { k ->
+        keyboard = k
+        RemoteFrames.flash(if (k == "iphone") "Phone keyboard: swipe typing and autocorrect" else "$mac keyboard: every key, F-row and modifiers", 1.0)
+        // the one that was up goes away and the other comes up right now
+        if (fullScreen) barKeys = true else if (deckTab == "trackpad") deckTab = "both"
+        typing = k == "iphone"
+    }
+
+    @Composable
+    fun Switches(titles: Boolean) = Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { PointerSwitch(titles); KeyboardSwitch(titles) }
+
+    val remoteHelp = "Cursor or Finger: with Cursor, sliding on the screen picture moves the pointer and a tap clicks where it is. With Finger, tap right where you want to click, and drag to drag. " +
+        "The trackpad below always works like a trackpad: tap clicks, two-finger tap right-clicks, two fingers scroll, three (or four) fingers swipe for Mission Control and Spaces. " +
+        "$mac or phone keyboard: the $mac keyboard has every key, the F-row and modifiers (tap a modifier once for the next key, twice to lock). The phone keyboard has swipe typing and autocorrect. A hardware keyboard works with either. " +
+        "Shortcuts, Apps and Paste (your phone's clipboard, pasted on the $mac) sit next to them."
+
+    @Composable
+    fun Tools() = Row(verticalAlignment = Alignment.CenterVertically) {
+        HelpTip(remoteHelp)
+        Box {
+            IconBox(Icons.Filled.FlashOn, "Shortcuts") { showShortcuts = true }
+            if (showShortcuts) Bubble({ showShortcuts = false }) {
+                ShortcutGrid { s -> haptic(HapticFeedbackConstants.KEYBOARD_TAP); send(listOf(Ev.key(s.key, s.mods))); showShortcuts = false }
+            }
+        }
+        IconBox(if (appsOK) Icons.Outlined.Layers else Icons.Filled.Apps, "Apps") { if (appsOK) showSwitcher = true else showApps = true }
+        IconBox(Icons.Filled.ContentPaste, "Paste") { pastePhone() }
+    }
+
+    @Composable
+    fun DeckTabs() = Segments("Layout", listOf(
+        SegOption("both", Icons.Filled.LaptopMac, "Both", spoken = "Keyboard and trackpad"),
+        SegOption("trackpad", Icons.Filled.Gesture, "Trackpad"),
+        SegOption("keys", Icons.Filled.ViewModule, "Keys", spoken = "Keyboard only"),
+    ), deckTab, titles = false) { deckTab = it }
+
+    /** Where the keyboard goes when the phone keyboard is picked but put away: one tap brings it back. */
+    @Composable
+    fun PhoneKeyboardButton(modifier: Modifier) = Row(
+        modifier.fillMaxWidth().heightIn(min = 44.dp).background(Color.White.copy(alpha = 0.08f), RoundedCornerShape(12.dp)).clickable { typing = true },
+        horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Icons.Filled.TextFields, null, tint = Color.White); Spacer(Modifier.width(8.dp))
+        Text("Type with the phone keyboard", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+    }
+
+    @Composable
+    fun ClickButton(title: String, b: String, modifier: Modifier) = Box(
+        modifier.fillMaxHeight().background(Color.White.copy(alpha = 0.08f), RoundedCornerShape(12.dp))
+            .clickable { haptic(HapticFeedbackConstants.KEYBOARD_TAP); send(listOf(Ev.click(b, takeMods()))) },
+        contentAlignment = Alignment.Center,
+    ) { Text(title, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold) }
+
+    /** The bottom half, laptop-style: keyboard over trackpad, or either one on its own. */
+    @Composable
+    fun Deck(modifier: Modifier) = Column(modifier.background(Color(0xFF121212)).navigationBarsPadding().imePadding().padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            if (maxWidth > 620.dp) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                DeckTabs(); Switches(true); Spacer(Modifier.weight(1f)); Tools()
+            } else Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(Modifier.horizontalScroll(rememberScrollState())) { Switches(maxWidth > 360.dp) }
+                Row(verticalAlignment = Alignment.CenterVertically) { DeckTabs(); Spacer(Modifier.weight(1f)); Tools() }
+            }
+        }
+        when (deckTab) {
+            "keys" -> if (keyboard == "iphone") {
+                if (typing) Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+                    Text("Type or swipe below. It goes straight to the $mac.", color = Color.White.copy(alpha = 0.6f), fontSize = 13.sp)
+                } else PhoneKeyboardButton(Modifier.weight(1f))
+            } else Keys(Modifier.fillMaxWidth().weight(1f))
+            "trackpad" -> {
+                Trackpad(Modifier.fillMaxWidth().weight(1f))
+                Row(Modifier.fillMaxWidth().height(44.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ClickButton("Click", "left", Modifier.weight(1f)); ClickButton("Right-click", "right", Modifier.weight(1f))
+                }
+            }
+            else -> if (keyboard == "iphone") {
+                // the phone keyboard slides up from the bottom: the trackpad gets the room above it
+                Trackpad(Modifier.fillMaxWidth().weight(1f))
+                if (!typing) PhoneKeyboardButton(Modifier.height(44.dp))
+            } else BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
+                val kh = maxHeight * 0.62f
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Keys(Modifier.fillMaxWidth().height(kh))
+                    Trackpad(Modifier.padding(horizontal = maxWidth * 0.18f).fillMaxWidth().weight(1f))    // centered, like a MacBook's
+                }
+            }
+        }
+        SwipeTyper(typing, { typing = it }, { send(it) }, armed, mac)
+    }
+
+    @Composable
+    fun BarButton(icon: ImageVector, label: String, spoken: String = label, action: () -> Unit) = Column(
+        Modifier.sizeIn(minWidth = 54.dp, minHeight = 46.dp).clickable(onClick = action).semantics { contentDescription = spoken },
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
+    ) {
+        Icon(icon, null, Modifier.size(20.dp), tint = Color.White)
+        Text(label, color = Color.White, fontSize = 11.sp, maxLines = 1)
+    }
+
+    @Composable
+    fun BarActions() = Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        BarButton(if (barKeys) Icons.Filled.KeyboardHide else if (keyboard == "iphone") Icons.Filled.TextFields else Icons.Filled.Keyboard,
+            if (barKeys) "Hide keys" else "Keys",
+            if (barKeys) "Hide keyboard" else if (keyboard == "iphone") "Show phone keyboard" else "Show $mac keyboard") {
+            barKeys = !barKeys
+            typing = barKeys && keyboard == "iphone"
+        }
+        BarButton(Icons.Filled.TouchApp, "Click") { send(listOf(Ev.click("left", takeMods()))) }
+        BarButton(Icons.Filled.MoreHoriz, "Right", "Right-click") { send(listOf(Ev.click("right", takeMods()))) }
+        BarButton(if (appsOK) Icons.Outlined.Layers else Icons.Filled.Apps, "Apps") { if (appsOK) showSwitcher = true else showApps = true }
+        BarButton(Icons.Filled.ContentPaste, "Paste") { pastePhone() }
+        BarButton(Icons.Filled.KeyboardArrowDown, "Hide", "Hide controls") { chrome = false }
+    }
+
+    /** Full screen: a slim dock that hides away. */
+    @Composable
+    fun FloatingBar(modifier: Modifier) = Column(
+        modifier.widthIn(max = 680.dp).background(Color(0xE61C1C1E), RoundedCornerShape(24.dp)).padding(10.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp), horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        if (barKeys && keyboard == "mac") Keys(Modifier.widthIn(max = 620.dp).fillMaxWidth().height(if (regular) 250.dp else 210.dp))
+        BoxWithConstraints {
+            if (maxWidth > 640.dp) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) { Switches(true); BarActions() }
+            else Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.horizontalScroll(rememberScrollState())) { Switches(maxWidth > 360.dp) }
+                Row(Modifier.horizontalScroll(rememberScrollState())) { BarActions() }
+            }
+        }
+        SwipeTyper(typing, { typing = it }, { send(it) }, armed, mac)
+    }
+
+    /** App mode's home bar: swipe up for the open apps, sideways to swap between them, tap for the controls. */
+    @Composable
+    fun AppEdgeBar(modifier: Modifier) {
+        var drag by remember { mutableStateOf(Offset.Zero) }
+        Box(
+            modifier.fillMaxWidth().height(38.dp).systemGestureExclusion()
+                .pointerInput(Unit) {
+                    detectDragGestures(onDragStart = { drag = Offset.Zero }, onDragEnd = {
+                        val dx = drag.x / density.density; val dy = drag.y / density.density
+                        if (dy < -24 && abs(dy) > abs(dx)) showSwitcher = true
+                        else if (abs(dx) > 40) swapApp(if (dx > 0) 1 else -1)
+                    }) { c, d -> c.consume(); drag += d }
+                }
+                .pointerInput(Unit) { detectTapGestures { chrome = true } }
+                .semantics { contentDescription = "App bar. Swipe up for open apps, sideways to swap apps, tap for controls" },
+            contentAlignment = Alignment.Center,
+        ) {
+            Box(Modifier.width(134.dp).height(5.dp).background(Color.White.copy(alpha = 0.6f), CircleShape))
+        }
+    }
+
+    @Composable
+    fun TopBar() = Row(
+        Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 12.dp).padding(top = if (fullScreen) 14.dp else 6.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        RoundButton(Icons.Filled.Close, "Close remote") { exit() }
+        // more than one computer connected: flip the screen between them
+        ComputerStrip(Modifier.weight(1f))
+        if (appsOK) RoundButton(if (appID == null) Icons.Outlined.Layers else Icons.Filled.Layers, "Open apps") { showSwitcher = true }
+        if (!regular && !compactHeight && appID == null) {
+            RoundButton(if (compactFull) Icons.Filled.FullscreenExit else Icons.Filled.Fullscreen, if (compactFull) "Keyboard and trackpad" else "Full screen") {
+                compactFull = !compactFull; chrome = true
+            }
+        }
+        Box {
+            RoundButton(Icons.Filled.Tune, "Remote options") { showMenu = true }
+            DropdownMenu(showMenu, { showMenu = false }) {
+                if (displays.size > 1) {
+                    for (d in displays) DropdownMenuItem(text = { Text(d.name) }, leadingIcon = { if ((display ?: 0) == d.id) Icon(Icons.Filled.Check, null) else Icon(Icons.Filled.DesktopWindows, null) },
+                        onClick = { showMenu = false; switchDisplay(d.id) })
+                    HorizontalDivider()
+                }
+                if (appID != null) DropdownMenuItem(text = { Text("All screen") }, leadingIcon = { Icon(Icons.Filled.FilterNone, null) }, onClick = { showMenu = false; leaveApp() })
+                if (appsOK) DropdownMenuItem(text = { Text("Fit app to phone") }, leadingIcon = { Icon(Icons.Filled.PhoneAndroid, null) },
+                    trailingIcon = { if (appFit) Icon(Icons.Filled.Check, null) }, onClick = { appFit = !appFit })
+                DropdownMenuItem(text = { Text("Reset Zoom") }, leadingIcon = { Icon(Icons.Filled.ZoomOutMap, null) }, onClick = { showMenu = false; zoom = 1.0; pan = Pt(0.0, 0.0) })
+                DropdownMenuItem(text = { Text("Screenshot to phone") }, leadingIcon = { Icon(Icons.Filled.CameraAlt, null) }, onClick = { showMenu = false; screenshot() })
+                DropdownMenuItem(text = { Text("Copy from $mac to phone automatically") }, leadingIcon = { Icon(Icons.Filled.ContentPaste, null) },
+                    trailingIcon = { if (clipAuto) Icon(Icons.Filled.Check, null) }, onClick = { clipAuto = !clipAuto })
+            }
+        }
+    }
+
+    BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black)) {
+        val vs = Sz(maxWidth.value.toDouble(), maxHeight.value.toDouble())
+        SideEffect { if (vs != viewSize) viewSize = vs }
+        if (fullScreen) {
+            // the whole display is the computer. Controls float and fade away.
+            Box(Modifier.fillMaxSize()) {
+                Screen(Modifier.fillMaxSize())
+                Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth(), contentAlignment = Alignment.BottomCenter) {
+                    AnimatedVisibility(chrome, enter = slideInVertically { it } + fadeIn(), exit = slideOutVertically { it } + fadeOut()) {
+                        Box(Modifier.fillMaxWidth().navigationBarsPadding().imePadding().padding(horizontal = 8.dp).padding(bottom = 12.dp), contentAlignment = Alignment.BottomCenter) { FloatingBar(Modifier) }
+                    }
+                    if (!chrome) {
+                        if (appID != null) AppEdgeBar(Modifier.padding(bottom = 4.dp))
+                        else Box(Modifier.sizeIn(minHeight = 44.dp).clickable { chrome = true }.padding(horizontal = 14.dp).semantics { contentDescription = "Show controls" },
+                            contentAlignment = Alignment.Center) {
+                            Box(Modifier.width(64.dp).height(6.dp).background(Color.White.copy(alpha = 0.35f), CircleShape))
+                        }
+                    }
+                }
+            }
+        } else {
+            // a phone held upright: screen up top, controls below
+            Column(Modifier.fillMaxSize()) {
+                Screen(Modifier.fillMaxWidth().height(maxWidth * 0.66f).statusBarsPadding())
+                Deck(Modifier.fillMaxWidth().weight(1f))
+            }
+        }
+        // the top bar; hidden in full screen without controls, it mustn't eat taps meant for the computer
+        if (chrome || !fullScreen) Box(Modifier.align(Alignment.TopCenter)) { TopBar() }
+        // the flash note
+        RemoteFrames.note?.let { n ->
+            Text(n, Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 56.dp)
+                .background(Color(0xCC2C2C2E), RoundedCornerShape(50)).padding(horizontal = 14.dp, vertical = 8.dp),
+                color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+        }
+        Status(Modifier.align(Alignment.Center), error, starting && RemoteFrames.image == null && !RemoteFrames.video, noInput,
+            appName?.let { "Bringing up $it…" } ?: "Connecting to $macName's screen…", mac, { restart() }, exit)
+        // a hardware keyboard types into the computer whichever keyboard is picked
+        if (hardwareKeys) KeyCapture(!typing && !showApps, { send(it) }, armed)
+    }
+
+    if (showApps) AppSwitcher(macName, mac) { showApps = false }
+    if (showSwitcher) WindowSwitcher(appID, macName, mac, pick = { pickApp(it) }, launch = {
+        showSwitcher = false
+        scope.launch { delay(450); showApps = true }
+    }, dismiss = { showSwitcher = false })
+}
+
+/** Scroll frames for every input surface: on while any of them is scrolling or gliding. */
+private val inputFrames = mutableStateOf(false)
+private var framesWanted = 0
+
+@Composable
+private fun rememberInput(dp: Double): InputHandler {
+    var mine by remember { mutableStateOf(false) }
+    val h = remember(dp) {
+        InputHandler(dp) { want ->
+            if (want != mine) { mine = want; framesWanted += if (want) 1 else -1; inputFrames.value = framesWanted > 0 }
+        }
+    }
+    DisposableEffect(h) { onDispose { if (mine) { mine = false; framesWanted -= 1; inputFrames.value = framesWanted > 0 } } }
+    return h
+}
+
+@Composable
+private fun RoundButton(icon: ImageVector, label: String, action: () -> Unit) = Box(
+    Modifier.size(44.dp).background(Color(0x993A3A3C), CircleShape).clickable(onClick = action).semantics { contentDescription = label },
+    contentAlignment = Alignment.Center,
+) { Icon(icon, null, tint = Color.White) }
+
+@Composable
+private fun IconBox(icon: ImageVector, label: String, action: () -> Unit) = Box(
+    Modifier.size(44.dp).clickable(onClick = action).semantics { contentDescription = label }, contentAlignment = Alignment.Center,
+) { Icon(icon, null, Modifier.size(18.dp), tint = Color.White) }
+
+@Composable
+private fun Status(modifier: Modifier, error: String?, waiting: Boolean, noInput: Boolean, waitingText: String, mac: String, retry: () -> Unit, close: () -> Unit) {
+    when {
+        error != null -> Column(
+            modifier.padding(30.dp).background(Color(0xF22C2C2E), RoundedCornerShape(20.dp)).padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Icon(Icons.Filled.Warning, null, Modifier.size(36.dp), tint = Color.White)
+            Text(error, color = Color.White, textAlign = TextAlign.Center)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = retry) { Text("Try again") }
+                OutlinedButton(onClick = close) { Text("Close", color = Color.White) }
+            }
+        }
+        waiting -> Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            CircularProgressIndicator(color = Color.White)
+            Text(waitingText, color = Color.White.copy(alpha = 0.8f), fontSize = 13.sp)
+        }
+        noInput -> Box(Modifier.fillMaxSize().padding(bottom = 90.dp), contentAlignment = Alignment.BottomCenter) {
+            Text("Viewing only: allow Triage under Accessibility on the $mac to control it.", color = Color.White, fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
+                modifier = Modifier.padding(horizontal = 16.dp).background(Color(0xCC2C2C2E), RoundedCornerShape(50)).padding(10.dp))
+        }
+    }
+}
+
+/** The video picture: a TextureView whose Surface the decoder draws into. */
+@Composable
+private fun VideoView(modifier: Modifier) {
+    AndroidView(factory = { c ->
+        TextureView(c).apply {
+            isOpaque = true
+            surfaceTextureListener = object : TextureView.SurfaceTextureListener {
+                override fun onSurfaceTextureAvailable(st: SurfaceTexture, w: Int, h: Int) { RemoteFrames.decoder.setSurface(Surface(st)) }
+                override fun onSurfaceTextureSizeChanged(st: SurfaceTexture, w: Int, h: Int) {}
+                override fun onSurfaceTextureDestroyed(st: SurfaceTexture): Boolean { RemoteFrames.decoder.setSurface(null); return true }
+                override fun onSurfaceTextureUpdated(st: SurfaceTexture) {}
+            }
+        }
+    }, modifier = modifier)
 }
