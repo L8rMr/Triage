@@ -1,4 +1,4 @@
-package com.alenlvovich.triage
+package com.alenlvovich.triage.ui.components
 
 import androidx.compose.animation.core.withInfiniteAnimationFrameMillis
 import androidx.compose.foundation.Canvas

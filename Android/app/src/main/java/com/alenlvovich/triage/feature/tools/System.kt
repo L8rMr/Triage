@@ -1,0 +1,367 @@
+package com.alenlvovich.triage.feature.tools
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowDownward
+import androidx.compose.material.icons.filled.ArrowUpward
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.PowerSettingsNew
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.alenlvovich.triage.core.Core
+import com.alenlvovich.triage.core.link.args
+import com.alenlvovich.triage.core.models.Fmt
+import com.alenlvovich.triage.feature.home.HelpBar
+import com.alenlvovich.triage.core.models.Level
+import com.alenlvovich.triage.ui.theme.Triage
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.serialization.Serializable
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+
+/** A small status dot: running (green) or not. */
+@Composable
+fun Dot(on: Boolean, size: Int = 7) {
+    Box(Modifier.size(size.dp).background(if (on) Triage.palette.good else Triage.palette.secondary.copy(alpha = 0.4f), CircleShape))
+}
+
+/** A row with a long-press menu and a ⋮ for the same actions (the iPhone's swipe actions). */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun MenuRow(enabled: Boolean, menu: @Composable (close: () -> Unit) -> Unit, content: @Composable () -> Unit) {
+    val haptic = LocalHapticFeedback.current
+    var open by remember { mutableStateOf(false) }
+    Box {
+        Row(Modifier.fillMaxWidth().combinedClickable(enabled = enabled, onClick = { open = true }, onLongClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); open = true })
+            .padding(start = 16.dp, end = if (enabled) 4.dp else 16.dp, top = 10.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.weight(1f)) { content() }
+            if (enabled) IconButton(onClick = { open = true }) { Icon(Icons.Filled.MoreVert, "Actions", tint = Triage.palette.secondary) }
+        }
+        DropdownMenu(open, onDismissRequest = { open = false }) { menu { open = false } }
+    }
+}
+
+// MARK: Startup Items
+
+@Serializable data class StartupItem(
+    val id: String, val label: String = "", val program: String = "", val scope: String = "", val kind: String = "",
+    val enabled: Boolean = false, val running: Boolean = false, val canToggle: Boolean = false, val vendor: String = "",
+)
+
+@Composable
+fun StartupScreen() {
+    val s = rememberToolState()
+    val view = LocalView.current
+    val edit = canEdit()
+    val scope = rememberCoroutineScope()
+    var items by remember { mutableStateOf<List<StartupItem>>(emptyList()) }
+    var login by remember { mutableStateOf<List<String>>(emptyList()) }
+    var loaded by remember { mutableStateOf(false) }
+
+    suspend fun load() {
+        s.attempt {
+            val d = Core.repo.call("toolStartup")
+            items = d.list<StartupItem>("items").sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.vendor })
+            login = d.strings("login")
+            loaded = true
+        }
+    }
+    LaunchedEffect(Unit) { load() }
+
+    HelpBar("Startup Items", "What opens at login and what runs in the background. Your own items can be switched off; system ones are shown so you know.")
+    ToolChrome(s) {
+        ToolList(onRefresh = { load() }) {
+            section("Opens at login", footer = "Long-press one to stop it opening when you log in.", key = "login") {
+                if (login.isEmpty()) Quiet(if (loaded) "None" else "Loading…")
+                login.forEachIndexed { i, n ->
+                    MenuRow(edit, menu = { close ->
+                        DropdownMenuItem(text = { Text("Remove", color = Triage.palette.warn) }, onClick = {
+                            close()
+                            scope.launch { s.attempt { Core.repo.call("loginItemRemove", args("name" to n)); login = login - n; s.flash(view, "Removed") } }
+                        })
+                    }) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Icon(Icons.Filled.PowerSettingsNew, null, tint = Triage.palette.accent); Text(n, color = Triage.palette.text)
+                        }
+                    }
+                    if (i != login.lastIndex) RowDivider()
+                }
+            }
+            for (sc in listOf("You", "All users", "System")) {
+                val list = items.filter { it.scope == sc }
+                if (list.isEmpty()) continue
+                section(if (sc == "You") "Your background items" else if (sc == "All users") "For everyone" else "System services",
+                    footer = if (sc != "You") "These need an admin to change. Shown so you know what's running." else null, key = "sc:$sc") {
+                    list.forEachIndexed { i, si ->
+                        Row(RowPad, verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    Dot(si.running)
+                                    Text(si.vendor, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = Triage.palette.text)
+                                }
+                                Text(si.label, style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace), color = Triage.palette.secondary,
+                                    maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
+                            if (si.canToggle && edit) Switch(si.enabled, onCheckedChange = { on ->
+                                scope.launch {
+                                    s.attempt {
+                                        Core.repo.call("startupSet", args("id" to si.id, "on" to on))
+                                        delay(600); load()
+                                        s.flash(view, if (on) "Turned on" else "Turned off")
+                                    }
+                                }
+                            })
+                            else Text(if (si.enabled) "On" else "Off", style = MaterialTheme.typography.bodySmall, color = Triage.palette.secondary)
+                        }
+                        if (i != list.lastIndex) RowDivider()
+                    }
+                }
+            }
+        }
+    }
+}
+
+// MARK: Network by App
+
+@Serializable data class NetApp(val name: String, val down: Double = 0.0, val up: Double = 0.0, val received: Double = 0.0, val sent: Double = 0.0)
+
+/** "0", or "1.2 MB/s". */
+fun rate(bps: Double) = if (bps < 1) "0" else Fmt.bytes(bps) + "/s"
+
+@Composable
+fun NetworkScreen() {
+    val s = rememberToolState()
+    val w = words()
+    val p = Triage.palette
+    var apps by remember { mutableStateOf<List<NetApp>>(emptyList()) }
+    var available by remember { mutableStateOf(true) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            runCatching { Core.repo.call("toolNetwork") }.getOrNull()?.let { d -> available = d.bool("available") ?: true; apps = d.list("apps") }
+            delay(2000)
+        }
+    }
+    HelpBar("Network by App", "Which apps are uploading (amber) and downloading (green) right now, updated every 2 seconds.")
+    ToolChrome(s) {
+        ToolList {
+            if (!available) item(key = "na") { Quiet("This ${w.mac} doesn't have nettop, so per-app traffic isn't available.") }
+            val peak = maxOf(apps.maxOfOrNull { it.down + it.up } ?: 1.0, 1.0)
+            rows(apps, key = { it.name }, headerKey = "apps") { a ->
+                Column(RowPad, verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(a.name, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = p.text, maxLines = 1)
+                        Icon(Icons.Filled.ArrowDownward, "down", Modifier.size(12.dp), tint = p.accent)
+                        Text(rate(a.down), style = MaterialTheme.typography.bodySmall, color = p.accent)
+                        Icon(Icons.Filled.ArrowUpward, "up", Modifier.size(12.dp), tint = p.heat)
+                        Text(rate(a.up), style = MaterialTheme.typography.bodySmall, color = p.heat)
+                    }
+                    SizeBar((a.down + a.up) / peak)
+                    Text("${Fmt.bytes(a.received)} in · ${Fmt.bytes(a.sent)} out since it started", style = MaterialTheme.typography.labelSmall, color = p.secondary)
+                }
+            }
+        }
+    }
+}
+
+// MARK: Dev Servers & Ports
+
+@Serializable data class Listener(val pid: Int, val command: String = "", val app: String = "", val host: String = "", val port: Int = 0, val local: Boolean = true) {
+    val id get() = "$pid:$host:$port"
+}
+@Serializable data class Container(val id: String, val name: String = "", val image: String = "", val status: String = "", val ports: String = "", val running: Boolean = false)
+
+@Composable
+fun PortsScreen() {
+    val s = rememberToolState()
+    val view = LocalView.current
+    val w = words(); val edit = canEdit()
+    val p = Triage.palette
+    val scope = rememberCoroutineScope()
+    var listeners by remember { mutableStateOf<List<Listener>>(emptyList()) }
+    var containers by remember { mutableStateOf<List<Container>>(emptyList()) }
+    var docker by remember { mutableStateOf(false) }
+    var stopping by remember { mutableStateOf<Listener?>(null) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            runCatching { Core.repo.call("toolPorts") }.getOrNull()?.let { d -> listeners = d.list("listeners"); containers = d.list("containers"); docker = d.bool("docker") ?: false }
+            delay(3000)
+        }
+    }
+    fun dock(c: Container, verb: String) = scope.launch {
+        s.attempt { Core.repo.call("docker", args("id" to c.id, "verb" to verb)); s.flash(view, "${verb.replaceFirstChar { it.uppercase() }}: ${c.name}") }
+    }
+
+    HelpBar("Servers & Ports", "Things listening for connections on the ${w.mac} (dev servers, databases) and Docker containers. Long-press to stop one.")
+    ToolChrome(s) {
+        ToolList {
+            val sorted = listeners.sortedBy { it.port }
+            if (sorted.isEmpty()) section("Listening", footer = "Long-press to stop a server.", key = "empty") { Quiet("Nothing is listening.") }
+            else rows(sorted, key = { it.id }, header = "Listening", footer = "Long-press to stop a server.", headerKey = "listening") { l ->
+                MenuRow(edit, menu = { close -> DropdownMenuItem(text = { Text("Stop", color = p.warn) }, onClick = { close(); stopping = l }) }) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(":${l.port}", Modifier.widthIn(min = 64.dp), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = p.text)
+                        Column {
+                            Text(l.app, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = p.text)
+                            Text(if (l.local) "This ${w.mac} only" else "Open to the network (${l.host})", style = MaterialTheme.typography.bodySmall,
+                                color = if (l.local) p.secondary else p.heat)
+                        }
+                    }
+                }
+            }
+            if (docker) section("Docker", key = "docker") {
+                if (containers.isEmpty()) Quiet("No containers.")
+                containers.forEachIndexed { i, c ->
+                    MenuRow(edit, menu = { close ->
+                        if (c.running) {
+                            DropdownMenuItem(text = { Text("Restart") }, onClick = { close(); dock(c, "restart") })
+                            DropdownMenuItem(text = { Text("Stop", color = p.warn) }, onClick = { close(); dock(c, "stop") })
+                        } else DropdownMenuItem(text = { Text("Start") }, onClick = { close(); dock(c, "start") })
+                    }) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Dot(c.running, 8)
+                            Column {
+                                Text(c.name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = p.text)
+                                Text(c.image + if (c.ports.isEmpty()) "" else " · " + c.ports, style = MaterialTheme.typography.bodySmall, color = p.secondary,
+                                    maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
+                        }
+                    }
+                    if (i != containers.lastIndex) RowDivider()
+                }
+            }
+        }
+    }
+    stopping?.let { l ->
+        Confirm("Stop ${l.app} on port ${l.port}?", "Unsaved work in that app may be lost.", "Stop", onDismiss = { stopping = null }) {
+            scope.launch { s.attempt { Core.repo.call("portKill", args("pid" to l.pid)); s.flash(view, "Stopped ${l.app}") } }
+        }
+    }
+}
+
+// MARK: Health History
+
+@Serializable data class Sample(val t: Double, val bpm: Double = 0.0, val cpu: Double = 0.0, val mem: Double = 0.0, val health: Double = 0.0, val top: String? = null)
+
+object History {
+    fun peak(s: List<Sample>) = s.maxByOrNull { it.bpm }
+    fun avg(s: List<Sample>) = if (s.isEmpty()) 0.0 else s.sumOf { it.bpm } / s.size
+    /** Share of samples under 100 bpm. */
+    fun calm(s: List<Sample>) = if (s.isEmpty()) 0.0 else s.count { it.bpm < 100 }.toDouble() / s.size
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun HistoryScreen() {
+    val s = rememberToolState()
+    val w = words()
+    val p = Triage.palette
+    var hours by remember { mutableStateOf(24.0) }
+    var samples by remember { mutableStateOf<List<Sample>>(emptyList()) }
+    LaunchedEffect(hours) { s.attempt { samples = Core.repo.call("toolHistory", args("hours" to hours)).list("samples") } }
+    val peak = History.peak(samples)
+    val fmt = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
+
+    HelpBar("Health History", "Your ${w.mac}'s heart rate (how hard it's working) over days, with the busiest moment and what caused it.")
+    ToolChrome(s) {
+        ToolList {
+            item(key = "range") {
+                val opts = listOf(24.0 to "Day", 72.0 to "3 days", 168.0 to "Week", 336.0 to "2 weeks")
+                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(bottom = 14.dp)) {
+                    opts.forEachIndexed { i, (h, t) -> SegmentedButton(hours == h, { hours = h }, SegmentedButtonDefaults.itemShape(i, opts.size)) { Text(t, maxLines = 1) } }
+                }
+            }
+            section("Heart rate", key = "hr") {
+                val good = p.good; val heat = p.heat; val warn = p.warn; val label = p.secondary; val text = p.text
+                Canvas(Modifier.fillMaxWidth().height(200.dp).padding(12.dp)) {
+                    if (samples.size < 2) return@Canvas
+                    val t0 = samples.first().t; val t1 = samples.last().t
+                    val hi = maxOf(120.0, (peak?.bpm ?: 0.0) + 10); val lo = 40.0
+                    fun x(t: Double) = ((t - t0) / maxOf(t1 - t0, 1.0) * size.width).toFloat()
+                    fun y(b: Double) = (size.height - (b.coerceIn(lo, hi) - lo) / (hi - lo) * size.height).toFloat()
+                    // each stretch colored by its level, like the iPhone's per-point color
+                    for (i in 1 until samples.size) {
+                        val a = samples[i - 1]; val b = samples[i]
+                        val c = when (Level.ofBpm(b.bpm)) { Level.Normal -> good; Level.Elevated -> heat; Level.Critical -> warn }
+                        drawLine(c, Offset(x(a.t), y(a.bpm)), Offset(x(b.t), y(b.bpm)), 2.dp.toPx(), StrokeCap.Round)
+                    }
+                    peak?.let { pk ->
+                        drawCircle(text, 3.5.dp.toPx(), Offset(x(pk.t), y(pk.bpm)))
+                        val paint = android.graphics.Paint().apply { isAntiAlias = true; textSize = 11.sp.toPx(); color = text.toArgb(); isFakeBoldText = true; textAlign = android.graphics.Paint.Align.CENTER }
+                        drawContext.canvas.nativeCanvas.drawText("${pk.bpm.toInt()}", x(pk.t).coerceIn(12f, size.width - 12f), (y(pk.bpm) - 8.dp.toPx()).coerceAtLeast(10f), paint)
+                    }
+                    val lp = android.graphics.Paint().apply { isAntiAlias = true; textSize = 10.sp.toPx(); color = label.toArgb() }
+                    drawContext.canvas.nativeCanvas.drawText("bpm", 0f, 10.sp.toPx(), lp)
+                }
+            }
+            section("Report card", key = "report") {
+                Row(RowPad) { Text("Average", Modifier.weight(1f), color = p.text); Text("${History.avg(samples).toInt()} bpm", color = p.secondary) }
+                Labeled("Calm (under 100 bpm)", Fmt.pct(History.calm(samples) * 100))
+                peak?.let { pk ->
+                    Labeled("Busiest moment", "${pk.bpm.toInt()} bpm, " + Instant.ofEpochSecond(pk.t.toLong()).atZone(ZoneId.systemDefault()).format(fmt))
+                    pk.top?.takeIf { it.isNotEmpty() }?.let { Labeled("Working hardest then", it) }
+                }
+            }
+            section("CPU and memory", footer = "Green is CPU, amber is memory, as a percentage.", key = "cpu") {
+                val cpuC = p.accent; val memC = p.heat
+                Canvas(Modifier.fillMaxWidth().height(160.dp).padding(12.dp)) {
+                    if (samples.size < 2) return@Canvas
+                    val t0 = samples.first().t; val t1 = samples.last().t
+                    fun x(t: Double) = ((t - t0) / maxOf(t1 - t0, 1.0) * size.width).toFloat()
+                    fun y(v: Double) = (size.height - v.coerceIn(0.0, 100.0) / 100 * size.height).toFloat()
+                    for ((c, f) in listOf(cpuC to { q: Sample -> q.cpu }, memC to { q: Sample -> q.mem })) {
+                        val path = Path().apply { samples.forEachIndexed { i, q -> if (i == 0) moveTo(x(q.t), y(f(q))) else lineTo(x(q.t), y(f(q))) } }
+                        drawPath(path, c, style = Stroke(2.dp.toPx(), cap = StrokeCap.Round))
+                    }
+                }
+            }
+        }
+    }
+}

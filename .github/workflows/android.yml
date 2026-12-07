@@ -1,7 +1,9 @@
 name: Android app
 on:
   push:
-    branches: [main]
+    branches: [main, 'android/**']
+    paths: ['Android/**', '.github/workflows/android.yml']
+  pull_request:
     paths: ['Android/**', '.github/workflows/android.yml']
   workflow_dispatch:
 permissions:
@@ -37,6 +39,17 @@ jobs:
         run: |
           if [ "$RELEASE_KEY" = yes ]; then gradle -p Android assembleRelease --no-daemon --stacktrace
           else gradle -p Android assembleDebug --no-daemon --stacktrace; fi
+      - name: Unit tests and lint
+        run: gradle -p Android testDebugUnitTest lintDebug --no-daemon --stacktrace
+      - name: Test and lint reports
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-reports
+          path: |
+            Android/app/build/reports/
+            Android/app/build/intermediates/lint_intermediate_text_report/
+            Android/app/build/test-results/
       - name: Keep it with the run
         uses: actions/upload-artifact@v4
         with:

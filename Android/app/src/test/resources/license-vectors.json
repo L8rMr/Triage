@@ -1,0 +1,14 @@
+{
+  "note": "From Windows/Triage.Smoke/Program.cs (LicenseVectors): minted by Tools/license/worker/src/license.js with throwaway key pairs whose private halves were discarded.",
+  "family": {
+    "publicKey": "ZShWQu+93VVuTRuappLnIYEB9uhFU5pzfJO3mvr+d54=",
+    "key": "TRIAGE-AEBAUBIC-4QCFDL3U-QLWPJCDW-EAMVGOEL-57ERW4YJ-RTWUFC2M-GZXCWRMF-WXSABYWP-IV4I6FXF-V4YU2CID-NKTMO72C-ZCX4DBMG-LJQ5RBFZ-BTDTK2TV-TEZG52D7-6IPOUHQA",
+    "plan": "family", "computers": 10, "people": 5, "id": "af7482ecf4887620", "issued": "2026-01-10", "updatesUntil": "2027-01-10"
+  },
+  "lifetime": {
+    "publicKey": "myZ2hXjWcxwmYdHaEWzEg/nlD+KjhcmLRceM+jRFYDI=",
+    "key": "TRIAGE-AECQGAIE-F3777SLR-JIA5OWIA-FIOYLNCK-74N437FO-JU7FMHV2-254ZJI5C-FUOBOMUZ-GFCW53O5-S5332U7D-232BDIXR-35LFDTPR-UBZNTQCT-AP4L2HKG-JTVBQPGS-3XOVJ5QM",
+    "plan": "lifetime", "computers": 3, "people": 1, "founder": 42
+  },
+  "shippedPublicKey": "jdz3zwb+GNU3/QZyyLTmIVxKplgqu/tNq+F7UjQXWD8="
+}

@@ -1,8 +1,18 @@
+import java.time.LocalDate
+import java.time.ZoneOffset
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
+    id("org.jetbrains.kotlin.plugin.serialization")
 }
+
+// One version for every Triage app: the iPhone's MARKETING_VERSION (iOS/project.yml) is the shared source.
+val sharedVersion: String = rootDir.parentFile.resolve("iOS/project.yml").takeIf { it.exists() }?.readText()
+    ?.let { Regex("MARKETING_VERSION:\\s*\"?([0-9.]+)").find(it)?.groupValues?.get(1) } ?: "1.0"
+val buildDay: String = LocalDate.now(ZoneOffset.UTC).toString()
+val buildTime: Long = System.currentTimeMillis() / 1000
 
 val releaseKeystore = System.getenv("ANDROID_KEYSTORE_PATH")?.takeIf { it.isNotBlank() && file(it).exists() }
 
@@ -12,11 +22,16 @@ android {
 
     defaultConfig {
         applicationId = "com.alenlvovich.triage"
-        minSdk = 28
+        minSdk = 29
         targetSdk = 35
         // CI stamps these: the run number as the version code, the commit as the name
         versionCode = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
-        versionName = "1.0 · " + (System.getenv("GITHUB_SHA")?.take(7) ?: "local")
+        versionName = "$sharedVersion · " + (System.getenv("GITHUB_SHA")?.take(7) ?: "local")
+        // License keys cover builds made before their updates-until date (same rule as the Mac and PC)
+        buildConfigField("String", "BUILD_DATE", "\"$buildDay\"")
+        // Sideloaded builds look for a newer APK on GitHub; a Play build (TRIAGE_PLAY_BUILD=1) leaves updates to Play
+        buildConfigField("long", "BUILD_TIME", "${buildTime}L")
+        buildConfigField("boolean", "UPDATE_CHECK", if (System.getenv("TRIAGE_PLAY_BUILD") == "1") "false" else "true")
     }
 
     // Release builds are signed only with the private key from repo secrets (ANDROID_KEYSTORE_PATH and friends).
@@ -43,7 +58,17 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = "17" }
-    buildFeatures { compose = true }
+    buildFeatures { compose = true; buildConfig = true }
+    packaging {
+        resources { excludes += setOf("META-INF/versions/9/OSGI-INF/MANIFEST.MF", "META-INF/{AL2.0,LGPL2.1}", "META-INF/DEPENDENCIES") }
+    }
+    lint {
+        abortOnError = true
+        checkReleaseBuilds = false
+        // version nags need the network and say nothing about this app
+        disable += setOf("GradleDependency", "NewerVersionAvailable", "AndroidGradlePluginVersion", "ObsoleteLintCustomCheck")
+    }
+    testOptions { unitTests.isReturnDefaultValues = true }
 }
 
 // A release build with no release key stops here, so a debug-signed APK never goes out as a release.
@@ -60,9 +85,34 @@ dependencies {
     implementation("androidx.core:core-ktx:1.13.1")
     implementation("androidx.activity:activity-compose:1.9.3")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
+    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.7")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")
+    implementation("androidx.lifecycle:lifecycle-process:2.8.7")
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-extended")
+    implementation("androidx.navigation:navigation-compose:2.8.4")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.7.3")
+    // the link: WebSocket (plain or TLS) to the computer
+    implementation("com.squareup.okhttp3:okhttp:4.12.0")
+    // the same primitives as CryptoKit / the PC's BouncyCastle: P-256 ECDH, HKDF-SHA256, ChaChaPoly, HMAC, Ed25519
+    implementation("org.bouncycastle:bcprov-jdk18on:1.79")
+    // pairing secrets and the license key, sealed by a key in the Android Keystore
+    implementation("androidx.security:security-crypto:1.1.0-alpha06")
+    // scanning the pairing QR
+    val camerax = "1.4.0"
+    implementation("androidx.camera:camera-camera2:$camerax")
+    implementation("androidx.camera:camera-lifecycle:$camerax")
+    implementation("androidx.camera:camera-view:$camerax")
+    implementation("com.google.mlkit:barcode-scanning:17.3.0")
+    // Files: the PDF editor reads words and writes marks, pages and forms (Android's PdfRenderer only draws)
+    // (its own Bouncy Castle is left out: the app's newer one above has the same classes)
+    implementation("com.tom-roush:pdfbox-android:2.0.27.0") { exclude(group = "org.bouncycastle") }
+    // alerts and widget readings while the app is closed, and the home-screen widgets
+    implementation("androidx.work:work-runtime-ktx:2.9.1")
+    implementation("androidx.glance:glance-appwidget:1.1.1")
+
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.9.0")
 }

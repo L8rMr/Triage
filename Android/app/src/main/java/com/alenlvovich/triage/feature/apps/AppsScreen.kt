@@ -1,0 +1,175 @@
+package com.alenlvovich.triage.feature.apps
+
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Bolt
+import androidx.compose.material.icons.filled.Cancel
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.navigation.NavHostController
+import com.alenlvovich.triage.core.Core
+import com.alenlvovich.triage.core.link.args
+import com.alenlvovich.triage.core.models.AppInfo
+import com.alenlvovich.triage.core.models.Fmt
+import com.alenlvovich.triage.feature.tools.Confirm
+import com.alenlvovich.triage.feature.tools.ToolChrome
+import com.alenlvovich.triage.feature.tools.ToolList
+import com.alenlvovich.triage.feature.tools.canEdit
+import com.alenlvovich.triage.feature.tools.macName
+import com.alenlvovich.triage.feature.tools.rememberToolState
+import com.alenlvovich.triage.feature.tools.rows
+import com.alenlvovich.triage.feature.tools.words
+import com.alenlvovich.triage.ui.components.vitalColor
+import com.alenlvovich.triage.ui.nav.TitleBar
+import com.alenlvovich.triage.ui.theme.Triage
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+/** How the app list orders itself (AppsScreen.swift). Rows keep their place while you look; re-ranked on pull or sort. */
+object AppOrder {
+    fun ranked(a: List<AppInfo>, sort: String): List<AppInfo> =
+        if (sort == "cpu") a.sortedByDescending { it.cpu } else a.sortedByDescending { it.memory }
+
+    /** Update numbers in place, drop apps that quit, add new ones at the bottom (ranked among themselves). */
+    fun merge(old: List<AppInfo>, fresh: List<AppInfo>, sort: String, rerank: Boolean = false): List<AppInfo> {
+        if (old.isEmpty() || rerank) return ranked(fresh, sort)
+        val byId = LinkedHashMap<String, AppInfo>().apply { for (f in fresh) putIfAbsent(f.id, f) }
+        val next = old.mapNotNull { byId[it.id] }
+        val known = next.map { it.id }.toSet()
+        return next + ranked(fresh.filter { it.id !in known }.distinctBy { it.id }, sort)
+    }
+
+    fun subtitle(a: AppInfo, os: String): String {
+        if (a.system == true) return "$os itself"
+        val n = a.processes ?: 1
+        return "$n process" + if (n == 1) "" else "es"
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun AppsScreen(nav: NavHostController) {
+    val s = rememberToolState()
+    val view = LocalView.current
+    val w = words()
+    val name = macName()
+    val edit = canEdit()
+    val scope = rememberCoroutineScope()
+    val link by Core.repo.link.collectAsState()
+    var apps by remember { mutableStateOf<List<AppInfo>>(emptyList()) }
+    var sort by remember { mutableStateOf("cpu") }
+    var confirm by remember { mutableStateOf<Pair<AppInfo, Boolean>?>(null) }
+
+    TitleBar("Apps")
+
+    suspend fun load(rerank: Boolean = false) {
+        val fresh = runCatching { Core.repo.fetch<List<AppInfo>>("apps", field = "apps") }.getOrNull() ?: return
+        apps = AppOrder.merge(apps, fresh, sort, rerank)
+    }
+
+    // live while this screen is up
+    LaunchedEffect(link) { apps = emptyList(); while (true) { load(); delay(3000) } }
+
+    fun quit(a: AppInfo, force: Boolean) = scope.launch {
+        s.attempt {
+            Core.repo.call("quitApp", args("id" to a.id, "force" to force))
+            launch { load() }
+            s.flash(view, "${if (force) "Force quit" else "Quit"} ${a.name}")
+        }
+    }
+
+    ToolChrome(s) {
+        ToolList(onRefresh = { load(rerank = true) }) {
+            item(key = "sort") {
+                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(bottom = 14.dp)) {
+                    listOf("cpu" to "Processor", "mem" to "Memory").forEachIndexed { i, (k, label) ->
+                        SegmentedButton(selected = sort == k, onClick = { sort = k; apps = AppOrder.ranked(apps, k) },
+                            shape = SegmentedButtonDefaults.itemShape(i, 2)) { Text(label) }
+                    }
+                }
+            }
+            rows(apps, key = { it.id }, headerKey = "apps",
+                footer = if (!edit) "View only. Turn on Full control in Triage › Settings › iPhone on your ${w.mac} to quit apps from here." else null) { a ->
+                AppRow(a, w.os, edit && a.system != true, onQuit = { confirm = a to false }, onForce = { confirm = a to true })
+            }
+        }
+    }
+
+    confirm?.let { (a, force) ->
+        Confirm(
+            title = "${if (force) "Force quit" else "Quit"} ${a.name} on $name?",
+            message = if (force) "Unsaved work in ${a.name} will be lost." else null,
+            action = if (force) "Force Quit" else "Quit",
+            onDismiss = { confirm = null },
+        ) { quit(a, force) }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun AppRow(a: AppInfo, os: String, actions: Boolean, onQuit: () -> Unit, onForce: () -> Unit) {
+    val p = Triage.palette
+    val haptic = LocalHapticFeedback.current
+    var menu by remember { mutableStateOf(false) }
+    val c = vitalColor(minOf(a.cpu / 100, 1.0))
+    Box {
+        Row(
+            Modifier.fillMaxWidth()
+                .combinedClickable(enabled = actions, onClick = { menu = true }, onLongClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); menu = true })
+                .padding(start = 16.dp, end = if (actions) 4.dp else 16.dp, top = 10.dp, bottom = 10.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Box(Modifier.size(36.dp).background(c.copy(alpha = 0.18f), RoundedCornerShape(9.dp)), contentAlignment = Alignment.Center) {
+                Text(a.name.take(1).uppercase(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = c)
+            }
+            Column(Modifier.weight(1f)) {
+                Text(a.name, style = MaterialTheme.typography.bodyLarge, color = p.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(AppOrder.subtitle(a, os), style = MaterialTheme.typography.bodySmall, color = p.secondary)
+            }
+            Column(horizontalAlignment = Alignment.End) {
+                Text(Fmt.pct(a.cpu), style = MaterialTheme.typography.bodyLarge, color = c)
+                Text(Fmt.bytes(a.memory), style = MaterialTheme.typography.bodySmall, color = p.secondary)
+            }
+            if (actions) IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, "Quit ${a.name}", tint = p.secondary) }
+        }
+        DropdownMenu(menu, onDismissRequest = { menu = false }) {
+            DropdownMenuItem(text = { Text("Quit ${a.name}") }, leadingIcon = { Icon(Icons.Filled.Cancel, null) }, onClick = { menu = false; onQuit() })
+            DropdownMenuItem(text = { Text("Force Quit", color = p.warn) }, leadingIcon = { Icon(Icons.Filled.Bolt, null, tint = p.warn) }, onClick = { menu = false; onForce() })
+        }
+    }
+}

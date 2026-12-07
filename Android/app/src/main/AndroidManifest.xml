@@ -6,6 +6,12 @@
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <!-- Bonjour-style discovery of Triage computers on the Wi-Fi -->
     <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
+    <!-- scanning the pairing QR on the computer's screen (optional: the six digits work without it) -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <!-- AI alerts as notifications (asked for on Android 13+) and Settings › Heart's "Feel it" -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.VIBRATE" />
 
     <application
         android:name=".TriageApp"
@@ -18,11 +24,81 @@
         <activity
             android:name=".MainActivity"
             android:exported="true"
+            android:launchMode="singleTask"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- One-tap activation from the receipt email: https://triage.alenlvovich.com/activate#TRIAGE-…
+                 TODO(site): publish https://triage.alenlvovich.com/.well-known/assetlinks.json for package
+                 com.alenlvovich.triage with the SHA-256 fingerprint of the release signing certificate
+                 (keytool -list -v -keystore <ANDROID_KEYSTORE> -alias <ANDROID_KEY_ALIAS>, "SHA256:" line), plus the
+                 Play App Signing certificate's SHA-256 from Play Console › Setup › App integrity if Play re-signs it. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="triage.alenlvovich.com" android:path="/activate" />
+            </intent-filter>
+            <!-- triage://license?key=TRIAGE-… -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="triage" android:host="license" />
+            </intent-filter>
         </activity>
+        <!-- Files: "Share to Triage" sends a file from any app to the computer (text goes to its clipboard) -->
+        <activity
+            android:name=".feature.files.ShareToTriageActivity"
+            android:exported="true"
+            android:label="Triage"
+            android:excludeFromRecents="true"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="*/*" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="*/*" />
+            </intent-filter>
+        </activity>
+        <!-- Files: hands downloaded files to the share sheet and other apps -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.files"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/files_paths" />
+        </provider>
+        <!-- A tapped AI alert: switches to that computer's screen, shows nothing itself -->
+        <activity
+            android:name=".feature.alerts.AlertOpenActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+        <!-- Starts alerts, the widget feed and the background check in every process (after TriageApp.onCreate) -->
+        <provider
+            android:name=".feature.alerts.FeatureBoot"
+            android:authorities="${applicationId}.featureboot"
+            android:exported="false" />
+        <!-- The "Computer vitals" home-screen widget (Jetpack Glance) -->
+        <receiver
+            android:name=".feature.widgets.VitalsWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/vitals_widget_info" />
+        </receiver>
     </application>
 </manifest>

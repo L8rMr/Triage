@@ -1,0 +1,74 @@
+package com.alenlvovich.triage.feature.home
+
+import com.alenlvovich.triage.core.models.Battery
+import com.alenlvovich.triage.core.models.Glance
+import com.alenlvovich.triage.core.models.Vitals
+import java.time.Instant
+import java.time.LocalDate
+import java.time.Period
+import java.time.ZoneId
+
+// Home's words and numbers, kept out of the UI so they can be tested (HomeScreen.swift).
+
+object HomeText {
+    /** "Good morning, Alen" (first word of the computer's user name). */
+    fun greeting(hour: Int, user: String?): String {
+        val name = (user ?: "").trim().split(" ").firstOrNull().orEmpty()
+        val part = if (hour < 5) "Still up" else if (hour < 12) "Good morning" else if (hour < 17) "Good afternoon" else "Good evening"
+        return if (name.isEmpty()) part else "$part, $name"
+    }
+
+    fun status(v: Vitals?, name: String): String {
+        if (v == null) return "Listening for $name…"
+        val f = v.factors.orEmpty()
+        if ((f.maxOfOrNull { it.stress } ?: 0.0) < 0.3) return "$name is running easy. Nothing needs you right now."
+        val worst = f.maxByOrNull { it.stress }
+        val c = worst?.cause
+        if (worst != null && !c.isNullOrEmpty()) return "${worst.label} is busy. $c is doing the most."
+        return "$name is working, but nothing's urgent."
+    }
+
+    /** SwiftUI's relative style: "12 sec", "3 min", "2 hr, 5 min", "2 days, 3 hr". */
+    fun ago(seconds: Double): String {
+        val s = maxOf(0L, seconds.toLong())
+        val d = s / 86_400; val h = (s % 86_400) / 3600; val m = (s % 3600) / 60; val sec = s % 60
+        return when {
+            d > 0 -> "${d} day${if (d == 1L) "" else "s"}" + if (h > 0) ", $h hr" else ""
+            h > 0 -> "$h hr" + if (m > 0) ", $m min" else ""
+            m > 0 -> "$m min" + if (sec > 0) ", $sec sec" else ""
+            else -> "$sec sec"
+        }
+    }
+
+    /** "3y 4m old" from the setup date. */
+    fun age(setup: Double, now: Double, zone: ZoneId = ZoneId.systemDefault()): String {
+        val from = Instant.ofEpochMilli((setup * 1000).toLong()).atZone(zone).toLocalDate()
+        val to = Instant.ofEpochMilli((now * 1000).toLong()).atZone(zone).toLocalDate()
+        val p = if (from.isAfter(to)) Period.ZERO else Period.between(from, to)
+        return "${p.years}y ${p.months}m old"
+    }
+
+    fun restartAdvice(upSeconds: Double) = if (upSeconds > 14 * 86_400) "A restart would freshen things up." else "Fresh enough. No restart needed."
+
+    /** "Charging · health 92% · 312 cycles". */
+    fun batteryLine(b: Battery, capital: Boolean = false): String = listOfNotNull(
+        if (b.charging) "Charging" else if (b.onAC) "Plugged in" else "On battery",
+        b.health?.takeIf { it > 0 }?.let { (if (capital) "Health" else "health") + " ${it.toInt()}%" },
+        b.cycles?.takeIf { it > 0 }?.let { "$it cycles" },
+    ).joinToString(" · ")
+
+    fun batteryLow(b: Battery) = b.percent < 20 && !b.onAC
+
+    /** Storage's stress: nothing until 30% full, critical near 95%. */
+    fun diskStress(v: Vitals) = maxOf(0.0, (1 - v.diskFreeFraction) - 0.3) / 0.65
+    fun memStress(v: Vitals) = maxOf(0.0, v.memFraction - 0.4) / 0.55
+
+    /** The busiest apps of the week (not the system), and the system's own share. */
+    fun hungry(g: Glance): Pair<List<Glance.Hungry>, Glance.Hungry?> = g.hungry.filter { it.system != true } to g.hungry.firstOrNull { it.system == true }
+
+    /** Tiles per row for a width in dp. */
+    fun columns(widthDp: Float) = if (widthDp > 1000) 3 else if (widthDp > 640) 2 else 1
+
+    /** Day labels for today. */
+    fun today(): LocalDate = LocalDate.now()
+}
