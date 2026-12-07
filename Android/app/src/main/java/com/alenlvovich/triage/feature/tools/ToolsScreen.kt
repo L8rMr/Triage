@@ -58,6 +58,10 @@ import com.alenlvovich.triage.core.Core
 import com.alenlvovich.triage.core.link.args
 import com.alenlvovich.triage.core.models.Vitals
 import com.alenlvovich.triage.feature.home.HelpBar
+import com.alenlvovich.triage.feature.files.ClipsScreen
+import com.alenlvovich.triage.feature.files.FilesRoutes
+import com.alenlvovich.triage.feature.files.PdfEditorScreen
+import com.alenlvovich.triage.feature.files.SpaceScreen
 import com.alenlvovich.triage.ui.nav.Routes
 import com.alenlvovich.triage.ui.theme.Triage
 import kotlinx.coroutines.launch
@@ -130,7 +134,16 @@ fun ToolsScreen(nav: NavHostController) {
             for ((title, tools) in toolSections(w.mac)) {
                 section(title, key = title) {
                     tools.forEachIndexed { i, t ->
-                        ToolRow(t) { if (t.id == Routes.HEART || t.id == Routes.APPS) nav.navigate(t.id) else nav.openTool(t.id) }
+                        ToolRow(t) {
+                            when (t.id) {
+                                Routes.HEART, Routes.APPS -> nav.navigate(t.id)
+                                // these three are the Files feature's screens
+                                "pdf" -> nav.navigate(FilesRoutes.PDF)
+                                "clips" -> nav.navigate(FilesRoutes.CLIPS)
+                                "space" -> nav.navigate(FilesRoutes.SPACE)
+                                else -> nav.openTool(t.id)
+                            }
+                        }
                         if (i != tools.lastIndex) RowDivider()
                     }
                 }
@@ -193,8 +206,9 @@ private fun KeepAwakeRow(v: Vitals?, s: ToolState) {
 fun ToolHost(nav: NavHostController, a: Bundle?) {
     val path = a?.getString("path")
     when (a?.getString("id")) {
-        "space" -> SpaceScreen()
-        "clips" -> ClipsScreen()
+        "pdf" -> PdfEditorScreen(nav)
+        "clips" -> ClipsScreen(nav)
+        "space" -> SpaceScreen(nav)
         "diskmap" -> DiskMapScreen(nav, path)
         "dupes" -> DuplicatesScreen()
         "forgotten" -> ForgottenScreen()
@@ -210,20 +224,7 @@ fun ToolHost(nav: NavHostController, a: Bundle?) {
         "autopilot" -> AutopilotScreen()
         "convert" -> ConverterScreen()
         "rename" -> RenameScreen()
-        else -> PdfNotYet()
+        else -> Unit
     }
 }
 
-/** The PDF Editor is its own port (PDFEditor.swift); until it lands, say so plainly. */
-@Composable
-private fun PdfNotYet() {
-    val w = words()
-    HelpBar("PDF Editor", "Mark up, sign, redact, fill and rearrange PDFs on the ${w.mac}.")
-    ToolChrome(rememberToolState()) {
-        ToolList {
-            section(footer = "Open a PDF from Files to read it on the phone.") {
-                Quiet("The PDF Editor isn't on Android yet. Use it in Triage on the ${w.mac}.")
-            }
-        }
-    }
-}

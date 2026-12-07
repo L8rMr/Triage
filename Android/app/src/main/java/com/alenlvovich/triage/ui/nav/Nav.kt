@@ -70,6 +70,7 @@ import com.alenlvovich.triage.feature.alerts.AlertsHook
 import com.alenlvovich.triage.feature.alerts.AlertsScreen
 import com.alenlvovich.triage.feature.apps.AppsScreen
 import com.alenlvovich.triage.feature.files.FilesScreen
+import com.alenlvovich.triage.feature.files.filesRoutes
 import com.alenlvovich.triage.feature.heart.HeartScreen
 import com.alenlvovich.triage.feature.home.HomeScreen
 import com.alenlvovich.triage.feature.remote.RemoteScreen
@@ -189,6 +190,7 @@ fun MainShell(link: MacLink, onPairAnother: () -> Unit) {
                 composable(Routes.APPS) { AppsScreen(nav) }
                 composable(Routes.ALERTS) { AlertsScreen(nav) }
                 composable(Routes.WIDGETS) { WidgetsScreen(nav) }
+                filesRoutes(nav)   // Files: folders, PDF Editor, Clipboard, Free Up Space
             }
             AnimatedVisibility(reconnecting, Modifier.align(Alignment.TopCenter).padding(top = 4.dp), enter = fadeIn(), exit = fadeOut()) {
                 Row(Modifier.background(p.card, RoundedCornerShape(50)).padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {

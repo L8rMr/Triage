@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Files: what the share sheet and "open in another app" may hand out (downloads from the computer, edited PDFs) -->
+<paths>
+    <cache-path name="dl" path="dl/" />
+    <cache-path name="pdf" path="pdf/" />
+</paths>

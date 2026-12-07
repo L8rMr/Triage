@@ -49,6 +49,34 @@
                 <data android:scheme="triage" android:host="license" />
             </intent-filter>
         </activity>
+        <!-- Files: "Share to Triage" sends a file from any app to the computer (text goes to its clipboard) -->
+        <activity
+            android:name=".feature.files.ShareToTriageActivity"
+            android:exported="true"
+            android:label="Triage"
+            android:excludeFromRecents="true"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="*/*" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="*/*" />
+            </intent-filter>
+        </activity>
+        <!-- Files: hands downloaded files to the share sheet and other apps -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.files"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/files_paths" />
+        </provider>
         <!-- A tapped AI alert: switches to that computer's screen, shows nothing itself -->
         <activity
             android:name=".feature.alerts.AlertOpenActivity"
