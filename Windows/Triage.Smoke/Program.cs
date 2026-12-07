@@ -605,8 +605,8 @@ if (OperatingSystem.IsWindows())
     var k7 = Key(7);
     var fired = new HashSet<string> { RenewReminder.Tag(k7, 7) };
     Check(RenewReminder.Due(k7, true, now, fired) == null, "the 7-day one fires once");
-    Check(RenewReminder.Due(Key(5), true, now, fired) == null, "and not again two days later");
-    Check(RenewReminder.Due(Key(1), true, now, fired) == 1, "the 1-day one still comes");
+    Check(RenewReminder.Due(k7, true, now.AddDays(2), fired) == null, "and not again two days later");
+    Check(RenewReminder.Due(k7, true, now.AddDays(6), fired) == 1, "the 1-day one still comes");
     Check(RenewReminder.Banner(k7, true, now, new HashSet<string>()) == 7, "Home card shows");
     Check(RenewReminder.Banner(k7, true, now, new HashSet<string> { RenewReminder.Tag(k7, 7) }) == null, "a closed card stays closed");
     var renewed = new LicenseInfo("pro", 3, 1, now.Date, now.Date.AddDays(372), k7.Id);
