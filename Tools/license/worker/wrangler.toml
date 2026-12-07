@@ -3,6 +3,8 @@
 name = "triage-license"
 main = "src/index.js"
 compatibility_date = "2025-06-01"
+workers_dev = false                  # only the triage.fyi routes; no *.workers.dev URL
+preview_urls = false
 
 # Same host as the website, under /api/license/*
 routes = [
