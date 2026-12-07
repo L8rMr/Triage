@@ -76,6 +76,8 @@ fun LicenseField(modifier: Modifier = Modifier) {
     val note by Core.pro.note.collectAsState()
     val clip = LocalClipboardManager.current
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        // the iPhone's line; the email's Unlock Triage link opens this app too (triage://license, /activate)
+        Text("Have a key? Tap Unlock Triage in your receipt email, or paste it here.", style = MaterialTheme.typography.bodySmall, color = p.secondary)
         OutlinedTextField(
             value = key, onValueChange = { key = it; error = null },
             label = { Text("License key") }, placeholder = { Text("TRIAGE-XXXXXXXX-XXXXXXXX-…") },

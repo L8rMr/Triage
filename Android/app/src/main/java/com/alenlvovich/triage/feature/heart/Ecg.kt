@@ -247,8 +247,10 @@ object HeartHaptics {
         if (Build.VERSION.SDK_INT >= 31) (ctx.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager)?.defaultVibrator
         else ctx.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
 
-    fun beat(view: View, bpm: Double) {
-        val strength = Core.prefs.string("pulse.strength")?.toIntOrNull() ?: 2
+    fun beat(view: View, bpm: Double) = play(view, bpm, Core.prefs.string("pulse.strength")?.toIntOrNull() ?: 2)
+
+    /** One lub-dub at a given strength (Settings' "Feel it" plays the one you're choosing). */
+    fun play(view: View, bpm: Double, strength: Int) {
         val v = vibrator(view.context)
         if (v != null && v.hasVibrator() && v.hasAmplitudeControl()) {
             val (t, a) = waveform(bpm, strength)

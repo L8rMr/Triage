@@ -200,7 +200,7 @@ fun ClipsScreen(nav: NavHostController) {
 
     fun sendPhoneClipboard() {
         val s = PhoneClipboard.read(ctx)
-        if (s.isNullOrEmpty()) { c.say("The phone's clipboard is empty"); return }
+        if (s.isNullOrEmpty()) { c.say("The phone clipboard is empty"); return }
         scope.launch {
             try { Core.repo.call("setClipboard", args("text" to s)); c.say("On $macName's clipboard"); load() } catch (e: Exception) { c.fail(e) }
         }
