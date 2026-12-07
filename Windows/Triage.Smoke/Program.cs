@@ -633,8 +633,8 @@ if (OperatingSystem.IsWindows())
     Check(RenewReminder.Due(Key(7), true, now.Date.AddHours(23.9), none) == 7 && RenewReminder.DaysLeft(now.Date.AddDays(1), now.Date.AddMinutes(1)) == 1, "counts whole days");
     var key = "TRIAGE-ABCDEFGH-IJKLMNOP-QRSTUVWX";
     Check(RenewReminder.KeyPrefix(key) == "TRIAGE-ABCDEFGH" && RenewReminder.KeyPrefix("abcdefghijkl") == "TRIAGE-ABCDEFGH", "key prefix: the first 8 only");
-    Check(RenewReminder.RenewLink(key) == "https://triage.fyi/buy/?plan=renew&key=TRIAGE-ABCDEFGH" && !RenewReminder.RenewLink(key).Contains("IJKL"), "renew link never carries the whole key");
-    Check(RenewReminder.RenewLink(null) == "https://triage.fyi/buy/?plan=renew", "renew link without a key");
+    Check(RenewReminder.RenewLink(key) == "https://triage.fyi/renew/#" + key.ToUpperInvariant() && !RenewReminder.RenewLink(key).Contains('?'), "renew link: the whole key, after the # only");
+    Check(RenewReminder.RenewLink(null) == "https://triage.fyi/renew/", "renew link without a key");
     Check(RenewReminder.Message(7, false).Contains("in 7 days") && RenewReminder.Message(7, false).Contains("keeps working either way"), "desktop words");
     Check(RenewReminder.Message(1, true).Contains("tomorrow") && RenewReminder.Message(1, true).Contains("switch this PC to Free"), "Store words");
 }

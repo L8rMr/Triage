@@ -86,7 +86,8 @@ public sealed class License
 {
     public static readonly License Shared = new();
     public const string BuyUrl = "https://triage.fyi/buy";
-    public const string RenewUrl = "https://triage.fyi/renew";
+    /// The one renew link, the same as the reminders': triage.fyi/renew/#<this PC's key>
+    public static string RenewUrl => Shared.RenewLink;
     public const string Price = "$39";
     public const string RenewPrice = "$19 a year";
     public const int TrialDays = 14;
@@ -128,8 +129,10 @@ public sealed class License
     public static bool RemoteUnlocked => Shared.State is Kind.Licensed or Kind.Trial;
 
     /// "Renew updates ($19 a year) or keep using a version from before …"
-    public static string EndedLine(LicenseInfo i) => i.Beta ? LicenseInfo.BetaEndedLine :
-        $"Your key covers versions released until {i.UpdatesUntil:MMM d, yyyy}. This one came out {BuildDate:MMM d, yyyy}. Renew updates ({RenewPrice}) to keep Pro here, or keep using a version from before {i.UpdatesUntil:MMM d, yyyy}: it stays Pro for good.";
+    public static string EndedLine(LicenseInfo i) => i.Beta ? LicenseInfo.BetaEndedLine
+        // the Store keeps its copy up to date, so there's no older version to stay on: say so plainly
+        : Flavor.IsStore ? $"Your key covers versions released until {i.UpdatesUntil:MMM d, yyyy}. The Microsoft Store has since installed a newer one, so this PC is on the free plan until you renew updates ({RenewPrice})."
+        : $"Your key covers versions released until {i.UpdatesUntil:MMM d, yyyy}. This one came out {BuildDate:MMM d, yyyy}. Renew updates ({RenewPrice}) to keep Pro here, or keep using a version from before {i.UpdatesUntil:MMM d, yyyy}: it stays Pro for good.";
 
     /// The button under EndedLine, and where it goes: renew updates, or (after a beta) 40% off Founder's Lifetime.
     public static string EndedButton(LicenseInfo i) => i.Beta ? "Get 40% Off Founder's Lifetime" : "Renew Updates";

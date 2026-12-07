@@ -16,7 +16,8 @@ import UserNotifications
 final class License: ObservableObject {
     static let shared = License()
     static let buyURL = URL(string: "https://triage.fyi/buy")!
-    static let renewURL = URL(string: "https://triage.fyi/renew")!
+    /// The one renew link, the same as the reminders': triage.fyi/renew/#<this Mac's key>
+    static var renewURL: URL { RenewReminder.renewLink(storedKey()) }
     static let price = "$39"
     static let renewPrice = "$19 a year"
     static let trialDays = 14

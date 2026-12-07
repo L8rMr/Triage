@@ -6,7 +6,7 @@ namespace Triage;
 public static class RenewReminder
 {
     public static readonly int[] Thresholds = { 30, 7, 1 };
-    public const string RenewBase = "https://triage.fyi/buy/?plan=renew";
+    public const string RenewBase = "https://triage.fyi/renew/";
 
     /// Whole days from today (UTC) to the last day of updates. 0 or less: they've run out.
     public static int DaysLeft(DateTime updatesUntil, DateTime now) => (updatesUntil.Date - now.ToUniversalTime().Date).Days;
@@ -60,5 +60,11 @@ public static class RenewReminder
         return s.Length >= 8 ? "TRIAGE-" + s[..8] : null;
     }
 
-    public static string RenewLink(string? key) => KeyPrefix(key) is { } p ? $"{RenewBase}&key={Uri.EscapeDataString(p)}" : RenewBase;
+    /// The one renew link (reminders and every Renew button): the whole key rides after the #, which browsers never send
+    /// to a server, so triage.fyi/renew/ can hand it to the checkout (a renewal is only ever for a key you already have).
+    public static string RenewLink(string? key)
+    {
+        var k = new string((key ?? "").ToUpperInvariant().Where(c => c is >= 'A' and <= 'Z' or >= '0' and <= '9' or '-').ToArray());
+        return k.Length >= 16 ? RenewBase + "#" + k : RenewBase;
+    }
 }

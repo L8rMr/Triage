@@ -5,7 +5,7 @@
 //   GET  /api/license/founders   {"cap": 1000, "sold": n, "left": m}: the site's Founder's Lifetime counter (CORS)
 //   POST /api/beta               {"email", "computer", "phone"} → a beta request Alen approves (beta.js: approve, tracker)
 //   POST /api/waitlist           {"email"} → the launch list (beta.js)
-//   cron                         8am New York: "N waiting for the beta" to ALERT_EMAIL, only when someone is
+//   cron (every minute)          the launch email in the background; 8am New York: "N waiting for the beta" to ALERT_EMAIL
 //   /api/relay/*                 phones without iCloud (Android): blind mailbox + push, all end-to-end encrypted (relay.js)
 //
 // Secrets (wrangler secret put …): LICENSE_PRIVATE_KEY, PADDLE_WEBHOOK_SECRET, PADDLE_API_KEY, EMAIL_API_KEY,
@@ -14,7 +14,7 @@
 import { importPrivate, sign, signPayload, signedBy, idHash, parse, describe, activateURL, toDays, fromDays } from "./license.js";
 import { verifyAppleJWS } from "./appstore.js";
 import { relay } from "./relay.js";
-import { signups, betaDigest } from "./beta.js";
+import { signups, betaDigest, launchTick } from "./beta.js";
 
 export default {
   async fetch(request, env) {
@@ -31,9 +31,13 @@ export default {
       return json({ ok: false, error: "Something went wrong minting the key" }, 500);
     }
   },
-  // the Cron Trigger (wrangler.toml): the daily beta summary
+  // the Cron Trigger (wrangler.toml, every minute): the launch email, a batch at a time, and the daily beta summary
   async scheduled(event, env, ctx) {
-    ctx.waitUntil(betaDigest(env, sendMail, new Date(event.scheduledTime ?? Date.now())).catch(e => console.error("beta digest:", e)));
+    const now = new Date(event.scheduledTime ?? Date.now());
+    ctx.waitUntil(Promise.all([
+      betaDigest(env, sendMail, now).catch(e => console.error("beta digest:", e)),
+      launchTick(env, sendMail).catch(e => console.error("launch email:", e)),
+    ]));
   },
 };
 

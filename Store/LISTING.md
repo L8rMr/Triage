@@ -87,7 +87,9 @@ Identity `RetroGamingInsider.Triage` / `CN=8200BDCD-1ED2-4E88-950C-962DE0B3A81B`
 >
 > **Purchases:** Triage Pro is a one-time license ($39, with a year of updates) sold on https://triage.fyi through
 > Paddle; the app only opens that web page and accepts the key from the receipt email. Updates come only from the
-> Microsoft Store: the built-in updater of our direct-download version is not in this build.
+> Microsoft Store: the built-in updater of our direct-download version is not in this build. Because the Store keeps the
+> app up to date, a key whose year of updates has ended runs this copy on the free plan until it's renewed ($19 a year);
+> the app says so 30, 7 and 1 days ahead.
 >
 > Optional buttons that show a Windows permission prompt (UAC), only when the user clicks them: Settings › iPhone ›
 > "Fix" (marks a Public network Private and opens the firewall for Triage) and changing another app's all-users
@@ -135,7 +137,8 @@ Identity `RetroGamingInsider.Triage` / `CN=8200BDCD-1ED2-4E88-950C-962DE0B3A81B`
 > • 10 themes: Triage, Apple Pro, Aqua, Windows 95, Windows XP, Windows 11, Macintosh, GNOME, Braun and Phosphor CRT
 >
 > Free: Heart, Checkup, the tray pulse, Home, Files and safe cleanup, for good. Every feature is on for 14 days.
-> Triage Pro ($39, once) adds iPhone remote control, AI alerts and every tool and theme.
+> Triage Pro ($39, once) adds iPhone remote control, AI alerts and every tool and theme, with 12 months of updates.
+> The Store keeps Triage up to date, so after those 12 months Pro needs a $19-a-year renewal; until then it's the free plan.
 
 **What's new in this version:**
 

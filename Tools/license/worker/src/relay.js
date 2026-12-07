@@ -70,7 +70,13 @@ export async function relay(request, env, url) {
     let o; try { o = JSON.parse(raw); } catch { return json({ ok: false, error: "Send {id, auth}" }, 400); }
     let auth; try { auth = b64(String(o.auth ?? "")); } catch { auth = new Uint8Array(); }
     if (auth.length !== 32 || typeof o.id !== "string" || (await relayID(auth)) !== o.id) return json({ ok: false, error: "That key doesn't match" }, 400);
-    if ((await env.RELAY.get(`a:${o.id}`)) !== o.auth) await env.RELAY.put(`a:${o.id}`, o.auth);
+    if ((await env.RELAY.get(`a:${o.id}`)) !== o.auth) {
+      // a new pairing: a global daily ceiling, so many IPs together can't grow the mailbox without end
+      const day = `day:reg:${new Date().toISOString().slice(0, 10)}`, n = Number((await env.RELAY.get(day)) ?? 0);
+      if (n >= Number(env.RELAY_DAILY_REGISTER ?? 2000)) return json({ ok: false, error: "Too many new pairings today. Try again tomorrow." }, 429);
+      await env.RELAY.put(day, String(n + 1), { expirationTtl: 3 * 86400 });
+      await env.RELAY.put(`a:${o.id}`, o.auth);
+    }
     return json({ ok: true });
   }
 
