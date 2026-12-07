@@ -330,6 +330,7 @@ struct WorkbenchHome: View {
                         .font(.ui(size: 14)).foregroundStyle(.secondary).lineLimit(2)
                 }
                 tipLine
+                renewCard
                 nudges
 
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 240), spacing: 14)], spacing: 14) {
@@ -386,6 +387,18 @@ struct WorkbenchHome: View {
         .onPreferenceChange(JumpTopKey.self) { jumpTop = $0 }
         .onAppear { pageSize = geo.size }
         .onChange(of: geo.size) { _, v in pageSize = v }
+        }
+    }
+
+    // MARK: 30, 7 and 1 days before a key's updates run out (RenewReminder)
+
+    @ObservedObject private var license = License.shared
+
+    @ViewBuilder private var renewCard: some View {
+        if !Shots.active, license.reminderBanner != nil, let d = license.updatesDaysLeft {
+            nudge("clock.badge.exclamationmark", RenewReminder.title(d), RenewReminder.detail(), button: "Renew — $19",
+                  action: { NSWorkspace.shared.open(license.renewLink) }, close: { license.dismissReminder() })
+                .frame(maxWidth: 440, alignment: .leading)
         }
     }
 

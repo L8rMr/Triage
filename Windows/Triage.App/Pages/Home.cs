@@ -55,6 +55,17 @@ public sealed class HomePage : PageBase
         return Ui.Grid(300, 14, cards.ToArray()).Also(g => { g.Margin = new Thickness(0, 14, 0, 0); g.MaxWidth = 900; g.HorizontalAlignment = HorizontalAlignment.Left; });
     }
 
+    /// 30, 7 and 1 days before a key's updates run out: a card until it's closed (RenewReminder).
+    UIElement? RenewCard()
+    {
+        if (TriageApplication.Current?.ShotsDir != null) return null;
+        var l = License.Shared;
+        if (l.ReminderBanner == null || l.UpdatesDaysLeft is not int d) return null;
+        var card = Nudge("clock", RenewReminder.Title(d), RenewReminder.Detail(Flavor.IsStore), "Renew — $19",
+            () => { try { Platform.Open(l.RenewLink); } catch { } }, () => { l.DismissReminder(); Render(); });
+        return Ui.Grid(300, 14, card).Also(g => { g.Margin = new Thickness(0, 14, 0, 0); g.MaxWidth = 900; g.HorizontalAlignment = HorizontalAlignment.Left; });
+    }
+
     UIElement Nudge(string symbol, string title, string detail, string button, Action go, Action close)
     {
         var body = Ui.V(6, Ui.T(title, 13, FontWeights.SemiBold, wrap: true), Ui.T(detail, 12, color: Look.Secondary, wrap: true),
@@ -135,6 +146,7 @@ public sealed class HomePage : PageBase
         tipHost.CornerRadius = new CornerRadius(Math.Min(10, Look.Radius));
         tipHost.Margin = new Thickness(0, 22, 0, 0);
         col.Children.Add(tipHost);
+        if (RenewCard() is { } renew) col.Children.Add(renew);
         if (Nudges() is { } nudges) col.Children.Add(nudges);
 
         // The three big cards

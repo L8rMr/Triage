@@ -594,6 +594,8 @@ public sealed class SettingsPage : PageBase
             {
                 Row(i.PlanName, i.Seats, Ui.Icon("checkmark.seal.fill", 18, Look.Good)),
                 Row("Updates", i.UpdatesLine, null),
+                l.UpdatesDaysLeft is int ud ? Row($"{ud} day{(ud == 1 ? "" : "s")} of updates left", RenewReminder.Detail(Flavor.IsStore),
+                    Ui.Btn("Renew — $19", () => { try { Platform.Open(l.RenewLink); } catch { } }, primary: ud <= 30, small: true)) : null,
                 i.Founder is int n ? Row($"Founder #{n} of 1,000", "Thank you for being early.", null) : null,
                 Row("License " + i.Id, $"Issued {i.Issued:MMM d, yyyy}", Ui.Btn("Remove key from this PC", l.Remove, small: true)),
             }.OfType<UIElement>().ToArray()));

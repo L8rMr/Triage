@@ -119,10 +119,29 @@ public sealed class TriageApplication : Application
         Theme.Changed += _ => Dispatcher.BeginInvoke(Look.Reload);
         License.Shared.Changed += () => Dispatcher.BeginInvoke(Look.Reload);   // a key typed here or sent from the phone
         tray = new Tray(this);
+        if (ShotsDir == null) StartRenewReminders();
         if (ShotsDir == null && !Flavor.IsStore) LicenseLink.Register(Environment.ProcessPath ?? "");   // triage: links open this copy (the Store package declares them)
         if (!background || !Store.Bool("app.startHidden", true)) ShowMain();
         if (ShotsDir != null) Shots.Run(this, ShotsDir);
         if (PendingLink is { } k) { PendingLink = null; Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, () => OpenLink(k)); }
+    }
+
+    /// 30, 7 and 1 days before a key's updates run out: one notification each (RenewReminder), checked hourly.
+    void StartRenewReminders()
+    {
+        void Check()
+        {
+            try
+            {
+                if (License.Shared.TakeDueReminder() == null || License.Shared.UpdatesDaysLeft is not int d) return;
+                Tray.Balloon(RenewReminder.Title(d), RenewReminder.Detail(Flavor.IsStore));
+            }
+            catch { }
+        }
+        var t = new DispatcherTimer { Interval = TimeSpan.FromHours(1) };
+        t.Tick += (_, _) => Check();
+        t.Start();
+        Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, Check);
     }
 
     /// Launched (or handed) a triage://license link: set when Triage starts with one.
