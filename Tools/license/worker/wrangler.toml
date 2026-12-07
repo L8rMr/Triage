@@ -9,9 +9,7 @@ routes = [
   { pattern = "triage.fyi/api/license/*", zone_name = "triage.fyi" },
   # the relay for phones without iCloud (Android): end-to-end encrypted alerts, route cards, knocks, invites (src/relay.js)
   { pattern = "triage.fyi/api/relay/*", zone_name = "triage.fyi" },
-  # the old host, for apps built before the move (and Paddle's webhook until it's repointed). Drop once nothing calls it.
-  { pattern = "triage.alenlvovich.com/api/license/*", zone_name = "alenlvovich.com" },
-  { pattern = "triage.alenlvovich.com/api/relay/*", zone_name = "alenlvovich.com" },
+  # (the old triage.alenlvovich.com routes were dropped before launch: nothing sold there, and the deploy token is scoped to triage.fyi)
 ]
 
 [vars]
@@ -20,15 +18,16 @@ PADDLE_PRICE_FAMILY = "pri_01m98hb1aa6exbxg6jjkffp85k"             # Paddle pric
 # Renewals ($19/yr of updates): give that price custom_data {"plan": "renew"} (or "family" for a Family renewal).
 PADDLE_PRICE_LIFETIME = "pri_01m98has5rc4h0vj3re7sg0t9y"           # Paddle price id(s) of Founder's Lifetime ($59, first 1,000): mints plan "lifetime"
 FOUNDERS_CAP = "1000"                # the 1,001st gets no key: ALERT_EMAIL hears about it, Paddle sees a 409 to refund
-ALERT_EMAIL = ""                     # where "refund needed" goes (Alen)
+ALERT_EMAIL = "hello@triage.fyi"                     # where "refund needed" goes (Alen)
 SITE_ORIGIN = "https://triage.fyi, https://triage.alenlvovich.com"   # the sites allowed to read GET /founders from a browser (first = default)
 EMAIL_PROVIDER = "resend"            # or "postmark"
 EMAIL_FROM = "Triage <hello@triage.fyi>"   # verify triage.fyi as a sending domain in Resend/Postmark first
-EMAIL_REPLY_TO = ""
+EMAIL_REPLY_TO = "support@triage.fyi"
 APP_BUNDLE_ID = "com.alenlvovich.triage.ios"
 APP_PRO_PRODUCT = "com.alenlvovich.triage.pro"
 APPSTORE_ALLOW_SANDBOX = "false"     # sandbox/TestFlight purchases are free: never real keys. "true" only on a staging Worker (14-day test keys)
 
+# KV namespaces are created and appended by .github/workflows/worker-deploy.yml (SENT, FOUNDERS, RELAY, BETA).
 # Stops a retried webhook from emailing twice (keys are the same either way). Set it up once:
 #   npx wrangler kv namespace create SENT     → paste the id below and uncomment
 # [[kv_namespaces]]
