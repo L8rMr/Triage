@@ -95,7 +95,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -526,7 +525,8 @@ private fun EditablePage(m: PdfEditorModel, r: PageRef) {
 @Composable
 private fun MarksLayer(m: PdfEditorModel, r: PageRef, pw: Float) {
     val p = Triage.palette
-    val words by produceState<List<Word>>(emptyList(), r.key, m.pages) { value = m.words(r) }
+    var words by remember(r.key) { mutableStateOf<List<Word>>(emptyList()) }
+    LaunchedEffect(r.key, m.pages) { words = m.words(r) }
     val live = remember { mutableStateListOf<Offset>() }
     var boxFrom by remember { mutableStateOf<Offset?>(null) }
     var boxTo by remember { mutableStateOf<Offset?>(null) }
