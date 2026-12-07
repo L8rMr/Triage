@@ -230,9 +230,18 @@ public sealed class AiAlerts
             RemoteServer.Shared.Record("AI alert", message);
             return new JsonObject { ["ok"] = true, ["via"] = "link", ["note"] = "Sent to your iPhone" };
         }
+        // Phones without iCloud (Android): a push through the Triage relay, and the alert kept for their next connection
+        var (pushed, kept) = await Relay.Shared.Deliver(body);
+        if (pushed > 0 || kept > 0)
+        {
+            Note((pushed > 0 ? "Sent to your phone through Triage push: " : "Kept for your phone until it connects: ") + message);
+            RemoteServer.Shared.Record("AI alert", message + (pushed > 0 ? " (push)" : " (kept for your phone)"));
+        }
+        var relayed = new JsonObject { ["ok"] = true, ["via"] = pushed > 0 ? "push" : "kept", ["note"] = pushed > 0 ? "Sent to your phone" : "Your phone gets it as soon as it connects" };
         var ck = CloudKitWeb.Shared;
         if (!ck.Configured || !ck.HasToken)
         {
+            if (pushed > 0 || kept > 0) return relayed;
             var why = !ck.Configured ? "No iPhone is connected, and this build can't reach iCloud"
                 : "No iPhone is connected. To reach it while Triage is closed on the phone, sign in to iCloud in Settings › iPhone";
             Note("Not sent: " + why);
@@ -254,7 +263,7 @@ public sealed class AiAlerts
         catch (Exception e)
         {
             Note("Not sent: iCloud didn't take it: " + e.Message);
-            return Fail("iCloud didn't take it: " + e.Message);
+            return pushed > 0 || kept > 0 ? relayed : Fail("iCloud didn't take it: " + e.Message);
         }
     }
 

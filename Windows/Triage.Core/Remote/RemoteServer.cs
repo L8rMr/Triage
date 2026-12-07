@@ -107,6 +107,7 @@ public sealed class RemoteServer
         Apply();
         if (Store.Bool("remote.keepAwake")) SetKeepAwake(true, null);
         Cloud.CloudPresence.Shared.Start();
+        Cloud.Relay.Shared.Start();               // …and the Triage relay for phones without iCloud (Android)
         Monitor.Shared.Ticked += PushVitals;
         Theme.Changed += id => Each(s => s.Push("theme", new D { ["id"] = id }));
     }
@@ -320,6 +321,7 @@ public sealed class RemoteServer
     public void Authenticated(Session s)
     {
         Cloud.CloudPresence.Shared.Warm();       // a phone is around: answer knocks quickly for a while
+        Cloud.Relay.Shared.Warm();
         lock (gate)
         {
             Connected[s.Id] = s.DeviceName;
