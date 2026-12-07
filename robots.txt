@@ -1,0 +1,6 @@
+User-agent: *
+Disallow: /buy/
+Disallow: /renew/
+Disallow: /activate
+
+Sitemap: https://triage.fyi/sitemap.xml
