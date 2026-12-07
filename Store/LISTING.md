@@ -208,5 +208,7 @@ drop 10-theme-dark for it).
 6. Remove it: `Get-AppxPackage RetroGamingInsider.Triage | Remove-AppxPackage`, and delete the certificate from
    TrustedPeople (`certlm.msc`).
 
-Windows App Certification Kit: CI runs it on the test-signed bundle when the runner has it (artifact **wack-report**).
+Windows App Certification Kit: CI runs it on the test-signed bundle (artifact **wack-report**) and fails if the overall
+result isn't PASS. Its "Blocked executables" test always lists CreateProcess/ShellExecute and words like "cmd" or
+"PowerShell" in Triage.exe and WPF's own DLLs: that's informational for full-trust desktop apps and doesn't fail it.
 To run it yourself: Start › Windows App Cert Kit › Validate Store App, pick the installed Triage.
