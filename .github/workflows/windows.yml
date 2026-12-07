@@ -175,6 +175,21 @@ jobs:
             Start-Sleep 10
           }
           exit 1
+      - name: Publish the beta installer (integrate/all, unsigned until the Microsoft Store listing is live)
+        # Beta testers only. Unsigned, so Windows SmartScreen warns ("More info" > "Run anyway") and the in-app
+        # updater won't install it; testers update by downloading again. Drop this once the Store version is out.
+        if: hashFiles('Windows/Triage.App/Triage.App.csproj') != '' && github.ref == 'refs/heads/integrate/all'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $msg = (git log -1 --format=%s $env:GITHUB_SHA)
+          "$env:GITHUB_SHA`n$((Get-Date).ToUniversalTime().ToString('o'))`n$msg" | Set-Content -NoNewline -Encoding utf8 version.txt
+          Copy-Item Windows/Output/TriageSetup.exe TriageSetup-beta.exe
+          gh release view windows-beta 2>$null | Out-Null
+          if ($LASTEXITCODE -ne 0) { gh release create windows-beta --title "Triage for Windows (beta, unsigned)" --notes "Beta testers: Windows will warn that it's from an unknown publisher. Click More info, then Run anyway. The signed version comes through the Microsoft Store." --target $env:GITHUB_SHA --prerelease }
+          gh release upload windows-beta TriageSetup-beta.exe version.txt --clobber
+
       - name: Publish the installer as a download (main, for PCs still on the old updater)
         # Transition only: copies from before versioned releases read windows-latest/version.txt. This build carries
         # the new updater, which reads tagged releases instead. Remove this step once every PC has updated.

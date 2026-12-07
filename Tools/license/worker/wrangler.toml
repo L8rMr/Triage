@@ -45,8 +45,8 @@ BETA_DAILY_CAP = "100"               # new beta requests a day, all IPs together
 WAITLIST_DAILY_CAP = "1000"          # new waitlist sign-ups a day
 RELAY_DAILY_REGISTER = "2000"        # new relay pairings a day
 # The tracker (triage.fyi/api/beta/admin*) sits behind a Cloudflare Access app; the Worker checks its JWT too.
-ACCESS_TEAM_DOMAIN = ""              # e.g. "triage.cloudflareaccess.com" (Zero Trust › Settings › Custom pages shows it)
-ACCESS_AUD = ""                      # the Access application's "Application Audience (AUD) Tag"
+ACCESS_TEAM_DOMAIN = "long-term-6cc3.cloudflareaccess.com"              # e.g. "triage.cloudflareaccess.com" (Zero Trust › Settings › Custom pages shows it)
+ACCESS_AUD = "4f1cb33c42f35dedcd7be0afc487c3d73c88440368aab96b72372000d171abe5"                      # the Access application's "Application Audience (AUD) Tag"
 # Secrets: BETA_ADMIN_SECRET (signs Approve and confirm links), TURNSTILE_SECRET (the beta and waitlist forms' robot check)
 BETA_CAP = "500"                     # approved beta keys in all (forwarded keys from mint-beta.mjs don't count)
 BETA_ENDS = "2027-03-31"             # the day beta keys stop unlocking Pro (it's inside each key; changing it only affects new ones)
