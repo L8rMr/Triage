@@ -287,11 +287,9 @@ final class AIAlerts: ObservableObject {
     /// On main. Phones without iCloud (Android) get a push through the Triage relay and the alert kept for their next
     /// connection; iPhones get the iCloud record as before. Sent if either way took it.
     private func viaCloud(_ a: AIAlert, done: @escaping ([String: Any]) -> Void) {
-        let relay = Relay.shared.hasDevices
         let cloud = CloudPresence.shared.canAlert
         Task {
-            var r: (pushed: Int, kept: Int) = (0, 0)
-            if relay { r = await Relay.shared.deliver(a.body) }
+            let r = await Relay.shared.deliver(a.body)      // nothing to do without phones on the relay
             if r.pushed > 0 || r.kept > 0 {
                 await MainActor.run {
                     self.noted(r.pushed > 0 ? "Sent to your phone through Triage push: \(a.message)" : "Kept for your phone until it connects: \(a.message)")
