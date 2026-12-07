@@ -91,5 +91,10 @@ additive `composable("files/{path}")` line and say so in your PR.
   `WidgetFeed` from the computer on screen (redraws every 3 s while open), `CheckWorker` on the most eager widget's
   schedule, and one extra reading when a relay push arrives. A tap opens Home on the widget's computer
   (`WidgetOpenActivity`, also `triage://home`). Pure formatting lives in `WidgetModel.kt` (`Readings`) and is unit-tested.
-- Update check (sideloaded builds, `BuildConfig.UPDATE_CHECK`; set `TRIAGE_PLAY_BUILD=1` for Play): reads the
-  `android-latest` release, compares versionCode if the notes carry "versionCode N", else commit + publish time.
+- Update check (sideloaded builds, `BuildConfig.UPDATE_CHECK`; set `TRIAGE_PLAY_BUILD=1` for Play): reads the release
+  its branch publishes (`BuildConfig.UPDATE_TAG`: `android-beta` from integrate/all, `android-latest` from main),
+  compares versionCode if the notes carry "versionCode N" (CI writes it), else commit + publish time.
+- Release signing: published APKs are `assembleRelease` builds (not debuggable), signed with the one production key from
+  the repo secrets `ANDROID_KEYSTORE_B64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`, so
+  each update installs over the last. versionCode is the workflow's run number. Pushes to main/integrate/all without
+  those secrets fail instead of publishing a debug build; PRs and android/** branches build debug for tests.

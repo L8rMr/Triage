@@ -14,7 +14,20 @@ val sharedVersion: String = rootDir.parentFile.resolve("iOS/project.yml").takeIf
 val buildDay: String = LocalDate.now(ZoneOffset.UTC).toString()
 val buildTime: Long = System.currentTimeMillis() / 1000
 
+// The release key never lives in the repo: CI decodes the ANDROID_KEYSTORE_B64 secret to a temp file and passes its path
+// (plus ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD) in the environment.
 val releaseKeystore = System.getenv("ANDROID_KEYSTORE_PATH")?.takeIf { it.isNotBlank() && file(it).exists() }
+
+// versionCode only ever goes up, so each published APK installs over the last: the CI run number of this workflow
+// (monotonic per workflow), else the commit count for a local build.
+val ciRun: Int? = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull()
+val commitCount: Int = runCatching {
+    providers.exec { commandLine("git", "rev-list", "--count", "HEAD"); workingDir = rootDir; isIgnoreExitValue = true }
+        .standardOutput.asText.get().trim().toInt()
+}.getOrDefault(1)
+
+// Which GitHub release the in-app update check reads: the one this build's branch publishes to.
+val updateTag: String = if (System.getenv("GITHUB_REF_NAME") == "main") "android-latest" else "android-beta"
 
 // Firebase (push for AI alerts) without a google-services.json in the repo: the app's Firebase settings come from Gradle
 // properties (-PFIREBASE_APP_ID=…, or ~/.gradle/gradle.properties) or the environment (CI secrets). Empty: push stays off.
@@ -29,14 +42,15 @@ android {
         applicationId = "com.alenlvovich.triage"
         minSdk = 29
         targetSdk = 35
-        // CI stamps these: the run number as the version code, the commit as the name
-        versionCode = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
+        // CI stamps these: the run number as the version code, the shared version + commit as the name
+        versionCode = ciRun ?: commitCount
         versionName = "$sharedVersion · " + (System.getenv("GITHUB_SHA")?.take(7) ?: "local")
         // License keys cover builds made before their updates-until date (same rule as the Mac and PC)
         buildConfigField("String", "BUILD_DATE", "\"$buildDay\"")
         // Sideloaded builds look for a newer APK on GitHub; a Play build (TRIAGE_PLAY_BUILD=1) leaves updates to Play
         buildConfigField("long", "BUILD_TIME", "${buildTime}L")
         buildConfigField("boolean", "UPDATE_CHECK", if (System.getenv("TRIAGE_PLAY_BUILD") == "1") "false" else "true")
+        buildConfigField("String", "UPDATE_TAG", "\"$updateTag\"")
         // Sideloaded APKs sell Pro like the iPhone does (Paddle checkout on the website); a Play build doesn't
         buildConfigField("boolean", "PURCHASE_UI", if (System.getenv("TRIAGE_PLAY_BUILD") == "1") "false" else "true")
         // The Triage relay (Tools/license/worker/src/relay.js) and the Firebase app it pushes to
@@ -59,6 +73,12 @@ android {
 
     buildTypes {
         release {
+            // Never debuggable: no attaching a debugger or run-as into a user's data on a published build.
+            isDebuggable = false
+            isJniDebuggable = false
+            // R8 stays off for now: Bouncy Castle (JCA provider), kwik, pdfbox and kotlinx.serialization lean on
+            // reflection and resources, and a shrunk build can't be checked on a device from CI. Turn it on with keep rules
+            // once a release APK has been tried by hand.
             isMinifyEnabled = false
             if (releaseKeystore != null) signingConfig = signingConfigs.getByName("release")
         }
