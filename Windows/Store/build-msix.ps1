@@ -43,6 +43,10 @@ function Manifest([string] $arch) {
 }
 Set-Content -Encoding utf8 "$pri\AppxManifest.xml" (Manifest $Arch[0])
 Run $makepri @('createconfig', '/cf', "$work\priconfig.xml", '/dq', 'en-US', '/pv', '10.0.0', '/o')
+# one resources.pri with every scale in it (the default config splits scales into resource packs this bundle doesn't make)
+$cfg = [xml](Get-Content "$work\priconfig.xml" -Raw)
+foreach ($n in @($cfg.SelectNodes('//packaging'))) { [void]$n.ParentNode.RemoveChild($n) }
+$cfg.Save("$work\priconfig.xml")
 Run $makepri @('new', '/pr', $pri, '/cf', "$work\priconfig.xml", '/mn', "$pri\AppxManifest.xml", '/of', "$work\resources.pri", '/o')
 
 foreach ($a in $Arch) {

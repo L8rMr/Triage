@@ -47,11 +47,11 @@
       </uap:VisualElements>
       <Extensions>
         <!-- triage://license?key=… from the receipt email: Windows starts Triage.exe with the link as its argument -->
-        <uap:Extension Category="windows.protocol">
-          <uap:Protocol Name="triage" Parameters="&quot;%1&quot;">
+        <uap3:Extension Category="windows.protocol">
+          <uap3:Protocol Name="triage" Parameters="&quot;%1&quot;">
             <uap:DisplayName>Triage</uap:DisplayName>
-          </uap:Protocol>
-        </uap:Extension>
+          </uap3:Protocol>
+        </uap3:Extension>
         <!-- Settings › General › Open at sign-in (off until the person turns it on) -->
         <desktop:Extension Category="windows.startupTask" Executable="Triage.exe" EntryPoint="Windows.FullTrustApplication">
           <desktop:StartupTask TaskId="TriageAtSignIn" Enabled="false" DisplayName="Triage" />
