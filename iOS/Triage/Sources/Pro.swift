@@ -9,7 +9,7 @@ import StoreKit
 // (Tools/license, /appstore), which the phone can hand to the computer over the link, so one purchase covers both.
 
 enum ProIDs {
-    /// Non-consumable, $39.99.
+    /// Non-consumable, $46.
     static let pro = "com.alenlvovich.triage.pro"
     /// Non-consumable at $0: Apple's pattern for a free trial of a one-time purchase. Its purchase date starts the clock.
     static let trial = "com.alenlvovich.triage.trial"
@@ -227,7 +227,7 @@ struct ProLocked: View {
     let feature: String
     @ObservedObject private var pro = Pro.shared
 
-    private var price: String { pro.products[ProIDs.pro]?.displayPrice ?? "$39.99" }
+    private var price: String { pro.products[ProIDs.pro]?.displayPrice ?? "$46" }
 
     var body: some View {
         VStack(spacing: 12) {
@@ -295,7 +295,7 @@ struct ProSection: View {
                 Label("Free: vitals and the widget for one computer", systemImage: "heart")
             }
             if !pro.purchased && !pro.keyUnlocks {
-                Button(pro.busy == ProIDs.pro ? "Buying…" : "Buy Triage Pro — \(pro.products[ProIDs.pro]?.displayPrice ?? "$39.99")") {
+                Button(pro.busy == ProIDs.pro ? "Buying…" : "Buy Triage Pro — \(pro.products[ProIDs.pro]?.displayPrice ?? "$46")") {
                     Task { await pro.buy(ProIDs.pro) }
                 }
                 .disabled(pro.busy != nil)
