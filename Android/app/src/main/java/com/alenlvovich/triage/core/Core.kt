@@ -53,11 +53,17 @@ object Core {
         val clip = app.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
         scope.launch {
             links.events.collect { (_, e) ->
-                // Copies that come from the computer stay on this phone (marked sensitive, so they aren't previewed)
-                if (e is LinkEvent.Clipboard) {
+                // Copies that come from the computer stay on this phone (marked sensitive, so they aren't previewed) and
+                // clear after two minutes, as on the iPhone. Only when "Copy from Mac automatically" is on (Settings);
+                // the event itself still reaches screens (the Clipboard list refreshes on it).
+                if (e is LinkEvent.Clipboard && prefs.bool("remote.clipAuto", true)) {
                     val c = ClipData.newPlainText("Triage", e.text)
                     if (Build.VERSION.SDK_INT >= 33) c.description.extras = PersistableBundle().apply { putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true) }
                     clip.setPrimaryClip(c)
+                    scope.launch {
+                        kotlinx.coroutines.delay(120_000)
+                        if (runCatching { clip.primaryClip?.getItemAt(0)?.text?.toString() }.getOrNull() == e.text) runCatching { clip.clearPrimaryClip() }
+                    }
                 }
             }
         }

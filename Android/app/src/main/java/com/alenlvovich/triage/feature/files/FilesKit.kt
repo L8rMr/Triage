@@ -11,6 +11,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.PersistableBundle
 import android.provider.DocumentsContract
+import android.view.HapticFeedbackConstants
 import android.provider.OpenableColumns
 import android.webkit.MimeTypeMap
 import androidx.compose.animation.AnimatedVisibility
@@ -74,6 +75,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -98,7 +100,8 @@ class Chrome {
     /** The toast's id, so a newer one isn't cleared by an older timer. */
     var toastId by mutableStateOf(0); private set
     fun say(s: String) { toast = s; toastId = ++n }
-    fun fail(e: Throwable) { error = e.message ?: "Something went wrong" }
+    /** A "Part of Triage Pro" refusal already opened the locked card; one dialog is enough. */
+    fun fail(e: Throwable) { val m = e.message ?: "Something went wrong"; if (!m.startsWith("Part of Triage Pro")) error = m }
 }
 
 @Composable fun rememberChrome() = remember { Chrome() }
@@ -120,7 +123,13 @@ fun BoxScope.ChromeOverlay(c: Chrome, bottomPad: Int = 24) {
         Text(c.toast ?: "", Modifier.background(p.card, RoundedCornerShape(50)).padding(horizontal = 16.dp, vertical = 10.dp),
             style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = p.text)
     }
-    LaunchedEffect(c.toastId) { if (c.toast != null) { delay(2500); c.toast = null } }
+    val view = LocalView.current
+    LaunchedEffect(c.toastId) {
+        if (c.toast == null) return@LaunchedEffect
+        // the iPhone's success tap
+        view.performHapticFeedback(if (Build.VERSION.SDK_INT >= 30) HapticFeedbackConstants.CONFIRM else HapticFeedbackConstants.VIRTUAL_KEY)
+        delay(2500); c.toast = null
+    }
     c.error?.let { e ->
         AlertDialog(
             onDismissRequest = { c.error = null },

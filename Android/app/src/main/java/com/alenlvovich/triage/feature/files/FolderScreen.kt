@@ -84,6 +84,7 @@ import com.alenlvovich.triage.core.link.args
 import com.alenlvovich.triage.core.models.FileEntry
 import com.alenlvovich.triage.core.models.decodeOrNull
 import com.alenlvovich.triage.ui.components.ThemeBackdrop
+import com.alenlvovich.triage.ui.nav.TitleBar
 import com.alenlvovich.triage.ui.theme.Triage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -307,7 +308,7 @@ fun FolderScreen(nav: NavHostController, path: String, global: Boolean = false, 
 
     ThemeBackdrop {
         Column(Modifier.fillMaxSize()) {
-            Header(title, onBack = { nav.popBackStack() }, subtitle = if (results == null) Paths.tilde(Paths.parent(path), info?.home).ifEmpty { null } else null) {
+            TitleBar(title) {
                 if (selecting) TextButton(onClick = { selecting = false; selection = emptySet() }) { Text("Done", color = p.accent, fontWeight = FontWeight.SemiBold) }
                 else Box {
                     IconButton(onClick = { topMenu = true }) { Icon(Icons.Filled.MoreVert, "More", tint = p.accent) }

@@ -56,6 +56,7 @@ import com.alenlvovich.triage.core.models.SpaceTarget
 import com.alenlvovich.triage.ui.components.SectionLabel
 import com.alenlvovich.triage.ui.components.ThemeBackdrop
 import com.alenlvovich.triage.ui.components.themedCard
+import com.alenlvovich.triage.ui.nav.TitleBar
 import com.alenlvovich.triage.ui.theme.Triage
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonPrimitive
@@ -104,7 +105,7 @@ fun SpaceScreen(nav: NavHostController) {
 
     ThemeBackdrop {
         Column(Modifier.fillMaxSize()) {
-            Header("Free Up Space", onBack = { nav.popBackStack() })
+            TitleBar("Free Up Space")
             PullToRefreshBox(isRefreshing = false, onRefresh = { scope.launch { load() } }, modifier = Modifier.weight(1f)) {
                 LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     if (loading) item {
@@ -183,6 +184,7 @@ fun SpaceScreen(nav: NavHostController) {
 
 // MARK: Clipboard: the computer's history, both directions
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ClipsScreen(nav: NavHostController) {
     val p = Triage.palette
@@ -210,7 +212,9 @@ fun ClipsScreen(nav: NavHostController) {
 
     ThemeBackdrop {
         Column(Modifier.fillMaxSize()) {
-            Header("Clipboard", onBack = { nav.popBackStack() })
+            TitleBar("Clipboard")
+            var refreshing by remember { mutableStateOf(false) }
+            PullToRefreshBox(isRefreshing = refreshing, onRefresh = { scope.launch { refreshing = true; load(); refreshing = false } }, modifier = Modifier.weight(1f)) {
             LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 item {
                     Row(Modifier.fillMaxWidth().themedCard().clickable(enabled = canEdit) { sendPhoneClipboard() }.padding(16.dp),
@@ -235,6 +239,7 @@ fun ClipsScreen(nav: NavHostController) {
                         }
                     }
                 }
+            }
             }
         }
         ChromeOverlay(c)

@@ -133,6 +133,7 @@ import com.alenlvovich.triage.core.models.Place
 import com.alenlvovich.triage.ui.components.SectionLabel
 import com.alenlvovich.triage.ui.components.ThemeBackdrop
 import com.alenlvovich.triage.ui.components.themedCard
+import com.alenlvovich.triage.ui.nav.TitleBar
 import com.alenlvovich.triage.ui.theme.Triage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -186,7 +187,7 @@ fun PdfEditorScreen(nav: NavHostController) {
 
     ThemeBackdrop {
         Column(Modifier.fillMaxSize()) {
-            Header("PDF Editor", onBack = { nav.popBackStack() }) {
+            TitleBar("PDF Editor") {
                 HelpTip("Open a PDF from the ${w.mac} or the phone. The pen draws, T adds text, the signature signs, the picture adds a picture, the square blacks out, the eraser removes marks, the grid rearranges pages. Long-press words to highlight or redact them.")
             }
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {

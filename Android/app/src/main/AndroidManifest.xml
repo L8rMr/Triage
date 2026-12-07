@@ -9,6 +9,9 @@
     <!-- scanning the pairing QR on the computer's screen (optional: the six digits work without it) -->
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <!-- AI alerts as notifications (asked for on Android 13+) and Settings › Heart's "Feel it" -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.VIBRATE" />
 
     <application
         android:name=".TriageApp"
@@ -74,5 +77,28 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/files_paths" />
         </provider>
+        <!-- A tapped AI alert: switches to that computer's screen, shows nothing itself -->
+        <activity
+            android:name=".feature.alerts.AlertOpenActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+        <!-- Starts alerts, the widget feed and the background check in every process (after TriageApp.onCreate) -->
+        <provider
+            android:name=".feature.alerts.FeatureBoot"
+            android:authorities="${applicationId}.featureboot"
+            android:exported="false" />
+        <!-- The "Computer vitals" home-screen widget (Jetpack Glance) -->
+        <receiver
+            android:name=".feature.widgets.VitalsWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/vitals_widget_info" />
+        </receiver>
     </application>
 </manifest>
