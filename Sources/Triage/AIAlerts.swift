@@ -284,16 +284,30 @@ final class AIAlerts: ObservableObject {
         }
     }
 
-    /// On main.
+    /// On main. Phones without iCloud (Android) get a push through the Triage relay and the alert kept for their next
+    /// connection; iPhones get the iCloud record as before. Sent if either way took it.
     private func viaCloud(_ a: AIAlert, done: @escaping ([String: Any]) -> Void) {
-        guard CloudPresence.shared.canAlert else {
-            let why = CloudPresence.entitled ? "No iPhone is connected and iCloud isn't available on this Mac"
-                : "No iPhone is connected, and this build of Triage isn't signed for iCloud"
-            self.noted("Not sent: \(why)")
-            done(["ok": false, "error": why])
-            return
-        }
+        let cloud = CloudPresence.shared.canAlert
         Task {
+            let r = await Relay.shared.deliver(a.body)      // nothing to do without phones on the relay
+            if r.pushed > 0 || r.kept > 0 {
+                await MainActor.run {
+                    self.noted(r.pushed > 0 ? "Sent to your phone through Triage push: \(a.message)" : "Kept for your phone until it connects: \(a.message)")
+                    RemoteServer.shared.record("AI alert", a.message + (r.pushed > 0 ? " (push)" : " (kept for your phone)"))
+                }
+            }
+            guard cloud else {
+                if r.pushed > 0 || r.kept > 0 {
+                    done(["ok": true, "via": r.pushed > 0 ? "push" : "kept",
+                          "note": r.pushed > 0 ? "Sent to your phone" : "Your phone gets it as soon as it connects"])
+                    return
+                }
+                let why = CloudPresence.entitled ? "No iPhone is connected and iCloud isn't available on this Mac"
+                    : "No iPhone is connected, and this build of Triage isn't signed for iCloud"
+                await MainActor.run { self.noted("Not sent: \(why)") }
+                done(["ok": false, "error": why])
+                return
+            }
             do {
                 try await CloudPresence.shared.postAlert(id: a.id, title: a.title, message: a.message)
                 self.remember(a.id)
@@ -305,7 +319,8 @@ final class AIAlerts: ObservableObject {
             } catch {
                 let why = "iCloud didn't take it: \(error.localizedDescription)"
                 await MainActor.run { self.noted("Not sent: \(why)") }
-                done(["ok": false, "error": why])
+                if r.pushed > 0 || r.kept > 0 { done(["ok": true, "via": "push", "note": "Sent to your phone (iCloud didn't take it)"]) }
+                else { done(["ok": false, "error": why]) }
             }
         }
     }

@@ -17,12 +17,17 @@ import com.alenlvovich.triage.core.store.KeystoreSecrets
 import com.alenlvovich.triage.core.store.Prefs
 import com.alenlvovich.triage.core.store.Secrets
 import com.alenlvovich.triage.core.store.SharedPrefs
-import com.alenlvovich.triage.core.transport.WebSocketTransports
+import com.alenlvovich.triage.core.push.Push
+import com.alenlvovich.triage.core.relay.Relay
+import com.alenlvovich.triage.core.relay.RelayClient
+import com.alenlvovich.triage.core.transport.Doors
+import com.alenlvovich.triage.core.transport.Stun
 import com.alenlvovich.triage.ui.theme.ThemeModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.time.LocalDate
 
 /** The app's one set of core services. TriageApp calls [init] once; everything else reads from here. */
@@ -35,6 +40,8 @@ object Core {
     lateinit var repo: Repo; private set
     lateinit var pro: Pro; private set
     lateinit var theme: ThemeModel; private set
+    /** The Triage relay: push, route cards, knocks and invites for a phone without iCloud. */
+    lateinit var relay: Relay; private set
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
     fun init(app: Context) {
@@ -42,7 +49,15 @@ object Core {
         secrets = KeystoreSecrets(app)
         net = NetWatch(app)
         discovery = Discovery(app)
-        links = Links(prefs, secrets, net, WebSocketTransports())
+        relay = Relay(prefs, secrets, BuildConfig.RELAY_URL.takeIf { it.isNotBlank() }?.let { RelayClient(it) })
+        links = Links(prefs, secrets, net, Doors())
+        val io = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        links.relayKnowsHook = { relay.knows(it) }
+        links.freshCardHook = { id -> relay.freshCard(id)?.let { o -> links.cards.save(o); links.cards.all.value.firstOrNull { it.id == id } } }
+        links.knockHook = { id, network -> withContext(Dispatchers.IO) { Stun.query(network)?.let { (me, port) -> relay.knock(id, me, port) } } }
+        links.inviteHook = { relay.openInvite(it) }
+        links.onPaired = { l, id, secret -> io.launch { relay.paired(id, secret); Push.register(l) } }
+        Push.init(app)
         links.defaultName = listOf(Build.MANUFACTURER.replaceFirstChar { it.uppercase() }, Build.MODEL).distinct().joinToString(" ")
         repo = Repo(links)
         theme = ThemeModel(prefs)

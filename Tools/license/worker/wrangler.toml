@@ -5,7 +5,11 @@ main = "src/index.js"
 compatibility_date = "2025-06-01"
 
 # Same host as the website, under /api/license/*
-routes = [{ pattern = "triage.alenlvovich.com/api/license/*", zone_name = "alenlvovich.com" }]
+routes = [
+  { pattern = "triage.alenlvovich.com/api/license/*", zone_name = "alenlvovich.com" },
+  # the relay for phones without iCloud (Android): end-to-end encrypted alerts, route cards, knocks, invites (src/relay.js)
+  { pattern = "triage.alenlvovich.com/api/relay/*", zone_name = "alenlvovich.com" },
+]
 
 [vars]
 PADDLE_ENV = "production"            # "sandbox" while testing with Paddle's sandbox
@@ -32,3 +36,18 @@ APPSTORE_ALLOW_SANDBOX = "false"     # sandbox/TestFlight purchases are free: ne
 # [[kv_namespaces]]
 # binding = "FOUNDERS"
 # id = "<kv namespace id>"
+
+# The relay's mailbox (required for Android away-from-home and push; without it /api/relay answers 503):
+#   npx wrangler kv namespace create RELAY  → paste the id below and uncomment
+# [[kv_namespaces]]
+# binding = "RELAY"
+# id = "<kv namespace id>"
+#
+# Optional: Cloudflare's own rate limiter for the relay (otherwise it limits per isolate, best effort)
+# [[ratelimits]]
+# name = "RELAY_LIMIT"
+# namespace_id = "1001"
+# simple = { limit = 120, period = 60 }
+#
+# Pushes to Android: wrangler secret put FCM_SERVICE_ACCOUNT_JSON  (the whole service-account JSON file from Firebase)
+#                    wrangler secret put FCM_PROJECT_ID            (optional: the JSON's project_id is used otherwise)

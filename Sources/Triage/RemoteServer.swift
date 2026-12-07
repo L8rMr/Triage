@@ -123,6 +123,7 @@ final class RemoteServer: ObservableObject {
         apply()
         if UserDefaults.standard.bool(forKey: "remote.keepAwake") { setKeepAwake(true, by: nil) }
         CloudPresence.shared.start()            // reachable from anywhere through the user's iCloud
+        Relay.shared.start()                    // …and through the Triage relay for phones without iCloud (Android)
         vitalsSink = SystemMonitor.shared.$bpm
             .receive(on: DispatchQueue.main)        // @Published fires in willSet; hop once so we read the new values
             .sink { [weak self] _ in self?.pushVitals() }
@@ -324,6 +325,7 @@ final class RemoteServer: ObservableObject {
 
     func authenticated(_ s: RemoteSession) {  // on queue
         CloudPresence.shared.warm()             // a phone is around: answer knocks quickly for a while
+        Relay.shared.warm()
         DispatchQueue.main.async {
             self.connected[s.id] = s.deviceName
             if let i = self.devices.firstIndex(where: { $0.id == s.deviceID }) {
@@ -738,6 +740,8 @@ final class RemoteSession {
 
     let framed: Bool
     private var cloudCandidate = false
+    /** Pair from anywhere: the open invite this unknown phone named in its hello (Settings › iPhone › Pair from anywhere). */
+    private var inviteToken: Data?
 
     init(conn: NWConnection, server: RemoteServer, framed: Bool = false) {
         self.conn = conn
@@ -891,10 +895,12 @@ final class RemoteSession {
             clientPub = pub
             let known = server.secret(for: id) != nil
             let sameCloud = ((o["cloud"] as? [String]) ?? []).contains(RemoteServer.macID)
+            // a phone holding this Mac's pair-from-anywhere code (no iCloud: Android) is expected from the internet
+            let invited = known ? nil : (o["invite"] as? String).flatMap { Relay.shared.inviteToken(for: $0) }
             if let p = internetPeer { server.record("Internet", "Hello from \(deviceName) at \(p) (\(known ? "paired" : "not paired"))") }
             // From the internet, a phone this Mac has never paired gets nothing back, not even our name:
             // to a scanner the port looks dead. (Pairing happens only on the home network anyway.)
-            if !known && !ToolHub.overLAN(self) && !sameCloud {
+            if !known && !ToolHub.overLAN(self) && !sameCloud && invited == nil {
                 DispatchQueue.main.async { RemoteServer.shared.record("Internet", "Ignored an unknown device") }
                 close(); return
             }
@@ -908,7 +914,8 @@ final class RemoteSession {
                        "paired": known, "mode": server.mode.rawValue])
             // Same iCloud account? The phone read our pairing key from the private database: no code needed.
             cloudCandidate = !known && sameCloud
-            if !known && !cloudCandidate {
+            inviteToken = cloudCandidate ? nil : invited
+            if !known && !cloudCandidate && inviteToken == nil {
                 // A new phone pairs with a code only on the same network: nobody on the internet can pop the code up.
                 guard ToolHub.overLAN(self) else { reject("Pair on the same Wi-Fi first (or sign the phone into the same iCloud account)"); return }
                 let fp = SHA256.hash(data: serverPubRaw).prefix(8).map { String(format: "%02x", $0) }.joined()
@@ -944,6 +951,7 @@ final class RemoteSession {
 
         case "pair":
             if let n = (o["name"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines), !n.isEmpty { deviceName = String(n.prefix(40)) }
+            if (o["invite"] as? Bool) == true { pairInvited(o); return }
             guard let code, let token = pairToken, let id = deviceID, let clientPub,
                   let proofB64 = o["proof"] as? String, let proof = Data(base64Encoded: proofB64) else { reject("Not pairing"); return }
             // scanned QR: the 128-bit token keys the proof (nothing to guess or crack); typed: the 6-digit code
@@ -978,6 +986,29 @@ final class RemoteSession {
         default:
             reject("Say hello first")
         }
+    }
+
+    /// Pair from anywhere: the code made in Settings stands in for the 6-digit one, its proof bound to both keys.
+    private func pairInvited(_ o: [String: Any]) {
+        guard let token = inviteToken, let id = deviceID, let clientPub,
+              let proof = (o["proof"] as? String).flatMap({ Data(base64Encoded: $0) }) else { reject("Not pairing"); return }
+        guard HMAC<SHA256>.isValidAuthenticationCode(proof, authenticating: transcript("pairinvite"), using: SymmetricKey(data: token)),
+              let shared = try? eph.sharedSecretFromKeyAgreement(with: clientPub) else {
+            Relay.shared.inviteFailed()
+            _ = server.pairingFailed(self)
+            server.record(deviceName, "Pairing from anywhere failed: wrong code")
+            reject("That code didn't match. Make a new one on the Mac.")
+            return
+        }
+        let secretData = shared.hkdfDerivedSymmetricKey(using: SHA256.self, salt: token, sharedInfo: Data("triage-pair-v1".utf8),
+                                                        outputByteCount: 32).withUnsafeBytes { Data($0) }
+        Relay.shared.inviteUsed()
+        inviteToken = nil
+        server.storePairing(id: id, name: deviceName, secret: secretData)
+        server.record(deviceName, "Paired from anywhere with a code")
+        unlock(with: secretData)
+        sendSecure(["t": "ready", "body": RemoteAPI.hello(mode: server.mode)])
+        server.authenticated(self)
     }
 
     /// Fresh key for this connection: ECDH of two throwaway keys, salted with the pairing secret and this Mac's nonce.

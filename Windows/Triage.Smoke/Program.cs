@@ -9,6 +9,8 @@ using Triage.Remote;
 
 var home = Path.Combine(Path.GetTempPath(), "triage-smoke-" + Guid.NewGuid().ToString("N")[..6]);
 Environment.SetEnvironmentVariable("TRIAGE_HOME", home);
+// the relay is never reached from here: pushes fail fast, so alerts are kept for the phone (checked in 1c)
+Environment.SetEnvironmentVariable("TRIAGE_RELAY_URL", "http://127.0.0.1:9/api/relay");
 Directory.CreateDirectory(home);
 
 string? code = null, qr = null;
@@ -108,6 +110,70 @@ async Task<Phone> Connect()
     Console.WriteLine($"qr pairing: fingerprint {(ok ? "matches" : "MISMATCH")}, {ready?["t"]}");
     if (!ok || ready?["t"]?.ToString() != "ready") { Console.WriteLine("FAIL: QR pairing"); failures++; }
     p.Close();
+}
+
+// 1c. the relay for Android: keys and the sealed alert match the shared vector (droid-scripts/relay_vectors.py, also
+//     checked by the Android app and the Worker); pair from anywhere with an invite code; pushRegister keeps alerts for
+//     a phone that's away and hands them over when it's back
+{
+    var rk = new Triage.Cloud.RelayKeys(Convert.FromHexString("101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f"));
+    const string env = "QEFCQ0RFRkdISUpL86rzXfLKq4lrXleplAHAIPKOtWZOhEERxWDFQF45fHJ8fkj68w7CDPJIp8VLzmAMX9rQ//sz3x2iw8fn6Y99AdmyacAleUXNJ7eCnkfyA0oICvRWLlC1VppEa3K0SYX/UA==";
+    const string plain = "{\"id\":\"alert-1\",\"title\":\"Claude Code needs you\",\"message\":\"Waiting at a sign-in\"}";
+    var invite = Convert.FromHexString("6162636465666768696a");
+    var vec = Convert.ToHexString(rk.Auth).ToLowerInvariant() == "59334a0dc520797ea5d3423cd20d77753aff7fe5954c1395463582f57501d920"
+        && rk.Id == "debed4677823fcc9c712c3b0966d0acd"
+        && Convert.ToHexString(rk.Key).ToLowerInvariant() == "ac62b063d26f194200263f371458d3a4428034c38312456dccc061c3d0d280aa"
+        && rk.Seal("alert", Encoding.UTF8.GetBytes(plain), Convert.FromHexString("404142434445464748494a4b")) == env
+        && rk.Open("alert", env)?["title"]?.ToString() == "Claude Code needs you"
+        && rk.Open("card", env) == null
+        && rk.Sign("POST", "/api/relay/push", 1765000000, Encoding.UTF8.GetBytes("{\"x\":1}")) == "ccf8f9dfbb850df4165fc8a6eb08ccd1aec8a390dcf214c638613a3530c377bd"
+        && Triage.Cloud.Relay.Code(invite) == "MFRG-GZDF-MZTW-Q2LK"
+        && Triage.Cloud.Relay.InviteID(invite) == "f707ef0fcc9cea885a500c6c96ff4714"
+        && Convert.ToHexString(Triage.Cloud.Relay.InviteKey(invite)).ToLowerInvariant() == "051d2c8a01fb1aa78e15de3343018c8fb89f5c3954b81aa3f01cb66011b67a58";
+    Console.WriteLine($"relay vector: {(vec ? "ok" : "MISMATCH")}");
+    if (!vec) { Console.WriteLine("FAIL: relay crypto vector"); failures++; }
+
+    // a wrong code is refused, the right one pairs (no Allow click: making the code was the person's yes)
+    var token = Crypto.Random(10);
+    Triage.Cloud.Relay.Shared.OpenInvite(token);
+    var droidID = Id("SMOKE-ANDROID");
+    var bad = await Connect();
+    await bad.Hello(droidID, Triage.Cloud.Relay.InviteID(token));
+    bad.Server((await bad.ReadPlain())!);
+    await bad.PairInvite(Crypto.Random(10));
+    var no = await bad.ReadPlain();
+    if (no?["t"]?.ToString() != "error") { Console.WriteLine($"FAIL: a wrong invite code was accepted ({no?.ToJsonString()})"); failures++; }
+    bad.Close();
+    await Task.Delay(300);
+    var p = await Connect();
+    await p.Hello(droidID, Triage.Cloud.Relay.InviteID(token));
+    p.Server((await p.ReadPlain())!);
+    var droidSecret = await p.PairInvite(token);
+    var ready = await p.ReadSealed();
+    Console.WriteLine($"invite pairing: {ready?["t"]}");
+    if (ready?["t"]?.ToString() != "ready") { Console.WriteLine("FAIL: pairing from anywhere with an invite code"); failures++; }
+    if (Triage.Cloud.Relay.Shared.InviteToken(Triage.Cloud.Relay.InviteID(token)) != null) { Console.WriteLine("FAIL: an invite code worked twice"); failures++; }
+    await p.Call(900, "pushRegister", new JsonObject { ["token"] = "smoke-fcm-token-0123456789", ["platform"] = "android" });
+    var reg = await p.ReadReply(900);
+    if (reg?["ok"]?.GetValue<bool>() != true) { Console.WriteLine($"FAIL: pushRegister ({reg?.ToJsonString()})"); failures++; }
+    p.Close();
+    await Task.Delay(300);
+    // away: an alert nobody takes over the link is kept for it (its push has nowhere to go in this test)
+    var (pushed, kept) = await Triage.Cloud.Relay.Shared.Deliver(new D { ["id"] = "alert-kept", ["title"] = "Codex needs you", ["message"] = "Kept for you" });
+    Console.WriteLine($"relay deliver: pushed {pushed}, kept for {kept}");
+    if (kept != 1) { Console.WriteLine("FAIL: alert not kept for the away phone"); failures++; }
+    // back: it reconnects and registers again; the kept alert comes over the link
+    var p2 = await Connect();
+    await p2.Hello(droidID);
+    p2.Server((await p2.ReadPlain())!);
+    await p2.Auth(droidSecret);
+    await p2.ReadSealed();
+    await p2.Call(901, "pushRegister", new JsonObject { ["platform"] = "android" });
+    JsonObject? handed = null;
+    for (var i = 0; i < 6 && handed == null; i++) { var m = await p2.ReadSealed(); if (m?["t"]?.ToString() == "alert") handed = m; }
+    Console.WriteLine($"kept alert handed over: {handed?["body"]?["message"]}");
+    if (handed?["body"]?["id"]?.ToString() != "alert-kept") { Console.WriteLine("FAIL: kept alert not handed over on reconnect"); failures++; }
+    p2.Close();
 }
 
 // 1c. other secrets on this PC (the license key) are never a phone's pairing secret
@@ -607,10 +673,22 @@ sealed class Phone
         }
     }
 
-    public Task Hello(string id) => SendJson(new JsonObject
+    public Task Hello(string id, string? invite = null)
     {
-        ["t"] = "hello", ["v"] = 1, ["id"] = id, ["name"] = "Smoke iPhone", ["pub"] = Convert.ToBase64String(eph.PublicRaw), ["cloud"] = new JsonArray(),
-    });
+        var o = new JsonObject { ["t"] = "hello", ["v"] = 1, ["id"] = id, ["name"] = "Smoke iPhone", ["pub"] = Convert.ToBase64String(eph.PublicRaw), ["cloud"] = new JsonArray() };
+        if (invite != null) o["invite"] = invite;
+        return SendJson(o);
+    }
+
+    /// Pair from anywhere (Android): the invite code's token keys the proof, like the QR's.
+    public async Task<byte[]> PairInvite(byte[] token)
+    {
+        var proof = Crypto.Hmac(token, Transcript("pairinvite"));
+        var secret = Crypto.Hkdf(eph.Shared(serverPub), token, "triage-pair-v1");
+        await SendJson(new JsonObject { ["t"] = "pair", ["invite"] = true, ["proof"] = Convert.ToBase64String(proof), ["name"] = "Smoke Android" });
+        Unlock(secret);
+        return secret;
+    }
 
     public void Server(JsonObject hello)
     {

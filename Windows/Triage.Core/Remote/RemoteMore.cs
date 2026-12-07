@@ -54,6 +54,9 @@ public static partial class RemoteApi
             case "alertSeen":
                 if (a.Str("id") is { } seenID) AiAlerts.Seen(seenID);
                 return new D();
+            case "pushRegister":            // a phone without iCloud (Android): its push token, and keep alerts for it
+                Cloud.Relay.Shared.Register(s, a.Str("token"));
+                return new D { ["relay"] = true };
             case "rename": return Rename(a, s);
             case "mkdir": return Mkdir(a, s);
             case "move":

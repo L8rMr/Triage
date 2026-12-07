@@ -331,6 +331,7 @@ private struct IPhonePage: View {
     @ObservedObject private var remote = RemoteServer.shared
     @ObservedObject private var cloud = CloudPresence.shared
     @State private var showSetup = false
+    @State private var showInvite = false
 
     var body: some View {
         PageHeader(title: "iPhone", subtitle: "Check on this Mac from your iPhone over Wi-Fi: vitals, files, apps. Everything stays on your network, encrypted end to end.")
@@ -339,6 +340,7 @@ private struct IPhonePage: View {
         }
         .buttonStyle(.borderless)
         .sheet(isPresented: $showSetup) { AISetupSheet().themedPanel() }
+        .sheet(isPresented: $showInvite) { InviteSheet().themedPanel() }
         Group_(title: "Remote access") {
             Row(title: "Your iPhone can", hint: remote.mode == .full ? "Quit apps and move files to the Trash. Every action is logged below."
                     : remote.mode == .view ? "Look, but not touch" : "Nothing: Triage isn't listening") {
@@ -365,6 +367,9 @@ private struct IPhonePage: View {
             if remote.exposed { Row(title: "From anywhere", hint: PortMap.tcp.mapped.map { "Ready. Your router forwards \($0.host):\($0.port) to this Mac, so paired iPhones connect from anywhere." }
                     ?? "Home Wi-Fi only until your router opens a door: turn on UPnP or NAT-PMP in its settings.") {
                 Text(cloud.status).font(.ui(size: 12)).foregroundStyle(.secondary).multilineTextAlignment(.trailing).frame(maxWidth: 360, alignment: .trailing)
+            } }
+            if remote.exposed { Row(title: "Pair from anywhere", hint: "For a phone that isn't on this Wi-Fi and has no iCloud (Android): a one-time code, good for 10 minutes.") {
+                Button("Show a code") { showInvite = true }
             } }
             if remote.mode != .off { Row(title: "Stay reachable", hint: "This Mac never goes to sleep while iPhone access is on, so your iPhone can always get in. The screen still turns off. A MacBook with its lid closed sleeps anyway unless it's plugged in with a display attached.") {
                 Toggle("", isOn: Binding(get: { remote.keepAwake }, set: { remote.setKeepAwake($0, by: "This Mac") })).labelsHidden().toggleStyle(.switch)

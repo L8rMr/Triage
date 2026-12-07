@@ -235,6 +235,13 @@ public sealed class SettingsPage : PageBase
                     ? "Paired iPhones connect away from home. Triage asks your router to open ports 52384 and 52385 and keeps this PC's address in your iCloud."
                     : "Off: your iPhone connects on this Wi-Fi only. Nothing is opened on your router and nothing goes to iCloud.",
                 Switch(r.ReachAnywhere, on => { r.ReachAnywhere = on; Render(); })));
+        if (r.Exposed)
+            rows.Add(Row("Pair from anywhere", "For a phone that isn't on this Wi-Fi and has no iCloud (Android): a one-time code, good for 10 minutes.",
+                Ui.Btn("Show a code", async () =>
+                {
+                    try { var (c, q) = await Relay.Shared.MakeInvite(); new InviteWindow(c, q).Show(); }
+                    catch (Exception e) { Shell.Toast(e.Message); }
+                }, small: true)));
         if (r.PairingBlocked)
             rows.Add(Row("Pairing is off", "Someone typed too many wrong codes, so new iPhones can't pair. Phones already paired still connect.",
                 Ui.Btn("Turn pairing back on", () => { r.ResumePairing(); Render(); }, small: true)));

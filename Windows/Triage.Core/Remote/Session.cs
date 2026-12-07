@@ -32,6 +32,8 @@ public sealed class Session
     long lastSeq;
     volatile bool closed;
     bool cloudCandidate;
+    /// Pair from anywhere: the open invite this unknown phone named in its hello (Settings › Phone › Pair from anywhere).
+    byte[]? inviteToken;
     string? internetPeer;
     readonly CancellationTokenSource cts = new();
 
@@ -176,6 +178,28 @@ public sealed class Session
 
     // MARK: Handshake
 
+    /// Pair from anywhere: the code made in Settings stands in for the 6-digit one, its proof bound to both keys.
+    void PairInvited(byte[]? proof)
+    {
+        if (inviteToken is not { } token || DeviceID == null || clientPub == null || proof == null) { Reject("Not pairing"); return; }
+        if (!Crypto.HmacValid(token, Transcript("pairinvite"), proof))
+        {
+            Cloud.Relay.Shared.InviteFailed();
+            server.PairingFailed();
+            server.Record(DeviceName, "Pairing from anywhere failed: wrong code");
+            Reject("That code didn't match. Make a new one on the PC.");
+            return;
+        }
+        var secret = Crypto.Hkdf(eph.Shared(clientPub), token, "triage-pair-v1");
+        Cloud.Relay.Shared.InviteUsed();
+        inviteToken = null;
+        server.StorePairing(DeviceID, DeviceName, secret);
+        server.Record(DeviceName, "Paired from anywhere with a code");
+        Unlock(secret);
+        SendSecure(new D { ["t"] = "ready", ["body"] = RemoteApi.Hello(server.Mode) });
+        server.Authenticated(this);
+    }
+
     byte[] Transcript(string label) => Crypto.Cat(Crypto.Utf8(label), clientPub ?? Array.Empty<byte>(), eph.PublicRaw, nonce);
 
     void Handle(byte[] data)
@@ -201,10 +225,12 @@ public sealed class Session
                 clientPub = pub;
                 var known = server.Secret(id) != null;
                 var sameCloud = o.Strs("cloud").Contains(RemoteServer.MacID);
+                // a phone holding this PC's pair-from-anywhere code (no iCloud: Android) is expected from the internet
+                var invited = known ? null : Cloud.Relay.Shared.InviteToken(o.Str("invite"));
                 if (internetPeer != null) server.Record("Internet", $"Hello from {DeviceName} at {internetPeer} ({(known ? "paired" : "not paired")})");
                 // From the internet, a phone this PC has never paired gets nothing back, not even our name:
                 // to a scanner the port looks dead. (Pairing happens only on the home network anyway.)
-                if (!known && !OverLAN && !sameCloud)
+                if (!known && !OverLAN && !sameCloud && invited == null)
                 {
                     server.Record("Internet", $"Ignored an unknown device from {internetPeer}");
                     Close(); return;
@@ -223,7 +249,8 @@ public sealed class Session
                 });
                 // Same iCloud account? The phone read our pairing key from the private database: no code needed.
                 cloudCandidate = !known && sameCloud;
-                if (!known && !cloudCandidate)
+                inviteToken = cloudCandidate ? null : invited;
+                if (!known && !cloudCandidate && inviteToken == null)
                 {
                     // A new phone pairs with a code only on the same network: nobody on the internet can pop the code up.
                     if (!OverLAN) { Reject("Pair on the same Wi-Fi first (or sign the phone into the same iCloud account)"); return; }
@@ -263,6 +290,7 @@ public sealed class Session
             {
                 if (o.Str("name") is { Length: > 0 } pn) DeviceName = pn.Trim().Length > 40 ? pn.Trim()[..40] : pn.Trim();
                 var proof = B64(o.Str("proof"));
+                if (o.Bool("invite") == true) { PairInvited(proof); return; }
                 if (code == null || pairToken == null || DeviceID == null || clientPub == null || proof == null) { Reject("Not pairing"); return; }
                 // scanned QR: the 128-bit token keys the proof (nothing to guess or crack); typed: the 6-digit code
                 var qr = o.Bool("qr") == true;

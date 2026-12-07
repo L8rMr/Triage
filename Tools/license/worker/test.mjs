@@ -158,3 +158,6 @@ console.log("founder's lifetime ok:", JSON.stringify(l1));
 
 globalThis.fetch = realFetch;
 console.log("all good");
+
+// the relay for Android (push, mailbox, invites)
+await import("./test-relay.mjs");
