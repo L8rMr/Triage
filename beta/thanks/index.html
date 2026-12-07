@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta name="robots" content="noindex, nofollow">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Beta ended — thanks! · Triage</title>
+<meta name="description" content="The Triage beta is over. Thank you: here's 40% off Founder's Lifetime.">
+<link rel="icon" href="../../favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="../../favicon-32.png">
+<link rel="apple-touch-icon" href="../../apple-touch-icon.png">
+<link rel="stylesheet" href="../../css/base.css?v=2">
+<link rel="stylesheet" href="../../css/parts.css?v=2">
+<script src="../../config.js?v=2"></script>
+<style>
+/* Where the apps send a tester whose beta key has run out (Settings › License › "Get 40% Off Founder's Lifetime"). */
+.thx .wrap{max-width:780px}
+.thx h1{font-size:clamp(48px,8vw,96px);line-height:.92;margin-top:10px}
+.code{display:inline-flex;align-items:center;gap:14px;margin-top:28px;border:1px dashed var(--g);border-radius:14px;padding:14px 18px;background:var(--card)}
+.code b{font:700 clamp(28px,5vw,40px) var(--mono);letter-spacing:.06em;color:var(--g);user-select:all}
+.code span{font:500 13px var(--mono);color:var(--mut)}
+.thx .row{display:flex;flex-wrap:wrap;gap:12px;margin-top:24px}
+</style>
+</head>
+<body>
+<nav class="nav" aria-label="Main">
+  <div class="wrap">
+    <a class="brand" href="../../" aria-label="Triage"><img src="../../img/icon.png" alt=""><span class="wm">Tr<span class="ii-w"><span class="ii">i</span><svg class="blip" viewBox="0 0 24 14" aria-hidden="true"><path d="M0 9 H7 L9 7 L11 12 L14 1 L16 9 H24" fill="none" stroke="#00b49b" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>age</span></a>
+    <div class="links"><a href="../../security/">Security</a><a href="../../privacy/">Privacy</a><a href="../../#pricing">Pricing</a></div>
+    <a class="btn pri" href="../../get/">Get Triage</a>
+  </div>
+</nav>
+<main id="page">
+<article class="doc thx">
+  <div class="wrap">
+    <div class="kick">BETA ENDED</div>
+    <h1>Thanks. Really.</h1>
+    <p class="lede">You tested Triage before anyone else could, and every bug you sent made it better. Your computers and phones keep Triage on the free plan: Heart, Checkup, Home, Files and safe cleanup, for good.</p>
+    <p class="lede">To keep everything else, Founder’s Lifetime is yours for 40% off: every update forever, on up to 3 computers and all your phones.</p>
+    <div class="code"><b id="code">BETA40</b><span>at checkout</span></div>
+    <div class="row">
+      <a class="btn pri" id="buy" href="../../buy/?plan=lifetime">Get Founder’s Lifetime, 40% off</a>
+      <a class="btn" href="mailto:hello@triage.fyi?subject=Triage%20beta">Tell us how the beta went</a>
+    </div>
+    <p class="fine" style="margin-top:18px;color:var(--mut);font-size:14px">Founder’s Lifetime is limited to the first 1,000 buyers. 30-day refunds, no questions asked.</p>
+  </div>
+</article>
+</main>
+<footer><div class="wrap"><a class="brand" href="../../" aria-label="Triage"><img src="../../img/icon.png" alt=""><span class="wm">Tr<span class="ii-w"><span class="ii">i</span><svg class="blip" viewBox="0 0 24 14" aria-hidden="true"><path d="M0 9 H7 L9 7 L11 12 L14 1 L16 9 H24" fill="none" stroke="#00b49b" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>age</span></a><span>Nothing needs you right now.</span><nav class="flinks" aria-label="Footer"><a href="../../get/">Get the apps</a><a href="../../beta/">Beta</a><a href="../../security/">Security</a><a href="../../privacy/">Privacy</a><a href="../../terms/">Terms</a><a href="../../refunds/">Refunds</a><a href="../../press/">Press</a><a href="https://github.com/L8rMr/Triage/releases">Changelog</a><a href="https://github.com/L8rMr/Triage">GitHub</a><a href="mailto:hello@triage.fyi">hello@triage.fyi</a></nav></div></footer>
+<script src="../../site.js?v=2"></script>
+<script>
+// the code lives in config.js (BETA_DISCOUNT_CODE); /buy/ passes the query string on to Paddle's checkout
+(function () {
+  const c = typeof BETA_DISCOUNT_CODE === 'string' && /^[A-Za-z0-9_-]{1,40}$/.test(BETA_DISCOUNT_CODE) ? BETA_DISCOUNT_CODE : 'BETA40';
+  document.getElementById('code').textContent = c;
+  document.getElementById('buy').href = '../../buy/?plan=lifetime&discount_code=' + encodeURIComponent(c);
+})();
+</script>
+</body>
+</html>
