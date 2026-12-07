@@ -111,7 +111,7 @@ class WebSocketTransports : TransportFactory {
         var client = if (url.startsWith("wss")) tlsClient else base
         // around a VPN: sockets (and any name lookup) on the phone's own network; a VPN that must carry everything
         // makes this fail fast, and the next way in goes through the VPN as usual
-        opts.network?.let { n -> client = client.newBuilder().socketFactory(n.socketFactory).dns { h -> n.getAllByName(h).toList() }.build() }
+        opts.network?.let { n -> client = client.newBuilder().socketFactory(n.socketFactory).dns(object : okhttp3.Dns { override fun lookup(hostname: String) = n.getAllByName(hostname).toList() }).build() }
         val ws = client.newWebSocket(Request.Builder().url(url).build(), object : WebSocketListener() {
             override fun onOpen(webSocket: WebSocket, response: Response) = listener.onOpen()
             override fun onMessage(webSocket: WebSocket, bytes: ByteString) = listener.onMessage(bytes.toByteArray())
