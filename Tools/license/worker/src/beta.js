@@ -382,7 +382,7 @@ export function launchText() {
 }
 export function launchHTML() {
   const font = "font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif";
-  return `<!DOCTYPE html><html><body style="margin:0;padding:0;background:#ffffff"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0"><tr><td align="center" style="padding:28px 16px">
+  return `<!DOCTYPE html><html><head><meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light only"><style>:root{color-scheme:light only}</style></head><body style="margin:0;padding:0;background:#ffffff"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0"><tr><td align="center" style="padding:28px 16px">
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:560px">
 <tr><td style="${font};font-size:28px;font-weight:700;color:#0c1d3e">Triage is out.</td></tr>
 <tr><td style="padding:14px 0 0;${font};font-size:15px;line-height:1.5;color:#33404a">You asked us to tell you, so here it is: Triage for Mac, Windows, iPhone and Android.</td></tr>
@@ -409,7 +409,7 @@ export async function betaDigest(env, sendMail, now = new Date()) {
   const lines = waiting.map(r => `${r.email} — ${devices(r)} (asked ${fmt(r.at)})`);
   const font = "font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif";
   const items = (await Promise.all(waiting.map(async r => `<li>${esc(r.email)} — ${esc(devices(r))} · <a href="${esc(await approveLink(env, r.email, now.getTime()))}" style="color:#007a69">Approve</a></li>`))).join("");
-  const htmlBody = `<!DOCTYPE html><html><body style="margin:0;padding:24px 16px;${font};color:#33404a"><div style="max-width:560px;margin:0 auto">
+  const htmlBody = `<!DOCTYPE html><html><head><meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light only"><style>:root{color-scheme:light only}</style></head><body style="margin:0;padding:24px 16px;${font};color:#33404a"><div style="max-width:560px;margin:0 auto">
 <p style="font-size:24px;font-weight:700;color:#0c1d3e;margin:0">${waiting.length} waiting for the beta</p>
 <ul style="padding-left:18px;font-size:15px;line-height:1.7">${items}</ul>
 <p><a href="${esc(tracker)}" style="display:inline-block;padding:12px 22px;border-radius:10px;background:#00b49b;color:#06163a;font-weight:700;text-decoration:none">Open the tracker</a></p></div></body></html>`;
@@ -432,13 +432,13 @@ async function requestText(env, r) {
 async function requestHTML(env, r) {
   const font = "font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif";
   const can = !!env.BETA_ADMIN_SECRET;
-  return `<!DOCTYPE html><html><body style="margin:0;padding:0;background:#ffffff"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0"><tr><td align="center" style="padding:28px 16px">
+  return `<!DOCTYPE html><html><head><meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light only"><style>:root{color-scheme:light only}</style></head><body style="margin:0;padding:0;background:#ffffff"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0"><tr><td align="center" style="padding:28px 16px">
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:560px">
 <tr><td style="${font};font-size:13px;letter-spacing:.06em;color:#007a69;font-weight:600">BETA REQUEST</td></tr>
 <tr><td style="padding:6px 0 0;${font};font-size:24px;font-weight:700;color:#0c1d3e">${esc(r.email)}</td></tr>
 <tr><td style="padding:8px 0 0;${font};font-size:16px;color:#33404a">${esc(devices(r))} · asked ${esc(fmt(r.at))}</td></tr>
 ${can ? `<tr><td style="padding:22px 0 6px"><table role="presentation" cellspacing="0" cellpadding="0" border="0"><tr><td style="border-radius:12px;background:#00b49b">
-<a href="${esc(await approveLink(env, r.email))}" style="display:inline-block;padding:16px 40px;${font};font-size:20px;font-weight:700;color:#06163a;text-decoration:none;border-radius:12px">Approve</a></td></tr></table>
+<a href="${esc(await approveLink(env, r.email))}" style="display:inline-block;padding:16px 40px;${font};font-size:20px;font-weight:700;color:#06163a;background:#00b49b;text-decoration:none;border-radius:12px">Approve</a></td></tr></table>
 <p style="margin:10px 0 0;${font};font-size:13px;color:#5b6670">Opens a page with one button, so nothing is approved until you press it. The link lasts 14 days.</p></td></tr>`
     : `<tr><td style="padding:18px 0 0;${font};font-size:14px;color:#b44">BETA_ADMIN_SECRET isn't set on the Worker, so there's no Approve button. Use the tracker.</td></tr>`}
 <tr><td style="padding:22px 0 0;border-top:1px solid #e5e9ec;${font};font-size:13px;color:#5b6670"><a href="${TRACKER}" style="color:#007a69">See every request</a> · pending and approved, with CSV (sign in with Cloudflare Access)</td></tr>
@@ -451,7 +451,7 @@ async function confirmText(env, email) {
 }
 async function confirmHTML(env, email) {
   const font = "font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif";
-  return `<!DOCTYPE html><html><body style="margin:0;padding:0;background:#ffffff"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0"><tr><td align="center" style="padding:28px 16px">
+  return `<!DOCTYPE html><html><head><meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light only"><style>:root{color-scheme:light only}</style></head><body style="margin:0;padding:0;background:#ffffff"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0"><tr><td align="center" style="padding:28px 16px">
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:560px">
 <tr><td style="${font};font-size:24px;font-weight:700;color:#0c1d3e">One tap, then one email on launch day.</td></tr>
 <tr><td style="padding:22px 0 6px"><table role="presentation" cellspacing="0" cellpadding="0" border="0"><tr><td style="border-radius:12px;background:#00b49b">
@@ -484,7 +484,7 @@ export function betaHTML(key) {
   const d = describe(parse(key)), ends = pretty(d.betaEnds), link = activateURL(key);
   const font = "font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif";
   const p = (t, extra = "") => `<tr><td style="padding:14px 0 0;${font};font-size:15px;line-height:1.5;color:#33404a;${extra}">${t}</td></tr>`;
-  return `<!DOCTYPE html><html><body style="margin:0;padding:0;background:#ffffff">
+  return `<!DOCTYPE html><html><head><meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light only"><style>:root{color-scheme:light only}</style></head><body style="margin:0;padding:0;background:#ffffff">
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0"><tr><td align="center" style="padding:28px 16px">
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:560px">
 <tr><td style="${font};font-size:26px;font-weight:700;color:#0c1d3e">Welcome to the Triage beta.</td></tr>

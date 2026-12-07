@@ -254,7 +254,7 @@ export function emailHTML(keys) {
 <tr><td style="padding:0 0 6px;${font};font-size:13px;color:#5b6670">Or paste the key yourself (Triage › Settings › License):</td></tr>
 <tr><td style="padding:12px 14px;background:#f2f4f5;border-radius:8px;font-family:Menlo,Consolas,monospace;font-size:13px;line-height:1.6;color:#0c1d3e;word-break:break-all">${esc(k.key)}</td></tr>`).join("");
   const p = (t, extra = "") => `<tr><td style="padding:14px 0 0;${font};font-size:15px;line-height:1.5;color:#33404a;${extra}">${esc(t)}</td></tr>`;
-  return `<!DOCTYPE html><html><body style="margin:0;padding:0;background:#ffffff">
+  return `<!DOCTYPE html><html><head><meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light only"><style>:root{color-scheme:light only}</style></head><body style="margin:0;padding:0;background:#ffffff">
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0"><tr><td align="center" style="padding:28px 16px">
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:560px">
 <tr><td style="${font};font-size:26px;font-weight:700;color:#0c1d3e">${esc(thanks(keys))}</td></tr>
