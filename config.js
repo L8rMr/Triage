@@ -13,7 +13,7 @@ const BETA_URL = 'https://triage.fyi/api/beta';   // POST {"email": "…"} → a
 const BETA_DISCOUNT_CODE = 'BETA40';   // after the beta: 40% off Founder's Lifetime (make this code in Paddle, see LAUNCH.md)
 const PADDLE_CHECKOUT_URL = '';    // Paddle checkout for Triage Pro; /buy/?plan=family passes its query string along
 const PADDLE_RENEW_URL = '';
-const FOUNDERS_URL = '';          // GET → {"sold": n, "left": n} from the license Worker's /founders; empty hides the counter       // Paddle checkout for the $19 updates renewal (the apps link to /renew)
+const FOUNDERS_URL = 'https://triage.fyi/api/license/founders';          // GET → {"sold": n, "left": n} from the license Worker's /founders; empty hides the counter       // Paddle checkout for the $19 updates renewal (the apps link to /renew)
 const WAITLIST_URL = 'https://triage-license.<account>.workers.dev/waitlist';   // POST {"email": "…"}; replace <account>
 const PRIVACY_EMAIL = 'privacy@triage.fyi';   // privacy and security reports (Cloudflare Email Routing)
 const PRESS_EMAIL = 'press@triage.fyi';       // press and review requests
