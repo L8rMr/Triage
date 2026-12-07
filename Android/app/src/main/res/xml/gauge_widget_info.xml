@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The iPhone's lock-screen circle (accessoryCircular) as a 1×1 -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:minWidth="40dp"
+    android:minHeight="40dp"
+    android:targetCellWidth="1"
+    android:targetCellHeight="1"
+    android:maxResizeWidth="140dp"
+    android:maxResizeHeight="140dp"
+    android:resizeMode="horizontal|vertical"
+    android:updatePeriodMillis="0"
+    android:initialLayout="@layout/glance_default_loading_layout"
+    android:previewLayout="@layout/widget_preview_gauge"
+    android:previewImage="@drawable/widget_preview_gauge"
+    android:description="@string/widget_gauge_description"
+    android:configure="com.alenlvovich.triage.feature.widgets.WidgetConfigActivity"
+    android:widgetFeatures="reconfigurable|configuration_optional"
+    android:widgetCategory="home_screen"
+    tools:ignore="UnusedAttribute" />

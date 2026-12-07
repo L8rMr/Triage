@@ -7,6 +7,8 @@ import androidx.lifecycle.ProcessLifecycleOwner
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.ExistingWorkPolicy
+import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.NetworkType
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
@@ -27,6 +29,7 @@ import java.util.concurrent.TimeUnit
  */
 object Background {
     private const val WORK = "triage.check"
+    private const val NOW = "triage.check.now"
     private const val LAST = "check.last"
     private const val LAST_NOTE = "check.note"
 
@@ -36,12 +39,20 @@ object Background {
     /** Schedule (or stop) the background check to match the widgets on the home screen and Settings. */
     fun reschedule(context: Context) {
         val wm = WorkManager.getInstance(context)
-        val minutes = CheckPlan.minutes(paired(), WidgetFeed.placed(context), WidgetStore.config.value.refresh, AlertCenter.background)
+        val minutes = CheckPlan.minutes(paired(), WidgetFeed.placed(context), WidgetFeed.refresh(context), AlertCenter.background)
         if (minutes == null) { wm.cancelUniqueWork(WORK); return }
         val req = PeriodicWorkRequestBuilder<CheckWorker>(minutes.toLong(), TimeUnit.MINUTES)
             .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).setRequiresBatteryNotLow(true).build())
             .build()
         wm.enqueueUniquePeriodicWork(WORK, ExistingPeriodicWorkPolicy.UPDATE, req)
+    }
+
+    /** One reading as soon as Android lets it (a push came in): the same check, once, ahead of the schedule. */
+    fun now(context: Context) {
+        val req = OneTimeWorkRequestBuilder<CheckWorker>()
+            .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+            .build()
+        WorkManager.getInstance(context).enqueueUniqueWork(NOW, ExistingWorkPolicy.KEEP, req)
     }
 
     /** For Settings: when the last background check ran and what it found. */

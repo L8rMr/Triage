@@ -1,14 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Computer vitals: resizable from 1×1 to large; Triage drives the updates (no updatePeriodMillis polling) -->
+<!-- Computer vitals: small (2×2), medium (4×2), large (4×4), like the iPhone's. Each one has its own settings
+     (long-press › Widget settings); Triage drives the updates (no updatePeriodMillis polling). -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
-    android:minWidth="40dp"
-    android:minHeight="40dp"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:minWidth="110dp"
+    android:minHeight="110dp"
     android:minResizeWidth="40dp"
     android:minResizeHeight="40dp"
     android:targetCellWidth="2"
     android:targetCellHeight="2"
+    android:maxResizeWidth="530dp"
+    android:maxResizeHeight="530dp"
     android:resizeMode="horizontal|vertical"
     android:updatePeriodMillis="0"
     android:initialLayout="@layout/glance_default_loading_layout"
+    android:previewLayout="@layout/widget_preview_vitals"
+    android:previewImage="@drawable/widget_preview_vitals"
     android:description="@string/widget_description"
-    android:widgetCategory="home_screen" />
+    android:configure="com.alenlvovich.triage.feature.widgets.WidgetConfigActivity"
+    android:widgetFeatures="reconfigurable|configuration_optional"
+    android:widgetCategory="home_screen"
+    tools:ignore="UnusedAttribute" />

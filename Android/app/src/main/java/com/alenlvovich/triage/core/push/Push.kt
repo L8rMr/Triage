@@ -12,6 +12,7 @@ import com.google.firebase.FirebaseOptions
 import com.google.firebase.messaging.FirebaseMessaging
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
+import com.alenlvovich.triage.feature.widgets.WidgetFeed
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -80,6 +81,8 @@ class TriageMessagingService : FirebaseMessagingService() {
 
     override fun onMessageReceived(message: RemoteMessage) {
         val d = message.data
+        // any push from the relay: the home-screen widgets take a fresh reading too
+        WidgetFeed.pushed(applicationContext)
         if (d["t"] != "alert") return
         val rid = d["rid"] ?: return
         val env = d["env"] ?: return
