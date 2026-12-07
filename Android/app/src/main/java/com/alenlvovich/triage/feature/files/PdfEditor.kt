@@ -1,6 +1,32 @@
 package com.alenlvovich.triage.feature.files
 
 import android.graphics.Bitmap
+import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.geometry.isSpecified
+import androidx.compose.foundation.gestures.calculateZoom
+import androidx.compose.foundation.gestures.calculatePan
+import androidx.compose.foundation.gestures.calculateCentroid
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.horizontalScroll
+import kotlin.math.roundToInt
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.BasicTextField
 import android.graphics.BitmapFactory
 import android.graphics.Paint
 import android.graphics.RectF
@@ -46,7 +72,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.automirrored.filled.Assignment
 import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.AddBox
 import androidx.compose.material.icons.filled.CheckCircle
@@ -77,7 +102,6 @@ import androidx.compose.material.icons.filled.TextFields
 import androidx.compose.material.icons.filled.BorderColor
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.HorizontalDivider
@@ -94,7 +118,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -188,7 +211,7 @@ fun PdfEditorScreen(nav: NavHostController) {
     ThemeBackdrop {
         Column(Modifier.fillMaxSize()) {
             TitleBar("PDF Editor") {
-                HelpTip("Open a PDF from the ${w.mac} or the phone. The pen draws, T adds text, the signature signs, the picture adds a picture, the square blacks out, the eraser removes marks, the grid rearranges pages. Long-press words to highlight or redact them.")
+                HelpTip("Open a PDF from the ${w.mac} or the phone. ✏️ draws, T adds text, ✍️ signs, 🖼 adds a picture, ■ blacks out, the eraser removes marks, ▦ rearranges pages. Select text to highlight or redact it.")
             }
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Column(Modifier.fillMaxWidth().themedCard()) {
@@ -318,10 +341,7 @@ fun PdfEditView(source: PdfSource, onClose: () -> Unit) {
     var findText by remember { mutableStateOf("") }
     var hits by remember { mutableStateOf<List<Triple<Long, Int, Int>>>(emptyList()) }
     var hit by remember { mutableStateOf(0) }
-    var fields by remember { mutableStateOf<List<FormField>>(emptyList()) }
-    var filling by remember { mutableStateOf(false) }
-
-    LaunchedEffect(m) { m.open(); fields = m.formFields() }
+    LaunchedEffect(m) { m.open() }
     DisposableEffect(m) { onDispose { m.close() } }
     BackHandler { if (m.dirty) confirmLeave = true else onClose() }
 
@@ -408,10 +428,7 @@ fun PdfEditView(source: PdfSource, onClose: () -> Unit) {
                 val failed = m.failed
                 if (failed != null) Text(failed, Modifier.padding(20.dp), color = p.secondary)
                 else if (m.pages == null) CircularProgressIndicator(Modifier.align(Alignment.Center), color = p.accent)
-                else LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = PaddingValues(10.dp), verticalArrangement = Arrangement.spacedBy(12.dp),
-                    userScrollEnabled = m.mode != PdfMode.Box) {
-                    itemsIndexed(m.refs, key = { _, r -> r.key }) { _, r -> EditablePage(m, r) }
-                }
+                else ZoomablePages(m, list)
                 hint?.let {
                     Text(it, Modifier.align(Alignment.TopCenter).padding(top = 8.dp).background(p.card, RoundedCornerShape(50)).padding(horizontal = 14.dp, vertical = 8.dp),
                         style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold, color = p.text)
@@ -440,7 +457,6 @@ fun PdfEditView(source: PdfSource, onClose: () -> Unit) {
                 ToolButton(Icons.Filled.Square, "Black out", m.mode == PdfMode.Box) { m.switchMode(if (m.mode == PdfMode.Box) PdfMode.View else PdfMode.Box) }
                 ToolButton(Icons.Filled.CleaningServices, "Eraser", m.mode == PdfMode.Erase) { m.switchMode(if (m.mode == PdfMode.Erase) PdfMode.View else PdfMode.Erase) }
                 ToolButton(Icons.Filled.GridView, "Pages", false) { m.switchMode(PdfMode.View); showPages = true }
-                if (fields.isNotEmpty()) ToolButton(Icons.AutoMirrored.Filled.Assignment, "Fill form", false) { m.switchMode(PdfMode.View); filling = true }
                 ToolButton(Icons.Filled.Search, "Find", finding) { finding = !finding }
             }
         }
@@ -473,10 +489,6 @@ fun PdfEditView(source: PdfSource, onClose: () -> Unit) {
         onCancel = { editingWords = false }) { editingWords = false; m.replaceSelection(text) }
     if (signing) SignatureSheet(onCancel = { signing = false }) { bmp -> signing = false; m.place(Placeable.Image(bmp, 150f)) }
     if (showPages) PagesSheet(m) { showPages = false }
-    if (filling) FormSheet(fields, onCancel = { filling = false }) { values ->
-        filling = false
-        scope.launch { try { m.fill(values); fields = m.formFields() } catch (e: Exception) { c.fail(e) } }
-    }
     if (askSave) AlertDialog(
         onDismissRequest = { askSave = false },
         title = { Text("Save to $macName") },
@@ -495,6 +507,80 @@ fun PdfEditView(source: PdfSource, onClose: () -> Unit) {
         confirmButton = { TextButton(onClick = { confirmLeave = false; onClose() }) { Text("Discard changes", color = p.warn) } },
         dismissButton = { TextButton(onClick = { confirmLeave = false }) { Text("Cancel") } },
     )
+}
+
+/**
+ * The pages, pinch to zoom (up to 4×) and pan, like PDFView. Two fingers always zoom and move; one finger scrolls (or
+ * draws, in Draw). While the fingers are down the zoom is a quick picture scale; when they lift, the pages are laid out
+ * at the new size (sharp again) and the scroll keeps what was under your fingers.
+ */
+@Composable
+private fun ZoomablePages(m: PdfEditorModel, list: LazyListState) {
+    val scope = rememberCoroutineScope()
+    val hs = rememberScrollState()
+    var zoom by remember { mutableFloatStateOf(1f) }
+    var live by remember { mutableFloatStateOf(1f) }
+    var shift by remember { mutableStateOf(Offset.Zero) }
+    BoxWithConstraints(Modifier.fillMaxSize().clipToBounds().pointerInput(Unit) {
+        awaitEachGesture {
+            awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            var pinched = false
+            while (true) {
+                val e = awaitPointerEvent(PointerEventPass.Initial)
+                if (e.changes.none { it.pressed }) break
+                if (e.changes.count { it.pressed } < 2) continue
+                pinched = true
+                val c = e.calculateCentroid(useCurrent = true)
+                if (c.isSpecified) {
+                    val g = PdfZoom.step(zoom, live, shift.x, shift.y, e.calculateZoom(), e.calculatePan().x, e.calculatePan().y, c.x, c.y)
+                    live = g.first; shift = Offset(g.second, g.third)
+                }
+                e.changes.forEach { it.consume() }
+            }
+            if (pinched) {
+                val k = live; val t = shift
+                val x0 = hs.value; val idx = list.firstVisibleItemIndex; val off = list.firstVisibleItemScrollOffset
+                zoom = (zoom * k).coerceIn(1f, PdfZoom.MAX)
+                live = 1f; shift = Offset.Zero
+                scope.launch {
+                    withFrameNanos { }; withFrameNanos { }     // the pages are laid out at the new size first
+                    hs.scrollTo(PdfZoom.scrollAfter(x0.toFloat(), k, t.x).roundToInt())
+                    list.scrollToItem(idx, 0)
+                    list.scrollBy(PdfZoom.scrollAfter(off.toFloat(), k, t.y))
+                }
+            }
+        }
+    }) {
+        val vw = maxWidth
+        Box(Modifier.fillMaxSize().graphicsLayer {
+            scaleX = live; scaleY = live; translationX = shift.x; translationY = shift.y; transformOrigin = TransformOrigin(0f, 0f)
+        }) {
+            Box(Modifier.fillMaxSize().horizontalScroll(hs, enabled = zoom > 1f && m.mode != PdfMode.Box && m.mode != PdfMode.Draw)) {
+                LazyColumn(Modifier.width(vw * zoom).fillMaxHeight(), state = list, contentPadding = PaddingValues(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp), userScrollEnabled = m.mode != PdfMode.Box) {
+                    itemsIndexed(m.refs, key = { _, r -> r.key }) { _, r -> EditablePage(m, r) }
+                }
+            }
+        }
+    }
+}
+
+/** The zoom arithmetic (pure, tested). */
+object PdfZoom {
+    const val MAX = 4f
+
+    /**
+     * One pinch frame: the live scale and shift after a [z]× pinch and a pan of ([px], [py]) around the fingers'
+     * middle ([cx], [cy]), keeping the laid-out zoom × live scale between 1 and [MAX].
+     */
+    fun step(zoom: Float, live: Float, sx: Float, sy: Float, z: Float, px: Float, py: Float, cx: Float, cy: Float): Triple<Float, Float, Float> {
+        val nl = (live * z).coerceIn(1f / zoom, MAX / zoom)
+        val k = nl / live
+        return Triple(nl, cx - (cx - sx) * k + px, cy - (cy - sy) * k + py)
+    }
+
+    /** Where a scroll position lands once a live [k]× scale and [shift] become the layout. */
+    fun scrollAfter(scroll: Float, k: Float, shift: Float) = scroll * k - shift
 }
 
 @Composable
@@ -532,19 +618,52 @@ private fun MarksLayer(m: PdfEditorModel, r: PageRef, pw: Float) {
     var boxFrom by remember { mutableStateOf<Offset?>(null) }
     var boxTo by remember { mutableStateOf<Offset?>(null) }
     var anchor by remember { mutableStateOf<Int?>(null) }
+    // the form field being typed in, or whose list is open
+    var typingIn by remember { mutableStateOf<FormWidget?>(null) }
+    var choosing by remember { mutableStateOf<FormWidget?>(null) }
     val density = LocalDensity.current
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val s = with(density) { maxWidth.toPx() } / pw
         fun pt(o: Offset) = Offset(o.x / s, o.y / s)
+        val handleTol = with(density) { 22.dp.toPx() } / s
+        // a tap on a form field: type in it, tick it, or open its list (like tapping a field in PDFKit)
+        fun tapField(o: Offset): Boolean {
+            val f = m.widgetAt(r, pt(o)) ?: return false
+            m.selection = null
+            when (f.kind) {
+                FormWidget.Kind.Text -> typingIn = f
+                FormWidget.Kind.Choice -> choosing = f
+                else -> m.toggle(f)
+            }
+            return true
+        }
         val gestures = when (m.mode) {
             PdfMode.View -> Modifier
-                .pointerInput(r.key, "tap") { detectTapGestures(onTap = { m.selection = null }) }
+                .pointerInput(r.key, "tap") { detectTapGestures(onTap = { o -> if (!tapField(o)) m.selection = null }) }
                 .pointerInput(r.key, words) {
                     detectDragGesturesAfterLongPress(
                         onDragStart = { o -> PdfGeometry.wordAt(words, pt(o))?.let { i -> anchor = i; m.selection = Triple(r.key, i, i) } },
                         onDrag = { ch, _ -> val a = anchor; if (a != null) PdfGeometry.wordAt(words, pt(ch.position), 40f)?.let { i -> m.selection = Triple(r.key, a, i) } },
                         onDragEnd = { anchor = null },
                     )
+                }
+                // the selection's two handles: drag either end, like selecting text on the iPhone
+                .pointerInput(r.key, words, "handles") {
+                    awaitEachGesture {
+                        val down = awaitFirstDown(requireUnconsumed = false)
+                        val sel = m.selection?.takeIf { it.first == r.key } ?: return@awaitEachGesture
+                        val lo = minOf(sel.second, sel.third); val hi = maxOf(sel.second, sel.third)
+                        val which = PdfGeometry.handleAt(words, lo, hi, pt(down.position), handleTol) ?: return@awaitEachGesture
+                        val fixed = if (which == 0) hi else lo
+                        down.consume()
+                        while (true) {
+                            val e = awaitPointerEvent()
+                            val ch = e.changes.firstOrNull() ?: break
+                            if (!ch.pressed) break
+                            ch.consume()
+                            PdfGeometry.wordAt(words, pt(ch.position), 40f)?.let { i -> m.selection = Triple(r.key, i, fixed) }
+                        }
+                    }
                 }
             PdfMode.Place -> Modifier.pointerInput(r.key, "place") { detectTapGestures(onTap = { o -> m.placeAt(r.key, pt(o)) }) }
             PdfMode.Erase -> Modifier.pointerInput(r.key, "erase") { detectTapGestures(onTap = { o -> m.eraseAt(r.key, pt(o)) }) }
@@ -575,6 +694,7 @@ private fun MarksLayer(m: PdfEditorModel, r: PageRef, pw: Float) {
                         if (e.changes.size > 1) { two = true; live.clear(); break }
                         val ch = e.changes.first()
                         if (!ch.pressed) break
+                        if (ch.isConsumed) { two = true; live.clear(); break }
                         ch.consume()
                         if (m.ink == InkKind.Eraser) m.eraseInk(r.key, pt(ch.position)) else live += pt(ch.position)
                     }
@@ -585,10 +705,20 @@ private fun MarksLayer(m: PdfEditorModel, r: PageRef, pw: Float) {
                 }
             }
         }
+        val fields = m.widgetsFor(r)
         Canvas(Modifier.fillMaxSize().then(gestures)) {
+            // the form, as filled so far: a light field color, the words, the ticks (PdfRenderer doesn't draw fields)
+            for (f in fields) drawField(f, m.formValues[f.field].orEmpty(), s, f == typingIn)
             for (mk in m.marksOn(r.key)) drawMark(mk, s)
             m.selectedWords()?.takeIf { it.first == r.key }?.second?.let { ws ->
                 for (l in PdfGeometry.lines(ws)) drawRect(p.accent.copy(alpha = 0.3f), Offset(l.box.left * s, l.box.top * s), Size(l.box.width * s, l.box.height * s))
+                // the handles: a bar at each end, a dot above the start and below the end
+                val a = ws.first().box; val b = ws.last().box
+                val knob = 5.dp.toPx(); val bar = 2.dp.toPx()
+                drawLine(p.accent, Offset(a.left * s, a.top * s), Offset(a.left * s, a.bottom * s), bar)
+                drawCircle(p.accent, knob, Offset(a.left * s, a.top * s - knob))
+                drawLine(p.accent, Offset(b.right * s, b.top * s), Offset(b.right * s, b.bottom * s), bar)
+                drawCircle(p.accent, knob, Offset(b.right * s, b.bottom * s + knob))
             }
             if (live.size > 1) {
                 val path = Path().apply { moveTo(live[0].x * s, live[0].y * s); for (o in live.drop(1)) lineTo(o.x * s, o.y * s) }
@@ -604,7 +734,85 @@ private fun MarksLayer(m: PdfEditorModel, r: PageRef, pw: Float) {
                 drawRect(Color.Red, tl, sz, style = Stroke(2f))
             }
         }
+        // typing in a text field, right on the page
+        typingIn?.let { f -> FieldEditor(m, f, s) { typingIn = null } }
+        choosing?.let { f ->
+            Box(Modifier.offset { IntOffset((f.rect.left * s).roundToInt(), (f.rect.bottom * s).roundToInt()) }) {
+                DropdownMenu(true, onDismissRequest = { choosing = null }) {
+                    for ((saved, shown) in f.options) androidx.compose.material3.DropdownMenuItem(
+                        text = { Text(shown) },
+                        trailingIcon = { if (m.formValues[f.field] == saved) Icon(Icons.Filled.CheckCircle, null, tint = p.accent) },
+                        onClick = { m.setField(f.field, saved); choosing = null },
+                    )
+                }
+            }
+        }
     }
+}
+
+/** A field's box on the page with what's in it (the iPhone shows fields tinted, filled in place). */
+private fun DrawScope.drawField(f: FormWidget, value: String, s: Float, editing: Boolean) {
+    val tl = Offset(f.rect.left * s, f.rect.top * s)
+    val sz = Size(f.rect.width * s, f.rect.height * s)
+    drawRect(Color(0xFFE8EEFF), tl, sz)
+    drawRect(Color(0xFF8FA8E8), tl, sz, style = Stroke(1f))
+    if (editing) return
+    val h = f.rect.height
+    when (f.kind) {
+        FormWidget.Kind.Check, FormWidget.Kind.Radio -> if (value == f.on && value.isNotEmpty()) drawIntoCanvas { cv ->
+            textPaint.typeface = Typeface.DEFAULT_BOLD
+            textPaint.color = android.graphics.Color.BLACK
+            textPaint.textSize = h * 0.85f * s
+            val mark = if (f.kind == FormWidget.Kind.Check) "✓" else "●"
+            val w = textPaint.measureText(mark)
+            cv.nativeCanvas.drawText(mark, tl.x + (sz.width - w) / 2, tl.y + sz.height * 0.82f, textPaint)
+        }
+        else -> if (value.isNotEmpty()) drawIntoCanvas { cv ->
+            textPaint.typeface = PdfFonts.typeface(TextLook("helvetica"))
+            textPaint.color = android.graphics.Color.BLACK
+            val size = FormLayout.fontSize(h, f.multiline)
+            textPaint.textSize = size * s
+            val shown = if (f.kind == FormWidget.Kind.Choice) f.options.firstOrNull { it.first == value }?.second ?: value else value
+            cv.nativeCanvas.save()
+            cv.nativeCanvas.clipRect(tl.x, tl.y, tl.x + sz.width, tl.y + sz.height)
+            val lines = if (f.multiline) shown.split('\n') else listOf(shown.replace('\n', ' '))
+            for ((i, l) in lines.withIndex()) {
+                val y = if (f.multiline) tl.y + (2f + size * 0.9f + i * size * 1.15f) * s else tl.y + (sz.height + size * 0.7f * s) / 2
+                cv.nativeCanvas.drawText(l, tl.x + 2f * s, y, textPaint)
+            }
+            cv.nativeCanvas.restore()
+        }
+    }
+}
+
+/** Typing into a text field on the page: the words go in when you press Done or tap elsewhere. */
+@Composable
+private fun FieldEditor(m: PdfEditorModel, f: FormWidget, s: Float, done: () -> Unit) {
+    val density = LocalDensity.current
+    val focus = remember { FocusRequester() }
+    var text by remember(f) { mutableStateOf(TextFieldValue(m.formValues[f.field].orEmpty(), TextRange(m.formValues[f.field].orEmpty().length))) }
+    var focused by remember { mutableStateOf(false) }
+    fun commit() { m.setField(f.field, text.text); done() }
+    val size = FormLayout.fontSize(f.rect.height, f.multiline) * s
+    BasicTextField(
+        text, { text = it },
+        Modifier.offset { IntOffset((f.rect.left * s).roundToInt(), (f.rect.top * s).roundToInt()) }
+            .size(with(density) { (f.rect.width * s).toDp() }, with(density) { (f.rect.height * s).toDp() })
+            .background(Color.White).border(1.5.dp, Triage.palette.accent)
+            .padding(horizontal = with(density) { (2f * s).toDp() })
+            .focusRequester(focus)
+            .onFocusChanged { st -> if (st.isFocused) focused = true else if (focused) commit() },
+        textStyle = TextStyle(color = Color.Black, fontSize = with(density) { size.toSp() }),
+        singleLine = !f.multiline,
+        keyboardOptions = KeyboardOptions(imeAction = if (f.multiline) ImeAction.Default else ImeAction.Done),
+        keyboardActions = KeyboardActions(onDone = { commit() }),
+    )
+    LaunchedEffect(f) { runCatching { focus.requestFocus() } }
+}
+
+/** How big a field's words are drawn: like PDFKit's auto size, within reason (pure, tested). */
+object FormLayout {
+    fun fontSize(height: Float, multiline: Boolean): Float = if (multiline) 10f else (height * 0.62f).coerceIn(6f, 14f)
 }
 
 private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = Typeface.SANS_SERIF }
@@ -621,6 +829,7 @@ private fun DrawScope.drawMark(mk: Mark, s: Float) {
             Offset(mk.rect.left * s, mk.rect.top * s), Size(mk.rect.width * s, mk.rect.height * s))
         is Mark.Line -> drawLine(Color(mk.color), Offset(mk.from.x * s, mk.from.y * s), Offset(mk.to.x * s, mk.to.y * s), mk.width * s)
         is Mark.Text -> drawIntoCanvas { cv ->
+            textPaint.typeface = PdfFonts.typeface(mk.look)
             textPaint.textSize = mk.size * s
             textPaint.color = mk.color
             for ((i, line) in mk.lines.withIndex()) {
@@ -816,30 +1025,6 @@ private fun PagesSheet(m: PdfEditorModel, onDone: () -> Unit) {
             }
         }
     }
-}
-
-// MARK: - Forms
-
-@Composable
-private fun FormSheet(fields: List<FormField>, onCancel: () -> Unit, onApply: (Map<String, String>) -> Unit) {
-    val p = Triage.palette
-    val values = remember { mutableStateMapOf<String, String>().apply { fields.forEach { put(it.name, it.value) } } }
-    AlertDialog(
-        onDismissRequest = onCancel,
-        title = { Text("Fill form") },
-        text = {
-            LazyColumn(Modifier.height(380.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                itemsIndexed(fields, key = { _, f -> f.name }) { _, f ->
-                    if (f.checkbox) Row(verticalAlignment = Alignment.CenterVertically) {
-                        Checkbox(values[f.name].orEmpty().isNotEmpty(), { on -> values[f.name] = if (on) "on" else "" })
-                        Text(f.label, color = p.text)
-                    } else OutlinedTextField(values[f.name].orEmpty(), { values[f.name] = it }, label = { Text(f.label, maxLines = 1) }, modifier = Modifier.fillMaxWidth())
-                }
-            }
-        },
-        confirmButton = { TextButton(onClick = { onApply(values.toMap()) }) { Text("Fill") } },
-        dismissButton = { TextButton(onClick = onCancel) { Text("Cancel") } },
-    )
 }
 
 /** A picked picture, no bigger than [max] pixels on its long side. */

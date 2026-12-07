@@ -15,12 +15,33 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 import com.tom_roush.pdfbox.cos.COSDictionary
+import com.tom_roush.pdfbox.cos.COSArray
+import com.tom_roush.pdfbox.pdmodel.PDResources
+import com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDAnnotation
+import com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDAnnotationMarkup
+import com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDAnnotationRubberStamp
+import com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDAnnotationSquareCircle
+import com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDAnnotationTextMarkup
+import com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDAnnotationWidget
+import com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDAppearanceDictionary
+import com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDAppearanceStream
+import com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDBorderStyleDictionary
+import com.tom_roush.pdfbox.pdmodel.interactive.form.PDChoice
+import com.tom_roush.pdfbox.pdmodel.interactive.form.PDRadioButton
+import com.tom_roush.pdfbox.pdmodel.interactive.form.PDTerminalField
+import com.tom_roush.pdfbox.contentstream.operator.color.SetNonStrokingColor
+import com.tom_roush.pdfbox.contentstream.operator.color.SetNonStrokingColorN
+import com.tom_roush.pdfbox.contentstream.operator.color.SetNonStrokingColorSpace
+import com.tom_roush.pdfbox.contentstream.operator.color.SetNonStrokingDeviceCMYKColor
+import com.tom_roush.pdfbox.contentstream.operator.color.SetNonStrokingDeviceGrayColor
+import com.tom_roush.pdfbox.contentstream.operator.color.SetNonStrokingDeviceRGBColor
+import androidx.compose.runtime.mutableStateMapOf
+import java.util.Calendar
 import com.tom_roush.pdfbox.cos.COSName
 import com.tom_roush.pdfbox.pdmodel.PDDocument
 import com.tom_roush.pdfbox.pdmodel.PDPage
 import com.tom_roush.pdfbox.pdmodel.PDPageContentStream
 import com.tom_roush.pdfbox.pdmodel.common.PDRectangle
-import com.tom_roush.pdfbox.pdmodel.font.PDType1Font
 import com.tom_roush.pdfbox.pdmodel.graphics.color.PDColor
 import com.tom_roush.pdfbox.pdmodel.graphics.color.PDDeviceRGB
 import com.tom_roush.pdfbox.pdmodel.graphics.image.JPEGFactory
@@ -39,9 +60,10 @@ import java.io.File
 import java.util.concurrent.atomic.AtomicLong
 
 // The PDF editor's document: Android's PdfRenderer draws the pages, PDFBox reads the words and writes the result.
-// Every mark is kept in the page's own points (as displayed, top-left origin) and is written into the page as real
-// PDF drawing when saved: ink stays vector, text stays text, the original words stay selectable. Redacted pages are
-// flattened to a picture so the hidden words are gone for good (as on the iPhone).
+// Every mark is kept in the page's own points (as displayed, top-left origin). Saved, they become real PDF
+// annotations, like PDFKit writes them on the iPhone: ink, highlight / underline / strike-out, typed text (FreeText,
+// in the PDF's own face or embedded Noto Sans), white-out boxes and pictures (stamps). Preview and Acrobat can move,
+// edit or delete them later. Redacted pages are flattened to a picture so the hidden words are gone for good.
 
 /** Where a PDF came from: a copy on the phone, and the computer's path when it came from there. */
 data class PdfSource(val local: File, val macPath: String?)
@@ -61,14 +83,18 @@ sealed class Mark {
     }
     enum class Fill { Highlight, White, Redact }
     class Box(val rect: Rect, val fill: Fill) : Mark() { override val bounds get() = rect }
-    /** Underline or strike-through. */
-    class Line(val from: Offset, val to: Offset, val color: Int, val width: Float) : Mark() {
+    /** Underline or strike-through ([kind] "underline" / "strike") over the words in [box]. */
+    class Line(val from: Offset, val to: Offset, val color: Int, val width: Float, val kind: String = "underline", val box: Rect? = null) : Mark() {
         override val bounds get() = Rect(minOf(from.x, to.x), minOf(from.y, to.y) - width - 2, maxOf(from.x, to.x), maxOf(from.y, to.y) + width + 2)
     }
-    /** Typed words: [at] is the top-left of the first line; [rightEdge] keeps amounts lined up on their right edge. */
-    class Text(val text: String, val at: Offset, val size: Float, val color: Int, val rightEdge: Boolean = false) : Mark() {
+    /**
+     * Typed words: [at] is the top-left of the first line; [rightEdge] keeps amounts lined up on their right edge.
+     * [look] is the face: the PDF's own for changed words, the system face for placed text.
+     */
+    class Text(val text: String, val at: Offset, val size: Float, val color: Int, val rightEdge: Boolean = false,
+               val look: TextLook = TextLook.placed) : Mark() {
         val lines get() = text.split('\n')
-        val width: Float get() = lines.maxOf { measure(it, size) }
+        val width: Float get() = lines.maxOf { measure(it, size, look) }
         val height: Float get() = lines.size * size * 1.2f
         override val bounds get() = if (rightEdge) Rect(at.x - width, at.y, at.x, at.y + height) else Rect(at.x, at.y, at.x + width, at.y + height)
     }
@@ -77,19 +103,34 @@ sealed class Mark {
 
     companion object {
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = Typeface.SANS_SERIF }
-        /** Helvetica-ish width of a line, in points. */
-        fun measure(s: String, size: Float): Float = synchronized(paint) { paint.textSize = size; paint.measureText(s) }
+        /** Width of a line in its face, in points. */
+        fun measure(s: String, size: Float, look: TextLook = TextLook.placed): Float = synchronized(paint) {
+            paint.typeface = PdfFonts.typeface(look); paint.textSize = size; paint.measureText(s)
+        }
     }
 }
 
 /** One page of the document as it will be saved: which original page (or a blank one), and the turn you gave it. */
 data class PageRef(val key: Long, val src: Int, val rot: Int = 0, val blank: Boolean = false)
 
-/** A word on a page, in the page's displayed points. */
-data class Word(val text: String, val box: Rect, val size: Float, val baseline: Float)
+/** A word on a page, in the page's displayed points, with the PDF font it's set in and its color. */
+data class Word(val text: String, val box: Rect, val size: Float, val baseline: Float, val font: String? = null, val color: Int = 0xFF000000.toInt())
 
-/** A form field the phone can fill. */
-data class FormField(val name: String, val label: String, val value: String, val checkbox: Boolean)
+/**
+ * One form field's box on a page (a field can have several), in the page's displayed points. Tapped on the page like
+ * on the iPhone: text fields type in place, check boxes and radio buttons toggle, lists open their choices.
+ */
+data class FormWidget(
+    val field: String, val kind: Kind, val src: Int, val rect: Rect,
+    /** A check box's or radio button's "on" name. */
+    val on: String = "",
+    /** A list's choices: (saved value, shown text). */
+    val options: List<Pair<String, String>> = emptyList(),
+    val multiline: Boolean = false,
+    val readOnly: Boolean = false,
+) {
+    enum class Kind { Text, Check, Radio, Choice }
+}
 
 enum class PdfMode { View, Draw, Place, Erase, Box }
 enum class InkKind { Pen, Marker, Eraser }
@@ -101,10 +142,10 @@ sealed class Placeable {
 
 @Stable
 class PdfEditorModel(private val ctx: Context, val source: PdfSource) {
-    /** The file the pages are drawn from (a new one after filling in the form). */
-    var working: File = source.local; private set
+    /** The file the pages are drawn from. */
+    val working: File get() = source.local
     var pages: PdfPages? by mutableStateOf(null); private set
-    /** Bumps when the pages need redrawing (the form was filled). */
+    /** Bumps when the pages need redrawing. */
     var version by mutableIntStateOf(0); private set
     val refs = mutableStateListOf<PageRef>()
     val marks = mutableStateListOf<Pair<Long, Mark>>()   // page key → mark, in the order they were added
@@ -117,6 +158,11 @@ class PdfEditorModel(private val ctx: Context, val source: PdfSource) {
     /** The selected words: a page and a range of its words (inclusive). */
     var selection by mutableStateOf<Triple<Long, Int, Int>?>(null)
     var failed by mutableStateOf<String?>(null)
+    /** The form's boxes, by original page. */
+    var widgets by mutableStateOf<Map<Int, List<FormWidget>>>(emptyMap()); private set
+    /** Every field's value as shown (a check box's or radio's "on" name, or "Off"); only [touched] ones are written. */
+    val formValues = mutableStateMapOf<String, String>()
+    private val touched = HashSet<String>()
 
     private var doc: PDDocument? = null
     private val lock = Mutex()
@@ -124,6 +170,8 @@ class PdfEditorModel(private val ctx: Context, val source: PdfSource) {
     private var nextKey = 1L
 
     val canUndo get() = marks.isNotEmpty()
+
+    init { PdfFonts.init(ctx) }
 
     suspend fun open() { withContext(Dispatchers.IO) { openNow() } }
 
@@ -134,7 +182,9 @@ class PdfEditorModel(private val ctx: Context, val source: PdfSource) {
             pages = pg
             refs.clear()
             for (i in 0 until pg.count) refs += PageRef(nextKey++, i)
-            doc = runCatching { PDDocument.load(working) }.getOrNull()
+            val d = runCatching { PDDocument.load(working) }.getOrNull()
+            doc = d
+            if (d != null) runCatching { readForm(d, pg.sizes) }
         } catch (e: Exception) {
             failed = "This PDF can't be opened here: ${e.message ?: "it may be locked with a password"}"
         }
@@ -178,11 +228,8 @@ class PdfEditorModel(private val ctx: Context, val source: PdfSource) {
 
     fun placeAt(key: Long, pt: Offset) {
         when (val what = placing ?: return) {
-            is Placeable.Words -> {
-                val size = 14f
-                val h = what.text.split('\n').size * size * 1.2f
-                add(key, Mark.Text(what.text, Offset(pt.x, pt.y - h - 2), size, what.color))
-            }
+            // like the iPhone's free text: the tap is the top-left corner, the system face at 14 pt
+            is Placeable.Words -> add(key, Mark.Text(what.text, Offset(pt.x + 2f, pt.y), 14f, what.color, look = TextLook.placed))
             is Placeable.Image -> {
                 val w = what.width
                 val h = w * what.bitmap.height / maxOf(what.bitmap.width, 1)
@@ -215,22 +262,26 @@ class PdfEditorModel(private val ctx: Context, val source: PdfSource) {
 
     val selectedText: String get() = selectedWords()?.second?.joinToString(" ") { it.text } ?: ""
 
-    /** Highlight, underline, strike or redact the selected words, a line at a time. */
+    /** Highlight, underline, strike or redact the selected words, a line at a time (the iPhone's colors). */
     fun markSelection(kind: String) {
         val (key, ws) = selectedWords() ?: return
         for (line in PdfGeometry.lines(ws)) {
             val r = line.box
+            val w = maxOf(line.size * 0.07f, 0.8f)
             when (kind) {
                 "highlight" -> add(key, Mark.Box(r, Mark.Fill.Highlight))
-                "underline" -> add(key, Mark.Line(Offset(r.left, line.baseline + 1.5f), Offset(r.right, line.baseline + 1.5f), 0xFF0A84FF.toInt(), maxOf(line.size * 0.07f, 0.8f)))
-                "strike" -> add(key, Mark.Line(Offset(r.left, line.baseline - line.size * 0.3f), Offset(r.right, line.baseline - line.size * 0.3f), 0xFFFF3B30.toInt(), maxOf(line.size * 0.07f, 0.8f)))
+                "underline" -> add(key, Mark.Line(Offset(r.left, line.baseline + 1.5f), Offset(r.right, line.baseline + 1.5f), 0xFF0A84FF.toInt(), w, "underline", r))
+                "strike" -> add(key, Mark.Line(Offset(r.left, line.baseline - line.size * 0.3f), Offset(r.right, line.baseline - line.size * 0.3f), 0xFFFF3B30.toInt(), w, "strike", r))
                 "redact" -> add(key, Mark.Box(r.inflate(1f), Mark.Fill.Redact))
             }
         }
         selection = null
     }
 
-    /** "Edit" words: white them out and type the new ones in the same size and place. Numbers keep their right edge. */
+    /**
+     * "Edit" words: white them out and type the new ones in the same font, size, color and place, read from the PDF
+     * itself (as the iPhone does). Numbers keep their right edge, so columns of amounts stay lined up.
+     */
     fun replaceSelection(text: String) {
         val (key, ws) = selectedWords() ?: return
         val old = ws.joinToString(" ") { it.text }
@@ -238,12 +289,14 @@ class PdfEditorModel(private val ctx: Context, val source: PdfSource) {
         for (l in lines) add(key, Mark.Box(l.box.inflate(0.5f), Mark.Fill.White))
         val t = text.trim()
         val first = lines.firstOrNull()
-        if (t.isNotEmpty() && first != null) {
+        val lead = ws.firstOrNull()
+        if (t.isNotEmpty() && first != null && lead != null) {
             val numeric = looksNumeric(old)
-            val size = first.size
+            val size = first.size.coerceIn(6f, 36f)
             val top = first.baseline - size * 0.8f
-            add(key, if (numeric) Mark.Text(t, Offset(first.box.right, top), size, 0xFF000000.toInt(), rightEdge = true)
-                     else Mark.Text(t, Offset(first.box.left, top), size, 0xFF000000.toInt()))
+            val look = TextLook.of(lead.font)
+            add(key, if (numeric) Mark.Text(t, Offset(first.box.right, top), size, lead.color, rightEdge = true, look = look)
+                     else Mark.Text(t, Offset(first.box.left, top), size, lead.color, look = look))
         }
         selection = null
     }
@@ -272,54 +325,104 @@ class PdfEditorModel(private val ctx: Context, val source: PdfSource) {
 
     // MARK: Forms
 
-    suspend fun formFields(): List<FormField> = lock.withLock {
-        withContext(Dispatchers.IO) {
-            val form = doc?.documentCatalog?.acroForm ?: return@withContext emptyList()
-            form.fieldTree.mapNotNull { f ->
-                when (f) {
-                    is PDTextField -> FormField(f.fullyQualifiedName, f.alternateFieldName ?: f.partialName ?: f.fullyQualifiedName, f.value ?: "", false)
-                    is PDCheckBox -> FormField(f.fullyQualifiedName, f.alternateFieldName ?: f.partialName ?: f.fullyQualifiedName, if (f.isChecked) "on" else "", true)
-                    else -> null
-                }
+    /** The form's boxes on a page. Only the first copy of a page has them (a duplicated page doesn't copy fields). */
+    fun widgetsFor(ref: PageRef): List<FormWidget> {
+        if (ref.blank) return emptyList()
+        if (refs.firstOrNull { !it.blank && it.src == ref.src }?.key != ref.key) return emptyList()
+        return widgets[ref.src].orEmpty()
+    }
+
+    /** The topmost field box under a point. */
+    fun widgetAt(ref: PageRef, pt: Offset): FormWidget? = widgetsFor(ref).lastOrNull { !it.readOnly && it.rect.inflate(2f).contains(pt) }
+
+    /** A field changed on the page. */
+    fun setField(name: String, value: String) {
+        if (formValues[name] == value) return
+        formValues[name] = value
+        touched += name
+        dirty = true
+    }
+
+    /** Tap on a check box or radio button: toggles it like the iPhone. */
+    fun toggle(w: FormWidget) {
+        when (w.kind) {
+            FormWidget.Kind.Check -> setField(w.field, if (formValues[w.field] == w.on) "Off" else w.on)
+            FormWidget.Kind.Radio -> setField(w.field, w.on)
+            else -> {}
+        }
+    }
+
+    private fun readForm(d: PDDocument, sizes: List<Pair<Int, Int>>) {
+        val form = d.documentCatalog?.acroForm ?: return
+        val pageOf = java.util.IdentityHashMap<COSDictionary, Int>()
+        for (i in 0 until d.numberOfPages) {
+            for (a in runCatching { d.getPage(i).annotations }.getOrDefault(emptyList())) if (a is PDAnnotationWidget) pageOf[a.cosObject] = i
+        }
+        val out = HashMap<Int, MutableList<FormWidget>>()
+        for (f in form.fieldTree) {
+            if (f !is PDTerminalField) continue
+            val kind = when (f) {
+                is PDTextField -> FormWidget.Kind.Text
+                is PDCheckBox -> FormWidget.Kind.Check
+                is PDRadioButton -> FormWidget.Kind.Radio
+                is PDChoice -> FormWidget.Kind.Choice
+                else -> continue
+            }
+            val name = f.fullyQualifiedName ?: continue
+            formValues[name] = when (f) {
+                is PDTextField -> f.value ?: ""
+                is PDCheckBox -> if (f.isChecked) f.onValue else "Off"
+                is PDRadioButton -> f.value ?: "Off"
+                is PDChoice -> f.value.firstOrNull() ?: ""
+                else -> ""
+            }
+            val options = if (f is PDChoice) {
+                val shown = f.optionsDisplayValues; val saved = f.optionsExportValues
+                saved.indices.map { i -> saved[i] to (shown.getOrNull(i) ?: saved[i]) }
+            } else emptyList()
+            for (w in f.widgets) {
+                val i = pageOf[w.cosObject] ?: continue
+                val page = d.getPage(i)
+                val (pw, ph) = sizes.getOrElse(i) { 612 to 792 }
+                val sp = PdfWriter.space(page, page.rotation, pw.toFloat(), ph.toFloat())
+                val r = w.rectangle ?: continue
+                val on = runCatching { w.appearance?.normalAppearance?.subDictionary?.keys?.firstOrNull { it.name != "Off" }?.name }.getOrNull() ?: ""
+                out.getOrPut(i) { mutableListOf() } += FormWidget(name, kind, i, sp.toDisplay(r.lowerLeftX, r.lowerLeftY, r.upperRightX, r.upperRightY),
+                    on, options, (f as? PDTextField)?.isMultiline == true, f.isReadOnly)
+            }
+        }
+        widgets = out
+    }
+
+    /** The values you changed, into [d]'s form; fields stay fields (still fillable on the computer). */
+    private fun applyForm(d: PDDocument) {
+        if (touched.isEmpty()) return
+        val form = d.documentCatalog?.acroForm ?: return
+        for (name in touched) {
+            val v = formValues[name] ?: continue
+            when (val f = form.getField(name)) {
+                is PDTextField -> runCatching { f.setValue(v) }
+                is PDCheckBox -> runCatching { if (v != "Off" && v.isNotEmpty()) f.check() else f.unCheck() }
+                is PDRadioButton -> runCatching { f.setValue(v) }
+                is PDChoice -> runCatching { f.setValue(v) }
+                else -> {}
             }
         }
     }
 
-    /** Fill the form, then redraw the pages from the filled copy. */
-    suspend fun fill(values: Map<String, String>) {
-        val d = doc ?: return
-        val out = lock.withLock {
-            withContext(Dispatchers.IO) {
-                val form = d.documentCatalog?.acroForm ?: return@withContext null
-                form.needAppearances = false
-                for ((name, v) in values) {
-                    when (val f = form.getField(name)) {
-                        is PDTextField -> runCatching { f.value = v }
-                        is PDCheckBox -> runCatching { if (v.isNotEmpty()) f.check() else f.unCheck() }
-                    }
-                }
-                val f = File(ctx.cacheDir, "pdf/" + System.nanoTime().toString(36) + "/" + working.name).apply { parentFile?.mkdirs() }
-                d.save(f)
-                f
-            }
-        } ?: return
-        val old = pages
-        pages = withContext(Dispatchers.IO) { PdfPages(out) }
-        old?.close()
-        working = out
-        version++
-        dirty = true
-    }
-
     // MARK: Saving
 
-    /** Writes the edited PDF and returns it. Redacted pages become pictures; everything else stays real PDF. */
+    /**
+     * Writes the edited PDF and returns it. Marks become annotations that stay editable in Preview and Acrobat; a
+     * redacted page is flattened (marks and all) to a picture so the hidden words are gone.
+     */
     suspend fun export(name: String = source.local.name): File = withContext(Dispatchers.IO) {
         PDFBoxResourceLoader.init(ctx.applicationContext)
         val dir = File(ctx.cacheDir, "pdf/" + System.nanoTime().toString(36)).apply { mkdirs() }
         val first = File(dir, "pass1.pdf")
         val redactedAt = mutableListOf<Int>()
         PDDocument.load(working).use { d ->
+            applyForm(d)
             val orig = (0 until d.numberOfPages).map { d.getPage(it) }
             // inherited page attributes stay with each page once the tree is rebuilt
             for (pg in orig) { pg.resources = pg.resources; pg.mediaBox = pg.mediaBox; pg.cropBox = pg.cropBox; pg.rotation = pg.rotation }
@@ -330,13 +433,17 @@ class PdfEditorModel(private val ctx: Context, val source: PdfSource) {
                 val page: PDPage = when {
                     r.blank || r.src !in orig.indices -> PDPage(PDRectangle(pw.toFloat(), ph.toFloat()))
                     used.add(r.src) -> orig[r.src]
-                    else -> PDPage(COSDictionary(orig[r.src].cosObject).apply { removeItem(COSName.ANNOTS); removeItem(COSName.PARENT) })
+                    else -> PDPage(PdfWriter.copyPage(orig[r.src].cosObject))
                 }
                 val base = if (r.blank) 0 else page.rotation
                 val ms = marksOn(r.key)
-                if (ms.isNotEmpty()) PdfWriter.draw(d, page, base, pw.toFloat(), ph.toFloat(), ms)
+                if (ms.any { it is Mark.Box && it.fill == Mark.Fill.Redact }) {
+                    // everything on this page goes into its drawing, then the page becomes a picture below
+                    PdfWriter.flattenAnnotations(d, page)
+                    PdfWriter.draw(d, page, base, pw.toFloat(), ph.toFloat(), ms)
+                    redactedAt += i
+                } else if (ms.isNotEmpty()) PdfWriter.annotate(d, page, base, pw.toFloat(), ph.toFloat(), ms)
                 page.rotation = ((base + r.rot) % 360 + 360) % 360
-                if (ms.any { it is Mark.Box && it.fill == Mark.Fill.Redact }) redactedAt += i
                 out += page
             }
             val tree = d.pages
@@ -375,7 +482,7 @@ class PdfEditorModel(private val ctx: Context, val source: PdfSource) {
     }
 }
 
-/** Writing marks into a page's content as plain PDF drawing. */
+/** Writing marks into a page: as annotations (the normal way) or as plain drawing (a page about to be flattened). */
 object PdfWriter {
     /**
      * The page's displayed space (x right, y up, in points, the page's own rotation applied) → PDF user space.
@@ -388,73 +495,132 @@ object PdfWriter {
         else -> floatArrayOf(1f, 0f, 0f, 1f, llx, lly)
     }
 
-    private fun rgb(c: Int) = PDColor(floatArrayOf(((c shr 16) and 255) / 255f, ((c shr 8) and 255) / 255f, (c and 255) / 255f), PDDeviceRGB.INSTANCE)
+    /**
+     * A page's displayed points (top-left origin, as the marks are kept) ↔ its PDF user space. [m] is
+     * [displayToUser]; [sx]/[sy] scale Android's rendering to the crop box when the two disagree. Pure, so tested.
+     */
+    class Space(val m: FloatArray, val sx: Float, val sy: Float, val ph: Float) {
+        fun toUser(x: Float, y: Float): Pair<Float, Float> {
+            val X = x * sx; val Y = (ph - y) * sy
+            return (m[0] * X + m[2] * Y + m[4]) to (m[1] * X + m[3] * Y + m[5])
+        }
+        fun pointToDisplay(ux: Float, uy: Float): Offset {
+            val det = m[0] * m[3] - m[1] * m[2]
+            val dx = ux - m[4]; val dy = uy - m[5]
+            val X = (m[3] * dx - m[2] * dy) / det
+            val Y = (-m[1] * dx + m[0] * dy) / det
+            return Offset(X / sx, ph - Y / sy)
+        }
+        /** A user-space box → the displayed rect around it. */
+        fun toDisplay(llx: Float, lly: Float, urx: Float, ury: Float): Rect {
+            val ps = listOf(pointToDisplay(llx, lly), pointToDisplay(urx, ury), pointToDisplay(llx, ury), pointToDisplay(urx, lly))
+            return Rect(ps.minOf { it.x }, ps.minOf { it.y }, ps.maxOf { it.x }, ps.maxOf { it.y })
+        }
+        /** A displayed rect → the user-space box around it (an annotation's /Rect). */
+        fun rectToUser(r: Rect): FloatArray {
+            val ps = listOf(toUser(r.left, r.top), toUser(r.right, r.top), toUser(r.left, r.bottom), toUser(r.right, r.bottom))
+            return floatArrayOf(ps.minOf { it.first }, ps.minOf { it.second }, ps.maxOf { it.first }, ps.maxOf { it.second })
+        }
+        /** A displayed rect as text-markup QuadPoints: top-left, top-right, bottom-left, bottom-right as you read it. */
+        fun quad(r: Rect): FloatArray {
+            val (x1, y1) = toUser(r.left, r.top); val (x2, y2) = toUser(r.right, r.top)
+            val (x3, y3) = toUser(r.left, r.bottom); val (x4, y4) = toUser(r.right, r.bottom)
+            return floatArrayOf(x1, y1, x2, y2, x3, y3, x4, y4)
+        }
+        val scaled get() = sx != 1f || sy != 1f
+    }
 
-    private fun alpha(a: Float) = PDExtendedGraphicsState().apply { setStrokingAlphaConstant(a); setNonStrokingAlphaConstant(a) }
-
-    fun draw(d: PDDocument, page: PDPage, rotation: Int, pw: Float, ph: Float, marks: List<Mark>) {
+    fun space(page: PDPage, rotation: Int, pw: Float, ph: Float): Space {
         val box = page.cropBox
         val m = displayToUser(rotation, box.lowerLeftX, box.lowerLeftY, box.upperRightX, box.upperRightY)
         // the marks were made on Android's rendering of the page; scale them to the crop box if the two disagree
         val turned = rotation % 180 != 0
         val dw = if (turned) box.height else box.width
         val dh = if (turned) box.width else box.height
+        val off = pw > 0 && ph > 0 && (kotlin.math.abs(dw - pw) > 0.5f || kotlin.math.abs(dh - ph) > 0.5f)
+        return Space(m, if (off) dw / pw else 1f, if (off) dh / ph else 1f, ph)
+    }
+
+    /** A second copy of a page: its own annotation list and its own list of content streams, sharing the rest. */
+    fun copyPage(src: COSDictionary): COSDictionary = COSDictionary(src).apply {
+        removeItem(COSName.ANNOTS); removeItem(COSName.PARENT)
+        (src.getDictionaryObject(COSName.CONTENTS) as? COSArray)?.let { a ->
+            val own = COSArray(); for (i in 0 until a.size()) own.add(a.get(i)); setItem(COSName.CONTENTS, own)
+        }
+    }
+
+    private fun rgb(c: Int) = PDColor(floatArrayOf(((c shr 16) and 255) / 255f, ((c shr 8) and 255) / 255f, (c and 255) / 255f), PDDeviceRGB.INSTANCE)
+
+    private fun alpha(a: Float) = PDExtendedGraphicsState().apply { setStrokingAlphaConstant(a); setNonStrokingAlphaConstant(a) }
+
+    private fun into(cs: PDPageContentStream, sp: Space) {
+        cs.transform(Matrix(sp.m[0], sp.m[1], sp.m[2], sp.m[3], sp.m[4], sp.m[5]))
+        if (sp.scaled) cs.transform(Matrix(sp.sx, 0f, 0f, sp.sy, 0f, 0f))
+    }
+
+    /** Marks drawn into the page itself (only for a page that's about to be flattened). */
+    fun draw(d: PDDocument, page: PDPage, rotation: Int, pw: Float, ph: Float, marks: List<Mark>) {
+        val sp = space(page, rotation, pw, ph)
         PDPageContentStream(d, page, PDPageContentStream.AppendMode.APPEND, true, true).use { cs ->
             cs.saveGraphicsState()
-            cs.transform(Matrix(m[0], m[1], m[2], m[3], m[4], m[5]))
-            if (pw > 0 && ph > 0 && (kotlin.math.abs(dw - pw) > 0.5f || kotlin.math.abs(dh - ph) > 0.5f)) cs.transform(Matrix(dw / pw, 0f, 0f, dh / ph, 0f, 0f))
-            fun y(v: Float) = ph - v
-            for (mk in marks) {
-                cs.saveGraphicsState()
-                when (mk) {
-                    is Mark.Ink -> {
-                        if (mk.marker) cs.setGraphicsStateParameters(alpha(0.35f))
-                        cs.setStrokingColor(rgb(mk.color))
-                        cs.setLineWidth(mk.width)
-                        cs.setLineCapStyle(1); cs.setLineJoinStyle(1)
-                        val f = mk.points.first()
-                        cs.moveTo(f.x, y(f.y))
-                        if (mk.points.size == 1) cs.lineTo(f.x + 0.5f, y(f.y) - 0.5f)
-                        for (pt in mk.points.drop(1)) cs.lineTo(pt.x, y(pt.y))
-                        cs.stroke()
-                    }
-                    is Mark.Box -> {
-                        when (mk.fill) {
-                            Mark.Fill.Highlight -> { cs.setGraphicsStateParameters(alpha(0.5f)); cs.setNonStrokingColor(rgb(0xFFFFCC00.toInt())) }
-                            Mark.Fill.White -> cs.setNonStrokingColor(rgb(0xFFFFFFFF.toInt()))
-                            Mark.Fill.Redact -> cs.setNonStrokingColor(rgb(0xFF000000.toInt()))
-                        }
-                        val r = mk.rect
-                        cs.addRect(r.left, y(r.bottom), r.width, r.height)
-                        cs.fill()
-                    }
-                    is Mark.Line -> {
-                        cs.setStrokingColor(rgb(mk.color)); cs.setLineWidth(mk.width)
-                        cs.moveTo(mk.from.x, y(mk.from.y)); cs.lineTo(mk.to.x, y(mk.to.y)); cs.stroke()
-                    }
-                    is Mark.Text -> text(d, cs, mk, ph)
-                    is Mark.Picture -> {
-                        val img = if (mk.bitmap.hasAlpha()) LosslessFactory.createFromImage(d, mk.bitmap) else JPEGFactory.createFromImage(d, mk.bitmap, 0.92f)
-                        val r = mk.rect
-                        cs.drawImage(img, r.left, y(r.bottom), r.width, r.height)
-                    }
-                }
-                cs.restoreGraphicsState()
-            }
+            into(cs, sp)
+            for (mk in marks) drawMark(d, cs, mk, ph)
             cs.restoreGraphicsState()
         }
     }
 
-    /** Typed words as real text in Helvetica; letters Helvetica can't write (Cyrillic, say) go in as a crisp picture. */
-    private fun text(d: PDDocument, cs: PDPageContentStream, mk: Mark.Text, ph: Float) {
-        val font = PDType1Font.HELVETICA
-        val fits = runCatching { font.encode(mk.text.replace("\n", "")); true }.getOrDefault(false)
-        if (!fits) {
-            val bmp = PdfGeometry.textBitmap(mk.lines, mk.size, mk.color, scale = 4f)
+    /**
+     * One mark, in displayed points (the stream is already in the page's displayed space). In an annotation's own
+     * appearance ([viaCA]) the see-through of a marker or highlight comes from the annotation's /CA instead.
+     */
+    private fun drawMark(d: PDDocument, cs: PDPageContentStream, mk: Mark, ph: Float, viaCA: Boolean = false) {
+        fun y(v: Float) = ph - v
+        cs.saveGraphicsState()
+        when (mk) {
+            is Mark.Ink -> {
+                if (mk.marker && !viaCA) cs.setGraphicsStateParameters(alpha(0.35f))
+                cs.setStrokingColor(rgb(mk.color))
+                cs.setLineWidth(mk.width)
+                cs.setLineCapStyle(1); cs.setLineJoinStyle(1)
+                val f = mk.points.first()
+                cs.moveTo(f.x, y(f.y))
+                if (mk.points.size == 1) cs.lineTo(f.x + 0.5f, y(f.y) - 0.5f)
+                for (pt in mk.points.drop(1)) cs.lineTo(pt.x, y(pt.y))
+                cs.stroke()
+            }
+            is Mark.Box -> {
+                when (mk.fill) {
+                    Mark.Fill.Highlight -> { if (!viaCA) cs.setGraphicsStateParameters(alpha(0.5f)); cs.setNonStrokingColor(rgb(0xFFFFCC00.toInt())) }
+                    Mark.Fill.White -> cs.setNonStrokingColor(rgb(0xFFFFFFFF.toInt()))
+                    Mark.Fill.Redact -> cs.setNonStrokingColor(rgb(0xFF000000.toInt()))
+                }
+                val r = mk.rect
+                cs.addRect(r.left, y(r.bottom), r.width, r.height)
+                cs.fill()
+            }
+            is Mark.Line -> {
+                cs.setStrokingColor(rgb(mk.color)); cs.setLineWidth(mk.width)
+                cs.moveTo(mk.from.x, y(mk.from.y)); cs.lineTo(mk.to.x, y(mk.to.y)); cs.stroke()
+            }
+            is Mark.Text -> text(d, cs, mk, ph)
+            is Mark.Picture -> {
+                val img = if (mk.bitmap.hasAlpha()) LosslessFactory.createFromImage(d, mk.bitmap) else JPEGFactory.createFromImage(d, mk.bitmap, 0.92f)
+                val r = mk.rect
+                cs.drawImage(img, r.left, y(r.bottom), r.width, r.height)
+            }
+        }
+        cs.restoreGraphicsState()
+    }
+
+    /** Typed words as real text in their face; letters no bundled face has (Chinese, emoji) go in as a crisp picture. */
+    private fun text(d: PDDocument, cs: PDPageContentStream, mk: Mark.Text, ph: Float): String? {
+        val font = PdfFonts.pick(d, mk.look, mk.text)
+        if (font == null) {
+            val bmp = PdfGeometry.textBitmap(mk.lines, mk.size, mk.color, scale = 4f, face = PdfFonts.typeface(mk.look))
             val r = mk.bounds
             cs.drawImage(LosslessFactory.createFromImage(d, bmp), r.left, ph - r.bottom, r.width, r.height)
             bmp.recycle()
-            return
+            return null
         }
         cs.setNonStrokingColor(rgb(mk.color))
         for ((i, line) in mk.lines.withIndex()) {
@@ -467,14 +633,134 @@ object PdfWriter {
             cs.showText(line)
             cs.endText()
         }
+        return font.name
+    }
+
+    /** An appearance for an annotation over [rect]: drawn in the page's displayed space, like the page itself. */
+    private fun appearance(d: PDDocument, rect: PDRectangle, sp: Space, body: (PDPageContentStream) -> Unit): PDAppearanceDictionary {
+        val ap = PDAppearanceStream(d)
+        ap.setBBox(rect)
+        ap.setResources(PDResources())
+        PDPageContentStream(d, ap).use { cs -> into(cs, sp); body(cs) }
+        return PDAppearanceDictionary().apply { setNormalAppearance(ap) }
+    }
+
+    private fun rect(a: FloatArray) = PDRectangle(a[0], a[1], a[2] - a[0], a[3] - a[1])
+
+    private fun border(w: Float) = PDBorderStyleDictionary().apply { width = w }
+
+    /**
+     * Marks as real annotations on the page, like PDFKit writes them on the iPhone: Ink, Highlight / Underline /
+     * StrikeOut (with QuadPoints), FreeText, a white Square for covered words, and Stamps for pictures and signatures.
+     * Each carries its own appearance, so every viewer shows it the same, and stays a separate object you can edit.
+     */
+    fun annotate(d: PDDocument, page: PDPage, rotation: Int, pw: Float, ph: Float, marks: List<Mark>) {
+        val sp = space(page, rotation, pw, ph)
+        val list = page.annotations
+        val now = Calendar.getInstance()
+        for (mk in marks) {
+            val a: PDAnnotation = when (mk) {
+                is Mark.Ink -> PDAnnotationMarkup().apply {
+                    cosObject.setName(COSName.SUBTYPE, "Ink")
+                    setInkList(arrayOf(FloatArray(mk.points.size * 2).also { arr ->
+                        mk.points.forEachIndexed { i, o -> val (x, y) = sp.toUser(o.x, o.y); arr[i * 2] = x; arr[i * 2 + 1] = y }
+                    }))
+                    borderStyle = border(mk.width * sp.sx)
+                    if (mk.marker) constantOpacity = 0.35f
+                    color = rgb(mk.color)
+                }
+                is Mark.Box -> when (mk.fill) {
+                    Mark.Fill.Highlight -> PDAnnotationTextMarkup(PDAnnotationTextMarkup.SUB_TYPE_HIGHLIGHT).apply {
+                        quadPoints = sp.quad(mk.rect); color = rgb(0xFFFFCC00.toInt()); constantOpacity = 0.5f
+                    }
+                    else -> PDAnnotationSquareCircle(PDAnnotationSquareCircle.SUB_TYPE_SQUARE).apply {
+                        val c = rgb(if (mk.fill == Mark.Fill.White) 0xFFFFFFFF.toInt() else 0xFF000000.toInt())
+                        color = c; interiorColor = c; borderStyle = border(0f)
+                        if (mk.fill == Mark.Fill.Redact) annotationName = "triage-redact"
+                    }
+                }
+                is Mark.Line -> PDAnnotationTextMarkup(if (mk.kind == "strike") PDAnnotationTextMarkup.SUB_TYPE_STRIKEOUT else PDAnnotationTextMarkup.SUB_TYPE_UNDERLINE).apply {
+                    quadPoints = sp.quad(mk.box ?: mk.bounds); color = rgb(mk.color)
+                }
+                is Mark.Text -> PDAnnotationMarkup().apply {
+                    cosObject.setName(COSName.SUBTYPE, "FreeText")
+                    contents = mk.text
+                    q = if (mk.rightEdge) 2 else 0
+                    borderStyle = border(0f)
+                }
+                is Mark.Picture -> PDAnnotationRubberStamp().apply { contents = "Picture" }
+            }
+            val pad = when (mk) { is Mark.Ink -> mk.width; is Mark.Text -> 2f; else -> 0.5f }
+            val r = rect(sp.rectToUser(mk.bounds.inflate(pad)))
+            a.rectangle = r
+            a.isPrinted = true
+            a.page = page
+            a.setModifiedDate(now)
+            if (a is PDAnnotationMarkup) { a.creationDate = now; a.titlePopup = "Triage" }
+            var fontName: String? = null
+            a.appearance = appearance(d, r, sp) { cs ->
+                if (mk is Mark.Text) fontName = text(d, cs, mk, ph) else drawMark(d, cs, mk, ph, viaCA = true)
+            }
+            if (mk is Mark.Text && a is PDAnnotationMarkup) {
+                // how a viewer types it again if you edit the words: the face, size and color
+                val res = a.normalAppearanceStream?.resources?.fontNames?.firstOrNull()?.name ?: "Helv"
+                val c = rgb(mk.color).components
+                a.defaultAppearance = "/$res ${mk.size} Tf ${c[0]} ${c[1]} ${c[2]} rg"
+                if (fontName == null) a.contents = mk.text
+            }
+            list.add(a)
+        }
+        page.annotations = list
+    }
+
+    /**
+     * Draws every annotation's appearance into the page itself (a page about to be flattened by a redaction keeps
+     * its notes and form values in the picture, as on the iPhone).
+     */
+    fun flattenAnnotations(d: PDDocument, page: PDPage) {
+        val annots = runCatching { page.annotations }.getOrNull().orEmpty()
+        if (annots.isEmpty()) return
+        PDPageContentStream(d, page, PDPageContentStream.AppendMode.APPEND, true, true).use { cs ->
+            for (a in annots) {
+                if (a.isHidden || a.isNoView) continue
+                val ap = runCatching { a.normalAppearanceStream }.getOrNull() ?: continue
+                val r = a.rectangle ?: continue
+                val bb = ap.bBox ?: continue
+                val fm = ap.matrix
+                // the appearance's box after its own matrix, fitted to the annotation's rect (PDF 12.5.5)
+                val xs = floatArrayOf(bb.lowerLeftX, bb.upperRightX, bb.lowerLeftX, bb.upperRightX)
+                val ys = floatArrayOf(bb.lowerLeftY, bb.lowerLeftY, bb.upperRightY, bb.upperRightY)
+                val tx = xs.indices.map { fm.scaleX * xs[it] + fm.shearX * ys[it] + fm.translateX }
+                val ty = xs.indices.map { fm.shearY * xs[it] + fm.scaleY * ys[it] + fm.translateY }
+                val w = tx.max() - tx.min(); val h = ty.max() - ty.min()
+                if (w <= 0f || h <= 0f) continue
+                val kx = r.width / w; val ky = r.height / h
+                cs.saveGraphicsState()
+                cs.transform(Matrix(kx, 0f, 0f, ky, r.lowerLeftX - tx.min() * kx, r.lowerLeftY - ty.min() * ky))
+                cs.drawForm(ap)
+                cs.restoreGraphicsState()
+            }
+        }
     }
 }
 
 /** Words on a page, in reading order, from PDFBox's text positions (page rotation applied, crop box origin). */
 class WordStripper private constructor() : PDFTextStripper() {
     val words = mutableListOf<Word>()
+    /** The fill color each letter was drawn in (the text stripper doesn't keep colors on its own). */
+    private val colors = java.util.IdentityHashMap<TextPosition, Int>()
 
-    init { sortByPosition = true }
+    init {
+        sortByPosition = true
+        // follow color changes too, so changed words come out in the color they had (like the iPhone)
+        addOperator(SetNonStrokingColorSpace()); addOperator(SetNonStrokingColor()); addOperator(SetNonStrokingColorN())
+        addOperator(SetNonStrokingDeviceRGBColor()); addOperator(SetNonStrokingDeviceGrayColor()); addOperator(SetNonStrokingDeviceCMYKColor())
+    }
+
+    override fun processTextPosition(text: TextPosition?) {
+        if (text != null) runCatching { colors[text] = graphicsState.nonStrokingColor.toRGB() or 0xFF000000.toInt() }
+        super.processTextPosition(text)
+    }
 
     override fun writeString(text: String?, textPositions: MutableList<TextPosition>?) {
         val ps = textPositions ?: return
@@ -486,7 +772,9 @@ class WordStripper private constructor() : PDFTextStripper() {
                 val size = cur.maxOf { maxOf(it.fontSizeInPt, it.heightDir, 1f) }
                 val left = cur.minOf { it.x }; val right = cur.maxOf { it.x + it.width }
                 val base = cur.maxOf { it.y }
-                words += Word(t, Rect(left, base - size * 0.85f, right, base + size * 0.22f), size, base)
+                val lead = cur.first()
+                words += Word(t, Rect(left, base - size * 0.85f, right, base + size * 0.22f), size, base,
+                    runCatching { lead.font?.name }.getOrNull(), colors[lead] ?: 0xFF000000.toInt())
             }
             cur = mutableListOf()
         }
@@ -535,6 +823,19 @@ object PdfGeometry {
         return if (bestD <= slop * slop) best else null
     }
 
+    /**
+     * Which selection handle is under a point: 0 the start (left edge of the first word), 1 the end (right edge of
+     * the last word), or null. [tol] is how far off a finger may land, in points.
+     */
+    fun handleAt(ws: List<Word>, lo: Int, hi: Int, pt: Offset, tol: Float): Int? {
+        if (lo !in ws.indices || hi !in ws.indices) return null
+        val a = ws[minOf(lo, hi)].box; val b = ws[maxOf(lo, hi)].box
+        fun near(x: Float, top: Float, bottom: Float) = kotlin.math.abs(pt.x - x) <= tol && pt.y >= top - tol && pt.y <= bottom + tol
+        val dStart = kotlin.math.abs(pt.x - a.left); val dEnd = kotlin.math.abs(pt.x - b.right)
+        val s = near(a.left, a.top, a.bottom); val e = near(b.right, b.top, b.bottom)
+        return when { s && e -> if (dStart <= dEnd) 0 else 1; s -> 0; e -> 1; else -> null }
+    }
+
     /** Where [q] appears in the words (case ignored, across word gaps): word index ranges, inclusive. */
     fun find(ws: List<Word>, q: String): List<Pair<Int, Int>> {
         val needle = q.trim().lowercase().replace(Regex("\\s+"), " ")
@@ -558,8 +859,8 @@ object PdfGeometry {
     }
 
     /** Lines of text as a transparent picture ([scale] pixels per point). */
-    fun textBitmap(lines: List<String>, size: Float, color: Int, scale: Float): Bitmap {
-        val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = Typeface.SANS_SERIF; textSize = size * scale; this.color = color }
+    fun textBitmap(lines: List<String>, size: Float, color: Int, scale: Float, face: Typeface = Typeface.SANS_SERIF): Bitmap {
+        val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = face; textSize = size * scale; this.color = color }
         val w = maxOf(1, (lines.maxOf { p.measureText(it) } + 2).toInt())
         val h = maxOf(1, (lines.size * size * 1.2f * scale).toInt())
         val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
