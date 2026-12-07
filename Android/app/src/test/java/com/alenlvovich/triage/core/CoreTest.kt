@@ -133,9 +133,10 @@ class LicenseTest {
 
     @Test fun activationLinks() {
         val k = fam.s("key")
+        assertEquals(k, LicenseKey.fromLink("https://triage.fyi/activate#$k"))
         assertEquals(k, LicenseKey.fromLink("https://triage.alenlvovich.com/activate#$k"))
         assertEquals(k, LicenseKey.fromLink("triage://license?key=$k"))
-        assertNull(LicenseKey.fromLink("https://triage.alenlvovich.com/buy"))
+        assertNull(LicenseKey.fromLink("https://triage.fyi/buy"))
         assertNull(LicenseKey.fromLink("triage://pair?t=abc"))
     }
 

@@ -42,7 +42,7 @@ class MainActivity : ComponentActivity() {
         handle(intent)
     }
 
-    /** One-tap activation: https://triage.alenlvovich.com/activate#TRIAGE-… or triage://license?key=TRIAGE-… */
+    /** One-tap activation: https://triage.fyi/activate#TRIAGE-… or triage://license?key=TRIAGE-… */
     private fun handle(intent: Intent?) {
         val uri = intent?.takeIf { it.action == Intent.ACTION_VIEW }?.dataString ?: return
         Core.pro.activate(uri)

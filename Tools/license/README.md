@@ -67,16 +67,16 @@ the same bytes. Input is forgiving: any case, with or without dashes, spaces or 
    **Founder's Lifetime**: a product "Triage Founder's Lifetime" with a $59 one-time price. Put its price id in
    `PADDLE_PRICE_LIFETIME` (wrangler.toml). Only that price id mints lifetime keys; a `plan` name in custom data
    doesn't. Paddle has no stock limit of its own, so also close the price at 1,000: archive it (or remove it from the
-   checkout) when `GET https://triage.alenlvovich.com/api/license/founders` says `"left": 0`. The Worker refuses to mint
+   checkout) when `GET https://triage.fyi/api/license/founders` says `"left": 0`. The Worker refuses to mint
    #1,001 anyway: it emails `ALERT_EMAIL` once ("Refund needed") and answers Paddle with a 409, so the transaction
    shows as undelivered and you can refund it. The site can show the live counter with
    `fetch(".../api/license/founders")` (CORS allows `SITE_ORIGIN` only; `{cap, sold, left}`, cached 30 s).
-   Point the website's buy button (`https://triage.alenlvovich.com/buy`) at a Paddle
+   Point the website's buy button (`https://triage.fyi/buy`) at a Paddle
    checkout. Under *Developer tools › Notifications*, add a destination
-   `https://triage.alenlvovich.com/api/license/paddle` for `transaction.completed`, and copy its secret key. Make an
+   `https://triage.fyi/api/license/paddle` for `transaction.completed`, and copy its secret key. Make an
    API key with *customers: read* (the webhook only carries a customer id; the Worker looks the email up).
 
-3. **Email**: a [Resend](https://resend.com) (or Postmark) account with the sending domain verified, and an API key.
+3. **Email**: a [Resend](https://resend.com) (or Postmark) account with `triage.fyi` verified as a sending domain (its SPF/DKIM records go in Cloudflare DNS next to the Email Routing MX records; they don't clash), and an API key. Keys go out from `hello@triage.fyi`; Email Routing forwards replies to it, `privacy@` and `press@`.
 
 4. **Deploy the Worker**:
    ```sh

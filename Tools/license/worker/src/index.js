@@ -126,7 +126,10 @@ async function claimFounder(env, slot) {
 
 /// GET /founders → {cap, sold, left}, for the site's live counter.
 async function founders(request, env) {
-  const origin = env.SITE_ORIGIN ?? "https://triage.alenlvovich.com";
+  // SITE_ORIGIN: comma-separated; the first is the default. The old host stays allowed while it redirects to triage.fyi.
+  const allowed = String(env.SITE_ORIGIN ?? "https://triage.fyi, https://triage.alenlvovich.com").split(",").map(s => s.trim()).filter(Boolean);
+  const asked = request.headers.get("origin");
+  const origin = allowed.includes(asked) ? asked : allowed[0];
   const cors = { "access-control-allow-origin": origin, "access-control-allow-methods": "GET, OPTIONS", vary: "Origin" };
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
   if (request.method !== "GET") return new Response("GET only", { status: 405, headers: cors });
@@ -210,7 +213,7 @@ async function sendEmail(env, to, keys) {
 }
 
 async function sendMail(env, to, subject, text, html) {
-  const from = env.EMAIL_FROM ?? "Triage <keys@alenlvovich.com>";
+  const from = env.EMAIL_FROM ?? "Triage <hello@triage.fyi>";
   const provider = (env.EMAIL_PROVIDER ?? "resend").toLowerCase();
   let r;
   if (provider === "postmark") {

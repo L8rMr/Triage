@@ -16,7 +16,7 @@
     <key>NSDesktopFolderUsageDescription</key><string>Triage shows your Desktop in its file browser and recent files.</string>
     <key>NSDocumentsFolderUsageDescription</key><string>Triage shows your Documents in its file browser and recent files.</string>
     <key>NSDownloadsFolderUsageDescription</key><string>Triage shows and tidies your Downloads folder.</string>
-    <!-- triage://license?key=… : the receipt email's "Unlock Triage" button, by way of triage.alenlvovich.com/activate -->
+    <!-- triage://license?key=… : the receipt email's "Unlock Triage" button, by way of triage.fyi/activate -->
     <key>CFBundleURLTypes</key>
     <array>
         <dict>

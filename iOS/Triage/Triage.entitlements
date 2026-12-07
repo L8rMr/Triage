@@ -16,6 +16,7 @@
 	</array>
 	<key>com.apple.developer.associated-domains</key>
 	<array>
+		<string>applinks:triage.fyi</string>
 		<string>applinks:triage.alenlvovich.com</string>
 	</array>
 	<key>aps-environment</key>

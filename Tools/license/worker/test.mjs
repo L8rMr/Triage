@@ -48,10 +48,10 @@ const d = await verify(await importPublic(publicKey), key);
 assert.equal(d.plan, "pro"); assert.equal(d.computers, 3); assert.equal(d.issued, "2026-12-05"); assert.equal(d.updatesUntil, "2027-12-05");
 console.log("paddle → email ok:", key.slice(0, 24) + "…", JSON.stringify(d));
 
-// one tap: the email carries https://triage.alenlvovich.com/activate#<key> as a big button, and the raw key to paste
+// one tap: the email carries https://triage.fyi/activate#<key> as a big button, and the raw key to paste
 const unlocks = (m, k) => {
   const link = activateURL(k);
-  assert.equal(link, "https://triage.alenlvovich.com/activate#" + k);
+  assert.equal(link, "https://triage.fyi/activate#" + k);
   assert.ok(m.text.includes(link), "plain text has the link");
   assert.ok(m.text.includes("\n" + k + "\n"), "plain text has the raw key on its own line");
   assert.ok(m.html, "an HTML body is sent");
@@ -148,7 +148,11 @@ assert.equal((await verify(await importPublic(publicKey), lastKey())).plan, "pro
 // the site's counter
 r = await worker.fetch(new Request("https://x/api/license/founders"), fenv);
 assert.deepEqual(await r.json(), { cap: 2, sold: 2, left: 0 });
-assert.equal(r.headers.get("access-control-allow-origin"), "https://triage.alenlvovich.com");
+assert.equal(r.headers.get("access-control-allow-origin"), "https://triage.fyi");
+r = await worker.fetch(new Request("https://x/api/license/founders", { headers: { origin: "https://triage.alenlvovich.com" } }), fenv);
+assert.equal(r.headers.get("access-control-allow-origin"), "https://triage.alenlvovich.com", "the old host still reads the counter");
+r = await worker.fetch(new Request("https://x/api/license/founders", { headers: { origin: "https://evil.example" } }), fenv);
+assert.equal(r.headers.get("access-control-allow-origin"), "https://triage.fyi");
 r = await worker.fetch(new Request("https://x/api/license/founders", { method: "OPTIONS" }), fenv);
 assert.equal(r.status, 204);
 // no counter bound: lifetime refuses to mint rather than mint uncounted

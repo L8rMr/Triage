@@ -7,7 +7,7 @@ import { relayID, signature, resetFcmCache } from "./src/relay.js";
 const kv = () => { const m = new Map(); return { m, get: async (k) => m.get(k) ?? null, put: async (k, v) => { m.set(k, v); }, delete: async (k) => { m.delete(k); } }; };
 const RELAY = kv();
 const env = { RELAY };
-const base = "https://triage.alenlvovich.com/api/relay";
+const base = "https://triage.fyi/api/relay";
 const call = (path, init = {}, e = env) => worker.fetch(new Request(base + path, init), e);
 
 // The vector every app checks too (Android RelayTest, Windows Smoke): pairing secret 0x10…0x2f

@@ -2,14 +2,17 @@ using Microsoft.Win32;
 
 namespace Triage;
 
-// One-tap unlock from the receipt email. Its button is https://triage.alenlvovich.com/activate#TRIAGE-… (the key in
+// One-tap unlock from the receipt email. Its button is https://triage.fyi/activate#TRIAGE-… (the key in
 // the fragment, so no server ever logs it). That page opens triage://license?key=TRIAGE-…, which Windows hands to
 // Triage.exe as its first argument. The key is then checked offline, exactly like one pasted in Settings › License.
 // Same rules as the Mac (Sources/Triage/LicenseKey.swift, LicenseLink).
 public static class LicenseLink
 {
     public const string Scheme = "triage";
-    public const string Host = "triage.alenlvovich.com";
+    public const string Host = "triage.fyi";
+    /// The site's old address: receipts sent before the move still point there.
+    public const string OldHost = "triage.alenlvovich.com";
+    static readonly string[] Hosts = { Host, "www." + Host, OldHost, "www." + OldHost };
 
     /// The key a link carries; "" for a license link with no key in it; null when it isn't a license link at all
     /// (a file path, --background, triage://pair…), so the caller carries on as before.
@@ -31,7 +34,7 @@ public static class LicenseLink
         if (u.Scheme is "https" or "http")
         {
             var h = u.Host.ToLowerInvariant();
-            if ((h != Host && h != "www." + Host) || !u.AbsolutePath.StartsWith("/activate", StringComparison.OrdinalIgnoreCase)) return null;
+            if (Array.IndexOf(Hosts, h) < 0 || !u.AbsolutePath.StartsWith("/activate", StringComparison.OrdinalIgnoreCase)) return null;
             return (frag ?? "").Trim();
         }
         return null;

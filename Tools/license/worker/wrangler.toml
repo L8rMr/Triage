@@ -6,8 +6,11 @@ compatibility_date = "2025-06-01"
 
 # Same host as the website, under /api/license/*
 routes = [
-  { pattern = "triage.alenlvovich.com/api/license/*", zone_name = "alenlvovich.com" },
+  { pattern = "triage.fyi/api/license/*", zone_name = "triage.fyi" },
   # the relay for phones without iCloud (Android): end-to-end encrypted alerts, route cards, knocks, invites (src/relay.js)
+  { pattern = "triage.fyi/api/relay/*", zone_name = "triage.fyi" },
+  # the old host, for apps built before the move (and Paddle's webhook until it's repointed). Drop once nothing calls it.
+  { pattern = "triage.alenlvovich.com/api/license/*", zone_name = "alenlvovich.com" },
   { pattern = "triage.alenlvovich.com/api/relay/*", zone_name = "alenlvovich.com" },
 ]
 
@@ -18,9 +21,9 @@ PADDLE_PRICE_FAMILY = ""             # Paddle price id(s) of the Family plan, co
 PADDLE_PRICE_LIFETIME = ""           # Paddle price id(s) of Founder's Lifetime ($59, first 1,000): mints plan "lifetime"
 FOUNDERS_CAP = "1000"                # the 1,001st gets no key: ALERT_EMAIL hears about it, Paddle sees a 409 to refund
 ALERT_EMAIL = ""                     # where "refund needed" goes (Alen)
-SITE_ORIGIN = "https://triage.alenlvovich.com"   # the only site allowed to read GET /founders from a browser
+SITE_ORIGIN = "https://triage.fyi, https://triage.alenlvovich.com"   # the sites allowed to read GET /founders from a browser (first = default)
 EMAIL_PROVIDER = "resend"            # or "postmark"
-EMAIL_FROM = "Triage <keys@alenlvovich.com>"
+EMAIL_FROM = "Triage <hello@triage.fyi>"   # verify triage.fyi as a sending domain in Resend/Postmark first
 EMAIL_REPLY_TO = ""
 APP_BUNDLE_ID = "com.alenlvovich.triage.ios"
 APP_PRO_PRODUCT = "com.alenlvovich.triage.pro"
