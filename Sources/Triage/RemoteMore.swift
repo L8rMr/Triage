@@ -13,7 +13,7 @@ extension RemoteAPI {
 
     /// `renameDevice` is the phone naming itself; `rename` (with a path) renames a file and needs Full control.
     static let allOps = ["vitals", "info", "apps", "list", "search", "renameDevice", "glance", "space", "thumb", "fetch",
-                         "favorites", "setTheme", "aiAlerts", "alertSeen",
+                         "favorites", "setTheme", "aiAlerts", "alertSeen", "pushRegister",
                          "license"] + toolReadOps     // a key from the phone only ever unlocks Pro: allowed with View only too
 
     /// Handled here: returns false when the op isn't one of ours.
@@ -54,6 +54,9 @@ extension RemoteAPI {
         case "alertSeen":
             if let id = a["id"] as? String { AlertReceipts.shared.seen(id) }
             done(.success([:]))
+        case "pushRegister":            // a phone without iCloud (Android): its push token, and keep alerts for it
+            Relay.shared.register(device: s.deviceID, token: a["token"] as? String, session: s)
+            done(.success(["relay": true]))
         case "rename": rename(a, s, done)
         case "mkdir": mkdir(a, s, done)
         case "move", "copy": moveCopy(op, a, s, done)
