@@ -2,7 +2,8 @@
 # Runs by hand (Actions › Deploy license Worker › Run workflow) and on pushes to main or integrate/all that touch the Worker.
 # Needs repo secret CLOUDFLARE_API_TOKEN. Optional secrets are pushed to the Worker only when set:
 #   LICENSE_PRIVATE_KEY, PADDLE_API_KEY, PADDLE_WEBHOOK_SECRET, EMAIL_API_KEY (Resend),
-#   FCM_SERVICE_ACCOUNT_JSON, APPSTORE_ISSUER_ID, APPSTORE_KEY_ID, APPSTORE_PRIVATE_KEY
+#   FCM_SERVICE_ACCOUNT_JSON, APPSTORE_ISSUER_ID, APPSTORE_KEY_ID, APPSTORE_PRIVATE_KEY,
+#   BETA_ADMIN_SECRET (any long random string: signs the beta Approve links and the tracker link)
 name: Deploy license Worker
 
 on:
@@ -53,9 +54,10 @@ jobs:
           APPSTORE_ISSUER_ID: ${{ secrets.APPSTORE_ISSUER_ID }}
           APPSTORE_KEY_ID: ${{ secrets.APPSTORE_KEY_ID }}
           APPSTORE_PRIVATE_KEY: ${{ secrets.APPSTORE_PRIVATE_KEY }}
+          BETA_ADMIN_SECRET: ${{ secrets.BETA_ADMIN_SECRET }}
         run: |
           node -e '
-            const names=["LICENSE_PRIVATE_KEY","PADDLE_API_KEY","PADDLE_WEBHOOK_SECRET","EMAIL_API_KEY","FCM_SERVICE_ACCOUNT_JSON","APPSTORE_ISSUER_ID","APPSTORE_KEY_ID","APPSTORE_PRIVATE_KEY"];
+            const names=["LICENSE_PRIVATE_KEY","PADDLE_API_KEY","PADDLE_WEBHOOK_SECRET","EMAIL_API_KEY","FCM_SERVICE_ACCOUNT_JSON","APPSTORE_ISSUER_ID","APPSTORE_KEY_ID","APPSTORE_PRIVATE_KEY","BETA_ADMIN_SECRET"];
             const o={}; for (const n of names) if (process.env[n]) o[n]=process.env[n];
             require("fs").writeFileSync("/tmp/secrets.json", JSON.stringify(o));
             console.log("setting:", Object.keys(o).join(", ") || "(none)");'

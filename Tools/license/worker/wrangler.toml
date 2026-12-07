@@ -12,9 +12,15 @@ routes = [
   # the relay for phones without iCloud (Android): end-to-end encrypted alerts, route cards, knocks, invites (src/relay.js)
   { pattern = "triage.fyi/api/relay/*", zone_name = "triage.fyi" },
   # beta sign-ups from triage.fyi/beta (src/beta.js)
-  { pattern = "triage.fyi/api/beta", zone_name = "triage.fyi" },
+  { pattern = "triage.fyi/api/beta*", zone_name = "triage.fyi" },
+  # the homepage's launch list (src/beta.js)
+  { pattern = "triage.fyi/api/waitlist*", zone_name = "triage.fyi" },
   # (the old triage.alenlvovich.com routes were dropped before launch: nothing sold there, and the deploy token is scoped to triage.fyi)
 ]
+
+# 8am New York, summer or winter: both UTC hours fire and the Worker only sends at 8 local, and only when someone is waiting
+[triggers]
+crons = ["0 12 * * *", "0 13 * * *"]
 
 [vars]
 PADDLE_ENV = "production"            # "sandbox" while testing with Paddle's sandbox
@@ -29,8 +35,9 @@ EMAIL_FROM = "Triage <hello@triage.fyi>"   # verify triage.fyi as a sending doma
 EMAIL_REPLY_TO = "support@triage.fyi"
 APP_BUNDLE_ID = "com.alenlvovich.triage.ios"
 APP_PRO_PRODUCT = "com.alenlvovich.triage.pro"
-BETA_OPEN = "true"                   # "true" opens POST /api/beta (triage.fyi/beta): one free beta key per email
-BETA_CAP = "500"                     # beta keys the sign-up page hands out in all (forwarded keys from mint-beta.mjs don't count)
+BETA_OPEN = "true"                   # "true": triage.fyi/beta takes requests (one per email); "false" closes it
+BETA_MODE = "approve"                # each request waits for Alen's Approve (email button or the tracker); "open" mails keys at once
+BETA_CAP = "500"                     # approved beta keys in all (forwarded keys from mint-beta.mjs don't count)
 BETA_ENDS = "2027-03-31"             # the day beta keys stop unlocking Pro (it's inside each key; changing it only affects new ones)
 APPSTORE_ALLOW_SANDBOX = "false"     # sandbox/TestFlight purchases are free: never real keys. "true" only on a staging Worker (14-day test keys)
 

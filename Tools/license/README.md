@@ -132,11 +132,24 @@ not Pro on the phone.
 
 ## Beta testers
 
-- **The sign-up page** (`triage.fyi/beta`) posts to `POST /api/beta` on the Worker, which emails one beta key per address.
-  On while `BETA_OPEN = "true"` in wrangler.toml (set "false" to close it); it needs the `BETA` KV namespace, which
-  .github/workflows/worker-deploy.yml creates and binds. `BETA_CAP` (default 500) caps keys handed out; `BETA_ENDS` sets
-  the end date for new keys. 5 sign-ups an hour per IP (or the optional `BETA_LIMIT` rate limiter); a hidden `website`
-  field catches bots without a captcha. It stores only a hash of each address and a count.
+- **Requests, approved by hand.** `triage.fyi/beta` asks for an email, which computer (Mac, Windows, both) and which
+  phone (iPhone, Android, none), and posts to `POST /api/beta`. With `BETA_MODE = "approve"` the Worker stores a pending
+  request in the `BETA` KV namespace (made and bound by worker-deploy.yml) and emails `ALERT_EMAIL` "Beta request: … — Mac +
+  iPhone" with an **Approve** button. The applicant gets no email until then. Approve opens a confirm page with one button,
+  so mail scanners that follow links can't approve anything; pressing it mints the key, sends the welcome email and marks
+  the request approved. Pressing it twice does nothing more.
+  - **The tracker**: `GET /api/beta/admin?sig=…`, linked from every request email. It lists every request (pending/approved,
+    filters, CSV, Approve buttons) and, on a second tab, the homepage waitlist (CSV, and the launch-day "Triage is out"
+    email: type SEND, 40 at a time, once per address).
+  - **Daily summary**: at 8am New York, if anyone is waiting, "Triage beta: N waiting" goes to `ALERT_EMAIL`.
+  - Needs the secret **`BETA_ADMIN_SECRET`** (a long random string; add it as a GitHub secret and worker-deploy.yml sets it).
+    It signs the Approve links (HMAC of the email) and the tracker link (HMAC of "admin"). Without it, approving and the
+    tracker answer 503 (requests are still stored). Changing it invalidates old links.
+  - `BETA_OPEN = "false"` stops new requests. `BETA_CAP` (default 500) counts approved keys. `BETA_ENDS` sets new keys'
+    end date. 5 requests an hour per IP; a hidden `website` field catches bots. `BETA_MODE = "open"` mails keys without
+    approval.
+- **The waitlist**: `POST /api/waitlist` (the homepage's "Tell me when it's out") stores the address and date. It sends
+  no email until the launch button.
 - **Friends, by hand** (no Paddle, no Worker): mint a batch and forward one key each.
   ```sh
   LICENSE_PRIVATE_KEY=… node Tools/license/mint-beta.mjs --count 25 --label friends        # → beta-keys-friends.csv

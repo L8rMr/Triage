@@ -3,7 +3,9 @@
 //   POST /api/license/paddle     Paddle Billing webhook (transaction.completed) → key → email
 //   POST /api/license/appstore   {"jws": "<StoreKit 2 signed transaction>"} → {"key": "TRIAGE-…", "link": "https://…/activate#TRIAGE-…"}
 //   GET  /api/license/founders   {"cap": 1000, "sold": n, "left": m}: the site's Founder's Lifetime counter (CORS)
-//   POST /api/beta               {"email": "…"} → a free beta-tester key by email (BETA_OPEN, BETA_CAP; beta.js)
+//   POST /api/beta               {"email", "computer", "phone"} → a beta request Alen approves (beta.js: approve, tracker)
+//   POST /api/waitlist           {"email"} → the launch list (beta.js)
+//   cron                         8am New York: "N waiting for the beta" to ALERT_EMAIL, only when someone is
 //   /api/relay/*                 phones without iCloud (Android): blind mailbox + push, all end-to-end encrypted (relay.js)
 //
 // Secrets (wrangler secret put …): LICENSE_PRIVATE_KEY, PADDLE_WEBHOOK_SECRET, PADDLE_API_KEY, EMAIL_API_KEY,
@@ -12,14 +14,14 @@
 import { importPrivate, sign, idHash, parse, describe, activateURL } from "./license.js";
 import { verifyAppleJWS } from "./appstore.js";
 import { relay } from "./relay.js";
-import { beta } from "./beta.js";
+import { signups, betaDigest } from "./beta.js";
 
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     try {
       if (url.pathname.startsWith("/api/relay/")) return await relay(request, env, url);
-      if (/^\/api\/(license\/)?beta\/?$/.test(url.pathname)) return await beta(request, env, sendMail);
+      if (/^\/api\/(license\/)?(beta|waitlist)(\/|$)/.test(url.pathname)) return await signups(request, env, url, sendMail);
       if (request.method === "POST" && url.pathname.endsWith("/paddle")) return await paddle(request, env);
       if (request.method === "POST" && url.pathname.endsWith("/appstore")) return await appStore(request, env);
       if (url.pathname.endsWith("/founders")) return await founders(request, env);
@@ -28,6 +30,10 @@ export default {
       console.error(e);
       return json({ ok: false, error: "Something went wrong minting the key" }, 500);
     }
+  },
+  // the Cron Trigger (wrangler.toml): the daily beta summary
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(betaDigest(env, sendMail, new Date(event.scheduledTime ?? Date.now())).catch(e => console.error("beta digest:", e)));
   },
 };
 
