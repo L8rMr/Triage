@@ -604,7 +604,7 @@ class MacLink internal constructor(private val host: LinkHost) {
                 body["pro"].bool()?.let { p -> if (_pro.value != p) { _pro.value = p; host.proChanged(this) } }
             }
             "theme" -> body["id"].string()?.let { macTheme = it; if (foreground) host.themeChanged(this, it); emit(LinkEvent.Theme(it)) }
-            "clipboard" -> body["text"].string()?.let { if (host.prefs.bool("remote.clipAuto", true)) emit(LinkEvent.Clipboard(it)) }
+            "clipboard" -> body["text"].string()?.let { emit(LinkEvent.Clipboard(it)) }
             "cursor" -> { val x = body["x"].double(); val y = body["y"].double(); if (x != null && y != null && foreground) emit(LinkEvent.Cursor(x, y)) }
             "alert" -> {
                 emit(LinkEvent.Alert(body, _macName.value.ifEmpty { target?.id ?: "" }))

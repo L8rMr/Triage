@@ -20,7 +20,7 @@ import com.alenlvovich.triage.feature.tools.Dupes
 import com.alenlvovich.triage.feature.tools.History
 import com.alenlvovich.triage.feature.tools.Installed
 import com.alenlvovich.triage.feature.tools.Sample
-import com.alenlvovich.triage.feature.tools.SpacePicks
+import com.alenlvovich.triage.feature.files.SpaceLogic
 import com.alenlvovich.triage.feature.tools.Tidy
 import com.alenlvovich.triage.feature.tools.TidyItem
 import com.alenlvovich.triage.feature.tools.Treemap
@@ -182,15 +182,15 @@ class GlanceTest {
             SpaceTarget("big", "Big", "", "doc", safe = false, size = 50.0, count = 1, parts = listOf(SpaceTarget.Part("/b", "b", 50.0))),
             SpaceTarget("trash", "Trash", "", "trash", safe = true, size = 10.0, count = 1, parts = listOf(SpaceTarget.Part("/t", "t", 10.0))),
         )
-        assertEquals(listOf("caches", "big"), SpacePicks.cleanable(t).map { it.id })
-        val picks = SpacePicks.initial(t)
+        assertEquals(listOf("caches", "big"), SpaceLogic.cleanable(t).map { it.id })
+        val picks = SpaceLogic.initialPicks(t)
         assertEquals(setOf("/c1", "/c2"), picks)
-        assertEquals(300.0, SpacePicks.bytes(t, picks), 0.0)
-        assertEquals(true, SpacePicks.state(t[0], picks))
-        assertEquals(null, SpacePicks.state(t[0], setOf("/c1")))
-        assertEquals(false, SpacePicks.state(t[1], picks))
-        assertEquals(emptySet<String>(), SpacePicks.toggleAll(t[0], picks))
-        assertEquals(setOf("/c1", "/c2"), SpacePicks.toggleAll(t[0], setOf("/c1")))
+        assertEquals(300.0, SpaceLogic.pickedBytes(t, picks), 0.0)
+        assertEquals(SpaceLogic.Tick.All, SpaceLogic.tick(t[0], picks))
+        assertEquals(SpaceLogic.Tick.Some, SpaceLogic.tick(t[0], setOf("/c1")))
+        assertEquals(SpaceLogic.Tick.None, SpaceLogic.tick(t[1], picks))
+        assertEquals(emptySet<String>(), SpaceLogic.toggleAll(t[0], picks))
+        assertEquals(setOf("/c1", "/c2"), SpaceLogic.toggleAll(t[0], setOf("/c1")))
     }
 
     @Test fun treemapFillsTheBox() {
