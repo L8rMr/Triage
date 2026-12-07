@@ -19,6 +19,7 @@ import com.tom_roush.pdfbox.cos.COSArray
 import com.tom_roush.pdfbox.pdmodel.PDResources
 import com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDAnnotation
 import com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDAnnotationMarkup
+import com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDAnnotationLink
 import com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDAnnotationRubberStamp
 import com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDAnnotationSquareCircle
 import com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDAnnotationTextMarkup
@@ -178,7 +179,9 @@ class PdfEditorModel(private val ctx: Context, val source: PdfSource) {
     private fun openNow() {
         try {
             PDFBoxResourceLoader.init(ctx.applicationContext)
-            val pg = PdfPages(working)
+            // Android's renderer draws no annotations: notes and marks already in the file are drawn into a copy
+            // just for the screen, so they show like they do in PDFView
+            val pg = PdfPages(runCatching { shownCopy(working) }.getOrNull() ?: working)
             pages = pg
             refs.clear()
             for (i in 0 until pg.count) refs += PageRef(nextKey++, i)
@@ -188,6 +191,24 @@ class PdfEditorModel(private val ctx: Context, val source: PdfSource) {
         } catch (e: Exception) {
             failed = "This PDF can't be opened here: ${e.message ?: "it may be locked with a password"}"
         }
+    }
+
+    /** A copy of [f] with its annotations painted into the pages (fields and links stay live), or null if none. */
+    private fun shownCopy(f: File): File? = PDDocument.load(f).use { d ->
+        val live = { a: PDAnnotation -> a is PDAnnotationWidget || a is PDAnnotationLink || a.subtype == "Popup" }
+        var any = false
+        for (i in 0 until d.numberOfPages) {
+            val page = d.getPage(i)
+            val annots = page.annotations
+            if (annots.all(live)) continue
+            PdfWriter.flattenAnnotations(d, page, skip = live)
+            page.annotations = annots.filter(live)
+            any = true
+        }
+        if (!any) return@use null
+        val out = File(ctx.cacheDir, "pdf/shown-" + System.nanoTime().toString(36) + ".pdf").apply { parentFile?.mkdirs() }
+        d.save(out)
+        out
     }
 
     fun close() {
@@ -717,12 +738,12 @@ object PdfWriter {
      * Draws every annotation's appearance into the page itself (a page about to be flattened by a redaction keeps
      * its notes and form values in the picture, as on the iPhone).
      */
-    fun flattenAnnotations(d: PDDocument, page: PDPage) {
+    fun flattenAnnotations(d: PDDocument, page: PDPage, skip: (PDAnnotation) -> Boolean = { false }) {
         val annots = runCatching { page.annotations }.getOrNull().orEmpty()
         if (annots.isEmpty()) return
         PDPageContentStream(d, page, PDPageContentStream.AppendMode.APPEND, true, true).use { cs ->
             for (a in annots) {
-                if (a.isHidden || a.isNoView) continue
+                if (a.isHidden || a.isNoView || skip(a)) continue
                 val ap = runCatching { a.normalAppearanceStream }.getOrNull() ?: continue
                 val r = a.rectangle ?: continue
                 val bb = ap.bBox ?: continue
