@@ -9,11 +9,15 @@ import com.alenlvovich.triage.core.models.Vitals
 import com.alenlvovich.triage.core.models.WireJson
 import com.alenlvovich.triage.core.models.decodeOrNull
 import com.alenlvovich.triage.core.pairing.PairQr
+import com.alenlvovich.triage.core.relay.Invite
+import com.alenlvovich.triage.core.relay.KnockAnswer
 import com.alenlvovich.triage.core.transport.Endpoints
+import com.alenlvovich.triage.core.transport.OpenOptions
 import com.alenlvovich.triage.core.transport.Transport
 import com.alenlvovich.triage.core.transport.TransportListener
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.asCoroutineDispatcher
@@ -25,6 +29,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonArray
@@ -54,6 +59,12 @@ sealed interface Route {
     data class Lan(val found: Found) : Route { override val label get() = "Wi-Fi" }
     data class Address(val host: String, override val label: String) : Route
     data class Secure(val host: String, override val label: String) : Route
+    /** QUIC straight to the computer's internet address: its router's UDP door, or the address STUN saw. */
+    data class Quic(val host: String, val port: Int) : Route { override val label get() = "Internet (QUIC)" }
+    /** Straight across the internet, both sides opening their routers; the Triage relay carries the knock. */
+    data class Knock(val card: Card) : Route { override val label get() = "Internet (relay knock)" }
+    /** The same way in, going out on the phone's own network instead of a VPN tunnel. */
+    data class AroundVpn(val inner: Route) : Route { override val label get() = inner.label + " · around the VPN" }
 }
 
 /** What the computer pushes without being asked. Screen frames go through [MacLink.frames] instead. */
@@ -74,6 +85,8 @@ sealed interface LinkEvent {
 interface NetState {
     val onWiFi: Boolean
     val vpn: Boolean
+    /** The phone's own network under a VPN, for routes that go around it. */
+    val physical: android.net.Network? get() = null
 }
 
 /** What a link needs from the app around it (Links implements it). */
@@ -92,6 +105,16 @@ interface LinkHost {
     fun proChanged(l: MacLink)
     fun themeChanged(l: MacLink, id: String)
     fun event(l: MacLink, e: LinkEvent)
+    /** A link came up with a paired computer (its macID and pairing secret): the relay and push hook in here. */
+    fun paired(l: MacLink, macID: String, secret: ByteArray) {}
+    /** This phone has a relay mailbox with that computer: it can knock, and fetch fresh route cards. */
+    fun relayKnows(macID: String): Boolean = false
+    /** The computer's newest route card from the relay (saved into [cards] too). Blocking. */
+    fun freshCard(macID: String): Card? = null
+    /** Ask the computer, through the relay, to open its router toward this phone. */
+    suspend fun knock(macID: String, network: android.net.Network?): KnockAnswer? = null
+    /** A computer's invite (pair from anywhere): its sealed card, opened. Blocking. */
+    fun openInvite(token: ByteArray): JsonObject? = null
 }
 
 /** Words that depend on which kind of computer you're connected to. */
@@ -188,27 +211,52 @@ class MacLink internal constructor(private val host: LinkHost) {
     private var startID = 0
     private var linkUp = false
     private var pendingSecret: Pair<String, ByteArray>? = null
+    /** The pairing secret this connection unlocked with. */
+    private var liveSecret: ByteArray? = null
+    /** This attempt goes out on the phone's own network, not the VPN tunnel (fails fast if the VPN forbids it). */
+    private var aroundVPN = false
+    /** Pair from anywhere: the invite code's token, while this link is pairing with it. */
+    @Volatile private var invite: ByteArray? = null
+    private var inviteMac: String? = null
 
-    private data class Target(val id: String, val url: String, val lan: Found? = null)
+    private data class Target(val id: String, val url: String, val lan: Found? = null, val local: Int? = null)
+
+    /** A first connection gives up after this long and says why; a VPN doubles the ways to try. */
+    val giveUpSeconds: Int get() = if (host.net.vpn) GIVE_UP_SECONDS_VPN else GIVE_UP_SECONDS
 
     companion object {
         /** A first connection gives up after this long and says why; a link that was up keeps retrying. */
         const val GIVE_UP_SECONDS = 16
+        const val GIVE_UP_SECONDS_VPN = 28
         private fun secretKey(macID: String) = "pair.$macID"
 
-        /** From anywhere: this Wi-Fi, the computer's own Wi-Fi addresses, then its router doors and IPv6. */
-        fun plan(card: Card, lan: List<Found>, net: NetState): List<Route> {
-            val p = mutableListOf<Route>()
+        /**
+         * From anywhere, in Link.swift's order: this Wi-Fi, the computer's own Wi-Fi addresses, then QUIC through the
+         * router's door (encrypted from the first byte, so carrier middleboxes can't meddle), the TCP door, IPv6 straight
+         * in, QUIC again (a just-woken computer answers the second knock), and the relay's knock when there's a mailbox.
+         * With a VPN on, every internet way in is tried on the phone's own network first, then through the VPN.
+         */
+        fun plan(card: Card, lan: List<Found>, net: NetState, knock: Boolean = false): List<Route> {
+            var p = mutableListOf<Route>()
             if (net.onWiFi) lan.firstOrNull { it.name == card.name }?.let { p += Route.Lan(it) }
             if (net.onWiFi) p += card.lan.take(2).map { Route.Address("$it:${card.port}", "Wi-Fi") }
-            // The UDP (QUIC) door the iPhone tries first needs a QUIC client Android doesn't ship; the TCP door works the same.
             val h = card.publicHost
+            val quic = h != null && card.publicPort != null
+            if (quic) p += Route.Quic(h!!, card.publicPort!!)
             if (h != null && card.tcpPort != null) {
                 p += if (card.tls) Route.Secure("$h:${card.tcpPort}", "Internet (secure door)") else Route.Address("$h:${card.tcpPort}", "Internet (router door)")
             }
             // Behind a work VPN only ordinary HTTPS tends to get out: outside port 443, if you forwarded it yourself.
             if (net.vpn && card.tls && h != null && card.tcpPort != 443) p += Route.Secure("$h:443", "Internet (secure door, HTTPS port)")
             p += card.v6.take(2).map { Route.Address("[$it]:${card.port}", "Internet (IPv6)") }
+            if (quic) p += Route.Quic(h!!, card.publicPort!!)
+            if (knock) p += Route.Knock(card)
+            if (net.vpn) {
+                val home = p.filter { it is Route.Lan || (it is Route.Address && it.label == "Wi-Fi") }
+                val around = p.filter { it !in home && it !is Route.Knock }.map { Route.AroundVpn(it) }
+                val rest = p.filter { it !in home }
+                p = (home + around + rest).toMutableList()
+            }
             return p
         }
     }
@@ -229,10 +277,43 @@ class MacLink internal constructor(private val host: LinkHost) {
     /** A computer found on this Wi-Fi; if it also handed us a card, a dropped Wi-Fi can fall through to the internet. */
     fun connect(found: Found) {
         val c = host.cards.all.value.firstOrNull { it.name == found.name }
-        start((if (host.net.onWiFi) listOf(Route.Lan(found)) else emptyList()) + (c?.let { plan(it, emptyList(), host.net) } ?: emptyList()), c)
+        start((if (host.net.onWiFi) listOf(Route.Lan(found)) else emptyList()) + (c?.let { planFor(it, emptyList()) } ?: emptyList()), c)
     }
 
-    fun connectAnywhere(card: Card, lan: List<Found>) = start(plan(card, lan, host.net), card)
+    private fun planFor(c: Card, lan: List<Found>) = plan(c, lan, host.net, host.relayKnows(c.id))
+
+    /**
+     * From anywhere. With a relay mailbox, first the computer's newest card (what iCloud's record is to the iPhone:
+     * an address that changed since the last connection, the one STUN saw), then every way in.
+     */
+    fun connectAnywhere(card: Card, lan: List<Found>) {
+        if (!host.relayKnows(card.id)) { start(planFor(card, lan), card); return }
+        wantConnected = true
+        _notes.value = emptyList(); _step.value = "Asking the relay for ${card.name}'s newest address"; _startedAt.value = System.currentTimeMillis()
+        if (_phase.value != Phase.Ready) _phase.value = Phase.Connecting(card.name)
+        scope.launch {
+            val fresh = withTimeoutOrNull(3000) { withContext(Dispatchers.IO) { runCatching { host.freshCard(card.id) }.getOrNull() } } ?: card
+            if (wantConnected) start(planFor(fresh, lan), fresh)
+        }
+    }
+
+    /**
+     * Pair from anywhere with the code (or QR) a computer shows while Reach from anywhere is on: read its sealed card
+     * from the relay, then connect the long way round and prove the code. Answers why not, or null when it's started.
+     */
+    suspend fun pairAnywhere(text: String): String? {
+        val token = Invite.parse(text) ?: return "That isn't a Triage pairing code."
+        val o = withContext(Dispatchers.IO) { runCatching { host.openInvite(token) }.getOrNull() }
+            ?: return "No computer is showing that code right now. Codes last 10 minutes: make a new one and try again."
+        val id = o["id"].string() ?: return "That code didn't come with a computer."
+        Invite.macID(text)?.let { if (it != id) return "That code is for another computer." }
+        host.cards.save(o)
+        val card = host.cards.all.value.firstOrNull { it.id == id } ?: return "That code didn't come with a way in."
+        invite = token
+        inviteMac = id
+        start(plan(card, emptyList(), host.net, false), card)
+        return null
+    }
 
     /** Connect this link to a computer you've used: Wi-Fi first when it's here, otherwise its card. */
     fun reach(name: String, lan: List<Found>) {
@@ -255,12 +336,13 @@ class MacLink internal constructor(private val host: LinkHost) {
             connectedOnce = false
             startID += 1
             val round = startID
+            val giveUp = giveUpSeconds
             scope.launch {
-                delay(GIVE_UP_SECONDS * 1000L)
+                delay(giveUp * 1000L)
                 if (wantConnected && !connectedOnce && key == null && startID == round) {
-                    note("Gave up after $GIVE_UP_SECONDS seconds")
+                    note("Gave up after $giveUp seconds")
                     card?.doors?.let { note("Last seen at home, it reported: $it") }
-                    fail("Couldn't reach ${card?.name ?: target?.id ?: "your ${words.mac}"} in $GIVE_UP_SECONDS seconds")
+                    fail("Couldn't reach ${card?.name ?: target?.id ?: "your ${words.mac}"} in $giveUp seconds")
                 }
             }
             this@MacLink.card = card
@@ -273,12 +355,18 @@ class MacLink internal constructor(private val host: LinkHost) {
     /** Try the next way in. */
     private fun next() {
         if (!wantConnected) return
-        val r = plan.removeFirstOrNull()
+        var r = plan.removeFirstOrNull()
         if (r == null) {
             lost("Couldn't reach ${_macName.value.ifEmpty { "your ${words.mac}" }}")
             return
         }
-        label = r.label
+        aroundVPN = false
+        if (r is Route.AroundVpn) {
+            r = r.inner
+            aroundVPN = true
+            if (host.net.physical == null) { next(); return }      // nothing under the VPN to go out on
+        }
+        label = r.label + if (aroundVPN) " · around the VPN" else ""
         when (r) {
             is Route.Lan -> { say("Looking on this Wi-Fi"); target = Target(r.found.name, Endpoints.HostPort(r.found.host, r.found.port).url(false), r.found) }
             is Route.Address -> {
@@ -290,8 +378,29 @@ class MacLink internal constructor(private val host: LinkHost) {
                 say("Trying ${r.label.lowercase()} at ${r.host}")
                 target = Target(card?.name ?: r.host, Endpoints.url(r.host, true))
             }
+            is Route.Quic -> {
+                say("Trying a fast internet link (QUIC) to ${r.host}")
+                target = Target(card?.name ?: r.host, Endpoints.HostPort(r.host, r.port).quicUrl)
+            }
+            is Route.Knock -> { knock(r.card); return }
+            is Route.AroundVpn -> { next(); return }        // never nested
         }
         open()
+    }
+
+    /** Through the relay: the computer opens its router toward this phone's STUN address, then QUIC from that port. */
+    private fun knock(card: Card) {
+        say("Asking the computer through the Triage relay to open a door")
+        if (_phase.value != Phase.Ready) _phase.value = Phase.Connecting(card.name) else _reconnecting.value = true
+        val g = gen
+        scope.launch {
+            val ans = runCatching { host.knock(card.id, null) }.getOrNull()
+            if (gen != g || !wantConnected) return@launch
+            if (ans == null) { fellThrough("${card.name} didn't answer. Make sure it's awake with Triage open."); return@launch }
+            note("Asked ${card.name} through the relay to open its door")
+            target = Target(card.name, Endpoints.HostPort(ans.host, ans.port).quicUrl, local = ans.localPort)
+            open()
+        }
     }
 
     /** This way in didn't work. */
@@ -314,7 +423,8 @@ class MacLink internal constructor(private val host: LinkHost) {
         seq = 0
         linkUp = false
         // Quick fail: a way in that hasn't said hello in a few seconds isn't the one; move on.
-        val wait = if (label != "Wi-Fi") 5 else 3
+        val quic = t.url.startsWith("quic://")
+        val wait = if (quic || label != "Wi-Fi") 5 else 3
         scope.launch {
             delay(wait * 1000L)
             if (gen != g || heard || key != null) return@launch
@@ -324,12 +434,14 @@ class MacLink internal constructor(private val host: LinkHost) {
                 if (gen == g && !heard && key == null) fellThrough("Reached it, but no hello back in ${wait + 6} s")
             } else fellThrough("No answer in $wait s")
         }
+        // around a VPN: out on the phone's own network; after a knock: from the port the computer opened its router to
+        val opts = OpenOptions(network = if (aroundVPN) host.net.physical else null, localPort = t.local)
         val c = host.transports.open(t.url, object : TransportListener {
             override fun onOpen() { scope.launch { if (gen == g) opened() } }
             override fun onMessage(bytes: ByteArray) { scope.launch { if (gen == g) handle(bytes) } }
             override fun onClosed(reason: String) { scope.launch { if (gen == g) lost("The ${words.mac} hung up") } }
             override fun onFailure(why: String) { scope.launch { if (gen == g) dropped("Couldn't reach ${t.id}: $why") } }
-        })
+        }, opts)
         conn = c
     }
 
@@ -340,6 +452,8 @@ class MacLink internal constructor(private val host: LinkHost) {
             put("t", "hello"); put("v", 1); put("id", host.deviceID); put("name", host.deviceName)
             put("cloud", buildJsonArray { })
             put("pub", Base64.getEncoder().encodeToString(eph.publicRaw))
+            // pairing from anywhere: tells a computer with an open invite that this unknown phone is expected
+            invite?.let { put("invite", Invite.id(it)) }
         })
     }
 
@@ -364,7 +478,7 @@ class MacLink internal constructor(private val host: LinkHost) {
         val c = card
         if (c != null) {
             val lan = target?.lan?.let { listOf<Route>(Route.Lan(it)) } ?: emptyList()
-            plan = ArrayDeque(lan + plan(c, emptyList(), host.net))
+            plan = ArrayDeque(lan + planFor(c, emptyList()))
             next()
         } else open()
     }
@@ -386,7 +500,7 @@ class MacLink internal constructor(private val host: LinkHost) {
     fun upgrade(to: Found) {
         scope.launch {
             if (!wantConnected || label == "Wi-Fi") return@launch
-            plan = ArrayDeque(card?.let { plan(it, emptyList(), host.net) } ?: emptyList())
+            plan = ArrayDeque(card?.let { planFor(it, emptyList()) } ?: emptyList())
             target = Target(to.name, Endpoints.HostPort(to.host, to.port).url(false), to)
             label = "Wi-Fi"
             open()
@@ -395,6 +509,7 @@ class MacLink internal constructor(private val host: LinkHost) {
 
     fun disconnect() {
         wantConnected = false
+        invite = null; inviteMac = null
         scope.launch { teardown() }
         _phase.value = Phase.Idle; _vitals.value = null; _reconnecting.value = false
     }
@@ -451,7 +566,7 @@ class MacLink internal constructor(private val host: LinkHost) {
     private fun sendPlain(o: JsonObject) = sendRaw(o.toString().toByteArray(Charsets.UTF_8))
     private fun sendSealed(o: JsonObject) { val k = key ?: return; sendRaw(LinkCrypto.seal(k, o.toString().toByteArray(Charsets.UTF_8))) }
 
-    private fun unlock(secret: ByteArray) { key = hs?.sessionKey(secret) }
+    private fun unlock(secret: ByteArray) { key = hs?.sessionKey(secret); liveSecret = secret }
 
     private fun parse(d: ByteArray): JsonObject? = runCatching { WireJson.parseToJsonElement(d.toString(Charsets.UTF_8)) as? JsonObject }.getOrNull()
 
@@ -495,6 +610,16 @@ class MacLink internal constructor(private val host: LinkHost) {
                     val mac = h.authMac(secret)
                     unlock(secret)
                     sendPlain(buildJsonObject { put("t", "auth"); put("mac", Base64.getEncoder().encodeToString(mac)) })
+                } else if (invite != null && id != null && (inviteMac == null || inviteMac == id)) {
+                    // Pair from anywhere: the invite code stands in for the 6-digit one, bound to both keys like the QR.
+                    val token = invite!!
+                    val s = Invite.secret(h, token)
+                    pendingSecret = id to s
+                    say("Pairing with the code ${_macName.value} showed")
+                    sendPlain(buildJsonObject {
+                        put("t", "pair"); put("invite", true); put("proof", Base64.getEncoder().encodeToString(Invite.proof(h, token))); put("name", host.deviceName)
+                    })
+                    unlock(s)
                 } else {
                     // (The iPhone's same-iCloud pairing has no Android equivalent: a new phone pairs with the code or QR.)
                     id?.let { host.secrets.delete(secretKey(it)) }
@@ -584,6 +709,10 @@ class MacLink internal constructor(private val host: LinkHost) {
                 _reconnecting.value = false
                 _session.value += 1
                 if (target?.lan != null && foreground && name != null) setRemembered(name)
+                if (invite != null && foreground && name != null) setRemembered(name)
+                invite = null; inviteMac = null
+                val sec = liveSecret
+                macID?.let { id -> if (sec != null) host.paired(this, id, sec) }
                 host.ready(this)
                 host.proChanged(this)
                 scope.launch { runCatching { call("subscribe", buildJsonObject { put("vitals", true) }) } }

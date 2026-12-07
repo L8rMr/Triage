@@ -31,6 +31,8 @@ interface TransportListener {
 
 fun interface TransportFactory {
     fun open(url: String, listener: TransportListener): Transport
+    /** The same, leaving on a given network (around a VPN) or from a given UDP port (after a knock). */
+    fun open(url: String, listener: TransportListener, opts: OpenOptions): Transport = open(url, listener)
 }
 
 /**
@@ -44,6 +46,8 @@ object Endpoints {
     data class HostPort(val host: String, val port: Int) {
         val isV6 get() = host.contains(':')
         fun url(tls: Boolean) = (if (tls) "wss" else "ws") + "://" + (if (isV6) "[$host]" else host) + ":$port/"
+        /** The QUIC door (Doors picks the transport by this scheme). */
+        val quicUrl get() = "quic://" + (if (isV6) "[$host]" else host) + ":$port"
     }
 
     fun parse(text: String): HostPort {
@@ -65,10 +69,7 @@ object Endpoints {
     fun url(text: String, tls: Boolean) = parse(text).url(tls)
 }
 
-/**
- * The QUIC door's framing (TriageFramer in Cloud.swift): a 4-byte big-endian length, then the message. Kept here so a
- * QUIC transport can use it; Android has no QUIC client in the platform yet, so the link uses the WebSocket doors.
- */
+/** The QUIC door's framing (TriageFramer in Cloud.swift): a 4-byte big-endian length, then the message (Quic.kt). */
 object LengthFramer {
     fun frame(msg: ByteArray): ByteArray = ByteBuffer.allocate(4 + msg.size).putInt(msg.size).put(msg).array()
 
@@ -104,8 +105,13 @@ class WebSocketTransports : TransportFactory {
         base.newBuilder().sslSocketFactory(ctx.socketFactory, trust).hostnameVerifier(AnyHost()).build()
     }
 
-    override fun open(url: String, listener: TransportListener): Transport {
-        val client = if (url.startsWith("wss")) tlsClient else base
+    override fun open(url: String, listener: TransportListener) = open(url, listener, OpenOptions())
+
+    override fun open(url: String, listener: TransportListener, opts: OpenOptions): Transport {
+        var client = if (url.startsWith("wss")) tlsClient else base
+        // around a VPN: sockets (and any name lookup) on the phone's own network; a VPN that must carry everything
+        // makes this fail fast, and the next way in goes through the VPN as usual
+        opts.network?.let { n -> client = client.newBuilder().socketFactory(n.socketFactory).dns { h -> n.getAllByName(h).toList() }.build() }
         val ws = client.newWebSocket(Request.Builder().url(url).build(), object : WebSocketListener() {
             override fun onOpen(webSocket: WebSocket, response: Response) = listener.onOpen()
             override fun onMessage(webSocket: WebSocket, bytes: ByteString) = listener.onMessage(bytes.toByteArray())

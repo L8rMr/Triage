@@ -100,5 +100,13 @@
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/vitals_widget_info" />
         </receiver>
+        <!-- Pushes from the Triage relay (end-to-end encrypted AI alerts). Idle unless the build has FIREBASE_* settings. -->
+        <service
+            android:name=".core.push.TriageMessagingService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
     </application>
 </manifest>

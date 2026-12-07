@@ -43,6 +43,12 @@ class Links(
     var onProRefusal: (String) -> Unit = {}
     var onProChanged: (MacLink) -> Unit = {}
     var onTheme: (String) -> Unit = {}
+    /** The relay and push (Core wires them): a paired link came up; fresh cards, knocks and invites. */
+    var onPaired: (MacLink, String, ByteArray) -> Unit = { _, _, _ -> }
+    var relayKnowsHook: (String) -> Boolean = { false }
+    var freshCardHook: (String) -> Card? = { null }
+    var knockHook: suspend (String, android.net.Network?) -> com.alenlvovich.triage.core.relay.KnockAnswer? = { _, _ -> null }
+    var inviteHook: (ByteArray) -> kotlinx.serialization.json.JsonObject? = { null }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val watchers = HashMap<MacLink, Job>()
@@ -192,4 +198,9 @@ class Links(
     override fun proChanged(l: MacLink) = onProChanged(l)
     override fun themeChanged(l: MacLink, id: String) = onTheme(id)
     override fun event(l: MacLink, e: LinkEvent) { _events.tryEmit(l to e) }
+    override fun paired(l: MacLink, macID: String, secret: ByteArray) = onPaired(l, macID, secret)
+    override fun relayKnows(macID: String) = relayKnowsHook(macID)
+    override fun freshCard(macID: String) = freshCardHook(macID)
+    override suspend fun knock(macID: String, network: android.net.Network?) = knockHook(macID, network)
+    override fun openInvite(token: ByteArray) = inviteHook(token)
 }

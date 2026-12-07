@@ -167,13 +167,20 @@ class WireTest {
         val card = Card(id = "M", name = "Studio", lan = listOf("10.0.0.2", "10.0.0.3", "10.0.0.4"), publicHost = "1.2.3.4", publicPort = 52385,
             tcpPort = 52384, tls = true, v6 = listOf("2600::9"))
         val found = Found("Studio", "10.0.0.2", 52384, "mac")
-        val home = MacLink.plan(card, listOf(found), Net(onWiFi = true, vpn = false))
-        assertEquals(listOf("Wi-Fi", "Wi-Fi", "Wi-Fi", "Internet (secure door)", "Internet (IPv6)"), home.map { it.label })
+        // Link.swift's order: Wi-Fi, QUIC, the TCP door, IPv6, QUIC again, then the knock (here through the relay)
+        val home = MacLink.plan(card, listOf(found), Net(onWiFi = true, vpn = false), knock = true)
+        assertEquals(listOf("Wi-Fi", "Wi-Fi", "Wi-Fi", "Internet (QUIC)", "Internet (secure door)", "Internet (IPv6)", "Internet (QUIC)", "Internet (relay knock)"),
+            home.map { it.label })
         assertTrue(home[0] is Route.Lan)
+        assertEquals(Route.Quic("1.2.3.4", 52385), home[3])
+        // with a VPN on: every internet way in around the VPN first (not the knock), then all of them through it
         val away = MacLink.plan(card, emptyList(), Net(onWiFi = false, vpn = true))
-        assertEquals(listOf("Internet (secure door)", "Internet (secure door, HTTPS port)", "Internet (IPv6)"), away.map { it.label })
-        assertEquals("1.2.3.4:443", (away[1] as Route.Secure).host)
-        assertEquals("[2600::9]:52384", (away[2] as Route.Address).host)
+        val ways = listOf("Internet (QUIC)", "Internet (secure door)", "Internet (secure door, HTTPS port)", "Internet (IPv6)", "Internet (QUIC)")
+        assertEquals(ways.map { "$it · around the VPN" } + ways, away.map { it.label })
+        assertEquals("1.2.3.4:443", ((away[2] as Route.AroundVpn).inner as Route.Secure).host)
+        assertEquals("[2600::9]:52384", (away[8] as Route.Address).host)
+        // no UDP door in the card: no QUIC
+        assertTrue(MacLink.plan(card.copy(publicPort = null), emptyList(), Net(onWiFi = false, vpn = false)).none { it is Route.Quic })
     }
 
     @Test fun modelsDecode() {
