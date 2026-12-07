@@ -44,7 +44,8 @@ public sealed class HomePage : PageBase
         var claude = Triage.Remote.AiConnect.Found().FirstOrDefault(t => t.Id == "claude");
         var aiDone = claude != null && Triage.Remote.AiConnect.IsConnected(claude) && Triage.Remote.RemoteServer.Shared.Devices.Count > 0;
         var ai = !Store.Bool("home.aiCardDone") && !aiDone;
-        if (!welcome && !ai) return null;
+        var phone = GetPhone.ShowOnHome();
+        if (!welcome && !ai && !phone) return null;
         var cards = new List<UIElement>();
         if (welcome) cards.Add(Nudge("heart.fill", "Triage works now. Turn on extras when you need them.",
             "Your iPhone, AI alerts and opening at sign-in are in Settings whenever you want them. Nothing to set up before you start.",
@@ -52,7 +53,10 @@ public sealed class HomePage : PageBase
         if (ai) cards.Add(Nudge("iphone", "Get a tap on your phone when Claude Code needs you",
             "Permission prompts and questions buzz your iPhone once you've stepped away from this PC.",
             "Set it up", () => AiSetup.Show(Shell), () => { Store.Set("home.aiCardDone", true); Render(); }));
-        return Ui.Grid(300, 14, cards.ToArray()).Also(g => { g.Margin = new Thickness(0, 14, 0, 0); g.MaxWidth = 900; g.HorizontalAlignment = HorizontalAlignment.Left; });
+        var grid = cards.Count == 0 ? null : Ui.Grid(300, 14, cards.ToArray()).Also(g => { g.Margin = new Thickness(0, 14, 0, 0); g.MaxWidth = 900; g.HorizontalAlignment = HorizontalAlignment.Left; });
+        if (!phone) return grid;
+        var card = GetPhone.Card(() => { Store.Set("getPhone.dismissed", true); Render(); }).Also(c => { c.Margin = new Thickness(0, 14, 0, 0); c.MaxWidth = 900; c.HorizontalAlignment = HorizontalAlignment.Left; });
+        return grid == null ? (UIElement)card : Ui.V(0, grid, card);
     }
 
     /// 30, 7 and 1 days before a key's updates run out: a card until it's closed (RenewReminder).

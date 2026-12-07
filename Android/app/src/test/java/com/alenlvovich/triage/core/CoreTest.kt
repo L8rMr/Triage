@@ -131,6 +131,24 @@ class LicenseTest {
         assertTrue(i.planName.contains("updates forever"))
     }
 
+    @Test fun betaKey() {
+        val beta = v["beta"]!!.jsonObject
+        val i = LicenseKey.decode(beta.s("key").lowercase().replace("-", " "), beta.s("publicKey"))!!
+        assertEquals("beta", i.plan); assertTrue(i.beta); assertTrue(i.expires)
+        assertEquals(3, i.computers); assertEquals(1, i.people); assertEquals("32755137d13cdca8", i.id)
+        assertEquals(LocalDate.parse("2026-12-07"), i.issued)
+        assertEquals(LocalDate.parse("2027-03-31"), i.updatesUntil)
+        assertEquals("Triage Beta", i.planName)
+        // Pro until the beta ends, whatever the build; free after
+        assertTrue(LicenseKey.covers(i, LocalDate.of(2099, 1, 1), LocalDate.of(2027, 3, 31)))
+        assertFalse(LicenseKey.covers(i, LocalDate.of(2026, 1, 1), LocalDate.of(2027, 4, 2)))
+        // a plan nobody knows, or beta in a version-1 key, is refused even with a good signature
+        assertNull(LicenseKey.decode(beta.s("unknownPlan"), beta.s("publicKey")))
+        assertNull(LicenseKey.decode(beta.s("betaInV1"), beta.s("publicKey")))
+        assertNull(LicenseKey.decode(beta.s("key")))
+        assertTrue(com.alenlvovich.triage.core.pro.LicenseInfo.BETA_ENDED_LINE.contains("40% off Founder's Lifetime"))
+    }
+
     @Test fun activationLinks() {
         val k = fam.s("key")
         assertEquals(k, LicenseKey.fromLink("https://triage.fyi/activate#$k"))

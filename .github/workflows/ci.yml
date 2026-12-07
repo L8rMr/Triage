@@ -47,6 +47,8 @@ jobs:
         run: .build/release/Triage --appfit-check
       - name: One-tap unlock links from the receipt email
         run: .build/release/Triage --link-check
+      - name: Beta keys, end dates and unknown plans
+        run: .build/release/Triage --license-check
       - name: Renewal reminders (30, 7 and 1 days before updates run out)
         run: .build/release/Triage --renew-check
       - name: Pictures of every theme (made-up readings)

@@ -3,20 +3,25 @@
 //   POST /api/license/paddle     Paddle Billing webhook (transaction.completed) → key → email
 //   POST /api/license/appstore   {"jws": "<StoreKit 2 signed transaction>"} → {"key": "TRIAGE-…", "link": "https://…/activate#TRIAGE-…"}
 //   GET  /api/license/founders   {"cap": 1000, "sold": n, "left": m}: the site's Founder's Lifetime counter (CORS)
+//   POST /api/beta               {"email", "computer", "phone"} → a beta request Alen approves (beta.js: approve, tracker)
+//   POST /api/waitlist           {"email"} → the launch list (beta.js)
+//   cron (every minute)          the launch email in the background; 8am New York: "N waiting for the beta" to ALERT_EMAIL
 //   /api/relay/*                 phones without iCloud (Android): blind mailbox + push, all end-to-end encrypted (relay.js)
 //
 // Secrets (wrangler secret put …): LICENSE_PRIVATE_KEY, PADDLE_WEBHOOK_SECRET, PADDLE_API_KEY, EMAIL_API_KEY,
 // APPSTORE_ISSUER_ID, APPSTORE_KEY_ID, APPSTORE_PRIVATE_KEY, and for the relay's pushes FCM_SERVICE_ACCOUNT_JSON
 // (+ optional FCM_PROJECT_ID). See ../README.md.
-import { importPrivate, sign, idHash, parse, describe, activateURL } from "./license.js";
+import { importPrivate, sign, signPayload, signedBy, idHash, parse, describe, activateURL, toDays, fromDays } from "./license.js";
 import { verifyAppleJWS } from "./appstore.js";
 import { relay } from "./relay.js";
+import { signups, betaDigest, launchTick } from "./beta.js";
 
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     try {
       if (url.pathname.startsWith("/api/relay/")) return await relay(request, env, url);
+      if (/^\/api\/(license\/)?(beta|waitlist)(\/|$)/.test(url.pathname)) return await signups(request, env, url, sendMail);
       if (request.method === "POST" && url.pathname.endsWith("/paddle")) return await paddle(request, env);
       if (request.method === "POST" && url.pathname.endsWith("/appstore")) return await appStore(request, env);
       if (url.pathname.endsWith("/founders")) return await founders(request, env);
@@ -25,6 +30,14 @@ export default {
       console.error(e);
       return json({ ok: false, error: "Something went wrong minting the key" }, 500);
     }
+  },
+  // the Cron Trigger (wrangler.toml, every minute): the launch email, a batch at a time, and the daily beta summary
+  async scheduled(event, env, ctx) {
+    const now = new Date(event.scheduledTime ?? Date.now());
+    ctx.waitUntil(Promise.all([
+      betaDigest(env, sendMail, now).catch(e => console.error("beta digest:", e)),
+      launchTick(env, sendMail).catch(e => console.error("launch email:", e)),
+    ]));
   },
 };
 
@@ -64,18 +77,25 @@ async function paddle(request, env) {
   const email = (t.custom_data?.email ?? await customerEmail(t.customer_id, env))?.trim();
   if (!email) return json({ ok: false, error: "No email for this customer" }, 500);   // Paddle retries
   const list = (v) => (v ?? "").split(",").map(s => s.trim()).filter(Boolean);
-  const family = list(env.PADDLE_PRICE_FAMILY), lifetime = list(env.PADDLE_PRICE_LIFETIME);
+  const family = list(env.PADDLE_PRICE_FAMILY), lifetime = list(env.PADDLE_PRICE_LIFETIME), renewPrices = list(env.PADDLE_PRICE_RENEW);
   const issued = new Date(t.billed_at ?? t.created_at ?? event.occurred_at ?? Date.now());
   const priv = await importPrivate(env.LICENSE_PRIVATE_KEY);
 
-  const keys = [], soldOut = [];
+  const keys = [], soldOut = [], refused = [];
   for (const item of t.items ?? []) {
-    // a typo'd plan name on a Paddle price mustn't stop the buyer's email (Paddle would retry for days): Pro, and say so
+    // The plan comes from the price id, never from anything the buyer's checkout can set. A price's own custom_data
+    // "renew" (set by Alen in Paddle) also marks the renewal; any other name there mints Pro, so the buyer still gets mail.
     const named = String(item.price?.custom_data?.plan ?? "").trim().toLowerCase();
-    let plan = lifetime.includes(item.price?.id) ? "lifetime" : named || (family.includes(item.price?.id) ? "family" : "pro");
-    // a lifetime key is only ever minted from the configured price id (and counted): a plan name on another price isn't enough
-    if (plan === "lifetime" && !lifetime.includes(item.price?.id)) plan = "pro";
-    if (plan !== "pro" && plan !== "family" && plan !== "lifetime") { console.log(`unknown plan "${named}" on price ${item.price?.id}: minting Pro`); plan = "pro"; }
+    let plan = lifetime.includes(item.price?.id) ? "lifetime" : renewPrices.includes(item.price?.id) || named === "renew" ? "renew"
+      : family.includes(item.price?.id) ? "family" : "pro";
+    if (named && named !== plan && named !== "renew") console.log(`plan name "${named}" on price ${item.price?.id} ignored: minting ${plan}`);
+    if (plan === "renew") {
+      // $19 buys 12 more months for a key the buyer already has, and nothing else
+      const r = await renewal(priv, t.custom_data ?? {}, issued);
+      if (r.error) { refused.push(r.error); continue; }
+      keys.push({ plan: r.plan, key: r.key, renewal: true });
+      continue;
+    }
     const n = Math.max(1, Math.min(20, item.quantity ?? 1));
     for (let i = 0; i < n; i++) {
       // the same purchase always mints the same key (Ed25519 is deterministic), so a retried webhook is harmless
@@ -99,10 +119,44 @@ async function paddle(request, env) {
     }
     return json({ ok: false, error: "Founder's Lifetime is sold out: refund this purchase", transaction: t.id }, 409);
   }
+  if (refused.length) {
+    // a renewal with no good key behind it: no key at all. Tell Alen once so he can refund it; Paddle sees it undelivered.
+    console.error(`Renewal refused: transaction ${t.id} (${email}): ${refused.join("; ")}`);
+    const seen = env.SENT ?? env.FOUNDERS;
+    if (!(seen && await seen.get(`alerted:${t.id}`))) {
+      if (env.ALERT_EMAIL) await sendMail(env, env.ALERT_EMAIL, "Refund needed: a renewal without a valid key",
+        `Paddle transaction ${t.id} from ${email} bought the $19 updates renewal, but ${refused.join("; ")}.\n` +
+        `No key was sent. Refund it in Paddle, or ask them for their key and mint a renewal with issue.mjs.`);
+      if (seen) await seen.put(`alerted:${t.id}`, "1");
+    }
+    return json({ ok: false, error: "Renewal needs the existing key: refund this purchase", transaction: t.id }, 409);
+  }
   if (keys.length === 0) return json({ ok: true, ignored: "no items" });
   await sendEmail(env, email, keys);
   if (env.SENT) await env.SENT.put(t.id, "1", { expirationTtl: 60 * 60 * 24 * 30 });
   return json({ ok: true, sent: keys.length });
+}
+
+// MARK: Renewals: the same key, 12 more months of updates
+
+/// custom_data from the /renew/ checkout: {plan: "renew", key: "TRIAGE-…" (the whole key), renew_of: "<its id>"}.
+/// The key must be one this Worker signed, of a paid plan (Pro, Family, bought on the iPhone). The renewal keeps its id,
+/// plan and seats and moves updates-until to 12 months after the later of now and the old date. Deterministic, so a
+/// retried webhook mints the very same key.
+export async function renewal(priv, cd, billed) {
+  if (!cd.key) return { error: "the checkout carried no key" };
+  const b = await signedBy(priv, String(cd.key));
+  if (!b) return { error: "the key it carried isn't a real Triage key" };
+  const d = describe(b);
+  if (d.plan === "lifetime") return { error: "a Founder's Lifetime key already has every update" };
+  if (!["pro", "family", "appstore"].includes(d.plan)) return { error: `a ${d.plan} key can't be renewed` };
+  if (cd.renew_of && String(cd.renew_of).toLowerCase() !== d.id) return { error: "renew_of doesn't match the key" };
+  const oldEnd = fromDays((b[6] << 8) | b[7]);
+  const from = Math.max(billed.getTime(), oldEnd.getTime());
+  const p = b.slice(0, 16);
+  const u = toDays(new Date(from + 365 * 86400000));
+  p[6] = u >> 8; p[7] = u & 255;
+  return { plan: d.plan, key: await signPayload(priv, p) };
 }
 
 // MARK: Founder's Lifetime: the first 1,000 only
@@ -126,8 +180,8 @@ async function claimFounder(env, slot) {
 
 /// GET /founders → {cap, sold, left}, for the site's live counter.
 async function founders(request, env) {
-  // SITE_ORIGIN: comma-separated; the first is the default. The old host stays allowed while it redirects to triage.fyi.
-  const allowed = String(env.SITE_ORIGIN ?? "https://triage.fyi, https://triage.alenlvovich.com").split(",").map(s => s.trim()).filter(Boolean);
+  // SITE_ORIGIN: comma-separated; the first is the default.
+  const allowed = String(env.SITE_ORIGIN ?? "https://triage.fyi").split(",").map(s => s.trim()).filter(Boolean);
   const asked = request.headers.get("origin");
   const origin = allowed.includes(asked) ? asked : allowed[0];
   const cors = { "access-control-allow-origin": origin, "access-control-allow-methods": "GET, OPTIONS", vary: "Origin" };
@@ -159,6 +213,8 @@ function keyLines(keys) {
   });
 }
 
+const thanks = (keys) => keys.some(k => k.renewal) ? "Thanks for renewing Triage." : "Thanks for buying Triage.";
+
 function updatesLine(keys) {
   const d0 = describe(parse(keys[0].key));
   return d0.plan === "lifetime"
@@ -169,7 +225,8 @@ function updatesLine(keys) {
 export function emailText(keys) {
   const lines = keyLines(keys).map(k => `${k.what}\n\nUnlock Triage (one tap, on the computer or phone that has Triage):\n${k.link}\n\nOr paste the key yourself:\n${k.key}\n`);
   return [
-    "Thanks for buying Triage.",
+    thanks(keys),
+    ...(keys.some(k => k.renewal) ? ["Your new key replaces the old one: same license, updates for 12 more months."] : []),
     "",
     ...lines,
     "To unlock by hand: open Triage › Settings › License, paste the key and press Enter Key.",
@@ -200,7 +257,7 @@ export function emailHTML(keys) {
   return `<!DOCTYPE html><html><body style="margin:0;padding:0;background:#ffffff">
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0"><tr><td align="center" style="padding:28px 16px">
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:560px">
-<tr><td style="${font};font-size:26px;font-weight:700;color:#0c1d3e">Thanks for buying Triage.</td></tr>
+<tr><td style="${font};font-size:26px;font-weight:700;color:#0c1d3e">${esc(thanks(keys))}</td></tr>
 ${blocks}
 ${p("It works offline, on any mix of Macs and PCs, and every phone you own.", "padding-top:24px")}
 ${p(updatesLine(keys))}

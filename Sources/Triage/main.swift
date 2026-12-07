@@ -8,6 +8,8 @@ if CommandLine.arguments.contains("--rate-check") { exit(RateControl.selfCheck()
 if CommandLine.arguments.contains("--appfit-check") { exit(AppFit.selfCheck()) }
 // `--link-check`: the receipt email's one-tap unlock links parse and check out (CI), then quit.
 if CommandLine.arguments.contains("--link-check") { exit(LicenseLink.selfCheck()) }
+// `--license-check`: beta keys (format v2), end dates and unknown plans (CI), then quit.
+if CommandLine.arguments.contains("--license-check") { exit(LicenseKey.selfCheck()) }
 // `--renew-check`: the renewal reminder thresholds (CI), then quit.
 if CommandLine.arguments.contains("--renew-check") { exit(RenewReminder.selfCheck()) }
 // `--shots <folder>`: pictures of every theme for the website (CI), then quit.

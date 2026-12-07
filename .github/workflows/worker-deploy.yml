@@ -1,14 +1,18 @@
 # Deploys the license Worker (Tools/license/worker) to Cloudflare.
-# Runs by hand (Actions › Deploy license Worker › Run workflow) and on pushes to main or integrate/all that touch the Worker.
+# Runs by hand (Actions › Deploy license Worker › Run workflow) and on pushes to integrate/all that touch the Worker.
+# ONE branch deploys the one production Worker, so a stale branch can't roll it back. Today that's integrate/all (main is
+# behind it). When integrate/all merges into main, change `branches` below to [main] in that same PR.
 # Needs repo secret CLOUDFLARE_API_TOKEN. Optional secrets are pushed to the Worker only when set:
 #   LICENSE_PRIVATE_KEY, PADDLE_API_KEY, PADDLE_WEBHOOK_SECRET, EMAIL_API_KEY (Resend),
-#   FCM_SERVICE_ACCOUNT_JSON, APPSTORE_ISSUER_ID, APPSTORE_KEY_ID, APPSTORE_PRIVATE_KEY
+#   FCM_SERVICE_ACCOUNT_JSON, APPSTORE_ISSUER_ID, APPSTORE_KEY_ID, APPSTORE_PRIVATE_KEY,
+#   BETA_ADMIN_SECRET (any long random string: signs the beta Approve links and the waitlist confirm links),
+#   TURNSTILE_SECRET (Cloudflare Turnstile's secret key; without it the beta and waitlist forms take nothing new)
 name: Deploy license Worker
 
 on:
   workflow_dispatch:
   push:
-    branches: [main, integrate/all]
+    branches: [integrate/all]
     paths: ["Tools/license/worker/**", ".github/workflows/worker-deploy.yml"]
 
 concurrency: { group: worker-deploy, cancel-in-progress: false }
@@ -23,7 +27,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 20 }
-      - name: Tests
+      - name: "Tests (test.mjs runs every suite: Paddle, renewals, beta, waitlist, relay)"
         run: node test.mjs
       - name: Install wrangler
         run: npm i -g wrangler@4
@@ -53,9 +57,11 @@ jobs:
           APPSTORE_ISSUER_ID: ${{ secrets.APPSTORE_ISSUER_ID }}
           APPSTORE_KEY_ID: ${{ secrets.APPSTORE_KEY_ID }}
           APPSTORE_PRIVATE_KEY: ${{ secrets.APPSTORE_PRIVATE_KEY }}
+          BETA_ADMIN_SECRET: ${{ secrets.BETA_ADMIN_SECRET }}
+          TURNSTILE_SECRET: ${{ secrets.TURNSTILE_SECRET }}
         run: |
           node -e '
-            const names=["LICENSE_PRIVATE_KEY","PADDLE_API_KEY","PADDLE_WEBHOOK_SECRET","EMAIL_API_KEY","FCM_SERVICE_ACCOUNT_JSON","APPSTORE_ISSUER_ID","APPSTORE_KEY_ID","APPSTORE_PRIVATE_KEY"];
+            const names=["LICENSE_PRIVATE_KEY","PADDLE_API_KEY","PADDLE_WEBHOOK_SECRET","EMAIL_API_KEY","FCM_SERVICE_ACCOUNT_JSON","APPSTORE_ISSUER_ID","APPSTORE_KEY_ID","APPSTORE_PRIVATE_KEY","BETA_ADMIN_SECRET","TURNSTILE_SECRET"];
             const o={}; for (const n of names) if (process.env[n]) o[n]=process.env[n];
             require("fs").writeFileSync("/tmp/secrets.json", JSON.stringify(o));
             console.log("setting:", Object.keys(o).join(", ") || "(none)");'

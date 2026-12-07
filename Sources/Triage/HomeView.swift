@@ -43,6 +43,7 @@ struct HomeView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 22) {
                 PageTitle(title: greeting, subtitle: mood)
+                GetPhoneHomeCard()
 
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 260), spacing: 16)], spacing: 16) {
                     ClockWidget()

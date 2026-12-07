@@ -46,12 +46,14 @@ final class Pro: ObservableObject {
     var viaComputer: String? { Links.shared.all.first { $0.phase == .ready && $0.pro }?.macName }
 
     /// A license key on this phone (bought on the web, or minted for this phone's App Store purchase), checked offline.
-    /// A key covers every phone its owner has; a test key (a sandbox purchase) only until its date.
+    /// A key covers every phone its owner has; a test key (a sandbox purchase) or a beta key only until its date.
     var keyInfo: LicenseInfo? { key.flatMap { LicenseKey.decode($0) } }
     var keyUnlocks: Bool {
         guard let i = keyInfo else { return false }
-        return i.plan != "test" || Date() <= i.updatesUntil.addingTimeInterval(86400)
+        return i.active()
     }
+    /// A beta key that has run out: Settings says thanks (and, where links out are allowed, offers 40% off Founder's Lifetime).
+    var betaEnded: Bool { keyInfo.map { $0.beta && !$0.active() } ?? false }
 
     var isUnlocked: Bool { purchased || keyUnlocks || trialDaysLeft != nil || viaComputer != nil }
 
@@ -164,7 +166,11 @@ final class Pro: ObservableObject {
         }
         guard let i = keyInfo else { return }
         let computers = Links.shared.all.filter { $0.phase == .ready && $0.supports("license") }.map(\.macName)
-        let lines = [i.planName, i.seats, i.founder.map { "Founder #\($0) of 1,000." },
+        if i.beta && !i.active() {
+            unlocked = Unlocked(ok: false, title: LicenseInfo.betaEndedTitle, message: LicenseInfo.betaEndedLine)
+            return
+        }
+        let lines = [i.planName, i.seats, i.founder.map { "Founder #\($0) of 1,000." }, i.beta ? i.updatesLine : nil,
                      computers.isEmpty ? "Connect to a computer and it gets the key too." : "Sending the key to \(computers.joined(separator: ", ")) too."]
         unlocked = Unlocked(ok: true, title: same ? "Triage Pro is already unlocked" : "Pro unlocked", message: lines.compactMap { $0 }.joined(separator: "\n"))
     }
@@ -279,6 +285,12 @@ struct ProSection: View {
                 Label("Pro through \(via)", systemImage: "checkmark.seal.fill").foregroundStyle(Color.phosphor)
             } else if let n = pro.trialDaysLeft {
                 Label("Pro trial: \(n) day\(n == 1 ? "" : "s") left", systemImage: "hourglass")
+            } else if pro.betaEnded {
+                VStack(alignment: .leading, spacing: 4) {
+                    Label(LicenseInfo.betaEndedTitle, systemImage: "heart.fill").foregroundStyle(Color.phosphor)
+                    Text(LicenseInfo.betaEndedLine).font(.footnote).foregroundStyle(.secondary)
+                }
+                if pro.webLinkAllowed { Link("Get 40% Off Founder's Lifetime", destination: LicenseInfo.betaOfferURL) }
             } else {
                 Label("Free: vitals and the widget for one computer", systemImage: "heart")
             }

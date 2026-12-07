@@ -150,7 +150,7 @@ r = await worker.fetch(new Request("https://x/api/license/founders"), fenv);
 assert.deepEqual(await r.json(), { cap: 2, sold: 2, left: 0 });
 assert.equal(r.headers.get("access-control-allow-origin"), "https://triage.fyi");
 r = await worker.fetch(new Request("https://x/api/license/founders", { headers: { origin: "https://triage.alenlvovich.com" } }), fenv);
-assert.equal(r.headers.get("access-control-allow-origin"), "https://triage.alenlvovich.com", "the old host still reads the counter");
+assert.equal(r.headers.get("access-control-allow-origin"), "https://triage.fyi", "the old host is gone from CORS");
 r = await worker.fetch(new Request("https://x/api/license/founders", { headers: { origin: "https://evil.example" } }), fenv);
 assert.equal(r.headers.get("access-control-allow-origin"), "https://triage.fyi");
 r = await worker.fetch(new Request("https://x/api/license/founders", { method: "OPTIONS" }), fenv);
@@ -162,6 +162,12 @@ console.log("founder's lifetime ok:", JSON.stringify(l1));
 
 globalThis.fetch = realFetch;
 console.log("all good");
+
+// renewals: only an existing key, re-minted with 12 more months
+await import("./test-renew.mjs");
+
+// beta keys and POST /api/beta
+await import("./test-beta.mjs");
 
 // the relay for Android (push, mailbox, invites)
 await import("./test-relay.mjs");

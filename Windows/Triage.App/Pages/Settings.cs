@@ -291,6 +291,7 @@ public sealed class SettingsPage : PageBase
         v.Children.Add(Group("Remote access", rows.ToArray()));
         AwayCheck.PublicNetwork = netCategory == null ? null : isPublic;
         v.Children.Add(AwayGroup());
+        v.Children.Add(GetPhone.Card().Also(c => c.Margin = new Thickness(0, 0, 0, 18)));
         v.Children.Add(Pro.IsUnlocked ? AiAlertsGroup() : Pro.Card("AI alerts", compact: true).Also(c => c.Margin = new Thickness(0, 0, 0, 18)));
 
         var connectedNames = r.ConnectedNames();
@@ -586,8 +587,9 @@ public sealed class SettingsPage : PageBase
         var v = new StackPanel();
         v.Children.Add(Header("License", "One price, no subscription, no account. Your key is checked on this PC, offline."));
         if (l.State == License.Kind.UpdatesEnded && l.Info is { } old)
-            v.Children.Add(Group("Updates ended",
-                Row(old.PlanName, License.EndedLine(old), Ui.Btn($"Renew Updates — {License.RenewPrice}", Pro.Renew, primary: true, small: true)),
+            v.Children.Add(Group(old.Beta ? LicenseInfo.BetaEndedTitle : "Updates ended",
+                Row(old.PlanName, License.EndedLine(old), old.Beta ? Ui.Btn(License.EndedButton(old), () => Pro.Ended(old), primary: true, small: true)
+                    : Ui.Btn($"Renew Updates — {License.RenewPrice}", Pro.Renew, primary: true, small: true)),
                 Row("License " + old.Id, "A renewed key replaces this one below.", Ui.Btn("Remove key from this PC", l.Remove, small: true))));
         if (l.State == License.Kind.Licensed && l.Info is { } i)
             v.Children.Add(Group("Triage Pro", new[]

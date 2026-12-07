@@ -6,7 +6,7 @@ import Foundation
 /// Foundation only, so `--renew-check` (and CI on Linux) can test it on its own.
 enum RenewReminder {
     static let thresholds = [30, 7, 1]
-    static let renewBase = "https://triage.fyi/buy/?plan=renew"
+    static let renewBase = "https://triage.fyi/renew/"
 
     private static var utc: Calendar { var c = Calendar(identifier: .gregorian); c.timeZone = TimeZone(identifier: "UTC")!; return c }
 
@@ -23,7 +23,7 @@ enum RenewReminder {
     }
 
     /// Only keys that run out and cover this build: not Founder's Lifetime, not 14-day test keys, not ones already ended.
-    static func applies(plan: String, licensed: Bool) -> Bool { licensed && plan != "lifetime" && plan != "test" }
+    static func applies(plan: String, licensed: Bool) -> Bool { licensed && plan != "lifetime" && plan != "test" && plan != "beta" }
 
     /// What "once" is counted by: this key, this expiry date, this threshold.
     static func tag(id: String, until: Date, _ t: Int) -> String {
@@ -60,8 +60,11 @@ enum RenewReminder {
         return s.count >= 8 ? "TRIAGE-" + String(s.prefix(8)) : nil
     }
 
+    /// The one renew link (reminders and every Renew button): the whole key rides after the #, which browsers never send
+    /// to a server, so triage.fyi/renew/ can hand it to the checkout (a renewal is only ever for a key you already have).
     static func renewLink(_ key: String?) -> URL {
-        URL(string: keyPrefix(key).map { "\(renewBase)&key=\($0)" } ?? renewBase)!
+        let k = (key ?? "").uppercased().unicodeScalars.filter { (65...90).contains($0.value) || (48...57).contains($0.value) || $0 == "-" }.map { String($0) }.joined()
+        return URL(string: k.count >= 16 ? renewBase + "#" + k : renewBase)!
     }
 
     /// `--renew-check`: the threshold rules (CI). 0 when every check passes.
@@ -97,8 +100,9 @@ enum RenewReminder {
         check(daysLeft(until(1), now: today.addingTimeInterval(60)) == 1 && daysLeft(until(7), now: today.addingTimeInterval(86000)) == 7, "counts whole days")
         let key = "TRIAGE-ABCDEFGH-IJKLMNOP-QRSTUVWX"
         check(keyPrefix(key) == "TRIAGE-ABCDEFGH" && keyPrefix("abcdefghijkl") == "TRIAGE-ABCDEFGH", "key prefix: the first 8 only")
-        check(renewLink(key).absoluteString == "https://triage.fyi/buy/?plan=renew&key=TRIAGE-ABCDEFGH" && !renewLink(key).absoluteString.contains("IJKL"),
-              "renew link never carries the whole key")
+        check(renewLink(key).absoluteString == "https://triage.fyi/renew/#TRIAGE-ABCDEFGH-IJKLMNOP-QRSTUVWX" && renewLink(key).query == nil,
+              "renew link: the whole key, after the # only")
+        check(renewLink(" triage-abcdefgh-ijklmnop-qrstuvwx\n").absoluteString == "https://triage.fyi/renew/#TRIAGE-ABCDEFGH-IJKLMNOP-QRSTUVWX", "tidied up")
         check(renewLink(nil).absoluteString == renewBase, "renew link without a key")
         check(message(7).contains("in 7 days") && message(7).contains("keeps working either way"), "desktop words")
         check(message(1, store: true).contains("tomorrow") && message(1, store: true).contains("switch this computer to Free"), "Store words")

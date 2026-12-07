@@ -6,7 +6,7 @@ import CryptoKit
 // Same bytes as Tools/license/worker/src/license.js and Windows/Triage.Core/Core/License.cs.
 
 struct LicenseInfo: Equatable {
-    let plan: String          // pro, family, appstore, test (a 14-day key from a sandbox purchase), lifetime (Founder's)
+    let plan: String          // pro, family, appstore, test (a 14-day key from a sandbox purchase), lifetime (Founder's), beta
     let computers: Int
     let people: Int
     let issued: Date
@@ -17,11 +17,22 @@ struct LicenseInfo: Equatable {
 
     /// Founder's Lifetime: every update forever (its updates-until is "never").
     var lifetime: Bool { plan == "lifetime" }
-    var planName: String { plan == "family" ? "Triage Family" : lifetime ? "Founder's Lifetime · updates forever" : "Triage Pro" }
+    /// A free beta-tester key: Pro until the beta ends (updatesUntil holds that day), whatever the build, then free.
+    var beta: Bool { plan == "beta" }
+    /// Keys that stop on a date rather than covering builds up to one: beta keys and sandbox test keys.
+    var expires: Bool { beta || plan == "test" }
+    /// For keys that expire: still on at `now` (through the whole of the last day).
+    func active(now: Date = Date()) -> Bool { !expires || now <= updatesUntil.addingTimeInterval(86400) }
+    var planName: String { plan == "family" ? "Triage Family" : lifetime ? "Founder's Lifetime · updates forever" : beta ? "Triage Beta" : "Triage Pro" }
     var updatesLine: String {
         lifetime ? "Updates forever, including future major versions."
+            : beta ? "Pro until \(updatesUntil.formatted(date: .long, time: .omitted)), then Triage keeps going on the free plan. Thank you for testing."
             : "Updates until \(updatesUntil.formatted(date: .long, time: .omitted)). After that Triage keeps working as it is."
     }
+    /// After a beta: the thank-you (and the 40% off Founder's Lifetime) the apps show once a beta key runs out.
+    static let betaEndedTitle = "Beta ended — thanks!"
+    static let betaEndedLine = "Your beta key ran out, so Triage is on the free plan now. Here's 40% off Founder's Lifetime: every update, forever."
+    static let betaOfferURL = URL(string: "https://triage.fyi/beta/thanks/")!
     var seats: String {
         plan == "family" ? "\(people) people, up to \(computers) computers, every phone"
             : "You, on up to \(computers) computers (any mix of Mac and PC), plus all your phones"
@@ -38,16 +49,43 @@ enum LicenseKey {
         var s = String(String.UnicodeScalarView(text.uppercased().unicodeScalars.filter { (65...90).contains($0.value) || (48...57).contains($0.value) }))
         s = s.replacingOccurrences(of: "0", with: "O").replacingOccurrences(of: "1", with: "I").replacingOccurrences(of: "8", with: "B")
         if s.count == 134 && s.hasPrefix("TRIAGE") { s.removeFirst(6) }
-        guard s.count == 128, let b = unbase32(s), b.count == 80, b[0] == 1,
+        // version 1 for every plan but beta (6), which is version 2; a plan byte we don't know is no key at all
+        guard s.count == 128, let b = unbase32(s), b.count == 80, (1...6).contains(b[1]), b[0] == (b[1] == 6 ? 2 : 1),
               let raw = Data(base64Encoded: publicKey),
               let key = try? Curve25519.Signing.PublicKey(rawRepresentation: raw),
               key.isValidSignature(Data(b[16..<80]), for: Data(b[0..<16])) else { return nil }
         let day: (Int) -> Date = { epoch.addingTimeInterval(Double(Int(b[$0]) << 8 | Int(b[$0 + 1])) * 86400) }
-        let plan = [1: "pro", 2: "family", 3: "appstore", 4: "test", 5: "lifetime"][Int(b[1])] ?? "pro"
+        guard let plan = [1: "pro", 2: "family", 3: "appstore", 4: "test", 5: "lifetime", 6: "beta"][Int(b[1])] else { return nil }
         return LicenseInfo(plan: plan, computers: Int(b[2]), people: Int(b[3]), issued: day(4),
                            updatesUntil: plan == "lifetime" ? .distantFuture : day(6),
                            id: b[8..<16].map { String(format: "%02x", $0) }.joined(),
                            founder: plan == "lifetime" ? Int(b[14]) << 8 | Int(b[15]) : nil)
+    }
+
+    /// `--license-check` (CI): the beta key vector (Windows/Triage.Smoke and Android LicenseTest check the same one),
+    /// its end date, and that unknown plans and mismatched versions are refused. Covers the iPhone too: it shares this file.
+    static func selfCheck() -> Int32 {
+        var failures: Int32 = 0
+        func check(_ ok: Bool, _ what: String) { print("license: \(what) \(ok ? "ok" : "FAIL")"); if !ok { failures += 1 } }
+        // minted by Tools/license/worker/src/license.js with a throwaway pair (private half discarded)
+        let pub = "IMO2lSwJ12ajBUtineP+k7dzykntddOb820vnBbdLLo="
+        let beta = "TRIAGE-AIDAGAIE-F4CKCMTV-KE35CPG4-VBAMYS4A-QBRBAZGD-5LOID7ZF-PZNTCPFU-6ZIA5VBL-VGATBPOR-LWVLIXZO-FWF333QA-DYFADC4Y-AE2UGF7N-CKFMLIVV-QN3BRD7K-UZRMDJQH"
+        let unknownPlan = "TRIAGE-AEEQGAIE-F4CKCMTV-KE35CPG4-VDC3LGLJ-C6RMNJ7B-M2DKOW6Q-YZGAOOKG-MJFE72J6-VV5Y2TBT-NZMQ7CCF-CAVR7PQX-E2FJPIVW-6NQR32RW-AQ6374FB-FDN4Y2U2-YMG3XVAO"
+        let betaV1 = "TRIAGE-AEDAGAIE-F4CKCMTV-KE35CPG4-VAQYI4SM-TOCUG6IQ-LDSYHUQP-U37IXUHB-GXEHVTMT-PHPRHWST-BJPQNABP-DAL6OBRL-F2YDALBM-DHSBE6IG-GEFLYTK6-HMHVKJOK-QPGH32YL"
+        let day: (String) -> Date = { ISO8601DateFormatter().date(from: $0 + "T00:00:00Z")! }
+        let i = decode(beta, publicKey: pub)
+        check(i?.plan == "beta" && i?.beta == true && i?.expires == true, "the beta vector decodes as beta")
+        check(i?.computers == 3 && i?.people == 1 && i?.id == "32755137d13cdca8", "Pro's seats and the id")
+        check(i?.issued == day("2026-12-07") && i?.updatesUntil == day("2027-03-31"), "issued 2026-12-07, ends 2027-03-31")
+        check(i?.active(now: day("2027-03-31").addingTimeInterval(23 * 3600)) == true, "on through its last day")
+        check(i?.active(now: day("2027-04-02")) == false, "off after it")
+        check(i?.planName == "Triage Beta", "named Triage Beta")
+        check(decode(beta.lowercased().replacingOccurrences(of: "-", with: " "), publicKey: pub) == i, "forgiving input")
+        check(decode(unknownPlan, publicKey: pub) == nil, "an unknown plan is refused")
+        check(decode(betaV1, publicKey: pub) == nil, "a beta plan in a version-1 key is refused")
+        check(decode(beta, publicKey: publicKey) == nil, "the vector fails against the shipped public key")
+        check(decode(String(beta.dropLast()) + (beta.last == "A" ? "B" : "A"), publicKey: pub) == nil, "a tampered key is refused")
+        return failures == 0 ? 0 : 1
     }
 
     private static func unbase32(_ s: String) -> [UInt8]? {

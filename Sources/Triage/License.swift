@@ -16,7 +16,8 @@ import UserNotifications
 final class License: ObservableObject {
     static let shared = License()
     static let buyURL = URL(string: "https://triage.fyi/buy")!
-    static let renewURL = URL(string: "https://triage.fyi/renew")!
+    /// The one renew link, the same as the reminders': triage.fyi/renew/#<this Mac's key>
+    static var renewURL: URL { RenewReminder.renewLink(storedKey()) }
     static let price = "$39"
     static let renewPrice = "$19 a year"
     static let trialDays = 14
@@ -36,10 +37,10 @@ final class License: ObservableObject {
         return exe ?? Date()
     }()
 
-    /// Does this key unlock this build? Test keys (sandbox purchases) only until their date, whatever the build.
+    /// Does this key unlock this build? Test keys (sandbox purchases) and beta keys only until their date, whatever the build.
     static func covers(_ i: LicenseInfo, build: Date = License.buildDate, now: Date = Date()) -> Bool {
         i.lifetime ? true
-            : i.plan == "test" ? now <= i.updatesUntil.addingTimeInterval(86400) : build <= i.updatesUntil.addingTimeInterval(86400)
+            : i.expires ? i.active(now: now) : build <= i.updatesUntil.addingTimeInterval(86400)
     }
 
     @Published private(set) var info: LicenseInfo? = nil
@@ -170,11 +171,11 @@ final class License: ObservableObject {
             guard let i = self.info else { return }
             if case .updatesEnded = self.state {
                 a.alertStyle = .warning
-                a.messageText = "Key saved: \(i.planName)"
+                a.messageText = i.beta ? LicenseInfo.betaEndedTitle : "Key saved: \(i.planName)"
                 a.informativeText = License.endedLine(i)
-                a.addButton(withTitle: "Renew Updates")
+                a.addButton(withTitle: License.endedButton(i))
                 a.addButton(withTitle: "OK")
-                if a.runModal() == .alertFirstButtonReturn { NSWorkspace.shared.open(License.renewURL) }
+                if a.runModal() == .alertFirstButtonReturn { NSWorkspace.shared.open(License.endedURL(i)) }
                 return
             }
             a.messageText = same ? "Triage Pro is already unlocked here" : "Pro unlocked"
@@ -195,7 +196,7 @@ final class License: ObservableObject {
     /// 12 months of updates, then Triage keeps working as it is: auto-update won't install a build this key
     /// wouldn't unlock (it would turn Pro off). Free copies, and keys that already don't cover this build, update as usual.
     func coversUpdate(released: Date) -> Bool {
-        guard let info, info.plan != "test", !info.lifetime, case .licensed = state else { return true }
+        guard let info, !info.expires, !info.lifetime, case .licensed = state else { return true }
         return Self.covers(info, build: released)
     }
 
@@ -222,9 +223,14 @@ final class License: ObservableObject {
 
     /// "Renew updates ($19 a year) or keep using a version from before …"
     static func endedLine(_ i: LicenseInfo) -> String {
+        if i.beta { return LicenseInfo.betaEndedLine }
         let d: (Date) -> String = { $0.formatted(date: .abbreviated, time: .omitted) }
         return "Your key covers versions released until \(d(i.updatesUntil)). This one came out \(d(buildDate)). Renew updates (\(renewPrice)) to keep Pro here, or keep using a version from before \(d(i.updatesUntil)): it stays Pro for good."
     }
+
+    /// The button under endedLine, and where it goes: renew updates, or (after a beta) 40% off Founder's Lifetime.
+    static func endedButton(_ i: LicenseInfo) -> String { i.beta ? "Get 40% Off Founder's Lifetime" : "Renew Updates" }
+    static func endedURL(_ i: LicenseInfo) -> URL { i.beta ? LicenseInfo.betaOfferURL : renewURL }
 
     func openSettings() {
         UserDefaults.standard.set(SettingsView.Section.license.rawValue, forKey: "settings.section")
@@ -342,8 +348,8 @@ struct ProLocked: View {
             Text(ended.map { License.endedLine($0) } ?? "Part of Triage Pro — \(License.price) once. \(trialLine)")
                 .font(.ui(size: 12)).foregroundStyle(.secondary).multilineTextAlignment(compact ? .leading : .center)
             HStack(spacing: 8) {
-                if ended != nil {
-                    Button("Renew Updates") { NSWorkspace.shared.open(License.renewURL) }.buttonStyle(.borderedProminent)
+                if let ended {
+                    Button(License.endedButton(ended)) { NSWorkspace.shared.open(License.endedURL(ended)) }.buttonStyle(.borderedProminent)
                 } else {
                     Button("Buy") { NSWorkspace.shared.open(License.buyURL) }.buttonStyle(.borderedProminent)
                 }
@@ -378,8 +384,9 @@ struct TrialChip: View {
                 .buttonStyle(.borderless).foregroundStyle(.secondary).help("Everything in Triage Pro is on until \(license.trialEnds.formatted(date: .abbreviated, time: .omitted))")
         case .expired:
             Button("Free") { license.openSettings() }.buttonStyle(.borderless).foregroundStyle(.secondary).help("Triage Pro is \(License.price) once")
-        case .updatesEnded:
-            Button("Updates ended") { license.openSettings() }.buttonStyle(.borderless).foregroundStyle(.secondary).help("Renew updates to keep Pro in this version")
+        case .updatesEnded(let i):
+            Button(i.beta ? "Beta ended" : "Updates ended") { license.openSettings() }.buttonStyle(.borderless).foregroundStyle(.secondary)
+                .help(i.beta ? "Thanks for testing. Triage is on the free plan now" : "Renew updates to keep Pro in this version")
         case .licensed:
             EmptyView()
         }
@@ -419,10 +426,10 @@ struct LicensePage: View {
                 Text("License \(i.id) · issued \(i.issued.formatted(date: .abbreviated, time: .omitted))").font(.ui(size: 11)).foregroundStyle(.tertiary).textSelection(.enabled)
                 Button("Remove Key From This Mac") { license.remove() }.controlSize(.small)
             case .updatesEnded(let i):
-                Label("\(i.planName): updates ended", systemImage: "clock.badge.exclamationmark").font(.ui(size: 16, weight: .semibold))
+                Label(i.beta ? LicenseInfo.betaEndedTitle : "\(i.planName): updates ended", systemImage: i.beta ? "heart.fill" : "clock.badge.exclamationmark").font(.ui(size: 16, weight: .semibold))
                 Text(License.endedLine(i)).font(.ui(size: 12)).foregroundStyle(.secondary)
                 HStack {
-                    Button("Renew Updates — \(License.renewPrice)") { NSWorkspace.shared.open(License.renewURL) }.buttonStyle(.borderedProminent)
+                    Button(i.beta ? License.endedButton(i) : "Renew Updates — \(License.renewPrice)") { NSWorkspace.shared.open(License.endedURL(i)) }.buttonStyle(.borderedProminent)
                     Button("Remove Key From This Mac") { license.remove() }
                 }.controlSize(.small)
             case .trial(let n):

@@ -22,10 +22,15 @@ quietly in the menu bar / tray panel. Founder's Lifetime replaces the old "$29 f
 "$39 once"; Settings › License shows a lifetime key as "Founder's Lifetime · updates forever" and "Founder #N of 1,000".
 
 **Updates:** a key unlocks every build made on or before its *updates until* date (release builds stamp
-`TriageBuildDate` into the Mac's Info.plist; Windows stamps `BuildDate` into Triage.Core). Those builds stay Pro for good.
+`TriageBuildDate` into the Mac's Info.plist; Windows stamps `BuildDate` into Triage.Core). Those builds stay Pro for good,
+except Microsoft Store copies: the Store updates them past the date, so they run free until the key is renewed.
 A newer build runs free with a calm "Renew updates ($19 a year) or keep using a version from before …" card, and the
 updaters won't auto-install a build the key wouldn't unlock. A renewal is a new key for the same email with 12 more
-months (give the renewal price `custom_data {"plan": "renew"}`, or `"family"` for a Family renewal).
+months. Only an existing paid key can be renewed: triage.fyi/renew/ reads the key from the link's `#` (the apps put it
+there) or a paste, and the checkout carries `custom_data {plan: "renew", key, renew_of}`. The Worker checks it signed
+that key (Pro, Family or iPhone; not Lifetime, beta or test), keeps its id, plan and seats, and moves updates-until to 12
+months after the later of today and the old date. A renewal without a good key gets no key, and `ALERT_EMAIL` gets "Refund
+needed". The renewal price is `PADDLE_PRICE_RENEW`.
 
 **Enforced on the computer:** the Mac and PC refuse the phone's Pro requests themselves when they aren't Pro
 (licensed or in their trial): remote screen and input, file actions, tools, AI alerts. Vitals, browsing and Quit stay
@@ -39,7 +44,7 @@ Ed25519 signature of them:
 | byte | meaning |
 |---|---|
 | 0 | format version, 1 |
-| 1 | plan: 1 Pro, 2 Family, 3 Pro bought on the iPhone, 4 test (sandbox, 14 days), 5 Founder's Lifetime |
+| 1 | plan: 1 Pro, 2 Family, 3 Pro bought on the iPhone, 4 test (sandbox, 14 days), 5 Founder's Lifetime, 6 beta (format version 2 only) |
 | 2 | computers |
 | 3 | people |
 | 4–5 | issued, days since 2024-01-01 UTC (big-endian) |
@@ -47,6 +52,12 @@ Ed25519 signature of them:
 | 8–15 | first 8 bytes of SHA-256 of `triage-license-v1:` + the lowercased email (or `appstore:` + the original transaction id). For Founder's Lifetime, bytes 14–15 are the founder number instead |
 
 Older app builds read a lifetime key as Pro with updates until the year 2203, so it works there too.
+
+**Beta keys** (plan 6) are format **version 2**: byte 0 is 2, and bytes 6–7 are the day the beta ends (default
+2027-03-31). Pro's seats until then, whatever the build; after it the apps go free and show "Beta ended — thanks!" with
+a link to `triage.fyi/beta/thanks/` (40% off Founder's Lifetime, Paddle code `BETA40`). Builds from before betas only take
+version 1, so they refuse a beta key whole instead of reading plan 6 as Pro. Every verifier now refuses a plan byte it
+doesn't know, and a plan in the wrong version.
 
 `worker/src/license.js` is the reference; `Sources/Triage/LicenseKey.swift` and `Windows/Triage.Core/Core/License.cs` read
 the same bytes. Input is forgiving: any case, with or without dashes, spaces or the prefix, and `0/1/8` for `O/I/B`.
@@ -123,6 +134,36 @@ The phone can't sign keys, and the computers shouldn't need to parse Apple's cer
 The other way round needs no server: a computer that's Pro (licensed or in its trial) says `"pro": true` in its hello
 and vitals, and the phone unlocks its Pro screens. A computer that doesn't send the field (pre-licensing) counts as
 not Pro on the phone.
+
+## Beta testers
+
+- **Requests, approved by hand** (the only mode). `triage.fyi/beta` asks for an email, which computer and which phone,
+  plus a Cloudflare Turnstile check, and posts to `POST /api/beta`. The Worker stores a pending request in the `BETA` KV
+  namespace (worker-deploy.yml makes it) and emails `ALERT_EMAIL` "Beta request: … — Mac + iPhone" with an **Approve**
+  button. The applicant gets nothing until then. The Approve link is signed (`HMAC(BETA_ADMIN_SECRET, "approve:email:exp")`)
+  and lasts 14 days. Opening it shows a confirm page with one button, so mail scanners approve nothing. Pressing it mints
+  the key and sends the welcome email, once.
+- **The tracker** is `https://triage.fyi/api/beta/admin`, behind **Cloudflare Access** (email code to hello@). The Worker
+  also checks the `Cf-Access-Jwt-Assertion` JWT itself against `ACCESS_TEAM_DOMAIN` and `ACCESS_AUD` (wrangler.toml), and
+  answers 503 until both are set. It shows requests (pending/approved, CSV, Approve) and the waitlist (CSV, and the
+  launch email).
+- **The waitlist** (`POST /api/waitlist`, the homepage's "Tell me when it's out") is double opt-in. The address gets a
+  confirm link (7 days), and only confirmed addresses get the launch email. **Launch day**: the tracker's Waitlist tab,
+  type SEND. That can happen once. The every-minute cron sends about 20 a minute (≤2 a second, retried when the mail
+  service is busy), picking up where it left off.
+- **Daily summary**: at 8:00 New York, if anyone is waiting, "Triage beta: N waiting" goes to `ALERT_EMAIL`.
+- **Abuse limits**: a Turnstile token is required (secret `TURNSTILE_SECRET`; without it, no new sign-ups), a hidden
+  `website` honeypot, the `BETA_LIMIT` rate limiter (3 a minute per IP) plus 5 an hour per IP, and daily ceilings
+  `BETA_DAILY_CAP` (100) and `WAITLIST_DAILY_CAP` (1000). `BETA_CAP` (500) counts approved keys. `BETA_OPEN = "false"`
+  stops new requests.
+- **Secrets to add** (GitHub › Settings › Secrets, then rerun "Deploy license Worker"): `BETA_ADMIN_SECRET` (any long
+  random string) and `TURNSTILE_SECRET`.
+- **Friends, by hand** (no Paddle, no Worker): mint a batch and forward one key each.
+  ```sh
+  LICENSE_PRIVATE_KEY=… node Tools/license/mint-beta.mjs --count 25 --label friends        # → beta-keys-friends.csv
+  LICENSE_PRIVATE_KEY=… node Tools/license/mint-beta.mjs --emails friends.txt [--ends 2027-03-31]
+  ```
+  The CSV holds live keys: it's git-ignored, keep it out of the repo.
 
 ## Day to day
 
