@@ -432,14 +432,14 @@ fun PdfEditView(source: PdfSource, onClose: () -> Unit) {
             }
             // the tools, along the bottom
             Row(Modifier.fillMaxWidth().background(p.card).padding(horizontal = 4.dp, vertical = 2.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-                ToolButton(Icons.Filled.Draw, "Draw", m.mode == PdfMode.Draw) { m.setMode(if (m.mode == PdfMode.Draw) PdfMode.View else PdfMode.Draw) }
+                ToolButton(Icons.Filled.Draw, "Draw", m.mode == PdfMode.Draw) { m.switchMode(if (m.mode == PdfMode.Draw) PdfMode.View else PdfMode.Draw) }
                 ToolButton(Icons.Filled.TextFields, "Add text", false) { text = ""; askText = true }
                 ToolButton(Icons.Filled.Gesture, "Signature", false) { signing = true }
                 ToolButton(Icons.Filled.Image, "Picture", false) { pickPhoto.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
-                ToolButton(Icons.Filled.Square, "Black out", m.mode == PdfMode.Box) { m.setMode(if (m.mode == PdfMode.Box) PdfMode.View else PdfMode.Box) }
-                ToolButton(Icons.Filled.CleaningServices, "Eraser", m.mode == PdfMode.Erase) { m.setMode(if (m.mode == PdfMode.Erase) PdfMode.View else PdfMode.Erase) }
-                ToolButton(Icons.Filled.GridView, "Pages", false) { m.setMode(PdfMode.View); showPages = true }
-                if (fields.isNotEmpty()) ToolButton(Icons.AutoMirrored.Filled.Assignment, "Fill form", false) { m.setMode(PdfMode.View); filling = true }
+                ToolButton(Icons.Filled.Square, "Black out", m.mode == PdfMode.Box) { m.switchMode(if (m.mode == PdfMode.Box) PdfMode.View else PdfMode.Box) }
+                ToolButton(Icons.Filled.CleaningServices, "Eraser", m.mode == PdfMode.Erase) { m.switchMode(if (m.mode == PdfMode.Erase) PdfMode.View else PdfMode.Erase) }
+                ToolButton(Icons.Filled.GridView, "Pages", false) { m.switchMode(PdfMode.View); showPages = true }
+                if (fields.isNotEmpty()) ToolButton(Icons.AutoMirrored.Filled.Assignment, "Fill form", false) { m.switchMode(PdfMode.View); filling = true }
                 ToolButton(Icons.Filled.Search, "Find", finding) { finding = !finding }
             }
             Spacer(Modifier.height(16.dp))

@@ -169,12 +169,12 @@ class PdfEditorModel(private val ctx: Context, val source: PdfSource) {
         if (hit.isNotEmpty()) { marks.removeAll(hit); dirty = true }
     }
 
-    fun setMode(m: PdfMode) {
+    fun switchMode(m: PdfMode) {
         mode = m
         if (m != PdfMode.View) selection = null
     }
 
-    fun place(p: Placeable) { placing = p; setMode(PdfMode.Place) }
+    fun place(p: Placeable) { placing = p; switchMode(PdfMode.Place) }
 
     fun placeAt(key: Long, pt: Offset) {
         when (val what = placing ?: return) {
@@ -190,7 +190,7 @@ class PdfEditorModel(private val ctx: Context, val source: PdfSource) {
             }
         }
         placing = null
-        setMode(PdfMode.View)
+        switchMode(PdfMode.View)
     }
 
     // MARK: Words
