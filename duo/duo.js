@@ -26764,8 +26764,9 @@ class Oi {
       for (const l in this.assets)
         if (l.endsWith(o) || l.endsWith("/" + o))
           return this._createTextureFromData(this.assets[l], t, n);
+      // only ask for textures the site actually ships (the page's list): the model names a few that aren't there
       if (this.basePath)
-        return this._createTextureFromData(r, t, n);
+        return __triageTex && !__triageTex.has(o) ? null : this._createTextureFromData(r, t, n);
       if (this.manager) {
         const l = this.manager.resolveURL(o);
         if (l !== o)
@@ -28647,9 +28648,11 @@ function Jx(i, e) {
 }
 let Qx = null;
 const Vh = () => Qx ?? (Qx = nx());
+let __triageTex = null;
 function ev(i = []) {
+  __triageTex = new Set(i);
   kh(), Vh();
-  for (const e of i) fetch(`/assets/textures/${e}`, { priority: "low" }).catch(() => {
+  for (const e of i) fetch(new URL(`./assets/textures/${e}`, import.meta.url), { priority: "low" }).catch(() => {
   });
 }
 async function tv(i) {

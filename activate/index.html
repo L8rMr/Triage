@@ -10,9 +10,10 @@
 <link rel="icon" href="../favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="../favicon-32.png">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
-<link rel="stylesheet" href="../css/base.css?v=1">
-<link rel="stylesheet" href="../css/parts.css?v=1">
-<script src="../config.js?v=2"></script>
+<link rel="stylesheet" href="../css/base.css?v=f9fea02c">
+<link rel="stylesheet" href="../css/parts.css?v=f9fea02c">
+<script src="../config.js?v=f9fea02c"></script>
+<script src="../key.js?v=f9fea02c"></script>
 <style>
 /* the key arrives after the # in the link: browsers never send that part to any server, and this page sends it nowhere */
 .act .wrap{max-width:780px}
@@ -43,9 +44,9 @@
 <body>
 <nav class="nav" aria-label="Main">
   <div class="wrap">
-    <a class="brand" href="../"><img src="../img/icon.png" alt="">Triage</a>
-    <div class="links"><a href="../security/">Security</a><a href="../privacy/">Privacy</a><a href="../press/">Press</a><a href="../#pricing">Pricing</a></div>
-    <a class="btn pri" href="../#get">Get Triage</a>
+    <a class="brand" href="../" aria-label="Triage"><img src="../img/icon.png" alt=""><span class="wm">Tr<span class="ii-w"><span class="ii">i</span><svg class="blip" viewBox="0 0 24 14" aria-hidden="true"><path d="M0 9 H7 L9 7 L11 12 L14 1 L16 9 H24" fill="none" stroke="#00b49b" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>age</span></a>
+    <div class="links"><a href="../#ai">AI alerts</a><a href="../#checkup">Checkup</a><a href="../#tools">Tools</a><a href="../#phone">Phone</a><a href="../security/">Security</a><a href="../#pricing">Pricing</a><a href="../#faq">FAQ</a></div>
+    <a class="btn pri" href="../get/">Get Triage</a>
   </div>
 </nav>
 <main id="page">
@@ -92,8 +93,8 @@
   </div>
 </article>
 </main>
-<footer><div class="wrap"><a class="brand" href="../"><img src="../img/icon.png" alt="">Triage</a><span>Nothing needs you right now.</span><nav class="flinks" aria-label="Footer"><a href="../get/">Get the apps</a><a href="../beta/">Beta</a><a href="../security/">Security</a><a href="../privacy/">Privacy</a><a href="../terms/">Terms</a><a href="../refunds/">Refunds</a><a href="../press/">Press</a><a href="https://github.com/L8rMr/Triage/releases">Changelog</a><a href="https://github.com/L8rMr/Triage">GitHub</a><a href="mailto:hello@triage.fyi">hello@triage.fyi</a></nav></div></footer>
-<script src="../site.js?v=2"></script>
+<footer><div class="wrap"><a class="brand" href="../" aria-label="Triage"><img src="../img/icon.png" alt=""><span class="wm">Tr<span class="ii-w"><span class="ii">i</span><svg class="blip" viewBox="0 0 24 14" aria-hidden="true"><path d="M0 9 H7 L9 7 L11 12 L14 1 L16 9 H24" fill="none" stroke="#00b49b" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>age</span></a><span>Nothing needs you right now.</span><nav class="flinks" aria-label="Footer"><a href="../get/">Get the apps</a><a href="../beta/">Beta</a><a href="../security/">Security</a><a href="../privacy/">Privacy</a><a href="../terms/">Terms</a><a href="../refunds/">Refunds</a><a href="../press/">Press</a><a href="https://github.com/L8rMr/Triage/releases">Changelog</a><a href="https://github.com/L8rMr/Triage">GitHub</a><a href="mailto:hello@triage.fyi">hello@triage.fyi</a></nav></div></footer>
+<script src="../site.js?v=f9fea02c"></script>
 <script>
 (function () {
   // Same rules as the apps (Tools/license/worker/src/license.js parse): any case, spaces or dashes, the prefix or not,
@@ -109,14 +110,8 @@
     if (s.length === 134 && s.startsWith('TRIAGE')) s = s.slice(6);
     return s;
   }
-  function check(text) {
-    const s = normalize(text);
-    if (!s) return { why: 'This link has no key in it. Paste the key from your receipt email.' };
-    if (s.length < 128) return { why: 'This key looks cut short (some mail apps break long links). Paste the whole key from your receipt email.' };
-    if (s.length > 128 || !/^[A-Z2-7]+$/.test(s)) return { why: 'That doesn’t look like a Triage key. Paste it again from your receipt email, dashes and all.' };
-    if (s.slice(0, 2) !== 'AE') return { why: 'That doesn’t look like a Triage key. Paste it again from your receipt email, dashes and all.' };   // version 1
-    return { key: 'TRIAGE-' + s.match(/.{8}/g).join('-') };
-  }
+  // the shape check is shared with /renew/ (key.js): every format version the apps accept, beta keys included
+  function check(text) { const r = TriageKey.check(text); return r.key ? { key: r.key } : { why: r.why }; }
   function appURL(key) {
     const plain = 'triage://license?key=' + encodeURIComponent(key);
     if (os !== 'android') return plain;

@@ -9,22 +9,39 @@
 <link rel="icon" href="../favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="../favicon-32.png">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
-<link rel="stylesheet" href="../css/base.css?v=2">
-<link rel="stylesheet" href="../css/parts.css?v=2">
-<script src="../config.js?v=2"></script>
-<script>/* the checkout link lives in config.js (PADDLE_CHECKOUT_URL); until it's set, this page waits calmly */
-if (typeof PADDLE_CHECKOUT_URL === 'string' && /^https:\/\//.test(PADDLE_CHECKOUT_URL)) { location.replace(PADDLE_CHECKOUT_URL + location.search); document.documentElement.className = 'going'; }</script>
-<style>.going .wait>*{visibility:hidden}</style>
+<link rel="stylesheet" href="../css/base.css?v=f9fea02c">
+<link rel="stylesheet" href="../css/parts.css?v=f9fea02c">
+<script src="../config.js?v=f9fea02c"></script>
+<script src="../checkout.js?v=f9fea02c"></script>
+<style>.going .wait{display:none}.open{display:none}.going .open{display:grid}
+.open{min-height:calc(100svh - 61px - 90px);place-items:center;text-align:center;padding:40px var(--pad)}
+.open h1{font-size:clamp(40px,8vw,80px)}.open p{color:var(--mut);margin-top:14px}
+.plans{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:24px}
+.plans button{font:inherit;cursor:pointer}.plans .on{outline:2px solid var(--g);outline-offset:2px}
+.trap{position:absolute!important;left:-10000px;width:1px;height:1px;overflow:hidden}
+</style>
 </head>
 <body>
 <nav class="nav" aria-label="Main">
   <div class="wrap">
     <a class="brand" href="../" aria-label="Triage"><img src="../img/icon.png" alt=""><span class="wm">Tr<span class="ii-w"><span class="ii">i</span><svg class="blip" viewBox="0 0 24 14" aria-hidden="true"><path d="M0 9 H7 L9 7 L11 12 L14 1 L16 9 H24" fill="none" stroke="#00b49b" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>age</span></a>
-    <div class="links"><a href="../security/">Security</a><a href="../privacy/">Privacy</a><a href="../press/">Press</a><a href="../#pricing">Pricing</a></div>
-    <a class="btn pri" href="../#get">Get Triage</a>
+    <div class="links"><a href="../#ai">AI alerts</a><a href="../#checkup">Checkup</a><a href="../#tools">Tools</a><a href="../#phone">Phone</a><a href="../security/">Security</a><a href="../#pricing">Pricing</a><a href="../#faq">FAQ</a></div>
+    <a class="btn pri" href="../get/">Get Triage</a>
   </div>
 </nav>
 <main id="page">
+<section class="open" aria-live="polite">
+  <div>
+    <h1 id="ohead">Opening checkout…</h1>
+    <p id="omsg">Paddle, our reseller, handles the payment. Your key arrives by email a minute later.</p>
+    <div class="plans">
+      <button class="btn" type="button" data-plan="pro">Pro · $39</button>
+      <button class="btn" type="button" data-plan="family">Family · $59</button>
+      <button class="btn" type="button" data-plan="lifetime">Founder’s Lifetime · $59</button>
+    </div>
+    <p class="fine">30-day refunds, no questions asked. <a href="../terms/">Terms</a> · <a href="../refunds/">Refund policy</a>.</p>
+  </div>
+</section>
 <section class="wait">
   <div>
     <h1>Checkout opens at launch on December 15.</h1>
@@ -33,6 +50,8 @@ if (typeof PADDLE_CHECKOUT_URL === 'string' && /^https:\/\//.test(PADDLE_CHECKOU
     <form class="signup" novalidate>
       <label for="wl-email">Join the list</label>
       <div class="srow"><input id="wl-email" type="email" name="email" autocomplete="email" placeholder="you@example.com" required><button class="btn pri" type="submit">Notify me</button></div>
+      <div class="trap" aria-hidden="true"><label for="wl-website">Leave this empty</label><input id="wl-website" type="text" name="website" tabindex="-1" autocomplete="off"></div>
+      <div class="ts"></div>
       <p class="smsg" role="status" aria-live="polite"></p>
       <p class="fine">One email on launch day. That’s it. <a href="../privacy/#waitlist">What happens to your address</a>.</p>
     </form>
@@ -42,6 +61,21 @@ if (typeof PADDLE_CHECKOUT_URL === 'string' && /^https:\/\//.test(PADDLE_CHECKOU
 </section>
 </main>
 <footer><div class="wrap"><a class="brand" href="../" aria-label="Triage"><img src="../img/icon.png" alt=""><span class="wm">Tr<span class="ii-w"><span class="ii">i</span><svg class="blip" viewBox="0 0 24 14" aria-hidden="true"><path d="M0 9 H7 L9 7 L11 12 L14 1 L16 9 H24" fill="none" stroke="#00b49b" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>age</span></a><span>Nothing needs you right now.</span><nav class="flinks" aria-label="Footer"><a href="../get/">Get the apps</a><a href="../beta/">Beta</a><a href="../security/">Security</a><a href="../privacy/">Privacy</a><a href="../terms/">Terms</a><a href="../refunds/">Refunds</a><a href="../press/">Press</a><a href="https://github.com/L8rMr/Triage/releases">Changelog</a><a href="https://github.com/L8rMr/Triage">GitHub</a><a href="mailto:hello@triage.fyi">hello@triage.fyi</a></nav></div></footer>
-<script src="../site.js?v=2"></script>
+<script src="../site.js?v=f9fea02c"></script>
+<script>
+(function () {
+  if (!TriageCheckout.ready) return;                         // no token yet: the calm "opens at launch" page stays
+  var p = TriageCheckout.params();
+  if (p.plan === 'renew') { location.replace('../renew/' + location.hash); return; }   // renewals need the key: /renew/
+  document.documentElement.classList.add('going');
+  function go(plan) {
+    document.querySelectorAll('.plans [data-plan]').forEach(function (b) { b.classList.toggle('on', b.dataset.plan === plan); });
+    TriageCheckout.open(plan, { discount: p.discount }).catch(function () { document.getElementById('ohead').textContent = 'Checkout didn’t open.'; document.getElementById('omsg').textContent = 'Check your connection and pick a plan again, or write to hello@triage.fyi.'; });
+  }
+  TriageCheckout.onDone = function () { document.getElementById('ohead').textContent = 'Thank you.'; document.getElementById('omsg').textContent = 'Your key is on its way to your email. Tap Unlock Triage there on each device.'; };
+  document.querySelectorAll('.plans [data-plan]').forEach(function (b) { b.addEventListener('click', function () { go(b.dataset.plan); }); });
+  go(p.plan);
+})();
+</script>
 </body>
 </html>
