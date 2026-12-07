@@ -6,6 +6,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -147,10 +148,12 @@ fun MainShell(link: MacLink, onPairAnother: () -> Unit) {
     val reconnecting by link.reconnecting.collectAsState()
     val step by link.step.collectAsState()
     val name by link.macName.collectAsState()
+    // Remote is edge to edge with its own controls, like the iPhone hides its tab and title bars there
+    val full = route == Routes.REMOTE
     Scaffold(
         containerColor = p.bg,
         topBar = {
-            TopAppBar(
+            if (!full) TopAppBar(
                 title = { Text(ScreenBar.title ?: Pane.entries.firstOrNull { it.route == route }?.title ?: "", fontWeight = FontWeight.SemiBold, maxLines = 1) },
                 // a pushed screen gets a back arrow (the system back gesture works too); a tab gets the computer switcher
                 navigationIcon = {
@@ -163,7 +166,7 @@ fun MainShell(link: MacLink, onPairAnother: () -> Unit) {
             )
         },
         bottomBar = {
-            NavigationBar(containerColor = p.card, contentColor = p.text) {
+            if (!full) NavigationBar(containerColor = p.card, contentColor = p.text) {
                 for (t in Pane.tabs) {
                     NavigationBarItem(
                         selected = route == t.route, onClick = { nav.tab(t.route) },
@@ -177,7 +180,7 @@ fun MainShell(link: MacLink, onPairAnother: () -> Unit) {
             }
         },
     ) { pad ->
-        Box(Modifier.fillMaxSize().padding(pad)) {
+        Box(Modifier.fillMaxSize().padding(if (full) PaddingValues(0.dp) else pad)) {
             NavHost(nav, startDestination = Routes.HOME) {
                 composable(Routes.HOME) { HomeScreen(nav) }
                 composable(Routes.HEART) { HeartScreen(nav) }
