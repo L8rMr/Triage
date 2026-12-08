@@ -3,7 +3,8 @@ import SwiftUI
 struct AppsScreen: View {
     @EnvironmentObject var link: MacLink
     @State private var apps: [AppInfo] = []
-    @State private var sort = "cpu"
+    @State private var sort: String
+    init(sort: String = "cpu") { _sort = State(initialValue: sort) }
     @State private var confirm: (app: AppInfo, force: Bool)?
     @State private var error: String?
     @State private var toast: String?
@@ -83,6 +84,12 @@ struct AppsScreen: View {
         .animation(.snappy, value: toast)
     }
 
+    /// How much of the computer's memory this app holds, 0…1, for its color (a quarter of all memory reads as red).
+    private func memShare(_ a: AppInfo) -> Double {
+        let total = link.vitals?.memTotal ?? 0
+        return total > 0 ? min(a.memory / total * 4, 1) : 0
+    }
+
     private func row(_ a: AppInfo) -> some View {
         HStack(spacing: 12) {
             Text(String(a.name.prefix(1)).uppercased())
@@ -97,8 +104,14 @@ struct AppsScreen: View {
             }
             Spacer()
             VStack(alignment: .trailing, spacing: 2) {
-                Text(Fmt.pct(a.cpu)).font(.body.monospacedDigit()).foregroundStyle(Color.vital(min(a.cpu / 100, 1)))
-                Text(Fmt.bytes(a.memory)).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                // the number you sorted by is the big one
+                if sort == "mem" {
+                    Text(Fmt.bytes(a.memory)).font(.body.monospacedDigit()).foregroundStyle(Color.vital(memShare(a)))
+                    Text("\(Fmt.pct(a.cpu)) CPU").font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                } else {
+                    Text(Fmt.pct(a.cpu)).font(.body.monospacedDigit()).foregroundStyle(Color.vital(min(a.cpu / 100, 1)))
+                    Text(Fmt.bytes(a.memory)).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                }
             }
         }
     }

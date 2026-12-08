@@ -27,7 +27,7 @@ struct HomeScreen: View {
         var t: [AnyView] = [
             AnyView(NavigationLink { HeartScreen() } label: { heartTile }.buttonStyle(.plain)),
             AnyView(storageTile),
-            AnyView(memoryTile),
+            AnyView(NavigationLink { AppsScreen(sort: "mem") } label: { memoryTile }.buttonStyle(.plain).accessibilityHint("Shows which apps use the most memory")),
         ]
         if link.vitals?.battery != nil { t.append(AnyView(batteryTile)) }
         if let g = glance {
@@ -179,6 +179,7 @@ struct HomeScreen: View {
                 Text(Fmt.bytes(v.memUsed)).font(.hero(big)).lineLimit(1).minimumScaleFactor(0.6)
                 Text("of \(Fmt.bytes(v.memTotal))\((v.swap ?? 0) > 0 ? " · swap \(Fmt.bytes(v.swap ?? 0))" : "")").font(.caption).foregroundStyle(.secondary)
                 bar(v.memFraction, stress: stress)
+                Text("Tap to see which apps use it").font(.caption2).foregroundStyle(.secondary)
             }
             .redacted(reason: waiting)
         }
