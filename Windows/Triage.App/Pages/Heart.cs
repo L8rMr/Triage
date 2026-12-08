@@ -196,8 +196,22 @@ public static class VitalDetail
             foreach (var (a, val) in list)
             {
                 var app = a;
+                var vm = a.Id == Monitor.VmId;
                 v.Children.Add(Ui.Row(Ui.H(10, new System.Windows.Controls.Image { Source = Thumbs.Icon(a.ExePath, 32), Width = 20, Height = 20 }, Ui.T(a.Name, 13), Ui.T(val, 12, color: Look.Secondary, mono: true)),
-                    Ui.Btn("Quit", () => { Monitor.Shared.Quit(app); shell.Toast($"Quit {app.Name}"); }, small: true)));
+                    Ui.Btn(vm ? "Shut down" : "Quit", () => { Monitor.Shared.Quit(app); shell.Toast(vm ? "Shutting down WSL. Docker starts it again when it needs it." : $"Quit {app.Name}"); }, small: true)));
+            }
+            if (id == "mem")
+            {
+                // where the rest goes, so the list adds up to the number at the top
+                var snap = Vitals.Snap;
+                var inApps = (double)Vitals.Apps.Where(a => !a.IsSystem).Sum(a => (double)a.Memory);
+                var windows = (double)Vitals.Apps.Where(a => a.IsSystem).Sum(a => (double)a.Memory);
+                var rest = Math.Max(0, (double)snap.MemUsed - inApps - windows);
+                v.Children.Add(Ui.Caps("Where it all goes"));
+                v.Children.Add(Ui.Row(Ui.T("Apps (all of them)", 13), Ui.T(Fmt.Bytes(inApps), 12, color: Look.Secondary, mono: true)));
+                v.Children.Add(Ui.Row(Ui.T("Windows itself (services and background parts)", 13), Ui.T(Fmt.Bytes(windows), 12, color: Look.Secondary, mono: true)));
+                v.Children.Add(Ui.Row(Ui.T("Not in any app: drivers, the kernel, and graphics memory", 13), Ui.T(Fmt.Bytes(rest), 12, color: Look.Secondary, mono: true)));
+                v.Children.Add(Ui.Row(Ui.T("Total in use", 13, FontWeights.SemiBold), Ui.T(Fmt.Bytes(snap.MemUsed), 12, FontWeights.SemiBold, mono: true)));
             }
             if (id == "disk") v.Children.Add(Ui.H(8, Ui.Btn("Free Up Space", () => { w.Close(); shell.Go("clean"); }, primary: true), Ui.Btn("Disk Map", () => { w.Close(); shell.Go("tool:diskmap"); })));
             if (id == "battery") v.Children.Add(Ui.Btn("Battery settings", () => Platform.Open("ms-settings:batterysaver")));
