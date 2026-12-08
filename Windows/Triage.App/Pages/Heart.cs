@@ -34,11 +34,10 @@ public sealed class HeartPage : PageBase
             s.Children.Add(Diagnosis(h).Also(x => x.Margin = new Thickness(0, 18, 0, 0)));
             var tips = Coach.Suggestions(h, Vitals.Snap, Vitals.Apps, Shell);
             if (tips.Count > 0) s.Children.Add(SuggestionsCard(tips).Also(x => x.Margin = new Thickness(0, 18, 0, 0)));
-            s.Children.Add(Ui.T("Click a channel to see what's behind it.", 11, color: Look.Tertiary).Also(t => t.Margin = new Thickness(0, 18, 0, 8)));
-            s.Children.Add(Ui.Grid(260, 14, h.Factors.Select(Channel)));
             return s;
         }));
-        col.Children.Add(Ui.Caps("Your PC").Also(t => t.Margin = new Thickness(0, 26, 0, 10)));
+        col.Children.Add(Ui.Caps("Your PC").Also(t => t.Margin = new Thickness(0, 26, 0, 4)));
+        col.Children.Add(Ui.T("Click a card to see what's behind it.", 11, color: Look.Tertiary).Also(t => t.Margin = new Thickness(0, 0, 0, 10)));
         col.Children.Add(new Live(Hardware));
         return Ui.Scroll(col);
     }
@@ -128,51 +127,40 @@ public sealed class HeartPage : PageBase
         return Ui.Card(v, 14);
     }
 
-    UIElement Channel(Factor f)
-    {
-        var c = Look.C(Look.RGBOf(f.Color));
-        var v = Ui.V(8,
-            Ui.Row(Ui.H(8, Ui.T(f.Channel, 13, FontWeights.Bold, Look.B(c), mono: true), Ui.T(f.Label.ToUpperInvariant(), 10, FontWeights.SemiBold, Look.B(0x9AA3AB))),
-                Ui.T($"{Math.Round(f.Stress * 100)}", 22, FontWeights.SemiBold, f.Stress > 0.65 ? Look.Warn : Look.B(c), mono: true)),
-            Ui.T(f.Reading, 12, color: Look.B(0x9AA3AB)),
-            new Sparkline(Vitals.Factor(f.Id), 1, c) { Height = 34 },
-            Ui.Bar(Math.Max(0.02, f.Stress), Look.B(c), 5),
-            Ui.Row(Ui.T(f.Cause != null ? $"Biggest user: {f.Cause}" : " ", 10, color: Look.B(0x5E666E)), Ui.Icon("chevron.right", 10, Look.B(0x5E666E))));
-        var b = new Border
-        {
-            Child = v, Padding = new Thickness(14), CornerRadius = new CornerRadius(14), Background = Look.B(0x000000, 140),
-            BorderBrush = Look.B(Color.FromArgb(64, c.R, c.G, c.B)), BorderThickness = new Thickness(1),
-        };
-        b.Hand(() => VitalDetail.Show(Shell, f.Id));
-        return b;
-    }
-
     UIElement Hardware()
     {
         var s = Vitals.Snap;
         var cards = new List<UIElement>
         {
-            Stat("PROCESSOR", Fmt.Pct(s.Cpu), Platform.Chip, Vitals.Cpu, 100, Look.C(Look.Theme.Cpu)),
-            Stat("MEMORY", Fmt.Bytes(s.MemUsed), $"of {Fmt.Bytes(s.MemTotal)} · page file {Fmt.Bytes(s.SwapUsed)}", Vitals.Mem, 100, Look.C(Look.Theme.Mem)),
+            Clickable(Stat("PROCESSOR", Fmt.Pct(s.Cpu), Platform.Chip + Cause("cpu"), Vitals.Cpu, 100, Look.C(Look.Theme.Cpu)), "cpu"),
+            Clickable(Stat("MEMORY", Fmt.Bytes(s.MemUsed), $"of {Fmt.Bytes(s.MemTotal)} · page file {Fmt.Bytes(s.SwapUsed)}" + Cause("mem"), Vitals.Mem, 100, Look.C(Look.Theme.Mem)), "mem"),
             Ui.Card(Ui.V(8, Ui.Caps("Network"),
                 Ui.H(18, Ui.T($"↓ {Fmt.Rate(s.NetIn)}", 18, FontWeights.SemiBold), Ui.T($"↑ {Fmt.Rate(s.NetOut)}", 18, FontWeights.SemiBold)),
                 new Sparkline(Vitals.NetIn, 0, Look.C(Look.Theme.Net)) { Height = 30 },
-                Ui.T(WiFi.Shared.Ssid != null ? $"Wi-Fi: {WiFi.Shared.Ssid}" : "Wired or offline", 11, color: Look.Secondary)), 16),
+                Ui.T(WiFi.Shared.Ssid != null ? $"Wi-Fi: {WiFi.Shared.Ssid}" : "Wired or offline", 11, color: Look.Secondary),
+                Ui.Row(Ui.T(NetDetail.Summary, 10, color: Look.B(0x5E666E)), Ui.Icon("chevron.right", 10, Look.B(0x5E666E)))), 16)
+                .Also(c => c.Hand(() => NetDetail.Show(Shell))),
         };
         if (s.Battery is { } b)
             cards.Add(Ui.Card(Ui.V(8, Ui.Caps("Battery"), Ui.T($"{(int)b.Percent}%", 28, FontWeights.Bold), Ui.Bar(b.Percent / 100, b.Percent < 20 ? Look.Warn : Look.Good, 8),
                 Ui.T($"{(b.Charging ? "Charging" : b.OnAC ? "Plugged in" : "On battery")}{(b.MinutesLeft is int m ? $" · {m / 60}h {m % 60}m left" : "")}", 12, color: Look.Secondary),
-                Ui.T($"{(b.Health is double hl ? $"Health {(int)hl}%" : "")}{(b.Cycles is int c ? $" · {c} cycles" : "")}", 11, color: Look.Secondary)), 16));
+                Ui.T($"{(b.Health is double hl ? $"Health {(int)hl}%" : "")}{(b.Cycles is int c ? $" · {c} cycles" : "")}", 11, color: Look.Secondary)), 16).Also(x => x.Hand(() => VitalDetail.Show(Shell, "battery"))));
         var word = s.Thermal switch { 1 => "Warm", 2 => "Hot", 3 => "Critical", _ => "Cool" };
         cards.Add(Ui.Card(Ui.V(8, Ui.Caps("Thermals"), Ui.T(word, 28, FontWeights.Bold, s.Thermal >= 2 ? Look.Warn : s.Thermal == 1 ? Look.Heat : Look.Good),
-            Ui.T("Windows' thermal zone reading", 11, color: Look.Secondary), Ui.T($"Up {Fmt.Span(Platform.Uptime)} since last restart", 11, color: Look.Secondary)), 16));
+            Ui.T("Windows' thermal zone reading", 11, color: Look.Secondary), Ui.T($"Up {Fmt.Span(Platform.Uptime)} since last restart", 11, color: Look.Secondary)), 16).Also(x => x.Hand(() => VitalDetail.Show(Shell, "thermal"))));
         cards.Add(Ui.Card(Ui.V(8, Ui.Caps("Disk"), Ui.T($"{Fmt.Bytes(s.DiskFree)} free", 22, FontWeights.Bold), Ui.Bar(s.DiskUsedFraction, s.DiskUsedFraction > 0.88 ? Look.Heat : Look.Accent, 8),
             Ui.T($"of {Fmt.Bytes(s.DiskTotal)} on {System.IO.Path.GetPathRoot(Places.Home)}", 11, color: Look.Secondary),
-            Ui.H(8, Ui.Btn("Drive Health", () => Shell.Go("tool:diskhealth"), small: true), Ui.Btn("Free Up Space", () => Shell.Go("clean"), small: true))), 16));
+            Ui.H(8, Ui.Btn("Drive Health", () => Shell.Go("tool:diskhealth"), small: true), Ui.Btn("Free Up Space", () => Shell.Go("clean"), small: true))), 16).Also(x => x.Hand(() => VitalDetail.Show(Shell, "disk"))));
         return Ui.Grid(260, 14, cards);
     }
 
-    static UIElement Stat(string title, string value, string note, List<double> hist, double max, Color c) =>
+    UIElement Clickable(Border card, string id) { card.Hand(() => VitalDetail.Show(Shell, id)); return card; }
+
+    /// "· mostly Chrome" when one app is behind a busy channel: what the channel cards used to say.
+    static string Cause(string id) =>
+        Vitals.Heart?.Factors.FirstOrDefault(f => f.Id == id) is { Cause: string c } f && f.Stress > 0.3 ? $" · mostly {c}" : "";
+
+    static Border Stat(string title, string value, string note, List<double> hist, double max, Color c) =>
         Ui.Card(Ui.V(8, Ui.Caps(title), Ui.T(value, 28, FontWeights.Bold, Look.B(c)), new Sparkline(hist, max, c) { Height = 34 }, Ui.T(note, 11, color: Look.Secondary)), 16);
 }
 
@@ -226,4 +214,157 @@ public static class VitalDetail
         "disk" => "Free space on the system drive. Windows needs room for updates, the page file, and caches; below about 10% free things start to fail.",
         _ => "Charge, whether it's plugged in, and how much of its original capacity the battery still holds.",
     };
+}
+
+/// More about the network than two numbers: the connection itself, how quick the router and the internet answer,
+/// the busiest moment lately, and how much has moved since Windows started.
+public static class NetDetail
+{
+    static long? routerMs, netMs;
+    static System.Windows.Threading.DispatcherTimer? pinger;
+    static bool pinging;
+
+    /// One line for the Heart card ("Router 2 ms · Internet 14 ms").
+    public static string Summary
+    {
+        get
+        {
+            Start();
+            if (routerMs == null && netMs == null) return "Click for details";
+            return $"Router {Ms(routerMs)} · Internet {Ms(netMs)}";
+        }
+    }
+
+    static string Ms(long? v) => v is long m ? $"{m} ms" : "no answer";
+
+    static void Start()
+    {
+        if (pinger != null) return;
+        pinger = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(5) };
+        pinger.Tick += (_, _) => Ping();
+        pinger.Start();
+        Ping();
+    }
+
+    static async void Ping()
+    {
+        if (pinging) return;
+        pinging = true;
+        try
+        {
+            var gw = Active()?.GetIPProperties().GatewayAddresses.Select(g => g.Address)
+                .FirstOrDefault(a => a.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork);
+            routerMs = gw == null ? null : await Rtt(gw.ToString());
+            netMs = await Rtt("1.1.1.1");
+        }
+        catch { }
+        finally { pinging = false; }
+    }
+
+    static async System.Threading.Tasks.Task<long?> Rtt(string host)
+    {
+        try
+        {
+            using var p = new System.Net.NetworkInformation.Ping();
+            var r = await p.SendPingAsync(host, 1500);
+            return r.Status == System.Net.NetworkInformation.IPStatus.Success ? r.RoundtripTime : null;
+        }
+        catch { return null; }
+    }
+
+    /// The adapter carrying traffic: up, not loopback or virtual, with a default gateway.
+    static System.Net.NetworkInformation.NetworkInterface? Active()
+    {
+        try
+        {
+            return System.Net.NetworkInformation.NetworkInterface.GetAllNetworkInterfaces()
+                .Where(n => n.OperationalStatus == System.Net.NetworkInformation.OperationalStatus.Up
+                         && n.NetworkInterfaceType != System.Net.NetworkInformation.NetworkInterfaceType.Loopback
+                         && n.GetIPProperties().GatewayAddresses.Any(g => g.Address.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork))
+                .OrderByDescending(n => n.Speed).FirstOrDefault();
+        }
+        catch { return null; }
+    }
+
+    static string Speed(long bps) => bps >= 1_000_000_000 ? $"{bps / 1_000_000_000.0:0.#} Gbps" : $"{bps / 1_000_000} Mbps";
+
+    static string Signal(int dbm) => dbm == 0 ? "" : dbm >= -55 ? "excellent" : dbm >= -67 ? "good" : dbm >= -75 ? "fair" : "weak";
+
+    static string Verdict()
+    {
+        if (netMs == null && routerMs != null) return "Your router answers but the internet doesn't. The problem is past your router: your provider, or the modem.";
+        if (routerMs == null && netMs == null) return "Nothing answers right now, not even your router. Check the cable or Wi-Fi.";
+        if (routerMs is long r && r > 30) return "Your router is slow to answer. On Wi-Fi that usually means a weak signal or a crowded channel.";
+        if (netMs is long n && n > 120) return "The internet is slow to answer right now. Something may be using all the bandwidth, or your provider is busy.";
+        return "The connection looks healthy.";
+    }
+
+    public static void Show(Shell shell)
+    {
+        Start();
+        System.Threading.Tasks.Task.Run(() => WiFi.Shared.Refresh(false));
+        var w = new Window
+        {
+            Owner = shell, Width = 600, Height = 640, WindowStartupLocation = WindowStartupLocation.CenterOwner, Background = Look.Bg,
+            Title = "Network", ResizeMode = ResizeMode.CanResize, FontFamily = Look.Font,
+        };
+        w.Content = new Live(() =>
+        {
+            var s = Vitals.Snap;
+            var inH = Vitals.NetIn; var outH = Vitals.NetOut;
+            var net = Look.C(Look.Theme.Net);
+            var v = Ui.V(12,
+                Ui.T("Network", 22, FontWeights.Bold),
+                Ui.T(Verdict(), 13, color: Look.Secondary, wrap: true),
+                Ui.Grid(160, 12, new UIElement[]
+                {
+                    Ui.Card(Ui.V(4, Ui.Caps("Download"), Ui.T(Fmt.Rate(s.NetIn), 20, FontWeights.SemiBold),
+                        Ui.T($"peak {Fmt.Rate(inH.DefaultIfEmpty(0).Max())} · avg {Fmt.Rate(inH.DefaultIfEmpty(0).Average())}", 11, color: Look.Secondary)), 12),
+                    Ui.Card(Ui.V(4, Ui.Caps("Upload"), Ui.T(Fmt.Rate(s.NetOut), 20, FontWeights.SemiBold),
+                        Ui.T($"peak {Fmt.Rate(outH.DefaultIfEmpty(0).Max())} · avg {Fmt.Rate(outH.DefaultIfEmpty(0).Average())}", 11, color: Look.Secondary)), 12),
+                    Ui.Card(Ui.V(4, Ui.Caps("Router"), Ui.T(Ms(routerMs), 20, FontWeights.SemiBold), Ui.T("time to answer", 11, color: Look.Secondary)), 12),
+                    Ui.Card(Ui.V(4, Ui.Caps("Internet"), Ui.T(Ms(netMs), 20, FontWeights.SemiBold), Ui.T("time to answer (1.1.1.1)", 11, color: Look.Secondary)), 12),
+                }),
+                Ui.Caps("Download, last 90 s"), new Sparkline(inH, 0, net) { Height = 50 },
+                Ui.Caps("Upload, last 90 s"), new Sparkline(outH, 0, Look.C(Look.Theme.Mem)) { Height = 50 });
+
+            var a = Active();
+            var rows = new List<(string, string)>();
+            var wifi = WiFi.Shared;
+            if (wifi.Ssid != null)
+            {
+                rows.Add(("Wi-Fi", wifi.Ssid));
+                if (wifi.Rssi != 0) rows.Add(("Signal", $"{wifi.Rssi} dBm, {Signal(wifi.Rssi)}"));
+                if (wifi.TxRate > 0) rows.Add(("Link speed", $"{wifi.TxRate:0} Mbps"));
+            }
+            if (a != null)
+            {
+                var ip = a.GetIPProperties();
+                rows.Add(("Adapter", a.Description));
+                if (wifi.Ssid == null && a.Speed > 0) rows.Add(("Link speed", Speed(a.Speed)));
+                var v4 = ip.UnicastAddresses.FirstOrDefault(u => u.Address.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork);
+                if (v4 != null) rows.Add(("This PC", v4.Address.ToString()));
+                var gw = ip.GatewayAddresses.FirstOrDefault(g => g.Address.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork);
+                if (gw != null) rows.Add(("Router", gw.Address.ToString()));
+                var dns = ip.DnsAddresses.Where(d => d.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork).Select(d => d.ToString()).ToList();
+                if (dns.Count > 0) rows.Add(("DNS", string.Join(", ", dns.Take(3))));
+                try
+                {
+                    var st = a.GetIPStatistics();
+                    rows.Add(("Since Windows started", $"↓ {Fmt.Bytes(st.BytesReceived)} · ↑ {Fmt.Bytes(st.BytesSent)}"));
+                }
+                catch { }
+            }
+            else rows.Add(("Connection", "No adapter with a route to the internet"));
+            var info = Ui.V(8, Ui.Caps("Connection"));
+            foreach (var (k, val) in rows)
+                info.Children.Add(Ui.Row(Ui.T(k, 12, color: Look.Secondary), Ui.T(val, 12, FontWeights.SemiBold, mono: true)));
+            v.Children.Add(Ui.Card(info, 14));
+            v.Children.Add(Ui.H(8, Ui.Btn("Network settings", () => Platform.Open("ms-settings:network-status")),
+                                   Ui.Btn("Wi-Fi networks", () => { w.Close(); shell.Go("tool:wifi"); })));
+            v.Margin = new Thickness(20);
+            return Ui.Scroll(v);
+        });
+        w.Show();
+    }
 }
