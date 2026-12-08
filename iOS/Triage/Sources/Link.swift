@@ -228,6 +228,7 @@ final class MacLink: ObservableObject {
     }
 
     func connect(host: String) {
+        if isDemo { stopDemo() }
         let h = host.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !h.isEmpty else { return }
         start([.address(h, h.hasPrefix("100.") ? "Tailscale" : "Wi-Fi")], cloud: nil)
@@ -236,6 +237,7 @@ final class MacLink: ObservableObject {
     var viaInternet: Bool { route != "Wi-Fi" && !route.isEmpty }
 
     func connect(_ mac: FoundMac) {
+        if isDemo { stopDemo() }
         // Bonjour first; if it's also in iCloud, a dropped Wi-Fi can fall through to the internet.
         let cloud = CloudDirectory.shared.macs.first { $0.name == mac.id }
         start((PathWatch.shared.onWiFi ? [.lan(mac)] : []) + (cloud.map { Self.plan(for: $0, lan: []) } ?? []), cloud: cloud)
@@ -243,6 +245,7 @@ final class MacLink: ObservableObject {
 
     /// From anywhere: this Wi-Fi, the Mac's own Wi-Fi addresses, then straight across the internet.
     func connect(anywhere mac: CloudMac, lan: [FoundMac]) {
+        if isDemo { stopDemo() }
         start(Self.plan(for: mac, lan: lan), cloud: mac)
     }
 
@@ -560,12 +563,14 @@ final class MacLink: ObservableObject {
     }
 
     func disconnect() {
+        if isDemo { stopDemo(); return }
         wantConnected = false
         q.async { self.teardown() }
         DispatchQueue.main.async { self.phase = .idle; self.vitals = nil; self.reconnecting = false }
     }
 
     func forgetMac() {
+        if isDemo { stopDemo(); return }
         if let id = macID { Keychain.delete(id) }
         Computers.forget(macName)
         Cards.forget(name: macName)
@@ -870,10 +875,48 @@ final class MacLink: ObservableObject {
         }
     }
 
+    // MARK: Sample computer ("Try it without a computer"; see Demo.swift)
+
+    @Published private(set) var isDemo = false
+    private var demoTimer: Timer?
+
+    func startDemo() {                    // on main
+        Demo.reset()
+        isDemo = true
+        macName = Demo.name
+        ops = Demo.ops
+        pro = false
+        info = decode(Demo.info)
+        vitals = decode(Demo.vitals())
+        route = "Sample"
+        worksAway = false
+        mode = "full"
+        phase = .ready
+        reconnecting = false
+        session += 1
+        demoTimer?.invalidate()
+        demoTimer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
+            guard let self, self.isDemo else { return }
+            self.vitals = decode(Demo.vitals())
+        }
+    }
+
+    func stopDemo() {                     // on main
+        demoTimer?.invalidate()
+        demoTimer = nil
+        isDemo = false
+        vitals = nil
+        info = nil
+        macName = ""
+        route = ""
+        phase = .idle
+    }
+
     // MARK: Requests
 
     func call(_ op: String, _ args: [String: Any] = [:]) async throws -> [String: Any] {
-        try await withCheckedThrowingContinuation { cont in
+        if isDemo { return try Demo.respond(op, args) }
+        return try await withCheckedThrowingContinuation { cont in
             q.async {
                 guard self.key != nil, self.conn != nil else { cont.resume(throwing: LinkError("Not connected to your \(W.mac)")); return }
                 self.seq += 1
@@ -896,6 +939,7 @@ final class MacLink: ObservableObject {
 
     /// Fire and forget (mouse and keys): no reply, no waiting.
     func send(_ op: String, _ args: [String: Any]) {
+        if isDemo { return }
         q.async {
             guard self.key != nil, self.conn != nil else { return }
             self.seq += 1

@@ -50,6 +50,7 @@ private struct Root: View {
         .onAppear {
             WidgetFeed.shared.start()
             Pro.shared.start()
+            if Demo.autostart { link.startDemo() }
             browser.start()
             PathWatch.shared.changed = { Links.shared.networkChanged(); CloudDirectory.shared.refreshSoon() }
             Task { await cloud.refresh(); fallBackToHost() }
@@ -192,6 +193,20 @@ struct MainView: View {
             }
         }
         .animation(.snappy, value: link.reconnecting)
+        // the sample Mac says so on every screen, with the way out (hidden for the App Store screenshot runs)
+        .overlay(alignment: .bottom) {
+            if link.isDemo && !Demo.autostart {
+                Button { link.stopDemo() } label: {
+                    Label("Sample Mac, made-up numbers · Pair yours", systemImage: "sparkles")
+                        .font(.footnote.weight(.semibold))
+                        .padding(.horizontal, 14).padding(.vertical, 9)
+                        .background(.ultraThinMaterial, in: Capsule())
+                }
+                .buttonStyle(.plain)
+                .padding(.bottom, hsc == .regular ? 16 : 62)
+                .accessibilityHint("Leaves the sample and goes back to pairing")
+            }
+        }
         // a tapped "your AI needs you" alert for this computer: straight to its screen
         .onReceive(AlertCenter.shared.$openRemote) { name in openRemoteIfAsked(name) }
         .onChange(of: link.session) { _, _ in openRemoteIfAsked(AlertCenter.shared.openRemote) }
@@ -205,7 +220,8 @@ struct MainView: View {
 
     @ViewBuilder private func screen(_ s: Pane) -> some View {
         switch s {
-        case .home: HomeScreen(go: { section = $0 })
+        case .home:
+            if let shot = Demo.shot { Demo.screen(shot) } else { HomeScreen(go: { section = $0 }) }
         case .heart: HeartScreen()
         case .files: FilesScreen(path: nil)
         case .remote: ProGate("Remote screen") { RemoteScreen(exit: { section = previous }) }

@@ -1,0 +1,73 @@
+name: iPhone and iPad screenshots
+
+# The App Store screenshots, from the real app in the simulator on the sample Mac (-demo -shot …).
+# Kept on the "shots" branch under ios/ (Actions artifacts aren't reachable from everywhere we work).
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ipad]
+    paths: ["iOS/**", ".github/workflows/ios-shots.yml"]
+
+permissions:
+  contents: write
+
+jobs:
+  shots:
+    runs-on: xcode-27
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: maxim-lobanov/setup-xcode@v1
+        with: { xcode-version: latest-stable }
+      - name: Build for the simulator
+        run: |
+          set -o pipefail
+          brew install xcodegen
+          cd iOS && xcodegen generate
+          xcodebuild -project TriageRemote.xcodeproj -scheme Triage -configuration Debug -sdk iphonesimulator \
+            -derivedDataPath /tmp/dd CODE_SIGNING_ALLOWED=NO build 2>&1 | grep -E "error:|BUILD" | tail -n 40
+      - name: Take them
+        run: |
+          set -x
+          app=$(ls -d /tmp/dd/Build/Products/Debug-iphonesimulator/*.app | head -n1)
+          bid=$(/usr/libexec/PlistBuddy -c "Print CFBundleIdentifier" "$app/Info.plist")
+          xcrun simctl list devicetypes | grep -E "iPad Pro 13|iPhone 1[6-9] Pro Max|iPhone 17 Pro Max" || true
+          mkdir -p out
+          shoot() {   # $1 device type name, $2 folder
+            dt=$(xcrun simctl list devicetypes | grep -F "$1" | tail -n1 | sed -E 's/.*\((com\.apple[^)]*)\).*/\1/')
+            [ -n "$dt" ] || { echo "::warning::no $1"; return; }
+            rt=$(xcrun simctl list runtimes | grep -E '^iOS' | tail -n1 | sed -E 's/.* - (com\.apple[^ ]*).*/\1/')
+            id=$(xcrun simctl create "shots-$2" "$dt" "$rt")
+            xcrun simctl boot "$id"; xcrun simctl bootstatus "$id" -b
+            xcrun simctl status_bar "$id" override --time "9:41" --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3 || true
+            xcrun simctl ui "$id" appearance dark || true
+            xcrun simctl install "$id" "$app"
+            mkdir -p "out/$2"
+            for orient in portrait; do
+              for s in home apps heart files tools; do
+                xcrun simctl terminate "$id" "$bid" 2>/dev/null || true
+                xcrun simctl launch "$id" "$bid" -demo -shot "$s"
+                sleep 9
+                xcrun simctl io "$id" screenshot "out/$2/$s.png"
+              done
+            done
+            xcrun simctl shutdown "$id"
+          }
+          shoot "iPad Pro 13-inch" ipad13
+          shoot "iPhone 17 Pro Max" iphone69 || shoot "iPhone 16 Pro Max" iphone69
+          find out -type f | sort
+      - name: Keep them on the "shots" branch (under ios/)
+        run: |
+          url="https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git"
+          for try in 1 2 3; do
+            rm -rf shotsrepo
+            git clone -q --depth 1 --branch shots "$url" shotsrepo 2>/dev/null || { mkdir shotsrepo && git -C shotsrepo init -q -b shots && git -C shotsrepo remote add origin "$url"; }
+            cd shotsrepo
+            rm -rf ios && mkdir ios && cp -R ../out/. ios/
+            git add -A
+            git -c user.name="Alen Lvovich" -c user.email="L8rMr@users.noreply.github.com" commit -qm "iPhone and iPad screenshots for $GITHUB_SHA" || exit 0
+            if git push -q origin shots; then exit 0; fi
+            cd ..; sleep 5
+          done
+          exit 1

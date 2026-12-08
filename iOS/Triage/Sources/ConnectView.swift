@@ -155,6 +155,14 @@ struct ConnectView: View {
                 GetComputerCard().padding(.top, 6)
             }
             addressEntry.padding(.top, 6)
+            // no computer handy (or not installed yet): look around a pretend one first
+            Button { link.startDemo() } label: {
+                Label("Try it with a sample Mac", systemImage: "sparkles.rectangle.stack")
+                    .frame(maxWidth: .infinity, minHeight: 44)
+            }
+            .buttonStyle(.bordered)
+            .padding(.top, 10)
+            .accessibilityHint("Shows Triage with made-up data, no computer needed")
             if !link.notes.isEmpty { detailsCard(nil).padding(.top, 10) }
             if case .failed = link.phase, awayMacs.isEmpty, !cloud.status.isEmpty {
                 Text(cloud.status).font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.center)
