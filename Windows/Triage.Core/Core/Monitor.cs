@@ -155,9 +155,17 @@ public sealed class Monitor
 
     public T Read<T>(Func<Monitor, T> f) { lock (gate) return f(this); }
 
+    public const string VmId = "vm:wsl";
+
     public void Quit(AppUsage app, bool force = false)
     {
         if (app.IsSystem) return;
+        // the VM can't be ended like an app: ask WSL to shut it down (Docker Desktop restarts it when it next needs it)
+        if (app.Id == VmId)
+        {
+            try { Process.Start(new ProcessStartInfo("wsl.exe", "--shutdown") { CreateNoWindow = true, UseShellExecute = false }); } catch { }
+            return;
+        }
         foreach (var p in app.Processes)
         {
             try
@@ -424,6 +432,10 @@ public sealed class ProcessSampler
 
     (string key, string display, string? exe) Group(string path, string name, uint session)
     {
+        // The Linux virtual machine behind WSL and Docker Desktop. Windows hides its path, so it used to vanish into
+        // "Windows", yet it often holds more memory than any app.
+        var low = name.ToLowerInvariant();
+        if (low.StartsWith("vmmem")) return (VmId, "WSL and Docker (Linux virtual machine)", null);
         // Windows itself: the kernel, services in session 0, and anything living in C:\Windows
         if (path.Length == 0 || session == 0 || path.StartsWith(WinDir, StringComparison.OrdinalIgnoreCase))
         {
