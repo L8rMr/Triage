@@ -99,7 +99,10 @@ private struct Root: View {
             // "Pair another computer" is on screen while that one's connected underneath: leave it be
             if let want = link.rememberedMac, let other = Links.shared.link(for: want), other !== link { return }
             if PathWatch.shared.onWiFi, let want = link.rememberedMac, browser.macs.contains(where: { $0.id == want }) { return }
-            let mine = cloud.macs.first { $0.name == link.rememberedMac } ?? (cloud.macs.count == 1 ? cloud.macs.first : nil)
+            // only the computer you chose; with none chosen yet, the one computer in your iCloud. Never a different one
+            // (a Mac that couldn't be found used to "fall back" to the only other computer there, like your PC)
+            let mine = link.rememberedMac.map { want in cloud.macs.first { $0.name == want } }
+                ?? (cloud.macs.count == 1 ? cloud.macs.first : nil)
             if let mine, Links.shared.link(for: mine.name) == nil || Links.shared.link(for: mine.name) === link {
                 link.connect(anywhere: mine, lan: browser.macs)
             }
