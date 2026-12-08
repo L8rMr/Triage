@@ -436,6 +436,13 @@ private struct ReadyForAwayGroup: View {
             tick("Screen Recording", ok: check.screen, why: "Without it your iPhone sees a blank screen.") {
                 Button("Fix") { fix(.screen, asked: "perm.screen.asked") }
             }
+            // macOS only applies Screen Recording after Triage restarts, so a switch turned on in System Settings
+            // still reads as off here until then. Offer the restart right where the red tick is.
+            if !check.screen && UserDefaults.standard.bool(forKey: "perm.screen.asked") {
+                Row(title: "Turned it on already?", hint: "macOS applies Screen Recording only after Triage reopens. If it still shows off after that, remove Triage from the list in System Settings with the minus button, then press Fix again.") {
+                    Button("Reopen Triage") { Self.reopen() }.buttonStyle(.borderedProminent)
+                }
+            }
             tick("Accessibility", ok: check.control, why: "Without it your iPhone can watch but can't click or type.") {
                 Button("Fix") { fix(.accessibility, asked: "perm.ax.asked") }
             }
@@ -444,6 +451,16 @@ private struct ReadyForAwayGroup: View {
     }
 
     private func refresh() { check = AwayCheck.now() }
+
+    /// Quits and opens this same copy of Triage again a moment later.
+    static func reopen() {
+        let path = Bundle.main.bundlePath.replacingOccurrences(of: "'", with: "'\\''")
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: "/bin/sh")
+        p.arguments = ["-c", "sleep 1; /usr/bin/open '\(path)'"]
+        try? p.run()
+        NSApp.terminate(nil)
+    }
 
     /// Asks the first time; after that macOS won't ask again, so open the right pane in System Settings.
     private func fix(_ p: Perm, asked: String) {
