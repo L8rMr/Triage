@@ -445,11 +445,19 @@ class MacLink internal constructor(private val host: LinkHost) {
         conn = c
     }
 
+    /** "Pixel 9 · Android 16": what the computer shows next to this phone's name. */
+    private fun phoneModel(): String {
+        val model = (android.os.Build.MODEL as String?)?.trim().orEmpty().ifEmpty { "Android phone" }
+        val release = (android.os.Build.VERSION.RELEASE as String?)?.trim().orEmpty()
+        return if (release.isEmpty()) model else "$model · Android $release"
+    }
+
     private fun opened() {
         linkUp = true
         say("Reached the ${words.mac} · saying hello")
         sendPlain(buildJsonObject {
             put("t", "hello"); put("v", 1); put("id", host.deviceID); put("name", host.deviceName)
+            put("os", "android"); put("model", phoneModel())
             put("cloud", buildJsonArray { })
             put("pub", Base64.getEncoder().encodeToString(eph.publicRaw))
             // pairing from anywhere: tells a computer with an open invite that this unknown phone is expected

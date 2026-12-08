@@ -298,11 +298,12 @@ public sealed class SettingsPage : PageBase
         var devices = r.DevicesSnapshot().Select(d =>
         {
             var online = connectedNames.Contains(d.Name);
-            return Row(d.Name, $"Paired {DateTimeOffset.FromUnixTimeSeconds((long)d.Paired).LocalDateTime:MMM d, yyyy}" + (online ? " · connected now" : d.LastSeen is double ls ? $" · last seen {SearchPage.Ago(ls)}" : ""),
+            var kind = d.Model != null ? d.Model + " · " : d.IsAndroid ? "Android · " : "";
+            return Row(d.Name, kind + $"Paired {DateTimeOffset.FromUnixTimeSeconds((long)d.Paired).LocalDateTime:MMM d, yyyy}" + (online ? " · connected now" : d.LastSeen is double ls ? $" · last seen {SearchPage.Ago(ls)}" : ""),
                 Ui.Btn("Remove", () => { if (MessageBox.Show($"Remove {d.Name}? It will need the code again to connect.", "Triage", MessageBoxButton.OKCancel) == MessageBoxResult.OK) { r.Forget(d); Render(); } }, small: true));
         }).ToList();
-        if (devices.Count == 0) devices.Add(Row("None yet", "Open Triage on your iPhone. This PC shows a 6-digit code to type in.", null));
-        v.Children.Add(Group("Paired iPhones", devices.ToArray()));
+        if (devices.Count == 0) devices.Add(Row("None yet", "Open Triage on your iPhone or Android phone. This PC shows a 6-digit code to type in.", null));
+        v.Children.Add(Group("Paired phones", devices.ToArray()));
 
         var log = r.LogSnapshot().OrderByDescending(e => e.T).Take(40).Select(e => Row(e.Action, $"{e.Device} · {DateTimeOffset.FromUnixTimeSeconds((long)e.T).LocalDateTime:MMM d, h:mm tt}", null)).ToList();
         if (log.Count == 0) log.Add(Row("Nothing yet", null, null));

@@ -6,7 +6,11 @@ namespace Triage.Remote;
 
 public enum RemoteMode { Off, View, Full }
 
-public record RemoteDevice(string Id, string Name, double Paired, double? LastSeen);
+/// Os: "ios" or "android" when the phone said; Model: "iPhone · iOS 27.1", "Pixel 9 · Android 16".
+public record RemoteDevice(string Id, string Name, double Paired, double? LastSeen, string? Os = null, string? Model = null)
+{
+    public bool IsAndroid => Os == "android";
+}
 public record RemoteEvent(double T, string Device, string Action);
 /// Qr: a one-time 128-bit token and this connection's key fingerprint. The code and QR show only once Allowed.
 public record PairingRequest(Guid Session, string Device, string Code, string Qr, bool Allowed = false);
@@ -326,7 +330,7 @@ public sealed class RemoteServer
         {
             Connected[s.Id] = s.DeviceName;
             var i = Devices.FindIndex(d => d.Id == s.DeviceID);
-            if (i >= 0) { Devices[i] = Devices[i] with { LastSeen = Time.Now, Name = s.DeviceName }; SaveDevices(); }
+            if (i >= 0) { Devices[i] = Devices[i] with { LastSeen = Time.Now, Name = s.DeviceName, Os = s.DeviceOS ?? Devices[i].Os, Model = s.DeviceModel ?? Devices[i].Model }; SaveDevices(); }
         }
         Record(s.DeviceName, "Connected");
         Status = StatusLine;
@@ -437,7 +441,8 @@ public sealed class RemoteServer
         lock (gate)
         {
             Devices.RemoveAll(d => d.Id == id);
-            Devices.Add(new RemoteDevice(id, name, Time.Now, Time.Now));
+            var sess = sessions.Values.FirstOrDefault(x => x.DeviceID == id);
+            Devices.Add(new RemoteDevice(id, name, Time.Now, Time.Now, sess?.DeviceOS, sess?.DeviceModel));
             SaveDevices();
         }
         EndPairing();

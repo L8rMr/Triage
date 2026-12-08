@@ -384,14 +384,19 @@ private struct IPhonePage: View {
         ReadyForAwayGroup()
         GetPhoneCard()
         ProGate(Pro.isUnlocked ? nil : "AI alerts") { AIAlertsGroup() }
-        Group_(title: "Paired iPhones") {
+        Group_(title: "Paired phones") {
             if remote.devices.isEmpty {
-                Row(title: "None yet", hint: "Open Triage on your iPhone. This Mac shows a 6-digit code to type in.") { EmptyView() }
+                Row(title: "None yet", hint: "Open Triage on your iPhone or Android phone. This Mac shows a 6-digit code to type in.") { EmptyView() }
             }
             ForEach(remote.devices) { d in
-                Row(title: d.name, hint: "Paired \(d.paired.formatted(date: .abbreviated, time: .omitted))"
+                Row(title: d.name, hint: (d.model.map { "\($0) · " } ?? (d.isAndroid ? "Android · " : ""))
+                        + "Paired \(d.paired.formatted(date: .abbreviated, time: .omitted))"
                         + (d.lastSeen.map { " · last seen \($0.formatted(.relative(presentation: .named)))" } ?? "")) {
-                    Button("Forget") { remote.forget(d) }
+                    HStack(spacing: 10) {
+                        Image(systemName: d.symbol).foregroundStyle(.secondary)
+                            .help(d.isAndroid ? "Android phone" : d.os == "ios" ? "iPhone or iPad" : "Phone")
+                        Button("Forget") { remote.forget(d) }
+                    }
                 }
             }
         }

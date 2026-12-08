@@ -33,6 +33,13 @@ struct RemoteDevice: Codable, Identifiable {
     var name: String
     var paired: Date
     var lastSeen: Date?
+    /// "ios" or "android", when the phone said (older phones don't).
+    var os: String?
+    /// What the phone said it is: "iPhone · iOS 27.1", "Pixel 9 · Android 16".
+    var model: String?
+
+    var isAndroid: Bool { os == "android" }
+    var symbol: String { isAndroid ? "candybarphone" : os == "ios" && (model ?? "").hasPrefix("iPad") ? "ipad" : "iphone" }
 }
 
 struct RemoteEvent: Codable, Identifiable {
@@ -331,6 +338,8 @@ final class RemoteServer: ObservableObject {
             if let i = self.devices.firstIndex(where: { $0.id == s.deviceID }) {
                 self.devices[i].lastSeen = Date()
                 self.devices[i].name = s.deviceName
+                if let o = s.deviceOS { self.devices[i].os = o }
+                if let m = s.deviceModel { self.devices[i].model = m }
                 self.save()
             }
             self.record(s.deviceName, "Connected")
@@ -435,9 +444,10 @@ final class RemoteServer: ObservableObject {
         RemoteKeychain.set(secret, for: Self.pairKey(id))
         pairingSession = nil
         UserDefaults.standard.removeObject(forKey: Self.failsKey)
+        let sess = sessions.values.first { $0.deviceID == id }       // on queue, where sessions live
         DispatchQueue.main.async {
             self.devices.removeAll { $0.id == id }
-            self.devices.append(RemoteDevice(id: id, name: name, paired: Date(), lastSeen: Date()))
+            self.devices.append(RemoteDevice(id: id, name: name, paired: Date(), lastSeen: Date(), os: sess?.deviceOS, model: sess?.deviceModel))
             UserDefaults.standard.set(true, forKey: "getPhone.everPaired")   // Home stops offering "Get Triage on your phone"
             self.save()
             self.endPairing()
@@ -720,6 +730,8 @@ final class RemoteSession {
 
     var deviceID: String?
     var deviceName = "iPhone"
+    var deviceOS: String?
+    var deviceModel: String?
     var subscribed = false
     var clipSync = false
     var appWatch = false                    // App mode's switcher is open: push "windows" when they change
@@ -896,6 +908,8 @@ final class RemoteSession {
                   let pub = try? P256.KeyAgreement.PublicKey(rawRepresentation: pubData) else { reject("Bad hello"); return }
             deviceID = id
             deviceName = String(((o["name"] as? String) ?? "iPhone").prefix(60))
+            deviceOS = (o["os"] as? String).flatMap { ["ios", "android"].contains($0) ? $0 : nil }
+            deviceModel = (o["model"] as? String).map { String($0.prefix(60)) }
             clientPub = pub
             let known = server.secret(for: id) != nil
             let sameCloud = ((o["cloud"] as? [String]) ?? []).contains(RemoteServer.macID)
