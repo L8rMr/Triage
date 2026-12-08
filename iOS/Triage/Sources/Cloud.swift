@@ -361,6 +361,16 @@ enum Cards {
 
     /// Keep the newest card per computer. An address the router stopped forwarding is dropped; one it still
     /// forwards (or a home address) is kept even when this connection's card left it out.
+    /// Another computer answered at this address: it's no longer this one's.
+    static func dropLan(_ host: String, from name: String) {
+        var r = raw
+        for i in r.indices where (r[i]["name"] as? String) == name {
+            r[i]["lan"] = (r[i]["lan"] as? [String] ?? []).filter { $0 != host }
+        }
+        raw = r
+        CloudDirectory.shared.cardsChanged()
+    }
+
     static func save(_ card: [String: Any]) {
         guard let id = card["id"] as? String else { return }
         var c = card
