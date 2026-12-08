@@ -437,7 +437,17 @@ public sealed class ProcessSampler
         var key = "app:" + dir.ToLowerInvariant();
         if (!mains.TryGetValue(key, out var main)) mains[key] = main = MainExe(dir, path);
         if (!names.TryGetValue(key, out var display)) names[key] = display = Display(main, name);
+        // Windows parts that live outside C:\Windows (Program Files\WindowsApps, Windows Defender, ...) and only call
+        // themselves "Microsoft® Windows® Operating System": they're Windows too, not a second Windows row
+        if (IsWindowsItself(display)) return ("windows", "Windows", null);
         return (key, display, main);
+    }
+
+    internal static bool IsWindowsItself(string display)
+    {
+        var d = display.Replace("®", "").Replace("(R)", "").Trim();
+        return d.Equals("Microsoft Windows Operating System", StringComparison.OrdinalIgnoreCase)
+            || d.Equals("Windows Operating System", StringComparison.OrdinalIgnoreCase);
     }
 
     static readonly HashSet<string> UserFacingSystemApps = new() { "notepad", "mspaint", "explorer", "taskmgr", "calc", "cmd", "regedit", "mmc", "snippingtool" };
@@ -496,7 +506,7 @@ public sealed class ProcessSampler
         }
         catch { }
         if (string.IsNullOrWhiteSpace(n)) n = Path.GetFileNameWithoutExtension(name);
-        n = n!.Trim();
+        n = n!.Replace("®", "").Replace("™", "").Replace("(R)", "").Replace("(TM)", "").Trim();
         names[exe] = n;
         return n;
     }
