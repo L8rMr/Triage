@@ -433,18 +433,44 @@ final class PortMap {
         RemoteServer.shared.record("Internet", "Router \(isTCP ? "TCP" : "UDP") forwarding closed")
     }
 
+    private var internalPort: UInt16 = 0
+    private var anyPort = false
+
     func start(port: UInt16, onChange: @escaping ((host: String, port: Int)) -> Void) {
         guard ref == nil else { return }
         self.onChange = onChange
+        internalPort = port
+        anyPort = false
+        create(external: port)
+    }
+
+    /// When another computer at home (the PC) already owns this door, the router answers with no port. Ask once
+    /// more for any free door; the phone learns the real one through iCloud, so its number doesn't matter.
+    private func retryAnyPort() {
+        guard !anyPort, let r = ref else { return }
+        DNSServiceRefDeallocate(r); ref = nil
+        anyPort = true
+        RemoteServer.shared.record("Internet", "Router door \(internalPort) is taken by another computer. Asking for any free door")
+        create(external: 0)
+    }
+
+    private func create(external: UInt16) {
         let ctx = Unmanaged.passUnretained(self).toOpaque()
         let err = DNSServiceNATPortMappingCreate(&ref, 0, 0, DNSServiceProtocol(isTCP ? kDNSServiceProtocol_TCP : kDNSServiceProtocol_UDP),
-                                                 port.bigEndian, port.bigEndian, 7200, { _, _, _, err, addr, _, intPort, ext, _, ctx in
+                                                 internalPort.bigEndian, external.bigEndian, 7200, { _, _, _, err, addr, _, intPort, ext, _, ctx in
             guard let ctx else { return }
             let me = Unmanaged<PortMap>.fromOpaque(ctx).takeUnretainedValue()
             let extPort = Int(UInt16(bigEndian: ext))
             guard err == kDNSServiceErr_NoError, addr != 0, extPort != 0 else {
                 me.mapped = nil
-                RemoteServer.shared.record("Internet", "Router \(me.isTCP ? "TCP" : "UDP") forwarding unavailable (error \(err))")
+                if err == kDNSServiceErr_NoError && addr != 0 && !me.anyPort {
+                    DispatchQueue.main.async { me.retryAnyPort() }
+                    return
+                }
+                RemoteServer.shared.record("Internet", err == kDNSServiceErr_NoError
+                    ? (addr == 0 ? "Router didn't answer. Turn on UPnP or NAT-PMP in its settings"
+                                 : "Router refused every door for \(me.isTCP ? "TCP" : "UDP")")
+                    : "Router \(me.isTCP ? "TCP" : "UDP") forwarding unavailable (error \(err))")
                 return
             }
             let b = withUnsafeBytes(of: addr) { Array($0) }          // network order: first byte is the first octet
