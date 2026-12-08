@@ -249,29 +249,62 @@ struct ConnectView: View {
         }
     }
 
-    /// Live: what the phone is trying right now, how long it's been, and each way in that didn't work.
+    /// Live: what's happening in plain words, the exact step underneath, the four stages ticked off, and the clock.
     private var connecting: some View {
         VStack(spacing: 14) {
-            HStack(spacing: 10) {
-                ProgressView()
-                Text(details ? (link.step.isEmpty ? "Starting" : link.step) : plainStep).font(.callout.weight(.semibold))
-                    .multilineTextAlignment(.leading)
-                    .contentTransition(.opacity)
-                    .animation(.snappy, value: link.step)
+            VStack(spacing: 4) {
+                HStack(spacing: 10) {
+                    ProgressView()
+                    Text(plainStep).font(.callout.weight(.semibold)).multilineTextAlignment(.leading)
+                        .contentTransition(.opacity).animation(.snappy, value: link.step)
+                }
+                // the technical version, always there in small type for anyone who wants it
+                Text(link.step.isEmpty ? "Starting" : link.step)
+                    .font(.caption.monospaced()).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                    .contentTransition(.opacity).animation(.snappy, value: link.step)
+                    .accessibilityLabel("Technical detail: \(link.step)")
             }
-            if details {
-                TimelineView(.periodic(from: .now, by: 1)) { ctx in
-                    let t = Int(ctx.date.timeIntervalSince(link.startedAt))
-                    let left = max(Int(MacLink.giveUpAfter) - t, 0)
-                    VStack(spacing: 6) {
-                        ProgressView(value: min(Double(t) / MacLink.giveUpAfter, 1)).tint(.phosphor).frame(maxWidth: 240)
-                        Text("\(t) s · gives up in \(left) s").font(.caption.monospacedDigit()).foregroundStyle(.secondary)
-                    }
+            stages
+            TimelineView(.periodic(from: .now, by: 1)) { ctx in
+                let t = Int(ctx.date.timeIntervalSince(link.startedAt))
+                let left = max(Int(MacLink.giveUpAfter) - t, 0)
+                VStack(spacing: 6) {
+                    ProgressView(value: min(Double(t) / MacLink.giveUpAfter, 1)).tint(.phosphor).frame(maxWidth: 240)
+                    Text("\(t) s · gives up in \(left) s").font(.caption.monospacedDigit()).foregroundStyle(.secondary)
                 }
             }
             detailsCard(nil)
             Button("Cancel") { link.disconnect() }.buttonStyle(.bordered)
         }
+    }
+
+    /// 0 finding it, 1 reaching it, 2 checking it's yours, 3 connected
+    private var stage: Int {
+        let s = link.step
+        if s.hasPrefix("Connected") { return 3 }
+        if s.contains("answered") || s.contains("saying hello") { return 2 }
+        if s.contains("QUIC") || s.contains("iCloud") || s.contains("Reached") || s.contains("trying") { return 1 }
+        return 0
+    }
+
+    private var stages: some View {
+        let names = ["Find \(targetName)", "Reach it", "Check this iPhone is allowed", "Connected"]
+        return VStack(alignment: .leading, spacing: 6) {
+            ForEach(names.indices, id: \.self) { i in
+                HStack(spacing: 8) {
+                    Image(systemName: i < stage ? "checkmark.circle.fill" : i == stage ? "circle.dotted" : "circle")
+                        .foregroundStyle(i < stage ? Color.phosphor : i == stage ? .primary : .secondary)
+                        .symbolEffect(.pulse, isActive: i == stage)
+                    Text(names[i]).font(.footnote.weight(i == stage ? .semibold : .regular))
+                        .foregroundStyle(i <= stage ? .primary : .secondary)
+                }
+                .accessibilityElement(children: .combine)
+                .accessibilityValue(i < stage ? "done" : i == stage ? "in progress" : "waiting")
+            }
+        }
+        .padding(12)
+        .frame(maxWidth: 300, alignment: .leading)
+        .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 12))
     }
 
     /// When Bonjour can't see it (another subnet, a guest network, a PC that won't announce itself): type the address the computer shows.
@@ -300,13 +333,16 @@ struct ConnectView: View {
 
     /// What the phone is doing, without transport names (those live under Details).
     private var plainStep: String {
-        let s = link.step
-        if s.isEmpty || s == "Starting" { return "Starting" }
-        if s.hasPrefix("Connected") { return "Connected" }
-        if s.contains("answered") { return "\(targetName) answered · checking this iPhone" }
-        if s.contains("iCloud") { return "Asking through iCloud" }
-        if s.contains("Wi-Fi") || s.contains("computer's address") { return "Looking on this Wi-Fi" }
-        return "Trying over the internet"
+        let s = link.step, n = targetName
+        if s.isEmpty || s == "Starting" { return "Getting ready" }
+        if s.hasPrefix("Connected") { return "Connected to \(n)" }
+        if s.contains("answered") { return "\(n) answered. Checking this iPhone is allowed in" }
+        if s.contains("saying hello") { return "Found \(n). Introducing this iPhone" }
+        if s.contains("didn't answer") { return "That way didn't work. Trying another" }
+        if s.contains("iCloud") { return "Asking \(n) through your iCloud to let this iPhone in" }
+        if s.contains("QUIC") { return "\(n) isn't on this Wi-Fi, so going over the internet" }
+        if s.contains("Wi-Fi") || s.contains("computer's address") { return "Looking for \(n) on your Wi-Fi" }
+        return "Trying another way to reach \(n)"
     }
 
     /// The raw notes (each way tried and why it failed, the computer's own report), folded away until asked for.
