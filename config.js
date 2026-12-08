@@ -31,4 +31,4 @@ const PRIVACY_EMAIL = 'privacy@triage.fyi';   // privacy and security reports (C
 const PRESS_EMAIL = 'press@triage.fyi';       // press and review requests
 const SUPPORT_EMAIL = 'hello@triage.fyi';     // everything else; the receipt emails come from here too
 const LAUNCH_DAY = 'December 15';
-const FOUNDER_PHOTO = '';        // e.g. 'img/alen.jpg' (square, site root): fills the STAFF badge on the homepage and /press; empty shows initials
+const FOUNDER_PHOTO = 'img/alen.webp';        // e.g. 'img/alen.jpg' (square, site root): fills the STAFF badge on the homepage and /press; empty shows initials
