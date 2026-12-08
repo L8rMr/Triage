@@ -333,6 +333,8 @@ final class MacLink: ObservableObject {
             self.cloudMac = cloud
             self.wanted = cloud?.name ?? routes.lazy.compactMap(Self.name(of:)).first
             self.wrongHosts = []
+            // words on screen ("Mac" or "PC") follow the computer we're going to, not the last one this link reached
+            if let w = self.wanted, let os = Computers.os(of: w) ?? cloud?.os { DispatchQueue.main.async { self.platform = os } }
             self.plan = routes
             self.attempt = 0
             self.next()
