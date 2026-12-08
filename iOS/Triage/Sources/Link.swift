@@ -203,6 +203,9 @@ final class MacLink: ObservableObject {
     }()
 
     /// iOS hides the phone's real name from apps, so it's whatever you call it in Settings.
+    /// "iPhone · iOS 27.1": what the computer shows next to this phone's name.
+    static var phoneModel: String { "\(UIDevice.current.model) · \(UIDevice.current.systemName) \(UIDevice.current.systemVersion)" }
+
     var deviceName: String {
         let n = (UserDefaults.standard.string(forKey: "device.name") ?? "").trimmingCharacters(in: .whitespaces)
         return n.isEmpty ? UIDevice.current.name : n
@@ -497,6 +500,7 @@ final class MacLink: ObservableObject {
                     self.linkUp = true
                     self.say("Reached the \(W.mac) · saying hello")
                     self.sendPlain(["t": "hello", "v": 1, "id": self.deviceID, "name": self.deviceName,
+                                             "os": "ios", "model": Self.phoneModel,
                                              "cloud": CloudDirectory.knownMacIDs,
                                              "pub": self.eph.publicKey.rawRepresentation.base64EncodedString()])
                 case .failed(let e): self.dropped("Couldn't reach \(target.id): \(e.localizedDescription)")

@@ -13,6 +13,7 @@ public sealed class Session
 
     public string? DeviceID;
     public string DeviceName = "iPhone";
+    public string? DeviceOS, DeviceModel;
     public volatile bool Subscribed;
     public volatile bool ClipSync;
     /// App mode's switcher is open: push "windows" when they change.
@@ -222,6 +223,8 @@ public sealed class Session
                 DeviceID = id;
                 var name = o.Str("name") ?? "iPhone";
                 DeviceName = name.Length > 60 ? name[..60] : name;
+                DeviceOS = o.Str("os") is "ios" or "android" ? o.Str("os") : null;
+                DeviceModel = o.Str("model") is { Length: > 0 } m ? (m.Length > 60 ? m[..60] : m) : null;
                 clientPub = pub;
                 var known = server.Secret(id) != null;
                 var sameCloud = o.Strs("cloud").Contains(RemoteServer.MacID);
