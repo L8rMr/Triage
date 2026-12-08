@@ -35,6 +35,9 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.clickable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -189,8 +192,13 @@ private const val SENTINEL = "​"   // lets backspace on an empty strip still r
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun SwipeTyper(active: Boolean, setActive: (Boolean) -> Unit, send: (List<JsonObject>) -> Unit, mods: () -> List<String>, mac: String) {
+fun SwipeTyper(active: Boolean, setActive: (Boolean) -> Unit, send: (List<JsonObject>) -> Unit, mods: () -> List<String>, mac: String,
+               pc: Boolean = false, fullKeyboard: (() -> Unit)? = null) {
     if (!active) return
+    // keys the phone keyboard doesn't have: tap a modifier, then type; Esc, Tab, and the arrows go straight out
+    var sticky by remember { mutableStateOf(setOf<String>()) }
+    val outer = mods
+    val mods: () -> List<String> = { (outer() + sticky).distinct() }
     val accent = phosphor()
     val view = LocalView.current
     val focus = remember { FocusRequester() }
@@ -204,6 +212,7 @@ fun SwipeTyper(active: Boolean, setActive: (Boolean) -> Unit, send: (List<JsonOb
 
     // Every keystroke that leaves: a light tap you feel, and the strip's edge glows for a moment
     fun felt(ev: List<JsonObject>) {
+        if (sticky.isNotEmpty()) sticky = emptySet()
         val ret = ev.any { it.s("key") == "return" }
         view.performHapticFeedback(if (ret && Build.VERSION.SDK_INT >= 30) HapticFeedbackConstants.CONFIRM else HapticFeedbackConstants.KEYBOARD_TAP)
         scope.launch { glow.snapTo(1f); glow.animateTo(0f, tween(if (ret) 500 else 280)) }
@@ -212,6 +221,31 @@ fun SwipeTyper(active: Boolean, setActive: (Boolean) -> Unit, send: (List<JsonOb
 
     fun reset() { sent = ""; value = TextFieldValue(SENTINEL, TextRange(1)) }
 
+    androidx.compose.foundation.layout.Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp)) {
+    Row(Modifier.fillMaxWidth().horizontalScroll(androidx.compose.foundation.rememberScrollState()),
+        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp)) {
+        @Composable
+        fun chip(label: String, spoken: String, on: Boolean = false, tap: () -> Unit) = Box(
+            Modifier.height(40.dp).defaultMinSize(minWidth = 48.dp)
+                .background(if (on) accent.copy(alpha = 0.35f) else Color.White.copy(alpha = 0.12f), RoundedCornerShape(10.dp))
+                .clickable { view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP); tap() }
+                .padding(horizontal = 12.dp).semantics { contentDescription = spoken },
+            contentAlignment = Alignment.Center,
+        ) { Text(label, color = Color.White, fontSize = 15.sp) }
+        fun key(k: String) { felt(listOf(Ev.key(k, mods()))) }
+        fun toggle(m: String) { sticky = if (m in sticky) sticky - m else sticky + m }
+        chip(if (pc) "Esc" else "esc", "Escape") { key("escape") }
+        chip(if (pc) "Tab" else "tab", "Tab") { key("tab") }
+        chip(if (pc) "Ctrl" else "⌃", "Control", "ctrl" in sticky) { toggle("ctrl") }
+        chip(if (pc) "Alt" else "⌥", if (pc) "Alt" else "Option", "opt" in sticky) { toggle("opt") }
+        chip(if (pc) "Win" else "⌘", if (pc) "Windows key" else "Command", (if (pc) "win" else "cmd") in sticky) { toggle(if (pc) "win" else "cmd") }
+        chip("←", "Left arrow") { key("left") }
+        chip("↑", "Up arrow") { key("up") }
+        chip("↓", "Down arrow") { key("down") }
+        chip("→", "Right arrow") { key("right") }
+        chip(if (pc) "Del" else "⌦", "Forward delete") { key("forwarddelete") }
+        if (fullKeyboard != null) chip("⌨ All keys", "Use the full $mac keyboard") { fullKeyboard() }
+    }
     Row(
         Modifier.fillMaxWidth().background(Color.White.copy(alpha = 0.08f), RoundedCornerShape(12.dp)).padding(start = 12.dp, end = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -253,6 +287,7 @@ fun SwipeTyper(active: Boolean, setActive: (Boolean) -> Unit, send: (List<JsonOb
         IconButton(onClick = { setActive(false) }, Modifier.semantics { contentDescription = "Hide phone keyboard" }) {
             Icon(Icons.Filled.KeyboardHide, null, tint = Color.White)
         }
+    }
     }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() }; kb?.show() }
     // the keyboard was put away by hand (back, the hide key): the strip goes too

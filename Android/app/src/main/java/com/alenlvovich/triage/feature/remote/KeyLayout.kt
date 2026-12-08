@@ -27,7 +27,46 @@ object KeyLayout {
 
     private fun letters(s: String) = s.map { K(it.toString(), key = it.toString()) }
 
-    fun rows(pc: Boolean, showFRow: Boolean = true): List<List<K>> = if (pc) pcRows(showFRow) else macRows(showFRow)
+    fun rows(pc: Boolean, showFRow: Boolean = true, compact: Boolean = false): List<List<K>> =
+        if (compact) compactRows(pc, showFRow) else if (pc) pcRows(showFRow) else macRows(showFRow)
+
+    /** Toggles the F-row on a narrow phone; never sent to the computer. */
+    const val FROW = "__frow"
+
+    /**
+     * A tall phone held upright: ten keys across like the phone's own keyboard, so every key is big enough to hit.
+     * The punctuation a laptop keeps at the row ends moves to one small row on top, with Esc and Tab, and the
+     * F-keys come and go with the F1–12 key.
+     */
+    private fun compactRows(pc: Boolean, showFRow: Boolean): List<List<K>> {
+        val r = mutableListOf<List<K>>()
+        if (showFRow) r += (1..12).map { K("F$it", key = "f$it", small = true, symbol = if (pc) null else fSymbols[it - 1]) }
+        r += listOf(K(if (pc) "Esc" else "esc", key = "escape", width = 1.3, small = true), K(if (pc) "Tab" else "tab", key = "tab", width = 1.3, small = true)) +
+            listOf("`" to "~", "-" to "_", "=" to "+", "[" to "{", "]" to "}", "\\" to "|", ";" to ":", "/" to "?").map { K(it.first, it.second, it.first, small = true) } +
+            listOf(K("F1–12", key = FROW, width = 1.4, small = true))
+        r += listOf("1" to "!", "2" to "@", "3" to "#", "4" to "$", "5" to "%", "6" to "^", "7" to "&", "8" to "*", "9" to "(", "0" to ")")
+            .map { K(it.first, it.second, it.first) }
+        r += letters("qwertyuiop")
+        r += letters("asdfghjkl") + K("'", "\"", "'")
+        r += listOf(K(if (pc) "Shift" else "shift", key = "", width = 1.5, mod = "shift", small = true)) + letters("zxcvbnm") +
+            listOf(K(",", "<", ","), K(".", ">", "."), K(if (pc) "⌫" else "delete", key = "delete", width = 1.5, small = true))
+        return r
+    }
+
+    /** The bottom row on a narrow phone: modifiers, space, return; the arrows sit after them. */
+    fun compactBottom(pc: Boolean): List<K> = if (pc) listOf(
+        K("Ctrl", key = "", width = 1.2, mod = "ctrl", small = true, symbol = "control"),
+        K("Win", key = "", width = 1.0, mod = "win", small = true, symbol = "square.grid.2x2"),
+        K("Alt", key = "", width = 1.0, mod = "opt", small = true, symbol = "option"),
+        K("", key = "space", width = 3.6),
+        K("Enter", key = "return", width = 1.6, small = true),
+    ) else listOf(
+        K("control", key = "", width = 1.0, mod = "ctrl", small = true, symbol = "control"),
+        K("option", key = "", width = 1.0, mod = "opt", small = true, symbol = "option"),
+        K("command", key = "", width = 1.2, mod = "cmd", small = true, symbol = "command"),
+        K("", key = "space", width = 3.6),
+        K("return", key = "return", width = 1.6, small = true),
+    )
 
     /** A PC laptop keyboard: Esc, plain F-keys, Delete · Backspace, Tab, Caps Lock, Enter, Shift. */
     private fun pcRows(showFRow: Boolean): List<List<K>> {
@@ -87,14 +126,14 @@ object KeyLayout {
     )
 
     /** "3.5" is row 3, key 5; "b.2" the bottom row; "a.up" an arrow. */
-    fun key(id: String, pc: Boolean, showFRow: Boolean = true): K? {
+    fun key(id: String, pc: Boolean, showFRow: Boolean = true, compact: Boolean = false): K? {
         val p = id.split(".")
         if (p.size != 2) return null
-        if (p[0] == "b") return p[1].toIntOrNull()?.let { bottom(pc).getOrNull(it) }
+        if (p[0] == "b") return p[1].toIntOrNull()?.let { (if (compact) compactBottom(pc) else bottom(pc)).getOrNull(it) }
         if (p[0] == "a") return arrows[p[1]]
         val r = p[0].toIntOrNull() ?: return null
         val c = p[1].toIntOrNull() ?: return null
-        return rows(pc, showFRow).getOrNull(r)?.getOrNull(c)
+        return rows(pc, showFRow, compact).getOrNull(r)?.getOrNull(c)
     }
 
     /** The letter that pops up in the balloon, or null for keys without one. */
