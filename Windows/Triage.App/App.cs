@@ -93,6 +93,16 @@ public sealed class TriageApplication : Application
             try { File.AppendAllText(Store.PathOf("crash.log"), $"{DateTime.Now:s} {e.Exception}\n\n"); } catch { }
             e.Handled = true;
         };
+        // a crash on a background thread skips the handler above and closes Triage with no trace: write it down first
+        AppDomain.CurrentDomain.UnhandledException += (_, e) =>
+        {
+            try { File.AppendAllText(Store.PathOf("crash.log"), $"{DateTime.Now:s} [background, closing] {e.ExceptionObject}\n\n"); } catch { }
+        };
+        System.Threading.Tasks.TaskScheduler.UnobservedTaskException += (_, e) =>
+        {
+            try { File.AppendAllText(Store.PathOf("crash.log"), $"{DateTime.Now:s} [task] {e.Exception}\n\n"); } catch { }
+            e.SetObserved();
+        };
         Startup += (_, _) => Boot();
     }
 
