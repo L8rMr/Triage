@@ -1,4 +1,5 @@
 import SwiftUI
+import Darwin
 
 /// Before there's a Mac: a flat line looking for a pulse.
 struct ConnectView: View {
@@ -88,9 +89,15 @@ struct ConnectView: View {
 
     /// One likely cause in plain words, from what the phone can see and what the computer last said about its doors.
     private var plainCause: String {
-        let doors = cloud.macs.first { $0.name == targetName }?.doors ?? ""
+        let entry = cloud.macs.first { $0.name == targetName }
+        let doors = entry?.doors ?? ""
         if lanMacs.contains(where: { $0.id == targetName }) {
             return "It's on this Wi-Fi but didn't answer. Check that iPhone access is on in Settings › iPhone on the \(W.mac)."
+        }
+        if PathWatch.shared.onWiFi, let theirs = entry?.lan, let net = OtherWiFi.differs(theirs) {
+            let closed = doors.contains("UDP none") && doors.contains("TCP none")
+            return "Your iPhone is on a different Wi-Fi than \(targetName) (it's on \(net)). Join the same Wi-Fi as \(targetName)"
+                + (closed ? ". Its router doesn't let outside connections in yet, so that's the only way in for now." : ", or turn off Wi-Fi to try over cellular.")
         }
         if doors.contains("UDP none") && doors.contains("TCP none") {
             return "Your router doesn't let outside connections in yet, so it only works on home Wi-Fi. Fix it on your \(W.mac): Settings › iPhone."
@@ -389,5 +396,49 @@ struct ReachVerdict: View {
             }
         }
         .accessibilityElement(children: .contain)
+    }
+}
+
+
+/// Spots the commonest cause of "it sees my computer but can't connect": the phone and the computer are on
+/// different Wi-Fi networks (a guest network, a neighbour's, a second router). Compares the phone's own private
+/// IPv4 network with the private addresses the computer last published.
+enum OtherWiFi {
+    /// The computer's network ("192.168.68.x") when none of its private addresses share the phone's network.
+    static func differs(_ theirs: [String]) -> String? {
+        let mine = phoneNets()
+        let private4 = theirs.map { $0.replacingOccurrences(of: "[", with: "").replacingOccurrences(of: "]", with: "") }
+            .map { $0.split(separator: ":").count == 2 ? String($0.split(separator: ":")[0]) : $0 }
+            .filter(isPrivate4)
+        guard !mine.isEmpty, !private4.isEmpty else { return nil }
+        if private4.contains(where: { mine.contains(net($0)) }) { return nil }
+        return net(private4[0]) + ".x"
+    }
+
+    private static func net(_ ip: String) -> String { ip.split(separator: ".").prefix(3).joined(separator: ".") }
+
+    private static func isPrivate4(_ ip: String) -> Bool {
+        let o = ip.split(separator: ".").compactMap { Int($0) }
+        guard o.count == 4 else { return false }
+        return o[0] == 10 || (o[0] == 192 && o[1] == 168) || (o[0] == 172 && (16...31).contains(o[1]))
+    }
+
+    /// The phone's Wi-Fi networks (en0..), as their first three octets.
+    private static func phoneNets() -> Set<String> {
+        var out = Set<String>()
+        var head: UnsafeMutablePointer<ifaddrs>?
+        guard getifaddrs(&head) == 0, let first = head else { return out }
+        defer { freeifaddrs(head) }
+        for p in sequence(first: first, next: { $0.pointee.ifa_next }) {
+            let ifa = p.pointee
+            guard let sa = ifa.ifa_addr, sa.pointee.sa_family == UInt8(AF_INET),
+                  String(cString: ifa.ifa_name).hasPrefix("en") else { continue }
+            var host = [CChar](repeating: 0, count: Int(NI_MAXHOST))
+            if getnameinfo(sa, socklen_t(sa.pointee.sa_len), &host, socklen_t(host.count), nil, 0, NI_NUMERICHOST) == 0 {
+                let ip = String(cString: host)
+                if isPrivate4(ip) { out.insert(net(ip)) }
+            }
+        }
+        return out
     }
 }
