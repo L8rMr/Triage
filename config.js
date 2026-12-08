@@ -8,7 +8,7 @@ const MAC_DMG_URL = 'https://github.com/L8rMr/Triage/releases/download/v0.9.7/Tr
 const WIN_STORE_URL = '';   // put back 'https://apps.microsoft.com/detail/9PH23BJ2138M' the day the Store listing is live   // Triage in the Microsoft Store (what Windows gets first)
 const WIN_SETUP_URL = 'https://github.com/L8rMr/Triage/releases/download/windows-beta/TriageSetup-beta.exe';          // the signed Windows installer (.exe): the Windows tile uses it while WIN_STORE_URL is empty
 const TESTFLIGHT_URL = 'https://testflight.apple.com/join/ARta6Fa5';         // the public TestFlight link (https://testflight.apple.com/join/…)
-const TESTFLIGHT_LIVE = true;      // false while Apple reviews the beta: the iPhone tile says "Join the beta" and opens /beta/.
+const TESTFLIGHT_LIVE = false;     // false while Apple reviews the beta: the iPhone tile says "Join the beta" and opens /beta/.
                                    // true once the TestFlight link works: the iPhone tile opens TESTFLIGHT_URL. APP_STORE_URL beats both.
 const APP_STORE_URL = '';          // the App Store page, once it's out of TestFlight; wins over TESTFLIGHT_URL
 const ANDROID_APK_URL = 'https://github.com/L8rMr/Triage/releases/download/android-beta/Triage-beta.apk';   // the Android beta APK
