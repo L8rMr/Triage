@@ -308,6 +308,16 @@ final class MacLink: ObservableObject {
     /// Addresses where another computer answered this round: not tried again until the next start.
     private var wrongHosts: Set<String> = []
 
+    /// "host:port" this way in knocks on (to skip one where another computer answered).
+    private static func door(of r: Route) -> String? {
+        switch r {
+        case .aroundVPN(let i): return door(of: i)
+        case .address(let h, _), .secure(let h, _): return h.replacingOccurrences(of: "[", with: "").replacingOccurrences(of: "]", with: "")
+        case .direct(let c): return c.publicHost.flatMap { h in c.publicPort.map { "\(h):\($0)" } }
+        case .lan, .p2p: return nil
+        }
+    }
+
     private static func name(of r: Route) -> String? {
         switch r {
         case .aroundVPN(let i): return name(of: i)
@@ -350,7 +360,7 @@ final class MacLink: ObservableObject {
             return
         }
         var r = plan.removeFirst()
-        if case .address(let h, _) = r, wrongHosts.contains(where: { h.hasPrefix($0 + ":") || h == $0 }) { next(); return }
+        if Self.door(of: r).map(wrongHosts.contains) == true { next(); return }
         aroundVPN = false
         if case .aroundVPN(let inner) = r { r = inner; aroundVPN = true }
         label = r.label
@@ -706,9 +716,13 @@ final class MacLink: ObservableObject {
             if let w = wanted, squash(w) != squash(name), Computers.os(of: name) != nil {
                 // that address belongs to another computer now (routers hand addresses out again): forget it for
                 // this computer, hang up on the wrong one, and carry on with the other ways in
-                let host = target.flatMap { t -> String? in if case .hostPort(let h, _) = t.endpoint { return "\(h)" }; return nil }
-                note("\(name) answered at \(host ?? "an old address") instead of \(w); skipping that address")
-                if let host { wrongHosts.insert(host); Cards.dropLan(host, from: w) }
+                // address and port: both computers sit behind the same home internet address, each with its own door
+                let hp = target.flatMap { t -> (String, String)? in if case .hostPort(let h, let p) = t.endpoint { return ("\(h)", "\(p)") }; return nil }
+                note("\(name) answered at \(hp.map { "\($0.0):\($0.1)" } ?? "an old address") instead of \(w); skipping that door")
+                if let (h, p) = hp {
+                    wrongHosts.insert("\(h):\(p)")
+                    if h.hasPrefix("192.168.") || h.hasPrefix("10.") || h.hasPrefix("172.") { Cards.dropLan(h, from: w) }
+                }
                 teardown()
                 next()
                 return
