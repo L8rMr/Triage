@@ -26,7 +26,7 @@ jobs:
           brew install xcodegen
           cd iOS && xcodegen generate
           xcodebuild -project TriageRemote.xcodeproj -scheme Triage -configuration Debug -sdk iphonesimulator \
-            -derivedDataPath /tmp/dd CODE_SIGNING_ALLOWED=NO build 2>&1 | grep -E "error:|BUILD" | tail -n 40
+            -derivedDataPath /tmp/dd CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= build 2>&1 | grep -E "error:|BUILD" | tail -n 40
       - name: Take them
         run: |
           set -x
@@ -47,8 +47,13 @@ jobs:
             for orient in portrait; do
               for s in home apps heart files tools; do
                 xcrun simctl terminate "$id" "$bid" 2>/dev/null || true
-                xcrun simctl launch "$id" "$bid" -demo -shot "$s"
+                xcrun simctl launch --terminate-running-process "$id" "$bid" -demo -shot "$s" > "out/$2/$s.launch.txt" 2>&1
                 sleep 9
+                # still running? if not, keep why (the newest crash report) next to the picture
+                xcrun simctl spawn "$id" launchctl list | grep -q "$bid" || {
+                  echo "::warning::$bid quit on $2/$s"
+                  f=$(ls -t ~/Library/Logs/DiagnosticReports/*Triage* 2>/dev/null | head -n1); [ -n "$f" ] && head -c 6000 "$f" > "out/$2/$s.crash.txt"
+                }
                 xcrun simctl io "$id" screenshot "out/$2/$s.png"
               done
             done
