@@ -17,4 +17,4 @@ assert.ok(K.check(betaV1).why, "beta in a v1 key is refused");
 assert.match(K.check(beta.slice(0, 60)).why, /cut short/);
 assert.match(K.check("").why, /no key/);
 assert.ok(K.check(beta + "AA").why);
-console.log("key.js ok: v1 and v2 keys, unknown plans and mismatched versions refused");
+console.log("key.js ok: v1 and v2 keys, unknown plans, and mismatched versions refused");
