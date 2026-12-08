@@ -134,7 +134,7 @@ struct HeartView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 PageTitle(title: "Heart",
-                          subtitle: "One heartbeat for your whole Mac: processor, memory, heat, disk and battery, read every 1.5 seconds. Your Mac's hardware is at the bottom.")
+                          subtitle: "One heartbeat for your whole Mac: processor, memory, heat, disk, and battery, read every 1.5 seconds. Your Mac's hardware is at the bottom.")
                 if let h = monitor.heart {
                     bedside(h)
                     raising(h)

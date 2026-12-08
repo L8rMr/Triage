@@ -384,7 +384,7 @@ struct ConverterView: View {
     }
 
     var body: some View {
-        ToolPage(tool: .converter, subtitle: "Drop files of any kind. Pick what to turn them into. Images, PDFs, documents, audio, video and data.", trailing: {
+        ToolPage(tool: .converter, subtitle: "Drop files of any kind. Pick what to turn them into. Images, PDFs, documents, audio, video, and data.", trailing: {
             HStack {
                 Button("Use Files selection") { add(Array(model.active.selection)) }.disabled(model.active.selection.isEmpty)
                 Button("Add Files…") { pick() }
@@ -419,7 +419,7 @@ struct ConverterView: View {
                 if targets.isEmpty {
                     Text("These files have no format in common. Convert one kind at a time.").font(.ui(size: 12)).foregroundStyle(Theme.net)
                 }
-                TableBox(footer: "Images → any image, PDF or text (OCR) · PDFs → images, text or Word · Documents → PDF, Word, RTF, HTML · Audio → M4A, WAV, AIFF, FLAC · Video → MP4, MOV, M4A, GIF · CSV ↔ TSV ↔ JSON") {
+                TableBox(footer: "Images → any image, PDF, or text (OCR) · PDFs → images, text, or Word · Documents → PDF, Word, RTF, HTML · Audio → M4A, WAV, AIFF, FLAC · Video → MP4, MOV, M4A, GIF · CSV ↔ TSV ↔ JSON") {
                     HStack(spacing: 0) {
                         Text("FILE").frame(maxWidth: .infinity, alignment: .leading)
                         Text("KIND").frame(width: 100, alignment: .leading)

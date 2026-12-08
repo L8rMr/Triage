@@ -586,10 +586,10 @@ struct RemoteScreen: View {
 
     private func keyboardSwitch(titles: Bool) -> some View {
         Segments(name: "Keyboard", options: [
-            .init(id: "mac", symbol: "keyboard", title: W.mac, spoken: "\(W.mac) keyboard", hint: "Every key, with the F-row and modifiers"),
+            .init(id: "mac", symbol: "keyboard", title: W.mac, spoken: "\(W.mac) keyboard", hint: "Every key, with the F-row, and modifiers"),
             .init(id: "iphone", symbol: "character.cursor.ibeam", title: "iPhone", spoken: "iPhone keyboard", hint: "Swipe typing and autocorrect"),
         ], selection: $keyboard, titles: titles) { k in
-            frames.flash(k == "iphone" ? "iPhone keyboard: swipe typing and autocorrect" : "\(W.mac) keyboard: every key, F-row and modifiers", for: 1)
+            frames.flash(k == "iphone" ? "iPhone keyboard: swipe typing and autocorrect" : "\(W.mac) keyboard: every key, F-row, and modifiers", for: 1)
             // the one that was up goes away and the other comes up right now
             if fullScreen { barKeys = true } else if deckTab == "trackpad" { deckTab = "both" }
             typing = k == "iphone"
@@ -641,8 +641,8 @@ struct RemoteScreen: View {
     private var remoteHelp: String {
         "Cursor or Finger: with Cursor, sliding on the screen picture moves the pointer and a tap clicks where it is. With Finger, tap right where you want to click, and drag to drag. "
         + "The trackpad below always works like a trackpad: tap clicks, two-finger tap right-clicks, two fingers scroll, three (or four) fingers swipe for Mission Control and Spaces. "
-        + "\(W.mac) or iPhone keyboard: the \(W.mac) keyboard has every key, the F-row and modifiers (tap a modifier once for the next key, twice to lock). The iPhone keyboard has swipe typing and autocorrect. A hardware keyboard works with either. "
-        + "Shortcuts, Apps and Paste (your iPhone clipboard, pasted on the \(W.mac)) sit next to them."
+        + "\(W.mac) or iPhone keyboard: the \(W.mac) keyboard has every key, the F-row, and modifiers (tap a modifier once for the next key, twice to lock). The iPhone keyboard has swipe typing and autocorrect. A hardware keyboard works with either. "
+        + "Shortcuts, Apps, and Paste (your iPhone clipboard, pasted on the \(W.mac)) sit next to them."
     }
 
     /// Closed phone: two rows. Half folded or open: one.

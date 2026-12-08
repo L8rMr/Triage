@@ -10,9 +10,9 @@ public static class AiPrefs
 {
     public static readonly IReadOnlyList<PingKind> Kinds = new PingKind[]
     {
-        new("signin", "Getting in", "a password, passkey, 2FA or SMS code, \"approve on your other device\", single sign-on, a CAPTCHA or \"are you human\" check.", "a sign-in, 2FA code or CAPTCHA"),
-        new("money", "Money", "confirming a purchase, payment, renewal or subscription, or a card that has to be entered. They enter card details on screen themselves; never ask them to send you any.", "a payment or purchase to confirm"),
-        new("permission", "Permission", "a system or app prompt you can't or must not click yourself: an Allow or privacy prompt, a Windows UAC or admin prompt, an administrator password, a keychain prompt, a permission request from your own tool.", "an Allow, admin or permission prompt you can't click"),
+        new("signin", "Getting in", "a password, passkey, 2FA, or SMS code, \"approve on your other device\", single sign-on, a CAPTCHA or \"are you human\" check.", "a sign-in, 2FA code, or CAPTCHA"),
+        new("money", "Money", "confirming a purchase, payment, renewal, or subscription, or a card that has to be entered. They enter card details on screen themselves; never ask them to send you any.", "a payment or purchase to confirm"),
+        new("permission", "Permission", "a system or app prompt you can't or must not click yourself: an Allow or privacy prompt, a Windows UAC or admin prompt, an administrator password, a keychain prompt, a permission request from your own tool.", "an Allow, admin, or permission prompt you can't click"),
         new("decision", "A decision that's theirs", "anything irreversible or risky (deleting their data, sending a message or email as them, a force push, deploying to production, spending money), or a choice where guessing wrong would waste their time.", "a risky or irreversible decision that's mine"),
         new("hands", "Hands needed", "plug in a device, insert or touch a security key, unlock or approve something on another device.", "something physical (plug in a device, touch a security key)"),
         new("stuck", "Truly stuck", "you've tried the reasonable fixes and can't go on without information only they have.", "being truly stuck")

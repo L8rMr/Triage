@@ -16,9 +16,9 @@ struct PingKind: Identifiable {
 
 enum AIPrefs {
     static let kinds: [PingKind] = [
-        PingKind(id: "signin", title: "Getting in", long: "a password, passkey, 2FA or SMS code, \"approve on your other device\", single sign-on, a CAPTCHA or \"are you human\" check.", short: "a sign-in, 2FA code or CAPTCHA"),
-        PingKind(id: "money", title: "Money", long: "confirming a purchase, payment, renewal or subscription, or a card that has to be entered. They enter card details on screen themselves; never ask them to send you any.", short: "a payment or purchase to confirm"),
-        PingKind(id: "permission", title: "Permission", long: "a system or app prompt you can't or must not click yourself: an Allow or privacy prompt, a Windows UAC or admin prompt, an administrator password, a keychain prompt, a permission request from your own tool.", short: "an Allow, admin or permission prompt you can't click"),
+        PingKind(id: "signin", title: "Getting in", long: "a password, passkey, 2FA, or SMS code, \"approve on your other device\", single sign-on, a CAPTCHA or \"are you human\" check.", short: "a sign-in, 2FA code, or CAPTCHA"),
+        PingKind(id: "money", title: "Money", long: "confirming a purchase, payment, renewal, or subscription, or a card that has to be entered. They enter card details on screen themselves; never ask them to send you any.", short: "a payment or purchase to confirm"),
+        PingKind(id: "permission", title: "Permission", long: "a system or app prompt you can't or must not click yourself: an Allow or privacy prompt, a Windows UAC or admin prompt, an administrator password, a keychain prompt, a permission request from your own tool.", short: "an Allow, admin, or permission prompt you can't click"),
         PingKind(id: "decision", title: "A decision that's theirs", long: "anything irreversible or risky (deleting their data, sending a message or email as them, a force push, deploying to production, spending money), or a choice where guessing wrong would waste their time.", short: "a risky or irreversible decision that's mine"),
         PingKind(id: "hands", title: "Hands needed", long: "plug in a device, insert or touch a security key, unlock or approve something on another device.", short: "something physical (plug in a device, touch a security key)"),
         PingKind(id: "stuck", title: "Truly stuck", long: "you've tried the reasonable fixes and can't go on without information only they have.", short: "being truly stuck"),

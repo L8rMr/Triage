@@ -57,7 +57,7 @@ keeps the signature `@Composable fun XScreen(nav: NavHostController)`. Go somewh
 switch tabs with `nav.tab(Routes.FILES)`. Need sub-routes (a folder path, a tool)? Add them in `ui/nav/Nav.kt` as one
 additive `composable("files/{path}")` line and say so in your PR.
 
-## Away from home, push and the relay (iCloud's jobs, without iCloud)
+## Away from home, push, and the relay (iCloud's jobs, without iCloud)
 
 - `core.transport`: `Doors` picks the transport by scheme: `quic://` → `QuicTransports` (kwik, ALPN `triage`, one
   bidirectional stream, `LengthFramer` frames), else the WebSocket. `OpenOptions(network, localPort)` sends an attempt
@@ -73,7 +73,7 @@ additive `composable("files/{path}")` line and say so in your PR.
   (sealed, kind `alert`) and keep them for the next `pushRegister`. `TriageMessagingService` opens them and calls
   `AlertCenter.receive`. No Firebase settings: push stays off, alerts still come over the link and `CheckWorker`.
 
-## Alerts, settings and widgets (feature/alerts, feature/settings, feature/widgets)
+## Alerts, settings, and widgets (feature/alerts, feature/settings, feature/widgets)
 
 - `FeatureBoot` (a manifest content provider) starts `AlertCenter` and `WidgetFeed` in every process, right after
   `TriageApp.onCreate`. `AlertsHook(nav)` sits in `MainShell` (permission prompt, tapped alert → that computer's screen).

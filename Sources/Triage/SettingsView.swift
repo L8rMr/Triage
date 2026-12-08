@@ -142,7 +142,7 @@ private struct AppearancePage: View {
     private let accents: [String] = ["", "0A84FF", "BF5AF2", "FF375F", "FF9F0A", "30D158", "64D2FF"]
 
     var body: some View {
-        PageHeader(title: "Appearance", subtitle: "Each theme changes colors, type, cards, buttons and the window frame. Your files and settings stay the same.")
+        PageHeader(title: "Appearance", subtitle: "Each theme changes colors, type, cards, buttons, and the window frame. Your files and settings stay the same.")
         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 5), spacing: 12) {
             ForEach(AppTheme.all) { t in
                 Button { store.themeID = t.id; store.accentHex = "" } label: { ThemeTile(theme: t, selected: store.themeID == t.id) }
@@ -416,7 +416,7 @@ private struct ReadyForAwayGroup: View {
     var body: some View {
         Group_(title: "Ready for away?") {
             Row(title: check.ready ? "Works away from home ✓" : "Only works on home Wi-Fi for now",
-                hint: check.ready ? "Your iPhone can reach, see and control this Mac from anywhere." : "Fix the red ones before you leave. They can't be fixed from your phone.") { EmptyView() }
+                hint: check.ready ? "Your iPhone can reach, see, and control this Mac from anywhere." : "Fix the red ones before you leave. They can't be fixed from your phone.") { EmptyView() }
             tick("Reachable from outside", ok: check.reachable, why: check.reachWhy) {
                 if remote.mode == .off {
                     Button("Turn on") { remote.mode = .view; refresh() }
@@ -668,7 +668,7 @@ private struct AdvancedPage: View {
             }
         }
         Group_(title: "Reset") {
-            Row(title: "Reset all settings", hint: "Theme, menu bar and panel choices. Files, servers and your signature stay.") {
+            Row(title: "Reset all settings", hint: "Theme, menu bar, and panel choices. Files, servers, and your signature stay.") {
                 Button("Reset…") { confirmReset = true }
             }
         }

@@ -4,7 +4,7 @@ This lives on the main code branch (Tools/site/LAUNCH.md) and not on the `site` 
 the public. Everything below refers to files on the `site` branch.
 
 Everything the site links to lives in one file, `config.js`. `LAUNCHED = false` keeps the homepage's download buttons on
-"Available December 15"; flip it to `true` on launch day. `/get/` (the link in the apps' QR codes, the beta email and the
+"Available December 15"; flip it to `true` on launch day. `/get/` (the link in the apps' QR codes, the beta email, and the
 "Get Triage for your computer" share sheets) always links, so testers can install today. An empty value means "not live
 yet": that platform says "Link coming soon".
 
@@ -40,7 +40,7 @@ yet": that platform says "Link coming soon".
 | `APP_STORE_URL` | The App Store page once it's out of TestFlight (wins over TestFlight) |
 | `ANDROID_APK_URL` | Set: the `android-beta` release's APK |
 | `PADDLE_CLIENT_TOKEN` | Paddle › Developer tools › Authentication › client-side token (`live_…`; `test_…` uses the sandbox). With it, `/buy/` opens Paddle's overlay checkout for `?plan=pro\|family\|lifetime` (plus an allow-listed `discount_code`), and `/renew/` takes the key from the apps' link (or a paste) for the $19 renewal. Without it, both pages wait |
-| `PADDLE_PRICES` | Set: the Pro, Family, Founder's Lifetime and renewal price ids (the Worker uses the same ids) |
+| `PADDLE_PRICES` | Set: the Pro, Family, Founder's Lifetime, and renewal price ids (the Worker uses the same ids) |
 | `TURNSTILE_SITE_KEY` | Cloudflare Turnstile site key for the beta and waitlist forms |
 | `FOUNDER_PHOTO` | `img/alen.jpg` once that square photo is in the repo (the STAFF badge shows initials until then) |
 | `WAITLIST_URL` | Set: `https://triage.fyi/api/waitlist` (the license Worker keeps the list) |
@@ -62,7 +62,7 @@ for search. `robots.txt` already keeps out `/buy/`, `/renew/` and `/activate`. `
 
 ## 2b. After every change to the site
 
-- Run `node .github/stamp.mjs` on the `site` branch whenever config.js, site.js, key.js, checkout.js or the CSS
+- Run `node .github/stamp.mjs` on the `site` branch whenever config.js, site.js, key.js, checkout.js, or the CSS
   changes. It stamps every page with `?v=<hash>`, so returning visitors get the new file at once. CI ("Site checks")
   fails if you forget.
 - Purge Cloudflare's cache (Caching › Purge Everything) after a launch-day flip, to be safe.
@@ -72,7 +72,7 @@ for search. `robots.txt` already keeps out `/buy/`, `/renew/` and `/activate`. `
 - Download buttons go to the right files; the "Available December 15" notes are gone.
 - `/buy/` opens Paddle's checkout on Pro; `/buy/?plan=family` on Family; `/beta/thanks/`'s button on Founder's Lifetime with BETA40 applied.
 - `/renew/` from an app's Renew button shows the key filled in; a test renewal's email carries the same license with a later date.
-- One-tap unlock: in a test purchase's email, tap **Unlock Triage** on a Mac, a PC and the iPhone (TestFlight build with Associated Domains). Each should say "Pro unlocked". `https://triage.fyi/.well-known/apple-app-site-association` must load as JSON.
+- One-tap unlock: in a test purchase's email, tap **Unlock Triage** on a Mac, a PC, and the iPhone (TestFlight build with Associated Domains). Each should say "Pro unlocked". `https://triage.fyi/.well-known/apple-app-site-association` must load as JSON.
 - Domain: `https://triage.fyi` loads over HTTPS (GitHub Pages → Settings → Pages: custom domain `triage.fyi`, Enforce HTTPS), and `https://triage.alenlvovich.com/activate#…` lands on the same path at triage.fyi with the key intact.
 - The sign-up says "check your inbox"; the confirm email's button says "You're on the list".
 - Founder's Lifetime: set `FOUNDERS_URL` in config.js to the Worker's `/founders` endpoint so the pricing card shows the real count. When it reads 0, the button greys out by itself; close the Paddle product too. Afterwards, remove the `.founding` card and the FAQ sentence.

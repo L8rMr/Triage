@@ -409,7 +409,7 @@ struct DiskHealthView: View {
         HStack(alignment: .top, spacing: 12) {
             Image(systemName: "sensor.tag.radiowaves.forward").font(.ui(size: 22)).foregroundStyle(Theme.accent)
             VStack(alignment: .leading, spacing: 6) {
-                Text("Want wear, hours and temperature?").font(.ui(size: 13, weight: .semibold))
+                Text("Want wear, hours, and temperature?").font(.ui(size: 13, weight: .semibold))
                 Text("macOS only reports pass or fail. The free smartmontools package reads the drive's full health log (it's what most disk tools use).")
                     .font(.ui(size: 12)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 HStack {

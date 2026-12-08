@@ -37,7 +37,7 @@ assert.equal(dpro.updatesUntil, "2027-12-05");
 let r = await buy({ plan: "renew", key: pro, renew_of: dpro.id });
 assert.equal(r.status, 200, await r.clone().text());
 const k1 = lastKey(), d1 = await verify(pub, k1);
-assert.deepEqual({ ...d1, updatesUntil: undefined }, { ...dpro, updatesUntil: undefined }, "same id, plan, seats and issue date");
+assert.deepEqual({ ...d1, updatesUntil: undefined }, { ...dpro, updatesUntil: undefined }, "same id, plan, seats, and issue date");
 assert.equal(d1.updatesUntil, "2028-12-04");
 assert.match(sent.at(-1).text, /Thanks for renewing Triage/);
 assert.deepEqual(sent.at(-1).to, ["Buyer@Example.com"]);

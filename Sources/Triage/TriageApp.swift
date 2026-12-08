@@ -291,7 +291,7 @@ struct Sidebar: View {
             .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .help("Your Mac's heartbeat, from processor, memory, heat, disk and battery. Click for the full monitor.")
+            .help("Your Mac's heartbeat, from processor, memory, heat, disk, and battery. Click for the full monitor.")
             .padding(.horizontal, 16)
             .padding(.top, 34)
             .padding(.bottom, 6)
@@ -440,7 +440,7 @@ struct AddFolderPopover: View {
             .buttonStyle(.plain)
             Text("CLOUD DRIVES & DISKS").font(.ui(size: 10, weight: .semibold)).kerning(0.6).foregroundStyle(.secondary)
             if suggestions.isEmpty {
-                Text("None found. Google Drive, Dropbox, OneDrive, Box and iDrive appear here once their Mac apps are installed and syncing.")
+                Text("None found. Google Drive, Dropbox, OneDrive, Box, and iDrive appear here once their Mac apps are installed and syncing.")
                     .font(.ui(size: 11)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             } else {
                 ForEach(suggestions, id: \.self) { u in

@@ -588,11 +588,11 @@ fun RemoteDesktop(exit: () -> Unit) {
 
     @Composable
     fun KeyboardSwitch(titles: Boolean) = Segments("Keyboard", listOf(
-        SegOption("mac", Icons.Filled.Keyboard, mac, spoken = "$mac keyboard", hint = "Every key, with the F-row and modifiers"),
+        SegOption("mac", Icons.Filled.Keyboard, mac, spoken = "$mac keyboard", hint = "Every key, with the F-row, and modifiers"),
         SegOption("iphone", Icons.Filled.TextFields, "Phone", spoken = "Phone keyboard", hint = "Swipe typing and autocorrect"),
     ), keyboard, titles) { k ->
         keyboard = k
-        RemoteFrames.flash(if (k == "iphone") "Phone keyboard: swipe typing and autocorrect" else "$mac keyboard: every key, F-row and modifiers", 1.0)
+        RemoteFrames.flash(if (k == "iphone") "Phone keyboard: swipe typing and autocorrect" else "$mac keyboard: every key, F-row, and modifiers", 1.0)
         // the one that was up goes away and the other comes up right now
         if (fullScreen) barKeys = true else if (deckTab == "trackpad") deckTab = "both"
         typing = k == "iphone"
@@ -603,8 +603,8 @@ fun RemoteDesktop(exit: () -> Unit) {
 
     val remoteHelp = "Cursor or Finger: with Cursor, sliding on the screen picture moves the pointer and a tap clicks where it is. With Finger, tap right where you want to click, and drag to drag. " +
         "The trackpad below always works like a trackpad: tap clicks, two-finger tap right-clicks, two fingers scroll, three (or four) fingers swipe for Mission Control and Spaces. " +
-        "$mac or phone keyboard: the $mac keyboard has every key, the F-row and modifiers (tap a modifier once for the next key, twice to lock). The phone keyboard has swipe typing and autocorrect. A hardware keyboard works with either. " +
-        "Shortcuts, Apps and Paste (your phone's clipboard, pasted on the $mac) sit next to them."
+        "$mac or phone keyboard: the $mac keyboard has every key, the F-row, and modifiers (tap a modifier once for the next key, twice to lock). The phone keyboard has swipe typing and autocorrect. A hardware keyboard works with either. " +
+        "Shortcuts, Apps, and Paste (your phone's clipboard, pasted on the $mac) sit next to them."
 
     @Composable
     fun Tools() = Row(verticalAlignment = Alignment.CenterVertically) {

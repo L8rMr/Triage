@@ -203,7 +203,7 @@ public sealed class TriageApplication : Application
             Store.Set(Triage.Remote.AiConnect.AskedKey, true);
             var names = Triage.Remote.AiConnect.List(Triage.Remote.AiConnect.Connectable().Select(t => t.Name).ToList());
             var r = MessageBox.Show(
-                $"Triage found {names} on this PC. When an agent gets stuck at a sign-in, a payment or an Allow button, it can buzz your iPhone, and tapping the alert opens this PC's screen.\n\n" +
+                $"Triage found {names} on this PC. When an agent gets stuck at a sign-in, a payment, or an Allow button, it can buzz your iPhone, and tapping the alert opens this PC's screen.\n\n" +
                 "Triage adds a short, marked note to each tool's own instructions. You can take it back out any time in Settings › iPhone.",
                 "Let your AI reach your iPhone?", MessageBoxButton.YesNo, MessageBoxImage.Question);
             if (r == MessageBoxResult.Yes) Triage.Remote.AiConnect.ConnectAll();

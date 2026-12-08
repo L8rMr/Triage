@@ -87,7 +87,7 @@
             android:noHistory="true"
             android:taskAffinity=""
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
-        <!-- Starts alerts, the widget feed and the background check in every process (after TriageApp.onCreate) -->
+        <!-- Starts alerts, the widget feed, and the background check in every process (after TriageApp.onCreate) -->
         <provider
             android:name=".feature.alerts.FeatureBoot"
             android:authorities="${applicationId}.featureboot"

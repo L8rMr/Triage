@@ -318,7 +318,7 @@ struct ProSection: View {
             Button("Restore Purchases") { Task { await pro.restore() } }
             if let n = pro.note { Text(n).font(.footnote).foregroundStyle(.secondary) }
         } header: { Text("Triage Pro") } footer: {
-            Text("Pro adds the remote screen, file actions, AI alerts and a second computer. One purchase covers you on up to 3 computers, any mix of Mac and PC, and every phone. A computer with Triage Pro makes this phone Pro too.")
+            Text("Pro adds the remote screen, file actions, AI alerts, and a second computer. One purchase covers you on up to 3 computers, any mix of Mac and PC, and every phone. A computer with Triage Pro makes this phone Pro too.")
         }
     }
 }

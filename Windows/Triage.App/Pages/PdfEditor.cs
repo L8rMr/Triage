@@ -285,7 +285,7 @@ public sealed class PdfEditorPage : PageBase
         var tools = Ui.H(2,
             ToolBtn("select", "text.cursor", "Select and move (Esc)"),
             ToolBtn("text", "character.cursor.ibeam", "Add text: click where it goes"),
-            ToolBtn("replace", "pencil", "Edit text: click any line to change it in its own font, size and color. Or drag to cover an area and type over it"),
+            ToolBtn("replace", "pencil", "Edit text: click any line to change it in its own font, size, and color. Or drag to cover an area and type over it"),
             ToolBtn("highlight", "highlighter", "Highlight: drag across"),
             ToolBtn("redact", "eye.slash", "Redact: drag across. The text underneath is really removed when you save"),
             ToolBtn("ink", "signature", "Draw"),
@@ -817,7 +817,7 @@ public static class SignaturePad
             Ui.Btn("Use this", () => { if (ink.Strokes.Count == 0) return; result = Png(); try { File.WriteAllBytes(saved, result); } catch { } w.Close(); }, primary: true),
             Ui.Btn("Clear", () => ink.Strokes.Clear()),
             Ui.Btn("Cancel", w.Close));
-        var v = Ui.V(12, Ui.T("Sign with your mouse, pen or finger.", 13, color: Look.Secondary), new Border { Child = ink, BorderBrush = Look.Stroke, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(8) }, buttons);
+        var v = Ui.V(12, Ui.T("Sign with your mouse, pen, or finger.", 13, color: Look.Secondary), new Border { Child = ink, BorderBrush = Look.Stroke, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(8) }, buttons);
         if (File.Exists(saved))
             buttons.Children.Insert(0, Ui.Btn("Use my saved one", () => { result = File.ReadAllBytes(saved); w.Close(); }, primary: true));
         w.Content = new Border { Padding = new Thickness(18), Child = v };

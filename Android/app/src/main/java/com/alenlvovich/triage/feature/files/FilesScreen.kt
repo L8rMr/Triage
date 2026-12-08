@@ -127,7 +127,7 @@ fun FilesScreen(nav: NavHostController) {
             item {
                 Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     SectionLabel("Ask your ${w.mac}", Modifier.weight(1f))
-                    HelpTip("Browse your ${w.mac}'s folders. Ask in plain words (“big files in Downloads”). Tap a file to open it; long-press for Share, Open on ${w.mac}, Move, Rename, Info and more.")
+                    HelpTip("Browse your ${w.mac}'s folders. Ask in plain words (“big files in Downloads”). Tap a file to open it; long-press for Share, Open on ${w.mac}, Move, Rename, Info, and more.")
                 }
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     for (s in listOf("largest videos", "big files in Downloads", "screenshots this week", "pdfs from last month", "dmg installers")) {

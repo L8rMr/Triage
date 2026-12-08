@@ -218,7 +218,7 @@ const thanks = (keys) => keys.some(k => k.renewal) ? "Thanks for renewing Triage
 function updatesLine(keys) {
   const d0 = describe(parse(keys[0].key));
   return d0.plan === "lifetime"
-    ? "Every update is yours, forever: new versions, future major versions and the Android app when it comes. Thank you for being one of the first."
+    ? "Every update is yours, forever: new versions, future major versions, and the Android app when it comes. Thank you for being one of the first."
     : `Updates are included until ${d0.updatesUntil}. After that, Triage keeps working as it is (or renew updates for $19 a year).`;
 }
 

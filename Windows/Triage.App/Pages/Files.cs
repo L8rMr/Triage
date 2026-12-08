@@ -832,7 +832,7 @@ public static class Advisor
         if (p.Contains("\\node_modules") || p.EndsWith("\\.gradle") || p.Contains("\\.nuget\\packages") || p.EndsWith("\\obj") || p.EndsWith("\\bin\\debug"))
             return ("Probably safe", "cpu", new[] { "Build output or downloaded packages. Your projects can download or rebuild it." });
         if (p.StartsWith(local) || p.StartsWith(roaming))
-            return ("Check first", "net", new[] { "App data: settings, saved logins, game saves or mail can live here.", "Only delete it if the app it belongs to is gone." });
+            return ("Check first", "net", new[] { "App data: settings, saved logins, game saves, or mail can live here.", "Only delete it if the app it belongs to is gone." });
         if (ext is ".exe" or ".msi" or ".msix" && p.StartsWith(Places.Downloads.ToLowerInvariant()))
             return ("Safe to delete", "good", new[] { "An installer in Downloads. Once the program is installed you don't need it." });
         if (p.StartsWith(Places.Home.ToLowerInvariant()))
