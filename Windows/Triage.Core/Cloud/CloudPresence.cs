@@ -116,9 +116,19 @@ public sealed class CloudPresence
         try { await CloudKitWeb.Shared.Delete(new[] { "mac-" + RemoteServer.MacID }); Store.Set("cloud.published", false); } catch { }
     }
 
+    string lastLan = "";
+
     async Task RefreshAddress()
     {
         if (!RemoteServer.Shared.Exposed) return;
+        // our address on this network changed: tell the phones right away, before another computer gets the old one
+        var lan = string.Join(",", Bonjour.LanAddresses().Select(x => x.ToString()));
+        if (lan != lastLan)
+        {
+            var first = lastLan.Length == 0;
+            lastLan = lan;
+            if (!first) { await Publish(); return; }
+        }
         if (PortMap.Udp.Mapped != null) return;
         if (await Stun.Query(Ports.Quic) is var (h, p))
         {

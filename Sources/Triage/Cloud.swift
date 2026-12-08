@@ -136,8 +136,18 @@ final class CloudPresence: ObservableObject {
 
     // MARK: Publishing this Mac
 
+    private var lastLan: [String] = []
+
     private func refreshAddress() async {
         guard RemoteServer.shared.exposed else { return }
+        // our address on this network changed (the router handed out a new one): tell the phones right away,
+        // before another computer gets the old one and answers in our place
+        let lan = NetAddrs.lan()
+        if lan != lastLan {
+            let first = lastLan.isEmpty
+            lastLan = lan
+            if !first { await publish(); return }
+        }
         if PortMap.udp.mapped != nil { return }       // the router forwards our port: that address doesn't drift
         guard let a = await Stun.query(localPort: CloudIDs.quicPort) else { return }
         let s = "\(a.host):\(a.port)"

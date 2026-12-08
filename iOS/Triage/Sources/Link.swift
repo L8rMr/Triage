@@ -305,6 +305,8 @@ final class MacLink: ObservableObject {
 
     /// The computer this connection set out for. Whatever answers must be that one (see the hello check).
     private var wanted: String?
+    /// Addresses where another computer answered this round: not tried again until the next start.
+    private var wrongHosts: Set<String> = []
 
     private static func name(of r: Route) -> String? {
         switch r {
@@ -330,6 +332,7 @@ final class MacLink: ObservableObject {
             self.wantConnected = true
             self.cloudMac = cloud
             self.wanted = cloud?.name ?? routes.lazy.compactMap(Self.name(of:)).first
+            self.wrongHosts = []
             self.plan = routes
             self.attempt = 0
             self.next()
@@ -345,6 +348,7 @@ final class MacLink: ObservableObject {
             return
         }
         var r = plan.removeFirst()
+        if case .address(let h, _) = r, wrongHosts.contains(where: { h.hasPrefix($0 + ":") || h == $0 }) { next(); return }
         aroundVPN = false
         if case .aroundVPN(let inner) = r { r = inner; aroundVPN = true }
         label = r.label
@@ -698,8 +702,13 @@ final class MacLink: ObservableObject {
             // (only when it's another computer this phone knows, so a renamed Mac or a "(2)" from Bonjour still gets in)
             let squash = { (x: String) in x.lowercased().replacingOccurrences(of: #"\s*\(\d+\)$"#, with: "", options: .regularExpression).filter { $0.isLetter || $0.isNumber } }
             if let w = wanted, squash(w) != squash(name), Computers.os(of: name) != nil {
-                note("Asked for \(w) over \(label), but \(name) answered at \(target.map { "\($0.endpoint)" } ?? "that address")")
-                fail("Reached \(name) instead of \(w), so Triage stopped. \(w) may be asleep, or its address changed. Open Triage on \(w) and try again.")
+                // that address belongs to another computer now (routers hand addresses out again): forget it for
+                // this computer, hang up on the wrong one, and carry on with the other ways in
+                let host = target.flatMap { t -> String? in if case .hostPort(let h, _) = t.endpoint { return "\(h)" }; return nil }
+                note("\(name) answered at \(host ?? "an old address") instead of \(w); skipping that address")
+                if let host { wrongHosts.insert(host); Cards.dropLan(host, from: w) }
+                teardown()
+                next()
                 return
             }
             DispatchQueue.main.async { self.macName = name; self.platform = os }
