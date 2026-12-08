@@ -143,7 +143,7 @@ public sealed class CloudPresence
         var a = PortMap.Udp.Mapped ?? (await Stun.Query(Ports.Quic) is var (h, p) ? (h, p) : null);
         if (a is var (ah, ap)) PublicAddress = $"{ah}:{ap}";
         var server = RemoteServer.Shared;
-        var mode = RemoteServer.Raw(server.Mode) + (PortMap.Tcp.Mapped is var (_, tp) ? $";tcp={tp};tls" : "") + ";os=windows";
+        var mode = RemoteServer.Raw(server.Mode) + (PortMap.Tcp.Mapped is var (_, tp) ? $";tcp={tp};tls" : "") + ";os=windows" + (VpnCheck.On() ? ";vpn" : "");
         var fields = new JsonObject
         {
             ["name"] = F(RemoteServer.ComputerName),
@@ -353,4 +353,28 @@ public static partial class BuildToken
     public static string Value => Get();
     static partial void Fill(ref string v);
     static string Get() { var v = ""; Fill(ref v); return v; }
+}
+
+
+/// A VPN is carrying this PC's traffic (a work VPN, for example). Reported to the phone so it can say why it can't connect.
+public static class VpnCheck
+{
+    static readonly string[] Words = { "vpn", "anyconnect", "globalprotect", "pangp", "wireguard", "fortinet", "forticlient", "zscaler",
+                                       "juniper", "pulse secure", "openvpn", "tap-windows", "wintun", "nordlynx", "tunnel" };
+    public static bool On()
+    {
+        try
+        {
+            foreach (var ni in System.Net.NetworkInformation.NetworkInterface.GetAllNetworkInterfaces())
+            {
+                if (ni.OperationalStatus != System.Net.NetworkInformation.OperationalStatus.Up) continue;
+                var d = (ni.Description + " " + ni.Name).ToLowerInvariant();
+                var vpnish = ni.NetworkInterfaceType == System.Net.NetworkInformation.NetworkInterfaceType.Ppp || Words.Any(d.Contains);
+                if (!vpnish || d.Contains("tailscale") || d.Contains("hyper-v") || d.Contains("wsl")) continue;
+                if (ni.GetIPProperties().UnicastAddresses.Any(a => a.Address.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork)) return true;
+            }
+        }
+        catch { }
+        return false;
+    }
 }

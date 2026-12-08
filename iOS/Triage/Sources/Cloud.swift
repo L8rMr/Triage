@@ -35,6 +35,8 @@ struct CloudMac: Identifiable, Equatable {
     var os: String { mode.split(separator: ";").first { $0.hasPrefix("os=") }.map { String($0.dropFirst(3)) } ?? "mac" }
     /// The router door wants TLS around the WebSocket.
     var tls: Bool { mode.split(separator: ";").contains("tls") }
+    /// The computer said a VPN (a work VPN, say) carries its traffic.
+    var vpn: Bool { mode.split(separator: ";").contains("vpn") }
 }
 
 final class CloudDirectory: ObservableObject {
