@@ -16,7 +16,11 @@ public sealed class Bonjour
     Dictionary<string, string> txt = new();
     IntPtr nativeRequest = IntPtr.Zero, nativeInstance = IntPtr.Zero;
     Responder? responder;
-    RegisterComplete? keepAlive;
+    // One callback for the life of the app: Windows may call it after a register or deregister has "finished" on our
+    // side, so it must never be collected.
+    static readonly RegisterComplete Done = (status, ctx, inst) => { };
+    static readonly IntPtr DonePtr = Marshal.GetFunctionPointerForDelegate(Done);
+    string? advertisedIp;
 
     public static List<IPAddress> LanAddresses()
     {
@@ -53,11 +57,14 @@ public sealed class Bonjour
     {
         if (nativeRequest != IntPtr.Zero)
         {
+            // Deregistering finishes later, on Windows' own thread, and still reads the request and its instance.
+            // Freeing them here corrupted the heap and closed Triage (0xc0000374), so they are left to Windows: a few
+            // hundred bytes each time the network changes.
             try { DnsServiceDeRegister(nativeRequest, IntPtr.Zero); } catch { }
-            Marshal.FreeHGlobal(nativeRequest);
             nativeRequest = IntPtr.Zero;
+            nativeInstance = IntPtr.Zero;
         }
-        if (nativeInstance != IntPtr.Zero) { try { DnsServiceFreeInstance(nativeInstance); } catch { } nativeInstance = IntPtr.Zero; }
+        else if (nativeInstance != IntPtr.Zero) { try { DnsServiceFreeInstance(nativeInstance); } catch { } nativeInstance = IntPtr.Zero; }
         responder?.Stop();
         responder = null;
     }
@@ -65,6 +72,8 @@ public sealed class Bonjour
     /// Network changed (new Wi-Fi, new address): say it again.
     public void Refresh()
     {
+        // same address as already advertised: nothing to say again
+        if (nativeRequest != IntPtr.Zero && LanAddresses().FirstOrDefault()?.ToString() == advertisedIp) return;
         if (name != null && type != null) Advertise(name, type, port, txt);
     }
 
@@ -76,6 +85,7 @@ public sealed class Bonjour
         {
             var host = Platform.ComputerName.Replace(" ", "-") + ".local";
             var ip = LanAddresses().FirstOrDefault();
+            advertisedIp = ip?.ToString();
             var keys = txt.Keys.ToArray();
             var vals = txt.Values.ToArray();
             IntPtr ip4 = IntPtr.Zero;
@@ -87,11 +97,10 @@ public sealed class Bonjour
             nativeInstance = DnsServiceConstructInstance($"{name}.{type}.local", host, ip4, IntPtr.Zero, (ushort)port, 0, 0, (uint)keys.Length, keys, vals);
             if (ip4 != IntPtr.Zero) Marshal.FreeHGlobal(ip4);
             if (nativeInstance == IntPtr.Zero) return false;
-            keepAlive = (status, ctx, inst) => { };
             var req = new DNS_SERVICE_REGISTER_REQUEST
             {
                 Version = 1, InterfaceIndex = 0, pServiceInstance = nativeInstance,
-                pRegisterCompletionCallback = Marshal.GetFunctionPointerForDelegate(keepAlive), pQueryContext = IntPtr.Zero,
+                pRegisterCompletionCallback = DonePtr, pQueryContext = IntPtr.Zero,
                 hCredentials = IntPtr.Zero, unicastEnabled = false,
             };
             nativeRequest = Marshal.AllocHGlobal(Marshal.SizeOf<DNS_SERVICE_REGISTER_REQUEST>());
