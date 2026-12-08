@@ -435,7 +435,7 @@ public sealed class ProcessSampler
         // The Linux virtual machine behind WSL and Docker Desktop. Windows hides its path, so it used to vanish into
         // "Windows", yet it often holds more memory than any app.
         var low = name.ToLowerInvariant();
-        if (low.StartsWith("vmmem")) return (VmId, "WSL and Docker (Linux virtual machine)", null);
+        if (low.StartsWith("vmmem")) return (Monitor.VmId, "WSL and Docker (Linux virtual machine)", null);
         // Windows itself: the kernel, services in session 0, and anything living in C:\Windows
         if (path.Length == 0 || session == 0 || path.StartsWith(WinDir, StringComparison.OrdinalIgnoreCase))
         {
