@@ -219,7 +219,7 @@
     const mb = 34 * u; ctx.fillStyle = 'rgba(28,30,36,.72)'; ctx.fillRect(x, y, w, mb);
     let mx = x + 22 * u; ['Triage', 'File', 'Edit', 'View', 'Go', 'Window', 'Help'].forEach((m, i) => { mx += k.tx(m, mx, y + 23 * u, 17 * u, '#f0f2f4', { w: i ? 500 : 700 }) + 22 * u; });
     let rx = x + w - 20 * u; const right = ['Thu Dec 3  9:41 AM']; rx -= k.tx(right[0], rx, y + 23 * u, 17 * u, '#f0f2f4', { a: 'right' }) + 22 * u;
-    // battery, Wi-Fi and Triage's own heartbeat in the menu bar
+    // battery, Wi-Fi, and Triage's own heartbeat in the menu bar
     k.rr(rx - 30 * u, y + 11 * u, 26 * u, 13 * u, 3 * u, null, '#f0f2f4', 1.5 * u); k.rr(rx - 28 * u, y + 13 * u, 18 * u, 9 * u, 2 * u, '#f0f2f4'); rx -= 50 * u;
     ctx.strokeStyle = '#f0f2f4'; ctx.lineWidth = 2 * u; for (let a = 0; a < 3; a++) { ctx.beginPath(); ctx.arc(rx, y + 25 * u, (5 + a * 5) * u, -Math.PI * .75, -Math.PI * .25); ctx.stroke(); } rx -= 34 * u;
     k.tx('♥ 72', rx, y + 23 * u, 16 * u, G, { f: MONO, a: 'right' });
@@ -291,7 +291,7 @@
       });
       const sp = typed.endsWith(' ') && fresh; k.rr(W / 2 - 360, ky + 24 + 3 * 82, 720, 64, 12, sp ? G : '#4a5056'); k.tx('space', W / 2, ky + 24 + 3 * 82 + 42, 26, sp ? '#06163a' : INK, { a: 'center' });
     }
-    // touches: tap a row, pinch out and back
+    // touches: tap a row, pinch out, and back
     const tapA = seg(t, .5, .8) * (1 - seg(t, 1.6, 1.8)), tm = ease(seg(t, .5, 1.1));
     const tx0 = 520 + 990 * .32, ty0 = dy + 70 + 990 * 779 / 1320 * .38;
     k.finger(lerp(W * .7, tx0, tm), lerp(H * .9, ty0, tm), tapA, t > 1.1 && t < 1.3 ? 1 : 0);

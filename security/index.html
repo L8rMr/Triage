@@ -5,17 +5,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>How Triage connects: pairing, encryption, remote access</title>
-<meta name="description" content="How the Triage iPhone app pairs with your Mac or PC, encrypts end to end and reaches it away from home. No account, nothing of yours on a Triage server.">
+<meta name="description" content="How the Triage iPhone app pairs with your Mac or PC, encrypts end to end, and reaches it away from home. No account, nothing of yours on a Triage server.">
 <link rel="canonical" href="https://triage.fyi/security/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Triage">
 <meta property="og:title" content="How Triage connects to your computer">
-<meta property="og:description" content="How the Triage iPhone app pairs with your Mac or PC, encrypts end to end and reaches it away from home. No account, nothing of yours on a Triage server.">
+<meta property="og:description" content="How the Triage iPhone app pairs with your Mac or PC, encrypts end to end, and reaches it away from home. No account, nothing of yours on a Triage server.">
 <meta property="og:url" content="https://triage.fyi/security/">
 <meta property="og:image" content="https://triage.fyi/img/og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Triage: see what's slowing your computer and fix it from your phone. Activity monitor, file manager and 18 tools for Mac and Windows.">
+<meta property="og:image:alt" content="Triage: see what's slowing your computer and fix it from your phone. Activity monitor, file manager, and 18 tools for Mac and Windows.">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="../favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="../favicon-32.png">
@@ -37,7 +37,7 @@
     <div class="kick">SECURITY</div>
     <h1>How Triage connects.</h1>
     <p class="lede">No account, and nothing of yours goes through a Triage server. A tiny introducer only helps your phone find your computer; after that they talk directly, encrypted end to end. Here is every step, in plain words, with links to the code that does it.</p>
-    <p class="meta">Applies to Triage for Mac, Windows and iPhone · Last checked against the code December 2026</p>
+    <p class="meta">Applies to Triage for Mac, Windows, and iPhone · Last checked against the code December 2026</p>
 
     <h2 class="ul">The short version</h2>
     <ul>
@@ -45,7 +45,7 @@
       <li>A phone pairs only after someone at the computer clicks <b>Allow</b>, then scans a QR code or types a 6-digit code.</li>
       <li>Every connection gets its own key. Wrong codes lock pairing.</li>
       <li><b>Reach from anywhere</b> is a separate switch, off on new installs. Until you turn it on, the computer only answers your home network.</li>
-      <li>Screens, files and keystrokes go to your paired phone and nowhere else.</li>
+      <li>Screens, files, and keystrokes go to your paired phone and nowhere else.</li>
     </ul>
 
     <h2 class="ul">Step by step</h2>
@@ -63,7 +63,7 @@
         <ul>
           <li>asks your router to forward ports 52385 (QUIC) and 52386 (TCP with TLS, for networks that mangle UDP), using UPnP or NAT-PMP;</li>
           <li>asks public STUN servers (Google and Cloudflare) for your internet address;</li>
-          <li>keeps one small connection open to Triage's introducer, a Cloudflare Worker, under a random token only your paired phones know. When no direct way in works, your phone asks it to knock: the computer opens its router toward the phone and says where to find it. Only those internet addresses pass through it, never screens, files, keys or keystrokes, and nothing is stored;</li>
+          <li>keeps one small connection open to Triage's introducer, a Cloudflare Worker, under a random token only your paired phones know. When no direct way in works, your phone asks it to knock: the computer opens its router toward the phone and says where to find it. Only those internet addresses pass through it, never screens, files, keys, or keystrokes, and nothing is stored;</li>
           <li>keeps a small record in <i>your</i> private iCloud: the computer's name, its addresses and ports, and a secret that proves the phone is on the same iCloud account. On Windows, you sign in to iCloud in Settings › iPhone for this.</li>
         </ul>
         <p>Turn it off, or turn phone access off, and the router doors close and the record stops being updated. Before you leave the house, Settings › iPhone › <i>Ready for away?</i> checks three things: reachable from outside, Screen Recording, Accessibility.</p></li>
@@ -103,8 +103,8 @@
     <h2 class="ul">Read the code</h2>
     <p>Don't take our word for it. The source is public:</p>
     <ul>
-      <li><a href="https://github.com/L8rMr/Triage/blob/main/Sources/Triage/RemoteServer.swift">RemoteServer.swift</a>: pairing, lockouts, encryption, View only and Full control (Mac)</li>
-      <li><a href="https://github.com/L8rMr/Triage/blob/main/Sources/Triage/Cloud.swift">Cloud.swift</a>: the iCloud record, STUN and the router doors (Mac)</li>
+      <li><a href="https://github.com/L8rMr/Triage/blob/main/Sources/Triage/RemoteServer.swift">RemoteServer.swift</a>: pairing, lockouts, encryption, View only, and Full control (Mac)</li>
+      <li><a href="https://github.com/L8rMr/Triage/blob/main/Sources/Triage/Cloud.swift">Cloud.swift</a>: the iCloud record, STUN, and the router doors (Mac)</li>
       <li><a href="https://github.com/L8rMr/Triage/blob/main/Sources/Triage/AIAlerts.swift">AIAlerts.swift</a>: <code>triage notify</code> and how alerts travel (Mac)</li>
       <li><a href="https://github.com/L8rMr/Triage/blob/main/Sources/Triage/Introducer.swift">Introducer.swift</a> and <a href="https://github.com/L8rMr/Triage/tree/relay/relay">the introducer itself</a>: the whole server is one short file</li>
       <li><a href="https://github.com/L8rMr/Triage/blob/main/Windows/Triage.Core/Remote/RemoteServer.cs">RemoteServer.cs</a>: the same on Windows</li>

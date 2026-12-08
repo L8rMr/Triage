@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Cache-busting, automatically: every page loads config.js, site.js, key.js, checkout.js and the CSS as ?v=<hash of
+// Cache-busting, automatically: every page loads config.js, site.js, key.js, checkout.js, and the CSS as ?v=<hash of
 // their contents>, so a change to any of them (a config flip on launch day) reaches returning visitors at once instead of
 // after Cloudflare's 4-hour browser cache.   node .github/stamp.mjs          rewrite every page
 //                                            node .github/stamp.mjs --check  CI: fail if a page is out of date
