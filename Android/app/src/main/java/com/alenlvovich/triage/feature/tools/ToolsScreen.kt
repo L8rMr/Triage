@@ -82,13 +82,13 @@ data class ToolEntry(val id: String, val title: String, val icon: ImageVector, v
 
 fun toolSections(mac: String): List<Pair<String, List<ToolEntry>>> = listOf(
     "Everyday" to listOf(
-        ToolEntry("pdf", "PDF Editor", Icons.Filled.PictureAsPdf, "Mark up, sign, redact, fill and rearrange"),
+        ToolEntry("pdf", "PDF Editor", Icons.Filled.PictureAsPdf, "Mark up, sign, redact, fill, and rearrange"),
         ToolEntry("convert", "Converter", Icons.Filled.Autorenew, "Images, PDFs, documents, audio, video, data"),
         ToolEntry("rename", "Batch Rename", Icons.Filled.DriveFileRenameOutline, "Patterns, numbering, find and replace"),
         ToolEntry("clips", "Clipboard", Icons.Filled.ContentPaste, "The $mac's clipboard history"),
         ToolEntry("tidy", "Tidy Downloads", Icons.Filled.MoveToInbox, "Sort loose downloads into folders"),
         ToolEntry("autopilot", "Folder Autopilot", Icons.Filled.AutoFixHigh, "Rules that tidy folders on their own"),
-        ToolEntry("wifi", "Wi-Fi", Icons.Filled.Wifi, "The $mac's network, signal and nearby networks"),
+        ToolEntry("wifi", "Wi-Fi", Icons.Filled.Wifi, "The $mac's network, signal, and nearby networks"),
         ToolEntry("sound", "Sound Mixer", Icons.Filled.Tune, "Volume for every app and the output"),
     ),
     "Make room" to listOf(
@@ -101,11 +101,11 @@ fun toolSections(mac: String): List<Pair<String, List<ToolEntry>>> = listOf(
     "Fix a slow $mac" to listOf(
         ToolEntry(Routes.HEART, "Heart monitor", Icons.Filled.MonitorHeart, "How hard the $mac is working right now"),
         ToolEntry(Routes.APPS, "Apps", Icons.Filled.Layers, "What's running, and quit what's stuck"),
-        ToolEntry("history", "Health History", Icons.AutoMirrored.Filled.ShowChart, "Heart rate over days, peaks and a report card"),
+        ToolEntry("history", "Health History", Icons.AutoMirrored.Filled.ShowChart, "Heart rate over days, peaks, and a report card"),
         ToolEntry("startup", "Startup Items", Icons.Filled.PowerSettingsNew, "What opens at login or runs in the background"),
         ToolEntry("network", "Network by App", Icons.Filled.NetworkCheck, "Who's uploading and downloading right now"),
         ToolEntry("ports", "Servers & Ports", Icons.Filled.Dns, "Local servers and Docker, with one-tap stop"),
-        ToolEntry("drives", "Drive Health", Icons.Filled.HealthAndSafety, "SMART status, wear, hours and temperature"),
+        ToolEntry("drives", "Drive Health", Icons.Filled.HealthAndSafety, "SMART status, wear, hours, and temperature"),
     ),
 )
 

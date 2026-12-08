@@ -29,7 +29,7 @@ struct PDFEditorScreen: View {
                 Button { pickingMac = true } label: { Label("Open a PDF on \(link.macName)", systemImage: "laptopcomputer") }
                 Button { pickingPhone = true } label: { Label("Open a PDF on this iPhone", systemImage: "iphone") }
             } footer: {
-                Text("Draw, highlight, add text, sign, insert pictures, redact, fill forms and rearrange pages. Save back to the \(W.mac) or share it.")
+                Text("Draw, highlight, add text, sign, insert pictures, redact, fill forms, and rearrange pages. Save back to the \(W.mac) or share it.")
             }
             if !recent.isEmpty {
                 Section("Recent on \(link.macName)") {
@@ -520,7 +520,7 @@ struct PDFEditView: View {
     private var hint: String? {
         switch m.mode {
         case .place: return "Tap the page where it goes"
-        case .erase: return "Tap a mark, box, picture or note to remove it"
+        case .erase: return "Tap a mark, box, picture, or note to remove it"
         case .box: return "Drag over what to black out"
         case .draw: return nil
         case .view: return nil

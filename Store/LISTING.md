@@ -12,7 +12,7 @@ Identity `RetroGamingInsider.Triage` / `CN=8200BDCD-1ED2-4E88-950C-962DE0B3A81B`
   Center › Triage › Submission › Packages.
 - Version: the `v1.2.0` tag, or the version typed when run by hand, or `CFBundleShortVersionString` in
   `Resources/Info.plist`. The package is `A.B.C.0`. Each upload has to be higher than the last one, so bump it or tag.
-- Local build on a Windows PC (needs the .NET 8 SDK, the Windows SDK and Python with Pillow):
+- Local build on a Windows PC (needs the .NET 8 SDK, the Windows SDK, and Python with Pillow):
   `pwsh Windows/Store/build-msix.ps1 -Version 1.2.0 -TestSign`
 
 ### What the Store copy does differently (`-p:TriageStore=true`, the `STORE` constant)
@@ -69,7 +69,7 @@ Identity `RetroGamingInsider.Triage` / `CN=8200BDCD-1ED2-4E88-950C-962DE0B3A81B`
 
 ### Notes for certification (reviewers)
 
-> Triage is a PC health monitor, file manager and toolkit. It runs as the signed-in user and never needs administrator
+> Triage is a PC health monitor, file manager, and toolkit. It runs as the signed-in user and never needs administrator
 > rights to work.
 >
 > **Remote access is between the user's own devices only.** Triage can let the user's own iPhone (the Triage iPhone
@@ -89,7 +89,7 @@ Identity `RetroGamingInsider.Triage` / `CN=8200BDCD-1ED2-4E88-950C-962DE0B3A81B`
 > Paddle; the app only opens that web page and accepts the key from the receipt email. Updates come only from the
 > Microsoft Store: the built-in updater of our direct-download version is not in this build. Because the Store keeps the
 > app up to date, a key whose year of updates has ended runs this copy on the free plan until it's renewed ($19 a year);
-> the app says so 30, 7 and 1 days ahead.
+> the app says so 30, 7, and 1 days ahead.
 >
 > Optional buttons that show a Windows permission prompt (UAC), only when the user clicks them: Settings › iPhone ›
 > "Fix" (marks a Public network Private and opens the firewall for Triage) and changing another app's all-users
@@ -101,12 +101,12 @@ Identity `RetroGamingInsider.Triage` / `CN=8200BDCD-1ED2-4E88-950C-962DE0B3A81B`
 
 **Short description** (Store limit ~270 characters):
 
-> Your PC gets a heartbeat. Triage turns processor, memory, heat, disk and battery into one heart rate, then gives you
-> a fast file manager, 18 everyday tools and 10 themes, with your iPhone as the remote.
+> Your PC gets a heartbeat. Triage turns processor, memory, heat, disk, and battery into one heart rate, then gives you
+> a fast file manager, 18 everyday tools, and 10 themes, with your iPhone as the remote.
 
 **Description:**
 
-> Triage gives your PC a pulse. One heart rate, built from processor, memory, heat, disk and battery, drawn like a
+> Triage gives your PC a pulse. One heart rate, built from processor, memory, heat, disk, and battery, drawn like a
 > bedside monitor: calm when your PC is idle, racing when something's working it hard. Click the line to see what's
 > behind it and fix it.
 >
@@ -114,13 +114,13 @@ Identity `RetroGamingInsider.Triage` / `CN=8200BDCD-1ED2-4E88-950C-962DE0B3A81B`
 >
 > HEART AND CHECKUP
 > • One bpm for your whole PC, in the tray and on Home
-> • Every app with its CPU, memory and a quit button
+> • Every app with its CPU, memory, and a quit button
 > • A checkup that tells you, in plain words, what's slowing things down
 >
 > FILES
 > • A fast file manager: list or icons, columns, filters, previews
 > • "Can I delete this?" answers before you clear anything
-> • Free Up Space, Disk Map, Duplicate Finder and Forgotten Files. Everything goes to the Recycle Bin first, with Undo
+> • Free Up Space, Disk Map, Duplicate Finder, and Forgotten Files. Everything goes to the Recycle Bin first, with Undo
 >
 > TOOLS
 > • Smart search: "pdfs from last week", "100 usd to eur", "quit chrome"
@@ -129,15 +129,15 @@ Identity `RetroGamingInsider.Triage` / `CN=8200BDCD-1ED2-4E88-950C-962DE0B3A81B`
 > • Startup Items, App Uninstaller, Drive Health, Network by App, Dev Servers & Ports, Wi-Fi, Sound Mixer
 >
 > YOUR IPHONE AS THE REMOTE (Pro)
-> • Pair once with a 6-digit code; then check vitals, files and apps, or see and control the screen, from anywhere
+> • Pair once with a 6-digit code; then check vitals, files, and apps, or see and control the screen, from anywhere
 > • Straight from your phone to your PC, encrypted end to end. No account, no servers in between
 > • AI alerts: when Claude Code or another agent is stuck at a prompt, your iPhone buzzes
 >
 > MAKE IT YOURS
-> • 10 themes: Triage, Apple Pro, Aqua, Windows 95, Windows XP, Windows 11, Macintosh, GNOME, Braun and Phosphor CRT
+> • 10 themes: Triage, Apple Pro, Aqua, Windows 95, Windows XP, Windows 11, Macintosh, GNOME, Braun, and Phosphor CRT
 >
-> Free: Heart, Checkup, the tray pulse, Home, Files and safe cleanup, for good. Every feature is on for 14 days.
-> Triage Pro ($39, once) adds iPhone remote control, AI alerts and every tool and theme, with 12 months of updates.
+> Free: Heart, Checkup, the tray pulse, Home, Files, and safe cleanup, for good. Every feature is on for 14 days.
+> Triage Pro ($39, once) adds iPhone remote control, AI alerts, and every tool and theme, with 12 months of updates.
 > The Store keeps Triage up to date, so after those 12 months Pro needs a $19-a-year renewal; until then it's the free plan.
 
 **What's new in this version:**
@@ -152,7 +152,7 @@ Identity `RetroGamingInsider.Triage` / `CN=8200BDCD-1ED2-4E88-950C-962DE0B3A81B`
 - Fast file manager with previews and "Can I delete this?" answers
 - Free Up Space, Disk Map, Duplicate Finder, Forgotten Files
 - Everything you clear goes to the Recycle Bin first, with Undo
-- Smart search: files, math, currency and actions from one box
+- Smart search: files, math, currency, and actions from one box
 - Clipboard history and Tidy Downloads
 - PDF Editor: edit scanned text, sign, redact
 - Startup Items, App Uninstaller, Drive Health

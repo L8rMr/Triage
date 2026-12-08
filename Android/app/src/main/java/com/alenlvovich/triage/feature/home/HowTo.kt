@@ -65,22 +65,22 @@ fun howTopics(w: Words): List<Triple<String, ImageVector, List<String>>> = listO
         "At home, Triage finds your ${w.mac} on Wi-Fi by itself.",
         "Away, it finds it with the card the ${w.mac} handed over the last time you connected. No code.",
         "First time on a new phone: pair on the same Wi-Fi with the 6-digit code (or the QR code) the ${w.mac} shows.",
-        "On the ${w.mac}: Settings › iPhone chooses Off, View only or Full control.",
+        "On the ${w.mac}: Settings › iPhone chooses Off, View only, or Full control.",
     )),
     Triple("Home", Icons.Filled.Home, listOf(
-        "Your ${w.mac}'s heart rate, memory, storage and battery at a glance. Tap a tile for more.",
+        "Your ${w.mac}'s heart rate, memory, storage, and battery at a glance. Tap a tile for more.",
         "An amber “last reading” badge means you're not connected and the numbers are old.",
     )),
     Triple("Remote", Icons.Filled.DesktopWindows, listOf(
         "Cursor or Finger, one tap at the top of the controls. Cursor: sliding on the screen moves the pointer, a tap clicks where it is. Finger: tap right where you want to click.",
         "The trackpad below the screen is always a trackpad: one finger moves, tap clicks, two-finger tap right-clicks, two fingers scroll.",
-        "Three-finger swipes (or four, in Settings) do Mission Control, App Exposé and Spaces.",
+        "Three-finger swipes (or four, in Settings) do Mission Control, App Exposé, and Spaces.",
         "${w.mac} or phone keyboard, also one tap. The ${w.mac} keyboard has the F-row and modifiers: tap a modifier once for the next key, twice to lock. The phone keyboard has swipe typing and autocorrect, and it appears on the ${w.mac} as you go. A hardware keyboard works with either.",
         "Shortcuts holds common key combos. Apps opens and switches ${w.mac} apps. Paste pastes your phone's clipboard on the ${w.mac}.",
         "Foldable: half-fold it like a laptop for screen above, keyboard and trackpad below.",
     )),
     Triple("Files", Icons.Filled.Folder, listOf(
-        "Browse the ${w.mac}'s folders. Tap a file to open it; long-press for Share, Open on ${w.mac}, Move, Rename, Info and more.",
+        "Browse the ${w.mac}'s folders. Tap a file to open it; long-press for Share, Open on ${w.mac}, Move, Rename, Info, and more.",
         "Ask in plain words: “pdfs from last month”, “largest videos”.",
         "Send files and photos to the ${w.mac} from the ⋮ menu.",
     )),
@@ -96,7 +96,7 @@ fun howTopics(w: Words): List<Triple<String, ImageVector, List<String>>> = listO
     )),
     Triple("Settings", Icons.Filled.Settings, listOf(
         "Theme: match the ${w.mac} or pick your own. Widgets follow it.",
-        "Remote: picture quality, pointer speed, gestures and key clicks.",
+        "Remote: picture quality, pointer speed, gestures, and key clicks.",
     )),
 )
 

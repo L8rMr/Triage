@@ -15,7 +15,7 @@ It never checks a key, so if it's down, nobody's Triage stops working.
 | Updates | always | 12 months; renew for $19 a year | same as Pro | **forever**, including Android and future major versions |
 
 Free: Heart and Checkup with diagnoses and Quit, the menu bar pulse, Home, Files (list view, Quick Look), safe cleanup.
-Pro: remote screen control, remote files, AI-agent alerts, two-computer switching, every tool and theme, App Uninstaller,
+Pro: remote screen control, remote files, AI-agent alerts, two-computer switching, every tool, and theme, App Uninstaller,
 "Your call" cleanup, the grab-text and clipboard hotkeys. Every computer gets a 14-day full-Pro trial, counted down
 quietly in the menu bar / tray panel. Founder's Lifetime replaces the old "$29 founding price": it's sold on the web only
 (the iPhone sells Pro at $39.99), numbered 1–1,000, and the Worker refuses to mint #1,001. The apps' locked cards say
@@ -28,12 +28,12 @@ A newer build runs free with a calm "Renew updates ($19 a year) or keep using a 
 updaters won't auto-install a build the key wouldn't unlock. A renewal is a new key for the same email with 12 more
 months. Only an existing paid key can be renewed: triage.fyi/renew/ reads the key from the link's `#` (the apps put it
 there) or a paste, and the checkout carries `custom_data {plan: "renew", key, renew_of}`. The Worker checks it signed
-that key (Pro, Family or iPhone; not Lifetime, beta or test), keeps its id, plan and seats, and moves updates-until to 12
+that key (Pro, Family, or iPhone; not Lifetime, beta, or test), keeps its id, plan, and seats, and moves updates-until to 12
 months after the later of today and the old date. A renewal without a good key gets no key, and `ALERT_EMAIL` gets "Refund
 needed". The renewal price is `PADDLE_PRICE_RENEW`.
 
 **Enforced on the computer:** the Mac and PC refuse the phone's Pro requests themselves when they aren't Pro
-(licensed or in their trial): remote screen and input, file actions, tools, AI alerts. Vitals, browsing and Quit stay
+(licensed or in their trial): remote screen and input, file actions, tools, AI alerts. Vitals, browsing, and Quit stay
 free. The refusal starts with "Part of Triage Pro", which the phone shows as its locked card.
 
 ## The key format
@@ -137,7 +137,7 @@ not Pro on the phone.
 
 ## Beta testers
 
-- **Requests, approved by hand** (the only mode). `triage.fyi/beta` asks for an email, which computer and which phone,
+- **Requests, approved by hand** (the only mode). `triage.fyi/beta` asks for an email, which computer, and which phone,
   plus a Cloudflare Turnstile check, and posts to `POST /api/beta`. The Worker stores a pending request in the `BETA` KV
   namespace (worker-deploy.yml makes it) and emails `ALERT_EMAIL` "Beta request: … — Mac + iPhone" with an **Approve**
   button. The applicant gets nothing until then. The Approve link is signed (`HMAC(BETA_ADMIN_SECRET, "approve:email:exp")`)

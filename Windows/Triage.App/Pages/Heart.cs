@@ -23,7 +23,7 @@ public sealed class HeartPage : PageBase
     protected override UIElement Build()
     {
         var col = new StackPanel();
-        col.Children.Add(Ui.PageTitle("Heart", "One heartbeat for your whole PC: processor, memory, heat, disk and battery, read every 1.5 seconds. Your PC's hardware is at the bottom."));
+        col.Children.Add(Ui.PageTitle("Heart", "One heartbeat for your whole PC: processor, memory, heat, disk, and battery, read every 1.5 seconds. Your PC's hardware is at the bottom."));
         col.Children.Add(new Live(() =>
         {
             var h = Vitals.Heart;
@@ -223,7 +223,7 @@ public static class VitalDetail
         "cpu" => "How busy the processor is across all cores. Short spikes are normal; staying high for minutes means one app is stuck or doing heavy work.",
         "mem" => "How full memory is, and how much has spilled into the page file on disk. When memory is tight Windows shuffles data to disk and everything slows down.",
         "thermal" => "How hot the processor is running. When it gets hot, it slows itself down to cool off, and so does everything you're doing.",
-        "disk" => "Free space on the system drive. Windows needs room for updates, the page file and caches; below about 10% free things start to fail.",
+        "disk" => "Free space on the system drive. Windows needs room for updates, the page file, and caches; below about 10% free things start to fail.",
         _ => "Charge, whether it's plugged in, and how much of its original capacity the battery still holds.",
     };
 }

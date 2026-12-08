@@ -38,14 +38,14 @@ enum Perm: String, CaseIterable, Identifiable {
     }
     var why: String {
         switch self {
-        case .files: return "Browse, tidy and clean your everyday folders."
+        case .files: return "Browse, tidy, and clean your everyday folders."
         case .location: return "macOS only shares Wi-Fi network names with apps that have it. Never used to track you."
         case .bluetooth: return "Lists your Bluetooth devices with their battery levels, and connects them in one click."
         case .audio: return "Sets each app's own volume in the Sound Mixer. Nothing is recorded."
         case .screen: return "Lets your iPhone see this Mac's screen, and lets you copy text from anything on screen (⌘⇧2)."
         case .accessibility: return "Lets your iPhone click and type on this Mac, and pastes from clipboard history."
         case .notifications: return "Alerts when your Mac's heart rate stays strained."
-        case .fullDisk: return "Lets Free Up Space, Disk Map and search see everything, like Mail and app caches."
+        case .fullDisk: return "Lets Free Up Space, Disk Map, and search see everything, like Mail and app caches."
         }
     }
     /// Permissions macOS can't prompt for: the person flips a switch in System Settings.

@@ -434,11 +434,11 @@ struct LicensePage: View {
                 }.controlSize(.small)
             case .trial(let n):
                 Label("Pro trial: \(n) day\(n == 1 ? "" : "s") left", systemImage: "hourglass").font(.ui(size: 16, weight: .semibold))
-                Text("Everything is on until \(license.trialEnds.formatted(date: .long, time: .omitted)). Then the free parts stay free: Heart, Checkup, Home, Files and safe cleanup.")
+                Text("Everything is on until \(license.trialEnds.formatted(date: .long, time: .omitted)). Then the free parts stay free: Heart, Checkup, Home, Files, and safe cleanup.")
                     .font(.ui(size: 12)).foregroundStyle(.secondary)
             case .expired:
                 Label("Free", systemImage: "heart").font(.ui(size: 16, weight: .semibold))
-                Text("Heart, Checkup, the menu bar pulse, Home, Files and safe cleanup are yours to keep. Pro adds remote control from your iPhone, AI alerts, every tool and theme, and more.")
+                Text("Heart, Checkup, the menu bar pulse, Home, Files, and safe cleanup are yours to keep. Pro adds remote control from your iPhone, AI alerts, every tool, and theme, and more.")
                     .font(.ui(size: 12)).foregroundStyle(.secondary)
             }
         }

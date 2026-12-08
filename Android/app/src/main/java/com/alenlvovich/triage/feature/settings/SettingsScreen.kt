@@ -115,7 +115,7 @@ fun SettingsScreen(nav: NavHostController) {
                 PhoneSection(words.mac)
                 HeartSection(words.mac)
                 AlertsSection(nav)
-                Section("Home screen widgets", "Your ${words.mac}'s vitals on the home screen, small, medium or large. Theme changes reach the widgets too.") {
+                Section("Home screen widgets", "Your ${words.mac}'s vitals on the home screen, small, medium, or large. Theme changes reach the widgets too.") {
                     LinkRow("Widgets", Icons.Filled.Widgets, "Pick what each spot shows") { nav.navigate(Routes.WIDGETS) }
                 }
                 RemoteSection(words.mac)
@@ -148,7 +148,7 @@ fun LicenseSection() {
     val name by link.macName.collectAsState()
     val clip = LocalClipboardManager.current
     val scope = rememberCoroutineScope()
-    Section("Triage Pro", if (Buy.enabled) "Pro adds the remote screen, file actions, AI alerts and a second computer. One purchase covers you on up to 3 computers, any mix of Mac and PC, and every phone. A computer with Triage Pro makes this phone Pro too." else "Pro adds the remote screen, file actions, AI alerts and a second computer. One key covers you on up to 3 computers, any mix of Mac and PC, and every phone. A computer with Triage Pro makes this phone Pro too.") {
+    Section("Triage Pro", if (Buy.enabled) "Pro adds the remote screen, file actions, AI alerts, and a second computer. One purchase covers you on up to 3 computers, any mix of Mac and PC, and every phone. A computer with Triage Pro makes this phone Pro too." else "Pro adds the remote screen, file actions, AI alerts, and a second computer. One key covers you on up to 3 computers, any mix of Mac and PC, and every phone. A computer with Triage Pro makes this phone Pro too.") {
         val line = when {
             s.licensed -> s.license!!.planName
             s.license?.beta == true && s.updatesEnded -> com.alenlvovich.triage.core.pro.LicenseInfo.BETA_ENDED_TITLE

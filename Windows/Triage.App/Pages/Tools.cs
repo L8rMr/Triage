@@ -209,7 +209,7 @@ public sealed class ConverterPage : PageBase
     protected override UIElement Build()
     {
         var col = new StackPanel();
-        col.Children.Add(ToolPages.Title("converter", "Drop images, audio or video here (or choose them), pick a format, convert them all at once."));
+        col.Children.Add(ToolPages.Title("converter", "Drop images, audio, or video here (or choose them), pick a format, convert them all at once."));
         var pick = Ui.Btn("Choose files…", () =>
         {
             var d = new Microsoft.Win32.OpenFileDialog { Multiselect = true };

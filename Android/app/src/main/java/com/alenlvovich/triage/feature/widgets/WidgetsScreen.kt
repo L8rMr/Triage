@@ -60,7 +60,7 @@ fun WidgetsScreen(nav: NavHostController) {
     ThemeBackdrop {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Column(Modifier.readable(), verticalArrangement = Arrangement.spacedBy(20.dp)) {
-                Section("Computer vitals", "Your Mac or PC at a glance: small, medium or large, plus the lock-screen circle (1×1) and line (2×1). Each widget has its own choice: long-press it › Widget settings. What you pick here is what a new one starts with.") {
+                Section("Computer vitals", "Your Mac or PC at a glance: small, medium, or large, plus the lock-screen circle (1×1) and line (2×1). Each widget has its own choice: long-press it › Widget settings. What you pick here is what a new one starts with.") {
                     Preview(s, config, if (live == null) "Sample: connect to see yours" else null)
                     if (wm.isRequestPinAppWidgetSupported) Button(onClick = {
                         wm.requestPinAppWidget(ComponentName(ctx, VitalsWidgetReceiver::class.java), null, null)

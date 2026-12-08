@@ -46,11 +46,11 @@ enum PDFTool: String, CaseIterable, Identifiable {
     var hint: String {
         switch self {
         case .select: return "Select text or click a mark. Drag images and added text to move them; Delete removes."
-        case .editText: return "Every paragraph is outlined. Click one to edit it in place — the font, size and color are matched, even on scans."
+        case .editText: return "Every paragraph is outlined. Click one to edit it in place — the font, size, and color are matched, even on scans."
         case .editArea: return "Drag a box around exactly what you want to change. It's erased into the paper, you type the new text, and it blends in when you click away."
         case .addText: return "Click anywhere to type. Uses the style from Copy Style, or the last one you used."
         case .addImage: return "Click where the image should go, then pick a file. Drag the corner to resize."
-        case .eyedropper: return "Click any text to copy its exact font, size and color for new text."
+        case .eyedropper: return "Click any text to copy its exact font, size, and color for new text."
         case .crop: return "Drag the area to keep on this page."
         case .highlight: return "Drag across text to highlight it."
         case .note: return "Click to pin a sticky note."
@@ -916,7 +916,7 @@ final class PDFEditorModel: ObservableObject {
                 self.busy = nil
                 self.dirty = self.dirty || replaced > 0
                 self.status = replaced == 0 ? "Every page already has real text." :
-                    "Recognized text on \(replaced) page\(replaced == 1 ? "" : "s"). You can now search, select, copy and edit it."
+                    "Recognized text on \(replaced) page\(replaced == 1 ? "" : "s"). You can now search, select, copy, and edit it."
             }
         }
     }
@@ -1674,7 +1674,7 @@ struct PDFEditorView: View {
                         Image(systemName: "doc.richtext").font(.ui(size: 40)).foregroundStyle(Theme.accent)
                         Text("Drop a PDF or a scanned image here").font(.ui(size: 15, weight: .semibold))
                         Button("Open…") { m.openPanel() }.buttonStyle(.borderedProminent)
-                        Text("Edit any paragraph in place, even on scans: the font, size, color and paper are matched so the change is invisible · restyle text live · add text, images, watermarks, headers and page numbers · highlight, notes, drawing · sign · real redaction · crop, rotate, reorder, insert and extract pages · OCR · password-protect · compress · export to Word, text or images")
+                        Text("Edit any paragraph in place, even on scans: the font, size, color, and paper are matched so the change is invisible · restyle text live · add text, images, watermarks, headers, and page numbers · highlight, notes, drawing · sign · real redaction · crop, rotate, reorder, insert, and extract pages · OCR · password-protect · compress · export to Word, text, or images")
                             .font(.ui(size: 12)).foregroundStyle(.secondary).multilineTextAlignment(.center).frame(maxWidth: 560)
                     }
                     .frame(maxWidth: .infinity, minHeight: 320)

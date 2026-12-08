@@ -119,7 +119,7 @@ fun WiFiScreen() {
 
     TitleBar("Wi-Fi") {
         IconButton(onClick = { scope.launch { load(true) } }) { Icon(Icons.Filled.Refresh, "Scan again") }
-        HelpTip("The ${w.mac}'s Wi-Fi: signal, speed and nearby networks. Tap one to make the ${w.mac} join it.")
+        HelpTip("The ${w.mac}'s Wi-Fi: signal, speed, and nearby networks. Tap one to make the ${w.mac} join it.")
     }
     ToolChrome(s) {
         ToolList {
@@ -418,10 +418,10 @@ fun ConverterScreen() {
         }
     }
 
-    HelpBar("Converter", "Converts images, PDFs, documents, audio, video and data files. The new files land next to the originals.")
+    HelpBar("Converter", "Converts images, PDFs, documents, audio, video, and data files. The new files land next to the originals.")
     ToolChrome(s) {
         ToolList {
-            section("Files", footer = "Images, PDFs, documents (Word, RTF, HTML, Markdown), audio, video and data (CSV, TSV, JSON). The new files land next to the originals.", key = "files") {
+            section("Files", footer = "Images, PDFs, documents (Word, RTF, HTML, Markdown), audio, video, and data (CSV, TSV, JSON). The new files land next to the originals.", key = "files") {
                 Row(Modifier.clickable { picking = true }.then(RowPad), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Icon(Icons.Filled.AddCircle, null, tint = p.accent)
                     Text(if (files.isEmpty()) "Choose files on $name" else "Change files", color = p.accent)

@@ -90,7 +90,7 @@ public sealed class SettingsPage : PageBase
     UIElement Appearance()
     {
         var v = new StackPanel();
-        v.Children.Add(Header("Appearance", "Each theme changes colors, type, cards, buttons and the window frame. Your files and settings stay the same."));
+        v.Children.Add(Header("Appearance", "Each theme changes colors, type, cards, buttons, and the window frame. Your files and settings stay the same."));
         v.Children.Add(Ui.Grid(220, 14, AppTheme.All.Select(t =>
         {
             var on = Theme.ID == t.Id;
@@ -228,12 +228,12 @@ public sealed class SettingsPage : PageBase
     {
         var r = RemoteServer.Shared; var cloud = CloudPresence.Shared;
         var v = new StackPanel();
-        v.Children.Add(Header("iPhone", "Check on this PC from your iPhone: vitals, files, apps and the screen. Pair once on your Wi-Fi; after that it works from anywhere your router allows (Ready for away? below checks). Encrypted end to end, no servers in between."));
+        v.Children.Add(Header("iPhone", "Check on this PC from your iPhone: vitals, files, apps, and the screen. Pair once on your Wi-Fi; after that it works from anywhere your router allows (Ready for away? below checks). Encrypted end to end, no servers in between."));
         v.Children.Add(Ui.Btn("Get a tap on your phone when Claude Code needs you", () => AiSetup.Show(Shell), icon: "iphone", small: true).Also(b => { b.HorizontalAlignment = HorizontalAlignment.Left; b.Margin = new Thickness(0, 0, 0, 18); }));
         var hint = r.Mode switch
         {
-            RemoteMode.Full => "Quit apps, move files to the Recycle Bin and control the screen. Every action is logged below.",
-            RemoteMode.View => "See vitals, browse files and watch the screen. Nothing can be changed.",
+            RemoteMode.Full => "Quit apps, move files to the Recycle Bin, and control the screen. Every action is logged below.",
+            RemoteMode.View => "See vitals, browse files, and watch the screen. Nothing can be changed.",
             _ => "Remote access is off. Your iPhone can't see this PC.",
         };
         var rows = new List<UIElement>
@@ -604,8 +604,8 @@ public sealed class SettingsPage : PageBase
         else
         {
             v.Children.Add(Group("Status", l.State == License.Kind.Trial
-                ? Row($"Pro trial: {l.DaysLeft} day{(l.DaysLeft == 1 ? "" : "s")} left", $"Everything is on until {l.TrialEnds.ToLocalTime():MMMM d}. Then the free parts stay free: Heart, Checkup, Home, Files and safe cleanup.", null)
-                : Row("Free", "Heart, Checkup, the tray pulse, Home, Files and safe cleanup are yours to keep. Pro adds remote control from your iPhone, AI alerts, every tool and theme, and more.", null)));
+                ? Row($"Pro trial: {l.DaysLeft} day{(l.DaysLeft == 1 ? "" : "s")} left", $"Everything is on until {l.TrialEnds.ToLocalTime():MMMM d}. Then the free parts stay free: Heart, Checkup, Home, Files, and safe cleanup.", null)
+                : Row("Free", "Heart, Checkup, the tray pulse, Home, Files, and safe cleanup are yours to keep. Pro adds remote control from your iPhone, AI alerts, every tool, and theme, and more.", null)));
             var box = Ui.Field("", "TRIAGE-XXXXXXXX-XXXXXXXX-…", 520);
             box.FontFamily = Look.Mono;
             box.TextWrapping = TextWrapping.Wrap;
@@ -635,7 +635,7 @@ public sealed class SettingsPage : PageBase
             Row("Triage right now", "Its own memory use, the same number Task Manager shows", Ui.T($"{Fmt.Bytes(me.PrivateMemorySize64)} · {me.Threads.Count} threads", 12, mono: true)),
             Row("Settings folder", Platform.Tilde(Store.Dir), Ui.Btn("Open", () => Platform.Open(Store.Dir), small: true))));
         v.Children.Add(Group("Reset",
-            Row("Reset all settings", "Theme, tray and page choices. Paired iPhones, rules and your signature stay.", Ui.Btn("Reset", () =>
+            Row("Reset all settings", "Theme, tray, and page choices. Paired iPhones, rules, and your signature stay.", Ui.Btn("Reset", () =>
             {
                 if (MessageBox.Show("Reset all settings?", "Triage", MessageBoxButton.OKCancel) != MessageBoxResult.OK) return;
                 foreach (var k in new[] { "theme.id", "theme.mode", "theme.accent", "theme.density", "theme.textScale", "theme.glow", "theme.reduceMotion", "utilities.pinned", "files.view", "files.hidden", "heart.rate", "heart.bgrate", "apps.tab" })

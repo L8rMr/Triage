@@ -123,7 +123,7 @@ fun HomeScreen(nav: NavHostController) {
     // a dropped or reconnecting link means these are the last real numbers
     val offline = reconnecting || phase != Phase.Ready
 
-    HelpBar(null, "Your ${w.mac} at a glance: heart rate (how hard it's working), storage, memory and battery. Tap a tile for details. Amber “last reading” means you're offline and these numbers are old.")
+    HelpBar(null, "Your ${w.mac} at a glance: heart rate (how hard it's working), storage, memory, and battery. Tap a tile for details. Amber “last reading” means you're offline and these numbers are old.")
 
     LaunchedEffect(link) {
         glance = null

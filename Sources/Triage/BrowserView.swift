@@ -512,7 +512,7 @@ struct SearchPalette: View {
         VStack(spacing: 0) {
             HStack(spacing: 10) {
                 Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
-                TextField("Search folders, files and text inside documents", text: $text)
+                TextField("Search folders, files, and text inside documents", text: $text)
                     .textFieldStyle(.plain)
                     .font(.ui(size: 18))
                     .focused($focused)

@@ -32,22 +32,22 @@ struct HowToScreen: View {
             "At home, Triage finds your \(W.mac) on Wi-Fi by itself.",
             "Away, it finds it through your iCloud and connects straight to it. Same Apple ID, no code.",
             "First time on a new phone without iCloud: pair on the same Wi-Fi with the 6-digit code the \(W.mac) shows.",
-            "On the \(W.mac): Settings › iPhone chooses Off, View only or Full control.",
+            "On the \(W.mac): Settings › iPhone chooses Off, View only, or Full control.",
         ]),
         ("Home", "house", [
-            "Your \(W.mac)'s heart rate, memory, storage and battery at a glance. Tap a tile for more.",
+            "Your \(W.mac)'s heart rate, memory, storage, and battery at a glance. Tap a tile for more.",
             "An amber “last reading” badge means you're not connected and the numbers are old.",
         ]),
         ("Remote", "display", [
             "Cursor or Finger, one tap at the top of the controls. Cursor: sliding on the screen moves the pointer, a tap clicks where it is. Finger: tap right where you want to click.",
             "The trackpad below the screen is always a trackpad: one finger moves, tap clicks, two-finger tap right-clicks, two fingers scroll.",
-            "Three-finger swipes (or four, in Settings) do Mission Control, App Exposé and Spaces.",
+            "Three-finger swipes (or four, in Settings) do Mission Control, App Exposé, and Spaces.",
             "\(W.mac) or iPhone keyboard, also one tap. The \(W.mac) keyboard has the F-row and modifiers: tap a modifier once for the next key, twice to lock. The iPhone keyboard has swipe typing and autocorrect, and it appears on the \(W.mac) as you go. A hardware keyboard works with either.",
             "Shortcuts holds common key combos. Apps opens and switches \(W.mac) apps. Paste pastes your iPhone clipboard on the \(W.mac).",
             "iPhone Duo: half-fold it like a laptop for screen above, keyboard and trackpad below.",
         ]),
         ("Files", "folder", [
-            "Browse the \(W.mac)'s folders. Tap a file to open it; long-press for Share, Open on \(W.mac), Move, Rename, Info and more.",
+            "Browse the \(W.mac)'s folders. Tap a file to open it; long-press for Share, Open on \(W.mac), Move, Rename, Info, and more.",
             "Ask in plain words: “pdfs from last month”, “largest videos”.",
             "Send files and photos to the \(W.mac) from the ••• menu.",
         ]),
@@ -63,7 +63,7 @@ struct HowToScreen: View {
         ]),
         ("Settings", "gearshape", [
             "Theme: match the \(W.mac) or pick your own. Widgets follow it.",
-            "Remote: picture quality, pointer speed, gestures and key clicks.",
+            "Remote: picture quality, pointer speed, gestures, and key clicks.",
         ]),
     ]
 

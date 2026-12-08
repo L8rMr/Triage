@@ -161,7 +161,7 @@ fun FileInfoSheet(entry: FileEntry, actions: List<FileAction>, onDismiss: () -> 
                 }
             }
             if (entry.trashable != true) item {
-                Text("Triage protects system, Library and hidden files from remote changes.", Modifier.padding(20.dp),
+                Text("Triage protects system, Library, and hidden files from remote changes.", Modifier.padding(20.dp),
                     style = MaterialTheme.typography.bodySmall, color = p.secondary)
             }
         }

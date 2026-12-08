@@ -955,7 +955,7 @@ struct DrivesScreen: View {
                 }
             }
             if !smartctl && !drives.isEmpty {
-                Section { Text("Install smartctl from Triage › Drive Health on the \(W.mac) for wear, hours and temperature.").font(.footnote).foregroundStyle(.secondary) }
+                Section { Text("Install smartctl from Triage › Drive Health on the \(W.mac) for wear, hours, and temperature.").font(.footnote).foregroundStyle(.secondary) }
             }
             if !volumes.isEmpty {
                 Section("Volumes") {
@@ -1055,7 +1055,7 @@ struct WiFiScreen: View {
         }
         .listStyle(.insetGrouped)
         .navigationTitle("Wi-Fi")
-        .helpTip("The \(W.mac)'s Wi-Fi: signal, speed and nearby networks. Tap one to make the \(W.mac) join it.")
+        .helpTip("The \(W.mac)'s Wi-Fi: signal, speed, and nearby networks. Tap one to make the \(W.mac) join it.")
         .toolbar { Button { Task { await load(scan: true) } } label: { Image(systemName: "arrow.clockwise") } }
         .alert("Join \(joining?.ssid ?? "")", isPresented: Binding(get: { joining != nil }, set: { if !$0 { joining = nil } })) {
             SecureField("Password", text: $password)
@@ -1349,7 +1349,7 @@ struct ConverterScreen: View {
                 ForEach(files) { f in Label(f.name, systemImage: f.symbol).lineLimit(1) }
                     .onDelete { files.remove(atOffsets: $0); Task { await loadTargets() } }
             } header: { Text("Files") } footer: {
-                Text("Images, PDFs, documents (Word, RTF, HTML, Markdown), audio, video and data (CSV, TSV, JSON). The new files land next to the originals.")
+                Text("Images, PDFs, documents (Word, RTF, HTML, Markdown), audio, video, and data (CSV, TSV, JSON). The new files land next to the originals.")
             }
             if !targets.isEmpty {
                 Section("Convert to") {
@@ -1377,7 +1377,7 @@ struct ConverterScreen: View {
         }
         .listStyle(.insetGrouped)
         .navigationTitle("Converter")
-        .helpTip("Converts images, PDFs, documents, audio, video and data files. The new files land next to the originals.")
+        .helpTip("Converts images, PDFs, documents, audio, video, and data files. The new files land next to the originals.")
         .sheet(isPresented: $picking) {
             MacFilePicker(title: "Files to convert") { picked in files = picked; outputs = []; failed = []; Task { await loadTargets() } }
         }

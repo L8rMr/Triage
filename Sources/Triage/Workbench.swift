@@ -411,7 +411,7 @@ struct WorkbenchHome: View {
             HStack(alignment: .top, spacing: 14) {
                 if !welcomeDone {
                     nudge("heart.text.square.fill", "Triage works now. Turn on extras when you need them.",
-                          "Files, Wi-Fi names, Bluetooth and the Sound Mixer each ask macOS the first time you open them. Nothing to set up before you start.",
+                          "Files, Wi-Fi names, Bluetooth, and the Sound Mixer each ask macOS the first time you open them. Nothing to set up before you start.",
                           button: "See extras", action: { model.showPermissions = true }, close: { welcomeDone = true })
                 }
                 if showAICard {

@@ -176,8 +176,8 @@ async function apply(request, env, cors, sendMail) {
   const email = String(o.email ?? "").trim();
   if (!goodEmail(email)) return json({ ok: false, error: "That address doesn't look right." }, 400, cors);
   const computer = String(o.computer ?? "").toLowerCase(), phone = String(o.phone ?? "").toLowerCase();
-  if (!COMPUTERS[computer]) return json({ ok: false, error: "Pick which computer: Mac, Windows or both." }, 400, cors);
-  if (!PHONES[phone]) return json({ ok: false, error: "Pick which phone: iPhone, Android or none." }, 400, cors);
+  if (!COMPUTERS[computer]) return json({ ok: false, error: "Pick which computer: Mac, Windows, or both." }, 400, cors);
+  if (!PHONES[phone]) return json({ ok: false, error: "Pick which phone: iPhone, Android, or none." }, 400, cors);
 
   const key = await appKey(email);
   const had = await getRec(env, key);
@@ -376,7 +376,7 @@ export async function launchTick(env, sendMail, pause = (ms) => new Promise(r =>
 }
 
 export function launchText() {
-  return ["Triage is out.", "", "You asked us to tell you, so here it is: Triage for Mac, Windows, iPhone and Android.", "",
+  return ["Triage is out.", "", "You asked us to tell you, so here it is: Triage for Mac, Windows, iPhone, and Android.", "",
     "Get it on every device: " + GET_URL, "", "Every computer gets 14 days of full Pro, free. After that the free parts stay free.", "",
     "That's the one email we promised. You're off the list now."].join("\n");
 }
@@ -474,7 +474,7 @@ export function betaText(key) {
     "Or paste the key in Triage › Settings › License:",
     key,
     "",
-    `What we ask: when something breaks, looks wrong or confuses you, tell us. Reply to this email or write to ${BUGS}. A screenshot helps.`,
+    `What we ask: when something breaks, looks wrong, or confuses you, tell us. Reply to this email or write to ${BUGS}. A screenshot helps.`,
     "",
     `After ${ends}, Triage keeps working on the free plan, and you'll get 40% off Founder's Lifetime as a thank-you.`,
   ].join("\n");
@@ -499,7 +499,7 @@ ${p(`First, get the apps: <a href="${GET_URL}" style="color:#007a69">triage.fyi/
 </td></tr>
 <tr><td style="padding:10px 0 6px;${font};font-size:13px;color:#5b6670">Or paste the key yourself (Triage › Settings › License):</td></tr>
 <tr><td style="padding:12px 14px;background:#f2f4f5;border-radius:8px;font-family:Menlo,Consolas,monospace;font-size:13px;line-height:1.6;color:#0c1d3e;word-break:break-all">${esc(key)}</td></tr>
-${p(`<b>What we ask:</b> when something breaks, looks wrong or confuses you, tell us. Reply to this email or write to <a href="mailto:${BUGS}" style="color:#007a69">${BUGS}</a>. A screenshot helps.`, "padding-top:24px")}
+${p(`<b>What we ask:</b> when something breaks, looks wrong, or confuses you, tell us. Reply to this email or write to <a href="mailto:${BUGS}" style="color:#007a69">${BUGS}</a>. A screenshot helps.`, "padding-top:24px")}
 ${p(`After ${esc(ends)}, Triage keeps working on the free plan, and you'll get 40% off Founder's Lifetime as a thank-you.`, "color:#5b6670;font-size:13px")}
 </table></td></tr></table></body></html>`;
 }

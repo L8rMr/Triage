@@ -221,7 +221,7 @@ fun PdfEditorScreen(nav: NavHostController) {
                     HorizontalDivider(color = p.stroke.copy(alpha = 0.5f))
                     BigRow(Icons.Filled.PhoneAndroid, "Open a PDF on this phone") { pickPhone.launch(arrayOf("application/pdf")) }
                 }
-                Text("Draw, highlight, add text, sign, insert pictures, redact, fill forms and rearrange pages. Save back to the ${w.mac} or share it.",
+                Text("Draw, highlight, add text, sign, insert pictures, redact, fill forms, and rearrange pages. Save back to the ${w.mac} or share it.",
                     Modifier.padding(horizontal = 6.dp), style = MaterialTheme.typography.bodySmall, color = p.secondary)
                 if (recent.isNotEmpty()) {
                     SectionLabel("Recent on $macName", Modifier.padding(start = 6.dp, top = 10.dp))
@@ -400,7 +400,7 @@ fun PdfEditView(source: PdfSource, onClose: () -> Unit) {
 
     val hint = when (m.mode) {
         PdfMode.Place -> "Tap the page where it goes"
-        PdfMode.Erase -> "Tap a mark, box, picture or note to remove it"
+        PdfMode.Erase -> "Tap a mark, box, picture, or note to remove it"
         PdfMode.Box -> "Drag over what to black out"
         else -> null
     }

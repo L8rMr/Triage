@@ -62,7 +62,7 @@ struct HomeScreen: View {
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         .themeBackdrop()
         .navigationTitle("Home")
-        .helpTip("Your \(W.mac) at a glance: heart rate (how hard it's working), storage, memory and battery. Tap a tile for details. Amber “last reading” means you're offline and these numbers are old.")
+        .helpTip("Your \(W.mac) at a glance: heart rate (how hard it's working), storage, memory, and battery. Tap a tile for details. Amber “last reading” means you're offline and these numbers are old.")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { ToolbarItem(placement: .topBarLeading) { if hsc != .regular { ComputerMenu() } } }   // open: the sidebar lists the computers
         .task {

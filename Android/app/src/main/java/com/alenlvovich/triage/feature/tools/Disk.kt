@@ -224,7 +224,7 @@ fun DrivesScreen() {
                 }
             }
             if (!smartctl && drives.isNotEmpty()) section(key = "smartctl") {
-                Text("Install smartctl from Triage › Drive Health on the ${w.mac} for wear, hours and temperature.", RowPad,
+                Text("Install smartctl from Triage › Drive Health on the ${w.mac} for wear, hours, and temperature.", RowPad,
                     style = MaterialTheme.typography.bodySmall, color = p.secondary)
             }
             if (volumes.isNotEmpty()) section("Volumes", key = "volumes") {

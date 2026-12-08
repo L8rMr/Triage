@@ -92,7 +92,7 @@ public static class Coach
             {
                 if (Browsers.Contains(top.Name))
                     o.Add(new("cpu-browser", "flame", $"Close heavy tabs in {top.Name}",
-                        $"{top.Name} is using {Fmt.Pct(top.Cpu)} CPU across {top.Processes.Count} processes. Video, maps and web apps are the usual culprits.",
+                        $"{top.Name} is using {Fmt.Pct(top.Cpu)} CPU across {top.Processes.Count} processes. Video, maps, and web apps are the usual culprits.",
                         "See its processes", () => shell.Go("apps")));
                 else
                     o.Add(new("cpu-top", "flame", $"Quit {top.Name}", $"It's using {Fmt.Pct(top.Cpu)} CPU right now, more than anything else.",
@@ -116,7 +116,7 @@ public static class Coach
         if (F("disk") > 0.2)
         {
             o.Add(new("disk", "externaldrive.badge.minus", "Clear some disk space",
-                $"Only {Fmt.Bytes(s.DiskFree)} free. Windows needs room for the page file, caches and updates; aim for 15% free.",
+                $"Only {Fmt.Bytes(s.DiskFree)} free. Windows needs room for the page file, caches, and updates; aim for 15% free.",
                 "Free Up Space", () => shell.Go("clean")));
             o.Add(new("tidy", "tray.and.arrow.down", "Sweep old downloads", "Installers and duplicates in Downloads add up fast.",
                 "Tidy Downloads", () => shell.Go("tool:tidy")));
