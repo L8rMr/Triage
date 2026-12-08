@@ -303,6 +303,18 @@ final class MacLink: ObservableObject {
     private var connectedOnce = false
     private var startID = 0
 
+    /// The computer this connection set out for. Whatever answers must be that one (see the hello check).
+    private var wanted: String?
+
+    private static func name(of r: Route) -> String? {
+        switch r {
+        case .aroundVPN(let i): return name(of: i)
+        case .lan(let m): return m.id
+        case .direct(let c), .p2p(let c): return c.name
+        case .address, .secure: return nil
+        }
+    }
+
     private func start(_ routes: [Route], cloud: CloudMac?) {
         DispatchQueue.main.async { self.notes = []; self.step = "Starting"; self.startedAt = Date() }
         q.async {
@@ -317,6 +329,7 @@ final class MacLink: ObservableObject {
             }
             self.wantConnected = true
             self.cloudMac = cloud
+            self.wanted = cloud?.name ?? routes.lazy.compactMap(Self.name(of:)).first
             self.plan = routes
             self.attempt = 0
             self.next()
@@ -680,6 +693,15 @@ final class MacLink: ObservableObject {
             let name = o["name"] as? String ?? "Mac"
             let paired = o["paired"] as? Bool ?? false
             let os = o["platform"] as? String ?? "mac"
+            // a different computer answered (an old address now belongs to another one, or a mixed-up card):
+            // stop and say so, never quietly switch to it
+            // (only when it's another computer this phone knows, so a renamed Mac or a "(2)" from Bonjour still gets in)
+            let squash = { (x: String) in x.lowercased().replacingOccurrences(of: #"\s*\(\d+\)$"#, with: "", options: .regularExpression).filter { $0.isLetter || $0.isNumber } }
+            if let w = wanted, squash(w) != squash(name), Computers.os(of: name) != nil {
+                note("Asked for \(w) over \(label), but \(name) answered at \(target.map { "\($0.endpoint)" } ?? "that address")")
+                fail("Reached \(name) instead of \(w), so Triage stopped. \(w) may be asleep, or its address changed. Open Triage on \(w) and try again.")
+                return
+            }
             DispatchQueue.main.async { self.macName = name; self.platform = os }
             if paired, let id = macID, let secret = Keychain.get(id) {
                 let mac = HMAC<SHA256>.authenticationCode(for: transcript("auth"), using: SymmetricKey(data: secret))
