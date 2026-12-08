@@ -175,7 +175,7 @@ final class CloudPresence: ObservableObject {
         rec["publicPort"] = a?.port
         rec["port"] = Int(RemoteServer.preferredPort)
         rec["quicPort"] = Int(CloudIDs.quicPort)
-        rec["mode"] = RemoteServer.shared.mode.rawValue + (PortMap.tcp.mapped.map { ";tcp=\($0.port);tls" } ?? "")
+        rec["mode"] = RemoteServer.shared.mode.rawValue + (PortMap.tcp.mapped.map { ";tcp=\($0.port);tls" } ?? "") + (NetAddrs.onVPN() ? ";vpn" : "")
         rec["seen"] = Date()
         do {
             try await CloudSave.one(rec, in: db)
@@ -621,5 +621,27 @@ enum Reach {
         if let t = PortMap.tcp.mapped { d["publicHost"] = t.host; d["tcp"] = t.port; d["tls"] = true }
         if let u = PortMap.udp.mapped { d["publicHost"] = u.host; d["publicPort"] = u.port }
         return d
+    }
+}
+
+
+extension NetAddrs {
+    /// A VPN is carrying this Mac's traffic (a work VPN, for example): a tunnel interface with an IPv4 address.
+    /// macOS keeps utun interfaces of its own, but those only carry IPv6 link-local addresses.
+    static func onVPN() -> Bool {
+        var head: UnsafeMutablePointer<ifaddrs>?
+        guard getifaddrs(&head) == 0, let first = head else { return false }
+        defer { freeifaddrs(head) }
+        for p in sequence(first: first, next: { $0.pointee.ifa_next }) {
+            let i = p.pointee
+            let name = String(cString: i.ifa_name)
+            guard name.hasPrefix("utun") || name.hasPrefix("ppp") || name.hasPrefix("ipsec") || name.hasPrefix("tap") || name.hasPrefix("tun"),
+                  (i.ifa_flags & UInt32(IFF_UP)) != 0, let sa = i.ifa_addr, sa.pointee.sa_family == UInt8(AF_INET) else { continue }
+            // Tailscale is a tunnel too, but it's a way in, not a work VPN: its addresses are 100.64.0.0/10
+            let first2 = sa.withMemoryRebound(to: sockaddr_in.self, capacity: 1) { withUnsafeBytes(of: $0.pointee.sin_addr) { Array($0.prefix(2)) } }
+            if first2[0] == 100 && (64...127).contains(first2[1]) { continue }
+            return true
+        }
+        return false
     }
 }

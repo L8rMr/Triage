@@ -94,6 +94,12 @@ struct ConnectView: View {
         if lanMacs.contains(where: { $0.id == targetName }) {
             return "It's on this Wi-Fi but didn't answer. Check that iPhone access is on in Settings › iPhone on the \(W.mac)."
         }
+        if entry?.vpn == true {
+            return "\(targetName) is on a VPN (a company VPN, say). Most work VPNs block connections coming in, so pause the VPN on \(targetName) and try again."
+        }
+        if PathWatch.shared.vpn {
+            return "This iPhone has a VPN on. A company VPN often won't let it reach computers at home. Pause the VPN, or connect on the same Wi-Fi as \(targetName)."
+        }
         if PathWatch.shared.onWiFi, let theirs = entry?.lan, let net = OtherWiFi.differs(theirs) {
             let closed = doors.contains("UDP none") && doors.contains("TCP none")
             return "Your iPhone is on a different Wi-Fi than \(targetName) (it's on \(net)). Join the same Wi-Fi as \(targetName)"
