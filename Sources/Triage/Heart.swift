@@ -140,14 +140,6 @@ struct HeartView: View {
                     raising(h)
                     diagnosis(h)
                     SuggestionsCard(reading: h)
-                    Text("Click a channel to see what's behind it.").font(.ui(size: 11)).foregroundStyle(.tertiary)
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 260), spacing: 14)], spacing: 14) {
-                        ForEach(h.factors) { f in
-                            channel(f)
-                                .contentShape(Rectangle())
-                                .onTapGesture { detail = VitalID(id: f.id) }
-                        }
-                    }
                 } else {
                     ProgressView("Finding a pulse…").frame(maxWidth: .infinity).padding(40)
                 }

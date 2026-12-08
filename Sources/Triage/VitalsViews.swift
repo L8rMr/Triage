@@ -230,15 +230,26 @@ struct HardwareView: View {
 
     /// Inside the Heart page: no scroll view or page title of its own, just a section.
     var embedded = false
+    @ObservedObject private var probe = NetProbe.shared
+    @State private var showNetwork = false
+
+    /// " · mostly Chrome" when one app is behind a busy channel.
+    private func cause(_ id: String) -> String {
+        guard let f = monitor.heart?.factors.first(where: { $0.id == id }), let c = f.cause, f.stress > 0.3 else { return "" }
+        return " · mostly \(c)"
+    }
     private var macLine: String { "\(chip) · \(modelID) · macOS \(ProcessInfo.processInfo.operatingSystemVersion.majorVersion).\(ProcessInfo.processInfo.operatingSystemVersion.minorVersion)" }
 
     var body: some View {
-        if embedded {
-            content.vitalDetail($detail, monitor: monitor, model: model)
-        } else {
-            ScrollView { content.padding(28).padding(.top, 8) }
-                .vitalDetail($detail, monitor: monitor, model: model)
+        Group {
+            if embedded {
+                content.vitalDetail($detail, monitor: monitor, model: model)
+            } else {
+                ScrollView { content.padding(28).padding(.top, 8) }
+                    .vitalDetail($detail, monitor: monitor, model: model)
+            }
         }
+        .sheet(isPresented: $showNetwork) { NetworkDetailSheet().environmentObject(monitor) }
     }
 
     private var content: some View {
@@ -247,6 +258,7 @@ struct HardwareView: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("YOUR MAC").font(.ui(size: 11, weight: .semibold)).kerning(0.8).foregroundStyle(.secondary)
                         Text(macLine).font(.ui(size: 12)).foregroundStyle(.secondary)
+                        Text("Click a card to see what's behind it.").font(.ui(size: 11)).foregroundStyle(.tertiary).padding(.top, 4)
                     }
                     .padding(.top, 10)
                 } else {
@@ -255,7 +267,7 @@ struct HardwareView: View {
 
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 300), spacing: 16)], spacing: 16) {
                     StatCard(title: "Processor", value: Fmt.pct(monitor.snap.cpu),
-                             detail: "\(ProcessInfo.processInfo.activeProcessorCount) cores active",
+                             detail: "\(ProcessInfo.processInfo.activeProcessorCount) cores active" + cause("cpu"),
                              history: monitor.cpuHistory, color: Theme.cpu)
                         .contentShape(Rectangle()).onTapGesture { detail = VitalID(id: "cpu") }
 
@@ -274,8 +286,15 @@ struct HardwareView: View {
                                 Sparkline(values: monitor.netOutHistory, color: Theme.accent).frame(height: 40)
                             }
                         }
+                        HStack {
+                            Text(probe.summary).font(.ui(size: 11)).foregroundStyle(.secondary)
+                            Spacer()
+                            Image(systemName: "chevron.right").font(.ui(size: 10)).foregroundStyle(.tertiary)
+                        }
                     }
                     .padding(14).glass()
+                    .contentShape(Rectangle()).onTapGesture { showNetwork = true }
+                    .onAppear { probe.start() }
 
                     batteryCard
                         .contentShape(Rectangle()).onTapGesture { detail = VitalID(id: "battery") }
@@ -321,6 +340,9 @@ struct HardwareView: View {
         return VStack(alignment: .leading, spacing: 8) {
             Text("MEMORY").font(.ui(size: 10, weight: .semibold)).kerning(0.8).foregroundStyle(.secondary)
             Text("\(Fmt.bytes(s.memUsed)) of \(Fmt.bytes(s.memTotal))").font(.ui(size: 20, weight: .semibold, design: .rounded))
+            if !cause("mem").isEmpty {
+                Text("Mostly \(cause("mem").replacingOccurrences(of: " · mostly ", with: ""))").font(.ui(size: 11)).foregroundStyle(.secondary)
+            }
             GeometryReader { g in
                 HStack(spacing: 2) {
                     Rectangle().fill(Theme.mem).frame(width: g.size.width * Double(s.memApp) / total)
