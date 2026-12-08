@@ -213,7 +213,8 @@ struct RemoteScreen: View {
     /// "touch" (Finger): tap clicks right there, drag drags. The trackpad under the screen is a trackpad either way.
     @AppStorage("remote.mode") private var mode = "trackpad"
     /// Which keyboard comes up: "mac" (the full computer keyboard drawn by the app) or "iphone" (the system one, swipe typing).
-    @AppStorage("remote.keyboard") private var keyboard = "mac"
+    /// An iPhone starts on its own keyboard (bigger keys, swipe typing); the full one is a tap away.
+    @AppStorage("remote.keyboard") private var keyboard = UIDevice.current.userInterfaceIdiom == .phone ? "iphone" : "mac"
     @AppStorage("remote.sensitivity") private var sensitivity = 1.6
     @AppStorage("remote.deck") private var deckTab = "both"
     @AppStorage("remote.clipAuto") private var clipAuto = true
@@ -529,7 +530,7 @@ struct RemoteScreen: View {
                 VStack(spacing: 8) { switches(titles: true); barActions }
                 VStack(spacing: 8) { switches(titles: false); ScrollView(.horizontal, showsIndicators: false) { barActions } }
             }
-            SwipeTyper(active: $typing, send: send, mods: { takeMods() })
+            SwipeTyper(active: $typing, send: send, mods: { takeMods() }, fullKeyboard: { keyboard = "mac"; typing = false; if fullScreen { barKeys = true } else if deckTab == "trackpad" { deckTab = "both" } })
         }
         .padding(10)
         .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
@@ -704,7 +705,7 @@ struct RemoteScreen: View {
                     }
                 }
             }
-            SwipeTyper(active: $typing, send: send, mods: { takeMods() })
+            SwipeTyper(active: $typing, send: send, mods: { takeMods() }, fullKeyboard: { keyboard = "mac"; typing = false; if fullScreen { barKeys = true } else if deckTab == "trackpad" { deckTab = "both" } })
         }
         .padding(10)
         .background(Color(white: 0.07))
@@ -1686,12 +1687,59 @@ struct SwipeTyper: View {
     @Binding var active: Bool
     let send: ([[String: Any]]) -> Void
     let mods: () -> [String]
+    /// Switch to the full computer keyboard.
+    var fullKeyboard: (() -> Void)? = nil
+    /// Modifiers tapped on the strip: they ride along with the next key or text, then let go.
+    @State private var sticky: Set<String> = []
+
+    private var allMods: () -> [String] { { Array(Set(mods()).union(sticky)) } }
+
+    private func sendClearing(_ ev: [[String: Any]]) {
+        send(ev)
+        if !sticky.isEmpty { DispatchQueue.main.async { sticky = [] } }
+    }
+
+    private func chip(_ label: String, _ spoken: String, on: Bool = false, _ tap: @escaping () -> Void) -> some View {
+        Button { UIImpactFeedbackGenerator(style: .light).impactOccurred(); tap() } label: {
+            Text(label).font(.system(size: 15, weight: .medium)).foregroundStyle(.white)
+                .padding(.horizontal, 12).frame(minWidth: 48, minHeight: 40)
+                .background(on ? Color.phosphor.opacity(0.35) : Color.white.opacity(0.12), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(spoken)
+        .accessibilityAddTraits(on ? .isSelected : [])
+    }
+
+    /// Keys the iPhone keyboard doesn't have: Esc, Tab, the modifiers, and the arrows.
+    private var extraKeys: some View {
+        let pc = W.pc
+        func key(_ k: String) { sendClearing([["k": "key", "key": k, "mods": allMods()]]) }
+        func toggle(_ m: String) { if sticky.contains(m) { sticky.remove(m) } else { sticky.insert(m) } }
+        let cmd = pc ? "win" : "cmd"
+        return ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 6) {
+                chip(pc ? "Esc" : "esc", "Escape") { key("escape") }
+                chip(pc ? "Tab" : "tab", "Tab") { key("tab") }
+                chip(pc ? "Ctrl" : "⌃", "Control", on: sticky.contains("ctrl")) { toggle("ctrl") }
+                chip(pc ? "Alt" : "⌥", pc ? "Alt" : "Option", on: sticky.contains("opt")) { toggle("opt") }
+                chip(pc ? "Win" : "⌘", pc ? "Windows key" : "Command", on: sticky.contains(cmd)) { toggle(cmd) }
+                chip("←", "Left arrow") { key("left") }
+                chip("↑", "Up arrow") { key("up") }
+                chip("↓", "Down arrow") { key("down") }
+                chip("→", "Right arrow") { key("right") }
+                chip(pc ? "Del" : "⌦", "Forward delete") { key("forwarddelete") }
+                if let fullKeyboard { chip("⌨ All keys", "Use the full \(W.mac) keyboard") { fullKeyboard() } }
+            }
+        }
+    }
 
     var body: some View {
         if active {
+          VStack(spacing: 6) {
+            extraKeys
             HStack(spacing: 8) {
                 Image(systemName: "hand.draw").foregroundStyle(Color.phosphor)
-                SwipeField(active: $active, send: send, mods: mods)
+                SwipeField(active: $active, send: { sendClearing($0) }, mods: allMods)
                     .frame(height: 34)
                 Button { active = false } label: {
                     Image(systemName: "keyboard.chevron.compact.down").frame(width: 44, height: 44).contentShape(Rectangle())
@@ -1701,7 +1749,8 @@ struct SwipeTyper: View {
             }
             .padding(.leading, 12).padding(.trailing, 2).padding(.vertical, 1)
             .background(Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-            .transition(.move(edge: .bottom).combined(with: .opacity))
+          }
+          .transition(.move(edge: .bottom).combined(with: .opacity))
         }
     }
 }

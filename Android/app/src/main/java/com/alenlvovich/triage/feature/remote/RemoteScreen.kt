@@ -212,7 +212,8 @@ fun RemoteDesktop(exit: () -> Unit) {
     // What a finger on the screen picture does: "trackpad" (Cursor) or "touch" (Finger)
     var mode by pref("remote.mode", "trackpad")
     // Which keyboard comes up: "mac" (the full computer keyboard) or "iphone" (the phone's own, swipe typing)
-    var keyboard by pref("remote.keyboard", "mac")
+    // a tall phone held upright starts on its own keyboard (bigger keys, swipe typing); the full one is a tap away
+    var keyboard by pref("remote.keyboard", if (conf.screenWidthDp < 520 && conf.screenHeightDp > conf.screenWidthDp) "iphone" else "mac")
     var deckTab by pref("remote.deck", "both")
     var clipAuto by prefBool("remote.clipAuto", true)
     var compactFull by prefBool("remote.compactFull", false)
@@ -680,7 +681,7 @@ fun RemoteDesktop(exit: () -> Unit) {
                 }
             }
         }
-        SwipeTyper(typing, { typing = it }, { send(it) }, armed, mac)
+        SwipeTyper(typing, { typing = it }, { send(it) }, armed, mac, pc) { keyboard = "mac"; typing = false; if (fullScreen) barKeys = true else if (deckTab == "trackpad") deckTab = "both" }
     }
 
     @Composable
@@ -722,7 +723,7 @@ fun RemoteDesktop(exit: () -> Unit) {
                 Row(Modifier.horizontalScroll(rememberScrollState())) { BarActions() }
             }
         }
-        SwipeTyper(typing, { typing = it }, { send(it) }, armed, mac)
+        SwipeTyper(typing, { typing = it }, { send(it) }, armed, mac, pc) { keyboard = "mac"; typing = false; if (fullScreen) barKeys = true else if (deckTab == "trackpad") deckTab = "both" }
     }
 
     /** App mode's home bar: swipe up for the open apps, sideways to swap between them, tap for the controls. */

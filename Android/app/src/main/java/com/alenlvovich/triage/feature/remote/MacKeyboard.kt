@@ -116,8 +116,13 @@ fun MacKeyboard(
     val ctx = LocalContext.current
     val view = LocalView.current
     val accent = phosphor()
-    val rows = remember(pc, showFRow) { KeyLayout.rows(pc, showFRow) }
-    val bottom = remember(pc) { KeyLayout.bottom(pc) }
+    // a tall phone held upright: ten keys across, big enough to hit, F-keys on request
+    val conf = androidx.compose.ui.platform.LocalConfiguration.current
+    val compact = conf.screenWidthDp < 520 && conf.screenHeightDp > conf.screenWidthDp
+    var fRow by remember { mutableStateOf(false) }
+    val showF = if (compact) fRow else showFRow
+    val rows = remember(pc, showF, compact) { KeyLayout.rows(pc, showF, compact) }
+    val bottom = remember(pc, compact) { if (compact) KeyLayout.compactBottom(pc) else KeyLayout.bottom(pc) }
     val pressNow by rememberUpdatedState(press)
     val typeNow by rememberUpdatedState(type)
     val setModsNow by rememberUpdatedState(setMods)
@@ -145,7 +150,7 @@ fun MacKeyboard(
     val faces = remember { mutableStateMapOf<String, Rect>() }   // root coordinates
     var origin by remember { mutableStateOf(Offset.Zero) }
 
-    fun keyOf(id: String): K? = KeyLayout.key(id, pc, showFRow)
+    fun keyOf(id: String): K? = KeyLayout.key(id, pc, showF, compact)
 
     fun sent(key: String, m: List<String>) {
         val next = KeyLayout.echoPush(echo.toList(), KeyLayout.echoTag(key, m, pc))
@@ -176,6 +181,7 @@ fun MacKeyboard(
     fun down(id: String) {
         val k = keyOf(id) ?: return
         pressed += id
+        if (k.key == KeyLayout.FROW) { feel.modifier(); fRow = !fRow; return }
         k.mod?.let { mod ->
             feel.modifier()
             val (a, b) = KeyLayout.tapMod(mod, curMods, curLocked)
@@ -224,7 +230,7 @@ fun MacKeyboard(
         ) {
             val w = maxWidth
             val n = rows.size + 1
-            val h: Dp = min(((maxHeight - (4 * n).dp) / n).value, (w / 15 * 1.05f).value).coerceAtLeast(18f).dp
+            val h: Dp = min(((maxHeight - (4 * n).dp) / n).value, (if (compact) w / 10 * 1.3f else w / 15 * 1.05f).value).coerceAtLeast(18f).dp
             Column(Modifier.align(Alignment.BottomCenter), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 rows.forEachIndexed { i, row ->
                     // every row fills exactly the width there is: no key ever hangs off an edge
@@ -233,7 +239,7 @@ fun MacKeyboard(
                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         row.forEachIndexed { j, k ->
                             val id = "$i.$j"
-                            KeyFace(k, unit * k.width.toFloat(), if (i == 0 && showFRow) h * 0.72f else h, id in pressed, balloon == id,
+                            KeyFace(k, unit * k.width.toFloat(), if ((i == 0 && showF) || (compact && i == (if (showF) 1 else 0))) h * 0.72f else h, id in pressed || (k.key == KeyLayout.FROW && fRow), balloon == id,
                                 mods, locked, shifted, fnOn, accent) { faces[id] = it }
                         }
                     }
@@ -266,7 +272,7 @@ fun MacKeyboard(
             val text = bk?.let { KeyLayout.popText(it, shifted) }
             if (text != null && rect != null) KeyBalloon(text, rect.translate(-origin), accent)
             // one touch layer: a touch in a gap goes to the nearest key, release always ends that touch's key
-            Box(Modifier.fillMaxSize().semantics { contentDescription = "Keyboard" }.pointerInput(pc, showFRow) {
+            Box(Modifier.fillMaxSize().semantics { contentDescription = "Keyboard" }.pointerInput(pc, showF, compact) {
                 val active = HashMap<PointerId, String>()
                 try {
                     awaitPointerEventScope {

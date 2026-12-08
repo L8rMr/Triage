@@ -27,7 +27,31 @@ struct MacKeyboard: View {
     static let fSymbols = ["sun.min", "sun.max", "rectangle.3.group", "magnifyingglass", "mic", "moon",
                            "backward.fill", "playpause.fill", "forward.fill", "speaker.slash", "speaker.wave.1", "speaker.wave.3"]
 
-    private var rows: [[K]] { W.pc ? pcRows : macRows }
+    private var rows: [[K]] { compact ? compactRows : W.pc ? pcRows : macRows }
+
+    /// An iPhone held upright: ten keys across like its own keyboard, so every key is big enough to hit.
+    @Environment(\.horizontalSizeClass) private var hClass
+    @Environment(\.verticalSizeClass) private var vClass
+    private var compact: Bool { hClass == .compact && vClass == .regular }
+    @State private var fRow = false
+    private static let frow = "__frow"
+    private var showF: Bool { compact ? fRow : showFRow }
+
+    /// Punctuation from the row ends moves to one small row on top with Esc and Tab; the F-keys come and go with F1–12.
+    private var compactRows: [[K]] {
+        let pc = W.pc
+        var r: [[K]] = []
+        if fRow { r.append((1...12).map { K(label: "F\($0)", key: "f\($0)", small: true, symbol: pc ? nil : Self.fSymbols[$0 - 1]) }) }
+        r.append([K(label: pc ? "Esc" : "esc", key: "escape", width: 1.3, small: true), K(label: pc ? "Tab" : "tab", key: "tab", width: 1.3, small: true)]
+                 + [("`", "~"), ("-", "_"), ("=", "+"), ("[", "{"), ("]", "}"), ("\\", "|"), (";", ":"), ("/", "?")].map { K(label: $0.0, shifted: $0.1, key: $0.0, small: true) }
+                 + [K(label: "F1–12", key: Self.frow, width: 1.4, small: true)])
+        r.append([("1", "!"), ("2", "@"), ("3", "#"), ("4", "$"), ("5", "%"), ("6", "^"), ("7", "&"), ("8", "*"), ("9", "("), ("0", ")")].map { K(label: $0.0, shifted: $0.1, key: $0.0) })
+        r.append("qwertyuiop".map { K(label: String($0), key: String($0)) })
+        r.append("asdfghjkl".map { K(label: String($0), key: String($0)) } + [K(label: "'", shifted: "\"", key: "'")])
+        r.append([K(label: pc ? "Shift" : "shift", key: "", width: 1.5, mod: "shift", small: true)] + "zxcvbnm".map { K(label: String($0), key: String($0)) }
+                 + [K(label: ",", shifted: "<", key: ","), K(label: ".", shifted: ">", key: "."), K(label: pc ? "⌫" : "delete", key: "delete", width: 1.5, small: true)])
+        return r
+    }
 
     /// A PC laptop keyboard: Esc, plain F-keys, Delete · Backspace, Tab, Caps Lock, Enter, Shift.
     private var pcRows: [[K]] {
@@ -94,7 +118,20 @@ struct MacKeyboard: View {
 
     /// The bottom row, as keys too (mods carry no key name: they arm or lock instead).
     private var bottomKeys: [K] {
-        W.pc
+        if compact {
+            return W.pc
+            ? [K(label: "Ctrl", key: "", width: 1.2, mod: "ctrl", small: true, symbol: "control"),
+               K(label: "Win", key: "", width: 1, mod: "win", small: true, symbol: "square.grid.2x2"),
+               K(label: "Alt", key: "", width: 1, mod: "opt", small: true, symbol: "option"),
+               K(label: "", key: "space", width: 3.6),
+               K(label: "Enter", key: "return", width: 1.6, small: true)]
+            : [K(label: "control", key: "", width: 1, mod: "ctrl", small: true, symbol: "control"),
+               K(label: "option", key: "", width: 1, mod: "opt", small: true, symbol: "option"),
+               K(label: "command", key: "", width: 1.2, mod: "cmd", small: true, symbol: "command"),
+               K(label: "", key: "space", width: 3.6),
+               K(label: "return", key: "return", width: 1.6, small: true)]
+        }
+        return W.pc
         ? [K(label: "Ctrl", key: "", width: 1.25, mod: "ctrl", small: true, symbol: "control"),
            K(label: "Win", key: "", width: 1, mod: "win", small: true, symbol: "square.grid.2x2"),
            K(label: "Alt", key: "", width: 1.25, mod: "opt", small: true, symbol: "option"),
@@ -184,6 +221,7 @@ struct MacKeyboard: View {
     private func down(_ id: String) {
         guard let k = key(id) else { return }
         pressed.insert(id)
+        if k.key == Self.frow { KeyFeel.modifier(); fRow.toggle(); return }
         if let mod = k.mod {
             KeyFeel.modifier()
             if locked.contains(mod) { locked.remove(mod); mods.remove(mod) }
@@ -225,7 +263,7 @@ struct MacKeyboard: View {
         GeometryReader { g in
             let w = g.size.width
             let rowsCount = CGFloat(rows.count + 1)
-            let h = min((g.size.height - 4 * rowsCount) / rowsCount, w / 15 * 1.05)
+            let h = min((g.size.height - 4 * rowsCount) / rowsCount, compact ? w / 10 * 1.3 : w / 15 * 1.05)
             ZStack(alignment: .bottom) {
                 VStack(spacing: 4) {
                     ForEach(rows.indices, id: \.self) { i in
@@ -234,7 +272,7 @@ struct MacKeyboard: View {
                         let unit = (w - 4 * CGFloat(rows[i].count - 1)) / units
                         HStack(spacing: 4) {
                             ForEach(Array(rows[i].enumerated()), id: \.offset) { j, k in
-                                face(k, id: "\(i).\(j)", width: unit * k.width, h: i == 0 && showFRow ? h * 0.72 : h)
+                                face(k, id: "\(i).\(j)", width: unit * k.width, h: (i == 0 && showF) || (compact && i == (fRow ? 1 : 0)) ? h * 0.72 : h)
                             }
                         }
                     }
@@ -291,7 +329,7 @@ struct MacKeyboard: View {
 
     /// How a key looks. It never handles touches itself: it just says where it is, and the touch layer does the rest.
     @ViewBuilder private func face(_ k: K, id: String, width: CGFloat, h: CGFloat) -> some View {
-        let lit = pressed.contains(id)
+        let lit = pressed.contains(id) || (k.key == Self.frow && fRow)
         let on = k.mod.map { mods.contains($0) || locked.contains($0) } ?? false
         let lock = k.mod.map { locked.contains($0) } ?? (k.key == "caps" && locked.contains("shift"))
         Group {
