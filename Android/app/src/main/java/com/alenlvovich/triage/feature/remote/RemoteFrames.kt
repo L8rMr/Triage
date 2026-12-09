@@ -36,6 +36,21 @@ object RemoteFrames {
     /** The computer has an approval or sign-in prompt up: what to say, and whether the phone can answer it. */
     var prompt by mutableStateOf<String?>(null)
     var promptControl by mutableStateOf(false)
+    /** A Windows prompt this phone answers is up: only the helper's sealed pictures are shown. */
+    val sealedMode get() = prompt != null && promptControl
+    /** When the sealed picture on screen was taken (the PC's clock) and when it arrived (this phone's clock). */
+    @Volatile var sealedAt = 0L; private set
+    var sealedFreshAt by mutableStateOf(0L); private set
+    @Volatile private var gen = 0
+    fun sealedSeen(at: Long) { sealedAt = at; sealedFreshAt = SystemClock.elapsedRealtime() }
+    /** The helper's picture is current: only then do taps count. */
+    val sealedLive get() = sealedMode && SystemClock.elapsedRealtime() - sealedFreshAt < 1500
+    /** A prompt came up, or its picture went stale: show nothing rather than a picture you might tap on wrongly. */
+    fun blank() { gen++; main.post { image = null; video = false; videoSize = null; cursor = null }; sealedAt = 0; sealedFreshAt = 0L }
+    /** The PC has Triage's prompt helper; what the prompt is; the PC's id (to find this phone's key for it). */
+    var promptHelper by mutableStateOf(false)
+    var promptWhat by mutableStateOf<String?>(null)
+    var promptPC by mutableStateOf<String?>(null)
     var ended by mutableStateOf(false)
     /** Where the computer's pointer is on the shown screen (0…1), sent while streaming. */
     var cursor by mutableStateOf<Pt?>(null)
@@ -61,8 +76,11 @@ object RemoteFrames {
     )
 
     /** One decrypted frame from the link (any thread). */
-    fun receive(d: ByteArray) {
+    fun receive(d: ByteArray, sealed: Boolean = false) {
         if (d.isEmpty()) return
+        // a Windows prompt this phone answers is up: only the helper's sealed pictures, so you tap what it really saw
+        if (!sealed && prompt != null && promptControl) return
+        val g = gen
         if (d[0] == 0x56.toByte()) {
             if (!video) main.post { video = true; if (image != null) image = null }
             decoder.feed(d)
@@ -75,7 +93,8 @@ object RemoteFrames {
                 val b: Bitmap = BitmapFactory.decodeByteArray(d, 5, d.size - 5) ?: return@post
                 b.prepareToDraw()
                 val img = b.asImageBitmap()
-                main.post { image = img; video = false; videoSize = null }
+                // a picture decoded just as a prompt came up must not land on top of it
+                main.post { if (g == gen && (sealed || !(prompt != null && promptControl))) { image = img; video = false; videoSize = null } }
             } finally { busy.set(false) }
         }
     }
@@ -114,6 +133,7 @@ object RemoteFrames {
 
     fun reset() {
         image = null; video = false; videoSize = null; ended = false; scrollCtx = null
+        prompt = null; promptControl = false; promptHelper = false; promptWhat = null; promptPC = null
         decoder.reset()
     }
 

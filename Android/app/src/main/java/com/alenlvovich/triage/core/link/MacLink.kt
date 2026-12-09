@@ -196,7 +196,7 @@ class MacLink internal constructor(private val host: LinkHost) {
     private var target: Target? = null
     private var eph = P256Key.generate()
     private var hs: Handshake? = null
-    private var macID: String? = null
+    var macID: String? = null; private set
     private var key: ByteArray? = null
     private var seq = 0
     private val pending = HashMap<Int, CompletableDeferred<JsonObject>>()

@@ -25,8 +25,12 @@ final class RemoteFrames: ObservableObject {
     /// The window App mode shows closed on the computer.
     @Published var appGone: Int?
     /// The computer has an approval or sign-in prompt up: what to tell the person, and whether the phone can answer it.
-    @Published var prompt: String?
-    @Published var promptControl = false
+    @Published var prompt: String? { didSet { regate() } }
+    @Published var promptControl = false { didSet { regate() } }
+    /// The PC has Triage's prompt helper; what the prompt is; and the PC's id (to find this phone's key for it).
+    @Published var promptHelper = false
+    @Published var promptWhat: String?
+    @Published var promptPC: String?
     /// Fires when the decoder lost its place and needs a fresh full picture from the Mac.
     var needKeyframe: () -> Void = {}
 
@@ -43,13 +47,38 @@ final class RemoteFrames: ObservableObject {
     private var waitingForKey = true
     private var lastAsk = Date.distantPast
 
-    func receive(_ data: Data) {
-        if data.first == 0x56 { q.async { self.video(data) }; return }
+    /// While a Windows prompt is up on a PC this phone answers: only the helper's sealed pictures are shown, so what
+    /// you tap on is what the helper really saw.
+    private var sealedOnly: Bool { lock.lock(); defer { lock.unlock() }; return gateSealed }
+    private var gateSealed = false
+    /// A Windows prompt this phone answers is up: only the helper's sealed pictures are shown.
+    var sealedMode: Bool { prompt != nil && promptControl }
+    private func regate() {
+        let v = sealedMode
+        lock.lock(); let was = gateSealed; gateSealed = v; lock.unlock()
+        if v && !was {
+            // whatever was on screen came from the PC's ordinary Triage: blank it until the helper's own picture
+            image = nil; videoSize = nil; cursor = nil
+            q.async { self.layer.sampleBufferRenderer.flush(removingDisplayedImage: true) {} }
+            sealedAt = 0; sealedFreshAt = .distantPast
+        }
+    }
+    /// When the sealed picture on screen was taken (the PC's clock, ms) and when it arrived (this phone's clock).
+    private(set) var sealedAt: Int64 = 0
+    @Published private(set) var sealedFreshAt = Date.distantPast
+    func sealedSeen(at: Int64) { sealedAt = at; sealedFreshAt = Date() }
+    /// The helper's picture is current: only then do taps count.
+    var sealedLive: Bool { sealedMode && Date().timeIntervalSince(sealedFreshAt) < 1.5 }
+
+    func receive(_ data: Data, sealed: Bool = false) {
+        if !sealed && sealedOnly { return }
+        if data.first == 0x56 { q.async { if sealed || !self.sealedOnly { self.video(data) } }; return }
         lock.lock(); if busy { lock.unlock(); return }; busy = true; lock.unlock()
         q.async {
             defer { self.lock.lock(); self.busy = false; self.lock.unlock() }
             guard data.count > 5, let img = UIImage(data: data.subdata(in: 5..<data.count))?.preparingForDisplay() else { return }
-            DispatchQueue.main.async { self.image = img; self.videoSize = nil }
+            // a picture decoded just as a prompt came up must not land on top of it
+            DispatchQueue.main.async { if sealed || !self.sealedOnly { self.image = img; self.videoSize = nil } }
         }
     }
 
@@ -135,6 +164,9 @@ final class RemoteFrames: ObservableObject {
         return sb
     }
 
+    /// The helper's picture went stale: show nothing rather than an old picture you might tap on.
+    func blank() { image = nil; q.async { self.layer.sampleBufferRenderer.flush(removingDisplayedImage: true) {} } }
+
     func flash(_ s: String, for seconds: Double = 1.8) {
         DispatchQueue.main.async {
             self.note = s
@@ -166,6 +198,7 @@ final class RemoteFrames: ObservableObject {
 
     func reset() {
         image = nil; videoSize = nil; ended = false; scrollCtx = nil
+        prompt = nil; promptControl = false; promptHelper = false; promptWhat = nil; promptPC = nil
         q.async { self.format = nil; self.waitingForKey = true; self.layer.sampleBufferRenderer.flush(removingDisplayedImage: true) {} }
     }
 }
@@ -219,6 +252,9 @@ struct RemoteScreen: View {
     /// An iPhone starts on its own keyboard (bigger keys, swipe typing); the full one is a tap away.
     @AppStorage("remote.keyboard") private var keyboard = UIDevice.current.userInterfaceIdiom == .phone ? "iphone" : "mac"
     @AppStorage("remote.sensitivity") private var sensitivity = 1.6
+    @State private var scanningPrompt = false
+    /// A code from a different prompt helper than this phone knows for the PC: only taken if you say so.
+    @State private var replaceCode: String?
     @AppStorage("remote.deck") private var deckTab = "both"
     @AppStorage("remote.clipAuto") private var clipAuto = true
     @AppStorage("remote.compactFull") private var compactFull = false
@@ -309,10 +345,17 @@ struct RemoteScreen: View {
         }
         .overlay(alignment: .bottom) {
             if let p = frames.prompt {
+                let what = "Windows is asking for approval or a sign-in"
                 HStack(alignment: .top, spacing: 10) {
-                    Image(systemName: frames.promptControl ? "lock.open.fill" : "lock.shield.fill")
-                        .foregroundStyle(frames.promptControl ? Color.phosphor : .orange)
-                    Text(p).font(.footnote.weight(.semibold)).foregroundStyle(.white).fixedSize(horizontal: false, vertical: true)
+                    Image(systemName: frames.sealedLive ? "lock.open.fill" : "lock.shield.fill")
+                        .foregroundStyle(frames.sealedLive ? Color.phosphor : .orange)
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text(frames.promptControl ? (frames.sealedLive ? "\(what). You can answer it from here. This picture comes straight from Windows' approval screen."
+                                                                         : "\(what). Waiting for the PC's own picture of it…")
+                             : frames.promptHelper ? "\(what). Answer it at the PC for now. To answer prompts from this phone next time, set it up once: on the PC, open Triage → Settings → Windows prompts → Set up, then on this phone tap the controls button → Answer Windows prompts and scan the code."
+                             : p)
+                            .font(.footnote.weight(.semibold)).foregroundStyle(.white).fixedSize(horizontal: false, vertical: true)
+                    }
                 }
                 .padding(12)
                 .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
@@ -324,6 +367,22 @@ struct RemoteScreen: View {
         .animation(.snappy, value: frames.prompt)
         .animation(.snappy, value: frames.note)
         .animation(.easeInOut(duration: 0.25), value: chrome)
+        .sheet(isPresented: $scanningPrompt) { PairScanner { tookPromptCode($0) } }
+        .task {
+            // while a prompt this phone answers is up: check in (keeps the chain unbroken, and the pictures coming)
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .milliseconds(800))
+                guard frames.sealedMode, let pc = frames.promptPC, let sealed = PromptKeys.seal([], for: pc) else { continue }
+                link.send("secureInput", ["b": sealed])
+                if !frames.sealedLive && frames.image != nil { frames.blank() }
+            }
+        }
+        .alert("This code is from a different setup", isPresented: Binding(get: { replaceCode != nil }, set: { if !$0 { replaceCode = nil } })) {
+            Button("Use the new code", role: .destructive) { if let c = replaceCode { tookPromptCode(c, force: true) }; replaceCode = nil }
+            Button("Cancel", role: .cancel) { replaceCode = nil }
+        } message: {
+            Text("This phone already answers prompts on this PC with a different code. Only use the new one if you reinstalled Triage or Windows on the PC. A program on the PC could show a fake setup screen to get your passwords.")
+        }
         .sheet(isPresented: $showApps) { AppSwitcher().environmentObject(link).presentationDetents([.medium, .large]) }
         .sheet(isPresented: $sharing) { ShareSheet(items: shareShot) }
         .sheet(isPresented: $showSwitcher) {
@@ -521,6 +580,9 @@ struct RemoteScreen: View {
                 }
                 if appsOK {
                     Toggle(isOn: $appFit) { Label("Fit app to phone", systemImage: "iphone.gen3") }
+                }
+                if W.pc {
+                    Button { scanningPrompt = true } label: { Label("Answer Windows prompts from this phone…", systemImage: "lock.shield") }
                 }
                 Button { zoom = 1; pan = .zero } label: { Label("Reset Zoom", systemImage: "arrow.down.right.and.arrow.up.left") }
                 Button { screenshot() } label: { Label("Screenshot to iPhone", systemImage: "camera.viewfinder") }
@@ -825,7 +887,34 @@ struct RemoteScreen: View {
         return m
     }
 
-    private func send(_ events: [[String: Any]]) { link.send("input", ["events": events]) }
+    private func send(_ events: [[String: Any]]) {
+        // a Windows prompt is up and this phone holds the PC's prompt key: sealed for the PC's helper instead
+        if frames.sealedMode {
+            // only while the helper's own picture is current; nothing goes out the ordinary way during the prompt
+            guard frames.sealedLive, let pc = frames.promptPC, let sealed = PromptKeys.seal(events, for: pc, seen: frames.sealedAt) else {
+                frames.flash("Waiting for the PC's picture of the prompt")
+                return
+            }
+            link.send("secureInput", ["b": sealed])
+            return
+        }
+        link.send("input", ["events": events])
+    }
+
+    /// Scanned the PC's prompt-helper code: keep the key, and check in so the PC's setup screen closes.
+    private func tookPromptCode(_ code: String) { tookPromptCode(code, force: false) }
+
+    private func tookPromptCode(_ code: String, force: Bool) {
+        guard let pcID = link.macID else { frames.flash("Connect to the PC first"); return }
+        switch PromptKeys.take(code, pc: pcID, force: force) {
+        case .notACode: frames.flash("That's not a Triage prompt code")
+        case .otherHelper: replaceCode = code
+        case .added(let pc), .replaced(let pc):
+            if pc == frames.promptPC { frames.promptControl = true }
+            if let sealed = PromptKeys.seal([], for: pc) { link.send("secureInput", ["b": sealed]) }
+            frames.flash("Scanned. The PC's setup screen closes once it hears from this phone.", for: 3)
+        }
+    }
 
     /// F1–F12 do what the icons say (brightness, Mission Control, volume…) unless fn is held, like a MacBook.
     private func sendKey(_ k: String, _ m: [String]) {
@@ -1006,6 +1095,8 @@ struct RemoteScreen: View {
 
     private func pasteOnMac(_ s: String) {
         guard !s.isEmpty else { return }
+        // a Windows prompt is up: typed in, sealed for the PC's helper (never through the PC's clipboard)
+        if frames.sealedMode { send([["k": "text", "s": s]]); return }
         Task {
             do { _ = try await link.call("pasteOnMac", ["text": s]); frames.flash("Pasted on \(link.macName)") }
             catch { frames.flash(error.localizedDescription) }

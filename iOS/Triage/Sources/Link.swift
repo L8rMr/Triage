@@ -183,7 +183,7 @@ final class MacLink: ObservableObject {
     private var eph = P256.KeyAgreement.PrivateKey()
     private var serverPub: P256.KeyAgreement.PublicKey?
     private var nonce = Data()
-    private var macID: String?
+    private(set) var macID: String?
     private var key: SymmetricKey?
     private var seq = 0
     private var pending: [Int: (Result<[String: Any], LinkError>) -> Void] = [:]
@@ -891,7 +891,8 @@ final class MacLink: ObservableObject {
             }
         case "cursor":
             if let b = o["body"] as? [String: Any], let x = b["x"] as? Double, let y = b["y"] as? Double {
-                DispatchQueue.main.async { if self.foreground { RemoteFrames.shared.cursor = CGPoint(x: x, y: y) } }
+                // while a sealed prompt picture is up the pointer is drawn into it by the PC's helper: no second one
+                DispatchQueue.main.async { if self.foreground && !RemoteFrames.shared.sealedMode { RemoteFrames.shared.cursor = CGPoint(x: x, y: y) } }
             }
         case "alert":
             if let b = o["body"] as? [String: Any] {
@@ -916,7 +917,27 @@ final class MacLink: ObservableObject {
             let b = o["body"] as? [String: Any] ?? [:]
             let text = (b["active"] as? Bool) == true ? b["text"] as? String : nil
             let control = (b["control"] as? Bool) == true
-            DispatchQueue.main.async { if self.foreground { RemoteFrames.shared.prompt = text; RemoteFrames.shared.promptControl = control } }
+            let helper = (b["helper"] as? Bool) == true
+            let what = b["what"] as? String
+            let pc = macID                 // the paired PC's own id, never one the message names
+            DispatchQueue.main.async {
+                guard self.foreground else { return }
+                let f = RemoteFrames.shared
+                f.promptHelper = helper; f.promptWhat = what; f.promptPC = pc
+                f.promptControl = control || (helper && pc.map(PromptKeys.has) == true)
+                f.prompt = text
+                // set up for this PC: check in, so the PC knows which phone to seal the prompt's pictures for
+                if text != nil, f.promptControl, let pc, let sealed = PromptKeys.seal([], for: pc) { self.send("secureInput", ["b": sealed]) }
+            }
+        case "sframe":           // a picture of a Windows prompt, sealed by the PC's prompt helper for this phone
+            if let b = (o["body"] as? [String: Any])?["b"] as? String {
+                DispatchQueue.main.async {
+                    guard self.foreground, RemoteFrames.shared.prompt != nil, let pc = RemoteFrames.shared.promptPC,
+                          let f = PromptKeys.open(frame: b, for: pc) else { return }
+                    RemoteFrames.shared.sealedSeen(at: f.at)
+                    RemoteFrames.shared.receive(f.frame, sealed: true)
+                }
+            }
         case "desktopEnded":
             DispatchQueue.main.async { if self.foreground { RemoteFrames.shared.ended = true } }
         case "bye":
