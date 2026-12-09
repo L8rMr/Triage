@@ -520,14 +520,14 @@ h2.ul::after{content:"";position:absolute;left:0;bottom:0;width:var(--tw,100%);h
 .js .story.folded{height:auto;padding-left:var(--pad);padding-right:var(--pad)}
 .js .div:has(+ [data-fold].folded){display:none}
 .js [data-fold].folded > .foldsum{display:block}
-.foldsum .row{display:flex;align-items:center;justify-content:space-between;gap:12px 24px;flex-wrap:wrap;box-sizing:border-box;min-height:150px;border:1px solid color-mix(in srgb,var(--mut) 25%,transparent);border-radius:18px;padding:22px 26px;cursor:pointer;transition:border-color .2s,transform .2s}
+.foldsum .row{display:flex;flex-direction:column;align-items:flex-start;gap:10px;box-sizing:border-box;height:184px;border:1px solid color-mix(in srgb,var(--mut) 25%,transparent);border-radius:18px;padding:24px 28px;cursor:pointer;transition:border-color .2s,transform .2s}
 .foldsum .row:hover{border-color:var(--g);transform:translateY(-1px)}
-.foldsum h2{font-size:clamp(22px,2.6vw,30px);margin:0}
-.foldsum .row > div{flex:1 1 320px;min-width:0}
-.foldsum .lede{margin-top:8px;font-size:16px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.9em}
-@media(max-width:600px){.foldsum .row{min-height:190px;align-content:center}}
-.foldsum button{flex:none;font:500 14px var(--mono);color:var(--g);background:none;border:0;cursor:pointer;padding:6px 0;white-space:nowrap}
+.foldsum .row > div{width:100%;min-width:0;flex:1}
+.foldsum h2{font-size:clamp(22px,2.6vw,30px);margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.foldsum .lede{margin-top:8px;font-size:16px;max-width:70ch;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.foldsum button{flex:none;font:500 14px var(--mono);color:var(--g);background:none;border:0;cursor:pointer;padding:0;white-space:nowrap}
 .foldsum button::after{content:" ▾"}
+@media(max-width:600px){.foldsum .row{height:224px;padding:22px}}
 .foldless{display:none;margin:28px auto 0;font:500 14px var(--mono);color:var(--mut);background:none;border:0;cursor:pointer}
 .js [data-fold]:not(.folded) .foldless{display:block}
 .foldless::after{content:" ▴"}
