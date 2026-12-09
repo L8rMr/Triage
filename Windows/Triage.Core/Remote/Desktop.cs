@@ -410,6 +410,16 @@ public static class Input
         });
     }
 
+    /// The prompt helper, after a break in the phone's batches: let go of modifiers and mouse buttons.
+    public static void ReleaseAllHere()
+    {
+        lock (gate)
+        {
+            foreach (var vk in new ushort[] { 0x10, 0x11, 0x12, 0x5B }) Key(vk, false);
+            Mouse(0x0004, 0); Mouse(0x0010, 0);                  // left up, right up
+        }
+    }
+
     /// The prompt helper: the phone's events, right here on this thread (which sits on the prompt's desktop).
     public static void HandleHere(JsonArray events)
     {

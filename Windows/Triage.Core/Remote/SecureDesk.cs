@@ -153,9 +153,36 @@ public static class SecureDesk
 
     sealed class Key { public byte[] K = Array.Empty<byte>(); public long Last; public bool Pending; }
 
-    // the pictures sent lately (when each was taken): a click only counts if the phone was looking at one of them
-    static readonly LinkedList<long> sentFrames = new();
+    // the pictures sent lately (when each was taken, and of which prompt): a click only counts if the phone was looking
+    // at a recent picture of the very prompt in front now
+    static readonly LinkedList<(long at, long prompt)> sentFrames = new();
     static readonly object framesGate = new();
+    // which prompt is in front: bumped whenever Windows' approval screen comes or goes, or shows a different window
+    static long promptEpoch;
+    static bool gapSeen;
+
+    /// Watches the desktop in front, on a thread of its own (no windows, so it can follow any desktop).
+    static void WatchPrompts()
+    {
+        string? lastName = null;
+        var lastFg = IntPtr.Zero;
+        IntPtr desk = IntPtr.Zero;
+        while (true)
+        {
+            Thread.Sleep(50);
+            var d = OpenInputDesktop(0, false, 0x02000000);
+            if (d == IntPtr.Zero) continue;
+            var name = PromptWatch.DeskName(d);
+            if (name != lastName && SetThreadDesktop(d)) { if (desk != IntPtr.Zero) CloseDesktop(desk); desk = d; }
+            else CloseDesktop(d);
+            var fg = name == PromptDesk ? GetForegroundWindow() : IntPtr.Zero;
+            if (name != lastName || fg != lastFg)
+            {
+                lastName = name; lastFg = fg;
+                lock (framesGate) { promptEpoch++; sentFrames.Clear(); }
+            }
+        }
+    }
     static readonly Dictionary<string, Key> keys = new();
     static readonly object keysGate = new();
     /// In the system's own profile (C:\Windows\System32\config\systemprofile\AppData\Local): only the system and
@@ -176,6 +203,7 @@ public static class SecureDesk
         catch { return 3; }
         session = Process.GetCurrentProcess().SessionId;
         if (!LoadKeys()) return 5;
+        new Thread(WatchPrompts) { IsBackground = true }.Start();
         var sec = new PipeSecurity();
         var system = new SecurityIdentifier(WellKnownSidType.LocalSystemSid, null);
         sec.SetOwner(system);
@@ -282,19 +310,25 @@ public static class SecureDesk
             if (c <= key.Last) return false;                               // seen before: a replay
             // clicks and keys come as an unbroken chain: if one was held back, the rest wait for the phone's next
             // check-in (an empty batch) rather than landing somewhere you didn't mean
-            if (acts && prev != key.Last) return false;
+            if (acts && prev != key.Last) { gapSeen = true; return false; }
             key.Last = c;
             if (key.Pending) key.Pending = false;                          // the phone checked in: this key is real now
             SaveKeys();                                                     // before acting: a restart can never replay it
         }
-        if (!acts) return true;
+        if (!acts)
+        {
+            // the chain broke and picks up again here: let go of any key or button left held down mid-gap
+            if (gapSeen && AtPrompt(deskName)) Desktop.Input.ReleaseAllHere();
+            gapSeen = false;
+            return true;
+        }
         if (!AtPrompt(deskName)) return false;                             // only ever on the approval screen
-        // only from a phone looking at a picture of the prompt this helper sent in the last few seconds
+        // only from a phone looking at a picture this helper sent in the last two seconds, of the prompt in front now
         lock (framesGate)
         {
-            var cutoff = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() - 4_000;
-            while (sentFrames.First is { } f && f.Value < cutoff) sentFrames.RemoveFirst();
-            if (!sentFrames.Contains(seen)) return false;
+            var cutoff = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() - 2_000;
+            while (sentFrames.First is { } f && f.Value.at < cutoff) sentFrames.RemoveFirst();
+            if (!sentFrames.Any(f => f.at == seen && f.prompt == promptEpoch)) return false;
         }
         Desktop.Input.HandleHere(ev!);
         return true;
@@ -317,8 +351,8 @@ public static class SecureDesk
         long taken;
         lock (framesGate)
         {
-            taken = Math.Max(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), (sentFrames.Last?.Value ?? 0) + 1);
-            sentFrames.AddLast(taken);
+            taken = Math.Max(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), (sentFrames.Last?.Value.at ?? 0) + 1);
+            sentFrames.AddLast((taken, promptEpoch));
             while (sentFrames.Count > 64) sentFrames.RemoveFirst();
         }
         BitConverter.TryWriteBytes(plain.AsSpan(0, 8), taken);
@@ -387,6 +421,9 @@ public static class SecureDesk
                 ds.SetOwner(new SecurityIdentifier(WellKnownSidType.LocalSystemSid, null));
                 ds.SetAccessRuleProtection(true, false);
                 ds.AddAccessRule(new FileSystemAccessRule(new SecurityIdentifier(WellKnownSidType.LocalSystemSid, null), FileSystemRights.FullControl,
+                    InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit, PropagationFlags.None, AccessControlType.Allow));
+                // administrators too, so the installer can delete it when the box is unticked or Triage is removed
+                ds.AddAccessRule(new FileSystemAccessRule(new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null), FileSystemRights.FullControl,
                     InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit, PropagationFlags.None, AccessControlType.Allow));
                 di.Create(ds);
                 di.Refresh();
@@ -592,4 +629,5 @@ public static class SecureDesk
     [DllImport("user32.dll", SetLastError = true)] static extern IntPtr OpenInputDesktop(uint flags, bool inherit, uint access);
     [DllImport("user32.dll")] static extern bool CloseDesktop(IntPtr h);
     [DllImport("user32.dll", SetLastError = true)] static extern bool SetThreadDesktop(IntPtr h);
+    [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
 }

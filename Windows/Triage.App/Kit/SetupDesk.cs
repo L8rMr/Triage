@@ -39,6 +39,7 @@ static class SetupDesk
         var desk = CreateDesktop(name, IntPtr.Zero, IntPtr.Zero, 0, 0x10000000, ref sa);   // GENERIC_ALL
         LocalFree(sd);
         if (desk == IntPtr.Zero) return;
+        var original = GetThreadDesktop(GetCurrentThreadId());
         try
         {
             if (!SetThreadDesktop(desk)) return;
@@ -63,6 +64,7 @@ static class SetupDesk
             var ours = front != IntPtr.Zero && DeskName(front) == name;
             if (front != IntPtr.Zero) CloseDesktop(front);
             if (ours) { var d = OpenDesktop("Default", 0, false, 0x0100); if (d != IntPtr.Zero) { SwitchDesktop(d); CloseDesktop(d); } }
+            SetThreadDesktop(original);          // a desktop can't close while a thread still sits on it
             CloseDesktop(desk);
         }
     }
@@ -173,6 +175,8 @@ static class SetupDesk
     [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)] static extern IntPtr CreateDesktop(string name, IntPtr dev, IntPtr mode, uint flags, uint access, ref SECURITY_ATTRIBUTES sa);
     [DllImport("advapi32.dll", CharSet = CharSet.Unicode, SetLastError = true)] static extern bool ConvertStringSecurityDescriptorToSecurityDescriptor(string sddl, uint rev, out IntPtr sd, out uint size);
     [DllImport("kernel32.dll")] static extern IntPtr LocalFree(IntPtr p);
+    [DllImport("user32.dll")] static extern IntPtr GetThreadDesktop(uint thread);
+    [DllImport("kernel32.dll")] static extern uint GetCurrentThreadId();
     [DllImport("user32.dll")] static extern bool InvalidateRect(IntPtr h, IntPtr r, bool erase);
     [DllImport("user32.dll", SetLastError = true)] static extern bool GetUserObjectInformation(IntPtr h, int index, byte[] info, int len, out uint needed);
     static string? DeskName(IntPtr d)
