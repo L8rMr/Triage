@@ -262,6 +262,14 @@ public sealed class Screen
         var reg = Region(w, h);
         var src = reg is { } rg ? new Rect(b.X + rg.src.X, b.Y + rg.src.Y, rg.src.W, rg.src.H) : b;
         var to = reg?.dst ?? new Rect(0, 0, w, h);
+        // Windows' approval screen: this app sees nothing of it; Triage's prompt helper, if it's set up, does
+        if (PromptWatch.Secure && SecureDesk.Available) return SecureDesk.Grab(dst, w, h, src, to, DrawCursor);
+        return Gdi(dst, w, h, src, to, DrawCursor);
+    }
+
+    /// GDI capture of src into the w × h picture at to, with the pointer drawn in when asked. Also run by the helper.
+    public static bool Gdi(byte[] dst, int w, int h, Rect src, Rect to, bool drawCursor)
+    {
         var screen = GetDC(IntPtr.Zero);
         if (screen == IntPtr.Zero) return false;
         var mem = CreateCompatibleDC(screen);
@@ -275,7 +283,7 @@ public sealed class Screen
             if (to.W != w || to.H != h) PatBlt(mem, 0, 0, w, h, 0x00000042);                                       // BLACKNESS
             if (!StretchBlt(mem, to.X, to.Y, to.W, to.H, screen, src.X, src.Y, src.W, src.H, 0x00CC0020 | 0x40000000)) return false;   // SRCCOPY | CAPTUREBLT
             var ci = new CURSORINFO { cbSize = Marshal.SizeOf<CURSORINFO>() };
-            if (DrawCursor && GetCursorInfo(ref ci) && (ci.flags & 1) != 0 && GetIconInfo(ci.hCursor, out var ii))
+            if (drawCursor && GetCursorInfo(ref ci) && (ci.flags & 1) != 0 && GetIconInfo(ci.hCursor, out var ii))
             {
                 var sx = (double)to.W / src.W; var sy = (double)to.H / src.H;
                 var x = to.X + (int)((ci.ptScreenPos.x - src.X - ii.xHotspot) * sx);
@@ -385,6 +393,14 @@ public static class Input
                 foreach (var e in events)
                     if (e is JsonObject o) try { One(o); } catch { }
         });
+    }
+
+    /// The prompt helper: the phone's events, right here on this thread (which sits on the prompt's desktop).
+    public static void HandleHere(JsonArray events)
+    {
+        lock (gate)
+            foreach (var e in events)
+                if (e is JsonObject o) try { One(o); } catch { }
     }
 
     static Rect Display => Screen.Shared.Bounds.W > 0 ? Screen.Shared.Bounds : Screen.Displays().First(d => d.main).r;

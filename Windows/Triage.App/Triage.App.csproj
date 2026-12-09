@@ -9,6 +9,8 @@
     <ImplicitUsings>disable</ImplicitUsings>
     <RootNamespace>Triage.App</RootNamespace>
     <AssemblyName>Triage</AssemblyName>
+    <!-- the prompt helper runs this exe as the system: no startup hooks from anyone's environment -->
+    <StartupHookSupport>false</StartupHookSupport>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Assets\Triage.ico</ApplicationIcon>
     <StartupObject>Triage.App.Program</StartupObject>
