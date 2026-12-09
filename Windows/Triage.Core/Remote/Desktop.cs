@@ -27,6 +27,9 @@ public sealed class Screen
     public AppView? App => app;
     /// The App mode window closed.
     public Action<long>? OnAppGone;
+    /// A Windows approval or sign-in prompt came up (or went away) while the phone watches: the phone says so.
+    public Action<PromptWatch.Prompt?>? OnPrompt;
+    PromptWatch.Prompt? lastPrompt;
 
     public static List<(Rect r, string name, bool main)> Displays()
     {
@@ -138,6 +141,8 @@ public sealed class Screen
             if (rate.Tick(now / 1000)) { interval = 1000.0 / rate.Fps; Adapt(rate); }
             next = now + interval;
             TrackApp();
+            var pr = PromptWatch.Current;
+            if (pr != lastPrompt) { lastPrompt = pr; OnPrompt?.Invoke(pr); if (pr == null) keyWanted = true; }
             if (!Grab(buf, w, h)) { Thread.Sleep(200); continue; }
             // only send a frame when the picture changed (or a fresh one was asked for); an idle desktop costs nothing
             var sum = Checksum(buf);
@@ -231,7 +236,7 @@ public sealed class Screen
     /// and tries the GPU again a couple of seconds later.
     bool GrabFast(byte[] dst, int w, int h)
     {
-        if (DrawCursor) return false;
+        if (DrawCursor || PromptWatch.Secure) return false;
         if (dupl == null)
         {
             if (Environment.TickCount64 < duplRetryAt) return false;
