@@ -514,16 +514,18 @@ h2.ul::after{content:"";position:absolute;left:0;bottom:0;width:var(--tw,100%);h
 .lres span{color:var(--mut);font-size:calc(var(--S)*.022)}
 .lres i{font-style:normal;display:inline-block;margin-top:.5em;background:var(--g);color:#06163a;border-radius:.4em;padding:.25em .7em;font:600 calc(var(--S)*.022) var(--text)}
 /* secondary features fold away to a headline and one line; the main story (pulse, AI alerts, phone, pricing) stays open */
-.js [data-fold].folded{padding-top:28px;padding-bottom:28px}
+.js [data-fold].folded{padding-top:12px!important;padding-bottom:12px!important}
 .js [data-fold].folded > :not(.foldsum){display:none}
 .foldsum{display:none}
-.js .story.folded{height:auto}
+.js .story.folded{height:auto;padding-left:var(--pad);padding-right:var(--pad)}
 .js .div:has(+ [data-fold].folded){display:none}
 .js [data-fold].folded > .foldsum{display:block}
-.foldsum .row{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;flex-wrap:wrap;border:1px solid color-mix(in srgb,var(--mut) 25%,transparent);border-radius:18px;padding:22px 26px;cursor:pointer;transition:border-color .2s,transform .2s}
+.foldsum .row{display:flex;align-items:center;justify-content:space-between;gap:12px 24px;flex-wrap:wrap;box-sizing:border-box;min-height:150px;border:1px solid color-mix(in srgb,var(--mut) 25%,transparent);border-radius:18px;padding:22px 26px;cursor:pointer;transition:border-color .2s,transform .2s}
 .foldsum .row:hover{border-color:var(--g);transform:translateY(-1px)}
 .foldsum h2{font-size:clamp(22px,2.6vw,30px);margin:0}
-.foldsum .lede{margin-top:8px;font-size:16px}
+.foldsum .row > div{flex:1 1 320px;min-width:0}
+.foldsum .lede{margin-top:8px;font-size:16px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.9em}
+@media(max-width:600px){.foldsum .row{min-height:190px;align-content:center}}
 .foldsum button{flex:none;font:500 14px var(--mono);color:var(--g);background:none;border:0;cursor:pointer;padding:6px 0;white-space:nowrap}
 .foldsum button::after{content:" ▾"}
 .foldless{display:none;margin:28px auto 0;font:500 14px var(--mono);color:var(--mut);background:none;border:0;cursor:pointer}
@@ -1460,7 +1462,7 @@ footer .brand{font-size:20px;color:var(--ink)}.brand .ii-w{position:relative;dis
   </div>
 </section>
 
-<section class="story" id="phone" data-fold="the phone app">
+<section class="story" id="phone" data-fold="the phone app" data-sum="Every computer's pulse on your phone, and its whole screen a tap away.">
   <div class="stage" id="stage">
     <div class="caps" id="caps">
       <div class="prog" id="prog"><i></i><i></i><i></i><i></i></div>
@@ -2677,7 +2679,7 @@ requestAnimationFrame(()=>{ sizeDuo(); onScroll() });
     const txt=document.createElement('div');
     const h2=document.createElement('h2'); h2.textContent=h?h.textContent:'';
     txt.appendChild(h2);
-    if(l){ const p=document.createElement('p'); p.className='lede'; p.textContent=l.textContent.split(/(?<=\.)\s/)[0]; txt.appendChild(p) }
+    if(l||sec.dataset.sum){ const p=document.createElement('p'); p.className='lede'; p.textContent=sec.dataset.sum||l.textContent.split(/(?<=\.)\s/)[0]; txt.appendChild(p) }
     const b=document.createElement('button'); b.type='button'; b.textContent='Show '+sec.dataset.fold; b.setAttribute('aria-expanded','false');
     row.append(txt,b); sum.appendChild(row);
     row.addEventListener('click',()=>open(sec,false));
