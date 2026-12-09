@@ -513,6 +513,21 @@ h2.ul::after{content:"";position:absolute;left:0;bottom:0;width:var(--tw,100%);h
 .lres b{display:block;font:600 calc(var(--S)*.042)/1.05 var(--disp)}
 .lres span{color:var(--mut);font-size:calc(var(--S)*.022)}
 .lres i{font-style:normal;display:inline-block;margin-top:.5em;background:var(--g);color:#06163a;border-radius:.4em;padding:.25em .7em;font:600 calc(var(--S)*.022) var(--text)}
+/* secondary features fold away to a headline and one line; the main story (pulse, AI alerts, phone, pricing) stays open */
+.js [data-fold].folded{padding-top:28px;padding-bottom:28px}
+.js [data-fold].folded > :not(.foldsum){display:none}
+.foldsum{display:none}
+.js .div:has(+ [data-fold].folded){display:none}
+.js [data-fold].folded > .foldsum{display:block}
+.foldsum .row{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;flex-wrap:wrap;border:1px solid color-mix(in srgb,var(--mut) 25%,transparent);border-radius:18px;padding:22px 26px;cursor:pointer;transition:border-color .2s,transform .2s}
+.foldsum .row:hover{border-color:var(--g);transform:translateY(-1px)}
+.foldsum h2{font-size:clamp(22px,2.6vw,30px);margin:0}
+.foldsum .lede{margin-top:8px;font-size:16px}
+.foldsum button{flex:none;font:500 14px var(--mono);color:var(--g);background:none;border:0;cursor:pointer;padding:6px 0;white-space:nowrap}
+.foldsum button::after{content:" ▾"}
+.foldless{display:none;margin:28px auto 0;font:500 14px var(--mono);color:var(--mut);background:none;border:0;cursor:pointer}
+.js [data-fold]:not(.folded) .foldless{display:block}
+.foldless::after{content:" ▴"}
 .hint{display:flex;align-items:center;gap:10px;margin-top:22px;font:500 15px var(--mono);color:var(--g)}
 .hdot{width:10px;height:10px;border-radius:50%;background:var(--g);box-shadow:0 0 0 0 #00b49b88;animation:ping 1.8s infinite}
 @keyframes ping{70%{box-shadow:0 0 0 10px #00b49b00}100%{box-shadow:0 0 0 0 #00b49b00}}
@@ -1322,7 +1337,7 @@ footer .brand{font-size:20px;color:var(--ink)}.brand .ii-w{position:relative;dis
 
 <div class="div" data-ecg aria-hidden="true"></div>
 
-<section class="band" id="menubar">
+<section class="band" id="menubar" data-fold="the menu bar and tray">
   <div class="wrap">
     <h2 class="ul">Always on top. A heartbeat in your menu bar.</h2>
     <p class="lede rv">Triage lives up top, in the menu bar on a Mac and the tray on Windows. A beating heart and the readings you pick, live, so you see trouble before the fan does. Click it for the whole chart and a one-tap fix. When your phone is looking in, a little phone appears beside it.</p>
@@ -1375,7 +1390,7 @@ footer .brand{font-size:20px;color:var(--ink)}.brand .ii-w{position:relative;dis
 
 <div class="div" data-ecg aria-hidden="true"></div>
 
-<section class="band" id="files">
+<section class="band" id="files" data-fold="the file manager">
   <div class="wrap split">
     <div>
       <div class="fan" id="fan" aria-hidden="true">
@@ -1397,7 +1412,7 @@ footer .brand{font-size:20px;color:var(--ink)}.brand .ii-w{position:relative;dis
   <figure class="wrap" style="margin-top:clamp(40px,6vw,80px)"><div class="win" data-m="unfold"><div class="tb"><i></i><i></i><i></i><span>Triage, Files, column view</span></div><img src="img/columns.webp" alt="Files in column view with sidebar favorites and preview pane" loading="lazy" width="1044" height="788"></div></figure>
 </section>
 
-<section class="band" id="space" style="padding-top:0">
+<section class="band" id="space" style="padding-top:0" data-fold="the cleanup">
   <div class="wrap">
     <h2 class="rv">Free up space without the cold sweat.</h2>
     <p class="lede rv">Ticked items come back on their own: caches your apps quietly rebuild. "Your call" items are yours to pick, file by file. Everything goes to the Trash or Recycle Bin first, the confirmation lists exactly which of your files go, and every clear has Undo.</p>
@@ -1416,7 +1431,7 @@ footer .brand{font-size:20px;color:var(--ink)}.brand .ii-w{position:relative;dis
   </div>
 </section>
 
-<section class="band" style="padding-top:0">
+<section class="band" id="search" style="padding-top:0" data-fold="search">
   <div class="wrap split rev">
     <div class="rv">
       <h2>Type what you want.</h2>
@@ -1460,7 +1475,7 @@ footer .brand{font-size:20px;color:var(--ink)}.brand .ii-w{position:relative;dis
 
 <div class="div" data-ecg aria-hidden="true"></div>
 
-<section class="band" id="anywhere">
+<section class="band" id="anywhere" data-fold="how pairing works">
   <div class="wrap split">
     <div class="rv">
       <h2>Pair once at home. Then it's a straight line.</h2>
@@ -1504,7 +1519,7 @@ footer .brand{font-size:20px;color:var(--ink)}.brand .ii-w{position:relative;dis
 
 <div class="div" data-ecg aria-hidden="true"></div>
 
-<section class="band" id="widgets">
+<section class="band" id="widgets" data-fold="the widgets">
   <div class="wrap">
     <h2 class="ul">On your Home Screen.</h2>
     <div class="wgx">
@@ -1517,7 +1532,7 @@ footer .brand{font-size:20px;color:var(--ink)}.brand .ii-w{position:relative;dis
   </div>
 </section>
 
-<section class="band" id="themes">
+<section class="band" id="themes" data-fold="all ten looks">
   <div class="wrap">
     <h2 class="ul">Ten looks. Same heart.</h2>
     <p class="lede rv">The real app, in each of its ten themes. Same readings, different decade. Change the channel.</p>
@@ -2644,6 +2659,37 @@ let rzT; addEventListener('resize', ()=>{ clearTimeout(rzT); rzT=setTimeout(refl
 try{ matchMedia('(horizontal-viewport-segments: 2)').addEventListener('change', reflow) }catch(e){}
 requestAnimationFrame(()=>{ sizeDuo(); onScroll() });
 }
+
+/* fold the secondary sections: a headline, one line, and a Show button. A link to one (nav, tour, #hash) opens it. */
+(()=>{
+  const secs=[...document.querySelectorAll('[data-fold]')];
+  const open=(sec,scroll)=>{
+    if(!sec||!sec.classList.contains('folded')) return;
+    sec.classList.remove('folded');
+    dispatchEvent(new Event('resize'));                 // pinned scenes and canvases measure themselves again
+    if(scroll) sec.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});
+  };
+  secs.forEach(sec=>{
+    const h=sec.querySelector('h2'), l=sec.querySelector('.lede');
+    const sum=document.createElement('div'); sum.className='wrap foldsum';
+    const row=document.createElement('div'); row.className='row';
+    const txt=document.createElement('div');
+    const h2=document.createElement('h2'); h2.textContent=h?h.textContent:'';
+    txt.appendChild(h2);
+    if(l){ const p=document.createElement('p'); p.className='lede'; p.textContent=l.textContent.split(/(?<=\.)\s/)[0]; txt.appendChild(p) }
+    const b=document.createElement('button'); b.type='button'; b.textContent='Show '+sec.dataset.fold; b.setAttribute('aria-expanded','false');
+    row.append(txt,b); sum.appendChild(row);
+    row.addEventListener('click',()=>open(sec,false));
+    sec.prepend(sum);
+    const less=document.createElement('button'); less.type='button'; less.className='foldless'; less.textContent='Fold '+sec.dataset.fold+' away';
+    less.addEventListener('click',()=>{ sec.classList.add('folded'); sec.scrollIntoView({block:'start'}); dispatchEvent(new Event('resize')) });
+    sec.appendChild(less);
+    sec.classList.add('folded');
+  });
+  const fromHash=()=>{ const id=location.hash.slice(1); if(!id) return; const t=document.getElementById(id); if(t) open(t.closest('[data-fold]'),true) };
+  addEventListener('hashchange',fromHash); fromHash();
+  document.addEventListener('click',e=>{ const a=e.target.closest('a[href^="#"]'); if(!a) return; const t=document.getElementById(a.getAttribute('href').slice(1)); const sec=t&&t.closest('[data-fold]'); if(sec&&sec.classList.contains('folded')){ e.preventDefault(); open(sec,true); history.replaceState(null,'','#'+t.id) } });
+})();
 </script>
 </body>
 </html>
