@@ -64,7 +64,7 @@ object PromptKeys {
         var at = 0L
         for (i in 0 until 8) at = (at shl 8) or (plain[i].toLong() and 0xFF)
         val now = System.currentTimeMillis()
-        if (kotlin.math.abs(now - at) >= 10_000 || at <= lastFrameAt) return null   // old or out of order: not shown
+        if (kotlin.math.abs(now - at) >= 3_000 || at <= lastFrameAt) return null   // old or out of order: not shown
         lastFrameAt = at
         return at to plain.copyOfRange(8, plain.size)
     }
@@ -81,14 +81,14 @@ object PromptKeys {
     @Synchronized fun seal(events: List<JsonObject>, pc: String, seen: Long = 0): String? {
         val stored = Core.secrets.get(account(pc))?.takeIf { it.size >= 40 } ?: return null
         val kid = stored.copyOfRange(0, 8); val k = stored.copyOfRange(8, 40)
-        val c = nextCounter()
+        val ctr = nextCounter()
         val json = buildJsonObject {
-            put("c", c); put("p", lastSent[pc] ?: -1); put("t", System.currentTimeMillis() / 1000); put("f", seen)
+            put("c", ctr); put("p", lastSent[pc] ?: -1); put("t", System.currentTimeMillis() / 1000); put("f", seen)
             put("ev", JsonArray(events))
         }.toString()
         val pad = (256 - json.length % 256) % 256
         val body = (json.dropLast(1) + " ".repeat(pad) + "}").toByteArray()
-        lastSent[pc] = c
+        lastSent[pc] = ctr
         val nonce = ByteArray(12).also(rng::nextBytes)
         val c = Cipher.getInstance("AES/GCM/NoPadding")
         c.init(Cipher.ENCRYPT_MODE, SecretKeySpec(k, "AES"), GCMParameterSpec(128, nonce))

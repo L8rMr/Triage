@@ -225,7 +225,7 @@ fun RemoteDesktop(exit: () -> Unit) {
             is PromptKeys.Taken.OtherHelper -> replaceCode = code
             is PromptKeys.Taken.Added, is PromptKeys.Taken.Replaced -> {
                 val pc = if (r is PromptKeys.Taken.Added) r.pc else (r as PromptKeys.Taken.Replaced).pc
-                if (pc == RemoteFrames.promptPC) RemoteFrames.promptControl = true
+                if (pc == RemoteFrames.promptPC && !RemoteFrames.sealedMode) { RemoteFrames.promptControl = true; if (RemoteFrames.sealedMode) RemoteFrames.blank() }
                 PromptKeys.seal(emptyList(), pc)?.let { Core.repo.send("secureInput", buildJsonObject { put("b", it) }) }   // check in: the PC's setup screen closes
                 RemoteFrames.flash("Scanned. The PC's setup screen closes once it hears from this phone.", 3.0)
             }
@@ -358,6 +358,8 @@ fun RemoteDesktop(exit: () -> Unit) {
 
     fun pasteOnMac(s: String) {
         if (s.isEmpty()) return
+        // a Windows prompt is up: typed in, sealed for the PC's helper (never through the PC's clipboard)
+        if (RemoteFrames.sealedMode) { send(listOf(buildJsonObject { put("k", "text"); put("s", s) })); return }
         scope.launch {
             try { Core.repo.call("pasteOnMac", args("text" to s)); RemoteFrames.flash("Pasted on $macName") }
             catch (e: CancellationException) { throw e }

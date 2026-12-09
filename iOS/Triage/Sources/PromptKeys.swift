@@ -76,7 +76,7 @@ enum PromptKeys {
               plain.count > 13 else { return nil }
         let at = plain.prefix(8).reduce(Int64(0)) { $0 << 8 | Int64($1) }
         let now = Int64(Date().timeIntervalSince1970 * 1000)
-        guard abs(now - at) < 10_000, at > lastFrameAt else { return nil }   // old or out of order: not shown
+        guard abs(now - at) < 3_000, at > lastFrameAt else { return nil }   // old or out of order: not shown
         lastFrameAt = at
         return (at, Data(plain.dropFirst(8)))
     }

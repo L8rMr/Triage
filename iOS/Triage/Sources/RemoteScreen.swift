@@ -368,11 +368,14 @@ struct RemoteScreen: View {
         .animation(.snappy, value: frames.note)
         .animation(.easeInOut(duration: 0.25), value: chrome)
         .sheet(isPresented: $scanningPrompt) { PairScanner { tookPromptCode($0) } }
-        .onReceive(Timer.publish(every: 0.8, on: .main, in: .common).autoconnect()) { _ in
+        .task {
             // while a prompt this phone answers is up: check in (keeps the chain unbroken, and the pictures coming)
-            guard frames.sealedMode, let pc = frames.promptPC, let sealed = PromptKeys.seal([], for: pc) else { return }
-            link.send("secureInput", ["b": sealed])
-            if !frames.sealedLive && frames.image != nil { frames.blank() }
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .milliseconds(800))
+                guard frames.sealedMode, let pc = frames.promptPC, let sealed = PromptKeys.seal([], for: pc) else { continue }
+                link.send("secureInput", ["b": sealed])
+                if !frames.sealedLive && frames.image != nil { frames.blank() }
+            }
         }
         .alert("This code is from a different setup", isPresented: Binding(get: { replaceCode != nil }, set: { if !$0 { replaceCode = nil } })) {
             Button("Use the new code", role: .destructive) { if let c = replaceCode { tookPromptCode(c, force: true) }; replaceCode = nil }
@@ -1092,6 +1095,8 @@ struct RemoteScreen: View {
 
     private func pasteOnMac(_ s: String) {
         guard !s.isEmpty else { return }
+        // a Windows prompt is up: typed in, sealed for the PC's helper (never through the PC's clipboard)
+        if frames.sealedMode { send([["k": "text", "s": s]]); return }
         Task {
             do { _ = try await link.call("pasteOnMac", ["text": s]); frames.flash("Pasted on \(link.macName)") }
             catch { frames.flash(error.localizedDescription) }
