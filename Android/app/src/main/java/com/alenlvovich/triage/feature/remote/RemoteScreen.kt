@@ -216,6 +216,19 @@ fun RemoteDesktop(exit: () -> Unit) {
     // Which keyboard comes up: "mac" (the full computer keyboard) or "iphone" (the phone's own, swipe typing)
     // a tall phone held upright starts on its own keyboard (bigger keys, swipe typing); the full one is a tap away
     var scanningPrompt by remember { mutableStateOf(false) }
+    var replaceCode by remember { mutableStateOf<String?>(null) }
+    fun tookPromptCode(code: String, force: Boolean) {
+        when (val r = PromptKeys.take(code, force)) {
+            PromptKeys.Taken.NotACode -> RemoteFrames.flash("That's not a Triage prompt code")
+            is PromptKeys.Taken.OtherHelper -> replaceCode = code
+            is PromptKeys.Taken.Added, is PromptKeys.Taken.Replaced -> {
+                val pc = if (r is PromptKeys.Taken.Added) r.pc else (r as PromptKeys.Taken.Replaced).pc
+                if (pc == RemoteFrames.promptPC) RemoteFrames.promptControl = true
+                PromptKeys.seal(emptyList(), pc)?.let { Core.repo.send("secureInput", buildJsonObject { put("b", it) }) }   // check in: the PC's setup screen closes
+                RemoteFrames.flash("Scanned. The PC's setup screen closes once it hears from this phone.", 3.0)
+            }
+        }
+    }
     var keyboard by pref("remote.keyboard", if (conf.screenWidthDp < 520 && conf.screenHeightDp > conf.screenWidthDp) "iphone" else "mac")
     var deckTab by pref("remote.deck", "both")
     var clipAuto by prefBool("remote.clipAuto", true)
@@ -463,6 +476,14 @@ fun RemoteDesktop(exit: () -> Unit) {
                     RemoteFrames.promptWhat = str("what")
                     RemoteFrames.promptPC = str("pc")
                     RemoteFrames.promptControl = str("control") == "true" || (RemoteFrames.promptHelper && str("pc")?.let(PromptKeys::has) == true)
+                    // set up for this PC: check in, so the PC knows which phone to seal the prompt's pictures for
+                    val pcId = str("pc")
+                    if (RemoteFrames.prompt != null && RemoteFrames.promptControl && pcId != null)
+                        PromptKeys.seal(emptyList(), pcId)?.let { Core.repo.send("secureInput", buildJsonObject { put("b", it) }) }
+                } else if (e.t == "sframe") {
+                    val b = (e.body["b"] as? kotlinx.serialization.json.JsonPrimitive)?.content
+                    val pcId = RemoteFrames.promptPC
+                    if (b != null && pcId != null) withContext(Dispatchers.Default) { PromptKeys.open(b, pcId) }?.let { RemoteFrames.receive(it, sealed = true) }
                 }
                 is LinkEvent.Clipboard -> RemoteFrames.flash("Copied from ${Core.links.active.value.macName.value}")
                 else -> {}
@@ -862,14 +883,15 @@ fun RemoteDesktop(exit: () -> Unit) {
         }
         if (scanningPrompt) com.alenlvovich.triage.ui.connect.PairScanner(onFound = { code ->
             scanningPrompt = false
-            val pc = PromptKeys.take(code)
-            if (pc == null) RemoteFrames.flash("That's not a Triage prompt code")
-            else {
-                if (pc == RemoteFrames.promptPC) RemoteFrames.promptControl = true
-                PromptKeys.seal(emptyList(), pc)?.let { Core.repo.send("secureInput", buildJsonObject { put("b", it) }) }   // check in: the PC's setup screen closes
-                RemoteFrames.flash("This phone can now answer Windows prompts", 2.5)
-            }
+            tookPromptCode(code, false)
         }, onCancel = { scanningPrompt = false })
+        replaceCode?.let { c ->
+            androidx.compose.material3.AlertDialog(onDismissRequest = { replaceCode = null },
+                title = { Text("This code is from a different setup") },
+                text = { Text("This phone already answers prompts on this PC with a different code. Only use the new one if you reinstalled Triage or Windows on the PC. A program on the PC could show a fake setup screen to get your passwords.") },
+                confirmButton = { androidx.compose.material3.TextButton(onClick = { replaceCode = null; tookPromptCode(c, true) }) { Text("Use the new code") } },
+                dismissButton = { androidx.compose.material3.TextButton(onClick = { replaceCode = null }) { Text("Cancel") } })
+        }
         Status(Modifier.align(Alignment.Center), error, starting && RemoteFrames.image == null && !RemoteFrames.video, noInput,
             appName?.let { "Bringing up $it…" } ?: "Connecting to $macName's screen…", mac, { restart() }, exit)
         // a hardware keyboard types into the computer whichever keyboard is picked

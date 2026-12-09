@@ -25,8 +25,8 @@ final class RemoteFrames: ObservableObject {
     /// The window App mode shows closed on the computer.
     @Published var appGone: Int?
     /// The computer has an approval or sign-in prompt up: what to tell the person, and whether the phone can answer it.
-    @Published var prompt: String?
-    @Published var promptControl = false
+    @Published var prompt: String? { didSet { regate() } }
+    @Published var promptControl = false { didSet { regate() } }
     /// The PC has Triage's prompt helper; what the prompt is; and the PC's id (to find this phone's key for it).
     @Published var promptHelper = false
     @Published var promptWhat: String?
@@ -47,7 +47,14 @@ final class RemoteFrames: ObservableObject {
     private var waitingForKey = true
     private var lastAsk = Date.distantPast
 
-    func receive(_ data: Data) {
+    /// While a Windows prompt is up on a PC this phone answers: only the helper's sealed pictures are shown, so what
+    /// you tap on is what the helper really saw.
+    private var sealedOnly: Bool { lock.lock(); defer { lock.unlock() }; return gateSealed }
+    private var gateSealed = false
+    private func regate() { let v = prompt != nil && promptControl; lock.lock(); gateSealed = v; lock.unlock() }
+
+    func receive(_ data: Data, sealed: Bool = false) {
+        if !sealed && sealedOnly { return }
         if data.first == 0x56 { q.async { self.video(data) }; return }
         lock.lock(); if busy { lock.unlock(); return }; busy = true; lock.unlock()
         q.async {
@@ -224,6 +231,8 @@ struct RemoteScreen: View {
     @AppStorage("remote.keyboard") private var keyboard = UIDevice.current.userInterfaceIdiom == .phone ? "iphone" : "mac"
     @AppStorage("remote.sensitivity") private var sensitivity = 1.6
     @State private var scanningPrompt = false
+    /// A code from a different prompt helper than this phone knows for the PC: only taken if you say so.
+    @State private var replaceCode: String?
     @AppStorage("remote.deck") private var deckTab = "both"
     @AppStorage("remote.clipAuto") private var clipAuto = true
     @AppStorage("remote.compactFull") private var compactFull = false
@@ -340,6 +349,12 @@ struct RemoteScreen: View {
         .animation(.snappy, value: frames.note)
         .animation(.easeInOut(duration: 0.25), value: chrome)
         .sheet(isPresented: $scanningPrompt) { PairScanner { tookPromptCode($0) } }
+        .alert("This code is from a different setup", isPresented: Binding(get: { replaceCode != nil }, set: { if !$0 { replaceCode = nil } })) {
+            Button("Use the new code", role: .destructive) { if let c = replaceCode { tookPromptCode(c, force: true) }; replaceCode = nil }
+            Button("Cancel", role: .cancel) { replaceCode = nil }
+        } message: {
+            Text("This phone already answers prompts on this PC with a different code. Only use the new one if you reinstalled Triage or Windows on the PC. A program on the PC could show a fake setup screen to get your passwords.")
+        }
         .sheet(isPresented: $showApps) { AppSwitcher().environmentObject(link).presentationDetents([.medium, .large]) }
         .sheet(isPresented: $sharing) { ShareSheet(items: shareShot) }
         .sheet(isPresented: $showSwitcher) {
@@ -851,11 +866,17 @@ struct RemoteScreen: View {
     }
 
     /// Scanned the PC's prompt-helper code: keep the key, and check in so the PC's setup screen closes.
-    private func tookPromptCode(_ code: String) {
-        guard let pc = PromptKeys.take(code) else { frames.flash("That's not a Triage prompt code"); return }
-        if pc == frames.promptPC { frames.promptControl = true }
-        if let sealed = PromptKeys.seal([], for: pc) { link.send("secureInput", ["b": sealed]) }
-        frames.flash("This phone can now answer Windows prompts", for: 2.5)
+    private func tookPromptCode(_ code: String) { tookPromptCode(code, force: false) }
+
+    private func tookPromptCode(_ code: String, force: Bool) {
+        switch PromptKeys.take(code, force: force) {
+        case .notACode: frames.flash("That's not a Triage prompt code")
+        case .otherHelper: replaceCode = code
+        case .added(let pc), .replaced(let pc):
+            if pc == frames.promptPC { frames.promptControl = true }
+            if let sealed = PromptKeys.seal([], for: pc) { link.send("secureInput", ["b": sealed]) }
+            frames.flash("Scanned. The PC's setup screen closes once it hears from this phone.", for: 3)
+        }
     }
 
     /// F1–F12 do what the icons say (brightness, Mission Control, volume…) unless fn is held, like a MacBook.

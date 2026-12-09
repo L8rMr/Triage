@@ -925,6 +925,15 @@ final class MacLink: ObservableObject {
                 f.promptHelper = helper; f.promptWhat = what; f.promptPC = pc
                 f.promptControl = control || (helper && pc.map(PromptKeys.has) == true)
                 f.prompt = text
+                // set up for this PC: check in, so the PC knows which phone to seal the prompt's pictures for
+                if text != nil, f.promptControl, let pc, let sealed = PromptKeys.seal([], for: pc) { self.send("secureInput", ["b": sealed]) }
+            }
+        case "sframe":           // a picture of a Windows prompt, sealed by the PC's prompt helper for this phone
+            if let b = (o["body"] as? [String: Any])?["b"] as? String {
+                DispatchQueue.main.async {
+                    guard self.foreground, let pc = RemoteFrames.shared.promptPC, let f = PromptKeys.open(frame: b, for: pc) else { return }
+                    RemoteFrames.shared.receive(f, sealed: true)
+                }
             }
         case "desktopEnded":
             DispatchQueue.main.async { if self.foreground { RemoteFrames.shared.ended = true } }

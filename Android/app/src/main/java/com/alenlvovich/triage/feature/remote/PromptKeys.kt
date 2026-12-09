@@ -21,28 +21,59 @@ import kotlinx.serialization.json.put
  */
 object PromptKeys {
     private val aad = "triage-prompt-v1".toByteArray()
+    private val frameAad = "triage-frame-v1".toByteArray()
+
+    sealed interface Taken { data class Added(val pc: String) : Taken; data class Replaced(val pc: String) : Taken; data class OtherHelper(val pc: String) : Taken; data object NotACode : Taken }
     private fun account(pc: String) = "prompt:$pc"
     private val rng = SecureRandom()
 
     fun has(pc: String) = Core.secrets.get(account(pc)) != null
 
-    /** A scanned code: keeps the key and returns the PC's id, or null when it isn't one of these. */
-    fun take(code: String): String? {
-        if (!code.startsWith("triage://pair-prompt")) return null
-        val q = runCatching { URI(code).rawQuery }.getOrNull() ?: return null
+    /**
+     * A scanned code. A code from a different helper for the same PC (a fake setup screen, or Triage reinstalled)
+     * never silently replaces the key: it needs [force]. Stored as key id (8) · key (32) · helper id.
+     */
+    fun take(code: String, force: Boolean = false): Taken {
+        if (!code.startsWith("triage://pair-prompt")) return Taken.NotACode
+        val q = runCatching { URI(code).rawQuery }.getOrNull() ?: return Taken.NotACode
         val m = q.split("&").mapNotNull { p -> p.split("=", limit = 2).takeIf { it.size == 2 }?.let { it[0] to URLDecoder.decode(it[1], "UTF-8") } }.toMap()
-        val pc = m["pc"] ?: return null
-        val kid = m["kid"]?.let(::bytes)?.takeIf { it.size == 8 } ?: return null
-        val k = m["k"]?.let(::bytes)?.takeIf { it.size == 32 } ?: return null
-        Core.secrets.set(account(pc), kid + k)
-        return pc
+        val pc = m["pc"] ?: return Taken.NotACode
+        val hid = m["hid"] ?: return Taken.NotACode
+        val kid = m["kid"]?.let(::bytes)?.takeIf { it.size == 8 } ?: return Taken.NotACode
+        val k = m["k"]?.let(::bytes)?.takeIf { it.size == 32 } ?: return Taken.NotACode
+        val old = Core.secrets.get(account(pc))
+        if (old != null && old.size > 40 && String(old.copyOfRange(40, old.size)) != hid && !force) return Taken.OtherHelper(pc)
+        Core.secrets.set(account(pc), kid + k + hid.toByteArray())
+        return if (old == null) Taken.Added(pc) else Taken.Replaced(pc)
+    }
+
+    private var lastFrameAt = 0L
+
+    /** A picture of the prompt sealed by the PC's helper: the "F" frame inside, if it's genuine and fresh. */
+    @Synchronized fun open(frame: String, pc: String): ByteArray? {
+        val stored = Core.secrets.get(account(pc))?.takeIf { it.size >= 40 } ?: return null
+        val blob = runCatching { Base64.getDecoder().decode(frame) }.getOrNull() ?: return null
+        if (blob.size <= 36 || !blob.copyOfRange(0, 8).contentEquals(stored.copyOfRange(0, 8))) return null
+        val plain = runCatching {
+            val c = Cipher.getInstance("AES/GCM/NoPadding")
+            c.init(Cipher.DECRYPT_MODE, SecretKeySpec(stored.copyOfRange(8, 40), "AES"), GCMParameterSpec(128, blob, 8, 12))
+            c.updateAAD(frameAad)
+            c.doFinal(blob, 20, blob.size - 20)
+        }.getOrNull() ?: return null
+        if (plain.size <= 13) return null
+        var at = 0L
+        for (i in 0 until 8) at = (at shl 8) or (plain[i].toLong() and 0xFF)
+        val now = System.currentTimeMillis()
+        if (kotlin.math.abs(now - at) >= 10_000 || at <= lastFrameAt) return null   // old or out of order: not shown
+        lastFrameAt = at
+        return plain.copyOfRange(8, plain.size)
     }
 
     fun forget(pc: String) = Core.secrets.delete(account(pc))
 
     /** The events, sealed for the PC's helper: base64 of key id (8) · nonce (12) · ciphertext · tag (16). */
     fun seal(events: List<JsonObject>, pc: String): String? {
-        val stored = Core.secrets.get(account(pc))?.takeIf { it.size == 40 } ?: return null
+        val stored = Core.secrets.get(account(pc))?.takeIf { it.size >= 40 } ?: return null
         val kid = stored.copyOfRange(0, 8); val k = stored.copyOfRange(8, 40)
         val body = buildJsonObject {
             put("c", nextCounter()); put("t", System.currentTimeMillis() / 1000)

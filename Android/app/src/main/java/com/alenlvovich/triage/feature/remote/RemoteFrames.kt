@@ -65,8 +65,10 @@ object RemoteFrames {
     )
 
     /** One decrypted frame from the link (any thread). */
-    fun receive(d: ByteArray) {
+    fun receive(d: ByteArray, sealed: Boolean = false) {
         if (d.isEmpty()) return
+        // a Windows prompt this phone answers is up: only the helper's sealed pictures, so you tap what it really saw
+        if (!sealed && prompt != null && promptControl) return
         if (d[0] == 0x56.toByte()) {
             if (!video) main.post { video = true; if (image != null) image = null }
             decoder.feed(d)
