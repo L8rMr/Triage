@@ -36,6 +36,10 @@ object RemoteFrames {
     /** The computer has an approval or sign-in prompt up: what to say, and whether the phone can answer it. */
     var prompt by mutableStateOf<String?>(null)
     var promptControl by mutableStateOf(false)
+    /** The PC has Triage's prompt helper; what the prompt is; the PC's id (to find this phone's key for it). */
+    var promptHelper by mutableStateOf(false)
+    var promptWhat by mutableStateOf<String?>(null)
+    var promptPC by mutableStateOf<String?>(null)
     var ended by mutableStateOf(false)
     /** Where the computer's pointer is on the shown screen (0…1), sent while streaming. */
     var cursor by mutableStateOf<Pt?>(null)

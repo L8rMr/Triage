@@ -27,6 +27,10 @@ final class RemoteFrames: ObservableObject {
     /// The computer has an approval or sign-in prompt up: what to tell the person, and whether the phone can answer it.
     @Published var prompt: String?
     @Published var promptControl = false
+    /// The PC has Triage's prompt helper; what the prompt is; and the PC's id (to find this phone's key for it).
+    @Published var promptHelper = false
+    @Published var promptWhat: String?
+    @Published var promptPC: String?
     /// Fires when the decoder lost its place and needs a fresh full picture from the Mac.
     var needKeyframe: () -> Void = {}
 
@@ -219,6 +223,7 @@ struct RemoteScreen: View {
     /// An iPhone starts on its own keyboard (bigger keys, swipe typing); the full one is a tap away.
     @AppStorage("remote.keyboard") private var keyboard = UIDevice.current.userInterfaceIdiom == .phone ? "iphone" : "mac"
     @AppStorage("remote.sensitivity") private var sensitivity = 1.6
+    @State private var scanningPrompt = false
     @AppStorage("remote.deck") private var deckTab = "both"
     @AppStorage("remote.clipAuto") private var clipAuto = true
     @AppStorage("remote.compactFull") private var compactFull = false
@@ -309,10 +314,20 @@ struct RemoteScreen: View {
         }
         .overlay(alignment: .bottom) {
             if let p = frames.prompt {
+                let what = frames.promptWhat ?? "A prompt is up"
                 HStack(alignment: .top, spacing: 10) {
                     Image(systemName: frames.promptControl ? "lock.open.fill" : "lock.shield.fill")
                         .foregroundStyle(frames.promptControl ? Color.phosphor : .orange)
-                    Text(p).font(.footnote.weight(.semibold)).foregroundStyle(.white).fixedSize(horizontal: false, vertical: true)
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text(frames.promptControl ? "\(what). You can answer it from here."
+                             : frames.promptHelper ? "\(what). To answer it from this phone, set it up once: on the PC, open Triage → Settings → Windows prompts → Set up, then scan the code."
+                             : p)
+                            .font(.footnote.weight(.semibold)).foregroundStyle(.white).fixedSize(horizontal: false, vertical: true)
+                        if frames.promptHelper && !frames.promptControl {
+                            Button { scanningPrompt = true } label: { Label("Scan the code", systemImage: "qrcode.viewfinder") }
+                                .font(.footnote.weight(.semibold)).buttonStyle(.borderedProminent).tint(Color.phosphor)
+                        }
+                    }
                 }
                 .padding(12)
                 .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
@@ -324,6 +339,7 @@ struct RemoteScreen: View {
         .animation(.snappy, value: frames.prompt)
         .animation(.snappy, value: frames.note)
         .animation(.easeInOut(duration: 0.25), value: chrome)
+        .sheet(isPresented: $scanningPrompt) { PairScanner { tookPromptCode($0) } }
         .sheet(isPresented: $showApps) { AppSwitcher().environmentObject(link).presentationDetents([.medium, .large]) }
         .sheet(isPresented: $sharing) { ShareSheet(items: shareShot) }
         .sheet(isPresented: $showSwitcher) {
@@ -825,7 +841,22 @@ struct RemoteScreen: View {
         return m
     }
 
-    private func send(_ events: [[String: Any]]) { link.send("input", ["events": events]) }
+    private func send(_ events: [[String: Any]]) {
+        // a Windows prompt is up and this phone holds the PC's prompt key: sealed for the PC's helper instead
+        if frames.prompt != nil, frames.promptControl, let pc = frames.promptPC, let sealed = PromptKeys.seal(events, for: pc) {
+            link.send("secureInput", ["b": sealed])
+            return
+        }
+        link.send("input", ["events": events])
+    }
+
+    /// Scanned the PC's prompt-helper code: keep the key, and check in so the PC's setup screen closes.
+    private func tookPromptCode(_ code: String) {
+        guard let pc = PromptKeys.take(code) else { frames.flash("That's not a Triage prompt code"); return }
+        if pc == frames.promptPC { frames.promptControl = true }
+        if let sealed = PromptKeys.seal([], for: pc) { link.send("secureInput", ["b": sealed]) }
+        frames.flash("This phone can now answer Windows prompts", for: 2.5)
+    }
 
     /// F1–F12 do what the icons say (brightness, Mission Control, volume…) unless fn is held, like a MacBook.
     private func sendKey(_ k: String, _ m: [String]) {

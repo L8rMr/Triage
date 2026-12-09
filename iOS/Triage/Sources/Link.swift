@@ -183,7 +183,7 @@ final class MacLink: ObservableObject {
     private var eph = P256.KeyAgreement.PrivateKey()
     private var serverPub: P256.KeyAgreement.PublicKey?
     private var nonce = Data()
-    private var macID: String?
+    private(set) var macID: String?
     private var key: SymmetricKey?
     private var seq = 0
     private var pending: [Int: (Result<[String: Any], LinkError>) -> Void] = [:]
@@ -916,7 +916,16 @@ final class MacLink: ObservableObject {
             let b = o["body"] as? [String: Any] ?? [:]
             let text = (b["active"] as? Bool) == true ? b["text"] as? String : nil
             let control = (b["control"] as? Bool) == true
-            DispatchQueue.main.async { if self.foreground { RemoteFrames.shared.prompt = text; RemoteFrames.shared.promptControl = control } }
+            let helper = (b["helper"] as? Bool) == true
+            let what = b["what"] as? String
+            let pc = b["pc"] as? String
+            DispatchQueue.main.async {
+                guard self.foreground else { return }
+                let f = RemoteFrames.shared
+                f.promptHelper = helper; f.promptWhat = what; f.promptPC = pc
+                f.promptControl = control || (helper && pc.map(PromptKeys.has) == true)
+                f.prompt = text
+            }
         case "desktopEnded":
             DispatchQueue.main.async { if self.foreground { RemoteFrames.shared.ended = true } }
         case "bye":

@@ -32,6 +32,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -213,6 +215,7 @@ fun RemoteDesktop(exit: () -> Unit) {
     var mode by pref("remote.mode", "trackpad")
     // Which keyboard comes up: "mac" (the full computer keyboard) or "iphone" (the phone's own, swipe typing)
     // a tall phone held upright starts on its own keyboard (bigger keys, swipe typing); the full one is a tap away
+    var scanningPrompt by remember { mutableStateOf(false) }
     var keyboard by pref("remote.keyboard", if (conf.screenWidthDp < 520 && conf.screenHeightDp > conf.screenWidthDp) "iphone" else "mac")
     var deckTab by pref("remote.deck", "both")
     var clipAuto by prefBool("remote.clipAuto", true)
@@ -265,7 +268,14 @@ fun RemoteDesktop(exit: () -> Unit) {
         if (mods.isNotEmpty()) mods = emptySet()
         return m
     }
-    fun send(events: List<JsonObject>) = Core.repo.send("input", inputArgs(events))
+    fun send(events: List<JsonObject>) {
+        // a Windows prompt is up and this phone holds the PC's prompt key: sealed for the PC's helper instead
+        val pc = RemoteFrames.promptPC
+        if (RemoteFrames.prompt != null && RemoteFrames.promptControl && pc != null) {
+            PromptKeys.seal(events, pc)?.let { Core.repo.send("secureInput", buildJsonObject { put("b", it) }); return }
+        }
+        Core.repo.send("input", inputArgs(events))
+    }
     fun sendKey(k: String, m: List<String>) = send(keyEvents(k, m))
     fun haptic(c: Int) { view.performHapticFeedback(c) }
 
@@ -448,7 +458,11 @@ fun RemoteDesktop(exit: () -> Unit) {
                 is LinkEvent.Other -> if (e.t == "prompt") {
                     val active = e.body["active"]?.let { (it as? kotlinx.serialization.json.JsonPrimitive)?.content == "true" } == true
                     RemoteFrames.prompt = if (active) (e.body["text"] as? kotlinx.serialization.json.JsonPrimitive)?.content else null
-                    RemoteFrames.promptControl = (e.body["control"] as? kotlinx.serialization.json.JsonPrimitive)?.content == "true"
+                    fun str(k: String) = (e.body[k] as? kotlinx.serialization.json.JsonPrimitive)?.content
+                    RemoteFrames.promptHelper = str("helper") == "true"
+                    RemoteFrames.promptWhat = str("what")
+                    RemoteFrames.promptPC = str("pc")
+                    RemoteFrames.promptControl = str("control") == "true" || (RemoteFrames.promptHelper && str("pc")?.let(PromptKeys::has) == true)
                 }
                 is LinkEvent.Clipboard -> RemoteFrames.flash("Copied from ${Core.links.active.value.macName.value}")
                 else -> {}
@@ -830,13 +844,32 @@ fun RemoteDesktop(exit: () -> Unit) {
                 color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
         }
         RemoteFrames.prompt?.let { p ->
+            val what = RemoteFrames.promptWhat ?: "A prompt is up"
             Row(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(start = 14.dp, end = 14.dp, bottom = 120.dp)
                 .background(Color(0xE62C2C2E), RoundedCornerShape(14.dp)).padding(12.dp),
                 horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp)) {
                 Text(if (RemoteFrames.promptControl) "🔓" else "🛡", fontSize = 15.sp)
-                Text(p, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+                    Text(when {
+                        RemoteFrames.promptControl -> "$what. You can answer it from here."
+                        RemoteFrames.promptHelper -> "$what. To answer it from this phone, set it up once: on the PC, open Triage → Settings → Windows prompts → Set up, then scan the code."
+                        else -> p
+                    }, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    if (RemoteFrames.promptHelper && !RemoteFrames.promptControl)
+                        androidx.compose.material3.Button(onClick = { scanningPrompt = true }) { Text("Scan the code") }
+                }
             }
         }
+        if (scanningPrompt) com.alenlvovich.triage.ui.connect.PairScanner(onFound = { code ->
+            scanningPrompt = false
+            val pc = PromptKeys.take(code)
+            if (pc == null) RemoteFrames.flash("That's not a Triage prompt code")
+            else {
+                if (pc == RemoteFrames.promptPC) RemoteFrames.promptControl = true
+                PromptKeys.seal(emptyList(), pc)?.let { Core.repo.send("secureInput", buildJsonObject { put("b", it) }) }   // check in: the PC's setup screen closes
+                RemoteFrames.flash("This phone can now answer Windows prompts", 2.5)
+            }
+        }, onCancel = { scanningPrompt = false })
         Status(Modifier.align(Alignment.Center), error, starting && RemoteFrames.image == null && !RemoteFrames.video, noInput,
             appName?.let { "Bringing up $it…" } ?: "Connecting to $macName's screen…", mac, { restart() }, exit)
         // a hardware keyboard types into the computer whichever keyboard is picked
