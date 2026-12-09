@@ -501,6 +501,7 @@ public sealed class RemoteServer
             if (frame[0] == 0x56) screen.RequestKeyframe();
         };
         screen.OnAppGone = wid => { if (sessions.TryGetValue(id, out var gs)) gs.Push("appGone", new D { ["id"] = wid }); };
+        screen.OnSealedFrame = sf => { if (sessions.TryGetValue(id, out var fs)) fs.Push("sframe", new D { ["b"] = sf }); };
         screen.OnPrompt = pr =>
         {
             if (!sessions.TryGetValue(id, out var ps)) return;
@@ -508,7 +509,9 @@ public sealed class RemoteServer
             var what = pr.Kind == "secure" ? "Windows is asking for approval or a sign-in" : $"{pr.App} is running as administrator";
             ps.Push("prompt", new D
             {
-                ["active"] = true, ["kind"] = pr.Kind, ["control"] = false,
+                ["active"] = true, ["kind"] = pr.Kind, ["control"] = false, ["what"] = what,
+                // the prompt helper is set up on this PC: a phone that scanned its code can answer (the phone decides)
+                ["helper"] = pr.Kind == "secure" && SecureDesk.Available, ["pc"] = MacID,
                 ["text"] = $"{what}. Windows only takes the real mouse and keyboard there, so answer it at the PC.",
             });
         };

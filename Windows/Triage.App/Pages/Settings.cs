@@ -304,6 +304,18 @@ public sealed class SettingsPage : PageBase
         }).ToList();
         if (devices.Count == 0) devices.Add(Row("None yet", "Open Triage on your iPhone or Android phone. This PC shows a 6-digit code to type in.", null));
         v.Children.Add(Group("Paired phones", devices.ToArray()));
+        // answering Windows approval prompts from the phone: needs the installer's box, then a one-time scan
+        var helper = Triage.Remote.SecureDesk.Available;
+        var scannedPhones = Triage.Remote.SecureDesk.Phones;
+        v.Children.Add(Group("Windows prompts", Row("Answer them from your phone",
+            !helper ? "Off. Windows only lets the real mouse and keyboard answer its approval and sign-in prompts. To answer them from your phone, run the Triage installer again and tick \"Let my phone answer Windows approval and sign-in prompts.\""
+            : scannedPhones == 0 ? "Ready. Click Set up: this PC shows a code on a screen of its own (like Windows' approval screen, nothing else can see it), and you scan it with your phone in Triage."
+            : $"On for {scannedPhones} phone{(scannedPhones == 1 ? "" : "s")}. Only a phone that scanned this PC's code can answer its prompts. Set up adds another phone; on its screen, Delete removes every phone set up before.",
+            helper ? (UIElement)Ui.Btn("Set up", () =>
+            {
+                if (Triage.Remote.SecureDesk.Enroll(Triage.Remote.RemoteServer.MacID)) Shell.Toast("Scan the code with your phone");
+                else Shell.Toast("Couldn't show the code. Try again in a few minutes.");
+            }, small: true) : Ui.T("Off", 12, FontWeights.SemiBold, color: Look.Secondary))));
 
         var log = r.LogSnapshot().OrderByDescending(e => e.T).Take(40).Select(e => Row(e.Action, $"{e.Device} · {DateTimeOffset.FromUnixTimeSeconds((long)e.T).LocalDateTime:MMM d, h:mm tt}", null)).ToList();
         if (log.Count == 0) log.Add(Row("Nothing yet", null, null));

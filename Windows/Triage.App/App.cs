@@ -24,6 +24,15 @@ public static class Program
     [STAThread]
     public static int Main(string[] args)
     {
+        // the optional helper for Windows prompts: the service (installed only when its box is ticked), and the copy of
+        // Triage it starts as the system in your session. Neither shows anything but the one-time setup screen.
+        if (args.Length > 0 && args[0] == "--service") return Triage.Remote.SecureDesk.RunService();
+        if (args.Length > 1 && args[0] == "--desktop-helper" && int.TryParse(args[1], out var svcPid))
+        {
+            Triage.Remote.SecureDesk.ShowSetup = SetupDesk.Show;
+            Hooks.EncodeJpeg = (px, w, h, stride, q) => TriageApplication.Encode(new System.Windows.Media.Imaging.JpegBitmapEncoder { QualityLevel = Math.Clamp(q, 10, 100) }, px, w, h, stride);
+            return Triage.Remote.SecureDesk.RunHelper(svcPid);
+        }
         // `triage notify "…"`: an AI agent asking for you. Runs, hands the message to the running Triage, and exits.
         if (args.Length > 0 && args[0].Equals("notify", StringComparison.OrdinalIgnoreCase))
         {
@@ -276,7 +285,7 @@ public sealed class TriageApplication : Application
         DocConvert.Install();
     }
 
-    static byte[]? Encode(BitmapEncoder enc, byte[] px, int w, int h, int stride)
+    internal static byte[]? Encode(BitmapEncoder enc, byte[] px, int w, int h, int stride)
     {
         try
         {
