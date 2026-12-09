@@ -24,6 +24,9 @@ final class RemoteFrames: ObservableObject {
     @Published private(set) var appIcons: [Int: UIImage] = [:]
     /// The window App mode shows closed on the computer.
     @Published var appGone: Int?
+    /// The computer has an approval or sign-in prompt up: what to tell the person, and whether the phone can answer it.
+    @Published var prompt: String?
+    @Published var promptControl = false
     /// Fires when the decoder lost its place and needs a fresh full picture from the Mac.
     var needKeyframe: () -> Void = {}
 
@@ -304,6 +307,21 @@ struct RemoteScreen: View {
                     .background(.ultraThinMaterial, in: Capsule()).padding(.top, 56).transition(.opacity)
             }
         }
+        .overlay(alignment: .bottom) {
+            if let p = frames.prompt {
+                HStack(alignment: .top, spacing: 10) {
+                    Image(systemName: frames.promptControl ? "lock.open.fill" : "lock.shield.fill")
+                        .foregroundStyle(frames.promptControl ? Color.phosphor : .orange)
+                    Text(p).font(.footnote.weight(.semibold)).foregroundStyle(.white).fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(12)
+                .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .padding(.horizontal, 14).padding(.bottom, 120)
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+                .accessibilityElement(children: .combine)
+            }
+        }
+        .animation(.snappy, value: frames.prompt)
         .animation(.snappy, value: frames.note)
         .animation(.easeInOut(duration: 0.25), value: chrome)
         .sheet(isPresented: $showApps) { AppSwitcher().environmentObject(link).presentationDetents([.medium, .large]) }

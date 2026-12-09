@@ -912,6 +912,11 @@ final class MacLink: ObservableObject {
             if let id = (o["body"] as? [String: Any])?["id"] as? Int {
                 DispatchQueue.main.async { if self.foreground { RemoteFrames.shared.appGone = id } }
             }
+        case "prompt":           // an approval or sign-in prompt on the computer (nil text: it's gone)
+            let b = o["body"] as? [String: Any] ?? [:]
+            let text = (b["active"] as? Bool) == true ? b["text"] as? String : nil
+            let control = (b["control"] as? Bool) == true
+            DispatchQueue.main.async { if self.foreground { RemoteFrames.shared.prompt = text; RemoteFrames.shared.promptControl = control } }
         case "desktopEnded":
             DispatchQueue.main.async { if self.foreground { RemoteFrames.shared.ended = true } }
         case "bye":
