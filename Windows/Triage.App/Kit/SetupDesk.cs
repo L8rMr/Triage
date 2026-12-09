@@ -27,7 +27,7 @@ static class SetupDesk
         }
         removeOthers = forgetOthers;
         title = "Let your phone answer Windows prompts";
-        line1 = $"On your phone, open Triage and the remote screen of {pcName}. When a Windows prompt comes up, tap Scan the code in the banner. You can also scan it now from that banner if it's showing.";
+        line1 = $"On your phone, open Triage, start the remote screen of {pcName}, open the screen menu, tap Answer Windows prompts from this phone, and scan this code.";
         line2 = "This code lets that phone approve Windows prompts on this PC. Only scan it with your own phone. This screen closes by itself once your phone has it. Esc or a click closes it now.";
         line3 = "";
 
