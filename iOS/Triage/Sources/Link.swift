@@ -891,7 +891,8 @@ final class MacLink: ObservableObject {
             }
         case "cursor":
             if let b = o["body"] as? [String: Any], let x = b["x"] as? Double, let y = b["y"] as? Double {
-                DispatchQueue.main.async { if self.foreground { RemoteFrames.shared.cursor = CGPoint(x: x, y: y) } }
+                // while a sealed prompt picture is up the pointer is drawn into it by the PC's helper: no second one
+                DispatchQueue.main.async { if self.foreground && !RemoteFrames.shared.sealedMode { RemoteFrames.shared.cursor = CGPoint(x: x, y: y) } }
             }
         case "alert":
             if let b = o["body"] as? [String: Any] {
@@ -918,7 +919,7 @@ final class MacLink: ObservableObject {
             let control = (b["control"] as? Bool) == true
             let helper = (b["helper"] as? Bool) == true
             let what = b["what"] as? String
-            let pc = b["pc"] as? String
+            let pc = macID                 // the paired PC's own id, never one the message names
             DispatchQueue.main.async {
                 guard self.foreground else { return }
                 let f = RemoteFrames.shared
@@ -931,8 +932,10 @@ final class MacLink: ObservableObject {
         case "sframe":           // a picture of a Windows prompt, sealed by the PC's prompt helper for this phone
             if let b = (o["body"] as? [String: Any])?["b"] as? String {
                 DispatchQueue.main.async {
-                    guard self.foreground, let pc = RemoteFrames.shared.promptPC, let f = PromptKeys.open(frame: b, for: pc) else { return }
-                    RemoteFrames.shared.receive(f, sealed: true)
+                    guard self.foreground, RemoteFrames.shared.prompt != nil, let pc = RemoteFrames.shared.promptPC,
+                          let f = PromptKeys.open(frame: b, for: pc) else { return }
+                    RemoteFrames.shared.sealedSeen(at: f.at)
+                    RemoteFrames.shared.receive(f.frame, sealed: true)
                 }
             }
         case "desktopEnded":

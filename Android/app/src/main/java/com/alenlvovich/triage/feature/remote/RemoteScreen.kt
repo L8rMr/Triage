@@ -80,6 +80,7 @@ import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.ViewModule
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.filled.ZoomOutMap
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.outlined.Layers
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -218,7 +219,8 @@ fun RemoteDesktop(exit: () -> Unit) {
     var scanningPrompt by remember { mutableStateOf(false) }
     var replaceCode by remember { mutableStateOf<String?>(null) }
     fun tookPromptCode(code: String, force: Boolean) {
-        when (val r = PromptKeys.take(code, force)) {
+        val pcID = Core.links.active.value.macID ?: run { RemoteFrames.flash("Connect to the PC first"); return }
+        when (val r = PromptKeys.take(code, pcID, force)) {
             PromptKeys.Taken.NotACode -> RemoteFrames.flash("That's not a Triage prompt code")
             is PromptKeys.Taken.OtherHelper -> replaceCode = code
             is PromptKeys.Taken.Added, is PromptKeys.Taken.Replaced -> {
@@ -283,9 +285,13 @@ fun RemoteDesktop(exit: () -> Unit) {
     }
     fun send(events: List<JsonObject>) {
         // a Windows prompt is up and this phone holds the PC's prompt key: sealed for the PC's helper instead
-        val pc = RemoteFrames.promptPC
-        if (RemoteFrames.prompt != null && RemoteFrames.promptControl && pc != null) {
-            PromptKeys.seal(events, pc)?.let { Core.repo.send("secureInput", buildJsonObject { put("b", it) }); return }
+        if (RemoteFrames.sealedMode) {
+            // only while the helper's own picture is current; nothing goes out the ordinary way during the prompt
+            val pc = RemoteFrames.promptPC
+            val sealedBatch = if (RemoteFrames.sealedLive && pc != null) PromptKeys.seal(events, pc, RemoteFrames.sealedAt) else null
+            if (sealedBatch == null) RemoteFrames.flash("Waiting for the PC's picture of the prompt")
+            else Core.repo.send("secureInput", buildJsonObject { put("b", sealedBatch) })
+            return
         }
         Core.repo.send("input", inputArgs(events))
     }
@@ -463,7 +469,7 @@ fun RemoteDesktop(exit: () -> Unit) {
     LaunchedEffect(Unit) {
         Core.repo.events.collect { e ->
             when (e) {
-                is LinkEvent.Cursor -> RemoteFrames.cursor = Pt(e.x, e.y)
+                is LinkEvent.Cursor -> if (!RemoteFrames.sealedMode) RemoteFrames.cursor = Pt(e.x, e.y)   // in a prompt the helper draws the pointer
                 is LinkEvent.Ctx -> ScrollCtx.parse(e.body)?.let { RemoteFrames.context(it) }
                 is LinkEvent.Windows -> RemoteFrames.takeWindows(e.body)
                 is LinkEvent.AppGone -> RemoteFrames.appGone = e.id
@@ -474,16 +480,19 @@ fun RemoteDesktop(exit: () -> Unit) {
                     fun str(k: String) = (e.body[k] as? kotlinx.serialization.json.JsonPrimitive)?.content
                     RemoteFrames.promptHelper = str("helper") == "true"
                     RemoteFrames.promptWhat = str("what")
-                    RemoteFrames.promptPC = str("pc")
-                    RemoteFrames.promptControl = str("control") == "true" || (RemoteFrames.promptHelper && str("pc")?.let(PromptKeys::has) == true)
+                    val pcId = Core.links.active.value.macID         // the paired PC's own id, never one the message names
+                    val wasSealed = RemoteFrames.sealedMode
+                    RemoteFrames.promptPC = pcId
+                    RemoteFrames.promptControl = str("control") == "true" || (RemoteFrames.promptHelper && pcId?.let(PromptKeys::has) == true)
+                    if (RemoteFrames.sealedMode && !wasSealed) RemoteFrames.blank()
                     // set up for this PC: check in, so the PC knows which phone to seal the prompt's pictures for
-                    val pcId = str("pc")
                     if (RemoteFrames.prompt != null && RemoteFrames.promptControl && pcId != null)
                         PromptKeys.seal(emptyList(), pcId)?.let { Core.repo.send("secureInput", buildJsonObject { put("b", it) }) }
                 } else if (e.t == "sframe") {
                     val b = (e.body["b"] as? kotlinx.serialization.json.JsonPrimitive)?.content
                     val pcId = RemoteFrames.promptPC
-                    if (b != null && pcId != null) withContext(Dispatchers.Default) { PromptKeys.open(b, pcId) }?.let { RemoteFrames.receive(it, sealed = true) }
+                    if (b != null && pcId != null && RemoteFrames.prompt != null)
+                        withContext(Dispatchers.Default) { PromptKeys.open(b, pcId) }?.let { (at, f) -> RemoteFrames.sealedSeen(at); RemoteFrames.receive(f, sealed = true) }
                 }
                 is LinkEvent.Clipboard -> RemoteFrames.flash("Copied from ${Core.links.active.value.macName.value}")
                 else -> {}
@@ -491,6 +500,18 @@ fun RemoteDesktop(exit: () -> Unit) {
         }
     }
     LaunchedEffect(Unit) { snapshotFlow { RemoteFrames.ended }.collect { if (it) exit() } }
+    // while a prompt this phone answers is up: check in (keeps the chain unbroken and the pictures coming), and blank
+    // a picture that went stale
+    LaunchedEffect(Unit) {
+        while (true) {
+            kotlinx.coroutines.delay(800)
+            val pcId = RemoteFrames.promptPC
+            if (RemoteFrames.sealedMode && pcId != null) {
+                PromptKeys.seal(emptyList(), pcId)?.let { Core.repo.send("secureInput", buildJsonObject { put("b", it) }) }
+                if (!RemoteFrames.sealedLive && (RemoteFrames.image != null || RemoteFrames.video)) RemoteFrames.blank()
+            }
+        }
+    }
     LaunchedEffect(Unit) {
         snapshotFlow { RemoteFrames.appGone }.collect { gone ->
             if (gone == null) return@collect
@@ -812,6 +833,8 @@ fun RemoteDesktop(exit: () -> Unit) {
                 if (appID != null) DropdownMenuItem(text = { Text("All screen") }, leadingIcon = { Icon(Icons.Filled.FilterNone, null) }, onClick = { showMenu = false; leaveApp() })
                 if (appsOK) DropdownMenuItem(text = { Text("Fit app to phone") }, leadingIcon = { Icon(Icons.Filled.PhoneAndroid, null) },
                     trailingIcon = { if (appFit) Icon(Icons.Filled.Check, null) }, onClick = { appFit = !appFit })
+                if (pc) DropdownMenuItem(text = { Text("Answer Windows prompts from this phone…") }, leadingIcon = { Icon(Icons.Filled.Lock, null) },
+                    onClick = { showMenu = false; scanningPrompt = true })
                 DropdownMenuItem(text = { Text("Reset Zoom") }, leadingIcon = { Icon(Icons.Filled.ZoomOutMap, null) }, onClick = { showMenu = false; zoom = 1.0; pan = Pt(0.0, 0.0) })
                 DropdownMenuItem(text = { Text("Screenshot to phone") }, leadingIcon = { Icon(Icons.Filled.CameraAlt, null) }, onClick = { showMenu = false; screenshot() })
                 DropdownMenuItem(text = { Text("Copy from $mac to phone automatically") }, leadingIcon = { Icon(Icons.Filled.ContentPaste, null) },
@@ -865,19 +888,18 @@ fun RemoteDesktop(exit: () -> Unit) {
                 color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
         }
         RemoteFrames.prompt?.let { p ->
-            val what = RemoteFrames.promptWhat ?: "A prompt is up"
+            val what = "Windows is asking for approval or a sign-in"
             Row(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(start = 14.dp, end = 14.dp, bottom = 120.dp)
                 .background(Color(0xE62C2C2E), RoundedCornerShape(14.dp)).padding(12.dp),
                 horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp)) {
-                Text(if (RemoteFrames.promptControl) "🔓" else "🛡", fontSize = 15.sp)
+                Text(if (RemoteFrames.sealedLive) "🔓" else "🛡", fontSize = 15.sp)
                 Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
                     Text(when {
-                        RemoteFrames.promptControl -> "$what. You can answer it from here."
-                        RemoteFrames.promptHelper -> "$what. To answer it from this phone, set it up once: on the PC, open Triage → Settings → Windows prompts → Set up, then scan the code."
+                        RemoteFrames.promptControl && RemoteFrames.sealedLive -> "$what. You can answer it from here. This picture comes straight from Windows' approval screen."
+                        RemoteFrames.promptControl -> "$what. Waiting for the PC's own picture of it…"
+                        RemoteFrames.promptHelper -> "$what. Answer it at the PC for now. To answer prompts from this phone next time, set it up once: on the PC, open Triage → Settings → Windows prompts → Set up, then on this phone open the screen menu → Answer Windows prompts and scan the code."
                         else -> p
                     }, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                    if (RemoteFrames.promptHelper && !RemoteFrames.promptControl)
-                        androidx.compose.material3.Button(onClick = { scanningPrompt = true }) { Text("Scan the code") }
                 }
             }
         }

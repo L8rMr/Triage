@@ -23,12 +23,13 @@ enum PromptKeys {
         Keychain.get(account(pc)).flatMap { try? JSONDecoder().decode(Entry.self, from: $0) }
     }
 
-    /// A scanned code. A code from a different helper for the same PC (a fake setup screen, or Triage reinstalled)
-    /// never silently replaces the key: it needs `force`.
-    static func take(_ code: String, force: Bool = false) -> Taken {
+    /// A scanned code, for the PC this phone is connected to (its id from the paired link, not from the code). A code
+    /// from a different helper for the same PC (a fake setup screen, or Triage reinstalled) never silently replaces
+    /// the key: it needs `force`.
+    static func take(_ code: String, pc: String, force: Bool = false) -> Taken {
         guard code.hasPrefix("triage://pair-prompt"), let c = URLComponents(string: code) else { return .notACode }
         func q(_ n: String) -> String? { c.queryItems?.first { $0.name == n }?.value }
-        guard let pc = q("pc"), let hid = q("hid"), let kid = q("kid"), let k = q("k"),
+        guard let hid = q("hid"), let kid = q("kid"), let k = q("k"),
               bytes(kid)?.count == 8, bytes(k)?.count == 32 else { return .notACode }
         let old = entry(pc)
         if let old, old.hid != hid, !force { return .otherHelper(pc) }
@@ -39,11 +40,25 @@ enum PromptKeys {
 
     static func forget(_ pc: String) { Keychain.delete(account(pc)) }
 
+    private static var lastSent: [String: Int64] = [:]
+    private static let gate = NSLock()
+
     /// The events, sealed for the PC's helper: base64 of key id (8) · nonce (12) · ciphertext · tag (16).
-    static func seal(_ events: [[String: Any]], for pc: String) -> String? {
+    /// Each batch names the one before it (the helper ignores clicks after a gap until the next check-in, an empty
+    /// batch) and the prompt picture on screen when it was made (the helper only takes clicks made while looking at
+    /// one of its own recent pictures). Padded so its size doesn't give away what was typed.
+    static func seal(_ events: [[String: Any]], for pc: String, seen frame: Int64 = 0) -> String? {
         guard let e = entry(pc), let kid = bytes(e.kid), let k = bytes(e.k) else { return nil }
-        let body: [String: Any] = ["c": nextCounter(), "t": Int(Date().timeIntervalSince1970), "ev": events]
-        guard let plain = try? JSONSerialization.data(withJSONObject: body),
+        gate.lock(); defer { gate.unlock() }
+        let c = nextCounter()
+        let body: [String: Any] = ["c": c, "p": lastSent[pc] ?? -1, "t": Int(Date().timeIntervalSince1970), "f": frame, "ev": events]
+        guard var json = try? JSONSerialization.data(withJSONObject: body) else { return nil }
+        // pad to a multiple of 256 bytes, inside the JSON (spaces before the closing brace)
+        let pad = (256 - json.count % 256) % 256
+        json.insert(contentsOf: Data(repeating: 0x20, count: pad), at: json.count - 1)
+        lastSent[pc] = c
+        let plain = json
+        guard
               let box = try? AES.GCM.seal(plain, using: SymmetricKey(data: k), authenticating: inputAAD),
               let combined = box.combined else { return nil }
         return (kid + combined).base64EncodedString()
@@ -51,8 +66,9 @@ enum PromptKeys {
 
     private static var lastFrameAt: Int64 = 0
 
-    /// A picture of the prompt sealed by the PC's helper: the "F" frame inside, if it's genuine and fresh.
-    static func open(frame b64: String, for pc: String) -> Data? {
+    /// A picture of the prompt sealed by the PC's helper: when it was taken, and the "F" frame inside, if it's
+    /// genuine and fresh.
+    static func open(frame b64: String, for pc: String) -> (at: Int64, frame: Data)? {
         guard let e = entry(pc), let kid = bytes(e.kid), let k = bytes(e.k), let blob = Data(base64Encoded: b64),
               blob.count > 8 + 12 + 16, blob.prefix(8) == kid,
               let box = try? AES.GCM.SealedBox(combined: blob.dropFirst(8)),
@@ -62,7 +78,7 @@ enum PromptKeys {
         let now = Int64(Date().timeIntervalSince1970 * 1000)
         guard abs(now - at) < 10_000, at > lastFrameAt else { return nil }   // old or out of order: not shown
         lastFrameAt = at
-        return Data(plain.dropFirst(8))
+        return (at, Data(plain.dropFirst(8)))
     }
 
     /// Always rising, even across restarts: the helper turns away anything it has seen before.
