@@ -517,6 +517,7 @@ h2.ul::after{content:"";position:absolute;left:0;bottom:0;width:var(--tw,100%);h
 .js [data-fold].folded{padding-top:28px;padding-bottom:28px}
 .js [data-fold].folded > :not(.foldsum){display:none}
 .foldsum{display:none}
+.js .story.folded{height:auto}
 .js .div:has(+ [data-fold].folded){display:none}
 .js [data-fold].folded > .foldsum{display:block}
 .foldsum .row{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;flex-wrap:wrap;border:1px solid color-mix(in srgb,var(--mut) 25%,transparent);border-radius:18px;padding:22px 26px;cursor:pointer;transition:border-color .2s,transform .2s}
@@ -1459,7 +1460,7 @@ footer .brand{font-size:20px;color:var(--ink)}.brand .ii-w{position:relative;dis
   </div>
 </section>
 
-<section class="story" id="phone">
+<section class="story" id="phone" data-fold="the phone app">
   <div class="stage" id="stage">
     <div class="caps" id="caps">
       <div class="prog" id="prog"><i></i><i></i><i></i><i></i></div>
@@ -2670,7 +2671,7 @@ requestAnimationFrame(()=>{ sizeDuo(); onScroll() });
     if(scroll) sec.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});
   };
   secs.forEach(sec=>{
-    const h=sec.querySelector('h2'), l=sec.querySelector('.lede');
+    const h=sec.querySelector('h2'), l=sec.querySelector('.lede')||sec.querySelector('h2 + p');
     const sum=document.createElement('div'); sum.className='wrap foldsum';
     const row=document.createElement('div'); row.className='row';
     const txt=document.createElement('div');
