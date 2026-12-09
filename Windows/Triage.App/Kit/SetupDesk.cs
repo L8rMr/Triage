@@ -13,7 +13,8 @@ static class SetupDesk
     static string title = "", line1 = "", line2 = "", line3 = "";
     static Action? removeOthers;
     static bool[,]? modules;
-    static WndProc? proc;              // kept alive for the window's life
+    static readonly WndProc proc = Proc;   // one for the life of the helper: the window class keeps pointing at it
+    static bool registered;
 
     public static void Show(string payload, string pcName, Func<bool> phoneCheckedIn, Action forgetOthers)
     {
@@ -48,7 +49,9 @@ static class SetupDesk
             var until = Environment.TickCount64 + 120_000;
             while (GetMessage(out var msg, IntPtr.Zero, 0, 0) > 0)
             {
-                if (msg.message == 0x0113 && (phoneCheckedIn() || Environment.TickCount64 > until)) { DestroyWindow(hwnd); continue; }   // WM_TIMER
+                // WM_TIMER: done when the phone checks in, after two minutes, or the moment anything switches away from
+                // this screen (something could be trying to put a look-alike in its place)
+                if (msg.message == 0x0113 && (phoneCheckedIn() || Environment.TickCount64 > until || !InFront(name))) { DestroyWindow(hwnd); continue; }
                 TranslateMessage(ref msg);
                 DispatchMessage(ref msg);
             }
@@ -64,15 +67,21 @@ static class SetupDesk
         }
     }
 
+    static bool InFront(string name)
+    {
+        var front = OpenInputDesktop(0, false, 0x0001);
+        if (front == IntPtr.Zero) return false;
+        try { return DeskName(front) == name; } finally { CloseDesktop(front); }
+    }
+
     static IntPtr MakeWindow()
     {
-        proc = Proc;
         var wc = new WNDCLASSEX
         {
             cbSize = Marshal.SizeOf<WNDCLASSEX>(), lpfnWndProc = Marshal.GetFunctionPointerForDelegate(proc),
             hInstance = GetModuleHandle(null), lpszClassName = "TriageSetupDesk", hCursor = LoadCursor(IntPtr.Zero, 32512),
         };
-        RegisterClassEx(ref wc);
+        if (!registered) registered = RegisterClassEx(ref wc) != 0;
         var w = GetSystemMetrics(0); var h = GetSystemMetrics(1);
         var hwnd = CreateWindowEx(0x00000008, "TriageSetupDesk", "Triage", 0x90000000, 0, 0, w, h, IntPtr.Zero, IntPtr.Zero, wc.hInstance, IntPtr.Zero);   // TOPMOST; POPUP | VISIBLE
         if (hwnd != IntPtr.Zero) { SetForegroundWindow(hwnd); SetFocus(hwnd); }

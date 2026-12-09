@@ -46,6 +46,9 @@ public static class SecureDesk
             {
                 var c = new NamedPipeClientStream(".", PipeName(Process.GetCurrentProcess().SessionId), PipeDirection.InOut, PipeOptions.Asynchronous);
                 c.Connect(100);
+                // only the system's helper: a pipe anyone else made first doesn't get the setup request or anything else
+                var owner = c.GetAccessControl().GetOwner(typeof(SecurityIdentifier)) as SecurityIdentifier;
+                if (owner == null || !owner.IsWellKnown(WellKnownSidType.LocalSystemSid)) { c.Dispose(); retryAt = Environment.TickCount64 + 10_000; return null; }
                 pipe = c;
                 return c;
             }
@@ -94,10 +97,14 @@ public static class SecureDesk
 
     static void Probe()
     {
-        var r = control.Ask(new JsonObject { ["op"] = "status" }, 800);
-        var o = r == null ? null : JsonNode.Parse(r) as JsonObject;
-        available = o?["ok"]?.GetValue<bool>() == true;
-        phones = (int)(o?.Dbl("phones") ?? 0);
+        try
+        {
+            var r = control.Ask(new JsonObject { ["op"] = "status" }, 800);
+            var o = r == null ? null : JsonNode.Parse(r) as JsonObject;
+            available = o?["ok"]?.GetValue<bool>() == true;
+            phones = (int)(o?.Dbl("phones") ?? 0);
+        }
+        catch { available = false; }
     }
 
     /// The key id at the start of the last sealed batch: which phone the pictures get sealed for.
@@ -145,11 +152,16 @@ public static class SecureDesk
     public static Action<string, string, Func<bool>, Action>? ShowSetup;
 
     sealed class Key { public byte[] K = Array.Empty<byte>(); public long Last; public bool Pending; }
+
+    // the pictures sent lately (when each was taken): a click only counts if the phone was looking at one of them
+    static readonly LinkedList<long> sentFrames = new();
+    static readonly object framesGate = new();
     static readonly Dictionary<string, Key> keys = new();
     static readonly object keysGate = new();
-    static string KeysDir => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "TriageDesk");
+    /// In the system's own profile (C:\Windows\System32\config\systemprofile\AppData\Local): only the system and
+    /// administrators can even open it, so nobody can create, swap, or read it first.
+    static string KeysDir => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "TriageDesk");
     static string KeysFile => Path.Combine(KeysDir, "keys.json");
-    static bool dirty;
     static string helperId = "";                   // this helper's identity, in every code: the phone won't swap keys for another
     static string? enrolling;                      // key id on the setup screen (set atomically)
     static readonly Queue<long> enrollTimes = new();
@@ -160,11 +172,10 @@ public static class SecureDesk
     {
         if (!WindowsIdentity.GetCurrent().IsSystem) return 2;              // only ever the system's copy
         // ends with the service, so a stopped or crashed service never leaves a helper behind
-        try { var svc = Process.GetProcessById(servicePid); new Thread(() => { svc.WaitForExit(); SaveKeys(); Environment.Exit(0); }) { IsBackground = true }.Start(); }
+        try { var svc = Process.GetProcessById(servicePid); new Thread(() => { svc.WaitForExit(); lock (keysGate) SaveKeys(); Environment.Exit(0); }) { IsBackground = true }.Start(); }
         catch { return 3; }
         session = Process.GetCurrentProcess().SessionId;
         if (!LoadKeys()) return 5;
-        new Timer(_ => { lock (keysGate) if (dirty) SaveKeys(); }, null, 2_000, 2_000);
         var sec = new PipeSecurity();
         var system = new SecurityIdentifier(WellKnownSidType.LocalSystemSid, null);
         sec.SetOwner(system);
@@ -260,24 +271,39 @@ public static class SecureDesk
         catch { return false; }                                            // not sealed with this phone's key
         var p = JsonNode.Parse(plain) as JsonObject;
         var c = (long)(p?.Dbl("c") ?? 0);
+        var prev = (long)(p?.Dbl("p") ?? -1);
         var t = (long)(p?.Dbl("t") ?? 0);
+        var seen = (long)(p?.Dbl("f") ?? 0);
+        var ev = p?["ev"] as JsonArray;
+        var acts = ev is { Count: > 0 };
         if (Math.Abs(DateTimeOffset.UtcNow.ToUnixTimeSeconds() - t) > 15) return false;   // stale: held back or replayed
         lock (keysGate)
         {
             if (c <= key.Last) return false;                               // seen before: a replay
+            // clicks and keys come as an unbroken chain: if one was held back, the rest wait for the phone's next
+            // check-in (an empty batch) rather than landing somewhere you didn't mean
+            if (acts && prev != key.Last) return false;
             key.Last = c;
-            dirty = true;
-            if (key.Pending) { key.Pending = false; SaveKeys(); }          // the phone checked in: this key is real now
+            if (key.Pending) key.Pending = false;                          // the phone checked in: this key is real now
+            SaveKeys();                                                     // before acting: a restart can never replay it
         }
-        if (!AtPrompt(deskName)) return true;                              // only ever on the approval screen
-        if (p?["ev"] is JsonArray ev && ev.Count > 0) Desktop.Input.HandleHere(ev);
+        if (!acts) return true;
+        if (!AtPrompt(deskName)) return false;                             // only ever on the approval screen
+        // only from a phone looking at a picture of the prompt this helper sent in the last few seconds
+        lock (framesGate)
+        {
+            var cutoff = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() - 4_000;
+            while (sentFrames.First is { } f && f.Value < cutoff) sentFrames.RemoveFirst();
+            if (!sentFrames.Contains(seen)) return false;
+        }
+        Desktop.Input.HandleHere(ev!);
         return true;
     }
 
     /// The approval screen (the main display, where Windows puts it), as a JPEG sealed for the phone with the given key.
     static byte[] Frame(string? kid, int w, int h, int q)
     {
-        if (kid == null || w <= 0 || h <= 0 || (long)w * h > 4096L * 4096) return Array.Empty<byte>();
+        if (kid == null || w <= 0 || h <= 0 || w > 1920 || h > 1920) return Array.Empty<byte>();
         Key? key;
         lock (keysGate) keys.TryGetValue(kid, out key);
         if (key == null || key.Pending) return Array.Empty<byte>();
@@ -288,7 +314,14 @@ public static class SecureDesk
         if (Hooks.EncodeJpeg?.Invoke(buf, w, h, w * 4, Math.Clamp(q, 30, 90)) is not byte[] jpg) return Array.Empty<byte>();
         // when it was taken (ms) · the same "F" picture frame the phone already shows
         var plain = new byte[8 + 5 + jpg.Length];
-        BitConverter.TryWriteBytes(plain.AsSpan(0, 8), DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
+        long taken;
+        lock (framesGate)
+        {
+            taken = Math.Max(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), (sentFrames.Last?.Value ?? 0) + 1);
+            sentFrames.AddLast(taken);
+            while (sentFrames.Count > 64) sentFrames.RemoveFirst();
+        }
+        BitConverter.TryWriteBytes(plain.AsSpan(0, 8), taken);
         if (BitConverter.IsLittleEndian) Array.Reverse(plain, 0, 8);
         plain[8] = 0x46; plain[9] = (byte)(w >> 8); plain[10] = (byte)w; plain[11] = (byte)(h >> 8); plain[12] = (byte)h;
         jpg.CopyTo(plain, 13);
@@ -305,17 +338,17 @@ public static class SecureDesk
     static bool StartEnroll(string pc)
     {
         if (ShowSetup == null) return false;
-        lock (enrollTimes)
-        {
-            // a few a quarter hour, so nothing on the PC can keep throwing the setup screen up
-            while (enrollTimes.Count > 0 && Environment.TickCount64 - enrollTimes.Peek() > 15 * 60_000) enrollTimes.Dequeue();
-            if (enrollTimes.Count >= 3) return false;
-            enrollTimes.Enqueue(Environment.TickCount64);
-        }
         var k = RandomNumberGenerator.GetBytes(32);
         var kidBytes = RandomNumberGenerator.GetBytes(8);
         var kid = Convert.ToHexString(kidBytes);
         if (Interlocked.CompareExchange(ref enrolling, kid, null) != null) return false;   // one at a time
+        lock (enrollTimes)
+        {
+            // a few a quarter hour, so nothing on the PC can keep throwing the setup screen up
+            while (enrollTimes.Count > 0 && Environment.TickCount64 - enrollTimes.Peek() > 15 * 60_000) enrollTimes.Dequeue();
+            if (enrollTimes.Count >= 3) { Volatile.Write(ref enrolling, null); return false; }
+            enrollTimes.Enqueue(Environment.TickCount64);
+        }
         var key = new Key { K = k, Pending = true };                       // kept in memory only until the phone checks in
         lock (keysGate) keys[kid] = key;
         var name = Environment.MachineName;
@@ -341,29 +374,26 @@ public static class SecureDesk
 
     static string B64Url(byte[] b) => Convert.ToBase64String(b).TrimEnd('=').Replace('+', '-').Replace('/', '_');
 
-    /// The key folder belongs to the system: if anyone else made it (or made it a link elsewhere), it's thrown away.
+    /// The key folder, in the system's own profile. Anything odd about it (a link, someone else owning it) and the
+    /// helper refuses to use it rather than trying to repair it.
     static bool SecureDir()
     {
         try
         {
             var di = new DirectoryInfo(KeysDir);
-            if (di.Exists)
+            if (!di.Exists)
             {
-                var owner = di.GetAccessControl().GetOwner(typeof(SecurityIdentifier)) as SecurityIdentifier;
-                var trusted = owner != null && (owner.IsWellKnown(WellKnownSidType.LocalSystemSid) || owner.IsWellKnown(WellKnownSidType.BuiltinAdministratorsSid));
-                if ((di.Attributes & FileAttributes.ReparsePoint) != 0) { di.Delete(); di.Refresh(); }
-                else if (!trusted) { di.Delete(true); di.Refresh(); }
+                var ds = new DirectorySecurity();
+                ds.SetOwner(new SecurityIdentifier(WellKnownSidType.LocalSystemSid, null));
+                ds.SetAccessRuleProtection(true, false);
+                ds.AddAccessRule(new FileSystemAccessRule(new SecurityIdentifier(WellKnownSidType.LocalSystemSid, null), FileSystemRights.FullControl,
+                    InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit, PropagationFlags.None, AccessControlType.Allow));
+                di.Create(ds);
+                di.Refresh();
             }
-            var ds = new DirectorySecurity();
-            ds.SetOwner(new SecurityIdentifier(WellKnownSidType.LocalSystemSid, null));
-            ds.SetAccessRuleProtection(true, false);
-            ds.AddAccessRule(new FileSystemAccessRule(new SecurityIdentifier(WellKnownSidType.LocalSystemSid, null), FileSystemRights.FullControl,
-                InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit, PropagationFlags.None, AccessControlType.Allow));
-            ds.AddAccessRule(new FileSystemAccessRule(new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null), FileSystemRights.FullControl,
-                InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit, PropagationFlags.None, AccessControlType.Allow));
-            if (!di.Exists) di.Create(ds);
-            else di.SetAccessControl(ds);
-            return true;
+            if ((di.Attributes & FileAttributes.ReparsePoint) != 0) return false;
+            var owner = di.GetAccessControl().GetOwner(typeof(SecurityIdentifier)) as SecurityIdentifier;
+            return owner != null && (owner.IsWellKnown(WellKnownSidType.LocalSystemSid) || owner.IsWellKnown(WellKnownSidType.BuiltinAdministratorsSid));
         }
         catch { return false; }
     }
@@ -399,7 +429,6 @@ public static class SecureDesk
             var tmp = KeysFile + ".new";
             File.WriteAllText(tmp, new JsonObject { ["hid"] = helperId, ["keys"] = ks }.ToJsonString());
             File.Move(tmp, KeysFile, true);
-            dirty = false;
         }
         catch { }
     }

@@ -67,7 +67,7 @@ Filename: "{sys}\sc.exe"; Parameters: "config TriageDesk binPath= ""\""{app}\Tri
 Filename: "{sys}\sc.exe"; Parameters: "description TriageDesk ""Lets phones you set up in Triage answer Windows approval and sign-in prompts."""; Flags: runhidden; Tasks: prompts
 Filename: "{sys}\sc.exe"; Parameters: "start TriageDesk"; Flags: runhidden; Tasks: prompts
 Filename: "{sys}\sc.exe"; Parameters: "delete TriageDesk"; Flags: runhidden; Tasks: not prompts
-Filename: "{cmd}"; Parameters: "/c rmdir /s /q ""{commonappdata}\TriageDesk"""; Flags: runhidden; Tasks: not prompts
+Filename: "{cmd}"; Parameters: "/c rmdir /s /q ""{sys}\config\systemprofile\AppData\Local\TriageDesk"""; Flags: runhidden; Tasks: not prompts
 Filename: "{app}\Triage.exe"; Description: "Open Triage"; Flags: nowait postinstall skipifsilent
 ; after a silent self-update, reopen Triage as you (not as the administrator who installed it)
 Filename: "{app}\Triage.exe"; Flags: nowait runasoriginaluser; Check: WizardSilent
@@ -75,7 +75,7 @@ Filename: "{app}\Triage.exe"; Flags: nowait runasoriginaluser; Check: WizardSile
 [UninstallRun]
 Filename: "{sys}\net.exe"; Parameters: "stop TriageDesk"; Flags: runhidden; RunOnceId: "svcstop"
 Filename: "{sys}\sc.exe"; Parameters: "delete TriageDesk"; Flags: runhidden; RunOnceId: "svcdel"
-Filename: "{cmd}"; Parameters: "/c rmdir /s /q ""{commonappdata}\TriageDesk"""; Flags: runhidden; RunOnceId: "svckeys"
+Filename: "{cmd}"; Parameters: "/c rmdir /s /q ""{sys}\config\systemprofile\AppData\Local\TriageDesk"""; Flags: runhidden; RunOnceId: "svckeys"
 Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""Triage"""; Flags: runhidden; RunOnceId: "fw"
 Filename: "{sys}\taskkill.exe"; Parameters: "/IM Triage.exe /F"; Flags: runhidden; RunOnceId: "kill"
 Filename: "{sys}\schtasks.exe"; Parameters: "/Delete /TN ""Triage Network Repair"" /F"; Flags: runhidden; RunOnceId: "repairtask"
