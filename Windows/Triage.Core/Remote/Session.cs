@@ -366,7 +366,9 @@ public sealed class Session
         // clicks and keys for a Windows prompt, sealed by the phone for Triage's prompt helper: passed along unopened
         if (op == "secureInput")
         {
-            if (server.Mode == RemoteMode.Full && License.RemoteUnlocked && args.Str("b") is string sealedBatch) SecureDesk.Relay(sealedBatch);
+            // always passed on: a phone checking in after setup must reach the helper; the helper itself only acts
+            // on Windows' approval screen, and only for a phone holding its key
+            if (args.Str("b") is string sealedBatch) SecureDesk.Relay(sealedBatch);
             return;
         }
         if (op == "subscribe")

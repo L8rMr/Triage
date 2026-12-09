@@ -30,6 +30,7 @@ public static class Program
         if (args.Length > 1 && args[0] == "--desktop-helper" && int.TryParse(args[1], out var svcPid))
         {
             Triage.Remote.SecureDesk.ShowSetup = SetupDesk.Show;
+            Hooks.EncodeJpeg = (px, w, h, stride, q) => TriageApplication.Encode(new System.Windows.Media.Imaging.JpegBitmapEncoder { QualityLevel = Math.Clamp(q, 10, 100) }, px, w, h, stride);
             return Triage.Remote.SecureDesk.RunHelper(svcPid);
         }
         // `triage notify "…"`: an AI agent asking for you. Runs, hands the message to the running Triage, and exits.
@@ -284,7 +285,7 @@ public sealed class TriageApplication : Application
         DocConvert.Install();
     }
 
-    static byte[]? Encode(BitmapEncoder enc, byte[] px, int w, int h, int stride)
+    internal static byte[]? Encode(BitmapEncoder enc, byte[] px, int w, int h, int stride)
     {
         try
         {

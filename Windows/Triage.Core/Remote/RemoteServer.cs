@@ -501,6 +501,7 @@ public sealed class RemoteServer
             if (frame[0] == 0x56) screen.RequestKeyframe();
         };
         screen.OnAppGone = wid => { if (sessions.TryGetValue(id, out var gs)) gs.Push("appGone", new D { ["id"] = wid }); };
+        screen.OnSealedFrame = sf => { if (sessions.TryGetValue(id, out var fs)) fs.Push("sframe", new D { ["b"] = sf }); };
         screen.OnPrompt = pr =>
         {
             if (!sessions.TryGetValue(id, out var ps)) return;

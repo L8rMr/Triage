@@ -10,12 +10,12 @@ namespace Triage.App;
 /// Esc or click, or after two minutes.
 static class SetupDesk
 {
-    static Func<bool>? scanned;
-    static string title = "", line1 = "", line2 = "";
+    static string title = "", line1 = "", line2 = "", line3 = "";
+    static Action? removeOthers;
     static bool[,]? modules;
     static WndProc? proc;              // kept alive for the window's life
 
-    public static void Show(string payload, string pcName, Func<bool> phoneCheckedIn)
+    public static void Show(string payload, string pcName, Func<bool> phoneCheckedIn, Action forgetOthers)
     {
         using (var gen = new QRCoder.QRCodeGenerator())
         using (var data = gen.CreateQrCode(payload, QRCoder.QRCodeGenerator.ECCLevel.M))
@@ -24,20 +24,26 @@ static class SetupDesk
             modules = new bool[m.Count, m.Count];
             for (var y = 0; y < m.Count; y++) for (var x = 0; x < m.Count; x++) modules[x, y] = m[y][x];
         }
-        scanned = phoneCheckedIn;
+        removeOthers = forgetOthers;
         title = "Let your phone answer Windows prompts";
-        line1 = $"On your phone, open Triage, start the remote screen of {pcName}, and tap Scan in the prompt banner (or Settings → Windows prompts).";
-        line2 = "This code lets that phone approve Windows prompts on this PC. Only show it to your own phone. Esc or a click closes this screen.";
+        line1 = $"On your phone, open Triage and the remote screen of {pcName}. When a Windows prompt comes up, tap Scan the code in the banner. You can also scan it now from that banner if it's showing.";
+        line2 = "This code lets that phone approve Windows prompts on this PC. Only scan it with your own phone. This screen closes by itself once your phone has it. Esc or a click closes it now.";
+        line3 = "";
 
-        var desk = CreateDesktop("TriageSetup", IntPtr.Zero, IntPtr.Zero, 0, 0x10000000, IntPtr.Zero);   // GENERIC_ALL
+        // a desktop with a fresh random name that only the system can open: nothing else on the PC can draw on it,
+        // look at it, or make one with the same name first
+        var name = "TriageSetup-" + Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(16));
+        if (!ConvertStringSecurityDescriptorToSecurityDescriptor("O:SYD:P(A;;GA;;;SY)", 1, out var sd, out _)) return;
+        var sa = new SECURITY_ATTRIBUTES { nLength = Marshal.SizeOf<SECURITY_ATTRIBUTES>(), lpSecurityDescriptor = sd };
+        var desk = CreateDesktop(name, IntPtr.Zero, IntPtr.Zero, 0, 0x10000000, ref sa);   // GENERIC_ALL
+        LocalFree(sd);
         if (desk == IntPtr.Zero) return;
-        var home = OpenInputDesktop(0, false, 0x0100);       // DESKTOP_SWITCHDESKTOP: where to come back to
         try
         {
             if (!SetThreadDesktop(desk)) return;
             var hwnd = MakeWindow();
             if (hwnd == IntPtr.Zero) return;
-            SwitchDesktop(desk);
+            if (!SwitchDesktop(desk)) { DestroyWindow(hwnd); return; }
             SetTimer(hwnd, (IntPtr)1, 500, IntPtr.Zero);
             var until = Environment.TickCount64 + 120_000;
             while (GetMessage(out var msg, IntPtr.Zero, 0, 0) > 0)
@@ -49,8 +55,11 @@ static class SetupDesk
         }
         finally
         {
-            if (home != IntPtr.Zero) { SwitchDesktop(home); CloseDesktop(home); }
-            else { var d = OpenDesktop("Default", 0, false, 0x0100); if (d != IntPtr.Zero) { SwitchDesktop(d); CloseDesktop(d); } }
+            // back to your desktop, but only if this screen is still the one in front (never over Windows' own)
+            var front = OpenInputDesktop(0, false, 0x0001);
+            var ours = front != IntPtr.Zero && DeskName(front) == name;
+            if (front != IntPtr.Zero) CloseDesktop(front);
+            if (ours) { var d = OpenDesktop("Default", 0, false, 0x0100); if (d != IntPtr.Zero) { SwitchDesktop(d); CloseDesktop(d); } }
             CloseDesktop(desk);
         }
     }
@@ -75,7 +84,15 @@ static class SetupDesk
         switch (msg)
         {
             case 0x000F: Paint(hwnd); return IntPtr.Zero;                                   // WM_PAINT
-            case 0x0100: if ((int)wp == 0x1B || (int)wp == 0x0D) DestroyWindow(hwnd); return IntPtr.Zero;   // WM_KEYDOWN: Esc, Enter
+            case 0x0100:                                                                    // WM_KEYDOWN
+                if ((int)wp == 0x1B || (int)wp == 0x0D) DestroyWindow(hwnd);                // Esc, Enter
+                else if ((int)wp == 0x2E && removeOthers != null)                           // Delete: forget every phone set up before
+                {
+                    removeOthers(); removeOthers = null;
+                    line3 = "Done: every phone set up before this one can no longer answer prompts on this PC.";
+                    InvalidateRect(hwnd, IntPtr.Zero, true);
+                }
+                return IntPtr.Zero;
             case 0x0201: DestroyWindow(hwnd); return IntPtr.Zero;                          // WM_LBUTTONDOWN
             case 0x0002: PostQuitMessage(0); return IntPtr.Zero;                            // WM_DESTROY
         }
@@ -122,7 +139,7 @@ static class SetupDesk
                         }
                 DeleteObject(white); DeleteObject(black);
                 r = new RECT { left = margin, top = qy + cell * n + height / 30, right = width - margin, bottom = height };
-                DrawText(dc, line2, -1, ref r, 0x0001 | 0x0010);
+                DrawText(dc, line2 + "\n\nPress Delete to stop every phone set up before from answering prompts here." + (line3.Length > 0 ? "\n\n" + line3 : ""), -1, ref r, 0x0001 | 0x0010);
             }
             SelectObject(dc, old);
             DeleteObject(big); DeleteObject(small);
@@ -143,7 +160,17 @@ static class SetupDesk
     [StructLayout(LayoutKind.Sequential)]
     struct PAINTSTRUCT { public IntPtr hdc; public bool fErase; public RECT rcPaint; public bool fRestore, fIncUpdate; [MarshalAs(UnmanagedType.ByValArray, SizeConst = 32)] public byte[] rgbReserved; }
 
-    [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)] static extern IntPtr CreateDesktop(string name, IntPtr dev, IntPtr mode, uint flags, uint access, IntPtr sa);
+    [StructLayout(LayoutKind.Sequential)] struct SECURITY_ATTRIBUTES { public int nLength; public IntPtr lpSecurityDescriptor; public bool bInheritHandle; }
+    [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)] static extern IntPtr CreateDesktop(string name, IntPtr dev, IntPtr mode, uint flags, uint access, ref SECURITY_ATTRIBUTES sa);
+    [DllImport("advapi32.dll", CharSet = CharSet.Unicode, SetLastError = true)] static extern bool ConvertStringSecurityDescriptorToSecurityDescriptor(string sddl, uint rev, out IntPtr sd, out uint size);
+    [DllImport("kernel32.dll")] static extern IntPtr LocalFree(IntPtr p);
+    [DllImport("user32.dll")] static extern bool InvalidateRect(IntPtr h, IntPtr r, bool erase);
+    [DllImport("user32.dll", SetLastError = true)] static extern bool GetUserObjectInformation(IntPtr h, int index, byte[] info, int len, out uint needed);
+    static string? DeskName(IntPtr d)
+    {
+        var buf = new byte[512];
+        return GetUserObjectInformation(d, 2, buf, buf.Length, out var n) ? System.Text.Encoding.Unicode.GetString(buf, 0, Math.Max(0, (int)n - 2)) : null;
+    }
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr OpenDesktop(string name, uint flags, bool inherit, uint access);
     [DllImport("user32.dll")] static extern IntPtr OpenInputDesktop(uint flags, bool inherit, uint access);
     [DllImport("user32.dll")] static extern bool SwitchDesktop(IntPtr h);

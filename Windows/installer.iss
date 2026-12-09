@@ -14,6 +14,7 @@ AppPublisher=Alen Lvovich
 DefaultDirName={autopf}\Triage
 ; the prompt service runs Triage.exe as the system: it must live where only administrators can change it
 DisableDirPage=yes
+UsePreviousAppDir=no
 DefaultGroupName=Triage
 DisableProgramGroupPage=yes
 PrivilegesRequired=admin

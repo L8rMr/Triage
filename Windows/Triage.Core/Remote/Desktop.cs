@@ -29,6 +29,9 @@ public sealed class Screen
     public Action<long>? OnAppGone;
     /// A Windows approval or sign-in prompt came up (or went away) while the phone watches: the phone says so.
     public Action<PromptWatch.Prompt?>? OnPrompt;
+    /// While Windows' approval screen is up: the prompt helper's picture of it, sealed for the phone.
+    public Action<string>? OnSealedFrame;
+    double sealedAt = double.NegativeInfinity;
     PromptWatch.Prompt? lastPrompt;
 
     public static List<(Rect r, string name, bool main)> Displays()
@@ -143,6 +146,18 @@ public sealed class Screen
             TrackApp();
             var pr = PromptWatch.Current;
             if (pr != lastPrompt) { lastPrompt = pr; OnPrompt?.Invoke(pr); if (pr == null) keyWanted = true; }
+            if (pr?.Kind == "secure" && SecureDesk.Available)
+            {
+                // a few pictures a second is plenty for a prompt; the phone only shows these while it's up
+                if (now - sealedAt >= 300)
+                {
+                    sealedAt = now;
+                    var (sw2, sh2) = (Math.Min(w, 1280) & ~1, (int)((double)h * Math.Min(w, 1280) / w) & ~1);
+                    if (SecureDesk.SealedFrame(sw2, sh2, 70) is { } sf) OnSealedFrame?.Invoke(sf);
+                }
+                Thread.Sleep(50);
+                continue;
+            }
             if (!Grab(buf, w, h)) { Thread.Sleep(200); continue; }
             // only send a frame when the picture changed (or a fresh one was asked for); an idle desktop costs nothing
             var sum = Checksum(buf);
@@ -262,8 +277,8 @@ public sealed class Screen
         var reg = Region(w, h);
         var src = reg is { } rg ? new Rect(b.X + rg.src.X, b.Y + rg.src.Y, rg.src.W, rg.src.H) : b;
         var to = reg?.dst ?? new Rect(0, 0, w, h);
-        // Windows' approval screen: this app sees nothing of it; Triage's prompt helper, if it's set up, does
-        if (PromptWatch.Secure && SecureDesk.Available) return SecureDesk.Grab(dst, w, h, src, to, DrawCursor);
+        // Windows' approval screen: this app sees nothing of it (the prompt helper sends its own sealed pictures)
+        if (PromptWatch.Secure) return false;
         return Gdi(dst, w, h, src, to, DrawCursor);
     }
 
