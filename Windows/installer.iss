@@ -38,6 +38,7 @@ Name: "{autodesktop}\Triage"; Filename: "{app}\Triage.exe"; Tasks: desktopicon
 [Tasks]
 Name: "desktopicon"; Description: "Create a desktop shortcut"; Flags: unchecked
 Name: "startup"; Description: "Open Triage when I sign in (it waits in the tray)"
+Name: "prompts"; Description: "Let my phone answer Windows approval and sign-in prompts (adds a small Triage service; anyone with my paired phone could approve them)"; Flags: unchecked
 
 [Registry]
 ; triage://license?key=… (the receipt email's Unlock Triage button, by way of the website) opens Triage. Triage also
@@ -57,11 +58,29 @@ Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""T
 Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""Triage"" dir=in action=allow protocol=UDP localport=5353 enable=yes profile=any"; Flags: runhidden
 ; a repair task Triage can start without asking again: removes Windows' block rules for Triage, restores the allow rules
 Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile -NonInteractive -ExecutionPolicy Bypass -WindowStyle Hidden -File ""{app}\register-repair.ps1"""; Flags: runhidden
+; the helper for Windows prompts: installed when its box is ticked, removed when it isn't
+Filename: "{sys}\sc.exe"; Parameters: "create TriageDesk binPath= ""\""{app}\Triage.exe\"" --service"" start= auto obj= LocalSystem DisplayName= ""Triage prompt helper"""; Flags: runhidden; Tasks: prompts
+Filename: "{sys}\sc.exe"; Parameters: "description TriageDesk ""Lets your paired phone see and answer Windows approval and sign-in prompts in Triage's remote desktop."""; Flags: runhidden; Tasks: prompts
+Filename: "{sys}\sc.exe"; Parameters: "start TriageDesk"; Flags: runhidden; Tasks: prompts
+Filename: "{sys}\sc.exe"; Parameters: "delete TriageDesk"; Flags: runhidden; Tasks: not prompts
 Filename: "{app}\Triage.exe"; Description: "Open Triage"; Flags: nowait postinstall skipifsilent
 ; after a silent self-update, reopen Triage as you (not as the administrator who installed it)
 Filename: "{app}\Triage.exe"; Flags: nowait runasoriginaluser; Check: WizardSilent
 
 [UninstallRun]
+Filename: "{sys}\sc.exe"; Parameters: "stop TriageDesk"; Flags: runhidden; RunOnceId: "svcstop"
+Filename: "{sys}\sc.exe"; Parameters: "delete TriageDesk"; Flags: runhidden; RunOnceId: "svcdel"
 Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""Triage"""; Flags: runhidden; RunOnceId: "fw"
 Filename: "{sys}\taskkill.exe"; Parameters: "/IM Triage.exe /F"; Flags: runhidden; RunOnceId: "kill"
 Filename: "{sys}\schtasks.exe"; Parameters: "/Delete /TN ""Triage Network Repair"" /F"; Flags: runhidden; RunOnceId: "repairtask"
+
+[Code]
+// The prompt helper keeps Triage.exe open: stop it before the files are replaced (the new one starts after).
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+var
+  R: Integer;
+begin
+  Exec(ExpandConstant('{sys}\sc.exe'), 'stop TriageDesk', '', SW_HIDE, ewWaitUntilTerminated, R);
+  Sleep(1500);
+  Result := '';
+end;

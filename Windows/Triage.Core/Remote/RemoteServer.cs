@@ -501,6 +501,19 @@ public sealed class RemoteServer
             if (frame[0] == 0x56) screen.RequestKeyframe();
         };
         screen.OnAppGone = wid => { if (sessions.TryGetValue(id, out var gs)) gs.Push("appGone", new D { ["id"] = wid }); };
+        screen.OnPrompt = pr =>
+        {
+            if (!sessions.TryGetValue(id, out var ps)) return;
+            if (pr == null) { ps.Push("prompt", new D { ["active"] = false }); return; }
+            var helped = SecureDesk.Available;
+            var what = pr.Kind == "secure" ? "Windows is asking for approval or a sign-in" : $"{pr.App} is running as administrator";
+            ps.Push("prompt", new D
+            {
+                ["active"] = true, ["kind"] = pr.Kind, ["control"] = helped,
+                ["text"] = helped ? $"{what}. You can answer it from here."
+                                  : $"{what}. Windows only takes the real mouse and keyboard there, so answer it at the PC.",
+            });
+        };
         pointerTimer?.Dispose();
         scrollContext.Reset();
         pointerTimer = new Timer(_ => FollowPointer(id), null, 0, 15);       // ~60 Hz: the phone draws the pointer from these

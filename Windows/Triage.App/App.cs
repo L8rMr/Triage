@@ -24,6 +24,10 @@ public static class Program
     [STAThread]
     public static int Main(string[] args)
     {
+        // the optional helper for Windows prompts: the service (installed only when its box is ticked), and the copy of
+        // Triage it starts as the system in your session. Neither shows anything.
+        if (args.Length > 0 && args[0] == "--service") return Triage.Remote.SecureDesk.RunService();
+        if (args.Length > 1 && args[0] == "--desktop-helper") return Triage.Remote.SecureDesk.RunHelper(args[1]);
         // `triage notify "…"`: an AI agent asking for you. Runs, hands the message to the running Triage, and exits.
         if (args.Length > 0 && args[0].Equals("notify", StringComparison.OrdinalIgnoreCase))
         {

@@ -27,6 +27,9 @@ public sealed class Screen
     public AppView? App => app;
     /// The App mode window closed.
     public Action<long>? OnAppGone;
+    /// A Windows approval or sign-in prompt came up (or went away) while the phone watches: the phone says so.
+    public Action<PromptWatch.Prompt?>? OnPrompt;
+    PromptWatch.Prompt? lastPrompt;
 
     public static List<(Rect r, string name, bool main)> Displays()
     {
@@ -138,6 +141,8 @@ public sealed class Screen
             if (rate.Tick(now / 1000)) { interval = 1000.0 / rate.Fps; Adapt(rate); }
             next = now + interval;
             TrackApp();
+            var pr = PromptWatch.Current;
+            if (pr != lastPrompt) { lastPrompt = pr; OnPrompt?.Invoke(pr); if (pr == null) keyWanted = true; }
             if (!Grab(buf, w, h)) { Thread.Sleep(200); continue; }
             // only send a frame when the picture changed (or a fresh one was asked for); an idle desktop costs nothing
             var sum = Checksum(buf);
@@ -231,7 +236,7 @@ public sealed class Screen
     /// and tries the GPU again a couple of seconds later.
     bool GrabFast(byte[] dst, int w, int h)
     {
-        if (DrawCursor) return false;
+        if (DrawCursor || PromptWatch.Secure) return false;
         if (dupl == null)
         {
             if (Environment.TickCount64 < duplRetryAt) return false;
@@ -257,6 +262,14 @@ public sealed class Screen
         var reg = Region(w, h);
         var src = reg is { } rg ? new Rect(b.X + rg.src.X, b.Y + rg.src.Y, rg.src.W, rg.src.H) : b;
         var to = reg?.dst ?? new Rect(0, 0, w, h);
+        // Windows' approval screen: this app sees nothing of it, Triage's helper does
+        if (PromptWatch.Secure && SecureDesk.Available) return SecureDesk.Grab(dst, w, h, src, to, DrawCursor);
+        return Gdi(dst, w, h, src, to, DrawCursor);
+    }
+
+    /// GDI capture of src into the w × h picture at to, with the pointer drawn in when asked. Also run by the helper.
+    public static bool Gdi(byte[] dst, int w, int h, Rect src, Rect to, bool drawCursor)
+    {
         var screen = GetDC(IntPtr.Zero);
         if (screen == IntPtr.Zero) return false;
         var mem = CreateCompatibleDC(screen);
@@ -270,7 +283,7 @@ public sealed class Screen
             if (to.W != w || to.H != h) PatBlt(mem, 0, 0, w, h, 0x00000042);                                       // BLACKNESS
             if (!StretchBlt(mem, to.X, to.Y, to.W, to.H, screen, src.X, src.Y, src.W, src.H, 0x00CC0020 | 0x40000000)) return false;   // SRCCOPY | CAPTUREBLT
             var ci = new CURSORINFO { cbSize = Marshal.SizeOf<CURSORINFO>() };
-            if (DrawCursor && GetCursorInfo(ref ci) && (ci.flags & 1) != 0 && GetIconInfo(ci.hCursor, out var ii))
+            if (drawCursor && GetCursorInfo(ref ci) && (ci.flags & 1) != 0 && GetIconInfo(ci.hCursor, out var ii))
             {
                 var sx = (double)to.W / src.W; var sy = (double)to.H / src.H;
                 var x = to.X + (int)((ci.ptScreenPos.x - src.X - ii.xHotspot) * sx);
@@ -367,6 +380,7 @@ public static class Input
     public static (int x, int y) Cursor()
     {
         if (!Platform.Win) return (0, 0);
+        if (batch != null) return helperCursor ??= SecureDesk.Cursor() ?? (0, 0);
         GetCursorPos(out var p);
         return (p.x, p.y);
     }
@@ -377,10 +391,45 @@ public static class Input
         Task.Run(() =>
         {
             lock (gate)
+            {
+                // A Windows approval or sign-in prompt is in front, and Windows ignores this app's input there: the
+                // same moves go through Triage's helper (it runs as the system, the only thing Windows lets in).
+                var helped = PromptWatch.Blocked && SecureDesk.Available;
+                if (helped) batch = new JsonArray();
                 foreach (var e in events)
                     if (e is JsonObject o) try { One(o); } catch { }
+                if (helped && batch is { Count: > 0 } b) SecureDesk.Do(b);
+                batch = null;
+            }
         });
     }
+
+    /// While a prompt is in front, the low-level moves collect here for the helper instead of going to Windows.
+    [ThreadStatic] static JsonArray? batch;
+
+    /// Runs the low-level moves the helper was sent (in the helper, on the prompt's desktop).
+    public static void Replay(JsonArray ops)
+    {
+        foreach (var n in ops)
+        {
+            if (n is not JsonObject o) continue;
+            switch (o.Str("o"))
+            {
+                case "pos": SetCursorPos((int)(o.Dbl("x") ?? 0), (int)(o.Dbl("y") ?? 0)); break;
+                case "key": Key((ushort)(o.Dbl("vk") ?? 0), o["down"]?.GetValue<bool>() == true); break;
+                case "uni": Unicode((char)(int)(o.Dbl("c") ?? 0)); break;
+                case "mouse": Mouse((uint)(o.Dbl("f") ?? 0), (int)(o.Dbl("d") ?? 0)); break;
+            }
+        }
+    }
+
+    static void Pos(int x, int y)
+    {
+        if (batch != null) { batch.Add(new JsonObject { ["o"] = "pos", ["x"] = x, ["y"] = y }); helperCursor = (x, y); return; }
+        SetCursorPos(x, y);
+    }
+
+    static (int x, int y)? helperCursor;
 
     static Rect Display => Screen.Shared.Bounds.W > 0 ? Screen.Shared.Bounds : Screen.Displays().First(d => d.main).r;
 
@@ -423,12 +472,12 @@ public static class Input
                 {
                     var (ax, ay) = AppFit.Map(e.Dbl("x") ?? 0, e.Dbl("y") ?? 0, a.Crop, a.OutW, a.OutH);
                     var (cx2, cy2) = Clamp((int)Math.Round(ax), (int)Math.Round(ay));
-                    SetCursorPos(cx2, cy2);
+                    Pos(cx2, cy2);
                     break;
                 }
                 var d = Display;
                 var (x, y) = Clamp(d.X + (int)(d.W * (e.Dbl("x") ?? 0)), d.Y + (int)(d.H * (e.Dbl("y") ?? 0)));
-                SetCursorPos(x, y);
+                Pos(x, y);
                 break;
             }
             case "moveBy":
@@ -437,7 +486,7 @@ public static class Input
                 // the phone sends Mac points; a Windows display is usually denser, so scale by its DPI
                 var scale = Dpi() / 96.0;
                 var (x, y) = Clamp(cx + (int)Math.Round((e.Dbl("dx") ?? 0) * scale), cy + (int)Math.Round((e.Dbl("dy") ?? 0) * scale));
-                SetCursorPos(x, y);
+                Pos(x, y);
                 break;
             }
             case "down":
@@ -544,12 +593,14 @@ public static class Input
 
     static void Key(ushort vk, bool down)
     {
+        if (batch != null) { batch.Add(new JsonObject { ["o"] = "key", ["vk"] = vk, ["down"] = down }); return; }
         var ki = new Platform.KEYBDINPUT { wVk = vk, wScan = (ushort)MapVirtualKey(vk, 0), dwFlags = (down ? 0u : 2u) | (Extended.Contains(vk) ? 1u : 0u) };
         Platform.SendInput(1, new[] { new Platform.INPUT { type = 1, ki = ki } }, Marshal.SizeOf<Platform.INPUT>());
     }
 
     static void Unicode(char c)
     {
+        if (batch != null) { batch.Add(new JsonObject { ["o"] = "uni", ["c"] = (int)c }); return; }
         var a = new Platform.INPUT { type = 1, ki = new Platform.KEYBDINPUT { wScan = c, dwFlags = 0x0004 } };
         var b = new Platform.INPUT { type = 1, ki = new Platform.KEYBDINPUT { wScan = c, dwFlags = 0x0004 | 0x0002 } };
         Platform.SendInput(2, new[] { a, b }, Marshal.SizeOf<Platform.INPUT>());
@@ -557,6 +608,7 @@ public static class Input
 
     static void Mouse(uint flags, int data)
     {
+        if (batch != null) { batch.Add(new JsonObject { ["o"] = "mouse", ["f"] = flags, ["d"] = data }); return; }
         var i = new Platform.INPUT { type = 0, mi = new Platform.MOUSEINPUT { dwFlags = flags, mouseData = unchecked((uint)data) } };
         Platform.SendInput(1, new[] { i }, Marshal.SizeOf<Platform.INPUT>());
     }

@@ -304,6 +304,11 @@ public sealed class SettingsPage : PageBase
         }).ToList();
         if (devices.Count == 0) devices.Add(Row("None yet", "Open Triage on your iPhone or Android phone. This PC shows a 6-digit code to type in.", null));
         v.Children.Add(Group("Paired phones", devices.ToArray()));
+        var helper = Triage.Remote.SecureDesk.Available;
+        v.Children.Add(Group("Windows prompts", Row("Answer them from your phone",
+            helper ? "On. When Windows asks for approval or a sign-in, your phone can see it and click it. Anyone with your paired phone can too."
+                   : "Off. Windows only lets the real mouse and keyboard answer its approval and sign-in prompts. To answer them from your phone, run the Triage installer again and tick \"Let my phone answer Windows approval and sign-in prompts.\"",
+            Ui.T(helper ? "On" : "Off", 12, FontWeights.SemiBold, color: Look.Secondary))));
 
         var log = r.LogSnapshot().OrderByDescending(e => e.T).Take(40).Select(e => Row(e.Action, $"{e.Device} · {DateTimeOffset.FromUnixTimeSeconds((long)e.T).LocalDateTime:MMM d, h:mm tt}", null)).ToList();
         if (log.Count == 0) log.Add(Row("Nothing yet", null, null));
