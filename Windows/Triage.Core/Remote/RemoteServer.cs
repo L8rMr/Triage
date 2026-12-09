@@ -511,7 +511,7 @@ public sealed class RemoteServer
             {
                 ["active"] = true, ["kind"] = pr.Kind, ["control"] = false, ["what"] = what,
                 // the prompt helper is set up on this PC: a phone that scanned its code can answer (the phone decides)
-                ["helper"] = SecureDesk.Available, ["pc"] = MacID,
+                ["helper"] = pr.Kind == "secure" && SecureDesk.Available, ["pc"] = MacID,
                 ["text"] = $"{what}. Windows only takes the real mouse and keyboard there, so answer it at the PC.",
             });
         };
