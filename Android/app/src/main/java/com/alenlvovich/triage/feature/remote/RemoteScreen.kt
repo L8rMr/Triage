@@ -445,6 +445,11 @@ fun RemoteDesktop(exit: () -> Unit) {
                 is LinkEvent.Windows -> RemoteFrames.takeWindows(e.body)
                 is LinkEvent.AppGone -> RemoteFrames.appGone = e.id
                 is LinkEvent.DesktopEnded -> RemoteFrames.ended = true
+                is LinkEvent.Other -> if (e.t == "prompt") {
+                    val active = e.body["active"]?.let { (it as? kotlinx.serialization.json.JsonPrimitive)?.content == "true" } == true
+                    RemoteFrames.prompt = if (active) (e.body["text"] as? kotlinx.serialization.json.JsonPrimitive)?.content else null
+                    RemoteFrames.promptControl = (e.body["control"] as? kotlinx.serialization.json.JsonPrimitive)?.content == "true"
+                }
                 is LinkEvent.Clipboard -> RemoteFrames.flash("Copied from ${Core.links.active.value.macName.value}")
                 else -> {}
             }
@@ -823,6 +828,14 @@ fun RemoteDesktop(exit: () -> Unit) {
             Text(n, Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 56.dp)
                 .background(Color(0xCC2C2C2E), RoundedCornerShape(50)).padding(horizontal = 14.dp, vertical = 8.dp),
                 color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+        }
+        RemoteFrames.prompt?.let { p ->
+            Row(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(start = 14.dp, end = 14.dp, bottom = 120.dp)
+                .background(Color(0xE62C2C2E), RoundedCornerShape(14.dp)).padding(12.dp),
+                horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp)) {
+                Text(if (RemoteFrames.promptControl) "🔓" else "🛡", fontSize = 15.sp)
+                Text(p, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            }
         }
         Status(Modifier.align(Alignment.Center), error, starting && RemoteFrames.image == null && !RemoteFrames.video, noInput,
             appName?.let { "Bringing up $it…" } ?: "Connecting to $macName's screen…", mac, { restart() }, exit)

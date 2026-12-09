@@ -33,6 +33,9 @@ object RemoteFrames {
     var video by mutableStateOf(false); private set
     var videoSize by mutableStateOf<Sz?>(null); private set
     var note by mutableStateOf<String?>(null); private set
+    /** The computer has an approval or sign-in prompt up: what to say, and whether the phone can answer it. */
+    var prompt by mutableStateOf<String?>(null)
+    var promptControl by mutableStateOf(false)
     var ended by mutableStateOf(false)
     /** Where the computer's pointer is on the shown screen (0…1), sent while streaming. */
     var cursor by mutableStateOf<Pt?>(null)

@@ -531,6 +531,8 @@ final class RemoteServer: ObservableObject {
     }
 
     private var pointerTimer: Timer?
+    private var promptTicks = 0
+    private var lastPrompt: String?
     private var lastPointer = CGPoint(x: -1, y: -1)
     private let scrollContext = ScrollContext()
 
@@ -542,6 +544,18 @@ final class RemoteServer: ObservableObject {
         pointerTimer = Timer.scheduledTimer(withTimeInterval: 1.0 / 30, repeats: true) { [weak self] _ in
             guard let self else { return }
             let p = CGEvent(source: nil)?.location ?? .zero
+            // a password, Touch ID, or passkey sheet: macOS ignores clicks sent by apps there, so the phone says so
+            self.promptTicks += 1
+            if self.promptTicks % 15 == 0 {
+                let now = PromptWatch.current()
+                if now != self.lastPrompt {
+                    self.lastPrompt = now
+                    let body: [String: Any] = now.map { ["active": true, "kind": "auth", "control": false,
+                        "text": "\($0) is asking for your password, Touch ID, or a passkey. macOS only takes the real keyboard and mouse there, so answer it at the Mac."] }
+                        ?? ["active": false]
+                    self.queue.async { self.sessions[id]?.push("prompt", body) }
+                }
+            }
             // what's under the pointer scrolls? (older phones ignore "ctx")
             self.scrollContext.tick(moved: p != self.lastPointer, at: p) { body in
                 self.queue.async { self.sessions[id]?.push("ctx", body) }
@@ -1478,5 +1492,24 @@ private struct PairingCard: View {
         f.setValue("M", forKey: "inputCorrectionLevel")
         guard let out = f.outputImage else { return nil }
         return CIContext().createCGImage(out, from: out.extent)
+    }
+}
+
+
+/// The Mac's own sign-in sheets (password, Touch ID, passkeys). macOS ignores clicks and typing that apps send to
+/// them, on purpose, so the phone can't answer them; it can only say they're there.
+enum PromptWatch {
+    private static let owners: [String: String] = [
+        "SecurityAgent": "macOS", "coreautha": "macOS", "AuthenticationServicesAgent": "A website",
+        "LocalAuthenticationRemoteService": "macOS", "AuthenticationServicesHelper": "A website",
+    ]
+
+    /// Who's asking ("macOS", "A website"), or nil when no such sheet is on screen.
+    static func current() -> String? {
+        guard let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] else { return nil }
+        for w in list {
+            if let owner = w[kCGWindowOwnerName as String] as? String, let who = owners[owner] { return who }
+        }
+        return nil
     }
 }
