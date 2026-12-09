@@ -328,7 +328,7 @@ public static class SecureDesk
         {
             var cutoff = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() - 2_000;
             while (sentFrames.First is { } f && f.Value.at < cutoff) sentFrames.RemoveFirst();
-            if (!sentFrames.Any(f => f.at == seen && f.prompt == promptEpoch)) return false;
+            if (!sentFrames.Any(f => f.at == seen && f.prompt == promptEpoch)) { gapSeen = true; return false; }
         }
         Desktop.Input.HandleHere(ev!);
         return true;
@@ -341,6 +341,8 @@ public static class SecureDesk
         Key? key;
         lock (keysGate) keys.TryGetValue(kid, out key);
         if (key == null || key.Pending) return Array.Empty<byte>();
+        long epoch;
+        lock (framesGate) epoch = promptEpoch;                             // which prompt this picture shows: read first
         var main = Desktop.Screen.Displays().FirstOrDefault(d => d.main).r;
         if (main.W <= 0) return Array.Empty<byte>();
         var buf = new byte[w * h * 4];
@@ -352,7 +354,8 @@ public static class SecureDesk
         lock (framesGate)
         {
             taken = Math.Max(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), (sentFrames.Last?.Value.at ?? 0) + 1);
-            sentFrames.AddLast((taken, promptEpoch));
+            if (epoch != promptEpoch) return Array.Empty<byte>();          // the prompt changed while it was taken
+            sentFrames.AddLast((taken, epoch));
             while (sentFrames.Count > 64) sentFrames.RemoveFirst();
         }
         BitConverter.TryWriteBytes(plain.AsSpan(0, 8), taken);
