@@ -70,7 +70,7 @@ if(!location.hash){ scrollTo(0,0); addEventListener('load',()=>scrollTo(0,0)); a
  ]
 }
 </script>
-<link rel="stylesheet" href="css/parts.css?v=9a87ee5b">
+<link rel="stylesheet" href="css/parts.css?v=7e55faa2">
 <style>
 /* VOICE  launch page: confident, clinical, a little funny
    IDEA   a bedside monitor wired to a computer; the phone is the nurse's pager
@@ -126,11 +126,11 @@ button{font:inherit;color:inherit}
 .btn small{font-weight:500;opacity:.7;font-size:13px}
 .btn svg{width:18px;height:18px;flex:none}
 @media(max-width:900px){.links{display:none}.navpulse{margin-left:auto}}
-@media(max-width:380px){.navpulse{display:none}.nav .btn{margin-left:auto}}
+@media(max-width:420px){.navpulse{display:none}.nav .btn{margin-left:auto}}
 
 /* hero */
 .hero{position:relative;padding:0 var(--pad) clamp(40px,6vw,80px)}
-.monitor{position:relative;margin:0 calc(-1*var(--pad));height:clamp(150px,22vw,250px);background:#030b22;border-bottom:1px solid var(--line);overflow:hidden}
+.monitor{position:relative;margin:0 calc(-1*var(--pad));height:clamp(110px,12vw,150px);background:#030b22;border-bottom:1px solid var(--line);overflow:hidden}
 .monitor canvas{position:absolute;inset:0;width:100%;height:100%}
 .monitor .grid{position:absolute;inset:0;background-image:linear-gradient(#11181d 1px,transparent 1px),linear-gradient(90deg,#11181d 1px,transparent 1px);background-size:24px 24px;opacity:.7}
 .readout{position:absolute;right:0;top:0;bottom:0;display:flex;flex-direction:column;justify-content:center;text-align:right;font-family:var(--mono);color:var(--g);z-index:2;padding:0 var(--pad) 0 70px;background:linear-gradient(90deg,#030b2200,#030b22f2 60px)}
@@ -138,7 +138,7 @@ button{font:inherit;color:inherit}
 .readout span{font-size:13px;letter-spacing:.04em}
 .mlabel{position:absolute;left:var(--pad);top:14px;font:500 13px var(--mono);color:var(--g);z-index:2}
 .herogrid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,.62fr);gap:clamp(24px,5vw,72px);align-items:center;padding-top:clamp(32px,5vw,64px)}
-.hero h1{font-size:clamp(42px,6.2vw,92px);line-height:.94}
+.hero h1{font-size:clamp(42px,5.2vw,78px);line-height:.94}
 .hero h1 em{font-style:normal;color:var(--g)}
 .ctas{display:flex;flex-wrap:wrap;gap:10px;margin-top:28px}
 .note{font-size:14px;color:var(--mut);margin-top:12px}
@@ -531,6 +531,12 @@ h2.ul::after{content:"";position:absolute;left:0;bottom:0;width:var(--tw,100%);h
 .foldless{display:none;margin:28px auto 0;font:500 14px var(--mono);color:var(--mut);background:none;border:0;cursor:pointer}
 .js [data-fold]:not(.folded) .foldless{display:block}
 .foldless::after{content:" ▴"}
+.betaline{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;margin-top:18px;font:500 14px var(--mono)}
+.betaline a{color:var(--g);text-decoration:none;border-bottom:1px solid color-mix(in srgb,var(--g) 40%,transparent)}
+.betaline a:hover{border-color:var(--g)}
+.betaline span{color:var(--mut)}
+@media(max-width:480px){#fan{transform:scale(.8);transform-origin:center top}}
+.refundline{margin-top:10px;font-size:13px;color:var(--mut);text-align:center}
 .hint{display:flex;align-items:center;gap:10px;margin-top:22px;font:500 15px var(--mono);color:var(--g)}
 .hdot{width:10px;height:10px;border-radius:50%;background:var(--g);box-shadow:0 0 0 0 #00b49b88;animation:ping 1.8s infinite}
 @keyframes ping{70%{box-shadow:0 0 0 10px #00b49b00}100%{box-shadow:0 0 0 0 #00b49b00}}
@@ -1232,6 +1238,7 @@ footer .brand{font-size:20px;color:var(--ink)}.brand .ii-w{position:relative;dis
         <a class="btn pri" href="#download">Get Triage</a>
         <a class="btn" href="#get">Skip the tour</a>
       </div>
+      <p class="betaline"><a href="beta/">Free beta: all of Pro until March 31, 2027 →</a><span>Launches December 15</span></p>
       <p class="scrollhint" aria-hidden="true">Scroll for a quick tour <span>↓</span></p>
     </div>
     <div class="tphone"><div class="tstick"><div class="d3" id="d3"><div class="d3host" id="d3host"></div></div><div class="tdots" aria-hidden="true"><i class="on"></i><i></i><i></i><i></i></div></div></div>
@@ -1251,42 +1258,6 @@ footer .brand{font-size:20px;color:var(--ink)}.brand .ii-w{position:relative;dis
     </div>
   </div>
 </header>
-
-<section class="band" id="ai">
-  <div class="wrap split aiq rv">
-    <div>
-      <h2 class="ul">When your AI needs you, your phone says so.</h2>
-      <p class="lede">Agents stop at passwords, payments, and Allow buttons, then sit there. One line, <span class="mono">triage notify</span>, and your phone shows which computer needs you. Tap it and that computer's screen opens. Do your part, hand it back.</p>
-      <div class="term">
-        <div class="tb" aria-hidden="true"><i></i><i></i><i></i><span>Terminal</span></div>
-        <pre tabindex="0" aria-label="Example commands"><code><span class="p">$</span> triage notify <span class="s">"Waiting at a sign-in"</span> --from <span class="s">"Cursor"</span>
-<span class="c"># Claude Code: Triage adds this hook for you</span>
-<span class="s">"command"</span>: <span class="s">"triage notify --auto --from \"Claude Code\""</span></code></pre>
-      </div>
-      <ul class="list">
-        <li><span><b>Quiet while you're at the desk.</b> Claude Code and Codex ping on their own when they stop for you, but only once you've been away from the computer for 2 minutes. Pick 1, 5, 10, or always.</span></li>
-        <li><span><b>Even with the app closed.</b> The alert comes through your own private iCloud, so Apple's push wakes the phone.</span></li>
-        <li><span><b>Mac or PC.</b> Pair both and switch between them in one tap. AI alerts are part of Pro.</span></li>
-      </ul>
-      <a class="tlink" href="ai-alerts/">How AI alerts work →</a>
-    </div>
-    <figure style="margin:0">
-      <div class="lk" role="img" aria-label="An iPhone lock screen with a Triage notification: Claude Code needs you, Studio Mac, waiting at a sign-in">
-        <div class="lk-gl">
-          <i class="lk-isl"></i>
-          <div class="lk-sb" aria-hidden="true"><span>9:41</span><span>5G</span></div>
-          <div class="lk-dt" aria-hidden="true">Tuesday, December 15</div>
-          <div class="lk-tm" aria-hidden="true">9:41</div>
-          <div class="note2 n2" aria-hidden="true"><img src="img/icon.png" alt=""><div><div class="h"><span>Codex needs you</span><small>12m ago</small></div><div class="sub">Den PC</div><div class="smsg">Finished its turn and is waiting for you</div></div></div>
-          <div class="note2 n1" aria-hidden="true"><img src="img/icon.png" alt=""><div><div class="h"><span>Claude Code needs you</span><small>now</small></div><div class="sub">Studio Mac</div><div class="smsg">Waiting at a sign-in</div></div></div>
-          <i class="lk-tap" aria-hidden="true"></i>
-        </div>
-      </div>
-    </figure>
-  </div>
-</section>
-
-<div class="div" data-ecg aria-hidden="true"></div>
 
 <section class="band" id="checkup">
   <div class="wrap split">
@@ -1335,6 +1306,43 @@ footer .brand{font-size:20px;color:var(--ink)}.brand .ii-w{position:relative;dis
       <a class="tlink" href="windows/">On a Windows PC? What Triage shows you there →</a>
     </div>
     <figure style="margin:0"><div class="win" data-m="unfold"><div class="tb"><i></i><i></i><i></i><span>Triage, Heart</span></div><img src="img/heart.webp" alt="Triage Heart page with a bedside ECG monitor at 88 bpm and a list of apps raising it" loading="lazy" width="1044" height="788"></div></figure>
+  </div>
+</section>
+
+<div class="div" data-ecg aria-hidden="true"></div>
+
+<section class="band" id="ai">
+  <div class="wrap split aiq rv">
+    <div>
+      <h2 class="ul">When your AI needs you, your phone says so.</h2>
+      <p class="lede">Agents stop at passwords, payments, and Allow buttons, then sit there. One line, <span class="mono">triage notify</span>, and your phone shows which computer needs you. Tap it and that computer's screen opens. Do your part, hand it back.</p>
+      <div class="term">
+        <div class="tb" aria-hidden="true"><i></i><i></i><i></i><span>Terminal</span></div>
+        <pre tabindex="0" aria-label="Example commands"><code><span class="p">$</span> triage notify <span class="s">"Waiting at a sign-in"</span> --from <span class="s">"Cursor"</span>
+<span class="c"># Claude Code: Triage adds this hook for you</span>
+<span class="s">"command"</span>: <span class="s">"triage notify --auto --from \"Claude Code\""</span></code></pre>
+      </div>
+      <ul class="list">
+        <li><span><b>Quiet while you're at the desk.</b> Claude Code and Codex ping on their own when they stop for you, but only once you've been away from the computer for 2 minutes. Pick 1, 5, 10, or always.</span></li>
+        <li><span><b>Even with the app closed.</b> The alert comes through your own private iCloud, so Apple's push wakes the phone.</span></li>
+        <li><span><b>Mac or PC.</b> Pair both and switch between them in one tap. AI alerts are part of Pro.</span></li>
+      </ul>
+      <a class="tlink" href="ai-alerts/">How AI alerts work →</a>
+      <a class="tlink" href="beta/" style="margin-left:22px">Get AI alerts free in the beta →</a>
+    </div>
+    <figure style="margin:0">
+      <div class="lk" role="img" aria-label="An iPhone lock screen with a Triage notification: Claude Code needs you, Studio Mac, waiting at a sign-in">
+        <div class="lk-gl">
+          <i class="lk-isl"></i>
+          <div class="lk-sb" aria-hidden="true"><span>9:41</span><span>5G</span></div>
+          <div class="lk-dt" aria-hidden="true">Tuesday, December 15</div>
+          <div class="lk-tm" aria-hidden="true">9:41</div>
+          <div class="note2 n2" aria-hidden="true"><img src="img/icon.png" alt=""><div><div class="h"><span>Codex needs you</span><small>12m ago</small></div><div class="sub">Den PC</div><div class="smsg">Finished its turn and is waiting for you</div></div></div>
+          <div class="note2 n1" aria-hidden="true"><img src="img/icon.png" alt=""><div><div class="h"><span>Claude Code needs you</span><small>now</small></div><div class="sub">Studio Mac</div><div class="smsg">Waiting at a sign-in</div></div></div>
+          <i class="lk-tap" aria-hidden="true"></i>
+        </div>
+      </div>
+    </figure>
   </div>
 </section>
 
@@ -1456,7 +1464,7 @@ footer .brand{font-size:20px;color:var(--ink)}.brand .ii-w{position:relative;dis
 <section class="band" id="tools">
   <div class="wrap">
     <h2 class="ul">Eighteen tools in the instrument tray.</h2>
-    <p class="lede rv">Grouped by what you're trying to do: fix a slow computer, make room, get organised, handle files.</p>
+    <p class="lede rv">Grouped by what you're trying to do: fix a slow computer, make room, get organized, handle files.</p>
     <p class="hint"><span class="hdot"></span>Tap any tool to try it.</p>
     <div class="tools2"><div class="tl" id="tl"></div><div class="tside" id="tside" aria-live="polite"></div></div>
   </div>
@@ -1577,6 +1585,7 @@ footer .brand{font-size:20px;color:var(--ink)}.brand .ii-w{position:relative;dis
           <li><span>"Your call" cleanup, App Uninstaller, the grab-text and clipboard hotkeys</span></li>
         </ul>
         <a class="btn pri" href="buy/">Buy Pro</a>
+        <p class="refundline">30-day refund, no questions asked.</p>
       </div>
       <div class="plan">
         <h3>Family</h3>
@@ -1702,8 +1711,8 @@ footer .brand{font-size:20px;color:var(--ink)}.brand .ii-w{position:relative;dis
       <a class="plat" data-dl="ios" href="get/?p=ios" aria-label="Join the Triage beta for iPhone"><svg viewBox="0 0 64 44" aria-hidden="true"><rect x="20" y="1.5" width="24" height="41" rx="5" fill="none" stroke="currentColor" stroke-width="2.4"/><rect x="28" y="5" width="8" height="2.2" rx="1.1" fill="currentColor"/><g transform="translate(23.6 13.8) scale(.7)" fill="currentColor"><path d="M16.37 12.6c-.02-2.07 1.69-3.07 1.77-3.12-.97-1.41-2.47-1.6-3-1.62-1.27-.13-2.49.75-3.13.75-.65 0-1.64-.73-2.7-.71-1.39.02-2.67.81-3.38 2.05-1.45 2.51-.37 6.22 1.03 8.26.69.99 1.5 2.1 2.57 2.06 1.04-.04 1.43-.67 2.68-.67 1.25 0 1.6.67 2.7.65 1.11-.02 1.82-1.01 2.5-2.01.79-1.15 1.11-2.27 1.13-2.33-.02-.01-2.15-.83-2.17-3.31zM14.34 6.53c.57-.69.95-1.65.85-2.6-.82.03-1.81.55-2.4 1.24-.53.61-.99 1.58-.87 2.52.91.07 1.85-.47 2.42-1.16z"/></g></svg><b>iPhone</b><span class="act">Join the beta</span></a>
       <a class="plat" data-dl="android" href="get/?p=android" aria-label="Download Triage for Android"><svg viewBox="0 0 64 44" aria-hidden="true"><g fill="currentColor"><path d="M14 33a18 18 0 0 1 36 0z"/><path d="M20.5 15.5l-4.2-7.3M43.5 15.5l4.2-7.3" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></g><circle cx="24.5" cy="26" r="2.2" fill="var(--card)"/><circle cx="39.5" cy="26" r="2.2" fill="var(--card)"/></svg><b>Android</b><span class="act">Download</span></a>
     </div>
-    <p class="winhint" data-winhint hidden>Windows may warn you: More info → Run anyway</p>
-    <p class="testers">Free 14-day trial.</p>
+    <p class="winhint" data-winhint hidden>Triage is new, so Windows SmartScreen hasn't seen it yet and may warn you once: click More info, then Run anyway.</p>
+    <p class="testers">Free plan forever, with 14 days of Pro to try. No account. macOS 14+, Windows 10 and 11, iOS 18+, Android beta.</p>
     <form class="signup" data-beta novalidate>
       <label for="bk-email">Want Pro free during the beta?</label>
       <fieldset class="chips"><legend class="vh">What you’ll test on (pick any)</legend>
@@ -1724,8 +1733,8 @@ footer .brand{font-size:20px;color:var(--ink)}.brand .ii-w{position:relative;dis
 </main>
 <footer><div class="wrap"><a class="brand" href="#top" aria-label="Triage"><img src="img/icon.png" alt=""><span class="wm">Tr<span class="ii-w"><span class="ii">i</span><svg class="blip" viewBox="0 0 24 14" aria-hidden="true"><path d="M0 9 H7 L9 7 L11 12 L14 1 L16 9 H24" fill="none" stroke="#00b49b" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>age</span></a><span>Nothing needs you right now.</span><nav class="flinks" aria-label="Footer"><a href="get/">Get the apps</a><a href="beta/">Beta</a><a href="security/">Security</a><a href="privacy/">Privacy</a><a href="terms/">Terms</a><a href="refunds/">Refunds</a><a href="press/">Press</a><a href="https://github.com/L8rMr/Triage/releases">Changelog</a><a href="https://github.com/L8rMr/Triage">GitHub</a><a href="mailto:hello@triage.fyi">hello@triage.fyi</a></nav></div></footer>
 
-<script src="config.js?v=9a87ee5b"></script>
-<script src="site.js?v=9a87ee5b"></script>
+<script src="config.js?v=7e55faa2"></script>
+<script src="site.js?v=7e55faa2"></script>
 <script src="scenes.js?v=1796601673"></script>
 <script>
 {
@@ -2218,10 +2227,10 @@ const TOOLS = [
  ['Duplicates','Make room','Two of everything? Keep one.',['Byte-for-byte matches, not just names','You choose which copy stays','Moves the rest to the Trash'],'rows:IMG_4471.HEIC ×3|9.6 MB back;Q3 budget (1).xlsx|2.1 MB back;setup.dmg ×2|1.2 GB back'],
  ['Forgotten Files','Make room','Big things you haven\'t opened in a year.',['Sorted by size and last opened','Preview before you decide','Nothing goes without asking'],'rows:Old phone backup|38 GB · 2 yrs;Holiday 2022.mov|6.1 GB · 14 mo;VM image|22 GB · 1 yr'],
  ['Uninstaller','Make room','Remove the app and what it left behind.',['Finds caches, settings, and helpers','Shows the size of everything','Clean removal, one click'],'shot:uninstaller'],
- ['Tidy Downloads','Get organised','A messy Downloads folder, sorted.',['Into folders by kind','Filters by age and size','Preview before it moves'],'rows:Images|142 files;Installers|31 files;Documents|88 files;Archives|12 files'],
- ['Autopilot','Get organised','Rules that clean up on their own.',['"Move screenshots older than a week to Archive"','Runs quietly in the background','Every move is logged and undoable'],'shot:autopilot'],
- ['Batch Rename','Get organised','Rename 400 files with a preview first.',['Numbering, dates, and find and replace','See every new name before it changes','Undo if you change your mind'],'rename'],
- ['Clipboard','Get organised','Everything you copied, a hotkey away.',['Text, links, and images','Search the history','Pin the ones you reuse'],'rows:"Tracking: 1Z 999 AA1…"|2 min ago;https://example.com/order|9 min ago;Screenshot 14:02|1 h ago'],
+ ['Tidy Downloads','Get organized','A messy Downloads folder, sorted.',['Into folders by kind','Filters by age and size','Preview before it moves'],'rows:Images|142 files;Installers|31 files;Documents|88 files;Archives|12 files'],
+ ['Autopilot','Get organized','Rules that clean up on their own.',['"Move screenshots older than a week to Archive"','Runs quietly in the background','Every move is logged and undoable'],'shot:autopilot'],
+ ['Batch Rename','Get organized','Rename 400 files with a preview first.',['Numbering, dates, and find and replace','See every new name before it changes','Undo if you change your mind'],'rename'],
+ ['Clipboard','Get organized','Everything you copied, a hotkey away.',['Text, links, and images','Search the history','Pin the ones you reuse'],'rows:"Tracking: 1Z 999 AA1…"|2 min ago;https://example.com/order|9 min ago;Screenshot 14:02|1 h ago'],
  ['Wi-Fi','Connections','Signal, networks, and a speed test.',['Signal strength you can read','Nearby networks and channels','Speed test in the tray'],'rows:Signal|-48 dBm · great;Download|412 Mbps;Upload|38 Mbps;Ping|11 ms'],
  ['Sound Mixer','Connections','Volume for each app. Finally.',['Turn the video call up and the music down','Per-app mute','Microphone mute from the tray'],'mixer']
 ];
