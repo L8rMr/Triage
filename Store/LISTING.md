@@ -32,9 +32,9 @@ Identity `RetroGamingInsider.Triage` / `CN=8200BDCD-1ED2-4E88-950C-962DE0B3A81B`
   permission (UAC), only when clicked: Settings › iPhone › "Fix" for the firewall/Public network, and toggling another
   app's all-users Startup Item. Everything else works without them.
 - **`runFullTrust`** (restricted): it's a Win32/WPF desktop app.
-- **`unvirtualizedResources`** (restricted, needs the justification below): Triage is a system utility. Startup Items,
-  the `triage` command on PATH, AI tool settings (`~/.claude`) and its own data must reach the real registry and AppData,
-  not a private per-package copy.
+- **No `unvirtualizedResources`.** Microsoft denied it (Dec 10, 2026), so the Store build runs with normal write
+  virtualization: its own data stays in the package's AppData, `triage` is the package's app alias, AI tool settings live
+  under the user profile (never virtualized), and Startup Items sends "change" to Settings › Apps › Startup.
 - **UPnP / NAT-PMP**: plain UDP to the user's own router (port mapping for the paired iPhone). No raw sockets, no drivers,
   no services.
 - **Startup task**: disabled by default; only the person turns it on.
@@ -62,10 +62,6 @@ Identity `RetroGamingInsider.Triage` / `CN=8200BDCD-1ED2-4E88-950C-962DE0B3A81B`
 
 - `runFullTrust`: Triage is a WPF desktop application (Win32). It reads system performance counters, lists and closes
   processes, manages files and startup items, and runs a local server for the user's paired iPhone.
-- `unvirtualizedResources`: Triage is a system utility. Its Startup Items tool turns other apps' sign-in entries on and
-  off (HKCU Run keys and the Startup folder), it adds a `triage` command to the user's PATH for terminal and AI-agent
-  use, and it adds a short note to AI coding tools' settings under the user profile when asked. With write
-  virtualization these changes would land in a private per-package copy and do nothing.
 
 ### Notes for certification (reviewers)
 

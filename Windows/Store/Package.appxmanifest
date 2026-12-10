@@ -6,9 +6,8 @@
   xmlns:uap3="http://schemas.microsoft.com/appx/manifest/uap/windows10/3"
   xmlns:desktop="http://schemas.microsoft.com/appx/manifest/desktop/windows10"
   xmlns:desktop2="http://schemas.microsoft.com/appx/manifest/desktop/windows10/2"
-  xmlns:desktop6="http://schemas.microsoft.com/appx/manifest/desktop/windows10/6"
   xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
-  IgnorableNamespaces="uap uap3 desktop desktop2 desktop6 rescap">
+  IgnorableNamespaces="uap uap3 desktop desktop2 rescap">
 
   <Identity Name="$NAME$" Publisher="$PUBLISHER$" Version="$VERSION$" ProcessorArchitecture="$ARCH$" />
 
@@ -17,10 +16,9 @@
     <PublisherDisplayName>$PUBLISHERDISPLAYNAME$</PublisherDisplayName>
     <Logo>Assets\StoreLogo.png</Logo>
     <Description>A heart monitor for your PC, a fast file manager and a kit of everyday tools, with your iPhone as the remote.</Description>
-    <!-- Triage is a system utility: Startup Items, the triage command on PATH, AI tool settings and its own data have to
-         land in the real registry and AppData, not a per-package copy only Triage can see. -->
-    <desktop6:FileSystemWriteVirtualization>disabled</desktop6:FileSystemWriteVirtualization>
-    <desktop6:RegistryWriteVirtualization>disabled</desktop6:RegistryWriteVirtualization>
+    <!-- No unvirtualizedResources (Microsoft denied it, Dec 10 2026): Triage's own data lives in the package's copy of
+         AppData, the triage command is the app alias below, AI tool settings live under the user profile (not virtualized),
+         and Startup Items switches other apps through Windows' own Startup apps page instead of writing the registry. -->
   </Properties>
 
   <Dependencies>
@@ -82,6 +80,5 @@
     <Capability Name="internetClientServer" />
     <Capability Name="privateNetworkClientServer" />
     <rescap:Capability Name="runFullTrust" />
-    <rescap:Capability Name="unvirtualizedResources" />
   </Capabilities>
 </Package>

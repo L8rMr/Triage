@@ -361,12 +361,13 @@ public sealed class SettingsPage : PageBase
 
     UIElement AiAlertsGroup()
     {
-        var installed = System.IO.File.Exists(CmdFile);
+        var installed = Flavor.IsStore || System.IO.File.Exists(CmdFile);   // the Store package's triage.exe alias is already on PATH
         var exe = Exe.Replace('\\', '/');
         var hook = "{\n  \"hooks\": {\n    \"Notification\": [\n      {\n        \"matcher\": \"permission_prompt|idle_prompt|elicitation_dialog\",\n" +
                    "        \"hooks\": [\n          { \"type\": \"command\", \"command\": \"\\\"" + exe + "\\\" notify --from \\\"Claude Code\\\"\" }\n        ]\n      }\n    ]\n  }\n}";
         var rows = new List<UIElement>
         {
+            Flavor.IsStore ? Row("The triage command", "Ready. Windows puts triage on your PATH for you. Open a new terminal to use it.", null) :
             Row("The triage command", installed ? $"Installed in {Platform.Tilde(CmdDir)} and added to your PATH. Open a new terminal to use it."
                     : "Adds triage to your PATH (just for you, no admin needed).",
                 installed ? Ui.Btn("Remove", () => { aiSaid = UninstallCommand(); Render(); }, small: true)
@@ -473,6 +474,7 @@ public sealed class SettingsPage : PageBase
     /// added to this user's PATH. No admin rights, nothing outside your own profile.
     internal static string InstallCommand()
     {
+        if (Flavor.IsStore) return "Ready. Windows puts triage on your PATH for the Store version.";   // the package's app alias; no shim, no PATH write
         try
         {
             System.IO.Directory.CreateDirectory(CmdDir);
