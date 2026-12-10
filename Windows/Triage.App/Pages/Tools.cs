@@ -669,14 +669,15 @@ public sealed class StartupPage : PageBase
                             Ui.T($"{i.Vendor}{(i.Vendor.Length > 0 ? " · " : "")}{i.Scope}", 11, color: Look.Secondary),
                             Ui.T(i.Program, 10, color: Look.Tertiary).Also(t => t.MaxWidth = 600))),
                     Ui.H(8,
-                        i.CanToggle ? Ui.Toggle(i.Enabled ? "On" : "Off", i.Enabled, on => { try { model.SetEnabled(item, on); Shell.Toast($"{item.Label} {(on ? "will" : "won't")} start at sign-in"); } catch (Exception e) { Shell.Toast(e.Message); } Render(); }) : (UIElement)Ui.T("managed by Windows", 10, color: Look.Tertiary),
-                        Ui.IconBtn("trash", () => { if (MessageBox.Show($"Remove {item.Label} from startup?", "Startup Items", MessageBoxButton.OKCancel) == MessageBoxResult.OK) { try { model.Remove(item); } catch (Exception e) { Shell.Toast(e.Message); } Render(); } }, "Remove"))), 12);
+                        i.CanToggle ? Ui.Toggle(i.Enabled ? "On" : "Off", i.Enabled, on => { try { model.SetEnabled(item, on); Shell.Toast($"{item.Label} {(on ? "will" : "won't")} start at sign-in"); } catch (Exception e) { Shell.Toast(e.Message); } Render(); }) : Flavor.IsStore ? Ui.Btn(i.Enabled ? "On · change" : "Off · change", () => { try { Platform.Open("ms-settings:startupapps"); } catch { } }, small: true) : (UIElement)Ui.T("managed by Windows", 10, color: Look.Tertiary),
+                        Flavor.IsStore ? new Border() : Ui.IconBtn("trash", () => { if (MessageBox.Show($"Remove {item.Label} from startup?", "Startup Items", MessageBoxButton.OKCancel) == MessageBoxResult.OK) { try { model.Remove(item); } catch (Exception e) { Shell.Toast(e.Message); } Render(); } }, "Remove"))), 12);
                 row.Margin = new Thickness(0, 0, 0, 8);
                 col.Children.Add(row);
             }
         }
         if (model.Items.Count == 0) col.Children.Add(Ui.T("Reading startup items…", 13, color: Look.Secondary).Also(t => t.Margin = new Thickness(0, 16, 0, 0)));
-        col.Children.Add(Ui.Btn("Open Task Manager › Startup", () => Platform.Run("taskmgr.exe", "/0 /startup", 500), small: true).Also(b => { b.HorizontalAlignment = HorizontalAlignment.Left; b.Margin = new Thickness(0, 16, 0, 0); }));
+        if (Flavor.IsStore) col.Children.Add(Ui.T("Windows switches these on and off for the Store version of Triage: \"change\" opens Settings › Apps › Startup.", 12, color: Look.Secondary).Also(t => { t.Margin = new Thickness(0, 16, 0, 0); t.TextWrapping = TextWrapping.Wrap; }));
+        col.Children.Add(Ui.Btn(Flavor.IsStore ? "Open Settings › Startup" : "Open Task Manager › Startup", () => { if (Flavor.IsStore) { try { Platform.Open("ms-settings:startupapps"); } catch { } } else Platform.Run("taskmgr.exe", "/0 /startup", 500); }, small: true).Also(b => { b.HorizontalAlignment = HorizontalAlignment.Left; b.Margin = new Thickness(0, 16, 0, 0); }));
         return Ui.Scroll(col);
     }
 }
