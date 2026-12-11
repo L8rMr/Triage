@@ -158,7 +158,7 @@ public sealed class RemoteServer
         Changed?.Invoke();
     }
 
-    void OpenDoors()
+    internal void OpenDoors()
     {
         Cloud.QuicDoor.Shared.Start();
         Cloud.PortMap.Udp.Start(Cloud.Ports.Quic);

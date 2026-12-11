@@ -103,6 +103,15 @@ final class CloudPresence: ObservableObject {
             publishTimer = Timer.scheduledTimer(withTimeInterval: 300, repeats: true) { [weak self] _ in Task { await self?.publish() } }
             // the router forgets idle UDP mappings in about a minute; a tiny STUN ping keeps ours open
             keepAlive = Timer.scheduledTimer(withTimeInterval: 25, repeats: true) { [weak self] _ in Task { await self?.refreshAddress() } }
+            if pathWatch == nil {
+                let m = NWPathMonitor()
+                m.pathUpdateHandler = { [weak self] _ in
+                    // give DHCP a moment to hand out the new address, then check
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 3) { Task { await self?.refreshAddress() } }
+                }
+                m.start(queue: .main)
+                pathWatch = m
+            }
             warmUntil = Date().addingTimeInterval(900)
             pollDelay = 3
             schedulePoll(after: 3)
@@ -137,6 +146,7 @@ final class CloudPresence: ObservableObject {
     // MARK: Publishing this Mac
 
     private var lastLan: [String] = []
+    private var pathWatch: NWPathMonitor?
 
     private func refreshAddress() async {
         guard RemoteServer.shared.exposed else { return }
@@ -146,7 +156,15 @@ final class CloudPresence: ObservableObject {
         if lan != lastLan {
             let first = lastLan.isEmpty
             lastLan = lan
-            if !first { await publish(); return }
+            if !first {
+                // a new network (or the same one, new address): the old router's door is gone. Forget it, tell
+                // the phones where we are now (STUN), then ask this network's router for a door of its own.
+                RemoteServer.shared.record("Internet", "Network changed. Updating where phones can find this Mac")
+                await MainActor.run { PortMap.udp.stop(); PortMap.tcp.stop() }
+                await publish()
+                await MainActor.run { self.openDoors() }
+                return
+            }
         }
         if PortMap.udp.mapped != nil { return }       // the router forwards our port: that address doesn't drift
         guard let a = await Stun.query(localPort: CloudIDs.quicPort) else { return }

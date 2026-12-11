@@ -83,6 +83,13 @@ public sealed class CloudPresence
                 _ = Publish();
                 publishTimer = new Timer(async _ => await Publish(), null, TimeSpan.FromMinutes(5), TimeSpan.FromMinutes(5));
                 keepAlive = new Timer(async _ => await RefreshAddress(), null, TimeSpan.FromSeconds(25), TimeSpan.FromSeconds(25));
+                if (!watchingNet)
+                {
+                    watchingNet = true;
+                    // react to a new network right away (after DHCP settles) instead of waiting for the 25 s keep-alive
+                    System.Net.NetworkInformation.NetworkChange.NetworkAddressChanged += (_, _) =>
+                        _ = Task.Run(async () => { await Task.Delay(3000); await RefreshAddress(); });
+                }
                 warmUntil = DateTime.UtcNow.AddMinutes(15);
                 pollDelay = 3;
                 pollTimer = new Timer(async _ => await PollPunch(), null, TimeSpan.FromSeconds(3), Timeout.InfiniteTimeSpan);
@@ -117,6 +124,7 @@ public sealed class CloudPresence
     }
 
     string lastLan = "";
+    bool watchingNet;
 
     async Task RefreshAddress()
     {
@@ -127,7 +135,16 @@ public sealed class CloudPresence
         {
             var first = lastLan.Length == 0;
             lastLan = lan;
-            if (!first) { await Publish(); return; }
+            if (!first)
+            {
+                // a new network: the old router's door is gone. Forget it, tell the phones where we are now (STUN),
+                // then ask this network's router for a door of its own.
+                RemoteServer.Shared.Record("Internet", "Network changed. Updating where phones can find this PC");
+                PortMap.Udp.Forget(); PortMap.Tcp.Forget();
+                await Publish();
+                RemoteServer.Shared.OpenDoors();
+                return;
+            }
         }
         if (PortMap.Udp.Mapped != null) return;
         if (await Stun.Query(Ports.Quic) is var (h, p))

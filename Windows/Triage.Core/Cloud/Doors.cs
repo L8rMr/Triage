@@ -48,6 +48,15 @@ public sealed class PortMap
         RemoteServer.Shared.Record("Internet", $"Router {(tcp ? "TCP" : "UDP")} forwarding closed");
     }
 
+    /// The network changed: the old router's forwarding is unreachable now, so drop it without asking that router.
+    /// Start() maps again on whatever network this is.
+    public void Forget()
+    {
+        renew?.Dispose(); renew = null;
+        Mapped = null;
+        renewCount = 0;
+    }
+
     async Task Map()
     {
         var proto = IsTCP ? "TCP" : "UDP";
