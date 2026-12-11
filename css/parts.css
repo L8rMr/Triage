@@ -235,3 +235,7 @@
 .sbadge small{display:block;font-size:11px;font-weight:500;letter-spacing:0;opacity:.85;margin-bottom:2px}
 .flinks .soc{font-weight:600}
 .doc a.sbadge,.lp a.sbadge,a.sbadge:visited{color:#fff;text-decoration:none}
+/* official store badges (hotlinked from Apple and Microsoft, as both offer) */
+.sbadge.off{padding:0;background:none;border:0;min-height:0;border-radius:0;align-items:center}
+.sbadge.off img{display:block;height:52px;width:auto}
+.sbadge.off:hover{border:0;opacity:.88}
