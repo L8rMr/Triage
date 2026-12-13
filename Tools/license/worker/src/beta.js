@@ -19,6 +19,7 @@
 // WAITLIST_DAILY_CAP). BETA_OPEN = "false" stops beta requests. BETA_CAP counts approved keys.
 import { importPrivate, sign, idHash, parse, describe, activateURL, BETA_ENDS } from "./license.js";
 import { accessUser } from "./access.js";
+import { claimFounder, foundersCap } from "./founders.js";
 
 const SITE = "https://triage.fyi";
 const DAY = 86400000;
@@ -128,6 +129,7 @@ export async function signups(request, env, url, sendMail) {
     if (path === "/api/beta/admin") return admin(request, env, url);
     if (path === "/api/beta/admin/approve" && request.method === "POST") return adminApprove(request, env, sendMail);
     if (path === "/api/beta/admin/launch" && request.method === "POST") return launch(request, env, who);
+    if (path === "/api/beta/admin/gift" && request.method === "POST") return gift(request, env, who);
     return html(page("Not found", "<p>Nothing here.</p>"), 404);
   }
   if (!env.BETA_ADMIN_SECRET) return html(page("Not set up", "<p>BETA_ADMIN_SECRET isn't set on the Worker, so these links are off.</p>"), 503);
@@ -288,10 +290,12 @@ async function confirmWaitlist(request, env, url) {
 // MARK: the tracker (behind Cloudflare Access)
 
 async function admin(request, env, url) {
-  const tab = url.searchParams.get("tab") === "waitlist" ? "waitlist" : "beta";
+  const tab = ["waitlist", "gifts"].includes(url.searchParams.get("tab")) ? url.searchParams.get("tab") : "beta";
   const show = ["pending", "approved"].includes(url.searchParams.get("show")) ? url.searchParams.get("show") : "all";
   const apps = await listRecs(env, "app:"), wl = await listRecs(env, "wl:");
   const base = "/api/beta/admin";
+
+  if (tab === "gifts") return giftsTab(env, url);
 
   if (url.searchParams.get("format") === "csv") {
     const c = (v) => { let s = String(v ?? ""); if (/^[=+\-@]/.test(s)) s = "'" + s; return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
@@ -303,7 +307,7 @@ async function admin(request, env, url) {
   }
 
   const pending = apps.filter(r => r.status === "pending").length, approved = apps.length - pending;
-  const tabs = `<nav class="tabs"><a href="${base}" class="${tab === "beta" ? "on" : ""}">Beta requests <span>${apps.length}</span></a><a href="${base}?tab=waitlist" class="${tab === "waitlist" ? "on" : ""}">Waitlist <span>${wl.length}</span></a></nav>`;
+  const tabs = `<nav class="tabs"><a href="${base}" class="${tab === "beta" ? "on" : ""}">Beta requests <span>${apps.length}</span></a><a href="${base}?tab=waitlist" class="${tab === "waitlist" ? "on" : ""}">Waitlist <span>${wl.length}</span></a><a href="${base}?tab=gifts">Gift keys</a></nav>`;
   let body;
   if (tab === "beta") {
     const list = apps.filter(r => show === "all" || r.status === show);
@@ -334,6 +338,64 @@ async function admin(request, env, url) {
 <section class="launch"><h2>Launch day</h2>${launchBox}</section>`;
   }
   return html(page("Beta tracker", body, true));
+}
+
+// MARK: gift keys: Founder's Lifetime keys to hand out, minted here with the Worker's own signing key
+
+export const GIFT_MAX = 50;
+
+async function giftBatches(env) {
+  return (await listRecs(env, "gift:")).sort((a, b) => String(b.at).localeCompare(String(a.at)));
+}
+
+async function giftsTab(env, url) {
+  const base = "/api/beta/admin";
+  const batches = await giftBatches(env);
+  const sold = env.FOUNDERS ? Number((await env.FOUNDERS.get("sold")) ?? 0) : 0;
+  const one = url.searchParams.get("batch");
+  if (one && url.searchParams.get("format") === "csv") {
+    const b = batches.find(x => x.id === one);
+    if (!b) return html(page("Not found", "<p>No batch with that id.</p>"), 404);
+    const c = (v) => { const t = String(v ?? ""); return /[",\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; };
+    const rows = [["founder", "key", "one_tap_link", "note"], ...b.keys.map(k => [k.founder, k.key, activateURL(k.key), b.note ?? ""])];
+    return new Response(rows.map(r => r.map(c).join(",")).join("\n") + "\n", { headers: { "content-type": "text/csv; charset=utf-8", "cache-control": "no-store",
+      "content-disposition": `attachment; filename="triage-gift-keys-${b.at.slice(0, 10)}-${b.id}.csv"` } });
+  }
+  const tabs = `<nav class="tabs"><a href="${base}">Beta requests</a><a href="${base}?tab=waitlist">Waitlist</a><a href="${base}?tab=gifts" class="on">Gift keys <span>${batches.reduce((n, b) => n + b.keys.length, 0)}</span></a></nav>`;
+  const list = batches.map(b => `<section class="launch"><h2>${esc(b.note || "Gift keys")} · ${b.keys.length}</h2>
+<p class="stats">Made ${esc(fmt(b.at))}${b.by ? ` by ${esc(b.by)}` : ""} · Founder #${b.keys[0]?.founder}–${b.keys[b.keys.length - 1]?.founder} · <a href="${base}?tab=gifts&amp;batch=${esc(b.id)}&amp;format=csv">Download CSV</a></p>
+<div class="tw"><table><thead><tr><th>Founder</th><th>Key</th><th>One-tap link</th></tr></thead><tbody>${b.keys.map(k =>
+    `<tr><td>#${k.founder}</td><td><code>${esc(k.key)}</code></td><td><a href="${esc(activateURL(k.key))}">link</a></td></tr>`).join("")}</tbody></table></div></section>`).join("");
+  const body = `${tabs}
+<p class="stats"><b>${sold}</b> of ${foundersCap(env)} Founder's Lifetime numbers used (sales and gifts together)</p>
+<section class="launch"><h2>Make Founder's Lifetime keys</h2>
+<p>Each key is Founder's Lifetime: Pro on up to 3 computers, every update forever. They take the next founder numbers, the same counter sales use, and stay listed here.</p>
+<form method="post" action="/api/beta/admin/gift">
+<label>How many <input name="count" type="number" min="1" max="${GIFT_MAX}" value="20" required></label>
+<label>Note (who they're for) <input name="note" maxlength="80" placeholder="Friends, launch week"></label>
+<button class="btn pri" type="submit">Make the keys</button></form></section>
+${list || `<p class="mut">No gift keys yet.</p>`}`;
+  return html(page("Gift keys", body, true));
+}
+
+async function gift(request, env, who) {
+  const back = `<p class="row"><a class="btn" href="${TRACKER}?tab=gifts">Back to gift keys</a></p>`;
+  const o = await readBody(request) ?? {};
+  const count = Math.floor(Number(o.count));
+  if (!(count >= 1 && count <= GIFT_MAX)) return html(page("Not made", `<p>Pick between 1 and ${GIFT_MAX} keys.</p>${back}`), 400);
+  if (!env.LICENSE_PRIVATE_KEY) return html(page("Not set up", `<p>LICENSE_PRIVATE_KEY isn't set on the Worker.</p>${back}`), 503);
+  if (!env.FOUNDERS) return html(page("Not set up", `<p>The FOUNDERS counter isn't bound to the Worker.</p>${back}`), 503);
+  const id = Array.from(crypto.getRandomValues(new Uint8Array(6)), x => x.toString(16).padStart(2, "0")).join("");
+  const priv = await importPrivate(env.LICENSE_PRIVATE_KEY), issued = new Date(), keys = [];
+  for (let i = 0; i < count; i++) {
+    const founder = await claimFounder(env, `gift:${id}#${i}`);
+    if (founder == null) break;                                   // past the cap: keep what was made
+    keys.push({ founder, key: await sign(priv, { plan: "lifetime", issued, id: await idHash(`gift:${id}#${i}`), serial: founder }) });
+  }
+  if (!keys.length) return html(page("Sold out", `<p>All ${foundersCap(env)} founder numbers are used. No keys were made.</p>${back}`), 409);
+  // no KV metadata here (it caps at 1 KB and a batch is bigger): listRecs reads the value instead
+  await env.BETA.put(`gift:${id}`, JSON.stringify({ id, at: issued.toISOString(), by: who?.email ?? who?.sub ?? "", note: String(o.note ?? "").trim().slice(0, 80), keys }));
+  return redirect(`${TRACKER}?tab=gifts`);
 }
 
 // MARK: launch day: started once from the tracker, sent by the cron, ≤2 a second, resumable

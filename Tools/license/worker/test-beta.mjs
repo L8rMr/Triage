@@ -277,6 +277,32 @@ assert.equal(sent.length, s0 + 1, "nobody gets it twice");
 assert.match(await (await adminGet("?tab=waitlist")).text(), /Sent\. Started/);
 assert.ok(LAUNCH_PER_TICK * 0.5 <= 30, "a tick's pauses fit well inside a minute");
 
+// gift keys: Founder's Lifetime keys minted from the tracker (Access + same-origin POST), on the shared founder counter
+{
+  const genv = { ...env, FOUNDERS: kv(), FOUNDERS_CAP: "25" };
+  await genv.FOUNDERS.put("sold", "3");                            // three bought already
+  const gpost = async (o, origin = "https://triage.fyi") => call("/api/beta/admin/gift", form(o, { "cf-access-jwt-assertion": await jwt({}), origin }), genv);
+  assert.equal((await call("/api/beta/admin/gift", form({ count: "2" }, { origin: "https://triage.fyi" }), genv)).status, 403, "gift: no Access");
+  assert.equal((await gpost({ count: "2" }, "https://evil.example")).status, 403, "gift: cross-site post");
+  assert.equal((await gpost({ count: "0" })).status, 400, "gift: at least one");
+  assert.equal((await gpost({ count: "51" })).status, 400, "gift: at most 50");
+  r = await gpost({ count: "20", note: "Friends <b>" });
+  assert.equal(r.status, 303); assert.equal(r.headers.get("location"), "https://triage.fyi/api/beta/admin?tab=gifts");
+  assert.equal(await genv.FOUNDERS.get("sold"), "23", "20 founder numbers taken after the 3 sold");
+  const gpage = await (await call("/api/beta/admin?tab=gifts", { headers: { "cf-access-jwt-assertion": await jwt({}) } }, genv)).text();
+  assert.ok(gpage.includes("Friends &lt;b&gt; · 20") && gpage.includes("#4") && gpage.includes("#23"), "the batch is listed, escaped, #4–#23");
+  const gkeys = [...gpage.matchAll(/<code>(TRIAGE-[^<]+)<\/code>/g)].map(m => m[1]);
+  assert.equal(gkeys.length, 20); assert.equal(new Set(gkeys).size, 20, "20 different keys");
+  for (const [i, k] of gkeys.entries()) { const d = await verify(pub, k); assert.equal(d.plan, "lifetime"); assert.equal(d.founder, 4 + i); }
+  const batch = gpage.match(/batch=([0-9a-f]{12})/)[1];
+  const csv = await (await call(`/api/beta/admin?tab=gifts&batch=${batch}&format=csv`, { headers: { "cf-access-jwt-assertion": await jwt({}) } }, genv)).text();
+  assert.equal(csv.split("\n")[0], "founder,key,one_tap_link,note"); assert.equal(csv.trim().split("\n").length, 21, "a CSV row per key");
+  r = await gpost({ count: "5" });                                 // only 2 numbers left under the cap of 25
+  assert.equal(await genv.FOUNDERS.get("sold"), "25", "stops at the cap");
+  assert.equal((await gpost({ count: "1" })).status, 409, "none left: nothing made");
+  assert.equal((await call("/api/beta/admin?tab=gifts&batch=nope&format=csv", { headers: { "cf-access-jwt-assertion": await jwt({}) } }, genv)).status, 404);
+}
+
 // the daily summary: 8:00 New York only, once a day, only when someone waits
 s0 = sent.length;
 assert.equal(await betaDigest(env, mail, new Date("2026-12-08T12:00:00Z")), null, "7am in December: not yet");
