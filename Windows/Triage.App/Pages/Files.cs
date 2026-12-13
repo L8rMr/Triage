@@ -493,6 +493,14 @@ public sealed class FilesPage : PageBase
         return col;
     }
 
+    /// Date last modified, short: "Today 2:40 PM", "Dec 3", "3/3/25".
+    static string Short(DateTime d)
+    {
+        if (d.Date == DateTime.Today) return "Today " + d.ToString("t");
+        if (d.Date == DateTime.Today.AddDays(-1)) return "Yesterday";
+        return d.Year == DateTime.Today.Year ? d.ToString("MMM d") : d.ToString("d");
+    }
+
     UIElement IconCell(Pane p, Item it, List<Item> shown)
     {
         var sel = p.Selection.Contains(it.Path);
@@ -501,9 +509,11 @@ public sealed class FilesPage : PageBase
             Task.Run(() => Thumbs.Get(it.Path, 128)).ContinueWith(t => { if (t.Result != null) img.Source = t.Result; }, TaskScheduler.FromCurrentSynchronizationContext());
         var b = new Border
         {
-            Width = 104, Height = 112, Margin = new Thickness(4), CornerRadius = new CornerRadius(10), Padding = new Thickness(4),
+            Width = 104, Height = 128, Margin = new Thickness(4), CornerRadius = new CornerRadius(10), Padding = new Thickness(4),
             Background = sel ? Look.Selection : Brushes.Transparent,
-            Child = Ui.V(4, img, Ui.T(it.Name, 11, wrap: true).Also(t => { t.TextAlignment = TextAlignment.Center; t.MaxHeight = 30; t.TextTrimming = TextTrimming.CharacterEllipsis; })),
+            Child = Ui.V(4, img, Ui.T(it.Name, 11, wrap: true).Also(t => { t.TextAlignment = TextAlignment.Center; t.MaxHeight = 30; t.TextTrimming = TextTrimming.CharacterEllipsis; }),
+                Ui.T(p.Dir == "::drives" ? "" : Short(it.Modified), 10, color: Look.Tertiary).Also(t => t.TextAlignment = TextAlignment.Center)),
+            ToolTip = p.Dir == "::drives" ? null : "Modified " + it.Modified.ToString("f"),
         };
         b.MouseLeftButtonDown += (_, e) => { if (e.ClickCount == 2) Open(p, it); else Select(p, it, shown); };
         Drag(b, p, it);

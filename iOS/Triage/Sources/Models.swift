@@ -129,6 +129,24 @@ enum Fmt {
         guard let t else { return "" }
         return Date(timeIntervalSince1970: t).formatted(.relative(presentation: .named))
     }
+    /// Date last modified as a real date: "Today 2:40 PM", "Yesterday 9:12 AM", "Dec 3, 2:40 PM", "Mar 3, 2025".
+    static func stamp(_ t: Double?) -> String {
+        guard let t else { return "" }
+        let d = Date(timeIntervalSince1970: t), cal = Calendar.current
+        let time = d.formatted(date: .omitted, time: .shortened)
+        if cal.isDateInToday(d) { return "Today \(time)" }
+        if cal.isDateInYesterday(d) { return "Yesterday \(time)" }
+        if cal.isDate(d, equalTo: .now, toGranularity: .year) { return "\(d.formatted(.dateTime.month(.abbreviated).day())), \(time)" }
+        return d.formatted(.dateTime.month(.abbreviated).day().year())
+    }
+    /// The short form for icon tiles: "2:40 PM" today, "Dec 3" this year, "3/3/25" before.
+    static func shortStamp(_ t: Double?) -> String {
+        guard let t else { return "" }
+        let d = Date(timeIntervalSince1970: t), cal = Calendar.current
+        if cal.isDateInToday(d) { return d.formatted(date: .omitted, time: .shortened) }
+        if cal.isDate(d, equalTo: .now, toGranularity: .year) { return d.formatted(.dateTime.month(.abbreviated).day()) }
+        return d.formatted(date: .numeric, time: .omitted)
+    }
 }
 
 struct Card<Content: View>: View {

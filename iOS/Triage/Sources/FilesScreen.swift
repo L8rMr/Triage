@@ -542,12 +542,18 @@ struct FileAction: Identifiable {
 struct FileRow: View {
     let entry: FileEntry
     var subtitle: String? = nil
+    /// Date last modified always shows; in search and recents the folder it lives in follows it.
+    private var rowLine: String {
+        let when = entry.modified.map { "Modified \(Fmt.stamp($0))" }
+        guard let subtitle, !subtitle.isEmpty else { return when ?? "" }
+        return when.map { "\(Fmt.stamp(entry.modified)) · \(subtitle)" } ?? subtitle
+    }
     var body: some View {
         HStack(spacing: 12) {
             ThumbView(entry: entry, size: 80).frame(width: 36, height: 36)
             VStack(alignment: .leading, spacing: 2) {
                 Text(entry.name).lineLimit(1)
-                Text(subtitle ?? entry.modified.map { "Modified \(Fmt.date($0))" } ?? "")
+                Text(rowLine)
                     .font(.caption).foregroundStyle(.secondary).lineLimit(1)
             }
             Spacer()
@@ -571,6 +577,7 @@ struct FileCell: View {
                 }
             Text(entry.name).font(.caption).lineLimit(2).multilineTextAlignment(.center)
             if let s = entry.size, !entry.isDir { Text(Fmt.bytes(s)).font(.caption2.monospacedDigit()).foregroundStyle(.secondary) }
+            if let m = entry.modified { Text(Fmt.shortStamp(m)).font(.caption2.monospacedDigit()).foregroundStyle(.tertiary).lineLimit(1) }
         }
         .frame(maxWidth: .infinity)
         .padding(6)

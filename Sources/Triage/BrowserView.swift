@@ -411,6 +411,15 @@ struct PathBar: View {
 }
 
 struct FileCard: View {
+    /// Date last modified, short: "Today 2:40 PM", "Dec 3", "3/3/25".
+    static func when(_ d: Date) -> String {
+        guard d > .distantPast else { return " " }
+        let cal = Calendar.current
+        if cal.isDateInToday(d) { return "Today \(d.formatted(date: .omitted, time: .shortened))" }
+        if cal.isDateInYesterday(d) { return "Yesterday" }
+        if cal.isDate(d, equalTo: .now, toGranularity: .year) { return d.formatted(.dateTime.month(.abbreviated).day()) }
+        return d.formatted(date: .numeric, time: .omitted)
+    }
     let item: FileItem
     let selected: Bool
     @State private var count: Int?
@@ -428,9 +437,12 @@ struct FileCard: View {
                 .multilineTextAlignment(.center)
             Text(item.isDir ? (count.map { "\($0) item\($0 == 1 ? "" : "s")" } ?? " ") : Fmt.bytes(item.size))
                 .font(.ui(size: 10)).foregroundStyle(.secondary)
+            Text(FileCard.when(item.modified))
+                .font(.ui(size: 10)).monospacedDigit().foregroundStyle(.tertiary).lineLimit(1)
+                .help("Modified \(item.modified.formatted(date: .complete, time: .shortened))")
         }
         .padding(10)
-        .frame(width: 140, height: 160)
+        .frame(width: 140, height: 174)
         .glass(14)
         .overlay(
             RoundedRectangle(cornerRadius: 14, style: .continuous)
