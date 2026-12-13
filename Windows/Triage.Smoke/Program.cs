@@ -149,6 +149,30 @@ async Task<Phone> Connect()
     Console.WriteLine($"relay vector: {(vec ? "ok" : "MISMATCH")}");
     if (!vec) { Console.WriteLine("FAIL: relay crypto vector"); failures++; }
 
+    // the route card is rewritten in KV only when its stable parts change (a rotated IPv6 address isn't a change),
+    // or once a day; knocks back off to 15 minutes after 3 days with no Android phone
+    var baseCard = new D { ["id"] = "pc-1", ["name"] = "Desk", ["os"] = "windows", ["port"] = 52384,
+        ["lan"] = new List<string> { "192.168.1.20", "10.0.0.5" }, ["v6"] = new List<string> { "2001:db8::1a2b" },
+        ["publicHost"] = "203.0.113.9", ["publicPort"] = 52385, ["tcp"] = 52386, ["tls"] = true };
+    var rotated = new D(); foreach (var (k2, v2) in baseCard) rotated[k2] = v2;
+    rotated["v6"] = new List<string> { "2001:db8::9f9f", "2001:db8::77" }; rotated["seen"] = 1797000000.0;
+    rotated["lan"] = new List<string> { "10.0.0.5", "192.168.1.20" };
+    var moved = new D(); foreach (var (k2, v2) in baseCard) moved[k2] = v2;
+    moved["lan"] = new List<string> { "192.168.7.20" };
+    var nowP = DateTime.UtcNow; var sigP = Triage.Cloud.RelayPolicy.Signature(baseCard);
+    var policy = sigP == Triage.Cloud.RelayPolicy.Signature(rotated)
+        && sigP != Triage.Cloud.RelayPolicy.Signature(moved)
+        && !Triage.Cloud.RelayPolicy.ShouldSend(sigP, (sigP, nowP.AddHours(-1)), nowP)
+        && Triage.Cloud.RelayPolicy.ShouldSend(sigP, (sigP, nowP.AddHours(-24)), nowP)
+        && Triage.Cloud.RelayPolicy.ShouldSend(sigP, ("other", nowP), nowP)
+        && Triage.Cloud.RelayPolicy.ShouldSend(sigP, null, nowP)
+        && Triage.Cloud.RelayPolicy.KnockDelay(nowP, nowP.AddMinutes(1), 60, null) == 3
+        && Triage.Cloud.RelayPolicy.KnockDelay(nowP, nowP, 3, nowP.AddHours(-1)) == 6
+        && Triage.Cloud.RelayPolicy.KnockDelay(nowP, nowP, 60, nowP.AddHours(-1)) == 60
+        && Triage.Cloud.RelayPolicy.KnockDelay(nowP, nowP, 60, nowP.AddDays(-3).AddSeconds(-1)) == 900;
+    Console.WriteLine($"relay card policy: {(policy ? "ok" : "MISMATCH")}");
+    if (!policy) { Console.WriteLine("FAIL: relay card policy"); failures++; }
+
     // a wrong code is refused, the right one pairs (no Allow click: making the code was the person's yes)
     var token = Crypto.Random(10);
     Triage.Cloud.Relay.Shared.OpenInvite(token);
