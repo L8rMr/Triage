@@ -11,6 +11,7 @@
 // Secrets (wrangler secret put …): LICENSE_PRIVATE_KEY, PADDLE_WEBHOOK_SECRET, PADDLE_API_KEY, EMAIL_API_KEY,
 // APPSTORE_ISSUER_ID, APPSTORE_KEY_ID, APPSTORE_PRIVATE_KEY, and for the relay's pushes FCM_SERVICE_ACCOUNT_JSON
 // (+ optional FCM_PROJECT_ID). See ../README.md.
+import { foundersCap, claimFounder } from "./founders.js";
 import { importPrivate, sign, signPayload, signedBy, idHash, parse, describe, activateURL, toDays, fromDays } from "./license.js";
 import { verifyAppleJWS } from "./appstore.js";
 import { relay } from "./relay.js";
@@ -161,22 +162,7 @@ export async function renewal(priv, cd, billed) {
 
 // MARK: Founder's Lifetime: the first 1,000 only
 
-export const foundersCap = (env) => Number(env.FOUNDERS_CAP ?? 1000);
-
-/// The founder number for one unit of one purchase: the same slot always gets the same number (Paddle retries), and
-/// nothing past the cap. KV is eventually consistent, so two purchases in the same second near the end could both
-/// pass; close the Paddle price at 1,000 too (README).
-async function claimFounder(env, slot) {
-  if (!env.FOUNDERS) throw new Error("No FOUNDERS KV namespace bound: can't count Founder's Lifetime keys");
-  const had = await env.FOUNDERS.get(`slot:${slot}`);
-  if (had) return Number(had);
-  const sold = Number((await env.FOUNDERS.get("sold")) ?? 0);
-  if (sold >= foundersCap(env)) return null;
-  const serial = sold + 1;
-  await env.FOUNDERS.put("sold", String(serial));
-  await env.FOUNDERS.put(`slot:${slot}`, String(serial));
-  return serial;
-}
+export { foundersCap } from "./founders.js";
 
 /// GET /founders → {cap, sold, left}, for the site's live counter.
 async function founders(request, env) {
