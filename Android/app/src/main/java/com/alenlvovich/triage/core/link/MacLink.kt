@@ -473,10 +473,14 @@ class MacLink internal constructor(private val host: LinkHost) {
     /** Going to the background: hang up politely, come back on resume. */
     fun suspend() { scope.launch { teardown() } }
 
+    /** Back on screen. Still connected (a quick switch): nothing to do. Hung up: dial again the way we came in,
+     *  keeping the screens up with "Reconnecting" instead of starting over. */
     fun resume() {
         scope.launch {
-            if (!wantConnected || target == null) return@launch
+            if (!wantConnected || conn != null) return@launch
+            if (target == null && card == null) return@launch
             attempt = 0
+            if (_phase.value == Phase.Ready) _reconnecting.value = true
             replan()
         }
     }

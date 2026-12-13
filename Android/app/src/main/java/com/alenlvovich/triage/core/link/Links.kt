@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -189,8 +190,17 @@ class Links(
     }
 
     // Everyone at once
-    fun suspendAll() = _all.value.forEach { it.suspend() }
-    fun resumeAll() = _all.value.forEach { it.resume() }
+    /** Leaving the app: keep the connections for 25 s, so checking a code in Messages doesn't drop the computer.
+     *  Gone longer: hang up, and resumeAll() dials back in. */
+    private var hangUp: Job? = null
+    fun suspendAll() {
+        hangUp?.cancel()
+        hangUp = scope.launch { delay(25_000); _all.value.forEach { it.suspend() } }
+    }
+    fun resumeAll() {
+        hangUp?.cancel(); hangUp = null
+        _all.value.forEach { it.resume() }
+    }
     fun networkChanged() = _all.value.forEach { it.networkChanged() }
     suspend fun rename(name: String) { for (l in _all.value) if (l.phase.value == Phase.Ready) l.rename(name) }
 
