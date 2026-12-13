@@ -56,7 +56,18 @@ final class Relay {
     private var timer: Timer?
     private var knockDelay: TimeInterval = 3
     private var warmUntil = Date()
-    private var lastCard: [String: (String, Date)] = [:]        // mailbox id → (card sent, when)
+    /// mailbox id → (signature of the card sent, when). Kept across launches so a restart doesn't rewrite KV.
+    private var lastCard: [String: (String, Date)] = {
+        var m: [String: (String, Date)] = [:]
+        for (id, v) in UserDefaults.standard.dictionary(forKey: "relay.lastCard") ?? [:] {
+            if let a = v as? [Any], a.count == 2, let s = a[0] as? String, let t = a[1] as? Double { m[id] = (s, Date(timeIntervalSince1970: t)) }
+        }
+        return m
+    }()
+    private func rememberCard(_ id: String, _ sig: String) {     // on q
+        lastCard[id] = (sig, Date())
+        UserDefaults.standard.set(lastCard.mapValues { [$0.0, $0.1.timeIntervalSince1970] as [Any] }, forKey: "relay.lastCard")
+    }
     private var served: Set<String> = []
 
     private init() {}
@@ -93,7 +104,7 @@ final class Relay {
         }
         Task {
             _ = await post("/register", body: ["id": k.id, "auth": k.auth.base64EncodedString()], keys: nil)
-            await publishCard(force: true)
+            await publishCard(force: false)      // only if this mailbox's card changed or is a day old
         }
         DispatchQueue.main.async { self.start() }
     }
@@ -142,8 +153,8 @@ final class Relay {
     /// Every few seconds while a phone has been around lately, once a minute otherwise.
     func warm() {
         DispatchQueue.main.async {
-            self.warmUntil = Date().addingTimeInterval(900)
-            if self.timer != nil, self.knockDelay > 3 { self.schedule(after: 3) }
+            self.warmUntil = Date().addingTimeInterval(RelayPolicy.warmFor)
+            if self.timer != nil, self.knockDelay > RelayPolicy.fast { self.schedule(after: RelayPolicy.fast) }
         }
     }
 
@@ -162,14 +173,20 @@ final class Relay {
 
     private var lastPublish = Date.distantPast
 
+    /// The last time any Android phone registered or knocked ("at" in relay.devices).
+    private var lastAndroidSeen: Date? {
+        q.sync { liveDevices.values.compactMap { $0["at"] as? Double }.max().map { Date(timeIntervalSince1970: $0) } }
+    }
+
     private func tick() async {
         let exposed = await MainActor.run { RemoteServer.shared.exposed }
         if exposed && hasDevices {
             let served = await serveKnocks()
-            if Date().timeIntervalSince(lastPublish) > 300 { await publishCard(force: false) }
+            if Date().timeIntervalSince(lastPublish) > RelayPolicy.checkEvery { await publishCard(force: false) }
+            let lastAndroid = lastAndroidSeen
             await MainActor.run {
-                if served { self.warmUntil = Date().addingTimeInterval(900) }
-                self.schedule(after: Date() < self.warmUntil ? 3 : min(max(self.knockDelay * 2, 3), 60))
+                if served { self.warmUntil = Date().addingTimeInterval(RelayPolicy.warmFor) }
+                self.schedule(after: RelayPolicy.knockDelay(now: Date(), warmUntil: self.warmUntil, current: self.knockDelay, lastAndroid: lastAndroid))
             }
         } else {
             await MainActor.run { self.timer?.invalidate(); self.timer = nil }
@@ -189,15 +206,18 @@ final class Relay {
     func publishCard(force: Bool) async {
         guard await MainActor.run(body: { RemoteServer.shared.exposed }) else { return }
         lastPublish = Date()
-        var c = await card()
-        let seen = c.removeValue(forKey: "seen")
-        let sig = (try? JSONSerialization.data(withJSONObject: c, options: .sortedKeys)).map { String(decoding: $0, as: UTF8.self) } ?? ""
-        c["seen"] = seen
+        // the change check uses the router-only card (no STUN address, no temporary IPv6): see RelayPolicy
+        let sig = RelayPolicy.signature(Reach.card())
+        let todo = q.sync { () -> [(String, RelayKeys)] in
+            liveDevices.keys.compactMap { d in keys(d).map { (d, $0) } }
+                .filter { force || RelayPolicy.shouldSend(sig: sig, last: lastCard[$0.1.id].map { (sig: $0.0, at: $0.1) }) }
+        }
+        guard !todo.isEmpty else { return }
+        let c = await card()                       // the full card, STUN address and IPv6 included
         guard let plain = try? JSONSerialization.data(withJSONObject: c) else { return }
-        for device in q.sync(execute: { Array(liveDevices.keys) }) {
-            guard let k = keys(device), let env = k.seal("card", plain) else { continue }
-            if !force, let prev = q.sync(execute: { lastCard[k.id] }), prev.0 == sig, Date().timeIntervalSince(prev.1) < 6 * 3600 { continue }
-            if (await post("/box/card", body: ["env": env], keys: k, method: "PUT")).0 == 200 { q.sync { lastCard[k.id] = (sig, Date()) } }
+        for (_, k) in todo {
+            guard let env = k.seal("card", plain) else { continue }
+            if (await post("/box/card", body: ["env": env], keys: k, method: "PUT")).0 == 200 { q.sync { rememberCard(k.id, sig) } }
         }
     }
 
@@ -221,6 +241,7 @@ final class Relay {
             }
             _ = await post("/box/knock", body: nil, keys: k, method: "DELETE")
             RemoteServer.shared.record("Phone", "Opened a direct internet connection (relay knock)")
+            q.sync { var d = devices; d[device]?["at"] = Date().timeIntervalSince1970; devices = d }    // still around
             any = true
         }
         return any

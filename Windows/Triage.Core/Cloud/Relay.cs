@@ -69,7 +69,42 @@ public sealed class Relay
     Timer? timer;
     double delay = 3;
     DateTime warmUntil = DateTime.MinValue, lastPublish = DateTime.MinValue;
-    readonly Dictionary<string, (string sig, DateTime at)> lastCard = new();
+    /// mailbox id → (signature of the card sent, when). Kept across launches so a restart doesn't rewrite KV.
+    readonly Dictionary<string, (string sig, DateTime at)> lastCard = LoadLastCard();
+
+    static Dictionary<string, (string, DateTime)> LoadLastCard()
+    {
+        var m = new Dictionary<string, (string, DateTime)>();
+        try
+        {
+            if (JsonNode.Parse(Store.Str("relay.lastCard") ?? "{}") is JsonObject o)
+                foreach (var (id, v) in o)
+                    if (v is JsonArray a && a.Count == 2 && a[0]?.ToString() is string sg && a[1] is JsonNode t && double.TryParse(t.ToString(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var secs))
+                        m[id] = (sg, DateTimeOffset.FromUnixTimeMilliseconds((long)(secs * 1000)).UtcDateTime);
+        }
+        catch { }
+        return m;
+    }
+
+    void RememberCard(string id, string sig)      // under gate
+    {
+        lastCard[id] = (sig, DateTime.UtcNow);
+        var o = new JsonObject();
+        foreach (var (k, (sg, at)) in lastCard) o[k] = new JsonArray(sg, new DateTimeOffset(at, TimeSpan.Zero).ToUnixTimeMilliseconds() / 1000.0);
+        Store.Set("relay.lastCard", o.ToJsonString());
+    }
+
+    /// The last time any Android phone registered or knocked ("at" in relay.devices).
+    DateTime? LastAndroidSeen()
+    {
+        lock (gate)
+        {
+            double? max = null;
+            foreach (var d in Devices())
+                if (RemoteServer.Shared.Secret(d.Key) != null && d.Value is JsonObject e && e.Dbl("at") is double at) max = max is double m ? Math.Max(m, at) : at;
+            return max is double x ? DateTimeOffset.FromUnixTimeMilliseconds((long)(x * 1000)).UtcDateTime : null;
+        }
+    }
     readonly HashSet<string> served = new();
 
     // MARK: Phones with a mailbox
@@ -106,7 +141,7 @@ public sealed class Relay
         _ = Task.Run(async () =>
         {
             await Send("POST", "/register", new JsonObject { ["id"] = k.Id, ["auth"] = Convert.ToBase64String(k.Auth) }, null);
-            await PublishCard(true);
+            await PublishCard(false);      // only if this mailbox's card changed or is a day old
         });
         Start();
     }
@@ -156,8 +191,8 @@ public sealed class Relay
     {
         lock (gate)
         {
-            warmUntil = DateTime.UtcNow.AddMinutes(15);
-            if (timer != null && delay > 3) { delay = 3; timer.Change(TimeSpan.FromSeconds(3), Timeout.InfiniteTimeSpan); }
+            warmUntil = DateTime.UtcNow + RelayPolicy.WarmFor;
+            if (timer != null && delay > RelayPolicy.Fast) { delay = RelayPolicy.Fast; timer.Change(TimeSpan.FromSeconds(RelayPolicy.Fast), Timeout.InfiniteTimeSpan); }
         }
     }
 
@@ -178,14 +213,15 @@ public sealed class Relay
         try
         {
             any = await ServeKnocks();
-            if ((DateTime.UtcNow - lastPublish).TotalSeconds > 300) await PublishCard(false);
+            if (DateTime.UtcNow - lastPublish > RelayPolicy.CheckEvery) await PublishCard(false);
         }
         catch { }
+        var lastAndroid = LastAndroidSeen();
         lock (gate)
         {
             if (timer == null) return;
-            if (any) warmUntil = DateTime.UtcNow.AddMinutes(15);
-            delay = DateTime.UtcNow < warmUntil ? 3 : Math.Min(Math.Max(delay * 2, 3), 60);
+            if (any) warmUntil = DateTime.UtcNow + RelayPolicy.WarmFor;
+            delay = RelayPolicy.KnockDelay(DateTime.UtcNow, warmUntil, delay, lastAndroid);
             timer.Change(TimeSpan.FromSeconds(delay), Timeout.InfiniteTimeSpan);
         }
     }
@@ -202,17 +238,21 @@ public sealed class Relay
     {
         if (!RemoteServer.Shared.Exposed) return;
         lastPublish = DateTime.UtcNow;
-        var c = await Card();
-        var sig = Encoding.UTF8.GetString(Json.Bytes(c));
-        c["seen"] = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() / 1000.0;
-        var plain = Json.Bytes(c);
+        // the change check uses the router-only card (no STUN address, no temporary IPv6): see RelayPolicy
+        var sig = RelayPolicy.Signature(Reach.Card());
+        var todo = new List<RelayKeys>();
         foreach (var (device, _) in Live())
         {
             if (Keys(device) is not { } k) continue;
-            lock (gate) if (!force && lastCard.TryGetValue(k.Id, out var prev) && prev.sig == sig && (DateTime.UtcNow - prev.at).TotalHours < 6) continue;
-            if ((await Send("PUT", "/box/card", new JsonObject { ["env"] = k.Seal("card", plain) }, k)).code == 200)
-                lock (gate) lastCard[k.Id] = (sig, DateTime.UtcNow);
+            lock (gate) if (force || RelayPolicy.ShouldSend(sig, lastCard.TryGetValue(k.Id, out var prev) ? prev : ((string sig, DateTime at)?)null, DateTime.UtcNow)) todo.Add(k);
         }
+        if (todo.Count == 0) return;
+        var c = await Card();                      // the full card, STUN address and IPv6 included
+        c["seen"] = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() / 1000.0;
+        var plain = Json.Bytes(c);
+        foreach (var k in todo)
+            if ((await Send("PUT", "/box/card", new JsonObject { ["env"] = k.Seal("card", plain) }, k)).code == 200)
+                lock (gate) RememberCard(k.Id, sig);
     }
 
     /// A phone away from home asked (through its mailbox) for a door: open the router toward it, answer with our address.
@@ -234,6 +274,7 @@ public sealed class Relay
             await Send("PUT", "/box/door", new JsonObject { ["env"] = k.Seal("door", Json.Bytes(door)) }, k);
             await Send("DELETE", "/box/knock", null, k);
             RemoteServer.Shared.Record("Phone", "Opened a direct internet connection (relay knock)");
+            lock (gate) { var d = Devices(); if (d[device] is JsonObject e) { e["at"] = DateTimeOffset.UtcNow.ToUnixTimeSeconds(); Store.Set("relay.devices", d.ToJsonString()); } }   // still around
             any = true;
         }
         return any;

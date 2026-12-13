@@ -29,6 +29,11 @@ jobs:
           mkdir -p /tmp/renew && cp Sources/Triage/RenewReminder.swift /tmp/renew/
           echo 'import Foundation; exit(RenewReminder.selfCheck())' > /tmp/renew/main.swift
           swiftc /tmp/renew/RenewReminder.swift /tmp/renew/main.swift -o /tmp/renew/check && /tmp/renew/check
+      - name: RelayPolicy.swift on its own (relay card rewrites and knock polling)
+        run: |
+          mkdir -p /tmp/relay && cp Sources/Triage/RelayPolicy.swift /tmp/relay/
+          echo 'import Foundation; exit(RelayPolicy.selfCheck())' > /tmp/relay/main.swift
+          swiftc /tmp/relay/RelayPolicy.swift /tmp/relay/main.swift -o /tmp/relay/check && /tmp/relay/check
 
   mac:
     name: Mac app compiles
@@ -51,6 +56,8 @@ jobs:
         run: .build/release/Triage --license-check
       - name: Renewal reminders (30, 7 and 1 days before updates run out)
         run: .build/release/Triage --renew-check
+      - name: Relay card rewrites and knock polling
+        run: .build/release/Triage --relay-check
       - name: Pictures of every theme (made-up readings)
         timeout-minutes: 10
         run: |
