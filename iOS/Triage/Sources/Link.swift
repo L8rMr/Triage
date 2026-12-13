@@ -144,6 +144,12 @@ final class MacLink: ObservableObject {
     @Published private(set) var info: MacInfo?
     @Published private(set) var vitals: Vitals?
     @Published private(set) var reconnecting = false
+    /// Dialing a computer this phone already uses (the app was closed, or iOS cleared it from memory): keep the
+    /// app's screens up with "Reconnecting" instead of the connect screen, as if it never left.
+    var rejoining: Bool {
+        if case .connecting(let n) = phase, let r = rememberedMac, !r.isEmpty, n == r { return true }
+        return false
+    }
     /// Bumps every time a (re)connection is ready: screens that stream (the remote desktop) restart on it.
     @Published private(set) var session = 0
     /// How we're talking right now: Wi-Fi, Tailscale, Internet (direct).
@@ -305,6 +311,8 @@ final class MacLink: ObservableObject {
     private var aroundVPN = false
     private var connectedOnce = false
     private var startID = 0
+    /// The ways in this connection started with, to dial again after the app was in the background.
+    private var startPlan: [Route] = []
 
     /// The computer this connection set out for. Whatever answers must be that one (see the hello check).
     private var wanted: String?
@@ -349,6 +357,7 @@ final class MacLink: ObservableObject {
             // words on screen ("Mac" or "PC") follow the computer we're going to, not the last one this link reached
             if let w = self.wanted, let os = Computers.os(of: w) ?? cloud?.os { DispatchQueue.main.async { self.platform = os } }
             self.plan = routes
+            self.startPlan = routes
             self.attempt = 0
             self.next()
         }
@@ -530,16 +539,22 @@ final class MacLink: ObservableObject {
         if !heard && !plan.isEmpty { fellThrough(why) } else { if !heard { note("\(label): \(why)") }; lost(why) }
     }
 
-    /// Going to the background: hang up politely, come back on resume.
+    /// Going to the background: hang up politely, come back on resume. (Links waits ~25 s first, so a quick app
+    /// switch keeps the connection.)
     func suspend() {
         q.async { self.teardown() }
     }
 
+    /// Back on screen. Still connected (a quick switch): nothing to do. Hung up: dial again the same way we came in,
+    /// Wi-Fi, iCloud or a typed address, keeping the screens up with "Reconnecting" instead of starting over.
     func resume() {
         q.async {
-            guard self.wantConnected, self.target != nil else { return }
+            guard self.wantConnected, self.conn == nil else { return }
+            guard self.target != nil || self.cloudMac != nil || !self.startPlan.isEmpty else { return }
             self.attempt = 0
-            self.replan()
+            self.connectedOnce = true
+            DispatchQueue.main.async { if self.phase == .ready { self.reconnecting = true } }
+            if self.target == nil && self.cloudMac == nil { self.plan = self.startPlan; self.next() } else { self.replan() }
         }
     }
 
@@ -1169,8 +1184,35 @@ final class Links: ObservableObject {
     }
 
     // Everyone at once
-    func suspend() { all.forEach { $0.suspend() } }
-    func resume() { all.forEach { $0.resume() } }
+    /// Leaving the app: keep the connections for ~25 s (iOS lets us finish up that long), so checking a code in
+    /// Messages or answering a text doesn't drop the computer. Gone longer: hang up, and resume() dials back in.
+    private var hangUp: DispatchWorkItem?
+    private var bgTask: UIBackgroundTaskIdentifier = .invalid
+    func suspend() {
+        hangUp?.cancel()
+        let w = DispatchWorkItem { [weak self] in
+            guard let self else { return }
+            self.all.forEach { $0.suspend() }
+            self.endBackgroundTask()
+        }
+        hangUp = w
+        if bgTask == .invalid {
+            bgTask = UIApplication.shared.beginBackgroundTask(withName: "triage.keep") { [weak self] in
+                self?.hangUp?.perform(); self?.hangUp = nil      // iOS wants its time back: hang up now
+            }
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 25, execute: w)
+    }
+    func resume() {
+        hangUp?.cancel(); hangUp = nil
+        endBackgroundTask()
+        all.forEach { $0.resume() }
+    }
+    private func endBackgroundTask() {
+        guard bgTask != .invalid else { return }
+        UIApplication.shared.endBackgroundTask(bgTask)
+        bgTask = .invalid
+    }
     func networkChanged() { all.forEach { $0.networkChanged() } }
     func upgrade(_ macs: [FoundMac]) {
         for l in all where l.phase == .ready && l.viaInternet {

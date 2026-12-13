@@ -28,7 +28,7 @@ private struct Root: View {
 
     var body: some View {
         Group {
-            if link.phase == .ready {
+            if link.phase == .ready || link.rejoining {
                 MainView()
             } else {
                 ConnectView(browser: browser)
@@ -185,8 +185,8 @@ struct MainView: View {
             if hsc != .regular && new == .heart { section = .home }
         }
         .overlay(alignment: .top) {
-            if link.reconnecting {
-                Label(link.step.isEmpty || link.step.hasPrefix("Connected") ? "Reconnecting to \(link.macName)…" : "Reconnecting · \(link.step)", systemImage: "arrow.triangle.2.circlepath")
+            if link.reconnecting || link.rejoining {
+                Label(link.step.isEmpty || link.step.hasPrefix("Connected") ? "Reconnecting to \(link.macName.isEmpty ? (link.rememberedMac ?? "your computer") : link.macName)…" : "Reconnecting · \(link.step)", systemImage: "arrow.triangle.2.circlepath")
                     .font(.footnote.weight(.semibold))
                     .padding(.horizontal, 14).padding(.vertical, 8)
                     .background(.ultraThinMaterial, in: Capsule())
@@ -194,7 +194,7 @@ struct MainView: View {
                     .transition(.move(edge: .top).combined(with: .opacity))
             }
         }
-        .animation(.snappy, value: link.reconnecting)
+        .animation(.snappy, value: link.reconnecting || link.rejoining)
         // a tapped "your AI needs you" alert for this computer: straight to its screen
         .onReceive(AlertCenter.shared.$openRemote) { name in openRemoteIfAsked(name) }
         .onChange(of: link.session) { _, _ in openRemoteIfAsked(AlertCenter.shared.openRemote) }
