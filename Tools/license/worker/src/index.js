@@ -150,6 +150,7 @@ export async function renewal(priv, cd, billed) {
   if (!b) return { error: "the key it carried isn't a real Triage key" };
   const d = describe(b);
   if (d.plan === "lifetime") return { error: "a Founder's Lifetime key already has every update" };
+  if (d.updatesUntil === "never") return { error: "a gift key already has every update" };
   if (!["pro", "family", "appstore"].includes(d.plan)) return { error: `a ${d.plan} key can't be renewed` };
   if (cd.renew_of && String(cd.renew_of).toLowerCase() !== d.id) return { error: "renew_of doesn't match the key" };
   const oldEnd = fromDays((b[6] << 8) | b[7]);

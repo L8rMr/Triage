@@ -17,15 +17,18 @@ struct LicenseInfo: Equatable {
 
     /// Founder's Lifetime: every update forever (its updates-until is "never").
     var lifetime: Bool { plan == "lifetime" }
+    /// Pro or Family with updates-until "never" (0xFFFF days, the year 2203): a gift key from Triage, outside the
+    /// 1,000 founder numbers. Older builds read it as Pro with updates until 2203, which is the same thing.
+    var gift: Bool { !lifetime && !expires && Calendar(identifier: .gregorian).component(.year, from: updatesUntil) >= 2200 }
     /// A free beta-tester key: Pro until the beta ends (updatesUntil holds that day), whatever the build, then free.
     var beta: Bool { plan == "beta" }
     /// Keys that stop on a date rather than covering builds up to one: beta keys and sandbox test keys.
     var expires: Bool { beta || plan == "test" }
     /// For keys that expire: still on at `now` (through the whole of the last day).
     func active(now: Date = Date()) -> Bool { !expires || now <= updatesUntil.addingTimeInterval(86400) }
-    var planName: String { plan == "family" ? "Triage Family" : lifetime ? "Founder's Lifetime · updates forever" : beta ? "Triage Beta" : "Triage Pro" }
+    var planName: String { (plan == "family" ? "Triage Family" : lifetime ? "Founder's Lifetime · updates forever" : beta ? "Triage Beta" : "Triage Pro") + (gift ? " · updates forever" : "") }
     var updatesLine: String {
-        lifetime ? "Updates forever, including future major versions."
+        lifetime || gift ? "Updates forever, including future major versions."
             : beta ? "Pro until \(updatesUntil.formatted(date: .long, time: .omitted)), then Triage keeps going on the free plan. Thank you for testing."
             : "Updates until \(updatesUntil.formatted(date: .long, time: .omitted)). After that Triage keeps working as it is."
     }

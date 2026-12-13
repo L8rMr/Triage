@@ -15,14 +15,17 @@ public sealed record LicenseInfo(string Plan, int Computers, int People, DateTim
     public int? Founder { get; init; }
     /// Founder's Lifetime: every update forever (its updates-until is "never", DateTime.MaxValue here).
     public bool Lifetime => Plan == "lifetime";
+    /// Pro or Family with updates-until "never" (the year 2203): a gift key from Triage, outside the 1,000 founder
+    /// numbers. Older builds read it as Pro with updates until 2203, which is the same thing.
+    public bool Gift => !Lifetime && !Expires && UpdatesUntil.Year >= 2200;
     /// A free beta-tester key: Pro until the beta ends (UpdatesUntil holds that day), whatever the build, then free.
     public bool Beta => Plan == "beta";
     /// Keys that stop on a date rather than covering builds up to one: beta keys and sandbox test keys.
     public bool Expires => Beta || Plan == "test";
     /// For keys that expire: still on at `now` (through the whole of the last day).
     public bool Active(DateTime? now = null) => !Expires || (now ?? DateTime.UtcNow) <= UpdatesUntil.AddDays(1);
-    public string PlanName => Plan == "family" ? "Triage Family" : Lifetime ? "Founder's Lifetime · updates forever" : Beta ? "Triage Beta" : "Triage Pro";
-    public string UpdatesLine => Lifetime ? "Updates forever, including future major versions."
+    public string PlanName => (Plan == "family" ? "Triage Family" : Lifetime ? "Founder's Lifetime · updates forever" : Beta ? "Triage Beta" : "Triage Pro") + (Gift ? " · updates forever" : "");
+    public string UpdatesLine => Lifetime || Gift ? "Updates forever, including future major versions."
         : Beta ? $"Pro until {UpdatesUntil:MMMM d, yyyy}, then Triage keeps going on the free plan. Thank you for testing."
         : $"Included until {UpdatesUntil:MMMM d, yyyy}. After that Triage keeps working as it is.";
     /// After a beta: the thank-you (and the 40% off Founder's Lifetime) the apps show once a beta key runs out.

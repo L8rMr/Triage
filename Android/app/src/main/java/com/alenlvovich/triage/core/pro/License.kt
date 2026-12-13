@@ -24,11 +24,13 @@ data class LicenseInfo(
     val founder: Int? = null,
 ) {
     val lifetime get() = plan == "lifetime"
+    /** Pro or Family with updates-until "never": a gift key from Triage, outside the 1,000 founder numbers. */
+    val gift get() = !lifetime && !expires && updatesUntil == null
     /** A free beta-tester key: Pro until the beta ends (updatesUntil), whatever the build, then free. */
     val beta get() = plan == "beta"
     /** Keys that stop on a date rather than covering builds up to one: beta keys and sandbox test keys. */
     val expires get() = beta || plan == "test"
-    val planName get() = if (plan == "family") "Triage Family" else if (lifetime) "Founder's Lifetime · updates forever" else if (beta) "Triage Beta" else "Triage Pro"
+    val planName get() = (if (plan == "family") "Triage Family" else if (lifetime) "Founder's Lifetime · updates forever" else if (beta) "Triage Beta" else "Triage Pro") + if (gift) " · updates forever" else ""
 
     companion object {
         /** After a beta: the thank-you (and the 40% off Founder's Lifetime) shown once a beta key runs out. */
@@ -68,7 +70,7 @@ object LicenseKey {
         val life = plan == "lifetime"
         return LicenseInfo(
             plan = plan, computers = u(2), people = u(3), issued = day(4),
-            updatesUntil = if (life) null else day(6),
+            updatesUntil = if (life || (plan != "beta" && plan != "test" && ((u(6) shl 8) or u(7)) == 0xFFFF)) null else day(6),   // a gift key's "never" counts as forever too
             id = b.copyOfRange(8, 16).joinToString("") { "%02x".format(it.toInt() and 0xFF) },
             founder = if (life) (u(14) shl 8) or u(15) else null,
         )
