@@ -546,7 +546,7 @@ struct FileRow: View {
     private var rowLine: String {
         let when = entry.modified.map { "Modified \(Fmt.stamp($0))" }
         guard let subtitle, !subtitle.isEmpty else { return when ?? "" }
-        return when.map { "\(Fmt.stamp(entry.modified)) · \(subtitle)" } ?? subtitle
+        return entry.modified == nil ? subtitle : "\(Fmt.stamp(entry.modified)) · \(subtitle)"
     }
     var body: some View {
         HStack(spacing: 12) {
