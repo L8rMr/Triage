@@ -57,6 +57,8 @@ data class Card(
     val seen: Double = 0.0,
     val v6: List<String> = emptyList(),
     val doors: String? = null,
+    /** Triage's introducer token: the computer can be reached from anywhere through the introducer. */
+    val rv: String? = null,
 )
 
 class Cards(private val prefs: Prefs) {
@@ -81,6 +83,7 @@ class Cards(private val prefs: Prefs) {
         if (card["publicHost"] == null && old != null) {
             for (k in listOf("publicHost", "tcp", "publicPort", "tls")) old[k]?.let { c[k] = it }
         }
+        if (card["rv"] == null) old?.get("rv")?.let { c["rv"] = it }      // a card that left it out keeps the way in
         write(listOf(JsonObject(c)) + raw().filter { it.str("id") != id }.take(11))
     }
 
@@ -98,7 +101,7 @@ class Cards(private val prefs: Prefs) {
                 id = id, name = name, lan = d.strings("lan"), publicHost = d.str("publicHost"), publicPort = d.int("publicPort"),
                 port = d.int("port") ?: 52384, tcpPort = d.int("tcp"), tls = (d["tls"] as? JsonPrimitive)?.booleanOrNull == true,
                 os = d.str("os") ?: "mac", seen = (d["seen"] as? JsonPrimitive)?.doubleOrNull ?: 0.0,
-                v6 = d.strings("v6"), doors = d.str("doors"),
+                v6 = d.strings("v6"), doors = d.str("doors"), rv = d.str("rv")?.takeIf { Regex("^[0-9a-f]{32}$").matches(it) },
             )
         }
     }

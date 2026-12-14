@@ -26,6 +26,8 @@ struct Palette: Identifiable {
 
     /// One bit: black and white only, so levels are drawn as dither patterns instead of colors.
     var oneBit: Bool { cardStyle == .oneBit }
+    /// Folders and files (the icon's glass folder); nil means the accent.
+    var folder: Color? = nil
 
     static func hex(_ v: UInt32) -> Color {
         Color(.sRGB, red: Double((v >> 16) & 0xFF) / 255, green: Double((v >> 8) & 0xFF) / 255, blue: Double(v & 0xFF) / 255)
@@ -33,8 +35,11 @@ struct Palette: Identifiable {
 
     static let all: [Palette] = [
         Palette(id: "vitalos", name: "Triage", era: "Clinical dark", scheme: .dark,
-                bg: hex(0x0B0D10), card: hex(0x14191E), stroke: hex(0x1E242C),
-                accent: hex(0x3DDC97), good: hex(0x3DDC97), warn: hex(0xFF7A6B), heat: hex(0xF5B451), glow: true),
+                // the icon's night blue (Wada No. 155 Deep Indigo, No. 67 Dark Tyrian Blue) with No. 340's Sea Green and
+                // Peach Red, No. 284's Apricot Yellow, and the icon's glass folder in Calamine Blue: same as the Mac
+                bg: hex(0x051230), card: hex(0x0C1D3E), stroke: hex(0x1A2D52),
+                accent: hex(0x00B49B), good: hex(0x00B49B), warn: hex(0xF15A30), heat: hex(0xFFDD00), glow: true,
+                folder: hex(0x78CDD0)),
         Palette(id: "apple", name: "Apple Pro", era: "First-party, today", scheme: nil,
                 bg: Color(.systemGroupedBackground), card: Color(.secondarySystemGroupedBackground), stroke: Color(.separator),
                 accent: .blue, good: .green, warn: .red, heat: .orange, radius: 14, cardStyle: .glass),

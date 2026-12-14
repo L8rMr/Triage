@@ -1,5 +1,7 @@
 # Triage
 
+> **License:** Triage is commercial software with published source. You may read it and use the free plan; Pro features need a paid key, and building around the license check or redistributing builds is not allowed. See [LICENSE](LICENSE).
+
 An activity monitor and a file manager in one native SwiftUI Mac app. Your Mac gets a heartbeat: one heart rate built from processor, memory, heat, disk, and battery that speeds up as your Mac works harder, drawn as a real bedside ECG.
 
 ## Build & run
