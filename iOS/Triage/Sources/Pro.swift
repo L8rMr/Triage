@@ -49,8 +49,17 @@ final class Pro: ObservableObject {
     /// A key covers every phone its owner has; a test key (a sandbox purchase) or a beta key only until its date.
     var keyInfo: LicenseInfo? { key.flatMap { LicenseKey.decode($0) } }
     var keyUnlocks: Bool {
-        guard let i = keyInfo else { return false }
+        guard let i = keyInfo, !keyRevoked else { return false }
         return i.active()
+    }
+    /// triage.fyi says this key was revoked (it leaked): it stops unlocking Pro here until it's restored.
+    var keyRevoked: Bool { keyInfo != nil && LicenseCheckIn.revoked(key) }
+
+    /// About once a day, and right after a key arrives: the key's hash and a random install id, nothing else.
+    /// Phones never count toward a key's computers; this is for the tracker and for revoking.
+    func checkIn(force: Bool = false) {
+        guard keyInfo != nil else { return }
+        LicenseCheckIn.run(key: key, platform: "iphone", force: force) { [weak self] in self?.objectWillChange.send() }
     }
     /// A beta key that has run out: Settings says thanks (and, where links out are allowed, offers 40% off Founder's Lifetime).
     var betaEnded: Bool { keyInfo.map { $0.beta && !$0.active() } ?? false }
@@ -142,7 +151,7 @@ final class Pro: ObservableObject {
         req.httpBody = try? JSONSerialization.data(withJSONObject: ["jws": jws])
         guard let (data, _) = try? await URLSession.shared.data(for: req),
               let o = try? JSONSerialization.jsonObject(with: data) as? [String: Any], let k = o["key"] as? String else { return }
-        await MainActor.run { key = k; UserDefaults.standard.set(k, forKey: "pro.key") }
+        await MainActor.run { key = k; UserDefaults.standard.set(k, forKey: "pro.key"); LicenseCheckIn.reset(); checkIn(force: true) }
     }
 
     /// A key pasted in Settings › Triage Pro: checked here, offline. Returns why it didn't take, or nil.
@@ -152,6 +161,8 @@ final class Pro: ObservableObject {
         guard LicenseKey.decode(t) != nil else { return "That key doesn't check out. Copy it again from your receipt email, dashes and all." }
         key = t
         UserDefaults.standard.set(t, forKey: "pro.key")
+        LicenseCheckIn.reset()
+        checkIn(force: true)
         // and on to every computer connected right now, as with a key bought here
         for l in Links.shared.all where l.phase == .ready { carryKey(to: l) }
         return nil
@@ -285,6 +296,12 @@ struct ProSection: View {
                 Label("Pro through \(via)", systemImage: "checkmark.seal.fill").foregroundStyle(Color.phosphor)
             } else if let n = pro.trialDaysLeft {
                 Label("Pro trial: \(n) day\(n == 1 ? "" : "s") left", systemImage: "hourglass")
+            } else if pro.keyRevoked {
+                VStack(alignment: .leading, spacing: 4) {
+                    Label("This key was turned off", systemImage: "xmark.seal").foregroundStyle(.orange)
+                    Text("It was revoked, usually because it was shared publicly, so it doesn't unlock Pro any more. If you bought it, reply to your receipt email and we'll send a new one.")
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
             } else if pro.betaEnded {
                 VStack(alignment: .leading, spacing: 4) {
                     Label(LicenseInfo.betaEndedTitle, systemImage: "heart.fill").foregroundStyle(Color.phosphor)

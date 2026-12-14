@@ -53,6 +53,7 @@ class MainActivity : ComponentActivity() {
         Core.discovery.start()
         Core.links.resumeAll()
         Core.pro.refresh()
+        Core.pro.checkIn()
     }
 
     override fun onStop() {

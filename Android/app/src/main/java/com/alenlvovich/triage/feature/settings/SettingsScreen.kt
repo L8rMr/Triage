@@ -153,6 +153,7 @@ fun LicenseSection() {
     val scope = rememberCoroutineScope()
     Section("Triage Pro", if (Buy.enabled) "Pro adds the remote screen, file actions, AI alerts, and a second computer. One purchase covers you on up to 3 computers, any mix of Mac and PC, and every phone. A computer with Triage Pro makes this phone Pro too." else "Pro adds the remote screen, file actions, AI alerts, and a second computer. One key covers you on up to 3 computers, any mix of Mac and PC, and every phone. A computer with Triage Pro makes this phone Pro too.") {
         val line = when {
+            s.revoked -> "This key was turned off"
             s.licensed -> s.license!!.planName
             s.license?.beta == true && s.updatesEnded -> com.alenlvovich.triage.core.pro.LicenseInfo.BETA_ENDED_TITLE
             s.license != null && s.updatesEnded -> "${s.license!!.planName}: updates ended before this version"
@@ -164,7 +165,9 @@ fun LicenseSection() {
             if (s.isUnlocked) { Icon(Icons.Filled.CheckCircle, null, tint = p.good); Spacer(Modifier.width(8.dp)) }
             Text(line, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = if (s.isUnlocked) p.accent else p.text)
         }
-        s.license?.let { Text(it.seats, style = MaterialTheme.typography.bodySmall, color = p.secondary) }
+        if (s.revoked) Text("It was revoked, usually because it was shared publicly, so it doesn't unlock Pro any more. If you bought it, reply to your receipt email and we'll send a new one.",
+            style = MaterialTheme.typography.bodySmall, color = p.secondary)
+        else s.license?.let { Text(it.seats, style = MaterialTheme.typography.bodySmall, color = p.secondary) }
         s.license?.founder?.let { Text("Founder #$it of 1,000. Thank you for being early.", style = MaterialTheme.typography.bodySmall, color = p.accent) }
         if (s.license?.beta == true) {
             if (s.updatesEnded) {

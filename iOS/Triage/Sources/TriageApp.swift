@@ -56,7 +56,7 @@ private struct Root: View {
         }
         .onChange(of: scenePhase) { _, p in
             switch p {
-            case .active: browser.start(); links.resume(); AlertCenter.shared.sweep(); Task { await cloud.refresh(); fallBackToHost(); await AlertCenter.shared.refresh() }
+            case .active: browser.start(); links.resume(); AlertCenter.shared.sweep(); Pro.shared.checkIn(); Task { await cloud.refresh(); fallBackToHost(); await AlertCenter.shared.refresh() }
             case .background: links.suspend(); browser.stop(); WidgetFeed.shared.schedule()
             default: break
             }
