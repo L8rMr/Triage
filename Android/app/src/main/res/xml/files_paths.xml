@@ -3,4 +3,5 @@
 <paths>
     <cache-path name="dl" path="dl/" />
     <cache-path name="pdf" path="pdf/" />
+    <cache-path name="update" path="update/" />
 </paths>

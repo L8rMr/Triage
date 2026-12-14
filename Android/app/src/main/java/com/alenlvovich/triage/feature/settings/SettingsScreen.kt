@@ -35,6 +35,9 @@ import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Widgets
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -520,11 +523,47 @@ private fun UpdatesSection() {
         val last = Core.prefs.string("update.checked")?.toLongOrNull() ?: 0
         if (System.currentTimeMillis() / 1000 - last > 86_400) check()
     }
-    Section("Updates", "This copy of Triage was installed from its download page, so it checks GitHub for a newer build. Update opens the download; Android asks before installing it.") {
-        Text(state ?: if (busy) "Checking…" else "Not checked yet", style = MaterialTheme.typography.bodyMedium, color = if (apk != null) p.accent else p.text)
-        apk?.let { url ->
-            Button(onClick = { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }, Modifier.fillMaxWidth()) { Text("Update") }
+    var progress by remember { mutableStateOf<Float?>(null) }
+    var installing by remember { mutableStateOf(false) }
+    fun update(url: String) {
+        if (installing) return
+        // the release page (no APK attached): the browser is all that can help
+        if (!url.endsWith(".apk", ignoreCase = true)) {
+            ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); return
         }
-        OutlinedButton(onClick = { check() }, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text(if (busy) "Checking…" else "Check Now") }
+        if (!UpdateInstaller.allowed(ctx)) {
+            state = "Turn on “Allow from this source” for Triage, then come back and tap Update again"
+            runCatching { ctx.startActivity(UpdateInstaller.allowIntent(ctx)) }
+            return
+        }
+        installing = true
+        progress = null
+        scope.launch {
+            try {
+                state = "Downloading the update…"
+                val f = UpdateInstaller.download(ctx, url) { v -> progress = v }
+                state = "Checking it…"
+                withContext(Dispatchers.IO) { UpdateInstaller.check(ctx, f) }
+                state = "Tap Update on Android's sheet. Triage restarts on the new build, and your settings stay."
+                UpdateInstaller.install(ctx, f)
+            } catch (e: UpdateInstaller.Failed) {
+                state = e.message
+            } catch (e: Exception) {
+                state = "The download stopped (${e.message ?: "no connection"}). Tap Update to try again."
+            } finally { installing = false; progress = null }
+        }
+    }
+    Section("Updates", "This copy of Triage was installed from its download page, so it checks GitHub for a newer build and installs it here. Android asks you to confirm each update.") {
+        Text(state ?: if (busy) "Checking…" else "Not checked yet", style = MaterialTheme.typography.bodyMedium, color = if (apk != null) p.accent else p.text)
+        if (installing) {
+            val v = progress
+            if (v != null) LinearProgressIndicator(progress = { v }, modifier = Modifier.fillMaxWidth()) else LinearProgressIndicator(Modifier.fillMaxWidth())
+        }
+        apk?.let { url ->
+            Button(onClick = { update(url) }, enabled = !installing, modifier = Modifier.fillMaxWidth()) {
+                Text(if (installing) progress?.let { "Downloading ${(it * 100).toInt()}%" } ?: "Downloading…" else "Update")
+            }
+        }
+        OutlinedButton(onClick = { check() }, enabled = !busy && !installing, modifier = Modifier.fillMaxWidth()) { Text(if (busy) "Checking…" else "Check Now") }
     }
 }
