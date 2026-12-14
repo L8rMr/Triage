@@ -31,8 +31,10 @@ data class ProState(
     val trialStarted: Boolean = false,
     val trialDaysLeft: Int? = null,
     val viaComputer: String? = null,
+    /** triage.fyi says this key was revoked (it leaked): it stops unlocking Pro until it's restored. */
+    val revoked: Boolean = false,
 ) {
-    val licensed get() = license != null && !updatesEnded
+    val licensed get() = license != null && !updatesEnded && !revoked
     val isUnlocked get() = licensed || trialDaysLeft != null || viaComputer != null
 }
 
@@ -46,6 +48,7 @@ class Pro(
     companion object { const val TRIAL_DAYS = 14 }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    private val seen = LicenseCheckIn(prefs)
     private val _state = MutableStateFlow(ProState()); val state: StateFlow<ProState> = _state
     /** A Pro feature someone just reached for while locked: the root shows the calm locked card. */
     val asking = MutableStateFlow<String?>(null)
@@ -89,7 +92,16 @@ class Pro(
             if (end > n) maxOf(1, ceil((end - n) / 86400).toInt()) else null
         }
         val via = links.all.value.firstOrNull { it.phase.value == Phase.Ready && it.pro.value }?.macName?.value
-        _state.value = ProState(info, ended, start != null, left, via)
+        _state.value = ProState(info, ended, start != null, left, via, info != null && seen.revoked(key))
+    }
+
+    /** About once a day, and right after a key is entered: the key's hash and a random install id, nothing else. */
+    fun checkIn(force: Boolean = false) {
+        val k = key ?: return
+        scope.launch {
+            val answered = kotlinx.coroutines.withContext(Dispatchers.IO) { seen.run(k, com.alenlvovich.triage.BuildConfig.VERSION_NAME, force) }
+            if (answered) refresh()
+        }
     }
 
     /** For buttons: true when unlocked; otherwise shows the locked card and says no. */
@@ -115,7 +127,9 @@ class Pro(
         if (t.isEmpty()) return "Paste your key first"
         val i = LicenseKey.decode(t) ?: return "That key doesn't check out. Copy it again from your receipt email, dashes and all."
         secrets.set("license.key", t.toByteArray(Charsets.UTF_8))
+        seen.reset()
         refresh()
+        checkIn(force = true)
         say(if (_state.value.updatesEnded) "${i.planName}: this key's updates ended before this version" else "Pro unlocked: ${i.planName}")
         // the computers this phone is connected to get it too (one person, up to 3 computers)
         for (l in links.all.value) if (l.phase.value == Phase.Ready && !l.pro.value) carryKey(l)

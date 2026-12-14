@@ -60,9 +60,9 @@ final class License: ObservableObject {
         ready = true
         // the trial ends while Triage is open: lock without a restart
         timer = Timer.scheduledTimer(withTimeInterval: 600, repeats: true) { _ in
-            DispatchQueue.main.async { License.shared.refresh(); License.shared.remindIfDue() }
+            DispatchQueue.main.async { License.shared.refresh(); License.shared.remindIfDue(); License.shared.checkIn() }
         }
-        if !Shots.active { DispatchQueue.main.asyncAfter(deadline: .now() + 15) { License.shared.remindIfDue() } }
+        if !Shots.active { DispatchQueue.main.asyncAfter(deadline: .now() + 15) { License.shared.remindIfDue(); License.shared.checkIn() } }
     }
 
     // MARK: Renewal reminders (RenewReminder has the rules)
@@ -109,11 +109,22 @@ final class License: ObservableObject {
     }
 
     var state: State {
-        if let info, Self.covers(info, now: Self.now) { return .licensed(info) }
+        if let info, !revoked, Self.covers(info, now: Self.now) { return .licensed(info) }
         let left = Self.trialDays - Int(Self.now.timeIntervalSince(trialStart) / 86400)
         if left > 0 { return .trial(daysLeft: min(left, Self.trialDays)) }
-        if let info { return .updatesEnded(info) }
+        if let info, !revoked { return .updatesEnded(info) }
         return .expired
+    }
+
+    /// triage.fyi says this key was revoked (it leaked): Triage acts as if no key were entered until it's restored.
+    var revoked: Bool { info != nil && LicenseCheckIn.revoked(Self.storedKey()) }
+    /// More computers than the key covers: a gentle note in Settings, never a block.
+    var overSeats: Bool { guard let info, !revoked else { return false }; return LicenseCheckIn.computers > info.computers }
+
+    /// About once a day, and right after a key is entered: the key's hash and a random install id, nothing else.
+    func checkIn(force: Bool = false) {
+        guard info != nil else { return }
+        LicenseCheckIn.run(key: Self.storedKey(), platform: "mac", force: force) { [weak self] in self?.refresh() }
     }
 
     var isLicensed: Bool { if case .licensed = state { return true }; return false }
@@ -147,7 +158,9 @@ final class License: ObservableObject {
         LicenseStore.set(Data(t.utf8), "key")
         UserDefaults.standard.set(t, forKey: "license.key")
         info = i
+        LicenseCheckIn.reset()
         refresh()
+        checkIn(force: true)
         return nil
     }
 
@@ -406,10 +419,21 @@ struct LicensePage: View {
             Text("One price, no subscription, no account. Your key is checked on this Mac, offline.").font(.ui(size: 12)).foregroundStyle(.secondary)
         }
         VStack(alignment: .leading, spacing: 10) {
+            if license.revoked, let gone = license.info {
+                Label("This key was turned off", systemImage: "xmark.seal").font(.ui(size: 16, weight: .semibold)).foregroundStyle(Theme.warn)
+                Text("License \(gone.id) was revoked, usually because it was shared publicly. Triage is on the free plan now. If you bought it, reply to your receipt email and we'll send a new one.")
+                    .font(.ui(size: 12)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                Button("Remove Key From This Mac") { license.remove() }.controlSize(.small)
+                Divider()
+            }
             switch license.state {
             case .licensed(let i):
                 Label(i.planName, systemImage: "checkmark.seal.fill").font(.ui(size: 16, weight: .semibold)).foregroundStyle(Theme.good)
                 Text(i.seats).font(.ui(size: 12)).foregroundStyle(.secondary)
+                if license.overSeats {
+                    Text("On \(LicenseCheckIn.computers) computers. This key covers \(i.computers). Nothing stops working, but if it's on a computer you don't use any more, remove it there (Settings › License).")
+                        .font(.ui(size: 12)).foregroundStyle(Theme.heat).fixedSize(horizontal: false, vertical: true)
+                }
                 if let n = i.founder { Text("Founder #\(n) of 1,000. Thank you for being early.").font(.ui(size: 12, weight: .medium)).foregroundStyle(Theme.accent) }
                 Text(i.updatesLine)
                     .font(.ui(size: 12)).foregroundStyle(.secondary)

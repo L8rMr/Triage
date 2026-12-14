@@ -671,6 +671,15 @@ if (OperatingSystem.IsWindows())
     }
 }
 
+// 4c. key check-ins: the same key hash as the server and the tracker; nothing to send without a key
+{
+    void Check(bool ok, string what) { Console.WriteLine($"check-in: {what} {(ok ? "ok" : "FAIL")}"); if (!ok) failures++; }
+    Check(LicenseCheckIn.Hash(" triage-abcd-efgh ") == "2fd17c4a6504d0ec0ba7018c35497d6ab621c6387c8fcb25efea642f4bd8b303", "hash matches the server's (trimmed, upper-cased SHA-256)");
+    var id = LicenseCheckIn.InstallId;
+    Check(id.Length >= 8 && id == LicenseCheckIn.InstallId, "one random install id, kept");
+    if (License.Shared.KeyText == null) Check(!LicenseCheckIn.Run(force: true).GetAwaiter().GetResult(), "no key: nothing sent");
+}
+
 // 5. the updater refuses anything it can't vouch for
 {
     var good = "{\"version\":\"1.2.0\",\"sha\":\"abc1234def\",\"url\":\"https://github.com/L8rMr/Triage/releases/download/v1.2.0/TriageSetup.exe\",\"sha256\":\"" + new string('a', 64) + "\"}";
