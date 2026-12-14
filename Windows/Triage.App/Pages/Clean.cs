@@ -212,12 +212,14 @@ public sealed class CleanPage : PageBase
         return Ui.Card(row, 16).Also(c => c.Margin = new Thickness(0, 0, 0, 18));
     }
 
+    // The tick box swallows its own mouse-down: the row opens and closes its item list on mouse-down, and without this a
+    // click on the box also opened the row (and rebuilt it mid-click, so the tick sometimes didn't stick).
     UIElement Row(CleanTarget t, Col[] cols)
     {
         var on = Picked.Contains(t.Id);
         var partial = partPicks.ContainsKey(t.Id);
         UIElement box = t.Id == "trash" ? Ui.Icon(t.Symbol, 16, Look.Net) :
-            Ui.T(!on ? "☐" : partial ? "▣" : "☑", 18, color: on ? Look.Accent : Look.Secondary).Also(x => { x.Cursor = System.Windows.Input.Cursors.Hand; x.MouseLeftButtonUp += (_, e) => { e.Handled = true; Toggle(t); }; x.ToolTip = on ? "Untick to keep" : "Tick to clear"; });
+            Ui.T(!on ? "☐" : partial ? "▣" : "☑", 18, color: on ? Look.Accent : Look.Secondary).Also(x => { x.Cursor = System.Windows.Input.Cursors.Hand; x.Padding = new Thickness(6, 2, 6, 2); x.Background = Brushes.Transparent; x.MouseLeftButtonDown += (_, e) => e.Handled = true; x.MouseLeftButtonUp += (_, e) => { e.Handled = true; Toggle(t); }; x.ToolTip = on ? "Untick to keep" : "Tick to clear"; });
         var title = Ui.H(6, Ui.T(t.Title, 13, FontWeights.SemiBold));
         if (t.Parts.Count > 0) title.Children.Add(Ui.T(expanded.Contains(t.Id) ? "▾" : "▸", 11, color: Look.Secondary));
         var sub = partPicks.TryGetValue(t.Id, out var pp) ? $"{pp.Count} of {t.Parts.Count} picked · {Fmt.Bytes(Bytes(t))}" : t.Detail;
