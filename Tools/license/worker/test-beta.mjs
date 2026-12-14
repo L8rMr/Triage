@@ -292,7 +292,10 @@ assert.ok(LAUNCH_PER_TICK * 0.5 <= 30, "a tick's pauses fit well inside a minute
   assert.equal((await gpost({ count: "0" })).status, 400, "gift: at least one");
   assert.equal((await gpost({ count: "51" })).status, 400, "gift: at most 50");
   r = await gpost({ count: "20", note: "Friends <b>" });
-  assert.equal(r.status, 303); assert.equal(r.headers.get("location"), "https://triage.fyi/api/beta/admin?tab=gifts");
+  assert.equal(r.status, 200);
+  { const made = await r.text(); assert.ok(made.includes("20 gift keys made") && made.includes("for Friends &lt;b&gt;"), "made page names the batch, escaped");
+    assert.equal([...made.matchAll(/<code>TRIAGE-/g)].length, 20, "made page shows every new key");
+    const csvLink = made.match(/batch=([0-9a-f]+)&amp;format=csv/); assert.ok(csvLink, "made page links its CSV"); }
   assert.equal(await genv.FOUNDERS.get("sold"), "3", "gift keys never take a founder number");
   r = await gpost({ count: "3", note: "Press" });
   const gpage = await (await gget("")).text();
