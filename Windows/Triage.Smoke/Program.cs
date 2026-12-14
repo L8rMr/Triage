@@ -669,6 +669,8 @@ if (OperatingSystem.IsWindows())
         Environment.SetEnvironmentVariable("TRIAGE_HOME", keepHome);
         Store.Reload();
     }
+}
+
 // 4c. key check-ins: the same key hash as the server and the tracker; nothing to send without a key
 {
     void Check(bool ok, string what) { Console.WriteLine($"check-in: {what} {(ok ? "ok" : "FAIL")}"); if (!ok) failures++; }
