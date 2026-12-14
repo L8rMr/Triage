@@ -294,13 +294,13 @@ assert.ok(LAUNCH_PER_TICK * 0.5 <= 30, "a tick's pauses fit well inside a minute
   r = await gpost({ count: "20", note: "Friends <b>" });
   assert.equal(r.status, 200);
   { const made = await r.text(); assert.ok(made.includes("20 gift keys made") && made.includes("for Friends &lt;b&gt;"), "made page names the batch, escaped");
-    assert.equal([...made.matchAll(/<code>TRIAGE-/g)].length, 20, "made page shows every new key");
+    assert.equal([...made.matchAll(/<code class="key"[^>]*>TRIAGE-/g)].length, 20, "made page shows every new key");
     const csvLink = made.match(/batch=([0-9a-f]+)&amp;format=csv/); assert.ok(csvLink, "made page links its CSV"); }
   assert.equal(await genv.FOUNDERS.get("sold"), "3", "gift keys never take a founder number");
   r = await gpost({ count: "3", note: "Press" });
   const gpage = await (await gget("")).text();
   assert.ok(gpage.includes("Friends &lt;b&gt; · 20") && gpage.includes("Press · 3") && gpage.includes("Gift #21–23"), "both batches listed, escaped, numbered on");
-  const gkeys = [...gpage.matchAll(/<code>(TRIAGE-[^<]+)<\/code>/g)].map(m => m[1]);
+  const gkeys = [...gpage.matchAll(/<code class="key"[^>]*>(TRIAGE-[^<]+)<\/code>/g)].map(m => m[1]);
   assert.equal(gkeys.length, 23); assert.equal(new Set(gkeys).size, 23, "every key different");
   for (const k of gkeys) { const d = await verify(pub, k); assert.equal(d.plan, "pro"); assert.equal(d.updatesUntil, "never"); assert.equal(d.founder, undefined); assert.equal(d.computers, 3); }
   const batch = gpage.match(/batch=([0-9a-f]{12})/)[1];
