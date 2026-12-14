@@ -222,9 +222,9 @@ public sealed class TriageApplication : Application
             Store.Set(Triage.Remote.AiConnect.AskedKey, true);
             var names = Triage.Remote.AiConnect.List(Triage.Remote.AiConnect.Connectable().Select(t => t.Name).ToList());
             var r = MessageBox.Show(
-                $"Triage found {names} on this PC. When an agent gets stuck at a sign-in, a payment, or an Allow button, it can buzz your iPhone, and tapping the alert opens this PC's screen.\n\n" +
-                "Triage adds a short, marked note to each tool's own instructions. You can take it back out any time in Settings › iPhone.",
-                "Let your AI reach your iPhone?", MessageBoxButton.YesNo, MessageBoxImage.Question);
+                $"Triage found {names} on this PC. When an agent gets stuck at a sign-in, a payment, or an Allow button, it can buzz your {Phone.Word}, and tapping the alert opens this PC's screen.\n\n" +
+                $"Triage adds a short, marked note to each tool's own instructions. You can take it back out any time in Settings › {Phone.Section}.",
+                $"Let your AI reach your {Phone.Word}?", MessageBoxButton.YesNo, MessageBoxImage.Question);
             if (r == MessageBoxResult.Yes) Triage.Remote.AiConnect.ConnectAll();
         }
         catch { }
@@ -407,7 +407,7 @@ public sealed class Tray : IDisposable
         m.Items.Add("Search  (Alt+Space)", null, (_, _) => app.Dispatcher.BeginInvoke(QuickSearch.Toggle));
         m.Items.Add("Grab text from the screen  (Ctrl+Shift+2)", null, (_, _) => app.Dispatcher.BeginInvoke(TextGrab.Start));
         m.Items.Add("Clipboard history  (Alt+Shift+V)", null, (_, _) => app.Dispatcher.BeginInvoke(ClipPopup.Toggle));
-        m.Items.Add("iPhone access", null, (_, _) => app.Dispatcher.BeginInvoke(() => app.Go("settings:iphone")));
+        m.Items.Add($"{Phone.Cap} access", null, (_, _) => app.Dispatcher.BeginInvoke(() => app.Go("settings:iphone")));
         m.Items.Add(new System.Windows.Forms.ToolStripSeparator());
         m.Items.Add("Quit Triage", null, (_, _) => app.Dispatcher.BeginInvoke(app.Quit));
         icon.ContextMenuStrip = m;
@@ -440,7 +440,7 @@ public sealed class PairingWindow : Window
 {
     public PairingWindow(PairingRequest p)
     {
-        Title = "Pair iPhone";
+        Title = $"Pair {Phone.Word}";
         Width = 380; SizeToContent = SizeToContent.Height;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
         Topmost = true; ResizeMode = ResizeMode.NoResize;
@@ -471,9 +471,9 @@ public sealed class PairingWindow : Window
                     HorizontalAlignment = HorizontalAlignment.Center, Child = img,
                 });
             }
-            kids.Add(Ui.T("Scan this with Triage on your iPhone, or type the code:", 13, color: Look.Secondary, wrap: true).Also(t => t.TextAlignment = TextAlignment.Center));
+            kids.Add(Ui.T($"Scan this with Triage on your {Phone.Word}, or type the code:", 13, color: Look.Secondary, wrap: true).Also(t => t.TextAlignment = TextAlignment.Center));
             kids.Add(Ui.T(code, 36, FontWeights.Bold, Look.Accent, mono: true).Also(t => t.HorizontalAlignment = HorizontalAlignment.Center));
-            kids.Add(Ui.T("Only pair phones you own. You can remove it any time in Settings › iPhone.", 11, color: Look.Tertiary, wrap: true).Also(t => t.TextAlignment = TextAlignment.Center));
+            kids.Add(Ui.T($"Only pair phones you own. You can remove it any time in Settings › {Phone.Section}.", 11, color: Look.Tertiary, wrap: true).Also(t => t.TextAlignment = TextAlignment.Center));
             kids.Add(Ui.Btn("Cancel", () => { RemoteServer.Shared.CancelPairing(); Close(); }).Also(b => b.HorizontalAlignment = HorizontalAlignment.Center));
             body = Ui.V(12, kids.ToArray());
         }

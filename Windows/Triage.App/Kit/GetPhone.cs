@@ -35,7 +35,7 @@ public static class GetPhone
         var row = new DockPanel { LastChildFill = true };
         if (close != null)
         {
-            var x = Ui.IconBtn("xmark", close, "Hide this. It stays in Settings › iPhone.", 10);
+            var x = Ui.IconBtn("xmark", close, $"Hide this. It stays in Settings › {Phone.Section}.", 10);
             x.VerticalAlignment = VerticalAlignment.Top;
             DockPanel.SetDock(x, Dock.Right);
             row.Children.Add(x);

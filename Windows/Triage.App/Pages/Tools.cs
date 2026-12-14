@@ -150,7 +150,7 @@ public sealed class ClipboardPage : PageBase
         var col = new StackPanel();
         var f = Ui.Field(filter, "Search clips", 220);
         f.TextChanged += (_, _) => { filter = f.Text; list.Refresh(); };
-        col.Children.Add(Ui.Row(ToolPages.Title("clipboard", "Everything you copy, newest first. Pin what you reuse. Text you copy on a paired iPhone shows up here too."),
+        col.Children.Add(Ui.Row(ToolPages.Title("clipboard", $"Everything you copy, newest first. Pin what you reuse. Text you copy on a paired {Phone.Word} shows up here too."),
             Ui.H(8, f, Ui.Btn("Clear unpinned", () => ClipboardStore.Shared.Clear(), small: true))));
         list = new Live(Clips, onTick: false);
         col.Children.Add(list.Also(l => l.Margin = new Thickness(0, 16, 0, 0)));
