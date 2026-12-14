@@ -103,6 +103,7 @@ globalThis.fetch = async (url, init = {}) => {
 const kv = () => { const m = new Map(), meta = new Map(); return { m,
   get: async (k) => m.get(k) ?? null,
   put: async (k, v, o) => { m.set(k, v); if (o?.metadata) meta.set(k, o.metadata); },
+  delete: async (k) => { m.delete(k); meta.delete(k); },
   list: async ({ prefix = "" } = {}) => ({ keys: [...m.keys()].filter(k => k.startsWith(prefix)).map(name => ({ name, metadata: meta.get(name) })), list_complete: true }) }; };
 const SECRET = "s3cret-for-tests";
 const env = { LICENSE_PRIVATE_KEY: privateKey, EMAIL_API_KEY: "re_x", BETA_OPEN: "true", BETA_CAP: "2", BETA: kv(), SITE_ORIGIN: "https://triage.fyi",
@@ -307,6 +308,37 @@ assert.ok(LAUNCH_PER_TICK * 0.5 <= 30, "a tick's pauses fit well inside a minute
   const csv = await (await gget(`&batch=${batch}&format=csv`)).text();
   assert.equal(csv.split("\n")[0], "gift,key,one_tap_link,for"); assert.ok([4, 21].includes(csv.trim().split("\n").length), "a CSV row per key");
   assert.equal((await gget("&batch=nope&format=csv")).status, 404);
+  // key check-ins: the apps send a hash of the key and a random install id; the tracker shows use and can revoke
+  {
+    const { keyHash } = await import("./src/seen.js");
+    const senv = { ...genv, BETA_LIMIT: undefined };
+    const checkin = (o, at) => worker.fetch(new Request("https://triage.fyi/api/license/seen", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(o) }), senv);
+    const h = await keyHash(gkeys[0]);
+    assert.equal(h, await keyHash("  " + gkeys[0].toLowerCase() + " "), "the hash ignores case and spaces, as the apps send it");
+    assert.equal((await checkin({ k: gkeys[0], i: "abcdefgh", p: "windows" })).status, 400, "never the key itself");
+    assert.equal((await checkin({ k: h, i: "x", p: "windows" })).status, 400, "an install id of 8+ characters");
+    assert.equal((await checkin({ k: h, i: "abcdefgh", p: "toaster" })).status, 400, "a known platform");
+    assert.ok((await (await gget("")).text()).includes("Unused"), "before any check-in: Unused");
+    let o = await (await checkin({ k: h, i: "pc-one-1234", p: "windows", v: "1.0.2" })).json();
+    assert.deepEqual(o, { ok: true, revoked: false, computers: 1 });
+    await checkin({ k: h, i: "pc-one-1234", p: "windows", v: "1.0.2" });
+    for (const [i, p] of [["mac-two-123", "mac"], ["phone-a-123", "iphone"], ["phone-b-123", "android"], ["pc-three-12", "windows"]]) o = await (await checkin({ k: h, i, p })).json();
+    assert.equal(o.computers, 3, "phones don't count, the same install twice is one");
+    o = await (await checkin({ k: h, i: "pc-four-123", p: "windows" })).json();
+    assert.equal(o.computers, 4, "a fourth computer is counted (the app shows a note; nothing blocks it)");
+    let g = await (await gget("")).text();
+    assert.ok(/Redeemed [A-Z][a-z]{2} \d+, \d{4}/.test(g) && g.includes('<span class="over">4 computers</span> · 2 phones') && g.includes("<b>1</b> redeemed"), "tracker: redeemed, over the limit, phones apart");
+    // revoke from the tracker: Access + same-origin only, then the next check-in says so; Restore undoes it
+    const rpost = async (o2, origin = "https://triage.fyi") => call("/api/beta/admin/revoke", form(o2, { "cf-access-jwt-assertion": await jwt({}), origin }), genv);
+    assert.equal((await rpost({ key: gkeys[0], on: "1" }, "https://evil.example")).status, 403, "revoke: cross-site post");
+    assert.equal((await rpost({ key: "nonsense", on: "1" })).status, 400, "revoke: a real key");
+    assert.equal((await rpost({ key: gkeys[0], on: "1", back: "gifts" })).status, 303);
+    assert.equal((await (await checkin({ k: h, i: "pc-one-1234", p: "windows" })).json()).revoked, true, "the apps hear it");
+    g = await (await gget("")).text();
+    assert.ok(g.includes('<span class="st revoked">revoked</span>') && g.includes(">Restore</button>"), "tracker: shown revoked, with Restore");
+    await rpost({ key: gkeys[0], on: "0" });
+    assert.equal((await (await checkin({ k: h, i: "pc-one-1234", p: "windows" })).json()).revoked, false, "restored");
+  }
   const { renewal } = await import("./src/index.js");
   assert.equal((await renewal(priv, { key: gkeys[0] }, new Date())).error, "a gift key already has every update", "no $19 renewal of a gift key");
 }

@@ -613,6 +613,10 @@ public sealed class SettingsPage : PageBase
         var l = License.Shared;
         var v = new StackPanel();
         v.Children.Add(Header("License", "One price, no subscription, no account. Your key is checked on this PC, offline."));
+        if (l.Revoked && l.Info is { } gone)
+            v.Children.Add(Group("This key was turned off",
+                Row("License " + gone.Id, "This key was revoked, usually because it was shared publicly. Triage is on the free plan now. If you bought it, reply to your receipt email and we'll send a new one.",
+                    Ui.Btn("Remove key from this PC", l.Remove, small: true))));
         if (l.State == License.Kind.UpdatesEnded && l.Info is { } old)
             v.Children.Add(Group(old.Beta ? LicenseInfo.BetaEndedTitle : "Updates ended",
                 Row(old.PlanName, License.EndedLine(old), old.Beta ? Ui.Btn(License.EndedButton(old), () => Pro.Ended(old), primary: true, small: true)
@@ -622,6 +626,7 @@ public sealed class SettingsPage : PageBase
             v.Children.Add(Group("Triage Pro", new[]
             {
                 Row(i.PlanName, i.Seats, Ui.Icon("checkmark.seal.fill", 18, Look.Good)),
+                l.OverSeats ? Row($"On {l.SeenOn} computers", $"This key covers {i.Computers}. Nothing stops working, but if it's on a computer you don't use any more, remove it there (Settings › License).", null) : null,
                 Row("Updates", i.UpdatesLine, null),
                 l.UpdatesDaysLeft is int ud ? Row($"{ud} day{(ud == 1 ? "" : "s")} of updates left", RenewReminder.Detail(Flavor.IsStore),
                     Ui.Btn("Renew — $19", () => { try { Platform.Open(l.RenewLink); } catch { } }, primary: ud <= 30, small: true)) : null,

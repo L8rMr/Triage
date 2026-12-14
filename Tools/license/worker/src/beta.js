@@ -17,6 +17,7 @@
 // HMAC("wl:" + email + ":" + exp), 7 days. New requests and sign-ups need a Turnstile token (TURNSTILE_SECRET; unset =
 // refused), pass a hidden "website" honeypot, a per-IP limit (BETA_LIMIT) and a daily cap (BETA_DAILY_CAP,
 // WAITLIST_DAILY_CAP). BETA_OPEN = "false" stops beta requests. BETA_CAP counts approved keys.
+import { keyStatus, setRevoked } from "./seen.js";
 import { importPrivate, sign, idHash, parse, describe, activateURL, BETA_ENDS, NEVER, fromDays } from "./license.js";
 import { accessUser } from "./access.js";
 
@@ -129,6 +130,7 @@ export async function signups(request, env, url, sendMail) {
     if (path === "/api/beta/admin/approve" && request.method === "POST") return adminApprove(request, env, sendMail);
     if (path === "/api/beta/admin/launch" && request.method === "POST") return launch(request, env, who);
     if (path === "/api/beta/admin/gift" && request.method === "POST") return gift(request, env, who);
+    if (path === "/api/beta/admin/revoke" && request.method === "POST") return revoke(request, env);
     return html(page("Not found", "<p>Nothing here.</p>"), 404);
   }
   if (!env.BETA_ADMIN_SECRET) return html(page("Not set up", "<p>BETA_ADMIN_SECRET isn't set on the Worker, so these links are off.</p>"), 503);
@@ -207,6 +209,7 @@ async function mintAndSend(env, rec, sendMail) {
     { plan: "beta", issued: new Date(), updatesUntil: new Date(ends + "T00:00:00Z"), id: await idHash("beta:" + rec.email) });
   await sendMail(env, rec.email, "Your Triage beta key", betaText(key), betaHTML(key));
   rec.status = "approved"; rec.approvedAt = new Date().toISOString(); rec.ends = ends;
+  rec.key = key;      // kept so the tracker can show whether it's in use, and revoke it
   await env.BETA.put("approved", String((await approvedCount(env)) + 1));
 }
 
@@ -318,15 +321,20 @@ async function admin(request, env, url) {
   let body;
   if (tab === "beta") {
     const list = apps.filter(r => show === "all" || r.status === show);
+    // approved keys kept since key check-ins began: whether each is in use (older approvals didn't keep their key)
+    const st = new Map();
+    await Promise.all(list.filter(r => r.key).map(async r => st.set(r.email, await keyStatus(env, r.key).catch(() => null))));
     const rows = list.map(r => `<tr><td>${esc(r.email)}</td><td>${esc(devices(r))}</td><td>${esc(fmt(r.at))}</td>
-<td><span class="st ${r.status === "approved" ? "approved" : "pending"}">${esc(r.status)}</span></td><td>${esc(fmt(r.approvedAt))}</td><td>${r.status === "pending"
-      ? `<form method="post" action="/api/beta/admin/approve"><input type="hidden" name="e" value="${esc(r.email)}"><button class="btn pri sm" type="submit">Approve</button></form>` : ""}</td></tr>`);
+<td><span class="st ${r.status === "approved" ? "approved" : "pending"}">${esc(r.status)}</span></td><td>${esc(fmt(r.approvedAt))}</td>
+<td>${r.key ? useCell(st.get(r.email)) : r.status === "approved" ? `<span class="mut">not tracked</span>` : ""}</td><td>${r.status === "pending"
+      ? `<form method="post" action="/api/beta/admin/approve"><input type="hidden" name="e" value="${esc(r.email)}"><button class="btn pri sm" type="submit">Approve</button></form>`
+      : r.key && st.get(r.email) ? revokeForm(r.key, st.get(r.email), "beta") : ""}</td></tr>`);
     const f = (k, label) => `<a href="${base}${k === "all" ? "" : "?show=" + k}" class="${show === k ? "on" : ""}">${label}</a>`;
     body = `${tabs}
 <p class="stats"><b>${pending}</b> waiting · <b>${approved}</b> approved of ${betaCap(env)} · keys run to ${esc(pretty(betaEnds(env)))}</p>
 <div class="bar"><nav class="filt">${f("all", "All")}${f("pending", "Pending")}${f("approved", "Approved")}</nav><a class="btn sm" href="${base}?format=csv${show === "all" ? "" : "&amp;show=" + show}">Download CSV</a></div>
-<div class="tw"><table><thead><tr><th>Email</th><th>Devices</th><th>Applied</th><th>Status</th><th>Approved</th><th></th></tr></thead>
-<tbody>${rows.join("") || `<tr><td colspan="6" class="mut">Nothing here yet.</td></tr>`}</tbody></table></div>`;
+<div class="tw"><table><thead><tr><th>Email</th><th>Devices</th><th>Applied</th><th>Status</th><th>Approved</th><th>In use</th><th></th></tr></thead>
+<tbody>${rows.join("") || `<tr><td colspan="7" class="mut">Nothing here yet.</td></tr>`}</tbody></table></div>`;
   } else {
     const confirmed = wl.filter(r => r.confirmed), unsent = confirmed.filter(r => !r.sentAt).length;
     const run = await getRec(env, "launch");
@@ -353,9 +361,41 @@ async function admin(request, env, url) {
 export const GIFT_MAX = 50;
 
 // one row per key, each with its own Copy buttons (the page's script copies data-copy and says "Copied")
-const giftRow = (k) => { const link = activateURL(k.key);
+const giftRow = (k, st, back) => { const link = activateURL(k.key);
   return `<tr><td>#${k.n ?? k.founder}</td><td><code class="key" title="${esc(k.key)}">${esc(k.key)}</code> <button class="btn sm copy" type="button" data-copy="${esc(k.key)}">Copy key</button></td>` +
-    `<td><a href="${esc(link)}">link</a> <button class="btn sm copy" type="button" data-copy="${esc(link)}">Copy link</button></td></tr>`; };
+    `<td><a href="${esc(link)}">link</a> <button class="btn sm copy" type="button" data-copy="${esc(link)}">Copy link</button></td>` +
+    (st ? `<td>${useCell(st)}</td><td>${revokeForm(k.key, st, back)}</td>` : "") + `</tr>`; };
+
+const day = (d) => d ? new Date(d + "T12:00:00Z").toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }) : "";
+
+/// "Unused", or "Redeemed Dec 14 · 2 computers · last seen Dec 20"; over 3 computers and revoked stand out.
+export function useCell(st) {
+  if (!st) return "";
+  const bits = [];
+  if (st.revoked) bits.push(`<span class="st revoked">revoked</span>`);
+  if (!st.used) bits.push(`<span class="mut">Unused</span>`);
+  else {
+    bits.push(`Redeemed ${esc(day(st.first))}`);
+    bits.push(`<span class="${st.computers > 3 ? "over" : ""}">${st.computers} computer${st.computers === 1 ? "" : "s"}</span>` + (st.phones ? ` · ${st.phones} phone${st.phones === 1 ? "" : "s"}` : ""));
+    if (st.last && st.last !== st.first) bits.push(`<span class="mut">last seen ${esc(day(st.last))}</span>`);
+  }
+  return bits.join(" · ");
+}
+
+const revokeForm = (key, st, back) => `<form method="post" action="/api/beta/admin/revoke"${st.revoked ? "" : ` onsubmit="return confirm('Revoke this key? Triage drops to Free on every computer using it, the next time each one checks in.')"`}>` +
+  `<input type="hidden" name="key" value="${esc(key)}"><input type="hidden" name="back" value="${esc(back)}"><input type="hidden" name="on" value="${st.revoked ? "0" : "1"}">` +
+  `<button class="btn sm${st.revoked ? "" : " warn"}" type="submit">${st.revoked ? "Restore" : "Revoke"}</button></form>`;
+
+/// Revoke (or restore) one key from the tracker: the apps drop to Free at their next check-in, or come back.
+async function revoke(request, env) {
+  const o = await readBody(request) ?? {};
+  const key = String(o.key ?? "").trim();
+  if (!/^TRIAGE-[A-Z0-9-]{10,}$/i.test(key)) return html(page("No key", "<p>That isn't a Triage key.</p>"), 400);
+  const on = String(o.on ?? "1") === "1";
+  await setRevoked(env, key, on, "tracker");
+  const back = ["gifts", "beta"].includes(String(o.back)) ? String(o.back) : "gifts";
+  return redirect(`${TRACKER}?tab=${back}`);
+}
 // "Gift #3: KEY  LINK" per line, ready to paste into a message or a note
 const copyAll = (keys) => keys.map(k => `Gift #${k.n ?? k.founder}: ${k.key}  ${activateURL(k.key)}`).join("\n");
 
@@ -377,13 +417,17 @@ async function giftsTab(env, url) {
       "content-disposition": `attachment; filename="triage-gift-keys-${b.at.slice(0, 10)}-${b.id}.csv"` } });
   }
   const total = batches.reduce((n, b) => n + b.keys.length, 0);
+  // whether each key is in use, from the apps' check-ins (two KV reads a key)
+  const status = new Map();
+  await Promise.all(batches.flatMap(b => b.keys).map(async k => status.set(k.key, await keyStatus(env, k.key).catch(() => null))));
+  const usedCount = [...status.values()].filter(s => s?.used).length;
   const tabs = `<nav class="tabs"><a href="${base}">Beta requests</a><a href="${base}?tab=waitlist">Waitlist</a><a href="${base}?tab=gifts" class="on">Gift keys <span>${total}</span></a></nav>`;
   const list = batches.map(b => `<section class="launch"><h2>${esc(b.note || "Gift keys")} · ${b.keys.length}</h2>
 <p class="stats">Made ${esc(fmt(b.at))}${b.by ? ` by ${esc(b.by)}` : ""} · Gift #${b.keys[0]?.n ?? b.keys[0]?.founder}–${b.keys[b.keys.length - 1]?.n ?? b.keys[b.keys.length - 1]?.founder} · <a href="${base}?tab=gifts&amp;batch=${esc(b.id)}&amp;format=csv">Download CSV</a> <button class="btn sm copy" type="button" data-copy="${esc(copyAll(b.keys))}">Copy all</button></p>
-<div class="tw"><table><thead><tr><th>Gift</th><th>Key</th><th>One-tap link</th></tr></thead><tbody>${b.keys.map(k =>
-    giftRow(k)).join("")}</tbody></table></div></section>`).join("");
+<div class="tw"><table><thead><tr><th>Gift</th><th>Key</th><th>One-tap link</th><th>In use</th><th></th></tr></thead><tbody>${b.keys.map(k =>
+    giftRow(k, status.get(k.key) ?? { used: false, revoked: false, computers: 0, phones: 0 }, "gifts")).join("")}</tbody></table></div></section>`).join("");
   const body = `${tabs}
-<p class="stats"><b>${total}</b> gift keys made · separate from the ${Number(env.FOUNDERS_CAP ?? 1000).toLocaleString("en-US")} Founder's Lifetime spots, which stay for buyers</p>
+<p class="stats"><b>${total}</b> gift keys made · <b>${usedCount}</b> redeemed · separate from the ${Number(env.FOUNDERS_CAP ?? 1000).toLocaleString("en-US")} Founder's Lifetime spots, which stay for buyers</p>
 <section class="launch"><h2>Make gift keys</h2>
 <p>For friends, family, and press. Each key is Triage Pro with every update forever, on up to 3 computers plus all their phones. They don't use founder numbers or show on the site's counter, and every batch stays listed here.</p>
 <form method="post" action="/api/beta/admin/gift">
@@ -620,6 +664,7 @@ tr:last-child td{border-bottom:0}td form{margin:0}
 .launch label{display:block;margin:10px 0;color:var(--mut);font-size:14px}.launch input{margin-left:8px;min-height:38px;border-radius:10px;border:1px solid var(--line);background:#071533;color:var(--ink);padding:0 10px;font:inherit}
 .row{display:flex;gap:10px;flex-wrap:wrap}
 td code.key{display:inline-block;max-width:min(320px,45vw);overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
+.st.revoked{background:#3a1717;color:#ff9a8f}.over{color:#f5b451;font-weight:700}.btn.warn{border-color:#5a2a2a;color:#ff9a8f}
 .btn.copy.sm{min-height:28px;padding:0 10px;font-size:12px;margin-left:6px;vertical-align:middle}.btn.copy.done{border-color:var(--g);color:var(--g)}.btn.pri.copy.done{color:#06163a}
 </style></head><body><main><a class="top" href="${SITE}/"><img src="/img/icon.png" alt="">Triage</a><h1>${esc(title)}</h1>${body}</main>
 <script>

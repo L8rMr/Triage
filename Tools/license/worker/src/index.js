@@ -6,6 +6,7 @@
 //   POST /api/beta               {"email", "computer", "phone"} → a beta request Alen approves (beta.js: approve, tracker)
 //   POST /api/waitlist           {"email"} → the launch list (beta.js)
 //   cron (every minute)          the launch email in the background; 8am New York: "N waiting for the beta" to ALERT_EMAIL
+//   POST /api/license/seen       a key check-in from the apps (key hash, random install id) → revoked?, computers (seen.js)
 //   /api/relay/*                 phones without iCloud (Android): blind mailbox + push, all end-to-end encrypted (relay.js)
 //
 // Secrets (wrangler secret put …): LICENSE_PRIVATE_KEY, PADDLE_WEBHOOK_SECRET, PADDLE_API_KEY, EMAIL_API_KEY,
@@ -16,12 +17,14 @@ import { importPrivate, sign, signPayload, signedBy, idHash, parse, describe, ac
 import { verifyAppleJWS } from "./appstore.js";
 import { relay } from "./relay.js";
 import { signups, betaDigest, launchTick } from "./beta.js";
+import { seen } from "./seen.js";
 
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     try {
       if (url.pathname.startsWith("/api/relay/")) return await relay(request, env, url);
+      if (url.pathname.replace(/\/+$/, "") === "/api/license/seen") return await seen(request, env);
       if (/^\/api\/(license\/)?(beta|waitlist)(\/|$)/.test(url.pathname)) return await signups(request, env, url, sendMail);
       if (request.method === "POST" && url.pathname.endsWith("/paddle")) return await paddle(request, env);
       if (request.method === "POST" && url.pathname.endsWith("/appstore")) return await appStore(request, env);

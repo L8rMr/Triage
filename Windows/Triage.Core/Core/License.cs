@@ -125,7 +125,21 @@ public sealed class License
         Info = k != null ? LicenseKey.Decode(k) : null;
     }
 
-    public Kind State => Info != null && Covers(Info, now: Now) ? Kind.Licensed : DaysLeft > 0 ? Kind.Trial : Info != null ? Kind.UpdatesEnded : Kind.Expired;
+    /// The key as entered (null without one). The check-in sends only its hash.
+    public string? KeyText => Info == null ? null : ReadFile("key") ?? Store.Str("license.key");
+
+    /// triage.fyi says this key was revoked (it leaked): Triage acts as if no key were entered until it's restored.
+    public bool Revoked => KeyText is { } k && Store.Str("license.revoked") == LicenseCheckIn.Hash(k);
+
+    /// Computers this key was last seen on (from the check-in; 0 until the first one). Phones don't count.
+    public int SeenOn => (int)Store.Dbl("license.computers", 0);
+
+    /// More computers than the key covers: a gentle note in Settings, never a block.
+    public bool OverSeats => Info != null && !Revoked && SeenOn > Info.Computers;
+
+    public void Refresh() => Changed?.Invoke();
+
+    public Kind State => Info != null && !Revoked && Covers(Info, now: Now) ? Kind.Licensed : DaysLeft > 0 ? Kind.Trial : Info != null && !Revoked ? Kind.UpdatesEnded : Kind.Expired;
     public int DaysLeft => Math.Clamp(TrialDays - (int)((Now - TrialStart).TotalDays), 0, TrialDays);
     public static bool IsUnlocked => Showcase || RemoteUnlocked;
     /// What the iPhone gets: the real state, never the screenshot showcase.
@@ -195,8 +209,10 @@ public sealed class License
         if (i == null) return "That key doesn't check out. Copy it again from your receipt email, dashes and all.";
         WriteFile("key", t);
         Store.Set("license.key", t);
+        Store.Set("license.computers", (string?)null);
         Info = i;
         Changed?.Invoke();
+        _ = LicenseCheckIn.Run(force: true);
         return null;
     }
 

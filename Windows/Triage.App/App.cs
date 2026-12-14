@@ -162,6 +162,7 @@ public sealed class TriageApplication : Application
         ClipboardStore.Shared.Start();
         RuleStore.Shared.Start();
         RemoteServer.Shared.Start();
+        if (ShotsDir == null) LicenseCheckIn.Start();       // tells triage.fyi the key is in use (its hash only), about once a day
         AiAlerts.Shared.Start();      // `triage notify …` from AI agents → the iPhone
         if (ShotsDir == null && !Flavor.IsStore) NetworkRepair.Start();   // (the Store package declares its firewall rules) keeps Windows' firewall from locking the iPhone out, no clicks
         if (ShotsDir == null) RecycleKeeper.Start();   // empties Triage's own clears from the Recycle Bin when they're due
