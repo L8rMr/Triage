@@ -39,7 +39,7 @@
     <div class="kick">PRIVACY POLICY</div>
     <h1>What Triage knows, and who else does.</h1>
     <p class="lede">Short answer: Triage has no account, no analytics, and no server of ours that your data passes through. What it reads about your computer stays on your computer, or goes to your own phone.</p>
-    <p class="meta">Last updated December 6, 2026 · Covers Triage for Mac, Windows, and iPhone, and this website</p>
+    <p class="meta">Last updated December 14, 2026 · Covers Triage for Mac, Windows, iPhone, and Android, and this website</p>
 
     <h2 class="ul">Who we are</h2>
     <p>Triage is made by Alen Lvovich, an independent developer in New York ("we" below). Questions about this policy: <span data-mail="privacy">privacy@triage.fyi</span>.</p>
@@ -65,7 +65,8 @@
     <h2 class="ul">Buying Triage</h2>
     <p><b>On this website:</b> Paddle (paddle.com) runs the checkout as the merchant of record. Paddle collects your email address, payment details, billing country, and the information needed for tax and fraud checks, under its own privacy policy. We never see your card. Paddle tells us your email address and what you bought, and we use them to create your license key and email it to you through our email provider (Resend or Postmark). The key itself carries only a short one-way fingerprint of your email, not the address. Our license service doesn't keep a list of buyers; if you lose your key, we look up your purchase in Paddle and send it again.</p>
     <p><b>In the iPhone app:</b> Apple handles the payment under its terms; we don't receive your name, email, or card. The app sends Apple's signed receipt for the purchase to our license service, which turns it into a key for your computers.</p>
-    <p>License keys are checked on your computer, offline. Nothing asks a server whether your key is valid.</p>
+    <p>License keys are checked on your device, offline. Your key works with no internet, and nothing asks a server before it unlocks.</p>
+    <p>Once you enter a key, and then about once a day, Triage tells our license service the key is in use. It sends a one-way fingerprint of the key (a SHA-256 hash, which can't be turned back into the key), a random number made for that install, whether it's Windows, Mac, iPhone, or Android, and the app version. Nothing else: not your name, email, or computer name. Your IP address is used only to stop floods of requests and isn't stored. We keep, for each key, when it was first and last seen and on how many installs, so we can see which keys are in use, notice a key that's on far more computers than it covers, and turn off a key that was shared publicly. Offline, nothing changes; it tries again later.</p>
 
     <h2 class="ul" id="waitlist">The launch list</h2>
     <p>If you put your email in "Tell me when it's out", our license server stores it with the date, to send you one launch email. We don't sell it, share it, or add it to anything else. Ask us to delete it at any time, at the address above, and we will.</p>
