@@ -419,7 +419,32 @@ public sealed class Shell : Window
 public abstract class PageBase : Border
 {
     protected readonly Shell Shell;
-    protected PageBase(Shell shell) { Shell = shell; Look.Changed += () => Render(); Loaded += (_, _) => { if (Child == null) Render(); }; }
+    // A look change (theme, mode, accent, text size) rebuilds every page: keep each where it was scrolled to, so picking
+    // themes in Settings doesn't jump back to the top after every click.
+    protected PageBase(Shell shell) { Shell = shell; Look.Changed += RenderKeepingScroll; Loaded += (_, _) => { if (Child == null) Render(); }; }
+
+    void RenderKeepingScroll()
+    {
+        var before = Scrollers(this).Select(v => v.VerticalOffset).ToList();
+        Render();
+        if (before.All(o => o <= 0)) return;
+        // after layout, or the new scroll area has no height yet to scroll into
+        Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded, () =>
+        {
+            var now = Scrollers(this).ToList();
+            for (var i = 0; i < Math.Min(now.Count, before.Count); i++) now[i].ScrollToVerticalOffset(before[i]);
+        });
+    }
+
+    static IEnumerable<ScrollViewer> Scrollers(DependencyObject root)
+    {
+        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
+        {
+            var c = VisualTreeHelper.GetChild(root, i);
+            if (c is ScrollViewer sv) { yield return sv; continue; }
+            foreach (var x in Scrollers(c)) yield return x;
+        }
+    }
 
     /// Called whenever the page is shown (with the full route, e.g. "settings:iphone").
     public virtual void Reopen(string route) { }
