@@ -361,7 +361,8 @@ async function giftsTab(env, url) {
   const batches = await giftBatches(env);
   const one = url.searchParams.get("batch");
   if (one && url.searchParams.get("format") === "csv") {
-    const b = batches.find(x => x.id === one);
+    // read the batch itself: a KV list can take a minute to include one just made
+    const b = batches.find(x => x.id === one) ?? await env.BETA.get(`gift:${one.replace(/[^0-9a-f]/g, "")}`, "json").catch(() => null);
     if (!b) return html(page("Not found", "<p>No batch with that id.</p>"), 404);
     const c = (v) => { const t = String(v ?? ""); return /[",\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; };
     const rows = [["gift", "key", "one_tap_link", "for"], ...b.keys.map(k => [k.n, k.key, activateURL(k.key), b.note ?? ""])];
@@ -400,8 +401,13 @@ async function gift(request, env, who) {
   for (let i = 0; i < count; i++)
     keys.push({ n: first + i, key: await sign(priv, { plan: "pro", issued, updatesUntil: forever, id: await idHash(`gift:${id}#${i}`) }) });
   // no KV metadata here (it caps at 1 KB and a batch is bigger): listRecs reads the value instead
-  await env.BETA.put(`gift:${id}`, JSON.stringify({ id, at: issued.toISOString(), by: who?.email ?? who?.sub ?? "", note: String(o.note ?? "").trim().slice(0, 80), keys }));
-  return redirect(`${TRACKER}?tab=gifts`);
+  const batch = { id, at: issued.toISOString(), by: who?.email ?? who?.sub ?? "", note: String(o.note ?? "").trim().slice(0, 80), keys };
+  await env.BETA.put(`gift:${id}`, JSON.stringify(batch));
+  // show the keys right here: the tab's list comes from a KV list, which can take a minute to include this batch
+  const rows = keys.map(k => `<tr><td>#${k.n}</td><td><code>${esc(k.key)}</code></td><td><a href="${esc(activateURL(k.key))}">link</a></td></tr>`).join("");
+  return html(page(`${count} gift key${count === 1 ? "" : "s"} made`, `<p>Triage Pro with every update forever${batch.note ? `, for ${esc(batch.note)}` : ""}. Send each person one key or its one-tap link.</p>
+<p class="row"><a class="btn pri" href="${TRACKER}?tab=gifts&amp;batch=${id}&amp;format=csv">Download CSV</a> <a class="btn" href="${TRACKER}?tab=gifts">Back to gift keys</a></p>
+<div class="tw"><table><thead><tr><th>Gift</th><th>Key</th><th>One-tap link</th></tr></thead><tbody>${rows}</tbody></table></div>`, true));
 }
 
 // MARK: launch day: started once from the tracker, sent by the cron, ≤2 a second, resumable
