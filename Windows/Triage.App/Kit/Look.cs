@@ -17,7 +17,10 @@ public static class Look
         {
             if (cached != null) return cached;
             var t = Triage.Theme.Current;
+            var mode = Store.Str("theme.mode") ?? "auto";
             if (t.Dark == null && !SystemDark) t = AppTheme.LightApple;
+            else if (t.Id == "vitalos" && mode == "light") t = AppTheme.LightTriage;
+            else if (t.Id == "win11" && SystemDark) t = AppTheme.DarkWin11;
             return cached = t;
         }
     }

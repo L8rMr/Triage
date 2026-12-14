@@ -73,6 +73,25 @@ public sealed record AppTheme(
         Accent = 0x0071E3, Good = 0x28A745, Heart = 0xFF2D55, Cpu = 0x007AFF, Mem = 0xAF52DE, Net = 0xFF9500, Heat = 0xFFCC00, Warn = 0xFF3B30,
         Selection = 0xCFE3FB, SelectionText = 0x1D1D1F,
     };
+
+    // Light and Dark in Settings › Appearance: Triage gets a light version when you pick Light (Auto keeps its dark,
+    // which is its look); Windows 11 gets Fluent's dark when you pick Dark, or when Windows is dark and Mode is Auto.
+    public static readonly AppTheme LightTriage = All[0] with
+    {
+        Dark = false, Bg = 0xF4F6F8, Sidebar = 0xEBEEF2, Card = 0xFFFFFF, Stroke = 0xD9DEE5,
+        Accent = 0x0E9F6E, Good = 0x0E9F6E, Heart = 0xE5484D, Cpu = 0x2F6FDB, Mem = 0x7C4DDB, Net = 0xD9822B, Heat = 0xB98200, Warn = 0xE5484D,
+        Selection = 0xD3F1E4, SelectionText = 0x0B3D2A,
+    };
+
+    public static readonly AppTheme DarkWin11 = All[5] with
+    {
+        Dark = true, Bg = 0x202020, Sidebar = 0x1C1C1C, Card = 0x2B2B2B, Stroke = 0x3A3A3A,
+        Accent = 0x4CC2FF, Good = 0x6CCB5F, Heart = 0x4CC2FF, Cpu = 0x4CC2FF, Mem = 0xB4A0E5, Net = 0xFCA35B, Heat = 0xFCE100, Warn = 0xFF99A4,
+        Selection = 0x3A3A3A, SelectionText = 0xFFFFFF,
+    };
+
+    /// Themes that come in light and dark (the rest have one look of their own, so Mode doesn't apply).
+    public static bool HasModes(string id) => id is "vitalos" or "apple" or "win11";
 }
 
 public static class Theme
