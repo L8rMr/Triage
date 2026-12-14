@@ -6,6 +6,7 @@ import com.alenlvovich.triage.core.crypto.LinkCrypto
 import com.alenlvovich.triage.core.crypto.P256Key
 import com.alenlvovich.triage.core.discovery.Found
 import com.alenlvovich.triage.core.link.Card
+import com.alenlvovich.triage.core.link.Cards
 import com.alenlvovich.triage.core.link.MacLink
 import com.alenlvovich.triage.core.link.NetState
 import com.alenlvovich.triage.core.link.Route
@@ -200,6 +201,26 @@ class WireTest {
         assertEquals("[2600::9]:52384", (away[8] as Route.Address).host)
         // no UDP door in the card: no QUIC
         assertTrue(MacLink.plan(card.copy(publicPort = null), emptyList(), Net(onWiFi = false, vpn = false)).none { it is Route.Quic })
+    }
+
+    @Test fun introducerRoute() {
+        // a PC whose router opens no door: on cellular the introducer is the way in (no door, no iCloud, no forwarding)
+        val tok = "0123456789abcdef0123456789abcdef"
+        val pc = Card(id = "P", name = "Den PC", os = "windows", rv = tok, doors = "QUIC off · router UDP none · router TCP none")
+        val away = MacLink.plan(pc, emptyList(), Net(onWiFi = false, vpn = false))
+        assertEquals(listOf("Internet (introduced)"), away.map { it.label })
+        assertEquals(tok, (away[0] as Route.Introduce).card.rv)
+        // with a door too: after the direct ways, before IPv6 and the relay knock; and never "around the VPN" (it picks its own network)
+        val both = MacLink.plan(pc.copy(publicHost = "1.2.3.4", publicPort = 52385, v6 = listOf("2600::9")), emptyList(), Net(onWiFi = false, vpn = false), knock = true)
+        assertEquals(listOf("Internet (QUIC)", "Internet (introduced)", "Internet (IPv6)", "Internet (QUIC)", "Internet (relay knock)"), both.map { it.label })
+        assertTrue(MacLink.plan(pc, emptyList(), Net(onWiFi = false, vpn = true)).none { it is Route.AroundVpn && it.inner is Route.Introduce })
+        // the card keeps only a real token, and no token means no introduced route
+        val parsed = Cards.parse(listOf(kotlinx.serialization.json.buildJsonObject {
+            put("id", kotlinx.serialization.json.JsonPrimitive("P")); put("name", kotlinx.serialization.json.JsonPrimitive("Den PC"))
+            put("rv", kotlinx.serialization.json.JsonPrimitive("not-a-token"))
+        }))
+        assertEquals(null, parsed[0].rv)
+        assertTrue(MacLink.plan(parsed[0], emptyList(), Net(onWiFi = false, vpn = false)).none { it is Route.Introduce })
     }
 
     @Test fun modelsDecode() {

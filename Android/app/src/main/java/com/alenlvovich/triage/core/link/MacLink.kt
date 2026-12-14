@@ -63,6 +63,8 @@ sealed interface Route {
     data class Quic(val host: String, val port: Int) : Route { override val label get() = "Internet (QUIC)" }
     /** Straight across the internet, both sides opening their routers; the Triage relay carries the knock. */
     data class Knock(val card: Card) : Route { override val label get() = "Internet (relay knock)" }
+    /** The same, with Triage's introducer carrying the knock: no router door, no iCloud, no port forwarding. */
+    data class Introduce(val card: Card) : Route { override val label get() = "Internet (introduced)" }
     /** The same way in, going out on the phone's own network instead of a VPN tunnel. */
     data class AroundVpn(val inner: Route) : Route { override val label get() = inner.label + " · around the VPN" }
 }
@@ -113,6 +115,9 @@ interface LinkHost {
     fun freshCard(macID: String): Card? = null
     /** Ask the computer, through the relay, to open its router toward this phone. */
     suspend fun knock(macID: String, network: android.net.Network?): KnockAnswer? = null
+    /** Through Triage's introducer (see [Introducer]); throws with a reason to show when it can't. */
+    suspend fun introduce(token: String, fallbackPort: Int?, network: android.net.Network?): KnockAnswer =
+        throw IllegalStateException("No introducer here")
     /** A computer's invite (pair from anywhere): its sealed card, opened. Blocking. */
     fun openInvite(token: ByteArray): JsonObject? = null
 }
@@ -248,12 +253,14 @@ class MacLink internal constructor(private val host: LinkHost) {
             }
             // Behind a work VPN only ordinary HTTPS tends to get out: outside port 443, if you forwarded it yourself.
             if (net.vpn && card.tls && h != null && card.tcpPort != 443) p += Route.Secure("$h:443", "Internet (secure door, HTTPS port)")
+            // Triage's introducer: the computer opens its router toward us, so this works with no door at all
+            if (card.rv != null) p += Route.Introduce(card)
             p += card.v6.take(2).map { Route.Address("[$it]:${card.port}", "Internet (IPv6)") }
             if (quic) p += Route.Quic(h!!, card.publicPort!!)
             if (knock) p += Route.Knock(card)
             if (net.vpn) {
                 val home = p.filter { it is Route.Lan || (it is Route.Address && it.label == "Wi-Fi") }
-                val around = p.filter { it !in home && it !is Route.Knock }.map { Route.AroundVpn(it) }
+                val around = p.filter { it !in home && it !is Route.Knock && it !is Route.Introduce }.map { Route.AroundVpn(it) }
                 val rest = p.filter { it !in home }
                 p = (home + around + rest).toMutableList()
             }
@@ -383,6 +390,7 @@ class MacLink internal constructor(private val host: LinkHost) {
                 target = Target(card?.name ?: r.host, Endpoints.HostPort(r.host, r.port).quicUrl)
             }
             is Route.Knock -> { knock(r.card); return }
+            is Route.Introduce -> { introduce(r.card); return }
             is Route.AroundVpn -> { next(); return }        // never nested
         }
         open()
@@ -399,6 +407,23 @@ class MacLink internal constructor(private val host: LinkHost) {
             if (ans == null) { fellThrough("${card.name} didn't answer. Make sure it's awake with Triage open."); return@launch }
             note("Asked ${card.name} through the relay to open its door")
             target = Target(card.name, Endpoints.HostPort(ans.host, ans.port).quicUrl, local = ans.localPort)
+            open()
+        }
+    }
+
+    /** Through Triage's introducer: our STUN address goes to the computer, it opens its router toward it, then QUIC. */
+    private fun introduce(card: Card) {
+        val token = card.rv ?: run { next(); return }
+        say("Asking Triage's introducer to knock on the computer's door")
+        if (_phase.value != Phase.Ready) _phase.value = Phase.Connecting(card.name) else _reconnecting.value = true
+        val g = gen
+        scope.launch {
+            val ans = runCatching { host.introduce(token, card.publicPort, null) }
+            if (gen != g || !wantConnected) return@launch
+            ans.exceptionOrNull()?.let { fellThrough(it.message ?: "The introducer couldn't reach ${card.name}"); return@launch }
+            val a = ans.getOrNull()!!
+            note("Asked ${card.name} through Triage's introducer to open its door")
+            target = Target(card.name, Endpoints.HostPort(a.host, a.port).quicUrl, local = a.localPort)
             open()
         }
     }

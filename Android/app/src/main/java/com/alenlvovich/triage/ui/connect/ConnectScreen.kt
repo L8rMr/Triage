@@ -138,13 +138,17 @@ fun ConnectScreen(link: MacLink, version: String) {
 
 /** One likely cause in plain words, from what the phone can see and what the computer last said about its doors. */
 private fun plainCause(target: String, lan: List<Found>, cards: List<Card>, onWiFi: Boolean, mac: String): String {
-    val doors = cards.firstOrNull { it.name == target }?.doors ?: ""
+    val card = cards.firstOrNull { it.name == target }
+    val doors = card?.doors ?: ""
+    // the computer's settings section for phones: "Phone" on a PC, "iPhone" on a Mac
+    val section = if (card?.os == "windows") "Phone" else "iPhone"
     return when {
-        lan.any { it.name == target } -> "It's on this Wi-Fi but didn't answer. Check that iPhone access is on in Settings › iPhone on the $mac."
-        doors.contains("UDP none") && doors.contains("TCP none") ->
-            "Your router doesn't let outside connections in yet, so it only works on home Wi-Fi. Fix it on your $mac: Settings › iPhone."
+        lan.any { it.name == target } -> "It's on this Wi-Fi but didn't answer. Check that phone access is on in Settings › $section on the $mac."
+        // with the introducer, a closed router isn't the reason: it gets through without a door
+        card?.rv == null && doors.contains("UDP none") && doors.contains("TCP none") ->
+            "Your router doesn't let outside connections in yet, so it only works on home Wi-Fi. Update Triage on your $mac to reach it from anywhere."
         !onWiFi -> "It may be asleep, or Triage isn't open on it. Turn on Stay reachable on the $mac so it's always ready."
-        else -> "Make sure your $mac is awake with Triage open and iPhone access on in Settings › iPhone."
+        else -> "Make sure your $mac is awake with Triage open and phone access on in Settings › $section."
     }
 }
 

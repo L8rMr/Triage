@@ -212,5 +212,12 @@ class Links(
     override fun relayKnows(macID: String) = relayKnowsHook(macID)
     override fun freshCard(macID: String) = freshCardHook(macID)
     override suspend fun knock(macID: String, network: android.net.Network?) = knockHook(macID, network)
+    override suspend fun introduce(token: String, fallbackPort: Int?, network: android.net.Network?): com.alenlvovich.triage.core.relay.KnockAnswer =
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            val (me, localPort) = com.alenlvovich.triage.core.transport.Stun.query(network)
+                ?: throw Introducer.Refused("Couldn't learn this network's internet address (STUN blocked)")
+            val (h, p) = Introducer.knock(token, me, fallbackPort)
+            com.alenlvovich.triage.core.relay.KnockAnswer(h, p, localPort)
+        }
     override fun openInvite(token: ByteArray) = inviteHook(token)
 }
