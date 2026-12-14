@@ -117,7 +117,7 @@ public sealed class SettingsPage : PageBase
             var e = new System.Windows.Shapes.Ellipse
             {
                 Width = 20, Height = 20, Cursor = System.Windows.Input.Cursors.Hand, ToolTip = a == 0 ? "The theme's own" : null,
-                Fill = a == 0 ? Look.B(Theme.Current.Accent) : Look.B(a), Stroke = on ? Look.Text : Brushes.Transparent, StrokeThickness = 2,
+                Fill = a == 0 ? Look.B(Look.Theme.Accent) : Look.B(a), Stroke = on ? Look.Text : Brushes.Transparent, StrokeThickness = 2,
             };
             e.MouseLeftButtonUp += (_, _) => { Store.Set("theme.accent", a == 0 ? null : a.ToString("X6")); Look.Reload(); };
             return (UIElement)e;
@@ -126,8 +126,14 @@ public sealed class SettingsPage : PageBase
         scale.PreviewMouseUp += (_, _) => { Store.Set("theme.textScale", scale.Value); Look.Reload(); };
         v.Children.Add(Ui.V(0).Also(x => x.Margin = new Thickness(0, 18, 0, 0)));
         v.Children.Add(Group("Look",
-            Row("Mode", Theme.Current.Dark == null ? "Follows Windows, or pick one" : "This theme has its own look",
-                Ui.Segments(new List<(string, string)> { ("auto", "Auto"), ("light", "Light"), ("dark", "Dark") }, Store.Str("theme.mode") ?? "auto", m => { Store.Set("theme.mode", m); Look.Reload(); })),
+            Row("Mode", Theme.Current.Id switch
+                {
+                    "vitalos" => "Triage is dark on Auto and Dark; Light gives it a light version",
+                    "apple" or "win11" => "Auto follows Windows, or pick one",
+                    _ => "This theme has one look of its own. Pick Triage, Apple Pro, or Windows 11 for Light and Dark.",
+                },
+                Ui.Segments(new List<(string, string)> { ("auto", "Auto"), ("light", "Light"), ("dark", "Dark") }, Store.Str("theme.mode") ?? "auto", m => { Store.Set("theme.mode", m); Look.Reload(); })
+                    .Also(x => { x.IsEnabled = AppTheme.HasModes(Theme.Current.Id); x.Opacity = x.IsEnabled ? 1 : 0.45; })),
             Row("Accent color", "The first one uses the theme's own color", sw),
             Row("Layout density", null, Ui.Segments(new List<(string, string)> { ("compact", "Compact"), ("normal", "Normal"), ("roomy", "Roomy") }, Store.Str("theme.density") ?? "normal", d => { Store.Set("theme.density", d); Look.Reload(); })),
             Row("Text size", $"{Math.Round(Store.Dbl("theme.textScale", 1) * 100)}%", scale)));
