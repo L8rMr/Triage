@@ -124,7 +124,7 @@ public sealed class TidyPage : PageBase
             var on = !skip.Contains(i.Path);
             col.Children.Add(Table.Row(cols, new UIElement?[]
             {
-                Ui.T(on ? "☑" : "☐", 15, color: on ? Look.Accent : Look.Secondary),
+                Ui.Tick(on, size: 15),
                 Ui.H(8, new System.Windows.Controls.Image { Source = Thumbs.Icon(i.Path, 32), Width = 18, Height = 18 }, Ui.T(i.Name, 12),
                     i.Flags.Length > 0 ? Ui.Pill(i.Flags, Look.B(Look.C(Look.Theme.Heat), 38), Look.Heat) : new Border()),
                 Ui.T(i.Kind, 12, color: Look.Secondary),
@@ -574,7 +574,7 @@ public sealed class ForgottenPage : PageBase
             var it = i; var on = picked.Contains(i.Path);
             var row = Table.Row(cols, new UIElement?[]
             {
-                Ui.T(on ? "☑" : "☐", 15, color: on ? Look.Accent : Look.Secondary),
+                Ui.Tick(on, size: 15),
                 Ui.H(8, new System.Windows.Controls.Image { Source = Thumbs.Icon(i.Path, 32), Width = 18, Height = 18 }, Ui.V(0, Ui.T(Path.GetFileName(i.Path), 12), Ui.T(Platform.Tilde(Path.GetDirectoryName(i.Path) ?? ""), 10, color: Look.Tertiary))),
                 Ui.T(SearchPage.Ago(i.Touched), 12, color: Look.Secondary),
                 Ui.T(Fmt.Bytes(i.Size), 12, mono: true),

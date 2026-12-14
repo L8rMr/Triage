@@ -260,9 +260,25 @@ public sealed class Screen
             if (dupl == null) { duplRetryAt = Environment.TickCount64 + 5000; return false; }
         }
         var reg = Region(w, h);
-        if (dupl.Grab(dst, w, h, 0, reg?.src, reg?.dst)) { duplFilled = true; return true; }
+        if (dupl.Grab(dst, w, h, 0, reg?.src, reg?.dst))
+        {
+            // An all-black GPU copy while the screen shows something (laptops with two graphics chips, some drivers): the
+            // phone saw only its own pointer on black. GDI reads what's actually shown; try the GPU again in a minute.
+            if (reg == null && AllBlack(dst) && Gdi(dst, w, h, Bounds, new Rect(0, 0, w, h), false) && !AllBlack(dst)) { DropFast(); duplRetryAt = Environment.TickCount64 + 60000; return true; }
+            duplFilled = true; return true;
+        }
         if (dupl.Broken) { dupl.Dispose(); dupl = null; duplRetryAt = Environment.TickCount64 + 2000; return false; }
         return duplFilled;          // nothing new on screen: the last picture still stands
+    }
+
+    static unsafe bool AllBlack(byte[] b)
+    {
+        fixed (byte* p = b)
+        {
+            var px = (uint*)p; var n = b.Length / 4;
+            for (var i = 0; i < n; i += 997) if ((px[i] & 0x00F0F0F0) != 0) return false;
+        }
+        return true;
     }
 
     void DropFast() { dupl?.Dispose(); dupl = null; duplFilled = false; duplRetryAt = 0; }

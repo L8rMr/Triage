@@ -15,6 +15,28 @@ namespace Triage.App;
 /// Small building blocks so every page is written the same way (and looks like the Mac's).
 public static class Ui
 {
+    /// A drawn tick box, the same size in every font. (The ☑ character falls back to the emoji font on Windows, which
+    /// draws it bigger than ☐ and gets it clipped in its row.) `partial`: some of the items inside are picked.
+    public static FrameworkElement Tick(bool on, bool partial = false, double size = 16)
+    {
+        var b = new Border
+        {
+            Width = size, Height = size, CornerRadius = new CornerRadius(Math.Round(size * 0.24)), SnapsToDevicePixels = true,
+            BorderThickness = new Thickness(on ? 0 : 1.5), BorderBrush = Look.Secondary, Background = on ? Look.Accent : Brushes.Transparent,
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+        if (on && partial)
+            b.Child = new Border { Height = 2, CornerRadius = new CornerRadius(1), Background = Brushes.White, Margin = new Thickness(size * 0.26, 0, size * 0.26, 0), VerticalAlignment = VerticalAlignment.Center };
+        else if (on)
+            b.Child = new Path
+            {
+                Data = Geometry.Parse("M 2,6.5 L 5.2,9.6 L 12,2.6"), Stroke = Brushes.White, StrokeThickness = 1.9, Stretch = Stretch.Uniform,
+                StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round, StrokeLineJoin = PenLineJoin.Round,
+                Margin = new Thickness(size * 0.22, size * 0.26, size * 0.22, size * 0.24),
+            };
+        return b;
+    }
+
     public static TextBlock T(string text, double size = 13, FontWeight? weight = null, Brush? color = null, bool mono = false, bool wrap = false)
     {
         var t = new TextBlock

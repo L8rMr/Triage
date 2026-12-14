@@ -212,12 +212,14 @@ public sealed class CleanPage : PageBase
         return Ui.Card(row, 16).Also(c => c.Margin = new Thickness(0, 0, 0, 18));
     }
 
+    // The tick box swallows its own mouse-down: the row opens and closes its item list on mouse-down, and without this a
+    // click on the box also opened the row (and rebuilt it mid-click, so the tick sometimes didn't stick).
     UIElement Row(CleanTarget t, Col[] cols)
     {
         var on = Picked.Contains(t.Id);
         var partial = partPicks.ContainsKey(t.Id);
         UIElement box = t.Id == "trash" ? Ui.Icon(t.Symbol, 16, Look.Net) :
-            Ui.T(!on ? "☐" : partial ? "▣" : "☑", 18, color: on ? Look.Accent : Look.Secondary).Also(x => { x.Cursor = System.Windows.Input.Cursors.Hand; x.MouseLeftButtonUp += (_, e) => { e.Handled = true; Toggle(t); }; x.ToolTip = on ? "Untick to keep" : "Tick to clear"; });
+            new Border { Child = Ui.Tick(on, partial, 18) }.Also(x => { x.Cursor = System.Windows.Input.Cursors.Hand; x.Padding = new Thickness(6); x.Background = Brushes.Transparent; x.MouseLeftButtonDown += (_, e) => e.Handled = true; x.MouseLeftButtonUp += (_, e) => { e.Handled = true; Toggle(t); }; x.ToolTip = on ? "Untick to keep" : "Tick to clear"; });
         var title = Ui.H(6, Ui.T(t.Title, 13, FontWeights.SemiBold));
         if (t.Parts.Count > 0) title.Children.Add(Ui.T(expanded.Contains(t.Id) ? "▾" : "▸", 11, color: Look.Secondary));
         var sub = partPicks.TryGetValue(t.Id, out var pp) ? $"{pp.Count} of {t.Parts.Count} picked · {Fmt.Bytes(Bytes(t))}" : t.Detail;
@@ -258,7 +260,7 @@ public sealed class CleanPage : PageBase
             var part = p;
             var pk = PartPicked(t, p);
             var r = Ui.Row(Ui.H(10,
-                selectable ? (UIElement)Ui.T(pk ? "☑" : "☐", 14, color: pk ? Look.Accent : Look.Secondary) : new Border(),
+                selectable ? Ui.Tick(pk, size: 14) : new Border(),
                 new System.Windows.Controls.Image { Source = Thumbs.Icon(p.Path, 32), Width = 16, Height = 16 },
                 Ui.T(p.Name, 12).Also(x => x.ToolTip = p.Path)),
                 Ui.H(8, Ui.T(Fmt.Bytes(p.Size), 11, color: Look.Secondary, mono: true), Ui.IconBtn("arrow.up.forward.square", () => Platform.Reveal(part.Path), "Show in Explorer", 11)));
