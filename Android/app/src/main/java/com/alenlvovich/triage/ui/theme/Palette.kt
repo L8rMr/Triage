@@ -82,6 +82,19 @@ data class Palette(
                 font = VT323, fontScale = 1.3f, backdrop = Backdrop.Scanlines),
         )
 
+        // Light and Dark in Settings › Theme: Triage gets a light version on Light (Auto keeps its dark, which is its
+        // look); Windows 11 gets Fluent's dark on Dark, or on Auto with the phone dark. Same as the Windows app.
+        val triageLight = all[0].copy(
+            scheme = Scheme.Light, bg = hex(0xF4F6F8), card = Color.White, stroke = hex(0xD9DEE5), accent = hex(0x0E9F6E), good = hex(0x0E9F6E),
+            warn = hex(0xE5484D), heat = hex(0xB98200), text = lightText, secondary = lightSecondary, glow = false,
+        )
+        val win11Dark = all[5].copy(
+            scheme = Scheme.Dark, bg = hex(0x202020), card = hex(0x2B2B2B), stroke = hex(0x3A3A3A), accent = hex(0x4CC2FF), good = hex(0x6CCB5F),
+            warn = hex(0xFF99A4), heat = hex(0xFCE100), text = darkText, secondary = darkSecondary,
+        )
+        /** Themes that come in light and dark; the rest have one look of their own. */
+        fun hasModes(id: String) = id == "vitalos" || id == "apple" || id == "win11"
+
         val appleDark = all[1].copy(
             bg = Color.Black, card = hex(0x1C1C1E), stroke = hex(0x38383A), accent = hex(0x0A84FF), good = hex(0x30D158),
             warn = hex(0xFF453A), heat = hex(0xFF9F0A), text = darkText, secondary = hex(0x98989F),
@@ -96,11 +109,20 @@ class ThemeModel(private val prefs: Prefs) {
 
     fun setMacTheme(id: String) { _mac.value = id; prefs.put("theme.mac", id) }
     fun choose(id: String) { _choice.value = id; prefs.put("theme.choice", id) }
+    /** "auto" (follow the phone), "light", or "dark". */
+    private val _mode = MutableStateFlow(prefs.string("theme.mode") ?: "auto"); val mode: StateFlow<String> = _mode
+    fun setMode(m: String) { _mode.value = m; prefs.put("theme.mode", m) }
 
     val followsMac get() = _choice.value == "mac"
     fun activeID(choice: String = _choice.value, mac: String = _mac.value) = if (choice == "mac") mac else choice
-    fun palette(id: String, systemDark: Boolean): Palette {
+    fun palette(id: String, systemDark: Boolean, mode: String = _mode.value): Palette {
         val p = Palette.all.firstOrNull { it.id == id } ?: Palette.all[0]
-        return if (p.id == "apple" && systemDark) Palette.appleDark else p
+        val dark = when (mode) { "dark" -> true; "light" -> false; else -> systemDark }
+        return when (p.id) {
+            "apple" -> if (dark) Palette.appleDark else p
+            "vitalos" -> if (mode == "light") Palette.triageLight else p
+            "win11" -> if (dark) Palette.win11Dark else p
+            else -> p
+        }
     }
 }

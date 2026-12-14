@@ -39,6 +39,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
@@ -196,6 +199,7 @@ fun LicenseSection() {
 
 // MARK: Theme
 
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 private fun ThemeSection(link: MacLink, flash: (String) -> Unit) {
     val p = Triage.palette
@@ -236,6 +240,22 @@ private fun ThemeSection(link: MacLink, flash: (String) -> Unit) {
                     }
                 }
                 repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+            }
+        }
+        // Light and Dark: Triage, Apple Pro, and Windows 11 come in both; the rest have one look of their own
+        val activeID = Core.theme.activeID(choice, macID)
+        val lightDark by Core.theme.mode.collectAsState()
+        val modes = Palette.hasModes(activeID)
+        Text("Mode", style = MaterialTheme.typography.bodyLarge, color = p.text, modifier = Modifier.padding(top = 8.dp))
+        Text(when (activeID) {
+            "vitalos" -> "Triage is dark on Auto and Dark. Light gives it a light version."
+            "apple", "win11" -> "Auto follows the phone, or pick one."
+            else -> "This theme has one look of its own. Pick Triage, Apple Pro, or Windows 11 for Light and Dark."
+        }, style = MaterialTheme.typography.bodySmall, color = p.secondary)
+        val opts = listOf("auto" to "Auto", "light" to "Light", "dark" to "Dark")
+        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(top = 6.dp)) {
+            opts.forEachIndexed { i, (k, t) ->
+                SegmentedButton(lightDark == k, { Core.theme.setMode(k) }, SegmentedButtonDefaults.itemShape(i, opts.size), enabled = modes) { Text(t, maxLines = 1) }
             }
         }
         if (!follows && choice != macID && mode == "full" && phase == Phase.Ready) {

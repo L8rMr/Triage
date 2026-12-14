@@ -28,7 +28,8 @@ object Triage {
 fun TriageTheme(content: @Composable () -> Unit) {
     val choice by Core.theme.choice.collectAsState()
     val mac by Core.theme.macThemeID.collectAsState()
-    val p = Core.theme.palette(Core.theme.activeID(choice, mac), isSystemInDarkTheme())
+    val mode by Core.theme.mode.collectAsState()
+    val p = Core.theme.palette(Core.theme.activeID(choice, mac), isSystemInDarkTheme(), mode)
     TriageTheme(p, content)
 }
 
