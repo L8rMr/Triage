@@ -163,3 +163,8 @@ dependencies {
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.9.0")
 }
+
+// A Play build drops the install-packages permission (Play updates it); see src/play/AndroidManifest.xml
+if (System.getenv("TRIAGE_PLAY_BUILD") == "1") {
+    android.sourceSets.getByName("release").manifest.srcFile("src/play/AndroidManifest.xml")
+}

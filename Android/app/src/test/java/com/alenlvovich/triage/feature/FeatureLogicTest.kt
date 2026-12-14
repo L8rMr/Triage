@@ -8,6 +8,7 @@ import com.alenlvovich.triage.feature.alerts.AlertHistory
 import com.alenlvovich.triage.feature.alerts.AlertKind
 import com.alenlvovich.triage.feature.alerts.ReceivedAlert
 import com.alenlvovich.triage.feature.settings.Updates
+import com.alenlvovich.triage.feature.settings.UpdateInstaller
 import com.alenlvovich.triage.feature.widgets.CheckPlan
 import com.alenlvovich.triage.feature.widgets.Glyph
 import com.alenlvovich.triage.feature.widgets.Metric
@@ -302,5 +303,14 @@ class UpdatesTest {
         assertTrue(Updates.isNewer(l, 10, null, before))                // a local build
         assertTrue(Updates.isNewer(l.copy(code = 11), 10, "0123456", after))
         assertFalse(Updates.isNewer(l.copy(code = 10), 10, "fedcba9", before))
+    }
+
+    @Test fun updateDownloadsOnlyFromGitHub() {
+        assertTrue(UpdateInstaller.trustedUrl("https://github.com/L8rMr/Triage/releases/download/android-beta/Triage-beta.apk"))
+        assertTrue(UpdateInstaller.trustedUrl("https://release-assets.githubusercontent.com/github-production-release-asset/1/abc"))
+        assertFalse(UpdateInstaller.trustedUrl("http://github.com/L8rMr/Triage/releases/download/android-beta/Triage-beta.apk"))
+        assertFalse(UpdateInstaller.trustedUrl("https://github.com/someone/else/releases/download/x/Triage.apk"))
+        assertFalse(UpdateInstaller.trustedUrl("https://github.com.evil.example/L8rMr/Triage.apk"))
+        assertFalse(UpdateInstaller.trustedUrl("not a url"))
     }
 }
