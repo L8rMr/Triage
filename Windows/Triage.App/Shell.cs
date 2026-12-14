@@ -482,7 +482,11 @@ public static class TitleBar
         drag.MouseLeftButtonDown += (_, e) =>
         {
             if (e.ClickCount == 2) { w.WindowState = w.WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized; return; }
-            try { w.DragMove(); } catch { }
+            // Hand the drag to Windows as if it started on a real title bar: dragging a full-screen window pulls it back to
+            // its normal size under the pointer, and Snap (edges, corners, shake) works. DragMove does neither when maximized.
+            var hwnd = new System.Windows.Interop.WindowInteropHelper(w).Handle;
+            if (hwnd != IntPtr.Zero) { ReleaseCapture(); SendMessage(hwnd, 0x00A1, (IntPtr)2, IntPtr.Zero); }     // WM_NCLBUTTONDOWN, HTCAPTION
+            else try { w.DragMove(); } catch { }
         };
         grid.Children.Add(drag);
         if (chrome is not (Chrome.Triage or Chrome.Apple or Chrome.Win11))

@@ -96,7 +96,7 @@ public sealed class Pane
                     list.Add(new Item
                     {
                         Path = e.FullName, Name = e.Name, Dir = isDir, Hidden = isHidden, Modified = e.LastWriteTime,
-                        Size = isDir ? 0 : ((FileInfo)e).Length, Kind = isDir ? "Folder" : KindOf(e.Name),
+                        Size = isDir ? 0 : ((FileInfo)e).Length, Kind = isDir ? "Folder" : KindOf(e.FullName),
                     });
                 }
             }
@@ -143,11 +143,31 @@ public sealed class Pane
         }
     }
 
+    /// What a .url shortcut opens: a Steam (or Epic, GOG, Battle.net) game, or a web page. Read from its URL= line.
+    static string UrlKind(string path)
+    {
+        try
+        {
+            var fi = new FileInfo(path);
+            if (!fi.Exists || fi.Length > 8192) return "Web shortcut";
+            var url = File.ReadLines(path).FirstOrDefault(l => l.StartsWith("URL=", StringComparison.OrdinalIgnoreCase))?[4..].Trim() ?? "";
+            if (url.StartsWith("steam://", StringComparison.OrdinalIgnoreCase)) return "Steam game";
+            if (url.StartsWith("com.epicgames.launcher://", StringComparison.OrdinalIgnoreCase)) return "Epic Games game";
+            if (url.StartsWith("goggalaxy://", StringComparison.OrdinalIgnoreCase)) return "GOG game";
+            if (url.StartsWith("battlenet://", StringComparison.OrdinalIgnoreCase)) return "Battle.net game";
+            if (url.StartsWith("http", StringComparison.OrdinalIgnoreCase)) return "Web shortcut";
+            return "Shortcut";
+        }
+        catch { return "Shortcut"; }
+    }
+
     public List<string> Selected => Items.Where(i => Selection.Contains(i.Path)).Select(i => i.Path).ToList();
 
     public static string KindOf(string name)
     {
         var e = System.IO.Path.GetExtension(name).TrimStart('.').ToLowerInvariant();
+        if (e == "lnk") return "Shortcut";
+        if (e == "url") return UrlKind(name);
         return RemoteApi.TypeOf(name) switch
         {
             "image" => "Image", "video" => "Video", "audio" => "Audio", "pdf" => "PDF document", "archive" => "Archive", "code" => "Code",

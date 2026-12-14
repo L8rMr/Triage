@@ -19,6 +19,11 @@ public sealed class WiFi
     public int Rssi { get; private set; }
     public double TxRate { get; private set; }
     public bool LocationAllowed { get; private set; } = true;
+    /// False when this PC has no Wi-Fi to use: no wireless adapter (a desktop on a cable) or Windows' Wi-Fi service is off.
+    public bool HasAdapter { get; private set; } = true;
+    /// The wired connection, shown when there's no Wi-Fi: adapter name, speed in Mbps, address.
+    public (string Name, long Mbps, string? Ip)? Wired { get; private set; }
+    public bool Scanned { get; private set; }
     public List<WifiNet> Networks { get; private set; } = new();
     string iface = "Wi-Fi";
 
@@ -32,11 +37,18 @@ public sealed class WiFi
     {
         if (!Platform.Win) return;
         var info = Platform.Run("netsh", "wlan show interfaces", 6000);
-        if (info.Contains("location", StringComparison.OrdinalIgnoreCase) && info.Contains("permission", StringComparison.OrdinalIgnoreCase))
+        Message = null; LocationAllowed = true; Scanned = true;
+        Wired = WiredNow();
+        // no adapter, or the WLAN AutoConfig service isn't running: nothing to scan (netsh says so, in English or not, with no "Name" line)
+        if (info.Contains("no wireless interface", StringComparison.OrdinalIgnoreCase) || info.Contains("wlansvc", StringComparison.OrdinalIgnoreCase) || !Regex.IsMatch(info, @"(?m)^\s*(Name|GUID)\s*:"))
         {
-            LocationAllowed = false;
-            Message = "Windows hides Wi-Fi names until Triage may use location: Settings › Privacy & security › Location › Let desktop apps access your location.";
+            HasAdapter = false; PowerOn = false; Ssid = null; Networks = new();
+            Message = info.Contains("wlansvc", StringComparison.OrdinalIgnoreCase)
+                ? "Windows' Wi-Fi service (WLAN AutoConfig) isn't running, so there's nothing to scan."
+                : Wired != null ? "This PC has no Wi-Fi adapter. It's online by cable." : "This PC has no Wi-Fi adapter.";
+            return;
         }
+        HasAdapter = true;
         iface = Val(info, "Name") ?? iface;
         var state = Val(info, "State") ?? "";
         var radio = Val(info, "Radio status") ?? info;
@@ -48,6 +60,12 @@ public sealed class WiFi
         var known = Platform.Run("netsh", "wlan show profiles", 6000);
         var knownNames = Regex.Matches(known, @"(?m):\s(.+)$").Select(m => m.Groups[1].Value.Trim()).ToHashSet();
         var list = Platform.Run("netsh", "wlan show networks mode=bssid", 8000);
+        // Windows 11 24H2 and later: network names need location access, and netsh says so instead of listing them
+        if ((info + list).Contains("location", StringComparison.OrdinalIgnoreCase) && (info + list).Contains("permission", StringComparison.OrdinalIgnoreCase))
+        {
+            LocationAllowed = false;
+            Message = "Windows hides Wi-Fi names from apps until location is on: Settings › Privacy & security › Location › Let desktop apps access your location.";
+        }
         var nets = new List<WifiNet>();
         foreach (var block in Regex.Split(list, @"(?m)^SSID \d+ : ").Skip(1))
         {
@@ -59,6 +77,22 @@ public sealed class WiFi
             nets.Add(new WifiNet { Ssid = ssid, Rssi = sig / 2 - 100, Channel = ch, Bars = sig > 75 ? 3 : sig > 45 ? 2 : 1, Secure = !auth.Equals("Open", StringComparison.OrdinalIgnoreCase), Known = knownNames.Contains(ssid) });
         }
         Networks = nets.OrderByDescending(n => n.Ssid == Ssid).ThenByDescending(n => n.Rssi).ToList();
+    }
+
+    static (string, long, string?)? WiredNow()
+    {
+        try
+        {
+            var n = System.Net.NetworkInformation.NetworkInterface.GetAllNetworkInterfaces().FirstOrDefault(x =>
+                x.OperationalStatus == System.Net.NetworkInformation.OperationalStatus.Up &&
+                x.NetworkInterfaceType is System.Net.NetworkInformation.NetworkInterfaceType.Ethernet or System.Net.NetworkInformation.NetworkInterfaceType.GigabitEthernet &&
+                !x.Description.Contains("Virtual", StringComparison.OrdinalIgnoreCase) && !x.Description.Contains("Hyper-V", StringComparison.OrdinalIgnoreCase) &&
+                x.GetIPProperties().GatewayAddresses.Count > 0);
+            if (n == null) return null;
+            var ip = n.GetIPProperties().UnicastAddresses.FirstOrDefault(a => a.Address.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork)?.Address.ToString();
+            return (n.Name, n.Speed / 1_000_000, ip);
+        }
+        catch { return null; }
     }
 
     static string? Bonjour_Lan() => Remote.Bonjour.LanAddresses().FirstOrDefault()?.ToString();
