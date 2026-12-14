@@ -48,10 +48,10 @@ public sealed class HomePage : PageBase
         if (!welcome && !ai && !phone) return null;
         var cards = new List<UIElement>();
         if (welcome) cards.Add(Nudge("heart.fill", "Triage works now. Turn on extras when you need them.",
-            "Your iPhone, AI alerts, and opening at sign-in are in Settings whenever you want them. Nothing to set up before you start.",
+            $"Your {Phone.Word}, AI alerts, and opening at sign-in are in Settings whenever you want them. Nothing to set up before you start.",
             "See Settings", () => Shell.Go("settings"), () => { Store.Set("home.welcomeDone", true); Render(); }));
         if (ai) cards.Add(Nudge("iphone", "Get a tap on your phone when Claude Code needs you",
-            "Permission prompts and questions buzz your iPhone once you've stepped away from this PC.",
+            $"Permission prompts and questions buzz your {Phone.Word} once you've stepped away from this PC.",
             "Set it up", () => AiSetup.Show(Shell), () => { Store.Set("home.aiCardDone", true); Render(); }));
         var grid = cards.Count == 0 ? null : Ui.Grid(300, 14, cards.ToArray()).Also(g => { g.Margin = new Thickness(0, 14, 0, 0); g.MaxWidth = 900; g.HorizontalAlignment = HorizontalAlignment.Left; });
         if (!phone) return grid;

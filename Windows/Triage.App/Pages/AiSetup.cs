@@ -47,23 +47,23 @@ public static class AiSetup
             var v = Ui.V(14,
                 Ui.H(12, Ui.Icon("iphone", 24, Look.Accent), Ui.V(2,
                     Ui.T("Get a tap on your phone when Claude Code needs you", 18, FontWeights.Bold, wrap: true).Also(t => t.MaxWidth = 500),
-                    Ui.T("Permission prompts and questions buzz your iPhone, so you can step away while it works. Four steps, about a minute.", 12, color: Look.Secondary, wrap: true).Also(t => t.MaxWidth = 500))),
-                Step(1, "Turn on iPhone access", r.Mode != RemoteMode.Off, "Lets your paired iPhone connect to this PC. View only is enough for alerts.",
+                    Ui.T($"Permission prompts and questions buzz your {Phone.Word}, so you can step away while it works. Four steps, about a minute.", 12, color: Look.Secondary, wrap: true).Also(t => t.MaxWidth = 500))),
+                Step(1, $"Turn on {Phone.Word} access", r.Mode != RemoteMode.Off, $"Lets your paired {Phone.Word} connect to this PC. View only is enough for alerts.",
                     Ui.Btn("Turn on", () => { r.Mode = RemoteMode.View; Fill(); }, small: true)),
-                Ui.H(8, Ui.Icon(cloud ? "checkmark.circle" : "network", 13, cloud ? Look.Good : Look.Secondary),
+                Phone.HasIPhone && CloudKitWeb.Shared.Configured ? Ui.H(8, Ui.Icon(cloud ? "checkmark.circle" : "network", 13, cloud ? Look.Good : Look.Secondary),
                     Ui.T("To get alerts with the phone app closed, sign this PC in to iCloud (Settings › iPhone) with the same Apple Account as your iPhone.", 11, color: Look.Secondary, wrap: true).Also(t => t.MaxWidth = 470))
-                    .Also(x => x.Margin = new Thickness(40, -6, 0, 0)),
-                Step(2, "Pair your iPhone", r.Devices.Count > 0,
-                    r.Devices.Count == 0 ? "Open Triage on your iPhone and pick this PC. Type the 6-digit code this PC shows." : $"Paired with {string.Join(", ", r.Devices.Select(d => d.Name))}.", null),
+                    .Also(x => x.Margin = new Thickness(40, -6, 0, 0)) : null,
+                Step(2, $"Pair your {Phone.Word}", r.Devices.Count > 0,
+                    r.Devices.Count == 0 ? $"Open Triage on your {Phone.Word} and pick this PC. Type the 6-digit code this PC shows." : $"Paired with {string.Join(", ", r.Devices.Select(d => d.Name))}.", null),
                 Step(3, "Connect Claude Code", connected,
                     claude == null ? "Claude Code isn't on this PC yet. Install it, then come back here." : said ?? "Adds Triage to Claude Code's instructions and turns on its notification hook.",
                     claude == null ? null : Ui.Btn("Connect", () =>
                     {
                         if (!System.IO.File.Exists(SettingsPage.CmdFile)) SettingsPage.InstallCommand();
-                        said = AiConnect.Connect(claude) ? "Connected." : "Couldn't write to Claude Code's settings. Settings › iPhone has a line to copy instead.";
+                        said = AiConnect.Connect(claude) ? "Connected." : $"Couldn't write to Claude Code's settings. Settings › {Phone.Section} has a line to copy instead.";
                         Fill();
                     }, small: true)),
-                Step(4, "Send a test", tested, AiAlerts.Shared.Last ?? "Your iPhone should buzz within a few seconds.",
+                Step(4, "Send a test", tested, AiAlerts.Shared.Last ?? $"Your {Phone.Word} should buzz within a few seconds.",
                     Ui.Btn(tested ? "Send another" : "Send a test", async () => { await AiAlerts.Shared.SendTest(); Fill(); }, small: true)),
                 RuleBox(Fill),
                 Ui.Row(Ui.Btn("All AI alert settings", () => { w.Close(); shell.Go("settings:iphone"); }, small: true),

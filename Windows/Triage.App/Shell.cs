@@ -23,7 +23,7 @@ public static class Tools
     {
         new("clean", "Free Up Space", "externaldrive.badge.minus", "Ten cleanup suggestions, safe ones in one click, all undoable.", "Make room"),
         new("tidy", "Tidy Downloads", "tray.and.arrow.down", "Sort loose downloads into folders by kind, with column filters.", "Make room"),
-        new("clipboard", "Clipboard", "doc.on.clipboard", "Clipboard history, pinned clips, and anything you copy on your iPhone.", "Everyday"),
+        new("clipboard", "Clipboard", "doc.on.clipboard", $"Clipboard history, pinned clips, and anything you copy on your {Phone.Word}.", "Everyday"),
         new("pdf", "PDF Editor", "doc.richtext", "Edit text in place, add text and images, sign, redact, highlight, and reorder pages.", "Everyday"),
         new("converter", "Converter", "arrow.triangle.2.circlepath", "Images, audio, and video, converted in bulk.", "Everyday"),
         new("rename", "Batch Rename", "character.cursor.ibeam", "Rename hundreds of files with patterns, numbering, and find & replace.", "Everyday"),
