@@ -75,6 +75,7 @@ indirect enum Route {
     case secure(String, String)        // the same, wrapped in TLS (the router door: carriers can't meddle with it)
     case direct(CloudMac)              // the Mac's internet address, when its router forwards the port
     case p2p(CloudMac)                 // straight across the internet, both sides opening their routers (iCloud relays the knock)
+    case introduce(CloudMac)           // the same, with Triage's introducer relaying the knock (no iCloud needed)
 
     var label: String {
         switch self {
@@ -82,6 +83,7 @@ indirect enum Route {
         case .address(_, let l), .secure(_, let l): return l
         case .direct: return "Internet (QUIC)"
         case .p2p: return "Internet (iCloud knock)"
+        case .introduce: return "Internet (introduced)"
         case .aroundVPN(let r): return r.label + " · around the VPN"
         }
     }
@@ -263,7 +265,16 @@ final class MacLink: ObservableObject {
         // can't meddle (on cellular they let the TCP door's connection in, then stall the WebSocket). Then the
         // TCP door, IPv6 straight in, QUIC again (a just-woken computer answers the second knock), and (iCloud only) a knock.
         let quic = mac.publicHost != nil && mac.publicPort != nil
+        // The home's address changed, and a computer in iCloud behind the same router says what it is now: the same
+        // doors there. Freshest word on it, so first.
+        if let h = mac.homeNow {
+            if quic { var m = mac; m.publicHost = h; p.append(.direct(m)) }
+            if let t = mac.tcpPort { p.append(mac.tls ? .secure("\(h):\(t)", "Internet (home's new address)") : .address("\(h):\(t)", "Internet (home's new address)")) }
+        }
         if quic { p.append(.direct(mac)) }
+        // Triage's introducer: the computer opens its router toward us (needs no iCloud, no port forwarding, no fixed
+        // address). Early, so it's tried well inside the time limit; a forwarded door above still wins when it works.
+        if mac.rv != nil { p.append(.introduce(mac)) }
         if let h = mac.publicHost, let t = mac.tcpPort { p.append(mac.tls ? .secure("\(h):\(t)", "Internet (secure door)") : .address("\(h):\(t)", "Internet (router door)")) }
         // Behind a work VPN only ordinary HTTPS tends to get out. If you forwarded outside port 443 to this computer
         // yourself (routers often won't let an app ask for it), that's the way in. Pairing proves it's the right one.
@@ -279,7 +290,7 @@ final class MacLink: ObservableObject {
                 switch r {
                 case .lan: home.append(r)
                 case .address(_, let l): if l == "Wi-Fi" { home.append(r) } else { away.append(r) }
-                case .p2p: break
+                case .p2p, .introduce: break
                 default: away.append(r)
                 }
             }
@@ -381,6 +392,7 @@ final class MacLink: ObservableObject {
         case .address(let h, let l), .secure(let h, let l): say(l == "Wi-Fi" ? "Trying the computer's address \(h)" : "Trying \(l.lowercased()) at \(h)")
         case .direct(let m): say("Trying a fast internet link (QUIC) to \(m.publicHost ?? "")")
         case .p2p: say("Asking the computer through iCloud to open a door")
+        case .introduce: say("Asking Triage's introducer to knock on the computer's door")
         case .aroundVPN: break
         }
         switch r {
@@ -401,17 +413,21 @@ final class MacLink: ObservableObject {
             target = FoundMac(id: mac.name, endpoint: .hostPort(host: Resolve.routable(h), port: port), quic: true, localPort: nil)
             open()
         case .aroundVPN: next()                 // never nested
-        case .p2p(let mac):
+        case .p2p(let mac), .introduce(let mac):
             let g = gen
+            let introduced: Bool = { if case .introduce = r { return true } else { return false } }()
             DispatchQueue.main.async { if self.phase != .ready { self.phase = .connecting(mac.name) } else { self.reconnecting = true } }
             Task {
                 do {
                     guard let me = await Stun.query() else { throw LinkError("Couldn't learn this network's internet address (STUN blocked)") }
-                    self.note("Asked \(mac.name) through iCloud to open its door")
-                    let there = try await CloudDirectory.shared.knock(mac, from: (me.host, me.port))
+                    self.note("Asked \(mac.name) \(introduced ? "through Triage's introducer" : "through iCloud") to open its door")
+                    let there = introduced ? try await IntroducerClient.knock(mac, from: (me.host, me.port))
+                                           : try await CloudDirectory.shared.knock(mac, from: (me.host, me.port))
                     self.q.async {
                         guard self.gen == g, self.wantConnected else { return }
-                        self.target = FoundMac(id: mac.name, endpoint: .hostPort(host: NWEndpoint.Host(there.host),
+                        // the computer's address in the form this network can dial: on IPv6-only carriers (T-Mobile and
+                        // others) its IPv4 goes through the carrier's NAT64, matching the IPv6 spot STUN left us on
+                        self.target = FoundMac(id: mac.name, endpoint: .hostPort(host: Resolve.routable(there.host),
                                                                                 port: NWEndpoint.Port(rawValue: UInt16(there.port))!),
                                                quic: true, localPort: nil, local: me.local)
                         self.open()

@@ -124,7 +124,7 @@ public sealed class Treemap : FrameworkElement
     readonly List<(string label, double size, object tag)> items;
     readonly Action<object> click;
     readonly List<(Rect r, object tag, string label, double size)> laid = new();
-    static readonly uint[] Palette = { 0x3DDC97, 0x7DB4FF, 0xC49BFF, 0xF5A04A, 0xFF7A6B, 0x2FA8FF, 0xE5C07B, 0x56B6C2, 0xD19A66, 0x98C379 };
+    static readonly uint[] Palette = { 0x00B49B, 0x5A82B3, 0xB5B1D8, 0xF3A257, 0xF15A30, 0xFFDD00, 0x62C6BF, 0xB6BFC1, 0xC27544, 0x96D1AA };
     int hover = -1;
 
     public Treemap(List<(string, double, object)> items, Action<object> click)
