@@ -31,6 +31,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DriveFileMove
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.automirrored.filled.Sort
+import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
@@ -313,6 +314,10 @@ fun FolderScreen(nav: NavHostController, path: String, global: Boolean = false, 
     ThemeBackdrop {
         Column(Modifier.fillMaxSize()) {
             TitleBar(title) {
+                // Up one folder: the back button goes to the last screen you saw, which after a search or a jump isn't the folder above
+                val up = Paths.parent(path)
+                if (!global && !selecting && up.isNotEmpty() && up != path)
+                    IconButton(onClick = { nav.navigate(folderRoute(up)) }) { Icon(Icons.Filled.ArrowUpward, "Up one folder", tint = p.accent) }
                 if (selecting) TextButton(onClick = { selecting = false; selection = emptySet() }) { Text("Done", color = p.accent, fontWeight = FontWeight.SemiBold) }
                 else Box {
                     IconButton(onClick = { topMenu = true }) { Icon(Icons.Filled.MoreVert, "More", tint = p.accent) }

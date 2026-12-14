@@ -369,7 +369,9 @@ public static class Thumbs
     {
         if (string.IsNullOrEmpty(path)) return null;
         var ext = Path.GetExtension(path).ToLowerInvariant();
-        var key = ext is ".exe" or ".lnk" or ".ico" or "" ? path.ToLowerInvariant() + size : ext + size;
+        // per file for things that carry their own icon: a Steam game's .url points at that game's icon, so caching .url
+        // by extension gave every game shortcut the first one's picture
+        var key = ext is ".exe" or ".lnk" or ".url" or ".ico" or "" ? path.ToLowerInvariant() + size : ext + size;
         if (icons.TryGetValue(key, out var hit)) return hit;
         var img = Get(path, size, iconOnly: true);
         if (img != null) icons[key] = img;

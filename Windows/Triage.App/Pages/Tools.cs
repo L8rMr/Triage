@@ -826,13 +826,25 @@ public sealed class WifiPage : PageBase
     {
         var w = WiFi.Shared;
         var col = new StackPanel();
-        col.Children.Add(Ui.Row(ToolPages.Title("wifi"), Ui.H(8, Ui.Toggle("Wi-Fi", w.PowerOn, on => Work(() => { w.SetPower(on); w.Refresh(true); }, Render)), Ui.Btn(scanning ? "Scanning…" : "Scan", Scan, small: true))));
+        col.Children.Add(Ui.Row(ToolPages.Title("wifi"), Ui.H(8, w.HasAdapter ? Ui.Toggle("Wi-Fi", w.PowerOn, on => Work(() => { w.SetPower(on); w.Refresh(true); }, Render)) : null, Ui.Btn(scanning ? "Scanning…" : "Scan", Scan, small: true))));
         if (w.Message != null) col.Children.Add(Ui.T(w.Message, 12, color: Look.Heat, wrap: true).Also(t => t.Margin = new Thickness(0, 10, 0, 0)));
+        if (!w.LocationAllowed) col.Children.Add(Ui.Btn("Open Location settings", () => Platform.Open("ms-settings:privacy-location"), small: true).Also(b => b.Margin = new Thickness(0, 8, 0, 0)));
+        if (!w.HasAdapter)
+        {
+            if (w.Wired is { } c)
+                col.Children.Add(Ui.Card(Ui.V(8, Ui.Caps("Connected by cable"),
+                    Ui.H(12, Ui.Icon("network", 26, Look.Accent), Ui.V(2, Ui.T(c.Name, 22, FontWeights.Bold),
+                        Ui.T($"{(c.Mbps >= 1000 ? $"{c.Mbps / 1000.0:0.#} Gbps" : $"{c.Mbps} Mbps")} link{(c.Ip != null ? " · " + c.Ip : "")}", 12, color: Look.Secondary)))), 18).Also(x => x.Margin = new Thickness(0, 16, 0, 0)));
+            col.Children.Add(Ui.Btn("Network settings", () => Platform.Open("ms-settings:network-status"), small: true).Also(b => b.Margin = new Thickness(0, 12, 0, 0)));
+            return Ui.Scroll(col);
+        }
         if (w.Ssid != null)
             col.Children.Add(Ui.Card(Ui.V(8, Ui.Caps("Connected"),
                 Ui.H(12, Ui.Icon("wifi", 26, Look.Accent), Ui.V(2, Ui.T(w.Ssid, 22, FontWeights.Bold), Ui.T($"Signal {w.Rssi}%{(w.TxRate > 0 ? $" · {w.TxRate:0} Mbps" : "")}{(w.Ip != null ? " · " + w.Ip : "")}", 12, color: Look.Secondary))),
                 Ui.Bar(w.Rssi / 100.0, w.Rssi > 60 ? Look.Good : w.Rssi > 35 ? Look.Net : Look.Warn, 6)), 18).Also(c => c.Margin = new Thickness(0, 16, 0, 0)));
         col.Children.Add(Ui.Caps($"Networks nearby · {w.Networks.Count}").Also(t => t.Margin = new Thickness(0, 20, 0, 8)));
+        if (w.Networks.Count == 0 && w.Scanned && !scanning && w.LocationAllowed)
+            col.Children.Add(Ui.T(w.PowerOn ? "None found. Scan again in a moment: Windows refreshes its list every few seconds." : "Wi-Fi is off. Turn it on to see networks nearby.", 12, color: Look.Secondary, wrap: true));
         foreach (var n in w.Networks.OrderByDescending(n => n.Ssid == w.Ssid).ThenByDescending(n => n.Rssi))
         {
             var net = n;

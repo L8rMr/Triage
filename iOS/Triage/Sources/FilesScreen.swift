@@ -296,7 +296,29 @@ struct FolderScreen: View {
         Button { inspected = e } label: { Label("Get Info", systemImage: "info.circle") }
     }
 
+    /// The folder one level up, on a Mac ("/Users/alen" → "/Users") or a PC ("C:\\Users\\alen" → "C:\\Users"); nil at the top.
+    static func parent(of path: String) -> String? {
+        let win = path.contains("\\") || path.dropFirst().hasPrefix(":")
+        let sep: Character = win ? "\\" : "/"
+        var p = path; while p.count > 1 && p.last == sep && !(win && p.count == 3) { p.removeLast() }
+        guard let i = p.lastIndex(of: sep) else { return nil }
+        if win {
+            let up = String(p[..<i])
+            if up.count == 2, up.hasSuffix(":") { return p.count > 3 ? up + "\\" : nil }   // "C:\\Users" → "C:\\"; "C:\\" is the top
+            return up.isEmpty ? nil : up
+        }
+        if p == "/" { return nil }
+        return i == p.startIndex ? "/" : String(p[..<i])
+    }
+
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
+        // Up one folder: Back goes to the last screen you saw, which after a search or a jump isn't the folder above
+        if !global, !selecting, let up = Self.parent(of: path) {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button { showFolder = FileEntry(name: up.split(whereSeparator: { $0 == "/" || $0 == "\\" }).last.map(String.init) ?? up, path: up, dir: true) } label: { Image(systemName: "arrow.up") }
+                    .accessibilityLabel("Up one folder")
+            }
+        }
         ToolbarItem(placement: .topBarTrailing) {
             if selecting {
                 Button("Done") { selecting = false; selection = [] }.fontWeight(.semibold)
