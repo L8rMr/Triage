@@ -211,6 +211,10 @@ r = await adminGet("?format=csv");
 assert.match(r.headers.get("content-type"), /text\/csv/); const csv = await r.text();
 assert.equal(csv.split("\n")[0], "email,computer,phone,applied,status,approved"); assert.equal(csv.trim().split("\n").length, 4);
 // approving from the tracker: Access + same-origin POST only; the cap counts approved keys
+// a form post from a no-referrer page arrives as Origin: null; same-origin by Sec-Fetch-Site passes, cross-site doesn't
+assert.notEqual((await call("/api/beta/admin/gift", form({ count: "0" }, { "cf-access-jwt-assertion": await jwt({}), origin: "null", "sec-fetch-site": "same-origin" }))).status, 403, "null origin, same-origin fetch");
+assert.equal((await call("/api/beta/admin/gift", form({ count: "1" }, { "cf-access-jwt-assertion": await jwt({}), origin: "null", "sec-fetch-site": "cross-site" }))).status, 403, "null origin, cross-site");
+assert.equal((await call("/api/beta/admin/gift", form({ count: "1" }, { "cf-access-jwt-assertion": await jwt({}), origin: "null" }))).status, 403, "null origin, no fetch metadata");
 const adminPost = async (path, o, origin = "https://triage.fyi") => call(path, form(o, { "cf-access-jwt-assertion": await jwt({}), origin }));
 assert.equal((await adminPost("/api/beta/admin/approve", { e: "two@example.com" }, "https://evil.example")).status, 403, "a cross-site post");
 assert.equal((await call("/api/beta/admin/approve", form({ e: "two@example.com" }, { origin: "https://triage.fyi" }))).status, 403, "no Access");

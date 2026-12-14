@@ -124,7 +124,7 @@ export async function signups(request, env, url, sendMail) {
     const who = await accessUser(request, env).catch(() => null);
     if (!who) return html(page("Sign in first", "<p>The tracker is behind Cloudflare Access. Open it at triage.fyi/api/beta/admin and sign in.</p>"), 403);
     // admin POSTs only from the tracker itself (Access's cookie would ride along on a cross-site form post)
-    if (request.method === "POST" && request.headers.get("origin") !== SITE) return html(page("Not allowed", "<p>That came from somewhere other than the tracker.</p>"), 403);
+    if (request.method === "POST" && !fromTracker(request)) return html(page("Not allowed", "<p>That came from somewhere other than the tracker.</p>"), 403);
     if (path === "/api/beta/admin") return admin(request, env, url);
     if (path === "/api/beta/admin/approve" && request.method === "POST") return adminApprove(request, env, sendMail);
     if (path === "/api/beta/admin/launch" && request.method === "POST") return launch(request, env, who);
@@ -135,6 +135,14 @@ export async function signups(request, env, url, sendMail) {
   if (path === "/api/beta/approve") return approve(request, env, url, sendMail);
   if (path === "/api/waitlist/confirm") return confirmWaitlist(request, env, url);
   return json({ ok: false, error: "Not found" }, 404, cors);
+}
+
+// The tracker's own form posts. Browsers send Origin: https://triage.fyi, or "null" when the page's referrer policy says so
+// (the tracker sends no-referrer so signed links never leak); then Sec-Fetch-Site, which a page can't fake, has to say same-origin.
+function fromTracker(request) {
+  const origin = request.headers.get("origin");
+  if (origin === SITE) return true;
+  return origin === "null" && request.headers.get("sec-fetch-site") === "same-origin";
 }
 
 function corsFor(request, env) {
