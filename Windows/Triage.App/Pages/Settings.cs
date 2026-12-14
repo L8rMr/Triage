@@ -72,6 +72,7 @@ public sealed class SettingsPage : PageBase
     static UIElement Group(string title, params UIElement[] rows)
     {
         var v = new StackPanel();
+        rows = rows.Where(r => r != null).ToArray();      // a row can be left out by passing null
         for (var i = 0; i < rows.Length; i++)
         {
             if (i > 0) v.Children.Add(new Border { Height = 1, Background = Look.Stroke, Opacity = 0.6, Margin = new Thickness(0, 10, 0, 10) });
@@ -183,7 +184,7 @@ public sealed class SettingsPage : PageBase
         if (u.Now == Updater.State.Available && u.Message.Length > 0) status = u.Message;
         UIElement action = u.Now switch
         {
-            Updater.State.Available => Ui.Btn("Update now", () => _ = u.Install(), primary: true, small: true),
+            Updater.State.Available => Ui.Btn(u.Latest is { Signed: false } ? "Download" : "Update now", () => _ = u.Install(), primary: true, small: true),
             Updater.State.Checking or Updater.State.Installing => Ui.T("…", 13, color: Look.Secondary),
             _ => Ui.Btn("Check now", () => _ = u.Check(), small: true),
         };
@@ -660,6 +661,28 @@ public sealed class SettingsPage : PageBase
         v.Children.Add(Group("Performance",
             Row("Triage right now", "Its own memory use, the same number Task Manager shows", Ui.T($"{Fmt.Bytes(me.PrivateMemorySize64)} · {me.Threads.Count} threads", 12, mono: true)),
             Row("Settings folder", Platform.Tilde(Store.Dir), Ui.Btn("Open", () => Platform.Open(Store.Dir), small: true))));
+        if (!Flavor.IsStore && (StoreMove.Folder != null || StoreMove.StoreInstalled))
+            v.Children.Add(Group("Microsoft Store version",
+                StoreMove.Folder != null ? Row("Bring everything over",
+                    (StoreMove.Done ? "Done once already. Doing it again copies anything the Store version saved since. " : "") +
+                    $"Your Pro key, settings, and paired {Phone.Word}s move to this version, and the Store version closes. Triage restarts.",
+                    Ui.Btn("Bring over", () =>
+                    {
+                        if (MessageBox.Show("Close the Microsoft Store version, bring its key, settings, and phones here, and restart Triage?", "Triage", MessageBoxButton.OKCancel) != MessageBoxResult.OK) return;
+                        if (!StoreMove.QuitStore()) { Shell.Toast("The Store version didn't close. Close it from the tray, then try again."); return; }
+                        var (_, err) = StoreMove.Copy();
+                        if (err != null) { Shell.Toast(err); return; }
+                        // a fresh start reads the copied settings; the new process waits for this one to let go
+                        Process.Start(new ProcessStartInfo(Environment.ProcessPath!, $"--wait-pid {Environment.ProcessId}") { UseShellExecute = true });
+                        ((TriageApplication)Application.Current).Quit();
+                    }, primary: !StoreMove.Done, small: true)) : null,
+                StoreMove.StoreInstalled ? Row("Uninstall the Store version", "Only one Triage runs at a time, so keep one. Bring everything over first: uninstalling deletes the Store version's own copy.",
+                    Ui.Btn("Uninstall", () =>
+                    {
+                        if (MessageBox.Show("Uninstall Triage from the Microsoft Store version on this PC?", "Triage", MessageBoxButton.OKCancel) != MessageBoxResult.OK) return;
+                        StoreMove.QuitStore();
+                        Work(() => StoreMove.Uninstall(), why => { Shell.Toast(why == null ? "Uninstalled the Microsoft Store version." : "Windows didn't uninstall it: " + why); Render(); });
+                    }, small: true)) : null));
         v.Children.Add(Group("Reset",
             Row("Reset all settings", $"Theme, tray, and page choices. Paired {Phone.Word}s, rules, and your signature stay.", Ui.Btn("Reset", () =>
             {

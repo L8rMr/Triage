@@ -21,6 +21,38 @@ public static class Program
 
     [DllImport("kernel32.dll")] static extern bool AttachConsole(int pid);
 
+    /// The installer's step: close the Store copy, bring its data over, and uninstall it if asked. 0 when it all worked.
+    static int ImportStore(bool uninstall)
+    {
+        if (Flavor.IsStore || StoreMove.Folder == null) return 0;          // nothing to move
+        if (!StoreMove.QuitStore()) return 2;
+        var (_, err) = StoreMove.Copy();
+        if (err != null) return 3;
+        if (uninstall && StoreMove.Uninstall() != null) return 4;
+        return 0;
+    }
+
+    /// First launch of this copy on a PC that has the Store copy: offer to move over, once.
+    static void OfferStoreMove()
+    {
+        Store.Set("storemove.asked", true);
+        var running = StoreMove.StoreRunning;
+        var ask = MessageBox.Show(
+            "Triage from the Microsoft Store is on this PC. Bring everything over to this version?\n\n" +
+            "Your Pro key, settings, theme, and paired phones come with it, and your phones see the same computer, so nothing needs pairing again." +
+            (running ? " The Store version closes first." : "") +
+            "\n\nOnly one Triage can run at a time. You can do this later in Settings › Advanced.",
+            "Move from the Microsoft Store version?", MessageBoxButton.YesNo, MessageBoxImage.Question);
+        if (ask != MessageBoxResult.Yes) return;
+        if (!StoreMove.QuitStore()) { MessageBox.Show("The Microsoft Store version didn't close. Close it from the tray, then try again in Settings › Advanced.", "Triage"); return; }
+        var (n, err) = StoreMove.Copy();
+        if (err != null) { MessageBox.Show(err, "Triage"); return; }
+        var rm = MessageBox.Show($"Moved {n} files. Uninstall the Microsoft Store version now? (Recommended: two copies would take turns opening.)",
+            "Triage", MessageBoxButton.YesNo, MessageBoxImage.Question);
+        if (rm == MessageBoxResult.Yes && StoreMove.Uninstall() is string why)
+            MessageBox.Show("Windows didn't uninstall it: " + why + "\n\nUninstall it in Settings › Apps instead.", "Triage");
+    }
+
     [STAThread]
     public static int Main(string[] args)
     {
@@ -41,6 +73,12 @@ public static class Program
                 () => System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Flavor.Exe, "--background") { UseShellExecute = true }),
                 Console.Out, Console.Error, () => Console.IsInputRedirected ? Console.In.ReadToEnd() : null);
         }
+        // Moving from the Microsoft Store copy. The installer runs `--import-store [--uninstall-store]` as you before it
+        // opens Triage; Settings › Advanced restarts with `--wait-pid` so the old process lets go of the one-Triage lock.
+        if (args.Length > 0 && args[0] == "--import-store") return ImportStore(args.Contains("--uninstall-store"));
+        if (Array.IndexOf(args, "--wait-pid") is int wi && wi >= 0 && wi + 1 < args.Length && int.TryParse(args[wi + 1], out var waitPid))
+            try { System.Diagnostics.Process.GetProcessById(waitPid).WaitForExit(15_000); } catch { }
+        if (StoreMove.Offer && !Store.Bool("storemove.asked")) OfferStoreMove();
         // triage://license?key=… (the receipt email's Unlock Triage button, by way of the website)
         var link = LicenseLink.KeyFromArgs(args);
         // the Store copy: Windows says whether it was started at sign-in or by a triage: link

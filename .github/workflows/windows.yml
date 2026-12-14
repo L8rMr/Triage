@@ -11,7 +11,7 @@ on:
   push:
     branches: ['**']
     paths: ['Windows/**', '.github/workflows/windows.yml']
-    tags: ['v*']
+    tags: ['v*', 'windows-v*']
   workflow_dispatch:
 
 permissions:
@@ -35,7 +35,7 @@ jobs:
         shell: pwsh
         run: |
           # tags give the release version; every other build is 0.0.<run> so any real release counts as newer
-          $v = if ($env:GITHUB_REF -like 'refs/tags/v*') { $env:GITHUB_REF_NAME.TrimStart('v') } else { "0.0.$env:GITHUB_RUN_NUMBER" }
+          $v = if ($env:GITHUB_REF -like 'refs/tags/v*' -or $env:GITHUB_REF -like 'refs/tags/windows-v*') { $env:GITHUB_REF_NAME -replace '^(windows-)?v', '' } else { "0.0.$env:GITHUB_RUN_NUMBER" }
           "TRIAGE_VERSION=$v" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
           if ($env:AZURE_SIGNING -or $env:PFX_SIGNING) { "SIGNED=yes" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV }
           else { Write-Host "::notice::No signing secrets (Azure Trusted Signing or WIN_CERT_PFX_BASE64): Triage.exe and TriageSetup.exe stay unsigned." }
@@ -171,10 +171,48 @@ jobs:
             gh release view $tag 2>$null | Out-Null
             if ($LASTEXITCODE -ne 0) { gh release create $tag --verify-tag --title "Triage $env:TRIAGE_VERSION" --notes "Triage $env:TRIAGE_VERSION" }
             gh release upload $tag Windows/Output/TriageSetup.exe version.json --clobber
-            if ($LASTEXITCODE -eq 0) { exit 0 }
+            if ($LASTEXITCODE -eq 0) {
+              # the updater reads the windows-feed release, so a signed v1.2.3 release reaches it too
+              gh release view windows-feed 2>$null | Out-Null
+              if ($LASTEXITCODE -ne 0) { gh release create windows-feed --title "Windows update feed" --notes "What the Windows app's updater reads." --prerelease --target $env:GITHUB_SHA }
+              gh release upload windows-feed version.json --clobber
+              exit 0
+            }
             Start-Sleep 10
           }
           exit 1
+      - name: Publish the full Windows release (a windows-v1.2.3 tag; Windows only, so it never starts a Mac release)
+        # Signed when the signing secrets are set: the in-app updater installs it. Unsigned until then: the updater offers
+        # it as a download you run yourself (SmartScreen warns, More info > Run anyway). Either way it's a regular release,
+        # and its version.json also goes to the "windows-feed" release, the one address the updater reads.
+        if: hashFiles('Windows/Triage.App/Triage.App.csproj') != '' && startsWith(github.ref, 'refs/tags/windows-v')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = $env:GITHUB_REF_NAME
+          $signed = $env:SIGNED -eq 'yes'
+          if ($signed -and (Select-String -Quiet -SimpleMatch '3DUVa1bhGVGQQF6jtG5r0ydItYrN273E7CaUOZurB/s=' Windows/Triage.Core/Core/License.cs)) { Write-Host "::error::The license public key is still the placeholder."; exit 1 }
+          $hash = (Get-FileHash Windows/Output/TriageSetup.exe -Algorithm SHA256).Hash.ToLowerInvariant()
+          [ordered]@{
+            version = $env:TRIAGE_VERSION
+            sha     = $env:GITHUB_SHA
+            date    = (Get-Date).ToUniversalTime().ToString('o')
+            note    = (git log -1 --format=%s $env:GITHUB_SHA)
+            url     = "https://github.com/$env:GITHUB_REPOSITORY/releases/download/$tag/TriageSetup.exe"
+            sha256  = $hash
+            signed  = $signed
+          } | ConvertTo-Json | Set-Content -Encoding utf8NoBOM version.json
+          Get-Content version.json | Write-Host
+          $notes = if ($signed) { "Triage for Windows $env:TRIAGE_VERSION. Signed. Already have Triage? It updates itself." } else { "Triage for Windows $env:TRIAGE_VERSION.`n`nNot signed yet, so Windows says it's from an unknown publisher: click More info, then Run anyway.`n`nComing from the Microsoft Store version? Keep the box ticked in the installer and your Pro key, settings, and paired phones come along." }
+          gh release view $tag 2>$null | Out-Null
+          if ($LASTEXITCODE -ne 0) { gh release create $tag --verify-tag --title "Triage for Windows $env:TRIAGE_VERSION" --notes "$notes" --latest=false }
+          gh release upload $tag Windows/Output/TriageSetup.exe version.json --clobber
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          gh release view windows-feed 2>$null | Out-Null
+          if ($LASTEXITCODE -ne 0) { gh release create windows-feed --title "Windows update feed" --notes "What the Windows app's updater reads. The installers are on the windows-v releases." --prerelease --target $env:GITHUB_SHA }
+          gh release upload windows-feed version.json --clobber
+
       - name: Publish the beta installer (integrate/all, unsigned until the Microsoft Store listing is live)
         # Beta testers only. Unsigned, so Windows SmartScreen warns ("More info" > "Run anyway") and the in-app
         # updater won't install it; testers update by downloading again. Drop this once the Store version is out.
