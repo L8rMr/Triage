@@ -167,7 +167,17 @@ public static class Ui
         return b;
     }
 
-    static Brush OnAccent => Look.Theme.Id is "vitalos" or "phosphor" ? Look.B(0x06140E) : Brushes.White;
+    /// Text on the accent color: dark on a light accent (a pale custom accent made white-on-white pills), white on a dark one.
+    static Brush OnAccent
+    {
+        get
+        {
+            var c = Look.AccentRGB;
+            double L(uint v) { var x = v / 255.0; return x <= 0.03928 ? x / 12.92 : Math.Pow((x + 0.055) / 1.055, 2.4); }
+            var lum = 0.2126 * L((c >> 16) & 0xFF) + 0.7152 * L((c >> 8) & 0xFF) + 0.0722 * L(c & 0xFF);
+            return lum > 0.35 ? Look.B(0x06140E) : Brushes.White;
+        }
+    }
 
     static ControlTemplate ButtonTemplate(Brush bg, bool primary)
     {
