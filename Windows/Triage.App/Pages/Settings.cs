@@ -217,7 +217,8 @@ public sealed class SettingsPage : PageBase
         var rate = Store.Dbl("heart.rate", 1.5); var bg = Store.Dbl("heart.bgrate", 5);
         v.Children.Add(Group("Readings",
             Row("While a window is open", $"Every {rate:0.#} seconds", Ui.Segments(new List<(double, string)> { (1, "1 s"), (1.5, "1.5 s"), (3, "3 s"), (5, "5 s") }, rate, x => { Store.Set("heart.rate", x); Render(); })),
-            Row("In the background", $"Every {bg:0.#} seconds", Ui.Segments(new List<(double, string)> { (3, "3 s"), (5, "5 s"), (10, "10 s"), (30, "30 s") }, bg, x => { Store.Set("heart.bgrate", x); Render(); })),
+            Row("In the background", bg <= 0 ? "Off: no readings while Triage is closed to the tray. The tray pulse and heat alerts pause until you open it or your phone checks in." : $"Every {bg:0.#} seconds",
+                Ui.Segments(new List<(double, string)> { (0, "Off"), (3, "3 s"), (5, "5 s"), (10, "10 s"), (30, "30 s") }, bg, x => { Store.Set("heart.bgrate", x); Render(); })),
             Row("Still heart line", "Same as Reduce motion in Appearance", Switch(Look.ReduceMotion, x => { Store.Set("theme.reduceMotion", x); Look.Reload(); }))));
         return v;
     }

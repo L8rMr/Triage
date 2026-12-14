@@ -79,6 +79,9 @@ public sealed class Monitor
 
     Monitor() { }
 
+    /// True while background readings are off and nothing's showing them: the numbers are from the last reading.
+    public volatile bool Paused;
+
     public void Start()
     {
         if (timer != null) return;
@@ -88,6 +91,15 @@ public sealed class Monitor
 
     void Tick()
     {
+        // Background readings off: nothing is read while no window is open and no phone is watching; look again in a
+        // second, so readings pick up the moment a window opens (heart.bgrate 0 = Off in Settings › Heart & Readings)
+        if (!(Showing || Remote.RemoteServer.Watching) && Store.Dbl("heart.bgrate", 5) <= 0)
+        {
+            Paused = true;
+            timer?.Change(TimeSpan.FromSeconds(1), Timeout.InfiniteTimeSpan);
+            return;
+        }
+        Paused = false;
         try
         {
             ticks++;
