@@ -352,6 +352,13 @@ async function admin(request, env, url) {
 
 export const GIFT_MAX = 50;
 
+// one row per key, each with its own Copy buttons (the page's script copies data-copy and says "Copied")
+const giftRow = (k) => { const link = activateURL(k.key);
+  return `<tr><td>#${k.n ?? k.founder}</td><td><code class="key" title="${esc(k.key)}">${esc(k.key)}</code> <button class="btn sm copy" type="button" data-copy="${esc(k.key)}">Copy key</button></td>` +
+    `<td><a href="${esc(link)}">link</a> <button class="btn sm copy" type="button" data-copy="${esc(link)}">Copy link</button></td></tr>`; };
+// "Gift #3: KEY  LINK" per line, ready to paste into a message or a note
+const copyAll = (keys) => keys.map(k => `Gift #${k.n ?? k.founder}: ${k.key}  ${activateURL(k.key)}`).join("\n");
+
 async function giftBatches(env) {
   return (await listRecs(env, "gift:")).sort((a, b) => String(b.at).localeCompare(String(a.at)));
 }
@@ -372,9 +379,9 @@ async function giftsTab(env, url) {
   const total = batches.reduce((n, b) => n + b.keys.length, 0);
   const tabs = `<nav class="tabs"><a href="${base}">Beta requests</a><a href="${base}?tab=waitlist">Waitlist</a><a href="${base}?tab=gifts" class="on">Gift keys <span>${total}</span></a></nav>`;
   const list = batches.map(b => `<section class="launch"><h2>${esc(b.note || "Gift keys")} · ${b.keys.length}</h2>
-<p class="stats">Made ${esc(fmt(b.at))}${b.by ? ` by ${esc(b.by)}` : ""} · Gift #${b.keys[0]?.n ?? b.keys[0]?.founder}–${b.keys[b.keys.length - 1]?.n ?? b.keys[b.keys.length - 1]?.founder} · <a href="${base}?tab=gifts&amp;batch=${esc(b.id)}&amp;format=csv">Download CSV</a></p>
+<p class="stats">Made ${esc(fmt(b.at))}${b.by ? ` by ${esc(b.by)}` : ""} · Gift #${b.keys[0]?.n ?? b.keys[0]?.founder}–${b.keys[b.keys.length - 1]?.n ?? b.keys[b.keys.length - 1]?.founder} · <a href="${base}?tab=gifts&amp;batch=${esc(b.id)}&amp;format=csv">Download CSV</a> <button class="btn sm copy" type="button" data-copy="${esc(copyAll(b.keys))}">Copy all</button></p>
 <div class="tw"><table><thead><tr><th>Gift</th><th>Key</th><th>One-tap link</th></tr></thead><tbody>${b.keys.map(k =>
-    `<tr><td>#${k.n ?? k.founder}</td><td><code>${esc(k.key)}</code></td><td><a href="${esc(activateURL(k.key))}">link</a></td></tr>`).join("")}</tbody></table></div></section>`).join("");
+    giftRow(k)).join("")}</tbody></table></div></section>`).join("");
   const body = `${tabs}
 <p class="stats"><b>${total}</b> gift keys made · separate from the ${Number(env.FOUNDERS_CAP ?? 1000).toLocaleString("en-US")} Founder's Lifetime spots, which stay for buyers</p>
 <section class="launch"><h2>Make gift keys</h2>
@@ -404,9 +411,9 @@ async function gift(request, env, who) {
   const batch = { id, at: issued.toISOString(), by: who?.email ?? who?.sub ?? "", note: String(o.note ?? "").trim().slice(0, 80), keys };
   await env.BETA.put(`gift:${id}`, JSON.stringify(batch));
   // show the keys right here: the tab's list comes from a KV list, which can take a minute to include this batch
-  const rows = keys.map(k => `<tr><td>#${k.n}</td><td><code>${esc(k.key)}</code></td><td><a href="${esc(activateURL(k.key))}">link</a></td></tr>`).join("");
+  const rows = keys.map(giftRow).join("");
   return html(page(`${count} gift key${count === 1 ? "" : "s"} made`, `<p>Triage Pro with every update forever${batch.note ? `, for ${esc(batch.note)}` : ""}. Send each person one key or its one-tap link.</p>
-<p class="row"><a class="btn pri" href="${TRACKER}?tab=gifts&amp;batch=${id}&amp;format=csv">Download CSV</a> <a class="btn" href="${TRACKER}?tab=gifts">Back to gift keys</a></p>
+<p class="row"><button class="btn pri copy" type="button" data-copy="${esc(copyAll(keys))}">Copy all</button> <a class="btn" href="${TRACKER}?tab=gifts&amp;batch=${id}&amp;format=csv">Download CSV</a> <a class="btn" href="${TRACKER}?tab=gifts">Back to gift keys</a></p>
 <div class="tw"><table><thead><tr><th>Gift</th><th>Key</th><th>One-tap link</th></tr></thead><tbody>${rows}</tbody></table></div>`, true));
 }
 
@@ -612,5 +619,17 @@ tr:last-child td{border-bottom:0}td form{margin:0}
 .launch{margin-top:34px;border-left:3px solid var(--warn);background:var(--card);border-radius:0 14px 14px 0;padding:18px 20px}
 .launch label{display:block;margin:10px 0;color:var(--mut);font-size:14px}.launch input{margin-left:8px;min-height:38px;border-radius:10px;border:1px solid var(--line);background:#071533;color:var(--ink);padding:0 10px;font:inherit}
 .row{display:flex;gap:10px;flex-wrap:wrap}
-</style></head><body><main><a class="top" href="${SITE}/"><img src="/img/icon.png" alt="">Triage</a><h1>${esc(title)}</h1>${body}</main></body></html>`;
+td code.key{display:inline-block;max-width:min(320px,45vw);overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
+.btn.copy.sm{min-height:28px;padding:0 10px;font-size:12px;margin-left:6px;vertical-align:middle}.btn.copy.done{border-color:var(--g);color:var(--g)}.btn.pri.copy.done{color:#06163a}
+</style></head><body><main><a class="top" href="${SITE}/"><img src="/img/icon.png" alt="">Triage</a><h1>${esc(title)}</h1>${body}</main>
+<script>
+document.addEventListener("click", async (e) => {
+  const b = e.target.closest("button.copy"); if (!b) return;
+  const text = b.dataset.copy, label = b.dataset.label || (b.dataset.label = b.textContent);
+  try { await navigator.clipboard.writeText(text); }
+  catch { const t = document.createElement("textarea"); t.value = text; document.body.appendChild(t); t.select(); document.execCommand("copy"); t.remove(); }
+  b.textContent = "Copied"; b.classList.add("done");
+  clearTimeout(b._t); b._t = setTimeout(() => { b.textContent = label; b.classList.remove("done"); }, 1600);
+});
+</script></body></html>`;
 }
