@@ -6,7 +6,9 @@ using System.Text.Json.Nodes;
 namespace Triage;
 
 /// One published Windows release, as version.json on the GitHub release describes it.
-public sealed record UpdateInfo(Version Version, string Sha, DateTime? Date, string? Note, string Url, string Sha256);
+/// Signed: the installer carries Triage's publisher signature, so the updater may run it. Unsigned releases (before
+/// signing is set up) are offered as a download for you to run instead; the updater never runs those itself.
+public sealed record UpdateInfo(Version Version, string Sha, DateTime? Date, string? Note, string Url, string Sha256, bool Signed = true);
 
 /// Everything the updater checks before it lets Windows run an installer as administrator:
 /// the download comes from this repo's releases, matches the SHA-256 published with it,
@@ -14,8 +16,9 @@ public sealed record UpdateInfo(Version Version, string Sha, DateTime? Date, str
 public static class UpdateCheck
 {
     public const string Repo = "L8rMr/Triage";
-    /// The newest non-prerelease release's version.json (a plain download, so GitHub's API rate limit never applies).
-    public const string Feed = "https://github.com/" + Repo + "/releases/latest/download/version.json";
+    /// The newest Windows release's version.json, kept on its own "windows-feed" release so a Mac release can never
+    /// become the "latest" one Windows reads (a plain download, so GitHub's API rate limit never applies).
+    public const string Feed = "https://github.com/" + Repo + "/releases/download/windows-feed/version.json";
     public const string DownloadPrefix = "https://github.com/" + Repo + "/releases/download/";
 
     /// Who signs TriageSetup.exe: the certificate's name. Azure Trusted Signing renews its certificate every few
@@ -37,7 +40,8 @@ public static class UpdateCheck
             if (url == null || !url.StartsWith(DownloadPrefix, StringComparison.OrdinalIgnoreCase) || !url.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) || url.Contains("..")) return null;
             if (hash == null || hash.Length != 64 || !hash.All(Uri.IsHexDigit)) return null;
             DateTime? date = DateTime.TryParse(o["date"]?.GetValue<string>(), out var d) ? d.ToLocalTime() : null;
-            return new UpdateInfo(Norm(version), o["sha"]?.GetValue<string>() ?? "", date, o["note"]?.GetValue<string>(), url, hash);
+            var signed = o["signed"] is JsonValue sv && sv.TryGetValue<bool>(out var sb) ? sb : true;
+            return new UpdateInfo(Norm(version), o["sha"]?.GetValue<string>() ?? "", date, o["note"]?.GetValue<string>(), url, hash, signed);
         }
         catch { return null; }
     }

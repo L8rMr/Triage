@@ -80,7 +80,7 @@ public sealed class Updater
             var newer = Installed != "local" && UpdateCheck.IsNewer(info, Mine);
             Set(newer ? State.Available : State.UpToDate);
             // a license's 12 months of updates over: Triage keeps working, it just stops installing newer builds on its own
-            if (Now == State.Available && auto && Automatic && (info.Date is not { } rel || License.Shared.CoversUpdate(rel))) await Install();
+            if (Now == State.Available && auto && Automatic && info.Signed && (info.Date is not { } rel || License.Shared.CoversUpdate(rel))) await Install();
         }
         catch (System.Net.Http.HttpRequestException e) when (e.StatusCode == System.Net.HttpStatusCode.NotFound)
         { Latest = null; LatestSha = null; Set(State.UpToDate); }      // nothing released yet (or one is being published right now)
@@ -91,6 +91,13 @@ public sealed class Updater
     public async Task Install()
     {
         if (Latest is not UpdateInfo info) return;
+        // not signed yet: the updater won't run it as administrator, so it goes to your browser and you run it yourself
+        if (!info.Signed)
+        {
+            Platform.Open(info.Url);
+            Set(State.Available, "Downloading in your browser. Open it when it finishes: Windows says it's from an unknown publisher until Triage's releases are signed, so click More info, then Run anyway. Your settings stay.");
+            return;
+        }
         Set(State.Installing, "Downloading the update…");
         try
         {

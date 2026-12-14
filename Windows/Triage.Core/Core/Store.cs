@@ -80,6 +80,9 @@ public static class Store
         }
     }
 
+    /// Forget the loaded settings, so the next read comes from settings.json (after it was replaced on disk).
+    public static void Reload() { lock (gate) settings = null; }
+
     public static bool Has(string key) { lock (gate) return S.ContainsKey(key); }
 
     public static string? Str(string key) { lock (gate) return S[key]?.GetValue<string>(); }

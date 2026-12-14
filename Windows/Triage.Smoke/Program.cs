@@ -639,6 +639,38 @@ if (OperatingSystem.IsWindows())
     Check(RenewReminder.Message(1, true).Contains("tomorrow") && RenewReminder.Message(1, true).Contains("switch this PC to Free"), "Store words");
 }
 
+// 4b. moving from the Microsoft Store copy: its data (in its package's LocalCache) lands in this copy's folder
+if (OperatingSystem.IsWindows())
+{
+    void Check(bool ok, string what) { Console.WriteLine($"store move: {what} {(ok ? "ok" : "FAIL")}"); if (!ok) failures++; }
+    var pkg = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Packages", StoreMove.Family);
+    var made = !Directory.Exists(pkg);
+    var src = Path.Combine(pkg, "LocalCache", "Roaming", "Triage");
+    // its own empty settings folder, so the rest of the smoke test keeps its settings and paired phones
+    var keepHome = Environment.GetEnvironmentVariable("TRIAGE_HOME");
+    Environment.SetEnvironmentVariable("TRIAGE_HOME", Path.Combine(Path.GetTempPath(), "triage-move-" + Guid.NewGuid().ToString("N")[..6]));
+    Store.Reload();
+    try
+    {
+        Directory.CreateDirectory(Path.Combine(src, "keys"));
+        File.WriteAllText(Path.Combine(src, "settings.json"), "{\"theme.id\":\"win11\",\"license.key\":\"TRIAGE-STORE-TEST\"}");
+        File.WriteAllText(Path.Combine(src, "remote-devices.json"), "[]");
+        File.WriteAllBytes(Path.Combine(src, "keys", "abc.key"), new byte[] { 1, 2, 3 });
+        Check(StoreMove.Offer, "offers the move when the Store copy has data");
+        var (n, err) = StoreMove.Copy();
+        Check(err == null && n == 3, $"copies everything ({n} files{(err != null ? ", " + err : "")})");
+        Check(Store.Str("theme.id") == "win11" && Store.Str("license.key") == "TRIAGE-STORE-TEST", "settings and key arrive (read fresh, not the loaded copy)");
+        Check(File.Exists(Store.PathOf(Path.Combine("keys", "abc.key"))) && File.Exists(Store.PathOf("remote-devices.json")), "paired phones and identity keys arrive");
+        Check(StoreMove.Done && !StoreMove.Offer, "marked done, not offered again");
+    }
+    finally
+    {
+        if (made) try { Directory.Delete(pkg, true); } catch { }
+        Environment.SetEnvironmentVariable("TRIAGE_HOME", keepHome);
+        Store.Reload();
+    }
+}
+
 // 5. the updater refuses anything it can't vouch for
 {
     var good = "{\"version\":\"1.2.0\",\"sha\":\"abc1234def\",\"url\":\"https://github.com/L8rMr/Triage/releases/download/v1.2.0/TriageSetup.exe\",\"sha256\":\"" + new string('a', 64) + "\"}";
@@ -648,6 +680,8 @@ if (OperatingSystem.IsWindows())
     Check(info != null && UpdateCheck.IsNewer(info, new Version(1, 1, 9, 0)) && !UpdateCheck.IsNewer(info, new Version(1, 2, 0, 0)), "compares versions");
     Check(UpdateCheck.Parse(good.Replace("github.com/L8rMr/Triage/releases/download", "example.com/x")) == null, "refuses a download from elsewhere");
     Check(UpdateCheck.Parse(good.Replace(new string('a', 64), "abc")) == null, "refuses a missing hash");
+    Check(info!.Signed, "a release is signed unless it says otherwise");
+    Check(UpdateCheck.Parse(good.Replace("}", ",\"signed\":false}")) is { Signed: false }, "reads an unsigned release (offered as a download, never run)");
     var tmp = Path.Combine(home, "TriageSetup-test.exe");
     File.WriteAllBytes(tmp, Encoding.UTF8.GetBytes("not an installer"));
     using (var held = new FileStream(tmp, FileMode.Open, FileAccess.Read, FileShare.Read))

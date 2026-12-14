@@ -41,6 +41,8 @@ Name: "{autodesktop}\Triage"; Filename: "{app}\Triage.exe"; Tasks: desktopicon
 [Tasks]
 Name: "desktopicon"; Description: "Create a desktop shortcut"; Flags: unchecked
 Name: "startup"; Description: "Open Triage when I sign in (it waits in the tray)"
+; only when the Microsoft Store copy is on this PC, and never during a silent self-update (that would uninstall it unasked)
+Name: "replacestore"; Description: "Replace the Microsoft Store version of Triage: bring over its Pro key, settings, and paired phones (no pairing again), then uninstall it"; Check: OfferStoreMove
 Name: "prompts"; Description: "Let my phone answer Windows approval and sign-in prompts (adds a small Triage service; you then scan a code once with your phone)"; Flags: unchecked
 
 [Registry]
@@ -68,6 +70,8 @@ Filename: "{sys}\sc.exe"; Parameters: "description TriageDesk ""Lets phones you 
 Filename: "{sys}\sc.exe"; Parameters: "start TriageDesk"; Flags: runhidden; Tasks: prompts
 Filename: "{sys}\sc.exe"; Parameters: "delete TriageDesk"; Flags: runhidden; Tasks: not prompts
 Filename: "{cmd}"; Parameters: "/c rmdir /s /q ""{sys}\config\systemprofile\AppData\Local\TriageDesk"""; Flags: runhidden; Tasks: not prompts
+; moving from the Store copy: as you (its data and the uninstall are yours, not the administrator's), before Triage opens
+Filename: "{app}\Triage.exe"; Parameters: "--import-store --uninstall-store"; StatusMsg: "Bringing over your Triage from the Microsoft Store…"; Flags: runasoriginaluser waituntilterminated; Tasks: replacestore
 Filename: "{app}\Triage.exe"; Description: "Open Triage"; Flags: nowait postinstall skipifsilent
 ; after a silent self-update, reopen Triage as you (not as the administrator who installed it)
 Filename: "{app}\Triage.exe"; Flags: nowait runasoriginaluser; Check: WizardSilent
@@ -81,6 +85,12 @@ Filename: "{sys}\taskkill.exe"; Parameters: "/IM Triage.exe /F"; Flags: runhidde
 Filename: "{sys}\schtasks.exe"; Parameters: "/Delete /TN ""Triage Network Repair"" /F"; Flags: runhidden; RunOnceId: "repairtask"
 
 [Code]
+// The Microsoft Store copy is installed for this user (its package folder exists). Windows/Store/store.json's family name.
+function OfferStoreMove: Boolean;
+begin
+  Result := (not WizardSilent) and DirExists(ExpandConstant('{localappdata}\Packages\RetroGamingInsider.Triage_4drpkgeccqaw4'));
+end;
+
 // The prompt service keeps Triage.exe open: stop it (net stop waits until it has) before the files are replaced.
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 var
