@@ -6,7 +6,7 @@ const LAUNCHED = false;            // search indexing only: true lets search eng
                                    // and sitemap.xml. CI fails if you forget. It no longer gates the download tiles.
 const MAC_DMG_URL = 'https://github.com/L8rMr/Triage/releases/download/v0.9.7/Triage-0.9.7.dmg';   // the signed, notarized .dmg (each release replaces it)
 const WIN_STORE_URL = 'https://apps.microsoft.com/detail/9PH23BJ2138M';   // Triage in the Microsoft Store (what Windows gets first)
-const WIN_SETUP_URL = 'https://github.com/L8rMr/Triage/releases/download/windows-beta/TriageSetup-beta.exe';          // the signed Windows installer (.exe): the Windows tile uses it while WIN_STORE_URL is empty
+const WIN_SETUP_URL = 'https://github.com/L8rMr/Triage/releases/download/windows-v1.0.3/TriageSetup.exe';          // the newest Windows release installer (from 1.0.4 on: .../windows-feed/TriageSetup.exe, always the newest); Store first while WIN_STORE_URL is set
 const TESTFLIGHT_URL = 'https://testflight.apple.com/join/ARta6Fa5';         // the public TestFlight link (https://testflight.apple.com/join/…)
 const TESTFLIGHT_LIVE = false;     // false while Apple reviews the beta: the iPhone tile says "Join the beta" and opens /beta/.
                                    // true once the TestFlight link works: the iPhone tile opens TESTFLIGHT_URL. APP_STORE_URL beats both.
