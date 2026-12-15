@@ -1,10 +1,10 @@
 /* Triage site settings. Every page reads these; nothing else in the site holds a link or an address.
    The download tiles (homepage and /get/) always link straight to the files below. An empty string means "not live yet"
    (that tile falls back to /get/). Launch-day steps: Tools/site/LAUNCH.md on the main branch. */
-const LAUNCHED = false;            // search indexing only: true lets search engines index the site. After flipping it, run
+const LAUNCHED = true;             // search indexing only: true lets search engines index the site. After flipping it, run
                                    // node .github/stamp.mjs and commit: that rewrites every page's robots tag (noindex until now)
                                    // and sitemap.xml. CI fails if you forget. It no longer gates the download tiles.
-const MAC_DMG_URL = 'https://github.com/L8rMr/Triage/releases/download/v0.9.7/Triage-0.9.7.dmg';   // the signed, notarized .dmg (each release replaces it)
+const MAC_DMG_URL = 'https://github.com/L8rMr/Triage/releases/download/v1.0.9/Triage-1.0.9.dmg';   // the signed, notarized .dmg (each release replaces it)
 const WIN_STORE_URL = 'https://apps.microsoft.com/detail/9PH23BJ2138M';   // Triage in the Microsoft Store (what Windows gets first)
 const WIN_SETUP_URL = 'https://github.com/L8rMr/Triage/releases/download/windows-feed/TriageSetup.exe';   // always the newest Windows release (each windows-v release copies its installer here); Store first while WIN_STORE_URL is set
 const TESTFLIGHT_URL = 'https://testflight.apple.com/join/ARta6Fa5';         // the public TestFlight link (https://testflight.apple.com/join/…)
