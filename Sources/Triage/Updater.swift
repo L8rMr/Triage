@@ -50,11 +50,11 @@ final class Updater: ObservableObject {
 
     private let repo = "L8rMr/Triage"
     private var timer: Timer?
+    /// 0…1 while an update downloads or unpacks (Settings draws a bar); nil otherwise.
+    @Published fileprivate(set) var progress: Double?
     #if canImport(Sparkle)
     private var sparkle: SPUUpdater?
     private var driver: ProgressUserDriver?
-    /// 0…1 while an update downloads or unpacks (Settings draws a bar); nil otherwise.
-    @Published fileprivate(set) var progress: Double?
     private let bridge = SparkleBridge()
     #endif
 
