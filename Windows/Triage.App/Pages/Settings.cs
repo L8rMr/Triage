@@ -354,7 +354,7 @@ public sealed class SettingsPage : PageBase
         };
         var v = new StackPanel();
         var bar = new WrapPanel { Margin = new Thickness(0, 0, 0, 12) };
-        foreach (var (id, label) in new[] { ("all", "Everything"), ("phones", "Phones"), ("trouble", "Problems") })
+        foreach (var (id, label) in new[] { ("all", "Everything"), ("phones", "Devices"), ("trouble", "Failed connections") })
         {
             var b = Ui.Btn(label, () => { logFilter = id; Render(); }, primary: logFilter == id, small: true);
             b.Margin = new Thickness(0, 0, 8, 0);
@@ -373,7 +373,7 @@ public sealed class SettingsPage : PageBase
             ? Ui.Row(Ui.V(2, Ui.T(e.Action, 13, FontWeights.Medium, Look.Warn, wrap: true).Also(t => t.MaxWidth = 720),
                 Ui.T($"{e.Device} · {When(e.T)}", 11, color: Look.Secondary)), null)
             : Row(e.Action, $"{e.Device} · {When(e.T)}", null)).ToList();
-        if (rows.Count == 0) rows.Add(Row(logFilter == "trouble" ? "No problems logged" : "Nothing yet", "It fills in as phones connect, knock, and go away.", null));
+        if (rows.Count == 0) rows.Add(Row(logFilter == "trouble" ? "No failed connections" : "Nothing yet", "It fills in as phones connect, knock, and go away.", null));
         v.Children.Add(Group($"{shown.Count} of the last {all.Count} events", rows.ToArray()));
         return v;
     }

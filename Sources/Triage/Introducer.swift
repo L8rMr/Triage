@@ -84,7 +84,7 @@ final class Introducer {
         if let d = try? JSONSerialization.data(withJSONObject: a), let s = String(data: d, encoding: .utf8) {
             try? await t.send(.string(s))
         }
-        RemoteServer.shared.record("iPhone", "Opened a direct internet connection (introduced)")
+        RemoteServer.shared.record("Phone", "Opened a direct internet connection (introduced)")
     }
 
     /// On main.

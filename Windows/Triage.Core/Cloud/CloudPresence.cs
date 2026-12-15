@@ -216,7 +216,7 @@ public sealed class CloudPresence
             f["state"] = F("ready");
             if (me is var (mh, mp)) { f["macHost"] = F(mh); f["macPort"] = F(mp); }
             await CloudKitWeb.Shared.Save("punch-" + RemoteServer.MacID, "TriagePunch", f, rec?["recordChangeTag"]?.GetValue<string>());
-            RemoteServer.Shared.Record("iPhone", "Opened a direct internet connection");
+            RemoteServer.Shared.Record("Phone", "Opened a direct internet connection");
             return true;
         }
         catch { return false; }

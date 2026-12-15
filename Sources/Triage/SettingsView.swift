@@ -435,7 +435,7 @@ private struct ConnectionLogPage: View {
         Group_(title: "Show") {
             HStack(spacing: 8) {
                 Picker("", selection: $filter) {
-                    Text("Everything").tag("all"); Text("Phones").tag("phones"); Text("Problems").tag("trouble")
+                    Text("Everything").tag("all"); Text("Devices").tag("phones"); Text("Failed connections").tag("trouble")
                 }
                 .pickerStyle(.segmented).labelsHidden().frame(maxWidth: 320)
                 Spacer()
@@ -448,7 +448,7 @@ private struct ConnectionLogPage: View {
             .padding(.vertical, 6)
         }
         Group_(title: "\(shown.count) of the last \(remote.log.count) events") {
-            if shown.isEmpty { Row(title: filter == "trouble" ? "No problems logged" : "Nothing yet") { EmptyView() } }
+            if shown.isEmpty { Row(title: filter == "trouble" ? "No failed connections" : "Nothing yet") { EmptyView() } }
             ForEach(shown) { e in
                 if Self.trouble(e.action) {
                     VStack(alignment: .leading, spacing: 2) {

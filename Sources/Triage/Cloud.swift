@@ -270,7 +270,7 @@ final class CloudPresence: ObservableObject {
         rec["macHost"] = me?.host ?? (rec["macHost"] as? String)
         rec["macPort"] = me?.port ?? (rec["macPort"] as? Int)
         try? await CloudSave.one(rec, in: db)
-        RemoteServer.shared.record("iPhone", "Opened a direct internet connection")
+        RemoteServer.shared.record("Phone", "Opened a direct internet connection")
         return true
     }
 

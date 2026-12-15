@@ -269,11 +269,11 @@ struct ConnectionLogScreen: View {
     var body: some View {
         Form {
             Picker("Show", selection: $filter) {
-                Text("Everything").tag("all"); Text("Connects").tag("connects"); Text("Problems").tag("trouble")
+                Text("Everything").tag("all"); Text("Connects").tag("connects"); Text("Failed connections").tag("trouble")
             }
             .pickerStyle(.segmented)
             Section {
-                if shown.isEmpty { Text(filter == "trouble" ? "No problems logged" : "Nothing yet").foregroundStyle(.secondary) }
+                if shown.isEmpty { Text(filter == "trouble" ? "No failed connections" : "Nothing yet").foregroundStyle(.secondary) }
                 ForEach(shown) { e in
                     VStack(alignment: .leading, spacing: 2) {
                         Text(e.text).font(.callout.weight(.medium)).foregroundStyle(e.trouble ? Color.coral : Color.primary)
