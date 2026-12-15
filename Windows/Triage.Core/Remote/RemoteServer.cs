@@ -100,10 +100,29 @@ public sealed class RemoteServer
     public static string Title(RemoteMode m) => m switch { RemoteMode.View => "View only", RemoteMode.Full => "Full control", _ => "Off" };
     public static string Raw(RemoteMode m) => m.ToString().ToLowerInvariant();
 
+    // MARK: Full control times out
+
+    /// Settings › Advanced › Security: Full control drops to View only after this many minutes with no phone connected
+    /// (0 = never). Someone who gets hold of a phone later can look, not click.
+    public static int FullControlIdleMinutes { get => (int)(Store.Dbl("remote.fullIdle", 0)); set => Store.Set("remote.fullIdle", (double)value); }
+    double lastPhone = Time.Now;
+    Timer? idleTimer;
+
+    void CheckIdle()
+    {
+        var m = FullControlIdleMinutes;
+        if (m <= 0 || Mode != RemoteMode.Full) return;
+        lock (gate) if (Connected.Count > 0) { lastPhone = Time.Now; return; }
+        if (Time.Now - lastPhone < m * 60) return;
+        Mode = RemoteMode.View;
+        Record("This PC", $"No phone for {(m >= 60 ? $"{m / 60} hour{(m >= 120 ? "s" : "")}" : $"{m} minutes")}: Full control switched to View only");
+    }
+
     public void Start()
     {
         Devices = Store.Load<List<RemoteDevice>>("remote-devices.json") ?? new();
         Log = Store.Load<List<RemoteEvent>>("remote-log.json") ?? new();
+        idleTimer ??= new Timer(_ => { try { CheckIdle(); } catch { } }, null, TimeSpan.FromMinutes(1), TimeSpan.FromMinutes(1));
         MigrateSecrets();
         // New setting: PCs already paired with a phone keep reaching it from anywhere; new installs start home-only.
         if (!Store.Has("remote.reachAnywhere"))
@@ -316,6 +335,7 @@ public sealed class RemoteServer
         Watching = sessions.Values.Any(x => x.Subscribed);
         string? name;
         lock (gate) { Connected.Remove(s.Id, out name); }
+        lastPhone = Time.Now;
         if (name != null) Record(name, "Disconnected");
         lock (pairGate) if (pairingSession == s.Id) pairingSession = null;
         if (Pairing?.Session == s.Id) EndPairing();
@@ -330,6 +350,7 @@ public sealed class RemoteServer
         lock (gate)
         {
             Connected[s.Id] = s.DeviceName;
+            lastPhone = Time.Now;
             var i = Devices.FindIndex(d => d.Id == s.DeviceID);
             if (i >= 0)
             {

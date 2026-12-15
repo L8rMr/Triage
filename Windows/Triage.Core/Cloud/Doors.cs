@@ -31,6 +31,7 @@ public sealed class PortMap
 
     public void Start(int port)
     {
+        if (!NetOptions.Router) return;      // Settings › Advanced › Ask the router to open ports
         if (renew != null && this.port == port) return;
         renew?.Dispose();
         this.port = port;
@@ -241,6 +242,15 @@ static class NatPmp
     }
 }
 
+/// Settings › Advanced › Remote access network: each way in can be turned off (for troubleshooting). Read at start.
+public static class NetOptions
+{
+    public static bool Introducer => Store.Bool("net.introducer", true);
+    public static bool Gate => Store.Bool("net.gate", true);
+    public static bool IPv6 => Store.Bool("net.ipv6", true);
+    public static bool Router => Store.Bool("net.router", true);
+}
+
 /// "What does the internet see me as?"
 public static class Stun
 {
@@ -425,7 +435,7 @@ public static class Reach
             ["id"] = RemoteServer.MacID, ["name"] = RemoteServer.ComputerName, ["os"] = "windows",
             ["port"] = RemoteServer.Shared.Port > 0 ? RemoteServer.Shared.Port : RemoteServer.PreferredPort,
             ["lan"] = Bonjour.LanAddresses().Select(a => a.ToString()).ToList(),
-            ["v6"] = PublicV6(),
+            ["v6"] = NetOptions.IPv6 ? PublicV6() : new List<string>(),   // Settings › Advanced › Use IPv6
         };
         // what this PC knows about its own doors, so the phone can explain a failure away from home
         d["doors"] = $"QUIC {(QuicDoor.Shared.Open ? "listening" : "off" + (QuicDoor.Shared.Why is string w ? $" ({w})" : ""))} · " +

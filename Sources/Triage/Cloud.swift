@@ -456,6 +456,7 @@ final class PortMap {
     private var anyPort = false
 
     func start(port: UInt16, onChange: @escaping ((host: String, port: Int)) -> Void) {
+        guard NetOptions.router else { return }         // Settings › Advanced › Ask the router to open ports
         guard ref == nil else { return }
         self.onChange = onChange
         internalPort = port
@@ -634,7 +635,7 @@ enum Reach {
     static func card() -> [String: Any] {
         var d: [String: Any] = [
             "id": RemoteServer.macID, "name": Host.current().localizedName ?? "Mac", "os": "mac",
-            "port": Int(RemoteServer.preferredPort), "lan": NetAddrs.lan(), "v6": NetAddrs.publicV6(),
+            "port": Int(RemoteServer.preferredPort), "lan": NetAddrs.lan(), "v6": NetOptions.ipv6 ? NetAddrs.publicV6() : [],
         ]
         d["doors"] = "QUIC \(CloudPresence.shared.quicOpen ? "listening" : "off") · router UDP \(PortMap.udp.mapped.map { "\($0.port)" } ?? "none") · router TCP \(PortMap.tcp.mapped.map { "\($0.port)" } ?? "none")"
         if let t = PortMap.tcp.mapped { d["publicHost"] = t.host; d["tcp"] = t.port; d["tls"] = true }
@@ -664,4 +665,13 @@ extension NetAddrs {
         }
         return false
     }
+}
+
+
+/// Settings › Advanced › Remote access network: each way in can be turned off (for troubleshooting). Read at start.
+enum NetOptions {
+    private static func on(_ k: String) -> Bool { UserDefaults.standard.object(forKey: k) as? Bool ?? true }
+    static var introducer: Bool { on("net.introducer") }
+    static var ipv6: Bool { on("net.ipv6") }
+    static var router: Bool { on("net.router") }
 }

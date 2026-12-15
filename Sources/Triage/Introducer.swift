@@ -29,6 +29,7 @@ final class Introducer {
     private var started = false
 
     func start() {
+        guard NetOptions.introducer else { return }     // Settings › Advanced › Triage's introducer
         DispatchQueue.main.async {
             guard !self.started else { return }
             self.started = true
