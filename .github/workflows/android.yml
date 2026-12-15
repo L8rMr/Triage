@@ -106,10 +106,12 @@ jobs:
         run: |
           # belt and braces: the key step already failed this run if there was no release key
           [ "$RELEASE_KEY" = yes ] && [ -n "$APK_PATH" ] || { echo "::error::Not publishing: no verified release APK"; exit 1; }
-          if [ "$GITHUB_REF" = refs/heads/main ]; then tag=android-latest; name=Triage.apk; title="Triage for Android (latest)"
-          else tag=android-beta; name=Triage-beta.apk; title="Triage for Android (beta)"; fi
+          # main is the release; everything else is the beta (marked pre-release). Neither takes GitHub's "Latest" badge,
+          # which belongs to the Mac/Windows releases.
+          if [ "$GITHUB_REF" = refs/heads/main ]; then tag=android-latest; name=Triage.apk; title="Triage for Android"; pre=""
+          else tag=android-beta; name=Triage-beta.apk; title="Triage for Android (beta)"; pre="--prerelease"; fi
           cp "$APK_PATH" "$name"
           printf '%s\n%s\n%s' "$GITHUB_SHA" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$(git log -1 --format=%s)" > version.txt
           gh release delete "$tag" --yes --cleanup-tag 2>/dev/null || true
-          gh release create "$tag" "$name" version.txt --title "$title" --prerelease --target "$GITHUB_SHA" \
+          gh release create "$tag" "$name" version.txt --title "$title" $pre --latest=false --target "$GITHUB_SHA" \
             --notes "versionCode $GITHUB_RUN_NUMBER · Built from $GITHUB_SHA. Release-signed (cert SHA-256 $RELEASE_CERT_SHA256)."

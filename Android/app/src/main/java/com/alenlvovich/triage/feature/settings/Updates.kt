@@ -19,8 +19,19 @@ import java.util.concurrent.TimeUnit
  * installs anything: "Update" opens the APK's download in the browser and Android's installer takes it from there.
  */
 object Updates {
-    val RELEASE = "https://api.github.com/repos/L8rMr/triage/releases/tags/${BuildConfig.UPDATE_TAG}"
-    val PAGE = "https://github.com/L8rMr/triage/releases/tag/${BuildConfig.UPDATE_TAG}"
+    const val BETA = "android-beta"
+    const val STABLE = "android-latest"
+
+    /** Which release this copy follows: Settings › Updates › "Get beta builds", else the channel it was built for. */
+    fun channel(): String = when (com.alenlvovich.triage.core.Core.prefs.string("update.channel")) {
+        BETA -> BETA
+        STABLE -> STABLE
+        else -> BuildConfig.UPDATE_TAG
+    }
+    fun setBeta(on: Boolean) = com.alenlvovich.triage.core.Core.prefs.put("update.channel", if (on) BETA else STABLE)
+
+    val RELEASE get() = "https://api.github.com/repos/L8rMr/triage/releases/tags/${channel()}"
+    val PAGE get() = "https://github.com/L8rMr/triage/releases/tag/${channel()}"
 
     data class Latest(
         /** The CI run that built it (this build's versionCode is its own run's number). */
@@ -68,7 +79,7 @@ object Updates {
     suspend fun fetch(): Latest = withContext(Dispatchers.IO) {
         val req = Request.Builder().url(RELEASE).header("Accept", "application/vnd.github+json").header("User-Agent", "Triage-Android").build()
         http.newCall(req).execute().use { r ->
-            if (r.code == 404) throw IllegalStateException("No Android build has been published yet")
+            if (r.code == 404) throw IllegalStateException(if (channel() == BETA) "No beta build has been published yet" else "No release build has been published yet")
             if (!r.isSuccessful) throw IllegalStateException("GitHub answered ${r.code}. Try again later.")
             parse(r.body?.string() ?: "") ?: throw IllegalStateException("GitHub sent something this phone can't read")
         }
