@@ -731,6 +731,13 @@ final class RemoteServer: ObservableObject {
 
     func clearLog() { log = []; saveLog() }
 
+    /// Settings names the phone's page after the phone: what you called it in the app ("Lvovich iPhone"), the one seen
+    /// most recently when there are several, else "iPhone".
+    var phoneTitle: String {
+        guard let n = devices.max(by: { ($0.lastSeen ?? $0.paired) < ($1.lastSeen ?? $1.paired) })?.name, !n.isEmpty else { return "iPhone" }
+        return n.count > 22 ? String(n.prefix(21)) + "…" : n
+    }
+
     // MARK: Full control times out
 
     /// Settings › Advanced › Security: Full control drops to View only after this many minutes with no phone connected
@@ -755,7 +762,8 @@ final class RemoteServer: ObservableObject {
         if !connected.isEmpty { lastPhone = Date(); return }
         guard Date().timeIntervalSince(lastPhone) >= Double(m * 60) else { return }
         mode = .view
-        record("This Mac", "No phone for \(m >= 60 ? "\(m / 60) hour\(m >= 120 ? "s" : "")" : "\(m) minutes"): Full control switched to View only")
+        let span = m % 1440 == 0 ? "\(m / 1440) day\(m == 1440 ? "" : "s")" : m % 60 == 0 ? "\(m / 60) hour\(m == 60 ? "" : "s")" : "\(m) minute\(m == 1 ? "" : "s")"
+        record("This Mac", "No phone for \(span): Full control switched to View only")
     }
 
     private func relabel(_ which: (RemoteEvent) -> Bool, _ name: String) {   // on main

@@ -88,23 +88,52 @@ public sealed class Updater
     }
 
     /// Download the installer, check it, then run it silently (it closes Triage, installs, and reopens it).
+    /// 0…1 while the installer downloads (Settings draws a bar); null otherwise.
+    public double? Progress { get; private set; }
+
     public async Task Install()
     {
         if (Latest is not UpdateInfo info) return;
         // not signed yet: the updater won't run it as administrator, so it goes to your browser and you run it yourself
-        if (!info.Signed)
-        {
-            Platform.Open(info.Url);
-            Set(State.Available, "Downloading in your browser. Open it when it finishes: Windows says it's from an unknown publisher until Triage's releases are signed, so click More info, then Run anyway. Your settings stay.");
-            return;
-        }
+        Progress = 0;
         Set(State.Installing, "Downloading the update…");
         try
         {
-            var file = Path.Combine(Path.GetTempPath(), $"TriageSetup-{info.Version.ToString(3)}.exe");
+            // unsigned releases land in Downloads (you run it yourself); signed ones in Temp (Triage runs it)
+            var dir = info.Signed ? Path.GetTempPath() : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
+            var file = Path.Combine(Directory.Exists(dir) ? dir : Path.GetTempPath(), $"TriageSetup-{info.Version.ToString(3)}.exe");
             using (var h = Http())
-            using (var s = await h.GetStreamAsync(info.Url))
-            using (var f = File.Create(file)) await s.CopyToAsync(f);
+            using (var r = await h.GetAsync(info.Url, System.Net.Http.HttpCompletionOption.ResponseHeadersRead))
+            {
+                r.EnsureSuccessStatusCode();
+                var total = r.Content.Headers.ContentLength;
+                using var s = await r.Content.ReadAsStreamAsync();
+                using var f = File.Create(file);
+                var buf = new byte[81920];
+                long done = 0; var shown = -1;
+                int n;
+                while ((n = await s.ReadAsync(buf)) > 0)
+                {
+                    await f.WriteAsync(buf.AsMemory(0, n));
+                    done += n;
+                    // the bar in Settings: whole percents (and MB), so it moves without redrawing on every chunk
+                    var pct = total is > 0 ? (int)(done * 100 / total.Value) : -1;
+                    if (pct != shown)
+                    {
+                        shown = pct;
+                        Progress = pct >= 0 ? pct / 100.0 : null;
+                        Set(State.Installing, total is > 0 ? $"Downloading the update… {pct}% of {total.Value / 1048576.0:0} MB" : $"Downloading the update… {done / 1048576.0:0} MB");
+                    }
+                }
+            }
+            Progress = null;
+            if (!info.Signed)
+            {
+                // not signed yet: Windows says "unknown publisher" until Triage's releases are signed
+                Set(State.Available, "Downloaded. The installer is opening: click More info, then Run anyway. Your settings stay.");
+                Process.Start(new ProcessStartInfo(file) { UseShellExecute = true });
+                return;
+            }
             // keep it open read-only (others may read, nobody may write) from the checks until Windows has started it
             using (var held = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.Read))
             {
@@ -117,7 +146,7 @@ public sealed class Updater
             await Task.Delay(1500);
             TriageApplication.Current.Quit();
         }
-        catch (System.ComponentModel.Win32Exception) { Set(State.Available, "Windows asked for permission and didn't get it. Click Update now to try again."); }
-        catch (Exception e) { Set(State.Failed, e.Message); }
+        catch (System.ComponentModel.Win32Exception) { Progress = null; Set(State.Available, "Windows asked for permission and didn't get it. Click Update now to try again."); }
+        catch (Exception e) { Progress = null; Set(State.Failed, e.Message); }
     }
 }

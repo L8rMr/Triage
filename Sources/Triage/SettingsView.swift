@@ -44,6 +44,7 @@ struct SettingsView: View {
     }
 
     @AppStorage("settings.section") private var section = Section.general.rawValue
+    @ObservedObject private var remote = RemoteServer.shared       // the sidebar carries the phone's name
 
     var body: some View {
         HStack(spacing: 0) {
@@ -54,7 +55,7 @@ struct SettingsView: View {
                         HStack(spacing: 10) {
                             Image(systemName: s.symbol).font(.system(size: 12)).foregroundStyle(.white)
                                 .frame(width: 24, height: 24).background(s.tint, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
-                            Text(s.rawValue).font(.ui(size: 13, weight: on ? .semibold : .regular))
+                            Text(s == .iphone ? remote.phoneTitle : s.rawValue).font(.ui(size: 13, weight: on ? .semibold : .regular))
                             Spacer()
                         }
                         .padding(.horizontal, 8).frame(height: 34)
@@ -278,7 +279,7 @@ private struct UpdatesGroup: View {
         case .checking: return Updater.buildsFromSource ? "Checking GitHub…" : "Checking for a new version…"
         case .upToDate: return "Up to date" + (u.lastCheck.map { " · checked \($0.formatted(.relative(presentation: .named)))" } ?? "")
         case .available: return "New version: \(u.latest?.message ?? "")"
-        case .building(let s): return s + " Triage reopens by itself when it's done."
+        case .building(let s): return s
         case .failed(let s): return "Couldn't update: \(s)"
         }
     }
@@ -288,7 +289,9 @@ private struct UpdatesGroup: View {
             Row(title: "Triage \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "") · \(String(Updater.installed.prefix(7)))", hint: status) {
                 switch u.state {
                 case .available: Button("Update now") { u.install() }.buttonStyle(.borderedProminent)
-                case .building, .checking: ProgressView().controlSize(.small)
+                case .building, .checking:
+                    if let p = u.progress { ProgressView(value: p).progressViewStyle(.linear).frame(width: 160) }
+                    else { ProgressView().progressViewStyle(.linear).frame(width: 160) }
                 case .failed: HStack { if Updater.buildsFromSource { Button("Show log") { NSWorkspace.shared.open(u.log) } }; Button("Try again") { Task { await u.check() } } }
                 default: Button("Check now") { Task { await u.check() } }
                 }
@@ -352,7 +355,7 @@ private struct IPhonePage: View {
     @State private var showInvite = false
 
     var body: some View {
-        PageHeader(title: "iPhone", subtitle: "Check on this Mac from your iPhone over Wi-Fi: vitals, files, apps. Everything stays on your network, encrypted end to end.")
+        PageHeader(title: remote.phoneTitle, subtitle: "Check on this Mac from your iPhone over Wi-Fi: vitals, files, apps. Everything stays on your network, encrypted end to end.")
         Button { showSetup = true } label: {
             Label("Get a tap on your phone when Claude Code needs you", systemImage: "iphone.radiowaves.left.and.right")
         }
@@ -751,6 +754,9 @@ private struct AdvancedPage: View {
     @AppStorage("net.ipv6") private var ipv6 = true
     @AppStorage("net.router") private var router = true
     @AppStorage("remote.fullIdle") private var fullIdle = 0
+    @State private var customIdle = false
+    @State private var unit = 1
+    static let presets = [0, 15, 60, 240, 1440]
     @State private var usage = ""
     @State private var confirmReset = false
 
@@ -787,10 +793,25 @@ private struct AdvancedPage: View {
         }
         Group_(title: "Security") {
             Row(title: "Full control turns off after", hint: "With no phone connected for this long, Full control drops to View only, so a lost phone can look but not click. The Connection Log notes when it happens.") {
-                Picker("", selection: $fullIdle) {
-                    Text("Never").tag(0); Text("15 minutes").tag(15); Text("1 hour").tag(60); Text("4 hours").tag(240); Text("1 day").tag(1440)
+                VStack(alignment: .trailing, spacing: 6) {
+                    Picker("", selection: Binding(get: { Self.presets.contains(fullIdle) && !customIdle ? fullIdle : -1 },
+                                                  set: { v in customIdle = v == -1; if v != -1 { fullIdle = v } else if fullIdle == 0 { fullIdle = 30 } })) {
+                        Text("Never").tag(0); Text("15 minutes").tag(15); Text("1 hour").tag(60); Text("4 hours").tag(240); Text("1 day").tag(1440)
+                        Text("Custom…").tag(-1)
+                    }
+                    .labelsHidden().frame(width: 140)
+                    if customIdle || !Self.presets.contains(fullIdle) {
+                        // a number and a unit, saved as you type
+                        HStack(spacing: 6) {
+                            TextField("", value: Binding(get: { fullIdle / unit }, set: { fullIdle = max(1, min($0, 525_600 / unit)) * unit }), format: .number)
+                                .frame(width: 56).multilineTextAlignment(.trailing)
+                            Picker("", selection: Binding(get: { unit }, set: { u in let n = max(1, fullIdle / unit); unit = u; fullIdle = n * u })) {
+                                Text("minutes").tag(1); Text("hours").tag(60); Text("days").tag(1440)
+                            }
+                            .labelsHidden().frame(width: 96)
+                        }
+                    }
                 }
-                .labelsHidden().frame(width: 140)
             }
         }
         Group_(title: "Reset") {
@@ -798,7 +819,10 @@ private struct AdvancedPage: View {
                 Button("Reset…") { confirmReset = true }
             }
         }
-        .onAppear { usage = String(format: "%.0f MB", PerfLog.footprintMB()) }
+        .onAppear {
+            usage = String(format: "%.0f MB", PerfLog.footprintMB())
+            unit = fullIdle > 0 && fullIdle % 1440 == 0 ? 1440 : fullIdle > 0 && fullIdle % 60 == 0 ? 60 : 1
+        }
         .confirmationDialog("Reset all Triage settings?", isPresented: $confirmReset) {
             Button("Reset", role: .destructive) {
                 for k in ["theme.id", "theme.accent", "theme.mode", "theme.density", "theme.text", "theme.motion", "theme.chrome", "theme.glow",

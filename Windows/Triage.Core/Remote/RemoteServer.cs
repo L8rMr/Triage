@@ -115,8 +115,11 @@ public sealed class RemoteServer
         lock (gate) if (Connected.Count > 0) { lastPhone = Time.Now; return; }
         if (Time.Now - lastPhone < m * 60) return;
         Mode = RemoteMode.View;
-        Record("This PC", $"No phone for {(m >= 60 ? $"{m / 60} hour{(m >= 120 ? "s" : "")}" : $"{m} minutes")}: Full control switched to View only");
+        Record("This PC", $"No phone for {Span(m)}: Full control switched to View only");
     }
+
+    static string Span(int m) =>
+        m % 1440 == 0 ? $"{m / 1440} day{(m == 1440 ? "" : "s")}" : m % 60 == 0 ? $"{m / 60} hour{(m == 60 ? "" : "s")}" : $"{m} minute{(m == 1 ? "" : "s")}";
 
     public void Start()
     {

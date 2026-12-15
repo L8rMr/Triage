@@ -30,8 +30,8 @@ final class Updater: ObservableObject {
         set {
             UserDefaults.standard.set(newValue, forKey: "update.auto"); objectWillChange.send()
             #if canImport(Sparkle)
-            sparkle?.updater.automaticallyChecksForUpdates = newValue
-            sparkle?.updater.automaticallyDownloadsUpdates = newValue
+            sparkle?.automaticallyChecksForUpdates = newValue
+            sparkle?.automaticallyDownloadsUpdates = newValue
             #endif
         }
     }
@@ -50,8 +50,11 @@ final class Updater: ObservableObject {
 
     private let repo = "L8rMr/Triage"
     private var timer: Timer?
+    /// 0…1 while an update downloads or unpacks (Settings draws a bar); nil otherwise.
+    @Published fileprivate(set) var progress: Double?
     #if canImport(Sparkle)
-    private var sparkle: SPUStandardUpdaterController?
+    private var sparkle: SPUUpdater?
+    private var driver: ProgressUserDriver?
     private let bridge = SparkleBridge()
     #endif
 
@@ -69,10 +72,14 @@ final class Updater: ObservableObject {
     private func startSparkle() {
         #if canImport(Sparkle)
         guard !Self.publicEDKey.isEmpty else { state = .failed("Updates aren't set up in this copy. Download the newest Triage from the website."); return }
-        let c = SPUStandardUpdaterController(startingUpdater: true, updaterDelegate: bridge, userDriverDelegate: nil)
-        c.updater.automaticallyChecksForUpdates = automatic
-        c.updater.automaticallyDownloadsUpdates = automatic
-        sparkle = c
+        // Sparkle's own windows, plus the download's progress mirrored into Settings › Updates
+        let d = ProgressUserDriver(hostBundle: .main, delegate: nil)
+        let u = SPUUpdater(hostBundle: .main, applicationBundle: .main, userDriver: d, delegate: bridge)
+        do { try u.start() } catch { state = .failed(error.localizedDescription); return }
+        u.automaticallyChecksForUpdates = automatic
+        u.automaticallyDownloadsUpdates = automatic
+        driver = d
+        sparkle = u
         #else
         state = .failed("Updates aren't available in this copy. Download the newest Triage from the website.")
         #endif
@@ -82,9 +89,9 @@ final class Updater: ObservableObject {
     func check(auto: Bool = false) async {
         if !Self.buildsFromSource {
             #if canImport(Sparkle)
-            guard let s = sparkle, s.updater.canCheckForUpdates else { return }
+            guard let s = sparkle, s.canCheckForUpdates else { return }
             state = .checking
-            s.updater.checkForUpdatesInBackground()
+            s.checkForUpdatesInBackground()
             #endif
             return
         }
@@ -116,6 +123,12 @@ final class Updater: ObservableObject {
         }
     }
 
+    fileprivate func driverProgress(_ text: String, _ p: Double?) { state = .building(text); progress = p }
+    fileprivate func driverDone() {
+        progress = nil
+        if case .building = state { state = .idle }
+    }
+
     private var quietWait: Timer?
     /// Install a downloaded update and reopen Triage once it won't interrupt anyone: no phone connected, and the Mac
     /// idle for 2 minutes (or locked). Checks once a minute. Sparkle relaunches Triage when the install finishes.
@@ -137,7 +150,10 @@ final class Updater: ObservableObject {
     func install() {
         if !Self.buildsFromSource {
             #if canImport(Sparkle)
-            sparkle?.checkForUpdates(nil)
+            // Sparkle's window can open behind Settings (Triage lives in the menu bar): bring it forward
+            NSApp.activate(ignoringOtherApps: true)
+            state = .building("Getting the update…")
+            sparkle?.checkForUpdates()
             #endif
             return
         }
@@ -196,6 +212,56 @@ final class Updater: ObservableObject {
 }
 
 #if canImport(Sparkle)
+/// Sparkle's standard windows, with the download's progress also shown in Settings › Updates as a bar.
+private final class ProgressUserDriver: SPUStandardUserDriver {
+    private var expected: UInt64 = 0
+    private var received: UInt64 = 0
+
+    private func show(_ text: String, _ p: Double?) {
+        Task { @MainActor in Updater.shared.driverProgress(text, p) }
+    }
+
+    override func showDownloadInitiated(cancellation: @escaping () -> Void) {
+        expected = 0; received = 0
+        show("Downloading the update…", 0)
+        super.showDownloadInitiated(cancellation: cancellation)
+    }
+
+    override func showDownloadDidReceiveExpectedContentLength(_ expectedContentLength: UInt64) {
+        expected = expectedContentLength
+        super.showDownloadDidReceiveExpectedContentLength(expectedContentLength)
+    }
+
+    override func showDownloadDidReceiveData(ofLength length: UInt64) {
+        received += length
+        if expected > 0 {
+            let p = min(1, Double(received) / Double(expected))
+            show(String(format: "Downloading the update… %.0f%% of %.0f MB", p * 100, Double(expected) / 1_048_576), p)
+        }
+        super.showDownloadDidReceiveData(ofLength: length)
+    }
+
+    override func showDownloadDidStartExtractingUpdate() {
+        show("Unpacking the update…", 0)
+        super.showDownloadDidStartExtractingUpdate()
+    }
+
+    override func showExtractionReceivedProgress(_ progress: Double) {
+        show("Unpacking the update…", progress)
+        super.showExtractionReceivedProgress(progress)
+    }
+
+    override func showInstallingUpdate(withApplicationTerminated applicationTerminated: Bool, retryTerminatingApplication: @escaping () -> Void) {
+        show("Installing… Triage reopens by itself.", nil)
+        super.showInstallingUpdate(withApplicationTerminated: applicationTerminated, retryTerminatingApplication: retryTerminatingApplication)
+    }
+
+    override func dismissUpdateInstallation() {
+        Task { @MainActor in Updater.shared.driverDone() }
+        super.dismissUpdateInstallation()
+    }
+}
+
 /// Points Sparkle at the appcast and passes what it finds back to Settings.
 private final class SparkleBridge: NSObject, SPUUpdaterDelegate {
     func feedURLString(for updater: SPUUpdater) -> String? { triageAppcastURL }
