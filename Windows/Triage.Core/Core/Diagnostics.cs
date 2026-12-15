@@ -30,7 +30,8 @@ public static class Diagnostics
         L($"  QUIC door {(QuicDoor.Shared.Open ? "open" : "closed")} on UDP {Ports.Quic} · front gate {(Gate.Shared.Up ? $"open on UDP {Gate.Port}" : "closed")}");
         L($"  Router: UDP {(PortMap.Udp.Mapped is var (uh, up) ? $"{uh}:{up}" : "not forwarded")} · TCP {(PortMap.Tcp.Mapped is var (th, tp) ? $"{th}:{tp}" : "not forwarded")}");
         L($"  Introducer {(Introducer.Shared.Connected ? "connected" : "not connected")}");
-        L($"  IPv6: {string.Join(", ", Reach.PublicV6()) is { Length: > 0 } v6 ? v6 : "none"}");
+        var v6 = string.Join(", ", Reach.PublicV6());
+        L($"  IPv6: {(v6.Length > 0 ? v6 : "none")}");
         L($"  Options: introducer {On(NetOptions.Introducer)} · front gate {On(NetOptions.Gate)} · IPv6 {On(NetOptions.IPv6)} · router ports {On(NetOptions.Router)}");
         L();
         L("Paired phones");
