@@ -14,6 +14,7 @@ on:
 permissions:
   contents: write
   actions: write
+  checks: read
 
 concurrency:
   group: auto-release
@@ -22,6 +23,7 @@ concurrency:
 jobs:
   release:
     runs-on: ubuntu-latest
+    timeout-minutes: 360
     steps:
       - uses: actions/checkout@v4
       - name: Tag and build the new Windows and Mac versions
@@ -40,3 +42,28 @@ jobs:
           }
           release "windows-v$v" windows.yml
           release "v$v" mac-release.yml
+      - name: Retry the Mac build if GitHub never gives it a machine
+        # xcode-27 machines run short: GitHub sometimes cancels the Mac job with "not acquired by Runner … after
+        # multiple attempts". Start it again (up to 4 times) instead of leaving the Mac on the old version.
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v=$(grep -A1 CFBundleShortVersionString Resources/Info.plist | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1)
+          sleep 30
+          for attempt in 1 2 3 4 5; do
+            for i in $(seq 1 60); do
+              r=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/mac-release.yml/runs?branch=v$v&per_page=1" --jq '.workflow_runs[0] | "\(.id) \(.status) \(.conclusion)"')
+              set -- $r
+              [ "$2" = completed ] && break
+              sleep 60
+            done
+            [ "$3" = success ] && { echo "::notice::Mac $v released"; exit 0; }
+            [ "$2" != completed ] && { echo "::notice::Mac $v still running; leaving it"; exit 0; }
+            job=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$1/jobs" --jq '.jobs[0].id')
+            why=$(gh api "repos/$GITHUB_REPOSITORY/check-runs/$job/annotations" --jq '.[].message' 2>/dev/null)
+            echo "$why" | grep -q "not acquired by Runner" || { echo "::warning::Mac $v failed for another reason: $why"; exit 0; }
+            [ $attempt = 5 ] && { echo "::warning::Mac $v never got a machine after 5 tries"; exit 0; }
+            echo "::notice::No Mac machine for $v; trying again ($attempt)"
+            gh api -X POST "repos/$GITHUB_REPOSITORY/actions/runs/$1/rerun" >/dev/null
+            sleep 30
+          done
