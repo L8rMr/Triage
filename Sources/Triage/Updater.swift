@@ -125,24 +125,37 @@ final class Updater: ObservableObject {
 
     fileprivate func driverProgress(_ text: String, _ p: Double?) { state = .building(text); progress = p }
     fileprivate func driverDone() {
+        wantInstall = false
         progress = nil
         if case .building = state { state = .idle }
     }
 
     private var quietWait: Timer?
+    /// A downloaded update waiting for a quiet moment: clicking Update runs it right away.
+    private var pendingInstall: (() -> Void)?
+    /// You clicked Update: skip Sparkle's extra "Install?" windows and install as soon as it's ready.
+    fileprivate(set) var wantInstall = false
     /// Install a downloaded update and reopen Triage once it won't interrupt anyone: no phone connected, and the Mac
     /// idle for 2 minutes (or locked). Checks once a minute. Sparkle relaunches Triage when the install finishes.
     func installWhenQuiet(version: String, _ go: @escaping () -> Void) {
         quietWait?.invalidate()
+        pendingInstall = go
+        if wantInstall { installPendingNow(version); return }
         let check = { [weak self] in
             let idle = CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: CGEventType(rawValue: ~0)!)
             guard RemoteServer.shared.connected.isEmpty, idle >= 120 else { return }
-            self?.quietWait?.invalidate(); self?.quietWait = nil
-            RemoteServer.shared.record("Update", "Installing Triage \(version) and reopening")
-            go()
+            self?.installPendingNow(version)
         }
         quietWait = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { _ in Task { @MainActor in check() } }
         check()
+    }
+
+    private func installPendingNow(_ version: String) {
+        guard let go = pendingInstall else { return }
+        quietWait?.invalidate(); quietWait = nil; pendingInstall = nil
+        RemoteServer.shared.record("Update", "Installing Triage \(version) and reopening")
+        state = .building("Installing… Triage reopens by itself."); progress = nil
+        go()
     }
 
     /// Release builds: Sparkle's window downloads, checks and installs the update. Developer builds: download that
@@ -151,6 +164,9 @@ final class Updater: ObservableObject {
         if !Self.buildsFromSource {
             #if canImport(Sparkle)
             // Sparkle's window can open behind Settings (Triage lives in the menu bar): bring it forward
+            wantInstall = true
+            // already downloaded and waiting for a quiet moment: you asked, so install it now
+            if pendingInstall != nil { installPendingNow(latest?.sha ?? "the update"); return }
             NSApp.activate(ignoringOtherApps: true)
             state = .building("Getting the update…")
             sparkle?.checkForUpdates()
@@ -197,13 +213,15 @@ final class Updater: ObservableObject {
         lastCheck = Date(); UserDefaults.standard.set(lastCheck, forKey: "update.lastCheck")
         if let version {
             latest = (version, note ?? "Triage \(version)", date ?? Date())
+            if case .building = state, wantInstall { return }   // you clicked Update: it's on its way, don't flip back
             state = .available
         } else {
+            wantInstall = false
             state = .upToDate
         }
     }
 
-    fileprivate func sparkleFailed(_ message: String) { state = .failed(message) }
+    fileprivate func sparkleFailed(_ message: String) { wantInstall = false; progress = nil; state = .failed(message) }
 
     private func notify(_ title: String, _ body: String) {
         let c = UNMutableNotificationContent(); c.title = title; c.body = body
@@ -219,6 +237,19 @@ private final class ProgressUserDriver: SPUStandardUserDriver {
 
     private func show(_ text: String, _ p: Double?) {
         Task { @MainActor in Updater.shared.driverProgress(text, p) }
+    }
+
+    /// You clicked Update in Settings: that was the yes, so don't ask again in Sparkle's window.
+    private var clicked: Bool { MainActor.assumeIsolated { Updater.shared.wantInstall } }
+
+    override func showUpdateFound(with appcastItem: SUAppcastItem, state: SPUUserUpdateState, reply: @escaping (SPUUserUpdateChoice) -> Void) {
+        if clicked { show("Getting the update…", nil); reply(.install); return }
+        super.showUpdateFound(with: appcastItem, state: state, reply: reply)
+    }
+
+    override func showReady(toInstallAndRelaunch reply: @escaping (SPUUserUpdateChoice) -> Void) {
+        if clicked { show("Installing… Triage reopens by itself.", nil); reply(.install); return }
+        super.showReady(toInstallAndRelaunch: reply)
     }
 
     override func showDownloadInitiated(cancellation: @escaping () -> Void) {
