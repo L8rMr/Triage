@@ -212,7 +212,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit 1 }
           gh release view windows-feed 2>$null | Out-Null
           if ($LASTEXITCODE -ne 0) { gh release create windows-feed --title "Windows update feed" --notes "What the Windows app's updater reads. The installers are on the windows-v releases." --prerelease --target $env:GITHUB_SHA }
-          gh release upload windows-feed version.json --clobber
+          gh release upload windows-feed version.json Windows/Output/TriageSetup.exe --clobber   # the site links windows-feed/TriageSetup.exe: always the newest release
 
       - name: Publish the beta installer (integrate/all, unsigned until the Microsoft Store listing is live)
         # Beta testers only. Unsigned, so Windows SmartScreen warns ("More info" > "Run anyway") and the in-app
