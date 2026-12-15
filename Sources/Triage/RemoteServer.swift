@@ -720,6 +720,8 @@ final class RemoteServer: ObservableObject {
         if Thread.isMainThread { apply() } else { DispatchQueue.main.async(execute: apply) }
     }
 
+    func clearLog() { log = []; saveLog() }
+
     private var devicesURL: URL { Shell.supportDir.appendingPathComponent("remote-devices.json") }
     private var logURL: URL { Shell.supportDir.appendingPathComponent("remote-log.json") }
 

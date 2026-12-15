@@ -51,6 +51,11 @@ struct SettingsScreen: View {
             if pro.isUnlocked { aiAlerts } else { Section("AI alerts") { ProLocked(feature: "AI alerts").frame(maxWidth: .infinity) } }
             remote
             connection
+            Section {
+                NavigationLink { ConnectionLogScreen() } label: { Label("Connection Log", systemImage: "clock.arrow.circlepath") }
+            } header: { Text("Connection log") } footer: {
+                Text("Every time this phone connects, each way in it tries, why one fails, and when it drops, for every \(W.mac). Copy it to send when something won't connect.")
+            }
             Section("About") {
                 LabeledContent("Version", value: "\(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0") (\(Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? ""))")
             }
@@ -243,5 +248,48 @@ struct Swatch: View {
         .frame(width: w, height: h)
         .overlay(RoundedRectangle(cornerRadius: big ? 12 : 7).stroke(Color.primary.opacity(0.12)))
         .environment(\.colorScheme, p.scheme ?? .light)
+    }
+}
+
+
+/// Settings › Connection Log.
+struct ConnectionLogScreen: View {
+    @ObservedObject private var log = ConnLog.shared
+    @State private var filter = "all"
+    private static let fmt: DateFormatter = { let f = DateFormatter(); f.dateFormat = "MMM d, h:mm:ss a"; return f }()
+
+    private var shown: [ConnLog.Entry] {
+        switch filter {
+        case "trouble": return log.all.filter(\.trouble)
+        case "connects": return log.all.filter { $0.text.hasPrefix("Connected") || $0.text == "Disconnected" }
+        default: return log.all
+        }
+    }
+
+    var body: some View {
+        Form {
+            Picker("Show", selection: $filter) {
+                Text("Everything").tag("all"); Text("Connects").tag("connects"); Text("Problems").tag("trouble")
+            }
+            .pickerStyle(.segmented)
+            Section {
+                if shown.isEmpty { Text(filter == "trouble" ? "No problems logged" : "Nothing yet").foregroundStyle(.secondary) }
+                ForEach(shown) { e in
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(e.text).font(.callout.weight(.medium)).foregroundStyle(e.trouble ? Color.coral : Color.primary)
+                        Text([e.computer, Self.fmt.string(from: e.t)].filter { !$0.isEmpty }.joined(separator: " · ")).font(.caption).foregroundStyle(.secondary)
+                    }
+                }
+            } header: { Text("\(shown.count) of the last \(log.all.count) events") }
+        }
+        .scrollContentBackground(.hidden)
+        .themeBackdrop()
+        .navigationTitle("Connection Log")
+        .toolbar {
+            ToolbarItemGroup(placement: .topBarTrailing) {
+                Button("Copy") { UIPasteboard.general.string = log.text(shown).isEmpty ? "(empty)" : log.text(shown) }
+                Button("Clear", role: .destructive) { log.clear() }
+            }
+        }
     }
 }

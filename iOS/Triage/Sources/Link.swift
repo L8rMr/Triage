@@ -309,7 +309,7 @@ final class MacLink: ObservableObject {
 
     /// What happened on the last attempt, way by way (shown when the phone can't get through).
     @Published private(set) var notes: [String] = []
-    private func note(_ s: String) { DispatchQueue.main.async { self.notes = Array((self.notes + [s]).suffix(8)) } }
+    private func note(_ s: String) { DispatchQueue.main.async { self.notes = Array((self.notes + [s]).suffix(8)) }; ConnLog.shared.add(target?.id ?? macName, s) }
 
     /// What the phone is doing right now, and since when (shown live on the connect screen).
     @Published private(set) var step = ""
@@ -624,6 +624,7 @@ final class MacLink: ObservableObject {
     }
 
     func disconnect() {
+        if case .ready = phase { ConnLog.shared.add(macName, "Disconnected") }
         wantConnected = false
         q.async { self.teardown() }
         DispatchQueue.main.async { self.phase = .idle; self.vitals = nil; self.reconnecting = false }
@@ -667,6 +668,7 @@ final class MacLink: ObservableObject {
     }
 
     private func fail(_ why: String, forget: Bool = false) {   // on q
+        ConnLog.shared.add(target?.id ?? macName, why)
         wantConnected = false
         if forget, let id = macID { Keychain.delete(id) }
         teardown()
@@ -848,6 +850,7 @@ final class MacLink: ObservableObject {
             attempt = 0
             connectedOnce = true
             say("Connected over \(label)")
+            ConnLog.shared.add(target?.id ?? macName, "Connected over \(label) (phone on \(PathWatch.shared.onWiFi ? "Wi-Fi" : "cellular"))")
             let body = o["body"] as? [String: Any] ?? [:]
             let info: MacInfo? = decode(body)
             let mode = body["mode"] as? String ?? "view"
@@ -1272,5 +1275,45 @@ enum Pasteboard {
     static func copyLocal(_ text: String) {
         UIPasteboard.general.setItems([[UTType.utf8PlainText.identifier: text]],
                                       options: [.localOnly: true, .expirationDate: Date().addingTimeInterval(120)])
+    }
+}
+
+
+/// Settings › Connection Log: every attempt, each way in it tried and why one failed, connects and drops, kept across
+/// launches (the newest 300). The connect screen only shows the last few lines of one attempt.
+final class ConnLog: ObservableObject {
+    static let shared = ConnLog()
+    struct Entry: Codable, Identifiable, Hashable {
+        var id = UUID()
+        let t: Date
+        let computer: String
+        let text: String
+        var trouble: Bool { ConnLog.isTrouble(text) }
+    }
+    static let max = 300
+    private static let key = "link.log"
+    @Published private(set) var all: [Entry]
+
+    private init() {
+        all = (UserDefaults.standard.data(forKey: Self.key)).flatMap { try? JSONDecoder().decode([Entry].self, from: $0) } ?? []
+    }
+
+    func add(_ computer: String, _ text: String) {
+        DispatchQueue.main.async {
+            self.all = Array(([Entry(t: Date(), computer: computer, text: text)] + self.all).prefix(Self.max))
+            if let d = try? JSONEncoder().encode(self.all) { UserDefaults.standard.set(d, forKey: Self.key) }
+        }
+    }
+
+    func clear() { all = []; UserDefaults.standard.removeObject(forKey: Self.key) }
+
+    func text(_ l: [Entry]) -> String {
+        let f = DateFormatter(); f.dateFormat = "MMM d, h:mm:ss a"
+        return l.map { "\(f.string(from: $0.t))  \($0.computer.isEmpty ? "-" : $0.computer)  \($0.text)" }.joined(separator: "\n")
+    }
+
+    static func isTrouble(_ s: String) -> Bool {
+        let l = s.lowercased()
+        return ["didn't", "couldn't", "failed", "no answer", "gave up", "can't", "refused", "lost", "unavailable", "blocked"].contains { l.contains($0) }
     }
 }

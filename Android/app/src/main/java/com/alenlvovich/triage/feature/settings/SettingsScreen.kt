@@ -32,6 +32,7 @@ import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.LaptopMac
 import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Widgets
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -126,6 +127,9 @@ fun SettingsScreen(nav: NavHostController) {
                 }
                 RemoteSection(words.mac)
                 ConnectionSection(link)
+                Section("Connection log", "Every time this phone connects, each way in it tries, why one fails, and when it drops, for every ${words.mac}.") {
+                    LinkRow("Connection Log", Icons.Filled.History, "Copy it to send when something won't connect") { nav.navigate(Routes.LOG) }
+                }
                 ComputersSection(link)
                 if (BuildConfig.UPDATE_CHECK) UpdatesSection()
                 Section("About") {

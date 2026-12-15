@@ -4,7 +4,7 @@ import ServiceManagement
 
 struct SettingsView: View {
     enum Section: String, CaseIterable, Identifiable {
-        case appearance = "Appearance", general = "General", menubar = "Menu Bar", heart = "Heart & Readings", iphone = "iPhone"
+        case appearance = "Appearance", general = "General", menubar = "Menu Bar", heart = "Heart & Readings", iphone = "iPhone", log = "Connection Log"
         case files = "Files", privacy = "Privacy & Permissions", shortcuts = "Shortcuts", advanced = "Advanced", license = "License"
         var id: String { rawValue }
         var symbol: String {
@@ -14,6 +14,7 @@ struct SettingsView: View {
             case .menubar: return "menubar.rectangle"
             case .heart: return "heart.fill"
             case .iphone: return "iphone.gen3"
+            case .log: return "clock.arrow.circlepath"
             case .files: return "folder.fill"
             case .privacy: return "hand.raised.fill"
             case .shortcuts: return "command"
@@ -28,6 +29,7 @@ struct SettingsView: View {
             case .menubar: return Color(hex6: 0x0A84FF)
             case .heart: return Color(hex6: 0xFF375F)
             case .iphone: return Color(hex6: 0x30D158)
+            case .log: return Color(hex6: 0x0A84FF)
             case .files: return Color(hex6: 0x64D2FF)
             case .privacy: return Color(hex6: 0x636366)
             case .shortcuts: return Color(hex6: 0xAC8E68)
@@ -82,6 +84,7 @@ struct SettingsView: View {
         case .menubar: MenuBarPage()
         case .heart: HeartPage()
         case .iphone: IPhonePage()
+        case .log: ConnectionLogPage()
         case .files: FilesPage()
         case .privacy: PermissionsView(firstRun: false)
         case .shortcuts: ShortcutsPage()
@@ -400,10 +403,61 @@ private struct IPhonePage: View {
                 }
             }
         }
-        Group_(title: "Activity") {
-            if remote.log.isEmpty { Row(title: "Nothing yet") { EmptyView() } }
-            ForEach(remote.log.prefix(40)) { e in
-                Row(title: e.action, hint: "\(e.device) · \(e.t.formatted(date: .abbreviated, time: .shortened))") { EmptyView() }
+        // what happened lives in its own page now: Settings › Connection Log
+    }
+}
+
+// MARK: - Connection Log
+
+/// Settings › Connection Log: every connection, knock, and door, newest first, with problems in orange.
+private struct ConnectionLogPage: View {
+    @ObservedObject private var remote = RemoteServer.shared
+    @State private var filter = "all"
+
+    static func trouble(_ a: String) -> Bool {
+        let l = a.lowercased()
+        return ["didn't", "couldn't", "failed", "unavailable", "refused", "blocked", "no answer", "lost", "wrong", "denied"].contains { l.contains($0) }
+    }
+
+    private var shown: [RemoteEvent] {
+        switch filter {
+        case "trouble": return remote.log.filter { Self.trouble($0.action) }
+        case "phones": return remote.log.filter { !["Internet", "This Mac"].contains($0.device) }
+        default: return remote.log
+        }
+    }
+
+    private func when(_ d: Date) -> String { d.formatted(.dateTime.month(.abbreviated).day().hour().minute().second()) }
+
+    var body: some View {
+        PageHeader(title: "Connection Log", subtitle: "Every time a phone connects, knocks, or drops, and every door this Mac opens, with the reason when one fails.")
+        Group_(title: "Show") {
+            HStack(spacing: 8) {
+                Picker("", selection: $filter) {
+                    Text("Everything").tag("all"); Text("Phones").tag("phones"); Text("Problems").tag("trouble")
+                }
+                .pickerStyle(.segmented).labelsHidden().frame(maxWidth: 320)
+                Spacer()
+                Button("Copy") {
+                    let text = shown.map { "\(when($0.t))  \($0.device)  \($0.action)" }.joined(separator: "\n")
+                    NSPasteboard.general.clearContents(); NSPasteboard.general.setString(text.isEmpty ? "(empty)" : text, forType: .string)
+                }
+                Button("Clear") { remote.clearLog() }
+            }
+            .padding(.vertical, 6)
+        }
+        Group_(title: "\(shown.count) of the last \(remote.log.count) events") {
+            if shown.isEmpty { Row(title: filter == "trouble" ? "No problems logged" : "Nothing yet") { EmptyView() } }
+            ForEach(shown) { e in
+                if Self.trouble(e.action) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(e.action).font(.system(size: 13, weight: .medium)).foregroundStyle(.orange)
+                        Text("\(e.device) · \(when(e.t))").font(.system(size: 11)).foregroundStyle(.secondary)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 6)
+                } else {
+                    Row(title: e.action, hint: "\(e.device) · \(when(e.t))") { EmptyView() }
+                }
             }
         }
     }

@@ -687,5 +687,11 @@ public sealed class RemoteServer
         Changed?.Invoke();
     }
 
+    public void ClearLog()
+    {
+        lock (gate) { Log.Clear(); Store.Save("remote-log.json", Log); }
+        Changed?.Invoke();
+    }
+
     void SaveDevices() => Store.Save("remote-devices.json", Devices);
 }

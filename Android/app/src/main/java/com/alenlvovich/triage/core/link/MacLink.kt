@@ -277,7 +277,10 @@ class MacLink internal constructor(private val host: LinkHost) {
         }
     }
 
-    private fun note(s: String) { _notes.value = (_notes.value + s).takeLast(8) }
+    /** Settings › Connection Log (kept across launches, every computer). */
+    val log: ConnLog by lazy { ConnLog.of(host.prefs) }
+    private fun who(): String? = card?.name ?: target?.id ?: _macName.value
+    private fun note(s: String) { _notes.value = (_notes.value + s).takeLast(8); log.add(who(), s) }
     private fun say(s: String) { _step.value = s }
     private fun emit(e: LinkEvent) { _events.tryEmit(e); host.event(this, e) }
 
@@ -575,6 +578,7 @@ class MacLink internal constructor(private val host: LinkHost) {
     }
 
     fun disconnect() {
+        if (_phase.value == Phase.Ready) log.add(who(), "Disconnected")
         wantConnected = false
         invite = null; inviteMac = null
         scope.launch { teardown() }
@@ -621,6 +625,7 @@ class MacLink internal constructor(private val host: LinkHost) {
     }
 
     private fun fail(why: String, forget: Boolean = false) {
+        log.add(who(), why)
         wantConnected = false
         if (forget) macID?.let { host.secrets.delete(secretKey(it)) }
         teardown()
@@ -749,6 +754,7 @@ class MacLink internal constructor(private val host: LinkHost) {
                 attempt = 0
                 connectedOnce = true
                 say("Connected over $label")
+                log.add(target?.id ?: card?.name, "Connected over $label (phone on ${if (host.net.onWiFi) "Wi-Fi" else "cellular"}${if (host.net.vpn) ", VPN" else ""})")
                 val ops = body["ops"].stringList()?.toSet() ?: emptySet()
                 // a computer that knows licensing always says; one from before licensing has nothing to lock
                 val pro = body["pro"].bool() ?: ("license" !in ops)
