@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -59,7 +60,7 @@ class Computers(private val prefs: Prefs) {
         val m = _nicks.value.toMutableMap()
         if (nick.isNullOrBlank() || nick.trim() == name) m.remove(name) else m[name] = nick.trim().take(40)
         _nicks.value = m
-        prefs.put("link.nicks", WireJson.encodeToString(kotlinx.serialization.builtins.MapSerializer(kotlinx.serialization.builtins.serializer<String>(), kotlinx.serialization.builtins.serializer<String>()), m))
+        prefs.put("link.nicks", WireJson.encodeToString(kotlinx.serialization.builtins.MapSerializer(String.serializer(), String.serializer()), m))
     }
 
     fun setDefault(name: String?) { _default.value = name; prefs.put("link.default", name) }
@@ -81,7 +82,7 @@ class Computers(private val prefs: Prefs) {
     }
 
     private fun loadMap(k: String): Map<String, String> = prefs.string(k)
-        ?.let { runCatching { WireJson.decodeFromString(kotlinx.serialization.builtins.MapSerializer(kotlinx.serialization.builtins.serializer<String>(), kotlinx.serialization.builtins.serializer<String>()), it) }.getOrNull() } ?: emptyMap()
+        ?.let { runCatching { WireJson.decodeFromString(kotlinx.serialization.builtins.MapSerializer(String.serializer(), String.serializer()), it) }.getOrNull() } ?: emptyMap()
 }
 
 /**
