@@ -755,7 +755,8 @@ final class RemoteServer: ObservableObject {
         if !connected.isEmpty { lastPhone = Date(); return }
         guard Date().timeIntervalSince(lastPhone) >= Double(m * 60) else { return }
         mode = .view
-        record("This Mac", "No phone for \(m >= 60 ? "\(m / 60) hour\(m >= 120 ? "s" : "")" : "\(m) minutes"): Full control switched to View only")
+        let span = m % 1440 == 0 ? "\(m / 1440) day\(m == 1440 ? "" : "s")" : m % 60 == 0 ? "\(m / 60) hour\(m == 60 ? "" : "s")" : "\(m) minute\(m == 1 ? "" : "s")"
+        record("This Mac", "No phone for \(span): Full control switched to View only")
     }
 
     private func relabel(_ which: (RemoteEvent) -> Bool, _ name: String) {   // on main

@@ -213,8 +213,9 @@ public sealed class SettingsPage : PageBase
         if (u.Now == Updater.State.Available && u.Message.Length > 0) status = u.Message;
         UIElement action = u.Now switch
         {
-            Updater.State.Available => Ui.Btn(u.Latest is { Signed: false } ? "Download" : "Update now", () => _ = u.Install(), primary: true, small: true),
-            Updater.State.Checking or Updater.State.Installing => Ui.T("…", 13, color: Look.Secondary),
+            Updater.State.Available => Ui.Btn("Update now", () => _ = u.Install(), primary: true, small: true),
+            Updater.State.Installing when u.Progress is double pr => new ProgressBar { Width = 160, Height = 6, Minimum = 0, Maximum = 1, Value = pr, Foreground = Look.Accent, VerticalAlignment = VerticalAlignment.Center },
+            Updater.State.Checking or Updater.State.Installing => new ProgressBar { Width = 160, Height = 6, IsIndeterminate = true, Foreground = Look.Accent, VerticalAlignment = VerticalAlignment.Center },
             _ => Ui.Btn("Check now", () => _ = u.Check(), small: true),
         };
         if (Flavor.IsStore)
@@ -784,12 +785,34 @@ public sealed class SettingsPage : PageBase
                 ((TriageApplication)Application.Current).Quit();
             }, small: true))));
         var idle = RemoteServer.FullControlIdleMinutes;
-        var idleChoices = new[] { (0, "Never"), (15, "15 minutes"), (60, "1 hour"), (240, "4 hours"), (1440, "1 day") };
+        var idleChoices = new[] { (0, "Never"), (15, "15 minutes"), (60, "1 hour"), (240, "4 hours"), (1440, "1 day"), (-1, "Custom…") };
+        var custom = idle > 0 && idleChoices.All(c => c.Item1 != idle);
         var idleBox = new ComboBox { Width = 140 };
-        foreach (var (m, label) in idleChoices) idleBox.Items.Add(new ComboBoxItem { Content = label, Tag = m, IsSelected = m == idle });
-        idleBox.SelectionChanged += (_, _) => { if (idleBox.SelectedItem is ComboBoxItem it && it.Tag is int m) RemoteServer.FullControlIdleMinutes = m; };
+        foreach (var (m, label) in idleChoices) idleBox.Items.Add(new ComboBoxItem { Content = label, Tag = m, IsSelected = m == idle || (m == -1 && custom) });
+        // Custom: a number and a unit (minutes, hours, days), saved as you type
+        var amount = new TextBox { Width = 56, Height = 28, VerticalContentAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 6, 0) };
+        var unit = new ComboBox { Width = 96 };
+        foreach (var (u, label) in new[] { (1, "minutes"), (60, "hours"), (1440, "days") }) unit.Items.Add(new ComboBoxItem { Content = label, Tag = u });
+        var (startN, startU) = idle % 1440 == 0 && idle > 0 ? (idle / 1440, 2) : idle % 60 == 0 && idle > 0 ? (idle / 60, 1) : (Math.Max(idle, 30), 0);
+        amount.Text = startN.ToString(); unit.SelectedIndex = startU;
+        var customRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 6, 0, 0), Visibility = custom ? Visibility.Visible : Visibility.Collapsed,
+            Children = { amount, unit } };
+        void SaveCustom()
+        {
+            if (int.TryParse(amount.Text.Trim(), out var n) && n > 0 && unit.SelectedItem is ComboBoxItem { Tag: int mult })
+                RemoteServer.FullControlIdleMinutes = Math.Min(n * mult, 60 * 24 * 365);
+        }
+        amount.TextChanged += (_, _) => SaveCustom();
+        unit.SelectionChanged += (_, _) => SaveCustom();
+        idleBox.SelectionChanged += (_, _) =>
+        {
+            if (idleBox.SelectedItem is not ComboBoxItem { Tag: int m }) return;
+            customRow.Visibility = m == -1 ? Visibility.Visible : Visibility.Collapsed;
+            if (m == -1) { SaveCustom(); amount.Focus(); } else RemoteServer.FullControlIdleMinutes = m;
+        };
         v.Children.Add(Group("Security",
-            Row("Full control turns off after", $"With no {Phone.Word} connected for this long, Full control drops to View only, so a lost {Phone.Word} can look but not click. The Connection Log notes when it happens.", idleBox)));
+            Row("Full control turns off after", $"With no {Phone.Word} connected for this long, Full control drops to View only, so a lost {Phone.Word} can look but not click. The Connection Log notes when it happens.",
+                new StackPanel { HorizontalAlignment = HorizontalAlignment.Right, Children = { idleBox, customRow } })));
         v.Children.Add(Group("Reset",
             Row("Reset all settings", $"Theme, tray, and page choices. Paired {Phone.Word}s, rules, and your signature stay.", Ui.Btn("Reset", () =>
             {
