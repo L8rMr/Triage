@@ -114,6 +114,7 @@ object Routes {
     const val APPS = "apps"
     const val ALERTS = "alerts"
     const val WIDGETS = "widgets"
+    const val LOG = "connection-log"
 }
 
 /** The tab you were on before Remote, so closing Remote goes back there, like the iPhone (`section = previous`). */
@@ -211,6 +212,7 @@ fun MainShell(link: MacLink, onPairAnother: () -> Unit) {
                 composable(Routes.APPS) { AppsScreen(nav) }
                 composable(Routes.ALERTS) { AlertsScreen(nav) }
                 composable(Routes.WIDGETS) { WidgetsScreen(nav) }
+                composable(Routes.LOG) { com.alenlvovich.triage.feature.settings.ConnectionLogScreen() }
                 filesRoutes(nav)   // Files: folders, PDF Editor, Clipboard, Free Up Space
             }
             AnimatedVisibility(reconnecting, Modifier.align(Alignment.TopCenter).padding(top = 4.dp), enter = fadeIn(), exit = fadeOut()) {

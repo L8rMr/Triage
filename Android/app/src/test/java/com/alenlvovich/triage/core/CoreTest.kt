@@ -240,4 +240,23 @@ class WireTest {
         assertTrue(MacLink.budgetFor(6) >= 6 * 5)
         assertEquals(60, MacLink.budgetFor(20))
     }
+
+    @Test fun connectionLogKeepsTheNewestAndSpotsTrouble() {
+        val mem = mutableMapOf<String, String?>()
+        val prefs = object : com.alenlvovich.triage.core.store.Prefs {
+            override fun string(key: String) = mem[key]
+            override fun put(key: String, value: String?) { mem[key] = value }
+        }
+        val log = com.alenlvovich.triage.core.link.ConnLog.of(prefs)
+        log.clear()
+        log.add("Lich", "Internet (IPv6, introduced): No answer in 5 s")
+        log.add("Lich", "Connected over Internet (relay knock) (phone on cellular)")
+        assertEquals("Connected over Internet (relay knock) (phone on cellular)", log.all.value.first().text)
+        assertTrue(log.all.value.last().trouble)
+        assertFalse(log.all.value.first().trouble)
+        repeat(400) { log.add("Lich", "line $it") }
+        assertEquals(com.alenlvovich.triage.core.link.ConnLog.MAX, log.all.value.size)
+        log.clear()
+        assertTrue(log.all.value.isEmpty())
+    }
 }

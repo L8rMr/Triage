@@ -19,14 +19,14 @@ public sealed class SettingsPage : PageBase
     static readonly (string id, string title, string symbol, uint tint)[] Tabs =
     {
         ("appearance", "Appearance", "paintpalette", 0x5E5CE6), ("general", "General", "gearshape", 0x8E8E93), ("tray", "Tray", "menubar.dock.rectangle", 0x0A84FF),
-        ("heart", "Heart & Readings", "heart.fill", 0xFF375F), ("iphone", $"{Phone.Section}", "iphone", 0x30D158), ("files", "Files", "folder.fill", 0x64D2FF),
+        ("heart", "Heart & Readings", "heart.fill", 0xFF375F), ("iphone", $"{Phone.Section}", "iphone", 0x30D158), ("log", "Connection Log", "network", 0x0A84FF), ("files", "Files", "folder.fill", 0x64D2FF),
         ("shortcuts", "Shortcuts", "keyboard", 0xAC8E68), ("advanced", "Advanced", "wrench.and.screwdriver", 0x48484A),
         ("license", "License", "checkmark.seal.fill", 0xFF9F0A),
     };
 
     public SettingsPage(Shell s) : base(s)
     {
-        RemoteServer.Shared.Changed += () => Dispatcher.BeginInvoke(() => { if (IsLoaded && tab == "iphone") Render(); });
+        RemoteServer.Shared.Changed += () => Dispatcher.BeginInvoke(() => { if (IsLoaded && tab is "iphone" or "log") Render(); });
         Updater.Shared.Changed += () => Dispatcher.BeginInvoke(() => { if (IsLoaded && tab == "general") Render(); });
         CloudPresence.Shared.Changed += () => Dispatcher.BeginInvoke(() => { if (IsLoaded && tab == "iphone") Render(); });
         PortMap.Tcp.Changed += _ => Dispatcher.BeginInvoke(() => { if (IsLoaded && tab == "iphone") Render(); });
@@ -57,7 +57,7 @@ public sealed class SettingsPage : PageBase
         g.Children.Add(new Border { Child = side, Background = Look.Sidebar, BorderBrush = Look.Stroke, BorderThickness = new Thickness(0, 0, 1, 0) });
         var body = tab switch
         {
-            "general" => General(), "tray" => TrayTab(), "heart" => HeartTab(), "iphone" => IPhone(), "files" => FilesTab(),
+            "general" => General(), "tray" => TrayTab(), "heart" => HeartTab(), "iphone" => IPhone(), "log" => ConnectionLog(), "files" => FilesTab(),
             "shortcuts" => Shortcuts(), "advanced" => Advanced(), "license" => LicenseTab(), _ => Appearance(),
         };
         var sc = Ui.Scroll(body);
@@ -281,7 +281,7 @@ public sealed class SettingsPage : PageBase
         if (r.Exposed)
             away += !QuicDoor.Shared.Open ? $" Fast link: not running{(QuicDoor.Shared.Why is { } w ? " (" + w + ")" : "")}."
                   : PortMap.Udp.Mapped is var (uh, up) ? $" Fast link: open on {uh}:{up}, the way in on phone networks."
-                  : " Fast link: your router didn't forward it, so phone networks may stall the connection. Turn on UPnP in the router, or forward UDP 52385 to this PC.";
+                  : " Fast link: your router didn't forward it, so phone networks may stall the connection. Turn on UPnP in the router, or forward UDP 52386 (Triage's front gate) to this PC.";
         rows.Add(Row("From anywhere", away, Ui.T(door is var (_, p2) ? $"port {p2}" : "", 11, color: Look.Secondary, mono: true)));
         rows.Add(Row("Stay reachable", $"This PC never goes to sleep while {Phone.Word} access is on, so your {Phone.Word} can always get in. The screen still turns off. Also on your {Phone.Word}.",
             Switch(Store.Bool("remote.keepAwake"), on => { r.SetKeepAwake(on, "This PC"); Render(); })));
@@ -328,9 +328,53 @@ public sealed class SettingsPage : PageBase
                 else Shell.Toast("Couldn't show the code. Try again in a few minutes.");
             }, small: true) : Ui.T("Off", 12, FontWeights.SemiBold, color: Look.Secondary))));
 
-        var log = r.LogSnapshot().OrderByDescending(e => e.T).Take(40).Select(e => Row(e.Action, $"{e.Device} · {DateTimeOffset.FromUnixTimeSeconds((long)e.T).LocalDateTime:MMM d, h:mm tt}", null)).ToList();
-        if (log.Count == 0) log.Add(Row("Nothing yet", null, null));
-        v.Children.Add(Group("Activity", log.ToArray()));
+        // what happened lives in its own tab now: Settings › Connection Log
+        return v;
+    }
+
+    static string When(double t) => DateTimeOffset.FromUnixTimeSeconds((long)t).LocalDateTime.ToString("MMM d, h:mm:ss tt");
+
+    /// Words that mean something went wrong, so those lines stand out in the log.
+    static bool Trouble(string a) =>
+        new[] { "didn't", "couldn't", "failed", "unavailable", "refused", "blocked", "no answer", "lost", "wrong", "denied" }
+            .Any(w => a.Contains(w, StringComparison.OrdinalIgnoreCase));
+
+    string logFilter = "all";
+
+    /// Settings › Connection Log: everything the phone link did, newest first, with problems in orange.
+    UIElement ConnectionLog()
+    {
+        var r = RemoteServer.Shared;
+        var all = r.LogSnapshot().OrderByDescending(e => e.T).ToList();
+        var shown = logFilter switch
+        {
+            "trouble" => all.Where(e => Trouble(e.Action)).ToList(),
+            "phones" => all.Where(e => e.Device is not ("Internet" or "This PC")).ToList(),
+            _ => all,
+        };
+        var v = new StackPanel();
+        var bar = new WrapPanel { Margin = new Thickness(0, 0, 0, 12) };
+        foreach (var (id, label) in new[] { ("all", "Everything"), ("phones", "Phones"), ("trouble", "Problems") })
+        {
+            var b = Ui.Btn(label, () => { logFilter = id; Render(); }, primary: logFilter == id, small: true);
+            b.Margin = new Thickness(0, 0, 8, 0);
+            bar.Children.Add(b);
+        }
+        var copy = Ui.Btn("Copy", () =>
+        {
+            var text = string.Join(Environment.NewLine, shown.Select(e => $"{When(e.T)}  {e.Device}  {e.Action}"));
+            try { Clipboard.SetText(text.Length == 0 ? "(empty)" : text); Shell.Toast("Copied the log"); } catch { Shell.Toast("Couldn't copy"); }
+        }, icon: "doc.on.doc", small: true);
+        copy.Margin = new Thickness(16, 0, 8, 0);
+        bar.Children.Add(copy);
+        bar.Children.Add(Ui.Btn("Clear", () => { r.ClearLog(); Shell.Toast("Log cleared"); }, small: true));
+        v.Children.Add(bar);
+        var rows = shown.Take(300).Select(e => Trouble(e.Action)
+            ? Ui.Row(Ui.V(2, Ui.T(e.Action, 13, FontWeights.Medium, Look.Warn, wrap: true).Also(t => t.MaxWidth = 720),
+                Ui.T($"{e.Device} · {When(e.T)}", 11, color: Look.Secondary)), null)
+            : Row(e.Action, $"{e.Device} · {When(e.T)}", null)).ToList();
+        if (rows.Count == 0) rows.Add(Row(logFilter == "trouble" ? "No problems logged" : "Nothing yet", "It fills in as phones connect, knock, and go away.", null));
+        v.Children.Add(Group($"{shown.Count} of the last {all.Count} events", rows.ToArray()));
         return v;
     }
 
