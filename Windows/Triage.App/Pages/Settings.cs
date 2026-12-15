@@ -27,7 +27,11 @@ public sealed class SettingsPage : PageBase
 
     public SettingsPage(Shell s) : base(s)
     {
-        RemoteServer.Shared.Changed += () => Dispatcher.BeginInvoke(() => { if (IsLoaded && tab is "iphone" or "log") Render(); });
+        RemoteServer.Shared.Changed += () => Dispatcher.BeginInvoke(() =>
+        {
+            // those two pages show live connections; elsewhere only a renamed phone (the sidebar carries its name)
+            if (IsLoaded && (tab is "iphone" or "log" || PhoneTitle() != shownPhone)) Render();
+        });
         Updater.Shared.Changed += () => Dispatcher.BeginInvoke(() => { if (IsLoaded && tab == "general") Render(); });
         CloudPresence.Shared.Changed += () => Dispatcher.BeginInvoke(() => { if (IsLoaded && tab == "iphone") Render(); });
         PortMap.Tcp.Changed += _ => Dispatcher.BeginInvoke(() => { if (IsLoaded && tab == "iphone") Render(); });
@@ -51,8 +55,9 @@ public sealed class SettingsPage : PageBase
         g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(220 * ks) });
         g.ColumnDefinitions.Add(new ColumnDefinition());
         var side = new StackPanel { Margin = new Thickness(12, 20, 12, 12) };
-        foreach (var (id, title, symbol, tint) in Tabs)
+        foreach (var (id, t0, symbol, tint) in Tabs)
         {
+            var title = id == "iphone" ? (shownPhone = PhoneTitle()) : t0;
             var on = tab == id;
             var row = Ui.H(10, new Border { Width = 24 * ks, Height = 24 * ks, CornerRadius = new CornerRadius(6), Background = Look.B(tint), Child = Ui.Icon(symbol, 12 * ks, Brushes.White) },
                 Ui.T(title, 13, on ? FontWeights.SemiBold : FontWeights.Normal));
@@ -171,6 +176,14 @@ public sealed class SettingsPage : PageBase
         }
     }
 
+    /// The phone's page is named after the phone: what you called it in the app ("Lvovich iPhone"), the one seen most
+    /// recently when there are several, else "Phone" (or "iPhone").
+    static string PhoneTitle() =>
+        RemoteServer.Shared.DevicesSnapshot().OrderByDescending(d => d.LastSeen ?? d.Paired).FirstOrDefault()?.Name is { Length: > 0 } n
+            ? (n.Length > 22 ? n[..21] + "…" : n) : Phone.Section;
+
+    string? shownPhone;
+
     static readonly string[] Merged = { "appearance", "tray", "heart", "files" };
     string? jump;
 
@@ -266,7 +279,7 @@ public sealed class SettingsPage : PageBase
     {
         var r = RemoteServer.Shared; var cloud = CloudPresence.Shared;
         var v = new StackPanel();
-        v.Children.Add(Header($"{Phone.Section}", $"Check on this PC from your {Phone.Word}: vitals, files, apps, and the screen. Pair once on your Wi-Fi; after that it works from anywhere your router allows (Ready for away? below checks). Encrypted end to end, no servers in between."));
+        v.Children.Add(Header(PhoneTitle(), $"Check on this PC from your {Phone.Word}: vitals, files, apps, and the screen. Pair once on your Wi-Fi; after that it works from anywhere your router allows (Ready for away? below checks). Encrypted end to end, no servers in between."));
         v.Children.Add(Ui.Btn("Get a tap on your phone when Claude Code needs you", () => AiSetup.Show(Shell), icon: "iphone", small: true).Also(b => { b.HorizontalAlignment = HorizontalAlignment.Left; b.Margin = new Thickness(0, 0, 0, 18); }));
         var hint = r.Mode switch
         {

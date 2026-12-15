@@ -44,6 +44,7 @@ struct SettingsView: View {
     }
 
     @AppStorage("settings.section") private var section = Section.general.rawValue
+    @ObservedObject private var remote = RemoteServer.shared       // the sidebar carries the phone's name
 
     var body: some View {
         HStack(spacing: 0) {
@@ -54,7 +55,7 @@ struct SettingsView: View {
                         HStack(spacing: 10) {
                             Image(systemName: s.symbol).font(.system(size: 12)).foregroundStyle(.white)
                                 .frame(width: 24, height: 24).background(s.tint, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
-                            Text(s.rawValue).font(.ui(size: 13, weight: on ? .semibold : .regular))
+                            Text(s == .iphone ? remote.phoneTitle : s.rawValue).font(.ui(size: 13, weight: on ? .semibold : .regular))
                             Spacer()
                         }
                         .padding(.horizontal, 8).frame(height: 34)
@@ -354,7 +355,7 @@ private struct IPhonePage: View {
     @State private var showInvite = false
 
     var body: some View {
-        PageHeader(title: "iPhone", subtitle: "Check on this Mac from your iPhone over Wi-Fi: vitals, files, apps. Everything stays on your network, encrypted end to end.")
+        PageHeader(title: remote.phoneTitle, subtitle: "Check on this Mac from your iPhone over Wi-Fi: vitals, files, apps. Everything stays on your network, encrypted end to end.")
         Button { showSetup = true } label: {
             Label("Get a tap on your phone when Claude Code needs you", systemImage: "iphone.radiowaves.left.and.right")
         }

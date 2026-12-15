@@ -731,6 +731,13 @@ final class RemoteServer: ObservableObject {
 
     func clearLog() { log = []; saveLog() }
 
+    /// Settings names the phone's page after the phone: what you called it in the app ("Lvovich iPhone"), the one seen
+    /// most recently when there are several, else "iPhone".
+    var phoneTitle: String {
+        guard let n = devices.max(by: { ($0.lastSeen ?? $0.paired) < ($1.lastSeen ?? $1.paired) })?.name, !n.isEmpty else { return "iPhone" }
+        return n.count > 22 ? String(n.prefix(21)) + "…" : n
+    }
+
     // MARK: Full control times out
 
     /// Settings › Advanced › Security: Full control drops to View only after this many minutes with no phone connected
