@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.IO;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
@@ -761,6 +762,34 @@ public sealed class SettingsPage : PageBase
                         StoreMove.QuitStore();
                         Work(() => StoreMove.Uninstall(), why => { Shell.Toast(why == null ? "Uninstalled the Microsoft Store version." : "Windows didn't uninstall it: " + why); Render(); });
                     }, small: true)) : null));
+        v.Children.Add(Group("Diagnostics",
+            Row("Export diagnostics", $"One text file to send when something won't connect: versions, how remote access is set up, which ways in are open, paired {Phone.Word}s, and the Connection Log. No key, secrets, or files.",
+                Ui.Btn("Export…", () =>
+                {
+                    var d = new SaveFileDialog { FileName = $"Triage diagnostics {DateTime.Now:yyyy-MM-dd HHmm}.txt", Filter = "Text|*.txt", InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.Desktop) };
+                    if (d.ShowDialog() != true) return;
+                    try { File.WriteAllText(d.FileName, Diagnostics.Build()); Shell.Toast("Saved diagnostics"); Platform.Reveal(d.FileName); }
+                    catch (Exception e) { Shell.Toast("Couldn't save: " + e.Message); }
+                }, small: true))));
+        var restartNote = $"Takes effect when Triage restarts. Turn things off only to narrow down a {Phone.Word} that won't connect from away.";
+        UIElement NetSwitch(string key) => Switch(Store.Bool(key, true), on => { Store.Set(key, on); Shell.Toast("Restart Triage to apply"); });
+        v.Children.Add(Group("Remote access network",
+            Row("Triage's introducer", $"Lets a {Phone.Word} away from home ask this PC to open the way in, through any router. " + restartNote, NetSwitch("net.introducer")),
+            Row("Front gate (UDP 52386)", "Where phones come in from the internet: it opens the router toward them and passes them to the door.", NetSwitch("net.gate")),
+            Row("Use IPv6", "Direct connections over IPv6, the most reliable way on cellular when your internet has it.", NetSwitch("net.ipv6")),
+            Row("Ask the router to open ports", "UPnP and NAT-PMP. Harmless when the router ignores it.", NetSwitch("net.router")),
+            Row("Restart Triage", "Applies the switches above.", Ui.Btn("Restart", () =>
+            {
+                Process.Start(new ProcessStartInfo(Environment.ProcessPath!, $"--wait-pid {Environment.ProcessId}") { UseShellExecute = true });
+                ((TriageApplication)Application.Current).Quit();
+            }, small: true))));
+        var idle = RemoteServer.FullControlIdleMinutes;
+        var idleChoices = new[] { (0, "Never"), (15, "15 minutes"), (60, "1 hour"), (240, "4 hours"), (1440, "1 day") };
+        var idleBox = new ComboBox { Width = 140 };
+        foreach (var (m, label) in idleChoices) idleBox.Items.Add(new ComboBoxItem { Content = label, Tag = m, IsSelected = m == idle });
+        idleBox.SelectionChanged += (_, _) => { if (idleBox.SelectedItem is ComboBoxItem it && it.Tag is int m) RemoteServer.FullControlIdleMinutes = m; };
+        v.Children.Add(Group("Security",
+            Row("Full control turns off after", $"With no {Phone.Word} connected for this long, Full control drops to View only, so a lost {Phone.Word} can look but not click. The Connection Log notes when it happens.", idleBox)));
         v.Children.Add(Group("Reset",
             Row("Reset all settings", $"Theme, tray, and page choices. Paired {Phone.Word}s, rules, and your signature stay.", Ui.Btn("Reset", () =>
             {

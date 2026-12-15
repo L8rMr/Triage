@@ -37,6 +37,7 @@ public sealed class Introducer
 
     public void Start()
     {
+        if (!NetOptions.Introducer) return;     // Settings › Advanced › Triage's introducer
         if (Interlocked.Exchange(ref started, 1) == 1) return;
         _ = Task.Run(Loop);
     }

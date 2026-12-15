@@ -747,6 +747,10 @@ private struct ShortcutsPage: View {
 
 private struct AdvancedPage: View {
     @AppStorage("perf.log") private var perfLog = true
+    @AppStorage("net.introducer") private var introducer = true
+    @AppStorage("net.ipv6") private var ipv6 = true
+    @AppStorage("net.router") private var router = true
+    @AppStorage("remote.fullIdle") private var fullIdle = 0
     @State private var usage = ""
     @State private var confirmReset = false
 
@@ -756,6 +760,37 @@ private struct AdvancedPage: View {
             Row(title: "Triage right now", hint: "Its own memory use, the same number Activity Monitor shows") { Text(usage).font(.ui(size: 12, design: .monospaced)) }
             if !Updater.isRelease {   // a developer tool: release builds never show it
                 Row(title: "Usage log", hint: "Writes Triage's CPU and memory to TestFiles/perf.log once a minute") { Toggle("", isOn: $perfLog).labelsHidden().toggleStyle(.switch) }
+            }
+        }
+        Group_(title: "Diagnostics") {
+            Row(title: "Export diagnostics", hint: "One text file to send when something won't connect: versions, how remote access is set up, which ways in are open, paired phones, and the Connection Log. No key, secrets, or files.") {
+                Button("Export…") { Diagnostics.export() }
+            }
+        }
+        Group_(title: "Remote access network") {
+            Row(title: "Triage's introducer", hint: "Lets a phone away from home ask this Mac to open the way in, through any router. These take effect when Triage restarts; turn them off only to narrow down a phone that won't connect from away.") {
+                Toggle("", isOn: $introducer).labelsHidden().toggleStyle(.switch)
+            }
+            Row(title: "Use IPv6", hint: "Direct connections over IPv6, the most reliable way on cellular when your internet has it.") {
+                Toggle("", isOn: $ipv6).labelsHidden().toggleStyle(.switch)
+            }
+            Row(title: "Ask the router to open ports", hint: "UPnP and NAT-PMP. Harmless when the router ignores it.") {
+                Toggle("", isOn: $router).labelsHidden().toggleStyle(.switch)
+            }
+            Row(title: "Restart Triage", hint: "Applies the switches above.") {
+                Button("Restart") {
+                    let path = Bundle.main.bundleURL.path
+                    let p = Process(); p.launchPath = "/bin/sh"; p.arguments = ["-c", "sleep 1; open \"\(path)\""]
+                    try? p.run(); NSApp.terminate(nil)
+                }
+            }
+        }
+        Group_(title: "Security") {
+            Row(title: "Full control turns off after", hint: "With no phone connected for this long, Full control drops to View only, so a lost phone can look but not click. The Connection Log notes when it happens.") {
+                Picker("", selection: $fullIdle) {
+                    Text("Never").tag(0); Text("15 minutes").tag(15); Text("1 hour").tag(60); Text("4 hours").tag(240); Text("1 day").tag(1440)
+                }
+                .labelsHidden().frame(width: 140)
             }
         }
         Group_(title: "Reset") {
@@ -775,5 +810,50 @@ private struct AdvancedPage: View {
                 s.followSystemMotion()
             }
         }
+    }
+}
+
+
+/// Settings › Advanced › Export diagnostics: one text file with what's needed to see why something isn't working.
+/// No license key, pairing secrets, or files; the paired phones' names and this Mac's addresses are in it.
+enum Diagnostics {
+    static func build() -> String {
+        let r = RemoteServer.shared
+        let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd HH:mm:ss"
+        var out = [String]()
+        let v = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?"
+        out.append("Triage diagnostics · \(f.string(from: Date())) \(TimeZone.current.identifier)")
+        out.append("Triage \(v) for Mac · macOS \(ProcessInfo.processInfo.operatingSystemVersionString) · \(ProcessInfo.processInfo.processorCount) cores")
+        out.append("")
+        out.append("License")
+        out.append("  \(License.shared.state)")
+        out.append("")
+        out.append("Remote access")
+        out.append("  Mode \(r.mode.rawValue) · reach from anywhere \(r.reachAnywhere ? "on" : "off") · \(r.listening ? "listening on \(r.port)" : "not listening")")
+        out.append("  Status: \(r.status)")
+        let idle = RemoteServer.fullControlIdleMinutes
+        out.append("  Full control turns off after \(idle > 0 ? "\(idle) min" : "never")")
+        out.append("  Router: UDP \(PortMap.udp.mapped.map { "\($0.host):\($0.port)" } ?? "not forwarded") · TCP \(PortMap.tcp.mapped.map { "\($0.host):\($0.port)" } ?? "not forwarded")")
+        out.append("  Introducer \(Introducer.shared.connected ? "connected" : "not connected")")
+        let v6 = NetAddrs.publicV6()
+        out.append("  IPv6: \(v6.isEmpty ? "none" : v6.joined(separator: ", "))")
+        out.append("  Options: introducer \(NetOptions.introducer ? "on" : "off") · IPv6 \(NetOptions.ipv6 ? "on" : "off") · router ports \(NetOptions.router ? "on" : "off")")
+        out.append("")
+        out.append("Paired phones")
+        for d in r.devices { out.append("  \(d.name) · \(d.os ?? "?") \(d.model ?? "") · paired \(f.string(from: d.paired))\(d.lastSeen.map { " · last seen \(f.string(from: $0))" } ?? "")") }
+        out.append("")
+        out.append("Connection Log (newest first)")
+        for e in r.log { out.append("  \(f.string(from: e.t))  \(e.device)  \(e.action)") }
+        return out.joined(separator: "\n") + "\n"
+    }
+
+    static func export() {
+        let p = NSSavePanel()
+        let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd HHmm"
+        p.nameFieldStringValue = "Triage diagnostics \(f.string(from: Date())).txt"
+        p.directoryURL = FileManager.default.urls(for: .desktopDirectory, in: .userDomainMask).first
+        guard p.runModal() == .OK, let url = p.url else { return }
+        do { try build().write(to: url, atomically: true, encoding: .utf8); NSWorkspace.shared.activateFileViewerSelecting([url]) }
+        catch { NSSound.beep() }
     }
 }

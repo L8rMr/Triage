@@ -38,7 +38,7 @@ public sealed class Gate
     {
         lock (gate)
         {
-            if (Up) return;
+            if (Up || !NetOptions.Gate) return;     // Settings › Advanced › Front gate
             try
             {
                 v4 = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp);
@@ -47,7 +47,7 @@ public sealed class Gate
                 _ = Task.Run(() => Receive(v4));
             }
             catch (Exception e) { v4 = null; RemoteServer.Shared.Record("Internet", $"Front gate couldn't open UDP {Port} ({e.Message})"); }
-            foreach (var a in Reach.PublicV6())
+            foreach (var a in NetOptions.IPv6 ? Reach.PublicV6() : new List<string>())
             {
                 try
                 {

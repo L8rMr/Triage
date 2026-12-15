@@ -122,6 +122,7 @@ final class RemoteServer: ObservableObject {
     func start() {
         load()
         migrateSecrets()
+        startIdleWatch()
         // New setting: Macs already paired with a phone keep reaching it from anywhere; new installs start home-only.
         if UserDefaults.standard.object(forKey: "remote.reachAnywhere") == nil {
             reachAnywhere = mode != .off && !devices.isEmpty
@@ -323,6 +324,7 @@ final class RemoteServer: ObservableObject {
         if s.appWatch { DispatchQueue.main.async { self.appWatchChanged(nil) } }
         let anyWatching = sessions.values.contains { $0.subscribed }
         DispatchQueue.main.async {
+            self.lastPhone = Date()
             if let name = self.connected.removeValue(forKey: s.id) { self.record(name, "Disconnected") }
             if self.pairing?.session == s.id { self.endPairing() }
             Self.watching = anyWatching
@@ -335,6 +337,7 @@ final class RemoteServer: ObservableObject {
         Relay.shared.warm()
         DispatchQueue.main.async {
             self.connected[s.id] = s.deviceName
+            self.lastPhone = Date()
             if let i = self.devices.firstIndex(where: { $0.id == s.deviceID }) {
                 let old = self.devices[i].name
                 // renamed on the phone: its earlier lines in the log take the new name too
@@ -727,6 +730,33 @@ final class RemoteServer: ObservableObject {
     }
 
     func clearLog() { log = []; saveLog() }
+
+    // MARK: Full control times out
+
+    /// Settings › Advanced › Security: Full control drops to View only after this many minutes with no phone connected
+    /// (0 = never). Someone who gets hold of a phone later can look, not click.
+    static var fullControlIdleMinutes: Int {
+        get { UserDefaults.standard.integer(forKey: "remote.fullIdle") }
+        set { UserDefaults.standard.set(newValue, forKey: "remote.fullIdle") }
+    }
+    private var lastPhone = Date()
+    private var idleTimer: Timer?
+
+    func startIdleWatch() {
+        DispatchQueue.main.async {
+            guard self.idleTimer == nil else { return }
+            self.idleTimer = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in self?.checkIdle() }
+        }
+    }
+
+    private func checkIdle() {
+        let m = Self.fullControlIdleMinutes
+        guard m > 0, mode == .full else { return }
+        if !connected.isEmpty { lastPhone = Date(); return }
+        guard Date().timeIntervalSince(lastPhone) >= Double(m * 60) else { return }
+        mode = .view
+        record("This Mac", "No phone for \(m >= 60 ? "\(m / 60) hour\(m >= 120 ? "s" : "")" : "\(m) minutes"): Full control switched to View only")
+    }
 
     private func relabel(_ which: (RemoteEvent) -> Bool, _ name: String) {   // on main
         var changed = false
