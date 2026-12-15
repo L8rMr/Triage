@@ -41,7 +41,25 @@ public sealed class Live : ContentControl
 
     void Tick() => Dispatcher.BeginInvoke(Refresh, DispatcherPriority.Background);
 
-    public void Refresh() => Content = SafeBuild();
+    /// Rebuilds every tick, so keep each scroll area where you left it: a new one starts at the top, and a once-a-second
+    /// rebuild yanked the Processor window back up while you scrolled its apps. Restored in the same frame (no flash).
+    public void Refresh()
+    {
+        var before = Content is DependencyObject old ? Scrollers(old).Select(v => v.VerticalOffset).ToList() : new List<double>();
+        Content = SafeBuild();
+        if (before.All(o => o <= 0) || !IsLoaded) return;
+        UpdateLayout();
+        var now = Scrollers(this).ToList();
+        for (var i = 0; i < Math.Min(now.Count, before.Count); i++) now[i].ScrollToVerticalOffset(before[i]);
+        UpdateLayout();
+    }
+
+    static IEnumerable<ScrollViewer> Scrollers(DependencyObject root)
+    {
+        if (root is ScrollViewer self) { yield return self; yield break; }
+        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
+            foreach (var x in Scrollers(VisualTreeHelper.GetChild(root, i))) yield return x;
+    }
 
     UIElement SafeBuild()
     {
