@@ -11,7 +11,7 @@ const TESTFLIGHT_URL = 'https://testflight.apple.com/join/ARta6Fa5';         // 
 const TESTFLIGHT_LIVE = false;     // false while Apple reviews the beta: the iPhone tile says "Join the beta" and opens /beta/.
                                    // true once the TestFlight link works: the iPhone tile opens TESTFLIGHT_URL. APP_STORE_URL beats both.
 const APP_STORE_URL = 'https://apps.apple.com/us/app/triage-mac-vitals-files/id6839702521';          // the App Store page, once it's out of TestFlight; wins over TESTFLIGHT_URL
-const ANDROID_APK_URL = 'https://github.com/L8rMr/Triage/releases/download/android-beta/Triage-beta.apk';   // the Android beta APK
+const ANDROID_APK_URL = 'https://github.com/L8rMr/Triage/releases/download/android-latest/Triage.apk';   // the Android release APK (android-beta/Triage-beta.apk is the beta)
 const BETA_URL = 'https://triage.fyi/api/beta';   // POST {"email", "computer", "phone"} → a beta request Alen approves (the license Worker)
 const BETA_DISCOUNT_CODE = 'BETA40';   // after the beta: 40% off Founder's Lifetime (make this code in Paddle: Tools/site/LAUNCH.md)
 // Checkout: Paddle.js overlay on /buy/ and /renew/. Empty token → those pages wait calmly ("opens at launch").
