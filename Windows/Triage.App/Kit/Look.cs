@@ -17,7 +17,10 @@ public static class Look
         {
             if (cached != null) return cached;
             var t = Triage.Theme.Current;
+            var mode = Store.Str("theme.mode") ?? "auto";
             if (t.Dark == null && !SystemDark) t = AppTheme.LightApple;
+            else if (t.Id == "vitalos" && mode == "light") t = AppTheme.LightTriage;
+            else if (t.Id == "win11" && SystemDark) t = AppTheme.DarkWin11;
             return cached = t;
         }
     }
@@ -46,6 +49,10 @@ public static class Look
     }
 
     public static bool Dark => Theme.Dark ?? SystemDark;
+
+    /// Follows Windows' animation setting (Settings › Accessibility › Visual effects) until the person flips
+    /// Reduce motion in Triage; then their choice sticks.
+    public static bool ReduceMotion => Store.Bool("theme.reduceMotion", !System.Windows.SystemParameters.ClientAreaAnimation);
 
     public static Color C(uint rgb, byte a = 255) => Color.FromArgb(a, (byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb);
     public static SolidColorBrush B(uint rgb, byte a = 255) { var b = new SolidColorBrush(C(rgb, a)); b.Freeze(); return b; }

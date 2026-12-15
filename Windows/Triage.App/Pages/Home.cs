@@ -36,6 +36,56 @@ public sealed class HomePage : PageBase
         }
     }
 
+    /// First-run cards: what works now, and the one extra worth setting up. Each can be closed for good.
+    UIElement? Nudges()
+    {
+        if (TriageApplication.Current?.ShotsDir != null) return null;     // not in the website pictures
+        var welcome = !Store.Bool("home.welcomeDone");
+        var claude = Triage.Remote.AiConnect.Found().FirstOrDefault(t => t.Id == "claude");
+        var aiDone = claude != null && Triage.Remote.AiConnect.IsConnected(claude) && Triage.Remote.RemoteServer.Shared.Devices.Count > 0;
+        var ai = !Store.Bool("home.aiCardDone") && !aiDone;
+        var phone = GetPhone.ShowOnHome();
+        if (!welcome && !ai && !phone) return null;
+        var cards = new List<UIElement>();
+        if (welcome) cards.Add(Nudge("heart.fill", "Triage works now. Turn on extras when you need them.",
+            $"Your {Phone.Word}, AI alerts, and opening at sign-in are in Settings whenever you want them. Nothing to set up before you start.",
+            "See Settings", () => Shell.Go("settings"), () => { Store.Set("home.welcomeDone", true); Render(); }));
+        if (ai) cards.Add(Nudge("iphone", "Get a tap on your phone when Claude Code needs you",
+            $"Permission prompts and questions buzz your {Phone.Word} once you've stepped away from this PC.",
+            "Set it up", () => AiSetup.Show(Shell), () => { Store.Set("home.aiCardDone", true); Render(); }));
+        var grid = cards.Count == 0 ? null : Ui.Grid(300, 14, cards.ToArray()).Also(g => { g.Margin = new Thickness(0, 14, 0, 0); g.MaxWidth = 900; g.HorizontalAlignment = HorizontalAlignment.Left; });
+        if (!phone) return grid;
+        var card = GetPhone.Card(() => { Store.Set("getPhone.dismissed", true); Render(); }).Also(c => { c.Margin = new Thickness(0, 14, 0, 0); c.MaxWidth = 900; c.HorizontalAlignment = HorizontalAlignment.Left; });
+        return grid == null ? (UIElement)card : Ui.V(0, grid, card);
+    }
+
+    /// 30, 7 and 1 days before a key's updates run out: a card until it's closed (RenewReminder).
+    UIElement? RenewCard()
+    {
+        if (TriageApplication.Current?.ShotsDir != null) return null;
+        var l = License.Shared;
+        if (l.ReminderBanner == null || l.UpdatesDaysLeft is not int d) return null;
+        var card = Nudge("clock", RenewReminder.Title(d), RenewReminder.Detail(Flavor.IsStore), "Renew — $19",
+            () => { try { Platform.Open(l.RenewLink); } catch { } }, () => { l.DismissReminder(); Render(); });
+        return Ui.Grid(300, 14, new[] { card }).Also(g => { g.Margin = new Thickness(0, 14, 0, 0); g.MaxWidth = 900; g.HorizontalAlignment = HorizontalAlignment.Left; });
+    }
+
+    UIElement Nudge(string symbol, string title, string detail, string button, Action go, Action close)
+    {
+        var body = Ui.V(6, Ui.T(title, 13, FontWeights.SemiBold, wrap: true), Ui.T(detail, 12, color: Look.Secondary, wrap: true),
+            Ui.Btn(button, go, small: true).Also(b => b.HorizontalAlignment = HorizontalAlignment.Left));
+        var row = new DockPanel();
+        var x = Ui.IconBtn("xmark", close, "Hide this", 10);
+        x.VerticalAlignment = VerticalAlignment.Top;
+        DockPanel.SetDock(x, Dock.Right);
+        row.Children.Add(x);
+        var icon = Ui.Icon(symbol, 18, Look.Accent).Also(i => { i.Width = 24; i.VerticalAlignment = VerticalAlignment.Top; i.Margin = new Thickness(0, 0, 12, 0); });
+        DockPanel.SetDock(icon, Dock.Left);
+        row.Children.Add(icon);
+        row.Children.Add(body);
+        return Ui.Card(row, 14);
+    }
+
     /// The line changes only when the advice changed AND the last change was 30 s ago, so the page never twitches.
     void RefreshTips(bool force = false)
     {
@@ -100,6 +150,8 @@ public sealed class HomePage : PageBase
         tipHost.CornerRadius = new CornerRadius(Math.Min(10, Look.Radius));
         tipHost.Margin = new Thickness(0, 22, 0, 0);
         col.Children.Add(tipHost);
+        if (RenewCard() is { } renew) col.Children.Add(renew);
+        if (Nudges() is { } nudges) col.Children.Add(nudges);
 
         // The three big cards
         var heartPulse = new PulseLine(Vitals.Bpm, Vitals.HeartColor) { Height = 30 };

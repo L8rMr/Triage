@@ -217,3 +217,10 @@ struct ToastView: View {
         .environment(\.colorScheme, .dark)
     }
 }
+
+extension View {
+    /// For buttons that show only an icon: the tooltip and the VoiceOver name in one.
+    func iconHelp<S: StringProtocol>(_ text: S) -> some View {
+        help(Text(text)).accessibilityLabel(Text(text))
+    }
+}

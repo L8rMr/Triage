@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
@@ -14,6 +15,28 @@ namespace Triage.App;
 /// Small building blocks so every page is written the same way (and looks like the Mac's).
 public static class Ui
 {
+    /// A drawn tick box, the same size in every font. (The ☑ character falls back to the emoji font on Windows, which
+    /// draws it bigger than ☐ and gets it clipped in its row.) `partial`: some of the items inside are picked.
+    public static FrameworkElement Tick(bool on, bool partial = false, double size = 16)
+    {
+        var b = new Border
+        {
+            Width = size, Height = size, CornerRadius = new CornerRadius(Math.Round(size * 0.24)), SnapsToDevicePixels = true,
+            BorderThickness = new Thickness(on ? 0 : 1.5), BorderBrush = Look.Secondary, Background = on ? Look.Accent : Brushes.Transparent,
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+        if (on && partial)
+            b.Child = new Border { Height = 2, CornerRadius = new CornerRadius(1), Background = Brushes.White, Margin = new Thickness(size * 0.26, 0, size * 0.26, 0), VerticalAlignment = VerticalAlignment.Center };
+        else if (on)
+            b.Child = new Path
+            {
+                Data = Geometry.Parse("M 2,6.5 L 5.2,9.6 L 12,2.6"), Stroke = Brushes.White, StrokeThickness = 1.9, Stretch = Stretch.Uniform,
+                StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round, StrokeLineJoin = PenLineJoin.Round,
+                Margin = new Thickness(size * 0.22, size * 0.26, size * 0.22, size * 0.24),
+            };
+        return b;
+    }
+
     public static TextBlock T(string text, double size = 13, FontWeight? weight = null, Brush? color = null, bool mono = false, bool wrap = false)
     {
         var t = new TextBlock
@@ -138,12 +161,23 @@ public static class Ui
     public static Button IconBtn(string sf, Action onClick, string? tip = null, double size = 14)
     {
         var b = new Button { Content = Icon(sf, size, Look.Secondary), Cursor = Cursors.Hand, Padding = new Thickness(6), ToolTip = tip };
+        AutomationProperties.SetName(b, tip ?? sf);   // Narrator reads this, not the icon font's private-use glyph
         b.Template = ButtonTemplate(Brushes.Transparent, false);
         b.Click += (_, _) => onClick();
         return b;
     }
 
-    static Brush OnAccent => Look.Theme.Id is "vitalos" or "phosphor" ? Look.B(0x06140E) : Brushes.White;
+    /// Text on the accent color: dark on a light accent (a pale custom accent made white-on-white pills), white on a dark one.
+    static Brush OnAccent
+    {
+        get
+        {
+            var c = Look.AccentRGB;
+            double L(uint v) { var x = v / 255.0; return x <= 0.03928 ? x / 12.92 : Math.Pow((x + 0.055) / 1.055, 2.4); }
+            var lum = 0.2126 * L((c >> 16) & 0xFF) + 0.7152 * L((c >> 8) & 0xFF) + 0.0722 * L(c & 0xFF);
+            return lum > 0.35 ? Look.B(0x06140E) : Brushes.White;
+        }
+    }
 
     static ControlTemplate ButtonTemplate(Brush bg, bool primary)
     {
@@ -493,7 +527,7 @@ public sealed class PulseLine : FrameworkElement
             for (double y = 0; y < h; y += 24) dc.DrawLine(gp, new Point(0, y), new Point(w, y));
         }
         if (fresh == null) return;
-        var still = Store.Bool("theme.reduceMotion");
+        var still = Look.ReduceMotion;
         var frac = still ? 1 : Math.Clamp((Now - passStart) / Span, 0, 1);
         var head = frac * w;
         var gap = w * 0.06;

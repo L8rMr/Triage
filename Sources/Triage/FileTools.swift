@@ -384,7 +384,7 @@ struct ConverterView: View {
     }
 
     var body: some View {
-        ToolPage(tool: .converter, subtitle: "Drop files of any kind. Pick what to turn them into. Images, PDFs, documents, audio, video and data.", trailing: {
+        ToolPage(tool: .converter, subtitle: "Drop files of any kind. Pick what to turn them into. Images, PDFs, documents, audio, video, and data.", trailing: {
             HStack {
                 Button("Use Files selection") { add(Array(model.active.selection)) }.disabled(model.active.selection.isEmpty)
                 Button("Add Files…") { pick() }
@@ -419,7 +419,7 @@ struct ConverterView: View {
                 if targets.isEmpty {
                     Text("These files have no format in common. Convert one kind at a time.").font(.ui(size: 12)).foregroundStyle(Theme.net)
                 }
-                TableBox(footer: "Images → any image, PDF or text (OCR) · PDFs → images, text or Word · Documents → PDF, Word, RTF, HTML · Audio → M4A, WAV, AIFF, FLAC · Video → MP4, MOV, M4A, GIF · CSV ↔ TSV ↔ JSON") {
+                TableBox(footer: "Images → any image, PDF, or text (OCR) · PDFs → images, text, or Word · Documents → PDF, Word, RTF, HTML · Audio → M4A, WAV, AIFF, FLAC · Video → MP4, MOV, M4A, GIF · CSV ↔ TSV ↔ JSON") {
                     HStack(spacing: 0) {
                         Text("FILE").frame(maxWidth: .infinity, alignment: .leading)
                         Text("KIND").frame(width: 100, alignment: .leading)
@@ -439,7 +439,7 @@ struct ConverterView: View {
                                 Text(j.status).foregroundStyle(j.failed ? Theme.warn : (j.outputs.isEmpty ? .secondary : Theme.good)).lineLimit(1)
                                 if let o = j.outputs.first {
                                     Button { NSWorkspace.shared.activateFileViewerSelecting(j.outputs) } label: { Image(systemName: "arrow.up.forward.square") }
-                                        .buttonStyle(.borderless).help(o.lastPathComponent)
+                                        .buttonStyle(.borderless).iconHelp(o.lastPathComponent)
                                 }
                             }
                             .frame(width: 200, alignment: .leading)
@@ -800,7 +800,7 @@ struct AutopilotView: View {
                             }
                             .disabled(n == 0 || (r.action != "trash" && r.destination.isEmpty))
                             Button("Edit") { editing = r }
-                            Button { store.rules.removeAll { $0.id == r.id } } label: { Image(systemName: "trash") }.buttonStyle(.borderless)
+                            Button { store.rules.removeAll { $0.id == r.id } } label: { Image(systemName: "trash") }.iconHelp("Delete rule").buttonStyle(.borderless)
                         }
                         .controlSize(.small)
                         .padding(14).glass(12)

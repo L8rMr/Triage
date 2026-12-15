@@ -5,6 +5,7 @@ import CryptoKit
 import Security
 import UIKit
 import SwiftUI
+import UniformTypeIdentifiers
 
 // The phone's side of Triage Remote. Mirrors RemoteServer.swift on the Mac:
 // hello ⇄ hello → pair (6-digit code) | auth (stored secret) → ChaChaPoly frames.
@@ -145,10 +146,26 @@ final class MacLink: ObservableObject {
     @Published private(set) var info: MacInfo?
     @Published private(set) var vitals: Vitals?
     @Published private(set) var reconnecting = false
+    /// Dialing a computer this phone already uses (the app was closed, or iOS cleared it from memory): keep the
+    /// app's screens up with "Reconnecting" instead of the connect screen, as if it never left.
+    var rejoining: Bool {
+        if case .connecting(let n) = phase, let r = rememberedMac, !r.isEmpty, n == r { return true }
+        return false
+    }
     /// Bumps every time a (re)connection is ready: screens that stream (the remote desktop) restart on it.
     @Published private(set) var session = 0
     /// How we're talking right now: Wi-Fi, Tailscale, Internet (direct).
     @Published private(set) var route = ""
+    /// The computer's pairing HUD: true once someone clicked Allow there (newer computers say so).
+    @Published private(set) var pairAllowed = false
+    /// Why a scanned pairing QR wasn't used.
+    @Published private(set) var scanNote: String?
+    /// Will this computer answer away from home? From what it reported on this connection: true when its router
+    /// forwards a door (or it says so itself, or we're already in over the internet), false when it's home Wi-Fi
+    /// only, nil when it didn't say (an older computer).
+    @Published private(set) var worksAway: Bool?
+    /// This connection is the first one after pairing: the phone shows the away-from-home verdict once.
+    @Published var justPaired = false
 
     var canEdit: Bool { mode == "full" }
 
@@ -158,6 +175,8 @@ final class MacLink: ObservableObject {
     }
     /// What the computer can do (from its hello). Empty means an older Mac that didn't say: assume everything.
     @Published private(set) var ops: Set<String> = []
+    /// The computer is Triage Pro (licensed or in its trial), so this phone is too. Older computers don't say: not Pro.
+    @Published private(set) var pro = false
     var isPC: Bool { platform == "windows" }
     func supports(_ op: String) -> Bool { ops.isEmpty || ops.contains(op) }
 
@@ -172,7 +191,7 @@ final class MacLink: ObservableObject {
     private var eph = P256.KeyAgreement.PrivateKey()
     private var serverPub: P256.KeyAgreement.PublicKey?
     private var nonce = Data()
-    private var macID: String?
+    private(set) var macID: String?
     private var key: SymmetricKey?
     private var seq = 0
     private var pending: [Int: (Result<[String: Any], LinkError>) -> Void] = [:]
@@ -192,6 +211,9 @@ final class MacLink: ObservableObject {
     }()
 
     /// iOS hides the phone's real name from apps, so it's whatever you call it in Settings.
+    /// "iPhone · iOS 27.1": what the computer shows next to this phone's name.
+    static var phoneModel: String { "\(UIDevice.current.model) · \(UIDevice.current.systemName) \(UIDevice.current.systemVersion)" }
+
     var deviceName: String {
         let n = (UserDefaults.standard.string(forKey: "device.name") ?? "").trimmingCharacters(in: .whitespaces)
         return n.isEmpty ? UIDevice.current.name : n
@@ -300,6 +322,32 @@ final class MacLink: ObservableObject {
     private var aroundVPN = false
     private var connectedOnce = false
     private var startID = 0
+    /// The ways in this connection started with, to dial again after the app was in the background.
+    private var startPlan: [Route] = []
+
+    /// The computer this connection set out for. Whatever answers must be that one (see the hello check).
+    private var wanted: String?
+    /// Addresses where another computer answered this round: not tried again until the next start.
+    private var wrongHosts: Set<String> = []
+
+    /// "host:port" this way in knocks on (to skip one where another computer answered).
+    private static func door(of r: Route) -> String? {
+        switch r {
+        case .aroundVPN(let i): return door(of: i)
+        case .address(let h, _), .secure(let h, _): return h.replacingOccurrences(of: "[", with: "").replacingOccurrences(of: "]", with: "")
+        case .direct(let c): return c.publicHost.flatMap { h in c.publicPort.map { "\(h):\($0)" } }
+        case .lan, .p2p, .introduce: return nil
+        }
+    }
+
+    private static func name(of r: Route) -> String? {
+        switch r {
+        case .aroundVPN(let i): return name(of: i)
+        case .lan(let m): return m.id
+        case .direct(let c), .p2p(let c), .introduce(let c): return c.name
+        case .address, .secure: return nil
+        }
+    }
 
     private func start(_ routes: [Route], cloud: CloudMac?) {
         DispatchQueue.main.async { self.notes = []; self.step = "Starting"; self.startedAt = Date() }
@@ -315,7 +363,12 @@ final class MacLink: ObservableObject {
             }
             self.wantConnected = true
             self.cloudMac = cloud
+            self.wanted = cloud?.name ?? routes.lazy.compactMap(Self.name(of:)).first
+            self.wrongHosts = []
+            // words on screen ("Mac" or "PC") follow the computer we're going to, not the last one this link reached
+            if let w = self.wanted, let os = Computers.os(of: w) ?? cloud?.os { DispatchQueue.main.async { self.platform = os } }
             self.plan = routes
+            self.startPlan = routes
             self.attempt = 0
             self.next()
         }
@@ -330,6 +383,7 @@ final class MacLink: ObservableObject {
             return
         }
         var r = plan.removeFirst()
+        if Self.door(of: r).map(wrongHosts.contains) == true { next(); return }
         aroundVPN = false
         if case .aroundVPN(let inner) = r { r = inner; aroundVPN = true }
         label = r.label
@@ -471,6 +525,7 @@ final class MacLink: ObservableObject {
                     self.linkUp = true
                     self.say("Reached the \(W.mac) · saying hello")
                     self.sendPlain(["t": "hello", "v": 1, "id": self.deviceID, "name": self.deviceName,
+                                             "os": "ios", "model": Self.phoneModel,
                                              "cloud": CloudDirectory.knownMacIDs,
                                              "pub": self.eph.publicKey.rawRepresentation.base64EncodedString()])
                 case .failed(let e): self.dropped("Couldn't reach \(target.id): \(e.localizedDescription)")
@@ -500,16 +555,22 @@ final class MacLink: ObservableObject {
         if !heard && !plan.isEmpty { fellThrough(why) } else { if !heard { note("\(label): \(why)") }; lost(why) }
     }
 
-    /// Going to the background: hang up politely, come back on resume.
+    /// Going to the background: hang up politely, come back on resume. (Links waits ~25 s first, so a quick app
+    /// switch keeps the connection.)
     func suspend() {
         q.async { self.teardown() }
     }
 
+    /// Back on screen. Still connected (a quick switch): nothing to do. Hung up: dial again the same way we came in,
+    /// Wi-Fi, iCloud or a typed address, keeping the screens up with "Reconnecting" instead of starting over.
     func resume() {
         q.async {
-            guard self.wantConnected, self.target != nil else { return }
+            guard self.wantConnected, self.conn == nil else { return }
+            guard self.target != nil || self.cloudMac != nil || !self.startPlan.isEmpty else { return }
             self.attempt = 0
-            self.replan()
+            self.connectedOnce = true
+            DispatchQueue.main.async { if self.phase == .ready { self.reconnecting = true } }
+            if self.target == nil && self.cloudMac == nil { self.plan = self.startPlan; self.next() } else { self.replan() }
         }
     }
 
@@ -683,6 +744,24 @@ final class MacLink: ObservableObject {
             let name = o["name"] as? String ?? "Mac"
             let paired = o["paired"] as? Bool ?? false
             let os = o["platform"] as? String ?? "mac"
+            // a different computer answered (an old address now belongs to another one, or a mixed-up card):
+            // stop and say so, never quietly switch to it
+            // (only when it's another computer this phone knows, so a renamed Mac or a "(2)" from Bonjour still gets in)
+            let squash = { (x: String) in x.lowercased().replacingOccurrences(of: #"\s*\(\d+\)$"#, with: "", options: .regularExpression).filter { $0.isLetter || $0.isNumber } }
+            if let w = wanted, squash(w) != squash(name), Computers.os(of: name) != nil {
+                // that address belongs to another computer now (routers hand addresses out again): forget it for
+                // this computer, hang up on the wrong one, and carry on with the other ways in
+                // address and port: both computers sit behind the same home internet address, each with its own door
+                let hp = target.flatMap { t -> (String, String)? in if case .hostPort(let h, let p) = t.endpoint { return ("\(h)", "\(p)") }; return nil }
+                note("\(name) answered at \(hp.map { "\($0.0):\($0.1)" } ?? "an old address") instead of \(w); skipping that door")
+                if let (h, p) = hp {
+                    wrongHosts.insert("\(h):\(p)")
+                    if h.hasPrefix("192.168.") || h.hasPrefix("10.") || h.hasPrefix("172.") { Cards.dropLan(h, from: w) }
+                }
+                teardown()
+                next()
+                return
+            }
             DispatchQueue.main.async { self.macName = name; self.platform = os }
             if paired, let id = macID, let secret = Keychain.get(id) {
                 let mac = HMAC<SHA256>.authenticationCode(for: transcript("auth"), using: SymmetricKey(data: secret))
@@ -699,8 +778,10 @@ final class MacLink: ObservableObject {
                 unlock(s)
             } else {
                 if let id = macID { Keychain.delete(id) }
-                DispatchQueue.main.async { self.phase = .needsCode(wrong: false); self.reconnecting = false }
+                DispatchQueue.main.async { self.phase = .needsCode(wrong: false); self.reconnecting = false; self.pairAllowed = false; self.scanNote = nil }
             }
+        case "pairing":
+            if o["state"] as? String == "allowed" { DispatchQueue.main.async { self.pairAllowed = true } }
         case "error":
             if o["retry"] as? Bool == true {
                 DispatchQueue.main.async { self.phase = .needsCode(wrong: true) }
@@ -730,10 +811,39 @@ final class MacLink: ObservableObject {
     }
     private var pendingSecret: (String, Data)?
 
+    /// The person scanned the QR on the computer's pairing HUD: a 128-bit one-time token (nothing to guess) and the
+    /// fingerprint of the key this connection got, so a look-alike in the middle can't stand in for the computer.
+    func submit(qr: String) {
+        q.async {
+            guard let serverPub = self.serverPub, let id = self.macID,
+                  let shared = try? self.eph.sharedSecretFromKeyAgreement(with: serverPub) else { return }
+            let items = URLComponents(string: qr)?.queryItems ?? []
+            func item(_ n: String) -> String? { items.first { $0.name == n }?.value }
+            var t = (item("t") ?? "").replacingOccurrences(of: "-", with: "+").replacingOccurrences(of: "_", with: "/")
+            while t.count % 4 != 0 { t += "=" }
+            let fp = SHA256.hash(data: serverPub.rawRepresentation).prefix(8).map { String(format: "%02x", $0) }.joined()
+            let why: String? = {
+                if let m = item("m"), m != id { return "That code is for another computer." }
+                guard item("f") == fp else { return "That code is from an older or different connection. Scan the one showing now." }
+                return Data(base64Encoded: t)?.count == 16 ? nil : "That isn't a Triage pairing code."
+            }()
+            if let why { DispatchQueue.main.async { self.scanNote = why }; return }
+            let token = Data(base64Encoded: t)!
+            let proof = HMAC<SHA256>.authenticationCode(for: self.transcript("pairqr"), using: SymmetricKey(data: token))
+            let secretData = shared.hkdfDerivedSymmetricKey(using: SHA256.self, salt: token, sharedInfo: Data("triage-pair-v1".utf8),
+                                                            outputByteCount: 32).withUnsafeBytes { Data($0) }
+            DispatchQueue.main.async { self.scanNote = nil }
+            self.pendingSecret = (id, secretData)
+            self.sendPlain(["t": "pair", "qr": true, "proof": Data(proof).base64EncodedString(), "name": self.deviceName])
+            self.unlock(secretData)
+        }
+    }
+
     private func handleSecure(_ o: [String: Any]) {   // on q
         let t = o["t"] as? String ?? ""
         switch t {
         case "ready":
+            let fresh = pendingSecret != nil
             if let (id, s) = pendingSecret { Keychain.set(s, for: id); pendingSecret = nil }
             attempt = 0
             connectedOnce = true
@@ -745,7 +855,13 @@ final class MacLink: ObservableObject {
             let theme = body["theme"] as? String
             let os = body["platform"] as? String ?? "mac"
             let ops = Set(body["ops"] as? [String] ?? [])
+            // a computer that knows licensing always says; one from before licensing has nothing to lock
+            let pro = body["pro"] as? Bool ?? !ops.contains("license")
             let via = label
+            // a newer computer sends its "Ready for away?" check ({ready, reachable, screen, control});
+            // an older one only has its card, where a router door means it's reachable
+            let away: Bool? = ((body["away"] as? [String: Any])?["reachable"] as? Bool)
+                ?? (body["reach"] as? [String: Any]).map { r in (r["away"] as? Bool) ?? (r["publicHost"] != nil) }
             // the computer's card: how to find it again from anywhere (kept on the phone, no iCloud needed)
             if var card = body["reach"] as? [String: Any] {
                 if (card["name"] as? String ?? "").isEmpty { card["name"] = name ?? "" }
@@ -754,8 +870,13 @@ final class MacLink: ObservableObject {
             }
             DispatchQueue.main.async {
                 self.route = via
+                self.worksAway = (via != "Wi-Fi") ? true : away
+                if fresh { self.justPaired = true }
                 self.platform = os
                 self.ops = ops
+                self.pro = pro
+                Pro.shared.computersChanged()
+                if !pro { Pro.shared.carryKey(to: self) }     // bought Pro on this phone: the computer gets the key too
                 if let name { Computers.note(name, os: os) }
                 if let theme { self.macTheme = theme; if self.foreground { ThemeModel.shared.macThemeID = theme } }
                 self.info = info
@@ -775,9 +896,16 @@ final class MacLink: ObservableObject {
             let r: Result<[String: Any], LinkError> = (o["ok"] as? Bool == true)
                 ? .success(o["data"] as? [String: Any] ?? [:])
                 : .failure(LinkError(o["error"] as? String ?? "Something went wrong"))
+            // the computer checks Pro itself: its "Part of Triage Pro: Remote screen. …" opens the locked card here
+            if case .failure(let e) = r, let f = Pro.feature(fromRefusal: e.message) {
+                DispatchQueue.main.async { Pro.shared.asking = ProAsk(feature: f) }
+            }
             DispatchQueue.main.async { done(r) }
         case "vitals":
             if let v: Vitals = decode(o["body"] ?? [:]) { DispatchQueue.main.async { self.vitals = v } }
+            if let p = (o["body"] as? [String: Any])?["pro"] as? Bool {
+                DispatchQueue.main.async { if self.pro != p { self.pro = p; Pro.shared.computersChanged() } }
+            }
         case "theme":
             if let id = (o["body"] as? [String: Any])?["id"] as? String {
                 DispatchQueue.main.async {
@@ -788,13 +916,14 @@ final class MacLink: ObservableObject {
         case "clipboard":
             if let t = (o["body"] as? [String: Any])?["text"] as? String, UserDefaults.standard.object(forKey: "remote.clipAuto") as? Bool ?? true {
                 DispatchQueue.main.async {
-                    UIPasteboard.general.string = t
+                    Pasteboard.copyLocal(t)
                     if self.foreground { RemoteFrames.shared.flash("Copied from \(self.macName)") }
                 }
             }
         case "cursor":
             if let b = o["body"] as? [String: Any], let x = b["x"] as? Double, let y = b["y"] as? Double {
-                DispatchQueue.main.async { if self.foreground { RemoteFrames.shared.cursor = CGPoint(x: x, y: y) } }
+                // while a sealed prompt picture is up the pointer is drawn into it by the PC's helper: no second one
+                DispatchQueue.main.async { if self.foreground && !RemoteFrames.shared.sealedMode { RemoteFrames.shared.cursor = CGPoint(x: x, y: y) } }
             }
         case "alert":
             if let b = o["body"] as? [String: Any] {
@@ -802,6 +931,43 @@ final class MacLink: ObservableObject {
                 DispatchQueue.main.async { AlertCenter.shared.show(b, from: self.macName.isEmpty ? from : self.macName) }
                 // A receipt: the computer only trusts the link if the phone answers; otherwise it goes through iCloud.
                 if let id = b["id"] as? String { send("alertSeen", ["id": id]) }
+            }
+        case "ctx":
+            if let b = o["body"] as? [String: Any], let c = ScrollCtx(b) {
+                DispatchQueue.main.async { if self.foreground { RemoteFrames.shared.context(c) } }
+            }
+        case "windows":          // App mode's switcher: a window opened, closed or was retitled
+            if let b = o["body"] as? [String: Any] {
+                DispatchQueue.main.async { if self.foreground { RemoteFrames.shared.takeWindows(b) } }
+            }
+        case "appGone":          // the window App mode shows closed
+            if let id = (o["body"] as? [String: Any])?["id"] as? Int {
+                DispatchQueue.main.async { if self.foreground { RemoteFrames.shared.appGone = id } }
+            }
+        case "prompt":           // an approval or sign-in prompt on the computer (nil text: it's gone)
+            let b = o["body"] as? [String: Any] ?? [:]
+            let text = (b["active"] as? Bool) == true ? b["text"] as? String : nil
+            let control = (b["control"] as? Bool) == true
+            let helper = (b["helper"] as? Bool) == true
+            let what = b["what"] as? String
+            let pc = macID                 // the paired PC's own id, never one the message names
+            DispatchQueue.main.async {
+                guard self.foreground else { return }
+                let f = RemoteFrames.shared
+                f.promptHelper = helper; f.promptWhat = what; f.promptPC = pc
+                f.promptControl = control || (helper && pc.map(PromptKeys.has) == true)
+                f.prompt = text
+                // set up for this PC: check in, so the PC knows which phone to seal the prompt's pictures for
+                if text != nil, f.promptControl, let pc, let sealed = PromptKeys.seal([], for: pc) { self.send("secureInput", ["b": sealed]) }
+            }
+        case "sframe":           // a picture of a Windows prompt, sealed by the PC's prompt helper for this phone
+            if let b = (o["body"] as? [String: Any])?["b"] as? String {
+                DispatchQueue.main.async {
+                    guard self.foreground, RemoteFrames.shared.prompt != nil, let pc = RemoteFrames.shared.promptPC,
+                          let f = PromptKeys.open(frame: b, for: pc) else { return }
+                    RemoteFrames.shared.sealedSeen(at: f.at)
+                    RemoteFrames.shared.receive(f.frame, sealed: true)
+                }
             }
         case "desktopEnded":
             DispatchQueue.main.async { if self.foreground { RemoteFrames.shared.ended = true } }
@@ -846,11 +1012,16 @@ final class MacLink: ObservableObject {
     }
 
     /// Tell the connected computer this phone's new name, so its Settings and activity log show it right away.
+    /// (Older computers call it `rename`, which newer ones keep as an alias when there's no path.)
     func rename(_ name: String) async {
         let n = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !n.isEmpty, ops.contains("rename") else { return }
-        _ = try? await call("rename", ["name": n])
+        guard !n.isEmpty else { return }
+        if ops.contains("renameDevice") { _ = try? await call("renameDevice", ["name": n]) }
+        else if ops.contains("rename") { _ = try? await call("rename", ["name": n]) }
     }
+
+    /// File rename needs a computer that tells it apart from the phone's own name (older ones renamed the phone).
+    var canRenameFiles: Bool { ops.contains("renameDevice") }
 
     func setKeepAwake(_ on: Bool) async throws {
         _ = try await call("keepAwake", ["on": on])
@@ -883,13 +1054,16 @@ final class MacLink: ObservableObject {
     func upload(_ data: Data, name: String, to dir: String, progress: @escaping (Double) -> Void) async throws -> String {
         let chunk = 4 << 20
         var target: String?
+        var uploadID: String?
         var i = 0
         repeat {
             let piece = data.subdata(in: i..<min(i + chunk, data.count))
             var args: [String: Any] = ["data": piece.base64EncodedString(), "last": i + chunk >= data.count]
-            if let target { args["target"] = target } else { args["dir"] = dir; args["name"] = name }
+            // newer computers hand back an upload id for later chunks; older ones only know the path
+            if let uploadID { args["upload"] = uploadID } else if let target { args["target"] = target } else { args["dir"] = dir; args["name"] = name }
             let d = try await call("upload", args)
             target = d["target"] as? String
+            uploadID = d["upload"] as? String
             i += chunk
             let done = Double(min(i, data.count)) / Double(max(data.count, 1))
             await MainActor.run { progress(done) }
@@ -952,6 +1126,7 @@ final class Links: ObservableObject {
 
     /// Go to a computer: instantly if it's already connected, otherwise on a new link (the others stay up).
     func switchTo(_ name: String, lan: [FoundMac]) {
+        if link(for: name) == nil && active.phase == .ready && !Pro.allow("A second computer") { return }
         if let l = link(for: name) {
             select(l)
             if case .failed = l.phase { l.reach(name, lan: lan) }
@@ -965,7 +1140,7 @@ final class Links: ObservableObject {
     }
 
     /// "Pair another computer": a fresh link on the connect screen, the others stay connected.
-    func addAnother() { select(fresh()) }
+    func addAnother() { if Pro.allow("A second computer") { select(fresh()) } }
 
     /// Back on another live computer from the connect screen.
     func back(to l: MacLink) { select(l) }
@@ -1015,7 +1190,7 @@ final class Links: ObservableObject {
 
     /// After launch (or coming home): bring back the other computers that were connected last time.
     func keepUp(lan: [FoundMac]) {
-        guard active.phase == .ready else { return }
+        guard active.phase == .ready, Pro.shared.isUnlocked else { return }
         for name in saved where link(for: name) == nil && name != active.macName && live.count < Self.maxLive {
             let known = lan.contains { $0.id == name } || CloudDirectory.shared.macs.contains { $0.name == name }
             guard known else { continue }
@@ -1025,8 +1200,35 @@ final class Links: ObservableObject {
     }
 
     // Everyone at once
-    func suspend() { all.forEach { $0.suspend() } }
-    func resume() { all.forEach { $0.resume() } }
+    /// Leaving the app: keep the connections for ~25 s (iOS lets us finish up that long), so checking a code in
+    /// Messages or answering a text doesn't drop the computer. Gone longer: hang up, and resume() dials back in.
+    private var hangUp: DispatchWorkItem?
+    private var bgTask: UIBackgroundTaskIdentifier = .invalid
+    func suspend() {
+        hangUp?.cancel()
+        let w = DispatchWorkItem { [weak self] in
+            guard let self else { return }
+            self.all.forEach { $0.suspend() }
+            self.endBackgroundTask()
+        }
+        hangUp = w
+        if bgTask == .invalid {
+            bgTask = UIApplication.shared.beginBackgroundTask(withName: "triage.keep") { [weak self] in
+                self?.hangUp?.perform(); self?.hangUp = nil      // iOS wants its time back: hang up now
+            }
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 25, execute: w)
+    }
+    func resume() {
+        hangUp?.cancel(); hangUp = nil
+        endBackgroundTask()
+        all.forEach { $0.resume() }
+    }
+    private func endBackgroundTask() {
+        guard bgTask != .invalid else { return }
+        UIApplication.shared.endBackgroundTask(bgTask)
+        bgTask = .invalid
+    }
     func networkChanged() { all.forEach { $0.networkChanged() } }
     func upgrade(_ macs: [FoundMac]) {
         for l in all where l.phase == .ready && l.viaInternet {
@@ -1064,3 +1266,11 @@ enum Keychain {
 }
 
 private extension String { var nilIfEmpty: String? { isEmpty ? nil : self } }
+
+/// Copies that come from the computer stay on this iPhone (no Universal Clipboard) and clear themselves after two minutes.
+enum Pasteboard {
+    static func copyLocal(_ text: String) {
+        UIPasteboard.general.setItems([[UTType.utf8PlainText.identifier: text]],
+                                      options: [.localOnly: true, .expirationDate: Date().addingTimeInterval(120)])
+    }
+}

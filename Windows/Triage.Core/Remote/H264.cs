@@ -67,6 +67,15 @@ public sealed class H264Encoder : IDisposable
         try { codec!.SetValue(ref g, ref v); } catch { }
     }
 
+    /// A new target bitrate mid-stream (the busy-link step-down). False when this encoder won't take it: then make a new one.
+    public bool SetBitrate(int bitrate)
+    {
+        if (codec == null) return false;
+        var g = G.MeanBitrate;
+        var v = Variant.U4((uint)bitrate);
+        try { return codec.SetValue(ref g, ref v) >= 0; } catch { return false; }
+    }
+
     public IEnumerable<byte[]> Encode(byte[] bgra, int stride, bool key)
     {
         if (key && codec != null) SetCodec(G.ForceKey, Variant.U4(1));

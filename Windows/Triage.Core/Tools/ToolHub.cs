@@ -147,6 +147,7 @@ namespace Triage
         public D StartupSet(JsonObject a, Session s)
         {
             var item = StartupM.Items.FirstOrDefault(i => i.Id == a.Str("id"));
+            if (Flavor.IsStore) Fail("On this PC, switch startup apps in Windows Settings › Apps › Startup");
             if (item == null || !item.CanToggle) Fail("Only your own startup items can be switched");
             var on = a.Bool("on") ?? true;
             StartupM.SetEnabled(item!, on);

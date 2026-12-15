@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The widget picker's picture of the small widget (Android 12+), with the iPhone's sample reading in the Triage theme.
+     Only RemoteViews-safe views: the picker inflates it in the launcher. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/wp_bg"
+    android:orientation="vertical"
+    android:padding="14dp"
+    tools:ignore="HardcodedText,UseCompoundDrawables,ContentDescription,UseAppTint">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
+        <ImageView android:layout_width="12dp" android:layout_height="12dp" android:src="@drawable/ic_wp_laptop" android:importantForAccessibility="no" />
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="5dp" android:maxLines="1" android:text="MacBook Air" android:textColor="#FFFFFFFF" android:textSize="11sp" android:textStyle="bold" />
+        <ImageView android:layout_width="5dp" android:layout_height="5dp" android:layout_marginStart="5dp" android:src="@drawable/wp_dot" android:importantForAccessibility="no" />
+        <FrameLayout android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1" />
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="12 sec" android:textColor="#99FFFFFF" android:textSize="11sp" />
+    </LinearLayout>
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:background="@drawable/wp_tile"
+        android:orientation="vertical"
+        android:paddingHorizontal="8dp"
+        android:paddingVertical="6dp">
+        <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
+            <ImageView android:layout_width="11dp" android:layout_height="11dp" android:src="@drawable/ic_wp_chip" android:tint="#FF3DDC97" android:importantForAccessibility="no" />
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="4dp" android:text="CPU" android:textColor="#99FFFFFF" android:textSize="11sp" android:textStyle="bold" />
+        </LinearLayout>
+        <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="3dp" android:gravity="bottom" android:orientation="horizontal">
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="18" android:textColor="#FFFFFFFF" android:textSize="18sp" android:textStyle="bold" />
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="2dp" android:layout_marginBottom="2dp" android:text="%" android:textColor="#99FFFFFF" android:textSize="11sp" />
+        </LinearLayout>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="3dp" android:layout_marginTop="3dp" android:orientation="horizontal">
+            <FrameLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="18" android:background="@drawable/wp_bar" />
+            <FrameLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="82" android:background="@drawable/wp_track" />
+        </LinearLayout>
+    </LinearLayout>
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:background="@drawable/wp_tile"
+        android:orientation="vertical"
+        android:paddingHorizontal="8dp"
+        android:paddingVertical="6dp">
+        <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
+            <ImageView android:layout_width="11dp" android:layout_height="11dp" android:src="@drawable/ic_wp_chip" android:tint="#FF3DDC97" android:importantForAccessibility="no" />
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="4dp" android:text="MEMORY" android:textColor="#99FFFFFF" android:textSize="11sp" android:textStyle="bold" />
+        </LinearLayout>
+        <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="3dp" android:gravity="bottom" android:orientation="horizontal">
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="70" android:textColor="#FFFFFFFF" android:textSize="18sp" android:textStyle="bold" />
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="2dp" android:layout_marginBottom="2dp" android:text="%" android:textColor="#99FFFFFF" android:textSize="11sp" />
+        </LinearLayout>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="3dp" android:layout_marginTop="3dp" android:orientation="horizontal">
+            <FrameLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="70" android:background="@drawable/wp_bar" />
+            <FrameLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="30" android:background="@drawable/wp_track" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

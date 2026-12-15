@@ -2,6 +2,7 @@ import SwiftUI
 import UIKit
 import AVFoundation
 import CoreMedia
+import GameController
 
 // MARK: - Frames from the Mac
 
@@ -15,6 +16,21 @@ final class RemoteFrames: ObservableObject {
     @Published var ended = false
     /// Where the Mac's pointer is on the shown screen (0…1), sent while streaming.
     @Published var cursor: CGPoint?
+    /// What's under the computer's pointer: a page or list that scrolls, and in which app. Nil from older computers.
+    @Published var scrollCtx: ScrollCtx?
+    private var lastChip = (app: "", at: Date.distantPast)
+    /// App mode: the computer's open windows (front to back) and each app's icon, by process id.
+    @Published private(set) var windows: [AppWin] = []
+    @Published private(set) var appIcons: [Int: UIImage] = [:]
+    /// The window App mode shows closed on the computer.
+    @Published var appGone: Int?
+    /// The computer has an approval or sign-in prompt up: what to tell the person, and whether the phone can answer it.
+    @Published var prompt: String? { didSet { regate() } }
+    @Published var promptControl = false { didSet { regate() } }
+    /// The PC has Triage's prompt helper; what the prompt is; and the PC's id (to find this phone's key for it).
+    @Published var promptHelper = false
+    @Published var promptWhat: String?
+    @Published var promptPC: String?
     /// Fires when the decoder lost its place and needs a fresh full picture from the Mac.
     var needKeyframe: () -> Void = {}
 
@@ -31,13 +47,38 @@ final class RemoteFrames: ObservableObject {
     private var waitingForKey = true
     private var lastAsk = Date.distantPast
 
-    func receive(_ data: Data) {
-        if data.first == 0x56 { q.async { self.video(data) }; return }
+    /// While a Windows prompt is up on a PC this phone answers: only the helper's sealed pictures are shown, so what
+    /// you tap on is what the helper really saw.
+    private var sealedOnly: Bool { lock.lock(); defer { lock.unlock() }; return gateSealed }
+    private var gateSealed = false
+    /// A Windows prompt this phone answers is up: only the helper's sealed pictures are shown.
+    var sealedMode: Bool { prompt != nil && promptControl }
+    private func regate() {
+        let v = sealedMode
+        lock.lock(); let was = gateSealed; gateSealed = v; lock.unlock()
+        if v && !was {
+            // whatever was on screen came from the PC's ordinary Triage: blank it until the helper's own picture
+            image = nil; videoSize = nil; cursor = nil
+            q.async { self.layer.sampleBufferRenderer.flush(removingDisplayedImage: true) {} }
+            sealedAt = 0; sealedFreshAt = .distantPast
+        }
+    }
+    /// When the sealed picture on screen was taken (the PC's clock, ms) and when it arrived (this phone's clock).
+    private(set) var sealedAt: Int64 = 0
+    @Published private(set) var sealedFreshAt = Date.distantPast
+    func sealedSeen(at: Int64) { sealedAt = at; sealedFreshAt = Date() }
+    /// The helper's picture is current: only then do taps count.
+    var sealedLive: Bool { sealedMode && Date().timeIntervalSince(sealedFreshAt) < 1.5 }
+
+    func receive(_ data: Data, sealed: Bool = false) {
+        if !sealed && sealedOnly { return }
+        if data.first == 0x56 { q.async { if sealed || !self.sealedOnly { self.video(data) } }; return }
         lock.lock(); if busy { lock.unlock(); return }; busy = true; lock.unlock()
         q.async {
             defer { self.lock.lock(); self.busy = false; self.lock.unlock() }
             guard data.count > 5, let img = UIImage(data: data.subdata(in: 5..<data.count))?.preparingForDisplay() else { return }
-            DispatchQueue.main.async { self.image = img; self.videoSize = nil }
+            // a picture decoded just as a prompt came up must not land on top of it
+            DispatchQueue.main.async { if sealed || !self.sealedOnly { self.image = img; self.videoSize = nil } }
         }
     }
 
@@ -123,15 +164,41 @@ final class RemoteFrames: ObservableObject {
         return sb
     }
 
-    func flash(_ s: String) {
+    /// The helper's picture went stale: show nothing rather than an old picture you might tap on.
+    func blank() { image = nil; q.async { self.layer.sampleBufferRenderer.flush(removingDisplayedImage: true) {} } }
+
+    func flash(_ s: String, for seconds: Double = 1.8) {
         DispatchQueue.main.async {
             self.note = s
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) { if self.note == s { self.note = nil } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + seconds) { if self.note == s { self.note = nil } }
         }
     }
 
+    /// A newer computer says what's under its pointer. Only a change shows the chip, and not more than every few seconds.
+    func context(_ c: ScrollCtx) {
+        guard c != scrollCtx else { return }
+        scrollCtx = c
+        guard c.scrollable, ScrollCtx.smart, !c.app.isEmpty else { return }
+        if c.app == lastChip.app && Date().timeIntervalSince(lastChip.at) < 30 { return }
+        guard Date().timeIntervalSince(lastChip.at) > 3 else { return }
+        lastChip = (c.app, Date())
+        flash("Scrolling · \(c.app)", for: 1.1)
+    }
+
+    /// A window list from the computer (the reply to appWindows, or its "windows" push).
+    func takeWindows(_ b: [String: Any]) {
+        let ws = (b["windows"] as? [[String: Any]] ?? []).compactMap(AppWin.init)
+        var icons = appIcons
+        for (k, v) in b["icons"] as? [String: String] ?? [:] {
+            if let pid = Int(k), icons[pid] == nil, let d = Data(base64Encoded: v), let img = UIImage(data: d) { icons[pid] = img }
+        }
+        if icons.count != appIcons.count { appIcons = icons }
+        if ws != windows { windows = ws }
+    }
+
     func reset() {
-        image = nil; videoSize = nil; ended = false
+        image = nil; videoSize = nil; ended = false; scrollCtx = nil
+        prompt = nil; promptControl = false; promptHelper = false; promptWhat = nil; promptPC = nil
         q.async { self.format = nil; self.waitingForKey = true; self.layer.sampleBufferRenderer.flush(removingDisplayedImage: true) {} }
     }
 }
@@ -178,8 +245,16 @@ struct RemoteScreen: View {
     @EnvironmentObject var link: MacLink
     @ObservedObject private var frames = RemoteFrames.shared
     @Environment(\.horizontalSizeClass) private var hsc
+    /// What a finger on the screen picture does. "trackpad" (Cursor): moves the pointer, tap clicks where it is.
+    /// "touch" (Finger): tap clicks right there, drag drags. The trackpad under the screen is a trackpad either way.
     @AppStorage("remote.mode") private var mode = "trackpad"
+    /// Which keyboard comes up: "mac" (the full computer keyboard drawn by the app) or "iphone" (the system one, swipe typing).
+    /// An iPhone starts on its own keyboard (bigger keys, swipe typing); the full one is a tap away.
+    @AppStorage("remote.keyboard") private var keyboard = UIDevice.current.userInterfaceIdiom == .phone ? "iphone" : "mac"
     @AppStorage("remote.sensitivity") private var sensitivity = 1.6
+    @State private var scanningPrompt = false
+    /// A code from a different prompt helper than this phone knows for the PC: only taken if you say so.
+    @State private var replaceCode: String?
     @AppStorage("remote.deck") private var deckTab = "both"
     @AppStorage("remote.clipAuto") private var clipAuto = true
     @AppStorage("remote.compactFull") private var compactFull = false
@@ -194,6 +269,8 @@ struct RemoteScreen: View {
     @State private var mods: Set<String> = []
     @State private var locked: Set<String> = []
     @State private var typing = false
+    @State private var barKeys = false                // full screen: a keyboard is up
+    @State private var hardwareKeys = false            // a hardware keyboard is attached
     @State private var showApps = false
     @State private var showShortcuts = false
     @State private var chrome = true
@@ -202,6 +279,17 @@ struct RemoteScreen: View {
     @State private var shareShot: [UIImage] = []
     @State private var sharing = false
     @State private var streamLink: MacLink?          // the computer whose screen is streaming (to stop the right one)
+    // App mode: one window of the computer's, filling the phone
+    @AppStorage("remote.appFit") private var appFit = true      // "Fit app to phone": the computer sizes the window to the phone
+    @Environment(\.displayScale) private var displayScale
+    @State private var appsOK = false                 // the computer answers appWindows (older ones don't: no App mode)
+    @State private var appID: Int?                    // the window shown; nil = the whole screen
+    @State private var appRing: [Int] = []            // windows in the order the bottom bar swaps through, latest pick first
+    @State private var showSwitcher = false
+    @State private var modeBeforeApp: String?         // App mode is Finger mode; this comes back after
+    @State private var viewSize: CGSize = .zero
+    @State private var sentSize: CGSize?              // the phone size the computer last fitted the window to
+    @State private var fitTask: Task<Void, Never>?
 
     var body: some View {
         GeometryReader { proxy in
@@ -220,9 +308,12 @@ struct RemoteScreen: View {
                         screen
                         if chrome {
                             floatingBar.padding(.bottom, 12).transition(.move(edge: .bottom).combined(with: .opacity))
+                        } else if appID != nil {
+                            appEdgeBar
                         } else {
                             Button { chrome = true } label: {
-                                Capsule().fill(.white.opacity(0.35)).frame(width: 64, height: 6).padding(14)
+                                Capsule().fill(.white.opacity(0.35)).frame(width: 64, height: 6).padding(.horizontal, 14).frame(minHeight: 44)
+                                    .contentShape(Rectangle())
                             }
                             .accessibilityLabel("Show controls")
                         }
@@ -236,6 +327,8 @@ struct RemoteScreen: View {
                 }
             }
             .frame(width: proxy.size.width, height: proxy.size.height)
+            .onAppear { viewSize = proxy.size }
+            .onChange(of: proxy.size) { _, s in viewSize = s }
         }
         .background(Color.black)
         .ignoresSafeArea(.container, edges: fullScreen ? .all : [])
@@ -250,12 +343,72 @@ struct RemoteScreen: View {
                     .background(.ultraThinMaterial, in: Capsule()).padding(.top, 56).transition(.opacity)
             }
         }
+        .overlay(alignment: .bottom) {
+            if let p = frames.prompt {
+                let what = "Windows is asking for approval or a sign-in"
+                HStack(alignment: .top, spacing: 10) {
+                    Image(systemName: frames.sealedLive ? "lock.open.fill" : "lock.shield.fill")
+                        .foregroundStyle(frames.sealedLive ? Color.phosphor : .orange)
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text(frames.promptControl ? (frames.sealedLive ? "\(what). You can answer it from here. This picture comes straight from Windows' approval screen."
+                                                                         : "\(what). Waiting for the PC's own picture of it…")
+                             : frames.promptHelper ? "\(what). Answer it at the PC for now. To answer prompts from this phone next time, set it up once: on the PC, open Triage → Settings → Windows prompts → Set up, then on this phone tap the controls button → Answer Windows prompts and scan the code."
+                             : p)
+                            .font(.footnote.weight(.semibold)).foregroundStyle(.white).fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                .padding(12)
+                .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .padding(.horizontal, 14).padding(.bottom, 120)
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+                .accessibilityElement(children: .combine)
+            }
+        }
+        .animation(.snappy, value: frames.prompt)
         .animation(.snappy, value: frames.note)
         .animation(.easeInOut(duration: 0.25), value: chrome)
+        .sheet(isPresented: $scanningPrompt) { PairScanner { tookPromptCode($0) } }
+        .task {
+            // while a prompt this phone answers is up: check in (keeps the chain unbroken, and the pictures coming)
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .milliseconds(800))
+                guard frames.sealedMode, let pc = frames.promptPC, let sealed = PromptKeys.seal([], for: pc) else { continue }
+                link.send("secureInput", ["b": sealed])
+                if !frames.sealedLive && frames.image != nil { frames.blank() }
+            }
+        }
+        .alert("This code is from a different setup", isPresented: Binding(get: { replaceCode != nil }, set: { if !$0 { replaceCode = nil } })) {
+            Button("Use the new code", role: .destructive) { if let c = replaceCode { tookPromptCode(c, force: true) }; replaceCode = nil }
+            Button("Cancel", role: .cancel) { replaceCode = nil }
+        } message: {
+            Text("This phone already answers prompts on this PC with a different code. Only use the new one if you reinstalled Triage or Windows on the PC. A program on the PC could show a fake setup screen to get your passwords.")
+        }
         .sheet(isPresented: $showApps) { AppSwitcher().environmentObject(link).presentationDetents([.medium, .large]) }
         .sheet(isPresented: $sharing) { ShareSheet(items: shareShot) }
+        .sheet(isPresented: $showSwitcher) {
+            WindowSwitcher(current: appID, computer: link.macName, pick: { pickApp($0) },
+                           launch: { showSwitcher = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { showApps = true } })
+                .presentationDetents([.medium, .large])
+        }
+        // the computer's window list stays fresh while the switcher is open or an app is shown
+        .onChange(of: showSwitcher || appID != nil) { _, on in watchApps(on) }
+        .onChange(of: frames.appGone) { _, gone in
+            guard let gone else { return }
+            frames.appGone = nil
+            guard gone == appID else { return }
+            UINotificationFeedbackGenerator().notificationOccurred(.warning)
+            frames.flash("That window closed")
+            leaveApp()
+            showSwitcher = true
+        }
+        // turned the phone (or opened the Duo): the window is fitted again to the new shape
+        .onChange(of: viewSize) { _, s in if appID != nil, s != sentSize, s.width > 0 { fitSoon() } }
+        .onChange(of: appFit) { _, _ in if appID != nil { fitSoon() } }
         .task { await start() }
-        .onDisappear { stop() }
+        .onDisappear {
+            stop()
+            if let m = modeBeforeApp { mode = m; modeBeforeApp = nil }
+        }
         // Back from the background, or the link came back on a new road: the Mac's stream ended with the old
         // connection, so start a fresh one instead of showing a black screen.
         .onChange(of: scenePhase) { _, p in
@@ -266,10 +419,25 @@ struct RemoteScreen: View {
         .onChange(of: ObjectIdentifier(link)) { _, _ in Task { await start() } }
         .onChange(of: frames.ended) { _, e in if e { exit() } }
         .persistentSystemOverlays(.hidden)
+        // App mode's bottom bar swipes: the system's home swipe waits for a second swipe
+        .defersSystemGestures(on: appID != nil ? .bottom : [])
+        // the iPhone keyboard was put away by hand: in full screen that means the keys are down
+        .onChange(of: typing) { _, t in if !t && keyboard == "iphone" && fullScreen { barKeys = false } }
+        .onChange(of: deckTab) { _, tab in
+            if tab == "trackpad" { typing = false } else if keyboard == "iphone" && !fullScreen { typing = true }
+        }
+        // a hardware keyboard (Magic Keyboard, the Duo's keyboard case) types into the computer whichever keyboard is picked
+        .background {
+            KeyCapture(active: .constant(hardwareKeys && !typing && !showApps), send: send, mods: { takeMods() })
+                .frame(width: 1, height: 1).accessibilityHidden(true)
+        }
+        .onAppear { hardwareKeys = GCKeyboard.coalesced != nil }
+        .onReceive(NotificationCenter.default.publisher(for: .GCKeyboardDidConnect)) { _ in hardwareKeys = true }
+        .onReceive(NotificationCenter.default.publisher(for: .GCKeyboardDidDisconnect)) { _ in hardwareKeys = false }
     }
 
     /// Open Duo, a phone held sideways, or the closed phone with Full screen picked: the Mac edge to edge.
-    private var fullScreen: Bool { hsc == .regular || vsc == .compact || compactFull }
+    private var fullScreen: Bool { hsc == .regular || vsc == .compact || compactFull || appID != nil }
 
     static func fold(_ proxy: GeometryProxy) -> CGRect? {
         if #available(iOS 27.1, *) {
@@ -301,7 +469,8 @@ struct RemoteScreen: View {
                         .scaleEffect(zoom, anchor: .center)
                         .offset(pan)
                 }
-                if localCursor, let c = frames.cursor {
+                // Finger mode taps right where you touch, so there's no pointer to steer: don't draw one
+                if localCursor, mode != "touch", let c = frames.cursor {
                     // the pointer, drawn on the phone: tip at the exact spot, the same size at any zoom
                     ZStack(alignment: .topLeading) {
                         Color.clear
@@ -377,23 +546,28 @@ struct RemoteScreen: View {
 
     private var topBar: some View {
         HStack(spacing: 10) {
-            Button { exit() } label: { Image(systemName: "xmark").font(.headline).frame(width: 36, height: 36) }
+            Button { exit() } label: { Image(systemName: "xmark").font(.headline).frame(width: 44, height: 44) }
                 .background(.ultraThinMaterial, in: Circle())
+                .accessibilityLabel("Close remote")
             // more than one computer connected: flip the screen between them
             ComputerStrip(compact: true, fill: true).frame(maxWidth: .infinity)
-            if hsc != .regular && vsc != .compact {
+            if appsOK {
+                Button { showSwitcher = true } label: {
+                    Image(systemName: appID == nil ? "square.stack.3d.up" : "square.stack.3d.up.fill").font(.headline).frame(width: 44, height: 44)
+                }
+                .background(.ultraThinMaterial, in: Circle())
+                .accessibilityLabel("Open apps")
+                .accessibilityHint("Pick one app to fill the phone, or the whole screen")
+            }
+            if hsc != .regular && vsc != .compact && appID == nil {
                 Button { withAnimation(.snappy) { compactFull.toggle(); chrome = true } } label: {
-                    Image(systemName: compactFull ? "keyboard" : "arrow.up.left.and.arrow.down.right")
-                        .font(.headline).frame(width: 36, height: 36)
+                    Image(systemName: compactFull ? "rectangle.bottomhalf.inset.filled" : "arrow.up.left.and.arrow.down.right")
+                        .font(.headline).frame(width: 44, height: 44)
                 }
                 .background(.ultraThinMaterial, in: Circle())
                 .accessibilityLabel(compactFull ? "Keyboard and trackpad" : "Full screen")
             }
             Menu {
-                Picker("Pointer", selection: $mode) {
-                    Label("Trackpad", systemImage: "rectangle.and.hand.point.up.left").tag("trackpad")
-                    Label("Touch", systemImage: "hand.point.up").tag("touch")
-                }
                 if displays.count > 1 {
                     Picker("Display", selection: Binding(get: { display ?? 0 }, set: { switchDisplay($0) })) {
                         ForEach(displays.indices, id: \.self) { i in
@@ -401,97 +575,217 @@ struct RemoteScreen: View {
                         }
                     }
                 }
+                if appID != nil {
+                    Button { leaveApp() } label: { Label("All screen", systemImage: "rectangle.on.rectangle") }
+                }
+                if appsOK {
+                    Toggle(isOn: $appFit) { Label("Fit app to phone", systemImage: "iphone.gen3") }
+                }
+                if W.pc {
+                    Button { scanningPrompt = true } label: { Label("Answer Windows prompts from this phone…", systemImage: "lock.shield") }
+                }
                 Button { zoom = 1; pan = .zero } label: { Label("Reset Zoom", systemImage: "arrow.down.right.and.arrow.up.left") }
                 Button { screenshot() } label: { Label("Screenshot to iPhone", systemImage: "camera.viewfinder") }
                 Toggle(isOn: $clipAuto) { Label("Copy from \(W.mac) to iPhone automatically", systemImage: "doc.on.clipboard") }
-            } label: { Image(systemName: "slider.horizontal.3").font(.headline).frame(width: 36, height: 36) }
+            } label: { Image(systemName: "slider.horizontal.3").font(.headline).frame(width: 44, height: 44) }
                 .background(.ultraThinMaterial, in: Circle())
+                .accessibilityLabel("Remote options")
         }
         .foregroundStyle(.white)
         .padding(.horizontal, 12)
         .padding(.top, fullScreen ? 14 : 6)
         .opacity(chrome || !fullScreen ? 1 : 0)
+        .allowsHitTesting(chrome || !fullScreen)      // hidden, it mustn't eat taps meant for the app underneath
     }
 
-    /// Fully open: a slim dock you can hide by tapping the screen with three fingers… or the eye.
+    /// Fully open: a slim dock you can hide by tapping the screen with three fingers… or the chevron.
     private var floatingBar: some View {
         VStack(spacing: 10) {
-            if deckTab == "keys" {
-                MacKeyboard(mods: $mods, locked: $locked, showFRow: true, press: { k, m in sendKey(k, m) }, type: { t in send([["k": "text", "s": t]]) })
-                    .frame(maxWidth: 620).frame(height: hsc == .regular ? 250 : 210)
+            if barKeys && keyboard == "mac" {
+                macKeyboard.frame(maxWidth: 620).frame(height: hsc == .regular ? 250 : 210)
             }
-            HStack(spacing: 8) {
-                barButton("keyboard", deckTab == "keys" ? "Hide keys" : "Keyboard") { deckTab = deckTab == "keys" ? "both" : "keys" }
-                barButton("character.cursor.ibeam", typing ? "Done" : "Type") { typing.toggle() }
-                barButton("cursorarrow.click", "Click") { send([["k": "click", "b": "left", "mods": takeMods()]]) }
-                barButton("cursorarrow.click.2", "Right") { send([["k": "click", "b": "right", "mods": takeMods()]]) }
-                barButton("square.grid.2x2", "Apps") { showApps = true }
-                PasteButton(payloadType: String.self) { s in pasteOnMac(s.first ?? "") }
-                    .labelStyle(.iconOnly).buttonBorderShape(.circle).tint(.white.opacity(0.2))
-                barButton("chevron.down", "Hide") { chrome = false }
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 8) { switches(titles: true); barActions }
+                HStack(spacing: 6) { switches(titles: false); barActions }
+                VStack(spacing: 8) { switches(titles: true); barActions }
+                VStack(spacing: 8) { switches(titles: false); ScrollView(.horizontal, showsIndicators: false) { barActions } }
             }
-            SwipeTyper(active: $typing, send: send, mods: { takeMods() })
+            SwipeTyper(active: $typing, send: send, mods: { takeMods() }, fullKeyboard: { keyboard = "mac"; typing = false; if fullScreen { barKeys = true } else if deckTab == "trackpad" { deckTab = "both" } })
         }
         .padding(10)
         .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
         .environment(\.colorScheme, .dark)
     }
 
-    private func barButton(_ symbol: String, _ label: String, action: @escaping () -> Void) -> some View {
+    private var barActions: some View {
+        HStack(spacing: 4) {
+            barButton(barKeys ? "keyboard.chevron.compact.down" : keyboardSymbol, barKeys ? "Hide keys" : "Keys",
+                      spoken: barKeys ? "Hide keyboard" : keyboard == "iphone" ? "Show iPhone keyboard" : "Show \(W.mac) keyboard") {
+                barKeys.toggle()
+                typing = barKeys && keyboard == "iphone"
+            }
+            barButton("cursorarrow.click", "Click") { send([["k": "click", "b": "left", "mods": takeMods()]]) }
+            barButton("cursorarrow.click.2", "Right", spoken: "Right-click") { send([["k": "click", "b": "right", "mods": takeMods()]]) }
+            barButton(appsOK ? "square.stack.3d.up" : "square.grid.2x2", "Apps") { if appsOK { showSwitcher = true } else { showApps = true } }
+            PasteButton(payloadType: String.self) { s in pasteOnMac(s.first ?? "") }
+                .labelStyle(.iconOnly).buttonBorderShape(.circle).tint(.white.opacity(0.2)).controlSize(.large)
+            barButton("chevron.down", "Hide", spoken: "Hide controls") { chrome = false }
+        }
+    }
+
+    private func barButton(_ symbol: String, _ label: String, spoken: String? = nil, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             VStack(spacing: 3) {
                 Image(systemName: symbol).font(.system(size: 17, weight: .semibold))
-                Text(label).font(.caption2)
+                Text(label).font(.caption2).lineLimit(1)
             }
-            .frame(width: 62, height: 46)
+            .frame(minWidth: 54, minHeight: 46)
+            .contentShape(Rectangle())
         }
         .foregroundStyle(.white)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(spoken ?? label)
+        .accessibilityAddTraits(.isButton)
+    }
+
+    // MARK: The two switches (Cursor or Finger · Mac or iPhone keyboard)
+
+    private var keyboardSymbol: String { keyboard == "iphone" ? "character.cursor.ibeam" : "keyboard" }
+
+    private func switches(titles: Bool) -> some View {
+        HStack(spacing: 8) { pointerSwitch(titles: titles); keyboardSwitch(titles: titles) }
+    }
+
+    private func pointerSwitch(titles: Bool) -> some View {
+        Segments(name: "Pointer", options: [
+            .init(id: "trackpad", symbol: "cursorarrow", title: "Cursor", hint: "Your finger moves the pointer; a tap clicks where the pointer is"),
+            .init(id: "touch", symbol: "hand.point.up.left", title: "Finger", hint: "Tap right where you want to click; drag to drag"),
+        ], selection: $mode, titles: titles) { m in
+            frames.flash(m == "touch" ? "Finger: tap where you want to click" : "Cursor: slide to move the pointer, tap to click", for: 1)
+        }
+    }
+
+    private func keyboardSwitch(titles: Bool) -> some View {
+        Segments(name: "Keyboard", options: [
+            .init(id: "mac", symbol: "keyboard", title: W.mac, spoken: "\(W.mac) keyboard", hint: "Every key, with the F-row, and modifiers"),
+            .init(id: "iphone", symbol: "character.cursor.ibeam", title: "iPhone", spoken: "iPhone keyboard", hint: "Swipe typing and autocorrect"),
+        ], selection: $keyboard, titles: titles) { k in
+            frames.flash(k == "iphone" ? "iPhone keyboard: swipe typing and autocorrect" : "\(W.mac) keyboard: every key, F-row, and modifiers", for: 1)
+            // the one that was up goes away and the other comes up right now
+            if fullScreen { barKeys = true } else if deckTab == "trackpad" { deckTab = "both" }
+            typing = k == "iphone"
+        }
+    }
+
+    private var macKeyboard: some View {
+        MacKeyboard(mods: $mods, locked: $locked, showFRow: true, press: { k, m in sendKey(k, m) }, type: { t in send([["k": "text", "s": t]]) })
+    }
+
+    /// Where the keyboard goes when the iPhone keyboard is picked but put away: one tap brings it back.
+    private var phoneKeyboardButton: some View {
+        Button { typing = true } label: {
+            Label("Type with the iPhone keyboard", systemImage: "character.cursor.ibeam")
+                .font(.subheadline.weight(.semibold))
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .contentShape(Rectangle())
+        }
+        .frame(minHeight: 44)
+        .background(Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .foregroundStyle(.white)
+    }
+
+    private var deckTabs: some View {
+        Segments(name: "Layout", options: [
+            .init(id: "both", symbol: "laptopcomputer", title: "Both", spoken: "Keyboard and trackpad"),
+            .init(id: "trackpad", symbol: "rectangle.and.hand.point.up.left", title: "Trackpad"),
+            .init(id: "keys", symbol: "rectangle.grid.3x2", title: "Keys", spoken: "Keyboard only"),
+        ], selection: $deckTab, titles: false)
+    }
+
+    private func iconButton(_ symbol: String, _ label: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol).font(.system(size: 16, weight: .semibold)).frame(width: 44, height: 44).contentShape(Rectangle())
+        }
+        .accessibilityLabel(label)
+    }
+
+    private var tools: some View {
+        HStack(spacing: 0) {
+            HelpTip(remoteHelp)
+            iconButton("bolt.fill", "Shortcuts") { showShortcuts = true }
+            iconButton(appsOK ? "square.stack.3d.up" : "square.grid.2x2", "Apps") { if appsOK { showSwitcher = true } else { showApps = true } }
+            PasteButton(payloadType: String.self) { s in pasteOnMac(s.first ?? "") }
+                .labelStyle(.iconOnly).buttonBorderShape(.capsule).controlSize(.large)
+        }
+    }
+
+    private var remoteHelp: String {
+        "Cursor or Finger: with Cursor, sliding on the screen picture moves the pointer and a tap clicks where it is. With Finger, tap right where you want to click, and drag to drag. "
+        + "The trackpad below always works like a trackpad: tap clicks, two-finger tap right-clicks, two fingers scroll, three (or four) fingers swipe for Mission Control and Spaces. "
+        + "\(W.mac) or iPhone keyboard: the \(W.mac) keyboard has every key, the F-row, and modifiers (tap a modifier once for the next key, twice to lock). The iPhone keyboard has swipe typing and autocorrect. A hardware keyboard works with either. "
+        + "Shortcuts, Apps, and Paste (your iPhone clipboard, pasted on the \(W.mac)) sit next to them."
+    }
+
+    /// Closed phone: two rows. Half folded or open: one.
+    private var deckHeader: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 8) { deckTabs; switches(titles: true); Spacer(minLength: 0); tools }
+            HStack(spacing: 6) { deckTabs; switches(titles: false); Spacer(minLength: 0); tools }
+            VStack(spacing: 6) {
+                HStack(spacing: 8) { switches(titles: true); Spacer(minLength: 0) }
+                HStack(spacing: 6) { deckTabs; Spacer(minLength: 0); tools }
+            }
+            VStack(spacing: 6) {
+                HStack(spacing: 6) { switches(titles: false); Spacer(minLength: 0) }
+                HStack(spacing: 4) { deckTabs; Spacer(minLength: 0); tools }
+            }
+        }
+        .tint(.white)
+        .popover(isPresented: $showShortcuts) {
+            shortcutGrid
+                .padding(12)
+                .frame(width: 340)
+                .background(Color(white: 0.1))
+                .environment(\.colorScheme, .dark)
+                .presentationCompactAdaptation(.popover)
+        }
     }
 
     /// The bottom half, MacBook-style: keyboard over trackpad, or either one on its own.
     private func deck(compact: Bool) -> some View {
         VStack(spacing: 8) {
-            HStack(spacing: 8) {
-                Picker("", selection: $deckTab) {
-                    Image(systemName: "laptopcomputer").tag("both")
-                    Image(systemName: "rectangle.and.hand.point.up.left").tag("trackpad")
-                    Image(systemName: "keyboard").tag("keys")
-                }
-                .pickerStyle(.segmented)
-                .frame(width: 150)
-                Spacer()
-                HelpTip("Trackpad: one finger moves, tap clicks, two-finger tap right-clicks, two fingers scroll, three (or four) swipe for Mission Control and Spaces. Keyboard: tap a modifier once for the next key, twice to lock. Aǀ opens the iPhone keyboard with swipe typing. ⚡ shortcuts, ▦ apps, 📋 pastes your iPhone clipboard on the \(W.mac).")
-                Button { showShortcuts = true } label: { Image(systemName: "bolt.fill").frame(width: 30, height: 30) }
-                    .popover(isPresented: $showShortcuts) {
-                        shortcutGrid
-                            .padding(12)
-                            .frame(width: 340)
-                            .background(Color(white: 0.1))
-                            .environment(\.colorScheme, .dark)
-                            .presentationCompactAdaptation(.popover)
-                    }
-                Button { typing.toggle() } label: { Image(systemName: typing ? "keyboard.chevron.compact.down" : "character.cursor.ibeam").frame(width: 30, height: 30) }
-                Button { showApps = true } label: { Image(systemName: "square.grid.2x2").frame(width: 30, height: 30) }
-                PasteButton(payloadType: String.self) { s in pasteOnMac(s.first ?? "") }
-                    .labelStyle(.iconOnly).buttonBorderShape(.capsule)
-            }
-            .tint(.white)
+            deckHeader
             switch deckTab {
             case "keys":
-                MacKeyboard(mods: $mods, locked: $locked, showFRow: true, press: { k, m in sendKey(k, m) }, type: { t in send([["k": "text", "s": t]]) })
+                if keyboard == "iphone" {
+                    if typing {
+                        Text("Type or swipe below. It goes straight to the \(W.mac).")
+                            .font(.footnote).foregroundStyle(.white.opacity(0.6))
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    } else {
+                        phoneKeyboardButton.frame(maxHeight: .infinity)
+                    }
+                } else {
+                    macKeyboard
+                }
             case "trackpad":
                 trackpad
                 HStack(spacing: 8) { clickButton("Click", "left"); clickButton("Right-click", "right") }.frame(height: 44)
             default:
-                GeometryReader { g in
-                    VStack(spacing: 8) {
-                        MacKeyboard(mods: $mods, locked: $locked, showFRow: true, press: { k, m in sendKey(k, m) }, type: { t in send([["k": "text", "s": t]]) })
-                            .frame(height: g.size.height * 0.62)
-                        trackpad.padding(.horizontal, g.size.width * 0.18)    // centered, like a MacBook's
+                if keyboard == "iphone" {
+                    // the iPhone keyboard slides up from the bottom: the trackpad gets the room above it
+                    trackpad
+                    if !typing { phoneKeyboardButton.frame(height: 44) }
+                } else {
+                    GeometryReader { g in
+                        VStack(spacing: 8) {
+                            macKeyboard.frame(height: g.size.height * 0.62)
+                            trackpad.padding(.horizontal, g.size.width * 0.18)    // centered, like a MacBook's
+                        }
                     }
                 }
             }
-            SwipeTyper(active: $typing, send: send, mods: { takeMods() })
+            SwipeTyper(active: $typing, send: send, mods: { takeMods() }, fullKeyboard: { keyboard = "mac"; typing = false; if fullScreen { barKeys = true } else if deckTab == "trackpad" { deckTab = "both" } })
         }
         .padding(10)
         .background(Color(white: 0.07))
@@ -520,31 +814,6 @@ struct RemoteScreen: View {
         }
         .background(Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
         .foregroundStyle(.white)
-    }
-
-    private var modRow: some View {
-        HStack(spacing: 6) {
-            // a PC gets its own keys: Ctrl, Alt, the Windows key
-            ForEach(link.isPC ? [("ctrl", "Ctrl"), ("opt", "Alt"), ("win", "⊞"), ("shift", "⇧")] : [("cmd", "⌘"), ("opt", "⌥"), ("ctrl", "⌃"), ("shift", "⇧")], id: \.0) { m in
-                Button { if mods.contains(m.0) { mods.remove(m.0) } else { mods.insert(m.0) } } label: {
-                    Text(m.1).font(.system(size: m.1.count > 1 ? 14 : 18, weight: .semibold)).frame(maxWidth: .infinity, minHeight: 36)
-                }
-                .background(mods.contains(m.0) ? Color.phosphor.opacity(0.85) : Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
-                .foregroundStyle(mods.contains(m.0) ? .black : .white)
-            }
-        }
-    }
-
-    private var keyRow: some View {
-        HStack(spacing: 6) {
-            ForEach([("escape", "esc"), ("tab", "⇥"), ("left", "←"), ("up", "↑"), ("down", "↓"), ("right", "→"), ("delete", "⌫"), ("return", "⏎")], id: \.0) { k in
-                Button { key(k.0) } label: {
-                    Text(k.1).font(.system(size: 15, weight: .semibold, design: .rounded)).frame(maxWidth: .infinity, minHeight: 36)
-                }
-                .background(Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
-                .foregroundStyle(.white)
-            }
-        }
     }
 
     private struct Shortcut: Identifiable { let id: String; let symbol: String; let key: String; let mods: [String] }
@@ -599,7 +868,8 @@ struct RemoteScreen: View {
         } else if starting && frames.image == nil && frames.videoSize == nil {
             VStack(spacing: 10) {
                 ProgressView().tint(.white)
-                Text("Connecting to \(link.macName)'s screen…").font(.footnote).foregroundStyle(.white.opacity(0.8))
+                Text(appName.map { "Bringing up \($0)…" } ?? "Connecting to \(link.macName)'s screen…")
+                    .font(.footnote).foregroundStyle(.white.opacity(0.8))
             }
         } else if noInput {
             Text("Viewing only: allow Triage under Accessibility on the \(W.mac) to control it.")
@@ -617,7 +887,34 @@ struct RemoteScreen: View {
         return m
     }
 
-    private func send(_ events: [[String: Any]]) { link.send("input", ["events": events]) }
+    private func send(_ events: [[String: Any]]) {
+        // a Windows prompt is up and this phone holds the PC's prompt key: sealed for the PC's helper instead
+        if frames.sealedMode {
+            // only while the helper's own picture is current; nothing goes out the ordinary way during the prompt
+            guard frames.sealedLive, let pc = frames.promptPC, let sealed = PromptKeys.seal(events, for: pc, seen: frames.sealedAt) else {
+                frames.flash("Waiting for the PC's picture of the prompt")
+                return
+            }
+            link.send("secureInput", ["b": sealed])
+            return
+        }
+        link.send("input", ["events": events])
+    }
+
+    /// Scanned the PC's prompt-helper code: keep the key, and check in so the PC's setup screen closes.
+    private func tookPromptCode(_ code: String) { tookPromptCode(code, force: false) }
+
+    private func tookPromptCode(_ code: String, force: Bool) {
+        guard let pcID = link.macID else { frames.flash("Connect to the PC first"); return }
+        switch PromptKeys.take(code, pc: pcID, force: force) {
+        case .notACode: frames.flash("That's not a Triage prompt code")
+        case .otherHelper: replaceCode = code
+        case .added(let pc), .replaced(let pc):
+            if pc == frames.promptPC { frames.promptControl = true }
+            if let sealed = PromptKeys.seal([], for: pc) { link.send("secureInput", ["b": sealed]) }
+            frames.flash("Scanned. The PC's setup screen closes once it hears from this phone.", for: 3)
+        }
+    }
 
     /// F1–F12 do what the icons say (brightness, Mission Control, volume…) unless fn is held, like a MacBook.
     private func sendKey(_ k: String, _ m: [String]) {
@@ -638,6 +935,10 @@ struct RemoteScreen: View {
         error = nil
         starting = true
         frames.reset()
+        if streamLink !== link {          // another computer: its own windows
+            appsOK = false; appID = nil; appRing = []; sentSize = nil
+            if let m = modeBeforeApp { mode = m; modeBeforeApp = nil }
+        }
         streamLink = link
         var p = RemotePrefs.stream
         // Away from home the path is thinner and longer: a lighter stream stays smooth instead of stalling.
@@ -647,17 +948,126 @@ struct RemoteScreen: View {
         // A PC's video is slower than a Mac's: draw the pointer here, from its 60 Hz position updates, so it never lags the finger.
         if link.isPC { args["localCursor"] = true }
         if let display { args["display"] = display }
+        let app = appID, size = viewSize
+        if let app, size.width > 0 {
+            // App mode: the computer fits the window to this shape and streams it at the phone's own pixels
+            args["app"] = app; args["fit"] = appFit
+            args["viewW"] = Double(size.width); args["viewH"] = Double(size.height); args["viewScale"] = Double(displayScale)
+        }
         do {
             let d = try await link.call("screenStart", args)
+            if app != nil { sentSize = size }
             localCursor = (d["localCursor"] as? Bool) == true
             display = d["display"] as? Int
             noInput = (d["input"] as? Bool) == false
             if let ds = try? await link.call("displays") { displays = ds["displays"] as? [[String: Any]] ?? [] }
             _ = try? await link.call("clipSync", ["on": true])
+            // a computer that lists its windows gets App mode (older ones answer "Unknown request")
+            if !appsOK, let w = try? await link.call("appWindows", ["watch": showSwitcher || appID != nil]) {
+                frames.takeWindows(w)
+                appsOK = true
+            }
         } catch {
+            if app != nil {
+                // the window closed on the way: back to the whole screen, and the switcher to pick another
+                appID = nil; sentSize = nil
+                if let m = modeBeforeApp { mode = m; modeBeforeApp = nil }
+                frames.flash(error.localizedDescription)
+                starting = false
+                showSwitcher = true
+                await start()
+                return
+            }
             self.error = error.localizedDescription
         }
         starting = false
+    }
+
+    // MARK: App mode
+
+    private var appName: String? {
+        guard let appID else { return nil }
+        return frames.windows.first { $0.id == appID }?.app
+    }
+
+    /// From the switcher: a window (nil = the whole screen).
+    private func pickApp(_ w: AppWin?) {
+        guard let w else { leaveApp(); return }
+        appRing.removeAll { $0 == w.id }
+        appRing.insert(w.id, at: 0)
+        enterApp(w.id)
+    }
+
+    private func enterApp(_ id: Int) {
+        if appID == nil { modeBeforeApp = mode; mode = "touch" }      // like a touch-built app: tap where you mean
+        appID = id
+        zoom = 1; pan = .zero
+        chrome = false; barKeys = false; typing = false
+        UISelectionFeedbackGenerator().selectionChanged()
+        if let n = appName { frames.flash(n, for: 0.9) }
+        fitSoon()
+    }
+
+    private func leaveApp() {
+        guard appID != nil else { return }
+        fitTask?.cancel()
+        appID = nil; sentSize = nil
+        if let m = modeBeforeApp { mode = m; modeBeforeApp = nil }
+        zoom = 1; pan = .zero
+        chrome = true
+        Task { await start() }
+    }
+
+    /// Once the layout has settled (going full screen, turning the phone), ask the computer for the window at this size.
+    private func fitSoon() {
+        fitTask?.cancel()
+        fitTask = Task {
+            try? await Task.sleep(for: .milliseconds(350))
+            guard !Task.isCancelled, appID != nil else { return }
+            await start()
+        }
+    }
+
+    /// The bottom bar's swipe: the next (1) or previous (-1) open window, iOS-style.
+    private func swapApp(_ step: Int) {
+        let open = frames.windows.map(\.id)
+        var ring = appRing.filter { open.contains($0) }
+        ring += open.filter { !ring.contains($0) }
+        guard let cur = appID, ring.count > 1, let i = ring.firstIndex(of: cur) else {
+            UINotificationFeedbackGenerator().notificationOccurred(.warning)
+            frames.flash("No other app open")
+            return
+        }
+        appRing = ring
+        enterApp(ring[(i + step + ring.count) % ring.count])
+    }
+
+    private func watchApps(_ on: Bool) {
+        guard appsOK else { return }
+        Task { if let w = try? await link.call("appWindows", ["watch": on]) { frames.takeWindows(w) } }
+    }
+
+    /// App mode's home bar: swipe up for the open apps, sideways to swap between them, tap for the controls.
+    private var appEdgeBar: some View {
+        Capsule().fill(.white.opacity(0.6)).frame(width: 134, height: 5)
+            .shadow(color: .black.opacity(0.5), radius: 2)
+            .frame(maxWidth: .infinity).frame(height: 34)
+            .contentShape(Rectangle())
+            .padding(.bottom, 4)
+            .gesture(DragGesture(minimumDistance: 10).onEnded { v in
+                let dx = v.translation.width, dy = v.translation.height
+                if dy < -24 && abs(dy) > abs(dx) { showSwitcher = true }
+                else if abs(dx) > 40 { swapApp(dx > 0 ? 1 : -1) }
+            })
+            .onTapGesture { chrome = true }
+            .accessibilityElement()
+            .accessibilityLabel("App bar")
+            .accessibilityHint("Swipe up for open apps, sideways to swap apps, tap for controls")
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction(named: "Open apps") { showSwitcher = true }
+            .accessibilityAction(named: "Next app") { swapApp(1) }
+            .accessibilityAction(named: "Previous app") { swapApp(-1) }
+            .accessibilityAction(named: "All screen") { leaveApp() }
     }
 
     private func stop() {
@@ -685,6 +1095,8 @@ struct RemoteScreen: View {
 
     private func pasteOnMac(_ s: String) {
         guard !s.isEmpty else { return }
+        // a Windows prompt is up: typed in, sealed for the PC's helper (never through the PC's clipboard)
+        if frames.sealedMode { send([["k": "text", "s": s]]); return }
         Task {
             do { _ = try await link.call("pasteOnMac", ["text": s]); frames.flash("Pasted on \(link.macName)") }
             catch { frames.flash(error.localizedDescription) }
@@ -700,6 +1112,177 @@ struct RemoteScreen: View {
                 }
             } catch { frames.flash(error.localizedDescription) }
         }
+    }
+}
+
+// MARK: - A one-tap switch
+
+/// Two or three ways of doing one thing, side by side: tap the one you want. Each part is at least 44 pt, speaks its
+/// name, and says which one is on. White on the dark deck in every theme (an accent color can vanish on System 7).
+private struct Segments: View {
+    struct Option {
+        let id: String
+        let symbol: String
+        let title: String
+        var spoken: String? = nil
+        var hint: String? = nil
+    }
+    let name: String
+    let options: [Option]
+    @Binding var selection: String
+    var titles = true
+    var changed: (String) -> Void = { _ in }
+
+    var body: some View {
+        HStack(spacing: 2) {
+            ForEach(options, id: \.id) { o in
+                let on = selection == o.id
+                Button {
+                    guard !on else { return }
+                    UISelectionFeedbackGenerator().selectionChanged()
+                    selection = o.id
+                    changed(o.id)
+                } label: {
+                    HStack(spacing: 5) {
+                        Image(systemName: o.symbol).font(.system(size: 15, weight: .semibold))
+                        if titles { Text(o.title).font(.caption.weight(.semibold)).lineLimit(1).fixedSize() }
+                    }
+                    .padding(.horizontal, titles ? 10 : 0)
+                    .frame(minWidth: 44, minHeight: 44)
+                    .foregroundStyle(on ? Color.black : Color.white)
+                    .background(on ? Color.white : Color.clear, in: Capsule())
+                    .contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(o.spoken ?? o.title)
+                .accessibilityHint(o.hint ?? "")
+                .accessibilityAddTraits(on ? .isSelected : [])
+            }
+        }
+        .padding(2)
+        .background(Color.white.opacity(0.1), in: Capsule())
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(name)
+        .animation(.snappy(duration: 0.2), value: selection)
+    }
+}
+
+// MARK: - App mode's switcher: the computer's open windows
+
+/// One open window on the computer.
+struct AppWin: Identifiable, Equatable {
+    let id: Int
+    let pid: Int
+    let app: String
+    let title: String
+    let front: Bool
+
+    init?(_ d: [String: Any]) {
+        guard let id = d["id"] as? Int else { return nil }
+        self.id = id
+        pid = d["pid"] as? Int ?? 0
+        app = String((d["app"] as? String ?? "App").prefix(60))
+        title = String((d["title"] as? String ?? "").prefix(120))
+        front = d["front"] as? Bool ?? false
+    }
+}
+
+/// Big icons for the apps (tap one for its front window), each app's windows under it, and "All screen" first.
+private struct WindowSwitcher: View {
+    @ObservedObject private var frames = RemoteFrames.shared
+    let current: Int?
+    let computer: String
+    let pick: (AppWin?) -> Void
+    let launch: () -> Void
+    @Environment(\.dismiss) private var dismiss
+
+    private struct AppGroup: Identifiable { let id: Int; let app: String; var windows: [AppWin] }
+
+    /// Apps in the computer's front-to-back order, windows grouped under them.
+    private var groups: [AppGroup] {
+        var out: [AppGroup] = []
+        for w in frames.windows {
+            if let i = out.firstIndex(where: { $0.id == w.pid }) { out[i].windows.append(w) }
+            else { out.append(AppGroup(id: w.pid, app: w.app, windows: [w])) }
+        }
+        return out
+    }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 20) {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(alignment: .top, spacing: 14) {
+                            tile(nil, label: "All screen")
+                            ForEach(groups) { g in tile(g.windows.first, label: g.app) }
+                        }
+                        .padding(.horizontal, 16).padding(.vertical, 4)
+                    }
+                    ForEach(groups) { g in
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text(g.app).font(.caption.weight(.semibold)).foregroundStyle(.secondary).padding(.horizontal, 20)
+                            ForEach(g.windows) { w in row(w) }
+                        }
+                    }
+                    if frames.windows.isEmpty {
+                        Text("No app windows are open on the \(W.mac).").font(.footnote).foregroundStyle(.secondary)
+                            .frame(maxWidth: .infinity).padding(.top, 20)
+                    }
+                }
+                .padding(.vertical, 12)
+            }
+            .navigationTitle("Open on \(computer)")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Done") { dismiss() } }
+                ToolbarItem(placement: .primaryAction) {
+                    Button { launch() } label: { Label("Open an app", systemImage: "plus.app") }
+                }
+            }
+        }
+    }
+
+    @ViewBuilder private func icon(_ pid: Int?, size: CGFloat) -> some View {
+        if let pid, let img = frames.appIcons[pid] {
+            Image(uiImage: img).resizable().interpolation(.high).frame(width: size, height: size)
+        } else {
+            Image(systemName: pid == nil ? "rectangle.on.rectangle" : "app.dashed")
+                .font(.system(size: size * 0.5, weight: .semibold))
+                .frame(width: size, height: size)
+                .background(Color.secondary.opacity(0.15), in: RoundedRectangle(cornerRadius: size * 0.22, style: .continuous))
+        }
+    }
+
+    private func tile(_ w: AppWin?, label: String) -> some View {
+        let on = w == nil ? current == nil : frames.windows.contains { $0.id == current && $0.pid == w?.pid }
+        return Button { pick(w); dismiss() } label: {
+            VStack(spacing: 6) {
+                icon(w?.pid, size: 56)
+                    .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Color.accentColor, lineWidth: on ? 3 : 0).padding(-4))
+                Text(label).font(.caption2).lineLimit(1).frame(width: 72)
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(w == nil ? "All screen, the whole \(W.mac) desktop" : label)
+        .accessibilityAddTraits(on ? .isSelected : [])
+    }
+
+    private func row(_ w: AppWin) -> some View {
+        Button { pick(w); dismiss() } label: {
+            HStack(spacing: 12) {
+                icon(w.pid, size: 28)
+                Text(w.title.isEmpty ? w.app : w.title).lineLimit(1)
+                Spacer(minLength: 0)
+                if w.id == current { Image(systemName: "checkmark").foregroundStyle(Color.accentColor) }
+            }
+            .padding(.horizontal, 14).frame(minHeight: 48)
+            .background(Color.secondary.opacity(w.id == current ? 0.18 : 0.08), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .padding(.horizontal, 16)
+        .accessibilityAddTraits(w.id == current ? .isSelected : [])
     }
 }
 
@@ -777,6 +1360,52 @@ struct InputSurfaceView: UIViewRepresentable {
     }
 }
 
+/// The computer's "ctx" push: whether the pointer is over something that scrolls (a web page, a list).
+struct ScrollCtx: Equatable {
+    var scrollable: Bool
+    var app: String
+    var browser: Bool
+
+    init?(_ b: [String: Any]) {
+        guard let s = b["scrollable"] as? Bool else { return nil }
+        scrollable = s
+        app = String((b["app"] as? String ?? "").prefix(40))
+        browser = b["browser"] as? Bool ?? false
+    }
+
+    /// Settings › Smart scrolling (on unless turned off).
+    static var smart: Bool { UserDefaults.standard.object(forKey: "remote.smartScroll") as? Bool ?? true }
+}
+
+/// A fling's glide after the fingers lift: the speed eases out by `decay` every 60th of a second.
+struct ScrollGlide {
+    static let decay = 0.95
+    static let minFling = 150.0      // px/s: a slower lift doesn't drift
+    static let stopBelow = 20.0      // px/s: slower than this, the glide is over
+    static let maxSpeed = 9000.0
+    private(set) var vx = 0.0, vy = 0.0
+    var active: Bool { hypot(vx, vy) >= Self.stopBelow }
+
+    /// Starts a glide at the lift speed (px/s); false when too slow to bother.
+    mutating func start(vx: Double, vy: Double) -> Bool {
+        let s = hypot(vx, vy)
+        guard s >= Self.minFling, s.isFinite else { stop(); return false }
+        let k = min(1, Self.maxSpeed / s)
+        self.vx = vx * k; self.vy = vy * k
+        return true
+    }
+
+    /// Moves on by dt seconds and returns how far it went.
+    mutating func step(_ dt: Double) -> (dx: Double, dy: Double) {
+        let d = (dx: vx * dt, dy: vy * dt)
+        let f = pow(Self.decay, dt * 60)
+        vx *= f; vy *= f
+        return d
+    }
+
+    mutating func stop() { vx = 0; vy = 0 }
+}
+
 final class InputSurface: UIView, UIGestureRecognizerDelegate {
     var mode: InputSurfaceView.Mode = .trackpad
     var sensitivity: CGFloat = 1.6
@@ -789,6 +1418,9 @@ final class InputSurface: UIView, UIGestureRecognizerDelegate {
     private let tick = UIImpactFeedbackGenerator(style: .light)
     private let thunk = UIImpactFeedbackGenerator(style: .medium)
     private var holdLast: CGPoint = .zero
+    private var fingerScrolls = false, holdDrags = false
+    /// Finger mode over something the computer says scrolls, with Smart scrolling on.
+    private var smartScroll: Bool { mode == .touch && ScrollCtx.smart && RemoteFrames.shared.scrollCtx?.scrollable == true }
     private var pinchLast: CGPoint = .zero
 
     override init(frame: CGRect) {
@@ -847,6 +1479,9 @@ final class InputSurface: UIView, UIGestureRecognizerDelegate {
             let a = accel(g.velocity(in: self))
             if t != .zero { send([["k": "moveBy", "dx": Double(t.x * a), "dy": Double(t.y * a)]]) }
         case .touch:
+            // over a page that scrolls, one finger scrolls it (hold, then drag still selects)
+            if g.state == .began { fingerScrolls = smartScroll }
+            if fingerScrolls { scroll(g); return }
             let p = g.location(in: self)
             switch g.state {
             case .began:
@@ -859,11 +1494,97 @@ final class InputSurface: UIView, UIGestureRecognizerDelegate {
         }
     }
 
-    @objc private func pan2(_ g: UIPanGestureRecognizer) {
+    @objc private func pan2(_ g: UIPanGestureRecognizer) { scroll(g) }
+
+    // MARK: Scrolling like a trackpad: one send per frame with phases, then a glide after a fling
+
+    private var scrollLink: CADisplayLink?
+    private var scrollPending = CGPoint.zero
+    private var scrollPhase: String?          // "began" until the first frame goes out, then "changed"; nil when no fingers
+    private var glide = ScrollGlide()
+    private var gliding = false, glideBegun = false
+    private var lastFrame: CFTimeInterval = 0
+
+    private func scroll(_ g: UIPanGestureRecognizer) {
         let t = g.translation(in: self)
         g.setTranslation(.zero, in: self)
-        if t != .zero { send([["k": "scroll", "dx": Double(t.x * 2), "dy": Double(t.y * 2)]]) }
+        switch g.state {
+        case .began:
+            endGlide()
+            scrollPending = CGPoint(x: t.x * 2, y: t.y * 2)
+            scrollPhase = "began"
+            startScrollLink()
+        case .changed:
+            scrollPending.x += t.x * 2; scrollPending.y += t.y * 2
+        default:
+            guard scrollPhase != nil else { return }
+            scrollPending.x += t.x * 2; scrollPending.y += t.y * 2
+            flushScroll()
+            let done = g.state == .ended
+            send([["k": "scroll", "dx": 0.0, "dy": 0.0, "ph": done ? "ended" : "cancelled"]])
+            scrollPhase = nil
+            let v = g.velocity(in: self)
+            if done, !UIAccessibility.isReduceMotionEnabled, glide.start(vx: Double(v.x * 2), vy: Double(v.y * 2)) {
+                gliding = true; glideBegun = false
+                startScrollLink()
+            } else { stopScrollLink() }
+        }
     }
+
+    private func flushScroll() {
+        guard let ph = scrollPhase, ph == "began" || scrollPending != .zero else { return }
+        send([["k": "scroll", "dx": Double(scrollPending.x), "dy": Double(scrollPending.y), "ph": ph]])
+        scrollPending = .zero
+        scrollPhase = "changed"
+    }
+
+    fileprivate func scrollFrame(_ l: CADisplayLink) {
+        let dt = lastFrame > 0 ? min(l.timestamp - lastFrame, 0.05) : 1.0 / 60
+        lastFrame = l.timestamp
+        if scrollPhase != nil { flushScroll(); return }
+        guard gliding else { stopScrollLink(); return }
+        let d = glide.step(dt)
+        guard glide.active else { endGlide(); return }
+        send([["k": "scroll", "dx": d.dx, "dy": d.dy, "mph": glideBegun ? "continue" : "begin"]])
+        glideBegun = true
+    }
+
+    /// Stops a glide where it is (a new touch catches it, like a trackpad).
+    private func endGlide() {
+        if gliding && glideBegun { send([["k": "scroll", "dx": 0.0, "dy": 0.0, "mph": "end"]]) }
+        gliding = false; glideBegun = false
+        glide.stop()
+        if scrollPhase == nil { stopScrollLink() }
+    }
+
+    private final class LinkTarget: NSObject {
+        weak var owner: InputSurface?
+        init(_ o: InputSurface) { owner = o }
+        @objc func tick(_ l: CADisplayLink) { owner?.scrollFrame(l) }
+    }
+
+    private func startScrollLink() {
+        guard scrollLink == nil else { return }
+        let l = CADisplayLink(target: LinkTarget(self), selector: #selector(LinkTarget.tick(_:)))
+        l.preferredFrameRateRange = CAFrameRateRange(minimum: 60, maximum: 60, preferred: 60)
+        l.add(to: .main, forMode: .common)
+        scrollLink = l
+        lastFrame = 0
+    }
+
+    private func stopScrollLink() { scrollLink?.invalidate(); scrollLink = nil }
+
+    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
+        if gliding { endGlide() }
+        super.touchesBegan(touches, with: event)
+    }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        if window == nil { endGlide(); scrollPhase = nil; stopScrollLink() }
+    }
+
+    deinit { scrollLink?.invalidate() }
 
     @objc private func tap1(_ g: UITapGestureRecognizer) {
         tick.impactOccurred()
@@ -919,7 +1640,14 @@ final class InputSurface: UIView, UIGestureRecognizerDelegate {
         case .began:
             thunk.impactOccurred()
             holdLast = p
-            if mode == .touch {
+            holdDrags = smartScroll
+            if holdDrags {
+                // one finger scrolls here, so hold-then-drag is how you select or drag
+                var ev: [[String: Any]] = []
+                if let m = absMove(p) { ev.append(m) }
+                ev.append(["k": "down", "b": "left", "mods": mods()])
+                send(ev)
+            } else if mode == .touch {
                 // long press in touch mode = right click where you are
                 var ev: [[String: Any]] = []
                 if let m = absMove(p) { ev.append(m) }
@@ -929,12 +1657,14 @@ final class InputSurface: UIView, UIGestureRecognizerDelegate {
                 send([["k": "down", "b": "left", "mods": mods()]])      // hold, then drag
             }
         case .changed:
+            if holdDrags { if let m = absMove(p) { send([m]) }; return }
             guard mode == .trackpad else { return }
             let d = CGPoint(x: p.x - holdLast.x, y: p.y - holdLast.y)
             holdLast = p
             send([["k": "moveBy", "dx": Double(d.x * sensitivity * 1.2), "dy": Double(d.y * sensitivity * 1.2)]])
         default:
-            if mode == .trackpad { send([["k": "up", "b": "left"]]) }
+            if mode == .trackpad || holdDrags { send([["k": "up", "b": "left"]]) }
+            holdDrags = false
         }
     }
 
@@ -975,7 +1705,7 @@ struct KeyCapture: UIViewRepresentable {
         v.send = send
         v.mods = mods
         if active && !v.isFirstResponder { DispatchQueue.main.async { v.becomeFirstResponder() } }
-        if !active && v.isFirstResponder { DispatchQueue.main.async { v.resignFirstResponder() } }
+        if !active && v.isFirstResponder { DispatchQueue.main.async { _ = v.resignFirstResponder() } }
     }
 }
 
@@ -983,6 +1713,17 @@ final class KeyCaptureView: UIView, UIKeyInput {
     var send: ([[String: Any]]) -> Void = { _ in }
     var mods: () -> [String] = { [] }
     var onResign: () -> Void = {}
+
+    /// Only for hardware keyboards: an empty input view, so no on-screen keyboard ever pops up for it.
+    private let blank = UIView(frame: .zero)
+    override var inputView: UIView? { blank }
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        inputAssistantItem.leadingBarButtonGroups = []
+        inputAssistantItem.trailingBarButtonGroups = []
+    }
+    required init?(coder: NSCoder) { fatalError() }
 
     override var canBecomeFirstResponder: Bool { true }
     override var editingInteractionConfiguration: UIEditingInteractionConfiguration { .none }
@@ -1055,19 +1796,70 @@ struct SwipeTyper: View {
     @Binding var active: Bool
     let send: ([[String: Any]]) -> Void
     let mods: () -> [String]
+    /// Switch to the full computer keyboard.
+    var fullKeyboard: (() -> Void)? = nil
+    /// Modifiers tapped on the strip: they ride along with the next key or text, then let go.
+    @State private var sticky: Set<String> = []
+
+    private var allMods: () -> [String] { { Array(Set(mods()).union(sticky)) } }
+
+    private func sendClearing(_ ev: [[String: Any]]) {
+        send(ev)
+        if !sticky.isEmpty { DispatchQueue.main.async { sticky = [] } }
+    }
+
+    private func chip(_ label: String, _ spoken: String, on: Bool = false, _ tap: @escaping () -> Void) -> some View {
+        Button { UIImpactFeedbackGenerator(style: .light).impactOccurred(); tap() } label: {
+            Text(label).font(.system(size: 15, weight: .medium)).foregroundStyle(.white)
+                .padding(.horizontal, 12).frame(minWidth: 48, minHeight: 40)
+                .background(on ? Color.phosphor.opacity(0.35) : Color.white.opacity(0.12), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(spoken)
+        .accessibilityAddTraits(on ? .isSelected : [])
+    }
+
+    /// Keys the iPhone keyboard doesn't have: Esc, Tab, the modifiers, and the arrows.
+    private var extraKeys: some View {
+        let pc = W.pc
+        func key(_ k: String) { sendClearing([["k": "key", "key": k, "mods": allMods()]]) }
+        func toggle(_ m: String) { if sticky.contains(m) { sticky.remove(m) } else { sticky.insert(m) } }
+        let cmd = pc ? "win" : "cmd"
+        return ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 6) {
+                chip(pc ? "Esc" : "esc", "Escape") { key("escape") }
+                chip(pc ? "Tab" : "tab", "Tab") { key("tab") }
+                chip(pc ? "Ctrl" : "⌃", "Control", on: sticky.contains("ctrl")) { toggle("ctrl") }
+                chip(pc ? "Alt" : "⌥", pc ? "Alt" : "Option", on: sticky.contains("opt")) { toggle("opt") }
+                chip(pc ? "Win" : "⌘", pc ? "Windows key" : "Command", on: sticky.contains(cmd)) { toggle(cmd) }
+                chip("←", "Left arrow") { key("left") }
+                chip("↑", "Up arrow") { key("up") }
+                chip("↓", "Down arrow") { key("down") }
+                chip("→", "Right arrow") { key("right") }
+                chip(pc ? "Del" : "⌦", "Forward delete") { key("forwarddelete") }
+                if let fullKeyboard { chip("⌨ All keys", "Use the full \(W.mac) keyboard") { fullKeyboard() } }
+            }
+        }
+    }
 
     var body: some View {
         if active {
+          VStack(spacing: 6) {
+            extraKeys
             HStack(spacing: 8) {
                 Image(systemName: "hand.draw").foregroundStyle(Color.phosphor)
-                SwipeField(active: $active, send: send, mods: mods)
+                SwipeField(active: $active, send: { sendClearing($0) }, mods: allMods)
                     .frame(height: 34)
-                Button { active = false } label: { Image(systemName: "keyboard.chevron.compact.down") }
-                    .foregroundStyle(.white)
+                Button { active = false } label: {
+                    Image(systemName: "keyboard.chevron.compact.down").frame(width: 44, height: 44).contentShape(Rectangle())
+                }
+                .foregroundStyle(.white)
+                .accessibilityLabel("Hide iPhone keyboard")
             }
-            .padding(.horizontal, 12).padding(.vertical, 6)
+            .padding(.leading, 12).padding(.trailing, 2).padding(.vertical, 1)
             .background(Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-            .transition(.move(edge: .bottom).combined(with: .opacity))
+          }
+          .transition(.move(edge: .bottom).combined(with: .opacity))
         }
     }
 }

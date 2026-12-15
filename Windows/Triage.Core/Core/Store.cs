@@ -63,13 +63,27 @@ public static class Store
         }
     }
 
+    /// Written whole to a temporary file, then moved over: a crash mid-write can't leave half a settings file
+    /// (which would reset the PC's id and pairing key and turn iPhone access off).
     static void Flush()
     {
         lock (gate)
         {
-            try { File.WriteAllText(PathOf("settings.json"), S.ToJsonString(Json.Options)); } catch { }
+            try
+            {
+                var p = PathOf("settings.json");
+                var tmp = p + ".tmp";
+                File.WriteAllText(tmp, S.ToJsonString(Json.Options));
+                File.Move(tmp, p, true);
+            }
+            catch { }
         }
     }
+
+    /// Forget the loaded settings, so the next read comes from settings.json (after it was replaced on disk).
+    public static void Reload() { lock (gate) settings = null; }
+
+    public static bool Has(string key) { lock (gate) return S.ContainsKey(key); }
 
     public static string? Str(string key) { lock (gate) return S[key]?.GetValue<string>(); }
     public static bool Bool(string key, bool def = false) { lock (gate) { try { return S[key]?.GetValue<bool>() ?? def; } catch { return def; } } }
@@ -114,8 +128,8 @@ public static class Secrets
     }
 
     // DPAPI on Windows; elsewhere (tests) the bytes are stored as is.
-    static byte[] Protect(byte[] d) => OperatingSystem.IsWindows() ? Dpapi.Run(d, true) : d;
-    static byte[] Unprotect(byte[] d) => OperatingSystem.IsWindows() ? Dpapi.Run(d, false) : d;
+    public static byte[] Protect(byte[] d) => OperatingSystem.IsWindows() ? Dpapi.Run(d, true) : d;
+    public static byte[] Unprotect(byte[] d) => OperatingSystem.IsWindows() ? Dpapi.Run(d, false) : d;
 
     static class Dpapi
     {

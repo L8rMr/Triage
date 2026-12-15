@@ -12,13 +12,13 @@ struct ToolsScreen: View {
     var body: some View {
         List {
             Section("Everyday") {
-                tool("PDF Editor", "doc.richtext", "Mark up, sign, redact, fill and rearrange") { PDFEditorScreen() }
+                tool("PDF Editor", "doc.richtext", "Mark up, sign, redact, fill, and rearrange") { PDFEditorScreen() }
                 tool("Converter", "arrow.triangle.2.circlepath", "Images, PDFs, documents, audio, video, data") { ConverterScreen() }
                 tool("Batch Rename", "character.cursor.ibeam", "Patterns, numbering, find and replace") { RenameScreen() }
                 tool("Clipboard", "doc.on.clipboard", "The \(W.mac)'s clipboard history") { ClipsScreen() }
                 tool("Tidy Downloads", "tray.and.arrow.down", "Sort loose downloads into folders") { TidyScreen() }
                 tool("Folder Autopilot", "wand.and.stars", "Rules that tidy folders on their own") { AutopilotScreen() }
-                tool("Wi-Fi", "wifi", "The \(W.mac)'s network, signal and nearby networks") { WiFiScreen() }
+                tool("Wi-Fi", "wifi", "The \(W.mac)'s network, signal, and nearby networks") { WiFiScreen() }
                 tool("Sound Mixer", "slider.vertical.3", "Volume for every app and the output") { SoundScreen() }
             }
             Section("Make room") {
@@ -31,11 +31,11 @@ struct ToolsScreen: View {
             Section("Fix a slow \(W.mac)") {
                 tool("Heart monitor", "waveform.path.ecg", "How hard the \(W.mac) is working right now") { HeartScreen() }
                 tool("Apps", "square.stack.3d.up.fill", "What's running, and quit what's stuck") { AppsScreen() }
-                tool("Health History", "chart.xyaxis.line", "Heart rate over days, peaks and a report card") { HistoryScreen() }
+                tool("Health History", "chart.xyaxis.line", "Heart rate over days, peaks, and a report card") { HistoryScreen() }
                 tool("Startup Items", "power", "What opens at login or runs in the background") { StartupScreen() }
                 tool("Network by App", "network", "Who's uploading and downloading right now") { NetworkScreen() }
                 tool("Servers & Ports", "server.rack", "Local servers and Docker, with one-tap stop") { PortsScreen() }
-                tool("Drive Health", "stethoscope", "SMART status, wear, hours and temperature") { DrivesScreen() }
+                tool("Drive Health", "stethoscope", "SMART status, wear, hours, and temperature") { DrivesScreen() }
             }
             Section {
                 Toggle(isOn: Binding(get: { link.vitals?.keepAwake ?? false }, set: { on in
@@ -53,7 +53,7 @@ struct ToolsScreen: View {
         }
         .listStyle(.insetGrouped)
         .scrollContentBackground(.hidden)
-        .background(Color.glass900)
+        .themeBackdrop()
         .navigationTitle("Tools")
         .helpTip("Every Triage tool from the \(W.mac), run from here. Things that delete go to the \(W.mac)'s \(W.trash) first, so they can be undone.")
         .confirmationDialog("Put \(link.macName) to sleep?", isPresented: $askSleep, titleVisibility: .visible) {
@@ -174,7 +174,7 @@ struct SpaceScreen: View {
         }
         .listStyle(.insetGrouped)
         .scrollContentBackground(.hidden)
-        .background(Color.glass900)
+        .themeBackdrop()
         .navigationTitle("Free Up Space")
         .safeAreaInset(edge: .bottom) {
             if link.canEdit && !picks.isEmpty {
@@ -250,7 +250,7 @@ struct ClipsScreen: View {
                 if clips.isEmpty { Text("Nothing copied yet.").foregroundStyle(.secondary) }
                 ForEach(clips) { c in
                     Button {
-                        UIPasteboard.general.string = c.text
+                        Pasteboard.copyLocal(c.text)
                         UINotificationFeedbackGenerator().notificationOccurred(.success)
                         flash("Copied to iPhone")
                     } label: {
@@ -265,7 +265,7 @@ struct ClipsScreen: View {
         }
         .listStyle(.insetGrouped)
         .scrollContentBackground(.hidden)
-        .background(Color.glass900)
+        .themeBackdrop()
         .navigationTitle("Clipboard")
         .task { await load() }
         .refreshable { await load() }

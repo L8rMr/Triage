@@ -13,7 +13,17 @@
     <key>CFBundleVersion</key><string>$(CURRENT_PROJECT_VERSION)</string>
     <key>LSRequiresIPhoneOS</key><true/>
     <key>ITSAppUsesNonExemptEncryption</key><false/>
+    <key>NSCameraUsageDescription</key><string>Triage scans the pairing code on your computer's screen. Nothing is recorded.</string>
     <key>NSLocalNetworkUsageDescription</key><string>Triage finds your Mac on this Wi-Fi so you can check its vitals and files.</string>
+    <key>UIAppFonts</key>
+    <array>
+        <string>VT323-Regular.ttf</string>
+        <string>SpaceGrotesk.ttf</string>
+        <string>Ubuntu-Regular.ttf</string>
+        <string>Ubuntu-Medium.ttf</string>
+        <string>Ubuntu-Bold.ttf</string>
+        <string>Silkscreen-Regular.ttf</string>
+    </array>
     <key>NSBonjourServices</key><array><string>_triage._tcp</string></array>
     <key>BGTaskSchedulerPermittedIdentifiers</key>
     <array><string>com.alenlvovich.triage.ios.refresh</string></array>

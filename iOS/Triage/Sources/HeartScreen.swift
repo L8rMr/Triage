@@ -68,45 +68,88 @@ struct ECGView: View {
     var flat = false
     var haptics = false
     @State private var engine = ECGEngine()
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        TimelineView(.animation) { ctx in
-            Canvas { g, size in
-                let cols = max(Int(size.width / 2), 60)
-                engine.haptics = haptics
-                engine.advance(to: ctx.date, bpm: flat ? 60 : bpm, columns: cols, flat: flat)
-                let step = size.width / CGFloat(cols - 1)
-                let mid = size.height * 0.62
-                let amp = size.height * 0.5
-                let gap = 10                     // erased columns ahead of the pen
-                let cur = Int(engine.cursor)
-
-                // faint grid, like monitor paper
-                var grid = Path()
-                stride(from: 0, through: size.width, by: 24).forEach { x in grid.move(to: .init(x: x, y: 0)); grid.addLine(to: .init(x: x, y: size.height)) }
-                stride(from: 0, through: size.height, by: 24).forEach { y in grid.move(to: .init(x: 0, y: y)); grid.addLine(to: .init(x: size.width, y: y)) }
-                g.stroke(grid, with: .color(color.opacity(0.06)), lineWidth: 0.5)
-
-                var path = Path()
-                var pen = false
-                for i in 0..<cols {
-                    let ahead = (i - cur + cols) % cols
-                    if ahead > 0 && ahead <= gap { pen = false; continue }
-                    let pt = CGPoint(x: CGFloat(i) * step, y: mid - CGFloat(engine.samples[i]) * amp)
-                    if pen { path.addLine(to: pt) } else { path.move(to: pt); pen = true }
+        Group {
+            if reduceMotion {
+                // Reduce Motion: a still strip of the current rhythm, redrawn only when the reading changes
+                Canvas { g, size in still(g, size) }
+            } else {
+                // 30 frames a second is plenty for a 4-second sweep, and spares the battery on 120 Hz screens
+                TimelineView(.animation(minimumInterval: 1.0 / 30)) { ctx in
+                    Canvas { g, size in
+                        engine.haptics = haptics
+                        engine.advance(to: ctx.date, bpm: flat ? 60 : bpm, columns: max(Int(size.width / 2), 60), flat: flat)
+                        draw(g, size, samples: engine.samples, cursor: Int(engine.cursor))
+                    }
                 }
-                // glow, then the bright line
-                g.drawLayer { l in
-                    l.addFilter(.blur(radius: 6))
-                    l.stroke(path, with: .color(color.opacity(0.7)), style: .init(lineWidth: 4, lineCap: .round, lineJoin: .round))
-                }
-                g.stroke(path, with: .color(color), style: .init(lineWidth: 2, lineCap: .round, lineJoin: .round))
-                // the pen head
-                let head = CGPoint(x: CGFloat(cur % cols) * step, y: mid - CGFloat(engine.samples[max(cur - 1, 0) % cols]) * amp)
-                g.fill(Path(ellipseIn: CGRect(x: head.x - 3, y: head.y - 3, width: 6, height: 6)), with: .color(.white))
             }
         }
+        // a still trace can still beat in your hand
+        .task(id: reduceMotion && haptics && !flat) {
+            guard reduceMotion && haptics && !flat else { return }
+            while !Task.isCancelled {
+                let b = max(engine.shownBPM, 30)
+                Pulse.beat(bpm: b)
+                try? await Task.sleep(for: .seconds(60 / b))
+            }
+        }
+        .onChange(of: bpm, initial: true) { _, b in if reduceMotion { engine.shownBPM = max(b, 30) } }
         .accessibilityLabel(flat ? "Flat line" : "Heart rate \(Int(bpm)) beats per minute")
+    }
+
+    private func still(_ g: GraphicsContext, _ size: CGSize) {
+        let cols = max(Int(size.width / 2), 60)
+        let beat = 60 / max(flat ? 60 : bpm, 30), across = 4.0
+        let samples = (0..<cols).map { i -> Double in
+            guard !flat else { return 0 }
+            let t = Double(i) / Double(cols) * across
+            return ECGEngine.pqrst(t.truncatingRemainder(dividingBy: beat) / beat, bpm: bpm)
+        }
+        draw(g, size, samples: samples, cursor: nil)
+    }
+
+    private func draw(_ g: GraphicsContext, _ size: CGSize, samples: [Double], cursor: Int?) {
+        let p = ThemeModel.current
+        let cols = samples.count
+        guard cols > 1 else { return }
+        let step = size.width / CGFloat(cols - 1)
+        let mid = size.height * 0.62
+        let amp = size.height * 0.5
+        let gap = 10                     // erased columns ahead of the pen
+
+        // faint grid, like monitor paper
+        var grid = Path()
+        stride(from: 0, through: size.width, by: 24).forEach { x in grid.move(to: .init(x: x, y: 0)); grid.addLine(to: .init(x: x, y: size.height)) }
+        stride(from: 0, through: size.height, by: 24).forEach { y in grid.move(to: .init(x: 0, y: y)); grid.addLine(to: .init(x: size.width, y: y)) }
+        g.stroke(grid, with: .color(color.opacity(0.06)), lineWidth: 0.5)
+
+        var path = Path()
+        var pen = false
+        for i in 0..<cols {
+            if let cur = cursor {
+                let ahead = (i - cur + cols) % cols
+                if ahead > 0 && ahead <= gap { pen = false; continue }
+            }
+            let pt = CGPoint(x: CGFloat(i) * step, y: mid - CGFloat(samples[i]) * amp)
+            if pen { path.addLine(to: pt) } else { path.move(to: pt); pen = true }
+        }
+        // glow only where the theme glows (Triage, Phosphor), then the bright line
+        if p.glow {
+            g.drawLayer { l in
+                l.addFilter(.blur(radius: 6))
+                l.stroke(path, with: .color(color.opacity(0.7)), style: .init(lineWidth: 4, lineCap: .round, lineJoin: .round))
+            }
+        }
+        g.stroke(path, with: .color(color), style: .init(lineWidth: 2, lineCap: .round, lineJoin: .round))
+        // the pen head: card-colored with a ring in the trace color, so it shows on light themes too
+        if let cur = cursor {
+            let head = CGPoint(x: CGFloat(cur % cols) * step, y: mid - CGFloat(samples[max(cur - 1, 0) % cols]) * amp)
+            let dot = Path(ellipseIn: CGRect(x: head.x - 3, y: head.y - 3, width: 6, height: 6))
+            g.fill(dot, with: .color(p.card))
+            g.stroke(dot, with: .color(color), lineWidth: 1.5)
+        }
     }
 }
 
@@ -132,6 +175,13 @@ struct HeartScreen: View {
     @State private var awakeBusy = false
     @State private var width: CGFloat = 0
     @State private var error: String?
+    @State private var errorTitle = ""
+    @State private var back = false               // "Pulse is back." for a moment after the link returns
+    @ScaledMetric(relativeTo: .largeTitle) private var hero: CGFloat = 64
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    /// The link dropped (or is finding its way back): what's on screen is the last reading, not a live one.
+    private var offline: Bool { link.reconnecting || link.phase != .ready }
 
     var body: some View {
         ScrollView {
@@ -149,12 +199,17 @@ struct HeartScreen: View {
                 }
                 .padding(16)
             } else {
-                ProgressView("Listening for a heartbeat…").padding(.top, 80)
+                // first load: the same flat trace a monitor shows before the leads are on
+                VStack(spacing: 12) {
+                    ECGView(bpm: 60, color: .phosphor, flat: true).frame(height: 120)
+                    Text("Listening for a heartbeat…").font(.callout).foregroundStyle(.secondary)
+                }
+                .padding(.top, 60).padding(.horizontal, 16)
             }
         }
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         .scrollBounceBehavior(.basedOnSize)
-        .background(Color.glass900)
+        .themeBackdrop()
         .navigationTitle(link.macName)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -163,57 +218,85 @@ struct HeartScreen: View {
                     Label(haptics ? "Pulse on" : "Feel pulse", systemImage: haptics ? "hand.tap.fill" : "hand.tap")
                         .labelStyle(.titleAndIcon)
                 }
+                .accessibilityAddTraits(haptics ? .isSelected : [])
             }
         }
-        .alert("Couldn't do that", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
+        // back from LEADS OFF: one firm lub-dub, and the line says so for a moment
+        .onChange(of: offline) { was, now in
+            guard was, !now else { return }
+            Pulse.beat(bpm: 90)
+            back = true
+            Task { try? await Task.sleep(for: .seconds(3)); back = false }
+        }
+        .alert(errorTitle, isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
             Button("OK", role: .cancel) {}
         } message: { Text(error ?? "") }
     }
 
     private func monitor(_ v: Vitals) -> some View {
-        let c = Color.pulse(v.bpm)
+        let c = offline ? Color.amber : Color.pulse(v.bpm)
+        let glow = ThemeModel.current.glow && !offline
         return Card(padding: 0) {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(alignment: .firstTextBaseline) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("HR").font(.caption2.weight(.bold).monospaced()).foregroundStyle(c.opacity(0.8))
+                        Text(offline ? "LEADS OFF" : "HR").font(.caption2.weight(.bold).monospaced())
+                            .foregroundStyle(offline ? Color.amber : c.opacity(0.8))
                         HStack(alignment: .firstTextBaseline, spacing: 4) {
-                            Text("\(Int(v.bpm.rounded()))")
-                                .font(.system(size: 64, weight: .bold, design: .monospaced))
+                            Text(offline ? "---" : "\(Int(v.bpm.rounded()))")
+                                .font(.hero(hero))
                                 .contentTransition(.numericText(value: v.bpm))
                                 .foregroundStyle(c)
-                                .shadow(color: c.opacity(0.5), radius: 12)
+                                .shadow(color: glow ? c.opacity(0.5) : .clear, radius: glow ? 12 : 0)
+                                .minimumScaleFactor(0.6).lineLimit(1)
                             Text("bpm").font(.subheadline.monospaced()).foregroundStyle(.secondary)
                         }
                     }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityLabel(offline ? "Leads off. No live reading." : "Heart rate \(Int(v.bpm.rounded())) beats per minute")
                     Spacer()
                     VStack(alignment: .trailing, spacing: 4) {
-                        Text(v.status ?? "").font(.headline).foregroundStyle(c)
-                        if let h = v.health { Text("Health \(h)").font(.caption.monospacedDigit()).foregroundStyle(.secondary) }
-                        if let u = v.uptime { Text("Up \(Fmt.span(u))").font(.caption.monospacedDigit()).foregroundStyle(.secondary) }
+                        Text(offline ? "No signal" : v.status ?? "").font(.headline).foregroundStyle(c)
+                        if let h = v.health, !offline { Text("Health \(h)").font(.caption.monospacedDigit()).foregroundStyle(.secondary) }
+                        if let u = v.uptime, !offline { Text("Up \(Fmt.span(u))").font(.caption.monospacedDigit()).foregroundStyle(.secondary) }
                     }
                 }
                 .padding(16)
-                ECGView(bpm: v.bpm, color: c, haptics: haptics)
-                    .frame(height: 150)
+                ECGView(bpm: v.bpm, color: c, flat: offline, haptics: haptics && !offline)
+                    .frame(height: typeSize >= .accessibility1 ? 110 : 150)
                     .padding(.bottom, 12)
-                Text(diagnosis(v) ?? " ").font(.callout).foregroundStyle(.primary.opacity(0.85))
-                    .lineLimit(2, reservesSpace: true)
+                diagnosisLine(v)
+                    .font(.callout).foregroundStyle(.primary.opacity(0.85))
+                    .lineLimit(3, reservesSpace: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 16).padding(.bottom, 14)
-                Divider().overlay(Color.white.opacity(0.06))
+                Divider().overlay(ThemeModel.current.stroke.opacity(0.5))
                 Toggle(isOn: Binding(get: { v.keepAwake ?? false }, set: { on in
                     awakeBusy = true
                     Task {
-                        do { try await link.setKeepAwake(on) } catch { self.error = error.localizedDescription }
+                        do { try await link.setKeepAwake(on) } catch {
+                            errorTitle = on ? "Couldn't keep \(link.macName) awake" : "Couldn't let \(link.macName) sleep again"
+                            self.error = error.localizedDescription
+                        }
                         awakeBusy = false
                     }
                 })) {
                     Label("Keep \(link.macName) reachable", systemImage: "antenna.radiowaves.left.and.right")
                 }
-                .disabled(awakeBusy)
+                .disabled(awakeBusy || offline)
                 .padding(16)
             }
+        }
+    }
+
+    @ViewBuilder private func diagnosisLine(_ v: Vitals) -> some View {
+        if offline {
+            Text("Lost the signal from \(link.macName). Last reading \(Date(timeIntervalSince1970: v.t), style: .relative) ago.")
+                .foregroundStyle(Color.amber)
+        } else if back {
+            Text("Pulse is back.")
+        } else {
+            Text(diagnosis(v) ?? " ")
         }
     }
 
@@ -237,17 +320,24 @@ struct HeartScreen: View {
                 Text("VITALS").font(.caption.weight(.bold)).kerning(1).foregroundStyle(.secondary)
                 ForEach(v.factors ?? []) { f in
                     VStack(alignment: .leading, spacing: 6) {
-                        HStack {
-                            Text(f.channel).font(.caption2.weight(.bold).monospaced()).foregroundStyle(Color.vital(f.stress))
-                                .frame(width: 42, alignment: .leading)
-                            Text(f.label).font(.subheadline.weight(.semibold))
-                            Spacer()
-                            Text(f.reading).font(.caption.monospacedDigit()).foregroundStyle(.secondary).lineLimit(1)
+                        ViewThatFits(in: .horizontal) {
+                            HStack {
+                                Text(f.channel).font(.caption2.weight(.bold).monospaced()).foregroundStyle(Color.vital(f.stress))
+                                    .frame(minWidth: 42, alignment: .leading)
+                                Text(f.label).font(.subheadline.weight(.semibold))
+                                Spacer()
+                                Text(f.reading).font(.caption.monospacedDigit()).foregroundStyle(.secondary).lineLimit(1)
+                            }
+                            // large text: stack it instead of squeezing
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("\(f.channel) · \(f.label)").font(.subheadline.weight(.semibold))
+                                Text(f.reading).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                            }
                         }
                         GeometryReader { geo in
                             ZStack(alignment: .leading) {
-                                Capsule().fill(Color.white.opacity(0.07))
-                                Capsule().fill(Color.vital(f.stress)).frame(width: max(4, geo.size.width * f.stress))
+                                Capsule().fill(Color.primary.opacity(0.08))
+                                VitalFill(stress: f.stress).frame(width: max(4, geo.size.width * f.stress)).clipShape(Capsule())
                             }
                         }
                         .frame(height: 5)
@@ -285,11 +375,17 @@ struct HeartScreen: View {
             VStack(alignment: .leading, spacing: 10) {
                 Text("WORKING HARDEST").font(.caption.weight(.bold)).kerning(1).foregroundStyle(.secondary)
                 ForEach(Array((v.top ?? []).prefix(5))) { a in
-                    HStack {
-                        Text(a.name).font(.subheadline).lineLimit(1)
-                        Spacer()
-                        Text(Fmt.pct(a.cpu)).font(.subheadline.monospacedDigit()).foregroundStyle(Color.vital(min(a.cpu / 100, 1)))
-                        Text(Fmt.bytes(a.memory)).font(.caption.monospacedDigit()).foregroundStyle(.secondary).frame(width: 72, alignment: .trailing)
+                    ViewThatFits(in: .horizontal) {
+                        HStack {
+                            Text(a.name).font(.subheadline).lineLimit(1)
+                            Spacer()
+                            Text(Fmt.pct(a.cpu)).font(.subheadline.monospacedDigit()).foregroundStyle(Color.vital(min(a.cpu / 100, 1)))
+                            Text(Fmt.bytes(a.memory)).font(.caption.monospacedDigit()).foregroundStyle(.secondary).frame(minWidth: 72, alignment: .trailing)
+                        }
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(a.name).font(.subheadline)
+                            Text("\(Fmt.pct(a.cpu)) · \(Fmt.bytes(a.memory))").font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                        }
                     }
                 }
             }

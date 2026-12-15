@@ -18,7 +18,7 @@ public static class AiConnect
     /// The user's folder (tests point it somewhere else).
     public static string UserHome { get; set; } = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
     /// The program the agent runs; the app sets it to its own exe.
-    public static string Exe { get; set; } = Environment.ProcessPath ?? @"C:\Program Files\Triage\Triage.exe";
+    public static string Exe { get; set; } = Flavor.Exe;
 
     static string P(params string[] parts) => Path.Combine(new[] { UserHome }.Concat(parts).ToArray());
 

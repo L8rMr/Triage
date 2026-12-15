@@ -54,9 +54,9 @@ struct FilesScreen: View {
         }
         .listStyle(.insetGrouped)
         .scrollContentBackground(.hidden)
-        .background(Color.glass900)
+        .themeBackdrop()
         .navigationTitle("Files")
-        .helpTip("Browse your \(W.mac)'s folders. Ask in plain words (“big files in Downloads”). Tap a file to open it; long-press for Share, Open on \(W.mac), Move, Rename, Info and more.")
+        .helpTip("Browse your \(W.mac)'s folders. Ask in plain words (“big files in Downloads”). Tap a file to open it; long-press for Share, Open on \(W.mac), Move, Rename, Info, and more.")
         .navigationDestination(for: FileEntry.self) { e in FolderScreen(path: e.path) }
         // Results get the full folder screen: tap opens the file, long-press for every action.
         .navigationDestination(isPresented: Binding(get: { asked != nil }, set: { if !$0 { asked = nil } })) {
@@ -134,7 +134,7 @@ struct FolderScreen: View {
 
     var body: some View {
         content
-            .background(Color.glass900)
+            .themeBackdrop()
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .searchable(text: $query, prompt: global ? "Ask your \(W.mac)" : "Search this folder")
@@ -296,7 +296,29 @@ struct FolderScreen: View {
         Button { inspected = e } label: { Label("Get Info", systemImage: "info.circle") }
     }
 
+    /// The folder one level up, on a Mac ("/Users/alen" → "/Users") or a PC ("C:\\Users\\alen" → "C:\\Users"); nil at the top.
+    static func parent(of path: String) -> String? {
+        let win = path.contains("\\") || path.dropFirst().hasPrefix(":")
+        let sep: Character = win ? "\\" : "/"
+        var p = path; while p.count > 1 && p.last == sep && !(win && p.count == 3) { p.removeLast() }
+        guard let i = p.lastIndex(of: sep) else { return nil }
+        if win {
+            let up = String(p[..<i])
+            if up.count == 2, up.hasSuffix(":") { return p.count > 3 ? up + "\\" : nil }   // "C:\\Users" → "C:\\"; "C:\\" is the top
+            return up.isEmpty ? nil : up
+        }
+        if p == "/" { return nil }
+        return i == p.startIndex ? "/" : String(p[..<i])
+    }
+
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
+        // Up one folder: Back goes to the last screen you saw, which after a search or a jump isn't the folder above
+        if !global, !selecting, let up = Self.parent(of: path) {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button { showFolder = FileEntry(name: up.split(whereSeparator: { $0 == "/" || $0 == "\\" }).last.map(String.init) ?? up, path: up, dir: true) } label: { Image(systemName: "arrow.up") }
+                    .accessibilityLabel("Up one folder")
+            }
+        }
         ToolbarItem(placement: .topBarTrailing) {
             if selecting {
                 Button("Done") { selecting = false; selection = [] }.fontWeight(.semibold)
@@ -402,6 +424,7 @@ struct FolderScreen: View {
     }
 
     private func fetch(_ items: [FileEntry]) async -> [URL] {
+        guard Pro.allow("Remote files") else { return [] }
         var out: [URL] = []
         for (i, e) in items.enumerated() {
             busy = items.count == 1 ? "Getting \(e.name)…" : "Getting \(i + 1) of \(items.count): \(e.name)"
@@ -435,13 +458,19 @@ struct FolderScreen: View {
     }
 
     private func simple(_ op: String, _ e: FileEntry, done: String) {
+        guard Pro.allow("Remote files") else { return }
         Task {
             do { _ = try await link.call(op, ["path": e.path]); say(done) } catch { self.error = error.localizedDescription }
         }
     }
 
     private func rename(_ e: FileEntry, to n: String) {
+        guard Pro.allow("Remote files") else { return }
         Task {
+            guard link.canRenameFiles else {
+                self.error = "Update Triage on your \(link.isPC ? "PC" : "Mac") to rename files from the iPhone."
+                return
+            }
             do {
                 _ = try await link.call("rename", ["path": e.path, "name": n])
                 UISelectionFeedbackGenerator().selectionChanged()
@@ -451,12 +480,14 @@ struct FolderScreen: View {
     }
 
     private func mkdir(_ n: String) {
+        guard Pro.allow("Remote files") else { return }
         Task {
             do { _ = try await link.call("mkdir", ["dir": path, "name": n]); await load() } catch { self.error = error.localizedDescription }
         }
     }
 
     private func run(_ op: String, _ items: [FileEntry], to dir: String) {
+        guard Pro.allow("Remote files") else { return }
         Task {
             do {
                 let d = try await link.call(op, ["paths": items.map(\.path), "dir": dir])
@@ -469,6 +500,7 @@ struct FolderScreen: View {
     }
 
     private func trash(_ items: [FileEntry]) {
+        guard Pro.allow("Remote files") else { return }
         Task {
             do {
                 let d = try await link.call("trash", ["paths": items.map(\.path)])
@@ -485,6 +517,7 @@ struct FolderScreen: View {
 
     /// iPhone → Mac: anything from the Files app (iCloud Drive, On My iPhone, other apps' folders).
     private func uploadFiles(_ urls: [URL]) {
+        guard Pro.allow("Remote files") else { return }
         Task {
             var sent = 0
             for u in urls {
@@ -500,6 +533,7 @@ struct FolderScreen: View {
     }
 
     private func uploadPhotos(_ items: [PhotosPickerItem]) {
+        guard Pro.allow("Remote files") else { return }
         Task {
             var sent = 0
             for (i, item) in items.enumerated() {
@@ -530,12 +564,18 @@ struct FileAction: Identifiable {
 struct FileRow: View {
     let entry: FileEntry
     var subtitle: String? = nil
+    /// Date last modified always shows; in search and recents the folder it lives in follows it.
+    private var rowLine: String {
+        let when = entry.modified.map { "Modified \(Fmt.stamp($0))" }
+        guard let subtitle, !subtitle.isEmpty else { return when ?? "" }
+        return entry.modified == nil ? subtitle : "\(Fmt.stamp(entry.modified)) · \(subtitle)"
+    }
     var body: some View {
         HStack(spacing: 12) {
             ThumbView(entry: entry, size: 80).frame(width: 36, height: 36)
             VStack(alignment: .leading, spacing: 2) {
                 Text(entry.name).lineLimit(1)
-                Text(subtitle ?? entry.modified.map { "Modified \(Fmt.date($0))" } ?? "")
+                Text(rowLine)
                     .font(.caption).foregroundStyle(.secondary).lineLimit(1)
             }
             Spacer()
@@ -559,6 +599,7 @@ struct FileCell: View {
                 }
             Text(entry.name).font(.caption).lineLimit(2).multilineTextAlignment(.center)
             if let s = entry.size, !entry.isDir { Text(Fmt.bytes(s)).font(.caption2.monospacedDigit()).foregroundStyle(.secondary) }
+            if let m = entry.modified { Text(Fmt.shortStamp(m)).font(.caption2.monospacedDigit()).foregroundStyle(.tertiary).lineLimit(1) }
         }
         .frame(maxWidth: .infinity)
         .padding(6)
@@ -634,7 +675,7 @@ private struct FileInfo: View {
                     Button(role: a.destructive ? .destructive : nil) { dismiss(); a.run() } label: { Label(a.title, systemImage: a.symbol) }
                 }
             } footer: {
-                if entry.trashable != true { Text("Triage protects system, Library and hidden files from remote changes.") }
+                if entry.trashable != true { Text("Triage protects system, Library, and hidden files from remote changes.") }
             }
         }
         .navigationTitle("Info")

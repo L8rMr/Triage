@@ -32,7 +32,7 @@ public sealed class Pane
     public HashSet<string> Selection = new(StringComparer.OrdinalIgnoreCase);
     public string? Anchor;
     public string Sort = "name"; public bool Asc = true;
-    public string View = Store.Str("files.view") ?? "list";
+    public string View = License.IsUnlocked ? Store.Str("files.view") ?? "list" : "list";   // free: the list
     public string Filter = "";
     public string? Error;
     public bool Loading;
@@ -96,7 +96,7 @@ public sealed class Pane
                     list.Add(new Item
                     {
                         Path = e.FullName, Name = e.Name, Dir = isDir, Hidden = isHidden, Modified = e.LastWriteTime,
-                        Size = isDir ? 0 : ((FileInfo)e).Length, Kind = isDir ? "Folder" : KindOf(e.Name),
+                        Size = isDir ? 0 : ((FileInfo)e).Length, Kind = isDir ? "Folder" : KindOf(e.FullName),
                     });
                 }
             }
@@ -143,11 +143,31 @@ public sealed class Pane
         }
     }
 
+    /// What a .url shortcut opens: a Steam (or Epic, GOG, Battle.net) game, or a web page. Read from its URL= line.
+    static string UrlKind(string path)
+    {
+        try
+        {
+            var fi = new FileInfo(path);
+            if (!fi.Exists || fi.Length > 8192) return "Web shortcut";
+            var url = File.ReadLines(path).FirstOrDefault(l => l.StartsWith("URL=", StringComparison.OrdinalIgnoreCase))?[4..].Trim() ?? "";
+            if (url.StartsWith("steam://", StringComparison.OrdinalIgnoreCase)) return "Steam game";
+            if (url.StartsWith("com.epicgames.launcher://", StringComparison.OrdinalIgnoreCase)) return "Epic Games game";
+            if (url.StartsWith("goggalaxy://", StringComparison.OrdinalIgnoreCase)) return "GOG game";
+            if (url.StartsWith("battlenet://", StringComparison.OrdinalIgnoreCase)) return "Battle.net game";
+            if (url.StartsWith("http", StringComparison.OrdinalIgnoreCase)) return "Web shortcut";
+            return "Shortcut";
+        }
+        catch { return "Shortcut"; }
+    }
+
     public List<string> Selected => Items.Where(i => Selection.Contains(i.Path)).Select(i => i.Path).ToList();
 
     public static string KindOf(string name)
     {
         var e = System.IO.Path.GetExtension(name).TrimStart('.').ToLowerInvariant();
+        if (e == "lnk") return "Shortcut";
+        if (e == "url") return UrlKind(name);
         return RemoteApi.TypeOf(name) switch
         {
             "image" => "Image", "video" => "Video", "audio" => "Audio", "pdf" => "PDF document", "archive" => "Archive", "code" => "Code",
@@ -295,7 +315,7 @@ public sealed class FilesPage : PageBase
             filter,
             Ui.IconBtn("plus", () => NewFolder(p), "New folder (Ctrl+Shift+N)"),
             Ui.IconBtn(NextView(p.View) switch { "icons" => "square.grid.2x2", "columns" => "rectangle.split.3x1", _ => "list.bullet" },
-                () => { p.View = NextView(p.View); Store.Set("files.view", p.View); Render(); }, "Show as " + NextView(p.View)),
+                () => { if (NextView(p.View) != "list" && !Pro.Allow("Icon and column views")) return; p.View = NextView(p.View); Store.Set("files.view", p.View); Render(); }, "Show as " + NextView(p.View)),
             Ui.IconBtn("eye", () => { Store.Set("files.hidden", !Store.Bool("files.hidden")); foreach (var x in panes) x.Load(); }, Store.Bool("files.hidden") ? "Hide hidden files" : "Show hidden files"),
             Ui.IconBtn("rectangle.split.2x1", ToggleSplit, panes.Count > 1 ? "One pane" : "Two panes"),
             Ui.IconBtn("photo.on.rectangle", () => { preview = !preview; Store.Set("files.preview", preview); Render(); }, "Preview"));
@@ -493,6 +513,14 @@ public sealed class FilesPage : PageBase
         return col;
     }
 
+    /// Date last modified, short: "Today 2:40 PM", "Dec 3", "3/3/25".
+    static string Short(DateTime d)
+    {
+        if (d.Date == DateTime.Today) return "Today " + d.ToString("t");
+        if (d.Date == DateTime.Today.AddDays(-1)) return "Yesterday";
+        return d.Year == DateTime.Today.Year ? d.ToString("MMM d") : d.ToString("d");
+    }
+
     UIElement IconCell(Pane p, Item it, List<Item> shown)
     {
         var sel = p.Selection.Contains(it.Path);
@@ -501,9 +529,11 @@ public sealed class FilesPage : PageBase
             Task.Run(() => Thumbs.Get(it.Path, 128)).ContinueWith(t => { if (t.Result != null) img.Source = t.Result; }, TaskScheduler.FromCurrentSynchronizationContext());
         var b = new Border
         {
-            Width = 104, Height = 112, Margin = new Thickness(4), CornerRadius = new CornerRadius(10), Padding = new Thickness(4),
+            Width = 104, Height = 128, Margin = new Thickness(4), CornerRadius = new CornerRadius(10), Padding = new Thickness(4),
             Background = sel ? Look.Selection : Brushes.Transparent,
-            Child = Ui.V(4, img, Ui.T(it.Name, 11, wrap: true).Also(t => { t.TextAlignment = TextAlignment.Center; t.MaxHeight = 30; t.TextTrimming = TextTrimming.CharacterEllipsis; })),
+            Child = Ui.V(4, img, Ui.T(it.Name, 11, wrap: true).Also(t => { t.TextAlignment = TextAlignment.Center; t.MaxHeight = 30; t.TextTrimming = TextTrimming.CharacterEllipsis; }),
+                Ui.T(p.Dir == "::drives" ? "" : Short(it.Modified), 10, color: Look.Tertiary).Also(t => t.TextAlignment = TextAlignment.Center)),
+            ToolTip = p.Dir == "::drives" ? null : "Modified " + it.Modified.ToString("f"),
         };
         b.MouseLeftButtonDown += (_, e) => { if (e.ClickCount == 2) Open(p, it); else Select(p, it, shown); };
         Drag(b, p, it);
@@ -769,6 +799,7 @@ public sealed class FilesPage : PageBase
 
     void ToggleSplit()
     {
+        if (panes.Count == 1 && !Pro.Allow("Two panes")) return;
         if (panes.Count > 1) { panes.RemoveAt(1); active = 0; }
         else { var p = new Pane(); Hook(p); p.Go(A.Dir, false); panes.Add(p); active = 1; }
         Render();
@@ -831,7 +862,7 @@ public static class Advisor
         if (p.Contains("\\node_modules") || p.EndsWith("\\.gradle") || p.Contains("\\.nuget\\packages") || p.EndsWith("\\obj") || p.EndsWith("\\bin\\debug"))
             return ("Probably safe", "cpu", new[] { "Build output or downloaded packages. Your projects can download or rebuild it." });
         if (p.StartsWith(local) || p.StartsWith(roaming))
-            return ("Check first", "net", new[] { "App data: settings, saved logins, game saves or mail can live here.", "Only delete it if the app it belongs to is gone." });
+            return ("Check first", "net", new[] { "App data: settings, saved logins, game saves, or mail can live here.", "Only delete it if the app it belongs to is gone." });
         if (ext is ".exe" or ".msi" or ".msix" && p.StartsWith(Places.Downloads.ToLowerInvariant()))
             return ("Safe to delete", "good", new[] { "An installer in Downloads. Once the program is installed you don't need it." });
         if (p.StartsWith(Places.Home.ToLowerInvariant()))
@@ -885,6 +916,45 @@ public static class RecycleBin
             }
         }
         catch { }
+    }
+
+    /// Deletes for good just these items from the Recycle Bin (matched by where they came from). Everything else
+    /// in the bin is left alone. Returns how many it removed.
+    public static int Purge(List<string> originals)
+    {
+        var n = 0;
+        try
+        {
+            var t = Type.GetTypeFromProgID("Shell.Application");
+            if (t == null) return 0;
+            dynamic sh = Activator.CreateInstance(t)!;
+            var bin = sh.NameSpace(10);
+            var want = new HashSet<string>(originals, StringComparer.OrdinalIgnoreCase);
+            var paths = new List<string>();
+            foreach (var item in bin.Items())
+            {
+                string orig = System.IO.Path.Combine((string)bin.GetDetailsOf(item, 1), (string)item.Name);
+                var match = want.FirstOrDefault(w => string.Equals(System.IO.Path.GetFileNameWithoutExtension(w), System.IO.Path.GetFileNameWithoutExtension(orig), StringComparison.OrdinalIgnoreCase)
+                    && string.Equals(System.IO.Path.GetDirectoryName(w), System.IO.Path.GetDirectoryName(orig), StringComparison.OrdinalIgnoreCase));
+                if (match != null) paths.Add((string)item.Path);
+            }
+            foreach (var p in paths)
+            {
+                // $R… holds the data, $I… the "where it came from" note: both go
+                if (!p.Contains("$Recycle.Bin", StringComparison.OrdinalIgnoreCase)) continue;
+                var dir = System.IO.Path.GetDirectoryName(p) ?? "";
+                var name = System.IO.Path.GetFileName(p);
+                try
+                {
+                    if (System.IO.Directory.Exists(p)) System.IO.Directory.Delete(p, true); else System.IO.File.Delete(p);
+                    if (name.StartsWith("$R", StringComparison.OrdinalIgnoreCase)) System.IO.File.Delete(System.IO.Path.Combine(dir, "$I" + name[2..]));
+                    n++;
+                }
+                catch { }
+            }
+        }
+        catch { }
+        return n;
     }
 }
 

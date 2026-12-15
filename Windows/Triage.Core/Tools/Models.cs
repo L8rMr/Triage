@@ -331,7 +331,7 @@ public sealed class StartupModel
                 {
                     Id = $"{hive.Name}\\{path}\\{v}", Label = v, Program = exe, Scope = scope, Kind = "Registry",
                     Enabled = Approved(hive, approved, v), Running = running.Contains(Path.GetFileNameWithoutExtension(exe).ToLowerInvariant()),
-                    CanToggle = hive == Registry.CurrentUser || IsAdmin, Vendor = Vendor(exe), Hive = hive, RegPath = path, ValueName = v, ApprovedKey = approved,
+                    CanToggle = !Flavor.IsStore && (hive == Registry.CurrentUser || IsAdmin), Vendor = Vendor(exe), Hive = hive, RegPath = path, ValueName = v, ApprovedKey = approved,
                 });
             }
         }
@@ -352,7 +352,7 @@ public sealed class StartupModel
                 {
                     Id = f, Label = Path.GetFileNameWithoutExtension(f), Program = f, Scope = scope, Kind = "Startup folder",
                     Enabled = Approved(hive, @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\StartupFolder", name),
-                    CanToggle = hive == Registry.CurrentUser || IsAdmin, Vendor = "", Hive = hive,
+                    CanToggle = !Flavor.IsStore && (hive == Registry.CurrentUser || IsAdmin), Vendor = "", Hive = hive,
                     ApprovedKey = @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\StartupFolder", ValueName = name, FilePath = f,
                 });
             }
@@ -405,6 +405,7 @@ public sealed class StartupModel
 
     public void Remove(StartupItem i)
     {
+        if (Flavor.IsStore) throw new InvalidOperationException("Remove it in Windows Settings › Apps › Startup.");
         if (i.FilePath != null) Platform.Recycle(i.FilePath);
         else if (i.RegPath != null) { using var k = i.Hive!.OpenSubKey(i.RegPath, true); k?.DeleteValue(i.ValueName!, false); }
         Items.Remove(i);

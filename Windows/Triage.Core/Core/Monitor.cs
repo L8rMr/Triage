@@ -79,6 +79,9 @@ public sealed class Monitor
 
     Monitor() { }
 
+    /// True while background readings are off and nothing's showing them: the numbers are from the last reading.
+    public volatile bool Paused;
+
     public void Start()
     {
         if (timer != null) return;
@@ -88,6 +91,15 @@ public sealed class Monitor
 
     void Tick()
     {
+        // Background readings off: nothing is read while no window is open and no phone is watching; look again in a
+        // second, so readings pick up the moment a window opens (heart.bgrate 0 = Off in Settings › Heart & Readings)
+        if (!(Showing || Remote.RemoteServer.Watching) && Store.Dbl("heart.bgrate", 5) <= 0)
+        {
+            Paused = true;
+            timer?.Change(TimeSpan.FromSeconds(1), Timeout.InfiniteTimeSpan);
+            return;
+        }
+        Paused = false;
         try
         {
             ticks++;
@@ -155,9 +167,17 @@ public sealed class Monitor
 
     public T Read<T>(Func<Monitor, T> f) { lock (gate) return f(this); }
 
+    public const string VmId = "vm:wsl";
+
     public void Quit(AppUsage app, bool force = false)
     {
         if (app.IsSystem) return;
+        // the VM can't be ended like an app: ask WSL to shut it down (Docker Desktop restarts it when it next needs it)
+        if (app.Id == VmId)
+        {
+            try { Process.Start(new ProcessStartInfo("wsl.exe", "--shutdown") { CreateNoWindow = true, UseShellExecute = false }); } catch { }
+            return;
+        }
         foreach (var p in app.Processes)
         {
             try
@@ -424,6 +444,10 @@ public sealed class ProcessSampler
 
     (string key, string display, string? exe) Group(string path, string name, uint session)
     {
+        // The Linux virtual machine behind WSL and Docker Desktop. Windows hides its path, so it used to vanish into
+        // "Windows", yet it often holds more memory than any app.
+        var low = name.ToLowerInvariant();
+        if (low.StartsWith("vmmem")) return (Monitor.VmId, "WSL and Docker (Linux virtual machine)", null);
         // Windows itself: the kernel, services in session 0, and anything living in C:\Windows
         if (path.Length == 0 || session == 0 || path.StartsWith(WinDir, StringComparison.OrdinalIgnoreCase))
         {
@@ -437,7 +461,17 @@ public sealed class ProcessSampler
         var key = "app:" + dir.ToLowerInvariant();
         if (!mains.TryGetValue(key, out var main)) mains[key] = main = MainExe(dir, path);
         if (!names.TryGetValue(key, out var display)) names[key] = display = Display(main, name);
+        // Windows parts that live outside C:\Windows (Program Files\WindowsApps, Windows Defender, ...) and only call
+        // themselves "Microsoft® Windows® Operating System": they're Windows too, not a second Windows row
+        if (IsWindowsItself(display)) return ("windows", "Windows", null);
         return (key, display, main);
+    }
+
+    internal static bool IsWindowsItself(string display)
+    {
+        var d = display.Replace("®", "").Replace("(R)", "").Trim();
+        return d.Equals("Microsoft Windows Operating System", StringComparison.OrdinalIgnoreCase)
+            || d.Equals("Windows Operating System", StringComparison.OrdinalIgnoreCase);
     }
 
     static readonly HashSet<string> UserFacingSystemApps = new() { "notepad", "mspaint", "explorer", "taskmgr", "calc", "cmd", "regedit", "mmc", "snippingtool" };
@@ -496,7 +530,7 @@ public sealed class ProcessSampler
         }
         catch { }
         if (string.IsNullOrWhiteSpace(n)) n = Path.GetFileNameWithoutExtension(name);
-        n = n!.Trim();
+        n = n!.Replace("®", "").Replace("™", "").Replace("(R)", "").Replace("(TM)", "").Trim();
         names[exe] = n;
         return n;
     }

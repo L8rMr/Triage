@@ -31,7 +31,7 @@ public static class SearchCommands
             new("heart", "Heart", "What's slowing your PC down", "heart.fill", new[] { "heart", "slow", "why", "performance", "cpu", "memory", "ram", "activity", "hardware", "battery", "temperature" }, () => shell.Go("heart")),
             new("apps", "Apps", "Everything running, with quit buttons", "square.grid.2x2.fill", new[] { "apps", "running", "processes", "task", "manager" }, () => shell.Go("apps")),
             new("files", "Files", "The file manager", "folder.fill", new[] { "files", "explorer", "folder", "browse" }, () => shell.Go("files")),
-            new("settings", "Settings", "Themes, iPhone access, readings", "gearshape", new[] { "settings", "preferences", "options", "customize" }, () => shell.Go("settings")),
+            new("settings", "Settings", $"Themes, {Phone.Word} access, readings", "gearshape", new[] { "settings", "preferences", "options", "customize" }, () => shell.Go("settings")),
             new("idle", "Quit idle apps", "Apps with no windows open give their memory back", "memorychip", new[] { "quit", "idle", "free", "memory", "ram" }, () =>
             {
                 var idle = Vitals.Apps.Where(a => !a.IsSystem && a.Memory > 150_000_000 && a.Processes.All(p => { try { return Process.GetProcessById(p.Pid).MainWindowHandle == IntPtr.Zero; } catch { return true; } })).ToList();
@@ -45,7 +45,8 @@ public static class SearchCommands
             new("mute", "Mute or unmute the sound", "Main output", "speaker.wave.2", new[] { "mute", "unmute", "sound", "silence" }, () => { Mixer.Shared.Refresh(); Mixer.Shared.SetMute(!Mixer.Shared.Muted); Say(Mixer.Shared.Muted ? "Muted" : "Sound on"); }),
             new("recycle", "Empty the Recycle Bin", "", "trash", new[] { "empty", "trash", "recycle", "bin" }, () => { Platform.EmptyRecycleBin(); Say("Recycle Bin emptied"); }),
             new("sleep", "Sleep", "Put the PC to sleep", "power", new[] { "sleep", "suspend" }, Platform.SleepPC),
-            new("pair", "Pair an iPhone", "Remote access from the Triage iPhone app", "iphone", new[] { "iphone", "phone", "pair", "remote" }, () => shell.Go("settings:iphone")),
+            new("pair", $"Pair {Phone.A}", $"Remote access from Triage on your {Phone.Word}", "iphone", new[] { "iphone", "phone", "pair", "remote" }, () => shell.Go("settings:iphone")),
+            new("ai-alerts", $"{Phone.Cap} & AI alerts", $"Settings › {Phone.Section}: Claude Code alerts, Ready for away?", "iphone", new[] { "iphone", "alerts", "alert", "claude", "codex", "ai", "notify", "ping", "away" }, () => shell.Go("settings:iphone")),
         };
         foreach (var t in Tools.All)
             c.Add(new("tool-" + t.Id, t.Title, "Triage tool", "wrench.and.screwdriver", t.Title.ToLowerInvariant().Split(' ').Append(t.Id).ToArray(), () => shell.Go(Tools.Route(t))));

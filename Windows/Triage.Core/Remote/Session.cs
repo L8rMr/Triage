@@ -13,8 +13,11 @@ public sealed class Session
 
     public string? DeviceID;
     public string DeviceName = "iPhone";
+    public string? DeviceOS, DeviceModel;
     public volatile bool Subscribed;
     public volatile bool ClipSync;
+    /// App mode's switcher is open: push "windows" when they change.
+    public volatile bool AppWatch;
     public bool Framed => Link.Framed;
     /// The handshake is done: sealed messages can go out.
     public bool Ready => key != null && !closed;
@@ -24,10 +27,14 @@ public sealed class Session
     readonly byte[] nonce = Crypto.Random(32);
     byte[]? key;
     string? code;
+    byte[]? pairToken;
+    volatile bool pairAllowed;
     int attempts;
     long lastSeq;
     volatile bool closed;
     bool cloudCandidate;
+    /// Pair from anywhere: the open invite this unknown phone named in its hello (Settings › Phone › Pair from anywhere).
+    byte[]? inviteToken;
     string? internetPeer;
     readonly CancellationTokenSource cts = new();
 
@@ -44,6 +51,18 @@ public sealed class Session
     }
 
     public bool Remote => Link.Address is IPAddress a && !Lan(a);
+    /// Came from outside the home network (QUIC, or a public address; Tailscale counts as home).
+    public bool FromOutside => Framed || (Link.Address is IPAddress a && !RemoteServer.Local(a));
+    /// Uploads this connection started: opaque id → the file it created. Later chunks name the id, never a path.
+    public readonly System.Collections.Concurrent.ConcurrentDictionary<string, string> Uploads = new();
+
+    /// The person at the PC clicked Allow on the pairing window.
+    public void PairingAllowed()
+    {
+        if (key != null) return;
+        pairAllowed = true;
+        SendPlain(new D { ["t"] = "pairing", ["state"] = "allowed" });     // older phones ignore it
+    }
 
     public static bool Lan(IPAddress a)
     {
@@ -121,8 +140,8 @@ public sealed class Session
     public void Push(string type, D body) => SendSecure(new D { ["t"] = type, ["body"] = body });
 
     /// Screen frames: sealed raw bytes, a few in flight at most, so a slow moment drops frames instead of building lag.
-    /// Returns false when the frame was dropped: video then needs a fresh keyframe.
-    public bool PushBinary(byte[] payload)
+    /// Returns false when the frame was dropped: video then needs a fresh keyframe. `sent` hears how long the send took (ms).
+    public bool PushBinary(byte[] payload, Action<double>? sent = null)
     {
         var k = key;
         if (k == null || closed) return false;
@@ -145,8 +164,10 @@ public sealed class Session
             sentAt.Add(now);
         }
         var box = Crypto.Seal(k, payload);
+        var started = System.Diagnostics.Stopwatch.GetTimestamp();
         _ = Link.SendAsync(box).ContinueWith(_ =>
         {
+            sent?.Invoke(System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds);
             lock (frameGate)
             {
                 framesInFlight = Math.Max(0, framesInFlight - 1);
@@ -157,6 +178,28 @@ public sealed class Session
     }
 
     // MARK: Handshake
+
+    /// Pair from anywhere: the code made in Settings stands in for the 6-digit one, its proof bound to both keys.
+    void PairInvited(byte[]? proof)
+    {
+        if (inviteToken is not { } token || DeviceID == null || clientPub == null || proof == null) { Reject("Not pairing"); return; }
+        if (!Crypto.HmacValid(token, Transcript("pairinvite"), proof))
+        {
+            Cloud.Relay.Shared.InviteFailed();
+            server.PairingFailed();
+            server.Record(DeviceName, "Pairing from anywhere failed: wrong code");
+            Reject("That code didn't match. Make a new one on the PC.");
+            return;
+        }
+        var secret = Crypto.Hkdf(eph.Shared(clientPub), token, "triage-pair-v1");
+        Cloud.Relay.Shared.InviteUsed();
+        inviteToken = null;
+        server.StorePairing(DeviceID, DeviceName, secret);
+        server.Record(DeviceName, "Paired from anywhere with a code");
+        Unlock(secret);
+        SendSecure(new D { ["t"] = "ready", ["body"] = RemoteApi.Hello(server.Mode) });
+        server.Authenticated(this);
+    }
 
     byte[] Transcript(string label) => Crypto.Cat(Crypto.Utf8(label), clientPub ?? Array.Empty<byte>(), eph.PublicRaw, nonce);
 
@@ -175,19 +218,31 @@ public sealed class Session
                 var pubB64 = o.Str("pub");
                 byte[]? pub = null;
                 try { if (pubB64 != null) pub = Convert.FromBase64String(pubB64); } catch { }
-                if (string.IsNullOrEmpty(id) || id.Length >= 100 || pub == null || pub.Length != 64) { Reject("Bad hello"); return; }
+                // phones name themselves with a UUID; anything else could collide with this PC's other secrets ("license.key")
+                if (string.IsNullOrEmpty(id) || !Guid.TryParse(id, out _) || pub == null || pub.Length != 64) { Reject("Bad hello"); return; }
                 DeviceID = id;
                 var name = o.Str("name") ?? "iPhone";
                 DeviceName = name.Length > 60 ? name[..60] : name;
+                DeviceOS = o.Str("os") is "ios" or "android" ? o.Str("os") : null;
+                DeviceModel = o.Str("model") is { Length: > 0 } m ? (m.Length > 60 ? m[..60] : m) : null;
                 clientPub = pub;
                 var known = server.Secret(id) != null;
+                var sameCloud = o.Strs("cloud").Contains(RemoteServer.MacID);
+                // a phone holding this PC's pair-from-anywhere code (no iCloud: Android) is expected from the internet
+                var invited = known ? null : Cloud.Relay.Shared.InviteToken(o.Str("invite"));
                 if (internetPeer != null) server.Record("Internet", $"Hello from {DeviceName} at {internetPeer} ({(known ? "paired" : "not paired")})");
                 // From the internet, a phone this PC has never paired gets nothing back, not even our name:
                 // to a scanner the port looks dead. (Pairing happens only on the home network anyway.)
-                if (!known && !OverLAN && !o.Strs("cloud").Contains(RemoteServer.MacID))
+                if (!known && !OverLAN && !sameCloud && invited == null)
                 {
                     server.Record("Internet", $"Ignored an unknown device from {internetPeer}");
                     Close(); return;
+                }
+                // one new phone at a time, and none while pairing is paused after wrong codes
+                if (!known && !sameCloud && server.ClaimPairing(this) is string why)
+                {
+                    server.Record(DeviceName, "Pairing refused: " + why);
+                    Reject(why); return;
                 }
                 SendPlain(new D
                 {
@@ -196,12 +251,14 @@ public sealed class Session
                     ["paired"] = known, ["mode"] = RemoteServer.Raw(server.Mode), ["platform"] = "windows",
                 });
                 // Same iCloud account? The phone read our pairing key from the private database: no code needed.
-                cloudCandidate = !known && o.Strs("cloud").Contains(RemoteServer.MacID);
-                if (!known && !cloudCandidate)
+                cloudCandidate = !known && sameCloud;
+                inviteToken = cloudCandidate ? null : invited;
+                if (!known && !cloudCandidate && inviteToken == null)
                 {
                     // A new phone pairs with a code only on the same network: nobody on the internet can pop the code up.
                     if (!OverLAN) { Reject("Pair on the same Wi-Fi first (or sign the phone into the same iCloud account)"); return; }
-                    code = server.BeginPairing(this);
+                    var fp = Convert.ToHexString(Crypto.Sha256(eph.PublicRaw)[..8]).ToLowerInvariant();
+                    (code, pairToken) = server.BeginPairing(this, fp);
                 }
                 break;
             }
@@ -236,23 +293,31 @@ public sealed class Session
             {
                 if (o.Str("name") is { Length: > 0 } pn) DeviceName = pn.Trim().Length > 40 ? pn.Trim()[..40] : pn.Trim();
                 var proof = B64(o.Str("proof"));
-                if (code == null || DeviceID == null || clientPub == null || proof == null) { Reject("Not pairing"); return; }
-                var k = Crypto.Sha256(Crypto.Utf8(code));
-                if (!Crypto.HmacValid(k, Transcript("pair"), proof))
+                if (o.Bool("invite") == true) { PairInvited(proof); return; }
+                if (code == null || pairToken == null || DeviceID == null || clientPub == null || proof == null) { Reject("Not pairing"); return; }
+                // scanned QR: the 128-bit token keys the proof (nothing to guess or crack); typed: the 6-digit code
+                var qr = o.Bool("qr") == true;
+                var k = qr ? pairToken : Crypto.Sha256(Crypto.Utf8(code));
+                // before Allow there's no code on screen to guess: say so, and count nothing (else anyone on the
+                // network could run up the lockout without the person at the PC ever seeing a request)
+                if (!pairAllowed) { SendPlain(new D { ["t"] = "error", ["error"] = "Click Allow on the PC first", ["retry"] = true }); return; }
+                if (!Crypto.HmacValid(k, Transcript(qr ? "pairqr" : "pair"), proof))
                 {
                     attempts++;
-                    if (attempts >= 3)
+                    var paused = server.PairingFailed();
+                    if (paused || attempts >= 3)
                     {
                         server.EndPairing();
-                        server.Record(DeviceName, "Pairing failed: wrong code three times");
-                        Reject("Wrong code three times. Start pairing again.");
+                        server.Record(DeviceName, paused ? "Pairing failed: too many wrong codes" : "Pairing failed: wrong code three times");
+                        Reject(paused ? "Too many wrong codes. Pairing is paused on this PC." : "Wrong code three times. Start pairing again.");
                     }
                     else SendPlain(new D { ["t"] = "error", ["error"] = "Wrong code", ["retry"] = true });
                     return;
                 }
-                var secret = Crypto.Hkdf(eph.Shared(clientPub), Crypto.Utf8(code), "triage-pair-v1");
+                var secret = Crypto.Hkdf(eph.Shared(clientPub), qr ? pairToken : Crypto.Utf8(code), "triage-pair-v1");
                 server.StorePairing(DeviceID, DeviceName, secret);
                 code = null;
+                pairToken = null;
                 Unlock(secret);
                 var hello = RemoteApi.Hello(server.Mode);
                 hello["secret"] = Convert.ToBase64String(secret);
@@ -295,7 +360,15 @@ public sealed class Session
 
         if (op == "input")                    // the hot path: no reply
         {
-            if (server.Mode == RemoteMode.Full && args.Arr("events") is JsonArray ev) Desktop.Input.Handle(ev);
+            if (server.Mode == RemoteMode.Full && License.RemoteUnlocked && args.Arr("events") is JsonArray ev) Desktop.Input.Handle(ev);
+            return;
+        }
+        // clicks and keys for a Windows prompt, sealed by the phone for Triage's prompt helper: passed along unopened
+        if (op == "secureInput")
+        {
+            // always passed on: a phone checking in after setup must reach the helper; the helper itself only acts
+            // on Windows' approval screen, and only for a phone holding its key
+            if (args.Str("b") is string sealedBatch) SecureDesk.Relay(sealedBatch);
             return;
         }
         if (op == "subscribe")

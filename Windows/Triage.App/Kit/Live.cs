@@ -92,7 +92,7 @@ public static class Coach
             {
                 if (Browsers.Contains(top.Name))
                     o.Add(new("cpu-browser", "flame", $"Close heavy tabs in {top.Name}",
-                        $"{top.Name} is using {Fmt.Pct(top.Cpu)} CPU across {top.Processes.Count} processes. Video, maps and web apps are the usual culprits.",
+                        $"{top.Name} is using {Fmt.Pct(top.Cpu)} CPU across {top.Processes.Count} processes. Video, maps, and web apps are the usual culprits.",
                         "See its processes", () => shell.Go("apps")));
                 else
                     o.Add(new("cpu-top", "flame", $"Quit {top.Name}", $"It's using {Fmt.Pct(top.Cpu)} CPU right now, more than anything else.",
@@ -116,7 +116,7 @@ public static class Coach
         if (F("disk") > 0.2)
         {
             o.Add(new("disk", "externaldrive.badge.minus", "Clear some disk space",
-                $"Only {Fmt.Bytes(s.DiskFree)} free. Windows needs room for the page file, caches and updates; aim for 15% free.",
+                $"Only {Fmt.Bytes(s.DiskFree)} free. Windows needs room for the page file, caches, and updates; aim for 15% free.",
                 "Free Up Space", () => shell.Go("clean")));
             o.Add(new("tidy", "tray.and.arrow.down", "Sweep old downloads", "Installers and duplicates in Downloads add up fast.",
                 "Tidy Downloads", () => shell.Go("tool:tidy")));
@@ -131,7 +131,7 @@ public static class Coach
                     $"It holds {(int)hl}% of its original charge after {b.Cycles ?? 0} cycles. Most makers replace batteries under 80%.", null, null));
         }
         if (Triage.Remote.RemoteServer.Shared.Mode == Triage.Remote.RemoteMode.Off && !Store.Bool("tips.iphoneDismissed"))
-            o.Add(new("iphone", "iphone", "Your iPhone can't see this PC yet", "iPhone access is off. Turn it on to check this PC from the Triage iPhone app.",
+            o.Add(new("iphone", "iphone", $"Your {Phone.Word} can't see this PC yet", $"{Phone.Cap} access is off. Turn it on to check this PC from Triage on your {Phone.Word}.",
                 "Turn on", () => shell.Go("settings:iphone")));
         if (o.Count == 0 && h.Stress >= 0.45)
             o.Add(new("general", "sparkles", "Close what you're not using", "Nothing single is to blame. Several things are busy at once.",

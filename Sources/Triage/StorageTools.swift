@@ -138,7 +138,7 @@ struct DiskMapView: View {
                     }
                 } label: { Label("Map", systemImage: "scope") }
                 .fixedSize()
-                Button { m.load(m.root, force: true) } label: { Image(systemName: "arrow.clockwise") }
+                Button { m.load(m.root, force: true) } label: { Image(systemName: "arrow.clockwise") }.iconHelp("Scan again")
             }
         }) {
             HStack(spacing: 6) {
@@ -430,7 +430,7 @@ struct DuplicatesView: View {
                     Text(Places.abbreviate(f.url.deletingLastPathComponent().path)).font(.ui(size: 12)).lineLimit(1).truncationMode(.middle)
                     Spacer()
                     Text(f.modified, format: .dateTime.month().day().year()).font(.ui(size: 11)).foregroundStyle(.secondary)
-                    Button { NSWorkspace.shared.activateFileViewerSelecting([f.url]) } label: { Image(systemName: "arrow.up.forward.square") }
+                    Button { NSWorkspace.shared.activateFileViewerSelecting([f.url]) } label: { Image(systemName: "arrow.up.forward.square") }.iconHelp("Show in Finder")
                         .buttonStyle(.borderless)
                 }
                 .contentShape(Rectangle())
@@ -749,7 +749,7 @@ struct UninstallerView: View {
 
     var body: some View {
         ToolPage(tool: .uninstaller, trailing: {
-            Button { m.load() } label: { Image(systemName: "arrow.clockwise") }
+            Button { m.load() } label: { Image(systemName: "arrow.clockwise") }.iconHelp("Refresh")
         }) {
             HStack(alignment: .top, spacing: 14) {
                 TableBox(footer: "Tip: filter Last opened by “Over a year ago” to find apps you've forgotten about.") {

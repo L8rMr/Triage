@@ -12,7 +12,7 @@ struct BrowserView: View {
             BrowserToolbar(pane: model.active, mode: $mode)
             HStack(spacing: 1) {
                 ForEach(Array(model.panes.enumerated()), id: \.element.id) { i, pane in
-                    PaneView(pane: pane, isActive: i == model.activePane, mode: mode)
+                    PaneView(pane: pane, isActive: i == model.activePane, mode: Pro.isUnlocked ? mode : "list")   // free: the list
                         .simultaneousGesture(TapGesture().onEnded { model.activePane = i })
                 }
                 if showInspector { InspectorSlot(pane: model.active) }
@@ -48,17 +48,17 @@ struct BrowserToolbar: View {
             Spacer()
             Group {
                 Button { model.newFolder() } label: { Image(systemName: "folder.badge.plus") }
-                    .help("New Folder (⇧⌘N)")
+                    .iconHelp("New Folder (⇧⌘N)")
                 Button { model.peek = pane.selection.first } label: { Image(systemName: "eye") }
                     .keyboardShortcut(.space, modifiers: [])
-                    .help("Peek (Space)")
+                    .iconHelp("Peek (Space)")
                     .disabled(pane.selection.isEmpty)
                 Button { model.trash(Array(pane.selection)) } label: { Image(systemName: "trash") }
                     .keyboardShortcut(.delete, modifiers: .command)
-                    .help("Move to Trash (⌘⌫)")
+                    .iconHelp("Move to Trash (⌘⌫)")
                     .disabled(pane.selection.isEmpty)
                 Button { FileOps.openTerminal(at: pane.url) } label: { Image(systemName: "terminal") }
-                    .help("Open in Terminal (⌥⇧⌘T)")
+                    .iconHelp("Open in Terminal (⌥⇧⌘T)")
             }
             Divider().frame(height: 18)
             if model.panes.count > 1 {
@@ -72,12 +72,12 @@ struct BrowserToolbar: View {
                 .disabled(pane.selection.isEmpty)
             }
             Button { showInspector.toggle() } label: { Image(systemName: "sidebar.right") }
-                .help("Info & “Can I delete this?” (⌥⌘I)")
+                .iconHelp("Info & “Can I delete this?” (⌥⌘I)")
                 .keyboardShortcut("i", modifiers: [.command, .option])
             Button { model.toggleSplit() } label: {
                 Image(systemName: model.panes.count > 1 ? "rectangle" : "rectangle.split.2x1")
             }
-            .help("Dual pane (⌘D)")
+            .iconHelp("Dual pane (⌘D)")
             Menu {
                 Picker("Sort by", selection: Binding(get: { currentSortKey }, set: { pane.setSort($0, ascending: sortAscending) })) {
                     Text("Name").tag("name"); Text("Kind").tag("kind"); Text("Date modified").tag("modified")
@@ -95,8 +95,8 @@ struct BrowserToolbar: View {
             }
             .menuStyle(.borderlessButton)
             .fixedSize()
-            .help("Sort and group")
-            Picker("", selection: $mode) {
+            .iconHelp("Sort and group")
+            Picker("", selection: Binding(get: { Pro.isUnlocked ? mode : "list" }, set: { if $0 == "list" || Pro.allow("Icon view") { mode = $0 } })) {
                 Image(systemName: "square.grid.2x2").tag("grid")
                 Image(systemName: "list.bullet").tag("list")
             }
@@ -375,9 +375,9 @@ struct PathBar: View {
 
     var body: some View {
         HStack(spacing: 6) {
-            Button { pane.goBack() } label: { Image(systemName: "chevron.left") }.disabled(!pane.canGoBack)
-            Button { pane.goForward() } label: { Image(systemName: "chevron.right") }.disabled(!pane.canGoForward)
-            Button { pane.goUp() } label: { Image(systemName: "arrow.up") }
+            Button { pane.goBack() } label: { Image(systemName: "chevron.left") }.iconHelp("Back").disabled(!pane.canGoBack)
+            Button { pane.goForward() } label: { Image(systemName: "chevron.right") }.iconHelp("Forward").disabled(!pane.canGoForward)
+            Button { pane.goUp() } label: { Image(systemName: "arrow.up") }.iconHelp("Up one folder")
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 2) {
                     ForEach(pane.crumbs, id: \.self) { u in
@@ -403,7 +403,7 @@ struct PathBar: View {
             Text("\(pane.items.count) items").font(.ui(size: 11)).foregroundStyle(.secondary)
             Toggle(isOn: $pane.showHidden) { Image(systemName: "eye.slash") }
                 .toggleStyle(.button)
-                .help("Show hidden files (⇧⌘.)")
+                .iconHelp("Show hidden files (⇧⌘.)")
         }
         .buttonStyle(.borderless)
         .padding(.horizontal, 14).padding(.vertical, 8)
@@ -411,6 +411,15 @@ struct PathBar: View {
 }
 
 struct FileCard: View {
+    /// Date last modified, short: "Today 2:40 PM", "Dec 3", "3/3/25".
+    static func when(_ d: Date) -> String {
+        guard d > .distantPast else { return " " }
+        let cal = Calendar.current
+        if cal.isDateInToday(d) { return "Today \(d.formatted(date: .omitted, time: .shortened))" }
+        if cal.isDateInYesterday(d) { return "Yesterday" }
+        if cal.isDate(d, equalTo: .now, toGranularity: .year) { return d.formatted(.dateTime.month(.abbreviated).day()) }
+        return d.formatted(date: .numeric, time: .omitted)
+    }
     let item: FileItem
     let selected: Bool
     @State private var count: Int?
@@ -428,9 +437,12 @@ struct FileCard: View {
                 .multilineTextAlignment(.center)
             Text(item.isDir ? (count.map { "\($0) item\($0 == 1 ? "" : "s")" } ?? " ") : Fmt.bytes(item.size))
                 .font(.ui(size: 10)).foregroundStyle(.secondary)
+            Text(FileCard.when(item.modified))
+                .font(.ui(size: 10)).monospacedDigit().foregroundStyle(.tertiary).lineLimit(1)
+                .help("Modified \(item.modified.formatted(date: .complete, time: .shortened))")
         }
         .padding(10)
-        .frame(width: 140, height: 160)
+        .frame(width: 140, height: 174)
         .glass(14)
         .overlay(
             RoundedRectangle(cornerRadius: 14, style: .continuous)
@@ -512,7 +524,7 @@ struct SearchPalette: View {
         VStack(spacing: 0) {
             HStack(spacing: 10) {
                 Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
-                TextField("Search folders, files and text inside documents", text: $text)
+                TextField("Search folders, files, and text inside documents", text: $text)
                     .textFieldStyle(.plain)
                     .font(.ui(size: 18))
                     .focused($focused)

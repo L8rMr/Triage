@@ -22,7 +22,7 @@ public sealed class ToolsHub : PageBase
         var col = new StackPanel();
         var find = Ui.Field(query, "Find a tool", 220);
         find.TextChanged += (_, _) => { query = find.Text; grid.Refresh(); };
-        col.Children.Add(Ui.Row(Ui.PageTitle("Tools", $"{Tools.All.Length} tools, grouped by what you're trying to do. Right-click one to pin it or open it."), find));
+        col.Children.Add(Ui.Row(Ui.PageTitle("Tools", $"{Tools.All.Length} tools, grouped by what you're trying to do. Right-click one to pin it to the bar on the left and to Home."), find));
         grid = new Live(Cards, onTick: false);
         col.Children.Add(grid);
         return Ui.Scroll(col);
@@ -47,7 +47,7 @@ public sealed class ToolsHub : PageBase
                         pinned ? Ui.Icon("pin", 11, Look.Accent) : null),
                     Ui.T(t.Title, 14, FontWeights.SemiBold),
                     Ui.T(t.Blurb, 12, color: Look.Secondary, wrap: true)), 16);
-                card.Height = 150;
+                card.MinHeight = 150;   // grows with text size and density; the grid evens out each row
                 card.Hand(() => Shell.Go(Tools.Route(t)));
                 var m = new ContextMenu();
                 m.Items.Add(Shell.Menu($"Open {t.Title}", () => Shell.Go(Tools.Route(t))));
@@ -124,7 +124,7 @@ public sealed class TidyPage : PageBase
             var on = !skip.Contains(i.Path);
             col.Children.Add(Table.Row(cols, new UIElement?[]
             {
-                Ui.T(on ? "☑" : "☐", 15, color: on ? Look.Accent : Look.Secondary),
+                Ui.Tick(on, size: 15),
                 Ui.H(8, new System.Windows.Controls.Image { Source = Thumbs.Icon(i.Path, 32), Width = 18, Height = 18 }, Ui.T(i.Name, 12),
                     i.Flags.Length > 0 ? Ui.Pill(i.Flags, Look.B(Look.C(Look.Theme.Heat), 38), Look.Heat) : new Border()),
                 Ui.T(i.Kind, 12, color: Look.Secondary),
@@ -150,7 +150,7 @@ public sealed class ClipboardPage : PageBase
         var col = new StackPanel();
         var f = Ui.Field(filter, "Search clips", 220);
         f.TextChanged += (_, _) => { filter = f.Text; list.Refresh(); };
-        col.Children.Add(Ui.Row(ToolPages.Title("clipboard", "Everything you copy, newest first. Pin what you reuse. Text you copy on a paired iPhone shows up here too."),
+        col.Children.Add(Ui.Row(ToolPages.Title("clipboard", $"Everything you copy, newest first. Pin what you reuse. Text you copy on a paired {Phone.Word} shows up here too."),
             Ui.H(8, f, Ui.Btn("Clear unpinned", () => ClipboardStore.Shared.Clear(), small: true))));
         list = new Live(Clips, onTick: false);
         col.Children.Add(list.Also(l => l.Margin = new Thickness(0, 16, 0, 0)));
@@ -209,7 +209,7 @@ public sealed class ConverterPage : PageBase
     protected override UIElement Build()
     {
         var col = new StackPanel();
-        col.Children.Add(ToolPages.Title("converter", "Drop images, audio or video here (or choose them), pick a format, convert them all at once."));
+        col.Children.Add(ToolPages.Title("converter", "Drop images, audio, or video here (or choose them), pick a format, convert them all at once."));
         var pick = Ui.Btn("Choose files…", () =>
         {
             var d = new Microsoft.Win32.OpenFileDialog { Multiselect = true };
@@ -574,7 +574,7 @@ public sealed class ForgottenPage : PageBase
             var it = i; var on = picked.Contains(i.Path);
             var row = Table.Row(cols, new UIElement?[]
             {
-                Ui.T(on ? "☑" : "☐", 15, color: on ? Look.Accent : Look.Secondary),
+                Ui.Tick(on, size: 15),
                 Ui.H(8, new System.Windows.Controls.Image { Source = Thumbs.Icon(i.Path, 32), Width = 18, Height = 18 }, Ui.V(0, Ui.T(Path.GetFileName(i.Path), 12), Ui.T(Platform.Tilde(Path.GetDirectoryName(i.Path) ?? ""), 10, color: Look.Tertiary))),
                 Ui.T(SearchPage.Ago(i.Touched), 12, color: Look.Secondary),
                 Ui.T(Fmt.Bytes(i.Size), 12, mono: true),
@@ -669,14 +669,15 @@ public sealed class StartupPage : PageBase
                             Ui.T($"{i.Vendor}{(i.Vendor.Length > 0 ? " · " : "")}{i.Scope}", 11, color: Look.Secondary),
                             Ui.T(i.Program, 10, color: Look.Tertiary).Also(t => t.MaxWidth = 600))),
                     Ui.H(8,
-                        i.CanToggle ? Ui.Toggle(i.Enabled ? "On" : "Off", i.Enabled, on => { try { model.SetEnabled(item, on); Shell.Toast($"{item.Label} {(on ? "will" : "won't")} start at sign-in"); } catch (Exception e) { Shell.Toast(e.Message); } Render(); }) : (UIElement)Ui.T("managed by Windows", 10, color: Look.Tertiary),
-                        Ui.IconBtn("trash", () => { if (MessageBox.Show($"Remove {item.Label} from startup?", "Startup Items", MessageBoxButton.OKCancel) == MessageBoxResult.OK) { try { model.Remove(item); } catch (Exception e) { Shell.Toast(e.Message); } Render(); } }, "Remove"))), 12);
+                        i.CanToggle ? Ui.Toggle(i.Enabled ? "On" : "Off", i.Enabled, on => { try { model.SetEnabled(item, on); Shell.Toast($"{item.Label} {(on ? "will" : "won't")} start at sign-in"); } catch (Exception e) { Shell.Toast(e.Message); } Render(); }) : Flavor.IsStore ? Ui.Btn(i.Enabled ? "On · change" : "Off · change", () => { try { Platform.Open("ms-settings:startupapps"); } catch { } }, small: true) : (UIElement)Ui.T("managed by Windows", 10, color: Look.Tertiary),
+                        Flavor.IsStore ? new Border() : Ui.IconBtn("trash", () => { if (MessageBox.Show($"Remove {item.Label} from startup?", "Startup Items", MessageBoxButton.OKCancel) == MessageBoxResult.OK) { try { model.Remove(item); } catch (Exception e) { Shell.Toast(e.Message); } Render(); } }, "Remove"))), 12);
                 row.Margin = new Thickness(0, 0, 0, 8);
                 col.Children.Add(row);
             }
         }
         if (model.Items.Count == 0) col.Children.Add(Ui.T("Reading startup items…", 13, color: Look.Secondary).Also(t => t.Margin = new Thickness(0, 16, 0, 0)));
-        col.Children.Add(Ui.Btn("Open Task Manager › Startup", () => Platform.Run("taskmgr.exe", "/0 /startup", 500), small: true).Also(b => { b.HorizontalAlignment = HorizontalAlignment.Left; b.Margin = new Thickness(0, 16, 0, 0); }));
+        if (Flavor.IsStore) col.Children.Add(Ui.T("Windows switches these on and off for the Store version of Triage: \"change\" opens Settings › Apps › Startup.", 12, color: Look.Secondary).Also(t => { t.Margin = new Thickness(0, 16, 0, 0); t.TextWrapping = TextWrapping.Wrap; }));
+        col.Children.Add(Ui.Btn(Flavor.IsStore ? "Open Settings › Startup" : "Open Task Manager › Startup", () => { if (Flavor.IsStore) { try { Platform.Open("ms-settings:startupapps"); } catch { } } else Platform.Run("taskmgr.exe", "/0 /startup", 500); }, small: true).Also(b => { b.HorizontalAlignment = HorizontalAlignment.Left; b.Margin = new Thickness(0, 16, 0, 0); }));
         return Ui.Scroll(col);
     }
 }
@@ -825,13 +826,25 @@ public sealed class WifiPage : PageBase
     {
         var w = WiFi.Shared;
         var col = new StackPanel();
-        col.Children.Add(Ui.Row(ToolPages.Title("wifi"), Ui.H(8, Ui.Toggle("Wi-Fi", w.PowerOn, on => Work(() => { w.SetPower(on); w.Refresh(true); }, Render)), Ui.Btn(scanning ? "Scanning…" : "Scan", Scan, small: true))));
+        col.Children.Add(Ui.Row(ToolPages.Title("wifi"), Ui.H(8, w.HasAdapter ? Ui.Toggle("Wi-Fi", w.PowerOn, on => Work(() => { w.SetPower(on); w.Refresh(true); }, Render)) : null, Ui.Btn(scanning ? "Scanning…" : "Scan", Scan, small: true))));
         if (w.Message != null) col.Children.Add(Ui.T(w.Message, 12, color: Look.Heat, wrap: true).Also(t => t.Margin = new Thickness(0, 10, 0, 0)));
+        if (!w.LocationAllowed) col.Children.Add(Ui.Btn("Open Location settings", () => Platform.Open("ms-settings:privacy-location"), small: true).Also(b => b.Margin = new Thickness(0, 8, 0, 0)));
+        if (!w.HasAdapter)
+        {
+            if (w.Wired is { } c)
+                col.Children.Add(Ui.Card(Ui.V(8, Ui.Caps("Connected by cable"),
+                    Ui.H(12, Ui.Icon("network", 26, Look.Accent), Ui.V(2, Ui.T(c.Name, 22, FontWeights.Bold),
+                        Ui.T($"{(c.Mbps >= 1000 ? $"{c.Mbps / 1000.0:0.#} Gbps" : $"{c.Mbps} Mbps")} link{(c.Ip != null ? " · " + c.Ip : "")}", 12, color: Look.Secondary)))), 18).Also(x => x.Margin = new Thickness(0, 16, 0, 0)));
+            col.Children.Add(Ui.Btn("Network settings", () => Platform.Open("ms-settings:network-status"), small: true).Also(b => b.Margin = new Thickness(0, 12, 0, 0)));
+            return Ui.Scroll(col);
+        }
         if (w.Ssid != null)
             col.Children.Add(Ui.Card(Ui.V(8, Ui.Caps("Connected"),
                 Ui.H(12, Ui.Icon("wifi", 26, Look.Accent), Ui.V(2, Ui.T(w.Ssid, 22, FontWeights.Bold), Ui.T($"Signal {w.Rssi}%{(w.TxRate > 0 ? $" · {w.TxRate:0} Mbps" : "")}{(w.Ip != null ? " · " + w.Ip : "")}", 12, color: Look.Secondary))),
                 Ui.Bar(w.Rssi / 100.0, w.Rssi > 60 ? Look.Good : w.Rssi > 35 ? Look.Net : Look.Warn, 6)), 18).Also(c => c.Margin = new Thickness(0, 16, 0, 0)));
         col.Children.Add(Ui.Caps($"Networks nearby · {w.Networks.Count}").Also(t => t.Margin = new Thickness(0, 20, 0, 8)));
+        if (w.Networks.Count == 0 && w.Scanned && !scanning && w.LocationAllowed)
+            col.Children.Add(Ui.T(w.PowerOn ? "None found. Scan again in a moment: Windows refreshes its list every few seconds." : "Wi-Fi is off. Turn it on to see networks nearby.", 12, color: Look.Secondary, wrap: true));
         foreach (var n in w.Networks.OrderByDescending(n => n.Ssid == w.Ssid).ThenByDescending(n => n.Rssi))
         {
             var net = n;

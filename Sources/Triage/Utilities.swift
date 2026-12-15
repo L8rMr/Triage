@@ -62,19 +62,19 @@ enum ToolID: String, CaseIterable, Identifiable, Hashable {
         case .tidy: return "Sort loose downloads into folders by kind, with column filters."
         case .clipboard: return "Clipboard history, grab text from anywhere on screen, send it anywhere."
         case .pdf: return "Edit text in place with matched fonts (even scans), restyle live, add images, sign, redact, organize."
-        case .converter: return "Images, PDFs, documents, audio, video and data, converted in bulk."
-        case .rename: return "Rename hundreds of files with patterns, numbering and find & replace."
+        case .converter: return "Images, PDFs, documents, audio, video, and data, converted in bulk."
+        case .rename: return "Rename hundreds of files with patterns, numbering, and find & replace."
         case .autopilot: return "Rules that tidy folders on their own, like Hazel."
         case .diskmap: return "See what's eating your disk as a map you can click into."
-        case .diskhealth: return "SMART status, SSD wear, hours in use, temperature, errors and a First Aid check."
+        case .diskhealth: return "SMART status, SSD wear, hours in use, temperature, errors, and a First Aid check."
         case .duplicates: return "Find files that are truly identical and keep just one."
         case .forgotten: return "Big files you haven't opened in a long time."
         case .uninstaller: return "Remove apps along with the files they leave behind."
         case .startup: return "Everything that launches at login or runs hidden in the background."
         case .network: return "Which apps are uploading and downloading right now."
-        case .ports: return "Local servers, open ports and Docker containers, with one-click stop."
-        case .history: return "Your Mac's heart rate over days, spikes, report card and alerts."
-        case .wifi: return "Your current network, signal and speed. Switch networks in a tap."
+        case .ports: return "Local servers, open ports, and Docker containers, with one-click stop."
+        case .history: return "Your Mac's heart rate over days, spikes, report card, and alerts."
+        case .wifi: return "Your current network, signal, and speed. Switch networks in a tap."
         case .sound: return "A volume slider for every app playing sound, plus output device."
         }
     }
@@ -134,7 +134,7 @@ struct UtilitiesView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 HStack(alignment: .bottom) {
-                    PageTitle(title: "Tools", subtitle: "\(ToolID.allCases.count) tools, grouped by what you're trying to do. Right-click one to pin it or open it.")
+                    PageTitle(title: "Tools", subtitle: "\(ToolID.allCases.count) tools, grouped by what you're trying to do. Star one, or drag it onto the bar on the left, to pin it there and to Home.")
                     Spacer()
                     FilterPill("Find a tool", text: $query)
                 }
@@ -173,7 +173,7 @@ struct UtilitiesView: View {
                         Image(systemName: isPinned ? "star.fill" : "star").foregroundStyle(isPinned ? Color.yellow : Color.secondary)
                     }
                     .buttonStyle(.plain)
-                    .help(isPinned ? "Remove from favorites (sidebar and Home)" : "Add to favorites (sidebar and Home) — or drag the card onto the sidebar")
+                    .iconHelp(isPinned ? "Unpin from the left bar and Home" : "Pin to the left bar and Home")
                 }
                 Text(t.title).font(.ui(size: 14, weight: .semibold))
                 Text(t.blurb).font(.ui(size: 12)).foregroundStyle(.secondary)

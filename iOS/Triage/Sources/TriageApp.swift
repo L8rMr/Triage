@@ -22,12 +22,13 @@ private struct Root: View {
     @ObservedObject private var alerts = AlertCenter.shared
     @ObservedObject private var cloud = CloudDirectory.shared
     @ObservedObject private var theme = ThemeModel.shared
+    @ObservedObject private var pro = Pro.shared
     @Environment(\.scenePhase) private var scenePhase
     private var links: Links { Links.shared }
 
     var body: some View {
         Group {
-            if link.phase == .ready {
+            if link.phase == .ready || link.rejoining {
                 MainView()
             } else {
                 ConnectView(browser: browser)
@@ -36,19 +37,26 @@ private struct Root: View {
         .id(theme.activeID)                       // repaint everything when the theme changes
         .environmentObject(link)
         .environmentObject(browser)
+        .sheet(item: $pro.asking) { ProAskSheet(ask: $0) }     // a Pro feature reached for while locked
+        // the receipt email's "Unlock Triage": triage://license?key=… or the https Universal Link
+        .onOpenURL { url in if let k = LicenseLink.key(from: url) { pro.openLink(k) } }
+        .alert(pro.unlocked?.title ?? "", isPresented: Binding(get: { pro.unlocked != nil }, set: { if !$0 { pro.unlocked = nil } }),
+               presenting: pro.unlocked) { _ in Button("OK") {} } message: { u in Text(u.message) }
         .preferredColorScheme(theme.palette.scheme)
         .tint(theme.palette.accent)
         .fontDesign(theme.palette.mono ? .monospaced : .default)
-        .background(Color.glass900.ignoresSafeArea())
+        .font(Font.themeBody)                     // the theme's typeface, still scaling with the reader's text size
+        .themeBackdrop()
         .onAppear {
             WidgetFeed.shared.start()
+            Pro.shared.start()
             browser.start()
             PathWatch.shared.changed = { Links.shared.networkChanged(); CloudDirectory.shared.refreshSoon() }
             Task { await cloud.refresh(); fallBackToHost() }
         }
         .onChange(of: scenePhase) { _, p in
             switch p {
-            case .active: browser.start(); links.resume(); AlertCenter.shared.sweep(); Task { await cloud.refresh(); fallBackToHost(); await AlertCenter.shared.refresh() }
+            case .active: browser.start(); links.resume(); AlertCenter.shared.sweep(); Pro.shared.checkIn(); Task { await cloud.refresh(); fallBackToHost(); await AlertCenter.shared.refresh() }
             case .background: links.suspend(); browser.stop(); WidgetFeed.shared.schedule()
             default: break
             }
@@ -91,7 +99,10 @@ private struct Root: View {
             // "Pair another computer" is on screen while that one's connected underneath: leave it be
             if let want = link.rememberedMac, let other = Links.shared.link(for: want), other !== link { return }
             if PathWatch.shared.onWiFi, let want = link.rememberedMac, browser.macs.contains(where: { $0.id == want }) { return }
-            let mine = cloud.macs.first { $0.name == link.rememberedMac } ?? (cloud.macs.count == 1 ? cloud.macs.first : nil)
+            // only the computer you chose; with none chosen yet, the one computer in your iCloud. Never a different one
+            // (a Mac that couldn't be found used to "fall back" to the only other computer there, like your PC)
+            let mine = link.rememberedMac.map { want in cloud.macs.first { $0.name == want } }
+                ?? (cloud.macs.count == 1 ? cloud.macs.first : nil)
             if let mine, Links.shared.link(for: mine.name) == nil || Links.shared.link(for: mine.name) === link {
                 link.connect(anywhere: mine, lan: browser.macs)
             }
@@ -174,8 +185,8 @@ struct MainView: View {
             if hsc != .regular && new == .heart { section = .home }
         }
         .overlay(alignment: .top) {
-            if link.reconnecting {
-                Label(link.step.isEmpty || link.step.hasPrefix("Connected") ? "Reconnecting to \(link.macName)…" : "Reconnecting · \(link.step)", systemImage: "arrow.triangle.2.circlepath")
+            if link.reconnecting || link.rejoining {
+                Label(link.step.isEmpty || link.step.hasPrefix("Connected") ? "Reconnecting to \(link.macName.isEmpty ? (link.rememberedMac ?? "your computer") : link.macName)…" : "Reconnecting · \(link.step)", systemImage: "arrow.triangle.2.circlepath")
                     .font(.footnote.weight(.semibold))
                     .padding(.horizontal, 14).padding(.vertical, 8)
                     .background(.ultraThinMaterial, in: Capsule())
@@ -183,7 +194,7 @@ struct MainView: View {
                     .transition(.move(edge: .top).combined(with: .opacity))
             }
         }
-        .animation(.snappy, value: link.reconnecting)
+        .animation(.snappy, value: link.reconnecting || link.rejoining)
         // a tapped "your AI needs you" alert for this computer: straight to its screen
         .onReceive(AlertCenter.shared.$openRemote) { name in openRemoteIfAsked(name) }
         .onChange(of: link.session) { _, _ in openRemoteIfAsked(AlertCenter.shared.openRemote) }
@@ -200,7 +211,7 @@ struct MainView: View {
         case .home: HomeScreen(go: { section = $0 })
         case .heart: HeartScreen()
         case .files: FilesScreen(path: nil)
-        case .remote: RemoteScreen(exit: { section = previous })
+        case .remote: ProGate("Remote screen") { RemoteScreen(exit: { section = previous }) }
         case .tools: ToolsScreen()
         case .settings: SettingsScreen()
         case .help: HowToScreen()

@@ -353,7 +353,7 @@ Tapping the alert opens this {COMPUTER}'s screen on my phone so I can do my part
         UserDefaults.standard.set(true, forKey: Self.askedKey)
         let a = NSAlert()
         a.messageText = "Let your AI reach your iPhone?"
-        a.informativeText = "Triage found \(Self.list(connectable.map(\.name))) on this Mac. When an agent gets stuck at a sign-in, a payment or an Allow button, it can buzz your iPhone, and tapping the alert opens this Mac's screen.\n\nTriage adds a short, marked note to each tool's own instructions. You can take it back out any time in Settings › iPhone."
+        a.informativeText = "Triage found \(Self.list(connectable.map(\.name))) on this Mac. When an agent gets stuck at a sign-in, a payment, or an Allow button, it can buzz your iPhone, and tapping the alert opens this Mac's screen.\n\nTriage adds a short, marked note to each tool's own instructions. You can take it back out any time in Settings › iPhone."
         a.addButton(withTitle: "Connect")
         a.addButton(withTitle: "Not now")
         NSApp.activate(ignoringOtherApps: true)

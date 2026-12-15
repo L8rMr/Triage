@@ -56,7 +56,7 @@ extension AppTheme {
                  font: nil, boldFont: nil, mono: nil, radius: 16, cardStyle: .flat,
                  swatch: (Color(hex6: 0x12354E), Color(hex6: 0x051230), Color(hex6: 0x0C1D3E), Color(hex6: 0x00B49B))),
         AppTheme(id: "apple", name: "Apple Pro", era: "First-party, today",
-                 about: "As if Apple made it: system colors, translucent sidebar, SF Pro and pill buttons. Follows Light and Dark mode.",
+                 about: "As if Apple made it: system colors, translucent sidebar, SF Pro, and pill buttons. Follows Light and Dark mode.",
                  chrome: .apple, scheme: nil,
                  bg: sys(.windowBackgroundColor), sidebar: sys(.underPageBackgroundColor), card: Color.primary.opacity(0.04), stroke: sys(.separatorColor),
                  accent: .accentColor, good: sys(.systemGreen), heart: sys(.systemPink), cpu: sys(.systemBlue), mem: sys(.systemPurple),
@@ -65,7 +65,7 @@ extension AppTheme {
                  font: nil, boldFont: nil, mono: nil, radius: 14, cardStyle: .glass,
                  swatch: (Color(hex6: 0xD9E4F5), .white, Color(hex6: 0xECECF0), Color(hex6: 0x0071E3))),
         AppTheme(id: "aqua", name: "Aqua", era: "Mac OS X · 2001–2007",
-                 about: "Pinstripes, gel buttons and glossy traffic lights. Pure Panther.",
+                 about: "Pinstripes, gel buttons, and glossy traffic lights. Pure Panther.",
                  chrome: .aqua, scheme: .light,
                  bg: Color(hex6: 0xECECEC), sidebar: Color(hex6: 0xD8DEE6), card: .white, stroke: Color(hex6: 0xA5A5A5),
                  accent: Color(hex6: 0x2F7FE0), good: Color(hex6: 0x2E9E3A), heart: Color(hex6: 0x1F6FD1), cpu: Color(hex6: 0x1F6FD1),
@@ -74,7 +74,7 @@ extension AppTheme {
                  font: "Lucida Grande", boldFont: "LucidaGrande-Bold", mono: "Monaco", radius: 8, cardStyle: .aqua, backdrop: .pinstripe,
                  swatch: (Color(hex6: 0x3F7CC8), Color(hex6: 0xECECEC), Color(hex6: 0xC9C9C9), Color(hex6: 0x3A8EE6))),
         AppTheme(id: "win95", name: "Windows 95", era: "1995 · beveled gray",
-                 about: "Gray 3D bevels, a navy title bar and buttons that look pressable.",
+                 about: "Gray 3D bevels, a navy title bar, and buttons that look pressable.",
                  chrome: .win95, scheme: .light,
                  bg: Color(hex6: 0xC0C0C0), sidebar: Color(hex6: 0xC0C0C0), card: Color(hex6: 0xC0C0C0), stroke: Color(hex6: 0x808080),
                  accent: Color(hex6: 0x000080), good: Color(hex6: 0x008000), heart: Color(hex6: 0x008000), cpu: Color(hex6: 0x000080),
@@ -83,7 +83,7 @@ extension AppTheme {
                  font: "Tahoma", boldFont: "Tahoma-Bold", mono: "Courier New", fontScale: 0.95, radius: 0, cardStyle: .bevel,
                  swatch: (Color(hex6: 0x008080), Color(hex6: 0xC0C0C0), Color(hex6: 0x000080), Color(hex6: 0xC0C0C0))),
         AppTheme(id: "xp", name: "Windows XP", era: "2001 · Luna",
-                 about: "The chunky blue title bar, beige dialogs and the green Start button.",
+                 about: "The chunky blue title bar, beige dialogs, and the green Start button.",
                  chrome: .xp, scheme: .light,
                  bg: Color(hex6: 0xECE9D8), sidebar: Color(hex6: 0x6F8CDB), card: .white, stroke: Color(hex6: 0xACA899),
                  accent: Color(hex6: 0x316AC5), good: Color(hex6: 0x3C9A3C), heart: Color(hex6: 0x2A9A3A), cpu: Color(hex6: 0x316AC5),
@@ -109,7 +109,7 @@ extension AppTheme {
                  font: "Geneva", boldFont: nil, mono: "Monaco", radius: 0, cardStyle: .oneBit,
                  swatch: (Color(hex6: 0x808080), .white, .white, .black)),
         AppTheme(id: "gnome", name: "Linux", era: "Ubuntu · GNOME",
-                 about: "GNOME header bars, the round close button, Ubuntu orange and the Ubuntu typeface.",
+                 about: "GNOME header bars, the round close button, Ubuntu orange, and the Ubuntu typeface.",
                  chrome: .gnome, scheme: .light,
                  bg: Color(hex6: 0xFAFAFA), sidebar: Color(hex6: 0xF0F0F0), card: .white, stroke: Color(hex6: 0xD5D5D5),
                  accent: Color(hex6: 0xE95420), good: Color(hex6: 0x26A269), heart: Color(hex6: 0xE95420), cpu: Color(hex6: 0x3584E4),
@@ -118,7 +118,7 @@ extension AppTheme {
                  font: "Ubuntu", boldFont: "Ubuntu-Bold", mono: "Menlo", radius: 12, cardStyle: .flat,
                  swatch: (Color(hex6: 0x77216F), Color(hex6: 0xFAFAFA), Color(hex6: 0xEBEBEB), Color(hex6: 0xE95420))),
         AppTheme(id: "braun", name: "Braun", era: "Surprise · Dieter Rams",
-                 about: "After Rams' radios and calculators: warm off-white, charcoal, one orange control and a strict grid. Less, but better.",
+                 about: "After Rams' radios and calculators: warm off-white, charcoal, one orange control, and a strict grid. Less, but better.",
                  chrome: .braun, scheme: .light,
                  bg: Color(hex6: 0xEDEAE3), sidebar: Color(hex6: 0xE3DFD5), card: Color(hex6: 0xF6F4EF), stroke: Color(hex6: 0xCFC9BC),
                  accent: Color(hex6: 0xF25C05), good: Color(hex6: 0x3B7D3A), heart: Color(hex6: 0x3B7D3A), cpu: Color(hex6: 0x2B2B2B),
@@ -150,7 +150,9 @@ final class ThemeStore: ObservableObject {
     @Published var mode: String { didSet { d.set(mode, forKey: "theme.mode") } }            // auto, light, dark
     @Published var density: String { didSet { d.set(density, forKey: "theme.density") } }   // compact, comfortable, touch
     @Published var textScale: Double { didSet { d.set(textScale, forKey: "theme.text") } }
-    @Published var reduceMotion: Bool { didSet { d.set(reduceMotion, forKey: "theme.motion") } }
+    /// Follows macOS's Reduce Motion until the person flips the switch in Triage; then their choice sticks.
+    @Published var reduceMotion: Bool { didSet { if !followingSystem { d.set(reduceMotion, forKey: "theme.motion") } } }
+    private var followingSystem = false
     @Published var chromeOn: Bool { didSet { d.set(chromeOn, forKey: "theme.chrome") } }
     @Published var glowOn: Bool { didSet { d.set(glowOn, forKey: "theme.glow") } }
 
@@ -160,13 +162,26 @@ final class ThemeStore: ObservableObject {
         mode = d.string(forKey: "theme.mode") ?? "auto"
         density = d.string(forKey: "theme.density") ?? "comfortable"
         textScale = d.object(forKey: "theme.text") as? Double ?? 1
-        reduceMotion = d.object(forKey: "theme.motion") as? Bool ?? false
+        reduceMotion = d.object(forKey: "theme.motion") as? Bool ?? NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
         chromeOn = d.object(forKey: "theme.chrome") as? Bool ?? true
         glowOn = d.object(forKey: "theme.glow") as? Bool ?? true
         Fonts.registerBundled()
+        NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.accessibilityDisplayOptionsDidChangeNotification,
+                                                          object: nil, queue: .main) { [weak self] _ in self?.followSystemMotion() }
     }
 
-    var current: AppTheme { AppTheme.all.first { $0.id == themeID } ?? AppTheme.all[0] }
+    /// The system setting changed: follow it, unless the person chose their own in Triage.
+    func followSystemMotion() {
+        guard d.object(forKey: "theme.motion") == nil else { return }
+        followingSystem = true
+        reduceMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        followingSystem = false
+    }
+
+    var current: AppTheme {
+        let t = AppTheme.all.first { $0.id == themeID } ?? AppTheme.all[0]
+        return Pro.allowsTheme(t.id) ? t : AppTheme.all.first { $0.id == "apple" } ?? t     // the Pro themes wait for a key
+    }
     /// Compact shrinks type and targets, Touch grows them (easy to hit on a touch screen or from the couch).
     var densityScale: CGFloat { density == "compact" ? 0.88 : density == "touch" ? 1.22 : 1 }
     var accent: Color { Color(hexString: accentHex) ?? current.accent }
@@ -175,7 +190,7 @@ final class ThemeStore: ObservableObject {
         return mode == "light" ? .light : mode == "dark" ? .dark : nil
     }
     /// Changing any of these rebuilds the view tree so every static Theme color is read again.
-    var revision: String { "\(themeID)|\(accentHex)|\(mode)|\(density)|\(textScale)|\(chromeOn)|\(glowOn)" }
+    var revision: String { "\(themeID)|\(accentHex)|\(mode)|\(density)|\(textScale)|\(chromeOn)|\(glowOn)|\(Pro.isUnlocked)" }
     var usesCustomChrome: Bool { chromeOn && ![.vitalos, .apple].contains(current.chrome) }
 }
 

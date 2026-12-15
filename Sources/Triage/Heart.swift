@@ -134,20 +134,12 @@ struct HeartView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 PageTitle(title: "Heart",
-                          subtitle: "One heartbeat for your whole Mac: processor, memory, heat, disk and battery, read every 1.5 seconds. Your Mac's hardware is at the bottom.")
+                          subtitle: "One heartbeat for your whole Mac: processor, memory, heat, disk, and battery, read every 1.5 seconds. Your Mac's hardware is at the bottom.")
                 if let h = monitor.heart {
                     bedside(h)
                     raising(h)
                     diagnosis(h)
                     SuggestionsCard(reading: h)
-                    Text("Click a channel to see what's behind it.").font(.ui(size: 11)).foregroundStyle(.tertiary)
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 260), spacing: 14)], spacing: 14) {
-                        ForEach(h.factors) { f in
-                            channel(f)
-                                .contentShape(Rectangle())
-                                .onTapGesture { detail = VitalID(id: f.id) }
-                        }
-                    }
                 } else {
                     ProgressView("Finding a pulse…").frame(maxWidth: .infinity).padding(40)
                 }

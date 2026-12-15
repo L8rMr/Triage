@@ -163,7 +163,7 @@ struct AppRow: View {
                     .foregroundStyle(.secondary)
                     .opacity(hover && !app.isSystem ? 1 : 0)
                     .disabled(app.isSystem)
-                    .help("Quit \(app.name)")
+                    .iconHelp("Quit \(app.name)")
                     .frame(width: 18)
             }
             .padding(.horizontal, 14).padding(.vertical, 10)
@@ -230,15 +230,26 @@ struct HardwareView: View {
 
     /// Inside the Heart page: no scroll view or page title of its own, just a section.
     var embedded = false
+    @ObservedObject private var probe = NetProbe.shared
+    @State private var showNetwork = false
+
+    /// " · mostly Chrome" when one app is behind a busy channel.
+    private func cause(_ id: String) -> String {
+        guard let f = monitor.heart?.factors.first(where: { $0.id == id }), let c = f.cause, f.stress > 0.3 else { return "" }
+        return " · mostly \(c)"
+    }
     private var macLine: String { "\(chip) · \(modelID) · macOS \(ProcessInfo.processInfo.operatingSystemVersion.majorVersion).\(ProcessInfo.processInfo.operatingSystemVersion.minorVersion)" }
 
     var body: some View {
-        if embedded {
-            content.vitalDetail($detail, monitor: monitor, model: model)
-        } else {
-            ScrollView { content.padding(28).padding(.top, 8) }
-                .vitalDetail($detail, monitor: monitor, model: model)
+        Group {
+            if embedded {
+                content.vitalDetail($detail, monitor: monitor, model: model)
+            } else {
+                ScrollView { content.padding(28).padding(.top, 8) }
+                    .vitalDetail($detail, monitor: monitor, model: model)
+            }
         }
+        .sheet(isPresented: $showNetwork) { NetworkDetailSheet().environmentObject(monitor) }
     }
 
     private var content: some View {
@@ -247,6 +258,7 @@ struct HardwareView: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("YOUR MAC").font(.ui(size: 11, weight: .semibold)).kerning(0.8).foregroundStyle(.secondary)
                         Text(macLine).font(.ui(size: 12)).foregroundStyle(.secondary)
+                        Text("Click a card to see what's behind it.").font(.ui(size: 11)).foregroundStyle(.tertiary).padding(.top, 4)
                     }
                     .padding(.top, 10)
                 } else {
@@ -255,7 +267,7 @@ struct HardwareView: View {
 
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 300), spacing: 16)], spacing: 16) {
                     StatCard(title: "Processor", value: Fmt.pct(monitor.snap.cpu),
-                             detail: "\(ProcessInfo.processInfo.activeProcessorCount) cores active",
+                             detail: "\(ProcessInfo.processInfo.activeProcessorCount) cores active" + cause("cpu"),
                              history: monitor.cpuHistory, color: Theme.cpu)
                         .contentShape(Rectangle()).onTapGesture { detail = VitalID(id: "cpu") }
 
@@ -274,8 +286,15 @@ struct HardwareView: View {
                                 Sparkline(values: monitor.netOutHistory, color: Theme.accent).frame(height: 40)
                             }
                         }
+                        HStack {
+                            Text(probe.summary).font(.ui(size: 11)).foregroundStyle(.secondary)
+                            Spacer()
+                            Image(systemName: "chevron.right").font(.ui(size: 10)).foregroundStyle(.tertiary)
+                        }
                     }
                     .padding(14).glass()
+                    .contentShape(Rectangle()).onTapGesture { showNetwork = true }
+                    .onAppear { probe.start() }
 
                     batteryCard
                         .contentShape(Rectangle()).onTapGesture { detail = VitalID(id: "battery") }
@@ -321,6 +340,9 @@ struct HardwareView: View {
         return VStack(alignment: .leading, spacing: 8) {
             Text("MEMORY").font(.ui(size: 10, weight: .semibold)).kerning(0.8).foregroundStyle(.secondary)
             Text("\(Fmt.bytes(s.memUsed)) of \(Fmt.bytes(s.memTotal))").font(.ui(size: 20, weight: .semibold, design: .rounded))
+            if !cause("mem").isEmpty {
+                Text("Mostly \(cause("mem").replacingOccurrences(of: " · mostly ", with: ""))").font(.ui(size: 11)).foregroundStyle(.secondary)
+            }
             GeometryReader { g in
                 HStack(spacing: 2) {
                     Rectangle().fill(Theme.mem).frame(width: g.size.width * Double(s.memApp) / total)
@@ -452,7 +474,7 @@ struct MenuPanel: View {
                     Image(systemName: "slider.horizontal.3").frame(width: 26, height: 22)
                         .foregroundStyle(customizing ? Theme.accent : .secondary)
                 }
-                .buttonStyle(.borderless).help("Choose what shows in the menu bar")
+                .buttonStyle(.borderless).iconHelp("Choose what shows in the menu bar")
             }
             // Fixed height: the menu bar window re-anchors when its size changes, so every tab gets the same box.
             ScrollView(.vertical, showsIndicators: false) {
@@ -460,8 +482,8 @@ struct MenuPanel: View {
                     if customizing { customize }
                     else {
                         switch tab {
-                        case "net", "wifi": connectivity
-                        case "sound": sound
+                        case "net", "wifi": connectivity.onAppear { Permissions.shared.askWhenNeeded(.bluetooth) }
+                        case "sound": sound.onAppear { Permissions.shared.askWhenNeeded(.audio) }
                         default: vitals
                         }
                     }
@@ -525,7 +547,7 @@ struct MenuPanel: View {
                             .frame(width: 22, height: 22)
                             .background(Color.primary.opacity(0.08), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
                     }
-                    .buttonStyle(.plain).help("Quit \(app.name)")
+                    .buttonStyle(.plain).iconHelp("Quit \(app.name)")
                 }
                 .frame(minHeight: 28)
             }
@@ -561,7 +583,7 @@ struct MenuPanel: View {
                 QuickFix.remindRestartTonight()
             }
             fix(clearing ? "Clearing…" : cacheBytes.map { "Clear \(Fmt.bytes($0))" } ?? "Clear caches", "of disk (caches)",
-                help: "Developer and app caches that rebuild on their own. They go to the Trash, so you can undo.",
+                help: "Clear caches (moves them to the Trash; empty it to get the space). Developer and app caches that rebuild on their own.",
                 enabled: (cacheBytes ?? 0) > 0 && !clearing) { clearCaches() }
         }
     }
@@ -576,7 +598,7 @@ struct MenuPanel: View {
             .background(enabled ? Theme.accent.opacity(0.9) : Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
             .foregroundStyle(enabled ? Color.white : Color.secondary)
         }
-        .buttonStyle(.plain).disabled(!enabled).help(help)
+        .buttonStyle(.plain).disabled(!enabled).iconHelp(help)
     }
 
     private func measureCaches() {
@@ -597,7 +619,8 @@ struct MenuPanel: View {
                 clearing = false
                 let freed = cacheBytes ?? 0
                 cacheBytes = 0
-                UndoCenter.shared.show("Moved \(Fmt.bytes(freed)) of caches to the Trash") { FileOps.moveBack(moved); measureCaches() }
+                TrashKeeper.remember(moved, bytes: freed)
+                UndoCenter.shared.show("Moved \(Fmt.bytes(freed)) of caches to the Trash. Empty it to get the space.") { FileOps.moveBack(moved); measureCaches() }
             }
         }
     }
@@ -720,7 +743,7 @@ struct MenuPanel: View {
                         .background((micMuted ? Theme.warn : Theme.accent).opacity(0.9), in: RoundedRectangle(cornerRadius: 7, style: .continuous))
                         .foregroundStyle(Color.white)
                 }
-                .buttonStyle(.plain).help(micMuted ? "Unmute the microphone" : "Mute the microphone for every app")
+                .buttonStyle(.plain).iconHelp(micMuted ? "Unmute the microphone" : "Mute the microphone for every app")
                 VStack(alignment: .leading, spacing: 1) {
                     Text(Mic.name).font(.ui(size: 12, weight: .semibold)).lineLimit(1)
                     Text(micMuted ? "Muted for every app" : "On · click to mute it everywhere").font(.ui(size: 10)).foregroundStyle(.secondary)
@@ -762,11 +785,12 @@ struct MenuPanel: View {
     private var footer: some View {
         HStack {
             Button { GlobalSearch.shared.show() } label: { Image(systemName: "magnifyingglass") }
-                .help("Smart Search (⌥Space)")
+                .iconHelp("Smart Search (⌥Space)")
             SettingsLink { Image(systemName: "gearshape") }
-                .help("Settings")
+                .iconHelp("Settings")
             Button("Open Triage") { openMain() }
             Spacer()
+            TrialChip()
             Button("Quit") { NSApp.terminate(nil) }
         }
         .controlSize(.small)

@@ -224,7 +224,7 @@ struct ColumnHeader: View {
                     .foregroundStyle(count > 0 ? Theme.accent : Color.secondary.opacity(hover || open ? 1 : 0.55))
                 }
                 .buttonStyle(.plain)
-                .help("Filter \(title.lowercased())")
+                .iconHelp("Filter \(title.lowercased())")
                 .popover(isPresented: $open, arrowEdge: .bottom) {
                     FilterPopover(title: title, options: options,
                                   selection: selection ?? .constant([]), text: text)

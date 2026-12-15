@@ -23,21 +23,21 @@ public static class Tools
     {
         new("clean", "Free Up Space", "externaldrive.badge.minus", "Ten cleanup suggestions, safe ones in one click, all undoable.", "Make room"),
         new("tidy", "Tidy Downloads", "tray.and.arrow.down", "Sort loose downloads into folders by kind, with column filters.", "Make room"),
-        new("clipboard", "Clipboard", "doc.on.clipboard", "Clipboard history, pinned clips, and anything you copy on your iPhone.", "Everyday"),
-        new("pdf", "PDF Editor", "doc.richtext", "Edit text in place, add text and images, sign, redact, highlight and reorder pages.", "Everyday"),
-        new("converter", "Converter", "arrow.triangle.2.circlepath", "Images, audio and video, converted in bulk.", "Everyday"),
-        new("rename", "Batch Rename", "character.cursor.ibeam", "Rename hundreds of files with patterns, numbering and find & replace.", "Everyday"),
+        new("clipboard", "Clipboard", "doc.on.clipboard", $"Clipboard history, pinned clips, and anything you copy on your {Phone.Word}.", "Everyday"),
+        new("pdf", "PDF Editor", "doc.richtext", "Edit text in place, add text and images, sign, redact, highlight, and reorder pages.", "Everyday"),
+        new("converter", "Converter", "arrow.triangle.2.circlepath", "Images, audio, and video, converted in bulk.", "Everyday"),
+        new("rename", "Batch Rename", "character.cursor.ibeam", "Rename hundreds of files with patterns, numbering, and find & replace.", "Everyday"),
         new("autopilot", "Folder Autopilot", "wand.and.stars", "Rules that tidy folders on their own, like Hazel.", "Everyday"),
         new("diskmap", "Disk Map", "square.grid.3x3.square", "See what's eating your disk as a map you can click into.", "Make room"),
-        new("diskhealth", "Drive Health", "stethoscope", "Health status, SSD wear, hours in use, temperature, errors and a disk check.", "Fix a slow PC"),
+        new("diskhealth", "Drive Health", "stethoscope", "Health status, SSD wear, hours in use, temperature, errors, and a disk check.", "Fix a slow PC"),
         new("duplicates", "Duplicate Finder", "doc.on.doc", "Find files that are truly identical and keep just one.", "Make room"),
         new("forgotten", "Forgotten Files", "clock.badge.questionmark", "Big files you haven't opened in a long time.", "Make room"),
         new("uninstaller", "App Uninstaller", "trash.square", "Remove apps along with the files they leave behind.", "Make room"),
         new("startup", "Startup Items", "power", "Everything that launches at sign-in or runs hidden in the background.", "Fix a slow PC"),
         new("network", "Network by App", "network", "Which apps are uploading and downloading right now.", "Fix a slow PC"),
-        new("ports", "Dev Servers & Ports", "server.rack", "Local servers, open ports and Docker containers, with one-click stop.", "Fix a slow PC"),
-        new("history", "Health History", "chart.xyaxis.line", "Your PC's heart rate over days, spikes, report card and alerts.", "Fix a slow PC"),
-        new("wifi", "Wi-Fi", "wifi", "Your current network, signal and speed. Switch networks in a tap.", "Everyday"),
+        new("ports", "Dev Servers & Ports", "server.rack", "Local servers, open ports, and Docker containers, with one-click stop.", "Fix a slow PC"),
+        new("history", "Health History", "chart.xyaxis.line", "Your PC's heart rate over days, spikes, report card, and alerts.", "Fix a slow PC"),
+        new("wifi", "Wi-Fi", "wifi", "Your current network, signal, and speed. Switch networks in a tap.", "Everyday"),
         new("sound", "Sound Mixer", "slider.vertical.3", "A volume slider for every app playing sound, plus output device.", "Everyday"),
     };
 
@@ -167,6 +167,8 @@ public sealed class Shell : Window
     PageBase PageFor(string r)
     {
         var k = PageKey(r);
+        if (k.StartsWith("pro:")) return new LockedPage(this, k[4..]);
+        if (k.StartsWith("tool:") && Pro.Locks(k[5..]) is { } locked) return new LockedPage(this, locked);
         if (!pages.TryGetValue(k, out var p))
         {
             p = k switch
@@ -307,7 +309,7 @@ public sealed class Shell : Window
     static readonly (string id, string label, string symbol, string route)[] RailItems =
     {
         ("home", "Home", "house.fill", "home"), ("heart", "Heart", "heart.fill", "heart"), ("files", "Files", "folder.fill", "files"),
-        ("space", "Space", "internaldrive.fill", "clean"), ("apps", "Apps", "square.grid.2x2.fill", "apps"), ("tools", "Tools", "wrench.and.screwdriver", "utilities"),
+        ("space", "Free Up Space", "internaldrive.fill", "clean"), ("apps", "Apps", "square.grid.2x2.fill", "apps"), ("tools", "Tools", "wrench.and.screwdriver", "utilities"),
     };
 
     bool IsOn(string r)
@@ -319,16 +321,21 @@ public sealed class Shell : Window
         return cur == r;
     }
 
+    /// The left bar grows with Text size (never shrinks below 100%), so its labels stay as big as the rest of the app
+    /// instead of being squeezed to fit a fixed width.
+    static double RailScale => Math.Max(1, Look.Scale);
+
     UIElement RailButton(string label, string symbol, bool on, Action click, string? tip = null, UIElement? badge = null)
     {
-        var g = new Grid { Width = 64 * Look.Density, Height = 56 * Look.Density };
+        var k = Look.Density * RailScale;
+        var g = new Grid { Width = 64 * k, Height = 56 * k };
         g.Children.Add(new Border
         {
             Background = on ? Look.Selection : Brushes.Transparent, CornerRadius = new CornerRadius(Math.Min(14, Look.Radius + 4)),
         });
         var fg = on ? Look.SelectionText : Look.Secondary;
-        var name = new Viewbox { StretchDirection = StretchDirection.DownOnly, MaxWidth = 60 * Look.Density, Child = Ui.T(label, 10, FontWeights.Medium, fg).Also(t => t.TextTrimming = TextTrimming.None) };
-        g.Children.Add(Ui.V(4, Ui.Icon(symbol, 18, fg), name.Also(t => t.HorizontalAlignment = HorizontalAlignment.Center))
+        var name = new Viewbox { StretchDirection = StretchDirection.DownOnly, MaxWidth = 60 * k, Child = Ui.T(label, 10, FontWeights.Medium, fg).Also(t => t.TextTrimming = TextTrimming.None) };
+        g.Children.Add(Ui.V(4, Ui.Icon(symbol, 18 * RailScale, fg), name.Also(t => t.HorizontalAlignment = HorizontalAlignment.Center))
             .Also(s => { s.VerticalAlignment = VerticalAlignment.Center; s.HorizontalAlignment = HorizontalAlignment.Center; }));
         if (badge != null) g.Children.Add(badge);
         var b = new Border { Child = g, Background = Brushes.Transparent, ToolTip = tip ?? label, Cursor = Cursors.Hand };
@@ -355,22 +362,22 @@ public sealed class Shell : Window
             stack.Children.Add(item);
         }
         var favs = Tools.Favorites.Where(f => f != "clean").Select(Tools.Find).Where(t => t != null).ToList();
-        if (favs.Count > 0) stack.Children.Add(new Rectangle { Width = 36, Height = 1, Fill = Look.Stroke, Margin = new Thickness(0, 6, 0, 10) });
+        if (favs.Count > 0) stack.Children.Add(new Rectangle { Width = 36 * RailScale, Height = 1, Fill = Look.Stroke, Margin = new Thickness(0, 6, 0, 10) });
         foreach (var t in favs)
         {
             var r = Tools.Route(t!);
             var item = (FrameworkElement)RailButton(t!.Title, t.Symbol, route == r, () => Go(r), $"{t.Title} · right-click to remove");
             var menu = new ContextMenu();
             menu.Items.Add(Menu($"Open {t.Title}", () => Go(r)));
-            menu.Items.Add(Menu("Remove from Sidebar", () => { Tools.Pin(t.Id, false); Rebuild(); }));
+            menu.Items.Add(Menu("Remove from Favorites", () => { Tools.Pin(t.Id, false); Rebuild(); }));
             item.ContextMenu = menu;
             item.Margin = new Thickness(0, 0, 0, 4);
             stack.Children.Add(item);
         }
         var scroll = new ScrollViewer { Content = stack, VerticalScrollBarVisibility = ScrollBarVisibility.Hidden };
-        var dock = new DockPanel { Width = 84 * Look.Density, Margin = new Thickness(0, 12, 0, 12) };
+        var dock = new DockPanel { Width = 84 * Look.Density * RailScale, Margin = new Thickness(0, 12, 0, 12) };
         var gear = RailButton("", "gearshape", route.StartsWith("settings"), () => Go("settings"), "Settings (Ctrl+,)");
-        ((FrameworkElement)gear).Height = 44;
+        ((FrameworkElement)gear).Height = 44 * RailScale;
         DockPanel.SetDock(gear, Dock.Bottom);
         dock.Children.Add(gear);
         dock.Children.Add(scroll);
@@ -417,7 +424,32 @@ public sealed class Shell : Window
 public abstract class PageBase : Border
 {
     protected readonly Shell Shell;
-    protected PageBase(Shell shell) { Shell = shell; Look.Changed += () => Render(); Loaded += (_, _) => { if (Child == null) Render(); }; }
+    // A look change (theme, mode, accent, text size) rebuilds every page: keep each where it was scrolled to, so picking
+    // themes in Settings doesn't jump back to the top after every click.
+    protected PageBase(Shell shell) { Shell = shell; Look.Changed += RenderKeepingScroll; Loaded += (_, _) => { if (Child == null) Render(); }; }
+
+    void RenderKeepingScroll()
+    {
+        var before = Scrollers(this).Select(v => v.VerticalOffset).ToList();
+        Render();
+        if (before.All(o => o <= 0)) return;
+        // after layout, or the new scroll area has no height yet to scroll into
+        Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded, () =>
+        {
+            var now = Scrollers(this).ToList();
+            for (var i = 0; i < Math.Min(now.Count, before.Count); i++) now[i].ScrollToVerticalOffset(before[i]);
+        });
+    }
+
+    static IEnumerable<ScrollViewer> Scrollers(DependencyObject root)
+    {
+        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
+        {
+            var c = VisualTreeHelper.GetChild(root, i);
+            if (c is ScrollViewer sv) { yield return sv; continue; }
+            foreach (var x in Scrollers(c)) yield return x;
+        }
+    }
 
     /// Called whenever the page is shown (with the full route, e.g. "settings:iphone").
     public virtual void Reopen(string route) { }
@@ -480,7 +512,11 @@ public static class TitleBar
         drag.MouseLeftButtonDown += (_, e) =>
         {
             if (e.ClickCount == 2) { w.WindowState = w.WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized; return; }
-            try { w.DragMove(); } catch { }
+            // Hand the drag to Windows as if it started on a real title bar: dragging a full-screen window pulls it back to
+            // its normal size under the pointer, and Snap (edges, corners, shake) works. DragMove does neither when maximized.
+            var hwnd = new System.Windows.Interop.WindowInteropHelper(w).Handle;
+            if (hwnd != IntPtr.Zero) { ReleaseCapture(); SendMessage(hwnd, 0x00A1, (IntPtr)2, IntPtr.Zero); }     // WM_NCLBUTTONDOWN, HTCAPTION
+            else try { w.DragMove(); } catch { }
         };
         grid.Children.Add(drag);
         if (chrome is not (Chrome.Triage or Chrome.Apple or Chrome.Win11))

@@ -8,5 +8,15 @@
     <array><string>CloudKit</string></array>
     <key>com.apple.developer.icloud-container-environment</key>
     <string>Production</string>
+    <!-- Hardened runtime: the protected resources Triage really uses. -->
+    <!-- Finder empties the Trash; System Events lists and removes login items (via osascript). -->
+    <key>com.apple.security.automation.apple-events</key>
+    <true/>
+    <!-- Wi-Fi network names (macOS only shows them to apps with Location). -->
+    <key>com.apple.security.personal-information.location</key>
+    <true/>
+    <!-- The Sound mixer's process taps record app audio to set per-app volume. -->
+    <key>com.apple.security.device.audio-input</key>
+    <true/>
 </dict>
 </plist>

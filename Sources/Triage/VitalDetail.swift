@@ -25,7 +25,7 @@ enum Coach {
             if browsers.contains(top.name) {
                 out.append(Suggestion(id: "cpu-browser", symbol: "rectangle.stack.badge.minus",
                                       title: "Close heavy tabs in \(top.name)",
-                                      detail: "\(top.name) is using \(Fmt.pct(top.cpu)) CPU across \(top.processes.count) processes. Video, maps and web apps are the usual culprits.",
+                                      detail: "\(top.name) is using \(Fmt.pct(top.cpu)) CPU across \(top.processes.count) processes. Video, maps, and web apps are the usual culprits.",
                                       action: .route(.apps), actionLabel: "See its processes"))
             } else {
                 out.append(Suggestion(id: "cpu-top", symbol: "flame",
@@ -55,7 +55,7 @@ enum Coach {
         if (f["disk"] ?? 0) > 0.2 {
             out.append(Suggestion(id: "disk", symbol: "externaldrive.badge.minus",
                                   title: "Clear some disk space",
-                                  detail: "Only \(Fmt.bytes(s.diskFree)) free. macOS needs room for swap, caches and updates; aim for 15% free.",
+                                  detail: "Only \(Fmt.bytes(s.diskFree)) free. macOS needs room for swap, caches, and updates; aim for 15% free.",
                                   action: .route(.clean), actionLabel: "Free Up Space"))
             out.append(Suggestion(id: "tidy", symbol: "tray.and.arrow.down",
                                   title: "Sweep old downloads",

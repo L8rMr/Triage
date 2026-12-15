@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.IO.Pipes;
 using System.Linq;
@@ -20,26 +21,86 @@ public static class Program
 
     [DllImport("kernel32.dll")] static extern bool AttachConsole(int pid);
 
+    /// The installer's step: close the Store copy, bring its data over, and uninstall it if asked. 0 when it all worked.
+    static int ImportStore(bool uninstall)
+    {
+        if (Flavor.IsStore || StoreMove.Folder == null) return 0;          // nothing to move
+        if (!StoreMove.QuitStore()) return 2;
+        var (_, err) = StoreMove.Copy();
+        if (err != null) return 3;
+        if (uninstall && StoreMove.Uninstall() != null) return 4;
+        return 0;
+    }
+
+    /// First launch of this copy on a PC that has the Store copy: offer to move over, once.
+    static void OfferStoreMove()
+    {
+        Store.Set("storemove.asked", true);
+        var running = StoreMove.StoreRunning;
+        var ask = MessageBox.Show(
+            "Triage from the Microsoft Store is on this PC. Bring everything over to this version?\n\n" +
+            "Your Pro key, settings, theme, and paired phones come with it, and your phones see the same computer, so nothing needs pairing again." +
+            (running ? " The Store version closes first." : "") +
+            "\n\nOnly one Triage can run at a time. You can do this later in Settings › Advanced.",
+            "Move from the Microsoft Store version?", MessageBoxButton.YesNo, MessageBoxImage.Question);
+        if (ask != MessageBoxResult.Yes) return;
+        if (!StoreMove.QuitStore()) { MessageBox.Show("The Microsoft Store version didn't close. Close it from the tray, then try again in Settings › Advanced.", "Triage"); return; }
+        var (n, err) = StoreMove.Copy();
+        if (err != null) { MessageBox.Show(err, "Triage"); return; }
+        var rm = MessageBox.Show($"Moved {n} files. Uninstall the Microsoft Store version now? (Recommended: two copies would take turns opening.)",
+            "Triage", MessageBoxButton.YesNo, MessageBoxImage.Question);
+        if (rm == MessageBoxResult.Yes && StoreMove.Uninstall() is string why)
+            MessageBox.Show("Windows didn't uninstall it: " + why + "\n\nUninstall it in Settings › Apps instead.", "Triage");
+    }
+
     [STAThread]
     public static int Main(string[] args)
     {
+        // the optional helper for Windows prompts: the service (installed only when its box is ticked), and the copy of
+        // Triage it starts as the system in your session. Neither shows anything but the one-time setup screen.
+        if (args.Length > 0 && args[0] == "--service") return Triage.Remote.SecureDesk.RunService();
+        if (args.Length > 1 && args[0] == "--desktop-helper" && int.TryParse(args[1], out var svcPid))
+        {
+            Triage.Remote.SecureDesk.ShowSetup = SetupDesk.Show;
+            Hooks.EncodeJpeg = (px, w, h, stride, q) => TriageApplication.Encode(new System.Windows.Media.Imaging.JpegBitmapEncoder { QualityLevel = Math.Clamp(q, 10, 100) }, px, w, h, stride);
+            return Triage.Remote.SecureDesk.RunHelper(svcPid);
+        }
         // `triage notify "…"`: an AI agent asking for you. Runs, hands the message to the running Triage, and exits.
         if (args.Length > 0 && args[0].Equals("notify", StringComparison.OrdinalIgnoreCase))
         {
             AttachConsole(-1);           // print into the terminal it was typed in (a GUI app has none of its own)
             return AiAlerts.Cli(args[1..],
-                () => System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath!, "--background") { UseShellExecute = true }),
+                () => System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Flavor.Exe, "--background") { UseShellExecute = true }),
                 Console.Out, Console.Error, () => Console.IsInputRedirected ? Console.In.ReadToEnd() : null);
         }
-        // one Triage per user: a second launch just brings the first one forward
+        // Moving from the Microsoft Store copy. The installer runs `--import-store [--uninstall-store]` as you before it
+        // opens Triage; Settings › Advanced restarts with `--wait-pid` so the old process lets go of the one-Triage lock.
+        if (args.Length > 0 && args[0] == "--import-store") return ImportStore(args.Contains("--uninstall-store"));
+        if (Array.IndexOf(args, "--wait-pid") is int wi && wi >= 0 && wi + 1 < args.Length && int.TryParse(args[wi + 1], out var waitPid))
+            try { System.Diagnostics.Process.GetProcessById(waitPid).WaitForExit(15_000); } catch { }
+        if (StoreMove.Offer && !Store.Bool("storemove.asked")) OfferStoreMove();
+        // triage://license?key=… (the receipt email's Unlock Triage button, by way of the website)
+        var link = LicenseLink.KeyFromArgs(args);
+        // the Store copy: Windows says whether it was started at sign-in or by a triage: link
+        var (atSignIn, activatedLink) = Flavor.IsStore ? StorePackage.Activation() : (false, (string?)null);
+        if (link == null && activatedLink != null) link = LicenseLink.KeyFrom(activatedLink);
+        // one Triage per user: a second launch just brings the first one forward (and hands it the link, if any)
         using var mutex = new Mutex(true, @"Local\Triage.App.Single", out var first);
         if (!first)
         {
-            try { using var c = new NamedPipeClientStream(".", PipeName, PipeDirection.Out); c.Connect(800); c.WriteByte(1); } catch { }
+            try
+            {
+                using var c = new NamedPipeClientStream(".", PipeName, PipeDirection.Out);
+                c.Connect(2000);
+                if (link == null) c.WriteByte(1);
+                else { c.WriteByte(2); var b = System.Text.Encoding.UTF8.GetBytes(link); c.Write(b, 0, b.Length); }
+                c.Flush();
+            }
+            catch { }
             return 0;
         }
         var shots = Array.IndexOf(args, "--shots") is int si && si >= 0 && si + 1 < args.Length ? args[si + 1] : null;
-        var app = new TriageApplication(args.Contains("--background")) { ShotsDir = shots };
+        var app = new TriageApplication((args.Contains("--background") || atSignIn) && link == null) { ShotsDir = shots, PendingLink = link };
         Task.Run(() =>
         {
             while (true)
@@ -48,8 +109,11 @@ public static class Program
                 {
                     using var s = new NamedPipeServerStream(PipeName, PipeDirection.In);
                     s.WaitForConnection();
-                    s.ReadByte();
-                    app.Dispatcher.BeginInvoke(() => app.ShowMain());
+                    // 1: come forward · 2 + UTF-8 key: come forward and unlock with it
+                    var kind = s.ReadByte();
+                    string? key = null;
+                    if (kind == 2) { using var r = new StreamReader(s, System.Text.Encoding.UTF8); key = r.ReadToEnd(); }
+                    app.Dispatcher.BeginInvoke(() => { if (key != null) app.OpenLink(key); else app.ShowMain(); });
                 }
                 catch { Thread.Sleep(500); }
             }
@@ -76,31 +140,99 @@ public sealed class TriageApplication : Application
             try { File.AppendAllText(Store.PathOf("crash.log"), $"{DateTime.Now:s} {e.Exception}\n\n"); } catch { }
             e.Handled = true;
         };
+        // a crash on a background thread skips the handler above and closes Triage with no trace: write it down first
+        AppDomain.CurrentDomain.UnhandledException += (_, e) =>
+        {
+            try { File.AppendAllText(Store.PathOf("crash.log"), $"{DateTime.Now:s} [background, closing] {e.ExceptionObject}\n\n"); } catch { }
+        };
+        System.Threading.Tasks.TaskScheduler.UnobservedTaskException += (_, e) =>
+        {
+            try { File.AppendAllText(Store.PathOf("crash.log"), $"{DateTime.Now:s} [task] {e.Exception}\n\n"); } catch { }
+            e.SetObserved();
+        };
         Startup += (_, _) => Boot();
     }
 
     void Boot()
     {
+        if (ShotsDir != null) License.Showcase = true;    // pictures show everything
         InstallHooks();
         Monitor.Shared.Start();
         AppTime.Shared.Start();
         ClipboardStore.Shared.Start();
         RuleStore.Shared.Start();
         RemoteServer.Shared.Start();
+        if (ShotsDir == null) LicenseCheckIn.Start();       // tells triage.fyi the key is in use (its hash only), about once a day
         AiAlerts.Shared.Start();      // `triage notify …` from AI agents → the iPhone
-        if (ShotsDir == null) NetworkRepair.Start();   // keeps Windows' firewall from locking the iPhone out, no clicks
+        if (ShotsDir == null && !Flavor.IsStore) NetworkRepair.Start();   // (the Store package declares its firewall rules) keeps Windows' firewall from locking the iPhone out, no clicks
+        if (ShotsDir == null) RecycleKeeper.Start();   // empties Triage's own clears from the Recycle Bin when they're due
         AutoInstallCommand();
-        _ = Task.Run(() => { Triage.Remote.AiConnect.Exe = Environment.ProcessPath ?? Triage.Remote.AiConnect.Exe; Triage.Remote.AiConnect.Upgrade(); });
+        _ = Task.Run(() => { Triage.Remote.AiConnect.Exe = Flavor.Exe; Triage.Remote.AiConnect.Upgrade(); });
         var ask = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(8) };
         ask.Tick += (_, _) => { ask.Interval = TimeSpan.FromMinutes(2); AskToConnectAi(); };
         ask.Start();
-        if (ShotsDir == null) Updater.Shared.Start();      // never self-update while CI is taking screenshots
+        if (ShotsDir == null && !Flavor.IsStore) Updater.Shared.Start();      // never self-update while CI is taking screenshots; the Store updates its own copy
         Hotkeys.Install();
         RemoteServer.Shared.PairingChanged += p => Dispatcher.BeginInvoke(() => ShowPairing(p));
         Theme.Changed += _ => Dispatcher.BeginInvoke(Look.Reload);
+        License.Shared.Changed += () => Dispatcher.BeginInvoke(Look.Reload);   // a key typed here or sent from the phone
         tray = new Tray(this);
+        if (ShotsDir == null) StartRenewReminders();
+        if (ShotsDir == null && !Flavor.IsStore) LicenseLink.Register(Environment.ProcessPath ?? "");   // triage: links open this copy (the Store package declares them)
         if (!background || !Store.Bool("app.startHidden", true)) ShowMain();
         if (ShotsDir != null) Shots.Run(this, ShotsDir);
+        if (PendingLink is { } k) { PendingLink = null; Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, () => OpenLink(k)); }
+    }
+
+    /// 30, 7 and 1 days before a key's updates run out: one notification each (RenewReminder), checked hourly.
+    void StartRenewReminders()
+    {
+        void Check()
+        {
+            try
+            {
+                if (License.Shared.TakeDueReminder() == null || License.Shared.UpdatesDaysLeft is not int d) return;
+                Tray.Balloon(RenewReminder.Title(d), RenewReminder.Detail(Flavor.IsStore));
+            }
+            catch { }
+        }
+        var t = new DispatcherTimer { Interval = TimeSpan.FromHours(1) };
+        t.Tick += (_, _) => Check();
+        t.Start();
+        Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, Check);
+    }
+
+    /// Launched (or handed) a triage://license link: set when Triage starts with one.
+    public string? PendingLink { get; set; }
+
+    /// The receipt email's "Unlock Triage", by way of triage://license?key=…: the same offline check as a pasted key,
+    /// then a plain answer either way. Never silent: a bad link says why and offers Settings › License.
+    public void OpenLink(string key)
+    {
+        ShowMain();
+        var l = License.Shared;
+        var same = l.State == License.Kind.Licensed && l.Info != null && LicenseKey.Decode(key) == l.Info;
+        var error = LicenseLink.ShapeProblem(key) ?? (same ? null : l.Enter(key));
+        var owner = (Window?)Main ?? MainWindow;
+        MessageBoxResult Ask(string text, string title, MessageBoxButton b, MessageBoxImage img) =>
+            owner != null ? MessageBox.Show(owner, text, title, b, img) : MessageBox.Show(text, title, b, img);
+        if (error != null)
+        {
+            if (Ask(error + "\n\nOpen Settings › License now?", "Triage Pro didn't unlock", MessageBoxButton.YesNo, MessageBoxImage.Warning) == MessageBoxResult.Yes)
+                Go("settings:license");
+            return;
+        }
+        if (l.Info is not { } i) return;
+        if (l.State == License.Kind.UpdatesEnded)
+        {
+            if (Ask(License.EndedLine(i) + (i.Beta ? "\n\nOpen the offer now?" : "\n\nRenew updates now?"), i.Beta ? LicenseInfo.BetaEndedTitle : $"Key saved: {i.PlanName}", MessageBoxButton.YesNo, MessageBoxImage.Warning) == MessageBoxResult.Yes)
+                try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(License.EndedUrl(i)) { UseShellExecute = true }); } catch { }
+            return;
+        }
+        var lines = new List<string> { i.PlanName, i.Seats };
+        if (i.Founder is int n) lines.Add($"Founder #{n} of 1,000. Thank you for being early.");
+        lines.Add(i.UpdatesLine);
+        Ask(string.Join("\n", lines), same ? "Triage Pro is already unlocked here" : "Pro unlocked", MessageBoxButton.OK, MessageBoxImage.Information);
     }
 
     /// The `triage` command is there from the first launch, no button to find. Once only: if the person removes it,
@@ -110,7 +242,7 @@ public sealed class TriageApplication : Application
         try
         {
             var cmd = SettingsPage.CmdFile;
-            var exe = Environment.ProcessPath ?? "";
+            var exe = Flavor.Exe;
             if (File.Exists(cmd)) { if (exe.Length > 0 && !File.ReadAllText(cmd).Contains(exe, StringComparison.OrdinalIgnoreCase)) SettingsPage.InstallCommand(); return; }
             if (Store.Bool("ai.autoInstalled")) return;
             Store.Set("ai.autoInstalled", true);
@@ -124,14 +256,14 @@ public sealed class TriageApplication : Application
     {
         try
         {
-            Triage.Remote.AiConnect.Exe = Environment.ProcessPath ?? Triage.Remote.AiConnect.Exe;
+            Triage.Remote.AiConnect.Exe = Flavor.Exe;
             if (!Triage.Remote.AiConnect.ShouldAsk()) return;
             Store.Set(Triage.Remote.AiConnect.AskedKey, true);
             var names = Triage.Remote.AiConnect.List(Triage.Remote.AiConnect.Connectable().Select(t => t.Name).ToList());
             var r = MessageBox.Show(
-                $"Triage found {names} on this PC. When an agent gets stuck at a sign-in, a payment or an Allow button, it can buzz your iPhone, and tapping the alert opens this PC's screen.\n\n" +
-                "Triage adds a short, marked note to each tool's own instructions. You can take it back out any time in Settings › iPhone.",
-                "Let your AI reach your iPhone?", MessageBoxButton.YesNo, MessageBoxImage.Question);
+                $"Triage found {names} on this PC. When an agent gets stuck at a sign-in, a payment, or an Allow button, it can buzz your {Phone.Word}, and tapping the alert opens this PC's screen.\n\n" +
+                $"Triage adds a short, marked note to each tool's own instructions. You can take it back out any time in Settings › {Phone.Section}.",
+                $"Let your AI reach your {Phone.Word}?", MessageBoxButton.YesNo, MessageBoxImage.Question);
             if (r == MessageBoxResult.Yes) Triage.Remote.AiConnect.ConnectAll();
         }
         catch { }
@@ -192,7 +324,7 @@ public sealed class TriageApplication : Application
         DocConvert.Install();
     }
 
-    static byte[]? Encode(BitmapEncoder enc, byte[] px, int w, int h, int stride)
+    internal static byte[]? Encode(BitmapEncoder enc, byte[] px, int w, int h, int stride)
     {
         try
         {
@@ -276,7 +408,9 @@ public static class Thumbs
     {
         if (string.IsNullOrEmpty(path)) return null;
         var ext = Path.GetExtension(path).ToLowerInvariant();
-        var key = ext is ".exe" or ".lnk" or ".ico" or "" ? path.ToLowerInvariant() + size : ext + size;
+        // per file for things that carry their own icon: a Steam game's .url points at that game's icon, so caching .url
+        // by extension gave every game shortcut the first one's picture
+        var key = ext is ".exe" or ".lnk" or ".url" or ".ico" or "" ? path.ToLowerInvariant() + size : ext + size;
         if (icons.TryGetValue(key, out var hit)) return hit;
         var img = Get(path, size, iconOnly: true);
         if (img != null) icons[key] = img;
@@ -312,7 +446,7 @@ public sealed class Tray : IDisposable
         m.Items.Add("Search  (Alt+Space)", null, (_, _) => app.Dispatcher.BeginInvoke(QuickSearch.Toggle));
         m.Items.Add("Grab text from the screen  (Ctrl+Shift+2)", null, (_, _) => app.Dispatcher.BeginInvoke(TextGrab.Start));
         m.Items.Add("Clipboard history  (Alt+Shift+V)", null, (_, _) => app.Dispatcher.BeginInvoke(ClipPopup.Toggle));
-        m.Items.Add("iPhone access", null, (_, _) => app.Dispatcher.BeginInvoke(() => app.Go("settings:iphone")));
+        m.Items.Add($"{Phone.Cap} access", null, (_, _) => app.Dispatcher.BeginInvoke(() => app.Go("settings:iphone")));
         m.Items.Add(new System.Windows.Forms.ToolStripSeparator());
         m.Items.Add("Quit Triage", null, (_, _) => app.Dispatcher.BeginInvoke(app.Quit));
         icon.ContextMenuStrip = m;
@@ -340,28 +474,97 @@ public sealed class Tray : IDisposable
     public void Dispose() { timer.Stop(); icon.Visible = false; icon.Dispose(); }
 }
 
-/// The code an iPhone shows to pair, big and readable, on top of everything.
+/// A phone wants to pair: Allow first, then the QR (and the code, as a fallback) big and readable, on top of everything.
 public sealed class PairingWindow : Window
 {
     public PairingWindow(PairingRequest p)
     {
-        Title = "Pair iPhone";
+        Title = $"Pair {Phone.Word}";
         Width = 380; SizeToContent = SizeToContent.Height;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
         Topmost = true; ResizeMode = ResizeMode.NoResize;
         Background = Look.Bg;
-        var code = string.Join("  ", p.Code.Chunk(3).Select(c => new string(c)));
-        Content = new System.Windows.Controls.Border
+        var head = Ui.T($"“{p.Device}” wants to connect", 17, FontWeights.Bold).Also(t => t.HorizontalAlignment = HorizontalAlignment.Center);
+        UIElement body;
+        if (!p.Allowed)
         {
-            Padding = new Thickness(26),
-            Child = Ui.V(12,
+            body = Ui.V(12,
                 Ui.Icon("iphone", 34, Look.Accent),
-                Ui.T($"“{p.Device}” wants to connect", 17, FontWeights.Bold).Also(t => t.HorizontalAlignment = HorizontalAlignment.Center),
-                Ui.T("Type this code on your iPhone:", 13, color: Look.Secondary).Also(t => t.HorizontalAlignment = HorizontalAlignment.Center),
-                Ui.T(code, 40, FontWeights.Bold, Look.Accent, mono: true).Also(t => t.HorizontalAlignment = HorizontalAlignment.Center),
-                Ui.T("Only pair phones you own. You can remove it any time in Settings › iPhone.", 11, color: Look.Tertiary, wrap: true).Also(t => t.TextAlignment = TextAlignment.Center),
-                Ui.Btn("Cancel", () => { RemoteServer.Shared.CancelPairing(); Close(); }).Also(b => b.HorizontalAlignment = HorizontalAlignment.Center)),
-        };
+                head,
+                Ui.T("Only allow a phone you're holding right now. The code shows after you click Allow.", 13, color: Look.Secondary, wrap: true).Also(t => t.TextAlignment = TextAlignment.Center),
+                Ui.H(10,
+                    Ui.Btn("Not now", () => { RemoteServer.Shared.CancelPairing(); Close(); }),
+                    Ui.Btn("Allow", () => RemoteServer.Shared.AllowPairing(), primary: true)).Also(h => h.HorizontalAlignment = HorizontalAlignment.Center));
+        }
+        else
+        {
+            var code = string.Join("  ", p.Code.Chunk(3).Select(c => new string(c)));
+            var kids = new System.Collections.Generic.List<UIElement> { head };
+            if (Qr(p.Qr) is BitmapSource qr)
+            {
+                var img = new System.Windows.Controls.Image { Source = qr, Width = 176, Height = 176 };
+                RenderOptions.SetBitmapScalingMode(img, BitmapScalingMode.NearestNeighbor);
+                kids.Add(new System.Windows.Controls.Border
+                {
+                    Background = Brushes.White, Padding = new Thickness(10), CornerRadius = new CornerRadius(12),
+                    HorizontalAlignment = HorizontalAlignment.Center, Child = img,
+                });
+            }
+            kids.Add(Ui.T($"Scan this with Triage on your {Phone.Word}, or type the code:", 13, color: Look.Secondary, wrap: true).Also(t => t.TextAlignment = TextAlignment.Center));
+            kids.Add(Ui.T(code, 36, FontWeights.Bold, Look.Accent, mono: true).Also(t => t.HorizontalAlignment = HorizontalAlignment.Center));
+            kids.Add(Ui.T($"Only pair phones you own. You can remove it any time in Settings › {Phone.Section}.", 11, color: Look.Tertiary, wrap: true).Also(t => t.TextAlignment = TextAlignment.Center));
+            kids.Add(Ui.Btn("Cancel", () => { RemoteServer.Shared.CancelPairing(); Close(); }).Also(b => b.HorizontalAlignment = HorizontalAlignment.Center));
+            body = Ui.V(12, kids.ToArray());
+        }
+        Content = new System.Windows.Controls.Border { Padding = new Thickness(26), Child = body };
+    }
+
+    /// Black-on-white QR, one pixel per module (shown without smoothing).
+    internal static BitmapSource? Qr(string text)
+    {
+        try
+        {
+            using var gen = new QRCoder.QRCodeGenerator();
+            using var data = gen.CreateQrCode(text, QRCoder.QRCodeGenerator.ECCLevel.M);
+            var png = new QRCoder.PngByteQRCode(data).GetGraphic(8);
+            var bmp = new BitmapImage();
+            bmp.BeginInit();
+            bmp.CacheOption = BitmapCacheOption.OnLoad;
+            bmp.StreamSource = new MemoryStream(png);
+            bmp.EndInit();
+            bmp.Freeze();
+            return bmp;
+        }
+        catch { return null; }
+    }
+}
+
+/// Pair from anywhere: a one-time code (and QR) a phone without iCloud types or scans away from home. 10 minutes.
+public sealed class InviteWindow : Window
+{
+    public InviteWindow(string code, string qrText)
+    {
+        Title = "Pair a phone from anywhere";
+        Width = 380; SizeToContent = SizeToContent.Height;
+        WindowStartupLocation = WindowStartupLocation.CenterScreen;
+        Topmost = true; ResizeMode = ResizeMode.NoResize;
+        Background = Look.Bg;
+        var kids = new System.Collections.Generic.List<UIElement> { Ui.T("Pair a phone from anywhere", 17, FontWeights.Bold).Also(t => t.HorizontalAlignment = HorizontalAlignment.Center) };
+        if (PairingWindow.Qr(qrText) is BitmapSource qr)
+        {
+            var img = new System.Windows.Controls.Image { Source = qr, Width = 176, Height = 176 };
+            RenderOptions.SetBitmapScalingMode(img, BitmapScalingMode.NearestNeighbor);
+            kids.Add(new System.Windows.Controls.Border
+            {
+                Background = Brushes.White, Padding = new Thickness(10), CornerRadius = new CornerRadius(12),
+                HorizontalAlignment = HorizontalAlignment.Center, Child = img,
+            });
+        }
+        kids.Add(Ui.T(code, 24, FontWeights.Bold, Look.Accent, mono: true).Also(t => t.HorizontalAlignment = HorizontalAlignment.Center));
+        kids.Add(Ui.T("In Triage on the phone: Away from your computer? Pair with its code. Scan this or type the code. It works once, for the next 10 minutes, and only travels sealed: the relay can't read it.",
+            12, color: Look.Secondary, wrap: true).Also(t => t.TextAlignment = TextAlignment.Center));
+        kids.Add(Ui.Btn("Done", Close).Also(b => b.HorizontalAlignment = HorizontalAlignment.Center));
+        Content = new System.Windows.Controls.Border { Padding = new Thickness(26), Child = Ui.V(12, kids.ToArray()) };
     }
 }
 
@@ -378,7 +581,7 @@ public static class Shots
         w.Width = 1360; w.Height = 860;
         var plan = new System.Collections.Generic.List<(string name, Action act)>();
         void Page(string r) => plan.Add((r.Replace(":", "-"), () => w.Go(r)));
-        foreach (var r in new[] { "home", "heart", "apps", "files", "clean", "utilities", "search", "settings:appearance", "settings:iphone" }) Page(r);
+        foreach (var r in new[] { "home", "heart", "apps", "files", "clean", "utilities", "search", "settings:appearance", "settings:iphone", "settings:license" }) Page(r);
         plan.Add(("files-columns", () => { Store.Set("files.view", "columns"); w.Go(@"place:C:\Windows\System32\drivers"); }));
         foreach (var t in Tools.All.Where(t => t.Id != "clean")) Page("tool:" + t.Id);
         // every theme the app has, Home and Heart (Apple Pro in both its dark and light looks), drawn at 2x for the website

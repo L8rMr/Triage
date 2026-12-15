@@ -36,6 +36,10 @@ enum SearchCommands {
             .init(id: "settings", title: "Settings", subtitle: "Themes, menu bar, readings", symbol: "gearshape.fill", keywords: ["settings", "preferences", "options", "customize"]) {
                 NSApp.activate(ignoringOtherApps: true); NSApp.sendAction(Selector(("showSettingsWindow:")), to: nil, from: nil)
             },
+            .init(id: "iphone", title: "iPhone & AI alerts", subtitle: "Settings › iPhone: remote access, Claude Code alerts, Ready for away?", symbol: "iphone.radiowaves.left.and.right",
+                  keywords: ["iphone", "phone", "alerts", "alert", "claude", "codex", "ai", "notify", "ping", "remote", "away"]) {
+                OpenSettings.section("iPhone")
+            },
             .init(id: "restart", title: "Remind me to restart tonight", subtitle: "Clears swap at 10 pm", symbol: "arrow.clockwise.circle.fill", keywords: ["restart", "reboot", "swap", "remind"]) { QuickFix.remindRestartTonight() },
             .init(id: "idle", title: "Quit idle apps", subtitle: "Apps with no windows open give their memory back", symbol: "moon.zzz.fill", keywords: ["quit", "idle", "free", "memory", "ram"]) {
                 let idle = QuickFix.idleApps(SystemMonitor.shared.apps)

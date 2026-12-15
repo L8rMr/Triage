@@ -146,11 +146,12 @@ final class AIAlerts: ObservableObject {
         let from = (o["from"] as? String).map { Self.clip($0, 40) }.flatMap { $0.isEmpty ? nil : $0 }
         let title = Self.clip((o["title"] as? String).flatMap { $0.isEmpty ? nil : $0 } ?? "\(from ?? "Your AI") needs you", 80)
         guard !msg.isEmpty else { answer(["ok": false, "error": "Nothing to send: add a message"]); return }
+        guard Pro.isUnlocked else { answer(["ok": false, "error": "AI alerts are part of Triage Pro. Open Triage › Settings › License."]); return }
         // A tool's own hook fires every time the agent stops for you. Only buzz the phone if you've stepped away.
         if o["auto"] as? Bool == true {
             let idle = Self.idleSeconds(), away = AIPrefs.awayMinutes * 60
             if away > 0, idle < Double(away) {
-                AIPrefs.noteLast(from, "not sent, you were at this Mac")
+                AIPrefs.noteLast(from, "skipped — you were at the Mac")
                 answer(["ok": true, "via": "skipped", "note": "Not sent: you're at this Mac (used it \(Int(idle)) s ago)."])
                 return
             }
@@ -283,16 +284,30 @@ final class AIAlerts: ObservableObject {
         }
     }
 
-    /// On main.
+    /// On main. Phones without iCloud (Android) get a push through the Triage relay and the alert kept for their next
+    /// connection; iPhones get the iCloud record as before. Sent if either way took it.
     private func viaCloud(_ a: AIAlert, done: @escaping ([String: Any]) -> Void) {
-        guard CloudPresence.shared.canAlert else {
-            let why = CloudPresence.entitled ? "No iPhone is connected and iCloud isn't available on this Mac"
-                : "No iPhone is connected, and this build of Triage isn't signed for iCloud"
-            self.noted("Not sent: \(why)")
-            done(["ok": false, "error": why])
-            return
-        }
+        let cloud = CloudPresence.shared.canAlert
         Task {
+            let r = await Relay.shared.deliver(a.body)      // nothing to do without phones on the relay
+            if r.pushed > 0 || r.kept > 0 {
+                await MainActor.run {
+                    self.noted(r.pushed > 0 ? "Sent to your phone through Triage push: \(a.message)" : "Kept for your phone until it connects: \(a.message)")
+                    RemoteServer.shared.record("AI alert", a.message + (r.pushed > 0 ? " (push)" : " (kept for your phone)"))
+                }
+            }
+            guard cloud else {
+                if r.pushed > 0 || r.kept > 0 {
+                    done(["ok": true, "via": r.pushed > 0 ? "push" : "kept",
+                          "note": r.pushed > 0 ? "Sent to your phone" : "Your phone gets it as soon as it connects"])
+                    return
+                }
+                let why = CloudPresence.entitled ? "No iPhone is connected and iCloud isn't available on this Mac"
+                    : "No iPhone is connected, and this build of Triage isn't signed for iCloud"
+                await MainActor.run { self.noted("Not sent: \(why)") }
+                done(["ok": false, "error": why])
+                return
+            }
             do {
                 try await CloudPresence.shared.postAlert(id: a.id, title: a.title, message: a.message)
                 self.remember(a.id)
@@ -304,7 +319,8 @@ final class AIAlerts: ObservableObject {
             } catch {
                 let why = "iCloud didn't take it: \(error.localizedDescription)"
                 await MainActor.run { self.noted("Not sent: \(why)") }
-                done(["ok": false, "error": why])
+                if r.pushed > 0 || r.kept > 0 { done(["ok": true, "via": "push", "note": "Sent to your phone (iCloud didn't take it)"]) }
+                else { done(["ok": false, "error": why]) }
             }
         }
     }
@@ -350,10 +366,12 @@ final class AIAlerts: ObservableObject {
 
     private func sweep() {
         let d = UserDefaults.standard.dictionary(forKey: Self.sentKey) as? [String: Double] ?? [:]
-        let old = d.filter { Date().timeIntervalSince1970 - $0.value > 15 * 60 }.map(\.key)
+        let old = d.filter { Date().timeIntervalSince1970 - $0.value > 30 * 60 }.map(\.key)
         guard !old.isEmpty, CloudPresence.shared.canAlert else { return }
         Task {
-            // left for the phone to clear: it hears about every change in the alerts zone, so deleting here would buzz it
+            // The phone clears an alert when it lands; this catches the ones it never saw, so the words don't sit in
+            // iCloud. One batch, after the phone's own 30-minute window, and the phone stays quiet for a clean-up.
+            await CloudPresence.shared.deleteAlerts(old)
             var now = UserDefaults.standard.dictionary(forKey: Self.sentKey) as? [String: Double] ?? [:]
             old.forEach { now[$0] = nil }
             UserDefaults.standard.set(now, forKey: Self.sentKey)

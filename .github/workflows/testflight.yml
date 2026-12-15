@@ -2,7 +2,7 @@ name: iPhone app → TestFlight
 
 on:
   push:
-    branches: [main]
+    branches: [main, integrate/all]   # integrate/all = the beta testers' build until it merges to main
     paths: ["iOS/**", ".github/workflows/testflight.yml"]
   workflow_dispatch:
 

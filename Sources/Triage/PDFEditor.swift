@@ -46,11 +46,11 @@ enum PDFTool: String, CaseIterable, Identifiable {
     var hint: String {
         switch self {
         case .select: return "Select text or click a mark. Drag images and added text to move them; Delete removes."
-        case .editText: return "Every paragraph is outlined. Click one to edit it in place — the font, size and color are matched, even on scans."
+        case .editText: return "Every paragraph is outlined. Click one to edit it in place — the font, size, and color are matched, even on scans."
         case .editArea: return "Drag a box around exactly what you want to change. It's erased into the paper, you type the new text, and it blends in when you click away."
         case .addText: return "Click anywhere to type. Uses the style from Copy Style, or the last one you used."
         case .addImage: return "Click where the image should go, then pick a file. Drag the corner to resize."
-        case .eyedropper: return "Click any text to copy its exact font, size and color for new text."
+        case .eyedropper: return "Click any text to copy its exact font, size, and color for new text."
         case .crop: return "Drag the area to keep on this page."
         case .highlight: return "Drag across text to highlight it."
         case .note: return "Click to pin a sticky note."
@@ -916,7 +916,7 @@ final class PDFEditorModel: ObservableObject {
                 self.busy = nil
                 self.dirty = self.dirty || replaced > 0
                 self.status = replaced == 0 ? "Every page already has real text." :
-                    "Recognized text on \(replaced) page\(replaced == 1 ? "" : "s"). You can now search, select, copy and edit it."
+                    "Recognized text on \(replaced) page\(replaced == 1 ? "" : "s"). You can now search, select, copy, and edit it."
             }
         }
     }
@@ -1674,7 +1674,7 @@ struct PDFEditorView: View {
                         Image(systemName: "doc.richtext").font(.ui(size: 40)).foregroundStyle(Theme.accent)
                         Text("Drop a PDF or a scanned image here").font(.ui(size: 15, weight: .semibold))
                         Button("Open…") { m.openPanel() }.buttonStyle(.borderedProminent)
-                        Text("Edit any paragraph in place, even on scans: the font, size, color and paper are matched so the change is invisible · restyle text live · add text, images, watermarks, headers and page numbers · highlight, notes, drawing · sign · real redaction · crop, rotate, reorder, insert and extract pages · OCR · password-protect · compress · export to Word, text or images")
+                        Text("Edit any paragraph in place, even on scans: the font, size, color, and paper are matched so the change is invisible · restyle text live · add text, images, watermarks, headers, and page numbers · highlight, notes, drawing · sign · real redaction · crop, rotate, reorder, insert, and extract pages · OCR · password-protect · compress · export to Word, text, or images")
                             .font(.ui(size: 12)).foregroundStyle(.secondary).multilineTextAlignment(.center).frame(maxWidth: 560)
                     }
                     .frame(maxWidth: .infinity, minHeight: 320)
@@ -1710,10 +1710,10 @@ struct PDFEditorView: View {
     private var ribbon: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 10) {
-                Button { m.commitEditing(); m.openPanel() } label: { Image(systemName: "folder") }.help("Open")
-                Button { m.save() } label: { Image(systemName: "square.and.arrow.down") }.help("Save (⌘S)")
+                Button { m.commitEditing(); m.openPanel() } label: { Image(systemName: "folder") }.iconHelp("Open")
+                Button { m.save() } label: { Image(systemName: "square.and.arrow.down") }.iconHelp("Save (⌘S)")
                     .keyboardShortcut("s", modifiers: .command).disabled(m.doc == nil)
-                Button { m.undoLast() } label: { Image(systemName: "arrow.uturn.backward") }.help("Undo (⌘Z)")
+                Button { m.undoLast() } label: { Image(systemName: "arrow.uturn.backward") }.iconHelp("Undo (⌘Z)")
                     .keyboardShortcut(m.editing ? nil : KeyboardShortcut("z", modifiers: .command))   // while typing, ⌘Z belongs to the text
                     .disabled(m.doc == nil)
                 Divider().frame(height: 16)
@@ -1732,8 +1732,8 @@ struct PDFEditorView: View {
                     TextField("Find in PDF", text: $m.findText).textFieldStyle(.plain).frame(width: 130).onSubmit { m.find() }
                     if !m.matches.isEmpty {
                         Text("\(m.matchIndex + 1)/\(m.matches.count)").font(.ui(size: 10)).foregroundStyle(.secondary)
-                        Button { m.nextMatch(-1) } label: { Image(systemName: "chevron.up") }.buttonStyle(.borderless)
-                        Button { m.nextMatch(1) } label: { Image(systemName: "chevron.down") }.buttonStyle(.borderless)
+                        Button { m.nextMatch(-1) } label: { Image(systemName: "chevron.up") }.iconHelp("Previous match").buttonStyle(.borderless)
+                        Button { m.nextMatch(1) } label: { Image(systemName: "chevron.down") }.iconHelp("Next match").buttonStyle(.borderless)
                     }
                 }
                 .padding(.horizontal, 8).padding(.vertical, 5)
@@ -1845,11 +1845,11 @@ struct PDFEditorView: View {
                 section("Pages") {
                     Text(m.pageLabel).font(.ui(size: 11)).foregroundStyle(.secondary)
                     HStack {
-                        Button { m.rotate(-90) } label: { Image(systemName: "rotate.left") }.help("Rotate left")
-                        Button { m.rotate(90) } label: { Image(systemName: "rotate.right") }.help("Rotate right")
-                        Button { m.movePage(-1) } label: { Image(systemName: "arrow.up") }.help("Move page up")
-                        Button { m.movePage(1) } label: { Image(systemName: "arrow.down") }.help("Move page down")
-                        Button { m.deletePage() } label: { Image(systemName: "trash") }.help("Delete page")
+                        Button { m.rotate(-90) } label: { Image(systemName: "rotate.left") }.iconHelp("Rotate left")
+                        Button { m.rotate(90) } label: { Image(systemName: "rotate.right") }.iconHelp("Rotate right")
+                        Button { m.movePage(-1) } label: { Image(systemName: "arrow.up") }.iconHelp("Move page up")
+                        Button { m.movePage(1) } label: { Image(systemName: "arrow.down") }.iconHelp("Move page down")
+                        Button { m.deletePage() } label: { Image(systemName: "trash") }.iconHelp("Delete page")
                     }
                 }
                 section("Scans") {
@@ -1957,7 +1957,7 @@ struct FormatPanel: View {
                         Spacer()
                         ColorPicker("", selection: Binding(get: { Color(nsColor: f.color) }, set: { c in m.applyFormat { $0.color = NSColor(c) } })).labelsHidden()
                         Button { NSColorSampler().show { c in if let c { m.applyFormat { $0.color = c } } } } label: { Image(systemName: "eyedropper") }
-                            .help("Pick a color from anywhere on screen, like the ink in the scan")
+                            .iconHelp("Pick a color from anywhere on screen, like the ink in the scan")
                     }
                     HStack(spacing: 4) {
                         toggle("bold", f.isBold) { m.applyFormat { $0 = $0.withTrait(.boldFontMask, on: !$0.isBold) } }

@@ -19,8 +19,9 @@ public sealed class SettingsPage : PageBase
     static readonly (string id, string title, string symbol, uint tint)[] Tabs =
     {
         ("appearance", "Appearance", "paintpalette", 0x5E5CE6), ("general", "General", "gearshape", 0x8E8E93), ("tray", "Tray", "menubar.dock.rectangle", 0x0A84FF),
-        ("heart", "Heart & Readings", "heart.fill", 0xFF375F), ("iphone", "iPhone", "iphone", 0x30D158), ("files", "Files", "folder.fill", 0x64D2FF),
+        ("heart", "Heart & Readings", "heart.fill", 0xFF375F), ("iphone", $"{Phone.Section}", "iphone", 0x30D158), ("files", "Files", "folder.fill", 0x64D2FF),
         ("shortcuts", "Shortcuts", "keyboard", 0xAC8E68), ("advanced", "Advanced", "wrench.and.screwdriver", 0x48484A),
+        ("license", "License", "checkmark.seal.fill", 0xFF9F0A),
     };
 
     public SettingsPage(Shell s) : base(s)
@@ -39,13 +40,14 @@ public sealed class SettingsPage : PageBase
     protected override UIElement Build()
     {
         var g = new Grid();
-        g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(220) });
+        var ks = Math.Max(1, Look.Scale);      // the section list grows with Text size like the rest of the app
+        g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(220 * ks) });
         g.ColumnDefinitions.Add(new ColumnDefinition());
         var side = new StackPanel { Margin = new Thickness(12, 20, 12, 12) };
         foreach (var (id, title, symbol, tint) in Tabs)
         {
             var on = tab == id;
-            var row = Ui.H(10, new Border { Width = 24, Height = 24, CornerRadius = new CornerRadius(6), Background = Look.B(tint), Child = Ui.Icon(symbol, 12, Brushes.White) },
+            var row = Ui.H(10, new Border { Width = 24 * ks, Height = 24 * ks, CornerRadius = new CornerRadius(6), Background = Look.B(tint), Child = Ui.Icon(symbol, 12 * ks, Brushes.White) },
                 Ui.T(title, 13, on ? FontWeights.SemiBold : FontWeights.Normal));
             var b = new Border { Child = row, Padding = new Thickness(8, 6, 8, 6), CornerRadius = new CornerRadius(8), Background = on ? Look.Faint : Brushes.Transparent, Cursor = System.Windows.Input.Cursors.Hand };
             var t = id;
@@ -56,7 +58,7 @@ public sealed class SettingsPage : PageBase
         var body = tab switch
         {
             "general" => General(), "tray" => TrayTab(), "heart" => HeartTab(), "iphone" => IPhone(), "files" => FilesTab(),
-            "shortcuts" => Shortcuts(), "advanced" => Advanced(), _ => Appearance(),
+            "shortcuts" => Shortcuts(), "advanced" => Advanced(), "license" => LicenseTab(), _ => Appearance(),
         };
         var sc = Ui.Scroll(body);
         Grid.SetColumn(sc, 1);
@@ -71,6 +73,7 @@ public sealed class SettingsPage : PageBase
     static UIElement Group(string title, params UIElement[] rows)
     {
         var v = new StackPanel();
+        rows = rows.Where(r => r != null).ToArray();      // a row can be left out by passing null
         for (var i = 0; i < rows.Length; i++)
         {
             if (i > 0) v.Children.Add(new Border { Height = 1, Background = Look.Stroke, Opacity = 0.6, Margin = new Thickness(0, 10, 0, 10) });
@@ -89,7 +92,7 @@ public sealed class SettingsPage : PageBase
     UIElement Appearance()
     {
         var v = new StackPanel();
-        v.Children.Add(Header("Appearance", "Each theme changes colors, type, cards, buttons and the window frame. Your files and settings stay the same."));
+        v.Children.Add(Header("Appearance", "Each theme changes colors, type, cards, buttons, and the window frame. Your files and settings stay the same."));
         v.Children.Add(Ui.Grid(220, 14, AppTheme.All.Select(t =>
         {
             var on = Theme.ID == t.Id;
@@ -104,7 +107,8 @@ public sealed class SettingsPage : PageBase
             var card = Ui.Card(Ui.V(8, swatch, Ui.Row(Ui.T(t.Name, 13, FontWeights.SemiBold), on ? Ui.Icon("checkmark.circle", 14, Look.Accent) : null), Ui.T(t.Era, 11, color: Look.Secondary), Ui.T(t.About, 11, color: Look.Tertiary, wrap: true).Also(x => x.MaxHeight = 44)), 10);
             card.BorderBrush = on ? Look.Accent : Look.Stroke;
             card.BorderThickness = new Thickness(on ? 2 : 1);
-            card.Hand(() => { Theme.ID = t.Id; });
+            if (!License.AllowsTheme(t.Id)) card.Opacity = 0.55;
+            card.Hand(() => { if (License.AllowsTheme(t.Id) || Pro.Allow("Every theme")) Theme.ID = t.Id; });
             return (UIElement)card;
         })));
         var accents = new uint[] { 0, 0x00B49B, 0x0A84FF, 0xBF5AF2, 0xFF375F, 0xFF9F0A, 0xFFD60A, 0x64D2FF, 0x8E8E93 };
@@ -115,7 +119,7 @@ public sealed class SettingsPage : PageBase
             var e = new System.Windows.Shapes.Ellipse
             {
                 Width = 20, Height = 20, Cursor = System.Windows.Input.Cursors.Hand, ToolTip = a == 0 ? "The theme's own" : null,
-                Fill = a == 0 ? Look.B(Theme.Current.Accent) : Look.B(a), Stroke = on ? Look.Text : Brushes.Transparent, StrokeThickness = 2,
+                Fill = a == 0 ? Look.B(Look.Theme.Accent) : Look.B(a), Stroke = on ? Look.Text : Brushes.Transparent, StrokeThickness = 2,
             };
             e.MouseLeftButtonUp += (_, _) => { Store.Set("theme.accent", a == 0 ? null : a.ToString("X6")); Look.Reload(); };
             return (UIElement)e;
@@ -124,14 +128,20 @@ public sealed class SettingsPage : PageBase
         scale.PreviewMouseUp += (_, _) => { Store.Set("theme.textScale", scale.Value); Look.Reload(); };
         v.Children.Add(Ui.V(0).Also(x => x.Margin = new Thickness(0, 18, 0, 0)));
         v.Children.Add(Group("Look",
-            Row("Mode", Theme.Current.Dark == null ? "Follows Windows, or pick one" : "This theme has its own look",
-                Ui.Segments(new List<(string, string)> { ("auto", "Auto"), ("light", "Light"), ("dark", "Dark") }, Store.Str("theme.mode") ?? "auto", m => { Store.Set("theme.mode", m); Look.Reload(); })),
+            Row("Mode", Theme.Current.Id switch
+                {
+                    "vitalos" => "Triage is dark on Auto and Dark; Light gives it a light version",
+                    "apple" or "win11" => "Auto follows Windows, or pick one",
+                    _ => "This theme has one look of its own. Pick Triage, Apple Pro, or Windows 11 for Light and Dark.",
+                },
+                Ui.Segments(new List<(string, string)> { ("auto", "Auto"), ("light", "Light"), ("dark", "Dark") }, Store.Str("theme.mode") ?? "auto", m => { Store.Set("theme.mode", m); Look.Reload(); })
+                    .Also(x => { x.IsEnabled = AppTheme.HasModes(Theme.Current.Id); x.Opacity = x.IsEnabled ? 1 : 0.45; })),
             Row("Accent color", "The first one uses the theme's own color", sw),
             Row("Layout density", null, Ui.Segments(new List<(string, string)> { ("compact", "Compact"), ("normal", "Normal"), ("roomy", "Roomy") }, Store.Str("theme.density") ?? "normal", d => { Store.Set("theme.density", d); Look.Reload(); })),
             Row("Text size", $"{Math.Round(Store.Dbl("theme.textScale", 1) * 100)}%", scale)));
         v.Children.Add(Group("Effects",
             Row("Phosphor glow", "Soft glow on the CRT theme", Switch(Store.Bool("theme.glow", true), x => { Store.Set("theme.glow", x); Look.Reload(); })),
-            Row("Reduce motion", "Stops the moving heart line", Switch(Store.Bool("theme.reduceMotion"), x => { Store.Set("theme.reduceMotion", x); Look.Reload(); }))));
+            Row("Reduce motion", "Follows your system setting. Stops the moving heart line.", Switch(Look.ReduceMotion, x => { Store.Set("theme.reduceMotion", x); Look.Reload(); }))));
         return v;
     }
 
@@ -141,9 +151,14 @@ public sealed class SettingsPage : PageBase
 
     static bool OpensAtSignIn
     {
-        get { using var k = Registry.CurrentUser.OpenSubKey(RunKey); return k?.GetValue("Triage") != null; }
+        get
+        {
+            if (Flavor.IsStore) return StorePackage.OpensAtSignIn;   // the package's startup task, not the Run key
+            using var k = Registry.CurrentUser.OpenSubKey(RunKey); return k?.GetValue("Triage") != null;
+        }
         set
         {
+            if (Flavor.IsStore) { StorePackage.SetOpensAtSignIn(value); return; }
             using var k = Registry.CurrentUser.CreateSubKey(RunKey, true);
             if (value) k.SetValue("Triage", $"\"{Environment.ProcessPath}\" --background"); else k.DeleteValue("Triage", false);
         }
@@ -170,15 +185,20 @@ public sealed class SettingsPage : PageBase
         if (u.Now == Updater.State.Available && u.Message.Length > 0) status = u.Message;
         UIElement action = u.Now switch
         {
-            Updater.State.Available => Ui.Btn("Update now", () => _ = u.Install(), primary: true, small: true),
+            Updater.State.Available => Ui.Btn(u.Latest is { Signed: false } ? "Download" : "Update now", () => _ = u.Install(), primary: true, small: true),
             Updater.State.Checking or Updater.State.Installing => Ui.T("…", 13, color: Look.Secondary),
             _ => Ui.Btn("Check now", () => _ = u.Check(), small: true),
         };
+        if (Flavor.IsStore)
+            v.Children.Add(Group("Updates",
+                Row($"Triage {typeof(SettingsPage).Assembly.GetName().Version?.ToString(3)}", "The Microsoft Store keeps Triage up to date.",
+                    Ui.Btn("Open in Store", () => { try { Platform.Open(Flavor.StoreLink); } catch { } }, small: true))));
+        else
         v.Children.Add(Group("Updates",
             Row($"Triage {typeof(SettingsPage).Assembly.GetName().Version?.ToString(3)} · {(Updater.Installed.Length > 7 ? Updater.Installed[..7] : Updater.Installed)}", status, action),
             Row("Update automatically", "New versions from GitHub install by themselves and Triage reopens. Windows asks for permission once each time.", Switch(u.Automatic, x => u.Automatic = x))));
         v.Children.Add(Group("Window",
-            Row("Closing the window", "Triage keeps watching your PC (and stays reachable from your iPhone) from the tray", Ui.T("keeps running in the tray", 12, color: Look.Secondary)),
+            Row("Closing the window", $"Triage keeps watching your PC (and stays reachable from your {Phone.Word}) from the tray", Ui.T("keeps running in the tray", 12, color: Look.Secondary)),
             Row("Quit Triage", "Stops the monitor and remote access until you open it again", Ui.Btn("Quit", TriageApplication.Current.Quit, small: true))));
         return v;
     }
@@ -205,8 +225,9 @@ public sealed class SettingsPage : PageBase
         var rate = Store.Dbl("heart.rate", 1.5); var bg = Store.Dbl("heart.bgrate", 5);
         v.Children.Add(Group("Readings",
             Row("While a window is open", $"Every {rate:0.#} seconds", Ui.Segments(new List<(double, string)> { (1, "1 s"), (1.5, "1.5 s"), (3, "3 s"), (5, "5 s") }, rate, x => { Store.Set("heart.rate", x); Render(); })),
-            Row("In the background", $"Every {bg:0.#} seconds", Ui.Segments(new List<(double, string)> { (3, "3 s"), (5, "5 s"), (10, "10 s"), (30, "30 s") }, bg, x => { Store.Set("heart.bgrate", x); Render(); })),
-            Row("Still heart line", "Same as Reduce motion in Appearance", Switch(Store.Bool("theme.reduceMotion"), x => { Store.Set("theme.reduceMotion", x); Look.Reload(); }))));
+            Row("In the background", bg <= 0 ? "Off: no readings while Triage is closed to the tray. The tray pulse and heat alerts pause until you open it or your phone checks in." : $"Every {bg:0.#} seconds",
+                Ui.Segments(new List<(double, string)> { (0, "Off"), (3, "3 s"), (5, "5 s"), (10, "10 s"), (30, "30 s") }, bg, x => { Store.Set("heart.bgrate", x); Render(); })),
+            Row("Still heart line", "Same as Reduce motion in Appearance", Switch(Look.ReduceMotion, x => { Store.Set("theme.reduceMotion", x); Look.Reload(); }))));
         return v;
     }
 
@@ -216,17 +237,33 @@ public sealed class SettingsPage : PageBase
     {
         var r = RemoteServer.Shared; var cloud = CloudPresence.Shared;
         var v = new StackPanel();
-        v.Children.Add(Header("iPhone", "Check on this PC from your iPhone: vitals, files, apps and the screen. Pair once on your Wi-Fi; after that your iPhone connects straight to this PC from anywhere. Encrypted end to end, no servers in between."));
+        v.Children.Add(Header($"{Phone.Section}", $"Check on this PC from your {Phone.Word}: vitals, files, apps, and the screen. Pair once on your Wi-Fi; after that it works from anywhere your router allows (Ready for away? below checks). Encrypted end to end, no servers in between."));
+        v.Children.Add(Ui.Btn("Get a tap on your phone when Claude Code needs you", () => AiSetup.Show(Shell), icon: "iphone", small: true).Also(b => { b.HorizontalAlignment = HorizontalAlignment.Left; b.Margin = new Thickness(0, 0, 0, 18); }));
         var hint = r.Mode switch
         {
-            RemoteMode.Full => "Quit apps, move files to the Recycle Bin and control the screen. Every action is logged below.",
-            RemoteMode.View => "See vitals, browse files and watch the screen. Nothing can be changed.",
-            _ => "Remote access is off. Your iPhone can't see this PC.",
+            RemoteMode.Full => "Quit apps, move files to the Recycle Bin, and control the screen. Every action is logged below.",
+            RemoteMode.View => "See vitals, browse files, and watch the screen. Nothing can be changed.",
+            _ => $"Remote access is off. Your {Phone.Word} can't see this PC.",
         };
         var rows = new List<UIElement>
         {
-            Row("Your iPhone can", hint, Ui.Segments(new List<(RemoteMode, string)> { (RemoteMode.Off, "Off"), (RemoteMode.View, "View only"), (RemoteMode.Full, "Full control") }, r.Mode, m => { r.Mode = m; Render(); })),
+            Row($"Your {Phone.Word} can", hint, Ui.Segments(new List<(RemoteMode, string)> { (RemoteMode.Off, "Off"), (RemoteMode.View, "View only"), (RemoteMode.Full, "Full control") }, r.Mode, m => { r.Mode = m; Render(); })),
         };
+        if (r.Mode != RemoteMode.Off)
+            rows.Add(Row("Reach this PC from anywhere", r.ReachAnywhere
+                    ? $"Paired {Phone.Word}s connect away from home. Triage asks your router to open ports 52384 and 52385{(Phone.ShowICloud ? " and keeps this PC's address in your iCloud" : "")}."
+                    : $"Off: your {Phone.Word} connects on this Wi-Fi only. Nothing is opened on your router{(Phone.ShowICloud ? " and nothing goes to iCloud" : "")}.",
+                Switch(r.ReachAnywhere, on => { r.ReachAnywhere = on; Render(); })));
+        if (r.Exposed)
+            rows.Add(Row("Pair from anywhere", "For a phone that isn't on this Wi-Fi and has no iCloud (Android): a one-time code, good for 10 minutes.",
+                Ui.Btn("Show a code", async () =>
+                {
+                    try { var (c, q) = await Relay.Shared.MakeInvite(); new InviteWindow(c, q).Show(); }
+                    catch (Exception e) { Shell.Toast(e.Message); }
+                }, small: true)));
+        if (r.PairingBlocked)
+            rows.Add(Row("Pairing is off", $"Someone typed too many wrong codes, so new {Phone.Word}s can't pair. Phones already paired still connect.",
+                Ui.Btn("Turn pairing back on", () => { r.ResumePairing(); Render(); }, small: true)));
         if (r.Watcher != null) rows.Add(Row("Remote desktop", $"{r.Watcher} is viewing{(r.Mode == RemoteMode.Full ? " and controlling" : "")} this PC", Ui.Btn("Stop", r.EndDesktop, small: true)));
         var signIn = !CloudKitWeb.Shared.Configured ? (UIElement)Ui.T("not in this build", 11, color: Look.Tertiary)
             : CloudKitWeb.Shared.HasToken ? Ui.Btn("Sign out", () => { CloudKitWeb.Shared.SignOut(); Render(); }, small: true)
@@ -237,42 +274,61 @@ public sealed class SettingsPage : PageBase
             }, primary: true, small: true);
         var v6 = Reach.PublicV6();
         var door = PortMap.Tcp.Mapped;
-        var away = r.Mode == RemoteMode.Off ? "Off"
-            : door is var (dh, dp) ? $"Ready. Your router forwards {dh}:{dp} to this PC, so paired iPhones connect from anywhere."
+        var away = r.Mode == RemoteMode.Off ? "Off" : !r.ReachAnywhere ? "Home network only (Reach this PC from anywhere is off)"
+            : door is var (dh, dp) ? $"Ready. Your router forwards {dh}:{dp} to this PC, so paired {Phone.Word}s connect from anywhere."
             : v6.Count > 0 ? $"Through IPv6 ({v6[0]}), if your router allows incoming connections. For a sure thing, turn on UPnP in your router's settings."
             : "Home Wi-Fi only for now: your router didn't open a door. Turn on UPnP (or NAT-PMP) in its settings, then reopen Triage.";
-        if (r.Mode != RemoteMode.Off)
-            away += !QuicDoor.Shared.Open ? $" Fast link (QUIC): not running{(QuicDoor.Shared.Why is { } w ? " (" + w + ")" : "")}."
-                  : PortMap.Udp.Mapped is var (uh, up) ? $" Fast link (QUIC): open on {uh}:{up}, the way in on phone networks."
-                  : " Fast link (QUIC): your router didn't forward it, so phone networks may stall the connection. Turn on UPnP in the router, or forward UDP 52385 to this PC.";
+        if (r.Exposed)
+            away += !QuicDoor.Shared.Open ? $" Fast link: not running{(QuicDoor.Shared.Why is { } w ? " (" + w + ")" : "")}."
+                  : PortMap.Udp.Mapped is var (uh, up) ? $" Fast link: open on {uh}:{up}, the way in on phone networks."
+                  : " Fast link: your router didn't forward it, so phone networks may stall the connection. Turn on UPnP in the router, or forward UDP 52385 to this PC.";
         rows.Add(Row("From anywhere", away, Ui.T(door is var (_, p2) ? $"port {p2}" : "", 11, color: Look.Secondary, mono: true)));
-        rows.Add(Row("Stay reachable", "This PC never goes to sleep while iPhone access is on, so your iPhone can always get in. The screen still turns off. Also on your iPhone.",
+        rows.Add(Row("Stay reachable", $"This PC never goes to sleep while {Phone.Word} access is on, so your {Phone.Word} can always get in. The screen still turns off. Also on your {Phone.Word}.",
             Switch(Store.Bool("remote.keepAwake"), on => { r.SetKeepAwake(on, "This PC"); Render(); })));
-        rows.Add(Row("iCloud (optional)", cloud.PublicAddress != null ? $"{cloud.Status} · internet address {cloud.PublicAddress}" : cloud.Status, signIn));
+        // iCloud is for iPhones only, and only in builds that have it set up
+        if (CloudKitWeb.Shared.Configured && Phone.ShowICloud)
+            rows.Add(Row("iCloud (optional)", cloud.PublicAddress != null ? $"{cloud.Status} · internet address {cloud.PublicAddress}" : cloud.Status, signIn));
         rows.Add(Row("Status", r.KeepAwake ? $"{r.Status} · staying reachable" : r.Status, Ui.T(r.Listening ? $"port {r.Port}" : "", 11, color: Look.Secondary, mono: true)));
-        rows.Add(Row("This PC is called", "Your iPhone shows this name, with a Windows badge, in its list of computers", Ui.T(RemoteServer.ComputerName, 13, FontWeights.SemiBold)));
+        rows.Add(Row("This PC is called", $"Your {Phone.Word} shows this name, with a Windows badge, in its list of computers", Ui.T(RemoteServer.ComputerName, 13, FontWeights.SemiBold)));
         var ips = Bonjour.LanAddresses().Select(a => a.ToString()).ToList();
-        rows.Add(Row("This PC's address", "Not in your iPhone's list? Tap “Not listed? Type its address” there and enter this.",
+        rows.Add(Row("This PC's address", $"Not in your {Phone.Word}'s list? Tap “Not listed? Type its address” there and enter this.",
             Ui.T(ips.Count == 0 ? "no network" : string.Join("  ·  ", ips), 13, FontWeights.SemiBold, Look.Accent, mono: true)));
         if (netCategory == null && !checkingNet) { checkingNet = true; Work(() => Platform.PowerShell("(Get-NetConnectionProfile | Select-Object -ExpandProperty NetworkCategory) -join ','", 8000).Trim(), c => { netCategory = c; checkingNet = false; Render(); }); }
         var isPublic = netCategory?.Contains("Public") == true;
-        rows.Add(Row("Let your iPhone in",
-            isPublic ? "Windows has this network marked Public, which blocks your iPhone. Fixing it marks the network Private and opens Triage's ports (Windows asks for permission)."
+        rows.Add(Row($"Let your {Phone.Word} in",
+            isPublic ? $"Windows has this network marked Public, which blocks your {Phone.Word}. Fixing it marks the network Private and opens Triage's ports (Windows asks for permission)."
                      : netCategory == null ? "Checking this network…" : (NetworkRepair.Last ?? $"This network is {netCategory}.") + " Triage keeps its firewall rules fixed on its own; this button is only a backup.",
             Ui.Btn(isPublic ? "Fix it" : "Open the ports", LetIn, primary: isPublic, small: true)));
         v.Children.Add(Group("Remote access", rows.ToArray()));
-        v.Children.Add(AiAlertsGroup());
+        AwayCheck.PublicNetwork = netCategory == null ? null : isPublic;
+        v.Children.Add(AwayGroup());
+        v.Children.Add(GetPhone.Card().Also(c => c.Margin = new Thickness(0, 0, 0, 18)));
+        v.Children.Add(Pro.IsUnlocked ? AiAlertsGroup() : Pro.Card("AI alerts", compact: true).Also(c => c.Margin = new Thickness(0, 0, 0, 18)));
 
-        var devices = r.Devices.Select(d =>
+        var connectedNames = r.ConnectedNames();
+        var devices = r.DevicesSnapshot().Select(d =>
         {
-            var online = r.Connected.Values.Contains(d.Name);
-            return Row(d.Name, $"Paired {DateTimeOffset.FromUnixTimeSeconds((long)d.Paired).LocalDateTime:MMM d, yyyy}" + (online ? " · connected now" : d.LastSeen is double ls ? $" · last seen {SearchPage.Ago(ls)}" : ""),
+            var online = connectedNames.Contains(d.Name);
+            var kind = d.Model != null ? d.Model + " · " : d.IsAndroid ? "Android · " : "";
+            return Row(d.Name, kind + $"Paired {DateTimeOffset.FromUnixTimeSeconds((long)d.Paired).LocalDateTime:MMM d, yyyy}" + (online ? " · connected now" : d.LastSeen is double ls ? $" · last seen {SearchPage.Ago(ls)}" : ""),
                 Ui.Btn("Remove", () => { if (MessageBox.Show($"Remove {d.Name}? It will need the code again to connect.", "Triage", MessageBoxButton.OKCancel) == MessageBoxResult.OK) { r.Forget(d); Render(); } }, small: true));
         }).ToList();
-        if (devices.Count == 0) devices.Add(Row("None yet", "Open Triage on your iPhone. This PC shows a 6-digit code to type in.", null));
-        v.Children.Add(Group("Paired iPhones", devices.ToArray()));
+        if (devices.Count == 0) devices.Add(Row("None yet", $"Open Triage on your phone. This PC shows a 6-digit code to type in.", null));
+        v.Children.Add(Group("Paired phones", devices.ToArray()));
+        // answering Windows approval prompts from the phone: needs the installer's box, then a one-time scan
+        var helper = Triage.Remote.SecureDesk.Available;
+        var scannedPhones = Triage.Remote.SecureDesk.Phones;
+        v.Children.Add(Group("Windows prompts", Row("Answer them from your phone",
+            !helper ? "Off. Windows only lets the real mouse and keyboard answer its approval and sign-in prompts. To answer them from your phone, run the Triage installer again and tick \"Let my phone answer Windows approval and sign-in prompts.\""
+            : scannedPhones == 0 ? "Ready. Click Set up: this PC shows a code on a screen of its own (like Windows' approval screen, nothing else can see it), and you scan it with your phone in Triage."
+            : $"On for {scannedPhones} phone{(scannedPhones == 1 ? "" : "s")}. Only a phone that scanned this PC's code can answer its prompts. Set up adds another phone; on its screen, Delete removes every phone set up before.",
+            helper ? (UIElement)Ui.Btn("Set up", () =>
+            {
+                if (Triage.Remote.SecureDesk.Enroll(Triage.Remote.RemoteServer.MacID)) Shell.Toast("Scan the code with your phone");
+                else Shell.Toast("Couldn't show the code. Try again in a few minutes.");
+            }, small: true) : Ui.T("Off", 12, FontWeights.SemiBold, color: Look.Secondary))));
 
-        var log = r.Log.OrderByDescending(e => e.T).Take(40).Select(e => Row(e.Action, $"{e.Device} · {DateTimeOffset.FromUnixTimeSeconds((long)e.T).LocalDateTime:MMM d, h:mm tt}", null)).ToList();
+        var log = r.LogSnapshot().OrderByDescending(e => e.T).Take(40).Select(e => Row(e.Action, $"{e.Device} · {DateTimeOffset.FromUnixTimeSeconds((long)e.T).LocalDateTime:MMM d, h:mm tt}", null)).ToList();
         if (log.Count == 0) log.Add(Row("Nothing yet", null, null));
         v.Children.Add(Group("Activity", log.ToArray()));
         return v;
@@ -280,21 +336,49 @@ public sealed class SettingsPage : PageBase
 
     string? netCategory; bool checkingNet;
 
+    // MARK: Ready for away?
+
+    /// Two ticks before you leave home: reachable from outside, and Windows' firewall letting Triage in. Each red one
+    /// says why in one sentence and has a Fix button, because neither can be fixed from the phone.
+    UIElement AwayGroup()
+    {
+        var c = AwayCheck.Now();
+        var r = RemoteServer.Shared;
+        UIElement Tick(bool ok, UIElement? fix) => Ui.H(10, ok ? new Border() : fix ?? new Border(),
+            Ui.Icon(ok ? "checkmark.circle" : "xmark.circle", 16, ok ? Look.Good : Look.Heat).Also(i => System.Windows.Automation.AutomationProperties.SetName(i, ok ? "Ready" : "Not ready")));
+        UIElement? reachFix = r.Mode == RemoteMode.Off ? Ui.Btn("Turn on", () => { r.Mode = RemoteMode.View; Render(); }, small: true)
+            : AwayCheck.AnywhereSetting == false ? null
+            : Ui.Btn("Check again", () =>
+            {
+                PortMap.Udp.Stop(); PortMap.Tcp.Stop();
+                PortMap.Udp.Start(Ports.Quic); if (r.Port > 0) PortMap.Tcp.Start(r.Port);
+                var t = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(4) };
+                t.Tick += (_, _) => { t.Stop(); Render(); };
+                t.Start();
+            }, small: true);
+        return Group("Ready for away?",
+            Row(c.Ready ? "Works away from home ✓" : "Only works on home Wi-Fi for now",
+                c.Ready ? $"Your {Phone.Word} can reach this PC from anywhere." : "Fix the red ones before you leave. They can't be fixed from your phone.", null),
+            Row("Reachable from outside", c.Reachable ? null : c.ReachWhy, Tick(c.Reachable, reachFix)),
+            Row("Windows firewall lets Triage in", c.Firewall ? null : c.FirewallWhy, Tick(c.Firewall, Ui.Btn("Fix", LetIn, small: true))));
+    }
+
     // MARK: AI alerts
 
     internal static string CmdDir => System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Triage", "bin");
     internal static string CmdFile => System.IO.Path.Combine(CmdDir, "triage.cmd");
-    static string Exe => Environment.ProcessPath ?? @"C:\Program Files\Triage\Triage.exe";
+    static string Exe => Flavor.Exe;
     string? aiSaid;
 
     UIElement AiAlertsGroup()
     {
-        var installed = System.IO.File.Exists(CmdFile);
+        var installed = Flavor.IsStore || System.IO.File.Exists(CmdFile);   // the Store package's triage.exe alias is already on PATH
         var exe = Exe.Replace('\\', '/');
         var hook = "{\n  \"hooks\": {\n    \"Notification\": [\n      {\n        \"matcher\": \"permission_prompt|idle_prompt|elicitation_dialog\",\n" +
                    "        \"hooks\": [\n          { \"type\": \"command\", \"command\": \"\\\"" + exe + "\\\" notify --from \\\"Claude Code\\\"\" }\n        ]\n      }\n    ]\n  }\n}";
         var rows = new List<UIElement>
         {
+            Flavor.IsStore ? Row("The triage command", "Ready. Windows puts triage on your PATH for you. Open a new terminal to use it.", null) :
             Row("The triage command", installed ? $"Installed in {Platform.Tilde(CmdDir)} and added to your PATH. Open a new terminal to use it."
                     : "Adds triage to your PATH (just for you, no admin needed).",
                 installed ? Ui.Btn("Remove", () => { aiSaid = UninstallCommand(); Render(); }, small: true)
@@ -305,9 +389,14 @@ public sealed class SettingsPage : PageBase
         rows.AddRange(PingPrefRows());
         rows.Add(CommandBox("Any other agent: put this line in its instructions", AiConnect.Line));
         rows.Add(CommandBox("Send an alert yourself", (installed ? "triage" : $"\"{Exe}\"") + " notify \"Waiting at a sign-in\""));
-        var cloudHint = CloudKitWeb.Shared.HasToken ? "With Triage closed on the iPhone, alerts go through your iCloud."
-            : "Arrives while Triage is open on your iPhone. To reach it when it's closed, sign in to iCloud above.";
+        var cloudHint = !Phone.HasIPhone ? $"Reaches your {Phone.Word} even with Triage closed there, through Triage push."
+            : CloudKitWeb.Shared.HasToken ? $"With Triage closed on the {Phone.Word}, alerts go through your iCloud."
+            : CloudKitWeb.Shared.Configured ? $"Arrives while Triage is open on your {Phone.Word}. To reach it when it's closed, sign in to iCloud above."
+            : $"Arrives while Triage is open on your {Phone.Word}.";
         rows.Add(Row("Try it", AiAlerts.Shared.Last ?? cloudHint, Ui.Btn("Send a test", async () => { await AiAlerts.Shared.SendTest(); Render(); }, small: true)));
+        // the test always goes out; real pings follow the away rule, so say it right here
+        rows.Add(Row(AiSetup.AwayRule + (AiPrefs.AwayMinutes == 0 ? "" : " Change this under Automatic pings."),
+            CloudKitWeb.Shared.HasToken || !Phone.HasIPhone || !CloudKitWeb.Shared.Configured ? null : "To get alerts with the phone app closed, sign in to iCloud above with the same Apple Account as your iPhone.", null));
         return Group("AI alerts", rows.ToArray());
     }
 
@@ -374,8 +463,11 @@ public sealed class SettingsPage : PageBase
                 control = AiConnect.IsConnected(t)
                     ? Ui.Btn("Disconnect", () => { AiConnect.Disconnect(t); connectSaid = null; Render(); }, small: true)
                     : Ui.Btn("Connect", () => { connectSaid = AiConnect.Connect(t) ? $"Connected {t.Name}." : $"Couldn't write to {t.Name}'s instructions; copy the line below instead."; Render(); }, small: true);
-            var hint = string.Join(" ", new[] { t.Hint, AiPrefs.Last(t.Name) is { } last ? $"Last alert: {last}." : null, t.Id == "codex" ? AiConnect.CodexNote : null }.Where(x => x != null));
+            var hint = string.Join(" ", new[] { t.Hint, t.Id == "codex" ? AiConnect.CodexNote : null }.Where(x => x != null));
             yield return Row(t.Name + (AiConnect.IsConnected(t) ? "  ·  connected" : ""), hint, control);
+            // a visible status line: "Last ping from Claude Code: skipped — you were at the PC (12:41 PM)"
+            if (AiSetup.LastLine(t.Name) is { } line)
+                yield return Row(line, null, new System.Windows.Shapes.Ellipse { Width = 8, Height = 8, Fill = line.Contains("skipped") || line.Contains("not sent") ? Look.Heat : Look.Good });
         }
         if (connectSaid != null) yield return Row(connectSaid, null, null);
     }
@@ -395,6 +487,7 @@ public sealed class SettingsPage : PageBase
     /// added to this user's PATH. No admin rights, nothing outside your own profile.
     internal static string InstallCommand()
     {
+        if (Flavor.IsStore) return "Ready. Windows puts triage on your PATH for the Store version.";   // the package's app alias; no shim, no PATH write
         try
         {
             System.IO.Directory.CreateDirectory(CmdDir);
@@ -443,7 +536,7 @@ public sealed class SettingsPage : PageBase
         {
             Work(() => NetworkRepair.RunTask(), ok =>
             {
-                if (ok) { _ = NetworkRepair.CheckAsync(); Shell.Toast("Done. Try connecting from your iPhone again."); Render(); }
+                if (ok) { _ = NetworkRepair.CheckAsync(); Shell.Toast($"Done. Try connecting from your {Phone.Word} again."); Render(); }
                 else LetInElevated();
             });
             return;
@@ -467,7 +560,7 @@ public sealed class SettingsPage : PageBase
         try
         {
             var p = Process.Start(new ProcessStartInfo("powershell.exe", $"-NoProfile -WindowStyle Hidden -Command \"{script}\"") { Verb = "runas", UseShellExecute = true, WindowStyle = ProcessWindowStyle.Hidden });
-            Work(() => p?.WaitForExit(30_000), () => { netCategory = null; Shell.Toast("Done. Try connecting from your iPhone again."); Render(); });
+            Work(() => p?.WaitForExit(30_000), () => { netCategory = null; Shell.Toast($"Done. Try connecting from your {Phone.Word} again."); Render(); });
         }
         catch { Shell.Toast("Windows didn't allow it. You can say Yes to the prompt next time."); }
     }
@@ -483,6 +576,9 @@ public sealed class SettingsPage : PageBase
             Row("Folders first", "When sorting by name", Switch(Store.Bool("files.foldersFirst", true), x => Store.Set("files.foldersFirst", x))),
             Row("Open PDFs in Triage", "Double-clicking a PDF opens the PDF Editor instead of your default app", Switch(Store.Bool("files.pdfInTriage"), x => Store.Set("files.pdfInTriage", x))),
             Row("Start in", null, Ui.Segments(new List<(string, string)> { ("list", "List"), ("icons", "Icons") }, Store.Str("files.view") ?? "list", x => { Store.Set("files.view", x); Render(); }))));
+        v.Children.Add(Group("Free Up Space",
+            Row("Auto-empty Triage's clears after 7 days", "Your own files go to the Recycle Bin so you can undo, and your disk gets the space back when they're emptied. With this on, Triage empties just its own clears a week later. The rest of the Recycle Bin is left alone.",
+                Switch(RecycleKeeper.AutoEmpty, x => RecycleKeeper.AutoEmpty = x))));
         return v;
     }
 
@@ -509,6 +605,60 @@ public sealed class SettingsPage : PageBase
 
     // MARK: Advanced
 
+    // MARK: License
+
+    string? licenseError;
+
+    UIElement LicenseTab()
+    {
+        var l = License.Shared;
+        var v = new StackPanel();
+        v.Children.Add(Header("License", "One price, no subscription, no account. Your key is checked on this PC, offline."));
+        if (l.Revoked && l.Info is { } gone)
+            v.Children.Add(Group("This key was turned off",
+                Row("License " + gone.Id, "This key was revoked, usually because it was shared publicly. Triage is on the free plan now. If you bought it, reply to your receipt email and we'll send a new one.",
+                    Ui.Btn("Remove key from this PC", l.Remove, small: true))));
+        if (l.State == License.Kind.UpdatesEnded && l.Info is { } old)
+            v.Children.Add(Group(old.Beta ? LicenseInfo.BetaEndedTitle : "Updates ended",
+                Row(old.PlanName, License.EndedLine(old), old.Beta ? Ui.Btn(License.EndedButton(old), () => Pro.Ended(old), primary: true, small: true)
+                    : Ui.Btn($"Renew Updates — {License.RenewPrice}", Pro.Renew, primary: true, small: true)),
+                Row("License " + old.Id, "A renewed key replaces this one below.", Ui.Btn("Remove key from this PC", l.Remove, small: true))));
+        if (l.State == License.Kind.Licensed && l.Info is { } i)
+            v.Children.Add(Group("Triage Pro", new[]
+            {
+                Row(i.PlanName, i.Seats, Ui.Icon("checkmark.seal.fill", 18, Look.Good)),
+                l.OverSeats ? Row($"On {l.SeenOn} computers", $"This key covers {i.Computers}. Nothing stops working, but if it's on a computer you don't use any more, remove it there (Settings › License).", null) : null,
+                Row("Updates", i.UpdatesLine, null),
+                l.UpdatesDaysLeft is int ud ? Row($"{ud} day{(ud == 1 ? "" : "s")} of updates left", RenewReminder.Detail(Flavor.IsStore),
+                    Ui.Btn("Renew — $19", () => { try { Platform.Open(l.RenewLink); } catch { } }, primary: ud <= 30, small: true)) : null,
+                i.Founder is int n ? Row($"Founder #{n} of 1,000", "Thank you for being early.", null) : null,
+                Row("License " + i.Id, $"Issued {i.Issued:MMM d, yyyy}", Ui.Btn("Remove key from this PC", l.Remove, small: true)),
+            }.OfType<UIElement>().ToArray()));
+        else
+        {
+            v.Children.Add(Group("Status", l.State == License.Kind.Trial
+                ? Row($"Pro trial: {l.DaysLeft} day{(l.DaysLeft == 1 ? "" : "s")} left", $"Everything is on until {l.TrialEnds.ToLocalTime():MMMM d}. Then the free parts stay free: Heart, Checkup, Home, Files, and safe cleanup.", null)
+                : Row("Free", $"Heart, Checkup, the tray pulse, Home, Files, and safe cleanup are yours to keep. Pro adds remote control from your {Phone.Word}, AI alerts, every tool, and theme, and more.", null)));
+            var box = Ui.Field("", "TRIAGE-XXXXXXXX-XXXXXXXX-…", 520);
+            box.FontFamily = Look.Mono;
+            box.TextWrapping = TextWrapping.Wrap;
+            void Take(string text) { licenseError = l.Enter(text); if (licenseError != null) Render(); }   // a good key reloads everything (License.Changed)
+            box.KeyDown += (_, e) => { if (e.Key == System.Windows.Input.Key.Enter) Take(box.Text); };
+            var rows = new List<UIElement>
+            {
+                box,
+                Ui.H(8, Ui.Btn("Enter Key", () => Take(box.Text), primary: true), Ui.Btn("Paste", () => Take(Clipboard.ContainsText() ? Clipboard.GetText() : "")),
+                    Ui.Btn($"Buy Triage Pro — {License.Price}", Pro.Buy)),
+            };
+            if (licenseError != null) rows.Insert(1, Ui.T(licenseError, 12, color: Look.Warn, wrap: true));
+            v.Children.Add(Group("Enter key", rows.ToArray()));
+        }
+        v.Children.Add(Group("Plans and restore",
+            Ui.T($"Pro, {License.Price} once: you, on up to 3 computers (PC or Mac), every phone, 12 months of updates. Family, $59: 5 people, 10 computers.", 12, color: Look.Secondary, wrap: true),
+            Ui.T($"Restore on a new PC: paste the key from your receipt email. Bought Pro on your {Phone.Word}? Open Triage there › Settings › Triage Pro › Unlock this computer.", 12, color: Look.Secondary, wrap: true)));
+        return v;
+    }
+
     UIElement Advanced()
     {
         var v = new StackPanel();
@@ -517,8 +667,30 @@ public sealed class SettingsPage : PageBase
         v.Children.Add(Group("Performance",
             Row("Triage right now", "Its own memory use, the same number Task Manager shows", Ui.T($"{Fmt.Bytes(me.PrivateMemorySize64)} · {me.Threads.Count} threads", 12, mono: true)),
             Row("Settings folder", Platform.Tilde(Store.Dir), Ui.Btn("Open", () => Platform.Open(Store.Dir), small: true))));
+        if (!Flavor.IsStore && (StoreMove.Folder != null || StoreMove.StoreInstalled))
+            v.Children.Add(Group("Microsoft Store version",
+                StoreMove.Folder != null ? Row("Bring everything over",
+                    (StoreMove.Done ? "Done once already. Doing it again copies anything the Store version saved since. " : "") +
+                    $"Your Pro key, settings, and paired {Phone.Word}s move to this version, and the Store version closes. Triage restarts.",
+                    Ui.Btn("Bring over", () =>
+                    {
+                        if (MessageBox.Show("Close the Microsoft Store version, bring its key, settings, and phones here, and restart Triage?", "Triage", MessageBoxButton.OKCancel) != MessageBoxResult.OK) return;
+                        if (!StoreMove.QuitStore()) { Shell.Toast("The Store version didn't close. Close it from the tray, then try again."); return; }
+                        var (_, err) = StoreMove.Copy();
+                        if (err != null) { Shell.Toast(err); return; }
+                        // a fresh start reads the copied settings; the new process waits for this one to let go
+                        Process.Start(new ProcessStartInfo(Environment.ProcessPath!, $"--wait-pid {Environment.ProcessId}") { UseShellExecute = true });
+                        ((TriageApplication)Application.Current).Quit();
+                    }, primary: !StoreMove.Done, small: true)) : null,
+                StoreMove.StoreInstalled ? Row("Uninstall the Store version", "Only one Triage runs at a time, so keep one. Bring everything over first: uninstalling deletes the Store version's own copy.",
+                    Ui.Btn("Uninstall", () =>
+                    {
+                        if (MessageBox.Show("Uninstall Triage from the Microsoft Store version on this PC?", "Triage", MessageBoxButton.OKCancel) != MessageBoxResult.OK) return;
+                        StoreMove.QuitStore();
+                        Work(() => StoreMove.Uninstall(), why => { Shell.Toast(why == null ? "Uninstalled the Microsoft Store version." : "Windows didn't uninstall it: " + why); Render(); });
+                    }, small: true)) : null));
         v.Children.Add(Group("Reset",
-            Row("Reset all settings", "Theme, tray and page choices. Paired iPhones, rules and your signature stay.", Ui.Btn("Reset", () =>
+            Row("Reset all settings", $"Theme, tray, and page choices. Paired {Phone.Word}s, rules, and your signature stay.", Ui.Btn("Reset", () =>
             {
                 if (MessageBox.Show("Reset all settings?", "Triage", MessageBoxButton.OKCancel) != MessageBoxResult.OK) return;
                 foreach (var k in new[] { "theme.id", "theme.mode", "theme.accent", "theme.density", "theme.textScale", "theme.glow", "theme.reduceMotion", "utilities.pinned", "files.view", "files.hidden", "heart.rate", "heart.bgrate", "apps.tab" })
