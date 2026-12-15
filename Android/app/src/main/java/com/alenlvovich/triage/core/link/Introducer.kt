@@ -21,6 +21,8 @@ import java.util.concurrent.TimeUnit
  */
 object Introducer {
     const val BASE = "https://triage-relay.alenlvovich.workers.dev"
+    /** The computer's QUIC door (same on Mac and PC). */
+    const val QUIC_PORT = 52385
     private val http by lazy { OkHttpClient.Builder().callTimeout(9, TimeUnit.SECONDS).build() }
 
     class Refused(why: String) : Exception(why)

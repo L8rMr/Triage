@@ -298,10 +298,28 @@ public static class Punch
         {
             try
             {
+                var msg = Encoding.UTF8.GetBytes("triage-knock");
+                // An IPv6 phone (no NAT, only the router's firewall): send from each of our stable IPv6 addresses, the
+                // ones in our card, so the firewall lets the phone's QUIC to that address and port back in.
+                if (IPAddress.TryParse(host, out var ip) && ip.AddressFamily == AddressFamily.InterNetworkV6)
+                {
+                    foreach (var mine in Reach.PublicV6())
+                    {
+                        try
+                        {
+                            using var u6 = new UdpClient(AddressFamily.InterNetworkV6);
+                            u6.Client.SetSocketOption(SocketOptionLevel.Socket, SocketOptionName.ReuseAddress, true);
+                            u6.Client.Bind(new IPEndPoint(IPAddress.Parse(mine), localPort));
+                            var to = new IPEndPoint(ip, port);
+                            for (var i = 0; i < 4; i++) { await u6.SendAsync(msg, msg.Length, to); await Task.Delay(120); }
+                        }
+                        catch { }
+                    }
+                    return;
+                }
                 using var udp = new UdpClient();
                 udp.Client.SetSocketOption(SocketOptionLevel.Socket, SocketOptionName.ReuseAddress, true);
                 udp.Client.Bind(new IPEndPoint(IPAddress.Any, localPort));
-                var msg = Encoding.UTF8.GetBytes("triage-knock");
                 for (var i = 0; i < 4; i++) { await udp.SendAsync(msg, msg.Length, host, port); await Task.Delay(120); }
             }
             catch { }

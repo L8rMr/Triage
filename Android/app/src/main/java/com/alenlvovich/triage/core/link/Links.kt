@@ -219,5 +219,16 @@ class Links(
             val (h, p) = Introducer.knock(token, me, fallbackPort)
             com.alenlvovich.triage.core.relay.KnockAnswer(h, p, localPort)
         }
+    override suspend fun introduce6(token: String, to: String): com.alenlvovich.triage.core.relay.KnockAnswer =
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            // which of our addresses reaches theirs (picks the route, sends nothing), and a free local port to come from
+            val me = java.net.DatagramSocket().use { s ->
+                s.connect(java.net.InetAddress.getByName(to), Introducer.QUIC_PORT)
+                (s.localAddress as? java.net.Inet6Address)?.takeIf { !it.isLinkLocalAddress && !it.isSiteLocalAddress && !it.isLoopbackAddress }
+            } ?: throw Introducer.Refused("This network has no IPv6 route to the computer")
+            val local = java.net.DatagramSocket(0).use { it.localPort }
+            Introducer.knock(token, (me.hostAddress ?: "").substringBefore('%') to local, null)
+            com.alenlvovich.triage.core.relay.KnockAnswer(to, Introducer.QUIC_PORT, local)
+        }
     override fun openInvite(token: ByteArray) = inviteHook(token)
 }

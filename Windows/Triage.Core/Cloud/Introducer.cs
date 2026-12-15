@@ -105,7 +105,7 @@ public sealed class Introducer
             var a = new JsonObject { ["t"] = "ready", ["n"] = n };
             if (me is var (mh, mp)) { a["host"] = mh; a["port"] = mp; }
             await Send(ws, a.ToJsonString());
-            RemoteServer.Shared.Record("iPhone", "Opened a direct internet connection (introduced)");
+            RemoteServer.Shared.Record("Phone", host.Contains(':') ? "Opened a direct internet connection (introduced, IPv6)" : "Opened a direct internet connection (introduced)");
         }
         catch { }
     }
