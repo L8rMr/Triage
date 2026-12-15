@@ -234,4 +234,10 @@ class WireTest {
         assertEquals("""{"path":"/x","offset":4,"deep":["a"],"none":null}""", a.toString())
         assertEquals(4, a["offset"]!!.jsonPrimitive.int)
     }
+
+    @Test fun giveUpLeavesTimeForEveryWay() {
+        // six ways in (QUIC, IPv6-introduced, introduced, IPv6 x2, relay knock) all get their try
+        assertTrue(MacLink.budgetFor(6) >= 6 * 5)
+        assertEquals(60, MacLink.budgetFor(20))
+    }
 }
