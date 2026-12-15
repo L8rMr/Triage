@@ -841,6 +841,10 @@ public sealed class SettingsPage : PageBase
             customRow.Visibility = m == -1 ? Visibility.Visible : Visibility.Collapsed;
             if (m == -1) { SaveCustom(); amount.Focus(); } else RemoteServer.FullControlIdleMinutes = m;
         };
+        if (LidAwake.HasLid)
+            v.Children.Add(Group("Lid",
+                Row("Stay reachable with the lid closed", $"While it's plugged in, closing the lid won't sleep this PC, so your {Phone.Word} can still reach it. On battery it sleeps as usual. This is Windows' own lid setting (plugged in: Do nothing), so it stays until you turn it off here.",
+                    Switch(LidAwake.On, on => { if (LidAwake.Set(on) is string err) Shell.Toast(err); else Shell.Toast(on ? "The lid won't sleep this PC while it's plugged in" : "Closing the lid sleeps this PC again"); }))));
         v.Children.Add(Group("Security",
             Row("Full control turns off after", $"With no {Phone.Word} connected for this long, Full control drops to View only, so a lost {Phone.Word} can look but not click. The Connection Log notes when it happens.",
                 new StackPanel { HorizontalAlignment = HorizontalAlignment.Right, Children = { idleBox, customRow } })));

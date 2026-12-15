@@ -772,6 +772,7 @@ private struct ShortcutsPage: View {
 
 private struct AdvancedPage: View {
     @AppStorage("perf.log") private var perfLog = true
+    @ObservedObject private var lid = LidAwake.shared
     @AppStorage("net.introducer") private var introducer = true
     @AppStorage("net.ipv6") private var ipv6 = true
     @AppStorage("net.router") private var router = true
@@ -810,6 +811,15 @@ private struct AdvancedPage: View {
                     let path = Bundle.main.bundleURL.path
                     let p = Process(); p.launchPath = "/bin/sh"; p.arguments = ["-c", "sleep 1; open \"\(path)\""]
                     try? p.run(); NSApp.terminate(nil)
+                }
+            }
+        }
+        if LidAwake.hasLid {
+            Group_(title: "Lid") {
+                Row(title: "Stay reachable with the lid closed", hint: lid.note.isEmpty
+                    ? "While it's plugged in, closing the lid won't sleep this Mac, so your phone can still reach it. On battery, or with Triage closed, it sleeps as usual. Asks for your password once."
+                    : lid.note) {
+                    Toggle("", isOn: Binding(get: { lid.on }, set: { lid.set($0) })).labelsHidden().toggleStyle(.switch)
                 }
             }
         }

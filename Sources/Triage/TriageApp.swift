@@ -25,6 +25,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         RuleStore.shared.start()
         ClipboardStore.shared.start()
         RemoteServer.shared.start()   // iPhone companion (off until turned on in Settings)
+        LidAwake.shared.start()       // Settings › Advanced › Stay reachable with the lid closed
         AIAlerts.shared.start()       // `triage notify …` from AI agents → the iPhone
         Updater.shared.start()        // new code on GitHub → build, install, reopen
         TrashKeeper.start()           // empties Triage's own clears from the Trash when they're due
