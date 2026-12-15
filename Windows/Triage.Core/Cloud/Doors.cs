@@ -244,10 +244,12 @@ static class NatPmp
 /// "What does the internet see me as?"
 public static class Stun
 {
-    static readonly (string, int)[] Servers = { ("stun.l.google.com", 19302), ("stun.cloudflare.com", 3478), ("stun1.l.google.com", 19302) };
+    public static readonly (string, int)[] Servers = { ("stun.l.google.com", 19302), ("stun.cloudflare.com", 3478), ("stun1.l.google.com", 19302) };
 
     public static async Task<(string host, int port)?> Query(int localPort)
     {
+        // The QUIC door's port belongs to Windows' QUIC listener: ask about its front gate, which is where phones come in
+        if (localPort == Ports.Quic && Gate.Shared.Up) return await Gate.Shared.Stun4();
         foreach (var (h, p) in Servers)
         {
             try
@@ -289,51 +291,11 @@ public static class Stun
     }
 }
 
-/// A few small UDP packets from our QUIC port toward the phone's public address: our router then lets its QUIC handshake in.
+/// A few small UDP packets toward the phone's public address: our router then lets its QUIC handshake in. They leave
+/// from the QUIC door's front gate (Windows' QUIC listener won't share its own port; see Gate).
 public static class Punch
 {
-    public static void Knock(int localPort, string host, int port)
-    {
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                var msg = Encoding.UTF8.GetBytes("triage-knock");
-                // An IPv6 phone (no NAT, only the router's firewall): send from each of our stable IPv6 addresses, the
-                // ones in our card, so the firewall lets the phone's QUIC to that address and port back in.
-                if (IPAddress.TryParse(host, out var ip) && ip.AddressFamily == AddressFamily.InterNetworkV6)
-                {
-                    // From every stable address at once, for about 3 seconds: the phone's QUIC can leave before our first
-                    // packet does, and its first tries resend, so keep the router's firewall open through them.
-                    var to = new IPEndPoint(ip, port);
-                    var mine = Reach.PublicV6();
-                    var results = await Task.WhenAll((mine.Count > 0 ? mine : new List<string> { "::" }).Select(async a =>
-                    {
-                        try
-                        {
-                            using var u6 = new UdpClient(AddressFamily.InterNetworkV6);
-                            u6.Client.SetSocketOption(SocketOptionLevel.Socket, SocketOptionName.ReuseAddress, true);
-                            try { u6.Client.Bind(new IPEndPoint(IPAddress.Parse(a), localPort)); }
-                            catch (Exception e) { return $"{a}: couldn't use port {localPort} ({e.Message})"; }
-                            for (var i = 0; i < 12; i++) { await u6.SendAsync(msg, msg.Length, to); await Task.Delay(250); }
-                            return null;
-                        }
-                        catch (Exception e) { return $"{a}: {e.Message}"; }
-                    }));
-                    var failed = results.Where(r => r != null).ToList();
-                    Triage.Remote.RemoteServer.Shared.Record("Internet", failed.Count == 0
-                        ? $"Opened the IPv6 door toward the phone from {string.Join(", ", mine)} port {localPort}"
-                        : $"IPv6 door didn't open from {string.Join("; ", failed)}");
-                    return;
-                }
-                using var udp = new UdpClient();
-                udp.Client.SetSocketOption(SocketOptionLevel.Socket, SocketOptionName.ReuseAddress, true);
-                udp.Client.Bind(new IPEndPoint(IPAddress.Any, localPort));
-                for (var i = 0; i < 4; i++) { await udp.SendAsync(msg, msg.Length, host, port); await Task.Delay(120); }
-            }
-            catch { }
-        });
-    }
+    public static void Knock(int localPort, string host, int port) => Gate.Shared.Punch(host, port);
 }
 
 /// The internet-facing door: QUIC on UDP 52385, length-prefixed messages on one stream (same as the Mac).
@@ -388,6 +350,7 @@ public sealed class QuicDoor
             });
             listener = mine = l;
             RemoteServer.Shared.Record("Internet", $"QUIC door listening on UDP {Ports.Quic}");
+            Gate.Shared.Start();
             while (true)
             {
                 // One phone's (or a stranger's) handshake failing or timing out is reported here, but the door stays

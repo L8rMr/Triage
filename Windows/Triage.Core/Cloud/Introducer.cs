@@ -100,7 +100,9 @@ public sealed class Introducer
             if (RemoteServer.Shared.Mode == RemoteMode.Off) return;
             var host = o["host"]?.ToString();
             if (host == null || !int.TryParse(o["port"]?.ToString(), out var port) || !int.TryParse(o["n"]?.ToString(), out var n)) return;
-            var me = PortMap.Udp.Mapped ?? (await Stun.Query(Ports.Quic) is var (h, p) ? (h, p) : null);
+            // an IPv6 phone aims at our IPv6 front gate (no NAT: its address and port are just ours); IPv4 at what STUN sees
+            var me = host.Contains(':') && Gate.Shared.V6 is string v6 ? (v6, Gate.Port)
+                : PortMap.Udp.Mapped ?? (await Stun.Query(Ports.Quic) is var (h, p) ? (h, p) : null);
             Punch.Knock(Ports.Quic, host, port);
             var a = new JsonObject { ["t"] = "ready", ["n"] = n };
             if (me is var (mh, mp)) { a["host"] = mh; a["port"] = mp; }
