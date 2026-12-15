@@ -703,7 +703,7 @@ if (OperatingSystem.IsWindows())
         using var phone = new System.Net.Sockets.UdpClient(System.Net.Sockets.AddressFamily.InterNetwork);
         var hello = System.Text.Encoding.ASCII.GetBytes("quic-initial-stand-in");
         await phone.SendAsync(hello, hello.Length, new System.Net.IPEndPoint(System.Net.IPAddress.Loopback, Triage.Cloud.Gate.Port));
-        var back = await phone.ReceiveAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(3)).ContinueWith(t => t.IsCompletedSuccessfully ? t.Result.Buffer : null);
+        var back = await phone.ReceiveAsync().WaitAsync(TimeSpan.FromSeconds(3)).ContinueWith(t => t.IsCompletedSuccessfully ? t.Result.Buffer : null);
         Check(back != null && back.SequenceEqual(hello), "passes a packet to the door and its answer back");
         door.Dispose();
     }
