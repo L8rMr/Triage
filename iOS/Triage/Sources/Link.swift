@@ -336,7 +336,7 @@ final class MacLink: ObservableObject {
         case .aroundVPN(let i): return door(of: i)
         case .address(let h, _), .secure(let h, _): return h.replacingOccurrences(of: "[", with: "").replacingOccurrences(of: "]", with: "")
         case .direct(let c): return c.publicHost.flatMap { h in c.publicPort.map { "\(h):\($0)" } }
-        case .lan, .p2p: return nil
+        case .lan, .p2p, .introduce: return nil
         }
     }
 
@@ -344,7 +344,7 @@ final class MacLink: ObservableObject {
         switch r {
         case .aroundVPN(let i): return name(of: i)
         case .lan(let m): return m.id
-        case .direct(let c), .p2p(let c): return c.name
+        case .direct(let c), .p2p(let c), .introduce(let c): return c.name
         case .address, .secure: return nil
         }
     }
