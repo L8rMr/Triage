@@ -163,6 +163,7 @@ public static class Glyph
         "chart.xyaxis.line" => "",
         "power" => "",
         "doc.on.doc" => "",
+        "envelope" => "\uE715",
         "clock.badge.questionmark" or "clock" or "clock.arrow.circlepath" => "",
         "square.grid.3x3.square" => "",
         "arrow.triangle.2.circlepath" => "",

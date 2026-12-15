@@ -266,6 +266,28 @@ private struct GeneralPage: View {
             }
         }
         UpdatesGroup()
+        ContactGroup()
+    }
+}
+
+/// Settings › General › Talk to the developer: an email to hello@triage.fyi, already addressed and labeled, with the
+/// version and macOS filled in so a reply can get straight to it. Nothing else about you goes in it.
+private struct ContactGroup: View {
+    static func mail(_ kind: String, _ prompt: String) {
+        let v = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
+        let body = "\(prompt)\n\n\n—\nTriage \(v) for Mac · macOS \(ProcessInfo.processInfo.operatingSystemVersionString)"
+        var c = URLComponents(); c.scheme = "mailto"; c.path = "hello@triage.fyi"
+        c.queryItems = [URLQueryItem(name: "subject", value: "Triage \(kind)"), URLQueryItem(name: "body", value: body)]
+        if let u = c.url { NSWorkspace.shared.open(u) }
+    }
+
+    var body: some View {
+        Group_(title: "Talk to the developer") {
+            Row(title: "Send feedback", hint: "What you like, what bugs you. It goes straight to the person who makes Triage.") { Button("Email…") { Self.mail("feedback", "What's on your mind:") } }
+            Row(title: "Request a feature", hint: "Something you wish Triage did.") { Button("Email…") { Self.mail("feature request", "I wish Triage could:") } }
+            Row(title: "Ask a question", hint: "Stuck on something? Ask away.") { Button("Email…") { Self.mail("question", "My question:") } }
+            Row(title: "Report a problem", hint: "Attach Settings › Advanced › Export diagnostics if it's about connecting.") { Button("Email…") { Self.mail("problem report", "What happened, and what you expected:") } }
+        }
     }
 }
 

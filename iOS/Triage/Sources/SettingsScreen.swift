@@ -56,6 +56,13 @@ struct SettingsScreen: View {
             } header: { Text("Connection log") } footer: {
                 Text("Every time this phone connects, each way in it tries, why one fails, and when it drops, for every \(W.mac). Copy it to send when something won't connect.")
             }
+            Section {
+                ForEach(ContactKind.all, id: \.kind) { k in
+                    Button { k.open() } label: { Label(k.title, systemImage: k.symbol) }
+                }
+            } header: { Text("Talk to the developer") } footer: {
+                Text("Opens an email to hello@triage.fyi with the app version filled in. It goes straight to the person who makes Triage.")
+            }
             Section("About") {
                 LabeledContent("Version", value: "\(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0") (\(Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? ""))")
             }
@@ -291,5 +298,24 @@ struct ConnectionLogScreen: View {
                 Button("Clear", role: .destructive) { log.clear() }
             }
         }
+    }
+}
+
+
+/// Settings › Talk to the developer: an email, already addressed and labeled, with the version and iOS filled in.
+struct ContactKind {
+    let kind: String, title: String, symbol: String, prompt: String
+    static let all = [
+        ContactKind(kind: "feedback", title: "Send feedback", symbol: "bubble.left.and.text.bubble.right", prompt: "What's on your mind:"),
+        ContactKind(kind: "feature request", title: "Request a feature", symbol: "sparkles", prompt: "I wish Triage could:"),
+        ContactKind(kind: "question", title: "Ask a question", symbol: "questionmark.circle", prompt: "My question:"),
+        ContactKind(kind: "problem report", title: "Report a problem", symbol: "exclamationmark.bubble", prompt: "What happened, and what you expected:"),
+    ]
+    func open() {
+        let v = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
+        let body = "\(prompt)\n\n\n—\nTriage \(v) for iPhone · iOS \(UIDevice.current.systemVersion)"
+        var c = URLComponents(); c.scheme = "mailto"; c.path = "hello@triage.fyi"
+        c.queryItems = [URLQueryItem(name: "subject", value: "Triage \(kind)"), URLQueryItem(name: "body", value: body)]
+        if let u = c.url { UIApplication.shared.open(u) }
     }
 }
