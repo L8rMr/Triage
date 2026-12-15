@@ -303,18 +303,27 @@ public static class Punch
                 // ones in our card, so the firewall lets the phone's QUIC to that address and port back in.
                 if (IPAddress.TryParse(host, out var ip) && ip.AddressFamily == AddressFamily.InterNetworkV6)
                 {
-                    foreach (var mine in Reach.PublicV6())
+                    // From every stable address at once, for about 3 seconds: the phone's QUIC can leave before our first
+                    // packet does, and its first tries resend, so keep the router's firewall open through them.
+                    var to = new IPEndPoint(ip, port);
+                    var mine = Reach.PublicV6();
+                    var results = await Task.WhenAll((mine.Count > 0 ? mine : new List<string> { "::" }).Select(async a =>
                     {
                         try
                         {
                             using var u6 = new UdpClient(AddressFamily.InterNetworkV6);
                             u6.Client.SetSocketOption(SocketOptionLevel.Socket, SocketOptionName.ReuseAddress, true);
-                            u6.Client.Bind(new IPEndPoint(IPAddress.Parse(mine), localPort));
-                            var to = new IPEndPoint(ip, port);
-                            for (var i = 0; i < 4; i++) { await u6.SendAsync(msg, msg.Length, to); await Task.Delay(120); }
+                            try { u6.Client.Bind(new IPEndPoint(IPAddress.Parse(a), localPort)); }
+                            catch (Exception e) { return $"{a}: couldn't use port {localPort} ({e.Message})"; }
+                            for (var i = 0; i < 12; i++) { await u6.SendAsync(msg, msg.Length, to); await Task.Delay(250); }
+                            return null;
                         }
-                        catch { }
-                    }
+                        catch (Exception e) { return $"{a}: {e.Message}"; }
+                    }));
+                    var failed = results.Where(r => r != null).ToList();
+                    Triage.Remote.RemoteServer.Shared.Record("Internet", failed.Count == 0
+                        ? $"Opened the IPv6 door toward the phone from {string.Join(", ", mine)} port {localPort}"
+                        : $"IPv6 door didn't open from {string.Join("; ", failed)}");
                     return;
                 }
                 using var udp = new UdpClient();
