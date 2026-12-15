@@ -204,10 +204,17 @@ fun AlertsStatus() {
     TriageCard {
         when (allowed) {
             null -> Button(onClick = { AlertCenter.ask() }, Modifier.fillMaxWidth()) { Text("Turn on AI alerts") }
-            true -> Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Filled.CheckCircle, null, tint = p.good)
-                Spacer(Modifier.width(8.dp))
-                Text("On", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = p.text)
+            true -> {
+                val on by AlertCenter.enabled.collectAsState()
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(if (on) Icons.Filled.CheckCircle else Icons.Filled.NotificationsOff, null, tint = if (on) p.good else p.secondary)
+                    Spacer(Modifier.width(8.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(if (on) "On" else "Off", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = p.text)
+                        if (!on) Text("Alerts still land in Recent alerts, without a notification", style = MaterialTheme.typography.bodySmall, color = p.secondary)
+                    }
+                    androidx.compose.material3.Switch(checked = on, onCheckedChange = { AlertCenter.setEnabled(it); com.alenlvovich.triage.feature.widgets.Background.reschedule(ctx) })
+                }
             }
             false -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {

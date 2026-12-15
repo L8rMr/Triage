@@ -4,8 +4,9 @@ import ServiceManagement
 
 struct SettingsView: View {
     enum Section: String, CaseIterable, Identifiable {
-        case appearance = "Appearance", general = "General", menubar = "Menu Bar", heart = "Heart & Readings", iphone = "iPhone", log = "Connection Log"
-        case files = "Files", privacy = "Privacy & Permissions", shortcuts = "Shortcuts", advanced = "Advanced", license = "License"
+        // what you come to Settings for first; the look sits lower, next to the other set-once pages
+        case general = "General", menubar = "Menu Bar", heart = "Heart & Readings", iphone = "iPhone", log = "Connection Log"
+        case files = "Files", privacy = "Privacy & Permissions", shortcuts = "Shortcuts", appearance = "Appearance", advanced = "Advanced", license = "License"
         var id: String { rawValue }
         var symbol: String {
             switch self {
@@ -39,7 +40,7 @@ struct SettingsView: View {
         }
     }
 
-    @AppStorage("settings.section") private var section = Section.appearance.rawValue
+    @AppStorage("settings.section") private var section = Section.general.rawValue
 
     var body: some View {
         HStack(spacing: 0) {
@@ -78,7 +79,7 @@ struct SettingsView: View {
     }
 
     @ViewBuilder private var page: some View {
-        switch Section(rawValue: section) ?? .appearance {
+        switch Section(rawValue: section) ?? .general {
         case .appearance: AppearancePage()
         case .general: GeneralPage()
         case .menubar: MenuBarPage()

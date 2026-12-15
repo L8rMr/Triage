@@ -19,6 +19,13 @@ final class AlertCenter: NSObject, ObservableObject, UNUserNotificationCenterDel
     @Published var openRemote: String?
     @Published private(set) var allowed: Bool?          // nil until we've asked iOS
     @Published private(set) var cloudNote = ""
+    /// Settings › AI alerts: off keeps the phone quiet (nothing shown, iCloud stops pushing) without touching iOS's permission.
+    @Published var enabled: Bool = UserDefaults.standard.object(forKey: "ai.on") as? Bool ?? true {
+        didSet {
+            UserDefaults.standard.set(enabled, forKey: "ai.on")
+            Task { if enabled { await refresh() } else { await unsubscribe() } }
+        }
+    }
 
     private lazy var db = CKContainer(identifier: CloudIDs.container).privateCloudDatabase
 
@@ -32,7 +39,7 @@ final class AlertCenter: NSObject, ObservableObject, UNUserNotificationCenterDel
         let st = await UNUserNotificationCenter.current().notificationSettings()
         let ok: Bool? = st.authorizationStatus == .notDetermined ? nil : [.authorized, .provisional, .ephemeral].contains(st.authorizationStatus)
         await MainActor.run { allowed = ok }
-        if ok == true { await subscribe() }
+        if ok == true && enabled { await subscribe() }
     }
 
     /// Asked once, the first time a computer that can send alerts is connected (or from Settings).
@@ -93,8 +100,15 @@ final class AlertCenter: NSObject, ObservableObject, UNUserNotificationCenterDel
 
     // MARK: Arriving
 
+    /// Off: stop iCloud's pushes to this phone (on again signs it back up).
+    private func unsubscribe() async {
+        _ = try? await db.deleteSubscription(withID: Self.subscriptionID)
+        await MainActor.run { cloudNote = "" }
+    }
+
     /// Over the link, from a computer that's connected right now.
     func show(_ b: [String: Any], from computer: String) {
+        guard enabled else { return }
         let c = UNMutableNotificationContent()
         c.title = b["title"] as? String ?? "Your AI needs you"
         c.subtitle = b["computer"] as? String ?? computer
@@ -132,6 +146,7 @@ final class AlertCenter: NSObject, ObservableObject, UNUserNotificationCenterDel
     func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
         let info = notification.request.content.userInfo
         if info["empty"] as? Bool == true { return [] }      // the app's own clean-up, nothing new to show
+        if !enabled { Task { await received(info) }; return [] }
         Task { await received(info) }
         return [.banner, .list, .sound]
     }

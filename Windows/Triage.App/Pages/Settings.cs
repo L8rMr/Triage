@@ -14,13 +14,13 @@ namespace Triage.App;
 /// Settings: the same sections as the Mac (Menu Bar becomes Tray; Privacy isn't needed on Windows).
 public sealed class SettingsPage : PageBase
 {
-    string tab = "appearance";
+    string tab = "general";
 
     static readonly (string id, string title, string symbol, uint tint)[] Tabs =
     {
-        ("appearance", "Appearance", "paintpalette", 0x5E5CE6), ("general", "General", "gearshape", 0x8E8E93), ("tray", "Tray", "menubar.dock.rectangle", 0x0A84FF),
+        ("general", "General", "gearshape", 0x8E8E93), ("tray", "Tray", "menubar.dock.rectangle", 0x0A84FF),
         ("heart", "Heart & Readings", "heart.fill", 0xFF375F), ("iphone", $"{Phone.Section}", "iphone", 0x30D158), ("log", "Connection Log", "network", 0x0A84FF), ("files", "Files", "folder.fill", 0x64D2FF),
-        ("shortcuts", "Shortcuts", "keyboard", 0xAC8E68), ("advanced", "Advanced", "wrench.and.screwdriver", 0x48484A),
+        ("shortcuts", "Shortcuts", "keyboard", 0xAC8E68), ("appearance", "Appearance", "paintpalette", 0x5E5CE6), ("advanced", "Advanced", "wrench.and.screwdriver", 0x48484A),
         ("license", "License", "checkmark.seal.fill", 0xFF9F0A),
     };
 

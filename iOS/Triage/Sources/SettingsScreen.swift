@@ -78,7 +78,7 @@ struct SettingsScreen: View {
             case .none:
                 Button("Turn on AI alerts") { Task { await alerts.ask() } }
             case .some(true):
-                Label("On", systemImage: "checkmark.circle.fill").foregroundStyle(Color.phosphor)
+                Toggle("AI alerts", isOn: $alerts.enabled)
             case .some(false):
                 Button("Allow notifications in iOS Settings") {
                     if let u = URL(string: UIApplication.openNotificationSettingsURLString) { UIApplication.shared.open(u) }
