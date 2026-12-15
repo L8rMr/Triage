@@ -116,6 +116,22 @@ final class Updater: ObservableObject {
         }
     }
 
+    private var quietWait: Timer?
+    /// Install a downloaded update and reopen Triage once it won't interrupt anyone: no phone connected, and the Mac
+    /// idle for 2 minutes (or locked). Checks once a minute. Sparkle relaunches Triage when the install finishes.
+    func installWhenQuiet(version: String, _ go: @escaping () -> Void) {
+        quietWait?.invalidate()
+        let check = { [weak self] in
+            let idle = CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: CGEventType(rawValue: ~0)!)
+            guard RemoteServer.shared.connected.isEmpty, idle >= 120 else { return }
+            self?.quietWait?.invalidate(); self?.quietWait = nil
+            RemoteServer.shared.record("Update", "Installing Triage \(version) and reopening")
+            go()
+        }
+        quietWait = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { _ in Task { @MainActor in check() } }
+        check()
+    }
+
     /// Release builds: Sparkle's window downloads, checks and installs the update. Developer builds: download that
     /// commit, build it, install it, reopen. Runs on its own, so it survives Triage quitting to be replaced.
     func install() {
@@ -195,6 +211,15 @@ private final class SparkleBridge: NSObject, SPUUpdaterDelegate {
         guard updateCheck == .updatesInBackground, let released = updateItem.date,
               !License.shared.coversUpdate(released: released) else { return }
         throw NSError(domain: "Triage", code: 1, userInfo: [NSLocalizedDescriptionKey: "Your license's updates ended. Triage keeps working as it is."])
+    }
+
+    /// A background update downloaded. Sparkle's default is to install it when Triage quits, and not reopen it, so a
+    /// Mac that's only ever reached from the phone sat there with Triage closed ("connection refused"). Instead:
+    /// install it now and reopen, as soon as no phone is connected and nobody's using the Mac.
+    func updater(_ updater: SPUUpdater, willInstallUpdateOnQuit item: SUAppcastItem, immediateInstallationBlock: @escaping () -> Void) -> Bool {
+        let version = item.displayVersionString
+        Task { @MainActor in Updater.shared.installWhenQuiet(version: version, immediateInstallationBlock) }
+        return true
     }
 
     func updaterDidNotFindUpdate(_ updater: SPUUpdater) {
