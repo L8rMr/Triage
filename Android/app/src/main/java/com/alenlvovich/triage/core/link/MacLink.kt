@@ -231,11 +231,15 @@ class MacLink internal constructor(private val host: LinkHost) {
     private data class Target(val id: String, val url: String, val lan: Found? = null, val local: Int? = null)
 
     /** A first connection gives up after this long and says why; a VPN doubles the ways to try. */
-    val giveUpSeconds: Int get() = if (host.net.vpn) GIVE_UP_SECONDS_VPN else GIVE_UP_SECONDS
+    /** How long this attempt gets: enough for every way in it plans to try (each gets ~5 s), never under the floor. */
+    @Volatile private var budget = 0
+    val giveUpSeconds: Int get() = maxOf(budget, if (host.net.vpn) GIVE_UP_SECONDS_VPN else GIVE_UP_SECONDS)
 
     companion object {
         /** A first connection gives up after this long and says why; a link that was up keeps retrying. */
         const val GIVE_UP_SECONDS = 16
+        /** Every planned way gets its ~5 s try plus the knock's round trip, up to a minute. */
+        fun budgetFor(routes: Int) = minOf(60, routes * 7 + 4)
         const val GIVE_UP_SECONDS_VPN = 28
         private fun secretKey(macID: String) = "pair.$macID"
 
@@ -348,6 +352,8 @@ class MacLink internal constructor(private val host: LinkHost) {
             connectedOnce = false
             startID += 1
             val round = startID
+            // 16 s cut the list short: QUIC, IPv6-introduced, and introduced used it all, so the relay knock never ran
+            budget = budgetFor(routes.size)
             val giveUp = giveUpSeconds
             scope.launch {
                 delay(giveUp * 1000L)

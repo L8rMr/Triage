@@ -8,9 +8,10 @@ plugins {
     id("org.jetbrains.kotlin.plugin.serialization")
 }
 
-// One version for every Triage app: the iPhone's MARKETING_VERSION (iOS/project.yml) is the shared source.
-val sharedVersion: String = rootDir.parentFile.resolve("iOS/project.yml").takeIf { it.exists() }?.readText()
-    ?.let { Regex("MARKETING_VERSION:\\s*\"?([0-9.]+)").find(it)?.groupValues?.get(1) } ?: "1.0"
+// Android shares the Mac's (and Windows') version: Resources/Info.plist CFBundleShortVersionString. (The iPhone runs its
+// own number in iOS/project.yml, one behind, since the App Store had already taken 1.0.)
+val sharedVersion: String = rootDir.parentFile.resolve("Resources/Info.plist").takeIf { it.exists() }?.readText()
+    ?.let { Regex("CFBundleShortVersionString</key>\\s*<string>([0-9.]+)").find(it)?.groupValues?.get(1) } ?: "1.0"
 val buildDay: String = LocalDate.now(ZoneOffset.UTC).toString()
 val buildTime: Long = System.currentTimeMillis() / 1000
 
