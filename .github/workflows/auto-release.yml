@@ -1,13 +1,14 @@
 name: Release on version bump
 
-# Merging a new version number into integrate/all (Resources/Info.plist, CFBundleShortVersionString) releases Windows:
-# this makes the windows-vX.Y.Z tag and starts the Windows build on it, which publishes TriageSetup.exe and the
-# updater's version.json. Nobody has to click Publish. A version that already has its tag is left alone.
+# Merging a new version number into integrate/all (Resources/Info.plist, CFBundleShortVersionString) releases Windows
+# and the Mac: it makes the windows-vX.Y.Z and vX.Y.Z tags and starts each build on its tag. Windows publishes
+# TriageSetup.exe and the updater's version.json; the Mac signs, notarizes, and publishes the DMG and Sparkle's appcast.
+# Nobody has to click Publish. A version that already has its tag is left alone.
 # (Tags made with GITHUB_TOKEN don't start other workflows by themselves, so the Windows build is started explicitly.)
 on:
   push:
     branches: ['integrate/all']
-    paths: ['Resources/Info.plist']
+    paths: ['Resources/Info.plist', '.github/workflows/auto-release.yml']
   workflow_dispatch:
 
 permissions:
@@ -23,17 +24,19 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Tag and build the new Windows version
+      - name: Tag and build the new Windows and Mac versions
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           v=$(grep -A1 CFBundleShortVersionString Resources/Info.plist | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1)
           [ -n "$v" ] || { echo "::error::No version in Resources/Info.plist"; exit 1; }
-          tag="windows-v$v"
-          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" >/dev/null 2>&1; then
-            echo "::notice::$tag already exists: nothing to release"; exit 0
-          fi
-          gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$tag" -f sha="$GITHUB_SHA" >/dev/null
-          echo "::notice::Tagged $tag at $GITHUB_SHA"
-          gh workflow run windows.yml --ref "$tag"
-          echo "::notice::Started the Windows build for $tag; it publishes the release"
+          release() {   # tag, workflow
+            if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$1" >/dev/null 2>&1; then
+              echo "::notice::$1 already exists: nothing to release"; return 0
+            fi
+            gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$1" -f sha="$GITHUB_SHA" >/dev/null
+            gh workflow run "$2" --ref "$1"
+            echo "::notice::Tagged $1 at $GITHUB_SHA and started $2"
+          }
+          release "windows-v$v" windows.yml
+          release "v$v" mac-release.yml
