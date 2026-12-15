@@ -555,6 +555,7 @@ public sealed class SettingsPage : PageBase
             $"netsh advfirewall firewall add rule name=Triage dir=in action=allow program='{exe}' enable=yes profile=any",
             "netsh advfirewall firewall add rule name=Triage dir=in action=allow protocol=TCP localport=52384 enable=yes profile=any",
             "netsh advfirewall firewall add rule name=Triage dir=in action=allow protocol=UDP localport=52385 enable=yes profile=any",
+            "netsh advfirewall firewall add rule name=Triage dir=in action=allow protocol=UDP localport=52386 enable=yes profile=any",
             "netsh advfirewall firewall add rule name=Triage dir=in action=allow protocol=UDP localport=5353 enable=yes profile=any",
         });
         try
