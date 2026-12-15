@@ -45,6 +45,11 @@ object AlertCenter {
     private const val PERM_ASKED = "alerts.permAsked"
     /** Look for alerts while Triage is closed (on by default; Settings › AI alerts). */
     const val BACKGROUND = "alerts.background"
+    /** Settings › AI alerts: off keeps the phone quiet (no notification, no background checks); Recent alerts still fills in. */
+    const val ON = "alerts.on"
+    private val _enabled = kotlinx.coroutines.flow.MutableStateFlow(true)
+    val enabled: kotlinx.coroutines.flow.StateFlow<Boolean> = _enabled
+    fun setEnabled(on: Boolean) { Core.prefs.putBool(ON, on); _enabled.value = on }
     private const val GROUP = "triage.ai"
 
     private lateinit var app: Context
@@ -66,11 +71,12 @@ object AlertCenter {
     /** null until we've asked; true when notifications can show; false when they're off in Android's settings. */
     val allowed: StateFlow<Boolean?> = _allowed
 
-    val background: Boolean get() = Core.prefs.bool(BACKGROUND, true)
+    val background: Boolean get() = Core.prefs.bool(BACKGROUND, true) && Core.prefs.bool(ON, true)
 
     /** Once per process. Safe to call from anywhere (the app's boot, a background check, a tapped notification). */
     @Synchronized
     fun start(context: Context) {
+        _enabled.value = Core.prefs.bool(ON, true)
         if (started) return
         started = true
         app = context.applicationContext
@@ -139,7 +145,7 @@ object AlertCenter {
     @SuppressLint("MissingPermission")   // checked just below (needsPermission covers Android 13+)
     private fun show(a: ReceivedAlert) {
         val nm = NotificationManagerCompat.from(app)
-        if (needsPermission() || !nm.areNotificationsEnabled()) return
+        if (!Core.prefs.bool(ON, true) || needsPermission() || !nm.areNotificationsEnabled()) return
         val tap = Intent(app, AlertOpenActivity::class.java)
             .putExtra(EXTRA_COMPUTER, a.computer)
             .putExtra(EXTRA_ID, a.id)

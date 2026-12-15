@@ -56,12 +56,12 @@ fun ConnectionLogScreen() {
         ToolList {
             item(key = "filters") {
                 Row(Modifier.padding(bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    for ((id, label) in listOf("all" to "Everything", "connects" to "Connects", "trouble" to "Problems"))
+                    for ((id, label) in listOf("all" to "Everything", "connects" to "Connects", "trouble" to "Failed connections"))
                         FilterChip(selected = filter == id, onClick = { filter = id }, label = { Text(label) })
                 }
             }
             section("${shown.size} of the last ${all.size} events", if (all.isEmpty()) "It fills in as the phone connects, tries each way in, and drops." else null, key = "log") {
-                if (shown.isEmpty()) Text(if (filter == "trouble") "No problems logged" else "Nothing yet", Modifier.padding(16.dp), color = p.secondary)
+                if (shown.isEmpty()) Text(if (filter == "trouble") "No failed connections" else "Nothing yet", Modifier.padding(16.dp), color = p.secondary)
                 shown.forEachIndexed { i, e ->
                     if (i > 0) RowDivider()
                     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)) {

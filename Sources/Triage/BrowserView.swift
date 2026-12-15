@@ -137,7 +137,7 @@ struct PaneView: View {
                     Text("macOS asks once per folder. Turn Triage on under Files & Folders (or Full Disk Access), then try again.")
                         .font(.ui(size: 12)).foregroundStyle(.secondary).multilineTextAlignment(.center).frame(maxWidth: 380)
                     HStack {
-                        Button("Open Privacy Settings") { NSWorkspace.shared.open(Perm.files.settingsURL) }
+                        Button("Open Privacy Settings") { Perm.files.openSettings() }
                         Button("Try Again") { pane.reload() }.buttonStyle(.borderedProminent)
                     }
                 }

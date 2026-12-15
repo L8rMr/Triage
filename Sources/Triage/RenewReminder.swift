@@ -34,7 +34,7 @@ enum RenewReminder {
 
     /// The threshold to notify about now, or nil. `fired` holds the tags already notified.
     static func due(plan: String, id: String, until: Date, licensed: Bool, now: Date, fired: Set<String>) -> Int? {
-        guard applies(plan: plan, licensed: licensed), let t = threshold(daysLeft(until, now: now)) else { return nil }
+        guard applies(plan: plan, licensed: licensed), utc.component(.year, from: until) < 2200, let t = threshold(daysLeft(until, now: now)) else { return nil }
         return fired.contains(tag(id: id, until: until, t)) ? nil : t
     }
 

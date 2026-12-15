@@ -348,7 +348,7 @@ struct MixerPanel: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(p).font(.ui(size: 10)).foregroundStyle(Theme.net).fixedSize(horizontal: false, vertical: true)
                     Button("Open Privacy Settings") {
-                        NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_AudioCapture")!)
+                        Perm.audio.openSettings()
                     }
                     .controlSize(.mini)
                 }

@@ -331,7 +331,17 @@ public sealed class RemoteServer
         {
             Connected[s.Id] = s.DeviceName;
             var i = Devices.FindIndex(d => d.Id == s.DeviceID);
-            if (i >= 0) { Devices[i] = Devices[i] with { LastSeen = Time.Now, Name = s.DeviceName, Os = s.DeviceOS ?? Devices[i].Os, Model = s.DeviceModel ?? Devices[i].Model }; SaveDevices(); }
+            if (i >= 0)
+            {
+                var old = Devices[i].Name;
+                Devices[i] = Devices[i] with { LastSeen = Time.Now, Name = s.DeviceName, Os = s.DeviceOS ?? Devices[i].Os, Model = s.DeviceModel ?? Devices[i].Model };
+                SaveDevices();
+                // renamed on the phone: its earlier lines in the log take the new name too
+                if (!string.IsNullOrEmpty(old) && old != s.DeviceName) Relabel(e => e.Device == old, s.DeviceName);
+            }
+            // knocks don't say who's knocking; the phone that gets in right after was the one
+            var since = Time.Now - 90;
+            Relabel(e => e.T >= since && e.Device is "Phone" or "iPhone" && e.Action.StartsWith("Opened a direct internet connection"), s.DeviceName);
         }
         Record(s.DeviceName, "Connected");
         Status = StatusLine;
@@ -685,6 +695,14 @@ public sealed class RemoteServer
             Store.Save("remote-log.json", Log);
         }
         Changed?.Invoke();
+    }
+
+    void Relabel(Func<RemoteEvent, bool> which, string name)    // under gate
+    {
+        var changed = false;
+        for (var i = 0; i < Log.Count; i++)
+            if (which(Log[i])) { Log[i] = Log[i] with { Device = name }; changed = true; }
+        if (changed) Store.Save("remote-log.json", Log);
     }
 
     public void ClearLog()

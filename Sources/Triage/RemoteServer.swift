@@ -45,7 +45,7 @@ struct RemoteDevice: Codable, Identifiable {
 struct RemoteEvent: Codable, Identifiable {
     var id = UUID()
     let t: Date
-    let device: String
+    var device: String
     let action: String
 }
 
@@ -336,12 +336,18 @@ final class RemoteServer: ObservableObject {
         DispatchQueue.main.async {
             self.connected[s.id] = s.deviceName
             if let i = self.devices.firstIndex(where: { $0.id == s.deviceID }) {
+                let old = self.devices[i].name
+                // renamed on the phone: its earlier lines in the log take the new name too
+                if !old.isEmpty && old != s.deviceName { self.relabel({ $0.device == old }, s.deviceName) }
                 self.devices[i].lastSeen = Date()
                 self.devices[i].name = s.deviceName
                 if let o = s.deviceOS { self.devices[i].os = o }
                 if let m = s.deviceModel { self.devices[i].model = m }
                 self.save()
             }
+            // knocks don't say who's knocking; the phone that gets in right after was the one
+            let since = Date().addingTimeInterval(-90)
+            self.relabel({ $0.t >= since && ["Phone", "iPhone"].contains($0.device) && $0.action.hasPrefix("Opened a direct internet connection") }, s.deviceName)
             self.record(s.deviceName, "Connected")
             self.status = self.statusLine
         }
@@ -721,6 +727,12 @@ final class RemoteServer: ObservableObject {
     }
 
     func clearLog() { log = []; saveLog() }
+
+    private func relabel(_ which: (RemoteEvent) -> Bool, _ name: String) {   // on main
+        var changed = false
+        for i in log.indices where which(log[i]) { log[i].device = name; changed = true }
+        if changed { saveLog() }
+    }
 
     private var devicesURL: URL { Shell.supportDir.appendingPathComponent("remote-devices.json") }
     private var logURL: URL { Shell.supportDir.appendingPathComponent("remote-log.json") }

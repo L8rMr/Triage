@@ -78,7 +78,7 @@ struct SettingsScreen: View {
             case .none:
                 Button("Turn on AI alerts") { Task { await alerts.ask() } }
             case .some(true):
-                Label("On", systemImage: "checkmark.circle.fill").foregroundStyle(Color.phosphor)
+                Toggle("AI alerts", isOn: $alerts.enabled)
             case .some(false):
                 Button("Allow notifications in iOS Settings") {
                     if let u = URL(string: UIApplication.openNotificationSettingsURLString) { UIApplication.shared.open(u) }
@@ -269,11 +269,11 @@ struct ConnectionLogScreen: View {
     var body: some View {
         Form {
             Picker("Show", selection: $filter) {
-                Text("Everything").tag("all"); Text("Connects").tag("connects"); Text("Problems").tag("trouble")
+                Text("Everything").tag("all"); Text("Connects").tag("connects"); Text("Failed connections").tag("trouble")
             }
             .pickerStyle(.segmented)
             Section {
-                if shown.isEmpty { Text(filter == "trouble" ? "No problems logged" : "Nothing yet").foregroundStyle(.secondary) }
+                if shown.isEmpty { Text(filter == "trouble" ? "No failed connections" : "Nothing yet").foregroundStyle(.secondary) }
                 ForEach(shown) { e in
                     VStack(alignment: .leading, spacing: 2) {
                         Text(e.text).font(.callout.weight(.medium)).foregroundStyle(e.trouble ? Color.coral : Color.primary)

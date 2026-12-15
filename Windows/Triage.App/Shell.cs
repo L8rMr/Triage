@@ -282,8 +282,10 @@ public sealed class Shell : Window
         DockPanel.SetDock(pill, Dock.Right);
         bar.Children.Add(pill);
 
-        HeaderSearch = new SearchBox(this, "Search files, or type what you want: “free up space”, “100 usd to eur”", 14) { MaxWidth = 620, Height = 36 * Look.Density, Margin = new Thickness(12, 0, 8, 0), HorizontalAlignment = HorizontalAlignment.Left };
-        bar.Children.Add(HeaderSearch);
+        HeaderSearch = new SearchBox(this, "Search for files or tasks", 14) { Width = 620, Height = 36 * Look.Density, Margin = new Thickness(12, 0, 8, 0) };
+        // the ? beside it shows what you can type (and runs an example when you click it)
+        bar.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Left,
+            Children = { HeaderSearch, SearchHelp.Button(this, HeaderSearch) } });
 
         return new Border { Child = bar, BorderBrush = Look.Stroke, BorderThickness = new Thickness(0, 0, 0, 1) };
     }
