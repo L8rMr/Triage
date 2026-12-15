@@ -212,7 +212,7 @@ class WireTest {
         assertEquals(tok, (away[0] as Route.Introduce).card.rv)
         // with a door too: after the direct ways, before IPv6 and the relay knock; and never "around the VPN" (it picks its own network)
         val both = MacLink.plan(pc.copy(publicHost = "1.2.3.4", publicPort = 52385, v6 = listOf("2600::9")), emptyList(), Net(onWiFi = false, vpn = false), knock = true)
-        assertEquals(listOf("Internet (QUIC)", "Internet (introduced)", "Internet (IPv6)", "Internet (QUIC)", "Internet (relay knock)"), both.map { it.label })
+        assertEquals(listOf("Internet (QUIC)", "Internet (IPv6, introduced)", "Internet (introduced)", "Internet (IPv6)", "Internet (QUIC)", "Internet (relay knock)"), both.map { it.label })
         assertTrue(MacLink.plan(pc, emptyList(), Net(onWiFi = false, vpn = true)).none { it is Route.AroundVpn && it.inner is Route.Introduce })
         // the card keeps only a real token, and no token means no introduced route
         val parsed = Cards.parse(listOf(kotlinx.serialization.json.buildJsonObject {
