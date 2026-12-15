@@ -40,13 +40,14 @@ public sealed class SettingsPage : PageBase
     protected override UIElement Build()
     {
         var g = new Grid();
-        g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(220) });
+        var ks = Math.Max(1, Look.Scale);      // the section list grows with Text size like the rest of the app
+        g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(220 * ks) });
         g.ColumnDefinitions.Add(new ColumnDefinition());
         var side = new StackPanel { Margin = new Thickness(12, 20, 12, 12) };
         foreach (var (id, title, symbol, tint) in Tabs)
         {
             var on = tab == id;
-            var row = Ui.H(10, new Border { Width = 24, Height = 24, CornerRadius = new CornerRadius(6), Background = Look.B(tint), Child = Ui.Icon(symbol, 12, Brushes.White) },
+            var row = Ui.H(10, new Border { Width = 24 * ks, Height = 24 * ks, CornerRadius = new CornerRadius(6), Background = Look.B(tint), Child = Ui.Icon(symbol, 12 * ks, Brushes.White) },
                 Ui.T(title, 13, on ? FontWeights.SemiBold : FontWeights.Normal));
             var b = new Border { Child = row, Padding = new Thickness(8, 6, 8, 6), CornerRadius = new CornerRadius(8), Background = on ? Look.Faint : Brushes.Transparent, Cursor = System.Windows.Input.Cursors.Hand };
             var t = id;

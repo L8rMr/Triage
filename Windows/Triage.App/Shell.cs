@@ -321,16 +321,21 @@ public sealed class Shell : Window
         return cur == r;
     }
 
+    /// The left bar grows with Text size (never shrinks below 100%), so its labels stay as big as the rest of the app
+    /// instead of being squeezed to fit a fixed width.
+    static double RailScale => Math.Max(1, Look.Scale);
+
     UIElement RailButton(string label, string symbol, bool on, Action click, string? tip = null, UIElement? badge = null)
     {
-        var g = new Grid { Width = 64 * Look.Density, Height = 56 * Look.Density };
+        var k = Look.Density * RailScale;
+        var g = new Grid { Width = 64 * k, Height = 56 * k };
         g.Children.Add(new Border
         {
             Background = on ? Look.Selection : Brushes.Transparent, CornerRadius = new CornerRadius(Math.Min(14, Look.Radius + 4)),
         });
         var fg = on ? Look.SelectionText : Look.Secondary;
-        var name = new Viewbox { StretchDirection = StretchDirection.DownOnly, MaxWidth = 60 * Look.Density, Child = Ui.T(label, 10, FontWeights.Medium, fg).Also(t => t.TextTrimming = TextTrimming.None) };
-        g.Children.Add(Ui.V(4, Ui.Icon(symbol, 18, fg), name.Also(t => t.HorizontalAlignment = HorizontalAlignment.Center))
+        var name = new Viewbox { StretchDirection = StretchDirection.DownOnly, MaxWidth = 60 * k, Child = Ui.T(label, 10, FontWeights.Medium, fg).Also(t => t.TextTrimming = TextTrimming.None) };
+        g.Children.Add(Ui.V(4, Ui.Icon(symbol, 18 * RailScale, fg), name.Also(t => t.HorizontalAlignment = HorizontalAlignment.Center))
             .Also(s => { s.VerticalAlignment = VerticalAlignment.Center; s.HorizontalAlignment = HorizontalAlignment.Center; }));
         if (badge != null) g.Children.Add(badge);
         var b = new Border { Child = g, Background = Brushes.Transparent, ToolTip = tip ?? label, Cursor = Cursors.Hand };
@@ -357,7 +362,7 @@ public sealed class Shell : Window
             stack.Children.Add(item);
         }
         var favs = Tools.Favorites.Where(f => f != "clean").Select(Tools.Find).Where(t => t != null).ToList();
-        if (favs.Count > 0) stack.Children.Add(new Rectangle { Width = 36, Height = 1, Fill = Look.Stroke, Margin = new Thickness(0, 6, 0, 10) });
+        if (favs.Count > 0) stack.Children.Add(new Rectangle { Width = 36 * RailScale, Height = 1, Fill = Look.Stroke, Margin = new Thickness(0, 6, 0, 10) });
         foreach (var t in favs)
         {
             var r = Tools.Route(t!);
@@ -370,9 +375,9 @@ public sealed class Shell : Window
             stack.Children.Add(item);
         }
         var scroll = new ScrollViewer { Content = stack, VerticalScrollBarVisibility = ScrollBarVisibility.Hidden };
-        var dock = new DockPanel { Width = 84 * Look.Density, Margin = new Thickness(0, 12, 0, 12) };
+        var dock = new DockPanel { Width = 84 * Look.Density * RailScale, Margin = new Thickness(0, 12, 0, 12) };
         var gear = RailButton("", "gearshape", route.StartsWith("settings"), () => Go("settings"), "Settings (Ctrl+,)");
-        ((FrameworkElement)gear).Height = 44;
+        ((FrameworkElement)gear).Height = 44 * RailScale;
         DockPanel.SetDock(gear, Dock.Bottom);
         dock.Children.Add(gear);
         dock.Children.Add(scroll);
