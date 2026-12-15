@@ -98,6 +98,10 @@ public static partial class RemoteApi
         switch (op)
         {
             case "vitals": return Vitals();
+            // a phone asking this computer to wake another one on the same network (an iPhone can't broadcast itself)
+            case "wake":
+                RemoteServer.Shared.Record(s.DeviceName, $"Asked to wake {a.Str("name") ?? "a computer"}");
+                return new D { ["sent"] = Triage.Cloud.Wake.Send(a.Str("mac") ?? "", a.Str("bcast")) };
             case "license": return License.Remote(a.Str("key"), s.DeviceName, RemoteServer.Shared.Record);
             case "info": return Info();
             case "apps": return new D { ["apps"] = Monitor.Shared.TopByCPU.Take(60).Select(AppDict).ToList() };

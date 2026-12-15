@@ -179,7 +179,8 @@ class MacLink internal constructor(private val host: LinkHost) {
     private val _step = MutableStateFlow(""); val step: StateFlow<String> = _step
     private val _startedAt = MutableStateFlow(System.currentTimeMillis()); val startedAt: StateFlow<Long> = _startedAt
     /** The computer we walk back into without asking, once paired. */
-    private val _remembered = MutableStateFlow(host.prefs.string("link.mac")); val rememberedMac: StateFlow<String?> = _remembered
+    // the computer you set to open first (switcher › long-press › Open first), else the last one on screen
+    private val _remembered = MutableStateFlow(host.prefs.string("link.default") ?: host.prefs.string("link.mac")); val rememberedMac: StateFlow<String?> = _remembered
 
     private val _events = MutableSharedFlow<LinkEvent>(extraBufferCapacity = 64); val events: SharedFlow<LinkEvent> = _events
     /** Decrypted screen frames ("F" JPEG or "V" video), only while this link is on screen. */

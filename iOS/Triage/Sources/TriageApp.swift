@@ -26,6 +26,12 @@ private struct Root: View {
     @Environment(\.scenePhase) private var scenePhase
     private var links: Links { Links.shared }
 
+    private func openPending() {
+        guard let n = AppShortcuts.pending else { return }
+        AppShortcuts.pending = nil
+        links.switchTo(n, lan: browser.macs)
+    }
+
     var body: some View {
         Group {
             if link.phase == .ready || link.rejoining {
@@ -40,6 +46,9 @@ private struct Root: View {
         .sheet(item: $pro.asking) { ProAskSheet(ask: $0) }     // a Pro feature reached for while locked
         // the receipt email's "Unlock Triage": triage://license?key=… or the https Universal Link
         .onOpenURL { url in if let k = LicenseLink.key(from: url) { pro.openLink(k) } }
+        // touch and hold the app icon › a computer: straight to it
+        .onReceive(NotificationCenter.default.publisher(for: .openComputer).receive(on: DispatchQueue.main)) { _ in openPending() }
+        .onAppear { openPending() }
         .alert(pro.unlocked?.title ?? "", isPresented: Binding(get: { pro.unlocked != nil }, set: { if !$0 { pro.unlocked = nil } }),
                presenting: pro.unlocked) { _ in Button("OK") {} } message: { u in Text(u.message) }
         .preferredColorScheme(theme.palette.scheme)

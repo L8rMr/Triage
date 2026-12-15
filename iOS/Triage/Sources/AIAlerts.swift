@@ -163,7 +163,15 @@ final class AlertCenter: NSObject, ObservableObject, UNUserNotificationCenterDel
 final class TriageAppDelegate: NSObject, UIApplicationDelegate {
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
         AlertCenter.shared.setUp()
+        AppShortcuts.update()
         return true
+    }
+
+    /// The Home Screen shortcuts ("Open Lich") arrive through the scene.
+    func application(_ application: UIApplication, configurationForConnecting connectingSceneSession: UISceneSession, options: UIScene.ConnectionOptions) -> UISceneConfiguration {
+        let c = UISceneConfiguration(name: nil, sessionRole: connectingSceneSession.role)
+        c.delegateClass = TriageSceneDelegate.self
+        return c
     }
 
     func application(_ application: UIApplication, didReceiveRemoteNotification userInfo: [AnyHashable: Any]) async -> UIBackgroundFetchResult {

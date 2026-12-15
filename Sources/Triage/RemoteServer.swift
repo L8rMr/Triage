@@ -1187,6 +1187,9 @@ enum RemoteAPI {
             }
             switch op {
             case "vitals": done(.success(vitals()))
+            case "wake":     // a phone asking this Mac to wake another computer on the same network (an iPhone can't broadcast)
+                RemoteServer.shared.record(s.deviceName, "Asked to wake \(a["name"] as? String ?? "a computer")")
+                done(.success(["sent": Wake.send(mac: a["mac"] as? String ?? "", bcast: a["bcast"] as? String)]))
             case "license": license(a, s, done)
             case "info": done(.success(info()))
             case "apps": done(.success(["apps": SystemMonitor.shared.topByCPU.prefix(60).map(appDict)]))

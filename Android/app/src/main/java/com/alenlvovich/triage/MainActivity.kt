@@ -44,12 +44,18 @@ class MainActivity : ComponentActivity() {
 
     /** One-tap activation: https://triage.fyi/activate#TRIAGE-… or triage://license?key=TRIAGE-… */
     private fun handle(intent: Intent?) {
+        // long-press the app icon › "Open Lich": straight to that computer
+        if (intent?.action == com.alenlvovich.triage.ui.nav.Shortcuts.ACTION) {
+            intent.getStringExtra(com.alenlvovich.triage.ui.nav.Shortcuts.EXTRA)?.let { Core.links.switchTo(it, Core.discovery.found.value) }
+            return
+        }
         val uri = intent?.takeIf { it.action == Intent.ACTION_VIEW }?.dataString ?: return
         Core.pro.activate(uri)
     }
 
     override fun onStart() {
         super.onStart()
+        com.alenlvovich.triage.ui.nav.Shortcuts.update(this)   // the icon's computer list stays current
         Core.discovery.start()
         Core.links.resumeAll()
         Core.pro.refresh()

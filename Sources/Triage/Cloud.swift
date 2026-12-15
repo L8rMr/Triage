@@ -641,6 +641,7 @@ enum Reach {
         if let t = PortMap.tcp.mapped { d["publicHost"] = t.host; d["tcp"] = t.port; d["tls"] = true }
         if let u = PortMap.udp.mapped { d["publicHost"] = u.host; d["publicPort"] = u.port }
         d["rv"] = Introducer.token          // lets this phone ask Triage's introducer to knock for it
+        d["wol"] = Wake.mine()              // lets the phone wake this Mac (Wake for network access on) from home
         return d
     }
 }
