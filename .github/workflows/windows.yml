@@ -175,7 +175,8 @@ jobs:
               # the updater reads the windows-feed release, so a signed v1.2.3 release reaches it too
               gh release view windows-feed 2>$null | Out-Null
               if ($LASTEXITCODE -ne 0) { gh release create windows-feed --title "Windows update feed" --notes "What the Windows app's updater reads." --prerelease --target $env:GITHUB_SHA }
-              gh release upload windows-feed version.json --clobber
+              # the installer too: the site's download link is .../windows-feed/TriageSetup.exe, always the newest release
+              gh release upload windows-feed version.json Windows/Output/TriageSetup.exe --clobber
               exit 0
             }
             Start-Sleep 10
