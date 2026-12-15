@@ -23,7 +23,7 @@ struct AwayCheck {
 
     static func now() -> AwayCheck {
         let mode = RemoteServer.shared.mode
-        let door = PortMap.tcp.mapped != nil || PortMap.udp.mapped != nil
+        let door = PortMap.tcp.mapped != nil || PortMap.udp.mapped != nil || Introducer.shared.connected
         let reach: (Bool, String)
         if mode == .off { reach = (false, "iPhone access is off, so nothing can reach this Mac.") }
         else if anywhereSetting == false { reach = (false, "Reach this Mac from anywhere is off, so your iPhone only connects on your home Wi-Fi.") }

@@ -732,7 +732,8 @@ class MacLink internal constructor(private val host: LinkHost) {
                     if (card == null) card = host.cards.all.value.firstOrNull { it.id == c["id"].string() }
                 }
                 _route.value = via
-                _worksAway.value = if (via != "Wi-Fi") true else away
+                // the computer's own verdict, or it gave this phone an introducer token (that reaches it through any router)
+                _worksAway.value = if (via != "Wi-Fi") true else (away == true || card?.rv != null).takeIf { it || away != null }
                 if (fresh) justPaired.value = true
                 val os = body["platform"].string() ?: "mac"
                 _platform.value = os; host.prefs.put("link.platform", os)
