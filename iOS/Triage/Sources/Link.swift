@@ -46,9 +46,51 @@ enum Computers {
         var l = all.filter { $0.name != name }
         l.insert(Computer(name: name, os: os, last: Date()), at: 0)
         all = Array(l.prefix(12))
+        AppShortcuts.update()
     }
-    static func forget(_ name: String) { all = all.filter { $0.name != name } }
+    static func forget(_ name: String) {
+        all = all.filter { $0.name != name }
+        setNick(name, nil); order = order.filter { $0 != name }
+        if defaultName == name { defaultName = nil }
+    }
     static func os(of name: String) -> String? { all.first { $0.name == name }?.os }
+
+    // the switcher's own choices (this phone only): a nickname, the order, and which computer opens first
+    static var nicks: [String: String] {
+        get { UserDefaults.standard.dictionary(forKey: "link.nicks") as? [String: String] ?? [:] }
+        set { UserDefaults.standard.set(newValue, forKey: "link.nicks"); Links.shared.version += 1; AppShortcuts.update() }
+    }
+    /// What to call it here: your nickname, else the computer's own name.
+    static func display(_ name: String) -> String { nicks[name].flatMap { $0.isEmpty ? nil : $0 } ?? name }
+    static func setNick(_ name: String, _ nick: String?) {
+        var n = nicks
+        let t = nick?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        if t.isEmpty || t == name { n[name] = nil } else { n[name] = String(t.prefix(40)) }
+        nicks = n
+    }
+    static var order: [String] {
+        get { UserDefaults.standard.stringArray(forKey: "link.order") ?? [] }
+        set { UserDefaults.standard.set(newValue, forKey: "link.order"); Links.shared.version += 1; AppShortcuts.update() }
+    }
+    static var defaultName: String? {
+        get { UserDefaults.standard.string(forKey: "link.default") }
+        set { UserDefaults.standard.set(newValue, forKey: "link.default"); Links.shared.version += 1 }
+    }
+    /// The order you chose, then the rest newest first.
+    static func sorted(_ names: [String]) -> [String] {
+        let o = order, last = Dictionary(all.map { ($0.name, $0.last) }, uniquingKeysWith: { a, _ in a })
+        return names.sorted { a, b in
+            let ia = o.firstIndex(of: a) ?? Int.max, ib = o.firstIndex(of: b) ?? Int.max
+            return ia != ib ? ia < ib : (last[a] ?? .distantPast) > (last[b] ?? .distantPast)
+        }
+    }
+    static func move(_ name: String, in names: [String], by d: Int) {
+        var l = sorted(names)
+        guard let i = l.firstIndex(of: name) else { return }
+        let j = max(0, min(l.count - 1, i + d)); guard i != j else { return }
+        l.remove(at: i); l.insert(name, at: j)
+        order = l
+    }
 }
 
 /// Words that depend on which kind of computer you're connected to.
@@ -181,7 +223,8 @@ final class MacLink: ObservableObject {
     func supports(_ op: String) -> Bool { ops.isEmpty || ops.contains(op) }
 
     /// The Mac we talk to without asking, once paired.
-    @Published var rememberedMac: String? = UserDefaults.standard.string(forKey: "link.mac") {
+    // the computer you set to open first (switcher › long-press › Open first), else the last one on screen
+    @Published var rememberedMac: String? = UserDefaults.standard.string(forKey: "link.default") ?? UserDefaults.standard.string(forKey: "link.mac") {
         didSet { UserDefaults.standard.set(rememberedMac, forKey: "link.mac") }
     }
 
@@ -1086,7 +1129,7 @@ final class Links: ObservableObject {
     @Published private(set) var all: [MacLink]
     @Published private(set) var active: MacLink
     /// Bumps when any link connects, drops or changes computer, so the switcher redraws (vitals don't bump it).
-    @Published private(set) var version = 0
+    @Published var version = 0
     private var bags: [ObjectIdentifier: AnyCancellable] = [:]
 
     private init() {

@@ -443,6 +443,7 @@ public static class Reach
         if (PortMap.Tcp.Mapped is var (th, tp)) { d["publicHost"] = th; d["tcp"] = tp; d["tls"] = true; }
         if (QuicDoor.Shared.Open && PortMap.Udp.Mapped is var (uh, up)) { d["publicHost"] = uh; d["publicPort"] = up; }   // QUIC only when it's really listening
         d["rv"] = Introducer.Token;          // lets this phone ask Triage's introducer to knock for it
+        d["wol"] = Wake.Mine();              // lets the phone wake this PC when it's asleep (from the same network)
         return d;
     }
 

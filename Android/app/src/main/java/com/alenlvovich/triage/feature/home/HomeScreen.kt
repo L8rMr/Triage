@@ -179,6 +179,7 @@ private fun Header(v: Vitals?, offline: Boolean, user: String?, name: String, ju
         Text(now.format(DateTimeFormatter.ofPattern("EEEE, MMMM d")), style = MaterialTheme.typography.labelMedium, color = p.secondary)
         Text(HomeText.greeting(now.hour, user), style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold, color = p.text)
         Text(HomeText.status(v, name), style = MaterialTheme.typography.bodyMedium, color = p.secondary, minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        com.alenlvovich.triage.ui.nav.HeartbeatChips()
         if (offline && v != null) {
             // not connected: what's below is the computer's last real reading, so say how old it is
             var tick by remember { mutableLongStateOf(System.currentTimeMillis()) }

@@ -87,6 +87,7 @@ struct HomeScreen: View {
             Text(greeting).font(.largeTitle.weight(.bold))
             Text(statusLine).font(.subheadline).foregroundStyle(.secondary)
                 .lineLimit(2, reservesSpace: true)
+            HeartbeatChips()
             if offline, let v = link.vitals {
                 // not connected: what's below is the Mac's last real reading, so say how old it is
                 Label {
