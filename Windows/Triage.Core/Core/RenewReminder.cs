@@ -21,7 +21,7 @@ public static class RenewReminder
     }
 
     /// Only keys that run out and cover this build: not Founder's Lifetime, not 14-day test keys, not ones already ended.
-    public static bool Applies(LicenseInfo? i, bool licensed) => i != null && licensed && !i.Lifetime && !i.Expires;
+    public static bool Applies(LicenseInfo? i, bool licensed) => i != null && licensed && !i.Lifetime && !i.Expires && !i.Gift;   // gift keys: updates forever, nothing to renew
 
     /// What "once" is counted by: this key, this expiry date, this threshold.
     public static string Tag(LicenseInfo i, int threshold) => $"{i.Id}:{i.UpdatesUntil:yyyy-MM-dd}:{threshold}";

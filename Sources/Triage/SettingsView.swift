@@ -8,6 +8,9 @@ struct SettingsView: View {
         case general = "General", menubar = "Menu Bar", heart = "Heart & Readings", iphone = "iPhone", log = "Connection Log"
         case files = "Files", privacy = "Privacy & Permissions", shortcuts = "Shortcuts", appearance = "Appearance", advanced = "Advanced", license = "License"
         var id: String { rawValue }
+        /// Appearance, Menu Bar, Heart & Readings, and Files are parts of General now (one page to scroll)
+        var mergedIntoGeneral: Bool { [.appearance, .menubar, .heart, .files].contains(self) }
+        static var sidebar: [Section] { allCases.filter { !$0.mergedIntoGeneral } }
         var symbol: String {
             switch self {
             case .appearance: return "paintpalette.fill"
@@ -45,8 +48,8 @@ struct SettingsView: View {
     var body: some View {
         HStack(spacing: 0) {
             VStack(alignment: .leading, spacing: 2) {
-                ForEach(Section.allCases) { s in
-                    let on = section == s.rawValue
+                ForEach(Section.sidebar) { s in
+                    let on = section == s.rawValue || (s == .general && (Section(rawValue: section)?.mergedIntoGeneral ?? false))
                     Button { section = s.rawValue } label: {
                         HStack(spacing: 10) {
                             Image(systemName: s.symbol).font(.system(size: 12)).foregroundStyle(.white)
@@ -67,12 +70,17 @@ struct SettingsView: View {
             .frame(width: 220.d)
             .background(Theme.sidebar)
 
-            ScrollView {
-                VStack(alignment: .leading, spacing: 18) {
-                    page
+            ScrollViewReader { proxy in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 18) {
+                        page
+                    }
+                    .padding(24)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                .padding(24)
-                .frame(maxWidth: .infinity, alignment: .leading)
+                // a link to Appearance (or Menu Bar, Heart, Files) opens General at that part
+                .onAppear { if let s = Section(rawValue: section), s.mergedIntoGeneral { DispatchQueue.main.async { proxy.scrollTo(s.rawValue, anchor: .top) } } }
+                .onChange(of: section) { _, v in if let s = Section(rawValue: v), s.mergedIntoGeneral { DispatchQueue.main.async { proxy.scrollTo(s.rawValue, anchor: .top) } } }
             }
         }
         .frame(width: 860.d, height: 620.d)
@@ -80,13 +88,19 @@ struct SettingsView: View {
 
     @ViewBuilder private var page: some View {
         switch Section(rawValue: section) ?? .general {
-        case .appearance: AppearancePage()
-        case .general: GeneralPage()
-        case .menubar: MenuBarPage()
-        case .heart: HeartPage()
+        case .general, .appearance, .menubar, .heart, .files:
+            // General, then the look, the menu bar, Heart & Readings, and Files: one page to scroll
+            GeneralPage().id(Section.general.rawValue)
+            Divider().padding(.vertical, 8)
+            AppearancePage().id(Section.appearance.rawValue)
+            Divider().padding(.vertical, 8)
+            MenuBarPage().id(Section.menubar.rawValue)
+            Divider().padding(.vertical, 8)
+            HeartPage().id(Section.heart.rawValue)
+            Divider().padding(.vertical, 8)
+            FilesPage().id(Section.files.rawValue)
         case .iphone: IPhonePage()
         case .log: ConnectionLogPage()
-        case .files: FilesPage()
         case .privacy: PermissionsView(firstRun: false)
         case .shortcuts: ShortcutsPage()
         case .advanced: AdvancedPage()
@@ -524,7 +538,7 @@ private struct ReadyForAwayGroup: View {
 
     /// Asks the first time; after that macOS won't ask again, so open the right pane in System Settings.
     private func fix(_ p: Perm, asked: String) {
-        if UserDefaults.standard.bool(forKey: asked) { NSWorkspace.shared.open(p.settingsURL) }
+        if UserDefaults.standard.bool(forKey: asked) { p.openSettings() }
         else { Task { await Permissions.shared.ask(p); refresh() } }
     }
 

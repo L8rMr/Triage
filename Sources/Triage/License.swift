@@ -69,7 +69,8 @@ final class License: ObservableObject {
 
     /// Days of updates left on a key that runs out and covers this build; nil otherwise (free, trial, Lifetime, ended).
     var updatesDaysLeft: Int? {
-        guard case .licensed(let i) = state, RenewReminder.applies(plan: i.plan, licensed: true) else { return nil }
+        guard case .licensed(let i) = state, RenewReminder.applies(plan: i.plan, licensed: true),
+              Calendar(identifier: .gregorian).component(.year, from: i.updatesUntil) < 2200 else { return nil }   // gift keys: updates forever
         return RenewReminder.daysLeft(i.updatesUntil, now: Self.now)
     }
     /// The renew page, carrying only the start of this Mac's key.

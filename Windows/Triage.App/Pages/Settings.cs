@@ -18,9 +18,9 @@ public sealed class SettingsPage : PageBase
 
     static readonly (string id, string title, string symbol, uint tint)[] Tabs =
     {
-        ("general", "General", "gearshape", 0x8E8E93), ("tray", "Tray", "menubar.dock.rectangle", 0x0A84FF),
-        ("heart", "Heart & Readings", "heart.fill", 0xFF375F), ("iphone", $"{Phone.Section}", "iphone", 0x30D158), ("log", "Connection Log", "network", 0x0A84FF), ("files", "Files", "folder.fill", 0x64D2FF),
-        ("shortcuts", "Shortcuts", "keyboard", 0xAC8E68), ("appearance", "Appearance", "paintpalette", 0x5E5CE6), ("advanced", "Advanced", "wrench.and.screwdriver", 0x48484A),
+        ("general", "General", "gearshape", 0x8E8E93),
+        ("iphone", $"{Phone.Section}", "iphone", 0x30D158), ("log", "Connection Log", "network", 0x0A84FF),
+        ("shortcuts", "Shortcuts", "keyboard", 0xAC8E68), ("advanced", "Advanced", "wrench.and.screwdriver", 0x48484A),
         ("license", "License", "checkmark.seal.fill", 0xFF9F0A),
     };
 
@@ -34,7 +34,13 @@ public sealed class SettingsPage : PageBase
 
     public override void Reopen(string route)
     {
-        if (route.StartsWith("settings:")) { tab = route[9..]; if (IsLoaded) Render(); }
+        if (route.StartsWith("settings:"))
+        {
+            tab = route[9..];
+            // Appearance, Tray, Heart & Readings, and Files live inside General now: open General at that part
+            if (Merged.Contains(tab)) { jump = tab; tab = "general"; }
+            if (IsLoaded) Render();
+        }
     }
 
     protected override UIElement Build()
@@ -57,8 +63,8 @@ public sealed class SettingsPage : PageBase
         g.Children.Add(new Border { Child = side, Background = Look.Sidebar, BorderBrush = Look.Stroke, BorderThickness = new Thickness(0, 0, 1, 0) });
         var body = tab switch
         {
-            "general" => General(), "tray" => TrayTab(), "heart" => HeartTab(), "iphone" => IPhone(), "log" => ConnectionLog(), "files" => FilesTab(),
-            "shortcuts" => Shortcuts(), "advanced" => Advanced(), "license" => LicenseTab(), _ => Appearance(),
+            "iphone" => IPhone(), "log" => ConnectionLog(), "shortcuts" => Shortcuts(), "advanced" => Advanced(), "license" => LicenseTab(),
+            _ => GeneralAll(),
         };
         var sc = Ui.Scroll(body);
         Grid.SetColumn(sc, 1);
@@ -162,6 +168,27 @@ public sealed class SettingsPage : PageBase
             using var k = Registry.CurrentUser.CreateSubKey(RunKey, true);
             if (value) k.SetValue("Triage", $"\"{Environment.ProcessPath}\" --background"); else k.DeleteValue("Triage", false);
         }
+    }
+
+    static readonly string[] Merged = { "appearance", "tray", "heart", "files" };
+    string? jump;
+
+    /// General: the everyday settings, then the look, the tray, Heart & Readings, and Files, one page to scroll.
+    UIElement GeneralAll()
+    {
+        var v = new StackPanel();
+        FrameworkElement? target = null;
+        foreach (var (id, el) in new (string, UIElement)[] { ("general", General()), ("appearance", Appearance()), ("tray", TrayTab()), ("heart", HeartTab()), ("files", FilesTab()) })
+        {
+            if (el is FrameworkElement fe) { fe.Margin = new Thickness(fe.Margin.Left, fe.Margin.Top, fe.Margin.Right, 28); if (id == jump) target = fe; }
+            v.Children.Add(el);
+        }
+        if (target != null)
+        {
+            jump = null;
+            Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded, () => target.BringIntoView(new Rect(0, 0, 1, 1)));
+        }
+        return v;
     }
 
     UIElement General()

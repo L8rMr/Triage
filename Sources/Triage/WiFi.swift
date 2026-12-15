@@ -48,7 +48,7 @@ final class WiFiModel: NSObject, ObservableObject, CLLocationManagerDelegate {
         if location.authorizationStatus == .notDetermined {
             location.requestWhenInUseAuthorization()
         } else {
-            NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_LocationServices")!)
+            Perm.location.openSettings()
         }
     }
 

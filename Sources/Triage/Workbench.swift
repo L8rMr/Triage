@@ -139,11 +139,12 @@ struct WorkbenchHeader: View {
             DragArea()
             HStack(spacing: 12) {
                 NavButtons()
-                InlineSearchField(engine: model.search, placeholder: "Search files, or type what you want: \u{201C}free up space\u{201D}, \u{201C}100 usd to eur\u{201D}",
+                InlineSearchField(engine: model.search, placeholder: "Search for files or tasks",
                                   size: 14, focusToken: model.searchFocus) { model.route = .search }
                     .padding(.horizontal, 12).frame(height: 36.d).frame(maxWidth: 620)
                     .background(Theme.panel, in: RoundedRectangle(cornerRadius: min(10, store.current.radius + 4), style: .continuous))
                     .overlay(RoundedRectangle(cornerRadius: min(10, store.current.radius + 4), style: .continuous).stroke(Theme.stroke))
+                SearchHelpButton { ex in model.search.text = ex; model.route = .search }
                 Spacer(minLength: 8)
                 Button { model.route = .heart } label: {
                     HStack(spacing: 8) {
@@ -839,4 +840,53 @@ enum FavoriteDrag {
 private struct JumpTopKey: PreferenceKey {
     static var defaultValue: CGFloat = 400
     static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = nextValue() }
+}
+
+
+/// The ? next to the search box: what you can type, with an example of each that runs when clicked.
+struct SearchHelpButton: View {
+    var run: (String) -> Void
+    @State private var open = false
+
+    static let topics: [(String, [String])] = [
+        ("Find files", ["presentations in 2025", "big videos last month", "invoice pdf"]),
+        ("Do the math", ["1200 * 12 * 0.0725", "(450 + 120) / 3"]),
+        ("Convert money", ["100 usd to eur", "$50 in rubles"]),
+        ("Quit apps", ["quit chrome", "quit idle apps"]),
+        ("Sound", ["volume 30", "mute"]),
+        ("Wi-Fi and Bluetooth", ["wifi off", "bluetooth on"]),
+        ("Clean up", ["free up space", "duplicates"]),
+        ("Open a tool or page", ["disk map", "pdf editor", "settings"]),
+        ("Change the look", ["theme"]),
+        ("Your iPhone", ["iphone", "ai alerts"]),
+        ("Reminders", ["remind me to restart"]),
+    ]
+
+    var body: some View {
+        Button { open.toggle() } label: { Image(systemName: "questionmark.circle").font(.system(size: 16)) }
+            .buttonStyle(.plain).foregroundStyle(.secondary)
+            .help("What can I type here?")
+            .popover(isPresented: $open, arrowEdge: .bottom) {
+                VStack(alignment: .leading, spacing: 10) {
+                    Text("Search for files or tasks").font(.headline)
+                    Text("Type any of these. Click one to try it.").font(.caption).foregroundStyle(.secondary)
+                    ForEach(Self.topics, id: \.0) { what, ex in
+                        HStack(alignment: .firstTextBaseline, spacing: 8) {
+                            Text(what).font(.callout.weight(.medium)).frame(width: 150, alignment: .leading)
+                            HStack(spacing: 6) {
+                                ForEach(ex, id: \.self) { e in
+                                    Button { open = false; run(e) } label: {
+                                        Text(e).font(.system(size: 12, design: .monospaced)).foregroundStyle(Theme.accent)
+                                            .padding(.horizontal, 8).padding(.vertical, 3)
+                                            .background(Theme.panel, in: RoundedRectangle(cornerRadius: 6))
+                                            .overlay(RoundedRectangle(cornerRadius: 6).stroke(Theme.stroke))
+                                    }.buttonStyle(.plain)
+                                }
+                            }
+                        }
+                    }
+                }
+                .padding(16).frame(width: 560, alignment: .leading)
+            }
+    }
 }
