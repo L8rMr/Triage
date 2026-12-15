@@ -32,14 +32,15 @@ public sealed record AwayCheck(bool Reachable, string ReachWhy, bool Firewall, s
     public static AwayCheck Now()
     {
         var mode = RemoteServer.Shared.Mode;
-        var door = PortMap.Tcp.Mapped != null || PortMap.Udp.Mapped != null;
-        var (ok, why) = mode == RemoteMode.Off ? (false, "iPhone access is off, so nothing can reach this PC.")
-            : AnywhereSetting == false ? (false, "Reach this PC from anywhere is off, so your iPhone only connects on your home Wi-Fi.")
+        // a router door, or Triage's introducer line (it knocks through any router, no UPnP needed)
+        var door = PortMap.Tcp.Mapped != null || PortMap.Udp.Mapped != null || Introducer.Shared.Connected;
+        var (ok, why) = mode == RemoteMode.Off ? (false, "Phone access is off, so nothing can reach this PC.")
+            : AnywhereSetting == false ? (false, "Reach this PC from anywhere is off, so your phone only connects on your home Wi-Fi.")
             : door ? (true, "")
-            : (false, "Your router blocks outside connections. Turn on UPnP (or NAT-PMP) in its settings, then check again.");
+            : (false, "Can't reach Triage's introducer or open a door in your router. Check this PC is online; if it stays red, turn on UPnP (or NAT-PMP) in your router's settings.");
         var fw = FirewallOk != false && PublicNetwork != true;
-        var fwWhy = PublicNetwork == true ? "Windows has this network marked Public, which blocks your iPhone."
-            : "Windows' firewall is blocking Triage, so your iPhone can't get in.";
+        var fwWhy = PublicNetwork == true ? "Windows has this network marked Public, which blocks your phone."
+            : "Windows' firewall is blocking Triage, so your phone can't get in.";
         return new AwayCheck(ok, why, fw, fw ? "" : fwWhy);
     }
 
