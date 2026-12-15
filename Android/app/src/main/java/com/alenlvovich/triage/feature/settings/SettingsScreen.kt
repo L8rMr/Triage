@@ -564,6 +564,10 @@ private fun UpdatesSection() {
                 Text(if (installing) progress?.let { "Downloading ${(it * 100).toInt()}%" } ?: "Downloading…" else "Update")
             }
         }
+        var beta by remember { mutableStateOf(Updates.channel() == Updates.BETA) }
+        SwitchRow("Get beta builds", beta, if (beta) "Newest features first, sometimes rough" else "Release builds only. You move over at the next release.", enabled = !installing) {
+            beta = it; Updates.setBeta(it); apk = null; state = null; check()
+        }
         OutlinedButton(onClick = { check() }, enabled = !busy && !installing, modifier = Modifier.fillMaxWidth()) { Text(if (busy) "Checking…" else "Check Now") }
     }
 }
