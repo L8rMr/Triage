@@ -47,7 +47,7 @@ public sealed class ToolsHub : PageBase
                         pinned ? Ui.Icon("pin", 11, Look.Accent) : null),
                     Ui.T(t.Title, 14, FontWeights.SemiBold),
                     Ui.T(t.Blurb, 12, color: Look.Secondary, wrap: true)), 16);
-                card.Height = 150;
+                card.MinHeight = 150;   // grows with text size and density; the grid evens out each row
                 card.Hand(() => Shell.Go(Tools.Route(t)));
                 var m = new ContextMenu();
                 m.Items.Add(Shell.Menu($"Open {t.Title}", () => Shell.Go(Tools.Route(t))));
