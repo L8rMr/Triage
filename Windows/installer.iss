@@ -69,8 +69,11 @@ Filename: "{sys}\sc.exe"; Parameters: "create TriageDesk binPath= ""\""{app}\Tri
 Filename: "{sys}\sc.exe"; Parameters: "config TriageDesk binPath= ""\""{app}\Triage.exe\"" --service"" start= auto"; Flags: runhidden; Tasks: prompts
 Filename: "{sys}\sc.exe"; Parameters: "description TriageDesk ""Lets phones you set up in Triage answer Windows approval and sign-in prompts."""; Flags: runhidden; Tasks: prompts
 Filename: "{sys}\sc.exe"; Parameters: "start TriageDesk"; Flags: runhidden; Tasks: prompts
-Filename: "{sys}\sc.exe"; Parameters: "delete TriageDesk"; Flags: runhidden; Tasks: not prompts
-Filename: "{cmd}"; Parameters: "/c rmdir /s /q ""{sys}\config\systemprofile\AppData\Local\TriageDesk"""; Flags: runhidden; Tasks: not prompts
+; a quiet self-update never removes it: it may have been turned on in Triage's Settings since the first install
+Filename: "{sys}\sc.exe"; Parameters: "delete TriageDesk"; Flags: runhidden; Tasks: not prompts; Check: not WizardSilent
+Filename: "{cmd}"; Parameters: "/c rmdir /s /q ""{sys}\config\systemprofile\AppData\Local\TriageDesk"""; Flags: runhidden; Tasks: not prompts; Check: not WizardSilent
+; after a quiet update, start it again if it's there (nothing happens when it isn't)
+Filename: "{sys}\sc.exe"; Parameters: "start TriageDesk"; Flags: runhidden; Check: WizardSilent
 ; moving from the Store copy: as you (its data and the uninstall are yours, not the administrator's), before Triage opens
 Filename: "{app}\Triage.exe"; Parameters: "--import-store --uninstall-store"; StatusMsg: "Bringing over your Triage from the Microsoft Store…"; Flags: runasoriginaluser waituntilterminated; Tasks: replacestore
 Filename: "{app}\Triage.exe"; Description: "Open Triage"; Flags: nowait postinstall skipifsilent
