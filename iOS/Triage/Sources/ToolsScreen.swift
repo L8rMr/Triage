@@ -5,6 +5,7 @@ struct ToolsScreen: View {
     @EnvironmentObject var link: MacLink
     @State private var askEmpty = false
     @State private var reallyEmpty = false
+    @ObservedObject private var custom = ThemeModel.shared     // Settings › Show and hide
     @State private var askSleep = false
     @State private var error: String?
     @State private var toast: String?
@@ -73,7 +74,11 @@ struct ToolsScreen: View {
         .overlay(alignment: .bottom) { Toast(text: toast) }
     }
 
-    private func tool<D: View>(_ title: String, _ symbol: String, _ blurb: String, @ViewBuilder _ dest: @escaping () -> D) -> some View {
+    @ViewBuilder private func tool<D: View>(_ title: String, _ symbol: String, _ blurb: String, @ViewBuilder _ dest: @escaping () -> D) -> some View {
+        if custom.shown("tool.\(title)") { toolRow(title, symbol, blurb, dest) }
+    }
+
+    private func toolRow<D: View>(_ title: String, _ symbol: String, _ blurb: String, _ dest: @escaping () -> D) -> some View {
         NavigationLink { dest() } label: {
             Label {
                 VStack(alignment: .leading, spacing: 1) {
