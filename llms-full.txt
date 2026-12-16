@@ -1,0 +1,156 @@
+# Triage
+
+> Triage is an activity monitor, file manager, and eighteen-tool toolbox for Mac and Windows, with iPhone and Android apps. It turns a computer's processor, memory, heat, disk, and battery into one "heart rate", names the app behind a slowdown in plain English with a Quit button, clears space safely with Undo, and lets you check on or control the computer from your phone. Free checkup; Triage Pro is $12 once, not a subscription, with every update forever.
+
+Triage is made by one person in New York, Alen Lvovich. It needs no account, has no ads, analytics, or tracking, and the source code is public on GitHub.
+
+## Key facts
+
+- Name: Triage (the iPhone app is listed in the App Store as "Triage: Mac Vitals & Files")
+- Website: https://triage.fyi/
+- Platforms: Mac (macOS 14 or later), Windows 10 (1809) or later and Windows 11, iPhone (iOS 18 or later), and Android (Android 10 or later)
+- Price: free plan for good, on any number of computers. Triage Pro is $12 once, with every update forever, on up to 3 computers and every phone. No subscription and no renewals. Every computer gets 14 days of full Pro first, with no card asked for. Pro is also a $12 in-app purchase in the iPhone app, and it unlocks the computers too.
+- Refunds: 30 days, no questions asked, for purchases on the website (processed by Paddle). App Store purchases are refunded by Apple.
+- Best for: people whose Mac or PC feels slow, people who need disk space back without deleting the wrong thing, and people who run AI agents (Claude Code, Codex, Cursor, and others) and want their phone to buzz when an agent is waiting for them.
+- Often compared with: Activity Monitor and Finder on the Mac, and Task Manager on Windows.
+- Contact: hello@triage.fyi (press: press@triage.fyi)
+
+## What it does
+
+### Heart and checkup (Mac and Windows)
+- One heart rate: processor, memory, heat, disk, and battery, read every 1.5 seconds and turned into beats per minute. Resting is calm; racing means something is working the computer hard.
+- A diagnosis in plain words that names the app behind a spike, with suggestions and a Quit button. Triage never quits or deletes anything on its own.
+- Home: Heart, Storage, and Memory cards, plus At a Glance tiles: screen time by app, the heart rate over 24 hours, uptime, the computer's age and specs, the hungriest app this week, and battery health in cycles.
+- Apps: everything running, grouped by app, sortable, with Quit and Force quit, and a real uninstaller for installed apps.
+- Menu bar (Mac) or tray (Windows): a beating heart with chosen readings, a one-tap fix (quit idle apps, restart tonight, clear caches), Wi-Fi and Bluetooth devices with battery, sound per app, and a speed test.
+- Hotkeys anywhere: quick search (files, currency, and units), grab text from anything on screen, and clipboard history.
+
+### Files
+- List, icon, and Finder-style column views, two panes, Quick Look with Space, drag and drop, zip and unzip, rename, and duplicates.
+- "Can I delete this?": a straight answer for unfamiliar files like hiberfil.sys or node_modules.
+- Safe cleanup: ticked items are caches apps rebuild; "Your call" items are picked file by file. Everything goes to the Trash or Recycle Bin first, the confirmation lists exactly which files go, and every clear has Undo.
+
+### The eighteen tools
+- Fix a slow computer: Drive Health, Startup Items, Network by App, Ports, and History.
+- Make room: Free Up Space, Disk Map, Duplicates, Forgotten Files, and Uninstaller.
+- Get organized: Tidy Downloads, Autopilot, Batch Rename, and Clipboard.
+- Handle files: PDF Editor and File Converter.
+- Connections: Wi-Fi (with a speed test) and Sound Mixer (volume for each app).
+
+### Phone apps (iPhone and Android)
+- Each paired computer's pulse at a glance, plus a Home Screen widget.
+- With Pro: the computer's whole screen with touch, trackpad, and a full keyboard; quit apps; browse folders; download a file; move junk to the Trash.
+- Pairing starts only when someone at the computer clicks Allow, then scans a QR code or types 6 digits. The connection is encrypted end to end and goes straight from the phone to the computer. "Reach from anywhere" is optional and starts off.
+- View only or Full control permissions per phone, and every action is logged.
+
+### AI alerts (Pro)
+- When an AI agent on the computer (Claude Code, Codex, Cursor, Gemini, and others) stops at a sign-in, a payment, or an Allow button, the iPhone gets an alert. Tapping it opens that computer's screen.
+- One command for any tool: triage notify. Claude Code and Codex ping on their own once you've been away from the computer for a couple of minutes.
+- Alerts arrive through the user's own iCloud, even when the iPhone app is closed.
+
+### Themes
+- Ten themes, all included with Pro: Triage, Apple Pro, Aqua, Windows 95, Windows XP, Windows 11, Macintosh, GNOME, Braun, and Phosphor CRT.
+
+## Free and Pro
+
+- Free, for good: Heart and its diagnoses with Quit, the menu bar pulse, Home, Files in a list with Quick Look, the ticked-for-you cleanup, and iPhone vitals and the widget for one computer.
+- Pro, $12 once: remote access from the phone, AI alerts, two computers one tap apart, all eighteen tools and all ten themes, "Your call" cleanup, the App Uninstaller, and the grab-text and clipboard hotkeys. Every update forever, on up to 3 computers and every phone.
+
+## Questions and answers
+
+### What is Triage?
+Triage is an activity monitor, file manager, and eighteen-tool toolbox for Mac and Windows. Its phone app, on iPhone and Android, checks the computer's vitals, quits what's hogging it, and, with Pro, runs the computer by touch from the couch or across town. It's made by one person in New York, Alen Lvovich.
+
+### Which computers and phones does it run on?
+Mac with macOS 14 or later, Windows 10 (1809) or later and Windows 11, iPhone with iOS 18 or later, and Android 10 or later. Get them all on the get page: the Mac app downloads from the site, the Windows app is in the Microsoft Store, the iPhone app is in the App Store, and the Android app downloads from the site.
+
+### What is my computer's "heart rate"?
+One number for how hard your computer is working right now: the processor, memory, disk, and heat, read every second and a half and turned into beats per minute. Resting is calm. When it climbs, Triage tells you which app is behind it, in plain English, with a Quit button next to it.
+
+### My computer feels slow. Will this help?
+That's the first thing it's for. It shows what's raising the heart rate, which apps are eating memory, whether your disk is nearly full, and how your drive and battery are holding up, then suggests a fix. You decide what to do; it never quits or deletes anything on its own.
+
+### Will Triage itself slow my computer down?
+It's built to stay light, and it lists itself in its own readings like any other app, so you can always see exactly what it uses.
+
+### How is it different from Activity Monitor or Task Manager?
+Those show every process and leave the reading to you. Triage turns the readings into one heart rate, names the app behind a spike in plain English, and adds cleanup, a file manager, eighteen tools, and a phone app. Compare it with Activity Monitor and Task Manager.
+
+### Is it safe to let it clean up?
+Nothing is deleted outright. Everything goes to the Trash (or Recycle Bin on a PC) first, and every cleanup has Undo. Ticked items are caches your apps quietly rebuild; anything marked "Your call" is yours to pick file by file, and the confirmation lists exactly which of your files go.
+
+### What else does it do besides the checkup?
+Files with Quick Look, plus eighteen tools for everyday chores: Free Up Space, Disk Map, Duplicates, Forgotten Files, Uninstaller, Drive Health, Startup Items, Network by App, Ports, History, Tidy Downloads, Autopilot, Batch Rename, Clipboard, PDF Editor, File Converter, Wi-Fi, and Sound Mixer.
+
+### Can it tell me whether a file is safe to delete?
+Yes. Ask "Can I delete this?" on a file you don't recognize, like hiberfil.sys or node_modules, and get a straight answer from rules that know the usual suspects.
+
+### What can I do from my iPhone?
+Check your computer's pulse at a glance, or on a home-screen widget. With Pro you can also use its screen with a trackpad and keyboard, quit apps, browse folders, and download a file. More on the iPhone app.
+
+### Is there an Android app?
+Yes, for Android 10 or later. Download it from the get page.
+
+### Does it work when I'm away from home?
+Yes, once you turn on Reach from anywhere on the computer: on Wi-Fi or cellular, on most networks. If a network blocks the connection, Triage says so and tells you what to fix instead of spinning. How it connects.
+
+### Why does it ask for Screen Recording and Accessibility?
+So your phone can see the screen (Screen Recording) and click and type on it (Accessibility). Triage asks for both at once in Settings › iPhone, before you leave the house. The checkup, Files, and the tools don't need them.
+
+### What are AI alerts?
+If you use an AI assistant that works on your computer (Claude, ChatGPT's Codex, Gemini, Cursor, and others), it often stops and waits for you: a sign-in, a payment, an Allow button. Triage buzzes your iPhone the moment that happens. Tap the alert and you're looking at that computer's screen, ready to handle it. How AI alerts work.
+
+### Do I have to set it up?
+Barely. Triage installs what it needs and offers to connect your AI tools in one step. Claude Code and Codex also ping you on their own when they're waiting and you've been away from the computer for a couple of minutes. Any other tool can call one line: triage notify.
+
+### Does the iPhone app need to be open?
+No. If Triage on your phone is closed, the alert comes through your own iCloud and shows up like any other notification.
+
+### What does it cost?
+Free for the checkup. Pro is $12 once, with every update forever, on up to 3 computers and every phone. No subscription and no renewals. Try every Pro feature for 14 days first, with no card asked for. Pro is also a $12 in-app purchase in the iPhone app, and it unlocks your computers too.
+
+### Can I get a refund?
+Bought through the site? You have 30 days for a refund, no questions asked: Paddle processes it, or write to hello@triage.fyi. Bought in the iPhone app? Apple handles refunds. Refund policy.
+
+### What's free, and what's Pro?
+Free, for good: Heart and its diagnoses with Quit, the menu bar pulse, Home, Files in a list with Quick Look, the ticked-for-you cleanup, and iPhone vitals and the widget for one computer. Pro adds remote access from your phone, AI alerts, two computers one tap apart, all eighteen tools and all ten themes, "Your call" cleanup, the App Uninstaller, and the grab-text and clipboard hotkeys.
+
+### Do I need an account?
+No. There's nothing to sign up for and no Triage account to sign in to. A Pro key arrives by email and works offline.
+
+### Can anyone else get into my computer?
+Only phones you've paired, and pairing only starts when someone sitting at the computer clicks Allow. Everything between your phone and computer is encrypted end to end, and nothing of yours goes through a Triage server. No ads, no analytics, no tracking. The security page has the details.
+
+### Is the source code public?
+Yes. The source is on GitHub, so you can read what it sends and where.
+
+## Links
+
+### Download
+
+- [Get every app](https://triage.fyi/get/): one page with all four downloads
+- [Mac](https://triage.fyi/get/?p=mac): a signed, notarized download from the website
+- [Windows, Microsoft Store](https://apps.microsoft.com/detail/9PH23BJ2138M)
+- [iPhone, App Store](https://apps.apple.com/us/app/triage-mac-vitals-files/id6839702521)
+- [Android](https://triage.fyi/get/?p=android): an APK download from the website
+
+### Pages
+
+- [Home](https://triage.fyi/): features, pricing, and the FAQ
+- [FAQ](https://triage.fyi/faq/): every common question, answered
+- [Triage for Mac](https://triage.fyi/mac/): the Mac system monitor, menu bar pulse, and file manager
+- [Triage for Windows](https://triage.fyi/windows/): what's slowing down your PC
+- [Triage on iPhone](https://triage.fyi/iphone/): vitals, the widget, and remote access from the phone
+- [AI alerts](https://triage.fyi/ai-alerts/): a phone alert when an AI agent on your computer stops and needs you
+- [Triage vs Activity Monitor](https://triage.fyi/vs/activity-monitor/)
+- [Triage vs Finder](https://triage.fyi/vs/finder/)
+- [Triage vs Task Manager](https://triage.fyi/vs/task-manager/)
+- [How Triage connects (security)](https://triage.fyi/security/)
+- [Privacy](https://triage.fyi/privacy/)
+- [Press kit](https://triage.fyi/press/)
+
+### More
+
+- [Full text for AI assistants](https://triage.fyi/llms-full.txt): every feature, the free and Pro split, and the FAQ in one file
+- [Source code](https://github.com/L8rMr/Triage)
+- [Changelog](https://github.com/L8rMr/Triage/releases)

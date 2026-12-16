@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mac system monitor: see what&#x27;s slowing your Mac · Triage</title>
+<meta name="description" content="A Mac system monitor in your menu bar: processor, memory, heat, disk, and battery as one heart rate, the app behind it, and a Quit button. Plus a file manager and 18 tools.">
+<link rel="canonical" href="https://triage.fyi/mac/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Triage">
+<meta property="og:title" content="What&#x27;s slowing down my Mac? Triage tells you">
+<meta property="og:description" content="A Mac system monitor in your menu bar: processor, memory, heat, disk, and battery as one heart rate, the app behind it, and a Quit button. Plus a file manager and 18 tools.">
+<meta property="og:url" content="https://triage.fyi/mac/">
+<meta property="og:image" content="https://triage.fyi/img/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Triage: see what's slowing your computer and fix it from your phone. Activity monitor, file manager, and 18 tools for Mac and Windows.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@triage_fyi">
+<meta name="twitter:title" content="What&#x27;s slowing down my Mac? Triage tells you">
+<meta name="twitter:description" content="A Mac system monitor in your menu bar: processor, memory, heat, disk, and battery as one heart rate, the app behind it, and a Quit button. Plus a file manager and 18 tools.">
+<meta name="twitter:image" content="https://triage.fyi/img/og.jpg">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "WebPage",
+   "@id": "https://triage.fyi/mac/#page",
+   "url": "https://triage.fyi/mac/",
+   "name": "Triage for Mac",
+   "description": "A Mac system monitor in your menu bar: processor, memory, heat, disk, and battery as one heart rate, the app behind it, and a Quit button. Plus a file manager and 18 tools.",
+   "isPartOf": {
+    "@type": "WebSite",
+    "name": "Triage",
+    "url": "https://triage.fyi/"
+   },
+   "about": {
+    "@id": "https://triage.fyi/#app"
+   },
+   "primaryImageOfPage": "https://triage.fyi/img/og.jpg"
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "Triage",
+     "item": "https://triage.fyi/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Triage for Mac",
+     "item": "https://triage.fyi/mac/"
+    }
+   ]
+  },
+  {
+   "@type": "FAQPage",
+   "@id": "https://triage.fyi/mac/#faq",
+   "mainEntity": [
+    {
+     "@type": "Question",
+     "name": "What's the best way to see what's slowing down my Mac?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Open Triage and look at Heart. The app raising the heart rate is on top, with what it's using and a Quit button. Activity Monitor shows the same processes as raw columns; Triage reads them for you."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Does Triage replace Activity Monitor?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "For most people, day to day, yes: it shows what's running, what it uses, and lets you quit it. Activity Monitor is still there for deep per-process detail. Triage vs Activity Monitor."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Which Macs does it run on?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Any Mac with macOS 14 or later."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "What does it cost?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "The checkup is free for good, on any number of computers. Pro is $12 once, not a subscription, with every update forever, on up to 3 computers and every phone. Every computer gets 14 days of full Pro first, with no card asked for. Pricing."
+     }
+    }
+   ]
+  }
+ ]
+}
+</script>
+<link rel="icon" href="../favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="../favicon-32.png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="stylesheet" href="../css/base.css?v=98b191bb">
+<link rel="stylesheet" href="../css/parts.css?v=98b191bb">
+<link rel="me" href="https://mastodon.social/@triage_fyi">
+</head>
+<body>
+<nav class="nav" aria-label="Main">
+  <div class="wrap">
+    <a class="brand" href="../" aria-label="Triage"><img src="../img/icon.png" alt=""><span class="wm">Tr<span class="ii-w"><span class="ii">i</span><svg class="blip" viewBox="0 0 24 14" aria-hidden="true"><path d="M0 9 H7 L9 7 L11 12 L14 1 L16 9 H24" fill="none" stroke="#00b49b" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>age</span></a>
+    <div class="links"><a href="../#ai">AI alerts</a><a href="../#checkup">Checkup</a><a href="../#tools">Tools</a><a href="../#phone">Phone</a><a href="../security/">Security</a><a href="../#pricing">Pricing</a><a href="../#faq">FAQ</a></div>
+    <a class="btn pri" href="../get/">Get Triage</a>
+  </div>
+</nav>
+<main id="page">
+<article class="doc lp">
+  <div class="wrap">
+    <div class="kick">TRIAGE FOR MAC</div>
+    <h1>What's slowing down my Mac?</h1>
+    <p class="lede">Triage is a Mac system monitor, file manager, and toolbox in one app. It turns your Mac's processor, memory, heat, disk, and battery into one heart rate. When it climbs, Triage names the app behind it, in plain English, with a Quit button right next to it.</p>
+    <div class="lprow"><a class="btn pri" href="../get/?p=mac">Download for Mac</a><span class="lpfine">Free checkup · macOS 14 or later</span></div>
+
+    <h2 class="ul">Home: the morning rounds.</h2>
+    <p>A greeting, one status line, and three big cards: Heart, Storage, and Memory. Underneath, At a Glance tiles: screen time by app, the heart rate over the last 24 hours, uptime, your Mac's age and specs, the hungriest app this week, and battery health in cycles.</p>
+    <figure class="shot"><img src="../img/home.webp" alt="Triage Home on a Mac: heart at 85 bpm, 127.8 GB free storage, and 13.1 GB memory, with screen time, uptime, and battery below" width="1316" height="911"><figcaption>Home on a Mac.</figcaption></figure>
+
+    <h2 class="ul">A heartbeat in the menu bar.</h2>
+    <p>Triage lives in the menu bar as a small beating heart with the readings you pick, so you see trouble before the fan does. Click it for the chart and a one-tap fix: quit the apps sitting idle, restart tonight to reset swap, or clear the caches your apps rebuild on their own. Two more tabs show your Wi-Fi and Bluetooth devices with their battery, and sound per app, with a speed test.</p>
+
+    <h2 class="ul">Space back, without the cold sweat.</h2>
+    <p>Free Up Space sizes up caches, old installers, and leftovers, and explains each one. Ticked items are caches your apps quietly rebuild. Anything marked “Your call” is yours to pick, file by file. Everything goes to the Trash first, and every clear has Undo.</p>
+    <figure class="shot"><img src="../img/space.webp" alt="Triage Free Up Space: caches and leftovers sized up, with ticked items and Your call items" loading="lazy" width="1044" height="788"><figcaption>Free Up Space.</figcaption></figure>
+
+    <h2 class="ul">A file manager that knows what's safe to delete.</h2>
+    <p>List, icons, and Finder-style columns. Two panes. Quick Look with Space. Drag and drop, zip, and unzip, rename, and duplicates. Ask “Can I delete this?” about anything you don't recognize. <a href="../vs/finder/">Triage vs Finder</a>.</p>
+
+    <h2 class="ul">Eighteen tools.</h2>
+    <ul>
+      <li><b>Fix a slow Mac:</b> Drive Health, Startup Items, Network by App, Ports, and History.</li>
+      <li><b>Make room:</b> Free Up Space, Disk Map, Duplicates, Forgotten Files, and Uninstaller.</li>
+      <li><b>Get organized:</b> Tidy Downloads, Autopilot, Batch Rename, and Clipboard.</li>
+      <li><b>Handle files:</b> PDF Editor and File Converter.</li>
+      <li><b>Connections:</b> Wi-Fi with a speed test, and Sound Mixer with volume for each app.</li>
+    </ul>
+    <p>Hotkeys work anywhere: quick search, grab text from anything on screen, and clipboard history. And ten themes, from Aqua to a 1-bit Macintosh.</p>
+
+    <h2 class="ul">Your Mac, from your phone.</h2>
+    <p>Pair your iPhone or Android phone once at home, and your Mac's pulse sits on your phone and its Home Screen widget. With Pro, quit apps, browse files, or use the Mac's whole screen with a trackpad and keyboard, from the couch or across town. When an AI agent on your Mac stops at a sign-in or a payment, <a href="../ai-alerts/">AI alerts</a> buzz your iPhone.</p>
+
+    <h2 class="ul">Questions</h2>
+    <h3>What&#x27;s the best way to see what&#x27;s slowing down my Mac?</h3>
+    <p>Open Triage and look at Heart. The app raising the heart rate is on top, with what it's using and a Quit button. Activity Monitor shows the same processes as raw columns; Triage reads them for you.</p>
+    <h3>Does Triage replace Activity Monitor?</h3>
+    <p>For most people, day to day, yes: it shows what's running, what it uses, and lets you quit it. Activity Monitor is still there for deep per-process detail. <a href="../vs/activity-monitor/">Triage vs Activity Monitor</a>.</p>
+    <h3>Which Macs does it run on?</h3>
+    <p>Any Mac with macOS 14 or later.</p>
+    <h3>What does it cost?</h3>
+    <p>The checkup is free for good, on any number of computers. Pro is $12 once, not a subscription, with every update forever, on up to 3 computers and every phone. Every computer gets 14 days of full Pro first, with no card asked for. <a href="../#pricing">Pricing</a>.</p>
+    <div class="lpcta">
+      <h2>Find out what your Mac is busy with.</h2>
+      <p>Install it, open it, and the first thing you see is the answer.</p>
+      <div class="lprow"><a class="btn pri" href="../get/?p=mac">Download for Mac</a><a class="btn" href="../#pricing">See pricing</a></div>
+      <p class="lpfine">macOS 14 or later. Also on Windows.</p>
+    </div>
+    <h2 class="ul">More of Triage</h2>
+    <ul class="nextup"><li><a href="../vs/activity-monitor/"><b>Triage vs Activity Monitor</b><span>What the Mac's built-in monitor does, and what Triage adds.</span></a></li><li><a href="../vs/finder/"><b>Triage vs Finder</b><span>A file manager that knows what's safe to delete.</span></a></li><li><a href="../iphone/"><b>Triage on iPhone</b><span>Check on your Mac or PC, and fix it, from wherever you are.</span></a></li></ul>
+    <h3>What&#x27;s the best way to see what&#x27;s slowing down my Mac?</h3>
+    <p>Open Triage and look at Heart. The app raising the heart rate is on top, with what it's using and a Quit button. Activity Monitor shows the same processes as raw columns; Triage reads them for you.</p>
+  </div>
+</article>
+</main>
+<footer><div class="wrap"><a class="brand" href="../" aria-label="Triage"><img src="../img/icon.png" alt=""><span class="wm">Tr<span class="ii-w"><span class="ii">i</span><svg class="blip" viewBox="0 0 24 14" aria-hidden="true"><path d="M0 9 H7 L9 7 L11 12 L14 1 L16 9 H24" fill="none" stroke="#00b49b" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>age</span></a><span>Nothing needs you right now.</span><nav class="flinks" aria-label="Footer"><a href="../get/">Get the apps</a><a href="../beta/">Beta</a><a href="../security/">Security</a><a href="../privacy/">Privacy</a><a href="../terms/">Terms</a><a href="../refunds/">Refunds</a><a href="../press/">Press</a><a href="../faq/">FAQ</a><a href="https://github.com/L8rMr/Triage/releases">Changelog</a><a href="https://github.com/L8rMr/Triage">GitHub</a><a class="soc" href="https://x.com/triage_fyi" rel="me">X</a><a class="soc" href="https://mastodon.social/@triage_fyi" rel="me">Mastodon</a><a href="mailto:hello@triage.fyi">hello@triage.fyi</a></nav></div></footer>
+<script src="../config.js?v=98b191bb"></script>
+<script src="../site.js?v=98b191bb"></script>
+</body>
+</html>

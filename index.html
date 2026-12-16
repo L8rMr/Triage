@@ -43,7 +43,11 @@ if(!location.hash){ scrollTo(0,0); addEventListener('load',()=>scrollTo(0,0)); a
     "name": "Alen Lvovich"
    },
    "sameAs": [
-    "https://github.com/L8rMr/Triage"
+    "https://github.com/L8rMr/Triage",
+    "https://x.com/triage_fyi",
+    "https://mastodon.social/@triage_fyi",
+    "https://apps.apple.com/us/app/triage-mac-vitals-files/id6839702521",
+    "https://apps.microsoft.com/detail/9PH23BJ2138M"
    ]
   },
   {
@@ -51,22 +55,34 @@ if(!location.hash){ scrollTo(0,0); addEventListener('load',()=>scrollTo(0,0)); a
    "@id": "https://triage.fyi/#app",
    "name": "Triage",
    "url": "https://triage.fyi/",
-   "description": "An activity monitor, file manager, and eighteen-tool toolbox for Mac and Windows, with an iPhone app that checks the computer's vitals, quits what's hogging it, and runs it by touch.",
+   "description": "An activity monitor, file manager, and eighteen-tool toolbox for Mac and Windows, with iPhone and Android apps that check the computer's vitals, quit what's hogging it, and run it by touch.",
    "applicationCategory": "UtilitiesApplication",
-   "operatingSystem": "macOS 14 or later, Windows 10 (1809) or later, iOS 18 or later",
+   "operatingSystem": "macOS 14 or later, Windows 10 (1809) or later, Windows 11, iOS 18 or later, Android 10 or later",
    "image": "https://triage.fyi/img/og.jpg",
    "screenshot": "https://triage.fyi/img/home.webp",
    "publisher": {
     "@id": "https://triage.fyi/#org"
    },
-   "offers": {
-    "@type": "Offer",
-    "name": "Triage Pro",
-    "price": "39.00",
-    "priceCurrency": "USD",
-    "url": "https://triage.fyi/#pricing",
-    "description": "One payment, not a subscription. Up to 3 computers and every phone, with 12 months of updates. 14-day free trial, no card."
-   }
+   "offers": [
+    {
+     "@type": "Offer",
+     "name": "Triage Free",
+     "price": "0",
+     "priceCurrency": "USD",
+     "url": "https://triage.fyi/#pricing",
+     "description": "The checkup, the menu bar pulse, Home, Files in a list with Quick Look, safe cleanup, and iPhone vitals for one computer, free for good."
+    },
+    {
+     "@type": "Offer",
+     "name": "Triage Pro",
+     "price": "12.00",
+     "priceCurrency": "USD",
+     "url": "https://triage.fyi/#pricing",
+     "description": "One payment, not a subscription, with every update forever. Up to 3 computers and every phone. 14-day free trial, no card."
+    }
+   ],
+   "downloadUrl": "https://triage.fyi/get/",
+   "softwareHelp": "https://triage.fyi/faq/"
   }
  ]
 }
@@ -1640,7 +1656,7 @@ footer .brand{font-size:20px;color:var(--ink)}.brand .ii-w{position:relative;dis
       </details>
       <details>
         <summary>Android?</summary>
-        <div class="a"><p>In public beta now. Download it from the get page; it's an early build, so expect rough edges.</p></div>
+        <div class="a"><p>Out now, for Android 10 or later. Download it from the <a href="get/">get page</a>.</p></div>
       </details>
       <h3 class="fqg">AI alerts</h3>
       <details>
@@ -1719,7 +1735,7 @@ footer .brand{font-size:20px;color:var(--ink)}.brand .ii-w{position:relative;dis
 </section>
 
 </main>
-<footer><div class="wrap"><a class="brand" href="#top" aria-label="Triage"><img src="img/icon.png" alt=""><span class="wm">Tr<span class="ii-w"><span class="ii">i</span><svg class="blip" viewBox="0 0 24 14" aria-hidden="true"><path d="M0 9 H7 L9 7 L11 12 L14 1 L16 9 H24" fill="none" stroke="#00b49b" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>age</span></a><span>Nothing needs you right now.</span><nav class="flinks" aria-label="Footer"><a href="get/">Get the apps</a><a href="beta/">Beta</a><a href="security/">Security</a><a href="privacy/">Privacy</a><a href="terms/">Terms</a><a href="refunds/">Refunds</a><a href="press/">Press</a><a href="https://github.com/L8rMr/Triage/releases">Changelog</a><a href="https://github.com/L8rMr/Triage">GitHub</a><a class="soc" href="https://x.com/triage_fyi" rel="me">X</a><a class="soc" href="https://mastodon.social/@triage_fyi" rel="me">Mastodon</a><a href="mailto:hello@triage.fyi">hello@triage.fyi</a></nav></div></footer>
+<footer><div class="wrap"><a class="brand" href="#top" aria-label="Triage"><img src="img/icon.png" alt=""><span class="wm">Tr<span class="ii-w"><span class="ii">i</span><svg class="blip" viewBox="0 0 24 14" aria-hidden="true"><path d="M0 9 H7 L9 7 L11 12 L14 1 L16 9 H24" fill="none" stroke="#00b49b" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>age</span></a><span>Nothing needs you right now.</span><nav class="flinks" aria-label="Footer"><a href="get/">Get the apps</a><a href="beta/">Beta</a><a href="security/">Security</a><a href="privacy/">Privacy</a><a href="terms/">Terms</a><a href="refunds/">Refunds</a><a href="press/">Press</a><a href="faq/">FAQ</a><a href="mac/">Mac</a><a href="vs/activity-monitor/">vs Activity Monitor</a><a href="vs/task-manager/">vs Task Manager</a><a href="https://github.com/L8rMr/Triage/releases">Changelog</a><a href="https://github.com/L8rMr/Triage">GitHub</a><a class="soc" href="https://x.com/triage_fyi" rel="me">X</a><a class="soc" href="https://mastodon.social/@triage_fyi" rel="me">Mastodon</a><a href="mailto:hello@triage.fyi">hello@triage.fyi</a></nav></div></footer>
 
 <script src="config.js?v=98b191bb"></script>
 <script src="site.js?v=98b191bb"></script>
