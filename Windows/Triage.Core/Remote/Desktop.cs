@@ -36,6 +36,30 @@ public sealed class Screen
 
     // What the remote screen is doing, in the Connection Log, so a black screen on the phone says why
     static void Note(string what) { try { RemoteServer.Shared.Record("Screen", what); } catch { } }
+    /// The phone shows this over the black picture (null: the picture's back).
+    public Action<string?>? OnTrouble;
+
+    /// Why nothing can be captured, in words: the session's off the PC's screen (Microsoft Remote Desktop), Windows'
+    /// sign-in screen, or the display itself.
+    string Why()
+    {
+        try
+        {
+            var mine = (uint)Process.GetCurrentProcess().SessionId;
+            var console = WTSGetActiveConsoleSessionId();
+            if (console != 0xFFFFFFFF && console != mine)
+                return "Windows moved this session off the PC's own screen, which Microsoft Remote Desktop does when it connects. Nothing can see the screen until someone signs in at the PC (or the Remote Desktop session is connected back to it).";
+            if (WTSQuerySessionInformation(IntPtr.Zero, unchecked((uint)-1), 8, out var buf, out _))      // WTSConnectState
+            {
+                var state = Marshal.ReadInt32(buf); WTSFreeMemory(buf);
+                if (state != 0) return "This Windows session isn't connected to the PC's screen right now (it was disconnected). Sign in at the PC to bring it back.";
+            }
+        }
+        catch { }
+        if (PromptWatch.Secure) return "Windows is on its lock or sign-in screen, which apps can't see. Sign in at the PC, or set up the prompt helper in Settings to answer it from the phone.";
+        var err = LastGdiError != 0 ? $" (Windows error {LastGdiError})" : "";
+        return $"Windows won't hand over the picture of display {DisplayIndex + 1}{err}. It may be asleep or turned off: wake it, or pick another display.";
+    }
     bool notedNoGrab, notedBlack, notedFirst;
     double grabFailSince = -1, blackSince = -1;
 
@@ -174,11 +198,13 @@ public sealed class Screen
                 else if (!notedNoGrab && now - grabFailSince > 3000)
                 {
                     notedNoGrab = true;
-                    Note("Can't capture the screen: the display may be asleep, off, or locked, or another app is blocking capture");
+                    var why = Why();
+                    Note("Can't capture the screen. " + why);
+                    if (!PromptWatch.Secure) OnTrouble?.Invoke(why);     // a sign-in screen already has its own banner
                 }
                 Thread.Sleep(200); continue;
             }
-            if (notedNoGrab) { notedNoGrab = false; Note("Screen capture is working again"); }
+            if (notedNoGrab) { notedNoGrab = false; Note("Screen capture is working again"); OnTrouble?.Invoke(null); }
             grabFailSince = -1;
             if (app == null && AllBlack(buf))
             {
@@ -334,6 +360,9 @@ public sealed class Screen
     }
 
     /// GDI capture of src into the w × h picture at to, with the pointer drawn in when asked. Also run by the helper.
+    /// Why GDI last refused (Win32 error), for the Connection Log.
+    public static int LastGdiError;
+
     public static bool Gdi(byte[] dst, int w, int h, Rect src, Rect to, bool drawCursor)
     {
         var screen = GetDC(IntPtr.Zero);
@@ -347,7 +376,7 @@ public sealed class Screen
             SetStretchBltMode(mem, 4);              // HALFTONE: smooth downscale
             SetBrushOrgEx(mem, 0, 0, IntPtr.Zero);
             if (to.W != w || to.H != h) PatBlt(mem, 0, 0, w, h, 0x00000042);                                       // BLACKNESS
-            if (!StretchBlt(mem, to.X, to.Y, to.W, to.H, screen, src.X, src.Y, src.W, src.H, 0x00CC0020 | 0x40000000)) return false;   // SRCCOPY | CAPTUREBLT
+            if (!StretchBlt(mem, to.X, to.Y, to.W, to.H, screen, src.X, src.Y, src.W, src.H, 0x00CC0020 | 0x40000000)) { LastGdiError = Marshal.GetLastWin32Error(); return false; }   // SRCCOPY | CAPTUREBLT
             var ci = new CURSORINFO { cbSize = Marshal.SizeOf<CURSORINFO>() };
             if (drawCursor && GetCursorInfo(ref ci) && (ci.flags & 1) != 0 && GetIconInfo(ci.hCursor, out var ii))
             {
@@ -405,7 +434,10 @@ public sealed class Screen
     [DllImport("gdi32.dll")] static extern IntPtr SelectObject(IntPtr dc, IntPtr obj);
     [DllImport("gdi32.dll")] static extern bool DeleteObject(IntPtr obj);
     [DllImport("gdi32.dll")] static extern bool PatBlt(IntPtr dc, int x, int y, int w, int h, uint rop);
-    [DllImport("gdi32.dll")] static extern bool StretchBlt(IntPtr dst, int x, int y, int w, int h, IntPtr src, int sx, int sy, int sw, int sh, uint rop);
+    [DllImport("kernel32.dll")] static extern uint WTSGetActiveConsoleSessionId();
+    [DllImport("wtsapi32.dll", SetLastError = true)] static extern bool WTSQuerySessionInformation(IntPtr server, uint session, int cls, out IntPtr buf, out uint bytes);
+    [DllImport("wtsapi32.dll")] static extern void WTSFreeMemory(IntPtr p);
+    [DllImport("gdi32.dll", SetLastError = true)] static extern bool StretchBlt(IntPtr dst, int x, int y, int w, int h, IntPtr src, int sx, int sy, int sw, int sh, uint rop);
     [DllImport("winmm.dll")] static extern uint timeBeginPeriod(uint ms);
     [DllImport("winmm.dll")] static extern uint timeEndPeriod(uint ms);
     [DllImport("gdi32.dll")] static extern int SetStretchBltMode(IntPtr dc, int mode);
