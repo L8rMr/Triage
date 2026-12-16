@@ -34,6 +34,11 @@ public sealed class Screen
     double sealedAt = double.NegativeInfinity;
     PromptWatch.Prompt? lastPrompt;
 
+    // What the remote screen is doing, in the Connection Log, so a black screen on the phone says why
+    static void Note(string what) { try { RemoteServer.Shared.Record("Screen", what); } catch { } }
+    bool notedNoGrab, notedBlack, notedFirst;
+    double grabFailSince = -1, blackSince = -1;
+
     public static List<(Rect r, string name, bool main)> Displays()
     {
         var list = new List<(Rect, string, bool)>();
@@ -79,7 +84,12 @@ public sealed class Screen
         {
             var (w, h) = Scaled();
             try { encoder = new H264Encoder(w, h, this.fps, bitrate); Codec = "h264"; }
-            catch { encoder = null; }
+            catch (Exception e) { encoder = null; Note($"Video encoder didn't start ({e.Message}); sending pictures instead"); }
+        }
+        notedNoGrab = notedBlack = notedFirst = false; grabFailSince = blackSince = -1;
+        {
+            var (sw, sh) = Scaled();
+            Note($"Started: {(app != null ? "one app window" : $"display {idx + 1}")}, {Codec.ToUpperInvariant()} {sw}×{sh} at {this.fps} fps, {bitrate / 1_000_000.0:0.#} Mbps");
         }
         if (Platform.Win) try { timeBeginPeriod(1); } catch { }      // 1 ms sleeps: frames go out on time instead of on Windows' 15.6 ms tick
         running = true;
@@ -158,7 +168,24 @@ public sealed class Screen
                 Thread.Sleep(50);
                 continue;
             }
-            if (!Grab(buf, w, h)) { Thread.Sleep(200); continue; }
+            if (!Grab(buf, w, h))
+            {
+                if (grabFailSince < 0) grabFailSince = now;
+                else if (!notedNoGrab && now - grabFailSince > 3000)
+                {
+                    notedNoGrab = true;
+                    Note("Can't capture the screen: the display may be asleep, off, or locked, or another app is blocking capture");
+                }
+                Thread.Sleep(200); continue;
+            }
+            if (notedNoGrab) { notedNoGrab = false; Note("Screen capture is working again"); }
+            grabFailSince = -1;
+            if (app == null && AllBlack(buf))
+            {
+                if (blackSince < 0) blackSince = now;
+                else if (!notedBlack && now - blackSince > 3000) { notedBlack = true; Note("The picture is all black on the PC itself: is the display asleep or turned off?"); }
+            }
+            else { if (notedBlack) Note("The picture has content again"); notedBlack = false; blackSince = -1; }
             // only send a frame when the picture changed (or a fresh one was asked for); an idle desktop costs nothing
             var sum = Checksum(buf);
             // a wanted keyframe waits out the quarter second; the loop keeps grabbing, so a still screen re-sends its last picture
@@ -184,8 +211,8 @@ public sealed class Screen
                 }
                 if (encoder != null)
                 {
-                    try { foreach (var f in encoder.Encode(buf, stride, key)) OnFrame?.Invoke(f); }
-                    catch { encoder.Dispose(); encoder = null; Codec = "jpeg"; forceKey = true; }     // video failed: carry on with pictures
+                    try { foreach (var f in encoder.Encode(buf, stride, key)) { OnFrame?.Invoke(f); First(f.Length); } }
+                    catch (Exception e) { encoder.Dispose(); encoder = null; Codec = "jpeg"; forceKey = true; Note($"Video encoder failed ({e.Message}); switched to pictures"); }     // video failed: carry on with pictures
                 }
                 else if (Hooks.EncodeJpeg?.Invoke(buf, w, h, stride, quality) is byte[] jpg)
                 {
@@ -194,10 +221,18 @@ public sealed class Screen
                     frame[1] = (byte)(w >> 8); frame[2] = (byte)w; frame[3] = (byte)(h >> 8); frame[4] = (byte)h;
                     jpg.CopyTo(frame, 5);
                     OnFrame?.Invoke(frame);
+                    First(frame.Length);
                 }
             }
-            catch { }
+            catch (Exception e) { Note($"A frame failed ({e.Message})"); }
         }
+    }
+
+    void First(int bytes)
+    {
+        if (notedFirst) return;
+        notedFirst = true;
+        Note($"First frame sent ({bytes / 1024.0:0} KB)");
     }
 
     bool appGoneSent;
