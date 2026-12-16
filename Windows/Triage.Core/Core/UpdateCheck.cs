@@ -52,6 +52,13 @@ public static class UpdateCheck
 
     public static string Sha256(Stream s) => Convert.ToHexString(SHA256.HashData(s)).ToLowerInvariant();
 
+    /// Not-yet-signed releases: only the published hash. Null when it matches.
+    public static string? RefuseHash(Stream held, UpdateInfo u)
+    {
+        held.Position = 0;
+        return Sha256(held) == u.Sha256 ? null : "The download didn't match the published version, so Triage didn't install it. Try again later.";
+    }
+
     /// Null when the installer at `file` may run; otherwise the plain reason it may not.
     /// Hold `file` open with FileShare.Read while checking and starting it, so it can't change in between.
     public static string? Refuse(string file, Stream held, UpdateInfo u)

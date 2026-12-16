@@ -99,9 +99,8 @@ public sealed class Updater
         Set(State.Installing, "Downloading the update…");
         try
         {
-            // unsigned releases land in Downloads (you run it yourself); signed ones in Temp (Triage runs it)
-            var dir = info.Signed ? Path.GetTempPath() : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
-            var file = Path.Combine(Directory.Exists(dir) ? dir : Path.GetTempPath(), $"TriageSetup-{info.Version.ToString(3)}.exe");
+            // the download goes to Temp and installs quietly behind Windows' one Yes/No prompt (no setup wizard)
+            var file = Path.Combine(Path.GetTempPath(), $"TriageSetup-{info.Version.ToString(3)}.exe");
             using (var h = Http())
             using (var r = await h.GetAsync(info.Url, System.Net.Http.HttpCompletionOption.ResponseHeadersRead))
             {
@@ -127,20 +126,17 @@ public sealed class Updater
                 }
             }
             Progress = null;
-            if (!info.Signed)
-            {
-                // not signed yet: Windows says "unknown publisher" until Triage's releases are signed
-                Set(State.Available, "Downloaded. The installer is opening: click More info, then Run anyway. Your settings stay.");
-                Process.Start(new ProcessStartInfo(file) { UseShellExecute = true });
-                return;
-            }
             // keep it open read-only (others may read, nobody may write) from the checks until Windows has started it
             using (var held = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.Read))
             {
                 Set(State.Installing, "Checking the download…");
-                var why = await Task.Run(() => UpdateCheck.Refuse(file, held, info));
+                // signed releases: the hash and Triage's signature. Not signed yet: the hash published with the release
+                // (the same file you'd get from the website), then the same quiet install.
+                var why = await Task.Run(() => info.Signed ? UpdateCheck.Refuse(file, held, info) : UpdateCheck.RefuseHash(held, info));
                 if (why != null) { held.Dispose(); try { File.Delete(file); } catch { } Set(State.Failed, why); return; }
-                Set(State.Installing, "Installing… Triage reopens by itself.");
+                Set(State.Installing, info.Signed ? "Installing… Triage reopens by itself."
+                    : "Installing… Windows asks once (it says \"unknown publisher\" until Triage's releases are signed). Triage reopens by itself.");
+                // the same choices as the first install (shortcuts, start with Windows, the prompt helper) carry over
                 Process.Start(new ProcessStartInfo(file, "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS") { UseShellExecute = true, Verb = "runas" });
             }
             await Task.Delay(1500);
