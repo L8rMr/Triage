@@ -1,0 +1,12 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["5ZC643A2XK.com.alenlvovich.triage.ios"],
+        "components": [
+          { "/": "/activate*", "comment": "The receipt email's Unlock Triage button: the key is in the fragment" }
+        ]
+      }
+    ]
+  }
+}
