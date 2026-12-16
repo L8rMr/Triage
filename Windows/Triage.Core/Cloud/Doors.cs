@@ -408,13 +408,16 @@ public sealed class QuicDoor
 
     static X509Certificate2 MakeCertificate()
     {
-        var path = Store.PathOf("remote-quic.pfx");
+        // ECDSA P-256, not RSA: TLS 1.3 signs an RSA handshake with RSA-PSS, which Android's QUIC library (kwik) can't
+        // verify on many phones ("Missing RSASSA-PSS support"), so Android never connected over the internet. ECDSA works
+        // everywhere. Nothing pins the old certificate (phones prove who the PC is with the pairing secret).
+        var path = Store.PathOf("remote-quic-ec.pfx");
         if (File.Exists(path))
         {
             try { return new X509Certificate2(File.ReadAllBytes(path), "triage", X509KeyStorageFlags.Exportable); } catch { }
         }
-        using var rsa = RSA.Create(2048);
-        var req = new CertificateRequest("CN=Triage", rsa, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+        using var key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var req = new CertificateRequest("CN=Triage", key, HashAlgorithmName.SHA256);
         req.CertificateExtensions.Add(new X509EnhancedKeyUsageExtension(new OidCollection { new("1.3.6.1.5.5.7.3.1") }, false));
         using var made = req.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddYears(10));
         var pfx = made.Export(X509ContentType.Pfx, "triage");
