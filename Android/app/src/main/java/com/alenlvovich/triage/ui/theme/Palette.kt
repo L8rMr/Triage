@@ -113,6 +113,37 @@ class ThemeModel(private val prefs: Prefs) {
     private val _mode = MutableStateFlow(prefs.string("theme.mode") ?: "auto"); val mode: StateFlow<String> = _mode
     fun setMode(m: String) { _mode.value = m; prefs.put("theme.mode", m) }
 
+    // Appearance › Colors: "all" colors every kind; a kind's own color wins over "all". ARGB ints; missing = the theme's.
+    private val _colors = MutableStateFlow(readColors()); val colors: StateFlow<Map<String, Int>> = _colors
+    private fun readColors(): Map<String, Int> = prefs.string("custom.colors").orEmpty().split(';').mapNotNull { e ->
+        val (k, v) = e.split('=').takeIf { it.size == 2 } ?: return@mapNotNull null
+        v.toLongOrNull(16)?.let { k to it.toInt() }
+    }.toMap()
+    fun setColor(kind: String, argb: Int?) {
+        val m = _colors.value.toMutableMap()
+        if (argb == null) m.remove(kind) else m[kind] = argb
+        if (kind == "all" && argb != null) ColorKind.entries.forEach { if (it.id != "all") m.remove(it.id) }   // "all" means all, again
+        _colors.value = m
+        prefs.put("custom.colors", m.entries.joinToString(";") { "${it.key}=${Integer.toHexString(it.value)}" })
+    }
+
+    // Appearance › Show and hide: ids of Home tiles and Tools that are hidden
+    private val _hidden = MutableStateFlow(prefs.string("custom.hidden").orEmpty().split(',').filter { it.isNotEmpty() }.toSet())
+    val hidden: StateFlow<Set<String>> = _hidden
+    fun setShown(id: String, shown: Boolean) {
+        _hidden.value = if (shown) _hidden.value - id else _hidden.value + id
+        prefs.put("custom.hidden", _hidden.value.joinToString(","))
+    }
+
+    /** The theme with your colors laid over it. */
+    fun custom(p: Palette): Palette {
+        val c = _colors.value
+        var q = p
+        (c["highlights"] ?: c["all"])?.let { q = q.copy(accent = Color(it)) }
+        c["danger"]?.let { q = q.copy(warn = Color(it)) }      // warnings stay red unless you pick their own color
+        return q
+    }
+
     val followsMac get() = _choice.value == "mac"
     fun activeID(choice: String = _choice.value, mac: String = _mac.value) = if (choice == "mac") mac else choice
     fun palette(id: String, systemDark: Boolean, mode: String = _mode.value): Palette {
@@ -126,3 +157,20 @@ class ThemeModel(private val prefs: Prefs) {
         }
     }
 }
+
+
+/** What Appearance › Colors can recolor, in the order it lists them. */
+enum class ColorKind(val id: String, val title: String, val blurb: String) {
+    All("all", "All buttons", "Every kind below at once (Delete keeps its warning red unless you set it)"),
+    Buttons("buttons", "Buttons and switches", "Filled buttons, text buttons, switches, and sliders"),
+    Choices("choices", "Selected choices", "The selected tab, segment, and chip"),
+    Floating("floating", "Floating buttons", "Round action buttons"),
+    Danger("danger", "Delete and warnings", "Delete, Forget, and other buttons that remove things"),
+    Highlights("highlights", "Highlights", "Icons, links, checkmarks, and chart lines"),
+}
+
+/** The color choices: a theme's own, then a row Alen picked to look right on dark and light. */
+val SwatchColors = listOf(
+    0xFF0A84FF, 0xFF5E5CE6, 0xFFBF5AF2, 0xFFFF375F, 0xFFFF453A, 0xFFFF9F0A,
+    0xFFFFD60A, 0xFF30D158, 0xFF64D2FF, 0xFF8E8E93, 0xFFF2F2F7, 0xFF1C1C1E,
+).map { it.toInt() }
