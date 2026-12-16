@@ -61,7 +61,7 @@ public sealed class Screen
             {
                 var d when string.Equals(d, "Screen-saver", StringComparison.OrdinalIgnoreCase)
                     => "The screen saver is on, and Windows wouldn't let Triage close it (it may ask for a sign-in). Move the mouse at the PC, or turn the screen saver off.",
-                null => "Windows won't say which screen it's showing (usually its lock screen, sign-in, or an approval prompt). If the PC looks unlocked, the prompt helper in Settings can see what's there.",
+                null => $"Windows wouldn't let Triage open the screen it's showing (Windows error {PromptWatch.InputDeskError}; session {Process.GetCurrentProcess().SessionId}, console {WTSGetActiveConsoleSessionId()}). Usually that's the lock screen, sign-in, or an approval prompt.",
                 var d => $"Windows is showing its protected \"{d}\" screen (the lock screen, sign-in, or an approval prompt), which apps can't see. Answer it at the PC, or turn on the prompt helper in Settings.",
             };
         var err = LastGdiError != 0 ? $" (Windows error {LastGdiError})" : "";

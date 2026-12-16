@@ -35,7 +35,8 @@ public static class PromptWatch
     {
         // the approval screen lives on its own desktop: this app can't even open it
         var d = OpenInputDesktop(0, false, 0x0001);         // DESKTOP_READOBJECTS
-        if (d == IntPtr.Zero) { InputDesk = null; return new Prompt("secure", "Windows"); }
+        if (d == IntPtr.Zero) { InputDeskError = Marshal.GetLastWin32Error(); InputDesk = null; return new Prompt("secure", "Windows"); }
+        InputDeskError = 0;
         try
         {
             var name = DeskName(d);
@@ -62,6 +63,8 @@ public static class PromptWatch
 
     /// The desktop Windows shows right now ("Default", "Winlogon", "Screen-saver"); null when it can't even be opened.
     public static string? InputDesk { get; private set; }
+    /// Why Windows wouldn't open its current desktop (Win32 error), for the Connection Log.
+    public static int InputDeskError { get; private set; }
     /// When Triage last closed the screen saver (TickCount64), for the Connection Log.
     public static long SaverClosedAt;
 
