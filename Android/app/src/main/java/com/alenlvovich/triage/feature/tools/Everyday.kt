@@ -229,7 +229,7 @@ fun SoundScreen() {
                         Icon(if (muted) Icons.AutoMirrored.Filled.VolumeOff else Icons.AutoMirrored.Filled.VolumeUp, if (muted) "Unmute" else "Mute",
                             tint = if (muted) p.warn else p.accent)
                     }
-                    Slider(master, { master = it; dragging = true }, Modifier.weight(1f), enabled = edit,
+                    Slider(master, { master = it; dragging = true }, Modifier.weight(1f), enabled = edit, colors = mixerSlider(),
                         onValueChangeFinished = { dragging = false; set("master" to master.toDouble()) })
                     Text(Fmt.pct(master * 100.0), Modifier.width(40.dp), style = MaterialTheme.typography.bodySmall, color = p.text)
                 }
@@ -248,7 +248,7 @@ fun SoundScreen() {
                             Text(a.name, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = p.text)
                             Text(Fmt.pct(a.level * 100), style = MaterialTheme.typography.bodySmall, color = p.secondary)
                         }
-                        Slider(a.level.toFloat(), { v -> dragging = true; apps = apps.map { if (it.id == a.id) it.copy(level = v.toDouble()) else it } }, enabled = edit,
+                        Slider(a.level.toFloat(), { v -> dragging = true; apps = apps.map { if (it.id == a.id) it.copy(level = v.toDouble()) else it } }, enabled = edit, colors = mixerSlider(),
                             onValueChangeFinished = { dragging = false; apps.firstOrNull { it.id == a.id }?.let { set("app" to a.id, "level" to it.level) } })
                     }
                     if (i != apps.lastIndex) RowDivider()
@@ -602,3 +602,14 @@ fun Stepper(label: String, value: Int, range: IntRange, onChange: (Int) -> Unit)
     }
 }
 
+
+
+/** The mixer's sliders in Triage's colors: accent fill on a faint track (not Material's pale lavender block). */
+@androidx.compose.runtime.Composable
+private fun mixerSlider() = androidx.compose.material3.SliderDefaults.colors(
+    thumbColor = com.alenlvovich.triage.ui.theme.Triage.palette.accent,
+    activeTrackColor = com.alenlvovich.triage.ui.theme.Triage.palette.accent,
+    inactiveTrackColor = com.alenlvovich.triage.ui.theme.Triage.palette.secondary.copy(alpha = 0.25f),
+    activeTickColor = androidx.compose.ui.graphics.Color.Transparent,
+    inactiveTickColor = androidx.compose.ui.graphics.Color.Transparent,
+)

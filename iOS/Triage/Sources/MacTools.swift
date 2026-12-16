@@ -849,6 +849,25 @@ struct SampleR: Decodable, Identifiable { var t: Double; var bpm: Double; var cp
 struct HistoryScreen: View {
     @EnvironmentObject var link: MacLink
     @State private var hours = 24.0
+
+    /// Times along the bottom: every 4 hours for a day ("4 AM"); the date over the time for 3 days and longer.
+    @AxisContentBuilder private var timeAxis: some AxisContent {
+        let step = hours <= 24 ? 4 : hours <= 72 ? 12 : hours <= 168 ? 24 : 48
+        AxisMarks(values: .stride(by: .hour, count: step)) { v in
+            AxisGridLine()
+            AxisValueLabel(centered: false) {
+                if let d = v.as(Date.self) {
+                    if hours <= 24 { Text(d, format: .dateTime.hour()) }
+                    else {
+                        VStack(spacing: 0) {
+                            Text(d, format: .dateTime.month(.abbreviated).day())
+                            Text(d, format: .dateTime.hour())
+                        }
+                    }
+                }
+            }
+        }
+    }
     @State private var samples: [SampleR] = []
     @State private var error: String?
     @State private var toast: String?
@@ -875,7 +894,8 @@ struct HistoryScreen: View {
                     }
                 }
                 .chartYAxisLabel("bpm")
-                .frame(height: 200)
+                .chartXAxis { timeAxis }
+                .frame(height: 220)
             } header: { Text("Heart rate") }
             Section("Report card") {
                 LabeledContent("Average", value: "\(Int(avg)) bpm")
@@ -892,7 +912,8 @@ struct HistoryScreen: View {
                     LineMark(x: .value("Time", Date(timeIntervalSince1970: s.t)), y: .value("%", s.mem), series: .value("", "Memory"))
                         .foregroundStyle(Color.amber)
                 }
-                .frame(height: 160)
+                .chartXAxis { timeAxis }
+                .frame(height: 180)
             } header: { Text("CPU and memory") } footer: { Text("Green is CPU, amber is memory, as a percentage.") }
         }
         .listStyle(.insetGrouped)

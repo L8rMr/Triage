@@ -65,8 +65,11 @@ fun <T> ChoiceRow(label: String, options: List<Pair<T, String>>, selected: T, en
     var open by remember { mutableStateOf(false) }
     Box {
         Row(Modifier.clickable(enabled = enabled) { open = true }.then(RowPad), verticalAlignment = Alignment.CenterVertically) {
-            Text(label, Modifier.weight(1f), color = p.text)
-            Text(options.firstOrNull { it.first == selected }?.second ?: "", color = p.secondary)
+            // the label stays whole; a long choice ("Headphones (PRO X 2 LIGHTSPEED)") shortens on its side
+            Text(label, color = p.text, softWrap = false)
+            Text(options.firstOrNull { it.first == selected }?.second ?: "", Modifier.weight(1f).padding(start = 12.dp), color = p.secondary,
+                textAlign = androidx.compose.ui.text.style.TextAlign.End, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+            Icon(androidx.compose.material.icons.Icons.Filled.UnfoldMore, null, Modifier.padding(start = 4.dp).size(16.dp), tint = p.secondary)
         }
         DropdownMenu(open, onDismissRequest = { open = false }) {
             for ((v, t) in options) DropdownMenuItem(text = { Text(t, fontWeight = if (v == selected) FontWeight.SemiBold else null) }, onClick = { open = false; onSelect(v) })
