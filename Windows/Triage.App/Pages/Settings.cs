@@ -379,17 +379,48 @@ public sealed class SettingsPage : PageBase
         var helper = Triage.Remote.SecureDesk.Available;
         var scannedPhones = Triage.Remote.SecureDesk.Phones;
         v.Children.Add(Group("Windows prompts", Row("Answer them from your phone",
-            !helper ? "Off. Windows only lets the real mouse and keyboard answer its approval and sign-in prompts. To answer them from your phone, run the Triage installer again and tick \"Let my phone answer Windows approval and sign-in prompts.\""
+            !helper ? "Off. Windows only lets the real mouse and keyboard answer its approval and sign-in prompts, the lock screen included. Turn on adds a small Triage service that can (Windows asks once), then you scan a code with your phone."
             : scannedPhones == 0 ? "Ready. Click Set up: this PC shows a code on a screen of its own (like Windows' approval screen, nothing else can see it), and you scan it with your phone in Triage."
             : $"On for {scannedPhones} phone{(scannedPhones == 1 ? "" : "s")}. Only a phone that scanned this PC's code can answer its prompts. Set up adds another phone; on its screen, Delete removes every phone set up before.",
             helper ? (UIElement)Ui.Btn("Set up", () =>
             {
                 if (Triage.Remote.SecureDesk.Enroll(Triage.Remote.RemoteServer.MacID)) Shell.Toast("Scan the code with your phone");
                 else Shell.Toast("Couldn't show the code. Try again in a few minutes.");
-            }, small: true) : Ui.T("Off", 12, FontWeights.SemiBold, color: Look.Secondary))));
+            }, small: true) : Ui.Btn("Turn on", TurnOnHelper, small: true))));
 
         // what happened lives in its own tab now: Settings › Connection Log
         return v;
+    }
+
+    /// Adds the prompt helper service (what the installer's box does), behind Windows' one Yes/No prompt.
+    void TurnOnHelper()
+    {
+        var exe = Environment.ProcessPath ?? "";
+        // the service runs as the system: only from a folder that needs administrator rights to change
+        var pf = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
+        if (!exe.StartsWith(pf + System.IO.Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+        {
+            MessageBox.Show("The prompt helper runs as Windows itself, so it only works from Triage installed in Program Files. Install Triage from triage.alenlvovich.com, then turn it on here.", "Triage");
+            return;
+        }
+        var q = exe.Replace("'", "''");
+        var script = $"$e = Get-Service TriageDesk -EA SilentlyContinue; " +
+                     $"if ($e) {{ sc.exe config TriageDesk binPath= ('\"' + '{q}' + '\" --service') start= auto | Out-Null }} " +
+                     $"else {{ New-Service -Name TriageDesk -BinaryPathName ('\"' + '{q}' + '\" --service') -StartupType Automatic -DisplayName 'Triage prompt helper' -Description 'Lets phones you set up in Triage answer Windows approval and sign-in prompts.' | Out-Null }}; " +
+                     "Start-Service TriageDesk";
+        var encoded = Convert.ToBase64String(System.Text.Encoding.Unicode.GetBytes(script));
+        try
+        {
+            var p = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("powershell.exe", $"-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -EncodedCommand {encoded}")
+                { Verb = "runas", UseShellExecute = true, WindowStyle = System.Diagnostics.ProcessWindowStyle.Hidden });
+            Shell.Toast("Turning on the prompt helper…");
+            Work(() => { p?.WaitForExit(30_000); System.Threading.Thread.Sleep(6_000); return Triage.Remote.SecureDesk.Available; }, ok =>
+            {
+                Shell.Toast(ok ? "Prompt helper on. Click Set up and scan the code with your phone." : "It didn't start. Try Turn on again in a minute.");
+                Render();
+            });
+        }
+        catch (System.ComponentModel.Win32Exception) { Shell.Toast("Windows asked for permission and didn't get it. Click Turn on to try again."); }
     }
 
     static string When(double t) => DateTimeOffset.FromUnixTimeSeconds((long)t).LocalDateTime.ToString("MMM d, h:mm:ss tt");
