@@ -56,11 +56,19 @@ public sealed class Screen
             }
         }
         catch { }
-        if (PromptWatch.Secure) return "Windows is on its lock or sign-in screen, which apps can't see. Sign in at the PC, or set up the prompt helper in Settings to answer it from the phone.";
+        if (PromptWatch.Secure)
+            return PromptWatch.InputDesk switch
+            {
+                var d when string.Equals(d, "Screen-saver", StringComparison.OrdinalIgnoreCase)
+                    => "The screen saver is on, and Windows wouldn't let Triage close it (it may ask for a sign-in). Move the mouse at the PC, or turn the screen saver off.",
+                null => "Windows won't say which screen it's showing (usually its lock screen, sign-in, or an approval prompt). If the PC looks unlocked, the prompt helper in Settings can see what's there.",
+                var d => $"Windows is showing its protected \"{d}\" screen (the lock screen, sign-in, or an approval prompt), which apps can't see. Answer it at the PC, or turn on the prompt helper in Settings.",
+            };
         var err = LastGdiError != 0 ? $" (Windows error {LastGdiError})" : "";
         return $"Windows won't hand over the picture of display {DisplayIndex + 1}{err}. It may be asleep or turned off: wake it, or pick another display.";
     }
     bool notedNoGrab, notedBlack, notedFirst;
+    long saverNoted;
     double grabFailSince = -1, blackSince = -1;
 
     public static List<(Rect r, string name, bool main)> Displays()
@@ -179,6 +187,7 @@ public sealed class Screen
             next = now + interval;
             TrackApp();
             var pr = PromptWatch.Current;
+            if (PromptWatch.SaverClosedAt > saverNoted) { saverNoted = PromptWatch.SaverClosedAt; Note("Closed the screen saver so your phone can see the screen"); }
             if (pr != lastPrompt) { lastPrompt = pr; OnPrompt?.Invoke(pr); if (pr == null) keyWanted = true; }
             if (pr?.Kind == "secure" && SecureDesk.Available)
             {
