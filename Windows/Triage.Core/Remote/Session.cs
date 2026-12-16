@@ -40,6 +40,9 @@ public sealed class Session
 
     // screen frames in flight (drop instead of queueing lag)
     int framesInFlight;
+    DateTime lastFrameOut;      // the last frame that finished sending (or when sending started after a quiet spell)
+    int unfinished;             // frames handed to the link that haven't finished sending
+    bool notedStuck;
     readonly List<DateTime> sentAt = new();
     bool needKey;
     readonly object frameGate = new();
@@ -157,8 +160,11 @@ public sealed class Session
             if (framesInFlight >= limit)
             {
                 if (video) needKey = true;
+                Stuck(now);
                 return false;
             }
+            Stuck(now);
+            if (unfinished++ == 0) lastFrameOut = now;
             if (isKey) needKey = false;
             framesInFlight++;
             sentAt.Add(now);
@@ -170,11 +176,22 @@ public sealed class Session
             sent?.Invoke(System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds);
             lock (frameGate)
             {
+                lastFrameOut = DateTime.UtcNow;
+                unfinished = Math.Max(0, unfinished - 1);
+                if (notedStuck) { notedStuck = false; server.Record(DeviceName, "Screen frames are getting through again"); }
                 framesInFlight = Math.Max(0, framesInFlight - 1);
                 if (sentAt.Count > 0) sentAt.RemoveAt(0);
             }
         });
         return true;
+    }
+
+    /// Frames are going out but none has finished sending for 5 s: the link to this phone isn't carrying them. Said once.
+    void Stuck(DateTime now)        // under frameGate
+    {
+        if (unfinished == 0 || notedStuck || (now - lastFrameOut).TotalSeconds <= 5) return;
+        notedStuck = true;
+        server.Record(DeviceName, "Screen frames aren't getting through (the connection is too slow, or large packets are blocked)");
     }
 
     // MARK: Handshake
