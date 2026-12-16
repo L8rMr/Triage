@@ -251,8 +251,9 @@ fun Labeled(label: String, value: String) {
     val p = Triage.palette
     RowDivider()
     Row(RowPad, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(label, Modifier.weight(1f), color = p.text, style = MaterialTheme.typography.bodyMedium)
-        Text(value, color = p.secondary, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.End)
+        // the label keeps its words whole (no "Outp / ut"); a long value wraps on its side instead
+        Text(label, color = p.text, style = MaterialTheme.typography.bodyMedium, softWrap = false)
+        Text(value, Modifier.weight(1f), color = p.secondary, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.End)
     }
 }
 

@@ -25,6 +25,7 @@ import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
+import androidx.compose.material.icons.filled.UnfoldMore
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -65,8 +66,11 @@ fun <T> ChoiceRow(label: String, options: List<Pair<T, String>>, selected: T, en
     var open by remember { mutableStateOf(false) }
     Box {
         Row(Modifier.clickable(enabled = enabled) { open = true }.then(RowPad), verticalAlignment = Alignment.CenterVertically) {
-            Text(label, Modifier.weight(1f), color = p.text)
-            Text(options.firstOrNull { it.first == selected }?.second ?: "", color = p.secondary)
+            // the label stays whole; a long choice ("Headphones (PRO X 2 LIGHTSPEED)") shortens on its side
+            Text(label, color = p.text, softWrap = false)
+            Text(options.firstOrNull { it.first == selected }?.second ?: "", Modifier.weight(1f).padding(start = 12.dp), color = p.secondary,
+                textAlign = androidx.compose.ui.text.style.TextAlign.End, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+            Icon(Icons.Filled.UnfoldMore, null, Modifier.padding(start = 4.dp).size(16.dp), tint = p.secondary)
         }
         DropdownMenu(open, onDismissRequest = { open = false }) {
             for ((v, t) in options) DropdownMenuItem(text = { Text(t, fontWeight = if (v == selected) FontWeight.SemiBold else null) }, onClick = { open = false; onSelect(v) })
@@ -302,7 +306,7 @@ object Uninstall {
         return if (bySize) f.sortedByDescending { it.size + it.leftoverBytes } else f
     }
     fun detail(a: Installed) = listOfNotNull(
-        a.version?.let { "v$it" }, a.used?.let { "used " + Fmt.date(it) } ?: "never opened",
+        a.version?.let { "v$it" }, a.used?.takeIf { it > 946684800 }?.let { "used " + Fmt.date(it) } ?: "never opened",
         if (a.leftovers > 0) "${a.leftovers} leftovers" else null,
     ).joinToString(" · ")
 }
