@@ -397,7 +397,7 @@ struct WorkbenchHome: View {
 
     @ViewBuilder private var renewCard: some View {
         if !Shots.active, license.reminderBanner != nil, let d = license.updatesDaysLeft {
-            nudge("clock.badge.exclamationmark", RenewReminder.title(d), RenewReminder.detail(), button: "Renew — $19",
+            nudge("clock.badge.exclamationmark", RenewReminder.title(d), RenewReminder.detail(), button: "Get Updates Forever",
                   action: { NSWorkspace.shared.open(license.renewLink) }, close: { license.dismissReminder() })
                 .frame(maxWidth: 440, alignment: .leading)
         }

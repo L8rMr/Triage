@@ -33,7 +33,7 @@ public static class Pro
         ? $"Your 14-day trial ended {License.Shared.TrialEnds.ToLocalTime():MMM d}."
         : "Try it free for 14 days.";
 
-    /// "Part of Triage Pro — $39 once. Try it free for 14 days." with Buy and Enter Key.
+    /// "Part of Triage Pro — $12 once. Try it free for 14 days." with Buy and Enter Key.
     public static Border Card(string feature, bool compact = false)
     {
         var ended = License.Shared.State == License.Kind.UpdatesEnded ? License.Shared.Info : null;

@@ -726,7 +726,7 @@ public sealed class SettingsPage : PageBase
         if (l.State == License.Kind.UpdatesEnded && l.Info is { } old)
             v.Children.Add(Group(old.Beta ? LicenseInfo.BetaEndedTitle : "Updates ended",
                 Row(old.PlanName, License.EndedLine(old), old.Beta ? Ui.Btn(License.EndedButton(old), () => Pro.Ended(old), primary: true, small: true)
-                    : Ui.Btn($"Renew Updates — {License.RenewPrice}", Pro.Renew, primary: true, small: true)),
+                    : Ui.Btn("Get Updates Forever", Pro.Renew, primary: true, small: true)),
                 Row("License " + old.Id, "A renewed key replaces this one below.", Ui.Btn("Remove key from this PC", l.Remove, small: true))));
         if (l.State == License.Kind.Licensed && l.Info is { } i)
             v.Children.Add(Group("Triage Pro", new[]
@@ -735,7 +735,7 @@ public sealed class SettingsPage : PageBase
                 l.OverSeats ? Row($"On {l.SeenOn} computers", $"This key covers {i.Computers}. Nothing stops working, but if it's on a computer you don't use any more, remove it there (Settings › License).", null) : null,
                 Row("Updates", i.UpdatesLine, null),
                 l.UpdatesDaysLeft is int ud ? Row($"{ud} day{(ud == 1 ? "" : "s")} of updates left", RenewReminder.Detail(Flavor.IsStore),
-                    Ui.Btn("Renew — $19", () => { try { Platform.Open(l.RenewLink); } catch { } }, primary: ud <= 30, small: true)) : null,
+                    Ui.Btn("Get Updates Forever", () => { try { Platform.Open(l.RenewLink); } catch { } }, primary: ud <= 30, small: true)) : null,
                 i.Founder is int n ? Row($"Founder #{n} of 1,000", "Thank you for being early.", null) : null,
                 Row("License " + i.Id, $"Issued {i.Issued:MMM d, yyyy}", Ui.Btn("Remove key from this PC", l.Remove, small: true)),
             }.OfType<UIElement>().ToArray()));
@@ -759,7 +759,7 @@ public sealed class SettingsPage : PageBase
             v.Children.Add(Group("Enter key", rows.ToArray()));
         }
         v.Children.Add(Group("Plans and restore",
-            Ui.T($"Pro, {License.Price} once: you, on up to 3 computers (PC or Mac), every phone, 12 months of updates. Family, $59: 5 people, 10 computers.", 12, color: Look.Secondary, wrap: true),
+            Ui.T($"Pro, {License.Price} once: you, on up to 3 computers (PC or Mac), every phone, every update forever. No subscription.", 12, color: Look.Secondary, wrap: true),
             Ui.T($"Restore on a new PC: paste the key from your receipt email. Bought Pro on your {Phone.Word}? Open Triage there › Settings › Triage Pro › Unlock this computer.", 12, color: Look.Secondary, wrap: true)));
         return v;
     }

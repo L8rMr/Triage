@@ -47,7 +47,7 @@ enum RenewReminder {
     static func title(_ daysLeft: Int) -> String { "Your Triage updates run out \(when(daysLeft))" }
     /// What renewing does. A Store copy can't stay on an older version, so it says what happens instead.
     static func detail(store: Bool = false) -> String {
-        "Renew for $19/yr to keep getting new versions" +
+        "Write to hello@triage.fyi for a free updates-forever key" +
             (store ? ". After that, new updates will switch this computer to Free until you renew." : " — your current version keeps working either way.")
     }
     static func message(_ daysLeft: Int, store: Bool = false) -> String { "\(title(daysLeft)). \(detail(store: store))" }

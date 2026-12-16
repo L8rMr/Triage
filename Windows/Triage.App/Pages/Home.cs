@@ -65,7 +65,7 @@ public sealed class HomePage : PageBase
         if (TriageApplication.Current?.ShotsDir != null) return null;
         var l = License.Shared;
         if (l.ReminderBanner == null || l.UpdatesDaysLeft is not int d) return null;
-        var card = Nudge("clock", RenewReminder.Title(d), RenewReminder.Detail(Flavor.IsStore), "Renew — $19",
+        var card = Nudge("clock", RenewReminder.Title(d), RenewReminder.Detail(Flavor.IsStore), "Get Updates Forever",
             () => { try { Platform.Open(l.RenewLink); } catch { } }, () => { l.DismissReminder(); Render(); });
         return Ui.Grid(300, 14, new[] { card }).Also(g => { g.Margin = new Thickness(0, 14, 0, 0); g.MaxWidth = 900; g.HorizontalAlignment = HorizontalAlignment.Left; });
     }

@@ -13,7 +13,7 @@
 // APPSTORE_ISSUER_ID, APPSTORE_KEY_ID, APPSTORE_PRIVATE_KEY, and for the relay's pushes FCM_SERVICE_ACCOUNT_JSON
 // (+ optional FCM_PROJECT_ID). See ../README.md.
 import { foundersCap, claimFounder } from "./founders.js";
-import { importPrivate, sign, signPayload, signedBy, idHash, parse, describe, activateURL, toDays, fromDays } from "./license.js";
+import { importPrivate, sign, signPayload, signedBy, idHash, parse, describe, activateURL, toDays, fromDays, NEVER } from "./license.js";
 import { verifyAppleJWS } from "./appstore.js";
 import { relay } from "./relay.js";
 import { signups, betaDigest, launchTick } from "./beta.js";
@@ -109,7 +109,10 @@ async function paddle(request, env) {
         serial = await claimFounder(env, `${t.id}#${item.price?.id}#${i}`);
         if (serial == null) { soldOut.push(i); continue; }
       }
-      keys.push({ plan, key: await sign(priv, { plan, issued, id, serial }) });
+      // One price for life (Dec 16, 2026): Pro and Family keys carry updates-until "never", so every update is included
+      // (shipped apps read it as updates until 2203, which is the same thing).
+      const updatesUntil = plan === "pro" || plan === "family" ? fromDays(NEVER) : undefined;
+      keys.push({ plan, key: await sign(priv, { plan, issued, id, serial, updatesUntil }) });
     }
   }
   if (soldOut.length) {
@@ -153,7 +156,7 @@ export async function renewal(priv, cd, billed) {
   if (!b) return { error: "the key it carried isn't a real Triage key" };
   const d = describe(b);
   if (d.plan === "lifetime") return { error: "a Founder's Lifetime key already has every update" };
-  if (d.updatesUntil === "never") return { error: "a gift key already has every update" };
+  if (d.updatesUntil === "never") return { error: "this key already has every update" };
   if (!["pro", "family", "appstore"].includes(d.plan)) return { error: `a ${d.plan} key can't be renewed` };
   if (cd.renew_of && String(cd.renew_of).toLowerCase() !== d.id) return { error: "renew_of doesn't match the key" };
   const oldEnd = fromDays((b[6] << 8) | b[7]);
@@ -198,7 +201,7 @@ function keyLines(keys) {
     const d = describe(parse(k.key));
     const what = d.plan === "family" ? `Triage Family: ${d.people} people, ${d.computers} computers`
       : d.plan === "lifetime" ? `Triage Founder's Lifetime, Founder #${d.founder} of 1,000: you, on up to ${d.computers} computers`
-      : `Triage Pro: you, on up to ${d.computers} computers`;
+      : `Triage Pro: you, on up to ${d.computers} computers and every phone, updates forever`;
     return { what, key: k.key, link: activateURL(k.key) };
   });
 }
@@ -207,8 +210,8 @@ const thanks = (keys) => keys.some(k => k.renewal) ? "Thanks for renewing Triage
 
 function updatesLine(keys) {
   const d0 = describe(parse(keys[0].key));
-  return d0.plan === "lifetime"
-    ? "Every update is yours, forever: new versions, future major versions, and the Android app when it comes. Thank you for being one of the first."
+  return d0.plan === "lifetime" || d0.updatesUntil === "never"
+    ? "Every update is yours, forever: new versions and future major versions, on Mac, Windows, iPhone, and Android."
     : `Updates are included until ${d0.updatesUntil}. After that, Triage keeps working as it is (or renew updates for $19 a year).`;
 }
 
@@ -326,6 +329,6 @@ async function appStore(request, env) {
   const issued = new Date(t.originalPurchaseDate ?? t.purchaseDate);
   const key = await sign(await importPrivate(env.LICENSE_PRIVATE_KEY), sandbox
     ? { plan: "test", issued, updatesUntil: new Date(issued.getTime() + 14 * 86400000), id: await idHash("sandbox:" + t.originalTransactionId) }
-    : { plan: "appstore", issued, id: await idHash("appstore:" + t.originalTransactionId) });
+    : { plan: "appstore", issued, updatesUntil: fromDays(NEVER), id: await idHash("appstore:" + t.originalTransactionId) });   // one price for life: every update
   return json({ ok: true, key, link: activateURL(key), ...describe(parse(key)) });
 }

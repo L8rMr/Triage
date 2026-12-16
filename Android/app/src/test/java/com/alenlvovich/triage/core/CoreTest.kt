@@ -147,7 +147,7 @@ class LicenseTest {
         assertNull(LicenseKey.decode(beta.s("unknownPlan"), beta.s("publicKey")))
         assertNull(LicenseKey.decode(beta.s("betaInV1"), beta.s("publicKey")))
         assertNull(LicenseKey.decode(beta.s("key")))
-        assertTrue(com.alenlvovich.triage.core.pro.LicenseInfo.BETA_ENDED_LINE.contains("40% off Founder's Lifetime"))
+        assertTrue(com.alenlvovich.triage.core.pro.LicenseInfo.BETA_ENDED_LINE.contains("\$12 once"))
     }
 
     @Test fun activationLinks() {

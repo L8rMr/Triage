@@ -46,7 +46,7 @@ public static class RenewReminder
     public static string Title(int daysLeft) => $"Your Triage updates run out {When(daysLeft)}";
 
     /// What renewing does. The Store copy can't stay on an older version, so it says what happens instead.
-    public static string Detail(bool store) => "Renew for $19/yr to keep getting new versions" +
+    public static string Detail(bool store) => "Write to hello@triage.fyi for a free updates-forever key" +
         (store ? ". After that, new updates will switch this PC to Free until you renew." : " — your current version keeps working either way.");
 
     public static string Message(int daysLeft, bool store) => $"{Title(daysLeft)}. {Detail(store)}";

@@ -8,8 +8,6 @@ import org.junit.Test
 class BuyTest {
     @Test fun checkoutPages() {
         assertEquals("https://triage.fyi/buy/", Buy.url(Buy.Plan.Pro))
-        assertEquals("https://triage.fyi/buy/?plan=lifetime", Buy.url(Buy.Plan.Lifetime))
-        assertEquals("Buy Pro \$39", Buy.Plan.Pro.label)
-        assertEquals("Founder's Lifetime \$59", Buy.Plan.Lifetime.label)
+        assertEquals("Buy Pro \$12", Buy.Plan.Pro.label)
     }
 }

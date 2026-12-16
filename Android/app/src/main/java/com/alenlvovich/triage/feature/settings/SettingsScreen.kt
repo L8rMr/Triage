@@ -201,7 +201,7 @@ fun LicenseSection() {
                 if (Buy.enabled) {
                     val ctx = LocalContext.current
                     Button(onClick = { runCatching { ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(com.alenlvovich.triage.core.pro.LicenseInfo.BETA_OFFER_URL))) } },
-                        Modifier.fillMaxWidth()) { Text("Get 40% Off Founder's Lifetime") }
+                        Modifier.fillMaxWidth()) { Text("Keep Pro, \$12 Once") }
                 }
             } else s.license?.updatesUntil?.let { Text("Pro until $it, then Triage keeps going on the free plan. Thank you for testing.", style = MaterialTheme.typography.bodySmall, color = p.secondary) }
         }
@@ -209,7 +209,6 @@ fun LicenseSection() {
         if (!s.licensed && Buy.enabled) {
             val ctx = LocalContext.current
             Button(onClick = { Buy.open(ctx, Buy.Plan.Pro) }, Modifier.fillMaxWidth()) { Text(Buy.Plan.Pro.label) }
-            OutlinedButton(onClick = { Buy.open(ctx, Buy.Plan.Lifetime) }, Modifier.fillMaxWidth()) { Text(Buy.Plan.Lifetime.label) }
         }
         if (!s.isUnlocked && !s.trialStarted) OutlinedButton(onClick = { Core.pro.startTrial() }, Modifier.fillMaxWidth()) { Text("Try Free for 14 Days") }
         val key = Core.pro.key
