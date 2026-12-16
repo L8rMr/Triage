@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleName</key><string>Triage</string>
+    <key>CFBundleDisplayName</key><string>Triage</string>
+    <key>CFBundleIdentifier</key><string>com.alenlvovich.triage</string>
+    <key>CFBundleExecutable</key><string>Triage</string>
+    <key>CFBundleIconFile</key><string>AppIcon</string>
+    <key>CFBundlePackageType</key><string>APPL</string>
+    <key>CFBundleShortVersionString</key><string>1.0.18</string>
+    <key>CFBundleVersion</key><string>1</string>
+    <key>LSMinimumSystemVersion</key><string>14.0</string>
+    <key>LSApplicationCategoryType</key><string>public.app-category.utilities</string>
+    <key>NSHighResolutionCapable</key><true/>
+    <key>NSDesktopFolderUsageDescription</key><string>Triage shows your Desktop in its file browser and recent files.</string>
+    <key>NSDocumentsFolderUsageDescription</key><string>Triage shows your Documents in its file browser and recent files.</string>
+    <key>NSDownloadsFolderUsageDescription</key><string>Triage shows and tidies your Downloads folder.</string>
+    <!-- triage://license?key=… : the receipt email's "Unlock Triage" button, by way of triage.fyi/activate -->
+    <key>CFBundleURLTypes</key>
+    <array>
+        <dict>
+            <key>CFBundleURLName</key><string>com.alenlvovich.triage.license</string>
+            <key>CFBundleURLSchemes</key><array><string>triage</string></array>
+        </dict>
+    </array>
+    <key>CFBundleDocumentTypes</key>
+    <array>
+        <dict>
+            <key>CFBundleTypeName</key><string>PDF Document</string>
+            <key>CFBundleTypeRole</key><string>Editor</string>
+            <key>LSHandlerRank</key><string>Alternate</string>
+            <key>LSItemContentTypes</key><array><string>com.adobe.pdf</string></array>
+        </dict>
+    </array>
+    <key>NSLocationWhenInUseUsageDescription</key><string>macOS only reveals Wi-Fi network names to apps with Location access. Triage uses it to show and switch networks, never to track where you are.</string>
+    <key>NSBluetoothAlwaysUsageDescription</key><string>Triage shows your Bluetooth devices, lets you connect them in one click, and shows their battery levels.</string>
+    <key>NSAudioCaptureUsageDescription</key><string>Triage sets each app's volume by routing its sound through a private mixer. Nothing is recorded or saved.</string>
+    <key>NSAppleEventsUsageDescription</key><string>Triage asks Finder to empty the Trash when you tell it to.</string>
+    <key>NSLocalNetworkUsageDescription</key><string>Triage lets your paired iPhone see this Mac's vitals and files over your Wi-Fi.</string>
+    <key>NSBonjourServices</key><array><string>_triage._tcp</string></array>
+    <!-- Sparkle (release builds only). SUPublicEDKey is the public half of the EdDSA key that signs each update:
+         run Sparkle's generate_keys once, paste the public key here or set it as the SPARKLE_PUBLIC_KEY repo variable
+         (release.sh fills it in). Keep the private key in the SPARKLE_ED_PRIVATE_KEY secret, never in the repo. -->
+    <key>SUPublicEDKey</key><string>IphfQVKbzG2ffC1stLKPjeMj9sJXm/LKb3vKCNAZAWY=</string>
+    <key>SUEnableAutomaticChecks</key><true/>
+</dict>
+</plist>

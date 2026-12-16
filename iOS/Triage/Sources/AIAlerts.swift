@@ -1,0 +1,181 @@
+import Foundation
+import UIKit
+import CloudKit
+import UserNotifications
+
+// MARK: - "Your AI needs you"
+//
+// A computer sends an alert when an AI agent on it needs a person. With this app open it arrives over the encrypted
+// link and becomes a local notification. With the app closed, the computer leaves a small TriageAlert record in this
+// Apple Account's private iCloud database; this phone is subscribed to new ones, so Apple pushes it. Either way,
+// tapping it opens that computer's screen. The record is deleted as soon as it lands.
+
+final class AlertCenter: NSObject, ObservableObject, UNUserNotificationCenterDelegate {
+    static let shared = AlertCenter()
+    static let category = "TRIAGE_AI"
+    static let subscriptionID = "triage-ai-alerts-zone"
+
+    /// A tapped alert: open this computer's remote screen (cleared once it's on screen).
+    @Published var openRemote: String?
+    @Published private(set) var allowed: Bool?          // nil until we've asked iOS
+    @Published private(set) var cloudNote = ""
+    /// Settings › AI alerts: off keeps the phone quiet (nothing shown, iCloud stops pushing) without touching iOS's permission.
+    @Published var enabled: Bool = UserDefaults.standard.object(forKey: "ai.on") as? Bool ?? true {
+        didSet {
+            UserDefaults.standard.set(enabled, forKey: "ai.on")
+            Task { if enabled { await refresh() } else { await unsubscribe() } }
+        }
+    }
+
+    private lazy var db = CKContainer(identifier: CloudIDs.container).privateCloudDatabase
+
+    func setUp() {
+        UNUserNotificationCenter.current().delegate = self
+        Task { await refresh() }
+    }
+
+    /// Where notifications stand, and if they're on: make sure iOS and iCloud know to push.
+    func refresh() async {
+        let st = await UNUserNotificationCenter.current().notificationSettings()
+        let ok: Bool? = st.authorizationStatus == .notDetermined ? nil : [.authorized, .provisional, .ephemeral].contains(st.authorizationStatus)
+        await MainActor.run { allowed = ok }
+        if ok == true && enabled { await subscribe() }
+    }
+
+    /// Asked once, the first time a computer that can send alerts is connected (or from Settings).
+    func askOnce() {
+        guard !UserDefaults.standard.bool(forKey: "ai.asked") else { return }
+        UserDefaults.standard.set(true, forKey: "ai.asked")
+        Task { await ask() }
+    }
+
+    func ask() async {
+        _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge])
+        await refresh()
+    }
+
+    /// Apple pushes new TriageAlert records to this phone, even when Triage is closed.
+    private func subscribe() async {
+        await MainActor.run { UIApplication.shared.registerForRemoteNotifications() }
+        guard (try? await CKContainer(identifier: CloudIDs.container).accountStatus()) == .available else {
+            await MainActor.run { cloudNote = "Sign in to iCloud on this iPhone to get alerts while Triage is closed." }
+            return
+        }
+        // Ask iCloud whether this phone's sign-up is really there, every launch (a saved flag can't be trusted).
+        if (try? await db.subscription(for: Self.subscriptionID)) is CKRecordZoneSubscription {
+            await MainActor.run { cloudNote = "" }
+            return
+        }
+        // Watch the whole alerts zone. iCloud production refuses a sign-up for one record type unless it was first made in
+        // development, but a zone sign-up (what Apple's own sync uses) is always allowed. The push can't carry the
+        // record's words, so it says something general and the notification add-on swaps in the real ones on arrival.
+        let sub = CKRecordZoneSubscription(zoneID: CloudIDs.alertZone, subscriptionID: Self.subscriptionID)
+        let info = CKSubscription.NotificationInfo()
+        info.title = "Your AI needs you"
+        info.alertBody = "Tap to see what it's asking."
+        info.soundName = "default"
+        info.category = Self.category
+        info.shouldSendMutableContent = true
+        sub.notificationInfo = info
+        var why = ""
+        do {
+            _ = try? await db.modifyRecordZones(saving: [CKRecordZone(zoneID: CloudIDs.alertZone)], deleting: [])
+            let res = try await db.modifySubscriptions(saving: [sub], deleting: [])
+            switch res.saveResults[Self.subscriptionID] {      // a refusal comes back here, not thrown
+            case .success?:
+                UserDefaults.standard.removeObject(forKey: "ai.subscription")
+                await MainActor.run { cloudNote = "" }
+                return
+            case .failure(let e)?: why = Self.describe(e)
+            case nil: why = "iCloud didn't confirm the sign-up"
+            }
+        } catch { why = Self.describe(error) }
+        await MainActor.run { cloudNote = "iCloud alerts aren't on yet: \(why)" }
+    }
+
+    private static func describe(_ e: Error) -> String {
+        let ns = e as NSError
+        return "\(ns.localizedDescription) (CK \(ns.code))"
+    }
+
+    // MARK: Arriving
+
+    /// Off: stop iCloud's pushes to this phone (on again signs it back up).
+    private func unsubscribe() async {
+        _ = try? await db.deleteSubscription(withID: Self.subscriptionID)
+        await MainActor.run { cloudNote = "" }
+    }
+
+    /// Over the link, from a computer that's connected right now.
+    func show(_ b: [String: Any], from computer: String) {
+        guard enabled else { return }
+        let c = UNMutableNotificationContent()
+        c.title = b["title"] as? String ?? "Your AI needs you"
+        c.subtitle = b["computer"] as? String ?? computer
+        c.body = b["message"] as? String ?? ""
+        c.sound = .default
+        c.categoryIdentifier = Self.category
+        c.userInfo = ["computer": b["computer"] as? String ?? computer, "macID": b["macID"] as? String ?? ""]
+        let id = b["id"] as? String ?? UUID().uuidString
+        UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: id, content: c, trigger: nil))
+    }
+
+    /// An alert was seen or tapped: clear it out of iCloud, it's done its job.
+    func received(_ userInfo: [AnyHashable: Any]) async {
+        if let id = userInfo["alertID"] as? String, !id.isEmpty {
+            _ = try? await db.modifyRecords(saving: [], deleting: [CKRecord.ID(recordName: id, zoneID: CloudIDs.alertZone)])
+        }
+    }
+
+    /// Anything left over (the phone was off, or the push was dropped): clear it out when the app comes up.
+    func sweep() {
+        Task {
+            guard let ch = try? await db.recordZoneChanges(inZoneWith: CloudIDs.alertZone, since: nil) else { return }
+            let ids = ch.modificationResultsByID.keys.map { $0 }
+            if !ids.isEmpty { _ = try? await db.modifyRecords(saving: [], deleting: ids) }
+        }
+    }
+
+    private static func computer(in userInfo: [AnyHashable: Any]) -> String? {
+        if let c = userInfo["computer"] as? String, !c.isEmpty { return c }
+        return nil
+    }
+
+    // MARK: UNUserNotificationCenterDelegate
+
+    func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
+        let info = notification.request.content.userInfo
+        if info["empty"] as? Bool == true { return [] }      // the app's own clean-up, nothing new to show
+        if !enabled { Task { await received(info) }; return [] }
+        Task { await received(info) }
+        return [.banner, .list, .sound]
+    }
+
+    func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
+        let info = response.notification.request.content.userInfo
+        Task { await received(info) }
+        guard response.actionIdentifier == UNNotificationDefaultActionIdentifier, let name = Self.computer(in: info) else { return }
+        await MainActor.run { openRemote = name }
+    }
+}
+
+/// Remote notifications need an app delegate: register with Apple, and catch silent wake-ups.
+final class TriageAppDelegate: NSObject, UIApplicationDelegate {
+    func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
+        AlertCenter.shared.setUp()
+        AppShortcuts.update()
+        return true
+    }
+
+    /// The Home Screen shortcuts ("Open Lich") arrive through the scene.
+    func application(_ application: UIApplication, configurationForConnecting connectingSceneSession: UISceneSession, options: UIScene.ConnectionOptions) -> UISceneConfiguration {
+        let c = UISceneConfiguration(name: nil, sessionRole: connectingSceneSession.role)
+        c.delegateClass = TriageSceneDelegate.self
+        return c
+    }
+
+    func application(_ application: UIApplication, didReceiveRemoteNotification userInfo: [AnyHashable: Any]) async -> UIBackgroundFetchResult {
+        await AlertCenter.shared.received(userInfo)
+        return .newData
+    }
+}

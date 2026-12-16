@@ -1,0 +1,78 @@
+name: TriageRemote
+options:
+  bundleIdPrefix: com.alenlvovich
+  deploymentTarget:
+    iOS: "18.0"
+  createIntermediateGroups: true
+fileGroups:
+  - Triage.storekit
+settings:
+  base:
+    MARKETING_VERSION: "1.0.17"
+    CURRENT_PROJECT_VERSION: "1"
+    SWIFT_VERSION: "5.0"
+    DEVELOPMENT_TEAM: 5ZC643A2XK
+    CODE_SIGN_STYLE: Automatic
+targets:
+  Triage:
+    type: application
+    platform: iOS
+    sources:
+      - path: Triage
+      # the offline license-key check and the one-tap unlock links, shared with the Mac app
+      - path: ../Sources/Triage/LicenseKey.swift
+      # the key check-in (hash of the key, random install id), shared with the Mac app
+      - path: ../Sources/Triage/LicenseCheckIn.swift
+      - path: PrivacyInfo.xcprivacy
+        buildPhase: resources
+      # the themes' typefaces (Phosphor's VT323, Linux's Ubuntu, Braun's Space Grotesk), shared with the Mac app
+      - path: ../Resources/Fonts
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_NAME: Triage
+        PRODUCT_BUNDLE_IDENTIFIER: com.alenlvovich.triage.ios
+        INFOPLIST_FILE: Triage/Info.plist
+        CODE_SIGN_ENTITLEMENTS: Triage/Triage.entitlements
+        TARGETED_DEVICE_FAMILY: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        ENABLE_PREVIEWS: YES
+    scheme:
+      # In-app purchases in the simulator and on a device run from Xcode, without App Store Connect
+      storeKitConfiguration: Triage.storekit
+    dependencies:
+      - target: TriageWidgets
+      - target: TriageNotify
+  TriageWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: TriageWidgets
+      - path: Triage/Sources/Theme.swift
+      - path: Triage/Sources/WidgetSnap.swift
+      - path: PrivacyInfo.xcprivacy
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_NAME: TriageWidgets
+        PRODUCT_BUNDLE_IDENTIFIER: com.alenlvovich.triage.ios.widgets
+        INFOPLIST_FILE: TriageWidgets/Info.plist
+        CODE_SIGN_ENTITLEMENTS: TriageWidgets/TriageWidgets.entitlements
+        TARGETED_DEVICE_FAMILY: "1"
+        SKIP_INSTALL: YES
+  TriageNotify:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: TriageNotify
+      - path: PrivacyInfo.xcprivacy
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_NAME: TriageNotify
+        PRODUCT_BUNDLE_IDENTIFIER: com.alenlvovich.triage.ios.notify
+        INFOPLIST_FILE: TriageNotify/Info.plist
+        CODE_SIGN_ENTITLEMENTS: TriageNotify/TriageNotify.entitlements
+        TARGETED_DEVICE_FAMILY: "1"
+        SKIP_INSTALL: YES

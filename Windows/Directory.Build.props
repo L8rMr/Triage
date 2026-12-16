@@ -1,0 +1,7 @@
+<Project>
+  <!-- -p:TriageStore=true builds the Microsoft Store flavor (Windows/Store/build-msix.ps1): no built-in updater, and
+       triage: links, sign-in start and the triage command come from the package manifest. -->
+  <PropertyGroup Condition="'$(TriageStore)' == 'true'">
+    <DefineConstants>$(DefineConstants);STORE</DefineConstants>
+  </PropertyGroup>
+</Project>

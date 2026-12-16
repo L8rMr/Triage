@@ -1,0 +1,69 @@
+name: Release on version bump
+
+# Merging a new version number into integrate/all (Resources/Info.plist, CFBundleShortVersionString) releases Windows
+# and the Mac: it makes the windows-vX.Y.Z and vX.Y.Z tags and starts each build on its tag. Windows publishes
+# TriageSetup.exe and the updater's version.json; the Mac signs, notarizes, and publishes the DMG and Sparkle's appcast.
+# Nobody has to click Publish. A version that already has its tag is left alone.
+# (Tags made with GITHUB_TOKEN don't start other workflows by themselves, so the Windows build is started explicitly.)
+on:
+  push:
+    branches: ['integrate/all']
+    paths: ['Resources/Info.plist', '.github/workflows/auto-release.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+  checks: read
+
+concurrency:
+  group: auto-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tag and build the new Windows and Mac versions
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v=$(grep -A1 CFBundleShortVersionString Resources/Info.plist | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1)
+          [ -n "$v" ] || { echo "::error::No version in Resources/Info.plist"; exit 1; }
+          release() {   # tag, workflow
+            if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$1" >/dev/null 2>&1; then
+              echo "::notice::$1 already exists: nothing to release"; return 0
+            fi
+            gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$1" -f sha="$GITHUB_SHA" >/dev/null
+            gh workflow run "$2" --ref "$1"
+            echo "::notice::Tagged $1 at $GITHUB_SHA and started $2"
+          }
+          release "windows-v$v" windows.yml
+          release "v$v" mac-release.yml
+      - name: Retry the Mac build if GitHub never gives it a machine
+        # xcode-27 machines run short: GitHub sometimes cancels the Mac job with "not acquired by Runner … after
+        # multiple attempts". Start it again (up to 4 times) instead of leaving the Mac on the old version.
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v=$(grep -A1 CFBundleShortVersionString Resources/Info.plist | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1)
+          sleep 30
+          for attempt in 1 2 3 4 5; do
+            for i in $(seq 1 60); do
+              r=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/mac-release.yml/runs?branch=v$v&per_page=1" --jq '.workflow_runs[0] | "\(.id) \(.status) \(.conclusion)"')
+              set -- $r
+              [ "$2" = completed ] && break
+              sleep 60
+            done
+            [ "$3" = success ] && { echo "::notice::Mac $v released"; exit 0; }
+            [ "$2" != completed ] && { echo "::notice::Mac $v still running; leaving it"; exit 0; }
+            job=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$1/jobs" --jq '.jobs[0].id')
+            why=$(gh api "repos/$GITHUB_REPOSITORY/check-runs/$job/annotations" --jq '.[].message' 2>/dev/null)
+            echo "$why" | grep -q "not acquired by Runner" || { echo "::warning::Mac $v failed for another reason: $why"; exit 0; }
+            [ $attempt = 5 ] && { echo "::warning::Mac $v never got a machine after 5 tries"; exit 0; }
+            echo "::notice::No Mac machine for $v; trying again ($attempt)"
+            gh api -X POST "repos/$GITHUB_REPOSITORY/actions/runs/$1/rerun" >/dev/null
+            sleep 30
+          done

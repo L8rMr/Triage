@@ -1,0 +1,4 @@
+/* "Your AI needs you" pushed through iCloud: the computer writes the words, these pass them through. */
+"AI_ALERT_TITLE" = "%@";
+"AI_ALERT_SUBTITLE" = "%@";
+"AI_ALERT_BODY" = "%@";

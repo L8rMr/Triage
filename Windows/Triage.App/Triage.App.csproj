@@ -1,0 +1,47 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <RootNamespace>Triage.App</RootNamespace>
+    <AssemblyName>Triage</AssemblyName>
+    <!-- the prompt helper runs this exe as the system: no startup hooks from anyone's environment -->
+    <StartupHookSupport>false</StartupHookSupport>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\Triage.ico</ApplicationIcon>
+    <StartupObject>Triage.App.Program</StartupObject>
+    <NoWarn>CA1416;CS8618;CS1998;CA2252;CS0067;WFAC010</NoWarn>
+    <LangVersion>latest</LangVersion>
+    <Version>1.0.0</Version>
+    <Product>Triage</Product>
+    <Company>Alen Lvovich</Company>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Triage.Core\Triage.Core.csproj" />
+    <Resource Include="Assets\Fonts\*.ttf" />
+    <Resource Include="Assets\AppIcon-1024.png" />
+    <Resource Include="Assets\Triage.ico" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="PDFsharp" Version="6.1.1" />
+    <PackageReference Include="PdfPig" Version="0.1.9" />
+    <!-- the pairing QR on the PC's screen (MIT, no System.Drawing) -->
+    <PackageReference Include="QRCoder" Version="1.6.0" />
+    <!-- QUIC for the iPhone link from anywhere: .NET looks for msquic.dll next to the app, and Windows doesn't ship one -->
+    <PackageReference Include="Microsoft.Native.Quic.MsQuic.Schannel" Version="2.6.4" GeneratePathProperty="true" />
+  </ItemGroup>
+  <PropertyGroup>
+    <MsQuicArch>x64</MsQuicArch>
+    <MsQuicArch Condition="'$(RuntimeIdentifier)' == 'win-arm64'">arm64</MsQuicArch>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(PkgMicrosoft_Native_Quic_MsQuic_Schannel)' != ''">
+    <!-- the package keeps its DLLs under build/native/bin/<arch>: put the one for this build beside Triage.exe -->
+    <None Include="$(PkgMicrosoft_Native_Quic_MsQuic_Schannel)/**/win-$(MsQuicArch)/**/msquic.dll;$(PkgMicrosoft_Native_Quic_MsQuic_Schannel)/**/$(MsQuicArch)/msquic.dll" Link="msquic.dll"
+          CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" Visible="false" />
+  </ItemGroup>
+</Project>

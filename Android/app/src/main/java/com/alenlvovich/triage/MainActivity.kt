@@ -1,0 +1,104 @@
+package com.alenlvovich.triage
+
+import android.content.Intent
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.Snackbar
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.unit.dp
+import com.alenlvovich.triage.core.Core
+import com.alenlvovich.triage.core.link.Phase
+import com.alenlvovich.triage.ui.components.ProLocked
+import com.alenlvovich.triage.ui.connect.ConnectScreen
+import com.alenlvovich.triage.ui.nav.MainShell
+import com.alenlvovich.triage.ui.theme.TriageTheme
+import kotlinx.coroutines.delay
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        handle(intent)
+        setContent { TriageTheme { Root() } }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handle(intent)
+    }
+
+    /** One-tap activation: https://triage.fyi/activate#TRIAGE-… or triage://license?key=TRIAGE-… */
+    private fun handle(intent: Intent?) {
+        // long-press the app icon › "Open Lich": straight to that computer
+        if (intent?.action == com.alenlvovich.triage.ui.nav.Shortcuts.ACTION) {
+            intent.getStringExtra(com.alenlvovich.triage.ui.nav.Shortcuts.EXTRA)?.let { Core.links.switchTo(it, Core.discovery.found.value) }
+            return
+        }
+        val uri = intent?.takeIf { it.action == Intent.ACTION_VIEW }?.dataString ?: return
+        Core.pro.activate(uri)
+    }
+
+    override fun onStart() {
+        super.onStart()
+        com.alenlvovich.triage.ui.nav.Shortcuts.update(this)   // the icon's computer list stays current
+        Core.discovery.start()
+        Core.links.resumeAll()
+        Core.pro.refresh()
+        Core.pro.checkIn()
+    }
+
+    override fun onStop() {
+        Core.links.suspendAll()
+        Core.discovery.stop()
+        super.onStop()
+    }
+}
+
+/** The computer on screen; the others stay connected underneath (Links). */
+@Composable
+private fun Root() {
+    val link by Core.links.active.collectAsState()
+    val phase by link.phase.collectAsState()
+    val found by Core.discovery.found.collectAsState()
+    val cards by Core.links.cards.all.collectAsState()
+    val asking by Core.pro.asking.collectAsState()
+    val note by Core.pro.note.collectAsState()
+
+    // Paired before? Walk straight back in as soon as discovery sees that computer.
+    LaunchedEffect(found) { Core.links.discovered(found) }
+    // Not on its Wi-Fi? After a moment, go the long way round with the card it handed over.
+    LaunchedEffect(link, cards.size) { delay(2500); Core.links.fallBack(Core.discovery.found.value) }
+    // On screen and connected: bring back the other computers that were connected last time.
+    val session by link.session.collectAsState()
+    LaunchedEffect(session) { if (session > 0) Core.links.keepUp(found) }
+
+    Box(Modifier.fillMaxSize()) {
+        if (phase == Phase.Ready) MainShell(link, onPairAnother = { Core.links.addAnother() })
+        else ConnectScreen(link, BuildConfigInfo.version)
+        note?.let {
+            Snackbar(Modifier.align(Alignment.BottomCenter).systemBarsPadding().padding(16.dp)) { Text(it) }
+        }
+    }
+    asking?.let { f ->
+        AlertDialog(
+            onDismissRequest = { Core.pro.asking.value = null },
+            confirmButton = { TextButton(onClick = { Core.pro.asking.value = null }) { Text("Not now") } },
+            text = { Column { ProLocked(f) } },
+        )
+    }
+}
