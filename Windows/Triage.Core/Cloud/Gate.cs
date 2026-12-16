@@ -18,6 +18,9 @@ public sealed class Gate
 {
     public static readonly Gate Shared = new();
     public const int Port = 52386;
+    /// The biggest QUIC packet the gate passes toward a phone: msquic's base size (1280-byte IPv6 MTU less headers is
+    /// 1232; 1252 over IPv4), which fits any internet path, a phone carrier's included.
+    const int MaxPayload = 1252;
 
     Socket? v4;
     readonly List<(Socket s, string addr)> v6 = new();      // one per stable IPv6 address: the router's firewall keys on it
@@ -117,6 +120,11 @@ public sealed class Gate
                 try { n = await o.ReceiveAsync(b, SocketFlags.None); }
                 catch { return; }
                 f.Last = DateTime.UtcNow;
+                // msquic tests how big its packets can be against the path it sees, which is loopback, where anything
+                // fits. It then sends full-size packets that the internet (a carrier's smaller MTU) drops: the
+                // connection and vitals still work, but screen frames never arrive (a black remote screen). Dropping
+                // anything over QUIC's safe size here makes its size probes fail, so it stays at a size that gets through.
+                if (n > MaxPayload) continue;
                 try { await from.SendToAsync(b.AsMemory(0, n), SocketFlags.None, phone); } catch { }
             }
         });
