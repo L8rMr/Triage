@@ -22,7 +22,7 @@ public static class Ui
         var b = new Border
         {
             Width = size, Height = size, CornerRadius = new CornerRadius(Math.Round(size * 0.24)), SnapsToDevicePixels = true,
-            BorderThickness = new Thickness(on ? 0 : 1.5), BorderBrush = Look.Secondary, Background = on ? Look.Accent : Brushes.Transparent,
+            BorderThickness = new Thickness(on ? 0 : 1.5), BorderBrush = Look.Secondary, Background = on ? Look.ButtonBrush : Brushes.Transparent,
             VerticalAlignment = VerticalAlignment.Center,
         };
         if (on && partial)
@@ -153,7 +153,7 @@ public static class Ui
         var content = icon == null ? (UIElement)T(text, small ? 12 : 13, FontWeights.SemiBold, primary ? OnAccent : Look.Text)
                                    : H(6, Icon(icon, small ? 11 : 13, primary ? OnAccent : Look.Text), T(text, small ? 12 : 13, FontWeights.SemiBold, primary ? OnAccent : Look.Text));
         var b = new Button { Content = content, Cursor = Cursors.Hand, Padding = small ? new Thickness(10, 3, 10, 4) : new Thickness(14, 6, 14, 7) };
-        b.Template = ButtonTemplate(primary ? Look.Accent : Look.Faint, primary);
+        b.Template = ButtonTemplate(primary ? Look.ButtonBrush : Look.Faint, primary);
         b.Click += (_, _) => onClick();
         return b;
     }
@@ -168,11 +168,10 @@ public static class Ui
     }
 
     /// Text on the accent color: dark on a light accent (a pale custom accent made white-on-white pills), white on a dark one.
-    static Brush OnAccent
+    static Brush OnAccent => OnColor(Look.ButtonRGB);
+    static Brush OnColor(uint c)
     {
-        get
         {
-            var c = Look.AccentRGB;
             double L(uint v) { var x = v / 255.0; return x <= 0.03928 ? x / 12.92 : Math.Pow((x + 0.055) / 1.055, 2.4); }
             var lum = 0.2126 * L((c >> 16) & 0xFF) + 0.7152 * L((c >> 8) & 0xFF) + 0.0722 * L(c & 0xFF);
             return lum > 0.35 ? Look.B(0x06140E) : Brushes.White;
@@ -225,8 +224,8 @@ public static class Ui
             var on = Equals(v, current);
             var b = new Border
             {
-                Child = T(label, 12, FontWeights.SemiBold, on ? OnAccent : Look.Text), Padding = new Thickness(14, 5, 14, 6),
-                Background = on ? Look.Accent : Brushes.Transparent, CornerRadius = new CornerRadius(7), Cursor = Cursors.Hand,
+                Child = T(label, 12, FontWeights.SemiBold, on ? OnColor(Look.ChoiceRGB) : Look.Text), Padding = new Thickness(14, 5, 14, 6),
+                Background = on ? Look.ChoiceBrush : Brushes.Transparent, CornerRadius = new CornerRadius(7), Cursor = Cursors.Hand,
             };
             var val = v;
             b.MouseLeftButtonUp += (_, _) => pick(val);

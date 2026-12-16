@@ -123,19 +123,25 @@ public sealed class SettingsPage : PageBase
             card.Hand(() => { if (License.AllowsTheme(t.Id) || Pro.Allow("Every theme")) Theme.ID = t.Id; });
             return (UIElement)card;
         })));
-        var accents = new uint[] { 0, 0x00B49B, 0x0A84FF, 0xBF5AF2, 0xFF375F, 0xFF9F0A, 0xFFD60A, 0x64D2FF, 0x8E8E93 };
-        var cur = Store.Str("theme.accent");
-        var sw = Ui.H(6, accents.Select(a =>
+        var accents = new uint[] { 0, 0x00B49B, 0x0A84FF, 0x5E5CE6, 0xBF5AF2, 0xFF375F, 0xFF453A, 0xFF9F0A, 0xFFD60A, 0x30D158, 0x64D2FF, 0x8E8E93 };
+        // a row of color dots for one setting; the first is "not set" (the theme's own, or All buttons for the kinds)
+        UIElement Swatches(string key, string firstTip, Action? also = null)
         {
-            var on = a == 0 ? cur == null : cur == a.ToString("X6");
-            var e = new System.Windows.Shapes.Ellipse
+            var cur = Store.Str(key);
+            return Ui.H(6, accents.Select(a =>
             {
-                Width = 20, Height = 20, Cursor = System.Windows.Input.Cursors.Hand, ToolTip = a == 0 ? "The theme's own" : null,
-                Fill = a == 0 ? Look.B(Look.Theme.Accent) : Look.B(a), Stroke = on ? Look.Text : Brushes.Transparent, StrokeThickness = 2,
-            };
-            e.MouseLeftButtonUp += (_, _) => { Store.Set("theme.accent", a == 0 ? null : a.ToString("X6")); Look.Reload(); };
-            return (UIElement)e;
-        }).ToArray());
+                var on = a == 0 ? cur == null : cur == a.ToString("X6");
+                var e = new System.Windows.Shapes.Ellipse
+                {
+                    Width = 20, Height = 20, Cursor = System.Windows.Input.Cursors.Hand, ToolTip = a == 0 ? firstTip : "#" + a.ToString("X6"),
+                    Fill = a == 0 ? Look.B(Look.Theme.Accent) : Look.B(a), Stroke = on ? Look.Text : Look.Stroke, StrokeThickness = on ? 2.5 : 1,
+                };
+                e.MouseLeftButtonUp += (_, _) => { Store.Set(key, a == 0 ? null : a.ToString("X6")); also?.Invoke(); Look.Reload(); };
+                return (UIElement)e;
+            }).ToArray());
+        }
+        // All buttons resets the kinds, so "all" means all again
+        var sw = Swatches("theme.accent", "The theme's own", () => { Store.Set("theme.buttonColor", (string?)null); Store.Set("theme.choiceColor", (string?)null); Store.Set("theme.highlightColor", (string?)null); });
         var scale = new Slider { Minimum = 0.85, Maximum = 1.3, Value = Store.Dbl("theme.textScale", 1), Width = 200, TickFrequency = 0.05, IsSnapToTickEnabled = true };
         scale.PreviewMouseUp += (_, _) => { Store.Set("theme.textScale", scale.Value); Look.Reload(); };
         v.Children.Add(Ui.V(0).Also(x => x.Margin = new Thickness(0, 18, 0, 0)));
@@ -148,12 +154,30 @@ public sealed class SettingsPage : PageBase
                 },
                 Ui.Segments(new List<(string, string)> { ("auto", "Auto"), ("light", "Light"), ("dark", "Dark") }, Store.Str("theme.mode") ?? "auto", m => { Store.Set("theme.mode", m); Look.Reload(); })
                     .Also(x => { x.IsEnabled = AppTheme.HasModes(Theme.Current.Id); x.Opacity = x.IsEnabled ? 1 : 0.45; })),
-            Row("Accent color", "The first one uses the theme's own color", sw),
+            Row("All buttons", "One color for every kind below. The first uses the theme's own", sw),
+            Row("Buttons and switches", "Their own color. The first follows All buttons", Swatches("theme.buttonColor", "Follow All buttons")),
+            Row("Selected choices", "The picked segment, like Day or Week", Swatches("theme.choiceColor", "Follow All buttons")),
+            Row("Highlights", "Icons, links, selection, and chart lines", Swatches("theme.highlightColor", "Follow All buttons")),
             Row("Layout density", null, Ui.Segments(new List<(string, string)> { ("compact", "Compact"), ("normal", "Normal"), ("roomy", "Roomy") }, Store.Str("theme.density") ?? "normal", d => { Store.Set("theme.density", d); Look.Reload(); })),
             Row("Text size", $"{Math.Round(Store.Dbl("theme.textScale", 1) * 100)}%", scale)));
         v.Children.Add(Group("Effects",
             Row("Phosphor glow", "Soft glow on the CRT theme", Switch(Store.Bool("theme.glow", true), x => { Store.Set("theme.glow", x); Look.Reload(); })),
             Row("Reduce motion", "Follows your system setting. Stops the moving heart line.", Switch(Look.ReduceMotion, x => { Store.Set("theme.reduceMotion", x); Look.Reload(); }))));
+        // what shows: hide sidebar pages and Home parts you don't use (Home itself always stays)
+        UIElement Show(string title, string id) => Row(title, null, Switch(HomePage.Shown(id), on =>
+        {
+            var set = (Store.Str("custom.hidden") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries).ToHashSet();
+            if (on) set.Remove(id); else set.Add(id);
+            Store.Set("custom.hidden", set.Count == 0 ? null : string.Join(",", set));
+            Look.Reload();
+        }));
+        v.Children.Add(Group("Show in the sidebar",
+            Show("Heart", "rail.heart"), Show("Files", "rail.files"), Show("Free Up Space", "rail.space"), Show("Apps", "rail.apps"), Show("Tools", "rail.tools")));
+        v.Children.Add(Group("Show on Home",
+            Show("Heart card", "home.heart"), Show("Storage card", "home.storage"), Show("Memory card", "home.memory"),
+            Show("At a glance", "home.glance"), Show("Screen time", "home.screentime"), Show("Heart rate today", "home.heartday"),
+            Show("Uptime", "home.uptime"), Show("Your PC", "home.computer"), Show("Hungriest apps", "home.hungry"), Show("Battery", "home.battery"),
+            Show("Jump to", "home.jump")));
         return v;
     }
 

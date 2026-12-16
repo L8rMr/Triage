@@ -350,7 +350,7 @@ public sealed class Shell : Window
     UIElement Rail()
     {
         var stack = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center };
-        foreach (var (id, label, symbol, r) in RailItems)
+        foreach (var (id, label, symbol, r) in RailItems.Where(x => x.id == "home" || HomePage.Shown("rail." + x.id)))
         {
             UIElement? badge = null;
             var snap = Vitals.Snap;
