@@ -250,12 +250,22 @@ public sealed class UninstallModel
             var apps = list.Values.OrderBy(a => a.Name, StringComparer.OrdinalIgnoreCase).ToList();
             Apps = apps; Changed?.Invoke();
             // sizes and leftovers take longer: fill them in as they come
+            // A folder only counts as an app's own when no other app claims it and it isn't a shared place: NVIDIA's
+            // drivers all point at "NVIDIA Corporation", so each showed that whole 50 GB folder as its size.
+            var shared = apps.Where(a => a.Location != null).GroupBy(a => a.Location!.TrimEnd('\\'), StringComparer.OrdinalIgnoreCase)
+                             .Where(g => g.Count() > 1).Select(g => g.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
             foreach (var a in apps)
             {
-                if (a.Location != null && Directory.Exists(a.Location))
+                if (a.Location != null && Directory.Exists(a.Location) && !shared.Contains(a.Location.TrimEnd('\\')) && !Common(a.Location))
                 {
                     a.Size = Math.Max(a.Size, FS.Size(a.Location, 50_000));
-                    try { a.LastUsed = Directory.EnumerateFiles(a.Location, "*.exe").Select(f => Time.Of(File.GetLastAccessTime(f))).DefaultIfEmpty(0).Max(); } catch { }
+                    // last opened: the newest access time on its programs (nothing when there are none, never 1970)
+                    try
+                    {
+                        var used = Directory.EnumerateFiles(a.Location, "*.exe").Select(f => File.GetLastAccessTimeUtc(f)).Where(t => t.Year > 2000).DefaultIfEmpty().Max();
+                        a.LastUsed = used == default ? null : Time.Of(used.ToLocalTime());
+                    }
+                    catch { }
                 }
                 foreach (var root in new[] { Places.AppData, Places.LocalAppData })
                 {
@@ -271,11 +281,26 @@ public sealed class UninstallModel
         });
     }
 
+    /// Places many apps share (Program Files, the Windows folder, a drive's root…): never one app's size.
+    static bool Common(string dir)
+    {
+        var d = dir.TrimEnd('\\');
+        if (d.Length <= 3) return true;
+        var common = new[]
+        {
+            Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86),
+            Environment.GetFolderPath(Environment.SpecialFolder.Windows), Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
+            Environment.GetFolderPath(Environment.SpecialFolder.CommonProgramFiles), Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
+            Places.AppData, Places.LocalAppData,
+        };
+        return common.Any(c => !string.IsNullOrEmpty(c) && string.Equals(c.TrimEnd('\\'), d, StringComparison.OrdinalIgnoreCase));
+    }
+
     static IEnumerable<string> Guesses(InstalledApp a)
     {
         var n = Regex.Replace(a.Name, @"\s*\(.*?\)|\s+\d+(\.\d+)*$|\s+x64$|\s+64-bit$", "").Trim();
         yield return n;
-        if (a.Publisher is string p && p.Length > 1) { yield return Path.Combine(p.Split(' ', ',')[0], n); yield return p.Split(' ', ',')[0]; }
+        if (a.Publisher is string p && p.Length > 1) yield return Path.Combine(p.Split(' ', ',')[0], n);
         if (a.Location != null) yield return Path.GetFileName(a.Location.TrimEnd('\\'));
     }
 

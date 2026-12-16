@@ -555,7 +555,7 @@ struct UninstallerScreen: View {
                     AppIconView(path: a.path)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(a.name).font(.subheadline.weight(.semibold))
-                        Text([a.version.map { "v\($0)" }, a.used.map { "used " + Fmt.date($0) } ?? "never opened",
+                        Text([a.version.map { "v\($0)" }, a.used.flatMap { $0 > 946_684_800 ? "used " + Fmt.date($0) : nil } ?? "never opened",
                               a.leftovers > 0 ? "\(a.leftovers) leftovers" : nil].compactMap { $0 }.joined(separator: " · "))
                             .font(.caption).foregroundStyle(.secondary).lineLimit(1)
                     }

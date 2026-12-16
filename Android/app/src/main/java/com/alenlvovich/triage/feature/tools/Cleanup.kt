@@ -302,7 +302,7 @@ object Uninstall {
         return if (bySize) f.sortedByDescending { it.size + it.leftoverBytes } else f
     }
     fun detail(a: Installed) = listOfNotNull(
-        a.version?.let { "v$it" }, a.used?.let { "used " + Fmt.date(it) } ?: "never opened",
+        a.version?.let { "v$it" }, a.used?.takeIf { it > 946684800 }?.let { "used " + Fmt.date(it) } ?: "never opened",
         if (a.leftovers > 0) "${a.leftovers} leftovers" else null,
     ).joinToString(" · ")
 }
