@@ -147,6 +147,12 @@ final class ThemeStore: ObservableObject {
 
     @Published var themeID: String { didSet { d.set(themeID, forKey: "theme.id") } }
     @Published var accentHex: String { didSet { d.set(accentHex, forKey: "theme.accent") } }
+    /// Appearance › Colors: a color of their own for buttons and switches, and for highlights; "" follows All buttons.
+    @Published var buttonHex: String { didSet { d.set(buttonHex, forKey: "theme.buttonColor") } }
+    @Published var highlightHex: String { didSet { d.set(highlightHex, forKey: "theme.highlightColor") } }
+    /// Appearance › Show and hide: rail pages and Home widgets that are hidden.
+    @Published var hidden: Set<String> { didSet { d.set(Array(hidden), forKey: "custom.hidden") } }
+    func shown(_ id: String) -> Bool { !hidden.contains(id) }
     @Published var mode: String { didSet { d.set(mode, forKey: "theme.mode") } }            // auto, light, dark
     @Published var density: String { didSet { d.set(density, forKey: "theme.density") } }   // compact, comfortable, touch
     @Published var textScale: Double { didSet { d.set(textScale, forKey: "theme.text") } }
@@ -159,6 +165,9 @@ final class ThemeStore: ObservableObject {
     private init() {
         themeID = d.string(forKey: "theme.id") ?? "apple"
         accentHex = d.string(forKey: "theme.accent") ?? ""
+        buttonHex = d.string(forKey: "theme.buttonColor") ?? ""
+        highlightHex = d.string(forKey: "theme.highlightColor") ?? ""
+        hidden = Set(d.stringArray(forKey: "custom.hidden") ?? [])
         mode = d.string(forKey: "theme.mode") ?? "auto"
         density = d.string(forKey: "theme.density") ?? "comfortable"
         textScale = d.object(forKey: "theme.text") as? Double ?? 1
@@ -184,7 +193,9 @@ final class ThemeStore: ObservableObject {
     }
     /// Compact shrinks type and targets, Touch grows them (easy to hit on a touch screen or from the couch).
     var densityScale: CGFloat { density == "compact" ? 0.88 : density == "touch" ? 1.22 : 1 }
-    var accent: Color { Color(hexString: accentHex) ?? current.accent }
+    var accent: Color { Color(hexString: highlightHex) ?? Color(hexString: accentHex) ?? current.accent }
+    /// What buttons, switches, and sliders are tinted with.
+    var buttonTint: Color { Color(hexString: buttonHex) ?? Color(hexString: accentHex) ?? current.accent }
     var scheme: ColorScheme? {
         if let s = current.scheme { return s }
         return mode == "light" ? .light : mode == "dark" ? .dark : nil
@@ -235,7 +246,7 @@ struct Themed: ViewModifier {
         let t = store.current
         content
             .id(store.revision)
-            .tint(store.accent)
+            .tint(store.buttonTint)
             .preferredColorScheme(store.scheme)
             .modifier(ForceScheme(scheme: store.scheme))
             .controlSize(store.density == "compact" ? .small : store.density == "touch" ? .large : .regular)
@@ -548,7 +559,7 @@ struct ThemedPanel: ViewModifier {
         let t = store.current
         content
             .id(store.revision)
-            .tint(store.accent)
+            .tint(store.buttonTint)
             .preferredColorScheme(store.scheme)
             .modifier(ForceScheme(scheme: store.scheme))
             .modifier(ThemeButtons(chrome: t.chrome))

@@ -158,7 +158,33 @@ private struct Row<Trailing: View>: View {
 
 private struct AppearancePage: View {
     @ObservedObject var store = ThemeStore.shared
-    private let accents: [String] = ["", "0A84FF", "BF5AF2", "FF375F", "FF9F0A", "30D158", "64D2FF"]
+    private let accents: [String] = ["", "0A84FF", "5E5CE6", "BF5AF2", "FF375F", "FF453A", "FF9F0A", "FFD60A", "30D158", "64D2FF", "8E8E93"]
+
+    private func swatches(selection: Binding<String>) -> some View {
+        HStack(spacing: 8) {
+            ForEach(accents, id: \.self) { hex in
+                Button { selection.wrappedValue = hex } label: {
+                    Circle()
+                        .fill(hex.isEmpty ? AnyShapeStyle(AngularGradient(colors: [.green, .blue, .pink, .orange, .green], center: .center)) : AnyShapeStyle(Color(hexString: hex) ?? .gray))
+                        .frame(width: 20, height: 20)
+                        .overlay(Circle().stroke(Color.primary, lineWidth: selection.wrappedValue == hex ? 2 : 0).padding(-3))
+                }
+                .buttonStyle(.plain)
+                .help(hex.isEmpty ? "Theme's own" : "#\(hex)")
+            }
+        }
+    }
+
+    /// Rail pages (Home always stays) and Home widgets you can hide.
+    static let railPages = [("heart", "Heart"), ("files", "Files"), ("space", "Free Up Space"), ("apps", "Apps"), ("tools", "Tools")]
+    static let homeWidgets = [("clock", "Clock"), ("vitals", "Vitals"), ("disk", "Disk"), ("topapps", "Top apps"), ("downloads", "Downloads"), ("pinned", "Pinned"), ("recent", "Recent files")]
+
+    private func showToggle(_ title: String, _ id: String) -> some View {
+        Row(title: title, hint: "") {
+            Toggle("", isOn: Binding(get: { store.shown(id) }, set: { on in if on { store.hidden.remove(id) } else { store.hidden.insert(id) } }))
+                .labelsHidden().toggleStyle(.switch)
+        }
+    }
 
     var body: some View {
         PageHeader(title: "Appearance", subtitle: "Each theme changes colors, type, cards, buttons, and the window frame. Your files and settings stay the same.")
@@ -178,18 +204,14 @@ private struct AppearancePage: View {
                 ThemeSegments(selection: $store.mode, options: [("auto", "Auto"), ("light", "Light"), ("dark", "Dark")])
                     .frame(width: 220.d).disabled(store.current.scheme != nil).opacity(store.current.scheme != nil ? 0.5 : 1)
             }
-            Row(title: "Accent color", hint: "The first one uses the theme's own color") {
-                HStack(spacing: 8) {
-                    ForEach(accents, id: \.self) { hex in
-                        Button { store.accentHex = hex } label: {
-                            Circle()
-                                .fill(hex.isEmpty ? AnyShapeStyle(AngularGradient(colors: [.green, .blue, .pink, .orange, .green], center: .center)) : AnyShapeStyle(Color(hexString: hex) ?? .gray))
-                                .frame(width: 22, height: 22)
-                                .overlay(Circle().stroke(Color.primary, lineWidth: store.accentHex == hex ? 2 : 0).padding(-3))
-                        }
-                        .buttonStyle(.plain)
-                    }
-                }
+            Row(title: "All buttons", hint: "One color for buttons, switches, and highlights. The first uses the theme's own") {
+                swatches(selection: Binding(get: { store.accentHex }, set: { store.accentHex = $0; store.buttonHex = ""; store.highlightHex = "" }))
+            }
+            Row(title: "Buttons and switches", hint: "Their own color; the first follows All buttons") {
+                swatches(selection: $store.buttonHex)
+            }
+            Row(title: "Highlights", hint: "Icons, selection, and chart lines; the first follows All buttons") {
+                swatches(selection: $store.highlightHex)
             }
             Row(title: "Layout density", hint: "Touch makes every control larger") {
                 ThemeSegments(selection: $store.density, options: [("compact", "Compact"), ("comfortable", "Comfortable"), ("touch", "Touch")]).frame(width: 300.d)
@@ -202,6 +224,12 @@ private struct AppearancePage: View {
             Row(title: "Theme window frames", hint: "Draw the theme's own title bar and window buttons") { Toggle("", isOn: $store.chromeOn).labelsHidden().toggleStyle(.switch) }
             Row(title: "Phosphor glow", hint: "Soft glow on the CRT theme") { Toggle("", isOn: $store.glowOn).labelsHidden().toggleStyle(.switch) }
             Row(title: "Reduce motion", hint: "Follows your system setting. Stops the moving heart line.") { Toggle("", isOn: $store.reduceMotion).labelsHidden().toggleStyle(.switch) }
+        }
+        Group_(title: "Show in the sidebar") {
+            ForEach(Self.railPages, id: \.0) { id, title in showToggle(title, "rail.\(id)") }
+        }
+        Group_(title: "Show on Home") {
+            ForEach(Self.homeWidgets, id: \.0) { id, title in showToggle(title, "home.\(id)") }
         }
     }
 }

@@ -179,6 +179,7 @@ struct WorkbenchRail: View {
     @EnvironmentObject var monitor: SystemMonitor
     @Environment(\.openSettings) private var openSettings
     @AppStorage("utilities.pinned") private var pinnedRaw = "clean,tidy,clipboard,pdf"
+    @ObservedObject private var theme = ThemeStore.shared       // Appearance › Show in the sidebar
     @State private var dropTargeted = false
 
     /// Favorite tools that aren't already a page in the rail.
@@ -207,7 +208,7 @@ struct WorkbenchRail: View {
 
     var body: some View {
         VStack(spacing: 4) {
-            ForEach(Self.items) { item in
+            ForEach(Self.items.filter { $0.id == "home" || theme.shown("rail.\($0.id)") }) { item in
                 let on = isOn(item.route)
                 Button { model.route = item.route } label: {
                     VStack(spacing: 4) {
