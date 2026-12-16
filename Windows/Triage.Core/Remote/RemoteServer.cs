@@ -550,6 +550,17 @@ public sealed class RemoteServer
                 ["text"] = $"{what}. Windows only takes the real mouse and keyboard there, so answer it at the PC.",
             });
         };
+        // nothing can be captured: say why over the black picture (the phones show it like a prompt banner)
+        screen.OnTrouble = why =>
+        {
+            if (!sessions.TryGetValue(id, out var ts)) return;
+            if (why == null) { if (PromptWatch.Current == null) ts.Push("prompt", new D { ["active"] = false }); return; }
+            ts.Push("prompt", new D
+            {
+                ["active"] = true, ["kind"] = "capture", ["control"] = false, ["helper"] = false, ["pc"] = MacID,
+                ["what"] = "The PC's screen can't be seen", ["text"] = why,
+            });
+        };
         pointerTimer?.Dispose();
         scrollContext.Reset();
         pointerTimer = new Timer(_ => FollowPointer(id), null, 0, 15);       // ~60 Hz: the phone draws the pointer from these
