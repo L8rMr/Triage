@@ -52,7 +52,7 @@ private struct Root: View {
         .alert(pro.unlocked?.title ?? "", isPresented: Binding(get: { pro.unlocked != nil }, set: { if !$0 { pro.unlocked = nil } }),
                presenting: pro.unlocked) { _ in Button("OK") {} } message: { u in Text(u.message) }
         .preferredColorScheme(theme.palette.scheme)
-        .tint(theme.palette.accent)
+        .tint(theme.buttonTint)                 // Settings › Colors › Buttons and switches (or All buttons)
         .fontDesign(theme.palette.mono ? .monospaced : .default)
         .font(Font.themeBody)                     // the theme's typeface, still scaling with the reader's text size
         .themeBackdrop()

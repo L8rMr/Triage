@@ -1,5 +1,8 @@
 package com.alenlvovich.triage.feature.settings
 
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.background
+import androidx.compose.material3.Switch
 import com.alenlvovich.triage.core.pro.Buy
 import androidx.compose.ui.platform.LocalView
 import com.alenlvovich.triage.feature.heart.HeartHaptics
@@ -120,6 +123,7 @@ fun SettingsScreen(nav: NavHostController) {
                     com.alenlvovich.triage.ui.connect.GetComputerActions()
                 }
                 ThemeSection(link, ::flash)
+                CustomizeSection(words.mac)
                 PhoneSection(words.mac)
                 HeartSection(words.mac)
                 AlertsSection(nav)
@@ -591,5 +595,58 @@ private fun UpdatesSection() {
             beta = it; Updates.setBeta(it); apk = null; state = null; check()
         }
         OutlinedButton(onClick = { check() }, enabled = !busy && !installing, modifier = Modifier.fillMaxWidth()) { Text(if (busy) "Checking…" else "Check Now") }
+    }
+}
+
+
+// MARK: Colors, and Show and hide
+
+/** The Home tiles you can hide, by the id HomeScreen checks. */
+val HomeTiles = listOf("heart" to "Heart rate", "storage" to "Storage", "memory" to "Memory", "battery" to "Battery",
+    "screentime" to "Screen time", "heartday" to "Heart rate today", "uptime" to "Uptime", "computer" to "About the computer",
+    "hungry" to "Hungriest apps")
+
+@Composable
+private fun CustomizeSection(mac: String) {
+    val p = Triage.palette
+    val colors by Core.theme.colors.collectAsState()
+    val hidden by Core.theme.hidden.collectAsState()
+    Section("Colors", "Pick one color for every button, or a color for each kind. Theme puts back the theme's own.") {
+        for (k in com.alenlvovich.triage.ui.theme.ColorKind.entries) {
+            val cur = colors[k.id]
+            Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+                Text(k.title, style = MaterialTheme.typography.bodyLarge, color = p.text)
+                Text(k.blurb, style = MaterialTheme.typography.bodySmall, color = p.secondary)
+                Row(Modifier.horizontalScroll(rememberScrollState()).padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    // "Theme": no color of your own
+                    Box(Modifier.size(32.dp).border(if (cur == null) 2.dp else 1.dp, if (cur == null) p.text else p.stroke, androidx.compose.foundation.shape.CircleShape)
+                        .clickable(onClickLabel = "${k.title}: theme color") { Core.theme.setColor(k.id, null) }, contentAlignment = Alignment.Center) {
+                        Text("A", style = MaterialTheme.typography.labelSmall, color = p.secondary)
+                    }
+                    for (c in com.alenlvovich.triage.ui.theme.SwatchColors) {
+                        val on = cur == c
+                        Box(Modifier.size(32.dp).background(androidx.compose.ui.graphics.Color(c), androidx.compose.foundation.shape.CircleShape)
+                            .border(if (on) 3.dp else 1.dp, if (on) p.text else p.stroke, androidx.compose.foundation.shape.CircleShape)
+                            .clickable(onClickLabel = "${k.title}: this color") { Core.theme.setColor(k.id, c) })
+                    }
+                }
+            }
+        }
+    }
+    Section("Show and hide", "Turn off what you don't use. It only changes this phone.") {
+        Text("Home", style = MaterialTheme.typography.labelLarge, color = p.secondary, modifier = Modifier.padding(top = 4.dp))
+        for ((id, title) in HomeTiles) ShowRow(title, "home.$id", hidden)
+        for ((section, tools) in com.alenlvovich.triage.feature.tools.toolSections(mac)) {
+            Text(section, style = MaterialTheme.typography.labelLarge, color = p.secondary, modifier = Modifier.padding(top = 12.dp))
+            for (t in tools) ShowRow(t.title, "tool.${t.id}", hidden)
+        }
+    }
+}
+
+@Composable
+private fun ShowRow(title: String, id: String, hidden: Set<String>) {
+    Row(Modifier.fillMaxWidth().clickable { Core.theme.setShown(id, id in hidden) }.padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(title, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = Triage.palette.text)
+        Switch(id !in hidden, { Core.theme.setShown(id, it) })
     }
 }

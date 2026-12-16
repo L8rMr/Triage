@@ -129,9 +129,12 @@ fun ToolsScreen(nav: NavHostController) {
         s.attempt { Core.repo.call(op, a); s.flash(view, done) }
     }
 
+    val hiddenTools by Core.theme.hidden.collectAsState()
     ToolChrome(s) {
         ToolList {
-            for ((title, tools) in toolSections(w.mac)) {
+            for ((title, all) in toolSections(w.mac)) {
+                val tools = all.filter { "tool.${it.id}" !in hiddenTools }
+                if (tools.isEmpty()) continue
                 section(title, key = title) {
                     tools.forEachIndexed { i, t ->
                         ToolRow(t) {

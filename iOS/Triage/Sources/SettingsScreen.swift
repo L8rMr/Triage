@@ -30,6 +30,7 @@ struct SettingsScreen: View {
             ProSection()
             GetComputerSection()
             appearance
+            CustomizeSections()
             Section {
                 TextField("Name", text: $deviceName, prompt: Text(UIDevice.current.model))
                     .textInputAutocapitalization(.words)
@@ -317,5 +318,66 @@ struct ContactKind {
         var c = URLComponents(); c.scheme = "mailto"; c.path = "hello@triage.fyi"
         c.queryItems = [URLQueryItem(name: "subject", value: "Triage \(kind)"), URLQueryItem(name: "body", value: body)]
         if let u = c.url { UIApplication.shared.open(u) }
+    }
+}
+
+
+/// Settings › Colors, and Show and hide: this phone only.
+struct CustomizeSections: View {
+    @ObservedObject private var theme = ThemeModel.shared
+    static let homeTiles = [("heart", "Heart rate"), ("storage", "Storage"), ("memory", "Memory"), ("battery", "Battery"),
+                            ("screentime", "Screen time"), ("heartday", "Heart rate today"), ("uptime", "Uptime"),
+                            ("computer", "About the \(W.mac)"), ("hungry", "Hungriest apps")]
+    static var tools: [(String, [String])] {
+        [("Everyday", ["PDF Editor", "Converter", "Batch Rename", "Clipboard", "Tidy Downloads", "Folder Autopilot", "Wi-Fi", "Sound Mixer"]),
+         ("Make room", ["Free Up Space", "Disk Map", "Duplicate Finder", "Forgotten Files", "App Uninstaller"]),
+         ("Fix a slow \(W.mac)", ["Heart monitor", "Apps", "Health History", "Startup Items", "Network by App", "Servers & Ports", "Drive Health"])]
+    }
+
+    var body: some View {
+        Section {
+            ForEach(ColorKind.allCases) { k in
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(k.title)
+                    Text(k.blurb).font(.caption).foregroundStyle(.secondary)
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 8) {
+                            let cur = theme.colors[k.rawValue]
+                            Button { theme.setColor(k.rawValue, nil) } label: {
+                                Text("A").font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
+                                    .frame(width: 32, height: 32)
+                                    .overlay(Circle().strokeBorder(cur == nil ? Color.primary : Color.secondary.opacity(0.4), lineWidth: cur == nil ? 2 : 1))
+                            }
+                            .accessibilityLabel("\(k.title): theme color")
+                            ForEach(swatchHexes, id: \.self) { h in
+                                Button { theme.setColor(k.rawValue, h) } label: {
+                                    Circle().fill(Color.hex(UInt32(h, radix: 16) ?? 0)).frame(width: 32, height: 32)
+                                        .overlay(Circle().strokeBorder(cur == h ? Color.primary : Color.secondary.opacity(0.4), lineWidth: cur == h ? 3 : 1))
+                                }
+                                .accessibilityLabel("\(k.title): color \(h)")
+                                .accessibilityAddTraits(cur == h ? .isSelected : [])
+                            }
+                        }
+                        .padding(.vertical, 2)
+                    }
+                    .buttonStyle(.plain)
+                }
+                .padding(.vertical, 4)
+            }
+        } header: { Text("Colors") } footer: {
+            Text("Pick one color for every button, or a color for each kind. A puts back the theme's own.")
+        }
+        Section {
+            ForEach(Self.homeTiles, id: \.0) { id, title in
+                Toggle(title, isOn: Binding(get: { theme.shown("home.\(id)") }, set: { theme.setShown("home.\(id)", $0) }))
+            }
+        } header: { Text("Show on Home") }
+        ForEach(Self.tools, id: \.0) { section, names in
+            Section {
+                ForEach(names, id: \.self) { n in
+                    Toggle(n, isOn: Binding(get: { theme.shown("tool.\(n)") }, set: { theme.setShown("tool.\(n)", $0) }))
+                }
+            } header: { Text("Show in Tools · \(section)") }
+        }
     }
 }

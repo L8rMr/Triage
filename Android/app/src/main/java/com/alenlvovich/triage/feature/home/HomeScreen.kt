@@ -141,17 +141,19 @@ fun HomeScreen(nav: NavHostController) {
                 val n = HomeText.columns(maxWidth.value)
                 Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
                     Header(vitals, offline, info?.user, name, justPaired, worksAway, w.mac) { link.justPaired.value = false }
+                    val hidden by Core.theme.hidden.collectAsState()
                     val tiles = buildList<@Composable () -> Unit> {
-                        add { HeartTile(vitals, offline) { nav.navigate(Routes.HEART) } }
-                        add { StorageTile(vitals) { nav.tab(Routes.TOOLS) } }
-                        add { MemoryTile(vitals) }
-                        vitals?.battery?.let { add { BatteryTile(vitals!!) } }
+                        fun tile(id: String, t: @Composable () -> Unit) { if ("home.$id" !in hidden) add(t) }
+                        tile("heart") { HeartTile(vitals, offline) { nav.navigate(Routes.HEART) } }
+                        tile("storage") { StorageTile(vitals) { nav.tab(Routes.TOOLS) } }
+                        tile("memory") { MemoryTile(vitals) }
+                        vitals?.battery?.let { tile("battery") { BatteryTile(vitals!!) } }
                         glance?.let { g ->
-                            add { ScreenTimeTile(g) }
-                            add { HeartDayTile(g) }
-                            add { UptimeTile(g) }
-                            add { MacTile(g, w.mac, w.os, link.isPC) }
-                            if (g.hungry.isNotEmpty()) add { HungryTile(g, w.os) }
+                            tile("screentime") { ScreenTimeTile(g) }
+                            tile("heartday") { HeartDayTile(g) }
+                            tile("uptime") { UptimeTile(g) }
+                            tile("computer") { MacTile(g, w.mac, w.os, link.isPC) }
+                            if (g.hungry.isNotEmpty()) tile("hungry") { HungryTile(g, w.os) }
                         }
                     }
                     // a real grid: every tile in a row stretches to the tallest one, so edges line up

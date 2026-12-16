@@ -28,7 +28,7 @@ public static class Look
     public static void Reload()
     {
         cached = null;
-        accent = null;
+        accent = null; button = null; choice = null;
         Changed?.Invoke();
     }
 
@@ -76,7 +76,21 @@ public static class Look
     public static Brush Sidebar => B(Theme.Sidebar);
     public static Brush Card => B(Theme.Card);
     public static Brush Stroke => B(Theme.Stroke);
-    public static Brush Accent => B(AccentRGB);
+    /// Highlights: icons, selection, and chart lines (their own color, else All buttons, else the theme's).
+    public static Brush Accent => B(HighlightRGB);
+    public static uint HighlightRGB => Hex("theme.highlightColor") ?? AccentRGB;
+    static uint? button, choice;
+    /// Buttons, switches, and checkboxes (Settings › Appearance › Buttons and switches).
+    public static uint ButtonRGB => button ??= Hex("theme.buttonColor") ?? AccentRGB;
+    /// The selected segment in a choice (Day | Week).
+    public static uint ChoiceRGB => choice ??= Hex("theme.choiceColor") ?? AccentRGB;
+    public static Brush ButtonBrush => B(ButtonRGB);
+    public static Brush ChoiceBrush => B(ChoiceRGB);
+    static uint? Hex(string key)
+    {
+        var hex = Store.Str(key);
+        return hex != null && hex.Length == 6 && uint.TryParse(hex, System.Globalization.NumberStyles.HexNumber, null, out var v) ? v : null;
+    }
     public static Brush Good => B(Theme.Good);
     public static Brush HeartC => B(Theme.Heart);
     public static Brush Cpu => B(Theme.Cpu);
