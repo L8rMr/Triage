@@ -5,15 +5,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Renew updates · Triage</title>
-<meta name="description" content="Add 12 more months of Triage updates to the key you already have, for $19.">
+<meta name="description" content="Triage keys now get every update, forever. There is nothing to renew.">
 <link rel="icon" href="../favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="../favicon-32.png">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
-<link rel="stylesheet" href="../css/base.css?v=bf887557">
-<link rel="stylesheet" href="../css/parts.css?v=bf887557">
-<script src="../config.js?v=bf887557"></script>
-<script src="../key.js?v=bf887557"></script>
-<script src="../checkout.js?v=bf887557"></script>
+<link rel="stylesheet" href="../css/base.css?v=98b191bb">
+<link rel="stylesheet" href="../css/parts.css?v=98b191bb">
+<script src="../config.js?v=98b191bb"></script>
+<script src="../key.js?v=98b191bb"></script>
+<script src="../checkout.js?v=98b191bb"></script>
 <style>
 .rn .wrap{max-width:780px}
 .rn h1{font-size:clamp(44px,7vw,84px);line-height:.95;margin-top:10px}
@@ -38,46 +38,17 @@
 <article class="doc rn">
   <div class="wrap">
     <div class="kick">RENEW UPDATES</div>
-    <h1>12 more months of updates, $19.</h1>
-    <p class="lede">Renewing keeps your license and adds a year of new versions, from whichever is later: today or the day your updates run out. It’s for a key you already have, so we need that key.</p>
-    <p class="lede" id="wait" hidden>Renewals open after launch. The apps remind you 30, 7, and 1 days before your year of updates runs out, so there’s nothing to do yet.</p>
-    <div class="keybox">
-      <label for="k">YOUR KEY</label>
-      <textarea id="k" spellcheck="false" autocomplete="off" placeholder="TRIAGE-XXXXXXXX-XXXXXXXX-…"></textarea>
-      <div class="row"><button class="btn pri" id="go" type="button">Renew — $19</button><span class="fine">Tap Renew in Triage and the key fills in by itself. Or paste it from your receipt email.</span></div>
-      <p class="state" id="state" role="status" aria-live="polite"></p>
-    </div>
-    <h2 class="ul">How it works</h2>
+    <h1>Nothing to renew.</h1>
+    <p class="lede">Triage is one price for life now: $12 once, with every update, forever. No subscription and no renewals.</p>
     <ul>
-      <li>Paddle, our reseller, takes the $19. A minute later a new key arrives by email: the same license with the later date. Tap <b>Unlock Triage</b> in it on each device.</li>
-      <li>Your key never goes into a web address: the apps put it after the <code>#</code>, which browsers don’t send anywhere, and this page passes it only to the checkout.</li>
-      <li>Founder’s Lifetime already has every update. Beta keys can’t be renewed: the beta’s thank-you is <a href="../beta/thanks/">40% off Founder’s Lifetime</a>.</li>
-      <li>Skip it and nothing breaks: on a Mac, or a PC with the download from this site, the version you have stays Pro. A copy from the Microsoft Store keeps updating, so it switches to the free plan until you renew.</li>
+      <li>If Triage shows an end date for your updates, write to <a href="mailto:hello@triage.fyi">hello@triage.fyi</a> with your key and you'll get an updates-forever key back, free.</li>
+      <li>Beta testers: Pro is free until March 31, 2027. After that, keep it for <a href="../buy/">$12 once</a>.</li>
     </ul>
   </div>
 </article>
 </main>
 <footer><div class="wrap"><a class="brand" href="../" aria-label="Triage"><img src="../img/icon.png" alt=""><span class="wm">Tr<span class="ii-w"><span class="ii">i</span><svg class="blip" viewBox="0 0 24 14" aria-hidden="true"><path d="M0 9 H7 L9 7 L11 12 L14 1 L16 9 H24" fill="none" stroke="#00b49b" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>age</span></a><span>Nothing needs you right now.</span><nav class="flinks" aria-label="Footer"><a href="../get/">Get the apps</a><a href="../beta/">Beta</a><a href="../security/">Security</a><a href="../privacy/">Privacy</a><a href="../terms/">Terms</a><a href="../refunds/">Refunds</a><a href="../press/">Press</a><a href="https://github.com/L8rMr/Triage/releases">Changelog</a><a href="https://github.com/L8rMr/Triage">GitHub</a><a class="soc" href="https://x.com/triage_fyi" rel="me">X</a><a class="soc" href="https://mastodon.social/@triage_fyi" rel="me">Mastodon</a><a href="mailto:hello@triage.fyi">hello@triage.fyi</a></nav></div></footer>
-<script src="../site.js?v=bf887557"></script>
-<script>
-(function () {
-  var $ = function (id) { return document.getElementById(id); };
-  var raw = ''; try { raw = decodeURIComponent(location.hash.slice(1)); } catch (e) { raw = location.hash.slice(1); }
-  if (raw) { $('k').value = raw; history.replaceState(null, '', location.pathname); }   // the key leaves the address bar too
-  function say(t, cls) { $('state').textContent = t; $('state').className = 'state' + (cls ? ' ' + cls : ''); }
-  if (!TriageCheckout.ready) { $('wait').hidden = false; $('go').disabled = true; $('go').textContent = 'Opens after launch'; return; }
-  TriageCheckout.onDone = function () { say('Thank you. Your renewed key is on its way to your email.', 'ok'); };
-  $('go').addEventListener('click', function () {
-    var r = TriageKey.check($('k').value);
-    if (!r.key) { say(r.why, 'err'); $('k').focus(); return; }
-    if (r.plan === 'lifetime') { say('That’s a Founder’s Lifetime key: it already gets every update, forever. Nothing to renew.', 'ok'); return; }
-    if (r.plan === 'beta' || r.plan === 'test') { say('A ' + (r.plan === 'beta' ? 'beta' : 'test') + ' key can’t be renewed. Founder’s Lifetime is 40% off for testers: triage.fyi/beta/thanks.', 'err'); return; }
-    $('k').value = r.key;
-    say('Opening checkout…');
-    TriageCheckout.open('renew', { key: r.key, renewOf: r.id }).then(function () { say(''); }).catch(function () { say('Checkout didn’t open. Check your connection and try again.', 'err'); });
-  });
-  if (raw && TriageKey.check(raw).key) $('go').focus();
-})();
-</script>
+<script src="../site.js?v=98b191bb"></script>
+
 </body>
 </html>

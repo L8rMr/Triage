@@ -13,18 +13,18 @@ const TESTFLIGHT_LIVE = false;     // false while Apple reviews the beta: the iP
 const APP_STORE_URL = 'https://apps.apple.com/us/app/triage-mac-vitals-files/id6839702521';          // the App Store page, once it's out of TestFlight; wins over TESTFLIGHT_URL
 const ANDROID_APK_URL = 'https://github.com/L8rMr/Triage/releases/download/android-latest/Triage.apk';   // the Android release APK (android-beta/Triage-beta.apk is the beta)
 const BETA_URL = 'https://triage.fyi/api/beta';   // POST {"email", "computer", "phone"} → a beta request Alen approves (the license Worker)
-const BETA_DISCOUNT_CODE = 'BETA40';   // after the beta: 40% off Founder's Lifetime (make this code in Paddle: Tools/site/LAUNCH.md)
+const BETA_DISCOUNT_CODE = '';   // retired Dec 16, 2026: Pro is $12 once for everyone
 // Checkout: Paddle.js overlay on /buy/ and /renew/. Empty token → those pages wait calmly ("opens at launch").
 // The client-side token is public by design (Paddle › Developer tools › Authentication › Client-side tokens); a
 // token starting "test_" uses Paddle's sandbox.
 const PADDLE_CLIENT_TOKEN = 'live_7929c1b4920d11406862fd66233';
 const PADDLE_PRICES = {            // the Worker mints from these same price ids (Tools/license/worker/wrangler.toml)
-  pro: 'pri_01m98h9y7grdg3rn2d46z2byc0',        // Triage Pro, $39
-  family: 'pri_01m98hb1aa6exbxg6jjkffp85k',     // Triage Family, $59
-  lifetime: 'pri_01m98has5rc4h0vj3re7sg0t9y',   // Founder's Lifetime, $59, first 1,000
-  renew: 'pri_01m98hbaq60x6bhns7ex87nqws',      // 12 more months of updates for an existing key, $19 (/renew/ only)
+  pro: 'pri_01m98h9y7grdg3rn2d46z2byc0',        // Triage Pro, $12 once, every update forever (the only plan on sale)
+  family: 'pri_01m98hb1aa6exbxg6jjkffp85k',     // retired Dec 16, 2026 (kept so old links still open Pro checkout's plan picker)
+  lifetime: 'pri_01m98has5rc4h0vj3re7sg0t9y',   // retired Dec 16, 2026
+  renew: 'pri_01m98hbaq60x6bhns7ex87nqws',      // retired Dec 16, 2026: keys get every update forever
 };
-const FOUNDERS_URL = 'https://triage.fyi/api/license/founders';   // GET → {"sold": n, "left": n} from the license Worker; empty hides the counter
+const FOUNDERS_URL = '';   // retired with Founder's Lifetime (was https://triage.fyi/api/license/founders)   // GET → {"sold": n, "left": n} from the license Worker; empty hides the counter
 const TURNSTILE_SITE_KEY = '0x4AAAAAAGkv7bOb0LAQb97z';     // Cloudflare Turnstile site key for the beta and waitlist forms; empty → those forms say they're paused
 const WAITLIST_URL = 'https://triage.fyi/api/waitlist';   // POST {"email", "turnstile"}: the license Worker keeps the launch list (double opt-in; one email on launch day)
 const PRIVACY_EMAIL = 'privacy@triage.fyi';   // privacy and security reports (Cloudflare Email Routing)

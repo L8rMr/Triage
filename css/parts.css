@@ -44,7 +44,7 @@
 .tlink:hover{text-decoration:underline}
 
 /* pricing: three cards, like a chart's vitals */
-.prices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:36px}
+.prices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:36px;max-width:860px}
 .plan{position:relative;display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px 22px 20px}
 .plan.pro{border-color:#2c5f48;background:linear-gradient(#0f1a15,var(--card) 40%)}
 .plan h3{font-size:30px}
