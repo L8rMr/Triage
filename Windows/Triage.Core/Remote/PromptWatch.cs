@@ -82,6 +82,8 @@ public static class PromptWatch
         return any;
     }
 
+    /// The desktop's name, from the Unicode (W) call: the plain import bound the ANSI one, so "Default" came back
+    /// as "敄慦汵" and Triage thought every unlocked screen was a protected one (a black remote screen).
     public static string? DeskName(IntPtr desk)
     {
         var buf = new byte[512];
@@ -113,7 +115,7 @@ public static class PromptWatch
     [DllImport("user32.dll")] static extern bool EnumDesktopWindows(IntPtr desk, EnumWin f, IntPtr l);
     [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
     [DllImport("user32.dll")] static extern bool PostMessage(IntPtr h, uint msg, IntPtr w, IntPtr l);
-    [DllImport("user32.dll", SetLastError = true)] static extern bool GetUserObjectInformation(IntPtr h, int index, byte[] info, int len, out uint needed);
+    [DllImport("user32.dll", EntryPoint = "GetUserObjectInformationW", SetLastError = true)] static extern bool GetUserObjectInformation(IntPtr h, int index, byte[] info, int len, out uint needed);
     [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
     [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
     [DllImport("kernel32.dll")] static extern IntPtr OpenProcess(uint access, bool inherit, int pid);
