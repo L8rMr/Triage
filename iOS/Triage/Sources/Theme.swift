@@ -85,9 +85,10 @@ final class ThemeModel: ObservableObject {
     private init() {
         macThemeID = d.string(forKey: "theme.mac") ?? "vitalos"
         choice = d.string(forKey: "theme.choice") ?? "mac"
-        colors = d.dictionary(forKey: "custom.colors") as? [String: String] ?? [:]
+        let saved = d.dictionary(forKey: "custom.colors") as? [String: String] ?? [:]
+        colors = saved
         hidden = Set(d.stringArray(forKey: "custom.hidden") ?? [])
-        Self.applyAppearance(colors)
+        Self.applyAppearance(saved)          // a local: self isn't fully set up yet here
     }
 
     var followsMac: Bool { choice == "mac" }
