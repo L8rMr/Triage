@@ -351,7 +351,7 @@ struct CustomizeSections: View {
                             .accessibilityLabel("\(k.title): theme color")
                             ForEach(swatchHexes, id: \.self) { h in
                                 Button { theme.setColor(k.rawValue, h) } label: {
-                                    Circle().fill(Color.hex(UInt32(h, radix: 16) ?? 0)).frame(width: 32, height: 32)
+                                    Circle().fill(Palette.hex(UInt32(h, radix: 16) ?? 0)).frame(width: 32, height: 32)
                                         .overlay(Circle().strokeBorder(cur == h ? Color.primary : Color.secondary.opacity(0.4), lineWidth: cur == h ? 3 : 1))
                                 }
                                 .accessibilityLabel("\(k.title): color \(h)")

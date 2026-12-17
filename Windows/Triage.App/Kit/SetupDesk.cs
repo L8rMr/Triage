@@ -178,7 +178,7 @@ static class SetupDesk
     [DllImport("user32.dll")] static extern IntPtr GetThreadDesktop(uint thread);
     [DllImport("kernel32.dll")] static extern uint GetCurrentThreadId();
     [DllImport("user32.dll")] static extern bool InvalidateRect(IntPtr h, IntPtr r, bool erase);
-    [DllImport("user32.dll", SetLastError = true)] static extern bool GetUserObjectInformation(IntPtr h, int index, byte[] info, int len, out uint needed);
+    [DllImport("user32.dll", EntryPoint = "GetUserObjectInformationW", SetLastError = true)] static extern bool GetUserObjectInformation(IntPtr h, int index, byte[] info, int len, out uint needed);
     static string? DeskName(IntPtr d)
     {
         var buf = new byte[512];

@@ -85,9 +85,10 @@ final class ThemeModel: ObservableObject {
     private init() {
         macThemeID = d.string(forKey: "theme.mac") ?? "vitalos"
         choice = d.string(forKey: "theme.choice") ?? "mac"
-        colors = d.dictionary(forKey: "custom.colors") as? [String: String] ?? [:]
+        let saved = d.dictionary(forKey: "custom.colors") as? [String: String] ?? [:]
+        colors = saved
         hidden = Set(d.stringArray(forKey: "custom.hidden") ?? [])
-        Self.applyAppearance(colors)
+        Self.applyAppearance(saved)          // a local: self isn't fully set up yet here
     }
 
     var followsMac: Bool { choice == "mac" }
@@ -104,7 +105,7 @@ final class ThemeModel: ObservableObject {
     @Published var colors: [String: String] {
         didSet { d.set(colors, forKey: "custom.colors"); Self.applyAppearance(colors) }
     }
-    func color(_ kind: String) -> Color? { colors[kind].flatMap(UInt32.init(hexString:)).map(Color.hex) }
+    func color(_ kind: String) -> Color? { colors[kind].flatMap(UInt32.init(hexString:)).map(Palette.hex) }
     /// The tint for buttons and switches: their own color, or All buttons, or the theme's.
     var buttonTint: Color { color("buttons") ?? color("all") ?? palette.accent }
     func setColor(_ kind: String, _ hex: String?) {
@@ -116,7 +117,7 @@ final class ThemeModel: ObservableObject {
     /// Segmented pickers (the selected choice) follow UIKit's appearance, not SwiftUI's tint.
     static func applyAppearance(_ c: [String: String]) {
         let hex = c["choices"] ?? c["all"]
-        UISegmentedControl.appearance().selectedSegmentTintColor = hex.flatMap(UInt32.init(hexString:)).map { UIColor(Color.hex($0)) }
+        UISegmentedControl.appearance().selectedSegmentTintColor = hex.flatMap(UInt32.init(hexString:)).map { UIColor(Palette.hex($0)) }
     }
 
     // Settings › Show and hide: ids of Home tiles and Tools that are hidden
