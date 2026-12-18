@@ -420,7 +420,7 @@ fun RemoteDesktop(exit: () -> Unit) {
     }
 
     fun enterApp(id: Int) {
-        if (appID == null) { modeBeforeApp = mode; mode = "touch" }      // like a touch-built app: tap where you mean
+        // your Cursor or Finger choice stays as it is (it used to switch to Finger on its own)
         appID = id
         zoom = 1.0; pan = Pt(0.0, 0.0)
         chrome = false; barKeys = false; typing = false

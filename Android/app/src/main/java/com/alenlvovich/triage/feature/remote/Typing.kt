@@ -88,6 +88,7 @@ fun InputSurface(handler: InputHandler, frames: Boolean, modifier: Modifier = Mo
     }
     Box(modifier.pointerInput(handler) {
         val g = Gestures(handler, density)
+        g.exclusiveTwo = { handler.mode == InputMode.Trackpad }
         try {
             awaitPointerEventScope {
                 while (true) {
