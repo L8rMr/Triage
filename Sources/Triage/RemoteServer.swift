@@ -1202,7 +1202,12 @@ enum RemoteAPI {
                 done(.success(["sent": Wake.send(mac: a["mac"] as? String ?? "", bcast: a["bcast"] as? String)]))
             case "license": license(a, s, done)
             case "info": done(.success(info()))
-            case "apps": done(.success(["apps": SystemMonitor.shared.topByCPU.prefix(60).map(appDict)]))
+            case "apps":
+                // the 60 busiest by processor and the 60 biggest by memory, so the phone's Memory view keeps its rows
+                let all = SystemMonitor.shared.topByCPU
+                var seen = Set<String>()
+                let pick = (Array(all.prefix(60)) + Array(all.sorted { $0.memory > $1.memory }.prefix(60))).filter { seen.insert($0.id).inserted }
+                done(.success(["apps": pick.map(appDict)]))
             case "list": list(a, done)
             case "search":
                 let scope = (a["scope"] as? String).map { URL(fileURLWithPath: ($0 as NSString).expandingTildeInPath) }

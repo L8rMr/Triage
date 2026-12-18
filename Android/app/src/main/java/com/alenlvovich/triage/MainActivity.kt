@@ -61,6 +61,8 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         idle.removeCallbacks(hangUp)
+        com.alenlvovich.triage.feature.settings.UpdateJob.foreground = true
+        com.alenlvovich.triage.feature.settings.UpdateJob.offer(this)      // an update finished while you were away
         com.alenlvovich.triage.ui.nav.Shortcuts.update(this)   // the icon's computer list stays current
         Core.discovery.start()
         Core.links.resumeAll()
@@ -69,6 +71,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onStop() {
+        com.alenlvovich.triage.feature.settings.UpdateJob.foreground = false
         if (!isChangingConfigurations) idle.postDelayed(hangUp, 2 * 60_000L)       // turning the phone isn't leaving
         Core.discovery.stop()
         super.onStop()

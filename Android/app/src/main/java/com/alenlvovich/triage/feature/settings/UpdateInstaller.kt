@@ -8,6 +8,7 @@ import android.net.Uri
 import android.provider.Settings
 import androidx.core.content.FileProvider
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -104,5 +105,60 @@ object UpdateInstaller {
         val i = Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/vnd.android.package-archive")
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
         ctx.startActivity(i)
+    }
+}
+
+
+/**
+ * The update downloading in the background: it keeps going while you use the rest of the app (it used to stop the
+ * moment you left Settings, so you had to sit and watch it). Settings shows its progress; when it's checked, Android's
+ * installer opens, right away if Triage is on screen, else as soon as you come back to it.
+ */
+object UpdateJob {
+    sealed interface State {
+        data object Idle : State
+        data class Downloading(val progress: Float?) : State
+        data object Checking : State
+        /** Downloaded and checked: waiting for Triage to be on screen to open the installer. */
+        data class Ready(val apk: File) : State
+        data class Failed(val why: String) : State
+    }
+    private val _state = kotlinx.coroutines.flow.MutableStateFlow<State>(State.Idle)
+    val state: kotlinx.coroutines.flow.StateFlow<State> = _state
+    private val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.Main)
+    private var job: kotlinx.coroutines.Job? = null
+    /** Is Triage on screen? MainActivity keeps this (an installer can't open over another app). */
+    @Volatile var foreground = false
+
+    val busy get() = _state.value is State.Downloading || _state.value is State.Checking
+
+    fun start(ctx: Context, url: String) {
+        if (busy) return
+        val app = ctx.applicationContext
+        // already downloaded and checked: straight to the installer, no second download
+        (_state.value as? State.Ready)?.let { if (it.apk.exists()) { offer(app); return } }
+        _state.value = State.Downloading(null)
+        job = scope.launch {
+            try {
+                val f = UpdateInstaller.download(app, url) { v -> _state.value = State.Downloading(v) }
+                _state.value = State.Checking
+                withContext(Dispatchers.IO) { UpdateInstaller.check(app, f) }
+                _state.value = State.Ready(f)
+                offer(app)
+            } catch (e: UpdateInstaller.Failed) {
+                _state.value = State.Failed(e.message ?: "Couldn't update")
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                _state.value = State.Idle; throw e
+            } catch (e: Exception) {
+                _state.value = State.Failed("The download stopped (${e.message ?: "no connection"}). Tap Update to try again.")
+            }
+        }
+    }
+
+    /** Open the installer when Triage is on screen (MainActivity calls this again when you come back). */
+    fun offer(ctx: Context) {
+        val r = _state.value as? State.Ready ?: return
+        if (!foreground) return
+        runCatching { UpdateInstaller.install(ctx, r.apk) }
     }
 }
