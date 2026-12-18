@@ -1,4 +1,5 @@
 import SwiftUI
+import StoreKit
 
 @main
 struct TriageRemoteApp: App {
@@ -24,6 +25,7 @@ private struct Root: View {
     @ObservedObject private var theme = ThemeModel.shared
     @ObservedObject private var pro = Pro.shared
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.requestReview) private var requestReview
     private var links: Links { Links.shared }
 
     private func openPending() {
@@ -71,6 +73,15 @@ private struct Root: View {
             }
         }
         .onChange(of: theme.activeID) { _, _ in WidgetFeed.shared.themeChanged() }
+        // a happy, regular user: after a minute on a live connection, ask once per version for an App Store rating
+        .onChange(of: link.phase) { _, p in
+            guard p == .ready, ReviewAsk.connected() else { return }
+            Task { @MainActor in
+                try? await Task.sleep(for: .seconds(60))
+                guard link.phase == .ready, scenePhase == .active else { return }
+                ReviewAsk.markAsked(); requestReview()
+            }
+        }
         // iCloud answered late (or the Mac just showed up there): go find it
         .onChange(of: cloud.macs.count) { _, n in if n > 0 { fallBackToHost(); links.keepUp(lan: browser.macs) } }
         // Nothing found yet: keep asking iCloud every 10 seconds while the connect screen is up
