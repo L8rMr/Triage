@@ -549,8 +549,9 @@ private fun UpdatesSection() {
         val last = Core.prefs.string("update.checked")?.toLongOrNull() ?: 0
         if (System.currentTimeMillis() / 1000 - last > 86_400) check()
     }
-    var progress by remember { mutableStateOf<Float?>(null) }
-    var installing by remember { mutableStateOf(false) }
+    val job by UpdateJob.state.collectAsState()
+    val installing = job is UpdateJob.State.Downloading || job is UpdateJob.State.Checking
+    val progress = (job as? UpdateJob.State.Downloading)?.progress
     fun update(url: String) {
         if (installing) return
         // the release page (no APK attached): the browser is all that can help
@@ -562,32 +563,25 @@ private fun UpdatesSection() {
             runCatching { ctx.startActivity(UpdateInstaller.allowIntent(ctx)) }
             return
         }
-        installing = true
-        progress = null
-        scope.launch {
-            try {
-                state = "Downloading the update…"
-                val f = UpdateInstaller.download(ctx, url) { v -> progress = v }
-                state = "Checking it…"
-                withContext(Dispatchers.IO) { UpdateInstaller.check(ctx, f) }
-                state = "Tap Update on Android's sheet. Triage restarts on the new build, and your settings stay."
-                UpdateInstaller.install(ctx, f)
-            } catch (e: UpdateInstaller.Failed) {
-                state = e.message
-            } catch (e: Exception) {
-                state = "The download stopped (${e.message ?: "no connection"}). Tap Update to try again."
-            } finally { installing = false; progress = null }
-        }
+        UpdateJob.start(ctx, url)
+    }
+    // what the background download is doing, in Settings' words
+    val jobLine = when (val j = job) {
+        is UpdateJob.State.Downloading -> "Downloading the update… You can keep using Triage; it installs when it's done."
+        UpdateJob.State.Checking -> "Checking it…"
+        is UpdateJob.State.Ready -> "Ready. Tap Update on Android's sheet; Triage restarts on the new build, and your settings stay."
+        is UpdateJob.State.Failed -> j.why
+        UpdateJob.State.Idle -> null
     }
     Section("Updates", "This copy of Triage was installed from its download page, so it checks GitHub for a newer build and installs it here. Android asks you to confirm each update.") {
-        Text(state ?: if (busy) "Checking…" else "Not checked yet", style = MaterialTheme.typography.bodyMedium, color = if (apk != null) p.accent else p.text)
+        Text(jobLine ?: state ?: if (busy) "Checking…" else "Not checked yet", style = MaterialTheme.typography.bodyMedium, color = if (apk != null) p.accent else p.text)
         if (installing) {
             val v = progress
             if (v != null) LinearProgressIndicator(progress = { v }, modifier = Modifier.fillMaxWidth()) else LinearProgressIndicator(Modifier.fillMaxWidth())
         }
         apk?.let { url ->
-            Button(onClick = { update(url) }, enabled = !installing, modifier = Modifier.fillMaxWidth()) {
-                Text(if (installing) progress?.let { "Downloading ${(it * 100).toInt()}%" } ?: "Downloading…" else "Update")
+            Button(onClick = { if (job is UpdateJob.State.Ready) UpdateJob.offer(ctx) else update(url) }, enabled = !installing, modifier = Modifier.fillMaxWidth()) {
+                Text(if (installing) progress?.let { "Downloading ${(it * 100).toInt()}%" } ?: "Downloading…" else if (job is UpdateJob.State.Ready) "Install" else "Update")
             }
         }
         var beta by remember { mutableStateOf(Updates.channel() == Updates.BETA) }
