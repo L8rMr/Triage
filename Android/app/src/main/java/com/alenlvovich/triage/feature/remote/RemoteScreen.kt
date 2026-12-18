@@ -245,7 +245,8 @@ fun RemoteDesktop(exit: () -> Unit) {
     var error by remember { mutableStateOf<String?>(null) }
     var noInput by remember { mutableStateOf(false) }
     var displays by remember { mutableStateOf<List<Display>>(emptyList()) }
-    var display by remember { mutableStateOf<Int?>(null) }
+    // the chosen display survives turning the phone (Android rebuilds the screen on rotation)
+    var display by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<Int?>(null) }
     var mods by remember { mutableStateOf<Set<String>>(emptySet()) }
     var locked by remember { mutableStateOf<Set<String>>(emptySet()) }
     var typing by remember { mutableStateOf(false) }
@@ -354,6 +355,21 @@ fun RemoteDesktop(exit: () -> Unit) {
             runCatching { l.call("screenStop") }
             runCatching { l.call("clipSync", args("on" to false)) }
         }
+    }
+
+    // in the background the picture pauses (no data spent on a screen nobody sees); back on screen it picks up
+    val owner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    val paused = remember { booleanArrayOf(false) }
+    androidx.compose.runtime.DisposableEffect(owner) {
+        val o = androidx.lifecycle.LifecycleEventObserver { _, e ->
+            when (e) {
+                androidx.lifecycle.Lifecycle.Event.ON_STOP -> { paused[0] = true; startJob?.cancel(); stop() }
+                androidx.lifecycle.Lifecycle.Event.ON_START -> if (paused[0]) { paused[0] = false; restart() }
+                else -> {}
+            }
+        }
+        owner.lifecycle.addObserver(o)
+        onDispose { owner.lifecycle.removeObserver(o) }
     }
 
     fun pasteOnMac(s: String) {
