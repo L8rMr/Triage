@@ -157,11 +157,34 @@ class Gestures(private val sink: GestureSink, private val dp: Double) {
         }
     }
 
+    /** Cursor mode: two fingers either scroll or zoom, never both (a scroll whose fingers drift apart isn't a zoom). */
+    var exclusiveTwo: () -> Boolean = { false }
+
     private fun moveTwo(t: Long) {
         val s = twoStart ?: return
         val c = centroid()
         vel.add(t, c.x, c.y)
         val sp = spread()
+        if (exclusiveTwo()) {
+            // decide once, by which the fingers did more of: moved together (scroll) or apart (zoom)
+            val moved = hypot(c.x - s.x, c.y - s.y); val spreadBy = abs(sp - spread0)
+            if (!panning2 && !pinching) {
+                if (spread0 > 0 && abs(sp / spread0 - 1) > PINCH_START && spreadBy > moved) {
+                    pinching = true; twoTapOK = false
+                    sink.pinch(St.Began, sp / spread0, c.x, c.y); spreadLast = sp
+                } else if (moved > PAN_SLOP * dp && moved >= spreadBy) {
+                    panning2 = true; twoTapOK = false
+                    sink.pan2(St.Began, c.x - s.x, c.y - s.y, 0.0, 0.0)
+                }
+            } else if (panning2) {
+                val v = vel.get(t)
+                sink.pan2(St.Changed, c.x - twoLast.x, c.y - twoLast.y, v.x, v.y)
+            } else if (spreadLast > 0) {
+                sink.pinch(St.Changed, sp / spreadLast, c.x, c.y); spreadLast = sp
+            }
+            twoLast = c
+            return
+        }
         if (!panning2 && hypot(c.x - s.x, c.y - s.y) > PAN_SLOP * dp) {
             panning2 = true; twoTapOK = false
             sink.pan2(St.Began, c.x - s.x, c.y - s.y, 0.0, 0.0)

@@ -98,6 +98,15 @@ public sealed class Screen
         DrawCursor = drawCursor;
         var ds = Displays();
         var idx = display is int i && i >= 0 && i < ds.Count ? i : Math.Max(0, ds.FindIndex(d => d.main));
+        // App mode: the window's own display, whatever display the phone was on, so the picture and every touch
+        // land on the screen the window is really on (they could disagree: the picture showed the app while
+        // touches went to the display the phone had been watching)
+        if (appWindow is { } w0)
+        {
+            int cx = w0.frame.X + w0.frame.W / 2, cy = w0.frame.Y + w0.frame.H / 2;
+            var on = ds.FindIndex(d => cx >= d.r.X && cx < d.r.X + d.r.W && cy >= d.r.Y && cy < d.r.Y + d.r.H);
+            if (on >= 0) idx = on;
+        }
         DisplayIndex = idx;
         Bounds = ds[idx].r;
         app = appWindow is { } aw
@@ -575,6 +584,15 @@ public static class Input
                 // the phone sends Mac points; a Windows display is usually denser, so scale by its DPI
                 var scale = Dpi() / 96.0;
                 var (x, y) = Clamp(cx + (int)Math.Round((e.Dbl("dx") ?? 0) * scale), cy + (int)Math.Round((e.Dbl("dy") ?? 0) * scale));
+                // App mode with the cursor: the pointer stays inside the window you're looking at, never off on a
+                // screen the phone can't see
+                if (Screen.Shared.App is { } ap)
+                {
+                    var c0 = ap.Crop;
+                    if (!c0.Contains(cx, cy)) { x = (int)Math.Round(c0.X + c0.W / 2); y = (int)Math.Round(c0.Y + c0.H / 2); }
+                    x = (int)Math.Clamp(x, Math.Ceiling(c0.X), Math.Floor(c0.X + c0.W - 1));
+                    y = (int)Math.Clamp(y, Math.Ceiling(c0.Y), Math.Floor(c0.Y + c0.H - 1));
+                }
                 SetCursorPos(x, y);
                 break;
             }
@@ -724,7 +742,7 @@ public static class Ops
             case "screenStart":
             {
                 if (RemoteServer.Shared.ScreenBusy(s) is string other)
-                    throw new RemoteError($"Another iPhone ({other}) is using the screen. Stop it there, or in Triage › Settings › iPhone on the PC.");
+                    throw new RemoteError($"Another phone ({other}) is using the screen. Stop it there, or in Triage › Settings on the PC.");
                 // App mode: one window, brought forward (and fitted to the phone), streamed at the phone's size
                 var display = a.Int("display");
                 (long id, Rect frame, int w, int h)? appWindow = null;

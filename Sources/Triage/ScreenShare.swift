@@ -555,7 +555,7 @@ extension RemoteAPI {
         case "displays": done(.success(["displays": ScreenShare.displays, "current": Int(ScreenShare.shared.displayID)]))
         case "screenStart":
             if let other = RemoteServer.shared.screenBusy(for: s) {
-                done(.failure(RemoteError(message: "Another iPhone (\(other)) is using the screen. Stop it there, or in Triage › Settings › iPhone on the Mac.")))
+                done(.failure(RemoteError(message: "Another phone (\(other)) is using the screen. Stop it there, or in Triage › Settings on the Mac.")))
                 return true
             }
             if !RemoteInput.trusted { RemoteInput.askForAccess() }

@@ -53,8 +53,14 @@ class MainActivity : ComponentActivity() {
         Core.pro.activate(uri)
     }
 
+    // Switching apps for a moment keeps the connection: hang up only after a while in the background. Reconnecting
+    // over cellular takes a few seconds (the introducer, punching through), so a quick switch shouldn't pay that.
+    private val idle = android.os.Handler(android.os.Looper.getMainLooper())
+    private val hangUp = Runnable { Core.links.suspendAll() }
+
     override fun onStart() {
         super.onStart()
+        idle.removeCallbacks(hangUp)
         com.alenlvovich.triage.ui.nav.Shortcuts.update(this)   // the icon's computer list stays current
         Core.discovery.start()
         Core.links.resumeAll()
@@ -63,7 +69,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onStop() {
-        Core.links.suspendAll()
+        if (!isChangingConfigurations) idle.postDelayed(hangUp, 2 * 60_000L)       // turning the phone isn't leaving
         Core.discovery.stop()
         super.onStop()
     }

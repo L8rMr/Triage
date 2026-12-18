@@ -519,8 +519,15 @@ public sealed class RemoteServer
     /// Another phone is already watching: its name. Only one screen stream at a time.
     public string? ScreenBusy(Session s)
     {
-        if (watchingSession is not Guid id || id == s.Id || !sessions.ContainsKey(id)) return null;
-        return Watcher ?? "Another iPhone";
+        if (watchingSession is not Guid id || id == s.Id || !sessions.TryGetValue(id, out var old)) return null;
+        // the same phone on a new connection (Wi-Fi to cellular, a dropped link): its old one is stale, so the new one takes over
+        if (old.DeviceID != null && old.DeviceID == s.DeviceID)
+        {
+            Record(s.DeviceName ?? "Phone", "Picked up remote desktop on its new connection");
+            old.Close();
+            return null;
+        }
+        return Watcher ?? "Another phone";
     }
 
     public void StartWatching(Session s)
