@@ -65,7 +65,7 @@ fun ProLocked(feature: String, modifier: Modifier = Modifier) {
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Icon(Icons.Filled.Lock, null, tint = p.secondary)
             Text(feature, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = p.text)
-            Text((if (selling) "Part of Triage Pro — \$12 once." else "Part of Triage Pro.") + if (!s.trialStarted) " Try it free for 14 days." else "",
+            Text((if (selling) "Part of Triage Pro — \$5 once." else "Part of Triage Pro.") + if (!s.trialStarted) " Try it free for 14 days." else "",
                 style = MaterialTheme.typography.bodyMedium, color = p.secondary, textAlign = TextAlign.Center)
             if (selling) {
                 Button(onClick = { Buy.open(ctx, Buy.Plan.Pro) }, Modifier.fillMaxWidth()) { Text(Buy.Plan.Pro.label) }

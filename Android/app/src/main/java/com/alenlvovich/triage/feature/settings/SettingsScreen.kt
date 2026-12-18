@@ -205,7 +205,7 @@ fun LicenseSection() {
                 if (Buy.enabled) {
                     val ctx = LocalContext.current
                     Button(onClick = { runCatching { ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(com.alenlvovich.triage.core.pro.LicenseInfo.BETA_OFFER_URL))) } },
-                        Modifier.fillMaxWidth()) { Text("Keep Pro, \$12 Once") }
+                        Modifier.fillMaxWidth()) { Text("Keep Pro, \$5 Once") }
                 }
             } else s.license?.updatesUntil?.let { Text("Pro until $it, then Triage keeps going on the free plan. Thank you for testing.", style = MaterialTheme.typography.bodySmall, color = p.secondary) }
         }

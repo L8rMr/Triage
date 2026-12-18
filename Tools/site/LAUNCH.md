@@ -1,4 +1,4 @@
-> **Dec 16, 2026:** the only plan on sale is Pro, $12 once, updates forever. Family, Founder's Lifetime, renewals, and BETA40 are retired (config.js keeps their ids commented as retired).
+> **Dec 16, 2026:** the only plan on sale is Pro, $5 once, updates forever. Family, Founder's Lifetime, renewals, and BETA40 are retired (config.js keeps their ids commented as retired).
 
 # Launch day (December 15)
 

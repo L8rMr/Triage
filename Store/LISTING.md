@@ -81,7 +81,7 @@ Identity `RetroGamingInsider.Triage` / `CN=8200BDCD-1ED2-4E88-950C-962DE0B3A81B`
 > Settings › iPhone (pairing code and status) and every other page; remote control needs the Triage iPhone app from the
 > App Store. A license key is not needed for review; if you want one, write to hello@triage.fyi.
 >
-> **Purchases:** Triage Pro is a one-time license ($12, with every update forever) sold on https://triage.fyi through
+> **Purchases:** Triage Pro is a one-time license ($5, with every update forever) sold on https://triage.fyi through
 > Paddle; the app only opens that web page and accepts the key from the receipt email. Updates come only from the
 > Microsoft Store: the built-in updater of our direct-download version is not in this build. There is no subscription
 > or renewal.
@@ -132,7 +132,7 @@ Identity `RetroGamingInsider.Triage` / `CN=8200BDCD-1ED2-4E88-950C-962DE0B3A81B`
 > • 10 themes: Triage, Apple Pro, Aqua, Windows 95, Windows XP, Windows 11, Macintosh, GNOME, Braun, and Phosphor CRT
 >
 > Free: Heart, Checkup, the tray pulse, Home, Files, and safe cleanup, for good. Every feature is on for 14 days.
-> Triage Pro ($12, once) adds iPhone remote control, AI alerts, and every tool and theme, with every update forever.
+> Triage Pro ($5, once) adds iPhone remote control, AI alerts, and every tool and theme, with every update forever.
 > No subscription and no renewals.
 
 **What's new in this version:**

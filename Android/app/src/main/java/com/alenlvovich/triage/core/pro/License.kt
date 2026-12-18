@@ -35,7 +35,7 @@ data class LicenseInfo(
     companion object {
         /** After a beta: the thank-you (and the 40% off Founder's Lifetime) shown once a beta key runs out. */
         const val BETA_ENDED_TITLE = "Beta ended — thanks!"
-        const val BETA_ENDED_LINE = "Your beta key ran out, so Triage is on the free plan now. Thank you for testing. Keep Pro for \$12 once: every update, forever."
+        const val BETA_ENDED_LINE = "Your beta key ran out, so Triage is on the free plan now. Thank you for testing. Keep Pro for \$5 once: every update, forever."
         const val BETA_OFFER_URL = "https://triage.fyi/beta/thanks/"
     }
     val seats get() = if (plan == "family") "$people people, up to $computers computers, every phone"
