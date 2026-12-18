@@ -70,6 +70,8 @@ final class RemoteServer: ObservableObject {
     @Published private(set) var status = "Off"
     @Published private(set) var devices: [RemoteDevice] = []
     @Published private(set) var connected: [UUID: String] = [:]
+    /// Which paired phone each connected session is (on main): the same phone on a new connection takes over its screen.
+    private var connectedDevice: [UUID: String] = [:]
     @Published private(set) var log: [RemoteEvent] = []
     @Published private(set) var pairing: PairingRequest?
     @Published private(set) var keepAwake = false
@@ -325,6 +327,7 @@ final class RemoteServer: ObservableObject {
         let anyWatching = sessions.values.contains { $0.subscribed }
         DispatchQueue.main.async {
             self.lastPhone = Date()
+            self.connectedDevice[s.id] = nil
             if let name = self.connected.removeValue(forKey: s.id) { self.record(name, "Disconnected") }
             if self.pairing?.session == s.id { self.endPairing() }
             Self.watching = anyWatching
@@ -337,6 +340,7 @@ final class RemoteServer: ObservableObject {
         Relay.shared.warm()
         DispatchQueue.main.async {
             self.connected[s.id] = s.deviceName
+            self.connectedDevice[s.id] = s.deviceID
             self.lastPhone = Date()
             if let i = self.devices.firstIndex(where: { $0.id == s.deviceID }) {
                 let old = self.devices[i].name
@@ -512,7 +516,13 @@ final class RemoteServer: ObservableObject {
     /// Another phone is already watching: its name. Only one screen stream at a time.
     func screenBusy(for s: RemoteSession) -> String? {     // on main
         guard let id = watchingSession, id != s.id, connected[id] != nil else { return nil }
-        return watcher ?? "Another iPhone"
+        // the same phone on a new connection (Wi-Fi to cellular, a dropped link): its old one is stale, so the new one takes over
+        if let d = connectedDevice[id], d == s.deviceID {
+            record(s.deviceName, "Picked up remote desktop on its new connection")
+            queue.async { self.sessions[id]?.close() }
+            return nil
+        }
+        return watcher ?? "Another phone"
     }
 
     func startWatching(_ s: RemoteSession) {

@@ -724,7 +724,7 @@ public static class Ops
             case "screenStart":
             {
                 if (RemoteServer.Shared.ScreenBusy(s) is string other)
-                    throw new RemoteError($"Another iPhone ({other}) is using the screen. Stop it there, or in Triage › Settings › iPhone on the PC.");
+                    throw new RemoteError($"Another phone ({other}) is using the screen. Stop it there, or in Triage › Settings on the PC.");
                 // App mode: one window, brought forward (and fitted to the phone), streamed at the phone's size
                 var display = a.Int("display");
                 (long id, Rect frame, int w, int h)? appWindow = null;
