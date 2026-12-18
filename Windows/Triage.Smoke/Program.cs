@@ -74,7 +74,7 @@ var phoneID = Id("SMOKE-PHONE-1");
     {
         if (!License.Covers(beta, new DateTime(2099, 1, 1), now: new DateTime(2027, 3, 31, 23, 0, 0)) || License.Covers(beta, new DateTime(2026, 1, 1), now: new DateTime(2027, 4, 2)))
         { Console.WriteLine("FAIL: beta end date"); failures++; }
-        if (!License.EndedLine(beta).Contains("$12 once") || License.EndedUrl(beta) != "https://triage.fyi/beta/thanks/" || License.EndedUrl(fam!) != License.RenewUrl)
+        if (!License.EndedLine(beta).Contains("$5 once") || License.EndedUrl(beta) != "https://triage.fyi/beta/thanks/" || License.EndedUrl(fam!) != License.RenewUrl)
         { Console.WriteLine("FAIL: beta ended offer"); failures++; }
     }
     if (LicenseKey.Decode(LicenseVectors.UnknownPlan, LicenseVectors.BetaPublicKey) != null) { Console.WriteLine("FAIL: unknown plan accepted"); failures++; }

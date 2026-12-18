@@ -7,7 +7,7 @@ import UserNotifications
 // MARK: - Triage Pro: free tier, 14-day trial, license keys
 //
 // Free: Heart and Checkup (with Quit), the menu bar pulse, Home, Files in a list with Quick Look, safe cleanup.
-// Pro ($12 once, every update forever, one person on up to 3 computers, every phone): everything else.
+// Pro ($5 once, every update forever, one person on up to 3 computers, every phone): everything else.
 // A key is Ed25519-signed by the Worker (Tools/license) and checked here, offline, against the public key in LicenseKey.swift.
 // Nothing ever asks a server whether a key is good. The trial start lives in the Keychain, so deleting prefs won't reset it.
 
@@ -18,7 +18,7 @@ final class License: ObservableObject {
     static let buyURL = URL(string: "https://triage.fyi/buy")!
     /// The one renew link, the same as the reminders': triage.fyi/renew/#<this Mac's key>
     static var renewURL: URL { RenewReminder.renewLink(storedKey()) }
-    static let price = "$12"
+    static let price = "$5"
     static let renewPrice = "$19 a year"
     static let trialDays = 14
 
@@ -243,7 +243,7 @@ final class License: ObservableObject {
     }
 
     /// The button under endedLine, and where it goes: renew updates, or (after a beta) 40% off Founder's Lifetime.
-    static func endedButton(_ i: LicenseInfo) -> String { i.beta ? "Keep Pro, $12 Once" : "Get Updates Forever" }
+    static func endedButton(_ i: LicenseInfo) -> String { i.beta ? "Keep Pro, $5 Once" : "Get Updates Forever" }
     static func endedURL(_ i: LicenseInfo) -> URL { i.beta ? LicenseInfo.betaOfferURL : renewURL }
 
     func openSettings() {

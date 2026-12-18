@@ -7,9 +7,9 @@ It never checks a key, so if it's down, nobody's Triage stops working.
 
 ## The plans
 
-> **December 16, 2026: one price for life.** Triage Pro is **$12 once**, one person on up to 3 computers and every
+> **December 18, 2026: one price for life, $5 (was $12 from Dec 16).** Triage Pro is **$5 once**, one person on up to 3 computers and every
 > phone, with every update forever (the Worker mints Pro, Family and App Store keys with updates-until `0xFFFF`).
-> Family, Founder's Lifetime, and the $19 renewal are no longer sold; the iPhone in-app purchase is $12 too. The
+> Family, Founder's Lifetime, and the $19 renewal are no longer sold; the iPhone in-app purchase is $5 too. The
 > table and notes below describe the original plans, and the code still reads every key they minted.
 
 | | Free | Pro, $39 once | Family, $59 once | Founder's Lifetime, $59 once |
