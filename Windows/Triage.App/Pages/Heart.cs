@@ -175,7 +175,24 @@ public static class VitalDetail
             Title = id switch { "cpu" => "Processor", "mem" => "Memory", "thermal" => "Heat", "disk" => "Disk space", _ => "Battery" },
             ResizeMode = ResizeMode.CanResize, FontFamily = Look.Font,
         };
-        w.Content = new Live(() =>
+        // the apps keep their places between refreshes (re-ranked every 10 seconds), so a row doesn't move away just as
+        // you reach for its Quit button
+        var order = new List<string>();
+        var rankedAt = DateTime.MinValue;
+        List<(AppUsage, string)> Steady(IEnumerable<AppUsage> apps, Func<AppUsage, double> key, Func<AppUsage, string> show)
+        {
+            var all = apps.ToList();
+            if (order.Count == 0 || (DateTime.Now - rankedAt).TotalSeconds >= 10)
+            {
+                order = all.OrderByDescending(key).Take(8).Select(a => a.Id).ToList();
+                rankedAt = DateTime.Now;
+            }
+            var byId = all.GroupBy(a => a.Id).ToDictionary(g => g.Key, g => g.First());
+            var kept = order.Where(byId.ContainsKey).Select(i => byId[i]).ToList();
+            kept.AddRange(all.Where(a => !order.Contains(a.Id)).OrderByDescending(key).Take(8 - kept.Count));
+            return kept.Select(a => (a, show(a))).ToList();
+        }
+        w.Content = Ui.Scroll(new Live(() =>
         {
             var f = Vitals.Heart?.Factors.FirstOrDefault(x => x.Id == id);
             if (f == null) return new Border();
@@ -188,8 +205,8 @@ public static class VitalDetail
             var apps = Vitals.Apps.Where(a => !a.IsSystem);
             var list = id switch
             {
-                "cpu" or "thermal" => apps.OrderByDescending(a => a.Cpu).Take(8).Select(a => (a, Fmt.Pct(a.Cpu))).ToList(),
-                "mem" => apps.OrderByDescending(a => a.Memory).Take(8).Select(a => (a, Fmt.Bytes(a.Memory))).ToList(),
+                "cpu" or "thermal" => Steady(apps, a => a.Cpu, a => Fmt.Pct(a.Cpu)),
+                "mem" => Steady(apps, a => a.Memory, a => Fmt.Bytes(a.Memory)),
                 _ => new List<(AppUsage, string)>(),
             };
             if (list.Count > 0) v.Children.Add(Ui.Caps(id == "mem" ? "Biggest memory users" : "Busiest apps"));
@@ -215,8 +232,8 @@ public static class VitalDetail
             }
             if (id == "disk") v.Children.Add(Ui.H(8, Ui.Btn("Free Up Space", () => { w.Close(); shell.Go("clean"); }, primary: true), Ui.Btn("Disk Map", () => { w.Close(); shell.Go("tool:diskmap"); })));
             if (id == "battery") v.Children.Add(Ui.Btn("Battery settings", () => Platform.Open("ms-settings:batterysaver")));
-            return Ui.Scroll(v);
-        });
+            return v;
+        }));      // the scroll lives outside the refresh, so it stays where you put it
         w.Show();
     }
 
@@ -322,7 +339,7 @@ public static class NetDetail
             Owner = shell, Width = 600, Height = 640, WindowStartupLocation = WindowStartupLocation.CenterOwner, Background = Look.Bg,
             Title = "Network", ResizeMode = ResizeMode.CanResize, FontFamily = Look.Font,
         };
-        w.Content = new Live(() =>
+        w.Content = Ui.Scroll(new Live(() =>
         {
             var s = Vitals.Snap;
             var inH = Vitals.NetIn; var outH = Vitals.NetOut;
@@ -377,8 +394,8 @@ public static class NetDetail
             v.Children.Add(Ui.H(8, Ui.Btn("Network settings", () => Platform.Open("ms-settings:network-status")),
                                    Ui.Btn("Wi-Fi networks", () => { w.Close(); shell.Go("tool:wifi"); })));
             v.Margin = new Thickness(20);
-            return Ui.Scroll(v);
-        });
+            return v;
+        }));      // the scroll stays put through refreshes
         w.Show();
     }
 }
