@@ -605,8 +605,11 @@ private fun CustomizeSection(mac: String) {
     val p = Triage.palette
     val colors by Core.theme.colors.collectAsState()
     val hidden by Core.theme.hidden.collectAsState()
-    Section("Colors", "Pick one color for every button, or a color for each kind. Theme puts back the theme's own.") {
-        for (k in com.alenlvovich.triage.ui.theme.ColorKind.entries) {
+    var colorsOpen by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    var showOpen by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    Section("Customize", "Folded away until you want it: tap a row to open it.") {
+        Fold("Button colors", if (colors.isEmpty()) "Theme's own" else "Your colors", colorsOpen) { colorsOpen = !colorsOpen }
+        if (colorsOpen) for (k in com.alenlvovich.triage.ui.theme.ColorKind.entries) {
             val cur = colors[k.id]
             Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
                 Text(k.title, style = MaterialTheme.typography.bodyLarge, color = p.text)
@@ -626,14 +629,28 @@ private fun CustomizeSection(mac: String) {
                 }
             }
         }
-    }
-    Section("Show and hide", "Turn off what you don't use. It only changes this phone.") {
+        Fold("Show and hide", if (hidden.isEmpty()) "Everything shown" else "${hidden.size} hidden", showOpen) { showOpen = !showOpen }
+        if (showOpen) {
         Text("Home", style = MaterialTheme.typography.labelLarge, color = p.secondary, modifier = Modifier.padding(top = 4.dp))
         for ((id, title) in HomeTiles) ShowRow(title, "home.$id", hidden)
         for ((section, tools) in com.alenlvovich.triage.feature.tools.toolSections(mac)) {
             Text(section, style = MaterialTheme.typography.labelLarge, color = p.secondary, modifier = Modifier.padding(top = 12.dp))
             for (t in tools) ShowRow(t.title, "tool.${t.id}", hidden)
         }
+        }
+    }
+}
+
+/** A row that opens and closes the settings under it. */
+@Composable
+private fun Fold(title: String, value: String, open: Boolean, toggle: () -> Unit) {
+    val p = Triage.palette
+    Row(Modifier.fillMaxWidth().clickable(onClickLabel = if (open) "Close $title" else "Open $title", onClick = toggle).padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        Text(title, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = p.text)
+        Text(value, style = MaterialTheme.typography.bodyMedium, color = p.secondary)
+        Icon(if (open) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
+            null, Modifier.padding(start = 6.dp), tint = p.secondary)
     }
 }
 
