@@ -104,7 +104,14 @@ public static partial class RemoteApi
                 return new D { ["sent"] = Triage.Cloud.Wake.Send(a.Str("mac") ?? "", a.Str("bcast")) };
             case "license": return License.Remote(a.Str("key"), s.DeviceName, RemoteServer.Shared.Record);
             case "info": return Info();
-            case "apps": return new D { ["apps"] = Monitor.Shared.TopByCPU.Take(60).Select(AppDict).ToList() };
+            case "apps":
+            {
+                // the 60 busiest by processor AND the 60 biggest by memory: the phone's Memory view used to lose and
+                // regain apps as they slipped in and out of the processor top 60, so its rows jumped around
+                var all = Monitor.Shared.TopByCPU;
+                var pick = all.Take(60).Concat(all.OrderByDescending(x => x.Memory).Take(60)).DistinctBy(x => x.Id);
+                return new D { ["apps"] = pick.Select(AppDict).ToList() };
+            }
             case "list": return List(a, mode == RemoteMode.Full);
             case "search": return await Search(a);
             case "keepAwake":
