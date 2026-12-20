@@ -139,7 +139,8 @@ enum Shots {
         UserDefaults.standard.set(lightTab, forKey: "panel.tab")
         store.themeID = AppTheme.all.first?.id ?? store.themeID
         store.mode = AppTheme.all.first?.scheme == nil ? "dark" : "auto"
-        for (route, page) in pages {
+        // the dark tour keeps only the main pages: the site's tools are pictured in light, and a second pass over them hung CI
+        for (route, page) in pages.prefix(5) {
             model.route = route
             let root = RootView()
                 .environmentObject(monitor)
