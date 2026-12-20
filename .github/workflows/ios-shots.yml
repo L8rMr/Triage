@@ -34,9 +34,22 @@ jobs:
           bid=$(/usr/libexec/PlistBuddy -c "Print CFBundleIdentifier" "$app/Info.plist")
           xcrun simctl list devicetypes | grep -E "iPad Pro 13|iPhone 1[6-9] Pro Max|iPhone 17 Pro Max" || true
           mkdir -p out
-          # the remote screen shows a real Triage-on-Mac screenshot as the streamed picture
-          git fetch -q --depth=1 origin shots && git show origin/shots:mac/mac-theme-vitalos-home.png > /tmp/frame.png && sips -s format jpeg /tmp/frame.png --out /tmp/frame.jpg >/dev/null || true
+          # the remote screen streams a real Mac desktop: this runner's own screen, with a few everyday windows open
+          open ~/Downloads || true
+          open -a Safari https://triage.fyi || true
+          open -a Calculator || true
+          open -a "System Settings" || true
+          sleep 15
+          osascript -e 'tell application "Safari" to activate' || true
+          sleep 3
+          screencapture -x /tmp/desktop.png || true
           frame=/tmp/frame.jpg
+          if [ -s /tmp/desktop.png ]; then
+            cp /tmp/desktop.png out/desktop.png
+            sips -s format jpeg /tmp/desktop.png --out "$frame" >/dev/null
+          else   # no screen to capture: fall back to a real Triage-on-Mac screenshot
+            git fetch -q --depth=1 origin shots && git show origin/shots:mac/mac-theme-vitalos-home.png > /tmp/frame.png && sips -s format jpeg /tmp/frame.png --out "$frame" >/dev/null || true
+          fi
           shoot() {   # $1 device type name, $2 folder
             dt=$(xcrun simctl list devicetypes | grep -F "$1" | tail -n1 | sed -E 's/.*\((com\.apple[^)]*)\).*/\1/')
             [ -n "$dt" ] || { echo "::warning::no $1"; return; }
