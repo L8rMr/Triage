@@ -36,8 +36,8 @@ jobs:
           mkdir -p out
           # the remote screen streams a real Mac desktop: this runner's own screen, with a few everyday windows open
           open ~/Downloads || true
-          open -a Safari https://triage.fyi || true
-          open -a Calculator || true
+                    open -a Calculator || true
+          open /Applications || true
           open -a "System Settings" || true
           sleep 15
           osascript -e 'tell application "Safari" to activate' || true
@@ -59,13 +59,13 @@ jobs:
             id=$(xcrun simctl create "shots-$2" "$dt" "$rt") || { echo "::warning::can't make a $1 simulator on this runner"; return 0; }
             xcrun simctl boot "$id"; xcrun simctl bootstatus "$id" -b
             xcrun simctl status_bar "$id" override --time "9:41" --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3 || true
-            xcrun simctl ui "$id" appearance dark || true
+            xcrun simctl ui "$id" appearance light || true
             xcrun simctl install "$id" "$app"
             mkdir -p "out/$2"
             for orient in portrait; do
               for s in home apps heart files tools remote; do
                 xcrun simctl terminate "$id" "$bid" 2>/dev/null || true
-                xcrun simctl launch --terminate-running-process "$id" "$bid" -demo -shot "$s" -remoteFrame "$frame" > "out/$2/$s.launch.txt" 2>&1
+                xcrun simctl launch --terminate-running-process "$id" "$bid" -demo -shot "$s" -remoteFrame "$frame" -theme.choice apple > "out/$2/$s.launch.txt" 2>&1
                 sleep 9
                 # still running? if not, keep why (the newest crash report) next to the picture
                 xcrun simctl spawn "$id" launchctl list | grep -q "$bid" || {
