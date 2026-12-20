@@ -101,8 +101,13 @@ enum Shots {
                 .themed()
             _ = await shoot(root, size: CGSize(width: 1100, height: 800), to: out.appendingPathComponent("mac-page-\(page).png"), monitor: monitor, settle: 8)   // extras: a miss here does not fail the run
         }
-        let panel = MenuPanel().environmentObject(monitor).themedPanel().themed().fixedSize()
-        _ = await shoot(panel, size: nil, to: out.appendingPathComponent("mac-menubar-panel.png"), monitor: monitor, settle: 6)   // extras: a miss here does not fail the run
+        let savedTab = UserDefaults.standard.string(forKey: "panel.tab")
+        for (tab, name) in [("vitals", "mac-menubar-panel"), ("net", "mac-menubar-panel-net"), ("sound", "mac-menubar-panel-sound")] {
+            UserDefaults.standard.set(tab, forKey: "panel.tab")
+            let panel = MenuPanel().environmentObject(monitor).themedPanel().themed().fixedSize()
+            _ = await shoot(panel, size: nil, to: out.appendingPathComponent("\(name).png"), monitor: monitor, settle: 6)   // extras: a miss here does not fail the run
+        }
+        UserDefaults.standard.set(savedTab, forKey: "panel.tab")
         let label = MenuBarLabel(monitor: monitor).padding(.horizontal, 8).frame(height: 24).background(Color.black).themed().fixedSize()
         _ = await shoot(label, size: nil, to: out.appendingPathComponent("mac-menubar-label.png"), monitor: monitor, settle: 4)   // extras: a miss here does not fail the run
         store.themeID = saved.0
