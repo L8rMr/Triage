@@ -160,7 +160,7 @@ header .btn{height:40px;padding:0 18px;font-size:15px}
 .mosaic.measure .col .tile:last-child{flex:none}.mosaic.measure .col .tile:last-child img{flex:none}
 .tile{break-inside:avoid;margin:0 0 16px;background:#ffffff;border-radius:16px;padding:10px;box-shadow:0 18px 40px #00184d33;cursor:zoom-in;transition:transform .3s cubic-bezier(.2,.8,.2,1);color:var(--ink)}
 .tile:hover{transform:translateY(-4px) rotate(-.3deg)}
-.tile img{border-radius:9px;width:100%}
+.tile img{border-radius:9px;width:100%;box-shadow:0 0 0 1px #0d101417,0 8px 20px #0d101414}
 .tile figcaption{padding:10px 6px 4px;font-size:15px;font-weight:600}
 .tile figcaption span{display:block;font-weight:400;color:var(--mut);font-size:14px}
 
@@ -198,14 +198,23 @@ footer a{text-decoration:none}
 
 /* close-up card */
 .mosaic .tile{scroll-margin-top:90px}
-.zcard{position:fixed;z-index:100;left:50%;top:50%;width:min(980px,92vw);max-height:88vh;overflow:auto;transform:translate(-50%,-50%);display:grid;grid-template-columns:1.45fr 1fr;gap:28px;align-items:center;background:#fff;border-radius:22px;padding:22px 30px 22px 22px;box-shadow:0 50px 140px #0d10146b;transform-origin:center}
+.zcard{position:fixed;z-index:100;left:50%;top:50%;width:min(980px,92vw);transform:translate(-50%,-50%);perspective:1800px}
 .zcard[hidden]{display:none}
-.zcard .glint{position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(115deg,#fff0 35%,#ffffffb0 50%,#fff0 65%);transform:translateX(-120%);mix-blend-mode:soft-light}
-.zcard img{width:100%;border-radius:12px;box-shadow:0 0 0 1px #0d101414}
-.zcard h3{font-size:30px}
-.zcard .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:16px}.zcard .chips span{font-size:13.5px;padding:5px 10px;border-radius:999px;background:var(--bg);border:1px solid var(--line)}.zcard p{margin-top:12px;color:var(--mut);font-size:18px}
+.zcard .flip{position:relative;transform-style:preserve-3d}
+.zcard .face{-webkit-backface-visibility:hidden;backface-visibility:hidden;border-radius:22px;background:#fff;box-shadow:0 50px 140px #0d10146b}
+.zcard .front{position:absolute;inset:0;display:flex;flex-direction:column;padding:16px;box-shadow:0 20px 50px #0d101433}
+.zcard .front img{flex:1;min-height:0;width:100%;object-fit:contain;object-position:top;border-radius:12px}
+.zcard .front b{padding:12px 6px 2px;font-size:22px}
+.zcard .back{position:relative;transform:rotateY(180deg);max-height:88vh;overflow:auto;display:grid;grid-template-columns:1.45fr 1fr;gap:28px;align-items:center;padding:22px 30px 22px 22px}
+.zcard .back>img{width:100%;border-radius:12px;box-shadow:0 0 0 1px #0d101417,0 12px 30px #0d101418;transition:opacity .25s}
+.zcard .chips button{font:inherit;font-size:13.5px;padding:5px 11px;border-radius:999px;background:var(--bg);border:1px solid var(--line);cursor:pointer;color:var(--ink);transition:background .2s,border-color .2s}
+.zcard .chips button:hover{border-color:#0d101440}
+.zcard .chips button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.zcard h3{font-size:30px}.zcard p{margin-top:12px;color:var(--mut);font-size:18px}
+.zcard .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:16px}.zcard .chips span{font-size:13.5px;padding:5px 10px;border-radius:999px;background:var(--bg);border:1px solid var(--line)}
 .zcard .x{position:absolute;top:12px;right:12px;width:36px;height:36px;border-radius:50%;border:0;background:#f0f2f5;font-size:20px;line-height:36px;cursor:pointer}
-@media (max-width:900px){.zcard{grid-template-columns:1fr;gap:14px;padding:16px 16px 22px}.zcard h3{font-size:24px}.zcard p{font-size:16px}}
+.zcard .glint{position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(115deg,#fff0 35%,#ffffffb0 50%,#fff0 65%);transform:translateX(-120%);mix-blend-mode:soft-light}
+@media (max-width:900px){.zcard .back{grid-template-columns:1fr;gap:14px;padding:16px 16px 22px}.zcard h3{font-size:24px}.zcard p{font-size:16px}}
 /* zoom */
 .zoom{position:fixed;inset:0;z-index:99;display:none;align-items:center;justify-content:center;padding:5vmin;background:#0d1014cc;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);cursor:zoom-out}
 .zoom.on{display:flex}.zoom img{max-height:100%;border-radius:14px;box-shadow:0 40px 120px #000a}
@@ -267,19 +276,19 @@ footer a{text-decoration:none}
     <h2 class="rv">Everything, at a glance.</h2>
     <p class="lead rv">Real screens from Triage. Tap any of them to see it up close.</p>
     <div class="mosaic">
-      <figure class="tile" data-more="Triage reads your processor, memory, heat, disk, and battery every 1.5 seconds and turns them into one heart rate. Resting, active, or racing tells you at a glance whether something is wrong."><img src="img/l/t-ecg.webp?v=c27a77a8" data-full="img/l/t-ecg-full.webp?v=35d1362c" alt="Heart: One heart rate for your whole computer." width="800" height="218" loading="lazy"><figcaption>Heart<span>One heart rate for your whole computer.</span></figcaption></figure>
+      <figure class="tile" data-more="Triage reads your processor, memory, heat, disk, and battery every 1.5 seconds and turns them into one heart rate. Resting, active, or racing tells you at a glance whether something is wrong."><img src="img/l/t-ecg.webp?v=1bd21aea" data-full="img/l/t-ecg-full.webp?v=5c553074" alt="Heart: One heart rate for your whole computer." width="800" height="272" loading="lazy"><figcaption>Heart<span>One heart rate for your whole computer.</span></figcaption></figure>
       <figure class="tile" data-more="When Claude Code or Codex stops for a permission prompt or a question, your iPhone buzzes, so you can step away while it works. Setup takes about a minute: turn on iPhone access, pair, connect, and send a test."><img src="img/l/t-ai.webp?v=e23ea4bc" data-full="img/l/t-ai-full.webp?v=3f3b2b20" alt="AI alerts: Your phone buzzes when your agent needs you." width="800" height="709" loading="lazy"><figcaption>AI alerts<span>Your phone buzzes when your agent needs you.</span></figcaption></figure>
-      <figure class="tile" data-more="A heartbeat lives in your Mac’s menu bar. Click it for processor, memory, heat, and disk, plus the apps using the most, with Quit right next to them."><img src="img/l/t-panel.webp?v=45bbe0fc" data-full="img/l/t-panel-full.webp?v=43037b28" alt="Menu bar: Your vitals, one click away." width="800" height="1031" loading="lazy"><figcaption>Menu bar<span>Your vitals, one click away.</span></figcaption></figure>
-      <figure class="tile" data-more="Your heart rate, free storage, and memory in three cards, each with a link straight to the fix: free up space, or see which apps are using memory."><img src="img/l/t-cards.webp?v=30ce1742" data-full="img/l/t-cards-full.webp?v=ac273a49" alt="Home: Heart, storage, and memory at a glance." width="800" height="155" loading="lazy"><figcaption>Home<span>Heart, storage, and memory at a glance.</span></figcaption></figure>
-      <figure class="tile" data-more="Pair your phone with a 6-digit code and the same live heartbeat follows you. See what’s running and quit apps from anywhere."><img src="img/l/t-iheart.webp?v=32ad068f" data-full="img/l/t-iheart-full.webp?v=38dbd85f" alt="On your iPhone: The same heartbeat, wherever you are." width="800" height="1152" loading="lazy"><figcaption>On your iPhone<span>The same heartbeat, wherever you are.</span></figcaption></figure>
-      <figure class="tile" data-more="Every app ranked by processor and memory, with its helper processes counted together. Quit anything from your Mac or your phone."><img src="img/l/t-apps.webp?v=4407bfab" data-full="img/l/t-apps-full.webp?v=e6bcd0cb" alt="Apps: Every app by processor and memory." width="800" height="377" loading="lazy"><figcaption>Apps<span>Every app by processor and memory.</span></figcaption></figure>
-      <figure class="tile" data-more="Set a volume for each app on its own, switch the output to your AirPods, and mute your microphone everywhere with one click."><img src="img/l/t-sound.webp?v=1f5f9af0" data-full="img/l/t-sound-full.webp?v=4c42c81a" alt="Sound mixer: A volume for every app." width="800" height="1031" loading="lazy"><figcaption>Sound mixer<span>A volume for every app.</span></figcaption></figure>
-      <figure class="tile" data-more="When your heart rate climbs, Triage names the app behind it and puts a Quit button right next to it."><img src="img/l/t-raise.webp?v=ecf93966" data-full="img/l/t-raise-full.webp?v=7d5e1adf" alt="What’s raising it: The app behind a spike, with Quit." width="800" height="168" loading="lazy"><figcaption>What’s raising it<span>The app behind a spike, with Quit.</span></figcaption></figure>
-      <figure class="tile" id="tools" data-list="Free Up Space|Disk Map|Duplicate Finder|App Uninstaller|Tidy Downloads|PDF Editor|Converter|Batch Rename|Clipboard|Folder Autopilot|Drive Health|Forgotten Files|Startup Items|Network by App|Dev Servers and Ports|Health History|Wi-Fi|Sound Mixer" data-more="Each one does one job well, and they all live in the same window."><img src="img/l/t-tools.webp?v=f6c127ee" data-full="img/l/t-tools-full.webp?v=39dae7c7" alt="18 tools: Grouped by what you’re trying to do." width="800" height="521" loading="lazy"><figcaption>18 tools<span>Grouped by what you’re trying to do.</span></figcaption></figure>
-      <figure class="tile" data-more="Run a speed test, copy your IP address, and see every Bluetooth device with its battery level, right from the menu bar."><img src="img/l/t-net.webp?v=f5ae0856" data-full="img/l/t-net-full.webp?v=e749267a" alt="Wi-Fi and Bluetooth: A speed test, and your AirPods’ battery." width="800" height="1031" loading="lazy"><figcaption>Wi-Fi and Bluetooth<span>A speed test, and your AirPods’ battery.</span></figcaption></figure>
-      <figure class="tile" data-more="A full file manager with favorites, previews, and search. Browse the same folders from your phone."><img src="img/l/t-files.webp?v=fb1cb17f" data-full="img/l/t-files-full.webp?v=c096c9a9" alt="Files: Every folder, from your Mac or your phone." width="800" height="623" loading="lazy"><figcaption>Files<span>Every folder, from your Mac or your phone.</span></figcaption></figure>
+      <figure class="tile" data-views="[[&quot;Heart&quot;, &quot;t-panel-full&quot;], [&quot;Wi-Fi&quot;, &quot;t-net-full&quot;], [&quot;Sound&quot;, &quot;t-sound-full&quot;]]" data-more="A heartbeat lives in your Mac’s menu bar. Click it for processor, memory, heat, and disk, plus the apps using the most, with Quit right next to them."><img src="img/l/t-panel.webp?v=0713397a" data-full="img/l/t-panel-full.webp?v=0713397a" alt="Menu bar: Your vitals, one click away." width="680" height="876" loading="lazy"><figcaption>Menu bar<span>Your vitals, one click away.</span></figcaption></figure>
+      <figure class="tile" data-more="Your heart rate, free storage, and memory in three cards, each with a link straight to the fix: free up space, or see which apps are using memory."><img src="img/l/t-cards.webp?v=75ff265b" data-full="img/l/t-cards-full.webp?v=87b05232" alt="Home: Heart, storage, and memory at a glance." width="800" height="289" loading="lazy"><figcaption>Home<span>Heart, storage, and memory at a glance.</span></figcaption></figure>
+      <figure class="tile" data-more="Pair your phone with a 6-digit code and the same live heartbeat follows you. See what’s running and quit apps from anywhere."><img src="img/l/t-iheart.webp?v=8dbd69db" data-full="img/l/t-iheart-full.webp?v=dd6b4366" alt="On your iPhone: The same heartbeat, wherever you are." width="800" height="1333" loading="lazy"><figcaption>On your iPhone<span>The same heartbeat, wherever you are.</span></figcaption></figure>
+      <figure class="tile" data-more="Every app ranked by processor and memory, with its helper processes counted together. Quit anything from your Mac or your phone."><img src="img/l/t-apps.webp?v=ba1cd8c5" data-full="img/l/t-apps-full.webp?v=d1d7f5a7" alt="Apps: Every app by processor and memory." width="800" height="548" loading="lazy"><figcaption>Apps<span>Every app by processor and memory.</span></figcaption></figure>
+      <figure class="tile" data-more="Set a volume for each app on its own, switch the output to your AirPods, and mute your microphone everywhere with one click."><img src="img/l/t-sound.webp?v=104c239c" data-full="img/l/t-sound-full.webp?v=104c239c" alt="Sound mixer: A volume for every app." width="680" height="876" loading="lazy"><figcaption>Sound mixer<span>A volume for every app.</span></figcaption></figure>
+      <figure class="tile" data-more="When your heart rate climbs, Triage names the app behind it and puts a Quit button right next to it."><img src="img/l/t-raise.webp?v=a62e0ba2" data-full="img/l/t-raise-full.webp?v=0b8e4610" alt="What’s raising it: The app behind a spike, with Quit." width="800" height="239" loading="lazy"><figcaption>What’s raising it<span>The app behind a spike, with Quit.</span></figcaption></figure>
+      <figure class="tile" id="tools" data-views="[[&quot;All tools&quot;, &quot;t-tools-full&quot;], [&quot;Free Up Space&quot;, &quot;tool-clean&quot;], [&quot;Disk Map&quot;, &quot;tool-diskmap&quot;], [&quot;Duplicate Finder&quot;, &quot;tool-duplicates&quot;], [&quot;App Uninstaller&quot;, &quot;tool-uninstaller&quot;], [&quot;Tidy Downloads&quot;, &quot;tool-tidy&quot;], [&quot;PDF Editor&quot;, &quot;tool-pdf&quot;], [&quot;Converter&quot;, &quot;tool-converter&quot;], [&quot;Batch Rename&quot;, &quot;tool-rename&quot;], [&quot;Clipboard&quot;, &quot;tool-clipboard&quot;], [&quot;Folder Autopilot&quot;, &quot;tool-autopilot&quot;], [&quot;Drive Health&quot;, &quot;tool-diskhealth&quot;], [&quot;Forgotten Files&quot;, &quot;tool-forgotten&quot;], [&quot;Startup Items&quot;, &quot;tool-startup&quot;], [&quot;Network by App&quot;, &quot;tool-network&quot;], [&quot;Dev Servers and Ports&quot;, &quot;tool-ports&quot;], [&quot;Health History&quot;, &quot;tool-history&quot;], [&quot;Wi-Fi&quot;, &quot;tool-wifi&quot;], [&quot;Sound Mixer&quot;, &quot;tool-sound&quot;]]" data-more="Each one does one job well, and they all live in the same window."><img src="img/l/t-tools.webp?v=3d6ff402" data-full="img/l/t-tools-full.webp?v=0807669d" alt="18 tools: Grouped by what you’re trying to do." width="800" height="507" loading="lazy"><figcaption>18 tools<span>Grouped by what you’re trying to do.</span></figcaption></figure>
+      <figure class="tile" data-more="Run a speed test, copy your IP address, and see every Bluetooth device with its battery level, right from the menu bar."><img src="img/l/t-net.webp?v=f15e4b23" data-full="img/l/t-net-full.webp?v=f15e4b23" alt="Wi-Fi and Bluetooth: A speed test, and your AirPods’ battery." width="680" height="876" loading="lazy"><figcaption>Wi-Fi and Bluetooth<span>A speed test, and your AirPods’ battery.</span></figcaption></figure>
+      <figure class="tile" data-more="A full file manager with favorites, previews, and search. Browse the same folders from your phone."><img src="img/l/t-files.webp?v=f1dc8247" data-full="img/l/t-files-full.webp?v=3e084a5d" alt="Files: Every folder, from your Mac or your phone." width="800" height="736" loading="lazy"><figcaption>Files<span>Every folder, from your Mac or your phone.</span></figcaption></figure>
       <figure class="tile" data-more="Control the whole screen from your phone over Wi-Fi or cellular, with cursor and finger modes and a full keyboard. Direct and encrypted, with no account."><img src="img/l/t-remote.webp?v=15f35184" data-full="img/l/t-remote-full.webp?v=28497b33" alt="Remote desktop: Your Mac’s screen, on your phone." width="800" height="368" loading="lazy"><figcaption>Remote desktop<span>Your Mac’s screen, on your phone.</span></figcaption></figure>
-      <figure class="tile" data-more="See how hard your computer worked over the last day, its average heart rate, and how much of the time it was calm."><img src="img/l/t-hist.webp?v=49319cfb" data-full="img/l/t-hist-full.webp?v=bf22ab2f" alt="Last 24 hours: Your heart rate over the day." width="800" height="619" loading="lazy"><figcaption>Last 24 hours<span>Your heart rate over the day.</span></figcaption></figure>
+      <figure class="tile" data-more="See how hard your computer worked over the last day, its average heart rate, and how much of the time it was calm."><img src="img/l/t-hist.webp?v=a640f603" data-full="img/l/t-hist-full.webp?v=4215d01f" alt="Last 24 hours: Your heart rate over the day." width="800" height="235" loading="lazy"><figcaption>Last 24 hours<span>Your heart rate over the day.</span></figcaption></figure>
     </div>
   </div>
 </section>
@@ -301,9 +310,12 @@ footer a{text-decoration:none}
 
 <footer><div class="wrap"><a href="get/">Get the apps</a><a href="faq/">FAQ</a><a href="security/">Security</a><a href="privacy/">Privacy</a><a href="terms/">Terms</a><a href="refunds/">Refunds</a><a href="press/">Press</a><a href="beta/">Beta</a><a href="https://github.com/L8rMr/Triage/releases">Changelog</a><a href="https://x.com/triage_fyi" rel="me">X</a><a href="https://mastodon.social/@triage_fyi" rel="me">Mastodon</a><a href="mailto:hello@triage.fyi">hello@triage.fyi</a><span>Made by Alen Lvovich in New York</span></div></footer>
 <div class="zoom" id="zoom" hidden></div>
-<div class="zcard" id="zcard" role="dialog" aria-modal="true" aria-labelledby="zt" hidden><img alt=""><div><h3 id="zt"></h3><p></p><div class="chips"></div></div><button class="x" aria-label="Close">×</button><i class="glint"></i></div>
+<div class="zcard" id="zcard" role="dialog" aria-modal="true" aria-labelledby="zt" hidden><div class="flip">
+  <div class="face front" aria-hidden="true"><img alt=""><b></b></div>
+  <div class="face back"><img alt=""><div><h3 id="zt"></h3><p></p><div class="chips"></div></div><button class="x" aria-label="Close">×</button><i class="glint"></i></div>
+</div></div>
 
-<script>window.__V = {"t-iheart": "32ad068f", "heart-d": "f30d22c5", "t-cards": "30ce1742", "t-tools": "f6c127ee", "remote-d": "2f7fcbdf", "t-ecg-full": "35d1362c", "t-ecg": "c27a77a8", "home-d": "847ba43f", "t-tools-full": "39dae7c7", "apps-d": "5fe60982", "t-hist": "49319cfb", "t-net": "f5ae0856", "t-panel-full": "43037b28", "remote-p": "fc969281", "t-hist-full": "bf22ab2f", "t-apps-full": "e6bcd0cb", "t-apps": "4407bfab", "t-raise-full": "7d5e1adf", "t-sound": "1f5f9af0", "t-net-full": "e749267a", "heart-p": "483ef085", "tools-p": "85a066ae", "t-remote": "15f35184", "t-iheart-full": "38dbd85f", "t-panel": "45bbe0fc", "t-files-full": "c096c9a9", "apps-p": "f2092f40", "t-remote-full": "28497b33", "t-sound-full": "4c42c81a", "menu-d": "0605a476", "home-p": "4d651e68", "tools-d": "12fa86b9", "t-cards-full": "ac273a49", "t-files": "fb1cb17f", "t-raise": "ecf93966"};</script>
+<script>window.__V = {"t-iheart": "8dbd69db", "tool-ports": "15fe6294", "heart-d": "f30d22c5", "t-cards": "75ff265b", "t-tools": "3d6ff402", "remote-d": "2f7fcbdf", "tool-tidy": "7a330867", "t-ecg-full": "5c553074", "t-ecg": "1bd21aea", "home-d": "847ba43f", "t-tools-full": "0807669d", "t-ai-full": "3f3b2b20", "apps-d": "5fe60982", "tool-uninstaller": "a4e45fd3", "t-hist": "a640f603", "t-net": "f15e4b23", "t-panel-full": "0713397a", "tool-converter": "5d9fa9c5", "remote-p": "fc969281", "tool-rename": "fe65e579", "t-hist-full": "4215d01f", "t-apps-full": "d1d7f5a7", "t-apps": "ba1cd8c5", "t-raise-full": "0b8e4610", "t-sound": "104c239c", "t-net-full": "f15e4b23", "tool-diskmap": "df63ca83", "heart-p": "483ef085", "tool-clipboard": "0a362036", "tool-startup": "3d2f96be", "tool-autopilot": "9a31337c", "tools-p": "85a066ae", "t-remote": "15f35184", "t-iheart-full": "dd6b4366", "t-panel": "0713397a", "tool-network": "40131098", "tool-forgotten": "a532013c", "t-files-full": "3e084a5d", "apps-p": "f2092f40", "t-remote-full": "28497b33", "tool-pdf": "0577d72c", "tool-sound": "ca92f0cc", "tool-history": "1df8f336", "t-ai": "e23ea4bc", "t-sound-full": "104c239c", "menu-d": "0605a476", "home-p": "4d651e68", "tools-d": "12fa86b9", "tool-diskhealth": "50f85eee", "tool-wifi": "675e2614", "tool-clean": "3cd3db65", "t-cards-full": "87b05232", "tool-duplicates": "c2d86f29", "t-files": "f1dc8247", "t-raise": "a62e0ba2"};</script>
 <script src="config.js"></script>
 <script src="site.js"></script>
 <script>
@@ -406,46 +418,51 @@ footer a{text-decoration:none}
   }
   lay(); addEventListener('resize', lay);
 
-  // tap a tile: it spins up from where it sits into a card with more detail
-  const z = $('#zoom'), card = $('#zcard'), ci = card.querySelector('img');
+  // tap a tile: it lifts out of the mosaic and flips over, and the back of the card has the details
+  const z = $('#zoom'), card = $('#zcard'), flip = card.querySelector('.flip'), back = card.querySelector('.back'), front = card.querySelector('.front');
+  const soft = 'cubic-bezier(.2,.8,.2,1)';
   let from = null;
+  const fromTile = () => {
+    const a = from.getBoundingClientRect(), b = card.getBoundingClientRect();
+    return {dx: a.left + a.width / 2 - (b.left + b.width / 2), dy: a.top + a.height / 2 - (b.top + b.height / 2), sc: a.width / b.width};
+  };
   function open(t) {
-    from = t; const im = t.querySelector('img');
-    ci.src = im.dataset.full || im.currentSrc; ci.alt = im.alt;
-    $('#zt').textContent = t.querySelector('figcaption').firstChild.textContent.trim();
-    card.querySelector('p').textContent = t.dataset.more || '';
-    const ch = card.querySelector('.chips'); ch.replaceChildren(...(t.dataset.list ? t.dataset.list.split('|') : []).map(n => { const e = document.createElement('span'); e.textContent = n; return e; }));
+    from = t; const im = t.querySelector('img'), name = t.querySelector('figcaption').firstChild.textContent.trim();
+    front.querySelector('img').src = im.currentSrc || im.src; front.querySelector('b').textContent = name;
+    const bi = back.querySelector('img'); bi.src = im.dataset.full || im.currentSrc; bi.alt = im.alt;
+    $('#zt').textContent = name; back.querySelector('p').textContent = t.dataset.more || '';
+    const views = t.dataset.views ? JSON.parse(t.dataset.views) : [];
+    back.querySelector('.chips').replaceChildren(...views.map(([n, f], i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = n; b.setAttribute('aria-pressed', i === 0);
+      b.addEventListener('click', () => { if (b.getAttribute('aria-pressed') === 'true') return;
+        back.querySelectorAll('.chips button').forEach(x => x.setAttribute('aria-pressed', x === b));
+        const nu = new Image(); nu.src = img(f); nu.decode().catch(() => {}).then(() => {
+          if (calm) { bi.src = nu.src; bi.alt = `${n}, in Triage`; return; }
+          bi.animate([{opacity: 1, transform: 'none'}, {opacity: 0, transform: 'scale(.98)'}], {duration: 160, fill: 'forwards'}).finished.then(a => { bi.src = nu.src; bi.alt = `${n}, in Triage`; a.cancel();
+            bi.animate([{opacity: 0, transform: 'scale(.98) translateY(6px)'}, {opacity: 1, transform: 'none'}], {duration: 320, easing: soft}); }); }); });
+      return b; }));
     z.hidden = false; z.classList.add('on'); card.hidden = false;
-    if (calm) return card.querySelector('.x').focus();
-    const a = t.getBoundingClientRect(), b = card.getBoundingClientRect();
-    const dx = a.left + a.width / 2 - (b.left + b.width / 2), dy = a.top + a.height / 2 - (b.top + b.height / 2), sc = a.width / b.width;
-    const soft = 'cubic-bezier(.16,1,.3,1)';
-    // it lifts out of its spot with a gentle tilt, settles flat, then the words and a glint arrive
-    card.animate([{transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(${sc}) rotate(-60deg)`, opacity: .5, boxShadow: '0 10px 30px #0d101420'},
-                  {transform: 'translate(-50%,-50%) scale(1.015) rotate(4deg)', opacity: 1, offset: .72},
-                  {transform: 'translate(-50%,-50%) scale(1) rotate(0)', boxShadow: '0 50px 140px #0d10146b'}], {duration: 900, easing: soft});
-    const words = card.querySelector('div');
-    words.animate([{opacity: 0, transform: 'translateY(12px)', filter: 'blur(6px)'}, {opacity: 1, transform: 'none', filter: 'blur(0)'}], {duration: 700, delay: 420, easing: soft, fill: 'backwards'});
-    card.querySelectorAll('.chips span').forEach((c, i) => c.animate([{opacity: 0, transform: 'translateY(6px) scale(.96)'}, {opacity: 1, transform: 'none'}], {duration: 500, delay: 560 + i * 22, easing: soft, fill: 'backwards'}));
-    card.querySelector('.glint').animate([{transform: 'translateX(-120%)'}, {transform: 'translateX(120%)'}], {duration: 1300, delay: 700, easing: 'cubic-bezier(.45,0,.2,1)'});
-    z.animate([{opacity: 0, backdropFilter: 'blur(0px)'}, {opacity: 1, backdropFilter: 'blur(8px)'}], {duration: 600, easing: soft});
+    if (calm) { flip.style.transform = 'rotateY(180deg)'; return back.querySelector('.x').focus(); }
+    const {dx, dy, sc} = fromTile();
     t.style.visibility = 'hidden';
-    card.querySelector('.x').focus({preventScroll: true});
+    card.animate([{transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(${sc})`}, {transform: 'translate(-50%,-50%) scale(1)'}], {duration: 900, easing: soft});
+    flip.animate([{transform: 'rotateY(0deg)'}, {transform: 'rotateY(0deg) translateZ(40px)', offset: .15}, {transform: 'rotateY(192deg)', offset: .78}, {transform: 'rotateY(180deg)'}], {duration: 900, easing: 'cubic-bezier(.45,.05,.25,1)', fill: 'forwards'});
+    back.querySelector('div').animate([{opacity: 0, transform: 'translateY(10px)'}, {opacity: 1, transform: 'none'}], {duration: 600, delay: 650, easing: soft, fill: 'backwards'});
+    back.querySelectorAll('.chips button').forEach((c, i) => c.animate([{opacity: 0, transform: 'translateY(6px) scale(.96)'}, {opacity: 1, transform: 'none'}], {duration: 450, delay: 760 + i * 22, easing: soft, fill: 'backwards'}));
+    back.querySelector('.glint').animate([{transform: 'translateX(-120%)'}, {transform: 'translateX(120%)'}], {duration: 1200, delay: 900, easing: 'cubic-bezier(.45,0,.2,1)'});
+    z.animate([{opacity: 0}, {opacity: 1}], {duration: 600, easing: soft});
+    back.querySelector('.x').focus({preventScroll: true});
   }
   function close() {
     if (card.hidden) return;
-    const done = () => { card.hidden = true; z.hidden = true; z.classList.remove('on'); if (from) { from.style.visibility = ''; from.focus({preventScroll: true}); } };
+    const done = () => { flip.getAnimations().forEach(a => a.cancel()); z.getAnimations().forEach(a => a.cancel()); flip.style.transform = ''; card.hidden = true; z.hidden = true; z.classList.remove('on'); if (from) { from.style.visibility = ''; from.focus({preventScroll: true}); } };
     if (calm || !from) return done();
-    const a = from.getBoundingClientRect(), b = card.getBoundingClientRect();
-    const dx = a.left + a.width / 2 - (b.left + b.width / 2), dy = a.top + a.height / 2 - (b.top + b.height / 2), sc = a.width / b.width;
-    z.animate([{opacity: 1}, {opacity: 0}], {duration: 520, fill: 'forwards'});
-    card.querySelector('div').animate([{opacity: 1}, {opacity: 0}], {duration: 180, fill: 'forwards'});
-    card.animate([{transform: 'translate(-50%,-50%) scale(1) rotate(0)'},
-                  {transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(${sc}) rotate(45deg)`, opacity: .6}],
-      {duration: 560, easing: 'cubic-bezier(.65,0,.35,1)'}).onfinish = () => { card.querySelector('div').getAnimations().forEach(a => a.cancel()); done(); };
+    const {dx, dy, sc} = fromTile();
+    z.animate([{opacity: 1}, {opacity: 0}], {duration: 650, fill: 'forwards'});
+    flip.animate([{transform: 'rotateY(180deg)'}, {transform: 'rotateY(-8deg)', offset: .8}, {transform: 'rotateY(0deg)'}], {duration: 750, easing: 'cubic-bezier(.45,.05,.25,1)', fill: 'forwards'});
+    card.animate([{transform: 'translate(-50%,-50%) scale(1)'}, {transform: 'translate(-50%,-50%) scale(1)', offset: .25}, {transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(${sc})`}], {duration: 750, easing: soft}).onfinish = done;
   }
   all.forEach(t => { t.tabIndex = 0; t.setAttribute('role', 'button'); t.addEventListener('click', () => open(t)); t.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(t); } }); });
-  z.addEventListener('click', close); card.querySelector('.x').addEventListener('click', close);
+  z.addEventListener('click', close); back.querySelector('.x').addEventListener('click', close);
   addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
   const toTools = () => { if (location.hash !== '#tools') return; const t = $('#tools'); t.scrollIntoView({block: 'center'}); setTimeout(() => open(t), 700); };
   addEventListener('hashchange', toTools); toTools();
