@@ -73,7 +73,7 @@ jobs:
           path: shots-mac
           retention-days: 14
       - name: Keep them on the "shots" branch (under mac/)
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/integrate/all')
         run: |
           url="https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git"
           for try in 1 2 3; do
