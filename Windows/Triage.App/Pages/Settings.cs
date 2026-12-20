@@ -380,7 +380,7 @@ public sealed class SettingsPage : PageBase
         if (netCategory == null && !checkingNet) { checkingNet = true; Work(() => Platform.PowerShell("(Get-NetConnectionProfile | Select-Object -ExpandProperty NetworkCategory) -join ','", 8000).Trim(), c => { netCategory = c; checkingNet = false; Render(); }); }
         var isPublic = netCategory?.Contains("Public") == true;
         rows.Add(Row($"Let your {Phone.Word} in",
-            isPublic ? $"Windows has this network marked Public, which blocks your {Phone.Word}. Fixing it marks the network Private and opens Triage's ports (Windows asks for permission)."
+            isPublic ? $"Windows has this network marked Public. Opening Triage's ports lets your {Phone.Word} in on every kind of network (Windows asks for permission); the network stays Public, so other apps stay shut off on café Wi-Fi."
                      : netCategory == null ? "Checking this network…" : (NetworkRepair.Last ?? $"This network is {netCategory}.") + " Triage keeps its firewall rules fixed on its own; this button is only a backup.",
             Ui.Btn(isPublic ? "Fix it" : "Open the ports", LetIn, primary: isPublic, small: true)));
         v.Children.Add(Group("Remote access", rows.ToArray()));
@@ -689,8 +689,8 @@ public sealed class SettingsPage : PageBase
     /// Mark the network Private and add the firewall rules, in one elevated step (Windows shows its own permission prompt).
     void LetIn()
     {
-        // Public network: only the person can decide to mark it Private, so that still goes through Windows' prompt.
-        // Otherwise the repair task fixes Triage's rules with no prompt at all.
+        // Public network: Triage's own rules (profile=any) go in through Windows' prompt; the network is never turned
+        // Private, which would also open it up for every other app. Otherwise the repair task fixes them with no prompt.
         if (netCategory?.Contains("Public") != true)
         {
             Work(() => NetworkRepair.RunTask(), ok =>
@@ -708,8 +708,8 @@ public sealed class SettingsPage : PageBase
         var exe = Environment.ProcessPath;
         var script = string.Join("; ", new[]
         {
-            "Get-NetConnectionProfile | Where-Object NetworkCategory -eq 'Public' | Set-NetConnectionProfile -NetworkCategory Private",
-            "Get-NetFirewallApplicationFilter | Where-Object { $_.Program -like '*\\Triage.exe' } | Get-NetFirewallRule | Where-Object { $_.Action -eq 'Block' } | Remove-NetFirewallRule",
+            // only block rules for this very Triage.exe, never for another file that happens to be called that
+            $"Get-NetFirewallApplicationFilter | Where-Object {{ $_.Program -eq '{exe}' }} | Get-NetFirewallRule | Where-Object {{ $_.Action -eq 'Block' }} | Remove-NetFirewallRule",
             "netsh advfirewall firewall delete rule name=Triage",
             $"netsh advfirewall firewall add rule name=Triage dir=in action=allow program='{exe}' enable=yes profile=any",
             "netsh advfirewall firewall add rule name=Triage dir=in action=allow protocol=TCP localport=52384 enable=yes profile=any",

@@ -13,8 +13,7 @@ let triageAppcastURL = "https://github.com/L8rMr/Triage/releases/download/mac-ap
 /// Release builds (Developer ID signed and notarized, `TriageRelease` in Info.plist) use Sparkle: they read an
 /// EdDSA-signed appcast on GitHub Releases and install the notarized DMG it points at.
 /// Developer builds keep the old path: when the Mac app's code changes on `main`, download that commit, build it
-/// with your own Xcode signing, install it over this copy and reopen. A release build only takes that path when
-/// `defaults write com.alenlvovich.triage update.fromSource -bool YES` is set.
+/// with your own Xcode signing, install it over this copy and reopen. Release builds never take that path.
 @MainActor
 final class Updater: ObservableObject {
     static let shared = Updater()
@@ -42,8 +41,9 @@ final class Updater: ObservableObject {
     /// A signed, notarized copy made by `release.sh --release` (or the Mac release workflow).
     static var isRelease: Bool { Bundle.main.object(forInfoDictionaryKey: "TriageRelease") as? Bool ?? false }
 
-    /// Developer builds rebuild themselves from GitHub source; release builds use Sparkle unless the hidden flag is on.
-    static var buildsFromSource: Bool { !isRelease || UserDefaults.standard.bool(forKey: "update.fromSource") }
+    /// Developer builds rebuild themselves from GitHub source; release builds always use Sparkle, which checks every
+    /// download's signature. (A hidden setting used to switch a release build to unchecked source builds: gone.)
+    static var buildsFromSource: Bool { !isRelease }
 
     /// Sparkle checks every download against this key (SUPublicEDKey in Info.plist, filled in by the release build).
     static var publicEDKey: String { (Bundle.main.object(forInfoDictionaryKey: "SUPublicEDKey") as? String ?? "").trimmingCharacters(in: .whitespaces) }

@@ -246,7 +246,8 @@ public sealed class Session
                 DeviceModel = o.Str("model") is { Length: > 0 } m ? (m.Length > 60 ? m[..60] : m) : null;
                 clientPub = pub;
                 var known = server.Secret(id) != null;
-                var sameCloud = o.Strs("cloud").Contains(RemoteServer.MacID);
+                // newer iPhones send salted hashes of the iCloud computers they know (not the ids themselves)
+                var sameCloud = o.Strs("cloud").Contains(RemoteServer.MacID) || CloudHashed(o);
                 // a phone holding this PC's pair-from-anywhere code (no iCloud: Android) is expected from the internet
                 var invited = known ? null : Cloud.Relay.Shared.InviteToken(o.Str("invite"));
                 if (internetPeer != null) server.Record("Internet", $"Hello from {DeviceName} at {internetPeer} ({(known ? "paired" : "not paired")})");
@@ -401,6 +402,13 @@ public sealed class Session
         return true;
     }
 
+    static bool CloudHashed(JsonObject? o)
+    {
+        if (B64(o.Str("cloudSalt")) is not { Length: >= 16 } salt) return false;
+        var mine = Convert.ToHexString(Crypto.Sha256(Crypto.Cat(salt, Crypto.Utf8(RemoteServer.MacID)))[..16]).ToLowerInvariant();
+        return o.Strs("cloudH").Contains(mine);
+    }
+
     static byte[]? B64(string? s)
     {
         if (s == null) return null;
@@ -412,6 +420,7 @@ public sealed class Session
     {
         if (clientPub == null) return;
         key = Crypto.Hkdf(eph.Shared(clientPub), Crypto.Cat(secret, nonce), "triage-session-v1");
+        Link.Limit = 16 << 20;        // proved: uploads may come in big pieces now
     }
 
     // MARK: Requests

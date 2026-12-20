@@ -132,10 +132,20 @@ public sealed class Updater
                 Set(State.Installing, "Checking the download…");
                 // signed releases: the hash and Triage's signature. Not signed yet: the hash published with the release
                 // (the same file you'd get from the website), then the same quiet install.
-                var why = await Task.Run(() => info.Signed ? UpdateCheck.Refuse(file, held, info) : UpdateCheck.RefuseHash(held, info));
-                if (why != null) { held.Dispose(); try { File.Delete(file); } catch { } Set(State.Failed, why); return; }
-                Set(State.Installing, info.Signed ? "Installing… Triage reopens by itself."
-                    : "Installing… Windows asks once (it says \"unknown publisher\" until Triage's releases are signed). Triage reopens by itself.");
+                // The file decides, never the feed: only an installer that carries Triage's own signature is run as
+                // administrator. An unsigned one (the hash checked) goes to your browser for you to open yourself.
+                var hashWhy = await Task.Run(() => UpdateCheck.RefuseHash(held, info));
+                if (hashWhy != null) { held.Dispose(); try { File.Delete(file); } catch { } Set(State.Failed, hashWhy); return; }
+                var why = await Task.Run(() => UpdateCheck.Refuse(file, held, info));
+                if (why != null)
+                {
+                    held.Dispose(); try { File.Delete(file); } catch { }
+                    try { Process.Start(new ProcessStartInfo(info.Url) { UseShellExecute = true }); } catch { }
+                    Progress = null;
+                    Set(State.Available, "This update isn't signed yet, so Triage won't install it as administrator itself. Your browser is downloading it: open TriageSetup.exe to install.");
+                    return;
+                }
+                Set(State.Installing, "Installing… Triage reopens by itself.");
                 // the same choices as the first install (shortcuts, start with Windows, the prompt helper) carry over
                 Process.Start(new ProcessStartInfo(file, "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS") { UseShellExecute = true, Verb = "runas" });
             }

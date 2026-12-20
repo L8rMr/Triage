@@ -251,9 +251,15 @@ fun FolderScreen(nav: NavHostController, path: String, global: Boolean = false, 
             var sent = 0
             for (u in uris) {
                 val name = PhoneFiles.nameOf(ctx, u)
-                val data = withContext(Dispatchers.IO) { PhoneFiles.read(ctx, u) } ?: continue
                 c.busy = "Sending $name…"; c.progress = 0.0
-                try { withContext(Dispatchers.IO) { link().upload(data, name, path) { c.progress = it } }; sent++ } catch (x: Exception) { c.fail(x) }
+                // straight from the file, a piece at a time (a big video no longer fails with "Couldn't read")
+                try {
+                    withContext(Dispatchers.IO) {
+                        val input = ctx.contentResolver.openInputStream(u) ?: throw java.io.IOException("Couldn't read $name")
+                        input.use { link().upload(it, PhoneFiles.sizeOf(ctx, u), name, path) { p -> c.progress = p } }
+                    }
+                    sent++
+                } catch (x: Exception) { c.fail(x) }
             }
             c.busy = null
             if (sent > 0) { c.say(FileWords.sent(sent, macName)); load() }
@@ -264,11 +270,16 @@ fun FolderScreen(nav: NavHostController, path: String, global: Boolean = false, 
         scope.launch {
             var sent = 0
             for ((i, u) in uris.withIndex()) {
-                val data = withContext(Dispatchers.IO) { PhoneFiles.read(ctx, u) } ?: continue
                 val ext = ctx.contentResolver.getType(u)?.let { MimeTypeMap.getSingleton().getExtensionFromMimeType(it) } ?: "jpg"
                 val name = FileWords.photoName(LocalDate.now(), i + 1, ext)
                 c.busy = "Sending ${i + 1} of ${uris.size}…"; c.progress = 0.0
-                try { withContext(Dispatchers.IO) { link().upload(data, name, path) { c.progress = it } }; sent++ } catch (x: Exception) { c.fail(x) }
+                try {
+                    withContext(Dispatchers.IO) {
+                        val input = ctx.contentResolver.openInputStream(u) ?: throw java.io.IOException("Couldn't read $name")
+                        input.use { link().upload(it, PhoneFiles.sizeOf(ctx, u), name, path) { p -> c.progress = p } }
+                    }
+                    sent++
+                } catch (x: Exception) { c.fail(x) }
             }
             c.busy = null
             if (sent > 0) { c.say("Sent $sent to $macName"); load() }

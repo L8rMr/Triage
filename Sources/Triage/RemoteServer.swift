@@ -154,6 +154,9 @@ final class RemoteServer: ObservableObject {
         guard listener == nil else { status = listening ? statusLine : status; return }
         let tcp = NWProtocolTCP.Options()
         tcp.noDelay = true                      // remote desktop: send every tiny input/frame now, not batched
+        // a phone that vanished without closing (out of range, battery died): noticed within about a minute (30 s
+        // quiet, then 3 probes 10 s apart) instead of never, so Full control can drop and quiet updates install
+        tcp.enableKeepalive = true; tcp.keepaliveIdle = 30; tcp.keepaliveInterval = 10; tcp.keepaliveCount = 3
         let params = NWParameters(tls: nil, tcp: tcp)
         let ws = NWProtocolWebSocket.Options()
         ws.autoReplyPing = true
@@ -210,6 +213,9 @@ final class RemoteServer: ObservableObject {
         sec_protocol_options_set_local_identity(tls.securityProtocolOptions, sid)
         let tcp = NWProtocolTCP.Options()
         tcp.noDelay = true
+        // a phone that vanished without closing (out of range, battery died): noticed within about a minute (30 s
+        // quiet, then 3 probes 10 s apart) instead of never, so Full control can drop and quiet updates install
+        tcp.enableKeepalive = true; tcp.keepaliveIdle = 30; tcp.keepaliveInterval = 10; tcp.keepaliveCount = 3
         let params = NWParameters(tls: tls, tcp: tcp)
         let ws = NWProtocolWebSocket.Options()
         ws.autoReplyPing = true
@@ -320,6 +326,7 @@ final class RemoteServer: ObservableObject {
 
     func dropped(_ s: RemoteSession) {        // on queue
         sessions[s.id] = nil
+        RemoteInput.releaseHeld()         // a drag cut off by a dropped connection doesn't leave the button down
         if pairingSession == s.id { pairingSession = nil }
         stopWatching(s)
         if s.clipSync { clipboardWatchChanged() }
@@ -599,8 +606,7 @@ final class RemoteServer: ObservableObject {
             guard self.watchingSession == s.id else { return }
             self.pointerTimer?.invalidate(); self.pointerTimer = nil
             AppFocus.shared.restore()
-            ScreenShare.shared.onFrame = nil
-            ScreenShare.shared.stop()
+            ScreenShare.shared.stop(owner: s.id)     // (a newer connection's stream is left alone)
             self.holdDisplay(false)
             self.watchingSession = nil
             self.watcher = nil
@@ -613,8 +619,7 @@ final class RemoteServer: ObservableObject {
         guard let id = watchingSession else { return }
         pointerTimer?.invalidate(); pointerTimer = nil
         AppFocus.shared.restore()
-        ScreenShare.shared.onFrame = nil
-        ScreenShare.shared.stop()
+        ScreenShare.shared.stop(owner: nil)
         holdDisplay(false)
         record(watcher ?? "iPhone", "Remote desktop stopped from the Mac")
         watchingSession = nil
@@ -990,7 +995,12 @@ final class RemoteSession {
             deviceModel = (o["model"] as? String).map { String($0.prefix(60)) }
             clientPub = pub
             let known = server.secret(for: id) != nil
-            let sameCloud = ((o["cloud"] as? [String]) ?? []).contains(RemoteServer.macID)
+            // newer iPhones send salted hashes of the iCloud computers they know (not the ids themselves)
+            let sameCloud = ((o["cloud"] as? [String]) ?? []).contains(RemoteServer.macID) || {
+                guard let salt = (o["cloudSalt"] as? String).flatMap({ Data(base64Encoded: $0) }), salt.count >= 16 else { return false }
+                let mine = SHA256.hash(data: salt + Data(RemoteServer.macID.utf8)).prefix(16).map { String(format: "%02x", $0) }.joined()
+                return ((o["cloudH"] as? [String]) ?? []).contains(mine)
+            }()
             // a phone holding this Mac's pair-from-anywhere code (no iCloud: Android) is expected from the internet
             let invited = known ? nil : (o["invite"] as? String).flatMap { Relay.shared.inviteToken(for: $0) }
             if let p = internetPeer { server.record("Internet", "Hello from \(deviceName) at \(p) (\(known ? "paired" : "not paired"))") }

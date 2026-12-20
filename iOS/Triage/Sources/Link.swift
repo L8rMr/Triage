@@ -517,6 +517,10 @@ final class MacLink: ObservableObject {
         teardown()
         gen += 1
         heard = false
+        // a new way in may reach another computer: nothing from the last one (its id, its name) carries over until
+        // this one says hello, so Forget can never hit the wrong pairing
+        macID = nil
+        helloName = nil
         let g = gen
         DispatchQueue.main.async {
             self.macName = target.id
@@ -592,7 +596,10 @@ final class MacLink: ObservableObject {
                     self.say("Reached the \(W.mac) · saying hello")
                     self.sendPlain(["t": "hello", "v": 1, "id": self.deviceID, "name": self.deviceName,
                                              "os": "ios", "model": Self.phoneModel,
-                                             "cloud": CloudDirectory.knownMacIDs,
+                                             // which iCloud computers this phone knows, as salted hashes: a computer
+                                             // can tell its own id is there, a stranger learns nothing about the rest
+                                             "cloudSalt": self.cloudSalt.base64EncodedString(),
+                                             "cloudH": CloudDirectory.knownMacIDs.map { Self.cloudHash($0, salt: self.cloudSalt) },
                                              "pub": self.eph.publicKey.rawRepresentation.base64EncodedString()])
                 case .failed(let e): self.dropped("Couldn't reach \(target.id): \(e.localizedDescription)")
                 case .waiting(let e):
@@ -841,6 +848,7 @@ final class MacLink: ObservableObject {
                 next()
                 return
             }
+            helloName = name
             DispatchQueue.main.async { self.macName = name; self.platform = os }
             if paired, let id = macID, let secret = Keychain.get(id) {
                 let mac = HMAC<SHA256>.authenticationCode(for: transcript("auth"), using: SymmetricKey(data: secret))
@@ -882,7 +890,7 @@ final class MacLink: ObservableObject {
             guard self.serverPub != nil, self.macID != nil else { return }
             guard self.serverPake else {
                 // an older computer only takes the old proof, which someone in the middle could crack: scan instead
-                self.fail("Update Triage on \(self.macName.isEmpty ? "the computer" : self.macName) to pair with a typed code, or scan its QR code.")
+                self.fail("Update Triage on \(self.helloName ?? "the computer") to pair with a typed code, or scan its QR code.")
                 return
             }
             let sid = Data(SHA256.hash(data: self.transcript("pake")))
@@ -918,6 +926,13 @@ final class MacLink: ObservableObject {
     private var serverPake = false
     /// Something sealed came in on this connection: from now on plain JSON is ignored.
     private var sealedSeen = false
+    /// The name the computer gave in its hello (on q: the main-thread macName isn't read from here).
+    private var helloName: String?
+    /// Random, one per link, for the hashed iCloud list in its hello.
+    private lazy var cloudSalt = Data((0..<16).map { _ in UInt8.random(in: 0...255) })
+    static func cloudHash(_ id: String, salt: Data) -> String {
+        SHA256.hash(data: salt + Data(id.utf8)).prefix(16).map { String(format: "%02x", $0) }.joined()
+    }
 
     /// The person scanned the QR on the computer's pairing HUD: a 128-bit one-time token (nothing to guess) and the
     /// fingerprint of the key this connection got, so a look-alike in the middle can't stand in for the computer.
@@ -960,7 +975,8 @@ final class MacLink: ObservableObject {
             let body = o["body"] as? [String: Any] ?? [:]
             let info: MacInfo? = decode(body)
             let mode = body["mode"] as? String ?? "view"
-            let name = target?.id
+            // the computer's own name from its hello: a typed address ("192.168.1.20") is how it was reached, not its name
+            let name = helloName ?? target?.id
             let theme = body["theme"] as? String
             let os = body["platform"] as? String ?? "mac"
             let macID = self.macID
@@ -1090,7 +1106,7 @@ final class MacLink: ObservableObject {
 
     // MARK: Requests
 
-    func call(_ op: String, _ args: [String: Any] = [:]) async throws -> [String: Any] {
+    func call(_ op: String, _ args: [String: Any] = [:], timeout: Double = 25) async throws -> [String: Any] {
         try await withCheckedThrowingContinuation { cont in
             q.async {
                 guard self.key != nil, self.conn != nil else { cont.resume(throwing: LinkError("Not connected to your \(W.mac)")); return }
@@ -1103,7 +1119,7 @@ final class MacLink: ObservableObject {
                     }
                 }
                 self.sendSealed(["id": id, "n": id, "op": op, "args": args])
-                self.q.asyncAfter(deadline: .now() + 25) {
+                self.q.asyncAfter(deadline: .now() + timeout) {
                     if let done = self.pending.removeValue(forKey: id) {
                         DispatchQueue.main.async { done(.failure(LinkError("Your \(W.mac) took too long to answer"))) }
                     }
@@ -1162,22 +1178,39 @@ final class MacLink: ObservableObject {
 
     /// Phone → Mac, 4 MB at a time. Returns the path it landed at (renamed if the name was taken).
     func upload(_ data: Data, name: String, to dir: String, progress: @escaping (Double) -> Void) async throws -> String {
-        let chunk = 4 << 20
+        try await upload(size: data.count, name: name, to: dir, progress: progress) { off, len in data.subdata(in: off..<off + len) }
+    }
+
+    /// A file straight from disk, a piece at a time: a multi-GB video never sits in memory whole.
+    func upload(file: URL, name: String, to dir: String, progress: @escaping (Double) -> Void) async throws -> String {
+        let h = try FileHandle(forReadingFrom: file)
+        defer { try? h.close() }
+        let size = Int((try? FileManager.default.attributesOfItem(atPath: file.path)[.size] as? NSNumber)?.intValue ?? 0)
+        return try await upload(size: size, name: name, to: dir, progress: progress) { off, len in
+            try h.seek(toOffset: UInt64(off))
+            return try h.read(upToCount: len) ?? Data()
+        }
+    }
+
+    /// Away from home the pieces are 1 MB, at home 4 MB; each gets time for its size at a crawling 64 kbit/s, never under 25 s.
+    private func upload(size: Int, name: String, to dir: String, progress: @escaping (Double) -> Void,
+                        piece: (Int, Int) throws -> Data) async throws -> String {
+        let chunk = viaInternet ? 1 << 20 : 4 << 20
         var target: String?
         var uploadID: String?
         var i = 0
         repeat {
-            let piece = data.subdata(in: i..<min(i + chunk, data.count))
-            var args: [String: Any] = ["data": piece.base64EncodedString(), "last": i + chunk >= data.count]
+            let bytes = try piece(i, min(chunk, size - i))
+            var args: [String: Any] = ["data": bytes.base64EncodedString(), "last": i + chunk >= size]
             // newer computers hand back an upload id for later chunks; older ones only know the path
             if let uploadID { args["upload"] = uploadID } else if let target { args["target"] = target } else { args["dir"] = dir; args["name"] = name }
-            let d = try await call("upload", args)
+            let d = try await call("upload", args, timeout: max(25, Double(bytes.count) * 4 / 32_000))
             target = d["target"] as? String
             uploadID = d["upload"] as? String
             i += chunk
-            let done = Double(min(i, data.count)) / Double(max(data.count, 1))
+            let done = Double(min(i, size)) / Double(max(size, 1))
             await MainActor.run { progress(done) }
-        } while i < data.count
+        } while i < size
         return target ?? dir
     }
 }
