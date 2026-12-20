@@ -200,6 +200,7 @@ footer a{text-decoration:none}
 .mosaic .tile{scroll-margin-top:90px}
 .zcard{position:fixed;z-index:100;left:50%;top:50%;width:min(980px,92vw);max-height:88vh;overflow:auto;transform:translate(-50%,-50%);display:grid;grid-template-columns:1.45fr 1fr;gap:28px;align-items:center;background:#fff;border-radius:22px;padding:22px 30px 22px 22px;box-shadow:0 50px 140px #0d10146b;transform-origin:center}
 .zcard[hidden]{display:none}
+.zcard .glint{position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(115deg,#fff0 35%,#ffffffb0 50%,#fff0 65%);transform:translateX(-120%);mix-blend-mode:soft-light}
 .zcard img{width:100%;border-radius:12px;box-shadow:0 0 0 1px #0d101414}
 .zcard h3{font-size:30px}
 .zcard .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:16px}.zcard .chips span{font-size:13.5px;padding:5px 10px;border-radius:999px;background:var(--bg);border:1px solid var(--line)}.zcard p{margin-top:12px;color:var(--mut);font-size:18px}
@@ -300,7 +301,7 @@ footer a{text-decoration:none}
 
 <footer><div class="wrap"><a href="get/">Get the apps</a><a href="faq/">FAQ</a><a href="security/">Security</a><a href="privacy/">Privacy</a><a href="terms/">Terms</a><a href="refunds/">Refunds</a><a href="press/">Press</a><a href="beta/">Beta</a><a href="https://github.com/L8rMr/Triage/releases">Changelog</a><a href="https://x.com/triage_fyi" rel="me">X</a><a href="https://mastodon.social/@triage_fyi" rel="me">Mastodon</a><a href="mailto:hello@triage.fyi">hello@triage.fyi</a><span>Made by Alen Lvovich in New York</span></div></footer>
 <div class="zoom" id="zoom" hidden></div>
-<div class="zcard" id="zcard" role="dialog" aria-modal="true" aria-labelledby="zt" hidden><img alt=""><div><h3 id="zt"></h3><p></p><div class="chips"></div></div><button class="x" aria-label="Close">×</button></div>
+<div class="zcard" id="zcard" role="dialog" aria-modal="true" aria-labelledby="zt" hidden><img alt=""><div><h3 id="zt"></h3><p></p><div class="chips"></div></div><button class="x" aria-label="Close">×</button><i class="glint"></i></div>
 
 <script>window.__V = {"t-iheart": "32ad068f", "heart-d": "f30d22c5", "t-cards": "30ce1742", "t-tools": "f6c127ee", "remote-d": "2f7fcbdf", "t-ecg-full": "35d1362c", "t-ecg": "c27a77a8", "home-d": "847ba43f", "t-tools-full": "39dae7c7", "apps-d": "5fe60982", "t-hist": "49319cfb", "t-net": "f5ae0856", "t-panel-full": "43037b28", "remote-p": "fc969281", "t-hist-full": "bf22ab2f", "t-apps-full": "e6bcd0cb", "t-apps": "4407bfab", "t-raise-full": "7d5e1adf", "t-sound": "1f5f9af0", "t-net-full": "e749267a", "heart-p": "483ef085", "tools-p": "85a066ae", "t-remote": "15f35184", "t-iheart-full": "38dbd85f", "t-panel": "45bbe0fc", "t-files-full": "c096c9a9", "apps-p": "f2092f40", "t-remote-full": "28497b33", "t-sound-full": "4c42c81a", "menu-d": "0605a476", "home-p": "4d651e68", "tools-d": "12fa86b9", "t-cards-full": "ac273a49", "t-files": "fb1cb17f", "t-raise": "ecf93966"};</script>
 <script src="config.js"></script>
@@ -418,10 +419,16 @@ footer a{text-decoration:none}
     if (calm) return card.querySelector('.x').focus();
     const a = t.getBoundingClientRect(), b = card.getBoundingClientRect();
     const dx = a.left + a.width / 2 - (b.left + b.width / 2), dy = a.top + a.height / 2 - (b.top + b.height / 2), sc = a.width / b.width;
-    card.animate([{transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(${sc}) rotate(-200deg)`, opacity: .4},
-                  {transform: 'translate(-50%,-50%) scale(1.03) rotate(6deg)', opacity: 1, offset: .75},
-                  {transform: 'translate(-50%,-50%) scale(1) rotate(0)'}], {duration: 750, easing: 'cubic-bezier(.2,.8,.2,1)'});
-    z.animate([{opacity: 0}, {opacity: 1}], {duration: 400});
+    const soft = 'cubic-bezier(.16,1,.3,1)';
+    // it lifts out of its spot with a gentle tilt, settles flat, then the words and a glint arrive
+    card.animate([{transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(${sc}) perspective(1400px) rotateY(-16deg) rotateX(7deg)`, opacity: .5, boxShadow: '0 10px 30px #0d101420'},
+                  {transform: 'translate(-50%,-50%) scale(1.012) perspective(1400px) rotateY(2.5deg) rotateX(-1deg)', opacity: 1, offset: .7},
+                  {transform: 'translate(-50%,-50%) scale(1) perspective(1400px)', boxShadow: '0 50px 140px #0d10146b'}], {duration: 950, easing: soft});
+    const words = card.querySelector('div');
+    words.animate([{opacity: 0, transform: 'translateY(12px)', filter: 'blur(6px)'}, {opacity: 1, transform: 'none', filter: 'blur(0)'}], {duration: 700, delay: 420, easing: soft, fill: 'backwards'});
+    card.querySelectorAll('.chips span').forEach((c, i) => c.animate([{opacity: 0, transform: 'translateY(6px) scale(.96)'}, {opacity: 1, transform: 'none'}], {duration: 500, delay: 560 + i * 22, easing: soft, fill: 'backwards'}));
+    card.querySelector('.glint').animate([{transform: 'translateX(-120%)'}, {transform: 'translateX(120%)'}], {duration: 1300, delay: 700, easing: 'cubic-bezier(.45,0,.2,1)'});
+    z.animate([{opacity: 0, backdropFilter: 'blur(0px)'}, {opacity: 1, backdropFilter: 'blur(8px)'}], {duration: 600, easing: soft});
     t.style.visibility = 'hidden';
     card.querySelector('.x').focus({preventScroll: true});
   }
@@ -431,9 +438,11 @@ footer a{text-decoration:none}
     if (calm || !from) return done();
     const a = from.getBoundingClientRect(), b = card.getBoundingClientRect();
     const dx = a.left + a.width / 2 - (b.left + b.width / 2), dy = a.top + a.height / 2 - (b.top + b.height / 2), sc = a.width / b.width;
-    z.animate([{opacity: 1}, {opacity: 0}], {duration: 450, fill: 'forwards'});
-    card.animate([{transform: 'translate(-50%,-50%) scale(1) rotate(0)'}, {transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(${sc}) rotate(160deg)`, opacity: .3}],
-      {duration: 480, easing: 'cubic-bezier(.5,0,.75,0)'}).onfinish = done;
+    z.animate([{opacity: 1}, {opacity: 0}], {duration: 520, fill: 'forwards'});
+    card.querySelector('div').animate([{opacity: 1}, {opacity: 0}], {duration: 180, fill: 'forwards'});
+    card.animate([{transform: 'translate(-50%,-50%) scale(1) perspective(1400px)'},
+                  {transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(${sc}) perspective(1400px) rotateY(12deg) rotateX(-5deg)`, opacity: .6}],
+      {duration: 560, easing: 'cubic-bezier(.65,0,.35,1)'}).onfinish = () => { card.querySelector('div').getAnimations().forEach(a => a.cancel()); done(); };
   }
   all.forEach(t => { t.tabIndex = 0; t.setAttribute('role', 'button'); t.addEventListener('click', () => open(t)); t.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(t); } }); });
   z.addEventListener('click', close); card.querySelector('.x').addEventListener('click', close);
