@@ -7,6 +7,8 @@
 <title>Triage: what can it help you with?</title>
 <meta name="description" content="Triage for Mac and Windows, with an iPhone and Android companion: 18 tools, alerts when your AI agent needs you, and your whole screen on your phone. Free to try. $5 once.">
 <link rel="icon" href="../favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="../favicon-32.png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <link rel="preload" href="../fonts/barlow-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
 <style>
 @font-face{font-family:"Barlow";font-weight:400;font-display:swap;src:url(../fonts/barlow-latin-400-normal.woff2) format("woff2")}
@@ -52,7 +54,7 @@ header{position:fixed;inset:0 0 auto;z-index:20;display:flex;justify-content:spa
 .shots{display:flex;justify-content:center;perspective:1600px}
 .frame{position:relative;margin-right:9%;transform-style:preserve-3d}
 .desk-wrap{position:relative;border-radius:12px;overflow:hidden;box-shadow:0 0 0 1px #ffffff17,0 40px 120px #000}
-.desk{width:auto;max-width:100%;max-height:calc(100svh - 300px)}
+.desk{width:auto;max-width:100%;max-height:var(--deskmax,620px)}
 .gleam{position:absolute;inset:0;pointer-events:none;background:linear-gradient(110deg,#0000 30%,#ffffff26 48%,#ffffff08 52%,#0000 70%);transform:translateX(-110%)}
 .phone{position:absolute;right:-12%;bottom:-8%;width:24%;max-width:270px;border-radius:15.5%/7.2%;background:#000;box-shadow:0 0 0 1.5px #44474d,0 0 0 2.5px #17181a,0 40px 90px #000}
 .phone img{display:block;margin:2.1%;width:95.8%;border-radius:13.6%/6.3%;aspect-ratio:600/1304;background:#000}
@@ -158,6 +160,10 @@ footer a{text-decoration:none}
     all: ["Everything Triage does.", "For Mac and Windows, with the iPhone and Android companion.", "", ""],
   };
   const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+  // Size the screenshot from the window once (and on real resizes), never from the toolbar sliding in and out while scrolling.
+  let lastW = 0;
+  const fit = () => { if (innerWidth === lastW) return; lastW = innerWidth; document.documentElement.style.setProperty('--deskmax', Math.max(360, innerHeight - 300) + 'px'); };
+  fit(); addEventListener('resize', fit);
   const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
   const ease = 'cubic-bezier(.2,.9,.2,1)', spring = 'cubic-bezier(.34,1.45,.5,1)';
   const T = window.TRIAGE || {};
