@@ -4,16 +4,19 @@ import SwiftUI
 /// For people who haven't installed Triage on a computer yet, for App Review, and for the App Store screenshots.
 /// Nothing in it touches the network, and nothing it shows is real; the banner says so on every screen.
 enum Demo {
-    static let name = "Sample Mac"
+    /// Screenshot runs (-shot) show a believable computer; everyone else sees it's a sample.
+    static var shooting: Bool { ProcessInfo.processInfo.arguments.contains("-shot") }
+    static var name: String { shooting ? "MacBook Pro" : "Sample Mac" }
+    static var user: String { shooting ? "Alex" : "sample" }
 
     /// Launched with -demo (screenshot runs): start straight in the sample.
     static var autostart: Bool { ProcessInfo.processInfo.arguments.contains("-demo") }
 
-    static let info: [String: Any] = [
+    static var info: [String: Any] { [
         "name": name, "model": "MacBook Pro", "chip": "Apple M3 Pro", "os": "macOS 15.2",
-        "memTotal": 36.0 * 1_073_741_824, "home": "/Users/sample", "user": "sample",
+        "memTotal": 36.0 * 1_073_741_824, "home": "/Users/\(user.lowercased())", "user": user,
         "boot": Date().addingTimeInterval(-3 * 86400 - 7200).timeIntervalSince1970,
-    ]
+    ] }
 
     static let ops: Set<String> = ["vitals", "info", "apps", "list", "search", "glance", "space", "favorites",
                                    "quitApp", "thumb", "keepAwake", "renameDevice", "alertSeen", "displays"]
@@ -79,7 +82,7 @@ enum Demo {
 
     // MARK: Files
 
-    private static let home = "/Users/sample"
+    private static var home: String { "/Users/\(user.lowercased())" }
     private static func f(_ dir: String, _ name: String, _ size: Double? = nil, folder: Bool = false, daysAgo: Double = 2) -> [String: Any] {
         var e: [String: Any] = ["name": name, "path": "\(dir)/\(name)", "dir": folder,
                                 "modified": Date().addingTimeInterval(-daysAgo * 86400).timeIntervalSince1970, "trashable": true]
