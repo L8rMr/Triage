@@ -178,16 +178,17 @@ public sealed class Monitor
             try { Process.Start(new ProcessStartInfo("wsl.exe", "--shutdown") { CreateNoWindow = true, UseShellExecute = false }); } catch { }
             return;
         }
-        foreach (var p in app.Processes)
+        var procs = app.Processes.Select(p => { try { return Process.GetProcessById(p.Pid); } catch { return null; } }).OfType<Process>().ToList();
+        try
         {
-            try
-            {
-                using var proc = Process.GetProcessById(p.Pid);
-                if (force) proc.Kill();
-                else if (!proc.CloseMainWindow()) proc.Kill();
-            }
-            catch { }
+            if (force) { foreach (var proc in procs) try { proc.Kill(); } catch { } return; }
+            // Quit asks the app's windows to close and lets it end its own helpers (killing a helper mid-write can
+            // corrupt a document or profile). Only an app with no window at all is ended, since nothing else can.
+            var windowed = procs.Where(p => { try { return p.MainWindowHandle != IntPtr.Zero; } catch { return false; } }).ToList();
+            if (windowed.Count > 0) foreach (var proc in windowed) try { proc.CloseMainWindow(); } catch { }
+            else foreach (var proc in procs) try { proc.Kill(); } catch { }
         }
+        finally { foreach (var proc in procs) proc.Dispose(); }
     }
 }
 

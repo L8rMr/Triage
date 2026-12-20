@@ -35,7 +35,17 @@ public sealed class Gate
         public required Socket From;           // the gate socket the phone came in on (answers leave from it)
         public required EndPoint Phone;
         public DateTime Last = DateTime.UtcNow;
+        /// The PC's QUIC door has answered: a real phone, not just a stray or spoofed packet.
+        public volatile bool Answered;
+        public int LocalPort;
     }
+
+    /// Limits, so a flood of packets from made-up addresses can't use up the PC's sockets and memory.
+    const int MaxFlows = 64, MaxPerAddress = 8;
+
+    /// loopback port the PC's door sees → the phone's real address, so the door can throttle the phone itself
+    readonly System.Collections.Concurrent.ConcurrentDictionary<int, IPEndPoint> phones = new();
+    public IPEndPoint? PhoneFor(int loopbackPort) => phones.TryGetValue(loopbackPort, out var e) ? e : null;
 
     public void Start()
     {
@@ -98,7 +108,16 @@ public sealed class Gate
             }
             if (n == 12 && Encoding.ASCII.GetString(buf, 0, n) == "triage-knock") continue;     // the other side's punch
             var key = r.RemoteEndPoint.ToString()!;
-            var f = flows.GetOrAdd(key, _ => Open(s, r.RemoteEndPoint));
+            if (!flows.TryGetValue(key, out var f))
+            {
+                // only a QUIC Initial (long header, type 0, padded to at least 1200 bytes) may start a flow, and only
+                // while there's room: everything else is dropped without a socket being spent on it
+                var initial = n >= 1200 && (buf[0] & 0xC0) == 0xC0 && (buf[0] & 0x30) == 0x00;
+                if (!initial || flows.Count >= MaxFlows) continue;
+                var ip = (r.RemoteEndPoint as IPEndPoint)?.Address;
+                if (ip != null && flows.Values.Count(x => (x.Phone as IPEndPoint)?.Address.Equals(ip) == true) >= MaxPerAddress) continue;
+                f = flows.GetOrAdd(key, _ => Open(s, r.RemoteEndPoint));
+            }
             f.Last = DateTime.UtcNow;
             try { await f.Out.SendAsync(buf.AsMemory(0, n), SocketFlags.None); } catch { }
         }
@@ -110,7 +129,8 @@ public sealed class Gate
         var o = new Socket(AddressFamily.InterNetworkV6, SocketType.Dgram, ProtocolType.Udp) { DualMode = true };
         Quiet(o);
         o.Connect(new IPEndPoint(IPAddress.IPv6Loopback, Ports.Quic));
-        var f = new Flow { Out = o, From = from, Phone = phone };
+        var f = new Flow { Out = o, From = from, Phone = phone, LocalPort = (o.LocalEndPoint as IPEndPoint)?.Port ?? 0 };
+        if (phone is IPEndPoint pe && f.LocalPort != 0) phones[f.LocalPort] = pe;
         _ = Task.Run(async () =>
         {
             var b = new byte[65536];
@@ -120,6 +140,7 @@ public sealed class Gate
                 try { n = await o.ReceiveAsync(b, SocketFlags.None); }
                 catch { return; }
                 f.Last = DateTime.UtcNow;
+                f.Answered = true;
                 // msquic tests how big its packets can be against the path it sees, which is loopback, where anything
                 // fits. It then sends full-size packets that the internet (a carrier's smaller MTU) drops: the
                 // connection and vitals still work, but screen frames never arrive (a black remote screen). Dropping
@@ -135,9 +156,14 @@ public sealed class Gate
     {
         while (true)
         {
-            await Task.Delay(TimeSpan.FromSeconds(30));
+            await Task.Delay(TimeSpan.FromSeconds(5));
             foreach (var (k, f) in flows)
-                if (DateTime.UtcNow - f.Last > TimeSpan.FromMinutes(3) && flows.TryRemove(k, out _)) { try { f.Out.Dispose(); } catch { } }
+                // a real phone's flow lives 3 idle minutes; one the door never answered goes after 15 seconds
+                if (DateTime.UtcNow - f.Last > (f.Answered ? TimeSpan.FromMinutes(3) : TimeSpan.FromSeconds(15)) && flows.TryRemove(k, out _))
+                {
+                    phones.TryRemove(f.LocalPort, out _);
+                    try { f.Out.Dispose(); } catch { }
+                }
         }
     }
 

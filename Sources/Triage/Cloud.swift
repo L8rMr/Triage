@@ -510,7 +510,7 @@ enum Punch {
     /// A few small UDP packets from our QUIC port toward the phone's public address. Our router now expects
     /// traffic from there, so the phone's QUIC handshake gets in. The socket closes quickly so QUIC answers it.
     static func knock(from local: UInt16, to host: String, port: Int) {
-        guard let p = NWEndpoint.Port(rawValue: UInt16(port)) else { return }
+        guard let raw = UInt16(exactly: port), raw > 0, let p = NWEndpoint.Port(rawValue: raw) else { return }   // a bad port never crashes
         let params = NWParameters.udp
         params.allowLocalEndpointReuse = true
         params.requiredLocalEndpoint = .hostPort(host: .ipv4(.any), port: NWEndpoint.Port(rawValue: local)!)

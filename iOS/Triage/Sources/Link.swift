@@ -452,7 +452,7 @@ final class MacLink: ObservableObject {
             label = l
             open()
         case .direct(let mac):
-            guard let h = mac.publicHost, let pt = mac.publicPort, let port = NWEndpoint.Port(rawValue: UInt16(pt)) else { next(); return }
+            guard let h = mac.publicHost, let pt = mac.publicPort, let raw = UInt16(exactly: pt), raw > 0, let port = NWEndpoint.Port(rawValue: raw) else { next(); return }
             target = FoundMac(id: mac.name, endpoint: .hostPort(host: Resolve.routable(h), port: port), quic: true, localPort: nil)
             open()
         case .aroundVPN: next()                 // never nested
@@ -470,8 +470,11 @@ final class MacLink: ObservableObject {
                         guard self.gen == g, self.wantConnected else { return }
                         // the computer's address in the form this network can dial: on IPv6-only carriers (T-Mobile and
                         // others) its IPv4 goes through the carrier's NAT64, matching the IPv6 spot STUN left us on
-                        self.target = FoundMac(id: mac.name, endpoint: .hostPort(host: Resolve.routable(there.host),
-                                                                                port: NWEndpoint.Port(rawValue: UInt16(there.port))!),
+                        // a port the cloud got wrong is a failed route, never a crash
+                        guard let raw = UInt16(exactly: there.port), raw > 0, let port = NWEndpoint.Port(rawValue: raw) else {
+                            self.fellThrough("The computer sent back a port that can't be right (\(there.port))"); return
+                        }
+                        self.target = FoundMac(id: mac.name, endpoint: .hostPort(host: Resolve.routable(there.host), port: port),
                                                quic: true, localPort: nil, local: me.local)
                         self.open()
                     }

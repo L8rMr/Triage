@@ -1173,7 +1173,9 @@ enum RemoteAPI {
             // the free tier is vitals and looking around; control, file actions, tools and AI alerts need Pro (or the
             // trial) on this Mac. One list (License.freeOps), and a line the phone turns into its locked card.
             if let no = License.refusal(op, a) { done(.failure(RemoteError(message: no))); return }
-            if writeOps.contains(op) && mode != .full && !deviceRename {
+            // View only is an allow-list: only the looking-around ops run; anything else, including an op added later
+            // and forgotten on a list, needs Full control
+            if mode != .full && !deviceRename && !allOps.contains(op) {
                 done(.failure(RemoteError(message: "This Mac only allows viewing. Turn on Full control in Triage › Settings › iPhone.")))
                 return
             }
@@ -1211,7 +1213,7 @@ enum RemoteAPI {
             case "list": list(a, done)
             case "search":
                 let scope = (a["scope"] as? String).map { URL(fileURLWithPath: ($0 as NSString).expandingTildeInPath) }
-                RemoteSearch.run((a["q"] as? String) ?? "", limit: min((a["limit"] as? Int) ?? 80, 300), scope: scope) { done(.success(["hits": $0])) }
+                RemoteSearch.run((a["q"] as? String) ?? "", limit: min(max((a["limit"] as? Int) ?? 80, 1), 300), scope: scope) { done(.success(["hits": $0])) }
             case "keepAwake":
                 let on = (a["on"] as? Bool) ?? true
                 RemoteServer.shared.setKeepAwake(on, by: s.deviceName)

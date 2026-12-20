@@ -701,7 +701,15 @@ if (OperatingSystem.IsWindows())
             await door.SendToAsync(b.AsMemory(0, r.ReceivedBytes), System.Net.Sockets.SocketFlags.None, r.RemoteEndPoint);
         });
         using var phone = new System.Net.Sockets.UdpClient(System.Net.Sockets.AddressFamily.InterNetwork);
-        var hello = System.Text.Encoding.ASCII.GetBytes("quic-initial-stand-in");
+        // a stand-in QUIC Initial: long header, type Initial, padded to 1200 bytes (anything else can't open a flow)
+        var hello = new byte[1200]; hello[0] = 0xC3; System.Text.Encoding.ASCII.GetBytes("quic-initial-stand-in").CopyTo(hello, 5);
+        using (var junk = new System.Net.Sockets.UdpClient(System.Net.Sockets.AddressFamily.InterNetwork))
+        {
+            var j = System.Text.Encoding.ASCII.GetBytes("not-quic");
+            await junk.SendAsync(j, j.Length, new System.Net.IPEndPoint(System.Net.IPAddress.Loopback, Triage.Cloud.Gate.Port));
+            var none = await junk.ReceiveAsync().WaitAsync(TimeSpan.FromMilliseconds(600)).ContinueWith(t => t.IsCompletedSuccessfully);
+            Check(!none, "drops a packet that isn't a QUIC Initial");
+        }
         await phone.SendAsync(hello, hello.Length, new System.Net.IPEndPoint(System.Net.IPAddress.Loopback, Triage.Cloud.Gate.Port));
         var back = await phone.ReceiveAsync().WaitAsync(TimeSpan.FromSeconds(3)).ContinueWith(t => t.IsCompletedSuccessfully ? t.Result.Buffer : null);
         Check(back != null && back.SequenceEqual(hello), "passes a packet to the door and its answer back");

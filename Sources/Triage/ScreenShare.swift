@@ -559,7 +559,7 @@ extension RemoteAPI {
                 return true
             }
             if !RemoteInput.trusted { RemoteInput.askForAccess() }
-            var id = (a["display"] as? Int).map { CGDirectDisplayID($0) }
+            var id = (a["display"] as? Int).flatMap { CGDirectDisplayID(exactly: $0) }     // a phone number never crashes the Mac
             // App mode: one window, brought forward (and fitted to the phone), streamed at the phone's size
             var app: (id: CGWindowID, frame: CGRect, out: CGSize)?
             var fitted = false
@@ -570,7 +570,7 @@ extension RemoteAPI {
                 }
                 fitted = f.fitted
                 id = AppFocus.display(for: f.frame) ?? id
-                app = (wid, f.frame, AppFit.output(view: view, scale: CGFloat(a["viewScale"] as? Double ?? 3), maxLong: a["maxWidth"] as? Int ?? 1600))
+                app = (wid, f.frame, AppFit.output(view: view, scale: CGFloat(min(max(a["viewScale"] as? Double ?? 3, 1), 4)), maxLong: min(max(a["maxWidth"] as? Int ?? 1600, 320), 7680)))
             } else {
                 AppFocus.shared.restore()
             }
@@ -578,9 +578,9 @@ extension RemoteAPI {
             Task {
                 let id = shown, app = app0, fitted = fitted0
                 do {
-                    try await ScreenShare.shared.start(display: id, fps: a["fps"] as? Int ?? 30, maxWidth: a["maxWidth"] as? Int ?? 1600,
+                    try await ScreenShare.shared.start(display: id, fps: min(max(a["fps"] as? Int ?? 30, 1), 60), maxWidth: min(max(a["maxWidth"] as? Int ?? 1600, 320), 7680),
                                                        quality: CGFloat(a["quality"] as? Double ?? 0.55),
-                                                       codec: a["codec"] as? String ?? "jpeg", bitrate: a["bitrate"] as? Int ?? 6_000_000,
+                                                       codec: a["codec"] as? String ?? "jpeg", bitrate: min(max(a["bitrate"] as? Int ?? 6_000_000, 250_000), 50_000_000),
                                                        app: app)
                     RemoteServer.shared.startWatching(s)
                     if app == nil { RemoteInput.bringPointerHome() }
@@ -615,7 +615,7 @@ extension RemoteAPI {
             }
             done(.success(["apps": apps]))
         case "activate":
-            if let pid = a["pid"] as? Int, let app = NSRunningApplication(processIdentifier: pid_t(pid)) {
+            if let pid = (a["pid"] as? Int).flatMap({ pid_t(exactly: $0) }), let app = NSRunningApplication(processIdentifier: pid) {
                 app.activate()
                 done(.success([:]))
             } else { done(.failure(RemoteError(message: "That app quit"))) }

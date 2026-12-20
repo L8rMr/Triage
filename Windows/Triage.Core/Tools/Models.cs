@@ -296,7 +296,35 @@ public sealed class UninstallModel
         return common.Any(c => !string.IsNullOrEmpty(c) && string.Equals(c.TrimEnd('\\'), d, StringComparison.OrdinalIgnoreCase));
     }
 
-    static IEnumerable<string> Guesses(InstalledApp a)
+    /// Is the app's uninstall entry (its Id: hive\\path\\name) still in the registry?
+    static bool StillInstalled(string id)
+    {
+        try
+        {
+            var i = id.IndexOf('\\'); if (i < 0) return false;
+            var hive = id[..i] switch
+            {
+                "HKEY_LOCAL_MACHINE" => Registry.LocalMachine,
+                "HKEY_CURRENT_USER" => Registry.CurrentUser,
+                _ => null,
+            };
+            if (hive == null) return false;
+            using var k = hive.OpenSubKey(id[(i + 1)..]);
+            return k != null;
+        }
+        catch { return true; }      // can't tell: keep the data
+    }
+
+    /// Folder names many apps share: never one app's leftovers.
+    static readonly HashSet<string> Shared = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "Python", "Microsoft", "Google", "Apple", "Mozilla", "Adobe", "Intel", "NVIDIA", "AMD", "Common", "Common Files",
+        "Temp", "Packages", "Programs", "Update", "Updater", "Installer", "Java", "Oracle", "npm", "pip", "Steam", "Docker",
+    };
+
+    static IEnumerable<string> Guesses(InstalledApp a) => GuessesAll(a).Where(g => g.Length >= 4 && !Shared.Contains(g) && !Shared.Contains(Path.GetFileName(g)));
+
+    static IEnumerable<string> GuessesAll(InstalledApp a)
     {
         var n = Regex.Replace(a.Name, @"\s*\(.*?\)|\s+\d+(\.\d+)*$|\s+x64$|\s+64-bit$", "").Trim();
         yield return n;
@@ -317,7 +345,15 @@ public sealed class UninstallModel
         Task.Run(() =>
         {
             p?.WaitForExit(30 * 60_000);
-            foreach (var l in a.Leftovers) try { Platform.Recycle(l); } catch { }
+            // Leftovers only once the app is really gone: its uninstall entry has left the registry. A cancelled
+            // uninstaller, or one that relaunched itself from Temp (NSIS) and is still running, keeps the app's data.
+            var gone = false;
+            for (var i = 0; i < 120 && !gone; i++)
+            {
+                gone = !StillInstalled(a.Id);
+                if (!gone) System.Threading.Thread.Sleep(10_000);
+            }
+            if (gone) foreach (var l in a.Leftovers) try { Platform.Recycle(l); } catch { }
             Apps = Apps.Where(x => x != a).ToList();
             Changed?.Invoke();
         });

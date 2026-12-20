@@ -32,18 +32,44 @@ class SharedPrefs(private val p: SharedPreferences) : Prefs {
  * Pairing secrets and the license key, sealed with AES-256-GCM by a key that never leaves the Android Keystore
  * (EncryptedSharedPreferences). Not in backups: the manifest turns backup off, like the iPhone's ThisDeviceOnly.
  */
-class KeystoreSecrets(context: Context) : Secrets {
-    private val p: SharedPreferences = run {
+class KeystoreSecrets(private val context: Context) : Secrets {
+    /**
+     * Opened on first use, not at launch. A Keystore that can't open the old key (after a restore to a new phone, a
+     * lock-screen change on some phones, or a Keystore bug) used to crash the app at every launch. Now the sealed
+     * store is reset once (the phone pairs again); if the Keystore still won't work, secrets live in memory for this run.
+     */
+    private val p: SharedPreferences? by lazy {
+        runCatching { open() }.recoverCatching {
+            context.deleteSharedPreferences(FILE)
+            runCatching { java.security.KeyStore.getInstance("AndroidKeyStore").apply { load(null) }.deleteEntry(MasterKey.DEFAULT_MASTER_KEY_ALIAS) }
+            open()
+        }.getOrNull()
+    }
+    private val fallback = MemorySecrets()
+
+    private fun open(): SharedPreferences {
         val master = MasterKey.Builder(context).setKeyScheme(MasterKey.KeyScheme.AES256_GCM).build()
-        EncryptedSharedPreferences.create(
-            context, "triage.secrets", master,
+        return EncryptedSharedPreferences.create(
+            context, FILE, master,
             EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
             EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM,
         )
     }
-    override fun get(account: String): ByteArray? = p.getString(account, null)?.let { runCatching { Base64.getDecoder().decode(it) }.getOrNull() }
-    override fun set(account: String, value: ByteArray) { p.edit().putString(account, Base64.getEncoder().encodeToString(value)).apply() }
-    override fun delete(account: String) { p.edit().remove(account).apply() }
+
+    override fun get(account: String): ByteArray? {
+        val p = p ?: return fallback.get(account)
+        return runCatching { p.getString(account, null) }.getOrNull()?.let { runCatching { Base64.getDecoder().decode(it) }.getOrNull() }
+    }
+    override fun set(account: String, value: ByteArray) {
+        val p = p ?: return fallback.set(account, value)
+        runCatching { p.edit().putString(account, Base64.getEncoder().encodeToString(value)).apply() }.onFailure { fallback.set(account, value) }
+    }
+    override fun delete(account: String) {
+        fallback.delete(account)
+        runCatching { p?.edit()?.remove(account)?.apply() }
+    }
+
+    private companion object { const val FILE = "triage.secrets" }
 }
 
 /** For tests and previews. */

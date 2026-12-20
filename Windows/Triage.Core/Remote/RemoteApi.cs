@@ -33,6 +33,7 @@ public static partial class RemoteApi
     {
         "vitals", "info", "apps", "list", "search", "renameDevice", "glance", "space", "thumb", "fetch", "favorites", "setTheme", "aiAlerts", "alertSeen", "pushRegister",
         "license",   // a key from the phone only ever unlocks Pro: allowed with View only too
+        "wake",      // asks this PC to send a wake packet for another computer: nothing here changes
     }.Concat(ToolReadOps).ToArray();
 
     public static D Hello(RemoteMode mode)
@@ -85,7 +86,9 @@ public static partial class RemoteApi
         // the free tier is vitals and looking around; control, file actions, tools and AI alerts need Pro (or the
         // trial) on this PC. One list (License.FreeOps), and a line the phone turns into its locked card.
         if (License.Refusal(op, deviceRename) is { } no) throw new RemoteError(no);
-        if (WriteOps.Contains(op) && mode != RemoteMode.Full && !deviceRename)
+        // View only is an allow-list: only the looking-around ops (AllOps) run; anything else, including an op added
+        // later and forgotten on a list, needs Full control
+        if (mode != RemoteMode.Full && !deviceRename && !AllOps.Contains(op))
             throw new RemoteError("This PC only allows viewing. Turn on Full control in Triage › Settings › iPhone.");
         if (deviceRename)
         {
@@ -238,16 +241,35 @@ public static partial class RemoteApi
         "Links", "Saved Games", "Searches", "Contacts", "3D Objects",
     };
 
+    [System.Runtime.InteropServices.DllImport("kernel32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode, SetLastError = true)]
+    static extern uint GetLongPathName(string shortPath, System.Text.StringBuilder longPath, uint size);
+
+    /// The path with every 8.3 short name spelled out (unchanged when it doesn't exist or isn't Windows).
+    static string LongPath(string p)
+    {
+        if (!Platform.Win) return p;
+        try
+        {
+            var b = new System.Text.StringBuilder(1024);
+            var n = GetLongPathName(p, b, (uint)b.Capacity);
+            return n > 0 && n < b.Capacity ? b.ToString().TrimEnd('\\', '/') : p;
+        }
+        catch { return p; }
+    }
+
     /// What a View-only phone may look at: your user folder, never AppData or hidden/dot folders.
     public static bool Viewable(string raw)
     {
         string p;
         try { p = Path.GetFullPath(raw).TrimEnd('\\', '/'); } catch { return false; }
+        // a short 8.3 name (SSH~1 for .ssh) would slip past the checks below: read the real, long name first, and
+        // refuse any part that still looks short
+        p = LongPath(p);
         var home = Platform.Home.TrimEnd('\\', '/');
         if (p.Equals(home, StringComparison.OrdinalIgnoreCase)) return true;
         if (!p.StartsWith(home + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)) return false;
         var parts = p[(home.Length + 1)..].Split('\\', '/');
-        if (parts.Any(x => x.StartsWith('.'))) return false;
+        if (parts.Any(x => x.StartsWith('.') || x.Contains('~'))) return false;
         if (parts[0].Equals("AppData", StringComparison.OrdinalIgnoreCase)) return false;
         // hidden or system things on the way (NTUSER files, junctions like "Application Data")
         var cur = home;
@@ -269,6 +291,8 @@ public static partial class RemoteApi
     {
         string p;
         try { p = Path.GetFullPath(raw).TrimEnd('\\', '/'); } catch { return false; }
+        p = LongPath(p);
+        if (p.Contains('~')) return false;
         var home = Platform.Home.TrimEnd('\\', '/');
         if (!p.StartsWith(home + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)) return false;
         var parts = p[(home.Length + 1)..].Split('\\', '/');
