@@ -218,10 +218,23 @@ public static partial class Platform
             if (Directory.Exists(path)) Directory.Move(path, dest); else File.Move(path, dest);
             return;
         }
+        // The Shell's quiet delete destroys outright what the Recycle Bin can't take (a USB stick, a network share,
+        // something bigger than the bin), with no warning. Triage never hard-deletes, so it says no instead.
+        var full = Path.GetFullPath(path);
+        var root = Path.GetPathRoot(full) ?? "";
+        DriveInfo? drive = null;
+        try { if (root.Length > 0 && !root.StartsWith(@"\\")) drive = new DriveInfo(root); } catch { }
+        if (drive == null || drive.DriveType != DriveType.Fixed)
+            throw new IOException("That drive has no Recycle Bin (a USB, network, or removable drive), so Triage left it alone. Delete it on the PC if you mean to.");
+        long size;
+        try { size = File.Exists(full) ? new FileInfo(full).Length : FS.Size(full, 200_000); } catch { size = 0; }
+        // Windows' default Recycle Bin holds about 5% of the drive: anything bigger would be destroyed, not recycled
+        if (drive.TotalSize > 0 && size > drive.TotalSize / 20)
+            throw new IOException($"It's too big for the Recycle Bin ({size / 1_073_741_824.0:0.#} GB), so Windows would delete it for good. Triage left it alone: delete it on the PC if you mean to.");
         var op = new SHFILEOPSTRUCT
         {
             wFunc = 3,                                     // FO_DELETE
-            pFrom = path + "\0\0",
+            pFrom = full + "\0\0",
             fFlags = 0x0040 | 0x0010 | 0x0004 | 0x0400,    // ALLOWUNDO | NOCONFIRMATION | SILENT | NOERRORUI
         };
         var r = SHFileOperation(ref op);

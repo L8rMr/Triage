@@ -85,12 +85,15 @@ private class QuicLink(val host: String, val port: Int, val opts: OpenOptions, v
     override fun send(bytes: ByteArray): Boolean {
         val o = out ?: return false
         if (closed.get()) return false
-        writer.execute {
-            runCatching {
-                synchronized(o) { o.write(LengthFramer.frame(bytes)); o.flush() }
-            }.onFailure { if (!closed.get()) listener.onFailure(it.message ?: "Send failed") }
-        }
-        return true
+        // close() can shut the writer between the check above and here: that's a closed link, not a crash
+        return try {
+            writer.execute {
+                runCatching {
+                    synchronized(o) { o.write(LengthFramer.frame(bytes)); o.flush() }
+                }.onFailure { if (!closed.get()) listener.onFailure(it.message ?: "Send failed") }
+            }
+            true
+        } catch (_: java.util.concurrent.RejectedExecutionException) { false }
     }
 
     override fun close() {

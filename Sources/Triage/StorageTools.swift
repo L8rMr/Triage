@@ -331,8 +331,7 @@ final class DupModel: ObservableObject {
         var hasher = SHA256()
         var read = 0
         while true {
-            let chunk = h.readData(ofLength: 1_048_576)
-            if chunk.isEmpty { break }
+            guard let chunk = try? h.read(upToCount: 1_048_576), !chunk.isEmpty else { break }
             hasher.update(data: chunk)
             read += chunk.count
             if let limit, read >= limit { break }

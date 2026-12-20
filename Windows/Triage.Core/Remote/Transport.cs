@@ -131,6 +131,8 @@ public sealed class FramedLink : IPhoneLink
     {
         this.stream = stream;
         this.closeAll = closeAll;
+        // through the front gate the door sees loopback: use the phone's real address, so it's throttled and logged
+        if (remote != null && IPAddress.IsLoopback(remote.Address) && Triage.Cloud.Gate.Shared?.PhoneFor(remote.Port) is { } phone) remote = phone;
         Address = remote?.Address.IsIPv4MappedToIPv6 == true ? remote.Address.MapToIPv4() : remote?.Address;
         Peer = remote == null ? "?" : $"{Address}:{remote.Port}";
     }

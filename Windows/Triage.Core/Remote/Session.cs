@@ -385,7 +385,8 @@ public sealed class Session
         {
             // always passed on: a phone checking in after setup must reach the helper; the helper itself only acts
             // on Windows' approval screen, and only for a phone holding its key
-            if (args.Str("b") is string sealedBatch) SecureDesk.Relay(sealedBatch);
+            // (View only: nothing is passed, since approving a Windows prompt is control)
+            if (server.Mode == RemoteMode.Full && args.Str("b") is string sealedBatch) SecureDesk.Relay(sealedBatch);
             return;
         }
         if (op == "subscribe")

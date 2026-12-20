@@ -276,7 +276,9 @@ public sealed class RemoteServer
         lock (attempts)
         {
             var k = a.ToString(); var now = DateTime.UtcNow;
-            if (attempts.Count > 500) attempts.Clear();
+            // forget addresses quiet for a minute (clearing them all at once let a sprayer start over)
+            if (attempts.Count > 500) foreach (var old in attempts.Where(x => (now - x.Value.start).TotalSeconds >= 60).Select(x => x.Key).ToList()) attempts.Remove(old);
+            if (attempts.Count > 2000) return true;
             var (start, n) = attempts.TryGetValue(k, out var v) && (now - v.start).TotalSeconds < 60 ? v : (now, 0);
             attempts[k] = (start, n + 1);
             return n + 1 > limit;

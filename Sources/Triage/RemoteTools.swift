@@ -120,8 +120,8 @@ final class ToolHub {
                            "wasted": Double(dup.wasted), "groups": Array(groups)]))
         } else {
             if action == "start" {
-                forgotten.months = a["months"] as? Int ?? 12
-                forgotten.minMB = a["minMB"] as? Int ?? 50
+                forgotten.months = min(max(a["months"] as? Int ?? 12, 1), 120)
+                forgotten.minMB = min(max(a["minMB"] as? Int ?? 50, 0), 1_000_000)
                 forgotten.run()
             }
             let items = forgotten.items.sorted { $0.size > $1.size }.prefix(500).map {
@@ -358,7 +358,7 @@ final class ToolHub {
         let m = MixerModel.shared
         if let v = a["master"] as? Double { m.setMaster(Float(min(max(v, 0), 1))) }
         if let mute = a["muted"] as? Bool, mute != m.masterMuted { m.toggleMasterMute() }
-        if let o = a["output"] as? Int { m.setOutput(AudioDeviceID(o)) }
+        if let o = (a["output"] as? Int).flatMap({ AudioDeviceID(exactly: $0) }) { m.setOutput(o) }
         if let id = a["app"] as? String, let v = a["level"] as? Double, let app = m.apps.first(where: { $0.id == id }) {
             m.setLevel(app, Float(min(max(v, 0), 1)))
         }

@@ -999,7 +999,7 @@ struct RemoteScreen: View {
     }
 
     private func enterApp(_ id: Int) {
-        if appID == nil { modeBeforeApp = mode; mode = "touch" }      // like a touch-built app: tap where you mean
+        // the input mode stays as it was: switching Cursor to Finger here surprised people mid-task
         appID = id
         zoom = 1; pan = .zero
         chrome = false; barKeys = false; typing = false
@@ -1422,6 +1422,16 @@ final class InputSurface: UIView, UIGestureRecognizerDelegate {
     /// Finger mode over something the computer says scrolls, with Smart scrolling on.
     private var smartScroll: Bool { mode == .touch && ScrollCtx.smart && RemoteFrames.shared.scrollCtx?.scrollable == true }
     private var pinchLast: CGPoint = .zero
+    /// Two fingers either scroll or zoom, never both: whichever the fingers clearly start doing (a 14-point slide or a
+    /// 10% pinch) wins until they lift. Both at once zoomed the page while scrolling it.
+    private enum TwoFinger { case scroll, zoom }
+    private var twoLock: TwoFinger?
+    private var twoSlide: CGFloat = 0, twoPinch: CGFloat = 1
+    private weak var pan2G: UIPanGestureRecognizer?, pinchG: UIPinchGestureRecognizer?
+    private func twoDone() {
+        let idle: (UIGestureRecognizer?) -> Bool = { g in [.possible, .ended, .cancelled, .failed].contains(g?.state ?? .possible) }
+        if idle(pan2G) && idle(pinchG) { twoLock = nil; twoSlide = 0; twoPinch = 1 }
+    }
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -1450,6 +1460,7 @@ final class InputSurface: UIView, UIGestureRecognizerDelegate {
                 swipes.append(sw)
             }
         }
+        pan2G = pan2; pinchG = pinch
         for g in [pan1, pan2, tap1, tap2, hold, pinch] + swipes { g.delegate = self; addGestureRecognizer(g) }
         tick.prepare()
     }
@@ -1494,7 +1505,20 @@ final class InputSurface: UIView, UIGestureRecognizerDelegate {
         }
     }
 
-    @objc private func pan2(_ g: UIPanGestureRecognizer) { scroll(g) }
+    @objc private func pan2(_ g: UIPanGestureRecognizer) {
+        defer { if [.ended, .cancelled, .failed].contains(g.state) { twoDone() } }
+        switch twoLock {
+        case .zoom: return
+        case .scroll: scroll(g)
+        case nil:
+            guard g.state == .changed else { return }
+            let t = g.translation(in: self)            // not reset yet: it builds up until one side wins
+            twoSlide = hypot(t.x, t.y)
+            guard twoSlide > 14 else { return }
+            twoLock = .scroll
+            scroll(g, as: .began)
+        }
+    }
 
     // MARK: Scrolling like a trackpad: one send per frame with phases, then a glide after a fling
 
@@ -1505,10 +1529,10 @@ final class InputSurface: UIView, UIGestureRecognizerDelegate {
     private var gliding = false, glideBegun = false
     private var lastFrame: CFTimeInterval = 0
 
-    private func scroll(_ g: UIPanGestureRecognizer) {
+    private func scroll(_ g: UIPanGestureRecognizer, as state: UIGestureRecognizer.State? = nil) {
         let t = g.translation(in: self)
         g.setTranslation(.zero, in: self)
-        switch g.state {
+        switch state ?? g.state {
         case .began:
             endGlide()
             scrollPending = CGPoint(x: t.x * 2, y: t.y * 2)
@@ -1669,6 +1693,18 @@ final class InputSurface: UIView, UIGestureRecognizerDelegate {
     }
 
     @objc private func pinch(_ g: UIPinchGestureRecognizer) {
+        defer { if [.ended, .cancelled, .failed].contains(g.state) { twoDone() } }
+        switch twoLock {
+        case .scroll: g.scale = 1; return
+        case .zoom: break
+        case nil:
+            guard g.state == .changed else { g.scale = 1; return }
+            twoPinch *= g.scale; g.scale = 1
+            guard abs(log(twoPinch)) > 0.1 else { return }
+            twoLock = .zoom
+            g.scale = twoPinch                         // the pinch so far still counts
+            pinchLast = g.location(in: self)
+        }
         guard let onPinch else {
             // on the trackpad: pinch zooms the Mac's front window (⌘+ / ⌘−), one step per 25% of pinch
             zoomAcc *= g.scale
