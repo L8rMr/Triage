@@ -72,6 +72,7 @@ jobs:
         timeout-minutes: 30
         run: |
           sudo mkdir -p /Users/alex && sudo chown "$(whoami)" /Users/alex || true
+          mkdir -p ~/.claude ~/.codex   # a Mac with Claude Code and Codex, for the AI alerts picture
           .build/release/Triage --shots "$PWD/shots-mac"
           ls shots-mac | head -n 80
       - name: Upload the pictures

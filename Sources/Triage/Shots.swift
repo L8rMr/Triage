@@ -137,6 +137,9 @@ enum Shots {
             _ = await shoot(panel, size: nil, to: out.appendingPathComponent("\(name).png"), monitor: monitor, settle: 6)   // extras
         }
         UserDefaults.standard.set(lightTab, forKey: "panel.tab")
+        // AI alerts: the real setup sheet, on a Mac that has Claude Code (CI makes ~/.claude first)
+        AIConnect.shared.refresh()
+        _ = await shoot(AISetupSheet().themed().fixedSize(), size: nil, to: out.appendingPathComponent("mac-light-ai-setup.png"), monitor: monitor, settle: 6)   // extras
         store.themeID = AppTheme.all.first?.id ?? store.themeID
         store.mode = AppTheme.all.first?.scheme == nil ? "dark" : "auto"
         // the dark tour keeps only the main pages: the site's tools are pictured in light, and a second pass over them hung CI
