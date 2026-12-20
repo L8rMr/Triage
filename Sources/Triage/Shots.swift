@@ -14,7 +14,9 @@ enum Shots {
     /// A believable home folder for pictures of Files, instead of the CI runner's tool caches.
     static let sampleHome: URL = {
         let fm = FileManager.default
-        let home = fm.temporaryDirectory.appendingPathComponent("shots-home/alex")
+        // CI makes /Users/alex writable first, so the path bar reads Macintosh HD › Users › alex.
+        let users = URL(fileURLWithPath: "/Users/alex")
+        let home = fm.isWritableFile(atPath: users.path) ? users : fm.temporaryDirectory.appendingPathComponent("shots-home/alex")
         let layout: [String: [(String, Int)]] = [
             "Desktop": [("Screenshot 2026-12-18 at 9.41.12 PM.png", 2_400_000), ("Notes.txt", 4_000)],
             "Documents": [("Taxes 2026.pdf", 1_800_000), ("Lease.pdf", 900_000), ("Budget.numbers", 350_000)],
