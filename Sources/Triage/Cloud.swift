@@ -303,7 +303,7 @@ final class CloudPresence: ObservableObject {
         }
         let q = NWProtocolQUIC.Options(alpn: ["triage"])
         sec_protocol_options_set_local_identity(q.securityProtocolOptions, sid)
-        q.idleTimeout = 60_000
+        q.idleTimeout = 180_000         // a phone frozen in the background for a quick app switch keeps its connection
         let params = NWParameters(quic: q)
         params.allowLocalEndpointReuse = true
         params.defaultProtocolStack.applicationProtocols.insert(NWProtocolFramer.Options(definition: TriageFramer.definition), at: 0)

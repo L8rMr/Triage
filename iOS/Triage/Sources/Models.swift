@@ -78,6 +78,11 @@ struct FileEntry: Decodable, Identifiable, Hashable {
     var trashable: Bool?
     var id: String { path }
     var isDir: Bool { dir ?? (type == "public.folder") }
+    /// The name as Windows' own File Explorer shows it: shortcuts (.lnk) and web links (.url) without the ending.
+    var shown: String {
+        let ext = (name as NSString).pathExtension.lowercased()
+        return !isDir && (ext == "lnk" || ext == "url") ? (name as NSString).deletingPathExtension : name
+    }
 
     var symbol: String {
         if isDir { return "folder.fill" }
@@ -87,7 +92,9 @@ struct FileEntry: Decodable, Identifiable, Hashable {
         if t.contains("movie") || t.contains("video") || ["mov", "mp4", "mkv", "avi"].contains(ext) { return "film" }
         if t.contains("audio") || ["mp3", "m4a", "wav", "flac"].contains(ext) { return "waveform" }
         if t.contains("pdf") || ext == "pdf" { return "doc.richtext" }
-        if t.contains("application") || ext == "app" { return "app.dashed" }
+        if ext == "lnk" { return "arrow.up.forward.app" }       // a Windows shortcut, usually to a program
+        if ext == "url" { return "link" }                        // a Windows web link
+        if t.contains("application") || ["app", "exe", "msi"].contains(ext) { return "app.dashed" }
         if ["zip", "dmg", "pkg", "gz", "tar"].contains(ext) { return "shippingbox" }
         if ["swift", "js", "ts", "py", "json", "sh"].contains(ext) { return "chevron.left.forwardslash.chevron.right" }
         return "doc"

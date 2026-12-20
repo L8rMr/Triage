@@ -57,7 +57,9 @@ private class QuicLink(val host: String, val port: Int, val opts: OpenOptions, v
                 .applicationProtocol("triage")
                 .noServerCertificateCheck()
                 .connectTimeout(Duration.ofSeconds(5))
-                .maxIdleTimeout(Duration.ofSeconds(60))
+                // 3 minutes: Android freezes a backgrounded app within seconds, so it can't answer; a shorter idle
+                // timeout ended the connection during a quick app switch and every return meant reconnecting
+                .maxIdleTimeout(Duration.ofSeconds(180))
             if (opts.network != null || opts.localPort != null) b.socketFactory(SocketMaker(opts))
             val c = b.build()
             conn = c

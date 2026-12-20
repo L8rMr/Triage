@@ -95,7 +95,8 @@ public sealed class Pane
                     var isDir = (e.Attributes & FileAttributes.Directory) != 0;
                     list.Add(new Item
                     {
-                        Path = e.FullName, Name = e.Name, Dir = isDir, Hidden = isHidden, Modified = e.LastWriteTime,
+                        // shortcuts (.lnk) and web links (.url) without their ending, as File Explorer shows them
+                        Path = e.FullName, Name = !isDir && e.Extension.ToLowerInvariant() is ".lnk" or ".url" ? System.IO.Path.GetFileNameWithoutExtension(e.Name) : e.Name, Dir = isDir, Hidden = isHidden, Modified = e.LastWriteTime,
                         Size = isDir ? 0 : ((FileInfo)e).Length, Kind = isDir ? "Folder" : KindOf(e.FullName),
                     });
                 }
@@ -168,10 +169,22 @@ public sealed class Pane
         var e = System.IO.Path.GetExtension(name).TrimStart('.').ToLowerInvariant();
         if (e == "lnk") return "Shortcut";
         if (e == "url") return UrlKind(name);
-        return RemoteApi.TypeOf(name) switch
+        // by the ending (TypeOf answers in type ids like "public.jpeg", which never matched the old words: everything
+        // read "EXE file", "JPG file")
+        return e switch
         {
-            "image" => "Image", "video" => "Video", "audio" => "Audio", "pdf" => "PDF document", "archive" => "Archive", "code" => "Code",
-            "doc" => "Document", "sheet" => "Spreadsheet", "slides" => "Presentation", "app" => "Program", "text" => "Text",
+            "exe" or "msi" or "appx" or "msix" => "Program",
+            "jpg" or "jpeg" or "png" or "gif" or "webp" or "bmp" or "heic" or "tif" or "tiff" or "svg" or "ico" => "Image",
+            "mp4" or "mov" or "m4v" or "mkv" or "avi" or "wmv" or "webm" => "Video",
+            "mp3" or "m4a" or "wav" or "flac" or "aac" or "ogg" or "wma" => "Audio",
+            "pdf" => "PDF document",
+            "zip" or "7z" or "rar" or "gz" or "tar" or "iso" => "Archive",
+            "doc" or "docx" or "rtf" or "odt" => "Document",
+            "xls" or "xlsx" or "csv" or "ods" => "Spreadsheet",
+            "ppt" or "pptx" or "odp" => "Presentation",
+            "txt" or "log" or "md" or "ini" or "cfg" => "Text",
+            "cs" or "js" or "ts" or "py" or "json" or "xml" or "html" or "htm" or "css" or "ps1" or "bat" or "cmd" or "sh" => "Code",
+            "dll" or "sys" => "System file",
             _ => e.Length > 0 ? e.ToUpperInvariant() + " file" : "File",
         };
     }

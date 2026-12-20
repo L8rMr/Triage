@@ -111,6 +111,8 @@ data class FileEntry(
     val id get() = path
     val isDir get() = dir ?: (type == "public.folder")
     val ext get() = name.substringAfterLast('.', "").lowercase()
+    /** The name as Windows' own File Explorer shows it: shortcuts (.lnk) and web links (.url) without the ending. */
+    val shown get() = if (!isDir && ext in setOf("lnk", "url")) name.substringBeforeLast('.') else name
 
     /** Which kind of icon (the iPhone's SF Symbol names, so feature screens can map them the same way). */
     val symbol: String get() {
@@ -121,7 +123,9 @@ data class FileEntry(
             "movie" in t || "video" in t || ext in setOf("mov", "mp4", "mkv", "avi") -> "film"
             "audio" in t || ext in setOf("mp3", "m4a", "wav", "flac") -> "waveform"
             "pdf" in t || ext == "pdf" -> "doc.richtext"
-            "application" in t || ext == "app" -> "app.dashed"
+            ext == "lnk" -> "app.shortcut"                        // a Windows shortcut, usually to a program
+            ext == "url" -> "globe.link"                          // a Windows web link
+            "application" in t || ext in setOf("app", "exe", "msi") -> "app.dashed"
             ext in setOf("zip", "dmg", "pkg", "gz", "tar") -> "shippingbox"
             ext in setOf("swift", "js", "ts", "py", "json", "sh") -> "chevron.left.forwardslash.chevron.right"
             else -> "doc"

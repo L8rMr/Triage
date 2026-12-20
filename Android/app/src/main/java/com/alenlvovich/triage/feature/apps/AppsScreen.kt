@@ -61,6 +61,9 @@ import com.alenlvovich.triage.ui.theme.Triage
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
+/** Which order the app list opens in: Home's Memory tile asks for "mem", the others for "cpu". */
+object AppsLaunch { var sort: String? = null }
+
 /** How the app list orders itself (AppsScreen.swift). Rows keep their place while you look; re-ranked on pull or sort. */
 object AppOrder {
     fun ranked(a: List<AppInfo>, sort: String): List<AppInfo> =
@@ -93,7 +96,7 @@ fun AppsScreen(nav: NavHostController) {
     val scope = rememberCoroutineScope()
     val link by Core.repo.link.collectAsState()
     var apps by remember { mutableStateOf<List<AppInfo>>(emptyList()) }
-    var sort by remember { mutableStateOf("cpu") }
+    var sort by remember { mutableStateOf(AppsLaunch.sort?.also { AppsLaunch.sort = null } ?: "cpu") }
     var confirm by remember { mutableStateOf<Pair<AppInfo, Boolean>?>(null) }
 
     TitleBar("Apps")

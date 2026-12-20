@@ -354,7 +354,7 @@ public sealed class QuicDoor
                 ApplicationProtocols = alpn,
                 ConnectionOptionsCallback = (_, _, _) => ValueTask.FromResult(new QuicServerConnectionOptions
                 {
-                    DefaultStreamErrorCode = 0, DefaultCloseErrorCode = 0, IdleTimeout = TimeSpan.FromSeconds(60),
+                    DefaultStreamErrorCode = 0, DefaultCloseErrorCode = 0, IdleTimeout = TimeSpan.FromSeconds(180),   // a phone frozen in the background for a quick app switch keeps its connection
                     ServerAuthenticationOptions = new SslServerAuthenticationOptions { ApplicationProtocols = alpn, ServerCertificate = cert },
                 }),
             });

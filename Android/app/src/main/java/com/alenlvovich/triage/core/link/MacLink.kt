@@ -579,9 +579,20 @@ class MacLink internal constructor(private val host: LinkHost) {
         }
     }
 
-    /** Discovery just saw our computer while we're on the long way round: hop onto Wi-Fi. */
+    /**
+     * Discovery just saw our computer while we're on the long way round: hop onto Wi-Fi, but only once Wi-Fi is known
+     * to answer. Discovery runs every time the app comes back, and hopping blind dropped a working connection each
+     * time ("Reconnecting" on every app switch) whenever the computer's Wi-Fi door was shut, e.g. by its firewall.
+     */
+    private var lanRefusedAt = 0L
     fun upgrade(to: Found) {
         scope.launch {
+            if (!wantConnected || label == "Wi-Fi") return@launch
+            if (System.currentTimeMillis() - lanRefusedAt < 10 * 60_000L) return@launch
+            val answers = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                runCatching { java.net.Socket().use { it.connect(java.net.InetSocketAddress(to.host, to.port), 1500) } }.isSuccess
+            }
+            if (!answers) { lanRefusedAt = System.currentTimeMillis(); note("Wi-Fi door at ${to.host}:${to.port} didn't answer · staying on the way that works"); return@launch }
             if (!wantConnected || label == "Wi-Fi") return@launch
             plan = ArrayDeque(card?.let { planFor(it, emptyList()) } ?: emptyList())
             target = Target(to.name, Endpoints.HostPort(to.host, to.port).url(false), to)
