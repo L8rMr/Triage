@@ -147,23 +147,31 @@ header{position:fixed;inset:0 0 auto;z-index:20;background:linear-gradient(#0708
 .desk{width:auto;max-width:100%;max-height:var(--deskmax,620px)}
 .gleam{position:absolute;inset:0;pointer-events:none;background:linear-gradient(110deg,#0000 30%,#ffffff26 48%,#ffffff08 52%,#0000 70%);transform:translateX(-110%)}
 .phone{position:absolute;z-index:2;right:-12%;bottom:-8%;width:24%;max-width:270px;border-radius:15.5%/7.2%;background:#000;box-shadow:0 0 0 1.5px #44474d,0 0 0 2.5px #17181a,0 40px 90px #000}
+.frame>.phone[hidden]{display:none}
 .phone img{display:block;margin:2.1%;width:95.8%;border-radius:13.6%/6.3%;aspect-ratio:600/1304;background:#000}
 /* the phone on its side, for the remote screen */
 .frame.land>.phone{width:48%;max-width:none;right:-20%;bottom:20%;border-radius:7.2%/15.5%}
 .frame.land>.phone img{margin:1% 1%;width:98%;border-radius:6.3%/13.6%;aspect-ratio:1304/600}
 .frame.land{margin-right:12%}
 
-/* Everything */
-.all{display:none}
-.everything .shots{display:none}
-.everything .all{display:block}
-.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
-.tile{margin:0}
-.tile img{border-radius:10px;box-shadow:0 0 0 1px #ffffff17,0 24px 60px #000c;aspect-ratio:1000/753;object-fit:cover;object-position:top;width:100%}
-.tile figcaption{margin-top:10px;font-weight:600;font-size:16px}
-.tile figcaption span{display:block;font-weight:400;color:var(--mut);font-size:14px}
-.phones{display:grid;grid-template-columns:repeat(5,1fr);gap:18px;margin-top:6vh}
-.phones .phone{position:relative;right:auto;bottom:auto;width:100%;max-width:none}
+/* Everything: one stage, a row of features that plays itself */
+.tour{display:none;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:11vh}
+.everything .tour{display:grid}
+.card{position:relative;text-align:left;padding:14px 16px 16px;border-radius:14px;border:1px solid #ffffff1c;background:#ffffff06;cursor:pointer;overflow:hidden;transition:background .25s,border-color .25s}
+.card:hover{background:#ffffff0d;border-color:#ffffff40}
+.card[aria-selected=true]{background:#ffffff12;border-color:#2fe3c680}
+.card b{display:block;font-size:16px;font-weight:600;margin-bottom:3px}
+.card span{display:block;color:var(--mut);font-size:14px;line-height:1.35}
+.card i{position:absolute;left:0;bottom:0;height:2px;width:0;background:var(--g)}
+@media (min-width:901px){
+  .everything .stage{display:grid;grid-template-columns:minmax(230px,290px) 1fr;column-gap:3.5vw;align-items:center;max-width:1600px}
+  .everything .stage .t{grid-column:1/-1}
+  .everything .tour{grid-row:2;grid-column:1;grid-template-columns:1fr;gap:6px;margin:0}
+  .everything .shots{grid-row:2;grid-column:2}
+  .everything .card{padding:11px 14px 12px}
+  .everything .card span{display:none}
+  .everything .card[aria-selected=true] span{display:block;margin-top:2px}
+}
 
 .cta{position:relative;z-index:2;text-align:center;padding:11vh var(--pad) 0}
 .cta a.big{display:inline-flex;align-items:center;height:56px;padding:0 30px;border-radius:999px;background:var(--ink);color:var(--bg);font-weight:600;font-size:18px;text-decoration:none}
@@ -187,11 +195,10 @@ footer a{text-decoration:none}
   .desk{max-height:none;width:100%}
   .frame>.phone{right:-6%;bottom:-16%;width:31%}
   .frame.land>.phone{width:60%;right:-6%;bottom:-22%}
-  .grid{grid-template-columns:1fr 1fr;gap:12px}
-  .tile figcaption{font-size:14px}.tile figcaption span{display:none}
-  .phones{grid-template-columns:repeat(5,62vw);overflow-x:auto;margin:5vh calc(-1*var(--pad)) 0;padding:0 var(--pad) 10px;scroll-snap-type:x mandatory;scrollbar-width:none}
-  .phones::-webkit-scrollbar{display:none}
-  .phones .phone{scroll-snap-align:center}
+  .tour{display:none;grid-auto-flow:column;grid-template-columns:none;grid-auto-columns:68vw;overflow-x:auto;margin:20% calc(-1*var(--pad)) 0;padding:0 var(--pad) 6px;scroll-snap-type:x mandatory;scrollbar-width:none}
+  .everything .tour{display:grid}
+  .tour::-webkit-scrollbar{display:none}
+  .card{scroll-snap-align:center}
 }
 </style>
 </head>
@@ -228,22 +235,15 @@ footer a{text-decoration:none}
       <div class="phone" id="phone"><img id="pimg" alt="" width="600" height="1304"></div>
     </div>
   </div>
-  <div class="all">
-    <div class="grid">
-      <figure class="tile"><img src="img/a/g-heart.webp?v=11e16769" alt="Triage Heart on Mac" width="1000" height="753" loading="lazy"><figcaption>Heart<span>One heart rate for the whole computer, and what's raising it</span></figcaption></figure>
-      <figure class="tile"><img src="img/a/g-home.webp?v=6012e407" alt="Triage Home on Mac" width="1000" height="753" loading="lazy"><figcaption>Home<span>Storage, memory, battery, and AI alerts at a glance</span></figcaption></figure>
-      <figure class="tile"><img src="img/a/g-files.webp?v=ecb9d332" alt="Triage Files on Mac" width="1000" height="753" loading="lazy"><figcaption>Files<span>A file manager that says what's safe to delete</span></figcaption></figure>
-      <figure class="tile"><img src="img/a/g-tools.webp?v=47ed4af1" alt="Triage Tools on Mac" width="1000" height="753" loading="lazy"><figcaption>18 tools<span>From Disk Map to App Uninstaller</span></figcaption></figure>
-      <figure class="tile"><img src="img/a/g-clean.webp?v=dd19ba46" alt="Free Up Space in Triage on Mac" width="1000" height="753" loading="lazy"><figcaption>Free Up Space<span>Safe cleanup, and every step can be undone</span></figcaption></figure>
-      <figure class="tile"><img src="img/a/g-panel.webp?v=dbdf1cb7" alt="Triage menu bar: Wi-Fi and Bluetooth, and the sound mixer" width="1000" height="753" loading="lazy"><figcaption>Menu bar<span>Wi-Fi, Bluetooth, and a volume for every app</span></figcaption></figure>
-    </div>
-    <div class="phones">
-      <div class="phone"><img src="img/a/gp-home.webp?v=5b79a704" alt="Triage Home on iPhone" width="420" height="913" loading="lazy"></div>
-      <div class="phone"><img src="img/a/gp-heart.webp?v=51b3b51f" alt="Triage Heart on iPhone" width="420" height="913" loading="lazy"></div>
-      <div class="phone"><img src="img/a/gp-apps.webp?v=964953d1" alt="Apps by memory in Triage on iPhone" width="420" height="913" loading="lazy"></div>
-      <div class="phone"><img src="img/a/gp-files.webp?v=f9750570" alt="Files in Triage on iPhone" width="420" height="913" loading="lazy"></div>
-      <div class="phone"><img src="img/a/gp-tools.webp?v=7cbb68a9" alt="Tools in Triage on iPhone" width="420" height="913" loading="lazy"></div>
-    </div>
+  <div class="tour" role="tablist" aria-label="Features">
+    <button class="card" role="tab" data-f="heart" aria-selected="false"><b>Heart</b><span>One heart rate for your whole computer, and the app raising it.</span><i></i></button>
+    <button class="card" role="tab" data-f="home" aria-selected="false"><b>Home</b><span>Storage, memory, battery, and AI alerts at a glance.</span><i></i></button>
+    <button class="card" role="tab" data-f="apps" aria-selected="false"><b>Apps</b><span>Every app ranked by processor and memory. Quit from your desk or your phone.</span><i></i></button>
+    <button class="card" role="tab" data-f="files" aria-selected="false"><b>Files</b><span>Browse every folder on your computer, from the computer or your phone.</span><i></i></button>
+    <button class="card" role="tab" data-f="tools" aria-selected="false"><b>18 tools</b><span>Disk Map, Duplicate Finder, App Uninstaller, PDF Editor, and more.</span><i></i></button>
+    <button class="card" role="tab" data-f="clean" aria-selected="false"><b>Free Up Space</b><span>Finds what’s safe to remove, and every step can be undone.</span><i></i></button>
+    <button class="card" role="tab" data-f="menu" aria-selected="false"><b>Menu bar</b><span>Wi-Fi, Bluetooth battery levels, and a volume for every app.</span><i></i></button>
+    <button class="card" role="tab" data-f="remote" aria-selected="false"><b>Remote desktop</b><span>Your whole screen on your phone, over Wi-Fi or cellular.</span><i></i></button>
   </div>
 </section>
 
@@ -260,11 +260,11 @@ footer a{text-decoration:none}
 <script>
 (() => {
   const A = {
-    tools: ["18 tools, and a buzz when it matters.", "Free Up Space, Disk Map, Duplicate Finder, App Uninstaller, and 14 more. Your phone buzzes when Claude Code or Codex stops to ask.", "Triage Tools on Mac", "Triage Tools on iPhone"],
-    remote: ["Your whole screen, on your phone.", "Control your Mac or PC from your phone, over Wi-Fi or cellular. Direct and encrypted, no account.", "Triage on Mac", "The Mac's screen, controlled from Triage on iPhone"],
-    all: ["Everything Triage does.", "For Mac and Windows, with the iPhone and Android companion.", "", ""],
+    tools: ["18 tools, and a buzz when it matters.", "Free Up Space, Disk Map, Duplicate Finder, App Uninstaller, and 14 more, all in one app. When Claude Code or Codex stops to ask for permission, your phone buzzes so you can answer.", "Triage Tools on Mac", "Triage Tools on iPhone"],
+    remote: ["Your whole screen, on your phone.", "See and control your Mac or PC from your phone, with a trackpad, a full keyboard, and every open window. It connects directly and encrypted, over Wi-Fi or cellular, with no account to create.", "Triage on Mac", "The Mac's screen, controlled from Triage on iPhone"],
+    all: ["Everything Triage does.", "Tap any feature to see it on your Mac and your phone. It’s free to try, and Pro is $5 once.", "", ""],
   };
-  const V = {"remote-d.webp": "260dc738", "remote-p.webp": "c0797760", "tools-p.webp": "ee42b864", "tools-d.webp": "1e34cf75"};
+  const V = {"g-files.webp": "ecb9d332", "gp-files.webp": "f9750570", "remote-d.webp": "260dc738", "gp-apps.webp": "964953d1", "e-home.webp": "260dc738", "e-heart.webp": "cb40ee69", "remote-p.webp": "c0797760", "e-menu.webp": "478a80b5", "g-heart.webp": "11e16769", "gp-heart.webp": "51b3b51f", "g-home.webp": "6012e407", "gp-tools.webp": "7cbb68a9", "e-clean.webp": "23b8a5bc", "ep-home.webp": "4f8071fe", "tools-p.webp": "ee42b864", "ep-heart.webp": "ec2fd6e8", "e-files.webp": "691674ab", "g-panel.webp": "dbdf1cb7", "ep-files.webp": "271dde75", "e-apps.webp": "508f9e34", "e-tools.webp": "1e34cf75", "g-clean.webp": "dd19ba46", "g-tools.webp": "47ed4af1", "tools-d.webp": "1e34cf75", "ep-tools.webp": "79cca622", "gp-home.webp": "5b79a704", "ep-apps.webp": "b9fa943b"};
   const img = n => `img/a/${n}.webp?v=${V[n + '.webp']}`;
   const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
   // Size the screenshot from the window once (and on real resizes), never from the toolbar sliding in and out while scrolling.
@@ -286,32 +286,73 @@ footer a{text-decoration:none}
   const words = (el, text) => { el.innerHTML = ''; text.split(' ').forEach((w, i, a) => { const s = document.createElement('span'); s.className = 'w'; s.textContent = w + (i < a.length - 1 ? ' ' : ''); el.appendChild(s); }); };
   let current = null, busy = false;
 
+  // pictures on the stage
+  function pics(d, p, dalt, palt, land) {
+    const di = $('#dimg'); di.src = img(d); di.alt = dalt;
+    const ph = $('.frame>.phone'), pi = $('#pimg'); ph.hidden = !p;
+    if (p) { pi.src = img(p); pi.alt = palt; pi.width = land ? 1304 : 600; pi.height = land ? 600 : 1304; }
+    $('.frame').classList.toggle('land', !!land);
+  }
+  const ready = () => Promise.all([$('#dimg').decode(), $('#pimg').decode()].map(p => p.catch(() => {})));
+
+  // Everything: the features play one after another until someone picks one
+  const F = {
+    heart: ['e-heart', 'ep-heart', 'Triage Heart on Mac', 'Triage Heart on iPhone'],
+    home: ['e-home', 'ep-home', 'Triage Home on Mac', 'Triage Home on iPhone'],
+    apps: ['e-apps', 'ep-apps', 'Apps by processor and memory in Triage on Mac', 'Apps by memory in Triage on iPhone'],
+    files: ['e-files', 'ep-files', 'Triage Files on Mac', 'Files in Triage on iPhone'],
+    tools: ['e-tools', 'ep-tools', 'Triage Tools on Mac', 'Tools in Triage on iPhone'],
+    clean: ['e-clean', '', 'Free Up Space in Triage on Mac', ''],
+    menu: ['e-menu', '', 'Triage menu bar: Wi-Fi and Bluetooth, and the sound mixer', ''],
+    remote: ['remote-d', 'remote-p', 'Triage on Mac', 'The Mac screen, controlled from Triage on iPhone', true],
+  };
+  const order = Object.keys(F);
+  let auto = true, bar = null, at = 'heart';
+  function pick(f) {
+    at = f;
+    $$('.card').forEach(c => c.setAttribute('aria-selected', c.dataset.f === f));
+    const [d, p, dalt, palt, land] = F[f]; pics(d, p, dalt, palt, land);
+  }
+  async function go(f, byHand) {
+    if (byHand) { auto = false; if (bar) bar.cancel(); }
+    if (f === at && !byHand) return;
+    if (!calm) await Promise.all($$('.desk-wrap, .frame>.phone').map(e => e.animate([{opacity: 1}, {opacity: 0, filter: 'blur(6px)'}], {duration: 220, fill: 'forwards'}).finished.then(a => a)))
+      .then(as => { pick(f); return ready().then(() => as.forEach(a => a.cancel())); });
+    else pick(f);
+    if (!calm) {
+      $('.desk-wrap').animate([{opacity: 0, transform: 'translateY(26px) scale(.97)', filter: 'blur(8px)'}, {opacity: 1, transform: 'none', filter: 'blur(0)'}], {duration: 650, easing: ease});
+      $('.gleam').animate([{transform: 'translateX(-110%)'}, {transform: 'translateX(110%)'}], {duration: 1000, delay: 300, easing: 'cubic-bezier(.4,0,.2,1)'});
+      const ph = $('.frame>.phone'); if (!ph.hidden) ph.animate([{opacity: 0, transform: 'translate(50px,30px) rotate(6deg)'}, {opacity: 1, transform: 'none'}], {duration: 800, delay: 120, easing: spring, fill: 'backwards'});
+    }
+    const card = $(`.card[data-f=${f}]`), row = $('.tour');
+    if (row.scrollWidth > row.clientWidth) row.scrollTo({left: card.offsetLeft - row.offsetLeft - (row.clientWidth - card.offsetWidth) / 2, behavior: 'smooth'});
+    if (auto) run();
+  }
+  function run() {
+    if (bar) bar.cancel();
+    const i = $(`.card[data-f=${at}] i`);
+    bar = i.animate([{width: '0%'}, {width: '100%'}], {duration: calm ? 7000 : 5000});
+    bar.onfinish = () => { if (auto && current === 'all') go(order[(order.indexOf(at) + 1) % order.length]); };
+  }
+  function startTour() { auto = true; run(); }
+  function stopTour() { if (bar) bar.cancel(); bar = null; }
+  $$('.card').forEach(c => c.addEventListener('click', () => go(c.dataset.f, true)));
+
   function arrive(k) {
     if (calm) return;
     $$('#h .w').forEach((w, i) => w.animate([{opacity: 0, transform: 'translateY(.5em)', filter: 'blur(8px)'}, {opacity: 1, transform: 'none', filter: 'blur(0)'}], {duration: 700, delay: 60 + i * 55, easing: ease, fill: 'backwards'}));
     $('#p').animate([{opacity: 0, transform: 'translateY(14px)'}, {opacity: 1, transform: 'none'}], {duration: 700, delay: 320, easing: ease, fill: 'backwards'});
-    if (k === 'all') {
-      // a deck in the middle deals itself out
-      const grid = $('.grid').getBoundingClientRect(), cx = grid.left + grid.width / 2, cy = grid.top + Math.min(grid.height, innerHeight) / 2;
-      $$('.tile').forEach((t, i) => {
-        const r = t.getBoundingClientRect(), dx = cx - (r.left + r.width / 2), dy = cy - (r.top + r.height / 2), rot = (i - 2.5) * 4;
-        t.animate([{transform: `translate(${dx}px,${dy}px) scale(.55) rotate(${rot}deg)`, opacity: 0, filter: 'blur(6px)'},
-                   {transform: `translate(${dx}px,${dy}px) scale(.62) rotate(${rot}deg)`, opacity: 1, filter: 'blur(0)', offset: .25},
-                   {transform: 'none', opacity: 1}], {duration: 1100, delay: 120 + i * 70, easing: spring, fill: 'backwards'});
-      });
-      $$('.phones .phone').forEach((p, i) => p.animate([{transform: 'translateY(80px) rotate(6deg)', opacity: 0}, {transform: 'none', opacity: 1}], {duration: 900, delay: 700 + i * 80, easing: spring, fill: 'backwards'}));
-      return;
-    }
     $('.desk-wrap').animate([{transform: 'perspective(1600px) translateY(110px) rotateX(28deg) scale(.86)', opacity: 0, filter: 'blur(14px)'}, {transform: 'perspective(1600px)', opacity: 1, filter: 'blur(0)'}], {duration: 1100, delay: 140, easing: ease, fill: 'backwards'});
     $('.gleam').animate([{transform: 'translateX(-110%)'}, {transform: 'translateX(110%)'}], {duration: 1200, delay: 900, easing: 'cubic-bezier(.4,0,.2,1)'});
     const ph = $('.frame>.phone'), small = innerWidth <= 900;
     ph.animate(small ? [{transform: 'translate(60px,40px) rotate(8deg)', opacity: 0}, {transform: 'none', opacity: 1}]
                      : [{transform: 'translate(160px,60px) rotate(9deg)', opacity: 0}, {transform: 'none', opacity: 1}], {duration: 1100, delay: 420, easing: spring, fill: 'backwards'});
+    if (k === 'all') $$('.card').forEach((c, i) => c.animate([{opacity: 0, transform: 'translateY(30px)'}, {opacity: 1, transform: 'none'}], {duration: 700, delay: 600 + i * 60, easing: ease, fill: 'backwards'}));
   }
 
   function leave() {
     // the old answer recedes before the new one arrives
-    const els = $$('.stage .t, .shots .frame, .all');
+    const els = $$('.stage .t, .shots .frame, .tour');
     return Promise.all(els.map(e => { const a = e.animate([{opacity: 1, transform: 'none', filter: 'blur(0)'}, {opacity: 0, transform: 'translateY(-30px) scale(.97)', filter: 'blur(10px)'}], {duration: 320, easing: 'cubic-bezier(.4,0,1,1)', fill: 'forwards'}); return a.finished.then(() => a); }))
       .then(as => () => as.forEach(a => a.cancel()));
   }
@@ -331,14 +372,11 @@ footer a{text-decoration:none}
     $('#try').hidden = false;
     btns.forEach(b => b.setAttribute('aria-pressed', b.dataset.a === k));
     words($('#h'), h); $('#p').textContent = p;
-    if (k !== 'all') {
-      const d = $('#dimg'); d.src = img(k + '-d'); d.alt = dalt;
-      $('#pimg').src = img(k + '-p'); $('#pimg').alt = palt;
-      const land = k === 'remote'; $('.frame').classList.toggle('land', land);
-      $('#pimg').width = land ? 1304 : 600; $('#pimg').height = land ? 600 : 1304;
-    }
-    if (k !== 'all') await Promise.all([$('#dimg').decode(), $('#pimg').decode()].map(p => p.catch(() => {})));
+    stopTour();
+    if (k === 'all') { pick('heart'); } else pics(k + '-d', k + '-p', dalt, palt, k === 'remote');
+    await ready();
     arrive(k);
+    if (k === 'all') startTour();
     release();
     if (first && !calm) {
       // the answers glide up into a row; the question dissolves
