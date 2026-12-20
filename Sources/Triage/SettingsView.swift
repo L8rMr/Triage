@@ -285,8 +285,8 @@ private struct GeneralPage: View {
             Row(title: "Open at login", hint: loginError ?? "Starts quietly in the menu bar") {
                 Toggle("", isOn: Binding(get: { login }, set: { on in
                     do { if on { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }; loginError = nil }
-                    UserDefaults.standard.set(!on, forKey: "login.turnedOff")      // turned off by you: never switched back on
                     catch { loginError = "macOS said no: \(error.localizedDescription)" }
+                    UserDefaults.standard.set(!on, forKey: "login.turnedOff")      // turned off by you: never switched back on
                     login = SMAppService.mainApp.status == .enabled
                 })).labelsHidden().toggleStyle(.switch)
             }
