@@ -490,6 +490,9 @@ class MacLink internal constructor(private val host: LinkHost) {
         key = null
         seq = 0
         linkUp = false
+        // a new way in may reach another computer: the last one's id doesn't carry over until this one says hello,
+        // so Forget can never delete the wrong pairing
+        macID = null
         // Quick fail: a way in that hasn't said hello in a few seconds isn't the one; move on.
         val quic = t.url.startsWith("quic://")
         val wait = if (quic || label != "Wi-Fi") 5 else 3
@@ -868,7 +871,7 @@ class MacLink internal constructor(private val host: LinkHost) {
     // MARK: Requests
 
     /** Ask the computer something and wait for its answer (25 s at most). Throws [LinkException] with its words. */
-    suspend fun call(op: String, args: JsonObject = JsonObject(emptyMap())): JsonObject {
+    suspend fun call(op: String, args: JsonObject = JsonObject(emptyMap()), timeoutMs: Long = 25_000): JsonObject {
         val d = CompletableDeferred<JsonObject>()
         val id = withContext(q) {
             if (key == null || conn == null) throw LinkException("Not connected to your ${words.mac}")
@@ -878,7 +881,7 @@ class MacLink internal constructor(private val host: LinkHost) {
             seq
         }
         return try {
-            withTimeout(25_000) { d.await() }
+            withTimeout(timeoutMs) { d.await() }
         } catch (e: TimeoutCancellationException) {
             withContext(q) { pending.remove(id) }
             throw LinkException("Your ${words.mac} took too long to answer")
@@ -924,28 +927,45 @@ class MacLink internal constructor(private val host: LinkHost) {
     }
 
     /** Phone → computer, 4 MB at a time. Returns the path it landed at (renamed if the name was taken). */
-    suspend fun upload(data: ByteArray, name: String, dir: String, progress: (Double) -> Unit = {}): String {
-        val chunk = 4 shl 20
+    suspend fun upload(data: ByteArray, name: String, dir: String, progress: (Double) -> Unit = {}): String =
+        upload(java.io.ByteArrayInputStream(data), data.size.toLong(), name, dir, progress)
+
+    /**
+     * A file straight from its stream, a piece at a time: a 2 GB video never sits in memory whole. Away from home the
+     * pieces are 1 MB (4 MB at home), and each gets time for its size at a crawling 64 kbit/s, never under 25 s.
+     * `size` only drives the progress bar (null: unknown).
+     */
+    suspend fun upload(input: java.io.InputStream, size: Long?, name: String, dir: String, progress: (Double) -> Unit = {}): String {
+        val chunk = if (viaInternet) 1 shl 20 else 4 shl 20
         var target: String? = null
         var uploadID: String? = null
-        var i = 0
+        var sentBytes = 0L
+        fun readPiece(): ByteArray {
+            val buf = ByteArray(chunk)
+            var n = 0
+            while (n < chunk) { val r = input.read(buf, n, chunk - n); if (r < 0) break; n += r }
+            return if (n == chunk) buf else buf.copyOf(n)
+        }
+        var piece = readPiece()
         do {
-            val piece = data.copyOfRange(i, min(i + chunk, data.size))
+            val next = if (piece.size == chunk) readPiece() else ByteArray(0)     // one ahead, to know which is last
+            val last = next.isEmpty()
             val args = buildJsonObject {
-                put("data", Base64.getEncoder().encodeToString(piece)); put("last", i + chunk >= data.size)
-                // newer computers hand back an upload id for later chunks; older ones only know the path
+                put("data", Base64.getEncoder().encodeToString(piece)); put("last", last)
                 when {
                     uploadID != null -> put("upload", uploadID)
                     target != null -> put("target", target)
                     else -> { put("dir", dir); put("name", name) }
                 }
             }
-            val d = call("upload", args)
+            val d = call("upload", args, timeoutMs = maxOf(25_000L, piece.size * 4L / 32))
             target = d["target"].string()
             uploadID = d["upload"].string()
-            i += chunk
-            progress(min(i, data.size).toDouble() / maxOf(data.size, 1))
-        } while (i < data.size)
+            sentBytes += piece.size
+            if (size != null && size > 0) progress(minOf(1.0, sentBytes.toDouble() / size))
+            piece = next
+        } while (!last)
+        progress(1.0)
         return target ?: dir
     }
 }

@@ -197,6 +197,12 @@ class Links(
         hangUp?.cancel()
         hangUp = scope.launch { delay(25_000); _all.value.forEach { it.suspend() } }
     }
+    /** Hang up now, not in 25 s: a background worker is about to return, and Android may freeze the app before a
+     *  timer could fire, leaving half-open connections the computer keeps counting as connected. */
+    fun suspendNow() {
+        hangUp?.cancel(); hangUp = null
+        _all.value.forEach { it.suspend() }
+    }
     fun resumeAll() {
         hangUp?.cancel(); hangUp = null
         _all.value.forEach { it.resume() }

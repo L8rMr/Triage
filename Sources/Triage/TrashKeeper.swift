@@ -7,6 +7,9 @@ enum TrashKeeper {
         var id = UUID()
         /// Where each item sits in the Trash now.
         let paths: [String]
+        /// Each item's file number (inode) when it went in: a new file that lands on the same path later (you trashed
+        /// another "Cache.db") isn't ours, and is never deleted. nil for batches from before this was kept.
+        var inodes: [UInt64]? = nil
         let bytes: Int64
         let at: Date
         /// When Triage empties it. nil: it stays until you empty the Trash yourself.
@@ -32,7 +35,8 @@ enum TrashKeeper {
     @discardableResult
     static func remember(_ moved: [Moved], bytes: Int64) -> Batch? {
         guard !moved.isEmpty else { return nil }
-        var b = Batch(paths: moved.map(\.to.path), bytes: bytes, at: Date())
+        let paths = moved.map(\.to.path)
+        var b = Batch(paths: paths, inodes: paths.map { inode($0) ?? 0 }, bytes: bytes, at: Date())
         if autoEmpty { b.due = Date().addingTimeInterval(Double(keepDays) * 86_400) }
         batches.append(b)
         return b
@@ -76,15 +80,26 @@ enum TrashKeeper {
         timer = Timer.scheduledTimer(withTimeInterval: 3600, repeats: true) { _ in DispatchQueue.global(qos: .utility).async { sweep() } }
     }
 
+    private static func inode(_ path: String) -> UInt64? {
+        ((try? FileManager.default.attributesOfItem(atPath: path))?[.systemFileNumber] as? NSNumber)?.uint64Value
+    }
+
     @discardableResult
     private static func remove(_ b: Batch) -> Int64 {
         let fm = FileManager.default
         let trash = fm.urls(for: .trashDirectory, in: .userDomainMask).first?.standardizedFileURL.path
         var gone: Int64 = 0
-        for p in b.paths where fm.fileExists(atPath: p) {
+        for (i, p) in b.paths.enumerated() where fm.fileExists(atPath: p) {
             // only ever inside a Trash folder: never anything you put back or moved elsewhere
             let std = URL(fileURLWithPath: p).standardizedFileURL.path
             guard (trash.map { std.hasPrefix($0 + "/") } ?? false) || std.contains("/.Trashes/") else { continue }
+            // and only the very item Triage put there: same file number, or (older batches) not changed since
+            if let ids = b.inodes, i < ids.count, ids[i] != 0 {
+                guard inode(p) == ids[i] else { continue }
+            } else {
+                let changed = ((try? fm.attributesOfItem(atPath: p))?[.modificationDate] as? Date) ?? .distantFuture
+                guard changed <= b.at else { continue }
+            }
             let size = FS.size(of: URL(fileURLWithPath: p))
             if (try? fm.removeItem(atPath: p)) != nil { gone += size }
         }

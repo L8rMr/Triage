@@ -75,7 +75,13 @@ public sealed class RemoteServer
         {
             var old = Mode;
             Store.Set("remote.mode", value.ToString().ToLowerInvariant());
-            if (old != value) { Record("This PC", $"Remote access set to {Title(value)}"); Apply(); Cloud.CloudPresence.Shared.ExposureChanged(); }
+            if (old != value)
+            {
+                Record("This PC", $"Remote access set to {Title(value)}");
+                // down from Full control: a phone watching the screen loses it now, not when it next reconnects
+                if (old == RemoteMode.Full) EndDesktop();
+                Apply(); Cloud.CloudPresence.Shared.ExposureChanged();
+            }
         }
     }
 
@@ -254,7 +260,7 @@ public sealed class RemoteServer
                     try { link = await WebSocketLink.Accept(c); }
                     catch (Exception e) { if (outside) Record("Internet", $"Door handshake from {from} failed: {e.Message}"); throw; }
                     if (link == null) { if (outside) Record("Internet", $"Door handshake from {from} didn't finish"); c.Close(); return; }
-                    if (Mode == RemoteMode.Off) { link.Close(); return; }
+                    if (Mode == RemoteMode.Off || TooManyStrangers) { link.Close(); return; }
                     var s = new Session(link, this);
                     sessions[s.Id] = s;
                     s.Start();
@@ -294,11 +300,15 @@ public sealed class RemoteServer
         return b.Length == 4 && b[0] == 100 && b[1] >= 64 && b[1] <= 127;
     }
 
+    /// At most 16 connections still saying hello at once: a crowd of strangers can't tie the PC up.
+    bool TooManyStrangers => sessions.Values.Count(x => !x.Ready) >= 16;
+
     /// A phone arriving over the internet (QUIC + length-prefixed frames instead of WebSocket).
     public void AcceptFramed(IPhoneLink link)
     {
         if (!Exposed) { link.Close(); return; }
         if (link.Address is IPAddress fa && Throttled(fa)) { link.Close(); return; }
+        if (TooManyStrangers) { link.Close(); return; }
         var s = new Session(link, this);
         sessions[s.Id] = s;
         s.Start();
@@ -336,6 +346,7 @@ public sealed class RemoteServer
     {
         sessions.TryRemove(s.Id, out _);
         StopWatching(s);
+        Desktop.Input.ReleaseHeld();          // a drag cut off by a dropped connection doesn't leave the button down
         if (s.ClipSync) ClipboardWatchChanged();
         Watching = sessions.Values.Any(x => x.Subscribed);
         string? name;
@@ -507,6 +518,7 @@ public sealed class RemoteServer
         Secrets.Delete(PairKey(d.Id));
         lock (gate) { Devices.RemoveAll(x => x.Id == d.Id); SaveDevices(); }
         Record(d.Name, "Forgotten on this PC");
+        Cloud.Introducer.Shared.Rotate();      // the forgotten phone's card can't knock any more
         foreach (var s in sessions.Values.Where(x => x.DeviceID == d.Id)) s.Reject("This iPhone was removed on the PC");
         Changed?.Invoke();
     }
@@ -734,11 +746,30 @@ public sealed class RemoteServer
     {
         lock (gate)
         {
-            Log.Insert(0, new RemoteEvent(Time.Now, device, action));
+            // the same line again within a minute (internet scanners knocking, say) counts up instead of pushing
+            // real phone actions out of the 300 kept
+            var head = Log.Count > 0 ? Log[0] : null;
+            var m = head == null ? null : System.Text.RegularExpressions.Regex.Match(head.Action, @"^(.*) \(×(\d+)\)$");
+            var baseText = m is { Success: true } ? m.Groups[1].Value : head?.Action;
+            if (head != null && head.Device == device && baseText == action && Time.Now - head.T < 60)
+                Log[0] = head with { T = Time.Now, Action = $"{action} (×{(m is { Success: true } ? int.Parse(m.Groups[2].Value) : 1) + 1})" };
+            else Log.Insert(0, new RemoteEvent(Time.Now, device, action));
             if (Log.Count > 300) Log.RemoveRange(300, Log.Count - 300);
-            Store.Save("remote-log.json", Log);
+            SaveLogSoon();
         }
         Changed?.Invoke();
+    }
+
+    /// The log file is written at most every 2 seconds: a burst of attempts is one disk write, not hundreds.
+    int logSavePending;
+    void SaveLogSoon()
+    {
+        if (Interlocked.Exchange(ref logSavePending, 1) == 1) return;
+        _ = Task.Delay(2000).ContinueWith(_ =>
+        {
+            Interlocked.Exchange(ref logSavePending, 0);
+            lock (gate) Store.Save("remote-log.json", Log);
+        });
     }
 
     void Relabel(Func<RemoteEvent, bool> which, string name)    // under gate

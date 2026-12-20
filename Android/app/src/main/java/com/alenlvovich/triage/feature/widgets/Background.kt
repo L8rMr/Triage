@@ -111,7 +111,7 @@ class CheckWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
             if (!appOpen()) {
                 // hang up; opening Triage reconnects (a link that never got in goes back to idle, so Wi-Fi walks back in)
                 if (!got) link.disconnect()
-                Core.links.suspendAll()
+                Core.links.suspendNow()        // before returning: a frozen app never runs a later timer
             }
         }
         return Result.success()

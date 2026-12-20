@@ -130,12 +130,13 @@ public sealed class Updater
             using (var held = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.Read))
             {
                 Set(State.Installing, "Checking the download…");
-                // signed releases: the hash and Triage's signature. Not signed yet: the hash published with the release
-                // (the same file you'd get from the website), then the same quiet install.
-                var why = await Task.Run(() => info.Signed ? UpdateCheck.Refuse(file, held, info) : UpdateCheck.RefuseHash(held, info));
+                // The file decides, never the feed alone: the hash published with it, then either Windows' code signature
+                // from Triage's publisher or Triage's own release key (Ed25519, the same key that signs the Mac's updates;
+                // its private half lives only in the release build). Only then does the quiet install run.
+                var why = await Task.Run(() => UpdateCheck.RefuseHash(held, info)
+                    ?? (UpdateCheck.Refuse(file, held, info) == null ? null : UpdateCheck.RefuseReleaseKey(held, info)));
                 if (why != null) { held.Dispose(); try { File.Delete(file); } catch { } Set(State.Failed, why); return; }
-                Set(State.Installing, info.Signed ? "Installing… Triage reopens by itself."
-                    : "Installing… Windows asks once (it says \"unknown publisher\" until Triage's releases are signed). Triage reopens by itself.");
+                Set(State.Installing, "Installing… Windows asks once, then Triage reopens by itself.");
                 // the same choices as the first install (shortcuts, start with Windows, the prompt helper) carry over
                 Process.Start(new ProcessStartInfo(file, "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS") { UseShellExecute = true, Verb = "runas" });
             }

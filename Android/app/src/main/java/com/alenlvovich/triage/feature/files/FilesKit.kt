@@ -252,7 +252,12 @@ object PhoneFiles {
         return u.lastPathSegment?.let { Paths.name(it) } ?: "file"
     }
 
-    /** A picked file's bytes (the link sends 4 MB at a time, but wants them all in hand, like the iPhone). */
+    /** A picked file's size, when the provider says (for the progress bar). */
+    fun sizeOf(ctx: Context, u: Uri): Long? = runCatching {
+        ctx.contentResolver.query(u, arrayOf(OpenableColumns.SIZE), null, null, null)?.use { c -> if (c.moveToFirst() && !c.isNull(0)) c.getLong(0) else null }
+    }.getOrNull()
+
+    /** A picked file's bytes, all at once (small things: a PDF being edited). Uploads stream instead (MacLink.upload). */
     fun read(ctx: Context, u: Uri): ByteArray? = runCatching { ctx.contentResolver.openInputStream(u)?.use { it.readBytes() } }.getOrNull()
 
     /** Old downloads go when the app starts a new one a day later; Android also clears the cache when it's short. */

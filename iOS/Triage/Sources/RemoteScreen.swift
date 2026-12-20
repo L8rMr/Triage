@@ -261,6 +261,7 @@ struct RemoteScreen: View {
     @Environment(\.verticalSizeClass) private var vsc
 
     @State private var starting = true
+    @State private var startGen = 0
     @State private var error: String?
     @State private var noInput = false
     @State private var displays: [[String: Any]] = []
@@ -412,6 +413,9 @@ struct RemoteScreen: View {
         // Back from the background, or the link came back on a new road: the Mac's stream ended with the old
         // connection, so start a fresh one instead of showing a black screen.
         .onChange(of: scenePhase) { _, p in
+            // in the background nothing is on screen: stop the stream (and clipboard sync) instead of spending up
+            // to 16 Mbps of cellular data on pictures nobody sees
+            if p == .background { startGen += 1; stop() }
             if p == .active { Task { try? await Task.sleep(for: .milliseconds(700)); if link.phase == .ready { await start() } } }
         }
         .onChange(of: link.session) { _, _ in Task { await start() } }
@@ -898,7 +902,10 @@ struct RemoteScreen: View {
             link.send("secureInput", ["b": sealed])
             return
         }
-        link.send("input", ["events": events])
+        // while a stream is starting (a new display, App mode) a touch would land on the old picture's spot: held back
+        let pointer: Set<String> = ["move", "moveBy", "down", "up", "click", "scroll"]
+        let out = starting ? events.filter { !pointer.contains($0["k"] as? String ?? "") } : events
+        if !out.isEmpty { link.send("input", ["events": out]) }
     }
 
     /// Scanned the PC's prompt-helper code: keep the key, and check in so the PC's setup screen closes.
@@ -932,6 +939,10 @@ struct RemoteScreen: View {
     }
 
     private func start() async {
+        // eight things can ask for a fresh stream (rotation, App mode, coming back, a new route…): only the newest
+        // one's answer counts, so an older reply can't undo it
+        startGen += 1
+        let my = startGen
         error = nil
         starting = true
         frames.reset()
@@ -956,6 +967,7 @@ struct RemoteScreen: View {
         }
         do {
             let d = try await link.call("screenStart", args)
+            guard my == startGen else { return }
             if app != nil { sentSize = size }
             localCursor = (d["localCursor"] as? Bool) == true
             display = d["display"] as? Int
@@ -968,6 +980,7 @@ struct RemoteScreen: View {
                 appsOK = true
             }
         } catch {
+            guard my == startGen else { return }
             if app != nil {
                 // the window closed on the way: back to the whole screen, and the switcher to pick another
                 appID = nil; sentSize = nil

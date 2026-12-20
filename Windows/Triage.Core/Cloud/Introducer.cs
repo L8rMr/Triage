@@ -31,6 +31,15 @@ public sealed class Introducer
     }
 
     public bool Connected { get; private set; }
+    ClientWebSocket? live;
+
+    /// A new token (a phone was forgotten: the token in its card stops working). The others get it in their card
+    /// the next time they connect.
+    public void Rotate()
+    {
+        Store.Set("introducer.token", Convert.ToHexString(RandomNumberGenerator.GetBytes(16)).ToLowerInvariant());
+        try { live?.Abort(); } catch { }      // reconnect under the new token
+    }
     /// Why the last check-in dropped (shown in Settings when it isn't connected).
     public string? LastError { get; private set; }
     int started;
@@ -47,9 +56,11 @@ public sealed class Introducer
         var backoff = 2.0;
         while (true)
         {
-            if (RemoteServer.Shared.Mode != RemoteMode.Off)
+            // only while the PC is reachable from anywhere: in home-only mode nothing waits at the introducer
+            if (RemoteServer.Shared.Mode != RemoteMode.Off && RemoteServer.Shared.Exposed)
             {
                 using var ws = new ClientWebSocket();
+                live = ws;
                 ws.Options.KeepAliveInterval = TimeSpan.Zero;       // our own "ping": the introducer answers it without waking
                 try
                 {

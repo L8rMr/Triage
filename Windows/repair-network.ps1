@@ -6,9 +6,9 @@ $ErrorActionPreference = 'SilentlyContinue'
 $exe = Join-Path $PSScriptRoot 'Triage.exe'
 
 # 1. Block rules Windows made for Triage (when its "allow access?" prompt was dismissed) beat any allow rule: remove them.
-Get-NetFirewallApplicationFilter | Where-Object { $_.Program -like '*\Triage.exe' } |
+# Only rules for this very copy of Triage.exe (by its full path): never one for another file someone named Triage.exe.
+Get-NetFirewallApplicationFilter | Where-Object { $_.Program -eq $exe } |
     Get-NetFirewallRule | Where-Object { $_.Action -eq 'Block' -and $_.Direction -eq 'Inbound' } | Remove-NetFirewallRule
-Get-NetFirewallRule -DisplayName 'Triage*' | Where-Object { $_.Action -eq 'Block' } | Remove-NetFirewallRule
 
 # 2. Triage's own allow rules, for this copy of Triage.exe.
 netsh advfirewall firewall delete rule name=Triage | Out-Null

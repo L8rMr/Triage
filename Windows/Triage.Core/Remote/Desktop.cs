@@ -135,7 +135,8 @@ public sealed class Screen
         if (Platform.Win) try { timeBeginPeriod(1); } catch { }      // 1 ms sleeps: frames go out on time instead of on Windows' 15.6 ms tick
         running = true;
         forceKey = true;
-        thread = new Thread(Loop) { IsBackground = true, Name = "Triage screen", Priority = ThreadPriority.AboveNormal };
+        var g = Interlocked.Increment(ref generation);
+        thread = new Thread(() => Loop(g)) { IsBackground = true, Name = "Triage screen", Priority = ThreadPriority.AboveNormal };
         thread.Start();
     }
 
@@ -143,10 +144,13 @@ public sealed class Screen
     {
         if (running && Platform.Win) try { timeEndPeriod(1); } catch { }
         running = false;
-        thread?.Join(500);
+        Interlocked.Increment(ref generation);     // an old loop that hasn't noticed yet stops at its next check
+        // wait for the loop to finish the frame it's on: disposing the encoder under it crashed the app
+        var done = thread == null || thread.Join(3000);
         thread = null;
-        encoder?.Dispose();
+        if (done) encoder?.Dispose();              // (a loop stuck past 3 s keeps its encoder; dropping it is safer than a crash)
         encoder = null;
+        Input.ReleaseHeld();                       // a drag the stream ended mid-way doesn't leave the button down
         DropFast();
     }
 
@@ -175,7 +179,16 @@ public sealed class Screen
         return (w, h);
     }
 
-    void Loop()
+    int generation;
+
+    /// The capture loop for one Start. Anything it throws ends this stream with a note, never the app.
+    void Loop(int g)
+    {
+        try { LoopCore(g); }
+        catch (Exception e) { if (g == generation) Note($"Screen capture stopped ({e.Message})"); }
+    }
+
+    void LoopCore(int g)
     {
         var (w, h) = Scaled();
         var stride = w * 4;
@@ -188,7 +201,7 @@ public sealed class Screen
         var interval = 1000.0 / rate.Fps;
         var next = 0.0;
         var lastKeyAt = double.NegativeInfinity;
-        while (running)
+        while (running && g == generation)
         {
             var now = sw.Elapsed.TotalMilliseconds;
             if (now < next) { Thread.Sleep(Math.Max(1, (int)(next - now))); continue; }
@@ -500,14 +513,38 @@ public static class Input
         return (p.x, p.y);
     }
 
+    /// One worker applies every batch in the order it came (on the thread pool, two batches could swap: a button
+    /// up before its down left it held, or Ctrl stuck on).
+    static readonly System.Threading.Channels.Channel<Action> work =
+        System.Threading.Channels.Channel.CreateUnbounded<Action>(new System.Threading.Channels.UnboundedChannelOptions { SingleReader = true });
+
+    static Input()
+    {
+        _ = Task.Run(async () =>
+        {
+            await foreach (var a in work.Reader.ReadAllAsync())
+                try { lock (gate) a(); } catch { }
+        });
+    }
+
     public static void Handle(JsonArray events)
     {
         if (!Platform.Win) return;
-        Task.Run(() =>
+        work.Writer.TryWrite(() =>
         {
-            lock (gate)
-                foreach (var e in events)
-                    if (e is JsonObject o) try { One(o); } catch { }
+            foreach (var e in events)
+                if (e is JsonObject o) try { One(o); } catch { }
+        });
+    }
+
+    /// The phone went away (or the screen stopped) mid-drag: let go of any mouse button it was holding.
+    public static void ReleaseHeld()
+    {
+        if (!Platform.Win) return;
+        work.Writer.TryWrite(() =>
+        {
+            if (leftDown) { Mouse(0x0004, 0); leftDown = false; }
+            if (rightDown) { Mouse(0x0010, 0); rightDown = false; }
         });
     }
 

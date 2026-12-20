@@ -130,9 +130,13 @@ private fun ShareScreen(items: List<Shared>, text: String?, onDone: () -> Unit, 
             var sent = 0
             for (s in items) {
                 c.busy = "Sending ${s.name}…"; c.progress = 0.0
-                val data = withContext(Dispatchers.IO) { PhoneFiles.read(ctx, s.uri) }
-                if (data == null) { c.error = "Couldn't read ${s.name}"; continue }
-                try { withContext(Dispatchers.IO) { link.upload(data, s.name, to) { c.progress = it } }; sent++ } catch (e: Exception) { c.fail(e); break }
+                // straight from the shared file, a piece at a time: a 1–2 GB video no longer fails to read
+                val input = withContext(Dispatchers.IO) { runCatching { ctx.contentResolver.openInputStream(s.uri) }.getOrNull() }
+                if (input == null) { c.error = "Couldn't read ${s.name}"; continue }
+                try {
+                    withContext(Dispatchers.IO) { input.use { link.upload(it, PhoneFiles.sizeOf(ctx, s.uri), s.name, to) { p -> c.progress = p } } }
+                    sent++
+                } catch (e: Exception) { c.fail(e); break }
             }
             c.busy = null
             if (sent > 0) { c.say(FileWords.sent(sent, name)); done = true; delay(1500); onDone() }

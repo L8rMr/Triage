@@ -221,6 +221,8 @@ struct PaneView: View {
                             FileCard(item: item, selected: pane.selection.contains(item.url))
                                 .onTapGesture(count: 2) { model.open(item.url, in: pane) }
                                 .onTapGesture { select(item) }
+                                .fileAccessibility(item, selected: pane.selection.contains(item.url),
+                                                   open: { model.open(item.url, in: pane) }, select: { select(item) })
                                 .contextMenu { FileMenu(urls: targets(item), pane: pane, model: model) }
                                 .draggable(item.url)
                         }
@@ -311,6 +313,7 @@ struct FileListView: View {
         .contentShape(Rectangle())
         .onTapGesture(count: 2) { model.open(item.url, in: pane) }
         .onTapGesture { select(item) }
+        .fileAccessibility(item, selected: selected, open: { model.open(item.url, in: pane) }, select: { select(item) })
         .contextMenu {
             FileMenu(urls: selected ? Array(pane.selection) : [item.url], pane: pane, model: model)
         }
@@ -610,5 +613,21 @@ struct InspectorSlot: View {
             .frame(maxHeight: .infinity)
             .background(.regularMaterial)
         }
+    }
+}
+
+
+extension View {
+    /// A file row or card for VoiceOver and Full Keyboard Access: one element with the file's name, kind, size and
+    /// date, a button that opens it (the default action), and Select as a named action. Taps alone reached neither.
+    func fileAccessibility(_ item: FileItem, selected: Bool, open: @escaping () -> Void, select: @escaping () -> Void) -> some View {
+        self
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(item.name)
+            .accessibilityValue([item.isDir ? "Folder" : Fmt.bytes(item.size),
+                                 item.modified.formatted(date: .abbreviated, time: .shortened)].joined(separator: ", "))
+            .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
+            .accessibilityAction { open() }
+            .accessibilityAction(named: "Select") { select() }
     }
 }

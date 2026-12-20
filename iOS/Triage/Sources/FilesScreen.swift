@@ -520,15 +520,19 @@ struct FolderScreen: View {
         guard Pro.allow("Remote files") else { return }
         Task {
             var sent = 0
+            var skipped: [String] = []
             for u in urls {
                 let scoped = u.startAccessingSecurityScopedResource()
                 defer { if scoped { u.stopAccessingSecurityScopedResource() } }
-                guard let data = try? Data(contentsOf: u) else { continue }
                 busy = "Sending \(u.lastPathComponent)…"; progress = 0
-                do { _ = try await link.upload(data, name: u.lastPathComponent, to: path) { progress = $0 }; sent += 1 } catch { self.error = error.localizedDescription }
+                // read from disk a piece at a time (a big video no longer gets the app closed for memory)
+                do { _ = try await link.upload(file: u, name: u.lastPathComponent, to: path) { progress = $0 }; sent += 1 }
+                catch { skipped.append(u.lastPathComponent); self.error = error.localizedDescription }
             }
             busy = nil
             if sent > 0 { say("Sent \(sent) file\(sent == 1 ? "" : "s") to \(link.macName)"); await load() }
+            // nothing is skipped quietly any more: name what didn't go
+            if !skipped.isEmpty { self.error = "Didn't send: " + ListFormatter.localizedString(byJoining: skipped) + (self.error.map { " (\($0))" } ?? "") }
         }
     }
 
