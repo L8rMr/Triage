@@ -117,6 +117,28 @@ enum Shots {
         store.mode = AppTheme.all.first?.scheme == nil ? "dark" : "auto"
         var pages: [(Route, String)] = [(.apps, "apps"), (.files, "files"), (.clean, "clean"), (.utilities, "tools"), (.hardware, "hardware")]
         pages += ToolID.allCases.map { (Route.tool($0), "tool-\($0.rawValue)") }
+        // The same tour in the Apple theme's light mode (mac-light-*): the website's bright look
+        store.themeID = "apple"; store.mode = "light"; NSApp.appearance = NSAppearance(named: .aqua)
+        for (route, page) in [(Route.home, "home"), (Route.heart, "heart")] + pages {
+            model.route = route
+            let root = RootView()
+                .environmentObject(monitor)
+                .environmentObject(model)
+                .environmentObject(UndoCenter.shared)
+                .frame(width: 1100, height: 800)
+                .themed()
+            _ = await shoot(root, size: CGSize(width: 1100, height: 800), to: out.appendingPathComponent("mac-light-\(page).png"), monitor: monitor, settle: 8)   // extras
+        }
+        let lightTab = UserDefaults.standard.string(forKey: "panel.tab")
+        for (tab, name) in [("vitals", "mac-light-menubar-panel"), ("net", "mac-light-menubar-panel-net"), ("sound", "mac-light-menubar-panel-sound")] {
+            UserDefaults.standard.set(tab, forKey: "panel.tab")
+            let panel = MenuPanel().environmentObject(monitor).themedPanel().themed().fixedSize()
+            _ = await shoot(panel, size: nil, to: out.appendingPathComponent("\(name).png"), monitor: monitor, settle: 6)   // extras
+        }
+        UserDefaults.standard.set(lightTab, forKey: "panel.tab")
+        NSApp.appearance = nil
+        store.themeID = AppTheme.all.first?.id ?? store.themeID
+        store.mode = AppTheme.all.first?.scheme == nil ? "dark" : "auto"
         for (route, page) in pages {
             model.route = route
             let root = RootView()
