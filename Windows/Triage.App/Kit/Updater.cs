@@ -130,22 +130,13 @@ public sealed class Updater
             using (var held = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.Read))
             {
                 Set(State.Installing, "Checking the download…");
-                // signed releases: the hash and Triage's signature. Not signed yet: the hash published with the release
-                // (the same file you'd get from the website), then the same quiet install.
-                // The file decides, never the feed: only an installer that carries Triage's own signature is run as
-                // administrator. An unsigned one (the hash checked) goes to your browser for you to open yourself.
-                var hashWhy = await Task.Run(() => UpdateCheck.RefuseHash(held, info));
-                if (hashWhy != null) { held.Dispose(); try { File.Delete(file); } catch { } Set(State.Failed, hashWhy); return; }
-                var why = await Task.Run(() => UpdateCheck.Refuse(file, held, info));
-                if (why != null)
-                {
-                    held.Dispose(); try { File.Delete(file); } catch { }
-                    try { Process.Start(new ProcessStartInfo(info.Url) { UseShellExecute = true }); } catch { }
-                    Progress = null;
-                    Set(State.Available, "This update isn't signed yet, so Triage won't install it as administrator itself. Your browser is downloading it: open TriageSetup.exe to install.");
-                    return;
-                }
-                Set(State.Installing, "Installing… Triage reopens by itself.");
+                // The file decides, never the feed alone: the hash published with it, then either Windows' code signature
+                // from Triage's publisher or Triage's own release key (Ed25519, the same key that signs the Mac's updates;
+                // its private half lives only in the release build). Only then does the quiet install run.
+                var why = await Task.Run(() => UpdateCheck.RefuseHash(held, info)
+                    ?? (UpdateCheck.Refuse(file, held, info) == null ? null : UpdateCheck.RefuseReleaseKey(held, info)));
+                if (why != null) { held.Dispose(); try { File.Delete(file); } catch { } Set(State.Failed, why); return; }
+                Set(State.Installing, "Installing… Windows asks once, then Triage reopens by itself.");
                 // the same choices as the first install (shortcuts, start with Windows, the prompt helper) carry over
                 Process.Start(new ProcessStartInfo(file, "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS") { UseShellExecute = true, Verb = "runas" });
             }
