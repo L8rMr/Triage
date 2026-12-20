@@ -1,3 +1,4 @@
+import ServiceManagement
 import Foundation
 import Network
 import CryptoKit
@@ -469,6 +470,12 @@ final class RemoteServer: ObservableObject {
             self.devices.removeAll { $0.id == id }
             self.devices.append(RemoteDevice(id: id, name: name, paired: Date(), lastSeen: Date(), os: sess?.deviceOS, model: sess?.deviceModel))
             UserDefaults.standard.set(true, forKey: "getPhone.everPaired")   // Home stops offering "Get Triage on your phone"
+            // a paired phone needs Triage running: after a restart it wasn't, and the phone was refused. Open at
+            // login comes on with the first phone (macOS shows its own notice), unless you turned it off yourself.
+            if SMAppService.mainApp.status != .enabled, !UserDefaults.standard.bool(forKey: "login.turnedOff") {
+                try? SMAppService.mainApp.register()
+                self.record("This Mac", "Open at login turned on, so your phone can reach this Mac after a restart")
+            }
             self.save()
             self.endPairing()
             self.record(name, "Paired")
