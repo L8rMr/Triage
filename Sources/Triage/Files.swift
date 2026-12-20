@@ -84,7 +84,7 @@ struct Moved {
 }
 
 enum Places {
-    static let home = FileManager.default.homeDirectoryForCurrentUser
+    static let home = Shots.active ? Shots.sampleHome : FileManager.default.homeDirectoryForCurrentUser
     static var downloads: URL { home.appendingPathComponent("Downloads") }
 
     static var favorites: [URL] {
