@@ -120,7 +120,7 @@ header .btn{height:40px;padding:0 18px;font-size:15px}
 .hero .fine{margin-top:14px;font-size:14px;color:var(--dim)}
 
 /* showcase: a real-looking Mac screen */
-.show{margin-top:40px}
+.show{margin-top:40px;scroll-margin-top:72px}
 .screen.real .mbar>*{opacity:0}
 .mbar>*{transition:opacity .3s}
 .tabs{display:flex;justify-content:center;gap:8px;margin-bottom:26px;flex-wrap:wrap}
@@ -237,7 +237,7 @@ footer a{text-decoration:none}
   <div class="ctas"><a class="btn" data-mine href="get/">Download free</a><a class="btn ghost" href="#glance">See everything it does</a></div>
 </section>
 
-<section class="show wrap" aria-label="Triage on a Mac and an iPhone">
+<section class="show wrap" id="remote" aria-label="Triage on a Mac and an iPhone">
   <div class="tabs" role="tablist">
     <button role="tab" data-s="heart" aria-selected="true">What's slowing it</button>
     <button role="tab" data-s="tools" aria-selected="false">Tools and alerts</button>
@@ -281,13 +281,8 @@ footer a{text-decoration:none}
 </section>
 
 <div class="wrap">
-  <section class="feat" id="remote">
-    <div class="art rv"><img class="shot" src="img/l/remote-d.webp?v=2f7fcbdf" alt="Triage on a Mac" loading="lazy" width="1600" height="1164"><div class="phone land"><img src="img/l/remote-p.webp?v=fc969281" alt="The Mac's desktop, controlled from Triage on iPhone" loading="lazy" width="1304" height="600"></div></div>
-    <div class="rv"><div class="kick">Remote desktop</div><h2>Your whole screen, on your phone.</h2><p>See and control your Mac or PC from your phone, with a trackpad, a full keyboard, and every open window. It connects directly over Wi-Fi or cellular, with no account to create.</p>
-      <ul><li>Cursor and finger modes</li><li>Mac and iPhone keyboards</li><li>Jump between open apps</li></ul></div>
-  </section>
 
-  <section class="feat flip">
+    <section class="feat flip">
     <div class="art a2 rv"><img class="shot" src="img/l/home-d.webp?v=847ba43f" alt="Triage Home on a Mac" loading="lazy" width="1600" height="1164"><div class="phone"><img src="img/l/home-p.webp?v=4d651e68" alt="Triage Home on iPhone" loading="lazy" width="600" height="1304"></div></div>
     <div class="rv"><div class="kick">AI alerts</div><h2>Your phone buzzes when your agent stops.</h2><p>When Claude Code or Codex stops to ask for permission, Triage tells your phone. Open the screen and answer it from wherever you are.</p>
       <ul><li>Works with Claude Code and Codex</li><li>Answer from the remote screen</li><li>Storage, memory, and battery at a glance</li></ul></div>
@@ -365,6 +360,9 @@ footer a{text-decoration:none}
     $('#ch').textContent = h; $('#cp').textContent = p;
   }
   $$('.tabs button').forEach(b => b.addEventListener('click', () => show(b.dataset.s, true)));
+  // the menu's Remote desktop link lands on the showcase with that tab open
+  const toRemote = () => { if (location.hash === '#remote') show('remote', true); };
+  addEventListener('hashchange', toRemote); toRemote();
   // it shows the next one by itself until someone picks
   const order = Object.keys(S);
   setInterval(() => { if (auto && !document.hidden && $('.screen').getBoundingClientRect().top < innerHeight) show(order[(order.indexOf(at) + 1) % order.length]); }, 6000);
