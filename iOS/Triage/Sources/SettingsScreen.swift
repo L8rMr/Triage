@@ -334,50 +334,60 @@ struct CustomizeSections: View {
          ("Fix a slow \(W.mac)", ["Heart monitor", "Apps", "Health History", "Startup Items", "Network by App", "Servers & Ports", "Drive Health"])]
     }
 
+    @State private var colorsOpen = false
+    @State private var showOpen = false
+
     var body: some View {
         Section {
-            ForEach(ColorKind.allCases) { k in
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(k.title)
-                    Text(k.blurb).font(.caption).foregroundStyle(.secondary)
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 8) {
-                            let cur = theme.colors[k.rawValue]
-                            Button { theme.setColor(k.rawValue, nil) } label: {
-                                Text("A").font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
-                                    .frame(width: 32, height: 32)
-                                    .overlay(Circle().strokeBorder(cur == nil ? Color.primary : Color.secondary.opacity(0.4), lineWidth: cur == nil ? 2 : 1))
-                            }
-                            .accessibilityLabel("\(k.title): theme color")
-                            ForEach(swatchHexes, id: \.self) { h in
-                                Button { theme.setColor(k.rawValue, h) } label: {
-                                    Circle().fill(Palette.hex(UInt32(h, radix: 16) ?? 0)).frame(width: 32, height: 32)
-                                        .overlay(Circle().strokeBorder(cur == h ? Color.primary : Color.secondary.opacity(0.4), lineWidth: cur == h ? 3 : 1))
+            // folded away until you want them
+            DisclosureGroup(isExpanded: $colorsOpen) {
+                ForEach(ColorKind.allCases) { k in
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(k.title)
+                        Text(k.blurb).font(.caption).foregroundStyle(.secondary)
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 8) {
+                                let cur = theme.colors[k.rawValue]
+                                Button { theme.setColor(k.rawValue, nil) } label: {
+                                    Text("A").font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
+                                        .frame(width: 32, height: 32)
+                                        .overlay(Circle().strokeBorder(cur == nil ? Color.primary : Color.secondary.opacity(0.4), lineWidth: cur == nil ? 2 : 1))
                                 }
-                                .accessibilityLabel("\(k.title): color \(h)")
-                                .accessibilityAddTraits(cur == h ? .isSelected : [])
+                                .accessibilityLabel("\(k.title): theme color")
+                                ForEach(swatchHexes, id: \.self) { h in
+                                    Button { theme.setColor(k.rawValue, h) } label: {
+                                        Circle().fill(Palette.hex(UInt32(h, radix: 16) ?? 0)).frame(width: 32, height: 32)
+                                            .overlay(Circle().strokeBorder(cur == h ? Color.primary : Color.secondary.opacity(0.4), lineWidth: cur == h ? 3 : 1))
+                                    }
+                                    .accessibilityLabel("\(k.title): color \(h)")
+                                    .accessibilityAddTraits(cur == h ? .isSelected : [])
+                                }
                             }
+                            .padding(.vertical, 2)
                         }
-                        .padding(.vertical, 2)
+                        .buttonStyle(.plain)
                     }
-                    .buttonStyle(.plain)
+                    .padding(.vertical, 4)
                 }
-                .padding(.vertical, 4)
+            } label: {
+                LabeledContent("Button colors", value: theme.colors.isEmpty ? "Theme's own" : "Your colors")
             }
-        } header: { Text("Colors") } footer: {
-            Text("Pick one color for every button, or a color for each kind. A puts back the theme's own.")
-        }
-        Section {
-            ForEach(Self.homeTiles, id: \.0) { id, title in
-                Toggle(title, isOn: Binding(get: { theme.shown("home.\(id)") }, set: { theme.setShown("home.\(id)", $0) }))
-            }
-        } header: { Text("Show on Home") }
-        ForEach(Self.tools, id: \.0) { section, names in
-            Section {
-                ForEach(names, id: \.self) { n in
-                    Toggle(n, isOn: Binding(get: { theme.shown("tool.\(n)") }, set: { theme.setShown("tool.\(n)", $0) }))
+            DisclosureGroup(isExpanded: $showOpen) {
+                Text("Home").font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
+                ForEach(Self.homeTiles, id: \.0) { id, title in
+                    Toggle(title, isOn: Binding(get: { theme.shown("home.\(id)") }, set: { theme.setShown("home.\(id)", $0) }))
                 }
-            } header: { Text("Show in Tools · \(section)") }
+                ForEach(Self.tools, id: \.0) { section, names in
+                    Text("Tools · \(section)").font(.footnote.weight(.semibold)).foregroundStyle(.secondary).padding(.top, 6)
+                    ForEach(names, id: \.self) { n in
+                        Toggle(n, isOn: Binding(get: { theme.shown("tool.\(n)") }, set: { theme.setShown("tool.\(n)", $0) }))
+                    }
+                }
+            } label: {
+                LabeledContent("Show and hide", value: theme.hidden.isEmpty ? "Everything shown" : "\(theme.hidden.count) hidden")
+            }
+        } header: { Text("Customize") } footer: {
+            Text("Pick one color for every button, or one for each kind (A puts back the theme's own), and hide what you don't use. Only this phone changes.")
         }
     }
 }
