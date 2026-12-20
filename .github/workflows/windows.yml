@@ -161,7 +161,7 @@ jobs:
           # Triage's release key signs the installer's bytes: the in-app updater installs only a file it can check
           # against that key (or Windows' code signature). Without the key, installed copies can't update.
           if (-not $env:SPARKLE_ED_PRIVATE_KEY) { Write-Host "::error::No SPARKLE_ED_PRIVATE_KEY secret: the Windows app won't install an update it can't check."; exit 1 }
-          python -m pip install --quiet "cryptography==44.0.2"
+          python -m pip install --quiet cryptography
           $edLine = python Tools/ci/sparkle_sign.py Windows/Output/TriageSetup.exe "IphfQVKbzG2ffC1stLKPjeMj9sJXm/LKb3vKCNAZAWY="
           if ($LASTEXITCODE -ne 0 -or $edLine -notmatch 'edSignature="([^"]+)"') { Write-Host "::error::Couldn't sign the installer with the release key"; exit 1 }
           $ed = $Matches[1]
@@ -208,7 +208,7 @@ jobs:
           # Triage's release key signs the installer's bytes: the in-app updater installs only a file it can check
           # against that key (or Windows' code signature). Without the key, installed copies can't update.
           if (-not $env:SPARKLE_ED_PRIVATE_KEY) { Write-Host "::error::No SPARKLE_ED_PRIVATE_KEY secret: the Windows app won't install an update it can't check."; exit 1 }
-          python -m pip install --quiet "cryptography==44.0.2"
+          python -m pip install --quiet cryptography
           $edLine = python Tools/ci/sparkle_sign.py Windows/Output/TriageSetup.exe "IphfQVKbzG2ffC1stLKPjeMj9sJXm/LKb3vKCNAZAWY="
           if ($LASTEXITCODE -ne 0 -or $edLine -notmatch 'edSignature="([^"]+)"') { Write-Host "::error::Couldn't sign the installer with the release key"; exit 1 }
           $ed = $Matches[1]

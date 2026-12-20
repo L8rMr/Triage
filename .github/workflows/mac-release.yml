@@ -99,8 +99,8 @@ jobs:
           if [ -z "$DEVID_PRIVATE_KEY" ] || [ -n "${DEVELOPER_ID_IDENTITY:-}" ] || [ -z "${ASC_KEY_PATH:-}" ]; then exit 0; fi
           keys="$RUNNER_TEMP/keys"
           printf '%s\n' "$DEVID_PRIVATE_KEY" > "$keys/devid.pem"
-          python3 -m pip install --quiet --break-system-packages "pyjwt==2.10.1" "cryptography==44.0.2" 2>/dev/null \
-            || python3 -m pip install --quiet "pyjwt==2.10.1" "cryptography==44.0.2"
+          python3 -m pip install --quiet --break-system-packages pyjwt cryptography 2>/dev/null \
+            || python3 -m pip install --quiet pyjwt cryptography
           pw="$(uuidgen)"
           python3 Tools/ci/devid_cert.py "$keys/devid.pem" "$ASC_KEY_PATH" "$ASC_KEY_ID" "$ASC_ISSUER_ID" "$keys/devid.p12" "$pw" com.alenlvovich.triage "$keys/Triage.provisionprofile"
           rm -f "$keys/devid.pem"
@@ -137,7 +137,7 @@ jobs:
             if [[ "$GITHUB_REF" == refs/tags/v* ]]; then echo "::error::No SPARKLE_ED_PRIVATE_KEY secret: a release without an appcast never reaches installed copies."; exit 1; fi
             echo "::warning::No SPARKLE_ED_PRIVATE_KEY secret: no appcast, so installed copies won't see this version."; exit 0
           fi
-          python3 -m pip install --quiet --break-system-packages "cryptography==44.0.2" 2>/dev/null || python3 -m pip install --quiet "cryptography==44.0.2"
+          python3 -m pip install --quiet --break-system-packages cryptography 2>/dev/null || python3 -m pip install --quiet cryptography
           sig=$(python3 Tools/ci/sparkle_sign.py "$DMG" "$(/usr/libexec/PlistBuddy -c 'Print :SUPublicEDKey' Resources/Info.plist)")
           echo "Signed for Sparkle: $sig"
           tag="${GITHUB_REF_NAME}"

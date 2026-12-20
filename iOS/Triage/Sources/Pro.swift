@@ -313,7 +313,9 @@ struct ProSection: View {
             } else if pro.keyUnlocks, let i = pro.keyInfo {
                 Label(i.planName, systemImage: "checkmark.seal.fill").foregroundStyle(Color.phosphor)
             } else if let via = pro.viaComputer {
-                Label("Pro through \(via)", systemImage: "checkmark.seal.fill").foregroundStyle(Color.phosphor)
+                Label("Pro through \(Computers.display(via))", systemImage: "checkmark.seal.fill").foregroundStyle(Color.phosphor)
+                Text("Your key is on \(Computers.display(via)), so Pro works here while it's connected. To keep Pro when it isn't, paste the same key below.")
+                    .font(.footnote).foregroundStyle(.secondary)
             } else if let n = pro.trialDaysLeft {
                 Label("Pro trial: \(n) day\(n == 1 ? "" : "s") left", systemImage: "hourglass")
             } else if pro.keyRevoked {
@@ -331,7 +333,8 @@ struct ProSection: View {
             } else {
                 Label("Free: vitals and the widget for one computer", systemImage: "heart")
             }
-            if !pro.purchased && !pro.keyUnlocks {
+            // already Pro through a computer: nothing to sell (that read as if Pro was missing)
+            if !pro.purchased && !pro.keyUnlocks && pro.viaComputer == nil {
                 Button(pro.busy == ProIDs.pro ? "Buying…" : "Buy Triage Pro — \(pro.products[ProIDs.pro]?.displayPrice ?? "$5")") {
                     Task { await pro.buy(ProIDs.pro) }
                 }
