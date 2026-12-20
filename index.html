@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Triage: see what's slowing your Mac or PC, fix it, and reach it from your phone</title>
-<meta name="description" content="Triage shows what's slowing your Mac or PC, cleans it up with 18 tools, and puts your whole screen on your phone. Free to try. Pro is $5 once.">
+<title>Triage: everything your computer won’t tell you</title>
+<meta name="description" content="See what’s slowing your Mac or PC, get a buzz when your AI agent needs you, and control the whole screen from your phone. Plus 18 tools. Free to try. Pro is $5 once.">
 <meta name="robots" content="index, follow, max-image-preview:large">
 <meta name="theme-color" content="#f5f6f8">
 <link rel="canonical" href="https://triage.fyi/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Triage">
-<meta property="og:title" content="Triage: your computer, finally explained">
-<meta property="og:description" content="See what’s slowing your Mac or PC, clean it up with 18 tools, and put your whole screen on your phone. Free to try. Pro is $5 once.">
+<meta property="og:title" content="Triage: everything your computer won’t tell you">
+<meta property="og:description" content="See what’s slowing your Mac or PC, get a buzz when your AI agent needs you, and control the whole screen from your phone. Plus 18 tools. Free to try. Pro is $5 once.">
 <meta property="og:url" content="https://triage.fyi/">
 <meta property="og:image" content="https://triage.fyi/img/og-1219.jpg">
 <meta property="og:image:alt" content="Triage: a Mac heart rate screen and the same computer on an iPhone. Pro $5 once.">
@@ -152,7 +152,12 @@ header .btn{height:40px;padding:0 18px;font-size:15px}
 .glance{margin-top:120px;background:linear-gradient(140deg,#1f7cff 0%,#2fb5ff 45%,#36d6b5 100%);padding:96px 0 104px;color:#fff;overflow:hidden}
 .glance h2{font-size:clamp(36px,4.6vw,64px);text-align:center}
 .glance .lead{text-align:center;max-width:36em;margin:16px auto 0;font-size:19px;color:#ffffffd9}
-.mosaic{columns:4 250px;column-gap:16px;margin-top:56px}
+.mosaic{display:flex;gap:16px;align-items:stretch;margin-top:56px}
+.mosaic .col{flex:1;display:flex;flex-direction:column;gap:16px;min-width:0}
+.mosaic .col .tile{margin:0;display:flex;flex-direction:column}
+.mosaic .col .tile:last-child{flex:1}
+.mosaic .col .tile:last-child img{flex:1;min-height:0;object-fit:cover;object-position:top}
+.mosaic.measure .col .tile:last-child{flex:none}.mosaic.measure .col .tile:last-child img{flex:none}
 .tile{break-inside:avoid;margin:0 0 16px;background:#ffffff;border-radius:16px;padding:10px;box-shadow:0 18px 40px #00184d33;cursor:zoom-in;transition:transform .3s cubic-bezier(.2,.8,.2,1);color:var(--ink)}
 .tile:hover{transform:translateY(-4px) rotate(-.3deg)}
 .tile img{border-radius:9px;width:100%}
@@ -209,7 +214,7 @@ footer a{text-decoration:none}
   .mbar{font-size:10px;height:24px}.mbar .hide{display:none}
   .tabs{gap:6px;flex-wrap:nowrap}.tabs button{height:38px;padding:0 11px;font-size:13px;white-space:nowrap}
   .trust{grid-template-columns:1fr 1fr}
-  .mosaic{columns:2 140px;column-gap:10px}.tile{margin-bottom:10px;padding:6px}.tile figcaption{font-size:13px}.tile figcaption span{display:none}
+  .mosaic,.mosaic .col{gap:10px}.tile{padding:6px}.tile figcaption{font-size:13px}.tile figcaption span{display:none}
   .feat,.feat.flip{grid-template-columns:1fr;gap:36px;margin-top:96px}
   .feat.flip .art{order:0}
   .plans{grid-template-columns:1fr}
@@ -227,8 +232,8 @@ footer a{text-decoration:none}
 <main>
 <section class="hero wrap">
   <img class="icon" src="icon.png?v=3500edb6" alt="" width="96" height="96">
-  <h1>Your computer, finally explained.</h1>
-  <p class="sub">Triage shows what's slowing your Mac or PC, cleans it up with 18 tools, and puts your whole screen on your phone. Free to try, and Pro is $5 once.</p>
+  <h1>Everything your computer won’t tell you.</h1>
+  <p class="sub">Triage shows what’s slowing your Mac or PC, buzzes your phone when your AI agent needs you, and puts the whole screen in your pocket. Plus 18 tools for files, space, PDFs, and more. Free to try, and Pro is $5 once.</p>
   <div class="ctas"><a class="btn" data-mine href="get/">Download free</a><a class="btn ghost" href="#glance">See everything it does</a></div>
   <p class="fine">Mac and Windows, with an iPhone and Android companion. 14 days of Pro included.</p>
 </section>
@@ -377,6 +382,44 @@ footer a{text-decoration:none}
       e.target.animate([{opacity: 0, transform: 'translateY(40px) scale(.96)'}, {opacity: 1, transform: 'none'}], {duration: 800, delay: (i % 4) * 90, easing: ease, fill: 'backwards'}); tio.unobserve(e.target); }), {threshold: .1});
     tiles.forEach(t => tio.observe(t));
   }
+
+  // the mosaic: tiles go to the shortest column, then each column's last tile stretches so every column ends at the same line
+  const mos = $('.mosaic'), all = $$('.tile');
+  let laid = 0;
+  function lay() {
+    const n = innerWidth >= 1000 ? 4 : innerWidth >= 640 ? 3 : 2;
+    if (n === laid) return; laid = n;
+    // measure every tile at the column width it will have
+    const probe = Array.from({length: n}, () => { const c = document.createElement('div'); c.className = 'col'; return c; });
+    all.forEach((t, i) => probe[i % n].appendChild(t));
+    mos.classList.add('measure'); mos.replaceChildren(...probe);
+    const h = all.map(t => t.getBoundingClientRect().height + 16);
+    mos.classList.remove('measure');
+    // start from the longest-first greedy split, then move and swap tiles while the tallest and shortest columns get closer
+    let pick = Array(all.length), sums = Array(n).fill(0);
+    [...h.keys()].sort((a, b) => h[b] - h[a]).forEach(i => { const k = sums.indexOf(Math.min(...sums)); pick[i] = k; sums[k] += h[i]; });
+    const spread = () => Math.max(...sums) - Math.min(...sums);
+    for (let better = true, guard = 0; better && guard < 200; guard++) {
+      better = false;
+      for (let i = 0; i < h.length && !better; i++) for (let k = 0; k < n && !better; k++) {
+        if (k === pick[i]) continue;
+        const was = spread(), from = pick[i];
+        sums[from] -= h[i]; sums[k] += h[i]; pick[i] = k;
+        if (spread() < was - 1e-6) { better = true; break; }
+        sums[k] -= h[i]; sums[from] += h[i]; pick[i] = from;
+        for (let j = 0; j < h.length && !better; j++) {
+          if (pick[j] !== k) continue;
+          const d = h[i] - h[j]; sums[from] -= d; sums[k] += d; pick[i] = k; pick[j] = from;
+          if (spread() < was - 1e-6) better = true;
+          else { sums[from] += d; sums[k] -= d; pick[i] = from; pick[j] = k; }
+        }
+      }
+    }
+    const cols = Array.from({length: n}, () => { const c = document.createElement('div'); c.className = 'col'; return c; });
+    all.forEach((t, i) => cols[pick[i]].appendChild(t));
+    mos.replaceChildren(...cols);
+  }
+  lay(); addEventListener('resize', lay);
 
   // tap a tile to see it up close
   const z = $('#zoom'), zi = z.querySelector('img');
