@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Triage: preview B, Pulse</title>
+<link rel="stylesheet" href="../shared.css">
+<style>
+body{background:#030b1c}
+nav{position:fixed;inset:0 0 auto;z-index:20;display:flex;align-items:center;gap:22px;padding:14px max(4vw,16px)}
+nav .logo{display:flex;align-items:center;gap:10px;font:700 22px var(--disp);text-decoration:none}
+nav .logo img{width:28px;border-radius:7px}
+nav .bpm{margin-left:auto;font:500 13px var(--mono);color:var(--g2);display:flex;gap:8px;align-items:center}
+nav .bpm b{font-size:18px}
+nav .btn{height:38px}
+@media(max-width:600px){nav .bpm{display:none}nav .btn{margin-left:auto}}
+
+/* the trace: one ECG line that runs under the whole page */
+#ecg{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;opacity:.9}
+main{position:relative;z-index:1}
+
+.hero{min-height:100svh;display:flex;flex-direction:column;justify-content:center;padding:110px max(5vw,16px) 60px}
+.lab{font:500 12px var(--mono);letter-spacing:.16em;color:var(--g2)}
+h1{font:700 clamp(58px,12.5vw,190px)/.86 var(--disp);text-transform:uppercase;letter-spacing:-.01em;margin:14px 0 0}
+h1 em{font-style:normal;color:var(--g2);text-shadow:0 0 40px #2fe3c655}
+.sub{max-width:520px;color:#a9b6c4;font-size:clamp(17px,1.5vw,20px);margin:26px 0 0}
+.cta{display:flex;gap:10px;flex-wrap:wrap;margin-top:28px}
+.btn.pri{background:var(--g2);color:#021512}
+.read{margin-top:18px;font:500 13px var(--mono);color:#6d7f92}
+
+/* horizontal story: scroll down, the panels move sideways */
+.track-wrap{height:520svh;position:relative}
+.sticky{position:sticky;top:0;height:100svh;overflow:hidden}
+.track{display:flex;height:100%;will-change:transform}
+.panel{flex:0 0 100vw;height:100%;display:grid;grid-template-columns:minmax(260px,420px) 1fr;align-items:center;gap:4vw;padding:90px max(5vw,16px) 70px}
+.panel .no{font:500 13px var(--mono);color:var(--g2);letter-spacing:.14em}
+.panel h2{font:700 clamp(42px,6vw,88px)/.9 var(--disp);text-transform:uppercase;margin:12px 0 0}
+.panel p{color:#a9b6c4;font-size:18px;margin:18px 0 0;max-width:40ch}
+.panel .read{margin-top:22px}
+.pair{position:relative;height:100%;display:grid;place-items:center}
+.pair .desk{width:88%;transform:translateX(calc(var(--d,0)*60px));transition:transform .2s linear}
+.pair .desk img{max-height:66svh;object-fit:cover;object-position:top}
+.pair .phone{position:absolute;width:23%;max-width:230px;right:2%;bottom:4%;transform:translateX(calc(var(--d,0)*-120px)) rotate(calc(var(--d,0)*-6deg))}
+.dots{position:absolute;left:max(5vw,16px);bottom:26px;display:flex;gap:8px;font:500 12px var(--mono);color:#6d7f92;z-index:2}
+.dots span{padding:6px 10px;border-radius:999px;border:1px solid #1a2d52;transition:all .3s}
+.dots span.on{color:#021512;background:var(--g2);border-color:var(--g2)}
+@media(max-width:860px){
+  .panel{grid-template-columns:1fr;grid-template-rows:auto 1fr;gap:10px;padding-top:80px}
+  .panel h2{font-size:clamp(40px,11vw,64px)}
+  .panel p{font-size:16px}
+  .pair .desk{width:96%}
+  .pair .phone{width:36%}
+  .dots{display:none}
+}
+
+.end{min-height:100svh;display:grid;place-items:center;padding:100px max(5vw,16px);text-align:center}
+.end h2{font:700 clamp(54px,10vw,150px)/.86 var(--disp);text-transform:uppercase;margin:0}
+.end h2 em{font-style:normal;color:var(--g2)}
+.monitor{display:inline-grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:#1a2d52;border:1px solid #1a2d52;border-radius:18px;overflow:hidden;margin:40px auto 32px;text-align:left;max-width:720px;width:100%}
+.monitor div{background:#061433;padding:22px}
+.monitor .k{font:500 12px var(--mono);color:#6d7f92;letter-spacing:.12em}
+.monitor .v{font:700 54px/1 var(--disp);margin:8px 0}
+.monitor ul{margin:0;padding-left:18px;color:#a9b6c4;font-size:15px}
+.end .cta{justify-content:center}
+@media(max-width:600px){.monitor{grid-template-columns:1fr}}
+footer{position:relative;z-index:1;padding:24px max(5vw,16px) 46px;color:#6d7f92;font:500 13px var(--mono);display:flex;gap:18px;flex-wrap:wrap}
+footer a{text-decoration:none}
+</style>
+</head>
+<body>
+<canvas id="ecg"></canvas>
+<nav>
+  <a class="logo" href="/"><img src="../../img/icon.png" alt="">Triage</a>
+  <div class="bpm">HR <b id="bpm">71</b> bpm <span id="state">RESTING</span></div>
+  <a class="btn pri" href="#end">Download free</a>
+</nav>
+<main>
+  <header class="hero">
+    <div class="lab">ECG II · YOUR MAC OR PC · LIVE</div>
+    <h1>Your computer<br>has a <em>pulse.</em></h1>
+    <p class="sub">Triage reads your Mac or PC every 1.5 seconds and turns it into one heartbeat on your phone. When it races, you’ll know why, and you can fix it from anywhere.</p>
+    <div class="cta"><a class="btn pri" href="#end">Download free</a><a class="btn sec" href="#story">Scroll the chart ↓</a></div>
+    <div class="read">FREE · PRO $5 ONCE · MAC, WINDOWS, IPHONE, ANDROID</div>
+  </header>
+
+  <section class="track-wrap" id="story">
+    <div class="sticky">
+      <div class="track" id="track">
+        <div class="panel" data-bpm="71" data-state="RESTING"><div><div class="no">01 / HEART</div><h2>One beat for the whole machine.</h2><p>Processor, memory, heat, disk, and battery become one heart rate. Calm computer, slow beat.</p><div class="read">HR 71 · HEALTH 87/100</div></div><div class="pair"><div class="desk"><img src="../img/d-heart.webp" alt="Heart on a Mac"></div><div class="phone"><img src="../img/p-heart.webp" alt="Heart on iPhone"></div></div></div>
+        <div class="panel" data-bpm="105" data-state="WORKING HARD"><div><div class="no">02 / WHAT’S RAISING IT</div><h2>Find the hog. Quit it from the couch.</h2><p>Every app ranked by processor and memory, helpers grouped under the app that started them. Quit from your phone.</p><div class="read">HR 105 · CHROME 5.98 GB</div></div><div class="pair"><div class="desk"><img src="../img/d-apps.webp" alt="Apps on Windows" loading="lazy"></div><div class="phone"><img src="../img/p-apps.webp" alt="Apps on iPhone" loading="lazy"></div></div></div>
+        <div class="panel" data-bpm="84" data-state="ACTIVE"><div><div class="no">03 / REMOTE</div><h2>Take over the screen.</h2><p>Your whole desktop on your iPhone, with a trackpad and keyboard. Encrypted end to end, no server in the middle.</p><div class="read">LINK · DIRECT · ENCRYPTED</div></div><div class="pair"><div class="desk"><img src="../img/d-phone.webp" alt="Phone access settings on Windows" loading="lazy"></div><div class="phone todo"><span>iPhone screenshot needed: Remote, controlling the computer</span></div></div></div>
+        <div class="panel" data-bpm="92" data-state="WAITING ON YOU"><div><div class="no">04 / AI ALERTS</div><h2>Your agent is stuck. Your phone buzzes.</h2><p>When Claude Code or Codex stops at a sign-in, a payment, or an Allow button, Triage tells you which computer and why.</p><div class="read">ALERT · CLAUDE CODE · NEEDS YOU</div></div><div class="pair"><div class="desk"><img src="../img/d-home.webp" alt="Home on a Mac" loading="lazy"></div><div class="phone todo"><span>iPhone screenshot needed: an AI alert</span></div></div></div>
+        <div class="panel" data-bpm="68" data-state="RESTING"><div><div class="no">05 / FILES + SPACE</div><h2>Your files. Your space back.</h2><p>Browse every folder from anywhere. Free Up Space finds caches that come back on their own, and your files go to the Trash first.</p><div class="read">27.6 GB FREE · 1 GB COMES BACK ON ITS OWN</div></div><div class="pair"><div class="desk"><img src="../img/d-clean.webp" alt="Free Up Space on Windows" loading="lazy"></div><div class="phone"><img src="../img/p-files.webp" alt="Files on iPhone" loading="lazy"></div></div></div>
+      </div>
+      <div class="dots" id="dots"><span class="on">01 HEART</span><span>02 APPS</span><span>03 REMOTE</span><span>04 AI</span><span>05 FILES</span></div>
+    </div>
+  </section>
+
+  <section class="end" id="end">
+    <div>
+      <div class="lab">DISCHARGE PAPERS</div>
+      <h2>Free to start.<br><em>$5 once.</em></h2>
+      <div class="monitor">
+        <div><div class="k">FREE</div><div class="v">$0</div><ul><li>Heart rate and live vitals</li><li>See and quit what’s hogging it</li><li>Browse your files</li><li>Widgets, one computer</li></ul></div>
+        <div><div class="k" style="color:var(--g2)">PRO · ONCE</div><div class="v">$5</div><ul><li>Remote screen, trackpad, and keyboard</li><li>AI alerts for your coding agent</li><li>Free Up Space and every tool</li><li>3 computers, every phone, updates forever</li></ul></div>
+      </div>
+      <div class="cta"><a class="btn pri" href="/mac/">Mac</a><a class="btn pri" href="/windows/">Windows</a><a class="btn sec" href="/iphone/">iPhone</a><a class="btn sec" href="/get/">Android</a></div>
+    </div>
+  </section>
+</main>
+<footer><span>© 2026 ALEN LVOVICH</span><a href="/faq/">FAQ</a><a href="/security/">SECURITY</a><a href="/privacy/">PRIVACY</a><a href="/terms/">TERMS</a><a href="/press/">PRESS</a></footer>
+<a class="tag" href="../">Preview B · Pulse</a>
+
+<script>
+// the ECG trace: a real P-QRS-T shape, its rate follows the panel on screen
+const cv=document.getElementById('ecg'),cx=cv.getContext('2d');let W,H,dpr=Math.min(2,devicePixelRatio||1);
+function size(){W=cv.width=innerWidth*dpr;H=cv.height=innerHeight*dpr}size();addEventListener('resize',size);
+function beat(t){ // t in [0,1) of one cycle → height
+  const g=(c,w,a)=>a*Math.exp(-((t-c)**2)/(2*w*w));
+  return g(.18,.025,.12)-g(.36,.008,.1)+g(.39,.01,1)-g(.42,.01,.28)+g(.62,.045,.22);
+}
+let bpm=71,target=71,phase=0,last=performance.now();const hist=[];
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function draw(now){
+  const dt=Math.min(.05,(now-last)/1000);last=now;bpm+=(target-bpm)*dt*2;
+  phase+=dt*bpm/60;const px=Math.max(2,dt*W*.18);
+  hist.push(beat(phase%1));while(hist.length*px>W*1.02)hist.shift();
+  cx.clearRect(0,0,W,H);const y0=H*.9,amp=H*.16;
+  cx.lineWidth=2*dpr;cx.strokeStyle='rgba(47,227,198,.55)';cx.shadowColor='#2fe3c6';cx.shadowBlur=12*dpr;cx.beginPath();
+  hist.forEach((v,i)=>{const x=i*px,y=y0-v*amp;i?cx.lineTo(x,y):cx.moveTo(x,y)});cx.stroke();
+  document.getElementById('bpm').textContent=Math.round(bpm);
+  if(!reduce)requestAnimationFrame(draw);
+}
+requestAnimationFrame(draw);
+
+// sideways story
+const wrap=document.getElementById('story'),track=document.getElementById('track'),panels=[...track.children],dots=[...document.querySelectorAll('#dots span')];
+function tick(){
+  const span=wrap.offsetHeight-innerHeight,p=Math.min(1,Math.max(0,(scrollY-wrap.offsetTop)/span)),x=p*(panels.length-1);
+  track.style.transform=`translateX(${-x*100}vw)`;
+  const i=Math.round(x);dots.forEach((d,k)=>d.classList.toggle('on',k===i));
+  panels.forEach((el,k)=>el.querySelector('.pair').style.setProperty('--d',(k-x).toFixed(3)));
+  const inStory=scrollY>=wrap.offsetTop-innerHeight/2&&scrollY<wrap.offsetTop+span+innerHeight/2;
+  const P=inStory?panels[i]:null;target=P?+P.dataset.bpm:71;document.getElementById('state').textContent=P?P.dataset.state:'RESTING';
+}
+addEventListener('scroll',tick,{passive:true});addEventListener('resize',tick);tick();
+dots.forEach((d,k)=>d.onclick=()=>{const span=wrap.offsetHeight-innerHeight;scrollTo({top:wrap.offsetTop+span*k/(panels.length-1),behavior:'smooth'})});
+</script>
+</body>
+</html>

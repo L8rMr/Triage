@@ -2,6 +2,7 @@
 # out of search with a noindex tag, not blocked here: a crawler has to fetch a page to see its noindex. Indexing follows
 # LAUNCHED in config.js. A plain-text summary for AI assistants is at https://triage.fyi/llms.txt.
 User-agent: *
+Disallow: /preview/
 Disallow: /api/
 
 # AI search and assistant crawlers, named so a blanket rule elsewhere can't shut them out by accident.
