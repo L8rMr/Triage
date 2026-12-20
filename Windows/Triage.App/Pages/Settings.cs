@@ -270,21 +270,19 @@ public sealed class SettingsPage : PageBase
         return v;
     }
 
-    /// Settings › General › Talk to the developer: an email to hello@triage.fyi, already addressed and labeled, with the
-    /// version and Windows build filled in so a reply can get straight to it. Nothing else about you goes in it.
+    /// Settings › General › Talk to the developer: one email to hello@triage.fyi, already addressed, with the version and
+    /// Windows build filled in so a reply can get straight to it. Nothing else about you goes in it.
     static UIElement Contact()
     {
-        static void Mail(string kind, string prompt)
+        static void Mail()
         {
             var ver = typeof(SettingsPage).Assembly.GetName().Version?.ToString(3);
-            var body = $"{prompt}\n\n\n—\nTriage {ver} for Windows · {Platform.OSName}";
-            Platform.Open($"mailto:hello@triage.fyi?subject={Uri.EscapeDataString($"Triage {kind}")}&body={Uri.EscapeDataString(body)}");
+            var body = $"Feedback, a feature you wish for, a question, or a problem (if it's about connecting, attach the diagnostics):\n\n\n—\nTriage {ver} for Windows · {Platform.OSName}";
+            Platform.Open($"mailto:hello@triage.fyi?subject={Uri.EscapeDataString("Triage for Windows")}&body={Uri.EscapeDataString(body)}");
         }
         return Group("Talk to the developer",
-            Row("Send feedback", "What you like, what bugs you. It goes straight to the person who makes Triage.", Ui.Btn("Email…", () => Mail("feedback", "What's on your mind:"), icon: "envelope", small: true)),
-            Row("Request a feature", "Something you wish Triage did.", Ui.Btn("Email…", () => Mail("feature request", "I wish Triage could:"), icon: "envelope", small: true)),
-            Row("Ask a question", "Stuck on something? Ask away.", Ui.Btn("Email…", () => Mail("question", "My question:"), icon: "envelope", small: true)),
-            Row("Report a problem", "Attach Settings › Advanced › Export diagnostics if it's about connecting.", Ui.Btn("Email…", () => Mail("problem report", "What happened, and what you expected:"), icon: "envelope", small: true)));
+            Row("Contact the developer", "Feedback, a feature idea, a question, or a problem: it goes straight to the person who makes Triage.",
+                Ui.Btn("Email…", Mail, icon: "envelope", small: true)));
     }
 
     // MARK: Tray (the Mac's Menu Bar)

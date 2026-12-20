@@ -137,18 +137,13 @@ fun SettingsScreen(nav: NavHostController) {
                 }
                 ComputersSection(link)
                 if (BuildConfig.UPDATE_CHECK) UpdatesSection()
-                Section("Talk to the developer", "Opens an email to hello@triage.fyi with the app version filled in. It goes straight to the person who makes Triage.") {
+                Section("Talk to the developer", "Feedback, a feature idea, a question, or a problem: one email to hello@triage.fyi with the app version filled in, straight to the person who makes Triage.") {
                     val ctx = LocalContext.current
-                    for ((kind, title, prompt) in listOf(
-                        Triple("feedback", "Send feedback", "What's on your mind:"),
-                        Triple("feature request", "Request a feature", "I wish Triage could:"),
-                        Triple("question", "Ask a question", "My question:"),
-                        Triple("problem report", "Report a problem", "What happened, and what you expected:"),
-                    )) LinkRow(title, Icons.Filled.Email) {
-                        val body = "$prompt\n\n\n—\nTriage ${BuildConfigInfo.version} for Android · Android ${android.os.Build.VERSION.RELEASE} · ${android.os.Build.MODEL}"
+                    LinkRow("Contact the developer", Icons.Filled.Email) {
+                        val body = "Feedback, a feature you wish for, a question, or a problem (if it's about connecting, attach the diagnostics):\n\n\n—\nTriage ${BuildConfigInfo.version} for Android · Android ${android.os.Build.VERSION.RELEASE} · ${android.os.Build.MODEL}"
                         val i = android.content.Intent(android.content.Intent.ACTION_SENDTO, android.net.Uri.parse("mailto:"))
                             .putExtra(android.content.Intent.EXTRA_EMAIL, arrayOf("hello@triage.fyi"))
-                            .putExtra(android.content.Intent.EXTRA_SUBJECT, "Triage $kind")
+                            .putExtra(android.content.Intent.EXTRA_SUBJECT, "Triage for Android")
                             .putExtra(android.content.Intent.EXTRA_TEXT, body)
                         runCatching { ctx.startActivity(i) }.onFailure {
                             android.widget.Toast.makeText(ctx, "No email app here: write to hello@triage.fyi", android.widget.Toast.LENGTH_LONG).show()
