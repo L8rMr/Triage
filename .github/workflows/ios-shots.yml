@@ -34,6 +34,9 @@ jobs:
           bid=$(/usr/libexec/PlistBuddy -c "Print CFBundleIdentifier" "$app/Info.plist")
           xcrun simctl list devicetypes | grep -E "iPad Pro 13|iPhone 1[6-9] Pro Max|iPhone 17 Pro Max" || true
           mkdir -p out
+          # the remote screen shows a real Triage-on-Mac screenshot as the streamed picture
+          git fetch -q --depth=1 origin shots && git show origin/shots:mac/mac-theme-vitalos-home.png > /tmp/frame.png && sips -s format jpeg /tmp/frame.png --out /tmp/frame.jpg >/dev/null || true
+          frame=/tmp/frame.jpg
           shoot() {   # $1 device type name, $2 folder
             dt=$(xcrun simctl list devicetypes | grep -F "$1" | tail -n1 | sed -E 's/.*\((com\.apple[^)]*)\).*/\1/')
             [ -n "$dt" ] || { echo "::warning::no $1"; return; }
@@ -47,9 +50,9 @@ jobs:
             xcrun simctl install "$id" "$app"
             mkdir -p "out/$2"
             for orient in portrait; do
-              for s in home apps heart files tools; do
+              for s in home apps heart files tools remote; do
                 xcrun simctl terminate "$id" "$bid" 2>/dev/null || true
-                xcrun simctl launch --terminate-running-process "$id" "$bid" -demo -shot "$s" > "out/$2/$s.launch.txt" 2>&1
+                xcrun simctl launch --terminate-running-process "$id" "$bid" -demo -shot "$s" -remoteFrame "$frame" > "out/$2/$s.launch.txt" 2>&1
                 sleep 9
                 # still running? if not, keep why (the newest crash report) next to the picture
                 xcrun simctl spawn "$id" launchctl list | grep -q "$bid" || {

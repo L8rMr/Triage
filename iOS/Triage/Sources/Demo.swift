@@ -18,8 +18,12 @@ enum Demo {
         "boot": Date().addingTimeInterval(-3 * 86400 - 7200).timeIntervalSince1970,
     ] }
 
-    static let ops: Set<String> = ["vitals", "info", "apps", "list", "search", "glance", "space", "favorites",
-                                   "quitApp", "thumb", "keepAwake", "renameDevice", "alertSeen", "displays"]
+    static var ops: Set<String> {
+        var o: Set<String> = ["vitals", "info", "apps", "list", "search", "glance", "space", "favorites",
+                              "quitApp", "thumb", "keepAwake", "renameDevice", "alertSeen", "displays"]
+        if shooting { o.formUnion(["screenStart", "clipSync", "input", "keyframe"]) }   // screenshot runs: the real remote screen, fed a real Mac picture
+        return o
+    }
 
     // MARK: Apps (memory in bytes, cpu in percent)
 
@@ -147,6 +151,13 @@ enum Demo {
                                ["name": "Documents", "path": "\(home)/Documents", "symbol": "doc"], ["name": "Downloads", "path": "\(home)/Downloads", "symbol": "arrow.down.circle"]]]
         case "glance": return glance()
         case "keepAwake", "renameDevice", "alertSeen": return ["ok": true]
+        case "clipSync" where shooting: return ["ok": true]
+        case "screenStart" where shooting:
+            // `-remoteFrame /path.jpg`: a real screenshot of Triage on a Mac, shown as the streamed screen
+            if let p = UserDefaults.standard.string(forKey: "remoteFrame"), let jpg = FileManager.default.contents(atPath: p) {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { RemoteFrames.shared.receive(Data([0x4A, 0, 0, 0, 0]) + jpg) }
+            }
+            return ["display": 1, "input": true]
         default:
             throw LinkError("The sample Mac can't do that. Pair your own computer to try it.")
         }
@@ -166,6 +177,7 @@ enum Demo {
         case "heart": HeartScreen()
         case "files": FilesScreen(path: "\(home)/Downloads")
         case "tools": ToolsScreen()
+        case "remote": RemoteScreen(exit: {})
         default: HomeScreen()
         }
     }
