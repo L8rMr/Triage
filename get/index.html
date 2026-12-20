@@ -21,31 +21,52 @@
 <link rel="icon" href="../favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="../favicon-32.png">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
-<link rel="stylesheet" href="../css/base.css?v=34bdf20b">
-<link rel="stylesheet" href="../css/parts.css?v=34bdf20b">
+<link rel="stylesheet" href="../css/base.css?v=e2b4d4ad">
+<link rel="stylesheet" href="../css/parts.css?v=e2b4d4ad">
 <link rel="stylesheet" href="../css/light.css">
-<script src="../config.js?v=34bdf20b"></script>
+<script src="../config.js?v=e2b4d4ad"></script>
 <style>
-/* The one link the apps' QR codes, the beta email, and the share sheets point at. It finds a pulse (which device
-   this is) and highlights its tile; the same four tiles as the homepage, wired by site.js from config.js.
-   ?p=mac|win|ios|android picks one. Nothing downloads on its own, and nothing is tracked. */
-.get .wrap{max-width:880px}
-.get h1{font-size:clamp(48px,8vw,96px);line-height:.92;margin-top:10px}
-.get .pulse{width:min(560px,100%);height:64px;margin:26px 0 0;display:block;overflow:visible}
-.get .pulse path{stroke-dasharray:900;stroke-dashoffset:900;animation:find 1.1s .15s cubic-bezier(.3,.7,.3,1) forwards}
-@keyframes find{to{stroke-dashoffset:0}}
-.get .state{font:500 15px var(--mono);color:var(--mut);min-height:1.6em;margin-top:8px}
-.get .state b{color:var(--g);font-weight:600}
-.get .state button{background:none;border:0;padding:0 0 0 10px;color:var(--mut);text-decoration:underline;cursor:pointer;font:inherit}
-.get .plats{margin:30px 0 0;max-width:none}
-.get .winhint,.get .testers{text-align:left}
-.next{margin-top:34px;border-left:3px solid var(--g);background:var(--card);border-radius:0 14px 14px 0;padding:18px 20px}
-.next h3{font-size:24px}
-.next ol{margin:10px 0 0;padding-left:1.2em;display:grid;gap:6px;color:#c6cdd3}
-.next a,.small a{color:var(--g);font-weight:600}
-.small{margin-top:22px;font-size:15px;color:var(--mut)}
-.short{font:700 clamp(28px,5vw,44px) var(--mono);color:var(--ink);letter-spacing:-.02em}
-@media(prefers-reduced-motion:reduce){.get .pulse path{animation:none;stroke-dashoffset:0}}
+/* The one link the apps' QR codes, the beta email, and the share sheets point at. Same look as the home page:
+   a centered headline, the desktop-and-phone picture, then one card per device. site.js wires the cards from
+   config.js and marks this device's card; ?p=mac|win|ios|android picks one. Nothing downloads on its own. */
+.get{padding:64px 0 40px;text-align:center}
+.get .wrap{max-width:1120px;margin:0 auto;padding:0 max(5vw,20px)}
+.get .kick{text-transform:uppercase;letter-spacing:.14em;font-size:13px;font-weight:600}
+.get h1{font-size:clamp(40px,5.4vw,76px);max-width:12em;margin:14px auto 0}
+.get .sub{margin:22px auto 0;max-width:34em;color:var(--mut);font-size:clamp(18px,1.6vw,21px)}
+.get .ctas{display:flex;gap:12px;justify-content:center;margin-top:32px;flex-wrap:wrap}
+.get .ctas .btn{height:52px;padding:0 26px;font-size:17px;font-weight:600;text-decoration:none;display:inline-flex;align-items:center}
+.get .ctas .btn.ghost{background:transparent;border:0;box-shadow:inset 0 0 0 1px #0d101430;color:var(--ink)}
+.get .state{margin-top:14px;font-size:14px;color:#8a929c;min-height:1.5em}
+.scene{position:relative;max-width:900px;margin:56px auto 0;border-radius:18px;background:linear-gradient(135deg,#8ec5ff 0%,#b8a6ff 45%,#ffb3d1 100%);aspect-ratio:16/10.4;box-shadow:0 40px 100px #2a1d5a33,0 0 0 1px #0d10140d}
+.scene .win{position:absolute;left:7%;top:9%;width:72%;border-radius:12px;overflow:hidden;box-shadow:0 30px 70px #1b123b55,0 0 0 .5px #0d101433;background:#fff}
+.scene .win img,.scene .phone img{display:block;width:100%;height:auto}
+.scene .phone{position:absolute;right:5%;bottom:-6%;width:21%;border-radius:15.5%/7.2%;background:#0d0f12;box-shadow:0 0 0 1.5px #9aa0a8,0 30px 70px #1b123b66}
+.scene .phone img{margin:2.1%;width:95.8%;border-radius:13.6%/6.3%}
+.get h2{font-size:clamp(32px,4vw,56px);margin-top:120px}
+.get .lead{margin:14px auto 0;color:var(--mut);font-size:19px}
+.get .plats{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;max-width:none;margin:44px 0 0}
+.get .plat{min-height:0;padding:34px 18px 24px;border-radius:22px;border:1px solid var(--line);gap:10px;transition:transform .25s cubic-bezier(.2,.8,.2,1),box-shadow .25s,border-color .25s}
+.get .plat:hover{transform:translateY(-4px);box-shadow:0 24px 60px #0d101418;border-color:var(--line)}
+.get .plat svg{color:var(--ink)}.get .plat:hover svg{color:var(--ink)}
+.get .plat b{font:600 26px/1 var(--text);letter-spacing:-.02em}
+.get .plat i{font-style:normal;font-size:15px;color:var(--mut)}
+.get .plat .act{margin-top:8px;padding:10px 18px;font:600 15px var(--text);letter-spacing:0}
+.get .plat.here{border:2px solid var(--g);box-shadow:0 24px 60px #0fa37f22}
+.get .plat.here svg{color:var(--g)}
+.get .plat.here::before{content:"This device";top:12px;font:600 12px var(--text);letter-spacing:.12em;text-transform:uppercase;color:#0b8a6a}
+.get .winhint{margin-top:14px;font-size:15px;color:var(--mut)}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:44px;text-align:left}
+.step{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:28px}
+.step .n{display:inline-grid;place-items:center;width:36px;height:36px;border-radius:50%;background:#0fa37f1f;color:#0b8a6a;font-weight:600}
+.step h3{font-size:22px;margin-top:16px}
+.step p{margin:8px 0 0;color:var(--mut);font-size:16px}
+.step a{color:#0b8a6a;font-weight:600}
+.short{margin-top:72px;color:var(--mut);font-size:17px}
+.short b{display:block;margin-top:6px;font-size:clamp(32px,5vw,52px);color:var(--ink);letter-spacing:-.03em}
+@media(max-width:860px){.get .plats{grid-template-columns:repeat(2,minmax(0,1fr))}.steps{grid-template-columns:1fr}}
+@media(max-width:640px){.scene .win{position:relative;left:auto;top:auto;width:88%;margin:6% auto 0}.scene{aspect-ratio:auto;padding-bottom:22%}.scene .phone{width:28%;bottom:-4%}.get h2{margin-top:90px}}
+@media(max-width:380px){.get .plats{grid-template-columns:1fr}}
 </style>
 <link rel="me" href="https://mastodon.social/@triage_fyi">
 </head>
@@ -58,45 +79,52 @@
   </div>
 </nav>
 <main id="page">
-<article class="doc get">
+<article class="get">
   <div class="wrap">
-    <div class="kick">TRIAGE.FYI/GET</div>
+    <div class="kick">Get Triage</div>
     <h1>One link. Every device.</h1>
-    <svg class="pulse" viewBox="0 0 560 64" aria-hidden="true"><path d="M0 40H210L222 33L234 46L248 6L262 58L274 40H560" fill="none" stroke="#00b49b" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-    <p class="state" id="state" role="status" aria-live="polite">Checking which device this is…</p>
+    <p class="sub">Put Triage on your computer, then pair your phone. It takes about a minute, and it's free to start.</p>
+    <div class="ctas"><a class="btn pri" id="mine" href="#download">Download free</a><a class="btn ghost" href="#download">Other devices</a></div>
+    <p class="state" id="state" role="status" aria-live="polite"></p>
+    <div class="scene" aria-hidden="true">
+      <div class="win"><img src="../img/l/home-d.webp?v=0813431c" alt="" width="2000" height="1434"></div>
+      <div class="phone"><img src="../img/l/heart-p.webp?v=44b530bd" alt="" width="600" height="1304"></div>
+    </div>
 
-    <div class="stores"><a class="sbadge off" href="https://apps.apple.com/us/app/triage-mac-vitals-files/id6839702521" aria-label="Download Triage on the App Store"><img src="https://toolbox.marketingtools.apple.com/api/v2/badges/download-on-the-app-store/black/en-us?releaseDate=1796774400" alt="Download on the App Store" width="156" height="52" loading="lazy"></a><a class="sbadge off" href="https://apps.microsoft.com/detail/9PH23BJ2138M" aria-label="Get Triage from the Microsoft Store"><img src="https://get.microsoft.com/images/en-us%20dark.svg" alt="Download from the Microsoft Store" width="190" height="52" loading="lazy"></a></div>
-      <div class="plats" id="download">
-      <a class="plat" data-dl="mac" href="?p=mac" aria-label="Download Triage for Mac"><svg viewBox="0 0 64 44" aria-hidden="true"><rect x="9" y="3" width="46" height="31" rx="3" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M3 37h58l-3 4H6z" fill="currentColor"/><g transform="translate(22.6 8.8) scale(.78)" fill="currentColor"><path d="M16.37 12.6c-.02-2.07 1.69-3.07 1.77-3.12-.97-1.41-2.47-1.6-3-1.62-1.27-.13-2.49.75-3.13.75-.65 0-1.64-.73-2.7-.71-1.39.02-2.67.81-3.38 2.05-1.45 2.51-.37 6.22 1.03 8.26.69.99 1.5 2.1 2.57 2.06 1.04-.04 1.43-.67 2.68-.67 1.25 0 1.6.67 2.7.65 1.11-.02 1.82-1.01 2.5-2.01.79-1.15 1.11-2.27 1.13-2.33-.02-.01-2.15-.83-2.17-3.31zM14.34 6.53c.57-.69.95-1.65.85-2.6-.82.03-1.81.55-2.4 1.24-.53.61-.99 1.58-.87 2.52.91.07 1.85-.47 2.42-1.16z"/></g></svg><b>Mac</b><span class="act">Download</span></a>
-      <a class="plat" data-dl="win" href="?p=win" aria-label="Download Triage for Windows"><svg viewBox="0 0 64 44" aria-hidden="true"><g fill="currentColor"><rect x="13" y="3" width="18" height="18"/><rect x="33" y="3" width="18" height="18"/><rect x="13" y="23" width="18" height="18"/><rect x="33" y="23" width="18" height="18"/></g></svg><b>Windows</b><span class="act">Microsoft Store</span></a>
-      <a class="plat" data-dl="ios" href="?p=ios" aria-label="Download Triage for iPhone on the App Store"><svg viewBox="0 0 64 44" aria-hidden="true"><rect x="20" y="1.5" width="24" height="41" rx="5" fill="none" stroke="currentColor" stroke-width="2.4"/><rect x="28" y="5" width="8" height="2.2" rx="1.1" fill="currentColor"/><g transform="translate(23.6 13.8) scale(.7)" fill="currentColor"><path d="M16.37 12.6c-.02-2.07 1.69-3.07 1.77-3.12-.97-1.41-2.47-1.6-3-1.62-1.27-.13-2.49.75-3.13.75-.65 0-1.64-.73-2.7-.71-1.39.02-2.67.81-3.38 2.05-1.45 2.51-.37 6.22 1.03 8.26.69.99 1.5 2.1 2.57 2.06 1.04-.04 1.43-.67 2.68-.67 1.25 0 1.6.67 2.7.65 1.11-.02 1.82-1.01 2.5-2.01.79-1.15 1.11-2.27 1.13-2.33-.02-.01-2.15-.83-2.17-3.31zM14.34 6.53c.57-.69.95-1.65.85-2.6-.82.03-1.81.55-2.4 1.24-.53.61-.99 1.58-.87 2.52.91.07 1.85-.47 2.42-1.16z"/></g></svg><b>iPhone</b><span class="act">App Store</span></a>
-      <a class="plat" data-dl="android" href="?p=android" aria-label="Download Triage for Android"><svg viewBox="0 0 64 44" aria-hidden="true"><g fill="currentColor"><path d="M14 33a18 18 0 0 1 36 0z"/><path d="M20.5 15.5l-4.2-7.3M43.5 15.5l4.2-7.3" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></g><circle cx="24.5" cy="26" r="2.2" fill="var(--card)"/><circle cx="39.5" cy="26" r="2.2" fill="var(--card)"/></svg><b>Android</b><span class="act">Download</span></a>
+    <h2 id="pick">Pick your device.</h2>
+    <p class="lead">Every one is free to try. Pro is $5 once, for all of them.</p>
+    <div class="plats" id="download">
+      <a class="plat" data-dl="mac" href="?p=mac" aria-label="Download Triage for Mac"><svg viewBox="0 0 64 44" aria-hidden="true"><rect x="9" y="3" width="46" height="31" rx="3" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M3 37h58l-3 4H6z" fill="currentColor"/><g transform="translate(22.6 8.8) scale(.78)" fill="currentColor"><path d="M16.37 12.6c-.02-2.07 1.69-3.07 1.77-3.12-.97-1.41-2.47-1.6-3-1.62-1.27-.13-2.49.75-3.13.75-.65 0-1.64-.73-2.7-.71-1.39.02-2.67.81-3.38 2.05-1.45 2.51-.37 6.22 1.03 8.26.69.99 1.5 2.1 2.57 2.06 1.04-.04 1.43-.67 2.68-.67 1.25 0 1.6.67 2.7.65 1.11-.02 1.82-1.01 2.5-2.01.79-1.15 1.11-2.27 1.13-2.33-.02-.01-2.15-.83-2.17-3.31zM14.34 6.53c.57-.69.95-1.65.85-2.6-.82.03-1.81.55-2.4 1.24-.53.61-.99 1.58-.87 2.52.91.07 1.85-.47 2.42-1.16z"/></g></svg><b>Mac</b><i>macOS 14 or later</i><span class="act">Download</span></a>
+      <a class="plat" data-dl="win" href="?p=win" aria-label="Download Triage for Windows"><svg viewBox="0 0 64 44" aria-hidden="true"><g fill="currentColor"><rect x="13" y="3" width="18" height="18"/><rect x="33" y="3" width="18" height="18"/><rect x="13" y="23" width="18" height="18"/><rect x="33" y="23" width="18" height="18"/></g></svg><b>Windows</b><i>Windows 10 and 11</i><span class="act">Microsoft Store</span></a>
+      <a class="plat" data-dl="ios" href="?p=ios" aria-label="Download Triage for iPhone on the App Store"><svg viewBox="0 0 64 44" aria-hidden="true"><rect x="20" y="1.5" width="24" height="41" rx="5" fill="none" stroke="currentColor" stroke-width="2.4"/><rect x="28" y="5" width="8" height="2.2" rx="1.1" fill="currentColor"/><g transform="translate(23.6 13.8) scale(.7)" fill="currentColor"><path d="M16.37 12.6c-.02-2.07 1.69-3.07 1.77-3.12-.97-1.41-2.47-1.6-3-1.62-1.27-.13-2.49.75-3.13.75-.65 0-1.64-.73-2.7-.71-1.39.02-2.67.81-3.38 2.05-1.45 2.51-.37 6.22 1.03 8.26.69.99 1.5 2.1 2.57 2.06 1.04-.04 1.43-.67 2.68-.67 1.25 0 1.6.67 2.7.65 1.11-.02 1.82-1.01 2.5-2.01.79-1.15 1.11-2.27 1.13-2.33-.02-.01-2.15-.83-2.17-3.31zM14.34 6.53c.57-.69.95-1.65.85-2.6-.82.03-1.81.55-2.4 1.24-.53.61-.99 1.58-.87 2.52.91.07 1.85-.47 2.42-1.16z"/></g></svg><b>iPhone</b><i>iOS 18 or later</i><span class="act">App Store</span></a>
+      <a class="plat" data-dl="android" href="?p=android" aria-label="Download Triage for Android"><svg viewBox="0 0 64 44" aria-hidden="true"><g fill="currentColor"><path d="M14 33a18 18 0 0 1 36 0z"/><path d="M20.5 15.5l-4.2-7.3M43.5 15.5l4.2-7.3" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></g><circle cx="24.5" cy="26" r="2.2" fill="var(--card)"/><circle cx="39.5" cy="26" r="2.2" fill="var(--card)"/></svg><b>Android</b><i>Android 10 or later</i><span class="act">Download</span></a>
     </div>
-    <p class="winhint" data-winhint hidden>Windows may warn you: More info → Run anyway</p>
-    <div class="next">
-      <h3>Then pair them</h3>
-      <ol>
-        <li>Open Triage on your computer. Settings › iPhone shows a code.</li>
-        <li>Open Triage on your phone on the same Wi-Fi, and type or scan it. After that it works from anywhere.</li>
-        <li>Got a key in your email? Tap <b>Unlock Triage</b> there on each device. No key yet? <a href="../beta/">Join the beta, free</a>.</li>
-      </ol>
+    <p class="winhint" data-winhint hidden>Windows may warn you: More info, then Run anyway.</p>
+
+    <h2>Then pair your phone.</h2>
+    <div class="steps">
+      <div class="step"><span class="n">1</span><h3>Open it on your computer</h3><p>In Triage, go to Settings › iPhone. It shows a short code.</p></div>
+      <div class="step"><span class="n">2</span><h3>Type or scan the code</h3><p>Open Triage on your phone on the same Wi-Fi. After that, it works from anywhere.</p></div>
+      <div class="step"><span class="n">3</span><h3>Unlock Pro, if you have it</h3><p>Got a key in your email? Tap <b>Unlock Triage</b> on each device. No key yet? <a href="../beta/">Join the beta, free</a>.</p></div>
     </div>
-    <p class="small">On another device? Type <span class="short">triage.fyi/get</span></p>
+
+    <p class="short">On another device? Type <b>triage.fyi/get</b></p>
   </div>
 </article>
 </main>
 <footer><div class="wrap"><nav class="flinks" aria-label="Footer"><a href="../get/">Get the apps</a><a href="../faq/">FAQ</a><a href="../security/">Security</a><a href="../privacy/">Privacy</a><a href="../terms/">Terms</a><a href="../refunds/">Refunds</a><a href="../press/">Press</a><a href="../beta/">Beta</a><a href="https://github.com/L8rMr/Triage/releases">Changelog</a><a class="soc" href="https://x.com/triage_fyi" rel="me">X</a><a class="soc" href="https://mastodon.social/@triage_fyi" rel="me">Mastodon</a><a href="mailto:hello@triage.fyi">hello@triage.fyi</a></nav><span>Made by Alen Lvovich in New York</span></div></footer>
-<script src="../site.js?v=34bdf20b"></script>
+<script src="../site.js?v=e2b4d4ad"></script>
 <script>
 (function () {
-  // the tiles are wired by site.js; here, just say which device this looks like and put its tile first
-  const T = window.TRIAGE || {}, state = document.getElementById('state');
-  const NAME = { mac: 'Mac', win: 'PC', ios: 'iPhone', android: 'Android phone' };
+  // site.js wires every [data-dl] link and marks this device's card; here, the big button says which device it is for
+  const T = window.TRIAGE || {}, state = document.getElementById('state'), mine = document.getElementById('mine');
+  const NAME = { mac: 'Mac', win: 'Windows', ios: 'iPhone', android: 'Android' };
   const tile = T.os && document.querySelector('.plat[data-dl="' + T.os + '"]');
-  if (!tile) { state.textContent = 'Pick your device below.'; return; }
+  if (!tile) { mine.textContent = "Pick your device"; return; }
+  mine.textContent = 'Download for ' + NAME[T.os];
+  mine.href = tile.href;
   tile.parentNode.prepend(tile);
-  const b = document.createElement('b'); b.textContent = 'This looks like ' + (/^[AEIOU]/i.test(NAME[T.os]) ? 'an ' : 'a ') + NAME[T.os] + '.';
-  state.replaceChildren(b, ' Its tile is first: tap it.');
+  state.textContent = 'This looks like ' + (T.os === 'android' || T.os === 'ios' ? 'an ' : 'a ') + (T.os === 'win' ? 'Windows PC' : NAME[T.os]) + '. Not right? Pick below.';
 })();
 </script>
 </body>
