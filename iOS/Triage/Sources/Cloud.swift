@@ -424,6 +424,11 @@ enum Cards {
         raw = raw.filter { $0["name"] as? String != name }
         CloudDirectory.shared.cardsChanged()
     }
+
+    static func forget(id: String) {
+        raw = raw.filter { $0["id"] as? String != id }
+        CloudDirectory.shared.cardsChanged()
+    }
 }
 
 // MARK: - Triage's introducer (a Cloudflare Worker): knocks for us when the computer isn't in iCloud

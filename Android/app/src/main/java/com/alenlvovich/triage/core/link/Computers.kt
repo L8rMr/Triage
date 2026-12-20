@@ -19,7 +19,11 @@ import kotlinx.serialization.json.jsonObject
 
 /** Every computer this phone has used (Macs and PCs), newest first, so you can flip between them. */
 @Serializable
-data class Computer(val name: String, val os: String, val last: Double) {
+data class Computer(
+    val name: String, val os: String, val last: Double,
+    /** The computer's own id (its macID): what pairing, cards and Forget go by. A name can change or repeat. */
+    val mac: String? = null,
+) {
     val isPC get() = os == "windows"
     val kind get() = if (isPC) "PC" else "Mac"
 }
@@ -36,7 +40,18 @@ class Computers(private val prefs: Prefs) {
         prefs.put("link.computers", WireJson.encodeToString(ListSerializer(Computer.serializer()), l))
     }
 
-    fun note(name: String, os: String) = save((listOf(Computer(name, os, System.currentTimeMillis() / 1000.0)) + _all.value.filter { it.name != name }).take(12))
+    fun note(name: String, os: String, mac: String? = null) {
+        // the same computer under a new name (renamed): carry this phone's nickname, place and default over
+        if (mac != null) _all.value.firstOrNull { it.mac == mac && it.name != name }?.name?.let { old ->
+            _nicks.value[old]?.let { setNick(name, it); setNick(old, null) }
+            setOrder(order.value.map { if (it == old) name else it })
+            if (default.value == old) setDefault(name)
+        }
+        val keep = mac ?: _all.value.firstOrNull { it.name == name }?.mac
+        save((listOf(Computer(name, os, System.currentTimeMillis() / 1000.0, keep)) +
+            _all.value.filter { it.name != name && (mac == null || it.mac != mac) }).take(12))
+    }
+    fun mac(name: String): String? = _all.value.firstOrNull { it.name == name }?.mac
     fun forget(name: String) {
         save(_all.value.filter { it.name != name })
         setNick(name, null); setOrder(order.value - name)
@@ -141,6 +156,7 @@ class Cards(private val prefs: Prefs) {
     }
 
     fun forget(name: String) = write(raw().filter { it.str("name") != name })
+    fun forgetId(id: String) = write(raw().filter { it.str("id") != id })
 
     companion object {
         fun JsonObject.str(k: String): String? = (this[k] as? JsonPrimitive)?.takeIf { it.isString }?.content

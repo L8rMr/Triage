@@ -39,6 +39,11 @@ jobs:
           mkdir -p /tmp/renew && cp Sources/Triage/RenewReminder.swift /tmp/renew/
           echo 'import Foundation; exit(RenewReminder.selfCheck())' > /tmp/renew/main.swift
           swiftc /tmp/renew/RenewReminder.swift /tmp/renew/main.swift -o /tmp/renew/check && /tmp/renew/check
+      - name: Pairing math (CPace field and Elligator map) on its own
+        run: |
+          mkdir -p /tmp/cpace && cp Sources/Triage/Field25519.swift /tmp/cpace/
+          echo 'import Foundation; exit(Field25519.selfCheck())' > /tmp/cpace/main.swift
+          swiftc /tmp/cpace/Field25519.swift /tmp/cpace/main.swift -o /tmp/cpace/check && /tmp/cpace/check
 
   mac:
     name: Mac app compiles
@@ -55,6 +60,8 @@ jobs:
         run: .build/release/Triage --rate-check
       - name: App mode fitting and tap mapping
         run: .build/release/Triage --appfit-check
+      - name: Pairing with a typed code (CPace vectors)
+        run: .build/release/Triage --cpace-check
       - name: One-tap unlock links from the receipt email
         run: .build/release/Triage --link-check
       - name: Beta keys, end dates and unknown plans

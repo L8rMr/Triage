@@ -213,7 +213,7 @@ private struct ComputerCard: View {
         } message: { Text("Only this phone sees it. The computer keeps its own name.") }
         .confirmationDialog("Forget \(Computers.display(name))?", isPresented: $forgetting, titleVisibility: .visible) {
             Button("Forget", role: .destructive) {
-                if let l { l.forgetMac() } else { Computers.forget(name); Cards.forget(name: name) }
+                if let l { l.forgetMac() } else { Computers.forgetEverything(name: name) }
                 AppShortcuts.update()
             }
         } message: { Text("This phone forgets how to reach it and its pairing. To use it again, pair it again from the computer.") }

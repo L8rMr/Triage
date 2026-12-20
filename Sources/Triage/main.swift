@@ -4,6 +4,8 @@ import Foundation
 if let code = TriageCLI.run(CommandLine.arguments) { exit(code) }
 // `--rate-check`: the screen stream's bitrate rules (CI), then quit.
 if CommandLine.arguments.contains("--rate-check") { exit(RateControl.selfCheck()) }
+// `--cpace-check`: pairing with a typed code against the vectors the PC and Android share (CI), then quit.
+if CommandLine.arguments.contains("--cpace-check") { exit(Cpace.selfCheck()) }
 // `--appfit-check`: App mode's window-fitting and tap-mapping math (CI), then quit.
 if CommandLine.arguments.contains("--appfit-check") { exit(AppFit.selfCheck()) }
 // `--link-check`: the receipt email's one-tap unlock links parse and check out (CI), then quit.

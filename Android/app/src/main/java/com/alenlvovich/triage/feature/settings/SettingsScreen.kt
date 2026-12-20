@@ -508,7 +508,7 @@ private fun ComputersSection(active: MacLink) {
                     forget = null
                     val l = Core.links.link(c.name) ?: Core.links.active.value.takeIf { it.macName.value == c.name }
                     if (l != null) l.forget()
-                    else { Core.links.computers.forget(c.name); Core.links.cards.forget(c.name); Core.links.forgot(c.name) }
+                    else Core.links.forgetEverything(c.name, c.mac)
                 }) { Text("Forget", color = p.warn) }
             },
             dismissButton = { TextButton(onClick = { forget = null }) { Text("Cancel") } },
