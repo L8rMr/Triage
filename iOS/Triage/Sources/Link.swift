@@ -1156,7 +1156,9 @@ final class MacLink: ObservableObject {
     /// Mac → phone, 4 MB at a time, into a cache folder Quick Look and Share can open.
     func download(_ path: String, progress: @escaping (Double) -> Void) async throws -> URL {
         let dir = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("Downloads/" + String(abs(path.hashValue)), isDirectory: true)
+            // the same folder for the same file every launch (Swift's hashValue changes each launch, so copies piled up)
+            .appendingPathComponent("Downloads/" + SHA256.hash(data: Data((macID ?? "") .utf8) + Data(path.utf8)).prefix(12).map { String(format: "%02x", $0) }.joined(),
+                                    isDirectory: true)
         try? FileManager.default.removeItem(at: dir)
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         let out = dir.appendingPathComponent((path as NSString).lastPathComponent)
@@ -1384,6 +1386,19 @@ final class Links: ObservableObject {
 func decode<T: Decodable>(_ o: Any) -> T? {
     guard JSONSerialization.isValidJSONObject(o), let d = try? JSONSerialization.data(withJSONObject: o) else { return nil }
     return try? JSONDecoder().decode(T.self, from: d)
+}
+
+/// Downloaded copies (opened, shared, or previewed) older than a day are cleared at launch.
+enum DownloadCache {
+    static func purge() {
+        let fm = FileManager.default
+        let dir = fm.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("Downloads", isDirectory: true)
+        guard let items = try? fm.contentsOfDirectory(at: dir, includingPropertiesForKeys: [.contentModificationDateKey]) else { return }
+        let cutoff = Date().addingTimeInterval(-86_400)
+        for u in items where ((try? u.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast) < cutoff {
+            try? fm.removeItem(at: u)
+        }
+    }
 }
 
 enum Keychain {

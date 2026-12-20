@@ -223,7 +223,8 @@ public sealed class Screen
                 Thread.Sleep(50);
                 continue;
             }
-            if (!Grab(buf, w, h))
+            bool grabbed; lock (grabLock) grabbed = Grab(buf, w, h);
+            if (!grabbed)
             {
                 if (grabFailSince < 0) grabFailSince = now;
                 else if (!notedNoGrab && now - grabFailSince > 3000)
@@ -376,6 +377,8 @@ public sealed class Screen
     void DropFast() { dupl?.Dispose(); dupl = null; duplFilled = false; duplRetryAt = 0; }
 
     /// GDI capture of the shown display, scaled down, with the mouse pointer drawn in.
+    readonly object grabLock = new();
+
     bool Grab(byte[] dst, int w, int h)
     {
         if (!Platform.Win) return false;
@@ -434,14 +437,19 @@ public sealed class Screen
     public byte[]? Screenshot()
     {
         var b = Bounds.W > 0 ? Bounds : Displays().First(d => d.main).r;
-        var keep = Bounds; Bounds = b;
         var buf = new byte[b.W * b.H * 4];
-        var keepCursor = DrawCursor; DrawCursor = true;     // GDI, with the pointer
-        var keepApp = app; app = null;                       // the whole display, App mode or not
-        var ok = Grab(buf, b.W, b.H);
-        app = keepApp;
-        DrawCursor = keepCursor;
-        Bounds = keep;
+        bool ok;
+        // the stream's frames and this one take turns: the stream never sees the screenshot's area for a frame
+        lock (grabLock)
+        {
+            var keep = Bounds; Bounds = b;
+            var keepCursor = DrawCursor; DrawCursor = true;     // GDI, with the pointer
+            var keepApp = app; app = null;                       // the whole display, App mode or not
+            ok = Grab(buf, b.W, b.H);
+            app = keepApp;
+            DrawCursor = keepCursor;
+            Bounds = keep;
+        }
         return ok ? Hooks.EncodePng?.Invoke(buf, b.W, b.H, b.W * 4) : null;
     }
 

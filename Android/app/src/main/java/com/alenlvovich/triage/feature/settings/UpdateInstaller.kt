@@ -38,13 +38,17 @@ object UpdateInstaller {
         Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${ctx.packageName}"))
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 
-    /** Only GitHub's own download hosts: the APK URL comes from GitHub's API, but never trust it blindly. */
+    /** Only Triage's own releases: the APK URL comes from GitHub's API, but never trust it blindly. */
     fun trustedUrl(url: String): Boolean {
         val u = runCatching { java.net.URI(url) }.getOrNull() ?: return false
-        val host = u.host?.lowercase() ?: return false
-        return u.scheme == "https" && (host == "github.com" || host == "objects.githubusercontent.com" ||
-            host == "release-assets.githubusercontent.com") && (host != "github.com" || u.path?.startsWith("/L8rMr/", ignoreCase = true) == true)
+        return u.scheme == "https" && u.host?.lowercase() == "github.com" &&
+            u.path?.startsWith("/L8rMr/Triage/releases/download/", ignoreCase = true) == true && u.path?.contains("..") != true
     }
+
+    /** Where GitHub's redirect may end: its asset hosts (the request itself had to start at Triage's releases). */
+    private fun trustedFinal(url: okhttp3.HttpUrl): Boolean =
+        url.isHttps && url.host.lowercase().let { it == "objects.githubusercontent.com" || it == "release-assets.githubusercontent.com" ||
+            (it == "github.com" && url.encodedPath.startsWith("/L8rMr/Triage/releases/download/", ignoreCase = true)) }
 
     /** Download to cache/update/Triage-update.apk, reporting 0..1 when the size is known. */
     suspend fun download(ctx: Context, url: String, progress: (Float?) -> Unit): File = withContext(Dispatchers.IO) {
@@ -55,6 +59,7 @@ object UpdateInstaller {
         val req = Request.Builder().url(url).header("User-Agent", "Triage-Android").build()
         http.newCall(req).execute().use { r ->
             if (!r.isSuccessful) throw Failed("GitHub answered ${r.code}. Try again in a minute.")
+            if (!trustedFinal(r.request.url)) throw Failed("That download didn't come from Triage's GitHub page, so it wasn't opened")
             val body = r.body ?: throw Failed("GitHub sent an empty download")
             val total = body.contentLength().takeIf { it > 0 }
             body.byteStream().use { input ->

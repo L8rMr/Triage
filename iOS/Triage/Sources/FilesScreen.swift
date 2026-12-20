@@ -315,7 +315,7 @@ struct FolderScreen: View {
         // Up one folder: Back goes to the last screen you saw, which after a search or a jump isn't the folder above
         if !global, !selecting, let up = Self.parent(of: path) {
             ToolbarItem(placement: .topBarTrailing) {
-                Button { showFolder = FileEntry(name: up.split(whereSeparator: { $0 == "/" || $0 == "\\" }).last.map(String.init) ?? up, path: up, dir: true) } label: { Image(systemName: "arrow.up") }
+                Button { showFolder = FileEntry(name: up.split(whereSeparator: { $0 == "/" || $0 == "\\" }).last.map(String.init) ?? up, path: up, dir: true) } label: { Image(systemName: "arrow.up").accessibilityLabel("Up a folder") }
                     .accessibilityLabel("Up one folder")
             }
         }
@@ -345,7 +345,7 @@ struct FolderScreen: View {
                     if link.canEdit {
                         Button { simple("reveal", FileEntry(name: title, path: path, dir: true), done: "Shown in \(W.finder)") } label: { Label("Show in \(W.finder) on \(W.mac)", systemImage: W.symbol) }
                     }
-                } label: { Image(systemName: "ellipsis.circle") }
+                } label: { Image(systemName: "ellipsis.circle").accessibilityLabel("More") }
             }
         }
         if selecting {

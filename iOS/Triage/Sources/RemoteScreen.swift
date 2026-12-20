@@ -550,7 +550,7 @@ struct RemoteScreen: View {
 
     private var topBar: some View {
         HStack(spacing: 10) {
-            Button { exit() } label: { Image(systemName: "xmark").font(.headline).frame(width: 44, height: 44) }
+            Button { exit() } label: { Image(systemName: "xmark").font(.headline).frame(width: 44, height: 44).accessibilityLabel("Close remote screen") }
                 .background(.ultraThinMaterial, in: Circle())
                 .accessibilityLabel("Close remote")
             // more than one computer connected: flip the screen between them
@@ -591,7 +591,7 @@ struct RemoteScreen: View {
                 Button { zoom = 1; pan = .zero } label: { Label("Reset Zoom", systemImage: "arrow.down.right.and.arrow.up.left") }
                 Button { screenshot() } label: { Label("Screenshot to iPhone", systemImage: "camera.viewfinder") }
                 Toggle(isOn: $clipAuto) { Label("Copy from \(W.mac) to iPhone automatically", systemImage: "doc.on.clipboard") }
-            } label: { Image(systemName: "slider.horizontal.3").font(.headline).frame(width: 44, height: 44) }
+            } label: { Image(systemName: "slider.horizontal.3").font(.headline).frame(width: 44, height: 44).accessibilityLabel("Screen options") }
                 .background(.ultraThinMaterial, in: Circle())
                 .accessibilityLabel("Remote options")
         }

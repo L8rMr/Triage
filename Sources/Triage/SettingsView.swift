@@ -837,7 +837,8 @@ private struct AdvancedPage: View {
             Row(title: "Restart Triage", hint: "Applies the switches above.") {
                 Button("Restart") {
                     let path = Bundle.main.bundleURL.path
-                    let p = Process(); p.launchPath = "/bin/sh"; p.arguments = ["-c", "sleep 1; open \"\(path)\""]
+                    // the path goes in as its own argument ($0), never spliced into the shell text
+                    let p = Process(); p.launchPath = "/bin/sh"; p.arguments = ["-c", "sleep 1; open \"$0\"", path]
                     try? p.run(); NSApp.terminate(nil)
                 }
             }

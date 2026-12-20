@@ -587,7 +587,7 @@ struct PDFEditView: View {
             Button("Close") { if m.dirty { confirmLeave = true } else { dismiss() } }
         }
         ToolbarItemGroup(placement: .primaryAction) {
-            Button { m.undo() } label: { Image(systemName: "arrow.uturn.backward") }.disabled(!m.canUndo)
+            Button { m.undo() } label: { Image(systemName: "arrow.uturn.backward").accessibilityLabel("Undo") }.disabled(!m.canUndo)
             Menu {
                 if source.macPath != nil && link.canEdit { Button { askSave = true } label: { Label("Save to \(link.macName)", systemImage: "laptopcomputer") } }
                 else if link.canEdit { Button { Task { await saveMacNew() } } label: { Label("Save to \(link.macName) (Downloads)", systemImage: "laptopcomputer") } }
@@ -605,9 +605,9 @@ struct PDFEditView: View {
         ToolbarItemGroup(placement: .bottomBar) {
             tool("pencil.tip.crop.circle", .draw) { m.setMode(m.mode == .draw ? .view : .draw) }
             Spacer()
-            Button { text = ""; askText = true } label: { Image(systemName: "textformat") }
+            Button { text = ""; askText = true } label: { Image(systemName: "textformat").accessibilityLabel("Add text") }
             Spacer()
-            Button { signing = true } label: { Image(systemName: "signature") }
+            Button { signing = true } label: { Image(systemName: "signature").accessibilityLabel("Sign") }
             Spacer()
             PhotosPicker(selection: $photo, matching: .images) { Image(systemName: "photo") }
             Spacer()
@@ -615,9 +615,9 @@ struct PDFEditView: View {
             Spacer()
             tool("eraser", .erase) { m.setMode(m.mode == .erase ? .view : .erase) }
             Spacer()
-            Button { m.setMode(.view); showPages = true } label: { Image(systemName: "square.grid.2x2") }
+            Button { m.setMode(.view); showPages = true } label: { Image(systemName: "square.grid.2x2").accessibilityLabel("Pages") }
             Spacer()
-            Button { m.view.findInteraction.presentFindNavigator(showingReplace: false) } label: { Image(systemName: "magnifyingglass") }
+            Button { m.view.findInteraction.presentFindNavigator(showingReplace: false) } label: { Image(systemName: "magnifyingglass").accessibilityLabel("Find") }
         }
     }
 
@@ -822,17 +822,17 @@ struct PagesSheet: View {
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
                 ToolbarItemGroup(placement: .bottomBar) {
-                    Button { move(-1) } label: { Image(systemName: "arrow.left") }.disabled((selected ?? 0) == 0)
+                    Button { move(-1) } label: { Image(systemName: "arrow.left").accessibilityLabel("Move page earlier") }.disabled((selected ?? 0) == 0)
                     Spacer()
-                    Button { move(1) } label: { Image(systemName: "arrow.right") }.disabled(selected == nil || selected! >= model.doc.pageCount - 1)
+                    Button { move(1) } label: { Image(systemName: "arrow.right").accessibilityLabel("Move page later") }.disabled(selected == nil || selected! >= model.doc.pageCount - 1)
                     Spacer()
-                    Button { rotate() } label: { Image(systemName: "rotate.right") }.disabled(selected == nil)
+                    Button { rotate() } label: { Image(systemName: "rotate.right").accessibilityLabel("Rotate page") }.disabled(selected == nil)
                     Spacer()
-                    Button { duplicate() } label: { Image(systemName: "plus.square.on.square") }.disabled(selected == nil)
+                    Button { duplicate() } label: { Image(systemName: "plus.square.on.square").accessibilityLabel("Duplicate page") }.disabled(selected == nil)
                     Spacer()
-                    Button { blank() } label: { Image(systemName: "doc.badge.plus") }
+                    Button { blank() } label: { Image(systemName: "doc.badge.plus").accessibilityLabel("Add blank page") }
                     Spacer()
-                    Button(role: .destructive) { delete() } label: { Image(systemName: "trash") }.disabled(selected == nil || model.doc.pageCount <= 1)
+                    Button(role: .destructive) { delete() } label: { Image(systemName: "trash").accessibilityLabel("Delete page") }.disabled(selected == nil || model.doc.pageCount <= 1)
                 }
             }
         }

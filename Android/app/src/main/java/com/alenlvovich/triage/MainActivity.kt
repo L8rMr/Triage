@@ -33,7 +33,8 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        handle(intent)
+        // only a fresh launch: turning the phone rebuilds the activity with the same intent, which ran the link again
+        if (savedInstanceState == null) handle(intent)
         setContent { TriageTheme { Root() } }
     }
 
@@ -46,6 +47,7 @@ class MainActivity : ComponentActivity() {
     private fun handle(intent: Intent?) {
         // long-press the app icon › "Open Lich": straight to that computer
         if (intent?.action == com.alenlvovich.triage.ui.nav.Shortcuts.ACTION) {
+            if (intent.getStringExtra(com.alenlvovich.triage.ui.nav.Shortcuts.TOKEN) != com.alenlvovich.triage.ui.nav.Shortcuts.token(this)) return
             intent.getStringExtra(com.alenlvovich.triage.ui.nav.Shortcuts.EXTRA)?.let { Core.links.switchTo(it, Core.discovery.found.value) }
             return
         }

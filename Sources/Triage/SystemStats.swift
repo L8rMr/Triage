@@ -117,7 +117,9 @@ final class SystemStats {
             let ifa = p.pointee
             if let addr = ifa.ifa_addr, addr.pointee.sa_family == UInt8(AF_LINK), let data = ifa.ifa_data {
                 let name = String(cString: ifa.ifa_name)
-                if !name.hasPrefix("lo") {
+                // the physical links only (Wi-Fi, Ethernet, USB/Thunderbolt adapters are all en*): a VPN or Tailscale
+                // tunnel (utun), a bridge, or AirDrop's awdl carry the same bytes again and doubled the reading
+                if name.hasPrefix("en") {
                     let d = data.assumingMemoryBound(to: if_data.self).pointee
                     inB += UInt64(d.ifi_ibytes)
                     outB += UInt64(d.ifi_obytes)

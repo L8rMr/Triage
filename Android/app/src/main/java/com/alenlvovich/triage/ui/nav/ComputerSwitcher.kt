@@ -321,6 +321,14 @@ object WakeOnLan {
 object Shortcuts {
     const val ACTION = "com.alenlvovich.triage.OPEN_COMPUTER"
     const val EXTRA = "computer"
+    const val TOKEN = "token"
+
+    /** A random value only this install knows, carried by its own shortcuts: another app can send the same action
+     *  (the activity is open to the launcher), but not this, so it can't switch your computer for you. */
+    fun token(ctx: Context): String {
+        val p = ctx.getSharedPreferences("shortcuts", Context.MODE_PRIVATE)
+        return p.getString("token", null) ?: java.util.UUID.randomUUID().toString().also { p.edit().putString("token", it).apply() }
+    }
 
     fun update(ctx: Context) {
         val c = Core.links.computers
@@ -331,7 +339,7 @@ object Shortcuts {
                 .setShortLabel(c.display(n).take(24))
                 .setLongLabel("Open ${c.display(n)}".take(40))
                 .setIcon(IconCompat.createWithResource(ctx, if (pc) R.drawable.ic_shortcut_pc else R.drawable.ic_shortcut_mac))
-                .setIntent(Intent(ctx, MainActivity::class.java).setAction(ACTION).putExtra(EXTRA, n).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP))
+                .setIntent(Intent(ctx, MainActivity::class.java).setAction(ACTION).putExtra(EXTRA, n).putExtra(TOKEN, token(ctx)).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP))
                 .setRank(i)
                 .build()
         }

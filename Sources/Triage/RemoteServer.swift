@@ -737,6 +737,17 @@ final class RemoteServer: ObservableObject {
     func record(_ device: String, _ action: String) {
         let e = RemoteEvent(t: Date(), device: device, action: action)
         let apply = {
+            // the same line again within a minute (internet scanners knocking, say) counts up instead of pushing
+            // real phone actions out of the 300 kept
+            if let head = self.log.first, head.device == device, Date().timeIntervalSince(head.t) < 60 {
+                let base = head.action.replacingOccurrences(of: #" \(×\d+\)$"#, with: "", options: .regularExpression)
+                if base == action {
+                    let n = (head.action.range(of: #"(?<=\(×)\d+(?=\)$)"#, options: .regularExpression).flatMap { Int(head.action[$0]) } ?? 1) + 1
+                    self.log[0] = RemoteEvent(t: Date(), device: device, action: "\(action) (×\(n))")
+                    self.saveLog()
+                    return
+                }
+            }
             self.log.insert(e, at: 0)
             if self.log.count > 300 { self.log.removeLast(self.log.count - 300) }
             self.saveLog()

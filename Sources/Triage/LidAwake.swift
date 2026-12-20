@@ -64,19 +64,29 @@ final class LidAwake: ObservableObject {
         }
     }
 
-    // the helper: root, checks every 15 s, only ever runs pmset
-    private static let helperScript = """
+    // the helper: root, checks every 15 s, only ever runs pmset. It trusts the heartbeat only when it belongs to the
+    // person who turned this on (another account can't write a file in their name), and it removes itself once
+    // Triage is deleted, so nothing root is left behind.
+    private static func helperScript(uid: uid_t, app: String) -> String { """
     #!/bin/sh
     # Triage: keep a closed MacBook awake only while it's on power and Triage is running (see LidAwake.swift).
     FLAG="\(flag)"
+    OWNER=\(uid)
+    APP='\(app.replacingOccurrences(of: "'", with: "'\\''"))'
     while true; do
+      if [ ! -d "$APP" ]; then
+        /usr/bin/pmset -a disablesleep 0
+        rm -f '\(plist)' "$0"
+        launchctl bootout system/\(label)
+        exit 0
+      fi
       want=0
-      if [ -f "$FLAG" ] && [ $(( $(date +%s) - $(stat -f %m "$FLAG") )) -lt 90 ] && /usr/bin/pmset -g ps | /usr/bin/head -1 | /usr/bin/grep -q "AC Power"; then want=1; fi
+      if [ -f "$FLAG" ] && [ ! -L "$FLAG" ] && [ "$(stat -f %u "$FLAG")" = "$OWNER" ] && [ $(( $(date +%s) - $(stat -f %m "$FLAG") )) -lt 90 ] && /usr/bin/pmset -g ps | /usr/bin/head -1 | /usr/bin/grep -q "AC Power"; then want=1; fi
       cur=$(/usr/bin/pmset -g | /usr/bin/awk '/SleepDisabled/ {print $2}')
       [ "${cur:-0}" != "$want" ] && /usr/bin/pmset -a disablesleep $want
       sleep 15
     done
-    """
+    """ }
 
     private static let helperPlist = """
     <?xml version="1.0" encoding="UTF-8"?>
@@ -93,7 +103,7 @@ final class LidAwake: ObservableObject {
         let tmp = FileManager.default.temporaryDirectory
         let s = tmp.appendingPathComponent("lidawake.sh"), p = tmp.appendingPathComponent("\(Self.label).plist")
         do {
-            try Self.helperScript.write(to: s, atomically: true, encoding: .utf8)
+            try Self.helperScript(uid: getuid(), app: Bundle.main.bundleURL.path).write(to: s, atomically: true, encoding: .utf8)
             try Self.helperPlist.write(to: p, atomically: true, encoding: .utf8)
         } catch { note = "Couldn't prepare the helper: \(error.localizedDescription)"; return false }
         let cmd = [

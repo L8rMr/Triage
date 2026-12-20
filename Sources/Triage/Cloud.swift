@@ -588,18 +588,31 @@ enum NetAddrs {
 // MARK: - The certificate QUIC needs (made once, kept in Application Support)
 
 enum QuicIdentity {
+    /// The .p12's password: random per Mac and kept in the Keychain (copies made before this used "triage").
+    private static var password: String {
+        if let d = RemoteKeychain.get("quic.p12"), let s = String(data: d, encoding: .utf8) { return s }
+        return "triage"
+    }
+
     static func load() -> SecIdentity? {
         let dir = Shell.supportDir
         let p12 = dir.appendingPathComponent("remote-quic.p12")
         let fm = FileManager.default
         if !fm.fileExists(atPath: p12.path) {
-            let key = dir.appendingPathComponent("quic-key.pem"), cert = dir.appendingPathComponent("quic-cert.pem")
+            // the private key is made in a folder only this account can open, and lives as a PEM for a moment only
+            let tmp = fm.temporaryDirectory.appendingPathComponent("triage-quic-\(UUID().uuidString)")
+            try? fm.createDirectory(at: tmp, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
+            defer { try? fm.removeItem(at: tmp) }
+            let key = tmp.appendingPathComponent("key.pem"), cert = tmp.appendingPathComponent("cert.pem")
+            let pass = Data((0..<24).map { _ in UInt8.random(in: 0...255) }).base64EncodedString()
+            RemoteKeychain.set(Data(pass.utf8), for: "quic.p12")
             run(["req", "-x509", "-newkey", "rsa:2048", "-nodes", "-keyout", key.path, "-out", cert.path, "-days", "3650", "-subj", "/CN=Triage"])
-            run(["pkcs12", "-export", "-inkey", key.path, "-in", cert.path, "-out", p12.path, "-passout", "pass:triage"])
-            try? fm.removeItem(at: key); try? fm.removeItem(at: cert)
+            run(["pkcs12", "-export", "-inkey", key.path, "-in", cert.path, "-out", p12.path, "-passout", "env:TRIAGE_P12"],
+                env: ["TRIAGE_P12": pass])        // (not on the command line, where any process could read it)
+            try? fm.setAttributes([.posixPermissions: 0o600], ofItemAtPath: p12.path)
         }
         guard let data = try? Data(contentsOf: p12) else { return nil }
-        var opts: [String: Any] = [kSecImportExportPassphrase as String: "triage"]
+        var opts: [String: Any] = [kSecImportExportPassphrase as String: password]
         if #available(macOS 15.0, *) { opts[kSecImportToMemoryOnly as String] = true }
         var items: CFArray?
         guard SecPKCS12Import(data as CFData, opts as CFDictionary, &items) == errSecSuccess,
@@ -607,10 +620,11 @@ enum QuicIdentity {
         return (id as! SecIdentity)
     }
 
-    private static func run(_ args: [String]) {
+    private static func run(_ args: [String], env: [String: String] = [:]) {
         let p = Process()
         p.executableURL = URL(fileURLWithPath: "/usr/bin/openssl")
         p.arguments = args
+        if !env.isEmpty { p.environment = ProcessInfo.processInfo.environment.merging(env) { $1 } }
         p.standardOutput = FileHandle.nullDevice
         p.standardError = FileHandle.nullDevice
         try? p.run()
