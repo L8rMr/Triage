@@ -62,6 +62,7 @@ enum Shots {
 
     @MainActor private static func shoot(_ out: URL) async -> Int32 {
         try? FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
+        setvbuf(stdout, nil, _IONBF, 0)   // progress shows in the CI log as it happens
         let monitor = SystemMonitor.shared
         for i in 0..<SystemMonitor.historyLength { monitor.feedDemo(i) }
         let model = AppModel()
@@ -118,7 +119,7 @@ enum Shots {
         var pages: [(Route, String)] = [(.apps, "apps"), (.files, "files"), (.clean, "clean"), (.utilities, "tools"), (.hardware, "hardware")]
         pages += ToolID.allCases.map { (Route.tool($0), "tool-\($0.rawValue)") }
         // The same tour in the Apple theme's light mode (mac-light-*): the website's bright look
-        store.themeID = "apple"; store.mode = "light"; NSApp.appearance = NSAppearance(named: .aqua)
+        store.themeID = "apple"; store.mode = "light"
         for (route, page) in [(Route.home, "home"), (Route.heart, "heart")] + pages {
             model.route = route
             let root = RootView()
@@ -136,7 +137,6 @@ enum Shots {
             _ = await shoot(panel, size: nil, to: out.appendingPathComponent("\(name).png"), monitor: monitor, settle: 6)   // extras
         }
         UserDefaults.standard.set(lightTab, forKey: "panel.tab")
-        NSApp.appearance = nil
         store.themeID = AppTheme.all.first?.id ?? store.themeID
         store.mode = AppTheme.all.first?.scheme == nil ? "dark" : "auto"
         for (route, page) in pages {
