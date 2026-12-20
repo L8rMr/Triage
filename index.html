@@ -146,13 +146,23 @@ h1 span,h2 span{color:var(--dimh)}
 .monitor.wait .hr{color:var(--amb)}
 
 /* 3 · get it */
-.get{min-height:100svh;display:grid;align-content:center;justify-items:center;text-align:center;padding:90px var(--pad) 40px}
+.get{min-height:80svh;display:grid;align-content:center;justify-items:center;text-align:center;padding:60px var(--pad) 40px}
 .get h2{font-size:clamp(52px,7.4vw,112px)}
 .get .why{color:var(--mut);font-size:clamp(17px,1.4vw,19px);max-width:34em;margin:20px 0 30px}
 .tiles{display:grid;grid-template-columns:repeat(4,minmax(0,170px));gap:10px}
 .tiles a{display:flex;flex-direction:column;gap:2px;padding:14px 16px;border-radius:16px;background:#ffffff0d;box-shadow:inset 0 0 0 1px #ffffff1a;text-decoration:none;text-align:left;font-size:13px;color:var(--mut)}
 .tiles a b{font-size:17px;color:var(--ink);font-weight:600}
 .tiles a.mine{background:var(--ink);color:#4a5158}.tiles a.mine b{color:#08090b}
+.quad{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;padding:0 24px;margin:10svh auto -4svh;max-width:2200px}
+.quad figure{margin:0;display:flex;flex-direction:column;gap:12px}
+.quad figcaption{font:600 17px/1.2 inherit;color:#fff;display:flex;flex-direction:column;gap:4px}
+.quad figcaption span{font:500 12px var(--mono);letter-spacing:.04em;color:var(--dim)}
+.quad img{width:100%;height:auto;aspect-ratio:2024/1596;object-fit:cover;object-position:top;cursor:zoom-in;border-radius:10px;box-shadow:0 0 0 1px #ffffff14,0 24px 60px #0009;transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+.quad figure:hover img{transform:translateY(-6px) scale(1.03)}
+@media (max-width:1100px){.quad{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:860px){.quad{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:14px;padding:0 var(--pad) 10px;margin-top:64px;scrollbar-width:none}.quad::-webkit-scrollbar{display:none}.quad figure{flex:none;width:86vw;scroll-snap-align:center}}
+.zoom{position:fixed;inset:0;z-index:99;background:#05070bf2;display:none;align-items:center;justify-content:center;padding:4vmin;cursor:zoom-out}
+.zoom.on{display:flex}.zoom img{max-width:100%;max-height:100%;border-radius:12px;box-shadow:0 30px 90px #000}
 .shelf{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;width:calc(100% + 2*var(--pad));margin:40px calc(-1*var(--pad)) 0;padding:6px var(--pad) 14px;scrollbar-width:none}
 .shelf::-webkit-scrollbar{display:none}
 .shelf figure{flex:none;width:min(340px,70vw);margin:0;scroll-snap-align:start;text-align:left}
@@ -228,6 +238,14 @@ footer a{text-decoration:none}footer a:hover{color:var(--ink)}
   </div>
 </section>
 
+<section class="quad" id="screens" aria-label="Four screens of Triage">
+  <figure><figcaption>Heart<span>Processor, memory, heat, disk</span></figcaption><img src="img/n/q-heart.webp" alt="Triage Heart screen: live heartbeat, what is raising it, and a Quit button" loading="lazy" width="1300" height="1025"></figure>
+  <figure><figcaption>Menu bar<span>Summary, Wi-Fi, and sound mixer</span></figcaption><img src="img/n/q-panel.webp" alt="Triage menu bar panel: summary, Wi-Fi and Bluetooth, and the per-app sound mixer" loading="lazy" width="1300" height="1025"></figure>
+  <figure><figcaption>Files<span>A file manager that says what's safe</span></figcaption><img src="img/n/q-files.webp" alt="Triage Files: a file manager with a sidebar, folders, and a preview pane" loading="lazy" width="1300" height="1025"></figure>
+  <figure><figcaption>Tools<span>18 of them, one click away</span></figcaption><img src="img/n/q-tools.webp" alt="Triage Tools: Drive Health, Startup Items, Network by App, Free Up Space, Disk Map, and more" loading="lazy" width="1300" height="1025"></figure>
+</section>
+<div class="zoom" id="zoom" role="dialog" aria-label="Screenshot, enlarged" hidden><img alt=""></div>
+
 <section class="get" id="get"><span id="pricing"></span><span id="download"></span><span id="faq"></span>
   <div class="k">TRIAGE PRO</div>
   <h2 style="margin-top:14px">$5. Once. <span>Everything.</span></h2>
@@ -238,7 +256,6 @@ footer a{text-decoration:none}footer a:hover{color:var(--ink)}
     <a data-os="ios" href="iphone/"><b>iPhone</b>App Store</a>
     <a data-os="android" href="get/"><b>Android</b>Download</a>
   </div>
-  <div class="shelf" aria-label="Some of the 18 tools"><figure><img src="img/n/t-clean.webp" fetchpriority="low" alt="Free Up Space, in Triage"><figcaption>Free Up Space</figcaption></figure><figure><img src="img/n/t-diskmap.webp" fetchpriority="low" alt="Disk Map, in Triage"><figcaption>Disk Map</figcaption></figure><figure><img src="img/n/t-pdf.webp" alt="PDF Editor, in Triage" loading="lazy"><figcaption>PDF Editor</figcaption></figure><figure><img src="img/n/t-ports.webp" alt="Dev Servers and Ports, in Triage" loading="lazy"><figcaption>Dev Servers and Ports</figcaption></figure><figure><img src="img/n/t-uninstaller.webp" alt="App Uninstaller, in Triage" loading="lazy"><figcaption>App Uninstaller</figcaption></figure><figure><img src="img/n/t-forgotten.webp" alt="Forgotten Files, in Triage" loading="lazy"><figcaption>Forgotten Files</figcaption></figure><figure><img src="img/n/t-diskhealth.webp" alt="Drive Health, in Triage" loading="lazy"><figcaption>Drive Health</figcaption></figure><figure><img src="img/n/t-network.webp" alt="Network by App, in Triage" loading="lazy"><figcaption>Network by App</figcaption></figure><figure><img src="img/n/t-startup.webp" alt="Startup Items, in Triage" loading="lazy"><figcaption>Startup Items</figcaption></figure><figure><img src="img/n/t-autopilot.webp" alt="Folder Autopilot, in Triage" loading="lazy"><figcaption>Folder Autopilot</figcaption></figure></div>
   <footer><a href="faq/">FAQ</a><a href="security/">Security</a><a href="privacy/">Privacy</a><a href="terms/">Terms</a><a href="refunds/">Refunds</a><a href="press/">Press</a><a href="mailto:hello@triage.fyi">hello@triage.fyi</a><span>Made by Alen Lvovich in New York</span></footer>
 </section>
 </main>
@@ -300,6 +317,11 @@ addEventListener('scroll', onScroll, {passive:true});
 addEventListener('resize', () => { lay(); onScroll(); });
 lay(); onScroll();
 })();
+</script>
+<script>
+(()=>{const z=document.getElementById('zoom'),zi=z.querySelector('img');
+document.querySelectorAll('.quad img').forEach(i=>{i.tabIndex=0;const open=()=>{zi.src=i.currentSrc||i.src;zi.alt=i.alt;z.hidden=false;z.classList.add('on')};i.addEventListener('click',open);i.addEventListener('keydown',e=>{if(e.key==='Enter')open()})});
+const close=()=>{z.classList.remove('on');z.hidden=true};z.addEventListener('click',close);addEventListener('keydown',e=>{if(e.key==='Escape')close()});})();
 </script>
 </body>
 </html>
