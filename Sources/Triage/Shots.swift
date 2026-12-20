@@ -86,9 +86,56 @@ enum Shots {
                 w.close()
             }
         }
+        // Every other page and tool, and the menu bar panel, in the default theme: pictures for the website's feature tour
+        store.themeID = AppTheme.all.first?.id ?? store.themeID
+        store.mode = AppTheme.all.first?.scheme == nil ? "dark" : "auto"
+        var pages: [(Route, String)] = [(.apps, "apps"), (.files, "files"), (.clean, "clean"), (.utilities, "tools"), (.hardware, "hardware")]
+        pages += ToolID.allCases.map { (Route.tool($0), "tool-\($0.rawValue)") }
+        for (route, page) in pages {
+            model.route = route
+            let root = RootView()
+                .environmentObject(monitor)
+                .environmentObject(model)
+                .environmentObject(UndoCenter.shared)
+                .frame(width: 1100, height: 800)
+                .themed()
+            _ = await shoot(root, size: CGSize(width: 1100, height: 800), to: out.appendingPathComponent("mac-page-\(page).png"), monitor: monitor, settle: 8)   // extras: a miss here does not fail the run
+        }
+        let panel = MenuPanel().environmentObject(monitor).themedPanel().themed().fixedSize()
+        _ = await shoot(panel, size: nil, to: out.appendingPathComponent("mac-menubar-panel.png"), monitor: monitor, settle: 6)   // extras: a miss here does not fail the run
+        let label = MenuBarLabel(monitor: monitor).padding(.horizontal, 8).frame(height: 24).background(Color.black).themed().fixedSize()
+        _ = await shoot(label, size: nil, to: out.appendingPathComponent("mac-menubar-label.png"), monitor: monitor, settle: 4)   // extras: a miss here does not fail the run
         store.themeID = saved.0
         store.mode = saved.1
         return failures == 0 ? 0 : 1
+    }
+
+    /// One view in its own borderless window, captured at 2x. size nil: the view's own fitting size.
+    @MainActor private static func shoot<V: View>(_ view: V, size: CGSize?, to file: URL, monitor: SystemMonitor, settle: Int) async -> Bool {
+        let host = NSHostingView(rootView: view)
+        let s = size ?? host.fittingSize
+        host.frame = NSRect(origin: .zero, size: s)
+        let w = NSWindow(contentRect: NSRect(x: 60, y: 60, width: s.width, height: s.height),
+                         styleMask: size == nil ? [.borderless] : [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
+                         backing: .buffered, defer: false)
+        w.isReleasedWhenClosed = false
+        w.titlebarAppearsTransparent = true
+        w.titleVisibility = .hidden
+        w.contentView = host
+        w.orderFrontRegardless()
+        for k in 0..<settle {
+            try? await Task.sleep(for: .milliseconds(300))
+            monitor.feedDemo(SystemMonitor.historyLength + 100 + k)
+        }
+        let frame = size == nil ? host : (host.superview ?? host)
+        defer { w.orderOut(nil); w.close() }
+        if let png = capture(frame) ?? capture(host) ?? render(view) {
+            try? png.write(to: file)
+            print("shot \(file.lastPathComponent)")
+            return true
+        }
+        print("FAILED \(file.lastPathComponent)")
+        return false
     }
 
     /// The view as it sits in its window, at 2x. nil if it came out blank (some setups don't draw SwiftUI this way).
