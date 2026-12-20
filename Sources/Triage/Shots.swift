@@ -11,6 +11,30 @@ enum Shots {
     /// The greeting's name in pictures.
     static var firstName: String? { active ? "Alex" : nil }
 
+    /// A believable home folder for pictures of Files, instead of the CI runner's tool caches.
+    static let sampleHome: URL = {
+        let fm = FileManager.default
+        let home = fm.temporaryDirectory.appendingPathComponent("shots-home/alex")
+        let layout: [String: [(String, Int)]] = [
+            "Desktop": [("Screenshot 2026-12-18 at 9.41.12 PM.png", 2_400_000), ("Notes.txt", 4_000)],
+            "Documents": [("Taxes 2026.pdf", 1_800_000), ("Lease.pdf", 900_000), ("Budget.numbers", 350_000)],
+            "Downloads": [("Zoom.pkg", 48_000_000), ("Invoice-1042.pdf", 120_000), ("old-backup.zip", 3_200_000_000)],
+            "Projects": [("README.md", 6_000)], "Music": [], "Pictures": [("Beach.heic", 3_100_000)], "Movies": [("Birthday.mov", 1_400_000_000)],
+        ]
+        for (dir, files) in layout {
+            let d = home.appendingPathComponent(dir)
+            try? fm.createDirectory(at: d, withIntermediateDirectories: true)
+            for (name, size) in files {
+                let f = d.appendingPathComponent(name)
+                if !fm.fileExists(atPath: f.path) {
+                    fm.createFile(atPath: f.path, contents: nil)
+                    if let h = try? FileHandle(forWritingTo: f) { try? h.truncate(atOffset: UInt64(size)); try? h.close() }   // sparse: the size shows, no disk used
+                }
+            }
+        }
+        return home
+    }()
+
     static func run(_ dir: String) -> Int32 {
         active = true
         SystemMonitor.demo = true

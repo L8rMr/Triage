@@ -53,6 +53,13 @@ final class WiFiModel: NSObject, ObservableObject, CLLocationManagerDelegate {
     }
 
     func refresh() {
+        if Shots.active {   // CI screenshots: a believable home network instead of the runner's empty interface
+            powerOn = true; ssid = "Home 5G"; rssi = -48; txRate = 866; ip = "192.168.1.24"; locationAllowed = true
+            networks = [WiFiNet(ssid: "Home 5G", rssi: -48, secure: true, known: true, channel: "149"),
+                        WiFiNet(ssid: "Home", rssi: -55, secure: true, known: true, channel: "6"),
+                        WiFiNet(ssid: "Neighbors", rssi: -71, secure: true, known: false, channel: "11")]
+            return
+        }
         let i = iface
         powerOn = i?.powerOn() ?? false
         ssid = i?.ssid()
