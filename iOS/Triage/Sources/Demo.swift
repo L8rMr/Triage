@@ -177,7 +177,13 @@ enum Demo {
         case "heart": HeartScreen()
         case "files": FilesScreen(path: "\(home)/Downloads")
         case "tools": ToolsScreen()
-        case "remote": RemoteScreen(exit: {})
+        case "remote":
+            // the remote screen is pictured the way it's used: the phone on its side, the Mac's screen filling it
+            RemoteScreen(exit: {}).onAppear {
+                if let scene = UIApplication.shared.connectedScenes.first as? UIWindowScene {
+                    scene.requestGeometryUpdate(.iOS(interfaceOrientations: .landscapeRight)) { _ in }
+                }
+            }
         default: HomeScreen()
         }
     }
