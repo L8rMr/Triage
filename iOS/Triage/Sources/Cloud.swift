@@ -200,6 +200,8 @@ final class TriageFramer: NWProtocolFramerImplementation {
                 return 4
             }
             guard got else { return 4 }
+            // the same 16 MB ceiling as the WebSocket: whatever answers can't make the phone hold more
+            if len > 16 << 20 { framer.markFailed(error: .posix(.EMSGSIZE)); return 0 }
             let msg = NWProtocolFramer.Message(definition: Self.definition)
             if !framer.deliverInputNoCopy(length: Int(len), message: msg, isComplete: true) { return 0 }
         }

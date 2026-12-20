@@ -139,6 +139,11 @@ class Pro(
     /** An activation link (https://triage.fyi/activate#… or triage://license?key=…). */
     fun activate(uri: String): Boolean {
         val k = LicenseKey.fromLink(uri) ?: return false
+        // a link (from any web page or app) never replaces a key that works: pasting it in Settings does
+        if (_state.value.licensed && key?.trim() != k.trim()) {
+            say("This phone's key still works, so the link didn't replace it. To use the new key, paste it in Settings › Triage Pro.")
+            return true
+        }
         val e = enter(k)
         if (e != null) say(e)
         return true

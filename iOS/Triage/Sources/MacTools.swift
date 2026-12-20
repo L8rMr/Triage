@@ -191,7 +191,7 @@ struct DiskMapScreen: View {
         .navigationTitle(here.isEmpty ? "Disk Map" : name(here))
         .helpTip("Bigger boxes are bigger folders. Tap a folder to go inside; pull ↻ to measure again.")
         .navigationDestination(for: DiskNodeR.self) { n in DiskMapScreen(path: n.path) }
-        .toolbar { Button { Task { await load(refresh: true) } } label: { Image(systemName: "arrow.clockwise") } }
+        .toolbar { Button { Task { await load(refresh: true) } } label: { Image(systemName: "arrow.clockwise").accessibilityLabel("Refresh") } }
         .toolChrome(error: $error, toast: $toast)
         .task { await poll() }
     }
@@ -575,7 +575,7 @@ struct UninstallerScreen: View {
         .toolbar {
             Menu {
                 Picker("Sort", selection: $sortBySize) { Text("Biggest first").tag(true); Text("A to Z").tag(false) }
-            } label: { Image(systemName: "arrow.up.arrow.down") }
+            } label: { Image(systemName: "arrow.up.arrow.down").accessibilityLabel("Sort") }
         }
         .confirmationDialog("Uninstall \(removing?.name ?? "")?", isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }),
                             titleVisibility: .visible, presenting: removing) { a in
@@ -806,7 +806,7 @@ struct PortsScreen: View {
                                     } else {
                                         Button("Start") { Task { await dock(c, "start") } }
                                     }
-                                } label: { Image(systemName: "ellipsis.circle") }
+                                } label: { Image(systemName: "ellipsis.circle").accessibilityLabel("More") }
                             }
                         }
                     }
@@ -1077,7 +1077,7 @@ struct WiFiScreen: View {
         .listStyle(.insetGrouped)
         .navigationTitle("Wi-Fi")
         .helpTip("The \(W.mac)'s Wi-Fi: signal, speed, and nearby networks. Tap one to make the \(W.mac) join it.")
-        .toolbar { Button { Task { await load(scan: true) } } label: { Image(systemName: "arrow.clockwise") } }
+        .toolbar { Button { Task { await load(scan: true) } } label: { Image(systemName: "arrow.clockwise").accessibilityLabel("Refresh") } }
         .alert("Join \(joining?.ssid ?? "")", isPresented: Binding(get: { joining != nil }, set: { if !$0 { joining = nil } })) {
             SecureField("Password", text: $password)
             Button("Join") { if let n = joining { Task { await join(n, password) } } }

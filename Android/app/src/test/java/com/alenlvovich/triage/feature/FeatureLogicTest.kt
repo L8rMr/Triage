@@ -307,7 +307,9 @@ class UpdatesTest {
 
     @Test fun updateDownloadsOnlyFromGitHub() {
         assertTrue(UpdateInstaller.trustedUrl("https://github.com/L8rMr/Triage/releases/download/android-beta/Triage-beta.apk"))
-        assertTrue(UpdateInstaller.trustedUrl("https://release-assets.githubusercontent.com/github-production-release-asset/1/abc"))
+        // the asset hosts only as where GitHub redirects to, never as the URL handed in
+        assertFalse(UpdateInstaller.trustedUrl("https://release-assets.githubusercontent.com/github-production-release-asset/1/abc"))
+        assertFalse(UpdateInstaller.trustedUrl("https://github.com/L8rMr/OtherRepo/releases/download/x/Triage.apk"))
         assertFalse(UpdateInstaller.trustedUrl("http://github.com/L8rMr/Triage/releases/download/android-beta/Triage-beta.apk"))
         assertFalse(UpdateInstaller.trustedUrl("https://github.com/someone/else/releases/download/x/Triage.apk"))
         assertFalse(UpdateInstaller.trustedUrl("https://github.com.evil.example/L8rMr/Triage.apk"))

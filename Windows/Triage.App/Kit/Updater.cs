@@ -80,7 +80,7 @@ public sealed class Updater
             var newer = Installed != "local" && UpdateCheck.IsNewer(info, Mine);
             Set(newer ? State.Available : State.UpToDate);
             // a license's 12 months of updates over: Triage keeps working, it just stops installing newer builds on its own
-            if (Now == State.Available && auto && Automatic && info.Signed && (info.Date is not { } rel || License.Shared.CoversUpdate(rel))) await Install();
+            if (Now == State.Available && auto && Automatic && info.Signed && !declined && (info.Date is not { } rel || License.Shared.CoversUpdate(rel))) await Install();
         }
         catch (System.Net.Http.HttpRequestException e) when (e.StatusCode == System.Net.HttpStatusCode.NotFound)
         { Latest = null; LatestSha = null; Set(State.UpToDate); }      // nothing released yet (or one is being published right now)
@@ -90,6 +90,9 @@ public sealed class Updater
     /// Download the installer, check it, then run it silently (it closes Triage, installs, and reopens it).
     /// 0…1 while the installer downloads (Settings draws a bar); null otherwise.
     public double? Progress { get; private set; }
+
+    /// You said No to Windows' permission prompt: automatic installs stop until Triage restarts.
+    bool declined;
 
     public async Task Install()
     {
@@ -143,7 +146,11 @@ public sealed class Updater
             await Task.Delay(1500);
             TriageApplication.Current.Quit();
         }
-        catch (System.ComponentModel.Win32Exception) { Progress = null; Set(State.Available, "Windows asked for permission and didn't get it. Click Update now to try again."); }
+        catch (System.ComponentModel.Win32Exception)
+        {
+            declined = true;      // no asking again every 30 minutes: until Triage restarts, only Update now tries
+            Progress = null; Set(State.Available, "Windows asked for permission and didn't get it. Click Update now to try again.");
+        }
         catch (Exception e) { Progress = null; Set(State.Failed, e.Message); }
     }
 }

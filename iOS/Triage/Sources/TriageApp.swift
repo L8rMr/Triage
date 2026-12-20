@@ -7,7 +7,10 @@ struct TriageRemoteApp: App {
     @ObservedObject private var links = Links.shared
     @StateObject private var browser = MacBrowser()
 
-    init() { WidgetFeed.shared.register() }      // background refreshes for the Home Screen widgets
+    init() {
+        WidgetFeed.shared.register()      // background refreshes for the Home Screen widgets
+        DispatchQueue.global(qos: .utility).async { DownloadCache.purge() }      // yesterday's downloaded copies
+    }
 
     var body: some Scene {
         WindowGroup {
@@ -260,7 +263,7 @@ private struct ComputersSection: View {
                 HStack(spacing: 10) {
                     Image(systemName: l.isPC ? "pc" : "laptopcomputer").foregroundStyle(on ? Color.phosphor : .secondary).frame(width: 24)
                     VStack(alignment: .leading, spacing: 1) {
-                        Text(l.macName).font(.subheadline.weight(on ? .semibold : .regular)).lineLimit(1)
+                        Text(Computers.display(l.macName)).font(.subheadline.weight(on ? .semibold : .regular)).lineLimit(1)   // your nickname, as everywhere else
                         if l.phase == .ready, !l.reconnecting, let v = l.vitals {
                             Text("\(Int(v.bpm)) bpm\(v.status.map { " · \($0)" } ?? "")").font(.caption.monospacedDigit()).foregroundStyle(Color.pulse(v.bpm))
                         } else {

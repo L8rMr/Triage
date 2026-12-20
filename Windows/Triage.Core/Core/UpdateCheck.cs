@@ -27,6 +27,8 @@ public static class UpdateCheck
     public const string SignerName = "Alen Lvovich";
     /// Certificates from a PFX (WIN_CERT_PFX_BASE64) can be pinned by thumbprint instead. Upper-case hex, no spaces.
     public static readonly string[] SignerThumbprints = Array.Empty<string>();
+    /// The issuing authority's name for Azure Trusted Signing certificates ("Microsoft ID Verified CS EOC CA 01", "… 02").
+    public const string SignerIssuer = "Microsoft ID Verified CS";
 
     /// Reads version.json; null when anything is missing or points somewhere it shouldn't.
     public static UpdateInfo? Parse(string json)
@@ -106,7 +108,11 @@ public static class UpdateCheck
         {
             using var cert = new X509Certificate2(X509Certificate.CreateFromSignedFile(file));
             if (SignerThumbprints.Contains(cert.Thumbprint, StringComparer.OrdinalIgnoreCase)) return true;
-            return string.Equals(cert.GetNameInfo(X509NameType.SimpleName, false), SignerName, StringComparison.Ordinal);
+            // the name alone isn't enough (anyone can get a certificate in a name): it must also come from the
+            // certificate authority Azure Trusted Signing uses
+            var issuer = cert.GetNameInfo(X509NameType.SimpleName, true) ?? "";
+            return string.Equals(cert.GetNameInfo(X509NameType.SimpleName, false), SignerName, StringComparison.Ordinal)
+                && issuer.StartsWith(SignerIssuer, StringComparison.Ordinal);
         }
         catch { return false; }
     }

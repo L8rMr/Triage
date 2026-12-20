@@ -190,8 +190,9 @@ class Links(
     }
 
     // Everyone at once
-    /** Leaving the app: keep the connections for 25 s, so checking a code in Messages doesn't drop the computer.
-     *  Gone longer: hang up, and resumeAll() dials back in. */
+    /** Leaving the app: MainActivity waits 2 minutes, then calls this, which keeps the connections 25 s more (about
+     *  2.5 minutes in all), so checking a code in Messages doesn't drop the computer. Gone longer: hang up, and
+     *  resumeAll() dials back in. */
     private var hangUp: Job? = null
     fun suspendAll() {
         hangUp?.cancel()

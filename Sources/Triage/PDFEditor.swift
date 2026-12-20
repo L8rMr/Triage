@@ -165,31 +165,34 @@ final class PDFEditorModel: ObservableObject {
         return false
     }
 
-    func save(as: Bool = false, options: [PDFDocumentWriteOption: Any] = [:], suffix: String? = nil) {
+    /// True when the file was written (false: cancelled or failed).
+    @discardableResult
+    func save(as: Bool = false, options: [PDFDocumentWriteOption: Any] = [:], suffix: String? = nil) -> Bool {
         commitEditing()
-        guard let doc else { return }
+        guard let doc else { return false }
         var dest = url
         if `as` || dest == nil || suffix != nil {
             let p = NSSavePanel()
             p.allowedContentTypes = [.pdf]
             let base = url?.deletingPathExtension().lastPathComponent ?? "Document"
             p.nameFieldStringValue = suffix.map { "\(base) (\($0)).pdf" } ?? (url?.lastPathComponent ?? "Document.pdf")
-            guard p.runModal() == .OK, let u = p.url else { return }
+            guard p.runModal() == .OK, let u = p.url else { return false }
             dest = u
         }
-        guard let dest else { return }
+        guard let dest else { return false }
         let keepPage = currentIndex ?? 0
         busy = "Saving…"
         let out = hasCustomEdits ? PDFFlattener.flatten(doc) : doc
         let ok = options.isEmpty ? out.write(to: dest) : out.write(to: dest, withOptions: options)
         busy = nil
-        guard ok else { status = "Couldn't save."; return }
+        guard ok else { status = "Couldn't save."; return false }
         if out !== doc && options[.userPasswordOption] == nil {
             open(dest)
             if let p = self.doc?.page(at: min(keepPage, (self.doc?.pageCount ?? 1) - 1)) { view?.go(to: p) }
         } else { url = dest; dirty = false }
         let size = (try? dest.resourceValues(forKeys: [.fileSizeKey]).fileSize).map { Int64($0) } ?? 0
         status = "Saved \(dest.lastPathComponent) · \(Fmt.bytes(size))"
+        return true
     }
 
     func compress() {
@@ -203,8 +206,8 @@ final class PDFEditorModel: ObservableObject {
         var o: [PDFDocumentWriteOption: Any] = [:]
         if !pw.isEmpty { o[.userPasswordOption] = pw }
         o[.ownerPasswordOption] = owner.isEmpty ? (pw.isEmpty ? UUID().uuidString : pw) : owner
-        save(options: o, suffix: "protected")
-        status = "Saved a protected copy. Your open file is unchanged."
+        // only when it was really saved (not when the save panel was cancelled)
+        if save(options: o, suffix: "protected") { status = "Saved a protected copy. Your open file is unchanged." }
     }
 
     func openPanel() {

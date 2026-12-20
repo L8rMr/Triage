@@ -287,8 +287,9 @@ struct ClipboardView: View {
                         if visible.isEmpty { empty("Copy something, or press ⌘⇧2 and drag over any text on screen.") }
                         ForEach(visible) { c in
                             ClipRow(clip: c, selected: c.id == current?.id)
-                                .onTapGesture { selected = c.id; draft = c.text ?? "" }
+                                // the double tap first, or SwiftUI hands every tap to the single one and it never fires
                                 .onTapGesture(count: 2) { store.copy(c); UndoCenter.shared.show("Copied") }
+                                .onTapGesture { selected = c.id; draft = c.text ?? "" }
                                 .contextMenu {
                                     Button("Copy") { store.copy(c) }
                                     Button(c.pinned ? "Unpin" : "Pin") { store.togglePin(c) }
