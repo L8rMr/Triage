@@ -143,7 +143,7 @@ enum Places {
 
     static func name(_ u: URL) -> String {
         if let c = cloudName(u) { return c }
-        if u.path == home.path { return NSUserName() }
+        if u.path == home.path { return Shots.active ? home.lastPathComponent : NSUserName() }
         if u.path == "/" { return "Macintosh HD" }
         return u.lastPathComponent
     }
