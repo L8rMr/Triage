@@ -37,8 +37,10 @@ jobs:
           shoot() {   # $1 device type name, $2 folder
             dt=$(xcrun simctl list devicetypes | grep -F "$1" | tail -n1 | sed -E 's/.*\((com\.apple[^)]*)\).*/\1/')
             [ -n "$dt" ] || { echo "::warning::no $1"; return; }
-            rt=$(xcrun simctl list runtimes | grep -E '^iOS' | tail -n1 | sed -E 's/.* - (com\.apple[^ ]*).*/\1/')
-            id=$(xcrun simctl create "shots-$2" "$dt" "$rt")
+            # newest general iOS runtime (some images also carry device-specific ones that refuse other models)
+            rt=$(xcrun simctl list runtimes | grep -E '^iOS' | grep -vE 'iPhone[0-9]|iPad[0-9]' | tail -n1 | sed -E 's/.* - (com\.apple[^ ]*).*/\1/')
+            [ -n "$rt" ] || rt=$(xcrun simctl list runtimes | grep -E '^iOS' | tail -n1 | sed -E 's/.* - (com\.apple[^ ]*).*/\1/')
+            id=$(xcrun simctl create "shots-$2" "$dt" "$rt") || { echo "::warning::can't make a $1 simulator on this runner"; return 0; }
             xcrun simctl boot "$id"; xcrun simctl bootstatus "$id" -b
             xcrun simctl status_bar "$id" override --time "9:41" --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3 || true
             xcrun simctl ui "$id" appearance dark || true
