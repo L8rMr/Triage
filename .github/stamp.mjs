@@ -41,7 +41,7 @@ if (process.argv.includes("--check")) {
 
 // ---- search indexing, sitemap.xml, robots.txt ----
 const SITE = "https://triage.fyi/";
-const PRIVATE = ["activate/index.html", "buy/index.html", "renew/index.html", "beta/thanks/index.html", "404.html"];
+const PRIVATE = ["activate/index.html", "buy/index.html", "renew/index.html", "beta/thanks/index.html", "404.html", "new/index.html"];
 const m = readFileSync(join(root, "config.js"), "utf8").match(/^const LAUNCHED = (true|false)\b/m);
 if (!m) { console.error("config.js: can't find `const LAUNCHED = true|false`"); process.exit(1); }
 const launched = m[1] === "true";

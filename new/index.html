@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Triage: your AI has been waiting for you</title>
+<meta name="description" content="Triage buzzes your phone the moment Claude Code or Codex stops to ask, then lets you take over your screen and answer from anywhere. Free to try. $5 once.">
+<link rel="icon" href="../favicon.ico" sizes="any">
+<link rel="preload" href="../fonts/ibm-plex-mono-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:"Barlow";font-weight:400;font-display:swap;src:url(../fonts/barlow-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Barlow";font-weight:600;font-display:swap;src:url(../fonts/barlow-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Plex";font-weight:500;font-display:swap;src:url(../fonts/ibm-plex-mono-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"Plex";font-weight:600;font-display:swap;src:url(../fonts/ibm-plex-mono-latin-600-normal.woff2) format("woff2")}
+:root{color-scheme:dark;--bg:#060607;--ink:#f4f4f2;--mut:#a2a6ab;--dim:#6c7177;--g:#2fe3c6;--red:#ff4d3d;--paper:#f3efe6;--pad:max(5vw,20px);
+  --text:"Barlow","Helvetica Neue",Arial,sans-serif;--mono:"Plex",ui-monospace,Menlo,monospace}
+*{box-sizing:border-box}
+html{background:var(--bg);overflow-x:clip;scroll-behavior:smooth}
+body{margin:0;color:var(--ink);font:18px/1.5 var(--text);-webkit-font-smoothing:antialiased;overflow-x:clip}
+img{display:block;max-width:100%;height:auto}
+a{color:inherit}
+h1,h2,h3{margin:0;font-weight:600;letter-spacing:-.03em;line-height:1;text-wrap:balance}
+p{margin:0}
+.btn{display:inline-flex;align-items:center;height:54px;padding:0 28px;border-radius:999px;background:var(--ink);color:#060607;font:600 17px var(--text);text-decoration:none;transition:transform .2s}
+.btn:hover{transform:translateY(-2px)}
+.fine{font:500 12px var(--mono);letter-spacing:.08em;color:var(--dim);text-transform:uppercase}
+header{position:fixed;inset:0 0 auto;z-index:20;display:flex;justify-content:space-between;align-items:center;padding:16px var(--pad);background:linear-gradient(#060607,#06060700)}
+header a.logo{display:flex;align-items:center;gap:10px;font-weight:600;text-decoration:none}
+header a.logo img{width:28px;height:28px;border-radius:7px}
+header .btn{height:40px;padding:0 18px;font-size:15px}
+
+/* 1. The wait */
+.wait{min-height:100svh;display:grid;grid-template-columns:1.35fr .65fr;align-items:center;gap:6vw;padding:110px var(--pad) 60px;max-width:1500px;margin:auto}
+.wait h1{font-size:clamp(30px,3.6vw,52px);color:var(--mut);font-weight:400;letter-spacing:-.02em}
+.timer{display:block;font:600 clamp(72px,11.5vw,190px)/.9 var(--mono);letter-spacing:-.05em;color:var(--ink);margin:.12em 0 .18em;font-variant-numeric:tabular-nums}
+.timer.late{color:var(--red)}
+.aside{font:500 15px var(--mono);color:var(--red);min-height:1.5em;margin-bottom:28px;opacity:0;transition:opacity .6s}
+.aside.on{opacity:1}
+.sub{font-size:clamp(19px,1.6vw,23px);color:var(--ink);max-width:34em;margin-bottom:30px}
+.wait .fine{margin-top:16px}
+.wait .phone{justify-self:center;width:min(300px,100%);border-radius:44px;padding:9px;background:#1b1c1f;box-shadow:0 0 0 1px #ffffff1a,0 50px 120px #000}
+.wait .phone img{border-radius:36px}
+
+/* 2. Buzz look fix */
+.blf{padding:8vh var(--pad);max-width:1400px;margin:auto}
+.blf h2{font-size:clamp(40px,6vw,88px);text-align:center;margin-bottom:6vh}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:4vw}
+.steps figure{margin:0}
+.steps .n{font:600 14px var(--mono);color:var(--g);letter-spacing:.1em}
+.steps h3{font-size:clamp(28px,2.6vw,40px);margin:8px 0 6px}
+.steps p{color:var(--mut);font-size:16px;min-height:3em}
+.steps img{margin-top:22px;border-radius:30px;box-shadow:0 0 0 1px #ffffff14,0 30px 80px #000c}
+.trust{text-align:center;margin-top:7vh;color:var(--mut)}
+
+/* 3. ER intake */
+.er{padding:8vh var(--pad);max-width:1400px;margin:auto;display:grid;grid-template-columns:.8fr 1.2fr;gap:5vw;align-items:center}
+.card{background:var(--paper);color:#1d1b17;border-radius:6px;padding:30px 32px 34px;font:500 15px/1.9 var(--mono);position:relative;transform:rotate(-1.2deg);box-shadow:0 30px 80px #000c}
+.card .hd{display:flex;justify-content:space-between;font-weight:600;letter-spacing:.12em;border-bottom:2px solid #1d1b17;padding-bottom:10px;margin-bottom:12px}
+.card .row{display:flex;gap:8px}.card .row span:first-child{flex:none}
+.card .row i{flex:1;border-bottom:1px dotted #1d1b1766;margin-bottom:.55em}
+.card .row b{font-weight:600;min-width:2ch;text-align:right}
+.card .row b.q{color:#b3402f}
+.stamp{position:absolute;right:18px;bottom:26px;border:4px solid #c8321f;color:#c8321f;font:600 24px var(--mono);letter-spacing:.12em;padding:4px 12px;border-radius:6px;transform:rotate(-12deg) scale(2.2);opacity:0;transition:transform .35s cubic-bezier(.3,1.6,.5,1),opacity .2s}
+.stamp.on{opacity:.9;transform:rotate(-12deg) scale(1)}
+.er .say{font-size:clamp(26px,2.6vw,38px);font-weight:600;letter-spacing:-.02em;line-height:1.15;margin-bottom:26px}
+.er .say span{color:var(--mut)}
+.mac{display:grid;grid-template-columns:1fr .5fr;gap:14px;align-items:start}
+.mac img{border-radius:10px;box-shadow:0 0 0 1px #ffffff14,0 24px 60px #000c}
+.tools{grid-column:1/-1;padding-top:6vh}
+.tools h3{font-size:clamp(26px,2.4vw,36px);margin-bottom:18px}
+.tools ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.tools li{font:500 14px var(--mono);padding:8px 13px;border:1px solid #ffffff1f;border-radius:999px;color:var(--ink)}
+
+/* 4. Receipt */
+.close{padding:8vh var(--pad) 40px;max-width:1300px;margin:auto}
+.close h2{font-size:clamp(40px,6vw,88px);text-align:center}
+.close h2 span{color:var(--dim)}
+.rgrid{display:grid;grid-template-columns:.8fr 1.2fr;gap:5vw;align-items:start;margin-top:8vh}
+.receipt{background:var(--paper);color:#1d1b17;font:500 15px/1.9 var(--mono);padding:30px 30px 40px;position:relative;transform:translateY(60px);opacity:0;transition:transform 1s cubic-bezier(.2,.8,.2,1),opacity .8s;
+  -webkit-mask:linear-gradient(#000,#000) top/100% calc(100% - 12px) no-repeat,conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) bottom/16px 12px repeat-x;
+  mask:linear-gradient(#000,#000) top/100% calc(100% - 12px) no-repeat,conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) bottom/16px 12px repeat-x}
+.receipt.on{transform:none;opacity:1}
+.receipt .c{text-align:center;font-weight:600;letter-spacing:.2em}
+.receipt hr{border:0;border-top:1px dashed #1d1b1788;margin:12px 0}
+.receipt .row{display:flex;justify-content:space-between}
+.receipt .big{font-size:20px;font-weight:600}
+.receipt .tot{font-size:26px;font-weight:600}
+.themes img{border-radius:10px;box-shadow:0 0 0 1px #ffffff14,0 24px 60px #000c;aspect-ratio:1320/994;object-fit:cover}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 0}
+.chips button{font:500 13px var(--mono);color:var(--mut);background:none;border:1px solid #ffffff1f;border-radius:999px;padding:7px 12px;cursor:pointer}
+.chips button[aria-pressed=true]{color:#060607;background:var(--ink);border-color:var(--ink)}
+.plans{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:8vh}
+.plan{border:1px solid #ffffff1f;border-radius:18px;padding:26px}
+.plan.pro{border-color:var(--g);background:#2fe3c60d}
+.plan h3{font-size:28px;margin-bottom:10px}.plan h3 span{color:var(--g)}
+.plan p{color:var(--mut);font-size:16px}
+.cta{text-align:center;margin-top:7vh}
+.cta p{margin-top:14px}
+.dl{display:flex;justify-content:center;flex-wrap:wrap;gap:10px;margin-top:26px}
+.dl a{font:500 14px var(--mono);color:var(--mut);text-decoration:none;border-bottom:1px solid #ffffff33;padding-bottom:2px}
+footer{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 20px;padding:9vh var(--pad) 40px;font-size:14px;color:var(--dim)}
+footer a{text-decoration:none}
+.sign{text-align:center;font:500 15px var(--mono);color:var(--mut);margin-top:9vh}
+
+.rv{opacity:0;transform:translateY(30px);transition:opacity .8s,transform .8s cubic-bezier(.2,.8,.2,1)}
+.rv.on{opacity:1;transform:none}
+@media (max-width:900px){
+  .wait{grid-template-columns:1fr;padding-top:96px;gap:40px}
+  .steps{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:16px;margin:0 calc(-1*var(--pad));padding:0 var(--pad) 8px;scrollbar-width:none}
+  .steps::-webkit-scrollbar{display:none}
+  .steps figure{flex:none;width:72vw;scroll-snap-align:center}
+  .steps p{min-height:0}
+  .wait .phone{display:none}
+  .wait{min-height:88svh}
+  .tools ul{gap:6px}.tools li{font-size:12px;padding:6px 10px}
+  .mac img+img{display:none}
+  .plans{margin-top:5vh}
+  .er,.rgrid,.plans{grid-template-columns:1fr}
+  .card{transform:none}
+  .mac{grid-template-columns:1fr}
+  .mac img+img{width:70%;justify-self:center}
+}
+@media (prefers-reduced-motion:reduce){.rv,.receipt{opacity:1;transform:none;transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <a class="logo" href="./"><img src="../img/n/icon-36.webp" alt="">Triage</a>
+  <a class="btn" data-mine href="#get">Try it free</a>
+</header>
+
+<main>
+<section class="wait" aria-label="Triage">
+  <div>
+    <h1>Your AI has been waiting for you for <span class="timer" id="timer" aria-hidden="true">00:00:00</span></h1>
+    <p class="aside" id="aside" aria-live="polite"></p>
+    <p class="sub">Triage buzzes your phone the moment Claude Code or Codex stops to ask, then lets you take over your screen and answer from anywhere.</p>
+    <a class="btn" data-mine href="#get">Try it free. $5 if you keep it.</a>
+    <p class="fine">Mac and Windows · iPhone and Android · No account</p>
+  </div>
+  <div class="phone"><img src="../img/n/ip-heart.webp" alt="Triage on iPhone: your computer's heart rate, live" width="660" height="1434"></div>
+</section>
+
+<section class="blf" aria-label="How it works">
+  <h2 class="rv">Buzz. Look. Fixed.</h2>
+  <div class="steps">
+    <figure class="rv"><div class="n">01</div><h3>It buzzes.</h3><p>Claude Code or Codex stopped and needs you. Your phone knows first.</p><img src="../img/n/ip-home.webp" alt="Triage home screen on iPhone" width="660" height="1434" loading="lazy"></figure>
+    <figure class="rv"><div class="n">02</div><h3>You see why.</h3><p>One heart rate for processor, memory, heat, disk, and battery, plus what's raising it.</p><img src="../img/n/ip-apps.webp" alt="Apps on your computer, by memory, in Triage on iPhone" width="660" height="1434" loading="lazy"></figure>
+    <figure class="rv"><div class="n">03</div><h3>You fix it.</h3><p>Quit an app, grab a file, or take over the whole screen, over Wi-Fi or cellular.</p><img src="../img/n/ip-files.webp" alt="Your computer's files, in Triage on iPhone" width="660" height="1434" loading="lazy"></figure>
+  </div>
+  <p class="trust rv">Direct and encrypted. Your screen never passes through our servers.</p>
+</section>
+
+<section class="er" aria-label="Your computer">
+  <div class="card rv" id="card" aria-label="Intake card for this computer">
+    <div class="hd"><span>TRIAGE · INTAKE</span><span id="when">--:--</span></div>
+    <div class="row"><span>Patient</span><i></i><b id="pt">…</b></div>
+    <div class="row"><span>Processor cores</span><i></i><b id="cores">…</b></div>
+    <div class="row"><span>Screen</span><i></i><b id="scr">…</b></div>
+    <div class="row"><span>Memory</span><i></i><b class="q">?</b></div>
+    <div class="row"><span>Heat</span><i></i><b class="q">?</b></div>
+    <div class="row"><span>Disk</span><i></i><b class="q">?</b></div>
+    <div class="row"><span>What's slowing it</span><i></i><b class="q">?</b></div>
+    <div class="stamp" id="stamp">ADMIT</div>
+  </div>
+  <div>
+    <p class="say rv">That's everything a web page is allowed to see about your computer. <span>Triage sees the rest, 24/7.</span></p>
+    <div class="mac rv">
+      <img src="../img/n/q-heart.webp" alt="Triage Heart on Mac: live heartbeat and what's raising it" width="1300" height="1025" loading="lazy">
+      <img src="../img/n/mb-panel.webp" alt="Triage menu bar panel: heart rate, processor, memory, heat, and disk" loading="lazy">
+    </div>
+  </div>
+  <div class="tools rv">
+    <h3>Plus 18 tools you'd normally pay for one at a time.</h3>
+    <ul><li>Free Up Space</li><li>Tidy Downloads</li><li>Clipboard</li><li>PDF Editor</li><li>Converter</li><li>Batch Rename</li><li>Folder Autopilot</li><li>Disk Map</li><li>Drive Health</li><li>Duplicate Finder</li><li>Forgotten Files</li><li>App Uninstaller</li><li>Startup Items</li><li>Network by App</li><li>Dev Servers &amp; Ports</li><li>Health History</li><li>Wi-Fi</li><li>Sound Mixer</li></ul>
+  </div>
+</section>
+
+<section class="close" id="get" aria-label="Price">
+  <h2 class="rv">Everything is a subscription now. <span>This isn't.</span></h2>
+  <div class="rgrid">
+    <div class="receipt" id="receipt">
+      <div class="c">TRIAGE</div>
+      <div class="c" style="font-size:12px">ONE GUY · NEW YORK, NY</div>
+      <hr>
+      <div class="row"><span>System monitor</span><span>✓</span></div>
+      <div class="row"><span>Cleaner</span><span>✓</span></div>
+      <div class="row"><span>Remote access</span><span>✓</span></div>
+      <div class="row"><span>Menu bar stats</span><span>✓</span></div>
+      <div class="row"><span>AI alerts</span><span>✓</span></div>
+      <div class="row"><span>18 tools</span><span>✓</span></div>
+      <div class="row"><span>11 themes</span><span>✓</span></div>
+      <hr>
+      <div class="row big"><span>Monthly</span><span>$0.00</span></div>
+      <div class="row tot"><span>Once</span><span>$5.00</span></div>
+      <hr>
+      <div class="c" style="font-size:12px">14 DAYS FREE · 30-DAY REFUND</div>
+    </div>
+    <div class="themes rv">
+      <img id="th" src="../img/n/th-win95.webp" alt="Triage in the Windows 95 theme" width="1320" height="994" loading="lazy">
+      <div class="chips" role="group" aria-label="Themes">
+        <button data-t="win95" aria-pressed="true">Win95</button><button data-t="xp">XP</button><button data-t="mac1bit">1-bit Mac</button><button data-t="aqua">Aqua</button><button data-t="phosphor">Phosphor</button><button data-t="vitalos">Modern</button>
+      </div>
+    </div>
+  </div>
+  <div class="plans">
+    <div class="plan rv"><h3>Free</h3><p>Heart with Quit, the menu bar heartbeat, Home, Files, Free Up Space, 2 themes, and the phone for one computer.</p></div>
+    <div class="plan pro rv"><h3>Pro <span>$5 once</span></h3><p>Everything, 3 computers, every phone, updates forever, a 14-day trial, and a 30-day refund.</p></div>
+  </div>
+  <div class="cta rv">
+    <a class="btn" data-mine href="../mac/">Try it free. $5 if you keep it.</a>
+    <div class="dl"><a href="../mac/">Mac</a><a href="../windows/">Windows</a><a href="../iphone/">iPhone</a><a href="../get/">Android</a></div>
+  </div>
+  <p class="sign">Made by Alen, one guy in New York.</p>
+</section>
+</main>
+<footer><a href="../faq/">FAQ</a><a href="../security/">Security</a><a href="../privacy/">Privacy</a><a href="../terms/">Terms</a><a href="../refunds/">Refunds</a><a href="mailto:hello@triage.fyi">hello@triage.fyi</a></footer>
+
+<script src="../config.js"></script>
+<script src="../site.js"></script>
+<script>
+(() => {
+  const $ = s => document.querySelector(s), $$ = s => document.querySelectorAll(s);
+  // The wait: counts up from page load.
+  const t0 = Date.now(), timer = $('#timer'), aside = $('#aside');
+  const pad = n => String(n).padStart(2, '0');
+  const lines = [[30, 'Still waiting. You’re still reading.'], [60, 'This is what your agent does while you make coffee.'], [180, 'Three minutes. It hasn’t moved.']];
+  function tick() {
+    const s = Math.floor((Date.now() - t0) / 1000);
+    timer.textContent = `${pad(s / 3600 | 0)}:${pad((s / 60 | 0) % 60)}:${pad(s % 60)}`;
+    timer.classList.toggle('late', s >= 30);
+    const l = lines.filter(([at]) => s >= at).pop();
+    if (l && aside.textContent !== l[1]) { aside.textContent = l[1]; aside.classList.add('on'); }
+  }
+  tick(); setInterval(tick, 1000);
+
+  // Download buttons go straight to this visitor's platform.
+  const T = window.TRIAGE || {};
+  if (T.os && T.links && T.links[T.os]) $$('[data-mine]').forEach(a => a.href = T.links[T.os]);
+
+  // Intake: only what every browser shares.
+  const ua = navigator.userAgent, mob = /iPhone|iPad|Android/.test(ua);
+  const pt = /Mac/.test(ua) && !mob ? 'Mac' : /Windows/.test(ua) ? 'Windows PC' : /Android/.test(ua) ? 'Android phone' : /iPhone|iPad/.test(ua) ? 'iPhone' : 'Computer';
+  $('#pt').textContent = pt;
+  $('#cores').textContent = navigator.hardwareConcurrency || '?';
+  $('#scr').textContent = `${screen.width} × ${screen.height}`;
+  $('#when').textContent = new Date().toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'});
+
+  // Reveal on scroll; stamp the card and print the receipt when they arrive.
+  const io = new IntersectionObserver(es => es.forEach(e => {
+    if (!e.isIntersecting) return;
+    e.target.classList.add('on'); io.unobserve(e.target);
+    if (e.target.id === 'card') setTimeout(() => $('#stamp').classList.add('on'), 900);
+  }), {threshold: .25});
+  $$('.rv, #receipt').forEach(el => io.observe(el));
+
+  // Themes.
+  const th = $('#th');
+  $$('.chips button').forEach(b => {
+    const go = () => { th.src = `../img/n/th-${b.dataset.t}.webp`; th.alt = `Triage in the ${b.textContent} theme`; $$('.chips button').forEach(x => x.setAttribute('aria-pressed', x === b)); };
+    b.addEventListener('click', go); b.addEventListener('mouseenter', go);
+  });
+})();
+</script>
+</body>
+</html>
