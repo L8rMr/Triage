@@ -529,6 +529,7 @@ final class MacLink: ObservableObject {
         let params: NWParameters
         if target.quic {
             let quic = NWProtocolQUIC.Options(alpn: ["triage"])
+            quic.idleTimeout = 180_000      // (the default 30 s ended it during a quick app switch)
             quic.idleTimeout = 60_000
             // The certificate is the Mac's own; who it really is gets proven inside, by the pairing secret.
             sec_protocol_options_set_verify_block(quic.securityProtocolOptions, { _, _, done in done(true) }, q)

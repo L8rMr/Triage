@@ -578,7 +578,7 @@ struct FileRow: View {
         HStack(spacing: 12) {
             ThumbView(entry: entry, size: 80).frame(width: 36, height: 36)
             VStack(alignment: .leading, spacing: 2) {
-                Text(entry.name).lineLimit(1)
+                Text(entry.shown).lineLimit(1)
                 Text(rowLine)
                     .font(.caption).foregroundStyle(.secondary).lineLimit(1)
             }
@@ -601,7 +601,7 @@ struct FileCell: View {
                 .overlay(alignment: .bottomTrailing) {
                     if selected { Image(systemName: "checkmark.circle.fill").foregroundStyle(.white, Color.phosphor).font(.title3).offset(x: 6, y: 6) }
                 }
-            Text(entry.name).font(.caption).lineLimit(2).multilineTextAlignment(.center)
+            Text(entry.shown).font(.caption).lineLimit(2).multilineTextAlignment(.center)
             if let s = entry.size, !entry.isDir { Text(Fmt.bytes(s)).font(.caption2.monospacedDigit()).foregroundStyle(.secondary) }
             if let m = entry.modified { Text(Fmt.shortStamp(m)).font(.caption2.monospacedDigit()).foregroundStyle(.tertiary).lineLimit(1) }
         }
@@ -662,7 +662,7 @@ private struct FileInfo: View {
             Section {
                 VStack(spacing: 12) {
                     ThumbView(entry: entry, size: 400).frame(width: 140, height: 140)
-                    Text(entry.name).font(.headline).multilineTextAlignment(.center)
+                    Text(entry.shown).font(.headline).multilineTextAlignment(.center)
                 }
                 .frame(maxWidth: .infinity).padding(.vertical, 8)
                 .listRowBackground(Color.clear)

@@ -103,7 +103,7 @@ fun FileRow(entry: FileEntry, subtitle: String?, selected: Boolean?, modifier: M
             tint = if (selected) p.accent else p.stroke)
         ThumbView(entry, 80, Modifier.size(36.dp))
         Column(Modifier.weight(1f)) {
-            Text(entry.name, color = p.text, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyLarge)
+            Text(entry.shown, color = p.text, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyLarge)
             val sub = subtitle ?: entry.modified?.let { "Modified ${Fmt.date(it)}" } ?: ""
             if (sub.isNotEmpty()) Text(sub, style = MaterialTheme.typography.bodySmall, color = p.secondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
@@ -122,7 +122,7 @@ fun FileCell(entry: FileEntry, selected: Boolean, modifier: Modifier = Modifier)
             ThumbView(entry, 200, Modifier.size(72.dp))
             if (selected) Icon(Icons.Filled.CheckCircle, null, Modifier.align(Alignment.BottomEnd).offset(6.dp, 6.dp).size(22.dp), tint = p.accent)
         }
-        Text(entry.name, style = MaterialTheme.typography.labelMedium, color = p.text, maxLines = 2, textAlign = TextAlign.Center, overflow = TextOverflow.Ellipsis)
+        Text(entry.shown, style = MaterialTheme.typography.labelMedium, color = p.text, maxLines = 2, textAlign = TextAlign.Center, overflow = TextOverflow.Ellipsis)
         val s = entry.size
         if (s != null && !entry.isDir) Text(Fmt.bytes(s), style = MaterialTheme.typography.labelSmall, color = p.secondary)
     }
@@ -140,7 +140,7 @@ fun FileInfoSheet(entry: FileEntry, actions: List<FileAction>, onDismiss: () -> 
             item {
                 Column(Modifier.fillMaxWidth().padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     ThumbView(entry, 400, Modifier.size(140.dp))
-                    Text(entry.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = p.text, textAlign = TextAlign.Center)
+                    Text(entry.shown, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = p.text, textAlign = TextAlign.Center)
                 }
             }
             item {
