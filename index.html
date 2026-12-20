@@ -1,11 +1,13 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<script>document.documentElement.classList.add('js')</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="index, follow, max-image-preview:large">
 <title>Triage: your Mac or PC on your phone, over Wi-Fi or cellular</title>
 <meta name="description" content="Leave the desk, keep the computer. See your Mac or PC’s heartbeat, get a buzz when Claude Code or Codex needs you, and take full control from your phone over Wi-Fi or cellular. No account. $5 once.">
+<link rel="preload" href="fonts/barlow-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="canonical" href="https://triage.fyi/">
@@ -15,7 +17,8 @@
 <meta property="og:title" content="Triage: leave the desk, keep the computer">
 <meta property="og:description" content="Your Mac or PC on your phone: its heartbeat, a buzz when Claude Code or Codex needs you, and full control over Wi-Fi or cellular. No account. $5 once.">
 <meta property="og:url" content="https://triage.fyi/">
-<meta property="og:image" content="https://triage.fyi/img/og.jpg">
+<meta property="og:image" content="https://triage.fyi/img/og-1219.jpg">
+<meta property="og:image:alt" content="Triage: leave the desk, keep the computer. A Mac heart rate screen and the same computer on an iPhone. Pro $5 once.">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
@@ -53,7 +56,7 @@
    "description": "Your Mac or PC on your phone: its heart rate and what's raising it, alerts when an AI coding agent like Claude Code or Codex is waiting on you, full remote control over Wi-Fi or cellular with no account, and 18 tools.",
    "applicationCategory": "UtilitiesApplication",
    "operatingSystem": "macOS 14 or later, Windows 10 (1809) or later, Windows 11, iOS 18 or later, Android 10 or later",
-   "image": "https://triage.fyi/img/og.jpg",
+   "image": "https://triage.fyi/img/og-1219.jpg",
    "screenshot": "https://triage.fyi/img/n/mac-heart.webp",
    "publisher": {
     "@id": "https://triage.fyi/#org"
@@ -88,11 +91,12 @@
 @font-face{font-family:"Barlow";font-weight:500;font-display:swap;src:url(fonts/barlow-latin-500-normal.woff2) format("woff2")}
 @font-face{font-family:"Barlow";font-weight:600;font-display:swap;src:url(fonts/barlow-latin-600-normal.woff2) format("woff2")}
 @font-face{font-family:"IBM Plex Mono";font-weight:500;font-display:swap;src:url(fonts/ibm-plex-mono-latin-500-normal.woff2) format("woff2")}
-:root{color-scheme:dark;--bg:#08090b;--card:#111317;--line:#1f2329;--ink:#f2f4f5;--mut:#8d969e;--dim:#5a6169;--g:#2fe3c6;--g0:#00b49b;--amb:#ffd23f;
+:root{color-scheme:dark;--bg:#08090b;--card:#111317;--line:#1f2329;--ink:#f2f4f5;--mut:#8d969e;--dim:#80888f;--dimh:#5a6169;--g:#2fe3c6;--g0:#00b49b;--amb:#ffd23f;
   --text:"Barlow","Helvetica Neue",Arial,sans-serif;--mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;--pad:max(4vw,16px,env(safe-area-inset-left))}
 *{box-sizing:border-box;min-width:0}
+section>span[id]:empty{position:absolute;top:0}  /* anchors the other pages link to; out of the layout */
 html{scroll-behavior:smooth;background:var(--bg);overflow-x:clip}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 var(--text);-webkit-font-smoothing:antialiased;overflow-x:clip}
+body{margin:0;padding-bottom:44px;background:var(--bg);color:var(--ink);font:17px/1.5 var(--text);-webkit-font-smoothing:antialiased;overflow-x:clip}
 a{color:inherit}img{display:block;max-width:100%}
 h1,h2,h3{font-weight:600;letter-spacing:-.03em;margin:0;text-wrap:balance}
 .mono{font-family:var(--mono)}
@@ -108,30 +112,35 @@ h1,h2,h3{font-weight:600;letter-spacing:-.03em;margin:0;text-wrap:balance}
 .phone img{width:100%;height:auto;border-radius:12.6%/5.8%}
 
 /* ── the site's menu bar: a real Mac menu bar's shape; the pulse on the right is Triage's own menu bar item ── */
-.mb{position:fixed;inset:0 0 auto;z-index:50;height:32px;display:flex;align-items:center;gap:22px;padding:0 var(--pad);background:#0d0e11d9;backdrop-filter:blur(24px) saturate(1.6);-webkit-backdrop-filter:blur(24px) saturate(1.6);border-bottom:1px solid #ffffff0f;font:500 14px var(--text)}
+.mb{position:fixed;inset:0 0 auto;z-index:50;height:calc(32px + env(safe-area-inset-top));padding-top:env(safe-area-inset-top);display:flex;align-items:center;gap:22px;padding:0 var(--pad);background:#0d0e11d9;backdrop-filter:blur(24px) saturate(1.6);-webkit-backdrop-filter:blur(24px) saturate(1.6);border-bottom:1px solid #ffffff0f;font:500 14px var(--text)}
 .mb .app{display:flex;align-items:center;gap:8px;font-weight:600;text-decoration:none}
 .mb .app img{width:18px;border-radius:4px}
 .mb nav{display:flex;gap:20px;color:#d6dbdf}.mb nav a{text-decoration:none}.mb nav a:hover{color:#fff}
 .mb .right{margin-left:auto;display:flex;align-items:center;gap:14px}
 .pulse{all:unset;cursor:pointer;display:flex;align-items:center;gap:7px;height:24px;padding:0 9px;border-radius:6px;font:500 13px var(--mono);color:var(--g)}
 .pulse:hover,.pulse[aria-expanded=true]{background:#ffffff18}
-.pulse img{height:24px;width:auto}
+.pulse{color:#fff}.pulse .hb{display:inline-block;font-size:14px;line-height:1}.pulse .hb.thump{animation:thump .32s ease-out}.pulse.wait{color:var(--amb)}
+@keyframes thump{0%{transform:scale(1)}25%{transform:scale(1.28)}100%{transform:scale(1)}}
 .mb .dl{height:24px;padding:0 12px;font-size:13px}
-.drop{position:fixed;top:38px;right:var(--pad);z-index:60;width:min(340px,calc(100vw - 32px));border-radius:14px;overflow:hidden;box-shadow:0 0 0 1px #ffffff1c,0 30px 80px #000c;transform-origin:top right;transform:scale(.96) translateY(-6px);opacity:0;pointer-events:none;transition:transform .2s cubic-bezier(.2,.8,.2,1),opacity .15s}
+.drop{position:fixed;top:38px;right:var(--pad);z-index:60;width:min(400px,calc(100vw - 24px));border-radius:14px;overflow:hidden;box-shadow:0 0 0 1px #ffffff1c,0 30px 80px #000c;transform-origin:top right;transform:scale(.96) translateY(-6px);opacity:0;pointer-events:none;transition:transform .2s cubic-bezier(.2,.8,.2,1),opacity .15s}
 .drop.on{transform:none;opacity:1;pointer-events:auto}
 .drop img{width:100%}
 .drop p{margin:0;padding:10px 14px;background:#111317;font:500 12px var(--mono);color:var(--mut)}
 @media(max-width:720px){.mb nav{display:none}}
 
 /* the ECG trace along the bottom of the screen: it follows the section you're on */
-#ecg{position:fixed;left:0;right:0;bottom:0;height:70px;width:100%;z-index:30;pointer-events:none;background:linear-gradient(rgba(8,9,11,0),rgba(8,9,11,.88) 55%)}
+.strip{position:fixed;left:0;right:0;bottom:env(safe-area-inset-bottom);height:44px;z-index:30;pointer-events:none;background:linear-gradient(rgba(8,9,11,0),rgba(8,9,11,.92) 45%)}
+#ecg{position:absolute;inset:0;width:100%;height:100%}
+.strip .lab{position:absolute;bottom:8px;font:500 10px var(--mono);letter-spacing:.12em;color:var(--dim)}
+.strip .l{left:var(--pad)}.strip .r{right:var(--pad);color:var(--g)}.strip.wait .r{color:var(--amb)}
+@media(max-width:600px){.strip .l{display:none}}
 main{position:relative;z-index:2}
 
 /* ── 1 · hero ── */
 .hero{min-height:100svh;display:grid;grid-template-columns:minmax(320px,.9fr) 1.1fr;align-items:center;gap:4vw;padding:90px var(--pad) 90px}
 .kick{font:500 12px var(--mono);letter-spacing:.16em;color:var(--g)}
 .hero h1{font-size:clamp(44px,6.2vw,92px);line-height:.95;margin-top:16px}
-.hero h1 span{color:var(--dim)}
+.hero h1 span{color:var(--dimh)}
 .hero .sub{color:#aab3ba;font-size:clamp(17px,1.4vw,19px);margin:22px 0 0;max-width:34em}
 .cta{display:flex;gap:10px;flex-wrap:wrap;margin-top:28px}
 .fine{margin-top:14px;font:500 12px var(--mono);color:var(--dim);letter-spacing:.04em}
@@ -143,34 +152,35 @@ main{position:relative;z-index:2}
   .hero h1{font-size:clamp(40px,11.5vw,64px)}
   .hero .sub{font-size:16px;margin-top:14px}
   .cta{margin-top:18px}
-  .duo{padding:0;height:min(78svh,640px);display:grid;place-items:center;overflow:hidden;margin:0 calc(-1*var(--pad))}
+  .duo{padding:0;height:min(64svh,560px);display:grid;place-items:center;overflow:hidden;margin:0 calc(-1*var(--pad))}
   .duo .desk{position:absolute;left:-8%;top:8%;width:116%;transform:none;opacity:.55;filter:saturate(.8)}
   .duo .phone{position:relative;right:auto;bottom:auto;width:min(66%,300px);margin:0 auto}
 }
 
 /* ── 2 · the story: one pinned screen, three scenes ── */
-.story{height:250svh;position:relative}
+.story{height:200svh;position:relative}
 .stick{position:sticky;top:0;height:100svh;display:grid;grid-template-columns:minmax(300px,420px) 1fr;gap:4vw;align-items:center;padding:56px var(--pad) 70px;overflow:hidden}
-.steps{position:relative;min-height:340px}
-.step{position:absolute;inset:0 0 auto 0;opacity:0;transform:translateY(24px);transition:opacity .5s,transform .6s cubic-bezier(.2,.8,.2,1);pointer-events:none}
+.steps{display:grid}
+.step{grid-area:1/1;opacity:1;}
+.js .step{opacity:0;transform:translateY(24px);transition:opacity .5s,transform .6s cubic-bezier(.2,.8,.2,1);pointer-events:none}
 .step.on{opacity:1;transform:none;pointer-events:auto}
 .step .n{font:500 12px var(--mono);letter-spacing:.14em;color:var(--g)}
 .step h2{font-size:clamp(34px,3.6vw,54px);line-height:1;margin-top:12px}
-.step h2 span{color:var(--dim)}
+.step h2 span{color:var(--dimh)}
 .step p{color:#aab3ba;margin:16px 0 0}
 .m{display:none;font:500 13px var(--mono);color:var(--g);margin-top:12px}
 .who{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
 .who span{font:500 13px var(--mono);padding:6px 10px;border-radius:999px;background:#ffffff0d;box-shadow:inset 0 0 0 1px #ffffff1a}
 .prog{display:flex;gap:6px;margin-top:28px}.prog i{height:3px;flex:1;max-width:60px;border-radius:3px;background:#262b31;overflow:hidden}.prog i b{display:block;height:100%;width:0;background:var(--g)}
 .stage{position:relative;height:min(78svh,760px)}
-.scene{position:absolute;inset:0;display:grid;place-items:center;opacity:0;transform:scale(.96) translateY(30px);transition:opacity .55s,transform .8s cubic-bezier(.2,.8,.2,1);pointer-events:none}
+.scene{position:absolute;inset:0;display:grid;place-items:center;opacity:1;}
+.js .scene{opacity:0;transform:scale(.96) translateY(30px);transition:opacity .55s,transform .8s cubic-bezier(.2,.8,.2,1);pointer-events:none}
 .scene.on{opacity:1;transform:none}
 .scene.past{transform:scale(.96) translateY(-30px)}
-.scene .desk{width:84%}
-.scene .desk img{max-height:66svh;object-fit:cover;object-position:top}
-.scene .phone{position:absolute;width:24%;max-width:250px;right:1%;bottom:0}
+.scene .desk{width:min(76%,calc(70svh*1.33));justify-self:start}
+.scene .phone{position:absolute;width:21%;max-width:230px;right:0;bottom:4%}
 /* scene 2: the words an agent stops at */
-.stop{font-size:clamp(38px,5.4vw,84px);line-height:1.02;font-weight:600;letter-spacing:-.04em;text-align:left;width:100%}
+.stop{font-size:clamp(32px,4.4vw,68px);line-height:1.02;font-weight:600;letter-spacing:-.04em;text-align:left;width:100%}
 .stop .q{display:block;font:500 clamp(12px,1vw,14px) var(--mono);letter-spacing:.14em;color:var(--dim);margin-bottom:22px}
 .stop .w{display:block;color:var(--dim);transition:color .4s}
 .stop .w.lit{color:var(--amb)}
@@ -182,49 +192,49 @@ main{position:relative;z-index:2}
 .scene.on .node:nth-child(2){transition-delay:.15s}.scene.on .node:nth-child(3){transition-delay:.3s}.scene.on .node:nth-child(4){transition-delay:.45s}
 .node b{font:500 12px var(--mono);color:var(--g);min-width:22px}
 .node div{font-size:16px;line-height:1.35}.node small{display:block;color:var(--mut);font-size:14px;margin-top:3px}
-.net{display:inline-flex;justify-self:start;width:max-content;gap:4px;margin:0 0 6px;border-radius:999px;background:#ffffff10;padding:3px}
-.net span{font:500 12px var(--mono);padding:5px 12px;border-radius:999px;color:var(--mut)}
-.net span.on{background:var(--g);color:#04150f}
-.scene.remote .phone{width:30%;max-width:290px;right:4%;bottom:auto}
+.net{display:inline-flex;align-items:center;justify-self:start;width:max-content;gap:8px;margin:0 0 6px;font:500 12px var(--mono);letter-spacing:.08em;color:var(--mut)}
+.net b{font-weight:500;color:var(--g)}
+.scene.remote .phone{width:30%;max-width:290px;left:auto;right:4%;bottom:auto}
 @media(max-width:900px){
-  .story{height:230svh}
+  .story{height:170svh}
   .stick{grid-template-columns:1fr;grid-template-rows:auto 1fr;gap:14px;padding-top:50px;align-items:start}
-  .steps{min-height:250px}
   .step h2{font-size:32px}.step p{font-size:16px;margin-top:10px}
   .stage{height:auto;min-height:48svh}
   .scene .desk{display:none}
-  .scene .phone{position:relative;right:auto;bottom:auto;width:min(58%,270px);max-width:none;margin:0 auto}
+  .scene .phone{position:relative;left:auto;right:auto;bottom:auto;width:auto;height:min(calc(100svh - var(--txt,300px) - 110px),560px);aspect-ratio:auto;max-width:none;margin:0 auto}
+  .scene .phone img{height:100%;width:auto}
   .scene{align-content:start;padding-top:6px}
   .path{position:absolute;left:50%;top:10px;transform:translateX(-50%);width:auto;z-index:2}.path .node{display:none}
-  .scene.remote .phone{width:min(58%,270px);right:auto;bottom:auto;margin-top:46px}
+  .scene.remote .phone{width:auto;right:auto;bottom:auto;margin-top:40px;height:min(calc(100svh - var(--txt,300px) - 150px),540px)}
   .m{display:block!important}
-  .stop{font-size:34px}
+  .stop{font-size:32px}
 }
 
 /* ── 3 · every tool, one tray ── */
-.tools{min-height:100svh;padding:72px var(--pad) 90px;display:grid;grid-template-columns:minmax(300px,400px) 1fr;gap:4vw;align-items:center}
-.tools h2{font-size:clamp(34px,3.6vw,54px);line-height:1}.tools h2 span{color:var(--dim)}
+.tools{padding:64px var(--pad) 64px;display:grid;grid-template-columns:minmax(300px,400px) 1fr;gap:4vw;align-items:center}
+.tools h2{font-size:clamp(34px,3.6vw,54px);line-height:1}.tools h2 span{color:var(--dimh)}
 .tools .lede{color:#aab3ba;margin:14px 0 18px}
 .find{display:flex;align-items:center;gap:10px;height:48px;padding:0 16px;border-radius:14px;background:#111317;box-shadow:inset 0 0 0 1px var(--line)}
 .find input{all:unset;flex:1;font:500 15px var(--text);color:var(--ink)}
 .find input::placeholder{color:var(--dim)}
+.live{margin:10px 0 0;font-size:12px;color:var(--mut);min-height:1em}
 .drawers{display:grid;gap:14px;margin-top:18px}
 .dr .k{font:500 11px var(--mono);letter-spacing:.16em;color:var(--dim);margin-bottom:7px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chip{all:unset;cursor:pointer;font:500 14px var(--text);padding:6px 11px;border-radius:999px;background:#ffffff0b;box-shadow:inset 0 0 0 1px #ffffff17;transition:background .2s,color .2s}
 .chip:hover{background:#ffffff1a}
 .chip.on{background:var(--ink);color:#08090b}
-.chip.hide{opacity:.25}
+.chip.hide{display:none}
 .chip .pro{font:500 10px var(--mono);color:var(--amb);margin-left:5px}
 .chip.on .pro{color:#8a5a00}
 .lid{position:relative}
 .lid .desk{transition:opacity .25s}
 .lid .cap{display:flex;justify-content:space-between;gap:16px;margin-top:14px;color:#aab3ba;font-size:15px}
 .lid .cap b{color:var(--ink);font-weight:600}
-@media(max-width:900px){.lid .desk{aspect-ratio:4/3.3}.lid .desk img{width:172%;max-width:none;margin-left:-11%}.lid .cap{font-size:14px}.tools{grid-template-columns:1fr;gap:22px;padding-top:60px}.chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}.chip{flex:none}}
+@media(max-width:900px){.lid .cap{font-size:14px;flex-direction:column;gap:4px}.chips{flex-wrap:wrap!important;overflow:visible!important}.tools{grid-template-columns:1fr;gap:22px;padding-top:60px}.chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}.chip{flex:none}}
 
 /* ── 4 · price, maker, questions ── */
-.end{min-height:100svh;padding:72px var(--pad) 110px;display:grid;grid-template-columns:1fr 1fr;gap:4vw;align-items:center}
+.end{padding:40px var(--pad) 100px;display:grid;grid-template-columns:1fr 1fr;gap:4vw;align-items:center}
 .price{border-radius:28px;padding:clamp(24px,3vw,40px);background:linear-gradient(155deg,#0c3a33,#111317 55%);box-shadow:inset 0 0 0 1px #1f6e4d}
 .price .k{font:500 12px var(--mono);letter-spacing:.16em;color:var(--g)}
 .price h2{font-size:clamp(48px,6vw,88px);line-height:.95;margin-top:10px}
@@ -239,7 +249,7 @@ main{position:relative;z-index:2}
 .get a b{font-size:16px;color:var(--ink);font-weight:600}
 .get a.mine{background:var(--ink);color:#4a5158}.get a.mine b{color:#08090b}
 .maker{display:flex;gap:16px;align-items:center}
-.maker img{width:64px;height:64px;border-radius:50%;object-fit:cover}
+.maker img{flex:none;width:64px;height:64px;border-radius:50%;object-fit:cover}
 .maker p{margin:0;color:#c4ccd2}
 .faq{margin-top:26px;border-top:1px solid var(--line)}
 .faq details{border-bottom:1px solid var(--line);padding:14px 0}
@@ -248,31 +258,31 @@ main{position:relative;z-index:2}
 .faq details p{margin:10px 0 0;color:#aab3ba;font-size:16px}
 footer{display:flex;flex-wrap:wrap;gap:16px;margin-top:26px;font-size:14px;color:var(--mut)}
 footer a{text-decoration:none}footer a:hover{color:var(--ink)}
-@media(max-width:900px){.end{grid-template-columns:1fr}.get{grid-template-columns:1fr 1fr}.price ul{grid-template-columns:1fr}}
+@media(max-width:900px){.end{grid-template-columns:1fr}.get{grid-template-columns:1fr 1fr}.price ul{grid-template-columns:1fr 1fr;font-size:14px;gap:6px 12px}.tiers{grid-template-columns:1fr;gap:8px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
 <body>
 
 <header class="mb">
-  <a class="app" href="#top"><img src="img/icon.png" alt="">Triage</a>
+  <a class="app" href="#top"><img src="img/n/icon-36.webp" width="18" height="18" alt="">Triage</a>
   <nav><a href="#story">Remote</a><a href="#tools">Tools</a><a href="#get">Pricing</a><a href="faq/">FAQ</a></nav>
   <div class="right">
-    <button class="pulse" id="pulse" aria-expanded="false" aria-controls="drop" title="Triage’s menu bar item. Click it."><img src="img/n/mb-label.png" width="54" height="24" alt="Triage’s menu bar item: a heart and 87 bpm"></button>
-    <a class="btn pri dl" data-dl href="#get">Download</a>
+    <button class="pulse" id="pulse" aria-expanded="false" aria-controls="drop" aria-label="Triage’s menu bar item: open the panel"><span class="hb" id="hb" aria-hidden="true">♥</span><span id="hbn">71</span></button>
+    <a class="btn pri dl" data-mine href="#get">Download</a>
   </div>
 </header>
-<div class="drop" id="drop" role="dialog" aria-label="Triage’s menu bar panel"><img id="panel" src="img/n/mb-panel.webp" alt="Triage’s menu bar panel on a Mac: 86 bpm, processor, memory, heat, disk free, and the apps using the most, each with a quit button"><p>The real panel, from the Mac menu bar. On Windows it opens from the tray.</p></div>
-<canvas id="ecg"></canvas>
+<div class="drop" id="drop" aria-label="Triage’s menu bar panel"><img id="panel" src="img/n/mb-panel.webp" alt="Triage’s menu bar panel on a Mac: 86 bpm, processor, memory, heat, disk free, and the apps using the most, each with a quit button"><p>The real panel, from the Mac menu bar. On Windows it opens from the tray.</p></div>
+<div class="strip" id="strip" aria-hidden="true"><canvas id="ecg"></canvas><span class="lab l">ECG II · 25 MM/S</span><span class="lab r" id="hr">HR 71</span></div>
 
 <main>
 <!-- 1 · the promise -->
-<section class="hero" id="top">
+<section class="hero" id="top"><span id="checkup"></span>
   <div>
     <div class="kick">YOUR COMPUTER HAS A PULSE</div>
     <h1>Leave the desk.<br><span>Keep the computer.</span></h1>
     <p class="sub">Triage puts your Mac or PC on your phone. See its heartbeat, get a buzz when Claude Code or Codex is waiting on you, and take full control over Wi-Fi or cellular. No account, and your screen never passes through a Triage server.</p>
-    <div class="cta"><a class="btn pri" data-dl href="#get">Download free</a><a class="btn sec" href="#story">See it work</a></div>
+    <div class="cta"><a class="btn pri" data-mine href="#get">Download free</a><a class="btn sec" href="#story">See it work</a></div>
     <div class="fine">FREE · PRO $5 ONCE · MAC, WINDOWS, IPHONE, AND ANDROID</div>
   </div>
   <div class="duo">
@@ -282,7 +292,7 @@ footer a{text-decoration:none}footer a:hover{color:var(--ink)}
 </section>
 
 <!-- 2 · three reasons to leave the desk -->
-<section class="story" id="story">
+<section class="story" id="story"><span id="phone"></span><span id="ai"></span>
   <div class="stick">
     <div>
       <div class="steps">
@@ -297,7 +307,7 @@ footer a{text-decoration:none}footer a:hover{color:var(--ink)}
       <div class="scene"><div class="stop"><span class="q">YOUR PHONE BUZZES WHEN YOUR AGENT STOPS AT</span><span class="w">a sign-in,</span><span class="w">a payment,</span><span class="w">an Allow button.</span><span class="a">→ which computer, and why</span></div></div>
       <div class="scene remote">
         <div class="path">
-          <div class="net"><span class="on">Wi-Fi</span><span class="on">Cellular</span></div>
+          <div class="net"><span>WORKS OVER</span><b>Wi-Fi</b><span>·</span><b>Cellular</b></div>
           <div class="node"><b>01</b><div>Your phone finds your computer through your own iCloud.<small>No Triage account to make.</small></div></div>
           <div class="node"><b>02</b><div>It connects straight to it.<small>Triage asks your router to let it through.</small></div></div>
           <div class="node"><b>03</b><div>Encrypted end to end.<small>Your screen never passes through a Triage server.</small></div></div>
@@ -309,15 +319,15 @@ footer a{text-decoration:none}footer a:hover{color:var(--ink)}
 </section>
 
 <!-- 3 · every tool, one tray -->
-<section class="tools" id="tools">
+<section class="tools" id="tools"><span id="themes"></span>
   <div>
     <h2>18 tools. <span>One app.</span></h2>
     <p class="lede">Type what you want, the way you would in Triage’s own search bar, or pick a tool.</p>
     <label class="find"><span aria-hidden="true">⌕</span><input id="q" placeholder="“free up space”, “sign a pdf”, “wifi”" aria-label="Find a tool"></label>
-    <div class="drawers" id="drawers"></div>
+    <p class="live mono" id="live" aria-live="polite"></p><div class="drawers" id="drawers"></div>
   </div>
   <div class="lid">
-    <div class="desk"><img id="lidimg" src="img/n/t-clean.webp" alt=""></div>
+    <a class="desk" id="lidlink" href="img/n/t-clean.webp" target="_blank" rel="noopener" aria-label="Open this screenshot full size"><img id="lidimg" src="img/n/t-clean.webp" alt=""></a>
     <div class="cap"><span id="lidtxt"></span><span class="mono" id="lidtag" style="color:var(--dim);font-size:12px;white-space:nowrap"></span></div>
   </div>
 </section>
@@ -339,7 +349,7 @@ footer a{text-decoration:none}footer a:hover{color:var(--ink)}
   </div>
   <div>
     <div class="maker"><img src="img/alen.webp" alt="Alen Lvovich"><p>Made by Alen Lvovich, one developer in New York. Questions go straight to him at <a href="mailto:hello@triage.fyi">hello@triage.fyi</a>.</p></div>
-    <div class="faq">
+    <div class="faq" id="faq">
       <details><summary>Does remote really work over cellular?</summary><p>Yes, once Reach from anywhere is on at the computer. Your phone finds the computer through your own iCloud and connects straight to it, encrypted end to end. A few office and carrier networks block direct connections; Triage tells you when that’s the case. <a href="security/">How it connects</a></p></details>
       <details><summary>Is $5 really everything, forever?</summary><p>Yes. One payment, no subscription, every future version included, for one person on up to 3 computers and every phone you own. Not happy within 30 days, you get it back.</p></details>
       <details><summary>What does Triage need from my computer?</summary><p>macOS 14 or later, or Windows 10 (1809) or later. The phone apps need iOS 18 or Android 10. It asks only for the permissions a feature needs, when you first use it.</p></details>
@@ -349,8 +359,8 @@ footer a{text-decoration:none}footer a:hover{color:var(--ink)}
 </section>
 </main>
 
-<script src="config.js?v=1a483f1c"></script>
-<script src="site.js?v=1a483f1c"></script>
+<script src="config.js?v=34bdf20b"></script>
+<script src="site.js?v=34bdf20b"></script>
 <script>
 (() => {
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -359,43 +369,53 @@ const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAl
 /* downloads: every Download button goes to this device's app; the tile for it is highlighted */
 const T = window.TRIAGE || {os:'', links:{}};
 $$('#dl a').forEach(a => { const os = a.dataset.os, u = T.links && T.links[os]; if (u) a.href = u; if (os === T.os) a.classList.add('mine'); });
-if (T.os && T.links[T.os]) $$('[data-dl]').forEach(a => { a.href = T.links[T.os]; a.textContent = a.classList.contains('dl') ? 'Download' : `Download for ${T.name[T.os]}, free`; });
+if (T.os && T.links[T.os]) $$('[data-mine]').forEach(a => { a.href = T.links[T.os]; a.textContent = a.classList.contains('dl') ? 'Download' : `Download for ${T.name[T.os]}, free`; });
 
-/* the heartbeat: a hospital-monitor sweep. A fixed row of columns; the pen moves left to right, writes the beat,
-   and wipes a short gap ahead of itself. Its rate follows the section on screen; 0 bpm = waiting (amber, flat). */
+/* the heartbeat: a monitor strip. The pen stays put near the right edge and the trace scrolls left out of it,
+   at a fixed speed whatever the screen's refresh rate. Each piece keeps the colour it was drawn in, so a flatline
+   (an agent waiting, 0 bpm) turns amber from the pen onward while the older beats stay green. */
 const beat = t => { const g = (c,w,a) => a*Math.exp(-((t-c)**2)/(2*w*w)); return g(.18,.025,.12)-g(.36,.008,.1)+g(.39,.01,1)-g(.42,.01,.28)+g(.62,.045,.22); };
-const big = $('#ecg'), bx = big.getContext('2d'), dpr = Math.min(2, devicePixelRatio||1);
-const COL = 2;                       // css px per column
-const SPEED = 150;                   // css px per second: one beat at 71 bpm is about 125 px wide
-let cols = new Float32Array(0), pen = 0, phase = 0, bpm = 71, target = 71, waiting = false, last = performance.now();
+const big = $('#ecg'), bx = big.getContext('2d'), dpr = Math.min(2, devicePixelRatio||1), strip = $('#strip'), hr = $('#hr'), hb = $('#hb'), hbn = $('#hbn');
+const COL = 2, SPEED = 110, PEN = .86;           // css px per sample, css px per second, pen position
+let ys = [], cs = [], acc = 0, phase = 0, bpm = 71, target = 71, last = performance.now(), lastBeat = 0;
 function fit(){
-  const n = Math.ceil(innerWidth/COL);
-  if (n === cols.length) return;
-  big.width = Math.round(innerWidth*dpr); big.height = Math.round(70*dpr);
-  cols = new Float32Array(n);
-  for (let k = 0; k < n; k++) { phase += COL/SPEED*bpm/60; cols[k] = beat(phase%1); }   // a full screen of beats from the start
-  pen = n-1;
+  const w = Math.round(innerWidth*dpr), h = Math.round(44*dpr);
+  if (big.width === w && big.height === h) return;
+  big.width = w; big.height = h;
+  const n = Math.ceil(innerWidth*PEN/COL);
+  while (ys.length < n) { phase += COL/SPEED*bpm/60; ys.push(beat(phase%1)); cs.push(0); }   // history, so it never starts empty
+  while (ys.length > n) { ys.shift(); cs.shift(); }
 }
 fit(); addEventListener('resize', () => { fit(); draw(); });
 function draw(){
-  const n = cols.length, w = COL*dpr, y0 = big.height*.74, amp = big.height*.62, gap = reduce ? 0 : 14;
-  bx.clearRect(0,0,big.width,big.height);
-  bx.lineWidth = 1.6*dpr; bx.lineJoin = 'round'; bx.strokeStyle = waiting ? 'rgba(255,210,63,.8)' : 'rgba(47,227,198,.75)';
-  bx.beginPath(); let up = true;
-  for (let k = 0; k < n; k++) {
-    const ahead = (k - pen + n) % n;                        // columns ahead of the pen are wiped
-    if (ahead > 0 && ahead <= gap) { up = true; continue; }
-    const x = k*w, y = y0 - cols[k]*amp;
-    if (up || k === 0) { bx.moveTo(x,y); up = false; } else bx.lineTo(x,y);
+  const w = COL*dpr, y0 = big.height*.78, amp = big.height*.5, n = ys.length;
+  bx.clearRect(0,0,big.width,big.height); bx.lineWidth = 1.5*dpr; bx.lineJoin = 'round';
+  let k = 0;
+  while (k < n) {                                  // one stroke per run of the same colour
+    const c = cs[k]; bx.beginPath(); bx.strokeStyle = c ? 'rgba(255,210,63,.7)' : 'rgba(47,227,198,.6)';
+    bx.moveTo(k*w, y0 - ys[k]*amp);
+    while (k+1 < n && cs[k+1] === c) { k++; bx.lineTo(k*w, y0 - ys[k]*amp); }
+    if (k+1 < n) bx.lineTo((k+1)*w, y0 - ys[k+1]*amp);
+    bx.stroke(); k++;
   }
-  bx.stroke();
-  if (!reduce) { const x = pen*w, y = y0 - cols[pen]*amp; bx.fillStyle = waiting ? '#ffd23f' : '#2fe3c6'; bx.beginPath(); bx.arc(x,y,2.4*dpr,0,7); bx.fill(); }
+  const px = (n-1)*w, py = y0 - ys[n-1]*amp, wait = target === 0;
+  bx.fillStyle = wait ? '#ffd23f' : '#2fe3c6'; bx.beginPath(); bx.arc(px,py,2.2*dpr,0,7); bx.fill();
 }
 function frame(now){
+  if (now - last < 32) { requestAnimationFrame(frame); return; }
   const dt = Math.min(.1,(now-last)/1000); last = now;
-  bpm += (target-bpm)*Math.min(1,dt*2.5); waiting = target === 0;
-  const steps = Math.round(dt*SPEED/COL), n = cols.length;
-  for (let k = 0; k < steps; k++) { pen = (pen+1) % n; phase += COL/SPEED*Math.max(bpm,40)/60; cols[pen] = waiting ? 0 : beat(phase%1); }
+  const wait = target === 0;
+  bpm += ((wait ? bpm : target)-bpm)*Math.min(1,dt*2.5);
+  acc += dt*SPEED/COL;
+  while (acc >= 1) {
+    acc--; phase += COL/SPEED*Math.max(bpm,40)/60;
+    const v = wait ? 0 : beat(phase%1);
+    if (!wait && phase - lastBeat >= 1 && phase%1 > .39) { lastBeat = Math.floor(phase); hb.classList.remove('thump'); void hb.offsetWidth; hb.classList.add('thump'); }
+    ys.push(v); cs.push(wait ? 1 : 0); ys.shift(); cs.shift();
+  }
+  const shown = wait ? '––' : Math.round(bpm);
+  hr.textContent = wait ? 'WAITING ON YOU' : `HR ${shown}`; hbn.textContent = shown;
+  strip.classList.toggle('wait', wait); $('#pulse').classList.toggle('wait', wait);
   draw();
   if (!reduce) requestAnimationFrame(frame);
 }
@@ -407,6 +427,7 @@ const toggle = on => { drop.classList.toggle('on', on); pulse.setAttribute('aria
 pulse.onclick = e => { e.stopPropagation(); toggle(!drop.classList.contains('on')); };
 addEventListener('click', e => { if (!drop.contains(e.target)) toggle(false); });
 addEventListener('keydown', e => { if (e.key === 'Escape') toggle(false); });
+drop.addEventListener('focusout', e => { if (!drop.contains(e.relatedTarget) && e.relatedTarget !== pulse) toggle(false); });
 
 /* the pinned story */
 const story = $('#story'), steps = $$('.step'), scenes = $$('.scene'), bars = $$('#prog b'), words = $$('.stop .w');
@@ -416,7 +437,7 @@ function show(i){
   steps.forEach((s,k) => s.classList.toggle('on', k===i));
   scenes.forEach((s,k) => { s.classList.toggle('on', k===i); s.classList.toggle('past', k<i); });
 }
-let wi = 0; setInterval(() => { words.forEach((w,k) => w.classList.toggle('lit', k===wi)); wi = (wi+1)%words.length; }, 900);
+let wi = 0; setInterval(() => { if (cur !== 1 || document.hidden) return; words.forEach((w,k) => w.classList.toggle('lit', k===wi)); wi = (wi+1)%words.length; }, 900);
 function tick(){
   const span = story.offsetHeight-innerHeight, p = Math.min(1,Math.max(0,(scrollY-story.offsetTop)/span));
   const i = Math.min(2, Math.floor(p*3)); show(i);
@@ -424,7 +445,8 @@ function tick(){
   const inStory = scrollY > story.offsetTop-innerHeight*.5 && scrollY < story.offsetTop+span+innerHeight*.5;
   target = inStory ? +steps[i].dataset.bpm : scrollY < story.offsetTop ? 71 : 64;
 }
-addEventListener('scroll', tick, {passive:true}); addEventListener('resize', tick); tick();
+const measureTxt = () => document.documentElement.style.setProperty('--txt', ($('.steps').offsetHeight + 60) + 'px');
+addEventListener('scroll', tick, {passive:true}); addEventListener('resize', () => { measureTxt(); tick(); }); measureTxt(); tick();
 
 /* the tool tray: every tool, its real window, and a search box that finds them the way Triage's own does */
 const TOOLS = [
@@ -448,11 +470,12 @@ const TOOLS = [
                ['ports','Dev Servers and Ports','Local servers, open ports, and Docker containers, with one-click stop.','ports listening open port server localhost']]],
 ];
 const LOOKS = [['vitalos','Triage'],['apple-dark','Apple dark'],['apple-light','Apple light'],['aqua','Aqua'],['win95','Windows 95'],['xp','Windows XP'],['win11','Windows 11'],['mac1bit','Mac 1-bit'],['gnome','GNOME'],['braun','Braun'],['phosphor','Phosphor']];
-const dr = $('#drawers'), img = $('#lidimg'), txt = $('#lidtxt'), tag = $('#lidtag'); const chips = [];
+const live = $('#live'), dr = $('#drawers'), img = $('#lidimg'), txt = $('#lidtxt'), tag = $('#lidtag'); const chips = [];
 const pick = (src, name, about, free, el) => {
-  chips.forEach(c => c.classList.toggle('on', c===el));
+  chips.forEach(c => { c.classList.toggle('on', c===el); c.setAttribute('aria-pressed', c===el); });
+  document.getElementById('lidlink').href = src;
   if (img.getAttribute('src') !== src) { img.style.opacity = .3; const n = new Image(); n.onload = () => { img.src = src; img.alt = name; img.style.opacity = 1; }; n.src = src; }
-  txt.innerHTML = `<b>${name}.</b> ${about}`; tag.textContent = (/t-(autopilot|startup|ports)\./.test(src) ? 'WINDOWS' : 'MAC') + ' · ' + (free ? 'FREE' : 'PRO');
+  img.alt = `${name}: Triage’s real window`; txt.innerHTML = `<b>${name}.</b> ${about}`; tag.textContent = (/t-(autopilot|startup|ports)\./.test(src) ? 'WINDOWS' : 'MAC') + ' · ' + (free ? 'FREE' : 'PRO');
 };
 TOOLS.forEach(([k, list]) => {
   const d = document.createElement('div'); d.className = 'dr'; d.innerHTML = `<div class="k">${k}</div><div class="chips"></div>`; dr.append(d);
@@ -467,9 +490,10 @@ LOOKS.forEach(([id,name]) => { const c = document.createElement('button'); c.cla
   c.onclick = () => pick(`img/n/th-${id}.webp`, name, 'The same Triage, in another look.', id==='vitalos'||id==='apple-dark'||id==='apple-light', c); ld.querySelector('.chips').append(c); chips.push(c); });
 chips[0].click();
 $('#q').addEventListener('input', e => {
-  const q = e.target.value.toLowerCase().trim().replace(/[“”"]/g,''); if (!q) { chips.forEach(c => c.classList.remove('hide')); return; }
+  const q = e.target.value.toLowerCase().trim().replace(/[“”"]/g,''); if (!q) { chips.forEach(c => { c.classList.remove('hide'); c.hidden = false; }); live.textContent = ''; return; }
   const terms = q.split(/\s+/); let best = null, bs = 0;
-  chips.forEach(c => { const s = terms.filter(t => c.dataset.w.includes(t)).length; c.classList.toggle('hide', !s); if (s > bs) { bs = s; best = c; } });
+  chips.forEach(c => { const s = terms.filter(t => c.dataset.w.includes(t)).length; c.classList.toggle('hide', !s); c.hidden = !s; if (s > bs) { bs = s; best = c; } });
+  const shown = chips.filter(c => !c.hidden).length; live.textContent = shown ? `${shown} tool${shown>1?'s':''}` : 'No tool matches. Try “space”, “pdf”, or “wifi”.';
   if (best && !best.classList.contains('on')) best.click();
 });
 })();

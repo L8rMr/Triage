@@ -44,7 +44,7 @@
     a.href = url;
     const act = a.querySelector('.act');
     if (act) act.textContent = LINKS[k] ? ACTION[k] : 'Coming soon';
-    a.setAttribute('aria-label', (k === 'ios' && ACTION.ios === 'Join the beta' ? 'Join the Triage beta for iPhone' : 'Download Triage for ' + NAME[k]) + (k === OS ? ' (this device)' : ''));
+    if (NAME[k]) a.setAttribute('aria-label', (k === 'ios' && ACTION.ios === 'Join the beta' ? 'Join the Triage beta for iPhone' : 'Download Triage for ' + NAME[k]) + (k === OS ? ' (this device)' : ''));
     if (k === OS) a.classList.add('here');
     if (k === 'win' && winExe) a.addEventListener('click', () => document.querySelectorAll('[data-winhint]').forEach(h => { h.hidden = false; }));
   });

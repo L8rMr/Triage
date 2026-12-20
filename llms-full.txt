@@ -1,6 +1,6 @@
 # Triage
 
-> Triage is an activity monitor, file manager, and eighteen-tool toolbox for Mac and Windows, with iPhone and Android apps. It turns a computer's processor, memory, heat, disk, and battery into one "heart rate", names the app behind a slowdown in plain English with a Quit button, clears space safely with Undo, and lets you check on or control the computer from your phone. Free checkup; Triage Pro is $12 once, not a subscription, with every update forever.
+> Triage is an activity monitor, file manager, and eighteen-tool toolbox for Mac and Windows, with iPhone and Android apps. It turns a computer's processor, memory, heat, disk, and battery into one "heart rate", names the app behind a slowdown in plain English with a Quit button, clears space safely with Undo, and lets you check on or control the computer from your phone. Free checkup; Triage Pro is $5 once, not a subscription, with every update forever.
 
 Triage is made by one person in New York, Alen Lvovich. It needs no account, has no ads, analytics, or tracking, and the source code is public on GitHub.
 
@@ -9,7 +9,7 @@ Triage is made by one person in New York, Alen Lvovich. It needs no account, has
 - Name: Triage (the iPhone app is listed in the App Store as "Triage: Mac Vitals & Files")
 - Website: https://triage.fyi/
 - Platforms: Mac (macOS 14 or later), Windows 10 (1809) or later and Windows 11, iPhone (iOS 18 or later), and Android (Android 10 or later)
-- Price: free plan for good, on any number of computers. Triage Pro is $12 once, with every update forever, on up to 3 computers and every phone. No subscription and no renewals. Every computer gets 14 days of full Pro first, with no card asked for. Pro is also a $12 in-app purchase in the iPhone app, and it unlocks the computers too.
+- Price: free plan for good, on any number of computers. Triage Pro is $5 once, with every update forever, on up to 3 computers and every phone. No subscription and no renewals. Every computer gets 14 days of full Pro first, with no card asked for. Pro is also a $12 in-app purchase in the iPhone app, and it unlocks the computers too.
 - Refunds: 30 days, no questions asked, for purchases on the website (processed by Paddle). App Store purchases are refunded by Apple.
 - Best for: people whose Mac or PC feels slow, people who need disk space back without deleting the wrong thing, and people who run AI agents (Claude Code, Codex, Cursor, and others) and want their phone to buzz when an agent is waiting for them.
 - Often compared with: Activity Monitor and Finder on the Mac, and Task Manager on Windows.
@@ -54,7 +54,7 @@ Triage is made by one person in New York, Alen Lvovich. It needs no account, has
 ## Free and Pro
 
 - Free, for good: Heart and its diagnoses with Quit, the menu bar pulse, Home, Files in a list with Quick Look, the ticked-for-you cleanup, and iPhone vitals and the widget for one computer.
-- Pro, $12 once: remote access from the phone, AI alerts, two computers one tap apart, all eighteen tools and all ten themes, "Your call" cleanup, the App Uninstaller, and the grab-text and clipboard hotkeys. Every update forever, on up to 3 computers and every phone.
+- Pro, $5 once: remote access from the phone, AI alerts, two computers one tap apart, all eighteen tools and all ten themes, "Your call" cleanup, the App Uninstaller, and the grab-text and clipboard hotkeys. Every update forever, on up to 3 computers and every phone.
 
 ## Questions and answers
 
@@ -107,7 +107,7 @@ Barely. Triage installs what it needs and offers to connect your AI tools in one
 No. If Triage on your phone is closed, the alert comes through your own iCloud and shows up like any other notification.
 
 ### What does it cost?
-Free for the checkup. Pro is $12 once, with every update forever, on up to 3 computers and every phone. No subscription and no renewals. Try every Pro feature for 14 days first, with no card asked for. Pro is also a $12 in-app purchase in the iPhone app, and it unlocks your computers too.
+Free for the checkup. Pro is $5 once, with every update forever, on up to 3 computers and every phone. No subscription and no renewals. Try every Pro feature for 14 days first, with no card asked for. Pro is also a $12 in-app purchase in the iPhone app, and it unlocks your computers too.
 
 ### Can I get a refund?
 Bought through the site? You have 30 days for a refund, no questions asked: Paddle processes it, or write to hello@triage.fyi. Bought in the iPhone app? Apple handles refunds. Refund policy.
