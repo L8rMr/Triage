@@ -64,6 +64,7 @@ jobs:
       - name: Pictures of every theme (made-up readings)
         timeout-minutes: 10
         run: |
+          sudo mkdir -p /Users/alex && sudo chown "$(whoami)" /Users/alex || true
           .build/release/Triage --shots "$PWD/shots-mac"
           ls shots-mac | head -n 80
       - name: Upload the pictures
