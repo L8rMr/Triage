@@ -32,6 +32,8 @@ struct Computer: Codable, Identifiable, Hashable {
     var name: String
     var os: String          // "mac" or "windows"
     var last: Date
+    /// The computer's own id (its macID): what pairing, cards and Forget go by. A name can change or repeat.
+    var mac: String?
     var isPC: Bool { os == "windows" }
     var symbol: String { isPC ? "pc" : "laptopcomputer" }
     var kind: String { isPC ? "PC" : "Mac" }
@@ -42,9 +44,15 @@ enum Computers {
         get { (UserDefaults.standard.data(forKey: "link.computers")).flatMap { try? JSONDecoder().decode([Computer].self, from: $0) } ?? [] }
         set { UserDefaults.standard.set(try? JSONEncoder().encode(newValue), forKey: "link.computers") }
     }
-    static func note(_ name: String, os: String) {
-        var l = all.filter { $0.name != name }
-        l.insert(Computer(name: name, os: os, last: Date()), at: 0)
+    static func note(_ name: String, os: String, mac: String? = nil) {
+        // the same computer under a new name (renamed): carry this phone's nickname, place and default over
+        if let mac, let old = all.first(where: { $0.mac == mac && $0.name != name })?.name {
+            if let n = nicks[old] { setNick(name, n); setNick(old, nil) }
+            order = order.map { $0 == old ? name : $0 }
+            if defaultName == old { defaultName = name }
+        }
+        var l = all.filter { $0.name != name && (mac == nil || $0.mac != mac) }
+        l.insert(Computer(name: name, os: os, last: Date(), mac: mac ?? all.first { $0.name == name }?.mac), at: 0)
         all = Array(l.prefix(12))
         AppShortcuts.update()
     }
@@ -52,6 +60,18 @@ enum Computers {
         all = all.filter { $0.name != name }
         setNick(name, nil); order = order.filter { $0 != name }
         if defaultName == name { defaultName = nil }
+    }
+    /// The computer's id, from this list or its saved card.
+    static func mac(of name: String) -> String? { all.first { $0.name == name }?.mac ?? Cards.all.first { $0.name == name }?.id }
+    /// Forget means everything: the pairing key (by the computer's id), its card, and its place in the list.
+    static func forgetEverything(name: String, id: String? = nil) {
+        if let id = id ?? mac(of: name) {
+            Keychain.delete(id)
+            PromptKeys.forget(id)
+            Cards.forget(id: id)
+        }
+        Cards.forget(name: name)
+        forget(name)
     }
     static func os(of name: String) -> String? { all.first { $0.name == name }?.os }
 
@@ -677,9 +697,7 @@ final class MacLink: ObservableObject {
     }
 
     func forgetMac() {
-        if let id = macID { Keychain.delete(id) }
-        Computers.forget(macName)
-        Cards.forget(name: macName)
+        Computers.forgetEverything(name: macName, id: macID)
         Links.shared.forgot(macName)
         rememberedMac = nil
         disconnect()
@@ -764,11 +782,13 @@ final class MacLink: ObservableObject {
         var plainJSON: [String: Any]? { (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] }
         if let key {
             if let box = try? ChaChaPoly.SealedBox(combined: data), let plain = try? ChaChaPoly.open(box, using: key) {
+                sealedSeen = true
                 if plain.first == 0x46 || plain.first == 0x56 { if foreground { RemoteFrames.shared.receive(plain) }; return }   // "F" JPEG or "V" video frame
                 if let o = (try? JSONSerialization.jsonObject(with: plain)) as? [String: Any] { handleSecure(o); return }
             }
-            // A wrong pairing code (or a rejected auth) comes back in plain JSON.
-            guard let o = plainJSON else { lost("Garbled message"); return }
+            // A rejected auth (or a wrong code) comes back in plain JSON, but only before anything sealed arrived: once
+            // the session is up, plain JSON is someone else talking, never the computer, and is ignored.
+            guard !sealedSeen, let o = plainJSON else { lost("Garbled message"); return }
             self.key = nil
             pendingSecret = nil
             handlePlain(o)
@@ -787,6 +807,9 @@ final class MacLink: ObservableObject {
             serverPub = pub
             nonce = n
             heard = true
+            sealedSeen = false
+            pakeSide = nil
+            serverPake = (o["pake"] as? Int ?? 0) >= 1
             say("The \(W.mac) answered · checking this iPhone is paired")
             macID = o["macID"] as? String ?? (o["name"] as? String)
             let name = o["name"] as? String ?? "Mac"
@@ -796,7 +819,15 @@ final class MacLink: ObservableObject {
             // stop and say so, never quietly switch to it
             // (only when it's another computer this phone knows, so a renamed Mac or a "(2)" from Bonjour still gets in)
             let squash = { (x: String) in x.lowercased().replacingOccurrences(of: #"\s*\(\d+\)$"#, with: "", options: .regularExpression).filter { $0.isLetter || $0.isNumber } }
-            if let w = wanted, squash(w) != squash(name), Computers.os(of: name) != nil {
+            // by the computer's id when this phone knows it (a renamed computer still gets in, a look-alike name doesn't);
+            // by name only for a computer this phone hasn't seen an id for yet
+            let wantedID = wanted.flatMap(Computers.mac(of:))
+            let other: Bool = {
+                guard let w = wanted else { return false }
+                if let wantedID, let got = o["macID"] as? String { return wantedID != got }
+                return squash(w) != squash(name) && Computers.os(of: name) != nil
+            }()
+            if let w = wanted, other {
                 // that address belongs to another computer now (routers hand addresses out again): forget it for
                 // this computer, hang up on the wrong one, and carry on with the other ways in
                 // address and port: both computers sit behind the same home internet address, each with its own door
@@ -825,39 +856,68 @@ final class MacLink: ObservableObject {
                 sendPlain(["t": "cloudPair", "proof": Data(proof).base64EncodedString()])
                 unlock(s)
             } else {
-                if let id = macID { Keychain.delete(id) }
+                // the key stays until a new pairing replaces it or you choose Forget: an unsigned "not paired" could
+                // come from anyone on the network
                 DispatchQueue.main.async { self.phase = .needsCode(wrong: false); self.reconnecting = false; self.pairAllowed = false; self.scanNote = nil }
             }
         case "pairing":
             if o["state"] as? String == "allowed" { DispatchQueue.main.async { self.pairAllowed = true } }
+        case "pake":
+            pakeAnswer(o)
         case "error":
             if o["retry"] as? Bool == true {
                 DispatchQueue.main.async { self.phase = .needsCode(wrong: true) }
             } else {
                 let why = o["error"] as? String ?? "The \(W.mac) said no"
-                fail(why, forget: why.contains("isn't paired") || why.contains("removed"))
+                fail(why)        // plain JSON: never a reason to forget the key (only a sealed "bye" is)
             }
         default: break
         }
     }
 
     /// The person typed the code shown on the Mac.
+    /// As CPace: the code itself never leaves the phone, not even as a proof someone could test codes against.
     func submit(code: String) {
         q.async {
-            guard let serverPub = self.serverPub, let id = self.macID,
-                  let shared = try? self.eph.sharedSecretFromKeyAgreement(with: serverPub) else { return }
-            let k = SymmetricKey(data: SHA256.hash(data: Data(code.utf8)))
-            let proof = HMAC<SHA256>.authenticationCode(for: self.transcript("pair"), using: k)
-            let secret = shared.hkdfDerivedSymmetricKey(using: SHA256.self, salt: Data(code.utf8),
-                                                        sharedInfo: Data("triage-pair-v1".utf8), outputByteCount: 32)
-            let secretData = secret.withUnsafeBytes { Data($0) }
-            // Unlock now: if the code is right the Mac answers sealed, if wrong it answers in plain JSON.
-            self.pendingSecret = (id, secretData)
-            self.sendPlain(["t": "pair", "proof": Data(proof).base64EncodedString(), "name": self.deviceName])
-            self.unlock(secretData)
+            guard self.serverPub != nil, self.macID != nil else { return }
+            guard self.serverPake else {
+                // an older computer only takes the old proof, which someone in the middle could crack: scan instead
+                self.fail("Update Triage on \(self.macName.isEmpty ? "the computer" : self.macName) to pair with a typed code, or scan its QR code.")
+                return
+            }
+            let sid = Data(SHA256.hash(data: self.transcript("pake")))
+            guard let side = Cpace.Side(generator: Cpace.generator(code: code, sid: sid)) else { return }
+            self.pakeSide = (side, sid)
+            self.sendPlain(["t": "pair", "pake": side.share.base64EncodedString(), "name": self.deviceName])
         }
     }
+
+    /// The computer's share and tag: the right code makes the same tag here. Then our tag, and the sealed "ready".
+    /// A wrong code: an empty tag, so the computer counts the try and says "Wrong code".
+    private func pakeAnswer(_ o: [String: Any]) {   // on q
+        guard let ps = pakeSide, let id = macID, let serverPub,
+              let y = (o["y"] as? String).flatMap({ Data(base64Encoded: $0) }),
+              let tag = (o["tag"] as? String).flatMap({ Data(base64Encoded: $0) }) else { return }
+        pakeSide = nil
+        let (side, sid) = ps
+        guard let k = side.shared(y),
+              case let isk = Cpace.isk(sid: sid, yPhone: side.share, yPc: y, k: k),
+              HMAC<SHA256>.isValidAuthenticationCode(tag, authenticating: Data("pc".utf8), using: SymmetricKey(data: isk)),
+              let shared = try? eph.sharedSecretFromKeyAgreement(with: serverPub) else {
+            sendPlain(["t": "pakeConfirm", "tag": ""])
+            return
+        }
+        let secretData = shared.hkdfDerivedSymmetricKey(using: SHA256.self, salt: isk, sharedInfo: Data("triage-pair-v2".utf8),
+                                                        outputByteCount: 32).withUnsafeBytes { Data($0) }
+        pendingSecret = (id, secretData)
+        sendPlain(["t": "pakeConfirm", "tag": Cpace.tag(isk, "phone").base64EncodedString()])
+        unlock(secretData)
+    }
     private var pendingSecret: (String, Data)?
+    private var pakeSide: (Cpace.Side, Data)?
+    private var serverPake = false
+    /// Something sealed came in on this connection: from now on plain JSON is ignored.
+    private var sealedSeen = false
 
     /// The person scanned the QR on the computer's pairing HUD: a 128-bit one-time token (nothing to guess) and the
     /// fingerprint of the key this connection got, so a look-alike in the middle can't stand in for the computer.
@@ -903,6 +963,7 @@ final class MacLink: ObservableObject {
             let name = target?.id
             let theme = body["theme"] as? String
             let os = body["platform"] as? String ?? "mac"
+            let macID = self.macID
             let ops = Set(body["ops"] as? [String] ?? [])
             // a computer that knows licensing always says; one from before licensing has nothing to lock
             let pro = body["pro"] as? Bool ?? !ops.contains("license")
@@ -926,7 +987,7 @@ final class MacLink: ObservableObject {
                 self.pro = pro
                 Pro.shared.computersChanged()
                 if !pro { Pro.shared.carryKey(to: self) }     // bought Pro on this phone: the computer gets the key too
-                if let name { Computers.note(name, os: os) }
+                if let name { Computers.note(name, os: os, mac: macID) }
                 if let theme { self.macTheme = theme; if self.foreground { ThemeModel.shared.macThemeID = theme } }
                 self.info = info
                 self.mode = mode

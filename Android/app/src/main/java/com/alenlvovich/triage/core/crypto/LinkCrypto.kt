@@ -131,6 +131,11 @@ class Handshake(val mine: P256Key, val serverPub: ByteArray, val nonce: ByteArra
     fun pairProof(code: String) = LinkCrypto.hmac(LinkCrypto.sha256(Bytes.utf8(code)), transcript("pair"))
     fun pairSecret(code: String) = LinkCrypto.hkdf(shared, Bytes.utf8(code), "triage-pair-v1")
 
+    /** A typed code, as CPace (Cpace.kt): the connection's id the generator is bound to. */
+    val pakeSid: ByteArray by lazy { LinkCrypto.sha256(transcript("pake")) }
+    /** The pairing secret once both CPace tags check out: HKDF(shared, salt: ISK, "triage-pair-v2"). */
+    fun pakeSecret(isk: ByteArray) = LinkCrypto.hkdf(shared, isk, "triage-pair-v2")
+
     /** submit(qr:): the 16-byte one-time token stands in for the code. */
     fun qrProof(token: ByteArray) = LinkCrypto.hmac(token, transcript("pairqr"))
     fun qrSecret(token: ByteArray) = LinkCrypto.hkdf(shared, token, "triage-pair-v1")

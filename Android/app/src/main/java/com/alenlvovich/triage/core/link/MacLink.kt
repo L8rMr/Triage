@@ -2,6 +2,7 @@ package com.alenlvovich.triage.core.link
 
 import com.alenlvovich.triage.core.crypto.Handshake
 import com.alenlvovich.triage.core.crypto.LinkCrypto
+import com.alenlvovich.triage.core.crypto.Cpace
 import com.alenlvovich.triage.core.crypto.P256Key
 import com.alenlvovich.triage.core.discovery.Found
 import com.alenlvovich.triage.core.models.MacInfo
@@ -105,6 +106,14 @@ interface LinkHost {
     val deviceName: String
     fun ready(l: MacLink)
     fun forgot(name: String)
+    /** Forget means everything: the pairing key (by the computer's id), its card, and its place in the list. */
+    fun forgetEverything(name: String, id: String?) {
+        val mac = id ?: computers.mac(name) ?: cards.all.value.firstOrNull { it.name == name }?.id
+        if (mac != null) { secrets.delete("pair.$mac"); cards.forgetId(mac) }
+        cards.forget(name)
+        computers.forget(name)
+        forgot(name)
+    }
     fun proRefusal(feature: String)
     fun proChanged(l: MacLink)
     fun themeChanged(l: MacLink, id: String)
@@ -589,10 +598,8 @@ class MacLink internal constructor(private val host: LinkHost) {
     /** Forget this computer: its pairing secret, its card, the remembered name. */
     fun forget() {
         val name = _macName.value
-        scope.launch { macID?.let { host.secrets.delete(secretKey(it)) } }
-        host.computers.forget(name)
-        host.cards.forget(name)
-        host.forgot(name)
+        val id = macID
+        scope.launch { host.forgetEverything(name, id) }
         setRemembered(null)
         disconnect()
     }
@@ -648,11 +655,13 @@ class MacLink internal constructor(private val host: LinkHost) {
         if (k != null) {
             val plain = LinkCrypto.open(k, data)
             if (plain != null) {
+                sealedSeen = true
                 if (plain.isNotEmpty() && (plain[0] == 0x46.toByte() || plain[0] == 0x56.toByte())) { if (foreground) _frames.tryEmit(plain); return }
                 parse(plain)?.let { handleSecure(it); return }
             }
-            // A wrong pairing code (or a rejected auth) comes back in plain JSON.
-            val o = parse(data) ?: run { lost("Garbled message"); return }
+            // A rejected auth (or a wrong code) comes back in plain JSON, but only before anything sealed arrived: once
+            // the session is up, plain JSON is someone else talking, never the computer.
+            val o = (if (sealedSeen) null else parse(data)) ?: run { lost("Garbled message"); return }
             key = null
             pendingSecret = null
             handlePlain(o)
@@ -672,6 +681,9 @@ class MacLink internal constructor(private val host: LinkHost) {
                 val h = Handshake(eph, pub, n)
                 hs = h
                 heard = true
+                sealedSeen = false
+                pake = null
+                serverPake = (o["pake"]?.toString()?.toIntOrNull() ?: 0) >= 1
                 say("The ${words.mac} answered · checking this phone is paired")
                 macID = o["macID"].string() ?: o["name"].string()
                 _macName.value = o["name"].string() ?: "Mac"
@@ -695,34 +707,60 @@ class MacLink internal constructor(private val host: LinkHost) {
                     unlock(s)
                 } else {
                     // (The iPhone's same-iCloud pairing has no Android equivalent: a new phone pairs with the code or QR.)
-                    id?.let { host.secrets.delete(secretKey(it)) }
+                    // The key stays until a new pairing replaces it or you choose Forget: an unsigned "not paired"
+                    // could come from anyone on the network.
                     _phase.value = Phase.NeedsCode(false); _reconnecting.value = false; _pairAllowed.value = false; _scanNote.value = null
                 }
             }
             "pairing" -> if (o["state"].string() == "allowed") _pairAllowed.value = true
+            "pake" -> pakeAnswer(o)
             "error" -> {
                 if (o["retry"].bool() == true) _phase.value = Phase.NeedsCode(true)
-                else {
-                    val why = o["error"].string() ?: "The ${words.mac} said no"
-                    fail(why, forget = why.contains("isn't paired") || why.contains("removed"))
-                }
+                else fail(o["error"].string() ?: "The ${words.mac} said no")     // plain JSON: never a reason to forget the key
             }
         }
     }
 
-    /** The person typed the code shown on the computer. */
+    /** The person typed the code shown on the computer. As CPace: the code itself never leaves the phone. */
     fun submitCode(code: String) {
         scope.launch {
             val h = hs ?: return@launch
-            val id = macID ?: return@launch
-            val proof = h.pairProof(code)
-            val secret = h.pairSecret(code)
-            // Unlock now: if the code is right the computer answers sealed, if wrong it answers in plain JSON.
-            pendingSecret = id to secret
-            sendPlain(buildJsonObject { put("t", "pair"); put("proof", Base64.getEncoder().encodeToString(proof)); put("name", host.deviceName) })
-            unlock(secret)
+            macID ?: return@launch
+            if (!serverPake) {
+                // an older computer only takes the old proof, which someone in the middle could crack: scan instead
+                fail("Update Triage on ${_macName.value.ifEmpty { "the computer" }} to pair with a typed code, or scan its QR code.")
+                return@launch
+            }
+            val side = runCatching { Cpace.Side(Cpace.generator(code, h.pakeSid)) }.getOrNull() ?: return@launch
+            pake = side
+            sendPlain(buildJsonObject { put("t", "pair"); put("pake", Base64.getEncoder().encodeToString(side.share)); put("name", host.deviceName) })
         }
     }
+
+    /** The computer's share and tag: the right code makes the same tag here. Then our tag, and the sealed "ready".
+     *  A wrong code: an empty tag, so the computer counts the try and says "Wrong code". */
+    private fun pakeAnswer(o: JsonObject) {
+        val side = pake ?: return
+        val h = hs ?: return
+        val id = macID ?: return
+        val y = b64(o["y"].string()) ?: return
+        val tag = b64(o["tag"].string()) ?: return
+        pake = null
+        val k = side.shared(y)
+        val isk = k?.let { Cpace.isk(h.pakeSid, side.share, y, it) }
+        if (isk == null || !java.security.MessageDigest.isEqual(Cpace.tag(isk, "pc"), tag)) {
+            sendPlain(buildJsonObject { put("t", "pakeConfirm"); put("tag", "") })
+            return
+        }
+        val secret = h.pakeSecret(isk)
+        pendingSecret = id to secret
+        sendPlain(buildJsonObject { put("t", "pakeConfirm"); put("tag", Base64.getEncoder().encodeToString(Cpace.tag(isk, "phone"))) })
+        unlock(secret)
+    }
+    private var pake: Cpace.Side? = null
+    private var serverPake = false
+    /** Something sealed came in on this connection: from now on plain JSON is ignored. */
+    private var sealedSeen = false
 
     /** The person scanned the QR on the computer's pairing HUD. */
     fun submitQr(qr: String) {
@@ -776,7 +814,7 @@ class MacLink internal constructor(private val host: LinkHost) {
                 _platform.value = os; host.prefs.put("link.platform", os)
                 _ops.value = ops
                 _pro.value = pro
-                if (name != null) host.computers.note(name, os)
+                if (name != null) host.computers.note(name, os, macID)
                 body["theme"].string()?.let { macTheme = it; if (foreground) host.themeChanged(this, it) }
                 _info.value = body.decodeOrNull<MacInfo>()
                 _mode.value = body["mode"].string() ?: "view"

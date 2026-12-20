@@ -408,6 +408,27 @@ async Task<Phone> Connect()
     p.Close();
 }
 
+// 2z. a typed code sent the old way (a proof that could be cracked offline) is refused: only the PAKE pairs now
+{
+    code = null;
+    var p = await Connect();
+    await p.Hello(Id("SMOKE-OLD-PROOF"));
+    var hello = await p.ReadPlain();
+    for (var i = 0; i < 30 && code == null; i++) await Task.Delay(100);
+    if (hello?["t"]?.ToString() == "hello" && code != null)
+    {
+        p.Server(hello!);
+        await p.ReadPlain();          // "pairing allowed"
+        await p.PairOldProof(code);
+        var said = (await p.ReadPlain())?["error"]?.ToString();
+        Console.WriteLine($"old typed proof: {said}");
+        if (said?.Contains("Update Triage") != true) failures++;
+    }
+    else { Console.WriteLine($"old typed proof: couldn't start ({hello?.ToJsonString()})"); failures++; }
+    p.Close();
+    await Task.Delay(300);
+}
+
 // 3. a stranger with a wrong code gets refused after three tries
 async Task<string?> Stranger(string id, int tries)
 {
@@ -680,6 +701,28 @@ if (OperatingSystem.IsWindows())
     if (License.Shared.KeyText == null) Check(!LicenseCheckIn.Run(force: true).GetAwaiter().GetResult(), "no key: nothing sent");
 }
 
+// 4f. pairing with a typed code (CPace): the vectors the Mac, iPhone and Android check too
+{
+    void Check(bool ok, string what) { Console.WriteLine($"cpace: {what} {(ok ? "ok" : "FAIL")}"); if (!ok) failures++; }
+    byte[] H(string x) => Convert.FromHexString(x);
+    string X(byte[]? b) => b == null ? "null" : Convert.ToHexString(b).ToLowerInvariant();
+    var sid = H("4b2736d71c7fcbc6e3b59c784e3ce320e40dc3f0ef78ef57d56ba6a6f069f7c8");
+    var g = Triage.Cpace.Generator("482913", sid);
+    Check(X(g) == "d38d09fef888a536dbb9966f2c984fff576e63d58af676957681dd5ef8b31648", "generator");
+    Check(X(Triage.Cpace.Generator("111111", sid)) == "f84f3a8b22980ee0c2ab46f84444bdb404b64576771d29682923739fb425fa05", "generator, other branch");
+    var phone = new Triage.Cpace.Side(g, H("d1a3630a3b300928fb5715966bcebc55f528fad018aee883edfdc31d743af86b"));
+    var pc = new Triage.Cpace.Side(g, H("63d68c761ab3c64ca65f924465f2d7f016276ab8477aa75e3e07816f2dda2b5e"));
+    Check(X(phone.Share) == "2d9d9d2cc0ea34db79fc975b541abcdad57ae23ad2d69c026b5365a4c418612a", "phone share");
+    Check(X(pc.Share) == "7502e048cff7320f3ad1457ae0059024716c8feabf6b4eca121357ea61af8c12", "PC share");
+    var k = phone.Shared(pc.Share)!;
+    Check(X(k) == "8c62408956402c82c751fa06cdb5e6ad2e6c783f78e07694b045d1a6f90f3f47" && X(pc.Shared(phone.Share)) == X(k), "shared key");
+    var isk = Triage.Cpace.Isk(sid, phone.Share, pc.Share, k);
+    Check(X(isk) == "caa0faa362125f0da99ec17007028a0eeef8a4a6be2cb439d25c0e161b3be556", "session key");
+    Check(X(Triage.Cpace.Tag(isk, "pc")) == "216e5417feadc4219f50e69e79476d3d1afec52947ac13cefa2e6cac3c30c665", "PC tag");
+    Check(X(Triage.Cpace.Tag(isk, "phone")) == "c86d7af8f4ec09c53d2d9401926e3bd60ad1b4c4772c4ed0b241237815a11a89", "phone tag");
+    Check(Triage.Cpace.X25519(phone.Share, new byte[32]) == null, "low-order point refused");
+}
+
 // 4e. the QUIC door's front gate (UDP 52386): a phone's packets reach the door on 52385 and the answers come back
 {
     void Check(bool ok, string what) { Console.WriteLine($"gate: {what} {(ok ? "ok" : "FAIL")}"); if (!ok) failures++; }
@@ -794,7 +837,13 @@ sealed class Phone
         }
     }
 
-    public async Task<JsonObject?> ReadPlain() => JsonNode.Parse(await Read()) as JsonObject;
+    /// A plain message Pair already read (an error instead of the PC's share): ReadPlain answers it first.
+    JsonObject? early;
+    public async Task<JsonObject?> ReadPlain()
+    {
+        if (early is { } e) { early = null; return e; }
+        return JsonNode.Parse(await Read()) as JsonObject;
+    }
 
     public async Task<JsonObject?> ReadSealed()
     {
@@ -850,16 +899,32 @@ sealed class Phone
 
     void Unlock(byte[] secret) => key = Crypto.Hkdf(eph.Shared(serverPub), Crypto.Cat(secret, nonce), "triage-session-v1");
 
+    /// A typed code, as the phones do it (CPace): our share, the PC's share and tag, then our tag (empty when the
+    /// PC's tag says the code was wrong, so the PC counts it and answers "Wrong code").
     public async Task<byte[]> Pair(string code, bool expectSealed = true)
     {
-        var k = Crypto.Sha256(Crypto.Utf8(code));
-        var proof = Crypto.Hmac(k, Transcript("pair"));
-        var secret = Crypto.Hkdf(eph.Shared(serverPub), Crypto.Utf8(code), "triage-pair-v1");
-        await SendJson(new JsonObject { ["t"] = "pair", ["proof"] = Convert.ToBase64String(proof) });
+        var sid = Crypto.Sha256(Transcript("pake"));
+        var side = new Triage.Cpace.Side(Triage.Cpace.Generator(code, sid));
+        await SendJson(new JsonObject { ["t"] = "pair", ["pake"] = Convert.ToBase64String(side.Share), ["name"] = "Smoke iPhone" });
+        var a = JsonNode.Parse(await Read()) as JsonObject;
+        if (a?["t"]?.ToString() != "pake") { early = a; return Array.Empty<byte>(); }
+        var yPc = Convert.FromBase64String(a["y"]!.ToString());
+        var k = side.Shared(yPc);
+        var isk = k == null ? null : Triage.Cpace.Isk(sid, side.Share, yPc, k);
+        if (isk == null || !Triage.Cpace.Tag(isk, "pc").SequenceEqual(Convert.FromBase64String(a["tag"]!.ToString())))
+        {
+            await SendJson(new JsonObject { ["t"] = "pakeConfirm", ["tag"] = "" });
+            return Array.Empty<byte>();
+        }
+        var secret = Crypto.Hkdf(eph.Shared(serverPub), isk, "triage-pair-v2");
         Unlock(secret);
-        if (!expectSealed) await Task.Delay(150);
+        await SendJson(new JsonObject { ["t"] = "pakeConfirm", ["tag"] = Convert.ToBase64String(Triage.Cpace.Tag(isk, "phone")) });
         return secret;
     }
+
+    /// The old typed proof (phones before 1.1): the PC must refuse it now.
+    public Task PairOldProof(string code) =>
+        SendJson(new JsonObject { ["t"] = "pair", ["proof"] = Convert.ToBase64String(Crypto.Hmac(Crypto.Sha256(Crypto.Utf8(code)), Transcript("pair"))) });
 
     public async Task Auth(byte[] secret)
     {

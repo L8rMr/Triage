@@ -825,6 +825,8 @@ final class RemoteSession {
     private var pairToken: Data?
     private var pairAllowed = false
     private var attempts = 0
+    /// A typed-code exchange answered and not yet confirmed by the phone.
+    private var pakeIsk: Data?
     /// Uploads this connection started: opaque id → the file it created. Later chunks name the id, never a path.
     var uploads: [String: URL] = [:]       // on main
     private var lastSeq = 0
@@ -1005,7 +1007,7 @@ final class RemoteSession {
             }
             sendPlain(["t": "hello", "v": 1, "name": Host.current().localizedName ?? "Mac", "macID": RemoteServer.macID,
                        "pub": serverPubRaw.base64EncodedString(), "nonce": nonce.base64EncodedString(),
-                       "paired": known, "mode": server.mode.rawValue])
+                       "paired": known, "mode": server.mode.rawValue, "pake": 1])
             // Same iCloud account? The phone read our pairing key from the private database: no code needed.
             cloudCandidate = !known && sameCloud
             inviteToken = cloudCandidate ? nil : invited
@@ -1046,10 +1048,13 @@ final class RemoteSession {
         case "pair":
             if let n = (o["name"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines), !n.isEmpty { deviceName = String(n.prefix(40)) }
             if (o["invite"] as? Bool) == true { pairInvited(o); return }
+            if let y = (o["pake"] as? String).flatMap({ Data(base64Encoded: $0) }) { pairTyped(y); return }
             guard let code, let token = pairToken, let id = deviceID, let clientPub,
                   let proofB64 = o["proof"] as? String, let proof = Data(base64Encoded: proofB64) else { reject("Not pairing"); return }
             // scanned QR: the 128-bit token keys the proof (nothing to guess or crack); typed: the 6-digit code
             let qr = (o["qr"] as? Bool) == true
+            // a typed code as a plain proof could be cracked offline by someone in the middle: only the PAKE now
+            guard qr else { reject("Update Triage on this phone to pair with a typed code, or scan the QR code on the Mac."); return }
             let k = qr ? SymmetricKey(data: token) : SymmetricKey(data: SHA256.hash(data: Data(code.utf8)))
             // before Allow there's no code on screen to guess: say so, and count nothing (else anyone on the network
             // could run up the lockout without the person at the Mac ever seeing a request)
@@ -1077,9 +1082,54 @@ final class RemoteSession {
             sendSecure(["t": "ready", "body": RemoteAPI.hello(mode: server.mode).merging(["secret": secretData.base64EncodedString()]) { $1 }])
             server.authenticated(self)
 
+        case "pakeConfirm":
+            guard let isk = pakeIsk, code != nil, let id = deviceID, let clientPub,
+                  let tag = (o["tag"] as? String).flatMap({ Data(base64Encoded: $0) }) else { reject("Not pairing"); return }
+            pakeIsk = nil
+            guard HMAC<SHA256>.isValidAuthenticationCode(tag, authenticating: Data("phone".utf8), using: SymmetricKey(data: isk)) else {
+                _ = wrongCode(); return
+            }
+            guard let shared = try? eph.sharedSecretFromKeyAgreement(with: clientPub) else { reject("Key exchange failed"); return }
+            let secretData = shared.hkdfDerivedSymmetricKey(using: SHA256.self, salt: isk, sharedInfo: Data("triage-pair-v2".utf8),
+                                                            outputByteCount: 32).withUnsafeBytes { Data($0) }
+            server.storePairing(id: id, name: deviceName, secret: secretData)
+            self.code = nil
+            self.pairToken = nil
+            unlock(with: secretData)
+            sendSecure(["t": "ready", "body": RemoteAPI.hello(mode: server.mode).merging(["secret": secretData.base64EncodedString()]) { $1 }])
+            server.authenticated(self)
+
         default:
             reject("Say hello first")
         }
+    }
+
+    /// A typed code, as CPace: our share and a tag only the right code reproduces. The phone checks the tag, then
+    /// confirms with its own. Each try is one guess for anyone in the middle, and tries are counted here.
+    private func pairTyped(_ yPhone: Data) {
+        guard let code, deviceID != nil, clientPub != nil else { reject("Not pairing"); return }
+        guard pairAllowed else { sendPlain(["t": "error", "error": "Click Allow on the Mac first", "retry": true]); return }
+        if pakeIsk != nil { pakeIsk = nil; guard wrongCode(quiet: true) else { return } }     // the last try's code was wrong
+        let sid = Data(SHA256.hash(data: transcript("pake")))
+        guard let side = Cpace.Side(generator: Cpace.generator(code: code, sid: sid)) else { reject("Couldn't start pairing. Try again."); return }
+        guard yPhone.count == 32, let k = side.shared(yPhone) else { reject("That doesn't look like Triage"); return }
+        let isk = Cpace.isk(sid: sid, yPhone: yPhone, yPc: side.share, k: k)
+        pakeIsk = isk
+        sendPlain(["t": "pake", "y": side.share.base64EncodedString(), "tag": Cpace.tag(isk, "pc").base64EncodedString()])
+    }
+
+    /// One wrong code. Three on this connection, or too many on this Mac, ends pairing. Answers whether to go on.
+    private func wrongCode(quiet: Bool = false) -> Bool {
+        attempts += 1
+        let paused = server.pairingFailed(self)
+        if paused || attempts >= 3 {
+            DispatchQueue.main.async { self.server.endPairing() }
+            server.record(deviceName, paused ? "Pairing failed: too many wrong codes" : "Pairing failed: wrong code three times")
+            reject(paused ? "Too many wrong codes. Pairing is paused on this Mac." : "Wrong code three times. Start pairing again.")
+            return false
+        }
+        if !quiet { sendPlain(["t": "error", "error": "Wrong code", "retry": true]) }
+        return true
     }
 
     /// Pair from anywhere: the code made in Settings stands in for the 6-digit one, its proof bound to both keys.

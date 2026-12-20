@@ -258,8 +258,7 @@ private fun ComputerCard(name: String, card: Card?, here: Boolean, all: List<Str
             confirmButton = {
                 TextButton(onClick = {
                     forgetting = false
-                    Core.links.link(name)?.forget() ?: Core.links.cards.forget(name)
-                    Core.links.computers.forget(name)
+                    Core.links.link(name)?.forget() ?: Core.links.forgetEverything(name, null)
                     Shortcuts.update(ctx)
                 }) { Text("Forget", color = p.heat) }
             },
