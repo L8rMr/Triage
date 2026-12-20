@@ -1,1 +1,1 @@
-com.alenlvovich.triage.ios: 14721
+com.alenlvovich.triage.ios: 20534
