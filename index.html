@@ -91,7 +91,7 @@
 :root{color-scheme:dark;--bg:#08090b;--card:#111317;--line:#1f2329;--ink:#f2f4f5;--mut:#8d969e;--dim:#5a6169;--g:#2fe3c6;--g0:#00b49b;--amb:#ffd23f;
   --text:"Barlow","Helvetica Neue",Arial,sans-serif;--mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;--pad:max(4vw,16px,env(safe-area-inset-left))}
 *{box-sizing:border-box;min-width:0}
-html{scroll-behavior:smooth;background:var(--bg)}
+html{scroll-behavior:smooth;background:var(--bg);overflow-x:clip}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 var(--text);-webkit-font-smoothing:antialiased;overflow-x:clip}
 a{color:inherit}img{display:block;max-width:100%}
 h1,h2,h3{font-weight:600;letter-spacing:-.03em;margin:0;text-wrap:balance}
@@ -103,8 +103,9 @@ h1,h2,h3{font-weight:600;letter-spacing:-.03em;margin:0;text-wrap:balance}
 :focus-visible{outline:2px solid var(--g);outline-offset:3px;border-radius:8px}
 .desk{border-radius:12px;overflow:hidden;box-shadow:0 0 0 1px #ffffff14,0 40px 100px #000a;background:#0b1430}
 .desk img{width:100%;height:auto}
-.phone{position:relative;aspect-ratio:660/1434;border-radius:13%/6%;padding:3.2%;background:#0d0f12;box-shadow:inset 0 0 0 1.5px #3a3f46,0 30px 80px #000b}
-.phone img{width:100%;height:100%;object-fit:cover;border-radius:11%/5.2%}
+/* the whole screenshot, never cropped: the frame takes its shape from the picture */
+.phone{position:relative;border-radius:15%/7%;padding:3%;background:#0d0f12;box-shadow:inset 0 0 0 1.5px #3a3f46,0 30px 80px #000b}
+.phone img{width:100%;height:auto;border-radius:12.6%/5.8%}
 
 /* ── the site's menu bar: a real Mac menu bar's shape; the pulse on the right is Triage's own menu bar item ── */
 .mb{position:fixed;inset:0 0 auto;z-index:50;height:32px;display:flex;align-items:center;gap:22px;padding:0 var(--pad);background:#0d0e11d9;backdrop-filter:blur(24px) saturate(1.6);-webkit-backdrop-filter:blur(24px) saturate(1.6);border-bottom:1px solid #ffffff0f;font:500 14px var(--text)}
@@ -123,7 +124,7 @@ h1,h2,h3{font-weight:600;letter-spacing:-.03em;margin:0;text-wrap:balance}
 @media(max-width:720px){.mb nav{display:none}}
 
 /* the ECG trace along the bottom of the screen: it follows the section you're on */
-#ecg{position:fixed;left:0;right:0;bottom:0;height:70px;width:100%;z-index:1;pointer-events:none}
+#ecg{position:fixed;left:0;right:0;bottom:0;height:70px;width:100%;z-index:30;pointer-events:none;background:linear-gradient(rgba(8,9,11,0),rgba(8,9,11,.88) 55%)}
 main{position:relative;z-index:2}
 
 /* ── 1 · hero ── */
@@ -142,8 +143,8 @@ main{position:relative;z-index:2}
   .hero h1{font-size:clamp(40px,11.5vw,64px)}
   .hero .sub{font-size:16px;margin-top:14px}
   .cta{margin-top:18px}
-  .duo{padding:0;height:min(78svh,640px);display:grid;place-items:center}
-  .duo .desk{position:absolute;left:-16%;top:8%;width:118%;transform:none;opacity:.55;filter:saturate(.8)}
+  .duo{padding:0;height:min(78svh,640px);display:grid;place-items:center;overflow:hidden;margin:0 calc(-1*var(--pad))}
+  .duo .desk{position:absolute;left:-8%;top:8%;width:116%;transform:none;opacity:.55;filter:saturate(.8)}
   .duo .phone{position:relative;right:auto;bottom:auto;width:min(66%,300px);margin:0 auto}
 }
 
@@ -198,7 +199,6 @@ main{position:relative;z-index:2}
   .scene.remote .phone{width:min(58%,270px);right:auto;bottom:auto;margin-top:46px}
   .m{display:block!important}
   .stop{font-size:34px}
-  #ecg{opacity:.5}
 }
 
 /* ── 3 · every tool, one tray ── */
@@ -361,22 +361,42 @@ const T = window.TRIAGE || {os:'', links:{}};
 $$('#dl a').forEach(a => { const os = a.dataset.os, u = T.links && T.links[os]; if (u) a.href = u; if (os === T.os) a.classList.add('mine'); });
 if (T.os && T.links[T.os]) $$('[data-dl]').forEach(a => { a.href = T.links[T.os]; a.textContent = a.classList.contains('dl') ? 'Download' : `Download for ${T.name[T.os]}, free`; });
 
-/* the heartbeat: a P-QRS-T shape, its rate follows the section on screen. 0 bpm = waiting (a flat line with a blinking dot) */
+/* the heartbeat: a hospital-monitor sweep. A fixed row of columns; the pen moves left to right, writes the beat,
+   and wipes a short gap ahead of itself. Its rate follows the section on screen; 0 bpm = waiting (amber, flat). */
 const beat = t => { const g = (c,w,a) => a*Math.exp(-((t-c)**2)/(2*w*w)); return g(.18,.025,.12)-g(.36,.008,.1)+g(.39,.01,1)-g(.42,.01,.28)+g(.62,.045,.22); };
 const big = $('#ecg'), bx = big.getContext('2d'), dpr = Math.min(2, devicePixelRatio||1);
-const fit = () => { const w = Math.round(innerWidth*dpr); if (big.width !== w) { big.width = w; big.height = 70*dpr; hist.length = 0; } }; addEventListener('resize', fit);
-let bpm = 71, target = 71, phase = 0, last = performance.now(); const hist = []; fit();
-function frame(now){
-  const dt = Math.min(.05,(now-last)/1000); last = now;
-  bpm += (target-bpm)*Math.min(1,dt*2.5);
-  const live = target > 0;
-  const step = 1.5*dpr, adv = dt*big.width*.16, n = Math.max(1, Math.round(adv/step)), dp = dt*Math.max(bpm,40)/60/n;
-  for (let k = 0; k < n; k++) { phase += dp; hist.push(live ? beat(phase%1) : 0); }
-  const px = step; while (hist.length*px > big.width*1.02) hist.shift();
+const COL = 2;                       // css px per column
+const SPEED = 150;                   // css px per second: one beat at 71 bpm is about 125 px wide
+let cols = new Float32Array(0), pen = 0, phase = 0, bpm = 71, target = 71, waiting = false, last = performance.now();
+function fit(){
+  const n = Math.ceil(innerWidth/COL);
+  if (n === cols.length) return;
+  big.width = Math.round(innerWidth*dpr); big.height = Math.round(70*dpr);
+  cols = new Float32Array(n);
+  for (let k = 0; k < n; k++) { phase += COL/SPEED*bpm/60; cols[k] = beat(phase%1); }   // a full screen of beats from the start
+  pen = n-1;
+}
+fit(); addEventListener('resize', () => { fit(); draw(); });
+function draw(){
+  const n = cols.length, w = COL*dpr, y0 = big.height*.74, amp = big.height*.62, gap = reduce ? 0 : 14;
   bx.clearRect(0,0,big.width,big.height);
-  bx.lineWidth = 1.6*dpr; bx.strokeStyle = live ? 'rgba(47,227,198,.38)' : 'rgba(255,210,63,.45)'; bx.beginPath();
-  const y0 = big.height*.72, amp = big.height*.6;
-  hist.forEach((h,i) => { const x=i*px, y=y0-h*amp; i?bx.lineTo(x,y):bx.moveTo(x,y); }); bx.stroke();
+  bx.lineWidth = 1.6*dpr; bx.lineJoin = 'round'; bx.strokeStyle = waiting ? 'rgba(255,210,63,.8)' : 'rgba(47,227,198,.75)';
+  bx.beginPath(); let up = true;
+  for (let k = 0; k < n; k++) {
+    const ahead = (k - pen + n) % n;                        // columns ahead of the pen are wiped
+    if (ahead > 0 && ahead <= gap) { up = true; continue; }
+    const x = k*w, y = y0 - cols[k]*amp;
+    if (up || k === 0) { bx.moveTo(x,y); up = false; } else bx.lineTo(x,y);
+  }
+  bx.stroke();
+  if (!reduce) { const x = pen*w, y = y0 - cols[pen]*amp; bx.fillStyle = waiting ? '#ffd23f' : '#2fe3c6'; bx.beginPath(); bx.arc(x,y,2.4*dpr,0,7); bx.fill(); }
+}
+function frame(now){
+  const dt = Math.min(.1,(now-last)/1000); last = now;
+  bpm += (target-bpm)*Math.min(1,dt*2.5); waiting = target === 0;
+  const steps = Math.round(dt*SPEED/COL), n = cols.length;
+  for (let k = 0; k < steps; k++) { pen = (pen+1) % n; phase += COL/SPEED*Math.max(bpm,40)/60; cols[pen] = waiting ? 0 : beat(phase%1); }
+  draw();
   if (!reduce) requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
