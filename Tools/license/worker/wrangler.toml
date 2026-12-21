@@ -17,6 +17,8 @@ routes = [
   { pattern = "triage.fyi/api/waitlist*", zone_name = "triage.fyi" },
   # site stats from site.js: counts only, no cookies or IDs (src/stats.js)
   { pattern = "triage.fyi/api/stats", zone_name = "triage.fyi" },
+  # the dashboard (src/admin.js), behind the same Cloudflare Access app as the tracker
+  { pattern = "triage.fyi/admin*", zone_name = "triage.fyi" },
   # (the old triage.alenlvovich.com routes were dropped before launch: nothing sold there, and the deploy token is scoped to triage.fyi)
 ]
 
