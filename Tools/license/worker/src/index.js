@@ -12,7 +12,8 @@
 // Secrets (wrangler secret put …): LICENSE_PRIVATE_KEY, PADDLE_WEBHOOK_SECRET, PADDLE_API_KEY, EMAIL_API_KEY,
 // APPSTORE_ISSUER_ID, APPSTORE_KEY_ID, APPSTORE_PRIVATE_KEY, and for the relay's pushes FCM_SERVICE_ACCOUNT_JSON
 // (+ optional FCM_PROJECT_ID). See ../README.md.
-import { collect } from "./stats.js";
+import { collect, recordSale } from "./stats.js";
+import { admin } from "./admin.js";
 export { Stats } from "./stats.js";
 import { foundersCap, claimFounder } from "./founders.js";
 import { importPrivate, sign, signPayload, signedBy, idHash, parse, describe, activateURL, toDays, fromDays, NEVER } from "./license.js";
@@ -26,6 +27,7 @@ export default {
     const url = new URL(request.url);
     try {
       if (url.pathname.replace(/\/+$/, "") === "/api/stats") return await collect(request, env);
+      if (url.pathname === "/admin" || url.pathname.startsWith("/admin/")) return await admin(request, env, url, sendMail);
       if (url.pathname.startsWith("/api/relay/")) return await relay(request, env, url);
       if (url.pathname.replace(/\/+$/, "") === "/api/license/seen") return await seen(request, env);
       if (/^\/api\/(license\/)?(beta|waitlist)(\/|$)/.test(url.pathname)) return await signups(request, env, url, sendMail);
@@ -144,6 +146,9 @@ async function paddle(request, env) {
   if (keys.length === 0) return json({ ok: true, ignored: "no items" });
   await sendEmail(env, email, keys);
   if (env.SENT) await env.SENT.put(t.id, "1", { expirationTtl: 60 * 60 * 24 * 30 });
+  await recordSale(env, { id: "paddle:" + t.id, at: issued.toISOString(), source: "Paddle", plan: keys[0]?.renewal ? "renew" : keys[0]?.plan ?? "pro",
+    cents: Number(t.details?.totals?.grand_total ?? t.details?.totals?.total ?? 0), currency: t.currency_code ?? "USD",
+    country: t.address?.country_code ?? t.billing_details?.country_code ?? "" });
   return json({ ok: true, sent: keys.length });
 }
 
@@ -333,5 +338,11 @@ async function appStore(request, env) {
   const key = await sign(await importPrivate(env.LICENSE_PRIVATE_KEY), sandbox
     ? { plan: "test", issued, updatesUntil: new Date(issued.getTime() + 14 * 86400000), id: await idHash("sandbox:" + t.originalTransactionId) }
     : { plan: "appstore", issued, updatesUntil: fromDays(NEVER), id: await idHash("appstore:" + t.originalTransactionId) });   // one price for life: every update
+  if (!sandbox) await recordSale(env, { id: "appstore:" + t.originalTransactionId, at: new Date(t.purchaseDate ?? Date.now()).toISOString(), source: "App Store",
+    plan: "appstore", cents: Number(t.price ?? 0) / 10, currency: t.currency ?? "USD", country: storefront2(t.storefront) });
   return json({ ok: true, key, link: activateURL(key), ...describe(parse(key)) });
 }
+
+// App Store storefronts are 3-letter (USA, MEX); the dashboard's countries are 2-letter
+const ISO3 = { USA: "US", MEX: "MX", CAN: "CA", GBR: "GB", DEU: "DE", FRA: "FR", JPN: "JP", BRA: "BR", AUS: "AU", ESP: "ES", ITA: "IT", NLD: "NL", IND: "IN", CHN: "CN", KOR: "KR", ISR: "IL", RUS: "RU", UKR: "UA", POL: "PL", SWE: "SE", CHE: "CH" };
+function storefront2(s) { return ISO3[String(s ?? "").toUpperCase()] ?? String(s ?? "").slice(0, 2).toUpperCase(); }
