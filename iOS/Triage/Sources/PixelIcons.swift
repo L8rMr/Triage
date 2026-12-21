@@ -155,3 +155,20 @@ extension Pane {
         }
     }
 }
+
+/// CI's simulator pictures of Settings (ci.yml). Only in a Simulator build, so nothing in a real install can turn it on.
+enum Shots {
+    #if targetEnvironment(simulator)
+    static let on = ProcessInfo.processInfo.arguments.contains("-TriageShots")
+    static var page: String? {
+        let a = ProcessInfo.processInfo.arguments
+        return a.firstIndex(of: "-TriageShotsPage").flatMap { a.indices.contains($0 + 1) ? a[$0 + 1] : nil }
+    }
+    /// Lay Settings out as it looks with a computer paired and Pro owned.
+    static let owned = ProcessInfo.processInfo.arguments.contains("-TriageShotsOwned")
+    #else
+    static let on = false
+    static let page: String? = nil
+    static let owned = false
+    #endif
+}

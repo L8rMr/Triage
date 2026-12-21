@@ -27,11 +27,11 @@ struct SettingsScreen: View {
     enum Page: String, Hashable, CaseIterable {
         case general, computer, appearance, remote, pro, help
     }
-    static var lastPage: Page?
+    static var lastPage: Page? = Shots.page.flatMap(Page.init(rawValue:))
     @State private var page: Page? = SettingsScreen.lastPage
 
-    private var proSettled: Bool { pro.purchased || pro.keyUnlocks || pro.viaComputer != nil }
-    private var everPaired: Bool { !Computers.all.isEmpty || !Cards.all.isEmpty }
+    private var proSettled: Bool { Shots.owned || pro.purchased || pro.keyUnlocks || pro.viaComputer != nil }
+    private var everPaired: Bool { Shots.owned || !Computers.all.isEmpty || !Cards.all.isEmpty }
 
     var body: some View {
         List {
@@ -63,7 +63,7 @@ struct SettingsScreen: View {
 
     /// Pro you already have: one quiet line, not a section to scroll past.
     private var proLine: some View {
-        let what: String = pro.purchased ? "Lifetime"
+        let what: String = pro.purchased || Shots.owned ? "Lifetime"
             : pro.keyUnlocks ? (pro.keyInfo.map { $0.lifetime || $0.gift ? "Lifetime" : $0.planName } ?? "Pro")
             : pro.viaComputer.map { "through \(Computers.display($0))" } ?? ""
         return Button { page = .pro } label: {

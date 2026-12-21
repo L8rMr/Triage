@@ -39,7 +39,7 @@ private struct Root: View {
 
     var body: some View {
         Group {
-            if link.phase == .ready || link.rejoining {
+            if link.phase == .ready || link.rejoining || Shots.on {
                 MainView()
             } else {
                 ConnectView(browser: browser)
@@ -168,7 +168,7 @@ struct MainView: View {
     @EnvironmentObject var link: MacLink
     @Environment(\.horizontalSizeClass) private var hsc
     // every fresh open starts on Home; a theme change (which rebuilds every screen) keeps you where you were
-    static var lastSection: Pane = .home
+    static var lastSection: Pane = Shots.on ? .settings : .home
     @State private var section: Pane = MainView.lastSection
     @State private var previous: Pane = .home
     @State private var columns: NavigationSplitViewVisibility = .automatic
