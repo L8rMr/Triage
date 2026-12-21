@@ -90,19 +90,20 @@ fun ConnectScreen(link: MacLink, version: String) {
     val remembered by link.rememberedMac.collectAsState()
     val mac = link.words.mac
     val target = name.ifEmpty { remembered ?: "your $mac" }
+    val shown = if (name.isEmpty() && remembered == null) target else com.alenlvovich.triage.core.link.Computers.pretty(target)
     val connecting = phase is Phase.Connecting || phase is Phase.NeedsCode
     val pairAllowed by link.pairAllowed.collectAsState()
 
     val title = when (phase) {
         is Phase.Connecting -> "Connecting to ${(phase as Phase.Connecting).name}"
         is Phase.NeedsCode -> "Type the code on your $mac"
-        is Phase.Failed -> if (otherWiFi(target, lan, cards, onWiFi) != null) "On a different Wi-Fi" else "Can't reach $target from here"
+        is Phase.Failed -> if (otherWiFi(target, lan, cards, onWiFi) != null) "On a different Wi-Fi" else "Can't reach $shown from here"
         else -> if (lan.isEmpty() && away.isEmpty()) "Looking for your computer" else "Pick your computer"
     }
     val subtitle = when (phase) {
         is Phase.NeedsCode -> if (pairAllowed) "Scan the code on $name's screen, or type its six digits."
             else "Click Allow on $name if it asks, then type the six digits it shows."
-        is Phase.Failed -> plainCause(target, lan, cards, onWiFi, mac)
+        is Phase.Failed -> plainCause(target, lan, cards, onWiFi, mac).replace(target, shown)
         else -> when {
             away.isNotEmpty() -> "Your computers, here on Wi-Fi or from anywhere."
             lan.isEmpty() -> "Open Triage on your Mac or PC and turn on Settings › iPhone. Pair once on the same Wi-Fi; after that it works from anywhere your router allows. Triage checks this for you."

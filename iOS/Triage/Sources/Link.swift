@@ -81,7 +81,22 @@ enum Computers {
         set { UserDefaults.standard.set(newValue, forKey: "link.nicks"); Links.shared.version += 1; AppShortcuts.update() }
     }
     /// What to call it here: your nickname, else the computer's own name.
-    static func display(_ name: String) -> String { nicks[name].flatMap { $0.isEmpty ? nil : $0 } ?? name }
+    static func display(_ name: String) -> String { nicks[name].flatMap { $0.isEmpty ? nil : $0 } ?? pretty(name) }
+    /// The computer's own name, tidied: "user's MacBook Air" (macOS's name for a generic account) is just
+    /// "MacBook Air", ".local" and "(2)" go, and Windows' made-up "DESKTOP-4F7K2QX" becomes "Windows PC".
+    static func pretty(_ raw: String) -> String {
+        var n = raw.trimmingCharacters(in: .whitespaces)
+        if n.hasSuffix(".local") { n = String(n.dropLast(6)) }
+        n = n.replacingOccurrences(of: #"\s*\(\d+\)$"#, with: "", options: .regularExpression)
+        if n.range(of: #"^(DESKTOP|LAPTOP|WIN|PC)-[A-Z0-9]{5,}$"#, options: [.regularExpression, .caseInsensitive]) != nil { return "Windows PC" }
+        if let r = n.range(of: #"^(.+?)['’]s\s+(.+)$"#, options: .regularExpression) {
+            let parts = n[r].split(separator: " ", maxSplits: 1)
+            let owner = parts.first.map { $0.replacingOccurrences(of: "’s", with: "").replacingOccurrences(of: "'s", with: "").lowercased() } ?? ""
+            if ["user", "admin", "administrator", "owner", "mac", "apple", "me", "guest"].contains(owner), parts.count == 2 { return String(parts[1]) }
+            return n.replacingOccurrences(of: "'s ", with: "’s ")
+        }
+        return n.isEmpty ? raw : n
+    }
     static func setNick(_ name: String, _ nick: String?) {
         var n = nicks
         let t = nick?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""

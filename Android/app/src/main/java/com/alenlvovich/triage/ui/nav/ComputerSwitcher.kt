@@ -1,5 +1,6 @@
 package com.alenlvovich.triage.ui.nav
 
+import com.alenlvovich.triage.core.link.Computers
 import android.content.Context
 import android.content.Intent
 import android.widget.Toast
@@ -140,7 +141,7 @@ fun ComputerMenu(link: MacLink, onPairAnother: () -> Unit) {
             Spacer(Modifier.width(6.dp))
             Icon(if (link.isPC) Icons.Filled.Computer else Icons.Filled.LaptopMac, null, tint = p.accent)
             Spacer(Modifier.width(6.dp))
-            Text(nicks[name] ?: name, color = p.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(nicks[name] ?: Computers.pretty(name), color = p.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
             vt?.let { Spacer(Modifier.width(6.dp)); Text("${it.bpm.toInt()}", color = pulseColor(it.bpm), fontWeight = FontWeight.SemiBold) }
             // how it's connected
             val via = if (!up) "Reconnecting" else if (route.isEmpty()) "" else if (route.startsWith("Internet")) "Internet" else "Wi-Fi"
@@ -223,7 +224,7 @@ private fun ComputerCard(name: String, card: Card?, here: Boolean, all: List<Str
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(nicks[name] ?: name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = p.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(nicks[name] ?: Computers.pretty(name), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = p.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         if (def == name) { Spacer(Modifier.width(6.dp)); Icon(Icons.Filled.Star, "Opens first", Modifier.size(14.dp), tint = p.accent) }
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -254,7 +255,7 @@ private fun ComputerCard(name: String, card: Card?, here: Boolean, all: List<Str
         }
     }
     if (renaming) {
-        var t by remember { mutableStateOf(nicks[name] ?: name) }
+        var t by remember { mutableStateOf(nicks[name] ?: Computers.pretty(name)) }
         AlertDialog(onDismissRequest = { renaming = false },
             title = { Text("Rename on this phone") },
             text = { Column { Text("Only this phone sees it. The computer keeps its own name.", style = MaterialTheme.typography.bodySmall, color = p.secondary); Spacer(Modifier.height(8.dp)); OutlinedTextField(t, { t = it }, singleLine = true) } },
@@ -263,7 +264,7 @@ private fun ComputerCard(name: String, card: Card?, here: Boolean, all: List<Str
     }
     if (forgetting) {
         AlertDialog(onDismissRequest = { forgetting = false },
-            title = { Text("Forget ${nicks[name] ?: name}?") },
+            title = { Text("Forget ${nicks[name] ?: Computers.pretty(name)}?") },
             text = { Text("This phone forgets how to reach it and its pairing. To use it again, pair it again from the computer.") },
             confirmButton = {
                 TextButton(onClick = {
@@ -379,7 +380,7 @@ fun HeartbeatChips() {
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 Icon(if (l.isPC) Icons.Filled.Computer else Icons.Filled.LaptopMac, null, Modifier.size(14.dp), tint = if (on) p.accent else p.secondary)
-                Text(nicks[n] ?: n, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = p.text, maxLines = 1)
+                Text(nicks[n] ?: Computers.pretty(n), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = p.text, maxLines = 1)
                 vt?.let { Text("${it.bpm.toInt()}", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = pulseColor(it.bpm)) }
             }
         }

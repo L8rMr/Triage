@@ -62,7 +62,7 @@ struct ConnectView: View {
         switch link.phase {
         case .connecting(let n): return "Connecting to \(n)"
         case .needsCode: return "Type the code on your \(W.mac)"
-        case .failed: return otherWiFi != nil ? "On a different Wi-Fi" : "Can't reach \(targetName) from here"
+        case .failed: return otherWiFi != nil ? "On a different Wi-Fi" : "Can't reach \(shownName) from here"
         default: return lanMacs.isEmpty && awayMacs.isEmpty ? "Looking for your computer" : "Pick your computer"
         }
     }
@@ -86,6 +86,10 @@ struct ConnectView: View {
         if !link.macName.isEmpty { return link.macName }
         return link.rememberedMac ?? "your \(W.mac)"
     }
+    /// The same, as it reads on screen (your nickname, or the tidied name).
+    private var shownName: String {
+        link.macName.isEmpty && link.rememberedMac == nil ? targetName : Computers.display(targetName)
+    }
 
     /// The computer's network ("192.168.68.x") when this phone is on some other Wi-Fi: said first and plainly,
     /// because it's the commonest reason and the easiest to fix.
@@ -104,18 +108,18 @@ struct ConnectView: View {
         }
         if let net = otherWiFi {
             let closed = doors.contains("UDP none") && doors.contains("TCP none")
-            return "This iPhone and \(targetName) (\(net)) are on different Wi-Fi networks. Put them on the same one"
+            return "This iPhone and \(shownName) (\(net)) are on different Wi-Fi networks. Put them on the same one"
                 + (closed ? "." : ", or switch the iPhone to cellular.")
         }
         if entry?.vpn == true {
-            return "\(targetName) is on a VPN (a company VPN, say). Most work VPNs block connections coming in, so pause the VPN on \(targetName) and try again."
+            return "\(shownName) is on a VPN (a company VPN, say). Most work VPNs block connections coming in, so pause the VPN on \(shownName) and try again."
         }
         if PathWatch.shared.vpn {
-            return "This iPhone has a VPN on. A company VPN often won't let it reach computers at home. Pause the VPN, or connect on the same Wi-Fi as \(targetName)."
+            return "This iPhone has a VPN on. A company VPN often won't let it reach computers at home. Pause the VPN, or connect on the same Wi-Fi as \(shownName)."
         }
         if PathWatch.shared.onWiFi, let theirs = entry?.lan, let net = OtherWiFi.differs(theirs) {
             let closed = doors.contains("UDP none") && doors.contains("TCP none")
-            return "Your iPhone is on a different Wi-Fi than \(targetName) (it's on \(net)). Join the same Wi-Fi as \(targetName)"
+            return "Your iPhone is on a different Wi-Fi than \(shownName) (it's on \(net)). Join the same Wi-Fi as \(shownName)"
                 + (closed ? ". Its router doesn't let outside connections in yet, so that's the only way in for now." : ", or turn off Wi-Fi to try over cellular.")
         }
         if doors.contains("UDP none") && doors.contains("TCP none") {
@@ -306,7 +310,7 @@ struct ConnectView: View {
     }
 
     private var stages: some View {
-        let names = ["Find \(targetName)", "Reach it", "Check this iPhone is allowed", "Connected"]
+        let names = ["Find \(shownName)", "Reach it", "Check this iPhone is allowed", "Connected"]
         return VStack(alignment: .leading, spacing: 6) {
             ForEach(names.indices, id: \.self) { i in
                 HStack(spacing: 8) {
@@ -351,7 +355,7 @@ struct ConnectView: View {
 
     /// What the phone is doing, without transport names (those live under Details).
     private var plainStep: String {
-        let s = link.step, n = targetName
+        let s = link.step, n = shownName
         if s.isEmpty || s == "Starting" { return "Getting ready" }
         if s.hasPrefix("Connected") { return "Connected to \(n)" }
         if s.contains("answered") { return "\(n) answered. Checking this iPhone is allowed in" }
