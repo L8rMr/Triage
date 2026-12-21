@@ -736,6 +736,9 @@ class MacLink internal constructor(private val host: LinkHost) {
                     // (The iPhone's same-iCloud pairing has no Android equivalent: a new phone pairs with the code or QR.)
                     // The key stays until a new pairing replaces it or you choose Forget: an unsigned "not paired"
                     // could come from anyone on the network.
+                    // the computer still knows this phone but the phone forgot it (Forget here): ask to pair again,
+                    // so it shows Allow and a code instead of waiting for a key this phone no longer has
+                    if (o["paired"].bool() == true) sendPlain(buildJsonObject { put("t", "repair") })
                     _phase.value = Phase.NeedsCode(false); _reconnecting.value = false; _pairAllowed.value = false; _scanNote.value = null
                 }
             }

@@ -1050,6 +1050,18 @@ final class RemoteSession {
                 pairToken = p.token
             }
 
+        case "repair":
+            // A phone this Mac knows, that forgot its key (Forget on the phone): pair it again, by the same rules as a
+            // new phone (same Wi-Fi, Allow on the Mac, then the code). The old key stays until the new pairing replaces it.
+            guard deviceID != nil, clientPub != nil, code == nil, inviteToken == nil else { return }
+            guard ToolHub.overLAN(self) else { reject("Pair on the same Wi-Fi first"); return }
+            if let why = server.pairingRefusal(self) { server.record(deviceName, "Pairing refused: \(why)"); reject(why); return }
+            server.record(deviceName, "Asked to pair again (forgotten on the phone)")
+            let fp = SHA256.hash(data: serverPubRaw).prefix(8).map { String(format: "%02x", $0) }.joined()
+            let p = server.beginPairing(self, fingerprint: fp)
+            code = p.code
+            pairToken = p.token
+
         case "auth":
             guard let id = deviceID, let secret = server.secret(for: id),
                   let macB64 = o["mac"] as? String, let mac = Data(base64Encoded: macB64),
