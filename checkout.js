@@ -14,7 +14,7 @@ var TriageCheckout = (function () {
       s.onload = function () {
         try {
           if (token.indexOf('test_') === 0) window.Paddle.Environment.set('sandbox');
-          window.Paddle.Initialize({ token: token, eventCallback: function (e) { if (e && e.name === 'checkout.completed' && TriageCheckout.onDone) TriageCheckout.onDone(); } });
+          window.Paddle.Initialize({ token: token, eventCallback: function (e) { var st = window.TriageStats; if (e && st && e.name === 'checkout.loaded') st.step('checkout'); if (e && st && e.name === 'checkout.completed') st.step('paid'); if (e && e.name === 'checkout.completed' && TriageCheckout.onDone) TriageCheckout.onDone(); } });
           ok(window.Paddle);
         } catch (err) { fail(err); }
       };

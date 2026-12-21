@@ -1,4 +1,4 @@
-/* Triage site: download tiles, the sign-up, and contact addresses, all fed from config.js. No third-party scripts. */
+/* Triage site: download tiles, the sign-up, contact addresses (all fed from config.js), and our own count-only stats. No third-party scripts. */
 (function () {
   const set = v => typeof v === 'string' && v.trim() !== '' && !/[<>]/.test(v);
   const pick = (...vs) => vs.find(v => typeof v === 'string' && set(v)) || '';
@@ -161,4 +161,51 @@
       } finally { btn.disabled = false; }
     });
   });
+})();
+
+/* Site stats: page views, where people click, and how far they get toward checkout. Counts only, sent to our own
+   Worker (/api/stats): no cookies, no IDs, nothing about you. A step counts once per browser tab; the tab remembers that
+   in sessionStorage, which never leaves your browser. Off when Global Privacy Control is on. */
+(function () {
+  if (window.top !== window || /[?&]nostats/.test(location.search) || navigator.webdriver || navigator.globalPrivacyControl) return;
+  const path = location.pathname.replace(/index\.html$/, '').toLowerCase();
+  if (!/^\/[a-z0-9\-/]{0,60}$/.test(path)) return;
+  const w = () => innerWidth >= 1000 ? 'd' : innerWidth >= 640 ? 't' : 'm';
+  let q = [{ t: 'v' }];
+  function step(s) {
+    try { if (sessionStorage.getItem('st:' + s)) return; sessionStorage.setItem('st:' + s, '1'); } catch (e) {}
+    q.push({ t: 's', s: s });
+  }
+  function flush() {
+    if (!q.length) return;
+    const body = JSON.stringify({ p: path, w: w(), e: q.splice(0, 40) });
+    try { navigator.sendBeacon('/api/stats', new Blob([body], { type: 'text/plain' })); } catch (e) {}
+  }
+  window.TriageStats = { step: step };
+  step('visit');
+  if (/^\/buy\//.test(path)) step('pricing');
+  if (/^\/beta\//.test(path)) step('beta');
+  const pricing = document.getElementById('pricing');
+  if (pricing && 'IntersectionObserver' in window) {
+    const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { step('pricing'); io.disconnect(); } }, { threshold: 0.4 });
+    io.observe(pricing);
+  }
+  document.addEventListener('click', e => {
+    const d = document.documentElement, H = Math.max(d.scrollHeight, 1), W = Math.max(d.clientWidth, 1);
+    const el = e.target.closest('a, button, [role="tab"], figure, summary');
+    let label = '';
+    if (el) {
+      const fc = el.matches('figure') && el.querySelector('figcaption');
+      label = (el.getAttribute('aria-label') || (fc ? fc.firstChild.textContent : el.textContent) || '').replace(/\s+/g, ' ').trim().slice(0, 40);
+      const href = el.getAttribute('href') || '';
+      if (el.hasAttribute('data-dl')) { step('download'); step('dl-' + el.getAttribute('data-dl')); }
+      else if (/(^|\/)buy\/?(\?|#|$)/.test(href) || (/^\/buy\//.test(path) && el.matches('button'))) step('buy');
+      else if (/(^|\/)beta\/?(\?|#|$)/.test(href)) step('beta');
+    }
+    q.push({ t: 'c', x: e.pageX / W, y: e.pageY / H, l: label });
+    if (q.length >= 30) flush();
+  }, { capture: true, passive: true });
+  addEventListener('pagehide', flush);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); });
+  setTimeout(flush, 4000);
 })();
