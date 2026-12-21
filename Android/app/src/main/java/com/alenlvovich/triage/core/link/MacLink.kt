@@ -309,7 +309,11 @@ class MacLink internal constructor(private val host: LinkHost) {
         start((if (host.net.onWiFi) listOf(Route.Lan(found)) else emptyList()) + (c?.let { planFor(it, emptyList()) } ?: emptyList()), c)
     }
 
-    private fun planFor(c: Card, lan: List<Found>) = plan(c, lan, host.net, host.relayKnows(c.id))
+    private fun planFor(c: Card, lan: List<Found>) = plan(c, lan, host.net, host.relayKnows(c.id)).also { p ->
+        // the plan itself goes in the Connection Log: a way in that's missing (no introducer key, no router door) shows there
+        if (!host.net.onWiFi) log.add(c.name, "Ways to try: " + p.joinToString(", ") { it.label.removePrefix("Internet (").removeSuffix(")") } +
+            (if (c.rv == null) " · no introducer key from ${c.name} yet (connect once at home to get it)" else ""))
+    }
 
     /**
      * From anywhere. With a relay mailbox, first the computer's newest card (what iCloud's record is to the iPhone:
