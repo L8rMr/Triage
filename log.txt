@@ -1,0 +1,664 @@
++ xcodebuild build -project TriageRemote.xcodeproj -scheme Triage -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath dd CODE_SIGNING_ALLOWED=NO -quiet
+2026-12-21 15:44:49.203 xcodebuild[3608:13695] [MT] IDESchemeActionsInvocationRecord: Device <DVTiOSDeviceSimulatorPlaceholder: 0x7ad9ac3700 (Any iOS Simulator Device | undefined_arch)> is missing operatingSystemVersion, operatingSystemVersionWithBuildNumber.
+error: the following command failed with exit code 0 but produced no further output
+SwiftCompile normal x86_64 (in target 'Triage' from project 'TriageRemote')
+/Users/runner/work/Triage/Triage/iOS/Triage/Sources/AIAlerts.swift:182:10: warning: non-Sendable parameter type '[AnyHashable : Any]' cannot be sent from caller of protocol requirement 'application(_:didReceiveRemoteNotification:)' into main actor-isolated implementation; this is an error in the Swift 6 language mode [#NonSendableInAsyncConformanceOrOverride]
+180 |     }
+181 | 
+182 |     func application(_ application: UIApplication, didReceiveRemoteNotification userInfo: [AnyHashable: Any]) async -> UIBackgroundFetchResult {
+    |          `- warning: non-Sendable parameter type '[AnyHashable : Any]' cannot be sent from caller of protocol requirement 'application(_:didReceiveRemoteNotification:)' into main actor-isolated implementation; this is an error in the Swift 6 language mode [#NonSendableInAsyncConformanceOrOverride]
+183 |         await AlertCenter.shared.received(userInfo)
+184 |         return .newData
+
+Swift.Dictionary:1:23: note: generic struct 'Dictionary' does not conform to the 'Sendable' protocol
+1 | @frozen public struct Dictionary<Key, Value> where Key : Hashable {
+  |                       `- note: generic struct 'Dictionary' does not conform to the 'Sendable' protocol
+2 |     public typealias Element = (key: Key, value: Value)
+3 |     @inlinable public init(_immutableCocoaDictionary: __owned AnyObject)
+
+/Users/runner/work/Triage/Triage/iOS/Triage/Sources/PDFEditor.swift:106:57: warning: conformance of 'PDFEditorModel' to protocol 'PDFPageOverlayViewProvider' crosses into main actor-isolated code and can cause data races; this is an error in the Swift 6 language mode [#ConformanceIsolation]
+104 | 
+105 | @MainActor
+106 | final class PDFEditorModel: NSObject, ObservableObject, PDFPageOverlayViewProvider {
+    |                                                         |- warning: conformance of 'PDFEditorModel' to protocol 'PDFPageOverlayViewProvider' crosses into main actor-isolated code and can cause data races; this is an error in the Swift 6 language mode [#ConformanceIsolation]
+    |                                                         |- note: isolate this conformance to the main actor with '@MainActor'
+    |                                                         `- note: turn data races into runtime errors with '@preconcurrency'
+107 |     let view = PDFView()
+108 |     @Published var mode: PDFMode = .view
+    :
+192 |     // MARK: Drawing (PencilKit on top of each page)
+193 | 
+194 |     func pdfView(_ view: PDFView, overlayViewFor page: PDFPage) -> UIView? {
+    |          |- note: main actor-isolated instance method 'pdfView(_:overlayViewFor:)' cannot satisfy nonisolated requirement
+    |          `- note: mark instance method 'pdfView(_:overlayViewFor:)' 'nonisolated'
+195 |         let c = canvases[page] ?? {
+196 |             let c = PKCanvasView()
+
+[#ConformanceIsolation]: <https://docs.swift.org/compiler/documentation/diagnostics/conformance-isolation>
+[#NonSendableInAsyncConformanceOrOverride]: <https://docs.swift.org/compiler/documentation/diagnostics/non-sendable-values-in-async-conformances-and-overrides>
+/Users/runner/work/Triage/Triage/iOS/Triage/Sources/AIAlerts.swift:182:10: warning: non-Sendable parameter type '[AnyHashable : Any]' cannot be sent from caller of protocol requirement 'application(_:didReceiveRemoteNotification:)' into main actor-isolated implementation; this is an error in the Swift 6 language mode [#NonSendableInAsyncConformanceOrOverride]
+180 |     }
+181 | 
+182 |     func application(_ application: UIApplication, didReceiveRemoteNotification userInfo: [AnyHashable: Any]) async -> UIBackgroundFetchResult {
+    |          `- warning: non-Sendable parameter type '[AnyHashable : Any]' cannot be sent from caller of protocol requirement 'application(_:didReceiveRemoteNotification:)' into main actor-isolated implementation; this is an error in the Swift 6 language mode [#NonSendableInAsyncConformanceOrOverride]
+183 |         await AlertCenter.shared.received(userInfo)
+184 |         return .newData
+
+Swift.Dictionary:1:23: note: generic struct 'Dictionary' does not conform to the 'Sendable' protocol
+1 | @frozen public struct Dictionary<Key, Value> where Key : Hashable {
+  |                       `- note: generic struct 'Dictionary' does not conform to the 'Sendable' protocol
+2 |     public typealias Element = (key: Key, value: Value)
+3 |     @inlinable public init(_immutableCocoaDictionary: __owned AnyObject)
+
+/Users/runner/work/Triage/Triage/iOS/Triage/Sources/AIAlerts.swift:98:75: warning: reference to captured var 'why' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
+ 96 |             }
+ 97 |         } catch { why = Self.describe(error) }
+ 98 |         await MainActor.run { cloudNote = "iCloud alerts aren't on yet: \(why)" }
+    |                                                                           `- warning: reference to captured var 'why' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
+ 99 |     }
+100 | 
+
+/Users/runner/work/Triage/Triage/iOS/Triage/Sources/Cloud.swift:147:48: warning: reference to captured var 'found' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
+145 |                 ? "No Mac in this iPhone's iCloud (\(records.count) record\(records.count == 1 ? "" : "s") found\(notes.first.map { " · " + $0 } ?? "")). Is the Mac signed into the same Apple Account?"
+146 |                 : ""
+147 |             await MainActor.run { fromICloud = found; macs = merged(); status = Cards.all.isEmpty ? why : "" }
+    |                                                `- warning: reference to captured var 'found' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
+148 |         } catch {
+149 |             await MainActor.run { status = "iCloud: \(error.localizedDescription)" }
+
+/Users/runner/work/Triage/Triage/iOS/Triage/Sources/Cloud.swift:257:37: warning: reference to captured var 'req' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
+255 |                 case .ready:
+256 |                     let local = c.currentPath?.localEndpoint
+257 |                     c.send(content: req, completion: .contentProcessed { _ in })
+    |                                     `- warning: reference to captured var 'req' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
+258 |                     c.receiveMessage { d, _, _, _ in
+259 |                         guard let local, let m = d.flatMap(parse) else { finish(nil); return }
+
+[#NonSendableInAsyncConformanceOrOverride]: <https://docs.swift.org/compiler/documentation/diagnostics/non-sendable-values-in-async-conformances-and-overrides>
+[#SendableClosureCaptures]: <https://docs.swift.org/compiler/documentation/diagnostics/sendable-closure-captures>
+/Users/runner/work/Triage/Triage/iOS/Triage/Sources/AIAlerts.swift:182:10: warning: non-Sendable parameter type '[AnyHashable : Any]' cannot be sent from caller of protocol requirement 'application(_:didReceiveRemoteNotification:)' into main actor-isolated implementation; this is an error in the Swift 6 language mode [#NonSendableInAsyncConformanceOrOverride]
+180 |     }
+181 | 
+182 |     func application(_ application: UIApplication, didReceiveRemoteNotification userInfo: [AnyHashable: Any]) async -> UIBackgroundFetchResult {
+    |          `- warning: non-Sendable parameter type '[AnyHashable : Any]' cannot be sent from caller of protocol requirement 'application(_:didReceiveRemoteNotification:)' into main actor-isolated implementation; this is an error in the Swift 6 language mode [#NonSendableInAsyncConformanceOrOverride]
+183 |         await AlertCenter.shared.received(userInfo)
+184 |         return .newData
+
+Swift.Dictionary:1:23: note: generic struct 'Dictionary' does not conform to the 'Sendable' protocol
+1 | @frozen public struct Dictionary<Key, Value> where Key : Hashable {
+  |                       `- note: generic struct 'Dictionary' does not conform to the 'Sendable' protocol
+2 |     public typealias Element = (key: Key, value: Value)
+3 |     @inlinable public init(_immutableCocoaDictionary: __owned AnyObject)
+
+/Users/runner/work/Triage/Triage/iOS/Triage/Sources/PDFEditor.swift:106:57: warning: conformance of 'PDFEditorModel' to protocol 'PDFPageOverlayViewProvider' crosses into main actor-isolated code and can cause data races; this is an error in the Swift 6 language mode [#ConformanceIsolation]
+104 | 
+105 | @MainActor
+106 | final class PDFEditorModel: NSObject, ObservableObject, PDFPageOverlayViewProvider {
+    |                                                         |- warning: conformance of 'PDFEditorModel' to protocol 'PDFPageOverlayViewProvider' crosses into main actor-isolated code and can cause data races; this is an error in the Swift 6 language mode [#ConformanceIsolation]
+    |                                                         |- note: isolate this conformance to the main actor with '@MainActor'
+    |                                                         `- note: turn data races into runtime errors with '@preconcurrency'
+107 |     let view = PDFView()
+108 |     @Published var mode: PDFMode = .view
+    :
+192 |     // MARK: Drawing (PencilKit on top of each page)
+193 | 
+194 |     func pdfView(_ view: PDFView, overlayViewFor page: PDFPage) -> UIView? {
+    |          |- note: main actor-isolated instance method 'pdfView(_:overlayViewFor:)' cannot satisfy nonisolated requirement
+    |          `- note: mark instance method 'pdfView(_:overlayViewFor:)' 'nonisolated'
+195 |         let c = canvases[page] ?? {
+196 |             let c = PKCanvasView()
+
+[#ConformanceIsolation]: <https://docs.swift.org/compiler/documentation/diagnostics/conformance-isolation>
+[#NonSendableInAsyncConformanceOrOverride]: <https://docs.swift.org/compiler/documentation/diagnostics/non-sendable-values-in-async-conformances-and-overrides>
+/Users/runner/work/Triage/Triage/iOS/Triage/Sources/AIAlerts.swift:182:10: warning: non-Sendable parameter type '[AnyHashable : Any]' cannot be sent from caller of protocol requirement 'application(_:didReceiveRemoteNotification:)' into main actor-isolated implementation; this is an error in the Swift 6 language mode [#NonSendableInAsyncConformanceOrOverride]
+180 |     }
+181 | 
+182 |     func application(_ application: UIApplication, didReceiveRemoteNotification userInfo: [AnyHashable: Any]) async -> UIBackgroundFetchResult {
+    |          `- warning: non-Sendable parameter type '[AnyHashable : Any]' cannot be sent from caller of protocol requirement 'application(_:didReceiveRemoteNotification:)' into main actor-isolated implementation; this is an error in the Swift 6 language mode [#NonSendableInAsyncConformanceOrOverride]
+183 |         await AlertCenter.shared.received(userInfo)
+184 |         return .newData
+
+Swift.Dictionary:1:23: note: generic struct 'Dictionary' does not conform to the 'Sendable' protocol
+1 | @frozen public struct Dictionary<Key, Value> where Key : Hashable {
+  |                       `- note: generic struct 'Dictionary' does not conform to the 'Sendable' protocol
+2 |     public typealias Element = (key: Key, value: Value)
+3 |     @inlinable public init(_immutableCocoaDictionary: __owned AnyObject)
+
+/Users/runner/work/Triage/Triage/iOS/Triage/Sources/AIAlerts.swift:98:75: warning: reference to captured var 'why' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
+ 96 |             }
+ 97 |         } catch { why = Self.describe(error) }
+ 98 |         await MainActor.run { cloudNote = "iCloud alerts aren't on yet: \(why)" }
+    |                                                                           `- warning: reference to captured var 'why' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
+ 99 |     }
+100 | 
+
+/Users/runner/work/Triage/Triage/iOS/Triage/Sources/Cloud.swift:147:48: warning: reference to captured var 'found' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
+145 |                 ? "No Mac in this iPhone's iCloud (\(records.count) record\(records.count == 1 ? "" : "s") found\(notes.first.map { " · " + $0 } ?? "")). Is the Mac signed into the same Apple Account?"
+146 |                 : ""
+147 |             await MainActor.run { fromICloud = found; macs = merged(); status = Cards.all.isEmpty ? why : "" }
+    |                                                `- warning: reference to captured var 'found' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
+148 |         } catch {
+149 |             await MainActor.run { status = "iCloud: \(error.localizedDescription)" }
+
+/Users/runner/work/Triage/Triage/iOS/Triage/Sources/Cloud.swift:257:37: warning: reference to captured var 'req' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
+255 |                 case .ready:
+256 |                     let local = c.currentPath?.localEndpoint
+257 |                     c.send(content: req, completion: .contentProcessed { _ in })
+    |                                     `- warning: reference to captured var 'req' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
+258 |                     c.receiveMessage { d, _, _, _ in
+259 |                         guard let local, let m = d.flatMap(parse) else { finish(nil); return }
+
+[#NonSendableInAsyncConformanceOrOverride]: <https://docs.swift.org/compiler/documentation/diagnostics/non-sendable-values-in-async-conformances-and-overrides>
+[#SendableClosureCaptures]: <https://docs.swift.org/compiler/documentation/diagnostics/sendable-closure-captures>
+error: the following command failed with exit code 0 but produced no further output
+SwiftCompile normal arm64 /Users/runner/work/Triage/Triage/iOS/Triage/Sources/Link.swift (in target 'Triage' from project 'TriageRemote')
+error: the following command failed with exit code 0 but produced no further output
+SwiftCompile normal arm64 /Users/runner/work/Triage/Triage/iOS/Triage/Sources/PDFEditor.swift (in target 'Triage' from project 'TriageRemote')
+/Users/runner/work/Triage/Triage/iOS/Triage/Sources/Link.swift:436:76: warning: 'weak' ownership of capture 'self' differs from implicitly-captured strong reference in outer scope [#ImplicitStrongCapture]
+ 430 |     private func start(_ routes: [Route], cloud: CloudMac?) {
+ 431 |         DispatchQueue.main.async { self.notes = []; self.step = "Starting"; self.startedAt = Date() }
+ 432 |         q.async {
+     |                 |- note: 'self' implicitly strongly captured here
+     |                 `- note: add 'self' as a capture list item to silence
+ 433 |             self.connectedOnce = false
+ 434 |             self.startID += 1
+ 435 |             let round = self.startID
+ 436 |             self.q.asyncAfter(deadline: .now() + Self.giveUpAfter) { [weak self] in
+     |                                                                            |- warning: 'weak' ownership of capture 'self' differs from implicitly-captured strong reference in outer scope [#ImplicitStrongCapture]
+     |                                                                            `- note: explicitly assign the capture list item to silence
+ 437 |                 guard let self, self.wantConnected, !self.connectedOnce, self.key == nil, self.startID == round else { return }
+ 438 |                 self.note("Gave up after \(Int(Self.giveUpAfter)) seconds")
+
+/Users/runner/work/Triage/Triage/iOS/Triage/Sources/Link.swift:505:31: warning: capture of 'self' with non-Sendable type 'MacLink' in a '@Sendable' closure [#SendableClosureCaptures]
+ 201 | /// One live connection to one computer. The phone can hold several at once (see Links): the one on screen streams;
+ 202 | /// the others just keep their pulse coming.
+ 203 | final class MacLink: ObservableObject {
+     |             `- note: class 'MacLink' does not conform to the 'Sendable' protocol
+ 204 |     /// The computer on screen right now.
+ 205 |     static var shared: MacLink { Links.shared.active }
+     :
+ 503 |                                            : try await CloudDirectory.shared.knock(mac, from: (me.host, me.port))
+ 504 |                     self.q.async {
+ 505 |                         guard self.gen == g, self.wantConnected else { return }
+     |                               `- warning: capture of 'self' with non-Sendable type 'MacLink' in a '@Sendable' closure [#SendableClosureCaptures]
+ 506 |                         // the computer's address in the form this network can dial: on IPv6-only carriers (T-Mobile and
+ 507 |                         // others) its IPv4 goes through the carrier's NAT64, matching the IPv6 spot STUN left us on
+
+/Users/runner/work/Triage/Triage/iOS/Triage/Sources/Link.swift:517:39: warning: capture of 'self' with non-Sendable type 'MacLink' in a '@Sendable' closure [#SendableClosureCaptures]
+ 201 | /// One live connection to one computer. The phone can hold several at once (see Links): the one on screen streams;
+ 202 | /// the others just keep their pulse coming.
+ 203 | final class MacLink: ObservableObject {
+     |             `- note: class 'MacLink' does not conform to the 'Sendable' protocol
+ 204 |     /// The computer on screen right now.
+ 205 |     static var shared: MacLink { Links.shared.active }
+     :
+ 515 |                     }
+ 516 |                 } catch {
+ 517 |                     self.q.async { if self.gen == g { self.fellThrough(error.localizedDescription) } }
+     |                                       `- warning: capture of 'self' with non-Sendable type 'MacLink' in a '@Sendable' closure [#SendableClosureCaptures]
+ 518 |                 }
+ 519 |             }
+
+/Users/runner/work/Triage/Triage/iOS/Triage/Sources/Link.swift:1128:23: warning: capture of 'self' with non-Sendable type 'MacLink' in a '@Sendable' closure [#SendableClosureCaptures]
+ 201 | /// One live connection to one computer. The phone can hold several at once (see Links): the one on screen streams;
+ 202 | /// the others just keep their pulse coming.
+ 203 | final class MacLink: ObservableObject {
+     |             `- note: class 'MacLink' does not conform to the 'Sendable' protocol
+ 204 |     /// The computer on screen right now.
+ 205 |     static var shared: MacLink { Links.shared.active }
+     :
+1126 |         try await withCheckedThrowingContinuation { cont in
+1127 |             q.async {
+1128 |                 guard self.key != nil, self.conn != nil else { cont.resume(throwing: LinkError("Not connected to your \(W.mac)")); return }
+     |                       `- warning: capture of 'self' with non-Sendable type 'MacLink' in a '@Sendable' closure [#SendableClosureCaptures]
+1129 |                 self.seq += 1
+1130 |                 let id = self.seq
+
+/Users/runner/work/Triage/Triage/iOS/Triage/Sources/Link.swift:1191:55: warning: reference to captured var 'offset' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
+1189 |             offset += data.count
+1190 |             let size = max(d["size"] as? Int ?? 1, 1)
+1191 |             await MainActor.run { progress(min(Double(offset) / Double(size), 1)) }
+     |                                                       `- warning: reference to captured var 'offset' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
+1192 |             if (d["done"] as? Bool) == true || data.isEmpty { break }
+1193 |         }
+
+/Users/runner/work/Triage/Triage/iOS/Triage/Sources/PDFEditor.swift:139:26: warning: main actor-isolated property 'subviews' can not be referenced from a nonisolated context
+137 |         func find(_ v: UIView) -> UIScrollView? {
+138 |             if let s = v as? UIScrollView { return s }
+139 |             for sub in v.subviews { if let s = find(sub) { return s } }
+    |                          `- warning: main actor-isolated property 'subviews' can not be referenced from a nonisolated context
+140 |             return nil
+141 |         }
+
+/Applications/Xcode_27.3_Release_Candidate.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.3.sdk/System/Library/Frameworks/UIKit.framework/Headers/UIView.h:234:64: note: property declared here
+232 | 
+233 | @property(nullable, nonatomic,readonly) UIView       *superview;
+234 | @property(nonatomic,readonly,copy) NSArray<__kindof UIView *> *subviews;
+    |                                                                `- note: property declared here
+235 | @property(nullable, nonatomic,readonly) UIWindow     *window;
+236 | 
+
+/Users/runner/work/Triage/Triage/iOS/Triage/Sources/PDFEditor.swift:106:57: warning: conformance of 'PDFEditorModel' to protocol 'PDFPageOverlayViewProvider' crosses into main actor-isolated code and can cause data races; this is an error in the Swift 6 language mode [#ConformanceIsolation]
+104 | 
+105 | @MainActor
+106 | final class PDFEditorModel: NSObject, ObservableObject, PDFPageOverlayViewProvider {
+    |                                                         |- warning: conformance of 'PDFEditorModel' to protocol 'PDFPageOverlayViewProvider' crosses into main actor-isolated code and can cause data races; this is an error in the Swift 6 language mode [#ConformanceIsolation]
+    |                                                         |- note: isolate this conformance to the main actor with '@MainActor'
+    |                                                         `- note: turn data races into runtime errors with '@preconcurrency'
+107 |     let view = PDFView()
+108 |     @Published var mode: PDFMode = .view
+    :
+192 |     // MARK: Drawing (PencilKit on top of each page)
+193 | 
+194 |     func pdfView(_ view: PDFView, overlayViewFor page: PDFPage) -> UIView? {
+    |          |- note: main actor-isolated instance method 'pdfView(_:overlayViewFor:)' cannot satisfy nonisolated requirement
+    |          `- note: mark instance method 'pdfView(_:overlayViewFor:)' 'nonisolated'
+195 |         let c = canvases[page] ?? {
+196 |             let c = PKCanvasView()
+
+[#ConformanceIsolation]: <https://docs.swift.org/compiler/documentation/diagnostics/conformance-isolation>
+[#ImplicitStrongCapture]: <https://docs.swift.org/compiler/documentation/diagnostics/implicit-strong-capture>
+[#SendableClosureCaptures]: <https://docs.swift.org/compiler/documentation/diagnostics/sendable-closure-captures>
+error: the following command failed with exit code 0 but produced no further output
+SwiftCompile normal x86_64 /Users/runner/work/Triage/Triage/iOS/Triage/Sources/Link.swift (in target 'Triage' from project 'TriageRemote')
+error: the following command failed with exit code 0 but produced no further output
+SwiftCompile normal x86_64 /Users/runner/work/Triage/Triage/iOS/Triage/Sources/PDFEditor.swift (in target 'Triage' from project 'TriageRemote')
+/Users/runner/work/Triage/Triage/iOS/Triage/Sources/Link.swift:436:76: warning: 'weak' ownership of capture 'self' differs from implicitly-captured strong reference in outer scope [#ImplicitStrongCapture]
+ 430 |     private func start(_ routes: [Route], cloud: CloudMac?) {
+ 431 |         DispatchQueue.main.async { self.notes = []; self.step = "Starting"; self.startedAt = Date() }
+ 432 |         q.async {
+     |                 |- note: 'self' implicitly strongly captured here
+     |                 `- note: add 'self' as a capture list item to silence
+ 433 |             self.connectedOnce = false
+ 434 |             self.startID += 1
+ 435 |             let round = self.startID
+ 436 |             self.q.asyncAfter(deadline: .now() + Self.giveUpAfter) { [weak self] in
+     |                                                                            |- warning: 'weak' ownership of capture 'self' differs from implicitly-captured strong reference in outer scope [#ImplicitStrongCapture]
+     |                                                                            `- note: explicitly assign the capture list item to silence
+ 437 |                 guard let self, self.wantConnected, !self.connectedOnce, self.key == nil, self.startID == round else { return }
+ 438 |                 self.note("Gave up after \(Int(Self.giveUpAfter)) seconds")
+
+/Users/runner/work/Triage/Triage/iOS/Triage/Sources/Link.swift:505:31: warning: capture of 'self' with non-Sendable type 'MacLink' in a '@Sendable' closure [#SendableClosureCaptures]
+ 201 | /// One live connection to one computer. The phone can hold several at once (see Links): the one on screen streams;
+ 202 | /// the others just keep their pulse coming.
+ 203 | final class MacLink: ObservableObject {
+     |             `- note: class 'MacLink' does not conform to the 'Sendable' protocol
+ 204 |     /// The computer on screen right now.
+ 205 |     static var shared: MacLink { Links.shared.active }
+     :
+ 503 |                                            : try await CloudDirectory.shared.knock(mac, from: (me.host, me.port))
+ 504 |                     self.q.async {
+ 505 |                         guard self.gen == g, self.wantConnected else { return }
+     |                               `- warning: capture of 'self' with non-Sendable type 'MacLink' in a '@Sendable' closure [#SendableClosureCaptures]
+ 506 |                         // the computer's address in the form this network can dial: on IPv6-only carriers (T-Mobile and
+ 507 |                         // others) its IPv4 goes through the carrier's NAT64, matching the IPv6 spot STUN left us on
+
+/Users/runner/work/Triage/Triage/iOS/Triage/Sources/Link.swift:517:39: warning: capture of 'self' with non-Sendable type 'MacLink' in a '@Sendable' closure [#SendableClosureCaptures]
+ 201 | /// One live connection to one computer. The phone can hold several at once (see Links): the one on screen streams;
+ 202 | /// the others just keep their pulse coming.
+ 203 | final class MacLink: ObservableObject {
+     |             `- note: class 'MacLink' does not conform to the 'Sendable' protocol
+ 204 |     /// The computer on screen right now.
+ 205 |     static var shared: MacLink { Links.shared.active }
+     :
+ 515 |                     }
+ 516 |                 } catch {
+ 517 |                     self.q.async { if self.gen == g { self.fellThrough(error.localizedDescription) } }
+     |                                       `- warning: capture of 'self' with non-Sendable type 'MacLink' in a '@Sendable' closure [#SendableClosureCaptures]
+ 518 |                 }
+ 519 |             }
+
+/Users/runner/work/Triage/Triage/iOS/Triage/Sources/Link.swift:1128:23: warning: capture of 'self' with non-Sendable type 'MacLink' in a '@Sendable' closure [#SendableClosureCaptures]
+ 201 | /// One live connection to one computer. The phone can hold several at once (see Links): the one on screen streams;
+ 202 | /// the others just keep their pulse coming.
+ 203 | final class MacLink: ObservableObject {
+     |             `- note: class 'MacLink' does not conform to the 'Sendable' protocol
+ 204 |     /// The computer on screen right now.
+ 205 |     static var shared: MacLink { Links.shared.active }
+     :
+1126 |         try await withCheckedThrowingContinuation { cont in
+1127 |             q.async {
+1128 |                 guard self.key != nil, self.conn != nil else { cont.resume(throwing: LinkError("Not connected to your \(W.mac)")); return }
+     |                       `- warning: capture of 'self' with non-Sendable type 'MacLink' in a '@Sendable' closure [#SendableClosureCaptures]
+1129 |                 self.seq += 1
+1130 |                 let id = self.seq
+
+/Users/runner/work/Triage/Triage/iOS/Triage/Sources/Link.swift:1191:55: warning: reference to captured var 'offset' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
+1189 |             offset += data.count
+1190 |             let size = max(d["size"] as? Int ?? 1, 1)
+1191 |             await MainActor.run { progress(min(Double(offset) / Double(size), 1)) }
+     |                                                       `- warning: reference to captured var 'offset' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
+1192 |             if (d["done"] as? Bool) == true || data.isEmpty { break }
+1193 |         }
+
+/Users/runner/work/Triage/Triage/iOS/Triage/Sources/PDFEditor.swift:139:26: warning: main actor-isolated property 'subviews' can not be referenced from a nonisolated context
+137 |         func find(_ v: UIView) -> UIScrollView? {
+138 |             if let s = v as? UIScrollView { return s }
+139 |             for sub in v.subviews { if let s = find(sub) { return s } }
+    |                          `- warning: main actor-isolated property 'subviews' can not be referenced from a nonisolated context
+140 |             return nil
+141 |         }
+
+/Applications/Xcode_27.3_Release_Candidate.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.3.sdk/System/Library/Frameworks/UIKit.framework/Headers/UIView.h:234:64: note: property declared here
+232 | 
+233 | @property(nullable, nonatomic,readonly) UIView       *superview;
+234 | @property(nonatomic,readonly,copy) NSArray<__kindof UIView *> *subviews;
+    |                                                                `- note: property declared here
+235 | @property(nullable, nonatomic,readonly) UIWindow     *window;
+236 | 
+
+/Users/runner/work/Triage/Triage/iOS/Triage/Sources/PDFEditor.swift:106:57: warning: conformance of 'PDFEditorModel' to protocol 'PDFPageOverlayViewProvider' crosses into main actor-isolated code and can cause data races; this is an error in the Swift 6 language mode [#ConformanceIsolation]
+104 | 
+105 | @MainActor
+106 | final class PDFEditorModel: NSObject, ObservableObject, PDFPageOverlayViewProvider {
+    |                                                         |- warning: conformance of 'PDFEditorModel' to protocol 'PDFPageOverlayViewProvider' crosses into main actor-isolated code and can cause data races; this is an error in the Swift 6 language mode [#ConformanceIsolation]
+    |                                                         |- note: isolate this conformance to the main actor with '@MainActor'
+    |                                                         `- note: turn data races into runtime errors with '@preconcurrency'
+107 |     let view = PDFView()
+108 |     @Published var mode: PDFMode = .view
+    :
+192 |     // MARK: Drawing (PencilKit on top of each page)
+193 | 
+194 |     func pdfView(_ view: PDFView, overlayViewFor page: PDFPage) -> UIView? {
+    |          |- note: main actor-isolated instance method 'pdfView(_:overlayViewFor:)' cannot satisfy nonisolated requirement
+    |          `- note: mark instance method 'pdfView(_:overlayViewFor:)' 'nonisolated'
+195 |         let c = canvases[page] ?? {
+196 |             let c = PKCanvasView()
+
+[#ConformanceIsolation]: <https://docs.swift.org/compiler/documentation/diagnostics/conformance-isolation>
+[#ImplicitStrongCapture]: <https://docs.swift.org/compiler/documentation/diagnostics/implicit-strong-capture>
+[#SendableClosureCaptures]: <https://docs.swift.org/compiler/documentation/diagnostics/sendable-closure-captures>
+++ find dd/Build/Products -maxdepth 2 -name '*.app'
+++ head -1
++ app=dd/Build/Products/Debug-iphonesimulator/Triage.app
++ echo 'app dd/Build/Products/Debug-iphonesimulator/Triage.app'
+app dd/Build/Products/Debug-iphonesimulator/Triage.app
++ xcrun simctl list runtimes
+== Runtimes ==
+iOS 27.0 (27.0 - 24A434) - com.apple.CoreSimulator.SimRuntime.iOS-27-0
+iOS 27.1 (27.1 - 24A94425) - com.apple.CoreSimulator.SimRuntime.iOS-27-1
+iOS 27.2 (27.2 - 24B8117) - com.apple.CoreSimulator.SimRuntime.iOS-27-2
+iOS 27.2 (27.2 - 24B91016s) - com.apple.CoreSimulator.SimRuntime.iOS-27-2-iPhone19-4
+tvOS 27.0 (27.0 - 24J360) - com.apple.CoreSimulator.SimRuntime.tvOS-27-0
+tvOS 27.2 (27.2 - 24K150) - com.apple.CoreSimulator.SimRuntime.tvOS-27-2
+watchOS 27.0 (27.0 - 24R362) - com.apple.CoreSimulator.SimRuntime.watchOS-27-0
+watchOS 27.2 (27.2 - 24S118) - com.apple.CoreSimulator.SimRuntime.watchOS-27-2
+visionOS 27.0 (27.0 - 24M362) - com.apple.CoreSimulator.SimRuntime.xrOS-27-0
+visionOS 27.2 (27.2 - 24N120) - com.apple.CoreSimulator.SimRuntime.xrOS-27-2
+++ xcrun simctl list devices available -j
+++ python3 -c 'import json,sys;d=json.load(sys.stdin)['\''devices'\''];print(next(x['\''udid'\''] for r,l in d.items() if '\''iOS'\'' in r for x in l if x['\''name'\''].startswith('\''iPhone'\'')))'
++ dev=60A4A74A-640F-4600-ABC5-2D85354622DE
++ echo 'device 60A4A74A-640F-4600-ABC5-2D85354622DE'
+device 60A4A74A-640F-4600-ABC5-2D85354622DE
++ xcrun simctl boot 60A4A74A-640F-4600-ABC5-2D85354622DE
+++ seq 1 60
++ for n in '$(seq 1 60)'
++ xcrun simctl list devices
++ grep 60A4A74A-640F-4600-ABC5-2D85354622DE
++ grep -q Booted
++ break
++ sleep 20
++ xcrun simctl install 60A4A74A-640F-4600-ABC5-2D85354622DE dd/Build/Products/Debug-iphonesimulator/Triage.app
++ for theme in vitalos phosphor win95
++ xcrun simctl spawn 60A4A74A-640F-4600-ABC5-2D85354622DE defaults write com.alenlvovich.triage.ios theme.choice vitalos
++ for page in list appearance general remote
++ for owned in '""' '"-TriageShotsOwned"'
++ '[' list '!=' list ']'
++ xcrun simctl terminate 60A4A74A-640F-4600-ABC5-2D85354622DE com.alenlvovich.triage.ios
+An error was encountered processing the command (domain=NSPOSIXErrorDomain, code=3):
+Simulator device failed to terminate com.alenlvovich.triage.ios.
+found nothing to terminate
+Underlying error (domain=NSPOSIXErrorDomain, code=3):
+	The request to terminate "com.alenlvovich.triage.ios" failed. found nothing to terminate
+	found nothing to terminate
++ args='-TriageShots '
++ '[' list '!=' list ']'
++ xcrun simctl launch 60A4A74A-640F-4600-ABC5-2D85354622DE com.alenlvovich.triage.ios -TriageShots
+com.alenlvovich.triage.ios: 8457
++ sleep 6
++ xcrun simctl io 60A4A74A-640F-4600-ABC5-2D85354622DE screenshot shots/vitalos-list.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 3C09877E-FCF0-49E4-A6C1-0BF46C9E2C6E (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/Triage/Triage/iOS/shots/vitalos-list.png
++ for owned in '""' '"-TriageShotsOwned"'
++ '[' list '!=' list ']'
++ xcrun simctl terminate 60A4A74A-640F-4600-ABC5-2D85354622DE com.alenlvovich.triage.ios
+An error was encountered processing the command (domain=NSPOSIXErrorDomain, code=3):
+Simulator device failed to terminate com.alenlvovich.triage.ios.
+found nothing to terminate
+Underlying error (domain=NSPOSIXErrorDomain, code=3):
+	The request to terminate "com.alenlvovich.triage.ios" failed. found nothing to terminate
+	found nothing to terminate
++ args='-TriageShots -TriageShotsOwned'
++ '[' list '!=' list ']'
++ xcrun simctl launch 60A4A74A-640F-4600-ABC5-2D85354622DE com.alenlvovich.triage.ios -TriageShots -TriageShotsOwned
+com.alenlvovich.triage.ios: 9425
++ sleep 6
++ xcrun simctl io 60A4A74A-640F-4600-ABC5-2D85354622DE screenshot shots/vitalos-list-owned.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 3C09877E-FCF0-49E4-A6C1-0BF46C9E2C6E (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/Triage/Triage/iOS/shots/vitalos-list-owned.png
++ for page in list appearance general remote
++ for owned in '""' '"-TriageShotsOwned"'
++ '[' appearance '!=' list ']'
++ '[' -n '' ']'
++ xcrun simctl terminate 60A4A74A-640F-4600-ABC5-2D85354622DE com.alenlvovich.triage.ios
+An error was encountered processing the command (domain=NSPOSIXErrorDomain, code=3):
+Simulator device failed to terminate com.alenlvovich.triage.ios.
+found nothing to terminate
+Underlying error (domain=NSPOSIXErrorDomain, code=3):
+	The request to terminate "com.alenlvovich.triage.ios" failed. found nothing to terminate
+	found nothing to terminate
++ args='-TriageShots '
++ '[' appearance '!=' list ']'
++ args='-TriageShots  -TriageShotsPage appearance'
++ xcrun simctl launch 60A4A74A-640F-4600-ABC5-2D85354622DE com.alenlvovich.triage.ios -TriageShots -TriageShotsPage appearance
+com.alenlvovich.triage.ios: 10067
++ sleep 6
++ xcrun simctl io 60A4A74A-640F-4600-ABC5-2D85354622DE screenshot shots/vitalos-appearance.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 3C09877E-FCF0-49E4-A6C1-0BF46C9E2C6E (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/Triage/Triage/iOS/shots/vitalos-appearance.png
++ for owned in '""' '"-TriageShotsOwned"'
++ '[' appearance '!=' list ']'
++ '[' -n -TriageShotsOwned ']'
++ continue
++ for page in list appearance general remote
++ for owned in '""' '"-TriageShotsOwned"'
++ '[' general '!=' list ']'
++ '[' -n '' ']'
++ xcrun simctl terminate 60A4A74A-640F-4600-ABC5-2D85354622DE com.alenlvovich.triage.ios
+An error was encountered processing the command (domain=NSPOSIXErrorDomain, code=3):
+Simulator device failed to terminate com.alenlvovich.triage.ios.
+found nothing to terminate
+Underlying error (domain=NSPOSIXErrorDomain, code=3):
+	The request to terminate "com.alenlvovich.triage.ios" failed. found nothing to terminate
+	found nothing to terminate
++ args='-TriageShots '
++ '[' general '!=' list ']'
++ args='-TriageShots  -TriageShotsPage general'
++ xcrun simctl launch 60A4A74A-640F-4600-ABC5-2D85354622DE com.alenlvovich.triage.ios -TriageShots -TriageShotsPage general
+com.alenlvovich.triage.ios: 10896
++ sleep 6
++ xcrun simctl io 60A4A74A-640F-4600-ABC5-2D85354622DE screenshot shots/vitalos-general.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 3C09877E-FCF0-49E4-A6C1-0BF46C9E2C6E (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/Triage/Triage/iOS/shots/vitalos-general.png
++ for owned in '""' '"-TriageShotsOwned"'
++ '[' general '!=' list ']'
++ '[' -n -TriageShotsOwned ']'
++ continue
++ for page in list appearance general remote
++ for owned in '""' '"-TriageShotsOwned"'
++ '[' remote '!=' list ']'
++ '[' -n '' ']'
++ xcrun simctl terminate 60A4A74A-640F-4600-ABC5-2D85354622DE com.alenlvovich.triage.ios
+An error was encountered processing the command (domain=NSPOSIXErrorDomain, code=3):
+Simulator device failed to terminate com.alenlvovich.triage.ios.
+found nothing to terminate
+Underlying error (domain=NSPOSIXErrorDomain, code=3):
+	The request to terminate "com.alenlvovich.triage.ios" failed. found nothing to terminate
+	found nothing to terminate
++ args='-TriageShots '
++ '[' remote '!=' list ']'
++ args='-TriageShots  -TriageShotsPage remote'
++ xcrun simctl launch 60A4A74A-640F-4600-ABC5-2D85354622DE com.alenlvovich.triage.ios -TriageShots -TriageShotsPage remote
+com.alenlvovich.triage.ios: 11655
++ sleep 6
++ xcrun simctl io 60A4A74A-640F-4600-ABC5-2D85354622DE screenshot shots/vitalos-remote.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 3C09877E-FCF0-49E4-A6C1-0BF46C9E2C6E (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/Triage/Triage/iOS/shots/vitalos-remote.png
++ for owned in '""' '"-TriageShotsOwned"'
++ '[' remote '!=' list ']'
++ '[' -n -TriageShotsOwned ']'
++ continue
++ for theme in vitalos phosphor win95
++ xcrun simctl spawn 60A4A74A-640F-4600-ABC5-2D85354622DE defaults write com.alenlvovich.triage.ios theme.choice phosphor
++ for page in list appearance general remote
++ for owned in '""' '"-TriageShotsOwned"'
++ '[' list '!=' list ']'
++ xcrun simctl terminate 60A4A74A-640F-4600-ABC5-2D85354622DE com.alenlvovich.triage.ios
+An error was encountered processing the command (domain=NSPOSIXErrorDomain, code=3):
+Simulator device failed to terminate com.alenlvovich.triage.ios.
+found nothing to terminate
+Underlying error (domain=NSPOSIXErrorDomain, code=3):
+	The request to terminate "com.alenlvovich.triage.ios" failed. found nothing to terminate
+	found nothing to terminate
++ args='-TriageShots '
++ '[' list '!=' list ']'
++ xcrun simctl launch 60A4A74A-640F-4600-ABC5-2D85354622DE com.alenlvovich.triage.ios -TriageShots
+com.alenlvovich.triage.ios: 12927
++ sleep 6
++ xcrun simctl io 60A4A74A-640F-4600-ABC5-2D85354622DE screenshot shots/phosphor-list.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 3C09877E-FCF0-49E4-A6C1-0BF46C9E2C6E (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/Triage/Triage/iOS/shots/phosphor-list.png
++ for owned in '""' '"-TriageShotsOwned"'
++ '[' list '!=' list ']'
++ xcrun simctl terminate 60A4A74A-640F-4600-ABC5-2D85354622DE com.alenlvovich.triage.ios
+An error was encountered processing the command (domain=NSPOSIXErrorDomain, code=3):
+Simulator device failed to terminate com.alenlvovich.triage.ios.
+found nothing to terminate
+Underlying error (domain=NSPOSIXErrorDomain, code=3):
+	The request to terminate "com.alenlvovich.triage.ios" failed. found nothing to terminate
+	found nothing to terminate
++ args='-TriageShots -TriageShotsOwned'
++ '[' list '!=' list ']'
++ xcrun simctl launch 60A4A74A-640F-4600-ABC5-2D85354622DE com.alenlvovich.triage.ios -TriageShots -TriageShotsOwned
+com.alenlvovich.triage.ios: 13331
++ sleep 6
++ xcrun simctl io 60A4A74A-640F-4600-ABC5-2D85354622DE screenshot shots/phosphor-list-owned.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 3C09877E-FCF0-49E4-A6C1-0BF46C9E2C6E (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/Triage/Triage/iOS/shots/phosphor-list-owned.png
++ for page in list appearance general remote
++ for owned in '""' '"-TriageShotsOwned"'
++ '[' appearance '!=' list ']'
++ '[' -n '' ']'
++ xcrun simctl terminate 60A4A74A-640F-4600-ABC5-2D85354622DE com.alenlvovich.triage.ios
+An error was encountered processing the command (domain=NSPOSIXErrorDomain, code=3):
+Simulator device failed to terminate com.alenlvovich.triage.ios.
+found nothing to terminate
+Underlying error (domain=NSPOSIXErrorDomain, code=3):
+	The request to terminate "com.alenlvovich.triage.ios" failed. found nothing to terminate
+	found nothing to terminate
++ args='-TriageShots '
++ '[' appearance '!=' list ']'
++ args='-TriageShots  -TriageShotsPage appearance'
++ xcrun simctl launch 60A4A74A-640F-4600-ABC5-2D85354622DE com.alenlvovich.triage.ios -TriageShots -TriageShotsPage appearance
+com.alenlvovich.triage.ios: 13627
++ sleep 6
++ xcrun simctl io 60A4A74A-640F-4600-ABC5-2D85354622DE screenshot shots/phosphor-appearance.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 3C09877E-FCF0-49E4-A6C1-0BF46C9E2C6E (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/Triage/Triage/iOS/shots/phosphor-appearance.png
++ for owned in '""' '"-TriageShotsOwned"'
++ '[' appearance '!=' list ']'
++ '[' -n -TriageShotsOwned ']'
++ continue
++ for page in list appearance general remote
++ for owned in '""' '"-TriageShotsOwned"'
++ '[' general '!=' list ']'
++ '[' -n '' ']'
++ xcrun simctl terminate 60A4A74A-640F-4600-ABC5-2D85354622DE com.alenlvovich.triage.ios
+An error was encountered processing the command (domain=NSPOSIXErrorDomain, code=3):
+Simulator device failed to terminate com.alenlvovich.triage.ios.
+found nothing to terminate
+Underlying error (domain=NSPOSIXErrorDomain, code=3):
+	The request to terminate "com.alenlvovich.triage.ios" failed. found nothing to terminate
+	found nothing to terminate
++ args='-TriageShots '
++ '[' general '!=' list ']'
++ args='-TriageShots  -TriageShotsPage general'
++ xcrun simctl launch 60A4A74A-640F-4600-ABC5-2D85354622DE com.alenlvovich.triage.ios -TriageShots -TriageShotsPage general
+com.alenlvovich.triage.ios: 15865
++ sleep 6
++ xcrun simctl io 60A4A74A-640F-4600-ABC5-2D85354622DE screenshot shots/phosphor-general.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 3C09877E-FCF0-49E4-A6C1-0BF46C9E2C6E (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/Triage/Triage/iOS/shots/phosphor-general.png
++ for owned in '""' '"-TriageShotsOwned"'
++ '[' general '!=' list ']'
++ '[' -n -TriageShotsOwned ']'
++ continue
++ for page in list appearance general remote
++ for owned in '""' '"-TriageShotsOwned"'
++ '[' remote '!=' list ']'
++ '[' -n '' ']'
++ xcrun simctl terminate 60A4A74A-640F-4600-ABC5-2D85354622DE com.alenlvovich.triage.ios
+An error was encountered processing the command (domain=NSPOSIXErrorDomain, code=3):
+Simulator device failed to terminate com.alenlvovich.triage.ios.
+found nothing to terminate
+Underlying error (domain=NSPOSIXErrorDomain, code=3):
+	The request to terminate "com.alenlvovich.triage.ios" failed. found nothing to terminate
+	found nothing to terminate
++ args='-TriageShots '
++ '[' remote '!=' list ']'
++ args='-TriageShots  -TriageShotsPage remote'
++ xcrun simctl launch 60A4A74A-640F-4600-ABC5-2D85354622DE com.alenlvovich.triage.ios -TriageShots -TriageShotsPage remote
+com.alenlvovich.triage.ios: 16714
++ sleep 6
++ xcrun simctl io 60A4A74A-640F-4600-ABC5-2D85354622DE screenshot shots/phosphor-remote.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 3C09877E-FCF0-49E4-A6C1-0BF46C9E2C6E (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/Triage/Triage/iOS/shots/phosphor-remote.png
++ for owned in '""' '"-TriageShotsOwned"'
++ '[' remote '!=' list ']'
++ '[' -n -TriageShotsOwned ']'
++ continue
++ for theme in vitalos phosphor win95
++ xcrun simctl spawn 60A4A74A-640F-4600-ABC5-2D85354622DE defaults write com.alenlvovich.triage.ios theme.choice win95
++ for page in list appearance general remote
++ for owned in '""' '"-TriageShotsOwned"'
++ '[' list '!=' list ']'
++ xcrun simctl terminate 60A4A74A-640F-4600-ABC5-2D85354622DE com.alenlvovich.triage.ios
+An error was encountered processing the command (domain=NSPOSIXErrorDomain, code=3):
+Simulator device failed to terminate com.alenlvovich.triage.ios.
+found nothing to terminate
+Underlying error (domain=NSPOSIXErrorDomain, code=3):
+	The request to terminate "com.alenlvovich.triage.ios" failed. found nothing to terminate
+	found nothing to terminate
++ args='-TriageShots '
++ '[' list '!=' list ']'
++ xcrun simctl launch 60A4A74A-640F-4600-ABC5-2D85354622DE com.alenlvovich.triage.ios -TriageShots
+com.alenlvovich.triage.ios: 16895
++ sleep 6
++ xcrun simctl io 60A4A74A-640F-4600-ABC5-2D85354622DE screenshot shots/win95-list.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 3C09877E-FCF0-49E4-A6C1-0BF46C9E2C6E (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/Triage/Triage/iOS/shots/win95-list.png
++ for owned in '""' '"-TriageShotsOwned"'
++ '[' list '!=' list ']'
++ xcrun simctl terminate 60A4A74A-640F-4600-ABC5-2D85354622DE com.alenlvovich.triage.ios
+An error was encountered processing the command (domain=NSPOSIXErrorDomain, code=3):
+Simulator device failed to terminate com.alenlvovich.triage.ios.
+found nothing to terminate
+Underlying error (domain=NSPOSIXErrorDomain, code=3):
+	The request to terminate "com.alenlvovich.triage.ios" failed. found nothing to terminate
+	found nothing to terminate
++ args='-TriageShots -TriageShotsOwned'
++ '[' list '!=' list ']'
++ xcrun simctl launch 60A4A74A-640F-4600-ABC5-2D85354622DE com.alenlvovich.triage.ios -TriageShots -TriageShotsOwned
+com.alenlvovich.triage.ios: 16937
++ sleep 6
