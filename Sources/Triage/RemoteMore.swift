@@ -9,10 +9,11 @@ extension RemoteAPI {
     /// Requests that change something on the Mac. View-only phones get a polite no.
     /// (keepAwake holds the Mac awake and clips can hold copied secrets, so they need Full control too.)
     static let writeOps: Set<String> = Set(["quitApp", "trash", "emptyTrash", "clean", "open", "reveal", "sleepDisplay", "sleepMac",
-                                        "rename", "mkdir", "move", "copy", "upload", "setClipboard", "keepAwake", "clips"]).union(toolWriteOps)
+                                        "rename", "mkdir", "move", "copy", "upload", "setClipboard", "keepAwake", "clips",
+                                        "endProcess"]).union(toolWriteOps)
 
     /// `renameDevice` is the phone naming itself; `rename` (with a path) renames a file and needs Full control.
-    static let allOps = ["vitals", "info", "apps", "list", "search", "renameDevice", "glance", "space", "thumb", "fetch",
+    static let allOps = ["vitals", "info", "apps", "appProcesses", "list", "search", "renameDevice", "glance", "space", "thumb", "fetch",
                          "favorites", "setTheme", "aiAlerts", "alertSeen", "pushRegister",
                          "license", "wake"] + toolReadOps     // a key from the phone only ever unlocks Pro: allowed with View only too
 

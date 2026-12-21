@@ -25,13 +25,13 @@ public static partial class RemoteApi
     public static HashSet<string> WriteOps => writeOps ??= new(new[]
     {
         "quitApp", "trash", "emptyTrash", "clean", "open", "reveal", "sleepDisplay", "sleepMac", "rename", "mkdir", "move", "copy",
-        "upload", "setClipboard", "keepAwake", "clips",
+        "upload", "setClipboard", "keepAwake", "clips", "endProcess",
     }.Concat(ToolWriteOps));
 
     /// `renameDevice` is the phone naming itself; `rename` (with a path) renames a file and needs Full control.
     public static string[] AllOps => allOps ??= new[]
     {
-        "vitals", "info", "apps", "list", "search", "renameDevice", "glance", "space", "thumb", "fetch", "favorites", "setTheme", "aiAlerts", "alertSeen", "pushRegister",
+        "vitals", "info", "apps", "appProcesses", "list", "search", "renameDevice", "glance", "space", "thumb", "fetch", "favorites", "setTheme", "aiAlerts", "alertSeen", "pushRegister",
         "license",   // a key from the phone only ever unlocks Pro: allowed with View only too
         "wake",      // asks this PC to send a wake packet for another computer: nothing here changes
     }.Concat(ToolReadOps).ToArray();
@@ -107,6 +107,8 @@ public static partial class RemoteApi
                 return new D { ["sent"] = Triage.Cloud.Wake.Send(a.Str("mac") ?? "", a.Str("bcast")) };
             case "license": return License.Remote(a.Str("key"), s.DeviceName, RemoteServer.Shared.Record);
             case "info": return Info();
+            case "appProcesses": return AppProcesses(a.Str("id") ?? "");
+            case "endProcess": return EndProcess(a, s);
             case "apps":
             {
                 // the 60 busiest by processor AND the 60 biggest by memory: the phone's Memory view used to lose and
@@ -181,6 +183,46 @@ public static partial class RemoteApi
         };
         if (Platform.SetupDate is double setup) d["setup"] = setup;
         return d;
+    }
+
+    /// What one row of Apps is made of: every process under it (Windows' own group holds dozens), biggest first,
+    /// with Windows' description for each ("Desktop Window Manager" for dwm.exe).
+    static D AppProcesses(string id)
+    {
+        var app = Monitor.Shared.TopByCPU.FirstOrDefault(x => x.Id == id) ?? throw new RemoteError("That app isn't running any more");
+        var list = app.Processes.OrderByDescending(p => p.Memory).Take(200).Select(p => new D
+        {
+            ["pid"] = p.Pid, ["name"] = p.Name, ["title"] = Describe(p.Path, p.Name), ["cpu"] = p.Cpu, ["memory"] = (double)p.Memory,
+            ["critical"] = Critical(p.Name),
+        }).ToList();
+        return new D { ["id"] = app.Id, ["name"] = app.Name, ["processes"] = list };
+    }
+
+    static readonly System.Collections.Concurrent.ConcurrentDictionary<string, string> descriptions = new(StringComparer.OrdinalIgnoreCase);
+    static string Describe(string path, string name)
+    {
+        if (string.IsNullOrEmpty(path)) return name;
+        return descriptions.GetOrAdd(path, p =>
+        {
+            try { var d = System.Diagnostics.FileVersionInfo.GetVersionInfo(p).FileDescription?.Trim(); return string.IsNullOrEmpty(d) ? name : d; }
+            catch { return name; }
+        });
+    }
+
+    /// Windows itself: ending one of these crashes or locks the PC, so the phone never offers it.
+    static bool Critical(string name) => System.IO.Path.GetFileNameWithoutExtension(name).ToLowerInvariant() is
+        "system" or "idle" or "registry" or "smss" or "csrss" or "wininit" or "winlogon" or "services" or "lsass" or "lsaiso"
+        or "memcompression" or "memory compression" or "secure system" or "fontdrvhost" or "dwm" or "svchost" or "triage";
+
+    static D EndProcess(JsonObject a, Session s)
+    {
+        var pid = a.Int("pid") ?? throw new RemoteError("Which process?");
+        using var p = System.Diagnostics.Process.GetProcessById(pid);
+        if (Critical(p.ProcessName) || pid == Environment.ProcessId) throw new RemoteError($"{p.ProcessName} is part of Windows, so Triage won't end it");
+        var name = p.ProcessName;
+        if (a.Bool("force") == true || !p.CloseMainWindow()) p.Kill();
+        RemoteServer.Shared.Record(s.DeviceName, $"Ended {name} (process {pid})");
+        return new D();
     }
 
     public static D AppDict(AppUsage a) => new()
