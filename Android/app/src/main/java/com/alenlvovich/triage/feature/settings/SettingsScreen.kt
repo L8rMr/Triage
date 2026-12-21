@@ -1,5 +1,8 @@
 package com.alenlvovich.triage.feature.settings
 
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.background
+import androidx.compose.material3.Switch
 import com.alenlvovich.triage.core.pro.Buy
 import androidx.compose.ui.platform.LocalView
 import com.alenlvovich.triage.feature.heart.HeartHaptics
@@ -27,11 +30,20 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.HelpOutline
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.DesktopWindows
+import androidx.compose.material.icons.filled.Devices
+import androidx.compose.material.icons.filled.Verified
+import androidx.compose.material.icons.filled.SystemUpdate
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Computer
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.LaptopMac
 import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Widgets
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -80,7 +92,6 @@ import com.alenlvovich.triage.core.link.Phase
 import com.alenlvovich.triage.feature.alerts.AlertCenter
 import com.alenlvovich.triage.feature.alerts.AlertHistory
 import com.alenlvovich.triage.feature.alerts.AlertsStatus
-import com.alenlvovich.triage.feature.alerts.closedNote
 import com.alenlvovich.triage.feature.widgets.Background
 import com.alenlvovich.triage.ui.components.LicenseField
 import com.alenlvovich.triage.ui.components.ProLocked
@@ -95,6 +106,17 @@ import com.alenlvovich.triage.ui.theme.Triage
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
+/** Which Settings page was open, for coming back to it. */
+object SettingsPages { var last: String? = null }
+
+@Composable
+private fun GetComputer() {
+    Section("Get Triage for your computer") {
+        com.alenlvovich.triage.ui.connect.GetComputerAddress()
+        com.alenlvovich.triage.ui.connect.GetComputerActions()
+    }
+}
+
 /** Settings (SettingsScreen.swift): help, Pro, theme, this phone, heart, AI alerts, widgets, remote, connection, computers, updates, about. */
 @Composable
 fun SettingsScreen(nav: NavHostController) {
@@ -103,7 +125,19 @@ fun SettingsScreen(nav: NavHostController) {
     val scope = rememberCoroutineScope()
     fun flash(s: String) { note = s; scope.launch { delay(2500); if (note == s) note = null } }
     val words = link.words
-    HelpBar(null, "How the phone talks to the ${words.mac}, how it looks, and how the remote feels. Theme changes reach the widgets too.")
+    val macName by link.macName.collectAsState()
+    val pro by Core.pro.state.collectAsState()
+    val computers by Core.links.computers.all.collectAsState()
+    // the page you're on (survives turning the phone and a theme change); Back returns to the list
+    var page by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<String?>(SettingsPages.last) }
+    LaunchedEffect(page) { SettingsPages.last = page }
+    androidx.activity.compose.BackHandler(enabled = page != null) { page = null }
+    val proSettled = pro.licensed || pro.viaComputer != null
+    val proWhat = when {
+        pro.licensed -> pro.license?.let { if (it.lifetime || it.gift) "Lifetime" else it.planName } ?: "Pro"
+        else -> "through ${pro.viaComputer}"
+    }
+    val everPaired = computers.isNotEmpty()
 
     ThemeBackdrop {
         Column(
@@ -111,25 +145,66 @@ fun SettingsScreen(nav: NavHostController) {
             verticalArrangement = Arrangement.spacedBy(20.dp), horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Column(Modifier.readable(), verticalArrangement = Arrangement.spacedBy(20.dp)) {
-                Section("Help") { LinkRow("How to use Triage", Icons.AutoMirrored.Filled.HelpOutline) { nav.navigate(Routes.HELP) } }
-                LicenseSection()
-                Section("Get Triage for your computer", "Type that on your Mac or PC, or send it there. It picks the right download: the Mac app, or the Microsoft Store on a PC.") {
-                    com.alenlvovich.triage.ui.connect.GetComputerAddress()
-                    com.alenlvovich.triage.ui.connect.GetComputerActions()
-                }
-                ThemeSection(link, ::flash)
-                PhoneSection(words.mac)
-                HeartSection(words.mac)
-                AlertsSection(nav)
-                Section("Home screen widgets", "Your ${words.mac}'s vitals on the home screen, small, medium, or large. Theme changes reach the widgets too.") {
-                    LinkRow("Widgets", Icons.Filled.Widgets, "Pick what each spot shows") { nav.navigate(Routes.WIDGETS) }
-                }
-                RemoteSection(words.mac)
-                ConnectionSection(link)
-                ComputersSection(link)
-                if (BuildConfig.UPDATE_CHECK) UpdatesSection()
-                Section("About") {
-                    ValueRow("Version", "${BuildConfigInfo.version} (${BuildConfig.VERSION_CODE})")
+                when (page) {
+                    null -> {
+                        // like the computer apps' sidebar: a few places, each holding one kind of setting
+                        Section("") {
+                            LinkRow("General", Icons.Filled.Settings) { page = "general" }
+                            LinkRow(macName.ifEmpty { words.mac }, Icons.Filled.Computer) { page = "computer" }
+                            LinkRow("Appearance", Icons.Filled.Palette) { page = "appearance" }
+                            LinkRow("Remote desktop", Icons.Filled.DesktopWindows) { page = "remote" }
+                            LinkRow("Computers", Icons.Filled.Devices) { page = "computers" }
+                        }
+                        if (!proSettled) Section("") { LinkRow("Triage Pro", Icons.Filled.Verified) { page = "pro" } }
+                        if (!everPaired) GetComputer()
+                        Section("") {
+                            LinkRow("Connection Log", Icons.Filled.History) { nav.navigate(Routes.LOG) }
+                            LinkRow("Help", Icons.AutoMirrored.Filled.HelpOutline) { page = "help" }
+                            if (BuildConfig.UPDATE_CHECK) LinkRow("Updates", Icons.Filled.SystemUpdate) { page = "updates" }
+                        }
+                        if (everPaired) GetComputer()
+                        Section("") {
+                            // Pro you already have: one quiet line, not a section to scroll past
+                            if (proSettled) Row(Modifier.fillMaxWidth().clickable { page = "pro" }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Filled.CheckCircle, null, tint = Triage.palette.good); Spacer(Modifier.width(8.dp))
+                                Text("Triage Pro · ${proWhat}", style = MaterialTheme.typography.bodyLarge, color = Triage.palette.accent)
+                            }
+                            ValueRow("Version", "${BuildConfigInfo.version} (${BuildConfig.VERSION_CODE})")
+                        }
+                    }
+                    else -> {
+                        Row(Modifier.fillMaxWidth().clickable { page = null }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back to Settings", tint = Triage.palette.accent)
+                            Spacer(Modifier.width(8.dp))
+                            Text(when (page) { "general" -> "General"; "computer" -> macName.ifEmpty { words.mac }; "appearance" -> "Appearance"
+                                "remote" -> "Remote desktop"; "computers" -> "Computers"; "pro" -> "Triage Pro"; "help" -> "Help"; else -> "Updates" },
+                                style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, color = Triage.palette.text)
+                        }
+                        when (page) {
+                            "general" -> { PhoneSection(words.mac); HeartSection(words.mac); AlertsSection(nav)
+                                Section("Home screen widgets") { LinkRow("Widgets", Icons.Filled.Widgets) { nav.navigate(Routes.WIDGETS) } } }
+                            "computer" -> ConnectionSection(link)
+                            "appearance" -> { ThemeSection(link, ::flash); CustomizeSection(words.mac) }
+                            "remote" -> RemoteSection(words.mac)
+                            "computers" -> ComputersSection(link)
+                            "pro" -> LicenseSection()
+                            "help" -> Section("") {
+                                LinkRow("How to use Triage", Icons.AutoMirrored.Filled.HelpOutline) { nav.navigate(Routes.HELP) }
+                                val ctx = LocalContext.current
+                                LinkRow("Contact the developer", Icons.Filled.Email) {
+                                    val body = "Feedback, a feature you wish for, a question, or a problem (if it's about connecting, attach the diagnostics):\n\n\n—\nTriage ${BuildConfigInfo.version} for Android · Android ${android.os.Build.VERSION.RELEASE} · ${android.os.Build.MODEL}"
+                                    val i = android.content.Intent(android.content.Intent.ACTION_SENDTO, android.net.Uri.parse("mailto:"))
+                                        .putExtra(android.content.Intent.EXTRA_EMAIL, arrayOf("hello@triage.fyi"))
+                                        .putExtra(android.content.Intent.EXTRA_SUBJECT, "Triage for Android")
+                                        .putExtra(android.content.Intent.EXTRA_TEXT, body)
+                                    runCatching { ctx.startActivity(i) }.onFailure {
+                                        android.widget.Toast.makeText(ctx, "No email app here: write to hello@triage.fyi", android.widget.Toast.LENGTH_LONG).show()
+                                    }
+                                }
+                            }
+                            "updates" -> UpdatesSection()
+                        }
+                    }
                 }
             }
         }
@@ -154,7 +229,7 @@ fun LicenseSection() {
     val name by link.macName.collectAsState()
     val clip = LocalClipboardManager.current
     val scope = rememberCoroutineScope()
-    Section("Triage Pro", if (Buy.enabled) "Pro adds the remote screen, file actions, AI alerts, and a second computer. One purchase covers you on up to 3 computers, any mix of Mac and PC, and every phone. A computer with Triage Pro makes this phone Pro too." else "Pro adds the remote screen, file actions, AI alerts, and a second computer. One key covers you on up to 3 computers, any mix of Mac and PC, and every phone. A computer with Triage Pro makes this phone Pro too.") {
+    Section("Triage Pro") {
         val line = when {
             s.revoked -> "This key was turned off"
             s.licensed -> s.license!!.planName
@@ -178,7 +253,7 @@ fun LicenseSection() {
                 if (Buy.enabled) {
                     val ctx = LocalContext.current
                     Button(onClick = { runCatching { ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(com.alenlvovich.triage.core.pro.LicenseInfo.BETA_OFFER_URL))) } },
-                        Modifier.fillMaxWidth()) { Text("Get 40% Off Founder's Lifetime") }
+                        Modifier.fillMaxWidth()) { Text("Keep Pro, \$5 Once") }
                 }
             } else s.license?.updatesUntil?.let { Text("Pro until $it, then Triage keeps going on the free plan. Thank you for testing.", style = MaterialTheme.typography.bodySmall, color = p.secondary) }
         }
@@ -186,7 +261,6 @@ fun LicenseSection() {
         if (!s.licensed && Buy.enabled) {
             val ctx = LocalContext.current
             Button(onClick = { Buy.open(ctx, Buy.Plan.Pro) }, Modifier.fillMaxWidth()) { Text(Buy.Plan.Pro.label) }
-            OutlinedButton(onClick = { Buy.open(ctx, Buy.Plan.Lifetime) }, Modifier.fillMaxWidth()) { Text(Buy.Plan.Lifetime.label) }
         }
         if (!s.isUnlocked && !s.trialStarted) OutlinedButton(onClick = { Core.pro.startTrial() }, Modifier.fillMaxWidth()) { Text("Try Free for 14 Days") }
         val key = Core.pro.key
@@ -218,13 +292,12 @@ private fun ThemeSection(link: MacLink, flash: (String) -> Unit) {
     val macPalette = Palette.all.firstOrNull { it.id == macID } ?: Palette.all[0]
     val scope = rememberCoroutineScope()
     val mac = link.words.mac
-    Section("Theme", "Follow the $mac, or give the phone its own look. Each device keeps its own choice.") {
+    Section("Theme") {
         Row(Modifier.fillMaxWidth().clickable { Core.theme.choose("mac") }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Swatch(macPalette)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text("Match $mac", style = MaterialTheme.typography.bodyLarge, color = p.text)
-                Text("Now ${macPalette.name}. Changes when the $mac's does.", style = MaterialTheme.typography.bodySmall, color = p.secondary)
             }
             if (follows) Icon(Icons.Filled.CheckCircle, "Selected", tint = p.accent)
         }
@@ -242,7 +315,6 @@ private fun ThemeSection(link: MacLink, flash: (String) -> Unit) {
                             if (on) Icon(Icons.Filled.CheckCircle, "Selected", Modifier.align(Alignment.TopEnd).padding(6.dp).size(18.dp), tint = p.accent)
                         }
                         Text(t.name, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = p.text, maxLines = 1)
-                        Text(t.era, style = MaterialTheme.typography.labelSmall, color = p.secondary, maxLines = 1)
                     }
                 }
                 repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
@@ -253,11 +325,6 @@ private fun ThemeSection(link: MacLink, flash: (String) -> Unit) {
         val lightDark by Core.theme.mode.collectAsState()
         val modes = Palette.hasModes(activeID)
         Text("Mode", style = MaterialTheme.typography.bodyLarge, color = p.text, modifier = Modifier.padding(top = 8.dp))
-        Text(when (activeID) {
-            "vitalos" -> "Triage is dark on Auto and Dark. Light gives it a light version."
-            "apple", "win11" -> "Auto follows the phone, or pick one."
-            else -> "This theme has one look of its own. Pick Triage, Apple Pro, or Windows 11 for Light and Dark."
-        }, style = MaterialTheme.typography.bodySmall, color = p.secondary)
         val opts = listOf("auto" to "Auto", "light" to "Light", "dark" to "Dark")
         SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(top = 6.dp)) {
             opts.forEachIndexed { i, (k, t) ->
@@ -285,7 +352,7 @@ private fun PhoneSection(mac: String) {
     val scope = rememberCoroutineScope()
     val focus = LocalFocusManager.current
     fun send() { focus.clearFocus(); scope.launch { Core.links.rename(name.trim()) } }
-    Section("This phone", "What your $mac calls this phone in its phone settings and activity log. Left empty, it's \"${Core.links.defaultName}\".") {
+    Section("This phone") {
         OutlinedTextField(
             value = name, onValueChange = { name = it }, label = { Text("Name") }, placeholder = { Text(Core.links.defaultName) },
             singleLine = true, modifier = Modifier.fillMaxWidth(),
@@ -304,7 +371,7 @@ private fun HeartSection(mac: String) {
     val vt by Core.repo.vitals.collectAsState(null)
     var haptics by rememberBool("heart.haptics", false)
     var strength by rememberInt("pulse.strength", 2)
-    Section("Heart", "A lub-dub tap for every beat of your $mac's heart while the monitor is on screen. It beats harder when the $mac is working hard.") {
+    Section("Heart") {
         SwitchRow("Feel the pulse", haptics) { haptics = it }
         Segments(listOf(0 to "Soft", 1 to "Medium", 2 to "Strong"), strength) { strength = it }
         // the same beat as the monitor, at the computer's own heart rate (72 when there's no reading)
@@ -327,7 +394,7 @@ private fun AlertsSection(nav: NavHostController) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) { SectionLabel("AI alerts", Modifier.padding(start = 4.dp)); ProLocked("AI alerts") }
         return
     }
-    Section("AI alerts", "When an AI agent on your computer needs you (a sign-in, a payment, an Allow button), it runs `triage notify` and this phone shows an alert. Tap it to open that computer's screen. Set up the command in Triage's Settings on the computer, under iPhone. Each kind of alert has its own channel in Android's notification settings, so you can quiet tests or one agent.") {
+    Section("AI alerts") {
         AlertsStatus()
         val unread = AlertHistory.unread(list)
         LinkRow("Recent alerts", Icons.Filled.Notifications, if (list.isEmpty()) "None yet" else if (unread > 0) "$unread new" else "${list.size}") { nav.navigate(Routes.ALERTS) }
@@ -335,7 +402,6 @@ private fun AlertsSection(nav: NavHostController) {
             background = it
             Background.reschedule(ctx)
         }
-        Text(closedNote(), style = MaterialTheme.typography.bodySmall, color = p.secondary)
         Background.lastCheck()?.let { (t, what) ->
             Text("Last check: ${AlertHistory.ago(t, System.currentTimeMillis() / 1000.0)}${if (what.isNotEmpty()) " · $what" else ""}",
                 style = MaterialTheme.typography.labelSmall, color = p.secondary)
@@ -359,7 +425,7 @@ private fun RemoteSection(mac: String) {
     var fingers by rememberInt("remote.fingers", 3)
     var clipAuto by rememberBool("remote.clipAuto", true)
     var gestures by remember { mutableStateOf(false) }
-    Section("Remote desktop", "Cursor: your finger moves the pointer and a tap clicks where it is. Finger: tap right where you want to click. The trackpad under the screen always works like a trackpad. Both switches are also on the remote screen itself. Smart scrolling: in Finger mode over a web page or list, one finger scrolls it like on the phone (hold, then drag to select). If three-finger swipes do something on the phone itself (some phones take a screenshot), pick 4 fingers here. Fastest favors smooth motion, Sharpest favors crisp text.") {
+    Section("Remote desktop") {
         PickRow("Picture", listOf("fast" to "Fastest", "balanced" to "Balanced", "sharp" to "Sharpest"), quality) { quality = it }
         PickRow("Pointer", listOf("trackpad" to "Cursor", "touch" to "Finger"), pointer) { pointer = it }
         // "iphone" is the iPhone's own value for the phone's keyboard; kept so the remote screen reads one key everywhere
@@ -413,7 +479,7 @@ private fun ConnectionSection(link: MacLink) {
     var error by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     val mac = link.words.mac
-    Section("Connection", "At home the phone finds the $mac on Wi-Fi. Away, it connects straight to it through your router, switching between Wi-Fi and cellular on its own. Nothing in between. Turn on Stay reachable so it's never asleep when you need it. Change what the phone may do in Triage › Settings › iPhone on the $mac.") {
+    Section("Connection") {
         ValueRow(mac, name)
         ValueRow("Access", if (mode == "full") "Full control" else "View only")
         // "Internet (router door)" and friends only with details on; otherwise just where it's coming from
@@ -449,7 +515,7 @@ private fun ComputersSection(active: MacLink) {
     val activeName by active.macName.collectAsState()
     var forget by remember { mutableStateOf<Computer?>(null) }
     if (all.isEmpty()) return
-    Section("Computers", "Switch between them from the name at the top of any screen too. Forget one and it needs a new code to connect again.") {
+    Section("Computers") {
         for (c in all) {
             val live = Core.links.link(c.name)
             val here = c.name == activeName
@@ -482,7 +548,7 @@ private fun ComputersSection(active: MacLink) {
                     forget = null
                     val l = Core.links.link(c.name) ?: Core.links.active.value.takeIf { it.macName.value == c.name }
                     if (l != null) l.forget()
-                    else { Core.links.computers.forget(c.name); Core.links.cards.forget(c.name); Core.links.forgot(c.name) }
+                    else Core.links.forgetEverything(c.name, c.mac)
                 }) { Text("Forget", color = p.warn) }
             },
             dismissButton = { TextButton(onClick = { forget = null }) { Text("Cancel") } },
@@ -523,8 +589,9 @@ private fun UpdatesSection() {
         val last = Core.prefs.string("update.checked")?.toLongOrNull() ?: 0
         if (System.currentTimeMillis() / 1000 - last > 86_400) check()
     }
-    var progress by remember { mutableStateOf<Float?>(null) }
-    var installing by remember { mutableStateOf(false) }
+    val job by UpdateJob.state.collectAsState()
+    val installing = job is UpdateJob.State.Downloading || job is UpdateJob.State.Checking
+    val progress = (job as? UpdateJob.State.Downloading)?.progress
     fun update(url: String) {
         if (installing) return
         // the release page (no APK attached): the browser is all that can help
@@ -536,32 +603,25 @@ private fun UpdatesSection() {
             runCatching { ctx.startActivity(UpdateInstaller.allowIntent(ctx)) }
             return
         }
-        installing = true
-        progress = null
-        scope.launch {
-            try {
-                state = "Downloading the update…"
-                val f = UpdateInstaller.download(ctx, url) { v -> progress = v }
-                state = "Checking it…"
-                withContext(Dispatchers.IO) { UpdateInstaller.check(ctx, f) }
-                state = "Tap Update on Android's sheet. Triage restarts on the new build, and your settings stay."
-                UpdateInstaller.install(ctx, f)
-            } catch (e: UpdateInstaller.Failed) {
-                state = e.message
-            } catch (e: Exception) {
-                state = "The download stopped (${e.message ?: "no connection"}). Tap Update to try again."
-            } finally { installing = false; progress = null }
-        }
+        UpdateJob.start(ctx, url)
     }
-    Section("Updates", "This copy of Triage was installed from its download page, so it checks GitHub for a newer build and installs it here. Android asks you to confirm each update.") {
-        Text(state ?: if (busy) "Checking…" else "Not checked yet", style = MaterialTheme.typography.bodyMedium, color = if (apk != null) p.accent else p.text)
+    // what the background download is doing, in Settings' words
+    val jobLine = when (val j = job) {
+        is UpdateJob.State.Downloading -> "Downloading the update… You can keep using Triage; it installs when it's done."
+        UpdateJob.State.Checking -> "Checking it…"
+        is UpdateJob.State.Ready -> "Ready. Tap Update on Android's sheet; Triage restarts on the new build, and your settings stay."
+        is UpdateJob.State.Failed -> j.why
+        UpdateJob.State.Idle -> null
+    }
+    Section("Updates") {
+        Text(jobLine ?: state ?: if (busy) "Checking…" else "Not checked yet", style = MaterialTheme.typography.bodyMedium, color = if (apk != null) p.accent else p.text)
         if (installing) {
             val v = progress
             if (v != null) LinearProgressIndicator(progress = { v }, modifier = Modifier.fillMaxWidth()) else LinearProgressIndicator(Modifier.fillMaxWidth())
         }
         apk?.let { url ->
-            Button(onClick = { update(url) }, enabled = !installing, modifier = Modifier.fillMaxWidth()) {
-                Text(if (installing) progress?.let { "Downloading ${(it * 100).toInt()}%" } ?: "Downloading…" else "Update")
+            Button(onClick = { if (job is UpdateJob.State.Ready) UpdateJob.offer(ctx) else update(url) }, enabled = !installing, modifier = Modifier.fillMaxWidth()) {
+                Text(if (installing) progress?.let { "Downloading ${(it * 100).toInt()}%" } ?: "Downloading…" else if (job is UpdateJob.State.Ready) "Install" else "Update")
             }
         }
         var beta by remember { mutableStateOf(Updates.channel() == Updates.BETA) }
@@ -569,5 +629,74 @@ private fun UpdatesSection() {
             beta = it; Updates.setBeta(it); apk = null; state = null; check()
         }
         OutlinedButton(onClick = { check() }, enabled = !busy && !installing, modifier = Modifier.fillMaxWidth()) { Text(if (busy) "Checking…" else "Check Now") }
+    }
+}
+
+
+// MARK: Colors, and Show and hide
+
+/** The Home tiles you can hide, by the id HomeScreen checks. */
+val HomeTiles = listOf("heart" to "Heart rate", "storage" to "Storage", "memory" to "Memory", "battery" to "Battery",
+    "screentime" to "Screen time", "heartday" to "Heart rate today", "uptime" to "Uptime", "computer" to "About the computer",
+    "hungry" to "Hungriest apps")
+
+@Composable
+private fun CustomizeSection(mac: String) {
+    val p = Triage.palette
+    val colors by Core.theme.colors.collectAsState()
+    val hidden by Core.theme.hidden.collectAsState()
+    var colorsOpen by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    var showOpen by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    Section("Customize") {
+        Fold("Button colors", if (colors.isEmpty()) "Theme's own" else "Your colors", colorsOpen) { colorsOpen = !colorsOpen }
+        if (colorsOpen) for (k in com.alenlvovich.triage.ui.theme.ColorKind.entries) {
+            val cur = colors[k.id]
+            Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+                Text(k.title, style = MaterialTheme.typography.bodyLarge, color = p.text)
+                Row(Modifier.horizontalScroll(rememberScrollState()).padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    // "Theme": no color of your own
+                    Box(Modifier.size(32.dp).border(if (cur == null) 2.dp else 1.dp, if (cur == null) p.text else p.stroke, androidx.compose.foundation.shape.CircleShape)
+                        .clickable(onClickLabel = "${k.title}: theme color") { Core.theme.setColor(k.id, null) }, contentAlignment = Alignment.Center) {
+                        Text("A", style = MaterialTheme.typography.labelSmall, color = p.secondary)
+                    }
+                    for (c in com.alenlvovich.triage.ui.theme.SwatchColors) {
+                        val on = cur == c
+                        Box(Modifier.size(32.dp).background(androidx.compose.ui.graphics.Color(c), androidx.compose.foundation.shape.CircleShape)
+                            .border(if (on) 3.dp else 1.dp, if (on) p.text else p.stroke, androidx.compose.foundation.shape.CircleShape)
+                            .clickable(onClickLabel = "${k.title}: this color") { Core.theme.setColor(k.id, c) })
+                    }
+                }
+            }
+        }
+        Fold("Show and hide", if (hidden.isEmpty()) "Everything shown" else "${hidden.size} hidden", showOpen) { showOpen = !showOpen }
+        if (showOpen) {
+        Text("Home", style = MaterialTheme.typography.labelLarge, color = p.secondary, modifier = Modifier.padding(top = 4.dp))
+        for ((id, title) in HomeTiles) ShowRow(title, "home.$id", hidden)
+        for ((section, tools) in com.alenlvovich.triage.feature.tools.toolSections(mac)) {
+            Text(section, style = MaterialTheme.typography.labelLarge, color = p.secondary, modifier = Modifier.padding(top = 12.dp))
+            for (t in tools) ShowRow(t.title, "tool.${t.id}", hidden)
+        }
+        }
+    }
+}
+
+/** A row that opens and closes the settings under it. */
+@Composable
+private fun Fold(title: String, value: String, open: Boolean, toggle: () -> Unit) {
+    val p = Triage.palette
+    Row(Modifier.fillMaxWidth().clickable(onClickLabel = if (open) "Close $title" else "Open $title", onClick = toggle).padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        Text(title, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = p.text)
+        Text(value, style = MaterialTheme.typography.bodyMedium, color = p.secondary)
+        Icon(if (open) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
+            null, Modifier.padding(start = 6.dp), tint = p.secondary)
+    }
+}
+
+@Composable
+private fun ShowRow(title: String, id: String, hidden: Set<String>) {
+    Row(Modifier.fillMaxWidth().clickable { Core.theme.setShown(id, id in hidden) }.padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(title, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = Triage.palette.text)
+        Switch(id !in hidden, { Core.theme.setShown(id, it) })
     }
 }

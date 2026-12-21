@@ -32,6 +32,8 @@ struct Computer: Codable, Identifiable, Hashable {
     var name: String
     var os: String          // "mac" or "windows"
     var last: Date
+    /// The computer's own id (its macID): what pairing, cards and Forget go by. A name can change or repeat.
+    var mac: String?
     var isPC: Bool { os == "windows" }
     var symbol: String { isPC ? "pc" : "laptopcomputer" }
     var kind: String { isPC ? "PC" : "Mac" }
@@ -42,13 +44,88 @@ enum Computers {
         get { (UserDefaults.standard.data(forKey: "link.computers")).flatMap { try? JSONDecoder().decode([Computer].self, from: $0) } ?? [] }
         set { UserDefaults.standard.set(try? JSONEncoder().encode(newValue), forKey: "link.computers") }
     }
-    static func note(_ name: String, os: String) {
-        var l = all.filter { $0.name != name }
-        l.insert(Computer(name: name, os: os, last: Date()), at: 0)
+    static func note(_ name: String, os: String, mac: String? = nil) {
+        // the same computer under a new name (renamed): carry this phone's nickname, place and default over
+        if let mac, let old = all.first(where: { $0.mac == mac && $0.name != name })?.name {
+            if let n = nicks[old] { setNick(name, n); setNick(old, nil) }
+            order = order.map { $0 == old ? name : $0 }
+            if defaultName == old { defaultName = name }
+        }
+        var l = all.filter { $0.name != name && (mac == nil || $0.mac != mac) }
+        l.insert(Computer(name: name, os: os, last: Date(), mac: mac ?? all.first { $0.name == name }?.mac), at: 0)
         all = Array(l.prefix(12))
+        AppShortcuts.update()
     }
-    static func forget(_ name: String) { all = all.filter { $0.name != name } }
+    static func forget(_ name: String) {
+        all = all.filter { $0.name != name }
+        setNick(name, nil); order = order.filter { $0 != name }
+        if defaultName == name { defaultName = nil }
+    }
+    /// The computer's id, from this list or its saved card.
+    static func mac(of name: String) -> String? { all.first { $0.name == name }?.mac ?? Cards.all.first { $0.name == name }?.id }
+    /// Forget means everything: the pairing key (by the computer's id), its card, and its place in the list.
+    static func forgetEverything(name: String, id: String? = nil) {
+        if let id = id ?? mac(of: name) {
+            Keychain.delete(id)
+            PromptKeys.forget(id)
+            Cards.forget(id: id)
+        }
+        Cards.forget(name: name)
+        forget(name)
+    }
     static func os(of name: String) -> String? { all.first { $0.name == name }?.os }
+
+    // the switcher's own choices (this phone only): a nickname, the order, and which computer opens first
+    static var nicks: [String: String] {
+        get { UserDefaults.standard.dictionary(forKey: "link.nicks") as? [String: String] ?? [:] }
+        set { UserDefaults.standard.set(newValue, forKey: "link.nicks"); Links.shared.version += 1; AppShortcuts.update() }
+    }
+    /// What to call it here: your nickname, else the computer's own name.
+    static func display(_ name: String) -> String { nicks[name].flatMap { $0.isEmpty ? nil : $0 } ?? pretty(name) }
+    /// The computer's own name, tidied: "user's MacBook Air" (macOS's name for a generic account) is just
+    /// "MacBook Air", ".local" and "(2)" go, and Windows' made-up "DESKTOP-4F7K2QX" becomes "Windows PC".
+    static func pretty(_ raw: String) -> String {
+        var n = raw.trimmingCharacters(in: .whitespaces)
+        if n.hasSuffix(".local") { n = String(n.dropLast(6)) }
+        n = n.replacingOccurrences(of: #"\s*\(\d+\)$"#, with: "", options: .regularExpression)
+        if n.range(of: #"^(DESKTOP|LAPTOP|WIN|PC)-[A-Z0-9]{5,}$"#, options: [.regularExpression, .caseInsensitive]) != nil { return "Windows PC" }
+        if let r = n.range(of: #"^(.+?)['’]s\s+(.+)$"#, options: .regularExpression) {
+            let parts = n[r].split(separator: " ", maxSplits: 1)
+            let owner = parts.first.map { $0.replacingOccurrences(of: "’s", with: "").replacingOccurrences(of: "'s", with: "").lowercased() } ?? ""
+            if ["user", "admin", "administrator", "owner", "mac", "apple", "me", "guest"].contains(owner), parts.count == 2 { return String(parts[1]) }
+            return n.replacingOccurrences(of: "'s ", with: "’s ")
+        }
+        return n.isEmpty ? raw : n
+    }
+    static func setNick(_ name: String, _ nick: String?) {
+        var n = nicks
+        let t = nick?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        if t.isEmpty || t == name { n[name] = nil } else { n[name] = String(t.prefix(40)) }
+        nicks = n
+    }
+    static var order: [String] {
+        get { UserDefaults.standard.stringArray(forKey: "link.order") ?? [] }
+        set { UserDefaults.standard.set(newValue, forKey: "link.order"); Links.shared.version += 1; AppShortcuts.update() }
+    }
+    static var defaultName: String? {
+        get { UserDefaults.standard.string(forKey: "link.default") }
+        set { UserDefaults.standard.set(newValue, forKey: "link.default"); Links.shared.version += 1 }
+    }
+    /// The order you chose, then the rest newest first.
+    static func sorted(_ names: [String]) -> [String] {
+        let o = order, last = Dictionary(all.map { ($0.name, $0.last) }, uniquingKeysWith: { a, _ in a })
+        return names.sorted { a, b in
+            let ia = o.firstIndex(of: a) ?? Int.max, ib = o.firstIndex(of: b) ?? Int.max
+            return ia != ib ? ia < ib : (last[a] ?? .distantPast) > (last[b] ?? .distantPast)
+        }
+    }
+    static func move(_ name: String, in names: [String], by d: Int) {
+        var l = sorted(names)
+        guard let i = l.firstIndex(of: name) else { return }
+        let j = max(0, min(l.count - 1, i + d)); guard i != j else { return }
+        l.remove(at: i); l.insert(name, at: j)
+        order = l
+    }
 }
 
 /// Words that depend on which kind of computer you're connected to.
@@ -181,7 +258,8 @@ final class MacLink: ObservableObject {
     func supports(_ op: String) -> Bool { ops.isEmpty || ops.contains(op) }
 
     /// The Mac we talk to without asking, once paired.
-    @Published var rememberedMac: String? = UserDefaults.standard.string(forKey: "link.mac") {
+    // the computer you set to open first (switcher › long-press › Open first), else the last one on screen
+    @Published var rememberedMac: String? = UserDefaults.standard.string(forKey: "link.default") ?? UserDefaults.standard.string(forKey: "link.mac") {
         didSet { UserDefaults.standard.set(rememberedMac, forKey: "link.mac") }
     }
 
@@ -309,7 +387,7 @@ final class MacLink: ObservableObject {
 
     /// What happened on the last attempt, way by way (shown when the phone can't get through).
     @Published private(set) var notes: [String] = []
-    private func note(_ s: String) { DispatchQueue.main.async { self.notes = Array((self.notes + [s]).suffix(8)) } }
+    private func note(_ s: String) { DispatchQueue.main.async { self.notes = Array((self.notes + [s]).suffix(8)) }; ConnLog.shared.add(target?.id ?? macName, s) }
 
     /// What the phone is doing right now, and since when (shown live on the connect screen).
     @Published private(set) var step = ""
@@ -409,7 +487,7 @@ final class MacLink: ObservableObject {
             label = l
             open()
         case .direct(let mac):
-            guard let h = mac.publicHost, let pt = mac.publicPort, let port = NWEndpoint.Port(rawValue: UInt16(pt)) else { next(); return }
+            guard let h = mac.publicHost, let pt = mac.publicPort, let raw = UInt16(exactly: pt), raw > 0, let port = NWEndpoint.Port(rawValue: raw) else { next(); return }
             target = FoundMac(id: mac.name, endpoint: .hostPort(host: Resolve.routable(h), port: port), quic: true, localPort: nil)
             open()
         case .aroundVPN: next()                 // never nested
@@ -427,8 +505,11 @@ final class MacLink: ObservableObject {
                         guard self.gen == g, self.wantConnected else { return }
                         // the computer's address in the form this network can dial: on IPv6-only carriers (T-Mobile and
                         // others) its IPv4 goes through the carrier's NAT64, matching the IPv6 spot STUN left us on
-                        self.target = FoundMac(id: mac.name, endpoint: .hostPort(host: Resolve.routable(there.host),
-                                                                                port: NWEndpoint.Port(rawValue: UInt16(there.port))!),
+                        // a port the cloud got wrong is a failed route, never a crash
+                        guard let raw = UInt16(exactly: there.port), raw > 0, let port = NWEndpoint.Port(rawValue: raw) else {
+                            self.fellThrough("The computer sent back a port that can't be right (\(there.port))"); return
+                        }
+                        self.target = FoundMac(id: mac.name, endpoint: .hostPort(host: Resolve.routable(there.host), port: port),
                                                quic: true, localPort: nil, local: me.local)
                         self.open()
                     }
@@ -451,6 +532,10 @@ final class MacLink: ObservableObject {
         teardown()
         gen += 1
         heard = false
+        // a new way in may reach another computer: nothing from the last one (its id, its name) carries over until
+        // this one says hello, so Forget can never hit the wrong pairing
+        macID = nil
+        helloName = nil
         let g = gen
         DispatchQueue.main.async {
             self.macName = target.id
@@ -459,6 +544,7 @@ final class MacLink: ObservableObject {
         let params: NWParameters
         if target.quic {
             let quic = NWProtocolQUIC.Options(alpn: ["triage"])
+            quic.idleTimeout = 180_000      // (the default 30 s ended it during a quick app switch)
             quic.idleTimeout = 60_000
             // The certificate is the Mac's own; who it really is gets proven inside, by the pairing secret.
             sec_protocol_options_set_verify_block(quic.securityProtocolOptions, { _, _, done in done(true) }, q)
@@ -526,7 +612,10 @@ final class MacLink: ObservableObject {
                     self.say("Reached the \(W.mac) · saying hello")
                     self.sendPlain(["t": "hello", "v": 1, "id": self.deviceID, "name": self.deviceName,
                                              "os": "ios", "model": Self.phoneModel,
-                                             "cloud": CloudDirectory.knownMacIDs,
+                                             // which iCloud computers this phone knows, as salted hashes: a computer
+                                             // can tell its own id is there, a stranger learns nothing about the rest
+                                             "cloudSalt": self.cloudSalt.base64EncodedString(),
+                                             "cloudH": CloudDirectory.knownMacIDs.map { Self.cloudHash($0, salt: self.cloudSalt) },
                                              "pub": self.eph.publicKey.rawRepresentation.base64EncodedString()])
                 case .failed(let e): self.dropped("Couldn't reach \(target.id): \(e.localizedDescription)")
                 case .waiting(let e):
@@ -624,15 +713,14 @@ final class MacLink: ObservableObject {
     }
 
     func disconnect() {
+        if case .ready = phase { ConnLog.shared.add(macName, "Disconnected") }
         wantConnected = false
         q.async { self.teardown() }
         DispatchQueue.main.async { self.phase = .idle; self.vitals = nil; self.reconnecting = false }
     }
 
     func forgetMac() {
-        if let id = macID { Keychain.delete(id) }
-        Computers.forget(macName)
-        Cards.forget(name: macName)
+        Computers.forgetEverything(name: macName, id: macID)
         Links.shared.forgot(macName)
         rememberedMac = nil
         disconnect()
@@ -667,6 +755,7 @@ final class MacLink: ObservableObject {
     }
 
     private func fail(_ why: String, forget: Bool = false) {   // on q
+        ConnLog.shared.add(target?.id ?? macName, why)
         wantConnected = false
         if forget, let id = macID { Keychain.delete(id) }
         teardown()
@@ -716,11 +805,13 @@ final class MacLink: ObservableObject {
         var plainJSON: [String: Any]? { (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] }
         if let key {
             if let box = try? ChaChaPoly.SealedBox(combined: data), let plain = try? ChaChaPoly.open(box, using: key) {
+                sealedSeen = true
                 if plain.first == 0x46 || plain.first == 0x56 { if foreground { RemoteFrames.shared.receive(plain) }; return }   // "F" JPEG or "V" video frame
                 if let o = (try? JSONSerialization.jsonObject(with: plain)) as? [String: Any] { handleSecure(o); return }
             }
-            // A wrong pairing code (or a rejected auth) comes back in plain JSON.
-            guard let o = plainJSON else { lost("Garbled message"); return }
+            // A rejected auth (or a wrong code) comes back in plain JSON, but only before anything sealed arrived: once
+            // the session is up, plain JSON is someone else talking, never the computer, and is ignored.
+            guard !sealedSeen, let o = plainJSON else { lost("Garbled message"); return }
             self.key = nil
             pendingSecret = nil
             handlePlain(o)
@@ -739,6 +830,9 @@ final class MacLink: ObservableObject {
             serverPub = pub
             nonce = n
             heard = true
+            sealedSeen = false
+            pakeSide = nil
+            serverPake = (o["pake"] as? Int ?? 0) >= 1
             say("The \(W.mac) answered · checking this iPhone is paired")
             macID = o["macID"] as? String ?? (o["name"] as? String)
             let name = o["name"] as? String ?? "Mac"
@@ -748,7 +842,15 @@ final class MacLink: ObservableObject {
             // stop and say so, never quietly switch to it
             // (only when it's another computer this phone knows, so a renamed Mac or a "(2)" from Bonjour still gets in)
             let squash = { (x: String) in x.lowercased().replacingOccurrences(of: #"\s*\(\d+\)$"#, with: "", options: .regularExpression).filter { $0.isLetter || $0.isNumber } }
-            if let w = wanted, squash(w) != squash(name), Computers.os(of: name) != nil {
+            // by the computer's id when this phone knows it (a renamed computer still gets in, a look-alike name doesn't);
+            // by name only for a computer this phone hasn't seen an id for yet
+            let wantedID = wanted.flatMap(Computers.mac(of:))
+            let other: Bool = {
+                guard let w = wanted else { return false }
+                if let wantedID, let got = o["macID"] as? String { return wantedID != got }
+                return squash(w) != squash(name) && Computers.os(of: name) != nil
+            }()
+            if let w = wanted, other {
                 // that address belongs to another computer now (routers hand addresses out again): forget it for
                 // this computer, hang up on the wrong one, and carry on with the other ways in
                 // address and port: both computers sit behind the same home internet address, each with its own door
@@ -762,6 +864,7 @@ final class MacLink: ObservableObject {
                 next()
                 return
             }
+            helloName = name
             DispatchQueue.main.async { self.macName = name; self.platform = os }
             if paired, let id = macID, let secret = Keychain.get(id) {
                 let mac = HMAC<SHA256>.authenticationCode(for: transcript("auth"), using: SymmetricKey(data: secret))
@@ -777,39 +880,75 @@ final class MacLink: ObservableObject {
                 sendPlain(["t": "cloudPair", "proof": Data(proof).base64EncodedString()])
                 unlock(s)
             } else {
-                if let id = macID { Keychain.delete(id) }
+                // the key stays until a new pairing replaces it or you choose Forget: an unsigned "not paired" could
+                // come from anyone on the network
                 DispatchQueue.main.async { self.phase = .needsCode(wrong: false); self.reconnecting = false; self.pairAllowed = false; self.scanNote = nil }
             }
         case "pairing":
             if o["state"] as? String == "allowed" { DispatchQueue.main.async { self.pairAllowed = true } }
+        case "pake":
+            pakeAnswer(o)
         case "error":
             if o["retry"] as? Bool == true {
                 DispatchQueue.main.async { self.phase = .needsCode(wrong: true) }
             } else {
                 let why = o["error"] as? String ?? "The \(W.mac) said no"
-                fail(why, forget: why.contains("isn't paired") || why.contains("removed"))
+                fail(why)        // plain JSON: never a reason to forget the key (only a sealed "bye" is)
             }
         default: break
         }
     }
 
     /// The person typed the code shown on the Mac.
+    /// As CPace: the code itself never leaves the phone, not even as a proof someone could test codes against.
     func submit(code: String) {
         q.async {
-            guard let serverPub = self.serverPub, let id = self.macID,
-                  let shared = try? self.eph.sharedSecretFromKeyAgreement(with: serverPub) else { return }
-            let k = SymmetricKey(data: SHA256.hash(data: Data(code.utf8)))
-            let proof = HMAC<SHA256>.authenticationCode(for: self.transcript("pair"), using: k)
-            let secret = shared.hkdfDerivedSymmetricKey(using: SHA256.self, salt: Data(code.utf8),
-                                                        sharedInfo: Data("triage-pair-v1".utf8), outputByteCount: 32)
-            let secretData = secret.withUnsafeBytes { Data($0) }
-            // Unlock now: if the code is right the Mac answers sealed, if wrong it answers in plain JSON.
-            self.pendingSecret = (id, secretData)
-            self.sendPlain(["t": "pair", "proof": Data(proof).base64EncodedString(), "name": self.deviceName])
-            self.unlock(secretData)
+            guard self.serverPub != nil, self.macID != nil else { return }
+            guard self.serverPake else {
+                // an older computer only takes the old proof, which someone in the middle could crack: scan instead
+                self.fail("Update Triage on \(self.helloName ?? "the computer") to pair with a typed code, or scan its QR code.")
+                return
+            }
+            let sid = Data(SHA256.hash(data: self.transcript("pake")))
+            guard let side = Cpace.Side(generator: Cpace.generator(code: code, sid: sid)) else { return }
+            self.pakeSide = (side, sid)
+            self.sendPlain(["t": "pair", "pake": side.share.base64EncodedString(), "name": self.deviceName])
         }
     }
+
+    /// The computer's share and tag: the right code makes the same tag here. Then our tag, and the sealed "ready".
+    /// A wrong code: an empty tag, so the computer counts the try and says "Wrong code".
+    private func pakeAnswer(_ o: [String: Any]) {   // on q
+        guard let ps = pakeSide, let id = macID, let serverPub,
+              let y = (o["y"] as? String).flatMap({ Data(base64Encoded: $0) }),
+              let tag = (o["tag"] as? String).flatMap({ Data(base64Encoded: $0) }) else { return }
+        pakeSide = nil
+        let (side, sid) = ps
+        guard let k = side.shared(y),
+              case let isk = Cpace.isk(sid: sid, yPhone: side.share, yPc: y, k: k),
+              HMAC<SHA256>.isValidAuthenticationCode(tag, authenticating: Data("pc".utf8), using: SymmetricKey(data: isk)),
+              let shared = try? eph.sharedSecretFromKeyAgreement(with: serverPub) else {
+            sendPlain(["t": "pakeConfirm", "tag": ""])
+            return
+        }
+        let secretData = shared.hkdfDerivedSymmetricKey(using: SHA256.self, salt: isk, sharedInfo: Data("triage-pair-v2".utf8),
+                                                        outputByteCount: 32).withUnsafeBytes { Data($0) }
+        pendingSecret = (id, secretData)
+        sendPlain(["t": "pakeConfirm", "tag": Cpace.tag(isk, "phone").base64EncodedString()])
+        unlock(secretData)
+    }
     private var pendingSecret: (String, Data)?
+    private var pakeSide: (Cpace.Side, Data)?
+    private var serverPake = false
+    /// Something sealed came in on this connection: from now on plain JSON is ignored.
+    private var sealedSeen = false
+    /// The name the computer gave in its hello (on q: the main-thread macName isn't read from here).
+    private var helloName: String?
+    /// Random, one per link, for the hashed iCloud list in its hello.
+    private lazy var cloudSalt = Data((0..<16).map { _ in UInt8.random(in: 0...255) })
+    static func cloudHash(_ id: String, salt: Data) -> String {
+        SHA256.hash(data: salt + Data(id.utf8)).prefix(16).map { String(format: "%02x", $0) }.joined()
+    }
 
     /// The person scanned the QR on the computer's pairing HUD: a 128-bit one-time token (nothing to guess) and the
     /// fingerprint of the key this connection got, so a look-alike in the middle can't stand in for the computer.
@@ -848,12 +987,15 @@ final class MacLink: ObservableObject {
             attempt = 0
             connectedOnce = true
             say("Connected over \(label)")
+            ConnLog.shared.add(target?.id ?? macName, "Connected over \(label) (phone on \(PathWatch.shared.onWiFi ? "Wi-Fi" : "cellular"))")
             let body = o["body"] as? [String: Any] ?? [:]
             let info: MacInfo? = decode(body)
             let mode = body["mode"] as? String ?? "view"
-            let name = target?.id
+            // the computer's own name from its hello: a typed address ("192.168.1.20") is how it was reached, not its name
+            let name = helloName ?? target?.id
             let theme = body["theme"] as? String
             let os = body["platform"] as? String ?? "mac"
+            let macID = self.macID
             let ops = Set(body["ops"] as? [String] ?? [])
             // a computer that knows licensing always says; one from before licensing has nothing to lock
             let pro = body["pro"] as? Bool ?? !ops.contains("license")
@@ -877,7 +1019,7 @@ final class MacLink: ObservableObject {
                 self.pro = pro
                 Pro.shared.computersChanged()
                 if !pro { Pro.shared.carryKey(to: self) }     // bought Pro on this phone: the computer gets the key too
-                if let name { Computers.note(name, os: os) }
+                if let name { Computers.note(name, os: os, mac: macID) }
                 if let theme { self.macTheme = theme; if self.foreground { ThemeModel.shared.macThemeID = theme } }
                 self.info = info
                 self.mode = mode
@@ -980,7 +1122,7 @@ final class MacLink: ObservableObject {
 
     // MARK: Requests
 
-    func call(_ op: String, _ args: [String: Any] = [:]) async throws -> [String: Any] {
+    func call(_ op: String, _ args: [String: Any] = [:], timeout: Double = 25) async throws -> [String: Any] {
         try await withCheckedThrowingContinuation { cont in
             q.async {
                 guard self.key != nil, self.conn != nil else { cont.resume(throwing: LinkError("Not connected to your \(W.mac)")); return }
@@ -993,7 +1135,7 @@ final class MacLink: ObservableObject {
                     }
                 }
                 self.sendSealed(["id": id, "n": id, "op": op, "args": args])
-                self.q.asyncAfter(deadline: .now() + 25) {
+                self.q.asyncAfter(deadline: .now() + timeout) {
                     if let done = self.pending.removeValue(forKey: id) {
                         DispatchQueue.main.async { done(.failure(LinkError("Your \(W.mac) took too long to answer"))) }
                     }
@@ -1030,7 +1172,9 @@ final class MacLink: ObservableObject {
     /// Mac → phone, 4 MB at a time, into a cache folder Quick Look and Share can open.
     func download(_ path: String, progress: @escaping (Double) -> Void) async throws -> URL {
         let dir = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("Downloads/" + String(abs(path.hashValue)), isDirectory: true)
+            // the same folder for the same file every launch (Swift's hashValue changes each launch, so copies piled up)
+            .appendingPathComponent("Downloads/" + SHA256.hash(data: Data((macID ?? "") .utf8) + Data(path.utf8)).prefix(12).map { String(format: "%02x", $0) }.joined(),
+                                    isDirectory: true)
         try? FileManager.default.removeItem(at: dir)
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         let out = dir.appendingPathComponent((path as NSString).lastPathComponent)
@@ -1052,22 +1196,39 @@ final class MacLink: ObservableObject {
 
     /// Phone → Mac, 4 MB at a time. Returns the path it landed at (renamed if the name was taken).
     func upload(_ data: Data, name: String, to dir: String, progress: @escaping (Double) -> Void) async throws -> String {
-        let chunk = 4 << 20
+        try await upload(size: data.count, name: name, to: dir, progress: progress) { off, len in data.subdata(in: off..<off + len) }
+    }
+
+    /// A file straight from disk, a piece at a time: a multi-GB video never sits in memory whole.
+    func upload(file: URL, name: String, to dir: String, progress: @escaping (Double) -> Void) async throws -> String {
+        let h = try FileHandle(forReadingFrom: file)
+        defer { try? h.close() }
+        let size = Int((try? FileManager.default.attributesOfItem(atPath: file.path)[.size] as? NSNumber)?.intValue ?? 0)
+        return try await upload(size: size, name: name, to: dir, progress: progress) { off, len in
+            try h.seek(toOffset: UInt64(off))
+            return try h.read(upToCount: len) ?? Data()
+        }
+    }
+
+    /// Away from home the pieces are 1 MB, at home 4 MB; each gets time for its size at a crawling 64 kbit/s, never under 25 s.
+    private func upload(size: Int, name: String, to dir: String, progress: @escaping (Double) -> Void,
+                        piece: (Int, Int) throws -> Data) async throws -> String {
+        let chunk = viaInternet ? 1 << 20 : 4 << 20
         var target: String?
         var uploadID: String?
         var i = 0
         repeat {
-            let piece = data.subdata(in: i..<min(i + chunk, data.count))
-            var args: [String: Any] = ["data": piece.base64EncodedString(), "last": i + chunk >= data.count]
+            let bytes = try piece(i, min(chunk, size - i))
+            var args: [String: Any] = ["data": bytes.base64EncodedString(), "last": i + chunk >= size]
             // newer computers hand back an upload id for later chunks; older ones only know the path
             if let uploadID { args["upload"] = uploadID } else if let target { args["target"] = target } else { args["dir"] = dir; args["name"] = name }
-            let d = try await call("upload", args)
+            let d = try await call("upload", args, timeout: max(25, Double(bytes.count) * 4 / 32_000))
             target = d["target"] as? String
             uploadID = d["upload"] as? String
             i += chunk
-            let done = Double(min(i, data.count)) / Double(max(data.count, 1))
+            let done = Double(min(i, size)) / Double(max(size, 1))
             await MainActor.run { progress(done) }
-        } while i < data.count
+        } while i < size
         return target ?? dir
     }
 }
@@ -1083,7 +1244,7 @@ final class Links: ObservableObject {
     @Published private(set) var all: [MacLink]
     @Published private(set) var active: MacLink
     /// Bumps when any link connects, drops or changes computer, so the switcher redraws (vitals don't bump it).
-    @Published private(set) var version = 0
+    @Published var version = 0
     private var bags: [ObjectIdentifier: AnyCancellable] = [:]
 
     private init() {
@@ -1243,6 +1404,19 @@ func decode<T: Decodable>(_ o: Any) -> T? {
     return try? JSONDecoder().decode(T.self, from: d)
 }
 
+/// Downloaded copies (opened, shared, or previewed) older than a day are cleared at launch.
+enum DownloadCache {
+    static func purge() {
+        let fm = FileManager.default
+        let dir = fm.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("Downloads", isDirectory: true)
+        guard let items = try? fm.contentsOfDirectory(at: dir, includingPropertiesForKeys: [.contentModificationDateKey]) else { return }
+        let cutoff = Date().addingTimeInterval(-86_400)
+        for u in items where ((try? u.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast) < cutoff {
+            try? fm.removeItem(at: u)
+        }
+    }
+}
+
 enum Keychain {
     static let service = "com.alenlvovich.triage.ios.pairing"
 
@@ -1272,5 +1446,45 @@ enum Pasteboard {
     static func copyLocal(_ text: String) {
         UIPasteboard.general.setItems([[UTType.utf8PlainText.identifier: text]],
                                       options: [.localOnly: true, .expirationDate: Date().addingTimeInterval(120)])
+    }
+}
+
+
+/// Settings › Connection Log: every attempt, each way in it tried and why one failed, connects and drops, kept across
+/// launches (the newest 300). The connect screen only shows the last few lines of one attempt.
+final class ConnLog: ObservableObject {
+    static let shared = ConnLog()
+    struct Entry: Codable, Identifiable, Hashable {
+        var id = UUID()
+        let t: Date
+        let computer: String
+        let text: String
+        var trouble: Bool { ConnLog.isTrouble(text) }
+    }
+    static let max = 300
+    private static let key = "link.log"
+    @Published private(set) var all: [Entry]
+
+    private init() {
+        all = (UserDefaults.standard.data(forKey: Self.key)).flatMap { try? JSONDecoder().decode([Entry].self, from: $0) } ?? []
+    }
+
+    func add(_ computer: String, _ text: String) {
+        DispatchQueue.main.async {
+            self.all = Array(([Entry(t: Date(), computer: computer, text: text)] + self.all).prefix(Self.max))
+            if let d = try? JSONEncoder().encode(self.all) { UserDefaults.standard.set(d, forKey: Self.key) }
+        }
+    }
+
+    func clear() { all = []; UserDefaults.standard.removeObject(forKey: Self.key) }
+
+    func text(_ l: [Entry]) -> String {
+        let f = DateFormatter(); f.dateFormat = "MMM d, h:mm:ss a"
+        return l.map { "\(f.string(from: $0.t))  \($0.computer.isEmpty ? "-" : $0.computer)  \($0.text)" }.joined(separator: "\n")
+    }
+
+    static func isTrouble(_ s: String) -> Bool {
+        let l = s.lowercased()
+        return ["didn't", "couldn't", "failed", "no answer", "gave up", "can't", "refused", "lost", "unavailable", "blocked"].contains { l.contains($0) }
     }
 }

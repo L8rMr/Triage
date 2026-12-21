@@ -23,8 +23,23 @@ final class ScreenShare: NSObject, SCStreamOutput, SCStreamDelegate {
     private var stream: SCStream?
     private(set) var displayID: CGDirectDisplayID = CGMainDisplayID()
     private var quality: CGFloat = 0.55
-    /// Hands a finished frame (already JPEG) to whoever is watching.
-    var onFrame: ((Data) -> Void)?
+    /// Hands a finished frame (already JPEG) to whoever is watching. Set on main, read on the capture queue: locked.
+    var onFrame: ((Data) -> Void)? {
+        get { frameLock.lock(); defer { frameLock.unlock() }; return _onFrame }
+        set { frameLock.lock(); _onFrame = newValue; frameLock.unlock() }
+    }
+    private var _onFrame: ((Data) -> Void)?
+    private let frameLock = NSLock()
+
+    /// Start and stop run one at a time, in the order asked, and each start belongs to one connection (its owner).
+    /// A late stop from an older connection is ignored instead of stopping, or blanking, the newer stream.
+    private let serial = SerialRunner()
+    private let ownerLock = NSLock()
+    private var _owner: UUID?
+    private var _gen = 0
+    var owner: UUID? { ownerLock.lock(); defer { ownerLock.unlock() }; return _owner }
+    private var generation: Int { ownerLock.lock(); defer { ownerLock.unlock() }; return _gen }
+    private func claim(_ o: UUID?) -> Int { ownerLock.lock(); defer { ownerLock.unlock() }; _owner = o; _gen += 1; return _gen }
     private(set) var running = false
     private var encoder: VideoEncoder?
     private var lastPB: CVPixelBuffer?
@@ -56,8 +71,18 @@ final class ScreenShare: NSObject, SCStreamOutput, SCStreamDelegate {
     }
 
     /// `app`: App mode, just this window (its frame now) in a picture of `out` pixels, the phone's own size.
-    func start(display: CGDirectDisplayID?, fps: Int, maxWidth: Int, quality: CGFloat, codec: String = "jpeg", bitrate: Int = 6_000_000,
+    func start(owner: UUID?, display: CGDirectDisplayID?, fps: Int, maxWidth: Int, quality: CGFloat, codec: String = "jpeg", bitrate: Int = 6_000_000,
                app: (id: CGWindowID, frame: CGRect, out: CGSize)? = nil) async throws {
+        let my = claim(owner)
+        try await serial.run { [self] in
+            guard generation == my else { throw RemoteError(message: "A newer screen request took over") }
+            try await startNow(display: display, fps: fps, maxWidth: maxWidth, quality: quality, codec: codec, bitrate: bitrate, app: app)
+            if generation != my { await stopAsync(); throw RemoteError(message: "A newer screen request took over") }
+        }
+    }
+
+    private func startNow(display: CGDirectDisplayID?, fps: Int, maxWidth: Int, quality: CGFloat, codec: String, bitrate: Int,
+                          app: (id: CGWindowID, frame: CGRect, out: CGSize)?) async throws {
         guard CGPreflightScreenCaptureAccess() else {
             _ = CGRequestScreenCaptureAccess()
             throw RemoteError(message: "Allow Triage under Screen Recording on the Mac (System Settings › Privacy & Security), then try again.")
@@ -167,7 +192,15 @@ final class ScreenShare: NSObject, SCStreamOutput, SCStreamDelegate {
         }
     }
 
-    func stop() { Task { await stopAsync() } }
+    /// Stop the stream `owner` started (nil: whatever is running, for the person at the Mac). Ignored when a newer
+    /// start belongs to someone else.
+    func stop(owner: UUID?) {
+        if let owner, owner != self.owner { return }
+        let my = claim(nil)
+        onFrame = nil
+        Task { try? await serial.run { [self] in if generation == my { await stopAsync() } } }
+        RemoteInput.releaseHeld()       // a drag the stream ended mid-way doesn't leave the button down
+    }
 
     /// A frame went missing on the way (or the phone just joined): send a fresh full picture.
     private var lastKeyRequest = Date.distantPast
@@ -355,6 +388,14 @@ enum RemoteInput {
 
     static func handle(_ events: [[String: Any]]) {
         q.async { events.forEach(one) }
+    }
+
+    /// The phone went away (or the stream stopped) mid-drag: let go of any button it was holding.
+    static func releaseHeld() {
+        q.async {
+            if leftDown { leftDown = false; post(.leftMouseUp, at: cursor, button: .left) }
+            if rightDown { rightDown = false; post(.rightMouseUp, at: cursor, button: .right) }
+        }
     }
 
     private static var display: CGRect { CGDisplayBounds(ScreenShare.shared.displayID) }
@@ -555,11 +596,11 @@ extension RemoteAPI {
         case "displays": done(.success(["displays": ScreenShare.displays, "current": Int(ScreenShare.shared.displayID)]))
         case "screenStart":
             if let other = RemoteServer.shared.screenBusy(for: s) {
-                done(.failure(RemoteError(message: "Another iPhone (\(other)) is using the screen. Stop it there, or in Triage › Settings › iPhone on the Mac.")))
+                done(.failure(RemoteError(message: "Another phone (\(other)) is using the screen. Stop it there, or in Triage › Settings on the Mac.")))
                 return true
             }
             if !RemoteInput.trusted { RemoteInput.askForAccess() }
-            var id = (a["display"] as? Int).map { CGDirectDisplayID($0) }
+            var id = (a["display"] as? Int).flatMap { CGDirectDisplayID(exactly: $0) }     // a phone number never crashes the Mac
             // App mode: one window, brought forward (and fitted to the phone), streamed at the phone's size
             var app: (id: CGWindowID, frame: CGRect, out: CGSize)?
             var fitted = false
@@ -570,7 +611,7 @@ extension RemoteAPI {
                 }
                 fitted = f.fitted
                 id = AppFocus.display(for: f.frame) ?? id
-                app = (wid, f.frame, AppFit.output(view: view, scale: CGFloat(a["viewScale"] as? Double ?? 3), maxLong: a["maxWidth"] as? Int ?? 1600))
+                app = (wid, f.frame, AppFit.output(view: view, scale: CGFloat(min(max(a["viewScale"] as? Double ?? 3, 1), 4)), maxLong: min(max(a["maxWidth"] as? Int ?? 1600, 320), 7680)))
             } else {
                 AppFocus.shared.restore()
             }
@@ -578,9 +619,9 @@ extension RemoteAPI {
             Task {
                 let id = shown, app = app0, fitted = fitted0
                 do {
-                    try await ScreenShare.shared.start(display: id, fps: a["fps"] as? Int ?? 30, maxWidth: a["maxWidth"] as? Int ?? 1600,
+                    try await ScreenShare.shared.start(owner: s.id, display: id, fps: min(max(a["fps"] as? Int ?? 30, 1), 60), maxWidth: min(max(a["maxWidth"] as? Int ?? 1600, 320), 7680),
                                                        quality: CGFloat(a["quality"] as? Double ?? 0.55),
-                                                       codec: a["codec"] as? String ?? "jpeg", bitrate: a["bitrate"] as? Int ?? 6_000_000,
+                                                       codec: a["codec"] as? String ?? "jpeg", bitrate: min(max(a["bitrate"] as? Int ?? 6_000_000, 250_000), 50_000_000),
                                                        app: app)
                     RemoteServer.shared.startWatching(s)
                     if app == nil { RemoteInput.bringPointerHome() }
@@ -615,7 +656,7 @@ extension RemoteAPI {
             }
             done(.success(["apps": apps]))
         case "activate":
-            if let pid = a["pid"] as? Int, let app = NSRunningApplication(processIdentifier: pid_t(pid)) {
+            if let pid = (a["pid"] as? Int).flatMap({ pid_t(exactly: $0) }), let app = NSRunningApplication(processIdentifier: pid) {
                 app.activate()
                 done(.success([:]))
             } else { done(.failure(RemoteError(message: "That app quit"))) }
@@ -725,5 +766,17 @@ enum KeyLayout {
         }
         map = m
         layoutID = id
+    }
+}
+
+
+/// Runs async jobs one after another, in the order they were handed in.
+actor SerialRunner {
+    private var tail: Task<Void, Never>?
+    func run(_ job: @escaping @Sendable () async throws -> Void) async throws {
+        let prev = tail
+        let t = Task { _ = await prev?.value; try await job() }
+        tail = Task { _ = try? await t.value }
+        try await t.value
     }
 }

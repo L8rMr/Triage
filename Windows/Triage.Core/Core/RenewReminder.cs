@@ -21,7 +21,7 @@ public static class RenewReminder
     }
 
     /// Only keys that run out and cover this build: not Founder's Lifetime, not 14-day test keys, not ones already ended.
-    public static bool Applies(LicenseInfo? i, bool licensed) => i != null && licensed && !i.Lifetime && !i.Expires;
+    public static bool Applies(LicenseInfo? i, bool licensed) => i != null && licensed && !i.Lifetime && !i.Expires && !i.Gift;   // gift keys: updates forever, nothing to renew
 
     /// What "once" is counted by: this key, this expiry date, this threshold.
     public static string Tag(LicenseInfo i, int threshold) => $"{i.Id}:{i.UpdatesUntil:yyyy-MM-dd}:{threshold}";
@@ -46,7 +46,7 @@ public static class RenewReminder
     public static string Title(int daysLeft) => $"Your Triage updates run out {When(daysLeft)}";
 
     /// What renewing does. The Store copy can't stay on an older version, so it says what happens instead.
-    public static string Detail(bool store) => "Renew for $19/yr to keep getting new versions" +
+    public static string Detail(bool store) => "Write to hello@triage.fyi for a free updates-forever key" +
         (store ? ". After that, new updates will switch this PC to Free until you renew." : " — your current version keeps working either way.");
 
     public static string Message(int daysLeft, bool store) => $"{Title(daysLeft)}. {Detail(store)}";

@@ -274,6 +274,7 @@ final class DupModel: ObservableObject {
     @Published var status = ""
     @Published var marked: Set<URL> = []
     @Published var minSizeMB = 1.0
+    @Published var skippedCloud = 0
     private var cancel = false
 
     var wasted: Int64 { groups.reduce(0) { $0 + $1.dropFirst().reduce(0) { $0 + $1.size } } }
@@ -287,57 +288,104 @@ final class DupModel: ObservableObject {
         let root = self.root, minSize = Int64(minSizeMB * 1_000_000)
         DispatchQueue.global(qos: .userInitiated).async {
             var bySize: [Int64: [DupFile]] = [:]
-            let keys: [URLResourceKey] = [.fileSizeKey, .isRegularFileKey, .contentModificationDateKey]
+            let keys: [URLResourceKey] = [.fileSizeKey, .isRegularFileKey, .contentModificationDateKey, .isUbiquitousItemKey, .ubiquitousItemDownloadingStatusKey]
             let e = FileManager.default.enumerator(at: root, includingPropertiesForKeys: keys,
                                                    options: [.skipsHiddenFiles, .skipsPackageDescendants], errorHandler: { _, _ in true })
-            var count = 0
+            var count = 0, cloud = 0
             while let u = e?.nextObject() as? URL {
                 if self.cancel { break }
                 if u.path.contains("/Library/") || u.path.contains("/node_modules/") { e?.skipDescendants(); continue }
                 guard let v = try? u.resourceValues(forKeys: Set(keys)), v.isRegularFile == true,
                       let s = v.fileSize, Int64(s) >= minSize else { continue }
+                // A file kept only in iCloud would be downloaded just to be read. Leave it alone.
+                if Self.notOnThisMac(u, v) { cloud += 1; continue }
                 bySize[Int64(s), default: []].append(DupFile(url: u, size: Int64(s), modified: v.contentModificationDate ?? .distantPast))
                 count += 1
                 if count % 500 == 0 { DispatchQueue.main.async { self.status = "Looked at \(count) files…" } }
             }
-            let candidates = bySize.values.filter { $0.count > 1 }
+            // Smallest first, so the count moves steadily and big files don't hold everything up.
+            let candidates = bySize.values.filter { $0.count > 1 }.sorted { ($0.first?.size ?? 0) < ($1.first?.size ?? 0) }
+            let total = candidates.reduce(Int64(0)) { $0 + ($1.first?.size ?? 0) * Int64($1.count) }
+            var done: Int64 = 0, lastShown = Date.distantPast
+            let tick: (Int) -> Void = { n in
+                done += Int64(n)
+                if Date().timeIntervalSince(lastShown) > 0.25 {
+                    lastShown = Date()
+                    let t = ByteCountFormatter.string(fromByteCount: total, countStyle: .file)
+                    let d = ByteCountFormatter.string(fromByteCount: min(done, total), countStyle: .file)
+                    DispatchQueue.main.async { self.status = "Comparing contents… \(d) of \(t)" }
+                }
+            }
             var found: [[DupFile]] = []
-            for (i, group) in candidates.enumerated() {
+            for group in candidates {
                 if self.cancel { break }
-                if i % 20 == 0 { DispatchQueue.main.async { self.status = "Comparing contents… \(i)/\(candidates.count)" } }
                 var byHead: [String: [DupFile]] = [:]
-                for f in group { if let h = Self.hash(f.url, limit: 65_536) { byHead[h, default: []].append(f) } }
-                for same in byHead.values where same.count > 1 {
+                for f in group { if let h = Self.hash(f.url, limit: 65_536, stop: { self.cancel }) { byHead[h, default: []].append(f) } }
+                // Same size and same start: check the end too before reading the whole thing.
+                var byEnds: [String: [DupFile]] = [:]
+                for (head, same) in byHead where same.count > 1 {
+                    for f in same { if let t = Self.tail(f.url, 65_536) { byEnds[head + t, default: []].append(f) } }
+                }
+                var counted: Int64 = 0
+                for same in byEnds.values where same.count > 1 {
                     var byFull: [String: [DupFile]] = [:]
-                    for f in same { if let h = Self.hash(f.url, limit: nil) { byFull[h, default: []].append(f) } }
+                    for f in same {
+                        if self.cancel { break }
+                        if let h = Self.hash(f.url, limit: nil, stop: { self.cancel }, progress: tick) { byFull[h, default: []].append(f) }
+                        counted += f.size
+                    }
                     for d in byFull.values where d.count > 1 {
                         found.append(d.sorted { $0.modified < $1.modified })   // oldest first = the original
                     }
                 }
+                tick(Int(group.reduce(Int64(0)) { $0 + $1.size } - counted))
             }
             found.sort { ($0.first?.size ?? 0) * Int64($0.count - 1) > ($1.first?.size ?? 0) * Int64($1.count - 1) }
+            let stopped = self.cancel
             DispatchQueue.main.async {
+                self.skippedCloud = cloud
                 self.groups = found
                 self.marked = Set(found.flatMap { $0.dropFirst().map(\.url) })
                 self.scanning = false
-                self.status = found.isEmpty ? "No duplicates over \(Int(self.minSizeMB)) MB." : ""
+                let skip = cloud > 0 ? " Skipped \(cloud) file\(cloud == 1 ? "" : "s") kept only in iCloud." : ""
+                if stopped { self.status = "Stopped." + skip }
+                else { self.status = (found.isEmpty ? "No duplicates over \(Int(self.minSizeMB)) MB." : "") + skip }
             }
         }
     }
 
-    static func hash(_ url: URL, limit: Int?) -> String? {
+    /// True for a file whose contents live only in iCloud (or another File Provider) right now.
+    static func notOnThisMac(_ u: URL, _ v: URLResourceValues) -> Bool {
+        if v.isUbiquitousItem == true, let s = v.ubiquitousItemDownloadingStatus, s != .current { return true }
+        var st = stat()
+        if lstat(u.path, &st) == 0, st.st_flags & 0x40000000 != 0 { return true }   // SF_DATALESS
+        return false
+    }
+
+    static func hash(_ url: URL, limit: Int?, stop: () -> Bool = { false }, progress: ((Int) -> Void)? = nil) -> String? {
         guard let h = try? FileHandle(forReadingFrom: url) else { return nil }
         defer { try? h.close() }
         var hasher = SHA256()
         var read = 0
         while true {
-            let chunk = h.readData(ofLength: 1_048_576)
-            if chunk.isEmpty { break }
+            if stop() { return nil }
+            guard let chunk = try? h.read(upToCount: 1_048_576), !chunk.isEmpty else { break }
             hasher.update(data: chunk)
             read += chunk.count
+            progress?(chunk.count)
             if let limit, read >= limit { break }
         }
         return hasher.finalize().map { String(format: "%02x", $0) }.joined()
+    }
+
+    /// The last `n` bytes, hashed: a cheap second check before reading a whole file.
+    static func tail(_ url: URL, _ n: Int) -> String? {
+        guard let h = try? FileHandle(forReadingFrom: url) else { return nil }
+        defer { try? h.close() }
+        guard let end = try? h.seekToEnd() else { return nil }
+        try? h.seek(toOffset: end > UInt64(n) ? end - UInt64(n) : 0)
+        guard let d = try? h.readToEnd() else { return nil }
+        return SHA256.hash(data: d).map { String(format: "%02x", $0) }.joined()
     }
 
     func keep(_ rule: String) {

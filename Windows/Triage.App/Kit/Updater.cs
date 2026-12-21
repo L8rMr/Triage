@@ -80,7 +80,7 @@ public sealed class Updater
             var newer = Installed != "local" && UpdateCheck.IsNewer(info, Mine);
             Set(newer ? State.Available : State.UpToDate);
             // a license's 12 months of updates over: Triage keeps working, it just stops installing newer builds on its own
-            if (Now == State.Available && auto && Automatic && info.Signed && (info.Date is not { } rel || License.Shared.CoversUpdate(rel))) await Install();
+            if (Now == State.Available && auto && Automatic && info.Signed && !declined && (info.Date is not { } rel || License.Shared.CoversUpdate(rel))) await Install();
         }
         catch (System.Net.Http.HttpRequestException e) when (e.StatusCode == System.Net.HttpStatusCode.NotFound)
         { Latest = null; LatestSha = null; Set(State.UpToDate); }      // nothing released yet (or one is being published right now)
@@ -88,36 +88,69 @@ public sealed class Updater
     }
 
     /// Download the installer, check it, then run it silently (it closes Triage, installs, and reopens it).
+    /// 0…1 while the installer downloads (Settings draws a bar); null otherwise.
+    public double? Progress { get; private set; }
+
+    /// You said No to Windows' permission prompt: automatic installs stop until Triage restarts.
+    bool declined;
+
     public async Task Install()
     {
         if (Latest is not UpdateInfo info) return;
         // not signed yet: the updater won't run it as administrator, so it goes to your browser and you run it yourself
-        if (!info.Signed)
-        {
-            Platform.Open(info.Url);
-            Set(State.Available, "Downloading in your browser. Open it when it finishes: Windows says it's from an unknown publisher until Triage's releases are signed, so click More info, then Run anyway. Your settings stay.");
-            return;
-        }
+        Progress = 0;
         Set(State.Installing, "Downloading the update…");
         try
         {
+            // the download goes to Temp and installs quietly behind Windows' one Yes/No prompt (no setup wizard)
             var file = Path.Combine(Path.GetTempPath(), $"TriageSetup-{info.Version.ToString(3)}.exe");
             using (var h = Http())
-            using (var s = await h.GetStreamAsync(info.Url))
-            using (var f = File.Create(file)) await s.CopyToAsync(f);
+            using (var r = await h.GetAsync(info.Url, System.Net.Http.HttpCompletionOption.ResponseHeadersRead))
+            {
+                r.EnsureSuccessStatusCode();
+                var total = r.Content.Headers.ContentLength;
+                using var s = await r.Content.ReadAsStreamAsync();
+                using var f = File.Create(file);
+                var buf = new byte[81920];
+                long done = 0; var shown = -1;
+                int n;
+                while ((n = await s.ReadAsync(buf)) > 0)
+                {
+                    await f.WriteAsync(buf.AsMemory(0, n));
+                    done += n;
+                    // the bar in Settings: whole percents (and MB), so it moves without redrawing on every chunk
+                    var pct = total is > 0 ? (int)(done * 100 / total.Value) : -1;
+                    if (pct != shown)
+                    {
+                        shown = pct;
+                        Progress = pct >= 0 ? pct / 100.0 : null;
+                        Set(State.Installing, total is > 0 ? $"Downloading the update… {pct}% of {total.Value / 1048576.0:0} MB" : $"Downloading the update… {done / 1048576.0:0} MB");
+                    }
+                }
+            }
+            Progress = null;
             // keep it open read-only (others may read, nobody may write) from the checks until Windows has started it
             using (var held = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.Read))
             {
                 Set(State.Installing, "Checking the download…");
-                var why = await Task.Run(() => UpdateCheck.Refuse(file, held, info));
+                // The file decides, never the feed alone: the hash published with it, then either Windows' code signature
+                // from Triage's publisher or Triage's own release key (Ed25519, the same key that signs the Mac's updates;
+                // its private half lives only in the release build). Only then does the quiet install run.
+                var why = await Task.Run(() => UpdateCheck.RefuseHash(held, info)
+                    ?? (UpdateCheck.Refuse(file, held, info) == null ? null : UpdateCheck.RefuseReleaseKey(held, info)));
                 if (why != null) { held.Dispose(); try { File.Delete(file); } catch { } Set(State.Failed, why); return; }
-                Set(State.Installing, "Installing… Triage reopens by itself.");
+                Set(State.Installing, "Installing… Windows asks once, then Triage reopens by itself.");
+                // the same choices as the first install (shortcuts, start with Windows, the prompt helper) carry over
                 Process.Start(new ProcessStartInfo(file, "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS") { UseShellExecute = true, Verb = "runas" });
             }
             await Task.Delay(1500);
             TriageApplication.Current.Quit();
         }
-        catch (System.ComponentModel.Win32Exception) { Set(State.Available, "Windows asked for permission and didn't get it. Click Update now to try again."); }
-        catch (Exception e) { Set(State.Failed, e.Message); }
+        catch (System.ComponentModel.Win32Exception)
+        {
+            declined = true;      // no asking again every 30 minutes: until Triage restarts, only Update now tries
+            Progress = null; Set(State.Available, "Windows asked for permission and didn't get it. Click Update now to try again.");
+        }
+        catch (Exception e) { Progress = null; Set(State.Failed, e.Message); }
     }
 }

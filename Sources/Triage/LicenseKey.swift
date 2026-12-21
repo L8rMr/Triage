@@ -34,7 +34,7 @@ struct LicenseInfo: Equatable {
     }
     /// After a beta: the thank-you (and the 40% off Founder's Lifetime) the apps show once a beta key runs out.
     static let betaEndedTitle = "Beta ended — thanks!"
-    static let betaEndedLine = "Your beta key ran out, so Triage is on the free plan now. Here's 40% off Founder's Lifetime: every update, forever."
+    static let betaEndedLine = "Your beta key ran out, so Triage is on the free plan now. Thank you for testing. Keep Pro for $5 once: every update, forever."
     static let betaOfferURL = URL(string: "https://triage.fyi/beta/thanks/")!
     var seats: String {
         plan == "family" ? "\(people) people, up to \(computers) computers, every phone"

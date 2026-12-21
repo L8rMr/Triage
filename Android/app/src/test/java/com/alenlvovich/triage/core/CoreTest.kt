@@ -147,7 +147,7 @@ class LicenseTest {
         assertNull(LicenseKey.decode(beta.s("unknownPlan"), beta.s("publicKey")))
         assertNull(LicenseKey.decode(beta.s("betaInV1"), beta.s("publicKey")))
         assertNull(LicenseKey.decode(beta.s("key")))
-        assertTrue(com.alenlvovich.triage.core.pro.LicenseInfo.BETA_ENDED_LINE.contains("40% off Founder's Lifetime"))
+        assertTrue(com.alenlvovich.triage.core.pro.LicenseInfo.BETA_ENDED_LINE.contains("\$5 once"))
     }
 
     @Test fun activationLinks() {
@@ -212,7 +212,7 @@ class WireTest {
         assertEquals(tok, (away[0] as Route.Introduce).card.rv)
         // with a door too: after the direct ways, before IPv6 and the relay knock; and never "around the VPN" (it picks its own network)
         val both = MacLink.plan(pc.copy(publicHost = "1.2.3.4", publicPort = 52385, v6 = listOf("2600::9")), emptyList(), Net(onWiFi = false, vpn = false), knock = true)
-        assertEquals(listOf("Internet (QUIC)", "Internet (introduced)", "Internet (IPv6)", "Internet (QUIC)", "Internet (relay knock)"), both.map { it.label })
+        assertEquals(listOf("Internet (QUIC)", "Internet (IPv6, introduced)", "Internet (introduced)", "Internet (IPv6)", "Internet (QUIC)", "Internet (relay knock)"), both.map { it.label })
         assertTrue(MacLink.plan(pc, emptyList(), Net(onWiFi = false, vpn = true)).none { it is Route.AroundVpn && it.inner is Route.Introduce })
         // the card keeps only a real token, and no token means no introduced route
         val parsed = Cards.parse(listOf(kotlinx.serialization.json.buildJsonObject {
@@ -233,5 +233,30 @@ class WireTest {
         val a = args("path" to "/x", "offset" to 4, "deep" to listOf("a"), "none" to null)
         assertEquals("""{"path":"/x","offset":4,"deep":["a"],"none":null}""", a.toString())
         assertEquals(4, a["offset"]!!.jsonPrimitive.int)
+    }
+
+    @Test fun giveUpLeavesTimeForEveryWay() {
+        // six ways in (QUIC, IPv6-introduced, introduced, IPv6 x2, relay knock) all get their try
+        assertTrue(MacLink.budgetFor(6) >= 6 * 5)
+        assertEquals(60, MacLink.budgetFor(20))
+    }
+
+    @Test fun connectionLogKeepsTheNewestAndSpotsTrouble() {
+        val mem = mutableMapOf<String, String?>()
+        val prefs = object : com.alenlvovich.triage.core.store.Prefs {
+            override fun string(key: String) = mem[key]
+            override fun put(key: String, value: String?) { mem[key] = value }
+        }
+        val log = com.alenlvovich.triage.core.link.ConnLog.of(prefs)
+        log.clear()
+        log.add("Lich", "Internet (IPv6, introduced): No answer in 5 s")
+        log.add("Lich", "Connected over Internet (relay knock) (phone on cellular)")
+        assertEquals("Connected over Internet (relay knock) (phone on cellular)", log.all.value.first().text)
+        assertTrue(log.all.value.last().trouble)
+        assertFalse(log.all.value.first().trouble)
+        repeat(400) { log.add("Lich", "line $it") }
+        assertEquals(com.alenlvovich.triage.core.link.ConnLog.MAX, log.all.value.size)
+        log.clear()
+        assertTrue(log.all.value.isEmpty())
     }
 }

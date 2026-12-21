@@ -190,12 +190,19 @@ class Links(
     }
 
     // Everyone at once
-    /** Leaving the app: keep the connections for 25 s, so checking a code in Messages doesn't drop the computer.
-     *  Gone longer: hang up, and resumeAll() dials back in. */
+    /** Leaving the app: MainActivity waits 2 minutes, then calls this, which keeps the connections 25 s more (about
+     *  2.5 minutes in all), so checking a code in Messages doesn't drop the computer. Gone longer: hang up, and
+     *  resumeAll() dials back in. */
     private var hangUp: Job? = null
     fun suspendAll() {
         hangUp?.cancel()
         hangUp = scope.launch { delay(25_000); _all.value.forEach { it.suspend() } }
+    }
+    /** Hang up now, not in 25 s: a background worker is about to return, and Android may freeze the app before a
+     *  timer could fire, leaving half-open connections the computer keeps counting as connected. */
+    fun suspendNow() {
+        hangUp?.cancel(); hangUp = null
+        _all.value.forEach { it.suspend() }
     }
     fun resumeAll() {
         hangUp?.cancel(); hangUp = null
@@ -218,6 +225,19 @@ class Links(
                 ?: throw Introducer.Refused("Couldn't learn this network's internet address (STUN blocked)")
             val (h, p) = Introducer.knock(token, me, fallbackPort)
             com.alenlvovich.triage.core.relay.KnockAnswer(h, p, localPort)
+        }
+    override suspend fun introduce6(token: String, to: String): com.alenlvovich.triage.core.relay.KnockAnswer =
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            // which of our addresses reaches theirs (picks the route, sends nothing), and a free local port to come from
+            val me = java.net.DatagramSocket().use { s ->
+                s.connect(java.net.InetAddress.getByName(to), Introducer.QUIC_PORT)
+                (s.localAddress as? java.net.Inet6Address)?.takeIf { !it.isLinkLocalAddress && !it.isSiteLocalAddress && !it.isLoopbackAddress }
+            } ?: throw Introducer.Refused("This network has no IPv6 route to the computer")
+            val local = java.net.DatagramSocket(0).use { it.localPort }
+            val (h, p) = Introducer.knock(token, (me.hostAddress ?: "").substringBefore('%') to local, null)
+            // a newer PC answers with its IPv6 front gate (port 52386); an older one with an IPv4 address: aim at its door
+            if (h.contains(':')) com.alenlvovich.triage.core.relay.KnockAnswer(h, p, local)
+            else com.alenlvovich.triage.core.relay.KnockAnswer(to, Introducer.QUIC_PORT, local)
         }
     override fun openInvite(token: ByteArray) = inviteHook(token)
 }

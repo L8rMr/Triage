@@ -28,6 +28,8 @@ public sealed class Session
     byte[]? key;
     string? code;
     byte[]? pairToken;
+    /// A typed-code exchange answered and not yet confirmed by the phone (a new try while one is open = a wrong code).
+    byte[]? pakeIsk;
     volatile bool pairAllowed;
     int attempts;
     long lastSeq;
@@ -40,6 +42,9 @@ public sealed class Session
 
     // screen frames in flight (drop instead of queueing lag)
     int framesInFlight;
+    DateTime lastFrameOut;      // the last frame that finished sending (or when sending started after a quiet spell)
+    int unfinished;             // frames handed to the link that haven't finished sending
+    bool notedStuck;
     readonly List<DateTime> sentAt = new();
     bool needKey;
     readonly object frameGate = new();
@@ -157,8 +162,11 @@ public sealed class Session
             if (framesInFlight >= limit)
             {
                 if (video) needKey = true;
+                Stuck(now);
                 return false;
             }
+            Stuck(now);
+            if (unfinished++ == 0) lastFrameOut = now;
             if (isKey) needKey = false;
             framesInFlight++;
             sentAt.Add(now);
@@ -170,11 +178,22 @@ public sealed class Session
             sent?.Invoke(System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds);
             lock (frameGate)
             {
+                lastFrameOut = DateTime.UtcNow;
+                unfinished = Math.Max(0, unfinished - 1);
+                if (notedStuck) { notedStuck = false; server.Record(DeviceName, "Screen frames are getting through again"); }
                 framesInFlight = Math.Max(0, framesInFlight - 1);
                 if (sentAt.Count > 0) sentAt.RemoveAt(0);
             }
         });
         return true;
+    }
+
+    /// Frames are going out but none has finished sending for 5 s: the link to this phone isn't carrying them. Said once.
+    void Stuck(DateTime now)        // under frameGate
+    {
+        if (unfinished == 0 || notedStuck || (now - lastFrameOut).TotalSeconds <= 5) return;
+        notedStuck = true;
+        server.Record(DeviceName, "Screen frames aren't getting through (the connection is too slow, or large packets are blocked)");
     }
 
     // MARK: Handshake
@@ -227,7 +246,8 @@ public sealed class Session
                 DeviceModel = o.Str("model") is { Length: > 0 } m ? (m.Length > 60 ? m[..60] : m) : null;
                 clientPub = pub;
                 var known = server.Secret(id) != null;
-                var sameCloud = o.Strs("cloud").Contains(RemoteServer.MacID);
+                // newer iPhones send salted hashes of the iCloud computers they know (not the ids themselves)
+                var sameCloud = o.Strs("cloud").Contains(RemoteServer.MacID) || CloudHashed(o);
                 // a phone holding this PC's pair-from-anywhere code (no iCloud: Android) is expected from the internet
                 var invited = known ? null : Cloud.Relay.Shared.InviteToken(o.Str("invite"));
                 if (internetPeer != null) server.Record("Internet", $"Hello from {DeviceName} at {internetPeer} ({(known ? "paired" : "not paired")})");
@@ -248,7 +268,7 @@ public sealed class Session
                 {
                     ["t"] = "hello", ["v"] = 1, ["name"] = RemoteServer.ComputerName, ["macID"] = RemoteServer.MacID,
                     ["pub"] = Convert.ToBase64String(eph.PublicRaw), ["nonce"] = Convert.ToBase64String(nonce),
-                    ["paired"] = known, ["mode"] = RemoteServer.Raw(server.Mode), ["platform"] = "windows",
+                    ["paired"] = known, ["mode"] = RemoteServer.Raw(server.Mode), ["platform"] = "windows", ["pake"] = 1,
                 });
                 // Same iCloud account? The phone read our pairing key from the private database: no code needed.
                 cloudCandidate = !known && sameCloud;
@@ -294,9 +314,12 @@ public sealed class Session
                 if (o.Str("name") is { Length: > 0 } pn) DeviceName = pn.Trim().Length > 40 ? pn.Trim()[..40] : pn.Trim();
                 var proof = B64(o.Str("proof"));
                 if (o.Bool("invite") == true) { PairInvited(proof); return; }
+                if (B64(o.Str("pake")) is { } yPhone) { PairTyped(yPhone); return; }
                 if (code == null || pairToken == null || DeviceID == null || clientPub == null || proof == null) { Reject("Not pairing"); return; }
                 // scanned QR: the 128-bit token keys the proof (nothing to guess or crack); typed: the 6-digit code
                 var qr = o.Bool("qr") == true;
+                // a typed code as a plain proof could be cracked offline by someone in the middle: only the PAKE now
+                if (!qr) { Reject("Update Triage on this phone to pair with a typed code, or scan the QR code on the PC."); return; }
                 var k = qr ? pairToken : Crypto.Sha256(Crypto.Utf8(code));
                 // before Allow there's no code on screen to guess: say so, and count nothing (else anyone on the
                 // network could run up the lockout without the person at the PC ever seeing a request)
@@ -325,10 +348,65 @@ public sealed class Session
                 server.Authenticated(this);
                 break;
             }
+            case "pakeConfirm":
+            {
+                var tag = B64(o.Str("tag"));
+                if (pakeIsk is not { } isk || code == null || DeviceID == null || clientPub == null || tag == null) { Reject("Not pairing"); return; }
+                pakeIsk = null;
+                if (!System.Security.Cryptography.CryptographicOperations.FixedTimeEquals(Cpace.Tag(isk, "phone"), tag)) { WrongCode(); return; }
+                var secret = Crypto.Hkdf(eph.Shared(clientPub), isk, "triage-pair-v2");
+                server.StorePairing(DeviceID, DeviceName, secret);
+                code = null;
+                pairToken = null;
+                Unlock(secret);
+                var hello = RemoteApi.Hello(server.Mode);
+                hello["secret"] = Convert.ToBase64String(secret);
+                SendSecure(new D { ["t"] = "ready", ["body"] = hello });
+                server.Authenticated(this);
+                break;
+            }
             default:
                 Reject("Say hello first");
                 break;
         }
+    }
+
+    /// A typed code, as CPace: our share and a tag only the right code reproduces. The phone checks the tag, then
+    /// confirms with its own. Each try is one guess for anyone in the middle, and tries are counted here.
+    void PairTyped(byte[] yPhone)
+    {
+        if (code == null || DeviceID == null || clientPub == null) { Reject("Not pairing"); return; }
+        if (!pairAllowed) { SendPlain(new D { ["t"] = "error", ["error"] = "Click Allow on the PC first", ["retry"] = true }); return; }
+        if (pakeIsk != null) { pakeIsk = null; if (!WrongCode(quiet: true)) return; }      // the last try's code was wrong
+        var sid = Crypto.Sha256(Transcript("pake"));
+        Cpace.Side side;
+        try { side = new Cpace.Side(Cpace.Generator(code, sid)); } catch { Reject("Couldn't start pairing. Try again."); return; }
+        if (yPhone.Length != 32 || side.Shared(yPhone) is not { } k) { Reject("That doesn't look like Triage"); return; }
+        pakeIsk = Cpace.Isk(sid, yPhone, side.Share, k);
+        SendPlain(new D { ["t"] = "pake", ["y"] = Convert.ToBase64String(side.Share), ["tag"] = Convert.ToBase64String(Cpace.Tag(pakeIsk, "pc")) });
+    }
+
+    /// One wrong code. Three on this connection, or too many on this PC, ends pairing. Answers whether to go on.
+    bool WrongCode(bool quiet = false)
+    {
+        attempts++;
+        var paused = server.PairingFailed();
+        if (paused || attempts >= 3)
+        {
+            server.EndPairing();
+            server.Record(DeviceName, paused ? "Pairing failed: too many wrong codes" : "Pairing failed: wrong code three times");
+            Reject(paused ? "Too many wrong codes. Pairing is paused on this PC." : "Wrong code three times. Start pairing again.");
+            return false;
+        }
+        if (!quiet) SendPlain(new D { ["t"] = "error", ["error"] = "Wrong code", ["retry"] = true });
+        return true;
+    }
+
+    static bool CloudHashed(JsonObject? o)
+    {
+        if (B64(o.Str("cloudSalt")) is not { Length: >= 16 } salt) return false;
+        var mine = Convert.ToHexString(Crypto.Sha256(Crypto.Cat(salt, Crypto.Utf8(RemoteServer.MacID)))[..16]).ToLowerInvariant();
+        return o.Strs("cloudH").Contains(mine);
     }
 
     static byte[]? B64(string? s)
@@ -342,6 +420,7 @@ public sealed class Session
     {
         if (clientPub == null) return;
         key = Crypto.Hkdf(eph.Shared(clientPub), Crypto.Cat(secret, nonce), "triage-session-v1");
+        Link.Limit = 16 << 20;        // proved: uploads may come in big pieces now
     }
 
     // MARK: Requests
@@ -368,7 +447,8 @@ public sealed class Session
         {
             // always passed on: a phone checking in after setup must reach the helper; the helper itself only acts
             // on Windows' approval screen, and only for a phone holding its key
-            if (args.Str("b") is string sealedBatch) SecureDesk.Relay(sealedBatch);
+            // (View only: nothing is passed, since approving a Windows prompt is control)
+            if (server.Mode == RemoteMode.Full && args.Str("b") is string sealedBatch) SecureDesk.Relay(sealedBatch);
             return;
         }
         if (op == "subscribe")

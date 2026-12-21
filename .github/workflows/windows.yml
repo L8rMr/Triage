@@ -151,12 +151,20 @@ jobs:
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
+          SPARKLE_ED_PRIVATE_KEY: ${{ secrets.SPARKLE_ED_PRIVATE_KEY }}
         run: |
           if ($env:SIGNED -ne 'yes') { Write-Host "::warning::Not published: TriageSetup.exe isn't signed, and the updater refuses unsigned installers."; exit 0 }
           # the committed license key was made in a coding session and its private half is gone: Tools/license/keygen.mjs --write
           if (Select-String -Quiet -SimpleMatch '3DUVa1bhGVGQQF6jtG5r0ydItYrN273E7CaUOZurB/s=' Windows/Triage.Core/Core/License.cs) { Write-Host "::error::The license public key is still the placeholder. Run node Tools/license/keygen.mjs --write before tagging."; exit 1 }
           $tag = $env:GITHUB_REF_NAME
           $hash = (Get-FileHash Windows/Output/TriageSetup.exe -Algorithm SHA256).Hash.ToLowerInvariant()
+          # Triage's release key signs the installer's bytes: the in-app updater installs only a file it can check
+          # against that key (or Windows' code signature). Without the key, installed copies can't update.
+          if (-not $env:SPARKLE_ED_PRIVATE_KEY) { Write-Host "::error::No SPARKLE_ED_PRIVATE_KEY secret: the Windows app won't install an update it can't check."; exit 1 }
+          python -m pip install --quiet cryptography
+          $edLine = python Tools/ci/sparkle_sign.py Windows/Output/TriageSetup.exe "IphfQVKbzG2ffC1stLKPjeMj9sJXm/LKb3vKCNAZAWY="
+          if ($LASTEXITCODE -ne 0 -or $edLine -notmatch 'edSignature="([^"]+)"') { Write-Host "::error::Couldn't sign the installer with the release key"; exit 1 }
+          $ed = $Matches[1]
           # version.json: what the PC's updater reads; it checks the installer against sha256 before running it
           [ordered]@{
             version = $env:TRIAGE_VERSION
@@ -165,6 +173,7 @@ jobs:
             note    = (git log -1 --format=%s $env:GITHUB_SHA)
             url     = "https://github.com/$env:GITHUB_REPOSITORY/releases/download/$tag/TriageSetup.exe"
             sha256  = $hash
+            edSignature = $ed
           } | ConvertTo-Json | Set-Content -Encoding utf8NoBOM version.json
           Get-Content version.json | Write-Host
           for ($try = 1; $try -le 5; $try++) {
@@ -175,7 +184,8 @@ jobs:
               # the updater reads the windows-feed release, so a signed v1.2.3 release reaches it too
               gh release view windows-feed 2>$null | Out-Null
               if ($LASTEXITCODE -ne 0) { gh release create windows-feed --title "Windows update feed" --notes "What the Windows app's updater reads." --prerelease --target $env:GITHUB_SHA }
-              gh release upload windows-feed version.json --clobber
+              # the installer too: the site's download link is .../windows-feed/TriageSetup.exe, always the newest release
+              gh release upload windows-feed version.json Windows/Output/TriageSetup.exe --clobber
               exit 0
             }
             Start-Sleep 10
@@ -189,11 +199,19 @@ jobs:
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
+          SPARKLE_ED_PRIVATE_KEY: ${{ secrets.SPARKLE_ED_PRIVATE_KEY }}
         run: |
           $tag = $env:GITHUB_REF_NAME
           $signed = $env:SIGNED -eq 'yes'
           if ($signed -and (Select-String -Quiet -SimpleMatch '3DUVa1bhGVGQQF6jtG5r0ydItYrN273E7CaUOZurB/s=' Windows/Triage.Core/Core/License.cs)) { Write-Host "::error::The license public key is still the placeholder."; exit 1 }
           $hash = (Get-FileHash Windows/Output/TriageSetup.exe -Algorithm SHA256).Hash.ToLowerInvariant()
+          # Triage's release key signs the installer's bytes: the in-app updater installs only a file it can check
+          # against that key (or Windows' code signature). Without the key, installed copies can't update.
+          if (-not $env:SPARKLE_ED_PRIVATE_KEY) { Write-Host "::error::No SPARKLE_ED_PRIVATE_KEY secret: the Windows app won't install an update it can't check."; exit 1 }
+          python -m pip install --quiet cryptography
+          $edLine = python Tools/ci/sparkle_sign.py Windows/Output/TriageSetup.exe "IphfQVKbzG2ffC1stLKPjeMj9sJXm/LKb3vKCNAZAWY="
+          if ($LASTEXITCODE -ne 0 -or $edLine -notmatch 'edSignature="([^"]+)"') { Write-Host "::error::Couldn't sign the installer with the release key"; exit 1 }
+          $ed = $Matches[1]
           [ordered]@{
             version = $env:TRIAGE_VERSION
             sha     = $env:GITHUB_SHA
@@ -201,6 +219,7 @@ jobs:
             note    = (git log -1 --format=%s $env:GITHUB_SHA)
             url     = "https://github.com/$env:GITHUB_REPOSITORY/releases/download/$tag/TriageSetup.exe"
             sha256  = $hash
+            edSignature = $ed
             signed  = $signed
           } | ConvertTo-Json | Set-Content -Encoding utf8NoBOM version.json
           Get-Content version.json | Write-Host
@@ -211,7 +230,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit 1 }
           gh release view windows-feed 2>$null | Out-Null
           if ($LASTEXITCODE -ne 0) { gh release create windows-feed --title "Windows update feed" --notes "What the Windows app's updater reads. The installers are on the windows-v releases." --prerelease --target $env:GITHUB_SHA }
-          gh release upload windows-feed version.json --clobber
+          gh release upload windows-feed version.json Windows/Output/TriageSetup.exe --clobber   # the site links windows-feed/TriageSetup.exe: always the newest release
 
       - name: Publish the beta installer (integrate/all, unsigned until the Microsoft Store listing is live)
         # Beta testers only. Unsigned, so Windows SmartScreen warns ("More info" > "Run anyway") and the in-app
@@ -220,6 +239,7 @@ jobs:
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
+          SPARKLE_ED_PRIVATE_KEY: ${{ secrets.SPARKLE_ED_PRIVATE_KEY }}
         run: |
           $msg = (git log -1 --format=%s $env:GITHUB_SHA)
           "$env:GITHUB_SHA`n$((Get-Date).ToUniversalTime().ToString('o'))`n$msg" | Set-Content -NoNewline -Encoding utf8 version.txt
@@ -235,6 +255,7 @@ jobs:
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
+          SPARKLE_ED_PRIVATE_KEY: ${{ secrets.SPARKLE_ED_PRIVATE_KEY }}
         run: |
           $msg = (git log -1 --format=%s $env:GITHUB_SHA)
           "$env:GITHUB_SHA`n$((Get-Date).ToUniversalTime().ToString('o'))`n$msg" | Set-Content -NoNewline -Encoding utf8 version.txt

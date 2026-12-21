@@ -12,6 +12,8 @@ enum CloudIDs {
     static let alertZone = CKRecordZone.ID(zoneName: "TriageAlerts", ownerName: CKCurrentUserDefaultName)
 }
 
+struct WolTarget: Equatable { let mac: String; let bcast: String?; let wired: Bool }
+
 struct CloudMac: Identifiable, Equatable {
     let id: String            // the Mac's macID
     let name: String
@@ -34,6 +36,10 @@ struct CloudMac: Identifiable, Equatable {
     var homeNow: String? = nil
     /// The computer's token at Triage's introducer (from its card): lets this phone ask it to knock.
     var rv: String? = nil
+    /// Wake-on-LAN: its network cards' hardware and broadcast addresses (from its card).
+    var wol: [WolTarget] = []
+    /// Reachable away from home (not just on its Wi-Fi): iCloud, the introducer, a router door, or IPv6.
+    var reachableAway: Bool { fromCloud || rv != nil || publicHost != nil || !v6.isEmpty }
     /// The router's TCP door to the Mac's WebSocket port, when it opened one (sent inside "mode": "full;tcp=52384").
     var tcpPort: Int? { mode.split(separator: ";").first { $0.hasPrefix("tcp=") }.flatMap { Int($0.dropFirst(4)) } }
     /// "mac" or "windows" (a PC adds "os=windows" to "mode").
@@ -55,7 +61,7 @@ final class CloudDirectory: ObservableObject {
         let cards = Cards.all
         var out = fromICloud.map { m -> CloudMac in
             var m = m
-            if let c = cards.first(where: { $0.id == m.id }) { m.v6 = c.v6; m.doors = c.doors; m.rv = c.rv }
+            if let c = cards.first(where: { $0.id == m.id }) { m.v6 = c.v6; m.doors = c.doors; m.rv = c.rv; m.wol = c.wol }
             return m
         }
         for c in cards where !out.contains(where: { $0.id == c.id || $0.name == c.name }) { out.append(c) }
@@ -194,6 +200,8 @@ final class TriageFramer: NWProtocolFramerImplementation {
                 return 4
             }
             guard got else { return 4 }
+            // the same 16 MB ceiling as the WebSocket: whatever answers can't make the phone hold more
+            if len > 16 << 20 { framer.markFailed(error: .posix(.EMSGSIZE)); return 0 }
             let msg = NWProtocolFramer.Message(definition: Self.definition)
             if !framer.deliverInputNoCopy(length: Int(len), message: msg, isComplete: true) { return 0 }
         }
@@ -381,7 +389,11 @@ enum Cards {
                             port: d["port"] as? Int ?? 52384, mode: mode,
                             seen: Date(timeIntervalSince1970: d["seen"] as? Double ?? 0),
                             v6: d["v6"] as? [String] ?? [], fromCloud: false, doors: d["doors"] as? String,
-                            rv: d["rv"] as? String)
+                            rv: d["rv"] as? String,
+                            wol: (d["wol"] as? [[String: Any]] ?? []).compactMap { w in
+                                guard let m = w["mac"] as? String, m.range(of: "^([0-9a-f]{2}:){5}[0-9a-f]{2}$", options: .regularExpression) != nil else { return nil }
+                                return WolTarget(mac: m, bcast: w["bcast"] as? String, wired: w["wired"] as? Bool ?? false)
+                            })
         }
     }
 
@@ -401,6 +413,7 @@ enum Cards {
         guard let id = card["id"] as? String else { return }
         var c = card
         c["seen"] = Date().timeIntervalSince1970
+        if c["wol"] == nil, let old = raw.first(where: { $0["id"] as? String == id }) { c["wol"] = old["wol"] }   // keep how to wake it
         if c["publicHost"] == nil, let old = raw.first(where: { $0["id"] as? String == id }) {
             // no door this time (router asleep?): keep the last known public address to try anyway
             c["publicHost"] = old["publicHost"]; c["tcp"] = old["tcp"]; c["publicPort"] = old["publicPort"]; c["tls"] = old["tls"]
@@ -411,6 +424,11 @@ enum Cards {
 
     static func forget(name: String) {
         raw = raw.filter { $0["name"] as? String != name }
+        CloudDirectory.shared.cardsChanged()
+    }
+
+    static func forget(id: String) {
+        raw = raw.filter { $0["id"] as? String != id }
         CloudDirectory.shared.cardsChanged()
     }
 }

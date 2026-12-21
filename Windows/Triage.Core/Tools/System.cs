@@ -106,6 +106,8 @@ public sealed class WiFi
 
     public void Join(WifiNet n, string? password)
     {
+        // a quote in a network's name can't break out of netsh's argument (such a name is refused)
+        if (n.Ssid.Contains('"')) { Message = "Triage can't join a network whose name has a quote mark in it. Use the Wi-Fi button in the taskbar."; return; }
         if (!n.Known && n.Secure)
         {
             if (password == null) { Message = "That network needs a password"; return; }
@@ -114,10 +116,14 @@ public sealed class WiFi
 <SSIDConfig><SSID><hex>{hex}</hex><name>{Esc(n.Ssid)}</name></SSID></SSIDConfig><connectionType>ESS</connectionType><connectionMode>auto</connectionMode>
 <MSM><security><authEncryption><authentication>WPA2PSK</authentication><encryption>AES</encryption><useOneX>false</useOneX></authEncryption>
 <sharedKey><keyType>passPhrase</keyType><protected>false</protected><keyMaterial>{Esc(password)}</keyMaterial></sharedKey></security></MSM></WLANProfile>";
-            var tmp = Path.Combine(Path.GetTempPath(), "triage-wifi.xml");
-            File.WriteAllText(tmp, xml);
-            Platform.Run("netsh", $"wlan add profile filename=\"{tmp}\" user=current", 8000);
-            try { File.Delete(tmp); } catch { }
+            // a random name, gone again in finally: the password never waits in a file anyone can predict
+            var tmp = Path.Combine(Path.GetTempPath(), $"triage-wifi-{Guid.NewGuid():N}.xml");
+            try
+            {
+                File.WriteAllText(tmp, xml);
+                Platform.Run("netsh", $"wlan add profile filename=\"{tmp}\" user=current", 8000);
+            }
+            finally { try { File.Delete(tmp); } catch { } }
         }
         var r = Platform.Run("netsh", $"wlan connect name=\"{n.Ssid}\" ssid=\"{n.Ssid}\"", 10_000);
         Thread.Sleep(4000);

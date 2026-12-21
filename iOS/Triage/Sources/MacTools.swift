@@ -191,7 +191,7 @@ struct DiskMapScreen: View {
         .navigationTitle(here.isEmpty ? "Disk Map" : name(here))
         .helpTip("Bigger boxes are bigger folders. Tap a folder to go inside; pull ↻ to measure again.")
         .navigationDestination(for: DiskNodeR.self) { n in DiskMapScreen(path: n.path) }
-        .toolbar { Button { Task { await load(refresh: true) } } label: { Image(systemName: "arrow.clockwise") } }
+        .toolbar { Button { Task { await load(refresh: true) } } label: { Image(systemName: "arrow.clockwise").accessibilityLabel("Refresh") } }
         .toolChrome(error: $error, toast: $toast)
         .task { await poll() }
     }
@@ -555,7 +555,7 @@ struct UninstallerScreen: View {
                     AppIconView(path: a.path)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(a.name).font(.subheadline.weight(.semibold))
-                        Text([a.version.map { "v\($0)" }, a.used.map { "used " + Fmt.date($0) } ?? "never opened",
+                        Text([a.version.map { "v\($0)" }, a.used.flatMap { $0 > 946_684_800 ? "used " + Fmt.date($0) : nil } ?? "never opened",
                               a.leftovers > 0 ? "\(a.leftovers) leftovers" : nil].compactMap { $0 }.joined(separator: " · "))
                             .font(.caption).foregroundStyle(.secondary).lineLimit(1)
                     }
@@ -575,7 +575,7 @@ struct UninstallerScreen: View {
         .toolbar {
             Menu {
                 Picker("Sort", selection: $sortBySize) { Text("Biggest first").tag(true); Text("A to Z").tag(false) }
-            } label: { Image(systemName: "arrow.up.arrow.down") }
+            } label: { Image(systemName: "arrow.up.arrow.down").accessibilityLabel("Sort") }
         }
         .confirmationDialog("Uninstall \(removing?.name ?? "")?", isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }),
                             titleVisibility: .visible, presenting: removing) { a in
@@ -806,7 +806,7 @@ struct PortsScreen: View {
                                     } else {
                                         Button("Start") { Task { await dock(c, "start") } }
                                     }
-                                } label: { Image(systemName: "ellipsis.circle") }
+                                } label: { Image(systemName: "ellipsis.circle").accessibilityLabel("More") }
                             }
                         }
                     }
@@ -849,6 +849,25 @@ struct SampleR: Decodable, Identifiable { var t: Double; var bpm: Double; var cp
 struct HistoryScreen: View {
     @EnvironmentObject var link: MacLink
     @State private var hours = 24.0
+
+    /// Times along the bottom: every 4 hours for a day ("4 AM"); the date over the time for 3 days and longer.
+    @AxisContentBuilder private var timeAxis: some AxisContent {
+        let step = hours <= 24 ? 4 : hours <= 72 ? 12 : hours <= 168 ? 24 : 48
+        AxisMarks(values: .stride(by: .hour, count: step)) { v in
+            AxisGridLine()
+            AxisValueLabel(centered: false) {
+                if let d = v.as(Date.self) {
+                    if hours <= 24 { Text(d, format: .dateTime.hour()) }
+                    else {
+                        VStack(spacing: 0) {
+                            Text(d, format: .dateTime.month(.abbreviated).day())
+                            Text(d, format: .dateTime.hour())
+                        }
+                    }
+                }
+            }
+        }
+    }
     @State private var samples: [SampleR] = []
     @State private var error: String?
     @State private var toast: String?
@@ -875,7 +894,8 @@ struct HistoryScreen: View {
                     }
                 }
                 .chartYAxisLabel("bpm")
-                .frame(height: 200)
+                .chartXAxis { timeAxis }
+                .frame(height: 220)
             } header: { Text("Heart rate") }
             Section("Report card") {
                 LabeledContent("Average", value: "\(Int(avg)) bpm")
@@ -892,7 +912,8 @@ struct HistoryScreen: View {
                     LineMark(x: .value("Time", Date(timeIntervalSince1970: s.t)), y: .value("%", s.mem), series: .value("", "Memory"))
                         .foregroundStyle(Color.amber)
                 }
-                .frame(height: 160)
+                .chartXAxis { timeAxis }
+                .frame(height: 180)
             } header: { Text("CPU and memory") } footer: { Text("Green is CPU, amber is memory, as a percentage.") }
         }
         .listStyle(.insetGrouped)
@@ -1056,7 +1077,7 @@ struct WiFiScreen: View {
         .listStyle(.insetGrouped)
         .navigationTitle("Wi-Fi")
         .helpTip("The \(W.mac)'s Wi-Fi: signal, speed, and nearby networks. Tap one to make the \(W.mac) join it.")
-        .toolbar { Button { Task { await load(scan: true) } } label: { Image(systemName: "arrow.clockwise") } }
+        .toolbar { Button { Task { await load(scan: true) } } label: { Image(systemName: "arrow.clockwise").accessibilityLabel("Refresh") } }
         .alert("Join \(joining?.ssid ?? "")", isPresented: Binding(get: { joining != nil }, set: { if !$0 { joining = nil } })) {
             SecureField("Password", text: $password)
             Button("Join") { if let n = joining { Task { await join(n, password) } } }

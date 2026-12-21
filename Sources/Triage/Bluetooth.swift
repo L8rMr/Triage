@@ -44,6 +44,13 @@ final class BluetoothModel: ObservableObject {
 
     /// Cheap list from IOBluetooth; battery levels from system_profiler at most once a minute.
     func refresh(force: Bool = false) {
+        if Shots.active {   // CI screenshots: sample devices instead of the runner's none
+            powerOn = true
+            devices = [BTDevice(id: "sample-1", name: "AirPods Pro", connected: true, kind: .headphones, battery: 79, detail: "L 82% · R 79% · case 60%"),
+                       BTDevice(id: "sample-2", name: "Magic Keyboard", connected: true, kind: .keyboard, battery: 64, detail: nil),
+                       BTDevice(id: "sample-3", name: "MX Master 3S", connected: false, kind: .mouse, battery: nil, detail: nil)]
+            return
+        }
         powerOn = IOBluetoothHostController.default()?.powerState == kBluetoothHCIPowerStateON
         let paired = (IOBluetoothDevice.pairedDevices() as? [IOBluetoothDevice]) ?? []
         devices = paired.compactMap { d in
@@ -142,7 +149,7 @@ final class BluetoothModel: ObservableObject {
 
 enum Mic {
     static var device: AudioDeviceID { CA.get(AudioObjectID(kAudioObjectSystemObject), kAudioHardwarePropertyDefaultInputDevice, kAudioObjectPropertyScopeGlobal, AudioDeviceID(0)) }
-    static var name: String { CA.string(device, kAudioObjectPropertyName) ?? "Microphone" }
+    static var name: String { Shots.active ? "MacBook Air Microphone" : (CA.string(device, kAudioObjectPropertyName) ?? "Microphone") }
     static var muted: Bool {
         let d = device
         if CA.get(d, kAudioDevicePropertyMute, kAudioDevicePropertyScopeInput, UInt32(0)) != 0 { return true }

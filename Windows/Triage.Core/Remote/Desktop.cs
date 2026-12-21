@@ -34,6 +34,43 @@ public sealed class Screen
     double sealedAt = double.NegativeInfinity;
     PromptWatch.Prompt? lastPrompt;
 
+    // What the remote screen is doing, in the Connection Log, so a black screen on the phone says why
+    static void Note(string what) { try { RemoteServer.Shared.Record("Screen", what); } catch { } }
+    /// The phone shows this over the black picture (null: the picture's back).
+    public Action<string?>? OnTrouble;
+
+    /// Why nothing can be captured, in words: the session's off the PC's screen (Microsoft Remote Desktop), Windows'
+    /// sign-in screen, or the display itself.
+    string Why()
+    {
+        try
+        {
+            var mine = (uint)Process.GetCurrentProcess().SessionId;
+            var console = WTSGetActiveConsoleSessionId();
+            if (console != 0xFFFFFFFF && console != mine)
+                return "Windows moved this session off the PC's own screen, which Microsoft Remote Desktop does when it connects. Nothing can see the screen until someone signs in at the PC (or the Remote Desktop session is connected back to it).";
+            if (WTSQuerySessionInformation(IntPtr.Zero, unchecked((uint)-1), 8, out var buf, out _))      // WTSConnectState
+            {
+                var state = Marshal.ReadInt32(buf); WTSFreeMemory(buf);
+                if (state != 0) return "This Windows session isn't connected to the PC's screen right now (it was disconnected). Sign in at the PC to bring it back.";
+            }
+        }
+        catch { }
+        if (PromptWatch.Secure)
+            return PromptWatch.InputDesk switch
+            {
+                var d when string.Equals(d, "Screen-saver", StringComparison.OrdinalIgnoreCase)
+                    => "The screen saver is on, and Windows wouldn't let Triage close it (it may ask for a sign-in). Move the mouse at the PC, or turn the screen saver off.",
+                null => $"Windows wouldn't let Triage open the screen it's showing (Windows error {PromptWatch.InputDeskError}; session {Process.GetCurrentProcess().SessionId}, console {WTSGetActiveConsoleSessionId()}). Usually that's the lock screen, sign-in, or an approval prompt.",
+                var d => $"Windows is showing its protected \"{d}\" screen (the lock screen, sign-in, or an approval prompt), which apps can't see. Answer it at the PC, or turn on the prompt helper in Settings.",
+            };
+        var err = LastGdiError != 0 ? $" (Windows error {LastGdiError})" : "";
+        return $"Windows won't hand over the picture of display {DisplayIndex + 1}{err}. It may be asleep or turned off: wake it, or pick another display.";
+    }
+    bool notedNoGrab, notedBlack, notedFirst;
+    long saverNoted;
+    double grabFailSince = -1, blackSince = -1;
+
     public static List<(Rect r, string name, bool main)> Displays()
     {
         var list = new List<(Rect, string, bool)>();
@@ -61,6 +98,15 @@ public sealed class Screen
         DrawCursor = drawCursor;
         var ds = Displays();
         var idx = display is int i && i >= 0 && i < ds.Count ? i : Math.Max(0, ds.FindIndex(d => d.main));
+        // App mode: the window's own display, whatever display the phone was on, so the picture and every touch
+        // land on the screen the window is really on (they could disagree: the picture showed the app while
+        // touches went to the display the phone had been watching)
+        if (appWindow is { } w0)
+        {
+            int cx = w0.frame.X + w0.frame.W / 2, cy = w0.frame.Y + w0.frame.H / 2;
+            var on = ds.FindIndex(d => cx >= d.r.X && cx < d.r.X + d.r.W && cy >= d.r.Y && cy < d.r.Y + d.r.H);
+            if (on >= 0) idx = on;
+        }
         DisplayIndex = idx;
         Bounds = ds[idx].r;
         app = appWindow is { } aw
@@ -79,12 +125,18 @@ public sealed class Screen
         {
             var (w, h) = Scaled();
             try { encoder = new H264Encoder(w, h, this.fps, bitrate); Codec = "h264"; }
-            catch { encoder = null; }
+            catch (Exception e) { encoder = null; Note($"Video encoder didn't start ({e.Message}); sending pictures instead"); }
+        }
+        notedNoGrab = notedBlack = notedFirst = false; grabFailSince = blackSince = -1;
+        {
+            var (sw, sh) = Scaled();
+            Note($"Started: {(app != null ? "one app window" : $"display {idx + 1}")}, {Codec.ToUpperInvariant()} {sw}×{sh} at {this.fps} fps, {bitrate / 1_000_000.0:0.#} Mbps");
         }
         if (Platform.Win) try { timeBeginPeriod(1); } catch { }      // 1 ms sleeps: frames go out on time instead of on Windows' 15.6 ms tick
         running = true;
         forceKey = true;
-        thread = new Thread(Loop) { IsBackground = true, Name = "Triage screen", Priority = ThreadPriority.AboveNormal };
+        var g = Interlocked.Increment(ref generation);
+        thread = new Thread(() => Loop(g)) { IsBackground = true, Name = "Triage screen", Priority = ThreadPriority.AboveNormal };
         thread.Start();
     }
 
@@ -92,10 +144,13 @@ public sealed class Screen
     {
         if (running && Platform.Win) try { timeEndPeriod(1); } catch { }
         running = false;
-        thread?.Join(500);
+        Interlocked.Increment(ref generation);     // an old loop that hasn't noticed yet stops at its next check
+        // wait for the loop to finish the frame it's on: disposing the encoder under it crashed the app
+        var done = thread == null || thread.Join(3000);
         thread = null;
-        encoder?.Dispose();
+        if (done) encoder?.Dispose();              // (a loop stuck past 3 s keeps its encoder; dropping it is safer than a crash)
         encoder = null;
+        Input.ReleaseHeld();                       // a drag the stream ended mid-way doesn't leave the button down
         DropFast();
     }
 
@@ -124,7 +179,16 @@ public sealed class Screen
         return (w, h);
     }
 
-    void Loop()
+    int generation;
+
+    /// The capture loop for one Start. Anything it throws ends this stream with a note, never the app.
+    void Loop(int g)
+    {
+        try { LoopCore(g); }
+        catch (Exception e) { if (g == generation) Note($"Screen capture stopped ({e.Message})"); }
+    }
+
+    void LoopCore(int g)
     {
         var (w, h) = Scaled();
         var stride = w * 4;
@@ -137,7 +201,7 @@ public sealed class Screen
         var interval = 1000.0 / rate.Fps;
         var next = 0.0;
         var lastKeyAt = double.NegativeInfinity;
-        while (running)
+        while (running && g == generation)
         {
             var now = sw.Elapsed.TotalMilliseconds;
             if (now < next) { Thread.Sleep(Math.Max(1, (int)(next - now))); continue; }
@@ -145,6 +209,7 @@ public sealed class Screen
             next = now + interval;
             TrackApp();
             var pr = PromptWatch.Current;
+            if (PromptWatch.SaverClosedAt > saverNoted) { saverNoted = PromptWatch.SaverClosedAt; Note("Closed the screen saver so your phone can see the screen"); }
             if (pr != lastPrompt) { lastPrompt = pr; OnPrompt?.Invoke(pr); if (pr == null) keyWanted = true; }
             if (pr?.Kind == "secure" && SecureDesk.Available)
             {
@@ -158,7 +223,27 @@ public sealed class Screen
                 Thread.Sleep(50);
                 continue;
             }
-            if (!Grab(buf, w, h)) { Thread.Sleep(200); continue; }
+            bool grabbed; lock (grabLock) grabbed = Grab(buf, w, h);
+            if (!grabbed)
+            {
+                if (grabFailSince < 0) grabFailSince = now;
+                else if (!notedNoGrab && now - grabFailSince > 3000)
+                {
+                    notedNoGrab = true;
+                    var why = Why();
+                    Note("Can't capture the screen. " + why);
+                    if (!PromptWatch.Secure) OnTrouble?.Invoke(why);     // a sign-in screen already has its own banner
+                }
+                Thread.Sleep(200); continue;
+            }
+            if (notedNoGrab) { notedNoGrab = false; Note("Screen capture is working again"); OnTrouble?.Invoke(null); }
+            grabFailSince = -1;
+            if (app == null && AllBlack(buf))
+            {
+                if (blackSince < 0) blackSince = now;
+                else if (!notedBlack && now - blackSince > 3000) { notedBlack = true; Note("The picture is all black on the PC itself: is the display asleep or turned off?"); }
+            }
+            else { if (notedBlack) Note("The picture has content again"); notedBlack = false; blackSince = -1; }
             // only send a frame when the picture changed (or a fresh one was asked for); an idle desktop costs nothing
             var sum = Checksum(buf);
             // a wanted keyframe waits out the quarter second; the loop keeps grabbing, so a still screen re-sends its last picture
@@ -184,8 +269,8 @@ public sealed class Screen
                 }
                 if (encoder != null)
                 {
-                    try { foreach (var f in encoder.Encode(buf, stride, key)) OnFrame?.Invoke(f); }
-                    catch { encoder.Dispose(); encoder = null; Codec = "jpeg"; forceKey = true; }     // video failed: carry on with pictures
+                    try { foreach (var f in encoder.Encode(buf, stride, key)) { OnFrame?.Invoke(f); First(f.Length); } }
+                    catch (Exception e) { encoder.Dispose(); encoder = null; Codec = "jpeg"; forceKey = true; Note($"Video encoder failed ({e.Message}); switched to pictures"); }     // video failed: carry on with pictures
                 }
                 else if (Hooks.EncodeJpeg?.Invoke(buf, w, h, stride, quality) is byte[] jpg)
                 {
@@ -194,10 +279,18 @@ public sealed class Screen
                     frame[1] = (byte)(w >> 8); frame[2] = (byte)w; frame[3] = (byte)(h >> 8); frame[4] = (byte)h;
                     jpg.CopyTo(frame, 5);
                     OnFrame?.Invoke(frame);
+                    First(frame.Length);
                 }
             }
-            catch { }
+            catch (Exception e) { Note($"A frame failed ({e.Message})"); }
         }
+    }
+
+    void First(int bytes)
+    {
+        if (notedFirst) return;
+        notedFirst = true;
+        Note($"First frame sent ({bytes / 1024.0:0} KB)");
     }
 
     bool appGoneSent;
@@ -284,6 +377,8 @@ public sealed class Screen
     void DropFast() { dupl?.Dispose(); dupl = null; duplFilled = false; duplRetryAt = 0; }
 
     /// GDI capture of the shown display, scaled down, with the mouse pointer drawn in.
+    readonly object grabLock = new();
+
     bool Grab(byte[] dst, int w, int h)
     {
         if (!Platform.Win) return false;
@@ -299,6 +394,9 @@ public sealed class Screen
     }
 
     /// GDI capture of src into the w × h picture at to, with the pointer drawn in when asked. Also run by the helper.
+    /// Why GDI last refused (Win32 error), for the Connection Log.
+    public static int LastGdiError;
+
     public static bool Gdi(byte[] dst, int w, int h, Rect src, Rect to, bool drawCursor)
     {
         var screen = GetDC(IntPtr.Zero);
@@ -312,7 +410,7 @@ public sealed class Screen
             SetStretchBltMode(mem, 4);              // HALFTONE: smooth downscale
             SetBrushOrgEx(mem, 0, 0, IntPtr.Zero);
             if (to.W != w || to.H != h) PatBlt(mem, 0, 0, w, h, 0x00000042);                                       // BLACKNESS
-            if (!StretchBlt(mem, to.X, to.Y, to.W, to.H, screen, src.X, src.Y, src.W, src.H, 0x00CC0020 | 0x40000000)) return false;   // SRCCOPY | CAPTUREBLT
+            if (!StretchBlt(mem, to.X, to.Y, to.W, to.H, screen, src.X, src.Y, src.W, src.H, 0x00CC0020 | 0x40000000)) { LastGdiError = Marshal.GetLastWin32Error(); return false; }   // SRCCOPY | CAPTUREBLT
             var ci = new CURSORINFO { cbSize = Marshal.SizeOf<CURSORINFO>() };
             if (drawCursor && GetCursorInfo(ref ci) && (ci.flags & 1) != 0 && GetIconInfo(ci.hCursor, out var ii))
             {
@@ -339,14 +437,19 @@ public sealed class Screen
     public byte[]? Screenshot()
     {
         var b = Bounds.W > 0 ? Bounds : Displays().First(d => d.main).r;
-        var keep = Bounds; Bounds = b;
         var buf = new byte[b.W * b.H * 4];
-        var keepCursor = DrawCursor; DrawCursor = true;     // GDI, with the pointer
-        var keepApp = app; app = null;                       // the whole display, App mode or not
-        var ok = Grab(buf, b.W, b.H);
-        app = keepApp;
-        DrawCursor = keepCursor;
-        Bounds = keep;
+        bool ok;
+        // the stream's frames and this one take turns: the stream never sees the screenshot's area for a frame
+        lock (grabLock)
+        {
+            var keep = Bounds; Bounds = b;
+            var keepCursor = DrawCursor; DrawCursor = true;     // GDI, with the pointer
+            var keepApp = app; app = null;                       // the whole display, App mode or not
+            ok = Grab(buf, b.W, b.H);
+            app = keepApp;
+            DrawCursor = keepCursor;
+            Bounds = keep;
+        }
         return ok ? Hooks.EncodePng?.Invoke(buf, b.W, b.H, b.W * 4) : null;
     }
 
@@ -370,7 +473,10 @@ public sealed class Screen
     [DllImport("gdi32.dll")] static extern IntPtr SelectObject(IntPtr dc, IntPtr obj);
     [DllImport("gdi32.dll")] static extern bool DeleteObject(IntPtr obj);
     [DllImport("gdi32.dll")] static extern bool PatBlt(IntPtr dc, int x, int y, int w, int h, uint rop);
-    [DllImport("gdi32.dll")] static extern bool StretchBlt(IntPtr dst, int x, int y, int w, int h, IntPtr src, int sx, int sy, int sw, int sh, uint rop);
+    [DllImport("kernel32.dll")] static extern uint WTSGetActiveConsoleSessionId();
+    [DllImport("wtsapi32.dll", SetLastError = true)] static extern bool WTSQuerySessionInformation(IntPtr server, uint session, int cls, out IntPtr buf, out uint bytes);
+    [DllImport("wtsapi32.dll")] static extern void WTSFreeMemory(IntPtr p);
+    [DllImport("gdi32.dll", SetLastError = true)] static extern bool StretchBlt(IntPtr dst, int x, int y, int w, int h, IntPtr src, int sx, int sy, int sw, int sh, uint rop);
     [DllImport("winmm.dll")] static extern uint timeBeginPeriod(uint ms);
     [DllImport("winmm.dll")] static extern uint timeEndPeriod(uint ms);
     [DllImport("gdi32.dll")] static extern int SetStretchBltMode(IntPtr dc, int mode);
@@ -415,14 +521,38 @@ public static class Input
         return (p.x, p.y);
     }
 
+    /// One worker applies every batch in the order it came (on the thread pool, two batches could swap: a button
+    /// up before its down left it held, or Ctrl stuck on).
+    static readonly System.Threading.Channels.Channel<Action> work =
+        System.Threading.Channels.Channel.CreateUnbounded<Action>(new System.Threading.Channels.UnboundedChannelOptions { SingleReader = true });
+
+    static Input()
+    {
+        _ = Task.Run(async () =>
+        {
+            await foreach (var a in work.Reader.ReadAllAsync())
+                try { lock (gate) a(); } catch { }
+        });
+    }
+
     public static void Handle(JsonArray events)
     {
         if (!Platform.Win) return;
-        Task.Run(() =>
+        work.Writer.TryWrite(() =>
         {
-            lock (gate)
-                foreach (var e in events)
-                    if (e is JsonObject o) try { One(o); } catch { }
+            foreach (var e in events)
+                if (e is JsonObject o) try { One(o); } catch { }
+        });
+    }
+
+    /// The phone went away (or the screen stopped) mid-drag: let go of any mouse button it was holding.
+    public static void ReleaseHeld()
+    {
+        if (!Platform.Win) return;
+        work.Writer.TryWrite(() =>
+        {
+            if (leftDown) { Mouse(0x0004, 0); leftDown = false; }
+            if (rightDown) { Mouse(0x0010, 0); rightDown = false; }
         });
     }
 
@@ -499,6 +629,15 @@ public static class Input
                 // the phone sends Mac points; a Windows display is usually denser, so scale by its DPI
                 var scale = Dpi() / 96.0;
                 var (x, y) = Clamp(cx + (int)Math.Round((e.Dbl("dx") ?? 0) * scale), cy + (int)Math.Round((e.Dbl("dy") ?? 0) * scale));
+                // App mode with the cursor: the pointer stays inside the window you're looking at, never off on a
+                // screen the phone can't see
+                if (Screen.Shared.App is { } ap)
+                {
+                    var c0 = ap.Crop;
+                    if (!c0.Contains(cx, cy)) { x = (int)Math.Round(c0.X + c0.W / 2); y = (int)Math.Round(c0.Y + c0.H / 2); }
+                    x = (int)Math.Clamp(x, Math.Ceiling(c0.X), Math.Floor(c0.X + c0.W - 1));
+                    y = (int)Math.Clamp(y, Math.Ceiling(c0.Y), Math.Floor(c0.Y + c0.H - 1));
+                }
                 SetCursorPos(x, y);
                 break;
             }
@@ -648,7 +787,7 @@ public static class Ops
             case "screenStart":
             {
                 if (RemoteServer.Shared.ScreenBusy(s) is string other)
-                    throw new RemoteError($"Another iPhone ({other}) is using the screen. Stop it there, or in Triage › Settings › iPhone on the PC.");
+                    throw new RemoteError($"Another phone ({other}) is using the screen. Stop it there, or in Triage › Settings on the PC.");
                 // App mode: one window, brought forward (and fitted to the phone), streamed at the phone's size
                 var display = a.Int("display");
                 (long id, Rect frame, int w, int h)? appWindow = null;

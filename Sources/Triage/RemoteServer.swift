@@ -1,3 +1,4 @@
+import ServiceManagement
 import Foundation
 import Network
 import CryptoKit
@@ -45,7 +46,7 @@ struct RemoteDevice: Codable, Identifiable {
 struct RemoteEvent: Codable, Identifiable {
     var id = UUID()
     let t: Date
-    let device: String
+    var device: String
     let action: String
 }
 
@@ -70,6 +71,8 @@ final class RemoteServer: ObservableObject {
     @Published private(set) var status = "Off"
     @Published private(set) var devices: [RemoteDevice] = []
     @Published private(set) var connected: [UUID: String] = [:]
+    /// Which paired phone each connected session is (on main): the same phone on a new connection takes over its screen.
+    private var connectedDevice: [UUID: String] = [:]
     @Published private(set) var log: [RemoteEvent] = []
     @Published private(set) var pairing: PairingRequest?
     @Published private(set) var keepAwake = false
@@ -122,6 +125,7 @@ final class RemoteServer: ObservableObject {
     func start() {
         load()
         migrateSecrets()
+        startIdleWatch()
         // New setting: Macs already paired with a phone keep reaching it from anywhere; new installs start home-only.
         if UserDefaults.standard.object(forKey: "remote.reachAnywhere") == nil {
             reachAnywhere = mode != .off && !devices.isEmpty
@@ -151,6 +155,9 @@ final class RemoteServer: ObservableObject {
         guard listener == nil else { status = listening ? statusLine : status; return }
         let tcp = NWProtocolTCP.Options()
         tcp.noDelay = true                      // remote desktop: send every tiny input/frame now, not batched
+        // a phone that vanished without closing (out of range, battery died): noticed within about a minute (30 s
+        // quiet, then 3 probes 10 s apart) instead of never, so Full control can drop and quiet updates install
+        tcp.enableKeepalive = true; tcp.keepaliveIdle = 30; tcp.keepaliveInterval = 10; tcp.keepaliveCount = 3
         let params = NWParameters(tls: nil, tcp: tcp)
         let ws = NWProtocolWebSocket.Options()
         ws.autoReplyPing = true
@@ -207,6 +214,9 @@ final class RemoteServer: ObservableObject {
         sec_protocol_options_set_local_identity(tls.securityProtocolOptions, sid)
         let tcp = NWProtocolTCP.Options()
         tcp.noDelay = true
+        // a phone that vanished without closing (out of range, battery died): noticed within about a minute (30 s
+        // quiet, then 3 probes 10 s apart) instead of never, so Full control can drop and quiet updates install
+        tcp.enableKeepalive = true; tcp.keepaliveIdle = 30; tcp.keepaliveInterval = 10; tcp.keepaliveCount = 3
         let params = NWParameters(tls: tls, tcp: tcp)
         let ws = NWProtocolWebSocket.Options()
         ws.autoReplyPing = true
@@ -317,12 +327,15 @@ final class RemoteServer: ObservableObject {
 
     func dropped(_ s: RemoteSession) {        // on queue
         sessions[s.id] = nil
+        RemoteInput.releaseHeld()         // a drag cut off by a dropped connection doesn't leave the button down
         if pairingSession == s.id { pairingSession = nil }
         stopWatching(s)
         if s.clipSync { clipboardWatchChanged() }
         if s.appWatch { DispatchQueue.main.async { self.appWatchChanged(nil) } }
         let anyWatching = sessions.values.contains { $0.subscribed }
         DispatchQueue.main.async {
+            self.lastPhone = Date()
+            self.connectedDevice[s.id] = nil
             if let name = self.connected.removeValue(forKey: s.id) { self.record(name, "Disconnected") }
             if self.pairing?.session == s.id { self.endPairing() }
             Self.watching = anyWatching
@@ -335,13 +348,21 @@ final class RemoteServer: ObservableObject {
         Relay.shared.warm()
         DispatchQueue.main.async {
             self.connected[s.id] = s.deviceName
+            self.connectedDevice[s.id] = s.deviceID
+            self.lastPhone = Date()
             if let i = self.devices.firstIndex(where: { $0.id == s.deviceID }) {
+                let old = self.devices[i].name
+                // renamed on the phone: its earlier lines in the log take the new name too
+                if !old.isEmpty && old != s.deviceName { self.relabel({ $0.device == old }, s.deviceName) }
                 self.devices[i].lastSeen = Date()
                 self.devices[i].name = s.deviceName
                 if let o = s.deviceOS { self.devices[i].os = o }
                 if let m = s.deviceModel { self.devices[i].model = m }
                 self.save()
             }
+            // knocks don't say who's knocking; the phone that gets in right after was the one
+            let since = Date().addingTimeInterval(-90)
+            self.relabel({ $0.t >= since && ["Phone", "iPhone"].contains($0.device) && $0.action.hasPrefix("Opened a direct internet connection") }, s.deviceName)
             self.record(s.deviceName, "Connected")
             self.status = self.statusLine
         }
@@ -449,6 +470,12 @@ final class RemoteServer: ObservableObject {
             self.devices.removeAll { $0.id == id }
             self.devices.append(RemoteDevice(id: id, name: name, paired: Date(), lastSeen: Date(), os: sess?.deviceOS, model: sess?.deviceModel))
             UserDefaults.standard.set(true, forKey: "getPhone.everPaired")   // Home stops offering "Get Triage on your phone"
+            // a paired phone needs Triage running: after a restart it wasn't, and the phone was refused. Open at
+            // login comes on with the first phone (macOS shows its own notice), unless you turned it off yourself.
+            if SMAppService.mainApp.status != .enabled, !UserDefaults.standard.bool(forKey: "login.turnedOff") {
+                try? SMAppService.mainApp.register()
+                self.record("This Mac", "Open at login turned on, so your phone can reach this Mac after a restart")
+            }
             self.save()
             self.endPairing()
             self.record(name, "Paired")
@@ -503,7 +530,13 @@ final class RemoteServer: ObservableObject {
     /// Another phone is already watching: its name. Only one screen stream at a time.
     func screenBusy(for s: RemoteSession) -> String? {     // on main
         guard let id = watchingSession, id != s.id, connected[id] != nil else { return nil }
-        return watcher ?? "Another iPhone"
+        // the same phone on a new connection (Wi-Fi to cellular, a dropped link): its old one is stale, so the new one takes over
+        if let d = connectedDevice[id], d == s.deviceID {
+            record(s.deviceName, "Picked up remote desktop on its new connection")
+            queue.async { self.sessions[id]?.close() }
+            return nil
+        }
+        return watcher ?? "Another phone"
     }
 
     func startWatching(_ s: RemoteSession) {
@@ -580,8 +613,7 @@ final class RemoteServer: ObservableObject {
             guard self.watchingSession == s.id else { return }
             self.pointerTimer?.invalidate(); self.pointerTimer = nil
             AppFocus.shared.restore()
-            ScreenShare.shared.onFrame = nil
-            ScreenShare.shared.stop()
+            ScreenShare.shared.stop(owner: s.id)     // (a newer connection's stream is left alone)
             self.holdDisplay(false)
             self.watchingSession = nil
             self.watcher = nil
@@ -594,8 +626,7 @@ final class RemoteServer: ObservableObject {
         guard let id = watchingSession else { return }
         pointerTimer?.invalidate(); pointerTimer = nil
         AppFocus.shared.restore()
-        ScreenShare.shared.onFrame = nil
-        ScreenShare.shared.stop()
+        ScreenShare.shared.stop(owner: nil)
         holdDisplay(false)
         record(watcher ?? "iPhone", "Remote desktop stopped from the Mac")
         watchingSession = nil
@@ -713,11 +744,65 @@ final class RemoteServer: ObservableObject {
     func record(_ device: String, _ action: String) {
         let e = RemoteEvent(t: Date(), device: device, action: action)
         let apply = {
+            // the same line again within a minute (internet scanners knocking, say) counts up instead of pushing
+            // real phone actions out of the 300 kept
+            if let head = self.log.first, head.device == device, Date().timeIntervalSince(head.t) < 60 {
+                let base = head.action.replacingOccurrences(of: #" \(×\d+\)$"#, with: "", options: .regularExpression)
+                if base == action {
+                    let n = (head.action.range(of: #"(?<=\(×)\d+(?=\)$)"#, options: .regularExpression).flatMap { Int(head.action[$0]) } ?? 1) + 1
+                    self.log[0] = RemoteEvent(t: Date(), device: device, action: "\(action) (×\(n))")
+                    self.saveLog()
+                    return
+                }
+            }
             self.log.insert(e, at: 0)
             if self.log.count > 300 { self.log.removeLast(self.log.count - 300) }
             self.saveLog()
         }
         if Thread.isMainThread { apply() } else { DispatchQueue.main.async(execute: apply) }
+    }
+
+    func clearLog() { log = []; saveLog() }
+
+    /// Settings names the phone's page after the phone: what you called it in the app ("Lvovich iPhone"), the one seen
+    /// most recently when there are several, else "iPhone".
+    var phoneTitle: String {
+        guard let n = devices.max(by: { ($0.lastSeen ?? $0.paired) < ($1.lastSeen ?? $1.paired) })?.name, !n.isEmpty else { return "iPhone" }
+        return n.count > 22 ? String(n.prefix(21)) + "…" : n
+    }
+
+    // MARK: Full control times out
+
+    /// Settings › Advanced › Security: Full control drops to View only after this many minutes with no phone connected
+    /// (0 = never). Someone who gets hold of a phone later can look, not click.
+    static var fullControlIdleMinutes: Int {
+        get { UserDefaults.standard.integer(forKey: "remote.fullIdle") }
+        set { UserDefaults.standard.set(newValue, forKey: "remote.fullIdle") }
+    }
+    private var lastPhone = Date()
+    private var idleTimer: Timer?
+
+    func startIdleWatch() {
+        DispatchQueue.main.async {
+            guard self.idleTimer == nil else { return }
+            self.idleTimer = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in self?.checkIdle() }
+        }
+    }
+
+    private func checkIdle() {
+        let m = Self.fullControlIdleMinutes
+        guard m > 0, mode == .full else { return }
+        if !connected.isEmpty { lastPhone = Date(); return }
+        guard Date().timeIntervalSince(lastPhone) >= Double(m * 60) else { return }
+        mode = .view
+        let span = m % 1440 == 0 ? "\(m / 1440) day\(m == 1440 ? "" : "s")" : m % 60 == 0 ? "\(m / 60) hour\(m == 60 ? "" : "s")" : "\(m) minute\(m == 1 ? "" : "s")"
+        record("This Mac", "No phone for \(span): Full control switched to View only")
+    }
+
+    private func relabel(_ which: (RemoteEvent) -> Bool, _ name: String) {   // on main
+        var changed = false
+        for i in log.indices where which(log[i]) { log[i].device = name; changed = true }
+        if changed { saveLog() }
     }
 
     private var devicesURL: URL { Shell.supportDir.appendingPathComponent("remote-devices.json") }
@@ -763,6 +848,8 @@ final class RemoteSession {
     private var pairToken: Data?
     private var pairAllowed = false
     private var attempts = 0
+    /// A typed-code exchange answered and not yet confirmed by the phone.
+    private var pakeIsk: Data?
     /// Uploads this connection started: opaque id → the file it created. Later chunks name the id, never a path.
     var uploads: [String: URL] = [:]       // on main
     private var lastSeq = 0
@@ -926,7 +1013,12 @@ final class RemoteSession {
             deviceModel = (o["model"] as? String).map { String($0.prefix(60)) }
             clientPub = pub
             let known = server.secret(for: id) != nil
-            let sameCloud = ((o["cloud"] as? [String]) ?? []).contains(RemoteServer.macID)
+            // newer iPhones send salted hashes of the iCloud computers they know (not the ids themselves)
+            let sameCloud = ((o["cloud"] as? [String]) ?? []).contains(RemoteServer.macID) || {
+                guard let salt = (o["cloudSalt"] as? String).flatMap({ Data(base64Encoded: $0) }), salt.count >= 16 else { return false }
+                let mine = SHA256.hash(data: salt + Data(RemoteServer.macID.utf8)).prefix(16).map { String(format: "%02x", $0) }.joined()
+                return ((o["cloudH"] as? [String]) ?? []).contains(mine)
+            }()
             // a phone holding this Mac's pair-from-anywhere code (no iCloud: Android) is expected from the internet
             let invited = known ? nil : (o["invite"] as? String).flatMap { Relay.shared.inviteToken(for: $0) }
             if let p = internetPeer { server.record("Internet", "Hello from \(deviceName) at \(p) (\(known ? "paired" : "not paired"))") }
@@ -943,7 +1035,7 @@ final class RemoteSession {
             }
             sendPlain(["t": "hello", "v": 1, "name": Host.current().localizedName ?? "Mac", "macID": RemoteServer.macID,
                        "pub": serverPubRaw.base64EncodedString(), "nonce": nonce.base64EncodedString(),
-                       "paired": known, "mode": server.mode.rawValue])
+                       "paired": known, "mode": server.mode.rawValue, "pake": 1])
             // Same iCloud account? The phone read our pairing key from the private database: no code needed.
             cloudCandidate = !known && sameCloud
             inviteToken = cloudCandidate ? nil : invited
@@ -984,10 +1076,13 @@ final class RemoteSession {
         case "pair":
             if let n = (o["name"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines), !n.isEmpty { deviceName = String(n.prefix(40)) }
             if (o["invite"] as? Bool) == true { pairInvited(o); return }
+            if let y = (o["pake"] as? String).flatMap({ Data(base64Encoded: $0) }) { pairTyped(y); return }
             guard let code, let token = pairToken, let id = deviceID, let clientPub,
                   let proofB64 = o["proof"] as? String, let proof = Data(base64Encoded: proofB64) else { reject("Not pairing"); return }
             // scanned QR: the 128-bit token keys the proof (nothing to guess or crack); typed: the 6-digit code
             let qr = (o["qr"] as? Bool) == true
+            // a typed code as a plain proof could be cracked offline by someone in the middle: only the PAKE now
+            guard qr else { reject("Update Triage on this phone to pair with a typed code, or scan the QR code on the Mac."); return }
             let k = qr ? SymmetricKey(data: token) : SymmetricKey(data: SHA256.hash(data: Data(code.utf8)))
             // before Allow there's no code on screen to guess: say so, and count nothing (else anyone on the network
             // could run up the lockout without the person at the Mac ever seeing a request)
@@ -1015,9 +1110,54 @@ final class RemoteSession {
             sendSecure(["t": "ready", "body": RemoteAPI.hello(mode: server.mode).merging(["secret": secretData.base64EncodedString()]) { $1 }])
             server.authenticated(self)
 
+        case "pakeConfirm":
+            guard let isk = pakeIsk, code != nil, let id = deviceID, let clientPub,
+                  let tag = (o["tag"] as? String).flatMap({ Data(base64Encoded: $0) }) else { reject("Not pairing"); return }
+            pakeIsk = nil
+            guard HMAC<SHA256>.isValidAuthenticationCode(tag, authenticating: Data("phone".utf8), using: SymmetricKey(data: isk)) else {
+                _ = wrongCode(); return
+            }
+            guard let shared = try? eph.sharedSecretFromKeyAgreement(with: clientPub) else { reject("Key exchange failed"); return }
+            let secretData = shared.hkdfDerivedSymmetricKey(using: SHA256.self, salt: isk, sharedInfo: Data("triage-pair-v2".utf8),
+                                                            outputByteCount: 32).withUnsafeBytes { Data($0) }
+            server.storePairing(id: id, name: deviceName, secret: secretData)
+            self.code = nil
+            self.pairToken = nil
+            unlock(with: secretData)
+            sendSecure(["t": "ready", "body": RemoteAPI.hello(mode: server.mode).merging(["secret": secretData.base64EncodedString()]) { $1 }])
+            server.authenticated(self)
+
         default:
             reject("Say hello first")
         }
+    }
+
+    /// A typed code, as CPace: our share and a tag only the right code reproduces. The phone checks the tag, then
+    /// confirms with its own. Each try is one guess for anyone in the middle, and tries are counted here.
+    private func pairTyped(_ yPhone: Data) {
+        guard let code, deviceID != nil, clientPub != nil else { reject("Not pairing"); return }
+        guard pairAllowed else { sendPlain(["t": "error", "error": "Click Allow on the Mac first", "retry": true]); return }
+        if pakeIsk != nil { pakeIsk = nil; guard wrongCode(quiet: true) else { return } }     // the last try's code was wrong
+        let sid = Data(SHA256.hash(data: transcript("pake")))
+        guard let side = Cpace.Side(generator: Cpace.generator(code: code, sid: sid)) else { reject("Couldn't start pairing. Try again."); return }
+        guard yPhone.count == 32, let k = side.shared(yPhone) else { reject("That doesn't look like Triage"); return }
+        let isk = Cpace.isk(sid: sid, yPhone: yPhone, yPc: side.share, k: k)
+        pakeIsk = isk
+        sendPlain(["t": "pake", "y": side.share.base64EncodedString(), "tag": Cpace.tag(isk, "pc").base64EncodedString()])
+    }
+
+    /// One wrong code. Three on this connection, or too many on this Mac, ends pairing. Answers whether to go on.
+    private func wrongCode(quiet: Bool = false) -> Bool {
+        attempts += 1
+        let paused = server.pairingFailed(self)
+        if paused || attempts >= 3 {
+            DispatchQueue.main.async { self.server.endPairing() }
+            server.record(deviceName, paused ? "Pairing failed: too many wrong codes" : "Pairing failed: wrong code three times")
+            reject(paused ? "Too many wrong codes. Pairing is paused on this Mac." : "Wrong code three times. Start pairing again.")
+            return false
+        }
+        if !quiet { sendPlain(["t": "error", "error": "Wrong code", "retry": true]) }
+        return true
     }
 
     /// Pair from anywhere: the code made in Settings stands in for the 6-digit one, its proof bound to both keys.
@@ -1111,7 +1251,9 @@ enum RemoteAPI {
             // the free tier is vitals and looking around; control, file actions, tools and AI alerts need Pro (or the
             // trial) on this Mac. One list (License.freeOps), and a line the phone turns into its locked card.
             if let no = License.refusal(op, a) { done(.failure(RemoteError(message: no))); return }
-            if writeOps.contains(op) && mode != .full && !deviceRename {
+            // View only is an allow-list: only the looking-around ops run; anything else, including an op added later
+            // and forgotten on a list, needs Full control
+            if mode != .full && !deviceRename && !allOps.contains(op) {
                 done(.failure(RemoteError(message: "This Mac only allows viewing. Turn on Full control in Triage › Settings › iPhone.")))
                 return
             }
@@ -1135,13 +1277,44 @@ enum RemoteAPI {
             }
             switch op {
             case "vitals": done(.success(vitals()))
+            case "wake":     // a phone asking this Mac to wake another computer on the same network (an iPhone can't broadcast)
+                RemoteServer.shared.record(s.deviceName, "Asked to wake \(a["name"] as? String ?? "a computer")")
+                done(.success(["sent": Wake.send(mac: a["mac"] as? String ?? "", bcast: a["bcast"] as? String)]))
             case "license": license(a, s, done)
             case "info": done(.success(info()))
-            case "apps": done(.success(["apps": SystemMonitor.shared.topByCPU.prefix(60).map(appDict)]))
+            case "appProcesses":
+                // what one row of Apps is made of: every process under it, biggest first
+                guard let app = SystemMonitor.shared.topByCPU.first(where: { $0.id == (a["id"] as? String ?? "") }) else {
+                    done(.failure(RemoteError(message: "That app isn't running any more"))); return
+                }
+                let list: [[String: Any]] = app.processes.sorted { $0.memory > $1.memory }.prefix(200).map {
+                    ["pid": Int($0.pid), "name": $0.name, "title": $0.name, "cpu": $0.cpu, "memory": Double($0.memory),
+                     "critical": RemoteAPI.critical(pid: $0.pid, name: $0.name)]
+                }
+                done(.success(["id": app.id, "name": app.name, "processes": list]))
+            case "endProcess":
+                guard let pid = (a["pid"] as? Int).flatMap({ pid_t(exactly: $0) }), pid > 1 else { done(.failure(RemoteError(message: "Which process?"))); return }
+                var buf = [CChar](repeating: 0, count: 256)
+                proc_name(pid, &buf, 256)
+                let name = String(cString: buf)
+                guard !RemoteAPI.critical(pid: pid, name: name) else {
+                    done(.failure(RemoteError(message: "\(name) is part of macOS, so Triage won't end it"))); return
+                }
+                guard kill(pid, (a["force"] as? Bool) == true ? SIGKILL : SIGTERM) == 0 else {
+                    done(.failure(RemoteError(message: "macOS didn't let Triage end \(name)"))); return
+                }
+                RemoteServer.shared.record(s.deviceName, "Ended \(name) (process \(pid))")
+                done(.success([:]))
+            case "apps":
+                // the 60 busiest by processor and the 60 biggest by memory, so the phone's Memory view keeps its rows
+                let all = SystemMonitor.shared.topByCPU
+                var seen = Set<String>()
+                let pick = (Array(all.prefix(60)) + Array(all.sorted { $0.memory > $1.memory }.prefix(60))).filter { seen.insert($0.id).inserted }
+                done(.success(["apps": pick.map(appDict)]))
             case "list": list(a, done)
             case "search":
                 let scope = (a["scope"] as? String).map { URL(fileURLWithPath: ($0 as NSString).expandingTildeInPath) }
-                RemoteSearch.run((a["q"] as? String) ?? "", limit: min((a["limit"] as? Int) ?? 80, 300), scope: scope) { done(.success(["hits": $0])) }
+                RemoteSearch.run((a["q"] as? String) ?? "", limit: min(max((a["limit"] as? Int) ?? 80, 1), 300), scope: scope) { done(.success(["hits": $0])) }
             case "keepAwake":
                 let on = (a["on"] as? Bool) ?? true
                 RemoteServer.shared.setKeepAwake(on, by: s.deviceName)
@@ -1194,6 +1367,12 @@ enum RemoteAPI {
                                 "user": NSFullUserName(), "theme": ThemeStore.shared.themeID]
         if let setup = MacFacts.setupDate { d["setup"] = setup.timeIntervalSince1970 }
         return d
+    }
+
+    /// macOS itself (or Triage): ending one of these logs you out, blanks the screen, or crashes the Mac.
+    static func critical(pid: pid_t, name: String) -> Bool {
+        pid <= 1 || pid == getpid() || ["kernel_task", "launchd", "WindowServer", "loginwindow", "logd", "opendirectoryd", "securityd",
+                                         "coreservicesd", "configd", "mds", "UserEventAgent", "Triage"].contains(name)
     }
 
     static func appDict(_ a: AppUsage) -> [String: Any] {

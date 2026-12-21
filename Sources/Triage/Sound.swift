@@ -182,6 +182,15 @@ final class MixerModel: ObservableObject {
     func stop() { timer?.invalidate(); timer = nil }
 
     func refresh() {
+        if Shots.active {   // CI screenshots: apps playing sound instead of the runner's silence
+            devices = [(id: 1, name: "MacBook Air Speakers"), (id: 2, name: "AirPods Pro")]
+            output = 2; master = 0.62; masterMuted = false
+            apps = [AppAudio(id: "com.apple.Music", name: "Music", bundlePath: "/System/Applications/Music.app", objects: [], playing: true),
+                    AppAudio(id: "com.apple.Safari", name: "Safari", bundlePath: "/Applications/Safari.app", objects: [], playing: true),
+                    AppAudio(id: "com.apple.FaceTime", name: "FaceTime", bundlePath: "/System/Applications/FaceTime.app", objects: [], playing: true)]
+            levels = ["com.apple.Safari": 0.35, "com.apple.FaceTime": 0.8]
+            return
+        }
         output = CA.defaultOutput
         master = CA.volume(output)
         masterMuted = CA.muted(output)
@@ -348,7 +357,7 @@ struct MixerPanel: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(p).font(.ui(size: 10)).foregroundStyle(Theme.net).fixedSize(horizontal: false, vertical: true)
                     Button("Open Privacy Settings") {
-                        NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_AudioCapture")!)
+                        Perm.audio.openSettings()
                     }
                     .controlSize(.mini)
                 }

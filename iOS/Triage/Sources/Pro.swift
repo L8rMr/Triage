@@ -9,7 +9,7 @@ import StoreKit
 // (Tools/license, /appstore), which the phone can hand to the computer over the link, so one purchase covers both.
 
 enum ProIDs {
-    /// Non-consumable, $46.
+    /// Non-consumable, $5.
     static let pro = "com.alenlvovich.triage.pro"
     /// Non-consumable at $0: Apple's pattern for a free trial of a one-time purchase. Its purchase date starts the clock.
     static let trial = "com.alenlvovich.triage.trial"
@@ -27,7 +27,21 @@ final class Pro: ObservableObject {
     @Published private(set) var purchased = UserDefaults.standard.bool(forKey: "pro.purchased")
     @Published private(set) var trialStarted = UserDefaults.standard.object(forKey: "pro.trialStarted") as? Date
     @Published private(set) var products: [String: Product] = [:]
-    @Published private(set) var key = UserDefaults.standard.string(forKey: "pro.key")
+    @Published private(set) var key = Pro.storedKey()
+
+    /// The license key lives in the Keychain (this phone only, out of backups). Older copies kept it in UserDefaults:
+    /// moved over the first time it's read.
+    private static func storedKey() -> String? {
+        if let d = Keychain.get("pro.key"), let k = String(data: d, encoding: .utf8) { return k }
+        guard let old = UserDefaults.standard.string(forKey: "pro.key") else { return nil }
+        Keychain.set(Data(old.utf8), for: "pro.key")
+        UserDefaults.standard.removeObject(forKey: "pro.key")
+        return old
+    }
+    private static func storeKey(_ k: String) {
+        Keychain.set(Data(k.utf8), for: "pro.key")
+        UserDefaults.standard.removeObject(forKey: "pro.key")
+    }
     @Published private(set) var busy: String?
     @Published var note: String?
     /// US storefront: a "Buy on the web" link is allowed there (App Review Guideline 3.1.1(a)).
@@ -151,7 +165,7 @@ final class Pro: ObservableObject {
         req.httpBody = try? JSONSerialization.data(withJSONObject: ["jws": jws])
         guard let (data, _) = try? await URLSession.shared.data(for: req),
               let o = try? JSONSerialization.jsonObject(with: data) as? [String: Any], let k = o["key"] as? String else { return }
-        await MainActor.run { key = k; UserDefaults.standard.set(k, forKey: "pro.key"); LicenseCheckIn.reset(); checkIn(force: true) }
+        await MainActor.run { key = k; Pro.storeKey(k); LicenseCheckIn.reset(); checkIn(force: true) }
     }
 
     /// A key pasted in Settings › Triage Pro: checked here, offline. Returns why it didn't take, or nil.
@@ -160,7 +174,7 @@ final class Pro: ObservableObject {
         if let p = LicenseLink.shapeProblem(t) { return t.isEmpty ? "Paste your key first" : p }
         guard LicenseKey.decode(t) != nil else { return "That key doesn't check out. Copy it again from your receipt email, dashes and all." }
         key = t
-        UserDefaults.standard.set(t, forKey: "pro.key")
+        Pro.storeKey(t)
         LicenseCheckIn.reset()
         checkIn(force: true)
         // and on to every computer connected right now, as with a key bought here
@@ -171,6 +185,12 @@ final class Pro: ObservableObject {
     /// triage://license?key=… or https://triage.fyi/activate#… (a Universal Link): never silent.
     func openLink(_ k: String) {
         let same = key != nil && LicenseKey.decode(k) != nil && LicenseKey.decode(k) == keyInfo
+        // a link (from any web page or message) never replaces a key that works: pasting it in Settings does
+        if !same, let i = keyInfo, i.active(), LicenseKey.decode(k) != nil {
+            unlocked = Unlocked(ok: false, title: "You already have Triage Pro",
+                                message: "This phone's key still works, so the link didn't replace it. To use the new key instead, paste it in Settings › Triage Pro.")
+            return
+        }
         if let e = same ? nil : enter(k) {
             unlocked = Unlocked(ok: false, title: "Triage Pro didn't unlock", message: e + " You can paste it in Settings › Triage Pro.")
             return
@@ -238,7 +258,7 @@ struct ProLocked: View {
     let feature: String
     @ObservedObject private var pro = Pro.shared
 
-    private var price: String { pro.products[ProIDs.pro]?.displayPrice ?? "$46" }
+    private var price: String { pro.products[ProIDs.pro]?.displayPrice ?? "$5" }
 
     var body: some View {
         VStack(spacing: 12) {
@@ -293,7 +313,7 @@ struct ProSection: View {
             } else if pro.keyUnlocks, let i = pro.keyInfo {
                 Label(i.planName, systemImage: "checkmark.seal.fill").foregroundStyle(Color.phosphor)
             } else if let via = pro.viaComputer {
-                Label("Pro through \(via)", systemImage: "checkmark.seal.fill").foregroundStyle(Color.phosphor)
+                Label("Pro through \(Computers.display(via))", systemImage: "checkmark.seal.fill").foregroundStyle(Color.phosphor)
             } else if let n = pro.trialDaysLeft {
                 Label("Pro trial: \(n) day\(n == 1 ? "" : "s") left", systemImage: "hourglass")
             } else if pro.keyRevoked {
@@ -307,12 +327,13 @@ struct ProSection: View {
                     Label(LicenseInfo.betaEndedTitle, systemImage: "heart.fill").foregroundStyle(Color.phosphor)
                     Text(LicenseInfo.betaEndedLine).font(.footnote).foregroundStyle(.secondary)
                 }
-                if pro.webLinkAllowed { Link("Get 40% Off Founder's Lifetime", destination: LicenseInfo.betaOfferURL) }
+                if pro.webLinkAllowed { Link("Keep Pro, $5 Once", destination: LicenseInfo.betaOfferURL) }
             } else {
                 Label("Free: vitals and the widget for one computer", systemImage: "heart")
             }
-            if !pro.purchased && !pro.keyUnlocks {
-                Button(pro.busy == ProIDs.pro ? "Buying…" : "Buy Triage Pro — \(pro.products[ProIDs.pro]?.displayPrice ?? "$46")") {
+            // already Pro through a computer: nothing to sell (that read as if Pro was missing)
+            if !pro.purchased && !pro.keyUnlocks && pro.viaComputer == nil {
+                Button(pro.busy == ProIDs.pro ? "Buying…" : "Buy Triage Pro — \(pro.products[ProIDs.pro]?.displayPrice ?? "$5")") {
                     Task { await pro.buy(ProIDs.pro) }
                 }
                 .disabled(pro.busy != nil)
@@ -326,7 +347,7 @@ struct ProSection: View {
                     Text("Your key for Macs and PCs").font(.caption).foregroundStyle(.secondary)
                     Text(key).font(.caption.monospaced()).textSelection(.enabled)
                 }
-                Button("Copy Key") { UIPasteboard.general.string = key }
+                Button("Copy Key") { Pasteboard.copyLocal(key) }      // this phone only (no Universal Clipboard), gone in 2 minutes
                 if link.phase == .ready, link.supports("license"), !link.pro {
                     Button("Unlock \(link.macName) Too") { Task { await pro.unlock(link) } }
                 }
@@ -335,7 +356,9 @@ struct ProSection: View {
             Button("Restore Purchases") { Task { await pro.restore() } }
             if let n = pro.note { Text(n).font(.footnote).foregroundStyle(.secondary) }
         } header: { Text("Triage Pro") } footer: {
-            Text("Pro adds the remote screen, file actions, AI alerts, and a second computer. One purchase covers you on up to 3 computers, any mix of Mac and PC, and every phone. A computer with Triage Pro makes this phone Pro too.")
+            if !pro.purchased && !pro.keyUnlocks && pro.viaComputer == nil {
+                Text("Remote screen, file actions, AI alerts, and more computers. One purchase covers 3 computers and every phone.")
+            }
         }
     }
 }

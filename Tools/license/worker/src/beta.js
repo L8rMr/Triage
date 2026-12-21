@@ -100,7 +100,7 @@ const appKey = async (email) => "app:" + await sha("triage-beta-v1:" + email.toL
 const wlKey = async (email) => "wl:" + await sha("triage-waitlist-v1:" + email.toLowerCase());
 async function getRec(env, key) { const v = await env.BETA.get(key); try { return v ? JSON.parse(v) : null; } catch { return null; } }
 async function putRec(env, key, rec) { await env.BETA.put(key, JSON.stringify(rec), { metadata: rec }); }
-async function listRecs(env, prefix) {
+export async function listRecs(env, prefix) {
   const out = []; let cursor;
   do {
     const r = await env.BETA.list({ prefix, cursor });
@@ -127,6 +127,7 @@ export async function signups(request, env, url, sendMail) {
     // admin POSTs only from the tracker itself (Access's cookie would ride along on a cross-site form post)
     if (request.method === "POST" && !fromTracker(request)) return html(page("Not allowed", "<p>That came from somewhere other than the tracker.</p>"), 403);
     if (path === "/api/beta/admin") return admin(request, env, url);
+    if (path === "/api/beta/admin/stats") return redirect(SITE + "/admin/#traffic");
     if (path === "/api/beta/admin/approve" && request.method === "POST") return adminApprove(request, env, sendMail);
     if (path === "/api/beta/admin/launch" && request.method === "POST") return launch(request, env, who);
     if (path === "/api/beta/admin/gift" && request.method === "POST") return gift(request, env, who);
@@ -214,7 +215,7 @@ async function mintAndSend(env, rec, sendMail) {
 }
 
 /// Approve one request (from the email's confirm page or the tracker). Single use: an approved one is left alone.
-async function approveOne(env, email, sendMail) {
+export async function approveOne(env, email, sendMail) {
   const key = await appKey(email), rec = await getRec(env, key);
   if (!rec) return { status: 404, title: "No such request", text: `There's no beta request from <b>${esc(email)}</b>.` };
   if (rec.status === "approved") return { status: 200, title: "Already approved", text: `<b>${esc(rec.email)}</b> was approved ${esc(fmt(rec.approvedAt))}. Nothing new was sent.` };
@@ -317,7 +318,7 @@ async function admin(request, env, url) {
   }
 
   const pending = apps.filter(r => r.status === "pending").length, approved = apps.length - pending;
-  const tabs = `<nav class="tabs"><a href="${base}" class="${tab === "beta" ? "on" : ""}">Beta requests <span>${apps.length}</span></a><a href="${base}?tab=waitlist" class="${tab === "waitlist" ? "on" : ""}">Waitlist <span>${wl.length}</span></a><a href="${base}?tab=gifts">Gift keys</a></nav>`;
+  const tabs = `<nav class="tabs"><a href="${base}" class="${tab === "beta" ? "on" : ""}">Beta requests <span>${apps.length}</span></a><a href="${base}?tab=waitlist" class="${tab === "waitlist" ? "on" : ""}">Waitlist <span>${wl.length}</span></a><a href="${base}?tab=gifts">Gift keys</a><a href="/admin/">Dashboard</a></nav>`;
   let body;
   if (tab === "beta") {
     const list = apps.filter(r => show === "all" || r.status === show);
@@ -399,7 +400,7 @@ async function revoke(request, env) {
 // "Gift #3: KEY  LINK" per line, ready to paste into a message or a note
 const copyAll = (keys) => keys.map(k => `Gift #${k.n ?? k.founder}: ${k.key}  ${activateURL(k.key)}`).join("\n");
 
-async function giftBatches(env) {
+export async function giftBatches(env) {
   return (await listRecs(env, "gift:")).sort((a, b) => String(b.at).localeCompare(String(a.at)));
 }
 
@@ -421,7 +422,7 @@ async function giftsTab(env, url) {
   const status = new Map();
   await Promise.all(batches.flatMap(b => b.keys).map(async k => status.set(k.key, await keyStatus(env, k.key).catch(() => null))));
   const usedCount = [...status.values()].filter(s => s?.used).length;
-  const tabs = `<nav class="tabs"><a href="${base}">Beta requests</a><a href="${base}?tab=waitlist">Waitlist</a><a href="${base}?tab=gifts" class="on">Gift keys <span>${total}</span></a></nav>`;
+  const tabs = `<nav class="tabs"><a href="${base}">Beta requests</a><a href="${base}?tab=waitlist">Waitlist</a><a href="${base}?tab=gifts" class="on">Gift keys <span>${total}</span></a><a href="/admin/">Dashboard</a></nav>`;
   const list = batches.map(b => `<section class="launch"><h2>${esc(b.note || "Gift keys")} · ${b.keys.length}</h2>
 <p class="stats">Made ${esc(fmt(b.at))}${b.by ? ` by ${esc(b.by)}` : ""} · Gift #${b.keys[0]?.n ?? b.keys[0]?.founder}–${b.keys[b.keys.length - 1]?.n ?? b.keys[b.keys.length - 1]?.founder} · <a href="${base}?tab=gifts&amp;batch=${esc(b.id)}&amp;format=csv">Download CSV</a> <button class="btn sm copy" type="button" data-copy="${esc(copyAll(b.keys))}">Copy all</button></p>
 <div class="tw"><table><thead><tr><th>Gift</th><th>Key</th><th>One-tap link</th><th>In use</th><th></th></tr></thead><tbody>${b.keys.map(k =>
@@ -438,12 +439,8 @@ ${list || `<p class="mut">No gift keys yet.</p>`}`;
   return html(page("Gift keys", body, true));
 }
 
-async function gift(request, env, who) {
-  const back = `<p class="row"><a class="btn" href="${TRACKER}?tab=gifts">Back to gift keys</a></p>`;
-  const o = await readBody(request) ?? {};
-  const count = Math.floor(Number(o.count));
-  if (!(count >= 1 && count <= GIFT_MAX)) return html(page("Not made", `<p>Pick between 1 and ${GIFT_MAX} keys.</p>${back}`), 400);
-  if (!env.LICENSE_PRIVATE_KEY) return html(page("Not set up", `<p>LICENSE_PRIVATE_KEY isn't set on the Worker.</p>${back}`), 503);
+/// Make a batch of gift keys (Pro, every update forever) and keep it listed. count is already checked (1…GIFT_MAX).
+export async function mintGifts(env, count, note, who) {
   const id = Array.from(crypto.getRandomValues(new Uint8Array(6)), x => x.toString(16).padStart(2, "0")).join("");
   const priv = await importPrivate(env.LICENSE_PRIVATE_KEY), issued = new Date(), forever = fromDays(NEVER);
   const first = Number((await env.BETA.get("giftCount")) ?? 0) + 1;
@@ -452,8 +449,18 @@ async function gift(request, env, who) {
   for (let i = 0; i < count; i++)
     keys.push({ n: first + i, key: await sign(priv, { plan: "pro", issued, updatesUntil: forever, id: await idHash(`gift:${id}#${i}`) }) });
   // no KV metadata here (it caps at 1 KB and a batch is bigger): listRecs reads the value instead
-  const batch = { id, at: issued.toISOString(), by: who?.email ?? who?.sub ?? "", note: String(o.note ?? "").trim().slice(0, 80), keys };
+  const batch = { id, at: issued.toISOString(), by: who?.email ?? who?.sub ?? "", note: String(note ?? "").trim().slice(0, 80), keys };
   await env.BETA.put(`gift:${id}`, JSON.stringify(batch));
+  return batch;
+}
+
+async function gift(request, env, who) {
+  const back = `<p class="row"><a class="btn" href="${TRACKER}?tab=gifts">Back to gift keys</a></p>`;
+  const o = await readBody(request) ?? {};
+  const count = Math.floor(Number(o.count));
+  if (!(count >= 1 && count <= GIFT_MAX)) return html(page("Not made", `<p>Pick between 1 and ${GIFT_MAX} keys.</p>${back}`), 400);
+  if (!env.LICENSE_PRIVATE_KEY) return html(page("Not set up", `<p>LICENSE_PRIVATE_KEY isn't set on the Worker.</p>${back}`), 503);
+  const batch = await mintGifts(env, count, o.note, who), { id, keys } = batch;
   // show the keys right here: the tab's list comes from a KV list, which can take a minute to include this batch
   const rows = keys.map(giftRow).join("");
   return html(page(`${count} gift key${count === 1 ? "" : "s"} made`, `<p>Triage Pro with every update forever${batch.note ? `, for ${esc(batch.note)}` : ""}. Send each person one key or its one-tap link.</p>

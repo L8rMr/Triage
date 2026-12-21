@@ -22,7 +22,7 @@ final class PerfLog {
         lastCPU = cpu; lastTime = now; lastWrite = now
         let line = String(format: "%@ cpu=%.1f%% mem=%.0fMB showing=%@\n",
                           ISO8601DateFormatter().string(from: now), pct, PerfLog.footprintMB(), AppVisibility.anythingShowing ? "yes" : "no")
-        if let h = try? FileHandle(forWritingTo: url) { h.seekToEndOfFile(); h.write(Data(line.utf8)); try? h.close() }
+        if let h = try? FileHandle(forWritingTo: url) { _ = try? h.seekToEnd(); try? h.write(contentsOf: Data(line.utf8)); try? h.close() }
         else { try? line.write(to: url, atomically: true, encoding: .utf8) }
     }
 

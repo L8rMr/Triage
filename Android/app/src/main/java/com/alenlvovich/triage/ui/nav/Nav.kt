@@ -44,6 +44,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import com.alenlvovich.triage.ui.theme.tabIcon
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -114,6 +115,7 @@ object Routes {
     const val APPS = "apps"
     const val ALERTS = "alerts"
     const val WIDGETS = "widgets"
+    const val LOG = "connection-log"
 }
 
 /** The tab you were on before Remote, so closing Remote goes back there, like the iPhone (`section = previous`). */
@@ -188,7 +190,7 @@ fun MainShell(link: MacLink, onPairAnother: () -> Unit) {
                 for (t in Pane.tabs) {
                     NavigationBarItem(
                         selected = route == t.route, onClick = { nav.tab(t.route) },
-                        icon = { Icon(t.icon, null) }, label = { Text(t.title) },
+                        icon = { Icon(p.tabIcon(t.name.lowercase(), t.icon), null) }, label = { Text(t.title) },   // the theme's era: pixels on Phosphor
                         colors = NavigationBarItemDefaults.colors(
                             selectedIconColor = p.accent, selectedTextColor = p.accent, indicatorColor = p.accent.copy(alpha = 0.14f),
                             unselectedIconColor = p.secondary, unselectedTextColor = p.secondary,
@@ -211,6 +213,7 @@ fun MainShell(link: MacLink, onPairAnother: () -> Unit) {
                 composable(Routes.APPS) { AppsScreen(nav) }
                 composable(Routes.ALERTS) { AlertsScreen(nav) }
                 composable(Routes.WIDGETS) { WidgetsScreen(nav) }
+                composable(Routes.LOG) { com.alenlvovich.triage.feature.settings.ConnectionLogScreen() }
                 filesRoutes(nav)   // Files: folders, PDF Editor, Clipboard, Free Up Space
             }
             AnimatedVisibility(reconnecting, Modifier.align(Alignment.TopCenter).padding(top = 4.dp), enter = fadeIn(), exit = fadeOut()) {
@@ -225,77 +228,4 @@ fun MainShell(link: MacLink, onPairAnother: () -> Unit) {
     }
 }
 
-/** One connected computer in the switcher, with its live heart rate. */
-@Composable
-private fun LiveRow(l: MacLink, on: Boolean, onClick: () -> Unit) {
-    val p = Triage.palette
-    val n by l.macName.collectAsState()
-    val phase by l.phase.collectAsState()
-    val vt by l.vitals.collectAsState()
-    val again by l.reconnecting.collectAsState()
-    val v = vt
-    DropdownMenuItem(
-        text = {
-            Column {
-                // the iPhone's line: "Studio · 72 bpm", or "connecting"
-                Text("$n · " + if (phase == Phase.Ready && !again && v != null) "${v.bpm.toInt()} bpm" else "connecting")
-            }
-        },
-        leadingIcon = { if (on) Icon(Icons.Filled.Check, null, tint = p.accent) else Icon(if (l.isPC) Icons.Filled.Computer else Icons.Filled.LaptopMac, null) },
-        onClick = onClick,
-    )
-}
-
-/** The title-bar computer switcher: every live computer with its pulse, the ones you've used, pair another. */
-@Composable
-fun ComputerMenu(link: MacLink, onPairAnother: () -> Unit) {
-    val p = Triage.palette
-    var open by remember { mutableStateOf(false) }
-    val name by link.macName.collectAsState()
-    val pc = link.isPC
-    @Suppress("UNUSED_VARIABLE") val v by Core.links.version.collectAsState()
-    val used by Core.links.computers.all.collectAsState()
-    val vt by link.vitals.collectAsState()
-    val others = used.filter { c -> Core.links.link(c.name) == null }
-    val live = Core.links.live.filter { it !== link }
-    val found by Core.discovery.found.collectAsState()
-    Box {
-        TextButton(onClick = { open = true }, Modifier.semantics { contentDescription = "Connected to $name. Switch computer" }) {
-            Icon(if (pc) Icons.Filled.Computer else Icons.Filled.LaptopMac, null, tint = p.accent)
-            Spacer(Modifier.width(6.dp))
-            Text(name, color = p.text, maxLines = 1)
-            // the live pulse right in the title (ComputerMenu.swift)
-            vt?.let { Spacer(Modifier.width(6.dp)); Text("${it.bpm.toInt()}", color = pulseColor(it.bpm), fontWeight = FontWeight.SemiBold) }
-            if (others.isNotEmpty() || live.isNotEmpty()) { Spacer(Modifier.width(4.dp)); Icon(Icons.Filled.UnfoldMore, null, Modifier.size(16.dp), tint = p.secondary) }
-        }
-        DropdownMenu(open, onDismissRequest = { open = false }) {
-            MenuHeader("Connected")
-            DropdownMenuItem(text = { Text("$name · ${if (pc) "PC" else "Mac"}") },
-                leadingIcon = { Icon(if (pc) Icons.Filled.Computer else Icons.Filled.LaptopMac, null) }, onClick = { open = false })
-            // the others stay connected: one tap puts them on screen
-            for (l in live) LiveRow(l, on = false) { open = false; Core.links.select(l) }
-            if (others.isNotEmpty()) {
-                HorizontalDivider()
-                MenuHeader("Switch to")
-                for (c in others) {
-                    // on this Wi-Fi, or away through the card it handed over (the iPhone says "through iCloud")
-                    val here = found.any { it.name == c.name }
-                    DropdownMenuItem(
-                        text = { Text("${c.name} · ${c.kind}, ${if (here) "on this Wi-Fi" else "away from home"}") },
-                        leadingIcon = { Icon(if (c.isPC) Icons.Filled.Computer else Icons.Filled.LaptopMac, null) },
-                        onClick = { open = false; Core.links.switchTo(c.name, found) },
-                    )
-                }
-            }
-            HorizontalDivider()
-            DropdownMenuItem(text = { Text("Pair another computer…") }, leadingIcon = { Icon(Icons.Filled.Add, null) },
-                onClick = { open = false; onPairAnother() })
-        }
-    }
-}
-
-@Composable
-private fun MenuHeader(title: String) {
-    Text(title, Modifier.padding(horizontal = 16.dp, vertical = 6.dp), style = MaterialTheme.typography.labelMedium,
-        fontWeight = FontWeight.SemiBold, color = Triage.palette.secondary)
-}
+// The computer switcher lives in ComputerSwitcher.kt.

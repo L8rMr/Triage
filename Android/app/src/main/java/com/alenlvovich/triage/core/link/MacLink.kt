@@ -2,6 +2,7 @@ package com.alenlvovich.triage.core.link
 
 import com.alenlvovich.triage.core.crypto.Handshake
 import com.alenlvovich.triage.core.crypto.LinkCrypto
+import com.alenlvovich.triage.core.crypto.Cpace
 import com.alenlvovich.triage.core.crypto.P256Key
 import com.alenlvovich.triage.core.discovery.Found
 import com.alenlvovich.triage.core.models.MacInfo
@@ -65,6 +66,8 @@ sealed interface Route {
     data class Knock(val card: Card) : Route { override val label get() = "Internet (relay knock)" }
     /** The same, with Triage's introducer carrying the knock: no router door, no iCloud, no port forwarding. */
     data class Introduce(val card: Card) : Route { override val label get() = "Internet (introduced)" }
+    /** The same over IPv6: no NAT to fool, so it works where the carrier's IPv4 NAT changes ports (Verizon, T-Mobile). */
+    data class Introduce6(val card: Card) : Route { override val label get() = "Internet (IPv6, introduced)" }
     /** The same way in, going out on the phone's own network instead of a VPN tunnel. */
     data class AroundVpn(val inner: Route) : Route { override val label get() = inner.label + " · around the VPN" }
 }
@@ -103,6 +106,14 @@ interface LinkHost {
     val deviceName: String
     fun ready(l: MacLink)
     fun forgot(name: String)
+    /** Forget means everything: the pairing key (by the computer's id), its card, and its place in the list. */
+    fun forgetEverything(name: String, id: String?) {
+        val mac = id ?: computers.mac(name) ?: cards.all.value.firstOrNull { it.name == name }?.id
+        if (mac != null) { secrets.delete("pair.$mac"); cards.forgetId(mac) }
+        cards.forget(name)
+        computers.forget(name)
+        forgot(name)
+    }
     fun proRefusal(feature: String)
     fun proChanged(l: MacLink)
     fun themeChanged(l: MacLink, id: String)
@@ -118,6 +129,8 @@ interface LinkHost {
     /** Through Triage's introducer (see [Introducer]); throws with a reason to show when it can't. */
     suspend fun introduce(token: String, fallbackPort: Int?, network: android.net.Network?): KnockAnswer =
         throw IllegalStateException("No introducer here")
+    /** The same over IPv6, toward the computer's IPv6 address [to]. */
+    suspend fun introduce6(token: String, to: String): KnockAnswer = throw IllegalStateException("No introducer here")
     /** A computer's invite (pair from anywhere): its sealed card, opened. Blocking. */
     fun openInvite(token: ByteArray): JsonObject? = null
 }
@@ -175,7 +188,8 @@ class MacLink internal constructor(private val host: LinkHost) {
     private val _step = MutableStateFlow(""); val step: StateFlow<String> = _step
     private val _startedAt = MutableStateFlow(System.currentTimeMillis()); val startedAt: StateFlow<Long> = _startedAt
     /** The computer we walk back into without asking, once paired. */
-    private val _remembered = MutableStateFlow(host.prefs.string("link.mac")); val rememberedMac: StateFlow<String?> = _remembered
+    // the computer you set to open first (switcher › long-press › Open first), else the last one on screen
+    private val _remembered = MutableStateFlow(host.prefs.string("link.default") ?: host.prefs.string("link.mac")); val rememberedMac: StateFlow<String?> = _remembered
 
     private val _events = MutableSharedFlow<LinkEvent>(extraBufferCapacity = 64); val events: SharedFlow<LinkEvent> = _events
     /** Decrypted screen frames ("F" JPEG or "V" video), only while this link is on screen. */
@@ -227,11 +241,15 @@ class MacLink internal constructor(private val host: LinkHost) {
     private data class Target(val id: String, val url: String, val lan: Found? = null, val local: Int? = null)
 
     /** A first connection gives up after this long and says why; a VPN doubles the ways to try. */
-    val giveUpSeconds: Int get() = if (host.net.vpn) GIVE_UP_SECONDS_VPN else GIVE_UP_SECONDS
+    /** How long this attempt gets: enough for every way in it plans to try (each gets ~5 s), never under the floor. */
+    @Volatile private var budget = 0
+    val giveUpSeconds: Int get() = maxOf(budget, if (host.net.vpn) GIVE_UP_SECONDS_VPN else GIVE_UP_SECONDS)
 
     companion object {
         /** A first connection gives up after this long and says why; a link that was up keeps retrying. */
         const val GIVE_UP_SECONDS = 16
+        /** Every planned way gets its ~5 s try plus the knock's round trip, up to a minute. */
+        fun budgetFor(routes: Int) = minOf(60, routes * 7 + 4)
         const val GIVE_UP_SECONDS_VPN = 28
         private fun secretKey(macID: String) = "pair.$macID"
 
@@ -254,13 +272,14 @@ class MacLink internal constructor(private val host: LinkHost) {
             // Behind a work VPN only ordinary HTTPS tends to get out: outside port 443, if you forwarded it yourself.
             if (net.vpn && card.tls && h != null && card.tcpPort != 443) p += Route.Secure("$h:443", "Internet (secure door, HTTPS port)")
             // Triage's introducer: the computer opens its router toward us, so this works with no door at all
+            if (card.rv != null && card.v6.isNotEmpty()) p += Route.Introduce6(card)
             if (card.rv != null) p += Route.Introduce(card)
             p += card.v6.take(2).map { Route.Address("[$it]:${card.port}", "Internet (IPv6)") }
             if (quic) p += Route.Quic(h!!, card.publicPort!!)
             if (knock) p += Route.Knock(card)
             if (net.vpn) {
                 val home = p.filter { it is Route.Lan || (it is Route.Address && it.label == "Wi-Fi") }
-                val around = p.filter { it !in home && it !is Route.Knock && it !is Route.Introduce }.map { Route.AroundVpn(it) }
+                val around = p.filter { it !in home && it !is Route.Knock && it !is Route.Introduce && it !is Route.Introduce6 }.map { Route.AroundVpn(it) }
                 val rest = p.filter { it !in home }
                 p = (home + around + rest).toMutableList()
             }
@@ -268,7 +287,10 @@ class MacLink internal constructor(private val host: LinkHost) {
         }
     }
 
-    private fun note(s: String) { _notes.value = (_notes.value + s).takeLast(8) }
+    /** Settings › Connection Log (kept across launches, every computer). */
+    val log: ConnLog by lazy { ConnLog.of(host.prefs) }
+    private fun who(): String? = card?.name ?: target?.id ?: _macName.value
+    private fun note(s: String) { _notes.value = (_notes.value + s).takeLast(8); log.add(who(), s) }
     private fun say(s: String) { _step.value = s }
     private fun emit(e: LinkEvent) { _events.tryEmit(e); host.event(this, e) }
 
@@ -343,6 +365,8 @@ class MacLink internal constructor(private val host: LinkHost) {
             connectedOnce = false
             startID += 1
             val round = startID
+            // 16 s cut the list short: QUIC, IPv6-introduced, and introduced used it all, so the relay knock never ran
+            budget = budgetFor(routes.size)
             val giveUp = giveUpSeconds
             scope.launch {
                 delay(giveUp * 1000L)
@@ -391,6 +415,7 @@ class MacLink internal constructor(private val host: LinkHost) {
             }
             is Route.Knock -> { knock(r.card); return }
             is Route.Introduce -> { introduce(r.card); return }
+            is Route.Introduce6 -> { introduce6(r.card); return }
             is Route.AroundVpn -> { next(); return }        // never nested
         }
         open()
@@ -428,6 +453,24 @@ class MacLink internal constructor(private val host: LinkHost) {
         }
     }
 
+    /** Over IPv6: tell the computer our IPv6 address and port; it opens its router's firewall toward it; then QUIC. */
+    private fun introduce6(card: Card) {
+        val token = card.rv ?: run { next(); return }
+        val to = card.v6.firstOrNull() ?: run { next(); return }
+        say("Asking Triage's introducer to open the computer's IPv6 door")
+        if (_phase.value != Phase.Ready) _phase.value = Phase.Connecting(card.name) else _reconnecting.value = true
+        val g = gen
+        scope.launch {
+            val ans = runCatching { host.introduce6(token, to) }
+            if (gen != g || !wantConnected) return@launch
+            ans.exceptionOrNull()?.let { fellThrough(it.message ?: "The introducer couldn't reach ${card.name}"); return@launch }
+            val a = ans.getOrNull()!!
+            note("Asked ${card.name} through Triage's introducer to open its IPv6 door")
+            target = Target(card.name, Endpoints.HostPort(a.host, a.port).quicUrl, local = a.localPort)
+            open()
+        }
+    }
+
     /** This way in didn't work. */
     private fun fellThrough(why: String) {
         note("$label: $why")
@@ -447,6 +490,9 @@ class MacLink internal constructor(private val host: LinkHost) {
         key = null
         seq = 0
         linkUp = false
+        // a new way in may reach another computer: the last one's id doesn't carry over until this one says hello,
+        // so Forget can never delete the wrong pairing
+        macID = null
         // Quick fail: a way in that hasn't said hello in a few seconds isn't the one; move on.
         val quic = t.url.startsWith("quic://")
         val wait = if (quic || label != "Wi-Fi") 5 else 3
@@ -533,9 +579,20 @@ class MacLink internal constructor(private val host: LinkHost) {
         }
     }
 
-    /** Discovery just saw our computer while we're on the long way round: hop onto Wi-Fi. */
+    /**
+     * Discovery just saw our computer while we're on the long way round: hop onto Wi-Fi, but only once Wi-Fi is known
+     * to answer. Discovery runs every time the app comes back, and hopping blind dropped a working connection each
+     * time ("Reconnecting" on every app switch) whenever the computer's Wi-Fi door was shut, e.g. by its firewall.
+     */
+    private var lanRefusedAt = 0L
     fun upgrade(to: Found) {
         scope.launch {
+            if (!wantConnected || label == "Wi-Fi") return@launch
+            if (System.currentTimeMillis() - lanRefusedAt < 10 * 60_000L) return@launch
+            val answers = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                runCatching { java.net.Socket().use { it.connect(java.net.InetSocketAddress(to.host, to.port), 1500) } }.isSuccess
+            }
+            if (!answers) { lanRefusedAt = System.currentTimeMillis(); note("Wi-Fi door at ${to.host}:${to.port} didn't answer · staying on the way that works"); return@launch }
             if (!wantConnected || label == "Wi-Fi") return@launch
             plan = ArrayDeque(card?.let { planFor(it, emptyList()) } ?: emptyList())
             target = Target(to.name, Endpoints.HostPort(to.host, to.port).url(false), to)
@@ -545,6 +602,7 @@ class MacLink internal constructor(private val host: LinkHost) {
     }
 
     fun disconnect() {
+        if (_phase.value == Phase.Ready) log.add(who(), "Disconnected")
         wantConnected = false
         invite = null; inviteMac = null
         scope.launch { teardown() }
@@ -554,10 +612,8 @@ class MacLink internal constructor(private val host: LinkHost) {
     /** Forget this computer: its pairing secret, its card, the remembered name. */
     fun forget() {
         val name = _macName.value
-        scope.launch { macID?.let { host.secrets.delete(secretKey(it)) } }
-        host.computers.forget(name)
-        host.cards.forget(name)
-        host.forgot(name)
+        val id = macID
+        scope.launch { host.forgetEverything(name, id) }
         setRemembered(null)
         disconnect()
     }
@@ -591,6 +647,7 @@ class MacLink internal constructor(private val host: LinkHost) {
     }
 
     private fun fail(why: String, forget: Boolean = false) {
+        log.add(who(), why)
         wantConnected = false
         if (forget) macID?.let { host.secrets.delete(secretKey(it)) }
         teardown()
@@ -612,11 +669,13 @@ class MacLink internal constructor(private val host: LinkHost) {
         if (k != null) {
             val plain = LinkCrypto.open(k, data)
             if (plain != null) {
+                sealedSeen = true
                 if (plain.isNotEmpty() && (plain[0] == 0x46.toByte() || plain[0] == 0x56.toByte())) { if (foreground) _frames.tryEmit(plain); return }
                 parse(plain)?.let { handleSecure(it); return }
             }
-            // A wrong pairing code (or a rejected auth) comes back in plain JSON.
-            val o = parse(data) ?: run { lost("Garbled message"); return }
+            // A rejected auth (or a wrong code) comes back in plain JSON, but only before anything sealed arrived: once
+            // the session is up, plain JSON is someone else talking, never the computer.
+            val o = (if (sealedSeen) null else parse(data)) ?: run { lost("Garbled message"); return }
             key = null
             pendingSecret = null
             handlePlain(o)
@@ -636,6 +695,9 @@ class MacLink internal constructor(private val host: LinkHost) {
                 val h = Handshake(eph, pub, n)
                 hs = h
                 heard = true
+                sealedSeen = false
+                pake = null
+                serverPake = (o["pake"]?.toString()?.toIntOrNull() ?: 0) >= 1
                 say("The ${words.mac} answered · checking this phone is paired")
                 macID = o["macID"].string() ?: o["name"].string()
                 _macName.value = o["name"].string() ?: "Mac"
@@ -659,34 +721,60 @@ class MacLink internal constructor(private val host: LinkHost) {
                     unlock(s)
                 } else {
                     // (The iPhone's same-iCloud pairing has no Android equivalent: a new phone pairs with the code or QR.)
-                    id?.let { host.secrets.delete(secretKey(it)) }
+                    // The key stays until a new pairing replaces it or you choose Forget: an unsigned "not paired"
+                    // could come from anyone on the network.
                     _phase.value = Phase.NeedsCode(false); _reconnecting.value = false; _pairAllowed.value = false; _scanNote.value = null
                 }
             }
             "pairing" -> if (o["state"].string() == "allowed") _pairAllowed.value = true
+            "pake" -> pakeAnswer(o)
             "error" -> {
                 if (o["retry"].bool() == true) _phase.value = Phase.NeedsCode(true)
-                else {
-                    val why = o["error"].string() ?: "The ${words.mac} said no"
-                    fail(why, forget = why.contains("isn't paired") || why.contains("removed"))
-                }
+                else fail(o["error"].string() ?: "The ${words.mac} said no")     // plain JSON: never a reason to forget the key
             }
         }
     }
 
-    /** The person typed the code shown on the computer. */
+    /** The person typed the code shown on the computer. As CPace: the code itself never leaves the phone. */
     fun submitCode(code: String) {
         scope.launch {
             val h = hs ?: return@launch
-            val id = macID ?: return@launch
-            val proof = h.pairProof(code)
-            val secret = h.pairSecret(code)
-            // Unlock now: if the code is right the computer answers sealed, if wrong it answers in plain JSON.
-            pendingSecret = id to secret
-            sendPlain(buildJsonObject { put("t", "pair"); put("proof", Base64.getEncoder().encodeToString(proof)); put("name", host.deviceName) })
-            unlock(secret)
+            macID ?: return@launch
+            if (!serverPake) {
+                // an older computer only takes the old proof, which someone in the middle could crack: scan instead
+                fail("Update Triage on ${_macName.value.ifEmpty { "the computer" }} to pair with a typed code, or scan its QR code.")
+                return@launch
+            }
+            val side = runCatching { Cpace.Side(Cpace.generator(code, h.pakeSid)) }.getOrNull() ?: return@launch
+            pake = side
+            sendPlain(buildJsonObject { put("t", "pair"); put("pake", Base64.getEncoder().encodeToString(side.share)); put("name", host.deviceName) })
         }
     }
+
+    /** The computer's share and tag: the right code makes the same tag here. Then our tag, and the sealed "ready".
+     *  A wrong code: an empty tag, so the computer counts the try and says "Wrong code". */
+    private fun pakeAnswer(o: JsonObject) {
+        val side = pake ?: return
+        val h = hs ?: return
+        val id = macID ?: return
+        val y = b64(o["y"].string()) ?: return
+        val tag = b64(o["tag"].string()) ?: return
+        pake = null
+        val k = side.shared(y)
+        val isk = k?.let { Cpace.isk(h.pakeSid, side.share, y, it) }
+        if (isk == null || !java.security.MessageDigest.isEqual(Cpace.tag(isk, "pc"), tag)) {
+            sendPlain(buildJsonObject { put("t", "pakeConfirm"); put("tag", "") })
+            return
+        }
+        val secret = h.pakeSecret(isk)
+        pendingSecret = id to secret
+        sendPlain(buildJsonObject { put("t", "pakeConfirm"); put("tag", Base64.getEncoder().encodeToString(Cpace.tag(isk, "phone"))) })
+        unlock(secret)
+    }
+    private var pake: Cpace.Side? = null
+    private var serverPake = false
+    /** Something sealed came in on this connection: from now on plain JSON is ignored. */
+    private var sealedSeen = false
 
     /** The person scanned the QR on the computer's pairing HUD. */
     fun submitQr(qr: String) {
@@ -719,6 +807,7 @@ class MacLink internal constructor(private val host: LinkHost) {
                 attempt = 0
                 connectedOnce = true
                 say("Connected over $label")
+                log.add(target?.id ?: card?.name, "Connected over $label (phone on ${if (host.net.onWiFi) "Wi-Fi" else "cellular"}${if (host.net.vpn) ", VPN" else ""})")
                 val ops = body["ops"].stringList()?.toSet() ?: emptySet()
                 // a computer that knows licensing always says; one from before licensing has nothing to lock
                 val pro = body["pro"].bool() ?: ("license" !in ops)
@@ -739,7 +828,7 @@ class MacLink internal constructor(private val host: LinkHost) {
                 _platform.value = os; host.prefs.put("link.platform", os)
                 _ops.value = ops
                 _pro.value = pro
-                if (name != null) host.computers.note(name, os)
+                if (name != null) host.computers.note(name, os, macID)
                 body["theme"].string()?.let { macTheme = it; if (foreground) host.themeChanged(this, it) }
                 _info.value = body.decodeOrNull<MacInfo>()
                 _mode.value = body["mode"].string() ?: "view"
@@ -793,7 +882,7 @@ class MacLink internal constructor(private val host: LinkHost) {
     // MARK: Requests
 
     /** Ask the computer something and wait for its answer (25 s at most). Throws [LinkException] with its words. */
-    suspend fun call(op: String, args: JsonObject = JsonObject(emptyMap())): JsonObject {
+    suspend fun call(op: String, args: JsonObject = JsonObject(emptyMap()), timeoutMs: Long = 25_000): JsonObject {
         val d = CompletableDeferred<JsonObject>()
         val id = withContext(q) {
             if (key == null || conn == null) throw LinkException("Not connected to your ${words.mac}")
@@ -803,7 +892,7 @@ class MacLink internal constructor(private val host: LinkHost) {
             seq
         }
         return try {
-            withTimeout(25_000) { d.await() }
+            withTimeout(timeoutMs) { d.await() }
         } catch (e: TimeoutCancellationException) {
             withContext(q) { pending.remove(id) }
             throw LinkException("Your ${words.mac} took too long to answer")
@@ -849,28 +938,45 @@ class MacLink internal constructor(private val host: LinkHost) {
     }
 
     /** Phone → computer, 4 MB at a time. Returns the path it landed at (renamed if the name was taken). */
-    suspend fun upload(data: ByteArray, name: String, dir: String, progress: (Double) -> Unit = {}): String {
-        val chunk = 4 shl 20
+    suspend fun upload(data: ByteArray, name: String, dir: String, progress: (Double) -> Unit = {}): String =
+        upload(java.io.ByteArrayInputStream(data), data.size.toLong(), name, dir, progress)
+
+    /**
+     * A file straight from its stream, a piece at a time: a 2 GB video never sits in memory whole. Away from home the
+     * pieces are 1 MB (4 MB at home), and each gets time for its size at a crawling 64 kbit/s, never under 25 s.
+     * `size` only drives the progress bar (null: unknown).
+     */
+    suspend fun upload(input: java.io.InputStream, size: Long?, name: String, dir: String, progress: (Double) -> Unit = {}): String {
+        val chunk = if (viaInternet) 1 shl 20 else 4 shl 20
         var target: String? = null
         var uploadID: String? = null
-        var i = 0
+        var sentBytes = 0L
+        fun readPiece(): ByteArray {
+            val buf = ByteArray(chunk)
+            var n = 0
+            while (n < chunk) { val r = input.read(buf, n, chunk - n); if (r < 0) break; n += r }
+            return if (n == chunk) buf else buf.copyOf(n)
+        }
+        var piece = readPiece()
         do {
-            val piece = data.copyOfRange(i, min(i + chunk, data.size))
+            val next = if (piece.size == chunk) readPiece() else ByteArray(0)     // one ahead, to know which is last
+            val last = next.isEmpty()
             val args = buildJsonObject {
-                put("data", Base64.getEncoder().encodeToString(piece)); put("last", i + chunk >= data.size)
-                // newer computers hand back an upload id for later chunks; older ones only know the path
+                put("data", Base64.getEncoder().encodeToString(piece)); put("last", last)
                 when {
                     uploadID != null -> put("upload", uploadID)
                     target != null -> put("target", target)
                     else -> { put("dir", dir); put("name", name) }
                 }
             }
-            val d = call("upload", args)
+            val d = call("upload", args, timeoutMs = maxOf(25_000L, piece.size * 4L / 32))
             target = d["target"].string()
             uploadID = d["upload"].string()
-            i += chunk
-            progress(min(i, data.size).toDouble() / maxOf(data.size, 1))
-        } while (i < data.size)
+            sentBytes += piece.size
+            if (size != null && size > 0) progress(minOf(1.0, sentBytes.toDouble() / size))
+            piece = next
+        } while (!last)
+        progress(1.0)
         return target ?: dir
     }
 }

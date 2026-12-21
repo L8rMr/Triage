@@ -12,7 +12,7 @@ struct Palette: Identifiable {
     let era: String
     let scheme: ColorScheme?          // nil: follow the phone
     let bg: Color, card: Color, stroke: Color
-    let accent: Color, good: Color, warn: Color, heat: Color
+    var accent: Color, good: Color, warn: Color, heat: Color
     var radius: CGFloat = 16
     var mono = false
     var glow = false
@@ -79,18 +79,107 @@ final class ThemeModel: ObservableObject {
     static let shared = ThemeModel()
     private let d = UserDefaults.standard
 
-    @Published var macThemeID: String { didSet { d.set(macThemeID, forKey: "theme.mac") } }
-    @Published var choice: String { didSet { d.set(choice, forKey: "theme.choice") } }
+    @Published var macThemeID: String { didSet { d.set(macThemeID, forKey: "theme.mac"); Self.applyFonts(palette) } }
+    @Published var choice: String { didSet { d.set(choice, forKey: "theme.choice"); Self.applyFonts(palette) } }
 
     private init() {
         macThemeID = d.string(forKey: "theme.mac") ?? "vitalos"
         choice = d.string(forKey: "theme.choice") ?? "mac"
+        let saved = d.dictionary(forKey: "custom.colors") as? [String: String] ?? [:]
+        colors = saved
+        hidden = Set(d.stringArray(forKey: "custom.hidden") ?? [])
+        Self.applyAppearance(saved)          // a local: self isn't fully set up yet here
+        Self.applyFonts(palette)
+    }
+
+    /// Titles and tab labels are UIKit's, so they don't take SwiftUI's font: give them the theme's face too
+    /// (VT323 on Phosphor), set before the screens rebuild for the new theme.
+    static func applyFonts(_ p: Palette) {
+        func face(_ size: CGFloat, _ w: UIFont.Weight) -> UIFont {
+            if let f = p.font, let u = UIFont(name: f, size: size * p.fontScale) { return u }
+            let sys = UIFont.systemFont(ofSize: size * (p.condensed ? p.fontScale : 1), weight: w)
+            if p.condensed, let d = sys.fontDescriptor.addingAttributes([.traits: [UIFontDescriptor.TraitKey.width: -0.2, .weight: w]]) as UIFontDescriptor? {
+                return UIFont(descriptor: d, size: 0)
+            }
+            return sys
+        }
+        let nav = UINavigationBar.appearance()
+        if p.font == nil && !p.condensed {
+            nav.titleTextAttributes = nil; nav.largeTitleTextAttributes = nil
+            UITabBarItem.appearance().setTitleTextAttributes(nil, for: .normal)
+            return
+        }
+        nav.titleTextAttributes = [.font: face(17, .semibold)]
+        nav.largeTitleTextAttributes = [.font: face(34, .bold)]
+        UITabBarItem.appearance().setTitleTextAttributes([.font: face(10, .medium)], for: .normal)
     }
 
     var followsMac: Bool { choice == "mac" }
     var activeID: String { followsMac ? macThemeID : choice }
-    var palette: Palette { Palette.all.first { $0.id == activeID } ?? Palette.all[0] }
+    /// The theme with your colors laid over it (Settings › Colors).
+    var palette: Palette {
+        var p = Palette.all.first { $0.id == activeID } ?? Palette.all[0]
+        if let c = color("highlights") ?? color("all") { p.accent = c }
+        if let c = color("danger") { p.warn = c }       // warnings stay red unless you pick their own color
+        return p
+    }
+
+    // Settings › Colors: "all" colors every kind; a kind's own color wins over it. Hex RGB strings.
+    @Published var colors: [String: String] {
+        didSet { d.set(colors, forKey: "custom.colors"); Self.applyAppearance(colors) }
+    }
+    func color(_ kind: String) -> Color? { colors[kind].flatMap(UInt32.init(hexString:)).map(Palette.hex) }
+    /// The tint for buttons and switches: their own color, or All buttons, or the theme's.
+    var buttonTint: Color { color("buttons") ?? color("all") ?? palette.accent }
+    func setColor(_ kind: String, _ hex: String?) {
+        var m = colors
+        m[kind] = hex
+        if kind == "all", hex != nil { for k in ColorKind.allCases where k != .all { m[k.rawValue] = nil } }   // "all" means all, again
+        colors = m
+    }
+    /// Segmented pickers (the selected choice) follow UIKit's appearance, not SwiftUI's tint.
+    static func applyAppearance(_ c: [String: String]) {
+        let hex = c["choices"] ?? c["all"]
+        UISegmentedControl.appearance().selectedSegmentTintColor = hex.flatMap(UInt32.init(hexString:)).map { UIColor(Palette.hex($0)) }
+    }
+
+    // Settings › Show and hide: ids of Home tiles and Tools that are hidden
+    @Published var hidden: Set<String> { didSet { d.set(Array(hidden), forKey: "custom.hidden") } }
+    func shown(_ id: String) -> Bool { !hidden.contains(id) }
+    func setShown(_ id: String, _ on: Bool) { if on { hidden.remove(id) } else { hidden.insert(id) } }
     var macPalette: Palette { Palette.all.first { $0.id == macThemeID } ?? Palette.all[0] }
 
     static var current: Palette { shared.palette }
+}
+
+
+/// What Settings › Colors can recolor, in the order it lists them.
+enum ColorKind: String, CaseIterable, Identifiable {
+    case all, buttons, choices, danger, highlights
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .all: "All buttons"
+        case .buttons: "Buttons and switches"
+        case .choices: "Selected choices"
+        case .danger: "Warnings"
+        case .highlights: "Highlights"
+        }
+    }
+    var blurb: String {
+        switch self {
+        case .all: "Every kind below at once (warnings keep their red unless you set them)"
+        case .buttons: "Buttons, links, switches, and sliders"
+        case .choices: "The selected segment in pickers like Day, Week"
+        case .danger: "Warning text and red highlights (iOS keeps its own red on Delete buttons)"
+        case .highlights: "Icons, checkmarks, and chart lines"
+        }
+    }
+}
+
+/// The color choices, picked to look right on dark and light themes.
+let swatchHexes = ["0A84FF", "5E5CE6", "BF5AF2", "FF375F", "FF453A", "FF9F0A", "FFD60A", "30D158", "64D2FF", "8E8E93", "F2F2F7", "1C1C1E"]
+
+extension UInt32 {
+    init?(hexString: String) { guard let v = UInt32(hexString, radix: 16) else { return nil }; self = v }
 }

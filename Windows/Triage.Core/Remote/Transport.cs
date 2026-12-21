@@ -15,6 +15,9 @@ public interface IPhoneLink
     Task<byte[]?> ReceiveAsync(CancellationToken ct);
     Task SendAsync(byte[] data);
     void Close();
+    /// The largest message accepted: small until the phone has proved itself (a hello is a few hundred bytes), then
+    /// big enough for uploads. A stranger can't make the PC buffer 16 MB per connection.
+    int Limit { get; set; }
 }
 
 /// A WebSocket the phone opened (NWProtocolWebSocket on iOS). We do the HTTP upgrade ourselves, no web server needed.
@@ -26,6 +29,7 @@ public sealed class WebSocketLink : IPhoneLink
     public string Peer { get; }
     public IPAddress? Address { get; }
     public bool Framed => false;
+    public int Limit { get; set; } = 64 << 10;
 
     WebSocketLink(TcpClient tcp, WebSocket ws)
     {
@@ -39,6 +43,16 @@ public sealed class WebSocketLink : IPhoneLink
     public static async Task<WebSocketLink?> Accept(TcpClient tcp)
     {
         tcp.NoDelay = true;
+        // a phone that vanished (out of range, battery died) without closing: Windows notices within about a minute
+        // (30 s quiet, then 3 probes 10 s apart) instead of never, so Full control can drop and quiet updates install
+        try
+        {
+            tcp.Client.SetSocketOption(SocketOptionLevel.Socket, SocketOptionName.KeepAlive, true);
+            tcp.Client.SetSocketOption(SocketOptionLevel.Tcp, SocketOptionName.TcpKeepAliveTime, 30);
+            tcp.Client.SetSocketOption(SocketOptionLevel.Tcp, SocketOptionName.TcpKeepAliveInterval, 10);
+            tcp.Client.SetSocketOption(SocketOptionLevel.Tcp, SocketOptionName.TcpKeepAliveRetryCount, 3);
+        }
+        catch { }
         Stream stream = tcp.GetStream();
         // Away from home the phone wraps the WebSocket in TLS (first byte 0x16): carrier middleboxes can't read
         // it, so they can't stall it. Same port, so the one router door serves both. Who's who is still proven by
@@ -66,12 +80,16 @@ public sealed class WebSocketLink : IPhoneLink
         }
         var lines = head.ToString().Split("\r\n");
         string? key = null;
+        var origin = false;
         foreach (var l in lines)
         {
             var i = l.IndexOf(':');
             if (i > 0 && l[..i].Trim().Equals("Sec-WebSocket-Key", StringComparison.OrdinalIgnoreCase)) key = l[(i + 1)..].Trim();
+            if (i > 0 && l[..i].Trim().Equals("Origin", StringComparison.OrdinalIgnoreCase)) origin = true;
         }
-        if (key == null)
+        // a web page in a browser on this PC (or anywhere) always sends Origin; the phone apps never do. Without this,
+        // any site could open ws://127.0.0.1 and pop the pairing window up again and again.
+        if (key == null || origin)
         {
             var no = Encoding.ASCII.GetBytes("HTTP/1.1 400 Bad Request\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
             await stream.WriteAsync(no);
@@ -97,7 +115,7 @@ public sealed class WebSocketLink : IPhoneLink
             catch { return null; }
             if (r.MessageType == WebSocketMessageType.Close) return null;
             ms.Write(buf, 0, r.Count);
-            if (ms.Length > 16 << 20) return null;
+            if (ms.Length > Limit) return null;
             if (r.EndOfMessage) return ms.ToArray();
         }
     }
@@ -126,11 +144,14 @@ public sealed class FramedLink : IPhoneLink
     public string Peer { get; }
     public IPAddress? Address { get; }
     public bool Framed => true;
+    public int Limit { get; set; } = 64 << 10;
 
     public FramedLink(Stream stream, IPEndPoint? remote, Action closeAll)
     {
         this.stream = stream;
         this.closeAll = closeAll;
+        // through the front gate the door sees loopback: use the phone's real address, so it's throttled and logged
+        if (remote != null && IPAddress.IsLoopback(remote.Address) && Triage.Cloud.Gate.Shared?.PhoneFor(remote.Port) is { } phone) remote = phone;
         Address = remote?.Address.IsIPv4MappedToIPv6 == true ? remote.Address.MapToIPv4() : remote?.Address;
         Peer = remote == null ? "?" : $"{Address}:{remote.Port}";
     }
@@ -142,7 +163,7 @@ public sealed class FramedLink : IPhoneLink
             var len = new byte[4];
             await stream.ReadExactlyAsync(len, ct);
             var n = (len[0] << 24) | (len[1] << 16) | (len[2] << 8) | len[3];
-            if (n < 0 || n > 16 << 20) return null;
+            if (n < 0 || n > Limit) return null;
             var body = new byte[n];
             await stream.ReadExactlyAsync(body, ct);
             return body;

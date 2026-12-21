@@ -39,13 +39,18 @@ jobs:
           mkdir -p /tmp/renew && cp Sources/Triage/RenewReminder.swift /tmp/renew/
           echo 'import Foundation; exit(RenewReminder.selfCheck())' > /tmp/renew/main.swift
           swiftc /tmp/renew/RenewReminder.swift /tmp/renew/main.swift -o /tmp/renew/check && /tmp/renew/check
+      - name: Pairing math (CPace field and Elligator map) on its own
+        run: |
+          mkdir -p /tmp/cpace && cp Sources/Triage/Field25519.swift /tmp/cpace/
+          echo 'import Foundation; exit(Field25519.selfCheck())' > /tmp/cpace/main.swift
+          swiftc /tmp/cpace/Field25519.swift /tmp/cpace/main.swift -o /tmp/cpace/check && /tmp/cpace/check
 
   mac:
     name: Mac app compiles
     runs-on: xcode-27
     steps:
       - uses: actions/checkout@v4
-      - uses: maxim-lobanov/setup-xcode@v1
+      - uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90   # v1.7.0, pinned
         with: { xcode-version: latest-stable }
       - name: swift build
         run: |
@@ -55,6 +60,8 @@ jobs:
         run: .build/release/Triage --rate-check
       - name: App mode fitting and tap mapping
         run: .build/release/Triage --appfit-check
+      - name: Pairing with a typed code (CPace vectors)
+        run: .build/release/Triage --cpace-check
       - name: One-tap unlock links from the receipt email
         run: .build/release/Triage --link-check
       - name: Beta keys, end dates and unknown plans
@@ -62,12 +69,20 @@ jobs:
       - name: Renewal reminders (30, 7 and 1 days before updates run out)
         run: .build/release/Triage --renew-check
       - name: Pictures of every theme (made-up readings)
-        timeout-minutes: 10
+        timeout-minutes: 30
         run: |
+          sudo mkdir -p /Users/alex && sudo chown "$(whoami)" /Users/alex || true
+          mkdir -p ~/.claude ~/.codex   # a Mac with Claude Code and Codex, for the AI alerts picture
           .build/release/Triage --shots "$PWD/shots-mac"
-          ls shots-mac | head -n 60
+          ls shots-mac | head -n 80
+      - name: Upload the pictures
+        uses: actions/upload-artifact@v4
+        with:
+          name: Triage-Mac-screenshots
+          path: shots-mac
+          retention-days: 14
       - name: Keep them on the "shots" branch (under mac/)
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/integrate/all')
         run: |
           url="https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git"
           for try in 1 2 3; do
@@ -88,7 +103,7 @@ jobs:
     runs-on: xcode-27
     steps:
       - uses: actions/checkout@v4
-      - uses: maxim-lobanov/setup-xcode@v1
+      - uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90   # v1.7.0, pinned
         with: { xcode-version: latest-stable }
       - name: release.sh --release (no credentials here, so unsigned)
         run: |
@@ -105,7 +120,7 @@ jobs:
     runs-on: xcode-27
     steps:
       - uses: actions/checkout@v4
-      - uses: maxim-lobanov/setup-xcode@v1
+      - uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90   # v1.7.0, pinned
         with: { xcode-version: latest-stable }
       - working-directory: iOS
         run: |

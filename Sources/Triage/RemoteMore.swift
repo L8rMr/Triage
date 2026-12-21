@@ -9,12 +9,13 @@ extension RemoteAPI {
     /// Requests that change something on the Mac. View-only phones get a polite no.
     /// (keepAwake holds the Mac awake and clips can hold copied secrets, so they need Full control too.)
     static let writeOps: Set<String> = Set(["quitApp", "trash", "emptyTrash", "clean", "open", "reveal", "sleepDisplay", "sleepMac",
-                                        "rename", "mkdir", "move", "copy", "upload", "setClipboard", "keepAwake", "clips"]).union(toolWriteOps)
+                                        "rename", "mkdir", "move", "copy", "upload", "setClipboard", "keepAwake", "clips",
+                                        "endProcess"]).union(toolWriteOps)
 
     /// `renameDevice` is the phone naming itself; `rename` (with a path) renames a file and needs Full control.
-    static let allOps = ["vitals", "info", "apps", "list", "search", "renameDevice", "glance", "space", "thumb", "fetch",
+    static let allOps = ["vitals", "info", "apps", "appProcesses", "list", "search", "renameDevice", "glance", "space", "thumb", "fetch",
                          "favorites", "setTheme", "aiAlerts", "alertSeen", "pushRegister",
-                         "license"] + toolReadOps     // a key from the phone only ever unlocks Pro: allowed with View only too
+                         "license", "wake"] + toolReadOps     // a key from the phone only ever unlocks Pro: allowed with View only too
 
     /// Handled here: returns false when the op isn't one of ours.
     static func more(_ op: String, _ a: [String: Any], _ s: RemoteSession, _ done: @escaping Done) -> Bool {
@@ -258,7 +259,9 @@ extension RemoteAPI {
             guard let known, let h = FileHandle(forWritingAtPath: known.url.path) else {
                 done(.failure(RemoteError(message: "Lost track of that upload"))); return
             }
-            h.seekToEndOfFile(); h.write(data); try? h.close()
+            // the throwing calls: the old ones raise an exception (a crash) on a full disk or a vanished file
+            do { try h.seekToEnd(); try h.write(contentsOf: data); try h.close() }
+            catch { try? h.close(); s.uploads[known.id] = nil; done(.failure(RemoteError(message: "Couldn't save the rest (\(error.localizedDescription))"))); return }
             if last { s.uploads[known.id] = nil; RemoteServer.shared.record(s.deviceName, "Sent \(tilde(known.url.path)) from the iPhone") }
             done(.success(["target": known.url.path, "upload": known.id]))
             return
@@ -276,7 +279,7 @@ extension RemoteAPI {
     /// Mac → phone, 4 MB at a time, so any size works without one giant message.
     static func fetch(_ a: [String: Any], _ s: RemoteSession, _ done: @escaping Done) {
         guard let p = a["path"] as? String else { done(.failure(RemoteError(message: "Which file?"))); return }
-        let offset = (a["offset"] as? Int) ?? 0
+        let offset = max(0, (a["offset"] as? Int) ?? 0)
         let chunk = 4 << 20
         DispatchQueue.global(qos: .userInitiated).async {
             guard let attrs = try? FileManager.default.attributesOfItem(atPath: p), (attrs[.type] as? FileAttributeType) == .typeRegular,
@@ -284,9 +287,10 @@ extension RemoteAPI {
                 done(.failure(RemoteError(message: "Can't read that file (folders and apps can't be sent)"))); return
             }
             guard size <= 2 << 30 else { done(.failure(RemoteError(message: "That file is over 2 GB"))); return }
-            try? h.seek(toOffset: UInt64(offset))
-            let data = h.readData(ofLength: chunk)
-            try? h.close()
+            guard offset <= size else { try? h.close(); done(.failure(RemoteError(message: "That's past the end of the file"))); return }
+            let data: Data
+            do { try h.seek(toOffset: UInt64(offset)); data = try h.read(upToCount: chunk) ?? Data(); try h.close() }
+            catch { try? h.close(); done(.failure(RemoteError(message: "Can't read that file (\(error.localizedDescription))"))); return }
             if offset == 0 { RemoteServer.shared.record(s.deviceName, "Opened \(tilde(p)) on the iPhone") }
             done(.success(["size": size, "offset": offset, "data": data.base64EncodedString(), "done": offset + data.count >= size]))
         }
@@ -294,7 +298,7 @@ extension RemoteAPI {
 
     static func thumb(_ a: [String: Any], _ done: @escaping Done) {
         guard let p = a["path"] as? String, FileManager.default.fileExists(atPath: p) else { done(.success([:])); return }
-        let px = CGFloat(min((a["size"] as? Int) ?? 160, 600))
+        let px = CGFloat(min(max((a["size"] as? Int) ?? 160, 16), 600))
         let req = QLThumbnailGenerator.Request(fileAt: URL(fileURLWithPath: p), size: CGSize(width: px, height: px), scale: 2,
                                                representationTypes: .thumbnail)
         QLThumbnailGenerator.shared.generateBestRepresentation(for: req) { rep, _ in

@@ -11,6 +11,32 @@ enum Shots {
     /// The greeting's name in pictures.
     static var firstName: String? { active ? "Alex" : nil }
 
+    /// A believable home folder for pictures of Files, instead of the CI runner's tool caches.
+    static let sampleHome: URL = {
+        let fm = FileManager.default
+        // CI makes /Users/alex writable first, so the path bar reads Macintosh HD › Users › alex.
+        let users = URL(fileURLWithPath: "/Users/alex")
+        let home = fm.isWritableFile(atPath: users.path) ? users : fm.temporaryDirectory.appendingPathComponent("shots-home/alex")
+        let layout: [String: [(String, Int)]] = [
+            "Desktop": [("Screenshot 2026-12-18 at 9.41.12 PM.png", 2_400_000), ("Notes.txt", 4_000)],
+            "Documents": [("Taxes 2026.pdf", 1_800_000), ("Lease.pdf", 900_000), ("Budget.numbers", 350_000)],
+            "Downloads": [("Zoom.pkg", 48_000_000), ("Invoice-1042.pdf", 120_000), ("old-backup.zip", 3_200_000_000)],
+            "Projects": [("README.md", 6_000)], "Music": [], "Pictures": [("Beach.heic", 3_100_000)], "Movies": [("Birthday.mov", 1_400_000_000)],
+        ]
+        for (dir, files) in layout {
+            let d = home.appendingPathComponent(dir)
+            try? fm.createDirectory(at: d, withIntermediateDirectories: true)
+            for (name, size) in files {
+                let f = d.appendingPathComponent(name)
+                if !fm.fileExists(atPath: f.path) {
+                    fm.createFile(atPath: f.path, contents: nil)
+                    if let h = try? FileHandle(forWritingTo: f) { try? h.truncate(atOffset: UInt64(size)); try? h.close() }   // sparse: the size shows, no disk used
+                }
+            }
+        }
+        return home
+    }()
+
     static func run(_ dir: String) -> Int32 {
         active = true
         SystemMonitor.demo = true
@@ -36,6 +62,7 @@ enum Shots {
 
     @MainActor private static func shoot(_ out: URL) async -> Int32 {
         try? FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
+        setvbuf(stdout, nil, _IONBF, 0)   // progress shows in the CI log as it happens
         let monitor = SystemMonitor.shared
         for i in 0..<SystemMonitor.historyLength { monitor.feedDemo(i) }
         let model = AppModel()
@@ -86,9 +113,86 @@ enum Shots {
                 w.close()
             }
         }
+        // Every other page and tool, and the menu bar panel, in the default theme: pictures for the website's feature tour
+        store.themeID = AppTheme.all.first?.id ?? store.themeID
+        store.mode = AppTheme.all.first?.scheme == nil ? "dark" : "auto"
+        var pages: [(Route, String)] = [(.apps, "apps"), (.files, "files"), (.clean, "clean"), (.utilities, "tools"), (.hardware, "hardware")]
+        pages += ToolID.allCases.map { (Route.tool($0), "tool-\($0.rawValue)") }
+        // The same tour in the Apple theme's light mode (mac-light-*): the website's bright look
+        store.themeID = "apple"; store.mode = "light"
+        for (route, page) in [(Route.home, "home"), (Route.heart, "heart")] + pages {
+            model.route = route
+            let root = RootView()
+                .environmentObject(monitor)
+                .environmentObject(model)
+                .environmentObject(UndoCenter.shared)
+                .frame(width: 1100, height: 800)
+                .themed()
+            _ = await shoot(root, size: CGSize(width: 1100, height: 800), to: out.appendingPathComponent("mac-light-\(page).png"), monitor: monitor, settle: 8)   // extras
+        }
+        let lightTab = UserDefaults.standard.string(forKey: "panel.tab")
+        for (tab, name) in [("vitals", "mac-light-menubar-panel"), ("net", "mac-light-menubar-panel-net"), ("sound", "mac-light-menubar-panel-sound")] {
+            UserDefaults.standard.set(tab, forKey: "panel.tab")
+            let panel = MenuPanel().environmentObject(monitor).themedPanel().themed().fixedSize()
+            _ = await shoot(panel, size: nil, to: out.appendingPathComponent("\(name).png"), monitor: monitor, settle: 6)   // extras
+        }
+        UserDefaults.standard.set(lightTab, forKey: "panel.tab")
+        // AI alerts: the real setup sheet, on a Mac that has Claude Code (CI makes ~/.claude first)
+        AIConnect.shared.refresh()
+        _ = await shoot(AISetupSheet().themed().fixedSize(), size: nil, to: out.appendingPathComponent("mac-light-ai-setup.png"), monitor: monitor, settle: 6)   // extras
+        store.themeID = AppTheme.all.first?.id ?? store.themeID
+        store.mode = AppTheme.all.first?.scheme == nil ? "dark" : "auto"
+        // the dark tour keeps only the main pages: the site's tools are pictured in light, and a second pass over them hung CI
+        for (route, page) in pages.prefix(5) {
+            model.route = route
+            let root = RootView()
+                .environmentObject(monitor)
+                .environmentObject(model)
+                .environmentObject(UndoCenter.shared)
+                .frame(width: 1100, height: 800)
+                .themed()
+            _ = await shoot(root, size: CGSize(width: 1100, height: 800), to: out.appendingPathComponent("mac-page-\(page).png"), monitor: monitor, settle: 8)   // extras: a miss here does not fail the run
+        }
+        let savedTab = UserDefaults.standard.string(forKey: "panel.tab")
+        for (tab, name) in [("vitals", "mac-menubar-panel"), ("net", "mac-menubar-panel-net"), ("sound", "mac-menubar-panel-sound")] {
+            UserDefaults.standard.set(tab, forKey: "panel.tab")
+            let panel = MenuPanel().environmentObject(monitor).themedPanel().themed().fixedSize()
+            _ = await shoot(panel, size: nil, to: out.appendingPathComponent("\(name).png"), monitor: monitor, settle: 6)   // extras: a miss here does not fail the run
+        }
+        UserDefaults.standard.set(savedTab, forKey: "panel.tab")
+        let label = MenuBarLabel(monitor: monitor).padding(.horizontal, 8).frame(height: 24).background(Color.black).themed().fixedSize()
+        _ = await shoot(label, size: nil, to: out.appendingPathComponent("mac-menubar-label.png"), monitor: monitor, settle: 4)   // extras: a miss here does not fail the run
         store.themeID = saved.0
         store.mode = saved.1
         return failures == 0 ? 0 : 1
+    }
+
+    /// One view in its own borderless window, captured at 2x. size nil: the view's own fitting size.
+    @MainActor private static func shoot<V: View>(_ view: V, size: CGSize?, to file: URL, monitor: SystemMonitor, settle: Int) async -> Bool {
+        let host = NSHostingView(rootView: view)
+        let s = size ?? host.fittingSize
+        host.frame = NSRect(origin: .zero, size: s)
+        let w = NSWindow(contentRect: NSRect(x: 60, y: 60, width: s.width, height: s.height),
+                         styleMask: size == nil ? [.borderless] : [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
+                         backing: .buffered, defer: false)
+        w.isReleasedWhenClosed = false
+        w.titlebarAppearsTransparent = true
+        w.titleVisibility = .hidden
+        w.contentView = host
+        w.orderFrontRegardless()
+        for k in 0..<settle {
+            try? await Task.sleep(for: .milliseconds(300))
+            monitor.feedDemo(SystemMonitor.historyLength + 100 + k)
+        }
+        let frame = size == nil ? host : (host.superview ?? host)
+        defer { w.orderOut(nil); w.close() }
+        if let png = capture(frame) ?? capture(host) ?? render(view) {
+            try? png.write(to: file)
+            print("shot \(file.lastPathComponent)")
+            return true
+        }
+        print("FAILED \(file.lastPathComponent)")
+        return false
     }
 
     /// The view as it sits in its window, at 2x. nil if it came out blank (some setups don't draw SwiftUI this way).

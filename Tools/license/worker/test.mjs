@@ -45,7 +45,7 @@ assert.equal(sent.length, 1);
 assert.deepEqual(sent[0].to, ["Buyer@Example.com"]);
 const key = sent[0].text.match(/TRIAGE-[A-Z2-7-]+/)[0];
 const d = await verify(await importPublic(publicKey), key);
-assert.equal(d.plan, "pro"); assert.equal(d.computers, 3); assert.equal(d.issued, "2026-12-05"); assert.equal(d.updatesUntil, "2027-12-05");
+assert.equal(d.plan, "pro"); assert.equal(d.computers, 3); assert.equal(d.issued, "2026-12-05"); assert.equal(d.updatesUntil, "never");   // one price for life
 console.log("paddle → email ok:", key.slice(0, 24) + "…", JSON.stringify(d));
 
 // one tap: the email carries https://triage.fyi/activate#<key> as a big button, and the raw key to paste

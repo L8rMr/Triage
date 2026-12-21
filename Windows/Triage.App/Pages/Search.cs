@@ -468,3 +468,66 @@ public sealed class SearchPage : PageBase
         return d < 60 ? "just now" : d < 3600 ? $"{(int)(d / 60)} min ago" : d < 86_400 ? $"{(int)(d / 3600)} h ago" : d < 86_400 * 2 ? "yesterday" : d < 86_400 * 30 ? $"{(int)(d / 86_400)} days ago" : DateTimeOffset.FromUnixTimeSeconds((long)unix).LocalDateTime.ToString("MMM d, yyyy");
     }
 }
+
+/// The ? next to the search box: what you can type, with an example of each that runs when clicked.
+public static class SearchHelp
+{
+    public static readonly (string what, string[] examples)[] Topics =
+    {
+        ("Find files", new[] { "presentations in 2025", "big videos last month", "invoice pdf" }),
+        ("Do the math", new[] { "1200 * 12 * 0.0725", "(450 + 120) / 3" }),
+        ("Convert money", new[] { "100 usd to eur", "$50 in rubles" }),
+        ("Quit apps", new[] { "quit chrome", "quit idle apps" }),
+        ("Sound", new[] { "volume 30", "mute" }),
+        ("Wi-Fi and Bluetooth", new[] { "wifi off", "bluetooth" }),
+        ("Clean up", new[] { "free up space", "empty the recycle bin", "duplicates" }),
+        ("Open a tool or page", new[] { "disk map", "startup items", "pdf editor", "settings" }),
+        ("Change the look", new[] { "theme xp", "theme" }),
+        ("Your phone", new[] { "pair a phone", "ai alerts" }),
+        ("Power", new[] { "sleep" }),
+    };
+
+    public static UIElement Button(Shell shell, SearchBox box)
+    {
+        var b = Ui.IconBtn("questionmark.circle", () => { }, "What can I type here?", 16);
+        b.Margin = new Thickness(0, 0, 8, 0);
+        b.VerticalAlignment = VerticalAlignment.Center;
+        var pop = new System.Windows.Controls.Primitives.Popup
+        {
+            PlacementTarget = b, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom, StaysOpen = false,
+            AllowsTransparency = true, PopupAnimation = System.Windows.Controls.Primitives.PopupAnimation.Fade, HorizontalOffset = -300,
+        };
+        b.Click += (_, _) =>
+        {
+            var list = new StackPanel { Margin = new Thickness(16) };
+            list.Children.Add(Ui.T("Search for files or tasks", 14, FontWeights.SemiBold));
+            list.Children.Add(Ui.T("Type any of these. Click one to try it.", 11, color: Look.Secondary).Also(t => t.Margin = new Thickness(0, 2, 0, 10)));
+            foreach (var (what, ex) in Topics)
+            {
+                var row = new WrapPanel { Margin = new Thickness(0, 0, 0, 8) };
+                row.Children.Add(Ui.T(what, 12, FontWeights.Medium).Also(t => { t.Width = 150; t.VerticalAlignment = VerticalAlignment.Center; }));
+                foreach (var e in ex)
+                {
+                    var chip = new Border
+                    {
+                        Background = Look.Bg, BorderBrush = Look.Stroke, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(6),
+                        Padding = new Thickness(8, 3, 8, 3), Margin = new Thickness(0, 0, 6, 4), Cursor = System.Windows.Input.Cursors.Hand,
+                        Child = Ui.T(e, 12, color: Look.Accent, mono: true),
+                    };
+                    var text = e;
+                    chip.MouseLeftButtonUp += (_, _) => { pop.IsOpen = false; box.SetText(text); SearchEngine.Shared.Set(text, shell); shell.Go("search"); };
+                    row.Children.Add(chip);
+                }
+                list.Children.Add(row);
+            }
+            pop.Child = new Border
+            {
+                Background = Look.Card, BorderBrush = Look.Stroke, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(10),
+                Width = 520, Child = list,
+                Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 18, ShadowDepth = 4, Opacity = 0.25 },
+            };
+            pop.IsOpen = !pop.IsOpen;
+        };
+        return b;
+    }
+}

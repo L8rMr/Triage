@@ -57,7 +57,9 @@ private class QuicLink(val host: String, val port: Int, val opts: OpenOptions, v
                 .applicationProtocol("triage")
                 .noServerCertificateCheck()
                 .connectTimeout(Duration.ofSeconds(5))
-                .maxIdleTimeout(Duration.ofSeconds(60))
+                // 3 minutes: Android freezes a backgrounded app within seconds, so it can't answer; a shorter idle
+                // timeout ended the connection during a quick app switch and every return meant reconnecting
+                .maxIdleTimeout(Duration.ofSeconds(180))
             if (opts.network != null || opts.localPort != null) b.socketFactory(SocketMaker(opts))
             val c = b.build()
             conn = c
@@ -85,12 +87,15 @@ private class QuicLink(val host: String, val port: Int, val opts: OpenOptions, v
     override fun send(bytes: ByteArray): Boolean {
         val o = out ?: return false
         if (closed.get()) return false
-        writer.execute {
-            runCatching {
-                synchronized(o) { o.write(LengthFramer.frame(bytes)); o.flush() }
-            }.onFailure { if (!closed.get()) listener.onFailure(it.message ?: "Send failed") }
-        }
-        return true
+        // close() can shut the writer between the check above and here: that's a closed link, not a crash
+        return try {
+            writer.execute {
+                runCatching {
+                    synchronized(o) { o.write(LengthFramer.frame(bytes)); o.flush() }
+                }.onFailure { if (!closed.get()) listener.onFailure(it.message ?: "Send failed") }
+            }
+            true
+        } catch (_: java.util.concurrent.RejectedExecutionException) { false }
     }
 
     override fun close() {

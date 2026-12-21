@@ -340,7 +340,7 @@ assert.ok(LAUNCH_PER_TICK * 0.5 <= 30, "a tick's pauses fit well inside a minute
     assert.equal((await (await checkin({ k: h, i: "pc-one-1234", p: "windows" })).json()).revoked, false, "restored");
   }
   const { renewal } = await import("./src/index.js");
-  assert.equal((await renewal(priv, { key: gkeys[0] }, new Date())).error, "a gift key already has every update", "no $19 renewal of a gift key");
+  assert.equal((await renewal(priv, { key: gkeys[0] }, new Date())).error, "this key already has every update", "no $19 renewal of a gift key");
 }
 
 // the daily summary: 8:00 New York only, once a day, only when someone waits

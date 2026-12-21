@@ -303,6 +303,40 @@ object History {
     fun calm(s: List<Sample>) = if (s.isEmpty()) 0.0 else s.count { it.bpm < 100 }.toDouble() / s.size
 }
 
+/**
+ * Times along the bottom of a history chart, with faint lines up the chart: every 4 hours for a day ("4 AM"), and
+ * the date with the time below it for 3 days and longer ("Dec 15" over "12 PM"). Returns the height left for the chart.
+ */
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.timeAxis(t0: Double, t1: Double, hours: Double, color: Int): Float {
+    val day = hours <= 24
+    val axis = (if (day) 16 else 28).dp.toPx()
+    val h = size.height - axis
+    val step = when { hours <= 24 -> 4L; hours <= 72 -> 12L; hours <= 168 -> 24L; else -> 48L } * 3600
+    val zone = ZoneId.systemDefault()
+    val timeF = DateTimeFormatter.ofPattern("h a"); val dateF = DateTimeFormatter.ofPattern("MMM d")
+    val paint = android.graphics.Paint().apply { isAntiAlias = true; textSize = 10.sp.toPx(); this.color = color; textAlign = android.graphics.Paint.Align.CENTER }
+    val line = androidx.compose.ui.graphics.Color(color).copy(alpha = 0.18f)
+    // the first whole step (in local time) after the start: midnight-aligned so labels land on round hours
+    val start = Instant.ofEpochSecond(t0.toLong()).atZone(zone).toLocalDate().atStartOfDay(zone).toEpochSecond()
+    var t = start
+    while (t < t0) t += step
+    var lastRight = -1f
+    while (t <= t1) {
+        val x = ((t - t0) / maxOf(t1 - t0, 1.0) * size.width).toFloat()
+        val z = Instant.ofEpochSecond(t).atZone(zone)
+        val top = if (day) z.format(timeF) else z.format(dateF)
+        val half = paint.measureText(top) / 2
+        if (x - half > lastRight + 4f && x + half <= size.width + 2f && x - half >= -2f) {
+            drawLine(line, Offset(x, 0f), Offset(x, h), 1.dp.toPx())
+            drawContext.canvas.nativeCanvas.drawText(top, x, h + 12.sp.toPx(), paint)
+            if (!day) drawContext.canvas.nativeCanvas.drawText(z.format(timeF), x, h + 24.sp.toPx(), paint)
+            lastRight = x + half
+        }
+        t += step
+    }
+    return h
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HistoryScreen() {
@@ -326,12 +360,13 @@ fun HistoryScreen() {
             }
             section("Heart rate", key = "hr") {
                 val good = p.good; val heat = p.heat; val warn = p.warn; val label = p.secondary; val text = p.text
-                Canvas(Modifier.fillMaxWidth().height(200.dp).padding(12.dp)) {
+                Canvas(Modifier.fillMaxWidth().height(230.dp).padding(12.dp)) {
                     if (samples.size < 2) return@Canvas
                     val t0 = samples.first().t; val t1 = samples.last().t
                     val hi = maxOf(120.0, (peak?.bpm ?: 0.0) + 10); val lo = 40.0
+                    val h = timeAxis(t0, t1, hours, label.toArgb())
                     fun x(t: Double) = ((t - t0) / maxOf(t1 - t0, 1.0) * size.width).toFloat()
-                    fun y(b: Double) = (size.height - (b.coerceIn(lo, hi) - lo) / (hi - lo) * size.height).toFloat()
+                    fun y(b: Double) = (h - (b.coerceIn(lo, hi) - lo) / (hi - lo) * h).toFloat()
                     // each stretch colored by its level, like the iPhone's per-point color
                     for (i in 1 until samples.size) {
                         val a = samples[i - 1]; val b = samples[i]
@@ -356,12 +391,13 @@ fun HistoryScreen() {
                 }
             }
             section("CPU and memory", footer = "Green is CPU, amber is memory, as a percentage.", key = "cpu") {
-                val cpuC = p.accent; val memC = p.heat
-                Canvas(Modifier.fillMaxWidth().height(160.dp).padding(12.dp)) {
+                val cpuC = p.accent; val memC = p.heat; val axisC = p.secondary
+                Canvas(Modifier.fillMaxWidth().height(190.dp).padding(12.dp)) {
                     if (samples.size < 2) return@Canvas
                     val t0 = samples.first().t; val t1 = samples.last().t
+                    val h = timeAxis(t0, t1, hours, axisC.toArgb())
                     fun x(t: Double) = ((t - t0) / maxOf(t1 - t0, 1.0) * size.width).toFloat()
-                    fun y(v: Double) = (size.height - v.coerceIn(0.0, 100.0) / 100 * size.height).toFloat()
+                    fun y(v: Double) = (h - v.coerceIn(0.0, 100.0) / 100 * h).toFloat()
                     for ((c, f) in listOf(cpuC to { q: Sample -> q.cpu }, memC to { q: Sample -> q.mem })) {
                         val path = Path().apply { samples.forEachIndexed { i, q -> if (i == 0) moveTo(x(q.t), y(f(q))) else lineTo(x(q.t), y(f(q))) } }
                         drawPath(path, c, style = Stroke(2.dp.toPx(), cap = StrokeCap.Round))

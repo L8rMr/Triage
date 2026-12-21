@@ -25,14 +25,15 @@ public static partial class RemoteApi
     public static HashSet<string> WriteOps => writeOps ??= new(new[]
     {
         "quitApp", "trash", "emptyTrash", "clean", "open", "reveal", "sleepDisplay", "sleepMac", "rename", "mkdir", "move", "copy",
-        "upload", "setClipboard", "keepAwake", "clips",
+        "upload", "setClipboard", "keepAwake", "clips", "endProcess",
     }.Concat(ToolWriteOps));
 
     /// `renameDevice` is the phone naming itself; `rename` (with a path) renames a file and needs Full control.
     public static string[] AllOps => allOps ??= new[]
     {
-        "vitals", "info", "apps", "list", "search", "renameDevice", "glance", "space", "thumb", "fetch", "favorites", "setTheme", "aiAlerts", "alertSeen", "pushRegister",
+        "vitals", "info", "apps", "appProcesses", "list", "search", "renameDevice", "glance", "space", "thumb", "fetch", "favorites", "setTheme", "aiAlerts", "alertSeen", "pushRegister",
         "license",   // a key from the phone only ever unlocks Pro: allowed with View only too
+        "wake",      // asks this PC to send a wake packet for another computer: nothing here changes
     }.Concat(ToolReadOps).ToArray();
 
     public static D Hello(RemoteMode mode)
@@ -85,7 +86,9 @@ public static partial class RemoteApi
         // the free tier is vitals and looking around; control, file actions, tools and AI alerts need Pro (or the
         // trial) on this PC. One list (License.FreeOps), and a line the phone turns into its locked card.
         if (License.Refusal(op, deviceRename) is { } no) throw new RemoteError(no);
-        if (WriteOps.Contains(op) && mode != RemoteMode.Full && !deviceRename)
+        // View only is an allow-list: only the looking-around ops (AllOps) run; anything else, including an op added
+        // later and forgotten on a list, needs Full control
+        if (mode != RemoteMode.Full && !deviceRename && !AllOps.Contains(op))
             throw new RemoteError("This PC only allows viewing. Turn on Full control in Triage › Settings › iPhone.");
         if (deviceRename)
         {
@@ -98,9 +101,22 @@ public static partial class RemoteApi
         switch (op)
         {
             case "vitals": return Vitals();
+            // a phone asking this computer to wake another one on the same network (an iPhone can't broadcast itself)
+            case "wake":
+                RemoteServer.Shared.Record(s.DeviceName, $"Asked to wake {a.Str("name") ?? "a computer"}");
+                return new D { ["sent"] = Triage.Cloud.Wake.Send(a.Str("mac") ?? "", a.Str("bcast")) };
             case "license": return License.Remote(a.Str("key"), s.DeviceName, RemoteServer.Shared.Record);
             case "info": return Info();
-            case "apps": return new D { ["apps"] = Monitor.Shared.TopByCPU.Take(60).Select(AppDict).ToList() };
+            case "appProcesses": return AppProcesses(a.Str("id") ?? "");
+            case "endProcess": return EndProcess(a, s);
+            case "apps":
+            {
+                // the 60 busiest by processor AND the 60 biggest by memory: the phone's Memory view used to lose and
+                // regain apps as they slipped in and out of the processor top 60, so its rows jumped around
+                var all = Monitor.Shared.TopByCPU;
+                var pick = all.Take(60).Concat(all.OrderByDescending(x => x.Memory).Take(60)).DistinctBy(x => x.Id);
+                return new D { ["apps"] = pick.Select(AppDict).ToList() };
+            }
             case "list": return List(a, mode == RemoteMode.Full);
             case "search": return await Search(a);
             case "keepAwake":
@@ -169,6 +185,46 @@ public static partial class RemoteApi
         return d;
     }
 
+    /// What one row of Apps is made of: every process under it (Windows' own group holds dozens), biggest first,
+    /// with Windows' description for each ("Desktop Window Manager" for dwm.exe).
+    static D AppProcesses(string id)
+    {
+        var app = Monitor.Shared.TopByCPU.FirstOrDefault(x => x.Id == id) ?? throw new RemoteError("That app isn't running any more");
+        var list = app.Processes.OrderByDescending(p => p.Memory).Take(200).Select(p => new D
+        {
+            ["pid"] = p.Pid, ["name"] = p.Name, ["title"] = Describe(p.Path, p.Name), ["cpu"] = p.Cpu, ["memory"] = (double)p.Memory,
+            ["critical"] = Critical(p.Name),
+        }).ToList();
+        return new D { ["id"] = app.Id, ["name"] = app.Name, ["processes"] = list };
+    }
+
+    static readonly System.Collections.Concurrent.ConcurrentDictionary<string, string> descriptions = new(StringComparer.OrdinalIgnoreCase);
+    static string Describe(string path, string name)
+    {
+        if (string.IsNullOrEmpty(path)) return name;
+        return descriptions.GetOrAdd(path, p =>
+        {
+            try { var d = System.Diagnostics.FileVersionInfo.GetVersionInfo(p).FileDescription?.Trim(); return string.IsNullOrEmpty(d) ? name : d; }
+            catch { return name; }
+        });
+    }
+
+    /// Windows itself: ending one of these crashes or locks the PC, so the phone never offers it.
+    static bool Critical(string name) => System.IO.Path.GetFileNameWithoutExtension(name).ToLowerInvariant() is
+        "system" or "idle" or "registry" or "smss" or "csrss" or "wininit" or "winlogon" or "services" or "lsass" or "lsaiso"
+        or "memcompression" or "memory compression" or "secure system" or "fontdrvhost" or "dwm" or "svchost" or "triage";
+
+    static D EndProcess(JsonObject a, Session s)
+    {
+        var pid = a.Int("pid") ?? throw new RemoteError("Which process?");
+        using var p = System.Diagnostics.Process.GetProcessById(pid);
+        if (Critical(p.ProcessName) || pid == Environment.ProcessId) throw new RemoteError($"{p.ProcessName} is part of Windows, so Triage won't end it");
+        var name = p.ProcessName;
+        if (a.Bool("force") == true || !p.CloseMainWindow()) p.Kill();
+        RemoteServer.Shared.Record(s.DeviceName, $"Ended {name} (process {pid})");
+        return new D();
+    }
+
     public static D AppDict(AppUsage a) => new()
     {
         ["id"] = a.Id, ["name"] = a.Name, ["cpu"] = a.Cpu, ["memory"] = a.Memory, ["processes"] = a.Processes.Count,
@@ -227,16 +283,35 @@ public static partial class RemoteApi
         "Links", "Saved Games", "Searches", "Contacts", "3D Objects",
     };
 
+    [System.Runtime.InteropServices.DllImport("kernel32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode, SetLastError = true)]
+    static extern uint GetLongPathName(string shortPath, System.Text.StringBuilder longPath, uint size);
+
+    /// The path with every 8.3 short name spelled out (unchanged when it doesn't exist or isn't Windows).
+    static string LongPath(string p)
+    {
+        if (!Platform.Win) return p;
+        try
+        {
+            var b = new System.Text.StringBuilder(1024);
+            var n = GetLongPathName(p, b, (uint)b.Capacity);
+            return n > 0 && n < b.Capacity ? b.ToString().TrimEnd('\\', '/') : p;
+        }
+        catch { return p; }
+    }
+
     /// What a View-only phone may look at: your user folder, never AppData or hidden/dot folders.
     public static bool Viewable(string raw)
     {
         string p;
         try { p = Path.GetFullPath(raw).TrimEnd('\\', '/'); } catch { return false; }
+        // a short 8.3 name (SSH~1 for .ssh) would slip past the checks below: read the real, long name first, and
+        // refuse any part that still looks short
+        p = LongPath(p);
         var home = Platform.Home.TrimEnd('\\', '/');
         if (p.Equals(home, StringComparison.OrdinalIgnoreCase)) return true;
         if (!p.StartsWith(home + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)) return false;
         var parts = p[(home.Length + 1)..].Split('\\', '/');
-        if (parts.Any(x => x.StartsWith('.'))) return false;
+        if (parts.Any(x => x.StartsWith('.') || x.Contains('~'))) return false;
         if (parts[0].Equals("AppData", StringComparison.OrdinalIgnoreCase)) return false;
         // hidden or system things on the way (NTUSER files, junctions like "Application Data")
         var cur = home;
@@ -258,6 +333,8 @@ public static partial class RemoteApi
     {
         string p;
         try { p = Path.GetFullPath(raw).TrimEnd('\\', '/'); } catch { return false; }
+        p = LongPath(p);
+        if (p.Contains('~')) return false;
         var home = Platform.Home.TrimEnd('\\', '/');
         if (!p.StartsWith(home + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)) return false;
         var parts = p[(home.Length + 1)..].Split('\\', '/');

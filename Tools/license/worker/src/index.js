@@ -12,17 +12,23 @@
 // Secrets (wrangler secret put …): LICENSE_PRIVATE_KEY, PADDLE_WEBHOOK_SECRET, PADDLE_API_KEY, EMAIL_API_KEY,
 // APPSTORE_ISSUER_ID, APPSTORE_KEY_ID, APPSTORE_PRIVATE_KEY, and for the relay's pushes FCM_SERVICE_ACCOUNT_JSON
 // (+ optional FCM_PROJECT_ID). See ../README.md.
+import * as Sentry from "@sentry/cloudflare";
+import { collect, recordSale } from "./stats.js";
+import { admin } from "./admin.js";
+import { Stats as StatsObject } from "./stats.js";
 import { foundersCap, claimFounder } from "./founders.js";
-import { importPrivate, sign, signPayload, signedBy, idHash, parse, describe, activateURL, toDays, fromDays } from "./license.js";
+import { importPrivate, sign, signPayload, signedBy, idHash, parse, describe, activateURL, toDays, fromDays, NEVER } from "./license.js";
 import { verifyAppleJWS } from "./appstore.js";
 import { relay } from "./relay.js";
 import { signups, betaDigest, launchTick } from "./beta.js";
 import { seen } from "./seen.js";
 
-export default {
+const handler = {
   async fetch(request, env) {
     const url = new URL(request.url);
     try {
+      if (url.pathname.replace(/\/+$/, "") === "/api/stats") return await collect(request, env);
+      if (url.pathname === "/admin" || url.pathname.startsWith("/admin/")) return await admin(request, env, url, sendMail);
       if (url.pathname.startsWith("/api/relay/")) return await relay(request, env, url);
       if (url.pathname.replace(/\/+$/, "") === "/api/license/seen") return await seen(request, env);
       if (/^\/api\/(license\/)?(beta|waitlist)(\/|$)/.test(url.pathname)) return await signups(request, env, url, sendMail);
@@ -32,6 +38,7 @@ export default {
       return json({ ok: true, service: "triage-license" });
     } catch (e) {
       console.error(e);
+      Sentry.captureException(e);
       return json({ ok: false, error: "Something went wrong minting the key" }, 500);
     }
   },
@@ -39,11 +46,45 @@ export default {
   async scheduled(event, env, ctx) {
     const now = new Date(event.scheduledTime ?? Date.now());
     ctx.waitUntil(Promise.all([
-      betaDigest(env, sendMail, now).catch(e => console.error("beta digest:", e)),
-      launchTick(env, sendMail).catch(e => console.error("launch email:", e)),
+      betaDigest(env, sendMail, now).catch(e => { console.error("beta digest:", e); Sentry.captureException(e); }),
+      launchTick(env, sendMail).catch(e => { console.error("launch email:", e); Sentry.captureException(e); }),
     ]));
   },
 };
+
+// Error monitoring (Sentry). Off until the SENTRY_DSN secret is set. Nothing personal leaves: no request bodies, cookies,
+// IP addresses, query strings (approve and confirm links carry signed tokens), user details, or console lines (they can
+// hold email addresses). Release comes from SENTRY_RELEASE, which the deploy sets to the commit.
+const scrubUrl = (u) => String(u ?? "").replace(/[?#].*$/, "");
+const scrubRequest = (event) => {
+  if (event.request) {
+    const r = event.request;
+    if (r.url) r.url = scrubUrl(r.url);
+    delete r.query_string; delete r.cookies; delete r.data; delete r.env;
+    if (r.headers) for (const k of Object.keys(r.headers)) if (!/^(user-agent|content-type|accept|cf-ray)$/i.test(k)) delete r.headers[k];
+  }
+  delete event.user;
+  return event;
+};
+export const sentryOptions = (env) => ({
+  dsn: env.SENTRY_DSN || undefined,
+  environment: env.SENTRY_ENVIRONMENT || "production",
+  release: env.SENTRY_RELEASE || undefined,
+  tracesSampleRate: 0.1,
+  sendDefaultPii: false,
+  enableLogs: true,
+  beforeBreadcrumb: (b) => (b.category === "console" ? null : (b.data?.url ? { ...b, data: { ...b.data, url: scrubUrl(b.data.url) } } : b)),
+  beforeSend: scrubRequest,
+  beforeSendTransaction: (event) => { if (event.transaction) event.transaction = scrubUrl(event.transaction); return scrubRequest(event); },
+  beforeSendSpan: (span) => {
+    if (span.name) span.name = scrubUrl(span.name);
+    const a = span.attributes || span.data;
+    if (a) for (const k of Object.keys(a)) if (/url|query|client\.address|user/i.test(k)) { if (/query|client\.address|user/i.test(k)) delete a[k]; else a[k] = scrubUrl(a[k]); }
+    return span;
+  },
+});
+export default Sentry.withSentry(sentryOptions, handler);
+export const Stats = Sentry.instrumentDurableObjectWithSentry(sentryOptions, StatsObject);
 
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { "content-type": "application/json" } });
 const hex = (buf) => [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, "0")).join("");
@@ -109,7 +150,10 @@ async function paddle(request, env) {
         serial = await claimFounder(env, `${t.id}#${item.price?.id}#${i}`);
         if (serial == null) { soldOut.push(i); continue; }
       }
-      keys.push({ plan, key: await sign(priv, { plan, issued, id, serial }) });
+      // One price for life (Dec 16, 2026): Pro and Family keys carry updates-until "never", so every update is included
+      // (shipped apps read it as updates until 2203, which is the same thing).
+      const updatesUntil = plan === "pro" || plan === "family" ? fromDays(NEVER) : undefined;
+      keys.push({ plan, key: await sign(priv, { plan, issued, id, serial, updatesUntil }) });
     }
   }
   if (soldOut.length) {
@@ -138,6 +182,9 @@ async function paddle(request, env) {
   if (keys.length === 0) return json({ ok: true, ignored: "no items" });
   await sendEmail(env, email, keys);
   if (env.SENT) await env.SENT.put(t.id, "1", { expirationTtl: 60 * 60 * 24 * 30 });
+  await recordSale(env, { id: "paddle:" + t.id, at: issued.toISOString(), source: "Paddle", plan: keys[0]?.renewal ? "renew" : keys[0]?.plan ?? "pro",
+    cents: Number(t.details?.totals?.grand_total ?? t.details?.totals?.total ?? 0), currency: t.currency_code ?? "USD",
+    country: t.address?.country_code ?? t.billing_details?.country_code ?? "" });
   return json({ ok: true, sent: keys.length });
 }
 
@@ -153,7 +200,7 @@ export async function renewal(priv, cd, billed) {
   if (!b) return { error: "the key it carried isn't a real Triage key" };
   const d = describe(b);
   if (d.plan === "lifetime") return { error: "a Founder's Lifetime key already has every update" };
-  if (d.updatesUntil === "never") return { error: "a gift key already has every update" };
+  if (d.updatesUntil === "never") return { error: "this key already has every update" };
   if (!["pro", "family", "appstore"].includes(d.plan)) return { error: `a ${d.plan} key can't be renewed` };
   if (cd.renew_of && String(cd.renew_of).toLowerCase() !== d.id) return { error: "renew_of doesn't match the key" };
   const oldEnd = fromDays((b[6] << 8) | b[7]);
@@ -198,7 +245,7 @@ function keyLines(keys) {
     const d = describe(parse(k.key));
     const what = d.plan === "family" ? `Triage Family: ${d.people} people, ${d.computers} computers`
       : d.plan === "lifetime" ? `Triage Founder's Lifetime, Founder #${d.founder} of 1,000: you, on up to ${d.computers} computers`
-      : `Triage Pro: you, on up to ${d.computers} computers`;
+      : `Triage Pro: you, on up to ${d.computers} computers and every phone, updates forever`;
     return { what, key: k.key, link: activateURL(k.key) };
   });
 }
@@ -207,8 +254,8 @@ const thanks = (keys) => keys.some(k => k.renewal) ? "Thanks for renewing Triage
 
 function updatesLine(keys) {
   const d0 = describe(parse(keys[0].key));
-  return d0.plan === "lifetime"
-    ? "Every update is yours, forever: new versions, future major versions, and the Android app when it comes. Thank you for being one of the first."
+  return d0.plan === "lifetime" || d0.updatesUntil === "never"
+    ? "Every update is yours, forever: new versions and future major versions, on Mac, Windows, iPhone, and Android."
     : `Updates are included until ${d0.updatesUntil}. After that, Triage keeps working as it is (or renew updates for $19 a year).`;
 }
 
@@ -326,6 +373,12 @@ async function appStore(request, env) {
   const issued = new Date(t.originalPurchaseDate ?? t.purchaseDate);
   const key = await sign(await importPrivate(env.LICENSE_PRIVATE_KEY), sandbox
     ? { plan: "test", issued, updatesUntil: new Date(issued.getTime() + 14 * 86400000), id: await idHash("sandbox:" + t.originalTransactionId) }
-    : { plan: "appstore", issued, id: await idHash("appstore:" + t.originalTransactionId) });
+    : { plan: "appstore", issued, updatesUntil: fromDays(NEVER), id: await idHash("appstore:" + t.originalTransactionId) });   // one price for life: every update
+  if (!sandbox) await recordSale(env, { id: "appstore:" + t.originalTransactionId, at: new Date(t.purchaseDate ?? Date.now()).toISOString(), source: "App Store",
+    plan: "appstore", cents: Number(t.price ?? 0) / 10, currency: t.currency ?? "USD", country: storefront2(t.storefront) });
   return json({ ok: true, key, link: activateURL(key), ...describe(parse(key)) });
 }
+
+// App Store storefronts are 3-letter (USA, MEX); the dashboard's countries are 2-letter
+const ISO3 = { USA: "US", MEX: "MX", CAN: "CA", GBR: "GB", DEU: "DE", FRA: "FR", JPN: "JP", BRA: "BR", AUS: "AU", ESP: "ES", ITA: "IT", NLD: "NL", IND: "IN", CHN: "CN", KOR: "KR", ISR: "IL", RUS: "RU", UKR: "UA", POL: "PL", SWE: "SE", CHE: "CH" };
+function storefront2(s) { return ISO3[String(s ?? "").toUpperCase()] ?? String(s ?? "").slice(0, 2).toUpperCase(); }

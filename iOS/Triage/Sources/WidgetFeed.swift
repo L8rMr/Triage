@@ -88,7 +88,8 @@ final class WidgetFeed {
             // launched in the background: find the Mac through iCloud and connect the best way available
             await CloudDirectory.shared.refresh()
             let want = link.rememberedMac
-            if let m = CloudDirectory.shared.macs.first(where: { $0.name == want }) ?? CloudDirectory.shared.macs.first {
+            // only the computer you chose: never whichever happens to be first (the widget would show the wrong one)
+            if let m = want == nil ? CloudDirectory.shared.macs.first : CloudDirectory.shared.macs.first(where: { $0.name == want }) {
                 link.connect(anywhere: m, lan: [])
             } else { link.resume() }
         }

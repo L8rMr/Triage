@@ -43,6 +43,10 @@ object Core {
     /** The Triage relay: push, route cards, knocks and invites for a phone without iCloud. */
     lateinit var relay: Relay; private set
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    /** The computer's copies on this phone: which one is the newest, and whether anything else was copied since. */
+    private var clipSet = 0
+    @Volatile private var clipChangedSince = false
+    @Volatile private var settingClip = false
 
     fun init(app: Context) {
         prefs = SharedPrefs(app.getSharedPreferences("triage", Context.MODE_PRIVATE))
@@ -66,6 +70,7 @@ object Core {
         net.changed = { scope.launch { links.networkChanged() } }
         net.start()
         val clip = app.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        clip.addPrimaryClipChangedListener { if (settingClip) settingClip = false else clipChangedSince = true }
         scope.launch {
             links.events.collect { (_, e) ->
                 // Copies that come from the computer stay on this phone (marked sensitive, so they aren't previewed) and
@@ -74,10 +79,17 @@ object Core {
                 if (e is LinkEvent.Clipboard && prefs.bool("remote.clipAuto", true)) {
                     val c = ClipData.newPlainText("Triage", e.text)
                     if (Build.VERSION.SDK_INT >= 33) c.description.extras = PersistableBundle().apply { putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true) }
+                    settingClip = true; clipChangedSince = false
                     clip.setPrimaryClip(c)
+                    val mine = ++clipSet
                     scope.launch {
                         kotlinx.coroutines.delay(120_000)
-                        if (runCatching { clip.primaryClip?.getItemAt(0)?.text?.toString() }.getOrNull() == e.text) runCatching { clip.clearPrimaryClip() }
+                        // Android 10+ won't let an app in the background read the clipboard back, so "is it still
+                        // ours?" can't always be asked: then it's cleared unless something else was copied since
+                        // (the change listener saw it). A copied password doesn't sit there forever.
+                        val now = runCatching { clip.primaryClip?.getItemAt(0)?.text?.toString() }.getOrNull()
+                        val stillOurs = if (now != null) now == e.text else clipSet == mine && !clipChangedSince
+                        if (stillOurs) runCatching { clip.clearPrimaryClip() }
                     }
                 }
             }

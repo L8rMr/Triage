@@ -31,12 +31,22 @@ public sealed class Introducer
     }
 
     public bool Connected { get; private set; }
+    ClientWebSocket? live;
+
+    /// A new token (a phone was forgotten: the token in its card stops working). The others get it in their card
+    /// the next time they connect.
+    public void Rotate()
+    {
+        Store.Set("introducer.token", Convert.ToHexString(RandomNumberGenerator.GetBytes(16)).ToLowerInvariant());
+        try { live?.Abort(); } catch { }      // reconnect under the new token
+    }
     /// Why the last check-in dropped (shown in Settings when it isn't connected).
     public string? LastError { get; private set; }
     int started;
 
     public void Start()
     {
+        if (!NetOptions.Introducer) return;     // Settings › Advanced › Triage's introducer
         if (Interlocked.Exchange(ref started, 1) == 1) return;
         _ = Task.Run(Loop);
     }
@@ -46,9 +56,11 @@ public sealed class Introducer
         var backoff = 2.0;
         while (true)
         {
-            if (RemoteServer.Shared.Mode != RemoteMode.Off)
+            // only while the PC is reachable from anywhere: in home-only mode nothing waits at the introducer
+            if (RemoteServer.Shared.Mode != RemoteMode.Off && RemoteServer.Shared.Exposed)
             {
                 using var ws = new ClientWebSocket();
+                live = ws;
                 ws.Options.KeepAliveInterval = TimeSpan.Zero;       // our own "ping": the introducer answers it without waking
                 try
                 {
@@ -100,12 +112,14 @@ public sealed class Introducer
             if (RemoteServer.Shared.Mode == RemoteMode.Off) return;
             var host = o["host"]?.ToString();
             if (host == null || !int.TryParse(o["port"]?.ToString(), out var port) || !int.TryParse(o["n"]?.ToString(), out var n)) return;
-            var me = PortMap.Udp.Mapped ?? (await Stun.Query(Ports.Quic) is var (h, p) ? (h, p) : null);
+            // an IPv6 phone aims at our IPv6 front gate (no NAT: its address and port are just ours); IPv4 at what STUN sees
+            var me = host.Contains(':') && Gate.Shared.V6 is string v6 ? (v6, Gate.Port)
+                : PortMap.Udp.Mapped ?? (await Stun.Query(Ports.Quic) is var (h, p) ? (h, p) : null);
             Punch.Knock(Ports.Quic, host, port);
             var a = new JsonObject { ["t"] = "ready", ["n"] = n };
             if (me is var (mh, mp)) { a["host"] = mh; a["port"] = mp; }
             await Send(ws, a.ToJsonString());
-            RemoteServer.Shared.Record("iPhone", "Opened a direct internet connection (introduced)");
+            RemoteServer.Shared.Record("Phone", host.Contains(':') ? "Opened a direct internet connection (introduced, IPv6)" : "Opened a direct internet connection (introduced)");
         }
         catch { }
     }

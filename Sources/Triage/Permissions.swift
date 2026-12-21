@@ -76,8 +76,73 @@ enum Perm: String, CaseIterable, Identifiable {
         case .notifications: pane = "Notifications"
         case .fullDisk: pane = "Privacy_AllFiles"
         }
-        if self == .notifications { return URL(string: "x-apple.systempreferences:com.apple.preference.notifications")! }
-        return URL(string: "x-apple.systempreferences:com.apple.preference.security?\(pane)")!
+        if self == .notifications { return URL(string: "x-apple.systempreferences:com.apple.Notifications-Settings.extension")! }
+        // the Settings-app form (macOS 13 and later); the old "preference.security" form is the fallback in openSettings
+        return URL(string: "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?\(pane)")!
+    }
+
+    var legacyURL: URL {
+        URL(string: self == .notifications ? "x-apple.systempreferences:com.apple.preference.notifications"
+            : "x-apple.systempreferences:com.apple.preference.security?\(settingsURL.query ?? "")")!
+    }
+
+    /// Where to click once System Settings is open: recent macOS (27.3) sometimes lands on Privacy & Security itself
+    /// instead of the exact list, so a small card says which row to open and what to switch on.
+    var guide: String {
+        switch self {
+        case .notifications: return "Open Notifications, choose Triage, and turn on Allow notifications."
+        case .fullDisk: return "In Privacy & Security, open Full Disk Access and switch on Triage. Not in the list? Click +, then pick Triage (or drag it in from the Finder window)."
+        default: return "In Privacy & Security, open \(title) and switch on Triage."
+        }
+    }
+
+    /// Open System Settings at this permission (as exactly as this macOS allows) and show where to click.
+    func openSettings() {
+        if !NSWorkspace.shared.open(settingsURL) { NSWorkspace.shared.open(legacyURL) }
+        SettingsGuide.show(self)
+    }
+}
+
+/// A small card in the top-right corner while System Settings is open: which row to open, what to switch on, and for
+/// Full Disk Access a button that shows Triage in the Finder so it can be dragged into the list.
+enum SettingsGuide {
+    private static var panel: NSPanel?
+
+    static func show(_ p: Perm) {
+        DispatchQueue.main.async {
+            panel?.close()
+            let v = NSHostingView(rootView: GuideCard(perm: p, close: { panel?.close(); panel = nil }))
+            let size = v.fittingSize
+            let w = NSPanel(contentRect: NSRect(origin: .zero, size: NSSize(width: 340, height: max(size.height, 110))),
+                            styleMask: [.nonactivatingPanel, .titled, .closable, .fullSizeContentView], backing: .buffered, defer: false)
+            w.titleVisibility = .hidden; w.titlebarAppearsTransparent = true
+            w.level = .floating; w.isFloatingPanel = true; w.hidesOnDeactivate = false
+            w.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+            w.contentView = v
+            if let f = NSScreen.main?.visibleFrame { w.setFrameTopLeftPoint(NSPoint(x: f.maxX - 360, y: f.maxY - 20)) }
+            w.orderFrontRegardless()
+            panel = w
+            DispatchQueue.main.asyncAfter(deadline: .now() + 45) { if panel === w { w.close(); panel = nil } }
+        }
+    }
+
+    private struct GuideCard: View {
+        let perm: Perm
+        let close: () -> Void
+        var body: some View {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(perm.title).font(.headline)
+                Text(perm.guide).font(.callout).fixedSize(horizontal: false, vertical: true)
+                HStack {
+                    if perm == .fullDisk {
+                        Button("Show Triage in Finder") { NSWorkspace.shared.activateFileViewerSelecting([Bundle.main.bundleURL]) }
+                    }
+                    Spacer()
+                    Button("Done", action: close).keyboardShortcut(.defaultAction)
+                }
+            }
+            .padding(16).frame(width: 340, alignment: .leading)
+        }
     }
 }
 
@@ -170,9 +235,9 @@ final class Permissions: NSObject, ObservableObject, CLLocationManagerDelegate {
                 for _ in 0..<60 where CBManager.authorization == .notDetermined { try? await Task.sleep(nanoseconds: 500_000_000) }
                 btProbe = nil
                 BluetoothModel.shared.refresh(force: true)
-            } else if CBManager.authorization == .denied { NSWorkspace.shared.open(p.settingsURL) }
+            } else if CBManager.authorization == .denied { p.openSettings() }
         case .location:
-            guard location.authorizationStatus == .notDetermined else { NSWorkspace.shared.open(p.settingsURL); return }
+            guard location.authorizationStatus == .notDetermined else { p.openSettings(); return }
             await withCheckedContinuation { c in
                 locationWait = c
                 location.requestWhenInUseAuthorization()
@@ -191,11 +256,11 @@ final class Permissions: NSObject, ObservableObject, CLLocationManagerDelegate {
                     return st == noErr
                 }.value
                 UserDefaults.standard.set(ok, forKey: "perm.audio.ok")
-                if !ok { NSWorkspace.shared.open(p.settingsURL) }
+                if !ok { p.openSettings() }
             }
         case .screen:
             UserDefaults.standard.set(true, forKey: "perm.screen.asked")
-            if !CGRequestScreenCaptureAccess() { NSWorkspace.shared.open(p.settingsURL) }
+            if !CGRequestScreenCaptureAccess() { p.openSettings() }
         case .accessibility:
             UserDefaults.standard.set(true, forKey: "perm.ax.asked")
             let opts = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary
@@ -205,10 +270,10 @@ final class Permissions: NSObject, ObservableObject, CLLocationManagerDelegate {
             if st.authorizationStatus == .notDetermined {
                 _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge])
             } else if st.authorizationStatus == .denied {
-                NSWorkspace.shared.open(p.settingsURL)
+                p.openSettings()
             }
         case .fullDisk:
-            NSWorkspace.shared.open(p.settingsURL)
+            p.openSettings()
         }
     }
 
@@ -309,7 +374,7 @@ struct PermissionsView: View {
             } else if st == .granted {
                 Label("On", systemImage: "checkmark.circle.fill").font(.ui(size: 11, weight: .medium)).foregroundStyle(Theme.good)
             } else if st == .denied || p.settingsOnly {
-                Button(p.settingsOnly ? "Open" : "Fix in Settings") { NSWorkspace.shared.open(p.settingsURL) }.controlSize(.small)
+                Button(p.settingsOnly ? "Open" : "Fix in Settings") { p.openSettings() }.controlSize(.small)
             } else {
                 Button("Turn on") { Task { await perms.ask(p) } }.controlSize(.small)
             }
@@ -318,7 +383,7 @@ struct PermissionsView: View {
         .glass(10)
         .contextMenu {
             Button("Allow") { Task { await perms.ask(p) } }
-            Button("Open in System Settings") { NSWorkspace.shared.open(p.settingsURL) }
+            Button("Open in System Settings") { p.openSettings() }
         }
     }
 }

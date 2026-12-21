@@ -245,25 +245,27 @@ fun RemoteDesktop(exit: () -> Unit) {
     var error by remember { mutableStateOf<String?>(null) }
     var noInput by remember { mutableStateOf(false) }
     var displays by remember { mutableStateOf<List<Display>>(emptyList()) }
-    var display by remember { mutableStateOf<Int?>(null) }
+    // the chosen display survives turning the phone (Android rebuilds the screen on rotation)
+    var display by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<Int?>(null) }
     var mods by remember { mutableStateOf<Set<String>>(emptySet()) }
     var locked by remember { mutableStateOf<Set<String>>(emptySet()) }
-    var typing by remember { mutableStateOf(false) }
-    var barKeys by remember { mutableStateOf(false) }
+    // these survive turning the phone too (Android rebuilds the screen on rotation)
+    var typing by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    var barKeys by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     var showApps by remember { mutableStateOf(false) }
     var showShortcuts by remember { mutableStateOf(false) }
     var showMenu by remember { mutableStateOf(false) }
     var chrome by remember { mutableStateOf(true) }
-    var zoom by remember { mutableStateOf(1.0) }
+    var zoom by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(1.0) }
     var pan by remember { mutableStateOf(Pt(0.0, 0.0)) }
     var localCursor by remember { mutableStateOf(false) }
     var streamLink by remember { mutableStateOf<MacLink?>(null) }
     // App mode: one window of the computer's, filling the phone
     var appsOK by remember { mutableStateOf(false) }
-    var appID by remember { mutableStateOf<Int?>(null) }
-    var appRing by remember { mutableStateOf<List<Int>>(emptyList()) }
+    var appID by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<Int?>(null) }
+    var appRing by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<List<Int>>(emptyList()) }
     var showSwitcher by remember { mutableStateOf(false) }
-    var modeBeforeApp by remember { mutableStateOf<String?>(null) }
+    var modeBeforeApp by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<String?>(null) }
     var viewSize by remember { mutableStateOf(Sz(0.0, 0.0)) }          // dp
     var sentSize by remember { mutableStateOf<Sz?>(null) }
     var startJob by remember { mutableStateOf<Job?>(null) }
@@ -356,6 +358,23 @@ fun RemoteDesktop(exit: () -> Unit) {
         }
     }
 
+    // in the background the picture pauses (no data spent on a screen nobody sees); back on screen it picks up
+    val owner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    val paused = remember { booleanArrayOf(false) }
+    androidx.compose.runtime.DisposableEffect(owner) {
+        val o = androidx.lifecycle.LifecycleEventObserver { _, e ->
+            when (e) {
+                // turning the phone stops and starts the activity too: that's not leaving, and a stop sent now could
+                // land after the new screen's start and end it
+                androidx.lifecycle.Lifecycle.Event.ON_STOP -> if (ctx.activity()?.isChangingConfigurations != true) { paused[0] = true; startJob?.cancel(); stop() }
+                androidx.lifecycle.Lifecycle.Event.ON_START -> if (paused[0]) { paused[0] = false; restart() }
+                else -> {}
+            }
+        }
+        owner.lifecycle.addObserver(o)
+        onDispose { owner.lifecycle.removeObserver(o) }
+    }
+
     fun pasteOnMac(s: String) {
         if (s.isEmpty()) return
         // a Windows prompt is up: typed in, sealed for the PC's helper (never through the PC's clipboard)
@@ -404,7 +423,7 @@ fun RemoteDesktop(exit: () -> Unit) {
     }
 
     fun enterApp(id: Int) {
-        if (appID == null) { modeBeforeApp = mode; mode = "touch" }      // like a touch-built app: tap where you mean
+        // your Cursor or Finger choice stays as it is (it used to switch to Finger on its own)
         appID = id
         zoom = 1.0; pan = Pt(0.0, 0.0)
         chrome = false; barKeys = false; typing = false
@@ -461,9 +480,11 @@ fun RemoteDesktop(exit: () -> Unit) {
         onDispose {
             view.keepScreenOn = false
             startJob?.cancel(); fitJob?.cancel()
-            stop()
-            modeBeforeApp?.let { Core.prefs.put("remote.mode", it) }
-            RemoteFrames.reset()
+            if (ctx.activity()?.isChangingConfigurations != true) {       // rotating: the new screen carries on
+                stop()
+                modeBeforeApp?.let { Core.prefs.put("remote.mode", it) }
+                RemoteFrames.reset()
+            }
         }
     }
     // frames and pushes from the computer on screen

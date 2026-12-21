@@ -80,6 +80,8 @@ object Updates {
         val req = Request.Builder().url(RELEASE).header("Accept", "application/vnd.github+json").header("User-Agent", "Triage-Android").build()
         http.newCall(req).execute().use { r ->
             if (r.code == 404) throw IllegalStateException(if (channel() == BETA) "No beta build has been published yet" else "No release build has been published yet")
+            // GitHub allows 60 checks an hour per network without an account: say so instead of a bare code
+            if (r.code == 403 || r.code == 429) throw IllegalStateException("GitHub is limiting checks from this network for a bit. Try again in an hour.")
             if (!r.isSuccessful) throw IllegalStateException("GitHub answered ${r.code}. Try again later.")
             parse(r.body?.string() ?: "") ?: throw IllegalStateException("GitHub sent something this phone can't read")
         }

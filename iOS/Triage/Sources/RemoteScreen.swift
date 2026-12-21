@@ -261,6 +261,7 @@ struct RemoteScreen: View {
     @Environment(\.verticalSizeClass) private var vsc
 
     @State private var starting = true
+    @State private var startGen = 0
     @State private var error: String?
     @State private var noInput = false
     @State private var displays: [[String: Any]] = []
@@ -412,6 +413,9 @@ struct RemoteScreen: View {
         // Back from the background, or the link came back on a new road: the Mac's stream ended with the old
         // connection, so start a fresh one instead of showing a black screen.
         .onChange(of: scenePhase) { _, p in
+            // in the background nothing is on screen: stop the stream (and clipboard sync) instead of spending up
+            // to 16 Mbps of cellular data on pictures nobody sees
+            if p == .background { startGen += 1; stop() }
             if p == .active { Task { try? await Task.sleep(for: .milliseconds(700)); if link.phase == .ready { await start() } } }
         }
         .onChange(of: link.session) { _, _ in Task { await start() } }
@@ -546,7 +550,7 @@ struct RemoteScreen: View {
 
     private var topBar: some View {
         HStack(spacing: 10) {
-            Button { exit() } label: { Image(systemName: "xmark").font(.headline).frame(width: 44, height: 44) }
+            Button { exit() } label: { Image(systemName: "xmark").font(.headline).frame(width: 44, height: 44).accessibilityLabel("Close remote screen") }
                 .background(.ultraThinMaterial, in: Circle())
                 .accessibilityLabel("Close remote")
             // more than one computer connected: flip the screen between them
@@ -587,7 +591,7 @@ struct RemoteScreen: View {
                 Button { zoom = 1; pan = .zero } label: { Label("Reset Zoom", systemImage: "arrow.down.right.and.arrow.up.left") }
                 Button { screenshot() } label: { Label("Screenshot to iPhone", systemImage: "camera.viewfinder") }
                 Toggle(isOn: $clipAuto) { Label("Copy from \(W.mac) to iPhone automatically", systemImage: "doc.on.clipboard") }
-            } label: { Image(systemName: "slider.horizontal.3").font(.headline).frame(width: 44, height: 44) }
+            } label: { Image(systemName: "slider.horizontal.3").font(.headline).frame(width: 44, height: 44).accessibilityLabel("Screen options") }
                 .background(.ultraThinMaterial, in: Circle())
                 .accessibilityLabel("Remote options")
         }
@@ -898,7 +902,10 @@ struct RemoteScreen: View {
             link.send("secureInput", ["b": sealed])
             return
         }
-        link.send("input", ["events": events])
+        // while a stream is starting (a new display, App mode) a touch would land on the old picture's spot: held back
+        let pointer: Set<String> = ["move", "moveBy", "down", "up", "click", "scroll"]
+        let out = starting ? events.filter { !pointer.contains($0["k"] as? String ?? "") } : events
+        if !out.isEmpty { link.send("input", ["events": out]) }
     }
 
     /// Scanned the PC's prompt-helper code: keep the key, and check in so the PC's setup screen closes.
@@ -932,6 +939,10 @@ struct RemoteScreen: View {
     }
 
     private func start() async {
+        // eight things can ask for a fresh stream (rotation, App mode, coming back, a new route…): only the newest
+        // one's answer counts, so an older reply can't undo it
+        startGen += 1
+        let my = startGen
         error = nil
         starting = true
         frames.reset()
@@ -956,6 +967,7 @@ struct RemoteScreen: View {
         }
         do {
             let d = try await link.call("screenStart", args)
+            guard my == startGen else { return }
             if app != nil { sentSize = size }
             localCursor = (d["localCursor"] as? Bool) == true
             display = d["display"] as? Int
@@ -968,6 +980,7 @@ struct RemoteScreen: View {
                 appsOK = true
             }
         } catch {
+            guard my == startGen else { return }
             if app != nil {
                 // the window closed on the way: back to the whole screen, and the switcher to pick another
                 appID = nil; sentSize = nil
@@ -999,7 +1012,7 @@ struct RemoteScreen: View {
     }
 
     private func enterApp(_ id: Int) {
-        if appID == nil { modeBeforeApp = mode; mode = "touch" }      // like a touch-built app: tap where you mean
+        // the input mode stays as it was: switching Cursor to Finger here surprised people mid-task
         appID = id
         zoom = 1; pan = .zero
         chrome = false; barKeys = false; typing = false
@@ -1422,6 +1435,16 @@ final class InputSurface: UIView, UIGestureRecognizerDelegate {
     /// Finger mode over something the computer says scrolls, with Smart scrolling on.
     private var smartScroll: Bool { mode == .touch && ScrollCtx.smart && RemoteFrames.shared.scrollCtx?.scrollable == true }
     private var pinchLast: CGPoint = .zero
+    /// Two fingers either scroll or zoom, never both: whichever the fingers clearly start doing (a 14-point slide or a
+    /// 10% pinch) wins until they lift. Both at once zoomed the page while scrolling it.
+    private enum TwoFinger { case scroll, zoom }
+    private var twoLock: TwoFinger?
+    private var twoSlide: CGFloat = 0, twoPinch: CGFloat = 1
+    private weak var pan2G: UIPanGestureRecognizer?, pinchG: UIPinchGestureRecognizer?
+    private func twoDone() {
+        let idle: (UIGestureRecognizer?) -> Bool = { g in [.possible, .ended, .cancelled, .failed].contains(g?.state ?? .possible) }
+        if idle(pan2G) && idle(pinchG) { twoLock = nil; twoSlide = 0; twoPinch = 1 }
+    }
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -1450,6 +1473,7 @@ final class InputSurface: UIView, UIGestureRecognizerDelegate {
                 swipes.append(sw)
             }
         }
+        pan2G = pan2; pinchG = pinch
         for g in [pan1, pan2, tap1, tap2, hold, pinch] + swipes { g.delegate = self; addGestureRecognizer(g) }
         tick.prepare()
     }
@@ -1494,7 +1518,20 @@ final class InputSurface: UIView, UIGestureRecognizerDelegate {
         }
     }
 
-    @objc private func pan2(_ g: UIPanGestureRecognizer) { scroll(g) }
+    @objc private func pan2(_ g: UIPanGestureRecognizer) {
+        defer { if [.ended, .cancelled, .failed].contains(g.state) { twoDone() } }
+        switch twoLock {
+        case .zoom: return
+        case .scroll: scroll(g)
+        case nil:
+            guard g.state == .changed else { return }
+            let t = g.translation(in: self)            // not reset yet: it builds up until one side wins
+            twoSlide = hypot(t.x, t.y)
+            guard twoSlide > 14 else { return }
+            twoLock = .scroll
+            scroll(g, as: .began)
+        }
+    }
 
     // MARK: Scrolling like a trackpad: one send per frame with phases, then a glide after a fling
 
@@ -1505,10 +1542,10 @@ final class InputSurface: UIView, UIGestureRecognizerDelegate {
     private var gliding = false, glideBegun = false
     private var lastFrame: CFTimeInterval = 0
 
-    private func scroll(_ g: UIPanGestureRecognizer) {
+    private func scroll(_ g: UIPanGestureRecognizer, as state: UIGestureRecognizer.State? = nil) {
         let t = g.translation(in: self)
         g.setTranslation(.zero, in: self)
-        switch g.state {
+        switch state ?? g.state {
         case .began:
             endGlide()
             scrollPending = CGPoint(x: t.x * 2, y: t.y * 2)
@@ -1669,6 +1706,18 @@ final class InputSurface: UIView, UIGestureRecognizerDelegate {
     }
 
     @objc private func pinch(_ g: UIPinchGestureRecognizer) {
+        defer { if [.ended, .cancelled, .failed].contains(g.state) { twoDone() } }
+        switch twoLock {
+        case .scroll: g.scale = 1; return
+        case .zoom: break
+        case nil:
+            guard g.state == .changed else { g.scale = 1; return }
+            twoPinch *= g.scale; g.scale = 1
+            guard abs(log(twoPinch)) > 0.1 else { return }
+            twoLock = .zoom
+            g.scale = twoPinch                         // the pinch so far still counts
+            pinchLast = g.location(in: self)
+        }
         guard let onPinch else {
             // on the trackpad: pinch zooms the Mac's front window (⌘+ / ⌘−), one step per 25% of pinch
             zoomAcc *= g.scale

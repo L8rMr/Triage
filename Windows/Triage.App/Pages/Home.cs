@@ -65,7 +65,7 @@ public sealed class HomePage : PageBase
         if (TriageApplication.Current?.ShotsDir != null) return null;
         var l = License.Shared;
         if (l.ReminderBanner == null || l.UpdatesDaysLeft is not int d) return null;
-        var card = Nudge("clock", RenewReminder.Title(d), RenewReminder.Detail(Flavor.IsStore), "Renew — $19",
+        var card = Nudge("clock", RenewReminder.Title(d), RenewReminder.Detail(Flavor.IsStore), "Get Updates Forever",
             () => { try { Platform.Open(l.RenewLink); } catch { } }, () => { l.DismissReminder(); Render(); });
         return Ui.Grid(300, 14, new[] { card }).Also(g => { g.Margin = new Thickness(0, 14, 0, 0); g.MaxWidth = 900; g.HorizontalAlignment = HorizontalAlignment.Left; });
     }
@@ -155,38 +155,48 @@ public sealed class HomePage : PageBase
 
         // The three big cards
         var heartPulse = new PulseLine(Vitals.Bpm, Vitals.HeartColor) { Height = 30 };
-        var cards = Ui.Grid(240, 14, new UIElement[]
+        var big = new List<(string id, UIElement el)>
         {
-            new Live(() =>
+            ("heart", new Live(() =>
             {
                 var c = Vitals.HeartColor; heartPulse.Bpm = Vitals.Bpm; heartPulse.Color = c;
                 if (heartPulse.Parent is Panel p) p.Children.Remove(heartPulse);
                 return BigCard("HEART", $"{Math.Round(Vitals.Bpm)} bpm", Look.B(c), Vitals.Heart?.Status ?? "", (Vitals.Heart?.Stress ?? 0) >= 0.45 ? "See why" : "Open", () => Shell.Go("heart"), heartPulse);
-            }),
-            new Live(() =>
+            })),
+            ("storage", new Live(() =>
             {
                 var s = Vitals.Snap;
                 var total = Math.Max(s.DiskTotal, 1); var low = (double)s.DiskFree / total < 0.12;
                 return BigCard("STORAGE", Fmt.Bytes(s.DiskFree), low ? Look.Heat : Look.Good, $"free of {Fmt.Bytes(total)}", "Free up space", () => Shell.Go("clean"),
                     Ui.Bar(1 - (double)s.DiskFree / total, low ? Look.Heat : Look.Accent, 8));
-            }, seconds: 10),
-            new Live(() =>
+            }, seconds: 10)),
+            ("memory", new Live(() =>
             {
                 var s = Vitals.Snap;
                 return BigCard("MEMORY", Fmt.Bytes(s.MemUsed), s.MemFraction > 0.85 ? Look.Warn : Look.Mem, $"of {Fmt.Bytes(s.MemTotal)} · page file {Fmt.Bytes(s.SwapUsed)}", "See apps", () => Shell.Go("apps"),
                     new Sparkline(Vitals.Mem, 100, Look.C(Look.Theme.Mem)) { Height = 30 });
-            }),
-        });
+            })),
+        };
+        // Settings › Appearance › Show on Home
+        var cards = Ui.Grid(240, 14, big.Where(x => Shown("home." + x.id)).Select(x => x.el).ToArray());
         cards.Margin = new Thickness(0, 22, 0, 0);
         col.Children.Add(cards);
 
-        col.Children.Add(Ui.Caps("At a glance").Also(t => t.Margin = new Thickness(0, 22, 0, 10)));
-        col.Children.Add(new Live(Glance, seconds: 15));
-
-        col.Children.Add(Ui.Caps("Jump to").Also(t => t.Margin = new Thickness(0, 22, 0, 8)));
-        col.Children.Add(Jump());
+        if (Shown("home.glance"))
+        {
+            col.Children.Add(Ui.Caps("At a glance").Also(t => t.Margin = new Thickness(0, 22, 0, 10)));
+            col.Children.Add(new Live(Glance, seconds: 15));
+        }
+        if (Shown("home.jump"))
+        {
+            col.Children.Add(Ui.Caps("Jump to").Also(t => t.Margin = new Thickness(0, 22, 0, 8)));
+            col.Children.Add(Jump());
+        }
         return Ui.Scroll(col);
     }
+
+    /// Settings › Appearance › Show and hide: ids that are hidden, comma-separated.
+    public static bool Shown(string id) => !(Store.Str("custom.hidden") ?? "").Split(',').Contains(id);
 
     static UIElement BigCard(string title, string value, Brush color, string note, string cta, Action go, UIElement extra)
     {
@@ -201,8 +211,13 @@ public sealed class HomePage : PageBase
 
     UIElement Glance()
     {
-        var tiles = new List<UIElement> { ScreenTime(), HeartDay(), UpTime(), YourPC(), Hungriest() };
-        if (Vitals.Snap.Battery is { } b && (b.Cycles != null || b.Health != null)) tiles.Add(Battery(b));
+        var tiles = new List<UIElement>();
+        if (Shown("home.screentime")) tiles.Add(ScreenTime());
+        if (Shown("home.heartday")) tiles.Add(HeartDay());
+        if (Shown("home.uptime")) tiles.Add(UpTime());
+        if (Shown("home.computer")) tiles.Add(YourPC());
+        if (Shown("home.hungry")) tiles.Add(Hungriest());
+        if (Shown("home.battery") && Vitals.Snap.Battery is { } b && (b.Cycles != null || b.Health != null)) tiles.Add(Battery(b));
         return Ui.Grid(300, 14, tiles);
     }
 

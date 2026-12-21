@@ -29,12 +29,13 @@ fun TriageTheme(content: @Composable () -> Unit) {
     val choice by Core.theme.choice.collectAsState()
     val mac by Core.theme.macThemeID.collectAsState()
     val mode by Core.theme.mode.collectAsState()
-    val p = Core.theme.palette(Core.theme.activeID(choice, mac), isSystemInDarkTheme(), mode)
-    TriageTheme(p, content)
+    val colors by Core.theme.colors.collectAsState()
+    val p = Core.theme.custom(Core.theme.palette(Core.theme.activeID(choice, mac), isSystemInDarkTheme(), mode))
+    TriageTheme(p, content, colors)
 }
 
 @Composable
-fun TriageTheme(p: Palette, content: @Composable () -> Unit) {
+fun TriageTheme(p: Palette, content: @Composable () -> Unit, custom: Map<String, Int> = emptyMap()) {
     val onAccent = if (p.accent.luminance() > 0.5f) Color.Black else Color.White
     val colors = if (p.dark) darkColorScheme(
         primary = p.accent, onPrimary = onAccent, secondary = p.accent, background = p.bg, onBackground = p.text,
@@ -45,8 +46,16 @@ fun TriageTheme(p: Palette, content: @Composable () -> Unit) {
         surface = p.card, onSurface = p.text, surfaceVariant = p.card, onSurfaceVariant = p.secondary,
         surfaceContainer = p.card, surfaceContainerHigh = p.card, outline = p.stroke, outlineVariant = p.stroke, error = p.warn,
     )
+    // Appearance › Colors: each kind of control takes its own color, or "All buttons", or the theme's
+    fun pick(kind: String) = (custom[kind] ?: custom["all"])?.let { Color(it) }
+    fun on(c: Color) = if (c.luminance() > 0.5f) Color.Black else Color.White
+    var scheme = colors
+    pick("buttons")?.let { scheme = scheme.copy(primary = it, onPrimary = on(it)) }
+    pick("choices")?.let { scheme = scheme.copy(secondaryContainer = it.copy(alpha = 0.35f), onSecondaryContainer = p.text) }
+    pick("floating")?.let { scheme = scheme.copy(primaryContainer = it, onPrimaryContainer = on(it)) }
+    custom["danger"]?.let { Color(it) }?.let { scheme = scheme.copy(error = it, onError = on(it)) }
     CompositionLocalProvider(LocalPalette provides p) {
-        MaterialTheme(colorScheme = colors, typography = typography(p), content = content)
+        MaterialTheme(colorScheme = scheme, typography = typography(p), content = content)
     }
 }
 

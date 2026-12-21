@@ -31,6 +31,7 @@ public sealed class PortMap
 
     public void Start(int port)
     {
+        if (!NetOptions.Router) return;      // Settings › Advanced › Ask the router to open ports
         if (renew != null && this.port == port) return;
         renew?.Dispose();
         this.port = port;
@@ -241,13 +242,24 @@ static class NatPmp
     }
 }
 
+/// Settings › Advanced › Remote access network: each way in can be turned off (for troubleshooting). Read at start.
+public static class NetOptions
+{
+    public static bool Introducer => Store.Bool("net.introducer", true);
+    public static bool Gate => Store.Bool("net.gate", true);
+    public static bool IPv6 => Store.Bool("net.ipv6", true);
+    public static bool Router => Store.Bool("net.router", true);
+}
+
 /// "What does the internet see me as?"
 public static class Stun
 {
-    static readonly (string, int)[] Servers = { ("stun.l.google.com", 19302), ("stun.cloudflare.com", 3478), ("stun1.l.google.com", 19302) };
+    public static readonly (string, int)[] Servers = { ("stun.l.google.com", 19302), ("stun.cloudflare.com", 3478), ("stun1.l.google.com", 19302) };
 
     public static async Task<(string host, int port)?> Query(int localPort)
     {
+        // The QUIC door's port belongs to Windows' QUIC listener: ask about its front gate, which is where phones come in
+        if (localPort == Ports.Quic && Gate.Shared.Up) return await Gate.Shared.Stun4();
         foreach (var (h, p) in Servers)
         {
             try
@@ -289,24 +301,11 @@ public static class Stun
     }
 }
 
-/// A few small UDP packets from our QUIC port toward the phone's public address: our router then lets its QUIC handshake in.
+/// A few small UDP packets toward the phone's public address: our router then lets its QUIC handshake in. They leave
+/// from the QUIC door's front gate (Windows' QUIC listener won't share its own port; see Gate).
 public static class Punch
 {
-    public static void Knock(int localPort, string host, int port)
-    {
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                using var udp = new UdpClient();
-                udp.Client.SetSocketOption(SocketOptionLevel.Socket, SocketOptionName.ReuseAddress, true);
-                udp.Client.Bind(new IPEndPoint(IPAddress.Any, localPort));
-                var msg = Encoding.UTF8.GetBytes("triage-knock");
-                for (var i = 0; i < 4; i++) { await udp.SendAsync(msg, msg.Length, host, port); await Task.Delay(120); }
-            }
-            catch { }
-        });
-    }
+    public static void Knock(int localPort, string host, int port) => Gate.Shared.Punch(host, port);
 }
 
 /// The internet-facing door: QUIC on UDP 52385, length-prefixed messages on one stream (same as the Mac).
@@ -355,12 +354,13 @@ public sealed class QuicDoor
                 ApplicationProtocols = alpn,
                 ConnectionOptionsCallback = (_, _, _) => ValueTask.FromResult(new QuicServerConnectionOptions
                 {
-                    DefaultStreamErrorCode = 0, DefaultCloseErrorCode = 0, IdleTimeout = TimeSpan.FromSeconds(60),
+                    DefaultStreamErrorCode = 0, DefaultCloseErrorCode = 0, IdleTimeout = TimeSpan.FromSeconds(180),   // a phone frozen in the background for a quick app switch keeps its connection
                     ServerAuthenticationOptions = new SslServerAuthenticationOptions { ApplicationProtocols = alpn, ServerCertificate = cert },
                 }),
             });
             listener = mine = l;
             RemoteServer.Shared.Record("Internet", $"QUIC door listening on UDP {Ports.Quic}");
+            Gate.Shared.Start();
             while (true)
             {
                 // One phone's (or a stranger's) handshake failing or timing out is reported here, but the door stays
@@ -408,13 +408,16 @@ public sealed class QuicDoor
 
     static X509Certificate2 MakeCertificate()
     {
-        var path = Store.PathOf("remote-quic.pfx");
+        // ECDSA P-256, not RSA: TLS 1.3 signs an RSA handshake with RSA-PSS, which Android's QUIC library (kwik) can't
+        // verify on many phones ("Missing RSASSA-PSS support"), so Android never connected over the internet. ECDSA works
+        // everywhere. Nothing pins the old certificate (phones prove who the PC is with the pairing secret).
+        var path = Store.PathOf("remote-quic-ec.pfx");
         if (File.Exists(path))
         {
             try { return new X509Certificate2(File.ReadAllBytes(path), "triage", X509KeyStorageFlags.Exportable); } catch { }
         }
-        using var rsa = RSA.Create(2048);
-        var req = new CertificateRequest("CN=Triage", rsa, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+        using var key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var req = new CertificateRequest("CN=Triage", key, HashAlgorithmName.SHA256);
         req.CertificateExtensions.Add(new X509EnhancedKeyUsageExtension(new OidCollection { new("1.3.6.1.5.5.7.3.1") }, false));
         using var made = req.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddYears(10));
         var pfx = made.Export(X509ContentType.Pfx, "triage");
@@ -435,7 +438,7 @@ public static class Reach
             ["id"] = RemoteServer.MacID, ["name"] = RemoteServer.ComputerName, ["os"] = "windows",
             ["port"] = RemoteServer.Shared.Port > 0 ? RemoteServer.Shared.Port : RemoteServer.PreferredPort,
             ["lan"] = Bonjour.LanAddresses().Select(a => a.ToString()).ToList(),
-            ["v6"] = PublicV6(),
+            ["v6"] = NetOptions.IPv6 ? PublicV6() : new List<string>(),   // Settings › Advanced › Use IPv6
         };
         // what this PC knows about its own doors, so the phone can explain a failure away from home
         d["doors"] = $"QUIC {(QuicDoor.Shared.Open ? "listening" : "off" + (QuicDoor.Shared.Why is string w ? $" ({w})" : ""))} · " +
@@ -443,6 +446,7 @@ public static class Reach
         if (PortMap.Tcp.Mapped is var (th, tp)) { d["publicHost"] = th; d["tcp"] = tp; d["tls"] = true; }
         if (QuicDoor.Shared.Open && PortMap.Udp.Mapped is var (uh, up)) { d["publicHost"] = uh; d["publicPort"] = up; }   // QUIC only when it's really listening
         d["rv"] = Introducer.Token;          // lets this phone ask Triage's introducer to knock for it
+        d["wol"] = Wake.Mine();              // lets the phone wake this PC when it's asleep (from the same network)
         return d;
     }
 

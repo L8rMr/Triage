@@ -29,6 +29,7 @@ final class Introducer {
     private var started = false
 
     func start() {
+        guard NetOptions.introducer else { return }     // Settings › Advanced › Triage's introducer
         DispatchQueue.main.async {
             guard !self.started else { return }
             self.started = true
@@ -84,7 +85,7 @@ final class Introducer {
         if let d = try? JSONSerialization.data(withJSONObject: a), let s = String(data: d, encoding: .utf8) {
             try? await t.send(.string(s))
         }
-        RemoteServer.shared.record("iPhone", "Opened a direct internet connection (introduced)")
+        RemoteServer.shared.record("Phone", "Opened a direct internet connection (introduced)")
     }
 
     /// On main.

@@ -315,7 +315,7 @@ struct FolderScreen: View {
         // Up one folder: Back goes to the last screen you saw, which after a search or a jump isn't the folder above
         if !global, !selecting, let up = Self.parent(of: path) {
             ToolbarItem(placement: .topBarTrailing) {
-                Button { showFolder = FileEntry(name: up.split(whereSeparator: { $0 == "/" || $0 == "\\" }).last.map(String.init) ?? up, path: up, dir: true) } label: { Image(systemName: "arrow.up") }
+                Button { showFolder = FileEntry(name: up.split(whereSeparator: { $0 == "/" || $0 == "\\" }).last.map(String.init) ?? up, path: up, dir: true) } label: { Image(systemName: "arrow.up").accessibilityLabel("Up a folder") }
                     .accessibilityLabel("Up one folder")
             }
         }
@@ -345,7 +345,7 @@ struct FolderScreen: View {
                     if link.canEdit {
                         Button { simple("reveal", FileEntry(name: title, path: path, dir: true), done: "Shown in \(W.finder)") } label: { Label("Show in \(W.finder) on \(W.mac)", systemImage: W.symbol) }
                     }
-                } label: { Image(systemName: "ellipsis.circle") }
+                } label: { Image(systemName: "ellipsis.circle").accessibilityLabel("More") }
             }
         }
         if selecting {
@@ -520,15 +520,19 @@ struct FolderScreen: View {
         guard Pro.allow("Remote files") else { return }
         Task {
             var sent = 0
+            var skipped: [String] = []
             for u in urls {
                 let scoped = u.startAccessingSecurityScopedResource()
                 defer { if scoped { u.stopAccessingSecurityScopedResource() } }
-                guard let data = try? Data(contentsOf: u) else { continue }
                 busy = "Sending \(u.lastPathComponent)…"; progress = 0
-                do { _ = try await link.upload(data, name: u.lastPathComponent, to: path) { progress = $0 }; sent += 1 } catch { self.error = error.localizedDescription }
+                // read from disk a piece at a time (a big video no longer gets the app closed for memory)
+                do { _ = try await link.upload(file: u, name: u.lastPathComponent, to: path) { progress = $0 }; sent += 1 }
+                catch { skipped.append(u.lastPathComponent); self.error = error.localizedDescription }
             }
             busy = nil
             if sent > 0 { say("Sent \(sent) file\(sent == 1 ? "" : "s") to \(link.macName)"); await load() }
+            // nothing is skipped quietly any more: name what didn't go
+            if !skipped.isEmpty { self.error = "Didn't send: " + ListFormatter.localizedString(byJoining: skipped) + (self.error.map { " (\($0))" } ?? "") }
         }
     }
 
@@ -574,7 +578,7 @@ struct FileRow: View {
         HStack(spacing: 12) {
             ThumbView(entry: entry, size: 80).frame(width: 36, height: 36)
             VStack(alignment: .leading, spacing: 2) {
-                Text(entry.name).lineLimit(1)
+                Text(entry.shown).lineLimit(1)
                 Text(rowLine)
                     .font(.caption).foregroundStyle(.secondary).lineLimit(1)
             }
@@ -597,7 +601,7 @@ struct FileCell: View {
                 .overlay(alignment: .bottomTrailing) {
                     if selected { Image(systemName: "checkmark.circle.fill").foregroundStyle(.white, Color.phosphor).font(.title3).offset(x: 6, y: 6) }
                 }
-            Text(entry.name).font(.caption).lineLimit(2).multilineTextAlignment(.center)
+            Text(entry.shown).font(.caption).lineLimit(2).multilineTextAlignment(.center)
             if let s = entry.size, !entry.isDir { Text(Fmt.bytes(s)).font(.caption2.monospacedDigit()).foregroundStyle(.secondary) }
             if let m = entry.modified { Text(Fmt.shortStamp(m)).font(.caption2.monospacedDigit()).foregroundStyle(.tertiary).lineLimit(1) }
         }
@@ -658,7 +662,7 @@ private struct FileInfo: View {
             Section {
                 VStack(spacing: 12) {
                     ThumbView(entry: entry, size: 400).frame(width: 140, height: 140)
-                    Text(entry.name).font(.headline).multilineTextAlignment(.center)
+                    Text(entry.shown).font(.headline).multilineTextAlignment(.center)
                 }
                 .frame(maxWidth: .infinity).padding(.vertical, 8)
                 .listRowBackground(Color.clear)

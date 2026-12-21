@@ -75,7 +75,13 @@ public sealed class RemoteServer
         {
             var old = Mode;
             Store.Set("remote.mode", value.ToString().ToLowerInvariant());
-            if (old != value) { Record("This PC", $"Remote access set to {Title(value)}"); Apply(); Cloud.CloudPresence.Shared.ExposureChanged(); }
+            if (old != value)
+            {
+                Record("This PC", $"Remote access set to {Title(value)}");
+                // down from Full control: a phone watching the screen loses it now, not when it next reconnects
+                if (old == RemoteMode.Full) EndDesktop();
+                Apply(); Cloud.CloudPresence.Shared.ExposureChanged();
+            }
         }
     }
 
@@ -100,10 +106,32 @@ public sealed class RemoteServer
     public static string Title(RemoteMode m) => m switch { RemoteMode.View => "View only", RemoteMode.Full => "Full control", _ => "Off" };
     public static string Raw(RemoteMode m) => m.ToString().ToLowerInvariant();
 
+    // MARK: Full control times out
+
+    /// Settings › Advanced › Security: Full control drops to View only after this many minutes with no phone connected
+    /// (0 = never). Someone who gets hold of a phone later can look, not click.
+    public static int FullControlIdleMinutes { get => (int)(Store.Dbl("remote.fullIdle", 0)); set => Store.Set("remote.fullIdle", (double)value); }
+    double lastPhone = Time.Now;
+    Timer? idleTimer;
+
+    void CheckIdle()
+    {
+        var m = FullControlIdleMinutes;
+        if (m <= 0 || Mode != RemoteMode.Full) return;
+        lock (gate) if (Connected.Count > 0) { lastPhone = Time.Now; return; }
+        if (Time.Now - lastPhone < m * 60) return;
+        Mode = RemoteMode.View;
+        Record("This PC", $"No phone for {Span(m)}: Full control switched to View only");
+    }
+
+    static string Span(int m) =>
+        m % 1440 == 0 ? $"{m / 1440} day{(m == 1440 ? "" : "s")}" : m % 60 == 0 ? $"{m / 60} hour{(m == 60 ? "" : "s")}" : $"{m} minute{(m == 1 ? "" : "s")}";
+
     public void Start()
     {
         Devices = Store.Load<List<RemoteDevice>>("remote-devices.json") ?? new();
         Log = Store.Load<List<RemoteEvent>>("remote-log.json") ?? new();
+        idleTimer ??= new Timer(_ => { try { CheckIdle(); } catch { } }, null, TimeSpan.FromMinutes(1), TimeSpan.FromMinutes(1));
         MigrateSecrets();
         // New setting: PCs already paired with a phone keep reaching it from anywhere; new installs start home-only.
         if (!Store.Has("remote.reachAnywhere"))
@@ -232,7 +260,7 @@ public sealed class RemoteServer
                     try { link = await WebSocketLink.Accept(c); }
                     catch (Exception e) { if (outside) Record("Internet", $"Door handshake from {from} failed: {e.Message}"); throw; }
                     if (link == null) { if (outside) Record("Internet", $"Door handshake from {from} didn't finish"); c.Close(); return; }
-                    if (Mode == RemoteMode.Off) { link.Close(); return; }
+                    if (Mode == RemoteMode.Off || TooManyStrangers) { link.Close(); return; }
                     var s = new Session(link, this);
                     sessions[s.Id] = s;
                     s.Start();
@@ -254,7 +282,9 @@ public sealed class RemoteServer
         lock (attempts)
         {
             var k = a.ToString(); var now = DateTime.UtcNow;
-            if (attempts.Count > 500) attempts.Clear();
+            // forget addresses quiet for a minute (clearing them all at once let a sprayer start over)
+            if (attempts.Count > 500) foreach (var old in attempts.Where(x => (now - x.Value.start).TotalSeconds >= 60).Select(x => x.Key).ToList()) attempts.Remove(old);
+            if (attempts.Count > 2000) return true;
             var (start, n) = attempts.TryGetValue(k, out var v) && (now - v.start).TotalSeconds < 60 ? v : (now, 0);
             attempts[k] = (start, n + 1);
             return n + 1 > limit;
@@ -270,11 +300,15 @@ public sealed class RemoteServer
         return b.Length == 4 && b[0] == 100 && b[1] >= 64 && b[1] <= 127;
     }
 
+    /// At most 16 connections still saying hello at once: a crowd of strangers can't tie the PC up.
+    bool TooManyStrangers => sessions.Values.Count(x => !x.Ready) >= 16;
+
     /// A phone arriving over the internet (QUIC + length-prefixed frames instead of WebSocket).
     public void AcceptFramed(IPhoneLink link)
     {
         if (!Exposed) { link.Close(); return; }
         if (link.Address is IPAddress fa && Throttled(fa)) { link.Close(); return; }
+        if (TooManyStrangers) { link.Close(); return; }
         var s = new Session(link, this);
         sessions[s.Id] = s;
         s.Start();
@@ -312,10 +346,12 @@ public sealed class RemoteServer
     {
         sessions.TryRemove(s.Id, out _);
         StopWatching(s);
+        Desktop.Input.ReleaseHeld();          // a drag cut off by a dropped connection doesn't leave the button down
         if (s.ClipSync) ClipboardWatchChanged();
         Watching = sessions.Values.Any(x => x.Subscribed);
         string? name;
         lock (gate) { Connected.Remove(s.Id, out name); }
+        lastPhone = Time.Now;
         if (name != null) Record(name, "Disconnected");
         lock (pairGate) if (pairingSession == s.Id) pairingSession = null;
         if (Pairing?.Session == s.Id) EndPairing();
@@ -330,8 +366,19 @@ public sealed class RemoteServer
         lock (gate)
         {
             Connected[s.Id] = s.DeviceName;
+            lastPhone = Time.Now;
             var i = Devices.FindIndex(d => d.Id == s.DeviceID);
-            if (i >= 0) { Devices[i] = Devices[i] with { LastSeen = Time.Now, Name = s.DeviceName, Os = s.DeviceOS ?? Devices[i].Os, Model = s.DeviceModel ?? Devices[i].Model }; SaveDevices(); }
+            if (i >= 0)
+            {
+                var old = Devices[i].Name;
+                Devices[i] = Devices[i] with { LastSeen = Time.Now, Name = s.DeviceName, Os = s.DeviceOS ?? Devices[i].Os, Model = s.DeviceModel ?? Devices[i].Model };
+                SaveDevices();
+                // renamed on the phone: its earlier lines in the log take the new name too
+                if (!string.IsNullOrEmpty(old) && old != s.DeviceName) Relabel(e => e.Device == old, s.DeviceName);
+            }
+            // knocks don't say who's knocking; the phone that gets in right after was the one
+            var since = Time.Now - 90;
+            Relabel(e => e.T >= since && e.Device is "Phone" or "iPhone" && e.Action.StartsWith("Opened a direct internet connection"), s.DeviceName);
         }
         Record(s.DeviceName, "Connected");
         Status = StatusLine;
@@ -471,6 +518,7 @@ public sealed class RemoteServer
         Secrets.Delete(PairKey(d.Id));
         lock (gate) { Devices.RemoveAll(x => x.Id == d.Id); SaveDevices(); }
         Record(d.Name, "Forgotten on this PC");
+        Cloud.Introducer.Shared.Rotate();      // the forgotten phone's card can't knock any more
         foreach (var s in sessions.Values.Where(x => x.DeviceID == d.Id)) s.Reject("This iPhone was removed on the PC");
         Changed?.Invoke();
     }
@@ -485,8 +533,15 @@ public sealed class RemoteServer
     /// Another phone is already watching: its name. Only one screen stream at a time.
     public string? ScreenBusy(Session s)
     {
-        if (watchingSession is not Guid id || id == s.Id || !sessions.ContainsKey(id)) return null;
-        return Watcher ?? "Another iPhone";
+        if (watchingSession is not Guid id || id == s.Id || !sessions.TryGetValue(id, out var old)) return null;
+        // the same phone on a new connection (Wi-Fi to cellular, a dropped link): its old one is stale, so the new one takes over
+        if (old.DeviceID != null && old.DeviceID == s.DeviceID)
+        {
+            Record(s.DeviceName ?? "Phone", "Picked up remote desktop on its new connection");
+            old.Close();
+            return null;
+        }
+        return Watcher ?? "Another phone";
     }
 
     public void StartWatching(Session s)
@@ -514,6 +569,17 @@ public sealed class RemoteServer
                 // the prompt helper is set up on this PC: a phone that scanned its code can answer (the phone decides)
                 ["helper"] = pr.Kind == "secure" && SecureDesk.Available, ["pc"] = MacID,
                 ["text"] = $"{what}. Windows only takes the real mouse and keyboard there, so answer it at the PC.",
+            });
+        };
+        // nothing can be captured: say why over the black picture (the phones show it like a prompt banner)
+        screen.OnTrouble = why =>
+        {
+            if (!sessions.TryGetValue(id, out var ts)) return;
+            if (why == null) { if (PromptWatch.Current == null) ts.Push("prompt", new D { ["active"] = false }); return; }
+            ts.Push("prompt", new D
+            {
+                ["active"] = true, ["kind"] = "capture", ["control"] = false, ["helper"] = false, ["pc"] = MacID,
+                ["what"] = "The PC's screen can't be seen", ["text"] = why,
             });
         };
         pointerTimer?.Dispose();
@@ -680,10 +746,43 @@ public sealed class RemoteServer
     {
         lock (gate)
         {
-            Log.Insert(0, new RemoteEvent(Time.Now, device, action));
+            // the same line again within a minute (internet scanners knocking, say) counts up instead of pushing
+            // real phone actions out of the 300 kept
+            var head = Log.Count > 0 ? Log[0] : null;
+            var m = head == null ? null : System.Text.RegularExpressions.Regex.Match(head.Action, @"^(.*) \(×(\d+)\)$");
+            var baseText = m is { Success: true } ? m.Groups[1].Value : head?.Action;
+            if (head != null && head.Device == device && baseText == action && Time.Now - head.T < 60)
+                Log[0] = head with { T = Time.Now, Action = $"{action} (×{(m is { Success: true } ? int.Parse(m.Groups[2].Value) : 1) + 1})" };
+            else Log.Insert(0, new RemoteEvent(Time.Now, device, action));
             if (Log.Count > 300) Log.RemoveRange(300, Log.Count - 300);
-            Store.Save("remote-log.json", Log);
+            SaveLogSoon();
         }
+        Changed?.Invoke();
+    }
+
+    /// The log file is written at most every 2 seconds: a burst of attempts is one disk write, not hundreds.
+    int logSavePending;
+    void SaveLogSoon()
+    {
+        if (Interlocked.Exchange(ref logSavePending, 1) == 1) return;
+        _ = Task.Delay(2000).ContinueWith(_ =>
+        {
+            Interlocked.Exchange(ref logSavePending, 0);
+            lock (gate) Store.Save("remote-log.json", Log);
+        });
+    }
+
+    void Relabel(Func<RemoteEvent, bool> which, string name)    // under gate
+    {
+        var changed = false;
+        for (var i = 0; i < Log.Count; i++)
+            if (which(Log[i])) { Log[i] = Log[i] with { Device = name }; changed = true; }
+        if (changed) Store.Save("remote-log.json", Log);
+    }
+
+    public void ClearLog()
+    {
+        lock (gate) { Log.Clear(); Store.Save("remote-log.json", Log); }
         Changed?.Invoke();
     }
 

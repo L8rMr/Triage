@@ -136,7 +136,7 @@ public static class Secrets
         [StructLayout(LayoutKind.Sequential)]
         struct Blob { public int cb; public IntPtr pb; }
 
-        [DllImport("crypt32.dll", SetLastError = true)]
+        [DllImport("crypt32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
         static extern bool CryptProtectData(ref Blob dataIn, string? desc, IntPtr entropy, IntPtr reserved, IntPtr prompt, int flags, ref Blob dataOut);
         [DllImport("crypt32.dll", SetLastError = true)]
         static extern bool CryptUnprotectData(ref Blob dataIn, IntPtr desc, IntPtr entropy, IntPtr reserved, IntPtr prompt, int flags, ref Blob dataOut);

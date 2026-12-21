@@ -65,11 +65,10 @@ fun ProLocked(feature: String, modifier: Modifier = Modifier) {
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Icon(Icons.Filled.Lock, null, tint = p.secondary)
             Text(feature, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = p.text)
-            Text((if (selling) "Part of Triage Pro — \$39 once." else "Part of Triage Pro.") + if (!s.trialStarted) " Try it free for 14 days." else "",
+            Text((if (selling) "Part of Triage Pro — \$5 once." else "Part of Triage Pro.") + if (!s.trialStarted) " Try it free for 14 days." else "",
                 style = MaterialTheme.typography.bodyMedium, color = p.secondary, textAlign = TextAlign.Center)
             if (selling) {
                 Button(onClick = { Buy.open(ctx, Buy.Plan.Pro) }, Modifier.fillMaxWidth()) { Text(Buy.Plan.Pro.label) }
-                OutlinedButton(onClick = { Buy.open(ctx, Buy.Plan.Lifetime) }, Modifier.fillMaxWidth()) { Text(Buy.Plan.Lifetime.label) }
             }
             if (!s.trialStarted) OutlinedButton(onClick = { Core.pro.startTrial() }, Modifier.fillMaxWidth()) { Text("Try Free for 14 Days") }
             if (selling) Text("After you buy, tap Unlock Triage in the receipt email on this phone.",

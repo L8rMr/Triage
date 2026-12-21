@@ -1,4 +1,5 @@
 import SwiftUI
+import StoreKit
 
 @main
 struct TriageRemoteApp: App {
@@ -6,7 +7,10 @@ struct TriageRemoteApp: App {
     @ObservedObject private var links = Links.shared
     @StateObject private var browser = MacBrowser()
 
-    init() { WidgetFeed.shared.register() }      // background refreshes for the Home Screen widgets
+    init() {
+        WidgetFeed.shared.register()      // background refreshes for the Home Screen widgets
+        DispatchQueue.global(qos: .utility).async { DownloadCache.purge() }      // yesterday's downloaded copies
+    }
 
     var body: some Scene {
         WindowGroup {
@@ -24,11 +28,18 @@ private struct Root: View {
     @ObservedObject private var theme = ThemeModel.shared
     @ObservedObject private var pro = Pro.shared
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.requestReview) private var requestReview
     private var links: Links { Links.shared }
+
+    private func openPending() {
+        guard let n = AppShortcuts.pending else { return }
+        AppShortcuts.pending = nil
+        links.switchTo(n, lan: browser.macs)
+    }
 
     var body: some View {
         Group {
-            if link.phase == .ready || link.rejoining {
+            if link.phase == .ready || link.rejoining || Shots.on {
                 MainView()
             } else {
                 ConnectView(browser: browser)
@@ -40,10 +51,13 @@ private struct Root: View {
         .sheet(item: $pro.asking) { ProAskSheet(ask: $0) }     // a Pro feature reached for while locked
         // the receipt email's "Unlock Triage": triage://license?key=… or the https Universal Link
         .onOpenURL { url in if let k = LicenseLink.key(from: url) { pro.openLink(k) } }
+        // touch and hold the app icon › a computer: straight to it
+        .onReceive(NotificationCenter.default.publisher(for: .openComputer).receive(on: DispatchQueue.main)) { _ in openPending() }
+        .onAppear { openPending() }
         .alert(pro.unlocked?.title ?? "", isPresented: Binding(get: { pro.unlocked != nil }, set: { if !$0 { pro.unlocked = nil } }),
                presenting: pro.unlocked) { _ in Button("OK") {} } message: { u in Text(u.message) }
         .preferredColorScheme(theme.palette.scheme)
-        .tint(theme.palette.accent)
+        .tint(theme.buttonTint)                 // Settings › Colors › Buttons and switches (or All buttons)
         .fontDesign(theme.palette.mono ? .monospaced : .default)
         .font(Font.themeBody)                     // the theme's typeface, still scaling with the reader's text size
         .themeBackdrop()
@@ -62,6 +76,15 @@ private struct Root: View {
             }
         }
         .onChange(of: theme.activeID) { _, _ in WidgetFeed.shared.themeChanged() }
+        // a happy, regular user: after a minute on a live connection, ask once per version for an App Store rating
+        .onChange(of: link.phase) { _, p in
+            guard p == .ready, ReviewAsk.connected() else { return }
+            Task { @MainActor in
+                try? await Task.sleep(for: .seconds(60))
+                guard link.phase == .ready, scenePhase == .active else { return }
+                ReviewAsk.markAsked(); requestReview()
+            }
+        }
         // iCloud answered late (or the Mac just showed up there): go find it
         .onChange(of: cloud.macs.count) { _, n in if n > 0 { fallBackToHost(); links.keepUp(lan: browser.macs) } }
         // Nothing found yet: keep asking iCloud every 10 seconds while the connect screen is up
@@ -144,7 +167,9 @@ enum Pane: String, CaseIterable, Identifiable, Hashable {
 struct MainView: View {
     @EnvironmentObject var link: MacLink
     @Environment(\.horizontalSizeClass) private var hsc
-    @State private var section: Pane = .home      // every fresh open starts on Home
+    // every fresh open starts on Home; a theme change (which rebuilds every screen) keeps you where you were
+    static var lastSection: Pane = Shots.on ? .settings : .home
+    @State private var section: Pane = MainView.lastSection
     @State private var previous: Pane = .home
     @State private var columns: NavigationSplitViewVisibility = .automatic
 
@@ -160,7 +185,7 @@ struct MainView: View {
                     List(selection: Binding(get: { Optional(section) }, set: { section = $0 ?? .home })) {
                         ComputersSection()
                         Section {
-                            ForEach(Pane.allCases) { s in Label(s.title, systemImage: s.symbol).tag(s) }
+                            ForEach(Pane.allCases) { s in Label { Text(s.title) } icon: { s.icon(ThemeModel.current) }.tag(s) }
                         }
                     }
                     .navigationTitle("Triage")
@@ -171,8 +196,11 @@ struct MainView: View {
             } else {
                 TabView(selection: $section) {
                     ForEach(Pane.tabs) { s in
-                        Tab(s.title, systemImage: s.symbol, value: s) {
-                            NavigationStack { screen(s) }
+                        Tab(value: s) {
+                            // which computer this is, always in view (the full-screen remote has its own)
+                            NavigationStack { screen(s).safeAreaInset(edge: .top) { if s != .remote { NowViewing() } } }
+                        } label: {
+                            Label { Text(s.title) } icon: { s.icon(ThemeModel.current) }   // the theme's era: pixels on Phosphor
                         }
                     }
                 }
@@ -181,12 +209,16 @@ struct MainView: View {
         // one place to switch computers per layout: the sidebar's Computers list when open, the title-bar menu when
         // closed (the remote screen keeps its own chips). The old floating strip sat on top of the title bar.
         .onChange(of: section) { old, new in
+            MainView.lastSection = new
             if new == .remote { previous = old == .remote ? .home : old; columns = .detailOnly } else { columns = .automatic }
             if hsc != .regular && new == .heart { section = .home }
         }
         .overlay(alignment: .top) {
             if link.reconnecting || link.rejoining {
-                Label(link.step.isEmpty || link.step.hasPrefix("Connected") ? "Reconnecting to \(link.macName.isEmpty ? (link.rememberedMac ?? "your computer") : link.macName)…" : "Reconnecting · \(link.step)", systemImage: "arrow.triangle.2.circlepath")
+                // on some other Wi-Fi than the computer's: say so first, it's usually why
+                let away = link.macName.isEmpty ? nil : CloudDirectory.shared.macs.first { $0.name == link.macName }?.lan
+                let other = PathWatch.shared.onWiFi ? away.flatMap(OtherWiFi.differs) : nil
+                Label(other != nil ? "\(Computers.display(link.macName)) is on another Wi-Fi · trying the internet" : link.step.isEmpty || link.step.hasPrefix("Connected") ? "Reconnecting to \(link.macName.isEmpty ? (link.rememberedMac ?? "your computer") : link.macName)…" : "Reconnecting · \(link.step)", systemImage: other != nil ? "wifi.exclamationmark" : "arrow.triangle.2.circlepath")
                     .font(.footnote.weight(.semibold))
                     .padding(.horizontal, 14).padding(.vertical, 8)
                     .background(.ultraThinMaterial, in: Capsule())
@@ -240,7 +272,7 @@ private struct ComputersSection: View {
                 HStack(spacing: 10) {
                     Image(systemName: l.isPC ? "pc" : "laptopcomputer").foregroundStyle(on ? Color.phosphor : .secondary).frame(width: 24)
                     VStack(alignment: .leading, spacing: 1) {
-                        Text(l.macName).font(.subheadline.weight(on ? .semibold : .regular)).lineLimit(1)
+                        Text(Computers.display(l.macName)).font(.subheadline.weight(on ? .semibold : .regular)).lineLimit(1)   // your nickname, as everywhere else
                         if l.phase == .ready, !l.reconnecting, let v = l.vitals {
                             Text("\(Int(v.bpm)) bpm\(v.status.map { " · \($0)" } ?? "")").font(.caption.monospacedDigit()).foregroundStyle(Color.pulse(v.bpm))
                         } else {

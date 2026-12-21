@@ -90,19 +90,20 @@ fun ConnectScreen(link: MacLink, version: String) {
     val remembered by link.rememberedMac.collectAsState()
     val mac = link.words.mac
     val target = name.ifEmpty { remembered ?: "your $mac" }
+    val shown = if (name.isEmpty() && remembered == null) target else com.alenlvovich.triage.core.link.Computers.pretty(target)
     val connecting = phase is Phase.Connecting || phase is Phase.NeedsCode
     val pairAllowed by link.pairAllowed.collectAsState()
 
     val title = when (phase) {
         is Phase.Connecting -> "Connecting to ${(phase as Phase.Connecting).name}"
         is Phase.NeedsCode -> "Type the code on your $mac"
-        is Phase.Failed -> "Can't reach $target from here"
+        is Phase.Failed -> if (otherWiFi(target, lan, cards, onWiFi) != null) "On a different Wi-Fi" else "Can't reach $shown from here"
         else -> if (lan.isEmpty() && away.isEmpty()) "Looking for your computer" else "Pick your computer"
     }
     val subtitle = when (phase) {
         is Phase.NeedsCode -> if (pairAllowed) "Scan the code on $name's screen, or type its six digits."
             else "Click Allow on $name if it asks, then type the six digits it shows."
-        is Phase.Failed -> plainCause(target, lan, cards, onWiFi, mac)
+        is Phase.Failed -> plainCause(target, lan, cards, onWiFi, mac).replace(target, shown)
         else -> when {
             away.isNotEmpty() -> "Your computers, here on Wi-Fi or from anywhere."
             lan.isEmpty() -> "Open Triage on your Mac or PC and turn on Settings › iPhone. Pair once on the same Wi-Fi; after that it works from anywhere your router allows. Triage checks this for you."
@@ -136,14 +137,48 @@ fun ConnectScreen(link: MacLink, version: String) {
     }
 }
 
+/** The computer's network ("192.168.68.x") when this phone is on some other Wi-Fi: the commonest reason, said first. */
+private fun otherWiFi(target: String, lan: List<Found>, cards: List<Card>, onWiFi: Boolean): String? {
+    if (!onWiFi || lan.any { it.name == target }) return null
+    val theirs = cards.firstOrNull { it.name == target }?.lan ?: return null
+    return OtherWiFi.differs(theirs)
+}
+
+/** Compares the phone's own private Wi-Fi network with the private addresses the computer last published (OtherWiFi on the iPhone). */
+object OtherWiFi {
+    fun differs(theirs: List<String>): String? {
+        val mine = phoneNets()
+        val private4 = theirs.map { it.trim('[', ']') }.map { if (it.count { c -> c == ':' } == 1) it.substringBefore(':') else it }.filter(::isPrivate4)
+        if (mine.isEmpty() || private4.isEmpty()) return null
+        if (private4.any { net(it) in mine }) return null
+        return net(private4[0]) + ".x"
+    }
+    private fun net(ip: String) = ip.split('.').take(3).joinToString(".")
+    private fun isPrivate4(ip: String): Boolean {
+        val o = ip.split('.').mapNotNull { it.toIntOrNull() }
+        if (o.size != 4) return false
+        return o[0] == 10 || (o[0] == 192 && o[1] == 168) || (o[0] == 172 && o[1] in 16..31)
+    }
+    private fun phoneNets(): Set<String> = runCatching {
+        java.net.NetworkInterface.getNetworkInterfaces().toList()
+            .filter { it.isUp && (it.name.startsWith("wlan") || it.name.startsWith("eth")) }
+            .flatMap { it.inetAddresses.toList() }
+            .filterIsInstance<java.net.Inet4Address>()
+            .mapNotNull { it.hostAddress }.filter(::isPrivate4).map(::net).toSet()
+    }.getOrDefault(emptySet())
+}
+
 /** One likely cause in plain words, from what the phone can see and what the computer last said about its doors. */
 private fun plainCause(target: String, lan: List<Found>, cards: List<Card>, onWiFi: Boolean, mac: String): String {
     val card = cards.firstOrNull { it.name == target }
     val doors = card?.doors ?: ""
     // the computer's settings section for phones: "Phone" on a PC, "iPhone" on a Mac
     val section = if (card?.os == "windows") "Phone" else "iPhone"
+    val other = otherWiFi(target, lan, cards, onWiFi)
     return when {
         lan.any { it.name == target } -> "It's on this Wi-Fi but didn't answer. Check that phone access is on in Settings › $section on the $mac."
+        other != null -> "This phone and $target ($other) are on different Wi-Fi networks. Put them on the same one" +
+            (if (card?.rv == null && doors.contains("UDP none") && doors.contains("TCP none")) "." else ", or switch the phone to mobile data.")
         // with the introducer, a closed router isn't the reason: it gets through without a door
         card?.rv == null && doors.contains("UDP none") && doors.contains("TCP none") ->
             "Your router doesn't let outside connections in yet, so it only works on home Wi-Fi. Update Triage on your $mac to reach it from anywhere."

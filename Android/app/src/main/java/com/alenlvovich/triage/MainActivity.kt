@@ -33,7 +33,8 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        handle(intent)
+        // only a fresh launch: turning the phone rebuilds the activity with the same intent, which ran the link again
+        if (savedInstanceState == null) handle(intent)
         setContent { TriageTheme { Root() } }
     }
 
@@ -44,12 +45,27 @@ class MainActivity : ComponentActivity() {
 
     /** One-tap activation: https://triage.fyi/activate#TRIAGE-… or triage://license?key=TRIAGE-… */
     private fun handle(intent: Intent?) {
+        // long-press the app icon › "Open Lich": straight to that computer
+        if (intent?.action == com.alenlvovich.triage.ui.nav.Shortcuts.ACTION) {
+            if (intent.getStringExtra(com.alenlvovich.triage.ui.nav.Shortcuts.TOKEN) != com.alenlvovich.triage.ui.nav.Shortcuts.token(this)) return
+            intent.getStringExtra(com.alenlvovich.triage.ui.nav.Shortcuts.EXTRA)?.let { Core.links.switchTo(it, Core.discovery.found.value) }
+            return
+        }
         val uri = intent?.takeIf { it.action == Intent.ACTION_VIEW }?.dataString ?: return
         Core.pro.activate(uri)
     }
 
+    // Switching apps for a moment keeps the connection: hang up only after a while in the background. Reconnecting
+    // over cellular takes a few seconds (the introducer, punching through), so a quick switch shouldn't pay that.
+    private val idle = android.os.Handler(android.os.Looper.getMainLooper())
+    private val hangUp = Runnable { Core.links.suspendAll() }
+
     override fun onStart() {
         super.onStart()
+        idle.removeCallbacks(hangUp)
+        com.alenlvovich.triage.feature.settings.UpdateJob.foreground = true
+        com.alenlvovich.triage.feature.settings.UpdateJob.offer(this)      // an update finished while you were away
+        com.alenlvovich.triage.ui.nav.Shortcuts.update(this)   // the icon's computer list stays current
         Core.discovery.start()
         Core.links.resumeAll()
         Core.pro.refresh()
@@ -57,7 +73,8 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onStop() {
-        Core.links.suspendAll()
+        com.alenlvovich.triage.feature.settings.UpdateJob.foreground = false
+        if (!isChangingConfigurations) idle.postDelayed(hangUp, 2 * 60_000L)       // turning the phone isn't leaving
         Core.discovery.stop()
         super.onStop()
     }

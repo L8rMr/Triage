@@ -7,7 +7,7 @@ import UserNotifications
 // MARK: - Triage Pro: free tier, 14-day trial, license keys
 //
 // Free: Heart and Checkup (with Quit), the menu bar pulse, Home, Files in a list with Quick Look, safe cleanup.
-// Pro ($39 once, one person on up to 3 computers, every phone): everything else.
+// Pro ($5 once, every update forever, one person on up to 3 computers, every phone): everything else.
 // A key is Ed25519-signed by the Worker (Tools/license) and checked here, offline, against the public key in LicenseKey.swift.
 // Nothing ever asks a server whether a key is good. The trial start lives in the Keychain, so deleting prefs won't reset it.
 
@@ -18,7 +18,7 @@ final class License: ObservableObject {
     static let buyURL = URL(string: "https://triage.fyi/buy")!
     /// The one renew link, the same as the reminders': triage.fyi/renew/#<this Mac's key>
     static var renewURL: URL { RenewReminder.renewLink(storedKey()) }
-    static let price = "$39"
+    static let price = "$5"
     static let renewPrice = "$19 a year"
     static let trialDays = 14
 
@@ -69,7 +69,8 @@ final class License: ObservableObject {
 
     /// Days of updates left on a key that runs out and covers this build; nil otherwise (free, trial, Lifetime, ended).
     var updatesDaysLeft: Int? {
-        guard case .licensed(let i) = state, RenewReminder.applies(plan: i.plan, licensed: true) else { return nil }
+        guard case .licensed(let i) = state, RenewReminder.applies(plan: i.plan, licensed: true),
+              Calendar(identifier: .gregorian).component(.year, from: i.updatesUntil) < 2200 else { return nil }   // gift keys: updates forever
         return RenewReminder.daysLeft(i.updatesUntil, now: Self.now)
     }
     /// The renew page, carrying only the start of this Mac's key.
@@ -238,11 +239,11 @@ final class License: ObservableObject {
     static func endedLine(_ i: LicenseInfo) -> String {
         if i.beta { return LicenseInfo.betaEndedLine }
         let d: (Date) -> String = { $0.formatted(date: .abbreviated, time: .omitted) }
-        return "Your key covers versions released until \(d(i.updatesUntil)). This one came out \(d(buildDate)). Renew updates (\(renewPrice)) to keep Pro here, or keep using a version from before \(d(i.updatesUntil)): it stays Pro for good."
+        return "Your key covers versions released until \(d(i.updatesUntil)). This one came out \(d(buildDate)). Triage keys now get every update forever, so write to hello@triage.fyi for a free replacement key. Or keep using a version from before \(d(i.updatesUntil)): it stays Pro for good."
     }
 
     /// The button under endedLine, and where it goes: renew updates, or (after a beta) 40% off Founder's Lifetime.
-    static func endedButton(_ i: LicenseInfo) -> String { i.beta ? "Get 40% Off Founder's Lifetime" : "Renew Updates" }
+    static func endedButton(_ i: LicenseInfo) -> String { i.beta ? "Keep Pro, $5 Once" : "Get Updates Forever" }
     static func endedURL(_ i: LicenseInfo) -> URL { i.beta ? LicenseInfo.betaOfferURL : renewURL }
 
     func openSettings() {
@@ -444,7 +445,7 @@ struct LicensePage: View {
                             Text(RenewReminder.detail()).font(.ui(size: 11)).foregroundStyle(.secondary)
                         }
                         Spacer()
-                        Button("Renew — $19") { NSWorkspace.shared.open(license.renewLink) }.controlSize(.small)
+                        Button("Get Updates Forever") { NSWorkspace.shared.open(license.renewLink) }.controlSize(.small)
                     }
                 }
                 Text("License \(i.id) · issued \(i.issued.formatted(date: .abbreviated, time: .omitted))").font(.ui(size: 11)).foregroundStyle(.tertiary).textSelection(.enabled)
@@ -453,7 +454,7 @@ struct LicensePage: View {
                 Label(i.beta ? LicenseInfo.betaEndedTitle : "\(i.planName): updates ended", systemImage: i.beta ? "heart.fill" : "clock.badge.exclamationmark").font(.ui(size: 16, weight: .semibold))
                 Text(License.endedLine(i)).font(.ui(size: 12)).foregroundStyle(.secondary)
                 HStack {
-                    Button(i.beta ? License.endedButton(i) : "Renew Updates — \(License.renewPrice)") { NSWorkspace.shared.open(License.endedURL(i)) }.buttonStyle(.borderedProminent)
+                    Button(License.endedButton(i)) { NSWorkspace.shared.open(License.endedURL(i)) }.buttonStyle(.borderedProminent)
                     Button("Remove Key From This Mac") { license.remove() }
                 }.controlSize(.small)
             case .trial(let n):
@@ -487,7 +488,7 @@ struct LicensePage: View {
 
         VStack(alignment: .leading, spacing: 8) {
             Text("PLANS AND RESTORE").font(.ui(size: 10, weight: .semibold)).kerning(0.8).foregroundStyle(.secondary)
-            Text("Pro, \(License.price) once: you, on up to 3 computers (Mac or PC), every phone, 12 months of updates. Family, $59: 5 people, 10 computers.")
+            Text("Pro, \(License.price) once: you, on up to 3 computers (Mac or PC), every phone, every update forever. No subscription.")
                 .font(.ui(size: 12)).foregroundStyle(.secondary)
             Text("Restore on a new Mac: paste the key from your receipt email. Bought Pro on your iPhone? Open Triage there › Settings › Triage Pro › Unlock this computer.")
                 .font(.ui(size: 12)).foregroundStyle(.secondary)

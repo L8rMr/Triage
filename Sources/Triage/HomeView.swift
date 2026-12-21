@@ -16,6 +16,7 @@ enum HomeData {
 struct HomeView: View {
     @EnvironmentObject var model: AppModel
     @EnvironmentObject var monitor: SystemMonitor
+    @ObservedObject private var custom = ThemeStore.shared       // Appearance › Show on Home
     @ObservedObject private var search: SmartSearch
 
     init() { search = HomeView.engine }
@@ -46,15 +47,15 @@ struct HomeView: View {
                 GetPhoneHomeCard()
 
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 260), spacing: 16)], spacing: 16) {
-                    ClockWidget()
-                    VitalsWidget().onTapGesture { model.route = .apps }
-                    DiskWidget().onTapGesture { model.route = .clean }
-                    TopAppsWidget().onTapGesture { model.route = .apps }
-                    DownloadsWidget(items: downloads)
-                    PinnedWidget()
+                    if custom.shown("home.clock") { ClockWidget() }
+                    if custom.shown("home.vitals") { VitalsWidget().onTapGesture { model.route = .apps } }
+                    if custom.shown("home.disk") { DiskWidget().onTapGesture { model.route = .clean } }
+                    if custom.shown("home.topapps") { TopAppsWidget().onTapGesture { model.route = .apps } }
+                    if custom.shown("home.downloads") { DownloadsWidget(items: downloads) }
+                    if custom.shown("home.pinned") { PinnedWidget() }
                 }
 
-                if !recents.isEmpty {
+                if !recents.isEmpty && custom.shown("home.recent") {
                     Text("Recent").font(.ui(size: 15, weight: .semibold))
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 12) {

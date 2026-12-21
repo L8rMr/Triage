@@ -4,9 +4,13 @@ import ServiceManagement
 
 struct SettingsView: View {
     enum Section: String, CaseIterable, Identifiable {
-        case appearance = "Appearance", general = "General", menubar = "Menu Bar", heart = "Heart & Readings", iphone = "iPhone"
-        case files = "Files", privacy = "Privacy & Permissions", shortcuts = "Shortcuts", advanced = "Advanced", license = "License"
+        // what you come to Settings for first; the look sits lower, next to the other set-once pages
+        case general = "General", menubar = "Menu Bar", heart = "Heart & Readings", iphone = "iPhone", log = "Connection Log"
+        case files = "Files", privacy = "Privacy & Permissions", shortcuts = "Shortcuts", appearance = "Appearance", advanced = "Advanced", license = "License"
         var id: String { rawValue }
+        /// Appearance, Menu Bar, Heart & Readings, and Files are parts of General now (one page to scroll)
+        var mergedIntoGeneral: Bool { [.appearance, .menubar, .heart, .files].contains(self) }
+        static var sidebar: [Section] { allCases.filter { !$0.mergedIntoGeneral } }
         var symbol: String {
             switch self {
             case .appearance: return "paintpalette.fill"
@@ -14,6 +18,7 @@ struct SettingsView: View {
             case .menubar: return "menubar.rectangle"
             case .heart: return "heart.fill"
             case .iphone: return "iphone.gen3"
+            case .log: return "clock.arrow.circlepath"
             case .files: return "folder.fill"
             case .privacy: return "hand.raised.fill"
             case .shortcuts: return "command"
@@ -28,6 +33,7 @@ struct SettingsView: View {
             case .menubar: return Color(hex6: 0x0A84FF)
             case .heart: return Color(hex6: 0xFF375F)
             case .iphone: return Color(hex6: 0x30D158)
+            case .log: return Color(hex6: 0x0A84FF)
             case .files: return Color(hex6: 0x64D2FF)
             case .privacy: return Color(hex6: 0x636366)
             case .shortcuts: return Color(hex6: 0xAC8E68)
@@ -37,18 +43,21 @@ struct SettingsView: View {
         }
     }
 
-    @AppStorage("settings.section") private var section = Section.appearance.rawValue
+    @AppStorage("settings.section") private var section = Section.general.rawValue
+    @ObservedObject private var remote = RemoteServer.shared       // the sidebar carries the phone's name
+    @ObservedObject private var license = License.shared
 
     var body: some View {
         HStack(spacing: 0) {
             VStack(alignment: .leading, spacing: 2) {
-                ForEach(Section.allCases) { s in
-                    let on = section == s.rawValue
+                // Pro you already own isn't a page to visit: it's one quiet line at the bottom
+                ForEach(Section.sidebar.filter { !(license.isLicensed && $0 == .license) }) { s in
+                    let on = section == s.rawValue || (s == .general && (Section(rawValue: section)?.mergedIntoGeneral ?? false))
                     Button { section = s.rawValue } label: {
                         HStack(spacing: 10) {
                             Image(systemName: s.symbol).font(.system(size: 12)).foregroundStyle(.white)
                                 .frame(width: 24, height: 24).background(s.tint, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
-                            Text(s.rawValue).font(.ui(size: 13, weight: on ? .semibold : .regular))
+                            Text(s == .iphone ? remote.phoneTitle : s.rawValue).font(.ui(size: 13, weight: on ? .semibold : .regular))
                             Spacer()
                         }
                         .padding(.horizontal, 8).frame(height: 34)
@@ -59,30 +68,50 @@ struct SettingsView: View {
                     .buttonStyle(.plain)
                 }
                 Spacer()
+                if license.isLicensed, case .licensed(let i) = license.state {
+                    Button { section = Section.license.rawValue } label: {
+                        Label("Triage Pro · \(i.lifetime || i.gift ? "Lifetime" : i.planName)", systemImage: "checkmark.seal.fill")
+                            .font(.ui(size: 11, weight: section == Section.license.rawValue ? .semibold : .regular))
+                            .foregroundStyle(Theme.good).lineLimit(1).padding(.horizontal, 8)
+                    }
+                    .buttonStyle(.plain)
+                }
             }
             .padding(12)
             .frame(width: 220.d)
             .background(Theme.sidebar)
 
-            ScrollView {
-                VStack(alignment: .leading, spacing: 18) {
-                    page
+            ScrollViewReader { proxy in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 18) {
+                        page
+                    }
+                    .padding(24)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                .padding(24)
-                .frame(maxWidth: .infinity, alignment: .leading)
+                // a link to Appearance (or Menu Bar, Heart, Files) opens General at that part
+                .onAppear { if let s = Section(rawValue: section), s.mergedIntoGeneral { DispatchQueue.main.async { proxy.scrollTo(s.rawValue, anchor: .top) } } }
+                .onChange(of: section) { _, v in if let s = Section(rawValue: v), s.mergedIntoGeneral { DispatchQueue.main.async { proxy.scrollTo(s.rawValue, anchor: .top) } } }
             }
         }
         .frame(width: 860.d, height: 620.d)
     }
 
     @ViewBuilder private var page: some View {
-        switch Section(rawValue: section) ?? .appearance {
-        case .appearance: AppearancePage()
-        case .general: GeneralPage()
-        case .menubar: MenuBarPage()
-        case .heart: HeartPage()
+        switch Section(rawValue: section) ?? .general {
+        case .general, .appearance, .menubar, .heart, .files:
+            // General, then the look, the menu bar, Heart & Readings, and Files: one page to scroll
+            GeneralPage().id(Section.general.rawValue)
+            Divider().padding(.vertical, 8)
+            AppearancePage().id(Section.appearance.rawValue)
+            Divider().padding(.vertical, 8)
+            MenuBarPage().id(Section.menubar.rawValue)
+            Divider().padding(.vertical, 8)
+            HeartPage().id(Section.heart.rawValue)
+            Divider().padding(.vertical, 8)
+            FilesPage().id(Section.files.rawValue)
         case .iphone: IPhonePage()
-        case .files: FilesPage()
+        case .log: ConnectionLogPage()
         case .privacy: PermissionsView(firstRun: false)
         case .shortcuts: ShortcutsPage()
         case .advanced: AdvancedPage()
@@ -139,7 +168,33 @@ private struct Row<Trailing: View>: View {
 
 private struct AppearancePage: View {
     @ObservedObject var store = ThemeStore.shared
-    private let accents: [String] = ["", "0A84FF", "BF5AF2", "FF375F", "FF9F0A", "30D158", "64D2FF"]
+    private let accents: [String] = ["", "0A84FF", "5E5CE6", "BF5AF2", "FF375F", "FF453A", "FF9F0A", "FFD60A", "30D158", "64D2FF", "8E8E93"]
+
+    private func swatches(selection: Binding<String>) -> some View {
+        HStack(spacing: 8) {
+            ForEach(accents, id: \.self) { hex in
+                Button { selection.wrappedValue = hex } label: {
+                    Circle()
+                        .fill(hex.isEmpty ? AnyShapeStyle(AngularGradient(colors: [.green, .blue, .pink, .orange, .green], center: .center)) : AnyShapeStyle(Color(hexString: hex) ?? .gray))
+                        .frame(width: 20, height: 20)
+                        .overlay(Circle().stroke(Color.primary, lineWidth: selection.wrappedValue == hex ? 2 : 0).padding(-3))
+                }
+                .buttonStyle(.plain)
+                .help(hex.isEmpty ? "Theme's own" : "#\(hex)")
+            }
+        }
+    }
+
+    /// Rail pages (Home always stays) and Home widgets you can hide.
+    static let railPages = [("heart", "Heart"), ("files", "Files"), ("space", "Free Up Space"), ("apps", "Apps"), ("tools", "Tools")]
+    static let homeWidgets = [("clock", "Clock"), ("vitals", "Vitals"), ("disk", "Disk"), ("topapps", "Top apps"), ("downloads", "Downloads"), ("pinned", "Pinned"), ("recent", "Recent files")]
+
+    private func showToggle(_ title: String, _ id: String) -> some View {
+        Row(title: title, hint: "") {
+            Toggle("", isOn: Binding(get: { store.shown(id) }, set: { on in if on { store.hidden.remove(id) } else { store.hidden.insert(id) } }))
+                .labelsHidden().toggleStyle(.switch)
+        }
+    }
 
     var body: some View {
         PageHeader(title: "Appearance", subtitle: "Each theme changes colors, type, cards, buttons, and the window frame. Your files and settings stay the same.")
@@ -159,18 +214,14 @@ private struct AppearancePage: View {
                 ThemeSegments(selection: $store.mode, options: [("auto", "Auto"), ("light", "Light"), ("dark", "Dark")])
                     .frame(width: 220.d).disabled(store.current.scheme != nil).opacity(store.current.scheme != nil ? 0.5 : 1)
             }
-            Row(title: "Accent color", hint: "The first one uses the theme's own color") {
-                HStack(spacing: 8) {
-                    ForEach(accents, id: \.self) { hex in
-                        Button { store.accentHex = hex } label: {
-                            Circle()
-                                .fill(hex.isEmpty ? AnyShapeStyle(AngularGradient(colors: [.green, .blue, .pink, .orange, .green], center: .center)) : AnyShapeStyle(Color(hexString: hex) ?? .gray))
-                                .frame(width: 22, height: 22)
-                                .overlay(Circle().stroke(Color.primary, lineWidth: store.accentHex == hex ? 2 : 0).padding(-3))
-                        }
-                        .buttonStyle(.plain)
-                    }
-                }
+            Row(title: "All buttons", hint: "One color for buttons, switches, and highlights. The first uses the theme's own") {
+                swatches(selection: Binding(get: { store.accentHex }, set: { store.accentHex = $0; store.buttonHex = ""; store.highlightHex = "" }))
+            }
+            Row(title: "Buttons and switches", hint: "Their own color; the first follows All buttons") {
+                swatches(selection: $store.buttonHex)
+            }
+            Row(title: "Highlights", hint: "Icons, selection, and chart lines; the first follows All buttons") {
+                swatches(selection: $store.highlightHex)
             }
             Row(title: "Layout density", hint: "Touch makes every control larger") {
                 ThemeSegments(selection: $store.density, options: [("compact", "Compact"), ("comfortable", "Comfortable"), ("touch", "Touch")]).frame(width: 300.d)
@@ -183,6 +234,12 @@ private struct AppearancePage: View {
             Row(title: "Theme window frames", hint: "Draw the theme's own title bar and window buttons") { Toggle("", isOn: $store.chromeOn).labelsHidden().toggleStyle(.switch) }
             Row(title: "Phosphor glow", hint: "Soft glow on the CRT theme") { Toggle("", isOn: $store.glowOn).labelsHidden().toggleStyle(.switch) }
             Row(title: "Reduce motion", hint: "Follows your system setting. Stops the moving heart line.") { Toggle("", isOn: $store.reduceMotion).labelsHidden().toggleStyle(.switch) }
+        }
+        Group_(title: "Show in the sidebar") {
+            ForEach(Self.railPages, id: \.0) { id, title in showToggle(title, "rail.\(id)") }
+        }
+        Group_(title: "Show on Home") {
+            ForEach(Self.homeWidgets, id: \.0) { id, title in showToggle(title, "home.\(id)") }
         }
     }
 }
@@ -239,6 +296,7 @@ private struct GeneralPage: View {
                 Toggle("", isOn: Binding(get: { login }, set: { on in
                     do { if on { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }; loginError = nil }
                     catch { loginError = "macOS said no: \(error.localizedDescription)" }
+                    UserDefaults.standard.set(!on, forKey: "login.turnedOff")      // turned off by you: never switched back on
                     login = SMAppService.mainApp.status == .enabled
                 })).labelsHidden().toggleStyle(.switch)
             }
@@ -247,6 +305,27 @@ private struct GeneralPage: View {
             }
         }
         UpdatesGroup()
+        ContactGroup()
+    }
+}
+
+/// Settings › General › Talk to the developer: one email to hello@triage.fyi, already addressed, with the version and
+/// macOS filled in so a reply can get straight to it. Nothing else about you goes in it.
+private struct ContactGroup: View {
+    static func mail() {
+        let v = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
+        let body = "Feedback, a feature you wish for, a question, or a problem (if it's about connecting, attach the diagnostics):\n\n\n—\nTriage \(v) for Mac · macOS \(ProcessInfo.processInfo.operatingSystemVersionString)"
+        var c = URLComponents(); c.scheme = "mailto"; c.path = "hello@triage.fyi"
+        c.queryItems = [URLQueryItem(name: "subject", value: "Triage for Mac"), URLQueryItem(name: "body", value: body)]
+        if let u = c.url { NSWorkspace.shared.open(u) }
+    }
+
+    var body: some View {
+        Group_(title: "Talk to the developer") {
+            Row(title: "Contact the developer", hint: "Feedback, a feature idea, a question, or a problem: it goes straight to the person who makes Triage.") {
+                Button("Email…") { Self.mail() }
+            }
+        }
     }
 }
 
@@ -260,7 +339,7 @@ private struct UpdatesGroup: View {
         case .checking: return Updater.buildsFromSource ? "Checking GitHub…" : "Checking for a new version…"
         case .upToDate: return "Up to date" + (u.lastCheck.map { " · checked \($0.formatted(.relative(presentation: .named)))" } ?? "")
         case .available: return "New version: \(u.latest?.message ?? "")"
-        case .building(let s): return s + " Triage reopens by itself when it's done."
+        case .building(let s): return s
         case .failed(let s): return "Couldn't update: \(s)"
         }
     }
@@ -270,7 +349,9 @@ private struct UpdatesGroup: View {
             Row(title: "Triage \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "") · \(String(Updater.installed.prefix(7)))", hint: status) {
                 switch u.state {
                 case .available: Button("Update now") { u.install() }.buttonStyle(.borderedProminent)
-                case .building, .checking: ProgressView().controlSize(.small)
+                case .building, .checking:
+                    if let p = u.progress { ProgressView(value: p).progressViewStyle(.linear).frame(width: 160) }
+                    else { ProgressView().progressViewStyle(.linear).frame(width: 160) }
                 case .failed: HStack { if Updater.buildsFromSource { Button("Show log") { NSWorkspace.shared.open(u.log) } }; Button("Try again") { Task { await u.check() } } }
                 default: Button("Check now") { Task { await u.check() } }
                 }
@@ -334,7 +415,7 @@ private struct IPhonePage: View {
     @State private var showInvite = false
 
     var body: some View {
-        PageHeader(title: "iPhone", subtitle: "Check on this Mac from your iPhone over Wi-Fi: vitals, files, apps. Everything stays on your network, encrypted end to end.")
+        PageHeader(title: remote.phoneTitle, subtitle: "Check on this Mac from your iPhone over Wi-Fi: vitals, files, apps. Everything stays on your network, encrypted end to end.")
         Button { showSetup = true } label: {
             Label("Get a tap on your phone when Claude Code needs you", systemImage: "iphone.radiowaves.left.and.right")
         }
@@ -400,10 +481,61 @@ private struct IPhonePage: View {
                 }
             }
         }
-        Group_(title: "Activity") {
-            if remote.log.isEmpty { Row(title: "Nothing yet") { EmptyView() } }
-            ForEach(remote.log.prefix(40)) { e in
-                Row(title: e.action, hint: "\(e.device) · \(e.t.formatted(date: .abbreviated, time: .shortened))") { EmptyView() }
+        // what happened lives in its own page now: Settings › Connection Log
+    }
+}
+
+// MARK: - Connection Log
+
+/// Settings › Connection Log: every connection, knock, and door, newest first, with problems in orange.
+private struct ConnectionLogPage: View {
+    @ObservedObject private var remote = RemoteServer.shared
+    @State private var filter = "all"
+
+    static func trouble(_ a: String) -> Bool {
+        let l = a.lowercased()
+        return ["didn't", "couldn't", "failed", "unavailable", "refused", "blocked", "no answer", "lost", "wrong", "denied"].contains { l.contains($0) }
+    }
+
+    private var shown: [RemoteEvent] {
+        switch filter {
+        case "trouble": return remote.log.filter { Self.trouble($0.action) }
+        case "phones": return remote.log.filter { !["Internet", "This Mac"].contains($0.device) }
+        default: return remote.log
+        }
+    }
+
+    private func when(_ d: Date) -> String { d.formatted(.dateTime.month(.abbreviated).day().hour().minute().second()) }
+
+    var body: some View {
+        PageHeader(title: "Connection Log", subtitle: "Every time a phone connects, knocks, or drops, and every door this Mac opens, with the reason when one fails.")
+        Group_(title: "Show") {
+            HStack(spacing: 8) {
+                Picker("", selection: $filter) {
+                    Text("Everything").tag("all"); Text("Devices").tag("phones"); Text("Failed connections").tag("trouble")
+                }
+                .pickerStyle(.segmented).labelsHidden().frame(maxWidth: 320)
+                Spacer()
+                Button("Copy") {
+                    let text = shown.map { "\(when($0.t))  \($0.device)  \($0.action)" }.joined(separator: "\n")
+                    NSPasteboard.general.clearContents(); NSPasteboard.general.setString(text.isEmpty ? "(empty)" : text, forType: .string)
+                }
+                Button("Clear") { remote.clearLog() }
+            }
+            .padding(.vertical, 6)
+        }
+        Group_(title: "\(shown.count) of the last \(remote.log.count) events") {
+            if shown.isEmpty { Row(title: filter == "trouble" ? "No failed connections" : "Nothing yet") { EmptyView() } }
+            ForEach(shown) { e in
+                if Self.trouble(e.action) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(e.action).font(.system(size: 13, weight: .medium)).foregroundStyle(.orange)
+                        Text("\(e.device) · \(when(e.t))").font(.system(size: 11)).foregroundStyle(.secondary)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 6)
+                } else {
+                    Row(title: e.action, hint: "\(e.device) · \(when(e.t))") { EmptyView() }
+                }
             }
         }
     }
@@ -469,7 +601,7 @@ private struct ReadyForAwayGroup: View {
 
     /// Asks the first time; after that macOS won't ask again, so open the right pane in System Settings.
     private func fix(_ p: Perm, asked: String) {
-        if UserDefaults.standard.bool(forKey: asked) { NSWorkspace.shared.open(p.settingsURL) }
+        if UserDefaults.standard.bool(forKey: asked) { p.openSettings() }
         else { Task { await Permissions.shared.ask(p); refresh() } }
     }
 
@@ -678,6 +810,14 @@ private struct ShortcutsPage: View {
 
 private struct AdvancedPage: View {
     @AppStorage("perf.log") private var perfLog = true
+    @ObservedObject private var lid = LidAwake.shared
+    @AppStorage("net.introducer") private var introducer = true
+    @AppStorage("net.ipv6") private var ipv6 = true
+    @AppStorage("net.router") private var router = true
+    @AppStorage("remote.fullIdle") private var fullIdle = 0
+    @State private var customIdle = false
+    @State private var unit = 1
+    static let presets = [0, 15, 60, 240, 1440]
     @State private var usage = ""
     @State private var confirmReset = false
 
@@ -689,12 +829,71 @@ private struct AdvancedPage: View {
                 Row(title: "Usage log", hint: "Writes Triage's CPU and memory to TestFiles/perf.log once a minute") { Toggle("", isOn: $perfLog).labelsHidden().toggleStyle(.switch) }
             }
         }
+        Group_(title: "Diagnostics") {
+            Row(title: "Export diagnostics", hint: "One text file to send when something won't connect: versions, how remote access is set up, which ways in are open, paired phones, and the Connection Log. No key, secrets, or files.") {
+                Button("Export…") { Diagnostics.export() }
+            }
+        }
+        Group_(title: "Remote access network") {
+            Row(title: "Triage's introducer", hint: "Lets a phone away from home ask this Mac to open the way in, through any router. These take effect when Triage restarts; turn them off only to narrow down a phone that won't connect from away.") {
+                Toggle("", isOn: $introducer).labelsHidden().toggleStyle(.switch)
+            }
+            Row(title: "Use IPv6", hint: "Direct connections over IPv6, the most reliable way on cellular when your internet has it.") {
+                Toggle("", isOn: $ipv6).labelsHidden().toggleStyle(.switch)
+            }
+            Row(title: "Ask the router to open ports", hint: "UPnP and NAT-PMP. Harmless when the router ignores it.") {
+                Toggle("", isOn: $router).labelsHidden().toggleStyle(.switch)
+            }
+            Row(title: "Restart Triage", hint: "Applies the switches above.") {
+                Button("Restart") {
+                    let path = Bundle.main.bundleURL.path
+                    // the path goes in as its own argument ($0), never spliced into the shell text
+                    let p = Process(); p.launchPath = "/bin/sh"; p.arguments = ["-c", "sleep 1; open \"$0\"", path]
+                    try? p.run(); NSApp.terminate(nil)
+                }
+            }
+        }
+        if LidAwake.hasLid {
+            Group_(title: "Lid") {
+                Row(title: "Stay reachable with the lid closed", hint: lid.note.isEmpty
+                    ? "While it's plugged in, closing the lid won't sleep this Mac, so your phone can still reach it. On battery, or with Triage closed, it sleeps as usual. Asks for your password once."
+                    : lid.note) {
+                    Toggle("", isOn: Binding(get: { lid.on }, set: { lid.set($0) })).labelsHidden().toggleStyle(.switch)
+                }
+            }
+        }
+        Group_(title: "Security") {
+            Row(title: "Full control turns off after", hint: "With no phone connected for this long, Full control drops to View only, so a lost phone can look but not click. The Connection Log notes when it happens.") {
+                VStack(alignment: .trailing, spacing: 6) {
+                    Picker("", selection: Binding(get: { Self.presets.contains(fullIdle) && !customIdle ? fullIdle : -1 },
+                                                  set: { v in customIdle = v == -1; if v != -1 { fullIdle = v } else if fullIdle == 0 { fullIdle = 30 } })) {
+                        Text("Never").tag(0); Text("15 minutes").tag(15); Text("1 hour").tag(60); Text("4 hours").tag(240); Text("1 day").tag(1440)
+                        Text("Custom…").tag(-1)
+                    }
+                    .labelsHidden().frame(width: 140)
+                    if customIdle || !Self.presets.contains(fullIdle) {
+                        // a number and a unit, saved as you type
+                        HStack(spacing: 6) {
+                            TextField("", value: Binding(get: { fullIdle / unit }, set: { fullIdle = max(1, min($0, 525_600 / unit)) * unit }), format: .number)
+                                .frame(width: 56).multilineTextAlignment(.trailing)
+                            Picker("", selection: Binding(get: { unit }, set: { u in let n = max(1, fullIdle / unit); unit = u; fullIdle = n * u })) {
+                                Text("minutes").tag(1); Text("hours").tag(60); Text("days").tag(1440)
+                            }
+                            .labelsHidden().frame(width: 96)
+                        }
+                    }
+                }
+            }
+        }
         Group_(title: "Reset") {
             Row(title: "Reset all settings", hint: "Theme, menu bar, and panel choices. Files, servers, and your signature stay.") {
                 Button("Reset…") { confirmReset = true }
             }
         }
-        .onAppear { usage = String(format: "%.0f MB", PerfLog.footprintMB()) }
+        .onAppear {
+            usage = String(format: "%.0f MB", PerfLog.footprintMB())
+            unit = fullIdle > 0 && fullIdle % 1440 == 0 ? 1440 : fullIdle > 0 && fullIdle % 60 == 0 ? 60 : 1
+        }
         .confirmationDialog("Reset all Triage settings?", isPresented: $confirmReset) {
             Button("Reset", role: .destructive) {
                 for k in ["theme.id", "theme.accent", "theme.mode", "theme.density", "theme.text", "theme.motion", "theme.chrome", "theme.glow",
@@ -706,5 +905,50 @@ private struct AdvancedPage: View {
                 s.followSystemMotion()
             }
         }
+    }
+}
+
+
+/// Settings › Advanced › Export diagnostics: one text file with what's needed to see why something isn't working.
+/// No license key, pairing secrets, or files; the paired phones' names and this Mac's addresses are in it.
+enum Diagnostics {
+    static func build() -> String {
+        let r = RemoteServer.shared
+        let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd HH:mm:ss"
+        var out = [String]()
+        let v = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?"
+        out.append("Triage diagnostics · \(f.string(from: Date())) \(TimeZone.current.identifier)")
+        out.append("Triage \(v) for Mac · macOS \(ProcessInfo.processInfo.operatingSystemVersionString) · \(ProcessInfo.processInfo.processorCount) cores")
+        out.append("")
+        out.append("License")
+        out.append("  \(License.shared.state)")
+        out.append("")
+        out.append("Remote access")
+        out.append("  Mode \(r.mode.rawValue) · reach from anywhere \(r.reachAnywhere ? "on" : "off") · \(r.listening ? "listening on \(r.port)" : "not listening")")
+        out.append("  Status: \(r.status)")
+        let idle = RemoteServer.fullControlIdleMinutes
+        out.append("  Full control turns off after \(idle > 0 ? "\(idle) min" : "never")")
+        out.append("  Router: UDP \(PortMap.udp.mapped.map { "\($0.host):\($0.port)" } ?? "not forwarded") · TCP \(PortMap.tcp.mapped.map { "\($0.host):\($0.port)" } ?? "not forwarded")")
+        out.append("  Introducer \(Introducer.shared.connected ? "connected" : "not connected")")
+        let v6 = NetAddrs.publicV6()
+        out.append("  IPv6: \(v6.isEmpty ? "none" : v6.joined(separator: ", "))")
+        out.append("  Options: introducer \(NetOptions.introducer ? "on" : "off") · IPv6 \(NetOptions.ipv6 ? "on" : "off") · router ports \(NetOptions.router ? "on" : "off")")
+        out.append("")
+        out.append("Paired phones")
+        for d in r.devices { out.append("  \(d.name) · \(d.os ?? "?") \(d.model ?? "") · paired \(f.string(from: d.paired))\(d.lastSeen.map { " · last seen \(f.string(from: $0))" } ?? "")") }
+        out.append("")
+        out.append("Connection Log (newest first)")
+        for e in r.log { out.append("  \(f.string(from: e.t))  \(e.device)  \(e.action)") }
+        return out.joined(separator: "\n") + "\n"
+    }
+
+    static func export() {
+        let p = NSSavePanel()
+        let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd HHmm"
+        p.nameFieldStringValue = "Triage diagnostics \(f.string(from: Date())).txt"
+        p.directoryURL = FileManager.default.urls(for: .desktopDirectory, in: .userDomainMask).first
+        guard p.runModal() == .OK, let url = p.url else { return }
+        do { try build().write(to: url, atomically: true, encoding: .utf8); NSWorkspace.shared.activateFileViewerSelecting([url]) }
+        catch { NSSound.beep() }
     }
 }

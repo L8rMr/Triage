@@ -3,6 +3,7 @@ import Charts
 
 /// The Mac's Home "At a Glance" dashboard, on the phone.
 struct HomeScreen: View {
+    @ObservedObject private var custom = ThemeModel.shared      // redraw when tiles are shown or hidden
     @Environment(\.horizontalSizeClass) private var hsc
     @EnvironmentObject var link: MacLink
     @State private var glance: Glance?
@@ -24,15 +25,17 @@ struct HomeScreen: View {
 
     /// Tiles in reading order, paired so neighbours are similar in size.
     private var tiles: [AnyView] {
-        var t: [AnyView] = [
-            AnyView(NavigationLink { HeartScreen() } label: { heartTile }.buttonStyle(.plain)),
-            AnyView(storageTile),
-            AnyView(NavigationLink { AppsScreen(sort: "mem") } label: { memoryTile }.buttonStyle(.plain).accessibilityHint("Shows which apps use the most memory")),
-        ]
-        if link.vitals?.battery != nil { t.append(AnyView(batteryTile)) }
+        let th = ThemeModel.shared
+        var t: [AnyView] = []
+        func add(_ id: String, _ v: AnyView) { if th.shown("home.\(id)") { t.append(v) } }
+        add("heart", AnyView(NavigationLink { HeartScreen() } label: { heartTile }.buttonStyle(.plain)))
+        add("storage", AnyView(storageTile))
+        add("memory", AnyView(NavigationLink { AppsScreen(sort: "mem") } label: { memoryTile }.buttonStyle(.plain).accessibilityHint("Shows which apps use the most memory")))
+        if link.vitals?.battery != nil { add("battery", AnyView(batteryTile)) }
         if let g = glance {
-            t += [AnyView(screenTimeTile(g)), AnyView(heartDayTile(g)), AnyView(uptimeTile(g)), AnyView(macTile(g))]
-            if !g.hungry.isEmpty { t.append(AnyView(hungryTile(g))) }
+            add("screentime", AnyView(screenTimeTile(g))); add("heartday", AnyView(heartDayTile(g)))
+            add("uptime", AnyView(uptimeTile(g))); add("computer", AnyView(macTile(g)))
+            if !g.hungry.isEmpty { add("hungry", AnyView(hungryTile(g))) }
         }
         return t
     }
@@ -64,7 +67,7 @@ struct HomeScreen: View {
         .navigationTitle("Home")
         .helpTip("Your \(W.mac) at a glance: heart rate (how hard it's working), storage, memory, and battery. Tap a tile for details. Amber “last reading” means you're offline and these numbers are old.")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar { ToolbarItem(placement: .topBarLeading) { if hsc != .regular { ComputerMenu() } } }   // open: the sidebar lists the computers
+        // the phone shows the computer under the title on every screen (NowViewing); the iPad's sidebar lists them
         .task {
             while !Task.isCancelled {
                 if let d = try? await link.call("glance"), let g: Glance = decode(d) { glance = g }
@@ -87,6 +90,7 @@ struct HomeScreen: View {
             Text(greeting).font(.largeTitle.weight(.bold))
             Text(statusLine).font(.subheadline).foregroundStyle(.secondary)
                 .lineLimit(2, reservesSpace: true)
+            HeartbeatChips()
             if offline, let v = link.vitals {
                 // not connected: what's below is the Mac's last real reading, so say how old it is
                 Label {

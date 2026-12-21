@@ -84,7 +84,7 @@ struct Moved {
 }
 
 enum Places {
-    static let home = FileManager.default.homeDirectoryForCurrentUser
+    static let home = Shots.active ? Shots.sampleHome : FileManager.default.homeDirectoryForCurrentUser
     static var downloads: URL { home.appendingPathComponent("Downloads") }
 
     static var favorites: [URL] {
@@ -143,7 +143,7 @@ enum Places {
 
     static func name(_ u: URL) -> String {
         if let c = cloudName(u) { return c }
-        if u.path == home.path { return NSUserName() }
+        if u.path == home.path { return Shots.active ? home.lastPathComponent : NSUserName() }
         if u.path == "/" { return "Macintosh HD" }
         return u.lastPathComponent
     }

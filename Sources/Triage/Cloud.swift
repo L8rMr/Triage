@@ -270,7 +270,7 @@ final class CloudPresence: ObservableObject {
         rec["macHost"] = me?.host ?? (rec["macHost"] as? String)
         rec["macPort"] = me?.port ?? (rec["macPort"] as? Int)
         try? await CloudSave.one(rec, in: db)
-        RemoteServer.shared.record("iPhone", "Opened a direct internet connection")
+        RemoteServer.shared.record("Phone", "Opened a direct internet connection")
         return true
     }
 
@@ -303,7 +303,7 @@ final class CloudPresence: ObservableObject {
         }
         let q = NWProtocolQUIC.Options(alpn: ["triage"])
         sec_protocol_options_set_local_identity(q.securityProtocolOptions, sid)
-        q.idleTimeout = 60_000
+        q.idleTimeout = 180_000         // a phone frozen in the background for a quick app switch keeps its connection
         let params = NWParameters(quic: q)
         params.allowLocalEndpointReuse = true
         params.defaultProtocolStack.applicationProtocols.insert(NWProtocolFramer.Options(definition: TriageFramer.definition), at: 0)
@@ -456,6 +456,7 @@ final class PortMap {
     private var anyPort = false
 
     func start(port: UInt16, onChange: @escaping ((host: String, port: Int)) -> Void) {
+        guard NetOptions.router else { return }         // Settings › Advanced › Ask the router to open ports
         guard ref == nil else { return }
         self.onChange = onChange
         internalPort = port
@@ -509,7 +510,7 @@ enum Punch {
     /// A few small UDP packets from our QUIC port toward the phone's public address. Our router now expects
     /// traffic from there, so the phone's QUIC handshake gets in. The socket closes quickly so QUIC answers it.
     static func knock(from local: UInt16, to host: String, port: Int) {
-        guard let p = NWEndpoint.Port(rawValue: UInt16(port)) else { return }
+        guard let raw = UInt16(exactly: port), raw > 0, let p = NWEndpoint.Port(rawValue: raw) else { return }   // a bad port never crashes
         let params = NWParameters.udp
         params.allowLocalEndpointReuse = true
         params.requiredLocalEndpoint = .hostPort(host: .ipv4(.any), port: NWEndpoint.Port(rawValue: local)!)
@@ -587,18 +588,31 @@ enum NetAddrs {
 // MARK: - The certificate QUIC needs (made once, kept in Application Support)
 
 enum QuicIdentity {
+    /// The .p12's password: random per Mac and kept in the Keychain (copies made before this used "triage").
+    private static var password: String {
+        if let d = RemoteKeychain.get("quic.p12"), let s = String(data: d, encoding: .utf8) { return s }
+        return "triage"
+    }
+
     static func load() -> SecIdentity? {
         let dir = Shell.supportDir
         let p12 = dir.appendingPathComponent("remote-quic.p12")
         let fm = FileManager.default
         if !fm.fileExists(atPath: p12.path) {
-            let key = dir.appendingPathComponent("quic-key.pem"), cert = dir.appendingPathComponent("quic-cert.pem")
+            // the private key is made in a folder only this account can open, and lives as a PEM for a moment only
+            let tmp = fm.temporaryDirectory.appendingPathComponent("triage-quic-\(UUID().uuidString)")
+            try? fm.createDirectory(at: tmp, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
+            defer { try? fm.removeItem(at: tmp) }
+            let key = tmp.appendingPathComponent("key.pem"), cert = tmp.appendingPathComponent("cert.pem")
+            let pass = Data((0..<24).map { _ in UInt8.random(in: 0...255) }).base64EncodedString()
+            RemoteKeychain.set(Data(pass.utf8), for: "quic.p12")
             run(["req", "-x509", "-newkey", "rsa:2048", "-nodes", "-keyout", key.path, "-out", cert.path, "-days", "3650", "-subj", "/CN=Triage"])
-            run(["pkcs12", "-export", "-inkey", key.path, "-in", cert.path, "-out", p12.path, "-passout", "pass:triage"])
-            try? fm.removeItem(at: key); try? fm.removeItem(at: cert)
+            run(["pkcs12", "-export", "-inkey", key.path, "-in", cert.path, "-out", p12.path, "-passout", "env:TRIAGE_P12"],
+                env: ["TRIAGE_P12": pass])        // (not on the command line, where any process could read it)
+            try? fm.setAttributes([.posixPermissions: 0o600], ofItemAtPath: p12.path)
         }
         guard let data = try? Data(contentsOf: p12) else { return nil }
-        var opts: [String: Any] = [kSecImportExportPassphrase as String: "triage"]
+        var opts: [String: Any] = [kSecImportExportPassphrase as String: password]
         if #available(macOS 15.0, *) { opts[kSecImportToMemoryOnly as String] = true }
         var items: CFArray?
         guard SecPKCS12Import(data as CFData, opts as CFDictionary, &items) == errSecSuccess,
@@ -606,10 +620,11 @@ enum QuicIdentity {
         return (id as! SecIdentity)
     }
 
-    private static func run(_ args: [String]) {
+    private static func run(_ args: [String], env: [String: String] = [:]) {
         let p = Process()
         p.executableURL = URL(fileURLWithPath: "/usr/bin/openssl")
         p.arguments = args
+        if !env.isEmpty { p.environment = ProcessInfo.processInfo.environment.merging(env) { $1 } }
         p.standardOutput = FileHandle.nullDevice
         p.standardError = FileHandle.nullDevice
         try? p.run()
@@ -634,12 +649,13 @@ enum Reach {
     static func card() -> [String: Any] {
         var d: [String: Any] = [
             "id": RemoteServer.macID, "name": Host.current().localizedName ?? "Mac", "os": "mac",
-            "port": Int(RemoteServer.preferredPort), "lan": NetAddrs.lan(), "v6": NetAddrs.publicV6(),
+            "port": Int(RemoteServer.preferredPort), "lan": NetAddrs.lan(), "v6": NetOptions.ipv6 ? NetAddrs.publicV6() : [],
         ]
         d["doors"] = "QUIC \(CloudPresence.shared.quicOpen ? "listening" : "off") · router UDP \(PortMap.udp.mapped.map { "\($0.port)" } ?? "none") · router TCP \(PortMap.tcp.mapped.map { "\($0.port)" } ?? "none")"
         if let t = PortMap.tcp.mapped { d["publicHost"] = t.host; d["tcp"] = t.port; d["tls"] = true }
         if let u = PortMap.udp.mapped { d["publicHost"] = u.host; d["publicPort"] = u.port }
         d["rv"] = Introducer.token          // lets this phone ask Triage's introducer to knock for it
+        d["wol"] = Wake.mine()              // lets the phone wake this Mac (Wake for network access on) from home
         return d
     }
 }
@@ -664,4 +680,13 @@ extension NetAddrs {
         }
         return false
     }
+}
+
+
+/// Settings › Advanced › Remote access network: each way in can be turned off (for troubleshooting). Read at start.
+enum NetOptions {
+    private static func on(_ k: String) -> Bool { UserDefaults.standard.object(forKey: k) as? Bool ?? true }
+    static var introducer: Bool { on("net.introducer") }
+    static var ipv6: Bool { on("net.ipv6") }
+    static var router: Bool { on("net.router") }
 }
