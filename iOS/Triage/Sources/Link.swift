@@ -880,6 +880,9 @@ final class MacLink: ObservableObject {
                 sendPlain(["t": "cloudPair", "proof": Data(proof).base64EncodedString()])
                 unlock(s)
             } else {
+                // the computer still knows this phone but the phone forgot it (Forget here): ask to pair again,
+                // so it shows Allow and a code instead of waiting for a key this phone no longer has
+                if paired { sendPlain(["t": "repair"]) }
                 // the key stays until a new pairing replaces it or you choose Forget: an unsigned "not paired" could
                 // come from anyone on the network
                 DispatchQueue.main.async { self.phase = .needsCode(wrong: false); self.reconnecting = false; self.pairAllowed = false; self.scanNote = nil }

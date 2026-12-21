@@ -282,6 +282,18 @@ public sealed class Session
                 }
                 break;
             }
+            case "repair":
+            {
+                // A phone this PC knows, that forgot its key (Forget on the phone): pair it again, by the same rules as a
+                // new phone (same Wi-Fi, Allow on the PC, then the code). The old key stays until the new pairing replaces it.
+                if (DeviceID == null || code != null || inviteToken != null) break;
+                if (!OverLAN) { Reject("Pair on the same Wi-Fi first"); return; }
+                if (server.ClaimPairing(this) is string why) { server.Record(DeviceName, "Pairing refused: " + why); Reject(why); return; }
+                server.Record(DeviceName, "Asked to pair again (forgotten on the phone)");
+                var fp = Convert.ToHexString(Crypto.Sha256(eph.PublicRaw)[..8]).ToLowerInvariant();
+                (code, pairToken) = server.BeginPairing(this, fp);
+                break;
+            }
             case "auth":
             {
                 var secret = DeviceID == null ? null : server.Secret(DeviceID);
