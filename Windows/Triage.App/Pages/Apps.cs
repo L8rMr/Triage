@@ -80,6 +80,12 @@ public sealed class AppsPage : PageBase
         };
         var sorted = (sortKey == "name" ? asc : asc) ? l.ToList() : l.Reverse().ToList();
         var v = new StackPanel();
+        // why the list doesn't add up to "in use": Windows' own kernel memory belongs to no app, and the page file is on disk
+        var s = Vitals.Snap;
+        var listed = apps.Aggregate(0UL, (n, a) => n + a.Memory);
+        v.Children.Add(Ui.T($"In use {Fmt.Bytes(s.MemUsed)} = apps and caches {Fmt.Bytes(s.MemApp)} + Windows kernel {Fmt.Bytes(s.MemWired)}" +
+            $" · the apps listed hold {Fmt.Bytes(listed)}" + (s.SwapUsed > 0 ? $" · page file {Fmt.Bytes(s.SwapUsed)} (on disk, not counted)" : ""),
+            11, color: Look.Secondary, wrap: true).Also(t => t.Margin = new Thickness(0, 2, 0, 8)));
         foreach (var a in sorted)
         {
             var app = a;

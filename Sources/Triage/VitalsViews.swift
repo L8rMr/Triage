@@ -83,6 +83,9 @@ struct AppsView: View {
                          detail: "↑ \(Fmt.rate(monitor.snap.netOut))",
                          history: monitor.netInHistory, maxValue: nil, color: Theme.net)
             }
+            // why the list doesn't add up to the memory in use: macOS's own memory belongs to no app, compressed memory
+            // isn't counted under the app it came from, and swap is on disk
+            MemoryBreakdown(snap: monitor.snap, listed: monitor.apps.reduce(0) { $0 + $1.memory })
 
             HStack(spacing: 12) {
                 Color.clear.frame(width: 28, height: 1)
@@ -802,5 +805,37 @@ struct MenuPanel: View {
     private func openMain() {
         openWindow(id: "main")
         NSApp.activate(ignoringOtherApps: true)
+    }
+}
+
+
+/// "In use 13.2 GB = apps 9.1 GB + macOS and drivers 2.8 GB + compressed 1.3 GB", as a bar and one line, plus swap.
+struct MemoryBreakdown: View {
+    let snap: SystemSnapshot
+    let listed: UInt64
+    var body: some View {
+        let used = max(Double(snap.memUsed), 1)
+        let parts: [(String, UInt64, Color)] = [("Apps", snap.memApp, Theme.mem), ("macOS and drivers", snap.memWired, Theme.cpu),
+                                                ("Compressed", snap.memCompressed, Theme.heat)]
+        VStack(alignment: .leading, spacing: 6) {
+            GeometryReader { g in
+                HStack(spacing: 2) {
+                    ForEach(parts, id: \.0) { p in
+                        RoundedRectangle(cornerRadius: 3).fill(p.2).frame(width: max(2, g.size.width * Double(p.1) / used - 2))
+                    }
+                }
+            }
+            .frame(height: 8)
+            HStack(spacing: 14) {
+                Text("In use \(Fmt.bytes(snap.memUsed))").fontWeight(.semibold)
+                ForEach(parts, id: \.0) { p in
+                    HStack(spacing: 5) { Circle().fill(p.2).frame(width: 7, height: 7); Text("\(p.0) \(Fmt.bytes(p.1))") }
+                }
+                Text("the apps listed hold \(Fmt.bytes(listed))").foregroundStyle(.secondary)
+                if snap.swapUsed > 0 { Text("swap \(Fmt.bytes(snap.swapUsed)) on disk, not counted").foregroundStyle(.secondary) }
+            }
+            .font(.ui(size: 11))
+            .lineLimit(1).minimumScaleFactor(0.75)
+        }
     }
 }
