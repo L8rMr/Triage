@@ -4,7 +4,7 @@ import { DatabaseSync } from "node:sqlite";
 import assert from "node:assert/strict";
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { Stats, collect, recordSale } from "./src/stats.js";
-import { _test, admin } from "./src/admin.js";
+import { _test, admin, pageFor } from "./src/admin.js";
 import { ADMIN_HTML } from "./src/admin-ui.js";
 import { keyHash } from "./src/seen.js";
 
@@ -77,6 +77,13 @@ const ppl = await _test.people(env);
 assert.equal(ppl.beta.length, 2); assert.equal(ppl.waitlist[0].confirmed, true); assert.equal(ppl.gifts[0].keys.length, 1);
 const ov = await _test.overview(env, 30);
 assert.ok(ov.sales.orders.length > 0 && ov.downloads.totals.mac === 41 && ov.people.pending === 1);
+
+// the page: /admin/ is the page (no redirect loop), /admin goes there once
+const pg = pageFor(new URL("https://triage.fyi/admin/"), { email: "owner@example.com" });
+assert.equal(pg.status, 200); assert.match(await pg.text(), /owner@example\.com/);
+const bare = pageFor(new URL("https://triage.fyi/admin"), {});
+assert.equal(bare.status, 302); assert.equal(bare.headers.get("location"), "https://triage.fyi/admin/");
+assert.equal(pageFor(new URL("https://triage.fyi/admin/anything"), {}).status, 200);
 
 // no Access, no dashboard
 const deny = await admin(new Request("https://triage.fyi/admin/"), { ...env, ACCESS_TEAM_DOMAIN: "x.cloudflareaccess.com", ACCESS_AUD: "aud" }, new URL("https://triage.fyi/admin/"));

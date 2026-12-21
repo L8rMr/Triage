@@ -25,12 +25,7 @@ export async function admin(request, env, url, sendMail) {
   const who = await accessUser(request, env).catch(() => null);
   if (!who) return new Response("Sign in through Cloudflare Access first: open triage.fyi/admin.", { status: 403 });
   const path = url.pathname.replace(/\/+$/, "");
-  if (!path.startsWith("/admin/api/")) {
-    if (path === "/admin") return Response.redirect(SITE + "/admin/", 301);
-    return new Response(adminPage(who.email ?? ""), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-robots-tag": "noindex",
-      "x-frame-options": "DENY", "referrer-policy": "no-referrer",
-      "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-src 'self'; connect-src 'self'; frame-ancestors 'none'" } });
-  }
+  if (!path.startsWith("/admin/api/")) return pageFor(url, who);
   if (request.method === "POST") {
     // actions only from the dashboard itself (Access's cookie would ride along on a cross-site post)
     if (request.headers.get("origin") !== SITE) return json({ ok: false, error: "Not from the dashboard" }, 403);
@@ -70,6 +65,14 @@ export async function admin(request, env, url, sendMail) {
     return json({ ok: false, error: String(e.message ?? e) }, 500);
   }
   return json({ ok: false, error: "Not found" }, 404);
+}
+
+/// The dashboard page itself: "/admin" goes to "/admin/"; every other non-API path under /admin/ is the page (hash routing).
+export function pageFor(url, who) {
+  if (url.pathname === "/admin") return Response.redirect(SITE + "/admin/", 302);
+  return new Response(adminPage(who?.email ?? ""), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-robots-tag": "noindex",
+    "x-frame-options": "DENY", "referrer-policy": "no-referrer",
+    "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-src 'self'; connect-src 'self'; frame-ancestors 'none'" } });
 }
 
 const strip = (s) => String(s ?? "").replace(/<[^>]+>/g, "");
