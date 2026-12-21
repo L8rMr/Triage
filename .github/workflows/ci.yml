@@ -169,3 +169,13 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: iphone-settings-shots, path: iOS/shots, if-no-files-found: ignore }
+      - name: Keep the Settings pictures on the "shots-settings" branch
+        if: always()
+        continue-on-error: true
+        run: |
+          [ -d iOS/shots ] || exit 0
+          url="https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git"
+          rm -rf sr && mkdir sr && cd sr && git init -q -b shots-settings && git remote add origin "$url"
+          cp -R ../iOS/shots/. .
+          git add -A && git -c user.name="Alen Lvovich" -c user.email="L8rMr@users.noreply.github.com" commit -qm "iPhone Settings pictures for $GITHUB_SHA"
+          git push -q -f origin shots-settings
