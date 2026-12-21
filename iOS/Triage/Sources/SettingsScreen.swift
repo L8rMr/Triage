@@ -41,7 +41,6 @@ struct SettingsScreen: View {
                 row(.appearance, "Appearance", "paintpalette")
                 row(.remote, "Remote desktop", "display")
             }
-            if !proSettled { Section { row(.pro, "Triage Pro", "seal") } }
             if !everPaired { GetComputerSection() }
             Section {
                 NavigationLink { ConnectionLogScreen() } label: { Label("Connection Log", systemImage: "clock.arrow.circlepath") }
@@ -49,7 +48,8 @@ struct SettingsScreen: View {
             }
             if everPaired { GetComputerSection() }
             Section {
-                if proSettled { proLine }
+                // Pro and the key live at the bottom: one quiet line once you have it, a row to get it otherwise
+                if proSettled { proLine } else { row(.pro, "Triage Pro", "seal") }
                 LabeledContent("Version", value: "\(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0") (\(Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? ""))")
             }
         }

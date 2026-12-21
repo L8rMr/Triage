@@ -155,7 +155,6 @@ fun SettingsScreen(nav: NavHostController) {
                             LinkRow("Remote desktop", Icons.Filled.DesktopWindows) { page = "remote" }
                             LinkRow("Computers", Icons.Filled.Devices) { page = "computers" }
                         }
-                        if (!proSettled) Section("") { LinkRow("Triage Pro", Icons.Filled.Verified) { page = "pro" } }
                         if (!everPaired) GetComputer()
                         Section("") {
                             LinkRow("Connection Log", Icons.Filled.History) { nav.navigate(Routes.LOG) }
@@ -164,7 +163,8 @@ fun SettingsScreen(nav: NavHostController) {
                         }
                         if (everPaired) GetComputer()
                         Section("") {
-                            // Pro you already have: one quiet line, not a section to scroll past
+                            // Pro and the key live at the bottom: one quiet line once you have it, a row to get it otherwise
+                            if (!proSettled) LinkRow("Triage Pro", Icons.Filled.Verified) { page = "pro" }
                             if (proSettled) Row(Modifier.fillMaxWidth().clickable { page = "pro" }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Icon(Icons.Filled.CheckCircle, null, tint = Triage.palette.good); Spacer(Modifier.width(8.dp))
                                 Text("Triage Pro · ${proWhat}", style = MaterialTheme.typography.bodyLarge, color = Triage.palette.accent)
