@@ -106,7 +106,11 @@ fun ComputerMenu(link: MacLink, onPairAnother: () -> Unit) {
     val nicks by Core.links.computers.nicks.collectAsState()
     @Suppress("UNUSED_VARIABLE") val v by Core.links.version.collectAsState()
     val vt by link.vitals.collectAsState()
+    val phase by link.phase.collectAsState()
+    val again by link.reconnecting.collectAsState()
+    val route by link.route.collectAsState()
     val live = Core.links.live
+    val up = phase == com.alenlvovich.triage.core.link.Phase.Ready && !again
     var drag by remember { mutableFloatStateOf(0f) }
     val shift by animateFloatAsState(drag, label = "swipe")
     Row(
@@ -131,10 +135,16 @@ fun ComputerMenu(link: MacLink, onPairAnother: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         TextButton(onClick = { open = true }, Modifier.semantics { contentDescription = "Connected to $name. Switch computer" }) {
+            // live or not, at a glance
+            Box(Modifier.size(8.dp).background(if (up) p.good else p.heat, CircleShape))
+            Spacer(Modifier.width(6.dp))
             Icon(if (link.isPC) Icons.Filled.Computer else Icons.Filled.LaptopMac, null, tint = p.accent)
             Spacer(Modifier.width(6.dp))
             Text(nicks[name] ?: name, color = p.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
             vt?.let { Spacer(Modifier.width(6.dp)); Text("${it.bpm.toInt()}", color = pulseColor(it.bpm), fontWeight = FontWeight.SemiBold) }
+            // how it's connected
+            val via = if (!up) "Reconnecting" else if (route.isEmpty()) "" else if (route.startsWith("Internet")) "Internet" else "Wi-Fi"
+            if (via.isNotEmpty()) { Spacer(Modifier.width(6.dp)); Text(via, style = MaterialTheme.typography.labelMedium, color = p.secondary, maxLines = 1) }
             Spacer(Modifier.width(4.dp)); Icon(Icons.Filled.UnfoldMore, null, Modifier.size(16.dp), tint = p.secondary)
         }
         // little dots: which of the connected computers is on screen (swipe to change)

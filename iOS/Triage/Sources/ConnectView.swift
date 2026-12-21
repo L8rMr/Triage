@@ -62,7 +62,7 @@ struct ConnectView: View {
         switch link.phase {
         case .connecting(let n): return "Connecting to \(n)"
         case .needsCode: return "Type the code on your \(W.mac)"
-        case .failed: return otherWiFi != nil ? "Not on \(targetName)'s Wi-Fi" : "Can't reach \(targetName) from here"
+        case .failed: return otherWiFi != nil ? "On a different Wi-Fi" : "Can't reach \(targetName) from here"
         default: return lanMacs.isEmpty && awayMacs.isEmpty ? "Looking for your computer" : "Pick your computer"
         }
     }
@@ -104,8 +104,8 @@ struct ConnectView: View {
         }
         if let net = otherWiFi {
             let closed = doors.contains("UDP none") && doors.contains("TCP none")
-            return "This iPhone is on a different Wi-Fi than \(targetName), which is on \(net). Join its Wi-Fi"
-                + (closed ? ". Its router doesn't let outside connections in yet, so that's the only way in for now." : ", or turn off Wi-Fi to reach it over cellular.")
+            return "This iPhone and \(targetName) (\(net)) are on different Wi-Fi networks. Put them on the same one"
+                + (closed ? "." : ", or switch the iPhone to cellular.")
         }
         if entry?.vpn == true {
             return "\(targetName) is on a VPN (a company VPN, say). Most work VPNs block connections coming in, so pause the VPN on \(targetName) and try again."

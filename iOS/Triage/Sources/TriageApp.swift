@@ -197,7 +197,8 @@ struct MainView: View {
                 TabView(selection: $section) {
                     ForEach(Pane.tabs) { s in
                         Tab(value: s) {
-                            NavigationStack { screen(s) }
+                            // which computer this is, always in view (the full-screen remote has its own)
+                            NavigationStack { screen(s).safeAreaInset(edge: .top) { if s != .remote { NowViewing() } } }
                         } label: {
                             Label { Text(s.title) } icon: { s.icon(ThemeModel.current) }   // the theme's era: pixels on Phosphor
                         }
@@ -217,7 +218,7 @@ struct MainView: View {
                 // on some other Wi-Fi than the computer's: say so first, it's usually why
                 let away = link.macName.isEmpty ? nil : CloudDirectory.shared.macs.first { $0.name == link.macName }?.lan
                 let other = PathWatch.shared.onWiFi ? away.flatMap(OtherWiFi.differs) : nil
-                Label(other != nil ? "Not on \(link.macName)'s Wi-Fi · trying over the internet" : link.step.isEmpty || link.step.hasPrefix("Connected") ? "Reconnecting to \(link.macName.isEmpty ? (link.rememberedMac ?? "your computer") : link.macName)…" : "Reconnecting · \(link.step)", systemImage: other != nil ? "wifi.exclamationmark" : "arrow.triangle.2.circlepath")
+                Label(other != nil ? "\(Computers.display(link.macName)) is on another Wi-Fi · trying the internet" : link.step.isEmpty || link.step.hasPrefix("Connected") ? "Reconnecting to \(link.macName.isEmpty ? (link.rememberedMac ?? "your computer") : link.macName)…" : "Reconnecting · \(link.step)", systemImage: other != nil ? "wifi.exclamationmark" : "arrow.triangle.2.circlepath")
                     .font(.footnote.weight(.semibold))
                     .padding(.horizontal, 14).padding(.vertical, 8)
                     .background(.ultraThinMaterial, in: Capsule())

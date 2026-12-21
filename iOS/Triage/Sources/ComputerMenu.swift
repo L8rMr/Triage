@@ -323,3 +323,23 @@ final class TriageSceneDelegate: NSObject, UIWindowSceneDelegate {
         return true
     }
 }
+
+/// Under the title on every screen: which computer you're looking at, whether it's live, and how it's connected.
+/// Tap it to switch (the same sheet as the title-bar switcher).
+struct NowViewing: View {
+    @EnvironmentObject var link: MacLink
+    var body: some View {
+        let live = link.phase == .ready && !link.reconnecting
+        let via = link.route.isEmpty ? "" : link.route.hasPrefix("Internet") ? "Internet" : link.route.contains("Wi-Fi") || link.route.hasPrefix("Local") ? "Wi-Fi" : "Internet"
+        HStack(spacing: 8) {
+            Circle().fill(live ? Color.green : Color.orange).frame(width: 8, height: 8)
+                .accessibilityLabel(live ? "Connected" : "Reconnecting")
+            ComputerMenu()
+            if !via.isEmpty { Text(live ? via : "Reconnecting").font(.caption.weight(.medium)).foregroundStyle(.secondary) }
+        }
+        .padding(.horizontal, 12).padding(.vertical, 6)
+        .background(.ultraThinMaterial, in: Capsule())
+        .frame(maxWidth: .infinity)
+        .padding(.bottom, 4)
+    }
+}

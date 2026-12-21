@@ -158,6 +158,7 @@ fun SettingsScreen(nav: NavHostController) {
                         if (!proSettled) Section("") { LinkRow("Triage Pro", Icons.Filled.Verified) { page = "pro" } }
                         if (!everPaired) GetComputer()
                         Section("") {
+                            LinkRow("Connection Log", Icons.Filled.History) { nav.navigate(Routes.LOG) }
                             LinkRow("Help", Icons.AutoMirrored.Filled.HelpOutline) { page = "help" }
                             if (BuildConfig.UPDATE_CHECK) LinkRow("Updates", Icons.Filled.SystemUpdate) { page = "updates" }
                         }
@@ -182,7 +183,7 @@ fun SettingsScreen(nav: NavHostController) {
                         when (page) {
                             "general" -> { PhoneSection(words.mac); HeartSection(words.mac); AlertsSection(nav)
                                 Section("Home screen widgets") { LinkRow("Widgets", Icons.Filled.Widgets) { nav.navigate(Routes.WIDGETS) } } }
-                            "computer" -> { ConnectionSection(link); Section("") { LinkRow("Connection Log", Icons.Filled.History) { nav.navigate(Routes.LOG) } } }
+                            "computer" -> ConnectionSection(link)
                             "appearance" -> { ThemeSection(link, ::flash); CustomizeSection(words.mac) }
                             "remote" -> RemoteSection(words.mac)
                             "computers" -> ComputersSection(link)

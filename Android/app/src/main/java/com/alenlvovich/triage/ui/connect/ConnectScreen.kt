@@ -96,7 +96,7 @@ fun ConnectScreen(link: MacLink, version: String) {
     val title = when (phase) {
         is Phase.Connecting -> "Connecting to ${(phase as Phase.Connecting).name}"
         is Phase.NeedsCode -> "Type the code on your $mac"
-        is Phase.Failed -> if (otherWiFi(target, lan, cards, onWiFi) != null) "Not on $target's Wi-Fi" else "Can't reach $target from here"
+        is Phase.Failed -> if (otherWiFi(target, lan, cards, onWiFi) != null) "On a different Wi-Fi" else "Can't reach $target from here"
         else -> if (lan.isEmpty() && away.isEmpty()) "Looking for your computer" else "Pick your computer"
     }
     val subtitle = when (phase) {
@@ -176,9 +176,8 @@ private fun plainCause(target: String, lan: List<Found>, cards: List<Card>, onWi
     val other = otherWiFi(target, lan, cards, onWiFi)
     return when {
         lan.any { it.name == target } -> "It's on this Wi-Fi but didn't answer. Check that phone access is on in Settings › $section on the $mac."
-        other != null -> "This phone is on a different Wi-Fi than $target, which is on $other. Join its Wi-Fi" +
-            (if (card?.rv == null && doors.contains("UDP none") && doors.contains("TCP none")) ". Its router doesn't let outside connections in yet, so that's the only way in for now."
-             else ", or turn off Wi-Fi to reach it over mobile data.")
+        other != null -> "This phone and $target ($other) are on different Wi-Fi networks. Put them on the same one" +
+            (if (card?.rv == null && doors.contains("UDP none") && doors.contains("TCP none")) "." else ", or switch the phone to mobile data.")
         // with the introducer, a closed router isn't the reason: it gets through without a door
         card?.rv == null && doors.contains("UDP none") && doors.contains("TCP none") ->
             "Your router doesn't let outside connections in yet, so it only works on home Wi-Fi. Update Triage on your $mac to reach it from anywhere."

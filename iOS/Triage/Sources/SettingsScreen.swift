@@ -43,7 +43,10 @@ struct SettingsScreen: View {
             }
             if !proSettled { Section { row(.pro, "Triage Pro", "seal") } }
             if !everPaired { GetComputerSection() }
-            Section { row(.help, "Help", "questionmark.circle") }
+            Section {
+                NavigationLink { ConnectionLogScreen() } label: { Label("Connection Log", systemImage: "clock.arrow.circlepath") }
+                row(.help, "Help", "questionmark.circle")
+            }
             if everPaired { GetComputerSection() }
             Section {
                 if proSettled { proLine }
@@ -85,7 +88,7 @@ struct SettingsScreen: View {
         Form {
             switch p {
             case .general: general
-            case .computer: connection; logSection
+            case .computer: connection
             case .appearance: appearance; CustomizeSections()
             case .remote: remote
             case .pro: ProSection()
@@ -133,11 +136,6 @@ struct SettingsScreen: View {
         }
     }
 
-    private var logSection: some View {
-        Section {
-            NavigationLink { ConnectionLogScreen() } label: { Label("Connection Log", systemImage: "clock.arrow.circlepath") }
-        }
-    }
 
     // MARK: AI alerts
 
