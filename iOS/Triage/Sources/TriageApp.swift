@@ -214,7 +214,10 @@ struct MainView: View {
         }
         .overlay(alignment: .top) {
             if link.reconnecting || link.rejoining {
-                Label(link.step.isEmpty || link.step.hasPrefix("Connected") ? "Reconnecting to \(link.macName.isEmpty ? (link.rememberedMac ?? "your computer") : link.macName)…" : "Reconnecting · \(link.step)", systemImage: "arrow.triangle.2.circlepath")
+                // on some other Wi-Fi than the computer's: say so first, it's usually why
+                let away = link.macName.isEmpty ? nil : CloudDirectory.shared.macs.first { $0.name == link.macName }?.lan
+                let other = PathWatch.shared.onWiFi ? away.flatMap(OtherWiFi.differs) : nil
+                Label(other != nil ? "Not on \(link.macName)'s Wi-Fi · trying over the internet" : link.step.isEmpty || link.step.hasPrefix("Connected") ? "Reconnecting to \(link.macName.isEmpty ? (link.rememberedMac ?? "your computer") : link.macName)…" : "Reconnecting · \(link.step)", systemImage: other != nil ? "wifi.exclamationmark" : "arrow.triangle.2.circlepath")
                     .font(.footnote.weight(.semibold))
                     .padding(.horizontal, 14).padding(.vertical, 8)
                     .background(.ultraThinMaterial, in: Capsule())

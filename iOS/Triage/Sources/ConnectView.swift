@@ -62,7 +62,7 @@ struct ConnectView: View {
         switch link.phase {
         case .connecting(let n): return "Connecting to \(n)"
         case .needsCode: return "Type the code on your \(W.mac)"
-        case .failed: return "Can't reach \(targetName) from here"
+        case .failed: return otherWiFi != nil ? "Not on \(targetName)'s Wi-Fi" : "Can't reach \(targetName) from here"
         default: return lanMacs.isEmpty && awayMacs.isEmpty ? "Looking for your computer" : "Pick your computer"
         }
     }
@@ -87,12 +87,25 @@ struct ConnectView: View {
         return link.rememberedMac ?? "your \(W.mac)"
     }
 
+    /// The computer's network ("192.168.68.x") when this phone is on some other Wi-Fi: said first and plainly,
+    /// because it's the commonest reason and the easiest to fix.
+    private var otherWiFi: String? {
+        guard PathWatch.shared.onWiFi, let theirs = cloud.macs.first(where: { $0.name == targetName })?.lan else { return nil }
+        if lanMacs.contains(where: { $0.id == targetName }) { return nil }
+        return OtherWiFi.differs(theirs)
+    }
+
     /// One likely cause in plain words, from what the phone can see and what the computer last said about its doors.
     private var plainCause: String {
         let entry = cloud.macs.first { $0.name == targetName }
         let doors = entry?.doors ?? ""
         if lanMacs.contains(where: { $0.id == targetName }) {
             return "It's on this Wi-Fi but didn't answer. Check that iPhone access is on in Settings › iPhone on the \(W.mac)."
+        }
+        if let net = otherWiFi {
+            let closed = doors.contains("UDP none") && doors.contains("TCP none")
+            return "This iPhone is on a different Wi-Fi than \(targetName), which is on \(net). Join its Wi-Fi"
+                + (closed ? ". Its router doesn't let outside connections in yet, so that's the only way in for now." : ", or turn off Wi-Fi to reach it over cellular.")
         }
         if entry?.vpn == true {
             return "\(targetName) is on a VPN (a company VPN, say). Most work VPNs block connections coming in, so pause the VPN on \(targetName) and try again."
@@ -243,7 +256,7 @@ struct ConnectView: View {
 
     private func failed(_ why: String) -> some View {
         VStack(spacing: 14) {
-            if PathWatch.shared.vpn {
+            if otherWiFi == nil, PathWatch.shared.vpn {
                 Label("A VPN is on. Triage tried going around it on your own network and through it. If your VPN's owner (your work, say) requires all traffic to go through it, iOS won't let any app go around, so connect on home Wi-Fi or pause the VPN.", systemImage: "lock.shield")
                     .font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.leading)
                     .padding(12).background(Color.glass700, in: RoundedRectangle(cornerRadius: 12))
