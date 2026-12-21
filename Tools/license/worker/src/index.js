@@ -12,6 +12,8 @@
 // Secrets (wrangler secret put …): LICENSE_PRIVATE_KEY, PADDLE_WEBHOOK_SECRET, PADDLE_API_KEY, EMAIL_API_KEY,
 // APPSTORE_ISSUER_ID, APPSTORE_KEY_ID, APPSTORE_PRIVATE_KEY, and for the relay's pushes FCM_SERVICE_ACCOUNT_JSON
 // (+ optional FCM_PROJECT_ID). See ../README.md.
+import { collect } from "./stats.js";
+export { Stats } from "./stats.js";
 import { foundersCap, claimFounder } from "./founders.js";
 import { importPrivate, sign, signPayload, signedBy, idHash, parse, describe, activateURL, toDays, fromDays, NEVER } from "./license.js";
 import { verifyAppleJWS } from "./appstore.js";
@@ -23,6 +25,7 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     try {
+      if (url.pathname.replace(/\/+$/, "") === "/api/stats") return await collect(request, env);
       if (url.pathname.startsWith("/api/relay/")) return await relay(request, env, url);
       if (url.pathname.replace(/\/+$/, "") === "/api/license/seen") return await seen(request, env);
       if (/^\/api\/(license\/)?(beta|waitlist)(\/|$)/.test(url.pathname)) return await signups(request, env, url, sendMail);

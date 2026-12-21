@@ -26,9 +26,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: { node-version: 20 }
+        with: { node-version: 22 }
       - name: "Tests (test.mjs runs every suite: Paddle, renewals, beta, waitlist, relay)"
         run: node test.mjs
+      - name: "Site stats tests (node:sqlite stands in for the Durable Object)"
+        run: node --experimental-sqlite test-stats.mjs
       - name: Install wrangler
         run: npm i -g wrangler@4
       - name: KV namespaces (create once, then reuse)

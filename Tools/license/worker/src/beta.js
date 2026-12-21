@@ -20,6 +20,7 @@
 import { keyStatus, setRevoked } from "./seen.js";
 import { importPrivate, sign, idHash, parse, describe, activateURL, BETA_ENDS, NEVER, fromDays } from "./license.js";
 import { accessUser } from "./access.js";
+import { statsTab } from "./stats.js";
 
 const SITE = "https://triage.fyi";
 const DAY = 86400000;
@@ -127,6 +128,7 @@ export async function signups(request, env, url, sendMail) {
     // admin POSTs only from the tracker itself (Access's cookie would ride along on a cross-site form post)
     if (request.method === "POST" && !fromTracker(request)) return html(page("Not allowed", "<p>That came from somewhere other than the tracker.</p>"), 403);
     if (path === "/api/beta/admin") return admin(request, env, url);
+    if (path === "/api/beta/admin/stats" && request.method === "GET") return statsTab(env, url, page, html);
     if (path === "/api/beta/admin/approve" && request.method === "POST") return adminApprove(request, env, sendMail);
     if (path === "/api/beta/admin/launch" && request.method === "POST") return launch(request, env, who);
     if (path === "/api/beta/admin/gift" && request.method === "POST") return gift(request, env, who);
@@ -317,7 +319,7 @@ async function admin(request, env, url) {
   }
 
   const pending = apps.filter(r => r.status === "pending").length, approved = apps.length - pending;
-  const tabs = `<nav class="tabs"><a href="${base}" class="${tab === "beta" ? "on" : ""}">Beta requests <span>${apps.length}</span></a><a href="${base}?tab=waitlist" class="${tab === "waitlist" ? "on" : ""}">Waitlist <span>${wl.length}</span></a><a href="${base}?tab=gifts">Gift keys</a></nav>`;
+  const tabs = `<nav class="tabs"><a href="${base}" class="${tab === "beta" ? "on" : ""}">Beta requests <span>${apps.length}</span></a><a href="${base}?tab=waitlist" class="${tab === "waitlist" ? "on" : ""}">Waitlist <span>${wl.length}</span></a><a href="${base}?tab=gifts">Gift keys</a><a href="${base}/stats">Site stats</a></nav>`;
   let body;
   if (tab === "beta") {
     const list = apps.filter(r => show === "all" || r.status === show);
@@ -421,7 +423,7 @@ async function giftsTab(env, url) {
   const status = new Map();
   await Promise.all(batches.flatMap(b => b.keys).map(async k => status.set(k.key, await keyStatus(env, k.key).catch(() => null))));
   const usedCount = [...status.values()].filter(s => s?.used).length;
-  const tabs = `<nav class="tabs"><a href="${base}">Beta requests</a><a href="${base}?tab=waitlist">Waitlist</a><a href="${base}?tab=gifts" class="on">Gift keys <span>${total}</span></a></nav>`;
+  const tabs = `<nav class="tabs"><a href="${base}">Beta requests</a><a href="${base}?tab=waitlist">Waitlist</a><a href="${base}?tab=gifts" class="on">Gift keys <span>${total}</span></a><a href="${base}/stats">Site stats</a></nav>`;
   const list = batches.map(b => `<section class="launch"><h2>${esc(b.note || "Gift keys")} · ${b.keys.length}</h2>
 <p class="stats">Made ${esc(fmt(b.at))}${b.by ? ` by ${esc(b.by)}` : ""} · Gift #${b.keys[0]?.n ?? b.keys[0]?.founder}–${b.keys[b.keys.length - 1]?.n ?? b.keys[b.keys.length - 1]?.founder} · <a href="${base}?tab=gifts&amp;batch=${esc(b.id)}&amp;format=csv">Download CSV</a> <button class="btn sm copy" type="button" data-copy="${esc(copyAll(b.keys))}">Copy all</button></p>
 <div class="tw"><table><thead><tr><th>Gift</th><th>Key</th><th>One-tap link</th><th>In use</th><th></th></tr></thead><tbody>${b.keys.map(k =>
