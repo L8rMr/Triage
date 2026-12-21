@@ -164,7 +164,7 @@
 })();
 
 /* Site stats: page views, where people click, and how far they get toward checkout. Counts only, sent to our own
-   Worker (/api/stats): no cookies, no IDs, nothing about you. A step counts once per browser tab; the tab remembers that
+   Worker (/api/stats): no cookies, no IDs, nothing about you; with a visit's first page, the name of the site that linked here. A step counts once per browser tab; the tab remembers that
    in sessionStorage, which never leaves your browser. Off when Global Privacy Control is on. */
 (function () {
   if (window.top !== window || /[?&]nostats/.test(location.search) || navigator.webdriver || navigator.globalPrivacyControl) return;
@@ -176,9 +176,18 @@
     try { if (sessionStorage.getItem('st:' + s)) return; sessionStorage.setItem('st:' + s, '1'); } catch (e) {}
     q.push({ t: 's', s: s });
   }
+  // where this visit came from: only with the tab's first page view, as a site name (never the full address) or a campaign tag
+  let from = null;
+  try { if (!sessionStorage.getItem('st:visit')) {
+    const qs = new URLSearchParams(location.search), tag = (qs.get('utm_source') || qs.get('ref') || '').toLowerCase().replace(/[^a-z0-9_.-]/g, '').slice(0, 40);
+    let host = ''; try { host = document.referrer ? new URL(document.referrer).hostname.toLowerCase() : ''; } catch (e) {}
+    from = { r: host && host !== location.hostname ? host : undefined, u: tag || undefined };
+  } } catch (e) {}
   function flush() {
     if (!q.length) return;
-    const body = JSON.stringify({ p: path, w: w(), e: q.splice(0, 40) });
+    const b = { p: path, w: w(), e: q.splice(0, 40) };
+    if (from) { b.r = from.r; b.u = from.u; from = null; }
+    const body = JSON.stringify(b);
     try { navigator.sendBeacon('/api/stats', new Blob([body], { type: 'text/plain' })); } catch (e) {}
   }
   window.TriageStats = { step: step };
