@@ -67,7 +67,7 @@ struct HomeScreen: View {
         .navigationTitle("Home")
         .helpTip("Your \(W.mac) at a glance: heart rate (how hard it's working), storage, memory, and battery. Tap a tile for details. Amber “last reading” means you're offline and these numbers are old.")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar { ToolbarItem(placement: .topBarLeading) { if hsc != .regular { ComputerMenu() } } }   // open: the sidebar lists the computers
+        // the phone shows the computer under the title on every screen (NowViewing); the iPad's sidebar lists them
         .task {
             while !Task.isCancelled {
                 if let d = try? await link.call("glance"), let g: Glance = decode(d) { glance = g }

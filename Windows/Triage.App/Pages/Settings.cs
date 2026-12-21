@@ -55,8 +55,10 @@ public sealed class SettingsPage : PageBase
         g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(220 * ks) });
         g.ColumnDefinitions.Add(new ColumnDefinition());
         var side = new StackPanel { Margin = new Thickness(12, 20, 12, 12) };
+        var owned = License.Shared.State == License.Kind.Licensed && License.Shared.Info is not null;
         foreach (var (id, t0, symbol, tint) in Tabs)
         {
+            if (owned && id == "license") continue;     // Pro you already own: one quiet line at the bottom instead
             var title = id == "iphone" ? (shownPhone = PhoneTitle()) : t0;
             var on = tab == id;
             var row = Ui.H(10, new Border { Width = 24 * ks, Height = 24 * ks, CornerRadius = new CornerRadius(6), Background = Look.B(tint), Child = Ui.Icon(symbol, 12 * ks, Brushes.White) },
@@ -66,7 +68,17 @@ public sealed class SettingsPage : PageBase
             b.MouseLeftButtonUp += (_, _) => { tab = t; Render(); };
             side.Children.Add(b);
         }
-        g.Children.Add(new Border { Child = side, Background = Look.Sidebar, BorderBrush = Look.Stroke, BorderThickness = new Thickness(0, 0, 1, 0) });
+        var sideWrap = new DockPanel { LastChildFill = true };
+        if (owned && License.Shared.Info is { } own)
+        {
+            var line = new Border { Padding = new Thickness(20, 8, 12, 16), Cursor = System.Windows.Input.Cursors.Hand,
+                Child = Ui.H(6, Ui.Icon("checkmark.seal.fill", 11, Look.Good), Ui.T("Triage Pro · " + (own.Lifetime || own.Gift ? "Lifetime" : own.PlanName), 11, tab == "license" ? FontWeights.SemiBold : FontWeights.Normal, color: Look.Good)) };
+            line.MouseLeftButtonUp += (_, _) => { tab = "license"; Render(); };
+            DockPanel.SetDock(line, Dock.Bottom);
+            sideWrap.Children.Add(line);
+        }
+        sideWrap.Children.Add(side);
+        g.Children.Add(new Border { Child = sideWrap, Background = Look.Sidebar, BorderBrush = Look.Stroke, BorderThickness = new Thickness(0, 0, 1, 0) });
         var body = tab switch
         {
             "iphone" => IPhone(), "log" => ConnectionLog(), "shortcuts" => Shortcuts(), "advanced" => Advanced(), "license" => LicenseTab(),

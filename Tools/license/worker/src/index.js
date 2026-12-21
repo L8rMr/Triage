@@ -12,9 +12,10 @@
 // Secrets (wrangler secret put …): LICENSE_PRIVATE_KEY, PADDLE_WEBHOOK_SECRET, PADDLE_API_KEY, EMAIL_API_KEY,
 // APPSTORE_ISSUER_ID, APPSTORE_KEY_ID, APPSTORE_PRIVATE_KEY, and for the relay's pushes FCM_SERVICE_ACCOUNT_JSON
 // (+ optional FCM_PROJECT_ID). See ../README.md.
+import * as Sentry from "@sentry/cloudflare";
 import { collect, recordSale } from "./stats.js";
 import { admin } from "./admin.js";
-export { Stats } from "./stats.js";
+import { Stats as StatsObject } from "./stats.js";
 import { foundersCap, claimFounder } from "./founders.js";
 import { importPrivate, sign, signPayload, signedBy, idHash, parse, describe, activateURL, toDays, fromDays, NEVER } from "./license.js";
 import { verifyAppleJWS } from "./appstore.js";
@@ -22,7 +23,7 @@ import { relay } from "./relay.js";
 import { signups, betaDigest, launchTick } from "./beta.js";
 import { seen } from "./seen.js";
 
-export default {
+const handler = {
   async fetch(request, env) {
     const url = new URL(request.url);
     try {
@@ -37,6 +38,7 @@ export default {
       return json({ ok: true, service: "triage-license" });
     } catch (e) {
       console.error(e);
+      Sentry.captureException(e);
       return json({ ok: false, error: "Something went wrong minting the key" }, 500);
     }
   },
@@ -44,11 +46,45 @@ export default {
   async scheduled(event, env, ctx) {
     const now = new Date(event.scheduledTime ?? Date.now());
     ctx.waitUntil(Promise.all([
-      betaDigest(env, sendMail, now).catch(e => console.error("beta digest:", e)),
-      launchTick(env, sendMail).catch(e => console.error("launch email:", e)),
+      betaDigest(env, sendMail, now).catch(e => { console.error("beta digest:", e); Sentry.captureException(e); }),
+      launchTick(env, sendMail).catch(e => { console.error("launch email:", e); Sentry.captureException(e); }),
     ]));
   },
 };
+
+// Error monitoring (Sentry). Off until the SENTRY_DSN secret is set. Nothing personal leaves: no request bodies, cookies,
+// IP addresses, query strings (approve and confirm links carry signed tokens), user details, or console lines (they can
+// hold email addresses). Release comes from SENTRY_RELEASE, which the deploy sets to the commit.
+const scrubUrl = (u) => String(u ?? "").replace(/[?#].*$/, "");
+const scrubRequest = (event) => {
+  if (event.request) {
+    const r = event.request;
+    if (r.url) r.url = scrubUrl(r.url);
+    delete r.query_string; delete r.cookies; delete r.data; delete r.env;
+    if (r.headers) for (const k of Object.keys(r.headers)) if (!/^(user-agent|content-type|accept|cf-ray)$/i.test(k)) delete r.headers[k];
+  }
+  delete event.user;
+  return event;
+};
+export const sentryOptions = (env) => ({
+  dsn: env.SENTRY_DSN || undefined,
+  environment: env.SENTRY_ENVIRONMENT || "production",
+  release: env.SENTRY_RELEASE || undefined,
+  tracesSampleRate: 0.1,
+  sendDefaultPii: false,
+  enableLogs: true,
+  beforeBreadcrumb: (b) => (b.category === "console" ? null : (b.data?.url ? { ...b, data: { ...b.data, url: scrubUrl(b.data.url) } } : b)),
+  beforeSend: scrubRequest,
+  beforeSendTransaction: (event) => { if (event.transaction) event.transaction = scrubUrl(event.transaction); return scrubRequest(event); },
+  beforeSendSpan: (span) => {
+    if (span.name) span.name = scrubUrl(span.name);
+    const a = span.attributes || span.data;
+    if (a) for (const k of Object.keys(a)) if (/url|query|client\.address|user/i.test(k)) { if (/query|client\.address|user/i.test(k)) delete a[k]; else a[k] = scrubUrl(a[k]); }
+    return span;
+  },
+});
+export default Sentry.withSentry(sentryOptions, handler);
+export const Stats = Sentry.instrumentDurableObjectWithSentry(sentryOptions, StatsObject);
 
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { "content-type": "application/json" } });
 const hex = (buf) => [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, "0")).join("");

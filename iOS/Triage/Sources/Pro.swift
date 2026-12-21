@@ -314,8 +314,6 @@ struct ProSection: View {
                 Label(i.planName, systemImage: "checkmark.seal.fill").foregroundStyle(Color.phosphor)
             } else if let via = pro.viaComputer {
                 Label("Pro through \(Computers.display(via))", systemImage: "checkmark.seal.fill").foregroundStyle(Color.phosphor)
-                Text("Your key is on \(Computers.display(via)), so Pro works here while it's connected. To keep Pro when it isn't, paste the same key below.")
-                    .font(.footnote).foregroundStyle(.secondary)
             } else if let n = pro.trialDaysLeft {
                 Label("Pro trial: \(n) day\(n == 1 ? "" : "s") left", systemImage: "hourglass")
             } else if pro.keyRevoked {
@@ -358,7 +356,9 @@ struct ProSection: View {
             Button("Restore Purchases") { Task { await pro.restore() } }
             if let n = pro.note { Text(n).font(.footnote).foregroundStyle(.secondary) }
         } header: { Text("Triage Pro") } footer: {
-            Text("Pro adds the remote screen, file actions, AI alerts, and a second computer. One purchase covers you on up to 3 computers, any mix of Mac and PC, and every phone. A computer with Triage Pro makes this phone Pro too.")
+            if !pro.purchased && !pro.keyUnlocks && pro.viaComputer == nil {
+                Text("Remote screen, file actions, AI alerts, and more computers. One purchase covers 3 computers and every phone.")
+            }
         }
     }
 }

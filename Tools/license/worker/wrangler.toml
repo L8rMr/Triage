@@ -3,6 +3,7 @@
 name = "triage-license"
 main = "src/index.js"
 compatibility_date = "2025-06-01"
+compatibility_flags = ["nodejs_compat"]   # Sentry's SDK imports node: modules (path, async_hooks)
 workers_dev = false                  # only the triage.fyi routes; no *.workers.dev URL
 preview_urls = false
 
