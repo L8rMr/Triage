@@ -79,8 +79,8 @@ final class ThemeModel: ObservableObject {
     static let shared = ThemeModel()
     private let d = UserDefaults.standard
 
-    @Published var macThemeID: String { didSet { d.set(macThemeID, forKey: "theme.mac") } }
-    @Published var choice: String { didSet { d.set(choice, forKey: "theme.choice") } }
+    @Published var macThemeID: String { didSet { d.set(macThemeID, forKey: "theme.mac"); Self.applyFonts(palette) } }
+    @Published var choice: String { didSet { d.set(choice, forKey: "theme.choice"); Self.applyFonts(palette) } }
 
     private init() {
         macThemeID = d.string(forKey: "theme.mac") ?? "vitalos"
@@ -89,6 +89,29 @@ final class ThemeModel: ObservableObject {
         colors = saved
         hidden = Set(d.stringArray(forKey: "custom.hidden") ?? [])
         Self.applyAppearance(saved)          // a local: self isn't fully set up yet here
+        Self.applyFonts(palette)
+    }
+
+    /// Titles and tab labels are UIKit's, so they don't take SwiftUI's font: give them the theme's face too
+    /// (VT323 on Phosphor), set before the screens rebuild for the new theme.
+    static func applyFonts(_ p: Palette) {
+        func face(_ size: CGFloat, _ w: UIFont.Weight) -> UIFont {
+            if let f = p.font, let u = UIFont(name: f, size: size * p.fontScale) { return u }
+            let sys = UIFont.systemFont(ofSize: size * (p.condensed ? p.fontScale : 1), weight: w)
+            if p.condensed, let d = sys.fontDescriptor.addingAttributes([.traits: [UIFontDescriptor.TraitKey.width: -0.2, .weight: w]]) as UIFontDescriptor? {
+                return UIFont(descriptor: d, size: 0)
+            }
+            return sys
+        }
+        let nav = UINavigationBar.appearance()
+        if p.font == nil && !p.condensed {
+            nav.titleTextAttributes = nil; nav.largeTitleTextAttributes = nil
+            UITabBarItem.appearance().setTitleTextAttributes(nil, for: .normal)
+            return
+        }
+        nav.titleTextAttributes = [.font: face(17, .semibold)]
+        nav.largeTitleTextAttributes = [.font: face(34, .bold)]
+        UITabBarItem.appearance().setTitleTextAttributes([.font: face(10, .medium)], for: .normal)
     }
 
     var followsMac: Bool { choice == "mac" }

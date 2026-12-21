@@ -185,7 +185,7 @@ struct MainView: View {
                     List(selection: Binding(get: { Optional(section) }, set: { section = $0 ?? .home })) {
                         ComputersSection()
                         Section {
-                            ForEach(Pane.allCases) { s in Label(s.title, systemImage: s.symbol).tag(s) }
+                            ForEach(Pane.allCases) { s in Label { Text(s.title) } icon: { s.icon(ThemeModel.current) }.tag(s) }
                         }
                     }
                     .navigationTitle("Triage")
@@ -196,8 +196,10 @@ struct MainView: View {
             } else {
                 TabView(selection: $section) {
                     ForEach(Pane.tabs) { s in
-                        Tab(s.title, systemImage: s.symbol, value: s) {
+                        Tab(value: s) {
                             NavigationStack { screen(s) }
+                        } label: {
+                            Label { Text(s.title) } icon: { s.icon(ThemeModel.current) }   // the theme's era: pixels on Phosphor
                         }
                     }
                 }
