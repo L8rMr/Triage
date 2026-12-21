@@ -15,11 +15,22 @@ routes = [
   { pattern = "triage.fyi/api/beta*", zone_name = "triage.fyi" },
   # the homepage's launch list (src/beta.js)
   { pattern = "triage.fyi/api/waitlist*", zone_name = "triage.fyi" },
+  # site stats from site.js: counts only, no cookies or IDs (src/stats.js)
+  { pattern = "triage.fyi/api/stats", zone_name = "triage.fyi" },
   # (the old triage.alenlvovich.com routes were dropped before launch: nothing sold there, and the deploy token is scoped to triage.fyi)
 ]
 
 # Every minute: the launch email goes out in the background (once started from the tracker), and at 8:00 New York the
 # daily "N waiting for the beta" summary (only when someone is waiting)
+# Site stats (src/stats.js): one SQLite Durable Object
+[[durable_objects.bindings]]
+name = "STATS"
+class_name = "Stats"
+
+[[migrations]]
+tag = "v1-stats"
+new_sqlite_classes = ["Stats"]
+
 [triggers]
 crons = ["* * * * *"]
 
