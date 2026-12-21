@@ -195,7 +195,7 @@ private fun AppRow(a: AppInfo, os: String, actions: Boolean, onOpen: () -> Unit,
  * them, and the total alone said nothing about which). With Full control, End or Force End one; never a process the
  * computer needs to keep running (it says so).
  */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 private fun InsideSheet(a: AppInfo, os: String, edit: Boolean, mac: String, onClose: () -> Unit) {
     val p = Triage.palette
