@@ -109,11 +109,13 @@ interface LinkHost {
     /** Forget means everything: the pairing key (by the computer's id), its card, and its place in the list. */
     fun forgetEverything(name: String, id: String?) {
         val mac = id ?: computers.mac(name) ?: cards.all.value.firstOrNull { it.name == name }?.id
-        if (mac != null) { secrets.delete("pair.$mac"); cards.forgetId(mac) }
+        if (mac != null) { secrets.delete("pair.$mac"); cards.forgetId(mac); forgotID(mac) }
         cards.forget(name)
         computers.forget(name)
         forgot(name)
     }
+    /** Forget, by the computer's id: what's kept outside the cards (the relay mailbox). */
+    fun forgotID(id: String) {}
     fun proRefusal(feature: String)
     fun proChanged(l: MacLink)
     fun themeChanged(l: MacLink, id: String)
@@ -320,6 +322,13 @@ class MacLink internal constructor(private val host: LinkHost) {
      * an address that changed since the last connection, the one STUN saw), then every way in.
      */
     fun connectAnywhere(card: Card, lan: List<Found>) {
+        // Not paired (forgotten, say) and not on its Wi-Fi: a computer turns unknown phones from the internet away
+        // without a word, so say it here instead of trying every way in and timing out
+        if (invite == null && host.secrets.get(secretKey(card.id)) == null && lan.none { it.name == card.name }) {
+            wantConnected = false
+            fail("This phone isn't paired with ${Computers.pretty(card.name)}. To pair, join the same Wi-Fi as it, or use Pair from anywhere (turn it on in Triage › Settings on the computer).")
+            return
+        }
         if (!host.relayKnows(card.id)) { start(planFor(card, lan), card); return }
         wantConnected = true
         _notes.value = emptyList(); _step.value = "Asking the relay for ${card.name}'s newest address"; _startedAt.value = System.currentTimeMillis()
