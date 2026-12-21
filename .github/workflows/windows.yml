@@ -232,13 +232,6 @@ jobs:
           if ($LASTEXITCODE -ne 0) { gh release create windows-feed --title "Windows update feed" --notes "What the Windows app's updater reads. The installers are on the windows-v releases." --prerelease --target $env:GITHUB_SHA }
           gh release upload windows-feed version.json Windows/Output/TriageSetup.exe --clobber   # the site links windows-feed/TriageSetup.exe: always the newest release
 
-      - name: Point the site's Windows download at this release
-        if: hashFiles('Windows/Triage.App/Triage.App.csproj') != '' && startsWith(github.ref, 'refs/tags/windows-v') && env.SIGNED == 'yes'
-        continue-on-error: true
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: Tools/ci/site_link.sh WIN_SETUP_URL "https://github.com/${GITHUB_REPOSITORY}/releases/download/${GITHUB_REF_NAME}/TriageSetup.exe"
       - name: Publish the beta installer (integrate/all, unsigned until the Microsoft Store listing is live)
         # Beta testers only. Unsigned, so Windows SmartScreen warns ("More info" > "Run anyway") and the in-app
         # updater won't install it; testers update by downloading again. Drop this once the Store version is out.
