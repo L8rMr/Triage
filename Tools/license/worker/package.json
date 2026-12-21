@@ -5,5 +5,8 @@
   "scripts": {
     "test": "node test.mjs",
     "deploy": "wrangler deploy"
+  },
+  "dependencies": {
+    "@sentry/cloudflare": "^11.29.0"
   }
 }
