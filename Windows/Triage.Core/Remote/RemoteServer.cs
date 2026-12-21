@@ -352,7 +352,7 @@ public sealed class RemoteServer
         string? name;
         lock (gate) { Connected.Remove(s.Id, out name); }
         lastPhone = Time.Now;
-        if (name != null) Record(name, "Disconnected");
+        if (name != null) Record(name, s.Link.Why is { Length: > 0 } why ? $"Disconnected · {why}" : "Disconnected");
         lock (pairGate) if (pairingSession == s.Id) pairingSession = null;
         if (Pairing?.Session == s.Id) EndPairing();
         if (Listening) Status = StatusLine;

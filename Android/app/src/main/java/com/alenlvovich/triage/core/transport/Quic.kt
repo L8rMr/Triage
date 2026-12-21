@@ -64,7 +64,9 @@ private class QuicLink(val host: String, val port: Int, val opts: OpenOptions, v
             val c = b.build()
             conn = c
             c.connect()
-            c.keepAlive(20)
+            // every 10 s: cellular carriers (T-Mobile's IPv6 with 464XLAT, say) forget an idle UDP path in well under a minute,
+            // which dropped hole-punched connections about a minute in
+            c.keepAlive(10)
             val s = c.createStream(true)
             out = s.outputStream
             if (closed.get()) { close(); return }

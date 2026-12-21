@@ -2,7 +2,7 @@ import Foundation
 import AppKit
 
 enum Route: Hashable {
-    case home, search, heart, apps, hardware, files, clean, tidy, utilities
+    case home, search, heart, apps, hardware, files, clean, tidy, utilities, settings
     case place(URL)
     case tool(ToolID)
 }

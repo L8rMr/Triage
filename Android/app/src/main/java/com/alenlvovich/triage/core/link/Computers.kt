@@ -187,7 +187,7 @@ class Cards(private val prefs: Prefs) {
                 id = id, name = name, lan = d.strings("lan"), publicHost = d.str("publicHost"), publicPort = d.int("publicPort"),
                 port = d.int("port") ?: 52384, tcpPort = d.int("tcp"), tls = (d["tls"] as? JsonPrimitive)?.booleanOrNull == true,
                 os = d.str("os") ?: "mac", seen = (d["seen"] as? JsonPrimitive)?.doubleOrNull ?: 0.0,
-                v6 = d.strings("v6"), doors = d.str("doors"), rv = d.str("rv")?.takeIf { Regex("^[0-9a-f]{32}$").matches(it) },
+                v6 = d.strings("v6"), doors = d.str("doors"), rv = d.str("rv")?.lowercase()?.takeIf { Regex("^[0-9a-f]{32}$").matches(it) },
                 wol = (d["wol"] as? JsonArray)?.mapNotNull { e ->
                     val o = e as? JsonObject ?: return@mapNotNull null
                     val mac = o.str("mac")?.takeIf { Regex("^([0-9a-f]{2}:){5}[0-9a-f]{2}$").matches(it) } ?: return@mapNotNull null

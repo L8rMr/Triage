@@ -101,6 +101,10 @@ struct TriageApp: App {
                 Button("Open in Terminal") { FileOps.openTerminal(at: model.active.url) }
                     .keyboardShortcut("t", modifiers: [.command, .option, .shift])
             }
+            // ⌘, opens Settings as a page of this window
+            CommandGroup(replacing: .appSettings) {
+                Button("Settings…") { OpenSettings.section(nil) }.keyboardShortcut(",", modifiers: .command)
+            }
             CommandGroup(replacing: .help) {
                 Button("How to Use Triage") { model.showHelp = true }
                     .keyboardShortcut("/", modifiers: [.command, .shift])
@@ -127,10 +131,6 @@ struct TriageApp: App {
             }
         }
 
-        Settings {
-            SettingsView()
-                .themedPanel()
-        }
 
         MenuBarExtra {
             MenuPanel()
@@ -161,6 +161,7 @@ struct RootView: View {
         case "utilities": model.route = .utilities
         case "clean": model.route = .clean
         case "tidy": model.route = .tidy
+        case "settings": model.route = .settings
         default: if let t = ToolID(rawValue: p) { model.route = .tool(t) }
         }
     }
@@ -254,6 +255,7 @@ struct RootView: View {
         case .clean: CleanView()
         case .tidy: ProGate(Pro.locks(.tidy)) { TidyView() }
         case .utilities: UtilitiesView()
+        case .settings: SettingsView(embedded: true)     // in the window, like the PC app (no separate Settings window)
         case .tool(let t): ProGate(Pro.locks(t)) { t.page }
         }
     }

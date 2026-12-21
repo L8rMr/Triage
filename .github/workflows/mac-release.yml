@@ -198,3 +198,9 @@ jobs:
             sleep 10
           done
           exit 1
+      - name: Point the site's Mac download at this release
+        if: startsWith(github.ref, 'refs/tags/v') && env.SIGNED == 'yes' && env.NOTARIZED == 'yes'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: Tools/ci/site_link.sh MAC_DMG_URL "https://github.com/${GITHUB_REPOSITORY}/releases/download/${GITHUB_REF_NAME}/$(basename "$DMG")"

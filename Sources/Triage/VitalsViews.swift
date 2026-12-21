@@ -411,6 +411,7 @@ struct HardwareView: View {
 
 struct MenuBarLabel: View {
     @ObservedObject var monitor: SystemMonitor
+    @Environment(\.openWindow) private var openWindow
     @AppStorage("bar.items") private var items = "heart"
     @AppStorage("bar.icon") private var showIcon = true
     @ObservedObject private var remote = RemoteServer.shared
@@ -419,6 +420,8 @@ struct MenuBarLabel: View {
         let text = MenuBarText.compose(monitor, items: items, icon: showIcon)
         // the menu bar drops images that sit inside Text, so draw heart + reading as one template image
         Image(nsImage: MenuBarImage.make(icon: showIcon || text.isEmpty, text: text, phone: !remote.connected.isEmpty))
+            // always on screen, so it can reopen the main window for Settings after the window was closed
+            .onAppear { OpenSettings.openMainWindow = { openWindow(id: "main") } }
     }
 }
 
@@ -786,7 +789,7 @@ struct MenuPanel: View {
         HStack {
             Button { GlobalSearch.shared.show() } label: { Image(systemName: "magnifyingglass") }
                 .iconHelp("Smart Search (⌥Space)")
-            SettingsLink { Image(systemName: "gearshape") }
+            Button { OpenSettings.section(nil) } label: { Image(systemName: "gearshape") }
                 .iconHelp("Settings")
             Button("Open Triage") { openMain() }
             Spacer()

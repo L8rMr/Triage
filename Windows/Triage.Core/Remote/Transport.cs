@@ -15,6 +15,8 @@ public interface IPhoneLink
     Task<byte[]?> ReceiveAsync(CancellationToken ct);
     Task SendAsync(byte[] data);
     void Close();
+    /// Why the last receive ended, in plain words, for the Connection Log's "Disconnected" line.
+    string? Why { get; }
     /// The largest message accepted: small until the phone has proved itself (a hello is a few hundred bytes), then
     /// big enough for uploads. A stranger can't make the PC buffer 16 MB per connection.
     int Limit { get; set; }
@@ -23,6 +25,7 @@ public interface IPhoneLink
 /// A WebSocket the phone opened (NWProtocolWebSocket on iOS). We do the HTTP upgrade ourselves, no web server needed.
 public sealed class WebSocketLink : IPhoneLink
 {
+    public string? Why { get; private set; }
     readonly TcpClient tcp;
     readonly WebSocket ws;
     readonly SemaphoreSlim sendGate = new(1, 1);
@@ -112,10 +115,10 @@ public sealed class WebSocketLink : IPhoneLink
         {
             WebSocketReceiveResult r;
             try { r = await ws.ReceiveAsync(buf, ct); }
-            catch { return null; }
-            if (r.MessageType == WebSocketMessageType.Close) return null;
+            catch (Exception e) { Why = ct.IsCancellationRequested ? "closed here" : e.InnerException?.Message ?? e.Message; return null; }
+            if (r.MessageType == WebSocketMessageType.Close) { Why = "the phone closed it"; return null; }
             ms.Write(buf, 0, r.Count);
-            if (ms.Length > Limit) return null;
+            if (ms.Length > Limit) { Why = "a message too big"; return null; }
             if (r.EndOfMessage) return ms.ToArray();
         }
     }
@@ -138,6 +141,7 @@ public sealed class WebSocketLink : IPhoneLink
 /// 4-byte big-endian length, then the message (QUIC streams from the internet; same messages as the WebSocket).
 public sealed class FramedLink : IPhoneLink
 {
+    public string? Why { get; private set; }
     readonly Stream stream;
     readonly Action closeAll;
     readonly SemaphoreSlim sendGate = new(1, 1);
@@ -163,12 +167,13 @@ public sealed class FramedLink : IPhoneLink
             var len = new byte[4];
             await stream.ReadExactlyAsync(len, ct);
             var n = (len[0] << 24) | (len[1] << 16) | (len[2] << 8) | len[3];
-            if (n < 0 || n > Limit) return null;
+            if (n < 0 || n > Limit) { Why = "a message too big"; return null; }
             var body = new byte[n];
             await stream.ReadExactlyAsync(body, ct);
             return body;
         }
-        catch { return null; }
+        catch (EndOfStreamException) { Why = "the phone closed it"; return null; }
+        catch (Exception e) { Why = ct.IsCancellationRequested ? "closed here" : e.InnerException?.Message ?? e.Message; return null; }
     }
 
     public async Task SendAsync(byte[] data)
