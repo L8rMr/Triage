@@ -78,9 +78,9 @@ private class PrefState<T>(initial: T, private val write: (T) -> Unit) : Mutable
 fun Section(title: String, footer: String? = null, content: @Composable ColumnScope.() -> Unit) {
     val p = Triage.palette
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        SectionLabel(title, Modifier.padding(start = 4.dp))
+        if (title.isNotEmpty()) SectionLabel(title, Modifier.padding(start = 4.dp))
         TriageCard(padding = 14) { Column(verticalArrangement = Arrangement.spacedBy(10.dp), content = content) }
-        footer?.let { Text(it, Modifier.padding(horizontal = 4.dp), style = MaterialTheme.typography.bodySmall, color = p.secondary) }
+        // (no footnote under the card: Settings reads cleaner with just the controls)
     }
 }
 
@@ -93,7 +93,6 @@ fun LinkRow(title: String, icon: ImageVector, detail: String? = null, onClick: (
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.bodyLarge, color = p.text)
-            detail?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = p.secondary) }
         }
         Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = p.secondary)
     }
@@ -118,7 +117,7 @@ fun SwitchRow(title: String, checked: Boolean, detail: String? = null, enabled: 
     ) {
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.bodyLarge, color = p.text)
-            detail?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = p.secondary) }
+            // (no line of small print under the title: Settings shows just the controls)
         }
         Spacer(Modifier.width(12.dp))
         Switch(checked, onCheckedChange = onChange, enabled = enabled,

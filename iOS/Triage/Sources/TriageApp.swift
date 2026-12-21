@@ -39,7 +39,7 @@ private struct Root: View {
 
     var body: some View {
         Group {
-            if link.phase == .ready || link.rejoining {
+            if link.phase == .ready || link.rejoining || Shots.on {
                 MainView()
             } else {
                 ConnectView(browser: browser)
@@ -167,7 +167,9 @@ enum Pane: String, CaseIterable, Identifiable, Hashable {
 struct MainView: View {
     @EnvironmentObject var link: MacLink
     @Environment(\.horizontalSizeClass) private var hsc
-    @State private var section: Pane = .home      // every fresh open starts on Home
+    // every fresh open starts on Home; a theme change (which rebuilds every screen) keeps you where you were
+    static var lastSection: Pane = Shots.on ? .settings : .home
+    @State private var section: Pane = MainView.lastSection
     @State private var previous: Pane = .home
     @State private var columns: NavigationSplitViewVisibility = .automatic
 
@@ -183,7 +185,7 @@ struct MainView: View {
                     List(selection: Binding(get: { Optional(section) }, set: { section = $0 ?? .home })) {
                         ComputersSection()
                         Section {
-                            ForEach(Pane.allCases) { s in Label(s.title, systemImage: s.symbol).tag(s) }
+                            ForEach(Pane.allCases) { s in Label { Text(s.title) } icon: { s.icon(ThemeModel.current) }.tag(s) }
                         }
                     }
                     .navigationTitle("Triage")
@@ -194,8 +196,11 @@ struct MainView: View {
             } else {
                 TabView(selection: $section) {
                     ForEach(Pane.tabs) { s in
-                        Tab(s.title, systemImage: s.symbol, value: s) {
-                            NavigationStack { screen(s) }
+                        Tab(value: s) {
+                            // which computer this is, always in view (the full-screen remote has its own)
+                            NavigationStack { screen(s).safeAreaInset(edge: .top) { if s != .remote { NowViewing() } } }
+                        } label: {
+                            Label { Text(s.title) } icon: { s.icon(ThemeModel.current) }   // the theme's era: pixels on Phosphor
                         }
                     }
                 }
@@ -204,12 +209,16 @@ struct MainView: View {
         // one place to switch computers per layout: the sidebar's Computers list when open, the title-bar menu when
         // closed (the remote screen keeps its own chips). The old floating strip sat on top of the title bar.
         .onChange(of: section) { old, new in
+            MainView.lastSection = new
             if new == .remote { previous = old == .remote ? .home : old; columns = .detailOnly } else { columns = .automatic }
             if hsc != .regular && new == .heart { section = .home }
         }
         .overlay(alignment: .top) {
             if link.reconnecting || link.rejoining {
-                Label(link.step.isEmpty || link.step.hasPrefix("Connected") ? "Reconnecting to \(link.macName.isEmpty ? (link.rememberedMac ?? "your computer") : link.macName)…" : "Reconnecting · \(link.step)", systemImage: "arrow.triangle.2.circlepath")
+                // on some other Wi-Fi than the computer's: say so first, it's usually why
+                let away = link.macName.isEmpty ? nil : CloudDirectory.shared.macs.first { $0.name == link.macName }?.lan
+                let other = PathWatch.shared.onWiFi ? away.flatMap(OtherWiFi.differs) : nil
+                Label(other != nil ? "\(Computers.display(link.macName)) is on another Wi-Fi · trying the internet" : link.step.isEmpty || link.step.hasPrefix("Connected") ? "Reconnecting to \(link.macName.isEmpty ? (link.rememberedMac ?? "your computer") : link.macName)…" : "Reconnecting · \(link.step)", systemImage: other != nil ? "wifi.exclamationmark" : "arrow.triangle.2.circlepath")
                     .font(.footnote.weight(.semibold))
                     .padding(.horizontal, 14).padding(.vertical, 8)
                     .background(.ultraThinMaterial, in: Capsule())

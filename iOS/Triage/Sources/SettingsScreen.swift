@@ -22,59 +22,120 @@ struct SettingsScreen: View {
     @State private var confirmForget = false
     @State private var note: String?
 
+    /// Settings' own pages, like the computer apps' sidebar. Kept across a theme change (that rebuilds every screen,
+    /// and used to drop you back on Home in the middle of trying themes).
+    enum Page: String, Hashable, CaseIterable {
+        case general, computer, appearance, remote, pro, help
+    }
+    static var lastPage: Page? = Shots.page.flatMap(Page.init(rawValue:))
+    @State private var page: Page? = SettingsScreen.lastPage
+
+    private var proSettled: Bool { Shots.owned || pro.purchased || pro.keyUnlocks || pro.viaComputer != nil }
+    private var everPaired: Bool { Shots.owned || !Computers.all.isEmpty || !Cards.all.isEmpty }
+
     var body: some View {
-        Form {
+        List {
             Section {
-                NavigationLink { HowToScreen() } label: { Label("How to use Triage", systemImage: "questionmark.circle") }
+                row(.general, "General", "gearshape")
+                if everPaired || link.phase == .ready { row(.computer, link.macName.isEmpty ? W.mac : Computers.display(link.macName), W.symbol) }
+                row(.appearance, "Appearance", "paintpalette")
+                row(.remote, "Remote desktop", "display")
             }
-            ProSection()
-            GetComputerSection()
-            appearance
-            CustomizeSections()
-            Section {
-                TextField("Name", text: $deviceName, prompt: Text(UIDevice.current.model))
-                    .textInputAutocapitalization(.words)
-                    .submitLabel(.done)
-                    .onSubmit { Task { await Links.shared.rename(deviceName) } }
-            } header: { Text("This iPhone") } footer: {
-                Text("What your \(W.mac) calls this phone in its iPhone settings and activity log. iOS doesn't share the phone's real name with apps.")
-            }
-            Section {
-                Toggle("Feel the pulse", isOn: $haptics)
-                Picker("Strength", selection: $strength) {
-                    Text("Soft").tag(0); Text("Medium").tag(1); Text("Strong").tag(2)
-                }
-                .pickerStyle(.segmented)
-                Button("Feel it") { Pulse.beat(bpm: link.vitals?.bpm ?? 72) }
-            } header: { Text("Heart") } footer: {
-                Text("A lub-dub tap for every beat of your \(W.mac)'s heart while the monitor is on screen. It beats harder when the \(W.mac) is working hard.")
-            }
-            if pro.isUnlocked { aiAlerts } else { Section("AI alerts") { ProLocked(feature: "AI alerts").frame(maxWidth: .infinity) } }
-            remote
-            connection
+            if !proSettled { Section { row(.pro, "Triage Pro", "seal") } }
+            if !everPaired { GetComputerSection() }
             Section {
                 NavigationLink { ConnectionLogScreen() } label: { Label("Connection Log", systemImage: "clock.arrow.circlepath") }
-            } header: { Text("Connection log") } footer: {
-                Text("Every time this phone connects, each way in it tries, why one fails, and when it drops, for every \(W.mac). Copy it to send when something won't connect.")
+                row(.help, "Help", "questionmark.circle")
             }
+            if everPaired { GetComputerSection() }
             Section {
-                Button { ContactKind.open() } label: { Label("Contact the developer", systemImage: "envelope") }
-            } header: { Text("Talk to the developer") } footer: {
-                Text("Feedback, a feature idea, a question, or a problem: one email to hello@triage.fyi with the app version filled in, straight to the person who makes Triage.")
-            }
-            Section("About") {
+                if proSettled { proLine }
                 LabeledContent("Version", value: "\(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0") (\(Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? ""))")
             }
         }
         .scrollContentBackground(.hidden)
         .themeBackdrop()
         .navigationTitle("Settings")
-        .helpTip("How the phone talks to the \(W.mac), how it looks, and how the remote feels. Theme changes reach the widgets too.")
+        .navigationDestination(item: $page) { p in pageView(p).onAppear { SettingsScreen.lastPage = p } }
+        .onChange(of: page) { _, p in if p == nil { SettingsScreen.lastPage = nil } }
         .overlay(alignment: .bottom) { Toast(text: note) }
         .confirmationDialog("Forget \(link.macName)?", isPresented: $confirmForget, titleVisibility: .visible) {
             Button("Forget", role: .destructive) { link.forgetMac() }
         } message: { Text("You'll need a new code from the \(W.mac) to connect again.") }
     }
+
+    /// Pro you already have: one quiet line, not a section to scroll past.
+    private var proLine: some View {
+        let what: String = pro.purchased || Shots.owned ? "Lifetime"
+            : pro.keyUnlocks ? (pro.keyInfo.map { $0.lifetime || $0.gift ? "Lifetime" : $0.planName } ?? "Pro")
+            : pro.viaComputer.map { "through \(Computers.display($0))" } ?? ""
+        return Button { page = .pro } label: {
+            Label("Triage Pro · \(what)", systemImage: "checkmark.seal.fill").foregroundStyle(Color.phosphor)
+        }
+    }
+
+    private func row(_ p: Page, _ title: String, _ symbol: String) -> some View {
+        Button { page = p } label: {
+            HStack {
+                Label(title, systemImage: symbol).foregroundStyle(.primary)
+                Spacer()
+                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
+            }
+        }
+    }
+
+    @ViewBuilder private func pageView(_ p: Page) -> some View {
+        Form {
+            switch p {
+            case .general: general
+            case .computer: connection
+            case .appearance: appearance; CustomizeSections()
+            case .remote: remote
+            case .pro: ProSection()
+            case .help: help
+            }
+        }
+        .scrollContentBackground(.hidden)
+        .themeBackdrop()
+        .navigationTitle(title(p))
+    }
+
+    private func title(_ p: Page) -> String {
+        switch p {
+        case .general: "General"
+        case .computer: Computers.display(link.macName)
+        case .appearance: "Appearance"
+        case .remote: "Remote desktop"
+        case .pro: "Triage Pro"
+        case .help: "Help"
+        }
+    }
+
+    @ViewBuilder private var general: some View {
+        Section("This \(UIDevice.current.model)") {
+            TextField("Name", text: $deviceName, prompt: Text(UIDevice.current.model))
+                .textInputAutocapitalization(.words)
+                .submitLabel(.done)
+                .onSubmit { Task { await Links.shared.rename(deviceName) } }
+        }
+        Section("Heart") {
+            Toggle("Feel the pulse", isOn: $haptics)
+            Picker("Strength", selection: $strength) {
+                Text("Soft").tag(0); Text("Medium").tag(1); Text("Strong").tag(2)
+            }
+            .pickerStyle(.segmented)
+            Button("Feel it") { Pulse.beat(bpm: link.vitals?.bpm ?? 72) }
+        }
+        if pro.isUnlocked { aiAlerts } else { Section("AI alerts") { ProLocked(feature: "AI alerts").frame(maxWidth: .infinity) } }
+    }
+
+    @ViewBuilder private var help: some View {
+        Section {
+            NavigationLink { HowToScreen() } label: { Label("How to use Triage", systemImage: "questionmark.circle") }
+            Button { ContactKind.open() } label: { Label("Contact the developer", systemImage: "envelope") }
+        }
+    }
+
 
     // MARK: AI alerts
 
@@ -91,9 +152,7 @@ struct SettingsScreen: View {
                 }
             }
             if !alerts.cloudNote.isEmpty { Text(alerts.cloudNote).font(.footnote).foregroundStyle(.secondary) }
-        } header: { Text("AI alerts") } footer: {
-            Text("When an AI agent on your computer needs you (a sign-in, a payment, an Allow button), it runs `triage notify` and this iPhone shows an alert. Tap it to open that computer's screen. Set up the command in Triage's Settings on the computer, under iPhone. With Triage closed, alerts come through your iCloud.")
-        }
+        } header: { Text("AI alerts") }
         .task { await alerts.refresh() }
     }
 
@@ -104,10 +163,7 @@ struct SettingsScreen: View {
             Button { withAnimation { theme.choice = "mac" } } label: {
                 HStack(spacing: 12) {
                     Swatch(p: theme.macPalette)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Match \(W.mac)").foregroundStyle(.primary)
-                        Text("Now \(theme.macPalette.name). Changes when the \(W.mac)'s does.").font(.caption).foregroundStyle(.secondary)
-                    }
+                    Text("Match \(W.mac)").foregroundStyle(.primary)
                     Spacer()
                     if theme.followsMac { Image(systemName: "checkmark").foregroundStyle(Color.phosphor) }
                 }
@@ -128,7 +184,6 @@ struct SettingsScreen: View {
                                     }
                                 }
                             Text(p.name).font(.caption.weight(.semibold)).foregroundStyle(.primary)
-                            Text(p.era).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
                         }
                     }
                     .buttonStyle(.plain)
@@ -146,9 +201,7 @@ struct SettingsScreen: View {
                     }
                 } label: { Label("Use \(theme.palette.name) on the \(W.mac) too", systemImage: W.symbol) }
             }
-        } header: { Text("Theme") } footer: {
-            Text("Follow the \(W.mac), or give the phone its own look. Each device keeps its own choice.")
-        }
+        } header: { Text("Theme") }
     }
 
     // MARK: Remote desktop
@@ -196,8 +249,6 @@ struct SettingsScreen: View {
                 }
                 .font(.callout)
             }
-        } header: { Text("Remote desktop") } footer: {
-            Text("Cursor: your finger moves the pointer and a tap clicks where it is. Finger: tap right where you want to click. The trackpad under the screen always works like a trackpad. Both switches are also on the remote screen itself. Smart scrolling: in Finger mode over a web page or list, one finger scrolls it like on iPhone (hold, then drag to select). If three-finger swipes zoom the iPhone instead, iOS Zoom is on (Settings › Accessibility › Zoom): turn it off or pick 4 fingers here. Fastest favors smooth motion, Sharpest favors crisp text. On iPhone Duo, half-fold it like a laptop for a screen up top and a keyboard and trackpad below.")
         }
     }
 
@@ -218,17 +269,12 @@ struct SettingsScreen: View {
             Toggle(isOn: Binding(get: { link.vitals?.keepAwake ?? false }, set: { on in
                 Task { try? await link.setKeepAwake(on) }
             })) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Stay reachable")
-                    Text("\(link.macName) never sleeps, so you can always get in. Its screen still turns off.").font(.caption).foregroundStyle(.secondary)
-                }
+                Text("Stay reachable")
             }
             Toggle("Show connection details", isOn: $details)
             Button("Disconnect") { link.disconnect() }
             Button("Forget this \(W.mac)", role: .destructive) { confirmForget = true }
-        } header: { Text("Connection") } footer: {
-            Text("At home the phone finds the \(W.mac) on Wi-Fi. Away, it connects straight to it through your router, switching between Wi-Fi and cellular on its own. Nothing in between. Turn on Stay reachable so it's never asleep when you need it. Change what the phone may do in Triage › Settings › iPhone on the \(W.mac).")
-        }
+        } header: { Text("Connection") }
     }
 
     private func flash(_ s: String) {
@@ -335,7 +381,6 @@ struct CustomizeSections: View {
                 ForEach(ColorKind.allCases) { k in
                     VStack(alignment: .leading, spacing: 6) {
                         Text(k.title)
-                        Text(k.blurb).font(.caption).foregroundStyle(.secondary)
                         ScrollView(.horizontal, showsIndicators: false) {
                             HStack(spacing: 8) {
                                 let cur = theme.colors[k.rawValue]
@@ -377,8 +422,6 @@ struct CustomizeSections: View {
             } label: {
                 LabeledContent("Show and hide", value: theme.hidden.isEmpty ? "Everything shown" : "\(theme.hidden.count) hidden")
             }
-        } header: { Text("Customize") } footer: {
-            Text("Pick one color for every button, or one for each kind (A puts back the theme's own), and hide what you don't use. Only this phone changes.")
-        }
+        } header: { Text("Customize") }
     }
 }

@@ -43,9 +43,7 @@ struct GetComputerSection: View {
             Text(GetComputer.short).font(.system(size: 30, weight: .bold, design: .rounded)).foregroundStyle(Color.phosphor)
                 .textSelection(.enabled).accessibilityLabel("triage dot f y i slash get")
             GetComputerActions()
-        } header: { Text("Get Triage for your computer") } footer: {
-            Text("Type that on your Mac or PC, or send it there. It picks the right download: the Mac app, or the Microsoft Store on a PC.")
-        }
+        } header: { Text("Get Triage for your computer") }
     }
 }
 

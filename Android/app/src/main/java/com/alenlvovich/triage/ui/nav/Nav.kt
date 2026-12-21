@@ -44,6 +44,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import com.alenlvovich.triage.ui.theme.tabIcon
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -189,7 +190,7 @@ fun MainShell(link: MacLink, onPairAnother: () -> Unit) {
                 for (t in Pane.tabs) {
                     NavigationBarItem(
                         selected = route == t.route, onClick = { nav.tab(t.route) },
-                        icon = { Icon(t.icon, null) }, label = { Text(t.title) },
+                        icon = { Icon(p.tabIcon(t.name.lowercase(), t.icon), null) }, label = { Text(t.title) },   // the theme's era: pixels on Phosphor
                         colors = NavigationBarItemDefaults.colors(
                             selectedIconColor = p.accent, selectedTextColor = p.accent, indicatorColor = p.accent.copy(alpha = 0.14f),
                             unselectedIconColor = p.secondary, unselectedTextColor = p.secondary,

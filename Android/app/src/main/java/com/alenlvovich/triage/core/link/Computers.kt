@@ -69,7 +69,24 @@ class Computers(private val prefs: Prefs) {
     val default: StateFlow<String?> = _default
 
     /** What to call it here: your nickname, else the computer's own name. */
-    fun display(name: String) = _nicks.value[name]?.takeIf { it.isNotBlank() } ?: name
+    fun display(name: String) = _nicks.value[name]?.takeIf { it.isNotBlank() } ?: pretty(name)
+
+    companion object {
+        /**
+         * The computer's own name, tidied: "user's MacBook Air" (macOS's name for a generic account) is just
+         * "MacBook Air", ".local" and "(2)" go, and Windows' made-up "DESKTOP-4F7K2QX" becomes "Windows PC".
+         */
+        fun pretty(raw: String): String {
+            var n = raw.trim().removeSuffix(".local").replace(Regex("""\s*\(\d+\)$"""), "")
+            if (Regex("""^(DESKTOP|LAPTOP|WIN|PC)-[A-Z0-9]{5,}$""", RegexOption.IGNORE_CASE).matches(n)) return "Windows PC"
+            Regex("""^(.+?)['’]s\s+(.+)$""").matchEntire(n)?.let { m ->
+                val owner = m.groupValues[1].lowercase()
+                if (owner in setOf("user", "admin", "administrator", "owner", "mac", "apple", "me", "guest")) return m.groupValues[2]
+                n = n.replace("'s ", "’s ")
+            }
+            return n.ifEmpty { raw }
+        }
+    }
 
     fun setNick(name: String, nick: String?) {
         val m = _nicks.value.toMutableMap()

@@ -45,11 +45,13 @@ struct SettingsView: View {
 
     @AppStorage("settings.section") private var section = Section.general.rawValue
     @ObservedObject private var remote = RemoteServer.shared       // the sidebar carries the phone's name
+    @ObservedObject private var license = License.shared
 
     var body: some View {
         HStack(spacing: 0) {
             VStack(alignment: .leading, spacing: 2) {
-                ForEach(Section.sidebar) { s in
+                // Pro you already own isn't a page to visit: it's one quiet line at the bottom
+                ForEach(Section.sidebar.filter { !(license.isLicensed && $0 == .license) }) { s in
                     let on = section == s.rawValue || (s == .general && (Section(rawValue: section)?.mergedIntoGeneral ?? false))
                     Button { section = s.rawValue } label: {
                         HStack(spacing: 10) {
@@ -66,6 +68,14 @@ struct SettingsView: View {
                     .buttonStyle(.plain)
                 }
                 Spacer()
+                if license.isLicensed, case .licensed(let i) = license.state {
+                    Button { section = Section.license.rawValue } label: {
+                        Label("Triage Pro · \(i.lifetime || i.gift ? "Lifetime" : i.planName)", systemImage: "checkmark.seal.fill")
+                            .font(.ui(size: 11, weight: section == Section.license.rawValue ? .semibold : .regular))
+                            .foregroundStyle(Theme.good).lineLimit(1).padding(.horizontal, 8)
+                    }
+                    .buttonStyle(.plain)
+                }
             }
             .padding(12)
             .frame(width: 220.d)
