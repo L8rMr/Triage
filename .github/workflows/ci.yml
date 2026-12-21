@@ -132,35 +132,40 @@ jobs:
             | grep -E "error:|warning:|BUILD" | tail -n 80
       - name: Pictures of Settings (Simulator)
         continue-on-error: true
-        timeout-minutes: 30
         working-directory: iOS
         run: |
+          mkdir -p shots
+          cat > shots.sh <<'SH'
           set -x
           xcodebuild build -project TriageRemote.xcodeproj -scheme Triage -sdk iphonesimulator \
             -destination 'generic/platform=iOS Simulator' -derivedDataPath dd CODE_SIGNING_ALLOWED=NO -quiet
-          app=$(find dd/Build/Products -maxdepth 2 -name "*.app" | head -1)
+          app=$(find dd/Build/Products -maxdepth 2 -name "*.app" | head -1); echo "app $app"
+          xcrun simctl list runtimes
           dev=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];print(next(x['udid'] for r,l in d.items() if 'iOS' in r for x in l if x['name'].startswith('iPhone')))")
           echo "device $dev"
-          xcrun simctl boot "$dev" || true
+          xcrun simctl boot "$dev"
           for n in $(seq 1 60); do xcrun simctl list devices | grep "$dev" | grep -q Booted && break; sleep 5; done
           sleep 20
           xcrun simctl install "$dev" "$app"
-          mkdir -p shots
           for theme in vitalos phosphor win95; do
             xcrun simctl spawn "$dev" defaults write com.alenlvovich.triage.ios theme.choice "$theme"
             for page in list appearance general remote; do
               for owned in "" "-TriageShotsOwned"; do
                 [ "$page" != list ] && [ -n "$owned" ] && continue
-                xcrun simctl terminate "$dev" com.alenlvovich.triage.ios 2>/dev/null || true
+                xcrun simctl terminate "$dev" com.alenlvovich.triage.ios
                 args="-TriageShots $owned"; [ "$page" != list ] && args="$args -TriageShotsPage $page"
-                xcrun simctl launch "$dev" com.alenlvovich.triage.ios $args &
-                lp=$!
+                xcrun simctl launch "$dev" com.alenlvovich.triage.ios $args
                 sleep 6
                 xcrun simctl io "$dev" screenshot "shots/$theme-$page${owned:+-owned}.png"
-                kill $lp 2>/dev/null || true
               done
             done
           done
+          SH
+          bash shots.sh > shots/log.txt 2>&1 &
+          pid=$!
+          for n in $(seq 1 180); do kill -0 $pid 2>/dev/null || break; sleep 5; done
+          kill -9 $pid 2>/dev/null || true
+          tail -n 60 shots/log.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: iphone-settings-shots, path: iOS/shots, if-no-files-found: ignore }
