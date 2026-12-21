@@ -6,7 +6,7 @@ struct SettingsView: View {
     enum Section: String, CaseIterable, Identifiable {
         // what you come to Settings for first; the look sits lower, next to the other set-once pages
         case general = "General", menubar = "Menu Bar", heart = "Heart & Readings", iphone = "iPhone", log = "Connection Log"
-        case files = "Files", privacy = "Privacy & Permissions", shortcuts = "Shortcuts", appearance = "Appearance", advanced = "Advanced", license = "License"
+        case files = "Files", privacy = "Privacy & Permissions", shortcuts = "Shortcuts", appearance = "Appearance", updates = "Updates", advanced = "Advanced", license = "License"
         var id: String { rawValue }
         /// Appearance, Menu Bar, Heart & Readings, and Files are parts of General now (one page to scroll)
         var mergedIntoGeneral: Bool { [.appearance, .menubar, .heart, .files].contains(self) }
@@ -23,6 +23,7 @@ struct SettingsView: View {
             case .privacy: return "hand.raised.fill"
             case .shortcuts: return "command"
             case .advanced: return "wrench.and.screwdriver.fill"
+            case .updates: return "arrow.down.circle.fill"
             case .license: return "checkmark.seal.fill"
             }
         }
@@ -38,6 +39,7 @@ struct SettingsView: View {
             case .privacy: return Color(hex6: 0x636366)
             case .shortcuts: return Color(hex6: 0xAC8E68)
             case .advanced: return Color(hex6: 0x48484A)
+            case .updates: return Color(hex6: 0x30B0C7)
             case .license: return Color(hex6: 0xFF9F0A)
             }
         }
@@ -118,6 +120,12 @@ struct SettingsView: View {
         case .privacy: PermissionsView(firstRun: false)
         case .shortcuts: ShortcutsPage()
         case .advanced: AdvancedPage()
+        case .updates:
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Updates").font(.ui(size: 24, weight: .bold))
+                Text("Which version this is, and how new ones arrive.").font(.ui(size: 12)).foregroundStyle(.secondary)
+            }
+            UpdatesGroup()
         case .license: LicensePage()
         }
     }
@@ -307,7 +315,6 @@ private struct GeneralPage: View {
                 Button("Show") { tourSeen = false }
             }
         }
-        UpdatesGroup()
         ContactGroup()
     }
 }
