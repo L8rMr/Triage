@@ -48,6 +48,8 @@ class Links(
     var onPaired: (MacLink, String, ByteArray) -> Unit = { _, _, _ -> }
     var relayKnowsHook: (String) -> Boolean = { false }
     var freshCardHook: (String) -> Card? = { null }
+    /** Forget: the relay mailbox goes too (Core wires it), or its card and knocks bring the computer back. */
+    var forgetRelayHook: (String) -> Unit = {}
     var knockHook: suspend (String, android.net.Network?) -> com.alenlvovich.triage.core.relay.KnockAnswer? = { _, _ -> null }
     var inviteHook: (ByteArray) -> kotlinx.serialization.json.JsonObject? = { null }
 
@@ -148,6 +150,7 @@ class Links(
     }
 
     override fun forgot(name: String) { saved = saved.filter { it != name } }
+    override fun forgotID(id: String) = forgetRelayHook(id)
 
     private fun remember() {
         val names = (listOf(_active.value) + _all.value.filter { it !== _active.value })

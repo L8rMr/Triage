@@ -109,11 +109,13 @@ interface LinkHost {
     /** Forget means everything: the pairing key (by the computer's id), its card, and its place in the list. */
     fun forgetEverything(name: String, id: String?) {
         val mac = id ?: computers.mac(name) ?: cards.all.value.firstOrNull { it.name == name }?.id
-        if (mac != null) { secrets.delete("pair.$mac"); cards.forgetId(mac) }
+        if (mac != null) { secrets.delete("pair.$mac"); cards.forgetId(mac); forgotID(mac) }
         cards.forget(name)
         computers.forget(name)
         forgot(name)
     }
+    /** Forget, by the computer's id: what's kept outside the cards (the relay mailbox). */
+    fun forgotID(id: String) {}
     fun proRefusal(feature: String)
     fun proChanged(l: MacLink)
     fun themeChanged(l: MacLink, id: String)
@@ -309,13 +311,24 @@ class MacLink internal constructor(private val host: LinkHost) {
         start((if (host.net.onWiFi) listOf(Route.Lan(found)) else emptyList()) + (c?.let { planFor(it, emptyList()) } ?: emptyList()), c)
     }
 
-    private fun planFor(c: Card, lan: List<Found>) = plan(c, lan, host.net, host.relayKnows(c.id))
+    private fun planFor(c: Card, lan: List<Found>) = plan(c, lan, host.net, host.relayKnows(c.id)).also { p ->
+        // the plan itself goes in the Connection Log: a way in that's missing (no introducer key, no router door) shows there
+        if (!host.net.onWiFi) log.add(c.name, "Ways to try: " + p.joinToString(", ") { it.label.removePrefix("Internet (").removeSuffix(")") } +
+            (if (c.rv == null) " · no introducer key from ${c.name} yet (connect once at home to get it)" else ""))
+    }
 
     /**
      * From anywhere. With a relay mailbox, first the computer's newest card (what iCloud's record is to the iPhone:
      * an address that changed since the last connection, the one STUN saw), then every way in.
      */
     fun connectAnywhere(card: Card, lan: List<Found>) {
+        // Not paired (forgotten, say) and not on its Wi-Fi: a computer turns unknown phones from the internet away
+        // without a word, so say it here instead of trying every way in and timing out
+        if (invite == null && host.secrets.get(secretKey(card.id)) == null && lan.none { it.name == card.name }) {
+            wantConnected = false
+            fail("This phone isn't paired with ${Computers.pretty(card.name)}. To pair, join the same Wi-Fi as it, or use Pair from anywhere (turn it on in Triage › Settings on the computer).")
+            return
+        }
         if (!host.relayKnows(card.id)) { start(planFor(card, lan), card); return }
         wantConnected = true
         _notes.value = emptyList(); _step.value = "Asking the relay for ${card.name}'s newest address"; _startedAt.value = System.currentTimeMillis()
@@ -738,14 +751,17 @@ class MacLink internal constructor(private val host: LinkHost) {
     /** The person typed the code shown on the computer. As CPace: the code itself never leaves the phone. */
     fun submitCode(code: String) {
         scope.launch {
-            val h = hs ?: return@launch
-            macID ?: return@launch
+            // every way this can stop says why, on screen and in the Connection Log (a typed code used to just stall)
+            val h = hs ?: run { fail("Lost the connection to ${_macName.value.ifEmpty { "the computer" }} before the code went out. Try again."); return@launch }
+            macID ?: run { fail("The computer didn't say who it is. Try again."); return@launch }
+            log.add(who(), "Typed the pairing code")
             if (!serverPake) {
                 // an older computer only takes the old proof, which someone in the middle could crack: scan instead
                 fail("Update Triage on ${_macName.value.ifEmpty { "the computer" }} to pair with a typed code, or scan its QR code.")
                 return@launch
             }
-            val side = runCatching { Cpace.Side(Cpace.generator(code, h.pakeSid)) }.getOrNull() ?: return@launch
+            val side = runCatching { Cpace.Side(Cpace.generator(code, h.pakeSid)) }
+                .getOrElse { fail("Couldn't start pairing with that code (${it.javaClass.simpleName}: ${it.message}). Try again, or scan the QR code."); return@launch }
             pake = side
             sendPlain(buildJsonObject { put("t", "pair"); put("pake", Base64.getEncoder().encodeToString(side.share)); put("name", host.deviceName) })
         }
@@ -754,15 +770,17 @@ class MacLink internal constructor(private val host: LinkHost) {
     /** The computer's share and tag: the right code makes the same tag here. Then our tag, and the sealed "ready".
      *  A wrong code: an empty tag, so the computer counts the try and says "Wrong code". */
     private fun pakeAnswer(o: JsonObject) {
-        val side = pake ?: return
+        val side = pake ?: run { log.add(who(), "Pairing: an answer came for a code we didn't send"); return }
         val h = hs ?: return
         val id = macID ?: return
-        val y = b64(o["y"].string()) ?: return
-        val tag = b64(o["tag"].string()) ?: return
+        val y = b64(o["y"].string()) ?: run { fail("${_macName.value} sent a pairing answer this phone can't read. Update Triage on both, or scan the QR code."); return }
+        val tag = b64(o["tag"].string()) ?: run { fail("${_macName.value} sent a pairing answer this phone can't read. Update Triage on both, or scan the QR code."); return }
         pake = null
+        log.add(who(), "Pairing: ${_macName.value} answered the code")
         val k = side.shared(y)
         val isk = k?.let { Cpace.isk(h.pakeSid, side.share, y, it) }
         if (isk == null || !java.security.MessageDigest.isEqual(Cpace.tag(isk, "pc"), tag)) {
+            log.add(who(), if (k == null) "Pairing: ${_macName.value}'s answer wasn't a valid key" else "Pairing: the code didn't match ${_macName.value}'s")
             sendPlain(buildJsonObject { put("t", "pakeConfirm"); put("tag", "") })
             return
         }

@@ -144,7 +144,7 @@ public sealed class TidyPage : PageBase
 public sealed class ClipboardPage : PageBase
 {
     string filter = "";
-    public ClipboardPage(Shell s) : base(s) { ClipboardStore.Shared.Changed += () => Dispatcher.BeginInvoke(() => { if (IsLoaded) Render(); }); }
+    public ClipboardPage(Shell s) : base(s) { ClipboardStore.Shared.Changed += () => Dispatcher.BeginInvoke(() => { if (IsLoaded) RenderKeepingScroll(); }); }
 
     protected override UIElement Build()
     {
@@ -325,7 +325,7 @@ public sealed class RenamePage : PageBase
 
 public sealed class AutopilotPage : PageBase
 {
-    public AutopilotPage(Shell s) : base(s) { RuleStore.Shared.Changed += () => Dispatcher.BeginInvoke(() => { if (IsLoaded) Render(); }); }
+    public AutopilotPage(Shell s) : base(s) { RuleStore.Shared.Changed += () => Dispatcher.BeginInvoke(() => { if (IsLoaded) RenderKeepingScroll(); }); }
 
     protected override UIElement Build()
     {

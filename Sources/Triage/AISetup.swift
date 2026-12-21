@@ -4,12 +4,15 @@ import AppKit
 // MARK: - "Get a tap on your phone when Claude Code needs you": one guided sheet, four steps
 
 enum OpenSettings {
-    /// Opens Settings on a section ("iPhone", "Files", …).
-    static func section(_ s: String) {
-        UserDefaults.standard.set(s, forKey: "settings.section")
+    /// Opens the main window on its Settings page, at a section ("iPhone", "Files", …; nil keeps the last one).
+    static func section(_ s: String?) {
+        if let s { UserDefaults.standard.set(s, forKey: "settings.section") }
         NSApp.activate(ignoringOtherApps: true)
-        NSApp.sendAction(Selector(("showSettingsWindow:")), to: nil, from: nil)
+        if !NSApp.windows.contains(where: { $0.identifier?.rawValue.contains("main") == true && $0.isVisible }) { openMainWindow?() }
+        SearchCommands.go("settings")
     }
+    /// Reopens the main window after it was closed (Triage keeps running in the menu bar). Set by the menu bar item.
+    static var openMainWindow: (() -> Void)?
 }
 
 extension AIPrefs {

@@ -21,7 +21,7 @@ public sealed class SettingsPage : PageBase
     {
         ("general", "General", "gearshape", 0x8E8E93),
         ("iphone", $"{Phone.Section}", "iphone", 0x30D158), ("log", "Connection Log", "network", 0x0A84FF),
-        ("shortcuts", "Shortcuts", "keyboard", 0xAC8E68), ("advanced", "Advanced", "wrench.and.screwdriver", 0x48484A),
+        ("shortcuts", "Shortcuts", "keyboard", 0xAC8E68), ("updates", "Updates", "arrow.down.circle", 0x30B0C7), ("advanced", "Advanced", "wrench.and.screwdriver", 0x48484A),
         ("license", "License", "checkmark.seal.fill", 0xFF9F0A),
     };
 
@@ -30,11 +30,11 @@ public sealed class SettingsPage : PageBase
         RemoteServer.Shared.Changed += () => Dispatcher.BeginInvoke(() =>
         {
             // those two pages show live connections; elsewhere only a renamed phone (the sidebar carries its name)
-            if (IsLoaded && (tab is "iphone" or "log" || PhoneTitle() != shownPhone)) Render();
+            if (IsLoaded && (tab is "iphone" or "log" || PhoneTitle() != shownPhone)) RenderKeepingScroll();
         });
-        Updater.Shared.Changed += () => Dispatcher.BeginInvoke(() => { if (IsLoaded && tab == "general") Render(); });
-        CloudPresence.Shared.Changed += () => Dispatcher.BeginInvoke(() => { if (IsLoaded && tab == "iphone") Render(); });
-        PortMap.Tcp.Changed += _ => Dispatcher.BeginInvoke(() => { if (IsLoaded && tab == "iphone") Render(); });
+        Updater.Shared.Changed += () => Dispatcher.BeginInvoke(() => { if (IsLoaded && tab == "updates") RenderKeepingScroll(); });
+        CloudPresence.Shared.Changed += () => Dispatcher.BeginInvoke(() => { if (IsLoaded && tab == "iphone") RenderKeepingScroll(); });
+        PortMap.Tcp.Changed += _ => Dispatcher.BeginInvoke(() => { if (IsLoaded && tab == "iphone") RenderKeepingScroll(); });
     }
 
     public override void Reopen(string route)
@@ -81,7 +81,7 @@ public sealed class SettingsPage : PageBase
         g.Children.Add(new Border { Child = sideWrap, Background = Look.Sidebar, BorderBrush = Look.Stroke, BorderThickness = new Thickness(0, 0, 1, 0) });
         var body = tab switch
         {
-            "iphone" => IPhone(), "log" => ConnectionLog(), "shortcuts" => Shortcuts(), "advanced" => Advanced(), "license" => LicenseTab(),
+            "iphone" => IPhone(), "log" => ConnectionLog(), "shortcuts" => Shortcuts(), "advanced" => Advanced(), "license" => LicenseTab(), "updates" => UpdatesTab(),
             _ => GeneralAll(),
         };
         var sc = Ui.Scroll(body);
@@ -241,14 +241,11 @@ public sealed class SettingsPage : PageBase
         return v;
     }
 
-    UIElement General()
+    /// Settings › Updates: its own page, like on the Mac.
+    UIElement UpdatesTab()
     {
         var v = new StackPanel();
-        v.Children.Add(Header("General", "Make Triage yours."));
-        v.Children.Add(Group("Startup",
-            Row("Open at sign-in", "Starts quietly in the tray", Switch(OpensAtSignIn, on => { try { OpensAtSignIn = on; } catch (Exception e) { Shell.Toast(e.Message); } })),
-            Row("Start hidden", "When it opens at sign-in, stay in the tray until you click it", Switch(Store.Bool("app.startHidden", true), x => Store.Set("app.startHidden", x))),
-            Row("Show the welcome tour again", "Next time Triage opens", Ui.Btn("Show tour", () => { Store.Set("tour.seen", false); Tour.Start(Shell); }, small: true))));
+        v.Children.Add(Header("Updates", "Which version this is, and how new ones arrive."));
         var u = Updater.Shared;
         var status = u.Now switch
         {
@@ -275,6 +272,17 @@ public sealed class SettingsPage : PageBase
         v.Children.Add(Group("Updates",
             Row($"Triage {typeof(SettingsPage).Assembly.GetName().Version?.ToString(3)} · {(Updater.Installed.Length > 7 ? Updater.Installed[..7] : Updater.Installed)}", status, action),
             Row("Update automatically", "New versions from GitHub install by themselves and Triage reopens. Windows asks for permission once each time.", Switch(u.Automatic, x => u.Automatic = x))));
+        return v;
+    }
+
+    UIElement General()
+    {
+        var v = new StackPanel();
+        v.Children.Add(Header("General", "Make Triage yours."));
+        v.Children.Add(Group("Startup",
+            Row("Open at sign-in", "Starts quietly in the tray", Switch(OpensAtSignIn, on => { try { OpensAtSignIn = on; } catch (Exception e) { Shell.Toast(e.Message); } })),
+            Row("Start hidden", "When it opens at sign-in, stay in the tray until you click it", Switch(Store.Bool("app.startHidden", true), x => Store.Set("app.startHidden", x))),
+            Row("Show the welcome tour again", "Next time Triage opens", Ui.Btn("Show tour", () => { Store.Set("tour.seen", false); Tour.Start(Shell); }, small: true))));
         v.Children.Add(Group("Window",
             Row("Closing the window", $"Triage keeps watching your PC (and stays reachable from your {Phone.Word}) from the tray", Ui.T("keeps running in the tray", 12, color: Look.Secondary)),
             Row("Quit Triage", "Stops the monitor and remote access until you open it again", Ui.Btn("Quit", TriageApplication.Current.Quit, small: true))));

@@ -155,7 +155,6 @@ fun SettingsScreen(nav: NavHostController) {
                             LinkRow("Remote desktop", Icons.Filled.DesktopWindows) { page = "remote" }
                             LinkRow("Computers", Icons.Filled.Devices) { page = "computers" }
                         }
-                        if (!proSettled) Section("") { LinkRow("Triage Pro", Icons.Filled.Verified) { page = "pro" } }
                         if (!everPaired) GetComputer()
                         Section("") {
                             LinkRow("Connection Log", Icons.Filled.History) { nav.navigate(Routes.LOG) }
@@ -164,7 +163,8 @@ fun SettingsScreen(nav: NavHostController) {
                         }
                         if (everPaired) GetComputer()
                         Section("") {
-                            // Pro you already have: one quiet line, not a section to scroll past
+                            // Pro and the key live at the bottom: one quiet line once you have it, a row to get it otherwise
+                            if (!proSettled) LinkRow("Triage Pro", Icons.Filled.Verified) { page = "pro" }
                             if (proSettled) Row(Modifier.fillMaxWidth().clickable { page = "pro" }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Icon(Icons.Filled.CheckCircle, null, tint = Triage.palette.good); Spacer(Modifier.width(8.dp))
                                 Text("Triage Pro · ${proWhat}", style = MaterialTheme.typography.bodyLarge, color = Triage.palette.accent)
@@ -584,11 +584,8 @@ private fun UpdatesSection() {
             } finally { busy = false }
         }
     }
-    // looks once a day by itself when Settings opens
-    LaunchedEffect(Unit) {
-        val last = Core.prefs.string("update.checked")?.toLongOrNull() ?: 0
-        if (System.currentTimeMillis() / 1000 - last > 86_400) check()
-    }
+    // looks every time this page opens: a build from a few minutes ago shows up without hunting for Check Now
+    LaunchedEffect(Unit) { check() }
     val job by UpdateJob.state.collectAsState()
     val installing = job is UpdateJob.State.Downloading || job is UpdateJob.State.Checking
     val progress = (job as? UpdateJob.State.Downloading)?.progress
@@ -614,7 +611,7 @@ private fun UpdatesSection() {
         UpdateJob.State.Idle -> null
     }
     Section("Updates") {
-        Text(jobLine ?: state ?: if (busy) "Checking…" else "Not checked yet", style = MaterialTheme.typography.bodyMedium, color = if (apk != null) p.accent else p.text)
+        Text(jobLine ?: state ?: "Checking…", style = MaterialTheme.typography.bodyMedium, color = if (apk != null) p.accent else p.text)
         if (installing) {
             val v = progress
             if (v != null) LinearProgressIndicator(progress = { v }, modifier = Modifier.fillMaxWidth()) else LinearProgressIndicator(Modifier.fillMaxWidth())

@@ -430,7 +430,8 @@ public abstract class PageBase : Border
     // themes in Settings doesn't jump back to the top after every click.
     protected PageBase(Shell shell) { Shell = shell; Look.Changed += RenderKeepingScroll; Loaded += (_, _) => { if (Child == null) Render(); }; }
 
-    void RenderKeepingScroll()
+    /// Redraw in place: live updates (a phone connecting, the log growing) shouldn't throw you back to the top.
+    protected void RenderKeepingScroll()
     {
         var before = Scrollers(this).Select(v => v.VerticalOffset).ToList();
         Render();

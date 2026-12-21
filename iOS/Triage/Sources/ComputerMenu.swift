@@ -10,6 +10,8 @@ struct ComputerMenu: View {
     @ObservedObject private var links = Links.shared
     /// Set in the sidebar, where the computers are already listed: a plain "Switch or pair…" row.
     var title: String? = nil
+    /// Off where a wider strip around it takes the swipe (NowViewing), so one swipe doesn't switch twice.
+    var swipes = true
     @State private var open = false
     @State private var drag: CGFloat = 0
 
@@ -26,7 +28,7 @@ struct ComputerMenu: View {
                     if let v = link.vitals { Text("\(Int(v.bpm))").monospacedDigit().foregroundStyle(Color.pulse(v.bpm)) }
                     Image(systemName: "chevron.up.chevron.down").font(.caption2.weight(.semibold))
                     // which connected computer this is (swipe to change)
-                    if live.count > 1 {
+                    if swipes && live.count > 1 {     // (the strip under it shows its own dots)
                         HStack(spacing: 3) {
                             ForEach(live, id: \.macName) { l in
                                 Circle().fill(l === link ? Color.accentColor : Color.secondary.opacity(0.35)).frame(width: 5, height: 5)
@@ -40,10 +42,10 @@ struct ComputerMenu: View {
             }
         }
         .simultaneousGesture(DragGesture(minimumDistance: 12)
-            .onChanged { g in if title == nil && links.live.count > 1 { drag = max(-80, min(80, g.translation.width)) } }
+            .onChanged { g in if swipes && title == nil && links.live.count > 1 { drag = max(-80, min(80, g.translation.width)) } }
             .onEnded { g in
                 let l = links.live
-                if title == nil, l.count > 1, abs(g.translation.width) > 40, let i = l.firstIndex(where: { $0 === link }) {
+                if swipes, title == nil, l.count > 1, abs(g.translation.width) > 40, let i = l.firstIndex(where: { $0 === link }) {
                     let next = l[(i + (g.translation.width < 0 ? 1 : -1) + l.count) % l.count]
                     UIImpactFeedbackGenerator(style: .light).impactOccurred()
                     links.select(next)
@@ -328,18 +330,50 @@ final class TriageSceneDelegate: NSObject, UIWindowSceneDelegate {
 /// Tap it to switch (the same sheet as the title-bar switcher).
 struct NowViewing: View {
     @EnvironmentObject var link: MacLink
+    @ObservedObject private var links = Links.shared
+    @State private var drag: CGFloat = 0
     var body: some View {
         let live = link.phase == .ready && !link.reconnecting
         let via = link.route.isEmpty ? "" : link.route.hasPrefix("Internet") ? "Internet" : link.route.contains("Wi-Fi") || link.route.hasPrefix("Local") ? "Wi-Fi" : "Internet"
-        HStack(spacing: 8) {
-            Circle().fill(live ? Color.green : Color.orange).frame(width: 8, height: 8)
-                .accessibilityLabel(live ? "Connected" : "Reconnecting")
-            ComputerMenu()
-            if !via.isEmpty { Text(live ? via : "Reconnecting").font(.caption.weight(.medium)).foregroundStyle(.secondary) }
+        let all = links.live
+        VStack(spacing: 4) {
+            HStack(spacing: 8) {
+                Circle().fill(live ? Color.green : Color.orange).frame(width: 8, height: 8)
+                    .accessibilityLabel(live ? "Connected" : "Reconnecting")
+                ComputerMenu(swipes: false)
+                if !via.isEmpty { Text(live ? via : "Reconnecting").font(.caption.weight(.medium)).foregroundStyle(.secondary) }
+            }
+            .padding(.horizontal, 12).padding(.vertical, 6)
+            .background(.ultraThinMaterial, in: Capsule())
+            .offset(x: drag)
+            .opacity(1 - min(0.5, abs(drag) / 200))
+            // which connected computer this is: swipe the strip left or right to change (like Android's)
+            if all.count > 1 {
+                HStack(spacing: 4) {
+                    ForEach(all, id: \.macName) { l in
+                        Circle().fill(l === link ? Color.accentColor : Color.secondary.opacity(0.35)).frame(width: 6, height: 6)
+                    }
+                }
+            }
         }
-        .padding(.horizontal, 12).padding(.vertical, 6)
-        .background(.ultraThinMaterial, in: Capsule())
         .frame(maxWidth: .infinity)
+        .contentShape(Rectangle())
         .padding(.bottom, 4)
+        .simultaneousGesture(DragGesture(minimumDistance: 12)
+            .onChanged { g in if links.live.count > 1, abs(g.translation.width) > abs(g.translation.height) { drag = max(-120, min(120, g.translation.width)) } }
+            .onEnded { g in
+                let l = links.live
+                if l.count > 1, abs(g.translation.width) > 50, abs(g.translation.width) > abs(g.translation.height),
+                   let i = l.firstIndex(where: { $0 === link }) {
+                    let next = l[(i + (g.translation.width < 0 ? 1 : -1) + l.count) % l.count]
+                    UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                    links.select(next)
+                }
+                withAnimation(.spring(duration: 0.25)) { drag = 0 }
+            })
+        .accessibilityAction(named: "Next computer") {
+            let l = links.live
+            if l.count > 1, let i = l.firstIndex(where: { $0 === link }) { links.select(l[(i + 1) % l.count]) }
+        }
     }
 }
