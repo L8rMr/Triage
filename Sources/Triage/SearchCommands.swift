@@ -34,7 +34,7 @@ enum SearchCommands {
             .init(id: "hardware", title: "Hardware", subtitle: "Battery, disk, temperature", symbol: "cpu", keywords: ["hardware", "battery", "temperature", "heat", "disk"]) { go("hardware") },
             .init(id: "files", title: "Files", subtitle: "The file manager", symbol: "folder.fill", keywords: ["files", "finder", "folder", "browse"]) { go("files") },
             .init(id: "settings", title: "Settings", subtitle: "Themes, menu bar, readings", symbol: "gearshape.fill", keywords: ["settings", "preferences", "options", "customize"]) {
-                NSApp.activate(ignoringOtherApps: true); NSApp.sendAction(Selector(("showSettingsWindow:")), to: nil, from: nil)
+                OpenSettings.section(nil)
             },
             .init(id: "iphone", title: "iPhone & AI alerts", subtitle: "Settings › iPhone: remote access, Claude Code alerts, Ready for away?", symbol: "iphone.radiowaves.left.and.right",
                   keywords: ["iphone", "phone", "alerts", "alert", "claude", "codex", "ai", "notify", "ping", "remote", "away"]) {

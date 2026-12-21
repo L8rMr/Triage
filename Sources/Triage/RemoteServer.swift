@@ -921,6 +921,8 @@ final class RemoteSession {
 
     func reject(_ why: String) {
         if let p = internetPeer { server.record("Internet", "Refused \(p): \(why)") }
+        // a phone that isn't paired yet: say why it was turned away, so a failed pairing shows up in the log
+        else if pairToken != nil || pakeIsk != nil || code != nil { server.record(deviceName, "Pairing stopped: \(why)") }
         if key != nil { push("bye", ["reason": why]) } else { sendPlain(["t": "error", "error": why]) }
         server.queue.asyncAfter(deadline: .now() + 0.3) { [weak self] in self?.close() }
     }
@@ -1115,6 +1117,7 @@ final class RemoteSession {
                   let tag = (o["tag"] as? String).flatMap({ Data(base64Encoded: $0) }) else { reject("Not pairing"); return }
             pakeIsk = nil
             guard HMAC<SHA256>.isValidAuthenticationCode(tag, authenticating: Data("phone".utf8), using: SymmetricKey(data: isk)) else {
+                server.record(deviceName, tag.isEmpty ? "Pairing: the phone says the code didn't match" : "Pairing: the phone's confirmation didn't match")
                 _ = wrongCode(); return
             }
             guard let shared = try? eph.sharedSecretFromKeyAgreement(with: clientPub) else { reject("Key exchange failed"); return }
@@ -1135,12 +1138,18 @@ final class RemoteSession {
     /// A typed code, as CPace: our share and a tag only the right code reproduces. The phone checks the tag, then
     /// confirms with its own. Each try is one guess for anyone in the middle, and tries are counted here.
     private func pairTyped(_ yPhone: Data) {
-        guard let code, deviceID != nil, clientPub != nil else { reject("Not pairing"); return }
-        guard pairAllowed else { sendPlain(["t": "error", "error": "Click Allow on the Mac first", "retry": true]); return }
+        server.record(deviceName, "Pairing: got a typed code")
+        guard let code, deviceID != nil, clientPub != nil else {
+            reject(code == nil ? "This Mac isn't pairing right now. Start again on the phone." : "Not pairing"); return
+        }
+        guard pairAllowed else {
+            server.record(deviceName, "Pairing: code came before Allow was clicked")
+            sendPlain(["t": "error", "error": "Click Allow on the Mac first", "retry": true]); return
+        }
         if pakeIsk != nil { pakeIsk = nil; guard wrongCode(quiet: true) else { return } }     // the last try's code was wrong
         let sid = Data(SHA256.hash(data: transcript("pake")))
         guard let side = Cpace.Side(generator: Cpace.generator(code: code, sid: sid)) else { reject("Couldn't start pairing. Try again."); return }
-        guard yPhone.count == 32, let k = side.shared(yPhone) else { reject("That doesn't look like Triage"); return }
+        guard yPhone.count == 32, let k = side.shared(yPhone) else { reject("The phone's pairing key wasn't valid (\(yPhone.count) bytes)"); return }
         let isk = Cpace.isk(sid: sid, yPhone: yPhone, yPc: side.share, k: k)
         pakeIsk = isk
         sendPlain(["t": "pake", "y": side.share.base64EncodedString(), "tag": Cpace.tag(isk, "pc").base64EncodedString()])

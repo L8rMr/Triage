@@ -247,9 +247,7 @@ final class License: ObservableObject {
     static func endedURL(_ i: LicenseInfo) -> URL { i.beta ? LicenseInfo.betaOfferURL : renewURL }
 
     func openSettings() {
-        UserDefaults.standard.set(SettingsView.Section.license.rawValue, forKey: "settings.section")
-        NSApp.activate(ignoringOtherApps: true)
-        NSApp.sendAction(Selector(("showSettingsWindow:")), to: nil, from: nil)
+        OpenSettings.section(SettingsView.Section.license.rawValue)
     }
 
     // MARK: Storage

@@ -167,7 +167,7 @@ enum TourScript {
         TourStep(route: .home, symbol: "paintpalette", title: "Themes",
                  body: "Settings › Appearance: Triage, Apple Pro, Aqua, Windows 95, Windows XP, Windows 11, Macintosh, Linux, Braun, and Phosphor. Each changes colors, type, cards, buttons, and the window frame.",
                  tip: "Turn off Theme window frames to keep the usual macOS buttons.",
-                 action: { _ in NSApp.sendAction(Selector(("showSettingsWindow:")), to: nil, from: nil) }),
+                 action: { _ in OpenSettings.section(SettingsView.Section.appearance.rawValue) }),
         TourStep(route: .home, symbol: "iphone.radiowaves.left.and.right", title: "Get a tap on your phone when Claude Code needs you",
                  body: "Settings › iPhone: turn on iPhone access, pair, connect Claude Code, and send a test. Real pings wait until you've been away from this Mac for a couple of minutes, so your desk stays quiet. Before you leave home, Ready for away? checks that your iPhone can reach this Mac from outside.",
                  tip: "With the phone app closed, alerts come through iCloud: sign both into the same Apple Account."),

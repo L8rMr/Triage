@@ -177,7 +177,6 @@ struct RailItem: Identifiable {
 struct WorkbenchRail: View {
     @EnvironmentObject var model: AppModel
     @EnvironmentObject var monitor: SystemMonitor
-    @Environment(\.openSettings) private var openSettings
     @AppStorage("utilities.pinned") private var pinnedRaw = "clean,tidy,clipboard,pdf"
     @ObservedObject private var theme = ThemeStore.shared       // Appearance › Show in the sidebar
     @State private var dropTargeted = false
@@ -230,8 +229,9 @@ struct WorkbenchRail: View {
             }
             favoritesSection
             Spacer(minLength: 0)
-            Button { openSettings() } label: {
-                Image(systemName: "gearshape.fill").font(.system(size: 16)).frame(width: 64, height: 44).foregroundStyle(.secondary).contentShape(Rectangle())
+            Button { model.route = .settings } label: {
+                Image(systemName: "gearshape.fill").font(.system(size: 16)).frame(width: 64, height: 44)
+                    .foregroundStyle(model.route == .settings ? AnyShapeStyle(Theme.accent) : AnyShapeStyle(.secondary)).contentShape(Rectangle())
             }
             .buttonStyle(.plain).iconHelp("Settings (⌘,)")
         }

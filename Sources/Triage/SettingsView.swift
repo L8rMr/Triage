@@ -43,6 +43,8 @@ struct SettingsView: View {
         }
     }
 
+    /// A page of the main window (true), as on the PC; the old separate window otherwise.
+    var embedded = false
     @AppStorage("settings.section") private var section = Section.general.rawValue
     @ObservedObject private var remote = RemoteServer.shared       // the sidebar carries the phone's name
     @ObservedObject private var license = License.shared
@@ -94,7 +96,8 @@ struct SettingsView: View {
                 .onChange(of: section) { _, v in if let s = Section(rawValue: v), s.mergedIntoGeneral { DispatchQueue.main.async { proxy.scrollTo(s.rawValue, anchor: .top) } } }
             }
         }
-        .frame(width: 860.d, height: 620.d)
+        .frame(width: embedded ? nil : 860.d, height: embedded ? nil : 620.d)
+        .frame(maxWidth: embedded ? .infinity : nil, maxHeight: embedded ? .infinity : nil)
     }
 
     @ViewBuilder private var page: some View {

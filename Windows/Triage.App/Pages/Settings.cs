@@ -30,11 +30,11 @@ public sealed class SettingsPage : PageBase
         RemoteServer.Shared.Changed += () => Dispatcher.BeginInvoke(() =>
         {
             // those two pages show live connections; elsewhere only a renamed phone (the sidebar carries its name)
-            if (IsLoaded && (tab is "iphone" or "log" || PhoneTitle() != shownPhone)) Render();
+            if (IsLoaded && (tab is "iphone" or "log" || PhoneTitle() != shownPhone)) RenderKeepingScroll();
         });
-        Updater.Shared.Changed += () => Dispatcher.BeginInvoke(() => { if (IsLoaded && tab == "general") Render(); });
-        CloudPresence.Shared.Changed += () => Dispatcher.BeginInvoke(() => { if (IsLoaded && tab == "iphone") Render(); });
-        PortMap.Tcp.Changed += _ => Dispatcher.BeginInvoke(() => { if (IsLoaded && tab == "iphone") Render(); });
+        Updater.Shared.Changed += () => Dispatcher.BeginInvoke(() => { if (IsLoaded && tab == "general") RenderKeepingScroll(); });
+        CloudPresence.Shared.Changed += () => Dispatcher.BeginInvoke(() => { if (IsLoaded && tab == "iphone") RenderKeepingScroll(); });
+        PortMap.Tcp.Changed += _ => Dispatcher.BeginInvoke(() => { if (IsLoaded && tab == "iphone") RenderKeepingScroll(); });
     }
 
     public override void Reopen(string route)
