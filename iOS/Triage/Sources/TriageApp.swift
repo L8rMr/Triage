@@ -167,7 +167,9 @@ enum Pane: String, CaseIterable, Identifiable, Hashable {
 struct MainView: View {
     @EnvironmentObject var link: MacLink
     @Environment(\.horizontalSizeClass) private var hsc
-    @State private var section: Pane = .home      // every fresh open starts on Home
+    // every fresh open starts on Home; a theme change (which rebuilds every screen) keeps you where you were
+    static var lastSection: Pane = .home
+    @State private var section: Pane = MainView.lastSection
     @State private var previous: Pane = .home
     @State private var columns: NavigationSplitViewVisibility = .automatic
 
@@ -204,6 +206,7 @@ struct MainView: View {
         // one place to switch computers per layout: the sidebar's Computers list when open, the title-bar menu when
         // closed (the remote screen keeps its own chips). The old floating strip sat on top of the title bar.
         .onChange(of: section) { old, new in
+            MainView.lastSection = new
             if new == .remote { previous = old == .remote ? .home : old; columns = .detailOnly } else { columns = .automatic }
             if hsc != .regular && new == .heart { section = .home }
         }
