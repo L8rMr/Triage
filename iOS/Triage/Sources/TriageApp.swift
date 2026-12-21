@@ -6,7 +6,10 @@ struct TriageRemoteApp: App {
     @ObservedObject private var links = Links.shared
     @StateObject private var browser = MacBrowser()
 
-    init() { WidgetFeed.shared.register() }      // background refreshes for the Home Screen widgets
+    init() {
+        CrashReports.shared.start()              // opt-in; does nothing in builds without a report address
+        WidgetFeed.shared.register()             // background refreshes for the Home Screen widgets
+    }
 
     var body: some Scene {
         WindowGroup {
@@ -23,6 +26,7 @@ private struct Root: View {
     @ObservedObject private var cloud = CloudDirectory.shared
     @ObservedObject private var theme = ThemeModel.shared
     @ObservedObject private var pro = Pro.shared
+    @ObservedObject private var crashes = CrashReports.shared
     @Environment(\.scenePhase) private var scenePhase
     private var links: Links { Links.shared }
 
@@ -42,6 +46,11 @@ private struct Root: View {
         .onOpenURL { url in if let k = LicenseLink.key(from: url) { pro.openLink(k) } }
         .alert(pro.unlocked?.title ?? "", isPresented: Binding(get: { pro.unlocked != nil }, set: { if !$0 { pro.unlocked = nil } }),
                presenting: pro.unlocked) { _ in Button("OK") {} } message: { u in Text(u.message) }
+        // the launch after a crash: one question, and the report goes only on Send
+        .alert(CrashReports.askTitle, isPresented: $crashes.asking) {
+            Button("Send Report") { crashes.answer(send: true) }
+            Button("Don't Send", role: .cancel) { crashes.answer(send: false) }
+        } message: { Text(CrashReports.askText) }
         .preferredColorScheme(theme.palette.scheme)
         .tint(theme.palette.accent)
         .fontDesign(theme.palette.mono ? .monospaced : .default)

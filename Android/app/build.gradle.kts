@@ -55,6 +55,8 @@ android {
         buildConfigField("boolean", "PURCHASE_UI", if (System.getenv("TRIAGE_PLAY_BUILD") == "1") "false" else "true")
         // The Triage relay (Tools/license/worker/src/relay.js) and the Firebase app it pushes to
         buildConfigField("String", "RELAY_URL", "\"${setting("TRIAGE_RELAY_URL", "https://triage.fyi/api/relay")}\"")
+        // Where opt-in crash reports go; empty: no crash reports (Tools/CRASH_REPORTS.md)
+        buildConfigField("String", "CRASH_DSN", "\"${setting("TRIAGE_CRASH_DSN")}\"")
         for (k in listOf("FIREBASE_APP_ID", "FIREBASE_API_KEY", "FIREBASE_PROJECT_ID", "FIREBASE_SENDER_ID")) buildConfigField("String", k, "\"${setting(k)}\"")
     }
 

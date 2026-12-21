@@ -713,6 +713,32 @@ if (OperatingSystem.IsWindows())
     }
 }
 
+// crash reports: opt-in, and holding only what's promised
+{
+    void Check(bool ok, string what) { Console.WriteLine($"crash: {what} {(ok ? "ok" : "FAIL")}"); if (!ok) failures++; }
+    var pending = Store.PathOf("crash-pending.json");
+    Exception oops;
+    try { try { throw new IOException(@"C:\Users\sam\Taxes.pdf"); } catch (Exception x) { throw new InvalidOperationException("sam@example.com", x); } } catch (Exception x) { oops = x; }
+    CrashReports.To = CrashReports.Address.From("");
+    CrashReports.Record(oops, true);
+    Check(!File.Exists(pending), "no address, nothing kept");
+    CrashReports.To = CrashReports.Address.From("https://abc123@o42.ingest.us.sentry.io/99");
+    Check(CrashReports.To is { Url: "https://o42.ingest.us.sentry.io/api/99/envelope/", Key: "abc123" }, "address");
+    var e = CrashReports.Event(oops, true);
+    var s = e.ToJsonString();
+    Check(!s.Contains("sam") && !s.Contains("Taxes") && s.Contains("System.IO.IOException"), "no messages, only the kind of error");
+    Check(e.Select(p => p.Key).Order().SequenceEqual(new[] { "contexts", "event_id", "exception", "level", "platform", "release", "sdk", "timestamp" }), "only the promised fields");
+    CrashReports.Record(oops, true);
+    Check(File.Exists(pending) && CrashReports.Settle() && File.Exists(pending), "asks first, sends nothing");
+    var catcher = new CrashCatcher();
+    Check(await CrashReports.Send(catcher) && !File.Exists(pending), "sent on yes, then deleted");
+    var lines = catcher.Body.Split('\n');
+    Check(lines.Length == 4 && lines[1].Contains($"\"length\":{Encoding.UTF8.GetByteCount(lines[2])}") && catcher.Auth.Contains("sentry_key=abc123"), "envelope");
+    File.WriteAllText(pending, s);
+    CrashReports.Choice = "never";
+    Check(!File.Exists(pending) && !CrashReports.Settle(), "Never deletes the waiting report");
+}
+
 Console.WriteLine(failures == 0 ? "SMOKE PASSED" : $"SMOKE FAILED ({failures})");
 return failures == 0 ? 0 : 1;
 
@@ -839,4 +865,16 @@ sealed class Phone
     }
 
     public void Close() { try { ws.Abort(); } catch { } }
+}
+
+/// Stands in for Sentry: keeps what it was sent.
+sealed class CrashCatcher : System.Net.Http.HttpMessageHandler
+{
+    public string Body = "", Auth = "";
+    protected override async Task<System.Net.Http.HttpResponseMessage> SendAsync(System.Net.Http.HttpRequestMessage r, CancellationToken c)
+    {
+        Body = await r.Content!.ReadAsStringAsync(c);
+        Auth = string.Join(",", r.Headers.GetValues("X-Sentry-Auth"));
+        return new(System.Net.HttpStatusCode.OK);
+    }
 }

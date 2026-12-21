@@ -689,6 +689,10 @@ public sealed class SettingsPage : PageBase
                         StoreMove.QuitStore();
                         Work(() => StoreMove.Uninstall(), why => { Shell.Toast(why == null ? "Uninstalled the Microsoft Store version." : "Windows didn't uninstall it: " + why); Render(); });
                     }, small: true)) : null));
+        if (CrashReports.Available)
+            v.Children.Add(Group("Crash reports",
+                Row("Send a report after a crash", "The kind of error, where in Triage's code, and version numbers. Never file names, screenshots, or anything you typed.",
+                    Ui.Segments(new List<(string, string)> { ("ask", "Ask me"), ("always", "Always"), ("never", "Never") }, CrashReports.Choice, c => { CrashReports.Choice = c; Render(); }))));
         v.Children.Add(Group("Reset",
             Row("Reset all settings", $"Theme, tray, and page choices. Paired {Phone.Word}s, rules, and your signature stay.", Ui.Btn("Reset", () =>
             {

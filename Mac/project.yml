@@ -7,6 +7,9 @@ packages:
   Sparkle:                      # updates for release builds (see Sources/Triage/Updater.swift)
     url: https://github.com/sparkle-project/Sparkle
     exactVersion: 2.10.1
+  Sentry:                       # catches crashes for the opt-in reports (Sources/Triage/CrashReports.swift); sends nothing itself
+    url: https://github.com/getsentry/sentry-cocoa
+    exactVersion: 9.37.1
 settings:
   base:
     DEVELOPMENT_TEAM: 5ZC643A2XK
@@ -27,6 +30,8 @@ targets:
         buildPhase: resources
     dependencies:
       - package: Sparkle
+      - package: Sentry
+        product: Sentry
     settings:
       base:
         PRODUCT_NAME: Triage

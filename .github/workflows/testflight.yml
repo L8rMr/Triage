@@ -47,6 +47,8 @@ jobs:
 
       - name: Archive
         working-directory: iOS
+        env:
+          TRIAGE_CRASH_DSN: ${{ vars.TRIAGE_CRASH_DSN_IPHONE }}   # opt-in crash reports; unset = not in the build
         run: |
           BUILD=$(TZ=America/New_York date +%Y%m%d%H%M%S)   # same scheme as Upload to TestFlight.command, so they never collide
           xcodebuild archive \
@@ -55,10 +57,21 @@ jobs:
             -archivePath "$RUNNER_TEMP/Triage.xcarchive" \
             DEVELOPMENT_TEAM="$DEVELOPMENT_TEAM" \
             CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- AD_HOC_CODE_SIGNING_ALLOWED=YES PROVISIONING_PROFILE_SPECIFIER= \
-            CURRENT_PROJECT_VERSION="$BUILD" | tail -n 40
+            CURRENT_PROJECT_VERSION="$BUILD" TRIAGE_CRASH_DSN="$TRIAGE_CRASH_DSN" | tail -n 40
           # Signed "to run locally" only: the real signing happens at export, with Apple's cloud-managed
           # distribution certificate, so CI never makes (and never runs out of) certificates.
           codesign -d --entitlements - "$RUNNER_TEMP/Triage.xcarchive/Products/Applications/Triage.app" 2>&1 | tail -n 20
+
+      # Turns crash addresses into function names and line numbers. Skipped until Sentry is set up (Tools/CRASH_REPORTS.md).
+      - name: Symbols to Sentry
+        continue-on-error: true
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_ORG: ${{ vars.SENTRY_ORG }}
+        run: |
+          if [ -z "$SENTRY_AUTH_TOKEN" ] || [ -z "$SENTRY_ORG" ]; then echo "::notice::No SENTRY_AUTH_TOKEN and SENTRY_ORG: symbols not uploaded."; exit 0; fi
+          brew install getsentry/tools/sentry-cli
+          sentry-cli debug-files upload --org "$SENTRY_ORG" --project triage-iphone "$RUNNER_TEMP/Triage.xcarchive/dSYMs"
 
       - name: Upload to TestFlight
         working-directory: iOS

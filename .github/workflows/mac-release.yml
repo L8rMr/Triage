@@ -122,12 +122,24 @@ jobs:
       - name: Build, sign, notarize
         env:
           SPARKLE_PUBLIC_KEY: ${{ vars.SPARKLE_PUBLIC_KEY }}
+          TRIAGE_CRASH_DSN: ${{ vars.TRIAGE_CRASH_DSN_MAC }}   # opt-in crash reports; unset = not in the build
           # a tagged release must be able to update itself: no Sparkle public key fails the build
           REQUIRE_SPARKLE: ${{ startsWith(github.ref, 'refs/tags/v') && '1' || '' }}
         run: |
           brew install xcodegen
           ./release.sh --release
           cat build/release.env >> "$GITHUB_ENV"
+
+      # Turns crash addresses into function names and line numbers. Skipped until Sentry is set up (Tools/CRASH_REPORTS.md).
+      - name: Symbols to Sentry
+        continue-on-error: true
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_ORG: ${{ vars.SENTRY_ORG }}
+        run: |
+          if [ -z "$SENTRY_AUTH_TOKEN" ] || [ -z "$SENTRY_ORG" ]; then echo "::notice::No SENTRY_AUTH_TOKEN and SENTRY_ORG: symbols not uploaded."; exit 0; fi
+          brew install getsentry/tools/sentry-cli
+          sentry-cli debug-files upload --org "$SENTRY_ORG" --project triage-mac "build/Triage.xcarchive/dSYMs"
 
       - name: Sparkle appcast
         env:
