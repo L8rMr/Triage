@@ -61,6 +61,8 @@ jobs:
         run: .build/release/Triage --license-check
       - name: Renewal reminders (30, 7 and 1 days before updates run out)
         run: .build/release/Triage --renew-check
+      - name: Crash reports hold only what's promised
+        run: .build/release/Triage --crash-check
       - name: Pictures of every theme (made-up readings)
         timeout-minutes: 10
         run: |

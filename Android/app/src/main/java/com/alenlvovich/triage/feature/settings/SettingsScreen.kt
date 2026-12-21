@@ -72,6 +72,7 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import com.alenlvovich.triage.BuildConfig
 import com.alenlvovich.triage.BuildConfigInfo
+import com.alenlvovich.triage.TriageApp
 import com.alenlvovich.triage.core.Core
 import com.alenlvovich.triage.core.link.Computer
 import com.alenlvovich.triage.core.link.LinkException
@@ -128,6 +129,7 @@ fun SettingsScreen(nav: NavHostController) {
                 ConnectionSection(link)
                 ComputersSection(link)
                 if (BuildConfig.UPDATE_CHECK) UpdatesSection()
+                if (TriageApp.crashes.available) CrashSection()
                 Section("About") {
                     ValueRow("Version", "${BuildConfigInfo.version} (${BuildConfig.VERSION_CODE})")
                 }
@@ -493,6 +495,15 @@ private fun ComputersSection(active: MacLink) {
 private fun isUp(l: MacLink?) = l?.phase?.value == Phase.Ready
 
 // MARK: Updates (sideloaded builds only)
+
+/** Ask after a crash (the default), always send, or never. */
+@Composable
+private fun CrashSection() {
+    var choice by remember { mutableStateOf(TriageApp.crashes.choice) }
+    Section("Crash reports", "A report has the kind of error, where in Triage's code it happened, and version numbers. Never file names, screenshots, or anything you typed.") {
+        PickRow("Send a report after a crash", listOf("ask" to "Ask me", "always" to "Always", "never" to "Never"), choice) { choice = it; TriageApp.crashes.choice = it }
+    }
+}
 
 @Composable
 private fun UpdatesSection() {

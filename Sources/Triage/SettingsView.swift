@@ -678,6 +678,7 @@ private struct ShortcutsPage: View {
 
 private struct AdvancedPage: View {
     @AppStorage("perf.log") private var perfLog = true
+    @ObservedObject private var crashes = CrashReports.shared
     @State private var usage = ""
     @State private var confirmReset = false
 
@@ -687,6 +688,16 @@ private struct AdvancedPage: View {
             Row(title: "Triage right now", hint: "Its own memory use, the same number Activity Monitor shows") { Text(usage).font(.ui(size: 12, design: .monospaced)) }
             if !Updater.isRelease {   // a developer tool: release builds never show it
                 Row(title: "Usage log", hint: "Writes Triage's CPU and memory to TestFiles/perf.log once a minute") { Toggle("", isOn: $perfLog).labelsHidden().toggleStyle(.switch) }
+            }
+        }
+        if CrashReports.available {
+            Group_(title: "Crash reports") {
+                Row(title: "Send a report after a crash", hint: "The kind of error, where in Triage's code, and version numbers. Never file names, screenshots, or anything you typed.") {
+                    Picker("", selection: Binding(get: { crashes.choice }, set: { crashes.choice = $0 })) {
+                        ForEach(CrashReports.Choice.allCases, id: \.self) { Text($0.label).tag($0) }
+                    }
+                    .labelsHidden().frame(width: 120)
+                }
             }
         }
         Group_(title: "Reset") {

@@ -41,7 +41,7 @@ rm -rf "$ARCHIVE" "$ROOT/.export/ios-export"
 echo "== Archiving build ${BUILD}..."
 xcodebuild archive -project TriageRemote.xcodeproj -scheme Triage \
   -destination 'generic/platform=iOS' -archivePath "$ARCHIVE" \
-  -allowProvisioningUpdates "${AUTH[@]}" CURRENT_PROJECT_VERSION="$BUILD" -quiet || { echo "== ARCHIVE FAILED"; exit 1; }
+  -allowProvisioningUpdates "${AUTH[@]}" CURRENT_PROJECT_VERSION="$BUILD" TRIAGE_CRASH_DSN="${TRIAGE_CRASH_DSN:-}" -quiet || { echo "== ARCHIVE FAILED"; exit 1; }
 
 echo "== Uploading to App Store Connect…"
 xcodebuild -exportArchive -archivePath "$ARCHIVE" -exportOptionsPlist ExportOptions.plist \

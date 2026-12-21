@@ -4,6 +4,10 @@ options:
   deploymentTarget:
     iOS: "18.0"
   createIntermediateGroups: true
+packages:
+  Sentry:                       # catches crashes for the opt-in reports (Sources/Triage/CrashReports.swift); sends nothing itself
+    url: https://github.com/getsentry/sentry-cocoa
+    exactVersion: 9.37.1
 fileGroups:
   - Triage.storekit
 settings:
@@ -11,6 +15,7 @@ settings:
     MARKETING_VERSION: "1.0.2"
     CURRENT_PROJECT_VERSION: "1"
     SWIFT_VERSION: "5.0"
+    TRIAGE_CRASH_DSN: ""          # where opt-in crash reports go; set by the TestFlight build, empty = no crash reports
     DEVELOPMENT_TEAM: 5ZC643A2XK
     CODE_SIGN_STYLE: Automatic
 targets:
@@ -23,6 +28,8 @@ targets:
       - path: ../Sources/Triage/LicenseKey.swift
       # the key check-in (hash of the key, random install id), shared with the Mac app
       - path: ../Sources/Triage/LicenseCheckIn.swift
+      # opt-in crash reports, shared with the Mac app
+      - path: ../Sources/Triage/CrashReports.swift
       - path: PrivacyInfo.xcprivacy
         buildPhase: resources
       # the themes' typefaces (Phosphor's VT323, Linux's Ubuntu, Braun's Space Grotesk), shared with the Mac app
@@ -42,6 +49,8 @@ targets:
       # In-app purchases in the simulator and on a device run from Xcode, without App Store Connect
       storeKitConfiguration: Triage.storekit
     dependencies:
+      - package: Sentry
+        product: Sentry
       - target: TriageWidgets
       - target: TriageNotify
   TriageWidgets:

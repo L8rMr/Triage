@@ -51,6 +51,7 @@ struct SettingsScreen: View {
             if pro.isUnlocked { aiAlerts } else { Section("AI alerts") { ProLocked(feature: "AI alerts").frame(maxWidth: .infinity) } }
             remote
             connection
+            if CrashReports.available { CrashReportsSection() }
             Section("About") {
                 LabeledContent("Version", value: "\(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0") (\(Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? ""))")
             }
@@ -243,5 +244,19 @@ struct Swatch: View {
         .frame(width: w, height: h)
         .overlay(RoundedRectangle(cornerRadius: big ? 12 : 7).stroke(Color.primary.opacity(0.12)))
         .environment(\.colorScheme, p.scheme ?? .light)
+    }
+}
+
+/// Settings › Crash reports: ask each time (the default), always send, or never.
+private struct CrashReportsSection: View {
+    @ObservedObject private var crashes = CrashReports.shared
+    var body: some View {
+        Section {
+            Picker("Send a report after a crash", selection: Binding(get: { crashes.choice }, set: { crashes.choice = $0 })) {
+                ForEach(CrashReports.Choice.allCases, id: \.self) { Text($0.label).tag($0) }
+            }
+        } header: { Text("Crash reports") } footer: {
+            Text("A report has the kind of error, where in Triage's code it happened, and version numbers. Never file names, screenshots, or anything you typed.")
+        }
     }
 }
