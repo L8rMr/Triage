@@ -58,6 +58,17 @@ data class Battery(
     val health: Double? = null,
 )
 
+/** One process inside an app's row (appProcesses). */
+@Serializable
+data class ProcInfo(
+    val pid: Int,
+    val name: String,
+    val title: String? = null,
+    val cpu: Double = 0.0,
+    val memory: Double = 0.0,
+    val critical: Boolean? = null,
+)
+
 @Serializable
 data class AppInfo(
     val id: String,

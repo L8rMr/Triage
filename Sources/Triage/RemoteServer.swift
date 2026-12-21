@@ -1282,6 +1282,29 @@ enum RemoteAPI {
                 done(.success(["sent": Wake.send(mac: a["mac"] as? String ?? "", bcast: a["bcast"] as? String)]))
             case "license": license(a, s, done)
             case "info": done(.success(info()))
+            case "appProcesses":
+                // what one row of Apps is made of: every process under it, biggest first
+                guard let app = SystemMonitor.shared.topByCPU.first(where: { $0.id == (a["id"] as? String ?? "") }) else {
+                    done(.failure(RemoteError(message: "That app isn't running any more"))); return
+                }
+                let list: [[String: Any]] = app.processes.sorted { $0.memory > $1.memory }.prefix(200).map {
+                    ["pid": Int($0.pid), "name": $0.name, "title": $0.name, "cpu": $0.cpu, "memory": Double($0.memory),
+                     "critical": RemoteAPI.critical(pid: $0.pid, name: $0.name)]
+                }
+                done(.success(["id": app.id, "name": app.name, "processes": list]))
+            case "endProcess":
+                guard let pid = (a["pid"] as? Int).flatMap({ pid_t(exactly: $0) }), pid > 1 else { done(.failure(RemoteError(message: "Which process?"))); return }
+                var buf = [CChar](repeating: 0, count: 256)
+                proc_name(pid, &buf, 256)
+                let name = String(cString: buf)
+                guard !RemoteAPI.critical(pid: pid, name: name) else {
+                    done(.failure(RemoteError(message: "\(name) is part of macOS, so Triage won't end it"))); return
+                }
+                guard kill(pid, (a["force"] as? Bool) == true ? SIGKILL : SIGTERM) == 0 else {
+                    done(.failure(RemoteError(message: "macOS didn't let Triage end \(name)"))); return
+                }
+                RemoteServer.shared.record(s.deviceName, "Ended \(name) (process \(pid))")
+                done(.success([:]))
             case "apps":
                 // the 60 busiest by processor and the 60 biggest by memory, so the phone's Memory view keeps its rows
                 let all = SystemMonitor.shared.topByCPU
@@ -1344,6 +1367,12 @@ enum RemoteAPI {
                                 "user": NSFullUserName(), "theme": ThemeStore.shared.themeID]
         if let setup = MacFacts.setupDate { d["setup"] = setup.timeIntervalSince1970 }
         return d
+    }
+
+    /// macOS itself (or Triage): ending one of these logs you out, blanks the screen, or crashes the Mac.
+    static func critical(pid: pid_t, name: String) -> Bool {
+        pid <= 1 || pid == getpid() || ["kernel_task", "launchd", "WindowServer", "loginwindow", "logd", "opendirectoryd", "securityd",
+                                         "coreservicesd", "configd", "mds", "UserEventAgent", "Triage"].contains(name)
     }
 
     static func appDict(_ a: AppUsage) -> [String: Any] {

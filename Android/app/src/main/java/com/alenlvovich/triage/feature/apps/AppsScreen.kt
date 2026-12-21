@@ -13,6 +13,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bolt
@@ -27,6 +30,7 @@ import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import com.alenlvovich.triage.feature.tools.LevelBar
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -98,6 +102,8 @@ fun AppsScreen(nav: NavHostController) {
     var apps by remember { mutableStateOf<List<AppInfo>>(emptyList()) }
     var sort by remember { mutableStateOf(AppsLaunch.sort?.also { AppsLaunch.sort = null } ?: "cpu") }
     var confirm by remember { mutableStateOf<Pair<AppInfo, Boolean>?>(null) }
+    var inside by remember { mutableStateOf<AppInfo?>(null) }      // tapped: what this row is made of
+    val vitals by Core.repo.vitals.collectAsState(null)
 
     TitleBar("Apps")
 
@@ -127,12 +133,15 @@ fun AppsScreen(nav: NavHostController) {
                     }
                 }
             }
+            item(key = "summary") { Summary(sort, vitals, apps, w.mac) }
             rows(apps, key = { it.id }, headerKey = "apps",
                 footer = if (!edit) "View only. Turn on Full control in Triage › Settings › iPhone on your ${w.mac} to quit apps from here." else null) { a ->
-                AppRow(a, w.os, edit && a.system != true, onQuit = { confirm = a to false }, onForce = { confirm = a to true })
+                AppRow(a, w.os, edit && a.system != true, onOpen = { inside = a }, onQuit = { confirm = a to false }, onForce = { confirm = a to true })
             }
         }
     }
+
+    inside?.let { a -> InsideSheet(a, w.os, edit, name, onClose = { inside = null }) }
 
     confirm?.let { (a, force) ->
         Confirm(
@@ -146,7 +155,7 @@ fun AppsScreen(nav: NavHostController) {
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun AppRow(a: AppInfo, os: String, actions: Boolean, onQuit: () -> Unit, onForce: () -> Unit) {
+private fun AppRow(a: AppInfo, os: String, actions: Boolean, onOpen: () -> Unit, onQuit: () -> Unit, onForce: () -> Unit) {
     val p = Triage.palette
     val haptic = LocalHapticFeedback.current
     var menu by remember { mutableStateOf(false) }
@@ -156,7 +165,8 @@ private fun AppRow(a: AppInfo, os: String, actions: Boolean, onQuit: () -> Unit,
     SwipeRow(trailing = swipes, fullSwipe = false) { Box {
         Row(
             Modifier.fillMaxWidth()
-                .combinedClickable(enabled = actions, onClick = {}, onLongClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); menu = true })
+                .combinedClickable(onClickLabel = "See what's inside", onClick = onOpen,
+                    onLongClick = if (actions) ({ haptic.performHapticFeedback(HapticFeedbackType.LongPress); menu = true }) else null)
                 .padding(horizontal = 16.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -177,4 +187,121 @@ private fun AppRow(a: AppInfo, os: String, actions: Boolean, onQuit: () -> Unit,
             DropdownMenuItem(text = { Text("Force Quit", color = p.warn) }, leadingIcon = { Icon(Icons.Filled.Bolt, null, tint = p.warn) }, onClick = { menu = false; onForce() })
         }
     } }
+}
+
+
+/**
+ * What one row is made of: every process under it, biggest first, live every 3 seconds (Windows' own row is dozens of
+ * them, and the total alone said nothing about which). With Full control, End or Force End one; never a process the
+ * computer needs to keep running (it says so).
+ */
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
+@Composable
+private fun InsideSheet(a: AppInfo, os: String, edit: Boolean, mac: String, onClose: () -> Unit) {
+    val p = Triage.palette
+    val view = LocalView.current
+    val scope = rememberCoroutineScope()
+    var procs by remember { mutableStateOf<List<com.alenlvovich.triage.core.models.ProcInfo>?>(null) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var ending by remember { mutableStateOf<Pair<com.alenlvovich.triage.core.models.ProcInfo, Boolean>?>(null) }
+    LaunchedEffect(a.id) {
+        while (true) {
+            runCatching { Core.repo.fetch<List<com.alenlvovich.triage.core.models.ProcInfo>>("appProcesses", args("id" to a.id), field = "processes") }
+                .onSuccess { procs = it; error = null }
+                .onFailure { e -> error = if ("Unknown request" in (e.message ?: "")) "Update Triage on $mac to see what's inside each app." else e.message }
+            delay(3000)
+        }
+    }
+    androidx.compose.material3.ModalBottomSheet(onDismissRequest = onClose) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 24.dp)) {
+            Text(a.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, color = p.text)
+            Text("${procs?.size ?: a.processes ?: 0} processes · ${Fmt.bytes(a.memory)} · ${Fmt.pct(a.cpu)}",
+                style = MaterialTheme.typography.bodySmall, color = p.secondary)
+            Spacer(Modifier.height(12.dp))
+            error?.let { Text(it, color = p.warn, style = MaterialTheme.typography.bodyMedium) }
+            val list = procs
+            if (list == null && error == null) Text("Looking inside…", color = p.secondary)
+            if (list != null) androidx.compose.foundation.lazy.LazyColumn(Modifier.fillMaxWidth().heightIn(max = 520.dp)) {
+                items(list.size, key = { list[it].pid }) { i ->
+                    val pr = list[i]
+                    var menu by remember { mutableStateOf(false) }
+                    val canEnd = edit && pr.critical != true
+                    Box {
+                        Row(
+                            Modifier.fillMaxWidth()
+                                .combinedClickable(enabled = canEnd, onClick = { menu = true }, onLongClick = { menu = true })
+                                .padding(vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            Column(Modifier.weight(1f)) {
+                                Text(pr.title ?: pr.name, style = MaterialTheme.typography.bodyLarge, color = p.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(if (pr.title != null && pr.title != pr.name) "${pr.name} · ${pr.pid}" else "Process ${pr.pid}",
+                                    style = MaterialTheme.typography.bodySmall, color = p.secondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
+                            Column(horizontalAlignment = Alignment.End) {
+                                Text(Fmt.bytes(pr.memory), style = MaterialTheme.typography.bodyLarge, color = p.text)
+                                Text(Fmt.pct(pr.cpu), style = MaterialTheme.typography.bodySmall, color = vitalColor(minOf(pr.cpu / 100, 1.0)))
+                            }
+                        }
+                        DropdownMenu(menu, onDismissRequest = { menu = false }) {
+                            DropdownMenuItem(text = { Text("End ${pr.title ?: pr.name}") }, leadingIcon = { Icon(Icons.Filled.Cancel, null) },
+                                onClick = { menu = false; ending = pr to false })
+                            DropdownMenuItem(text = { Text("Force End", color = p.warn) }, leadingIcon = { Icon(Icons.Filled.Bolt, null, tint = p.warn) },
+                                onClick = { menu = false; ending = pr to true })
+                        }
+                    }
+                }
+            }
+            if (!edit) Text("View only: turn on Full control on $mac to end processes from here.", style = MaterialTheme.typography.bodySmall, color = p.secondary,
+                modifier = Modifier.padding(top = 8.dp))
+        }
+    }
+    ending?.let { (pr, force) ->
+        Confirm(
+            title = "${if (force) "Force end" else "End"} ${pr.title ?: pr.name} on $mac?",
+            message = "It's one part of ${a.name}. " + if (force) "Unsaved work in it will be lost." else "It's asked to close first.",
+            action = if (force) "Force End" else "End",
+            onDismiss = { ending = null },
+        ) {
+            scope.launch {
+                runCatching { Core.repo.call("endProcess", args("pid" to pr.pid, "force" to force)) }
+                    .onSuccess { procs = procs?.filter { it.pid != pr.pid }; view.performHapticFeedback(android.view.HapticFeedbackConstants.CONFIRM) }
+                    .onFailure { error = it.message }
+            }
+        }
+    }
+}
+
+
+/** Above the list: the whole computer, for the order you picked. Memory: used of total, how full, swap. Processor: how
+ *  busy, how many apps and processes, and how much of it the top three take. */
+@Composable
+private fun Summary(sort: String, v: com.alenlvovich.triage.core.models.Vitals?, apps: List<AppInfo>, mac: String) {
+    val p = Triage.palette
+    val procs = apps.sumOf { it.processes ?: 0 }
+    Column(Modifier.fillMaxWidth().padding(bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        if (sort == "mem") {
+            val f = v?.memFraction ?: 0.0
+            Text(if (v != null) "${Fmt.bytes(v.memUsed)} of ${Fmt.bytes(v.memTotal)} in use" else "Memory",
+                style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = p.text)
+            LevelBar(f, stress = f)
+            Text(buildString {
+                append("${Fmt.pct(f * 100)} full")
+                if (v != null) append(" · ${Fmt.bytes((v.memTotal - v.memUsed).coerceAtLeast(0.0))} free")
+                v?.swap?.takeIf { it > 0 }?.let { append(" · ${Fmt.bytes(it)} swapped to disk") }
+            }, style = MaterialTheme.typography.bodySmall, color = p.secondary)
+        } else {
+            val cpu = v?.cpu ?: 0.0
+            Text(if (v != null) "Processor ${Fmt.pct(cpu)} busy" else "Processor",
+                style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = p.text)
+            LevelBar(minOf(cpu / 100, 1.0), stress = minOf(cpu / 100, 1.0))
+            val top = apps.sortedByDescending { it.cpu }.take(3)
+            Text(buildString {
+                append("${apps.size} apps")
+                if (procs > 0) append(" · $procs processes")
+                if (top.isNotEmpty() && top.sumOf { it.cpu } > 0) append(" · busiest: " + top.joinToString(", ") { "${it.name} ${Fmt.pct(it.cpu)}" })
+            }, style = MaterialTheme.typography.bodySmall, color = p.secondary, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
+        Text("Tap an app to see what's inside it.", style = MaterialTheme.typography.labelSmall, color = p.secondary)
+    }
 }
