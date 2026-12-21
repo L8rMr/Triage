@@ -58,6 +58,7 @@ object Core {
         val io = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         links.relayKnowsHook = { relay.knows(it) }
         links.freshCardHook = { id -> relay.freshCard(id)?.let { o -> links.cards.save(o); links.cards.all.value.firstOrNull { it.id == id } } }
+        links.forgetRelayHook = { id -> relay.forget(id) }
         links.knockHook = { id, network -> withContext(Dispatchers.IO) { Stun.query(network)?.let { (me, port) -> relay.knock(id, me, port) } } }
         links.inviteHook = { relay.openInvite(it) }
         links.onPaired = { l, id, secret -> io.launch { relay.paired(id, secret); Push.register(l) } }
