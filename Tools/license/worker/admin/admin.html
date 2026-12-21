@@ -112,6 +112,8 @@ td code{font:12px var(--mono);color:var(--mut)}
 .btn.warn{background:#fff;color:#c3383c;box-shadow:inset 0 0 0 1px #f2c4c5}.btn.g{background:var(--g)}.btn.g:hover{background:var(--g2)}
 .btn[disabled]{opacity:.45;pointer-events:none}
 .inp{height:36px;border:1px solid var(--line);border-radius:10px;padding:0 12px;font:inherit;background:#fff}
+.drop{display:flex;align-items:center;gap:8px;margin-top:12px;flex-wrap:wrap}.drop .arr{color:var(--dim)}
+.acts{display:flex;flex-direction:column;gap:12px;margin-top:14px}.act{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:12px;border-bottom:1px solid var(--line2)}.act:last-child{border-bottom:0;padding-bottom:0}.act .an{font-weight:600;font-size:14.5px}.act .pill{font-size:14px;padding:4px 12px}
 .empty{padding:34px;text-align:center;color:var(--dim)}
 .mut{color:var(--mut)}.dim{color:var(--dim)}.mono{font-family:var(--mono)}
 .chips{display:flex;gap:6px;flex-wrap:wrap}
@@ -394,7 +396,8 @@ V.funnel = function () {
     var r = a[0], hm = a[1], s = r.steps || {}, st = ["visit", "pricing", "buy", "checkout", "paid"], nm = { visit: "Visited", pricing: "Saw the price", buy: "Clicked Buy", checkout: "Opened checkout", paid: "Paid" }, top = Math.max(1, s.visit || 0);
     var h = '<div class="card"><div class="ch"><h3>Path to checkout <span class="hint">' + rangeName() + ' · each step counts once per browser tab</span></h3></div><div class="fun" style="height:260px">' +
       st.map(function (k, i) { var n = s[k] || 0, cv = i ? (s[st[i - 1]] ? n / s[st[i - 1]] : 0) : 1; return '<div class="fs"><span class="v">' + fmt(n) + '</span><span class="cv' + (i && cv < .2 ? " lo" : "") + '">' + (i ? pct(n, s[st[i - 1]] || 0) + " of last step" : "100%") + '</span><div class="col" style="height:' + Math.max(4, n / top * 170) + 'px"></div><span class="nm">' + nm[k] + "</span></div>"; }).join("") +
-      '</div><p class="note">' + (s.visit ? "Biggest drop: " + biggest(s, st, nm) + ". " : "") + 'Downloads: Mac <b>' + fmt(s["dl-mac"] || 0) + "</b> · Windows <b>" + fmt(s["dl-win"] || 0) + "</b> · iPhone <b>" + fmt(s["dl-ios"] || 0) + "</b> · Android <b>" + fmt(s["dl-android"] || 0) + "</b> · Beta form opened <b>" + fmt(s.beta || 0) + "</b></p></div><div class=\"pad\"></div>";
+      '</div></div><div class="pad"></div>';
+    h += '<div class="grid g3">' + dropCard(s, st, nm) + dlCard(s) + actionsCard(s) + '</div><div class="pad"></div>';
     var pages = (hm.pages || []).concat(["/", "/get/", "/buy/", "/faq/"]).filter(function (x, i, a) { return a.indexOf(x) === i; });
     h += '<div class="card"><div class="ch"><h3>Click heat map <span class="hint">' + fmt(hm.total) + " clicks</span></h3><div class=\"chips\">" + ["d", "t", "m"].map(function (w) { return '<button class="chip' + (S.hm.w === w ? " on" : "") + '" data-w="' + w + '">' + { d: "Desktop", t: "Tablet", m: "Phone" }[w] + "</button>"; }).join("") +
       '<select class="inp" id="hm-path">' + pages.map(function (pth) { return "<option" + (pth === S.hm.path ? " selected" : "") + ">" + esc(pth) + "</option>"; }).join("") + "</select></div></div>" +
@@ -405,7 +408,38 @@ V.funnel = function () {
     heat(hm.dots || []);
   });
 };
-function biggest(s, st, nm) { var w = null, lo = 2; for (var i = 1; i < st.length; i++) { var a = s[st[i - 1]] || 0, b = s[st[i]] || 0; if (a && b / a < lo) { lo = b / a; w = i; } } return w ? nm[st[w - 1]] + " → " + nm[st[w]] + " (" + Math.round(lo * 100) + "% continue)" : "–"; }
+// the step where the most people stop; needs enough visits to mean anything
+function dropCard(s, st, nm) {
+  var w = null, lo = 2;
+  for (var i = 1; i < st.length; i++) { var a = s[st[i - 1]] || 0, b = s[st[i]] || 0; if (a >= 5 && b / a < lo) { lo = b / a; w = i; } }
+  var body;
+  if ((s.visit || 0) < 20 || w === null) body = '<div class="val" style="font-size:22px">Not enough visits yet</div><p class="cmp" style="margin:8px 0 0">The biggest drop-off shows here once at least 20 visits come in for ' + rangeName() + ".</p>";
+  else {
+    var a = s[st[w - 1]] || 0, b = s[st[w]] || 0;
+    body = '<div class="val">' + Math.round((1 - lo) * 100) + '%<span style="font-size:15px;color:var(--dim);font-weight:500"> stop here</span></div>' +
+      '<div class="drop"><span class="pill">' + esc(nm[st[w - 1]]) + '</span><span class="arr">→</span><span class="pill r">' + esc(nm[st[w]]) + "</span></div>" +
+      '<p class="cmp" style="margin:10px 0 0">' + fmt(a - b) + " of " + fmt(a) + " didn’t continue. " + esc(TIPS[st[w]] || "") + "</p>";
+  }
+  return '<div class="card kpi"><div class="lbl">Biggest drop-off</div>' + body + "</div>";
+}
+var TIPS = { pricing: "Most visitors never scroll to the price: a clearer first screen or a price near the top may help.",
+  buy: "They see the price but don’t click Buy: the Pro list or the free-trial line may need to do more work.",
+  checkout: "They click Buy but checkout doesn’t open: worth testing the buy page on a phone.",
+  paid: "They open checkout and leave: card, Apple Pay, or the total may be surprising them." };
+function dlCard(s) {
+  var P = [["mac", "Mac", "#0d1014"], ["win", "Windows", "#3b6ef5"], ["ios", "iPhone", "#0fa37f"], ["android", "Android", "#8b5cf6"]], tot = s.download || 0;
+  var max = Math.max.apply(null, P.map(function (p) { return s["dl-" + p[0]] || 0; }).concat([1]));
+  return '<div class="card kpi"><div class="lbl">Download clicks</div><div class="val">' + fmt(tot) + '<span style="font-size:15px;color:var(--dim);font-weight:500"> · ' + pct(tot, s.visit || 0) + ' of visits</span></div><div class="bars" style="margin-top:14px">' +
+    P.map(function (p) { var n = s["dl-" + p[0]] || 0; return '<div class="bar"><span class="nm"><i class="dot" style="background:' + p[2] + '"></i>' + p[1] + '</span><span class="n">' + fmt(n) + (tot ? " · " + pct(n, tot) : "") + '</span><span class="tr"><i style="width:' + (n / max * 100) + "%;background:" + p[2] + '"></i></span></div>'; }).join("") + "</div></div>";
+}
+function actionsCard(s) {
+  var left = Math.max(0, (s.checkout || 0) - (s.paid || 0));
+  var row = function (label, n, sub, cls) { return '<div class="act"><div><div class="an">' + label + '</div><div class="cmp">' + sub + '</div></div><span class="pill ' + (cls || "") + '">' + fmt(n) + "</span></div>"; };
+  return '<div class="card kpi"><div class="lbl">Other signals</div><div class="acts">' +
+    row("Beta form opened", s.beta || 0, "visits that opened triage.fyi/beta", "b") +
+    row("Left checkout", left, "opened checkout but didn’t pay", left ? "o" : "") +
+    row("Bought", s.paid || 0, pct(s.paid || 0, s.visit || 0) + " of all visits", s.paid ? "g" : "") + "</div></div>";
+}
 function heat(dots) {
   var W = { d: 1440, t: 1024, m: 390 }[S.hm.w], box = $("#hm"), f = $("#hm-f"), cv = $("#hm-c");
   f.style.width = W + "px"; f.src = S.hm.path + "?nostats=1";
