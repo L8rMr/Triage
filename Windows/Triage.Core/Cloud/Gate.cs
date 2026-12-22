@@ -28,6 +28,8 @@ public sealed class Gate
     readonly ConcurrentDictionary<string, TaskCompletionSource<(string, int)?>> stunWaits = new();
     readonly object gate = new();
     public bool Up { get; private set; }
+    bool complained;
+    volatile bool retrying;
 
     sealed class Flow
     {
@@ -59,7 +61,7 @@ public sealed class Gate
                 v4.Bind(new IPEndPoint(IPAddress.Any, Port));
                 _ = Task.Run(() => Receive(v4));
             }
-            catch (Exception e) { v4 = null; RemoteServer.Shared.Record("Internet", $"Front gate couldn't open UDP {Port} ({e.Message})"); }
+            catch (Exception e) { v4?.Dispose(); v4 = null; if (!complained) RemoteServer.Shared.Record("Internet", $"Front gate couldn't open UDP {Port} ({e.Message})"); }
             foreach (var a in NetOptions.IPv6 ? Reach.PublicV6() : new List<string>())
             {
                 try
@@ -70,9 +72,18 @@ public sealed class Gate
                     v6.Add((s, a));
                     _ = Task.Run(() => Receive(s));
                 }
-                catch (Exception e) { RemoteServer.Shared.Record("Internet", $"Front gate couldn't open [{a}]:{Port} ({e.Message})"); }
+                catch (Exception e) { if (!complained) RemoteServer.Shared.Record("Internet", $"Front gate couldn't open [{a}]:{Port} ({e.Message})"); }
             }
             Up = v4 != null || v6.Count > 0;
+            if (!Up)
+            {
+                // Windows hands this port out to any app now and then. It used to stay shut until Triage restarted, and
+                // phones away from home couldn't get in: keep trying until it's free. (Said once in the log.)
+                complained = true;
+                if (!retrying) { retrying = true; _ = Task.Run(async () => { while (!Up && NetOptions.Gate) { await Task.Delay(TimeSpan.FromSeconds(30)); Start(); } retrying = false; }); }
+                return;
+            }
+            complained = false;
             if (Up) RemoteServer.Shared.Record("Internet", $"Front gate open on UDP {Port}" + (v6.Count > 0 ? $" (IPv4 and {v6.Count} IPv6)" : ""));
             _ = Task.Run(Sweep);
         }
