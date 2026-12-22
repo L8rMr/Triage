@@ -36,23 +36,26 @@ struct SettingsScreen: View {
 
     var body: some View {
         List {
-            Section {
-                row(.general, "General", "gearshape")
-                if everPaired || link.phase == .ready { row(.computer, link.macName.isEmpty ? W.mac : Computers.display(link.macName), W.symbol) }
-                row(.appearance, "Appearance", "paintpalette")
-                row(.remote, "Remote desktop", "display")
+            Group {
+                Section {
+                    row(.general, "General", "gearshape")
+                    if everPaired || link.phase == .ready { row(.computer, link.macName.isEmpty ? W.mac : Computers.display(link.macName), W.symbol) }
+                    row(.appearance, "Appearance", "paintpalette")
+                    row(.remote, "Remote desktop", "display")
+                }
+                if !everPaired { GetComputerSection() }
+                Section {
+                    NavigationLink { ConnectionLogScreen() } label: { Label("Connection Log", systemImage: "clock.arrow.circlepath") }
+                    row(.help, "Help", "questionmark.circle")
+                }
+                if everPaired { GetComputerSection() }
+                Section {
+                    // Pro and the key live at the bottom: one quiet line once you have it, a row to get it otherwise
+                    if proSettled { proLine } else { row(.pro, "Triage Pro", "seal") }
+                    LabeledContent("Version", value: "\(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0") (\(Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? ""))")
+                }
             }
-            if !everPaired { GetComputerSection() }
-            Section {
-                NavigationLink { ConnectionLogScreen() } label: { Label("Connection Log", systemImage: "clock.arrow.circlepath") }
-                row(.help, "Help", "questionmark.circle")
-            }
-            if everPaired { GetComputerSection() }
-            Section {
-                // Pro and the key live at the bottom: one quiet line once you have it, a row to get it otherwise
-                if proSettled { proLine } else { row(.pro, "Triage Pro", "seal") }
-                LabeledContent("Version", value: "\(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0") (\(Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? ""))")
-            }
+            .listRowBackground(Color.glass700)      // the theme's card, not iOS gray
         }
         .scrollContentBackground(.hidden)
         .themeBackdrop()
@@ -87,14 +90,17 @@ struct SettingsScreen: View {
 
     @ViewBuilder private func pageView(_ p: Page) -> some View {
         Form {
-            switch p {
-            case .general: general; if CrashReports.available { CrashReportsSection() }
-            case .computer: connection
-            case .appearance: appearance; CustomizeSections()
-            case .remote: remote
-            case .pro: ProSection()
-            case .help: help
+            Group {
+                switch p {
+                case .general: general; if CrashReports.available { CrashReportsSection() }
+                case .computer: connection
+                case .appearance: appearance; CustomizeSections()
+                case .remote: remote
+                case .pro: ProSection()
+                case .help: help
+                }
             }
+            .listRowBackground(Color.glass700)      // the theme's card, not iOS gray
         }
         .scrollContentBackground(.hidden)
         .themeBackdrop()
@@ -327,20 +333,23 @@ struct ConnectionLogScreen: View {
 
     var body: some View {
         Form {
-            Picker("Show", selection: $filter) {
-                Text("Everything").tag("all"); Text("Connects").tag("connects"); Text("Failed connections").tag("trouble")
-            }
-            .pickerStyle(.segmented)
-            Section { Toggle("Technical details", isOn: $technical) }
-            Section {
-                if shown.isEmpty { Text(filter == "trouble" ? "No failed connections" : "Nothing yet").foregroundStyle(.secondary) }
-                ForEach(shown) { e in
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(technical ? e.text : ConnWords.log(e.text)).font(.callout.weight(.medium)).foregroundStyle(e.trouble ? Color.coral : Color.primary)
-                        Text([e.computer, Self.fmt.string(from: e.t)].filter { !$0.isEmpty }.joined(separator: " · ")).font(.caption).foregroundStyle(.secondary)
-                    }
+            Group {
+                Picker("Show", selection: $filter) {
+                    Text("Everything").tag("all"); Text("Connects").tag("connects"); Text("Failed connections").tag("trouble")
                 }
-            } header: { Text("\(shown.count) of the last \(log.all.count) events") }
+                .pickerStyle(.segmented)
+                Section { Toggle("Technical details", isOn: $technical) }
+                Section {
+                    if shown.isEmpty { Text(filter == "trouble" ? "No failed connections" : "Nothing yet").foregroundStyle(.secondary) }
+                    ForEach(shown) { e in
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(technical ? e.text : ConnWords.log(e.text)).font(.callout.weight(.medium)).foregroundStyle(e.trouble ? Color.coral : Color.primary)
+                            Text([e.computer, Self.fmt.string(from: e.t)].filter { !$0.isEmpty }.joined(separator: " · ")).font(.caption).foregroundStyle(.secondary)
+                        }
+                    }
+                } header: { Text("\(shown.count) of the last \(log.all.count) events") }
+            }
+            .listRowBackground(Color.glass700)      // the theme's card, not iOS gray
         }
         .scrollContentBackground(.hidden)
         .themeBackdrop()

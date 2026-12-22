@@ -109,7 +109,7 @@ public sealed class HomePage : PageBase
             var head = Ui.H(10, Ui.Icon(t.Symbol, 13, Look.Accent).Also(i => i.Width = 18), Ui.T(t.Title, 13, FontWeights.SemiBold)).Also(h => h.Margin = new Thickness(0, 0, 10, 0));
             DockPanel.SetDock(head, Dock.Left);
             line.Children.Add(head);
-            line.Children.Add(Ui.T(t.Detail, 12, color: Look.Secondary).Also(x => { x.TextTrimming = TextTrimming.CharacterEllipsis; x.TextWrapping = TextWrapping.NoWrap; x.Margin = new Thickness(0, 0, 10, 0); }));
+            line.Children.Add(Ui.T(t.Detail, 12, color: Look.Secondary).Also(x => { x.TextTrimming = TextTrimming.CharacterEllipsis; x.TextWrapping = TextWrapping.NoWrap; x.VerticalAlignment = VerticalAlignment.Center; x.Margin = new Thickness(0, 0, 10, 0); }));
             left = line;
             var r = Ui.H(8);
             if (t.ActionLabel != null) r.Children.Add(Ui.Btn(t.ActionLabel, () => t.Action?.Invoke(), small: true));
