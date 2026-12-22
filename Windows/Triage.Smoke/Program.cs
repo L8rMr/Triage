@@ -276,6 +276,7 @@ async Task<Phone> Connect()
         Console.WriteLine($"free PC, {op}: {(ok ? "ok" : rr?["error"])}");
         if (ok != wantOk || (!ok && rr?["error"]?.ToString().StartsWith("Part of Triage Pro") != true)) { Console.WriteLine($"FAIL: free PC and {op}"); failures++; }
     }
+    if (License.Remote(null, "Phone", (_, _) => { }, share: true).ContainsKey("key")) { Console.WriteLine("FAIL: a PC without a key handed one over"); failures++; }
     if (License.RemoteUnlocked || License.Shared.State != License.Kind.Expired) { Console.WriteLine("FAIL: trial over but still Pro"); failures++; }
     License.Shared.TestTrialStart(DateTime.UtcNow);
     // "Ready for away?" rides along in the hello: four yes/no answers the phone can show

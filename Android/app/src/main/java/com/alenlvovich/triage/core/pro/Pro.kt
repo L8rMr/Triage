@@ -4,6 +4,8 @@ import com.alenlvovich.triage.core.link.LinkException
 import com.alenlvovich.triage.core.link.Links
 import com.alenlvovich.triage.core.link.MacLink
 import com.alenlvovich.triage.core.link.Phase
+import com.alenlvovich.triage.core.link.bool
+import com.alenlvovich.triage.core.link.string
 import com.alenlvovich.triage.core.store.Prefs
 import com.alenlvovich.triage.core.store.Secrets
 import kotlinx.coroutines.CoroutineScope
@@ -62,7 +64,7 @@ class Pro(
         links.allow = ::allow
         links.unlocked = { isUnlocked }
         links.onProRefusal = { f -> asking.value = f }
-        links.onProChanged = { l -> refresh(); if (!l.pro.value) carryKey(l) }
+        links.onProChanged = { l -> refresh(); if (l.needsKey) carryKey(l) else borrowKey(l) }
         refresh()
     }
 
@@ -132,7 +134,7 @@ class Pro(
         checkIn(force = true)
         say(if (_state.value.updatesEnded) "${i.planName}: this key's updates ended before this version" else "Pro unlocked: ${i.planName}")
         // the computers this phone is connected to get it too (one person, up to 3 computers)
-        for (l in links.all.value) if (l.phase.value == Phase.Ready && !l.pro.value) carryKey(l)
+        for (l in links.all.value) if (l.phase.value == Phase.Ready && l.needsKey) carryKey(l)
         return null
     }
 
@@ -160,12 +162,28 @@ class Pro(
         scope.launch { unlock(link, quiet = true) }
     }
 
+    /** And the other way: a computer you entered a key on hands it to this phone (Full control only), so your other
+     *  computers get it without you typing it again. */
+    private fun borrowKey(link: MacLink) {
+        if (key != null || link.mode.value != "full" || !link.supports("license")) return
+        scope.launch {
+            val k = runCatching { link.call("license", buildJsonObject { put("share", true) })["key"].string() }.getOrNull() ?: return@launch
+            if (key != null || LicenseKey.decode(k) == null) return@launch
+            secrets.set("license.key", k.toByteArray(Charsets.UTF_8))
+            seen.reset()
+            refresh()
+            checkIn(force = true)
+            for (l in links.all.value) if (l !== link && l.phase.value == Phase.Ready && l.needsKey) carryKey(l)
+        }
+    }
+
     /** Hand the key to a computer over the link: it checks it offline, like a key typed there. */
     suspend fun unlock(link: MacLink, quiet: Boolean = false) {
         val k = key ?: return
         try {
-            link.call("license", buildJsonObject { put("key", k) })
-            say("${link.macName.value} is Triage Pro now")
+            // auto: the computer keeps a key it has, and one removed there stays removed
+            val d = link.call("license", buildJsonObject { put("key", k); if (quiet) put("auto", true) })
+            if (d["pro"].bool() != false && d["trialDays"] == null) say("${link.macName.value} is Triage Pro now")
         } catch (e: LinkException) { if (!quiet) say(e.message ?: "") }
     }
 

@@ -254,6 +254,8 @@ final class MacLink: ObservableObject {
     @Published private(set) var ops: Set<String> = []
     /// The computer is Triage Pro (licensed or in its trial), so this phone is too. Older computers don't say: not Pro.
     @Published private(set) var pro = false
+    /// No key there yet: not Pro, or only trying it.
+    @Published private(set) var needsKey = false
     var isPC: Bool { platform == "windows" }
     func supports(_ op: String) -> Bool { ops.isEmpty || ops.contains(op) }
 
@@ -1005,6 +1007,7 @@ final class MacLink: ObservableObject {
             let ops = Set(body["ops"] as? [String] ?? [])
             // a computer that knows licensing always says; one from before licensing has nothing to lock
             let pro = body["pro"] as? Bool ?? !ops.contains("license")
+            let trial = body["trialDays"] != nil
             let via = label
             // a newer computer sends its "Ready for away?" check ({ready, reachable, screen, control});
             // an older one only has its card, where a router door means it's reachable
@@ -1023,8 +1026,8 @@ final class MacLink: ObservableObject {
                 self.platform = os
                 self.ops = ops
                 self.pro = pro
+                self.needsKey = !pro || trial
                 Pro.shared.computersChanged()
-                if !pro { Pro.shared.carryKey(to: self) }     // bought Pro on this phone: the computer gets the key too
                 if let name { Computers.note(name, os: os, mac: macID) }
                 if let theme { self.macTheme = theme; if self.foreground { ThemeModel.shared.macThemeID = theme } }
                 self.info = info
@@ -1034,6 +1037,7 @@ final class MacLink: ObservableObject {
                 self.session += 1
                 if case .service = self.target?.endpoint, self.foreground { self.rememberedMac = name }
                 Links.shared.ready(self)
+                Pro.shared.ready(self)     // the key goes wherever it's missing: this computer, or this phone
             }
             Task { _ = try? await self.call("subscribe", ["vitals": true]) }
             // a computer that can send "your AI needs you" alerts: ask for notifications once, now that it's paired
@@ -1052,7 +1056,8 @@ final class MacLink: ObservableObject {
         case "vitals":
             if let v: Vitals = decode(o["body"] ?? [:]) { DispatchQueue.main.async { self.vitals = v } }
             if let p = (o["body"] as? [String: Any])?["pro"] as? Bool {
-                DispatchQueue.main.async { if self.pro != p { self.pro = p; Pro.shared.computersChanged() } }
+                let need = !p || (o["body"] as? [String: Any])?["trialDays"] != nil
+                DispatchQueue.main.async { if self.needsKey != need { self.needsKey = need }; if self.pro != p { self.pro = p; Pro.shared.computersChanged() } }
             }
         case "theme":
             if let id = (o["body"] as? [String: Any])?["id"] as? String {
