@@ -50,6 +50,7 @@ public sealed class AppsPage : PageBase
 
         var head = new StackPanel { Margin = new Thickness(28, 18, 28, 0) };
         head.Children.Add(Ui.PageTitle("Apps", "Everything running, grouped by app. Click a row for its processes; quitting asks the app nicely first."));
+        head.Children.Add(new Live(Top).Also(t => t.Margin = new Thickness(0, 14, 0, 0)));
         var field = Ui.Field(filter, "Filter apps", 240);
         field.TextChanged += (_, _) => { filter = field.Text; list.Refresh(); };
         var loads = Ui.Segments(new List<(string, string)> { ("all", "All"), ("busy", "Busy"), ("heavy", "Using lots of memory") }, load, v => { load = v; Render(); });
@@ -63,6 +64,45 @@ public sealed class AppsPage : PageBase
     }
 
     Live list = null!;
+
+    /// The whole PC, then who's using it. Click a card for what's behind it.
+    UIElement Top()
+    {
+        var s = Vitals.Snap; var apps = Vitals.Apps;
+        var cards = new UniformGridAuto(220, 14, new UIElement[]
+        {
+            HeartPage.Stat("CPU", Fmt.Pct(s.Cpu), $"{Environment.ProcessorCount} cores", Vitals.Cpu, 100, Look.C(Look.Theme.Cpu)).Also(c => c.Hand(() => VitalDetail.Show(Shell, "cpu"))),
+            HeartPage.Stat("MEMORY", Fmt.Mem(s.MemUsed), $"of {Fmt.Mem(s.MemTotal)} · page file {Fmt.Mem(s.SwapUsed)}", Vitals.Mem, 100, Look.C(Look.Theme.Mem)).Also(c => c.Hand(() => VitalDetail.Show(Shell, "mem"))),
+            HeartPage.Stat("NETWORK", "↓ " + Fmt.Rate(s.NetIn), "↑ " + Fmt.Rate(s.NetOut), Vitals.NetIn, 0, Look.C(Look.Theme.Net)).Also(c => c.Hand(() => NetDetail.Show(Shell))),
+        }, fill: true);
+        double all = apps.Sum(a => a.Cpu), win = apps.Where(a => a.IsSystem).Sum(a => a.Cpu);
+        var top = apps.Where(a => !a.IsSystem).MaxBy(a => a.Cpu);
+        var listed = apps.Aggregate(0UL, (n, a) => n + a.Memory);
+        // why the list doesn't add up to the memory in use: the kernel's belongs to no app, and the page file is on disk
+        return Ui.V(12, cards,
+            Split("Processor " + Fmt.Pct(all), new[] { ("Apps", all - win, Fmt.Pct(all - win), Look.Cpu), ("Windows itself", win, Fmt.Pct(win), Look.Mem) },
+                top is { Cpu: >= 1 } ? $"busiest: {top.Name} {Fmt.Pct(top.Cpu)}" : ""),
+            Split("In use " + Fmt.Mem(s.MemUsed), new[] { ("Apps and caches", (double)s.MemApp, Fmt.Mem(s.MemApp), Look.Mem), ("Windows kernel", (double)s.MemWired, Fmt.Mem(s.MemWired), Look.Cpu) },
+                $"the apps listed hold {Fmt.Mem(listed)}" + (s.SwapUsed > 0 ? $" · page file {Fmt.Mem(s.SwapUsed)} on disk, not counted" : "")));
+    }
+
+    /// One bar split by share, and what each color is.
+    static UIElement Split(string total, (string name, double size, string text, Brush color)[] parts, string note)
+    {
+        var bar = new Grid { Height = 8 };
+        var key = new WrapPanel();
+        key.Children.Add(Ui.T(total, 11, FontWeights.SemiBold).Also(t => t.Margin = new Thickness(0, 0, 14, 0)));
+        foreach (var (name, size, text, color) in parts)
+        {
+            bar.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(Math.Max(size, 0.001), GridUnitType.Star), MinWidth = 3 });
+            var b = new Border { Background = color, CornerRadius = new CornerRadius(3), Margin = new Thickness(0, 0, 2, 0) };
+            Grid.SetColumn(b, bar.ColumnDefinitions.Count - 1);
+            bar.Children.Add(b);
+            key.Children.Add(Ui.H(5, new Border { Width = 7, Height = 7, CornerRadius = new CornerRadius(4), Background = color, VerticalAlignment = VerticalAlignment.Center }, Ui.T($"{name} {text}", 11)).Also(h => h.Margin = new Thickness(0, 0, 14, 0)));
+        }
+        if (note.Length > 0) key.Children.Add(Ui.T(note, 11, color: Look.Secondary));
+        return Ui.V(6, bar, key);
+    }
 
     UIElement Rows()
     {
@@ -80,12 +120,6 @@ public sealed class AppsPage : PageBase
         };
         var sorted = (sortKey == "name" ? asc : asc) ? l.ToList() : l.Reverse().ToList();
         var v = new StackPanel();
-        // why the list doesn't add up to "in use": Windows' own kernel memory belongs to no app, and the page file is on disk
-        var s = Vitals.Snap;
-        var listed = apps.Aggregate(0UL, (n, a) => n + a.Memory);
-        v.Children.Add(Ui.T($"In use {Fmt.Mem(s.MemUsed)} = apps and caches {Fmt.Mem(s.MemApp)} + Windows kernel {Fmt.Mem(s.MemWired)}" +
-            $" · the apps listed hold {Fmt.Mem(listed)}" + (s.SwapUsed > 0 ? $" · page file {Fmt.Mem(s.SwapUsed)} (on disk, not counted)" : ""),
-            11, color: Look.Secondary, wrap: true).Also(t => t.Margin = new Thickness(0, 2, 0, 8)));
         foreach (var a in sorted)
         {
             var app = a;

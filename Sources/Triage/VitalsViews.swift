@@ -38,11 +38,17 @@ struct AppsView: View {
     @State private var mems: Set<String> = []
     private static func memBucket(_ m: UInt64) -> String { m >= 1 << 30 ? "Over 1 GB" : m >= 100 << 20 ? "100 MB – 1 GB" : "Under 100 MB" }
 
-    private var filtersOn: Bool { !filter.isEmpty || !types.isEmpty || !loads.isEmpty || !mems.isEmpty }
+    /// The three quick views, on top of the filters in the column headers.
+    @State private var view = "all"
+    private static func shows(_ a: AppUsage, _ v: String) -> Bool { v == "busy" ? a.cpu >= 5 : v == "heavy" ? a.memory >= 500_000_000 : true }
+    /// The app's name, or a process inside it.
+    private static func named(_ a: AppUsage, _ f: String) -> Bool { TextFilter.matches(a.name, f) || a.processes.contains { TextFilter.matches($0.name, f) } }
+
+    private var filtersOn: Bool { view != "all" || !filter.isEmpty || !types.isEmpty || !loads.isEmpty || !mems.isEmpty }
 
     private var sorted: [AppUsage] {
         let list = monitor.apps.filter {
-            TextFilter.matches($0.name, filter)
+            Self.shows($0, view) && (filter.isEmpty || Self.named($0, filter))
                 && (types.isEmpty || types.contains(Self.type($0)))
                 && (loads.isEmpty || loads.contains(Self.load($0)))
                 && (mems.isEmpty || mems.contains(Self.memBucket($0.memory)))
@@ -85,7 +91,29 @@ struct AppsView: View {
             }
             // why the list doesn't add up to the memory in use: macOS's own memory belongs to no app, compressed memory
             // isn't counted under the app it came from, and swap is on disk
-            MemoryBreakdown(snap: monitor.snap, listed: monitor.apps.reduce(0) { $0 + $1.memory })
+            VStack(alignment: .leading, spacing: 10) {
+                ProcessorBreakdown(apps: monitor.apps)
+                MemoryBreakdown(snap: monitor.snap, listed: monitor.apps.reduce(0) { $0 + $1.memory })
+            }
+
+            HStack(spacing: 12) {
+                HStack(spacing: 7) {
+                    Image(systemName: "magnifyingglass").font(.ui(size: 12)).foregroundStyle(.secondary)
+                    TextField("Filter apps", text: $filter).textFieldStyle(.plain).font(.ui(size: 13))
+                    if !filter.isEmpty {
+                        Button { filter = "" } label: { Image(systemName: "xmark.circle.fill") }
+                            .buttonStyle(.plain).foregroundStyle(.secondary).iconHelp("Clear the filter")
+                    }
+                }
+                .padding(.horizontal, 10).padding(.vertical, 7).frame(width: 240).glass(9)
+                Picker("Show", selection: $view) {
+                    Text("All").tag("all")
+                    Text("Busy").tag("busy")
+                    Text("Using lots of memory").tag("heavy")
+                }
+                .pickerStyle(.segmented).labelsHidden().fixedSize()
+                Spacer()
+            }
 
             HStack(spacing: 12) {
                 Color.clear.frame(width: 28, height: 1)
@@ -100,7 +128,7 @@ struct AppsView: View {
 
             if filtersOn {
                 FilterSummary(shown: sorted.count, total: monitor.apps.count, bytes: nil) {
-                    filter = ""; types = []; loads = []; mems = []
+                    filter = ""; view = "all"; types = []; loads = []; mems = []
                 }
                 .padding(.horizontal, 14)
             }
@@ -164,8 +192,8 @@ struct AppRow: View {
                 Button(action: onQuit) { Image(systemName: "xmark.circle.fill") }
                     .buttonStyle(.plain)
                     .foregroundStyle(.secondary)
-                    .opacity(hover && !app.isSystem ? 1 : 0)
-                    .disabled(app.isSystem)
+                    .opacity(hover && app.canQuit ? 1 : 0)
+                    .disabled(!app.canQuit)
                     .iconHelp("Quit \(app.name)")
                     .frame(width: 18)
             }
@@ -181,7 +209,7 @@ struct AppRow: View {
                     Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: p)]) }
                 }
                 Button("Copy Name") { NSPasteboard.general.clearContents(); NSPasteboard.general.setString(app.name, forType: .string) }
-                if !app.isSystem {
+                if app.canQuit {
                     Divider()
                     Button("Quit \(app.name)…", action: onQuit)
                 }
@@ -192,7 +220,7 @@ struct AppRow: View {
                     ForEach(app.processes.prefix(12)) { p in
                         HStack {
                             Text(p.name).font(.ui(size: 11)).lineLimit(1).truncationMode(.middle)
-                            Text("\(p.pid)").font(.ui(size: 10, design: .monospaced)).foregroundStyle(.tertiary)
+                            Text(p.pid > 0 ? "\(p.pid)" : "").font(.ui(size: 10, design: .monospaced)).foregroundStyle(.tertiary)
                             Spacer()
                             Text(Fmt.pct(p.cpu)).font(.ui(size: 11)).monospacedDigit().frame(width: 60, alignment: .trailing)
                             Text(Fmt.mem(p.memory)).font(.ui(size: 11)).monospacedDigit().foregroundStyle(.secondary)
@@ -537,7 +565,7 @@ struct MenuPanel: View {
             }
 
             Text("USING THE MOST").font(.ui(size: 10, weight: .semibold)).kerning(0.6).foregroundStyle(.secondary).padding(.top, 2)
-            ForEach(Array(monitor.topByCPU.filter { !$0.isSystem }.prefix(3))) { app in
+            ForEach(Array(monitor.topByCPU.filter { $0.canQuit }.prefix(3))) { app in
                 HStack(spacing: 8) {
                     Image(nsImage: Icons.icon(for: app)).resizable().frame(width: 18, height: 18)
                     Text(app.name).font(.ui(size: 12)).lineLimit(1)
@@ -810,6 +838,35 @@ struct MenuPanel: View {
 
 
 /// "In use 13.2 GB = apps 9.1 GB + macOS and drivers 2.8 GB + compressed 1.3 GB", as a bar and one line, plus swap.
+/// The number at the top of Apps, split into who's using it.
+struct ProcessorBreakdown: View {
+    let apps: [AppUsage]
+    var body: some View {
+        let mac = apps.filter(\.isSystem).reduce(0) { $0 + $1.cpu }, all = apps.reduce(0) { $0 + $1.cpu }
+        let top = apps.filter { !$0.isSystem }.max { $0.cpu < $1.cpu }
+        let parts: [(String, Double, Color)] = [("Apps", all - mac, Theme.cpu), ("macOS itself", mac, Theme.mem)]
+        VStack(alignment: .leading, spacing: 6) {
+            GeometryReader { g in
+                HStack(spacing: 2) {
+                    ForEach(parts, id: \.0) { p in
+                        RoundedRectangle(cornerRadius: 3).fill(p.2).frame(width: max(2, g.size.width * p.1 / max(all, 0.1) - 2))
+                    }
+                }
+            }
+            .frame(height: 8)
+            HStack(spacing: 14) {
+                Text("Processor \(Fmt.pct(all))").fontWeight(.semibold)
+                ForEach(parts, id: \.0) { p in
+                    HStack(spacing: 5) { Circle().fill(p.2).frame(width: 7, height: 7); Text("\(p.0) \(Fmt.pct(p.1))") }
+                }
+                if let top, top.cpu >= 1 { Text("busiest: \(top.name) \(Fmt.pct(top.cpu))").foregroundStyle(.secondary) }
+            }
+            .font(.ui(size: 11)).monospacedDigit()
+            .lineLimit(1).minimumScaleFactor(0.75)
+        }
+    }
+}
+
 struct MemoryBreakdown: View {
     let snap: SystemSnapshot
     let listed: UInt64

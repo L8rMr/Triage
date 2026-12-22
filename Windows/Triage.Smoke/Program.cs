@@ -516,6 +516,15 @@ async Task<string?> Stranger(string id, int tries)
 // 4. Windows-only pieces: per-app sampling, H.264 encoder, screen grab
 if (OperatingSystem.IsWindows())
 {
+    {
+        // the list has to add up to the number at the top, with something busy going on
+        var s = new ProcessSampler(); s.Sample();
+        var spin = System.Diagnostics.Stopwatch.StartNew(); while (spin.ElapsedMilliseconds < 1500) { }
+        var list = s.Sample(); var sum = list.Sum(a => a.Cpu); var win = list.FirstOrDefault(a => a.IsSystem);
+        var good = s.Whole > 5 && Math.Abs(sum - s.Whole) < 2;
+        Console.WriteLine($"{(good ? "ok  " : "FAIL")} apps add up to the PC: {sum:0.0}% of {s.Whole:0.0}% (Windows {win?.Cpu:0.0}%, of it no program's {win?.Processes.FirstOrDefault(p => p.Pid == 0)?.Cpu ?? 0:0.0}%)");
+        if (!good) failures++;
+    }
     try { var direct = new ProcessSampler().Sample(); Console.WriteLine($"sampler direct: {direct.Count} apps"); }
     catch (Exception e) { Console.WriteLine("sampler: " + e); }
     var apps = Triage.Monitor.Shared.TopByCPU;

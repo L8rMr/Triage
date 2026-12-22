@@ -15,6 +15,7 @@ if CommandLine.arguments.contains("--license-check") { exit(LicenseKey.selfCheck
 // `--renew-check`: the renewal reminder thresholds (CI), then quit.
 if CommandLine.arguments.contains("--renew-check") { exit(RenewReminder.selfCheck()) }
 // `--crash-check`: what a crash report holds, and doesn't (CI), then quit.
+if CommandLine.arguments.contains("--apps-check") { exit(ProcessSampler.selfCheck()) }
 if CommandLine.arguments.contains("--crash-check") { exit(CrashReport.selfCheck()) }
 // GPU, camera and mic, crashes, and browsers: the rules, then each report once on this machine
 if CommandLine.arguments.contains("--report-check") { exit(Report.selfCheck()) }
