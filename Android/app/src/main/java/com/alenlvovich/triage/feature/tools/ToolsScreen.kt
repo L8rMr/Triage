@@ -13,6 +13,10 @@ import androidx.compose.material.icons.automirrored.filled.ShowChart
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.AutoFixHigh
 import androidx.compose.material.icons.filled.Autorenew
+import androidx.compose.material.icons.filled.BugReport
+import androidx.compose.material.icons.filled.DeveloperBoard
+import androidx.compose.material.icons.filled.Public
+import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material.icons.filled.Bedtime
 import androidx.compose.material.icons.filled.Coffee
 import androidx.compose.material.icons.filled.ContentPaste
@@ -90,6 +94,7 @@ fun toolSections(mac: String): List<Pair<String, List<ToolEntry>>> = listOf(
         ToolEntry("autopilot", "Folder Autopilot", Icons.Filled.AutoFixHigh, "Rules that tidy folders on their own"),
         ToolEntry("wifi", "Wi-Fi", Icons.Filled.Wifi, "The $mac's network, signal, and nearby networks"),
         ToolEntry("sound", "Sound Mixer", Icons.Filled.Tune, "Volume for every app and the output"),
+        ToolEntry("privacy", "Camera and Mic", Icons.Filled.Videocam, "Which app has them on, and which had them before"),
     ),
     "Make room" to listOf(
         ToolEntry("space", "Free Up Space", Icons.Filled.AutoAwesome, "Cleanup suggestions, safe and undoable"),
@@ -97,6 +102,7 @@ fun toolSections(mac: String): List<Pair<String, List<ToolEntry>>> = listOf(
         ToolEntry("dupes", "Duplicate Finder", Icons.Filled.FileCopy, "Identical files, keep just one"),
         ToolEntry("forgotten", "Forgotten Files", Icons.Filled.HistoryToggleOff, "Big files you haven't opened in ages"),
         ToolEntry("uninstall", "App Uninstaller", Icons.Filled.DeleteSweep, "Remove apps and what they leave behind"),
+        ToolEntry("browsers", "Browser Cleanup", Icons.Filled.Public, "Cache, cookies, and nosy extensions"),
     ),
     "Fix a slow $mac" to listOf(
         ToolEntry(Routes.HEART, "Heart monitor", Icons.Filled.MonitorHeart, "How hard the $mac is working right now"),
@@ -106,6 +112,8 @@ fun toolSections(mac: String): List<Pair<String, List<ToolEntry>>> = listOf(
         ToolEntry("network", "Network by App", Icons.Filled.NetworkCheck, "Who's uploading and downloading right now"),
         ToolEntry("ports", "Servers & Ports", Icons.Filled.Dns, "Local servers and Docker, with one-tap stop"),
         ToolEntry("drives", "Drive Health", Icons.Filled.HealthAndSafety, "SMART status, wear, hours, and temperature"),
+        ToolEntry("sensors", "GPU, Fans, and Sensors", Icons.Filled.DeveloperBoard, "Graphics use, fan speeds, and temperatures"),
+        ToolEntry("crashes", "Crash History", Icons.Filled.BugReport, "What crashed, when, and why"),
     ),
 )
 
@@ -208,6 +216,7 @@ private fun KeepAwakeRow(v: Vitals?, s: ToolState) {
 @Composable
 fun ToolHost(nav: NavHostController, a: Bundle?) {
     val path = a?.getString("path")
+    val w = words()
     when (a?.getString("id")) {
         "pdf" -> PdfEditorScreen(nav)
         "clips" -> ClipsScreen(nav)
@@ -221,6 +230,10 @@ fun ToolHost(nav: NavHostController, a: Bundle?) {
         "ports" -> PortsScreen()
         "history" -> HistoryScreen()
         "drives" -> DrivesScreen()
+        "sensors" -> ReportScreen("sensors", "GPU, Fans, and Sensors", "How hard the graphics chip is working and for which app, how fast the fans spin, and how hot the ${w.mac} is. Updated every 2 seconds.")
+        "crashes" -> ReportScreen("crashes", "Crash History", "Apps that crashed or froze, and times the whole ${w.mac} went down, with the reason in plain words.")
+        "privacy" -> ReportScreen("privacy", "Camera and Mic", "Which app on the ${w.mac} has the camera or mic on right now, and when others used them.")
+        "browsers" -> ReportScreen("browsers", "Browser Cleanup", "Clear each browser's cache or cookies, and see which extensions can read every site. Bookmarks, passwords, and history are never touched.")
         "wifi" -> WiFiScreen()
         "sound" -> SoundScreen()
         "tidy" -> TidyScreen()

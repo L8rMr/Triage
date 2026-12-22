@@ -198,6 +198,7 @@ public static class Glyph
         "flame" => "",
         "photo" or "photo.fill" or "photo.on.rectangle" => "",
         "film" or "film.fill" => "",
+        "video" => "\uE714",
         "music.note" => "",
         "hammer" or "hammer.fill" => "",
         "shippingbox" => "",

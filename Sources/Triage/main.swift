@@ -16,6 +16,8 @@ if CommandLine.arguments.contains("--license-check") { exit(LicenseKey.selfCheck
 if CommandLine.arguments.contains("--renew-check") { exit(RenewReminder.selfCheck()) }
 // `--crash-check`: what a crash report holds, and doesn't (CI), then quit.
 if CommandLine.arguments.contains("--crash-check") { exit(CrashReport.selfCheck()) }
+// GPU, camera and mic, crashes, and browsers: the rules, then each report once on this machine
+if CommandLine.arguments.contains("--report-check") { exit(Report.selfCheck()) }
 // `--shots <folder>`: pictures of every theme for the website (CI), then quit.
 if let i = CommandLine.arguments.firstIndex(of: "--shots"), i + 1 < CommandLine.arguments.count {
     exit(MainActor.assumeIsolated { Shots.run(CommandLine.arguments[i + 1]) })

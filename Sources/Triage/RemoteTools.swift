@@ -10,9 +10,10 @@ import CoreAudio
 
 extension RemoteAPI {
     static let toolReadOps = ["toolDiskMap", "toolScan", "toolApps", "toolStartup", "toolNetwork", "toolPorts", "toolHistory",
-                              "toolDrives", "toolWifi", "toolSound", "toolTidy", "toolRules", "convertTargets", "renamePreview", "jobState"]
+                              "toolDrives", "toolWifi", "toolSound", "toolTidy", "toolRules", "convertTargets", "renamePreview", "jobState",
+                              "toolReport"]
     static let toolWriteOps: Set<String> = ["uninstallApp", "startupSet", "loginItemRemove", "portKill", "docker", "wifiPower",
-                                            "wifiJoin", "soundSet", "tidyApply", "ruleSet", "ruleRun", "convert", "batchRename"]
+                                            "wifiJoin", "soundSet", "tidyApply", "ruleSet", "ruleRun", "convert", "batchRename", "reportAct"]
 
     /// Handled here: returns false when the op isn't a tool op.
     static func tools(_ op: String, _ a: [String: Any], _ s: RemoteSession, _ done: @escaping Done) -> Bool {
@@ -46,6 +47,19 @@ extension RemoteAPI {
         case "renamePreview": hub.rename(a, s, apply: false, done)
         case "batchRename": hub.rename(a, s, apply: true, done)
         case "jobState": hub.jobState(a, done)
+        case "toolReport":
+            guard let id = a["id"] as? String, ReportHub.ids.contains(id) else { done(.failure(RemoteError(message: "This Mac doesn't have that tool yet. Update Triage on it."))); break }
+            ReportHub.shared.load(id) { done(.success($0.wire)) }
+        case "reportAct":
+            guard let id = a["id"] as? String, let act = a["act"] as? String else { done(.failure(RemoteError(message: "Nothing to do"))); break }
+            ReportHub.shared.act(id, act) { r in
+                switch r {
+                case .success(let said):
+                    RemoteServer.shared.record(s.deviceName, said)
+                    done(.success(["said": said]))
+                case .failure(let e): done(.failure(RemoteError(message: e.localizedDescription)))
+                }
+            }
         default: return false
         }
         return true

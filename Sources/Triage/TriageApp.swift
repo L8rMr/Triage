@@ -26,6 +26,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         HotKey.shared.register()
         RuleStore.shared.start()
         ClipboardStore.shared.start()
+        PrivacyWatch.shared.start()   // who has the camera or mic on (Tools › Camera and Mic)
         RemoteServer.shared.start()   // iPhone companion (off until turned on in Settings)
         LidAwake.shared.start()       // Settings › Advanced › Stay reachable with the lid closed
         AIAlerts.shared.start()       // `triage notify …` from AI agents → the iPhone
