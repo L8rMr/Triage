@@ -352,8 +352,8 @@ struct WorkbenchHome: View {
                         }
                         .frame(height: 8)
                     }
-                    card("MEMORY", value: Fmt.bytes(s.memUsed), color: s.memFraction > 0.85 ? Theme.warn : Theme.mem,
-                         note: "of \(Fmt.bytes(s.memTotal)) · swap \(Fmt.bytes(s.swapUsed))", cta: "See apps") { model.route = .apps } extra: {
+                    card("MEMORY", value: Fmt.mem(s.memUsed), color: s.memFraction > 0.85 ? Theme.warn : Theme.mem,
+                         note: "of \(Fmt.mem(s.memTotal)) · swap \(Fmt.mem(s.swapUsed))", cta: "See apps") { model.route = .apps } extra: {
                         Sparkline(values: monitor.memHistory, maxValue: 100, color: Theme.mem).frame(height: 30)
                     }
                 }

@@ -220,6 +220,15 @@ object Fmt {
         val f = if (x >= 100 || i == 0) DecimalFormat("0") else DecimalFormat("0.#")
         return "${f.format(x)} ${units[i]}"
     }
+    /** Memory, counted like the computer's maker does (1 GB = 1024 MB): a 16 GB Mac says 16 GB, not 17.2. */
+    fun mem(v: Double): String {
+        val units = listOf("KB", "MB", "GB", "TB")
+        var x = v / 1024
+        var i = 0
+        while (x >= 1024 && i < units.lastIndex) { x /= 1024; i++ }
+        val f = if (x >= 100 || i == 0) DecimalFormat("0") else DecimalFormat("0.#")
+        return "${f.format(x)} ${units[i]}"
+    }
     fun pct(v: Double) = "${v.roundToInt()}%"
     fun span(s: Double): String {
         val d = (s / 86_400).toInt(); val h = ((s % 86_400) / 3600).toInt(); val m = ((s % 3600) / 60).toInt()

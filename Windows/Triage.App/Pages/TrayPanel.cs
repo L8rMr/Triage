@@ -198,22 +198,22 @@ public sealed class TrayPanel : Window
         var headCard = new Border { Child = head, Padding = new Thickness(8), CornerRadius = new CornerRadius(10), Background = Look.B(0x000000, 64), Cursor = Cursors.Hand, ToolTip = "Your PC's heartbeat. Click for the full monitor." };
         headCard.MouseLeftButtonUp += (_, _) => { Hide(); TriageApplication.Current.Go("heart"); };
         var thermal = App.Vitals.Heart?.Factors.FirstOrDefault(f => f.Id == "thermal")?.Reading ?? "—";
-        var stats = new UniformGrid4(Stat("CPU", Fmt.Pct(s.Cpu), Look.Cpu), Stat("Memory", Fmt.Bytes(s.MemUsed), Look.Mem), Stat("Heat", thermal, Look.Net), Stat("Disk free", Fmt.Bytes(s.DiskFree), Look.Accent));
+        var stats = new UniformGrid4(Stat("CPU", Fmt.Pct(s.Cpu), Look.Cpu), Stat("Memory", Fmt.Mem(s.MemUsed), Look.Mem), Stat("Heat", thermal, Look.Net), Stat("Disk free", Fmt.Bytes(s.DiskFree), Look.Accent));
         var v = Ui.V(8, headCard, stats, Ui.T("USING THE MOST", 10, FontWeights.SemiBold, Look.Secondary).Also(t => t.Margin = new Thickness(0, 2, 0, 0)));
         foreach (var a in App.Vitals.Apps.Where(a => !a.IsSystem && !App.Vitals.IsMe(a)).OrderByDescending(a => a.Cpu).Take(3))
         {
             var app = a;
             v.Children.Add(Ui.Row(Ui.H(8, new Image { Source = Thumbs.Icon(a.ExePath, 32), Width = 18, Height = 18 }, Ui.T(a.Name, 12).Also(t => t.MaxWidth = 150)),
-                Ui.H(8, Ui.T(Fmt.Pct(a.Cpu), 11, color: a.Cpu > 50 ? Look.Warn : Look.Text, mono: true), Ui.T(Fmt.Bytes(a.Memory), 11, color: Look.Secondary, mono: true).Also(t => { t.Width = 58; t.TextAlignment = TextAlignment.Right; }),
+                Ui.H(8, Ui.T(Fmt.Pct(a.Cpu), 11, color: a.Cpu > 50 ? Look.Warn : Look.Text, mono: true), Ui.T(Fmt.Mem(a.Memory), 11, color: Look.Secondary, mono: true).Also(t => { t.Width = 58; t.TextAlignment = TextAlignment.Right; }),
                     Ui.IconBtn("xmark", () => { Monitor.Shared.Quit(app); TriageApplication.Current.Main?.Toast($"Quit {app.Name}"); Draw(); }, $"Quit {a.Name}", 9))).Also(r => r.MinHeight = 28));
         }
         // the three quick fixes
         var idle = App.Vitals.Apps.Where(a => !a.IsSystem && !App.Vitals.IsMe(a) && a.Memory > 100_000_000 && a.Processes.All(p => { try { return Process.GetProcessById(p.Pid).MainWindowHandle == IntPtr.Zero; } catch { return true; } })).ToList();
         var idleBytes = idle.Aggregate(0UL, (t, a) => t + a.Memory);
         v.Children.Add(new UniformGrid3(
-            Fix(idle.Count == 0 ? "No idle apps" : $"Quit {idle.Count} idle", idle.Count == 0 ? "memory in use" : $"frees {Fmt.Bytes(idleBytes)}", idle.Count > 0,
+            Fix(idle.Count == 0 ? "No idle apps" : $"Quit {idle.Count} idle", idle.Count == 0 ? "memory in use" : $"frees {Fmt.Mem(idleBytes)}", idle.Count > 0,
                 "Quits apps with no windows open: " + string.Join(", ", idle.Select(a => a.Name)), () => { foreach (var a in idle) Monitor.Shared.Quit(a); Draw(); }),
-            Fix("Restart tonight", s.SwapUsed > 0 ? $"clears {Fmt.Bytes(s.SwapUsed)} page file" : "a fresh start", true,
+            Fix("Restart tonight", s.SwapUsed > 0 ? $"clears {Fmt.Mem(s.SwapUsed)} page file" : "a fresh start", true,
                 "Reminds you at 10 pm. A restart clears the page file and stuck background work.", RemindTonight),
             Fix(clearing ? "Clearing…" : caches is long cb && cb > 0 ? $"Clear {Fmt.Bytes(cb)}" : "Clear caches", "of disk (caches)", (caches ?? 0) > 0 && !clearing,
                 "Caches and temporary files that rebuild on their own.", ClearCaches)).Also(g => g.Margin = new Thickness(0, 4, 0, 0)));

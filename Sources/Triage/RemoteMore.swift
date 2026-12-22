@@ -31,7 +31,7 @@ extension RemoteAPI {
             done(.success([:]))
         case "thumb": thumb(a, done)
         case "fetch": fetch(a, s, done)
-        case "favorites": done(.success(["places": favorites()]))
+        case "favorites": done(.success(["places": favorites(full: RemoteServer.shared.access(for: s.deviceID) == .full)]))
         case "open", "reveal":
             guard let p = a["path"] as? String, FileManager.default.fileExists(atPath: p) else { done(.failure(RemoteError(message: "That file is gone"))); break }
             let u = URL(fileURLWithPath: p)
@@ -148,9 +148,9 @@ extension RemoteAPI {
 
     // MARK: File manager
 
-    static func favorites() -> [[String: Any]] {
+    static func favorites(full: Bool) -> [[String: Any]] {
         let all = allFavorites()
-        return RemoteServer.shared.mode == .full ? all : all.filter { viewable($0["path"] as? String ?? "") }
+        return full ? all : all.filter { viewable($0["path"] as? String ?? "") }
     }
 
     private static func allFavorites() -> [[String: Any]] {

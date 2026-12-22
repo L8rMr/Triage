@@ -486,6 +486,12 @@ private struct IPhonePage: View {
                     HStack(spacing: 10) {
                         Image(systemName: d.symbol).foregroundStyle(.secondary)
                             .help(d.isAndroid ? "Android phone" : d.os == "ios" ? "iPhone or iPad" : "Phone")
+                        if remote.mode == .full {       // with View only for everyone there's nothing to limit
+                            ThemeSegments(selection: Binding(get: { d.viewOnly == true ? "view" : "full" },
+                                                             set: { remote.setViewOnly(d, $0 == "view") }),
+                                          options: [("view", "View only"), ("full", "Full control")]).frame(width: 190.d)
+                                .accessibilityLabel("What \(d.name) can do")
+                        }
                         Button("Forget") { remote.forget(d) }
                     }
                 }

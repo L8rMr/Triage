@@ -34,6 +34,8 @@ extension View {
 enum Fmt {
     static func bytes(_ v: Int64) -> String { ByteCountFormatter.string(fromByteCount: max(v, 0), countStyle: .file) }
     static func bytes(_ v: UInt64) -> String { bytes(Int64(clamping: v)) }
+    /// Memory, counted like Apple and Activity Monitor do (1 GB = 1024 MB): a 16 GB Mac says 16 GB, not 17.18.
+    static func mem(_ v: UInt64) -> String { ByteCountFormatter.string(fromByteCount: Int64(clamping: v), countStyle: .memory) }
     static func rate(_ bps: Double) -> String { bytes(Int64(max(bps, 0))) + "/s" }
     static func pct(_ v: Double) -> String { String(format: v < 10 && v > 0 ? "%.1f%%" : "%.0f%%", v) }
 

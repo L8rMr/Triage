@@ -122,11 +122,11 @@ public static class Coach
             var hog = real.OrderByDescending(a => a.Memory).FirstOrDefault();
             if (hog != null)
                 o.Add(new("mem-top", "memorychip", $"Free memory from {hog.Name}",
-                    $"It's holding {Fmt.Bytes(hog.Memory)}. Quitting and reopening it hands that back to Windows.", "Quit", () => Monitor.Shared.Quit(hog)));
+                    $"It's holding {Fmt.Mem(hog.Memory)}. Quitting and reopening it hands that back to Windows.", "Quit", () => Monitor.Shared.Quit(hog)));
         }
         if (s.SwapUsed > 2_000_000_000 || (F("mem") > 0.5 && upDays > 3))
             o.Add(new("restart", "arrow.clockwise", "Restart when you get a chance",
-                $"Your PC has been up {(int)upDays} days with {Fmt.Bytes(s.SwapUsed)} in the page file. A restart clears both.", null, null));
+                $"Your PC has been up {(int)upDays} days with {Fmt.Mem(s.SwapUsed)} in the page file. A restart clears both.", null, null));
         if (F("thermal") >= 0.4)
             o.Add(new("heat", "flame", "Let it cool down",
                 "Windows is slowing the processor to protect it. Close heavy apps, keep vents clear and off soft surfaces like a bed or couch.",

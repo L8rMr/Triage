@@ -106,11 +106,11 @@ struct AppsScreen: View {
             VStack(alignment: .trailing, spacing: 2) {
                 // the number you sorted by is the big one
                 if sort == "mem" {
-                    Text(Fmt.bytes(a.memory)).font(.body.monospacedDigit()).foregroundStyle(Color.vital(memShare(a)))
+                    Text(Fmt.mem(a.memory)).font(.body.monospacedDigit()).foregroundStyle(Color.vital(memShare(a)))
                     Text("\(Fmt.pct(a.cpu)) CPU").font(.caption.monospacedDigit()).foregroundStyle(.secondary)
                 } else {
                     Text(Fmt.pct(a.cpu)).font(.body.monospacedDigit()).foregroundStyle(Color.vital(min(a.cpu / 100, 1)))
-                    Text(Fmt.bytes(a.memory)).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                    Text(Fmt.mem(a.memory)).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
                 }
             }
         }

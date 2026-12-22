@@ -404,6 +404,33 @@ async Task<Phone> Connect()
         if (ok != allowed) failures++;
     }
     RemoteServer.Shared.Mode = RemoteMode.Full;
+    // one phone limited to View only while the PC allows Full control
+    {
+        var me = RemoteServer.Shared.DevicesSnapshot().First(d => RemoteServer.Shared.Secret(d.Id) != null);
+        var kept = RemoteServer.Shared.Secret(me.Id)!;
+        void Is(bool ok, string what) { Console.WriteLine($"{(ok ? "ok  " : "FAIL")} per phone: {what}"); if (!ok) failures++; }
+        Is(RemoteServer.Shared.Access(me.Id) == RemoteMode.Full, "follows the PC until limited");
+        RemoteServer.Shared.SetViewOnly(me, true);
+        Is(RemoteServer.Shared.Access(me.Id) == RemoteMode.View, "limited phone gets View only");
+        Is(RemoteServer.Shared.Access(Guid.NewGuid().ToString()) == RemoteMode.Full, "other phones keep Full control");
+        Is(RemoteServer.Shared.StorePairing(me.Id, me.Name, kept) && RemoteServer.Shared.Access(me.Id) == RemoteMode.View, "pairing again keeps the limit");
+        Is(Store.Load<List<RemoteDevice>>("remote-devices.json")!.First(d => d.Id == me.Id).ViewOnly == true, "the limit is saved");
+        File.WriteAllText(Store.PathOf("remote-devices.json.damaged"), "");
+        Is(RemoteServer.Shared.Access(Guid.NewGuid().ToString()) == RemoteMode.View, "a lost list doesn't hand out Full control");
+        File.Delete(Store.PathOf("remote-devices.json.damaged"));
+        RemoteServer.Shared.Mode = RemoteMode.Off;
+        Is(RemoteServer.Shared.Access(me.Id) == RemoteMode.Off, "off is off for everyone");
+        RemoteServer.Shared.Mode = RemoteMode.Full;
+        RemoteServer.Shared.SetViewOnly(RemoteServer.Shared.DevicesSnapshot().First(d => d.Id == me.Id), false);
+        Is(RemoteServer.Shared.Access(me.Id) == RemoteMode.Full, "limit lifted");
+    }
+    // a damaged file is kept, not written over, and a key that can't be saved says so
+    {
+        void Is(bool ok, string what) { Console.WriteLine($"{(ok ? "ok  " : "FAIL")} saving: {what}"); if (!ok) failures++; }
+        File.WriteAllText(Store.PathOf("smoke-damaged.json"), "[{\"a\":");
+        Is(Store.Load<List<string>>("smoke-damaged.json") == null && File.Exists(Store.PathOf("smoke-damaged.json.damaged")), "damaged file is copied aside");
+        Is(Secrets.Set("smoke-key", new byte[] { 4, 5 }) && Secrets.Get("smoke-key") is { Length: 2 }, "a saved key reads back");
+    }
     if (Directory.Exists(made)) Directory.Delete(made, true);
     p.Close();
 }

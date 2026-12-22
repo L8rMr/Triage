@@ -37,13 +37,13 @@ enum Coach {
         if (f["mem"] ?? 0) > 0.35, let hog = real.max(by: { $0.memory < $1.memory }) {
             out.append(Suggestion(id: "mem-top", symbol: "memorychip",
                                   title: "Free memory from \(hog.name)",
-                                  detail: "It's holding \(Fmt.bytes(hog.memory)). Quitting and reopening it hands that back to macOS.",
+                                  detail: "It's holding \(Fmt.mem(hog.memory)). Quitting and reopening it hands that back to macOS.",
                                   action: .quit(hog), actionLabel: "Quit"))
         }
         if s.swapUsed > 2_000_000_000 || ((f["mem"] ?? 0) > 0.5 && uptimeDays > 3) {
             out.append(Suggestion(id: "restart", symbol: "arrow.clockwise.circle",
                                   title: "Restart when you get a chance",
-                                  detail: "Your Mac has been up \(Int(uptimeDays)) days with \(Fmt.bytes(s.swapUsed)) in swap. A restart clears both.",
+                                  detail: "Your Mac has been up \(Int(uptimeDays)) days with \(Fmt.mem(s.swapUsed)) in swap. A restart clears both.",
                                   action: .none, actionLabel: nil))
         }
         if (f["thermal"] ?? 0) >= 0.4 {
@@ -225,15 +225,15 @@ struct VitalDetailSheet: View {
             note("Each app's number is its share of your whole Mac (all \(ProcessInfo.processInfo.activeProcessorCount) cores), so they add up to the total above. “macOS” groups every system process together.")
         case "mem":
             VStack(alignment: .leading, spacing: 8) {
-                kv("App memory", Fmt.bytes(s.memApp))
-                kv("Wired (macOS itself)", Fmt.bytes(s.memWired))
-                kv("Compressed", Fmt.bytes(s.memCompressed))
-                kv("Free or cached", Fmt.bytes(s.memTotal > s.memUsed ? s.memTotal - s.memUsed : 0))
-                kv("Swap on disk", Fmt.bytes(s.swapUsed))
+                kv("App memory", Fmt.mem(s.memApp))
+                kv("Wired (macOS itself)", Fmt.mem(s.memWired))
+                kv("Compressed", Fmt.mem(s.memCompressed))
+                kv("Free or cached", Fmt.mem(s.memTotal > s.memUsed ? s.memTotal - s.memUsed : 0))
+                kv("Swap on disk", Fmt.mem(s.swapUsed))
                 kv("macOS pressure level", s.pressureLevel >= 4 ? "Critical" : s.pressureLevel >= 2 ? "Warning" : "Normal")
             }
             section("Apps holding the most memory", appBars(monitor.apps.sorted { $0.memory > $1.memory }.prefix(10),
-                                                            value: { Double($0.memory) }, label: { Fmt.bytes($0.memory) },
+                                                            value: { Double($0.memory) }, label: { Fmt.mem($0.memory) },
                                                             max: Double(s.memTotal), color: f.color))
         case "thermal":
             VStack(alignment: .leading, spacing: 6) {

@@ -181,7 +181,7 @@ fun SettingsScreen(nav: NavHostController) {
                                 style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, color = Triage.palette.text)
                         }
                         when (page) {
-                            "general" -> { PhoneSection(words.mac); HeartSection(words.mac); AlertsSection(nav)
+                            "general" -> { PhoneSection(words.mac); LockSection(); HeartSection(words.mac); AlertsSection(nav)
                                 Section("Home screen widgets") { LinkRow("Widgets", Icons.Filled.Widgets) { nav.navigate(Routes.WIDGETS) } } }
                             "computer" -> ConnectionSection(link)
                             "appearance" -> { ThemeSection(link, ::flash); CustomizeSection(words.mac) }
@@ -360,6 +360,18 @@ private fun PhoneSection(mac: String) {
             keyboardActions = KeyboardActions(onDone = { send() }),
         )
         TextButton(onClick = { send() }) { Text("Rename on every computer", color = p.accent) }
+    }
+}
+
+// MARK: Lock
+
+@Composable
+private fun LockSection() {
+    val a = LocalContext.current as? android.app.Activity ?: return
+    if (!com.alenlvovich.triage.core.AppLock.possible(a)) return
+    var on by remember { mutableStateOf(com.alenlvovich.triage.core.AppLock.on) }
+    Section("Security") {
+        SwitchRow("Unlock with fingerprint, face, or PIN", on) { v -> com.alenlvovich.triage.core.AppLock.set(a, v) { ok -> if (ok) on = v } }
     }
 }
 

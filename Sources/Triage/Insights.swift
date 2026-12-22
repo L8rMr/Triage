@@ -277,7 +277,7 @@ struct GlanceDashboard: View {
             }
             VStack(alignment: .leading, spacing: 5) {
                 fact("cpu", MacFacts.chip)
-                fact("memorychip", "\(Fmt.bytes(s.memTotal)) memory · \(ProcessInfo.processInfo.activeProcessorCount) cores")
+                fact("memorychip", "\(Fmt.mem(s.memTotal)) memory · \(ProcessInfo.processInfo.activeProcessorCount) cores")
                 fact("internaldrive", "\(Fmt.bytes(s.diskTotal)) disk · \(Int(s.diskUsedFraction * 100))% used")
                 fact("apple.logo", "\(MacFacts.macOS) · \(MacFacts.model)")
             }

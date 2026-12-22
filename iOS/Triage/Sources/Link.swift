@@ -986,7 +986,10 @@ final class MacLink: ObservableObject {
         switch t {
         case "ready":
             let fresh = pendingSecret != nil
-            if let (id, s) = pendingSecret { Keychain.set(s, for: id); pendingSecret = nil }
+            if let (id, s) = pendingSecret {
+                if !Keychain.set(s, for: id) { note("This iPhone couldn't save the pairing key, so it will need to pair again next time") }
+                pendingSecret = nil
+            }
             attempt = 0
             connectedOnce = true
             say("Connected over \(label)")
@@ -1423,11 +1426,12 @@ enum DownloadCache {
 enum Keychain {
     static let service = "com.alenlvovich.triage.ios.pairing"
 
-    static func set(_ d: Data, for account: String) {
+    /// True once the Keychain really holds it.
+    @discardableResult static func set(_ d: Data, for account: String) -> Bool {
         delete(account)
         let q: [CFString: Any] = [kSecClass: kSecClassGenericPassword, kSecAttrService: service, kSecAttrAccount: account,
                                   kSecValueData: d, kSecAttrAccessible: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly]
-        SecItemAdd(q as CFDictionary, nil)
+        return SecItemAdd(q as CFDictionary, nil) == errSecSuccess
     }
 
     static func get(_ account: String) -> Data? {

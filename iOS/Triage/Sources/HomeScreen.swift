@@ -180,8 +180,8 @@ struct HomeScreen: View {
         let stress = max(0, v.memFraction - 0.4) / 0.55
         return tile("Memory", "memorychip.fill", tint: .vital(stress)) {
             Group {
-                Text(Fmt.bytes(v.memUsed)).font(.hero(big)).lineLimit(1).minimumScaleFactor(0.6)
-                Text("of \(Fmt.bytes(v.memTotal))\((v.swap ?? 0) > 0 ? " · swap \(Fmt.bytes(v.swap ?? 0))" : "")").font(.caption).foregroundStyle(.secondary)
+                Text(Fmt.mem(v.memUsed)).font(.hero(big)).lineLimit(1).minimumScaleFactor(0.6)
+                Text("of \(Fmt.mem(v.memTotal))\((v.swap ?? 0) > 0 ? " · swap \(Fmt.mem(v.swap ?? 0))" : "")").font(.caption).foregroundStyle(.secondary)
                 bar(v.memFraction, stress: stress)
                 Text("Tap to see which apps use it").font(.caption2).foregroundStyle(.secondary)
             }
@@ -266,7 +266,7 @@ struct HomeScreen: View {
             }
             VStack(alignment: .leading, spacing: 3) {
                 if let c = g.chip { Label(c, systemImage: "cpu").font(.caption) }
-                if let m = g.memTotal { Label("\(Fmt.bytes(m)) memory", systemImage: "memorychip").font(.caption) }
+                if let m = g.memTotal { Label("\(Fmt.mem(m)) memory", systemImage: "memorychip").font(.caption) }
                 if let o = g.os { Label(o, systemImage: "apple.logo").font(.caption) }
             }
             .foregroundStyle(.secondary)

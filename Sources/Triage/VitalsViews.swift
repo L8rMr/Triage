@@ -32,11 +32,11 @@ struct AppsView: View {
     }
     private var memOptions: [FilterOption] {
         let buckets = ["Over 1 GB", "100 MB – 1 GB", "Under 100 MB"]
-        func b(_ m: UInt64) -> String { m >= 1_000_000_000 ? buckets[0] : m >= 100_000_000 ? buckets[1] : buckets[2] }
+        func b(_ m: UInt64) -> String { m >= 1 << 30 ? buckets[0] : m >= 100 << 20 ? buckets[1] : buckets[2] }
         return buckets.map { x in FilterOption(id: x, label: x, symbol: "memorychip", count: monitor.apps.filter { b($0.memory) == x }.count) }
     }
     @State private var mems: Set<String> = []
-    private static func memBucket(_ m: UInt64) -> String { m >= 1_000_000_000 ? "Over 1 GB" : m >= 100_000_000 ? "100 MB – 1 GB" : "Under 100 MB" }
+    private static func memBucket(_ m: UInt64) -> String { m >= 1 << 30 ? "Over 1 GB" : m >= 100 << 20 ? "100 MB – 1 GB" : "Under 100 MB" }
 
     private var filtersOn: Bool { !filter.isEmpty || !types.isEmpty || !loads.isEmpty || !mems.isEmpty }
 
@@ -75,8 +75,8 @@ struct AppsView: View {
                          detail: "\(ProcessInfo.processInfo.activeProcessorCount) cores",
                          history: monitor.cpuHistory, color: Theme.cpu)
                     .contentShape(Rectangle()).onTapGesture { detail = VitalID(id: "cpu") }
-                StatCard(title: "Memory", value: Fmt.bytes(monitor.snap.memUsed),
-                         detail: "of \(Fmt.bytes(monitor.snap.memTotal)) · swap \(Fmt.bytes(monitor.snap.swapUsed))",
+                StatCard(title: "Memory", value: Fmt.mem(monitor.snap.memUsed),
+                         detail: "of \(Fmt.mem(monitor.snap.memTotal)) · swap \(Fmt.mem(monitor.snap.swapUsed))",
                          history: monitor.memHistory, color: Theme.mem)
                     .contentShape(Rectangle()).onTapGesture { detail = VitalID(id: "mem") }
                 StatCard(title: "Network", value: Fmt.rate(monitor.snap.netIn),
@@ -157,7 +157,7 @@ struct AppRow: View {
                     .font(.ui(size: 13, weight: .medium)).monospacedDigit()
                     .foregroundStyle(app.cpu > 40 ? Theme.warn : Color.primary)
                     .frame(width: 60, alignment: .leading)
-                Text(Fmt.bytes(app.memory))
+                Text(Fmt.mem(app.memory))
                     .font(.ui(size: 12)).monospacedDigit()
                     .foregroundStyle(.secondary)
                     .frame(width: 84, alignment: .leading)
@@ -195,7 +195,7 @@ struct AppRow: View {
                             Text("\(p.pid)").font(.ui(size: 10, design: .monospaced)).foregroundStyle(.tertiary)
                             Spacer()
                             Text(Fmt.pct(p.cpu)).font(.ui(size: 11)).monospacedDigit().frame(width: 60, alignment: .trailing)
-                            Text(Fmt.bytes(p.memory)).font(.ui(size: 11)).monospacedDigit().foregroundStyle(.secondary)
+                            Text(Fmt.mem(p.memory)).font(.ui(size: 11)).monospacedDigit().foregroundStyle(.secondary)
                                 .frame(width: 84, alignment: .trailing)
                             Color.clear.frame(width: 18, height: 1)
                         }
@@ -342,7 +342,7 @@ struct HardwareView: View {
         let total = Double(max(s.memTotal, 1))
         return VStack(alignment: .leading, spacing: 8) {
             Text("MEMORY").font(.ui(size: 10, weight: .semibold)).kerning(0.8).foregroundStyle(.secondary)
-            Text("\(Fmt.bytes(s.memUsed)) of \(Fmt.bytes(s.memTotal))").font(.ui(size: 20, weight: .semibold, design: .rounded))
+            Text("\(Fmt.mem(s.memUsed)) of \(Fmt.mem(s.memTotal))").font(.ui(size: 20, weight: .semibold, design: .rounded))
             if !cause("mem").isEmpty {
                 Text("Mostly \(cause("mem").replacingOccurrences(of: " · mostly ", with: ""))").font(.ui(size: 11)).foregroundStyle(.secondary)
             }
@@ -361,7 +361,7 @@ struct HardwareView: View {
                 legend("Wired", s.memWired, Theme.net)
                 legend("Compressed", s.memCompressed, Theme.cpu)
             }
-            Text("Swap used: \(Fmt.bytes(s.swapUsed))").font(.ui(size: 11)).foregroundStyle(.secondary)
+            Text("Swap used: \(Fmt.mem(s.swapUsed))").font(.ui(size: 11)).foregroundStyle(.secondary)
         }
         .padding(14).frame(maxWidth: .infinity, alignment: .leading).glass()
     }
@@ -531,7 +531,7 @@ struct MenuPanel: View {
 
             HStack(spacing: 6) {
                 stat("CPU", Fmt.pct(s.cpu), Theme.cpu)
-                stat("Memory", Fmt.bytes(s.memUsed), Theme.mem)
+                stat("Memory", Fmt.mem(s.memUsed), Theme.mem)
                 stat("Heat", monitor.heart?.factors.first { $0.id == "thermal" }?.reading ?? "—", Theme.net)
                 stat("Disk free", Fmt.bytes(s.diskFree), Theme.accent)
             }
@@ -543,11 +543,11 @@ struct MenuPanel: View {
                     Text(app.name).font(.ui(size: 12)).lineLimit(1)
                     Spacer()
                     Text(Fmt.pct(app.cpu)).font(.ui(size: 11)).monospacedDigit().foregroundStyle(Theme.load(app.cpu))
-                    Text(Fmt.bytes(app.memory)).font(.ui(size: 11)).monospacedDigit().foregroundStyle(.secondary)
+                    Text(Fmt.mem(app.memory)).font(.ui(size: 11)).monospacedDigit().foregroundStyle(.secondary)
                         .frame(width: 58, alignment: .trailing)
                     Button {
                         monitor.quit(app)
-                        UndoCenter.shared.show("Quit \(app.name) · \(Fmt.bytes(app.memory)) of memory back")
+                        UndoCenter.shared.show("Quit \(app.name) · \(Fmt.mem(app.memory)) of memory back")
                     } label: {
                         Image(systemName: "xmark").font(.ui(size: 9, weight: .bold))
                             .frame(width: 22, height: 22)
@@ -584,7 +584,7 @@ struct MenuPanel: View {
                 idle.forEach { $0.0.terminate() }
                 UndoCenter.shared.show("Quit \(idle.count) idle app\(idle.count == 1 ? "" : "s") · \(Fmt.bytes(idleBytes)) of memory back")
             }
-            fix("Restart tonight", swap > 0 ? "resets \(Fmt.bytes(swap)) swap" : "a fresh start",
+            fix("Restart tonight", swap > 0 ? "resets \(Fmt.mem(swap)) swap" : "a fresh start",
                 help: "Reminds you at 10 pm. A restart clears swap, the overflow memory macOS writes to disk.", enabled: true) {
                 QuickFix.remindRestartTonight()
             }
@@ -827,12 +827,12 @@ struct MemoryBreakdown: View {
             }
             .frame(height: 8)
             HStack(spacing: 14) {
-                Text("In use \(Fmt.bytes(snap.memUsed))").fontWeight(.semibold)
+                Text("In use \(Fmt.mem(snap.memUsed))").fontWeight(.semibold)
                 ForEach(parts, id: \.0) { p in
-                    HStack(spacing: 5) { Circle().fill(p.2).frame(width: 7, height: 7); Text("\(p.0) \(Fmt.bytes(p.1))") }
+                    HStack(spacing: 5) { Circle().fill(p.2).frame(width: 7, height: 7); Text("\(p.0) \(Fmt.mem(p.1))") }
                 }
-                Text("the apps listed hold \(Fmt.bytes(listed))").foregroundStyle(.secondary)
-                if snap.swapUsed > 0 { Text("swap \(Fmt.bytes(snap.swapUsed)) on disk, not counted").foregroundStyle(.secondary) }
+                Text("the apps listed hold \(Fmt.mem(listed))").foregroundStyle(.secondary)
+                if snap.swapUsed > 0 { Text("swap \(Fmt.mem(snap.swapUsed)) on disk, not counted").foregroundStyle(.secondary) }
             }
             .font(.ui(size: 11))
             .lineLimit(1).minimumScaleFactor(0.75)

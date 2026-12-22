@@ -68,7 +68,9 @@ private struct Root: View {
             PathWatch.shared.changed = { Links.shared.networkChanged(); CloudDirectory.shared.refreshSoon() }
             Task { await cloud.refresh(); fallBackToHost() }
         }
+        .onAppear { AppLock.shared.launched() }
         .onChange(of: scenePhase) { _, p in
+            AppLock.shared.scene(p)
             switch p {
             case .active: browser.start(); links.resume(); AlertCenter.shared.sweep(); Pro.shared.checkIn(); Task { await cloud.refresh(); fallBackToHost(); await AlertCenter.shared.refresh() }
             case .background: links.suspend(); browser.stop(); WidgetFeed.shared.schedule()
