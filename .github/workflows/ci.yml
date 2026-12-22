@@ -13,7 +13,8 @@ on:
 # queue until GitHub gave up ("not acquired by Runner") and mailed a failure.
 # One run per PR (or per main push) at a time; a newer push replaces the older run.
 concurrency:
-  group: build-check-${{ github.event.pull_request.number || github.ref }}
+  # a release waits on the checks it started: those are never canceled for a newer commit's
+  group: build-check-${{ github.event.pull_request.number || (github.event_name == 'workflow_dispatch' && github.sha) || github.ref }}
   cancel-in-progress: true
 
 permissions:

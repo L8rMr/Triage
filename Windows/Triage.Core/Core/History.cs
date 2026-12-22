@@ -117,7 +117,7 @@ public sealed class AppTime
         catch { }
     }
 
-    static readonly Dictionary<string, string> names = new();
+    static readonly System.Collections.Concurrent.ConcurrentDictionary<string, string> names = new();
 
     static string Name(string path, string fallback)
     {
