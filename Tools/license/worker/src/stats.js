@@ -11,7 +11,7 @@
 export const STEPS = ["visit", "pricing", "buy", "checkout", "paid", "download", "beta"];
 export const STEP_NAMES = { visit: "Visited", pricing: "Saw the price", buy: "Clicked Buy", checkout: "Opened checkout",
   paid: "Paid", download: "Downloaded", beta: "Opened the beta form" };
-const KEEP_DAYS = 400;
+const KEEP_DAYS = 120;   // the privacy page promises 120 days; sales are kept (no name or email in them)
 const MAX_EVENTS = 40;
 const HOST = /^[a-z0-9.-]{1,80}$/;
 

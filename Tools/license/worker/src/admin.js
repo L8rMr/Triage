@@ -87,11 +87,18 @@ async function report(env, days) {
 async function paddleOrders(env, sinceISO) {
   if (!env.PADDLE_API_KEY) return { error: "PADDLE_API_KEY isn't set", orders: [] };
   const host = env.PADDLE_ENV === "sandbox" ? "https://sandbox-api.paddle.com" : "https://api.paddle.com";
-  const q = new URLSearchParams({ status: "completed,past_due", per_page: "100", order_by: "billed_at[DESC]", include: "customer", "billed_at[GTE]": sinceISO });
-  const r = await fetch(`${host}/transactions?${q}`, { headers: { Authorization: `Bearer ${env.PADDLE_API_KEY}` } });
+  // refunds and countries only come when asked for, and each needs its own read permission on the key: without them, ask for less
+  const ask = (include, after) => fetch(after ?? `${host}/transactions?${new URLSearchParams({ status: "completed,past_due", per_page: "100", order_by: "billed_at[DESC]", include, "billed_at[GTE]": sinceISO })}`,
+    { headers: { Authorization: `Bearer ${env.PADDLE_API_KEY}` } });
+  let note = null, r = await ask("customer,address,adjustments");
+  if (r.status === 403) { note = "Refunds and countries are missing: the Paddle API key can't read adjustments or addresses"; r = await ask("customer"); }
   if (!r.ok) return { error: `Paddle said ${r.status}`, orders: [] };
   const d = await r.json();
-  return { orders: (d.data ?? []).map(t => ({
+  for (let page = 1, m = d.meta?.pagination; m?.has_more && m.next && new URL(m.next).origin === host && page < 10; page++) {
+    const nx = await ask("", m.next); if (!nx.ok) break;
+    const e = await nx.json(); d.data.push(...(e.data ?? [])); m = e.meta?.pagination;
+  }
+  return { error: note, orders: (d.data ?? []).map(t => ({
     id: "paddle:" + t.id, at: t.billed_at ?? t.created_at, source: "Paddle",
     plan: (t.items?.[0]?.price?.description ?? t.items?.[0]?.price?.name ?? "Pro").replace(/^Triage\s*/i, "") || "Pro",
     cents: Number(t.details?.totals?.grand_total ?? 0), net: Number(t.details?.payout_totals?.earnings ?? t.details?.totals?.earnings ?? 0),
