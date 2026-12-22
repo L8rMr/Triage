@@ -36,6 +36,7 @@ import java.util.Date
 import java.util.Locale
 
 /** Settings › Connection Log: every attempt, every way in it tried, why one failed, connects and drops. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun ConnectionLogScreen() {
     val ctx = LocalContext.current
