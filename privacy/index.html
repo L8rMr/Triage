@@ -21,15 +21,15 @@
 <link rel="icon" href="../favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="../favicon-32.png">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
-<link rel="stylesheet" href="../css/base.css?v=d3fa1a48">
-<link rel="stylesheet" href="../css/parts.css?v=d3fa1a48">
-<link rel="stylesheet" href="../css/light.css">
+<link rel="stylesheet" href="../css/base.css?v=8fe2d34f">
+<link rel="stylesheet" href="../css/parts.css?v=8fe2d34f">
+<link rel="stylesheet" href="../css/light.css?v=8fe2d34f">
 <link rel="me" href="https://mastodon.social/@triage_fyi">
 </head>
 <body>
 <nav class="nav" aria-label="Main">
   <div class="wrap">
-    <a class="brand" href="../" aria-label="Triage"><img src="../icon.png" alt="">Triage</a>
+    <a class="brand" href="../" aria-label="Triage"><img src="../icon-96.png" alt="">Triage</a>
     <div class="links"><a href="../#glance">Features</a><a href="../#remote">Remote desktop</a><a href="../#tools">Tools</a><a href="../#pricing">Pricing</a><a href="../faq/">FAQ</a></div>
     <a class="btn pri" href="../get/">Download free</a>
   </div>
@@ -39,7 +39,7 @@
   <div class="wrap">
     <div class="kick">PRIVACY POLICY</div>
     <h1>What Triage knows, and who else does.</h1>
-    <p class="lede">Short answer: Triage has no account, no analytics, and no server of ours that your data passes through. What it reads about your computer stays on your computer, or goes to your own phone.</p>
+    <p class="lede">Short answer: the Triage apps have no account, no analytics, and no server of ours that can read your data. What it reads about your computer stays on your computer, or goes to your own phone.</p>
     <p class="meta">Last updated December 21, 2026 · Covers Triage for Mac, Windows, iPhone, and Android, and this website</p>
 
     <h2 class="ul">Who we are</h2>
@@ -58,13 +58,15 @@
     <ul>
       <li><b>Your private iCloud</b> (Apple): with <i>Reach from anywhere</i> on, a small record with the computer's name, its network addresses and ports, and a pairing secret, so your phone can find it away from home. When the phone app is closed, a one-line AI alert goes the same way so Apple's push can wake the phone; it is deleted within minutes. This lives in your iCloud account, under Apple's privacy terms. We can't read it.</li>
       <li><b>STUN servers</b> (Google, Cloudflare): with <i>Reach from anywhere</i> on, the computer and phone ask them for their public internet address. They see that address, as any server you connect to would.</li>
+      <li><b>Our relay, and Google push</b> (Android phones only): Android has no iCloud, so a paired Android phone finds the computer through a small mailbox on our server (Cloudflare). The computer leaves its network addresses there, and AI alerts reach a closed app through Google's Firebase push. Both are encrypted with a key only your phone and computer hold, so we and Google can't read them. We keep a random mailbox name, the key that signs requests to it, and the latest encrypted address note for up to 30 days. iPhones don't use this.</li>
+      <li><b>Our introducer</b> (Cloudflare): when a phone can't get in directly, it passes the two devices' internet addresses to each other. It doesn't store them.</li>
       <li><b>open.er-api.com</b>: currency rates, when you convert money in search.</li>
       <li><b>GitHub</b>: update checks and downloads.</li>
       <li><b>Cloudflare</b>: the speed test, only when you run it.</li>
     </ul>
 
     <h2 class="ul">Buying Triage</h2>
-    <p><b>On this website:</b> Paddle (paddle.com) runs the checkout as the merchant of record. Paddle collects your email address, payment details, billing country, and the information needed for tax and fraud checks, under its own privacy policy. We never see your card. Paddle tells us your email address and what you bought, and we use them to create your license key and email it to you through our email provider (Resend or Postmark). The key itself carries only a short one-way fingerprint of your email, not the address. Our license service doesn't keep a list of buyers; if you lose your key, we look up your purchase in Paddle and send it again.</p>
+    <p><b>On this website:</b> Paddle (paddle.com) runs the checkout as the merchant of record. Paddle collects your email address, payment details, billing country, and the information needed for tax and fraud checks, under its own privacy policy. We never see your card. Paddle tells us your email address and what you bought, and we use them to create your license key and email it to you through our email provider (Resend or Postmark). The key itself carries only a short one-way fingerprint of your email, not the address. Our license service keeps an order number, date, amount, and country for each sale, with no name or email; if you lose your key, we look up your purchase in Paddle and send it again.</p>
     <p><b>In the iPhone app:</b> Apple handles the payment under its terms; we don't receive your name, email, or card. The app sends Apple's signed receipt for the purchase to our license service, which turns it into a key for your computers.</p>
     <p>License keys are checked on your device, offline. Your key works with no internet, and nothing asks a server before it unlocks.</p>
     <p>Once you enter a key, and then about once a day, Triage tells our license service the key is in use. It sends a one-way fingerprint of the key (a SHA-256 hash, which can't be turned back into the key), a random number made for that install, whether it's Windows, Mac, iPhone, or Android, and the app version. Nothing else: not your name, email, or computer name. Your IP address is used only to stop floods of requests and isn't stored. We keep, for each key, when it was first and last seen and on how many installs, so we can see which keys are in use, notice a key that's on far more computers than it covers, and turn off a key that was shared publicly. Offline, nothing changes; it tries again later.</p>
@@ -97,7 +99,7 @@
 </article>
 </main>
 <footer><div class="wrap"><nav class="flinks" aria-label="Footer"><a href="../get/">Get the apps</a><a href="../faq/">FAQ</a><a href="../security/">Security</a><a href="../privacy/">Privacy</a><a href="../terms/">Terms</a><a href="../refunds/">Refunds</a><a href="../press/">Press</a><a href="../beta/">Beta</a><a href="https://github.com/L8rMr/Triage/releases">Changelog</a><a class="soc" href="https://x.com/triage_fyi" rel="me">X</a><a class="soc" href="https://mastodon.social/@triage_fyi" rel="me">Mastodon</a><a href="mailto:hello@triage.fyi">hello@triage.fyi</a></nav><span>Made by Alen Lvovich in New York</span></div></footer>
-<script src="../config.js?v=d3fa1a48"></script>
-<script src="../site.js?v=d3fa1a48"></script>
+<script src="../config.js?v=8fe2d34f"></script>
+<script src="../site.js?v=8fe2d34f"></script>
 </body>
 </html>

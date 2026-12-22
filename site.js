@@ -77,7 +77,7 @@
     const box = form.querySelector('.ts');
     let id = null;
     if (box && TS_KEY) {
-      const mount = () => tsLoad().then(t => { if (id === null) id = t.render(box, { sitekey: TS_KEY, theme: 'dark', size: 'flexible' }); }).catch(() => {});
+      const mount = () => tsLoad().then(t => { if (id === null) id = t.render(box, { sitekey: TS_KEY, theme: 'light', size: 'flexible' }); }).catch(() => {});
       if ('IntersectionObserver' in window) new IntersectionObserver((es, o) => { if (es.some(e => e.isIntersecting)) { o.disconnect(); mount(); } }).observe(form);
       else mount();
       form.addEventListener('focusin', mount, { once: true });

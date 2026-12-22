@@ -61,7 +61,7 @@
      "name": "Triage Free",
      "price": "0",
      "priceCurrency": "USD",
-     "url": "https://triage.fyi/#get",
+     "url": "https://triage.fyi/#pricing",
      "description": "Heart rate and what's raising it with Quit, Free Up Space, Files, the menu bar pulse, and your phone for one computer, free for good."
     },
     {
@@ -69,7 +69,7 @@
      "name": "Triage Pro",
      "price": "5.00",
      "priceCurrency": "USD",
-     "url": "https://triage.fyi/#get",
+     "url": "https://triage.fyi/#pricing",
      "description": "One payment, not a subscription, with every update forever. Up to 3 computers and every phone. 14-day free trial, no card."
     }
    ],
@@ -86,7 +86,7 @@
 <style>
 @font-face{font-family:"Barlow";font-weight:400;font-display:swap;src:url(fonts/barlow-latin-400-normal.woff2) format("woff2")}
 @font-face{font-family:"Barlow";font-weight:600;font-display:swap;src:url(fonts/barlow-latin-600-normal.woff2) format("woff2")}
-:root{--bg:#f5f6f8;--card:#ffffff;--ink:#0d1014;--mut:#5d6570;--dim:#8a929c;--line:#e3e6ea;--g:#0fa37f;--g2:#0b8a6a;--pad:max(5vw,20px);--text:"Barlow",-apple-system,"Helvetica Neue",Arial,sans-serif;
+:root{--bg:#f5f6f8;--card:#ffffff;--ink:#0d1014;--mut:#5d6570;--dim:#646c76;--line:#e3e6ea;--g:#0fa37f;--g2:#08735a;--pad:max(5vw,20px);--text:"Barlow",-apple-system,"Helvetica Neue",Arial,sans-serif;
   --wall:linear-gradient(135deg,#8ec5ff 0%,#b8a6ff 45%,#ffb3d1 100%)}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
@@ -186,6 +186,7 @@ header .btn{height:40px;padding:0 18px;font-size:15px}
 .price .lead{margin:14px auto 0;color:var(--mut);font-size:19px}
 .plans{display:grid;grid-template-columns:1fr 1fr;gap:16px;max-width:880px;margin:44px auto 0;text-align:left}
 .plan{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:30px}
+.buylink{display:inline-block;margin:0 0 0 18px;font-weight:600;font-size:16px;color:#08735a;text-decoration:none}.buylink:hover{text-decoration:underline}
 .plan.pro{border:2px solid var(--g);box-shadow:0 24px 60px #0fa37f22}
 .plan h3{font-size:24px}.plan .amt{font-size:46px;font-weight:600;letter-spacing:-.03em;margin:8px 0 2px}.plan .amt small{font-size:17px;color:var(--mut);font-weight:400;letter-spacing:0}
 .plan ul{margin:16px 0 22px;padding:0;list-style:none;display:grid;gap:7px;color:var(--mut);font-size:16px}
@@ -247,7 +248,7 @@ footer a{text-decoration:none}
 </head>
 <body>
 <header><div class="wrap">
-  <a class="logo" href="./"><img src="icon.png?v=3500edb6" alt="" width="30" height="30">Triage</a>
+  <a class="logo" href="./"><img src="icon-96.png" alt="" width="30" height="30">Triage</a>
   <nav aria-label="Main"><a href="#glance">Features</a><a href="#remote">Remote desktop</a><a href="#tools">Tools</a><a href="#pricing">Pricing</a><a href="faq/">FAQ</a></nav>
   <a class="btn" href="get/">Download free</a>
 </div></header>
@@ -304,8 +305,8 @@ footer a{text-decoration:none}
     <h2 class="rv">Free to start. $5 to keep everything.</h2>
     <p class="lead rv">No subscription. Pay once and get every update.</p>
     <div class="plans">
-      <div class="plan rv"><h3>Free</h3><div class="amt">$0</div><ul><li>Heart, with Quit</li><li>The menu bar heartbeat</li><li>Home and Files</li><li>Free Up Space</li><li>2 themes</li><li>Your phone, for one computer</li></ul><a class="btn ghost" data-mine href="mac/">Download free</a></div>
-      <div class="plan pro rv"><h3>Pro</h3><div class="amt">$5 <small>once</small></div><ul><li>Everything in Free</li><li>All 18 tools and 11 themes</li><li>Remote desktop and AI alerts</li><li>3 computers and every phone</li><li>Updates forever</li><li>14-day trial and a 30-day refund</li></ul><a class="btn" data-mine href="mac/">Try Pro free</a></div>
+      <div class="plan rv"><h3>Free</h3><div class="amt">$0</div><ul><li>See what’s slowing you down, and quit it</li><li>Live readings in the menu bar</li><li>A dashboard and a file manager</li><li>Free Up Space</li><li>2 themes</li><li>Your phone, for one computer</li></ul><a class="btn ghost" data-mine href="mac/">Download free</a></div>
+      <div class="plan pro rv"><h3>Pro</h3><div class="amt">$5 <small>once</small></div><ul><li>Everything in Free</li><li>All 18 tools and all 10 themes</li><li>Remote desktop and AI alerts</li><li>3 computers and every phone</li><li>Updates forever</li><li>14-day trial and a 30-day refund</li></ul><a class="btn" data-mine href="mac/">Try Pro free</a><a class="buylink" href="buy/">Or buy it now, $5</a></div>
     </div>
     <div class="os"><a href="mac/">Mac</a><a href="windows/">Windows</a><a href="iphone/">iPhone</a><a href="get/">Android</a></div>
   </section>

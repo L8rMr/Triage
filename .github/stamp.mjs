@@ -16,7 +16,7 @@ import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const assets = ["config.js", "site.js", "key.js", "checkout.js", "css/base.css", "css/parts.css"];
+const assets = ["config.js", "site.js", "key.js", "checkout.js", "css/base.css", "css/parts.css", "css/light.css"];
 const h = createHash("sha256");
 for (const a of assets) h.update(a + "\0" + readFileSync(join(root, a)));
 const v = h.digest("hex").slice(0, 8);
@@ -28,7 +28,7 @@ const pages = [];
     if (statSync(p).isDirectory()) walk(p); else if (n.endsWith(".html")) pages.push(p);
   }
 })(root);
-const re = /((?:config|site|key|checkout)\.js|css\/(?:base|parts)\.css)\?v=[0-9a-z]+/g;
+const re = /((?:config|site|key|checkout)\.js|css\/(?:base|parts|light)\.css)\?v=[0-9a-z]+/g;
 let stale = [];
 for (const p of pages) {
   const s = readFileSync(p, "utf8"), t = s.replace(re, `$1?v=${v}`);

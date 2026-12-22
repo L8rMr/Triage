@@ -29,7 +29,7 @@ var TriageCheckout = (function () {
     var price = prices[plan];
     if (!ready || !price) return Promise.reject(new Error('no checkout'));
     return load().then(function (P) {
-      var o = { items: [{ priceId: price, quantity: 1 }], settings: { displayMode: 'overlay', theme: 'dark', allowLogout: false } };
+      var o = { items: [{ priceId: price, quantity: 1 }], settings: { displayMode: 'overlay', theme: 'light', allowLogout: false } };
       if (opts.discount && /^[A-Za-z0-9_-]{1,40}$/.test(opts.discount)) o.discountCode = opts.discount;
       if (plan === 'renew') o.customData = { plan: 'renew', key: opts.key, renew_of: opts.renewOf };
       P.Checkout.open(o);
@@ -39,7 +39,8 @@ var TriageCheckout = (function () {
   function params() {
     var q = new URLSearchParams(location.search), plan = (q.get('plan') || 'pro').toLowerCase();
     var d = q.get('discount_code') || q.get('discount') || '';
-    return { plan: ['pro', 'family', 'lifetime', 'renew'].indexOf(plan) >= 0 ? plan : 'pro', discount: /^[A-Za-z0-9_-]{1,40}$/.test(d) ? d : '' };
+    // Family and Founder's Lifetime are retired and their prices are archived in Paddle: old links get Pro
+    return { plan: plan === 'renew' ? 'renew' : 'pro', discount: /^[A-Za-z0-9_-]{1,40}$/.test(d) ? d : '' };
   }
   return { ready: ready, open: open, params: params, onDone: null };
 })();

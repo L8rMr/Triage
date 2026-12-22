@@ -2,7 +2,7 @@
 :root{color-scheme:light;--bg:#f5f6f8;--card:#ffffff;--card2:#f0f2f5;--line:#e3e6ea;--g:#0fa37f;--gd:#d7f2e9;--ink:#0d1014;--mut:#5d6570;--disp:"Barlow",-apple-system,"Helvetica Neue",Arial,sans-serif;--text:"Barlow",-apple-system,"Helvetica Neue",Arial,sans-serif}
 html,body{background:var(--bg);color:var(--ink)}
 h1,h2,h3{font-weight:600;letter-spacing:-.03em;line-height:1.04}
-.kick{color:#0b8a6a}
+.kick,.doc .kick{color:#08735a}
 /* header, the same as the home page */
 .nav{background:#f5f6f8d9;-webkit-backdrop-filter:saturate(1.6) blur(18px);backdrop-filter:saturate(1.6) blur(18px);border-bottom:1px solid #0d10140f;transform:none}
 .nav .wrap{height:64px}
@@ -16,7 +16,7 @@ h1,h2,h3{font-weight:600;letter-spacing:-.03em;line-height:1.04}
 .card,.box,.panel,.tile,.plan,.q,details{background:var(--card);border-color:var(--line)}
 code,kbd{background:var(--card2);color:var(--ink)}
 /* footer, the same as the home page */
-footer{background:transparent;border-top:1px solid var(--line);color:#8a929c;font-size:14px}
+footer{background:transparent;border-top:1px solid var(--line);color:#646c76;font-size:14px}
 footer .wrap{display:flex;flex-wrap:wrap;gap:10px 22px;justify-content:center;align-items:center}
 footer a{color:inherit;text-decoration:none}footer a:hover{color:var(--ink)}
 .flinks{display:flex;flex-wrap:wrap;gap:10px 22px;justify-content:center}
@@ -33,3 +33,12 @@ footer a{color:inherit;text-decoration:none}footer a:hover{color:var(--ink)}
 .plan .ptag,.badge .bh{color:#fff}
 .keybox textarea,.beta input,.beta .pick span{background:var(--card)!important;border-color:#cfd5dc!important;color:var(--ink)!important}
 .beta .pick input:checked+span,.signup .chips input:checked+span{background:#0fa37f1f!important;border-color:var(--g)!important;color:var(--ink)!important}
+/* readable on light: links, code, the closing banner */
+.doc a:not(.btn),.doc a.tlink,.tlink,.facts span a,.faq .a a,.maker a,.testers a,.signup .smsg.ok{color:#08735a}
+.doc code,.faq .a code{background:var(--card2);color:var(--ink)}
+.doc .term code{background:none;color:inherit}
+.lpcta{background:var(--card);border-color:var(--line)}
+.doc a.btn:not(.pri){color:var(--ink)}
+.badge .bh{background:#08735a}
+.doc .tb span{color:#a9b1ba}.state.err{color:#b93a15!important}
+.doc td:first-child{white-space:normal}

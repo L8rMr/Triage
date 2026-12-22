@@ -21,10 +21,10 @@
 <link rel="icon" href="../favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="../favicon-32.png">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
-<link rel="stylesheet" href="../css/base.css?v=d3fa1a48">
-<link rel="stylesheet" href="../css/parts.css?v=d3fa1a48">
-<link rel="stylesheet" href="../css/light.css">
-<script src="../config.js?v=d3fa1a48"></script>
+<link rel="stylesheet" href="../css/base.css?v=8fe2d34f">
+<link rel="stylesheet" href="../css/parts.css?v=8fe2d34f">
+<link rel="stylesheet" href="../css/light.css?v=8fe2d34f">
+<script src="../config.js?v=8fe2d34f"></script>
 <style>
 /* The one link the apps' QR codes, the beta email, and the share sheets point at. Same look as the home page:
    a centered headline, the desktop-and-phone picture, then one card per device. site.js wires the cards from
@@ -37,7 +37,7 @@
 .get .ctas{display:flex;gap:12px;justify-content:center;margin-top:32px;flex-wrap:wrap}
 .get .ctas .btn{height:52px;padding:0 26px;font-size:17px;font-weight:600;text-decoration:none;display:inline-flex;align-items:center}
 .get .ctas .btn.ghost{background:transparent;border:0;box-shadow:inset 0 0 0 1px #0d101430;color:var(--ink)}
-.get .state{margin-top:14px;font-size:14px;color:#8a929c;min-height:1.5em}
+.get .state{margin-top:14px;font-size:14px;color:#646c76;min-height:1.5em}
 .scene{position:relative;max-width:900px;margin:56px auto 0;border-radius:18px;background:linear-gradient(135deg,#8ec5ff 0%,#b8a6ff 45%,#ffb3d1 100%);aspect-ratio:16/10.4;box-shadow:0 40px 100px #2a1d5a33,0 0 0 1px #0d10140d}
 .scene .win{position:absolute;left:7%;top:9%;width:72%;border-radius:12px;overflow:hidden;box-shadow:0 30px 70px #1b123b55,0 0 0 .5px #0d101433;background:#fff}
 .scene .win img,.scene .phone img{display:block;width:100%;height:auto}
@@ -54,14 +54,14 @@
 .get .plat .act{margin-top:8px;padding:10px 18px;font:600 15px var(--text);letter-spacing:0}
 .get .plat.here{border:2px solid var(--g);box-shadow:0 24px 60px #0fa37f22}
 .get .plat.here svg{color:var(--g)}
-.get .plat.here::before{content:"This device";top:12px;font:600 12px var(--text);letter-spacing:.12em;text-transform:uppercase;color:#0b8a6a}
+.get .plat.here::before{content:"This device";top:12px;font:600 12px var(--text);letter-spacing:.12em;text-transform:uppercase;color:#08735a}
 .get .winhint{margin-top:14px;font-size:15px;color:var(--mut)}
 .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:44px;text-align:left}
 .step{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:28px}
-.step .n{display:inline-grid;place-items:center;width:36px;height:36px;border-radius:50%;background:#0fa37f1f;color:#0b8a6a;font-weight:600}
+.step .n{display:inline-grid;place-items:center;width:36px;height:36px;border-radius:50%;background:#0fa37f1f;color:#08735a;font-weight:600}
 .step h3{font-size:22px;margin-top:16px}
 .step p{margin:8px 0 0;color:var(--mut);font-size:16px}
-.step a{color:#0b8a6a;font-weight:600}
+.step a{color:#08735a;font-weight:600}
 .short{margin-top:72px;color:var(--mut);font-size:17px}
 .short b{display:block;margin-top:6px;font-size:clamp(32px,5vw,52px);color:var(--ink);letter-spacing:-.03em}
 @media(max-width:860px){.get .plats{grid-template-columns:repeat(2,minmax(0,1fr))}.steps{grid-template-columns:1fr}}
@@ -73,7 +73,7 @@
 <body>
 <nav class="nav" aria-label="Main">
   <div class="wrap">
-    <a class="brand" href="../" aria-label="Triage"><img src="../icon.png" alt="">Triage</a>
+    <a class="brand" href="../" aria-label="Triage"><img src="../icon-96.png" alt="">Triage</a>
     <div class="links"><a href="../#glance">Features</a><a href="../#remote">Remote desktop</a><a href="../#tools">Tools</a><a href="../#pricing">Pricing</a><a href="../faq/">FAQ</a></div>
     <a class="btn pri" href="../get/">Download free</a>
   </div>
@@ -104,7 +104,7 @@
     <h2>Then pair your phone.</h2>
     <div class="steps">
       <div class="step"><span class="n">1</span><h3>Open it on your computer</h3><p>In Triage, go to Settings › iPhone. It shows a short code.</p></div>
-      <div class="step"><span class="n">2</span><h3>Type or scan the code</h3><p>Open Triage on your phone on the same Wi-Fi. After that, it works from anywhere.</p></div>
+      <div class="step"><span class="n">2</span><h3>Type or scan the code</h3><p>Open Triage on your phone on the same Wi-Fi. To use it away from home, turn on Reach from anywhere on the computer.</p></div>
       <div class="step"><span class="n">3</span><h3>Unlock Pro, if you have it</h3><p>Got a key in your email? Tap <b>Unlock Triage</b> on each device. No key yet? <a href="../beta/">Join the beta, free</a>.</p></div>
     </div>
 
@@ -113,7 +113,7 @@
 </article>
 </main>
 <footer><div class="wrap"><nav class="flinks" aria-label="Footer"><a href="../get/">Get the apps</a><a href="../faq/">FAQ</a><a href="../security/">Security</a><a href="../privacy/">Privacy</a><a href="../terms/">Terms</a><a href="../refunds/">Refunds</a><a href="../press/">Press</a><a href="../beta/">Beta</a><a href="https://github.com/L8rMr/Triage/releases">Changelog</a><a class="soc" href="https://x.com/triage_fyi" rel="me">X</a><a class="soc" href="https://mastodon.social/@triage_fyi" rel="me">Mastodon</a><a href="mailto:hello@triage.fyi">hello@triage.fyi</a></nav><span>Made by Alen Lvovich in New York</span></div></footer>
-<script src="../site.js?v=d3fa1a48"></script>
+<script src="../site.js?v=8fe2d34f"></script>
 <script>
 (function () {
   // site.js wires every [data-dl] link and marks this device's card; here, the big button says which device it is for

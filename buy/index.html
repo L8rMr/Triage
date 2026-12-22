@@ -9,11 +9,11 @@
 <link rel="icon" href="../favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="../favicon-32.png">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
-<link rel="stylesheet" href="../css/base.css?v=d3fa1a48">
-<link rel="stylesheet" href="../css/parts.css?v=d3fa1a48">
-<link rel="stylesheet" href="../css/light.css">
-<script src="../config.js?v=d3fa1a48"></script>
-<script src="../checkout.js?v=d3fa1a48"></script>
+<link rel="stylesheet" href="../css/base.css?v=8fe2d34f">
+<link rel="stylesheet" href="../css/parts.css?v=8fe2d34f">
+<link rel="stylesheet" href="../css/light.css?v=8fe2d34f">
+<script src="../config.js?v=8fe2d34f"></script>
+<script src="../checkout.js?v=8fe2d34f"></script>
 <style>.going .wait{display:none}.open{display:none}.going .open{display:grid}
 .open{min-height:calc(100svh - 61px - 90px);place-items:center;text-align:center;padding:40px var(--pad)}
 .open h1{font-size:clamp(40px,8vw,80px)}.open p{color:var(--mut);margin-top:14px}
@@ -26,7 +26,7 @@
 <body>
 <nav class="nav" aria-label="Main">
   <div class="wrap">
-    <a class="brand" href="../" aria-label="Triage"><img src="../icon.png" alt="">Triage</a>
+    <a class="brand" href="../" aria-label="Triage"><img src="../icon-96.png" alt="">Triage</a>
     <div class="links"><a href="../#glance">Features</a><a href="../#remote">Remote desktop</a><a href="../#tools">Tools</a><a href="../#pricing">Pricing</a><a href="../faq/">FAQ</a></div>
     <a class="btn pri" href="../get/">Download free</a>
   </div>
@@ -44,27 +44,19 @@
 </section>
 <section class="wait">
   <div>
-    <h1>Checkout opens at launch on December 15.</h1>
-    <svg class="flatline" viewBox="0 0 520 60" aria-hidden="true"><path d="M0 40H190L200 34L210 44L222 8L234 52L244 40H520" fill="none" stroke="#00b49b" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-    <p>Triage Pro is $5 once, with every update forever. Until the doors open, join the list and you’ll get one email the moment you can buy.</p>
-    <form class="signup" novalidate>
-      <label for="wl-email">Join the list</label>
-      <div class="srow"><input id="wl-email" type="email" name="email" autocomplete="email" placeholder="you@example.com" required><button class="btn pri" type="submit">Notify me</button></div>
-      <div class="trap" aria-hidden="true"><label for="wl-website">Leave this empty</label><input id="wl-website" type="text" name="website" tabindex="-1" autocomplete="off"></div>
-      <div class="ts"></div>
-      <p class="smsg" role="status" aria-live="polite"></p>
-      <p class="fine">One email on launch day. That’s it. <a href="../privacy/#waitlist">What happens to your address</a>.</p>
-    </form>
+    <h1>Checkout didn’t load.</h1>
+    <p>Triage Pro is $5 once, with every update forever. The payment window is run by Paddle and needs JavaScript. Turn it on, or turn off a blocker for this page, then reload.</p>
+    <p>Still stuck? Write to <a href="mailto:hello@triage.fyi">hello@triage.fyi</a>. On an iPhone, you can also buy Pro inside the app.</p>
     <p class="fine">30-day refunds, no questions asked. <a href="../terms/">Terms</a> · <a href="../refunds/">Refund policy</a>. Paddle is the merchant of record.</p>
     <p><a class="tlink" href="../#pricing">See what Pro includes →</a></p>
   </div>
 </section>
 </main>
 <footer><div class="wrap"><nav class="flinks" aria-label="Footer"><a href="../get/">Get the apps</a><a href="../faq/">FAQ</a><a href="../security/">Security</a><a href="../privacy/">Privacy</a><a href="../terms/">Terms</a><a href="../refunds/">Refunds</a><a href="../press/">Press</a><a href="../beta/">Beta</a><a href="https://github.com/L8rMr/Triage/releases">Changelog</a><a class="soc" href="https://x.com/triage_fyi" rel="me">X</a><a class="soc" href="https://mastodon.social/@triage_fyi" rel="me">Mastodon</a><a href="mailto:hello@triage.fyi">hello@triage.fyi</a></nav><span>Made by Alen Lvovich in New York</span></div></footer>
-<script src="../site.js?v=d3fa1a48"></script>
+<script src="../site.js?v=8fe2d34f"></script>
 <script>
 (function () {
-  if (!TriageCheckout.ready) return;                         // no token yet: the calm "opens at launch" page stays
+  if (!TriageCheckout.ready) return;                         // no token yet: the "didn't load" page stays
   var p = TriageCheckout.params();
   if (p.plan === 'renew') { location.replace('../renew/' + location.hash); return; }   // renewals need the key: /renew/
   document.documentElement.classList.add('going');

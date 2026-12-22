@@ -9,7 +9,7 @@ Triage is made by one person in New York, Alen Lvovich. It needs no account, has
 - Name: Triage (the iPhone app is listed in the App Store as "Triage: Mac Vitals & Files")
 - Website: https://triage.fyi/
 - Platforms: Mac (macOS 14 or later), Windows 10 (1809) or later and Windows 11, iPhone (iOS 18 or later), and Android (Android 10 or later)
-- Price: free plan for good, on any number of computers. Triage Pro is $5 once, with every update forever, on up to 3 computers and every phone. No subscription and no renewals. Every computer gets 14 days of full Pro first, with no card asked for. Pro is also a $12 in-app purchase in the iPhone app, and it unlocks the computers too.
+- Price: free plan for good, on any number of computers. Triage Pro is $5 once, with every update forever, on up to 3 computers and every phone. No subscription and no renewals. Every computer gets 14 days of full Pro first, with no card asked for. Pro is also a $5 in-app purchase in the iPhone app, and it unlocks the computers too.
 - Refunds: 30 days, no questions asked, for purchases on the website (processed by Paddle). App Store purchases are refunded by Apple.
 - Best for: people whose Mac or PC feels slow, people who need disk space back without deleting the wrong thing, and people who run AI agents (Claude Code, Codex, Cursor, and others) and want their phone to buzz when an agent is waiting for them.
 - Often compared with: Activity Monitor and Finder on the Mac, and Task Manager on Windows.
