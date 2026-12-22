@@ -35,6 +35,62 @@ public static class Hotkeys
         (3, "Alt+Shift+V", "Clipboard history", ALT | SHIFT, 0x56),
     };
 
+    /// The game overlay's: off until you use it, and the keys are yours to pick. (Not Ctrl+Shift+O: browsers and code editors use it.)
+    public static readonly (int id, string keys, string what)[] Own = { (4, "Ctrl+Alt+O", "Show or hide the overlay"), (5, "Ctrl+Alt+P", "Move it to the next spot") };
+    public static string KeysOf(int id) => Store.Str("hotkey.keys." + id) is { Length: > 0 } s && Parse(s) != null ? s : Own.First(o => o.id == id).keys;
+    public static bool IsOn(int id) => Store.Bool("hotkey." + id, id < 4);
+
+    public static (uint mods, uint vk)? Parse(string keys)
+    {
+        uint m = 0, vk = 0;
+        foreach (var p in keys.Split('+'))
+            switch (p)
+            {
+                case "Ctrl": m |= CTRL; break;
+                case "Alt": m |= ALT; break;
+                case "Shift": m |= SHIFT; break;
+                default:
+                    if (p.Length == 1 && char.IsAsciiLetterOrDigit(p[0])) vk = char.ToUpperInvariant(p[0]);
+                    else if (p.StartsWith('F') && int.TryParse(p[1..], out var f) && f is >= 1 and <= 24) vk = (uint)(0x70 + f - 1);
+                    else return null;
+                    break;
+            }
+        return m == 0 || vk == 0 ? null : (m, vk);
+    }
+
+    /// What was pressed, as "Ctrl+Alt+O"; null when it can't be a shortcut.
+    public static string? Describe(ModifierKeys m, Key k)
+    {
+        var name = k is >= Key.A and <= Key.Z ? k.ToString() : k is >= Key.D0 and <= Key.D9 ? k.ToString()[1..] : k is >= Key.F1 and <= Key.F24 ? k.ToString() : null;
+        if (name == null || (m & (ModifierKeys.Control | ModifierKeys.Alt | ModifierKeys.Shift)) == 0) return null;
+        // Shift and a letter is just a capital letter: it would stop you typing it
+        if (m == ModifierKeys.Shift && !name.StartsWith('F')) return null;
+        if (m == ModifierKeys.Shift && name == "F") return null;
+        return (m.HasFlag(ModifierKeys.Control) ? "Ctrl+" : "") + (m.HasFlag(ModifierKeys.Alt) ? "Alt+" : "") + (m.HasFlag(ModifierKeys.Shift) ? "Shift+" : "") + name;
+    }
+
+    /// New keys for one of the overlay's. False (and the old ones stay) when another app has them.
+    public static bool Change(int id, string keys)
+    {
+        var old = KeysOf(id);
+        if (sink != null && IsOn(id)) UnregisterHotKey(sink.Handle, id);
+        Failed.Remove(old);
+        Store.Set("hotkey.keys." + id, keys);
+        Store.Set("hotkey." + id, true);
+        if (Register(id)) return true;
+        Failed.Remove(keys);
+        Store.Set("hotkey.keys." + id, old);
+        Register(id);
+        return false;
+    }
+    static bool Register(int id)
+    {
+        if (sink == null || !IsOn(id) || Parse(KeysOf(id)) is not { } k) return true;
+        if (RegisterHotKey(sink.Handle, id, k.mods | NOREPEAT, k.vk)) return true;
+        if (!Failed.Contains(KeysOf(id))) Failed.Add(KeysOf(id));
+        return false;
+    }
+
     public static void Install()
     {
         if (sink != null) return;
@@ -47,6 +103,9 @@ public static class Hotkeys
         actions[1] = QuickSearch.Toggle;
         actions[2] = () => { if (Pro.Allow("Grab text from the screen")) TextGrab.Start(); };
         actions[3] = () => { if (Pro.Allow("Clipboard history")) ClipPopup.Toggle(); };
+        actions[4] = GameOverlay.Toggle;
+        actions[5] = GameOverlay.NextSpot;
+        foreach (var o in Own) Register(o.id);
         foreach (var (id, keys, _, mods, vk) in All)
             if (Store.Bool("hotkey." + id, true) && !RegisterHotKey(sink.Handle, id, mods | NOREPEAT, vk)) Failed.Add(keys);
     }
@@ -55,6 +114,7 @@ public static class Hotkeys
     {
         Store.Set("hotkey." + id, on);
         if (sink == null) return;
+        if (id >= 4) { UnregisterHotKey(sink.Handle, id); Failed.Remove(KeysOf(id)); Register(id); return; }
         var h = All.First(x => x.id == id);
         UnregisterHotKey(sink.Handle, id);
         Failed.Remove(h.keys);

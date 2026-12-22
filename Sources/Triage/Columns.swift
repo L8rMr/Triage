@@ -205,7 +205,8 @@ struct ColumnHeader: View {
                 if sort.key == k { sort.ascending.toggle() } else { sort = ColumnSort(key: k, ascending: defaultAscending) }
             } label: {
                 HStack(spacing: 3) {
-                    Text(title.uppercased()).kerning(0.6)
+                    // one line, always: "MEMORY" with its arrow and filter used to break as "MEMOR / Y"
+                    Text(title.uppercased()).kerning(0.6).lineLimit(1).minimumScaleFactor(0.7)
                     if sorted {
                         Image(systemName: sort.ascending ? "chevron.up" : "chevron.down").font(.ui(size: 8, weight: .bold))
                     }

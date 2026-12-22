@@ -138,17 +138,25 @@ fun HomeScreen(nav: NavHostController) {
         }) {
             BoxWithConstraints(Modifier.fillMaxSize()) {
                 val n = HomeText.columns(maxWidth.value)
+                val pairs = HomeText.pairs(maxWidth.value, LocalDensity.current.fontScale)
                 Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
                     Header(vitals, offline, info?.user, name, justPaired, worksAway, w.mac) { link.justPaired.value = false }
                     val hidden by Core.theme.hidden.collectAsState()
+                    if (!offline) vitals?.let { v ->
+                        AttentionCard(HomeText.attention(if (v.diskTotal > 0) 1 - v.diskFreeFraction else 0.0, v.memFraction,
+                            v.top?.filter { it.system != true }?.maxByOrNull { it.memory }?.name, v.battery?.percent, v.battery?.onAC ?: true),
+                            free = { nav.openTool("space") }, apps = { com.alenlvovich.triage.feature.apps.AppsLaunch.sort = "mem"; nav.navigate(Routes.APPS) })
+                    }
+                    var now = 0       // how many of the tiles are the live numbers, which go two by two
                     val tiles = buildList<@Composable () -> Unit> {
                         fun tile(id: String, t: @Composable () -> Unit) { if ("home.$id" !in hidden) add(t) }
                         // every tile goes where you'd act on what it shows, like the computer's own Home
                         val apps = { by: String -> com.alenlvovich.triage.feature.apps.AppsLaunch.sort = by; nav.navigate(Routes.APPS) }
-                        tile("heart") { HeartTile(vitals, offline) { nav.navigate(Routes.HEART) } }
-                        tile("storage") { StorageTile(vitals, map = { nav.openTool("diskmap") }, free = { nav.openTool("space") }) }
-                        tile("memory") { MemoryTile(vitals) { apps("mem") } }
+                        tile("heart") { HeartTile(vitals, offline, small = pairs) { nav.navigate(Routes.HEART) } }
+                        tile("storage") { StorageTile(vitals, map = { nav.openTool("diskmap") }, free = { nav.openTool("space") }, small = pairs) }
+                        tile("memory") { MemoryTile(vitals, small = pairs) { apps("mem") } }
                         vitals?.battery?.let { tile("battery") { BatteryTile(vitals!!) { apps("cpu") } } }
+                        now = size
                         glance?.let { g ->
                             tile("screentime") { ScreenTimeTile(g) { apps("cpu") } }
                             tile("heartday") { HeartDayTile(g) { nav.openTool("history") } }
@@ -159,10 +167,12 @@ fun HomeScreen(nav: NavHostController) {
                     }
                     // a real grid: every tile in a row stretches to the tallest one, so edges line up
                     Column(verticalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.animateContentSize()) {
-                        for (start in tiles.indices step n) {
+                        // an odd one out (a desktop computer has no battery) goes first, full width
+                        val rows = if (pairs) tiles.take(now % 2).chunked(1) + tiles.take(now).drop(now % 2).chunked(2) + tiles.drop(now).chunked(1) else tiles.chunked(n)
+                        for (row in rows) {
                             Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                                for (i in 0 until n) {
-                                    Box(Modifier.weight(1f).fillMaxHeight()) { tiles.getOrNull(start + i)?.invoke() }
+                                for (i in 0 until (if (pairs) row.size else n)) {
+                                    Box(Modifier.weight(1f).fillMaxHeight()) { row.getOrNull(i)?.invoke() }
                                 }
                             }
                         }
@@ -201,6 +211,25 @@ private fun Header(v: Vitals?, offline: Boolean, user: String?, name: String, ju
     }
 }
 
+/** The one thing worth doing something about, with the button that does it. Nothing here when all is well. */
+@Composable
+private fun AttentionCard(a: HomeText.Attention?, free: () -> Unit, apps: () -> Unit) {
+    val p = Triage.palette
+    val (icon, text, cta) = when (a) {
+        null -> return
+        is HomeText.Attention.Disk -> Triple(Icons.Filled.Storage, "The disk is ${a.usedPercent}% full", "Free up space")
+        is HomeText.Attention.Memory -> Triple(Icons.Filled.Memory, if (a.app != null) "Memory is nearly full. ${a.app} is using the most" else "Memory is nearly full", "See apps")
+        is HomeText.Attention.Battery -> Triple(Icons.Filled.BatteryFull, "The battery is at ${a.percent}%. Plug it in soon", null)
+    }
+    val go = if (a is HomeText.Attention.Disk) free else apps
+    Row(Modifier.fillMaxWidth().themedCard().let { if (cta != null) it.clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = go) else it }.padding(14.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Icon(icon, null, Modifier.size(20.dp), tint = p.heat)
+        Text(text, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = p.text)
+        if (cta != null) Text(cta, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = p.accent)
+    }
+}
+
 /** A tile: the label in the tile's color, a ↗ when tapping it goes further, then what it shows. The whole tile is the
  *  button (a lone arrow in the corner was easy to miss, and went to the wrong place). */
 @Composable
@@ -225,7 +254,7 @@ private fun Caption(text: String, color: Color = Triage.palette.secondary, modif
     Text(text, modifier, style = MaterialTheme.typography.bodySmall, color = color)
 
 @Composable
-private fun HeartTile(v: Vitals?, offline: Boolean, open: () -> Unit) {
+private fun HeartTile(v: Vitals?, offline: Boolean, small: Boolean = false, open: () -> Unit) {
     val p = Triage.palette
     val lost = offline && v != null
     val c = if (lost) p.heat else pulseColor(v?.bpm ?: 60.0)
@@ -236,7 +265,7 @@ private fun HeartTile(v: Vitals?, offline: Boolean, open: () -> Unit) {
             Text(if (lost) "---" else "${Math.round(shown.bpm)}", style = hero(38f), color = c, maxLines = 1, modifier = Modifier.redacted(v == null))
             Text("bpm", style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace), color = p.secondary, modifier = Modifier.padding(bottom = 6.dp))
             Spacer(Modifier.weight(1f))
-            Text(if (lost) "LEADS OFF" else v?.status ?: "", color = c, modifier = Modifier.padding(bottom = 6.dp),
+            if (!small || lost) Text(if (lost) "LEADS OFF" else v?.status ?: "", color = c, maxLines = 1, modifier = Modifier.padding(bottom = 6.dp),
                 style = if (lost) MaterialTheme.typography.labelMedium.copy(fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold)
                         else MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold))
         }
@@ -245,7 +274,7 @@ private fun HeartTile(v: Vitals?, offline: Boolean, open: () -> Unit) {
 }
 
 @Composable
-private fun StorageTile(v0: Vitals?, map: () -> Unit, free: () -> Unit) {
+private fun StorageTile(v0: Vitals?, map: () -> Unit, free: () -> Unit, small: Boolean = false) {
     val v = v0 ?: sample
     val stress = HomeText.diskStress(v)
     Tile("Storage", Icons.Filled.Storage, vitalColor(stress), onClick = map) {
@@ -255,7 +284,7 @@ private fun StorageTile(v0: Vitals?, map: () -> Unit, free: () -> Unit) {
             LevelBar(1 - v.diskFreeFraction, stress = stress)
         }
         // the tile opens the map of what's using it; this goes straight to cleaning up
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (!small) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             androidx.compose.material3.AssistChip(onClick = map, label = { Text("What's using it") })
             androidx.compose.material3.AssistChip(onClick = free, label = { Text("Free up space") })
         }
@@ -263,16 +292,16 @@ private fun StorageTile(v0: Vitals?, map: () -> Unit, free: () -> Unit) {
 }
 
 @Composable
-private fun MemoryTile(v0: Vitals?, open: () -> Unit) {
+private fun MemoryTile(v0: Vitals?, small: Boolean = false, open: () -> Unit) {
     val v = v0 ?: sample
     val stress = HomeText.memStress(v)
     Tile("Memory", Icons.Filled.Memory, vitalColor(stress), onClick = open) {
         Column(Modifier.redacted(v0 == null), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(Fmt.bytes(v.memUsed), style = hero(30f), color = Triage.palette.text, maxLines = 1)
-            Caption("of ${Fmt.bytes(v.memTotal)}" + if ((v.swap ?: 0.0) > 0) " · swap ${Fmt.bytes(v.swap ?: 0.0)}" else "")
+            Text(Fmt.mem(v.memUsed), style = hero(30f), color = Triage.palette.text, maxLines = 1)
+            Caption("of ${Fmt.mem(v.memTotal)}" + if ((v.swap ?: 0.0) > 0) " · swap ${Fmt.mem(v.swap ?: 0.0)}" else "")
             LevelBar(v.memFraction, stress = stress)
         }
-        Caption("Tap to see what's using it, and quit apps")
+        if (!small) Caption("Tap to see what's using it, and quit apps")
     }
 }
 
@@ -405,7 +434,7 @@ private fun MacTile(g: Glance, mac: String, os: String, pc: Boolean, open: () ->
         g.setup?.let { Text(HomeText.age(it, System.currentTimeMillis() / 1000.0), style = hero(30f), color = p.text, maxLines = 1) }
         Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
             g.chip?.let { Spec(Icons.Filled.DeveloperBoard, it) }
-            g.memTotal?.let { Spec(Icons.Filled.Memory, "${Fmt.bytes(it)} memory") }
+            g.memTotal?.let { Spec(Icons.Filled.Memory, "${Fmt.mem(it)} memory") }
             g.os?.let { Spec(Icons.Filled.Info, it) }
         }
     }

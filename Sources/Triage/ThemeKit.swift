@@ -423,7 +423,7 @@ struct WindowChrome: View {
             HStack {
                 Button(action: close) { Text("[x]").font(.custom("VT323", size: 18)).foregroundStyle(Color(hex6: 0x33FF66)) }.buttonStyle(.plain)
                 Spacer().allowsHitTesting(false)
-                Text("VITALOS v2.0 — READY").font(.custom("VT323", size: 18)).kerning(2).foregroundStyle(Color(hex6: 0x33FF66))
+                Text("TRIAGE — READY").font(.custom("VT323", size: 18)).kerning(2).foregroundStyle(Color(hex6: 0x33FF66))
                 Spacer().allowsHitTesting(false)
             }
             .padding(.horizontal, 10).frame(maxHeight: .infinity).background(Color(hex6: 0x062006).allowsHitTesting(false))

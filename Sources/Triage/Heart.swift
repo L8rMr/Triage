@@ -60,8 +60,8 @@ enum Cardiologist {
     private static func clamp(_ v: Double) -> Double { min(max(v, 0), 1) }
 
     static func read(_ s: SystemSnapshot, apps: [AppUsage]) -> HeartReading {
-        let topCPU = apps.filter { !$0.isSystem }.max { $0.cpu < $1.cpu }
-        let topMem = apps.filter { !$0.isSystem }.max { $0.memory < $1.memory }
+        let topCPU = apps.filter { $0.canQuit }.max { $0.cpu < $1.cpu }
+        let topMem = apps.filter { $0.canQuit }.max { $0.memory < $1.memory }
 
         // CPU: straight load.
         let cpu = clamp(s.cpu / 100)
@@ -134,17 +134,19 @@ struct HeartView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 PageTitle(title: "Heart",
-                          subtitle: "One heartbeat for your whole Mac: processor, memory, heat, disk, and battery, read every 1.5 seconds. Your Mac's hardware is at the bottom.")
+                          subtitle: "One heartbeat for your whole Mac: processor, memory, heat, disk, and battery, read every 1.5 seconds.")
                 if let h = monitor.heart {
                     bedside(h)
-                    raising(h)
-                    diagnosis(h)
-                    SuggestionsCard(reading: h)
                 } else {
                     ProgressView("Finding a pulse…").frame(maxWidth: .infinity).padding(40)
                 }
-                // what used to be the Mac page: chip, memory, network, battery, heat, disk
+                // the numbers people come for, right under the heartbeat: chip, memory, network, battery, heat, disk
                 HardwareView(embedded: true)
+                if let h = monitor.heart {
+                    raising(h)
+                    diagnosis(h)
+                    SuggestionsCard(reading: h)
+                }
             }
             .padding(28)
             .padding(.top, 8)
@@ -155,7 +157,7 @@ struct HeartView: View {
     /// The apps (and swap) pushing the heart rate up, each with a one-click fix.
     private func raising(_ h: HeartReading) -> some View {
         let total = Double(max(monitor.snap.memTotal, 1))
-        let top = monitor.apps.filter { !$0.isSystem }
+        let top = monitor.apps.filter { $0.canQuit }
             .sorted { ($0.cpu / 100 + Double($0.memory) / total) > ($1.cpu / 100 + Double($1.memory) / total) }
             .prefix(3)
         let swap = monitor.snap.swapUsed
@@ -166,11 +168,11 @@ struct HeartView: View {
                     Image(nsImage: Icons.icon(for: app)).resizable().frame(width: 28, height: 28)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(app.name).font(.ui(size: 14, weight: .semibold))
-                        Text("\(Fmt.pct(app.cpu)) processor · \(Fmt.bytes(app.memory)) memory · \(app.processes.count) process\(app.processes.count == 1 ? "" : "es")")
+                        Text("\(Fmt.pct(app.cpu)) processor · \(Fmt.mem(app.memory)) memory · \(app.processes.count) process\(app.processes.count == 1 ? "" : "es")")
                             .font(.ui(size: 11)).foregroundStyle(.secondary)
                     }
                     Spacer()
-                    Button("Quit") { monitor.quit(app); UndoCenter.shared.show("Quit \(app.name) · \(Fmt.bytes(app.memory)) of memory back") }
+                    Button("Quit") { monitor.quit(app); UndoCenter.shared.show("Quit \(app.name) · \(Fmt.mem(app.memory)) of memory back") }
                 }
                 .padding(12).glass(12)
                 .contextMenu {
@@ -182,7 +184,7 @@ struct HeartView: View {
                 HStack(spacing: 12) {
                     Image(systemName: "arrow.triangle.2.circlepath").font(.system(size: 18)).foregroundStyle(Theme.heat).frame(width: 28)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Swap is \(Fmt.bytes(swap))").font(.ui(size: 14, weight: .semibold))
+                        Text("Swap is \(Fmt.mem(swap))").font(.ui(size: 14, weight: .semibold))
                         Text("Memory that spilled onto the disk. Only a restart clears it.").font(.ui(size: 11)).foregroundStyle(.secondary)
                     }
                     Spacer()

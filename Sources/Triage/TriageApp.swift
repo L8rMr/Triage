@@ -6,6 +6,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationWillFinishLaunching(_ notification: Notification) {
         if AppBundler.relaunchAsBundleIfNeeded() { exit(0) }
         RenameMigration.run()
+        CrashReports.shared.onAsk = { DispatchQueue.main.asyncAfter(deadline: .now() + 2) { Self.askAboutCrash() } }
+        CrashReports.shared.start()   // opt-in; does nothing in builds without a report address
         _ = License.shared            // trial clock and key, before any gate asks
     }
 
@@ -24,6 +26,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         HotKey.shared.register()
         RuleStore.shared.start()
         ClipboardStore.shared.start()
+        PrivacyWatch.shared.start()   // who has the camera or mic on (Tools › Camera and Mic)
         RemoteServer.shared.start()   // iPhone companion (off until turned on in Settings)
         LidAwake.shared.start()       // Settings › Advanced › Stay reachable with the lid closed
         AIAlerts.shared.start()       // `triage notify …` from AI agents → the iPhone
@@ -46,6 +49,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             else if u.isFileURL { Self.openInEditor(u) }
             else { NSApp.activate(ignoringOtherApps: true) }      // another triage:// link: just come forward
         }
+    }
+
+    /// The launch after a crash: one question, and the report goes only on Send.
+    private static func askAboutCrash() {
+        guard CrashReports.shared.asking else { return }
+        let a = NSAlert()
+        a.messageText = CrashReports.askTitle
+        a.informativeText = CrashReports.askText + "\n\nChange this any time in Settings › Advanced."
+        a.addButton(withTitle: "Send Report")
+        a.addButton(withTitle: "Don't Send")
+        NSApp.activate(ignoringOtherApps: true)
+        CrashReports.shared.answer(send: a.runModal() == .alertFirstButtonReturn)
     }
 
     static func openInEditor(_ u: URL) {

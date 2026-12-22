@@ -13,7 +13,8 @@ on:
 # queue until GitHub gave up ("not acquired by Runner") and mailed a failure.
 # One run per PR (or per main push) at a time; a newer push replaces the older run.
 concurrency:
-  group: build-check-${{ github.event.pull_request.number || github.ref }}
+  # a release waits on the checks it started: those are never canceled for a newer commit's
+  group: build-check-${{ github.event.pull_request.number || (github.event_name == 'workflow_dispatch' && github.sha) || github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -70,6 +71,12 @@ jobs:
         run: .build/release/Triage --license-check
       - name: Renewal reminders (30, 7 and 1 days before updates run out)
         run: .build/release/Triage --renew-check
+      - name: Crash reports hold only what's promised
+        run: .build/release/Triage --crash-check
+      - name: GPU, camera and mic, crash, and browser reports
+        run: .build/release/Triage --report-check
+      - name: The apps add up to the whole Mac
+        run: .build/release/Triage --apps-check
       - name: Pictures of every theme (made-up readings)
         timeout-minutes: 30
         run: |
@@ -129,6 +136,15 @@ jobs:
           brew install xcodegen
           xcodegen generate
           set -o pipefail
-          xcodebuild build -project TriageRemote.xcodeproj -scheme Triage \
-            -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO 2>&1 \
+          xcodebuild build-for-testing -project TriageRemote.xcodeproj -scheme Triage -derivedDataPath /tmp/dd \
+            -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= 2>&1 \
             | grep -E "error:|warning:|BUILD" | tail -n 80
+      - name: Tests, inside the app in a simulator
+        working-directory: iOS
+        # signed for the simulator (above): without its iCloud entitlement the app quits as it opens
+        run: |
+          id=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; print(next(d["udid"] for r,l in sorted(json.load(sys.stdin)["devices"].items(), reverse=True) if "iOS" in r for d in l if d["name"].startswith("iPhone")))')
+          set -o pipefail
+          xcodebuild test-without-building -project TriageRemote.xcodeproj -scheme Triage -derivedDataPath /tmp/dd \
+            -destination "id=$id" 2>&1 | grep -E "error:|Test Case|Executed|TEST|Restarting|crash" | tail -n 80

@@ -300,13 +300,13 @@ private fun TopApps(v: Vitals) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(a.name, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = p.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(Fmt.pct(a.cpu), style = MaterialTheme.typography.bodyMedium, color = vitalColor(minOf(a.cpu / 100, 1.0)))
-                        Text(Fmt.bytes(a.memory), Modifier.widthIn(min = 72.dp), style = MaterialTheme.typography.bodySmall, color = p.secondary,
+                        Text(Fmt.mem(a.memory), Modifier.widthIn(min = 72.dp), style = MaterialTheme.typography.bodySmall, color = p.secondary,
                             textAlign = androidx.compose.ui.text.style.TextAlign.End)
                     }
                 } else {
                     Column {
                         Text(a.name, style = MaterialTheme.typography.bodyMedium, color = p.text)
-                        Text("${Fmt.pct(a.cpu)} · ${Fmt.bytes(a.memory)}", style = MaterialTheme.typography.bodySmall, color = p.secondary)
+                        Text("${Fmt.pct(a.cpu)} · ${Fmt.mem(a.memory)}", style = MaterialTheme.typography.bodySmall, color = p.secondary)
                     }
                 }
             }

@@ -210,6 +210,7 @@ public sealed class License
         WriteFile("key", t);
         Store.Set("license.key", t);
         Store.Set("license.computers", (string?)null);
+        Store.Set("license.removed", (string?)null);
         Info = i;
         Changed?.Invoke();
         _ = LicenseCheckIn.Run(force: true);
@@ -218,6 +219,7 @@ public sealed class License
 
     public void Remove()
     {
+        Store.Set("license.removed", Info?.Id);      // a phone won't put it straight back
         try { File.Delete(PathOf("key")); } catch { }
         Store.Set("license.key", (string?)null);
         Info = null;
@@ -236,15 +238,23 @@ public sealed class License
     }
 
     /// The `license` op: the phone hands over a key it was given (or bought), or just asks how things stand.
-    public static D Remote(string? key, string device, Action<string, string> record)
+    /// `auto`: the phone passing its key along by itself, so never over a key that works, or back onto a PC it was
+    /// removed from. `share`: your own phone (Full control only) takes the key along to your other computers.
+    public static D Remote(string? key, string device, Action<string, string> record, bool auto = false, bool share = false)
     {
-        if (!string.IsNullOrWhiteSpace(key))
+        var skip = auto && (Shared.State == Kind.Licensed || (key != null && LicenseKey.Decode(key)?.Id is { } id && id == Store.Str("license.removed")));
+        if (!string.IsNullOrWhiteSpace(key) && !skip)
         {
             if (Shared.Enter(key) is { } e) throw new RemoteError(e);
             record(device, "Unlocked Triage Pro on this PC");
         }
         var d = new D();
         Stamp(d);
+        if (share && Shared.State == Kind.Licensed && Shared.KeyText is { } mine)
+        {
+            d["key"] = mine;
+            record(device, "Took your Triage Pro key along for your other computers");
+        }
         return d;
     }
 

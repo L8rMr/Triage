@@ -28,7 +28,7 @@ struct AwayCheck {
         if mode == .off { reach = (false, "iPhone access is off, so nothing can reach this Mac.") }
         else if anywhereSetting == false { reach = (false, "Reach this Mac from anywhere is off, so your iPhone only connects on your home Wi-Fi.") }
         else if door { reach = (true, "") }
-        else { reach = (false, "Your router blocks outside connections. Turn on UPnP or NAT-PMP in its settings, then check again.") }
+        else { reach = (false, "Your router blocks outside connections. Turn on UPnP in your router's app, then check again.") }
         return AwayCheck(reachable: reach.0, reachWhy: reach.1, screen: CGPreflightScreenCaptureAccess(), control: AXIsProcessTrusted())
     }
 

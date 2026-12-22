@@ -54,6 +54,7 @@ jobs:
           echo "RELEASE_KEY=yes" >> "$GITHUB_ENV"
       - name: Build the APK
         env:
+          TRIAGE_CRASH_DSN: ${{ vars.TRIAGE_CRASH_DSN_ANDROID }}   # opt-in crash reports; unset = not in the build
           # Firebase for push (optional: without them push stays off and the build is the same)
           FIREBASE_APP_ID: ${{ secrets.FIREBASE_APP_ID }}
           FIREBASE_API_KEY: ${{ secrets.FIREBASE_API_KEY }}

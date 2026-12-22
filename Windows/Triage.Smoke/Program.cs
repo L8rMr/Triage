@@ -276,6 +276,7 @@ async Task<Phone> Connect()
         Console.WriteLine($"free PC, {op}: {(ok ? "ok" : rr?["error"])}");
         if (ok != wantOk || (!ok && rr?["error"]?.ToString().StartsWith("Part of Triage Pro") != true)) { Console.WriteLine($"FAIL: free PC and {op}"); failures++; }
     }
+    if (License.Remote(null, "Phone", (_, _) => { }, share: true).ContainsKey("key")) { Console.WriteLine("FAIL: a PC without a key handed one over"); failures++; }
     if (License.RemoteUnlocked || License.Shared.State != License.Kind.Expired) { Console.WriteLine("FAIL: trial over but still Pro"); failures++; }
     License.Shared.TestTrialStart(DateTime.UtcNow);
     // "Ready for away?" rides along in the hello: four yes/no answers the phone can show
@@ -404,6 +405,33 @@ async Task<Phone> Connect()
         if (ok != allowed) failures++;
     }
     RemoteServer.Shared.Mode = RemoteMode.Full;
+    // one phone limited to View only while the PC allows Full control
+    {
+        var me = RemoteServer.Shared.DevicesSnapshot().First(d => RemoteServer.Shared.Secret(d.Id) != null);
+        var kept = RemoteServer.Shared.Secret(me.Id)!;
+        void Is(bool ok, string what) { Console.WriteLine($"{(ok ? "ok  " : "FAIL")} per phone: {what}"); if (!ok) failures++; }
+        Is(RemoteServer.Shared.Access(me.Id) == RemoteMode.Full, "follows the PC until limited");
+        RemoteServer.Shared.SetViewOnly(me, true);
+        Is(RemoteServer.Shared.Access(me.Id) == RemoteMode.View, "limited phone gets View only");
+        Is(RemoteServer.Shared.Access(Guid.NewGuid().ToString()) == RemoteMode.Full, "other phones keep Full control");
+        Is(RemoteServer.Shared.StorePairing(me.Id, me.Name, kept) && RemoteServer.Shared.Access(me.Id) == RemoteMode.View, "pairing again keeps the limit");
+        Is(Store.Load<List<RemoteDevice>>("remote-devices.json")!.First(d => d.Id == me.Id).ViewOnly == true, "the limit is saved");
+        File.WriteAllText(Store.PathOf("remote-devices.json.damaged"), "");
+        Is(RemoteServer.Shared.Access(Guid.NewGuid().ToString()) == RemoteMode.View, "a lost list doesn't hand out Full control");
+        File.Delete(Store.PathOf("remote-devices.json.damaged"));
+        RemoteServer.Shared.Mode = RemoteMode.Off;
+        Is(RemoteServer.Shared.Access(me.Id) == RemoteMode.Off, "off is off for everyone");
+        RemoteServer.Shared.Mode = RemoteMode.Full;
+        RemoteServer.Shared.SetViewOnly(RemoteServer.Shared.DevicesSnapshot().First(d => d.Id == me.Id), false);
+        Is(RemoteServer.Shared.Access(me.Id) == RemoteMode.Full, "limit lifted");
+    }
+    // a damaged file is kept, not written over, and a key that can't be saved says so
+    {
+        void Is(bool ok, string what) { Console.WriteLine($"{(ok ? "ok  " : "FAIL")} saving: {what}"); if (!ok) failures++; }
+        File.WriteAllText(Store.PathOf("smoke-damaged.json"), "[{\"a\":");
+        Is(Store.Load<List<string>>("smoke-damaged.json") == null && File.Exists(Store.PathOf("smoke-damaged.json.damaged")), "damaged file is copied aside");
+        Is(Secrets.Set("smoke-key", new byte[] { 4, 5 }) && Secrets.Get("smoke-key") is { Length: 2 }, "a saved key reads back");
+    }
     if (Directory.Exists(made)) Directory.Delete(made, true);
     p.Close();
 }
@@ -489,6 +517,15 @@ async Task<string?> Stranger(string id, int tries)
 // 4. Windows-only pieces: per-app sampling, H.264 encoder, screen grab
 if (OperatingSystem.IsWindows())
 {
+    {
+        // the list has to add up to the number at the top, with something busy going on
+        var s = new ProcessSampler(); s.Sample();
+        var spin = System.Diagnostics.Stopwatch.StartNew(); while (spin.ElapsedMilliseconds < 1500) { }
+        var list = s.Sample(); var sum = list.Sum(a => a.Cpu); var win = list.FirstOrDefault(a => a.IsSystem);
+        var good = s.Whole > 5 && Math.Abs(sum - s.Whole) < 2;
+        Console.WriteLine($"{(good ? "ok  " : "FAIL")} apps add up to the PC: {sum:0.0}% of {s.Whole:0.0}% (Windows {win?.Cpu:0.0}%, of it no program's {win?.Processes.FirstOrDefault(p => p.Pid == 0)?.Cpu ?? 0:0.0}%)");
+        if (!good) failures++;
+    }
     try { var direct = new ProcessSampler().Sample(); Console.WriteLine($"sampler direct: {direct.Count} apps"); }
     catch (Exception e) { Console.WriteLine("sampler: " + e); }
     var apps = Triage.Monitor.Shared.TopByCPU;
@@ -723,6 +760,100 @@ if (OperatingSystem.IsWindows())
     Check(Triage.Cpace.X25519(phone.Share, new byte[32]) == null, "low-order point refused");
 }
 
+// 4d2. the tools that are a report: GPU, camera and mic, crashes, and browsers
+{
+    void Check(bool ok, string what) { Console.WriteLine($"{(ok ? "ok  " : "FAIL")} reports: {what}"); if (!ok) failures++; }
+    var (load, byPid) = Triage.Sensors.Split(new[] { ("pid_10_luid_0x0_0x1_phys_0_eng_0_engtype_3D", 40.0), ("pid_20_luid_0x0_0x1_phys_0_eng_0_engtype_3D", 15.0), ("pid_10_luid_0x0_0x1_phys_0_eng_1_engtype_Copy", 5.0), ("junk", 99.0) });
+    Check(load == 55 && byPid[10] == 40 && byPid[20] == 15, "the graphics chip is as busy as its busiest engine");
+    Check(Triage.CameraMic.StoreName("Microsoft.WindowsCamera_8wekyb3d8bbwe") == "Windows Camera" && Triage.CameraMic.ExeName("C:#Nope#Zoom#bin#Zoom.exe") == "Zoom", "camera and mic apps get their names");
+    var now = DateTime.Now.ToFileTime();
+    Check(Triage.CameraMic.When(now, 0)?.end == null && Triage.CameraMic.When(now, now + 10_000_000)?.end != null, "still on, and turned off, are told apart");
+    var ev = @"<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Application Error'/><EventID>1000</EventID><TimeCreated SystemTime='2026-12-17T21:20:01.0000000Z'/></System><EventData><Data Name='AppName'>Photoshop.exe</Data><Data>1</Data><Data>2</Data><Data Name='ModuleName'>nvwgf2umx.dll</Data><Data>4</Data><Data>5</Data><Data Name='ExceptionCode'>c0000005</Data></EventData></Event>"
+        + "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><EventID>41</EventID><TimeCreated SystemTime='2026-12-16T21:20:01.0000000Z'/></System><EventData><Data Name='BugcheckCode'>278</Data></EventData></Event>"
+        + "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><EventID>1001</EventID><TimeCreated SystemTime='2026-12-15T21:20:01.0000000Z'/></System><EventData><Data Name='param1'>0x0000013b (0x1, 0x2)</Data></EventData></Event>";
+    var cr = Triage.Crashes.Parse(ev);
+    Check(cr.Count == 3 && cr[0].App == "Photoshop" && cr[0].Why.Contains("nvwgf2umx.dll") && !cr[0].Bad, "an app's crash is read from the event log, with the plug-in to blame");
+    Check(cr.Count == 3 && cr[1].Bad && cr[1].Why.Contains("graphics driver") && cr[2].Kind == "Blue screen", "blue screens say what to try");
+    Check(Triage.Crashes.Parse("not xml <").Count == 0, "a broken log is no crashes, not an error");
+
+    // a made-up browser: clearing touches its cache and cookies, and nothing else
+    var root = Directory.CreateTempSubdirectory("browsers").FullName;
+    var (oldLocal, oldRunning) = (Triage.Browsers.Local, Triage.Browsers.Running);
+    Triage.Browsers.Local = root; Triage.Browsers.Running = _ => false;
+    try
+    {
+        var prof = Path.Combine(root, "Google", "Chrome", "User Data", "Default");
+        void Put(string rel, string text) { var f = Path.Combine(prof, rel); Directory.CreateDirectory(Path.GetDirectoryName(f)!); File.WriteAllText(f, text); }
+        Put("Preferences", "{\"profile\":{\"name\":\"Work\"}}"); Put("Bookmarks", "keep"); Put("Login Data", "keep"); Put("History", "keep");
+        Put(Path.Combine("Cache", "Cache_Data", "f_1"), new string('x', 2_000_000)); Put(Path.Combine("Network", "Cookies"), "c");
+        Put(Path.Combine("Extensions", "abc", "1.2_0", "manifest.json"), "{\"name\":\"__MSG_appName__\",\"default_locale\":\"en\",\"host_permissions\":[\"<all_urls>\"]}");
+        Put(Path.Combine("Extensions", "abc", "1.2_0", "_locales", "en", "messages.json"), "{\"appname\":{\"message\":\"Coupon Helper\"}}");
+        var rows = Triage.Browsers.Report().Sections.First(s => s.Title == "Google Chrome").Rows;
+        Check(rows.Any(r => r.Title == "Coupon Helper" && r.Tone == "warn"), "an extension that reads every site stands out, by its real name");
+        Check(rows.Any(r => r.Act?.Id == "cache:chrome") && rows.Any(r => r.Act?.Id == "cookies:chrome:Default"), "cache and cookies each have a button");
+        foreach (var bad in new[] { "cache:nope", "cookies:chrome:..", @"cookies:chrome:..\..\Windows", "cookies:chrome", "", "bookmarks:chrome" })
+        {
+            var refused = false; try { Triage.Browsers.Act(bad); } catch (Triage.RemoteError) { refused = true; }
+            Check(refused, $"a made-up button does nothing: \"{bad}\"");
+        }
+        Triage.Browsers.Running = _ => true;
+        var open = false; try { Triage.Browsers.Act("cache:chrome"); } catch (Triage.RemoteError) { open = true; }
+        Check(open && File.Exists(Path.Combine(prof, "Cache", "Cache_Data", "f_1")), "an open browser is left alone");
+        Triage.Browsers.Running = _ => false;
+        Triage.Browsers.Act("cache:chrome");
+        Check(!File.Exists(Path.Combine(prof, "Cache", "Cache_Data", "f_1")), "the cache is cleared");
+        Triage.Browsers.Act("cookies:chrome:Default");
+        Check(!File.Exists(Path.Combine(prof, "Network", "Cookies")), "cookies go to the Recycle Bin");
+        Check(new[] { "Bookmarks", "Login Data", "History", "Preferences" }.All(f => File.Exists(Path.Combine(prof, f))), "bookmarks, passwords, and history stay");
+    }
+    finally { (Triage.Browsers.Local, Triage.Browsers.Running) = (oldLocal, oldRunning); try { Directory.Delete(root, true); } catch { } }
+
+    foreach (var id in Triage.Reports.Ids)      // each one for real, on this machine
+    {
+        var t0 = DateTime.UtcNow; var r = Triage.Reports.Build(id);
+        Check(r.Headline.Length > 0 && Triage.Json.Bytes(r.Wire()).Length > 20, $"{id}: {r.Headline} · {string.Join(", ", r.Sections.Select(s => $"{s.Title} ({s.Rows.Count})"))} · {(DateTime.UtcNow - t0).TotalMilliseconds:0} ms");
+    }
+}
+
+// 4d3. the game overlay: the numbers, where it sits, and (on Windows) counting the frames of a real window
+{
+    void Check(bool ok, string what) { Console.WriteLine($"{(ok ? "ok  " : "FAIL")} overlay: {what}"); if (!ok) failures++; }
+    var st = new Triage.FrameStats(); long t = 1_000_000_000;
+    for (var i = 0; i < 600; i++) st.Add(t += i % 100 == 50 ? 1_000_000 : 166_667);      // 60 a second, with a 100 ms hitch in every hundred
+    var rd = st.Read(t);
+    Check(rd is { } a && a.Low1 is > 9 and < 11 && a.Fps is > 50 and < 61, $"a steady game with stutters: {rd?.Fps:0} FPS, 1% low {rd?.Low1:0}");
+    Check(st.Read(t + 50_000_000) == null, "a game that stopped drawing has no FPS, not an old one");
+    var lay = new Triage.OverlayLayout();
+    var spots = new HashSet<string>(); var l2 = lay; for (var i = 0; i < 6; i++) { l2 = l2.NextSpot(); spots.Add(l2.Spot); }
+    Check(spots.Count == 6 && l2.Spot == lay.Spot, "the shortcut goes around every spot and back");
+    foreach (var s in Triage.OverlayLayout.Spots.Select(s => s.Id).Append("free"))
+    {
+        var (x, y) = (lay with { Spot = s, X = 0.99, Y = 0.99 }).Place(-1920, 0, 1920, 1080, 300, 40, 12);
+        Check(x >= -1920 && x + 300 <= 0 && y >= 0 && y + 40 <= 1080, $"stays on its screen: {s} at {x:0},{y:0}");
+    }
+    Check(string.Join(",", lay.Toggle("cpu", false).Toggle("ram", true).Move("ram", -1).Stats) == "fps,low1,gpu,ram,gputemp", "stats turn on, off, and move");
+    (lay with { Spot = "br" }).Save(null); (lay with { Spot = "tc", Stats = new() { "fps", "nonsense" } }).Save("Hades2");
+    Check(Triage.OverlayLayout.For("other").Spot == "br" && Triage.OverlayLayout.For("HADES2") is { Spot: "tc", Stats.Count: 1 }, "each game can have its own layout");
+    Triage.OverlayLayout.Forget("hades2"); Check(Triage.OverlayLayout.For("Hades2").Spot == "br", "and give it back");
+    Triage.Store.Set("overlay.layout", "{broken"); Check(Triage.OverlayLayout.For(null).Stats.Count == 5, "a damaged setting is the usual layout"); Triage.Store.Set("overlay.layout", (string?)null);
+
+    if (OperatingSystem.IsWindows() && Triage.FrameWatch.Allowed())
+    {
+        Check(Triage.FrameWatch.Shared.Start(), "listens to Windows' frame timing" + (Triage.FrameWatch.Shared.Problem is { } p ? ": " + p : ""));
+        var frames = FrameTest.Run(60, 4.0);
+        Thread.Sleep(1500);      // Windows hands them over once a second
+        var got = Triage.FrameWatch.Shared.Read(Environment.ProcessId);
+        Check(frames > 0 && got is { } g && Math.Abs(g.Fps - frames / 4.0) < 6, $"counts a real window's frames: drew {frames / 4.0:0} a second, read {got?.Fps:0.0} (1% low {got?.Low1:0.0}), {Triage.FrameWatch.Shared.Events} events");
+        Triage.FrameWatch.Shared.Stop();
+        Check(!Triage.FrameWatch.Shared.Running && Triage.FrameWatch.Shared.Start(), "stops, and starts again");
+        Triage.FrameWatch.Shared.Stop();
+        var t0 = System.Diagnostics.Process.GetCurrentProcess().TotalProcessorTime; var sw = System.Diagnostics.Stopwatch.StartNew();
+        for (var i = 0; i < 20; i++) { Triage.GameStats.Shared.Read(); Thread.Sleep(500); }
+        var cost = (System.Diagnostics.Process.GetCurrentProcess().TotalProcessorTime - t0).TotalSeconds / sw.Elapsed.TotalSeconds / Environment.ProcessorCount * 100;
+        Check(cost < 2, $"reading the numbers costs {cost:0.00}% of this machine's processor");
+    }
+}
+
 // 4e. the QUIC door's front gate (UDP 52386): a phone's packets reach the door on 52385 and the answers come back
 {
     void Check(bool ok, string what) { Console.WriteLine($"gate: {what} {(ok ? "ok" : "FAIL")}"); if (!ok) failures++; }
@@ -733,7 +864,12 @@ if (OperatingSystem.IsWindows())
         door.Bind(new System.Net.IPEndPoint(System.Net.IPAddress.IPv6Any, Triage.Cloud.Ports.Quic));
     }
     catch { door?.Dispose(); door = null; }      // the real QUIC door already has it: the echo half can't run here
-    Triage.Cloud.Gate.Shared.Start();
+    // the Network and Ports pages and phones all ask at once
+    var pids = System.Diagnostics.Process.GetProcesses().Select(p => p.Id).ToArray();
+    Parallel.For(0, 4000, i => Triage.Tcp.ProcessName(pids[i % pids.Length]));
+    Check(true, "app names can be looked up from many threads at once");
+    // another program on the build machine can hold the port for a moment
+    for (var i = 0; i < 20 && !Triage.Cloud.Gate.Shared.Up; i++) { Triage.Cloud.Gate.Shared.Start(); if (!Triage.Cloud.Gate.Shared.Up) Thread.Sleep(1000); }
     Check(Triage.Cloud.Gate.Shared.Up, "opens on its own port");
     if (door != null)
     {
@@ -791,6 +927,32 @@ if (OperatingSystem.IsWindows())
             if (UpdateCheck.FromPublisher(sysFile)) { Console.WriteLine("update: accepted a stranger's signature FAIL"); failures++; }
         }
     }
+}
+
+// crash reports: opt-in, and holding only what's promised
+{
+    void Check(bool ok, string what) { Console.WriteLine($"crash: {what} {(ok ? "ok" : "FAIL")}"); if (!ok) failures++; }
+    var pending = Store.PathOf("crash-pending.json");
+    Exception oops;
+    try { try { throw new IOException(@"C:\Users\sam\Taxes.pdf"); } catch (Exception x) { throw new InvalidOperationException("sam@example.com", x); } } catch (Exception x) { oops = x; }
+    CrashReports.To = CrashReports.Address.From("");
+    CrashReports.Record(oops, true);
+    Check(!File.Exists(pending), "no address, nothing kept");
+    CrashReports.To = CrashReports.Address.From("https://abc123@o42.ingest.us.sentry.io/99");
+    Check(CrashReports.To is { Url: "https://o42.ingest.us.sentry.io/api/99/envelope/", Key: "abc123" }, "address");
+    var e = CrashReports.Event(oops, true);
+    var s = e.ToJsonString();
+    Check(!s.Contains("sam") && !s.Contains("Taxes") && s.Contains("System.IO.IOException"), "no messages, only the kind of error");
+    Check(e.Select(p => p.Key).Order().SequenceEqual(new[] { "contexts", "event_id", "exception", "level", "platform", "release", "sdk", "timestamp" }), "only the promised fields");
+    CrashReports.Record(oops, true);
+    Check(File.Exists(pending) && CrashReports.Settle() && File.Exists(pending), "asks first, sends nothing");
+    var catcher = new CrashCatcher();
+    Check(await CrashReports.Send(catcher) && !File.Exists(pending), "sent on yes, then deleted");
+    var lines = catcher.Body.Split('\n');
+    Check(lines.Length == 4 && lines[1].Contains($"\"length\":{Encoding.UTF8.GetByteCount(lines[2])}") && catcher.Auth.Contains("sentry_key=abc123"), "envelope");
+    File.WriteAllText(pending, s);
+    CrashReports.Choice = "never";
+    Check(!File.Exists(pending) && !CrashReports.Settle(), "Never deletes the waiting report");
 }
 
 Console.WriteLine(failures == 0 ? "SMOKE PASSED" : $"SMOKE FAILED ({failures})");
@@ -941,4 +1103,16 @@ sealed class Phone
     }
 
     public void Close() { try { ws.Abort(); } catch { } }
+}
+
+/// Stands in for Sentry: keeps what it was sent.
+sealed class CrashCatcher : System.Net.Http.HttpMessageHandler
+{
+    public string Body = "", Auth = "";
+    protected override async Task<System.Net.Http.HttpResponseMessage> SendAsync(System.Net.Http.HttpRequestMessage r, CancellationToken c)
+    {
+        Body = await r.Content!.ReadAsStringAsync(c);
+        Auth = string.Join(",", r.Headers.GetValues("X-Sentry-Auth"));
+        return new(System.Net.HttpStatusCode.OK);
+    }
 }

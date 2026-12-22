@@ -334,14 +334,19 @@ public sealed class Spaced : StackPanel
 public sealed class UniformGridAuto : Panel
 {
     readonly double min, gap;
+    readonly bool fill;      // never more columns than items: two wide charts instead of two and a hole
 
-    public UniformGridAuto(double minWidth, double spacing, IEnumerable<UIElement> items)
+    public UniformGridAuto(double minWidth, double spacing, IEnumerable<UIElement> items, bool fill = false)
     {
-        min = minWidth; gap = spacing;
+        this.fill = fill; min = minWidth; gap = spacing;
         foreach (var i in items) Children.Add(i);
     }
 
-    int Cols(double w) => Math.Max(1, (int)((w + gap) / (min + gap)));
+    int Cols(double w)
+    {
+        var n = Math.Max(1, (int)((w + gap) / (min + gap)));
+        return fill ? Math.Clamp(Children.Count, 1, n) : n;
+    }
 
     protected override Size MeasureOverride(Size avail)
     {

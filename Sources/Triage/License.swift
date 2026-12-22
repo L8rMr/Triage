@@ -159,6 +159,7 @@ final class License: ObservableObject {
         LicenseStore.set(Data(t.utf8), "key")
         UserDefaults.standard.set(t, forKey: "license.key")
         info = i
+        UserDefaults.standard.removeObject(forKey: "license.removed")
         LicenseCheckIn.reset()
         refresh()
         checkIn(force: true)
@@ -200,7 +201,11 @@ final class License: ObservableObject {
         }
     }
 
+    /// For Copy Key: the key as it was entered.
+    var keyText: String? { info == nil ? nil : Self.storedKey() }
+
     func remove() {
+        UserDefaults.standard.set(info?.id, forKey: "license.removed")     // a phone won't put it straight back
         LicenseStore.delete("key")
         UserDefaults.standard.removeObject(forKey: "license.key")
         info = nil
@@ -410,6 +415,7 @@ struct TrialChip: View {
 struct LicensePage: View {
     @ObservedObject private var license = License.shared
     @State private var key = ""
+    @State private var copied = false
     @State private var error: String?
 
     var body: some View {
@@ -447,7 +453,15 @@ struct LicensePage: View {
                     }
                 }
                 Text("License \(i.id) · issued \(i.issued.formatted(date: .abbreviated, time: .omitted))").font(.ui(size: 11)).foregroundStyle(.tertiary).textSelection(.enabled)
-                Button("Remove Key From This Mac") { license.remove() }.controlSize(.small)
+                HStack {
+                    Button(copied ? "Copied" : "Copy Key") {
+                        NSPasteboard.general.clearContents()
+                        NSPasteboard.general.setString(license.keyText ?? "", forType: .string)
+                        copied = true
+                    }
+                    Button("Remove Key From This Mac") { license.remove() }
+                }.controlSize(.small)
+                Text("Another computer? Your phone brings the key along when it connects, or paste it there in Settings › License.").font(.ui(size: 11)).foregroundStyle(.secondary)
             case .updatesEnded(let i):
                 Label(i.beta ? LicenseInfo.betaEndedTitle : "\(i.planName): updates ended", systemImage: i.beta ? "heart.fill" : "clock.badge.exclamationmark").font(.ui(size: 16, weight: .semibold))
                 Text(License.endedLine(i)).font(.ui(size: 12)).foregroundStyle(.secondary)
@@ -499,12 +513,20 @@ struct LicensePage: View {
 
 extension RemoteAPI {
     static func license(_ a: [String: Any], _ s: RemoteSession, _ done: @escaping Done) {
-        if let key = a["key"] as? String {
+        // a phone passing its key along by itself: never over a key that works, or back onto a Mac it was removed from
+        let skip = a["auto"] as? Bool == true && (License.shared.isLicensed
+            || (a["key"] as? String).flatMap({ LicenseKey.decode($0) })?.id == UserDefaults.standard.string(forKey: "license.removed"))
+        if let key = a["key"] as? String, !skip {
             if let e = License.shared.enter(key) { done(.failure(RemoteError(message: e))); return }
             RemoteServer.shared.record(s.deviceName, "Unlocked Triage Pro on this Mac")
         }
         var d: [String: Any] = [:]
         License.stamp(&d)
+        // your own phone (Full control only) takes the key along to your other computers, so you enter it once
+        if a["share"] as? Bool == true, let id = s.deviceID, s.server.access(for: id) == .full, License.shared.isLicensed, let k = License.shared.keyText {
+            d["key"] = k
+            RemoteServer.shared.record(s.deviceName, "Took your Triage Pro key along for your other computers")
+        }
         done(.success(d))
     }
 }

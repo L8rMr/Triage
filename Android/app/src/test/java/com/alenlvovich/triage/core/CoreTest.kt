@@ -259,4 +259,29 @@ class WireTest {
         log.clear()
         assertTrue(log.all.value.isEmpty())
     }
+
+    @Test fun connectionWordsArePlain() {
+        val w = com.alenlvovich.triage.core.link.ConnWords
+        for (s in listOf("Trying a fast internet link (QUIC) to 1.2.3.4", "Asking Triage's introducer to knock on the computer's door",
+            "Asking Triage's introducer to open the computer's IPv6 door", "Asking the computer through the Triage relay to open a door", "Something new"))
+            for (bad in listOf("QUIC", "door", "knock", "introducer", "relay", "IPv6", "1.2.3.4")) assertEquals("$s says $bad", false, bad in w.step(s, "Lich"))
+        assertEquals("Looking for Lich on this Wi-Fi", w.step("Looking on this Wi-Fi", "Lich"))
+        assertEquals("Connected over the internet", w.log("Connected over Internet (QUIC)"))
+        assertEquals("No answer over the internet", w.log("Internet (QUIC): No answer from 1.2.3.4"))
+        assertEquals("No answer on this Wi-Fi", w.log("Wi-Fi door at 10.0.0.2:52385 didn't answer"))
+        assertEquals("Disconnected", w.log("Disconnected"))
+    }
+
+    @Test fun appLockAsksAfterAMinuteAway() {
+        assertEquals(false, AppLock.shouldLock(false, null))
+        assertEquals(true, AppLock.shouldLock(true, null))
+        assertEquals(false, AppLock.shouldLock(true, 5_000))
+        assertEquals(true, AppLock.shouldLock(true, 60_000))
+        assertEquals(true, AppLock.shouldLock(true, -1))
+    }
+
+    @Test fun memoryIsCountedTheWayTheMakerDoes() {
+        assertEquals("16 GB", com.alenlvovich.triage.core.models.Fmt.mem(16.0 * 1024 * 1024 * 1024))
+        assertEquals("512 MB", com.alenlvovich.triage.core.models.Fmt.mem(512.0 * 1024 * 1024))
+    }
 }

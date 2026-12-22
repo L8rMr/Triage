@@ -27,7 +27,7 @@ public sealed class InkMark : Mark { public List<List<Point>> Strokes = new(); p
 public static class PdfText
 {
     public sealed record Line(Rect Box, Rect Cover, string Text, string Font, bool Bold, bool Italic, double Size, Color Color, double Baseline);
-    static readonly Dictionary<string, List<Line>> cache = new();
+    static readonly System.Collections.Concurrent.ConcurrentDictionary<string, List<Line>> cache = new();
     public static void Clear() => cache.Clear();
 
     public static Line? At(PageRef p, Point n)

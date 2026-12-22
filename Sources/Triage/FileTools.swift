@@ -647,17 +647,22 @@ struct RenameView: View {
     }
 
     private func apply() {
-        var moved: [Moved] = []
+        var moved: [Moved] = [], skipped: [String] = [], why = ""
         for (u, n, _) in preview where n != u.lastPathComponent {
             let dest = u.deletingLastPathComponent().appendingPathComponent(n)
-            if (try? FileManager.default.moveItem(at: u, to: dest)) != nil { moved.append(Moved(from: u, to: dest)) }
+            do { try FileManager.default.moveItem(at: u, to: dest); moved.append(Moved(from: u, to: dest)) }
+            catch { skipped.append(u.lastPathComponent); why = error.localizedDescription }
         }
         files = files.map { u in moved.first { $0.from == u }?.to ?? u }
         model.reloadAll()
-        UndoCenter.shared.show("Renamed \(moved.count) item\(moved.count == 1 ? "" : "s")") {
-            for m in moved { try? FileManager.default.moveItem(at: m.to, to: m.from) }
-            files = files.map { u in moved.first { $0.to == u }?.from ?? u }
+        // files that couldn't be renamed are said out loud, not left out of the count
+        let missed = skipped.isEmpty ? "" : " · \(skipped.count) couldn't be renamed (\(why))"
+        UndoCenter.shared.show("Renamed \(moved.count) item\(moved.count == 1 ? "" : "s")\(missed)") {
+            var stuck = 0
+            for m in moved { do { try FileManager.default.moveItem(at: m.to, to: m.from) } catch { stuck += 1 } }
+            files = files.map { u in moved.first { $0.to == u && FileManager.default.fileExists(atPath: $0.from.path) }?.from ?? u }
             model.reloadAll()
+            if stuck > 0 { UndoCenter.shared.show("\(stuck) item\(stuck == 1 ? "" : "s") couldn't be put back") }
         }
     }
 }

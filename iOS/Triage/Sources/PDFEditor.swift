@@ -25,19 +25,22 @@ struct PDFEditorScreen: View {
 
     var body: some View {
         List {
-            Section {
-                Button { pickingMac = true } label: { Label("Open a PDF on \(link.macName)", systemImage: "laptopcomputer") }
-                Button { pickingPhone = true } label: { Label("Open a PDF on this iPhone", systemImage: "iphone") }
-            } footer: {
-                Text("Draw, highlight, add text, sign, insert pictures, redact, fill forms, and rearrange pages. Save back to the \(W.mac) or share it.")
-            }
-            if !recent.isEmpty {
-                Section("Recent on \(link.macName)") {
-                    ForEach(recent, id: \.self) { p in
-                        Button { Task { await openMac(p) } } label: { Label((p as NSString).lastPathComponent, systemImage: "doc.richtext") }
+            Group {
+                Section {
+                    Button { pickingMac = true } label: { Label("Open a PDF on \(link.macName)", systemImage: "laptopcomputer") }
+                    Button { pickingPhone = true } label: { Label("Open a PDF on this iPhone", systemImage: "iphone") }
+                } footer: {
+                    Text("Draw, highlight, add text, sign, insert pictures, redact, fill forms, and rearrange pages. Save back to the \(W.mac) or share it.")
+                }
+                if !recent.isEmpty {
+                    Section("Recent on \(link.macName)") {
+                        ForEach(recent, id: \.self) { p in
+                            Button { Task { await openMac(p) } } label: { Label((p as NSString).lastPathComponent, systemImage: "doc.richtext") }
+                        }
                     }
                 }
             }
+            .listRowBackground(Color.glass700)      // the theme's card, not iOS gray
         }
         .listStyle(.insetGrouped)
         .navigationTitle("PDF Editor")

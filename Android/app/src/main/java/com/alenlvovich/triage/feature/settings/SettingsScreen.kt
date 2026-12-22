@@ -84,6 +84,7 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import com.alenlvovich.triage.BuildConfig
 import com.alenlvovich.triage.BuildConfigInfo
+import com.alenlvovich.triage.TriageApp
 import com.alenlvovich.triage.core.Core
 import com.alenlvovich.triage.core.link.Computer
 import com.alenlvovich.triage.core.link.LinkException
@@ -181,7 +182,7 @@ fun SettingsScreen(nav: NavHostController) {
                                 style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, color = Triage.palette.text)
                         }
                         when (page) {
-                            "general" -> { PhoneSection(words.mac); HeartSection(words.mac); AlertsSection(nav)
+                            "general" -> { PhoneSection(words.mac); LockSection(); HeartSection(words.mac); AlertsSection(nav); if (TriageApp.crashes.available) CrashSection()
                                 Section("Home screen widgets") { LinkRow("Widgets", Icons.Filled.Widgets) { nav.navigate(Routes.WIDGETS) } } }
                             "computer" -> ConnectionSection(link)
                             "appearance" -> { ThemeSection(link, ::flash); CustomizeSection(words.mac) }
@@ -268,7 +269,7 @@ fun LicenseSection() {
             Text("Your key for Macs and PCs", style = MaterialTheme.typography.bodySmall, color = p.secondary)
             Text(key, style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace), color = p.text)
             OutlinedButton(onClick = { clip.setText(AnnotatedString(key)) }, Modifier.fillMaxWidth()) { Text("Copy Key") }
-            if (phase == Phase.Ready && link.supports("license") && !linkPro) {
+            if (phase == Phase.Ready && link.supports("license") && (!linkPro || link.needsKey)) {
                 OutlinedButton(onClick = { scope.launch { Core.pro.unlock(link) } }, Modifier.fillMaxWidth()) { Text("Unlock $name Too") }
             }
             TextButton(onClick = { Core.pro.remove() }) { Text("Remove Key From This Phone", color = p.warn) }
@@ -360,6 +361,18 @@ private fun PhoneSection(mac: String) {
             keyboardActions = KeyboardActions(onDone = { send() }),
         )
         TextButton(onClick = { send() }) { Text("Rename on every computer", color = p.accent) }
+    }
+}
+
+// MARK: Lock
+
+@Composable
+private fun LockSection() {
+    val a = LocalContext.current as? android.app.Activity ?: return
+    if (!com.alenlvovich.triage.core.AppLock.possible(a)) return
+    var on by remember { mutableStateOf(com.alenlvovich.triage.core.AppLock.on) }
+    Section("Security") {
+        SwitchRow("Unlock with fingerprint, face, or PIN", on) { v -> com.alenlvovich.triage.core.AppLock.set(a, v) { ok -> if (ok) on = v } }
     }
 }
 
@@ -559,6 +572,15 @@ private fun ComputersSection(active: MacLink) {
 private fun isUp(l: MacLink?) = l?.phase?.value == Phase.Ready
 
 // MARK: Updates (sideloaded builds only)
+
+/** Ask after a crash (the default), always send, or never. */
+@Composable
+private fun CrashSection() {
+    var choice by remember { mutableStateOf(TriageApp.crashes.choice) }
+    Section("Crash reports", "A report has the kind of error, where in Triage's code it happened, and version numbers. Never file names, screenshots, or anything you typed.") {
+        PickRow("Send a report after a crash", listOf("ask" to "Ask me", "always" to "Always", "never" to "Never"), choice) { choice = it; TriageApp.crashes.choice = it }
+    }
+}
 
 @Composable
 private fun UpdatesSection() {

@@ -26,7 +26,7 @@ public static partial class RemoteApi
             case "favorites":
             {
                 var places = Favorites();
-                if (RemoteServer.Shared.Mode != RemoteMode.Full) places = places.Where(p => Viewable(p["path"]?.ToString() ?? "")).ToList();
+                if (RemoteServer.Shared.Access(s.DeviceID) != RemoteMode.Full) places = places.Where(p => Viewable(p["path"]?.ToString() ?? "")).ToList();
                 return new D { ["places"] = places };
             }
             case "open":

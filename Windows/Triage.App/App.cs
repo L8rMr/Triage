@@ -138,12 +138,14 @@ public sealed class TriageApplication : Application
         DispatcherUnhandledException += (_, e) =>
         {
             try { File.AppendAllText(Store.PathOf("crash.log"), $"{DateTime.Now:s} {e.Exception}\n\n"); } catch { }
+            if (ShotsDir == null) CrashReports.Record(e.Exception, fatal: false);
             e.Handled = true;
         };
         // a crash on a background thread skips the handler above and closes Triage with no trace: write it down first
         AppDomain.CurrentDomain.UnhandledException += (_, e) =>
         {
             try { File.AppendAllText(Store.PathOf("crash.log"), $"{DateTime.Now:s} [background, closing] {e.ExceptionObject}\n\n"); } catch { }
+            if (ShotsDir == null) CrashReports.Record(e.ExceptionObject as Exception, fatal: true);
         };
         System.Threading.Tasks.TaskScheduler.UnobservedTaskException += (_, e) =>
         {
@@ -151,6 +153,17 @@ public sealed class TriageApplication : Application
             e.SetObserved();
         };
         Startup += (_, _) => Boot();
+    }
+
+    bool crashAsk;
+
+    /// The launch after a problem: one question, once a window is up, and the report goes only on Yes.
+    void AskAboutCrash()
+    {
+        if (!crashAsk || Main == null) return;
+        crashAsk = false;
+        var r = MessageBox.Show(Main, CrashReports.AskText + "\n\nChange this any time in Settings › Advanced.", CrashReports.AskTitle, MessageBoxButton.YesNo, MessageBoxImage.Question);
+        if (r == MessageBoxResult.Yes) _ = CrashReports.Send(); else CrashReports.Drop();
     }
 
     void Boot()
@@ -173,6 +186,7 @@ public sealed class TriageApplication : Application
         ask.Start();
         if (ShotsDir == null && !Flavor.IsStore) Updater.Shared.Start();      // never self-update while CI is taking screenshots; the Store updates its own copy
         Hotkeys.Install();
+        GameOverlay.Install();
         RemoteServer.Shared.PairingChanged += p => Dispatcher.BeginInvoke(() => ShowPairing(p));
         Theme.Changed += _ => Dispatcher.BeginInvoke(Look.Reload);
         License.Shared.Changed += () => Dispatcher.BeginInvoke(Look.Reload);   // a key typed here or sent from the phone
@@ -181,6 +195,8 @@ public sealed class TriageApplication : Application
         if (ShotsDir == null && !Flavor.IsStore) LicenseLink.Register(Environment.ProcessPath ?? "");   // triage: links open this copy (the Store package declares them)
         if (!background || !Store.Bool("app.startHidden", true)) ShowMain();
         if (ShotsDir != null) Shots.Run(this, ShotsDir);
+        else if (CrashReports.Settle()) crashAsk = true;
+        if (crashAsk && Main != null) Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, AskAboutCrash);
         if (PendingLink is { } k) { PendingLink = null; Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, () => OpenLink(k)); }
     }
 
@@ -283,6 +299,7 @@ public sealed class TriageApplication : Application
         Main.Activate();
         Main.Topmost = true; Main.Topmost = false;
         Monitor.Showing = true;
+        if (crashAsk) Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, AskAboutCrash);   // it started in the tray
     }
 
     public void Go(string route) { ShowMain(); Main!.Go(route); }
@@ -575,6 +592,7 @@ public static class Shots
     {
         Directory.CreateDirectory(dir);
         Store.Set("tour.seen", true);
+        Reports.Sample = ReportPage.Sample;
         try { File.WriteAllText(Path.Combine(dir, "quic.txt"), $"QUIC supported: {System.Net.Quic.QuicListener.IsSupported} · Windows {Environment.OSVersion.Version} · msquic.dll next to exe: {File.Exists(Path.Combine(AppContext.BaseDirectory, "msquic.dll"))}"); } catch (Exception e) { File.WriteAllText(Path.Combine(dir, "quic.txt"), e.ToString()); }
         app.ShowMain();
         var w = app.Main!;
@@ -598,6 +616,11 @@ public static class Shots
             }
         }
         plan.Add(("theme-back", () => { Store.Set("theme.mode", "auto"); Theme.ID = "vitalos"; w.Go("heart"); }));
+        // the overlay itself, really running: a mistake in it fails the build
+        plan.Add(("overlay-live", () => GameOverlay.Toggle()));
+        plan.Add(("overlay-stacked", () => { (OverlayLayout.For(null) with { Stacked = true, Stats = OverlayLayout.All.Select(a => a.Id).ToList() }).Save(null); GameOverlay.Refresh(); }));
+        plan.Add(("tool-overlay-on", () => w.Go("tool:overlay")));
+        plan.Add(("tool-overlay-off", () => GameOverlay.Toggle()));
         foreach (var t in new[] { "vitals", "net", "sound" }) { var tt = t; plan.Add(("panel-" + tt, () => TrayPanel.Make().Show(tt))); }
         var i = 0;
         var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
@@ -606,7 +629,7 @@ public static class Shots
         {
             try
             {
-                var el = plan[i].name.StartsWith("panel-") && TrayPanel.Current is { } tp ? (FrameworkElement)tp.Content : (FrameworkElement)w.Content;
+                var el = plan[i].name.StartsWith("panel-") && TrayPanel.Current is { } tp ? (FrameworkElement)tp.Content : plan[i].name.StartsWith("overlay-") ? GameOverlay.Picture ?? throw new("the overlay never opened") : (FrameworkElement)w.Content;
                 var k = plan[i].name.StartsWith("theme-") ? 2 : 1;      // theme pictures at 2x
                 var rtb = new RenderTargetBitmap((int)el.ActualWidth * k, (int)el.ActualHeight * k, 96 * k, 96 * k, PixelFormats.Pbgra32);
                 rtb.Render(el);

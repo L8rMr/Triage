@@ -126,6 +126,8 @@ enum Fmt {
     static func bytes(_ v: Double) -> String {
         ByteCountFormatter.string(fromByteCount: Int64(v), countStyle: .file)
     }
+    /// Memory, counted like Apple does (1 GB = 1024 MB): a 16 GB Mac says 16 GB, not 17.18.
+    static func mem(_ v: Double) -> String { ByteCountFormatter.string(fromByteCount: Int64(v), countStyle: .memory) }
     static func pct(_ v: Double) -> String { "\(Int(v.rounded()))%" }
     static func span(_ s: Double) -> String {
         let d = Int(s / 86_400), h = Int(s.truncatingRemainder(dividingBy: 86_400) / 3600), m = Int(s.truncatingRemainder(dividingBy: 3600) / 60)

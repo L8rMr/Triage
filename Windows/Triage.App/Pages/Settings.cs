@@ -377,9 +377,9 @@ public sealed class SettingsPage : PageBase
         var v6 = Reach.PublicV6();
         var door = PortMap.Tcp.Mapped;
         var away = r.Mode == RemoteMode.Off ? "Off" : !r.ReachAnywhere ? "Home network only (Reach this PC from anywhere is off)"
-            : door is var (dh, dp) ? $"Ready. Your router forwards {dh}:{dp} to this PC, so paired {Phone.Word}s connect from anywhere."
-            : v6.Count > 0 ? $"Through IPv6 ({v6[0]}), if your router allows incoming connections. For a sure thing, turn on UPnP in your router's settings."
-            : "Home Wi-Fi only for now: your router didn't open a door. Turn on UPnP (or NAT-PMP) in its settings, then reopen Triage.";
+            : door is var (dh, dp) ? $"Ready. Paired {Phone.Word}s can connect from anywhere."
+            : v6.Count > 0 ? "Works if your router allows it. To be sure, turn on UPnP in your router's app."
+            : "Home Wi-Fi only for now: your router isn't letting phones in from outside. Turn on UPnP in your router's app, then reopen Triage.";
         if (r.Exposed)
             away += !QuicDoor.Shared.Open ? $" Fast link: not running{(QuicDoor.Shared.Why is { } w ? " (" + w + ")" : "")}."
                   : PortMap.Udp.Mapped is var (uh, up) ? $" Fast link: open on {uh}:{up}, the way in on phone networks."
@@ -413,7 +413,12 @@ public sealed class SettingsPage : PageBase
             var online = connectedNames.Contains(d.Name);
             var kind = d.Model != null ? d.Model + " · " : d.IsAndroid ? "Android · " : "";
             return Row(d.Name, kind + $"Paired {DateTimeOffset.FromUnixTimeSeconds((long)d.Paired).LocalDateTime:MMM d, yyyy}" + (online ? " · connected now" : d.LastSeen is double ls ? $" · last seen {SearchPage.Ago(ls)}" : ""),
-                Ui.Btn("Remove", () => { if (MessageBox.Show($"Remove {d.Name}? It will need the code again to connect.", "Triage", MessageBoxButton.OKCancel) == MessageBoxResult.OK) { r.Forget(d); Render(); } }, small: true));
+                Ui.H(10,
+                    // with View only for everyone there's nothing to limit
+                    r.Mode == RemoteMode.Full
+                        ? Ui.Segments(new List<(bool, string)> { (true, "View only"), (false, "Full control") }, d.ViewOnly == true, only => { r.SetViewOnly(d, only); Render(); })
+                        : new Border(),
+                    Ui.Btn("Remove", () => { if (MessageBox.Show($"Remove {d.Name}? It will need the code again to connect.", "Triage", MessageBoxButton.OKCancel) == MessageBoxResult.OK) { r.Forget(d); Render(); } }, small: true)));
         }).ToList();
         if (devices.Count == 0) devices.Add(Row("None yet", $"Open Triage on your phone. This PC shows a 6-digit code to type in.", null));
         v.Children.Add(Group("Paired phones", devices.ToArray()));
@@ -506,7 +511,7 @@ public sealed class SettingsPage : PageBase
             ? Ui.Row(Ui.V(2, Ui.T(e.Action, 13, FontWeights.Medium, Look.Warn, wrap: true).Also(t => t.MaxWidth = 720),
                 Ui.T($"{e.Device} · {When(e.T)}", 11, color: Look.Secondary)), null)
             : Row(e.Action, $"{e.Device} · {When(e.T)}", null)).ToList();
-        if (rows.Count == 0) rows.Add(Row(logFilter == "trouble" ? "No failed connections" : "Nothing yet", "It fills in as phones connect, knock, and go away.", null));
+        if (rows.Count == 0) rows.Add(Row(logFilter == "trouble" ? "No failed connections" : "Nothing yet", "It fills in as phones connect and leave.", null));
         v.Children.Add(Group($"{shown.Count} of the last {all.Count} events", rows.ToArray()));
         return v;
     }
@@ -810,7 +815,9 @@ public sealed class SettingsPage : PageBase
                 l.UpdatesDaysLeft is int ud ? Row($"{ud} day{(ud == 1 ? "" : "s")} of updates left", RenewReminder.Detail(Flavor.IsStore),
                     Ui.Btn("Get Updates Forever", () => { try { Platform.Open(l.RenewLink); } catch { } }, primary: ud <= 30, small: true)) : null,
                 i.Founder is int n ? Row($"Founder #{n} of 1,000", "Thank you for being early.", null) : null,
-                Row("License " + i.Id, $"Issued {i.Issued:MMM d, yyyy}", Ui.Btn("Remove key from this PC", l.Remove, small: true)),
+                Row("License " + i.Id, $"Issued {i.Issued:MMM d, yyyy}", Ui.H(8,
+                    Ui.Btn("Copy key", () => { try { Clipboard.SetText(l.KeyText ?? ""); Shell.Toast("Key copied"); } catch { Shell.Toast("Another app is using the clipboard. Try again."); } }, small: true),
+                    Ui.Btn("Remove key from this PC", l.Remove, small: true))),
             }.OfType<UIElement>().ToArray()));
         else
         {
@@ -833,7 +840,7 @@ public sealed class SettingsPage : PageBase
         }
         v.Children.Add(Group("Plans and restore",
             Ui.T($"Pro, {License.Price} once: you, on up to 3 computers (PC or Mac), every phone, every update forever. No subscription.", 12, color: Look.Secondary, wrap: true),
-            Ui.T($"Restore on a new PC: paste the key from your receipt email. Bought Pro on your {Phone.Word}? Open Triage there › Settings › Triage Pro › Unlock this computer.", 12, color: Look.Secondary, wrap: true)));
+            Ui.T($"Already Pro on another computer? Connect your {Phone.Word} to it, then to this PC, and the key comes along by itself. Or copy it there (Settings › License › Copy key), or from your receipt email, and paste it here. Bought Pro on your {Phone.Word}? Open Triage there › Settings › Triage Pro › Unlock this computer.", 12, color: Look.Secondary, wrap: true)));
         return v;
     }
 
@@ -843,7 +850,7 @@ public sealed class SettingsPage : PageBase
         var me = Process.GetCurrentProcess();
         v.Children.Add(Header("Advanced", "For tinkerers."));
         v.Children.Add(Group("Performance",
-            Row("Triage right now", "Its own memory use, the same number Task Manager shows", Ui.T($"{Fmt.Bytes(me.PrivateMemorySize64)} · {me.Threads.Count} threads", 12, mono: true)),
+            Row("Triage right now", "Its own memory use, the same number Task Manager shows", Ui.T($"{Fmt.Mem(me.PrivateMemorySize64)} · {me.Threads.Count} threads", 12, mono: true)),
             Row("Settings folder", Platform.Tilde(Store.Dir), Ui.Btn("Open", () => Platform.Open(Store.Dir), small: true))));
         if (!Flavor.IsStore && (StoreMove.Folder != null || StoreMove.StoreInstalled))
             v.Children.Add(Group("Microsoft Store version",
@@ -921,6 +928,10 @@ public sealed class SettingsPage : PageBase
         v.Children.Add(Group("Security",
             Row("Full control turns off after", $"With no {Phone.Word} connected for this long, Full control drops to View only, so a lost {Phone.Word} can look but not click. The Connection Log notes when it happens.",
                 new StackPanel { HorizontalAlignment = HorizontalAlignment.Right, Children = { idleBox, customRow } })));
+        if (CrashReports.Available)
+            v.Children.Add(Group("Crash reports",
+                Row("Send a report after a crash", "The kind of error, where in Triage's code, and version numbers. Never file names, screenshots, or anything you typed.",
+                    Ui.Segments(new List<(string, string)> { ("ask", "Ask me"), ("always", "Always"), ("never", "Never") }, CrashReports.Choice, c => { CrashReports.Choice = c; Render(); }))));
         v.Children.Add(Group("Reset",
             Row("Reset all settings", $"Theme, tray, and page choices. Paired {Phone.Word}s, rules, and your signature stay.", Ui.Btn("Reset", () =>
             {

@@ -261,7 +261,7 @@ struct ConnectView: View {
     private func failed(_ why: String) -> some View {
         VStack(spacing: 14) {
             if otherWiFi == nil, PathWatch.shared.vpn {
-                Label("A VPN is on. Triage tried going around it on your own network and through it. If your VPN's owner (your work, say) requires all traffic to go through it, iOS won't let any app go around, so connect on home Wi-Fi or pause the VPN.", systemImage: "lock.shield")
+                Label("A VPN is on, and it may be blocking the way. Pause it, or connect on home Wi-Fi.", systemImage: "lock.shield")
                     .font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.leading)
                     .padding(12).background(Color.glass700, in: RoundedRectangle(cornerRadius: 12))
             }
@@ -274,17 +274,10 @@ struct ConnectView: View {
     /// Live: what's happening in plain words, the exact step underneath, the four stages ticked off, and the clock.
     private var connecting: some View {
         VStack(spacing: 14) {
-            VStack(spacing: 4) {
-                HStack(spacing: 10) {
-                    ProgressView()
-                    Text(plainStep).font(.callout.weight(.semibold)).multilineTextAlignment(.leading)
-                        .contentTransition(.opacity).animation(.snappy, value: link.step)
-                }
-                // the technical version, always there in small type for anyone who wants it
-                Text(link.step.isEmpty ? "Starting" : link.step)
-                    .font(.caption.monospaced()).foregroundStyle(.secondary).multilineTextAlignment(.center)
+            HStack(spacing: 10) {
+                ProgressView()
+                Text(plainStep).font(.callout.weight(.semibold)).multilineTextAlignment(.leading)
                     .contentTransition(.opacity).animation(.snappy, value: link.step)
-                    .accessibilityLabel("Technical detail: \(link.step)")
             }
             stages
             TimelineView(.periodic(from: .now, by: 1)) { ctx in
@@ -354,18 +347,7 @@ struct ConnectView: View {
     }
 
     /// What the phone is doing, without transport names (those live under Details).
-    private var plainStep: String {
-        let s = link.step, n = shownName
-        if s.isEmpty || s == "Starting" { return "Getting ready" }
-        if s.hasPrefix("Connected") { return "Connected to \(n)" }
-        if s.contains("answered") { return "\(n) answered. Checking this iPhone is allowed in" }
-        if s.contains("saying hello") { return "Found \(n). Introducing this iPhone" }
-        if s.contains("didn't answer") { return "That way didn't work. Trying another" }
-        if s.contains("iCloud") { return "Asking \(n) through your iCloud to let this iPhone in" }
-        if s.contains("QUIC") { return "\(n) isn't on this Wi-Fi, so going over the internet" }
-        if s.contains("Wi-Fi") || s.contains("computer's address") { return "Looking for \(n) on your Wi-Fi" }
-        return "Trying another way to reach \(n)"
-    }
+    private var plainStep: String { ConnWords.step(link.step, shownName) }
 
     /// The raw notes (each way tried and why it failed, the computer's own report), folded away until asked for.
     @ViewBuilder private func detailsCard(_ why: String?) -> some View {
@@ -373,6 +355,7 @@ struct ConnectView: View {
             DisclosureGroup(isExpanded: $details) {
                 VStack(alignment: .leading, spacing: 4) {
                     if let why { Text(why).font(.caption.weight(.semibold)).foregroundStyle(Color.amber) }
+                    if link.phase.isConnecting, !link.step.isEmpty { Text(link.step).font(.caption.monospaced()).foregroundStyle(.secondary) }
                     ForEach(Array(link.notes.enumerated()), id: \.offset) { _, n in Text("• " + n).font(.caption).foregroundStyle(.secondary) }
                     if link.notes.isEmpty && why == nil { Text("Nothing's gone wrong yet.").font(.caption).foregroundStyle(.secondary) }
                 }
@@ -404,7 +387,7 @@ struct ReachVerdict: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(away ? "Works away from home" : "Only works on home Wi-Fi for now").font(.subheadline.weight(.semibold))
                 Text(away ? "Your router lets your iPhone in from anywhere: cellular, a café, the office."
-                          : "Fix it on your \(W.mac): Settings › iPhone. Turn on Reach from anywhere there; if your router asks, turn on UPnP or NAT-PMP in its settings.")
+                          : "Fix it on your \(W.mac): Settings › iPhone. Turn on Reach from anywhere there. If it still says home only, turn on UPnP in your router's app.")
                     .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 0)

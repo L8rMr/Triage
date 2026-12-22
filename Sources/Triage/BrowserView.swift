@@ -597,7 +597,7 @@ struct InspectorSlot: View {
                     .buttonStyle(.borderedProminent).controlSize(.large)
                     .padding(.horizontal, 14).padding(.top, 12)
                     .frame(width: 270)
-                    .background(.regularMaterial)
+                    .background(Theme.sidebar)
                 }
                 FileInspector(url: u)
             }
@@ -611,7 +611,7 @@ struct InspectorSlot: View {
             .padding(20)
             .frame(width: 270)
             .frame(maxHeight: .infinity)
-            .background(.regularMaterial)
+            .background(Theme.sidebar)
         }
     }
 }

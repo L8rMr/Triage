@@ -6,8 +6,9 @@ namespace Triage.Remote;
 
 public enum RemoteMode { Off, View, Full }
 
+/// ViewOnly: this phone may only look, even while Full control is on for the others (missing in older files: it follows the PC).
 /// Os: "ios" or "android" when the phone said; Model: "iPhone · iOS 27.1", "Pixel 9 · Android 16".
-public record RemoteDevice(string Id, string Name, double Paired, double? LastSeen, string? Os = null, string? Model = null)
+public record RemoteDevice(string Id, string Name, double Paired, double? LastSeen, string? Os = null, string? Model = null, bool? ViewOnly = null)
 {
     public bool IsAndroid => Os == "android";
 }
@@ -83,6 +84,38 @@ public sealed class RemoteServer
                 Apply(); Cloud.CloudPresence.Shared.ExposureChanged();
             }
         }
+    }
+
+    /// What one phone may do: the PC's setting, or View only when this phone was limited.
+    public RemoteMode Access(string? id)
+    {
+        var m = Mode;
+        if (m != RemoteMode.Full || id == null) return m;
+        lock (gate)
+        {
+            if (Devices.FirstOrDefault(d => d.Id == id) is { } d) return d.ViewOnly == true ? RemoteMode.View : m;
+            // the list of phones was damaged and started again, so any limits in it are gone: a phone that isn't on the
+            // new list may only look until it pairs again
+            return File.Exists(Store.PathOf("remote-devices.json.damaged")) ? RemoteMode.View : m;
+        }
+    }
+
+    /// Settings › Paired phones: View only or Full control for one phone. A connected phone is dropped so it
+    /// reconnects (by itself) with the new access; anything it was doing on the screen stops now.
+    public void SetViewOnly(RemoteDevice d, bool on)
+    {
+        lock (gate)
+        {
+            var i = Devices.FindIndex(x => x.Id == d.Id);
+            if (i < 0 || (Devices[i].ViewOnly ?? false) == on) return;
+            Devices[i] = Devices[i] with { ViewOnly = on };
+            SaveDevices();
+        }
+        Record("This PC", on ? $"{d.Name} set to View only" : $"{d.Name} set to follow this PC's access");
+        var mine = sessions.Values.Where(x => x.DeviceID == d.Id).ToList();
+        if (on && mine.Any(x => x.Id == watchingSession)) EndDesktop();
+        foreach (var s in mine) s.Close();          // no "bye": the phone keeps its key and comes straight back
+        Changed?.Invoke();
     }
 
     /// Separate from iPhone access: only when this is on does Triage open router ports, listen for QUIC, accept
@@ -482,19 +515,28 @@ public sealed class RemoteServer
         if (sessions.TryGetValue(p.Session, out var s)) s.Reject("Pairing was cancelled on the PC");
     }
 
-    public void StorePairing(string id, string name, byte[] secret)
+    /// False when Windows wouldn't keep the key: then nothing is paired (it used to look paired, and the phone was
+    /// refused at its next connection).
+    public bool StorePairing(string id, string name, byte[] secret)
     {
-        Secrets.Set(PairKey(id), secret);
+        if (!Secrets.Set(PairKey(id), secret))
+        {
+            Record(name, "Pairing failed: this PC couldn't save the key");
+            EndPairing();
+            return false;
+        }
         lock (pairGate) { pairingSession = null; Store.Set(FailsKey, 0); }
         lock (gate)
         {
+            var limit = Devices.FirstOrDefault(d => d.Id == id)?.ViewOnly;      // pairing again never lifts a limit you set
             Devices.RemoveAll(d => d.Id == id);
             var sess = sessions.Values.FirstOrDefault(x => x.DeviceID == id);
-            Devices.Add(new RemoteDevice(id, name, Time.Now, Time.Now, sess?.DeviceOS, sess?.DeviceModel));
+            Devices.Add(new RemoteDevice(id, name, Time.Now, Time.Now, sess?.DeviceOS, sess?.DeviceModel, limit));
             SaveDevices();
         }
         EndPairing();
         Record(name, "Paired");
+        return true;
     }
 
     /// Pairing secrets live under their own prefix, apart from the license key, iCloud tokens and the like, and only for

@@ -178,7 +178,7 @@ final class Pro: ObservableObject {
         LicenseCheckIn.reset()
         checkIn(force: true)
         // and on to every computer connected right now, as with a key bought here
-        for l in Links.shared.all where l.phase == .ready { carryKey(to: l) }
+        for l in Links.shared.all where l.phase == .ready && l.needsKey { carryKey(to: l) }
         return nil
     }
 
@@ -208,6 +208,22 @@ final class Pro: ObservableObject {
 
     /// The computer checks Pro for remote requests itself, so a key bought here goes along to each computer this phone
     /// connects to (one person, up to 3 computers). Quietly; once per connection.
+    /// And the other way: a computer you entered a key on hands it to this phone (Full control only), so your other
+    /// computers get it without you typing it again.
+    func ready(_ link: MacLink) {
+        if link.needsKey { carryKey(to: link); return }
+        guard key == nil, link.mode == "full", link.supports("license") else { return }
+        Task { @MainActor in
+            guard let d = try? await link.call("license", ["share": true]), let k = d["key"] as? String, key == nil,
+                  let i = LicenseKey.decode(k), i.active() else { return }
+            key = k
+            Pro.storeKey(k)
+            LicenseCheckIn.reset()
+            checkIn(force: true)
+            for l in Links.shared.all where l !== link && l.phase == .ready && l.needsKey { carryKey(to: l) }
+        }
+    }
+
     func carryKey(to link: MacLink) {
         guard key != nil, link.supports("license") else { return }
         Task { await unlock(link, quiet: true) }
@@ -217,8 +233,9 @@ final class Pro: ObservableObject {
     func unlock(_ link: MacLink, quiet: Bool = false) async {
         guard let key else { return }
         do {
-            _ = try await link.call("license", ["key": key])
-            await say("\(link.macName) is Triage Pro now")
+            // `auto`: the computer keeps a key it has, and one removed there stays removed
+            let d = try await link.call("license", quiet ? ["key": key, "auto": true] : ["key": key])
+            if (d["pro"] as? Bool) != false, d["trialDays"] == nil { await say("\(link.macName) is Triage Pro now") }
         } catch { if !quiet { await say(error.localizedDescription) } }
     }
 
@@ -348,7 +365,7 @@ struct ProSection: View {
                     Text(key).font(.caption.monospaced()).textSelection(.enabled)
                 }
                 Button("Copy Key") { Pasteboard.copyLocal(key) }      // this phone only (no Universal Clipboard), gone in 2 minutes
-                if link.phase == .ready, link.supports("license"), !link.pro {
+                if link.phase == .ready, link.supports("license"), link.needsKey {
                     Button("Unlock \(link.macName) Too") { Task { await pro.unlock(link) } }
                 }
             }

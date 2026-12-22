@@ -456,7 +456,7 @@ private struct IPhonePage: View {
                 }
             }
             if remote.exposed { Row(title: "From anywhere", hint: PortMap.tcp.mapped.map { "Ready. Your router forwards \($0.host):\($0.port) to this Mac, so paired iPhones connect from anywhere." }
-                    ?? "Home Wi-Fi only until your router opens a door: turn on UPnP or NAT-PMP in its settings.") {
+                    ?? "Home Wi-Fi only for now: your router isn't letting phones in from outside. Turn on UPnP in your router's app.") {
                 Text(cloud.status).font(.ui(size: 12)).foregroundStyle(.secondary).multilineTextAlignment(.trailing).frame(maxWidth: 360, alignment: .trailing)
             } }
             if remote.exposed { Row(title: "Pair from anywhere", hint: "For a phone that isn't on this Wi-Fi and has no iCloud (Android): a one-time code, good for 10 minutes.") {
@@ -486,6 +486,12 @@ private struct IPhonePage: View {
                     HStack(spacing: 10) {
                         Image(systemName: d.symbol).foregroundStyle(.secondary)
                             .help(d.isAndroid ? "Android phone" : d.os == "ios" ? "iPhone or iPad" : "Phone")
+                        if remote.mode == .full {       // with View only for everyone there's nothing to limit
+                            ThemeSegments(selection: Binding(get: { d.viewOnly == true ? "view" : "full" },
+                                                             set: { remote.setViewOnly(d, $0 == "view") }),
+                                          options: [("view", "View only"), ("full", "Full control")]).frame(width: 190.d)
+                                .accessibilityLabel("What \(d.name) can do")
+                        }
                         Button("Forget") { remote.forget(d) }
                     }
                 }
@@ -518,7 +524,7 @@ private struct ConnectionLogPage: View {
     private func when(_ d: Date) -> String { d.formatted(.dateTime.month(.abbreviated).day().hour().minute().second()) }
 
     var body: some View {
-        PageHeader(title: "Connection Log", subtitle: "Every time a phone connects, knocks, or drops, and every door this Mac opens, with the reason when one fails.")
+        PageHeader(title: "Connection Log", subtitle: "Every time a phone connects or drops, and why when it fails.")
         Group_(title: "Show") {
             HStack(spacing: 8) {
                 Picker("", selection: $filter) {
@@ -828,6 +834,7 @@ private struct AdvancedPage: View {
     @State private var customIdle = false
     @State private var unit = 1
     static let presets = [0, 15, 60, 240, 1440]
+    @ObservedObject private var crashes = CrashReports.shared
     @State private var usage = ""
     @State private var confirmReset = false
 
@@ -892,6 +899,16 @@ private struct AdvancedPage: View {
                             .labelsHidden().frame(width: 96)
                         }
                     }
+                }
+            }
+        }
+        if CrashReports.available {
+            Group_(title: "Crash reports") {
+                Row(title: "Send a report after a crash", hint: "The kind of error, where in Triage's code, and version numbers. Never file names, screenshots, or anything you typed.") {
+                    Picker("", selection: Binding(get: { crashes.choice }, set: { crashes.choice = $0 })) {
+                        ForEach(CrashReports.Choice.allCases, id: \.self) { Text($0.label).tag($0) }
+                    }
+                    .labelsHidden().frame(width: 120)
                 }
             }
         }

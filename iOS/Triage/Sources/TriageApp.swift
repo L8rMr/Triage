@@ -8,6 +8,7 @@ struct TriageRemoteApp: App {
     @StateObject private var browser = MacBrowser()
 
     init() {
+        CrashReports.shared.start()              // first, so a crash while opening is caught; opt-in, and nothing without a report address
         WidgetFeed.shared.register()      // background refreshes for the Home Screen widgets
         DispatchQueue.global(qos: .utility).async { DownloadCache.purge() }      // yesterday's downloaded copies
     }
@@ -27,6 +28,7 @@ private struct Root: View {
     @ObservedObject private var cloud = CloudDirectory.shared
     @ObservedObject private var theme = ThemeModel.shared
     @ObservedObject private var pro = Pro.shared
+    @ObservedObject private var crashes = CrashReports.shared
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.requestReview) private var requestReview
     private var links: Links { Links.shared }
@@ -56,6 +58,11 @@ private struct Root: View {
         .onAppear { openPending() }
         .alert(pro.unlocked?.title ?? "", isPresented: Binding(get: { pro.unlocked != nil }, set: { if !$0 { pro.unlocked = nil } }),
                presenting: pro.unlocked) { _ in Button("OK") {} } message: { u in Text(u.message) }
+        // the launch after a crash: one question, and the report goes only on Send
+        .alert(CrashReports.askTitle, isPresented: $crashes.asking) {
+            Button("Send Report") { crashes.answer(send: true) }
+            Button("Don't Send", role: .cancel) { crashes.answer(send: false) }
+        } message: { Text(CrashReports.askText) }
         .preferredColorScheme(theme.palette.scheme)
         .tint(theme.buttonTint)                 // Settings › Colors › Buttons and switches (or All buttons)
         .fontDesign(theme.palette.mono ? .monospaced : .default)
@@ -68,7 +75,9 @@ private struct Root: View {
             PathWatch.shared.changed = { Links.shared.networkChanged(); CloudDirectory.shared.refreshSoon() }
             Task { await cloud.refresh(); fallBackToHost() }
         }
+        .onAppear { AppLock.shared.launched() }
         .onChange(of: scenePhase) { _, p in
+            AppLock.shared.scene(p)
             switch p {
             case .active: browser.start(); links.resume(); AlertCenter.shared.sweep(); Pro.shared.checkIn(); Task { await cloud.refresh(); fallBackToHost(); await AlertCenter.shared.refresh() }
             case .background: links.suspend(); browser.stop(); WidgetFeed.shared.schedule()
@@ -218,7 +227,7 @@ struct MainView: View {
                 // on some other Wi-Fi than the computer's: say so first, it's usually why
                 let away = link.macName.isEmpty ? nil : CloudDirectory.shared.macs.first { $0.name == link.macName }?.lan
                 let other = PathWatch.shared.onWiFi ? away.flatMap(OtherWiFi.differs) : nil
-                Label(other != nil ? "\(Computers.display(link.macName)) is on another Wi-Fi · trying the internet" : link.step.isEmpty || link.step.hasPrefix("Connected") ? "Reconnecting to \(link.macName.isEmpty ? (link.rememberedMac ?? "your computer") : link.macName)…" : "Reconnecting · \(link.step)", systemImage: other != nil ? "wifi.exclamationmark" : "arrow.triangle.2.circlepath")
+                Label(other != nil ? "\(Computers.display(link.macName)) is on another Wi-Fi · trying the internet" : link.step.isEmpty || link.step.hasPrefix("Connected") ? "Reconnecting to \(link.macName.isEmpty ? (link.rememberedMac ?? "your computer") : link.macName)…" : ConnWords.step(link.step, Computers.display(link.macName)), systemImage: other != nil ? "wifi.exclamationmark" : "arrow.triangle.2.circlepath")
                     .font(.footnote.weight(.semibold))
                     .padding(.horizontal, 14).padding(.vertical, 8)
                     .background(.ultraThinMaterial, in: Capsule())

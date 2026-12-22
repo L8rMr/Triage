@@ -14,6 +14,7 @@
     <key>LSRequiresIPhoneOS</key><true/>
     <key>ITSAppUsesNonExemptEncryption</key><false/>
     <key>NSCameraUsageDescription</key><string>Triage scans the pairing code on your computer's screen. Nothing is recorded.</string>
+    <key>NSFaceIDUsageDescription</key><string>Triage can ask for Face ID before anyone uses this phone to see or control your computers.</string>
     <key>NSLocalNetworkUsageDescription</key><string>Triage finds your Mac on this Wi-Fi so you can check its vitals and files.</string>
     <key>UIAppFonts</key>
     <array>
@@ -52,5 +53,7 @@
         <string>UIInterfaceOrientationLandscapeLeft</string>
         <string>UIInterfaceOrientationLandscapeRight</string>
     </array>
+    <key>TriageCrashDSN</key>
+    <string>$(TRIAGE_CRASH_DSN)</string>
 </dict>
 </plist>

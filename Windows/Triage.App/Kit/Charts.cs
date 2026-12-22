@@ -217,9 +217,9 @@ public sealed class Treemap : FrameworkElement
 /// A dashboard tile: tinted glow in the corner, small labelled header, then content. Every tile the same height.
 public static class Tile
 {
-    public const double Height = 250;
+    public const double Height = 250, Short = 206;
 
-    public static FrameworkElement Make(string title, string symbol, Color tint, UIElement content, Action? action = null)
+    public static FrameworkElement Make(string title, string symbol, Color tint, UIElement content, Action? action = null, double height = Height)
     {
         var head = Ui.Row(Ui.H(6,
             new Border { Width = 22, Height = 22, CornerRadius = new CornerRadius(6), Background = Look.B(Color.FromArgb(38, tint.R, tint.G, tint.B)), Child = Ui.Icon(symbol, 11, Look.B(tint)) },
@@ -241,7 +241,7 @@ public static class Tile
         g.Children.Add(stack);
         var card = Ui.Card(g, 0);
         card.CornerRadius = new CornerRadius(Look.Theme.Radius == 0 ? 0 : Math.Max(Look.Radius, 18));
-        card.Height = Height;
+        card.Height = height;
         card.ClipToBounds = true;
         if (action != null) card.Hand(action);
         return card;

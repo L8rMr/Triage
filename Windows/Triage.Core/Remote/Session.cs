@@ -124,6 +124,8 @@ public sealed class Session
         server.Dropped(this);
     }
 
+    const string NoKey = "This PC couldn't save the pairing key, so nothing was paired. Check that the disk isn't full, then try again.";
+
     public void Reject(string why)
     {
         if (internetPeer != null) server.Record("Internet", $"Refused {internetPeer}: {why}");
@@ -213,10 +215,10 @@ public sealed class Session
         var secret = Crypto.Hkdf(eph.Shared(clientPub), token, "triage-pair-v1");
         Cloud.Relay.Shared.InviteUsed();
         inviteToken = null;
-        server.StorePairing(DeviceID, DeviceName, secret);
+        if (!server.StorePairing(DeviceID, DeviceName, secret)) { Reject(NoKey); return; }
         server.Record(DeviceName, "Paired from anywhere with a code");
         Unlock(secret);
-        SendSecure(new D { ["t"] = "ready", ["body"] = RemoteApi.Hello(server.Mode) });
+        SendSecure(new D { ["t"] = "ready", ["body"] = RemoteApi.Hello(server.Access(DeviceID)) });
         server.Authenticated(this);
     }
 
@@ -268,7 +270,7 @@ public sealed class Session
                 {
                     ["t"] = "hello", ["v"] = 1, ["name"] = RemoteServer.ComputerName, ["macID"] = RemoteServer.MacID,
                     ["pub"] = Convert.ToBase64String(eph.PublicRaw), ["nonce"] = Convert.ToBase64String(nonce),
-                    ["paired"] = known, ["mode"] = RemoteServer.Raw(server.Mode), ["platform"] = "windows", ["pake"] = 1,
+                    ["paired"] = known, ["mode"] = RemoteServer.Raw(server.Access(DeviceID)), ["platform"] = "windows", ["pake"] = 1,
                 });
                 // Same iCloud account? The phone read our pairing key from the private database: no code needed.
                 cloudCandidate = !known && sameCloud;
@@ -282,6 +284,18 @@ public sealed class Session
                 }
                 break;
             }
+            case "repair":
+            {
+                // A phone this PC knows, that forgot its key (Forget on the phone): pair it again, by the same rules as a
+                // new phone (same Wi-Fi, Allow on the PC, then the code). The old key stays until the new pairing replaces it.
+                if (DeviceID == null || code != null || inviteToken != null) break;
+                if (!OverLAN) { Reject("Pair on the same Wi-Fi first"); return; }
+                if (server.ClaimPairing(this) is string why) { server.Record(DeviceName, "Pairing refused: " + why); Reject(why); return; }
+                server.Record(DeviceName, "Asked to pair again (forgotten on the phone)");
+                var fp = Convert.ToHexString(Crypto.Sha256(eph.PublicRaw)[..8]).ToLowerInvariant();
+                (code, pairToken) = server.BeginPairing(this, fp);
+                break;
+            }
             case "auth":
             {
                 var secret = DeviceID == null ? null : server.Secret(DeviceID);
@@ -291,7 +305,7 @@ public sealed class Session
                     Reject("This iPhone isn't paired with this PC any more"); return;
                 }
                 Unlock(secret);
-                SendSecure(new D { ["t"] = "ready", ["body"] = RemoteApi.Hello(server.Mode) });
+                SendSecure(new D { ["t"] = "ready", ["body"] = RemoteApi.Hello(server.Access(DeviceID)) });
                 server.Authenticated(this);
                 break;
             }
@@ -302,10 +316,10 @@ public sealed class Session
                 var cloud = Cloud.CloudPresence.CloudSecret;
                 if (!Crypto.HmacValid(cloud, Transcript("cloudpair"), proof)) { Reject("This iPhone isn't on the same iCloud account"); return; }
                 var secret = Crypto.Hkdf(eph.Shared(clientPub), cloud, "triage-pair-v1");
-                server.StorePairing(DeviceID, DeviceName, secret);
+                if (!server.StorePairing(DeviceID, DeviceName, secret)) { Reject(NoKey); return; }
                 server.Record(DeviceName, "Paired through iCloud");
                 Unlock(secret);
-                SendSecure(new D { ["t"] = "ready", ["body"] = RemoteApi.Hello(server.Mode) });
+                SendSecure(new D { ["t"] = "ready", ["body"] = RemoteApi.Hello(server.Access(DeviceID)) });
                 server.Authenticated(this);
                 break;
             }
@@ -338,11 +352,11 @@ public sealed class Session
                     return;
                 }
                 var secret = Crypto.Hkdf(eph.Shared(clientPub), qr ? pairToken : Crypto.Utf8(code), "triage-pair-v1");
-                server.StorePairing(DeviceID, DeviceName, secret);
+                if (!server.StorePairing(DeviceID, DeviceName, secret)) { Reject(NoKey); return; }
                 code = null;
                 pairToken = null;
                 Unlock(secret);
-                var hello = RemoteApi.Hello(server.Mode);
+                var hello = RemoteApi.Hello(server.Access(DeviceID));
                 hello["secret"] = Convert.ToBase64String(secret);
                 SendSecure(new D { ["t"] = "ready", ["body"] = hello });
                 server.Authenticated(this);
@@ -355,11 +369,11 @@ public sealed class Session
                 pakeIsk = null;
                 if (!System.Security.Cryptography.CryptographicOperations.FixedTimeEquals(Cpace.Tag(isk, "phone"), tag)) { WrongCode(); return; }
                 var secret = Crypto.Hkdf(eph.Shared(clientPub), isk, "triage-pair-v2");
-                server.StorePairing(DeviceID, DeviceName, secret);
+                if (!server.StorePairing(DeviceID, DeviceName, secret)) { Reject(NoKey); return; }
                 code = null;
                 pairToken = null;
                 Unlock(secret);
-                var hello = RemoteApi.Hello(server.Mode);
+                var hello = RemoteApi.Hello(server.Access(DeviceID));
                 hello["secret"] = Convert.ToBase64String(secret);
                 SendSecure(new D { ["t"] = "ready", ["body"] = hello });
                 server.Authenticated(this);
@@ -439,7 +453,7 @@ public sealed class Session
 
         if (op == "input")                    // the hot path: no reply
         {
-            if (server.Mode == RemoteMode.Full && License.RemoteUnlocked && args.Arr("events") is JsonArray ev) Desktop.Input.Handle(ev);
+            if (server.Access(DeviceID) == RemoteMode.Full && License.RemoteUnlocked && args.Arr("events") is JsonArray ev) Desktop.Input.Handle(ev);
             return;
         }
         // clicks and keys for a Windows prompt, sealed by the phone for Triage's prompt helper: passed along unopened
@@ -448,7 +462,7 @@ public sealed class Session
             // always passed on: a phone checking in after setup must reach the helper; the helper itself only acts
             // on Windows' approval screen, and only for a phone holding its key
             // (View only: nothing is passed, since approving a Windows prompt is control)
-            if (server.Mode == RemoteMode.Full && args.Str("b") is string sealedBatch) SecureDesk.Relay(sealedBatch);
+            if (server.Access(DeviceID) == RemoteMode.Full && args.Str("b") is string sealedBatch) SecureDesk.Relay(sealedBatch);
             return;
         }
         if (op == "subscribe")
@@ -462,7 +476,7 @@ public sealed class Session
         {
             try
             {
-                var d = await RemoteApi.Perform(op, args, this, server.Mode);
+                var d = await RemoteApi.Perform(op, args, this, server.Access(DeviceID));
                 SendSecure(new D { ["t"] = "reply", ["id"] = rid, ["ok"] = true, ["data"] = d });
             }
             catch (RemoteError e) { SendSecure(new D { ["t"] = "reply", ["id"] = rid, ["ok"] = false, ["error"] = e.Message }); }

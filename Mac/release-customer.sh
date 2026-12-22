@@ -22,6 +22,8 @@ plist_set CFBundleVersion string "$BUILD"        # Sparkle compares this number
 plist_set TriageRelease bool true                # turns on Sparkle and hides developer-only settings
 [ -n "$COMMIT" ] && plist_set TriageCommit string "$COMMIT"
 plist_set TriageBuildDate string "$(date -u +%Y-%m-%d)"   # a license key unlocks builds released before its updates-until
+# opt-in crash reports: without an address the feature isn't in this build at all (Tools/CRASH_REPORTS.md)
+[ -n "${TRIAGE_CRASH_DSN:-}" ] && plist_set TriageCrashDSN string "$TRIAGE_CRASH_DSN"
 if [ -z "$($PB -c 'Print :SUPublicEDKey' Resources/Info.plist 2>/dev/null)" ] && [ -n "${SPARKLE_PUBLIC_KEY:-}" ]; then
   plist_set SUPublicEDKey string "$SPARKLE_PUBLIC_KEY"
 fi
@@ -69,6 +71,10 @@ if [ -n "${DEVELOPER_ID_IDENTITY:-}" ]; then
     [ -e "$SP/Updater.app" ] && sign "$SP/Updater.app"
     sign "$APP/Contents/Frameworks/Sparkle.framework"
   fi
+  # every other library inside (Sentry, and whatever comes next): one left with its own signature and Apple refuses the lot
+  for f in "$APP/Contents/Frameworks/"*; do
+    [ -e "$f" ] && [ "$(basename "$f")" != "Sparkle.framework" ] && sign "$f"
+  done
   sign --entitlements "$ENT" "$APP"
   SIGNED="yes"
 elif { [ -n "${ASC_KEY_ID:-}" ] && [ -n "${ASC_ISSUER_ID:-}" ] && [ -f "${ASC_KEY_PATH:-}" ]; } || [ -n "$LOCAL_ID" ]; then
@@ -101,6 +107,11 @@ if [ "$SIGNED" = "yes" ]; then
   echo "$INFO" | grep -q "Authority=Developer ID Application" || die "Not signed with a Developer ID Application certificate"
   echo "$INFO" | grep -Eq "flags=.*runtime" || die "The hardened runtime is off (notarization would refuse it)"
   echo "$INFO" | grep -q "^Timestamp=" || die "The signature has no secure timestamp"
+  for f in "$APP/Contents/Frameworks/"*; do
+    [ -e "$f" ] || continue
+    I=$(codesign -dvv "$f" 2>&1)
+    echo "$I" | grep -q "Authority=Developer ID Application" && echo "$I" | grep -q "^Timestamp=" || die "$(basename "$f") isn't signed for release (Apple would refuse the whole app)"
+  done
 fi
 
 # Notarization: an API key (NOTARY_*, falling back to the ASC key) or a keychain profile.

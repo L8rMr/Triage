@@ -35,7 +35,15 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         // only a fresh launch: turning the phone rebuilds the activity with the same intent, which ran the link again
         if (savedInstanceState == null) handle(intent)
-        setContent { TriageTheme { Root() } }
+        setContent {
+            TriageTheme {
+                // locked: the app leaves the screen (its dialogs and sheets too) and comes back where it was
+                val locked by com.alenlvovich.triage.core.AppLock.locked.collectAsState()
+                val keep = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
+                if (locked) LockScreen { com.alenlvovich.triage.core.AppLock.ask(this) }
+                else keep.SaveableStateProvider("app") { Root() }
+            }
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -62,6 +70,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
+        com.alenlvovich.triage.core.AppLock.onStart(this)
         idle.removeCallbacks(hangUp)
         com.alenlvovich.triage.feature.settings.UpdateJob.foreground = true
         com.alenlvovich.triage.feature.settings.UpdateJob.offer(this)      // an update finished while you were away
@@ -73,10 +82,25 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onStop() {
+        if (!isChangingConfigurations) com.alenlvovich.triage.core.AppLock.onStop()
         com.alenlvovich.triage.feature.settings.UpdateJob.foreground = false
         if (!isChangingConfigurations) idle.postDelayed(hangUp, 2 * 60_000L)       // turning the phone isn't leaving
         Core.discovery.stop()
         super.onStop()
+    }
+}
+
+@Composable
+private fun LockScreen(unlock: () -> Unit) {
+    val p = com.alenlvovich.triage.ui.theme.Triage.palette
+    val note by com.alenlvovich.triage.core.AppLock.note.collectAsState()
+    androidx.compose.material3.Surface(Modifier.fillMaxSize(), color = p.bg) {
+        Column(Modifier.fillMaxSize().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(18.dp, Alignment.CenterVertically)) {
+            Text("Triage is locked", style = androidx.compose.material3.MaterialTheme.typography.headlineSmall, color = p.text)
+            note?.let { Text(it, color = p.secondary) }
+            androidx.compose.material3.Button(onClick = unlock) { Text("Unlock") }
+        }
     }
 }
 
@@ -105,6 +129,15 @@ private fun Root() {
             Snackbar(Modifier.align(Alignment.BottomCenter).systemBarsPadding().padding(16.dp)) { Text(it) }
         }
     }
+    // The launch after a crash: one question, and the report goes only on Send.
+    val crashed by TriageApp.crashes.asking.collectAsState()
+    if (crashed) AlertDialog(
+        onDismissRequest = { TriageApp.crashes.answer(false) },
+        title = { Text("Triage hit a problem last time") },
+        text = { Text("Send a crash report to help fix it? It says what kind of error it was, where in Triage's code it happened, and your Triage and Android versions. No file names, screenshots, or anything you typed.") },
+        confirmButton = { TextButton(onClick = { TriageApp.crashes.answer(true) }) { Text("Send report") } },
+        dismissButton = { TextButton(onClick = { TriageApp.crashes.answer(false) }) { Text("Don't send") } },
+    )
     asking?.let { f ->
         AlertDialog(
             onDismissRequest = { Core.pro.asking.value = null },

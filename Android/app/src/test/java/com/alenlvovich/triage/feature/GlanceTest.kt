@@ -96,6 +96,11 @@ class GlanceTest {
         assertEquals(0.0, HomeText.diskStress(Vitals(diskFree = 80.0, diskTotal = 100.0)), 1e-9)
         assertEquals(1.0, HomeText.diskStress(Vitals(diskFree = 5.0, diskTotal = 100.0)), 1e-9)
         assertEquals(0.0, HomeText.memStress(Vitals(memUsed = 4.0, memTotal = 16.0)), 1e-9)
+        assertEquals(true, HomeText.pairs(384f, 1f)); assertEquals(false, HomeText.pairs(384f, 1.3f)); assertEquals(false, HomeText.pairs(320f, 1f)); assertEquals(false, HomeText.pairs(800f, 1f))
+        assertEquals(null, HomeText.attention(0.5, 0.5, "Chrome", 80.0, false))
+        assertEquals(HomeText.Attention.Battery(8), HomeText.attention(0.95, 0.95, null, 8.0, false))
+        assertEquals(HomeText.Attention.Disk(95), HomeText.attention(0.95, 0.95, null, 8.0, true))
+        assertEquals(HomeText.Attention.Memory("Chrome"), HomeText.attention(0.5, 0.93, "Chrome", null, true))
         assertEquals(1, HomeText.columns(400f)); assertEquals(2, HomeText.columns(800f)); assertEquals(3, HomeText.columns(1200f))
     }
 

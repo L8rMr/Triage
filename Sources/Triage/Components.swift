@@ -16,6 +16,9 @@ enum Theme {
     static var mem: Color { t.mem }
     static var net: Color { t.net }
     static var heat: Color { t.heat }
+    /// A color of Home's own (the purple of screen time, say), except in themes with a strict palette: a one-bit
+    /// Macintosh or a green phosphor tube never showed purple.
+    static func own(_ c: Color, _ themed: Color) -> Color { ["mac1bit", "phosphor", "win95", "braun"].contains(t.id) ? themed : c }
     static var warn: Color { t.warn }
     static var selection: Color { t.selection }
     static var selectionText: Color { t.selectionText }
@@ -34,6 +37,8 @@ extension View {
 enum Fmt {
     static func bytes(_ v: Int64) -> String { ByteCountFormatter.string(fromByteCount: max(v, 0), countStyle: .file) }
     static func bytes(_ v: UInt64) -> String { bytes(Int64(clamping: v)) }
+    /// Memory, counted like Apple and Activity Monitor do (1 GB = 1024 MB): a 16 GB Mac says 16 GB, not 17.18.
+    static func mem(_ v: UInt64) -> String { ByteCountFormatter.string(fromByteCount: Int64(clamping: v), countStyle: .memory) }
     static func rate(_ bps: Double) -> String { bytes(Int64(max(bps, 0))) + "/s" }
     static func pct(_ v: Double) -> String { String(format: v < 10 && v > 0 ? "%.1f%%" : "%.0f%%", v) }
 

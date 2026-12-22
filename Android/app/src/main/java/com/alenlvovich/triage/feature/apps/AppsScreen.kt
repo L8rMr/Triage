@@ -179,7 +179,7 @@ private fun AppRow(a: AppInfo, os: String, actions: Boolean, onOpen: () -> Unit,
             }
             Column(horizontalAlignment = Alignment.End) {
                 Text(Fmt.pct(a.cpu), style = MaterialTheme.typography.bodyLarge, color = c)
-                Text(Fmt.bytes(a.memory), style = MaterialTheme.typography.bodySmall, color = p.secondary)
+                Text(Fmt.mem(a.memory), style = MaterialTheme.typography.bodySmall, color = p.secondary)
             }
         }
         DropdownMenu(menu, onDismissRequest = { menu = false }) {
@@ -215,7 +215,7 @@ private fun InsideSheet(a: AppInfo, os: String, edit: Boolean, mac: String, onCl
     androidx.compose.material3.ModalBottomSheet(onDismissRequest = onClose) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 24.dp)) {
             Text(a.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, color = p.text)
-            Text("${procs?.size ?: a.processes ?: 0} processes · ${Fmt.bytes(a.memory)} · ${Fmt.pct(a.cpu)}",
+            Text("${procs?.size ?: a.processes ?: 0} processes · ${Fmt.mem(a.memory)} · ${Fmt.pct(a.cpu)}",
                 style = MaterialTheme.typography.bodySmall, color = p.secondary)
             Spacer(Modifier.height(12.dp))
             error?.let { Text(it, color = p.warn, style = MaterialTheme.typography.bodyMedium) }
@@ -239,7 +239,7 @@ private fun InsideSheet(a: AppInfo, os: String, edit: Boolean, mac: String, onCl
                                     style = MaterialTheme.typography.bodySmall, color = p.secondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                             Column(horizontalAlignment = Alignment.End) {
-                                Text(Fmt.bytes(pr.memory), style = MaterialTheme.typography.bodyLarge, color = p.text)
+                                Text(Fmt.mem(pr.memory), style = MaterialTheme.typography.bodyLarge, color = p.text)
                                 Text(Fmt.pct(pr.cpu), style = MaterialTheme.typography.bodySmall, color = vitalColor(minOf(pr.cpu / 100, 1.0)))
                             }
                         }
@@ -282,13 +282,13 @@ private fun Summary(sort: String, v: com.alenlvovich.triage.core.models.Vitals?,
     Column(Modifier.fillMaxWidth().padding(bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         if (sort == "mem") {
             val f = v?.memFraction ?: 0.0
-            Text(if (v != null) "${Fmt.bytes(v.memUsed)} of ${Fmt.bytes(v.memTotal)} in use" else "Memory",
+            Text(if (v != null) "${Fmt.mem(v.memUsed)} of ${Fmt.mem(v.memTotal)} in use" else "Memory",
                 style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = p.text)
             LevelBar(f, stress = f)
             Text(buildString {
                 append("${Fmt.pct(f * 100)} full")
-                if (v != null) append(" · ${Fmt.bytes((v.memTotal - v.memUsed).coerceAtLeast(0.0))} free")
-                v?.swap?.takeIf { it > 0 }?.let { append(" · ${Fmt.bytes(it)} swapped to disk") }
+                if (v != null) append(" · ${Fmt.mem((v.memTotal - v.memUsed).coerceAtLeast(0.0))} free")
+                v?.swap?.takeIf { it > 0 }?.let { append(" · ${Fmt.mem(it)} swapped to disk") }
             }, style = MaterialTheme.typography.bodySmall, color = p.secondary)
         } else {
             val cpu = v?.cpu ?: 0.0

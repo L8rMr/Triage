@@ -4,6 +4,7 @@ struct SettingsScreen: View {
     @EnvironmentObject var link: MacLink
     @ObservedObject private var theme = ThemeModel.shared
     @AppStorage("device.name") private var deviceName = ""
+    @AppStorage(AppLock.key) private var appLock = false
     @AppStorage("heart.haptics") private var haptics = false
     @AppStorage("pulse.strength") private var strength = 2
     @AppStorage("remote.quality") private var quality = "balanced"
@@ -35,23 +36,26 @@ struct SettingsScreen: View {
 
     var body: some View {
         List {
-            Section {
-                row(.general, "General", "gearshape")
-                if everPaired || link.phase == .ready { row(.computer, link.macName.isEmpty ? W.mac : Computers.display(link.macName), W.symbol) }
-                row(.appearance, "Appearance", "paintpalette")
-                row(.remote, "Remote desktop", "display")
+            Group {
+                Section {
+                    row(.general, "General", "gearshape")
+                    if everPaired || link.phase == .ready { row(.computer, link.macName.isEmpty ? W.mac : Computers.display(link.macName), W.symbol) }
+                    row(.appearance, "Appearance", "paintpalette")
+                    row(.remote, "Remote desktop", "display")
+                }
+                if !everPaired { GetComputerSection() }
+                Section {
+                    NavigationLink { ConnectionLogScreen() } label: { Label("Connection Log", systemImage: "clock.arrow.circlepath") }
+                    row(.help, "Help", "questionmark.circle")
+                }
+                if everPaired { GetComputerSection() }
+                Section {
+                    // Pro and the key live at the bottom: one quiet line once you have it, a row to get it otherwise
+                    if proSettled { proLine } else { row(.pro, "Triage Pro", "seal") }
+                    LabeledContent("Version", value: "\(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0") (\(Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? ""))")
+                }
             }
-            if !everPaired { GetComputerSection() }
-            Section {
-                NavigationLink { ConnectionLogScreen() } label: { Label("Connection Log", systemImage: "clock.arrow.circlepath") }
-                row(.help, "Help", "questionmark.circle")
-            }
-            if everPaired { GetComputerSection() }
-            Section {
-                // Pro and the key live at the bottom: one quiet line once you have it, a row to get it otherwise
-                if proSettled { proLine } else { row(.pro, "Triage Pro", "seal") }
-                LabeledContent("Version", value: "\(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0") (\(Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? ""))")
-            }
+            .listRowBackground(Color.glass700)      // the theme's card, not iOS gray
         }
         .scrollContentBackground(.hidden)
         .themeBackdrop()
@@ -86,14 +90,17 @@ struct SettingsScreen: View {
 
     @ViewBuilder private func pageView(_ p: Page) -> some View {
         Form {
-            switch p {
-            case .general: general
-            case .computer: connection
-            case .appearance: appearance; CustomizeSections()
-            case .remote: remote
-            case .pro: ProSection()
-            case .help: help
+            Group {
+                switch p {
+                case .general: general; if CrashReports.available { CrashReportsSection() }
+                case .computer: connection
+                case .appearance: appearance; CustomizeSections()
+                case .remote: remote
+                case .pro: ProSection()
+                case .help: help
+                }
             }
+            .listRowBackground(Color.glass700)      // the theme's card, not iOS gray
         }
         .scrollContentBackground(.hidden)
         .themeBackdrop()
@@ -117,6 +124,11 @@ struct SettingsScreen: View {
                 .textInputAutocapitalization(.words)
                 .submitLabel(.done)
                 .onSubmit { Task { await Links.shared.rename(deviceName) } }
+        }
+        if let how = AppLock.method {
+            Section("Security") {
+                Toggle("Unlock with \(how)", isOn: Binding(get: { appLock }, set: { v in AppLock.shared.set(v) { _ in } }))
+            }
         }
         Section("Heart") {
             Toggle("Feel the pulse", isOn: $haptics)
@@ -308,6 +320,7 @@ struct Swatch: View {
 struct ConnectionLogScreen: View {
     @ObservedObject private var log = ConnLog.shared
     @State private var filter = "all"
+    @AppStorage("log.technical") private var technical = false
     private static let fmt: DateFormatter = { let f = DateFormatter(); f.dateFormat = "MMM d, h:mm:ss a"; return f }()
 
     private var shown: [ConnLog.Entry] {
@@ -320,19 +333,23 @@ struct ConnectionLogScreen: View {
 
     var body: some View {
         Form {
-            Picker("Show", selection: $filter) {
-                Text("Everything").tag("all"); Text("Connects").tag("connects"); Text("Failed connections").tag("trouble")
-            }
-            .pickerStyle(.segmented)
-            Section {
-                if shown.isEmpty { Text(filter == "trouble" ? "No failed connections" : "Nothing yet").foregroundStyle(.secondary) }
-                ForEach(shown) { e in
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(e.text).font(.callout.weight(.medium)).foregroundStyle(e.trouble ? Color.coral : Color.primary)
-                        Text([e.computer, Self.fmt.string(from: e.t)].filter { !$0.isEmpty }.joined(separator: " · ")).font(.caption).foregroundStyle(.secondary)
-                    }
+            Group {
+                Picker("Show", selection: $filter) {
+                    Text("Everything").tag("all"); Text("Connects").tag("connects"); Text("Failed connections").tag("trouble")
                 }
-            } header: { Text("\(shown.count) of the last \(log.all.count) events") }
+                .pickerStyle(.segmented)
+                Section { Toggle("Technical details", isOn: $technical) }
+                Section {
+                    if shown.isEmpty { Text(filter == "trouble" ? "No failed connections" : "Nothing yet").foregroundStyle(.secondary) }
+                    ForEach(shown) { e in
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(technical ? e.text : ConnWords.log(e.text)).font(.callout.weight(.medium)).foregroundStyle(e.trouble ? Color.coral : Color.primary)
+                            Text([e.computer, Self.fmt.string(from: e.t)].filter { !$0.isEmpty }.joined(separator: " · ")).font(.caption).foregroundStyle(.secondary)
+                        }
+                    }
+                } header: { Text("\(shown.count) of the last \(log.all.count) events") }
+            }
+            .listRowBackground(Color.glass700)      // the theme's card, not iOS gray
         }
         .scrollContentBackground(.hidden)
         .themeBackdrop()
@@ -366,9 +383,10 @@ struct CustomizeSections: View {
                             ("screentime", "Screen time"), ("heartday", "Heart rate today"), ("uptime", "Uptime"),
                             ("computer", "About the \(W.mac)"), ("hungry", "Hungriest apps")]
     static var tools: [(String, [String])] {
-        [("Everyday", ["PDF Editor", "Converter", "Batch Rename", "Clipboard", "Tidy Downloads", "Folder Autopilot", "Wi-Fi", "Sound Mixer"]),
-         ("Make room", ["Free Up Space", "Disk Map", "Duplicate Finder", "Forgotten Files", "App Uninstaller"]),
-         ("Fix a slow \(W.mac)", ["Heart monitor", "Apps", "Health History", "Startup Items", "Network by App", "Servers & Ports", "Drive Health"])]
+        [("Everyday", ["PDF Editor", "Converter", "Batch Rename", "Clipboard", "Tidy Downloads", "Folder Autopilot", "Wi-Fi", "Sound Mixer", "Camera and Mic", "Game Stats"]),
+         ("Make room", ["Free Up Space", "Disk Map", "Duplicate Finder", "Forgotten Files", "App Uninstaller", "Browser Cleanup"]),
+         ("Fix a slow \(W.mac)", ["Heart monitor", "Apps", "Health History", "Startup Items", "Network by App", "Servers & Ports", "Drive Health",
+                                         "GPU, Fans, and Sensors", "Crash History"])]
     }
 
     @State private var colorsOpen = false
@@ -423,5 +441,19 @@ struct CustomizeSections: View {
                 LabeledContent("Show and hide", value: theme.hidden.isEmpty ? "Everything shown" : "\(theme.hidden.count) hidden")
             }
         } header: { Text("Customize") }
+    }
+}
+
+/// Settings › Crash reports: ask each time (the default), always send, or never.
+private struct CrashReportsSection: View {
+    @ObservedObject private var crashes = CrashReports.shared
+    var body: some View {
+        Section {
+            Picker("Send a report after a crash", selection: Binding(get: { crashes.choice }, set: { crashes.choice = $0 })) {
+                ForEach(CrashReports.Choice.allCases, id: \.self) { Text($0.label).tag($0) }
+            }
+        } header: { Text("Crash reports") } footer: {
+            Text("A report has the kind of error, where in Triage's code it happened, and version numbers. Never file names, screenshots, or anything you typed.")
+        }
     }
 }

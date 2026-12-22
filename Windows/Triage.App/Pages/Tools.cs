@@ -82,6 +82,8 @@ public static class ToolPages
         "history" => new HistoryPage(s),
         "wifi" => new WifiPage(s),
         "sound" => new SoundPage(s),
+        "overlay" => new OverlayPage(s),
+        "sensors" or "privacy" or "crashes" or "browsers" => new ReportPage(s, id),
         _ => new ToolsHub(s),
     };
 

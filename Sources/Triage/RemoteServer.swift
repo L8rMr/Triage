@@ -38,6 +38,9 @@ struct RemoteDevice: Codable, Identifiable {
     var os: String?
     /// What the phone said it is: "iPhone · iOS 27.1", "Pixel 9 · Android 16".
     var model: String?
+    /// This phone may only look, even while Full control is on for the others. Missing (older files) means it follows
+    /// the Mac's own setting.
+    var viewOnly: Bool?
 
     var isAndroid: Bool { os == "android" }
     var symbol: String { isAndroid ? "candybarphone" : os == "ios" && (model ?? "").hasPrefix("iPad") ? "ipad" : "iphone" }
@@ -69,7 +72,32 @@ final class RemoteServer: ObservableObject {
     @Published private(set) var listening = false
     @Published private(set) var port: UInt16 = 0
     @Published private(set) var status = "Off"
-    @Published private(set) var devices: [RemoteDevice] = []
+    @Published private(set) var devices: [RemoteDevice] = [] {
+        didSet { limitedLock.withLock { limited = Set(devices.filter { $0.viewOnly == true }.map(\.id)); listed = Set(devices.map(\.id)) } }
+    }
+    private let limitedLock = NSLock()
+    private var limited: Set<String> = []          // ids of the View only phones: read on `queue` and main
+    private var listed: Set<String> = []
+    /// The list of phones was damaged and started again, so any limits in it are gone: a phone that isn't on the new
+    /// list may only look until it pairs again.
+    private var listLost = false
+
+    /// What one phone may do: the Mac's setting, or View only when this phone was limited.
+    func access(for id: String?) -> RemoteMode {
+        guard mode == .full, let id else { return mode }
+        return limitedLock.withLock { limited.contains(id) || (listLost && !listed.contains(id)) } ? .view : .full
+    }
+
+    /// Settings › Paired phones: View only or Full control for one phone. A connected phone is dropped so it
+    /// reconnects (by itself) with the new access; anything it was doing on the screen stops now.
+    func setViewOnly(_ d: RemoteDevice, _ on: Bool) {
+        guard let i = devices.firstIndex(where: { $0.id == d.id }), (devices[i].viewOnly ?? false) != on else { return }
+        devices[i].viewOnly = on
+        save()
+        record("This Mac", on ? "\(d.name) set to View only" : "\(d.name) set to follow this Mac's access")
+        if on, let w = watchingSession, connectedDevice[w] == d.id { endDesktop() }
+        queue.async { self.sessions.values.filter { $0.deviceID == d.id }.forEach { $0.hangUp() } }
+    }
     @Published private(set) var connected: [UUID: String] = [:]
     /// Which paired phone each connected session is (on main): the same phone on a new connection takes over its screen.
     private var connectedDevice: [UUID: String] = [:]
@@ -461,14 +489,23 @@ final class RemoteServer: ObservableObject {
         queue.async { self.sessions[p.session]?.reject("Pairing was cancelled on the Mac") }
     }
 
-    func storePairing(id: String, name: String, secret: Data) {     // on queue
-        RemoteKeychain.set(secret, for: Self.pairKey(id))
+    /// False when macOS wouldn't keep the key: then nothing is paired (it used to look paired, and the phone was
+    /// refused at its next connection).
+    func storePairing(id: String, name: String, secret: Data) -> Bool {     // on queue
+        guard RemoteKeychain.set(secret, for: Self.pairKey(id)) else {
+            record(name, "Pairing failed: this Mac couldn't save the key in its Keychain")
+            DispatchQueue.main.async { self.endPairing() }
+            return false
+        }
         pairingSession = nil
+        limitedLock.withLock { _ = listed.insert(id) }
         UserDefaults.standard.removeObject(forKey: Self.failsKey)
         let sess = sessions.values.first { $0.deviceID == id }       // on queue, where sessions live
         DispatchQueue.main.async {
+            // pairing again never lifts a limit you put on this phone
+            let limit = self.devices.first { $0.id == id }?.viewOnly
             self.devices.removeAll { $0.id == id }
-            self.devices.append(RemoteDevice(id: id, name: name, paired: Date(), lastSeen: Date(), os: sess?.deviceOS, model: sess?.deviceModel))
+            self.devices.append(RemoteDevice(id: id, name: name, paired: Date(), lastSeen: Date(), os: sess?.deviceOS, model: sess?.deviceModel, viewOnly: limit))
             UserDefaults.standard.set(true, forKey: "getPhone.everPaired")   // Home stops offering "Get Triage on your phone"
             // a paired phone needs Triage running: after a restart it wasn't, and the phone was refused. Open at
             // login comes on with the first phone (macOS shows its own notice), unless you turned it off yourself.
@@ -480,6 +517,7 @@ final class RemoteServer: ObservableObject {
             self.endPairing()
             self.record(name, "Paired")
         }
+        return true
     }
 
     /// Pairing secrets live under their own prefix, apart from the iCloud pairing key, and only for UUID-shaped phone ids.
@@ -810,13 +848,27 @@ final class RemoteServer: ObservableObject {
 
     private func load() {
         let dec = JSONDecoder()
-        if let d = try? Data(contentsOf: devicesURL), let v = try? dec.decode([RemoteDevice].self, from: d) {
-            devices = v
-            if !v.isEmpty { UserDefaults.standard.set(true, forKey: "getPhone.everPaired") }
+        let bad = devicesURL.appendingPathExtension("damaged")
+        var damaged = false
+        if let d = try? Data(contentsOf: devicesURL) {
+            if let v = try? dec.decode([RemoteDevice].self, from: d) {
+                devices = v
+                if !v.isEmpty { UserDefaults.standard.set(true, forKey: "getPhone.everPaired") }
+            } else {
+                // damaged: keep a copy before the next save writes over it, and say so in the log
+                try? FileManager.default.removeItem(at: bad)
+                try? FileManager.default.copyItem(at: devicesURL, to: bad)
+                damaged = true
+            }
         }
+        limitedLock.withLock { listLost = damaged || FileManager.default.fileExists(atPath: bad.path) }
         if let d = try? Data(contentsOf: logURL), let v = try? dec.decode([RemoteEvent].self, from: d) { log = v }
+        if damaged { record("This Mac", "Couldn't read the list of paired phones, so it was started again. Phones paired before can only look until they pair again.") }
     }
-    private func save() { try? JSONEncoder().encode(devices).write(to: devicesURL, options: .atomic) }
+    private func save() {
+        do { try JSONEncoder().encode(devices).write(to: devicesURL, options: .atomic) }
+        catch { record("This Mac", "Couldn't save the list of paired phones: \(error.localizedDescription)") }
+    }
     private func saveLog() { try? JSONEncoder().encode(log).write(to: logURL, options: .atomic) }
 }
 
@@ -918,6 +970,11 @@ final class RemoteSession {
         pairAllowed = true
         sendPlain(["t": "pairing", "state": "allowed"])      // older phones ignore it
     }
+
+    static let noKey = "This Mac couldn't save the pairing key in its Keychain, so nothing was paired. Restart the Mac and try again."
+
+    /// Close without a "bye": the phone keeps its key and connects again by itself.
+    func hangUp() { close() }     // on queue
 
     func reject(_ why: String) {
         if let p = internetPeer { server.record("Internet", "Refused \(p): \(why)") }
@@ -1037,7 +1094,7 @@ final class RemoteSession {
             }
             sendPlain(["t": "hello", "v": 1, "name": Host.current().localizedName ?? "Mac", "macID": RemoteServer.macID,
                        "pub": serverPubRaw.base64EncodedString(), "nonce": nonce.base64EncodedString(),
-                       "paired": known, "mode": server.mode.rawValue, "pake": 1])
+                       "paired": known, "mode": server.access(for: deviceID).rawValue, "pake": 1])
             // Same iCloud account? The phone read our pairing key from the private database: no code needed.
             cloudCandidate = !known && sameCloud
             inviteToken = cloudCandidate ? nil : invited
@@ -1050,13 +1107,25 @@ final class RemoteSession {
                 pairToken = p.token
             }
 
+        case "repair":
+            // A phone this Mac knows, that forgot its key (Forget on the phone): pair it again, by the same rules as a
+            // new phone (same Wi-Fi, Allow on the Mac, then the code). The old key stays until the new pairing replaces it.
+            guard deviceID != nil, clientPub != nil, code == nil, inviteToken == nil else { return }
+            guard ToolHub.overLAN(self) else { reject("Pair on the same Wi-Fi first"); return }
+            if let why = server.pairingRefusal(self) { server.record(deviceName, "Pairing refused: \(why)"); reject(why); return }
+            server.record(deviceName, "Asked to pair again (forgotten on the phone)")
+            let fp = SHA256.hash(data: serverPubRaw).prefix(8).map { String(format: "%02x", $0) }.joined()
+            let p = server.beginPairing(self, fingerprint: fp)
+            code = p.code
+            pairToken = p.token
+
         case "auth":
             guard let id = deviceID, let secret = server.secret(for: id),
                   let macB64 = o["mac"] as? String, let mac = Data(base64Encoded: macB64),
                   HMAC<SHA256>.isValidAuthenticationCode(mac, authenticating: transcript("auth"), using: SymmetricKey(data: secret))
             else { reject("This iPhone isn't paired with this Mac any more"); return }
             unlock(with: secret)
-            sendSecure(["t": "ready", "body": RemoteAPI.hello(mode: server.mode)])
+            sendSecure(["t": "ready", "body": RemoteAPI.hello(mode: server.access(for: deviceID))])
             server.authenticated(self)
 
         case "cloudPair":
@@ -1069,10 +1138,10 @@ final class RemoteSession {
             }
             let secretData = shared.hkdfDerivedSymmetricKey(using: SHA256.self, salt: cloud, sharedInfo: Data("triage-pair-v1".utf8),
                                                             outputByteCount: 32).withUnsafeBytes { Data($0) }
-            server.storePairing(id: id, name: deviceName, secret: secretData)
+            guard server.storePairing(id: id, name: deviceName, secret: secretData) else { reject(Self.noKey); return }
             server.record(deviceName, "Paired through iCloud")
             unlock(with: secretData)
-            sendSecure(["t": "ready", "body": RemoteAPI.hello(mode: server.mode)])
+            sendSecure(["t": "ready", "body": RemoteAPI.hello(mode: server.access(for: deviceID))])
             server.authenticated(self)
 
         case "pair":
@@ -1105,11 +1174,11 @@ final class RemoteSession {
             let secret = shared.hkdfDerivedSymmetricKey(using: SHA256.self, salt: qr ? token : Data(code.utf8),
                                                         sharedInfo: Data("triage-pair-v1".utf8), outputByteCount: 32)
             let secretData = secret.withUnsafeBytes { Data($0) }
-            server.storePairing(id: id, name: deviceName, secret: secretData)
+            guard server.storePairing(id: id, name: deviceName, secret: secretData) else { reject(Self.noKey); return }
             self.code = nil
             self.pairToken = nil
             unlock(with: secretData)
-            sendSecure(["t": "ready", "body": RemoteAPI.hello(mode: server.mode).merging(["secret": secretData.base64EncodedString()]) { $1 }])
+            sendSecure(["t": "ready", "body": RemoteAPI.hello(mode: server.access(for: deviceID)).merging(["secret": secretData.base64EncodedString()]) { $1 }])
             server.authenticated(self)
 
         case "pakeConfirm":
@@ -1123,11 +1192,11 @@ final class RemoteSession {
             guard let shared = try? eph.sharedSecretFromKeyAgreement(with: clientPub) else { reject("Key exchange failed"); return }
             let secretData = shared.hkdfDerivedSymmetricKey(using: SHA256.self, salt: isk, sharedInfo: Data("triage-pair-v2".utf8),
                                                             outputByteCount: 32).withUnsafeBytes { Data($0) }
-            server.storePairing(id: id, name: deviceName, secret: secretData)
+            guard server.storePairing(id: id, name: deviceName, secret: secretData) else { reject(Self.noKey); return }
             self.code = nil
             self.pairToken = nil
             unlock(with: secretData)
-            sendSecure(["t": "ready", "body": RemoteAPI.hello(mode: server.mode).merging(["secret": secretData.base64EncodedString()]) { $1 }])
+            sendSecure(["t": "ready", "body": RemoteAPI.hello(mode: server.access(for: deviceID)).merging(["secret": secretData.base64EncodedString()]) { $1 }])
             server.authenticated(self)
 
         default:
@@ -1185,10 +1254,10 @@ final class RemoteSession {
                                                         outputByteCount: 32).withUnsafeBytes { Data($0) }
         Relay.shared.inviteUsed()
         inviteToken = nil
-        server.storePairing(id: id, name: deviceName, secret: secretData)
+        guard server.storePairing(id: id, name: deviceName, secret: secretData) else { reject(Self.noKey); return }
         server.record(deviceName, "Paired from anywhere with a code")
         unlock(with: secretData)
-        sendSecure(["t": "ready", "body": RemoteAPI.hello(mode: server.mode)])
+        sendSecure(["t": "ready", "body": RemoteAPI.hello(mode: server.access(for: deviceID))])
         server.authenticated(self)
     }
 
@@ -1213,7 +1282,7 @@ final class RemoteSession {
         let args = req["args"] as? [String: Any] ?? [:]
 
         if op == "input" {                         // the hot path: no reply, no main thread
-            if server.mode == .full, License.reallyUnlocked, let ev = args["events"] as? [[String: Any]] {
+            if server.access(for: deviceID) == .full, License.reallyUnlocked, let ev = args["events"] as? [[String: Any]] {
                 if RemoteInput.trusted { RemoteInput.handle(ev) } else { RemoteInput.askForAccess() }
             }
             return
@@ -1224,7 +1293,7 @@ final class RemoteSession {
             sendSecure(["t": "reply", "id": rid, "ok": true, "data": [:] as [String: Any]])
             return
         }
-        RemoteAPI.perform(op, args, session: self, mode: server.mode) { [weak self] result in
+        RemoteAPI.perform(op, args, session: self, mode: server.access(for: deviceID)) { [weak self] result in
             guard let self else { return }
             self.server.queue.async {
                 switch result {
@@ -1320,7 +1389,7 @@ enum RemoteAPI {
                 var seen = Set<String>()
                 let pick = (Array(all.prefix(60)) + Array(all.sorted { $0.memory > $1.memory }.prefix(60))).filter { seen.insert($0.id).inserted }
                 done(.success(["apps": pick.map(appDict)]))
-            case "list": list(a, done)
+            case "list": list(a, full: mode == .full, done)
             case "search":
                 let scope = (a["scope"] as? String).map { URL(fileURLWithPath: ($0 as NSString).expandingTildeInPath) }
                 RemoteSearch.run((a["q"] as? String) ?? "", limit: min(max((a["limit"] as? Int) ?? 80, 1), 300), scope: scope) { done(.success(["hits": $0])) }
@@ -1386,7 +1455,7 @@ enum RemoteAPI {
 
     static func appDict(_ a: AppUsage) -> [String: Any] {
         ["id": a.id, "name": a.name, "cpu": a.cpu, "memory": a.memory, "processes": a.processes.count,
-         "system": a.isSystem, "bundle": a.bundlePath ?? ""]
+         "system": !a.canQuit, "bundle": a.bundlePath ?? ""]
     }
 
     // MARK: Files
@@ -1405,9 +1474,9 @@ enum RemoteAPI {
         return d
     }
 
-    static func list(_ a: [String: Any], _ done: @escaping Done) {
+    static func list(_ a: [String: Any], full: Bool, _ done: @escaping Done) {
         let path = (a["path"] as? String).map { ($0 as NSString).expandingTildeInPath } ?? NSHomeDirectory()
-        let hidden = ((a["hidden"] as? Bool) ?? false) && RemoteServer.shared.mode == .full
+        let hidden = ((a["hidden"] as? Bool) ?? false) && full
         DispatchQueue.global(qos: .userInitiated).async {
             let u = URL(fileURLWithPath: path)
             do {
@@ -1490,11 +1559,11 @@ enum RemoteAPI {
         guard let id = a["id"] as? String, let app = SystemMonitor.shared.apps.first(where: { $0.id == id }) else {
             done(.failure(RemoteError(message: "That app isn't running any more"))); return
         }
-        guard !app.isSystem, app.bundlePath != Bundle.main.bundlePath else {
+        guard app.canQuit, app.bundlePath != Bundle.main.bundlePath else {
             done(.failure(RemoteError(message: "\(app.name) can't be quit from the phone"))); return
         }
         let force = (a["force"] as? Bool) ?? false
-        if force { app.processes.forEach { kill($0.pid, SIGKILL) } } else { SystemMonitor.shared.quit(app) }
+        if force { app.processes.filter { $0.pid > 1 }.forEach { kill($0.pid, SIGKILL) } } else { SystemMonitor.shared.quit(app) }
         RemoteServer.shared.record(s.deviceName, (force ? "Force quit " : "Quit ") + app.name)
         done(.success(["quit": app.name]))
     }
@@ -1572,12 +1641,13 @@ final class RemoteSearch: NSObject {
 enum RemoteKeychain {
     static let service = "com.alenlvovich.triage.remote"
 
-    static func set(_ d: Data, for account: String) {
+    /// True once the Keychain really holds it.
+    @discardableResult static func set(_ d: Data, for account: String) -> Bool {
         delete(account)
         let q: [CFString: Any] = [kSecClass: kSecClassGenericPassword, kSecAttrService: service, kSecAttrAccount: account,
                                   kSecValueData: d, kSecAttrAccessible: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly,
                                   kSecAttrLabel: "Triage iPhone pairing"]
-        SecItemAdd(q as CFDictionary, nil)
+        return SecItemAdd(q as CFDictionary, nil) == errSecSuccess
     }
 
     static func get(_ account: String) -> Data? {
