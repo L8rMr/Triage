@@ -1,6 +1,6 @@
 # Triage for iPhone: App Store keyword ranks
 
-Checked 2026-12-21. Lower is better. Full history in ranks.csv.
+Checked 2026-12-22. Lower is better. Full history in ranks.csv.
 
 ## US
 
@@ -14,7 +14,7 @@ Checked 2026-12-21. Lower is better. Full history in ranks.csv.
 | mac monitor | not in top 200 |  |
 | pc monitor | not in top 200 |  |
 | cpu temperature | not in top 200 |  |
-| cpu monitor | 144 | new |
+| cpu monitor | not in top 200 |  |
 | ram monitor | not in top 200 |  |
 | battery monitor | not in top 200 |  |
 | storage cleaner | not in top 200 |  |
