@@ -22,7 +22,7 @@ public sealed class DiskMapModel
     public int Scanned;
     public event Action? Changed;
     CancellationTokenSource? cts;
-    readonly Dictionary<string, (DateTime at, List<DiskNode> nodes)> cache = new(StringComparer.OrdinalIgnoreCase);
+    readonly System.Collections.Concurrent.ConcurrentDictionary<string, (DateTime at, List<DiskNode> nodes)> cache = new(StringComparer.OrdinalIgnoreCase);
 
     public void Load(string root, bool force = false)
     {
@@ -549,11 +549,14 @@ public static class Tcp
 {
     public sealed record Conn(IPEndPoint Local, IPAddress Remote, int State, int Pid);
 
-    static readonly Dictionary<int, (string name, string? path)> names = new();
+    // read from several threads at once (the Network and Ports pages, and phones asking for the same)
+    static readonly System.Collections.Concurrent.ConcurrentDictionary<int, (string name, string? path, DateTime at)> names = new();
 
     public static string ProcessName(int pid)
     {
-        if (names.TryGetValue(pid, out var n)) return n.name;
+        // Windows gives a finished app's number to another one, so an answer isn't kept for good
+        if (names.TryGetValue(pid, out var n) && DateTime.UtcNow - n.at < TimeSpan.FromMinutes(5)) return n.name;
+        if (names.Count > 2000) names.Clear();
         string name = pid == 4 ? "Windows" : $"pid {pid}"; string? path = null;
         try
         {
@@ -562,7 +565,7 @@ public static class Tcp
             name = p.MainModule?.FileVersionInfo.FileDescription is { Length: > 0 and < 50 } d ? d : p.ProcessName;
         }
         catch { try { using var p = Process.GetProcessById(pid); name = p.ProcessName; } catch { } }
-        names[pid] = (name, path);
+        names[pid] = (name, path, DateTime.UtcNow);
         return name;
     }
 

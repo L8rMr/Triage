@@ -41,6 +41,10 @@ for _ in $(seq 1 180); do                # up to 3 hours: the Mac machines are o
     echo "::error::Not released: the checks for $check ended with $conclusion. Fix it, or re-run this job once they pass."
     exit 1
   fi
+  if [ "$status" = none ] && [ "$(gh api "repos/$repo/commits/${GITHUB_REF_NAME/\//%2F}" --jq .sha)" != "$sha" ]; then
+    echo "::error::Not released: $GITHUB_REF_NAME moved on before the checks started. Start this workflow again from the Actions page."
+    exit 1
+  fi
   sleep 60
 done
 echo "::error::Not released: the checks for $check didn't finish in 3 hours. Re-run this job once they have."
