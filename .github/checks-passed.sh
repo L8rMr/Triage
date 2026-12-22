@@ -25,7 +25,7 @@ if [ -z "$(latest)" ]; then
 fi
 
 retries=0
-for _ in $(seq 1 180); do                # up to 3 hours: the Mac machines are often busy
+for _ in $(seq 1 300); do                # up to 5 hours: the Mac machines are often busy
   r=$(latest || true)
   read -r id status conclusion <<<"${r:-none none none}"
   if [ "$status" = completed ]; then
@@ -33,7 +33,7 @@ for _ in $(seq 1 180); do                # up to 3 hours: the Mac machines are o
     # GitHub sometimes never finds a machine and calls that a failure: try those again
     why=$(gh api "repos/$repo/actions/runs/$id/jobs?per_page=50" --jq '.jobs[] | select(.conclusion!="success" and .conclusion!="skipped") | .id' \
       | while read -r j; do gh api "repos/$repo/check-runs/$j/annotations" --jq '.[].message' 2>/dev/null || true; done)
-    if [ $retries -lt 3 ] && { [ "$conclusion" = cancelled ] || grep -q "not acquired by Runner" <<<"$why"; }; then
+    if [ $retries -lt 10 ] && { [ "$conclusion" = cancelled ] || grep -q "not acquired by Runner" <<<"$why"; }; then
       retries=$((retries + 1)); echo "::notice::No machine for the checks; trying again ($retries)"
       gh api -X POST "repos/$repo/actions/runs/$id/rerun-failed-jobs" >/dev/null || true
       sleep 30; continue
@@ -47,5 +47,5 @@ for _ in $(seq 1 180); do                # up to 3 hours: the Mac machines are o
   fi
   sleep 60
 done
-echo "::error::Not released: the checks for $check didn't finish in 3 hours. Re-run this job once they have."
+echo "::error::Not released: the checks for $check didn't finish in 5 hours. Re-run this job once they have."
 exit 1

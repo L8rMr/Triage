@@ -20,7 +20,7 @@ jobs:
   # waits on a cheap machine, not one of the scarce Macs
   checks:
     runs-on: ubuntu-latest
-    timeout-minutes: 200
+    timeout-minutes: 320
     steps:
       - uses: actions/checkout@v4
       - name: Only upload code whose checks passed
