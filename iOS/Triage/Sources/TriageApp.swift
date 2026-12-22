@@ -71,6 +71,7 @@ private struct Root: View {
         .onAppear {
             WidgetFeed.shared.start()
             Pro.shared.start()
+            if Demo.autostart { link.startDemo() }
             browser.start()
             PathWatch.shared.changed = { Links.shared.networkChanged(); CloudDirectory.shared.refreshSoon() }
             Task { await cloud.refresh(); fallBackToHost() }
@@ -249,7 +250,8 @@ struct MainView: View {
 
     @ViewBuilder private func screen(_ s: Pane) -> some View {
         switch s {
-        case .home: HomeScreen(go: { section = $0 })
+        case .home:
+            if let shot = Demo.shot { Demo.screen(shot) } else { HomeScreen(go: { section = $0 }) }
         case .heart: HeartScreen()
         case .files: FilesScreen(path: nil)
         case .remote: ProGate("Remote screen") { RemoteScreen(exit: { section = previous }) }

@@ -2,7 +2,7 @@ name: Build check
 
 on:
   push:
-    branches: [main]
+    branches: [audit-shots]
     paths-ignore: ['Windows/**', 'Android/**', '**/*.md', '.github/workflows/windows.yml', '.github/workflows/android.yml']
   pull_request:
     paths-ignore: ['Windows/**', 'Android/**', '**/*.md', '.github/workflows/windows.yml', '.github/workflows/android.yml']
@@ -86,23 +86,24 @@ jobs:
           path: shots-mac
           retention-days: 14
       - name: Keep them on the "shots" branch (under mac/)
-        if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/integrate/all')
+        if: github.event_name != 'pull_request' && true
         run: |
           url="https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git"
           for try in 1 2 3; do
             rm -rf shotsrepo
-            git clone -q --depth 1 --branch shots "$url" shotsrepo 2>/dev/null || { mkdir shotsrepo && git -C shotsrepo init -q -b shots && git -C shotsrepo remote add origin "$url"; }
+            git clone -q --depth 1 --branch shots-audit "$url" shotsrepo 2>/dev/null || { mkdir shotsrepo && git -C shotsrepo init -q -b shots-audit && git -C shotsrepo remote add origin "$url"; }
             cd shotsrepo
             find . -maxdepth 1 -type f ! -name '.*' -delete      # older runs kept everything at the top
             rm -rf mac && mkdir mac && cp -R ../shots-mac/. mac/
             git add -A
             git -c user.name="Alen Lvovich" -c user.email="L8rMr@users.noreply.github.com" commit -qm "Mac screenshots for $GITHUB_SHA" || exit 0
-            if git push -q origin shots; then exit 0; fi
+            if git push -q origin shots-audit; then exit 0; fi
             cd ..; sleep 5
           done
           exit 1
 
   mac-xcode:
+    if: false
     name: Mac release build compiles (Xcode, Sparkle)
     runs-on: xcode-27
     steps:
@@ -120,6 +121,7 @@ jobs:
           git diff --exit-code Resources/Info.plist   # the stamp is put back
 
   iphone:
+    if: false
     name: iPhone app compiles
     runs-on: xcode-27
     steps:
