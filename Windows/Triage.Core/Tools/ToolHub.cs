@@ -14,9 +14,9 @@ namespace Triage.Remote
     public static partial class RemoteApi
     {
         public static readonly string[] ToolReadOps = { "toolDiskMap", "toolScan", "toolApps", "toolStartup", "toolNetwork", "toolPorts", "toolHistory",
-                                                        "toolDrives", "toolWifi", "toolSound", "toolTidy", "toolRules", "convertTargets", "renamePreview", "jobState" };
+                                                        "toolDrives", "toolWifi", "toolSound", "toolTidy", "toolRules", "convertTargets", "renamePreview", "jobState", "toolReport" };
         public static readonly string[] ToolWriteOps = { "uninstallApp", "startupSet", "loginItemRemove", "portKill", "docker", "wifiPower",
-                                                         "wifiJoin", "soundSet", "tidyApply", "ruleSet", "ruleRun", "convert", "batchRename" };
+                                                         "wifiJoin", "soundSet", "tidyApply", "ruleSet", "ruleRun", "convert", "batchRename", "reportAct" };
 
         static async Task<D?> Tools(string op, JsonObject a, Session s)
         {
@@ -51,6 +51,13 @@ namespace Triage.Remote
                 "renamePreview" => hub.Rename(a, s, false),
                 "batchRename" => await Task.Run(() => hub.Rename(a, s, true)),
                 "jobState" => hub.JobState(a),
+                "toolReport" => await Task.Run(() => Reports.Build(a.Str("id") ?? "").Wire()),
+                "reportAct" => await Task.Run(() =>
+                {
+                    var said = Reports.Act(a.Str("id") ?? "", a.Str("act") ?? "");
+                    RemoteServer.Shared.Record(s.DeviceName, said);
+                    return new D { ["said"] = said };
+                }),
                 _ => null,
             };
         }

@@ -22,6 +22,9 @@ struct ToolsScreen: View {
                     tool("Folder Autopilot", "wand.and.stars", "Rules that tidy folders on their own") { AutopilotScreen() }
                     tool("Wi-Fi", "wifi", "The \(W.mac)'s network, signal, and nearby networks") { WiFiScreen() }
                     tool("Sound Mixer", "slider.vertical.3", "Volume for every app and the output") { SoundScreen() }
+                    tool("Camera and Mic", "video", "Which app has them on, and which had them before") {
+                        ReportScreen(id: "privacy", title: "Camera and Mic", help: "Which app on the \(W.mac) has the camera or mic on right now, and when others used them.")
+                    }
                 }
                 Section("Make room") {
                     tool("Free Up Space", "sparkles", "Cleanup suggestions, safe and undoable") { SpaceScreen() }
@@ -29,6 +32,9 @@ struct ToolsScreen: View {
                     tool("Duplicate Finder", "doc.on.doc", "Identical files, keep just one") { DuplicatesScreen() }
                     tool("Forgotten Files", "clock.badge.questionmark", "Big files you haven't opened in ages") { ForgottenScreen() }
                     tool("App Uninstaller", "trash.square", "Remove apps and what they leave behind") { UninstallerScreen() }
+                    tool("Browser Cleanup", "globe", "Cache, cookies, and nosy extensions") {
+                        ReportScreen(id: "browsers", title: "Browser Cleanup", help: "Clear each browser's cache or cookies, and see which extensions can read every site. Bookmarks, passwords, and history are never touched.")
+                    }
                 }
                 Section("Fix a slow \(W.mac)") {
                     tool("Heart monitor", "waveform.path.ecg", "How hard the \(W.mac) is working right now") { HeartScreen() }
@@ -38,6 +44,12 @@ struct ToolsScreen: View {
                     tool("Network by App", "network", "Who's uploading and downloading right now") { NetworkScreen() }
                     tool("Servers & Ports", "server.rack", "Local servers and Docker, with one-tap stop") { PortsScreen() }
                     tool("Drive Health", "stethoscope", "SMART status, wear, hours, and temperature") { DrivesScreen() }
+                    tool("GPU, Fans, and Sensors", "fan", "Graphics use, fan speeds, and temperatures") {
+                        ReportScreen(id: "sensors", title: "GPU, Fans, and Sensors", help: "How hard the graphics chip is working and for which app, how fast the fans spin, and how hot the \(W.mac) is. Updated every 2 seconds.")
+                    }
+                    tool("Crash History", "exclamationmark.triangle", "What crashed, when, and why") {
+                        ReportScreen(id: "crashes", title: "Crash History", help: "Apps that crashed or froze, and times the whole \(W.mac) went down, with the reason in plain words.")
+                    }
                 }
                 Section {
                     Toggle(isOn: Binding(get: { link.vitals?.keepAwake ?? false }, set: { on in

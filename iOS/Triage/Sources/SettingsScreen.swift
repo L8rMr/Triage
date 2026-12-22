@@ -383,9 +383,10 @@ struct CustomizeSections: View {
                             ("screentime", "Screen time"), ("heartday", "Heart rate today"), ("uptime", "Uptime"),
                             ("computer", "About the \(W.mac)"), ("hungry", "Hungriest apps")]
     static var tools: [(String, [String])] {
-        [("Everyday", ["PDF Editor", "Converter", "Batch Rename", "Clipboard", "Tidy Downloads", "Folder Autopilot", "Wi-Fi", "Sound Mixer"]),
-         ("Make room", ["Free Up Space", "Disk Map", "Duplicate Finder", "Forgotten Files", "App Uninstaller"]),
-         ("Fix a slow \(W.mac)", ["Heart monitor", "Apps", "Health History", "Startup Items", "Network by App", "Servers & Ports", "Drive Health"])]
+        [("Everyday", ["PDF Editor", "Converter", "Batch Rename", "Clipboard", "Tidy Downloads", "Folder Autopilot", "Wi-Fi", "Sound Mixer", "Camera and Mic"]),
+         ("Make room", ["Free Up Space", "Disk Map", "Duplicate Finder", "Forgotten Files", "App Uninstaller", "Browser Cleanup"]),
+         ("Fix a slow \(W.mac)", ["Heart monitor", "Apps", "Health History", "Startup Items", "Network by App", "Servers & Ports", "Drive Health",
+                                         "GPU, Fans, and Sensors", "Crash History"])]
     }
 
     @State private var colorsOpen = false
