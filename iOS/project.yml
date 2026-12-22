@@ -43,9 +43,23 @@ targets:
     scheme:
       # In-app purchases in the simulator and on a device run from Xcode, without App Store Connect
       storeKitConfiguration: Triage.storekit
+      testTargets:
+        - TriageTests
     dependencies:
       - target: TriageWidgets
       - target: TriageNotify
+  # Runs inside the app in the simulator (CI)
+  TriageTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: TriageTests
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.alenlvovich.triage.ios.tests
+        GENERATE_INFOPLIST_FILE: YES
+    dependencies:
+      - target: Triage
   TriageWidgets:
     type: app-extension
     platform: iOS
