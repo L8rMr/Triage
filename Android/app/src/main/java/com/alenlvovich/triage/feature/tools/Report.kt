@@ -25,6 +25,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.alenlvovich.triage.core.Core
+import com.alenlvovich.triage.core.link.args
 import com.alenlvovich.triage.core.models.WireJson
 import com.alenlvovich.triage.feature.home.HelpBar
 import com.alenlvovich.triage.ui.theme.Triage
