@@ -10,8 +10,26 @@ concurrency:
   group: testflight
   cancel-in-progress: true
 
+permissions:
+  contents: read
+  actions: write
+  checks: read
+  pull-requests: read
+
 jobs:
+  # waits on a cheap machine, not one of the scarce Macs
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 200
+    steps:
+      - uses: actions/checkout@v4
+      - name: Only upload code whose checks passed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: .github/checks-passed.sh
+
   testflight:
+    needs: checks
     runs-on: xcode-27   # GitHub image with the Xcode 27 toolchain (needed for full-screen iPhone Duo)
     timeout-minutes: 45
     env:

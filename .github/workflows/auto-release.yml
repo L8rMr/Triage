@@ -3,7 +3,7 @@ name: Release on version bump
 # Merging a new version number into integrate/all (Resources/Info.plist, CFBundleShortVersionString) releases Windows
 # and the Mac: it makes the windows-vX.Y.Z and vX.Y.Z tags and starts each build on its tag. Windows publishes
 # TriageSetup.exe and the updater's version.json; the Mac signs, notarizes, and publishes the DMG and Sparkle's appcast.
-# Nobody has to click Publish. A version that already has its tag is left alone.
+# Nothing is tagged until the checks have passed on exactly this code. Nobody has to click Publish. A version that already has its tag is left alone.
 # (Tags made with GITHUB_TOKEN don't start other workflows by themselves, so the Windows build is started explicitly.)
 on:
   push:
@@ -15,6 +15,7 @@ permissions:
   contents: write
   actions: write
   checks: read
+  pull-requests: read
 
 concurrency:
   group: auto-release
@@ -26,6 +27,10 @@ jobs:
     timeout-minutes: 360
     steps:
       - uses: actions/checkout@v4
+      - name: Only release code whose checks passed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: .github/checks-passed.sh
       - name: Tag and build the new Windows and Mac versions
         env:
           GH_TOKEN: ${{ github.token }}

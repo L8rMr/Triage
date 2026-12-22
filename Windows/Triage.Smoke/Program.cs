@@ -760,7 +760,8 @@ if (OperatingSystem.IsWindows())
         door.Bind(new System.Net.IPEndPoint(System.Net.IPAddress.IPv6Any, Triage.Cloud.Ports.Quic));
     }
     catch { door?.Dispose(); door = null; }      // the real QUIC door already has it: the echo half can't run here
-    Triage.Cloud.Gate.Shared.Start();
+    // another program on the build machine can hold the port for a moment
+    for (var i = 0; i < 20 && !Triage.Cloud.Gate.Shared.Up; i++) { Triage.Cloud.Gate.Shared.Start(); if (!Triage.Cloud.Gate.Shared.Up) Thread.Sleep(1000); }
     Check(Triage.Cloud.Gate.Shared.Up, "opens on its own port");
     if (door != null)
     {
