@@ -354,7 +354,7 @@ struct WorkbenchHome: View {
                         .frame(height: 30)         // as tall as the pulse and the graph beside it, so the three cards line up
                     }
                     card("MEMORY", value: Fmt.mem(s.memUsed), color: s.memFraction > 0.85 ? Theme.warn : Theme.mem,
-                         note: "of \(Fmt.mem(s.memTotal)) · swap \(Fmt.mem(s.swapUsed))", cta: "See apps") { model.route = .apps } extra: {
+                         note: "of \(Fmt.mem(s.memTotal)) · \(s.swapUsed == 0 ? "no swap" : "swap " + Fmt.mem(s.swapUsed))", cta: "See apps") { model.route = .apps } extra: {
                         Sparkline(values: monitor.memHistory, maxValue: 100, color: Theme.mem).frame(height: 30)
                     }
                 }
