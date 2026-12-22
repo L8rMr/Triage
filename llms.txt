@@ -31,6 +31,10 @@ Triage is made by one person in New York, Alen Lvovich. It needs no account, has
 - [Triage for Windows](https://triage.fyi/windows/): what's slowing down your PC
 - [Triage on iPhone](https://triage.fyi/iphone/): vitals, the widget, and remote access from the phone
 - [AI alerts](https://triage.fyi/ai-alerts/): a phone alert when an AI agent on your computer stops and needs you
+- [Get a phone alert when Claude Code needs you: 3 ways](https://triage.fyi/guides/claude-code-phone-notifications/)
+- [Control your Mac from your iPhone over cellular](https://triage.fyi/guides/control-mac-from-iphone/)
+- [Remote desktop apps with no subscription (2026)](https://triage.fyi/guides/remote-desktop-no-subscription/)
+- [What to do when your AI agent stops at a login](https://triage.fyi/guides/ai-agent-stuck-at-login/)
 - [Triage vs Activity Monitor](https://triage.fyi/vs/activity-monitor/)
 - [Triage vs Finder](https://triage.fyi/vs/finder/)
 - [Triage vs Task Manager](https://triage.fyi/vs/task-manager/)

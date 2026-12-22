@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>What to do when your AI agent stops at a login · Triage</title>
+<meta name="description" content="AI agents can&#x27;t type your password or 2-factor code, and shouldn&#x27;t. How to finish the step safely, from your desk or your phone, and how to avoid it next time.">
+<link rel="canonical" href="https://triage.fyi/guides/ai-agent-stuck-at-login/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Triage">
+<meta property="og:title" content="What to do when your AI agent stops at a login">
+<meta property="og:description" content="AI agents can&#x27;t type your password or 2-factor code, and shouldn&#x27;t. How to finish the step safely, from your desk or your phone, and how to avoid it next time.">
+<meta property="og:url" content="https://triage.fyi/guides/ai-agent-stuck-at-login/">
+<meta property="og:image" content="https://triage.fyi/img/og-1219.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@triage_fyi">
+<meta name="twitter:title" content="What to do when your AI agent stops at a login">
+<meta name="twitter:description" content="AI agents can&#x27;t type your password or 2-factor code, and shouldn&#x27;t. How to finish the step safely, from your desk or your phone, and how to avoid it next time.">
+<meta name="twitter:image" content="https://triage.fyi/img/og-1219.jpg">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "Article",
+   "@id": "https://triage.fyi/guides/ai-agent-stuck-at-login/#article",
+   "headline": "What to do when your AI agent stops at a login",
+   "description": "AI agents can't type your password or 2-factor code, and shouldn't. How to finish the step safely, from your desk or your phone, and how to avoid it next time.",
+   "url": "https://triage.fyi/guides/ai-agent-stuck-at-login/",
+   "mainEntityOfPage": "https://triage.fyi/guides/ai-agent-stuck-at-login/",
+   "datePublished": "2026-12-21",
+   "dateModified": "2026-12-21",
+   "image": "https://triage.fyi/img/og-1219.jpg",
+   "author": {
+    "@type": "Person",
+    "name": "Alen Lvovich",
+    "url": "https://alenlvovich.com/"
+   },
+   "publisher": {
+    "@type": "Organization",
+    "name": "Triage",
+    "url": "https://triage.fyi/",
+    "logo": "https://triage.fyi/img/icon.png"
+   }
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "Triage",
+     "item": "https://triage.fyi/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Guides",
+     "item": "https://triage.fyi/guides/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 3,
+     "name": "What to do when your AI agent stops at a login",
+     "item": "https://triage.fyi/guides/ai-agent-stuck-at-login/"
+    }
+   ]
+  },
+  {
+   "@type": "FAQPage",
+   "mainEntity": [
+    {
+     "@type": "Question",
+     "name": "Should I give an AI agent my password?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "No. Sign in yourself in the browser the agent is using, then tell it to carry on. For services that offer them, a limited access token is safer than your login."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Can an AI agent get past a CAPTCHA or a 2-factor code?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "It shouldn't try. Those checks are there to confirm a person. Do that step yourself, then hand the page back."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "How do I sign in for my agent when I'm away from home?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Open the computer's screen from your phone with a remote desktop app, type your password into the site itself, then tell the agent to continue."
+     }
+    }
+   ]
+  }
+ ]
+}
+</script>
+<link rel="icon" href="../../favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="../../favicon-32.png">
+<link rel="apple-touch-icon" href="../../apple-touch-icon.png">
+<link rel="stylesheet" href="../../css/base.css?v=dc739806">
+<link rel="stylesheet" href="../../css/parts.css?v=dc739806">
+<link rel="stylesheet" href="../../css/light.css?v=dc739806">
+<link rel="me" href="https://mastodon.social/@triage_fyi">
+</head>
+<body>
+<nav class="nav" aria-label="Main">
+  <div class="wrap">
+    <a class="brand" href="../../" aria-label="Triage"><img src="../../icon-96.png" alt="">Triage</a>
+    <div class="links"><a href="../../#glance">Features</a><a href="../../#remote">Remote desktop</a><a href="../../#tools">Tools</a><a href="../../#pricing">Pricing</a><a href="../../faq/">FAQ</a></div>
+    <a class="btn pri" href="../../get/">Download free</a>
+  </div>
+</nav>
+<main id="page">
+<article class="doc lp">
+  <div class="wrap">
+    <div class="kick">GUIDE · AI AGENTS</div>
+    <h1>Your AI agent is stuck at a login. Now what?</h1>
+    <p class="lede">The agent was doing fine until a website asked for your password. It’s right to stop there. Here’s how to get it moving again without handing over anything you’d regret.</p>
+    <p class="meta">By Alen Lvovich, who makes Triage · Updated December 21, 2026</p>
+    <h2 class="ul">Don’t paste your password into the chat</h2>
+    <p>It’s the quickest fix and the worst one. What you type becomes part of the conversation, which can end up in logs, history, or whatever the agent does next. The same goes for 2-factor codes, recovery codes, and card numbers.</p>
+    <p>Type it into the website yourself instead. The agent only needs the page that comes after.</p>
+
+    <h2 class="ul">Get it moving again</h2>
+    <ol>
+      <li><b>Look at the address bar first.</b> Make sure it’s the real site. An agent can follow a bad link just like a person can.</li>
+      <li><b>Sign in yourself,</b> in the same browser window the agent is using. A different browser won’t share the login.</li>
+      <li><b>Tick “remember this device”</b> if the site offers it and the computer is yours.</li>
+      <li><b>Tell the agent it’s done:</b> “I’m signed in. Carry on from the dashboard.” Naming the page helps it pick up the thread.</li>
+    </ol>
+    <p>If it stops at a <b>payment</b>, check the amount and the seller, then press the button yourself. If it’s an <b>Allow</b> box from your computer, read what’s asking. Agents sometimes need Screen Recording or file access, but you should recognize the name.</p>
+
+    <h2 class="ul">When you’re not at the computer</h2>
+    <p>You need two things: something to tell you it stopped, and a way to reach the screen.</p>
+    <ul>
+      <li><b>To find out:</b> Claude Code can push to the Claude app, and most agents can run a command that pings your phone. <a href="../claude-code-phone-notifications/">Three ways to set that up</a>.</li>
+      <li><b>To reach the screen:</b> any remote desktop app will do. <a href="../remote-desktop-no-subscription/">The ones with no subscription</a>.</li>
+      <li><b>To do both at once:</b> that’s why we built <a href="../../ai-alerts/">AI alerts</a> in Triage. The alert names the agent, the computer, and what it’s waiting for. Tap it, and that screen opens on your phone. You type the password into the real page, over an encrypted connection, and the agent never sees it in the chat.</li>
+    </ul>
+
+    <h2 class="ul">Stop it happening next time</h2>
+    <ul>
+      <li><b>Sign in before you start.</b> List the sites the task will touch, open each one, and log in.</li>
+      <li><b>Give agents their own browser profile.</b> It stays signed in to what they need, and nothing else. Your bank stays out of it.</li>
+      <li><b>Use a limited token where you can.</b> For GitHub or a cloud service, a token that only covers the job, with an end date, beats a full login.</li>
+      <li><b>Tell the agent the rule.</b> “If you hit a sign-in, a code, or a payment, stop and tell me. Don’t look for a way around it.”</li>
+      <li><b>Keep the computer awake.</b> On a Mac, <code>caffeinate -i</code> in a spare terminal window keeps it from dozing off mid-task.</li>
+    </ul>
+
+    <h2 class="ul">Questions</h2>
+    <h3>Should I give an AI agent my password?</h3>
+    <p>No. Sign in yourself in the browser the agent is using, then tell it to carry on. For services that offer them, a limited access token is safer than your login.</p>
+    <h3>Can an AI agent get past a CAPTCHA or a 2-factor code?</h3>
+    <p>It shouldn't try. Those checks are there to confirm a person. Do that step yourself, then hand the page back.</p>
+    <h3>How do I sign in for my agent when I&#x27;m away from home?</h3>
+    <p>Open the computer's screen from your phone with a remote desktop app, type your password into the site itself, then tell the agent to continue.</p>
+    <h2 class="ul">Read next</h2>
+    <ul class="nextup"><li><a href="../claude-code-phone-notifications/"><b>Get a phone alert when Claude Code needs you: 3 ways</b><span>Claude Code stops at permission prompts and waits.</span></a></li><li><a href="../control-mac-from-iphone/"><b>Control your Mac from your iPhone over cellular</b><span>How to see and use your Mac&#x27;s screen from an iPhone away from home: what to set up before you leave, free and paid options, and how to test it.</span></a></li><li><a href="../../"><b>What Triage does</b><span>Your computer’s vitals, tools, and screen, on your phone.</span></a></li></ul>
+  </div>
+</article>
+</main>
+<footer><div class="wrap"><nav class="flinks" aria-label="Footer"><a href="../../get/">Get the apps</a><a href="../../faq/">FAQ</a><a href="../../guides/">Guides</a><a href="../../security/">Security</a><a href="../../privacy/">Privacy</a><a href="../../terms/">Terms</a><a href="../../refunds/">Refunds</a><a href="../../press/">Press</a><a href="https://github.com/L8rMr/Triage/releases">Changelog</a><a class="soc" href="https://x.com/triage_fyi" rel="me">X</a><a class="soc" href="https://mastodon.social/@triage_fyi" rel="me">Mastodon</a><a href="mailto:hello@triage.fyi">hello@triage.fyi</a></nav><span>Made by Alen Lvovich in New York</span></div></footer>
+<script src="../../config.js?v=dc739806"></script>
+<script src="../../site.js?v=dc739806"></script>
+</body>
+</html>

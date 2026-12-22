@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Get a phone alert when Claude Code needs you: 3 ways · Triage</title>
+<meta name="description" content="Claude Code stops at permission prompts and waits. Three ways to make your phone buzz: Claude&#x27;s own push, a free ntfy hook, and Triage.">
+<link rel="canonical" href="https://triage.fyi/guides/claude-code-phone-notifications/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Triage">
+<meta property="og:title" content="Get a phone alert when Claude Code needs you: 3 ways">
+<meta property="og:description" content="Claude Code stops at permission prompts and waits. Three ways to make your phone buzz: Claude&#x27;s own push, a free ntfy hook, and Triage.">
+<meta property="og:url" content="https://triage.fyi/guides/claude-code-phone-notifications/">
+<meta property="og:image" content="https://triage.fyi/img/og-1219.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@triage_fyi">
+<meta name="twitter:title" content="Get a phone alert when Claude Code needs you: 3 ways">
+<meta name="twitter:description" content="Claude Code stops at permission prompts and waits. Three ways to make your phone buzz: Claude&#x27;s own push, a free ntfy hook, and Triage.">
+<meta name="twitter:image" content="https://triage.fyi/img/og-1219.jpg">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "Article",
+   "@id": "https://triage.fyi/guides/claude-code-phone-notifications/#article",
+   "headline": "Get a phone alert when Claude Code needs you: 3 ways",
+   "description": "Claude Code stops at permission prompts and waits. Three ways to make your phone buzz: Claude's own push, a free ntfy hook, and Triage.",
+   "url": "https://triage.fyi/guides/claude-code-phone-notifications/",
+   "mainEntityOfPage": "https://triage.fyi/guides/claude-code-phone-notifications/",
+   "datePublished": "2026-12-21",
+   "dateModified": "2026-12-21",
+   "image": "https://triage.fyi/img/og-1219.jpg",
+   "author": {
+    "@type": "Person",
+    "name": "Alen Lvovich",
+    "url": "https://alenlvovich.com/"
+   },
+   "publisher": {
+    "@type": "Organization",
+    "name": "Triage",
+    "url": "https://triage.fyi/",
+    "logo": "https://triage.fyi/img/icon.png"
+   }
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "Triage",
+     "item": "https://triage.fyi/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Guides",
+     "item": "https://triage.fyi/guides/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 3,
+     "name": "Get a phone alert when Claude Code needs you: 3 ways",
+     "item": "https://triage.fyi/guides/claude-code-phone-notifications/"
+    }
+   ]
+  },
+  {
+   "@type": "FAQPage",
+   "mainEntity": [
+    {
+     "@type": "Question",
+     "name": "Can I approve a Claude Code permission prompt from my phone?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Yes. With Remote Control on, you can answer in the Claude app. With Triage, you open the computer's screen and click the answer there. A plain ntfy alert only tells you it's waiting."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Does Claude Code send phone notifications without a paid plan?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Its own push needs a paid Claude plan. If you use an API key or Amazon Bedrock, a Notification hook with ntfy or Triage works instead."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Does this work with Codex and other agents?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Claude's own push is only for Claude Code. Triage works with any agent that can run a command, and sets up Codex, Gemini CLI, and Windsurf for you."
+     }
+    }
+   ]
+  }
+ ]
+}
+</script>
+<link rel="icon" href="../../favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="../../favicon-32.png">
+<link rel="apple-touch-icon" href="../../apple-touch-icon.png">
+<link rel="stylesheet" href="../../css/base.css?v=dc739806">
+<link rel="stylesheet" href="../../css/parts.css?v=dc739806">
+<link rel="stylesheet" href="../../css/light.css?v=dc739806">
+<link rel="me" href="https://mastodon.social/@triage_fyi">
+</head>
+<body>
+<nav class="nav" aria-label="Main">
+  <div class="wrap">
+    <a class="brand" href="../../" aria-label="Triage"><img src="../../icon-96.png" alt="">Triage</a>
+    <div class="links"><a href="../../#glance">Features</a><a href="../../#remote">Remote desktop</a><a href="../../#tools">Tools</a><a href="../../#pricing">Pricing</a><a href="../../faq/">FAQ</a></div>
+    <a class="btn pri" href="../../get/">Download free</a>
+  </div>
+</nav>
+<main id="page">
+<article class="doc lp">
+  <div class="wrap">
+    <div class="kick">GUIDE · AI AGENTS</div>
+    <h1>Get a phone alert when Claude Code needs you.</h1>
+    <p class="lede">You start a long task, go make coffee, and come back to find it stopped on question one. Here are three ways to have your phone tell you, starting with the free ones.</p>
+    <p class="meta">By Alen Lvovich, who makes Triage · Updated December 21, 2026</p>
+    <h2 class="ul">Which one should you use?</h2>
+    <table>
+      <thead><tr><th>Way</th><th>Cost</th><th>Good for</th></tr></thead>
+      <tbody>
+        <tr><td>Claude’s own push</td><td>Included with a paid Claude plan</td><td>Answering Claude Code’s prompts from your phone</td></tr>
+        <tr><td>A hook and ntfy</td><td>Free</td><td>API keys, Bedrock, or anyone who likes a one-line setup</td></tr>
+        <tr><td>Triage</td><td>$5 once, after 14 days free</td><td>Several agents, and stops outside the terminal, like a browser sign-in</td></tr>
+      </tbody>
+    </table>
+    <p>We make Triage, so weigh that row accordingly. If Claude Code is the only agent you run and you have a paid plan, start with the first one.</p>
+
+    <h2 class="ul">1. Claude’s own push notifications</h2>
+    <p>Claude Code can alert the Claude app on your phone while Remote Control is on. It needs a Pro, Max, Ultra, Team, or Enterprise plan, and it doesn’t work with API keys, Amazon Bedrock, or a custom gateway.</p>
+    <ol>
+      <li>Install the Claude app and sign in with the same account you use in the terminal. Allow notifications.</li>
+      <li>In Claude Code, run <code>/remote-control</code>.</li>
+      <li>Run <code>/config</code> and turn on <b>Push when actions required</b>. That’s the one for permission prompts and questions. <b>Push when Claude decides</b> covers things like a long task finishing.</li>
+    </ol>
+    <p>No buzz? If <code>/config</code> says “No mobile registered”, open the Claude app once and reconnect. On an iPhone, also check that a Focus mode isn’t holding it back. The session has to keep running on your computer: close the terminal and it goes offline. <a href="https://code.claude.com/docs/en/remote-control">Anthropic’s instructions</a>.</p>
+
+    <h2 class="ul">2. A free hook with ntfy</h2>
+    <p>Claude Code can run a command of yours whenever it sends a notification. <a href="https://docs.ntfy.sh/">ntfy</a> turns a command into a phone alert.</p>
+    <ol>
+      <li>Install the ntfy app and subscribe to a topic with a long, random name. Topic names are public, so anyone who guesses yours can read it.</li>
+      <li>Test it in your terminal: <code>curl -d "Test" ntfy.sh/your-long-random-topic</code></li>
+      <li>Add this to <code>~/.claude/settings.json</code>. If you already have a <code>hooks</code> section, merge it in.</li>
+    </ol>
+    <div class="term">
+      <div class="tb" aria-hidden="true"><i></i><i></i><i></i><span>~/.claude/settings.json</span></div>
+      <pre tabindex="0" aria-label="Claude Code hook settings"><code>{
+  "hooks": {
+    "Notification": [{
+      "matcher": "permission_prompt|elicitation_dialog",
+      "hooks": [{
+        "type": "command",
+        "command": "curl -s -d 'Claude Code needs you' ntfy.sh/your-long-random-topic"
+      }]
+    }]
+  }
+}</code></pre>
+    </div>
+    <p>Want a buzz when it’s done and waiting for your next message, too? Add <code>|idle_prompt</code> to the matcher. Keep the message generic, since it passes through a public server. This way tells you to come back, but you can’t answer from the alert.</p>
+
+    <h2 class="ul">3. Triage, for more than one agent</h2>
+    <p>Some stops aren’t in the terminal at all: a GitHub sign-in in the browser, a 2-factor code, a payment page, a macOS permission box. A yes-or-no button can’t help with those.</p>
+    <p>Triage sends an alert that says which agent is waiting, on which computer, and for what. Tap it and that computer’s screen opens on your phone, with a trackpad and keyboard, so you can finish the step yourself.</p>
+    <ol>
+      <li>Install Triage on the computer your agents run on, and on your phone. <a href="../../get/">Get both</a>.</li>
+      <li>Pair them at home, on the same Wi-Fi.</li>
+      <li>When Triage offers to connect your AI tools, say yes. It adds the Claude Code hook for you, and sets up Codex, Gemini CLI, and Windsurf. Cursor takes one pasted line.</li>
+      <li>To answer away from home, turn on <b>Reach this Mac from anywhere</b> (or this PC) in Settings › iPhone.</li>
+    </ol>
+    <p>It stays quiet while you’re at the desk: automatic alerts only go out once you’ve been away for 2 minutes, and you can change that or set quiet hours. More on <a href="../../ai-alerts/">AI alerts</a>.</p>
+
+    <h2 class="ul">Two habits that cut the stops</h2>
+    <ul>
+      <li><b>Allow the safe commands up front.</b> In Claude Code, <code>/permissions</code> lets you approve things like your test command once, instead of every time.</li>
+      <li><b>Sign in first.</b> Open the sites the task needs and log in before you walk away.</li>
+    </ul>
+
+    <h2 class="ul">Questions</h2>
+    <h3>Can I approve a Claude Code permission prompt from my phone?</h3>
+    <p>Yes. With Remote Control on, you can answer in the Claude app. With Triage, you open the computer's screen and click the answer there. A plain ntfy alert only tells you it's waiting.</p>
+    <h3>Does Claude Code send phone notifications without a paid plan?</h3>
+    <p>Its own push needs a paid Claude plan. If you use an API key or Amazon Bedrock, a Notification hook with ntfy or Triage works instead.</p>
+    <h3>Does this work with Codex and other agents?</h3>
+    <p>Claude's own push is only for Claude Code. Triage works with any agent that can run a command, and sets up Codex, Gemini CLI, and Windsurf for you.</p>
+    <h2 class="ul">Read next</h2>
+    <ul class="nextup"><li><a href="../ai-agent-stuck-at-login/"><b>What to do when your AI agent stops at a login</b><span>AI agents can&#x27;t type your password or 2-factor code, and shouldn&#x27;t.</span></a></li><li><a href="../control-mac-from-iphone/"><b>Control your Mac from your iPhone over cellular</b><span>How to see and use your Mac&#x27;s screen from an iPhone away from home: what to set up before you leave, free and paid options, and how to test it.</span></a></li><li><a href="../../"><b>What Triage does</b><span>Your computer’s vitals, tools, and screen, on your phone.</span></a></li></ul>
+  </div>
+</article>
+</main>
+<footer><div class="wrap"><nav class="flinks" aria-label="Footer"><a href="../../get/">Get the apps</a><a href="../../faq/">FAQ</a><a href="../../guides/">Guides</a><a href="../../security/">Security</a><a href="../../privacy/">Privacy</a><a href="../../terms/">Terms</a><a href="../../refunds/">Refunds</a><a href="../../press/">Press</a><a href="https://github.com/L8rMr/Triage/releases">Changelog</a><a class="soc" href="https://x.com/triage_fyi" rel="me">X</a><a class="soc" href="https://mastodon.social/@triage_fyi" rel="me">Mastodon</a><a href="mailto:hello@triage.fyi">hello@triage.fyi</a></nav><span>Made by Alen Lvovich in New York</span></div></footer>
+<script src="../../config.js?v=dc739806"></script>
+<script src="../../site.js?v=dc739806"></script>
+</body>
+</html>
