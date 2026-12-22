@@ -834,6 +834,7 @@ private struct AdvancedPage: View {
     @State private var customIdle = false
     @State private var unit = 1
     static let presets = [0, 15, 60, 240, 1440]
+    @ObservedObject private var crashes = CrashReports.shared
     @State private var usage = ""
     @State private var confirmReset = false
 
@@ -898,6 +899,16 @@ private struct AdvancedPage: View {
                             .labelsHidden().frame(width: 96)
                         }
                     }
+                }
+            }
+        }
+        if CrashReports.available {
+            Group_(title: "Crash reports") {
+                Row(title: "Send a report after a crash", hint: "The kind of error, where in Triage's code, and version numbers. Never file names, screenshots, or anything you typed.") {
+                    Picker("", selection: Binding(get: { crashes.choice }, set: { crashes.choice = $0 })) {
+                        ForEach(CrashReports.Choice.allCases, id: \.self) { Text($0.label).tag($0) }
+                    }
+                    .labelsHidden().frame(width: 120)
                 }
             }
         }

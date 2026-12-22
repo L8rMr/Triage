@@ -129,6 +129,15 @@ private fun Root() {
             Snackbar(Modifier.align(Alignment.BottomCenter).systemBarsPadding().padding(16.dp)) { Text(it) }
         }
     }
+    // The launch after a crash: one question, and the report goes only on Send.
+    val crashed by TriageApp.crashes.asking.collectAsState()
+    if (crashed) AlertDialog(
+        onDismissRequest = { TriageApp.crashes.answer(false) },
+        title = { Text("Triage hit a problem last time") },
+        text = { Text("Send a crash report to help fix it? It says what kind of error it was, where in Triage's code it happened, and your Triage and Android versions. No file names, screenshots, or anything you typed.") },
+        confirmButton = { TextButton(onClick = { TriageApp.crashes.answer(true) }) { Text("Send report") } },
+        dismissButton = { TextButton(onClick = { TriageApp.crashes.answer(false) }) { Text("Don't send") } },
+    )
     asking?.let { f ->
         AlertDialog(
             onDismissRequest = { Core.pro.asking.value = null },

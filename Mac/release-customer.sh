@@ -22,6 +22,8 @@ plist_set CFBundleVersion string "$BUILD"        # Sparkle compares this number
 plist_set TriageRelease bool true                # turns on Sparkle and hides developer-only settings
 [ -n "$COMMIT" ] && plist_set TriageCommit string "$COMMIT"
 plist_set TriageBuildDate string "$(date -u +%Y-%m-%d)"   # a license key unlocks builds released before its updates-until
+# opt-in crash reports: without an address the feature isn't in this build at all (Tools/CRASH_REPORTS.md)
+[ -n "${TRIAGE_CRASH_DSN:-}" ] && plist_set TriageCrashDSN string "$TRIAGE_CRASH_DSN"
 if [ -z "$($PB -c 'Print :SUPublicEDKey' Resources/Info.plist 2>/dev/null)" ] && [ -n "${SPARKLE_PUBLIC_KEY:-}" ]; then
   plist_set SUPublicEDKey string "$SPARKLE_PUBLIC_KEY"
 fi

@@ -21,6 +21,7 @@ jobs:
   build:
     runs-on: windows-latest
     env:
+      TRIAGE_CRASH_DSN: ${{ vars.TRIAGE_CRASH_DSN_WINDOWS }}   # opt-in crash reports; unset = not in the build
       AZURE_SIGNING: ${{ secrets.AZURE_CLIENT_ID != '' && secrets.AZURE_SIGNING_ACCOUNT != '' && 'yes' || '' }}
       PFX_SIGNING: ${{ secrets.WIN_CERT_PFX_BASE64 != '' && 'yes' || '' }}
     steps:

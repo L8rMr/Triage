@@ -926,6 +926,10 @@ public sealed class SettingsPage : PageBase
         v.Children.Add(Group("Security",
             Row("Full control turns off after", $"With no {Phone.Word} connected for this long, Full control drops to View only, so a lost {Phone.Word} can look but not click. The Connection Log notes when it happens.",
                 new StackPanel { HorizontalAlignment = HorizontalAlignment.Right, Children = { idleBox, customRow } })));
+        if (CrashReports.Available)
+            v.Children.Add(Group("Crash reports",
+                Row("Send a report after a crash", "The kind of error, where in Triage's code, and version numbers. Never file names, screenshots, or anything you typed.",
+                    Ui.Segments(new List<(string, string)> { ("ask", "Ask me"), ("always", "Always"), ("never", "Never") }, CrashReports.Choice, c => { CrashReports.Choice = c; Render(); }))));
         v.Children.Add(Group("Reset",
             Row("Reset all settings", $"Theme, tray, and page choices. Paired {Phone.Word}s, rules, and your signature stay.", Ui.Btn("Reset", () =>
             {

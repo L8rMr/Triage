@@ -1,0 +1,19 @@
+# One search per line. The daily check (aso-ranks.yml) looks up where Triage for iPhone ranks for each, in each store below.
+# Ranks come from Apple's public iTunes Search API (top 200): close to, but not exactly, what the App Store app shows.
+remote desktop
+mac remote
+remote control mac
+activity monitor
+system monitor
+mac monitor
+pc monitor
+cpu temperature
+cpu monitor
+ram monitor
+battery monitor
+storage cleaner
+mac cleaner
+file manager
+ai agent
+claude code
+triage
