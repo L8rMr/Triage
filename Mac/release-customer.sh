@@ -71,6 +71,10 @@ if [ -n "${DEVELOPER_ID_IDENTITY:-}" ]; then
     [ -e "$SP/Updater.app" ] && sign "$SP/Updater.app"
     sign "$APP/Contents/Frameworks/Sparkle.framework"
   fi
+  # every other library inside (Sentry, and whatever comes next): one left with its own signature and Apple refuses the lot
+  for f in "$APP/Contents/Frameworks/"*; do
+    [ -e "$f" ] && [ "$(basename "$f")" != "Sparkle.framework" ] && sign "$f"
+  done
   sign --entitlements "$ENT" "$APP"
   SIGNED="yes"
 elif { [ -n "${ASC_KEY_ID:-}" ] && [ -n "${ASC_ISSUER_ID:-}" ] && [ -f "${ASC_KEY_PATH:-}" ]; } || [ -n "$LOCAL_ID" ]; then
@@ -103,6 +107,11 @@ if [ "$SIGNED" = "yes" ]; then
   echo "$INFO" | grep -q "Authority=Developer ID Application" || die "Not signed with a Developer ID Application certificate"
   echo "$INFO" | grep -Eq "flags=.*runtime" || die "The hardened runtime is off (notarization would refuse it)"
   echo "$INFO" | grep -q "^Timestamp=" || die "The signature has no secure timestamp"
+  for f in "$APP/Contents/Frameworks/"*; do
+    [ -e "$f" ] || continue
+    I=$(codesign -dvv "$f" 2>&1)
+    echo "$I" | grep -q "Authority=Developer ID Application" && echo "$I" | grep -q "^Timestamp=" || die "$(basename "$f") isn't signed for release (Apple would refuse the whole app)"
+  done
 fi
 
 # Notarization: an API key (NOTARY_*, falling back to the ASC key) or a keychain profile.
