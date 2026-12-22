@@ -53,5 +53,7 @@
         <string>UIInterfaceOrientationLandscapeLeft</string>
         <string>UIInterfaceOrientationLandscapeRight</string>
     </array>
+    <key>TriageCrashDSN</key>
+    <string>$(TRIAGE_CRASH_DSN)</string>
 </dict>
 </plist>

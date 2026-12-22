@@ -138,12 +138,14 @@ public sealed class TriageApplication : Application
         DispatcherUnhandledException += (_, e) =>
         {
             try { File.AppendAllText(Store.PathOf("crash.log"), $"{DateTime.Now:s} {e.Exception}\n\n"); } catch { }
+            if (ShotsDir == null) CrashReports.Record(e.Exception, fatal: false);
             e.Handled = true;
         };
         // a crash on a background thread skips the handler above and closes Triage with no trace: write it down first
         AppDomain.CurrentDomain.UnhandledException += (_, e) =>
         {
             try { File.AppendAllText(Store.PathOf("crash.log"), $"{DateTime.Now:s} [background, closing] {e.ExceptionObject}\n\n"); } catch { }
+            if (ShotsDir == null) CrashReports.Record(e.ExceptionObject as Exception, fatal: true);
         };
         System.Threading.Tasks.TaskScheduler.UnobservedTaskException += (_, e) =>
         {
@@ -151,6 +153,17 @@ public sealed class TriageApplication : Application
             e.SetObserved();
         };
         Startup += (_, _) => Boot();
+    }
+
+    bool crashAsk;
+
+    /// The launch after a problem: one question, once a window is up, and the report goes only on Yes.
+    void AskAboutCrash()
+    {
+        if (!crashAsk || Main == null) return;
+        crashAsk = false;
+        var r = MessageBox.Show(Main, CrashReports.AskText + "\n\nChange this any time in Settings › Advanced.", CrashReports.AskTitle, MessageBoxButton.YesNo, MessageBoxImage.Question);
+        if (r == MessageBoxResult.Yes) _ = CrashReports.Send(); else CrashReports.Drop();
     }
 
     void Boot()
@@ -181,6 +194,8 @@ public sealed class TriageApplication : Application
         if (ShotsDir == null && !Flavor.IsStore) LicenseLink.Register(Environment.ProcessPath ?? "");   // triage: links open this copy (the Store package declares them)
         if (!background || !Store.Bool("app.startHidden", true)) ShowMain();
         if (ShotsDir != null) Shots.Run(this, ShotsDir);
+        else if (CrashReports.Settle()) crashAsk = true;
+        if (crashAsk && Main != null) Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, AskAboutCrash);
         if (PendingLink is { } k) { PendingLink = null; Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, () => OpenLink(k)); }
     }
 
@@ -283,6 +298,7 @@ public sealed class TriageApplication : Application
         Main.Activate();
         Main.Topmost = true; Main.Topmost = false;
         Monitor.Showing = true;
+        if (crashAsk) Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, AskAboutCrash);   // it started in the tray
     }
 
     public void Go(string route) { ShowMain(); Main!.Go(route); }

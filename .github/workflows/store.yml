@@ -23,6 +23,8 @@ permissions:
 jobs:
   msix:
     runs-on: windows-latest
+    env:
+      TRIAGE_CRASH_DSN: ${{ vars.TRIAGE_CRASH_DSN_WINDOWS }}   # opt-in crash reports; unset = not in the build
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4

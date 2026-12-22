@@ -88,7 +88,7 @@ struct SettingsScreen: View {
     @ViewBuilder private func pageView(_ p: Page) -> some View {
         Form {
             switch p {
-            case .general: general
+            case .general: general; if CrashReports.available { CrashReportsSection() }
             case .computer: connection
             case .appearance: appearance; CustomizeSections()
             case .remote: remote
@@ -431,5 +431,19 @@ struct CustomizeSections: View {
                 LabeledContent("Show and hide", value: theme.hidden.isEmpty ? "Everything shown" : "\(theme.hidden.count) hidden")
             }
         } header: { Text("Customize") }
+    }
+}
+
+/// Settings › Crash reports: ask each time (the default), always send, or never.
+private struct CrashReportsSection: View {
+    @ObservedObject private var crashes = CrashReports.shared
+    var body: some View {
+        Section {
+            Picker("Send a report after a crash", selection: Binding(get: { crashes.choice }, set: { crashes.choice = $0 })) {
+                ForEach(CrashReports.Choice.allCases, id: \.self) { Text($0.label).tag($0) }
+            }
+        } header: { Text("Crash reports") } footer: {
+            Text("A report has the kind of error, where in Triage's code it happened, and version numbers. Never file names, screenshots, or anything you typed.")
+        }
     }
 }
