@@ -496,6 +496,8 @@ V.keys = function () {
     var plat = function (r) { return r.platforms.map(function (p) { return '<span class="pill">' + esc({ mac: "Mac", windows: "Windows", iphone: "iPhone", android: "Android" }[p] || p) + "</span>"; }).join(" "); };
     h += '<div class="card"><h3>Every key that has checked in</h3><div class="pad"></div>' + table([
       { h: "Key", v: function (r) { return r.who || r.hash; }, f: function (r) { return '<span class="pill ' + ({ Gift: "v", Beta: "b", Purchased: "g" }[r.kind] || "") + '">' + esc(r.kind) + "</span> " + esc(r.who || "") + ' <code title="SHA-256 of the key">' + esc(r.hash.slice(0, 10)) + "…</code>"; } },
+      // a gift or beta key stays copyable once it's in use; one that was bought is only in the buyer's email. (Exports say yes, not the key.)
+      { h: "Copy", v: function (r) { return r.key ? "yes" : ""; }, f: function (r) { return r.key ? '<code class="copy" data-copy="' + esc(r.key) + '" title="Copy the whole key">' + esc(r.key.slice(0, 15)) + "… ⧉</code>" : '<span class="dim">in the buyer’s email</span>'; } },
       { h: "Devices", v: function (r) { return r.platforms.join(" "); }, f: plat },
       { h: "Computers", num: 1, v: function (r) { return r.computers; }, f: function (r) { return r.computers > 3 ? '<span class="pill o">' + r.computers + "</span>" : r.computers; } },
       { h: "Phones", num: 1, v: function (r) { return r.phones; } },
