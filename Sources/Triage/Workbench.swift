@@ -328,7 +328,7 @@ struct WorkbenchHome: View {
                 VStack(alignment: .leading, spacing: 6) {
                     Text(Date(), format: .dateTime.weekday(.wide).month(.wide).day()).font(.ui(size: 13)).foregroundStyle(.secondary)
                     Text(greeting).font(.ui(size: 30, weight: .bold))
-                    Text(heart.map { $0.stress >= 0.65 ? "Your Mac is \($0.status.lowercased()). \($0.diagnosis)" : "Your Mac is running easy. Nothing needs you right now." } ?? " ")
+                    Text(heart.map { $0.stress >= 0.65 ? "Your Mac is \($0.status.lowercased()). \($0.diagnosis)" : "Your Mac is running easy." + (tips.isEmpty ? " Nothing needs you right now." : "") } ?? " ")
                         .font(.ui(size: 14)).foregroundStyle(.secondary).lineLimit(2)
                 }
                 tipLine

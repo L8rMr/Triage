@@ -155,12 +155,9 @@ struct GlanceDashboard: View {
         VStack(alignment: .leading, spacing: 10) {
             Text("AT A GLANCE").font(.ui(size: 11, weight: .semibold)).kerning(0.8).foregroundStyle(.secondary)
             // charts first, in tall tiles; the short facts after them in shorter ones, so no tile sits half empty
+            HStack(spacing: 14) { screenTime; heartDay }
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 300), spacing: 14)], spacing: 14) {
-                screenTime
-                heartDay
                 hungriest
-            }
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 300), spacing: 14)], spacing: 14) {
                 yourMac
                 upTime
                 if let b = monitor.snap.battery, b.cycles != nil || b.health != nil { battery(b) }
@@ -299,10 +296,10 @@ struct GlanceDashboard: View {
             all += 1
             if MacFacts.isSystem(t) { system += 1 } else { counts[t == "VitalOS" ? "Triage" : t, default: 0] += 1 }   // the app's old name
         }
-        let ranked = counts.sorted { $0.value > $1.value }.prefix(4).map { Hungry(name: $0.key, count: $0.value) }
+        let ranked = counts.sorted { $0.value > $1.value }.prefix(3).map { Hungry(name: $0.key, count: $0.value) }
         let total = max(all, 1)
         let tint = Theme.heat
-        return Tile(title: "HUNGRIEST THIS WEEK", symbol: "flame.fill", tint: tint, action: { model.route = .apps }) {
+        return Tile(title: "HUNGRIEST THIS WEEK", symbol: "flame.fill", tint: tint, height: TileSize.short, action: { model.route = .apps }) {
             if let first = ranked.first {
                 HStack(spacing: 10) {
                     Image(nsImage: MacFacts.icon(named: first.name)).resizable().frame(width: 34, height: 34)
