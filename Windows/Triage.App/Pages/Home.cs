@@ -104,7 +104,13 @@ public sealed class HomePage : PageBase
         UIElement left, right;
         if (tips.FirstOrDefault() is { } t)
         {
-            left = Ui.H(10, Ui.Icon(t.Symbol, 13, Look.Accent).Also(i => i.Width = 18), Ui.T(t.Title, 13, FontWeights.SemiBold), Ui.T(t.Detail, 12, color: Look.Secondary));
+            // the detail gives way to the buttons ("…") instead of running under them
+            var line = new DockPanel();
+            var head = Ui.H(10, Ui.Icon(t.Symbol, 13, Look.Accent).Also(i => i.Width = 18), Ui.T(t.Title, 13, FontWeights.SemiBold)).Also(h => h.Margin = new Thickness(0, 0, 10, 0));
+            DockPanel.SetDock(head, Dock.Left);
+            line.Children.Add(head);
+            line.Children.Add(Ui.T(t.Detail, 12, color: Look.Secondary).Also(x => { x.TextTrimming = TextTrimming.CharacterEllipsis; x.TextWrapping = TextWrapping.NoWrap; x.Margin = new Thickness(0, 0, 10, 0); }));
+            left = line;
             var r = Ui.H(8);
             if (t.ActionLabel != null) r.Children.Add(Ui.Btn(t.ActionLabel, () => t.Action?.Invoke(), small: true));
             if (tips.Count > 1)
@@ -139,7 +145,7 @@ public sealed class HomePage : PageBase
             return Ui.V(6,
                 Ui.T(DateTime.Now.ToString("dddd, MMMM d", CultureInfo.CurrentCulture), 13, color: Look.Secondary),
                 Ui.T(Greeting, 30, FontWeights.Bold),
-                Ui.T(heart == null ? " " : heart.Stress >= 0.65 ? $"Your PC is {heart.Status.ToLowerInvariant()}. {heart.Diagnosis}" : "Your PC is running easy. Nothing needs you right now.", 14, color: Look.Secondary, wrap: true));
+                Ui.T(heart == null ? " " : heart.Stress >= 0.65 ? $"Your PC is {heart.Status.ToLowerInvariant()}. {heart.Diagnosis}" : "Your PC is running easy." + (tips.Count == 0 ? " Nothing needs you right now." : ""), 14, color: Look.Secondary, wrap: true));
         }, seconds: 10));
 
         tipHost = Ui.Card(TipLine(), 0);
@@ -168,7 +174,7 @@ public sealed class HomePage : PageBase
                 var s = Vitals.Snap;
                 var total = Math.Max(s.DiskTotal, 1); var low = (double)s.DiskFree / total < 0.12;
                 return BigCard("STORAGE", Fmt.Bytes(s.DiskFree), low ? Look.Heat : Look.Good, $"free of {Fmt.Bytes(total)}", "Free up space", () => Shell.Go("clean"),
-                    Ui.Bar(1 - (double)s.DiskFree / total, low ? Look.Heat : Look.Accent, 8));
+                    Ui.Bar(1 - (double)s.DiskFree / total, low ? Look.Heat : Look.Accent, 8).Also(b => b.SetValue(FrameworkElement.MarginProperty, new Thickness(0, 11, 0, 11))));     // as tall as the graphs beside it
             }, seconds: 10)),
             ("memory", new Live(() =>
             {
@@ -201,7 +207,7 @@ public sealed class HomePage : PageBase
     static UIElement BigCard(string title, string value, Brush color, string note, string cta, Action go, UIElement extra)
     {
         var top = Ui.Row(Ui.Caps(title), Ui.T(cta + " →", 12, FontWeights.SemiBold, Look.Accent));
-        var v = Ui.V(8, top, Ui.T(value, 28, FontWeights.Bold, color), new Border { Height = 30, Child = extra }, Ui.T(note, 12, color: Look.Secondary));
+        var v = Ui.V(8, top, Ui.T(value, 28, FontWeights.Bold, color), extra, Ui.T(note, 12, color: Look.Secondary));
         var c = Ui.Card(v, 16);
         c.Hand(go);
         return c;
@@ -215,11 +221,11 @@ public sealed class HomePage : PageBase
         List<UIElement> tiles = new(), facts = new();
         if (Shown("home.screentime")) tiles.Add(ScreenTime());
         if (Shown("home.heartday")) tiles.Add(HeartDay());
-        if (Shown("home.hungry")) tiles.Add(Hungriest());
+        if (Shown("home.hungry")) facts.Add(Hungriest());
         if (Shown("home.computer")) facts.Add(YourPC());
         if (Shown("home.uptime")) facts.Add(UpTime());
         if (Shown("home.battery") && Vitals.Snap.Battery is { } b && (b.Cycles != null || b.Health != null)) facts.Add(Battery(b));
-        return Ui.V(14, Ui.Grid(300, 14, tiles), Ui.Grid(300, 14, facts));
+        return Ui.V(14, new UniformGridAuto(300, 14, tiles, fill: true), Ui.Grid(300, 14, facts));
     }
 
     UIElement ScreenTime()
@@ -337,7 +343,7 @@ public sealed class HomePage : PageBase
             if (WinFacts.IsSystem(s.Top) || s.Top == "Windows") system++;
             else { var n = s.Top == "VitalOS" ? "Triage" : s.Top; counts[n] = counts.GetValueOrDefault(n) + 1; }
         }
-        var ranked = counts.OrderByDescending(k => k.Value).Take(4).ToList();
+        var ranked = counts.OrderByDescending(k => k.Value).Take(3).ToList();
         var total = Math.Max(all, 1);
         var tint = Look.C(Look.Theme.Heat);
         var apps = Vitals.Apps;
@@ -359,7 +365,7 @@ public sealed class HomePage : PageBase
         }
         if (system > 0)
             v.Children.Add(Ui.H(6, Ui.Icon("pc", 11, Look.Secondary), Ui.T($"Windows itself (indexing, updates, Defender) led {system * 100 / total}% of the time", 11, color: Look.Secondary, wrap: true)));
-        return Tile.Make("HUNGRIEST THIS WEEK", "flame", tint, v, () => Shell.Go("apps"));
+        return Tile.Make("HUNGRIEST THIS WEEK", "flame", tint, v, () => Shell.Go("apps"), Tile.Short);
     }
 
     static UIElement Battery(BatteryInfo b)
