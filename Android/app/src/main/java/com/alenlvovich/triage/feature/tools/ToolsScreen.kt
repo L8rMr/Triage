@@ -16,6 +16,7 @@ import androidx.compose.material.icons.filled.Autorenew
 import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.DeveloperBoard
 import androidx.compose.material.icons.filled.Public
+import androidx.compose.material.icons.filled.SportsEsports
 import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material.icons.filled.Bedtime
 import androidx.compose.material.icons.filled.Coffee
@@ -94,6 +95,7 @@ fun toolSections(mac: String): List<Pair<String, List<ToolEntry>>> = listOf(
         ToolEntry("autopilot", "Folder Autopilot", Icons.Filled.AutoFixHigh, "Rules that tidy folders on their own"),
         ToolEntry("wifi", "Wi-Fi", Icons.Filled.Wifi, "The $mac's network, signal, and nearby networks"),
         ToolEntry("sound", "Sound Mixer", Icons.Filled.Tune, "Volume for every app and the output"),
+        ToolEntry("game", "Game Stats", Icons.Filled.SportsEsports, "FPS and temperatures while you play"),
         ToolEntry("privacy", "Camera and Mic", Icons.Filled.Videocam, "Which app has them on, and which had them before"),
     ),
     "Make room" to listOf(
@@ -137,11 +139,12 @@ fun ToolsScreen(nav: NavHostController) {
         s.attempt { Core.repo.call(op, a); s.flash(view, done) }
     }
 
+    val ops by link.ops.collectAsState()
     val hiddenTools by Core.theme.hidden.collectAsState()
     ToolChrome(s) {
         ToolList {
             for ((title, all) in toolSections(w.mac)) {
-                val tools = all.filter { "tool.${it.id}" !in hiddenTools }
+                val tools = all.filter { "tool.${it.id}" !in hiddenTools && (it.id != "game" || "toolGame" in ops) }
                 if (tools.isEmpty()) continue
                 section(title, key = title) {
                     tools.forEachIndexed { i, t ->
@@ -232,6 +235,7 @@ fun ToolHost(nav: NavHostController, a: Bundle?) {
         "drives" -> DrivesScreen()
         "sensors" -> ReportScreen("sensors", "GPU, Fans, and Sensors", "How hard the graphics chip is working and for which app, how fast the fans spin, and how hot the ${w.mac} is. Updated every 2 seconds.")
         "crashes" -> ReportScreen("crashes", "Crash History", "Apps that crashed or froze, and times the whole ${w.mac} went down, with the reason in plain words.")
+        "game" -> ReportScreen("game", "Game Stats", "FPS, temperatures, and more from the ${w.mac} while you play, updated every second. Prop the phone beside your keyboard. Show or hide the overlay on the ${w.mac} from here too.")
         "privacy" -> ReportScreen("privacy", "Camera and Mic", "Which app on the ${w.mac} has the camera or mic on right now, and when others used them.")
         "browsers" -> ReportScreen("browsers", "Browser Cleanup", "Clear each browser's cache or cookies, and see which extensions can read every site. Bookmarks, passwords, and history are never touched.")
         "wifi" -> WiFiScreen()

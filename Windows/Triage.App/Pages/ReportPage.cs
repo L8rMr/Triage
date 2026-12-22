@@ -81,7 +81,7 @@ public sealed class ReportPage : PageBase
 
     void Do(RAct a)
     {
-        if (MessageBox.Show(Window.GetWindow(this)!, a.Ask, "Triage", MessageBoxButton.OKCancel, a.Danger ? MessageBoxImage.Warning : MessageBoxImage.Question) != MessageBoxResult.OK) return;
+        if (a.Ask.Length > 0 && MessageBox.Show(Window.GetWindow(this)!, a.Ask, "Triage", MessageBoxButton.OKCancel, a.Danger ? MessageBoxImage.Warning : MessageBoxImage.Question) != MessageBoxResult.OK) return;
         Task.Run(() => { try { return Reports.Act(id, a.Id); } catch (Exception e) { return e.Message; } })
             .ContinueWith(t => { Shell.Toast(t.Result); Load(); }, TaskScheduler.FromCurrentSynchronizationContext());
     }

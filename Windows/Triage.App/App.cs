@@ -186,6 +186,7 @@ public sealed class TriageApplication : Application
         ask.Start();
         if (ShotsDir == null && !Flavor.IsStore) Updater.Shared.Start();      // never self-update while CI is taking screenshots; the Store updates its own copy
         Hotkeys.Install();
+        GameOverlay.Install();
         RemoteServer.Shared.PairingChanged += p => Dispatcher.BeginInvoke(() => ShowPairing(p));
         Theme.Changed += _ => Dispatcher.BeginInvoke(Look.Reload);
         License.Shared.Changed += () => Dispatcher.BeginInvoke(Look.Reload);   // a key typed here or sent from the phone

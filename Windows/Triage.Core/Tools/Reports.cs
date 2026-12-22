@@ -42,7 +42,7 @@ public sealed class Report
 
 public static class Reports
 {
-    public static readonly string[] Ids = { "sensors", "privacy", "crashes", "browsers" };
+    public static readonly string[] Ids = { "sensors", "privacy", "crashes", "browsers", "game" };
     static readonly Dictionary<string, object> gates = Ids.ToDictionary(i => i, _ => new object());
     /// For the pictures in the build: made-up rows, nothing from the machine it runs on.
     public static Func<string, Report?>? Sample;
@@ -52,12 +52,13 @@ public static class Reports
         if (!gates.TryGetValue(id, out var gate)) throw new RemoteError("This PC doesn't have that tool yet. Update Triage on it.");
         if (Sample?.Invoke(id) is { } s) return s;
         lock (gate)      // the page and a phone can ask at once
-            return id switch { "sensors" => Sensors.Report(), "privacy" => CameraMic.Report(), "crashes" => Crashes.Report(), _ => Browsers.Report() };
+            return id switch { "sensors" => Sensors.Report(), "privacy" => CameraMic.Report(), "crashes" => Crashes.Report(), "game" => GameStats.Shared.Report(), _ => Browsers.Report() };
     }
 
     /// Runs a row's button. The id is matched against what's really there: it never names a path to touch.
     public static string Act(string tool, string id)
     {
+        if (tool == "game") return GameStats.Act(id);
         if (tool != "browsers") throw new RemoteError("That isn't something Triage can do");
         lock (gates["browsers"]) return Browsers.Act(id);
     }
@@ -75,7 +76,23 @@ public static class Sensors
 {
     public sealed record Gpu(string Name, string Driver, double Total);
 
-    public static Report Report()
+    public sealed record Quick(double? Load, double? Memory, double Total, int? Temp, int? Fan);
+    /// Just the numbers, without which app: cheap enough for once a second over a game.
+    public static Quick ReadQuick()
+    {
+        if (!Platform.Win) return new(null, null, 0, null, null);
+        lock (one)
+        {
+            var (load, _, mem, _) = Counters.Read(apps: false);
+            var nv = Nvml.Read(); var c = Cards();
+            var best = nv.OrderByDescending(x => x.Total).FirstOrDefault();
+            return new(load, mem, best?.Total ?? (c.Count > 0 ? c.Max(x => x.Total) : 0), best?.Temp, best?.Fan);
+        }
+    }
+    static readonly object one = new();      // the counters are shared by the page, the overlay, and phones
+
+    public static Report Report() { lock (one) return Make(); }
+    static Report Make()
     {
         var r = new Report { Live = 2 };
         if (!Platform.Win) { r.Headline = "Only on Windows"; return r; }
@@ -167,16 +184,16 @@ public static class Sensors
             return r;
         }
 
-        public static (double? load, List<(string name, double share)> apps, double? dedicated, double? shared) Read()
+        public static (double? load, List<(string name, double share)> apps, double? dedicated, double? shared) Read(bool apps = true)
         {
             Open();
             if (q == 0) return (null, new(), null, null);
             PdhCollectQueryData(q);
             var e = All(engines).Where(x => x.v > 0).ToList();
             var (load, byPid) = Split(e);
-            var apps = byPid.GroupBy(x => Tcp.ProcessName(x.Key)).Select(g => (name: g.Key, share: Math.Min(100, g.Sum(x => x.Value)))).Where(x => x.share >= 0.5).OrderByDescending(x => x.share).ToList();
+            var list = !apps ? new() : byPid.GroupBy(x => Tcp.ProcessName(x.Key)).Select(g => (name: g.Key, share: Math.Min(100, g.Sum(x => x.Value)))).Where(x => x.share >= 0.5).OrderByDescending(x => x.share).ToList();
             var m = All(memory); var s = All(share);
-            return (engines == 0 ? null : load, apps, m.Count > 0 ? m.Max(x => x.v) : null, s.Count > 0 ? s.Max(x => x.v) : null);
+            return (engines == 0 ? null : load, list, m.Count > 0 ? m.Max(x => x.v) : null, s.Count > 0 ? s.Max(x => x.v) : null);
         }
 
         public static double? Zone()

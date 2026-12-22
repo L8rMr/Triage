@@ -805,6 +805,45 @@ if (OperatingSystem.IsWindows())
     }
 }
 
+// 4d3. the game overlay: the numbers, where it sits, and (on Windows) counting the frames of a real window
+{
+    void Check(bool ok, string what) { Console.WriteLine($"{(ok ? "ok  " : "FAIL")} overlay: {what}"); if (!ok) failures++; }
+    var st = new Triage.FrameStats(); long t = 1_000_000_000;
+    for (var i = 0; i < 600; i++) st.Add(t += i % 100 == 50 ? 1_000_000 : 166_667);      // 60 a second, with a 100 ms hitch in every hundred
+    var rd = st.Read(t);
+    Check(rd is { } a && a.Low1 is > 9 and < 11 && a.Fps is > 50 and < 61, $"a steady game with stutters: {rd?.Fps:0} FPS, 1% low {rd?.Low1:0}");
+    Check(st.Read(t + 50_000_000) == null, "a game that stopped drawing has no FPS, not an old one");
+    var lay = new Triage.OverlayLayout();
+    var spots = new HashSet<string>(); var l2 = lay; for (var i = 0; i < 6; i++) { l2 = l2.NextSpot(); spots.Add(l2.Spot); }
+    Check(spots.Count == 6 && l2.Spot == lay.Spot, "the shortcut goes around every spot and back");
+    foreach (var s in Triage.OverlayLayout.Spots.Select(s => s.Id).Append("free"))
+    {
+        var (x, y) = (lay with { Spot = s, X = 0.99, Y = 0.99 }).Place(-1920, 0, 1920, 1080, 300, 40, 12);
+        Check(x >= -1920 && x + 300 <= 0 && y >= 0 && y + 40 <= 1080, $"stays on its screen: {s} at {x:0},{y:0}");
+    }
+    Check(string.Join(",", lay.Toggle("cpu", false).Toggle("ram", true).Move("ram", -1).Stats) == "fps,low1,gpu,ram,gputemp", "stats turn on, off, and move");
+    (lay with { Spot = "br" }).Save(null); (lay with { Spot = "tc", Stats = new() { "fps", "nonsense" } }).Save("Hades2");
+    Check(Triage.OverlayLayout.For("other").Spot == "br" && Triage.OverlayLayout.For("HADES2") is { Spot: "tc", Stats.Count: 1 }, "each game can have its own layout");
+    Triage.OverlayLayout.Forget("hades2"); Check(Triage.OverlayLayout.For("Hades2").Spot == "br", "and give it back");
+    Triage.Store.Set("overlay.layout", "{broken"); Check(Triage.OverlayLayout.For(null).Stats.Count == 5, "a damaged setting is the usual layout"); Triage.Store.Set("overlay.layout", (string?)null);
+
+    if (OperatingSystem.IsWindows() && Triage.FrameWatch.Allowed())
+    {
+        Check(Triage.FrameWatch.Shared.Start(), "listens to Windows' frame timing" + (Triage.FrameWatch.Shared.Problem is { } p ? ": " + p : ""));
+        var frames = FrameTest.Run(60, 4.0);
+        Thread.Sleep(1500);      // Windows hands them over once a second
+        var got = Triage.FrameWatch.Shared.Read(Environment.ProcessId);
+        Check(frames > 0 && got is { } g && Math.Abs(g.Fps - frames / 4.0) < 6, $"counts a real window's frames: drew {frames / 4.0:0} a second, read {got?.Fps:0.0} (1% low {got?.Low1:0.0}), {Triage.FrameWatch.Shared.Events} events");
+        Triage.FrameWatch.Shared.Stop();
+        Check(!Triage.FrameWatch.Shared.Running && Triage.FrameWatch.Shared.Start(), "stops, and starts again");
+        Triage.FrameWatch.Shared.Stop();
+        var t0 = System.Diagnostics.Process.GetCurrentProcess().TotalProcessorTime; var sw = System.Diagnostics.Stopwatch.StartNew();
+        for (var i = 0; i < 20; i++) { Triage.GameStats.Shared.Read(); Thread.Sleep(500); }
+        var cost = (System.Diagnostics.Process.GetCurrentProcess().TotalProcessorTime - t0).TotalSeconds / sw.Elapsed.TotalSeconds / Environment.ProcessorCount * 100;
+        Check(cost < 2, $"reading the numbers costs {cost:0.00}% of this machine's processor");
+    }
+}
+
 // 4e. the QUIC door's front gate (UDP 52386): a phone's packets reach the door on 52385 and the answers come back
 {
     void Check(bool ok, string what) { Console.WriteLine($"gate: {what} {(ok ? "ok" : "FAIL")}"); if (!ok) failures++; }

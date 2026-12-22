@@ -14,7 +14,7 @@ namespace Triage.Remote
     public static partial class RemoteApi
     {
         public static readonly string[] ToolReadOps = { "toolDiskMap", "toolScan", "toolApps", "toolStartup", "toolNetwork", "toolPorts", "toolHistory",
-                                                        "toolDrives", "toolWifi", "toolSound", "toolTidy", "toolRules", "convertTargets", "renamePreview", "jobState", "toolReport" };
+                                                        "toolDrives", "toolWifi", "toolSound", "toolTidy", "toolRules", "convertTargets", "renamePreview", "jobState", "toolReport", "toolGame" };
         public static readonly string[] ToolWriteOps = { "uninstallApp", "startupSet", "loginItemRemove", "portKill", "docker", "wifiPower",
                                                          "wifiJoin", "soundSet", "tidyApply", "ruleSet", "ruleRun", "convert", "batchRename", "reportAct" };
 

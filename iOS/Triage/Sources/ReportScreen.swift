@@ -52,7 +52,7 @@ struct ReportScreen: View {
             guard link.supports("toolReport") else { return }
             await load(first: true)
             while !Task.isCancelled {
-                try? await Task.sleep(for: .seconds(max(report?.live ?? 0, 2)))
+                try? await Task.sleep(for: .seconds(max(report?.live ?? 0, 1)))
                 if (report?.live ?? 0) > 0 { await load() }
             }
         }
@@ -92,7 +92,7 @@ struct ReportScreen: View {
             }
             if let b = r.bar { SizeBar(fraction: b, color: color(r.tone)) }
             if let a = r.act, link.canEdit {
-                Button(working == a.id ? "Working…" : a.label) { asking = a }
+                Button(working == a.id ? "Working…" : a.label) { if a.ask.isEmpty { Task { await act(a) } } else { asking = a } }
                     .buttonStyle(.bordered).controlSize(.small).disabled(working != nil)
             }
         }

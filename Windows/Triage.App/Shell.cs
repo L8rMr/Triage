@@ -40,6 +40,7 @@ public static class Tools
         new("sensors", "GPU, Fans, and Sensors", "cpu", "How hard the graphics chip is working and for which app, fan speeds, and temperatures.", "Fix a slow PC"),
         new("crashes", "Crash History", "exclamationmark.triangle", "What crashed or froze, when, and why, in plain words.", "Fix a slow PC"),
         new("browsers", "Browser Cleanup", "globe", "Clear cache and cookies browser by browser, and see which extensions can read every site.", "Make room"),
+        new("overlay", "Game Overlay", "gamecontroller", "FPS, temperatures, and more over your game. Pick what it shows, where it sits, and the shortcut.", "Everyday"),
         new("privacy", "Camera and Mic", "video", "Which app has your camera or mic on right now, and which ones had it before.", "Everyday"),
         new("wifi", "Wi-Fi", "wifi", "Your current network, signal, and speed. Switch networks in a tap.", "Everyday"),
         new("sound", "Sound Mixer", "slider.vertical.3", "A volume slider for every app playing sound, plus output device.", "Everyday"),
