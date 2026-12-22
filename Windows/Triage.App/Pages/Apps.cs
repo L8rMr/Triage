@@ -48,13 +48,12 @@ public sealed class AppsPage : PageBase
             return dock;
         }
 
-        var head = new StackPanel { Margin = new Thickness(28, 18, 28, 0) };
-        head.Children.Add(Ui.PageTitle("Apps", "Everything running, grouped by app. Click a row for its processes; quitting asks the app nicely first."));
-        head.Children.Add(new Live(Top).Also(t => t.Margin = new Thickness(0, 14, 0, 0)));
-        var field = Ui.Field(filter, "Filter apps", 240);
+        var head = new StackPanel { Margin = new Thickness(28, 12, 28, 0) };
+        var field = Ui.Field(filter, "Filter apps", 190);
         field.TextChanged += (_, _) => { filter = field.Text; list.Refresh(); };
-        var loads = Ui.Segments(new List<(string, string)> { ("all", "All"), ("busy", "Busy"), ("heavy", "Using lots of memory") }, load, v => { load = v; Render(); });
-        head.Children.Add(Ui.H(12, field, loads).Also(x => x.Margin = new Thickness(0, 14, 0, 10)));
+        var loads = Ui.Segments(new List<(string, string)> { ("all", "All"), ("busy", "Busy"), ("heavy", "Lots of memory") }, load, v => { load = v; Render(); });
+        head.Children.Add(Ui.Row(Ui.T("Apps", 28, FontWeights.Bold), Ui.H(10, field, loads)));
+        head.Children.Add(new Live(Top).Also(t => t.Margin = new Thickness(0, 12, 0, 12)));
         head.Children.Add(Table.Header(Cols, sortKey, asc, k => { Table.Toggle(ref sortKey, ref asc, k, k != "name"); Render(); }));
         DockPanel.SetDock(head, Dock.Top);
         dock.Children.Add(head);
@@ -65,43 +64,45 @@ public sealed class AppsPage : PageBase
 
     Live list = null!;
 
-    /// The whole PC, then who's using it. Click a card for what's behind it.
+    /// The whole PC in one row, each number split into who's using it. The Mac's is the same. Click a card for more.
     UIElement Top()
     {
         var s = Vitals.Snap; var apps = Vitals.Apps;
-        var cards = new UniformGridAuto(220, 14, new UIElement[]
-        {
-            HeartPage.Stat("CPU", Fmt.Pct(s.Cpu), $"{Environment.ProcessorCount} cores", Vitals.Cpu, 100, Look.C(Look.Theme.Cpu)).Also(c => c.Hand(() => VitalDetail.Show(Shell, "cpu"))),
-            HeartPage.Stat("MEMORY", Fmt.Mem(s.MemUsed), $"of {Fmt.Mem(s.MemTotal)} · page file {Fmt.Mem(s.SwapUsed)}", Vitals.Mem, 100, Look.C(Look.Theme.Mem)).Also(c => c.Hand(() => VitalDetail.Show(Shell, "mem"))),
-            HeartPage.Stat("NETWORK", "↓ " + Fmt.Rate(s.NetIn), "↑ " + Fmt.Rate(s.NetOut), Vitals.NetIn, 0, Look.C(Look.Theme.Net)).Also(c => c.Hand(() => NetDetail.Show(Shell))),
-        }, fill: true);
         double all = apps.Sum(a => a.Cpu), win = apps.Where(a => a.IsSystem).Sum(a => a.Cpu);
         var top = apps.Where(a => !a.IsSystem).MaxBy(a => a.Cpu);
-        var listed = apps.Aggregate(0UL, (n, a) => n + a.Memory);
-        // why the list doesn't add up to the memory in use: the kernel's belongs to no app, and the page file is on disk
-        return Ui.V(12, cards,
-            Split("Processor " + Fmt.Pct(all), new[] { ("Apps", all - win, Fmt.Pct(all - win), Look.Cpu), ("Windows itself", win, Fmt.Pct(win), Look.Mem) },
-                top is { Cpu: >= 1 } ? $"busiest: {top.Name} {Fmt.Pct(top.Cpu)}" : ""),
-            Split("In use " + Fmt.Mem(s.MemUsed), new[] { ("Apps and caches", (double)s.MemApp, Fmt.Mem(s.MemApp), Look.Mem), ("Windows kernel", (double)s.MemWired, Fmt.Mem(s.MemWired), Look.Cpu) },
-                $"the apps listed hold {Fmt.Mem(listed)}" + (s.SwapUsed > 0 ? $" · page file {Fmt.Mem(s.SwapUsed)} on disk, not counted" : "")));
+        var held = Math.Min(apps.Where(a => !a.IsSystem).Aggregate(0UL, (n, a) => n + a.Memory), s.MemUsed);      // the same apps as the list, so it adds up
+        return new UniformGridAuto(230, 12, new UIElement[]
+        {
+            Card("CPU", Fmt.Pct(all), $"{Environment.ProcessorCount} cores", Vitals.Cpu, 100, Look.Theme.Cpu,
+                ("Apps", all - win, Fmt.Pct(all - win), Look.Cpu), ("Windows", win, Fmt.Pct(win), Look.Tertiary),
+                top is { Cpu: >= 1 } ? $"Busiest: {top.Name}, {Fmt.Pct(top.Cpu)}. Windows is its services, drivers, and short jobs." : "Windows is its services, drivers, and short jobs.",
+                () => VitalDetail.Show(Shell, "cpu")),
+            Card("Memory", Fmt.Mem(s.MemUsed), $"of {Fmt.Mem(s.MemTotal)}", Vitals.Mem, 100, Look.Theme.Mem,
+                ("Apps", (double)held, Fmt.Mem(held), Look.Mem), ("Windows", (double)(s.MemUsed - held), Fmt.Mem(s.MemUsed - held), Look.Tertiary),
+                "Windows is its services, drivers, and kernel, and shared memory that belongs to no one app." + (s.SwapUsed > 0 ? $" Page file: {Fmt.Mem(s.SwapUsed)} on disk, not counted." : ""),
+                () => VitalDetail.Show(Shell, "mem")),
+            Card("Network", Fmt.Rate(s.NetIn + s.NetOut), "", Vitals.NetIn, 0, Look.Theme.Net,
+                ("Down", s.NetIn, Fmt.Rate(s.NetIn), Look.Net), ("Up", s.NetOut, Fmt.Rate(s.NetOut), Look.Tertiary),
+                "Everything coming in and going out of this PC.", () => NetDetail.Show(Shell)),
+        }, fill: true);
     }
 
-    /// One bar split by share, and what each color is.
-    static UIElement Split(string total, (string name, double size, string text, Brush color)[] parts, string note)
+    static UIElement Card(string title, string value, string of, List<double> hist, double max, uint tint,
+        (string name, double size, string text, Brush color) a, (string name, double size, string text, Brush color) b, string tip, Action open)
     {
-        var bar = new Grid { Height = 8 };
+        var line = new Sparkline(hist, max, Look.C(tint)) { Height = 26, Width = 84, VerticalAlignment = VerticalAlignment.Center };
+        var number = Ui.H(6, Ui.T(value, 20, FontWeights.Bold, Look.B(tint)), Ui.T(of, 11, color: Look.Secondary).Also(t => { t.VerticalAlignment = VerticalAlignment.Bottom; t.Margin = new Thickness(0, 0, 0, 3); }));
+        var bar = new Grid { Height = 5 };
         var key = new WrapPanel();
-        key.Children.Add(Ui.T(total, 11, FontWeights.SemiBold).Also(t => t.Margin = new Thickness(0, 0, 14, 0)));
-        foreach (var (name, size, text, color) in parts)
+        foreach (var (name, size, text, color) in new[] { a, b })
         {
             bar.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(Math.Max(size, 0.001), GridUnitType.Star), MinWidth = 3 });
-            var b = new Border { Background = color, CornerRadius = new CornerRadius(3), Margin = new Thickness(0, 0, 2, 0) };
-            Grid.SetColumn(b, bar.ColumnDefinitions.Count - 1);
-            bar.Children.Add(b);
-            key.Children.Add(Ui.H(5, new Border { Width = 7, Height = 7, CornerRadius = new CornerRadius(4), Background = color, VerticalAlignment = VerticalAlignment.Center }, Ui.T($"{name} {text}", 11)).Also(h => h.Margin = new Thickness(0, 0, 14, 0)));
+            var part = new Border { Background = color, CornerRadius = new CornerRadius(2.5), Margin = new Thickness(0, 0, 2, 0) };
+            Grid.SetColumn(part, bar.ColumnDefinitions.Count - 1);
+            bar.Children.Add(part);
+            key.Children.Add(Ui.H(5, new Border { Width = 7, Height = 7, CornerRadius = new CornerRadius(4), Background = color, VerticalAlignment = VerticalAlignment.Center }, Ui.T($"{name} {text}", 11, color: Look.Secondary)).Also(h => h.Margin = new Thickness(0, 0, 12, 0)));
         }
-        if (note.Length > 0) key.Children.Add(Ui.T(note, 11, color: Look.Secondary));
-        return Ui.V(6, bar, key);
+        return Ui.Card(Ui.V(6, Ui.Row(Ui.V(0, Ui.Caps(title), number), line), bar, key), 12).Also(c => { c.ToolTip = tip; c.Hand(open); });
     }
 
     UIElement Rows()

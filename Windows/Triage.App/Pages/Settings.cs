@@ -815,7 +815,9 @@ public sealed class SettingsPage : PageBase
                 l.UpdatesDaysLeft is int ud ? Row($"{ud} day{(ud == 1 ? "" : "s")} of updates left", RenewReminder.Detail(Flavor.IsStore),
                     Ui.Btn("Get Updates Forever", () => { try { Platform.Open(l.RenewLink); } catch { } }, primary: ud <= 30, small: true)) : null,
                 i.Founder is int n ? Row($"Founder #{n} of 1,000", "Thank you for being early.", null) : null,
-                Row("License " + i.Id, $"Issued {i.Issued:MMM d, yyyy}", Ui.Btn("Remove key from this PC", l.Remove, small: true)),
+                Row("License " + i.Id, $"Issued {i.Issued:MMM d, yyyy}", Ui.H(8,
+                    Ui.Btn("Copy key", () => { try { Clipboard.SetText(l.KeyText ?? ""); Shell.Toast("Key copied"); } catch { Shell.Toast("Another app is using the clipboard. Try again."); } }, small: true),
+                    Ui.Btn("Remove key from this PC", l.Remove, small: true))),
             }.OfType<UIElement>().ToArray()));
         else
         {
@@ -838,7 +840,7 @@ public sealed class SettingsPage : PageBase
         }
         v.Children.Add(Group("Plans and restore",
             Ui.T($"Pro, {License.Price} once: you, on up to 3 computers (PC or Mac), every phone, every update forever. No subscription.", 12, color: Look.Secondary, wrap: true),
-            Ui.T($"Restore on a new PC: paste the key from your receipt email. Bought Pro on your {Phone.Word}? Open Triage there › Settings › Triage Pro › Unlock this computer.", 12, color: Look.Secondary, wrap: true)));
+            Ui.T($"Already Pro on another computer? Connect your {Phone.Word} to it, then to this PC, and the key comes along by itself. Or copy it there (Settings › License › Copy key), or from your receipt email, and paste it here. Bought Pro on your {Phone.Word}? Open Triage there › Settings › Triage Pro › Unlock this computer.", 12, color: Look.Secondary, wrap: true)));
         return v;
     }
 

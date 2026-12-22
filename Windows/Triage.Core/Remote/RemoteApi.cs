@@ -105,7 +105,7 @@ public static partial class RemoteApi
             case "wake":
                 RemoteServer.Shared.Record(s.DeviceName, $"Asked to wake {a.Str("name") ?? "a computer"}");
                 return new D { ["sent"] = Triage.Cloud.Wake.Send(a.Str("mac") ?? "", a.Str("bcast")) };
-            case "license": return License.Remote(a.Str("key"), s.DeviceName, RemoteServer.Shared.Record);
+            case "license": return License.Remote(a.Str("key"), s.DeviceName, RemoteServer.Shared.Record, a.Bool("auto") ?? false, (a.Bool("share") ?? false) && mode == RemoteMode.Full);
             case "info": return Info();
             case "appProcesses": return AppProcesses(a.Str("id") ?? "");
             case "endProcess": return EndProcess(a, s);

@@ -40,6 +40,7 @@ struct AppsView: View {
 
     /// The three quick views, on top of the filters in the column headers.
     @State private var view = "all"
+    @State private var showNetwork = false
     private static func shows(_ a: AppUsage, _ v: String) -> Bool { v == "busy" ? a.cpu >= 5 : v == "heavy" ? a.memory >= 500_000_000 : true }
     /// The app's name, or a process inside it.
     private static func named(_ a: AppUsage, _ f: String) -> Bool { TextFilter.matches(a.name, f) || a.processes.contains { TextFilter.matches($0.name, f) } }
@@ -70,33 +71,9 @@ struct AppsView: View {
 
     @ViewBuilder private var page: some View {
         VStack(alignment: .leading, spacing: 18) {
-            HStack(alignment: .bottom) {
-                PageTitle(title: "Apps",
-                          subtitle: "\(monitor.apps.count) apps instead of \(monitor.processCount) processes. Every helper is counted under the app that owns it.")
+            HStack(spacing: 10) {
+                Text("Apps").font(.ui(size: 26, weight: .bold))
                 Spacer()
-            }
-
-            HStack(spacing: 14) {
-                StatCard(title: "CPU", value: Fmt.pct(monitor.snap.cpu),
-                         detail: "\(ProcessInfo.processInfo.activeProcessorCount) cores",
-                         history: monitor.cpuHistory, color: Theme.cpu)
-                    .contentShape(Rectangle()).onTapGesture { detail = VitalID(id: "cpu") }
-                StatCard(title: "Memory", value: Fmt.mem(monitor.snap.memUsed),
-                         detail: "of \(Fmt.mem(monitor.snap.memTotal)) · swap \(Fmt.mem(monitor.snap.swapUsed))",
-                         history: monitor.memHistory, color: Theme.mem)
-                    .contentShape(Rectangle()).onTapGesture { detail = VitalID(id: "mem") }
-                StatCard(title: "Network", value: Fmt.rate(monitor.snap.netIn),
-                         detail: "↑ \(Fmt.rate(monitor.snap.netOut))",
-                         history: monitor.netInHistory, maxValue: nil, color: Theme.net)
-            }
-            // why the list doesn't add up to the memory in use: macOS's own memory belongs to no app, compressed memory
-            // isn't counted under the app it came from, and swap is on disk
-            VStack(alignment: .leading, spacing: 10) {
-                ProcessorBreakdown(apps: monitor.apps)
-                MemoryBreakdown(snap: monitor.snap, listed: monitor.apps.reduce(0) { $0 + $1.memory })
-            }
-
-            HStack(spacing: 12) {
                 HStack(spacing: 7) {
                     Image(systemName: "magnifyingglass").font(.ui(size: 12)).foregroundStyle(.secondary)
                     TextField("Filter apps", text: $filter).textFieldStyle(.plain).font(.ui(size: 13))
@@ -105,15 +82,16 @@ struct AppsView: View {
                             .buttonStyle(.plain).foregroundStyle(.secondary).iconHelp("Clear the filter")
                     }
                 }
-                .padding(.horizontal, 10).padding(.vertical, 7).frame(width: 240).glass(9)
+                .padding(.horizontal, 10).padding(.vertical, 7).frame(width: 190).glass(9)
                 Picker("Show", selection: $view) {
                     Text("All").tag("all")
                     Text("Busy").tag("busy")
-                    Text("Using lots of memory").tag("heavy")
+                    Text("Lots of memory").tag("heavy")
                 }
                 .pickerStyle(.segmented).labelsHidden().fixedSize()
-                Spacer()
             }
+
+            AppsSummary(open: { detail = VitalID(id: $0) }, network: { showNetwork = true })
 
             HStack(spacing: 12) {
                 Color.clear.frame(width: 28, height: 1)
@@ -150,6 +128,7 @@ struct AppsView: View {
         .padding(28)
         .padding(.top, 8)
         .vitalDetail($detail, monitor: monitor, model: model)
+        .sheet(isPresented: $showNetwork) { NetworkDetailSheet().environmentObject(monitor) }
         .confirmationDialog("Quit \(confirmQuit?.name ?? "")?",
                             isPresented: Binding(get: { confirmQuit != nil }, set: { if !$0 { confirmQuit = nil } })) {
             Button("Quit", role: .destructive) {
@@ -838,61 +817,68 @@ struct MenuPanel: View {
 
 
 /// "In use 13.2 GB = apps 9.1 GB + macOS and drivers 2.8 GB + compressed 1.3 GB", as a bar and one line, plus swap.
-/// The number at the top of Apps, split into who's using it.
-struct ProcessorBreakdown: View {
-    let apps: [AppUsage]
+/// The whole Mac in one row, each number split into who's using it. The PC's is the same. Click a card for more.
+struct AppsSummary: View {
+    @EnvironmentObject var monitor: SystemMonitor
+    let open: (String) -> Void
+    let network: () -> Void
+
     var body: some View {
-        let mac = apps.filter(\.isSystem).reduce(0) { $0 + $1.cpu }, all = apps.reduce(0) { $0 + $1.cpu }
+        let s = monitor.snap, apps = monitor.apps
+        let all = apps.reduce(0) { $0 + $1.cpu }, mac = apps.filter(\.isSystem).reduce(0) { $0 + $1.cpu }
         let top = apps.filter { !$0.isSystem }.max { $0.cpu < $1.cpu }
-        let parts: [(String, Double, Color)] = [("Apps", all - mac, Theme.cpu), ("macOS itself", mac, Theme.mem)]
-        VStack(alignment: .leading, spacing: 6) {
-            GeometryReader { g in
-                HStack(spacing: 2) {
-                    ForEach(parts, id: \.0) { p in
-                        RoundedRectangle(cornerRadius: 3).fill(p.2).frame(width: max(2, g.size.width * p.1 / max(all, 0.1) - 2))
-                    }
-                }
-            }
-            .frame(height: 8)
-            HStack(spacing: 14) {
-                Text("Processor \(Fmt.pct(all))").fontWeight(.semibold)
-                ForEach(parts, id: \.0) { p in
-                    HStack(spacing: 5) { Circle().fill(p.2).frame(width: 7, height: 7); Text("\(p.0) \(Fmt.pct(p.1))") }
-                }
-                if let top, top.cpu >= 1 { Text("busiest: \(top.name) \(Fmt.pct(top.cpu))").foregroundStyle(.secondary) }
-            }
-            .font(.ui(size: 11)).monospacedDigit()
-            .lineLimit(1).minimumScaleFactor(0.75)
+        let system = s.memUsed > s.memApp ? s.memUsed - s.memApp : 0
+        let busiest: String = if let top, top.cpu >= 1 { "Busiest: \(top.name), \(Fmt.pct(top.cpu)). " } else { "" }
+        let listed = Fmt.mem(apps.reduce(0) { $0 + $1.memory })
+        let memTip = "The apps listed hold \(listed). macOS is its own \(Fmt.mem(s.memWired)) plus \(Fmt.mem(s.memCompressed)) of compressed memory."
+        let swapTip = s.swapUsed > 0 ? " Swap: \(Fmt.mem(s.swapUsed)) on disk, not counted." : ""
+        HStack(spacing: 12) {
+            card("CPU", Fmt.pct(all), "\(ProcessInfo.processInfo.activeProcessorCount) cores", monitor.cpuHistory, 100, Theme.cpu,
+                 [("Apps", all - mac, Fmt.pct(all - mac)), ("macOS", mac, Fmt.pct(mac))],
+                 busiest + "macOS is its services, drivers, and short jobs.") { open("cpu") }
+            // why the list doesn't add up to the memory in use: macOS's own belongs to no app, compressed memory isn't
+            // counted under the app it came from, and swap is on disk
+            card("Memory", Fmt.mem(s.memUsed), "of \(Fmt.mem(s.memTotal))", monitor.memHistory, 100, Theme.mem,
+                 [("Apps", Double(s.memApp), Fmt.mem(s.memApp)), ("macOS", Double(system), Fmt.mem(system))],
+                 memTip + swapTip) { open("mem") }
+            card("Network", Fmt.rate(s.netIn + s.netOut), "", monitor.netInHistory, nil, Theme.net,
+                 [("Down", s.netIn, Fmt.rate(s.netIn)), ("Up", s.netOut, Fmt.rate(s.netOut))],
+                 "Everything coming in and going out of this Mac.", network)
         }
     }
-}
 
-struct MemoryBreakdown: View {
-    let snap: SystemSnapshot
-    let listed: UInt64
-    var body: some View {
-        let used = max(Double(snap.memUsed), 1)
-        let parts: [(String, UInt64, Color)] = [("Apps", snap.memApp, Theme.mem), ("macOS and drivers", snap.memWired, Theme.cpu),
-                                                ("Compressed", snap.memCompressed, Theme.heat)]
-        VStack(alignment: .leading, spacing: 6) {
+    private func card(_ title: String, _ value: String, _ of: String, _ history: [Double], _ most: Double?, _ tint: Color,
+                      _ parts: [(String, Double, String)], _ tip: String, _ act: @escaping () -> Void) -> some View {
+        let total = max(parts.reduce(0) { $0 + $1.1 }, 0.0001)
+        let color: (Int) -> Color = { $0 == 0 ? tint : Color.secondary.opacity(0.6) }
+        return VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(title.uppercased()).font(.ui(size: 10, weight: .semibold)).kerning(0.8).foregroundStyle(.secondary)
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        Text(value).font(.ui(size: 20, weight: .bold, design: .rounded)).monospacedDigit().foregroundStyle(tint)
+                        Text(of).font(.ui(size: 11)).foregroundStyle(.secondary)
+                    }
+                }
+                Spacer(minLength: 6)
+                Sparkline(values: history, maxValue: most, color: tint).frame(width: 84, height: 26)
+            }
             GeometryReader { g in
                 HStack(spacing: 2) {
-                    ForEach(parts, id: \.0) { p in
-                        RoundedRectangle(cornerRadius: 3).fill(p.2).frame(width: max(2, g.size.width * Double(p.1) / used - 2))
+                    ForEach(parts.indices, id: \.self) { i in
+                        Capsule().fill(color(i)).frame(width: max(3, (g.size.width - 2) * parts[i].1 / total))
                     }
                 }
             }
-            .frame(height: 8)
-            HStack(spacing: 14) {
-                Text("In use \(Fmt.mem(snap.memUsed))").fontWeight(.semibold)
-                ForEach(parts, id: \.0) { p in
-                    HStack(spacing: 5) { Circle().fill(p.2).frame(width: 7, height: 7); Text("\(p.0) \(Fmt.mem(p.1))") }
+            .frame(height: 5).clipped()
+            HStack(spacing: 12) {
+                ForEach(parts.indices, id: \.self) { i in
+                    HStack(spacing: 5) { Circle().fill(color(i)).frame(width: 7, height: 7); Text("\(parts[i].0) \(parts[i].2)") }
                 }
-                Text("the apps listed hold \(Fmt.mem(listed))").foregroundStyle(.secondary)
-                if snap.swapUsed > 0 { Text("swap \(Fmt.mem(snap.swapUsed)) on disk, not counted").foregroundStyle(.secondary) }
             }
-            .font(.ui(size: 11))
-            .lineLimit(1).minimumScaleFactor(0.75)
+            .font(.ui(size: 11)).monospacedDigit().foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.8)
         }
+        .padding(12).frame(maxWidth: .infinity, alignment: .leading).glass()
+        .contentShape(Rectangle()).onTapGesture(perform: act).help(tip)
     }
 }

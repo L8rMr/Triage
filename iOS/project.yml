@@ -12,7 +12,7 @@ fileGroups:
   - Triage.storekit
 settings:
   base:
-    MARKETING_VERSION: "1.1.12"
+    MARKETING_VERSION: "1.1.13"
     CURRENT_PROJECT_VERSION: "1"
     SWIFT_VERSION: "5.0"
     TRIAGE_CRASH_DSN: ""          # where opt-in crash reports go; set by the TestFlight build, empty = no crash reports

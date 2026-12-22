@@ -269,7 +269,7 @@ fun LicenseSection() {
             Text("Your key for Macs and PCs", style = MaterialTheme.typography.bodySmall, color = p.secondary)
             Text(key, style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace), color = p.text)
             OutlinedButton(onClick = { clip.setText(AnnotatedString(key)) }, Modifier.fillMaxWidth()) { Text("Copy Key") }
-            if (phase == Phase.Ready && link.supports("license") && !linkPro) {
+            if (phase == Phase.Ready && link.supports("license") && (!linkPro || link.needsKey)) {
                 OutlinedButton(onClick = { scope.launch { Core.pro.unlock(link) } }, Modifier.fillMaxWidth()) { Text("Unlock $name Too") }
             }
             TextButton(onClick = { Core.pro.remove() }) { Text("Remove Key From This Phone", color = p.warn) }
