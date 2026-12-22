@@ -20,14 +20,14 @@
   const LINKS = {
     mac: pick(str('MAC_DMG_URL')),
     win: pick(str('WIN_STORE_URL'), str('WIN_SETUP_URL')),
-    ios: pick(iosStore, iosTF) || ROOT + 'beta/',
+    ios: pick(iosStore, iosTF) || ROOT + 'get/?p=ios',
     android: pick(str('ANDROID_APK_URL')),
   };
   const NAME = { mac: 'Mac', win: 'Windows', ios: 'iPhone', android: 'Android' };
   const ACTION = {
     mac: 'Download', android: 'Download',
     win: set(str('WIN_STORE_URL')) ? 'Microsoft Store' : 'Download',
-    ios: set(iosStore) ? 'App Store' : set(iosTF) ? 'TestFlight beta' : 'Join the beta',
+    ios: set(iosStore) ? 'App Store' : set(iosTF) ? 'TestFlight beta' : 'Download',
   };
   // the visitor's own platform: ?p= wins (the apps' QR codes use it); iPadOS says "Macintosh" but has a touch screen
   const ua = navigator.userAgent || '';
