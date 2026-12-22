@@ -27,7 +27,7 @@ concurrency:
 
 jobs:
   mac:
-    runs-on: xcode-27
+    runs-on: macos-26
     timeout-minutes: 60
     env:
       SPARKLE_VERSION: "2.10.1"
