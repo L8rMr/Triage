@@ -173,7 +173,7 @@ public sealed class HomePage : PageBase
             ("memory", new Live(() =>
             {
                 var s = Vitals.Snap;
-                return BigCard("MEMORY", Fmt.Bytes(s.MemUsed), s.MemFraction > 0.85 ? Look.Warn : Look.Mem, $"of {Fmt.Bytes(s.MemTotal)} · page file {Fmt.Bytes(s.SwapUsed)}", "See apps", () => Shell.Go("apps"),
+                return BigCard("MEMORY", Fmt.Mem(s.MemUsed), s.MemFraction > 0.85 ? Look.Warn : Look.Mem, $"of {Fmt.Mem(s.MemTotal)} · page file {Fmt.Mem(s.SwapUsed)}", "See apps", () => Shell.Go("apps"),
                     new Sparkline(Vitals.Mem, 100, Look.C(Look.Theme.Mem)) { Height = 30 });
             })),
         };
@@ -309,7 +309,7 @@ public sealed class HomePage : PageBase
         }
         else v.Children.Add(Ui.T(Platform.Model, 22, FontWeights.Bold));
         v.Children.Add(Fact("cpu", Platform.Chip));
-        v.Children.Add(Fact("memorychip", $"{Fmt.Bytes(s.MemTotal)} memory · {Environment.ProcessorCount} cores"));
+        v.Children.Add(Fact("memorychip", $"{Fmt.Mem(s.MemTotal)} memory · {Environment.ProcessorCount} cores"));
         v.Children.Add(Fact("internaldrive", $"{Fmt.Bytes(s.DiskTotal)} disk · {(int)(s.DiskUsedFraction * 100)}% used"));
         v.Children.Add(Fact("pc", $"{Platform.OSName} · {Platform.Model}"));
         return Tile.Make("YOUR PC", "pc", tint, v);

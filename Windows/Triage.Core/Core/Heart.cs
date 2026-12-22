@@ -112,6 +112,15 @@ public static class Fmt
         return a >= 100 ? $"{b:0} {u[i]}" : a >= 10 ? $"{b:0.#} {u[i]}" : $"{b:0.##} {u[i]}";
     }
 
+    /// Memory, counted like Task Manager does (1 GB = 1024 MB): a 16 GB PC says about 16 GB, not 17.
+    public static string Mem(double b)
+    {
+        string[] u = { "KB", "MB", "GB", "TB" };
+        var x = b / 1024; var i = 0;
+        while (Math.Abs(x) >= 1024 && i < u.Length - 1) { x /= 1024; i++; }
+        return Math.Abs(x) >= 100 || i == 0 ? $"{x:0} {u[i]}" : Math.Abs(x) >= 10 ? $"{x:0.#} {u[i]}" : $"{x:0.##} {u[i]}";
+    }
+
     public static string Span(double seconds)
     {
         var d = (int)(seconds / 86_400); var h = (int)(seconds % 86_400 / 3600); var m = (int)(seconds % 3600 / 60);

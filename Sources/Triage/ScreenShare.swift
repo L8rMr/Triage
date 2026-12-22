@@ -588,8 +588,10 @@ extension RemoteAPI {
 
     static func desktop(_ op: String, _ a: [String: Any], _ s: RemoteSession, _ done: @escaping Done) -> Bool {
         guard desktopOps.contains(op) else { return false }
-        guard RemoteServer.shared.mode == .full else {
-            done(.failure(RemoteError(message: "Remote desktop needs Full control. Turn it on in Triage › Settings › iPhone on the Mac.")))
+        guard RemoteServer.shared.access(for: s.deviceID) == .full else {
+            done(.failure(RemoteError(message: RemoteServer.shared.mode == .full
+                ? "This phone is set to View only. Change it in Triage › Settings › iPhone on the Mac, under Paired phones."
+                : "Remote desktop needs Full control. Turn it on in Triage › Settings › iPhone on the Mac.")))
             return true
         }
         switch op {

@@ -24,13 +24,37 @@ public static class Store
 
     public static T? Load<T>(string name)
     {
-        try
+        var p = PathOf(name);
+        if (!File.Exists(p)) return default;
+        try { return JsonSerializer.Deserialize<T>(File.ReadAllText(p), Json.Options); }
+        catch (Exception e) { Damaged(p, e); return default; }
+    }
+
+    /// A file that can't be read: keep a copy before the next save writes over it, and write down why.
+    static void Damaged(string path, Exception e)
+    {
+        Trouble($"reading {System.IO.Path.GetFileName(path)}", e);
+        if (e is JsonException) try { File.Copy(path, path + ".damaged", true); } catch { }
+    }
+
+    static readonly object troubleGate = new();
+    static readonly Dictionary<string, DateTime> troubleAt = new();
+
+    /// errors.log: a save or read that failed, once an hour per kind, kept under about 200 KB. Names files, never what's in them.
+    public static void Trouble(string doing, Exception e)
+    {
+        lock (troubleGate)
         {
-            var p = PathOf(name);
-            if (!File.Exists(p)) return default;
-            return JsonSerializer.Deserialize<T>(File.ReadAllText(p), Json.Options);
+            if (troubleAt.TryGetValue(doing, out var at) && DateTime.UtcNow - at < TimeSpan.FromHours(1)) return;
+            troubleAt[doing] = DateTime.UtcNow;
+            try
+            {
+                var p = PathOf("errors.log");
+                if (File.Exists(p) && new FileInfo(p).Length > 200_000) File.Move(p, p + ".old", true);
+                File.AppendAllText(p, $"{DateTime.Now:s} {doing}: {e.GetType().Name} {e.Message}\n");
+            }
+            catch { }       // the disk is full or locked: nowhere left to write it down
         }
-        catch { return default; }
     }
 
     public static void Save<T>(string name, T value)
@@ -42,7 +66,7 @@ public static class Store
             File.WriteAllText(tmp, JsonSerializer.Serialize(value, Json.Options));
             File.Move(tmp, p, true);
         }
-        catch { }
+        catch (Exception e) { Trouble($"saving {name}", e); }
     }
 
     // MARK: Settings (UserDefaults)
@@ -57,7 +81,8 @@ public static class Store
             lock (gate)
             {
                 if (settings != null) return settings;
-                try { settings = JsonNode.Parse(File.ReadAllText(PathOf("settings.json"))) as JsonObject; } catch { }
+                var p = PathOf("settings.json");
+                if (File.Exists(p)) try { settings = JsonNode.Parse(File.ReadAllText(p)) as JsonObject; } catch (Exception e) { Damaged(p, e); }
                 return settings ??= new JsonObject();
             }
         }
@@ -76,7 +101,7 @@ public static class Store
                 File.WriteAllText(tmp, S.ToJsonString(Json.Options));
                 File.Move(tmp, p, true);
             }
-            catch { }
+            catch (Exception e) { Trouble("saving settings.json", e); }
         }
     }
 
@@ -107,9 +132,18 @@ public static class Secrets
         return Path.Combine(dir, safe + ".key");
     }
 
-    public static void Set(string account, byte[] secret)
+    /// True once it's on disk and reads back the same.
+    public static bool Set(string account, byte[] secret)
     {
-        try { File.WriteAllBytes(FileFor(account), Protect(secret)); } catch { }
+        try
+        {
+            var f = FileFor(account);
+            var tmp = f + ".tmp";
+            File.WriteAllBytes(tmp, Protect(secret));       // whole, then moved: a crash can't leave half a key
+            File.Move(tmp, f, true);
+            return Get(account) is { } back && back.AsSpan().SequenceEqual(secret);
+        }
+        catch (Exception e) { Store.Trouble("saving a key", e); return false; }
     }
 
     public static byte[]? Get(string account)

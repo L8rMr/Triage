@@ -259,4 +259,17 @@ class WireTest {
         log.clear()
         assertTrue(log.all.value.isEmpty())
     }
+
+    @Test fun appLockAsksAfterAMinuteAway() {
+        assertEquals(false, AppLock.shouldLock(false, null))
+        assertEquals(true, AppLock.shouldLock(true, null))
+        assertEquals(false, AppLock.shouldLock(true, 5_000))
+        assertEquals(true, AppLock.shouldLock(true, 60_000))
+        assertEquals(true, AppLock.shouldLock(true, -1))
+    }
+
+    @Test fun memoryIsCountedTheWayTheMakerDoes() {
+        assertEquals("16 GB", com.alenlvovich.triage.core.models.Fmt.mem(16.0 * 1024 * 1024 * 1024))
+        assertEquals("512 MB", com.alenlvovich.triage.core.models.Fmt.mem(512.0 * 1024 * 1024))
+    }
 }

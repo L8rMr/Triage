@@ -268,8 +268,8 @@ private fun MemoryTile(v0: Vitals?, open: () -> Unit) {
     val stress = HomeText.memStress(v)
     Tile("Memory", Icons.Filled.Memory, vitalColor(stress), onClick = open) {
         Column(Modifier.redacted(v0 == null), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(Fmt.bytes(v.memUsed), style = hero(30f), color = Triage.palette.text, maxLines = 1)
-            Caption("of ${Fmt.bytes(v.memTotal)}" + if ((v.swap ?: 0.0) > 0) " · swap ${Fmt.bytes(v.swap ?: 0.0)}" else "")
+            Text(Fmt.mem(v.memUsed), style = hero(30f), color = Triage.palette.text, maxLines = 1)
+            Caption("of ${Fmt.mem(v.memTotal)}" + if ((v.swap ?: 0.0) > 0) " · swap ${Fmt.mem(v.swap ?: 0.0)}" else "")
             LevelBar(v.memFraction, stress = stress)
         }
         Caption("Tap to see what's using it, and quit apps")
@@ -405,7 +405,7 @@ private fun MacTile(g: Glance, mac: String, os: String, pc: Boolean, open: () ->
         g.setup?.let { Text(HomeText.age(it, System.currentTimeMillis() / 1000.0), style = hero(30f), color = p.text, maxLines = 1) }
         Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
             g.chip?.let { Spec(Icons.Filled.DeveloperBoard, it) }
-            g.memTotal?.let { Spec(Icons.Filled.Memory, "${Fmt.bytes(it)} memory") }
+            g.memTotal?.let { Spec(Icons.Filled.Memory, "${Fmt.mem(it)} memory") }
             g.os?.let { Spec(Icons.Filled.Info, it) }
         }
     }

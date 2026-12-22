@@ -91,8 +91,8 @@ public sealed class HeartPage : PageBase
             var row = Ui.Card(Ui.Row(
                 Ui.H(12, new System.Windows.Controls.Image { Source = Thumbs.Icon(a.ExePath, 48), Width = 28, Height = 28 },
                     Ui.V(2, Ui.T(a.Name, 14, FontWeights.SemiBold),
-                        Ui.T($"{Fmt.Pct(a.Cpu)} processor · {Fmt.Bytes(a.Memory)} memory · {a.Processes.Count} process{(a.Processes.Count == 1 ? "" : "es")}", 11, color: Look.Secondary))),
-                Ui.Btn("Quit", () => { Monitor.Shared.Quit(a); Shell.Toast($"Quit {a.Name} · {Fmt.Bytes(a.Memory)} of memory back"); }, small: true)), 12);
+                        Ui.T($"{Fmt.Pct(a.Cpu)} processor · {Fmt.Mem(a.Memory)} memory · {a.Processes.Count} process{(a.Processes.Count == 1 ? "" : "es")}", 11, color: Look.Secondary))),
+                Ui.Btn("Quit", () => { Monitor.Shared.Quit(a); Shell.Toast($"Quit {a.Name} · {Fmt.Mem(a.Memory)} of memory back"); }, small: true)), 12);
             var m = new ContextMenu();
             m.Items.Add(Shell.Menu($"Quit {a.Name}", () => Monitor.Shared.Quit(a)));
             m.Items.Add(Shell.Menu("Show in Apps", () => Shell.Go("apps")));
@@ -102,7 +102,7 @@ public sealed class HeartPage : PageBase
         var swap = Vitals.Snap.SwapUsed;
         if (swap > 2_000_000_000)
             v.Children.Add(Ui.Card(Ui.Row(Ui.H(12, Ui.Icon("arrow.triangle.2.circlepath", 18, Look.Heat).Also(i => i.Width = 28),
-                Ui.V(2, Ui.T($"Page file is {Fmt.Bytes(swap)}", 14, FontWeights.SemiBold), Ui.T("Memory that spilled onto the disk. Only a restart clears it.", 11, color: Look.Secondary))),
+                Ui.V(2, Ui.T($"Page file is {Fmt.Mem(swap)}", 14, FontWeights.SemiBold), Ui.T("Memory that spilled onto the disk. Only a restart clears it.", 11, color: Look.Secondary))),
                 Ui.Btn("Restart settings", () => Platform.Open("ms-settings:windowsupdate-options"), small: true)), 12));
         return v;
     }
@@ -133,7 +133,7 @@ public sealed class HeartPage : PageBase
         var cards = new List<UIElement>
         {
             Clickable(Stat("PROCESSOR", Fmt.Pct(s.Cpu), Platform.Chip + Cause("cpu"), Vitals.Cpu, 100, Look.C(Look.Theme.Cpu)), "cpu"),
-            Clickable(Stat("MEMORY", Fmt.Bytes(s.MemUsed), $"of {Fmt.Bytes(s.MemTotal)} · page file {Fmt.Bytes(s.SwapUsed)}" + Cause("mem"), Vitals.Mem, 100, Look.C(Look.Theme.Mem)), "mem"),
+            Clickable(Stat("MEMORY", Fmt.Mem(s.MemUsed), $"of {Fmt.Mem(s.MemTotal)} · page file {Fmt.Mem(s.SwapUsed)}" + Cause("mem"), Vitals.Mem, 100, Look.C(Look.Theme.Mem)), "mem"),
             Ui.Card(Ui.V(8, Ui.Caps("Network"),
                 Ui.H(18, Ui.T($"↓ {Fmt.Rate(s.NetIn)}", 18, FontWeights.SemiBold), Ui.T($"↑ {Fmt.Rate(s.NetOut)}", 18, FontWeights.SemiBold)),
                 new Sparkline(Vitals.NetIn, 0, Look.C(Look.Theme.Net)) { Height = 30 },
@@ -206,7 +206,7 @@ public static class VitalDetail
             var list = id switch
             {
                 "cpu" or "thermal" => Steady(apps, a => a.Cpu, a => Fmt.Pct(a.Cpu)),
-                "mem" => Steady(apps, a => a.Memory, a => Fmt.Bytes(a.Memory)),
+                "mem" => Steady(apps, a => a.Memory, a => Fmt.Mem(a.Memory)),
                 _ => new List<(AppUsage, string)>(),
             };
             if (list.Count > 0) v.Children.Add(Ui.Caps(id == "mem" ? "Biggest memory users" : "Busiest apps"));
@@ -227,8 +227,8 @@ public static class VitalDetail
                 v.Children.Add(Ui.Caps("Where it all goes"));
                 v.Children.Add(Ui.Row(Ui.T("Apps (all of them)", 13), Ui.T(Fmt.Bytes(inApps), 12, color: Look.Secondary, mono: true)));
                 v.Children.Add(Ui.Row(Ui.T("Windows itself (services and background parts)", 13), Ui.T(Fmt.Bytes(windows), 12, color: Look.Secondary, mono: true)));
-                v.Children.Add(Ui.Row(Ui.T("Not in any app: drivers, the kernel, and graphics memory", 13), Ui.T(Fmt.Bytes(rest), 12, color: Look.Secondary, mono: true)));
-                v.Children.Add(Ui.Row(Ui.T("Total in use", 13, FontWeights.SemiBold), Ui.T(Fmt.Bytes(snap.MemUsed), 12, FontWeights.SemiBold, mono: true)));
+                v.Children.Add(Ui.Row(Ui.T("Not in any app: drivers, the kernel, and graphics memory", 13), Ui.T(Fmt.Mem(rest), 12, color: Look.Secondary, mono: true)));
+                v.Children.Add(Ui.Row(Ui.T("Total in use", 13, FontWeights.SemiBold), Ui.T(Fmt.Mem(snap.MemUsed), 12, FontWeights.SemiBold, mono: true)));
             }
             if (id == "disk") v.Children.Add(Ui.H(8, Ui.Btn("Free Up Space", () => { w.Close(); shell.Go("clean"); }, primary: true), Ui.Btn("Disk Map", () => { w.Close(); shell.Go("tool:diskmap"); })));
             if (id == "battery") v.Children.Add(Ui.Btn("Battery settings", () => Platform.Open("ms-settings:batterysaver")));

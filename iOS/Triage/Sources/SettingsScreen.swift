@@ -4,6 +4,7 @@ struct SettingsScreen: View {
     @EnvironmentObject var link: MacLink
     @ObservedObject private var theme = ThemeModel.shared
     @AppStorage("device.name") private var deviceName = ""
+    @AppStorage(AppLock.key) private var appLock = false
     @AppStorage("heart.haptics") private var haptics = false
     @AppStorage("pulse.strength") private var strength = 2
     @AppStorage("remote.quality") private var quality = "balanced"
@@ -117,6 +118,11 @@ struct SettingsScreen: View {
                 .textInputAutocapitalization(.words)
                 .submitLabel(.done)
                 .onSubmit { Task { await Links.shared.rename(deviceName) } }
+        }
+        if let how = AppLock.method {
+            Section("Security") {
+                Toggle("Unlock with \(how)", isOn: Binding(get: { appLock }, set: { v in AppLock.shared.set(v) { _ in } }))
+            }
         }
         Section("Heart") {
             Toggle("Feel the pulse", isOn: $haptics)

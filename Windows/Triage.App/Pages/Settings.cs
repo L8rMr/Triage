@@ -413,7 +413,12 @@ public sealed class SettingsPage : PageBase
             var online = connectedNames.Contains(d.Name);
             var kind = d.Model != null ? d.Model + " · " : d.IsAndroid ? "Android · " : "";
             return Row(d.Name, kind + $"Paired {DateTimeOffset.FromUnixTimeSeconds((long)d.Paired).LocalDateTime:MMM d, yyyy}" + (online ? " · connected now" : d.LastSeen is double ls ? $" · last seen {SearchPage.Ago(ls)}" : ""),
-                Ui.Btn("Remove", () => { if (MessageBox.Show($"Remove {d.Name}? It will need the code again to connect.", "Triage", MessageBoxButton.OKCancel) == MessageBoxResult.OK) { r.Forget(d); Render(); } }, small: true));
+                Ui.H(10,
+                    // with View only for everyone there's nothing to limit
+                    r.Mode == RemoteMode.Full
+                        ? Ui.Segments(new List<(bool, string)> { (true, "View only"), (false, "Full control") }, d.ViewOnly == true, only => { r.SetViewOnly(d, only); Render(); })
+                        : new Border(),
+                    Ui.Btn("Remove", () => { if (MessageBox.Show($"Remove {d.Name}? It will need the code again to connect.", "Triage", MessageBoxButton.OKCancel) == MessageBoxResult.OK) { r.Forget(d); Render(); } }, small: true)));
         }).ToList();
         if (devices.Count == 0) devices.Add(Row("None yet", $"Open Triage on your phone. This PC shows a 6-digit code to type in.", null));
         v.Children.Add(Group("Paired phones", devices.ToArray()));
@@ -843,7 +848,7 @@ public sealed class SettingsPage : PageBase
         var me = Process.GetCurrentProcess();
         v.Children.Add(Header("Advanced", "For tinkerers."));
         v.Children.Add(Group("Performance",
-            Row("Triage right now", "Its own memory use, the same number Task Manager shows", Ui.T($"{Fmt.Bytes(me.PrivateMemorySize64)} · {me.Threads.Count} threads", 12, mono: true)),
+            Row("Triage right now", "Its own memory use, the same number Task Manager shows", Ui.T($"{Fmt.Mem(me.PrivateMemorySize64)} · {me.Threads.Count} threads", 12, mono: true)),
             Row("Settings folder", Platform.Tilde(Store.Dir), Ui.Btn("Open", () => Platform.Open(Store.Dir), small: true))));
         if (!Flavor.IsStore && (StoreMove.Folder != null || StoreMove.StoreInstalled))
             v.Children.Add(Group("Microsoft Store version",

@@ -380,11 +380,11 @@ struct HeartScreen: View {
                             Text(a.name).font(.subheadline).lineLimit(1)
                             Spacer()
                             Text(Fmt.pct(a.cpu)).font(.subheadline.monospacedDigit()).foregroundStyle(Color.vital(min(a.cpu / 100, 1)))
-                            Text(Fmt.bytes(a.memory)).font(.caption.monospacedDigit()).foregroundStyle(.secondary).frame(minWidth: 72, alignment: .trailing)
+                            Text(Fmt.mem(a.memory)).font(.caption.monospacedDigit()).foregroundStyle(.secondary).frame(minWidth: 72, alignment: .trailing)
                         }
                         VStack(alignment: .leading, spacing: 2) {
                             Text(a.name).font(.subheadline)
-                            Text("\(Fmt.pct(a.cpu)) · \(Fmt.bytes(a.memory))").font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                            Text("\(Fmt.pct(a.cpu)) · \(Fmt.mem(a.memory))").font(.caption.monospacedDigit()).foregroundStyle(.secondary)
                         }
                     }
                 }

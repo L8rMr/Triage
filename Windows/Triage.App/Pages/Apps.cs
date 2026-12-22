@@ -83,8 +83,8 @@ public sealed class AppsPage : PageBase
         // why the list doesn't add up to "in use": Windows' own kernel memory belongs to no app, and the page file is on disk
         var s = Vitals.Snap;
         var listed = apps.Aggregate(0UL, (n, a) => n + a.Memory);
-        v.Children.Add(Ui.T($"In use {Fmt.Bytes(s.MemUsed)} = apps and caches {Fmt.Bytes(s.MemApp)} + Windows kernel {Fmt.Bytes(s.MemWired)}" +
-            $" · the apps listed hold {Fmt.Bytes(listed)}" + (s.SwapUsed > 0 ? $" · page file {Fmt.Bytes(s.SwapUsed)} (on disk, not counted)" : ""),
+        v.Children.Add(Ui.T($"In use {Fmt.Mem(s.MemUsed)} = apps and caches {Fmt.Mem(s.MemApp)} + Windows kernel {Fmt.Mem(s.MemWired)}" +
+            $" · the apps listed hold {Fmt.Mem(listed)}" + (s.SwapUsed > 0 ? $" · page file {Fmt.Mem(s.SwapUsed)} (on disk, not counted)" : ""),
             11, color: Look.Secondary, wrap: true).Also(t => t.Margin = new Thickness(0, 2, 0, 8)));
         foreach (var a in sorted)
         {
@@ -95,14 +95,14 @@ public sealed class AppsPage : PageBase
                 a.IsSystem ? (UIElement)Ui.Icon("pc", 18, Look.Accent).Also(i => i.Width = 24) : new System.Windows.Controls.Image { Source = Thumbs.Icon(a.ExePath, 32), Width = 24, Height = 24 },
                 Ui.V(0, Ui.T(a.IsSystem ? "Windows" : a.Name, 13, FontWeights.Medium), Ui.T($"{a.Processes.Count} process{(a.Processes.Count == 1 ? "" : "es")}", 10, color: Look.Secondary)));
             var actions = a.IsSystem ? (UIElement)Ui.T("system", 10, color: Look.Tertiary) : Ui.H(6,
-                Ui.Btn("Quit", () => { Monitor.Shared.Quit(app); Shell.Toast($"Quit {app.Name} · {Fmt.Bytes(app.Memory)} of memory back"); }, small: true),
+                Ui.Btn("Quit", () => { Monitor.Shared.Quit(app); Shell.Toast($"Quit {app.Name} · {Fmt.Mem(app.Memory)} of memory back"); }, small: true),
                 Ui.Btn("Force", () => { Monitor.Shared.Quit(app, true); Shell.Toast($"Force quit {app.Name}"); }, small: true));
             var row = Table.Row(Cols, new UIElement?[]
             {
                 name,
                 new Sparkline(a.History, 100, Look.C(a.Cpu > 50 ? Look.Theme.Warn : Look.Theme.Cpu)) { Height = 22, Width = 120 },
                 Ui.T(Fmt.Pct(a.Cpu), 12, a.Cpu > 50 ? FontWeights.Bold : FontWeights.Normal, a.Cpu > 50 ? Look.Warn : Look.Text, mono: true),
-                Ui.T(Fmt.Bytes(a.Memory), 12, color: (double)a.Memory / total > 0.2 ? Look.Heat : Look.Text, mono: true),
+                Ui.T(Fmt.Mem(a.Memory), 12, color: (double)a.Memory / total > 0.2 ? Look.Heat : Look.Text, mono: true),
                 actions,
             }, click: () => { if (!open.Add(app.Id)) open.Remove(app.Id); list.Refresh(); });
             var m = new ContextMenu();
@@ -127,7 +127,7 @@ public sealed class AppsPage : PageBase
                         Ui.T($"{p.Name}  ·  {p.Pid}", 11, color: Look.Secondary).Also(t => { t.Margin = new Thickness(44, 0, 0, 0); t.ToolTip = p.Path; }),
                         null,
                         Ui.T(Fmt.Pct(p.Cpu), 11, color: Look.Secondary, mono: true),
-                        Ui.T(Fmt.Bytes(p.Memory), 11, color: Look.Secondary, mono: true),
+                        Ui.T(Fmt.Mem(p.Memory), 11, color: Look.Secondary, mono: true),
                         a.IsSystem ? null : Ui.Btn("End", () => { try { System.Diagnostics.Process.GetProcessById(proc.Pid).Kill(); } catch { } }, small: true),
                     }));
                 }

@@ -166,11 +166,11 @@ struct HeartView: View {
                     Image(nsImage: Icons.icon(for: app)).resizable().frame(width: 28, height: 28)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(app.name).font(.ui(size: 14, weight: .semibold))
-                        Text("\(Fmt.pct(app.cpu)) processor · \(Fmt.bytes(app.memory)) memory · \(app.processes.count) process\(app.processes.count == 1 ? "" : "es")")
+                        Text("\(Fmt.pct(app.cpu)) processor · \(Fmt.mem(app.memory)) memory · \(app.processes.count) process\(app.processes.count == 1 ? "" : "es")")
                             .font(.ui(size: 11)).foregroundStyle(.secondary)
                     }
                     Spacer()
-                    Button("Quit") { monitor.quit(app); UndoCenter.shared.show("Quit \(app.name) · \(Fmt.bytes(app.memory)) of memory back") }
+                    Button("Quit") { monitor.quit(app); UndoCenter.shared.show("Quit \(app.name) · \(Fmt.mem(app.memory)) of memory back") }
                 }
                 .padding(12).glass(12)
                 .contextMenu {
@@ -182,7 +182,7 @@ struct HeartView: View {
                 HStack(spacing: 12) {
                     Image(systemName: "arrow.triangle.2.circlepath").font(.system(size: 18)).foregroundStyle(Theme.heat).frame(width: 28)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Swap is \(Fmt.bytes(swap))").font(.ui(size: 14, weight: .semibold))
+                        Text("Swap is \(Fmt.mem(swap))").font(.ui(size: 14, weight: .semibold))
                         Text("Memory that spilled onto the disk. Only a restart clears it.").font(.ui(size: 11)).foregroundStyle(.secondary)
                     }
                     Spacer()
