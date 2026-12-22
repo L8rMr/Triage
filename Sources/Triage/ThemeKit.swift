@@ -416,7 +416,7 @@ struct WindowChrome: View {
                 Button(action: close) { Circle().fill(Color(hex6: 0xF25C05)).frame(width: 12, height: 12) }.buttonStyle(.plain)
                 Button(action: mini) { Circle().fill(Color(hex6: 0x5A5A5A)).frame(width: 12, height: 12) }.buttonStyle(.plain)
                 Spacer().allowsHitTesting(false)
-                Text("vitalos").font(.custom("Space Grotesk", size: 12)).kerning(1.5).foregroundStyle(Color(hex6: 0xEDEAE3))
+                Text("triage").font(.custom("Space Grotesk", size: 12)).kerning(1.5).foregroundStyle(Color(hex6: 0xEDEAE3))
             }
             .padding(.horizontal, 12).frame(maxHeight: .infinity).background(Color(hex6: 0x2B2B2B).allowsHitTesting(false))
         case .terminal:
