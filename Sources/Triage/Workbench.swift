@@ -328,7 +328,7 @@ struct WorkbenchHome: View {
                 VStack(alignment: .leading, spacing: 6) {
                     Text(Date(), format: .dateTime.weekday(.wide).month(.wide).day()).font(.ui(size: 13)).foregroundStyle(.secondary)
                     Text(greeting).font(.ui(size: 30, weight: .bold))
-                    Text(heart.map { $0.stress >= 0.65 ? "Your Mac is \($0.status.lowercased()). \($0.diagnosis)" : "Your Mac is running easy. Nothing needs you right now." } ?? " ")
+                    Text(heart.map { $0.stress >= 0.65 ? "Your Mac is \($0.status.lowercased()). \($0.diagnosis)" : "Your Mac is running easy." + (tips.isEmpty ? " Nothing needs you right now." : "") } ?? " ")
                         .font(.ui(size: 14)).foregroundStyle(.secondary).lineLimit(2)
                 }
                 tipLine
@@ -351,9 +351,10 @@ struct WorkbenchHome: View {
                             }
                         }
                         .frame(height: 8)
+                        .frame(height: 30)         // as tall as the pulse and the graph beside it, so the three cards line up
                     }
                     card("MEMORY", value: Fmt.mem(s.memUsed), color: s.memFraction > 0.85 ? Theme.warn : Theme.mem,
-                         note: "of \(Fmt.mem(s.memTotal)) · swap \(Fmt.mem(s.swapUsed))", cta: "See apps") { model.route = .apps } extra: {
+                         note: "of \(Fmt.mem(s.memTotal)) · \(s.swapUsed == 0 ? "no swap" : "swap " + Fmt.mem(s.swapUsed))", cta: "See apps") { model.route = .apps } extra: {
                         Sparkline(values: monitor.memHistory, maxValue: 100, color: Theme.mem).frame(height: 30)
                     }
                 }

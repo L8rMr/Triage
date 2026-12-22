@@ -456,7 +456,7 @@ private struct IPhonePage: View {
                 }
             }
             if remote.exposed { Row(title: "From anywhere", hint: PortMap.tcp.mapped.map { "Ready. Your router forwards \($0.host):\($0.port) to this Mac, so paired iPhones connect from anywhere." }
-                    ?? "Home Wi-Fi only until your router opens a door: turn on UPnP or NAT-PMP in its settings.") {
+                    ?? "Home Wi-Fi only for now: your router isn't letting phones in from outside. Turn on UPnP in your router's app.") {
                 Text(cloud.status).font(.ui(size: 12)).foregroundStyle(.secondary).multilineTextAlignment(.trailing).frame(maxWidth: 360, alignment: .trailing)
             } }
             if remote.exposed { Row(title: "Pair from anywhere", hint: "For a phone that isn't on this Wi-Fi and has no iCloud (Android): a one-time code, good for 10 minutes.") {
@@ -524,7 +524,7 @@ private struct ConnectionLogPage: View {
     private func when(_ d: Date) -> String { d.formatted(.dateTime.month(.abbreviated).day().hour().minute().second()) }
 
     var body: some View {
-        PageHeader(title: "Connection Log", subtitle: "Every time a phone connects, knocks, or drops, and every door this Mac opens, with the reason when one fails.")
+        PageHeader(title: "Connection Log", subtitle: "Every time a phone connects or drops, and why when it fails.")
         Group_(title: "Show") {
             HStack(spacing: 8) {
                 Picker("", selection: $filter) {

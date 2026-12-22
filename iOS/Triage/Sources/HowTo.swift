@@ -69,14 +69,17 @@ struct HowToScreen: View {
 
     var body: some View {
         List {
-            ForEach(topics, id: \.0) { t in
-                Section {
-                    ForEach(t.2, id: \.self) { line in
-                        Text(line).font(.subheadline).fixedSize(horizontal: false, vertical: true)
-                    }
-                } header: { Label(t.0, systemImage: t.1) }
+            Group {
+                ForEach(topics, id: \.0) { t in
+                    Section {
+                        ForEach(t.2, id: \.self) { line in
+                            Text(line).font(.subheadline).fixedSize(horizontal: false, vertical: true)
+                        }
+                    } header: { Label(t.0, systemImage: t.1) }
+                }
+                Section { Text("Tap any question mark in the app for a quick explanation of what's next to it.").font(.footnote).foregroundStyle(.secondary) }
             }
-            Section { Text("Tap any question mark in the app for a quick explanation of what's next to it.").font(.footnote).foregroundStyle(.secondary) }
+            .listRowBackground(Color.glass700)      // the theme's card, not iOS gray
         }
         .listStyle(.insetGrouped)
         .scrollContentBackground(.hidden)

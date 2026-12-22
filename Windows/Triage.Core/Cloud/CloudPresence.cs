@@ -177,7 +177,7 @@ public sealed class CloudPresence
         {
             await CloudKitWeb.Shared.Save("mac-" + RemoteServer.MacID, "TriageMac", fields);
             Store.Set("cloud.published", true);
-            Set(PortMap.Tcp.Mapped != null || PortMap.Udp.Mapped != null ? "In iCloud · reachable from anywhere (router door open)"
+            Set(PortMap.Tcp.Mapped != null || PortMap.Udp.Mapped != null ? "In iCloud · reachable from anywhere"
                 : PublicAddress != null ? "In iCloud · reachable through iCloud knock" : "In iCloud");
         }
         catch (Exception e) { Set("iCloud: " + e.Message); }

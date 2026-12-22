@@ -125,7 +125,7 @@ fun ConnectScreen(link: MacLink, version: String) {
                 }
                 when (val ph = phase) {
                     is Phase.NeedsCode -> CodeEntry(link, ph.wrong)
-                    is Phase.Failed -> Failed(link, ph.why, net.second)
+                    is Phase.Failed -> Failed(link, ph.why, net.second, otherWiFi(target, lan, cards, onWiFi) != null)
                     is Phase.Connecting -> Connecting(link, target)
                     else -> MacList(link, lan, away, onWiFi)
                 }
@@ -327,15 +327,22 @@ private fun CodeEntry(link: MacLink, wrong: Boolean) {
 }
 
 @Composable
-private fun Failed(link: MacLink, why: String, vpn: Boolean) {
+private fun Failed(link: MacLink, why: String, vpn: Boolean, wrongWiFi: Boolean) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
     val p = Triage.palette
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
         if (vpn) Row(Modifier.fillMaxWidth().background(p.card, RoundedCornerShape(12.dp)).padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Icon(Icons.Filled.Lock, null, tint = p.secondary)
-            Text("A VPN is on. If your VPN's owner (your work, say) sends all traffic through it, connect on home Wi-Fi or pause the VPN.",
+            Text("A VPN is on, and it may be blocking the way. Pause it, or connect on home Wi-Fi.",
                 style = MaterialTheme.typography.bodySmall, color = p.secondary)
         }
-        Button(onClick = { link.disconnect() }) { Text("Try again") }
+        // the one button that fixes the likeliest cause; trying again is always there under it
+        val fix = if (wrongWiFi) "Open Wi-Fi Settings" to android.provider.Settings.ACTION_WIFI_SETTINGS
+            else if (vpn) "Open VPN Settings" to android.provider.Settings.ACTION_VPN_SETTINGS else null
+        if (fix != null) {
+            Button(onClick = { runCatching { ctx.startActivity(android.content.Intent(fix.second)) } }) { Text(fix.first) }
+            OutlinedButton(onClick = { link.disconnect() }) { Text("Try again") }
+        } else Button(onClick = { link.disconnect() }) { Text("Try again") }
         DetailsCard(link, why)
     }
 }
@@ -349,23 +356,18 @@ private fun Connecting(link: MacLink, target: String) {
     var details by remember { mutableStateOf(Core.prefs.bool("connect.details")) }
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) { while (true) { delay(1000); now = System.currentTimeMillis() } }
-    val plain = when {
-        step.isEmpty() || step == "Starting" -> "Starting"
-        step.startsWith("Connected") -> "Connected"
-        step.contains("answered") -> "$target answered · checking this phone"
-        step.contains("Wi-Fi") || step.contains("computer's address") -> "Looking on this Wi-Fi"
-        else -> "Trying over the internet"
-    }
+    val plain = com.alenlvovich.triage.core.link.ConnWords.step(step, com.alenlvovich.triage.core.link.Computers.pretty(target))
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             CircularProgressIndicator(Modifier.size(20.dp), color = p.accent, strokeWidth = 2.dp)
-            Text(if (details) step.ifEmpty { "Starting" } else plain, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, color = p.text)
+            Text(plain, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, color = p.text)
         }
         if (details) {
             val t = ((now - started) / 1000).toInt().coerceAtLeast(0)
             val left = (link.giveUpSeconds - t).coerceAtLeast(0)
             LinearProgressIndicator(progress = { (t.toFloat() / link.giveUpSeconds).coerceAtMost(1f) }, Modifier.width(240.dp), color = p.accent)
             Text("$t s · gives up in $left s", style = MaterialTheme.typography.labelSmall, color = p.secondary)
+            if (step.isNotEmpty()) Text(step, style = MaterialTheme.typography.bodySmall, color = p.secondary, textAlign = TextAlign.Center)
         }
         DetailsCard(link, null, details) { details = it; Core.prefs.putBool("connect.details", it) }
         OutlinedButton(onClick = { link.disconnect() }) { Text("Cancel") }

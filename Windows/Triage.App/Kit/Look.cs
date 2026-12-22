@@ -54,6 +54,9 @@ public static class Look
     /// Reduce motion in Triage; then their choice sticks.
     public static bool ReduceMotion => Store.Bool("theme.reduceMotion", !System.Windows.SystemParameters.ClientAreaAnimation);
 
+    /// A color of Home's own (the purple of screen time, say), except in themes with a strict palette: a one-bit
+    /// Macintosh or a green phosphor tube never showed purple.
+    public static Color Own(uint rgb, uint themed) => C(Theme.Id is "mac1bit" or "phosphor" or "win95" or "braun" ? themed : rgb);
     public static Color C(uint rgb, byte a = 255) => Color.FromArgb(a, (byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb);
     public static SolidColorBrush B(uint rgb, byte a = 255) { var b = new SolidColorBrush(C(rgb, a)); b.Freeze(); return b; }
     public static SolidColorBrush B(Color c) { var b = new SolidColorBrush(c); b.Freeze(); return b; }

@@ -7,8 +7,6 @@ import LocalAuthentication
 @MainActor final class AppLock: ObservableObject {
     static let shared = AppLock()
     static let key = "app.lock"
-    /// Switching apps for a moment doesn't ask again.
-    static let grace: TimeInterval = 60
 
     @Published private(set) var locked = false
     @Published private(set) var note: String?
@@ -17,13 +15,6 @@ import LocalAuthentication
     private var asking = false
 
     var on: Bool { UserDefaults.standard.bool(forKey: Self.key) }
-
-    /// Should coming back after `away` seconds ask again? (nil: a fresh launch)
-    nonisolated static func shouldLock(on: Bool, away: TimeInterval?) -> Bool {
-        guard on else { return false }
-        guard let away else { return true }
-        return away < 0 || away >= grace       // a clock set back counts as a long time
-    }
 
     /// What this phone unlocks with, or nil when it has no passcode at all (then there's nothing to lock with).
     static var method: String? {
@@ -38,7 +29,7 @@ import LocalAuthentication
         }
     }
 
-    func launched() { if Self.shouldLock(on: on, away: nil) { lock(); ask() } }
+    func launched() { if LockRule.ask(on: on, away: nil) { lock(); ask() } }
 
     func scene(_ p: ScenePhase) {
         guard on else { return }
@@ -50,7 +41,7 @@ import LocalAuthentication
             if locked { if left != nil { left = nil; ask() }; return }
             let away = left.map { Date().timeIntervalSince($0) }
             left = nil
-            if let away, Self.shouldLock(on: true, away: away) { lock(); ask() } else { uncover() }
+            if let away, LockRule.ask(on: true, away: away) { lock(); ask() } else { uncover() }
         default: break
         }
     }

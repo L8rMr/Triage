@@ -220,7 +220,7 @@ fun MainShell(link: MacLink, onPairAnother: () -> Unit) {
                 Row(Modifier.background(p.card, RoundedCornerShape(50)).padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Filled.Sync, null, Modifier.size(16.dp), tint = p.secondary)
                     Spacer(Modifier.width(6.dp))
-                    Text(if (step.isEmpty() || step.startsWith("Connected")) "Reconnecting to $name…" else "Reconnecting · $step",
+                    Text(if (step.isEmpty() || step.startsWith("Connected")) "Reconnecting to $name…" else com.alenlvovich.triage.core.link.ConnWords.step(step, name),
                         style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = p.text)
                 }
             }
