@@ -139,7 +139,7 @@ public sealed class AiAlerts
                     if (Array.IndexOf(buf, (byte)'\n', 0, n) >= 0) break;
                 }
                 var o = JsonNode.Parse(Encoding.UTF8.GetString(ms.ToArray())) as JsonObject;
-                if (Ask.From_(o?["ask"]) is { } ask)
+                if (Triage.Remote.Ask.From_(o?["ask"]) is { } ask)
                 {
                     await Asks.Serve(s, ask);
                     return;
