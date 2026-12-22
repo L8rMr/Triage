@@ -138,10 +138,10 @@ fun HomeScreen(nav: NavHostController) {
         }) {
             BoxWithConstraints(Modifier.fillMaxSize()) {
                 val n = HomeText.columns(maxWidth.value)
+                val pairs = HomeText.pairs(maxWidth.value, LocalDensity.current.fontScale)
                 Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
                     Header(vitals, offline, info?.user, name, justPaired, worksAway, w.mac) { link.justPaired.value = false }
                     val hidden by Core.theme.hidden.collectAsState()
-                    val pairs = HomeText.pairs(maxWidth.value, LocalDensity.current.fontScale)
                     if (!offline) vitals?.let { v ->
                         AttentionCard(HomeText.attention(if (v.diskTotal > 0) 1 - v.diskFreeFraction else 0.0, v.memFraction,
                             v.top?.filter { it.system != true }?.maxByOrNull { it.memory }?.name, v.battery?.percent, v.battery?.onAC ?: true),
