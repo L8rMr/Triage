@@ -44,6 +44,7 @@ public sealed class AiAlerts
     {
         if (started || !OperatingSystem.IsWindows()) return;
         started = true;
+        Asks.Door = PipeName;
         _ = Task.Run(Loop);
         sweeper = new Timer(async _ => await Sweep(), null, TimeSpan.FromSeconds(10), TimeSpan.FromMinutes(1));
         foreach (var d in DropDirs) try { Directory.CreateDirectory(d); } catch { }
@@ -130,7 +131,7 @@ public sealed class AiAlerts
                 using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
                 var ms = new MemoryStream();
                 var buf = new byte[4096];
-                while (ms.Length < 16_384)
+                while (ms.Length < 65_536)      // a question to answer carries the whole command
                 {
                     var n = await s.ReadAsync(buf, cts.Token);
                     if (n <= 0) break;
@@ -138,6 +139,11 @@ public sealed class AiAlerts
                     if (Array.IndexOf(buf, (byte)'\n', 0, n) >= 0) break;
                 }
                 var o = JsonNode.Parse(Encoding.UTF8.GetString(ms.ToArray())) as JsonObject;
+                if (Ask.From_(o?["ask"]) is { } ask)
+                {
+                    await Asks.Serve(s, ask);
+                    return;
+                }
                 var answer = o == null ? Fail("Triage didn't understand that")
                     : await Handle(o["message"]?.ToString() ?? "", o["title"]?.ToString(), o["from"]?.ToString(), o["auto"]?.GetValue<bool>() == true);
                 var bytes = Encoding.UTF8.GetBytes(answer.ToJsonString() + "\n");

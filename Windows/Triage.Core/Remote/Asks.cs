@@ -1,0 +1,283 @@
+using System.IO.Pipes;
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+
+namespace Triage.Remote;
+
+// Answering an AI agent from the phone.
+//
+// Claude Code and Codex run `triage ask` when they need a person (their own PermissionRequest and Stop hooks). It waits
+// for the phone's answer and prints it in the form the agent expects. Printing nothing means "ask at the computer", and
+// that is what happens whenever anything is off: Triage closed, no phone, no answer, someone back at the keyboard.
+// Nothing here can approve by itself: only an answer from a phone with Full control turns into an "allow".
+
+public sealed record AskChoice(string Question, bool Many, List<string> Options);
+
+/// What the phone is shown. The agent's own request stays with the `triage ask` that's waiting.
+public sealed record Ask(string Id, string From, string Kind, string Title, string Text, string Folder, List<AskChoice> Choices, bool Cut, bool Blocks)
+{
+    /// The whole request fits in a notification, so it can be approved from there. Anything longer has to be opened and
+    /// read first: nobody should approve the half of a command they can see.
+    public bool Short => !Cut && Kind == "permission" && Text.Length <= 160 && !Text.Contains('\n');
+
+    public D Wire()
+    {
+        return new D
+        {
+            ["id"] = Id, ["from"] = From, ["kind"] = Kind, ["title"] = Title, ["text"] = Text, ["folder"] = Folder, ["cut"] = Cut, ["short"] = Short,
+            ["choices"] = Choices.Select(c => (object?)new D { ["question"] = c.Question, ["many"] = c.Many, ["options"] = c.Options.Cast<object?>().ToList() }).ToList(),
+        };
+    }
+
+    public JsonObject Json() => (JsonObject)JsonNode.Parse(JsonSerializer.Serialize(this))!;
+    public static Ask? From_(JsonNode? n) { try { return n.Deserialize<Ask>(); } catch { return null; } }
+}
+
+/// The agents' hook formats, in and out. Pure, so every case is tested.
+public static class AskFormat
+{
+    public const int Most = 8000;
+
+    static string S(JsonNode? n) => n is JsonValue v && v.TryGetValue<string>(out var s) ? s : "";
+
+    /// null: not something to send to a phone.
+    public static Ask? Read(string from, JsonObject hook)
+    {
+        var codex = from == "Codex";
+        var folder = Path.GetFileName(S(hook["cwd"]).TrimEnd('/', '\\'));
+        var id = "ask-" + Guid.NewGuid().ToString().ToUpperInvariant();
+        if (S(hook["hook_event_name"]) == "Stop")
+        {
+            var said = S(hook["last_assistant_message"]).Trim();
+            if (said.Length == 0) return null;
+            return new(id, from, "reply", $"{from} is done", Clip(said, out var cut), folder, new(), cut, true);
+        }
+        if (S(hook["hook_event_name"]) != "PermissionRequest") return null;
+        var tool = S(hook["tool_name"]);
+        if (tool.Length == 0) return null;
+        var input = hook["tool_input"] as JsonObject ?? new();
+        if (tool == "AskUserQuestion")
+        {
+            var qs = (input["questions"] as JsonArray ?? new()).OfType<JsonObject>()
+                .Select(q => new AskChoice(S(q["question"]), q["multiSelect"] is JsonValue m && m.TryGetValue<bool>(out var b) && b,
+                    (q["options"] as JsonArray ?? new()).OfType<JsonObject>().Select(o => S(o["label"])).Where(l => l.Length > 0).ToList())).ToList();
+            if (qs.Count == 0 || qs.Any(q => q.Question.Length == 0)) return null;
+            return new(id, from, "choice", $"{from} has a question", Clip(string.Join("\n", qs.Select(q => q.Question)), out var c), folder, qs, c, codex);
+        }
+        // what it wants, in full: a command, a file and what goes in it, a plan, or the raw request for anything else
+        string title, text;
+        if (S(input["command"]) is { Length: > 0 } cmd) { title = $"{from} wants to run"; text = cmd; }
+        else if (S(input["plan"]) is { Length: > 0 } plan) { title = $"{from} has a plan"; text = plan; }
+        else if (S(input["file_path"]) is { Length: > 0 } file)
+        {
+            title = $"{from} wants to change a file";
+            var body = S(input["content"]) is { Length: > 0 } w ? w : S(input["new_string"]);
+            text = body.Length > 0 ? file + "\n\n" + body : file;
+            if (tool == "Read") title = $"{from} wants to read a file";
+        }
+        else if (S(input["url"]) is { Length: > 0 } url) { title = $"{from} wants to open"; text = url; }
+        else { title = $"{from} wants to use {tool}"; text = input.Count == 0 ? tool : input.ToJsonString(); }
+        return new(id, from, "permission", title, Clip(text, out var k), folder, new(), k, codex);
+    }
+
+    static string Clip(string s, out bool cut) { s = s.Trim(); cut = s.Length > Most; return cut ? s[..Most] : s; }
+
+    /// What to print for the agent. null (print nothing) unless the answer is one it was asked for.
+    public static string? Write(Ask ask, JsonObject hook, JsonObject answer)
+    {
+        var what = S(answer["answer"]); var said = S(answer["message"]).Trim();
+        if (ask.Kind == "reply") return what == "reply" && said.Length > 0 ? new JsonObject { ["decision"] = "block", ["reason"] = said }.ToJsonString() : null;
+        JsonObject d;
+        if (what == "deny") d = new() { ["behavior"] = "deny", ["message"] = said.Length > 0 ? "Denied from the phone: " + said : "Denied from the phone" };
+        else if (what == "allow" && ask.Kind == "permission")
+        {
+            d = new() { ["behavior"] = "allow" };
+            // Claude Code wants a plan handed back with its approval
+            if (S(hook["tool_name"]) == "ExitPlanMode" && hook["tool_input"] is JsonObject p) d["updatedInput"] = p.DeepClone();
+        }
+        else if (what == "choose" && ask.Kind == "choice" && answer["answers"] is JsonObject picked && hook["tool_input"] is JsonObject q)
+        {
+            var a = new JsonObject();
+            foreach (var c in ask.Choices)
+            {
+                var v = S(picked[c.Question]).Trim();
+                if (v.Length == 0) return null;      // half an answer isn't one
+                a[c.Question] = v;
+            }
+            var back = (JsonObject)q.DeepClone(); back["answers"] = a;
+            d = new() { ["behavior"] = "allow", ["updatedInput"] = back };
+        }
+        else return null;
+        return new JsonObject { ["hookSpecificOutput"] = new JsonObject { ["hookEventName"] = "PermissionRequest", ["decision"] = d } }.ToJsonString();
+    }
+
+    /// Scripts and scheduled runs have nobody to ask and must never be held up.
+    public static bool Unattended(string from, Func<string, string?> env, string parent)
+    {
+        if (from == "Codex") return System.Text.RegularExpressions.Regex.IsMatch(parent, @"(^|\s)(exec|e|review)(\s|$)");
+        if (env("CLAUDE_CODE_SESSION_ATTENDED") is { Length: > 0 } a) return a == "0";
+        return env("CLAUDE_CODE_ENTRYPOINT") is { Length: > 0 } e && e != "cli";
+    }
+
+    /// Claude Code doesn't tell a waiting hook that you answered at the computer, but it writes the outcome to the
+    /// session's log: true once the request that was open when we started has one.
+    public static bool Settled(IEnumerable<string> log, JsonObject hook)
+    {
+        var tool = S(hook["tool_name"]); var input = hook["tool_input"]?.ToJsonString();
+        var open = new HashSet<string>(); var seen = false;
+        foreach (var line in log)
+        {
+            if (!line.Contains("tool_use") && !line.Contains("tool_result")) continue;
+            JsonArray? c = null;
+            try { c = (JsonNode.Parse(line)?["message"] as JsonObject)?["content"] as JsonArray; } catch { }
+            foreach (var x in c?.OfType<JsonObject>() ?? Enumerable.Empty<JsonObject>())
+            {
+                if (S(x["type"]) == "tool_use" && S(x["name"]) == tool && x["input"]?.ToJsonString() == input) { open.Add(S(x["id"])); seen = true; }
+                if (S(x["type"]) == "tool_result") open.Remove(S(x["tool_use_id"]));
+            }
+        }
+        return seen && open.Count == 0;
+    }
+}
+
+/// Everything waiting for an answer on this PC.
+public sealed class Asks
+{
+    public static readonly Asks Shared = new();
+
+    // what the rest of Triage tells it (the tests put their own in)
+    public Func<bool> On = () => false;
+    public Func<double?> Idle = () => null;
+    public Func<double> AwaySeconds = () => 120;
+    /// Sends it to the phones. False when there's no phone that could answer.
+    public Func<Ask, Task<bool>> Tell = _ => Task.FromResult(false);
+    /// It's settled: phones take it down.
+    public Action<string> Gone = _ => { };
+    public TimeSpan Longest = TimeSpan.FromMinutes(55);
+    public TimeSpan Beat = TimeSpan.FromMilliseconds(400);
+
+    sealed class Waiting { public required Ask Ask; public readonly TaskCompletionSource<JsonObject?> Done = new(TaskCreationOptions.RunContinuationsAsynchronously); public volatile bool Told; }
+    readonly Dictionary<string, Waiting> open = new();
+
+    public List<Ask> Pending { get { lock (open) return open.Values.Where(w => w.Told).Select(w => w.Ask).ToList(); } }
+
+    bool Away => Idle() is not double i || i >= AwaySeconds();
+
+    /// Waits for the phone. null: ask at the computer. `gone` is the agent hanging up (answered there, or Escape).
+    public async Task<JsonObject?> Wait(Ask ask, CancellationToken gone)
+    {
+        if (!On()) return null;
+        // Codex shows nothing while it waits for us, and a finished turn looks busy: only hold those when nobody's there
+        if (ask.Blocks && !Away) return null;
+        var w = new Waiting { Ask = ask };
+        lock (open) { if (open.Count >= 20) return null; open[ask.Id] = w; }
+        try
+        {
+            var until = DateTime.UtcNow + Longest;
+            while (!gone.IsCancellationRequested && DateTime.UtcNow < until && !w.Done.Task.IsCompleted)
+            {
+                if (!On()) return null;
+                if (!w.Told && Away) { w.Told = true; if (!await Tell(ask)) return null; }
+                // back at the keyboard: hand it straight back
+                if (ask.Blocks && Idle() is double i && i < 3) return null;
+                await Task.WhenAny(w.Done.Task, Task.Delay(Beat, gone));
+            }
+            return w.Done.Task.IsCompletedSuccessfully ? w.Done.Task.Result : null;
+        }
+        finally
+        {
+            lock (open) open.Remove(ask.Id);
+            w.Done.TrySetResult(null);
+            if (w.Told) Gone(ask.Id);
+        }
+    }
+
+    /// The phone's answer. The first one counts; a second, or one that's too late, is told so.
+    public Ask Answer(string id, JsonObject answer)
+    {
+        Waiting? w;
+        lock (open) open.TryGetValue(id, out w);
+        if (w == null || !w.Done.TrySetResult(answer)) throw new RemoteError("That was already answered, or the agent moved on. Nothing was changed.");
+        return w.Ask;
+    }
+
+    // MARK: The door: the one `triage notify` uses, open to this Windows user only
+
+    public static string Door = "";
+
+    /// Holds the line open until the phone answers. The agent hanging up closes it.
+    public static async Task Serve(Stream s, Ask ask)
+    {
+        using var gone = new CancellationTokenSource();
+        _ = Task.Run(async () => { try { while (await s.ReadAsync(new byte[16]) > 0) { } } catch { } try { gone.Cancel(); } catch { } });
+        JsonObject? got = null;
+        try { got = await Shared.Wait(ask, gone.Token); } catch (OperationCanceledException) { }
+        await s.WriteAsync(Encoding.UTF8.GetBytes(new JsonObject { ["answer"] = got?.DeepClone() }.ToJsonString() + "\n"));
+        await s.FlushAsync();
+    }
+
+    /// For `triage ask`: the same door, waiting as long as it takes. null when Triage isn't there or `stop` says so.
+    static JsonObject? AskAndWait(JsonObject req, CancellationToken stop)
+    {
+        try
+        {
+            using var c = new NamedPipeClientStream(".", Door, PipeDirection.InOut, PipeOptions.CurrentUserOnly | PipeOptions.Asynchronous);
+            c.Connect(800);
+            c.Write(Encoding.UTF8.GetBytes(req.ToJsonString() + "\n"));
+            c.Flush();
+            var ms = new MemoryStream(); var buf = new byte[4096];
+            while (true)
+            {
+                var n = c.ReadAsync(buf, stop).AsTask().GetAwaiter().GetResult();
+                if (n <= 0) break;
+                ms.Write(buf, 0, n);
+                if (Array.IndexOf(buf, (byte)'\n', 0, n) >= 0) break;
+            }
+            return JsonNode.Parse(Encoding.UTF8.GetString(ms.ToArray())) as JsonObject;
+        }
+        catch { return null; }
+    }
+
+    // MARK: `triage ask`, run by the agent
+
+    /// Always exits 0 with either a real answer or nothing: a problem here must never block or approve anything.
+    public static int Cli(string[] a, Func<string?> stdin, TextWriter output, string parent)
+    {
+        try
+        {
+            var f = Array.IndexOf(a, "--from"); var from = f >= 0 && f + 1 < a.Length ? a[f + 1] : "Claude Code";
+            if (JsonNode.Parse(stdin() ?? "") is not JsonObject hook || AskFormat.Unattended(from, Environment.GetEnvironmentVariable, parent)) return 0;
+            if (AskFormat.Read(from, hook) is not { } ask) return 0;
+            using var stop = new CancellationTokenSource();
+            var log = hook["transcript_path"]?.ToString();
+            if (from != "Codex" && ask.Kind != "reply" && !string.IsNullOrEmpty(log)) _ = Task.Run(() => Watch(log, hook, stop));
+            var r = AskAndWait(new JsonObject { ["ask"] = ask.Json() }, stop.Token);
+            if (r?["answer"] is JsonObject got && AskFormat.Write(ask, hook, got) is { } text) output.WriteLine(text);
+        }
+        catch { }
+        return 0;
+    }
+
+    static async Task Watch(string path, JsonObject hook, CancellationTokenSource stop)
+    {
+        long last = -1;
+        while (!stop.IsCancellationRequested)
+        {
+            try
+            {
+                var n = new FileInfo(path).Length;
+                if (n != last)
+                {
+                    last = n;
+                    using var s = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+                    s.Seek(Math.Max(0, n - 2_000_000), SeekOrigin.Begin);      // the open request is always near the end
+                    var text = await new StreamReader(s).ReadToEndAsync();
+                    if (AskFormat.Settled(text.Split('\n'), hook)) { stop.Cancel(); return; }
+                }
+            }
+            catch { }
+            await Task.Delay(500);
+        }
+    }
+}
