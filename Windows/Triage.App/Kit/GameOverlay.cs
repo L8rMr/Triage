@@ -61,6 +61,7 @@ public sealed class GameOverlay : Window
 {
     static GameOverlay? open;
     public static bool On => open != null;
+    public static FrameworkElement? Picture => open?.bar;
     public static event Action? Changed;
     public static bool Placing { get; private set; }
 

@@ -616,6 +616,11 @@ public static class Shots
             }
         }
         plan.Add(("theme-back", () => { Store.Set("theme.mode", "auto"); Theme.ID = "vitalos"; w.Go("heart"); }));
+        // the overlay itself, really running: a mistake in it fails the build
+        plan.Add(("overlay-live", () => GameOverlay.Toggle()));
+        plan.Add(("overlay-stacked", () => { (OverlayLayout.For(null) with { Stacked = true, Stats = OverlayLayout.All.Select(a => a.Id).ToList() }).Save(null); GameOverlay.Refresh(); }));
+        plan.Add(("tool-overlay-on", () => w.Go("tool:overlay")));
+        plan.Add(("tool-overlay-off", () => GameOverlay.Toggle()));
         foreach (var t in new[] { "vitals", "net", "sound" }) { var tt = t; plan.Add(("panel-" + tt, () => TrayPanel.Make().Show(tt))); }
         var i = 0;
         var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
@@ -624,7 +629,7 @@ public static class Shots
         {
             try
             {
-                var el = plan[i].name.StartsWith("panel-") && TrayPanel.Current is { } tp ? (FrameworkElement)tp.Content : (FrameworkElement)w.Content;
+                var el = plan[i].name.StartsWith("panel-") && TrayPanel.Current is { } tp ? (FrameworkElement)tp.Content : plan[i].name.StartsWith("overlay-") ? GameOverlay.Picture ?? throw new("the overlay never opened") : (FrameworkElement)w.Content;
                 var k = plan[i].name.StartsWith("theme-") ? 2 : 1;      // theme pictures at 2x
                 var rtb = new RenderTargetBitmap((int)el.ActualWidth * k, (int)el.ActualHeight * k, 96 * k, 96 * k, PixelFormats.Pbgra32);
                 rtb.Render(el);
