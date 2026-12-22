@@ -36,11 +36,14 @@ struct MacFilePicker: View {
     var body: some View {
         NavigationStack {
             List {
-                Section("On \(link.macName)") {
-                    ForEach(places) { p in
-                        NavigationLink(value: FileEntry(name: p.name, path: p.path, dir: true)) { Label(p.name, systemImage: p.symbol) }
+                Group {
+                    Section("On \(link.macName)") {
+                        ForEach(places) { p in
+                            NavigationLink(value: FileEntry(name: p.name, path: p.path, dir: true)) { Label(p.name, systemImage: p.symbol) }
+                        }
                     }
                 }
+                .listRowBackground(Color.glass700)      // the theme's card, not iOS gray
             }
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
@@ -74,28 +77,31 @@ private struct PickFolder: View {
 
     var body: some View {
         List {
-            if loading { ProgressView() }
-            ForEach(entries) { e in
-                if e.isDir {
-                    NavigationLink(value: e) { Label(e.name, systemImage: "folder.fill") }
-                } else {
-                    let ok = state.allows(e)
-                    Button { state.toggle(e) } label: {
-                        HStack {
-                            Image(systemName: state.picked[e.path] != nil ? "checkmark.circle.fill" : "circle")
-                                .foregroundStyle(state.picked[e.path] != nil ? Color.phosphor : .secondary)
-                            Image(systemName: e.symbol).frame(width: 22).foregroundStyle(.secondary)
-                            VStack(alignment: .leading) {
-                                Text(e.name).lineLimit(1)
-                                Text(Fmt.bytes(e.size ?? 0) + " · " + Fmt.date(e.modified)).font(.caption).foregroundStyle(.secondary)
+            Group {
+                if loading { ProgressView() }
+                ForEach(entries) { e in
+                    if e.isDir {
+                        NavigationLink(value: e) { Label(e.name, systemImage: "folder.fill") }
+                    } else {
+                        let ok = state.allows(e)
+                        Button { state.toggle(e) } label: {
+                            HStack {
+                                Image(systemName: state.picked[e.path] != nil ? "checkmark.circle.fill" : "circle")
+                                    .foregroundStyle(state.picked[e.path] != nil ? Color.phosphor : .secondary)
+                                Image(systemName: e.symbol).frame(width: 22).foregroundStyle(.secondary)
+                                VStack(alignment: .leading) {
+                                    Text(e.name).lineLimit(1)
+                                    Text(Fmt.bytes(e.size ?? 0) + " · " + Fmt.date(e.modified)).font(.caption).foregroundStyle(.secondary)
+                                }
                             }
                         }
+                        .buttonStyle(.plain)
+                        .disabled(!ok)
+                        .opacity(ok ? 1 : 0.35)
                     }
-                    .buttonStyle(.plain)
-                    .disabled(!ok)
-                    .opacity(ok ? 1 : 0.35)
                 }
             }
+            .listRowBackground(Color.glass700)      // the theme's card, not iOS gray
         }
         .navigationTitle(title)
         .task {
@@ -165,27 +171,30 @@ struct DiskMapScreen: View {
 
     var body: some View {
         List {
-            Section {
-                Treemap(nodes: Array(nodes.prefix(40)))
-                    .frame(height: 260)
-                    .listRowInsets(EdgeInsets(top: 8, leading: 8, bottom: 8, trailing: 8))
-            } footer: {
-                Text(loading ? "Measuring… \(nodes.count) items so far" : "\(Fmt.bytes(total)) in \(nodes.count) items. Tap a folder to go inside.")
-            }
-            Section {
-                ForEach(nodes) { n in
-                    let row = VStack(alignment: .leading, spacing: 4) {
-                        HStack {
-                            Image(systemName: n.dir ? "folder.fill" : "doc").foregroundStyle(n.dir ? Color.folder : .secondary).frame(width: 22)
-                            Text(n.name).lineLimit(1)
-                            Spacer()
-                            Text(Fmt.bytes(n.size)).font(.subheadline.monospacedDigit()).foregroundStyle(.secondary)
+            Group {
+                Section {
+                    Treemap(nodes: Array(nodes.prefix(40)))
+                        .frame(height: 260)
+                        .listRowInsets(EdgeInsets(top: 8, leading: 8, bottom: 8, trailing: 8))
+                } footer: {
+                    Text(loading ? "Measuring… \(nodes.count) items so far" : "\(Fmt.bytes(total)) in \(nodes.count) items. Tap a folder to go inside.")
+                }
+                Section {
+                    ForEach(nodes) { n in
+                        let row = VStack(alignment: .leading, spacing: 4) {
+                            HStack {
+                                Image(systemName: n.dir ? "folder.fill" : "doc").foregroundStyle(n.dir ? Color.folder : .secondary).frame(width: 22)
+                                Text(n.name).lineLimit(1)
+                                Spacer()
+                                Text(Fmt.bytes(n.size)).font(.subheadline.monospacedDigit()).foregroundStyle(.secondary)
+                            }
+                            SizeBar(fraction: n.size / max(nodes.first?.size ?? 1, 1))
                         }
-                        SizeBar(fraction: n.size / max(nodes.first?.size ?? 1, 1))
+                        if n.dir { NavigationLink(value: n) { row } } else { row }
                     }
-                    if n.dir { NavigationLink(value: n) { row } } else { row }
                 }
             }
+            .listRowBackground(Color.glass700)      // the theme's card, not iOS gray
         }
         .listStyle(.insetGrouped)
         .navigationTitle(here.isEmpty ? "Disk Map" : name(here))
@@ -309,47 +318,50 @@ struct DuplicatesScreen: View {
 
     var body: some View {
         List {
-            Section {
-                Button { choosing = true } label: {
-                    LabeledContent("Look in", value: root.map { name($0) } ?? "Your home folder")
-                }
-                Picker("Ignore files under", selection: $minMB) {
-                    Text("100 KB").tag(0.1); Text("1 MB").tag(1.0); Text("10 MB").tag(10.0); Text("100 MB").tag(100.0)
-                }
-                Button(running ? "Stop" : (started ? "Scan again" : "Find duplicates")) { Task { if running { await stop() } else { await start() } } }
-                    .fontWeight(.semibold)
-            } footer: {
-                Text(running ? (status.isEmpty ? "Looking…" : status)
-                     : "Files count as duplicates only when their contents are identical, byte for byte. The oldest copy is kept.")
-            }
-            if !groups.isEmpty {
+            Group {
                 Section {
-                    Menu("Keep in each group…") {
-                        Button("The oldest copy") { keep { $0.min { $0.modified < $1.modified } } }
-                        Button("The newest copy") { keep { $0.max { $0.modified < $1.modified } } }
-                        Button("The one with the shortest path") { keep { $0.min { $0.path.count < $1.path.count } } }
+                    Button { choosing = true } label: {
+                        LabeledContent("Look in", value: root.map { name($0) } ?? "Your home folder")
                     }
+                    Picker("Ignore files under", selection: $minMB) {
+                        Text("100 KB").tag(0.1); Text("1 MB").tag(1.0); Text("10 MB").tag(10.0); Text("100 MB").tag(100.0)
+                    }
+                    Button(running ? "Stop" : (started ? "Scan again" : "Find duplicates")) { Task { if running { await stop() } else { await start() } } }
+                        .fontWeight(.semibold)
+                } footer: {
+                    Text(running ? (status.isEmpty ? "Looking…" : status)
+                         : "Files count as duplicates only when their contents are identical, byte for byte. The oldest copy is kept.")
                 }
-                ForEach(groups.indices, id: \.self) { gi in
-                    Section(name(groups[gi].first?.path ?? "") + " · " + Fmt.bytes(groups[gi].first?.size ?? 0) + " × \(groups[gi].count)") {
-                        ForEach(groups[gi], id: \.path) { f in
-                            Button { if marked.contains(f.path) { marked.remove(f.path) } else { marked.insert(f.path) } } label: {
-                                HStack {
-                                    Image(systemName: marked.contains(f.path) ? "trash.circle.fill" : "checkmark.circle")
-                                        .foregroundStyle(marked.contains(f.path) ? Color.coral : Color.healthy)
-                                    VStack(alignment: .leading) {
-                                        Text(folder(f.path, home: link.info?.home)).font(.subheadline).lineLimit(2)
-                                        Text("Modified " + Fmt.date(f.modified)).font(.caption).foregroundStyle(.secondary)
-                                    }
-                                }
-                            }
-                            .buttonStyle(.plain)
+                if !groups.isEmpty {
+                    Section {
+                        Menu("Keep in each group…") {
+                            Button("The oldest copy") { keep { $0.min { $0.modified < $1.modified } } }
+                            Button("The newest copy") { keep { $0.max { $0.modified < $1.modified } } }
+                            Button("The one with the shortest path") { keep { $0.min { $0.path.count < $1.path.count } } }
                         }
                     }
+                    ForEach(groups.indices, id: \.self) { gi in
+                        Section(name(groups[gi].first?.path ?? "") + " · " + Fmt.bytes(groups[gi].first?.size ?? 0) + " × \(groups[gi].count)") {
+                            ForEach(groups[gi], id: \.path) { f in
+                                Button { if marked.contains(f.path) { marked.remove(f.path) } else { marked.insert(f.path) } } label: {
+                                    HStack {
+                                        Image(systemName: marked.contains(f.path) ? "trash.circle.fill" : "checkmark.circle")
+                                            .foregroundStyle(marked.contains(f.path) ? Color.coral : Color.healthy)
+                                        VStack(alignment: .leading) {
+                                            Text(folder(f.path, home: link.info?.home)).font(.subheadline).lineLimit(2)
+                                            Text("Modified " + Fmt.date(f.modified)).font(.caption).foregroundStyle(.secondary)
+                                        }
+                                    }
+                                }
+                                .buttonStyle(.plain)
+                            }
+                        }
+                    }
+                } else if started && !running {
+                    Text("No duplicates found.").foregroundStyle(.secondary)
                 }
-            } else if started && !running {
-                Text("No duplicates found.").foregroundStyle(.secondary)
             }
+            .listRowBackground(Color.glass700)      // the theme's card, not iOS gray
         }
         .listStyle(.insetGrouped)
         .navigationTitle("Duplicate Finder")
@@ -451,37 +463,40 @@ struct ForgottenScreen: View {
 
     var body: some View {
         List {
-            Section {
-                Picker("Not opened in", selection: $months) {
-                    Text("6 months").tag(6); Text("1 year").tag(12); Text("2 years").tag(24); Text("3 years").tag(36)
-                }
-                Picker("Bigger than", selection: $minMB) {
-                    Text("10 MB").tag(10); Text("50 MB").tag(50); Text("200 MB").tag(200); Text("1 GB").tag(1000)
-                }
-                Button(running ? "Searching…" : "Find forgotten files") { Task { await start() } }.disabled(running).fontWeight(.semibold)
-            } footer: { Text("Big files in your home folder that you haven't opened in a long time.") }
-            if !items.isEmpty {
-                Section("\(items.count) files · \(Fmt.bytes(items.reduce(0) { $0 + $1.size }))") {
-                    ForEach(items) { f in
-                        Button { if picks.contains(f.path) { picks.remove(f.path) } else { picks.insert(f.path) } } label: {
-                            HStack {
-                                Image(systemName: picks.contains(f.path) ? "checkmark.circle.fill" : "circle")
-                                    .foregroundStyle(picks.contains(f.path) ? Color.phosphor : .secondary)
-                                VStack(alignment: .leading) {
-                                    Text(name(f.path)).lineLimit(1)
-                                    Text(folder(f.path, home: link.info?.home) + " · last opened " + Fmt.date(f.used))
-                                        .font(.caption).foregroundStyle(.secondary).lineLimit(1)
-                                }
-                                Spacer()
-                                Text(Fmt.bytes(f.size)).font(.subheadline.monospacedDigit())
-                            }
-                        }
-                        .buttonStyle(.plain)
+            Group {
+                Section {
+                    Picker("Not opened in", selection: $months) {
+                        Text("6 months").tag(6); Text("1 year").tag(12); Text("2 years").tag(24); Text("3 years").tag(36)
                     }
+                    Picker("Bigger than", selection: $minMB) {
+                        Text("10 MB").tag(10); Text("50 MB").tag(50); Text("200 MB").tag(200); Text("1 GB").tag(1000)
+                    }
+                    Button(running ? "Searching…" : "Find forgotten files") { Task { await start() } }.disabled(running).fontWeight(.semibold)
+                } footer: { Text("Big files in your home folder that you haven't opened in a long time.") }
+                if !items.isEmpty {
+                    Section("\(items.count) files · \(Fmt.bytes(items.reduce(0) { $0 + $1.size }))") {
+                        ForEach(items) { f in
+                            Button { if picks.contains(f.path) { picks.remove(f.path) } else { picks.insert(f.path) } } label: {
+                                HStack {
+                                    Image(systemName: picks.contains(f.path) ? "checkmark.circle.fill" : "circle")
+                                        .foregroundStyle(picks.contains(f.path) ? Color.phosphor : .secondary)
+                                    VStack(alignment: .leading) {
+                                        Text(name(f.path)).lineLimit(1)
+                                        Text(folder(f.path, home: link.info?.home) + " · last opened " + Fmt.date(f.used))
+                                            .font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                                    }
+                                    Spacer()
+                                    Text(Fmt.bytes(f.size)).font(.subheadline.monospacedDigit())
+                                }
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                } else if searched && !running {
+                    Text("Nothing forgotten that big. Nice.").foregroundStyle(.secondary)
                 }
-            } else if searched && !running {
-                Text("Nothing forgotten that big. Nice.").foregroundStyle(.secondary)
             }
+            .listRowBackground(Color.glass700)      // the theme's card, not iOS gray
         }
         .listStyle(.insetGrouped)
         .navigationTitle("Forgotten Files")
@@ -549,24 +564,27 @@ struct UninstallerScreen: View {
 
     var body: some View {
         List {
-            if loading { HStack { ProgressView(); Text("Measuring apps…").foregroundStyle(.secondary) } }
-            ForEach(shown) { a in
-                HStack(spacing: 12) {
-                    AppIconView(path: a.path)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(a.name).font(.subheadline.weight(.semibold))
-                        Text([a.version.map { "v\($0)" }, a.used.flatMap { $0 > 946_684_800 ? "used " + Fmt.date($0) : nil } ?? "never opened",
-                              a.leftovers > 0 ? "\(a.leftovers) leftovers" : nil].compactMap { $0 }.joined(separator: " · "))
-                            .font(.caption).foregroundStyle(.secondary).lineLimit(1)
+            Group {
+                if loading { HStack { ProgressView(); Text("Measuring apps…").foregroundStyle(.secondary) } }
+                ForEach(shown) { a in
+                    HStack(spacing: 12) {
+                        AppIconView(path: a.path)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(a.name).font(.subheadline.weight(.semibold))
+                            Text([a.version.map { "v\($0)" }, a.used.flatMap { $0 > 946_684_800 ? "used " + Fmt.date($0) : nil } ?? "never opened",
+                                  a.leftovers > 0 ? "\(a.leftovers) leftovers" : nil].compactMap { $0 }.joined(separator: " · "))
+                                .font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                        }
+                        Spacer()
+                        Text(Fmt.bytes(a.size + a.leftoverBytes)).font(.subheadline.monospacedDigit())
                     }
-                    Spacer()
-                    Text(Fmt.bytes(a.size + a.leftoverBytes)).font(.subheadline.monospacedDigit())
+                    .swipeActions {
+                        if link.canEdit { Button("Uninstall", role: .destructive) { removing = a } }
+                    }
+                    .contextMenu { if link.canEdit { Button("Uninstall…", role: .destructive) { removing = a } } }
                 }
-                .swipeActions {
-                    if link.canEdit { Button("Uninstall", role: .destructive) { removing = a } }
-                }
-                .contextMenu { if link.canEdit { Button("Uninstall…", role: .destructive) { removing = a } } }
             }
+            .listRowBackground(Color.glass700)      // the theme's card, not iOS gray
         }
         .listStyle(.insetGrouped)
         .navigationTitle("App Uninstaller")
@@ -643,42 +661,45 @@ struct StartupScreen: View {
 
     var body: some View {
         List {
-            Section {
-                if login.isEmpty { Text(loaded ? "None" : "Loading…").foregroundStyle(.secondary) }
-                ForEach(login, id: \.self) { n in
-                    Label(n, systemImage: "power").swipeActions {
-                        if link.canEdit { Button("Remove", role: .destructive) { Task { await removeLogin(n) } } }
+            Group {
+                Section {
+                    if login.isEmpty { Text(loaded ? "None" : "Loading…").foregroundStyle(.secondary) }
+                    ForEach(login, id: \.self) { n in
+                        Label(n, systemImage: "power").swipeActions {
+                            if link.canEdit { Button("Remove", role: .destructive) { Task { await removeLogin(n) } } }
+                        }
                     }
-                }
-            } header: { Text("Opens at login") } footer: { Text("Swipe to stop one opening when you log in.") }
-            ForEach(["You", "All users", "System"], id: \.self) { scope in
-                let list = items.filter { $0.scope == scope }
-                if !list.isEmpty {
-                    Section {
-                        ForEach(list) { i in
-                            HStack {
-                                VStack(alignment: .leading, spacing: 2) {
-                                    HStack(spacing: 6) {
-                                        Circle().fill(i.running ? Color.healthy : Color.secondary.opacity(0.4)).frame(width: 7, height: 7)
-                                        Text(i.vendor).font(.subheadline.weight(.semibold))
+                } header: { Text("Opens at login") } footer: { Text("Swipe to stop one opening when you log in.") }
+                ForEach(["You", "All users", "System"], id: \.self) { scope in
+                    let list = items.filter { $0.scope == scope }
+                    if !list.isEmpty {
+                        Section {
+                            ForEach(list) { i in
+                                HStack {
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        HStack(spacing: 6) {
+                                            Circle().fill(i.running ? Color.healthy : Color.secondary.opacity(0.4)).frame(width: 7, height: 7)
+                                            Text(i.vendor).font(.subheadline.weight(.semibold))
+                                        }
+                                        Text(i.label).font(.caption.monospaced()).foregroundStyle(.secondary).lineLimit(1)
                                     }
-                                    Text(i.label).font(.caption.monospaced()).foregroundStyle(.secondary).lineLimit(1)
-                                }
-                                Spacer()
-                                if i.canToggle && link.canEdit {
-                                    Toggle("", isOn: Binding(get: { i.enabled }, set: { on in Task { await set(i, on) } })).labelsHidden()
-                                } else {
-                                    Text(i.enabled ? "On" : "Off").font(.caption).foregroundStyle(.secondary)
+                                    Spacer()
+                                    if i.canToggle && link.canEdit {
+                                        Toggle("", isOn: Binding(get: { i.enabled }, set: { on in Task { await set(i, on) } })).labelsHidden()
+                                    } else {
+                                        Text(i.enabled ? "On" : "Off").font(.caption).foregroundStyle(.secondary)
+                                    }
                                 }
                             }
+                        } header: {
+                            Text(scope == "You" ? "Your background items" : scope == "All users" ? "For everyone" : "System services")
+                        } footer: {
+                            if scope != "You" { Text("These need an admin to change. Shown so you know what's running.") }
                         }
-                    } header: {
-                        Text(scope == "You" ? "Your background items" : scope == "All users" ? "For everyone" : "System services")
-                    } footer: {
-                        if scope != "You" { Text("These need an admin to change. Shown so you know what's running.") }
                     }
                 }
             }
+            .listRowBackground(Color.glass700)      // the theme's card, not iOS gray
         }
         .listStyle(.insetGrouped)
         .navigationTitle("Startup Items")
@@ -723,20 +744,23 @@ struct NetworkScreen: View {
 
     var body: some View {
         List {
-            if !available { Text("This \(W.mac) doesn't have nettop, so per-app traffic isn't available.").foregroundStyle(.secondary) }
-            let peak = max(apps.map { $0.down + $0.up }.max() ?? 1, 1)
-            ForEach(apps) { a in
-                VStack(alignment: .leading, spacing: 5) {
-                    HStack {
-                        Text(a.name).font(.subheadline.weight(.semibold)).lineLimit(1)
-                        Spacer()
-                        Label(Self.rate(a.down), systemImage: "arrow.down").font(.caption.monospacedDigit()).foregroundStyle(Color.phosphor)
-                        Label(Self.rate(a.up), systemImage: "arrow.up").font(.caption.monospacedDigit()).foregroundStyle(Color.amber)
+            Group {
+                if !available { Text("This \(W.mac) doesn't have nettop, so per-app traffic isn't available.").foregroundStyle(.secondary) }
+                let peak = max(apps.map { $0.down + $0.up }.max() ?? 1, 1)
+                ForEach(apps) { a in
+                    VStack(alignment: .leading, spacing: 5) {
+                        HStack {
+                            Text(a.name).font(.subheadline.weight(.semibold)).lineLimit(1)
+                            Spacer()
+                            Label(Self.rate(a.down), systemImage: "arrow.down").font(.caption.monospacedDigit()).foregroundStyle(Color.phosphor)
+                            Label(Self.rate(a.up), systemImage: "arrow.up").font(.caption.monospacedDigit()).foregroundStyle(Color.amber)
+                        }
+                        SizeBar(fraction: (a.down + a.up) / peak)
+                        Text("\(Fmt.bytes(a.received)) in · \(Fmt.bytes(a.sent)) out since it started").font(.caption2).foregroundStyle(.secondary)
                     }
-                    SizeBar(fraction: (a.down + a.up) / peak)
-                    Text("\(Fmt.bytes(a.received)) in · \(Fmt.bytes(a.sent)) out since it started").font(.caption2).foregroundStyle(.secondary)
                 }
             }
+            .listRowBackground(Color.glass700)      // the theme's card, not iOS gray
         }
         .listStyle(.insetGrouped)
         .navigationTitle("Network by App")
@@ -772,46 +796,49 @@ struct PortsScreen: View {
 
     var body: some View {
         List {
-            Section {
-                if listeners.isEmpty { Text("Nothing is listening.").foregroundStyle(.secondary) }
-                ForEach(listeners.sorted { $0.port < $1.port }) { l in
-                    HStack {
-                        Text(":\(l.port)").font(.headline.monospacedDigit()).frame(minWidth: 64, alignment: .leading)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(l.app).font(.subheadline.weight(.semibold))
-                            Text(l.local ? "This \(W.mac) only" : "Open to the network (\(l.host))").font(.caption)
-                                .foregroundStyle(l.local ? Color.secondary : Color.amber)
-                        }
-                        Spacer()
-                    }
-                    .swipeActions { if link.canEdit { Button("Stop", role: .destructive) { stopping = l } } }
-                }
-            } header: { Text("Listening") } footer: { Text("Swipe to stop a server.") }
-            if docker {
-                Section("Docker") {
-                    if containers.isEmpty { Text("No containers.").foregroundStyle(.secondary) }
-                    ForEach(containers) { c in
+            Group {
+                Section {
+                    if listeners.isEmpty { Text("Nothing is listening.").foregroundStyle(.secondary) }
+                    ForEach(listeners.sorted { $0.port < $1.port }) { l in
                         HStack {
-                            Circle().fill(c.running ? Color.healthy : Color.secondary.opacity(0.4)).frame(width: 8, height: 8)
+                            Text(":\(l.port)").font(.headline.monospacedDigit()).frame(minWidth: 64, alignment: .leading)
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(c.name).font(.subheadline.weight(.semibold))
-                                Text(c.image + (c.ports.isEmpty ? "" : " · " + c.ports)).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                                Text(l.app).font(.subheadline.weight(.semibold))
+                                Text(l.local ? "This \(W.mac) only" : "Open to the network (\(l.host))").font(.caption)
+                                    .foregroundStyle(l.local ? Color.secondary : Color.amber)
                             }
                             Spacer()
-                            if link.canEdit {
-                                Menu {
-                                    if c.running {
-                                        Button("Restart") { Task { await dock(c, "restart") } }
-                                        Button("Stop", role: .destructive) { Task { await dock(c, "stop") } }
-                                    } else {
-                                        Button("Start") { Task { await dock(c, "start") } }
-                                    }
-                                } label: { Image(systemName: "ellipsis.circle").accessibilityLabel("More") }
+                        }
+                        .swipeActions { if link.canEdit { Button("Stop", role: .destructive) { stopping = l } } }
+                    }
+                } header: { Text("Listening") } footer: { Text("Swipe to stop a server.") }
+                if docker {
+                    Section("Docker") {
+                        if containers.isEmpty { Text("No containers.").foregroundStyle(.secondary) }
+                        ForEach(containers) { c in
+                            HStack {
+                                Circle().fill(c.running ? Color.healthy : Color.secondary.opacity(0.4)).frame(width: 8, height: 8)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(c.name).font(.subheadline.weight(.semibold))
+                                    Text(c.image + (c.ports.isEmpty ? "" : " · " + c.ports)).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                                }
+                                Spacer()
+                                if link.canEdit {
+                                    Menu {
+                                        if c.running {
+                                            Button("Restart") { Task { await dock(c, "restart") } }
+                                            Button("Stop", role: .destructive) { Task { await dock(c, "stop") } }
+                                        } else {
+                                            Button("Start") { Task { await dock(c, "start") } }
+                                        }
+                                    } label: { Image(systemName: "ellipsis.circle").accessibilityLabel("More") }
+                                }
                             }
                         }
                     }
                 }
             }
+            .listRowBackground(Color.glass700)      // the theme's card, not iOS gray
         }
         .listStyle(.insetGrouped)
         .navigationTitle("Servers & Ports")
@@ -951,45 +978,48 @@ struct DrivesScreen: View {
 
     var body: some View {
         List {
-            if loading && drives.isEmpty { HStack { ProgressView(); Text("Asking the drives…").foregroundStyle(.secondary) } }
-            ForEach(drives) { d in
-                Section {
-                    HStack(spacing: 12) {
-                        Image(systemName: d.ssd ? "internaldrive.fill" : "externaldrive.fill").font(.title2).foregroundStyle(color(d.level))
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(d.name).font(.headline)
-                            Text("\(Fmt.bytes(d.size)) · \(d.bus) · \(d.isInternal ? "internal" : "external")").font(.caption).foregroundStyle(.secondary)
+            Group {
+                if loading && drives.isEmpty { HStack { ProgressView(); Text("Asking the drives…").foregroundStyle(.secondary) } }
+                ForEach(drives) { d in
+                    Section {
+                        HStack(spacing: 12) {
+                            Image(systemName: d.ssd ? "internaldrive.fill" : "externaldrive.fill").font(.title2).foregroundStyle(color(d.level))
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(d.name).font(.headline)
+                                Text("\(Fmt.bytes(d.size)) · \(d.bus) · \(d.isInternal ? "internal" : "external")").font(.caption).foregroundStyle(.secondary)
+                            }
+                            Spacer()
+                            Text(d.summary).font(.subheadline.weight(.semibold)).foregroundStyle(color(d.level)).multilineTextAlignment(.trailing)
                         }
-                        Spacer()
-                        Text(d.summary).font(.subheadline.weight(.semibold)).foregroundStyle(color(d.level)).multilineTextAlignment(.trailing)
+                        LabeledContent("SMART status", value: d.smart)
+                        if let v = d.percentUsed { LabeledContent("Wear", value: "\(v)% used") }
+                        if let v = d.hours { LabeledContent("Hours in use", value: "\(v.formatted()) h") }
+                        if let v = d.written { LabeledContent("Data written", value: Fmt.bytes(v)) }
+                        if let v = d.temp { LabeledContent("Temperature", value: "\(v) °C") }
+                        if let v = d.spare { LabeledContent("Spare blocks left", value: "\(v)%") }
+                        if let v = d.mediaErrors { LabeledContent("Media errors", value: "\(v)") }
+                        if let v = d.unsafeShutdowns { LabeledContent("Unsafe shutdowns", value: "\(v)") }
+                        if let t = d.trim { LabeledContent("TRIM", value: t) }
+                        ForEach(d.notes, id: \.self) { n in Label(n, systemImage: "info.circle").font(.caption).foregroundStyle(.secondary) }
                     }
-                    LabeledContent("SMART status", value: d.smart)
-                    if let v = d.percentUsed { LabeledContent("Wear", value: "\(v)% used") }
-                    if let v = d.hours { LabeledContent("Hours in use", value: "\(v.formatted()) h") }
-                    if let v = d.written { LabeledContent("Data written", value: Fmt.bytes(v)) }
-                    if let v = d.temp { LabeledContent("Temperature", value: "\(v) °C") }
-                    if let v = d.spare { LabeledContent("Spare blocks left", value: "\(v)%") }
-                    if let v = d.mediaErrors { LabeledContent("Media errors", value: "\(v)") }
-                    if let v = d.unsafeShutdowns { LabeledContent("Unsafe shutdowns", value: "\(v)") }
-                    if let t = d.trim { LabeledContent("TRIM", value: t) }
-                    ForEach(d.notes, id: \.self) { n in Label(n, systemImage: "info.circle").font(.caption).foregroundStyle(.secondary) }
+                }
+                if !smartctl && !drives.isEmpty {
+                    Section { Text("Install smartctl from Triage › Drive Health on the \(W.mac) for wear, hours, and temperature.").font(.footnote).foregroundStyle(.secondary) }
+                }
+                if !volumes.isEmpty {
+                    Section("Volumes") {
+                        ForEach(volumes) { v in
+                            VStack(alignment: .leading, spacing: 5) {
+                                HStack { Text(v.name).font(.subheadline.weight(.semibold)); Text(v.format).font(.caption).foregroundStyle(.secondary); Spacer()
+                                    Text("\(Fmt.bytes(v.importantFree)) free").font(.caption.monospacedDigit()) }
+                                SizeBar(fraction: v.total > 0 ? (v.total - v.importantFree) / v.total : 0)
+                            }
+                        }
+                        if snapshots > 0 { LabeledContent("Local Time Machine snapshots", value: "\(snapshots)") }
+                    }
                 }
             }
-            if !smartctl && !drives.isEmpty {
-                Section { Text("Install smartctl from Triage › Drive Health on the \(W.mac) for wear, hours, and temperature.").font(.footnote).foregroundStyle(.secondary) }
-            }
-            if !volumes.isEmpty {
-                Section("Volumes") {
-                    ForEach(volumes) { v in
-                        VStack(alignment: .leading, spacing: 5) {
-                            HStack { Text(v.name).font(.subheadline.weight(.semibold)); Text(v.format).font(.caption).foregroundStyle(.secondary); Spacer()
-                                Text("\(Fmt.bytes(v.importantFree)) free").font(.caption.monospacedDigit()) }
-                            SizeBar(fraction: v.total > 0 ? (v.total - v.importantFree) / v.total : 0)
-                        }
-                    }
-                    if snapshots > 0 { LabeledContent("Local Time Machine snapshots", value: "\(snapshots)") }
-                }
-            }
+            .listRowBackground(Color.glass700)      // the theme's card, not iOS gray
         }
         .listStyle(.insetGrouped)
         .navigationTitle("Drive Health")
@@ -1035,44 +1065,47 @@ struct WiFiScreen: View {
 
     var body: some View {
         List {
-            Section {
-                Toggle(isOn: Binding(get: { power }, set: { on in Task { await setPower(on) } })) { Label("Wi-Fi", systemImage: "wifi") }
-                    .disabled(!link.canEdit)
-                if let ssid {
-                    LabeledContent("Network", value: ssid)
-                    LabeledContent("Signal", value: "\(rssi) dBm · " + (rssi > -55 ? "excellent" : rssi > -67 ? "good" : rssi > -75 ? "fair" : "weak"))
-                    LabeledContent("Speed", value: "\(Int(tx)) Mbps")
-                    if let ip { LabeledContent("IP address", value: ip) }
-                } else if power {
-                    Text("Not connected").foregroundStyle(.secondary)
-                }
-            } header: { Text(link.macName) }
-            if power {
+            Group {
                 Section {
-                    ForEach(nets) { n in
-                        Button { if n.ssid != ssid { if n.secure && !n.known { password = ""; joining = n } else { Task { await join(n, nil) } } } } label: {
-                            HStack {
-                                Image(systemName: n.bars >= 3 ? "wifi" : n.bars == 2 ? "wifi" : "wifi.exclamationmark")
-                                    .symbolVariant(.none).foregroundStyle(n.bars >= 2 ? Color.phosphor : .secondary)
-                                VStack(alignment: .leading, spacing: 1) {
-                                    Text(n.ssid).fontWeight(n.ssid == ssid ? .semibold : .regular)
-                                    Text([n.channel, n.known ? "saved" : nil].compactMap { $0 }.joined(separator: " · ")).font(.caption).foregroundStyle(.secondary)
-                                }
-                                Spacer()
-                                if busy == n.ssid { ProgressView() }
-                                else if n.ssid == ssid { Image(systemName: "checkmark").foregroundStyle(Color.phosphor) }
-                                else if n.secure { Image(systemName: "lock.fill").font(.caption).foregroundStyle(.secondary) }
-                            }
-                        }
-                        .buttonStyle(.plain)
+                    Toggle(isOn: Binding(get: { power }, set: { on in Task { await setPower(on) } })) { Label("Wi-Fi", systemImage: "wifi") }
                         .disabled(!link.canEdit)
+                    if let ssid {
+                        LabeledContent("Network", value: ssid)
+                        LabeledContent("Signal", value: "\(rssi) dBm · " + (rssi > -55 ? "excellent" : rssi > -67 ? "good" : rssi > -75 ? "fair" : "weak"))
+                        LabeledContent("Speed", value: "\(Int(tx)) Mbps")
+                        if let ip { LabeledContent("IP address", value: ip) }
+                    } else if power {
+                        Text("Not connected").foregroundStyle(.secondary)
                     }
-                } header: {
-                    HStack { Text("Networks nearby"); Spacer(); if scanning { ProgressView() } }
-                } footer: {
-                    if !locationAllowed && nets.isEmpty { Text("Allow Location for Triage on the \(W.mac) (System Settings › Privacy) so \(W.os) shares network names.") }
+                } header: { Text(link.macName) }
+                if power {
+                    Section {
+                        ForEach(nets) { n in
+                            Button { if n.ssid != ssid { if n.secure && !n.known { password = ""; joining = n } else { Task { await join(n, nil) } } } } label: {
+                                HStack {
+                                    Image(systemName: n.bars >= 3 ? "wifi" : n.bars == 2 ? "wifi" : "wifi.exclamationmark")
+                                        .symbolVariant(.none).foregroundStyle(n.bars >= 2 ? Color.phosphor : .secondary)
+                                    VStack(alignment: .leading, spacing: 1) {
+                                        Text(n.ssid).fontWeight(n.ssid == ssid ? .semibold : .regular)
+                                        Text([n.channel, n.known ? "saved" : nil].compactMap { $0 }.joined(separator: " · ")).font(.caption).foregroundStyle(.secondary)
+                                    }
+                                    Spacer()
+                                    if busy == n.ssid { ProgressView() }
+                                    else if n.ssid == ssid { Image(systemName: "checkmark").foregroundStyle(Color.phosphor) }
+                                    else if n.secure { Image(systemName: "lock.fill").font(.caption).foregroundStyle(.secondary) }
+                                }
+                            }
+                            .buttonStyle(.plain)
+                            .disabled(!link.canEdit)
+                        }
+                    } header: {
+                        HStack { Text("Networks nearby"); Spacer(); if scanning { ProgressView() } }
+                    } footer: {
+                        if !locationAllowed && nets.isEmpty { Text("Allow Location for Triage on the \(W.mac) (System Settings › Privacy) so \(W.os) shares network names.") }
+                    }
                 }
             }
+            .listRowBackground(Color.glass700)      // the theme's card, not iOS gray
         }
         .listStyle(.insetGrouped)
         .navigationTitle("Wi-Fi")
@@ -1139,40 +1172,43 @@ struct SoundScreen: View {
 
     var body: some View {
         List {
-            Section {
-                HStack(spacing: 12) {
-                    Button { Task { await set(["muted": !muted]) } } label: {
-                        Image(systemName: muted ? "speaker.slash.fill" : "speaker.wave.2.fill").frame(width: 26)
-                    }
-                    .buttonStyle(.plain).foregroundStyle(muted ? Color.coral : Color.phosphor)
-                    Slider(value: $master, in: 0...1) { e in dragging = e; if !e { Task { await set(["master": master]) } } }
-                    Text(Fmt.pct(master * 100)).font(.caption.monospacedDigit()).frame(width: 40)
-                }
-                if !devices.isEmpty {
-                    Picker("Output", selection: Binding(get: { output }, set: { o in output = o; Task { await set(["output": o]) } })) {
-                        ForEach(devices) { Text($0.name).tag($0.id) }
-                    }
-                }
-            } header: { Text("\(link.macName) volume") }
-            Section {
-                if !supported { Text("Per-app volume needs \(W.os) 14.2 or later.").foregroundStyle(.secondary) }
-                if apps.isEmpty && supported { Text("Nothing is playing sound.").foregroundStyle(.secondary) }
-                ForEach(apps) { a in
-                    VStack(alignment: .leading, spacing: 4) {
-                        HStack {
-                            Circle().fill(a.playing ? Color.healthy : Color.secondary.opacity(0.4)).frame(width: 7, height: 7)
-                            Text(a.name).font(.subheadline.weight(.semibold))
-                            Spacer()
-                            Text(Fmt.pct(a.level * 100)).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+            Group {
+                Section {
+                    HStack(spacing: 12) {
+                        Button { Task { await set(["muted": !muted]) } } label: {
+                            Image(systemName: muted ? "speaker.slash.fill" : "speaker.wave.2.fill").frame(width: 26)
                         }
-                        Slider(value: Binding(get: { a.level }, set: { v in if let i = apps.firstIndex(where: { $0.id == a.id }) { apps[i].level = v } }),
-                               in: 0...1) { e in dragging = e; if !e, let v = apps.first(where: { $0.id == a.id })?.level { Task { await set(["app": a.id, "level": v]) } } }
+                        .buttonStyle(.plain).foregroundStyle(muted ? Color.coral : Color.phosphor)
+                        Slider(value: $master, in: 0...1) { e in dragging = e; if !e { Task { await set(["master": master]) } } }
+                        Text(Fmt.pct(master * 100)).font(.caption.monospacedDigit()).frame(width: 40)
                     }
+                    if !devices.isEmpty {
+                        Picker("Output", selection: Binding(get: { output }, set: { o in output = o; Task { await set(["output": o]) } })) {
+                            ForEach(devices) { Text($0.name).tag($0.id) }
+                        }
+                    }
+                } header: { Text("\(link.macName) volume") }
+                Section {
+                    if !supported { Text("Per-app volume needs \(W.os) 14.2 or later.").foregroundStyle(.secondary) }
+                    if apps.isEmpty && supported { Text("Nothing is playing sound.").foregroundStyle(.secondary) }
+                    ForEach(apps) { a in
+                        VStack(alignment: .leading, spacing: 4) {
+                            HStack {
+                                Circle().fill(a.playing ? Color.healthy : Color.secondary.opacity(0.4)).frame(width: 7, height: 7)
+                                Text(a.name).font(.subheadline.weight(.semibold))
+                                Spacer()
+                                Text(Fmt.pct(a.level * 100)).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                            }
+                            Slider(value: Binding(get: { a.level }, set: { v in if let i = apps.firstIndex(where: { $0.id == a.id }) { apps[i].level = v } }),
+                                   in: 0...1) { e in dragging = e; if !e, let v = apps.first(where: { $0.id == a.id })?.level { Task { await set(["app": a.id, "level": v]) } } }
+                        }
+                    }
+                    if let problem { Text(problem).font(.footnote).foregroundStyle(Color.amber) }
+                } header: { Text("Apps") } footer: {
+                    if !apps.isEmpty { Button("Reset all to 100%") { Task { await set(["reset": true]) } }.font(.footnote) }
                 }
-                if let problem { Text(problem).font(.footnote).foregroundStyle(Color.amber) }
-            } header: { Text("Apps") } footer: {
-                if !apps.isEmpty { Button("Reset all to 100%") { Task { await set(["reset": true]) } }.font(.footnote) }
             }
+            .listRowBackground(Color.glass700)      // the theme's card, not iOS gray
         }
         .listStyle(.insetGrouped)
         .navigationTitle("Sound Mixer")
@@ -1217,36 +1253,39 @@ struct TidyScreen: View {
 
     var body: some View {
         List {
-            if loading { HStack { ProgressView(); Text("Looking in Downloads…").foregroundStyle(.secondary) } }
-            else if items.isEmpty { Text("Downloads is already tidy.").foregroundStyle(.secondary) }
-            ForEach(kinds, id: \.self) { k in
-                let list = items.filter { $0.kind == k }
-                Section {
-                    ForEach(list) { i in
-                        Button { if picks.contains(i.path) { picks.remove(i.path) } else { picks.insert(i.path) } } label: {
-                            HStack {
-                                Image(systemName: picks.contains(i.path) ? "checkmark.circle.fill" : "circle")
-                                    .foregroundStyle(picks.contains(i.path) ? Color.phosphor : .secondary)
-                                VStack(alignment: .leading, spacing: 1) {
-                                    Text(i.name).lineLimit(1)
-                                    Text([Fmt.bytes(i.size), "added " + Fmt.date(i.added), i.source].compactMap { $0 }.joined(separator: " · "))
-                                        .font(.caption).foregroundStyle(.secondary).lineLimit(1)
+            Group {
+                if loading { HStack { ProgressView(); Text("Looking in Downloads…").foregroundStyle(.secondary) } }
+                else if items.isEmpty { Text("Downloads is already tidy.").foregroundStyle(.secondary) }
+                ForEach(kinds, id: \.self) { k in
+                    let list = items.filter { $0.kind == k }
+                    Section {
+                        ForEach(list) { i in
+                            Button { if picks.contains(i.path) { picks.remove(i.path) } else { picks.insert(i.path) } } label: {
+                                HStack {
+                                    Image(systemName: picks.contains(i.path) ? "checkmark.circle.fill" : "circle")
+                                        .foregroundStyle(picks.contains(i.path) ? Color.phosphor : .secondary)
+                                    VStack(alignment: .leading, spacing: 1) {
+                                        Text(i.name).lineLimit(1)
+                                        Text([Fmt.bytes(i.size), "added " + Fmt.date(i.added), i.source].compactMap { $0 }.joined(separator: " · "))
+                                            .font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                                    }
                                 }
                             }
+                            .buttonStyle(.plain)
                         }
-                        .buttonStyle(.plain)
-                    }
-                } header: {
-                    HStack {
-                        Text("\(k) → Downloads/\(k)")
-                        Spacer()
-                        Button(list.allSatisfy { picks.contains($0.path) } ? "None" : "All") {
-                            if list.allSatisfy({ picks.contains($0.path) }) { picks.subtract(list.map(\.path)) } else { picks.formUnion(list.map(\.path)) }
+                    } header: {
+                        HStack {
+                            Text("\(k) → Downloads/\(k)")
+                            Spacer()
+                            Button(list.allSatisfy { picks.contains($0.path) } ? "None" : "All") {
+                                if list.allSatisfy({ picks.contains($0.path) }) { picks.subtract(list.map(\.path)) } else { picks.formUnion(list.map(\.path)) }
+                            }
+                            .font(.caption.weight(.semibold))
                         }
-                        .font(.caption.weight(.semibold))
                     }
                 }
             }
+            .listRowBackground(Color.glass700)      // the theme's card, not iOS gray
         }
         .listStyle(.insetGrouped)
         .navigationTitle("Tidy Downloads")
@@ -1294,28 +1333,31 @@ struct AutopilotScreen: View {
 
     var body: some View {
         List {
-            if loaded && rules.isEmpty {
-                Text("No rules yet. Make them in Triage › Folder Autopilot on the \(W.mac); they run every 15 minutes.").foregroundStyle(.secondary)
-            }
-            ForEach(rules) { r in
-                Section {
-                    Toggle(isOn: Binding(get: { r.enabled }, set: { on in Task { await set(r, on) } })) {
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text(r.name).font(.headline)
-                            Text(r.sentence).font(.subheadline).foregroundStyle(.secondary)
+            Group {
+                if loaded && rules.isEmpty {
+                    Text("No rules yet. Make them in Triage › Folder Autopilot on the \(W.mac); they run every 15 minutes.").foregroundStyle(.secondary)
+                }
+                ForEach(rules) { r in
+                    Section {
+                        Toggle(isOn: Binding(get: { r.enabled }, set: { on in Task { await set(r, on) } })) {
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text(r.name).font(.headline)
+                                Text(r.sentence).font(.subheadline).foregroundStyle(.secondary)
+                            }
                         }
-                    }
-                    .disabled(!link.canEdit)
-                    HStack {
-                        Text(r.waiting == 0 ? "Nothing waiting" : "\(r.waiting) file\(r.waiting == 1 ? "" : "s") waiting").font(.caption)
-                        if let t = r.lastRun { Text("· last ran \(Fmt.date(t)) (\(r.lastCount))").font(.caption).foregroundStyle(.secondary) }
-                        Spacer()
-                        if link.canEdit {
-                            Button("Run now") { Task { await run(r) } }.buttonStyle(.bordered).controlSize(.small).disabled(r.waiting == 0)
+                        .disabled(!link.canEdit)
+                        HStack {
+                            Text(r.waiting == 0 ? "Nothing waiting" : "\(r.waiting) file\(r.waiting == 1 ? "" : "s") waiting").font(.caption)
+                            if let t = r.lastRun { Text("· last ran \(Fmt.date(t)) (\(r.lastCount))").font(.caption).foregroundStyle(.secondary) }
+                            Spacer()
+                            if link.canEdit {
+                                Button("Run now") { Task { await run(r) } }.buttonStyle(.bordered).controlSize(.small).disabled(r.waiting == 0)
+                            }
                         }
                     }
                 }
             }
+            .listRowBackground(Color.glass700)      // the theme's card, not iOS gray
         }
         .listStyle(.insetGrouped)
         .navigationTitle("Folder Autopilot")
@@ -1365,36 +1407,39 @@ struct ConverterScreen: View {
 
     var body: some View {
         List {
-            Section {
-                Button { picking = true } label: { Label(files.isEmpty ? "Choose files on \(link.macName)" : "Change files", systemImage: "plus.circle") }
-                ForEach(files) { f in Label(f.name, systemImage: f.symbol).lineLimit(1) }
-                    .onDelete { files.remove(atOffsets: $0); Task { await loadTargets() } }
-            } header: { Text("Files") } footer: {
-                Text("Images, PDFs, documents (Word, RTF, HTML, Markdown), audio, video, and data (CSV, TSV, JSON). The new files land next to the originals.")
-            }
-            if !targets.isEmpty {
-                Section("Convert to") {
-                    Picker("Format", selection: $to) { ForEach(targets, id: \.ext) { Text($0.label).tag($0.ext) } }
-                    if hasImages {
-                        VStack(alignment: .leading) {
-                            Text("Quality \(Int(quality * 100))%").font(.subheadline)
-                            Slider(value: $quality, in: 0.3...1)
+            Group {
+                Section {
+                    Button { picking = true } label: { Label(files.isEmpty ? "Choose files on \(link.macName)" : "Change files", systemImage: "plus.circle") }
+                    ForEach(files) { f in Label(f.name, systemImage: f.symbol).lineLimit(1) }
+                        .onDelete { files.remove(atOffsets: $0); Task { await loadTargets() } }
+                } header: { Text("Files") } footer: {
+                    Text("Images, PDFs, documents (Word, RTF, HTML, Markdown), audio, video, and data (CSV, TSV, JSON). The new files land next to the originals.")
+                }
+                if !targets.isEmpty {
+                    Section("Convert to") {
+                        Picker("Format", selection: $to) { ForEach(targets, id: \.ext) { Text($0.label).tag($0.ext) } }
+                        if hasImages {
+                            VStack(alignment: .leading) {
+                                Text("Quality \(Int(quality * 100))%").font(.subheadline)
+                                Slider(value: $quality, in: 0.3...1)
+                            }
                         }
                     }
-                }
-                Section {
-                    Button { Task { await convert() } } label: {
-                        HStack { Text(running ? "Converting…" : "Convert \(files.count) file\(files.count == 1 ? "" : "s")").fontWeight(.semibold); Spacer(); if running { ProgressView(value: progress).frame(width: 90) } }
+                    Section {
+                        Button { Task { await convert() } } label: {
+                            HStack { Text(running ? "Converting…" : "Convert \(files.count) file\(files.count == 1 ? "" : "s")").fontWeight(.semibold); Spacer(); if running { ProgressView(value: progress).frame(width: 90) } }
+                        }
+                        .disabled(running || to.isEmpty || !link.canEdit)
                     }
-                    .disabled(running || to.isEmpty || !link.canEdit)
+                }
+                if !outputs.isEmpty {
+                    Section("Made") { ForEach(outputs, id: \.self) { Label(name($0), systemImage: "checkmark.circle.fill").foregroundStyle(Color.healthy) } }
+                }
+                if !failed.isEmpty {
+                    Section("Didn't work") { ForEach(failed, id: \.self) { Text($0).font(.caption).foregroundStyle(Color.coral) } }
                 }
             }
-            if !outputs.isEmpty {
-                Section("Made") { ForEach(outputs, id: \.self) { Label(name($0), systemImage: "checkmark.circle.fill").foregroundStyle(Color.healthy) } }
-            }
-            if !failed.isEmpty {
-                Section("Didn't work") { ForEach(failed, id: \.self) { Text($0).font(.caption).foregroundStyle(Color.coral) } }
-            }
+            .listRowBackground(Color.glass700)      // the theme's card, not iOS gray
         }
         .listStyle(.insetGrouped)
         .navigationTitle("Converter")
@@ -1455,40 +1500,43 @@ struct RenameScreen: View {
 
     var body: some View {
         List {
-            Section {
-                Button { picking = true } label: { Label(files.isEmpty ? "Choose files on \(link.macName)" : "\(files.count) files · change", systemImage: "plus.circle") }
-            }
-            if !files.isEmpty {
+            Group {
                 Section {
-                    TextField("Pattern", text: $pattern).textInputAutocapitalization(.never).autocorrectionDisabled().font(.body.monospaced())
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        HStack {
-                            ForEach(["{name}", "{n}", "{date}", "{created}", "{folder}"], id: \.self) { t in
-                                Button(t) { pattern += t }.buttonStyle(.bordered).controlSize(.small).font(.caption.monospaced())
+                    Button { picking = true } label: { Label(files.isEmpty ? "Choose files on \(link.macName)" : "\(files.count) files · change", systemImage: "plus.circle") }
+                }
+                if !files.isEmpty {
+                    Section {
+                        TextField("Pattern", text: $pattern).textInputAutocapitalization(.never).autocorrectionDisabled().font(.body.monospaced())
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack {
+                                ForEach(["{name}", "{n}", "{date}", "{created}", "{folder}"], id: \.self) { t in
+                                    Button(t) { pattern += t }.buttonStyle(.bordered).controlSize(.small).font(.caption.monospaced())
+                                }
                             }
                         }
-                    }
-                    Stepper("Numbers start at \(start)", value: $start, in: 0...9999)
-                    Stepper("Digits: \(pad)", value: $pad, in: 1...6)
-                } header: { Text("New name") } footer: { Text("{n} numbers the files in the order shown. {date} is the date modified.") }
-                Section("Find and replace") {
-                    TextField("Find", text: $find).textInputAutocapitalization(.never).autocorrectionDisabled()
-                    TextField("Replace with", text: $replace).textInputAutocapitalization(.never).autocorrectionDisabled()
-                    Toggle("Regular expression", isOn: $regex)
-                    Picker("Letters", selection: $caseMode) {
-                        Text("Keep").tag("keep"); Text("lowercase").tag("lower"); Text("UPPERCASE").tag("upper"); Text("Title Case").tag("title"); Text("kebab-case").tag("kebab")
-                    }
-                }
-                Section("Preview") {
-                    ForEach(preview, id: \.path) { p in
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(name(p.path)).font(.caption).foregroundStyle(.secondary).strikethrough(name(p.path) != p.name)
-                            Text(p.name).font(.subheadline).foregroundStyle(p.clash ? Color.coral : .primary)
+                        Stepper("Numbers start at \(start)", value: $start, in: 0...9999)
+                        Stepper("Digits: \(pad)", value: $pad, in: 1...6)
+                    } header: { Text("New name") } footer: { Text("{n} numbers the files in the order shown. {date} is the date modified.") }
+                    Section("Find and replace") {
+                        TextField("Find", text: $find).textInputAutocapitalization(.never).autocorrectionDisabled()
+                        TextField("Replace with", text: $replace).textInputAutocapitalization(.never).autocorrectionDisabled()
+                        Toggle("Regular expression", isOn: $regex)
+                        Picker("Letters", selection: $caseMode) {
+                            Text("Keep").tag("keep"); Text("lowercase").tag("lower"); Text("UPPERCASE").tag("upper"); Text("Title Case").tag("title"); Text("kebab-case").tag("kebab")
                         }
                     }
-                    .onMove { from, to in files.move(fromOffsets: from, toOffset: to) }
+                    Section("Preview") {
+                        ForEach(preview, id: \.path) { p in
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(name(p.path)).font(.caption).foregroundStyle(.secondary).strikethrough(name(p.path) != p.name)
+                                Text(p.name).font(.subheadline).foregroundStyle(p.clash ? Color.coral : .primary)
+                            }
+                        }
+                        .onMove { from, to in files.move(fromOffsets: from, toOffset: to) }
+                    }
                 }
             }
+            .listRowBackground(Color.glass700)      // the theme's card, not iOS gray
         }
         .listStyle(.insetGrouped)
         .navigationTitle("Batch Rename")

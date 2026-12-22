@@ -230,7 +230,7 @@ struct GlanceDashboard: View {
                 PulseLine(bpm: monitor.bpm, color: color).frame(height: 40)
             }
             HStack(spacing: 14) {
-                stat("Calm", "\(Int(calm * 100))%")
+                if !pts.isEmpty { stat("Calm", "\(Int(calm * 100))%") }
                 if let peak { stat("Peak", "\(Int(peak.bpm)) at \(peak.t.formatted(date: .omitted, time: .shortened))") }
             }
         }
@@ -394,8 +394,8 @@ struct Tile<Content: View>: View {
         .background(alignment: .topTrailing) {
             Circle().fill(tint.opacity(0.16)).frame(width: 180, height: 180).blur(radius: 50).offset(x: 50, y: -60).allowsHitTesting(false)
         }
+        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))      // the glow only: the card after it keeps its own corners (square on a Macintosh)
         .glass(18)
-        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
         .contentShape(Rectangle())
         .onTapGesture { action?() }
     }
