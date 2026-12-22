@@ -201,7 +201,7 @@ public sealed class HomePage : PageBase
     static UIElement BigCard(string title, string value, Brush color, string note, string cta, Action go, UIElement extra)
     {
         var top = Ui.Row(Ui.Caps(title), Ui.T(cta + " →", 12, FontWeights.SemiBold, Look.Accent));
-        var v = Ui.V(8, top, Ui.T(value, 28, FontWeights.Bold, color), extra, Ui.T(note, 12, color: Look.Secondary));
+        var v = Ui.V(8, top, Ui.T(value, 28, FontWeights.Bold, color), new Border { Height = 30, Child = extra }, Ui.T(note, 12, color: Look.Secondary));
         var c = Ui.Card(v, 16);
         c.Hand(go);
         return c;
@@ -211,14 +211,15 @@ public sealed class HomePage : PageBase
 
     UIElement Glance()
     {
-        var tiles = new List<UIElement>();
+        // charts first, in tall tiles; the short facts after them in shorter ones, so no tile sits half empty
+        List<UIElement> tiles = new(), facts = new();
         if (Shown("home.screentime")) tiles.Add(ScreenTime());
         if (Shown("home.heartday")) tiles.Add(HeartDay());
-        if (Shown("home.uptime")) tiles.Add(UpTime());
-        if (Shown("home.computer")) tiles.Add(YourPC());
         if (Shown("home.hungry")) tiles.Add(Hungriest());
-        if (Shown("home.battery") && Vitals.Snap.Battery is { } b && (b.Cycles != null || b.Health != null)) tiles.Add(Battery(b));
-        return Ui.Grid(300, 14, tiles);
+        if (Shown("home.computer")) facts.Add(YourPC());
+        if (Shown("home.uptime")) facts.Add(UpTime());
+        if (Shown("home.battery") && Vitals.Snap.Battery is { } b && (b.Cycles != null || b.Health != null)) facts.Add(Battery(b));
+        return Ui.V(14, Ui.Grid(300, 14, tiles), Ui.Grid(300, 14, facts));
     }
 
     UIElement ScreenTime()
@@ -228,7 +229,7 @@ public sealed class HomePage : PageBase
         var top = t.Top(today, 3);
         var total = today?.Seconds.Values.Sum() ?? 0;
         var maxSecs = Math.Max(top.FirstOrDefault()?.Secs ?? 1, 1);
-        var tint = Look.C(0x7C5CFF);
+        var tint = Look.Own(0x7C5CFF, Look.Theme.Mem);
         var v = Ui.V(8, Ui.T(total < 60 ? "Just started" : Fmt.Span(total), 28, FontWeights.Bold));
         if (top.Count == 0) v.Children.Add(Ui.T("Counting the apps you use from now on. Check back in a bit.", 12, color: Look.Secondary, wrap: true));
         foreach (var a in top)
@@ -293,12 +294,12 @@ public sealed class HomePage : PageBase
             Ui.H(16, ring, Ui.V(2, Ui.T(Fmt.Span(up), 28, FontWeights.Bold), Ui.T($"since {boot:MMM d, h:mm tt}", 12, color: Look.Secondary))),
             Ui.T($"≈ {beats:N0} heartbeats since then", 12, FontWeights.Medium, Look.B(tint)),
             Ui.T(days > 7 ? "A restart would clear out the page file and stuck background work." : "Fresh enough. No restart needed.", 11, color: Look.Secondary, wrap: true));
-        return Tile.Make("UP AND RUNNING", "power", tint, v);
+        return Tile.Make("UP AND RUNNING", "power", tint, v, height: Tile.Short);
     }
 
     UIElement YourPC()
     {
-        var tint = Look.C(0x2FA8FF);
+        var tint = Look.Own(0x2FA8FF, Look.Theme.Cpu);
         var s = Vitals.Snap;
         var v = Ui.V(6);
         if (Platform.SetupDate is double d)
@@ -312,7 +313,7 @@ public sealed class HomePage : PageBase
         v.Children.Add(Fact("memorychip", $"{Fmt.Mem(s.MemTotal)} memory · {Environment.ProcessorCount} cores"));
         v.Children.Add(Fact("internaldrive", $"{Fmt.Bytes(s.DiskTotal)} disk · {(int)(s.DiskUsedFraction * 100)}% used"));
         v.Children.Add(Fact("pc", $"{Platform.OSName} · {Platform.Model}"));
-        return Tile.Make("YOUR PC", "pc", tint, v);
+        return Tile.Make("YOUR PC", "pc", tint, v, height: Tile.Short);
     }
 
     static string Age(DateTime since)

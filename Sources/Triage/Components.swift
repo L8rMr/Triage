@@ -16,6 +16,9 @@ enum Theme {
     static var mem: Color { t.mem }
     static var net: Color { t.net }
     static var heat: Color { t.heat }
+    /// A color of Home's own (the purple of screen time, say), except in themes with a strict palette: a one-bit
+    /// Macintosh or a green phosphor tube never showed purple.
+    static func own(_ c: Color, _ themed: Color) -> Color { ["mac1bit", "phosphor", "win95", "braun"].contains(t.id) ? themed : c }
     static var warn: Color { t.warn }
     static var selection: Color { t.selection }
     static var selectionText: Color { t.selectionText }

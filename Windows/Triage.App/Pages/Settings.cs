@@ -377,9 +377,9 @@ public sealed class SettingsPage : PageBase
         var v6 = Reach.PublicV6();
         var door = PortMap.Tcp.Mapped;
         var away = r.Mode == RemoteMode.Off ? "Off" : !r.ReachAnywhere ? "Home network only (Reach this PC from anywhere is off)"
-            : door is var (dh, dp) ? $"Ready. Your router forwards {dh}:{dp} to this PC, so paired {Phone.Word}s connect from anywhere."
-            : v6.Count > 0 ? $"Through IPv6 ({v6[0]}), if your router allows incoming connections. For a sure thing, turn on UPnP in your router's settings."
-            : "Home Wi-Fi only for now: your router didn't open a door. Turn on UPnP (or NAT-PMP) in its settings, then reopen Triage.";
+            : door is var (dh, dp) ? $"Ready. Paired {Phone.Word}s can connect from anywhere."
+            : v6.Count > 0 ? "Works if your router allows it. To be sure, turn on UPnP in your router's app."
+            : "Home Wi-Fi only for now: your router isn't letting phones in from outside. Turn on UPnP in your router's app, then reopen Triage.";
         if (r.Exposed)
             away += !QuicDoor.Shared.Open ? $" Fast link: not running{(QuicDoor.Shared.Why is { } w ? " (" + w + ")" : "")}."
                   : PortMap.Udp.Mapped is var (uh, up) ? $" Fast link: open on {uh}:{up}, the way in on phone networks."
@@ -511,7 +511,7 @@ public sealed class SettingsPage : PageBase
             ? Ui.Row(Ui.V(2, Ui.T(e.Action, 13, FontWeights.Medium, Look.Warn, wrap: true).Also(t => t.MaxWidth = 720),
                 Ui.T($"{e.Device} · {When(e.T)}", 11, color: Look.Secondary)), null)
             : Row(e.Action, $"{e.Device} · {When(e.T)}", null)).ToList();
-        if (rows.Count == 0) rows.Add(Row(logFilter == "trouble" ? "No failed connections" : "Nothing yet", "It fills in as phones connect, knock, and go away.", null));
+        if (rows.Count == 0) rows.Add(Row(logFilter == "trouble" ? "No failed connections" : "Nothing yet", "It fills in as phones connect and leave.", null));
         v.Children.Add(Group($"{shown.Count} of the last {all.Count} events", rows.ToArray()));
         return v;
     }

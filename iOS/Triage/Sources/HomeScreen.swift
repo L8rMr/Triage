@@ -22,9 +22,46 @@ struct HomeScreen: View {
     private var waiting: RedactionReasons { link.vitals == nil ? .placeholder : [] }
 
     private var columnCount: Int { width > 1000 ? 3 : width > 640 ? 2 : 1 }
+    /// The numbers you check most sit two by two on a phone, so they're all on the first screen. Large text keeps one
+    /// per row.
+    private var pairs: Bool { columnCount == 1 && width >= 350 && typeSize < .xxLarge }
+
+    private var attention: Attention? {
+        guard !offline, let v = link.vitals else { return nil }
+        return Attention.pick(diskUsed: v.diskTotal > 0 ? 1 - v.diskFreeFraction : 0, memUsed: v.memFraction,
+                              topApp: v.top?.filter { $0.system != true }.max { $0.memory < $1.memory }?.name,
+                              battery: v.battery?.percent, onPower: v.battery?.onAC ?? true)
+    }
+
+    /// The one thing worth doing something about, with the button that does it. Nothing here when all is well.
+    @ViewBuilder private var attentionCard: some View {
+        switch attention {
+        case .disk(let used):
+            Button { go(.tools) } label: { attentionRow("internaldrive.fill", "The disk is \(used)% full", "Free up space") }.buttonStyle(.plain)
+        case .memory(let app):
+            NavigationLink { AppsScreen(sort: "mem") } label: {
+                attentionRow("memorychip.fill", app.map { "Memory is nearly full. \($0) is using the most" } ?? "Memory is nearly full", "See apps")
+            }
+            .buttonStyle(.plain)
+        case .battery(let p): attentionRow("battery.25percent", "The battery is at \(p)%. Plug it in soon", nil)
+        case nil: EmptyView()
+        }
+    }
+    private func attentionRow(_ symbol: String, _ text: String, _ cta: String?) -> some View {
+        Card(padding: 14) {
+            HStack(spacing: 12) {
+                Image(systemName: symbol).foregroundStyle(Color.amber).accessibilityHidden(true)
+                Text(text).font(.subheadline.weight(.semibold)).fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 8)
+                if let cta { Text(cta).font(.subheadline.weight(.semibold)).foregroundStyle(ThemeModel.shared.buttonTint) }
+            }
+        }
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
+    }
 
     /// Tiles in reading order, paired so neighbours are similar in size.
-    private var tiles: [AnyView] {
+    private var tiles: (now: [AnyView], more: [AnyView]) {
         let th = ThemeModel.shared
         var t: [AnyView] = []
         func add(_ id: String, _ v: AnyView) { if th.shown("home.\(id)") { t.append(v) } }
@@ -32,32 +69,32 @@ struct HomeScreen: View {
         add("storage", AnyView(storageTile))
         add("memory", AnyView(NavigationLink { AppsScreen(sort: "mem") } label: { memoryTile }.buttonStyle(.plain).accessibilityHint("Shows which apps use the most memory")))
         if link.vitals?.battery != nil { add("battery", AnyView(batteryTile)) }
+        let now = t
+        t = []
         if let g = glance {
             add("screentime", AnyView(screenTimeTile(g))); add("heartday", AnyView(heartDayTile(g)))
             add("uptime", AnyView(uptimeTile(g))); add("computer", AnyView(macTile(g)))
             if !g.hungry.isEmpty { add("hungry", AnyView(hungryTile(g))) }
         }
-        return t
+        return (now, t)
     }
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 header
-                // a real grid: every tile in a row stretches to the tallest one, so edges line up
-                let all = tiles, n = columnCount
-                Grid(alignment: .topLeading, horizontalSpacing: 14, verticalSpacing: 14) {
-                    ForEach(Array(stride(from: 0, to: all.count, by: n)), id: \.self) { start in
-                        GridRow {
-                            ForEach(0..<n, id: \.self) { i in
-                                if start + i < all.count {
-                                    all[start + i].frame(maxHeight: .infinity, alignment: .top)
-                                } else {
-                                    Color.clear.gridCellUnsizedAxes([.horizontal, .vertical])
-                                }
-                            }
-                        }
+                attentionCard
+                let all = tiles
+                if pairs {
+                    VStack(spacing: 14) {
+                        // an odd one out (a desktop computer has no battery) goes first, full width
+                        let odd = all.now.count % 2
+                        ForEach(0..<odd, id: \.self) { all.now[$0] }
+                        grid(Array(all.now.dropFirst(odd)), 2)
+                        grid(all.more, 1)
                     }
+                } else {
+                    grid(all.now + all.more, columnCount)
                 }
             }
             .padding(16)
@@ -75,6 +112,23 @@ struct HomeScreen: View {
             }
         }
         .refreshable { if let d = try? await link.call("glance"), let g: Glance = decode(d) { glance = g } }
+    }
+
+    /// A real grid: every tile in a row stretches to the tallest one, so edges line up.
+    private func grid(_ all: [AnyView], _ n: Int) -> some View {
+        Grid(alignment: .topLeading, horizontalSpacing: 14, verticalSpacing: 14) {
+            ForEach(Array(stride(from: 0, to: all.count, by: n)), id: \.self) { start in
+                GridRow {
+                    ForEach(0..<n, id: \.self) { i in
+                        if start + i < all.count {
+                            all[start + i].frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                        } else {
+                            Color.clear.gridCellUnsizedAxes([.horizontal, .vertical])
+                        }
+                    }
+                }
+            }
+        }
     }
 
     private var greeting: String {
@@ -150,9 +204,9 @@ struct HomeScreen: View {
                     .lineLimit(1).minimumScaleFactor(0.6)
                     .redacted(reason: waiting)
                 Text("bpm").font(.caption.monospaced()).foregroundStyle(.secondary)
-                Spacer()
-                Text(lost ? "LEADS OFF" : v?.status ?? "").font(lost ? Font.caption.weight(.bold).monospaced() : Font.subheadline.weight(.semibold))
-                    .foregroundStyle(c)
+                Spacer(minLength: 0)
+                if !pairs || lost { Text(lost ? "LEADS OFF" : v?.status ?? "").font(lost ? Font.caption.weight(.bold).monospaced() : Font.subheadline.weight(.semibold))
+                    .foregroundStyle(c).lineLimit(1).minimumScaleFactor(0.5) }
             }
             .accessibilityElement(children: .combine)
             .accessibilityLabel(v == nil ? "Waiting for the first reading" : lost ? "Leads off. No live reading." : "Heart rate \(Int(shown.bpm.rounded())) beats per minute, \(v?.status ?? "")")
@@ -183,7 +237,6 @@ struct HomeScreen: View {
                 Text(Fmt.mem(v.memUsed)).font(.hero(big)).lineLimit(1).minimumScaleFactor(0.6)
                 Text("of \(Fmt.mem(v.memTotal))\((v.swap ?? 0) > 0 ? " · swap \(Fmt.mem(v.swap ?? 0))" : "")").font(.caption).foregroundStyle(.secondary)
                 bar(v.memFraction, stress: stress)
-                Text("Tap to see which apps use it").font(.caption2).foregroundStyle(.secondary)
             }
             .redacted(reason: waiting)
         }

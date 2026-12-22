@@ -66,6 +66,22 @@ object HomeText {
     /** The busiest apps of the week (not the system), and the system's own share. */
     fun hungry(g: Glance): Pair<List<Glance.Hungry>, Glance.Hungry?> = g.hungry.filter { it.system != true } to g.hungry.firstOrNull { it.system == true }
 
+    /** The one thing on the computer worth doing something about, for the top of Home. Null when all is well. */
+    sealed interface Attention {
+        data class Disk(val usedPercent: Int) : Attention
+        data class Memory(val app: String?) : Attention
+        data class Battery(val percent: Int) : Attention
+    }
+    fun attention(diskUsed: Double, memUsed: Double, topApp: String?, battery: Double?, onPower: Boolean): Attention? = when {
+        battery != null && !onPower && battery <= 10 -> Attention.Battery(battery.toInt())
+        diskUsed >= 0.9 -> Attention.Disk((diskUsed * 100).toInt())
+        memUsed >= 0.9 -> Attention.Memory(topApp)
+        else -> null
+    }
+
+    /** On a phone the numbers you check most sit two by two, so they're all on the first screen. Large text keeps one per row. */
+    fun pairs(widthDp: Float, fontScale: Float) = columns(widthDp) == 1 && widthDp >= 350 && fontScale <= 1.15f
+
     /** Tiles per row for a width in dp. */
     fun columns(widthDp: Float) = if (widthDp > 1000) 3 else if (widthDp > 640) 2 else 1
 

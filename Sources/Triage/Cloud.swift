@@ -199,7 +199,7 @@ final class CloudPresence: ObservableObject {
             try await CloudSave.one(rec, in: db)
             UserDefaults.standard.set(true, forKey: "cloud.published")
             setStatus(a == nil ? "In iCloud · direct internet connection unavailable on this network"
-                      : PortMap.udp.mapped != nil ? "In iCloud · reachable from anywhere (router door open)"
+                      : PortMap.udp.mapped != nil ? "In iCloud · reachable from anywhere"
                       : "In iCloud · reachable from most networks (router has no automatic port forwarding)")
         } catch {
             setStatus("Couldn't update iCloud: \(error.localizedDescription)")
@@ -313,7 +313,7 @@ final class CloudPresence: ObservableObject {
             l.stateUpdateHandler = { [weak self] st in
                 switch st {
                 case .ready: RemoteServer.shared.record("Internet", "QUIC door listening on UDP \(CloudIDs.quicPort)")
-                case .failed(let e): self?.setStatus("Internet door closed: \(e.localizedDescription)"); self?.quic = nil
+                case .failed(let e): self?.setStatus("Not reachable over the internet: \(e.localizedDescription)"); self?.quic = nil
                     RemoteServer.shared.record("Internet", "QUIC door failed: \(e.localizedDescription)")
                 default: break
                 }
@@ -321,7 +321,7 @@ final class CloudPresence: ObservableObject {
             l.start(queue: RemoteServer.shared.queue)
             quic = l
         } catch {
-            setStatus("Couldn't open the internet door: \(error.localizedDescription)")
+            setStatus("Not reachable over the internet: \(error.localizedDescription)")
         }
     }
 }

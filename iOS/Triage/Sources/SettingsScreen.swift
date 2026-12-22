@@ -314,6 +314,7 @@ struct Swatch: View {
 struct ConnectionLogScreen: View {
     @ObservedObject private var log = ConnLog.shared
     @State private var filter = "all"
+    @AppStorage("log.technical") private var technical = false
     private static let fmt: DateFormatter = { let f = DateFormatter(); f.dateFormat = "MMM d, h:mm:ss a"; return f }()
 
     private var shown: [ConnLog.Entry] {
@@ -330,11 +331,12 @@ struct ConnectionLogScreen: View {
                 Text("Everything").tag("all"); Text("Connects").tag("connects"); Text("Failed connections").tag("trouble")
             }
             .pickerStyle(.segmented)
+            Section { Toggle("Technical details", isOn: $technical) }
             Section {
                 if shown.isEmpty { Text(filter == "trouble" ? "No failed connections" : "Nothing yet").foregroundStyle(.secondary) }
                 ForEach(shown) { e in
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(e.text).font(.callout.weight(.medium)).foregroundStyle(e.trouble ? Color.coral : Color.primary)
+                        Text(technical ? e.text : ConnWords.log(e.text)).font(.callout.weight(.medium)).foregroundStyle(e.trouble ? Color.coral : Color.primary)
                         Text([e.computer, Self.fmt.string(from: e.t)].filter { !$0.isEmpty }.joined(separator: " · ")).font(.caption).foregroundStyle(.secondary)
                     }
                 }

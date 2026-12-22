@@ -351,6 +351,7 @@ struct WorkbenchHome: View {
                             }
                         }
                         .frame(height: 8)
+                        .frame(height: 30)         // as tall as the pulse and the graph beside it, so the three cards line up
                     }
                     card("MEMORY", value: Fmt.mem(s.memUsed), color: s.memFraction > 0.85 ? Theme.warn : Theme.mem,
                          note: "of \(Fmt.mem(s.memTotal)) · swap \(Fmt.mem(s.swapUsed))", cta: "See apps") { model.route = .apps } extra: {

@@ -43,6 +43,7 @@ fun ConnectionLogScreen() {
     val log = remember { ConnLog.of(Core.prefs) }
     val all by log.all.collectAsState()
     var filter by remember { mutableStateOf("all") }
+    var technical by remember { mutableStateOf(Core.prefs.bool("log.technical")) }
     val shown = when (filter) { "trouble" -> all.filter { it.trouble }; "connects" -> all.filter { it.text.startsWith("Connected") || it.text == "Disconnected" }; else -> all }
     val fmt = remember { SimpleDateFormat("MMM d, h:mm:ss a", Locale.getDefault()) }
     TitleBar("Connection Log") {
@@ -55,9 +56,10 @@ fun ConnectionLogScreen() {
     ThemeBackdrop {
         ToolList {
             item(key = "filters") {
-                Row(Modifier.padding(bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                androidx.compose.foundation.layout.FlowRow(Modifier.padding(bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     for ((id, label) in listOf("all" to "Everything", "connects" to "Connects", "trouble" to "Failed connections"))
                         FilterChip(selected = filter == id, onClick = { filter = id }, label = { Text(label) })
+                    FilterChip(selected = technical, onClick = { technical = !technical; Core.prefs.putBool("log.technical", technical) }, label = { Text("Technical details") })
                 }
             }
             section("${shown.size} of the last ${all.size} events", if (all.isEmpty()) "It fills in as the phone connects, tries each way in, and drops." else null, key = "log") {
@@ -65,7 +67,7 @@ fun ConnectionLogScreen() {
                 shown.forEachIndexed { i, e ->
                     if (i > 0) RowDivider()
                     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)) {
-                        Text(e.text, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, color = if (e.trouble) p.warn else p.text)
+                        Text(if (technical) e.text else com.alenlvovich.triage.core.link.ConnWords.log(e.text), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, color = if (e.trouble) p.warn else p.text)
                         Text(listOf(e.computer, fmt.format(Date(e.t))).filter { it.isNotEmpty() }.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = p.secondary)
                     }
                 }

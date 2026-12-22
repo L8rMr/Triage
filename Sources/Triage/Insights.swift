@@ -154,12 +154,15 @@ struct GlanceDashboard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("AT A GLANCE").font(.ui(size: 11, weight: .semibold)).kerning(0.8).foregroundStyle(.secondary)
+            // charts first, in tall tiles; the short facts after them in shorter ones, so no tile sits half empty
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 300), spacing: 14)], spacing: 14) {
                 screenTime
                 heartDay
-                upTime
-                yourMac
                 hungriest
+            }
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 300), spacing: 14)], spacing: 14) {
+                yourMac
+                upTime
                 if let b = monitor.snap.battery, b.cycles != nil || b.health != nil { battery(b) }
             }
         }
@@ -170,7 +173,7 @@ struct GlanceDashboard: View {
         let top = Array(time.top(time.today).prefix(3))   // three apps keep the tile the same size as its neighbours
         let total = time.today?.seconds.values.reduce(0, +) ?? 0
         let maxSecs = max(top.first?.secs ?? 1, 1)
-        let tint = Color(hex6: 0x7C5CFF)
+        let tint = Theme.own(Color(hex6: 0x7C5CFF), Theme.mem)
         return Tile(title: "SCREEN TIME TODAY", symbol: "hourglass", tint: tint) {
             Text(total < 60 ? "Just started" : MacFacts.span(total)).font(.ui(size: 28, weight: .bold, design: .rounded))
             if top.isEmpty {
@@ -242,7 +245,7 @@ struct GlanceDashboard: View {
         let beats = Int(up / 60 * max(monitor.bpm, 40))
         let days = up / 86_400
         let tint = days > 7 ? Theme.heat : Theme.good
-        return Tile(title: "UP AND RUNNING", symbol: "power", tint: tint) {
+        return Tile(title: "UP AND RUNNING", symbol: "power", tint: tint, height: TileSize.short) {
             HStack(spacing: 16) {
                 ZStack {
                     Circle().stroke(tint.opacity(0.15), lineWidth: 8)
@@ -263,9 +266,9 @@ struct GlanceDashboard: View {
 
     // The machine itself: age, chip, memory, macOS
     private var yourMac: some View {
-        let tint = Color(hex6: 0x2FA8FF)
+        let tint = Theme.own(Color(hex6: 0x2FA8FF), Theme.cpu)
         let s = monitor.snap
-        return Tile(title: "YOUR MAC", symbol: "laptopcomputer", tint: tint) {
+        return Tile(title: "YOUR MAC", symbol: "laptopcomputer", tint: tint, height: TileSize.short) {
             if let d = MacFacts.setupDate {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     Text(MacFacts.age(since: d)).font(.ui(size: 28, weight: .bold, design: .rounded))
@@ -336,7 +339,7 @@ struct GlanceDashboard: View {
     private func battery(_ b: BatteryInfo) -> some View {
         let health = (b.health ?? 100) / 100      // the battery reports percent
         let tint = health > 0.85 ? Theme.good : health > 0.75 ? Theme.net : Theme.heat
-        return Tile(title: "BATTERY", symbol: "battery.100.bolt", tint: tint) {
+        return Tile(title: "BATTERY", symbol: "battery.100.bolt", tint: tint, height: TileSize.short) {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Text("\(Int(health * 100))%").font(.ui(size: 28, weight: .bold, design: .rounded))
                 Text("of its original capacity").font(.ui(size: 12)).foregroundStyle(.secondary)
@@ -370,11 +373,11 @@ struct GlanceDashboard: View {
 }
 
 /// A dashboard card: soft tinted glow in the corner, a small labelled header, then the content.
-enum TileSize { static let height: CGFloat = 250 }
+enum TileSize { static let height: CGFloat = 250, short: CGFloat = 206 }
 
 struct Tile<Content: View>: View {
-    static var height: CGFloat { TileSize.height }
     let title: String, symbol: String, tint: Color
+    var height: CGFloat = TileSize.height
     var action: (() -> Void)? = nil
     @ViewBuilder let content: () -> Content
 
@@ -390,7 +393,7 @@ struct Tile<Content: View>: View {
             content()
         }
         .padding(16)
-        .frame(maxWidth: .infinity, minHeight: Tile.height, maxHeight: Tile.height, alignment: .topLeading)   // every tile the same size
+        .frame(maxWidth: .infinity, minHeight: height, maxHeight: height, alignment: .topLeading)   // every tile the same size
         .background(alignment: .topTrailing) {
             Circle().fill(tint.opacity(0.16)).frame(width: 180, height: 180).blur(radius: 50).offset(x: 50, y: -60).allowsHitTesting(false)
         }
