@@ -17,7 +17,7 @@ enum Coach {
     static func suggestions(_ h: HeartReading, _ s: SystemSnapshot, apps: [AppUsage]) -> [Suggestion] {
         var out: [Suggestion] = []
         let f = Dictionary(uniqueKeysWithValues: h.factors.map { ($0.id, $0.stress) })
-        let real = apps.filter { !$0.isSystem }
+        let real = apps.filter { $0.canQuit }
         let uptimeDays = ProcessInfo.processInfo.systemUptime / 86_400
         let browsers = ["Google Chrome", "Safari", "Firefox", "Arc", "Microsoft Edge", "Brave Browser"]
 
@@ -222,7 +222,7 @@ struct VitalDetailSheet: View {
         case "cpu":
             section("Apps using the processor", appBars(monitor.apps.sorted { $0.cpu > $1.cpu }.prefix(10), value: { $0.cpu },
                                                         label: { Fmt.pct($0.cpu) }, max: 100, color: f.color))
-            note("Each app's number is its share of your whole Mac (all \(ProcessInfo.processInfo.activeProcessorCount) cores), so they add up to the total above. “macOS” groups every system process together.")
+            note("Each app's number is its share of your whole Mac (all \(ProcessInfo.processInfo.activeProcessorCount) cores), so they add up to the total above. “macOS” is every part of the system together, the kernel included.")
         case "mem":
             VStack(alignment: .leading, spacing: 8) {
                 kv("App memory", Fmt.mem(s.memApp))

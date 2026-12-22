@@ -75,6 +75,8 @@ jobs:
         run: .build/release/Triage --crash-check
       - name: GPU, camera and mic, crash, and browser reports
         run: .build/release/Triage --report-check
+      - name: The apps add up to the whole Mac
+        run: .build/release/Triage --apps-check
       - name: Pictures of every theme (made-up readings)
         timeout-minutes: 30
         run: |

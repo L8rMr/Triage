@@ -98,7 +98,7 @@ final class SystemMonitor: ObservableObject {
             guard let self else { return }
             let s = self.stats.snapshot()
             // Reading every process is the expensive part: live on Apps/Heart, every third tick elsewhere.
-            let a: [AppUsage]? = (wantApps || SystemMonitor.liveApps) ? self.sampler.sample() : nil
+            let a: [AppUsage]? = (wantApps || SystemMonitor.liveApps) ? self.sampler.sample(everything: SystemMonitor.liveApps) : nil
             DispatchQueue.main.async { self.apply(s, a) }
         }
     }
@@ -158,12 +158,12 @@ final class SystemMonitor: ObservableObject {
     }
 
     func quit(_ app: AppUsage) {
-        guard !app.isSystem else { return }
+        guard app.canQuit else { return }
         if let path = app.bundlePath,
            let running = NSWorkspace.shared.runningApplications.first(where: { $0.bundleURL?.path == path }) {
             running.terminate()
         } else {
-            app.processes.forEach { kill($0.pid, SIGTERM) }
+            app.processes.filter { $0.pid > 1 }.forEach { kill($0.pid, SIGTERM) }
         }
     }
 }

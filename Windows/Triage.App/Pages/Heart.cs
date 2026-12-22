@@ -160,7 +160,7 @@ public sealed class HeartPage : PageBase
     static string Cause(string id) =>
         Vitals.Heart?.Factors.FirstOrDefault(f => f.Id == id) is { Cause: string c } f && f.Stress > 0.3 ? $" · mostly {c}" : "";
 
-    static Border Stat(string title, string value, string note, List<double> hist, double max, Color c) =>
+    internal static Border Stat(string title, string value, string note, List<double> hist, double max, Color c) =>
         Ui.Card(Ui.V(8, Ui.Caps(title), Ui.T(value, 28, FontWeights.Bold, Look.B(c)), new Sparkline(hist, max, c) { Height = 34 }, Ui.T(note, 11, color: Look.Secondary)), 16);
 }
 
@@ -216,6 +216,14 @@ public static class VitalDetail
                 var vm = a.Id == Monitor.VmId;
                 v.Children.Add(Ui.Row(Ui.H(10, new System.Windows.Controls.Image { Source = Thumbs.Icon(a.ExePath, 32), Width = 20, Height = 20 }, Ui.T(a.Name, 13), Ui.T(val, 12, color: Look.Secondary, mono: true)),
                     Ui.Btn(vm ? "Shut down" : "Quit", () => { Monitor.Shared.Quit(app); shell.Toast(vm ? "Shutting down WSL. Docker starts it again when it needs it." : $"Quit {app.Name}"); }, small: true)));
+            }
+            if (id == "cpu")
+            {
+                double inApps = Vitals.Apps.Where(a => !a.IsSystem).Sum(a => a.Cpu), windows = Vitals.Apps.Where(a => a.IsSystem).Sum(a => a.Cpu);
+                v.Children.Add(Ui.Caps("Where it all goes"));
+                v.Children.Add(Ui.Row(Ui.T("Apps (all of them)", 13), Ui.T(Fmt.Pct(inApps), 12, color: Look.Secondary, mono: true)));
+                v.Children.Add(Ui.Row(Ui.T("Windows itself (services, drivers, and short jobs)", 13), Ui.T(Fmt.Pct(windows), 12, color: Look.Secondary, mono: true)));
+                v.Children.Add(Ui.Row(Ui.T("Total", 13, FontWeights.SemiBold), Ui.T(Fmt.Pct(inApps + windows), 12, FontWeights.SemiBold, mono: true)));
             }
             if (id == "mem")
             {

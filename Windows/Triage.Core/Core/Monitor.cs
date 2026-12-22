@@ -370,6 +370,9 @@ public sealed class ProcessSampler
 {
     readonly Dictionary<(int pid, long created), ulong> lastCPU = new();
     long lastWall;
+    (ulong idle, ulong all) lastHost;
+    /// The whole PC over the same moment as the last sample, for checking that the apps add up to it.
+    public double Whole { get; private set; }
     readonly Dictionary<string, string> names = new(StringComparer.OrdinalIgnoreCase);
     readonly Dictionary<(int, long), string> paths = new();
     readonly Dictionary<string, string> mains = new(StringComparer.OrdinalIgnoreCase);
@@ -394,6 +397,8 @@ public sealed class ProcessSampler
         var now = Stopwatch.GetTimestamp();
         var wall = lastWall > 0 ? (double)(now - lastWall) / Stopwatch.Frequency * 1e7 : 0;     // in 100 ns units
         var seen = new HashSet<(int, long)>();
+        GetSystemTimes(out var hIdle, out var hKernel, out var hUser);
+        (ulong idle, ulong all) host = (hIdle.Value, hKernel.Value + hUser.Value);      // kernel time includes idle
         ulong compressed = 0;
         try
         {
@@ -437,9 +442,27 @@ public sealed class ProcessSampler
         foreach (var k in lastCPU.Keys.Where(k => !seen.Contains(k)).ToList()) { lastCPU.Remove(k); paths.Remove(k); }
         lastWall = now;
         Compression.Bytes = compressed;
+        // What's left between the programs and the whole PC: hardware interrupts, and programs that came and went between
+        // two readings. Without it the list never quite adds up to the number at the top.
+        if (wall > 0 && host.all > lastHost.all && host.idle >= lastHost.idle)
+        {
+            var all = (double)(host.all - lastHost.all);
+            Whole = Math.Clamp(100 * (all - (host.idle - lastHost.idle)) / all, 0, 100);
+            var rest = Whole - groups.Values.Sum(a => a.Cpu);
+            if (rest > 0 && groups.TryGetValue("windows", out var win))
+            {
+                win.Cpu += rest;
+                win.Processes.Add(new ProcUsage { Pid = 0, Name = "Interrupts and short jobs", Cpu = rest });
+            }
+        }
+        lastHost = host;
         foreach (var a in groups.Values) a.Processes.Sort((x, y) => y.Cpu != x.Cpu ? y.Cpu.CompareTo(x.Cpu) : y.Memory.CompareTo(x.Memory));
         return groups.Values.ToList();
     }
+
+    [StructLayout(LayoutKind.Sequential)]
+    struct FILETIME64 { public uint Low, High; public readonly ulong Value => ((ulong)High << 32) | Low; }
+    [DllImport("kernel32.dll")] static extern bool GetSystemTimes(out FILETIME64 idle, out FILETIME64 kernel, out FILETIME64 user);
 
     static readonly string WinDir = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
 

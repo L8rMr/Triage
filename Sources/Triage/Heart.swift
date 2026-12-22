@@ -60,8 +60,8 @@ enum Cardiologist {
     private static func clamp(_ v: Double) -> Double { min(max(v, 0), 1) }
 
     static func read(_ s: SystemSnapshot, apps: [AppUsage]) -> HeartReading {
-        let topCPU = apps.filter { !$0.isSystem }.max { $0.cpu < $1.cpu }
-        let topMem = apps.filter { !$0.isSystem }.max { $0.memory < $1.memory }
+        let topCPU = apps.filter { $0.canQuit }.max { $0.cpu < $1.cpu }
+        let topMem = apps.filter { $0.canQuit }.max { $0.memory < $1.memory }
 
         // CPU: straight load.
         let cpu = clamp(s.cpu / 100)
@@ -155,7 +155,7 @@ struct HeartView: View {
     /// The apps (and swap) pushing the heart rate up, each with a one-click fix.
     private func raising(_ h: HeartReading) -> some View {
         let total = Double(max(monitor.snap.memTotal, 1))
-        let top = monitor.apps.filter { !$0.isSystem }
+        let top = monitor.apps.filter { $0.canQuit }
             .sorted { ($0.cpu / 100 + Double($0.memory) / total) > ($1.cpu / 100 + Double($1.memory) / total) }
             .prefix(3)
         let swap = monitor.snap.swapUsed

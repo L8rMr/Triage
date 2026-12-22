@@ -1455,7 +1455,7 @@ enum RemoteAPI {
 
     static func appDict(_ a: AppUsage) -> [String: Any] {
         ["id": a.id, "name": a.name, "cpu": a.cpu, "memory": a.memory, "processes": a.processes.count,
-         "system": a.isSystem, "bundle": a.bundlePath ?? ""]
+         "system": !a.canQuit, "bundle": a.bundlePath ?? ""]
     }
 
     // MARK: Files
@@ -1559,11 +1559,11 @@ enum RemoteAPI {
         guard let id = a["id"] as? String, let app = SystemMonitor.shared.apps.first(where: { $0.id == id }) else {
             done(.failure(RemoteError(message: "That app isn't running any more"))); return
         }
-        guard !app.isSystem, app.bundlePath != Bundle.main.bundlePath else {
+        guard app.canQuit, app.bundlePath != Bundle.main.bundlePath else {
             done(.failure(RemoteError(message: "\(app.name) can't be quit from the phone"))); return
         }
         let force = (a["force"] as? Bool) ?? false
-        if force { app.processes.forEach { kill($0.pid, SIGKILL) } } else { SystemMonitor.shared.quit(app) }
+        if force { app.processes.filter { $0.pid > 1 }.forEach { kill($0.pid, SIGKILL) } } else { SystemMonitor.shared.quit(app) }
         RemoteServer.shared.record(s.deviceName, (force ? "Force quit " : "Quit ") + app.name)
         done(.success(["quit": app.name]))
     }
