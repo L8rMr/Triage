@@ -64,9 +64,15 @@ fun ReportScreen(id: String, title: String, help: String) {
         if (old) return@LaunchedEffect
         s.attempt { load() }
         while (true) {
-            delay(((report?.live ?: 0.0).coerceAtLeast(2.0) * 1000).toLong())
+            delay(((report?.live ?: 0.0).coerceAtLeast(1.0) * 1000).toLong())
             if ((report?.live ?: 0.0) > 0) runCatching { load() }
         }
+    }
+
+    fun act(a: ReportAct) = scope.launch {
+        working = a.id
+        try { s.attempt { val d = Core.repo.call("reportAct", args("id" to id, "act" to a.id)); load(); working = null; s.flash(view, d.str("said") ?: "Done") } }
+        finally { working = null }
     }
 
     HelpBar(title, help)
@@ -86,20 +92,14 @@ fun ReportScreen(id: String, title: String, help: String) {
                     val note = sec.note.ifEmpty { null }
                     if (sec.rows.isEmpty()) section(sec.title, key = "s$i") { Quiet(note ?: "Nothing here.") }
                     else rows(sec.rows, key = { "$i/${it.id}" }, header = sec.title, footer = note, headerKey = "s$i") { row ->
-                        ReportLine(row, edit, working) { asking = it }
+                        ReportLine(row, edit, working) { if (it.ask.isEmpty()) act(it) else asking = it }
                     }
                 }
             }
         }
     }
     asking?.let { a ->
-        Confirm(a.ask, action = a.label, danger = a.danger, onDismiss = { asking = null }) {
-            scope.launch {
-                working = a.id
-                try { s.attempt { val d = Core.repo.call("reportAct", args("id" to id, "act" to a.id)); load(); working = null; s.flash(view, d.str("said") ?: "Done") } }
-                finally { working = null }
-            }
-        }
+        Confirm(a.ask, action = a.label, danger = a.danger, onDismiss = { asking = null }) { act(a) }
     }
 }
 

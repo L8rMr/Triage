@@ -134,17 +134,19 @@ struct HeartView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 PageTitle(title: "Heart",
-                          subtitle: "One heartbeat for your whole Mac: processor, memory, heat, disk, and battery, read every 1.5 seconds. Your Mac's hardware is at the bottom.")
+                          subtitle: "One heartbeat for your whole Mac: processor, memory, heat, disk, and battery, read every 1.5 seconds.")
                 if let h = monitor.heart {
                     bedside(h)
-                    raising(h)
-                    diagnosis(h)
-                    SuggestionsCard(reading: h)
                 } else {
                     ProgressView("Finding a pulse…").frame(maxWidth: .infinity).padding(40)
                 }
-                // what used to be the Mac page: chip, memory, network, battery, heat, disk
+                // the numbers people come for, right under the heartbeat: chip, memory, network, battery, heat, disk
                 HardwareView(embedded: true)
+                if let h = monitor.heart {
+                    raising(h)
+                    diagnosis(h)
+                    SuggestionsCard(reading: h)
+                }
             }
             .padding(28)
             .padding(.top, 8)

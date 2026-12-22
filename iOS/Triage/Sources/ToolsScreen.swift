@@ -22,6 +22,11 @@ struct ToolsScreen: View {
                     tool("Folder Autopilot", "wand.and.stars", "Rules that tidy folders on their own") { AutopilotScreen() }
                     tool("Wi-Fi", "wifi", "The \(W.mac)'s network, signal, and nearby networks") { WiFiScreen() }
                     tool("Sound Mixer", "slider.vertical.3", "Volume for every app and the output") { SoundScreen() }
+                    if link.isPC, link.ops.contains("toolGame") {
+                        tool("Game Stats", "gamecontroller", "FPS and temperatures while you play") {
+                            ReportScreen(id: "game", title: "Game Stats", help: "FPS, temperatures, and more from the PC while you play, updated every second. Prop the phone beside your keyboard. Show or hide the overlay on the PC from here too.")
+                        }
+                    }
                     tool("Camera and Mic", "video", "Which app has them on, and which had them before") {
                         ReportScreen(id: "privacy", title: "Camera and Mic", help: "Which app on the \(W.mac) has the camera or mic on right now, and when others used them.")
                     }

@@ -23,22 +23,28 @@ public sealed class HeartPage : PageBase
     protected override UIElement Build()
     {
         var col = new StackPanel();
-        col.Children.Add(Ui.PageTitle("Heart", "One heartbeat for your whole PC: processor, memory, heat, disk, and battery, read every 1.5 seconds. Your PC's hardware is at the bottom."));
+        col.Children.Add(Ui.PageTitle("Heart", "One heartbeat for your whole PC: processor, memory, heat, disk, and battery, read every 1.5 seconds."));
         col.Children.Add(new Live(() =>
         {
             var h = Vitals.Heart;
             if (h == null) return Ui.T("Finding a pulse…", 14, color: Look.Secondary).Also(t => t.Margin = new Thickness(40));
+            return Bedside(h).Also(x => x.Margin = new Thickness(0, 18, 0, 0));
+        }));
+        // the numbers people come for, right under the heartbeat; what to do about them comes after
+        col.Children.Add(Ui.Caps("Your PC").Also(t => t.Margin = new Thickness(0, 22, 0, 4)));
+        col.Children.Add(Ui.T("Click a card to see what's behind it.", 11, color: Look.Tertiary).Also(t => t.Margin = new Thickness(0, 0, 0, 10)));
+        col.Children.Add(new Live(Hardware));
+        col.Children.Add(new Live(() =>
+        {
+            var h = Vitals.Heart;
             var s = new StackPanel();
-            s.Children.Add(Bedside(h).Also(x => x.Margin = new Thickness(0, 18, 0, 0)));
+            if (h == null) return s;
             s.Children.Add(Raising().Also(x => x.Margin = new Thickness(0, 18, 0, 0)));
             s.Children.Add(Diagnosis(h).Also(x => x.Margin = new Thickness(0, 18, 0, 0)));
             var tips = Coach.Suggestions(h, Vitals.Snap, Vitals.Apps, Shell);
             if (tips.Count > 0) s.Children.Add(SuggestionsCard(tips).Also(x => x.Margin = new Thickness(0, 18, 0, 0)));
             return s;
         }));
-        col.Children.Add(Ui.Caps("Your PC").Also(t => t.Margin = new Thickness(0, 26, 0, 4)));
-        col.Children.Add(Ui.T("Click a card to see what's behind it.", 11, color: Look.Tertiary).Also(t => t.Margin = new Thickness(0, 0, 0, 10)));
-        col.Children.Add(new Live(Hardware));
         return Ui.Scroll(col);
     }
 
