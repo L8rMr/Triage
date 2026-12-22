@@ -64,7 +64,12 @@ public sealed class Live : ContentControl
     UIElement SafeBuild()
     {
         try { return build(); }
-        catch (Exception e) { return Ui.T("Couldn't show this: " + e.Message, 12, color: Look.Warn, wrap: true); }
+        catch (Exception e)
+        {
+            // in the build's picture run this fails the build (windows.yml)
+            if (TriageApplication.Current?.ShotsDir is string dir) try { System.IO.File.AppendAllText(System.IO.Path.Combine(dir, "errors.txt"), $"on a page: {e}\n"); } catch { }
+            return Ui.T("Couldn't show this: " + e.Message, 12, color: Look.Warn, wrap: true);
+        }
     }
 }
 

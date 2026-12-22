@@ -83,6 +83,7 @@ jobs:
           Get-ChildItem shots -ErrorAction SilentlyContinue | Select-Object Name, Length | Format-Table | Out-String | Write-Host
           if (Test-Path shots\errors.txt) { Get-Content shots\errors.txt | Write-Host }
           if (Test-Path triage-home\crash.log) { Write-Host "--- crash.log ---"; Get-Content triage-home\crash.log | Write-Host }
+          if ((Test-Path shots\errors.txt) -or (Test-Path triage-home\crash.log)) { Write-Host "::error::A page crashed or couldn't draw (above)"; exit 1 }
       - uses: actions/upload-artifact@v4
         if: hashFiles('Windows/Triage.App/Triage.App.csproj') != ''
         with:
