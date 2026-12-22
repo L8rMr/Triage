@@ -66,3 +66,13 @@ final class TriageTests: XCTestCase {
         XCTAssertNil(v.battery)
     }
 }
+
+extension TriageTests {
+    func testAReportFromTheComputerDecodes() {
+        let r: ReportR? = decode(["headline": "Running fine", "tone": "ok", "live": 2.0, "sections": [["title": "Fans", "note": "", "rows": [
+            ["id": "f", "title": "Fan", "sub": "", "value": "1420 rpm", "tone": "plain", "bar": 0.1],
+            ["id": "c", "title": "Cache", "act": ["id": "cache:chrome", "label": "Clear", "ask": "Clear it?", "danger": false]]] as [[String: Any]]] as [String: Any]]] as [String: Any])
+        XCTAssertEqual(r?.sections.first?.rows.count, 2)
+        XCTAssertEqual(r?.sections.first?.rows.last?.act?.id, "cache:chrome")
+    }
+}

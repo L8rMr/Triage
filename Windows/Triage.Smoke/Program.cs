@@ -759,6 +759,61 @@ if (OperatingSystem.IsWindows())
     Check(Triage.Cpace.X25519(phone.Share, new byte[32]) == null, "low-order point refused");
 }
 
+// 4d2. the tools that are a report: GPU, camera and mic, crashes, and browsers
+{
+    void Check(bool ok, string what) { Console.WriteLine($"{(ok ? "ok  " : "FAIL")} reports: {what}"); if (!ok) failures++; }
+    var (load, byPid) = Triage.Sensors.Split(new[] { ("pid_10_luid_0x0_0x1_phys_0_eng_0_engtype_3D", 40.0), ("pid_20_luid_0x0_0x1_phys_0_eng_0_engtype_3D", 15.0), ("pid_10_luid_0x0_0x1_phys_0_eng_1_engtype_Copy", 5.0), ("junk", 99.0) });
+    Check(load == 55 && byPid[10] == 40 && byPid[20] == 15, "the graphics chip is as busy as its busiest engine");
+    Check(Triage.CameraMic.StoreName("Microsoft.WindowsCamera_8wekyb3d8bbwe") == "Windows Camera" && Triage.CameraMic.ExeName("C:#Nope#Zoom#bin#Zoom.exe") == "Zoom", "camera and mic apps get their names");
+    var now = DateTime.Now.ToFileTime();
+    Check(Triage.CameraMic.When(now, 0)?.end == null && Triage.CameraMic.When(now, now + 10_000_000)?.end != null, "still on, and turned off, are told apart");
+    var ev = @"<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Application Error'/><EventID>1000</EventID><TimeCreated SystemTime='2026-12-17T21:20:01.0000000Z'/></System><EventData><Data Name='AppName'>Photoshop.exe</Data><Data>1</Data><Data>2</Data><Data Name='ModuleName'>nvwgf2umx.dll</Data><Data>4</Data><Data>5</Data><Data Name='ExceptionCode'>c0000005</Data></EventData></Event>"
+        + "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><EventID>41</EventID><TimeCreated SystemTime='2026-12-16T21:20:01.0000000Z'/></System><EventData><Data Name='BugcheckCode'>278</Data></EventData></Event>"
+        + "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><EventID>1001</EventID><TimeCreated SystemTime='2026-12-15T21:20:01.0000000Z'/></System><EventData><Data Name='param1'>0x0000013b (0x1, 0x2)</Data></EventData></Event>";
+    var cr = Triage.Crashes.Parse(ev);
+    Check(cr.Count == 3 && cr[0].App == "Photoshop" && cr[0].Why.Contains("nvwgf2umx.dll") && !cr[0].Bad, "an app's crash is read from the event log, with the plug-in to blame");
+    Check(cr.Count == 3 && cr[1].Bad && cr[1].Why.Contains("graphics driver") && cr[2].Kind == "Blue screen", "blue screens say what to try");
+    Check(Triage.Crashes.Parse("not xml <").Count == 0, "a broken log is no crashes, not an error");
+
+    // a made-up browser: clearing touches its cache and cookies, and nothing else
+    var root = Directory.CreateTempSubdirectory("browsers").FullName;
+    var (oldLocal, oldRunning) = (Triage.Browsers.Local, Triage.Browsers.Running);
+    Triage.Browsers.Local = root; Triage.Browsers.Running = _ => false;
+    try
+    {
+        var prof = Path.Combine(root, "Google", "Chrome", "User Data", "Default");
+        void Put(string rel, string text) { var f = Path.Combine(prof, rel); Directory.CreateDirectory(Path.GetDirectoryName(f)!); File.WriteAllText(f, text); }
+        Put("Preferences", "{\"profile\":{\"name\":\"Work\"}}"); Put("Bookmarks", "keep"); Put("Login Data", "keep"); Put("History", "keep");
+        Put(Path.Combine("Cache", "Cache_Data", "f_1"), new string('x', 2_000_000)); Put(Path.Combine("Network", "Cookies"), "c");
+        Put(Path.Combine("Extensions", "abc", "1.2_0", "manifest.json"), "{\"name\":\"__MSG_appName__\",\"default_locale\":\"en\",\"host_permissions\":[\"<all_urls>\"]}");
+        Put(Path.Combine("Extensions", "abc", "1.2_0", "_locales", "en", "messages.json"), "{\"appname\":{\"message\":\"Coupon Helper\"}}");
+        var rows = Triage.Browsers.Report().Sections.First(s => s.Title == "Google Chrome").Rows;
+        Check(rows.Any(r => r.Title == "Coupon Helper" && r.Tone == "warn"), "an extension that reads every site stands out, by its real name");
+        Check(rows.Any(r => r.Act?.Id == "cache:chrome") && rows.Any(r => r.Act?.Id == "cookies:chrome:Default"), "cache and cookies each have a button");
+        foreach (var bad in new[] { "cache:nope", "cookies:chrome:..", @"cookies:chrome:..\..\Windows", "cookies:chrome", "", "bookmarks:chrome" })
+        {
+            var refused = false; try { Triage.Browsers.Act(bad); } catch (Triage.RemoteError) { refused = true; }
+            Check(refused, $"a made-up button does nothing: \"{bad}\"");
+        }
+        Triage.Browsers.Running = _ => true;
+        var open = false; try { Triage.Browsers.Act("cache:chrome"); } catch (Triage.RemoteError) { open = true; }
+        Check(open && File.Exists(Path.Combine(prof, "Cache", "Cache_Data", "f_1")), "an open browser is left alone");
+        Triage.Browsers.Running = _ => false;
+        Triage.Browsers.Act("cache:chrome");
+        Check(!File.Exists(Path.Combine(prof, "Cache", "Cache_Data", "f_1")), "the cache is cleared");
+        Triage.Browsers.Act("cookies:chrome:Default");
+        Check(!File.Exists(Path.Combine(prof, "Network", "Cookies")), "cookies go to the Recycle Bin");
+        Check(new[] { "Bookmarks", "Login Data", "History", "Preferences" }.All(f => File.Exists(Path.Combine(prof, f))), "bookmarks, passwords, and history stay");
+    }
+    finally { (Triage.Browsers.Local, Triage.Browsers.Running) = (oldLocal, oldRunning); try { Directory.Delete(root, true); } catch { } }
+
+    foreach (var id in Triage.Reports.Ids)      // each one for real, on this machine
+    {
+        var t0 = DateTime.UtcNow; var r = Triage.Reports.Build(id);
+        Check(r.Headline.Length > 0 && Triage.Json.Bytes(r.Wire()).Length > 20, $"{id}: {r.Headline} · {string.Join(", ", r.Sections.Select(s => $"{s.Title} ({s.Rows.Count})"))} · {(DateTime.UtcNow - t0).TotalMilliseconds:0} ms");
+    }
+}
+
 // 4e. the QUIC door's front gate (UDP 52386): a phone's packets reach the door on 52385 and the answers come back
 {
     void Check(bool ok, string what) { Console.WriteLine($"gate: {what} {(ok ? "ok" : "FAIL")}"); if (!ok) failures++; }

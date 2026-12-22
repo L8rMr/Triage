@@ -7,6 +7,7 @@ enum ToolID: String, CaseIterable, Identifiable, Hashable {
     case clean, tidy, clipboard, pdf, converter, rename, autopilot
     case diskmap, diskhealth, duplicates, forgotten, uninstaller
     case startup, network, ports, history, wifi, sound
+    case sensors, privacy, crashes, browsers      // each one is a report: Reports.swift
 
     var id: String { rawValue }
 
@@ -30,6 +31,10 @@ enum ToolID: String, CaseIterable, Identifiable, Hashable {
         case .history: return "Health History"
         case .wifi: return "Wi-Fi"
         case .sound: return "Sound Mixer"
+        case .sensors: return "GPU, Fans, and Sensors"
+        case .privacy: return "Camera and Mic"
+        case .crashes: return "Crash History"
+        case .browsers: return "Browser Cleanup"
         }
     }
 
@@ -53,6 +58,10 @@ enum ToolID: String, CaseIterable, Identifiable, Hashable {
         case .history: return "chart.xyaxis.line"
         case .wifi: return "wifi"
         case .sound: return "slider.vertical.3"
+        case .sensors: return "fan"
+        case .privacy: return "video"
+        case .crashes: return "exclamationmark.triangle"
+        case .browsers: return "globe"
         }
     }
 
@@ -76,14 +85,18 @@ enum ToolID: String, CaseIterable, Identifiable, Hashable {
         case .history: return "Your Mac's heart rate over days, spikes, report card, and alerts."
         case .wifi: return "Your current network, signal, and speed. Switch networks in a tap."
         case .sound: return "A volume slider for every app playing sound, plus output device."
+        case .sensors: return "How hard the graphics chip is working and for which app, fan speeds, and temperatures."
+        case .privacy: return "Which app has your camera or mic on right now, and which ones had it before."
+        case .crashes: return "What crashed or froze, when, and why, in plain words."
+        case .browsers: return "Clear cache and cookies browser by browser, and see which extensions can read every site."
         }
     }
 
     var category: String {
         switch self {
-        case .startup, .network, .ports, .history, .diskhealth: return "Fix a slow Mac"
-        case .clean, .tidy, .diskmap, .duplicates, .forgotten, .uninstaller: return "Make room"
-        case .clipboard, .pdf, .converter, .rename, .autopilot, .wifi, .sound: return "Everyday"
+        case .startup, .network, .ports, .history, .diskhealth, .sensors, .crashes: return "Fix a slow Mac"
+        case .clean, .tidy, .diskmap, .duplicates, .forgotten, .uninstaller, .browsers: return "Make room"
+        case .clipboard, .pdf, .converter, .rename, .autopilot, .wifi, .sound, .privacy: return "Everyday"
         }
     }
 
@@ -117,6 +130,7 @@ enum ToolID: String, CaseIterable, Identifiable, Hashable {
         case .history: HealthHistoryView()
         case .wifi: WiFiView()
         case .sound: SoundView()
+        case .sensors, .privacy, .crashes, .browsers: ReportView(tool: self)
         }
     }
 }
