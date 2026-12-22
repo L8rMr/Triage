@@ -58,7 +58,7 @@ APP_PRO_PRODUCT = "com.alenlvovich.triage.pro"
 # Only its private key (.p8) is a secret: APPSTORE_PRIVATE_KEY in the repo secrets.
 APPSTORE_ISSUER_ID = "575e8bfd-a564-41e7-be69-a80f672c9915"
 APPSTORE_KEY_ID = "53L42T4CXS"
-BETA_OPEN = "true"                   # "true": triage.fyi/beta takes requests (one per email); "false" closes it
+BETA_OPEN = "false"                  # "true": triage.fyi/beta takes requests (one per email); "false" closes it
 BETA_MODE = "approve"                # the only mode: each request waits for Alen's Approve (email button or the tracker)
 BETA_DAILY_CAP = "100"               # new beta requests a day, all IPs together
 WAITLIST_DAILY_CAP = "1000"          # new waitlist sign-ups a day
