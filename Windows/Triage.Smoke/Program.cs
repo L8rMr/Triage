@@ -763,7 +763,7 @@ if (OperatingSystem.IsWindows())
     // the Network and Ports pages and phones all ask at once
     var pids = System.Diagnostics.Process.GetProcesses().Select(p => p.Id).ToArray();
     Parallel.For(0, 4000, i => Triage.Tcp.ProcessName(pids[i % pids.Length]));
-    Is(true, "app names can be looked up from many threads");
+    Check(true, "app names can be looked up from many threads at once");
     // another program on the build machine can hold the port for a moment
     for (var i = 0; i < 20 && !Triage.Cloud.Gate.Shared.Up; i++) { Triage.Cloud.Gate.Shared.Start(); if (!Triage.Cloud.Gate.Shared.Up) Thread.Sleep(1000); }
     Check(Triage.Cloud.Gate.Shared.Up, "opens on its own port");
