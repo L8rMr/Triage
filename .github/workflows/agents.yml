@@ -32,4 +32,4 @@ jobs:
       - name: Logs
         if: failure()
         shell: bash
-        run: cd /c/rig/run; tail -c 1500 *.err; tail -c 2500 mock.log; tail -c 2500 cmock.log
+        run: cd /c/rig/run; tail -c 600 rig.err; tail -c 1500 cmock.log
