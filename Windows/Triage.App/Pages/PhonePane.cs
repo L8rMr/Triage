@@ -247,7 +247,7 @@ public sealed class PhonePane : Border
 
     UIElement Middle(string symbol, string title, string text, UIElement? more = null)
     {
-        var v = Ui.V(10, Ui.Icon(symbol, 30, Look.Secondary), Ui.T(title, 16, FontWeights.SemiBold), Ui.T(text, 13, color: Look.Secondary, wrap: true).Also(t => { t.TextAlignment = TextAlignment.Center; t.MaxWidth = 420; }));
+        var v = Ui.V(10, Ui.Icon(symbol, 30, Look.Secondary), Ui.T(title, 16, FontWeights.SemiBold).Also(t => t.TextAlignment = TextAlignment.Center), Ui.T(text, 13, color: Look.Secondary, wrap: true).Also(t => { t.TextAlignment = TextAlignment.Center; t.MaxWidth = 420; }));
         if (more != null) v.Children.Add(more);
         return v.Also(s => { s.VerticalAlignment = VerticalAlignment.Center; s.HorizontalAlignment = HorizontalAlignment.Center; s.Margin = new Thickness(30); });
     }
