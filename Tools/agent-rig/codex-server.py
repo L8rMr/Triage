@@ -18,7 +18,7 @@ class H(http.server.BaseHTTPRequestHandler):
         elif 'PHONE-REPLY' in t: item={'type':'message','role':'assistant','id':'m1','content':[{'type':'output_text','text':'GOT-REPLY'}]}
         elif open(ROOT+'/mode').read().strip()=='bash':
             n='exec_command' if 'exec_command' in names else 'shell_command' if 'shell_command' in names else 'shell'
-            c='Set-Content -Path "'+ROOT+'/made-it" -Value hi' if os.name=='nt' else 'touch /tmp/spike/made-by-codex'
+            c='Set-Content -Path "'+ROOT+'/made-it" -Value hi' if os.name=='nt' else 'touch "'+ROOT+'/made-it"' if 'RIG_ROOT' in os.environ else 'touch /tmp/spike/made-by-codex'
             a={'cmd':c} if n=='exec_command' else {'command':c} if n=='shell_command' else {'command':['bash','-lc',c]}
             a.update({'sandbox_permissions':'require_escalated','justification':'Need to write outside the project'})
             item={'type':'function_call','id':'f1','call_id':'call_%d'%os.urandom(2)[0],'name':n,'arguments':json.dumps(a)}
