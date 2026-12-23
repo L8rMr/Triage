@@ -85,6 +85,11 @@ await start('codex', 'bash', 5, { answer: 'allow' }); ok('Codex: at the desk, it
 await start('codex', 'bash', 999, null); await until(() => log('told'), 20000); wr('idle', '1'); ok('Codex: touch the computer and its prompt appears', await until(() => has('Would you like to run'), 12000) && log('gone') && !made())
 await start('codex', 'text', 999, { answer: 'reply', message: 'PHONE-REPLY run the tests' }); ok('Codex: reply after it finished', await until(() => has('GOT-REPLY'), 25000))
 
+for (const [who, name] of [['claude', 'Claude'], ['codex', 'Codex']]) {
+  await start(who, 'text', 999, null); const told = await until(() => log('told reply'), 25000); await sleep(1500); await shut()
+  ok(`${name}: close its window and the phone clears`, told && await until(() => log('gone'), 10000))
+}
+
 // nobody asked the AI to remember anything: it finishes, or asks, just after you leave, and the phone still hears
 for (const [who, name] of [['claude', 'Claude Code'], ['codex', 'Codex']]) {
   await start(who, 'text', 40, null); await until(() => has('DONE'), 25000); await sleep(5000); const early = log('plain') || log('told')

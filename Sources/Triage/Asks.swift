@@ -310,6 +310,7 @@ enum AskCLI {
         guard isatty(0) == 0, let hook = (try? JSONSerialization.jsonObject(with: FileHandle.standardInput.readDataToEndOfFile())) as? [String: Any],
               !AskFormat.unattended(from, env: ProcessInfo.processInfo.environment, parents: Ancestry.above()),
               let ask = AskFormat.read(from, hook, window: AskFormat.inWindow(from, env: ProcessInfo.processInfo.environment)), let s = connect() else { return 0 }
+        Thread.detachNewThread { Ancestry.hungUp(); exit(0) }
         if from != "Codex", ask.kind != "reply", let log = hook["transcript_path"] as? String {
             // answered at the computer: leave, which closes the line and clears the phone
             Thread.detachNewThread {
@@ -365,6 +366,21 @@ enum Ancestry {
             pid = pid_t(i.pbi_ppid)
         }
         return out
+    }
+
+    /// Returns when one of the programs waiting on this one ends: closing the agent's window ends the agent, not what
+    /// it was running, and nobody would be left to hear the answer.
+    static func hungUp(_ most: Int = 3) {
+        var up: [(pid: pid_t, began: UInt64)] = [], pid = getppid()
+        while up.count < most, pid > 1, let p = look(pid) { up.append((pid, p.began)); pid = p.parent }
+        guard !up.isEmpty else { return }                 // already gone
+        while up.allSatisfy({ look($0.pid)?.began == $0.began }) { usleep(500_000) }
+    }
+
+    private static func look(_ pid: pid_t) -> (parent: pid_t, began: UInt64)? {
+        var i = proc_bsdinfo()
+        guard proc_pidinfo(pid, PROC_PIDTBSDINFO, 0, &i, Int32(MemoryLayout<proc_bsdinfo>.size)) > 0 else { return nil }
+        return (pid_t(i.pbi_ppid), i.pbi_start_tvsec * 1_000_000 + i.pbi_start_tvusec)
     }
 
     private static func args(_ pid: pid_t) -> [String] {
