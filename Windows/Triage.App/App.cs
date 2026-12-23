@@ -69,7 +69,7 @@ public static class Program
         if (args.Length > 0 && args[0] == "ask")
         {
             Asks.Door = AiAlerts.PipeName;      // where the running Triage listens
-            return Asks.Cli(args[1..], () => Console.IsInputRedirected ? new StreamReader(Console.OpenStandardInput(), new System.Text.UTF8Encoding(false)).ReadToEnd() : null,
+            return Asks.Cli(args[1..], () => Stdin.Read(),
                 new StreamWriter(Console.OpenStandardOutput(), new System.Text.UTF8Encoding(false)) { AutoFlush = true }, Ancestry.Above(), Ancestry.HungUp());
         }
         // `triage notify "…"`: an AI agent asking for you. Runs, hands the message to the running Triage, and exits.
@@ -78,7 +78,7 @@ public static class Program
             AttachConsole(-1);           // print into the terminal it was typed in (a GUI app has none of its own)
             return AiAlerts.Cli(args[1..],
                 () => System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Flavor.Exe, "--background") { UseShellExecute = true }),
-                Console.Out, Console.Error, () => Console.IsInputRedirected ? Console.In.ReadToEnd() : null);
+                Console.Out, Console.Error, () => Stdin.Read(3));
         }
         // Moving from the Microsoft Store copy. The installer runs `--import-store [--uninstall-store]` as you before it
         // opens Triage; Settings › Advanced restarts with `--wait-pid` so the old process lets go of the one-Triage lock.

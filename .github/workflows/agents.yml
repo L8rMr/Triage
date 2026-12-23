@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
   push:
     branches: [computer-sound]
-    paths: ['Windows/Triage.Core/Remote/A*.cs', 'Windows/Triage.App/App.cs', 'Tools/agent-rig/**', '.github/workflows/agents.yml']
+    paths: ['Windows/Triage.Core/Remote/A*.cs', 'Windows/Triage.App/App.cs', 'Windows/Triage.Core/Core/Stdin.cs', 'Tools/agent-rig/**', '.github/workflows/agents.yml']
 
 permissions:
   contents: read

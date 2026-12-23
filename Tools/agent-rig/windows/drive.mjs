@@ -27,6 +27,7 @@ let good = 0, bad = 0, t, out = ''
 const hook = JSON.stringify({ hook_event_name: 'PermissionRequest', tool_name: 'Bash', cwd: f('proj'), tool_input: { command: 'echo café ✓' } })
 const line = JSON.parse(rd('home/.claude/settings.json')).hooks.PermissionRequest[0].hooks[0].command, codexLine = JSON.parse(rd('home/.codex/hooks.json')).hooks.PermissionRequest[0].hooks[0].command
 console.log(`Claude Code runs: ${line}\nCodex runs: ${codexLine}`)
+for (const s of ['cat | wc -c', 'sleep 1; cat | wc -c']) console.log(`what Git Bash passes on (${s}): ` + spawnSync('C:/Program Files/Git/bin/bash.exe', ['-c', s], { input: hook, env: base, encoding: 'utf8' }).stdout.trim() + ` of ${Buffer.byteLength(hook)}`)
 wr('answer', '{"answer":"allow"}')
 for (const [how, cmd, a, o] of [['directly', exe, ['ask', '--from', 'Claude Code'], {}], ['from Git Bash', 'C:/Program Files/Git/bin/bash.exe', ['-c', line], {}], ['Codex from cmd', 'cmd.exe', ['/d', '/s', '/c', `"${codexLine}"`], { windowsVerbatimArguments: true }], ['from PowerShell', 'powershell.exe', ['-NoProfile', '-Command', line], {}], ['Codex from PowerShell', 'pwsh.exe', ['-NoProfile', '-Command', codexLine], {}]]) {
   wr('app.log', ''); const at = Date.now()
