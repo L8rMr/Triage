@@ -8,7 +8,7 @@
 //   GET  /admin/api/keys             every key that has checked in: computers, phones, versions, revoked
 //   GET  /admin/api/people           beta requests, the waitlist, and gift batches
 //   GET  /admin/api/downloads        GitHub release downloads, and the App Store keyword ranks
-//   POST /admin/api/approve {email}  /gift {count, note}  /revoke {key | hash, on}
+//   POST /admin/api/approve {email}  /gift {count, note}  /revoke {key | hash, on}  /delete {hash}  /mark {hash, used}
 import { accessUser } from "./access.js";
 import { statsStub, STEP_NAMES } from "./stats.js";
 import { approveOne, listRecs, giftBatches, mintGifts, GIFT_MAX, betaCap, betaEnds, devices } from "./beta.js";
@@ -45,6 +45,8 @@ export async function admin(request, env, url, sendMail) {
       if (on) await env.BETA.put(`revoked:${h}`, JSON.stringify({ at: new Date().toISOString(), reason: "dashboard" })); else await env.BETA.delete(`revoked:${h}`);
       return json({ ok: true, hash: h, revoked: on });
     }
+    if (path === "/admin/api/mark") { const r = await markKey(env, String(o.hash ?? ""), o.used === true); return json(r, r.ok ? 200 : r.status); }
+    if (path === "/admin/api/delete") { const r = await deleteKey(env, String(o.hash ?? "")); return json(r, r.ok ? 200 : r.status); }
     return json({ ok: false, error: "Not found" }, 404);
   }
   const days = Math.max(1, Math.min(365, Number(url.searchParams.get("days")) || 30));
@@ -119,23 +121,62 @@ async function sales(env, days) {
 
 // MARK: keys
 
+/// Status set by hand: "in use" for a key given to someone who hasn't entered it, "not used yet" to clear one that was only
+/// tried out. Only a note on the dashboard: it doesn't change what the key does. Saying what the check-ins already say
+/// clears the note, and a device checking in on a later day outranks "not used yet".
+export async function markKey(env, hash, used) {
+  if (!/^[0-9a-f]{64}$/.test(hash)) return { ok: false, status: 400, error: "That isn't a Triage key." };
+  const auto = (await env.BETA.get(`seen:${hash}`)) != null;
+  if (auto === used) await env.BETA.delete(`mark:${hash}`);
+  else { const m = { used, at: new Date().toISOString().slice(0, 10) }; await env.BETA.put(`mark:${hash}`, JSON.stringify(m), { metadata: m }); }
+  return { ok: true, hash, used };
+}
+async function marks(env) {
+  const out = new Map(); let cursor;
+  do { const r = await env.BETA.list({ prefix: "mark:", cursor }); r.keys.forEach(k => k.metadata && out.set(k.name.slice(5), k.metadata)); cursor = r.list_complete ? undefined : r.cursor; } while (cursor);
+  return out;
+}
+/// last: the day the key last checked in, or null if it never has
+export const inUse = (mark, last) => !mark ? last != null : mark.used || (last != null && last > mark.at);
+
+/// Delete a key for good: it stops working (a key is checked offline, so taking it off the list alone wouldn't stop it) and
+/// leaves every list. The hash stays under revoked: and deleted: so a computer still holding it is told, and it doesn't
+/// come back when that computer checks in. A bought key has to be revoked first: someone paid for it.
+export async function deleteKey(env, hash) {
+  if (!/^[0-9a-f]{64}$/.test(hash)) return { ok: false, status: 400, error: "That isn't a Triage key." };
+  let batch = null, beta = false;
+  for (const b of await giftBatches(env)) for (const k of b.keys) if (await keyHash(k.key) === hash) batch = b;
+  if (!batch) for (const r of await listRecs(env, "app:")) if (r.key && await keyHash(r.key) === hash) beta = true;
+  if (!batch && !beta && (await env.BETA.get(`revoked:${hash}`)) == null)
+    return { ok: false, status: 409, error: "This key was bought. Revoke it first, then delete it." };
+  const at = new Date().toISOString();
+  await env.BETA.put(`revoked:${hash}`, JSON.stringify({ at, reason: "deleted" }));      // off first: if a later step fails, it's still off
+  await env.BETA.put(`deleted:${hash}`, at);
+  if (batch) {
+    const left = [];
+    for (const k of batch.keys) if (await keyHash(k.key) !== hash) left.push(k);
+    if (left.length) await env.BETA.put(`gift:${batch.id}`, JSON.stringify({ ...batch, keys: left })); else await env.BETA.delete(`gift:${batch.id}`);
+  }
+  await env.BETA.delete(`seen:${hash}`);
+  await env.BETA.delete(`mark:${hash}`);
+  return { ok: true, hash };
+}
+
 async function keys(env) {
   const names = [];
   let cursor;
   do { const r = await env.BETA.list({ prefix: "seen:", cursor }); names.push(...r.keys.map(k => k.name)); cursor = r.list_complete ? undefined : r.cursor; } while (cursor && names.length < 2000);
-  const revoked = new Set();
-  cursor = undefined;
-  do { const r = await env.BETA.list({ prefix: "revoked:", cursor }); r.keys.forEach(k => revoked.add(k.name.slice(8))); cursor = r.list_complete ? undefined : r.cursor; } while (cursor);
+  const [revoked, gone, mark] = await Promise.all([kvNames(env, "revoked:"), kvNames(env, "deleted:"), marks(env)]);
   // who each key belongs to, where we know: gift batches and approved beta requests keep their keys
   const label = new Map();
   for (const b of await giftBatches(env)) for (const k of b.keys) label.set(await keyHash(k.key), { kind: "Gift", who: `Gift #${k.n ?? k.founder}${b.note ? " · " + b.note : ""}`, key: k.key });
   for (const r of await listRecs(env, "app:")) if (r.key) label.set(await keyHash(r.key), { kind: "Beta", who: r.email, key: r.key });
-  const recs = await Promise.all(names.slice(0, 1000).map(async n => { try { return [n.slice(5), JSON.parse(await env.BETA.get(n))]; } catch { return null; } }));
+  const recs = await Promise.all(names.filter(n => !gone.has(n.slice(5))).slice(0, 1000).map(async n => { try { return [n.slice(5), JSON.parse(await env.BETA.get(n))]; } catch { return null; } }));
   const now = Date.now();
   const rows = recs.filter(Boolean).map(([h, rec]) => {
     const ins = Object.values(rec.installs ?? {});
     const l = label.get(h);
-    return { hash: h, kind: l?.kind ?? "Purchased", who: l?.who ?? "", key: l?.key ?? "", first: rec.first, last: rec.last, revoked: revoked.has(h),
+    return { hash: h, kind: l?.kind ?? "Purchased", who: l?.who ?? "", key: l?.key ?? "", first: rec.first, last: rec.last, revoked: revoked.has(h), used: inUse(mark.get(h), rec.last ?? ""), marked: mark.has(h),
       computers: computersOf(rec, now), phones: ins.filter(x => !COMPUTERS.includes(x.p)).length,
       platforms: [...new Set(ins.map(x => x.p))], versions: [...new Set(ins.map(x => x.v).filter(Boolean))].sort().reverse(),
       active: now - Date.parse((rec.last ?? "1970-01-01") + "T00:00:00Z") <= 7 * DAY };
@@ -148,19 +189,29 @@ async function keys(env) {
     versions[x.v || "?"] = (versions[x.v || "?"] ?? 0) + 1;
   }
   // the keys we made that haven't checked in yet
-  const unused = [...label.entries()].filter(([h]) => !names.includes("seen:" + h)).map(([h, l]) => ({ hash: h, ...l, revoked: revoked.has(h) }));
-  return { rows, unused, installs, versions, revokedCount: revoked.size };
+  const unused = [...label.entries()].filter(([h]) => !gone.has(h) && !names.includes("seen:" + h)).map(([h, l]) => ({ hash: h, ...l, revoked: revoked.has(h), used: inUse(mark.get(h), null), marked: mark.has(h) }));
+  return { rows, unused, installs, versions, revokedCount: [...revoked].filter(h => !gone.has(h)).length };
 }
 
 // MARK: beta, waitlist, gifts
 
+// the hashes under a KV prefix, all pages
+async function kvNames(env, prefix) {
+  const out = new Set(); let cursor;
+  do { const r = await env.BETA.list({ prefix, cursor }); r.keys.forEach(k => out.add(k.name.slice(prefix.length))); cursor = r.list_complete ? undefined : r.cursor; } while (cursor);
+  return out;
+}
+
 async function people(env) {
-  const [apps, wl, gifts] = await Promise.all([listRecs(env, "app:"), listRecs(env, "wl:"), giftBatches(env)]);
+  const [apps, wl, gifts, seen, revoked, mark] = await Promise.all([listRecs(env, "app:"), listRecs(env, "wl:"), giftBatches(env), kvNames(env, "seen:"), kvNames(env, "revoked:"), marks(env)]);
+  // when a key last checked in: only read where a hand-set "not used yet" has to be weighed against it
+  const last = async (h) => !seen.has(h) ? null : mark.get(h)?.used === false ? (JSON.parse(await env.BETA.get(`seen:${h}`) ?? "{}").last ?? "") : "";
   return {
     beta: apps.map(r => ({ email: r.email, devices: devices(r), at: r.at, status: r.status, approvedAt: r.approvedAt ?? null })),
     betaCap: betaCap(env), betaEnds: betaEnds(env),
     waitlist: wl.map(r => ({ email: r.email, at: r.at, confirmed: !!r.confirmed, sent: !!r.sentAt })),
-    gifts: gifts.map(b => ({ id: b.id, at: b.at, by: b.by, note: b.note, keys: b.keys.map(k => ({ n: k.n ?? k.founder, key: k.key })) })),
+    gifts: await Promise.all(gifts.map(async b => ({ id: b.id, at: b.at, by: b.by, note: b.note,
+      keys: await Promise.all(b.keys.map(async k => { const h = await keyHash(k.key); return { n: k.n ?? k.founder, key: k.key, hash: h, used: inUse(mark.get(h), await last(h)), marked: mark.has(h), revoked: revoked.has(h) }; })) }))),
     giftMax: GIFT_MAX,
   };
 }

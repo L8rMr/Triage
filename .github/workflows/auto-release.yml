@@ -68,7 +68,8 @@ jobs:
             why=$(gh api "repos/$GITHUB_REPOSITORY/check-runs/$job/annotations" --jq '.[].message' 2>/dev/null)
             echo "$why" | grep -q "not acquired by Runner" || { echo "::warning::Mac $v failed for another reason: $why"; exit 0; }
             [ $attempt = 5 ] && { echo "::warning::Mac $v never got a machine after 5 tries"; exit 0; }
-            echo "::notice::No Mac machine for $v; trying again ($attempt)"
+            echo "::notice::No Mac machine for $v; trying again in 15 minutes ($attempt)"
+            sleep 900                        # each try that finds no machine emails Alen, so not in quick succession
             gh api -X POST "repos/$GITHUB_REPOSITORY/actions/runs/$1/rerun" >/dev/null
             sleep 30
           done
