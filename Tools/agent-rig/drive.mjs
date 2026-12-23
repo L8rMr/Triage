@@ -52,7 +52,7 @@ async function start(who, mode, idle, answer) {
   await sleep(1500)
   if (has("isn't trusted") || has('Error: loading')) { console.log(screen()); console.log('the test itself is set up wrong'); process.exit(1) }
   if (who === 'codex') {
-    if (has('need review') || has('Review hooks')) { t.write('2'); await sleep(1000); t.write('\r'); await sleep(4000) }      // "trust these hooks", asked once
+    if (has('need review') || has('Review hooks') || has('without trusting')) { t.write('2'); await sleep(1000); t.write('\r'); await sleep(4000) }      // "trust these hooks", asked once
   }
   t.write('please go'); await sleep(900); t.write('\r')
 }
