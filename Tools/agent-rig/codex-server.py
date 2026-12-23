@@ -1,6 +1,7 @@
 # A stand-in for OpenAI's Responses API
 import json,http.server,os
-LOG=open('/tmp/spike/cmock.log','a')
+ROOT=os.environ.get('RIG_ROOT','/tmp/spike').replace('\\','/')
+LOG=open(ROOT+'/cmock.log','a')
 class H(http.server.BaseHTTPRequestHandler):
     protocol_version='HTTP/1.1'
     def log_message(s,*a): pass
@@ -15,9 +16,9 @@ class H(http.server.BaseHTTPRequestHandler):
         t=json.dumps(last)
         if last.get('type','').endswith('call_output'): item={'type':'message','role':'assistant','id':'m1','content':[{'type':'output_text','text':'DONE '+str(last.get('output'))[:200]}]}
         elif 'PHONE-REPLY' in t: item={'type':'message','role':'assistant','id':'m1','content':[{'type':'output_text','text':'GOT-REPLY'}]}
-        elif open('/tmp/spike/mode').read().strip()=='bash':
+        elif open(ROOT+'/mode').read().strip()=='bash':
             n='exec_command' if 'exec_command' in names else 'shell_command' if 'shell_command' in names else 'shell'
-            c='touch /tmp/spike/made-by-codex'
+            c='Set-Content -Path "'+ROOT+'/made-it" -Value hi' if os.name=='nt' else 'touch /tmp/spike/made-by-codex'
             a={'cmd':c} if n=='exec_command' else {'command':c} if n=='shell_command' else {'command':['bash','-lc',c]}
             a.update({'sandbox_permissions':'require_escalated','justification':'Need to write outside the project'})
             item={'type':'function_call','id':'f1','call_id':'call_%d'%os.urandom(2)[0],'name':n,'arguments':json.dumps(a)}

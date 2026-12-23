@@ -1,7 +1,9 @@
 # A stand-in for Anthropic's API: the first turn asks for a tool, the next one says it's done.
 import json,sys,http.server,os
-LOG=open('/tmp/spike/mock.log','a')
-MODE=lambda: open('/tmp/spike/mode').read().strip()
+ROOT=os.environ.get('RIG_ROOT','/tmp/spike').replace('\\','/')
+LOG=open(ROOT+'/mock.log','a')
+MODE=lambda: open(ROOT+'/mode').read().strip()
+FILE=ROOT+('/made-it' if 'RIG_ROOT' in os.environ else '/proj/made-it')
 class H(http.server.BaseHTTPRequestHandler):
     protocol_version='HTTP/1.1'
     def log_message(s,*a): pass
@@ -19,7 +21,7 @@ class H(http.server.BaseHTTPRequestHandler):
         m=MODE()
         if res or not tools: blocks=[('text','DONE '+(json.dumps(res[0].get('content'))[:200] if res else 'ok'))]
         elif 'PHONE-REPLY' in text: blocks=[('text','GOT-REPLY')]
-        elif m=='bash': blocks=[('tool','Bash',{'command':'touch /tmp/spike/proj/made-it','description':'Make a file'})]
+        elif m=='bash': blocks=[('tool','Bash' if 'Bash' in tools else 'PowerShell',{'command':'touch "'+FILE+'"','description':'Make a file'})]
         elif m=='ask': blocks=[('tool','AskUserQuestion',{'questions':[{'question':'Which color?','header':'Color','options':[{'label':'Red','description':'r'},{'label':'Blue','description':'b'}],'multiSelect':False}]})]
         else: blocks=[('text','HELLO')]
         s.sse(b.get('model','m'),blocks)
