@@ -27,5 +27,5 @@ jobs:
         run: |
           set +e
           dotnet run --project Windows/Triage.Smoke -c Release > smoke.txt 2>&1
-          grep -E "sound:|Unhandled|error" smoke.txt
+          grep -aE "sound:|Unhandled|error" smoke.txt
           grep -q "a real 440 Hz note" smoke.txt && ! grep -q "FAIL sound" smoke.txt

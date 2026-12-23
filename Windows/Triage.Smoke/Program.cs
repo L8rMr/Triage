@@ -472,6 +472,7 @@ async Task<Phone> Connect()
             async Task<short[]> Hear(int ms) { p.Sounds.Clear(); var until = DateTime.UtcNow.AddMilliseconds(ms); while (DateTime.UtcNow < until) await Op("info", new()); return p.Sounds.SelectMany(b => SoundCodec.Open(b)!.Value.pcm).ToArray(); }
             var idle = await Hear(1500); Check(idle.Length == 0, $"nothing playing, nothing sent ({idle.Length})");
             Triage.SoundTests.Play(440);
+            Triage.SoundDiag.Run();
             await Hear(700); var note = await Hear(3000);
             var (hz, level) = Triage.SoundTests.Pitch(note);
             Check(Math.Abs(hz - 440) < 3 && level > 1000 && note.Length / 2 is > 120_000 and < 165_000, $"a real 440 Hz note, heard on the phone at {hz:0.0} Hz, loudness {level:0}, {note.Length / 2 / 48.0:0} ms of it in 3 s");
