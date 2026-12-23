@@ -100,6 +100,17 @@ final class PhoneDrive {
         return p == b || p.hasPrefix(b + "/")
     }
 
+    /// Whether `b` is the folder `a`, or somewhere in it.
+    static func covers(_ a: URL, _ b: URL) -> Bool { let x = real(a), y = real(b); return y == x || y.hasPrefix(x + "/") }
+    static func samePlace(_ a: URL, _ b: URL) -> Bool { real(a) == real(b) }
+
+    /// The places to look through, each file once: one picked twice, or inside another that's picked too, is left out.
+    /// Without this a file would turn up twice and be taken for its own duplicate.
+    private func apart() -> [(URL, String)] {
+        let all = roots
+        return all.indices.filter { i in !all.indices.contains { j in j != i && Self.covers(all[j].url, all[i].url) && (j < i || !Self.samePlace(all[j].url, all[i].url)) } }.map { (all[$0].url, "/" + all[$0].key) }
+    }
+
     /// A folder things can be put in.
     private func folder(_ path: String?) throws -> URL {
         guard !Self.inTrash(path), !Self.inPhotos(path), path != "/" else { throw PhoneRefusal("Pick one of the folders on this iPhone") }
@@ -242,7 +253,7 @@ final class PhoneDrive {
             if Self.inPhotos(scope) { return try shelf().search(w, limit: limit) }
             from = [(try at(scope), scope)]; lookInPhotos = false
         } else {
-            from = roots.map { ($0.url, "/" + $0.key) }
+            from = apart()
             if let f = w.folder {
                 if f == "photos" || f == "camera" || f == "camera roll" { from = [] }
                 else if let r = roots.first(where: { $0.key.lowercased() == f }) { from = [(r.url, "/" + r.key)]; lookInPhotos = false }
@@ -418,7 +429,7 @@ final class PhoneDrive {
         if action == "stop" { lock.withLock { s.stop = true } }
         if action == "start" {
             let root = a["root"] as? String, min = Int(((a["minMB"] as? NSNumber)?.doubleValue ?? 1) * 1e6), months = (a["months"] as? NSNumber)?.doubleValue ?? 12
-            let from = root == nil || root == "/" ? roots.map { ($0.url, "/" + $0.key) } : Self.inPhotos(root) ? [] : [(try at(root), root!)]
+            let from = root == nil || root == "/" ? apart() : Self.inPhotos(root) ? [] : [(try at(root), root!)]
             let withPhotos = root == nil || root == "/" || Self.inPhotos(root)
             let go = lock.withLock { () -> Bool in if s.running { return false }; s.running = true; s.stop = false; s.status = "Looking…"; s.groups = []; s.items = []; return true }
             if go { Thread.detachNewThread { [self] in
@@ -434,9 +445,10 @@ final class PhoneDrive {
         struct F { let u: URL, p: String, size: Int, at: Date }
         func stopped() -> Bool { lock.withLock { s.stop } }
         func say(_ t: String) { lock.withLock { s.status = t } }
-        var bySize: [Int: [F]] = [:], seen = 0
+        var bySize: [Int: [F]] = [:], seen = 0, met = Set<String>()
         for (u, p) in from { walk(u, p) { u, p, size, at in
-            if size >= max(min, 1) { bySize[size, default: []].append(F(u: u, p: p, size: size, at: at)) }
+            // one file met by two ways in is still one file: never its own duplicate, or throwing the "copy" away would lose it
+            if size >= max(min, 1), Self.identity(u).map({ met.insert($0).inserted }) ?? true { bySize[size, default: []].append(F(u: u, p: p, size: size, at: at)) }
             seen += 1; if seen % 200 == 0 { say("Looked at \(seen) files…") }
             return !stopped()
         } }
@@ -458,6 +470,12 @@ final class PhoneDrive {
             out.sort { (($0[0]["size"] as? NSNumber)?.intValue ?? 0) > (($1[0]["size"] as? NSNumber)?.intValue ?? 0) }
         }
         let all = out; lock.withLock { s.groups = all; s.status = s.stop ? "Stopped" : "" }
+    }
+
+    /// Which file on which disk, whatever path led to it. Nil if the disk doesn't say.
+    private static func identity(_ u: URL) -> String? {
+        guard let a = try? FileManager.default.attributesOfItem(atPath: u.path), let n = (a[.systemFileNumber] as? NSNumber)?.uint64Value, n != 0, let d = a[.systemNumber] as? NSNumber else { return nil }
+        return "\(d)-\(n)"
     }
 
     static func same(_ a: URL, _ b: URL, _ size: Int, _ stop: () -> Bool) -> Bool {
@@ -492,7 +510,7 @@ final class PhoneDrive {
 
     private func space() -> [[String: Any]] {
         var by: [String: (Int, Int)] = [:]
-        for r in roots { walk(r.url, "/" + r.key) { u, _, size, _ in let k = Self.kind(u.lastPathComponent), v = by[k] ?? (0, 0); by[k] = (v.0 + size, v.1 + 1); return true } }
+        for (u, p) in apart() { walk(u, p) { u, _, size, _ in let k = Self.kind(u.lastPathComponent), v = by[k] ?? (0, 0); by[k] = (v.0 + size, v.1 + 1); return true } }
         return by.sorted { $0.value.0 > $1.value.0 }.map { ["kind": $0.key, "bytes": $0.value.0, "count": $0.value.1] }
     }
 }
