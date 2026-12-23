@@ -146,7 +146,7 @@ public sealed class Shell : Window
     public void GoBack() { if (back.Count == 0) return; forward.Add(route); var r = back[^1]; back.RemoveAt(back.Count - 1); Show(r); }
     public void GoForward() { if (forward.Count == 0) return; back.Add(route); var r = forward[^1]; forward.RemoveAt(forward.Count - 1); Show(r); }
 
-    static string PageKey(string r) => r.StartsWith("place:") ? "files" : r.StartsWith("settings") ? "settings" : r;
+    static string PageKey(string r) => r.StartsWith("place:") || r.StartsWith("phone:") ? "files" : r.StartsWith("settings") ? "settings" : r;
 
     void Show(string r)
     {
@@ -323,7 +323,7 @@ public sealed class Shell : Window
     bool IsOn(string r)
     {
         var cur = route;
-        if (r == "files") return cur == "files" || cur.StartsWith("place:");
+        if (r == "files") return cur == "files" || cur.StartsWith("place:") || cur.StartsWith("phone:");
         if (r == "clean") return cur == "clean" || cur == "tool:tidy" && !Tools.Favorites.Contains("tidy");
         if (r == "utilities") return cur == "utilities" || cur.StartsWith("tool:") && !Tools.Favorites.Contains(cur[5..]);
         return cur == r;

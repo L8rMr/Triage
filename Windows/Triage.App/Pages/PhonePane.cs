@@ -190,7 +190,7 @@ public sealed class PhonePane : Border
         if (!string.IsNullOrWhiteSpace(name)) Try(async () => { await Call("mkdir", ("dir", dir), ("name", name)); await Load(); });
     }
 
-    void Duplicates()
+    public void Duplicates()
     {
         if (!Pro.Allow("Duplicate Finder")) return;
         dupes = true; asked = null; scanning = true; scanned = false; groups = new(); extra.Clear(); Draw();
@@ -227,6 +227,21 @@ public sealed class PhonePane : Border
     }
 
     // MARK: Showing
+
+    /// For the pictures: two phones with nobody's files on them.
+    public static (List<PhoneFiles.Phone>, Func<string, string, JsonObject>) Sample()
+    {
+        const string home = "/storage/emulated/0";
+        var now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+        JsonObject F(string name, double mb, int days, bool dir = false, string? at = null) => new() { ["name"] = name, ["path"] = $"{at ?? home}/{name}", ["dir"] = dir, ["size"] = (long)(mb * 1e6), ["modified"] = now - days * 86400.0, ["trashable"] = !dir };
+        return (new() { new("A", "Pixel 11", true, "full", home), new("B", "Kitchen iPad", false, "off", "/") }, (_, op) => op switch
+        {
+            "favorites" => new() { ["places"] = new JsonArray(new[] { ("This phone", home), ("Downloads", home + "/Download"), ("Camera", home + "/DCIM"), ("Movies", home + "/Movies"), ("Documents", home + "/Documents") }.Select(p => (JsonNode)new JsonObject { ["name"] = p.Item1, ["path"] = p.Item2, ["symbol"] = "folder" }).ToArray()) },
+            "list" => new() { ["entries"] = new JsonArray(F("DCIM", 0, 1, true), F("Download", 0, 2, true), F("Movies", 0, 40, true), F("Beach day.mp4", 412, 12), F("Boarding pass.pdf", 0.3, 3), F("Kitchen measurements.jpg", 4.1, 20), F("Voice memo.m4a", 7.7, 6)) },
+            "toolScan" => new() { ["running"] = false, ["groups"] = new JsonArray(new JsonArray(F("Beach day.mp4", 412, 12, at: home + "/DCIM/Camera"), F("Beach day (1).mp4", 412, 11, at: home + "/Download")), new JsonArray(F("menu.pdf", 2.2, 80, at: home + "/Download"), F("menu (1).pdf", 2.2, 79, at: home + "/Download"), F("menu (2).pdf", 2.2, 30, at: home + "/Download"))) },
+            _ => new(),
+        });
+    }
 
     static readonly Col[] Cols = { new("Name", 0, "name"), new("Date Modified", 138, "date"), new("Size", 78, "size", true), new("Kind", 104, "kind") };
 

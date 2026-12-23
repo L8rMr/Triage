@@ -18,8 +18,11 @@ public sealed class PhoneFiles
     /// A phone came, went, or moved its switch.
     public event Action? Changed;
 
+    /// Made-up phones for the pictures (--shots): who's there, and what they answer.
+    public static (List<Phone> phones, Func<string, string, JsonObject> answer)? Sample;
+
     /// Phones with Triage open right now, sharing or not (so Files can say how to turn it on).
-    public List<Phone> Phones => open.Values.Where(x => x.s.Ready && x.s.DeviceID != null)
+    public List<Phone> Phones => Sample?.phones.ToList() ?? open.Values.Where(x => x.s.Ready && x.s.DeviceID != null)
         .Select(x => new Phone(x.s.DeviceID!, x.s.DeviceName, x.s.DeviceOS == "android", x.sharing, x.home)).DistinctBy(p => p.Id).OrderBy(p => p.Name).ToList();
 
     public void Told(Session s, JsonObject a)
@@ -46,6 +49,7 @@ public sealed class PhoneFiles
 
     public async Task<JsonObject> Ask(string phone, string op, object? args = null, double seconds = 30)
     {
+        if (Sample is { } made) return made.answer(phone, op);
         var at = open.Values.Where(x => x.s.Ready && x.s.DeviceID == phone).OrderByDescending(x => x.at).Select(x => x.s).FirstOrDefault()
             ?? throw new RemoteError("That phone isn't connected. Open Triage on it and try again.");
         var id = Guid.NewGuid().ToString("N");

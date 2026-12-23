@@ -219,6 +219,7 @@ public sealed class FilesPage : PageBase
 
     public override void Reopen(string route)
     {
+        if (route.StartsWith("phone:")) { phone = new PhonePane(Shell, route[6..]); Render(); if (route.EndsWith("!dupes")) { phone = new PhonePane(Shell, route[6..^6]); Render(); phone.Duplicates(); } }
         if (route.StartsWith("place:")) { phone = null; A.View = Store.Str("files.view") ?? A.View; var d = route[6..]; if (d == "::drives" || Directory.Exists(d)) A.Go(d); }
     }
 
