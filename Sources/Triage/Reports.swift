@@ -13,12 +13,17 @@ import CoreMediaIO
 struct Report {
     enum Tone: String { case ok, warn, bad, plain }
     struct Act { var id: String, label: String, ask: String, danger = false }
+    /// A choice on a row: "Over 90%". Picking an option runs it like a button.
+    struct Choice { var id: String, label: String }
+    struct Pick { var label: String, value: String, options: [Choice] }
     struct Row: Identifiable {
         var id: String, title: String
         var sub = "", value = ""
         var bar: Double? = nil
         var tone = Tone.plain
         var act: Act? = nil
+        var on: Bool? = nil, flip = ""          // a switch, and what flipping it runs
+        var picks: [Pick] = []
     }
     struct Section: Identifiable { var id: String { title }; var title: String, note = "", rows: [Row] = [] }
 
@@ -32,6 +37,8 @@ struct Report {
                 var d: [String: Any] = ["id": r.id, "title": r.title, "sub": r.sub, "value": r.value, "tone": r.tone.rawValue]
                 if let b = r.bar, b.isFinite { d["bar"] = min(max(b, 0), 1) }
                 if let a = r.act { d["act"] = ["id": a.id, "label": a.label, "ask": a.ask, "danger": a.danger] as [String: Any] }
+                if let on = r.on { d["on"] = on; d["flip"] = r.flip }
+                if !r.picks.isEmpty { d["picks"] = r.picks.map { p -> [String: Any] in ["label": p.label, "value": p.value, "options": p.options.map { ["id": $0.id, "label": $0.label] }] } }
                 return d
             }]
         }]
@@ -43,7 +50,7 @@ struct ReportError: LocalizedError { var errorDescription: String? }
 /// Main thread only; the readings themselves happen on `queue`.
 final class ReportHub: ObservableObject {
     static let shared = ReportHub()
-    static let ids: Set<String> = ["sensors", "privacy", "crashes", "browsers"]
+    static let ids: Set<String> = ["sensors", "privacy", "crashes", "browsers", "alerts"]
     @Published private(set) var reports: [String: Report] = [:]
     @Published private(set) var busy: Set<String> = []
     private var waiting: [String: [(Report) -> Void]] = [:]
@@ -53,6 +60,7 @@ final class ReportHub: ObservableObject {
 
     func load(_ id: String, then: ((Report) -> Void)? = nil) {
         guard Self.ids.contains(id) else { return }
+        if id == "alerts" { let r = Watch.shared.report(); reports[id] = r; then?(r); return }      // nothing to go and read
         if let then { waiting[id, default: []].append(then) }
         guard busy.insert(id).inserted else { return }
         (id == "browsers" || id == "crashes" ? slow : quick).async {
@@ -68,6 +76,7 @@ final class ReportHub: ObservableObject {
 
     /// Runs a row's button. The id is looked up in what the report itself offers: it never names a path to touch.
     func act(_ tool: String, _ id: String, then: @escaping (Result<String, Error>) -> Void) {
+        if tool == "alerts" { let r = Result { try Watch.shared.act(id) }; load(tool); then(r); return }
         slow.async {
             let r = Result { () throws -> String in
                 guard tool == "browsers" else { throw ReportError(errorDescription: "That isn't something Triage can do") }
@@ -627,6 +636,17 @@ extension Report {
             .init(title: "On right now", rows: [.init(id: "1", title: "Zoom", sub: "Camera", value: "since 9:41 AM", tone: .warn), .init(id: "2", title: "Zoom", sub: "Microphone", value: "since 9:41 AM", tone: .warn)]),
             .init(title: "Before", note: "Triage notes the app and the time while it's running. It never records sound or pictures.", rows: [
                 .init(id: "3", title: "FaceTime", sub: "Camera · Dec 18, 2026 at 7:02 PM", value: "24 min"), .init(id: "4", title: "Voice Memos", sub: "Microphone · Dec 18, 2026 at 11:15 AM", value: "3 min")])])
+        case "alerts":
+            let now = ["cpu": "12% right now", "mem": "58% right now", "hot": "Cool right now", "heart": "64 bpm right now", "disk": "412 GB free right now", "battery": "Only when it isn't plugged in", "net": "It's up right now"]
+            return Report(headline: "Watching 3 things", live: 5, sections: [
+                .init(title: "Tell me when", note: "You hear about it once, then not again until it has calmed down, and never twice in half an hour.", rows: WatchKind.all.map { k in
+                    let on = ["cpu", "disk", "net"].contains(k.id)
+                    let picks = [k.limits.isEmpty ? nil : Pick(label: k.what, value: k.limitText(k.limit), options: []), k.minutes.isEmpty ? nil : Pick(label: "For", value: WatchKind.forText(k.mins), options: [])].compactMap { $0 }
+                    return Row(id: k.id, title: k.title, sub: now[k.id] ?? "", on: on, picks: on ? picks : [])
+                }),
+                .init(title: "Where they go", note: "Quiet hours in Settings › AI alerts hold these for your phones too. If the internet is down, your phones hear about it once it's back.", rows: [
+                    .init(id: "phones", title: "Send to my phones too", sub: "iPhone, iPad, and Android, even with Triage closed.", on: true),
+                    .init(id: "test", title: "Try it", sub: "Shows an alert here and on every phone.", act: .init(id: "test", label: "Send a Test", ask: ""))])])
         case "crashes": return Report(headline: "2 crashes this week", sections: [
             .init(title: "Last 60 days", note: "From the reports macOS keeps on this Mac.", rows: [
                 .init(id: "1", title: "Photoshop", sub: "Crashed. It reached for memory that wasn't its own: a bug in the app.", value: "Dec 17, 2026 at 4:20 PM"),
@@ -656,7 +676,7 @@ extension Report {
         for b in ["cache:nope", "cookies:chrome:../../Documents", "cookies:chrome", "", "trash:chrome"] {
             ok((try? Browsers.act(b)) == nil, "a made-up button does nothing: \(b)")
         }
-        for id in ReportHub.ids.sorted() {
+        for id in ReportHub.ids.subtracting(["alerts"]).sorted() {
             let r: Report = id == "sensors" ? Sensors.shared.report() : id == "privacy" ? PrivacyWatch.shared.report() : id == "crashes" ? Crashes.report() : Browsers.report()
             ok(!r.headline.isEmpty && JSONSerialization.isValidJSONObject(r.wire), "\(id): \(r.headline) · \(r.sections.map { "\($0.title) (\($0.rows.count))" }.joined(separator: ", "))")
             ok(!Set(r.sections.map(\.id)).isEmpty || id == "browsers", "\(id) has sections")
@@ -703,12 +723,14 @@ struct ReportView: View {
             }
         }
         .confirmationDialog(asking?.ask ?? "", isPresented: Binding(get: { asking != nil }, set: { if !$0 { asking = nil } }), titleVisibility: .visible, presenting: asking) { a in
-            Button(a.label, role: a.danger ? .destructive : nil) {
-                said = "Working…"
-                hub.act(tool.rawValue, a.id) { r in
-                    switch r { case .success(let s): said = s; case .failure(let e): said = e.localizedDescription }
-                }
-            }
+            Button(a.label, role: a.danger ? .destructive : nil) { run(a.id) }
+        }
+    }
+
+    private func run(_ id: String) {
+        said = "Working…"
+        hub.act(tool.rawValue, id) { r in
+            switch r { case .success(let s): said = s; case .failure(let e): said = e.localizedDescription }
         }
     }
 
@@ -739,7 +761,18 @@ struct ReportView: View {
                 }
                 Spacer(minLength: 8)
                 if !r.value.isEmpty { Text(r.value).font(.ui(size: 13, weight: .semibold)).monospacedDigit().foregroundStyle(r.tone == .plain || r.tone == .ok ? Color.primary : color(r.tone)) }
-                if let a = r.act { Button(a.label) { asking = a }.controlSize(.small) }
+                if let a = r.act { Button(a.label) { if a.ask.isEmpty { run(a.id) } else { asking = a } }.controlSize(.small) }
+                if let on = r.on { Toggle(r.title, isOn: Binding(get: { on }, set: { _ in run(r.flip) })).labelsHidden().toggleStyle(.switch).controlSize(.small) }
+            }
+            if !r.picks.isEmpty {
+                HStack(spacing: 8) {
+                    ForEach(r.picks, id: \.label) { p in
+                        Menu("\(p.label) \(p.value)") {
+                            ForEach(p.options, id: \.id) { o in Button { run(o.id) } label: { if o.label == p.value { Label(o.label, systemImage: "checkmark") } else { Text(o.label) } } }
+                        }
+                        .controlSize(.small).fixedSize()
+                    }
+                }
             }
             if let b = r.bar {
                 GeometryReader { g in
@@ -751,6 +784,6 @@ struct ReportView: View {
             }
         }
         .padding(.horizontal, 14).padding(.vertical, 9)
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: r.act == nil && r.on == nil ? .combine : .contain)
     }
 }

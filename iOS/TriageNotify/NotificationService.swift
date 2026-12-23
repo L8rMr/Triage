@@ -21,11 +21,19 @@ final class NotificationService: UNNotificationServiceExtension {
                 info["computer"] = rec["computer"] as? String ?? ""
                 info["macID"] = rec["macID"] as? String ?? ""
                 c.userInfo = info
-                Self.markShown(rec.recordID.recordName)
+                let id = rec.recordID.recordName
+                if id.hasPrefix("ask-") {
+                    // buttons by what the id allows, the same as AskRule in the app
+                    let k = id.dropFirst(4).prefix(2)
+                    c.categoryIdentifier = k == "p-" ? "TRIAGE_ASK_P" : k == "r-" ? "TRIAGE_ASK_R" : "TRIAGE_ASK_L"
+                    c.interruptionLevel = .timeSensitive
+                }
+                Self.markShown(id)
             } else {
                 var info = c.userInfo
                 info["empty"] = true          // a clean-up, not a new alert: the app hides it if it's open
                 c.userInfo = info
+                await Self.clearSettled()
                 // and with nothing to say, nothing to show or sound (a computer tidying old alerts out of iCloud)
                 c.title = ""; c.subtitle = ""; c.body = ""; c.sound = nil
             }
@@ -50,6 +58,15 @@ final class NotificationService: UNNotificationServiceExtension {
         var d = shown.filter { Date().timeIntervalSince1970 - $0.value < 7 * 86400 }
         d[id] = Date().timeIntervalSince1970
         group?.set(d, forKey: "ai.shown")
+    }
+
+    /// A question that's gone from iCloud was answered somewhere: take its notification down too.
+    private static func clearSettled() async {
+        let n = UNUserNotificationCenter.current()
+        let asks = await n.deliveredNotifications().filter { ($0.request.content.userInfo["alertID"] as? String)?.hasPrefix("ask-") == true }
+        guard !asks.isEmpty, let ch = try? await CKContainer(identifier: "iCloud.com.alenlvovich.triage").privateCloudDatabase.recordZoneChanges(inZoneWith: zone, since: nil) else { return }
+        let left = Set(ch.modificationResultsByID.keys.map(\.recordName))
+        n.removeDeliveredNotifications(withIdentifiers: asks.filter { !left.contains($0.request.content.userInfo["alertID"] as? String ?? "") }.map(\.request.identifier))
     }
 
     /// The newest alert from the last half hour that hasn't been on this phone's screen yet.

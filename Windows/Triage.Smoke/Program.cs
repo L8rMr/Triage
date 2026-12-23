@@ -7,6 +7,9 @@ using Triage.Remote;
 // Plays the iPhone: pairs with a code, reconnects with the stored secret, then calls every read-only op.
 // Exit code 0 = everything answered.
 
+// `--signin-look`: what's waiting on this screen right now, for the test with real windows (.github/workflows/signin.yml)
+if (args.Contains("--signin-look")) { Console.WriteLine("waiting: " + (SignInWatch.Waiting() is { } at ? $"{at.Kind} in {at.App}" : "nothing") + $" (front: {SignInWatch.Front()})"); return 0; }
+
 var home = Path.Combine(Path.GetTempPath(), "triage-smoke-" + Guid.NewGuid().ToString("N")[..6]);
 Environment.SetEnvironmentVariable("TRIAGE_HOME", home);
 // the relay is never reached from here: pushes fail fast, so alerts are kept for the phone (checked in 1c)
@@ -343,9 +346,151 @@ async Task<Phone> Connect()
         var exit = await cli;
         Console.WriteLine($"ai alert from hook JSON: exit {exit}, title \"{hooked?["body"]?["title"]}\"");
         if (exit != 0 || hooked?["body"]?["title"]?.ToString() != "Claude Code needs you") { Console.WriteLine("FAIL: ai alert from hook JSON"); failures++; }
+        // Approve from the phone: an agent's own hook JSON in, the phone's answer out, sealed the whole way
+        async Task<(string said, JsonObject? body)> Asked(string hook, Func<JsonObject, JsonObject?> reply, string from = "Claude Code")
+        {
+            var o = new StringWriter();
+            var run = Task.Run(() => Asks.Cli(new[] { "--from", from }, () => hook, o, ""));
+            var until = DateTime.UtcNow.AddSeconds(15); JsonObject? body = null;
+            while (DateTime.UtcNow < until && !run.IsCompleted)
+            {
+                var m = await p.ReadSealed();
+                if (m?["t"]?.ToString() != "alert" || m["body"]?["id"]?.ToString().StartsWith("ask-") != true) continue;
+                body = (JsonObject)m["body"]!;
+                id++; await p.Call(id, "alertSeen", new() { ["id"] = body["id"]!.ToString() }); await p.ReadReply(id);
+                if (reply(body) is not { } a) break;
+                a["id"] = body["id"]!.ToString();
+                id++; await p.Call(id, "aiAnswer", a);
+                var r = await p.ReadReply(id);
+                if (r?["ok"]?.GetValue<bool>() != true) { Console.WriteLine("FAIL: aiAnswer: " + r?["error"]); failures++; }
+                id++; await p.Call(id, "aiAnswer", a.DeepClone().AsObject());
+                if ((await p.ReadReply(id))?["ok"]?.GetValue<bool>() == true) { Console.WriteLine("FAIL: the same question answered twice"); failures++; }
+                break;
+            }
+            await Task.WhenAny(run, Task.Delay(8000));
+            return (run.IsCompleted ? o.ToString().Trim() : "(still waiting)", body);
+        }
+        void Check(bool good, string what) { Console.WriteLine($"{(good ? "ok  " : "FAIL")} ask: {what}"); if (!good) failures++; }
+        AiPrefs.Answer = true; Check(AiPrefs.AwaySeconds == 30 && AiPrefs.AwayText(30) == "30 seconds" && AiPrefs.AwayText(60) == "1 minute" && AiPrefs.AwayClean(1) == 5 && AiPrefs.AwayClean(99999) == 7200 && AiPrefs.AwayClean(-1) == 0, $"away starts at 30 seconds ({AiPrefs.AwaySeconds})");
+        Triage.Store.Set("ai.awayMinutes", 5.0); Check(AiPrefs.AwaySeconds == 300, "a time picked before, in minutes, still counts"); AiPrefs.AwaySeconds = 45; Check(AiPrefs.AwaySeconds == 45, "any number of seconds");
+        AiPrefs.AwaySeconds = 0; Asks.Shared.Idle = () => 600;
+        string Hook(string cmd) => new JsonObject { ["hook_event_name"] = "PermissionRequest", ["tool_name"] = "Bash", ["cwd"] = @"C:\work\shop", ["tool_input"] = new JsonObject { ["command"] = cmd } }.ToJsonString();
+        var (yes, yb) = await Asked(Hook("npm test"), _ => new() { ["answer"] = "allow" });
+        Check(yes.Contains("\"behavior\":\"allow\""), $"approved from the phone → {yes}");
+        Check(yb?["message"]?.ToString() == "npm test" && yb["id"]!.ToString().StartsWith("ask-p-") && yb["ask"]?["folder"]?.ToString() == "shop", "the phone saw the whole command and the folder");
+        var (no, _) = await Asked(Hook("del *.*"), _ => new() { ["answer"] = "deny", ["message"] = "not that" });
+        Check(no.Contains("\"deny\"") && no.Contains("not that") && !no.Contains("allow"), $"denied → {no}");
+        var (lng, lb) = await Asked(Hook("echo safe\nformat c:"), _ => new() { ["answer"] = "maybe" });
+        Check(lng == "" && lb!["id"]!.ToString().StartsWith("ask-l-"), "two lines have to be opened to be approved, and a garbled answer approves nothing");
+        var idle = 600.0; Asks.Shared.Idle = () => idle;
+        var (back, _) = await Asked(Hook("npm test"), _ => { idle = 0; return null; }, "Codex");
+        Check(back == "", "Codex: back at the keyboard, it asks there");
+        RemoteServer.Shared.SetViewOnly(RemoteServer.Shared.DevicesSnapshot()[0], false);
+        Check(AiPrefs.Answer && !RemoteApi.AllOps.Contains("aiAnswer") && RemoteApi.WriteOps.Contains("aiAnswer") && !License.FreeOps.Contains("aiAnswer"), "answering needs Full control and Pro");
         // the same message again within a minute is refused (an agent stuck in a loop)
         var again = AiAlerts.Ask(new JsonObject { ["message"] = hookText });
         if (again?["ok"]?.GetValue<bool>() != false) { Console.WriteLine("FAIL: repeat alert not refused"); failures++; }
+    }
+    // alerts you pick yourself: chosen from the phone, noticed here, back to the phone
+    if (OperatingSystem.IsWindows())
+    {
+        void Check(bool good, string what) { Console.WriteLine($"{(good ? "ok  " : "FAIL")} alerts: {what}"); if (!good) failures++; }
+        async Task<JsonObject?> Op(string op, JsonObject a) { id++; await p.Call(id, op, a); return await p.ReadReply(id); }
+        async Task<string?> Pick(string act) { var r = await Op("reportAct", new() { ["id"] = "alerts", ["act"] = act }); return r?["ok"]?.GetValue<bool>() == true ? r["data"]?["said"]?.ToString() : null; }
+        async Task<JsonObject?> Alert(int ms)
+        {
+            var until = DateTime.UtcNow.AddMilliseconds(ms);
+            while (DateTime.UtcNow < until)
+            {
+                if (await p.ReadSealed() is not { } o || o["t"]?.ToString() != "alert" || o["body"] is not JsonObject b) continue;      // the vitals keep coming, so this never sits still
+                await Op("alertSeen", new() { ["id"] = b["id"]?.ToString() });
+                return b;
+            }
+            return null;
+        }
+        var w = Triage.Watch.Shared; w.Pretend = true; w.Forget();
+        var popped = new List<string>(); w.Local = (a, _) => { lock (popped) popped.Add(a); };
+        var page = (await Op("toolReport", new() { ["id"] = "alerts" }))?["data"];
+        var rows = page?["sections"]?[0]?["rows"] as JsonArray;
+        Check(rows?.Count == 7 && rows.All(r => r!["on"]?.GetValue<bool>() == false && r["flip"]!.ToString().EndsWith(":1") && r["picks"] == null), "the phone sees seven things to watch, all off");
+        Check(await Pick("on:cpu:1") == "Watching: The processor is busy" && await Pick("limit:cpu:50") != null && await Pick("for:cpu:1") == "The processor is busy: over 50% for 1 minute", "turned on and set from the phone");
+        Check(await Pick("limit:cpu:51") == null && await Pick("on:cpu:2") == null && await Pick("limit:nope:50") == null && await Pick("for:disk:5") == null && await Pick("") == null, "anything the page doesn't offer is refused");
+        rows = (await Op("toolReport", new() { ["id"] = "alerts" }))?["data"]?["sections"]?[0]?["rows"] as JsonArray;
+        Check(rows?[0]?["on"]?.GetValue<bool>() == true && (rows[0]!["picks"] as JsonArray)?.Count == 2 && rows[0]!["picks"]![0]!["value"]?.ToString() == "50%", "and the page shows it");
+        var apps = new List<AppUsage> { new() { Id = "v", Name = "Video Exporter", Cpu = 88, Memory = 2_000_000_000 } };
+        var t0 = Triage.Time.Now;
+        for (var s = 0; s <= 65; s += 5) w.Step(t0 - 65 + s, new() { ["cpu"] = 97 }, apps, null);
+        var got = await Alert(8000);
+        Check(got?["title"]?.ToString() == "Processor over 50% for 1 minute" && got["message"]?.ToString() == "Video Exporter is using the most, 88%." && got["id"]!.ToString().StartsWith("watch-cpu-") && popped.Contains("Processor over 50% for 1 minute"), $"the phone and this PC both heard: {got?["title"]} · {got?["message"]}");
+        for (var i = 0; i < 40 && w.Waiting > 0; i++) await Task.Delay(250);
+        Check(w.Waiting == 0, "nothing left waiting");
+        // no way out: it waits, and goes when there is one
+        var real = w.Deliver; var tries = 0; w.Deliver = _ => { tries++; return Task.FromResult(false); };
+        Check(await Pick("on:disk:1") != null, "disk on");
+        w.Step(t0, new() { ["disk"] = 4.2 }, apps, null); await Task.Delay(300); await w.Post();
+        Check(tries >= 2 && w.Waiting == 1 && File.ReadAllText(Triage.Store.PathOf("alerts-waiting.json")).Contains("Only 4.2 GB"), "with no way out it's kept, on disk too, and tried again");
+        w.Deliver = real; await Task.WhenAll(w.Post(), Task.Run(async () => got = await Alert(8000)));
+        Check(got?["title"]?.ToString() == "Only 4.2 GB of space left" && w.Waiting == 0, "then it gets through, once");
+        // the internet: down is told, back says how long
+        await Pick("on:net:1"); await Pick("for:net:1"); popped.Clear(); w.Deliver = _ => Task.FromResult(false);
+        for (var s = 480; s <= 600; s += 30) w.Step(t0 - 700 + s, new() { ["net"] = 1 }, apps, null);
+        await Task.Delay(300); w.Step(t0 - 100, new() { ["net"] = 0 }, apps, null); await Task.Delay(300);
+        Check(popped.SequenceEqual(new[] { "The internet has been down for 1 minute", "The internet is back" }) && w.Waiting == 1, "the internet: down, then back, and only “it's back” is left to send");
+        w.Forget(); w.Deliver = real;
+        // quiet hours hold it for the phone
+        var (qo, qs, qe) = (AiPrefs.QuietOn, AiPrefs.QuietStart, AiPrefs.QuietEnd); var nowMin = (int)DateTime.Now.TimeOfDay.TotalMinutes;
+        AiPrefs.QuietStart = (nowMin + 1435) % 1440; AiPrefs.QuietEnd = (nowMin + 60) % 1440; AiPrefs.QuietOn = true;
+        await Pick("on:disk:1"); w.Step(Triage.Time.Now, new() { ["disk"] = 1.1 }, apps, null); await Task.Delay(500);
+        Check(w.Waiting == 1, "quiet hours hold it"); (AiPrefs.QuietOn, AiPrefs.QuietStart, AiPrefs.QuietEnd) = (qo, qs, qe);
+        got = null; await Task.WhenAll(w.Post(), Task.Run(async () => got = await Alert(8000)));
+        Check(got?["title"]?.ToString() == "Only 1.1 GB of space left", "and let it go when they end");
+        // a phone that may only look can see the page, not change it
+        RemoteServer.Shared.SetViewOnly(RemoteServer.Shared.DevicesSnapshot()[0], true);
+        Check(RemoteApi.ToolWriteOps.Contains("reportAct"), "changing one needs Full control");
+        RemoteServer.Shared.SetViewOnly(RemoteServer.Shared.DevicesSnapshot()[0], false);
+        // and for real: every core busy for a minute, noticed from Windows' own numbers
+        w.Forget(); await Pick("limit:cpu:50"); await Pick("for:cpu:1"); await Pick("on:cpu:1"); w.Pretend = false;
+        using (var stop = new CancellationTokenSource())
+        {
+            for (var i = 0; i < Environment.ProcessorCount; i++) new Thread(() => { while (!stop.IsCancellationRequested) { } }) { IsBackground = true, Priority = ThreadPriority.BelowNormal }.Start();
+            var began = DateTime.UtcNow; got = await Alert(150_000); stop.Cancel();
+            Check(got?["title"]?.ToString() == "Processor over 50% for 1 minute" && got["message"]!.ToString().Contains("Smoke"), $"a really busy PC, after {(DateTime.UtcNow - began).TotalSeconds:0} s: {got?["title"]} · {got?["message"]}");
+        }
+        w.Forget();
+    }
+    // the PC's sound, with remote desktop. Build machines have no speakers, so there the phone is told why; the sound test
+    // (sound.yml) gives one a pretend sound card and listens to a real note all the way through.
+    if (OperatingSystem.IsWindows())
+    {
+        void Check(bool good, string what) { Console.WriteLine($"{(good ? "ok  " : "FAIL")} sound: {what}"); if (!good) failures++; }
+        async Task<JsonObject?> Op(string op, JsonObject a) { id++; await p.Call(id, op, a); return await p.ReadReply(id); }
+        var early = await Op("screenSound", new() { ["on"] = true });
+        Check(early?["ok"]?.GetValue<bool>() != true, "not without the screen: " + early?["error"]);
+        var scr = await Op("screenStart", new() { ["fps"] = 10, ["maxWidth"] = 640 });
+        Check(scr?["data"]?["sound"]?.GetValue<bool>() == true, "the phone's told this PC can: " + scr?["error"]);
+        var live = Environment.GetEnvironmentVariable("TRIAGE_SOUND_TEST") == "1";
+        var on = (await Op("screenSound", new() { ["on"] = true }))?["data"];
+        if (!live) Check(on?["on"]?.GetValue<bool>() == true || on?["why"]?.ToString().Contains("nothing to play sound through") == true, "with no speakers it says so: " + on?["why"]);
+        else
+        {
+            Check(on?["on"]?.GetValue<bool>() == true, "it's on: " + on?["why"]);
+            async Task<short[]> Hear(int ms) { p.Sounds.Clear(); var until = DateTime.UtcNow.AddMilliseconds(ms); while (DateTime.UtcNow < until) await Op("info", new()); return p.Sounds.SelectMany(b => SoundCodec.Open(b)!.Value.pcm).ToArray(); }
+            var idle = await Hear(1500); Check(idle.Length == 0, $"nothing playing, nothing sent ({idle.Length})");
+            Triage.SoundTests.Play(440);
+            await Hear(700); var note = await Hear(3000);
+            var (hz, level) = Triage.SoundTests.Pitch(note);
+            Check(Math.Abs(hz - 440) < 3 && level > 1000 && note.Length / 2 is > 120_000 and < 165_000, $"a real 440 Hz note, heard on the phone at {hz:0.0} Hz, loudness {level:0}, {note.Length / 2 / 48.0:0} ms of it in 3 s");
+            var q = (await Op("screenSound", new() { ["on"] = true, ["quiet"] = true }))?["data"];
+            Triage.Mixer.Shared.Refresh(); await Hear(500); var muted = await Hear(1500); (hz, level) = Triage.SoundTests.Pitch(muted);
+            Check(q?["quiet"]?.GetValue<bool>() == true && Triage.Mixer.Shared.Muted && Math.Abs(hz - 440) < 3 && level > 1000, $"with the PC's own speakers off it's still heard: {hz:0.0} Hz, loudness {level:0}");
+            await Op("screenSound", new() { ["on"] = false }); Triage.Mixer.Shared.Refresh(); await Hear(300);
+            Check(!Triage.Mixer.Shared.Muted && (await Hear(1000)).Length == 0, "turned off: the speakers are back and nothing more comes");
+            await Op("screenSound", new() { ["on"] = true, ["quiet"] = true }); await Op("screenStop", new()); Triage.Mixer.Shared.Refresh(); await Hear(300);
+            Check(!Triage.Mixer.Shared.Muted && (await Hear(1000)).Length == 0 && SoundShare.Shared.Owner == null, "closing the screen ends the sound, and the speakers are back");
+            Triage.SoundTests.Hush();
+        }
+        await Op("screenStop", new());
+        Check(SoundShare.Shared.Owner == null, "nothing left running");
     }
     var made = Path.Combine(Platform.Home, "triage-smoke-folder");
     // file rename really renames the file (it used to rename the phone), and the phone's own name is separate
@@ -815,6 +960,12 @@ if (OperatingSystem.IsWindows())
     }
 }
 
+// 4d2b. the rules for alerts you pick yourself
+failures += Triage.LaterTests.Run();
+failures += Triage.SignInTests.Run();
+failures += Triage.WatchTests.Run();
+failures += Triage.SoundTests.Run();
+
 // 4d3. the game overlay: the numbers, where it sits, and (on Windows) counting the frames of a real window
 {
     void Check(bool ok, string what) { Console.WriteLine($"{(ok ? "ok  " : "FAIL")} overlay: {what}"); if (!ok) failures++; }
@@ -1007,10 +1158,16 @@ sealed class Phone
         return JsonNode.Parse(await Read()) as JsonObject;
     }
 
+    public readonly List<byte[]> Sounds = new();
     public async Task<JsonObject?> ReadSealed()
     {
-        var d = await Read();
-        var plain = Crypto.Open(key, d);
+        byte[] d; byte[]? plain;
+        do      // the picture and the sound are raw bytes: kept aside
+        {
+            d = await Read(); plain = Crypto.Open(key, d);
+            if (plain is { Length: > 0 } && plain[0] == 0x41) Sounds.Add(plain);
+        }
+        while (plain is { Length: > 0 } && plain[0] is 0x41 or 0x46 or 0x56);
         return plain == null ? JsonNode.Parse(d) as JsonObject : JsonNode.Parse(plain) as JsonObject;
     }
 

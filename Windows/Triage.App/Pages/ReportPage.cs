@@ -72,11 +72,38 @@ public sealed class ReportPage : PageBase
         g.Children.Add(left);
         var right = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(14, 0, 0, 0) };
         if (r.Value.Length > 0) right.Children.Add(Ui.T(r.Value, 13, FontWeights.SemiBold, Tone(r.Tone)));
+        if (r.On is bool on) right.Children.Add(Ui.Toggle("", on, _ => Do(new RAct(r.Flip, "", ""))).Also(t => System.Windows.Automation.AutomationProperties.SetName(t, r.Title)));
         if (r.Act is { } a) right.Children.Add(Ui.Btn(a.Label, () => Do(a), small: true).Also(b => b.Margin = new Thickness(10, 0, 0, 0)));
         Grid.SetColumn(right, 1);
         g.Children.Add(right);
+        if (r.Picks is { Count: > 0 } picks)
+        {
+            var line = new WrapPanel { Margin = new Thickness(0, 6, 0, 0) };
+            foreach (var p in picks) line.Children.Add(Pick(r, p));
+            left.Children.Add(line);
+        }
         if (r.Bar is not double f) return g;
         return Ui.V(6, g, Ui.Bar(Math.Clamp(f, 0, 1), r.Tone == "plain" ? Look.Accent : Tone(r.Tone), 5));
+    }
+
+    /// "Over 90%": a button that opens its choices. The menu is its own window, so a fresh reading underneath doesn't close it.
+    UIElement Pick(RRow r, RPick p)
+    {
+        var b = Ui.Btn($"{p.Label} {p.Value} ▾", () => { }, small: true);
+        b.Margin = new Thickness(0, 0, 8, 0);
+        System.Windows.Automation.AutomationProperties.SetName(b, $"{r.Title}, {p.Label} {p.Value}");
+        b.Click += (_, _) =>
+        {
+            var m = new ContextMenu { PlacementTarget = b, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom };
+            foreach (var o in p.Options)
+            {
+                var i = new MenuItem { Header = o.Label, IsCheckable = true, IsChecked = o.Label == p.Value };
+                i.Click += (_, _) => Do(new RAct(o.Id, "", ""));
+                m.Items.Add(i);
+            }
+            m.IsOpen = true;
+        };
+        return b;
     }
 
     void Do(RAct a)
@@ -89,6 +116,9 @@ public sealed class ReportPage : PageBase
     /// Made-up rows for the build's pictures.
     public static Report Sample(string id) => id switch
     {
+        "alerts" => new() { Headline = "Watching 3 things", Live = 5, Sections = { new("Tell me when", WatchKind.All.Select(k => { var on = k.Id is "cpu" or "disk" or "net"; return new RRow(k.Id, k.Title, k.Id switch { "cpu" => "12% right now", "mem" => "58% right now", "hot" => "Cool right now", "heart" => "64 bpm right now", "disk" => "412 GB free right now", "battery" => "Only when it isn't plugged in", _ => "It's up right now" }, On: on, Picks: on ? new List<RPick>().Also(l => { if (k.Limits.Length > 0) l.Add(new(k.What, k.LimitText(k.Limit), new())); if (k.Minutes.Length > 0) l.Add(new("For", WatchKind.ForText(k.For), new())); }) : null); }).ToList(), "You hear about it once, then not again until it has calmed down, and never twice in half an hour."),
+            new("Where they go", new() { new("phones", "Send to my phones too", "iPhone, iPad, and Android, even with Triage closed.", On: true), new("test", "Try it", "Shows an alert here and on every phone.", Act: new("test", "Send a Test", "")) }, "Quiet hours in Settings › AI alerts hold these for your phones too. If the internet is down, your phones hear about it once it's back."),
+            new("Lately", new() { new("p", "Processor over 90% for 5 minutes", "Video Exporter is using the most, 88%. Dec 21, 9:14 PM") }) } },
         "sensors" => new() { Headline = "Running fine. Graphics is at 61 °C", Live = 2, Sections = { new("NVIDIA GeForce RTX 4070", new() { new("l", "Usage", "The busiest part of the graphics chip", "46%", 0.46), new("m", "Graphics memory", "of 12 GB", "5.4 GB", 0.45), new("a", "Hades II", "Graphics use", "41%", 0.41), new("b", "Discord", "Graphics use", "2.1%", 0.02) }, "Driver 32.0.15.9159"),
             new("Fans", new() { new("f", "Graphics fan", "NVIDIA GeForce RTX 4070", "38%", 0.38) }, "Read only. Case and processor fans need a special driver on Windows, so they aren't here."), new("Temperatures", new() { new("g", "Graphics", "NVIDIA GeForce RTX 4070", "61 °C", 0.55) }, "Drive temperatures are in Drive Health.") } },
         "privacy" => CameraMic.Make(new() { new("camera", "Zoom", DateTime.Today.AddHours(9.7), null), new("mic", "Zoom", DateTime.Today.AddHours(9.7), null), new("mic", "Discord", DateTime.Today.AddHours(-3), DateTime.Today.AddHours(-2.2)) }),

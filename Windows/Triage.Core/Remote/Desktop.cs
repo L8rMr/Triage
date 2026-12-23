@@ -773,7 +773,7 @@ public static class Input
 /// The desktop requests: screenStart/Stop, keyframe, displays, screenshot, running apps, launching, clipboard.
 public static class Ops
 {
-    public static readonly HashSet<string> Names = new() { "screenStart", "screenStop", "keyframe", "displays", "screenshot", "runningApps", "activate", "launchables", "launch", "clipSync", "pasteOnMac", "appWindows" };
+    public static readonly HashSet<string> Names = new() { "screenStart", "screenStop", "keyframe", "displays", "screenshot", "runningApps", "activate", "launchables", "launch", "clipSync", "pasteOnMac", "appWindows", "screenSound" };
 
     public static async Task<D?> Handle(string op, JsonObject a, Session s)
     {
@@ -808,7 +808,7 @@ public static class Ops
                 RemoteServer.Shared.StartWatching(s);
                 if (appWindow == null) Input.BringPointerHome();
                 var b = Screen.Shared.Bounds;
-                var reply = new D { ["display"] = Screen.Shared.DisplayIndex, ["w"] = b.W, ["h"] = b.H, ["codec"] = Screen.Shared.Codec, ["input"] = true, ["localCursor"] = !Screen.Shared.DrawCursor };
+                var reply = new D { ["display"] = Screen.Shared.DisplayIndex, ["w"] = b.W, ["h"] = b.H, ["codec"] = Screen.Shared.Codec, ["input"] = true, ["localCursor"] = !Screen.Shared.DrawCursor, ["sound"] = true };
                 if (appWindow is { } aw) { reply["app"] = aw.id; reply["fitted"] = fitted; }
                 return reply;
             }
@@ -820,6 +820,17 @@ public static class Ops
                 RemoteServer.Shared.AppWatchChanged(AppWindows.Signature(wins));
                 return AppWindows.Wire(wins);
             }
+            case "screenSound":      // the PC's sound, for the phone that has the screen; "quiet" turns the PC's own speakers off meanwhile
+                if (a.Bool("on") == true)
+                {
+                    if (!RemoteServer.Shared.IsWatching(s)) throw new RemoteError("Start the remote screen first");
+                    var why = SoundShare.Shared.Owner == s.Id ? SoundShare.Shared.Problem : await Task.Run(() => SoundShare.Shared.Start(s.Id, p => s.PushSound(p)));
+                    if (!RemoteServer.Shared.IsWatching(s)) SoundShare.Shared.Stop(s.Id);      // the screen closed meanwhile
+                    var quiet = why == null && SoundShare.Shared.Quiet(a.Bool("quiet") == true) && a.Bool("quiet") == true;
+                    return new D { ["on"] = why == null, ["quiet"] = quiet, ["why"] = why ?? "" };
+                }
+                SoundShare.Shared.Stop(s.Id);
+                return new D { ["on"] = false };
             case "screenStop": RemoteServer.Shared.StopWatching(s); return new D();
             case "screenshot":
             {

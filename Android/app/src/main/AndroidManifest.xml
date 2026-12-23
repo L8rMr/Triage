@@ -150,6 +150,8 @@
                 <data android:scheme="triage" android:host="home" />
             </intent-filter>
         </activity>
+        <!-- Approve, Deny, or Reply tapped on an AI agent's notification -->
+        <receiver android:name=".feature.alerts.AskReceiver" android:exported="false" />
         <!-- Pushes from the Triage relay (end-to-end encrypted AI alerts). Idle unless the build has FIREBASE_* settings. -->
         <service
             android:name=".core.push.TriageMessagingService"

@@ -26,6 +26,7 @@ public static partial class RemoteApi
     {
         "quitApp", "trash", "emptyTrash", "clean", "open", "reveal", "sleepDisplay", "sleepMac", "rename", "mkdir", "move", "copy",
         "upload", "setClipboard", "keepAwake", "clips", "endProcess",
+        "aiAsks", "aiAnswer",      // what an AI agent wants to do, and saying yes to it: Full control only
     }.Concat(ToolWriteOps));
 
     /// `renameDevice` is the phone naming itself; `rename` (with a path) renames a file and needs Full control.

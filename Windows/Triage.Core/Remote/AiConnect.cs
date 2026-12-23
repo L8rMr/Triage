@@ -149,7 +149,7 @@ Tapping the alert opens this {COMPUTER}'s screen on my phone so I can do my part
         if (t.File == null || !WriteBlock(t.File, BlockFor(t))) return false;
         if (t.SkillDir != null) WriteSkill(t.SkillDir);
         if (t.Id == "claude") SetClaudeHook(true);
-        if (t.Id == "codex") CodexNote = SetCodexNotify(true);
+        if (t.Id == "codex") { CodexNote = SetCodexNotify(true); SetCodexHooks(true); }
         return true;
     }
 
@@ -158,7 +158,7 @@ Tapping the alert opens this {COMPUTER}'s screen on my phone so I can do my part
         if (t.File != null) RemoveBlock(t.File);
         if (t.SkillDir != null) RemoveSkill(t.SkillDir);
         if (t.Id == "claude") SetClaudeHook(false);
-        if (t.Id == "codex") SetCodexNotify(false);
+        if (t.Id == "codex") { SetCodexNotify(false); SetCodexHooks(false); }
     }
 
     /// Connects every tool it can write to; returns a sentence for Settings.
@@ -225,7 +225,7 @@ Tapping the alert opens this {COMPUTER}'s screen on my phone so I can do my part
                 try { if (!System.IO.File.Exists(f) || System.IO.File.ReadAllText(f) != Skill) WriteSkill(t.SkillDir); } catch { }
             }
             if (t.Id == "claude") SetClaudeHook(true);
-            if (t.Id == "codex") CodexNote = SetCodexNotify(true);
+            if (t.Id == "codex") { CodexNote = SetCodexNotify(true); SetCodexHooks(true); }
         }
     }
 
@@ -305,19 +305,85 @@ Tapping the alert opens this {COMPUTER}'s screen on my phone so I can do my part
             else root = new JsonObject();
 
             var hooks = root["hooks"] as JsonObject ?? new JsonObject();
-            var list = new JsonArray();
-            if (hooks["Notification"] is JsonArray old)
-                foreach (var e in old.ToList()) if (e != null && !IsOurs(e)) list.Add(e.DeepClone());
-            if (on && AiPrefs.ClaudeMatcher is { } matcher)
-                list.Add(new JsonObject
-                {
-                    ["matcher"] = matcher,
-                    ["hooks"] = new JsonArray(new JsonObject { ["type"] = "command", ["command"] = $"\"{Cmd}\" notify --auto --from \"Claude Code\"" }),
-                });
-            if (list.Count == 0) hooks.Remove("Notification"); else hooks["Notification"] = list;
+            PutHook(hooks, "Notification", on && AiPrefs.ClaudeMatcher is { } matcher ? new JsonObject
+            {
+                ["matcher"] = matcher,
+                ["hooks"] = new JsonArray(new JsonObject { ["type"] = "command", ["command"] = $"\"{Cmd}\" notify --auto --from \"Claude Code\"" }),
+            } : null);
+            PutHook(hooks, "PermissionRequest", on && AiPrefs.Answer ? AskHook("Claude Code") : null);
+            PutHook(hooks, "Stop", on && AiPrefs.Answer && AiPrefs.Reply ? AskHook("Claude Code") : null);
             if (hooks.Count == 0) root.Remove("hooks"); else root["hooks"] = hooks;
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-            System.IO.File.WriteAllText(path, root.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
+            var now = root.ToJsonString(Pretty);
+            if (!System.IO.File.Exists(path) || System.IO.File.ReadAllText(path) != now) System.IO.File.WriteAllText(path, now);
+            return true;
+        }
+        catch { return false; }
+    }
+
+    static readonly JsonSerializerOptions Pretty = new() { WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
+
+    /// Waits for the phone: an hour at most, and it's always free to be answered at the computer meanwhile.
+    static JsonObject AskHook(string from) => new()
+    {
+        ["hooks"] = new JsonArray(new JsonObject { ["type"] = "command", ["command"] = AskCommand(from), ["timeout"] = 3600 }),
+    };
+
+    /// A quoted path only works in Git Bash (what Claude Code runs hooks in): PowerShell takes it for a piece of text, and
+    /// Codex's way in fails on it too. So the agents get a small command file in a folder whose path needs no quotes
+    /// wherever that's possible, and the same line works in Git Bash, PowerShell, and cmd. The build tries all three.
+    static string AskCommand(string from)
+    {
+        var file = AskFile;
+        Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+        var exe = Exe.Replace('/', '\\');
+        foreach (var v in new[] { "LOCALAPPDATA", "USERPROFILE" })      // a name with accents in it would be garbled in a command file
+            if (Environment.GetEnvironmentVariable(v) is { Length: > 3 } at && exe.StartsWith(at + "\\", StringComparison.OrdinalIgnoreCase)) { exe = $"%{v}%{exe[at.Length..]}"; break; }
+        var text = $"@\"{exe}\" ask %*\r\n";
+        if (!System.IO.File.Exists(file) || System.IO.File.ReadAllText(file) != text) System.IO.File.WriteAllText(file, text);
+        var plain = Plain(file) ? file : Short(file) is { } s && Plain(s) ? s : null;
+        if (from == "Codex") return $"{plain ?? $"\"{file}\""} --from codex";
+        return $"{(plain ?? $"\"{file}\"").Replace('\\', '/')} --from claude";
+    }
+
+    /// The command file agents run (tests point UserHome somewhere else, and it follows).
+    static string AskFile => Path.Combine(UserHome, "AppData", "Local", "Triage", "bin", "triage-ask.cmd");
+    static bool Plain(string p) => System.Text.RegularExpressions.Regex.IsMatch(p, @"^[A-Za-z0-9:\\/._~-]+$");
+    /// Windows' old 8-letter name for a path with spaces, where it keeps one.
+    static string? Short(string p)
+    {
+        if (!OperatingSystem.IsWindows()) return null;
+        var b = new char[1024]; var n = GetShortPathName(p, b, b.Length);
+        return n > 0 && n < b.Length ? new string(b, 0, n) : null;
+    }
+    [System.Runtime.InteropServices.DllImport("kernel32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode, EntryPoint = "GetShortPathNameW")] static extern int GetShortPathName(string p, [System.Runtime.InteropServices.Out] char[] b, int n);
+
+    /// Ours goes last (or away); everything else in the list stays exactly where it was.
+    static void PutHook(JsonObject hooks, string name, JsonObject? ours)
+    {
+        var list = new JsonArray();
+        if (hooks[name] is JsonArray old) foreach (var e in old) if (e != null && !IsOurs(e)) list.Add(e.DeepClone());
+        if (ours != null) list.Add(ours);
+        if (list.Count == 0) hooks.Remove(name); else hooks[name] = list;
+    }
+
+    /// Codex keeps its hooks in ~/.codex/hooks.json, and asks you to look at new ones once before they run.
+    public static bool SetCodexHooks(bool on)
+    {
+        var path = P(".codex", "hooks.json");
+        try
+        {
+            var text = System.IO.File.Exists(path) ? System.IO.File.ReadAllText(path) : "";
+            if (text.Trim().Length == 0 && !on) return true;
+            if ((text.Trim().Length == 0 ? new JsonObject() : JsonNode.Parse(text)) is not JsonObject root) return false;
+            var hooks = root["hooks"] as JsonObject;
+            if (hooks == null) root["hooks"] = hooks = new JsonObject();
+            PutHook(hooks, "PermissionRequest", on && AiPrefs.Answer ? AskHook("Codex") : null);
+            PutHook(hooks, "Stop", on && AiPrefs.Answer && AiPrefs.Reply ? AskHook("Codex") : null);
+            if (hooks.Count == 0) root.Remove("hooks");
+            if (root.Count == 0) { if (System.IO.File.Exists(path)) System.IO.File.Delete(path); return true; }
+            var now = root.ToJsonString(Pretty);
+            if (now != text) { Directory.CreateDirectory(Path.GetDirectoryName(path)!); System.IO.File.WriteAllText(path, now); }
             return true;
         }
         catch { return false; }
@@ -329,7 +395,8 @@ Tapping the alert opens this {COMPUTER}'s screen on my phone so I can do my part
         foreach (var h in hs)
         {
             var c = h?["command"]?.GetValue<string>() ?? "";
-            if (c.Contains(" notify") && (c.Contains("Triage.exe", StringComparison.OrdinalIgnoreCase) || c.Contains("triage.cmd", StringComparison.OrdinalIgnoreCase))) return true;
+            if (c.Contains("triage-ask.cmd", StringComparison.OrdinalIgnoreCase) || System.Text.RegularExpressions.Regex.IsMatch(c, @"TRIAGE~\d\.CMD""? --from (claude|codex)$", System.Text.RegularExpressions.RegexOptions.IgnoreCase)) return true;
+            if ((c.Contains(" notify") || c.Contains(" ask --from")) && (c.Contains("Triage.exe", StringComparison.OrdinalIgnoreCase) || c.Contains("triage.cmd", StringComparison.OrdinalIgnoreCase))) return true;
         }
         return false;
     }

@@ -1,5 +1,10 @@
 package com.alenlvovich.triage.feature.remote
 
+import kotlinx.serialization.json.contentOrNull
+import com.alenlvovich.triage.core.sound.SoundPlayer
+import androidx.compose.material.icons.filled.SignalCellularAlt
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import android.app.Activity
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -236,6 +241,15 @@ fun RemoteDesktop(exit: () -> Unit) {
     var clipAuto by prefBool("remote.clipAuto", true)
     var compactFull by prefBool("remote.compactFull", false)
     var appFit by prefBool("remote.appFit", true)
+    // the computer's sound: on, but not on cellular unless asked for, and the computer's own speakers left alone
+    var soundOn by prefBool("sound.on", true)
+    var soundCellular by prefBool("sound.cellular", false)
+    var soundQuiet by prefBool("sound.quiet", false)
+    var soundOK by remember { mutableStateOf(false) }          // this computer can send it
+    var soundTold by remember { mutableStateOf("") }           // why not, said once
+    val net by Core.net.state.collectAsState()
+    val soundPlays = soundOn && (net.first || soundCellular)
+    val plays by androidx.compose.runtime.rememberUpdatedState(soundPlays)
     val sensitivity = remember { Core.prefs.double("remote.sensitivity") ?: 1.6 }
     val edgePan = remember { Core.prefs.bool("remote.edgePan", true) }
     val fingers = remember { Core.prefs.string("remote.fingers")?.toDoubleOrNull()?.toInt() ?: 3 }
@@ -302,6 +316,25 @@ fun RemoteDesktop(exit: () -> Unit) {
 
     // MARK: Talking to the computer
 
+    val paused = remember { booleanArrayOf(false) }
+    /** Tells the computer whether to send its sound, and plays it. Safe to call as often as anything changes. */
+    suspend fun syncSound() {
+        val l = streamLink ?: return
+        if (!soundOK || !plays) {
+            SoundPlayer.stop()
+            if (soundOK) runCatching { l.call("screenSound", args("on" to false)) }
+            return
+        }
+        val d = runCatching { l.call("screenSound", args("on" to true, "quiet" to soundQuiet)) }.getOrNull() ?: return
+        if (!plays || paused[0]) return
+        val why = d["why"]?.jsonPrimitive?.contentOrNull.orEmpty()
+        if (d["on"]?.jsonPrimitive?.booleanOrNull == true) {
+            soundTold = ""
+            SoundPlayer.start()
+            if (soundQuiet && d["quiet"]?.jsonPrimitive?.booleanOrNull != true) RemoteFrames.flash("This computer's speakers can't be muted from here")
+        } else if (why.isNotEmpty() && why != soundTold) { soundTold = why; RemoteFrames.flash(why) }
+    }
+
     suspend fun start() {
         error = null
         starting = true
@@ -324,6 +357,8 @@ fun RemoteDesktop(exit: () -> Unit) {
             localCursor = d["localCursor"]?.jsonPrimitive?.booleanOrNull == true
             display = d["display"]?.jsonPrimitive?.intOrNull
             noInput = d["input"]?.jsonPrimitive?.booleanOrNull == false
+            soundOK = d["sound"]?.jsonPrimitive?.booleanOrNull == true
+            syncSound()
             runCatching { l.call("displays") }.getOrNull()?.let { displays = displays(it) }
             runCatching { l.call("clipSync", args("on" to true)) }
             // a computer that lists its windows gets App mode (older ones answer "Unknown request")
@@ -351,6 +386,7 @@ fun RemoteDesktop(exit: () -> Unit) {
     fun restart() { startJob?.cancel(); startJob = scope.launch { start() } }
 
     fun stop() {
+        SoundPlayer.stop()
         val l = streamLink ?: Core.links.active.value
         after.launch {
             runCatching { l.call("screenStop") }
@@ -360,7 +396,6 @@ fun RemoteDesktop(exit: () -> Unit) {
 
     // in the background the picture pauses (no data spent on a screen nobody sees); back on screen it picks up
     val owner = androidx.lifecycle.compose.LocalLifecycleOwner.current
-    val paused = remember { booleanArrayOf(false) }
     androidx.compose.runtime.DisposableEffect(owner) {
         val o = androidx.lifecycle.LifecycleEventObserver { _, e ->
             when (e) {
@@ -554,6 +589,7 @@ fun RemoteDesktop(exit: () -> Unit) {
     // turned the phone (or opened the foldable): the window is fitted again to the new shape
     LaunchedEffect(viewSize) { if (appID != null && viewSize != sentSize && viewSize.w > 0) fitSoon() }
     LaunchedEffect(appFit) { if (appID != null) fitSoon() }
+    LaunchedEffect(soundPlays, soundQuiet) { syncSound() }
     LaunchedEffect(Unit) {
         snapshotFlow { deckTab }.drop(1).collect { tab -> if (tab == "trackpad") typing = false else if (keyboard == "iphone" && !fullScreen) typing = true }
     }
@@ -845,9 +881,19 @@ fun RemoteDesktop(exit: () -> Unit) {
                 compactFull = !compactFull; chrome = true
             }
         }
+        if (soundOK) RoundButton(if (soundPlays) Icons.AutoMirrored.Filled.VolumeUp else Icons.AutoMirrored.Filled.VolumeOff, if (soundPlays) "Mute the computer's sound on this phone" else "Hear the computer") {
+            if (soundPlays) soundOn = false else { soundOn = true; if (!net.first) soundCellular = true }
+        }
         Box {
             RoundButton(Icons.Filled.Tune, "Remote options") { showMenu = true }
             DropdownMenu(showMenu, { showMenu = false }) {
+                if (soundOK) {
+                    DropdownMenuItem(text = { Text("Turn off the $mac's speakers while I listen") }, leadingIcon = { Icon(Icons.AutoMirrored.Filled.VolumeOff, null) },
+                        trailingIcon = { if (soundQuiet) Icon(Icons.Filled.Check, null) }, onClick = { soundQuiet = !soundQuiet })
+                    DropdownMenuItem(text = { Text("Sound on cellular too") }, leadingIcon = { Icon(Icons.Filled.SignalCellularAlt, null) },
+                        trailingIcon = { if (soundCellular) Icon(Icons.Filled.Check, null) }, onClick = { soundCellular = !soundCellular })
+                    HorizontalDivider()
+                }
                 if (displays.size > 1) {
                     for (d in displays) DropdownMenuItem(text = { Text(d.name) }, leadingIcon = { if ((display ?: 0) == d.id) Icon(Icons.Filled.Check, null) else Icon(Icons.Filled.DesktopWindows, null) },
                         onClick = { showMenu = false; switchDisplay(d.id) })

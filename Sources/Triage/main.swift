@@ -2,6 +2,9 @@ import Foundation
 
 // `triage notify "…"` (an AI agent asking for you) runs and exits here; anything else starts the app.
 if let code = TriageCLI.run(CommandLine.arguments) { exit(code) }
+#if TRIAGE_RIG
+if let i = CommandLine.arguments.firstIndex(of: "--agent-rig"), i + 1 < CommandLine.arguments.count { AgentRig.run(CommandLine.arguments[i + 1]) }
+#endif
 // `--rate-check`: the screen stream's bitrate rules (CI), then quit.
 if CommandLine.arguments.contains("--rate-check") { exit(RateControl.selfCheck()) }
 // `--cpace-check`: pairing with a typed code against the vectors the PC and Android share (CI), then quit.
@@ -14,6 +17,15 @@ if CommandLine.arguments.contains("--link-check") { exit(LicenseLink.selfCheck()
 if CommandLine.arguments.contains("--license-check") { exit(LicenseKey.selfCheck()) }
 // `--renew-check`: the renewal reminder thresholds (CI), then quit.
 if CommandLine.arguments.contains("--renew-check") { exit(RenewReminder.selfCheck()) }
+// `--ask-check`: answering an AI agent from the phone (CI), then quit.
+if CommandLine.arguments.contains("--ask-check") { exit(AskFormat.selfCheck()) }
+// `--signin-check`: a password box waiting with nobody there (CI), then quit.
+if CommandLine.arguments.contains("--signin-check") { exit(SignInWatch.selfCheck()) }
+if CommandLine.arguments.contains("--signin-look") { SignInWatch.printNow() }
+// `--watch-check`: alerts you pick yourself (CI), then quit.
+if CommandLine.arguments.contains("--watch-check") { exit(WatchState.selfCheck()) }
+// `--sound-check`: the Mac's sound for the phone (CI), then quit.
+if CommandLine.arguments.contains("--sound-check") { exit(SoundShare.selfCheck()) }
 // `--crash-check`: what a crash report holds, and doesn't (CI), then quit.
 if CommandLine.arguments.contains("--apps-check") { exit(ProcessSampler.selfCheck()) }
 if CommandLine.arguments.contains("--crash-check") { exit(CrashReport.selfCheck()) }

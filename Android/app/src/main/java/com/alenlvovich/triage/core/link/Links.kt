@@ -114,6 +114,12 @@ class Links(
     /** "Pair another computer": a fresh link on the connect screen, the others stay connected. */
     fun addAnother() { if (allow("A second computer")) select(fresh()) }
 
+    /** For answering an agent on a computer that isn't on screen: the idle link, or an extra one. */
+    fun forAnswer(name: String): MacLink? {
+        val a = _active.value
+        return if (a.phase.value == Phase.Idle || a.macName.value.isEmpty() || a.macName.value == name) a else if (live.size < MAX_LIVE) fresh() else null
+    }
+
     private fun fresh(): MacLink {
         _all.value.firstOrNull { it !== _active.value && it.phase.value == Phase.Idle }?.let { return it }
         val l = MacLink(this)

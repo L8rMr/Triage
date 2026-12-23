@@ -1,0 +1,92 @@
+name: Sign-in test
+
+# Real password boxes on real screens: does Triage see that one's waiting, and stay quiet when there's none? No secrets,
+# publishes nothing.
+on:
+  workflow_dispatch:
+  push:
+    branches: [computer-sound]
+    paths: ['Windows/Triage.Core/Remote/SignIn*.cs', 'Sources/Triage/SignIn*.swift', '.github/workflows/signin.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: '8.0.x' }
+      - name: Password boxes, sign-in pages, and neither
+        shell: pwsh
+        run: |
+          dotnet build Windows/Triage.Smoke/Triage.Smoke.csproj -c Release -o C:\look | Select-Object -Last 3; if ($LASTEXITCODE) { exit 1 }
+          mkdir C:\p | Out-Null
+          '<title>Sign in to Example</title><h1>Your email</h1><input name=e>' | Set-Content C:\p\email.html
+          '<title>Example</title><h1>Welcome</h1><input name=e><input type=password name=p>' | Set-Content C:\p\pass.html
+          '<title>Example news</title><h1>News</h1><input name=q>' | Set-Content C:\p\news.html
+          '<title>Example</title><h1>News</h1><div style="display:none"><input type=password></div>' | Set-Content C:\p\hidden.html
+          $bad = 0
+          function Look($what, $want) {
+            $got = ''; foreach ($i in 1..12) { $got = (& dotnet C:\look\Triage.Smoke.dll --signin-look) -join ' '; if ($got -match $want) { break }; Start-Sleep 2 }
+            if ($got -match $want) { "ok   ${what}: $got" } else { "FAIL ${what}: $got (wanted $want)"; $script:bad++ }
+          }
+          @'
+          param([switch]$Secret)
+          Add-Type -AssemblyName System.Windows.Forms
+          $f = New-Object Windows.Forms.Form; $f.Text = 'Test app'; $f.TopMost = $true
+          $t = New-Object Windows.Forms.TextBox; $t.UseSystemPasswordChar = $Secret; $t.Text = 'hunter2'; $f.Controls.Add($t)
+          $f.Add_Shown({ $f.WindowState = 'Minimized'; $f.WindowState = 'Normal'; $f.Activate(); [void]$t.Focus() })
+          [void]$f.ShowDialog()
+          '@ | Set-Content C:\p\box.ps1
+          foreach ($pw in $false, $true) {
+            $p = Start-Process powershell -PassThru -ArgumentList (@('-NoProfile', '-STA', '-ExecutionPolicy', 'Bypass', '-File', 'C:\p\box.ps1') + $(if ($pw) { '-Secret' } else { @() }))
+            Start-Sleep 6; Look "a window with $(if ($pw) {'a password box'} else {'an ordinary box'})" $(if ($pw) { '^waiting: password in .*Test app' } else { '^waiting: nothing .*Test app' })
+            Stop-Process $p -Force; Start-Sleep 1
+          }
+          $edge = "${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe"; $chrome = "$env:ProgramFiles\Google\Chrome\Application\chrome.exe"
+          foreach ($b in @('Edge', $edge), @('Chrome', $chrome)) {
+            foreach ($c in @('news', '^waiting: nothing'), @('email', "^waiting: page in $($b[0])"), @('pass', "^waiting: password in $($b[0])"), @('hidden', '^waiting: nothing')) {
+              $d = "C:\p\$($b[0])-$($c[0])"; Start-Process $b[1] -ArgumentList '--no-first-run', '--no-default-browser-check', "--user-data-dir=$d", '--start-maximized', "file:///C:/p/$($c[0]).html"
+              Start-Sleep 8; Look "$($b[0]), $($c[0]).html" $c[1]
+              Get-Process msedge, chrome -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 2
+            }
+          }
+          if ($bad) { exit 1 }
+
+  mac:
+    runs-on: xcode-27
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90   # v1.7.0, pinned
+        with: { xcode-version: latest-stable }
+      - name: Password boxes, an admin prompt, and neither
+        run: |
+          swift build -c release 2>&1 | grep -E "error|Build complete" | tail -n 40
+          T=.build/release/Triage; $T --signin-check
+          mkdir -p /tmp/p; bad=0
+          cat > /tmp/p/box.swift <<'S'
+          import AppKit
+          let app = NSApplication.shared; app.setActivationPolicy(.regular)
+          let w = NSWindow(contentRect: NSRect(x: 200, y: 200, width: 400, height: 200), styleMask: [.titled], backing: .buffered, defer: false)
+          let f = CommandLine.arguments.contains("secret") ? NSSecureTextField(frame: NSRect(x: 20, y: 80, width: 300, height: 24)) : NSTextField(frame: NSRect(x: 20, y: 80, width: 300, height: 24))
+          w.contentView!.addSubview(f); w.makeKeyAndOrderFront(nil); app.activate(ignoringOtherApps: true)
+          DispatchQueue.main.asyncAfter(deadline: .now() + 1) { app.activate(ignoringOtherApps: true); w.makeFirstResponder(f) }
+          app.run()
+          S
+          swiftc -O /tmp/p/box.swift -o /tmp/p/box
+          echo '<title>Example</title><input type=password autofocus>' > /tmp/p/pass.html; echo '<title>Example</title><input autofocus>' > /tmp/p/news.html
+          look() { for i in $(seq 1 12); do got=$($T --signin-look); echo "$got" | grep -qE "$2" && break; sleep 2; done
+            if echo "$got" | grep -qE "$2"; then echo "ok   $1: $got"; else echo "FAIL $1: $got (wanted $2)"; bad=1; fi; }
+          /tmp/p/box & sleep 4; look "a window with an ordinary box" "^waiting: nothing"; kill %1; sleep 2
+          /tmp/p/box secret & sleep 4; look "a window with a password box" "^waiting: password in "; kill %%; sleep 2
+          look "and once it's closed" "^waiting: nothing"
+          open -a Safari /tmp/p/news.html; sleep 8; look "Safari, an ordinary page" "^waiting: nothing"
+          open -a Safari /tmp/p/pass.html; sleep 8; osascript -e 'tell application "Safari" to activate' || true; look "Safari, a password box" "^waiting: password in Safari"
+          osascript -e 'quit app "Safari"' || killall Safari; sleep 2
+          (osascript -e 'do shell script "true" with administrator privileges' >/dev/null 2>&1 & echo $! > /tmp/p/pid); sleep 6; look "an administrator prompt" "^waiting: admin in macOS"
+          kill $(cat /tmp/p/pid) || true
+          exit $bad

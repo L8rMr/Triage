@@ -5,8 +5,12 @@ import SwiftUI
 
 struct ReportR: Decodable {
     struct Act: Decodable { var id: String; var label: String; var ask: String; var danger: Bool? }
+    /// "Over 90%": a choice on a row; picking one runs its id like a button. `on` draws a switch, and flipping it runs `flip`.
+    struct Choice: Decodable, Identifiable { var id: String; var label: String }
+    struct Pick: Decodable { var label: String; var value: String; var options: [Choice] }
     struct Row: Decodable, Identifiable {
         var id: String; var title: String; var sub: String?; var value: String?; var bar: Double?; var tone: String?; var act: Act?
+        var on: Bool?; var flip: String?; var picks: [Pick]?
     }
     struct Section: Decodable { var title: String; var note: String?; var rows: [Row] }
     var headline: String; var tone: String?; var live: Double?; var sections: [Section]
@@ -89,6 +93,24 @@ struct ReportScreen: View {
                     Text(v).font(.subheadline.weight(.semibold).monospacedDigit()).multilineTextAlignment(.trailing)
                         .foregroundStyle(r.tone == "bad" || r.tone == "warn" ? color(r.tone) : Color.primary)
                 }
+                if let on = r.on {
+                    Toggle(r.title, isOn: Binding(get: { on }, set: { _ in Task { await act(.init(id: r.flip ?? "", label: r.title, ask: "")) } }))
+                        .labelsHidden().disabled(working != nil || !link.canEdit)
+                }
+            }
+            if let picks = r.picks, !picks.isEmpty {
+                HStack(spacing: 10) {
+                    ForEach(picks, id: \.label) { p in
+                        Menu("\(p.label) \(p.value)") {
+                            ForEach(p.options) { o in
+                                Button { Task { await act(.init(id: o.id, label: o.label, ask: "")) } } label: {
+                                    if o.label == p.value { Label(o.label, systemImage: "checkmark") } else { Text(o.label) }
+                                }
+                            }
+                        }
+                        .buttonStyle(.bordered).controlSize(.small).disabled(working != nil || !link.canEdit)
+                    }
+                }
             }
             if let b = r.bar { SizeBar(fraction: b, color: color(r.tone)) }
             if let a = r.act, link.canEdit {
@@ -96,6 +118,6 @@ struct ReportScreen: View {
                     .buttonStyle(.bordered).controlSize(.small).disabled(working != nil)
             }
         }
-        .accessibilityElement(children: r.act == nil ? .combine : .contain)
+        .accessibilityElement(children: r.act == nil && r.on == nil ? .combine : .contain)
     }
 }

@@ -18,9 +18,9 @@ enum OpenSettings {
 extension AIPrefs {
     /// "Real pings wait until you've been away from this Mac for 2 minutes."
     static var awayRule: String {
-        let m = awayMinutes
-        return m == 0 ? "Real pings always go out, even while you're at this Mac."
-            : "Real pings wait until you've been away from this Mac for \(m) minute\(m == 1 ? "" : "s")."
+        let s = awaySeconds
+        return s == 0 ? "Real pings always go out, even while you're at this Mac."
+            : "Real pings wait until you've been away from this Mac for \(awayText(s))."
     }
 
     /// "Last ping from Claude Code: skipped — you were at the Mac (12:41)", or nil before the first one.
@@ -38,7 +38,7 @@ struct AISetupSheet: View {
     @ObservedObject private var ai = AIAlerts.shared
     @ObservedObject private var connect = AIConnect.shared
     @ObservedObject private var cloud = CloudPresence.shared
-    @State private var away = AIPrefs.awayMinutes
+    @State private var away = AIPrefs.awaySeconds
     @State private var tick = 0
     @State private var said: String?
 
@@ -90,14 +90,7 @@ struct AISetupSheet: View {
                         .fixedSize(horizontal: false, vertical: true)
                     Spacer()
                 }
-                Picker("Ping me after", selection: Binding(get: { away }, set: { away = $0; AIPrefs.awayMinutes = $0 })) {
-                    Text("Always ping").tag(0)
-                    Text("1 minute away").tag(1)
-                    Text("2 minutes away").tag(2)
-                    Text("5 minutes away").tag(5)
-                    Text("10 minutes away").tag(10)
-                }
-                .frame(width: 240)
+                HStack(spacing: 6) { Text("Ping me after"); AwayPicker { away = AIPrefs.awaySeconds } }
                 statusRow
             }
             .padding(12)

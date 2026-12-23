@@ -17,6 +17,8 @@ final class AlertCenter: NSObject, ObservableObject, UNUserNotificationCenterDel
 
     /// A tapped alert: open this computer's remote screen (cleared once it's on screen).
     @Published var openRemote: String?
+    /// …or, for one of the computer's own alerts ("processor over 90%"), the page that shows what's behind it.
+    var openPage: AlertPage?
     @Published private(set) var allowed: Bool?          // nil until we've asked iOS
     @Published private(set) var cloudNote = ""
     /// Settings › AI alerts: off keeps the phone quiet (nothing shown, iCloud stops pushing) without touching iOS's permission.
@@ -32,10 +34,10 @@ final class AlertCenter: NSObject, ObservableObject, UNUserNotificationCenterDel
     func setUp() {
         UNUserNotificationCenter.current().delegate = self
         // registered, with a placeholder: when previews are hidden on the Lock Screen, what your AI wrote stays hidden
-        UNUserNotificationCenter.current().setNotificationCategories([
+        UNUserNotificationCenter.current().setNotificationCategories(Set([
             UNNotificationCategory(identifier: Self.category, actions: [], intentIdentifiers: [],
                                    hiddenPreviewsBodyPlaceholder: "Your AI needs you", options: [])
-        ])
+        ] + AskRule.categories))
         Task { await refresh() }
     }
 
@@ -114,20 +116,31 @@ final class AlertCenter: NSObject, ObservableObject, UNUserNotificationCenterDel
     /// Over the link, from a computer that's connected right now.
     func show(_ b: [String: Any], from computer: String) {
         guard enabled else { return }
+        // the computer's own alerts come every way there is: whichever lands first shows it, and the add-on that dresses
+        // up iCloud's push is told
+        if let id = b["id"] as? String, id.hasPrefix("watch-") {
+            let g = UserDefaults(suiteName: SnapStore.group); var shown = g?.dictionary(forKey: "ai.shown") as? [String: Double] ?? [:]
+            guard shown[id] == nil else { return }
+            shown[id] = Date().timeIntervalSince1970
+            g?.set(shown, forKey: "ai.shown")
+        }
         let c = UNMutableNotificationContent()
         c.title = b["title"] as? String ?? "Your AI needs you"
         c.subtitle = b["computer"] as? String ?? computer
         c.body = b["message"] as? String ?? ""
         c.sound = .default
-        c.categoryIdentifier = Self.category
-        c.userInfo = ["computer": b["computer"] as? String ?? computer, "macID": b["macID"] as? String ?? ""]
         let id = b["id"] as? String ?? UUID().uuidString
+        // a computer that lets this phone only look sends the words without the question: no buttons that couldn't work
+        c.categoryIdentifier = (b["ask"] == nil ? nil : AskRule.category(id)) ?? Self.category
+        if b["ask"] == nil, id.hasPrefix("ask-"), Links.shared.link(for: computer)?.mode == "full" { c.categoryIdentifier = AskRule.category(id) ?? Self.category }
+        c.userInfo = ["computer": b["computer"] as? String ?? computer, "macID": b["macID"] as? String ?? ""]
+        if id.hasPrefix("ask-") { c.interruptionLevel = .timeSensitive }
         UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: id, content: c, trigger: nil))
     }
 
     /// An alert was seen or tapped: clear it out of iCloud, it's done its job.
     func received(_ userInfo: [AnyHashable: Any]) async {
-        if let id = userInfo["alertID"] as? String, !id.isEmpty {
+        if let id = userInfo["alertID"] as? String, !id.isEmpty, !id.hasPrefix("watch-") {      // your other phones and iPads read that one too: the computer clears it
             _ = try? await db.modifyRecords(saving: [], deleting: [CKRecord.ID(recordName: id, zoneID: CloudIDs.alertZone)])
         }
     }
@@ -136,7 +149,9 @@ final class AlertCenter: NSObject, ObservableObject, UNUserNotificationCenterDel
     func sweep() {
         Task {
             guard let ch = try? await db.recordZoneChanges(inZoneWith: CloudIDs.alertZone, since: nil) else { return }
-            let ids = ch.modificationResultsByID.keys.map { $0 }
+            let ids = ch.modificationResultsByID.filter { id, r in
+                !id.recordName.hasPrefix("watch-") || -((try? r.get().record.creationDate) ?? .distantPast).timeIntervalSinceNow > 30 * 60
+            }.map(\.key)
             if !ids.isEmpty { _ = try? await db.modifyRecords(saving: [], deleting: ids) }
         }
     }
@@ -159,8 +174,30 @@ final class AlertCenter: NSObject, ObservableObject, UNUserNotificationCenterDel
     func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
         let info = response.notification.request.content.userInfo
         Task { await received(info) }
-        guard response.actionIdentifier == UNNotificationDefaultActionIdentifier, let name = Self.computer(in: info) else { return }
-        await MainActor.run { openRemote = name }
+        guard let name = Self.computer(in: info) else { return }
+        let content = response.notification.request.content
+        let id = info["alertID"] as? String ?? response.notification.request.identifier
+        if AskRule.category(id) != nil {
+            if let p = AskRule.payload(response.actionIdentifier, id: id, text: (response as? UNTextInputNotificationResponse)?.userText) {
+                await AskCenter.shared.fromNotification(p, computer: name, title: content.title)
+            } else if [UNNotificationDefaultActionIdentifier, AskRule.open].contains(response.actionIdentifier) {
+                await MainActor.run { AskCenter.shared.open = .init(id: id, computer: name) }
+            }
+            return
+        }
+        guard response.actionIdentifier == UNNotificationDefaultActionIdentifier else { return }
+        await MainActor.run { openPage = AlertPage.of(id); openRemote = name }
+    }
+}
+
+/// Where one of the computer's own alerts opens. The id says what it's about ("watch-disk-…"); an agent's alert has no page.
+enum AlertPage: String, Identifiable {
+    case apps, space, alerts
+    var id: String { rawValue }
+    static func of(_ id: String) -> AlertPage? {
+        let p = id.split(separator: "-")
+        guard p.count > 2, p[0] == "watch" else { return nil }
+        switch p[1] { case "cpu", "mem", "hot", "heart": return .apps; case "disk": return .space; default: return .alerts }
     }
 }
 

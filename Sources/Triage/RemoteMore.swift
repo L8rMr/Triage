@@ -10,7 +10,9 @@ extension RemoteAPI {
     /// (keepAwake holds the Mac awake and clips can hold copied secrets, so they need Full control too.)
     static let writeOps: Set<String> = Set(["quitApp", "trash", "emptyTrash", "clean", "open", "reveal", "sleepDisplay", "sleepMac",
                                         "rename", "mkdir", "move", "copy", "upload", "setClipboard", "keepAwake", "clips",
-                                        "endProcess"]).union(toolWriteOps)
+                                        "endProcess",
+                                        "aiAsks", "aiAnswer"])      // what an AI agent wants to do, and saying yes to it: Full control only
+                                        .union(toolWriteOps)
 
     /// `renameDevice` is the phone naming itself; `rename` (with a path) renames a file and needs Full control.
     static let allOps = ["vitals", "info", "apps", "appProcesses", "list", "search", "renameDevice", "glance", "space", "thumb", "fetch",
@@ -23,6 +25,19 @@ extension RemoteAPI {
         case "glance": done(.success(glance()))
         case "space": space(done)
         case "clean": clean(a, s, done)
+        case "aiAsks": done(.success(["asks": Asks.shared.pending.map(\.wire)]))
+        case "aiAnswer":
+            guard let ask = Asks.shared.answer(a["id"] as? String ?? "", a) else {
+                done(.failure(RemoteError(message: "That was already answered, or the agent moved on. Nothing was changed."))); break
+            }
+            let what = AIAlerts.clip(ask.text, 160)
+            switch a["answer"] as? String {
+            case "allow": RemoteServer.shared.record(s.deviceName, "Approved for \(ask.from): \(what)")
+            case "deny": RemoteServer.shared.record(s.deviceName, "Denied for \(ask.from): \(what)")
+            case "reply": RemoteServer.shared.record(s.deviceName, "Replied to \(ask.from)")
+            default: RemoteServer.shared.record(s.deviceName, "Answered \(ask.from)'s question")
+            }
+            done(.success(["from": ask.from]))
         case "clips": done(.success(["clips": clips()]))
         case "setClipboard":
             guard let t = a["text"] as? String, !t.isEmpty else { done(.failure(RemoteError(message: "Nothing to copy"))); break }

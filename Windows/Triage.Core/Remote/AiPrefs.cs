@@ -42,7 +42,17 @@ public static class AiPrefs
 
     /// Pings from a tool's own hook (Claude Code, Codex) only go out after this many minutes without keyboard or
     /// mouse input here. 0: always.
-    public static int AwayMinutes { get => (int)Store.Dbl("ai.awayMinutes", 2); set => Store.Set("ai.awayMinutes", (double)value); }
+    /// Seconds. Whatever was picked back when this was in minutes still counts. 0: always ping.
+    public static int AwaySeconds { get => (int)Store.Dbl("ai.awaySeconds", Store.Has("ai.awayMinutes") ? Store.Dbl("ai.awayMinutes", 2) * 60 : 30); set => Store.Set("ai.awaySeconds", (double)AwayClean(value)); }
+    public static readonly int[] AwayChoices = { 0, 15, 30, 60, 120, 300, 600 };
+    /// 5 seconds to 2 hours; under that it would ping while you read a line.
+    public static int AwayClean(int s) => s <= 0 ? 0 : Math.Clamp(s, 5, 7200);
+    public static string AwayText(int s) => s == 0 ? "Always ping" : s % 60 == 0 ? $"{s / 60} minute{(s == 60 ? "" : "s")}" : $"{s} seconds";
+
+    /// Approve, deny, and answer from the phone. (Only phones with Full control can.)
+    public static bool Answer { get => Store.Bool("ai.answer", true); set { Store.Set("ai.answer", value); Changed(); } }
+    /// Hold a finished turn so you can send the next instruction from the phone.
+    public static bool Reply { get => Store.Bool("ai.reply", true); set { Store.Set("ai.reply", value); Changed(); } }
 
     /// The last alert from each tool, for Settings: "12:41 PM · sent".
     public static void NoteLast(string? from, string status)

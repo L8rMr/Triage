@@ -140,6 +140,7 @@ fun HomeScreen(nav: NavHostController) {
                 val n = HomeText.columns(maxWidth.value)
                 val pairs = HomeText.pairs(maxWidth.value, LocalDensity.current.fontScale)
                 Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+                    com.alenlvovich.triage.feature.alerts.AskCard()      // an AI agent waiting for an answer
                     Header(vitals, offline, info?.user, name, justPaired, worksAway, w.mac) { link.justPaired.value = false }
                     val hidden by Core.theme.hidden.collectAsState()
                     if (!offline) vitals?.let { v ->

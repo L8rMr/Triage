@@ -15,10 +15,15 @@ struct AIAlert {
     let title: String
     let message: String
     let from: String?
+    var ask: Ask? = nil
 
     var body: [String: Any] {
-        ["id": id, "title": title, "message": message, "computer": Host.current().localizedName ?? "Mac",
+        var b: [String: Any] = ["id": id, "title": title, "message": message, "computer": Host.current().localizedName ?? "Mac",
          "macID": RemoteServer.macID, "os": "mac", "at": Date().timeIntervalSince1970]
+        // the whole question goes along where it can: to a phone on the link (Full control only), and through the push when
+        // it's small enough. Otherwise the phone asks for it (aiAsks) when it's opened.
+        if let ask, let d = try? JSONSerialization.data(withJSONObject: ask.wire), d.count < 1500 { b["ask"] = ask.wire }
+        return b
     }
 }
 
@@ -55,6 +60,14 @@ final class AIAlerts: ObservableObject {
     private init() {}
 
     func start() {
+        let asks = Asks.shared
+        asks.on = { AIPrefs.answer && Pro.isUnlocked && RemoteServer.shared.canControl }
+        asks.tell = { self.tellPhones($0) }
+        asks.gone = { self.settled($0) }
+        asks.missed = { if AIPrefs.answer { self.later.add($0, now: Date().timeIntervalSince1970, machine: "Mac") } }
+        asks.plain = { e in if Pro.isUnlocked { self.alert(e.message, e.title, e.from) { _ in } } }
+        SignInWatch.shared.start()
+        laterTimer = Timer.scheduledTimer(withTimeInterval: 3, repeats: true) { [weak self] _ in self?.sendLater() }
         q.async { self.listen(); self.watchDrops() }
         autoInstall()
         sweep()
@@ -65,6 +78,26 @@ final class AIAlerts: ObservableObject {
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + 3) { AIConnect.shared.upgrade(); AIAlerts.shared.releaseHeld() }
         DispatchQueue.main.asyncAfter(deadline: .now() + 8) { AIConnect.shared.askIfNeeded() }
+    }
+
+    // MARK: You'd only just left
+
+    private let later = AskLater()
+    private var laterTimer: Timer?
+    private func sendLater() {
+        guard later.count > 0 else { return }
+        let asks = Asks.shared
+        for e in later.due(now: Date().timeIntervalSince1970, idle: asks.idle(), away: asks.awaySeconds(), holding: { asks.holding($0, $1) }) { asks.plain(e) }
+    }
+
+    private func alert(_ msg: String, _ title: String, _ from: String?, answer: @escaping ([String: Any]) -> Void) {
+        DispatchQueue.main.async {
+            self.send(AIAlert(id: "alert-" + UUID().uuidString, title: title, message: Self.clip(msg, 240), from: from)) { r in
+                let via = r["via"] as? String
+                AIPrefs.noteLast(from, r["ok"] as? Bool == true ? (via == "held" ? "held for quiet hours" : "sent") : "not sent, " + ((r["error"] as? String) ?? "").lowercased())
+                self.q.async { answer(r) }
+            }
+        }
     }
 
     /// The `triage` command is there from the first launch, no button to find. Once only: if the person removes it,
@@ -127,7 +160,7 @@ final class AIAlerts: ObservableObject {
         setsockopt(c, SOL_SOCKET, SO_NOSIGPIPE, &nosig, socklen_t(MemoryLayout<Int32>.size))
         var data = Data()
         var buf = [UInt8](repeating: 0, count: 4096)
-        while data.count < 16_384 {
+        while data.count < 65_536 {      // a question to answer carries the whole command
             let n = read(c, &buf, buf.count)
             if n <= 0 { break }
             data.append(buf, count: n)
@@ -137,7 +170,40 @@ final class AIAlerts: ObservableObject {
             Self.reply(c, ["ok": false, "error": "Triage didn't understand that"])
             return
         }
+        if let ask = Ask(o["ask"] as? [String: Any]) {
+            Thread.detachNewThread { Asks.shared.serve(c, ask) }       // held open until the phone answers
+            return
+        }
         handle(o) { r in Self.reply(c, r) }
+    }
+
+    // MARK: Questions you can answer from the phone (Asks has the rules)
+
+    private var asked: [Date] = []
+
+    /// Not on main. Waits until the question is on its way.
+    private func tellPhones(_ ask: Ask) -> Bool {
+        if ask.kind == "reply" && !AIPrefs.reply { return false }
+        if AIPrefs.quietNow() { return false }               // it waits at the computer; the usual alert is held till morning
+        let ok = q.sync { () -> Bool in                       // an agent in a loop
+            asked = asked.filter { Date().timeIntervalSince($0) < 600 }
+            asked.append(Date())
+            return asked.count <= 60
+        }
+        guard ok else { return false }
+        let sem = DispatchSemaphore(value: 0); var sent = false
+        DispatchQueue.main.async {
+            self.send(AIAlert(id: ask.id, title: ask.title, message: ask.line, from: ask.from, ask: ask)) { r in sent = r["ok"] as? Bool == true; sem.signal() }
+        }
+        let done = sem.wait(timeout: .now() + 30) == .success && sent
+        AIPrefs.noteLast(ask.from, done ? "asked your phone" : "couldn't ask your phone, so it's asking here")
+        return done
+    }
+
+    /// Answered, or over: phones take it down, and it doesn't wait in iCloud.
+    private func settled(_ id: String) {
+        RemoteServer.shared.pushAlertGone(id)
+        if CloudPresence.shared.canAlert { Task { await CloudPresence.shared.deleteAlerts([id]) } }
     }
 
     /// On q. One request from `triage notify`, however it arrived (the socket, or the drop folder).
@@ -147,23 +213,25 @@ final class AIAlerts: ObservableObject {
         let title = Self.clip((o["title"] as? String).flatMap { $0.isEmpty ? nil : $0 } ?? "\(from ?? "Your AI") needs you", 80)
         guard !msg.isEmpty else { answer(["ok": false, "error": "Nothing to send: add a message"]); return }
         guard Pro.isUnlocked else { answer(["ok": false, "error": "AI alerts are part of Triage Pro. Open Triage › Settings › License."]); return }
+        // it's already on the phone as a question with buttons: Claude Code's own "needs your permission" would be a second buzz
+        if o["auto"] as? Bool == true, let from, Asks.shared.holding(from) {
+            answer(["ok": true, "via": "skipped", "note": "Already waiting for your answer"]); return
+        }
+        if o["auto"] as? Bool == true, let from, later.told(from, now: Date().timeIntervalSince1970, idle: Asks.shared.idle()) {
+            answer(["ok": true, "via": "skipped", "note": "Your phone already heard"]); return
+        }
         // A tool's own hook fires every time the agent stops for you. Only buzz the phone if you've stepped away.
         if o["auto"] as? Bool == true {
-            let idle = Self.idleSeconds(), away = AIPrefs.awayMinutes * 60
-            if away > 0, idle < Double(away) {
+            let idle = Asks.shared.idle(), away = Asks.shared.awaySeconds()
+            if away > 0, idle < away {
+                later.add(from: from ?? "Your AI", title: title, message: msg, now: Date().timeIntervalSince1970)
                 AIPrefs.noteLast(from, "skipped — you were at the Mac")
-                answer(["ok": true, "via": "skipped", "note": "Not sent: you're at this Mac (used it \(Int(idle)) s ago)."])
+                answer(["ok": true, "via": "skipped", "note": "Not sent: you're at this Mac (used it \(Int(idle)) s ago). It goes to the phone if you leave without touching it."])
                 return
             }
         }
         if let why = flooded(msg) { AIPrefs.noteLast(from, "not sent, " + why.lowercased()); answer(["ok": false, "error": why]); return }
-        DispatchQueue.main.async {
-            self.send(AIAlert(id: "alert-" + UUID().uuidString, title: title, message: msg, from: from)) { r in
-                let via = r["via"] as? String
-                AIPrefs.noteLast(from, r["ok"] as? Bool == true ? (via == "held" ? "held for quiet hours" : "sent") : "not sent, " + ((r["error"] as? String) ?? "").lowercased())
-                self.q.async { answer(r) }
-            }
-        }
+        alert(msg, title, from, answer: answer)
     }
 
     /// Seconds since the last keyboard, mouse or trackpad input on this Mac.
@@ -244,6 +312,17 @@ final class AIAlerts: ObservableObject {
     static func clip(_ s: String, _ n: Int) -> String {
         let t = s.trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: "\n", with: " ")
         return t.count > n ? String(t.prefix(n - 1)) + "…" : t
+    }
+
+    /// From SignInWatch. An agent that has just said it needs you has said it already.
+    func waiting(_ title: String, _ msg: String, _ done: @escaping (Bool) -> Void) {
+        q.async {
+            if self.recent.contains(where: { Date().timeIntervalSince($0.0) < 60 }) { done(true); return }
+            if self.flooded(msg) != nil { done(false); return }
+            DispatchQueue.main.async {
+                self.send(AIAlert(id: "alert-" + UUID().uuidString, title: title, message: Self.clip(msg, 240), from: nil)) { done($0["ok"] as? Bool == true) }
+            }
+        }
     }
 
     /// An agent stuck in a loop shouldn't buzz the phone forever: the same message once a minute, and 20 in 10 minutes.
@@ -344,6 +423,41 @@ final class AIAlerts: ObservableObject {
         for h in list {
             send(AIAlert(id: "alert-" + UUID().uuidString, title: h["title"] ?? "Your AI needs you",
                          message: "(held during quiet hours) " + (h["message"] ?? ""), from: h["from"].flatMap { $0.isEmpty ? nil : $0 })) { _ in }
+        }
+    }
+
+    /// On main. One of your own alerts (Watch.swift): to every phone, every way there is, not just the first that works. Each
+    /// way takes it once; the id is the same on all of them, so a phone reached twice shows it once. `done` false: some way
+    /// is still to go (no internet, or quiet hours), and Watch tries again in a minute.
+    func sendEverywhere(_ post: WatchPost, done: @escaping (WatchPost, Bool) -> Void) {
+        if AIPrefs.quietNow(), !post.id.hasPrefix("watch-test-") { done(post, false); return }
+        let when = Date(timeIntervalSince1970: post.at)
+        let message = WatchWords.late(post.message, at: post.at, now: Date().timeIntervalSince1970, when: when)
+        var body = AIAlert(id: post.id, title: post.title, message: message, from: nil).body
+        body["at"] = post.at
+        func rest(_ linked: Bool) {
+            let cloud = CloudPresence.shared.canAlert
+            Task {
+                var p = post, ok = true
+                p.link = linked
+                if !p.push {
+                    let r = await Relay.shared.deliverAll(body, keep: !p.kept)
+                    if r.kept > 0 { p.kept = true }
+                    if r.pushed > 0, r.left == 0 { p.push = true } else if r.left > 0 { ok = false }
+                }
+                if !p.cloud, cloud {
+                    do { try await CloudPresence.shared.postAlert(id: p.id, title: p.title, message: message); p.cloud = true; self.remember(p.id) }
+                    catch { ok = false }
+                }
+                let took = p.link || p.push || p.cloud || p.kept
+                if took, !p.note { p.note = true; await MainActor.run { RemoteServer.shared.record("Alert", p.title) } }
+                done(p, ok && took)
+            }
+        }
+        if post.link { rest(true); return }
+        RemoteServer.shared.pushAlert(body) { n in
+            guard n > 0 else { rest(false); return }
+            AlertReceipts.shared.wait(for: post.id, seconds: 4) { rest($0) }
         }
     }
 
@@ -462,6 +576,7 @@ enum TriageCLI {
     static func run(_ args: [String]) -> Int32? {
         guard args.count >= 2 else { return nil }
         switch args[1] {
+        case "ask": return AskCLI.run(Array(args.dropFirst(2)))       // Claude Code's or Codex's own hook, waiting for the phone
         case "notify": return notify(Array(args.dropFirst(2)))
         case "help", "--help", "-h": print(usage); return 0
         default: return nil          // -psn_…, --open-pdf and friends belong to the app

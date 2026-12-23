@@ -685,6 +685,7 @@ class MacLink internal constructor(private val host: LinkHost) {
             val plain = LinkCrypto.open(k, data)
             if (plain != null) {
                 sealedSeen = true
+                if (plain.isNotEmpty() && plain[0] == 0x41.toByte()) { if (foreground) com.alenlvovich.triage.core.sound.SoundPlayer.take(plain); return }      // the computer's sound
                 if (plain.isNotEmpty() && (plain[0] == 0x46.toByte() || plain[0] == 0x56.toByte())) { if (foreground) _frames.tryEmit(plain); return }
                 parse(plain)?.let { handleSecure(it); return }
             }

@@ -1,4 +1,5 @@
 import XCTest
+import UserNotifications
 import UIKit
 @testable import Triage
 
@@ -74,5 +75,53 @@ extension TriageTests {
             ["id": "c", "title": "Cache", "act": ["id": "cache:chrome", "label": "Clear", "ask": "Clear it?", "danger": false]]] as [[String: Any]]] as [String: Any]]] as [String: Any])
         XCTAssertEqual(r?.sections.first?.rows.count, 2)
         XCTAssertEqual(r?.sections.first?.rows.last?.act?.id, "cache:chrome")
+    }
+
+    func testTheComputersSound() { XCTAssertEqual(SoundCheck.run(), []) }
+
+    func testAlertsYouPick() {
+        let r: ReportR? = decode(["headline": "Watching 1 thing", "tone": "ok", "live": 5.0, "sections": [["title": "Tell me when", "note": "", "rows": [
+            ["id": "cpu", "title": "The processor is busy", "sub": "12% right now", "value": "", "tone": "plain", "on": true, "flip": "on:cpu:0",
+             "picks": [["label": "Over", "value": "90%", "options": [["id": "limit:cpu:90", "label": "90%"]]]] as [[String: Any]]]] as [[String: Any]]] as [String: Any]]] as [String: Any])
+        XCTAssertEqual(r?.sections.first?.rows.first?.on, true)
+        XCTAssertEqual(r?.sections.first?.rows.first?.picks?.first?.options.first?.id, "limit:cpu:90")
+        XCTAssertEqual(AlertPage.of("watch-cpu-1f"), .apps)
+        XCTAssertEqual(AlertPage.of("watch-disk-1f"), .space)
+        XCTAssertEqual(AlertPage.of("watch-net-1f"), .alerts)
+        XCTAssertNil(AlertPage.of("alert-1"))
+        XCTAssertNil(AlertPage.of("ask-p-1"))
+    }
+
+    // MARK: Answering an AI agent
+
+    func testOnlyAShortRequestCanBeApprovedFromTheNotification() {
+        XCTAssertEqual(AskRule.category("ask-p-1"), "TRIAGE_ASK_P")
+        XCTAssertEqual(AskRule.category("ask-l-1"), "TRIAGE_ASK_L")
+        XCTAssertEqual(AskRule.category("ask-c-1"), "TRIAGE_ASK_L")
+        XCTAssertEqual(AskRule.category("ask-zzz"), "TRIAGE_ASK_L")          // anything new or odd has to be opened
+        XCTAssertNil(AskRule.category("alert-1"))
+        XCTAssertEqual(AskRule.payload(AskRule.approve, id: "ask-p-1", text: nil)?["answer"] as? String, "allow")
+        for id in ["ask-l-1", "ask-c-1", "ask-r-1", "alert-1"] { XCTAssertNil(AskRule.payload(AskRule.approve, id: id, text: nil), id) }
+        XCTAssertNil(AskRule.payload(UNNotificationDefaultActionIdentifier, id: "ask-p-1", text: nil))      // tapping it isn't approving it
+        XCTAssertNil(AskRule.payload(UNNotificationDismissActionIdentifier, id: "ask-p-1", text: nil))
+        XCTAssertNil(AskRule.payload(AskRule.reply, id: "ask-r-1", text: "  "))
+        XCTAssertEqual(AskRule.payload(AskRule.reply, id: "ask-r-1", text: " run the tests ")?["message"] as? String, "run the tests")
+    }
+
+    func testApprovingNeedsThePhoneUnlocked() {
+        let c = AskRule.categories
+        for a in c.flatMap(\.actions) where a.identifier == AskRule.approve || a.identifier == AskRule.reply { XCTAssertTrue(a.options.contains(.authenticationRequired)) }
+        XCTAssertEqual(c.first { $0.identifier == "TRIAGE_ASK_L" }?.actions.map(\.identifier), [AskRule.open])
+    }
+
+    func testAQuestionsAnswers() {
+        let one = PhoneAsk.Choice(question: "Color?", many: false, options: ["Red", "Blue"]), two = PhoneAsk.Choice(question: "Sizes?", many: true, options: ["S", "M", "L"])
+        XCTAssertEqual(AskSheet.answers([one, two], picked: ["Color?": ["Blue"], "Sizes?": ["L", "S"]], other: ["Sizes?": "XL"]), ["Color?": "Blue", "Sizes?": "S, L, XL"])
+        XCTAssertEqual(AskSheet.answers([one, two], picked: ["Color?": ["Blue"]], other: [:]), ["Color?": "Blue"])      // unanswered stays out, so Send stays off
+    }
+
+    func testAnAskFromTheComputerDecodes() {
+        let a: [PhoneAsk]? = decode([["id": "ask-p-1", "from": "Codex", "kind": "permission", "title": "Codex wants to run", "text": "npm test", "folder": "shop", "cut": false, "short": true, "blocks": true, "choices": []] as [String: Any]])
+        XCTAssertEqual(a?.first?.text, "npm test")
     }
 }
