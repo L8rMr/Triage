@@ -30,36 +30,18 @@ jobs:
               if not r.ok: print("PROBLEM", m, path.split("?")[0], r.status_code, [(e.get("title"), e.get("detail")) for e in r.json().get("errors", [])])
               return r.json() if r.content and r.ok else ({} if r.ok else None)
           def patch(kind, id, **a): return go("PATCH", f"/{kind}/{id}", json={"data": {"type": kind, "id": id, "attributes": a}})
-          vs = go("GET", f"/apps/{app}/appStoreVersions?limit=6")["data"]
-          for x in vs: print("BEFORE", x["attributes"]["versionString"], x["attributes"]["appVersionState"])
-          v = next(x for x in vs if x["attributes"]["versionString"] == V)
-          if v["attributes"]["appVersionState"] not in ("DEVELOPER_REJECTED", "PREPARE_FOR_SUBMISSION") or v["attributes"]["releaseType"] != "MANUAL": print("STOP: state", v["attributes"]["appVersionState"]); raise SystemExit(1)
-          ok = None
-          for t in range(60):   # Apple takes a while to process an upload
-              if t % 12 == 11:  # the key's pass lasts ten minutes
-                  h["Authorization"] = "Bearer " + jwt.encode({"iss": os.environ["ASC_ISSUER_ID"], "iat": int(time.time()), "exp": int(time.time()) + 600, "aud": "appstoreconnect-v1"}, k, algorithm="ES256", headers={"kid": os.environ["ASC_KEY_ID"]})
-              bs = go("GET", f"/builds?filter[app]={app}&filter[preReleaseVersion.version]={V}&sort=-uploadedDate&limit=3")["data"]
-              ok = next((b for b in bs if b["attributes"]["processingState"] == "VALID" and b["attributes"]["version"] > "20261223170000"), None)
-              if ok: break
-              time.sleep(30)
-          if not ok: print("STOP: the fixed build isn't there"); raise SystemExit(1)
-          go("PATCH", f"/appStoreVersions/{v['id']}/relationships/build", json={"data": {"type": "builds", "id": ok["id"]}})
-          got = [i["attributes"]["version"] for i in go("GET", f"/appStoreVersions/{v['id']}?include=build").get("included", [])]
-          print("ATTACHED", got)
-          if got != [ok["attributes"]["version"]]: print("STOP: wrong build attached"); raise SystemExit(1)
-          subs = go("GET", f"/reviewSubmissions?filter[app]={app}&filter[platform]=IOS&filter[state]=READY_FOR_REVIEW")["data"]
-          if subs:
-              sub = subs[0]; items = go("GET", f"/reviewSubmissions/{sub['id']}/items?include=appStoreVersion")["data"]
-              if any((x["relationships"].get("appStoreVersion", {}).get("data") or {}).get("id") != v["id"] for x in items): print("STOP: something else is in it"); raise SystemExit(1)
-          else:
-              sub = go("POST", "/reviewSubmissions", json={"data": {"type": "reviewSubmissions", "attributes": {"platform": "IOS"}, "relationships": {"app": {"data": {"type": "apps", "id": app}}}}})
-              if not sub: raise SystemExit(1)
-              sub = sub["data"]; items = []
-          if not items and not go("POST", "/reviewSubmissionItems", json={"data": {"type": "reviewSubmissionItems", "relationships": {
-                  "reviewSubmission": {"data": {"type": "reviewSubmissions", "id": sub["id"]}}, "appStoreVersion": {"data": {"type": "appStoreVersions", "id": v["id"]}}}}}): raise SystemExit(1)
-          r = patch("reviewSubmissions", sub["id"], submitted=True)
-          if not r: raise SystemExit(1)
-          print("SUBMITTED", r["data"]["attributes"]["state"], r["data"]["attributes"].get("submittedDate"))
-          time.sleep(20)
-          for x in go("GET", f"/apps/{app}/appStoreVersions?limit=3")["data"]: print("AFTER", x["attributes"]["versionString"], x["attributes"]["appVersionState"], x["attributes"]["releaseType"])
+          import re
+          r = go("GET", f"/apps/{app}/betaFeedbackCrashSubmissions?sort=-createdDate&limit=5&include=build")
+          bn = {x["id"]: x["attributes"]["version"] for x in (r or {}).get("included", []) if x["type"] == "builds"}
+          for x in (r or {}).get("data", []):   # the log is public: no email, no comment, no device id
+              a = x["attributes"]; b = ((x["relationships"].get("build") or {}).get("data") or {}).get("id")
+              print("CRASH", a.get("createdDate"), a.get("deviceModel"), a.get("osVersion"), "build", bn.get(b), "up", a.get("appUptimeInMilliseconds"))
+              t = (go("GET", f"/betaFeedbackCrashSubmissions/{x['id']}/crashLog") or {}).get("data", {}).get("attributes", {}).get("logText") or ""
+              keep = False; n = 0
+              for l in t.splitlines():
+                  if re.match(r"(Exception|Termination|Triggered|Version|Date/Time|Launch Time|Role)", l): print("LOG", l[:200])
+                  if re.match(r"(Last Exception|Thread \d+.*Crashed|Application Specific|Kernel Triage)", l): keep, n = True, 0
+                  if keep and n < 30: print("LOG", l[:200]); n += 1
+                  if not l.strip(): keep = False
+          print("NOW total", len((r or {}).get("data", [])))
           PY
