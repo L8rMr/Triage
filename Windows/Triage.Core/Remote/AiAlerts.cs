@@ -48,7 +48,7 @@ public sealed class AiAlerts
         var asks = Asks.Shared;
         asks.On = () => AiPrefs.Answer && License.IsUnlocked && RemoteServer.Shared.CanControl;
         asks.Idle = IdleSeconds;
-        asks.AwaySeconds = () => AiPrefs.AwayMinutes * 60;
+        asks.AwaySeconds = () => AiPrefs.AwaySeconds;
         asks.Tell = TellPhones;
         asks.Gone = Settled;
         asks.Missed = a => { if (AiPrefs.Answer && License.IsUnlocked) later.Add(a, Time.Now, "PC"); };
@@ -200,8 +200,10 @@ public sealed class AiAlerts
         // it's already on the phone as a question with buttons: Claude Code's own "needs your permission" would be a second buzz
         if (auto && from != null && Asks.Shared.Holding(from))
             return new JsonObject { ["ok"] = true, ["via"] = "skipped", ["note"] = "Already waiting for your answer" };
+        if (auto && from != null && later.Told(from, Time.Now, Asks.Shared.Idle() ?? double.MaxValue / 2))
+            return new JsonObject { ["ok"] = true, ["via"] = "skipped", ["note"] = "Your phone already heard" };
         // A tool's own hook fires every time the agent stops for you. Only buzz the phone if you've stepped away.
-        if (auto && AiPrefs.AwayMinutes > 0 && Asks.Shared.Idle() is double idle && idle < AiPrefs.AwayMinutes * 60)
+        if (auto && Asks.Shared.AwaySeconds() > 0 && Asks.Shared.Idle() is double idle && idle < Asks.Shared.AwaySeconds())
         {
             later.Add(from ?? "Your AI", title is { Length: > 0 } ? title : $"{from ?? "Your AI"} needs you", msg, Time.Now);
             AiPrefs.NoteLast(from, "skipped — you were at the PC");

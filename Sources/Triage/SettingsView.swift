@@ -660,7 +660,7 @@ private struct AIAlertsGroup: View {
                 Button("Send a test") { ai.sendTest() }
             }
             // The test always goes out; real pings follow the away rule. Say so right here.
-            Row(title: AIPrefs.awayRule + (AIPrefs.awayMinutes == 0 ? "" : " Change this under Automatic pings."),
+            Row(title: AIPrefs.awayRule + (AIPrefs.awaySeconds == 0 ? "" : " Change this under Automatic pings."),
                 hint: CloudPresence.shared.canAlert ? nil : "To get alerts with the phone app closed, sign both into the same Apple Account.") { EmptyView() }
         }
     }
@@ -674,7 +674,6 @@ private struct PingPrefsRows: View {
     @State private var quietOn = AIPrefs.quietOn
     @State private var start = AIPrefs.quietStart
     @State private var end = AIPrefs.quietEnd
-    @State private var away = AIPrefs.awayMinutes
     @State private var answer = AIPrefs.answer
     @State private var reply = AIPrefs.reply
 
@@ -699,13 +698,7 @@ private struct PingPrefsRows: View {
             }
         }
         Row(title: "Automatic pings", hint: "Claude Code and Codex ping on their own whenever they stop and wait for you. To keep your desk quiet, they only buzz your phone once you've been away from this Mac for:") {
-            Picker("", selection: Binding(get: { away }, set: { away = $0; AIPrefs.awayMinutes = $0 })) {
-                Text("Always ping").tag(0)
-                Text("1 minute").tag(1)
-                Text("2 minutes").tag(2)
-                Text("5 minutes").tag(5)
-                Text("10 minutes").tag(10)
-            }.labelsHidden().frame(width: 150)
+            AwayPicker()
         }
         Row(title: "When a long task finishes", hint: "Long means more than a few minutes.") {
             Picker("", selection: Binding(get: { finished }, set: { finished = $0; AIPrefs.finished = $0 })) {
@@ -732,6 +725,26 @@ private struct PingPrefsRows: View {
             }
         }
     }
+}
+
+/// How long the keyboard and mouse have to be still before you count as away: a few usual times, or your own.
+struct AwayPicker: View {
+    var changed: () -> Void = {}
+    @State private var secs = AIPrefs.awaySeconds
+    @State private var own = !AIPrefs.awayChoices.contains(AIPrefs.awaySeconds)
+    var body: some View {
+        HStack(spacing: 6) {
+            if own {
+                TextField("", value: Binding(get: { secs }, set: { set($0) }), format: .number).frame(width: 60).multilineTextAlignment(.trailing).accessibilityLabel("Seconds away")
+                Text("seconds")
+            }
+            Picker("", selection: Binding(get: { own ? -1 : secs }, set: { v in own = v < 0; if v >= 0 { set(v) } })) {
+                ForEach(AIPrefs.awayChoices, id: \.self) { Text(AIPrefs.awayText($0)).tag($0) }
+                Text("Custom…").tag(-1)
+            }.labelsHidden().frame(width: 130)
+        }
+    }
+    private func set(_ v: Int) { AIPrefs.awaySeconds = v; secs = AIPrefs.awaySeconds; changed() }
 }
 
 // "Connect your AI": each AI tool found on this Mac, one button to tell it how to reach the iPhone

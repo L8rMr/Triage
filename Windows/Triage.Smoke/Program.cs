@@ -368,7 +368,9 @@ async Task<Phone> Connect()
             return (run.IsCompleted ? o.ToString().Trim() : "(still waiting)", body);
         }
         void Check(bool good, string what) { Console.WriteLine($"{(good ? "ok  " : "FAIL")} ask: {what}"); if (!good) failures++; }
-        AiPrefs.Answer = true; AiPrefs.AwayMinutes = 0; Asks.Shared.Idle = () => 600;
+        AiPrefs.Answer = true; Check(AiPrefs.AwaySeconds == 30 && AiPrefs.AwayText(30) == "30 seconds" && AiPrefs.AwayText(60) == "1 minute" && AiPrefs.AwayClean(1) == 5 && AiPrefs.AwayClean(99999) == 7200 && AiPrefs.AwayClean(-1) == 0, $"away starts at 30 seconds ({AiPrefs.AwaySeconds})");
+        Triage.Store.Set("ai.awayMinutes", 5.0); Check(AiPrefs.AwaySeconds == 300, "a time picked before, in minutes, still counts"); AiPrefs.AwaySeconds = 45; Check(AiPrefs.AwaySeconds == 45, "any number of seconds");
+        AiPrefs.AwaySeconds = 0; Asks.Shared.Idle = () => 600;
         string Hook(string cmd) => new JsonObject { ["hook_event_name"] = "PermissionRequest", ["tool_name"] = "Bash", ["cwd"] = @"C:\work\shop", ["tool_input"] = new JsonObject { ["command"] = cmd } }.ToJsonString();
         var (yes, yb) = await Asked(Hook("npm test"), _ => new() { ["answer"] = "allow" });
         Check(yes.Contains("\"behavior\":\"allow\""), $"approved from the phone → {yes}");

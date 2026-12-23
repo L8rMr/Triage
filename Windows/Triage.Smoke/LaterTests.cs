@@ -15,6 +15,7 @@ public static class LaterTests
         List<AskLater.Entry> Due(double t, double idle, bool holding = false) => l.Due(t, idle, 120, _ => holding);
         l.Add(r, 1000, "PC"); Check(Due(1060, 70).Count == 0 && l.Count == 1, "a minute after you left, not yet");
         var d = Due(1110, 120); Check(d.Count == 1 && d[0].Title == "Codex is done" && Due(1200, 210).Count == 0, "two minutes after, once");
+        Check(l.Told("Codex", 1130, 140) && !l.Told("Codex", 1130, 5) && !l.Told("Claude Code", 1130, 140), "\"still waiting\" right after isn't a second ping");
         l.Add(r, 1000, "PC"); Check(Due(1100, 80).Count == 0 && Due(1140, 120).Count == 1, "finished, and you left 20 seconds later");
         l.Add(r, 1000, "PC"); Check(Due(1100, 5).Count == 0 && l.Count == 0, "still using the PC: you've seen it");
         l.Add(p, 1000, "PC"); Check(Due(1100, 90).Count == 0 && l.Count == 0, "answered at the desk, then left: nothing");

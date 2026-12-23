@@ -173,7 +173,7 @@ enum AskFormat {
 final class AskLater {
     struct Entry { var key: String, from: String, title: String, message: String, at: Double, grace: Double, hook: Bool }
     private let lock = NSLock()
-    private var list: [Entry] = []
+    private var list: [Entry] = [], sent: [String: Double] = [:]
     static let keep = 3600.0
     var count: Int { lock.withLock { list.count } }
 
@@ -200,9 +200,13 @@ final class AskLater {
             list.removeAll { now - $0.at > Self.keep || now - idle > $0.at + $0.grace || holding($0.from) }
             guard idle >= away else { return [] }
             defer { list = [] }
+            for e in list { sent[e.from] = now }
             return list
         }
     }
+
+    /// Claude Code says "waiting for you" a minute after it's done, too: once is enough until you've touched the Mac.
+    func told(_ from: String, now: Double, idle: Double) -> Bool { lock.withLock { sent[from].map { now >= $0 && now - idle <= $0 } ?? false } }
 }
 
 /// Everything waiting for an answer on this Mac.
@@ -212,7 +216,7 @@ final class Asks {
     // what the rest of Triage tells it (the tests put their own in). Called from background threads.
     var on: () -> Bool = { false }
     var idle: () -> Double = { AIAlerts.idleSeconds() }
-    var awaySeconds: () -> Double = { Double(AIPrefs.awayMinutes) * 60 }
+    var awaySeconds: () -> Double = { Double(AIPrefs.awaySeconds) }
     /// Sends it to the phones. False when there's no phone that could answer.
     var tell: (Ask) -> Bool = { _ in false }
     /// It's settled: phones take it down.
@@ -428,6 +432,8 @@ extension AskFormat {
         l.add(r, now: 1000, machine: "Mac")
         ok(due(1060, idle: 70).isEmpty && l.count == 1, "a minute after you left, not yet")
         let d1 = due(1110, idle: 120); ok(d1.count == 1 && d1[0].title == "Codex is done" && due(1200, idle: 210).isEmpty, "two minutes after, once")
+        ok(l.told("Codex", now: 1130, idle: 140) && !l.told("Codex", now: 1130, idle: 5) && !l.told("Claude Code", now: 1130, idle: 140), "\"still waiting\" right after isn't a second ping")
+        ok(AIPrefs.awayClean(1) == 5 && AIPrefs.awayClean(-3) == 0 && AIPrefs.awayClean(99_999) == 7200 && AIPrefs.awayText(30) == "30 seconds" && AIPrefs.awayText(60) == "1 minute" && AIPrefs.awayText(90) == "90 seconds" && AIPrefs.awayChoices.contains(30), "the time away, in seconds")
         l.add(r, now: 1000, machine: "Mac"); ok(due(1100, idle: 80).count == 0 && due(1140, idle: 120).count == 1, "finished, and you left 20 seconds later")
         l.add(r, now: 1000, machine: "Mac"); ok(due(1100, idle: 5).isEmpty && l.count == 0, "still using the Mac: you've seen it")
         let p = Ask(from: "Codex", kind: "permission", title: "Codex wants to run", text: "npm test", folder: r.folder, cut: false, blocks: true); l.add(p, now: 1000, machine: "Mac"); ok(due(1100, idle: 90).isEmpty && l.count == 0, "answered at the desk, then left: nothing")

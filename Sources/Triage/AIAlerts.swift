@@ -216,10 +216,13 @@ final class AIAlerts: ObservableObject {
         if o["auto"] as? Bool == true, let from, Asks.shared.holding(from) {
             answer(["ok": true, "via": "skipped", "note": "Already waiting for your answer"]); return
         }
+        if o["auto"] as? Bool == true, let from, later.told(from, now: Date().timeIntervalSince1970, idle: Asks.shared.idle()) {
+            answer(["ok": true, "via": "skipped", "note": "Your phone already heard"]); return
+        }
         // A tool's own hook fires every time the agent stops for you. Only buzz the phone if you've stepped away.
         if o["auto"] as? Bool == true {
-            let idle = Asks.shared.idle(), away = AIPrefs.awayMinutes * 60
-            if away > 0, idle < Double(away) {
+            let idle = Asks.shared.idle(), away = Asks.shared.awaySeconds()
+            if away > 0, idle < away {
                 later.add(from: from ?? "Your AI", title: title, message: msg, now: Date().timeIntervalSince1970)
                 AIPrefs.noteLast(from, "skipped — you were at the Mac")
                 answer(["ok": true, "via": "skipped", "note": "Not sent: you're at this Mac (used it \(Int(idle)) s ago). It goes to the phone if you leave without touching it."])

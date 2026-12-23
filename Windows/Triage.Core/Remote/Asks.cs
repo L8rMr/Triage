@@ -164,7 +164,7 @@ public static class AskFormat
 public sealed class AskLater
 {
     public sealed record Entry(string Key, string From, string Title, string Message, double At, double Grace, bool Hook);
-    readonly List<Entry> list = new();
+    readonly List<Entry> list = new(); readonly Dictionary<string, double> sent = new();
     public const double Keep = 60 * 60;
     public int Count { get { lock (list) return list.Count; } }
 
@@ -190,9 +190,12 @@ public sealed class AskLater
         {
             list.RemoveAll(e => now - e.At > Keep || now - idle > e.At + e.Grace || holding(e.From));
             if (idle < away) return new();
-            var due = list.ToList(); list.Clear(); return due;
+            var due = list.ToList(); list.Clear(); foreach (var e in due) sent[e.From] = now; return due;
         }
     }
+
+    /// Claude Code says "waiting for you" a minute after it's done, too: once is enough until you've touched the PC.
+    public bool Told(string from, double now, double idle) { lock (list) return sent.TryGetValue(from, out var t) && now >= t && now - idle <= t; }
 }
 
 /// Everything waiting for an answer on this PC.

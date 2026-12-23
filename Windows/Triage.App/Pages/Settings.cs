@@ -577,7 +577,7 @@ public sealed class SettingsPage : PageBase
             : $"Arrives while Triage is open on your {Phone.Word}.";
         rows.Add(Row("Try it", AiAlerts.Shared.Last ?? cloudHint, Ui.Btn("Send a test", async () => { await AiAlerts.Shared.SendTest(); Render(); }, small: true)));
         // the test always goes out; real pings follow the away rule, so say it right here
-        rows.Add(Row(AiSetup.AwayRule + (AiPrefs.AwayMinutes == 0 ? "" : " Change this under Automatic pings."),
+        rows.Add(Row(AiSetup.AwayRule + (AiPrefs.AwaySeconds == 0 ? "" : " Change this under Automatic pings."),
             CloudKitWeb.Shared.HasToken || !Phone.HasIPhone || !CloudKitWeb.Shared.Configured ? null : "To get alerts with the phone app closed, sign in to iCloud above with the same Apple Account as your iPhone.", null));
         return Group("AI alerts", rows.ToArray());
     }
@@ -597,11 +597,7 @@ public sealed class SettingsPage : PageBase
             var id = k.Id;
             yield return Row(title, hint, Switch(AiPrefs.Allowed(id), on => AiPrefs.SetAllowed(id, on)));
         }
-        var away = new ComboBox { Width = 150, FontSize = 12 };
-        foreach (var (m, label) in new[] { (0, "Always ping"), (1, "1 minute"), (2, "2 minutes"), (5, "5 minutes"), (10, "10 minutes") })
-            away.Items.Add(new ComboBoxItem { Content = label, Tag = m, IsSelected = AiPrefs.AwayMinutes == m });
-        away.SelectionChanged += (_, _) => { if (away.SelectedItem is ComboBoxItem c && c.Tag is int m) AiPrefs.AwayMinutes = m; };
-        yield return Row("Automatic pings", "Claude Code and Codex ping on their own whenever they stop and wait for you. To keep your desk quiet, they only buzz your phone once you've been away from this PC for:", away);
+        yield return Row("Automatic pings", "Claude Code and Codex ping on their own whenever they stop and wait for you. To keep your desk quiet, they only buzz your phone once you've been away from this PC for:", AiSetup.AwayPicker());
 
         var fin = new ComboBox { Width = 170, FontSize = 12 };
         foreach (var (tag, label) in new[] { ("never", "Never"), ("asked", "Only when I ask"), ("always", "Always") })

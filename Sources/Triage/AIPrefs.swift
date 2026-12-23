@@ -64,12 +64,16 @@ enum AIPrefs {
         set { d.set(newValue, forKey: "ai.quiet.end"); changed() }
     }
 
-    /// Pings from a tool's own hook (Claude Code, Codex) only go out after this many minutes without keyboard or
-    /// mouse input here. 0: always.
-    static var awayMinutes: Int {
-        get { d.object(forKey: "ai.awayMinutes") as? Int ?? 2 }
-        set { d.set(newValue, forKey: "ai.awayMinutes") }
+    /// Pings from a tool's own hook (Claude Code, Codex) only go out after this many seconds without keyboard or
+    /// mouse input here. 0: always. Whatever was picked back when this was in minutes still counts.
+    static var awaySeconds: Int {
+        get { d.object(forKey: "ai.awaySeconds") as? Int ?? (d.object(forKey: "ai.awayMinutes") as? Int).map { $0 * 60 } ?? 30 }
+        set { d.set(awayClean(newValue), forKey: "ai.awaySeconds") }
     }
+    static let awayChoices = [0, 15, 30, 60, 120, 300, 600]
+    /// 5 seconds to 2 hours; under that it would ping while you read a line.
+    static func awayClean(_ s: Int) -> Int { s <= 0 ? 0 : min(max(s, 5), 7200) }
+    static func awayText(_ s: Int) -> String { s == 0 ? "Always ping" : s % 60 == 0 ? "\(s / 60) minute\(s == 60 ? "" : "s")" : "\(s) seconds" }
 
     /// Approve, deny, and answer from the phone. (Only phones with Full control can.)
     static var answer: Bool {
