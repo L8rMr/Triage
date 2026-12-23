@@ -77,6 +77,8 @@ jobs:
         run: .build/release/Triage --report-check
       - name: Answering an AI agent from the phone
         run: .build/release/Triage --ask-check
+      - name: Alerts you pick yourself
+        run: .build/release/Triage --watch-check
       - name: The apps add up to the whole Mac
         run: .build/release/Triage --apps-check
       - name: Pictures of every theme (made-up readings)

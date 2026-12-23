@@ -386,7 +386,7 @@ struct CustomizeSections: View {
         [("Everyday", ["PDF Editor", "Converter", "Batch Rename", "Clipboard", "Tidy Downloads", "Folder Autopilot", "Wi-Fi", "Sound Mixer", "Camera and Mic", "Game Stats"]),
          ("Make room", ["Free Up Space", "Disk Map", "Duplicate Finder", "Forgotten Files", "App Uninstaller", "Browser Cleanup"]),
          ("Fix a slow \(W.mac)", ["Heart monitor", "Apps", "Health History", "Startup Items", "Network by App", "Servers & Ports", "Drive Health",
-                                         "GPU, Fans, and Sensors", "Crash History"])]
+                                         "GPU, Fans, and Sensors", "Alerts", "Crash History"])]
     }
 
     @State private var colorsOpen = false

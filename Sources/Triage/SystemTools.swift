@@ -538,8 +538,6 @@ final class HealthLog: ObservableObject {
     @Published private(set) var samples: [HealthSample] = []
     private let file = Shell.supportDir.appendingPathComponent("health.json")
     private var unsaved = 0
-    private var strainedSince: Date?
-    private var lastAlert: Date?
 
     init() {
         if let d = try? Data(contentsOf: file), let s = try? JSONDecoder().decode([HealthSample].self, from: d) { samples = s }
@@ -551,27 +549,11 @@ final class HealthLog: ObservableObject {
         if let first = samples.first, first.t < cutoff { samples.removeAll { $0.t < cutoff } }
         unsaved += 1
         if unsaved >= 5 { save() }
-        checkAlert(s)
     }
 
     func save() {
         unsaved = 0
         if let d = try? JSONEncoder().encode(samples) { try? d.write(to: file, options: .atomic) }
-    }
-
-    private func checkAlert(_ s: HealthSample) {
-        let d = UserDefaults.standard
-        guard d.object(forKey: "alert.enabled") == nil || d.bool(forKey: "alert.enabled") else { return }
-        let threshold = d.object(forKey: "alert.bpm") == nil ? 140.0 : d.double(forKey: "alert.bpm")
-        let minutes = d.object(forKey: "alert.minutes") == nil ? 5.0 : d.double(forKey: "alert.minutes")
-        guard s.bpm >= threshold else { strainedSince = nil; return }
-        let since = strainedSince ?? s.t
-        strainedSince = since
-        guard s.t.timeIntervalSince(since) >= minutes * 60,
-              lastAlert.map({ s.t.timeIntervalSince($0) > 1800 }) ?? true else { return }
-        lastAlert = s.t
-        notify(title: "Your Mac's heart rate is \(Int(s.bpm)) bpm",
-               body: "It's been strained for \(Int(minutes)) minutes\(s.top.map { ". \($0) is working hardest" } ?? "").")
     }
 
     func notify(title: String, body: String) {
@@ -590,11 +572,9 @@ final class HealthLog: ObservableObject {
 }
 
 struct HealthHistoryView: View {
+    @EnvironmentObject private var model: AppModel
     @ObservedObject private var log = HealthLog.shared
     @State private var range: Double = 86_400
-    @AppStorage("alert.enabled") private var alertOn = true
-    @AppStorage("alert.bpm") private var alertBPM = 140.0
-    @AppStorage("alert.minutes") private var alertMinutes = 5.0
 
     private var shown: [HealthSample] {
         let cutoff = Date().addingTimeInterval(-range)
@@ -703,11 +683,9 @@ struct HealthHistoryView: View {
 
                         VStack(alignment: .leading, spacing: 10) {
                             Text("ALERTS").font(.ui(size: 10, weight: .semibold)).kerning(0.6).foregroundStyle(.secondary)
-                            Toggle("Tell me when my Mac is strained", isOn: $alertOn)
-                            Stepper("Heart rate at or above \(Int(alertBPM)) bpm", value: $alertBPM, in: 100...175, step: 5)
-                            Stepper("For \(Int(alertMinutes)) minutes", value: $alertMinutes, in: 1...30)
-                            Button("Send a test alert") { HealthLog.shared.notify(title: "Test alert", body: "This is how Triage will let you know.") }
-                                .controlSize(.small)
+                            Text("Get told here and on your phone when the heart rate, processor, memory, heat, or space gets out of hand.")
+                                .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                            Button("Choose Alerts") { model.route = .tool(.alerts) }.controlSize(.small)
                         }
                         .font(.ui(size: 12))
                         .padding(14).frame(width: 320, alignment: .leading).glass()

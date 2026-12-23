@@ -52,6 +52,9 @@ struct ToolsScreen: View {
                     tool("GPU, Fans, and Sensors", "fan", "Graphics use, fan speeds, and temperatures") {
                         ReportScreen(id: "sensors", title: "GPU, Fans, and Sensors", help: "How hard the graphics chip is working and for which app, how fast the fans spin, and how hot the \(W.mac) is. Updated every 2 seconds.")
                     }
+                    tool("Alerts", "bell", "Pick what to watch, and hear about it here") {
+                        ReportScreen(id: "alerts", title: "Alerts", help: "Pick what \(link.macName) should tell you about: a busy processor, full memory, heat, space, battery, or the internet going down. Every paired phone hears about it, even with Triage closed.")
+                    }
                     tool("Crash History", "exclamationmark.triangle", "What crashed, when, and why") {
                         ReportScreen(id: "crashes", title: "Crash History", help: "Apps that crashed or froze, and times the whole \(W.mac) went down, with the reason in plain words.")
                     }

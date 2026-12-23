@@ -7,7 +7,7 @@ enum ToolID: String, CaseIterable, Identifiable, Hashable {
     case clean, tidy, clipboard, pdf, converter, rename, autopilot
     case diskmap, diskhealth, duplicates, forgotten, uninstaller
     case startup, network, ports, history, wifi, sound
-    case sensors, privacy, crashes, browsers      // each one is a report: Reports.swift
+    case sensors, privacy, crashes, browsers, alerts      // each one is a report: Reports.swift
 
     var id: String { rawValue }
 
@@ -35,6 +35,7 @@ enum ToolID: String, CaseIterable, Identifiable, Hashable {
         case .privacy: return "Camera and Mic"
         case .crashes: return "Crash History"
         case .browsers: return "Browser Cleanup"
+        case .alerts: return "Alerts"
         }
     }
 
@@ -62,6 +63,7 @@ enum ToolID: String, CaseIterable, Identifiable, Hashable {
         case .privacy: return "video"
         case .crashes: return "exclamationmark.triangle"
         case .browsers: return "globe"
+        case .alerts: return "bell"
         }
     }
 
@@ -88,13 +90,14 @@ enum ToolID: String, CaseIterable, Identifiable, Hashable {
         case .sensors: return "How hard the graphics chip is working and for which app, fan speeds, and temperatures."
         case .privacy: return "Which app has your camera or mic on right now, and which ones had it before."
         case .crashes: return "What crashed or froze, when, and why, in plain words."
+        case .alerts: return "Pick what to watch, like heat or a busy processor, and hear about it here and on every phone."
         case .browsers: return "Clear cache and cookies browser by browser, and see which extensions can read every site."
         }
     }
 
     var category: String {
         switch self {
-        case .startup, .network, .ports, .history, .diskhealth, .sensors, .crashes: return "Fix a slow Mac"
+        case .startup, .network, .ports, .history, .diskhealth, .sensors, .crashes, .alerts: return "Fix a slow Mac"
         case .clean, .tidy, .diskmap, .duplicates, .forgotten, .uninstaller, .browsers: return "Make room"
         case .clipboard, .pdf, .converter, .rename, .autopilot, .wifi, .sound, .privacy: return "Everyday"
         }

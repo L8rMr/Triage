@@ -7,8 +7,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -21,6 +24,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -38,7 +43,10 @@ import kotlinx.serialization.json.decodeFromJsonElement
 // some with a button, and this draws whatever comes (ReportScreen.swift on the iPhone).
 
 @Serializable data class ReportAct(val id: String, val label: String = "", val ask: String = "", val danger: Boolean = false)
-@Serializable data class ReportRow(val id: String, val title: String = "", val sub: String = "", val value: String = "", val bar: Double? = null, val tone: String = "plain", val act: ReportAct? = null)
+/** "Over 90%": a choice on a row; picking one runs its id like a button. `on` draws a switch, and flipping it runs `flip`. */
+@Serializable data class ReportChoice(val id: String, val label: String = "")
+@Serializable data class ReportPick(val label: String = "", val value: String = "", val options: List<ReportChoice> = emptyList())
+@Serializable data class ReportRow(val id: String, val title: String = "", val sub: String = "", val value: String = "", val bar: Double? = null, val tone: String = "plain", val act: ReportAct? = null, val on: Boolean? = null, val flip: String = "", val picks: List<ReportPick> = emptyList())
 @Serializable data class ReportSection(val title: String = "", val note: String = "", val rows: List<ReportRow> = emptyList())
 @Serializable data class Report(val headline: String = "", val tone: String = "ok", val live: Double = 0.0, val sections: List<ReportSection> = emptyList())
 
@@ -114,6 +122,16 @@ private fun ReportLine(r: ReportRow, edit: Boolean, working: String?, ask: (Repo
             }
             if (r.value.isNotEmpty()) Text(r.value, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.End,
                 color = if (r.tone == "bad" || r.tone == "warn") toneColor(r.tone) else p.text)
+            if (r.on != null) Switch(r.on, enabled = edit && working == null, onCheckedChange = { ask(ReportAct(r.flip)) }, modifier = Modifier.semantics { contentDescription = r.title })
+        }
+        if (r.picks.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            for (c in r.picks) Box {
+                var open by remember { mutableStateOf(false) }
+                OutlinedButton(onClick = { open = true }, enabled = edit && working == null) { Text("${c.label} ${c.value}") }
+                DropdownMenu(open, onDismissRequest = { open = false }) {
+                    for (o in c.options) DropdownMenuItem(text = { Text(o.label, fontWeight = if (o.label == c.value) FontWeight.Bold else null) }, onClick = { open = false; ask(ReportAct(o.id)) })
+                }
+            }
         }
         if (r.bar != null) SizeBar(r.bar, color = toneColor(r.tone))
         if (r.act != null && edit) OutlinedButton(onClick = { ask(r.act) }, enabled = working == null) { Text(if (working == r.act.id) "Working…" else r.act.label) }

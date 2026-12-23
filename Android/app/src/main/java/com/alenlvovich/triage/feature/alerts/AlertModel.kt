@@ -17,6 +17,7 @@ enum class AlertKind(val channel: String, val label: String, val about: String, 
     Gemini("ai.gemini", "Gemini", "Gemini CLI needs you.", true),
     Cursor("ai.cursor", "Cursor", "Cursor's agent needs you.", true),
     Other("ai.other", "Other AI agents", "Any other agent or script that runs triage notify.", true),
+    Computer("ai.computer", "Your computer", "The alerts you picked on a computer: a busy processor, heat, space, battery, or the internet going down.", true),
     Held("ai.held", "Held for quiet hours", "Alerts your computer held during its quiet hours, sent when they ended.", false),
     Test("ai.test", "Test alerts", "The test button in Triage's settings on the computer.", false);
 
@@ -51,7 +52,7 @@ data class ReceivedAlert(
     val at: Double,
     val read: Boolean = false,
 ) {
-    val kind get() = AlertKind.of(title, message)
+    val kind get() = if (id.startsWith("watch-")) AlertKind.Computer else AlertKind.of(title, message)
     /** The message without the computer's "(held during quiet hours)" note (the kind says it). */
     val text get() = message.removePrefix(AlertKind.HELD_PREFIX)
     /** "Claude Code" from "Claude Code needs you"; null when the agent picked its own title. */
@@ -71,6 +72,17 @@ data class ReceivedAlert(
                 os = s("os") ?: "mac",
                 at = (body["at"] as? JsonPrimitive)?.doubleOrNull ?: now,
             )
+        }
+    }
+}
+
+/** Where one of the computer's own alerts opens. The id says what it's about ("watch-disk-…"); an agent's alert has no page. */
+enum class AlertPage { Apps, Space, Alerts;
+    companion object {
+        fun of(id: String): AlertPage? {
+            val p = id.split("-")
+            if (p.size < 3 || p[0] != "watch") return null
+            return when (p[1]) { "cpu", "mem", "hot", "heart" -> Apps; "disk" -> Space; else -> Alerts }
         }
     }
 }

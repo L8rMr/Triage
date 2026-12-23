@@ -115,6 +115,7 @@ final class SystemMonitor: ObservableObject {
         if let a = fresh { applyApps(a) }
 
         finishReading(s, Cardiologist.read(s, apps: apps))
+        if !Self.demo { Watch.shared.read(self) }
     }
 
     private func applyApps(_ a: [AppUsage]) {

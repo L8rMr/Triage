@@ -77,6 +77,19 @@ extension TriageTests {
         XCTAssertEqual(r?.sections.first?.rows.last?.act?.id, "cache:chrome")
     }
 
+    func testAlertsYouPick() {
+        let r: ReportR? = decode(["headline": "Watching 1 thing", "tone": "ok", "live": 5.0, "sections": [["title": "Tell me when", "note": "", "rows": [
+            ["id": "cpu", "title": "The processor is busy", "sub": "12% right now", "value": "", "tone": "plain", "on": true, "flip": "on:cpu:0",
+             "picks": [["label": "Over", "value": "90%", "options": [["id": "limit:cpu:90", "label": "90%"]]]] as [[String: Any]]]] as [[String: Any]]] as [String: Any]]] as [String: Any])
+        XCTAssertEqual(r?.sections.first?.rows.first?.on, true)
+        XCTAssertEqual(r?.sections.first?.rows.first?.picks?.first?.options.first?.id, "limit:cpu:90")
+        XCTAssertEqual(AlertPage.of("watch-cpu-1f"), .apps)
+        XCTAssertEqual(AlertPage.of("watch-disk-1f"), .space)
+        XCTAssertEqual(AlertPage.of("watch-net-1f"), .alerts)
+        XCTAssertNil(AlertPage.of("alert-1"))
+        XCTAssertNil(AlertPage.of("ask-p-1"))
+    }
+
     // MARK: Answering an AI agent
 
     func testOnlyAShortRequestCanBeApprovedFromTheNotification() {

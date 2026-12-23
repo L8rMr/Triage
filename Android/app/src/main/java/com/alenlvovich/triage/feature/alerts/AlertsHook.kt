@@ -11,6 +11,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.navigation.NavHostController
 import com.alenlvovich.triage.core.Core
 import com.alenlvovich.triage.core.link.Phase
+import com.alenlvovich.triage.feature.tools.openTool
 import com.alenlvovich.triage.ui.nav.Routes
 import com.alenlvovich.triage.ui.nav.tab
 
@@ -37,7 +38,12 @@ fun AlertsHook(nav: NavHostController) {
         val name = want ?: return@LaunchedEffect
         if (active.macName.value == name && active.phase.value == Phase.Ready) {
             AlertCenter.openRemote.value = null
-            nav.tab(Routes.REMOTE)
+            when (AlertCenter.openPage.also { AlertCenter.openPage = null }) {
+                AlertPage.Apps -> nav.navigate(Routes.APPS)
+                AlertPage.Space -> nav.openTool("space")
+                AlertPage.Alerts -> nav.openTool("alerts")
+                null -> nav.tab(Routes.REMOTE)
+            }
             return@LaunchedEffect
         }
         val live = Core.links.link(name)

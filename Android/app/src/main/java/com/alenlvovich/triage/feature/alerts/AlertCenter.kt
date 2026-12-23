@@ -63,6 +63,8 @@ object AlertCenter {
 
     /** A tapped alert: open this computer's remote screen (the shell clears it once it's on screen). */
     val openRemote = MutableStateFlow<String?>(null)
+    /** …or, for one of the computer's own alerts, the page that shows what's behind it. */
+    @Volatile var openPage: AlertPage? = null
 
     /** Asking Android for permission needs an activity: the shell's AlertsHook shows the prompt when this is set. */
     val wantsAsk = MutableStateFlow(false)

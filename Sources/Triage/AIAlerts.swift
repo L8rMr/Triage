@@ -393,6 +393,41 @@ final class AIAlerts: ObservableObject {
         }
     }
 
+    /// On main. One of your own alerts (Watch.swift): to every phone, every way there is, not just the first that works. Each
+    /// way takes it once; the id is the same on all of them, so a phone reached twice shows it once. `done` false: some way
+    /// is still to go (no internet, or quiet hours), and Watch tries again in a minute.
+    func sendEverywhere(_ post: WatchPost, done: @escaping (WatchPost, Bool) -> Void) {
+        if AIPrefs.quietNow(), !post.id.hasPrefix("watch-test-") { done(post, false); return }
+        let when = Date(timeIntervalSince1970: post.at)
+        let message = WatchWords.late(post.message, at: post.at, now: Date().timeIntervalSince1970, when: when)
+        var body = AIAlert(id: post.id, title: post.title, message: message, from: nil).body
+        body["at"] = post.at
+        func rest(_ linked: Bool) {
+            let cloud = CloudPresence.shared.canAlert
+            Task {
+                var p = post, ok = true
+                p.link = linked
+                if !p.push {
+                    let r = await Relay.shared.deliverAll(body, keep: !p.kept)
+                    if r.kept > 0 { p.kept = true }
+                    if r.pushed > 0, r.left == 0 { p.push = true } else if r.left > 0 { ok = false }
+                }
+                if !p.cloud, cloud {
+                    do { try await CloudPresence.shared.postAlert(id: p.id, title: p.title, message: message); p.cloud = true; self.remember(p.id) }
+                    catch { ok = false }
+                }
+                let took = p.link || p.push || p.cloud || p.kept
+                if took, !p.note { p.note = true; await MainActor.run { RemoteServer.shared.record("Alert", p.title) } }
+                done(p, ok && took)
+            }
+        }
+        if post.link { rest(true); return }
+        RemoteServer.shared.pushAlert(body) { n in
+            guard n > 0 else { rest(false); return }
+            AlertReceipts.shared.wait(for: post.id, seconds: 4) { rest($0) }
+        }
+    }
+
     func sendTest() {
         send(AIAlert(id: "alert-" + UUID().uuidString, title: "Test from Triage", message: "This is what it looks like when your AI needs you.", from: nil)) { _ in }
     }

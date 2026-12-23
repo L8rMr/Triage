@@ -32,6 +32,7 @@ import androidx.compose.material.icons.filled.HealthAndSafety
 import androidx.compose.material.icons.filled.HistoryToggleOff
 import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.MonitorHeart
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.MoveToInbox
 import androidx.compose.material.icons.filled.NetworkCheck
 import androidx.compose.material.icons.filled.PictureAsPdf
@@ -115,6 +116,7 @@ fun toolSections(mac: String): List<Pair<String, List<ToolEntry>>> = listOf(
         ToolEntry("ports", "Servers & Ports", Icons.Filled.Dns, "Local servers and Docker, with one-tap stop"),
         ToolEntry("drives", "Drive Health", Icons.Filled.HealthAndSafety, "SMART status, wear, hours, and temperature"),
         ToolEntry("sensors", "GPU, Fans, and Sensors", Icons.Filled.DeveloperBoard, "Graphics use, fan speeds, and temperatures"),
+        ToolEntry("alerts", "Alerts", Icons.Filled.Notifications, "Pick what to watch, and hear about it here"),
         ToolEntry("crashes", "Crash History", Icons.Filled.BugReport, "What crashed, when, and why"),
     ),
 )
@@ -234,6 +236,7 @@ fun ToolHost(nav: NavHostController, a: Bundle?) {
         "history" -> HistoryScreen()
         "drives" -> DrivesScreen()
         "sensors" -> ReportScreen("sensors", "GPU, Fans, and Sensors", "How hard the graphics chip is working and for which app, how fast the fans spin, and how hot the ${w.mac} is. Updated every 2 seconds.")
+        "alerts" -> ReportScreen("alerts", "Alerts", "Pick what the ${w.mac} should tell you about: a busy processor, full memory, heat, space, battery, or the internet going down. Every paired phone hears about it, even with Triage closed.")
         "crashes" -> ReportScreen("crashes", "Crash History", "Apps that crashed or froze, and times the whole ${w.mac} went down, with the reason in plain words.")
         "game" -> ReportScreen("game", "Game Stats", "FPS, temperatures, and more from the ${w.mac} while you play, updated every second. Prop the phone beside your keyboard. Show or hide the overlay on the ${w.mac} from here too.")
         "privacy" -> ReportScreen("privacy", "Camera and Mic", "Which app on the ${w.mac} has the camera or mic on right now, and when others used them.")

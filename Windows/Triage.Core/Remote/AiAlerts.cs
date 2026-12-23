@@ -336,7 +336,7 @@ public sealed class AiAlerts
                 await ck.Save(p.Id, "TriageAlert", new JsonObject
                 {
                     ["macID"] = F(RemoteServer.MacID), ["computer"] = F(RemoteServer.ComputerName), ["os"] = F("windows"),
-                    ["title"] = F(p.Title), ["message"] = F(message), ["at"] = F((long)(p.At * 1000)),
+                    ["title"] = F(p.Title), ["message"] = F(message), ["at"] = F(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()),      // when it was sent: a phone skips anything over half an hour old
                 }, zone: CloudKitWeb.AlertZone);
                 Remember(p.Id);
                 p.Cloud = true;

@@ -79,7 +79,7 @@ public static class WatchWords
         };
     }
 
-    static string Left(int m) => m < 60 ? $"{m} minutes" : m % 60 == 0 ? $"{m / 60} hour{(m == 60 ? "" : "s")}" : $"{m / 60} hour{(m < 120 ? "" : "s")} and {m % 60} minutes";
+    static string Left(int m) => m < 60 ? $"{m} minute{(m == 1 ? "" : "s")}" : m % 60 == 0 ? $"{m / 60} hour{(m == 60 ? "" : "s")}" : $"{m / 60} hour{(m < 120 ? "" : "s")} and {m % 60} minute{(m % 60 == 1 ? "" : "s")}";
 
     public static (string title, string message) Back(double seconds, DateTime since)
     {
