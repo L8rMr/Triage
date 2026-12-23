@@ -108,8 +108,7 @@ public sealed class AiAlerts
         using var id = WindowsIdentity.GetCurrent();
         var me = id.User!;
         var sec = new PipeSecurity();
-        // the owner the client checks for (CurrentUserOnly compares it with its own token's owner)
-        sec.SetOwner(id.Owner ?? me);
+        sec.SetOwner(me);        // what the other side checks for (Asks.Dial)
         sec.AddAccessRule(new PipeAccessRule(me, PipeAccessRights.FullControl, AccessControlType.Allow));
         // nobody coming in over the network, not even this same account
         sec.AddAccessRule(new PipeAccessRule(new SecurityIdentifier(WellKnownSidType.NetworkSid, null), PipeAccessRights.FullControl, AccessControlType.Deny));
@@ -535,9 +534,7 @@ public sealed class AiAlerts
     {
         try
         {
-            // CurrentUserOnly: only talk to a pipe this same user created (no impostor listening in)
-            using var c = new NamedPipeClientStream(".", PipeName, PipeDirection.InOut, PipeOptions.CurrentUserOnly);
-            c.Connect(800);
+            using var c = Asks.Dial(PipeName);
             var bytes = Encoding.UTF8.GetBytes(req.ToJsonString() + "\n");
             c.Write(bytes);
             c.Flush();

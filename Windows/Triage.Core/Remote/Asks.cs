@@ -234,13 +234,33 @@ public sealed class Asks
         await s.FlushAsync();
     }
 
+    /// Connects to the running Triage, and only to one this same Windows user started (no impostor listening in). Windows'
+    /// own check (CurrentUserOnly) says no when one side runs as administrator or under Git Bash, which change whose name
+    /// goes on things, so this looks for the person themselves.
+    public static NamedPipeClientStream Dial(string door)
+    {
+        var win = OperatingSystem.IsWindows();
+        var c = new NamedPipeClientStream(".", door, PipeDirection.InOut, PipeOptions.Asynchronous | (win ? 0 : PipeOptions.CurrentUserOnly));
+        try
+        {
+            c.Connect(800);
+            if (win && OperatingSystem.IsWindows())
+            {
+                using var me = System.Security.Principal.WindowsIdentity.GetCurrent();
+                var owner = c.GetAccessControl().GetOwner(typeof(System.Security.Principal.SecurityIdentifier));
+                if (owner == null || !owner.Equals(me.User)) throw new UnauthorizedAccessException("Something else is answering there");
+            }
+            return c;
+        }
+        catch { c.Dispose(); throw; }
+    }
+
     /// For `triage ask`: the same door, waiting as long as it takes. null when Triage isn't there or `stop` says so.
     static JsonObject? AskAndWait(JsonObject req, CancellationToken stop)
     {
         try
         {
-            using var c = new NamedPipeClientStream(".", Door, PipeDirection.InOut, PipeOptions.CurrentUserOnly | PipeOptions.Asynchronous);
-            c.Connect(800);
+            using var c = Dial(Door);
             c.Write(Encoding.UTF8.GetBytes(req.ToJsonString() + "\n"));
             c.Flush();
             var ms = new MemoryStream(); var buf = new byte[4096];
