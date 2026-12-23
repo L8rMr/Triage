@@ -172,6 +172,7 @@ public sealed class RemoteServer
         Apply();
         if (Store.Bool("remote.keepAwake")) SetKeepAwake(true, null);
         Cloud.CloudPresence.Shared.Start();
+        SoundShare.Shared.PutBack();
         Cloud.Relay.Shared.Start();               // …and the Triage relay for phones without iCloud (Android)
         Cloud.Introducer.Shared.Start();          // the way in when none of the direct ones work (no iCloud needed)
         Monitor.Shared.Ticked += PushVitals;
@@ -586,9 +587,12 @@ public sealed class RemoteServer
         return Watcher ?? "Another phone";
     }
 
+    public bool IsWatching(Session s) => watchingSession == s.Id;
+
     public void StartWatching(Session s)
     {
         var id = s.Id;
+        if (SoundShare.Shared.Owner is { } had && had != id) SoundShare.Shared.Stop(had);      // the new phone asks for its own
         Platform.HoldDisplay(true);
         var screen = Desktop.Screen.Shared;
         screen.OnFrame = frame =>
@@ -660,6 +664,7 @@ public sealed class RemoteServer
     {
         if (s.AppWatch) { s.AppWatch = false; AppWatchChanged(null); }
         if (watchingSession != s.Id) return;
+        SoundShare.Shared.Stop(null);
         pointerTimer?.Dispose(); pointerTimer = null;
         Desktop.AppWindows.Restore();
         Desktop.Screen.Shared.OnFrame = null;
@@ -675,6 +680,7 @@ public sealed class RemoteServer
     public void EndDesktop()
     {
         if (watchingSession is not Guid id) return;
+        SoundShare.Shared.Stop(null);
         pointerTimer?.Dispose(); pointerTimer = null;
         Desktop.AppWindows.Restore();
         Desktop.Screen.Shared.OnFrame = null;

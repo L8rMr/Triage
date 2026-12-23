@@ -1,0 +1,26 @@
+name: Sound test
+
+# By hand only: gives a Windows build machine a pretend sound card (VB-CABLE, through scipy-style sound helpers) and
+# listens to a real note go from Windows, through Triage, to a pretend phone. No secrets, nothing is published.
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: LABSN/sound-ci-helpers@v1
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: '8.0.x' }
+      - name: A real note, all the way to the phone
+        env: { TRIAGE_SOUND_TEST: '1' }
+        shell: bash
+        run: |
+          set +e
+          dotnet run --project Windows/Triage.Smoke -c Release > smoke.txt 2>&1
+          grep -E "sound:|Unhandled|error" smoke.txt
+          grep -q "a real 440 Hz note" smoke.txt && ! grep -q "FAIL sound" smoke.txt

@@ -453,6 +453,40 @@ async Task<Phone> Connect()
         }
         w.Forget();
     }
+    // the PC's sound, with remote desktop. Build machines have no speakers, so there the phone is told why; the sound test
+    // (sound.yml) gives one a pretend sound card and listens to a real note all the way through.
+    if (OperatingSystem.IsWindows())
+    {
+        void Check(bool good, string what) { Console.WriteLine($"{(good ? "ok  " : "FAIL")} sound: {what}"); if (!good) failures++; }
+        async Task<JsonObject?> Op(string op, JsonObject a) { id++; await p.Call(id, op, a); return await p.ReadReply(id); }
+        var early = await Op("screenSound", new() { ["on"] = true });
+        Check(early?["ok"]?.GetValue<bool>() != true, "not without the screen: " + early?["error"]);
+        var scr = await Op("screenStart", new() { ["fps"] = 10, ["maxWidth"] = 640 });
+        Check(scr?["data"]?["sound"]?.GetValue<bool>() == true, "the phone's told this PC can: " + scr?["error"]);
+        var live = Environment.GetEnvironmentVariable("TRIAGE_SOUND_TEST") == "1";
+        var on = (await Op("screenSound", new() { ["on"] = true }))?["data"];
+        if (!live) Check(on?["on"]?.GetValue<bool>() == true || on?["why"]?.ToString().Contains("nothing to play sound through") == true, "with no speakers it says so: " + on?["why"]);
+        else
+        {
+            Check(on?["on"]?.GetValue<bool>() == true, "it's on: " + on?["why"]);
+            async Task<short[]> Hear(int ms) { p.Sounds.Clear(); var until = DateTime.UtcNow.AddMilliseconds(ms); while (DateTime.UtcNow < until) await Op("info", new()); return p.Sounds.SelectMany(b => SoundCodec.Open(b)!.Value.pcm).ToArray(); }
+            var idle = await Hear(1500); Check(idle.Length == 0, $"nothing playing, nothing sent ({idle.Length})");
+            Triage.SoundTests.Play(440);
+            await Hear(700); var note = await Hear(3000);
+            var (hz, level) = Triage.SoundTests.Pitch(note);
+            Check(Math.Abs(hz - 440) < 3 && level > 1000 && note.Length / 2 is > 120_000 and < 165_000, $"a real 440 Hz note, heard on the phone at {hz:0.0} Hz, loudness {level:0}, {note.Length / 2 / 48.0:0} ms of it in 3 s");
+            var q = (await Op("screenSound", new() { ["on"] = true, ["quiet"] = true }))?["data"];
+            Triage.Mixer.Shared.Refresh(); await Hear(500); var muted = await Hear(1500); (hz, level) = Triage.SoundTests.Pitch(muted);
+            Check(q?["quiet"]?.GetValue<bool>() == true && Triage.Mixer.Shared.Muted && Math.Abs(hz - 440) < 3 && level > 1000, $"with the PC's own speakers off it's still heard: {hz:0.0} Hz, loudness {level:0}");
+            await Op("screenSound", new() { ["on"] = false }); Triage.Mixer.Shared.Refresh(); await Hear(300);
+            Check(!Triage.Mixer.Shared.Muted && (await Hear(1000)).Length == 0, "turned off: the speakers are back and nothing more comes");
+            await Op("screenSound", new() { ["on"] = true, ["quiet"] = true }); await Op("screenStop", new()); Triage.Mixer.Shared.Refresh(); await Hear(300);
+            Check(!Triage.Mixer.Shared.Muted && (await Hear(1000)).Length == 0 && SoundShare.Shared.Owner == null, "closing the screen ends the sound, and the speakers are back");
+            Triage.SoundTests.Hush();
+        }
+        await Op("screenStop", new());
+        Check(SoundShare.Shared.Owner == null, "nothing left running");
+    }
     var made = Path.Combine(Platform.Home, "triage-smoke-folder");
     // file rename really renames the file (it used to rename the phone), and the phone's own name is separate
     var before = Path.Combine(made, "smoke.txt");
@@ -923,6 +957,7 @@ if (OperatingSystem.IsWindows())
 
 // 4d2b. the rules for alerts you pick yourself
 failures += Triage.WatchTests.Run();
+failures += Triage.SoundTests.Run();
 
 // 4d3. the game overlay: the numbers, where it sits, and (on Windows) counting the frames of a real window
 {
@@ -1116,10 +1151,16 @@ sealed class Phone
         return JsonNode.Parse(await Read()) as JsonObject;
     }
 
+    public readonly List<byte[]> Sounds = new();
     public async Task<JsonObject?> ReadSealed()
     {
-        var d = await Read();
-        var plain = Crypto.Open(key, d);
+        byte[] d; byte[]? plain;
+        do      // the picture and the sound are raw bytes: kept aside
+        {
+            d = await Read(); plain = Crypto.Open(key, d);
+            if (plain is { Length: > 0 } && plain[0] == 0x41) Sounds.Add(plain);
+        }
+        while (plain is { Length: > 0 } && plain[0] is 0x41 or 0x46 or 0x56);
         return plain == null ? JsonNode.Parse(d) as JsonObject : JsonNode.Parse(plain) as JsonObject;
     }
 
