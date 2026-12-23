@@ -42,6 +42,7 @@ const has = s => screen().replace(/\s+/g, ' ').includes(s) || screen().replace(/
 const until = async (fn, ms) => { const end = Date.now() + ms; while (Date.now() < end) { if (fn()) return true; await sleep(200) } return fn() }
 const ok = (what, yes) => { console.log(`${yes ? 'ok  ' : 'FAIL'} ${what}`); if (yes) good++; else { bad++; console.log(rd('app.log')); console.log(screen().split('\n').filter(x => x.trim() && !/^[●✽✻✶✢·\s]*$/.test(x)).slice(-14).join('\n')) } }
 const shut = async () => { if (t) { try { win ? spawnSync('taskkill', ['/pid', String(t.pid), '/t', '/f']) : t.kill('SIGKILL') } catch {} t = null; await sleep(800) } }
+let trusted = false
 async function start(who, mode, idle, answer) {
   await shut(); fs.rmSync(f('made-it'), { force: true }); wr('app.log', ''); wr('mode', mode); wr('idle', String(idle)); wr('answer', answer ? JSON.stringify(answer) : ''); out = ''
   const env = who === 'claude' ? { ...base, ANTHROPIC_BASE_URL: 'http://127.0.0.1:8765', ANTHROPIC_API_KEY: key, DISABLE_AUTOUPDATER: '1', CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: '1' } : { ...base, CODEX_HOME: path.join(home, '.codex'), MOCKKEY: 'x' }
@@ -52,7 +53,9 @@ async function start(who, mode, idle, answer) {
   await sleep(1500)
   if (has("isn't trusted") || has('Error: loading')) { console.log(screen()); console.log('the test itself is set up wrong'); process.exit(1) }
   if (who === 'codex') {
-    if (has('need review') || has('Review hooks') || has('without trusting')) { t.write('2'); await sleep(1000); t.write('\r'); await sleep(4000) }      // "trust these hooks", asked once
+    // "trust these hooks": asked once, the first time, and only a while after the rest of the screen on a slow machine
+    if (!trusted && await until(() => has('without trusting'), 15000)) { await sleep(1000); t.write('2'); await sleep(1000); t.write('\r'); await sleep(4000) }
+    trusted = true
   }
   t.write('please go'); await sleep(900); t.write('\r')
 }
