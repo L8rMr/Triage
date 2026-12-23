@@ -2,6 +2,9 @@ import Foundation
 
 // `triage notify "…"` (an AI agent asking for you) runs and exits here; anything else starts the app.
 if let code = TriageCLI.run(CommandLine.arguments) { exit(code) }
+#if TRIAGE_RIG
+if let i = CommandLine.arguments.firstIndex(of: "--agent-rig"), i + 1 < CommandLine.arguments.count { AgentRig.run(CommandLine.arguments[i + 1]) }
+#endif
 // `--rate-check`: the screen stream's bitrate rules (CI), then quit.
 if CommandLine.arguments.contains("--rate-check") { exit(RateControl.selfCheck()) }
 // `--cpace-check`: pairing with a typed code against the vectors the PC and Android share (CI), then quit.

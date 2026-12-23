@@ -1,12 +1,12 @@
 name: Agents test
 
-# The real Claude Code and Codex on Windows, asking a pretend phone through the real Triage.exe. Stand-in AI servers: no
+# The real Claude Code and Codex, on Windows and a Mac, asking a pretend phone through the real Triage. Stand-in AI servers: no
 # accounts, keys, or real AI. On its own, away from the release builds: it has no secrets and publishes nothing.
 on:
   workflow_dispatch:
   push:
     branches: [computer-sound]
-    paths: ['Windows/Triage.Core/Remote/A*.cs', 'Windows/Triage.App/App.cs', 'Windows/Triage.Core/Core/Stdin.cs', 'Tools/agent-rig/**', '.github/workflows/agents.yml']
+    paths: ['Windows/Triage.Core/Remote/A*.cs', 'Windows/Triage.App/App.cs', 'Windows/Triage.Core/Core/Stdin.cs', 'Sources/Triage/A*.swift', 'Tools/agent-rig/**', '.github/workflows/agents.yml']
 
 permissions:
   contents: read
@@ -26,10 +26,31 @@ jobs:
           dotnet publish Windows/Triage.App/Triage.App.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=false -o "C:\rig\Program Files\Triage"
           dotnet build Tools/agent-rig/windows/rig.csproj -c Release -o C:\rig\bin; if ($LASTEXITCODE) { exit 1 }
           cd C:\rig; npm init -y | Out-Null; npm i --no-audit --no-fund @anthropic-ai/claude-code@2.1.356 @openai/codex@0.179.0 node-pty | Out-Null
-          Copy-Item "$env:GITHUB_WORKSPACE\Tools\agent-rig\windows\drive.mjs" C:\rig\drive.mjs
+          Copy-Item "$env:GITHUB_WORKSPACE\Tools\agent-rig\drive.mjs" C:\rig\drive.mjs
       - name: Ask the phone
         run: cd C:\rig; New-Item -ItemType Directory run | Out-Null; node drive.mjs C:\rig\run "C:\rig\Program Files\Triage\Triage.exe" C:\rig\bin\rig.exe "$env:GITHUB_WORKSPACE\Tools\agent-rig"
       - name: Logs
         if: failure()
         shell: bash
         run: cd /c/rig/run; tail -c 600 rig.err; tail -c 1500 cmock.log
+
+  mac:
+    runs-on: xcode-27
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90   # v1.7.0, pinned
+        with: { xcode-version: latest-stable }
+      - name: Triage, with the test's person and phone in it
+        run: |
+          swift build -c release -Xswiftc -DTRIAGE_RIG 2>&1 | grep -E "error|Build complete" | tail -n 40
+          mkdir -p "/tmp/rig/The App/Contents/MacOS" /tmp/rig/run
+          cp .build/release/Triage "/tmp/rig/The App/Contents/MacOS/Triage"
+          cd /tmp/rig; npm init -y >/dev/null; npm i --no-audit --no-fund @anthropic-ai/claude-code@2.1.356 @openai/codex@0.179.0 node-pty >/dev/null
+          chmod +x node_modules/node-pty/prebuilds/*/spawn-helper 2>/dev/null || true
+          cp "$GITHUB_WORKSPACE/Tools/agent-rig/drive.mjs" .
+      - name: Ask the phone
+        run: cd /tmp/rig; T="/tmp/rig/The App/Contents/MacOS/Triage"; node drive.mjs /tmp/rig/run "$T" "$T" "$GITHUB_WORKSPACE/Tools/agent-rig"
+      - name: Logs
+        if: failure()
+        run: cd /tmp/rig/run; tail -c 900 rig.err; tail -c 900 *.py.err; tail -c 1200 cmock.log

@@ -1,4 +1,5 @@
-// The real Claude Code and Codex, in a real Windows terminal (ConPTY), against stand-in AI servers. See ../README.md.
+// The real Claude Code and Codex, in a real terminal on Windows or a Mac, against stand-in AI servers. See README.md.
+//   node drive.mjs <empty folder> <Triage the hooks should run> <the rig> <this folder>
 import pty from 'node-pty'
 import { spawn, spawnSync } from 'node:child_process'
 import fs from 'node:fs'
@@ -7,6 +8,7 @@ import path from 'node:path'
 const [root, exe, rig, tools] = process.argv.slice(2)
 const f = n => path.join(root, n), rd = n => { try { return fs.readFileSync(f(n), 'utf8') } catch { return '' } }
 const wr = (n, s) => fs.writeFileSync(f(n), s), sleep = ms => new Promise(r => setTimeout(r, ms))
+const win = process.platform === 'win32'
 const home = f('home'), slash = p => p.replaceAll('\\', '/')
 for (const d of ['home/.claude', 'home/.codex', 'proj', 'cproj', 'store']) fs.mkdirSync(f(d), { recursive: true })
 for (const p of ['proj', 'cproj']) spawnSync('git', ['init', '-q'], { cwd: f(p) })
@@ -15,9 +17,9 @@ wr('home/.claude.json', JSON.stringify({ numStartups: 9, hasCompletedOnboarding:
 wr('home/.claude/settings.json', JSON.stringify({ permissions: { defaultMode: 'default' } }))
 wr('home/.codex/config.toml', `model = "gpt-5"\nmodel_provider = "mock"\napproval_policy = "on-request"\nsandbox_mode = "workspace-write"\ncheck_for_update_on_startup = false\n[model_providers.mock]\nname = "mock"\nbase_url = "http://127.0.0.1:8766/v1"\nwire_api = "responses"\nenv_key = "MOCKKEY"\n[projects.'${f('cproj')}']\ntrust_level = "trusted"\n[projects.'${f('cproj').toLowerCase()}']\ntrust_level = "trusted"\n`)
 wr('idle', '999'); wr('answer', ''); wr('mode', 'bash')
-const base = { ...process.env, USERPROFILE: home, HOME: home, RIG_ROOT: root, TRIAGE_HOME: f('store') }
-for (const s of ['claude-server.py', 'codex-server.py']) spawn('python', [path.join(tools, s)], { env: base, stdio: ['ignore', 'ignore', fs.openSync(f(s + '.err'), 'w')] })
-let app; const up = async () => { wr('app.log', ''); app = spawn(rig, [root, exe], { env: base, stdio: ['ignore', 'ignore', fs.openSync(f('rig.err'), 'w')] }); for (let i = 0; i < 60 && !rd('app.log').includes(' up'); i++) await sleep(250) }
+const base = { ...process.env, USERPROFILE: home, HOME: home, CFFIXED_USER_HOME: home, SHELL: win ? '' : '/bin/zsh', RIG_ROOT: root, TRIAGE_HOME: f('store') }
+for (const s of ['claude-server.py', 'codex-server.py']) spawn(win ? 'python' : 'python3', [path.join(tools, s)], { env: base, stdio: ['ignore', 'ignore', fs.openSync(f(s + '.err'), 'w')] })
+let app; const up = async () => { wr('app.log', ''); app = spawn(rig, win ? [root, exe] : ['--agent-rig', root], { env: base, stdio: ['ignore', 'ignore', fs.openSync(f('rig.err'), 'w')] }); for (let i = 0; i < 60 && !rd('app.log').includes(' up'); i++) await sleep(250) }
 await up()
 console.log(rd('app.log').trim()); console.log('Claude Code hooks:', rd('home/.claude/settings.json').replace(/\s+/g, ' ').slice(0, 700)); console.log('Codex hooks:', rd('home/.codex/hooks.json').replace(/\s+/g, ' ').slice(0, 500))
 
@@ -27,25 +29,24 @@ let good = 0, bad = 0, t, out = ''
 const hook = JSON.stringify({ hook_event_name: 'PermissionRequest', tool_name: 'Bash', cwd: f('proj'), tool_input: { command: 'echo café ✓' } })
 const line = JSON.parse(rd('home/.claude/settings.json')).hooks.PermissionRequest[0].hooks[0].command, codexLine = JSON.parse(rd('home/.codex/hooks.json')).hooks.PermissionRequest[0].hooks[0].command
 console.log(`Claude Code runs: ${line}\nCodex runs: ${codexLine}`)
-for (const s of ['cat | wc -c', 'sleep 1; cat | wc -c']) console.log(`what Git Bash passes on (${s}): ` + spawnSync('C:/Program Files/Git/bin/bash.exe', ['-c', s], { input: hook, env: base, encoding: 'utf8' }).stdout.trim() + ` of ${Buffer.byteLength(hook)}`)
 wr('answer', '{"answer":"allow"}')
-for (const [how, cmd, a, o] of [['directly', exe, ['ask', '--from', 'Claude Code'], {}], ['from Git Bash', 'C:/Program Files/Git/bin/bash.exe', ['-c', line], {}], ['Codex from cmd', 'cmd.exe', ['/d', '/s', '/c', `"${codexLine}"`], { windowsVerbatimArguments: true }], ['from PowerShell', 'powershell.exe', ['-NoProfile', '-Command', line], {}], ['Codex from PowerShell', 'pwsh.exe', ['-NoProfile', '-Command', codexLine], {}]]) {
+for (const [how, cmd, a, o] of !win ? [['from sh', '/bin/sh', ['-c', line], {}], ['Codex from zsh', '/bin/zsh', ['-c', codexLine], {}]] : [['directly', exe, ['ask', '--from', 'Claude Code'], {}], ['from Git Bash', 'C:/Program Files/Git/bin/bash.exe', ['-c', line], {}], ['Codex from cmd', 'cmd.exe', ['/d', '/s', '/c', `"${codexLine}"`], { windowsVerbatimArguments: true }], ['from PowerShell', 'powershell.exe', ['-NoProfile', '-Command', line], {}], ['Codex from PowerShell', 'pwsh.exe', ['-NoProfile', '-Command', codexLine], {}]]) {
   wr('app.log', ''); const at = Date.now()
   const r = spawnSync(cmd, a, { ...o, input: hook, env: { ...base, CLAUDE_CODE_ENTRYPOINT: 'cli' }, encoding: 'utf8', timeout: 20000 })
   const yes = (r.stdout || '').includes('"allow"') && log('echo café ✓'); yes ? good++ : bad++
   console.log(`${yes ? 'ok  ' : 'FAIL'} started ${how}: ${(r.stdout || '').trim()} ${(r.stderr || '').trim().slice(0, 600)} (exit ${r.status}, ${Date.now() - at} ms) ${yes ? '' : rd('app.log')}`)
 }
-const bin = n => f(`../node_modules/.bin/${n}.cmd`)
+const bin = n => f(`../node_modules/.bin/${n}${win ? '.cmd' : ''}`)
 const screen = () => out.replace(/\x1b\[(\d+)C/g, (_, n) => ' '.repeat(+n)).replace(/\x1b\][^\x07\x1b]*(\x07|\x1b\\)/g, '').replace(/\x1b\[[0-9;?<>=]*[ -\/]*[@-~]/g, '\n').replace(/\n+/g, '\n')
 const has = s => screen().replace(/\s+/g, ' ').includes(s) || screen().replace(/\s+/g, '').includes(s.replace(/\s+/g, ''))
 const until = async (fn, ms) => { const end = Date.now() + ms; while (Date.now() < end) { if (fn()) return true; await sleep(200) } return fn() }
 const ok = (what, yes) => { console.log(`${yes ? 'ok  ' : 'FAIL'} ${what}`); if (yes) good++; else { bad++; console.log(rd('app.log')); console.log(screen().split('\n').filter(x => x.trim() && !/^[●✽✻✶✢·\s]*$/.test(x)).slice(-14).join('\n')) } }
-const shut = async () => { if (t) { try { spawnSync('taskkill', ['/pid', String(t.pid), '/t', '/f']) } catch {} t = null; await sleep(800) } }
+const shut = async () => { if (t) { try { win ? spawnSync('taskkill', ['/pid', String(t.pid), '/t', '/f']) : t.kill('SIGKILL') } catch {} t = null; await sleep(800) } }
 async function start(who, mode, idle, answer) {
   await shut(); fs.rmSync(f('made-it'), { force: true }); wr('app.log', ''); wr('mode', mode); wr('idle', String(idle)); wr('answer', answer ? JSON.stringify(answer) : ''); out = ''
   const env = who === 'claude' ? { ...base, ANTHROPIC_BASE_URL: 'http://127.0.0.1:8765', ANTHROPIC_API_KEY: key, DISABLE_AUTOUPDATER: '1', CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: '1' } : { ...base, CODEX_HOME: path.join(home, '.codex'), MOCKKEY: 'x' }
   for (const k of Object.keys(env)) if (/^(CI|GITHUB_|ACTIONS_|RUNNER_)/.test(k)) delete env[k]
-  t = pty.spawn('cmd.exe', ['/c', bin(who)], { name: 'xterm-256color', cols: 130, rows: 45, cwd: f(who === 'claude' ? 'proj' : 'cproj'), env })
+  t = pty.spawn(win ? 'cmd.exe' : bin(who), win ? ['/c', bin(who)] : [], { name: 'xterm-256color', cols: 130, rows: 45, cwd: f(who === 'claude' ? 'proj' : 'cproj'), env })
   t.onData(d => { out += d; if (d.includes('\x1b[6n')) t?.write('\x1b[1;1R'); if (d.includes('\x1b[c')) t?.write('\x1b[?62c') })
   await until(() => who === 'claude' ? has('? for shortcuts') || has('manual mode') : has('Ask Codex') || has('need review') || has('trust'), 40000)
   await sleep(1500)
