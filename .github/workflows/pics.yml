@@ -1,0 +1,22 @@
+name: Quick pictures
+on: { push: { branches: [audit-shots2] } }
+permissions: { contents: write }
+jobs:
+  mac:
+    runs-on: xcode-27
+    steps:
+      - uses: actions/checkout@v4
+      - uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90
+        with: { xcode-version: latest-stable }
+      - run: |
+          sudo mkdir -p /Users/alex && sudo chmod 777 /Users/alex
+          swift build -c release 2>&1 | grep -E "error|Build complete"; TRIAGE_SHOTS_ONLY=phone .build/release/Triage --shots "$PWD/out/macphone"; ls out/macphone
+          cd iOS; brew install xcodegen >/dev/null; xcodegen generate >/dev/null
+          xcodebuild build-for-testing -project TriageRemote.xcodeproj -scheme Triage -derivedDataPath /tmp/dd -destination 'generic/platform=iOS Simulator' CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= 2>&1 | grep -E "error:|BUILD" | tail -20
+          id=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; print(next(d["udid"] for r,l in sorted(json.load(sys.stdin)["devices"].items(), reverse=True) if "iOS" in r for d in l if d["name"].startswith("iPhone")))')
+          xcrun simctl boot $id || true; xcrun simctl bootstatus $id -b | tail -1; xcrun simctl install $id /tmp/dd/Build/Products/*-iphonesimulator/Triage.app; B=com.alenlvovich.triage.ios
+          mkdir -p ../out/iphone; shot() { xcrun simctl launch --terminate-running-process $id $B -TriageShots -TriageShotsOwned -TriageShotsFiles -files.phone YES -AppleLanguages "(en)"; sleep 9; xcrun simctl io $id screenshot ../out/iphone/$1.png; }
+          shot 1-before-photos; xcrun simctl privacy $id grant photos $B; shot 2-files
+      - run: |
+          url="https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git"
+          git clone -q --depth 1 --branch shots-audit "$url" r; rm -rf r/quick; cp -R out r/quick; cd r; git add -A; git -c user.name=x -c user.email=x@users.noreply.github.com commit -qm "quick pictures"; git push -q origin shots-audit
