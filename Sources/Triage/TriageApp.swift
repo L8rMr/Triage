@@ -232,7 +232,7 @@ struct RootView: View {
             }
         }
         .onChange(of: model.route) { _, r in
-            if case .place(let u)? = r { model.active.go(u) }
+            if case .place(let u)? = r { PhoneFiles.shared.showing = nil; model.active.go(u) }
         }
         .onAppear { NavInput.install(model) }
         .onReceive(NotificationCenter.default.publisher(for: .vitalOSShowPDF)) { _ in model.route = .tool(.pdf) }
@@ -399,7 +399,7 @@ struct Sidebar: View {
         let selected = (model.route ?? .home) == r
         return Button {
             model.route = r
-            if case .place(let u) = r { model.active.go(u) }
+            if case .place(let u) = r { PhoneFiles.shared.showing = nil; model.active.go(u) }
         } label: {
             HStack(spacing: 9) {
                 Image(systemName: symbol)
