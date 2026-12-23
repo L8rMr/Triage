@@ -12,8 +12,8 @@ What the agents do, found by running them (their guides don't say):
 - Unattended: Claude sets CLAUDE_CODE_SESSION_ATTENDED=0; Codex's parent command is `codex exec`.
 - Codex makes you review new hooks once before they run.
 
-- Windows: Claude Code runs hooks in Git Bash (PowerShell without Git), which doesn't wait for a program with no console,
-  and which changes whose name goes on the program's connections. Hence triage-ask.cmd and Asks.Dial.
+- Windows: Claude Code runs hooks in Git Bash (PowerShell without Git), which changes whose
+  name goes on a program's connections (hence Asks.Dial). Codex can't start a quoted path (hence triage-ask.cmd).
 
 `.github/workflows/agents.yml` runs drive.mjs on Windows and a Mac. The other scripts here are the first, Linux, version
 (paths for the machine it was written on: /tmp/spike, /tmp/askrig).

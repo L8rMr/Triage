@@ -329,9 +329,9 @@ Tapping the alert opens this {COMPUTER}'s screen on my phone so I can do my part
         ["hooks"] = new JsonArray(new JsonObject { ["type"] = "command", ["command"] = AskCommand(from), ["timeout"] = 3600 }),
     };
 
-    /// Triage.exe has no console of its own, and Git Bash (what Claude Code runs hooks in) doesn't wait for such a program,
-    /// so its answer would never be heard. Windows' own command files do wait. Written without quotes or spaces wherever
-    /// that's possible: then the same line works in Git Bash, PowerShell, and cmd, whichever the agent uses.
+    /// A quoted path only works in Git Bash (what Claude Code runs hooks in): PowerShell takes it for a piece of text, and
+    /// Codex's way in fails on it too. So the agents get a small command file in a folder whose path needs no quotes
+    /// wherever that's possible, and the same line works in Git Bash, PowerShell, and cmd. The build tries all three.
     static string AskCommand(string from)
     {
         var file = AskFile;
