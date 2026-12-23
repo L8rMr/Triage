@@ -12,3 +12,5 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: swiftc iOS/Triage/Sources/PhoneDrive.swift Tools/phone-drive/main.swift -o /tmp/check && /tmp/check
+      - name: The code in 1.1.14, for comparison (it should fail)
+        run: cp Tools/phone-drive/old.txt /tmp/PhoneDrive.swift && swiftc /tmp/PhoneDrive.swift Tools/phone-drive/main.swift -o /tmp/old && { /tmp/old || echo "OLD FAILED AS EXPECTED"; }
