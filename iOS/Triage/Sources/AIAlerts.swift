@@ -34,10 +34,10 @@ final class AlertCenter: NSObject, ObservableObject, UNUserNotificationCenterDel
     func setUp() {
         UNUserNotificationCenter.current().delegate = self
         // registered, with a placeholder: when previews are hidden on the Lock Screen, what your AI wrote stays hidden
-        UNUserNotificationCenter.current().setNotificationCategories([
+        UNUserNotificationCenter.current().setNotificationCategories(Set([
             UNNotificationCategory(identifier: Self.category, actions: [], intentIdentifiers: [],
                                    hiddenPreviewsBodyPlaceholder: "Your AI needs you", options: [])
-        ] + AskRule.categories)
+        ] + AskRule.categories))
         Task { await refresh() }
     }
 
