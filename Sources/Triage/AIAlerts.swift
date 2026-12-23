@@ -64,8 +64,8 @@ final class AIAlerts: ObservableObject {
         asks.on = { AIPrefs.answer && Pro.isUnlocked && RemoteServer.shared.canControl }
         asks.tell = { self.tellPhones($0) }
         asks.gone = { self.settled($0) }
-        asks.missed = { if AIPrefs.answer, Pro.isUnlocked { self.later.add($0, now: Date().timeIntervalSince1970, machine: "Mac") } }
-        asks.plain = { e in self.alert(e.message, e.title, e.from) { _ in } }
+        asks.missed = { if AIPrefs.answer { self.later.add($0, now: Date().timeIntervalSince1970, machine: "Mac") } }
+        asks.plain = { e in if Pro.isUnlocked { self.alert(e.message, e.title, e.from) { _ in } } }
         laterTimer = Timer.scheduledTimer(withTimeInterval: 3, repeats: true) { [weak self] _ in self?.sendLater() }
         q.async { self.listen(); self.watchDrops() }
         autoInstall()
