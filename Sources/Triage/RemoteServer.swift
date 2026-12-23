@@ -162,6 +162,7 @@ final class RemoteServer: ObservableObject {
         apply()
         if UserDefaults.standard.bool(forKey: "remote.keepAwake") { setKeepAwake(true, by: nil) }
         CloudPresence.shared.start()            // reachable from anywhere through the user's iCloud
+        SoundShare.shared.quiet(false)          // speakers left off by a Triage that never got to put them back
         Relay.shared.start()                    // …and through the Triage relay for phones without iCloud (Android)
         vitalsSink = SystemMonitor.shared.$bpm
             .receive(on: DispatchQueue.main)        // @Published fires in willSet; hop once so we read the new values
@@ -577,8 +578,15 @@ final class RemoteServer: ObservableObject {
         return watcher ?? "Another phone"
     }
 
+    /// On main.
+    func isWatching(_ s: RemoteSession) -> Bool { watchingSession == s.id }
+
+    /// Sound goes beside the picture and never waits for it.
+    func sendSound(_ packet: Data, to id: UUID) { queue.async { self.sessions[id]?.pushSound(packet) } }
+
     func startWatching(_ s: RemoteSession) {
         let id = s.id
+        if let had = SoundShare.shared.owner, had != id { SoundShare.shared.stop(owner: had) }      // the new phone asks for its own
         DispatchQueue.main.async { self.holdDisplay(true) }
         ScreenShare.shared.onFrame = { [weak self] frame in
             guard let self else { return }
@@ -649,6 +657,7 @@ final class RemoteServer: ObservableObject {
         DispatchQueue.main.async {
             if s.appWatch { s.appWatch = false; self.appWatchChanged(nil) }
             guard self.watchingSession == s.id else { return }
+            SoundShare.shared.stop(owner: nil)
             self.pointerTimer?.invalidate(); self.pointerTimer = nil
             AppFocus.shared.restore()
             ScreenShare.shared.stop(owner: s.id)     // (a newer connection's stream is left alone)
@@ -662,6 +671,7 @@ final class RemoteServer: ObservableObject {
     /// The person at the Mac pulled the plug on the phone's remote session.
     func endDesktop() {
         guard let id = watchingSession else { return }
+        SoundShare.shared.stop(owner: nil)
         pointerTimer?.invalidate(); pointerTimer = nil
         AppFocus.shared.restore()
         ScreenShare.shared.stop(owner: nil)
@@ -1025,6 +1035,17 @@ final class RemoteSession {
     }
 
     func push(_ type: String, _ body: [String: Any]) { sendSecure(["t": type, "body": body]) }
+
+    private var soundOut = 0
+    /// On queue. A link that's 200 ms behind drops sound instead of piling it up.
+    func pushSound(_ packet: Data) {
+        guard let key, !closed, soundOut < 10, let box = try? ChaChaPoly.seal(packet, using: key) else { return }
+        soundOut += 1
+        conn.send(content: box.combined, contentContext: context, isComplete: true, completion: .contentProcessed { [weak self] _ in
+            guard let self else { return }
+            self.server.queue.async { self.soundOut -= 1 }
+        })
+    }
 
     /// Screen frames: sealed raw bytes, at most two on the wire, so a slow moment drops frames instead of building lag.
     /// Returns false when the frame was dropped (link busy): video then needs a fresh keyframe.

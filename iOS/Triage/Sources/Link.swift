@@ -808,6 +808,7 @@ final class MacLink: ObservableObject {
         if let key {
             if let box = try? ChaChaPoly.SealedBox(combined: data), let plain = try? ChaChaPoly.open(box, using: key) {
                 sealedSeen = true
+                if plain.first == 0x41 { if foreground { SoundPlayer.shared.take(plain) }; return }      // "A": the computer's sound
                 if plain.first == 0x46 || plain.first == 0x56 { if foreground { RemoteFrames.shared.receive(plain) }; return }   // "F" JPEG or "V" video frame
                 if let o = (try? JSONSerialization.jsonObject(with: plain)) as? [String: Any] { handleSecure(o); return }
             }

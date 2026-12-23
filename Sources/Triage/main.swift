@@ -18,6 +18,8 @@ if CommandLine.arguments.contains("--renew-check") { exit(RenewReminder.selfChec
 if CommandLine.arguments.contains("--ask-check") { exit(AskFormat.selfCheck()) }
 // `--watch-check`: alerts you pick yourself (CI), then quit.
 if CommandLine.arguments.contains("--watch-check") { exit(WatchState.selfCheck()) }
+// `--sound-check`: the Mac's sound for the phone (CI), then quit.
+if CommandLine.arguments.contains("--sound-check") { exit(SoundShare.selfCheck()) }
 // `--crash-check`: what a crash report holds, and doesn't (CI), then quit.
 if CommandLine.arguments.contains("--apps-check") { exit(ProcessSampler.selfCheck()) }
 if CommandLine.arguments.contains("--crash-check") { exit(CrashReport.selfCheck()) }

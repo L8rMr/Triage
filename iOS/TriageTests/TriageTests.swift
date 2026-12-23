@@ -77,6 +77,8 @@ extension TriageTests {
         XCTAssertEqual(r?.sections.first?.rows.last?.act?.id, "cache:chrome")
     }
 
+    func testTheComputersSound() { XCTAssertEqual(SoundCheck.run(), []) }
+
     func testAlertsYouPick() {
         let r: ReportR? = decode(["headline": "Watching 1 thing", "tone": "ok", "live": 5.0, "sections": [["title": "Tell me when", "note": "", "rows": [
             ["id": "cpu", "title": "The processor is busy", "sub": "12% right now", "value": "", "tone": "plain", "on": true, "flip": "on:cpu:0",
