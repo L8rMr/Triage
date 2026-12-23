@@ -1,0 +1,17 @@
+Your phone can now answer for you, and look after its own files.
+
+• ANSWER YOUR AI AGENTS: When Claude Code or Codex wants to run something and you've stepped away, see exactly what it is, then approve, deny, or type a reply. Approving needs your iPhone unlocked.
+
+• NEVER LEFT WAITING: Get an alert when a password box, a sign-in page, or an admin prompt is holding things up on your computer.
+
+• YOUR iPHONE'S FILES: Find duplicates, big videos, and forgotten files in Photos and the folders you pick. Turn on sharing, and open them from your Mac or PC while Triage is open on your iPhone.
+
+• ALERTS YOU PICK: Processor, memory, heat, disk space, battery, and more, with your own limits.
+
+• HEAR YOUR COMPUTER: Remote Desktop now plays its sound.
+
+• SEE MORE: GPU use, fans and sensors, crash history, and which apps are using the camera or mic.
+
+Plus an app lock, a clearer Home, faster reconnecting, and many fixes.
+
+Some of these need Triage 1.1.14 on your computer. It's free to update at triage.fyi.

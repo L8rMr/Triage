@@ -7,6 +7,7 @@ jobs:
   status:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
       - name: Ask App Store Connect
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
@@ -23,14 +24,39 @@ jobs:
           apps = requests.get("https://api.appstoreconnect.apple.com/v1/apps?filter[bundleId]=com.alenlvovich.triage.ios", headers=h).json()
           app = apps["data"][0]["id"]
           api = "https://api.appstoreconnect.apple.com/v1"
-          v = requests.get(f"{api}/apps/{app}/appStoreVersions?limit=6&include=build,appStoreVersionPhasedRelease", headers=h).json()
-          b = {i["id"]: i["attributes"].get("version") for i in v.get("included", []) if i["type"] == "builds"}
-          for x in v["data"]:
-              a = x["attributes"]; bd = (x["relationships"].get("build", {}).get("data") or {}).get("id")
-              print("VERSION", a["versionString"], a.get("appStoreState"), a.get("appVersionState"), "release:", a.get("releaseType"), a.get("earliestReleaseDate"), "created:", a["createdDate"], "build:", b.get(bd))
-          r = requests.get(f"{api}/reviewSubmissions?filter[app]={app}&limit=8", headers=h).json()
-          for x in r.get("data", []): print("REVIEW", x["attributes"].get("state"), x["attributes"].get("submittedDate"))
-          t = requests.get(f"{api}/builds?filter[app]={app}&sort=-uploadedDate&limit=6&include=preReleaseVersion", headers=h).json()
-          pv = {i["id"]: i["attributes"]["version"] for i in t.get("included", [])}
-          for x in t["data"]: print("BUILD", pv.get((x["relationships"]["preReleaseVersion"].get("data") or {}).get("id")), x["attributes"]["version"], x["attributes"]["uploadedDate"], x["attributes"]["processingState"])
+          V = "1.1.14"
+          def go(m, path, **k):
+              r = requests.request(m, api + path, headers=h, **k)
+              if not r.ok: print("PROBLEM", m, path.split("?")[0], r.status_code, [(e.get("title"), e.get("detail")) for e in r.json().get("errors", [])])
+              return r.json() if r.content and r.ok else ({} if r.ok else None)
+          def patch(kind, id, **a): return go("PATCH", f"/{kind}/{id}", json={"data": {"type": kind, "id": id, "attributes": a}})
+          vs = go("GET", f"/apps/{app}/appStoreVersions?limit=6")["data"]
+          for x in vs: print("BEFORE", x["attributes"]["versionString"], x["attributes"]["appVersionState"])
+          v = next((x for x in vs if x["attributes"]["versionString"] == V), None)
+          if v is None:
+              v = go("POST", "/appStoreVersions", json={"data": {"type": "appStoreVersions", "attributes": {"platform": "IOS", "versionString": V, "releaseType": "MANUAL"},
+                     "relationships": {"app": {"data": {"type": "apps", "id": app}}}}})
+              if not v: raise SystemExit(1)
+              v = v["data"]; print("CREATED", V)
+          if v["attributes"]["appVersionState"] != "PREPARE_FOR_SUBMISSION": print("STOP: not a draft"); raise SystemExit(1)
+          new = open(".github/whats-new.txt").read().strip()
+          for l in go("GET", f"/appStoreVersions/{v['id']}/appStoreVersionLocalizations")["data"]:
+              patch("appStoreVersionLocalizations", l["id"], whatsNew=new); print("WHATSNEW", l["attributes"]["locale"], "description:", len(l["attributes"].get("description") or ""), "keywords:", bool(l["attributes"].get("keywords")))
+          bs = go("GET", f"/builds?filter[app]={app}&filter[preReleaseVersion.version]={V}&sort=-uploadedDate&limit=3")["data"]
+          for b in bs: print("BUILD", b["attributes"]["version"], b["attributes"]["processingState"], "encryption:", b["attributes"].get("usesNonExemptEncryption"))
+          ok = next((b for b in bs if b["attributes"]["processingState"] == "VALID"), None)
+          if ok:
+              go("PATCH", f"/appStoreVersions/{v['id']}/relationships/build", json={"data": {"type": "builds", "id": ok["id"]}}); print("ATTACHED", ok["attributes"]["version"])
+          # the notes for Apple's reviewer: contact details are never printed, the log is public
+          d = go("GET", f"/appStoreVersions/{v['id']}/appStoreReviewDetail"); d = (d or {}).get("data")
+          if d:
+              n = d["attributes"].get("notes") or ""
+              if "This iPhone" not in n:
+                  patch("appStoreReviewDetails", d["id"], notes=(n + "\n\nNew in 1.1.14: Files > This iPhone shows Photos and folders the user picks, for finding duplicates and large files. It works without a computer, photo access is optional, and iOS asks before any photo is deleted. Sharing with a paired computer is off until the user turns it on.").strip()[:4000]); print("NOTES added to", len(n))
+              print("CONTACT filled:", all(d["attributes"].get(k) for k in ("contactFirstName", "contactLastName", "contactPhone", "contactEmail")))
+          else: print("NOTES: none carried over")
+          v = go("GET", f"/appStoreVersions/{v['id']}?include=build")
+          print("AFTER", v["data"]["attributes"]["versionString"], v["data"]["attributes"]["appVersionState"], v["data"]["attributes"]["releaseType"], [i["attributes"]["version"] for i in v.get("included", [])])
+          for l in go("GET", f"/appStoreVersions/{v['data']['id']}/appStoreVersionLocalizations?include=appScreenshotSets")["data"]:
+              print("SAVED", l["attributes"]["locale"], (l["attributes"].get("whatsNew") or "")[:50], "screenshot sets:", len(l["relationships"].get("appScreenshotSets", {}).get("data") or []))
           PY
