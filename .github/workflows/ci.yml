@@ -155,6 +155,9 @@ jobs:
         # signed for the simulator (above): without its iCloud entitlement the app quits as it opens
         run: |
           id=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; print(next(d["udid"] for r,l in sorted(json.load(sys.stdin)["devices"].items(), reverse=True) if "iOS" in r for d in l if d["name"].startswith("iPhone")))')
+          # Photos is asked for once by a person; here it's said yes to, so the test can use the simulator's own library
+          xcrun simctl boot "$id" || true; xcrun simctl bootstatus "$id" -b | tail -1
+          xcrun simctl install "$id" /tmp/dd/Build/Products/*-iphonesimulator/Triage.app; xcrun simctl privacy "$id" grant photos com.alenlvovich.triage.ios
           set -o pipefail
           xcodebuild test-without-building -project TriageRemote.xcodeproj -scheme Triage -derivedDataPath /tmp/dd \
             -destination "id=$id" 2>&1 | grep -E "error:|Test Case|Executed|TEST|Restarting|crash" | tail -n 80

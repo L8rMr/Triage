@@ -60,6 +60,23 @@ enum Shots {
         return code
     }
 
+    private static let sampleSessions = [UUID(), UUID()]
+    /// Two made-up phones, with nobody's files on them.
+    private static func samplePhones() {
+        let home = "/storage/emulated/0", now = Date().timeIntervalSince1970
+        func f(_ n: String, _ mb: Double, _ days: Double, dir: Bool = false) -> [String: Any] { ["name": n, "path": "\(home)/\(n)", "dir": dir, "size": Int(mb * 1e6), "modified": now - days * 86_400, "trashable": !dir] }
+        func answer(_ s: UUID) -> (String, [String: Any]) -> Void {
+            { _, b in
+                let places = [("This phone", home, "iphone"), ("Downloads", home + "/Download", "arrow.down.circle"), ("Camera", home + "/DCIM", "photo.on.rectangle"), ("Movies", home + "/Movies", "film"), ("Documents", home + "/Documents", "doc")]
+                let d: [String: Any] = b["op"] as? String == "favorites" ? ["places": places.map { ["name": $0.0, "path": $0.1, "symbol": $0.2] }]
+                    : ["entries": [f("DCIM", 0, 1, dir: true), f("Download", 0, 2, dir: true), f("Movies", 0, 40, dir: true), f("Beach day.mp4", 412, 12), f("Boarding pass.pdf", 0.3, 3), f("Kitchen measurements.jpg", 4.1, 20), f("Voice memo.m4a", 7.7, 6)]]
+                DispatchQueue.global().async { PhoneFiles.shared.answered(s, ["id": b["id"] ?? "", "ok": true, "data": d]) }
+            }
+        }
+        PhoneFiles.shared.told(sampleSessions[0], phone: "A", name: "Pixel 11", android: true, outside: false, ["sharing": "full", "home": home], push: answer(sampleSessions[0]))
+        PhoneFiles.shared.told(sampleSessions[1], phone: "B", name: "Kitchen iPad", android: false, outside: false, ["sharing": "off", "home": "/"], push: answer(sampleSessions[1]))
+    }
+
     @MainActor private static func shoot(_ out: URL) async -> Int32 {
         try? FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
         setvbuf(stdout, nil, _IONBF, 0)   // progress shows in the CI log as it happens
@@ -69,6 +86,17 @@ enum Shots {
         let store = ThemeStore.shared
         let saved = (store.themeID, store.mode)
         var failures = 0
+        // TRIAGE_SHOTS_ONLY=phone: just the phone in Files, for a quick look
+        let only = ProcessInfo.processInfo.environment["TRIAGE_SHOTS_ONLY"]
+        for (id, name) in [("A", "phone"), ("B", "phone-off")] {
+            samplePhones(); store.themeID = "apple"; store.mode = "light"
+            try? await Task.sleep(for: .milliseconds(200))
+            model.route = .files; PhoneFiles.shared.showing = id
+            let root = RootView().environmentObject(monitor).environmentObject(model).environmentObject(UndoCenter.shared).frame(width: 1100, height: 800).themed()
+            _ = await shoot(root, size: CGSize(width: 1100, height: 800), to: out.appendingPathComponent("mac-light-files-\(name).png"), monitor: monitor, settle: 8)
+        }
+        PhoneFiles.shared.showing = nil; for s in sampleSessions { PhoneFiles.shared.gone(s) }
+        if only == "phone" { store.themeID = saved.0; store.mode = saved.1; return 0 }
         var runs: [(id: String, mode: String, name: String)] = []
         for t in AppTheme.all {
             if t.scheme == nil { runs += [(t.id, "dark", "\(t.id)-dark"), (t.id, "light", "\(t.id)-light")] }
