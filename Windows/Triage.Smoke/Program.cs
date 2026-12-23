@@ -309,6 +309,53 @@ async Task<Phone> Connect()
         Console.WriteLine($"{(ok ? "ok  " : "FAIL")} {op}: {note}");
         if (!ok && op != "displays") failures++;
     }
+    // this PC asking the phone for its files: the phone answers, and only that phone
+    {
+        void Check(bool ok, string what) { Console.WriteLine($"{(ok ? "ok  " : "FAIL")} phone files: {what}"); if (!ok) failures++; }
+        var pf = PhoneFiles.Shared; var big = Crypto.Random((4 << 20) + 777); var got = new MemoryStream(); string? toldName = null; var sharing = "look"; var asks = 0;
+        Check(pf.Phones.Count == 0, "a phone that hasn't offered isn't there");
+        async Task Offer(string how) { sharing = how; id++; await p.Call(id, "phoneFiles", new() { ["sharing"] = how, ["home"] = "/storage/emulated/0" }); await p.ReadReply(id); }
+        JsonObject Answer(string op, JsonObject a)
+        {
+            asks++;
+            if (sharing == "off" || (sharing == "look" && op is "upload" or "trash")) throw new RemoteError("This phone only lets computers look.");
+            switch (op)
+            {
+                case "list": return new() { ["entries"] = new JsonArray(new JsonObject { ["name"] = "a.jpg", ["path"] = "/storage/emulated/0/a.jpg", ["size"] = big.Length }) };
+                case "fetch": { var at = (int)a["offset"]!.GetValue<long>(); var n = (int)Math.Min(a["max"]!.GetValue<long>(), big.Length - at); return new() { ["data"] = Convert.ToBase64String(big, at, n), ["size"] = big.Length, ["done"] = at + n >= big.Length }; }
+                case "upload": { toldName ??= a["name"]?.ToString(); got.Write(Convert.FromBase64String(a["data"]!.ToString())); return a["last"]!.GetValue<bool>() ? new() { ["target"] = "/storage/emulated/0/Download/x" } : new() { ["upload"] = "u1" }; }
+                default: throw new RemoteError("This phone can't do that yet.");
+            }
+        }
+        // the phone's side: answers whatever it's asked until the PC has what it wanted
+        async Task<T?> While<T>(Task<T> work)
+        {
+            while (await Task.WhenAny(work, Task.Delay(400)) != work)
+            {
+                var o = await p.ReadSealed();
+                if (o?["t"]?.ToString() != "phoneAsk") continue;
+                var q = (JsonObject)o["body"]!; var say = new JsonObject { ["id"] = q["id"]!.ToString() };
+                try { say["data"] = Answer(q["op"]!.ToString(), (JsonObject)q["args"]!); say["ok"] = true; } catch (RemoteError e) { say["ok"] = false; say["error"] = e.Message; }
+                id++; await p.Call(id, "phoneAnswer", say); await p.ReadReply(id);
+            }
+            try { return await work; } catch (RemoteError e) { Console.WriteLine("       (" + e.Message + ")"); return default; }
+        }
+        await Offer("look");
+        var me = pf.Phones.SingleOrDefault();
+        Check(me is { Sharing: "look", CanChange: false, Home: "/storage/emulated/0" }, "offered: it's in Files");
+        var l = await While(pf.Ask(me!.Id, "list", new Dictionary<string, object?> { ["path"] = "~" }));
+        Check((l?["entries"] as JsonArray)?.Count == 1, "lists a folder on the phone");
+        var into = Path.Combine(home, "from phone");
+        var one = await While(pf.Pull(me.Id, "/storage/emulated/0/a.jpg", "..\\..\\a?.jpg", into)); var two = await While(pf.Pull(me.Id, "/storage/emulated/0/a.jpg", "../../a?.jpg", into));
+        Check(one != null && File.ReadAllBytes(one).SequenceEqual(big) && Path.GetDirectoryName(one) == into && Path.GetFileName(one) == "a_.jpg", "copies a big file here, whole, and only into the folder picked");
+        Check(two != null && Path.GetFileName(two) == "a_ (2).jpg" && Directory.GetFiles(into).Length == 2, "a second one doesn't write over the first, and nothing half-done is left");
+        Check(await While(pf.Send(me.Id, one!, "~")) == null && got.Length == 0, "look only: the phone says no to a change");
+        await Offer("full");
+        Check(await While(pf.Send(me.Id, one!, "~/Download")) != null && got.ToArray().SequenceEqual(big) && toldName == "a_.jpg", "copies a big file to the phone, whole");
+        id++; await p.Call(id, "phoneAnswer", new() { ["id"] = "made-up", ["ok"] = true, ["data"] = new JsonObject() }); Check((await p.ReadReply(id))?["ok"]?.GetValue<bool>() == true, "an answer nobody asked for changes nothing");
+        await Offer("off"); var n0 = asks; Check(pf.Phones.Single().Sharing == "off" && await While(pf.Ask(me.Id, "list")) == null && asks == n0 + 1, "switched off on the phone: off here too");
+        foreach (var (a, b) in new[] { ("CON.txt", "_CON.txt"), ("a/b/c.txt", "c.txt"), ("..", "file"), ("x. ", "x"), ("tab\there", "tab_here"), ("ok name (1).jpg", "ok name (1).jpg") }) Check(PhoneFiles.Safe(a) == b, $"the name “{a}” lands as “{PhoneFiles.Safe(a)}”");
+    }
     // "Your AI needs you": `triage notify` → the named pipe → the app → this phone, sealed
     if (OperatingSystem.IsWindows())
     {

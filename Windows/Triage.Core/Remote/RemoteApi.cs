@@ -34,6 +34,7 @@ public static partial class RemoteApi
     {
         "vitals", "info", "apps", "appProcesses", "list", "search", "renameDevice", "glance", "space", "thumb", "fetch", "favorites", "setTheme", "aiAlerts", "alertSeen", "pushRegister",
         "license",   // a key from the phone only ever unlocks Pro: allowed with View only too
+        "phoneFiles", "phoneAnswer",      // the phone offering its own files: nothing here changes
         "wake",      // asks this PC to send a wake packet for another computer: nothing here changes
     }.Concat(ToolReadOps).ToArray();
 

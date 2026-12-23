@@ -379,6 +379,7 @@ public sealed class RemoteServer
     public void Dropped(Session s)
     {
         sessions.TryRemove(s.Id, out _);
+        PhoneFiles.Shared.Gone(s);
         StopWatching(s);
         Desktop.Input.ReleaseHeld();          // a drag cut off by a dropped connection doesn't leave the button down
         if (s.ClipSync) ClipboardWatchChanged();

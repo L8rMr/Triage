@@ -141,7 +141,7 @@ fun FilesScreen(nav: NavHostController) {
         Column(Modifier.fillMaxSize()) {
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 WhoseChip("This phone", Icons.Filled.PhoneAndroid, phone) { phone = true; Core.prefs.putBool("files.phone", true) }
-                for (l in Core.links.live) WhoseChip(l.macName.value, if (l.isPC) Icons.Filled.Computer else Icons.Filled.LaptopMac, !phone && l === active) {
+                for (l in Core.links.live) WhoseChip(l.macName.collectAsState().value, if (l.isPC) Icons.Filled.Computer else Icons.Filled.LaptopMac, !phone && l === active) {
                     phone = false; Core.prefs.putBool("files.phone", false); Core.links.select(l)
                 }
             }

@@ -67,7 +67,7 @@ class PhoneDrive(
         "list" -> obj("entries" to list(at(a.s("path")), a.b("hidden") ?: false))
         "search" -> obj("hits" to search(a.s("q") ?: "", a.s("scope")?.let { at(it) }, (a.l("limit") ?: 200).toInt()))
         "thumb" -> obj("jpg" to thumb(at(a.s("path")), (a.l("size") ?: 80).toInt().coerceIn(32, 1024))?.let { b64(it) })
-        "fetch" -> fetch(at(a.s("path")), a.l("offset") ?: 0)
+        "fetch" -> fetch(at(a.s("path")), a.l("offset") ?: 0, (a.l("max") ?: PIECE.toLong()).coerceIn(1, PIECE.toLong()))
         "rename" -> rename(at(a.s("path")), a.s("name") ?: "")
         "mkdir" -> { val d = free(at(a.s("dir")), clean(a.s("name") ?: "")); if (!d.mkdir()) throw Refused("Couldn't make that folder"); obj("path" to d.path) }
         "move" -> obj("done" to carry(a.list("paths"), at(a.s("dir")), move = true))
@@ -220,11 +220,11 @@ class PhoneDrive(
 
     // MARK: Changing
 
-    private fun fetch(f: File, offset: Long): JsonObject {
+    private fun fetch(f: File, offset: Long, max: Long): JsonObject {
         if (!f.isFile) throw Refused("That file isn't there any more")
         RandomAccessFile(f, "r").use { r ->
             val size = r.length()
-            val n = (size - offset).coerceIn(0, PIECE.toLong()).toInt()
+            val n = (size - offset).coerceIn(0, max).toInt()
             val b = ByteArray(n); r.seek(offset.coerceIn(0, size)); r.readFully(b)
             return obj("data" to b64(b), "size" to size, "done" to (offset + n >= size))
         }
