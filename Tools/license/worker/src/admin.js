@@ -154,13 +154,21 @@ async function keys(env) {
 
 // MARK: beta, waitlist, gifts
 
+// the hashes under a KV prefix, all pages
+async function kvNames(env, prefix) {
+  const out = new Set(); let cursor;
+  do { const r = await env.BETA.list({ prefix, cursor }); r.keys.forEach(k => out.add(k.name.slice(prefix.length))); cursor = r.list_complete ? undefined : r.cursor; } while (cursor);
+  return out;
+}
+
 async function people(env) {
-  const [apps, wl, gifts] = await Promise.all([listRecs(env, "app:"), listRecs(env, "wl:"), giftBatches(env)]);
+  const [apps, wl, gifts, seen, revoked] = await Promise.all([listRecs(env, "app:"), listRecs(env, "wl:"), giftBatches(env), kvNames(env, "seen:"), kvNames(env, "revoked:")]);
   return {
     beta: apps.map(r => ({ email: r.email, devices: devices(r), at: r.at, status: r.status, approvedAt: r.approvedAt ?? null })),
     betaCap: betaCap(env), betaEnds: betaEnds(env),
     waitlist: wl.map(r => ({ email: r.email, at: r.at, confirmed: !!r.confirmed, sent: !!r.sentAt })),
-    gifts: gifts.map(b => ({ id: b.id, at: b.at, by: b.by, note: b.note, keys: b.keys.map(k => ({ n: k.n ?? k.founder, key: k.key })) })),
+    gifts: await Promise.all(gifts.map(async b => ({ id: b.id, at: b.at, by: b.by, note: b.note,
+      keys: await Promise.all(b.keys.map(async k => { const h = await keyHash(k.key); return { n: k.n ?? k.founder, key: k.key, used: seen.has(h), revoked: revoked.has(h) }; })) }))),
     giftMax: GIFT_MAX,
   };
 }
