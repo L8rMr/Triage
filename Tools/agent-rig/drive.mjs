@@ -36,6 +36,14 @@ for (const [how, cmd, a, o] of !win ? [['from sh', '/bin/sh', ['-c', line], {}],
   const yes = (r.stdout || '').includes('"allow"') && log('echo café ✓'); yes ? good++ : bad++
   console.log(`${yes ? 'ok  ' : 'FAIL'} started ${how}: ${(r.stdout || '').trim()} ${(r.stderr || '').trim().slice(0, 600)} (exit ${r.status}, ${Date.now() - at} ms) ${yes ? '' : rd('app.log')}`)
 }
+// inside the Claude desktop app or VS Code: the phone when you're away, and never in the way when you're not
+for (const [idle, want] of [[999, true], [5, false]]) {
+  wr('app.log', ''); wr('idle', String(idle)); const at = Date.now()
+  const r = spawnSync(win ? 'C:/Program Files/Git/bin/bash.exe' : '/bin/sh', ['-c', line], { input: hook, env: { ...base, CLAUDE_CODE_ENTRYPOINT: 'claude-desktop' }, encoding: 'utf8', timeout: 20000 })
+  const yes = r.stdout.includes('"allow"') === want && (want || Date.now() - at < 5000); yes ? good++ : bad++
+  console.log(`${yes ? 'ok  ' : 'FAIL'} in the desktop app, ${want ? 'away: the phone answers' : 'at the desk: let go at once'} (${Date.now() - at} ms)`)
+}
+wr('idle', '999')
 const bin = n => f(`../node_modules/.bin/${n}${win ? '.cmd' : ''}`)
 const screen = () => out.replace(/\x1b\[(\d+)C/g, (_, n) => ' '.repeat(+n)).replace(/\x1b\][^\x07\x1b]*(\x07|\x1b\\)/g, '').replace(/\x1b\[[0-9;?<>=]*[ -\/]*[@-~]/g, '\n').replace(/\n+/g, '\n')
 const has = s => screen().replace(/\s+/g, ' ').includes(s) || screen().replace(/\s+/g, '').includes(s.replace(/\s+/g, ''))

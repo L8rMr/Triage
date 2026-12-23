@@ -64,8 +64,9 @@ enum AskFormat {
     static let most = 8000
 
     /// nil: not something to send to a phone.
-    static func read(_ from: String, _ hook: [String: Any]) -> Ask? {
-        let codex = from == "Codex"
+    static func read(_ from: String, _ hook: [String: Any], window: Bool = false) -> Ask? {
+        // in a window it's like Codex: held only when nobody's there, so its own prompt is never kept from someone at the desk
+        let codex = from == "Codex" || window
         let folder = ((hook["cwd"] as? String ?? "") as NSString).lastPathComponent
         func clip(_ s: String) -> (String, Bool) {
             let t = s.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -135,6 +136,12 @@ enum AskFormat {
         (try? JSONSerialization.data(withJSONObject: o, options: [.withoutEscapingSlashes])).map { String(decoding: $0, as: UTF8.self) }
     }
 
+    /// Claude Code inside the Claude desktop app, VS Code, or another editor: started by a program, but with a person looking.
+    static func inWindow(_ from: String, env: [String: String]) -> Bool {
+        guard from != "Codex", let e = env["CLAUDE_CODE_ENTRYPOINT"] else { return false }
+        return e.hasPrefix("claude-desktop") || e == "claude-vscode" || e == "claude-jetbrains"
+    }
+
     /// Scripts and scheduled runs have nobody to ask and must never be held up.
     static func unattended(_ from: String, env: [String: String], parents: [[String]]) -> Bool {
         if from == "Codex" {
@@ -143,6 +150,7 @@ enum AskFormat {
                     && args.dropFirst().contains { ["exec", "e", "review"].contains($0) }
             }
         }
+        if inWindow(from, env: env) { return false }
         if let a = env["CLAUDE_CODE_SESSION_ATTENDED"], !a.isEmpty { return a == "0" }
         if let e = env["CLAUDE_CODE_ENTRYPOINT"], !e.isEmpty { return e != "cli" }
         return false
@@ -301,7 +309,7 @@ enum AskCLI {
         let from = a.firstIndex(of: "--from").flatMap { $0 + 1 < a.count ? a[$0 + 1] : nil } ?? "Claude Code"
         guard isatty(0) == 0, let hook = (try? JSONSerialization.jsonObject(with: FileHandle.standardInput.readDataToEndOfFile())) as? [String: Any],
               !AskFormat.unattended(from, env: ProcessInfo.processInfo.environment, parents: Ancestry.above()),
-              let ask = AskFormat.read(from, hook), let s = connect() else { return 0 }
+              let ask = AskFormat.read(from, hook, window: AskFormat.inWindow(from, env: ProcessInfo.processInfo.environment)), let s = connect() else { return 0 }
         if from != "Codex", ask.kind != "reply", let log = hook["transcript_path"] as? String {
             // answered at the computer: leave, which closes the line and clears the phone
             Thread.detachNewThread {
@@ -403,6 +411,8 @@ extension AskFormat {
         ok(read("Claude Code", ["hook_event_name": "PreToolUse", "tool_name": "Bash"]) == nil, "other hooks aren't questions")
         ok(unattended("Claude Code", env: ["CLAUDE_CODE_SESSION_ATTENDED": "0"], parents: []) && !unattended("Claude Code", env: ["CLAUDE_CODE_SESSION_ATTENDED": "1"], parents: [])
            && unattended("Claude Code", env: ["CLAUDE_CODE_ENTRYPOINT": "sdk-cli"], parents: []), "unattended Claude")
+        ok(["claude-desktop", "claude-desktop-3p", "claude-vscode"].allSatisfy { !unattended("Claude Code", env: ["CLAUDE_CODE_ENTRYPOINT": $0, "CLAUDE_CODE_SESSION_ATTENDED": "0"], parents: []) }
+           && unattended("Claude Code", env: ["CLAUDE_CODE_ENTRYPOINT": "sdk-ts"], parents: []), "Claude Code in a window is somebody, a script isn't")
         ok(unattended("Codex", env: [:], parents: [["/bin/zsh"], ["/x/bin/codex", "exec", "hi"]]) && unattended("Codex", env: [:], parents: [["node", "/x/codex.js", "exec"]])
            && !unattended("Codex", env: [:], parents: [["/x/codex", "app-server"], ["zsh", "-c", "exec codex"]]), "unattended Codex")
         let use = #"{"message":{"content":[{"type":"tool_use","id":"t1","name":"Bash","input":{"description":"x","command":"npm test"}}]}}"#

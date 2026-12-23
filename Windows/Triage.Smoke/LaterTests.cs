@@ -28,6 +28,12 @@ public static class LaterTests
         var s = new Asks { On = () => true, Idle = () => 5 }; var missed = 0; s.Missed = _ => missed++;
         s.Wait(r, default).Wait(); s.On = () => false; s.Wait(p, default).Wait(); s.On = () => true; s.Idle = () => 600; s.Wait(p, default).Wait();
         Check(missed == 3, "what couldn't be asked is passed on, not dropped");
+        // Claude Code in the Claude desktop app or VS Code is somebody; a script isn't
+        Func<string, string?> Env(string entry, string? attended = null) => k => k == "CLAUDE_CODE_ENTRYPOINT" ? entry : k == "CLAUDE_CODE_SESSION_ATTENDED" ? attended : null;
+        Check(new[] { "claude-desktop", "claude-desktop-3p", "claude-vscode" }.All(e => !AskFormat.Unattended("Claude Code", Env(e, "0"), "")) && !AskFormat.Unattended("Claude Code", Env("cli"), "")
+            && AskFormat.Unattended("Claude Code", Env("sdk-cli"), "") && AskFormat.Unattended("Claude Code", Env("sdk-ts"), "") && AskFormat.Unattended("Claude Code", Env("cli", "0"), ""), "Claude Code in a window is somebody, a script isn't");
+        var hook = new System.Text.Json.Nodes.JsonObject { ["hook_event_name"] = "PermissionRequest", ["tool_name"] = "Bash", ["tool_input"] = new System.Text.Json.Nodes.JsonObject { ["command"] = "npm test" } };
+        Check(AskFormat.Read("Claude Code", hook, true)!.Blocks && !AskFormat.Read("Claude Code", hook)!.Blocks, "in a window it's only held while you're away");
         return bad;
     }
 }

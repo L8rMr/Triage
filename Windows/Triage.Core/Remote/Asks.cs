@@ -58,9 +58,10 @@ public static class AskFormat
     static string S(JsonNode? n) => n is JsonValue v && v.TryGetValue<string>(out var s) ? s : "";
 
     /// null: not something to send to a phone.
-    public static Ask? Read(string from, JsonObject hook)
+    public static Ask? Read(string from, JsonObject hook, bool window = false)
     {
-        var codex = from == "Codex";
+        // like Codex: held only when nobody's there, so its own prompt is never kept from someone at the desk
+        var codex = from == "Codex" || window;
         var folder = Path.GetFileName(S(hook["cwd"]).TrimEnd('/', '\\'));
         if (S(hook["hook_event_name"]) == "Stop")
         {
@@ -129,10 +130,15 @@ public static class AskFormat
         return new JsonObject { ["hookSpecificOutput"] = new JsonObject { ["hookEventName"] = "PermissionRequest", ["decision"] = d } }.ToJsonString();
     }
 
+    /// Claude Code inside the Claude desktop app, VS Code, or another editor: started by a program, but with a person looking.
+    public static bool InWindow(string from, Func<string, string?> env) =>
+        from != "Codex" && env("CLAUDE_CODE_ENTRYPOINT") is { } e && (e.StartsWith("claude-desktop") || e is "claude-vscode" or "claude-jetbrains");
+
     /// Scripts and scheduled runs have nobody to ask and must never be held up.
     public static bool Unattended(string from, Func<string, string?> env, string parent)
     {
         if (from == "Codex") return System.Text.RegularExpressions.Regex.IsMatch(parent, @"(^|\s)(exec|e|review)(\s|$)");
+        if (InWindow(from, env)) return false;
         if (env("CLAUDE_CODE_SESSION_ATTENDED") is { Length: > 0 } a) return a == "0";
         return env("CLAUDE_CODE_ENTRYPOINT") is { Length: > 0 } e && e != "cli";
     }
@@ -334,7 +340,7 @@ public sealed class Asks
             var f = Array.IndexOf(a, "--from"); var from = f >= 0 && f + 1 < a.Length ? a[f + 1] : "Claude Code";
             from = from switch { "claude" => "Claude Code", "codex" => "Codex", _ => from };
             if (JsonNode.Parse(stdin() ?? "") is not JsonObject hook || AskFormat.Unattended(from, Environment.GetEnvironmentVariable, parent)) return 0;
-            if (AskFormat.Read(from, hook) is not { } ask) return 0;
+            if (AskFormat.Read(from, hook, AskFormat.InWindow(from, Environment.GetEnvironmentVariable)) is not { } ask) return 0;
             using var stop = new CancellationTokenSource();
             hungUp?.ContinueWith(_ => { try { stop.Cancel(); } catch { } });
             var log = hook["transcript_path"]?.ToString();
