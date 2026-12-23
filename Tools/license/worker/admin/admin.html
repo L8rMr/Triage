@@ -96,6 +96,8 @@ button{font:inherit;color:inherit}
 .tbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
 .search{flex:1;min-width:200px;height:36px;border:1px solid var(--line);border-radius:10px;padding:0 12px 0 34px;font:inherit;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%238a929c' stroke-width='2'%3E%3Ccircle cx='7' cy='7' r='5'/%3E%3Cpath d='m11 11 3 3'/%3E%3C/svg%3E") 11px 50% no-repeat}
 .search:focus,.inp:focus{outline:2px solid #0fa37f40;border-color:var(--g)}
+#k-list th,#k-list td{padding-left:8px;padding-right:8px}
+.picks{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}.picks [aria-pressed=true]{background:#0d1014;color:#fff;border-color:#0d1014}
 .tw{overflow:auto;border:1px solid var(--line);border-radius:12px;background:#fff}
 table{width:100%;border-collapse:collapse;font-size:13.5px}
 th{position:sticky;top:0;background:#fafbfc;text-align:left;font:500 10.5px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--dim);padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap;cursor:pointer;user-select:none}
@@ -283,12 +285,23 @@ function table(cols, rows, opt) {
   opt = opt || {};
   var id = "t" + Math.random().toString(36).slice(2, 8);
   var html = '<div class="tbar">' + (opt.search !== false ? '<input class="search" placeholder="Search" data-t="' + id + '">' : "") + (opt.tools || "") + (opt.csv ? '<button class="ibtn" data-csv="' + id + '">Export CSV</button>' : "") + "</div>";
-  html += '<div class="tw" style="max-height:' + (opt.max || 640) + 'px"><table id="' + id + '"><thead><tr>' + cols.map(function (c, i) { return '<th data-i="' + i + '" class="' + (c.num ? "num" : "") + '">' + esc(c.h) + "</th>"; }).join("") + "</tr></thead><tbody>";
+  html += '<div class="tw" style="max-height:' + (opt.whole ? "none" : (opt.max || 640) + "px") + '"><table id="' + id + '"><thead><tr>' + cols.map(function (c, i) { return '<th data-i="' + i + '" class="' + (c.num ? "num" : "") + '">' + esc(c.h) + "</th>"; }).join("") + "</tr></thead><tbody>";
   html += rows.length ? rows.map(function (r) { return "<tr>" + cols.map(function (c) { return '<td class="' + (c.num ? "num" : "") + '" data-v="' + esc(c.sort ? c.sort(r) : (c.v ? c.v(r) : "")) + '">' + (c.f ? c.f(r) : esc(c.v(r))) + "</td>"; }).join("") + "</tr>"; }).join("")
     : '<tr><td colspan="' + cols.length + '"><div class="empty">' + esc(opt.empty || "Nothing here yet.") + "</div></td></tr>";
   html += "</tbody></table></div>";
   setTimeout(function () { wire(id, cols, rows); });
   return html;
+}
+// one table with a row of filters above it: sets = [[name, rows], …]; a filter with nothing in it is left out
+function pickList(box, sets, draw, after) {
+  sets = sets.filter(function (x, i) { return i === 0 || x[1].length; });
+  var at = 0;
+  var go = function () {
+    box.innerHTML = (sets.length > 2 ? '<div class="picks" role="group" aria-label="Show">' + sets.map(function (x, i) { return '<button class="ibtn" aria-pressed="' + (i === at) + '" data-i="' + i + '">' + esc(x[0]) + " · " + fmt(x[1].length) + "</button>"; }).join("") + "</div>" : "") + draw(sets[at][1]);
+    box.querySelectorAll(".picks button").forEach(function (b) { b.onclick = function () { at = +b.dataset.i; go(); }; });
+    if (after) after(box);
+  };
+  go();
 }
 function wire(id, cols, rows) {
   var t = document.getElementById(id); if (!t) return;
@@ -494,26 +507,29 @@ V.keys = function () {
       kpi("Over the limit", fmt(rows.filter(function (r) { return r.computers > 3; }).length), "keys on more than 3 computers") + '</div><div class="pad"></div>';
     h += '<div class="grid g2"><div class="card"><h3>App versions in use</h3><div class="pad"></div>' + bars(vers, { limit: 10, color: "#0d1014" }) + '</div><div class="card"><h3>Kinds of key</h3><div class="pad"></div>' + bars(Object.keys(kinds).map(function (x) { return { key: x, n: kinds[x] }; }), { color: "#8b5cf6" }) + '</div></div><div class="pad"></div>';
     var plat = function (r) { return r.platforms.map(function (p) { return '<span class="pill">' + esc({ mac: "Mac", windows: "Windows", iphone: "iPhone", android: "Android" }[p] || p) + "</span>"; }).join(" "); };
-    h += '<div class="card"><h3>Every key that has checked in</h3><div class="pad"></div>' + table([
-      { h: "Key", v: function (r) { return r.who || r.hash; }, f: function (r) { return '<span class="pill ' + ({ Gift: "v", Beta: "b", Purchased: "g" }[r.kind] || "") + '">' + esc(r.kind) + "</span> " + esc(r.who || "") + ' <code title="SHA-256 of the key">' + esc(r.hash.slice(0, 10)) + "…</code>"; } },
+    // one list: keys in use, then the gift and beta keys nobody has entered yet
+    var all = rows.concat((k.unused || []).map(function (r) { return { hash: r.hash, kind: r.kind, who: r.who, key: r.key, revoked: r.revoked, unused: 1, platforms: [], versions: [], computers: 0, phones: 0, first: "", last: "" }; }));
+    var state = function (r) { return r.revoked ? "Revoked" : r.unused ? "Not used yet" : "In use"; };
+    h += '<div class="card"><h3>Every key</h3><div class="pad"></div><div id="k-list"></div></div>';
+    var cols = [
+      { h: "Key", v: function (r) { return r.who || r.hash; }, f: function (r) { return '<span class="pill ' + ({ Gift: "v", Beta: "b", Purchased: "g" }[r.kind] || "") + '">' + esc(r.kind) + "</span> " + (r.who ? '<span title="Key fingerprint ' + esc(r.hash.slice(0, 10)) + '">' + esc(r.who) + "</span>" : '<code title="Key fingerprint">' + esc(r.hash.slice(0, 10)) + "…</code>"); } },
+      { h: "Status", v: state, f: function (r) { return '<span class="pill ' + (r.revoked ? "o" : r.unused ? "" : "g") + '">' + state(r) + "</span>"; } },
       { h: "Devices", v: function (r) { return r.platforms.join(" "); }, f: plat },
-      { h: "Computers", num: 1, v: function (r) { return r.computers; }, f: function (r) { return r.computers > 3 ? '<span class="pill o">' + r.computers + "</span>" : r.computers; } },
-      { h: "Phones", num: 1, v: function (r) { return r.phones; } },
+      { h: "Computers", num: 1, v: function (r) { return r.computers; }, f: function (r) { return r.unused ? '<span class="dim">–</span>' : r.computers > 3 ? '<span class="pill o">' + r.computers + "</span>" : r.computers; } },
+      { h: "Phones", num: 1, v: function (r) { return r.phones; }, f: function (r) { return r.unused ? '<span class="dim">–</span>' : r.phones; } },
       { h: "Version", v: function (r) { return r.versions[0] || ""; } },
-      { h: "First seen", v: function (r) { return r.first; }, f: function (r) { return esc(date(r.first)); } },
-      { h: "Last seen", v: function (r) { return r.last; }, f: function (r) { return (r.active ? '<i class="dot" style="background:var(--g)"></i>' : "") + esc(date(r.last)); } },
-      { h: "", v: function (r) { return r.revoked ? 1 : 0; }, f: function (r) { return '<button class="btn ' + (r.revoked ? "ghost" : "warn") + '" data-rev="' + r.hash + '" data-on="' + (r.revoked ? 0 : 1) + '">' + (r.revoked ? "Restore" : "Revoke") + "</button>"; } }
-    ], rows, { csv: 1, empty: "No key has checked in yet." }) + "</div>";
-    if ((k.unused || []).length) h += '<div class="pad"></div><div class="card"><h3>Keys made but not used yet <span class="hint">gift and beta keys</span></h3><div class="pad"></div>' + table([
-      { h: "Key", v: function (r) { return r.who; }, f: function (r) { return '<span class="pill ' + (r.kind === "Gift" ? "v" : "b") + '">' + esc(r.kind) + "</span> " + esc(r.who); } },
-      { h: "", v: function (r) { return r.key; }, f: function (r) { return '<code class="copy" data-copy="' + esc(r.key) + '" title="Copy">' + esc(r.key.slice(0, 22)) + "… ⧉</code>"; } }
-    ], k.unused, { max: 360 }) + "</div>";
+      { h: "First seen", v: function (r) { return r.first; }, f: function (r) { return r.first ? esc(date(r.first)) : ""; } },
+      { h: "Last seen", v: function (r) { return r.last; }, f: function (r) { return (r.active ? '<i class="dot" style="background:var(--g)"></i>' : "") + (r.last ? esc(date(r.last)) : ""); } },
+      { h: "", v: function (r) { return r.revoked ? 1 : 0; }, f: function (r) { return r.unused ? '<button class="btn ghost" data-copy="' + esc(r.key) + '">Copy key</button>' : '<button class="btn ' + (r.revoked ? "ghost" : "warn") + '" data-rev="' + r.hash + '" data-on="' + (r.revoked ? 0 : 1) + '">' + (r.revoked ? "Restore" : "Revoke") + "</button>"; } }
+    ];
     view.innerHTML = h;
-    view.querySelectorAll("[data-rev]").forEach(function (b) { b.onclick = function () {
+    pickList($("#k-list"), [["All keys", all]].concat(["In use", "Not used yet", "Revoked"].map(function (x) { return [x, all.filter(function (r) { return state(r) === x; })]; })), function (list) {
+      return table(cols, list, { csv: 1, whole: 1, empty: "No keys here yet." });
+    }, function (box) { box.querySelectorAll("[data-rev]").forEach(function (b) { b.onclick = function () {
       var on = b.dataset.on === "1";
       if (on && !confirm("Revoke this key? Triage drops to Free on every device using it at its next check-in.")) return;
       b.disabled = true; api("revoke", { hash: b.dataset.rev, on: on }).then(function () { toast(on ? "Key revoked" : "Key restored"); render(); }).catch(function (e) { toast(e.message); b.disabled = false; });
-    }; });
+    }; }); });
   });
 };
 
@@ -577,15 +593,26 @@ V.waitlist = function () {
 V.gifts = function () {
   return peopleData().then(function (p) {
     var total = p.gifts.reduce(function (a, b) { return a + b.keys.length; }, 0);
-    var h = '<div class="grid g12"><div class="card"><h3>Make gift keys</h3><p class="mut" style="font-size:13.5px">Triage Pro with every update forever, on up to 3 computers and all their phones. For friends, family, and press. They don’t use Founder numbers.</p>' +
+    var h = '<div class="grid g12"><div class="card"><h3>Make gift keys</h3><p class="mut" style="font-size:13.5px">Triage Pro with every update forever, on up to 3 computers and all their phones. For friends, family, and press.</p>' +
       '<div style="display:flex;gap:8px;flex-wrap:wrap"><input class="inp" id="g-n" type="number" min="1" max="' + p.giftMax + '" value="5" style="width:90px"><input class="inp" id="g-note" maxlength="80" placeholder="For (Press, Family…)" style="flex:1;min-width:160px"><button class="btn g" id="g-go">Make keys</button></div><div id="g-out"></div></div>' +
-      '<div class="card kpi"><div class="lbl">Gift keys made</div><div class="val">' + fmt(total) + '</div><div class="cmp">in ' + fmt(p.gifts.length) + ' batch' + (p.gifts.length === 1 ? "" : "es") + ' · see which are in use under Keys</div></div></div><div class="pad"></div>';
-    h += p.gifts.map(function (b) {
-      var all = b.keys.map(function (k) { return "Gift #" + k.n + ": " + k.key + "  https://triage.fyi/activate#" + k.key; }).join("\n");
-      return '<div class="card"><div class="ch"><h3>' + esc(b.note || "Gift keys") + ' <span class="hint">' + b.keys.length + " keys · " + esc(date(b.at)) + (b.by ? " · " + esc(b.by) : "") + '</span></h3><button class="btn ghost" data-copy="' + esc(all) + '">Copy all</button></div>' +
-        '<div class="tw"><table><tbody>' + b.keys.map(function (k) { return "<tr><td class=\"mono dim\">#" + k.n + '</td><td><code class="copy" data-copy="' + esc(k.key) + '" title="Copy">' + esc(k.key) + ' ⧉</code></td><td class="num"><span class="copy dim" data-copy="https://triage.fyi/activate#' + esc(k.key) + '">Copy one-tap link</span></td></tr>'; }).join("") + "</tbody></table></div></div><div class=\"pad\"></div>";
-    }).join("");
+      '<div class="card kpi"><div class="lbl">Gift keys made</div><div class="val">' + fmt(total) + '</div><div class="cmp">' + fmt(p.gifts.reduce(function (a, b) { return a + b.keys.filter(function (k) { return k.used && !k.revoked; }).length; }, 0)) + ' in use</div></div></div><div class="pad"></div>';
+    var link = function (k) { return "https://triage.fyi/activate#" + k.key; };
+    var sets = p.gifts.map(function (b) { return [b.note || "No name, " + date(b.at), b.keys.map(function (k) { return { n: k.n, key: k.key, used: k.used, revoked: k.revoked, note: b.note, at: b.at }; })]; });
+    var byName = {}; sets = sets.filter(function (x) { if (byName[x[0]]) { byName[x[0]][1] = byName[x[0]][1].concat(x[1]); return false; } byName[x[0]] = x; return true; });
+    var every = [].concat.apply([], sets.map(function (x) { return x[1]; })).sort(function (a, b) { return b.n - a.n; });
+    var state = function (k) { return k.revoked ? "Revoked" : k.used ? "In use" : "Not used yet"; };
+    h += '<div class="card"><h3>Every gift key</h3><div class="pad"></div><div id="g-list"></div></div>';
     view.innerHTML = h;
+    pickList($("#g-list"), [["All", every]].concat(sets), function (list) {
+      return table([
+        { h: "#", v: function (k) { return k.n; }, f: function (k) { return '<span class="mono dim">#' + k.n + "</span>"; } },
+        { h: "For", v: function (k) { return k.note || ""; }, f: function (k) { return esc(k.note || "–"); } },
+        { h: "Status", v: state, f: function (k) { return '<span class="pill ' + (k.revoked ? "o" : k.used ? "g" : "") + '">' + state(k) + "</span>"; } },
+        { h: "Key", v: function (k) { return k.key; }, f: function (k) { return '<code class="copy" data-copy="' + esc(k.key) + '" title="Copy the whole key">' + esc(k.key.slice(0, 22)) + "… ⧉</code>"; } },
+        { h: "Made", v: function (k) { return k.at; }, f: function (k) { return esc(date(k.at)); } },
+        { h: "One-tap link", v: link, f: function (k) { return '<button class="btn ghost" data-copy="' + esc(link(k)) + '">Copy link</button>'; } }
+      ], list, { csv: 1, whole: 1, empty: "No gift keys yet.", tools: '<button class="ibtn" data-copy="' + esc(list.map(function (k) { return "Gift #" + k.n + ": " + k.key + "  " + link(k); }).join("\n")) + '">Copy all ' + fmt(list.length) + "</button>" });
+    });
     $("#g-go").onclick = function () {
       var b = $("#g-go"); b.disabled = true;
       api("gift", { count: +$("#g-n").value, note: $("#g-note").value }).then(function (r) { toast(r.batch.keys.length + " gift keys made"); S.cache = {}; render(); }).catch(function (e) { toast(e.message); b.disabled = false; });

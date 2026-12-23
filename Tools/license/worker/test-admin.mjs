@@ -75,6 +75,7 @@ assert.equal(k.rows.length, 2); assert.equal(k.rows.find(r => r.kind === "Beta")
 assert.equal(k.rows.find(r => r.revoked).platforms[0], "windows"); assert.equal(k.unused.length, 1); assert.equal(k.installs.mac, 1);
 const ppl = await _test.people(env);
 assert.equal(ppl.beta.length, 2); assert.equal(ppl.waitlist[0].confirmed, true); assert.equal(ppl.gifts[0].keys.length, 1);
+assert.equal(typeof ppl.gifts[0].keys[0].used, "boolean"); assert.equal(ppl.gifts[0].keys[0].revoked, false);
 const ov = await _test.overview(env, 30);
 assert.ok(ov.sales.orders.length > 0 && ov.downloads.totals.mac === 41 && ov.people.pending === 1);
 
