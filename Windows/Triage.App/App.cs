@@ -65,6 +65,10 @@ public static class Program
             Hooks.EncodeJpeg = (px, w, h, stride, q) => TriageApplication.Encode(new System.Windows.Media.Imaging.JpegBitmapEncoder { QualityLevel = Math.Clamp(q, 10, 100) }, px, w, h, stride);
             return Triage.Remote.SecureDesk.RunHelper(svcPid);
         }
+        // `triage ask`: Claude Code's or Codex's own hook, waiting for a yes or no from the phone (Asks.cs)
+        if (args.Length > 0 && args[0] == "ask")
+            return Asks.Cli(args[1..], () => Console.IsInputRedirected ? new StreamReader(Console.OpenStandardInput(), new System.Text.UTF8Encoding(false)).ReadToEnd() : null,
+                new StreamWriter(Console.OpenStandardOutput(), new System.Text.UTF8Encoding(false)) { AutoFlush = true }, Ancestry.Above());
         // `triage notify "…"`: an AI agent asking for you. Runs, hands the message to the running Triage, and exits.
         if (args.Length > 0 && args[0].Equals("notify", StringComparison.OrdinalIgnoreCase))
         {

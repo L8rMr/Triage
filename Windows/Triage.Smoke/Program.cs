@@ -343,6 +343,45 @@ async Task<Phone> Connect()
         var exit = await cli;
         Console.WriteLine($"ai alert from hook JSON: exit {exit}, title \"{hooked?["body"]?["title"]}\"");
         if (exit != 0 || hooked?["body"]?["title"]?.ToString() != "Claude Code needs you") { Console.WriteLine("FAIL: ai alert from hook JSON"); failures++; }
+        // Approve from the phone: an agent's own hook JSON in, the phone's answer out, sealed the whole way
+        async Task<(string said, JsonObject? body)> Asked(string hook, Func<JsonObject, JsonObject?> reply, string from = "Claude Code")
+        {
+            var o = new StringWriter();
+            var run = Task.Run(() => Asks.Cli(new[] { "--from", from }, () => hook, o, ""));
+            var until = DateTime.UtcNow.AddSeconds(15); JsonObject? body = null;
+            while (DateTime.UtcNow < until && !run.IsCompleted)
+            {
+                var m = await p.ReadSealed();
+                if (m?["t"]?.ToString() != "alert" || m["body"]?["id"]?.ToString().StartsWith("ask-") != true) continue;
+                body = (JsonObject)m["body"]!;
+                id++; await p.Call(id, "alertSeen", new() { ["id"] = body["id"]!.ToString() }); await p.ReadReply(id);
+                if (reply(body) is not { } a) break;
+                a["id"] = body["id"]!.ToString();
+                id++; await p.Call(id, "aiAnswer", a);
+                var r = await p.ReadReply(id);
+                if (r?["ok"]?.GetValue<bool>() != true) { Console.WriteLine("FAIL: aiAnswer: " + r?["error"]); failures++; }
+                id++; await p.Call(id, "aiAnswer", a.DeepClone().AsObject());
+                if ((await p.ReadReply(id))?["ok"]?.GetValue<bool>() == true) { Console.WriteLine("FAIL: the same question answered twice"); failures++; }
+                break;
+            }
+            await Task.WhenAny(run, Task.Delay(8000));
+            return (run.IsCompleted ? o.ToString().Trim() : "(still waiting)", body);
+        }
+        void Check(bool good, string what) { Console.WriteLine($"{(good ? "ok  " : "FAIL")} ask: {what}"); if (!good) failures++; }
+        AiPrefs.Answer = true; AiPrefs.AwayMinutes = 0; Asks.Shared.Idle = () => 600;
+        string Hook(string cmd) => new JsonObject { ["hook_event_name"] = "PermissionRequest", ["tool_name"] = "Bash", ["cwd"] = @"C:\work\shop", ["tool_input"] = new JsonObject { ["command"] = cmd } }.ToJsonString();
+        var (yes, yb) = await Asked(Hook("npm test"), _ => new() { ["answer"] = "allow" });
+        Check(yes.Contains("\"behavior\":\"allow\""), $"approved from the phone → {yes}");
+        Check(yb?["message"]?.ToString() == "npm test" && yb["id"]!.ToString().StartsWith("ask-p-") && yb["ask"]?["folder"]?.ToString() == "shop", "the phone saw the whole command and the folder");
+        var (no, _) = await Asked(Hook("del *.*"), _ => new() { ["answer"] = "deny", ["message"] = "not that" });
+        Check(no.Contains("\"deny\"") && no.Contains("not that") && !no.Contains("allow"), $"denied → {no}");
+        var (lng, lb) = await Asked(Hook("echo safe\nformat c:"), _ => new() { ["answer"] = "maybe" });
+        Check(lng == "" && lb!["id"]!.ToString().StartsWith("ask-l-"), "two lines have to be opened to be approved, and a garbled answer approves nothing");
+        var idle = 600.0; Asks.Shared.Idle = () => idle;
+        var (back, _) = await Asked(Hook("npm test"), _ => { idle = 0; return null; }, "Codex");
+        Check(back == "", "Codex: back at the keyboard, it asks there");
+        RemoteServer.Shared.SetViewOnly(RemoteServer.Shared.DevicesSnapshot()[0], false);
+        Check(AiPrefs.Answer && !RemoteApi.AllOps.Contains("aiAnswer") && RemoteApi.WriteOps.Contains("aiAnswer") && !License.FreeOps.Contains("aiAnswer"), "answering needs Full control and Pro");
         // the same message again within a minute is refused (an agent stuck in a loop)
         var again = AiAlerts.Ask(new JsonObject { ["message"] = hookText });
         if (again?["ok"]?.GetValue<bool>() != false) { Console.WriteLine("FAIL: repeat alert not refused"); failures++; }

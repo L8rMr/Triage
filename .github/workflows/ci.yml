@@ -75,6 +75,8 @@ jobs:
         run: .build/release/Triage --crash-check
       - name: GPU, camera and mic, crash, and browser reports
         run: .build/release/Triage --report-check
+      - name: Answering an AI agent from the phone
+        run: .build/release/Triage --ask-check
       - name: The apps add up to the whole Mac
         run: .build/release/Triage --apps-check
       - name: Pictures of every theme (made-up readings)

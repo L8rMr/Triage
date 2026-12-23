@@ -15,10 +15,15 @@ struct AIAlert {
     let title: String
     let message: String
     let from: String?
+    var ask: Ask? = nil
 
     var body: [String: Any] {
-        ["id": id, "title": title, "message": message, "computer": Host.current().localizedName ?? "Mac",
+        var b: [String: Any] = ["id": id, "title": title, "message": message, "computer": Host.current().localizedName ?? "Mac",
          "macID": RemoteServer.macID, "os": "mac", "at": Date().timeIntervalSince1970]
+        // the whole question goes along where it can: to a phone on the link (Full control only), and through the push when
+        // it's small enough. Otherwise the phone asks for it (aiAsks) when it's opened.
+        if let ask, let d = try? JSONSerialization.data(withJSONObject: ask.wire), d.count < 1500 { b["ask"] = ask.wire }
+        return b
     }
 }
 
@@ -55,6 +60,10 @@ final class AIAlerts: ObservableObject {
     private init() {}
 
     func start() {
+        let asks = Asks.shared
+        asks.on = { AIPrefs.answer && Pro.isUnlocked && RemoteServer.shared.canControl }
+        asks.tell = { self.tellPhones($0) }
+        asks.gone = { self.settled($0) }
         q.async { self.listen(); self.watchDrops() }
         autoInstall()
         sweep()
@@ -127,7 +136,7 @@ final class AIAlerts: ObservableObject {
         setsockopt(c, SOL_SOCKET, SO_NOSIGPIPE, &nosig, socklen_t(MemoryLayout<Int32>.size))
         var data = Data()
         var buf = [UInt8](repeating: 0, count: 4096)
-        while data.count < 16_384 {
+        while data.count < 65_536 {      // a question to answer carries the whole command
             let n = read(c, &buf, buf.count)
             if n <= 0 { break }
             data.append(buf, count: n)
@@ -137,7 +146,40 @@ final class AIAlerts: ObservableObject {
             Self.reply(c, ["ok": false, "error": "Triage didn't understand that"])
             return
         }
+        if let ask = Ask(o["ask"] as? [String: Any]) {
+            Thread.detachNewThread { Asks.shared.serve(c, ask) }       // held open until the phone answers
+            return
+        }
         handle(o) { r in Self.reply(c, r) }
+    }
+
+    // MARK: Questions you can answer from the phone (Asks has the rules)
+
+    private var asked: [Date] = []
+
+    /// Not on main. Waits until the question is on its way.
+    private func tellPhones(_ ask: Ask) -> Bool {
+        if ask.kind == "reply" && !AIPrefs.reply { return false }
+        if AIPrefs.quietNow() { return false }               // it waits at the computer; the usual alert is held till morning
+        let ok = q.sync { () -> Bool in                       // an agent in a loop
+            asked = asked.filter { Date().timeIntervalSince($0) < 600 }
+            asked.append(Date())
+            return asked.count <= 60
+        }
+        guard ok else { return false }
+        let sem = DispatchSemaphore(value: 0); var sent = false
+        DispatchQueue.main.async {
+            self.send(AIAlert(id: ask.id, title: ask.title, message: ask.line, from: ask.from, ask: ask)) { r in sent = r["ok"] as? Bool == true; sem.signal() }
+        }
+        let done = sem.wait(timeout: .now() + 30) == .success && sent
+        AIPrefs.noteLast(ask.from, done ? "asked your phone" : "couldn't ask your phone, so it's asking here")
+        return done
+    }
+
+    /// Answered, or over: phones take it down, and it doesn't wait in iCloud.
+    private func settled(_ id: String) {
+        RemoteServer.shared.pushAlertGone(id)
+        if CloudPresence.shared.canAlert { Task { await CloudPresence.shared.deleteAlerts([id]) } }
     }
 
     /// On q. One request from `triage notify`, however it arrived (the socket, or the drop folder).
@@ -147,6 +189,10 @@ final class AIAlerts: ObservableObject {
         let title = Self.clip((o["title"] as? String).flatMap { $0.isEmpty ? nil : $0 } ?? "\(from ?? "Your AI") needs you", 80)
         guard !msg.isEmpty else { answer(["ok": false, "error": "Nothing to send: add a message"]); return }
         guard Pro.isUnlocked else { answer(["ok": false, "error": "AI alerts are part of Triage Pro. Open Triage › Settings › License."]); return }
+        // it's already on the phone as a question with buttons: Claude Code's own "needs your permission" would be a second buzz
+        if o["auto"] as? Bool == true, let from, Asks.shared.pending.contains(where: { $0.from == from }) {
+            answer(["ok": true, "via": "skipped", "note": "Already on your phone, waiting for your answer"]); return
+        }
         // A tool's own hook fires every time the agent stops for you. Only buzz the phone if you've stepped away.
         if o["auto"] as? Bool == true {
             let idle = Self.idleSeconds(), away = AIPrefs.awayMinutes * 60
@@ -462,6 +508,7 @@ enum TriageCLI {
     static func run(_ args: [String]) -> Int32? {
         guard args.count >= 2 else { return nil }
         switch args[1] {
+        case "ask": return AskCLI.run(Array(args.dropFirst(2)))       // Claude Code's or Codex's own hook, waiting for the phone
         case "notify": return notify(Array(args.dropFirst(2)))
         case "help", "--help", "-h": print(usage); return 0
         default: return nil          // -psn_…, --open-pdf and friends belong to the app

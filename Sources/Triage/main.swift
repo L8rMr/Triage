@@ -14,6 +14,8 @@ if CommandLine.arguments.contains("--link-check") { exit(LicenseLink.selfCheck()
 if CommandLine.arguments.contains("--license-check") { exit(LicenseKey.selfCheck()) }
 // `--renew-check`: the renewal reminder thresholds (CI), then quit.
 if CommandLine.arguments.contains("--renew-check") { exit(RenewReminder.selfCheck()) }
+// `--ask-check`: answering an AI agent from the phone (CI), then quit.
+if CommandLine.arguments.contains("--ask-check") { exit(AskFormat.selfCheck()) }
 // `--crash-check`: what a crash report holds, and doesn't (CI), then quit.
 if CommandLine.arguments.contains("--apps-check") { exit(ProcessSampler.selfCheck()) }
 if CommandLine.arguments.contains("--crash-check") { exit(CrashReport.selfCheck()) }

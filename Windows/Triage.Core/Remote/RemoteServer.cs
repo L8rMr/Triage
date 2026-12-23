@@ -761,9 +761,23 @@ public sealed class RemoteServer
     {
         if (!Listening) return 0;
         var live = sessions.Values.Where(s => s.Ready && s.Subscribed).ToList();
-        foreach (var s in live) s.Push("alert", body);
+        foreach (var s in live)
+        {
+            if (!body.ContainsKey("ask") || Access(s.DeviceID) == RemoteMode.Full) { s.Push("alert", body); continue; }
+            var less = new D(); foreach (var (k, v) in body) if (k != "ask") less[k] = v;      // View only: told, but can't answer
+            s.Push("alert", less);
+        }
         return live.Count;
     }
+
+    /// An answered question comes off every phone that's connected.
+    public void PushAlertGone(string id)
+    {
+        foreach (var s in sessions.Values.Where(s => s.Ready && s.Subscribed)) s.Push("alertGone", new D { ["id"] = id });
+    }
+
+    /// Is there a paired phone that's allowed to do more than look?
+    public bool CanControl { get { lock (gate) return Mode == RemoteMode.Full && Devices.Any(d => d.ViewOnly != true); } }
 
     public void SubscriptionChanged() => Watching = sessions.Values.Any(s => s.Subscribed);
 

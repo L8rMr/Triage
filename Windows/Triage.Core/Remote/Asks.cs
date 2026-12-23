@@ -19,7 +19,14 @@ public sealed record Ask(string Id, string From, string Kind, string Title, stri
 {
     /// The whole request fits in a notification, so it can be approved from there. Anything longer has to be opened and
     /// read first: nobody should approve the half of a command they can see.
-    public bool Short => !Cut && Kind == "permission" && Text.Length <= 160 && !Text.Contains('\n');
+    public bool Short => Fits(Kind, Text, Cut);
+    static bool Fits(string kind, string text, bool cut) => !cut && kind == "permission" && text.Length <= 160 && !text.Contains('\n');
+    /// The kind is in the id, because an id is all that survives every way an alert can reach a phone: p can be approved
+    /// from the notification, l has to be opened and read, c is a question to pick from, r takes a reply.
+    public static string NewId(string kind, string text, bool cut) =>
+        $"ask-{(kind == "choice" ? "c" : kind == "reply" ? "r" : Fits(kind, text, cut) ? "p" : "l")}-{Guid.NewGuid().ToString().ToUpperInvariant()}";
+    /// One line for the notification. Never passes for the whole when it isn't.
+    public string Line => Short ? Text : AiAlertText.Clip(Text, 200);
 
     public D Wire()
     {
@@ -34,6 +41,15 @@ public sealed record Ask(string Id, string From, string Kind, string Title, stri
     public static Ask? From_(JsonNode? n) { try { return n.Deserialize<Ask>(); } catch { return null; } }
 }
 
+static class AiAlertText
+{
+    public static string Clip(string s, int n)
+    {
+        var t = s.Trim().Replace("\r", " ").Replace("\n", " ");
+        return t.Length > n ? t[..(n - 1)] + "…" : t;
+    }
+}
+
 /// The agents' hook formats, in and out. Pure, so every case is tested.
 public static class AskFormat
 {
@@ -46,12 +62,11 @@ public static class AskFormat
     {
         var codex = from == "Codex";
         var folder = Path.GetFileName(S(hook["cwd"]).TrimEnd('/', '\\'));
-        var id = "ask-" + Guid.NewGuid().ToString().ToUpperInvariant();
         if (S(hook["hook_event_name"]) == "Stop")
         {
             var said = S(hook["last_assistant_message"]).Trim();
             if (said.Length == 0) return null;
-            return new(id, from, "reply", $"{from} is done", Clip(said, out var cut), folder, new(), cut, true);
+            { var t = Clip(said, out var cut); return new(Ask.NewId("reply", t, cut), from, "reply", $"{from} is done", t, folder, new(), cut, true); }
         }
         if (S(hook["hook_event_name"]) != "PermissionRequest") return null;
         var tool = S(hook["tool_name"]);
@@ -63,7 +78,8 @@ public static class AskFormat
                 .Select(q => new AskChoice(S(q["question"]), q["multiSelect"] is JsonValue m && m.TryGetValue<bool>(out var b) && b,
                     (q["options"] as JsonArray ?? new()).OfType<JsonObject>().Select(o => S(o["label"])).Where(l => l.Length > 0).ToList())).ToList();
             if (qs.Count == 0 || qs.Any(q => q.Question.Length == 0)) return null;
-            return new(id, from, "choice", $"{from} has a question", Clip(string.Join("\n", qs.Select(q => q.Question)), out var c), folder, qs, c, codex);
+            var asked = Clip(string.Join("\n", qs.Select(q => q.Question)), out var c);
+            return new(Ask.NewId("choice", asked, c), from, "choice", $"{from} has a question", asked, folder, qs, c, codex);
         }
         // what it wants, in full: a command, a file and what goes in it, a plan, or the raw request for anything else
         string title, text;
@@ -78,7 +94,8 @@ public static class AskFormat
         }
         else if (S(input["url"]) is { Length: > 0 } url) { title = $"{from} wants to open"; text = url; }
         else { title = $"{from} wants to use {tool}"; text = input.Count == 0 ? tool : input.ToJsonString(); }
-        return new(id, from, "permission", title, Clip(text, out var k), folder, new(), k, codex);
+        var full = Clip(text, out var k);
+        return new(Ask.NewId("permission", full, k), from, "permission", title, full, folder, new(), k, codex);
     }
 
     static string Clip(string s, out bool cut) { s = s.Trim(); cut = s.Length > Most; return cut ? s[..Most] : s; }
@@ -178,9 +195,9 @@ public sealed class Asks
             while (!gone.IsCancellationRequested && DateTime.UtcNow < until && !w.Done.Task.IsCompleted)
             {
                 if (!On()) return null;
-                if (!w.Told && Away) { w.Told = true; if (!await Tell(ask)) return null; }
                 // back at the keyboard: hand it straight back
                 if (ask.Blocks && Idle() is double i && i < 3) return null;
+                if (!w.Told && Away) { w.Told = true; if (!await Tell(ask)) return null; }
                 await Task.WhenAny(w.Done.Task, Task.Delay(Beat, gone));
             }
             return w.Done.Task.IsCompletedSuccessfully ? w.Done.Task.Result : null;

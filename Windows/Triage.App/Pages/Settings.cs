@@ -587,6 +587,10 @@ public sealed class SettingsPage : PageBase
     /// What agents may ping you for, your own rule, and quiet hours. Saved choices rewrite every connected tool's skill and note.
     IEnumerable<UIElement> PingPrefRows()
     {
+        yield return Row("Answer from your phone", $"When Claude Code or Codex asks to run something, your {Phone.Word} shows exactly what, with Approve and Deny. It needs Full control, and it only asks your {Phone.Word} while you're away from this PC. Codex asks you to look at the new hook once, the next time you open it.",
+            Switch(AiPrefs.Answer, on => { AiPrefs.Answer = on; Render(); }));
+        if (AiPrefs.Answer)
+            yield return Row("Send the next instruction", "When one of them finishes while you're away, it waits up to an hour for your reply. Touch this PC and it lets go.", Switch(AiPrefs.Reply, on => AiPrefs.Reply = on));
         foreach (var k in AiPrefs.Kinds)
         {
             var (title, hint) = AiPrefs.Labels[k.Id];

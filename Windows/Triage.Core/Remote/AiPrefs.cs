@@ -44,6 +44,11 @@ public static class AiPrefs
     /// mouse input here. 0: always.
     public static int AwayMinutes { get => (int)Store.Dbl("ai.awayMinutes", 2); set => Store.Set("ai.awayMinutes", (double)value); }
 
+    /// Approve, deny, and answer from the phone. (Only phones with Full control can.)
+    public static bool Answer { get => Store.Bool("ai.answer", true); set { Store.Set("ai.answer", value); Changed(); } }
+    /// Hold a finished turn so you can send the next instruction from the phone.
+    public static bool Reply { get => Store.Bool("ai.reply", true); set { Store.Set("ai.reply", value); Changed(); } }
+
     /// The last alert from each tool, for Settings: "12:41 PM · sent".
     public static void NoteLast(string? from, string status)
     {

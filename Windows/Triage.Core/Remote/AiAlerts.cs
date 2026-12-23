@@ -45,6 +45,12 @@ public sealed class AiAlerts
         if (started || !OperatingSystem.IsWindows()) return;
         started = true;
         Asks.Door = PipeName;
+        var asks = Asks.Shared;
+        asks.On = () => AiPrefs.Answer && License.IsUnlocked && RemoteServer.Shared.CanControl;
+        asks.Idle = IdleSeconds;
+        asks.AwaySeconds = () => AiPrefs.AwayMinutes * 60;
+        asks.Tell = TellPhones;
+        asks.Gone = Settled;
         _ = Task.Run(Loop);
         sweeper = new Timer(async _ => await Sweep(), null, TimeSpan.FromSeconds(10), TimeSpan.FromMinutes(1));
         foreach (var d in DropDirs) try { Directory.CreateDirectory(d); } catch { }
@@ -157,11 +163,7 @@ public sealed class AiAlerts
 
     static JsonObject Fail(string why) => new() { ["ok"] = false, ["error"] = why };
 
-    public static string Clip(string s, int n)
-    {
-        var t = s.Trim().Replace("\r", " ").Replace("\n", " ");
-        return t.Length > n ? t[..(n - 1)] + "…" : t;
-    }
+    public static string Clip(string s, int n) => AiAlertText.Clip(s, n);
 
     async Task<JsonObject> Handle(string message, string? title, string? from, bool auto = false)
     {
@@ -169,6 +171,9 @@ public sealed class AiAlerts
         if (msg.Length == 0) return Fail("Nothing to send: add a message");
         if (!License.IsUnlocked) return Fail("AI alerts are part of Triage Pro. Open Triage › Settings › License.");
         from = string.IsNullOrWhiteSpace(from) ? null : Clip(from, 40);
+        // it's already on the phone as a question with buttons: Claude Code's own "needs your permission" would be a second buzz
+        if (auto && from != null && Asks.Shared.Pending.Any(a => a.From == from))
+            return new JsonObject { ["ok"] = true, ["via"] = "skipped", ["note"] = "Already on your phone, waiting for your answer" };
         // A tool's own hook fires every time the agent stops for you. Only buzz the phone if you've stepped away.
         if (auto && AiPrefs.AwayMinutes > 0 && IdleSeconds() is double idle && idle < AiPrefs.AwayMinutes * 60)
         {
@@ -194,6 +199,33 @@ public sealed class AiAlerts
     [System.Runtime.InteropServices.DllImport("user32.dll")]
     static extern bool GetLastInputInfo(ref LASTINPUTINFO plii);
 
+    // MARK: Questions you can answer from the phone (Asks has the rules)
+
+    async Task<bool> TellPhones(Ask ask)
+    {
+        if (ask.Kind == "reply" && !AiPrefs.Reply) return false;
+        if (AiPrefs.QuietNow()) return false;               // it waits at the computer; the usual alert is held till morning
+        lock (gate)
+        {
+            var now = DateTime.UtcNow;
+            asked.RemoveAll(t => (now - t).TotalMinutes >= 10);
+            if (asked.Count >= 60) return false;            // an agent in a loop
+            asked.Add(now);
+        }
+        var r = await Send(ask.Title, ask.Line, ask);
+        var ok = r["ok"]?.GetValue<bool>() == true;
+        AiPrefs.NoteLast(ask.From, ok ? "asked your phone" : "couldn't ask your phone, so it's asking here");
+        return ok;
+    }
+    readonly List<DateTime> asked = new();
+
+    /// Answered, or over: phones take it down, and it doesn't wait in iCloud.
+    void Settled(string id)
+    {
+        RemoteServer.Shared.PushAlertGone(id);
+        if (CloudKitWeb.Shared.HasToken) _ = Task.Run(async () => { try { await CloudKitWeb.Shared.Delete(new List<string> { id }, CloudKitWeb.AlertZone); } catch { } });
+    }
+
     async Task<JsonObject> HandleSend(string msg, string? title, string? from)
     {
         var t = Clip(string.IsNullOrWhiteSpace(title) ? $"{from ?? "Your AI"} needs you" : title, 80);
@@ -212,7 +244,7 @@ public sealed class AiAlerts
     // MARK: Delivery
 
     /// Over the link to every phone that's open right now; otherwise through iCloud.
-    public async Task<JsonObject> Send(string title, string message)
+    public async Task<JsonObject> Send(string title, string message, Ask? ask = null)
     {
         // Quiet hours: Triage holds it and sends it when they end, whatever the agent was told.
         if (AiPrefs.QuietNow() && !title.StartsWith("Test from Triage"))
@@ -222,12 +254,15 @@ public sealed class AiAlerts
             Note($"Held for quiet hours (until {until}): {message}");
             return new JsonObject { ["ok"] = true, ["via"] = "held", ["note"] = $"Held: it's your quiet hours. Triage sends it to your iPhone at {until}." };
         }
-        var id = "alert-" + Guid.NewGuid().ToString().ToUpperInvariant();
+        var id = ask?.Id ?? "alert-" + Guid.NewGuid().ToString().ToUpperInvariant();
         var body = new D
         {
             ["id"] = id, ["title"] = title, ["message"] = message, ["computer"] = RemoteServer.ComputerName,
             ["macID"] = RemoteServer.MacID, ["os"] = "windows", ["at"] = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() / 1000.0,
         };
+        // the whole question goes along where it can: to a phone on the link (Full control only, below), and through the push
+        // when it's small enough. Otherwise the phone asks for it (aiAsks) when it's opened.
+        if (ask != null && Json.Bytes(ask.Wire()).Length < 1500) body["ask"] = ask.Wire();
         // A link can look open while iOS has the phone app asleep in the background, so "handed over" isn't "seen".
         // The phone answers with a receipt; with none within a few seconds, the alert goes through iCloud as well.
         if (RemoteServer.Shared.PushAlert(body) > 0 && await Receipt(id, TimeSpan.FromSeconds(4)))

@@ -71,6 +71,17 @@ enum AIPrefs {
         set { d.set(newValue, forKey: "ai.awayMinutes") }
     }
 
+    /// Approve, deny, and answer from the phone. (Only phones with Full control can.)
+    static var answer: Bool {
+        get { d.object(forKey: "ai.answer") as? Bool ?? true }
+        set { d.set(newValue, forKey: "ai.answer"); AIConnect.shared.upgrade() }
+    }
+    /// Hold a finished turn so you can send the next instruction from the phone.
+    static var reply: Bool {
+        get { d.object(forKey: "ai.reply") as? Bool ?? true }
+        set { d.set(newValue, forKey: "ai.reply"); AIConnect.shared.upgrade() }
+    }
+
     /// The last alert from each tool, for Settings: "12:41 · sent".
     static func noteLast(_ from: String?, _ status: String) {
         let key = (from ?? "Your AI").lowercased()

@@ -741,9 +741,21 @@ final class RemoteServer: ObservableObject {
         guard listening else { done(0); return }
         queue.async {
             let live = self.sessions.values.filter { $0.ready && $0.subscribed }
-            live.forEach { $0.push("alert", body) }
+            var less = body; less["ask"] = nil              // View only: told, but can't answer
+            live.forEach { $0.push("alert", self.access(for: $0.deviceID) == .full ? body : less) }
             DispatchQueue.main.async { done(live.count) }
         }
+    }
+
+    /// An answered question comes off every phone that's connected.
+    func pushAlertGone(_ id: String) {
+        queue.async { self.sessions.values.filter { $0.ready && $0.subscribed }.forEach { $0.push("alertGone", ["id": id]) } }
+    }
+
+    /// Is there a paired phone that's allowed to do more than look?
+    var canControl: Bool {
+        let look = { self.mode == .full && self.devices.contains { $0.viewOnly != true } }
+        return Thread.isMainThread ? look() : DispatchQueue.main.sync(execute: look)
     }
 
     private func pushVitals() {

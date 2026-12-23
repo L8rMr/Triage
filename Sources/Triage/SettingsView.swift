@@ -675,6 +675,8 @@ private struct PingPrefsRows: View {
     @State private var start = AIPrefs.quietStart
     @State private var end = AIPrefs.quietEnd
     @State private var away = AIPrefs.awayMinutes
+    @State private var answer = AIPrefs.answer
+    @State private var reply = AIPrefs.reply
 
     private func time(_ m: Binding<Int>) -> Binding<Date> {
         Binding(get: { Calendar.current.startOfDay(for: Date()).addingTimeInterval(Double(m.wrappedValue) * 60) },
@@ -682,6 +684,14 @@ private struct PingPrefsRows: View {
     }
 
     var body: some View {
+        Row(title: "Answer from your phone", hint: "When Claude Code or Codex asks to run something, your phone shows exactly what, with Approve and Deny. It needs Full control, and it only asks your phone while you're away from this Mac. Codex asks you to look at the new hook once, the next time you open it.") {
+            Toggle("", isOn: Binding(get: { answer }, set: { answer = $0; AIPrefs.answer = $0 })).labelsHidden().toggleStyle(.switch)
+        }
+        if answer {
+            Row(title: "Send the next instruction", hint: "When one of them finishes while you're away, it waits up to an hour for your reply. Touch this Mac and it lets go.") {
+                Toggle("", isOn: Binding(get: { reply }, set: { reply = $0; AIPrefs.reply = $0 })).labelsHidden().toggleStyle(.switch)
+            }
+        }
         ForEach(AIPrefs.kinds) { k in
             Row(title: AIPrefs.labels[k.id]?.0 ?? k.title, hint: AIPrefs.labels[k.id]?.1) {
                 Toggle("", isOn: Binding(get: { allow[k.id] ?? true }, set: { allow[k.id] = $0; AIPrefs.setAllowed(k.id, $0) }))

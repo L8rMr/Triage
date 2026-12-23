@@ -202,7 +202,7 @@ Tapping the alert opens this {COMPUTER}'s screen on my phone so I can do my part
         guard Self.writeBlock(f, Self.block(for: t)) else { return false }
         if let d = t.skillDir { Self.writeSkill(d) }
         if t.id == "claude" { _ = Self.setClaudeHook(on: true) }
-        if t.id == "codex" { codexNote = Self.setCodexNotify(on: true) }
+        if t.id == "codex" { codexNote = Self.setCodexNotify(on: true); Self.setCodexHooks(on: true) }
         refresh()
         return true
     }
@@ -211,7 +211,7 @@ Tapping the alert opens this {COMPUTER}'s screen on my phone so I can do my part
         if let f = t.file { Self.removeBlock(f) }
         if let d = t.skillDir { Self.removeSkill(d) }
         if t.id == "claude" { _ = Self.setClaudeHook(on: false) }
-        if t.id == "codex" { _ = Self.setCodexNotify(on: false) }
+        if t.id == "codex" { _ = Self.setCodexNotify(on: false); Self.setCodexHooks(on: false) }
         refresh()
     }
 
@@ -254,7 +254,7 @@ Tapping the alert opens this {COMPUTER}'s screen on my phone so I can do my part
             if (try? String(contentsOfFile: f, encoding: .utf8))?.contains(want) != true { _ = Self.writeBlock(f, want) }
             if let d = t.skillDir, (try? String(contentsOfFile: d + "/SKILL.md", encoding: .utf8)) != Self.skill { Self.writeSkill(d) }
             if t.id == "claude" { _ = Self.setClaudeHook(on: true) }
-            if t.id == "codex" { codexNote = Self.setCodexNotify(on: true) }
+            if t.id == "codex" { codexNote = Self.setCodexNotify(on: true); Self.setCodexHooks(on: true) }
         }
     }
 
@@ -290,25 +290,52 @@ Tapping the alert opens this {COMPUTER}'s screen on my phone so I can do my part
             if !FileManager.default.fileExists(atPath: backup) { try? d.write(to: URL(fileURLWithPath: backup)) }
         } else if !on { return true }
         var hooks = root["hooks"] as? [String: Any] ?? [:]
-        var list = (hooks["Notification"] as? [[String: Any]] ?? []).filter { !isOurs($0) }
-        if on, let matcher = AIPrefs.claudeMatcher {
-            list.append([
-                "matcher": matcher,
-                "hooks": [["type": "command", "command": "\"\(AIAlerts.shared.hookCommand)\" notify --auto --from \"Claude Code\""]],
-            ])
-        }
-        if list.isEmpty { hooks["Notification"] = nil } else { hooks["Notification"] = list }
+        putHook(&hooks, "Notification", on ? AIPrefs.claudeMatcher.map { m in
+            ["matcher": m, "hooks": [["type": "command", "command": "\"\(AIAlerts.shared.hookCommand)\" notify --auto --from \"Claude Code\""]]] } : nil)
+        putHook(&hooks, "PermissionRequest", on && AIPrefs.answer ? askHook("Claude Code") : nil)
+        putHook(&hooks, "Stop", on && AIPrefs.answer && AIPrefs.reply ? askHook("Claude Code") : nil)
         if hooks.isEmpty { root["hooks"] = nil } else { root["hooks"] = hooks }
         guard let out = try? JSONSerialization.data(withJSONObject: root, options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]) else { return false }
         try? FileManager.default.createDirectory(atPath: h + "/.claude", withIntermediateDirectories: true)
+        if FileManager.default.contents(atPath: path) == out { return true }
         return FileManager.default.createFile(atPath: path, contents: out)
+    }
+
+    /// Waits for the phone: an hour at most, and it's always free to be answered at the computer meanwhile.
+    private static func askHook(_ from: String) -> [String: Any] {
+        ["hooks": [["type": "command", "command": "\"\(AIAlerts.shared.hookCommand)\" ask --from \"\(from)\"", "timeout": 3600] as [String: Any]]]
+    }
+
+    /// Ours goes last (or away); everything else in the list stays exactly where it was.
+    private static func putHook(_ hooks: inout [String: Any], _ name: String, _ ours: [String: Any]?) {
+        var list = (hooks[name] as? [[String: Any]] ?? []).filter { !isOurs($0) }
+        if let ours { list.append(ours) }
+        hooks[name] = list.isEmpty ? nil : list
+    }
+
+    /// Codex keeps its hooks in ~/.codex/hooks.json, and asks you to look at new ones once before they run.
+    @discardableResult static func setCodexHooks(on: Bool) -> Bool {
+        let path = h + "/.codex/hooks.json"
+        var root: [String: Any] = [:]
+        let old = FileManager.default.contents(atPath: path)
+        if let old, !old.isEmpty {
+            guard let o = (try? JSONSerialization.jsonObject(with: old)) as? [String: Any] else { return false }
+            root = o
+        } else if !on { return true }
+        var hooks = root["hooks"] as? [String: Any] ?? [:]
+        putHook(&hooks, "PermissionRequest", on && AIPrefs.answer ? askHook("Codex") : nil)
+        putHook(&hooks, "Stop", on && AIPrefs.answer && AIPrefs.reply ? askHook("Codex") : nil)
+        root["hooks"] = hooks.isEmpty ? nil : hooks
+        if root.isEmpty { try? FileManager.default.removeItem(atPath: path); return true }
+        guard let out = try? JSONSerialization.data(withJSONObject: root, options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]) else { return false }
+        return old == out || FileManager.default.createFile(atPath: path, contents: out)
     }
 
     private static func isOurs(_ entry: [String: Any]) -> Bool {
         let hs = entry["hooks"] as? [[String: Any]] ?? []
         return hs.contains { h in
             let c = h["command"] as? String ?? ""
-            return c.contains(" notify") && (c.contains("/MacOS/Triage") || c.contains("/triage\"") || c.contains("/triage "))
+            return (c.contains(" notify") || c.contains(" ask --from")) && (c.contains("/MacOS/Triage") || c.contains("/triage\"") || c.contains("/triage "))
         }
     }
 

@@ -149,7 +149,7 @@ Tapping the alert opens this {COMPUTER}'s screen on my phone so I can do my part
         if (t.File == null || !WriteBlock(t.File, BlockFor(t))) return false;
         if (t.SkillDir != null) WriteSkill(t.SkillDir);
         if (t.Id == "claude") SetClaudeHook(true);
-        if (t.Id == "codex") CodexNote = SetCodexNotify(true);
+        if (t.Id == "codex") { CodexNote = SetCodexNotify(true); SetCodexHooks(true); }
         return true;
     }
 
@@ -158,7 +158,7 @@ Tapping the alert opens this {COMPUTER}'s screen on my phone so I can do my part
         if (t.File != null) RemoveBlock(t.File);
         if (t.SkillDir != null) RemoveSkill(t.SkillDir);
         if (t.Id == "claude") SetClaudeHook(false);
-        if (t.Id == "codex") SetCodexNotify(false);
+        if (t.Id == "codex") { SetCodexNotify(false); SetCodexHooks(false); }
     }
 
     /// Connects every tool it can write to; returns a sentence for Settings.
@@ -225,7 +225,7 @@ Tapping the alert opens this {COMPUTER}'s screen on my phone so I can do my part
                 try { if (!System.IO.File.Exists(f) || System.IO.File.ReadAllText(f) != Skill) WriteSkill(t.SkillDir); } catch { }
             }
             if (t.Id == "claude") SetClaudeHook(true);
-            if (t.Id == "codex") CodexNote = SetCodexNotify(true);
+            if (t.Id == "codex") { CodexNote = SetCodexNotify(true); SetCodexHooks(true); }
         }
     }
 
@@ -305,19 +305,56 @@ Tapping the alert opens this {COMPUTER}'s screen on my phone so I can do my part
             else root = new JsonObject();
 
             var hooks = root["hooks"] as JsonObject ?? new JsonObject();
-            var list = new JsonArray();
-            if (hooks["Notification"] is JsonArray old)
-                foreach (var e in old.ToList()) if (e != null && !IsOurs(e)) list.Add(e.DeepClone());
-            if (on && AiPrefs.ClaudeMatcher is { } matcher)
-                list.Add(new JsonObject
-                {
-                    ["matcher"] = matcher,
-                    ["hooks"] = new JsonArray(new JsonObject { ["type"] = "command", ["command"] = $"\"{Cmd}\" notify --auto --from \"Claude Code\"" }),
-                });
-            if (list.Count == 0) hooks.Remove("Notification"); else hooks["Notification"] = list;
+            PutHook(hooks, "Notification", on && AiPrefs.ClaudeMatcher is { } matcher ? new JsonObject
+            {
+                ["matcher"] = matcher,
+                ["hooks"] = new JsonArray(new JsonObject { ["type"] = "command", ["command"] = $"\"{Cmd}\" notify --auto --from \"Claude Code\"" }),
+            } : null);
+            PutHook(hooks, "PermissionRequest", on && AiPrefs.Answer ? AskHook("Claude Code") : null);
+            PutHook(hooks, "Stop", on && AiPrefs.Answer && AiPrefs.Reply ? AskHook("Claude Code") : null);
             if (hooks.Count == 0) root.Remove("hooks"); else root["hooks"] = hooks;
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-            System.IO.File.WriteAllText(path, root.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
+            var now = root.ToJsonString(Pretty);
+            if (!System.IO.File.Exists(path) || System.IO.File.ReadAllText(path) != now) System.IO.File.WriteAllText(path, now);
+            return true;
+        }
+        catch { return false; }
+    }
+
+    static readonly JsonSerializerOptions Pretty = new() { WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
+
+    /// Waits for the phone: an hour at most, and it's always free to be answered at the computer meanwhile.
+    static JsonObject AskHook(string from) => new()
+    {
+        ["hooks"] = new JsonArray(new JsonObject { ["type"] = "command", ["command"] = $"\"{Cmd}\" ask --from \"{from}\"", ["timeout"] = 3600 }),
+    };
+
+    /// Ours goes last (or away); everything else in the list stays exactly where it was.
+    static void PutHook(JsonObject hooks, string name, JsonObject? ours)
+    {
+        var list = new JsonArray();
+        if (hooks[name] is JsonArray old) foreach (var e in old) if (e != null && !IsOurs(e)) list.Add(e.DeepClone());
+        if (ours != null) list.Add(ours);
+        if (list.Count == 0) hooks.Remove(name); else hooks[name] = list;
+    }
+
+    /// Codex keeps its hooks in ~/.codex/hooks.json, and asks you to look at new ones once before they run.
+    public static bool SetCodexHooks(bool on)
+    {
+        var path = P(".codex", "hooks.json");
+        try
+        {
+            var text = System.IO.File.Exists(path) ? System.IO.File.ReadAllText(path) : "";
+            if (text.Trim().Length == 0 && !on) return true;
+            if ((text.Trim().Length == 0 ? new JsonObject() : JsonNode.Parse(text)) is not JsonObject root) return false;
+            var hooks = root["hooks"] as JsonObject;
+            if (hooks == null) root["hooks"] = hooks = new JsonObject();
+            PutHook(hooks, "PermissionRequest", on && AiPrefs.Answer ? AskHook("Codex") : null);
+            PutHook(hooks, "Stop", on && AiPrefs.Answer && AiPrefs.Reply ? AskHook("Codex") : null);
+            if (hooks.Count == 0) root.Remove("hooks");
+            if (root.Count == 0) { if (System.IO.File.Exists(path)) System.IO.File.Delete(path); return true; }
+            var now = root.ToJsonString(Pretty);
+            if (now != text) { Directory.CreateDirectory(Path.GetDirectoryName(path)!); System.IO.File.WriteAllText(path, now); }
             return true;
         }
         catch { return false; }
@@ -329,7 +366,7 @@ Tapping the alert opens this {COMPUTER}'s screen on my phone so I can do my part
         foreach (var h in hs)
         {
             var c = h?["command"]?.GetValue<string>() ?? "";
-            if (c.Contains(" notify") && (c.Contains("Triage.exe", StringComparison.OrdinalIgnoreCase) || c.Contains("triage.cmd", StringComparison.OrdinalIgnoreCase))) return true;
+            if ((c.Contains(" notify") || c.Contains(" ask --from")) && (c.Contains("Triage.exe", StringComparison.OrdinalIgnoreCase) || c.Contains("triage.cmd", StringComparison.OrdinalIgnoreCase))) return true;
         }
         return false;
     }
