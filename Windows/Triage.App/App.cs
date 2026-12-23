@@ -70,7 +70,7 @@ public static class Program
         {
             Asks.Door = AiAlerts.PipeName;      // where the running Triage listens
             return Asks.Cli(args[1..], () => Console.IsInputRedirected ? new StreamReader(Console.OpenStandardInput(), new System.Text.UTF8Encoding(false)).ReadToEnd() : null,
-                new StreamWriter(Console.OpenStandardOutput(), new System.Text.UTF8Encoding(false)) { AutoFlush = true }, Ancestry.Above());
+                new StreamWriter(Console.OpenStandardOutput(), new System.Text.UTF8Encoding(false)) { AutoFlush = true }, Ancestry.Above(), Ancestry.HungUp());
         }
         // `triage notify "…"`: an AI agent asking for you. Runs, hands the message to the running Triage, and exits.
         if (args.Length > 0 && args[0].Equals("notify", StringComparison.OrdinalIgnoreCase))

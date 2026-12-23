@@ -21,15 +21,17 @@ let app; const up = async () => { wr('app.log', ''); app = spawn(rig, [root, exe
 await up()
 console.log(rd('app.log').trim()); console.log('Claude Code hooks:', rd('home/.claude/settings.json').replace(/\s+/g, ' ').slice(0, 700)); console.log('Codex hooks:', rd('home/.codex/hooks.json').replace(/\s+/g, ' ').slice(0, 500))
 
+const made = () => fs.existsSync(f('made-it')), log = s => rd('app.log').includes(s)
 let good = 0, bad = 0, t, out = ''
 // the exe by itself first, started each way an agent might: the answer has to come back out of a program with no console
-const hook = JSON.stringify({ hook_event_name: 'PermissionRequest', tool_name: 'Bash', cwd: f('proj'), tool_input: { command: 'npm test' } })
-const line = `"${slash(exe)}" ask --from "Claude Code"`
+const hook = JSON.stringify({ hook_event_name: 'PermissionRequest', tool_name: 'Bash', cwd: f('proj'), tool_input: { command: 'echo café ✓' } })
+const line = JSON.parse(rd('home/.claude/settings.json')).hooks.PermissionRequest[0].hooks[0].command, codexLine = JSON.parse(rd('home/.codex/hooks.json')).hooks.PermissionRequest[0].hooks[0].command
+console.log(`Claude Code runs: ${line}\nCodex runs: ${codexLine}`)
 wr('answer', '{"answer":"allow"}')
-for (const [how, cmd, a, o] of [['directly', exe, ['ask', '--from', 'Claude Code'], {}], ['from Git Bash', 'C:/Program Files/Git/bin/bash.exe', ['-c', line], {}], ['from cmd', 'cmd.exe', ['/d', '/s', '/c', `"${line}"`], { windowsVerbatimArguments: true }], ['from PowerShell', 'powershell.exe', ['-NoProfile', '-Command', `$input | & ${line}`], {}]]) {
+for (const [how, cmd, a, o] of [['directly', exe, ['ask', '--from', 'Claude Code'], {}], ['from Git Bash', 'C:/Program Files/Git/bin/bash.exe', ['-c', line], {}], ['Codex from cmd', 'cmd.exe', ['/d', '/s', '/c', `"${codexLine}"`], { windowsVerbatimArguments: true }], ['from PowerShell', 'powershell.exe', ['-NoProfile', '-Command', line], {}], ['Codex from PowerShell', 'pwsh.exe', ['-NoProfile', '-Command', codexLine], {}]]) {
   wr('app.log', ''); const at = Date.now()
   const r = spawnSync(cmd, a, { ...o, input: hook, env: { ...base, CLAUDE_CODE_ENTRYPOINT: 'cli' }, encoding: 'utf8', timeout: 20000 })
-  const yes = (r.stdout || '').includes('"allow"'); yes ? good++ : bad++
+  const yes = (r.stdout || '').includes('"allow"') && log('echo café ✓'); yes ? good++ : bad++
   console.log(`${yes ? 'ok  ' : 'FAIL'} started ${how}: ${(r.stdout || '').trim()} ${(r.stderr || '').trim().slice(0, 600)} (exit ${r.status}, ${Date.now() - at} ms) ${yes ? '' : rd('app.log')}`)
 }
 const bin = n => f(`../node_modules/.bin/${n}.cmd`)
@@ -37,7 +39,6 @@ const screen = () => out.replace(/\x1b\[(\d+)C/g, (_, n) => ' '.repeat(+n)).repl
 const has = s => screen().replace(/\s+/g, ' ').includes(s) || screen().replace(/\s+/g, '').includes(s.replace(/\s+/g, ''))
 const until = async (fn, ms) => { const end = Date.now() + ms; while (Date.now() < end) { if (fn()) return true; await sleep(200) } return fn() }
 const ok = (what, yes) => { console.log(`${yes ? 'ok  ' : 'FAIL'} ${what}`); if (yes) good++; else { bad++; console.log(rd('app.log')); console.log(screen().split('\n').filter(x => x.trim() && !/^[●✽✻✶✢·\s]*$/.test(x)).slice(-14).join('\n')) } }
-const made = () => fs.existsSync(f('made-it')), log = s => rd('app.log').includes(s)
 const shut = async () => { if (t) { try { spawnSync('taskkill', ['/pid', String(t.pid), '/t', '/f']) } catch {} t = null; await sleep(800) } }
 async function start(who, mode, idle, answer) {
   await shut(); fs.rmSync(f('made-it'), { force: true }); wr('app.log', ''); wr('mode', mode); wr('idle', String(idle)); wr('answer', answer ? JSON.stringify(answer) : ''); out = ''

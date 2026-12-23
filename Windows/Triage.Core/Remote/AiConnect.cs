@@ -326,8 +326,37 @@ Tapping the alert opens this {COMPUTER}'s screen on my phone so I can do my part
     /// Waits for the phone: an hour at most, and it's always free to be answered at the computer meanwhile.
     static JsonObject AskHook(string from) => new()
     {
-        ["hooks"] = new JsonArray(new JsonObject { ["type"] = "command", ["command"] = $"\"{Cmd}\" ask --from \"{from}\"", ["timeout"] = 3600 }),
+        ["hooks"] = new JsonArray(new JsonObject { ["type"] = "command", ["command"] = AskCommand(from), ["timeout"] = 3600 }),
     };
+
+    /// Triage.exe has no console of its own, and Git Bash (what Claude Code runs hooks in) doesn't wait for such a program,
+    /// so its answer would never be heard. Windows' own command files do wait. Written without quotes or spaces wherever
+    /// that's possible: then the same line works in Git Bash, PowerShell, and cmd, whichever the agent uses.
+    static string AskCommand(string from)
+    {
+        var file = AskFile;
+        Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+        var exe = Exe.Replace('/', '\\');
+        foreach (var v in new[] { "LOCALAPPDATA", "USERPROFILE" })      // a name with accents in it would be garbled in a command file
+            if (Environment.GetEnvironmentVariable(v) is { Length: > 3 } at && exe.StartsWith(at + "\\", StringComparison.OrdinalIgnoreCase)) { exe = $"%{v}%{exe[at.Length..]}"; break; }
+        var text = $"@\"{exe}\" ask %*\r\n";
+        if (!System.IO.File.Exists(file) || System.IO.File.ReadAllText(file) != text) System.IO.File.WriteAllText(file, text);
+        var plain = Plain(file) ? file : Short(file) is { } s && Plain(s) ? s : null;
+        if (from == "Codex") return $"{plain ?? $"\"{file}\""} --from codex";
+        return $"{(plain ?? $"\"{file}\"").Replace('\\', '/')} --from claude";
+    }
+
+    /// The command file agents run (tests point UserHome somewhere else, and it follows).
+    static string AskFile => Path.Combine(UserHome, "AppData", "Local", "Triage", "bin", "triage-ask.cmd");
+    static bool Plain(string p) => System.Text.RegularExpressions.Regex.IsMatch(p, @"^[A-Za-z0-9:\\/._~-]+$");
+    /// Windows' old 8-letter name for a path with spaces, where it keeps one.
+    static string? Short(string p)
+    {
+        if (!OperatingSystem.IsWindows()) return null;
+        var b = new char[1024]; var n = GetShortPathName(p, b, b.Length);
+        return n > 0 && n < b.Length ? new string(b, 0, n) : null;
+    }
+    [System.Runtime.InteropServices.DllImport("kernel32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode, EntryPoint = "GetShortPathNameW")] static extern int GetShortPathName(string p, [System.Runtime.InteropServices.Out] char[] b, int n);
 
     /// Ours goes last (or away); everything else in the list stays exactly where it was.
     static void PutHook(JsonObject hooks, string name, JsonObject? ours)
@@ -366,6 +395,7 @@ Tapping the alert opens this {COMPUTER}'s screen on my phone so I can do my part
         foreach (var h in hs)
         {
             var c = h?["command"]?.GetValue<string>() ?? "";
+            if (c.Contains("triage-ask.cmd", StringComparison.OrdinalIgnoreCase) || System.Text.RegularExpressions.Regex.IsMatch(c, @"TRIAGE~\d\.CMD""? --from (claude|codex)$", System.Text.RegularExpressions.RegexOptions.IgnoreCase)) return true;
             if ((c.Contains(" notify") || c.Contains(" ask --from")) && (c.Contains("Triage.exe", StringComparison.OrdinalIgnoreCase) || c.Contains("triage.cmd", StringComparison.OrdinalIgnoreCase))) return true;
         }
         return false;

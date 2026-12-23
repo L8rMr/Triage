@@ -259,14 +259,17 @@ public sealed class Asks
     // MARK: `triage ask`, run by the agent
 
     /// Always exits 0 with either a real answer or nothing: a problem here must never block or approve anything.
-    public static int Cli(string[] a, Func<string?> stdin, TextWriter output, string parent)
+    /// `hungUp` ends when whatever is waiting for the answer is gone (Windows: the shells in between can be ended without us).
+    public static int Cli(string[] a, Func<string?> stdin, TextWriter output, string parent, Task? hungUp = null)
     {
         try
         {
             var f = Array.IndexOf(a, "--from"); var from = f >= 0 && f + 1 < a.Length ? a[f + 1] : "Claude Code";
+            from = from switch { "claude" => "Claude Code", "codex" => "Codex", _ => from };
             if (JsonNode.Parse(stdin() ?? "") is not JsonObject hook || AskFormat.Unattended(from, Environment.GetEnvironmentVariable, parent)) return 0;
             if (AskFormat.Read(from, hook) is not { } ask) return 0;
             using var stop = new CancellationTokenSource();
+            hungUp?.ContinueWith(_ => { try { stop.Cancel(); } catch { } });
             var log = hook["transcript_path"]?.ToString();
             if (from != "Codex" && ask.Kind != "reply" && !string.IsNullOrEmpty(log)) _ = Task.Run(() => Watch(log, hook, stop));
             var r = AskAndWait(new JsonObject { ["ask"] = ask.Json() }, stop.Token);

@@ -20,12 +20,25 @@ public static class Ancestry
                 if (parent <= 4) break;
                 var line = Look(parent).line;
                 // only an agent's own line counts: the shell it was started from may say anything
-                if (line.Contains("codex", StringComparison.OrdinalIgnoreCase) && !line.Contains(" ask --from")) o.AppendLine(line);
+                if (line.Contains("codex", StringComparison.OrdinalIgnoreCase) && !line.Contains(" ask --from") && !line.Contains("triage-ask", StringComparison.OrdinalIgnoreCase)) o.AppendLine(line);
                 pid = parent;
             }
         }
         catch { }
         return o.ToString();
+    }
+
+    /// Ends when one of the programs waiting on this one does: Escape in the agent ends its shell, not what the shell ran.
+    public static Task HungUp(int most = 3)
+    {
+        var up = new List<Process>();
+        try
+        {
+            var pid = Environment.ProcessId;
+            for (var i = 0; i < most; i++) { pid = Look(pid).parent; if (pid <= 4) break; up.Add(Process.GetProcessById(pid)); }
+        }
+        catch { }
+        return up.Count == 0 ? new TaskCompletionSource().Task : Task.WhenAny(up.Select(p => p.WaitForExitAsync()));
     }
 
     static (int parent, string line) Look(int pid)
