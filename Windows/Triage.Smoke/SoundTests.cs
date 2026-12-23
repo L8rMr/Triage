@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using Triage.Remote;
 
 namespace Triage;
@@ -56,19 +57,48 @@ public static class SoundTests
     }
     // MARK: a real note through a real (or pretend) sound card
 
-    [System.Runtime.InteropServices.DllImport("winmm.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)] static extern bool PlaySound(string? file, IntPtr mod, uint flags);
-    /// Loops until Hush. 44,100 mono on purpose: nothing about it matches what's sent.
+    [ComImport, Guid("A95664D2-9614-4F35-A746-DE8DB63617E6"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    interface IEnum { [PreserveSig] int All(int f, int m, out IntPtr c); [PreserveSig] int Default(int f, int r, out IDevice d); }
+    [ComImport, Guid("D666063F-1587-4E43-81F1-B948E807363F"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    interface IDevice { [PreserveSig] int Activate(ref Guid iid, int ctx, IntPtr p, [MarshalAs(UnmanagedType.IUnknown)] out object o); }
+    [ComImport, Guid("1CB9AD4C-DBFA-4c32-B178-C2F568A703B2"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    interface IClient
+    {
+        [PreserveSig] int Initialize(int share, uint flags, long buffer, long period, short[] format, IntPtr session); [PreserveSig] int Size(out uint n); [PreserveSig] int Latency(out long t); [PreserveSig] int Waiting(out uint n);
+        [PreserveSig] int Supported(int s, IntPtr f, out IntPtr c); [PreserveSig] int Mix(out IntPtr f); [PreserveSig] int Period(out long a, out long b); [PreserveSig] int Start(); [PreserveSig] int Stop(); [PreserveSig] int Reset(); [PreserveSig] int Event(IntPtr h);
+        [PreserveSig] int GetService(ref Guid iid, [MarshalAs(UnmanagedType.IUnknown)] out object o);
+    }
+    [ComImport, Guid("F294ACFC-3146-4483-A7BF-ADDCA7C260E2"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    interface IRender { [PreserveSig] int GetBuffer(uint n, out IntPtr p); [PreserveSig] int ReleaseBuffer(uint n, uint flags); }
+
+    static volatile bool playing;
+    /// Plays until Hush, to whatever Windows calls the default output. 44,100 mono on purpose: nothing about it matches what's sent.
     public static void Play(double hz)
     {
-        var f = Path.Combine(Path.GetTempPath(), "triage-note.wav"); const int rate = 44_100;
-        using (var w = new BinaryWriter(File.Create(f)))
+        playing = true;
+        new Thread(() =>
         {
-            w.Write("RIFF"u8); w.Write(36 + rate * 2); w.Write("WAVEfmt "u8); w.Write(16); w.Write((short)1); w.Write((short)1); w.Write(rate); w.Write(rate * 2); w.Write((short)2); w.Write((short)16); w.Write("data"u8); w.Write(rate * 2);
-            for (var i = 0; i < rate; i++) w.Write((short)(12_000 * Math.Sin(i * 2 * Math.PI * hz / rate)));
-        }
-        if (!PlaySound(f, IntPtr.Zero, 0x20000 | 1 | 8)) Console.WriteLine("FAIL sound: Windows wouldn't play the note");
+            try
+            {
+                void Ok(int hr) { if (hr < 0) throw new COMException($"0x{hr:X8}", hr); }
+                const int rate = 44_100;
+                Ok(((IEnum)Activator.CreateInstance(Type.GetTypeFromCLSID(new Guid("BCDE0395-E52F-467C-8E3D-C4579291692E"))!)!).Default(0, 1, out var d));
+                var g = typeof(IClient).GUID; Ok(d.Activate(ref g, 23, IntPtr.Zero, out var o)); var c = (IClient)o;
+                Ok(c.Initialize(0, 0x88000000, 2_000_000, 0, new short[] { 1, 1, unchecked((short)rate), 0, unchecked((short)(rate * 2)), (rate * 2) >> 16, 2, 16, 0 }, IntPtr.Zero));
+                g = typeof(IRender).GUID; Ok(c.GetService(ref g, out o)); var r = (IRender)o; Ok(c.Size(out var size)); long at = 0; var started = false;
+                while (playing)
+                {
+                    Ok(c.Waiting(out var w)); var n = size - w;
+                    if (n > 0) { Ok(r.GetBuffer(n, out var p)); for (var i = 0; i < n; i++) Marshal.WriteInt16(p, i * 2, (short)(12_000 * Math.Sin(at++ * 2 * Math.PI * hz / rate))); Ok(r.ReleaseBuffer(n, 0)); }
+                    if (!started) { started = true; Ok(c.Start()); }
+                    Thread.Sleep(20);
+                }
+                c.Stop();
+            }
+            catch (Exception e) { Console.WriteLine("FAIL sound: Windows wouldn't play the note: " + e.Message); }
+        }) { IsBackground = true }.Start();
     }
-    public static void Hush() => PlaySound(null, IntPtr.Zero, 0);
+    public static void Hush() => playing = false;
 
     /// How high (from how often it crosses the middle) and how loud the left side is.
     public static (double hz, double level) Pitch(short[] pcm)

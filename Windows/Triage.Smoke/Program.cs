@@ -471,16 +471,7 @@ async Task<Phone> Connect()
             Check(on?["on"]?.GetValue<bool>() == true, "it's on: " + on?["why"]);
             async Task<short[]> Hear(int ms) { p.Sounds.Clear(); var until = DateTime.UtcNow.AddMilliseconds(ms); while (DateTime.UtcNow < until) await Op("info", new()); return p.Sounds.SelectMany(b => SoundCodec.Open(b)!.Value.pcm).ToArray(); }
             var idle = await Hear(1500); Check(idle.Length == 0, $"nothing playing, nothing sent ({idle.Length})");
-            // the pretend card has two outputs, and which one Windows plays to is its own business: switch between them, the
-            // way plugging in headphones does, until the note's on the one Windows calls the default
-            Triage.Mixer.Shared.Refresh(); Triage.SoundDiag.Run();
-            for (var i = 0; i < Triage.Mixer.Shared.Devices.Count; i++)
-            {
-                Triage.Mixer.Shared.SetOutput(i); await Hear(2500); Triage.SoundTests.Play(440); await Hear(1000);
-                Console.WriteLine($"sound: output {i} {Triage.Mixer.Shared.Devices[i].Name}: {p.Sounds.Count} packets");
-                if (p.Sounds.Count > 20) break;
-                Triage.SoundTests.Hush();
-            }
+            Triage.SoundTests.Play(440);
             await Hear(700); var note = await Hear(3000);
             var (hz, level) = Triage.SoundTests.Pitch(note);
             Check(Math.Abs(hz - 440) < 3 && level > 1000 && note.Length / 2 is > 120_000 and < 165_000, $"a real 440 Hz note, heard on the phone at {hz:0.0} Hz, loudness {level:0}, {note.Length / 2 / 48.0:0} ms of it in 3 s");
