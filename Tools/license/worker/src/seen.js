@@ -7,7 +7,7 @@
 // trimmed first), which can't be turned back into a key. The install id is random, made by the app on first use; no
 // name, email, or device details. Offline, keys keep working and the app checks in later.
 //
-// KV (BETA namespace): seen:<hash> → {first, last, installs: {<id>: {p, v, first, last}}}; revoked:<hash> → reason.
+// KV (BETA namespace): seen:<hash> → {first, last, installs: {<id>: {p, v, first, last}}}; revoked:<hash> → reason; deleted:<hash> → when.
 // Phones don't count toward the 3 computers (they're unlimited), and an install not seen for 90 days stops counting.
 
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
@@ -53,7 +53,8 @@ export async function seen(request, env, now = new Date()) {
   const ids = Object.keys(rec.installs);
   if (ids.length > MAX_INSTALLS)
     for (const old of ids.sort((a, b) => rec.installs[a].last.localeCompare(rec.installs[b].last)).slice(0, ids.length - MAX_INSTALLS)) delete rec.installs[old];
-  if (changed) await env.BETA.put(`seen:${k}`, JSON.stringify(rec));     // at most once a day per install: KV's write budget
+  // a deleted key (always revoked too) isn't tracked again
+  if (changed && !(revoked != null && await env.BETA.get(`deleted:${k}`) != null)) await env.BETA.put(`seen:${k}`, JSON.stringify(rec));     // at most once a day per install: KV's write budget
   return json({ ok: true, revoked: revoked != null, computers: computersOf(rec, now.getTime()) });
 }
 
