@@ -21,6 +21,7 @@ public static class Ancestry
                 var line = Look(parent).line;
                 // only an agent's own line counts: the shell it was started from may say anything
                 if (line.Contains("codex", StringComparison.OrdinalIgnoreCase) && !line.Contains(" ask --from") && !line.Contains("triage-ask", StringComparison.OrdinalIgnoreCase)) o.AppendLine(line);
+                if (Shared(line)) break;
                 pid = parent;
             }
         }
@@ -35,11 +36,15 @@ public static class Ancestry
         try
         {
             var pid = Environment.ProcessId;
-            for (var i = 0; i < most; i++) { pid = Look(pid).parent; if (pid <= 4) break; up.Add(Process.GetProcessById(pid)); }
+            for (var i = 0; i < most; i++) { pid = Look(pid).parent; if (pid <= 4) break; up.Add(Process.GetProcessById(pid)); if (Shared(Look(pid).line)) break; }
         }
         catch { }
         return up.Count == 0 ? new TaskCompletionSource().Task : Task.WhenAny(up.Select(p => p.WaitForExitAsync()));
     }
+
+    /// Codex works in a server of its own that every window shares. Whichever window or script happened to start it says
+    /// nothing about this one, so looking stops there.
+    public static bool Shared(string line) => System.Text.RegularExpressions.Regex.IsMatch(line, @"codex(\.exe)?""?\s+app-server\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
 
     static (int parent, string line) Look(int pid)
     {

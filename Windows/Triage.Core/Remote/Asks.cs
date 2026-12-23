@@ -15,7 +15,8 @@ namespace Triage.Remote;
 public sealed record AskChoice(string Question, bool Many, List<string> Options);
 
 /// What the phone is shown. The agent's own request stays with the `triage ask` that's waiting.
-public sealed record Ask(string Id, string From, string Kind, string Title, string Text, string Folder, List<AskChoice> Choices, bool Cut, bool Blocks)
+public sealed record Ask(string Id, string From, string Kind, string Title, string Text, string Folder, List<AskChoice> Choices, bool Cut, bool Blocks,
+    string Session = "")        // which of the agent's conversations: two can be open at once
 {
     /// The whole request fits in a notification, so it can be approved from there. Anything longer has to be opened and
     /// read first: nobody should approve the half of a command they can see.
@@ -63,11 +64,12 @@ public static class AskFormat
         // like Codex: held only when nobody's there, so its own prompt is never kept from someone at the desk
         var codex = from == "Codex" || window;
         var folder = Path.GetFileName(S(hook["cwd"]).TrimEnd('/', '\\'));
+        var session = S(hook["session_id"]) is { Length: <= 80 } id ? id : "";
         if (S(hook["hook_event_name"]) == "Stop")
         {
             var said = S(hook["last_assistant_message"]).Trim();
             if (said.Length == 0) return null;
-            { var t = Clip(said, out var cut); return new(Ask.NewId("reply", t, cut), from, "reply", $"{from} is done", t, folder, new(), cut, true); }
+            { var t = Clip(said, out var cut); return new(Ask.NewId("reply", t, cut), from, "reply", $"{from} is done", t, folder, new(), cut, true, session); }
         }
         if (S(hook["hook_event_name"]) != "PermissionRequest") return null;
         var tool = S(hook["tool_name"]);
@@ -80,7 +82,7 @@ public static class AskFormat
                     (q["options"] as JsonArray ?? new()).OfType<JsonObject>().Select(o => S(o["label"])).Where(l => l.Length > 0).ToList())).ToList();
             if (qs.Count == 0 || qs.Any(q => q.Question.Length == 0)) return null;
             var asked = Clip(string.Join("\n", qs.Select(q => q.Question)), out var c);
-            return new(Ask.NewId("choice", asked, c), from, "choice", $"{from} has a question", asked, folder, qs, c, codex);
+            return new(Ask.NewId("choice", asked, c), from, "choice", $"{from} has a question", asked, folder, qs, c, codex, session);
         }
         // what it wants, in full: a command, a file and what goes in it, a plan, or the raw request for anything else
         string title, text;
@@ -96,7 +98,7 @@ public static class AskFormat
         else if (S(input["url"]) is { Length: > 0 } url) { title = $"{from} wants to open"; text = url; }
         else { title = $"{from} wants to use {tool}"; text = input.Count == 0 ? tool : input.ToJsonString(); }
         var full = Clip(text, out var k);
-        return new(Ask.NewId("permission", full, k), from, "permission", title, full, folder, new(), k, codex);
+        return new(Ask.NewId("permission", full, k), from, "permission", title, full, folder, new(), k, codex, session);
     }
 
     static string Clip(string s, out bool cut) { s = s.Trim(); cut = s.Length > Most; return cut ? s[..Most] : s; }
@@ -169,32 +171,32 @@ public static class AskFormat
 /// nothing for this. Pure: the clock and the keyboard come in from outside, so every case is tested. Mac: the same.
 public sealed class AskLater
 {
-    public sealed record Entry(string Key, string From, string Title, string Message, double At, double Grace, bool Hook);
+    public sealed record Entry(string Key, string From, string Session, string Title, string Message, double At, double Grace, bool Hook);
     readonly List<Entry> list = new(); readonly Dictionary<string, double> sent = new();
     public const double Keep = 60 * 60;
     public int Count { get { lock (list) return list.Count; } }
 
-    /// From a hook that knows what it's about. The newest from the same agent in the same folder is the one that counts.
+    /// From a hook that knows what it's about. The newest from the same conversation is the one that counts.
     public void Add(Ask a, double now, string machine)
     {
         var done = a.Kind == "reply";
         // using the PC right after a question means you saw it; a finished job is still news if you leave half a minute later
-        var e = new Entry($"{a.From}|{a.Folder}", a.From, a.Title, done ? a.Line : $"Waiting at the {machine}: {a.Line}", now, done ? 30 : 3, true);
+        var e = new Entry($"{a.From}|{(a.Session.Length > 0 ? a.Session : a.Folder)}", a.From, a.Session, a.Title, done ? a.Line : $"Waiting at the {machine}: {a.Line}", now, done ? 30 : 3, true);
         lock (list) { list.RemoveAll(x => x.Key == e.Key || (x.From == e.From && !x.Hook)); list.Add(e); }
     }
 
     /// From a tool's own "I've stopped", which says less: only when nothing better is there.
     public void Add(string from, string title, string message, double now)
     {
-        lock (list) { if (list.Any(x => x.From == from && x.Hook)) return; list.RemoveAll(x => x.From == from); list.Add(new(from, from, title, message, now, 3, false)); }
+        lock (list) { if (list.Any(x => x.From == from && x.Hook)) return; list.RemoveAll(x => x.From == from); list.Add(new(from, from, "", title, message, now, 3, false)); }
     }
 
-    /// What to send now. `idle`: seconds since the PC was last touched. `holding`: agents already asking through the phone.
-    public List<Entry> Due(double now, double idle, double away, Func<string, bool> holding)
+    /// What to send now. `idle`: seconds since the PC was last touched. `holding`: already asking through the phone (agent, conversation).
+    public List<Entry> Due(double now, double idle, double away, Func<string, string, bool> holding)
     {
         lock (list)
         {
-            list.RemoveAll(e => now - e.At > Keep || now - idle > e.At + e.Grace || holding(e.From));
+            list.RemoveAll(e => now - e.At > Keep || now - idle > e.At + e.Grace || holding(e.From, e.Session));
             if (idle < away) return new();
             var due = list.ToList(); list.Clear(); foreach (var e in due) sent[e.From] = now; return due;
         }
@@ -229,8 +231,12 @@ public sealed class Asks
 
     public List<Ask> Pending { get { lock (open) return open.Values.Where(w => w.Told).Select(w => w.Ask).ToList(); } }
 
-    /// This agent has a question open here, on the phone already or about to be.
-    public bool Holding(string from) { lock (open) return open.Values.Any(w => w.Ask.From == from && !w.Done.Task.IsCompleted); }
+    /// This agent has a question open here, on the phone already or about to be. With a conversation, only that one's: a
+    /// question waiting in one window mustn't swallow what another has to say.
+    public bool Holding(string from, string session = "")
+    {
+        lock (open) return open.Values.Any(w => w.Ask.From == from && !w.Done.Task.IsCompleted && (session == "" || w.Ask.Session == "" || w.Ask.Session == session));
+    }
 
     bool Away => Idle() is not double i || i >= AwaySeconds();
 

@@ -86,7 +86,7 @@ final class AIAlerts: ObservableObject {
     private func sendLater() {
         guard later.count > 0 else { return }
         let asks = Asks.shared
-        for e in later.due(now: Date().timeIntervalSince1970, idle: asks.idle(), away: asks.awaySeconds(), holding: asks.holding) { asks.plain(e) }
+        for e in later.due(now: Date().timeIntervalSince1970, idle: asks.idle(), away: asks.awaySeconds(), holding: { asks.holding($0, $1) }) { asks.plain(e) }
     }
 
     private func alert(_ msg: String, _ title: String, _ from: String?, answer: @escaping ([String: Any]) -> Void) {

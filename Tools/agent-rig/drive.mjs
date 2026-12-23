@@ -87,6 +87,8 @@ await start('codex', 'text', 999, { answer: 'reply', message: 'PHONE-REPLY run t
 
 for (const [who, name] of [['claude', 'Claude'], ['codex', 'Codex']]) {
   await start(who, 'text', 999, null); const told = await until(() => log('told reply'), 25000); await sleep(1500); await shut()
+  // Codex works on in a server of its own after its window's gone, so its question still stands until someone's back
+  if (who === 'codex') wr('idle', '1')
   ok(`${name}: close its window and the phone clears`, told && await until(() => log('gone'), 10000))
 }
 

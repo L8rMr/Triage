@@ -18,13 +18,14 @@ struct AskChoice {
 /// What the phone is shown. The agent's own request stays with the `triage ask` that's waiting.
 struct Ask {
     let id: String, from: String, kind: String, title: String, text: String, folder: String
+    let session: String     // which of the agent's conversations: two can be open at once
     let choices: [AskChoice]
     let cut: Bool
     let blocks: Bool        // the agent shows nothing at the computer while it waits for us
 
-    init(from: String, kind: String, title: String, text: String, folder: String, choices: [AskChoice] = [], cut: Bool, blocks: Bool) {
+    init(from: String, kind: String, title: String, text: String, folder: String, session: String = "", choices: [AskChoice] = [], cut: Bool, blocks: Bool) {
         self.id = Self.newID(kind, text, cut)
-        (self.from, self.kind, self.title, self.text, self.folder) = (from, kind, title, text, folder)
+        (self.from, self.kind, self.title, self.text, self.folder, self.session) = (from, kind, title, text, folder, session)
         (self.choices, self.cut, self.blocks) = (choices, cut, blocks)
     }
 
@@ -33,6 +34,7 @@ struct Ask {
               let title = o["title"] as? String, let text = o["text"] as? String else { return nil }
         (self.id, self.from, self.kind, self.title, self.text) = (id, from, kind, title, text)
         folder = o["folder"] as? String ?? ""
+        session = o["session"] as? String ?? ""
         cut = o["cut"] as? Bool ?? true
         blocks = o["blocks"] as? Bool ?? true
         choices = (o["choices"] as? [[String: Any]] ?? []).map {
@@ -54,7 +56,7 @@ struct Ask {
     var line: String { short ? text : AIAlerts.clip(text, 200) }
 
     var wire: [String: Any] {
-        ["id": id, "from": from, "kind": kind, "title": title, "text": text, "folder": folder, "cut": cut, "short": short, "blocks": blocks,
+        ["id": id, "from": from, "kind": kind, "title": title, "text": text, "folder": folder, "session": session, "cut": cut, "short": short, "blocks": blocks,
          "choices": choices.map { ["question": $0.question, "many": $0.many, "options": $0.options] as [String: Any] }]
     }
 }
@@ -67,14 +69,14 @@ enum AskFormat {
     static func read(_ from: String, _ hook: [String: Any], window: Bool = false) -> Ask? {
         // in a window it's like Codex: held only when nobody's there, so its own prompt is never kept from someone at the desk
         let codex = from == "Codex" || window
-        let folder = ((hook["cwd"] as? String ?? "") as NSString).lastPathComponent
+        let folder = ((hook["cwd"] as? String ?? "") as NSString).lastPathComponent, session = String((hook["session_id"] as? String ?? "").prefix(80))
         func clip(_ s: String) -> (String, Bool) {
             let t = s.trimmingCharacters(in: .whitespacesAndNewlines)
             return t.count > most ? (String(t.prefix(most)), true) : (t, false)
         }
         if hook["hook_event_name"] as? String == "Stop" {
             let (said, cut) = clip(hook["last_assistant_message"] as? String ?? "")
-            return said.isEmpty ? nil : Ask(from: from, kind: "reply", title: "\(from) is done", text: said, folder: folder, cut: cut, blocks: true)
+            return said.isEmpty ? nil : Ask(from: from, kind: "reply", title: "\(from) is done", text: said, folder: folder, session: session, cut: cut, blocks: true)
         }
         guard hook["hook_event_name"] as? String == "PermissionRequest", let tool = hook["tool_name"] as? String, !tool.isEmpty else { return nil }
         let input = hook["tool_input"] as? [String: Any] ?? [:]
@@ -86,7 +88,7 @@ enum AskFormat {
             }
             guard !qs.isEmpty, !qs.contains(where: { $0.question.isEmpty }) else { return nil }
             let (t, cut) = clip(qs.map(\.question).joined(separator: "\n"))
-            return Ask(from: from, kind: "choice", title: "\(from) has a question", text: t, folder: folder, choices: qs, cut: cut, blocks: codex)
+            return Ask(from: from, kind: "choice", title: "\(from) has a question", text: t, folder: folder, session: session, choices: qs, cut: cut, blocks: codex)
         }
         // what it wants, in full: a command, a file and what goes in it, a plan, or the raw request for anything else
         let title: String, text: String
@@ -101,7 +103,7 @@ enum AskFormat {
             text = input.isEmpty ? tool : (try? JSONSerialization.data(withJSONObject: input, options: [.sortedKeys, .withoutEscapingSlashes])).map { String(decoding: $0, as: UTF8.self) } ?? tool
         }
         let (t, cut) = clip(text)
-        return Ask(from: from, kind: "permission", title: title, text: t, folder: folder, cut: cut, blocks: codex)
+        return Ask(from: from, kind: "permission", title: title, text: t, folder: folder, session: session, cut: cut, blocks: codex)
     }
 
     /// What to print for the agent. nil (print nothing) unless the answer is one it was asked for.
@@ -179,17 +181,17 @@ enum AskFormat {
 /// forgotten either: if you don't touch the Mac again, your phone hears once you've really been away. The agent does
 /// nothing for this. Pure: the clock and the keyboard come in from outside, so every case is tested. Windows: the same.
 final class AskLater {
-    struct Entry { var key: String, from: String, title: String, message: String, at: Double, grace: Double, hook: Bool }
+    struct Entry { var key: String, from: String, session: String, title: String, message: String, at: Double, grace: Double, hook: Bool }
     private let lock = NSLock()
     private var list: [Entry] = [], sent: [String: Double] = [:]
     static let keep = 3600.0
     var count: Int { lock.withLock { list.count } }
 
-    /// From a hook that knows what it's about. The newest from the same agent in the same folder is the one that counts.
+    /// From a hook that knows what it's about. The newest from the same conversation is the one that counts.
     func add(_ a: Ask, now: Double, machine: String) {
         let done = a.kind == "reply"
         // using the Mac right after a question means you saw it; a finished job is still news if you leave half a minute later
-        let e = Entry(key: "\(a.from)|\(a.folder)", from: a.from, title: a.title, message: done ? a.line : "Waiting at the \(machine): \(a.line)", at: now, grace: done ? 30 : 3, hook: true)
+        let e = Entry(key: "\(a.from)|\(a.session.isEmpty ? a.folder : a.session)", from: a.from, session: a.session, title: a.title, message: done ? a.line : "Waiting at the \(machine): \(a.line)", at: now, grace: done ? 30 : 3, hook: true)
         lock.withLock { list.removeAll { $0.key == e.key || ($0.from == e.from && !$0.hook) }; list.append(e) }
     }
 
@@ -198,14 +200,14 @@ final class AskLater {
         lock.withLock {
             guard !list.contains(where: { $0.from == from && $0.hook }) else { return }
             list.removeAll { $0.from == from }
-            list.append(Entry(key: from, from: from, title: title, message: message, at: now, grace: 3, hook: false))
+            list.append(Entry(key: from, from: from, session: "", title: title, message: message, at: now, grace: 3, hook: false))
         }
     }
 
-    /// What to send now. `idle`: seconds since the Mac was last touched. `holding`: agents already asking through the phone.
-    func due(now: Double, idle: Double, away: Double, holding: (String) -> Bool) -> [Entry] {
+    /// What to send now. `idle`: seconds since the Mac was last touched. `holding`: already asking through the phone (agent, conversation).
+    func due(now: Double, idle: Double, away: Double, holding: (String, String) -> Bool) -> [Entry] {
         lock.withLock {
-            list.removeAll { now - $0.at > Self.keep || now - idle > $0.at + $0.grace || holding($0.from) }
+            list.removeAll { now - $0.at > Self.keep || now - idle > $0.at + $0.grace || holding($0.from, $0.session) }
             guard idle >= away else { return [] }
             defer { list = [] }
             for e in list { sent[e.from] = now }
@@ -246,8 +248,11 @@ final class Asks {
     private var open: [String: Waiting] = [:]
 
     var pending: [Ask] { lock.withLock { open.values.filter { $0.told && !$0.done }.map(\.ask) } }
-    /// This agent has a question open here, on the phone already or about to be.
-    func holding(_ from: String) -> Bool { lock.withLock { open.values.contains { $0.ask.from == from && !$0.done } } }
+    /// This agent has a question open here, on the phone already or about to be. With a conversation, only that one's: a
+    /// question waiting in one window mustn't swallow what another has to say.
+    func holding(_ from: String, _ session: String = "") -> Bool {
+        lock.withLock { open.values.contains { $0.ask.from == from && !$0.done && (session.isEmpty || $0.ask.session.isEmpty || $0.ask.session == session) } }
+    }
 
     /// Blocks the calling thread until the phone answers. nil: ask at the computer. `hungUp` is the agent leaving
     /// (answered there, or Escape).
@@ -360,10 +365,10 @@ enum Ancestry {
     static func above(_ most: Int = 5) -> [[String]] {
         var out: [[String]] = [], pid = getppid()
         for _ in 0..<most where pid > 1 {
-            out.append(args(pid))
-            var i = proc_bsdinfo()
-            guard proc_pidinfo(pid, PROC_PIDTBSDINFO, 0, &i, Int32(MemoryLayout<proc_bsdinfo>.size)) > 0 else { break }
-            pid = pid_t(i.pbi_ppid)
+            let a = args(pid)
+            out.append(a)
+            guard !shared(a), let p = look(pid) else { break }
+            pid = p.parent
         }
         return out
     }
@@ -372,10 +377,18 @@ enum Ancestry {
     /// it was running, and nobody would be left to hear the answer.
     static func hungUp(_ most: Int = 3) {
         var up: [(pid: pid_t, began: UInt64)] = [], pid = getppid()
-        while up.count < most, pid > 1, let p = look(pid) { up.append((pid, p.began)); pid = p.parent }
+        while up.count < most, pid > 1, let p = look(pid) {
+            up.append((pid, p.began))
+            if shared(args(pid)) { break }
+            pid = p.parent
+        }
         guard !up.isEmpty else { return }                 // already gone
         while up.allSatisfy({ look($0.pid)?.began == $0.began }) { usleep(500_000) }
     }
+
+    /// Codex works in a server of its own that every window shares. Whichever window or script happened to start it says
+    /// nothing about this one, so looking stops there.
+    static func shared(_ line: [String]) -> Bool { line.dropFirst().first == "app-server" }
 
     private static func look(_ pid: pid_t) -> (parent: pid_t, began: UInt64)? {
         var i = proc_bsdinfo()
@@ -453,8 +466,8 @@ extension AskFormat {
         // you'd only just left (the same cases as Windows)
         var missed = 0; s.missed = { _ in missed += 1 }
         on = true; idle = 5; _ = s.wait(r, hungUp: { false }); on = false; _ = s.wait(a, hungUp: { false }); ok(missed == 2, "what couldn't be asked is passed on, not dropped")
-        let l = AskLater(), none: (String) -> Bool = { _ in false }
-        func due(_ t: Double, idle: Double, _ h: (String) -> Bool = { _ in false }) -> [AskLater.Entry] { l.due(now: t, idle: idle, away: 120, holding: h) }
+        let l = AskLater(), none: (String, String) -> Bool = { _, _ in false }
+        func due(_ t: Double, idle: Double, _ h: (String, String) -> Bool = { _, _ in false }) -> [AskLater.Entry] { l.due(now: t, idle: idle, away: 120, holding: h) }
         l.add(r, now: 1000, machine: "Mac")
         ok(due(1060, idle: 70).isEmpty && l.count == 1, "a minute after you left, not yet")
         let d1 = due(1110, idle: 120); ok(d1.count == 1 && d1[0].title == "Codex is done" && due(1200, idle: 210).isEmpty, "two minutes after, once")
@@ -467,8 +480,16 @@ extension AskFormat {
         let d2 = due(1180, idle: 200); ok(d2.map(\.title) == ["Codex is done"], "only the newest from one agent, and the one that says most \(d2.map(\.title))")
         l.add(from: "Codex", title: "x", message: "y", now: 1000); l.add(p, now: 1001, machine: "Mac")
         let d3 = due(1130, idle: 200); ok(d3.count == 1 && d3[0].message == "Waiting at the Mac: npm test", "a question says it's waiting at the Mac")
-        l.add(p, now: 1000, machine: "Mac"); ok(due(1130, idle: 200, { $0 == "Codex" }).isEmpty && l.count == 0, "already asking through the phone: no second buzz")
+        l.add(p, now: 1000, machine: "Mac"); ok(due(1130, idle: 200, { f, _ in f == "Codex" }).isEmpty && l.count == 0, "already asking through the phone: no second buzz")
         l.add(r, now: 1000, machine: "Mac"); ok(due(4700, idle: 3800, none).isEmpty, "an hour old isn't news")
+        // two conversations with the same agent
+        func said(_ s: String) -> Ask { read("Codex", ["hook_event_name": "Stop", "last_assistant_message": "Done in \(s)", "cwd": "/Users/me/shop", "session_id": s])! }
+        l.add(said("one"), now: 1000, machine: "Mac"); l.add(said("two"), now: 1001, machine: "Mac")
+        let d4 = due(1130, idle: 200, { _, c in c == "one" }); ok(d4.map(\.message) == ["Done in two"], "one conversation waiting on the phone doesn't silence another")
+        on = true; idle = 600; s.longest = 5; s.tell = { _ in true }; var saw: [Bool] = []
+        later(0.6) { saw = [s.holding("Codex", "one"), s.holding("Codex", "two"), s.holding("Codex"), s.holding("Claude Code")]; idle = 1 }
+        _ = s.wait(said("one"), hungUp: { false }); ok(saw == [true, false, true, false], "and it knows which one is waiting \(saw)")
+        ok(Ancestry.shared(["/x/codex", "app-server", "--listen"]) && !Ancestry.shared(["/x/codex", "exec", "app-server"]), "the server every Codex window shares belongs to none of them")
         ok(RemoteAPI.writeOps.contains("aiAnswer") && !RemoteAPI.allOps.contains("aiAnswer") && !License.freeOps.contains("aiAnswer") && !RemoteAPI.allOps.contains("aiAsks"), "answering needs Full control and Pro")
         return bad
     }
