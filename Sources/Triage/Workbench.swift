@@ -374,7 +374,7 @@ struct WorkbenchHome: View {
                         ForEach(Places.favorites + model.pinned, id: \.path) { u in
                             jumpTile(Places.name(u), Places.symbol(u)) { model.route = .files; model.active.go(u) }
                                 .contextMenu {
-                                    Button("Open") { phones.showing = nil; model.route = .files; model.active.go(u) }
+                                    Button("Open") { model.route = .files; model.active.go(u) }
                                     Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([u]) }
                                     Button("Copy Path") { NSPasteboard.general.clearContents(); NSPasteboard.general.setString(u.path, forType: .string) }
                                 }
@@ -703,7 +703,7 @@ struct LocationsSidebar: View {
     }
 
     private func row(_ u: URL, symbol: String? = nil, note: String? = nil, dot: Color? = nil, eject: (() -> Void)? = nil) -> some View {
-        Button { phones.showing = nil; model.route = .files; model.active.go(u) } label: {
+        Button { model.route = .files; model.active.go(u) } label: {
             label(Places.name(u), symbol: symbol ?? Places.symbol(u), note: note, dot: dot, on: isCurrent(u), eject: eject)
         }
         .buttonStyle(.plain)
@@ -714,7 +714,6 @@ struct LocationsSidebar: View {
     @ViewBuilder private func common(_ u: URL) -> some View {
         Button("Open") { model.route = .files; model.active.go(u) }
         Button("Open in Second Pane") {
-            phones.showing = nil
             model.route = .files
             if model.panes.count < 2 { model.toggleSplit() }
             model.panes.last?.go(u)
