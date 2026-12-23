@@ -162,7 +162,7 @@ assert.match(page, /Approve and send the key/); assert.match(page, /Mac \+ iPhon
 assert.equal(r.headers.get("referrer-policy"), "no-referrer"); assert.equal(r.headers.get("x-frame-options"), "DENY");
 assert.equal(sent.length, 1, "GET sends nothing");
 // bad, tampered, moved and expired links
-assert.equal((await worker.fetch(new Request(approveURL.replace(/sig=../, "sig=00")), env)).status, 403);
+assert.equal((await worker.fetch(new Request(approveURL.replace(/sig=(..)/, (_, x) => "sig=" + (x === "00" ? "11" : "00"))), env)).status, 403);
 assert.equal((await worker.fetch(new Request(approveURL.replace(/exp=\d+/, `exp=${Number(aq.exp) + 86400}`)), env)).status, 403, "a longer expiry breaks the signature");
 assert.equal((await call(`/api/beta/approve?e=other%40example.com&exp=${aq.exp}&sig=${aq.sig}`)).status, 403, "a sig is for one address");
 const old = await approveLink(env, "Tester@Example.com", Date.now() - 15 * 86400000);
