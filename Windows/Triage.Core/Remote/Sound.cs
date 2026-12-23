@@ -13,6 +13,8 @@ public sealed class SoundShare
     CancellationTokenSource? run;
     public Guid? Owner { get; private set; }
     public string? Problem { get; private set; }
+    /// For the sound test: moments Windows has handed over, and the loudest of them.
+    public long Moments; public int Loudest;
     const string QuietKey = "sound.quieted";
 
     /// Starts for one phone (whoever had it before loses it). Answers why not, or null.
@@ -76,7 +78,7 @@ public sealed class SoundShare
                 var empty = 0; var look = DateTime.UtcNow.AddSeconds(1);
                 while (!stop.IsCancellationRequested)
                 {
-                    if (tap.Read(sender.Feed)) empty = 0;
+                    if (tap.Read(pcm => { Moments += pcm.Length / 2; foreach (var v in pcm) if (Math.Abs((int)v) > Loudest) Loudest = Math.Abs((int)v); sender.Feed(pcm); })) empty = 0;
                     else if (++empty >= 3) { sender.Quiet(); empty = 1; }      // Windows says nothing at all when nothing plays
                     if (DateTime.UtcNow > look) { look = DateTime.UtcNow.AddSeconds(1); if (Core.DefaultId() != tap.Id) break; }      // headphones in, or out
                     Thread.Sleep(10);

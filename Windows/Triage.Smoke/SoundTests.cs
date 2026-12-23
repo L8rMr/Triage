@@ -71,7 +71,7 @@ public static class SoundTests
     [ComImport, Guid("F294ACFC-3146-4483-A7BF-ADDCA7C260E2"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
     interface IRender { [PreserveSig] int GetBuffer(uint n, out IntPtr p); [PreserveSig] int ReleaseBuffer(uint n, uint flags); }
 
-    static volatile bool playing;
+    static volatile bool playing; public static long Played;
     /// Plays until Hush, to whatever Windows calls the default output. 44,100 mono on purpose: nothing about it matches what's sent.
     public static void Play(double hz)
     {
@@ -89,7 +89,7 @@ public static class SoundTests
                 while (playing)
                 {
                     Ok(c.Waiting(out var w)); var n = size - w;
-                    if (n > 0) { Ok(r.GetBuffer(n, out var p)); for (var i = 0; i < n; i++) Marshal.WriteInt16(p, i * 2, (short)(12_000 * Math.Sin(at++ * 2 * Math.PI * hz / rate))); Ok(r.ReleaseBuffer(n, 0)); }
+                    if (n > 0) { Ok(r.GetBuffer(n, out var p)); for (var i = 0; i < n; i++) Marshal.WriteInt16(p, i * 2, (short)(12_000 * Math.Sin(at++ * 2 * Math.PI * hz / rate))); Ok(r.ReleaseBuffer(n, 0)); Played += n; }
                     if (!started) { started = true; Ok(c.Start()); }
                     Thread.Sleep(20);
                 }
