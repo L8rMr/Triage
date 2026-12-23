@@ -44,8 +44,10 @@ final class TriageTests: XCTestCase {
         var got = Data(), done = false
         while !done { let r = try await ask("fetch", ["path": at[0], "offset": got.count, "max": 100_000]); got += Data(base64Encoded: r["data"] as! String)!; done = r["done"] as! Bool }
         XCTAssertEqual(got, png, "comes back byte for byte")
-        XCTAssertNotNil(UIImage(data: Data(base64Encoded: try await ask("thumb", ["path": at[0], "size": 80])["jpg"] as? String ?? "") ?? Data()), "has a small picture")
-        XCTAssertFalse((try await ask("search", ["q": "photos from today"])["hits"] as? [Any] ?? []).isEmpty)
+        let small = try await ask("thumb", ["path": at[0], "size": 80])["jpg"] as? String ?? ""
+        XCTAssertNotNil(UIImage(data: Data(base64Encoded: small) ?? Data()), "has a small picture")
+        let hits = try await ask("search", ["q": "photos from today"])["hits"] as? [Any] ?? []
+        XCTAssertFalse(hits.isEmpty)
         let copied = try await ask("copy", ["paths": [at[0]], "dir": "/Triage"])["done"] as? [String]
         XCTAssertEqual(try Data(contentsOf: own.appendingPathComponent((copied![0] as NSString).lastPathComponent)), png, "copies out of Photos whole")
         _ = try await ask("toolScan", ["kind": "dupes", "action": "start", "minMB": 0.01, "root": "/Photos"])
