@@ -287,7 +287,7 @@ function table(cols, rows, opt) {
   opt = opt || {};
   var id = "t" + Math.random().toString(36).slice(2, 8);
   var html = '<div class="tbar">' + (opt.search !== false ? '<input class="search" placeholder="Search" data-t="' + id + '">' : "") + (opt.tools || "") + (opt.csv ? '<button class="ibtn" data-csv="' + id + '">Export CSV</button>' : "") + "</div>";
-  html += '<div class="tw" style="max-height:' + (opt.whole ? "none" : (opt.max || 640) + "px") + '"><table id="' + id + '"><thead><tr>' + cols.map(function (c, i) { return '<th data-i="' + i + '" class="' + (c.num ? "num" : "") + '">' + esc(c.h) + "</th>"; }).join("") + "</tr></thead><tbody>";
+  html += '<div class="tw" style="max-height:' + (opt.whole ? "none" : (opt.max || 640) + "px") + '"><table id="' + id + '"><thead><tr>' + cols.map(function (c, i) { return '<th data-i="' + i + '" class="' + (c.num ? "num" : "") + (c.asc ? " s asc" : "") + '">' + esc(c.h) + "</th>"; }).join("") + "</tr></thead><tbody>";
   html += rows.length ? rows.map(function (r) { return "<tr>" + cols.map(function (c) { return '<td class="' + (c.num ? "num" : "") + '" data-v="' + esc(c.sort ? c.sort(r) : (c.v ? c.v(r) : "")) + '">' + (c.f ? c.f(r) : esc(c.v(r))) + "</td>"; }).join("") + "</tr>"; }).join("")
     : '<tr><td colspan="' + cols.length + '"><div class="empty">' + esc(opt.empty || "Nothing here yet.") + "</div></td></tr>";
   html += "</tbody></table></div>";
@@ -536,6 +536,8 @@ V.keys = function () {
     var plat = function (r) { return r.platforms.map(function (p) { return '<span class="pill">' + esc({ mac: "Mac", windows: "Windows", iphone: "iPhone", android: "Android" }[p] || p) + "</span>"; }).join(" "); };
     // one list: keys in use, then the gift and beta keys nobody has entered yet
     var all = rows.concat((k.unused || []).filter(function (r) { return !GONE[r.hash]; }).map(function (r) { return { hash: r.hash, kind: r.kind, who: r.who, key: r.key, revoked: r.revoked, used: r.used, marked: r.marked, unused: 1, platforms: [], versions: [], computers: 0, phones: 0, first: "", last: "" }; }));
+    // the unused ones by name and number: Gift #1, #2, … #10
+    all = all.slice(0, rows.length).concat(all.slice(rows.length).sort(function (a, b) { return String(a.who).localeCompare(String(b.who), undefined, { numeric: true }); }));
     var state = keyState;
     h += '<div class="card"><h3>Every key</h3><div class="pad"></div><div id="k-list"></div></div>';
     var cols = [
@@ -627,13 +629,15 @@ V.gifts = function () {
     var link = function (k) { return "https://triage.fyi/activate#" + k.key; };
     var sets = p.gifts.map(function (b) { return [b.note || "No name, " + date(b.at), b.keys.map(function (k) { return { n: k.n, key: k.key, hash: k.hash, used: k.used, marked: k.marked, revoked: k.revoked, note: b.note, at: b.at }; })]; });
     var byName = {}; sets = sets.filter(function (x) { if (byName[x[0]]) { byName[x[0]][1] = byName[x[0]][1].concat(x[1]); return false; } byName[x[0]] = x; return true; });
-    var every = [].concat.apply([], sets.map(function (x) { return x[1]; })).sort(function (a, b) { return b.n - a.n; });
+    var up = function (a, b) { return a.n - b.n; };
+    sets.forEach(function (x) { x[1].sort(up); });
+    var every = [].concat.apply([], sets.map(function (x) { return x[1]; })).sort(up);
     var state = keyState;
     h += '<div class="card"><h3>Every gift key</h3><div class="pad"></div><div id="g-list"></div></div>';
     view.innerHTML = h;
     pickList($("#g-list"), [["All", every]].concat(sets), function (list) {
       return table([
-        { h: "#", v: function (k) { return k.n; }, f: function (k) { return '<span class="mono dim">#' + k.n + "</span>"; } },
+        { h: "#", asc: 1, v: function (k) { return k.n; }, f: function (k) { return '<span class="mono dim">#' + k.n + "</span>"; } },
         { h: "For", v: function (k) { return k.note || ""; }, f: function (k) { return esc(k.note || "–"); } },
         { h: "Status", v: state, f: statePill },
         { h: "Key", v: function (k) { return k.key; }, f: function (k) { return '<code class="copy" data-copy="' + esc(k.key) + '" title="Copy the whole key">' + esc(k.key.slice(0, 22)) + "… ⧉</code>"; } },
