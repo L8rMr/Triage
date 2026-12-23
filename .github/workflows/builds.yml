@@ -32,34 +32,25 @@ jobs:
           def patch(kind, id, **a): return go("PATCH", f"/{kind}/{id}", json={"data": {"type": kind, "id": id, "attributes": a}})
           vs = go("GET", f"/apps/{app}/appStoreVersions?limit=6")["data"]
           for x in vs: print("BEFORE", x["attributes"]["versionString"], x["attributes"]["appVersionState"])
-          v = next((x for x in vs if x["attributes"]["versionString"] == V), None)
-          if v is None:
-              v = go("POST", "/appStoreVersions", json={"data": {"type": "appStoreVersions", "attributes": {"platform": "IOS", "versionString": V, "releaseType": "MANUAL"},
-                     "relationships": {"app": {"data": {"type": "apps", "id": app}}}}})
-              if not v: raise SystemExit(1)
-              v = v["data"]; print("CREATED", V)
-          if v["attributes"]["appVersionState"] != "PREPARE_FOR_SUBMISSION": print("STOP: not a draft"); raise SystemExit(1)
-          new = open(".github/whats-new.txt").read().strip(); es = open(".github/whats-new-es.txt").read().strip()
-          for l in go("GET", f"/appStoreVersions/{v['id']}/appStoreVersionLocalizations")["data"]:
-              patch("appStoreVersionLocalizations", l["id"], whatsNew=es if l["attributes"]["locale"].startswith("es") else new); print("WHATSNEW", l["attributes"]["locale"], "description:", len(l["attributes"].get("description") or ""), "keywords:", bool(l["attributes"].get("keywords")))
-          for t in range(40):   # Apple takes 10-20 minutes to process an upload
-              bs = go("GET", f"/builds?filter[app]={app}&filter[preReleaseVersion.version]={V}&sort=-uploadedDate&limit=3")["data"]
-              if any(b["attributes"]["processingState"] == "VALID" for b in bs): break
-              time.sleep(45)
-          for b in bs: print("BUILD", b["attributes"]["version"], b["attributes"]["processingState"], "encryption:", b["attributes"].get("usesNonExemptEncryption"))
-          ok = next((b for b in bs if b["attributes"]["processingState"] == "VALID"), None)
-          if ok:
-              go("PATCH", f"/appStoreVersions/{v['id']}/relationships/build", json={"data": {"type": "builds", "id": ok["id"]}}); print("ATTACHED", ok["attributes"]["version"])
-          # the notes for Apple's reviewer: contact details are never printed, the log is public
-          d = go("GET", f"/appStoreVersions/{v['id']}/appStoreReviewDetail"); d = (d or {}).get("data")
-          if d:
-              n = d["attributes"].get("notes") or ""
-              if "This iPhone" not in n:
-                  patch("appStoreReviewDetails", d["id"], notes=(n + "\n\nNew in 1.1.14: Files > This iPhone shows Photos and folders the user picks, for finding duplicates and large files. It works without a computer, photo access is optional, and iOS asks before any photo is deleted. Sharing with a paired computer is off until the user turns it on.").strip()[:4000]); print("NOTES added to", len(n))
-              print("CONTACT filled:", all(d["attributes"].get(k) for k in ("contactFirstName", "contactLastName", "contactPhone", "contactEmail")))
-          else: print("NOTES: none carried over")
-          v = go("GET", f"/appStoreVersions/{v['id']}?include=build")
-          print("AFTER", v["data"]["attributes"]["versionString"], v["data"]["attributes"]["appVersionState"], v["data"]["attributes"]["releaseType"], [i["attributes"]["version"] for i in v.get("included", [])])
-          for l in go("GET", f"/appStoreVersions/{v['data']['id']}/appStoreVersionLocalizations?include=appScreenshotSets")["data"]:
-              print("SAVED", l["attributes"]["locale"], (l["attributes"].get("whatsNew") or "")[:50], "screenshot sets:", len(l["relationships"].get("appScreenshotSets", {}).get("data") or []))
+          v = next(x for x in vs if x["attributes"]["versionString"] == V)
+          b = go("GET", f"/appStoreVersions/{v['id']}?include=build").get("included", [])
+          print("DRAFT", v["attributes"]["appVersionState"], v["attributes"]["releaseType"], [i["attributes"]["version"] for i in b])
+          if v["attributes"]["appVersionState"] != "PREPARE_FOR_SUBMISSION" or v["attributes"]["releaseType"] != "MANUAL" or [i["attributes"]["version"] for i in b] != ["20261223161554"]:
+              print("STOP: not the draft that was approved"); raise SystemExit(1)
+          subs = go("GET", f"/reviewSubmissions?filter[app]={app}&filter[platform]=IOS&filter[state]=READY_FOR_REVIEW")["data"]
+          if subs:
+              sub = subs[0]; items = go("GET", f"/reviewSubmissions/{sub['id']}/items?include=appStoreVersion")["data"]
+              print("OPEN submission with", len(items), "items")
+              if any((x["relationships"].get("appStoreVersion", {}).get("data") or {}).get("id") != v["id"] for x in items): print("STOP: something else is in it"); raise SystemExit(1)
+          else:
+              sub = go("POST", "/reviewSubmissions", json={"data": {"type": "reviewSubmissions", "attributes": {"platform": "IOS"}, "relationships": {"app": {"data": {"type": "apps", "id": app}}}}})
+              if not sub: raise SystemExit(1)
+              sub = sub["data"]; items = []
+          if not items and not go("POST", "/reviewSubmissionItems", json={"data": {"type": "reviewSubmissionItems", "relationships": {
+                  "reviewSubmission": {"data": {"type": "reviewSubmissions", "id": sub["id"]}}, "appStoreVersion": {"data": {"type": "appStoreVersions", "id": v["id"]}}}}}): raise SystemExit(1)
+          r = patch("reviewSubmissions", sub["id"], submitted=True)
+          if not r: raise SystemExit(1)
+          print("SUBMITTED", r["data"]["attributes"]["state"], r["data"]["attributes"].get("submittedDate"))
+          time.sleep(20)
+          for x in go("GET", f"/apps/{app}/appStoreVersions?limit=3")["data"]: print("AFTER", x["attributes"]["versionString"], x["attributes"]["appVersionState"], x["attributes"]["releaseType"])
           PY
