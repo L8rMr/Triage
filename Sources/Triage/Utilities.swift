@@ -133,7 +133,7 @@ enum ToolID: String, CaseIterable, Identifiable, Hashable {
         case .history: HealthHistoryView()
         case .wifi: WiFiView()
         case .sound: SoundView()
-        case .sensors, .privacy, .crashes, .browsers: ReportView(tool: self)
+        case .sensors, .privacy, .crashes, .browsers, .alerts: ReportView(tool: self)
         }
     }
 }

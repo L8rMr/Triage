@@ -648,9 +648,11 @@ struct HealthHistoryView: View {
                                     LineMark(x: .value("Time", s.t), y: .value("bpm", s.bpm))
                                         .foregroundStyle(Theme.heart)
                                 }
-                                RuleMark(y: .value("Alert", alertBPM))
-                                    .foregroundStyle(Theme.warn.opacity(0.6))
-                                    .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 4]))
+                                if Watch.shared.on("heart"), let k = WatchKind.of("heart") {
+                                    RuleMark(y: .value("Alert", Double(Watch.shared.limit(k))))
+                                        .foregroundStyle(Theme.warn.opacity(0.6))
+                                        .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 4]))
+                                }
                             }
                             .chartYScale(domain: 50.0...185.0)
                             .frame(height: 220)
