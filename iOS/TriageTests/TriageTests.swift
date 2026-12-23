@@ -181,6 +181,21 @@ extension TriageTests {
         XCTAssertEqual(c.first { $0.identifier == "TRIAGE_ASK_L" }?.actions.map(\.identifier), [AskRule.open])
     }
 
+    /// iOS closes an app that says it's done with a tapped notification from any thread but the main one (it did, in 1.1.14).
+    func testDoneWithANotificationIsSaidOnTheMainThread() async {
+        for off in [true, false] {
+            let main: Bool = await withCheckedContinuation { c in
+                DispatchQueue.global().async {
+                    AlertCenter.finish({ if off { await Task.detached { try? await Task.sleep(for: .milliseconds(20)) }.value } }) { c.resume(returning: Thread.isMainThread) }
+                }
+            }
+            XCTAssertTrue(main)
+        }
+        // and iOS is given these, not ones Swift makes out of an async function
+        let c = AlertCenter.shared as UNUserNotificationCenterDelegate
+        XCTAssertNotNil(c.userNotificationCenter(_:didReceive:withCompletionHandler:)); XCTAssertNotNil(c.userNotificationCenter(_:willPresent:withCompletionHandler:))
+    }
+
     func testAQuestionsAnswers() {
         let one = PhoneAsk.Choice(question: "Color?", many: false, options: ["Red", "Blue"]), two = PhoneAsk.Choice(question: "Sizes?", many: true, options: ["S", "M", "L"])
         XCTAssertEqual(AskSheet.answers([one, two], picked: ["Color?": ["Blue"], "Sizes?": ["L", "S"]], other: ["Sizes?": "XL"]), ["Color?": "Blue", "Sizes?": "S, L, XL"])
