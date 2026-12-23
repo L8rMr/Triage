@@ -471,9 +471,7 @@ async Task<Phone> Connect()
             Check(on?["on"]?.GetValue<bool>() == true, "it's on: " + on?["why"]);
             async Task<short[]> Hear(int ms) { p.Sounds.Clear(); var until = DateTime.UtcNow.AddMilliseconds(ms); while (DateTime.UtcNow < until) await Op("info", new()); return p.Sounds.SelectMany(b => SoundCodec.Open(b)!.Value.pcm).ToArray(); }
             var idle = await Hear(1500); Check(idle.Length == 0, $"nothing playing, nothing sent ({idle.Length})");
-            Triage.SoundTests.Play(440); await Hear(1500); Triage.SoundDiag.Run();
-            Triage.Mixer.Shared.Refresh(); var mx = Triage.Mixer.Shared;
-            Console.WriteLine($"sound: Windows handed over {SoundShare.Shared.Moments} moments, loudest {SoundShare.Shared.Loudest}, {SoundShare.Shared.Problem}; output {string.Join(" / ", mx.Devices.Select(d => d.Name))} #{mx.OutputIndex} volume {mx.Master:0.00} muted {mx.Muted}; note at {Triage.SoundTests.Played}; playing: {string.Join(", ", mx.Apps.Select(a => $"{a.Name} {a.Playing} {a.Level:0.00}"))}; {p.Sounds.Count} packets");
+            Triage.SoundTests.Play(440);
             await Hear(700); var note = await Hear(3000);
             var (hz, level) = Triage.SoundTests.Pitch(note);
             Check(Math.Abs(hz - 440) < 3 && level > 1000 && note.Length / 2 is > 120_000 and < 165_000, $"a real 440 Hz note, heard on the phone at {hz:0.0} Hz, loudness {level:0}, {note.Length / 2 / 48.0:0} ms of it in 3 s");
