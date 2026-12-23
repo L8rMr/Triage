@@ -4,7 +4,7 @@ import { DatabaseSync } from "node:sqlite";
 import assert from "node:assert/strict";
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { Stats, collect, recordSale } from "./src/stats.js";
-import { _test, admin, pageFor } from "./src/admin.js";
+import { _test, admin, pageFor, deleteKey, markKey, inUse } from "./src/admin.js";
 import { ADMIN_HTML } from "./src/admin-ui.js";
 import { keyHash } from "./src/seen.js";
 
@@ -104,5 +104,38 @@ if (out) {
   writeFileSync(`${out}/people.json`, JSON.stringify(ppl));
   writeFileSync(`${out}/downloads.json`, JSON.stringify({ downloads: ov.downloads, ranks: { rows: [{ date: "2026-12-20", country: "us", keyword: "cpu monitor", rank: 160 }, { date: "2026-12-21", country: "us", keyword: "cpu monitor", rank: 144 }, { date: "2026-12-21", country: "us", keyword: "remote desktop", rank: null }] } }));
   writeFileSync(`${out}/admin.html`, ADMIN_HTML.replace("__EMAIL__", "owner@example.com"));
+}
+// status set by hand
+{
+  const g = await keyHash(keys[2]), b = await keyHash(keys[0]);
+  const gift = async () => (await _test.people(env)).gifts.flatMap(x => x.keys).find(x => x.hash === g);
+  assert.equal((await gift()).used, false);
+  await markKey(env, g, true); assert.deepEqual([(await gift()).used, (await gift()).marked], [true, true]);
+  assert.equal((await _test.keys(env)).unused.find(x => x.hash === g).used, true, "same on Keys");
+  await markKey(env, g, false); assert.deepEqual([(await gift()).used, (await gift()).marked], [false, false], "back to what the check-ins say: no note kept");
+  await markKey(env, b, false); assert.equal((await _test.keys(env)).rows.find(x => x.hash === b).used, false, "a checked-in key can be set to not used");
+  assert.equal(inUse({ used: false, at: "2026-12-20" }, "2026-12-21"), true, "a later check-in wins");
+  await markKey(env, b, true); assert.equal((await env.BETA.get(`mark:${b}`)), null);
+  assert.equal((await markKey(env, "x", true)).status, 400);
+}
+// delete: off, out of every list, and it stays out when a computer still holding it checks in
+{
+  const { seen } = await import("./src/seen.js");
+  const h = await keyHash(keys[2]), bought = "e".repeat(64);
+  assert.equal((await deleteKey(env, "nope")).status, 400);
+  await env.BETA.put(`seen:${bought}`, JSON.stringify({ first: today, last: today, installs: { c1: { p: "mac", v: "1", first: today, last: today } } }));
+  assert.equal((await deleteKey(env, bought)).status, 409, "a bought key has to be revoked first");
+  assert.ok(await env.BETA.get(`seen:${bought}`));
+  await env.BETA.put("gift:two", JSON.stringify({ id: "two", at: "2026-12-15T00:00:00Z", by: "o", note: "Family", keys: [{ n: 2, key: "TRIAGE-AAAA-2" }, { n: 3, key: "TRIAGE-AAAA-3" }] }));
+  assert.equal((await deleteKey(env, await keyHash("TRIAGE-AAAA-2"))).ok, true);
+  assert.deepEqual(JSON.parse(await env.BETA.get("gift:two")).keys.map(x => x.n), [3], "the rest of the batch stays");
+  assert.equal((await deleteKey(env, h)).ok, true);
+  assert.equal(await env.BETA.get("gift:abc"), null, "an empty batch goes too");
+  const r = await (await seen(new Request("https://triage.fyi/api/license/seen", { method: "POST", body: JSON.stringify({ k: h, i: "install-0001", p: "mac", v: "1.1.13" }) }), env)).json();
+  assert.equal(r.revoked, true, "the app is told"); assert.equal(await env.BETA.get(`seen:${h}`), null);
+  const beta = await keyHash(keys[0]); assert.equal((await deleteKey(env, beta)).ok, true);
+  const k2 = await _test.keys(env), p2 = await _test.people(env);
+  assert.ok(![...k2.rows, ...k2.unused].some(x => x.hash === h || x.hash === beta), "not on Keys");
+  assert.ok(!p2.gifts.flatMap(b => b.keys).some(x => x.hash === h), "not on Gift keys");
 }
 console.log("admin ok: traffic, sources, countries, devices, sales, keys, beta, waitlist, gifts, downloads, ranks, Access gate");
