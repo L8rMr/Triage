@@ -24,7 +24,7 @@ jobs:
       - name: The real Triage.exe, in a folder with a space
         run: |
           dotnet publish Windows/Triage.App/Triage.App.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=false -o "C:\rig\Program Files\Triage"
-          dotnet build Tools/agent-rig/windows/rig.csproj -c Release -o C:\rig\bin
+          dotnet build Tools/agent-rig/windows/rig.csproj -c Release -o C:\rig\bin; if ($LASTEXITCODE) { exit 1 }
           cd C:\rig; npm init -y | Out-Null; npm i --no-audit --no-fund @anthropic-ai/claude-code@2.1.356 @openai/codex@0.179.0 node-pty | Out-Null
           Copy-Item "$env:GITHUB_WORKSPACE\Tools\agent-rig\windows\drive.mjs" C:\rig\drive.mjs
       - name: Ask the phone
