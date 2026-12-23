@@ -5,7 +5,7 @@ import { spawn, spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 
-const [root, exe, rig, tools] = process.argv.slice(2)
+const [given, exe, rig, tools] = process.argv.slice(2), root = fs.realpathSync(given)      // a Mac's /tmp is really /private/tmp
 const f = n => path.join(root, n), rd = n => { try { return fs.readFileSync(f(n), 'utf8') } catch { return '' } }
 const wr = (n, s) => fs.writeFileSync(f(n), s), sleep = ms => new Promise(r => setTimeout(r, ms))
 const win = process.platform === 'win32'
@@ -15,7 +15,7 @@ for (const p of ['proj', 'cproj']) spawnSync('git', ['init', '-q'], { cwd: f(p) 
 const key = 'dummykey-dummykey-aa', projs = Object.fromEntries([slash(f('proj')), f('proj')].map(p => [p, { hasTrustDialogAccepted: true, allowedTools: [] }]))
 wr('home/.claude.json', JSON.stringify({ numStartups: 9, hasCompletedOnboarding: true, theme: 'dark', customApiKeyResponses: { approved: [key], rejected: [] }, projects: projs }))
 wr('home/.claude/settings.json', JSON.stringify({ permissions: { defaultMode: 'default' } }))
-wr('home/.codex/config.toml', `model = "gpt-5"\nmodel_provider = "mock"\napproval_policy = "on-request"\nsandbox_mode = "workspace-write"\ncheck_for_update_on_startup = false\n[model_providers.mock]\nname = "mock"\nbase_url = "http://127.0.0.1:8766/v1"\nwire_api = "responses"\nenv_key = "MOCKKEY"\n[projects.'${f('cproj')}']\ntrust_level = "trusted"\n[projects.'${f('cproj').toLowerCase()}']\ntrust_level = "trusted"\n`)
+wr('home/.codex/config.toml', `model = "gpt-5"\nmodel_provider = "mock"\napproval_policy = "on-request"\nsandbox_mode = "workspace-write"\ncheck_for_update_on_startup = false\n[model_providers.mock]\nname = "mock"\nbase_url = "http://127.0.0.1:8766/v1"\nwire_api = "responses"\nenv_key = "MOCKKEY"\n${[...new Set([f('cproj'), f('cproj').toLowerCase()])].map(p => `[projects.'${p}']\ntrust_level = "trusted"\n`).join('')}`)
 wr('idle', '999'); wr('answer', ''); wr('mode', 'bash')
 const base = { ...process.env, USERPROFILE: home, HOME: home, CFFIXED_USER_HOME: home, SHELL: win ? '' : '/bin/zsh', RIG_ROOT: root, TRIAGE_HOME: f('store') }
 for (const s of ['claude-server.py', 'codex-server.py']) spawn(win ? 'python' : 'python3', [path.join(tools, s)], { env: base, stdio: ['ignore', 'ignore', fs.openSync(f(s + '.err'), 'w')] })
@@ -50,6 +50,7 @@ async function start(who, mode, idle, answer) {
   t.onData(d => { out += d; if (d.includes('\x1b[6n')) t?.write('\x1b[1;1R'); if (d.includes('\x1b[c')) t?.write('\x1b[?62c') })
   await until(() => who === 'claude' ? has('? for shortcuts') || has('manual mode') : has('Ask Codex') || has('need review') || has('trust'), 40000)
   await sleep(1500)
+  if (has("isn't trusted") || has('Error: loading')) { console.log(screen()); console.log('the test itself is set up wrong'); process.exit(1) }
   if (who === 'codex') {
     if (has('need review') || has('Review hooks')) { t.write('2'); await sleep(1000); t.write('\r'); await sleep(4000) }      // "trust these hooks", asked once
   }
