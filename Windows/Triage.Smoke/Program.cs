@@ -956,6 +956,7 @@ if (OperatingSystem.IsWindows())
 }
 
 // 4d2b. the rules for alerts you pick yourself
+failures += Triage.LaterTests.Run();
 failures += Triage.WatchTests.Run();
 failures += Triage.SoundTests.Run();
 

@@ -51,10 +51,37 @@ public sealed class AiAlerts
         asks.AwaySeconds = () => AiPrefs.AwayMinutes * 60;
         asks.Tell = TellPhones;
         asks.Gone = Settled;
+        asks.Missed = a => { if (AiPrefs.Answer && License.IsUnlocked) later.Add(a, Time.Now, "PC"); };
+        asks.Plain = e => Alert(e.Message, e.Title, e.From);
+        laterTimer = new Timer(async _ => await SendLater(), null, TimeSpan.FromSeconds(3), TimeSpan.FromSeconds(3));
         _ = Task.Run(Loop);
         sweeper = new Timer(async _ => await Sweep(), null, TimeSpan.FromSeconds(10), TimeSpan.FromMinutes(1));
         foreach (var d in DropDirs) try { Directory.CreateDirectory(d); } catch { }
         dropper = new Timer(_ => SweepDrops(), null, TimeSpan.FromSeconds(1), TimeSpan.FromMilliseconds(750));
+    }
+
+    // MARK: You'd only just left
+
+    readonly AskLater later = new();
+    Timer? laterTimer; int sendingLater;
+    async Task SendLater()
+    {
+        if (later.Count == 0 || Interlocked.Exchange(ref sendingLater, 1) == 1) return;
+        try
+        {
+            var asks = Asks.Shared;
+            foreach (var e in later.Due(Time.Now, asks.Idle() ?? double.MaxValue / 2, asks.AwaySeconds(), asks.Holding)) await asks.Plain(e);
+        }
+        catch { }
+        finally { sendingLater = 0; }
+    }
+
+    async Task<JsonObject> Alert(string msg, string? title, string? from)
+    {
+        var r = await HandleSend(Clip(msg, 240), title, from);
+        AiPrefs.NoteLast(from, r["ok"]?.GetValue<bool>() == true ? (r["via"]?.ToString() == "held" ? "held for quiet hours" : "sent")
+            : "not sent, " + (r["error"]?.ToString() ?? "").ToLowerInvariant());
+        return r;
     }
 
     // MARK: The drop folder (for agents in a sandbox)
@@ -171,18 +198,16 @@ public sealed class AiAlerts
         if (!License.IsUnlocked) return Fail("AI alerts are part of Triage Pro. Open Triage › Settings › License.");
         from = string.IsNullOrWhiteSpace(from) ? null : Clip(from, 40);
         // it's already on the phone as a question with buttons: Claude Code's own "needs your permission" would be a second buzz
-        if (auto && from != null && Asks.Shared.Pending.Any(a => a.From == from))
-            return new JsonObject { ["ok"] = true, ["via"] = "skipped", ["note"] = "Already on your phone, waiting for your answer" };
+        if (auto && from != null && Asks.Shared.Holding(from))
+            return new JsonObject { ["ok"] = true, ["via"] = "skipped", ["note"] = "Already waiting for your answer" };
         // A tool's own hook fires every time the agent stops for you. Only buzz the phone if you've stepped away.
-        if (auto && AiPrefs.AwayMinutes > 0 && IdleSeconds() is double idle && idle < AiPrefs.AwayMinutes * 60)
+        if (auto && AiPrefs.AwayMinutes > 0 && Asks.Shared.Idle() is double idle && idle < AiPrefs.AwayMinutes * 60)
         {
+            later.Add(from ?? "Your AI", title is { Length: > 0 } ? title : $"{from ?? "Your AI"} needs you", msg, Time.Now);
             AiPrefs.NoteLast(from, "skipped — you were at the PC");
-            return new JsonObject { ["ok"] = true, ["via"] = "skipped", ["note"] = $"Not sent: you're at this PC (used it {(int)idle} s ago)." };
+            return new JsonObject { ["ok"] = true, ["via"] = "skipped", ["note"] = $"Not sent: you're at this PC (used it {(int)idle} s ago). It goes to the phone if you leave without touching it." };
         }
-        var r = await HandleSend(msg, title, from);
-        AiPrefs.NoteLast(from, r["ok"]?.GetValue<bool>() == true ? (r["via"]?.ToString() == "held" ? "held for quiet hours" : "sent")
-            : "not sent, " + (r["error"]?.ToString() ?? "").ToLowerInvariant());
-        return r;
+        return await Alert(msg, title, from);
     }
 
     /// Seconds since the last keyboard or mouse input in this Windows session (null where that can't be read).

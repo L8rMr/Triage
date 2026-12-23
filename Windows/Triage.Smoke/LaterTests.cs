@@ -1,0 +1,32 @@
+using Triage.Remote;
+
+namespace Triage;
+
+/// An agent stopped just after you left. The Mac runs the same cases (--ask-check).
+public static class LaterTests
+{
+    public static int Run()
+    {
+        var bad = 0;
+        void Check(bool ok, string what) { Console.WriteLine($"{(ok ? "ok  " : "FAIL")} ask: {what}"); if (!ok) bad++; }
+        Ask A(string kind, string title, string text) => new(Ask.NewId(kind, text, false), "Codex", kind, title, text, "shop", new(), false, true);
+        Ask r = A("reply", "Codex is done", "All done"), p = A("permission", "Codex wants to run", "npm test");
+        var l = new AskLater();
+        List<AskLater.Entry> Due(double t, double idle, bool holding = false) => l.Due(t, idle, 120, _ => holding);
+        l.Add(r, 1000, "PC"); Check(Due(1060, 70).Count == 0 && l.Count == 1, "a minute after you left, not yet");
+        var d = Due(1110, 120); Check(d.Count == 1 && d[0].Title == "Codex is done" && Due(1200, 210).Count == 0, "two minutes after, once");
+        l.Add(r, 1000, "PC"); Check(Due(1100, 80).Count == 0 && Due(1140, 120).Count == 1, "finished, and you left 20 seconds later");
+        l.Add(r, 1000, "PC"); Check(Due(1100, 5).Count == 0 && l.Count == 0, "still using the PC: you've seen it");
+        l.Add(p, 1000, "PC"); Check(Due(1100, 90).Count == 0 && l.Count == 0, "answered at the desk, then left: nothing");
+        l.Add(p, 1000, "PC"); l.Add(r, 1050, "PC"); l.Add("Codex", "x", "y", 1051); d = Due(1180, 200);
+        Check(d.Count == 1 && d[0].Title == "Codex is done", "only the newest from one agent, and the one that says most");
+        l.Add("Codex", "x", "y", 1000); l.Add(p, 1001, "PC"); d = Due(1130, 200);
+        Check(d.Count == 1 && d[0].Message == "Waiting at the PC: npm test", "a question says it's waiting at the PC");
+        l.Add(p, 1000, "PC"); Check(Due(1130, 200, true).Count == 0 && l.Count == 0, "already asking through the phone: no second buzz");
+        l.Add(r, 1000, "PC"); Check(Due(4700, 3800).Count == 0, "an hour old isn't news");
+        var s = new Asks { On = () => true, Idle = () => 5 }; var missed = 0; s.Missed = _ => missed++;
+        s.Wait(r, default).Wait(); s.On = () => false; s.Wait(p, default).Wait(); s.On = () => true; s.Idle = () => 600; s.Wait(p, default).Wait();
+        Check(missed == 3, "what couldn't be asked is passed on, not dropped");
+        return bad;
+    }
+}

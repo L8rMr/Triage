@@ -16,6 +16,7 @@ AiAlerts.Shared.Start();
 var s = Asks.Shared;
 s.On = () => true; s.AwaySeconds = () => 120; s.Idle = () => double.Parse(Read("idle"));
 s.Gone = _ => L("gone");
+s.Plain = e => { L($"plain {e.Title} | {e.Message}"); return Task.CompletedTask; };
 s.Tell = a =>
 {
     L($"told {a.Kind} | {a.Title} | {a.Text.Replace("\n", "⏎")}");

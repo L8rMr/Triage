@@ -64,6 +64,9 @@ final class AIAlerts: ObservableObject {
         asks.on = { AIPrefs.answer && Pro.isUnlocked && RemoteServer.shared.canControl }
         asks.tell = { self.tellPhones($0) }
         asks.gone = { self.settled($0) }
+        asks.missed = { if AIPrefs.answer, Pro.isUnlocked { self.later.add($0, now: Date().timeIntervalSince1970, machine: "Mac") } }
+        asks.plain = { e in self.alert(e.message, e.title, e.from) { _ in } }
+        laterTimer = Timer.scheduledTimer(withTimeInterval: 3, repeats: true) { [weak self] _ in self?.sendLater() }
         q.async { self.listen(); self.watchDrops() }
         autoInstall()
         sweep()
@@ -74,6 +77,26 @@ final class AIAlerts: ObservableObject {
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + 3) { AIConnect.shared.upgrade(); AIAlerts.shared.releaseHeld() }
         DispatchQueue.main.asyncAfter(deadline: .now() + 8) { AIConnect.shared.askIfNeeded() }
+    }
+
+    // MARK: You'd only just left
+
+    private let later = AskLater()
+    private var laterTimer: Timer?
+    private func sendLater() {
+        guard later.count > 0 else { return }
+        let asks = Asks.shared
+        for e in later.due(now: Date().timeIntervalSince1970, idle: asks.idle(), away: asks.awaySeconds(), holding: asks.holding) { asks.plain(e) }
+    }
+
+    private func alert(_ msg: String, _ title: String, _ from: String?, answer: @escaping ([String: Any]) -> Void) {
+        DispatchQueue.main.async {
+            self.send(AIAlert(id: "alert-" + UUID().uuidString, title: title, message: Self.clip(msg, 240), from: from)) { r in
+                let via = r["via"] as? String
+                AIPrefs.noteLast(from, r["ok"] as? Bool == true ? (via == "held" ? "held for quiet hours" : "sent") : "not sent, " + ((r["error"] as? String) ?? "").lowercased())
+                self.q.async { answer(r) }
+            }
+        }
     }
 
     /// The `triage` command is there from the first launch, no button to find. Once only: if the person removes it,
@@ -190,26 +213,21 @@ final class AIAlerts: ObservableObject {
         guard !msg.isEmpty else { answer(["ok": false, "error": "Nothing to send: add a message"]); return }
         guard Pro.isUnlocked else { answer(["ok": false, "error": "AI alerts are part of Triage Pro. Open Triage › Settings › License."]); return }
         // it's already on the phone as a question with buttons: Claude Code's own "needs your permission" would be a second buzz
-        if o["auto"] as? Bool == true, let from, Asks.shared.pending.contains(where: { $0.from == from }) {
-            answer(["ok": true, "via": "skipped", "note": "Already on your phone, waiting for your answer"]); return
+        if o["auto"] as? Bool == true, let from, Asks.shared.holding(from) {
+            answer(["ok": true, "via": "skipped", "note": "Already waiting for your answer"]); return
         }
         // A tool's own hook fires every time the agent stops for you. Only buzz the phone if you've stepped away.
         if o["auto"] as? Bool == true {
-            let idle = Self.idleSeconds(), away = AIPrefs.awayMinutes * 60
+            let idle = Asks.shared.idle(), away = AIPrefs.awayMinutes * 60
             if away > 0, idle < Double(away) {
+                later.add(from: from ?? "Your AI", title: title, message: msg, now: Date().timeIntervalSince1970)
                 AIPrefs.noteLast(from, "skipped — you were at the Mac")
-                answer(["ok": true, "via": "skipped", "note": "Not sent: you're at this Mac (used it \(Int(idle)) s ago)."])
+                answer(["ok": true, "via": "skipped", "note": "Not sent: you're at this Mac (used it \(Int(idle)) s ago). It goes to the phone if you leave without touching it."])
                 return
             }
         }
         if let why = flooded(msg) { AIPrefs.noteLast(from, "not sent, " + why.lowercased()); answer(["ok": false, "error": why]); return }
-        DispatchQueue.main.async {
-            self.send(AIAlert(id: "alert-" + UUID().uuidString, title: title, message: msg, from: from)) { r in
-                let via = r["via"] as? String
-                AIPrefs.noteLast(from, r["ok"] as? Bool == true ? (via == "held" ? "held for quiet hours" : "sent") : "not sent, " + ((r["error"] as? String) ?? "").lowercased())
-                self.q.async { answer(r) }
-            }
-        }
+        alert(msg, title, from, answer: answer)
     }
 
     /// Seconds since the last keyboard, mouse or trackpad input on this Mac.

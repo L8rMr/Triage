@@ -167,6 +167,44 @@ enum AskFormat {
     }
 }
 
+/// An agent stopped for you while you were still at the Mac, or had only just left. It isn't on your phone, but it isn't
+/// forgotten either: if you don't touch the Mac again, your phone hears once you've really been away. The agent does
+/// nothing for this. Pure: the clock and the keyboard come in from outside, so every case is tested. Windows: the same.
+final class AskLater {
+    struct Entry { var key: String, from: String, title: String, message: String, at: Double, grace: Double, hook: Bool }
+    private let lock = NSLock()
+    private var list: [Entry] = []
+    static let keep = 3600.0
+    var count: Int { lock.withLock { list.count } }
+
+    /// From a hook that knows what it's about. The newest from the same agent in the same folder is the one that counts.
+    func add(_ a: Ask, now: Double, machine: String) {
+        let done = a.kind == "reply"
+        // using the Mac right after a question means you saw it; a finished job is still news if you leave half a minute later
+        let e = Entry(key: "\(a.from)|\(a.folder)", from: a.from, title: a.title, message: done ? a.line : "Waiting at the \(machine): \(a.line)", at: now, grace: done ? 30 : 3, hook: true)
+        lock.withLock { list.removeAll { $0.key == e.key || ($0.from == e.from && !$0.hook) }; list.append(e) }
+    }
+
+    /// From a tool's own "I've stopped", which says less: only when nothing better is there.
+    func add(from: String, title: String, message: String, now: Double) {
+        lock.withLock {
+            guard !list.contains(where: { $0.from == from && $0.hook }) else { return }
+            list.removeAll { $0.from == from }
+            list.append(Entry(key: from, from: from, title: title, message: message, at: now, grace: 3, hook: false))
+        }
+    }
+
+    /// What to send now. `idle`: seconds since the Mac was last touched. `holding`: agents already asking through the phone.
+    func due(now: Double, idle: Double, away: Double, holding: (String) -> Bool) -> [Entry] {
+        lock.withLock {
+            list.removeAll { now - $0.at > Self.keep || now - idle > $0.at + $0.grace || holding($0.from) }
+            guard idle >= away else { return [] }
+            defer { list = [] }
+            return list
+        }
+    }
+}
+
 /// Everything waiting for an answer on this Mac.
 final class Asks {
     static let shared = Asks()
@@ -179,6 +217,10 @@ final class Asks {
     var tell: (Ask) -> Bool = { _ in false }
     /// It's settled: phones take it down.
     var gone: (String) -> Void = { _ in }
+    /// Nobody could be asked through the phone just now; it may still want telling later.
+    var missed: (Ask) -> Void = { _ in }
+    /// Sends an ordinary alert, no buttons.
+    var plain: (AskLater.Entry) -> Void = { _ in }
     var longest: TimeInterval = 55 * 60
 
     private final class Waiting {
@@ -192,13 +234,15 @@ final class Asks {
     private var open: [String: Waiting] = [:]
 
     var pending: [Ask] { lock.withLock { open.values.filter { $0.told && !$0.done }.map(\.ask) } }
+    /// This agent has a question open here, on the phone already or about to be.
+    func holding(_ from: String) -> Bool { lock.withLock { open.values.contains { $0.ask.from == from && !$0.done } } }
 
     /// Blocks the calling thread until the phone answers. nil: ask at the computer. `hungUp` is the agent leaving
     /// (answered there, or Escape).
     func wait(_ ask: Ask, hungUp: () -> Bool) -> [String: Any]? {
-        guard on() else { return nil }
+        guard on() else { missed(ask); return nil }
         // Codex shows nothing while it waits for us, and a finished turn looks busy: only hold those when nobody's there
-        if ask.blocks && idle() < awaySeconds() { return nil }
+        if ask.blocks && idle() < awaySeconds() { missed(ask); return nil }
         let w = Waiting(ask)
         guard lock.withLock({ () -> Bool in if open.count >= 20 { return false }; open[ask.id] = w; return true }) else { return nil }
         defer {
@@ -212,7 +256,7 @@ final class Asks {
             if ask.blocks && i < 3 { return nil }            // back at the keyboard: hand it straight back
             if !w.told && i >= awaySeconds() {
                 lock.withLock { w.told = true }
-                if !tell(ask) { return nil }
+                if !tell(ask) { missed(ask); return nil }
             }
             if w.ready.wait(timeout: .now() + 0.4) == .success { return lock.withLock { w.answer } }
         }
@@ -376,6 +420,23 @@ extension AskFormat {
         ok(s.wait(a, hungUp: { left }) == nil, "the agent hanging up ends it")
         s.longest = 0.5; ok(s.wait(a, hungUp: { false }) == nil, "no answer is no approval")
         on = false; ok(s.wait(a, hungUp: { false }) == nil, "turned off, it asks at the computer")
+        // you'd only just left (the same cases as Windows)
+        var missed = 0; s.missed = { _ in missed += 1 }
+        on = true; idle = 5; _ = s.wait(r, hungUp: { false }); on = false; _ = s.wait(a, hungUp: { false }); ok(missed == 2, "what couldn't be asked is passed on, not dropped")
+        let l = AskLater(), none: (String) -> Bool = { _ in false }
+        func due(_ t: Double, idle: Double, _ h: (String) -> Bool = { _ in false }) -> [AskLater.Entry] { l.due(now: t, idle: idle, away: 120, holding: h) }
+        l.add(r, now: 1000, machine: "Mac")
+        ok(due(1060, idle: 70).isEmpty && l.count == 1, "a minute after you left, not yet")
+        let d1 = due(1110, idle: 120); ok(d1.count == 1 && d1[0].title == "Codex is done" && due(1200, idle: 210).isEmpty, "two minutes after, once")
+        l.add(r, now: 1000, machine: "Mac"); ok(due(1100, idle: 80).count == 0 && due(1140, idle: 120).count == 1, "finished, and you left 20 seconds later")
+        l.add(r, now: 1000, machine: "Mac"); ok(due(1100, idle: 5).isEmpty && l.count == 0, "still using the Mac: you've seen it")
+        let p = Ask(from: "Codex", kind: "permission", title: "Codex wants to run", text: "npm test", folder: r.folder, cut: false, blocks: true); l.add(p, now: 1000, machine: "Mac"); ok(due(1100, idle: 90).isEmpty && l.count == 0, "answered at the desk, then left: nothing")
+        l.add(p, now: 1000, machine: "Mac"); l.add(r, now: 1050, machine: "Mac"); l.add(from: "Codex", title: "x", message: "y", now: 1051)
+        let d2 = due(1180, idle: 200); ok(d2.map(\.title) == ["Codex is done"], "only the newest from one agent, and the one that says most \(d2.map(\.title))")
+        l.add(from: "Codex", title: "x", message: "y", now: 1000); l.add(p, now: 1001, machine: "Mac")
+        let d3 = due(1130, idle: 200); ok(d3.count == 1 && d3[0].message == "Waiting at the Mac: npm test", "a question says it's waiting at the Mac")
+        l.add(p, now: 1000, machine: "Mac"); ok(due(1130, idle: 200, { $0 == "Codex" }).isEmpty && l.count == 0, "already asking through the phone: no second buzz")
+        l.add(r, now: 1000, machine: "Mac"); ok(due(4700, idle: 3800, none).isEmpty, "an hour old isn't news")
         ok(RemoteAPI.writeOps.contains("aiAnswer") && !RemoteAPI.allOps.contains("aiAnswer") && !License.freeOps.contains("aiAnswer") && !RemoteAPI.allOps.contains("aiAsks"), "answering needs Full control and Pro")
         return bad
     }

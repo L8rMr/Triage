@@ -21,6 +21,7 @@ enum AgentRig {
         let s = Asks.shared
         s.on = { true }; s.awaySeconds = { 120 }; s.idle = { Double(read("idle")) ?? 999 }
         s.gone = { _ in log("gone") }
+        s.plain = { log("plain \($0.title) | \($0.message)") }
         s.tell = { a in
             log("told \(a.kind) | \(a.title) | \(a.text.replacingOccurrences(of: "\n", with: "⏎"))")
             DispatchQueue.global().asyncAfter(deadline: .now() + 2.5) {

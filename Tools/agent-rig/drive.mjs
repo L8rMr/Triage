@@ -77,6 +77,15 @@ await start('codex', 'bash', 5, { answer: 'allow' }); ok('Codex: at the desk, it
 await start('codex', 'bash', 999, null); await until(() => log('told'), 20000); wr('idle', '1'); ok('Codex: touch the computer and its prompt appears', await until(() => has('Would you like to run'), 12000) && log('gone') && !made())
 await start('codex', 'text', 999, { answer: 'reply', message: 'PHONE-REPLY run the tests' }); ok('Codex: reply after it finished', await until(() => has('GOT-REPLY'), 25000))
 
+// nobody asked the AI to remember anything: it finishes, or asks, just after you leave, and the phone still hears
+for (const [who, name] of [['claude', 'Claude Code'], ['codex', 'Codex']]) {
+  await start(who, 'text', 40, null); await until(() => has('DONE'), 25000); await sleep(5000); const early = log('plain') || log('told')
+  wr('idle', '400'); ok(`${name}: finished just after you left, and the phone hears once you've been gone 2 minutes`, !early && await until(() => log(`plain ${name} is done`), 12000))
+  await sleep(5000); ok('  once', rd('app.log').split('plain ').length === 2)
+}
+await start('codex', 'bash', 40, null); await until(() => has('Would you like to run'), 20000); await sleep(4000); { const early = log('plain'); wr('idle', '400'); ok('Codex: asked just after you left, and the phone hears', !early && await until(() => log('plain Codex wants to run | Waiting at the'), 12000)) }
+await start('codex', 'text', 40, null); await until(() => has('DONE'), 25000); await sleep(33000); wr('idle', '1'); await sleep(4500); wr('idle', '400'); await sleep(8000); ok('Codex: you came back and saw it, so no ping', !log('plain'))
+
 app.kill(); await sleep(1000)
 await start('claude', 'bash', 999, { answer: 'allow' }); ok('Claude: with Triage closed, it asks at the computer', await until(() => has('Do you want to proceed'), 25000) && !made())
 await start('codex', 'bash', 999, { answer: 'allow' }); ok('Codex: with Triage closed, it asks at the computer', await until(() => has('Would you like to run'), 25000) && !made())

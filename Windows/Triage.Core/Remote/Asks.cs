@@ -158,6 +158,43 @@ public static class AskFormat
     }
 }
 
+/// An agent stopped for you while you were still at the PC, or had only just left. It isn't on your phone, but it isn't
+/// forgotten either: if you don't touch the PC again, your phone hears once you've really been away. The agent does
+/// nothing for this. Pure: the clock and the keyboard come in from outside, so every case is tested. Mac: the same.
+public sealed class AskLater
+{
+    public sealed record Entry(string Key, string From, string Title, string Message, double At, double Grace, bool Hook);
+    readonly List<Entry> list = new();
+    public const double Keep = 60 * 60;
+    public int Count { get { lock (list) return list.Count; } }
+
+    /// From a hook that knows what it's about. The newest from the same agent in the same folder is the one that counts.
+    public void Add(Ask a, double now, string machine)
+    {
+        var done = a.Kind == "reply";
+        // using the PC right after a question means you saw it; a finished job is still news if you leave half a minute later
+        var e = new Entry($"{a.From}|{a.Folder}", a.From, a.Title, done ? a.Line : $"Waiting at the {machine}: {a.Line}", now, done ? 30 : 3, true);
+        lock (list) { list.RemoveAll(x => x.Key == e.Key || (x.From == e.From && !x.Hook)); list.Add(e); }
+    }
+
+    /// From a tool's own "I've stopped", which says less: only when nothing better is there.
+    public void Add(string from, string title, string message, double now)
+    {
+        lock (list) { if (list.Any(x => x.From == from && x.Hook)) return; list.RemoveAll(x => x.From == from); list.Add(new(from, from, title, message, now, 3, false)); }
+    }
+
+    /// What to send now. `idle`: seconds since the PC was last touched. `holding`: agents already asking through the phone.
+    public List<Entry> Due(double now, double idle, double away, Func<string, bool> holding)
+    {
+        lock (list)
+        {
+            list.RemoveAll(e => now - e.At > Keep || now - idle > e.At + e.Grace || holding(e.From));
+            if (idle < away) return new();
+            var due = list.ToList(); list.Clear(); return due;
+        }
+    }
+}
+
 /// Everything waiting for an answer on this PC.
 public sealed class Asks
 {
@@ -171,6 +208,10 @@ public sealed class Asks
     public Func<Ask, Task<bool>> Tell = _ => Task.FromResult(false);
     /// It's settled: phones take it down.
     public Action<string> Gone = _ => { };
+    /// Nobody could be asked through the phone just now; it may still want telling later.
+    public Action<Ask> Missed = _ => { };
+    /// Sends an ordinary alert, no buttons.
+    public Func<AskLater.Entry, Task> Plain = _ => Task.CompletedTask;
     public TimeSpan Longest = TimeSpan.FromMinutes(55);
     public TimeSpan Beat = TimeSpan.FromMilliseconds(400);
 
@@ -179,14 +220,17 @@ public sealed class Asks
 
     public List<Ask> Pending { get { lock (open) return open.Values.Where(w => w.Told).Select(w => w.Ask).ToList(); } }
 
+    /// This agent has a question open here, on the phone already or about to be.
+    public bool Holding(string from) { lock (open) return open.Values.Any(w => w.Ask.From == from && !w.Done.Task.IsCompleted); }
+
     bool Away => Idle() is not double i || i >= AwaySeconds();
 
     /// Waits for the phone. null: ask at the computer. `gone` is the agent hanging up (answered there, or Escape).
     public async Task<JsonObject?> Wait(Ask ask, CancellationToken gone)
     {
-        if (!On()) return null;
+        if (!On()) { Missed(ask); return null; }
         // Codex shows nothing while it waits for us, and a finished turn looks busy: only hold those when nobody's there
-        if (ask.Blocks && !Away) return null;
+        if (ask.Blocks && !Away) { Missed(ask); return null; }
         var w = new Waiting { Ask = ask };
         lock (open) { if (open.Count >= 20) return null; open[ask.Id] = w; }
         try
@@ -197,7 +241,7 @@ public sealed class Asks
                 if (!On()) return null;
                 // back at the keyboard: hand it straight back
                 if (ask.Blocks && Idle() is double i && i < 3) return null;
-                if (!w.Told && Away) { w.Told = true; if (!await Tell(ask)) return null; }
+                if (!w.Told && Away) { w.Told = true; if (!await Tell(ask)) { Missed(ask); return null; } }
                 await Task.WhenAny(w.Done.Task, Task.Delay(Beat, gone));
             }
             return w.Done.Task.IsCompletedSuccessfully ? w.Done.Task.Result : null;
