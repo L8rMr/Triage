@@ -1,8 +1,13 @@
 name: Sound test
 
-# By hand only: gives a Windows build machine a pretend sound card (VB-CABLE, through scipy-style sound helpers) and
-# listens to a real note go from Windows, through Triage, to a pretend phone. No secrets, nothing is published.
-on: workflow_dispatch
+# Gives a Windows build machine a pretend sound card (VB-CABLE, set up by LABSN's sound helpers) and listens to a real
+# note go from Windows, through Triage, to a pretend phone. On its own, away from the release builds: it has no secrets
+# and publishes nothing.
+on:
+  workflow_dispatch:
+  push:
+    branches: [computer-sound]
+    paths: ['Windows/Triage.Core/Remote/**', 'Windows/Triage.Smoke/**', '.github/workflows/sound.yml']
 
 permissions:
   contents: read
