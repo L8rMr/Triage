@@ -126,6 +126,12 @@ public sealed class SignInWatch
         return null;
     }
 
+    /// What's in front, for the test with real windows.
+    public static string Front()
+    {
+        var b = new StringBuilder(400); GetWindowText(GetForegroundWindow(), b, b.Capacity); return b.ToString();
+    }
+
     /// The page's own name, without what the browser adds ("Sign in - Google Accounts and 2 more pages - Personal - Microsoft Edge").
     public static string Page(string title)
     {

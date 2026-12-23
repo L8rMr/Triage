@@ -33,10 +33,17 @@ jobs:
             $got = ''; foreach ($i in 1..12) { $got = (& dotnet C:\look\Triage.Smoke.dll --signin-look) -join ' '; if ($got -match $want) { break }; Start-Sleep 2 }
             if ($got -match $want) { "ok   ${what}: $got" } else { "FAIL ${what}: $got (wanted $want)"; $script:bad++ }
           }
-          $form = { param($pw) Add-Type -AssemblyName System.Windows.Forms; $f = New-Object Windows.Forms.Form; $f.Text = 'Test app'; $f.TopMost = $true; $t = New-Object Windows.Forms.TextBox; $t.UseSystemPasswordChar = $pw; $t.Text = 'hunter2'; $f.Controls.Add($t); $f.Add_Shown({ $f.Activate(); $t.Focus() }); [void]$f.ShowDialog() }
+          @'
+          param([switch]$Secret)
+          Add-Type -AssemblyName System.Windows.Forms
+          $f = New-Object Windows.Forms.Form; $f.Text = 'Test app'; $f.TopMost = $true
+          $t = New-Object Windows.Forms.TextBox; $t.UseSystemPasswordChar = $Secret; $t.Text = 'hunter2'; $f.Controls.Add($t)
+          $f.Add_Shown({ $f.WindowState = 'Minimized'; $f.WindowState = 'Normal'; $f.Activate(); [void]$t.Focus() })
+          [void]$f.ShowDialog()
+          '@ | Set-Content C:\p\box.ps1
           foreach ($pw in $false, $true) {
-            $p = Start-Process powershell -PassThru -WindowStyle Hidden -ArgumentList '-NoProfile', '-STA', '-Command', "& {$form} `$$pw"
-            Start-Sleep 5; Look "a window with $(if ($pw) {'a password box'} else {'an ordinary box'})" $(if ($pw) { '^waiting: password in ' } else { '^waiting: nothing' })
+            $p = Start-Process powershell -PassThru -ArgumentList (@('-NoProfile', '-STA', '-ExecutionPolicy', 'Bypass', '-File', 'C:\p\box.ps1') + $(if ($pw) { '-Secret' } else { @() }))
+            Start-Sleep 6; Look "a window with $(if ($pw) {'a password box'} else {'an ordinary box'})" $(if ($pw) { '^waiting: password in .*Test app' } else { '^waiting: nothing .*Test app' })
             Stop-Process $p -Force; Start-Sleep 1
           }
           $edge = "${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe"; $chrome = "$env:ProgramFiles\Google\Chrome\Application\chrome.exe"

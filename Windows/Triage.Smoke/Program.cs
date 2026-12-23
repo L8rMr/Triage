@@ -8,7 +8,7 @@ using Triage.Remote;
 // Exit code 0 = everything answered.
 
 // `--signin-look`: what's waiting on this screen right now, for the test with real windows (.github/workflows/signin.yml)
-if (args.Contains("--signin-look")) { Console.WriteLine("waiting: " + (SignInWatch.Waiting() is { } at ? $"{at.Kind} in {at.App}" : "nothing")); return 0; }
+if (args.Contains("--signin-look")) { Console.WriteLine("waiting: " + (SignInWatch.Waiting() is { } at ? $"{at.Kind} in {at.App}" : "nothing") + $" (front: {SignInWatch.Front()})"); return 0; }
 
 var home = Path.Combine(Path.GetTempPath(), "triage-smoke-" + Guid.NewGuid().ToString("N")[..6]);
 Environment.SetEnvironmentVariable("TRIAGE_HOME", home);
