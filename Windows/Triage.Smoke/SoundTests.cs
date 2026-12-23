@@ -64,7 +64,7 @@ public static class SoundTests
     [ComImport, Guid("1CB9AD4C-DBFA-4c32-B178-C2F568A703B2"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
     interface IClient
     {
-        [PreserveSig] int Initialize(int share, uint flags, long buffer, long period, short[] format, IntPtr session); [PreserveSig] int Size(out uint n); [PreserveSig] int Latency(out long t); [PreserveSig] int Waiting(out uint n);
+        [PreserveSig] int Initialize(int share, uint flags, long buffer, long period, [MarshalAs(UnmanagedType.LPArray)] short[] format, IntPtr session); [PreserveSig] int Size(out uint n); [PreserveSig] int Latency(out long t); [PreserveSig] int Waiting(out uint n);
         [PreserveSig] int Supported(int s, IntPtr f, out IntPtr c); [PreserveSig] int Mix(out IntPtr f); [PreserveSig] int Period(out long a, out long b); [PreserveSig] int Start(); [PreserveSig] int Stop(); [PreserveSig] int Reset(); [PreserveSig] int Event(IntPtr h);
         [PreserveSig] int GetService(ref Guid iid, [MarshalAs(UnmanagedType.IUnknown)] out object o);
     }
