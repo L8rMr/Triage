@@ -1,0 +1,17 @@
+Tu iPhone ahora puede responder por ti y cuidar sus propios archivos.
+
+• RESPONDE A TUS AGENTES DE IA: Cuando Claude Code o Codex quiere ejecutar algo y no estás frente a la computadora, ve exactamente qué es y apruébalo, recházalo o escribe una respuesta. Para aprobar, tu iPhone debe estar desbloqueado.
+
+• NADA SE QUEDA ESPERANDO: Recibe una alerta cuando una contraseña, una página de inicio de sesión o un permiso de administrador detiene algo en tu computadora.
+
+• LOS ARCHIVOS DE TU iPHONE: Encuentra duplicados, videos grandes y archivos olvidados en Fotos y en las carpetas que elijas. Activa la opción de compartir y ábrelos desde tu Mac o PC mientras Triage está abierto en tu iPhone.
+
+• ALERTAS A TU GUSTO: Procesador, memoria, temperatura, espacio en disco, batería y más, con tus propios límites.
+
+• ESCUCHA TU COMPUTADORA: El escritorio remoto ahora reproduce su sonido.
+
+• VE MÁS: Uso de la GPU, ventiladores y sensores, historial de fallas y qué apps usan la cámara o el micrófono.
+
+Además, bloqueo de la app, un Inicio más claro, reconexión más rápida y muchas correcciones.
+
+Algunas funciones necesitan Triage 1.1.14 en tu computadora. La actualización es gratis en triage.fyi.

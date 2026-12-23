@@ -39,10 +39,13 @@ jobs:
               if not v: raise SystemExit(1)
               v = v["data"]; print("CREATED", V)
           if v["attributes"]["appVersionState"] != "PREPARE_FOR_SUBMISSION": print("STOP: not a draft"); raise SystemExit(1)
-          new = open(".github/whats-new.txt").read().strip()
+          new = open(".github/whats-new.txt").read().strip(); es = open(".github/whats-new-es.txt").read().strip()
           for l in go("GET", f"/appStoreVersions/{v['id']}/appStoreVersionLocalizations")["data"]:
-              patch("appStoreVersionLocalizations", l["id"], whatsNew=new); print("WHATSNEW", l["attributes"]["locale"], "description:", len(l["attributes"].get("description") or ""), "keywords:", bool(l["attributes"].get("keywords")))
-          bs = go("GET", f"/builds?filter[app]={app}&filter[preReleaseVersion.version]={V}&sort=-uploadedDate&limit=3")["data"]
+              patch("appStoreVersionLocalizations", l["id"], whatsNew=es if l["attributes"]["locale"].startswith("es") else new); print("WHATSNEW", l["attributes"]["locale"], "description:", len(l["attributes"].get("description") or ""), "keywords:", bool(l["attributes"].get("keywords")))
+          for t in range(40):   # Apple takes 10-20 minutes to process an upload
+              bs = go("GET", f"/builds?filter[app]={app}&filter[preReleaseVersion.version]={V}&sort=-uploadedDate&limit=3")["data"]
+              if any(b["attributes"]["processingState"] == "VALID" for b in bs): break
+              time.sleep(45)
           for b in bs: print("BUILD", b["attributes"]["version"], b["attributes"]["processingState"], "encryption:", b["attributes"].get("usesNonExemptEncryption"))
           ok = next((b for b in bs if b["attributes"]["processingState"] == "VALID"), None)
           if ok:
