@@ -58,6 +58,8 @@ import com.alenlvovich.triage.ui.theme.Triage
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
+import com.alenlvovich.triage.feature.files.LocalFiles
+import com.alenlvovich.triage.feature.files.fileWords
 
 /** A setting with a few choices, opened as a menu (a SwiftUI Picker in a List). */
 @Composable
@@ -115,10 +117,8 @@ object Dupes {
 fun DuplicatesScreen() {
     val s = rememberToolState()
     val view = LocalView.current
-    val w = words(); val edit = canEdit()
-    val link by Core.repo.link.collectAsState()
-    val info by link.info.collectAsState()
-    val home = info?.home
+    val src = LocalFiles.current
+    val w = fileWords(); val edit = w.canEdit; val home = w.home
     val scope = rememberCoroutineScope()
     var groups by remember { mutableStateOf<List<List<DupFile>>>(emptyList()) }
     var running by remember { mutableStateOf(false) }
@@ -134,7 +134,7 @@ fun DuplicatesScreen() {
 
     suspend fun state() {
         s.attempt {
-            val d = Core.repo.call("toolScan", args("kind" to "dupes", "action" to "state"))
+            val d = src.call("toolScan", args("kind" to "dupes", "action" to "state"))
             val was = running
             running = d.bool("running") ?: false
             status = d.str("status") ?: ""
@@ -156,19 +156,19 @@ fun DuplicatesScreen() {
             section(footer = if (running) status.ifEmpty { "Looking…" } else "Files count as duplicates only when their contents are identical, byte for byte. The oldest copy is kept.", key = "setup") {
                 Row(Modifier.clickable { choosing = true }.then(RowPad)) {
                     Text("Look in", Modifier.weight(1f), color = Triage.palette.text)
-                    Text(root?.let { fileName(it) } ?: "Your home folder", color = Triage.palette.secondary)
+                    Text(root?.let { fileName(it) } ?: if (src.phone) "This whole phone" else "Your home folder", color = Triage.palette.secondary)
                 }
                 RowDivider()
                 ChoiceRow("Ignore files under", listOf(0.1 to "100 KB", 1.0 to "1 MB", 10.0 to "10 MB", 100.0 to "100 MB"), minMB) { minMB = it }
                 RowDivider()
                 ButtonRow(if (running) "Stop" else if (started) "Scan again" else "Find duplicates") {
                     scope.launch {
-                        if (running) { runCatching { Core.repo.call("toolScan", args("kind" to "dupes", "action" to "stop")) }; state() }
+                        if (running) { runCatching { src.call("toolScan", args("kind" to "dupes", "action" to "stop")) }; state() }
                         else {
                             started = true
                             val a = mutableListOf<Pair<String, Any?>>("kind" to "dupes", "action" to "start", "minMB" to minMB)
                             root?.let { a.add("root" to it) }
-                            runCatching { Core.repo.call("toolScan", args(*a.toTypedArray())) }
+                            runCatching { src.call("toolScan", args(*a.toTypedArray())) }
                             delay(900); state()
                         }
                     }
@@ -205,11 +205,11 @@ fun DuplicatesScreen() {
         }
     }
     if (choosing) FolderChooser("Look in", onClose = { choosing = false }) { root = it }
-    if (confirm) Confirm("Move ${marked.size} duplicate copies to the ${w.trash}?", "One copy of every file stays. You can put them back from the ${w.trash} on the ${w.mac}.",
+    if (confirm) Confirm("Move ${marked.size} duplicate copies to the ${w.trash}?", "One copy of every file stays. You can put them back from the ${w.trash}${if (src.phone) " for 30 days" else " on the ${w.short}"}.",
         "Move to ${w.trash}", onDismiss = { confirm = false }) {
         scope.launch {
             s.attempt {
-                val done = Core.repo.call("trash", args("paths" to marked.toList())).strings("trashed")
+                val done = src.call("trash", args("paths" to marked.toList())).strings("trashed")
                 groups = Dupes.after(groups, done)
                 marked = marked - done.toSet()
                 s.flash(view, "Moved ${done.size} to the ${w.trash}")
@@ -226,10 +226,8 @@ fun DuplicatesScreen() {
 fun ForgottenScreen() {
     val s = rememberToolState()
     val view = LocalView.current
-    val w = words(); val edit = canEdit()
-    val link by Core.repo.link.collectAsState()
-    val info by link.info.collectAsState()
-    val home = info?.home
+    val src = LocalFiles.current
+    val w = fileWords(); val edit = w.canEdit; val home = w.home
     val scope = rememberCoroutineScope()
     var items by remember { mutableStateOf<List<Forgotten>>(emptyList()) }
     var running by remember { mutableStateOf(false) }
@@ -239,13 +237,13 @@ fun ForgottenScreen() {
     var confirm by remember { mutableStateOf(false) }
     var searched by remember { mutableStateOf(false) }
 
-    HelpBar("Forgotten Files", "Big files in your home folder you haven't opened in a long time: good candidates to delete or move off.")
+    HelpBar("Forgotten Files", if (src.phone) "Big files on this phone that haven't changed in a long time: good candidates to delete or send to a computer." else "Big files in your home folder you haven't opened in a long time: good candidates to delete or move off.")
     ToolChrome(s, bottom = {
         if (edit && picks.isNotEmpty()) BottomAction("Move ${picks.size} to the ${w.trash}", danger = true) { confirm = true }
     }) {
         ToolList {
-            section(footer = "Big files in your home folder that you haven't opened in a long time.", key = "setup") {
-                ChoiceRow("Not opened in", listOf(6 to "6 months", 12 to "1 year", 24 to "2 years", 36 to "3 years"), months) { months = it }
+            section(footer = if (src.phone) "Android doesn't keep when a file was last opened, so this goes by when it last changed." else "Big files in your home folder that you haven't opened in a long time.", key = "setup") {
+                ChoiceRow(if (src.phone) "Not changed in" else "Not opened in", listOf(6 to "6 months", 12 to "1 year", 24 to "2 years", 36 to "3 years"), months) { months = it }
                 RowDivider()
                 ChoiceRow("Bigger than", listOf(10 to "10 MB", 50 to "50 MB", 200 to "200 MB", 1000 to "1 GB"), minMB) { minMB = it }
                 RowDivider()
@@ -253,10 +251,10 @@ fun ForgottenScreen() {
                     scope.launch {
                         searched = true; running = true; picks = emptySet()
                         s.attempt {
-                            var d = Core.repo.call("toolScan", args("kind" to "forgotten", "action" to "start", "months" to months, "minMB" to minMB))
+                            var d = src.call("toolScan", args("kind" to "forgotten", "action" to "start", "months" to months, "minMB" to minMB))
                             while (d.bool("running") == true) {
                                 delay(800)
-                                d = Core.repo.call("toolScan", args("kind" to "forgotten", "action" to "state"))
+                                d = src.call("toolScan", args("kind" to "forgotten", "action" to "state"))
                             }
                             items = d.list("items")
                         }
@@ -272,7 +270,7 @@ fun ForgottenScreen() {
                         Tick(on)
                         Column(Modifier.weight(1f)) {
                             Text(fileName(f.path), maxLines = 1, overflow = TextOverflow.Ellipsis, color = Triage.palette.text)
-                            Text(folderOf(f.path, home) + " · last opened " + Fmt.date(f.used), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            Text(folderOf(f.path, home) + (if (src.phone) " · last changed " else " · last opened ") + Fmt.date(f.used), maxLines = 1, overflow = TextOverflow.Ellipsis,
                                 style = MaterialTheme.typography.bodySmall, color = Triage.palette.secondary)
                         }
                         Text(Fmt.bytes(f.size), style = MaterialTheme.typography.bodyMedium, color = Triage.palette.text)
@@ -284,7 +282,7 @@ fun ForgottenScreen() {
     if (confirm) Confirm("Move ${picks.size} files to the ${w.trash}?", null, "Move to ${w.trash}", onDismiss = { confirm = false }) {
         scope.launch {
             s.attempt {
-                val done = Core.repo.call("trash", args("paths" to picks.toList())).strings("trashed").toSet()
+                val done = src.call("trash", args("paths" to picks.toList())).strings("trashed").toSet()
                 items = items.filter { it.path !in done }
                 picks = picks - done
                 s.flash(view, "Moved ${done.size} to the ${w.trash}")

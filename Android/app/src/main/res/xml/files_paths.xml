@@ -4,4 +4,7 @@
     <cache-path name="dl" path="dl/" />
     <cache-path name="pdf" path="pdf/" />
     <cache-path name="update" path="update/" />
+    <!-- this phone's own files, when the person opens or shares one from Files -->
+    <external-path name="phone" path="." />
+    <root-path name="card" path="storage/" />
 </paths>

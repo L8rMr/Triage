@@ -203,13 +203,24 @@ public sealed class FilesPage : PageBase
     {
         foreach (var p in panes) Hook(p);
         A.Go(Places.Home, false);
+        Loaded += (_, _) => PhoneFiles.Shared.Changed += PhonesMoved; Unloaded += (_, _) => PhoneFiles.Shared.Changed -= PhonesMoved;
     }
+
+    /// A phone's files instead of this PC's, until something else on the left is picked.
+    PhonePane? phone;
+    string phonesWere = "";
+    void PhonesMoved() => Dispatcher.BeginInvoke(() =>
+    {
+        var now = string.Join("|", PhoneFiles.Shared.Phones.Select(p => p.Id + p.Name + p.Sharing));
+        if (now != phonesWere) { phonesWere = now; Render(); }
+    });
 
     void Hook(Pane p) => p.Changed += () => Render();
 
     public override void Reopen(string route)
     {
-        if (route.StartsWith("place:")) { A.View = Store.Str("files.view") ?? A.View; var d = route[6..]; if (d == "::drives" || Directory.Exists(d)) A.Go(d); }
+        if (route.StartsWith("phone:")) { phone = new PhonePane(Shell, route[6..]); Render(); if (route.EndsWith("!dupes")) { phone = new PhonePane(Shell, route[6..^6]); Render(); phone.Duplicates(); } }
+        if (route.StartsWith("place:")) { phone = null; A.View = Store.Str("files.view") ?? A.View; var d = route[6..]; if (d == "::drives" || Directory.Exists(d)) A.Go(d); }
     }
 
     protected override UIElement Build()
@@ -217,6 +228,13 @@ public sealed class FilesPage : PageBase
         var g = new Grid();
         g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(232 * Look.Density) });
         g.ColumnDefinitions.Add(new ColumnDefinition());
+        if (phone != null)
+        {
+            g.Children.Add(new Border { Child = Sidebar(), BorderBrush = Look.Stroke, BorderThickness = new Thickness(0, 0, 1, 0), Background = Look.Sidebar });
+            (phone.Parent as Grid)?.Children.Remove(phone);
+            Grid.SetColumn(phone, 1); g.Children.Add(phone);
+            return g;
+        }
         if (preview) g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(240) });
         var side = new Border { Child = Sidebar(), BorderBrush = Look.Stroke, BorderThickness = new Thickness(0, 0, 1, 0), Background = Look.Sidebar };
         g.Children.Add(side);
@@ -247,15 +265,15 @@ public sealed class FilesPage : PageBase
         void Section(string t) => v.Children.Add(Ui.T(t.ToUpperInvariant(), 10, FontWeights.SemiBold, Look.Tertiary).Also(x => x.Margin = new Thickness(10, 14, 0, 4)));
         void Row(string name, string path, string symbol, string? note = null, bool pinned = false)
         {
-            var on = string.Equals(A.Dir, path, StringComparison.OrdinalIgnoreCase);
+            var on = phone == null && string.Equals(A.Dir, path, StringComparison.OrdinalIgnoreCase);
             var r = Ui.Row(Ui.H(9, Ui.Icon(symbol, 13, Look.Accent).Also(i => i.Width = 18), Ui.T(name, 13, on ? FontWeights.SemiBold : FontWeights.Normal)),
                 note != null ? Ui.T(note, 10, color: Look.Tertiary) : null);
             var b = new Border { Child = r, Padding = new Thickness(10, 6, 10, 6), CornerRadius = new CornerRadius(8), Background = on ? Look.Faint : Brushes.Transparent, Cursor = Cursors.Hand };
-            b.MouseLeftButtonUp += (_, _) => A.Go(path);
+            b.MouseLeftButtonUp += (_, _) => { phone = null; A.Go(path); };
             b.AllowDrop = path != "::drives";
             b.Drop += (_, e) => DropInto(path, e);
             var m = new ContextMenu();
-            m.Items.Add(Shell.Menu("Open", () => A.Go(path)));
+            m.Items.Add(Shell.Menu("Open", () => { phone = null; A.Go(path); }));
             if (panes.Count > 1) m.Items.Add(Shell.Menu("Open in Other Pane", () => panes[1 - active].Go(path)));
             if (path != "::drives") m.Items.Add(Shell.Menu("Show in Explorer", () => Platform.Open(path)));
             m.Items.Add(Shell.Menu("Copy Path", () => Clipboard.SetText(path)));
@@ -279,6 +297,20 @@ public sealed class FilesPage : PageBase
             string? free = null;
             try { if (d.IsReady) free = Fmt.Bytes(d.AvailableFreeSpace) + " free"; } catch { }
             Row(Folders.Name(d.Name), d.Name, d.DriveType == DriveType.Network ? "server.rack" : "internaldrive", free);
+        }
+        var phones = PhoneFiles.Shared.Phones;
+        if (phone != null && phones.All(p => p.Id != phone.Id)) phones.Add(new(phone.Id, "Phone", false, "off", ""));      // it just left: keep the row
+        if (phones.Count > 0) Section("Phones");
+        foreach (var p in phones)
+        {
+            var on = phone?.Id == p.Id;
+            var b = new Border
+            {
+                Child = Ui.Row(Ui.H(9, Ui.Icon("iphone", 13, Look.Accent).Also(i => i.Width = 18), Ui.T(p.Name, 13, on ? FontWeights.SemiBold : FontWeights.Normal)), p.Sharing == "off" ? Ui.T("off", 10, color: Look.Tertiary) : null),
+                Padding = new Thickness(10, 6, 10, 6), CornerRadius = new CornerRadius(8), Background = on ? Look.Faint : Brushes.Transparent, Cursor = Cursors.Hand,
+            };
+            b.MouseLeftButtonUp += (_, _) => { if (phone?.Id != p.Id) { phone = new PhonePane(Shell, p.Id); Render(); } };
+            v.Children.Add(b);
         }
         Section("Network");
         Row("Network", @"\\", "network");

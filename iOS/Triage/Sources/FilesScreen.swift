@@ -5,8 +5,19 @@ import UniformTypeIdentifiers
 
 // MARK: - Places (the sidebar of the Mac's file manager)
 
+/// Files: this iPhone or any connected computer.
 struct FilesScreen: View {
     let path: String?
+    @EnvironmentObject var link: MacLink
+    @AppStorage("files.phone") private var phone = false
+    var body: some View { PlacesScreen(path: path, phone: $phone).environmentObject(phone && path == nil ? MacLink.phone : link).id(phone) }
+}
+
+private struct PlacesScreen: View {
+    let path: String?
+    @Binding var phone: Bool
+    @ObservedObject private var share = PhoneShare.shared
+    @Environment(\.scenePhase) private var scene
     @EnvironmentObject var link: MacLink
     @State private var places: [Place] = []
     @State private var query = ""
@@ -32,17 +43,18 @@ struct FilesScreen: View {
                     }
                 }
             } else {
+                Section { WhoseFiles(phone: $phone) }
                 Section {
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 8) {
-                            ForEach(["largest videos", "big files in Downloads", "screenshots this week", "pdfs from last month", "dmg installers"], id: \.self) { s in
+                            ForEach(link.local ? ["largest videos", "screenshots this week", "videos older than 1 year", "pdfs from last month"] : ["largest videos", "big files in Downloads", "screenshots this week", "pdfs from last month", "dmg installers"], id: \.self) { s in
                                 Button(s) { asked = s }.buttonStyle(.bordered).controlSize(.small)
                             }
                         }
                     }
                     .listRowBackground(Color.clear)
                     .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
-                } header: { Text("Ask your \(W.mac)") }
+                } header: { Text(link.local ? "Ask this iPhone" : "Ask your \(W.mac)") }
                 Section("Places on \(link.macName)") {
                     ForEach(places) { p in
                         NavigationLink(value: FileEntry(name: p.name, path: p.path, dir: true)) {
@@ -50,23 +62,25 @@ struct FilesScreen: View {
                         }
                     }
                 }
+                if link.local { PhoneSections() }
             }
         }
         .listStyle(.insetGrouped)
         .scrollContentBackground(.hidden)
         .themeBackdrop()
         .navigationTitle("Files")
-        .helpTip("Browse your \(W.mac)'s folders. Ask in plain words (“big files in Downloads”). Tap a file to open it; long-press for Share, Open on \(W.mac), Move, Rename, Info, and more.")
-        .navigationDestination(for: FileEntry.self) { e in FolderScreen(path: e.path) }
+        .helpTip(link.local ? "Browse this iPhone's photos and the folders you've picked. Ask in plain words (“largest videos”). Tap to open; long-press for Share, Send to a computer, Move, Rename, Info, and more." : "Browse your \(W.mac)'s folders. Ask in plain words (“big files in Downloads”). Tap a file to open it; long-press for Share, Open on \(W.mac), Move, Rename, Info, and more.")
+        .navigationDestination(for: FileEntry.self) { e in FolderScreen(path: e.path).environmentObject(link) }
         // Results get the full folder screen: tap opens the file, long-press for every action.
         .navigationDestination(isPresented: Binding(get: { asked != nil }, set: { if !$0 { asked = nil } })) {
-            if let q = asked { FolderScreen(path: link.info?.home ?? "~", global: true, initialQuery: q) }
+            if let q = asked { FolderScreen(path: link.info?.home ?? "~", global: true, initialQuery: q).environmentObject(link) }
         }
         .searchable(text: $query, prompt: "Ask: largest videos in Downloads")
         .onSubmit(of: .search) { Task { await search() } }
         .onChange(of: query) { _, q in if q.isEmpty { results = nil } }
-        .task {
-            if places.isEmpty, let d = try? await link.call("favorites"), let p: [Place] = decode(d["places"] ?? []) { places = p }
+        .task(id: "\(link.macName)\(link.session)\(share.photosAllowed)\(share.folders.count)\(scene == .active)") {
+            if link.local { share.recheck() }
+            if let d = try? await link.call("favorites"), let p: [Place] = decode(d["places"] ?? []) { places = p }
         }
     }
 
@@ -137,14 +151,14 @@ struct FolderScreen: View {
             .themeBackdrop()
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
-            .searchable(text: $query, prompt: global ? "Ask your \(W.mac)" : "Search this folder")
+            .searchable(text: $query, prompt: global ? link.local ? "Ask this iPhone" : "Ask your \(W.mac)" : "Search this folder")
             .onSubmit(of: .search) { Task { await search() } }
             .onChange(of: query) { _, q in if q.isEmpty { results = nil } }
             .toolbar { toolbar }
             .task(id: "\(path)|\(hidden)") {
                 if let q = initialQuery, results == nil { query = q; await search() } else if !global { await load() }
             }
-            .navigationDestination(item: $showFolder) { f in FolderScreen(path: f.path) }
+            .navigationDestination(item: $showFolder) { f in FolderScreen(path: f.path).environmentObject(link) }
             .fullScreenCover(item: $editing) { src in NavigationStack { PDFEditView(source: src) }.environmentObject(link) }
             .refreshable { if results != nil { await search() } else { await load() } }
             .quickLookPreview($preview)
@@ -169,8 +183,8 @@ struct FolderScreen: View {
                 Button("Cancel", role: .cancel) {}
             }
             .confirmationDialog(trashTitle, isPresented: Binding(get: { confirmTrash != nil }, set: { if !$0 { confirmTrash = nil } }), titleVisibility: .visible) {
-                Button("Move to \(W.trash)", role: .destructive) { if let t = confirmTrash { trash(t) } }
-            } message: { Text("They go to the \(W.trash) on \(link.macName), so you can still put them back.") }
+                Button(inTrash ? "Delete" : inPhotos ? "Delete" : "Move to \(link.trashWord)", role: .destructive) { if let t = confirmTrash { trash(t) } }
+            } message: { Text(trashNote) }
             .fileImporter(isPresented: $importing, allowedContentTypes: [.item], allowsMultipleSelection: true) { r in
                 if case .success(let urls) = r { uploadFiles(urls) }
             }
@@ -223,11 +237,12 @@ struct FolderScreen: View {
         .listRowBackground(Color.clear)
         .contextMenu { menu(e) }
         .swipeActions(edge: .trailing) {
-            if link.canEdit && e.trashable == true { Button(role: .destructive) { confirmTrash = [e] } label: { Label("Trash", systemImage: "trash") } }
+            if inTrash { Button { putBack([e]) } label: { Label("Put Back", systemImage: "arrow.uturn.backward") }.tint(.phosphor) }
+            else if link.canEdit && e.trashable == true { Button(role: .destructive) { confirmTrash = [e] } label: { Label("Trash", systemImage: "trash") } }
             Button { inspected = e } label: { Label("Info", systemImage: "info.circle") }.tint(.gray)
         }
         .swipeActions(edge: .leading) {
-            if !e.isDir { Button { save([e]) } label: { Label("To iPhone", systemImage: "iphone.and.arrow.forward") }.tint(.phosphor) }
+            if !e.isDir { Button { save([e]) } label: { Label(link.local ? "Share" : "To iPhone", systemImage: link.local ? "square.and.arrow.up" : "iphone.and.arrow.forward") }.tint(.phosphor) }
         }
     }
 
@@ -263,8 +278,8 @@ struct FolderScreen: View {
         var a: [FileAction] = []
         if !e.isDir {
             a.append(FileAction(title: "Open", symbol: "eye") { open(e) })
-            a.append(FileAction(title: "Share or Save to iPhone", symbol: "square.and.arrow.up") { save([e]) })
-            if (e.name as NSString).pathExtension.lowercased() == "pdf" {
+            a.append(FileAction(title: link.local ? "Share" : "Share or Save to iPhone", symbol: "square.and.arrow.up") { save([e]) })
+            if !link.local, (e.name as NSString).pathExtension.lowercased() == "pdf" {
                 a.append(FileAction(title: "Edit PDF", symbol: "pencil.tip.crop.circle") { editPDF(e) })
             }
         }
@@ -275,16 +290,23 @@ struct FolderScreen: View {
             })
         }
         a.append(FileAction(title: "Copy Path", symbol: "link") { UIPasteboard.general.string = e.path; say("Path copied") })
+        if inTrash {
+            return a.filter { $0.title == "Open" } + [FileAction(title: "Put Back", symbol: "arrow.uturn.backward") { putBack([e]) }, FileAction(title: "Delete for Good", symbol: "trash", destructive: true) { confirmTrash = [e] }]
+        }
+        if link.local, !e.isDir {
+            for l in Links.shared.live where l.phase == .ready && l.canEdit { a.append(FileAction(title: "Send to \(l.macName)", symbol: l.isPC ? "pc" : "laptopcomputer") { sendTo(l, [e]) }) }
+        }
         if link.canEdit {
-            a.append(FileAction(title: "Open on \(W.mac)", symbol: W.symbol) { simple("open", e, done: "Opened on \(link.macName)") })
-            a.append(FileAction(title: "Show in \(W.finder) on \(W.mac)", symbol: "magnifyingglass") { simple("reveal", e, done: "Shown in \(W.finder)") })
-            if e.trashable == true {
+            if !link.local { a.append(FileAction(title: "Open on \(W.mac)", symbol: W.symbol) { simple("open", e, done: "Opened on \(link.macName)") })
+            a.append(FileAction(title: "Show in \(W.finder) on \(W.mac)", symbol: "magnifyingglass") { simple("reveal", e, done: "Shown in \(W.finder)") }) }
+            let photo = link.local && PhoneDrive.inPhotos(e.path)
+            if e.trashable == true, !photo {
                 a.append(FileAction(title: "Rename", symbol: "pencil") { newName = e.name; renaming = e })
                 a.append(FileAction(title: "Move to…", symbol: "folder") { pickItems = [e]; pickOp = "move" })
             }
             a.append(FileAction(title: "Copy to…", symbol: "doc.on.doc") { pickItems = [e]; pickOp = "copy" })
-            a.append(FileAction(title: "Duplicate", symbol: "plus.square.on.square") { run("copy", [e], to: (e.path as NSString).deletingLastPathComponent) })
-            if e.trashable == true { a.append(FileAction(title: "Move to \(W.trash)", symbol: "trash", destructive: true) { confirmTrash = [e] }) }
+            if !photo { a.append(FileAction(title: "Duplicate", symbol: "plus.square.on.square") { run("copy", [e], to: (e.path as NSString).deletingLastPathComponent) }) }
+            if e.trashable == true { a.append(FileAction(title: "Move to \(link.trashWord)", symbol: "trash", destructive: true) { confirmTrash = [e] }) }
         }
         return a
     }
@@ -324,7 +346,8 @@ struct FolderScreen: View {
                 Button("Done") { selecting = false; selection = [] }.fontWeight(.semibold)
             } else {
                 Menu {
-                    if link.canEdit {
+                    if link.local, !inTrash, !inPhotos, path != "/" { Button { newName = "New Folder"; makingFolder = true } label: { Label("New Folder", systemImage: "folder.badge.plus") } }
+                    if link.canEdit, !link.local {
                         Section("Send to \(link.macName)") {
                             Button { importing = true } label: { Label("Files from iPhone", systemImage: "doc.badge.arrow.up") }
                             Button { showPhotos = true } label: { Label("Photos & Videos", systemImage: "photo.badge.arrow.down") }
@@ -342,7 +365,7 @@ struct FolderScreen: View {
                         } label: { Label("Sort By", systemImage: "arrow.up.arrow.down") }
                         Toggle(isOn: $hidden) { Label("Show Hidden Files", systemImage: "eye.slash") }
                     }
-                    if link.canEdit {
+                    if link.canEdit, !link.local {
                         Button { simple("reveal", FileEntry(name: title, path: path, dir: true), done: "Shown in \(W.finder)") } label: { Label("Show in \(W.finder) on \(W.mac)", systemImage: W.symbol) }
                     }
                 } label: { Image(systemName: "ellipsis.circle").accessibilityLabel("More") }
@@ -350,7 +373,7 @@ struct FolderScreen: View {
         }
         if selecting {
             ToolbarItemGroup(placement: .bottomBar) {
-                Button { save(picked.filter { !$0.isDir }) } label: { Label("To iPhone", systemImage: "iphone.and.arrow.forward") }
+                Button { save(picked.filter { !$0.isDir }) } label: { Label(link.local ? "Share" : "To iPhone", systemImage: link.local ? "square.and.arrow.up" : "iphone.and.arrow.forward") }
                     .disabled(picked.filter { !$0.isDir }.isEmpty)
                 Spacer()
                 Button { pickItems = picked.filter { $0.trashable == true }; pickOp = "move" } label: { Label("Move", systemImage: "folder") }
@@ -367,10 +390,18 @@ struct FolderScreen: View {
         }
     }
 
+    private var inTrash: Bool { link.local && PhoneDrive.inTrash(path) }
+    private var inPhotos: Bool { link.local && PhoneDrive.inPhotos((confirmTrash ?? []).first?.path ?? path) }
+    private var trashNote: String {
+        inTrash ? "This can't be undone." : inPhotos ? "iOS asks you too, and Photos keeps them in Recently Deleted for 30 days."
+            : link.local ? "They stay in Triage's Trash for \(PhoneDrive.keepDays) days, so you can still put them back." : "They go to the \(link.trashWord) on \(link.macName), so you can still put them back."
+    }
+
     private var trashTitle: String {
         let t = confirmTrash ?? []
         let size = Fmt.bytes(t.compactMap(\.size).reduce(0, +))
-        return t.count == 1 ? "Move \(t[0].name) (\(size)) to the \(W.trash)?" : "Move \(t.count) items (\(size)) to the \(W.trash)?"
+        if inTrash || inPhotos { return "Delete \(t.count == 1 ? t[0].name : "\(t.count) items") (\(size))\(inTrash ? " for good" : "")?" }
+        return t.count == 1 ? "Move \(t[0].name) (\(size)) to the \(link.trashWord)?" : "Move \(t.count) items (\(size)) to the \(link.trashWord)?"
     }
 
     @ViewBuilder private var hud: some View {
@@ -424,10 +455,10 @@ struct FolderScreen: View {
     }
 
     private func fetch(_ items: [FileEntry]) async -> [URL] {
-        guard Pro.allow("Remote files") else { return [] }
+        guard link.local || Pro.allow("Remote files") else { return [] }
         var out: [URL] = []
         for (i, e) in items.enumerated() {
-            busy = items.count == 1 ? "Getting \(e.name)…" : "Getting \(i + 1) of \(items.count): \(e.name)"
+            if !link.local || PhoneDrive.inPhotos(e.path) { busy = items.count == 1 ? "Getting \(e.name)…" : "Getting \(i + 1) of \(items.count): \(e.name)" }
             progress = 0
             do { out.append(try await link.download(e.path) { progress = $0 }) } catch { self.error = error.localizedDescription; break }
         }
@@ -458,14 +489,14 @@ struct FolderScreen: View {
     }
 
     private func simple(_ op: String, _ e: FileEntry, done: String) {
-        guard Pro.allow("Remote files") else { return }
+        guard link.local || Pro.allow("Remote files") else { return }
         Task {
             do { _ = try await link.call(op, ["path": e.path]); say(done) } catch { self.error = error.localizedDescription }
         }
     }
 
     private func rename(_ e: FileEntry, to n: String) {
-        guard Pro.allow("Remote files") else { return }
+        guard link.local || Pro.allow("Remote files") else { return }
         Task {
             guard link.canRenameFiles else {
                 self.error = "Update Triage on your \(link.isPC ? "PC" : "Mac") to rename files from the iPhone."
@@ -480,14 +511,14 @@ struct FolderScreen: View {
     }
 
     private func mkdir(_ n: String) {
-        guard Pro.allow("Remote files") else { return }
+        guard link.local || Pro.allow("Remote files") else { return }
         Task {
             do { _ = try await link.call("mkdir", ["dir": path, "name": n]); await load() } catch { self.error = error.localizedDescription }
         }
     }
 
     private func run(_ op: String, _ items: [FileEntry], to dir: String) {
-        guard Pro.allow("Remote files") else { return }
+        guard link.local || Pro.allow("Remote files") else { return }
         Task {
             do {
                 let d = try await link.call(op, ["paths": items.map(\.path), "dir": dir])
@@ -500,14 +531,14 @@ struct FolderScreen: View {
     }
 
     private func trash(_ items: [FileEntry]) {
-        guard Pro.allow("Remote files") else { return }
+        guard link.local || Pro.allow("Remote files") else { return }
         Task {
             do {
                 let d = try await link.call("trash", ["paths": items.map(\.path)])
                 let done = (d["trashed"] as? [String]) ?? []
                 let freed = items.filter { done.contains($0.path) }.compactMap(\.size).reduce(0, +)
                 UINotificationFeedbackGenerator().notificationOccurred(.success)
-                say("Breathing room: \(Fmt.bytes(freed)) moved to the \(W.trash)")
+                say(inTrash || items.allSatisfy { link.local && PhoneDrive.inPhotos($0.path) } ? "Deleted" : "\(Fmt.bytes(freed)) moved to the \(link.trashWord)")
                 entries.removeAll { done.contains($0.path) }
                 results?.removeAll { done.contains($0.path) }
                 selecting = false; selection = []; inspected = nil
@@ -515,9 +546,38 @@ struct FolderScreen: View {
         }
     }
 
+    private func putBack(_ items: [FileEntry]) {
+        Task {
+            do {
+                let n = (try await link.call("untrash", ["paths": items.map(\.path)])["done"] as? [Any])?.count ?? 0
+                say("Put back \(n) item\(n == 1 ? "" : "s")"); selecting = false; selection = []; inspected = nil; await load()
+            } catch { self.error = error.localizedDescription }
+        }
+    }
+
+    /// This iPhone → a computer's Downloads.
+    private func sendTo(_ l: MacLink, _ items: [FileEntry]) {
+        guard Pro.allow("Remote files") else { return }
+        Task {
+            var sent = 0
+            do {
+                let places: [Place] = decode(try await l.call("favorites")["places"] ?? []) ?? []
+                let dir = places.first { $0.name == "Downloads" }?.path ?? "~/Downloads"
+                for e in items {
+                    busy = "Sending \(e.name)…"; progress = 0
+                    let u = try await link.download(e.path) { _ in }
+                    _ = try await l.upload(file: u, name: e.name, to: dir) { progress = $0 }
+                    sent += 1
+                }
+            } catch { self.error = error.localizedDescription }
+            busy = nil; selecting = false; selection = []
+            if sent > 0 { say("Sent \(sent) file\(sent == 1 ? "" : "s") to Downloads on \(l.macName)") }
+        }
+    }
+
     /// iPhone → Mac: anything from the Files app (iCloud Drive, On My iPhone, other apps' folders).
     private func uploadFiles(_ urls: [URL]) {
-        guard Pro.allow("Remote files") else { return }
+        guard link.local || Pro.allow("Remote files") else { return }
         Task {
             var sent = 0
             var skipped: [String] = []
@@ -537,7 +597,7 @@ struct FolderScreen: View {
     }
 
     private func uploadPhotos(_ items: [PhotosPickerItem]) {
-        guard Pro.allow("Remote files") else { return }
+        guard link.local || Pro.allow("Remote files") else { return }
         Task {
             var sent = 0
             for (i, item) in items.enumerated() {
@@ -638,7 +698,7 @@ struct ThumbView: View {
         }
         .task(id: entry.path) {
             guard wantsThumb else { return }
-            let key = "\(entry.path)|\(size)" as NSString
+            let key = "\(link.local ? "phone" : "")\(entry.path)|\(size)" as NSString
             if let hit = ThumbCache.shared.object(forKey: key) { image = hit; return }
             guard let d = try? await link.call("thumb", ["path": entry.path, "size": size]),
                   let b = (d["jpg"] as? String).flatMap({ Data(base64Encoded: $0) }), let img = UIImage(data: b) else { return }
@@ -712,12 +772,12 @@ private struct PickerFolder: View {
     var body: some View {
         List {
             if path != "/" {
-                NavigationLink { PickerFolder(path: (path as NSString).deletingLastPathComponent, verb: verb, choose: choose) } label: {
+                NavigationLink { PickerFolder(path: (path as NSString).deletingLastPathComponent, verb: verb, choose: choose).environmentObject(link) } label: {
                     Label("Up to \(((path as NSString).deletingLastPathComponent as NSString).lastPathComponent)", systemImage: "arrow.turn.left.up")
                 }
             }
             ForEach(dirs) { d in
-                NavigationLink { PickerFolder(path: d.path, verb: verb, choose: choose) } label: { Label(d.name, systemImage: "folder.fill") }
+                NavigationLink { PickerFolder(path: d.path, verb: verb, choose: choose).environmentObject(link) } label: { Label(d.name, systemImage: "folder.fill") }
             }
         }
         .navigationTitle((path as NSString).lastPathComponent)

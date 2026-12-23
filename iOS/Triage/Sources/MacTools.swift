@@ -321,7 +321,7 @@ struct DuplicatesScreen: View {
             Group {
                 Section {
                     Button { choosing = true } label: {
-                        LabeledContent("Look in", value: root.map { name($0) } ?? "Your home folder")
+                        LabeledContent("Look in", value: root.map { name($0) } ?? (link.local ? "Everything Triage can see" : "Your home folder"))
                     }
                     Picker("Ignore files under", selection: $minMB) {
                         Text("100 KB").tag(0.1); Text("1 MB").tag(1.0); Text("10 MB").tag(10.0); Text("100 MB").tag(100.0)
@@ -365,19 +365,19 @@ struct DuplicatesScreen: View {
         }
         .listStyle(.insetGrouped)
         .navigationTitle("Duplicate Finder")
-        .helpTip("Finds files whose contents are identical, byte for byte. One copy of each always stays; the rest go to the \(W.trash).")
+        .helpTip("Finds files whose contents are identical, byte for byte. One copy of each always stays; the rest go to the \(link.trashWord).")
         .safeAreaInset(edge: .bottom) {
             if link.canEdit && !marked.isEmpty && !running {
                 Button { confirm = true } label: {
-                    Text("Move \(marked.count) copies (\(Fmt.bytes(markedBytes))) to the \(W.trash)").font(.headline).frame(maxWidth: .infinity).padding(.vertical, 6)
+                    Text("Move \(marked.count) copies (\(Fmt.bytes(markedBytes))) to the \(link.trashWord)").font(.headline).frame(maxWidth: .infinity).padding(.vertical, 6)
                 }
                 .buttonStyle(.borderedProminent).tint(.coral).padding()
             }
         }
-        .confirmationDialog("Move \(marked.count) duplicate copies to the \(W.trash)?", isPresented: $confirm, titleVisibility: .visible) {
-            Button("Move to \(W.trash)", role: .destructive) { Task { await trash() } }
-        } message: { Text("One copy of every file stays. You can put them back from the \(W.trash) on the \(W.mac).") }
-        .sheet(isPresented: $choosing) { FolderChooser(title: "Look in") { root = $0 } }
+        .confirmationDialog("Move \(marked.count) duplicate copies to the \(link.trashWord)?", isPresented: $confirm, titleVisibility: .visible) {
+            Button("Move to \(link.trashWord)", role: .destructive) { Task { await trash() } }
+        } message: { Text("One copy of every file stays. You can put them back from the \(link.trashWord) on the \(W.mac).") }
+        .sheet(isPresented: $choosing) { FolderChooser(title: "Look in") { root = $0 }.environmentObject(link) }
         .toolChrome(error: $error, toast: $toast)
         .task { await state() }
     }
@@ -421,7 +421,7 @@ struct DuplicatesScreen: View {
             let done = (d["trashed"] as? [String]) ?? []
             groups = groups.map { $0.filter { !done.contains($0.path) } }.filter { $0.count > 1 }
             marked.subtract(done)
-            flash($toast, "Moved \(done.count) to the \(W.trash)")
+            flash($toast, "Moved \(done.count) to the \(link.trashWord)")
         } catch { self.error = error.localizedDescription }
     }
 }
@@ -465,14 +465,14 @@ struct ForgottenScreen: View {
         List {
             Group {
                 Section {
-                    Picker("Not opened in", selection: $months) {
+                    Picker(link.local ? "Not changed in" : "Not opened in", selection: $months) {
                         Text("6 months").tag(6); Text("1 year").tag(12); Text("2 years").tag(24); Text("3 years").tag(36)
                     }
                     Picker("Bigger than", selection: $minMB) {
                         Text("10 MB").tag(10); Text("50 MB").tag(50); Text("200 MB").tag(200); Text("1 GB").tag(1000)
                     }
                     Button(running ? "Searching…" : "Find forgotten files") { Task { await start() } }.disabled(running).fontWeight(.semibold)
-                } footer: { Text("Big files in your home folder that you haven't opened in a long time.") }
+                } footer: { Text(link.local ? "iOS doesn't say when a file was last opened, so this goes by when it was taken or last changed." : "Big files in your home folder that you haven't opened in a long time.") }
                 if !items.isEmpty {
                     Section("\(items.count) files · \(Fmt.bytes(items.reduce(0) { $0 + $1.size }))") {
                         ForEach(items) { f in
@@ -482,7 +482,7 @@ struct ForgottenScreen: View {
                                         .foregroundStyle(picks.contains(f.path) ? Color.phosphor : .secondary)
                                     VStack(alignment: .leading) {
                                         Text(name(f.path)).lineLimit(1)
-                                        Text(folder(f.path, home: link.info?.home) + " · last opened " + Fmt.date(f.used))
+                                        Text(folder(f.path, home: link.info?.home) + (link.local ? " · last changed " : " · last opened ") + Fmt.date(f.used))
                                             .font(.caption).foregroundStyle(.secondary).lineLimit(1)
                                     }
                                     Spacer()
@@ -504,13 +504,13 @@ struct ForgottenScreen: View {
         .safeAreaInset(edge: .bottom) {
             if link.canEdit && !picks.isEmpty {
                 Button { confirm = true } label: {
-                    Text("Move \(picks.count) to the \(W.trash)").font(.headline).frame(maxWidth: .infinity).padding(.vertical, 6)
+                    Text("Move \(picks.count) to the \(link.trashWord)").font(.headline).frame(maxWidth: .infinity).padding(.vertical, 6)
                 }
                 .buttonStyle(.borderedProminent).tint(.coral).padding()
             }
         }
-        .confirmationDialog("Move \(picks.count) files to the \(W.trash)?", isPresented: $confirm, titleVisibility: .visible) {
-            Button("Move to \(W.trash)", role: .destructive) { Task { await trash() } }
+        .confirmationDialog("Move \(picks.count) files to the \(link.trashWord)?", isPresented: $confirm, titleVisibility: .visible) {
+            Button("Move to \(link.trashWord)", role: .destructive) { Task { await trash() } }
         }
         .toolChrome(error: $error, toast: $toast)
     }
@@ -534,7 +534,7 @@ struct ForgottenScreen: View {
             let done = Set((d["trashed"] as? [String]) ?? [])
             items.removeAll { done.contains($0.path) }
             picks.subtract(done)
-            flash($toast, "Moved \(done.count) to the \(W.trash)")
+            flash($toast, "Moved \(done.count) to the \(link.trashWord)")
         } catch { self.error = error.localizedDescription }
     }
 }

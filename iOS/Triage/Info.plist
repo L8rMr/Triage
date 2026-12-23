@@ -14,6 +14,9 @@
     <key>LSRequiresIPhoneOS</key><true/>
     <key>ITSAppUsesNonExemptEncryption</key><false/>
     <key>NSCameraUsageDescription</key><string>Triage scans the pairing code on your computer's screen. Nothing is recorded.</string>
+    <key>NSPhotoLibraryUsageDescription</key><string>So you can browse, search, and clean up your photos and videos in Triage, and send them to your computers. Nothing leaves this iPhone unless you send it.</string>
+    <key>UIFileSharingEnabled</key><true/>
+    <key>LSSupportsOpeningDocumentsInPlace</key><true/>
     <key>NSFaceIDUsageDescription</key><string>Triage can ask for Face ID before anyone uses this phone to see or control your computers.</string>
     <key>NSLocalNetworkUsageDescription</key><string>Triage finds your Mac on this Wi-Fi so you can check its vitals and files.</string>
     <key>UIAppFonts</key>

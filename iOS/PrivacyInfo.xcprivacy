@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <!-- Shared by the app, the widgets and the notification extension (iOS/project.yml adds it to each).
-     Triage keeps nothing for tracking. The only required-reason API it calls is UserDefaults:
-     its own settings (CA92.1) and the app group the widgets and the notification extension read (1C8F.1).
+     Triage keeps nothing for tracking. The required-reason APIs it calls are UserDefaults:
+     its own settings (CA92.1) and the app group the widgets and the notification extension read (1C8F.1), and file dates: of its own files (C617.1), of files in folders the
+     person picked in Files › This iPhone (3B52.1), shown to that person (DDA9.1).
      The Mac's uptime, disk space and file dates shown in the app come from the Mac, not from this phone's APIs. -->
 <plist version="1.0">
 <dict>
@@ -28,6 +29,16 @@
     </array>
     <key>NSPrivacyAccessedAPITypes</key>
     <array>
+        <dict>
+            <key>NSPrivacyAccessedAPIType</key>
+            <string>NSPrivacyAccessedAPICategoryFileTimestamp</string>
+            <key>NSPrivacyAccessedAPITypeReasons</key>
+            <array>
+                <string>C617.1</string>
+                <string>3B52.1</string>
+                <string>DDA9.1</string>
+            </array>
+        </dict>
         <dict>
             <key>NSPrivacyAccessedAPIType</key>
             <string>NSPrivacyAccessedAPICategoryUserDefaults</string>

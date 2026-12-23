@@ -608,6 +608,9 @@ public static class Shots
         void Page(string r) => plan.Add((r.Replace(":", "-"), () => w.Go(r)));
         foreach (var r in new[] { "home", "heart", "apps", "files", "clean", "utilities", "search", "settings:appearance", "settings:iphone", "settings:license" }) Page(r);
         plan.Add(("files-columns", () => { Store.Set("files.view", "columns"); w.Go(@"place:C:\Windows\System32\drivers"); }));
+        plan.Add(("files-phone", () => { Triage.Remote.PhoneFiles.Sample = PhonePane.Sample(); w.Go("files"); w.Go("phone:A"); }));
+        plan.Add(("files-phone-duplicates", () => w.Go("phone:A!dupes")));
+        plan.Add(("files-phone-off", () => w.Go("phone:B")));
         foreach (var t in Tools.All.Where(t => t.Id != "clean")) Page("tool:" + t.Id);
         // every theme the app has, Home and Heart (Apple Pro in both its dark and light looks), drawn at 2x for the website
         foreach (var th in AppTheme.All)

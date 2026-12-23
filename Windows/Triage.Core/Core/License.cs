@@ -186,7 +186,7 @@ public sealed class License
 
     /// What a free PC still answers: vitals and the widget, looking around its files, quitting an app.
     public static readonly HashSet<string> FreeOps = new() { "vitals", "info", "apps", "list", "search", "renameDevice", "glance", "space", "thumb",
-        "favorites", "setTheme", "alertSeen", "pushRegister", "license", "keepAwake", "quitApp", "displays", "screenStop" };
+        "favorites", "setTheme", "alertSeen", "pushRegister", "license", "keepAwake", "quitApp", "displays", "screenStop", "phoneFiles", "phoneAnswer" };
 
     /// null when the phone may do this; otherwise the line it shows (it opens its locked card on "Part of Triage Pro").
     public static string? Refusal(string op, bool deviceRename = false)

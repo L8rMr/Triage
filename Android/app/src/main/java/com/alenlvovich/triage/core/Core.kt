@@ -68,6 +68,7 @@ object Core {
         theme = ThemeModel(prefs)
         links.onTheme = { theme.setMacTheme(it) }
         pro = Pro(prefs, secrets, links, runCatching { LocalDate.parse(BuildConfig.BUILD_DATE) }.getOrDefault(LocalDate.now()))
+        com.alenlvovich.triage.core.files.PhoneShare.init(app)
         net.changed = { scope.launch { links.networkChanged() } }
         net.start()
         val clip = app.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager

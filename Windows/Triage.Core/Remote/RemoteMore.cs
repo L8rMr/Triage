@@ -54,6 +54,9 @@ public static partial class RemoteApi
             case "alertSeen":
                 if (a.Str("id") is { } seenID) AiAlerts.Seen(seenID);
                 return new D();
+            // the phone saying whether this PC may see its files, and answering when it's asked (PhoneFiles)
+            case "phoneFiles": PhoneFiles.Shared.Told(s, a); return new D();
+            case "phoneAnswer": PhoneFiles.Shared.Answered(s, a); return new D();
             case "aiAsks": return new D { ["asks"] = Asks.Shared.Pending.Select(x => (object?)x.Wire()).ToList() };
             case "aiAnswer":
             {
