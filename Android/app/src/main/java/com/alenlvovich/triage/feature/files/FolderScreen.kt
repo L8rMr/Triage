@@ -85,7 +85,11 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import com.alenlvovich.triage.core.Core
+import com.alenlvovich.triage.core.files.PhoneDrive
+import com.alenlvovich.triage.core.link.MacLink
+import com.alenlvovich.triage.core.link.Phase
 import com.alenlvovich.triage.core.link.args
+import androidx.compose.material.icons.filled.Restore
 import com.alenlvovich.triage.core.models.FileEntry
 import com.alenlvovich.triage.core.models.decodeOrNull
 import com.alenlvovich.triage.ui.components.ThemeBackdrop
@@ -111,11 +115,13 @@ fun FolderScreen(nav: NavHostController, path: String, global: Boolean = false, 
     val c = rememberChrome()
     val deliver = rememberDeliver(c)
     val prefs = Core.prefs
-    val mode by Core.repo.mode.collectAsState("")
-    val macName by Core.repo.macName.collectAsState("")
-    val info by Core.repo.info.collectAsState(null)
-    val canEdit = mode == "full"
-    val w = Core.repo.words
+    val src = LocalFiles.current
+    val w = fileWords()
+    val macName = w.name
+    val canEdit = w.canEdit
+    // the phone's own files need no computer, so no license either
+    fun allow() = src.phone || Core.pro.allow(PRO)
+    val inTrash = src.phone && "/${PhoneDrive.TRASH}" in path
 
     var grid by remember { mutableStateOf(prefs.bool("files.grid")) }
     var sort by remember { mutableStateOf(FileSort.of(prefs.string("files.sort"))) }
@@ -149,7 +155,7 @@ fun FolderScreen(nav: NavHostController, path: String, global: Boolean = false, 
     suspend fun load() {
         loading = true
         try {
-            val d = Core.repo.call("list", args("path" to path, "hidden" to hidden))
+            val d = src.call("list", args("path" to path, "hidden" to hidden))
             entries = (d["entries"] ?: JsonArray(emptyList())).decodeOrNull<List<FileEntry>>() ?: emptyList()
         } catch (e: Exception) { c.fail(e) }
         loading = false
@@ -161,7 +167,7 @@ fun FolderScreen(nav: NavHostController, path: String, global: Boolean = false, 
         loading = true
         val a = mutableMapOf<String, Any?>("q" to q, "limit" to 200)
         if (!global) a["scope"] = path
-        runCatching { Core.repo.call("search", args(*a.toList().toTypedArray())) }.getOrNull()?.let { d ->
+        runCatching { src.call("search", args(*a.toList().toTypedArray())) }.getOrNull()?.let { d ->
             results = (d["hits"] ?: JsonArray(emptyList())).decodeOrNull<List<FileEntry>>() ?: emptyList()
         }
         loading = false
@@ -171,14 +177,13 @@ fun FolderScreen(nav: NavHostController, path: String, global: Boolean = false, 
     suspend fun refresh() { if (results != null) search() else load() }
 
     suspend fun fetch(items: List<FileEntry>): List<File> {
-        if (!Core.pro.allow(PRO)) return emptyList()
+        if (!allow()) return emptyList()
         val out = mutableListOf<File>()
         for ((i, e) in items.withIndex()) {
-            c.busy = FileWords.getting(i, items.size, e.name)
+            if (!src.phone) c.busy = FileWords.getting(i, items.size, e.name)
             c.progress = 0.0
             try {
-                val target = PhoneFiles.downloadTarget(ctx, e.path)
-                out += withContext(Dispatchers.IO) { link().download(e.path, target) { c.progress = it } }
+                out += src.get(e.path, { PhoneFiles.downloadTarget(ctx, e.path) }) { c.progress = it }
             } catch (x: Exception) { c.fail(x); break }
         }
         c.busy = null
@@ -192,35 +197,35 @@ fun FolderScreen(nav: NavHostController, path: String, global: Boolean = false, 
     fun save(items: List<FileEntry>) = scope.launch {
         val files = fetch(items)
         if (files.isEmpty()) return@launch
-        deliver.files = files
+        if (src.phone) PhoneFiles.share(ctx, files) else deliver.files = files
         selecting = false; selection = emptySet()
     }
 
     fun simple(op: String, e: FileEntry, done: String) {
-        if (!Core.pro.allow(PRO)) return
+        if (!allow()) return
         scope.launch {
-            try { Core.repo.call(op, args("path" to e.path)); c.say(done) } catch (x: Exception) { c.fail(x) }
+            try { src.call(op, args("path" to e.path)); c.say(done) } catch (x: Exception) { c.fail(x) }
         }
     }
 
     fun rename(e: FileEntry, to: String) {
-        if (!Core.pro.allow(PRO)) return
+        if (!allow()) return
         scope.launch {
-            if (!link().canRenameFiles) { c.error = "Update Triage on your ${if (link().isPC) "PC" else "Mac"} to rename files from the phone."; return@launch }
-            try { Core.repo.call("rename", args("path" to e.path, "name" to to)); refresh() } catch (x: Exception) { c.fail(x) }
+            if (!src.phone && !link().canRenameFiles) { c.error = "Update Triage on your ${if (link().isPC) "PC" else "Mac"} to rename files from the phone."; return@launch }
+            try { src.call("rename", args("path" to e.path, "name" to to)); refresh() } catch (x: Exception) { c.fail(x) }
         }
     }
 
     fun mkdir(n: String) {
-        if (!Core.pro.allow(PRO)) return
-        scope.launch { try { Core.repo.call("mkdir", args("dir" to path, "name" to n)); load() } catch (x: Exception) { c.fail(x) } }
+        if (!allow()) return
+        scope.launch { try { src.call("mkdir", args("dir" to path, "name" to n)); load() } catch (x: Exception) { c.fail(x) } }
     }
 
     fun runOp(op: String, items: List<FileEntry>, dir: String) {
-        if (!Core.pro.allow(PRO)) return
+        if (!allow()) return
         scope.launch {
             try {
-                val d = Core.repo.call(op, args("paths" to items.map { it.path }, "dir" to dir))
+                val d = src.call(op, args("paths" to items.map { it.path }, "dir" to dir))
                 val ok = (d["done"] as? JsonArray)?.size ?: 0
                 c.say(FileWords.movedOrCopied(op, ok, dir))
                 selecting = false; selection = emptySet()
@@ -230,13 +235,13 @@ fun FolderScreen(nav: NavHostController, path: String, global: Boolean = false, 
     }
 
     fun trash(items: List<FileEntry>) {
-        if (!Core.pro.allow(PRO)) return
+        if (!allow()) return
         scope.launch {
             try {
-                val d = Core.repo.call("trash", args("paths" to items.map { it.path }))
+                val d = src.call("trash", args("paths" to items.map { it.path }))
                 val done = (d["trashed"] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.content }?.toSet() ?: emptySet()
                 val freed = items.filter { it.path in done }.mapNotNull { it.size }.sum()
-                c.say("Breathing room: ${com.alenlvovich.triage.core.models.Fmt.bytes(freed)} moved to the ${w.trash}")
+                c.say(if (inTrash) "Deleted" else "${com.alenlvovich.triage.core.models.Fmt.bytes(freed)} moved to the ${w.trash}")
                 entries = entries.filter { it.path !in done }
                 results = results?.filter { it.path !in done }
                 selecting = false; selection = emptySet(); inspected = null
@@ -244,9 +249,39 @@ fun FolderScreen(nav: NavHostController, path: String, global: Boolean = false, 
         }
     }
 
+    fun putBack(items: List<FileEntry>) {
+        scope.launch {
+            try {
+                val n = (src.call("untrash", args("paths" to items.map { it.path }))["done"] as? JsonArray)?.size ?: 0
+                c.say("Put back $n item${if (n == 1) "" else "s"}"); selecting = false; selection = emptySet(); inspected = null; load()
+            } catch (x: Exception) { c.fail(x) }
+        }
+    }
+
+    /** This phone → a computer's Downloads. */
+    fun sendTo(l: MacLink, items: List<FileEntry>) {
+        if (!Core.pro.allow(PRO)) return
+        scope.launch {
+            var sent = 0
+            for (e in items) {
+                c.busy = "Sending ${e.name}…"; c.progress = 0.0
+                try {
+                    withContext(Dispatchers.IO) {
+                        val dir = l.call("favorites")["places"].let { (it as? JsonArray)?.decodeOrNull<List<com.alenlvovich.triage.core.models.Place>>() }?.firstOrNull { it.name == "Downloads" }?.path ?: "~/Downloads"
+                        val f = src.get(e.path, { File("") }) {}
+                        f.inputStream().use { l.upload(it, f.length(), e.name, dir) { p -> c.progress = p } }
+                    }
+                    sent++
+                } catch (x: Exception) { c.fail(x); break }
+            }
+            c.busy = null; selecting = false; selection = emptySet()
+            if (sent > 0) c.say("Sent $sent file${if (sent == 1) "" else "s"} to Downloads on ${l.macName.value}")
+        }
+    }
+
     /** Phone → computer: anything the system picker can reach (this phone, Drive, other apps). */
     val pickFiles = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
-        if (uris.isEmpty() || !Core.pro.allow(PRO)) return@rememberLauncherForActivityResult
+        if (uris.isEmpty() || !allow()) return@rememberLauncherForActivityResult
         scope.launch {
             var sent = 0
             for (u in uris) {
@@ -266,7 +301,7 @@ fun FolderScreen(nav: NavHostController, path: String, global: Boolean = false, 
         }
     }
     val pickPhotos = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia()) { uris ->
-        if (uris.isEmpty() || !Core.pro.allow(PRO)) return@rememberLauncherForActivityResult
+        if (uris.isEmpty() || !allow()) return@rememberLauncherForActivityResult
         scope.launch {
             var sent = 0
             for ((i, u) in uris.withIndex()) {
@@ -290,14 +325,21 @@ fun FolderScreen(nav: NavHostController, path: String, global: Boolean = false, 
         val a = mutableListOf<FileAction>()
         if (!e.isDir) {
             a += FileAction("Open", Icons.Filled.Visibility) { openFile(e) }
-            a += FileAction("Share or Save to Phone", Icons.Filled.Share) { save(listOf(e)) }
-            if (FileWords.isPdf(e)) a += FileAction("Edit PDF", Icons.Filled.Draw) { editPdf(e) }
+            a += FileAction(if (src.phone) "Share" else "Share or Save to Phone", Icons.Filled.Share) { save(listOf(e)) }
+            if (FileWords.isPdf(e) && !src.phone) a += FileAction("Edit PDF", Icons.Filled.Draw) { editPdf(e) }
         }
-        if (results != null) a += FileAction("Show Enclosing Folder", Icons.Filled.Folder) { nav.navigate(folderRoute(Paths.parent(e.path))) }
+        if (results != null) a += FileAction("Show Enclosing Folder", Icons.Filled.Folder) { nav.navigate(folderRoute(Paths.parent(e.path), phone = src.phone)) }
         a += FileAction("Copy Path", Icons.Filled.Link) { PhoneClipboard.copy(ctx, e.path); c.say("Path copied") }
+        if (inTrash) return a.filter { it.title == "Open" } + listOf(
+            FileAction("Put Back", Icons.Filled.Restore) { putBack(listOf(e)) },
+            FileAction("Delete for Good", Icons.Filled.Delete, destructive = true) { confirmTrash = listOf(e) })
+        if (src.phone && !e.isDir) for (l in Core.links.live.filter { it.phase.value == Phase.Ready && it.mode.value == "full" })
+            a += FileAction("Send to ${l.macName.value}", Icons.Filled.Computer) { sendTo(l, listOf(e)) }
         if (canEdit) {
-            a += FileAction("Open on ${w.mac}", Icons.Filled.Computer) { simple("open", e, "Opened on $macName") }
-            a += FileAction("Show in ${w.finder} on ${w.mac}", Icons.Filled.Search) { simple("reveal", e, "Shown in ${w.finder}") }
+            if (!src.phone) {
+                a += FileAction("Open on ${w.short}", Icons.Filled.Computer) { simple("open", e, "Opened on $macName") }
+                a += FileAction("Show in ${w.finder} on ${w.short}", Icons.Filled.Search) { simple("reveal", e, "Shown in ${w.finder}") }
+            }
             if (e.trashable == true) {
                 a += FileAction("Rename", Icons.Filled.DriveFileRenameOutline) { newName = e.name; renaming = e }
                 a += FileAction("Move to…", Icons.Filled.DriveFileMove) { pickItems = listOf(e); pickOp = "move" }
@@ -312,7 +354,7 @@ fun FolderScreen(nav: NavHostController, path: String, global: Boolean = false, 
     fun tap(e: FileEntry) {
         when {
             selecting -> selection = if (e.id in selection) selection - e.id else selection + e.id
-            e.isDir -> nav.navigate(folderRoute(e.path))
+            e.isDir -> nav.navigate(folderRoute(e.path, phone = src.phone))
             else -> openFile(e)
         }
     }
@@ -328,12 +370,13 @@ fun FolderScreen(nav: NavHostController, path: String, global: Boolean = false, 
                 // Up one folder: the back button goes to the last screen you saw, which after a search or a jump isn't the folder above
                 val up = Paths.parent(path)
                 if (!global && !selecting && up.isNotEmpty() && up != path)
-                    IconButton(onClick = { nav.navigate(folderRoute(up)) }) { Icon(Icons.Filled.ArrowUpward, "Up one folder", tint = p.accent) }
+                    IconButton(onClick = { nav.navigate(folderRoute(up, phone = src.phone)) }) { Icon(Icons.Filled.ArrowUpward, "Up one folder", tint = p.accent) }
                 if (selecting) TextButton(onClick = { selecting = false; selection = emptySet() }) { Text("Done", color = p.accent, fontWeight = FontWeight.SemiBold) }
                 else Box {
                     IconButton(onClick = { topMenu = true }) { Icon(Icons.Filled.MoreVert, "More", tint = p.accent) }
                     DropdownMenu(topMenu, onDismissRequest = { topMenu = false }) {
-                        if (canEdit) {
+                        if (src.phone && !inTrash) { MenuRow("New Folder", Icons.Filled.CreateNewFolder) { topMenu = false; newName = "New Folder"; makingFolder = true }; HorizontalDivider() }
+                        if (canEdit && !src.phone) {
                             MenuLabel("Send to $macName")
                             MenuRow("Files from this phone", Icons.Filled.UploadFile) { topMenu = false; pickFiles.launch(arrayOf("*/*")) }
                             MenuRow("Photos & Videos", Icons.Filled.PhotoLibrary) {
@@ -354,9 +397,9 @@ fun FolderScreen(nav: NavHostController, path: String, global: Boolean = false, 
                         MenuRow("Show Hidden Files", if (hidden) Icons.Filled.Visibility else Icons.Filled.VisibilityOff, checked = hidden) {
                             hidden = !hidden; prefs.putBool("files.hidden", hidden); topMenu = false
                         }
-                        if (canEdit) {
+                        if (canEdit && !src.phone) {
                             HorizontalDivider()
-                            MenuRow("Show in ${w.finder} on ${w.mac}", Icons.Filled.Computer) {
+                            MenuRow("Show in ${w.finder} on ${w.short}", Icons.Filled.Computer) {
                                 topMenu = false; simple("reveal", FileEntry(title, path, dir = true), "Shown in ${w.finder}")
                             }
                         }
@@ -365,7 +408,7 @@ fun FolderScreen(nav: NavHostController, path: String, global: Boolean = false, 
             }
             OutlinedTextField(
                 value = query, onValueChange = { query = it; if (it.isEmpty()) results = null },
-                placeholder = { Text(if (global) "Ask your ${w.mac}" else "Search this folder") },
+                placeholder = { Text(if (global) "Ask ${w.whose}" else "Search this folder") },
                 leadingIcon = { Icon(Icons.Filled.Search, null, tint = p.secondary) },
                 trailingIcon = { if (query.isNotEmpty()) IconButton(onClick = { query = ""; results = null }) { Icon(Icons.Filled.Close, "Clear", tint = p.secondary) } },
                 singleLine = true, shape = RoundedCornerShape(12.dp),
@@ -391,13 +434,14 @@ fun FolderScreen(nav: NavHostController, path: String, global: Boolean = false, 
                         items(shown, key = { it.id }) { e ->
                             // the iPhone's swipes: Trash and Info from the right, To Phone from the left
                             val trailing = buildList {
-                                if (canEdit && e.trashable == true) add(SwipeAction("Trash", SwipeTint.destructive, Icons.Filled.Delete) { confirmTrash = listOf(e) })
+                                if (inTrash) add(SwipeAction("Put Back", p.accent, Icons.Filled.Restore) { putBack(listOf(e)) })
+                                else if (canEdit && e.trashable == true) add(SwipeAction("Trash", SwipeTint.destructive, Icons.Filled.Delete) { confirmTrash = listOf(e) })
                                 add(SwipeAction("Info", SwipeTint.gray, Icons.Outlined.Info) { inspected = e })
                             }
-                            val leading = if (e.isDir) emptyList() else listOf(SwipeAction("To Phone", p.accent, Icons.Filled.PhoneAndroid) { save(listOf(e)) })
+                            val leading = if (e.isDir) emptyList() else if (src.phone) listOf(SwipeAction("Share", p.accent, Icons.Filled.Share) { save(listOf(e)) }) else listOf(SwipeAction("To Phone", p.accent, Icons.Filled.PhoneAndroid) { save(listOf(e)) })
                             SwipeRow(trailing = if (selecting) emptyList() else trailing, leading = if (selecting) emptyList() else leading) {
                                 Box {
-                                    FileRow(e, subtitle = if (results == null) null else Paths.tilde(Paths.parent(e.path), info?.home),
+                                    FileRow(e, subtitle = if (results == null) null else Paths.tilde(Paths.parent(e.path), w.home),
                                         selected = if (selecting) e.id in selection else null,
                                         modifier = Modifier.combinedClickable(onClick = { tap(e) }, onLongClick = { menuFor = e.id }))
                                     RowMenu(menuFor == e.id, actions(e), onInfo = { inspected = e }) { menuFor = null }
@@ -433,14 +477,14 @@ fun FolderScreen(nav: NavHostController, path: String, global: Boolean = false, 
     confirmTrash?.let { t ->
         AlertDialog(
             onDismissRequest = { confirmTrash = null },
-            title = { Text(FileWords.trashTitle(t, w.trash)) },
-            text = { Text("They go to the ${w.trash} on $macName, so you can still put them back.") },
-            confirmButton = { TextButton(onClick = { confirmTrash = null; trash(t) }) { Text("Move to ${w.trash}", color = p.warn) } },
+            title = { Text(if (inTrash) "Delete ${if (t.size == 1) "“${t[0].name}”" else "${t.size} items"} for good?" else FileWords.trashTitle(t, w.trash)) },
+            text = { Text(if (inTrash) "This can't be undone." else if (src.phone) "They stay in Triage's Trash for ${PhoneDrive.KEEP_DAYS} days, so you can still put them back." else "They go to the ${w.trash} on $macName, so you can still put them back.") },
+            confirmButton = { TextButton(onClick = { confirmTrash = null; trash(t) }) { Text(if (inTrash) "Delete" else "Move to ${w.trash}", color = p.warn) } },
             dismissButton = { TextButton(onClick = { confirmTrash = null }) { Text("Cancel") } },
         )
     }
     preview?.let { (f, e) ->
-        PreviewDialog(f, onEditPdf = if (FileWords.isPdf(e)) ({ preview = null; editing = PdfSource(f, e.path) }) else null) { preview = null }
+        PreviewDialog(f, onEditPdf = if (FileWords.isPdf(e) && !src.phone) ({ preview = null; editing = PdfSource(f, e.path) }) else null) { preview = null }
     }
     editing?.let { src -> PdfEditDialog(src) { editing = null; scope.launch { refresh() } } }
 }
@@ -500,7 +544,7 @@ private fun SelectionBar(count: Int, bytes: Double, canEdit: Boolean, anyFiles: 
     val p = Triage.palette
     Row(Modifier.fillMaxWidth().background(p.card).padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween) {
-        IconButton(onClick = onSave, enabled = anyFiles) { Icon(Icons.Filled.PhoneAndroid, "To Phone", tint = if (anyFiles) p.accent else p.stroke) }
+        IconButton(onClick = onSave, enabled = anyFiles) { Icon(if (LocalFiles.current.phone) Icons.Filled.Share else Icons.Filled.PhoneAndroid, if (LocalFiles.current.phone) "Share" else "To Phone", tint = if (anyFiles) p.accent else p.stroke) }
         IconButton(onClick = onMove, enabled = canEdit && anyTrashable) { Icon(Icons.Filled.DriveFileMove, "Move", tint = if (canEdit && anyTrashable) p.accent else p.stroke) }
         IconButton(onClick = onCopy, enabled = canEdit && any) { Icon(Icons.Filled.ContentCopy, "Copy", tint = if (canEdit && any) p.accent else p.stroke) }
         Text(FileWords.selection(count, bytes), style = MaterialTheme.typography.labelMedium, color = p.secondary)
