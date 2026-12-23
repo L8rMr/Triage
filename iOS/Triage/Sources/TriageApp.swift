@@ -25,6 +25,7 @@ private struct Root: View {
     @ObservedObject var link: MacLink
     @ObservedObject var browser: MacBrowser
     @ObservedObject private var alerts = AlertCenter.shared
+    @ObservedObject private var asks = AskCenter.shared
     @ObservedObject private var cloud = CloudDirectory.shared
     @ObservedObject private var theme = ThemeModel.shared
     @ObservedObject private var pro = Pro.shared
@@ -63,6 +64,7 @@ private struct Root: View {
             Button("Send Report") { crashes.answer(send: true) }
             Button("Don't Send", role: .cancel) { crashes.answer(send: false) }
         } message: { Text(CrashReports.askText) }
+        .sheet(item: $asks.open) { AskSheet(open: $0).tint(theme.buttonTint) }     // answering an AI agent, connected or not
         .preferredColorScheme(theme.palette.scheme)
         .tint(theme.buttonTint)                 // Settings › Colors › Buttons and switches (or All buttons)
         .fontDesign(theme.palette.mono ? .monospaced : .default)
@@ -236,6 +238,7 @@ struct MainView: View {
             }
         }
         .animation(.snappy, value: link.reconnecting || link.rejoining)
+        .overlay(alignment: .top) { if section != .remote { AskBar() } }
         // a tapped "your AI needs you" alert for this computer: straight to its screen
         .onReceive(AlertCenter.shared.$openRemote) { name in openRemoteIfAsked(name) }
         .onChange(of: link.session) { _, _ in openRemoteIfAsked(AlertCenter.shared.openRemote) }

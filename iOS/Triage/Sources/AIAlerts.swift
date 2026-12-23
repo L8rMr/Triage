@@ -35,7 +35,7 @@ final class AlertCenter: NSObject, ObservableObject, UNUserNotificationCenterDel
         UNUserNotificationCenter.current().setNotificationCategories([
             UNNotificationCategory(identifier: Self.category, actions: [], intentIdentifiers: [],
                                    hiddenPreviewsBodyPlaceholder: "Your AI needs you", options: [])
-        ])
+        ] + AskRule.categories)
         Task { await refresh() }
     }
 
@@ -119,9 +119,12 @@ final class AlertCenter: NSObject, ObservableObject, UNUserNotificationCenterDel
         c.subtitle = b["computer"] as? String ?? computer
         c.body = b["message"] as? String ?? ""
         c.sound = .default
-        c.categoryIdentifier = Self.category
-        c.userInfo = ["computer": b["computer"] as? String ?? computer, "macID": b["macID"] as? String ?? ""]
         let id = b["id"] as? String ?? UUID().uuidString
+        // a computer that lets this phone only look sends the words without the question: no buttons that couldn't work
+        c.categoryIdentifier = (b["ask"] == nil ? nil : AskRule.category(id)) ?? Self.category
+        if b["ask"] == nil, id.hasPrefix("ask-"), Links.shared.link(for: computer)?.mode == "full" { c.categoryIdentifier = AskRule.category(id) ?? Self.category }
+        c.userInfo = ["computer": b["computer"] as? String ?? computer, "macID": b["macID"] as? String ?? ""]
+        if id.hasPrefix("ask-") { c.interruptionLevel = .timeSensitive }
         UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: id, content: c, trigger: nil))
     }
 
@@ -159,7 +162,18 @@ final class AlertCenter: NSObject, ObservableObject, UNUserNotificationCenterDel
     func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
         let info = response.notification.request.content.userInfo
         Task { await received(info) }
-        guard response.actionIdentifier == UNNotificationDefaultActionIdentifier, let name = Self.computer(in: info) else { return }
+        guard let name = Self.computer(in: info) else { return }
+        let content = response.notification.request.content
+        let id = info["alertID"] as? String ?? response.notification.request.identifier
+        if AskRule.category(id) != nil {
+            if let p = AskRule.payload(response.actionIdentifier, id: id, text: (response as? UNTextInputNotificationResponse)?.userText) {
+                await AskCenter.shared.fromNotification(p, computer: name, title: content.title)
+            } else if [UNNotificationDefaultActionIdentifier, AskRule.open].contains(response.actionIdentifier) {
+                await MainActor.run { AskCenter.shared.open = .init(id: id, computer: name) }
+            }
+            return
+        }
+        guard response.actionIdentifier == UNNotificationDefaultActionIdentifier else { return }
         await MainActor.run { openRemote = name }
     }
 }

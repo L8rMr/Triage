@@ -114,7 +114,7 @@ enum AskFormat {
             return json(["decision": "block", "reason": said])
         }
         if what == "deny" { d = ["behavior": "deny", "message": said.isEmpty ? "Denied from the phone" : "Denied from the phone: " + said] }
-        else if what == "allow", ask.kind == "permission" {
+        else if what == "allow", ask.kind == "permission", !ask.cut {       // nobody could have read all of it
             d = ["behavior": "allow"]
             // Claude Code wants a plan handed back with its approval
             if hook["tool_name"] as? String == "ExitPlanMode", let input { d["updatedInput"] = input }
@@ -345,6 +345,7 @@ extension AskFormat {
         ok(read("Claude Code", hook("Bash", ["command": String(repeating: "x", count: 161)]))!.id.hasPrefix("ask-l-"), "so does a long one")
         let w = read("Claude Code", hook("Write", ["file_path": "/a/b.txt", "content": String(repeating: "y", count: 9000)]))!
         ok(w.cut && w.text.hasPrefix("/a/b.txt\n\nyyy") && w.line.hasSuffix("…"), "a big file says it was cut")
+        ok(write(w, hook("Write", [:]), ["answer": "allow"]) == nil && write(w, hook("Write", [:]), ["answer": "deny"]) != nil, "and can't be approved unseen, only denied")
         let q = hook("AskUserQuestion", ["questions": [["question": "Which?", "header": "H", "multiSelect": false, "options": [["label": "Red"], ["label": "Blue"]]]]]), c = read("Claude Code", q)!
         ok(c.kind == "choice" && c.choices[0].options == ["Red", "Blue"], "a question's choices")
         ok(write(c, q, ["answer": "choose", "answers": ["Which?": "Blue"]])?.contains(#""answers":{"Which?":"Blue"}"#) == true, "picked")

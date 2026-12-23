@@ -1037,6 +1037,7 @@ final class MacLink: ObservableObject {
                 self.session += 1
                 if case .service = self.target?.endpoint, self.foreground { self.rememberedMac = name }
                 Links.shared.ready(self)
+                Task { await AskCenter.shared.refresh(self) }
                 Pro.shared.ready(self)     // the key goes wherever it's missing: this computer, or this phone
             }
             Task { _ = try? await self.call("subscribe", ["vitals": true]) }
@@ -1084,7 +1085,10 @@ final class MacLink: ObservableObject {
                 DispatchQueue.main.async { AlertCenter.shared.show(b, from: self.macName.isEmpty ? from : self.macName) }
                 // A receipt: the computer only trusts the link if the phone answers; otherwise it goes through iCloud.
                 if let id = b["id"] as? String { send("alertSeen", ["id": id]) }
+                if (b["id"] as? String)?.hasPrefix("ask-") == true { Task { await AskCenter.shared.refresh(self) } }
             }
+        case "alertGone":
+            if let id = (o["body"] as? [String: Any])?["id"] as? String { DispatchQueue.main.async { AskCenter.shared.gone(id) } }
         case "ctx":
             if let b = o["body"] as? [String: Any], let c = ScrollCtx(b) {
                 DispatchQueue.main.async { if self.foreground { RemoteFrames.shared.context(c) } }
@@ -1316,6 +1320,9 @@ final class Links: ObservableObject {
 
     /// Back on another live computer from the connect screen.
     func back(to l: MacLink) { select(l) }
+
+    /// For answering an agent on a computer that isn't on screen.
+    func extraLink() -> MacLink? { live.count < Self.maxLive ? fresh() : nil }
 
     private func fresh() -> MacLink {
         if let l = all.first(where: { $0 !== active && $0.phase == .idle }) { return l }

@@ -107,7 +107,7 @@ public static class AskFormat
         if (ask.Kind == "reply") return what == "reply" && said.Length > 0 ? new JsonObject { ["decision"] = "block", ["reason"] = said }.ToJsonString() : null;
         JsonObject d;
         if (what == "deny") d = new() { ["behavior"] = "deny", ["message"] = said.Length > 0 ? "Denied from the phone: " + said : "Denied from the phone" };
-        else if (what == "allow" && ask.Kind == "permission")
+        else if (what == "allow" && ask.Kind == "permission" && !ask.Cut)      // cut: nobody could have read all of it
         {
             d = new() { ["behavior"] = "allow" };
             // Claude Code wants a plan handed back with its approval

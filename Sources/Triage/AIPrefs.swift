@@ -74,12 +74,12 @@ enum AIPrefs {
     /// Approve, deny, and answer from the phone. (Only phones with Full control can.)
     static var answer: Bool {
         get { d.object(forKey: "ai.answer") as? Bool ?? true }
-        set { d.set(newValue, forKey: "ai.answer"); AIConnect.shared.upgrade() }
+        set { d.set(newValue, forKey: "ai.answer"); changed() }
     }
     /// Hold a finished turn so you can send the next instruction from the phone.
     static var reply: Bool {
         get { d.object(forKey: "ai.reply") as? Bool ?? true }
-        set { d.set(newValue, forKey: "ai.reply"); AIConnect.shared.upgrade() }
+        set { d.set(newValue, forKey: "ai.reply"); changed() }
     }
 
     /// The last alert from each tool, for Settings: "12:41 · sent".
