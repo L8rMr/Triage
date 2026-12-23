@@ -15,7 +15,10 @@ class AlertOpenActivity : Activity() {
         super.onCreate(savedInstanceState)
         AlertCenter.start(this)
         intent?.getStringExtra(AlertCenter.EXTRA_ID)?.let { AlertCenter.markRead(it) }
-        intent?.getStringExtra(AlertCenter.EXTRA_COMPUTER)?.takeIf { it.isNotEmpty() }?.let { AlertCenter.openRemote.value = it }
+        val id = intent?.getStringExtra(AlertCenter.EXTRA_ID).orEmpty()
+        intent?.getStringExtra(AlertCenter.EXTRA_COMPUTER)?.takeIf { it.isNotEmpty() }?.let {
+            if (AskRule.buttons(id) != null) AskCenter.open.value = AskCenter.Open(id, it) else AlertCenter.openRemote.value = it
+        }
         startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP))
         finish()
     }

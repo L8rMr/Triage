@@ -159,6 +159,7 @@ fun NavHostController.tab(route: String) = navigate(route) {
 @Composable
 fun MainShell(link: MacLink, onPairAnother: () -> Unit) {
     val nav = rememberNavController()
+    com.alenlvovich.triage.feature.alerts.AskHook()      // answering an AI agent, over any page
     AlertsHook(nav)   // notification permission prompt, and a tapped alert opening its computer's screen
     WidgetsHook(nav)  // a tapped home-screen widget opening Home on its computer
     val p = Triage.palette

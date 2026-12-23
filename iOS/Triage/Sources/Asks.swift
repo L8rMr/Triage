@@ -246,7 +246,7 @@ struct AskSheet: View {
 
     private func answers(_ a: PhoneAsk) -> [String: String] { AskSheet.answers(a.choices ?? [], picked: picked, other: other) }
     /// In the order the agent listed them, with anything typed last.
-    static func answers(_ choices: [PhoneAsk.Choice], picked: [String: Set<String>], other: [String: String]) -> [String: String] {
+    nonisolated static func answers(_ choices: [PhoneAsk.Choice], picked: [String: Set<String>], other: [String: String]) -> [String: String] {
         var out: [String: String] = [:]
         for c in choices {
             var l = c.options.filter { picked[c.question]?.contains($0) == true }
