@@ -60,6 +60,7 @@ private struct PlacesScreen: View {
                         NavigationLink(value: FileEntry(name: p.name, path: p.path, dir: true)) {
                             Label(p.name, systemImage: p.symbol)
                         }
+                        .removable(link.local ? share.picked(p.path) : nil)
                     }
                 }
                 if link.local { PhoneSections() }

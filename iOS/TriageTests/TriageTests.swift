@@ -59,6 +59,24 @@ final class TriageTests: XCTestCase {
         for (op, a) in [("move", ["paths": [at[0]], "dir": "/Triage"] as [String: Any]), ("rename", ["path": at[0], "name": "x.png"]), ("fetch", ["path": "/Photos/All/.nope/x.jpg"])] { do { _ = try await ask(op, a); XCTFail("\(op) should say no") } catch {} }
     }
 
+    /// Adding the same folder again says so, and a folder can be taken off the list without touching what's in it.
+    func testPickedFolders() throws {
+        let s = PhoneShare.shared, was = s.folders.map(\.name), top = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString), a = top.appendingPathComponent("Receipts"), b = top.appendingPathComponent("more/Receipts")
+        for d in [a, b] { try FileManager.default.createDirectory(at: d, withIntermediateDirectories: true); try Data("x".utf8).write(to: d.appendingPathComponent("a.txt")) }
+        defer { for n in s.folders.map(\.name) where !was.contains(n) { s.remove(n) }; try? FileManager.default.removeItem(at: top) }
+        XCTAssertNil(s.add(a)); XCTAssertEqual(s.folders.map(\.name), was + ["Receipts"]); XCTAssertNotNil(s.picked("/Receipts"))
+        XCTAssertEqual(s.add(a), "“Receipts” is already here."); XCTAssertEqual(s.add(PhoneShare.own), "“Triage” is already here.")
+        XCTAssertEqual(s.folders.count, was.count + 1, "not added twice")
+        XCTAssertNil(s.add(b)); XCTAssertEqual(s.folders.last?.name, "Receipts 2", "another folder with the same name is fine")
+        XCTAssertNotNil(try s.drive.answer("list", ["path": "/Receipts"])["entries"])
+        s.remove("Receipts"); XCTAssertEqual(s.folders.map(\.name), was + ["Receipts 2"])
+        XCTAssertThrowsError(try s.drive.answer("list", ["path": "/Receipts"]), "gone from the list, gone from reach")
+        XCTAssertEqual(try String(contentsOf: a.appendingPathComponent("a.txt"), encoding: .utf8), "x", "its files stay")
+        let saved = try JSONDecoder().decode([PhoneShare.Folder].self, from: XCTUnwrap(UserDefaults.standard.data(forKey: "phone.folders")))
+        XCTAssertEqual(saved.map(\.name), was + ["Receipts 2"], "and stays gone next time")
+        XCTAssertNil(s.picked("/Triage")); XCTAssertNil(s.picked("/Photos"))
+    }
+
     func testSharingIsThePhonesChoice() {
         XCTAssertFalse(Sharing.off.allows("list")); XCTAssertTrue(Sharing.look.allows("fetch")); XCTAssertFalse(Sharing.look.allows("trash")); XCTAssertFalse(Sharing.look.allows("upload"))
         XCTAssertTrue(Sharing.full.allows("trash")); XCTAssertFalse(Sharing.full.allows("quitApp"))

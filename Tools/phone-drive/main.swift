@@ -86,6 +86,25 @@ do { // duplicates
     r.put("Triage/old.mov", Data(count: 2_000_000), ago: 800); r.put("Triage/new.mov", Data(count: 2_000_000), ago: 9)
     ok((r.scan("forgotten", ["months": 12, "minMB": 1])["items"] as? [[String: Any]])?.map { $0["path"] as! String } == ["/Triage/old.mov"], "big files nobody's changed in a year")
 }
+do { // the same folder picked twice, one inside another, and one by another name: each file is met once
+    let r = Rig(), x = Data((0..<300_000).map { UInt8(truncatingIfNeeded: $0) })
+    r.put("Work folder/only.jpg", x, ago: 800); r.put("Work folder/in/deep.jpg", Data(count: 400_000), ago: 800)
+    try! fm.createSymbolicLink(at: r.top.appendingPathComponent("alias"), withDestinationURL: r.top.appendingPathComponent("Work folder"))
+    func root(_ k: String, _ p: String) -> PhoneDrive.Root { .init(key: k, url: r.top.appendingPathComponent(p), symbol: "folder") }
+    func dupes(_ root: String = "/") -> [[String]] { (r.scan("dupes", ["minMB": 0.1, "root": root])["groups"] as? [[[String: Any]]] ?? []).map { $0.map { $0["path"] as! String } } }
+    for (w, more) in [("twice", [root("Work 2", "Work folder")]), ("inside another", [root("in", "Work folder/in")]), ("by another name", [root("alias", "alias")])] {
+        for all in [[root("Triage", "Triage"), root("Work", "Work folder")] + more, more + [root("Triage", "Triage"), root("Work", "Work folder")]] {
+            r.d.roots = all
+            ok(dupes().isEmpty, "a folder picked \(w): no file is its own duplicate")
+            ok(r.found("only").count == 1 && r.found("deep").count == 1 && (r.scan("forgotten", ["months": 12, "minMB": 0.1])["items"] as? [Any])?.count == 2, "… and searches and clean-up show each file once")
+            ok((r.ask("phoneSpace")["kinds"] as? [[String: Any]])?.first?["count"] as? Int == 2, "… and count it once")
+        }
+    }
+    r.put("Work folder/in/copy.jpg", x, ago: 3); r.d.roots = [root("Triage", "Triage"), root("in", "Work folder/in"), root("Work", "Work folder")]
+    ok(dupes() == [["/Work/only.jpg", "/Work/in/copy.jpg"]], "a real copy is still found")
+    try! fm.linkItem(at: r.top.appendingPathComponent("Work folder/only.jpg"), to: r.top.appendingPathComponent("Work folder/second name.jpg"))
+    ok(dupes().map(\.count) == [2], "one file under two names is one file")
+}
 do { // plain words
     let r = Rig(); r.put("Triage/trip.mp4", Data(count: 3000), ago: 2); r.put("Work folder/film.mkv", Data(count: 9000), ago: 60); r.put("Triage/tax.pdf", ago: 20); r.put("Triage/Screenshots/Screenshot_1.png", ago: 3); r.put("Work folder/beach.jpg", ago: 40)
     ok(r.found("largest videos") == ["film.mkv", "trip.mp4"] && r.found("videos in Work") == ["film.mkv"] && r.found("screenshots this week") == ["Screenshot_1.png"] && r.found("pdfs from last month") == ["tax.pdf"], "“largest videos”, “videos in Work”, “screenshots this week”, “pdfs from last month”")

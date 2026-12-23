@@ -36,28 +36,47 @@ final class PhoneShare: ObservableObject {
         Self.q.async { PhotoShelf.sweep(); self.drive.sweep() }
     }
 
+    /// The picked folders that are open now, and whether iOS has to be told when Triage is done with one.
+    private var using: [String: (url: URL, scoped: Bool)] = [:]
+
     /// Opens every picked folder for as long as the app runs. One that was deleted, or is on a drive that's gone, waits.
     private func open() {
-        var r = [PhoneDrive.Root(key: "Triage", url: Self.own, symbol: "folder")]
-        for (i, f) in folders.enumerated() {
-            var old = false
-            guard let u = try? URL(resolvingBookmarkData: f.mark, bookmarkDataIsStale: &old), u.startAccessingSecurityScopedResource() else { continue }
-            if old, let m = try? u.bookmarkData() { folders[i].mark = m }
-            r.append(.init(key: f.name, url: u, symbol: "folder.badge.person.crop"))
+        var r = [PhoneDrive.Root(key: "Triage", url: Self.own, symbol: "folder")], keep: [Folder] = []
+        for var f in folders {
+            if using[f.name] == nil {
+                var old = false
+                guard let u = try? URL(resolvingBookmarkData: f.mark, bookmarkDataIsStale: &old) else { keep.append(f); continue }
+                let scoped = u.startAccessingSecurityScopedResource()
+                guard FileManager.default.isReadableFile(atPath: u.path) else { if scoped { u.stopAccessingSecurityScopedResource() }; keep.append(f); continue }
+                if old, let m = try? u.bookmarkData() { f.mark = m }
+                using[f.name] = (u, scoped)
+            }
+            guard let u = using[f.name]?.url else { continue }
+            // 1.1.14 let the same folder be added twice: the second one goes
+            if r.contains(where: { PhoneDrive.samePlace($0.url, u) }) { continue }
+            r.append(.init(key: f.name, url: u, symbol: "folder.badge.person.crop")); keep.append(f)
         }
         drive.roots = r
-        UserDefaults.standard.set(try? JSONEncoder().encode(folders), forKey: "phone.folders")
+        for (n, x) in using where !keep.contains(where: { $0.name == n }) { if x.scoped { x.url.stopAccessingSecurityScopedResource() }; using[n] = nil }
+        folders = keep
+        UserDefaults.standard.set(try? JSONEncoder().encode(keep), forKey: "phone.folders")
     }
 
-    func add(_ u: URL) {
+    /// Adds a folder the person picked. If it isn't added, says why.
+    @discardableResult func add(_ u: URL) -> String? {
         let ok = u.startAccessingSecurityScopedResource(); defer { if ok { u.stopAccessingSecurityScopedResource() } }
-        guard let m = try? u.bookmarkData() else { return }
+        if let r = drive.roots.first(where: { PhoneDrive.samePlace($0.url, u) }) { return "“\(r.key)” is already here." }
+        guard let m = try? u.bookmarkData() else { return "Triage couldn't open that folder. Try picking it again." }
         let taken = Set(folders.map(\.name) + ["Triage", "Photos", "Trash"]), base = u.lastPathComponent.replacingOccurrences(of: "/", with: "-")
         var n = base, i = 2; while taken.contains(n) { n = "\(base) \(i)"; i += 1 }
         folders.append(Folder(name: n, mark: m)); open()
+        return nil
     }
 
+    /// Takes a folder off the list. Its files stay where they are.
     func remove(_ name: String) { folders.removeAll { $0.name == name }; open() }
+    /// The picked folder a place is, if it's one: those can be taken off the list.
+    func picked(_ path: String) -> Folder? { folders.first { "/" + $0.name == path } }
 
     @MainActor func askForPhotos() async {
         _ = await PHPhotoLibrary.requestAuthorization(for: .readWrite)
@@ -131,20 +150,33 @@ struct WhoseFiles: View {
     }
 }
 
+extension View {
+    /// Swipe left or long-press to take a picked folder off the list. Nothing for places that always stay.
+    @ViewBuilder func removable(_ f: PhoneShare.Folder?) -> some View {
+        if let f {
+            swipeActions(edge: .trailing) { Button("Remove", role: .destructive) { withAnimation { PhoneShare.shared.remove(f.name) } } }
+                .contextMenu { Button("Remove From Triage", systemImage: "minus.circle", role: .destructive) { withAnimation { PhoneShare.shared.remove(f.name) } } }
+        } else { self }
+    }
+}
+
 /// Photos, picked folders, clean-up, and who may look.
 struct PhoneSections: View {
     @ObservedObject private var phone = PhoneShare.shared
     @State private var picking = false
+    @State private var why: String?
     var body: some View {
         Section {
             if !phone.photosAllowed { Button { Task { await phone.askForPhotos() } } label: { Label("Show Photos and Videos Here", systemImage: "photo.on.rectangle") } }
             Button { picking = true } label: { Label("Add a Folder…", systemImage: "folder.badge.plus") }
-                .fileImporter(isPresented: $picking, allowedContentTypes: [.folder]) { if case .success(let u) = $0 { phone.add(u) } }
+                .fileImporter(isPresented: $picking, allowedContentTypes: [.folder]) { if case .success(let u) = $0 { why = phone.add(u) } }
+                .alert(why ?? "", isPresented: Binding(get: { why != nil }, set: { if !$0 { why = nil } })) { Button("OK") {} }
             ForEach(phone.folders) { f in
-                HStack { Text(f.name); Spacer(); Button("Remove") { phone.remove(f.name) }.font(.footnote).buttonStyle(.borderless) }
+                HStack { Text(f.name); Spacer(); Button("Remove", role: .destructive) { withAnimation { phone.remove(f.name) } }.buttonStyle(.borderless).accessibilityLabel("Remove \(f.name)") }
+                    .removable(f)
             }
         } header: { Text("What Triage can see") } footer: {
-            Text("Apple lets apps see Photos and the folders you pick: anything in iCloud Drive, On My iPhone, or a connected drive. Removing one here deletes nothing.")
+            Text("Apple lets apps see Photos and the folders you pick: anything in iCloud Drive, On My iPhone, or a connected drive. To take a folder off the list, tap Remove or swipe it left. Its files stay where they are.")
         }
         Section("Clean up") {
             NavigationLink { DuplicatesScreen().environmentObject(MacLink.phone) } label: { Label("Duplicates", systemImage: "doc.on.doc") }
