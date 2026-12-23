@@ -172,6 +172,7 @@ public sealed class RemoteServer
         Apply();
         if (Store.Bool("remote.keepAwake")) SetKeepAwake(true, null);
         Cloud.CloudPresence.Shared.Start();
+        SoundShare.Shared.PutBack();
         Cloud.Relay.Shared.Start();               // …and the Triage relay for phones without iCloud (Android)
         Cloud.Introducer.Shared.Start();          // the way in when none of the direct ones work (no iCloud needed)
         Monitor.Shared.Ticked += PushVitals;
@@ -378,6 +379,7 @@ public sealed class RemoteServer
     public void Dropped(Session s)
     {
         sessions.TryRemove(s.Id, out _);
+        PhoneFiles.Shared.Gone(s);
         StopWatching(s);
         Desktop.Input.ReleaseHeld();          // a drag cut off by a dropped connection doesn't leave the button down
         if (s.ClipSync) ClipboardWatchChanged();
@@ -586,9 +588,12 @@ public sealed class RemoteServer
         return Watcher ?? "Another phone";
     }
 
+    public bool IsWatching(Session s) => watchingSession == s.Id;
+
     public void StartWatching(Session s)
     {
         var id = s.Id;
+        if (SoundShare.Shared.Owner is { } had && had != id) SoundShare.Shared.Stop(had);      // the new phone asks for its own
         Platform.HoldDisplay(true);
         var screen = Desktop.Screen.Shared;
         screen.OnFrame = frame =>
@@ -660,6 +665,7 @@ public sealed class RemoteServer
     {
         if (s.AppWatch) { s.AppWatch = false; AppWatchChanged(null); }
         if (watchingSession != s.Id) return;
+        SoundShare.Shared.Stop(null);
         pointerTimer?.Dispose(); pointerTimer = null;
         Desktop.AppWindows.Restore();
         Desktop.Screen.Shared.OnFrame = null;
@@ -675,6 +681,7 @@ public sealed class RemoteServer
     public void EndDesktop()
     {
         if (watchingSession is not Guid id) return;
+        SoundShare.Shared.Stop(null);
         pointerTimer?.Dispose(); pointerTimer = null;
         Desktop.AppWindows.Restore();
         Desktop.Screen.Shared.OnFrame = null;
@@ -761,9 +768,23 @@ public sealed class RemoteServer
     {
         if (!Listening) return 0;
         var live = sessions.Values.Where(s => s.Ready && s.Subscribed).ToList();
-        foreach (var s in live) s.Push("alert", body);
+        foreach (var s in live)
+        {
+            if (!body.ContainsKey("ask") || Access(s.DeviceID) == RemoteMode.Full) { s.Push("alert", body); continue; }
+            var less = new D(); foreach (var (k, v) in body) if (k != "ask") less[k] = v;      // View only: told, but can't answer
+            s.Push("alert", less);
+        }
         return live.Count;
     }
+
+    /// An answered question comes off every phone that's connected.
+    public void PushAlertGone(string id)
+    {
+        foreach (var s in sessions.Values.Where(s => s.Ready && s.Subscribed)) s.Push("alertGone", new D { ["id"] = id });
+    }
+
+    /// Is there a paired phone that's allowed to do more than look?
+    public bool CanControl { get { lock (gate) return Mode == RemoteMode.Full && Devices.Any(d => d.ViewOnly != true); } }
 
     public void SubscriptionChanged() => Watching = sessions.Values.Any(s => s.Subscribed);
 

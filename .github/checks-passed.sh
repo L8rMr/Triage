@@ -33,8 +33,9 @@ for _ in $(seq 1 300); do                # up to 5 hours: the Mac machines are o
     # GitHub sometimes never finds a machine and calls that a failure: try those again
     why=$(gh api "repos/$repo/actions/runs/$id/jobs?per_page=50" --jq '.jobs[] | select(.conclusion!="success" and .conclusion!="skipped") | .id' \
       | while read -r j; do gh api "repos/$repo/check-runs/$j/annotations" --jq '.[].message' 2>/dev/null || true; done)
-    if [ $retries -lt 10 ] && { [ "$conclusion" = cancelled ] || grep -q "not acquired by Runner" <<<"$why"; }; then
-      retries=$((retries + 1)); echo "::notice::No machine for the checks; trying again ($retries)"
+    if [ $retries -lt 5 ] && { [ "$conclusion" = cancelled ] || grep -q "not acquired by Runner" <<<"$why"; }; then
+      retries=$((retries + 1)); echo "::notice::No machine for the checks; trying again in half an hour ($retries)"
+      sleep 1800                             # each try that finds no machine emails Alen, so not in quick succession
       gh api -X POST "repos/$repo/actions/runs/$id/rerun-failed-jobs" >/dev/null || true
       sleep 30; continue
     fi

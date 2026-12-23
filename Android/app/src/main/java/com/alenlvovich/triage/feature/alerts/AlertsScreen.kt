@@ -173,7 +173,7 @@ private fun AlertDetail(a: ReceivedAlert, onClose: () -> Unit) {
                 Meta("Sent", DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
                     .withZone(ZoneId.systemDefault()).format(Instant.ofEpochMilli((a.at * 1000).toLong())))
             }
-            if (known) Button(onClick = { AlertCenter.openRemote.value = a.computer }, Modifier.fillMaxWidth()) {
+            if (known) Button(onClick = { AlertCenter.openPage = AlertPage.of(a.id); AlertCenter.openRemote.value = a.computer }, Modifier.fillMaxWidth()) {
                 Icon(Icons.Filled.DesktopWindows, null); Spacer(Modifier.width(8.dp)); Text("Open ${a.computer}'s screen")
             } else Text("This phone isn't paired with ${a.computer} any more.", style = MaterialTheme.typography.bodySmall, color = p.secondary)
             OutlinedButton(onClick = { clip.setText(AnnotatedString(a.text)) }, Modifier.fillMaxWidth()) {

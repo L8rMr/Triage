@@ -14,7 +14,11 @@ namespace Triage;
 // from the wire (toolReport), so a new one needs nothing new on the phone. Mac: Sources/Triage/Reports.swift.
 
 public sealed record RAct(string Id, string Label, string Ask, bool Danger = false);
-public sealed record RRow(string Id, string Title, string Sub = "", string Value = "", double? Bar = null, string Tone = "plain", RAct? Act = null);
+/// A choice on a row: "Over 90%". Picking an option runs it like a button.
+public sealed record RChoice(string Id, string Label);
+public sealed record RPick(string Label, string Value, List<RChoice> Options);
+/// On: draws a switch, and flipping it runs Flip.
+public sealed record RRow(string Id, string Title, string Sub = "", string Value = "", double? Bar = null, string Tone = "plain", RAct? Act = null, bool? On = null, string Flip = "", List<RPick>? Picks = null);
 public sealed record RSection(string Title, List<RRow> Rows, string Note = "");
 
 public sealed class Report
@@ -34,6 +38,8 @@ public sealed class Report
                 var d = new D { ["id"] = r.Id, ["title"] = r.Title, ["sub"] = r.Sub, ["value"] = r.Value, ["tone"] = r.Tone };
                 if (r.Bar is double b && double.IsFinite(b)) d["bar"] = Math.Clamp(b, 0, 1);
                 if (r.Act is { } a) d["act"] = new D { ["id"] = a.Id, ["label"] = a.Label, ["ask"] = a.Ask, ["danger"] = a.Danger };
+                if (r.On is bool on) { d["on"] = on; d["flip"] = r.Flip; }
+                if (r.Picks is { Count: > 0 } picks) d["picks"] = picks.Select(p => new D { ["label"] = p.Label, ["value"] = p.Value, ["options"] = p.Options.Select(o => new D { ["id"] = o.Id, ["label"] = o.Label }).ToList() }).ToList();
                 return d;
             }).ToList(),
         }).ToList(),
@@ -42,7 +48,7 @@ public sealed class Report
 
 public static class Reports
 {
-    public static readonly string[] Ids = { "sensors", "privacy", "crashes", "browsers", "game" };
+    public static readonly string[] Ids = { "sensors", "privacy", "crashes", "browsers", "game", "alerts" };
     static readonly Dictionary<string, object> gates = Ids.ToDictionary(i => i, _ => new object());
     /// For the pictures in the build: made-up rows, nothing from the machine it runs on.
     public static Func<string, Report?>? Sample;
@@ -52,13 +58,14 @@ public static class Reports
         if (!gates.TryGetValue(id, out var gate)) throw new RemoteError("This PC doesn't have that tool yet. Update Triage on it.");
         if (Sample?.Invoke(id) is { } s) return s;
         lock (gate)      // the page and a phone can ask at once
-            return id switch { "sensors" => Sensors.Report(), "privacy" => CameraMic.Report(), "crashes" => Crashes.Report(), "game" => GameStats.Shared.Report(), _ => Browsers.Report() };
+            return id switch { "sensors" => Sensors.Report(), "privacy" => CameraMic.Report(), "crashes" => Crashes.Report(), "game" => GameStats.Shared.Report(), "alerts" => Watch.Shared.Report(), _ => Browsers.Report() };
     }
 
     /// Runs a row's button. The id is matched against what's really there: it never names a path to touch.
     public static string Act(string tool, string id)
     {
         if (tool == "game") return GameStats.Act(id);
+        if (tool == "alerts") return Watch.Shared.Act(id);
         if (tool != "browsers") throw new RemoteError("That isn't something Triage can do");
         lock (gates["browsers"]) return Browsers.Act(id);
     }
@@ -92,6 +99,19 @@ public static class Sensors
     static readonly object one = new();      // the counters are shared by the page, the overlay, and phones
 
     public static Report Report() { lock (one) return Make(); }
+
+    /// For the heat alert: 3 very hot, 2 hot, 0 fine, null when this PC doesn't share a temperature.
+    public static double? Hottest()
+    {
+        if (!Platform.Win) return null;
+        lock (one)
+        {
+            Counters.Read(apps: false);
+            var l = Nvml.Read().Where(x => x.Temp != null).Select(x => x.Temp >= 92 ? 3.0 : x.Temp >= 82 ? 2 : 0).ToList();
+            if (Counters.Zone() is double z) l.Add(z >= 98 ? 3 : z >= 85 ? 2 : 0);
+            return l.Count > 0 ? l.Max() : null;
+        }
+    }
     static Report Make()
     {
         var r = new Report { Live = 2 };

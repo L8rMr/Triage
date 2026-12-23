@@ -660,7 +660,7 @@ private struct AIAlertsGroup: View {
                 Button("Send a test") { ai.sendTest() }
             }
             // The test always goes out; real pings follow the away rule. Say so right here.
-            Row(title: AIPrefs.awayRule + (AIPrefs.awayMinutes == 0 ? "" : " Change this under Automatic pings."),
+            Row(title: AIPrefs.awayRule + (AIPrefs.awaySeconds == 0 ? "" : " Change this under Automatic pings."),
                 hint: CloudPresence.shared.canAlert ? nil : "To get alerts with the phone app closed, sign both into the same Apple Account.") { EmptyView() }
         }
     }
@@ -674,7 +674,9 @@ private struct PingPrefsRows: View {
     @State private var quietOn = AIPrefs.quietOn
     @State private var start = AIPrefs.quietStart
     @State private var end = AIPrefs.quietEnd
-    @State private var away = AIPrefs.awayMinutes
+    @State private var answer = AIPrefs.answer
+    @State private var reply = AIPrefs.reply
+    @State private var signin = SignInWatch.on
 
     private func time(_ m: Binding<Int>) -> Binding<Date> {
         Binding(get: { Calendar.current.startOfDay(for: Date()).addingTimeInterval(Double(m.wrappedValue) * 60) },
@@ -682,6 +684,17 @@ private struct PingPrefsRows: View {
     }
 
     var body: some View {
+        Row(title: "Answer from your phone", hint: "When Claude Code or Codex asks to run something, your phone shows exactly what, with Approve and Deny. It needs Full control, and it only asks your phone while you're away from this Mac. Codex asks you to look at the new hook once, the next time you open it.") {
+            Toggle("", isOn: Binding(get: { answer }, set: { answer = $0; AIPrefs.answer = $0 })).labelsHidden().toggleStyle(.switch)
+        }
+        if answer {
+            Row(title: "Send the next instruction", hint: "When one of them finishes while you're away, it waits up to an hour for your reply. Touch this Mac and it lets go.") {
+                Toggle("", isOn: Binding(get: { reply }, set: { reply = $0; AIPrefs.reply = $0 })).labelsHidden().toggleStyle(.switch)
+            }
+        }
+        Row(title: "Passwords and admin prompts", hint: "If a password box, a sign-in page, or an admin prompt is waiting and nobody's at this Mac, your phone hears, whichever AI or app brought it up. Triage only sees that it's there and which app it's in, never what's in the box. Codes and CAPTCHAs are caught when the page's name says so, which needs Accessibility turned on for Triage.") {
+            Toggle("", isOn: Binding(get: { signin }, set: { signin = $0; SignInWatch.on = $0 })).labelsHidden().toggleStyle(.switch)
+        }
         ForEach(AIPrefs.kinds) { k in
             Row(title: AIPrefs.labels[k.id]?.0 ?? k.title, hint: AIPrefs.labels[k.id]?.1) {
                 Toggle("", isOn: Binding(get: { allow[k.id] ?? true }, set: { allow[k.id] = $0; AIPrefs.setAllowed(k.id, $0) }))
@@ -689,13 +702,7 @@ private struct PingPrefsRows: View {
             }
         }
         Row(title: "Automatic pings", hint: "Claude Code and Codex ping on their own whenever they stop and wait for you. To keep your desk quiet, they only buzz your phone once you've been away from this Mac for:") {
-            Picker("", selection: Binding(get: { away }, set: { away = $0; AIPrefs.awayMinutes = $0 })) {
-                Text("Always ping").tag(0)
-                Text("1 minute").tag(1)
-                Text("2 minutes").tag(2)
-                Text("5 minutes").tag(5)
-                Text("10 minutes").tag(10)
-            }.labelsHidden().frame(width: 150)
+            AwayPicker()
         }
         Row(title: "When a long task finishes", hint: "Long means more than a few minutes.") {
             Picker("", selection: Binding(get: { finished }, set: { finished = $0; AIPrefs.finished = $0 })) {
@@ -722,6 +729,26 @@ private struct PingPrefsRows: View {
             }
         }
     }
+}
+
+/// How long the keyboard and mouse have to be still before you count as away: a few usual times, or your own.
+struct AwayPicker: View {
+    var changed: () -> Void = {}
+    @State private var secs = AIPrefs.awaySeconds
+    @State private var own = !AIPrefs.awayChoices.contains(AIPrefs.awaySeconds)
+    var body: some View {
+        HStack(spacing: 6) {
+            if own {
+                TextField("", value: Binding(get: { secs }, set: { set($0) }), format: .number).frame(width: 60).multilineTextAlignment(.trailing).accessibilityLabel("Seconds away")
+                Text("seconds")
+            }
+            Picker("", selection: Binding(get: { own ? -1 : secs }, set: { v in own = v < 0; if v >= 0 { set(v) } })) {
+                ForEach(AIPrefs.awayChoices, id: \.self) { Text(AIPrefs.awayText($0)).tag($0) }
+                Text("Custom…").tag(-1)
+            }.labelsHidden().frame(width: 130)
+        }
+    }
+    private func set(_ v: Int) { AIPrefs.awaySeconds = v; secs = AIPrefs.awaySeconds; changed() }
 }
 
 // "Connect your AI": each AI tool found on this Mac, one button to tell it how to reach the iPhone

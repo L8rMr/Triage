@@ -38,6 +38,7 @@ public static class Tools
         new("ports", "Dev Servers & Ports", "server.rack", "Local servers, open ports, and Docker containers, with one-click stop.", "Fix a slow PC"),
         new("history", "Health History", "chart.xyaxis.line", "Your PC's heart rate over days, spikes, report card, and alerts.", "Fix a slow PC"),
         new("sensors", "GPU, Fans, and Sensors", "cpu", "How hard the graphics chip is working and for which app, fan speeds, and temperatures.", "Fix a slow PC"),
+        new("alerts", "Alerts", "bell", "Pick what to watch, like heat or a busy processor, and hear about it here and on every phone.", "Fix a slow PC"),
         new("crashes", "Crash History", "exclamationmark.triangle", "What crashed or froze, when, and why, in plain words.", "Fix a slow PC"),
         new("browsers", "Browser Cleanup", "globe", "Clear cache and cookies browser by browser, and see which extensions can read every site.", "Make room"),
         new("overlay", "Game Overlay", "gamecontroller", "FPS, temperatures, and more over your game. Pick what it shows, where it sits, and the shortcut.", "Everyday"),
@@ -145,7 +146,7 @@ public sealed class Shell : Window
     public void GoBack() { if (back.Count == 0) return; forward.Add(route); var r = back[^1]; back.RemoveAt(back.Count - 1); Show(r); }
     public void GoForward() { if (forward.Count == 0) return; back.Add(route); var r = forward[^1]; forward.RemoveAt(forward.Count - 1); Show(r); }
 
-    static string PageKey(string r) => r.StartsWith("place:") ? "files" : r.StartsWith("settings") ? "settings" : r;
+    static string PageKey(string r) => r.StartsWith("place:") || r.StartsWith("phone:") ? "files" : r.StartsWith("settings") ? "settings" : r;
 
     void Show(string r)
     {
@@ -322,7 +323,7 @@ public sealed class Shell : Window
     bool IsOn(string r)
     {
         var cur = route;
-        if (r == "files") return cur == "files" || cur.StartsWith("place:");
+        if (r == "files") return cur == "files" || cur.StartsWith("place:") || cur.StartsWith("phone:");
         if (r == "clean") return cur == "clean" || cur == "tool:tidy" && !Tools.Favorites.Contains("tidy");
         if (r == "utilities") return cur == "utilities" || cur.StartsWith("tool:") && !Tools.Favorites.Contains(cur[5..]);
         return cur == r;

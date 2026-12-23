@@ -371,6 +371,7 @@ final class Pane: ObservableObject, Identifiable {
     }
 
     func go(_ u: URL) {
+        if PhoneFiles.shared.showing != nil { PhoneFiles.shared.showing = nil }       // a folder of this Mac's: not the phone's any more
         guard u.standardizedFileURL.path != url.standardizedFileURL.path else { return }
         backStack.append(url)
         fwdStack.removeAll()

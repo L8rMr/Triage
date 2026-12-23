@@ -65,13 +65,20 @@ public static class Program
             Hooks.EncodeJpeg = (px, w, h, stride, q) => TriageApplication.Encode(new System.Windows.Media.Imaging.JpegBitmapEncoder { QualityLevel = Math.Clamp(q, 10, 100) }, px, w, h, stride);
             return Triage.Remote.SecureDesk.RunHelper(svcPid);
         }
+        // `triage ask`: Claude Code's or Codex's own hook, waiting for a yes or no from the phone (Asks.cs)
+        if (args.Length > 0 && args[0] == "ask")
+        {
+            Asks.Door = AiAlerts.PipeName;      // where the running Triage listens
+            return Asks.Cli(args[1..], () => Stdin.Read(),
+                new StreamWriter(Console.OpenStandardOutput(), new System.Text.UTF8Encoding(false)) { AutoFlush = true }, Ancestry.Above(), Ancestry.HungUp());
+        }
         // `triage notify "…"`: an AI agent asking for you. Runs, hands the message to the running Triage, and exits.
         if (args.Length > 0 && args[0].Equals("notify", StringComparison.OrdinalIgnoreCase))
         {
             AttachConsole(-1);           // print into the terminal it was typed in (a GUI app has none of its own)
             return AiAlerts.Cli(args[1..],
                 () => System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Flavor.Exe, "--background") { UseShellExecute = true }),
-                Console.Out, Console.Error, () => Console.IsInputRedirected ? Console.In.ReadToEnd() : null);
+                Console.Out, Console.Error, () => Stdin.Read(3));
         }
         // Moving from the Microsoft Store copy. The installer runs `--import-store [--uninstall-store]` as you before it
         // opens Triage; Settings › Advanced restarts with `--wait-pid` so the old process lets go of the one-Triage lock.
@@ -191,7 +198,7 @@ public sealed class TriageApplication : Application
         Theme.Changed += _ => Dispatcher.BeginInvoke(Look.Reload);
         License.Shared.Changed += () => Dispatcher.BeginInvoke(Look.Reload);   // a key typed here or sent from the phone
         tray = new Tray(this);
-        if (ShotsDir == null) StartRenewReminders();
+        if (ShotsDir == null) { StartRenewReminders(); Watch.Shared.Local = (title, words) => Dispatcher.BeginInvoke(() => Tray.Balloon(title, words)); }
         if (ShotsDir == null && !Flavor.IsStore) LicenseLink.Register(Environment.ProcessPath ?? "");   // triage: links open this copy (the Store package declares them)
         if (!background || !Store.Bool("app.startHidden", true)) ShowMain();
         if (ShotsDir != null) Shots.Run(this, ShotsDir);
@@ -601,6 +608,9 @@ public static class Shots
         void Page(string r) => plan.Add((r.Replace(":", "-"), () => w.Go(r)));
         foreach (var r in new[] { "home", "heart", "apps", "files", "clean", "utilities", "search", "settings:appearance", "settings:iphone", "settings:license" }) Page(r);
         plan.Add(("files-columns", () => { Store.Set("files.view", "columns"); w.Go(@"place:C:\Windows\System32\drivers"); }));
+        plan.Add(("files-phone", () => { Triage.Remote.PhoneFiles.Sample = PhonePane.Sample(); w.Go("files"); w.Go("phone:A"); }));
+        plan.Add(("files-phone-duplicates", () => w.Go("phone:A!dupes")));
+        plan.Add(("files-phone-off", () => w.Go("phone:B")));
         foreach (var t in Tools.All.Where(t => t.Id != "clean")) Page("tool:" + t.Id);
         // every theme the app has, Home and Heart (Apple Pro in both its dark and light looks), drawn at 2x for the website
         foreach (var th in AppTheme.All)

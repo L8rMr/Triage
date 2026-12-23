@@ -584,7 +584,7 @@ enum RemoteInput {
 
 extension RemoteAPI {
     static let desktopOps: Set<String> = ["screenStart", "screenStop", "keyframe", "displays", "screenshot", "runningApps", "activate",
-                                          "launchables", "launch", "clipSync", "pasteOnMac", "appWindows"]
+                                          "launchables", "launch", "clipSync", "pasteOnMac", "appWindows", "screenSound"]
 
     static func desktop(_ op: String, _ a: [String: Any], _ s: RemoteSession, _ done: @escaping Done) -> Bool {
         guard desktopOps.contains(op) else { return false }
@@ -629,7 +629,7 @@ extension RemoteAPI {
                     if app == nil { RemoteInput.bringPointerHome() }
                     let b = CGDisplayBounds(ScreenShare.shared.displayID)
                     var reply: [String: Any] = ["display": Int(ScreenShare.shared.displayID), "w": b.width, "h": b.height,
-                                                "codec": ScreenShare.shared.codecName, "input": RemoteInput.trusted]
+                                                "codec": ScreenShare.shared.codecName, "input": RemoteInput.trusted, "sound": true]
                     if let app { reply["app"] = Int(app.id); reply["fitted"] = fitted }
                     done(.success(reply))
                 } catch {
@@ -641,6 +641,22 @@ extension RemoteAPI {
             let wins = AppWindows.list()
             RemoteServer.shared.appWatchChanged(AppWindows.signature(wins))
             done(.success(AppWindows.wire(wins)))
+        case "screenSound":      // the Mac's sound, for the phone that has the screen; "quiet" turns the Mac's own speakers off meanwhile
+            guard a["on"] as? Bool == true else { SoundShare.shared.stop(owner: s.id); done(.success(["on": false])); break }
+            guard RemoteServer.shared.isWatching(s) else { done(.failure(RemoteError(message: "Start the remote screen first"))); break }
+            let quiet = a["quiet"] as? Bool == true
+            Task {
+                do {
+                    if SoundShare.shared.owner != s.id { try await SoundShare.shared.start(owner: s.id) { RemoteServer.shared.sendSound($0, to: s.id) } }
+                    let still = await MainActor.run { RemoteServer.shared.isWatching(s) }
+                    guard still else { SoundShare.shared.stop(owner: s.id); throw RemoteError(message: "The screen closed") }
+                    let hushed = SoundShare.shared.quiet(quiet)
+                    done(.success(["on": true, "quiet": quiet && hushed, "why": ""]))
+                } catch {
+                    SoundShare.shared.stop(owner: s.id)
+                    done(.success(["on": false, "quiet": false, "why": error.localizedDescription]))
+                }
+            }
         case "keyframe":
             ScreenShare.shared.requestKeyframe()
             done(.success([:]))

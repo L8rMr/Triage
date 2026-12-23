@@ -83,7 +83,7 @@ public static class ToolPages
         "wifi" => new WifiPage(s),
         "sound" => new SoundPage(s),
         "overlay" => new OverlayPage(s),
-        "sensors" or "privacy" or "crashes" or "browsers" => new ReportPage(s, id),
+        "sensors" or "privacy" or "crashes" or "browsers" or "alerts" => new ReportPage(s, id),
         _ => new ToolsHub(s),
     };
 
@@ -841,8 +841,7 @@ public sealed class HistoryPage : PageBase
             col.Children.Add(Ui.Card(sv, 16).Also(c => c.Margin = new Thickness(0, 14, 0, 0)));
         }
         // alerts
-        var alert = Ui.Toggle("Tell me when the heart rate stays over 120 bpm for 5 minutes", Store.Bool("alerts.high"), v => Store.Set("alerts.high", v));
-        col.Children.Add(Ui.Card(Ui.V(8, Ui.Caps("Alerts"), alert), 16).Also(c => c.Margin = new Thickness(0, 14, 0, 0)));
+        col.Children.Add(Ui.Card(Ui.V(8, Ui.Caps("Alerts"), Ui.Row(Ui.T($"Get told here and on your {Phone.Word} when the heart rate, processor, memory, heat, or space gets out of hand.", 12, color: Look.Secondary, wrap: true), Ui.Btn("Choose Alerts", () => Shell.Go("tool:alerts"), small: true))), 16).Also(c => c.Margin = new Thickness(0, 14, 0, 0)));
         return Ui.Scroll(col);
     }
 }

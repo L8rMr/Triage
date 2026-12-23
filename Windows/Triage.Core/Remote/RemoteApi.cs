@@ -26,6 +26,7 @@ public static partial class RemoteApi
     {
         "quitApp", "trash", "emptyTrash", "clean", "open", "reveal", "sleepDisplay", "sleepMac", "rename", "mkdir", "move", "copy",
         "upload", "setClipboard", "keepAwake", "clips", "endProcess",
+        "aiAsks", "aiAnswer",      // what an AI agent wants to do, and saying yes to it: Full control only
     }.Concat(ToolWriteOps));
 
     /// `renameDevice` is the phone naming itself; `rename` (with a path) renames a file and needs Full control.
@@ -33,6 +34,7 @@ public static partial class RemoteApi
     {
         "vitals", "info", "apps", "appProcesses", "list", "search", "renameDevice", "glance", "space", "thumb", "fetch", "favorites", "setTheme", "aiAlerts", "alertSeen", "pushRegister",
         "license",   // a key from the phone only ever unlocks Pro: allowed with View only too
+        "phoneFiles", "phoneAnswer",      // the phone offering its own files: nothing here changes
         "wake",      // asks this PC to send a wake packet for another computer: nothing here changes
     }.Concat(ToolReadOps).ToArray();
 

@@ -1,0 +1,269 @@
+import SwiftUI
+import UserNotifications
+
+// MARK: - Answering an AI agent
+//
+// A computer sends what Claude Code or Codex wants to do; the answer goes back over the same encrypted link and only
+// counts from a phone with Full control. The id says how much the notification may do (see AskRule), because it's all
+// that survives iCloud's push.
+
+struct PhoneAsk: Decodable, Identifiable, Equatable {
+    struct Choice: Decodable, Equatable { let question: String; let many: Bool; let options: [String] }
+    let id: String, from: String, kind: String, title: String, text: String
+    var folder: String? = nil
+    var cut: Bool? = nil
+    var choices: [Choice]? = nil
+}
+
+/// Which buttons a notification gets. Pure, so it's tested.
+enum AskRule {
+    static let approve = "TRIAGE_APPROVE", deny = "TRIAGE_DENY", reply = "TRIAGE_REPLY", open = "TRIAGE_OPEN"
+    /// "ask-p-…": short enough to read in full on the notification, so it may carry Approve. "l": has to be opened.
+    static func category(_ id: String) -> String? {
+        guard id.hasPrefix("ask-") else { return nil }
+        switch id.dropFirst(4).prefix(2) {
+        case "p-": return "TRIAGE_ASK_P"
+        case "r-": return "TRIAGE_ASK_R"
+        default: return "TRIAGE_ASK_L"
+        }
+    }
+
+    /// What a tapped button sends; nil when it isn't an answer (it opens Triage instead).
+    static func payload(_ action: String, id: String, text: String?) -> [String: Any]? {
+        switch action {
+        case approve: return category(id) == "TRIAGE_ASK_P" ? ["id": id, "answer": "allow"] : nil
+        case deny: return category(id) == nil ? nil : ["id": id, "answer": "deny"]
+        case reply:
+            let t = (text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            return category(id) == "TRIAGE_ASK_R" && !t.isEmpty ? ["id": id, "answer": "reply", "message": t] : nil
+        default: return nil
+        }
+    }
+
+    static var categories: [UNNotificationCategory] {
+        // Approve and Reply need the phone unlocked: otherwise anyone holding it could run commands on the computer
+        let yes = UNNotificationAction(identifier: approve, title: "Approve", options: [.authenticationRequired], icon: UNNotificationActionIcon(systemImageName: "checkmark.circle"))
+        let no = UNNotificationAction(identifier: deny, title: "Deny", options: [.destructive], icon: UNNotificationActionIcon(systemImageName: "xmark.circle"))
+        let say = UNTextInputNotificationAction(identifier: reply, title: "Reply", options: [.authenticationRequired], icon: UNNotificationActionIcon(systemImageName: "arrowshape.turn.up.left"),
+                                                textInputButtonTitle: "Send", textInputPlaceholder: "What should it do next?")
+        let look = UNNotificationAction(identifier: open, title: "Open to Answer", options: [.foreground])
+        return [("TRIAGE_ASK_P", [yes, no]), ("TRIAGE_ASK_R", [say]), ("TRIAGE_ASK_L", [look])].map {
+            UNNotificationCategory(identifier: $0.0, actions: $0.1, intentIdentifiers: [], hiddenPreviewsBodyPlaceholder: "Your AI needs an answer", options: [])
+        }
+    }
+}
+
+@MainActor final class AskCenter: ObservableObject {
+    static let shared = AskCenter()
+
+    struct Open: Identifiable, Equatable { let id: String; let computer: String }
+    /// The answer sheet: set by a tapped notification, or the bar in the app.
+    @Published var open: Open?
+    /// Waiting for an answer, by computer.
+    @Published private(set) var waiting: [String: [PhoneAsk]] = [:]
+
+    var first: (computer: String, ask: PhoneAsk)? {
+        waiting.sorted { $0.key < $1.key }.compactMap { c, a in a.first.map { (c, $0) } }.first
+    }
+
+    /// What's waiting on a computer right now. An empty list from an older one, or a view-only phone.
+    @discardableResult func refresh(_ link: MacLink) async -> [PhoneAsk] {
+        guard link.phase == .ready, link.mode == "full", link.ops.contains("aiAsks") else { waiting[link.macName] = nil; return [] }
+        guard let d = try? await link.call("aiAsks"), let list = d["asks"], let asks: [PhoneAsk] = decode(list) else { return waiting[link.macName] ?? [] }
+        waiting[link.macName] = asks.isEmpty ? nil : asks
+        return asks
+    }
+
+    /// Settled somewhere (here, another phone, or the computer): take it down everywhere on this phone.
+    func gone(_ id: String) {
+        for (c, a) in waiting { let left = a.filter { $0.id != id }; waiting[c] = left.isEmpty ? nil : left }
+        if open?.id == id { open = nil }
+        let n = UNUserNotificationCenter.current()
+        n.getDeliveredNotifications { all in
+            let ids = all.filter { $0.request.identifier == id || $0.request.content.userInfo["alertID"] as? String == id }.map(\.request.identifier)
+            if !ids.isEmpty { n.removeDeliveredNotifications(withIdentifiers: ids) }
+        }
+    }
+
+    /// Sends an answer, connecting first when Triage isn't open. Returns why it didn't get there, or nil.
+    func send(_ payload: [String: Any], to computer: String) async -> String? {
+        let had = Links.shared.link(for: computer)?.phase == .ready
+        guard let link = await Links.shared.reachable(computer, seconds: 24) else {
+            return "Couldn't reach \(computer), so nothing was sent. It's still waiting there."
+        }
+        defer { if !had, UIApplication.shared.applicationState == .background { link.suspend() } }
+        do {
+            _ = try await link.call("aiAnswer", payload)
+            if let id = payload["id"] as? String { gone(id) }
+            return nil
+        } catch { return error.localizedDescription }
+    }
+
+    /// A button on the notification, with Triage in the background (or not running). iOS gives us about 30 seconds.
+    func fromNotification(_ payload: [String: Any], computer: String, title: String) async {
+        let task = UIApplication.shared.beginBackgroundTask(withName: "triage.answer")
+        defer { if task != .invalid { UIApplication.shared.endBackgroundTask(task) } }
+        guard let why = await send(payload, to: computer) else { return }
+        // never leave someone thinking they approved (or stopped) something when they didn't
+        let c = UNMutableNotificationContent()
+        c.title = "Your answer didn't get through"
+        c.subtitle = title
+        c.body = why
+        c.sound = .default
+        c.categoryIdentifier = "TRIAGE_ASK_L"
+        c.userInfo = ["computer": computer, "alertID": payload["id"] as? String ?? ""]
+        try? await UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "answer-failed", content: c, trigger: nil))
+    }
+}
+
+extension Links {
+    /// This computer, connected: the link that's up, or a new one that gets there within `seconds`. On main.
+    @MainActor func reachable(_ name: String, seconds: Double) async -> MacLink? {
+        guard !name.isEmpty else { return nil }
+        // started by a notification, nothing has been read yet
+        if link(for: name) == nil, !CloudDirectory.shared.macs.contains(where: { $0.name == name }) { await CloudDirectory.shared.refresh() }
+        let end = Date().addingTimeInterval(seconds)
+        let l: MacLink
+        var was = -1            // a link says "ready" while it sleeps in the background: only a new session, or an answer, proves it
+        if let up = link(for: name) {
+            l = up
+            if l.phase == .ready {
+                if (try? await l.call("info", timeout: 4)) != nil { return l }
+                was = l.session
+                l.suspend()
+            }
+            l.resume()
+        }
+        else if active.phase == .idle || active.macName.isEmpty || active.macName == name { l = active; l.reach(name, lan: []) }
+        else { guard let extra = extraLink() else { return nil }; l = extra; l.reach(name, lan: []) }
+        while Date() < end {
+            if l.phase == .ready, l.session != was { return l }
+            if case .failed = l.phase, Date().addingTimeInterval(3) < end { l.reach(name, lan: []); try? await Task.sleep(for: .seconds(2)) }
+            try? await Task.sleep(for: .milliseconds(200))
+        }
+        return nil
+    }
+}
+
+/// Over any page: something's waiting for you.
+struct AskBar: View {
+    @ObservedObject private var center = AskCenter.shared
+    var body: some View {
+        if let f = center.first {
+            Button { center.open = .init(id: f.ask.id, computer: f.computer) } label: {
+                Label("\(f.ask.title) on \(Computers.display(f.computer))", systemImage: "sparkles")
+                    .font(.footnote.weight(.semibold)).lineLimit(1)
+                    .padding(.horizontal, 14).padding(.vertical, 9)
+                    .background(.ultraThinMaterial, in: Capsule())
+                    .overlay(Capsule().stroke(.tint, lineWidth: 1))
+            }
+            .padding(.top, 4)
+            .accessibilityHint("Opens it so you can answer")
+        }
+    }
+}
+
+/// The whole request, and your answer.
+struct AskSheet: View {
+    let open: AskCenter.Open
+    @ObservedObject private var center = AskCenter.shared
+    @Environment(\.dismiss) private var dismiss
+    @State private var ask: PhoneAsk?
+    @State private var note = "Connecting…"
+    @State private var working = false
+    @State private var words = ""
+    @State private var picked: [String: Set<String>] = [:]
+    @State private var other: [String: String] = [:]
+
+    var body: some View {
+        NavigationStack {
+            Group {
+                if let ask { form(ask) } else {
+                    VStack(spacing: 14) {
+                        if note == "Connecting…" { ProgressView() }
+                        Text(note).multilineTextAlignment(.center).foregroundStyle(.secondary)
+                    }
+                    .padding(40).frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
+            }
+            .navigationTitle(ask?.from ?? "Your AI")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Not Now") { dismiss() } } }
+        }
+        .task(id: open.id) { await load() }
+    }
+
+    private func load() async {
+        guard let link = await Links.shared.reachable(open.computer, seconds: 30) else { note = "Couldn't reach \(open.computer). It's still waiting there."; return }
+        let all = await center.refresh(link)
+        ask = all.first { $0.id == open.id }
+        if ask == nil { note = link.mode == "full" ? "That one's settled: it was answered already, or the agent moved on." : "This phone can only look at \(open.computer). Answering needs Full control." }
+    }
+
+    private func form(_ a: PhoneAsk) -> some View {
+        VStack(spacing: 0) {
+            List {
+                Section {
+                    if a.kind != "choice" {
+                        Text(a.text).font(a.kind == "permission" ? .callout.monospaced() : .callout).textSelection(.enabled)
+                    }
+                    if a.cut == true { Label("This is only the first part. It's too long to approve from here: see the rest on the computer.", systemImage: "scissors").font(.footnote).foregroundStyle(.orange) }
+                } header: { Text(a.title) } footer: { Text([a.folder.flatMap { $0.isEmpty ? nil : "In \($0)" }, "on \(Computers.display(open.computer))"].compactMap { $0 }.joined(separator: " ")) }
+                ForEach(a.choices ?? [], id: \.question) { c in
+                    Section(c.question) {
+                        ForEach(c.options, id: \.self) { o in
+                            Button { pick(c, o) } label: {
+                                HStack { Text(o).foregroundStyle(Color.primary); Spacer(); if picked[c.question]?.contains(o) == true { Image(systemName: "checkmark").foregroundStyle(.tint) } }
+                            }
+                        }
+                        TextField("Something else", text: Binding(get: { other[c.question] ?? "" }, set: { other[c.question] = $0; if !$0.isEmpty && !c.many { picked[c.question] = [] } }))
+                    }
+                }
+                if a.kind == "reply" || a.kind == "permission" {
+                    Section(a.kind == "reply" ? "What next?" : "Why not (if you deny it)") {
+                        TextField(a.kind == "reply" ? "Now run the tests" : "Optional", text: $words, axis: .vertical).lineLimit(1...6)
+                    }
+                }
+                if note != "Connecting…" { Text(note).font(.footnote).foregroundStyle(.red) }
+            }
+            HStack(spacing: 12) {
+                if a.kind != "reply" { Button(role: .destructive) { send(["answer": "deny", "message": words]) } label: { Text("Deny").frame(maxWidth: .infinity) }.buttonStyle(.bordered) }
+                switch a.kind {
+                case "permission": Button { send(["answer": "allow"]) } label: { Text("Approve").frame(maxWidth: .infinity) }.buttonStyle(.borderedProminent).disabled(a.cut == true)
+                case "choice": Button { send(["answer": "choose", "answers": answers(a)]) } label: { Text("Send").frame(maxWidth: .infinity) }.buttonStyle(.borderedProminent).disabled(answers(a).count < (a.choices ?? []).count)
+                default: Button { send(["answer": "reply", "message": words]) } label: { Text("Send").frame(maxWidth: .infinity) }.buttonStyle(.borderedProminent).disabled(words.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                }
+            }
+            .controlSize(.large).padding(16).disabled(working)
+        }
+    }
+
+    private func pick(_ c: PhoneAsk.Choice, _ o: String) {
+        var s = picked[c.question] ?? []
+        if c.many { if s.contains(o) { s.remove(o) } else { s.insert(o) } } else { s = [o]; other[c.question] = "" }
+        picked[c.question] = s
+    }
+
+    private func answers(_ a: PhoneAsk) -> [String: String] { AskSheet.answers(a.choices ?? [], picked: picked, other: other) }
+    /// In the order the agent listed them, with anything typed last.
+    nonisolated static func answers(_ choices: [PhoneAsk.Choice], picked: [String: Set<String>], other: [String: String]) -> [String: String] {
+        var out: [String: String] = [:]
+        for c in choices {
+            var l = c.options.filter { picked[c.question]?.contains($0) == true }
+            let t = (other[c.question] ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            if !t.isEmpty { l.append(t) }
+            if !l.isEmpty { out[c.question] = l.joined(separator: ", ") }
+        }
+        return out
+    }
+
+    private func send(_ p: [String: Any]) {
+        working = true
+        Task {
+            let why = await center.send(p.merging(["id": open.id]) { a, _ in a }, to: open.computer)
+            working = false
+            if let why { note = why; UINotificationFeedbackGenerator().notificationOccurred(.error) }
+            else { UINotificationFeedbackGenerator().notificationOccurred(.success); dismiss() }
+        }
+    }
+}

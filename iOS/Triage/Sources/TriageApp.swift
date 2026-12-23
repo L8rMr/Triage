@@ -25,6 +25,7 @@ private struct Root: View {
     @ObservedObject var link: MacLink
     @ObservedObject var browser: MacBrowser
     @ObservedObject private var alerts = AlertCenter.shared
+    @ObservedObject private var asks = AskCenter.shared
     @ObservedObject private var cloud = CloudDirectory.shared
     @ObservedObject private var theme = ThemeModel.shared
     @ObservedObject private var pro = Pro.shared
@@ -63,6 +64,7 @@ private struct Root: View {
             Button("Send Report") { crashes.answer(send: true) }
             Button("Don't Send", role: .cancel) { crashes.answer(send: false) }
         } message: { Text(CrashReports.askText) }
+        .sheet(item: $asks.open) { AskSheet(open: $0).tint(theme.buttonTint) }     // answering an AI agent, connected or not
         .preferredColorScheme(theme.palette.scheme)
         .tint(theme.buttonTint)                 // Settings › Colors › Buttons and switches (or All buttons)
         .fontDesign(theme.palette.mono ? .monospaced : .default)
@@ -174,10 +176,11 @@ enum Pane: String, CaseIterable, Identifiable, Hashable {
 /// Closed iPhone Duo (or any iPhone): tabs. Open Duo, iPad: sidebar + detail, and Remote goes edge to edge.
 /// Decided by size class, never by screen size, so folding mid-use just reflows.
 struct MainView: View {
+    @State private var alertPage: AlertPage?
     @EnvironmentObject var link: MacLink
     @Environment(\.horizontalSizeClass) private var hsc
     // every fresh open starts on Home; a theme change (which rebuilds every screen) keeps you where you were
-    static var lastSection: Pane = Shots.on ? .settings : .home
+    static var lastSection: Pane = Shots.files ? .files : Shots.on ? .settings : .home
     @State private var section: Pane = MainView.lastSection
     @State private var previous: Pane = .home
     @State private var columns: NavigationSplitViewVisibility = .automatic
@@ -236,15 +239,30 @@ struct MainView: View {
             }
         }
         .animation(.snappy, value: link.reconnecting || link.rejoining)
+        .overlay(alignment: .top) { if section != .remote { AskBar() } }
         // a tapped "your AI needs you" alert for this computer: straight to its screen
         .onReceive(AlertCenter.shared.$openRemote) { name in openRemoteIfAsked(name) }
+        // …or the computer's own alert: what's behind it
+        .sheet(item: $alertPage) { p in
+            NavigationStack {
+                Group {
+                    switch p {
+                    case .apps: AppsScreen()
+                    case .space: SpaceScreen()
+                    case .alerts: ReportScreen(id: "alerts", title: "Alerts", help: "Pick what \(link.macName) should tell you about.")
+                    }
+                }
+                .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Done") { alertPage = nil } } }
+            }
+            .environmentObject(link)
+        }
         .onChange(of: link.session) { _, _ in openRemoteIfAsked(AlertCenter.shared.openRemote) }
     }
 
     private func openRemoteIfAsked(_ name: String?) {
         guard let name, link.phase == .ready, link.macName == name else { return }
-        section = .remote
-        DispatchQueue.main.async { AlertCenter.shared.openRemote = nil }
+        if let p = AlertCenter.shared.openPage { alertPage = p } else { section = .remote }
+        DispatchQueue.main.async { AlertCenter.shared.openRemote = nil; AlertCenter.shared.openPage = nil }
     }
 
     @ViewBuilder private func screen(_ s: Pane) -> some View {

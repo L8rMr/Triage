@@ -54,6 +54,20 @@ public static partial class RemoteApi
             case "alertSeen":
                 if (a.Str("id") is { } seenID) AiAlerts.Seen(seenID);
                 return new D();
+            // the phone saying whether this PC may see its files, and answering when it's asked (PhoneFiles)
+            case "phoneFiles": PhoneFiles.Shared.Told(s, a); return new D();
+            case "phoneAnswer": PhoneFiles.Shared.Answered(s, a); return new D();
+            case "aiAsks": return new D { ["asks"] = Asks.Shared.Pending.Select(x => (object?)x.Wire()).ToList() };
+            case "aiAnswer":
+            {
+                var done = Asks.Shared.Answer(a.Str("id") ?? "", a);
+                RemoteServer.Shared.Record(s.DeviceName, a.Str("answer") switch
+                {
+                    "allow" => $"Approved for {done.From}: {AiAlertText.Clip(done.Text, 160)}", "deny" => $"Denied for {done.From}: {AiAlertText.Clip(done.Text, 160)}",
+                    "reply" => $"Replied to {done.From}", _ => $"Answered {done.From}'s question",
+                });
+                return new D { ["from"] = done.From };
+            }
             case "pushRegister":            // a phone without iCloud (Android): its push token, and keep alerts for it
                 Cloud.Relay.Shared.Register(s, a.Str("token"));
                 return new D { ["relay"] = true };

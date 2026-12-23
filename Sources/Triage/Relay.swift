@@ -118,23 +118,27 @@ final class Relay {
 
     /// No phone took the alert over the link: push it to every phone with a mailbox, and keep it for their next
     /// connection. Answers how many pushes Firebase took and how many phones it's kept for.
-    func deliver(_ body: [String: Any]) async -> (pushed: Int, kept: Int) {
+    func deliver(_ body: [String: Any]) async -> (pushed: Int, kept: Int) { let r = await deliverAll(body, keep: true); return (r.pushed, r.kept) }
+
+    /// `keep`: also hold it for each phone's next connection (once is enough when a push is tried again).
+    /// `left`: phones that can be pushed to, but weren't.
+    func deliverAll(_ body: [String: Any], keep: Bool) async -> (pushed: Int, kept: Int, left: Int) {
         let list: [(String, String?)] = q.sync {
             let l = liveDevices
-            for id in l.keys { enqueue(RemoteAPI.jsonSafe(body) as? [String: Any] ?? body, for: id) }
+            if keep { for id in l.keys { enqueue(RemoteAPI.jsonSafe(body) as? [String: Any] ?? body, for: id) } }
             return l.map { ($0.key, $0.value["token"] as? String) }
         }
-        guard let plain = try? JSONSerialization.data(withJSONObject: RemoteAPI.jsonSafe(body)) else { return (0, list.count) }
-        var pushed = 0
+        guard let plain = try? JSONSerialization.data(withJSONObject: RemoteAPI.jsonSafe(body)) else { return (0, list.count, 0) }
+        var pushed = 0, left = 0
         for (device, token) in list {
             guard let token, let k = keys(device), let env = k.seal("alert", plain) else { continue }
             let (code, o) = await post("/push", body: ["token": token, "env": env], keys: k)
             if code == 200 { pushed += 1 }
             else if code == 410 || o?["gone"] as? Bool == true {           // the app was uninstalled: stop pushing there
                 q.async { var d = self.devices; d[device]?["token"] = nil; self.devices = d }
-            }
+            } else { left += 1 }
         }
-        return (pushed, list.count)
+        return (pushed, list.count, left)
     }
 
     // MARK: Route cards and knocks (what the iPhone reads from iCloud)

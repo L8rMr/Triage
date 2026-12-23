@@ -63,6 +63,8 @@ object AlertCenter {
 
     /** A tapped alert: open this computer's remote screen (the shell clears it once it's on screen). */
     val openRemote = MutableStateFlow<String?>(null)
+    /** …or, for one of the computer's own alerts, the page that shows what's behind it. */
+    @Volatile var openPage: AlertPage? = null
 
     /** Asking Android for permission needs an activity: the shell's AlertsHook shows the prompt when this is set. */
     val wantsAsk = MutableStateFlow(false)
@@ -84,12 +86,19 @@ object AlertCenter {
         createChannels()
         refresh()
         scope.launch {
-            Core.links.events.collect { (_, e) -> if (e is LinkEvent.Alert) arrived(e) }
+            Core.links.events.collect { (l, e) ->
+                if (e is LinkEvent.Alert) {
+                    arrived(e)
+                    if (AskRule.buttons((e.body["id"] as? kotlinx.serialization.json.JsonPrimitive)?.content ?: "") != null) AskCenter.refreshSoon(l)
+                }
+                if (e is LinkEvent.Other && e.t == "alertGone") (e.body["id"] as? kotlinx.serialization.json.JsonPrimitive)?.content?.let { AskCenter.gone(app, it) }
+            }
         }
         // a computer that can send "your AI needs you" alerts: ask for notifications once, now that it's paired
         scope.launch {
             Core.links.version.collect {
                 if (Core.links.all.value.any { l -> l.phase.value == Phase.Ready && "aiAlerts" in l.ops.value }) askOnce()
+                Core.links.all.value.filter { it.phase.value == Phase.Ready }.forEach { AskCenter.refreshSoon(it) }
             }
         }
     }
@@ -165,9 +174,11 @@ object AlertCenter {
             .setAutoCancel(true)
             .setGroup(GROUP)
             .setContentIntent(pi)
-            .addAction(0, "Open ${a.computer}", pi)
-            .build()
-        nm.notify(a.id, 0, n)
+
+        // a question gets its buttons, unless this phone may only look at that computer
+        if (AskRule.buttons(a.id) != null && Core.links.link(a.computer)?.let { it.phase.value == Phase.Ready && it.mode.value != "full" } != true) AskCenter.addButtons(app, n, a, pi)
+        else n.addAction(0, "Open ${a.computer}", pi)
+        nm.notify(a.id, 0, n.build())
     }
 
     private fun createChannels() {

@@ -166,9 +166,12 @@ enum Shots {
     }
     /// Lay Settings out as it looks with a computer paired and Pro owned.
     static let owned = ProcessInfo.processInfo.arguments.contains("-TriageShotsOwned")
+    /// Files instead (with "-files.phone YES", this iPhone's).
+    static let files = ProcessInfo.processInfo.arguments.contains("-TriageShotsFiles")
     #else
     static let on = false
     static let page: String? = nil
     static let owned = false
+    static let files = false
     #endif
 }

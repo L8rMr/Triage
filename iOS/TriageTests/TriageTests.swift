@@ -1,4 +1,6 @@
 import XCTest
+import UserNotifications
+import Photos
 import UIKit
 @testable import Triage
 
@@ -14,6 +16,54 @@ final class TriageTests: XCTestCase {
     // MARK: Pairing, against the vectors the Mac, the PC, and Android use
 
     func testPairingMath() { XCTAssertEqual(Cpace.selfCheck(), 0) }
+
+    // MARK: This iPhone's files (the folder rules are in Tools/phone-drive; this is the real photo library)
+
+    func testPhotos() async throws {
+        try XCTSkipUnless(PhotoShelf.allowed, "Photos isn't allowed in this simulator")
+        let top = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString), own = top.appendingPathComponent("own")
+        try FileManager.default.createDirectory(at: own, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: top) }
+        let d = PhoneDrive(roots: [.init(key: "Triage", url: own, symbol: "folder")], bin: top.appendingPathComponent("bin")), shelf = PhotoShelf()
+        d.photos = shelf
+        // a picture nobody else has, bigger than the smallest that counts
+        let img = UIGraphicsImageRenderer(size: CGSize(width: 900, height: 700)).image { c in for i in 0..<4000 { UIColor(hue: .random(in: 0...1), saturation: 1, brightness: 1, alpha: 1).setFill(); c.fill(CGRect(x: (i * 37) % 900, y: (i * 91) % 700, width: 23, height: 17)) } }
+        let png = img.pngData()!, half = png.count / 2
+        func ask(_ op: String, _ a: [String: Any] = [:]) async throws -> [String: Any] {
+            try await withCheckedThrowingContinuation { k in DispatchQueue.global().async { do { k.resume(returning: try d.answer(op, a)) } catch { k.resume(throwing: error) } } }
+        }
+        func names(_ p: String) async throws -> [[String: Any]] { try await ask("list", ["path": p])["entries"] as? [[String: Any]] ?? [] }
+        let before = try await names("/Photos/All").count
+        var at: [String] = []
+        for _ in 0..<2 {      // sent the way a computer sends one, in two pieces, twice over
+            let u = try await ask("upload", ["dir": "/Photos/All", "name": "triage test.png", "data": png[..<half].base64EncodedString(), "last": false])["upload"] as! String
+            at.append(try await ask("upload", ["upload": u, "data": png[half...].base64EncodedString(), "last": true])["target"] as! String)
+        }
+        let now = try await names("/Photos/All")
+        XCTAssertEqual(now.count, before + 2); XCTAssertTrue(now.contains { $0["path"] as? String == at[0] && ($0["size"] as? Int) == png.count }, "listed, with its size")
+        var got = Data(), done = false
+        while !done { let r = try await ask("fetch", ["path": at[0], "offset": got.count, "max": 100_000]); got += Data(base64Encoded: r["data"] as! String)!; done = r["done"] as! Bool }
+        XCTAssertEqual(got, png, "comes back byte for byte")
+        let small = try await ask("thumb", ["path": at[0], "size": 80])["jpg"] as? String ?? ""
+        XCTAssertNotNil(UIImage(data: Data(base64Encoded: small) ?? Data()), "has a small picture")
+        let hits = try await ask("search", ["q": "photos from today"])["hits"] as? [Any] ?? []
+        XCTAssertFalse(hits.isEmpty)
+        let copied = try await ask("copy", ["paths": [at[0]], "dir": "/Triage"])["done"] as? [String]
+        XCTAssertEqual(try Data(contentsOf: own.appendingPathComponent((copied![0] as NSString).lastPathComponent)), png, "copies out of Photos whole")
+        _ = try await ask("toolScan", ["kind": "dupes", "action": "start", "minMB": 0.01, "root": "/Photos"])
+        var s: [String: Any] = ["running": true]
+        for _ in 0..<150 where s["running"] as? Bool == true { try await Task.sleep(for: .milliseconds(200)); s = try await ask("toolScan", ["kind": "dupes", "action": "state"]) }
+        let groups = s["groups"] as? [[[String: Any]]] ?? []
+        XCTAssertTrue(groups.contains { Set($0.compactMap { $0["path"] as? String }).isSuperset(of: at) }, "the two are duplicates: \(groups.count) groups")
+        for g in groups { XCTAssertEqual(Set(g.compactMap { $0["size"] as? Int }).count, 1) }
+        for (op, a) in [("move", ["paths": [at[0]], "dir": "/Triage"] as [String: Any]), ("rename", ["path": at[0], "name": "x.png"]), ("fetch", ["path": "/Photos/All/.nope/x.jpg"])] { do { _ = try await ask(op, a); XCTFail("\(op) should say no") } catch {} }
+    }
+
+    func testSharingIsThePhonesChoice() {
+        XCTAssertFalse(Sharing.off.allows("list")); XCTAssertTrue(Sharing.look.allows("fetch")); XCTAssertFalse(Sharing.look.allows("trash")); XCTAssertFalse(Sharing.look.allows("upload"))
+        XCTAssertTrue(Sharing.full.allows("trash")); XCTAssertFalse(Sharing.full.allows("quitApp"))
+        XCTAssertEqual(PhoneShare.shared.sharing, .off, "off until it's turned on here")
+    }
 
     // MARK: Wording
 
@@ -74,5 +124,53 @@ extension TriageTests {
             ["id": "c", "title": "Cache", "act": ["id": "cache:chrome", "label": "Clear", "ask": "Clear it?", "danger": false]]] as [[String: Any]]] as [String: Any]]] as [String: Any])
         XCTAssertEqual(r?.sections.first?.rows.count, 2)
         XCTAssertEqual(r?.sections.first?.rows.last?.act?.id, "cache:chrome")
+    }
+
+    func testTheComputersSound() { XCTAssertEqual(SoundCheck.run(), []) }
+
+    func testAlertsYouPick() {
+        let r: ReportR? = decode(["headline": "Watching 1 thing", "tone": "ok", "live": 5.0, "sections": [["title": "Tell me when", "note": "", "rows": [
+            ["id": "cpu", "title": "The processor is busy", "sub": "12% right now", "value": "", "tone": "plain", "on": true, "flip": "on:cpu:0",
+             "picks": [["label": "Over", "value": "90%", "options": [["id": "limit:cpu:90", "label": "90%"]]]] as [[String: Any]]]] as [[String: Any]]] as [String: Any]]] as [String: Any])
+        XCTAssertEqual(r?.sections.first?.rows.first?.on, true)
+        XCTAssertEqual(r?.sections.first?.rows.first?.picks?.first?.options.first?.id, "limit:cpu:90")
+        XCTAssertEqual(AlertPage.of("watch-cpu-1f"), .apps)
+        XCTAssertEqual(AlertPage.of("watch-disk-1f"), .space)
+        XCTAssertEqual(AlertPage.of("watch-net-1f"), .alerts)
+        XCTAssertNil(AlertPage.of("alert-1"))
+        XCTAssertNil(AlertPage.of("ask-p-1"))
+    }
+
+    // MARK: Answering an AI agent
+
+    func testOnlyAShortRequestCanBeApprovedFromTheNotification() {
+        XCTAssertEqual(AskRule.category("ask-p-1"), "TRIAGE_ASK_P")
+        XCTAssertEqual(AskRule.category("ask-l-1"), "TRIAGE_ASK_L")
+        XCTAssertEqual(AskRule.category("ask-c-1"), "TRIAGE_ASK_L")
+        XCTAssertEqual(AskRule.category("ask-zzz"), "TRIAGE_ASK_L")          // anything new or odd has to be opened
+        XCTAssertNil(AskRule.category("alert-1"))
+        XCTAssertEqual(AskRule.payload(AskRule.approve, id: "ask-p-1", text: nil)?["answer"] as? String, "allow")
+        for id in ["ask-l-1", "ask-c-1", "ask-r-1", "alert-1"] { XCTAssertNil(AskRule.payload(AskRule.approve, id: id, text: nil), id) }
+        XCTAssertNil(AskRule.payload(UNNotificationDefaultActionIdentifier, id: "ask-p-1", text: nil))      // tapping it isn't approving it
+        XCTAssertNil(AskRule.payload(UNNotificationDismissActionIdentifier, id: "ask-p-1", text: nil))
+        XCTAssertNil(AskRule.payload(AskRule.reply, id: "ask-r-1", text: "  "))
+        XCTAssertEqual(AskRule.payload(AskRule.reply, id: "ask-r-1", text: " run the tests ")?["message"] as? String, "run the tests")
+    }
+
+    func testApprovingNeedsThePhoneUnlocked() {
+        let c = AskRule.categories
+        for a in c.flatMap(\.actions) where a.identifier == AskRule.approve || a.identifier == AskRule.reply { XCTAssertTrue(a.options.contains(.authenticationRequired)) }
+        XCTAssertEqual(c.first { $0.identifier == "TRIAGE_ASK_L" }?.actions.map(\.identifier), [AskRule.open])
+    }
+
+    func testAQuestionsAnswers() {
+        let one = PhoneAsk.Choice(question: "Color?", many: false, options: ["Red", "Blue"]), two = PhoneAsk.Choice(question: "Sizes?", many: true, options: ["S", "M", "L"])
+        XCTAssertEqual(AskSheet.answers([one, two], picked: ["Color?": ["Blue"], "Sizes?": ["L", "S"]], other: ["Sizes?": "XL"]), ["Color?": "Blue", "Sizes?": "S, L, XL"])
+        XCTAssertEqual(AskSheet.answers([one, two], picked: ["Color?": ["Blue"]], other: [:]), ["Color?": "Blue"])      // unanswered stays out, so Send stays off
+    }
+
+    func testAnAskFromTheComputerDecodes() {
+        let a: [PhoneAsk]? = decode([["id": "ask-p-1", "from": "Codex", "kind": "permission", "title": "Codex wants to run", "text": "npm test", "folder": "shop", "cut": false, "short": true, "blocks": true, "choices": []] as [String: Any]])
+        XCTAssertEqual(a?.first?.text, "npm test")
     }
 }

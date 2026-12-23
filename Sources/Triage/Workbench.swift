@@ -609,11 +609,12 @@ final class Locations: ObservableObject {
 }
 
 struct FilesWorkspace: View {
+    @ObservedObject private var phones = PhoneFiles.shared
     var body: some View {
         HStack(spacing: 0) {
             LocationsSidebar().frame(width: 232.d)
             Rectangle().fill(Theme.stroke).frame(width: 1)
-            BrowserView()
+            if let id = phones.showing { PhonePane(id: id).id(id) } else { BrowserView() }
         }
         .onAppear { Permissions.shared.askWhenNeeded(.files) }
     }
@@ -622,6 +623,7 @@ struct FilesWorkspace: View {
 struct LocationsSidebar: View {
     @EnvironmentObject var model: AppModel
     @ObservedObject var places = Locations.shared
+    @ObservedObject private var phones = PhoneFiles.shared
     @State private var connecting = false
 
     var body: some View {
@@ -649,6 +651,12 @@ struct LocationsSidebar: View {
                         Button("Eject \(u.lastPathComponent)") { places.eject(u) }
                     }
                 }
+                let here = phones.phones, left = phones.showing.map { s in !here.contains { $0.id == s } } ?? false
+                if !here.isEmpty || left { section("Phones") }
+                ForEach(here) { p in
+                    Button { model.route = .files; phones.showing = p.id } label: { label(p.name, symbol: "iphone", note: p.sharing == "off" ? "off" : nil, dot: nil, on: phones.showing == p.id) }.buttonStyle(.plain)
+                }
+                if left { label("Phone", symbol: "iphone", note: "away", dot: nil, on: true) }
                 section("Network")
                 ForEach(places.network, id: \.path) { u in
                     row(u, symbol: "server.rack", dot: Theme.good, eject: { places.eject(u) }).contextMenu {
@@ -689,6 +697,7 @@ struct LocationsSidebar: View {
     }
 
     private func isCurrent(_ u: URL) -> Bool {
+        if phones.showing != nil { return false }
         if case .files? = model.route {} else if case .place? = model.route {} else { return false }
         return model.active.url.standardizedFileURL.path == u.standardizedFileURL.path
     }

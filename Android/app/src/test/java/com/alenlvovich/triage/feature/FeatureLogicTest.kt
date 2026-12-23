@@ -28,6 +28,18 @@ private fun json(s: String): JsonObject = WireJson.parseToJsonElement(s).jsonObj
 
 /** An "alert" push as AIAlerts.swift / AiAlerts.cs send it, and what this phone keeps of it. */
 class AlertTest {
+    @Test fun alertsYouPick() {
+        val a = ReceivedAlert.from(json("""{"id":"watch-disk-1f2e","title":"Only 4.2 GB of space left","message":"x","computer":"Lich"}"""), "Lich")
+        assertEquals(AlertKind.Computer, a.kind)
+        assertEquals(com.alenlvovich.triage.feature.alerts.AlertPage.Space, com.alenlvovich.triage.feature.alerts.AlertPage.of(a.id))
+        assertEquals(com.alenlvovich.triage.feature.alerts.AlertPage.Apps, com.alenlvovich.triage.feature.alerts.AlertPage.of("watch-cpu-1"))
+        assertNull(com.alenlvovich.triage.feature.alerts.AlertPage.of("alert-1"))
+        // reached twice (over the link, and by push once the internet is back): kept once
+        assertEquals(1, AlertHistory.add(AlertHistory.add(emptyList(), a), a.copy(message = "At 3:02 PM: x")).size)
+        val r = WireJson.decodeFromString(com.alenlvovich.triage.feature.tools.ReportRow.serializer(), """{"id":"cpu","title":"The processor is busy","sub":"","value":"","tone":"plain","on":true,"flip":"on:cpu:0","picks":[{"label":"Over","value":"90%","options":[{"id":"limit:cpu:90","label":"90%"}]}]}""")
+        assertTrue(r.on == true && r.picks.single().options.single().id == "limit:cpu:90")
+    }
+
     @Test fun kindsFollowTheTitleTheComputerBuilt() {
         assertEquals(AlertKind.Claude, AlertKind.of("Claude Code needs you", "Waiting at a sign-in"))
         assertEquals(AlertKind.Codex, AlertKind.of("Codex needs you", "Approve the command"))

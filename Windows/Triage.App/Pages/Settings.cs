@@ -577,7 +577,7 @@ public sealed class SettingsPage : PageBase
             : $"Arrives while Triage is open on your {Phone.Word}.";
         rows.Add(Row("Try it", AiAlerts.Shared.Last ?? cloudHint, Ui.Btn("Send a test", async () => { await AiAlerts.Shared.SendTest(); Render(); }, small: true)));
         // the test always goes out; real pings follow the away rule, so say it right here
-        rows.Add(Row(AiSetup.AwayRule + (AiPrefs.AwayMinutes == 0 ? "" : " Change this under Automatic pings."),
+        rows.Add(Row(AiSetup.AwayRule + (AiPrefs.AwaySeconds == 0 ? "" : " Change this under Automatic pings."),
             CloudKitWeb.Shared.HasToken || !Phone.HasIPhone || !CloudKitWeb.Shared.Configured ? null : "To get alerts with the phone app closed, sign in to iCloud above with the same Apple Account as your iPhone.", null));
         return Group("AI alerts", rows.ToArray());
     }
@@ -587,17 +587,19 @@ public sealed class SettingsPage : PageBase
     /// What agents may ping you for, your own rule, and quiet hours. Saved choices rewrite every connected tool's skill and note.
     IEnumerable<UIElement> PingPrefRows()
     {
+        yield return Row("Answer from your phone", $"When Claude Code or Codex asks to run something, your {Phone.Word} shows exactly what, with Approve and Deny. It needs Full control, and it only asks your {Phone.Word} while you're away from this PC. Codex asks you to look at the new hook once, the next time you open it.",
+            Switch(AiPrefs.Answer, on => { AiPrefs.Answer = on; Render(); }));
+        if (AiPrefs.Answer)
+            yield return Row("Send the next instruction", "When one of them finishes while you're away, it waits up to an hour for your reply. Touch this PC and it lets go.", Switch(AiPrefs.Reply, on => AiPrefs.Reply = on));
+        yield return Row("Passwords and admin prompts", $"If a password box, a sign-in page, or an admin prompt is waiting and nobody's at this PC, your {Phone.Word} hears, whichever AI or app brought it up. Triage only sees that it's there and which app it's in, never what's in the box. Codes and CAPTCHAs are caught when the page's name says so.",
+            Switch(SignInWatch.On, on => SignInWatch.On = on));
         foreach (var k in AiPrefs.Kinds)
         {
             var (title, hint) = AiPrefs.Labels[k.Id];
             var id = k.Id;
             yield return Row(title, hint, Switch(AiPrefs.Allowed(id), on => AiPrefs.SetAllowed(id, on)));
         }
-        var away = new ComboBox { Width = 150, FontSize = 12 };
-        foreach (var (m, label) in new[] { (0, "Always ping"), (1, "1 minute"), (2, "2 minutes"), (5, "5 minutes"), (10, "10 minutes") })
-            away.Items.Add(new ComboBoxItem { Content = label, Tag = m, IsSelected = AiPrefs.AwayMinutes == m });
-        away.SelectionChanged += (_, _) => { if (away.SelectedItem is ComboBoxItem c && c.Tag is int m) AiPrefs.AwayMinutes = m; };
-        yield return Row("Automatic pings", "Claude Code and Codex ping on their own whenever they stop and wait for you. To keep your desk quiet, they only buzz your phone once you've been away from this PC for:", away);
+        yield return Row("Automatic pings", "Claude Code and Codex ping on their own whenever they stop and wait for you. To keep your desk quiet, they only buzz your phone once you've been away from this PC for:", AiSetup.AwayPicker());
 
         var fin = new ComboBox { Width = 170, FontSize = 12 };
         foreach (var (tag, label) in new[] { ("never", "Never"), ("asked", "Only when I ask"), ("always", "Always") })

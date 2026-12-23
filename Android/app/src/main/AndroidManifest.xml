@@ -16,7 +16,13 @@
     <!-- Settings › Updates installs a newer APK from GitHub (sideloaded builds only; a Play build removes this) -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
+    <!-- Files › This phone: browse, clean up, and (if turned on) let a paired computer see the phone's shared storage -->
+    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="29" />
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29" />
+
     <application
+        android:requestLegacyExternalStorage="true"
         android:name=".TriageApp"
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
@@ -150,6 +156,8 @@
                 <data android:scheme="triage" android:host="home" />
             </intent-filter>
         </activity>
+        <!-- Approve, Deny, or Reply tapped on an AI agent's notification -->
+        <receiver android:name=".feature.alerts.AskReceiver" android:exported="false" />
         <!-- Pushes from the Triage relay (end-to-end encrypted AI alerts). Idle unless the build has FIREBASE_* settings. -->
         <service
             android:name=".core.push.TriageMessagingService"

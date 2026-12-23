@@ -131,13 +131,18 @@ public sealed class Relay
 
     /// No phone took the alert over the link: push it to every phone with a mailbox, and keep it for their next
     /// connection. Answers how many pushes Firebase took and how many phones it's kept for.
-    public async Task<(int pushed, int kept)> Deliver(D body)
+    public async Task<(int pushed, int kept)> Deliver(D body) { var r = await DeliverAll(body, true); return (r.pushed, r.kept); }
+
+    /// Keep: also hold it for each phone's next connection (once is enough when a push is tried again).
+    /// `Left`: phones that can be pushed to, but weren't.
+    public async Task<(int pushed, int kept, int left)> DeliverAll(D body, bool keep)
     {
         var live = Live();
-        if (live.Count == 0) return (0, 0);
+        if (live.Count == 0) return (0, 0, 0);
+        var left = 0;
         var plain = Json.Bytes(body);
         var node = Json.Parse(plain) ?? new JsonObject();
-        lock (gate) foreach (var (device, _) in live) Enqueue(node, device);
+        if (keep) lock (gate) foreach (var (device, _) in live) Enqueue(node, device);
         var pushed = 0;
         foreach (var (device, token) in live)
         {
@@ -146,8 +151,9 @@ public sealed class Relay
             if (code == 200) pushed++;
             else if (code == 410 || o?["gone"]?.GetValue<bool>() == true)
                 lock (gate) { var d = Devices(); if (d[device] is JsonObject e) { e.Remove("token"); Store.Set("relay.devices", d.ToJsonString()); } }
+            else left++;
         }
-        return (pushed, live.Count);
+        return (pushed, live.Count, left);
     }
 
     // MARK: Route cards and knocks (what the iPhone reads from iCloud)

@@ -93,7 +93,7 @@ public sealed class Monitor
     {
         // Background readings off: nothing is read while no window is open and no phone is watching; look again in a
         // second, so readings pick up the moment a window opens (heart.bgrate 0 = Off in Settings › Heart & Readings)
-        if (!(Showing || Remote.RemoteServer.Watching) && Store.Dbl("heart.bgrate", 5) <= 0)
+        if (!(Showing || Remote.RemoteServer.Watching) && Store.Dbl("heart.bgrate", 5) <= 0 && !Watch.Needed)      // an alert someone turned on needs the readings
         {
             Paused = true;
             timer?.Change(TimeSpan.FromSeconds(1), Timeout.InfiniteTimeSpan);
@@ -109,8 +109,9 @@ public sealed class Monitor
             Apply(s, a);
         }
         catch { }
+        try { Watch.Shared.Read(this); } catch { }
         var showing = Showing || Remote.RemoteServer.Watching;
-        var next = showing ? Store.Dbl("heart.rate", 1.5) : Store.Dbl("heart.bgrate", 5);
+        var next = showing ? Store.Dbl("heart.rate", 1.5) : Store.Dbl("heart.bgrate", 5) is > 0 and var bg ? bg : 10;
         timer?.Change(TimeSpan.FromSeconds(next), Timeout.InfiniteTimeSpan);
     }
 

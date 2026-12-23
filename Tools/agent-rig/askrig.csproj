@@ -1,0 +1,2 @@
+<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework><Nullable>enable</Nullable><ImplicitUsings>enable</ImplicitUsings><UseAppHost>false</UseAppHost><NoWarn>CA1416</NoWarn></PropertyGroup>
+<ItemGroup><Compile Include="/tmp/trepo/Windows/Triage.Core/Remote/Asks.cs"/><Compile Include="/tmp/trepo/Windows/Triage.Core/Core/Json.cs"/></ItemGroup></Project>

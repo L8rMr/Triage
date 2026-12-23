@@ -76,11 +76,12 @@ object ThumbCache {
 @Composable
 fun ThumbView(entry: FileEntry, size: Int, modifier: Modifier = Modifier) {
     val p = Triage.palette
-    val key = "${entry.path}|$size"
+    val src = LocalFiles.current
+    val key = "${if (src.phone) "phone" else ""}${entry.path}|$size"
     var image by remember(key) { mutableStateOf(ThumbCache.shared.get(key)) }
     LaunchedEffect(key) {
         if (image != null || !FileWords.wantsThumb(entry)) return@LaunchedEffect
-        val d = runCatching { Core.repo.call("thumb", args("path" to entry.path, "size" to size)) }.getOrNull() ?: return@LaunchedEffect
+        val d = runCatching { src.call("thumb", args("path" to entry.path, "size" to size)) }.getOrNull() ?: return@LaunchedEffect
         val b64 = (d["jpg"] as? JsonPrimitive)?.content ?: return@LaunchedEffect
         val bytes = runCatching { Base64.getDecoder().decode(b64) }.getOrNull() ?: return@LaunchedEffect
         val bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap() ?: return@LaunchedEffect
@@ -200,13 +201,14 @@ fun kindName(type: String, name: String): String {
 @Composable
 fun FolderPicker(start: String, verb: String, onCancel: () -> Unit, choose: (String) -> Unit) {
     val p = Triage.palette
+    val src = LocalFiles.current
     var path by remember { mutableStateOf(start) }
     val dirs = remember { mutableStateListOf<FileEntry>() }
     var loading by remember { mutableStateOf(true) }
     LaunchedEffect(path) {
         loading = true
         dirs.clear()
-        runCatching { Core.repo.fetch<List<FileEntry>>("list", args("path" to path), field = "entries") }.getOrNull()
+        runCatching { src.fetch<List<FileEntry>>("list", args("path" to path), field = "entries") }.getOrNull()
             ?.filter { it.isDir }?.sortedWith { a, b -> naturalOrder.compare(a.name, b.name) }?.let { dirs.addAll(it) }
         loading = false
     }
@@ -221,7 +223,7 @@ fun FolderPicker(start: String, verb: String, onCancel: () -> Unit, choose: (Str
                 }
                 HorizontalDivider(color = p.stroke)
                 LazyColumn(Modifier.fillMaxSize()) {
-                    if (!Paths.isRoot(path)) item {
+                    if (!Paths.isRoot(path) && !(src.phone && path == com.alenlvovich.triage.core.files.PhoneShare.home)) item {
                         PickRow(Icons.Filled.ArrowUpward, "Up to ${Paths.name(Paths.parent(path))}") { path = Paths.parent(path) }
                     }
                     if (loading) item { Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = p.accent) } }

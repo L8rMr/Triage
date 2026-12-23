@@ -258,6 +258,13 @@ struct RemoteScreen: View {
     @AppStorage("remote.deck") private var deckTab = "both"
     @AppStorage("remote.clipAuto") private var clipAuto = true
     @AppStorage("remote.compactFull") private var compactFull = false
+    /// The computer's sound: on, but not on cellular unless asked for, and the computer's own speakers left alone.
+    @AppStorage("sound.on") private var soundOn = true
+    @AppStorage("sound.cellular") private var soundCellular = false
+    @AppStorage("sound.quiet") private var soundQuiet = false
+    @State private var soundOK = false          // this computer can send it
+    @State private var soundTold = ""           // why not, said once
+    @State private var onWiFi = PathWatch.shared.onWiFi
     @Environment(\.verticalSizeClass) private var vsc
 
     @State private var starting = true
@@ -422,6 +429,8 @@ struct RemoteScreen: View {
         // switched to another connected computer: its screen, right away
         .onChange(of: ObjectIdentifier(link)) { _, _ in Task { await start() } }
         .onChange(of: frames.ended) { _, e in if e { exit() } }
+        .onChange(of: [soundPlays, soundQuiet]) { _, _ in Task { await syncSound() } }
+        .onReceive(Timer.publish(every: 3, on: .main, in: .common).autoconnect()) { _ in if onWiFi != PathWatch.shared.onWiFi { onWiFi = PathWatch.shared.onWiFi } }
         .persistentSystemOverlays(.hidden)
         // App mode's bottom bar swipes: the system's home swipe waits for a second swipe
         .defersSystemGestures(on: appID != nil ? .bottom : [])
@@ -571,7 +580,22 @@ struct RemoteScreen: View {
                 .background(.ultraThinMaterial, in: Circle())
                 .accessibilityLabel(compactFull ? "Keyboard and trackpad" : "Full screen")
             }
+            if soundOK {
+                Button {
+                    if !soundPlays { soundOn = true; if !onWiFi { soundCellular = true } } else { soundOn = false }
+                    frames.flash(soundPlays ? "Sound on" : "Sound off", for: 0.9)
+                } label: {
+                    Image(systemName: soundPlays ? "speaker.wave.2.fill" : "speaker.slash.fill").font(.headline).frame(width: 44, height: 44)
+                }
+                .background(.ultraThinMaterial, in: Circle())
+                .accessibilityLabel(soundPlays ? "Mute the \(W.mac)'s sound on this phone" : "Hear the \(W.mac)")
+            }
             Menu {
+                if soundOK {
+                    Toggle(isOn: $soundQuiet) { Label("Turn off the \(W.mac)'s speakers while I listen", systemImage: "speaker.slash") }
+                    Toggle(isOn: $soundCellular) { Label("Sound on cellular too", systemImage: "antenna.radiowaves.left.and.right") }
+                    Divider()
+                }
                 if displays.count > 1 {
                     Picker("Display", selection: Binding(get: { display ?? 0 }, set: { switchDisplay($0) })) {
                         ForEach(displays.indices, id: \.self) { i in
@@ -972,6 +996,8 @@ struct RemoteScreen: View {
             localCursor = (d["localCursor"] as? Bool) == true
             display = d["display"] as? Int
             noInput = (d["input"] as? Bool) == false
+            soundOK = (d["sound"] as? Bool) == true
+            await syncSound()
             if let ds = try? await link.call("displays") { displays = ds["displays"] as? [[String: Any]] ?? [] }
             _ = try? await link.call("clipSync", ["on": true])
             // a computer that lists its windows gets App mode (older ones answer "Unknown request")
@@ -994,6 +1020,30 @@ struct RemoteScreen: View {
             self.error = error.localizedDescription
         }
         starting = false
+    }
+
+    // MARK: Sound
+
+    private var soundPlays: Bool { soundOn && (onWiFi || soundCellular) }
+
+    /// Tells the computer whether to send its sound, and plays it. Safe to call as often as anything changes.
+    private func syncSound() async {
+        guard soundOK else { SoundPlayer.shared.stop(); return }
+        guard soundPlays else {
+            SoundPlayer.shared.stop()
+            _ = try? await link.call("screenSound", ["on": false])
+            return
+        }
+        guard let d = try? await link.call("screenSound", ["on": true, "quiet": soundQuiet]) else { return }
+        guard soundPlays, soundOK else { return }
+        if d["on"] as? Bool == true {
+            soundTold = ""
+            SoundPlayer.shared.start()
+            if soundQuiet, d["quiet"] as? Bool != true { frames.flash("This \(W.mac)'s speakers can't be muted from here") }
+        } else if let why = d["why"] as? String, !why.isEmpty, why != soundTold {
+            soundTold = why
+            frames.flash(why)
+        }
     }
 
     // MARK: App mode
@@ -1084,6 +1134,7 @@ struct RemoteScreen: View {
     }
 
     private func stop() {
+        SoundPlayer.shared.stop()
         let l = streamLink ?? link
         Task {
             _ = try? await l.call("screenStop")

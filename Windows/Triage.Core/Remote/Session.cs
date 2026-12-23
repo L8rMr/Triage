@@ -146,6 +146,16 @@ public sealed class Session
 
     public void Push(string type, D body) => SendSecure(new D { ["t"] = type, ["body"] = body });
 
+    int soundOut;
+    /// Sound goes beside the picture and never waits for it. A link that's 200 ms behind drops sound instead of piling it up.
+    public void PushSound(byte[] packet)
+    {
+        var k = key;
+        if (k == null || closed || Volatile.Read(ref soundOut) >= 10) return;
+        Interlocked.Increment(ref soundOut);
+        _ = Link.SendAsync(Crypto.Seal(k, packet)).ContinueWith(_ => Interlocked.Decrement(ref soundOut));
+    }
+
     /// Screen frames: sealed raw bytes, a few in flight at most, so a slow moment drops frames instead of building lag.
     /// Returns false when the frame was dropped: video then needs a fresh keyframe. `sent` hears how long the send took (ms).
     public bool PushBinary(byte[] payload, Action<double>? sent = null)

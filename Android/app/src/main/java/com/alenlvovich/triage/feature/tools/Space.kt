@@ -60,6 +60,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.alenlvovich.triage.core.Core
+import com.alenlvovich.triage.feature.files.fetch
 import com.alenlvovich.triage.core.link.args
 import com.alenlvovich.triage.core.models.Clip
 import com.alenlvovich.triage.core.models.FileEntry
@@ -195,7 +196,8 @@ private fun PickFolder(path: String, open: (FileEntry) -> Unit, file: @Composabl
 @Composable
 fun FolderChooser(title: String, onClose: () -> Unit, pick: (String) -> Unit) {
     var places by remember { mutableStateOf<List<Place>>(emptyList()) }
-    LaunchedEffect(Unit) { runCatching { Core.repo.fetch<List<Place>>("favorites", field = "places") }.getOrNull()?.let { places = it } }
+    val src = com.alenlvovich.triage.feature.files.LocalFiles.current
+    LaunchedEffect(Unit) { runCatching { src.fetch<List<Place>>("favorites", field = "places") }.getOrNull()?.let { places = it } }
     Sheet(title, onClose) {
         ToolList {
             section(key = "places") {

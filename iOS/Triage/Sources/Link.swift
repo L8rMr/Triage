@@ -203,6 +203,18 @@ final class MacBrowser: ObservableObject {
 final class MacLink: ObservableObject {
     /// The computer on screen right now.
     static var shared: MacLink { Links.shared.active }
+    /// This iPhone's own files, behind the same calls: every Files screen given this one works on the phone itself.
+    static let phone = MacLink(local: true)
+    let local: Bool
+
+    init(local: Bool = false) {
+        self.local = local
+        guard local else { return }
+        macName = "this iPhone"; mode = "full"; phase = .ready; info = decode(["name": "This iPhone", "home": "/"])
+    }
+    /// What to call it and its Trash.
+    var word: String { local ? "iPhone" : W.mac }
+    var trashWord: String { local ? "Trash" : W.trash }
 
     /// This link is the one on screen (set by Links on main; read from the link's queue for screen frames).
     fileprivate(set) var foreground = true
@@ -808,6 +820,7 @@ final class MacLink: ObservableObject {
         if let key {
             if let box = try? ChaChaPoly.SealedBox(combined: data), let plain = try? ChaChaPoly.open(box, using: key) {
                 sealedSeen = true
+                if plain.first == 0x41 { if foreground { SoundPlayer.shared.take(plain) }; return }      // "A": the computer's sound
                 if plain.first == 0x46 || plain.first == 0x56 { if foreground { RemoteFrames.shared.receive(plain) }; return }   // "F" JPEG or "V" video frame
                 if let o = (try? JSONSerialization.jsonObject(with: plain)) as? [String: Any] { handleSecure(o); return }
             }
@@ -1037,6 +1050,8 @@ final class MacLink: ObservableObject {
                 self.session += 1
                 if case .service = self.target?.endpoint, self.foreground { self.rememberedMac = name }
                 Links.shared.ready(self)
+                PhoneShare.shared.tell(self)
+                Task { await AskCenter.shared.refresh(self) }
                 Pro.shared.ready(self)     // the key goes wherever it's missing: this computer, or this phone
             }
             Task { _ = try? await self.call("subscribe", ["vitals": true]) }
@@ -1084,7 +1099,12 @@ final class MacLink: ObservableObject {
                 DispatchQueue.main.async { AlertCenter.shared.show(b, from: self.macName.isEmpty ? from : self.macName) }
                 // A receipt: the computer only trusts the link if the phone answers; otherwise it goes through iCloud.
                 if let id = b["id"] as? String { send("alertSeen", ["id": id]) }
+                if (b["id"] as? String)?.hasPrefix("ask-") == true { Task { await AskCenter.shared.refresh(self) } }
             }
+        case "phoneAsk":         // the computer asking for this iPhone's files: the person's own switch decides
+            if let b = o["body"] as? [String: Any] { DispatchQueue.main.async { PhoneShare.shared.answer(self, b) } }
+        case "alertGone":
+            if let id = (o["body"] as? [String: Any])?["id"] as? String { DispatchQueue.main.async { AskCenter.shared.gone(id) } }
         case "ctx":
             if let b = o["body"] as? [String: Any], let c = ScrollCtx(b) {
                 DispatchQueue.main.async { if self.foreground { RemoteFrames.shared.context(c) } }
@@ -1134,6 +1154,11 @@ final class MacLink: ObservableObject {
     // MARK: Requests
 
     func call(_ op: String, _ args: [String: Any] = [:], timeout: Double = 25) async throws -> [String: Any] {
+        if local { return try await PhoneShare.shared.ask(op, args) }
+        return try await callComputer(op, args, timeout: timeout)
+    }
+
+    private func callComputer(_ op: String, _ args: [String: Any], timeout: Double) async throws -> [String: Any] {
         try await withCheckedThrowingContinuation { cont in
             q.async {
                 guard self.key != nil, self.conn != nil else { cont.resume(throwing: LinkError("Not connected to your \(W.mac)")); return }
@@ -1174,7 +1199,7 @@ final class MacLink: ObservableObject {
     }
 
     /// File rename needs a computer that tells it apart from the phone's own name (older ones renamed the phone).
-    var canRenameFiles: Bool { ops.contains("renameDevice") }
+    var canRenameFiles: Bool { local || ops.contains("renameDevice") }
 
     func setKeepAwake(_ on: Bool) async throws {
         _ = try await call("keepAwake", ["on": on])
@@ -1182,6 +1207,7 @@ final class MacLink: ObservableObject {
 
     /// Mac → phone, 4 MB at a time, into a cache folder Quick Look and Share can open.
     func download(_ path: String, progress: @escaping (Double) -> Void) async throws -> URL {
+        if local { return try await PhoneShare.shared.file(path) }
         let dir = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
             // the same folder for the same file every launch (Swift's hashValue changes each launch, so copies piled up)
             .appendingPathComponent("Downloads/" + SHA256.hash(data: Data((macID ?? "") .utf8) + Data(path.utf8)).prefix(12).map { String(format: "%02x", $0) }.joined(),
@@ -1316,6 +1342,9 @@ final class Links: ObservableObject {
 
     /// Back on another live computer from the connect screen.
     func back(to l: MacLink) { select(l) }
+
+    /// For answering an agent on a computer that isn't on screen.
+    func extraLink() -> MacLink? { live.count < Self.maxLive ? fresh() : nil }
 
     private func fresh() -> MacLink {
         if let l = all.first(where: { $0 !== active && $0.phase == .idle }) { return l }

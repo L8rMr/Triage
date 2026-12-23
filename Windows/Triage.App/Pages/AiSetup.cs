@@ -12,8 +12,32 @@ namespace Triage.App;
 public static class AiSetup
 {
     /// "Real pings wait until you've been away from this PC for 2 minutes."
-    public static string AwayRule => AiPrefs.AwayMinutes == 0 ? "Real pings always go out, even while you're at this PC."
-        : $"Real pings wait until you've been away from this PC for {AiPrefs.AwayMinutes} minute{(AiPrefs.AwayMinutes == 1 ? "" : "s")}.";
+    public static string AwayRule => AiPrefs.AwaySeconds == 0 ? "Real pings always go out, even while you're at this PC."
+        : $"Real pings wait until you've been away from this PC for {AiPrefs.AwayText(AiPrefs.AwaySeconds)}.";
+
+    /// How long the keyboard and mouse have to be still before you count as away: a few usual times, or your own.
+    public static UIElement AwayPicker(Action? changed = null)
+    {
+        var pick = new ComboBox { Width = 130, FontSize = 12 };
+        var own = !AiPrefs.AwayChoices.Contains(AiPrefs.AwaySeconds);
+        foreach (var s in AiPrefs.AwayChoices) pick.Items.Add(new ComboBoxItem { Content = AiPrefs.AwayText(s), Tag = s, IsSelected = !own && AiPrefs.AwaySeconds == s });
+        pick.Items.Add(new ComboBoxItem { Content = "Custom…", Tag = -1, IsSelected = own });
+        System.Windows.Automation.AutomationProperties.SetName(pick, "How long away");
+        var n = new TextBox { Text = $"{AiPrefs.AwaySeconds}", Width = 56, FontSize = 12, Padding = new Thickness(6, 4, 6, 4), TextAlignment = TextAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
+        System.Windows.Automation.AutomationProperties.SetName(n, "Seconds away");
+        var mine = Ui.H(6, n, Ui.T("seconds", 12, color: Look.Secondary)); mine.Margin = new Thickness(0, 0, 8, 0); mine.Visibility = own ? Visibility.Visible : Visibility.Collapsed;
+        void Take() { if (int.TryParse(n.Text.Trim(), out var v) && v != AiPrefs.AwaySeconds) { AiPrefs.AwaySeconds = v; changed?.Invoke(); } n.Text = $"{AiPrefs.AwaySeconds}"; }
+        n.LostFocus += (_, _) => Take();
+        n.KeyDown += (_, e) => { if (e.Key == System.Windows.Input.Key.Enter) Take(); };
+        pick.SelectionChanged += (_, _) =>
+        {
+            if (pick.SelectedItem is not ComboBoxItem { Tag: int s }) return;
+            mine.Visibility = s < 0 ? Visibility.Visible : Visibility.Collapsed;
+            if (s < 0) { n.Text = $"{AiPrefs.AwaySeconds}"; n.Focus(); n.SelectAll(); }
+            else if (s != AiPrefs.AwaySeconds) { AiPrefs.AwaySeconds = s; changed?.Invoke(); }
+        };
+        return Ui.H(0, mine, pick);
+    }
 
     /// "Last ping from Claude Code: skipped — you were at the PC (12:41 PM)", or null before the first one.
     public static string? LastLine(string name)
@@ -82,15 +106,12 @@ public static class AiSetup
     /// The away rule said out loud, the picker to change it, and the last real ping.
     static UIElement RuleBox(Action refill)
     {
-        var away = new ComboBox { Width = 200, FontSize = 12, HorizontalAlignment = HorizontalAlignment.Left };
-        foreach (var (m, label) in new[] { (0, "Always ping"), (1, "1 minute away"), (2, "2 minutes away"), (5, "5 minutes away"), (10, "10 minutes away") })
-            away.Items.Add(new ComboBoxItem { Content = label, Tag = m, IsSelected = AiPrefs.AwayMinutes == m });
-        away.SelectionChanged += (_, _) => { if (away.SelectedItem is ComboBoxItem c && c.Tag is int m && m != AiPrefs.AwayMinutes) { AiPrefs.AwayMinutes = m; refill(); } };
+        var away = AwayPicker(refill);
         var line = LastLine("Claude Code") ?? "Last ping from Claude Code: none yet";
         var dot = new System.Windows.Shapes.Ellipse { Width = 7, Height = 7, VerticalAlignment = VerticalAlignment.Center,
             Fill = line.Contains("skipped") || line.Contains("not sent") ? Look.Heat : line.Contains(": sent") ? Look.Good : Look.Secondary };
         return Ui.Card(Ui.V(8,
-            Ui.T(AwayRule + (AiPrefs.AwayMinutes == 0 ? "" : " Change this ↓"), 12, FontWeights.SemiBold, wrap: true),
+            Ui.T(AwayRule + (AiPrefs.AwaySeconds == 0 ? "" : " Change this ↓"), 12, FontWeights.SemiBold, wrap: true),
             away,
             Ui.H(8, dot, Ui.T(line, 12, color: Look.Secondary, wrap: true))), 12);
     }
