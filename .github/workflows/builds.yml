@@ -33,24 +33,13 @@ jobs:
           vs = go("GET", f"/apps/{app}/appStoreVersions?limit=6")["data"]
           for x in vs: print("BEFORE", x["attributes"]["versionString"], x["attributes"]["appVersionState"])
           v = next(x for x in vs if x["attributes"]["versionString"] == V)
-          b = go("GET", f"/appStoreVersions/{v['id']}?include=build").get("included", [])
-          print("DRAFT", v["attributes"]["appVersionState"], v["attributes"]["releaseType"], [i["attributes"]["version"] for i in b])
-          if v["attributes"]["appVersionState"] != "PREPARE_FOR_SUBMISSION" or v["attributes"]["releaseType"] != "MANUAL" or [i["attributes"]["version"] for i in b] != ["20261223161554"]:
-              print("STOP: not the draft that was approved"); raise SystemExit(1)
-          subs = go("GET", f"/reviewSubmissions?filter[app]={app}&filter[platform]=IOS&filter[state]=READY_FOR_REVIEW")["data"]
-          if subs:
-              sub = subs[0]; items = go("GET", f"/reviewSubmissions/{sub['id']}/items?include=appStoreVersion")["data"]
-              print("OPEN submission with", len(items), "items")
-              if any((x["relationships"].get("appStoreVersion", {}).get("data") or {}).get("id") != v["id"] for x in items): print("STOP: something else is in it"); raise SystemExit(1)
-          else:
-              sub = go("POST", "/reviewSubmissions", json={"data": {"type": "reviewSubmissions", "attributes": {"platform": "IOS"}, "relationships": {"app": {"data": {"type": "apps", "id": app}}}}})
-              if not sub: raise SystemExit(1)
-              sub = sub["data"]; items = []
-          if not items and not go("POST", "/reviewSubmissionItems", json={"data": {"type": "reviewSubmissionItems", "relationships": {
-                  "reviewSubmission": {"data": {"type": "reviewSubmissions", "id": sub["id"]}}, "appStoreVersion": {"data": {"type": "appStoreVersions", "id": v["id"]}}}}}): raise SystemExit(1)
-          r = patch("reviewSubmissions", sub["id"], submitted=True)
-          if not r: raise SystemExit(1)
-          print("SUBMITTED", r["data"]["attributes"]["state"], r["data"]["attributes"].get("submittedDate"))
-          time.sleep(20)
-          for x in go("GET", f"/apps/{app}/appStoreVersions?limit=3")["data"]: print("AFTER", x["attributes"]["versionString"], x["attributes"]["appVersionState"], x["attributes"]["releaseType"])
+          for sub in go("GET", f"/reviewSubmissions?filter[app]={app}&filter[platform]=IOS&filter[state]=WAITING_FOR_REVIEW,IN_REVIEW,UNRESOLVED_ISSUES")["data"]:
+              its = go("GET", f"/reviewSubmissions/{sub['id']}/items?include=appStoreVersion")["data"]
+              ids = [(x["relationships"].get("appStoreVersion", {}).get("data") or {}).get("id") for x in its]
+              print("IN REVIEW", sub["attributes"]["state"], len(its), "items, ours:", ids == [v["id"]])
+              if ids == [v["id"]]:
+                  r = patch("reviewSubmissions", sub["id"], canceled=True); print("TAKEN OUT", r and r["data"]["attributes"]["state"])
+          for _ in range(12):
+              time.sleep(10); a = go("GET", f"/appStoreVersions/{v['id']}")["data"]["attributes"]; print("NOW", a["versionString"], a["appVersionState"])
+              if a["appVersionState"] in ("DEVELOPER_REJECTED", "PREPARE_FOR_SUBMISSION"): break
           PY
