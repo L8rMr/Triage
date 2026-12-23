@@ -77,6 +77,8 @@ jobs:
         run: .build/release/Triage --report-check
       - name: Answering an AI agent from the phone
         run: .build/release/Triage --ask-check
+      - name: A password box waiting with nobody there
+        run: .build/release/Triage --signin-check
       - name: The Mac's sound for the phone
         run: .build/release/Triage --sound-check
       - name: Alerts you pick yourself

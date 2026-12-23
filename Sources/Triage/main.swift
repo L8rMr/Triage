@@ -19,6 +19,9 @@ if CommandLine.arguments.contains("--license-check") { exit(LicenseKey.selfCheck
 if CommandLine.arguments.contains("--renew-check") { exit(RenewReminder.selfCheck()) }
 // `--ask-check`: answering an AI agent from the phone (CI), then quit.
 if CommandLine.arguments.contains("--ask-check") { exit(AskFormat.selfCheck()) }
+// `--signin-check`: a password box waiting with nobody there (CI), then quit.
+if CommandLine.arguments.contains("--signin-check") { exit(SignInWatch.selfCheck()) }
+if CommandLine.arguments.contains("--signin-look") { SignInWatch.printNow() }
 // `--watch-check`: alerts you pick yourself (CI), then quit.
 if CommandLine.arguments.contains("--watch-check") { exit(WatchState.selfCheck()) }
 // `--sound-check`: the Mac's sound for the phone (CI), then quit.

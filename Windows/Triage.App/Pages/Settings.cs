@@ -591,6 +591,8 @@ public sealed class SettingsPage : PageBase
             Switch(AiPrefs.Answer, on => { AiPrefs.Answer = on; Render(); }));
         if (AiPrefs.Answer)
             yield return Row("Send the next instruction", "When one of them finishes while you're away, it waits up to an hour for your reply. Touch this PC and it lets go.", Switch(AiPrefs.Reply, on => AiPrefs.Reply = on));
+        yield return Row("Passwords and admin prompts", $"If a password box, a sign-in page, or an admin prompt is waiting and nobody's at this PC, your {Phone.Word} hears, whichever AI or app brought it up. Triage only sees that it's there and which app it's in, never what's in the box. Codes and CAPTCHAs are caught when the page's name says so.",
+            Switch(SignInWatch.On, on => SignInWatch.On = on));
         foreach (var k in AiPrefs.Kinds)
         {
             var (title, hint) = AiPrefs.Labels[k.Id];

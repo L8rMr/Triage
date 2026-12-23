@@ -53,6 +53,7 @@ public sealed class AiAlerts
         asks.Gone = Settled;
         asks.Missed = a => { if (AiPrefs.Answer) later.Add(a, Time.Now, "PC"); };
         asks.Plain = e => License.IsUnlocked ? Alert(e.Message, e.Title, e.From) : Task.CompletedTask;
+        SignInWatch.Shared.Start();
         laterTimer = new Timer(async _ => await SendLater(), null, TimeSpan.FromSeconds(3), TimeSpan.FromSeconds(3));
         _ = Task.Run(Loop);
         sweeper = new Timer(async _ => await Sweep(), null, TimeSpan.FromSeconds(10), TimeSpan.FromMinutes(1));
@@ -265,6 +266,13 @@ public sealed class AiAlerts
             recent.Add((now, msg));
         }
         return await Send(t, msg);
+    }
+
+    /// From SignInWatch. An agent that has just said it needs you has said it already.
+    public async Task<bool> Waiting(string title, string message)
+    {
+        lock (gate) if (recent.Any(r => (DateTime.UtcNow - r.at).TotalSeconds < 60)) return true;
+        return (await HandleSend(message, title, null))["ok"]?.GetValue<bool>() == true;
     }
 
     // MARK: Delivery

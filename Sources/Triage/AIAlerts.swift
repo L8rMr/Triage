@@ -66,6 +66,7 @@ final class AIAlerts: ObservableObject {
         asks.gone = { self.settled($0) }
         asks.missed = { if AIPrefs.answer { self.later.add($0, now: Date().timeIntervalSince1970, machine: "Mac") } }
         asks.plain = { e in if Pro.isUnlocked { self.alert(e.message, e.title, e.from) { _ in } } }
+        SignInWatch.shared.start()
         laterTimer = Timer.scheduledTimer(withTimeInterval: 3, repeats: true) { [weak self] _ in self?.sendLater() }
         q.async { self.listen(); self.watchDrops() }
         autoInstall()
@@ -311,6 +312,17 @@ final class AIAlerts: ObservableObject {
     static func clip(_ s: String, _ n: Int) -> String {
         let t = s.trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: "\n", with: " ")
         return t.count > n ? String(t.prefix(n - 1)) + "…" : t
+    }
+
+    /// From SignInWatch. An agent that has just said it needs you has said it already.
+    func waiting(_ title: String, _ msg: String, _ done: @escaping (Bool) -> Void) {
+        q.async {
+            if self.recent.contains(where: { Date().timeIntervalSince($0.0) < 60 }) { done(true); return }
+            if self.flooded(msg) != nil { done(false); return }
+            DispatchQueue.main.async {
+                self.send(AIAlert(id: "alert-" + UUID().uuidString, title: title, message: Self.clip(msg, 240), from: nil)) { done($0["ok"] as? Bool == true) }
+            }
+        }
     }
 
     /// An agent stuck in a loop shouldn't buzz the phone forever: the same message once a minute, and 20 in 10 minutes.

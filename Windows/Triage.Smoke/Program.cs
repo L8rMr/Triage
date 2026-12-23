@@ -7,6 +7,9 @@ using Triage.Remote;
 // Plays the iPhone: pairs with a code, reconnects with the stored secret, then calls every read-only op.
 // Exit code 0 = everything answered.
 
+// `--signin-look`: what's waiting on this screen right now, for the test with real windows (.github/workflows/signin.yml)
+if (args.Contains("--signin-look")) { Console.WriteLine("waiting: " + (SignInWatch.Waiting() is { } at ? $"{at.Kind} in {at.App}" : "nothing")); return 0; }
+
 var home = Path.Combine(Path.GetTempPath(), "triage-smoke-" + Guid.NewGuid().ToString("N")[..6]);
 Environment.SetEnvironmentVariable("TRIAGE_HOME", home);
 // the relay is never reached from here: pushes fail fast, so alerts are kept for the phone (checked in 1c)
@@ -959,6 +962,7 @@ if (OperatingSystem.IsWindows())
 
 // 4d2b. the rules for alerts you pick yourself
 failures += Triage.LaterTests.Run();
+failures += Triage.SignInTests.Run();
 failures += Triage.WatchTests.Run();
 failures += Triage.SoundTests.Run();
 

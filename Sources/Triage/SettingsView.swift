@@ -676,6 +676,7 @@ private struct PingPrefsRows: View {
     @State private var end = AIPrefs.quietEnd
     @State private var answer = AIPrefs.answer
     @State private var reply = AIPrefs.reply
+    @State private var signin = SignInWatch.on
 
     private func time(_ m: Binding<Int>) -> Binding<Date> {
         Binding(get: { Calendar.current.startOfDay(for: Date()).addingTimeInterval(Double(m.wrappedValue) * 60) },
@@ -690,6 +691,9 @@ private struct PingPrefsRows: View {
             Row(title: "Send the next instruction", hint: "When one of them finishes while you're away, it waits up to an hour for your reply. Touch this Mac and it lets go.") {
                 Toggle("", isOn: Binding(get: { reply }, set: { reply = $0; AIPrefs.reply = $0 })).labelsHidden().toggleStyle(.switch)
             }
+        }
+        Row(title: "Passwords and admin prompts", hint: "If a password box, a sign-in page, or an admin prompt is waiting and nobody's at this Mac, your phone hears, whichever AI or app brought it up. Triage only sees that it's there and which app it's in, never what's in the box. Codes and CAPTCHAs are caught when the page's name says so, which needs Accessibility turned on for Triage.") {
+            Toggle("", isOn: Binding(get: { signin }, set: { signin = $0; SignInWatch.on = $0 })).labelsHidden().toggleStyle(.switch)
         }
         ForEach(AIPrefs.kinds) { k in
             Row(title: AIPrefs.labels[k.id]?.0 ?? k.title, hint: AIPrefs.labels[k.id]?.1) {
