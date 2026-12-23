@@ -356,6 +356,7 @@ final class RemoteServer: ObservableObject {
 
     func dropped(_ s: RemoteSession) {        // on queue
         sessions[s.id] = nil
+        PhoneFiles.shared.gone(s.id)
         RemoteInput.releaseHeld()         // a drag cut off by a dropped connection doesn't leave the button down
         if pairingSession == s.id { pairingSession = nil }
         stopWatching(s)

@@ -17,6 +17,7 @@ extension RemoteAPI {
     /// `renameDevice` is the phone naming itself; `rename` (with a path) renames a file and needs Full control.
     static let allOps = ["vitals", "info", "apps", "appProcesses", "list", "search", "renameDevice", "glance", "space", "thumb", "fetch",
                          "favorites", "setTheme", "aiAlerts", "alertSeen", "pushRegister",
+                         "phoneFiles", "phoneAnswer",      // the phone offering its own files: nothing here changes
                          "license", "wake"] + toolReadOps     // a key from the phone only ever unlocks Pro: allowed with View only too
 
     /// Handled here: returns false when the op isn't one of ours.
@@ -25,6 +26,9 @@ extension RemoteAPI {
         case "glance": done(.success(glance()))
         case "space": space(done)
         case "clean": clean(a, s, done)
+        // the phone saying whether this Mac may see its files, and answering when it's asked (PhoneFiles)
+        case "phoneFiles": PhoneFiles.shared.told(s, a); done(.success([:]))
+        case "phoneAnswer": PhoneFiles.shared.answered(s.id, a); done(.success([:]))
         case "aiAsks": done(.success(["asks": Asks.shared.pending.map(\.wire)]))
         case "aiAnswer":
             guard let ask = Asks.shared.answer(a["id"] as? String ?? "", a) else {

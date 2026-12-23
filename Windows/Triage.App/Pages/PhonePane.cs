@@ -84,7 +84,7 @@ public sealed class PhonePane : Border
 
     void Go(string to) { if (asked == null && !dupes) back.Add(dir); dupes = false; asked = null; dir = to; _ = Load(); }
     void Back() { if (dupes || asked != null) { dupes = false; asked = null; } else if (back.Count > 0) { dir = back[^1]; back.RemoveAt(back.Count - 1); } _ = Load(); }
-    void Up() { if (phone != null && !dupes && asked == null && dir != phone.Home && dir.Contains('/')) Go(dir[..dir.LastIndexOf('/')]); else Back(); }
+    void Up() { if (phone != null && !dupes && asked == null && dir != phone.Home && dir.Contains('/')) Go(dir.LastIndexOf('/') is > 0 and var i ? dir[..i] : "/"); else Back(); }
     void Search(string q) { if (q.Trim().Length == 0) return; asked = q.Trim(); dupes = false; _ = Load(); }
 
     List<F> Sorted()
@@ -307,7 +307,7 @@ public sealed class PhonePane : Border
             m.Opened += (_, _) => { if (picked.Add(f.Path) && picked.Count > 1 && anchor != f.Path) { picked.Clear(); picked.Add(f.Path); } anchor = f.Path; };
             m.Items.Add(Shell.Menu("Open", () => Open(f)));
             if (!f.Dir) m.Items.Add(Shell.Menu("Copy to Downloads", () => Copy(Places.Downloads)));
-            if (asked != null) m.Items.Add(Shell.Menu("Show in Folder", () => Go(f.Path[..f.Path.LastIndexOf('/')])));
+            if (asked != null) m.Items.Add(Shell.Menu("Show in Folder", () => Go(f.Path.LastIndexOf('/') is > 0 and var i ? f.Path[..i] : "/")));
             if (f.CanTrash && phone!.CanChange) { m.Items.Add(Shell.Menu("Rename", () => Rename(f))); m.Items.Add(new Separator()); m.Items.Add(Shell.Menu("Move to the Phone's Trash", Trash)); }
             row.ContextMenu = m; list.Children.Add(row);
         }

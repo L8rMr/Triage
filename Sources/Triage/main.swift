@@ -22,6 +22,8 @@ if CommandLine.arguments.contains("--ask-check") { exit(AskFormat.selfCheck()) }
 // `--signin-check`: a password box waiting with nobody there (CI), then quit.
 if CommandLine.arguments.contains("--signin-check") { exit(SignInWatch.selfCheck()) }
 if CommandLine.arguments.contains("--signin-look") { SignInWatch.printNow() }
+// `--phone-check`: asking a phone for its files (CI), then quit.
+if CommandLine.arguments.contains("--phone-check") { Task.detached { exit(await PhoneFiles.selfCheck()) }; RunLoop.main.run() }
 // `--watch-check`: alerts you pick yourself (CI), then quit.
 if CommandLine.arguments.contains("--watch-check") { exit(WatchState.selfCheck()) }
 // `--sound-check`: the Mac's sound for the phone (CI), then quit.
