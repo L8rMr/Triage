@@ -150,6 +150,7 @@ td code{font:12px var(--mono);color:var(--mut)}
     <div class="grp">Analytics</div>
     <a href="#overview" data-v="overview"><svg viewBox="0 0 24 24"><path d="M3 12h4l3 8 4-16 3 8h4"/></svg>Overview</a>
     <a href="#traffic" data-v="traffic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>Visitors</a>
+    <a href="#searches" data-v="searches"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>Google searches</a>
     <a href="#funnel" data-v="funnel"><svg viewBox="0 0 24 24"><path d="M3 4h18l-7 8v6l-4 2v-8z"/></svg>Funnel &amp; heat map</a>
     <div class="grp">Business</div>
     <a href="#sales" data-v="sales"><svg viewBox="0 0 24 24"><path d="M12 2v20M17 6H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>Sales</a>
@@ -653,9 +654,54 @@ V.gifts = function () {
   });
 };
 
+V.searches = function () {
+  var said = SAID[(location.hash.split("?")[1] || "")]; if (said) { toast(said); history.replaceState(null, "", "#searches"); }
+  return get("searches").then(function (g) {
+    if (!g.connected) return setupSearch(g);
+    var warn = g.problem === "reconnect" ? '<div class="card" style="border-color:#f2c4c5"><div class="ch"><span><b>Google needs you to sign in again.</b>' + (g.at ? " These are the last numbers we got." : "") + '</span><a class="btn g" href="/admin/google/connect">Connect Google</a></div></div><div class="pad"></div>'
+      : g.problem ? '<div class="card" style="border-color:#f2c4c5"><b>Google didn’t answer just now.</b> ' + (g.at ? "These are the last numbers we got." : "Try again in a few minutes.") + '</div><div class="pad"></div>' : "";
+    var foot = '<div class="pad"></div><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><span class="dim">' + esc(g.site) + (g.at ? " · updated " + esc(when(g.at)) : "") + '</span><button class="btn ghost" id="gs-off">Disconnect Google</button></div>';
+    var off = function () { $("#gs-off").onclick = function () { if (!confirm("Disconnect Google?")) return; api("google", { off: true }).then(function () { S.cache = {}; toast("Google is disconnected"); render(); }).catch(function (e) { toast(e.message); }); }; };
+    if (!g.at) { view.innerHTML = warn + foot; return off(); }
+    $("#subtitle").textContent = date(g.start) + " to " + date(g.end) + " · Google runs about 2 days behind";
+    var n = g.now, p = g.prev, by = {}; g.daily.forEach(function (x) { by[x.day] = x; });
+    var line = function (k) { var o = [], t = Date.parse(g.start + "T12:00:00Z"), e = Date.parse(g.end + "T12:00:00Z"); for (; t <= e; t += 864e5) { var d = new Date(t).toISOString().slice(0, 10); o.push({ x: d, y: by[d] ? by[d][k] : 0 }); } return o; };
+    var c = line("clicks"), s = line("shown"), ys = function (l) { return l.map(function (x) { return x.y; }); }, pos = function (v) { return v ? (Math.round(v * 10) / 10).toFixed(1) : "–"; };
+    var named = g.words.reduce(function (a, x) { return a + x.clicks; }, 0), hid = Math.max(0, n.clicks - named);
+    var better = p.pos && n.pos ? Math.round((p.pos - n.pos) * 10) / 10 : 0;
+    var h = warn + '<div class="grid g4">' + kpi("Clicks from Google", fmt(n.clicks), "to triage.fyi", [n.clicks, p.clicks], ys(c)) + kpi("Times shown", fmt(n.shown), "in Google results", [n.shown, p.shown], ys(s), "#3b6ef5") +
+      kpi("Click rate", pct(n.clicks, n.shown), "clicks ÷ times shown · was " + pct(p.clicks, p.shown)) + kpi("Average position", pos(n.pos), better ? (better > 0 ? "▲ " : "▼ ") + Math.abs(better).toFixed(1) + (better > 0 ? " higher" : " lower") + " than before" : "1 is the top result") + '</div><div class="pad"></div>';
+    h += '<div class="card"><h3>Keywords <span class="hint">what people typed</span></h3><div class="pad"></div>' + table([
+      { h: "Keyword", v: function (x) { return x.q; } }, { h: "Clicks", num: 1, v: function (x) { return x.clicks; } }, { h: "Times shown", num: 1, v: function (x) { return x.shown; }, f: function (x) { return fmt(x.shown); } },
+      { h: "Click rate", num: 1, v: function (x) { return x.shown ? x.clicks / x.shown : 0; }, f: function (x) { return pct(x.clicks, x.shown); }, csv: function (x) { return pct(x.clicks, x.shown); } },
+      { h: "Position", num: 1, v: function (x) { return x.pos; }, f: function (x) { return pos(x.pos); }, csv: function (x) { return pos(x.pos); } },
+      { h: "Moved", num: 1, v: function (x) { return x.was ? x.was - x.pos : 999; }, csv: function (x) { return x.was ? (x.was - x.pos).toFixed(1) : "new"; }, f: function (x) { if (!x.was) return '<span class="pill">new</span>'; var d = Math.round((x.was - x.pos) * 10) / 10; return d ? '<span class="delta ' + (d > 0 ? "up" : "dn") + '">' + (d > 0 ? "▲" : "▼") + Math.abs(d).toFixed(1) + "</span>" : '<span class="dim">same</span>'; } }
+    ], g.words, { csv: 1, max: 520, empty: "Google has no keywords to show for this period yet." }) + '<p class="dim" style="font-size:12.5px;margin:10px 0 0">Google leaves out rare searches to protect privacy, so this list never adds up to every click.' + (hid ? " <b>" + fmt(hid) + (hid === 1 ? " click" : " clicks") + "</b> came from searches not listed here." : "") + '</p></div><div class="pad"></div>';
+    h += '<div class="grid g2"><div class="card"><h3>Clicks</h3><div class="pad"></div><div class="chart" id="c-gc"></div></div><div class="card"><h3>Times shown</h3><div class="pad"></div><div class="chart" id="c-gs"></div></div></div><div class="pad"></div>';
+    var near = g.words.filter(function (x) { return x.pos > 7 && x.pos <= 20; }).sort(function (a, b) { return b.shown - a.shown; }).slice(0, 8);
+    h += '<div class="grid g2"><div class="card"><h3>Close to the top <span class="hint">positions 7 to 20</span></h3><p class="mut" style="font-size:13.5px">Google already shows Triage for these, but too low to get many clicks. They’re the best ones to write about.</p>' +
+      (near.length ? '<div class="tw"><table><tbody>' + near.map(function (x) { return "<tr><td>" + esc(x.q) + '</td><td class="num dim">shown ' + fmt(x.shown) + " · #" + pos(x.pos) + "</td></tr>"; }).join("") + "</tbody></table></div>" : '<div class="empty">None right now.</div>') + "</div>";
+    h += '<div class="card"><h3>Pages people land on</h3><div class="pad"></div>' + table([{ h: "Page", v: function (x) { return x.path; }, f: function (x) { return '<a href="' + esc(x.path) + '" target="_blank" rel="noopener">' + esc(x.path) + "</a>"; } }, { h: "Clicks", num: 1, v: function (x) { return x.clicks; } },
+      { h: "Times shown", num: 1, v: function (x) { return x.shown; }, f: function (x) { return fmt(x.shown); } }, { h: "Position", num: 1, v: function (x) { return x.pos; }, f: function (x) { return pos(x.pos); } }], g.pages, { csv: 1, max: 420 }) + "</div></div>" + foot;
+    view.innerHTML = h; off();
+    chart($("#c-gc"), [{ name: "Clicks", color: "#0fa37f", pts: c }], { h: 220, kind: "bar" }); chart($("#c-gs"), [{ name: "Times shown", color: "#3b6ef5", pts: s }], { h: 220, kind: "bar" });
+  });
+};
+var SAID = { connected: "Google is connected", expired: "That sign-in expired. Press Connect Google again.", declined: "Google wasn’t connected.", noclient: "Save the client ID and secret first.", badclient: "Google didn’t accept the client ID and secret. Copy them again.", failed: "Google sign-in didn’t finish. Try again.",
+  noscope: "Tick the Search Console box when Google asks.", noapi: "Turn on the Search Console API first, then wait a minute.", nosite: "That Google account doesn’t have triage.fyi in Search Console." };
+function setupSearch(g) {
+  $("#subtitle").textContent = "What people typed into Google to find Triage";
+  var a = function (u, t) { return '<a href="' + u + '" target="_blank" rel="noopener" style="text-decoration:underline">' + t + "</a>"; };
+  view.innerHTML = '<div class="card" style="max-width:760px"><h3>Connect Google Search Console</h3><p class="mut" style="font-size:13.5px">Read-only, and no visitor is tracked: Google counts its own results pages. Nothing is added to the site or the apps.</p>' +
+    '<ol style="padding-left:20px;line-height:1.6;font-size:14px;margin:0"><li>In ' + a("https://search.google.com/search-console", "Search Console") + ", add <b>triage.fyi</b> if it isn’t there.</li><li>In " + a("https://console.cloud.google.com/auth/clients", "Google Cloud") + ", create a <b>Web application</b> client with this redirect address:<br><code class=\"copy\" data-copy=\"" + esc(g.redirect) + '" title="Copy">' + esc(g.redirect) + " ⧉</code></li><li>Paste its ID and secret here, and save.</li><li>Press <b>Connect Google</b>, and allow it.</li></ol>" +
+    '<div class="pad"></div><div style="display:grid;gap:8px"><input class="inp" id="gs-id" aria-label="Client ID" placeholder="Client ID (….apps.googleusercontent.com)" value="' + esc(g.id) + '"><input class="inp" id="gs-sec" type="password" autocomplete="new-password" aria-label="Client secret" placeholder="' + (g.secret ? "Client secret saved. Leave blank to keep it" : "Client secret") + '"></div><div class="pad"></div>' +
+    '<button class="btn' + (g.secret ? " ghost" : "") + '" id="gs-save">Save</button> ' + (g.secret ? '<a class="btn g" href="/admin/google/connect">Connect Google</a>' : "") + "</div>";
+  $("#gs-save").onclick = function () { var b = this; b.disabled = true; api("google", { client_id: $("#gs-id").value, client_secret: $("#gs-sec").value }).then(function () { S.cache = {}; toast("Saved. Now press Connect Google."); render(); }).catch(function (e) { toast(e.message); b.disabled = false; }); };
+}
+
 // MARK: shell
-var TITLES = { overview: "Overview", traffic: "Visitors", funnel: "Funnel & heat map", sales: "Sales", keys: "Keys & installs", downloads: "Downloads & ranks", beta: "Beta requests", waitlist: "Waitlist", gifts: "Gift keys" };
-var RANGED = { overview: 1, traffic: 1, funnel: 1, sales: 1 };
+var TITLES = { overview: "Overview", traffic: "Visitors", searches: "Google searches", funnel: "Funnel & heat map", sales: "Sales", keys: "Keys & installs", downloads: "Downloads & ranks", beta: "Beta requests", waitlist: "Waitlist", gifts: "Gift keys" };
+var RANGED = { overview: 1, traffic: 1, searches: 1, funnel: 1, sales: 1 };
 function render() {
   var v = (location.hash.slice(1) || "overview").split("?")[0]; if (!V[v]) v = "overview"; S.view = v;
   document.querySelectorAll("#nav a").forEach(function (a) { a.classList.toggle("on", a.dataset.v === v); });
