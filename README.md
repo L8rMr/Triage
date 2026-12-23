@@ -1,6 +1,6 @@
 # Triage for iPhone: App Store keyword ranks
 
-Checked 2026-12-22. Lower is better. Full history in ranks.csv.
+Checked 2026-12-23. Lower is better. Full history in ranks.csv.
 
 ## US
 
