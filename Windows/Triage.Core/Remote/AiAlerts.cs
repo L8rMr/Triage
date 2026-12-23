@@ -308,6 +308,44 @@ public sealed class AiAlerts
         }
     }
 
+    /// One of your own alerts (Watch.cs): to every phone, every way there is, not just the first that works. Each way takes
+    /// it once; the id is the same on all of them, so a phone reached twice shows it once. False: some way is still to go
+    /// (no internet, or quiet hours), and Watch tries again in a minute.
+    public async Task<bool> SendEverywhere(WatchPost p)
+    {
+        if (AiPrefs.QuietNow() && !p.Id.StartsWith("watch-test-")) return false;
+        var message = WatchWords.Late(p.Message, p.At, Time.Now, DateTimeOffset.FromUnixTimeMilliseconds((long)(p.At * 1000)).LocalDateTime);
+        var body = new D
+        {
+            ["id"] = p.Id, ["title"] = p.Title, ["message"] = message, ["computer"] = RemoteServer.ComputerName,
+            ["macID"] = RemoteServer.MacID, ["os"] = "windows", ["at"] = p.At,
+        };
+        if (!p.Link) p.Link = RemoteServer.Shared.PushAlert(body) > 0 && await Receipt(p.Id, TimeSpan.FromSeconds(4));
+        var ok = true; var kept = false;
+        if (!p.Push)
+        {
+            var r = await Relay.Shared.DeliverAll(body, !p.Kept);
+            p.Kept |= r.kept > 0; kept = p.Kept;
+            if (r.pushed > 0 && r.left == 0) p.Push = true; else if (r.left > 0) ok = false;
+        }
+        var ck = CloudKitWeb.Shared;
+        if (!p.Cloud && ck.Configured && ck.HasToken)
+            try
+            {
+                if (!alertZoneMade) { await ck.EnsureZone(CloudKitWeb.AlertZone); alertZoneMade = true; }
+                await ck.Save(p.Id, "TriageAlert", new JsonObject
+                {
+                    ["macID"] = F(RemoteServer.MacID), ["computer"] = F(RemoteServer.ComputerName), ["os"] = F("windows"),
+                    ["title"] = F(p.Title), ["message"] = F(message), ["at"] = F((long)(p.At * 1000)),
+                }, zone: CloudKitWeb.AlertZone);
+                Remember(p.Id);
+                p.Cloud = true;
+            }
+            catch { ok = false; }
+        if (!p.Note && (p.Link || p.Push || p.Cloud || kept)) { p.Note = true; RemoteServer.Shared.Record("Alert", p.Title); }
+        return ok && (p.Link || p.Push || p.Cloud || kept);
+    }
+
     public Task<JsonObject> SendTest() => Send("Test from Triage", "This is what it looks like when your AI needs you.");
 
     static JsonObject F(object v) => new() { ["value"] = v switch { string s => s, long l => l, _ => JsonValue.Create(v.ToString()) } };

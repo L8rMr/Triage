@@ -386,6 +386,73 @@ async Task<Phone> Connect()
         var again = AiAlerts.Ask(new JsonObject { ["message"] = hookText });
         if (again?["ok"]?.GetValue<bool>() != false) { Console.WriteLine("FAIL: repeat alert not refused"); failures++; }
     }
+    // alerts you pick yourself: chosen from the phone, noticed here, back to the phone
+    if (OperatingSystem.IsWindows())
+    {
+        void Check(bool good, string what) { Console.WriteLine($"{(good ? "ok  " : "FAIL")} alerts: {what}"); if (!good) failures++; }
+        async Task<JsonObject?> Op(string op, JsonObject a) { id++; await p.Call(id, op, a); return await p.ReadReply(id); }
+        async Task<string?> Pick(string act) { var r = await Op("reportAct", new() { ["id"] = "alerts", ["act"] = act }); return r?["ok"]?.GetValue<bool>() == true ? r["data"]?["said"]?.ToString() : null; }
+        async Task<JsonObject?> Alert(int ms)
+        {
+            var until = DateTime.UtcNow.AddMilliseconds(ms);
+            while (DateTime.UtcNow < until)
+            {
+                if (await p.ReadSealed() is not { } o || o["t"]?.ToString() != "alert" || o["body"] is not JsonObject b) continue;      // the vitals keep coming, so this never sits still
+                await Op("alertSeen", new() { ["id"] = b["id"]?.ToString() });
+                return b;
+            }
+            return null;
+        }
+        var w = Triage.Watch.Shared; w.Pretend = true; w.Forget();
+        var popped = new List<string>(); w.Local = (a, _) => { lock (popped) popped.Add(a); };
+        var page = (await Op("toolReport", new() { ["id"] = "alerts" }))?["data"];
+        var rows = page?["sections"]?[0]?["rows"] as JsonArray;
+        Check(rows?.Count == 7 && rows.All(r => r!["on"]?.GetValue<bool>() == false && r["flip"]!.ToString().EndsWith(":1") && r["picks"] == null), "the phone sees seven things to watch, all off");
+        Check(await Pick("on:cpu:1") == "Watching: The processor is busy" && await Pick("limit:cpu:50") != null && await Pick("for:cpu:1") == "The processor is busy: over 50% for 1 minute", "turned on and set from the phone");
+        Check(await Pick("limit:cpu:51") == null && await Pick("on:cpu:2") == null && await Pick("limit:nope:50") == null && await Pick("for:disk:5") == null && await Pick("") == null, "anything the page doesn't offer is refused");
+        rows = (await Op("toolReport", new() { ["id"] = "alerts" }))?["data"]?["sections"]?[0]?["rows"] as JsonArray;
+        Check(rows?[0]?["on"]?.GetValue<bool>() == true && (rows[0]!["picks"] as JsonArray)?.Count == 2 && rows[0]!["picks"]![0]!["value"]?.ToString() == "50%", "and the page shows it");
+        var apps = new List<AppUsage> { new() { Id = "v", Name = "Video Exporter", Cpu = 88, Memory = 2_000_000_000 } };
+        var t0 = Triage.Time.Now;
+        for (var s = 0; s <= 65; s += 5) w.Step(t0 - 65 + s, new() { ["cpu"] = 97 }, apps, null);
+        var got = await Alert(8000);
+        Check(got?["title"]?.ToString() == "Processor over 50% for 1 minute" && got["message"]?.ToString() == "Video Exporter is using the most, 88%." && got["id"]!.ToString().StartsWith("watch-cpu-") && popped.Contains("Processor over 50% for 1 minute"), $"the phone and this PC both heard: {got?["title"]} · {got?["message"]}");
+        for (var i = 0; i < 40 && w.Waiting > 0; i++) await Task.Delay(250);
+        Check(w.Waiting == 0, "nothing left waiting");
+        // no way out: it waits, and goes when there is one
+        var real = w.Deliver; var tries = 0; w.Deliver = _ => { tries++; return Task.FromResult(false); };
+        Check(await Pick("on:disk:1") != null, "disk on");
+        w.Step(t0, new() { ["disk"] = 4.2 }, apps, null); await Task.Delay(300); await w.Post();
+        Check(tries >= 2 && w.Waiting == 1 && File.ReadAllText(Triage.Store.PathOf("alerts-waiting.json")).Contains("Only 4.2 GB"), "with no way out it's kept, on disk too, and tried again");
+        w.Deliver = real; await Task.WhenAll(w.Post(), Task.Run(async () => got = await Alert(8000)));
+        Check(got?["title"]?.ToString() == "Only 4.2 GB of space left" && w.Waiting == 0, "then it gets through, once");
+        // the internet: down is told, back says how long
+        await Pick("on:net:1"); await Pick("for:net:1"); popped.Clear(); w.Deliver = _ => Task.FromResult(false);
+        for (var s = 480; s <= 600; s += 30) w.Step(t0 - 700 + s, new() { ["net"] = 1 }, apps, null);
+        await Task.Delay(300); w.Step(t0 - 100, new() { ["net"] = 0 }, apps, null); await Task.Delay(300);
+        Check(popped.SequenceEqual(new[] { "The internet has been down for 1 minute", "The internet is back" }) && w.Waiting == 1, "the internet: down, then back, and only “it's back” is left to send");
+        w.Forget(); w.Deliver = real;
+        // quiet hours hold it for the phone
+        var (qo, qs, qe) = (AiPrefs.QuietOn, AiPrefs.QuietStart, AiPrefs.QuietEnd); var nowMin = (int)DateTime.Now.TimeOfDay.TotalMinutes;
+        AiPrefs.QuietStart = (nowMin + 1435) % 1440; AiPrefs.QuietEnd = (nowMin + 60) % 1440; AiPrefs.QuietOn = true;
+        await Pick("on:disk:1"); w.Step(Triage.Time.Now, new() { ["disk"] = 1.1 }, apps, null); await Task.Delay(500);
+        Check(w.Waiting == 1, "quiet hours hold it"); (AiPrefs.QuietOn, AiPrefs.QuietStart, AiPrefs.QuietEnd) = (qo, qs, qe);
+        got = null; await Task.WhenAll(w.Post(), Task.Run(async () => got = await Alert(8000)));
+        Check(got?["title"]?.ToString() == "Only 1.1 GB of space left", "and let it go when they end");
+        // a phone that may only look can see the page, not change it
+        RemoteServer.Shared.SetViewOnly(RemoteServer.Shared.DevicesSnapshot()[0], true);
+        Check(RemoteApi.ToolWriteOps.Contains("reportAct"), "changing one needs Full control");
+        RemoteServer.Shared.SetViewOnly(RemoteServer.Shared.DevicesSnapshot()[0], false);
+        // and for real: every core busy for a minute, noticed from Windows' own numbers
+        w.Forget(); await Pick("limit:cpu:50"); await Pick("for:cpu:1"); await Pick("on:cpu:1"); w.Pretend = false;
+        using (var stop = new CancellationTokenSource())
+        {
+            for (var i = 0; i < Environment.ProcessorCount; i++) new Thread(() => { while (!stop.IsCancellationRequested) { } }) { IsBackground = true, Priority = ThreadPriority.BelowNormal }.Start();
+            var began = DateTime.UtcNow; got = await Alert(150_000); stop.Cancel();
+            Check(got?["title"]?.ToString() == "Processor over 50% for 1 minute" && got["message"]!.ToString().Contains("Smoke"), $"a really busy PC, after {(DateTime.UtcNow - began).TotalSeconds:0} s: {got?["title"]} · {got?["message"]}");
+        }
+        w.Forget();
+    }
     var made = Path.Combine(Platform.Home, "triage-smoke-folder");
     // file rename really renames the file (it used to rename the phone), and the phone's own name is separate
     var before = Path.Combine(made, "smoke.txt");
@@ -853,6 +920,9 @@ if (OperatingSystem.IsWindows())
         Check(r.Headline.Length > 0 && Triage.Json.Bytes(r.Wire()).Length > 20, $"{id}: {r.Headline} · {string.Join(", ", r.Sections.Select(s => $"{s.Title} ({s.Rows.Count})"))} · {(DateTime.UtcNow - t0).TotalMilliseconds:0} ms");
     }
 }
+
+// 4d2b. the rules for alerts you pick yourself
+failures += Triage.WatchTests.Run();
 
 // 4d3. the game overlay: the numbers, where it sits, and (on Windows) counting the frames of a real window
 {
