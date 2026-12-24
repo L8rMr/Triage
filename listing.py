@@ -29,13 +29,13 @@ if sys.argv[1] == "ship":
     # the new build has to be finished at Apple before the old version gives up its place in line
     bs = get(f"/builds?filter[app]={app()}&filter[preReleaseVersion.version]={V}&sort=-uploadedDate&limit=5")["data"]
     b = next((x for x in bs if x["attributes"]["processingState"] == "VALID" and not x["attributes"]["expired"]), None)
-    if not b: print("NOT YET: no finished", V, "build", [x["attributes"]["processingState"] for x in bs]); raise SystemExit(0)
-    if b["attributes"].get("usesNonExemptEncryption") is None: print("NOTE: export compliance not answered on the build")
+    if not b: print("NO BUILD YET", [x["attributes"]["processingState"] for x in bs], "- setting up the listing only")
+    if b and b["attributes"].get("usesNonExemptEncryption") is None: print("NOTE: export compliance not answered on the build")
     if old: print("NOT YET:", old["attributes"]["versionString"], "is", old["attributes"]["appVersionState"]); raise SystemExit(0)
     v = v or must(go("POST", "/appStoreVersions", json={"data": {"type": "appStoreVersions", "attributes": {"platform": "IOS", "versionString": V, "releaseType": "MANUAL"},
                                                       "relationships": {"app": {"data": {"type": "apps", "id": app()}}}}}))["data"]
     patch = lambda kind, id, **a: must(go("PATCH", f"/{kind}/{id}", json={"data": {"type": kind, "id": id, "attributes": a}}))
-    must(go("PATCH", f"/appStoreVersions/{v['id']}/relationships/build", json={"data": {"type": "builds", "id": b["id"]}})); print("BUILD", b["attributes"]["version"])
+    if b: must(go("PATCH", f"/appStoreVersions/{v['id']}/relationships/build", json={"data": {"type": "builds", "id": b["id"]}})); print("BUILD", b and b["attributes"]["version"])
     info = next(i for i in get(f"/apps/{app()}/appInfos")["data"] if i["attributes"].get("state") not in LIVE)
     for l in get(f"/appInfos/{info['id']}/appInfoLocalizations")["data"]:
         n = NAME.get(l["attributes"]["locale"])
@@ -55,6 +55,11 @@ if sys.argv[1] == "ship":
         # the new set goes up first and is checked, then the old dark one goes
         sets = get(f"/appStoreVersionLocalizations/{l['id']}/appScreenshotSets?include=appScreenshots")["data"]
         big = next((s for s in sets if s["attributes"]["screenshotDisplayType"] == "APP_IPHONE_67"), None)
+        names = [os.path.basename(f) for f in sorted(glob.glob("shots/*.png"))]
+        if big and len(sets) == 1:
+            up = [get(f"/appScreenshots/{x['id']}")["data"]["attributes"] for x in big["relationships"]["appScreenshots"]["data"]]
+            if [(u["fileName"], u["assetDeliveryState"]["state"], u.get("sourceFileChecksum")) for u in up] == [(n, "COMPLETE", hashlib.md5(open("shots/" + n, "rb").read()).hexdigest()) for n in names]:
+                print("SCREENSHOTS already up", len(up)); continue
         if big:
             for x in big["relationships"]["appScreenshots"]["data"]: must(go("DELETE", f"/appScreenshots/{x['id']}"))
         else:
@@ -78,6 +83,7 @@ if sys.argv[1] == "ship":
         for s in sets:
             if s["id"] != big["id"]: must(go("DELETE", f"/appScreenshotSets/{s['id']}")); print("REMOVED old set", s["attributes"]["screenshotDisplayType"])
         print("SCREENSHOTS", len(ids))
+    if not b: print("READY: everything but the build"); raise SystemExit(0)
     subs = get(f"/reviewSubmissions?filter[app]={app()}&filter[platform]=IOS&filter[state]=READY_FOR_REVIEW")["data"]
     sub = subs[0] if subs else must(go("POST", "/reviewSubmissions", json={"data": {"type": "reviewSubmissions", "attributes": {"platform": "IOS"}, "relationships": {"app": {"data": {"type": "apps", "id": app()}}}}}))["data"]
     items = get(f"/reviewSubmissions/{sub['id']}/items?include=appStoreVersion")["data"] if subs else []
