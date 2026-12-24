@@ -108,3 +108,11 @@ if sys.argv[1] == "release":
         s = get(f"/appStoreVersions/{v['id']}")["data"]["attributes"]["appVersionState"]; print("NOW", want, s)
         if s == "READY_FOR_DISTRIBUTION": break
         time.sleep(15)
+if sys.argv[1] == "auto":
+    # an approved version goes on the App Store by itself:  auto <version>
+    v = next(x for x in get(f"/apps/{app()}/appStoreVersions?filter[platform]=IOS&limit=6")["data"] if x["attributes"]["versionString"] == sys.argv[2])
+    a = must(go("PATCH", f"/appStoreVersions/{v['id']}", json={"data": {"type": "appStoreVersions", "id": v["id"], "attributes": {"releaseType": "AFTER_APPROVAL"}}}))["data"]["attributes"]
+    print("NOW", a["versionString"], a["appVersionState"], a["releaseType"])
+    for p in get(f"/apps/{app()}/inAppPurchasesV2?limit=20")["data"]:
+        print("CHECK iap", p["attributes"]["name"], p["attributes"]["productId"], p["attributes"]["state"])
+        for l in go("GET", f"/../v2/inAppPurchases/{p['id']}/inAppPurchaseLocalizations")["data"]: print("CHECK  ", l["attributes"]["locale"], l["attributes"]["name"], "|", l["attributes"]["description"], l["attributes"]["state"])
