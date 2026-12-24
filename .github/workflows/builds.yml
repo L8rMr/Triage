@@ -30,18 +30,16 @@ jobs:
               if not r.ok: print("PROBLEM", m, path.split("?")[0], r.status_code, [(e.get("title"), e.get("detail")) for e in r.json().get("errors", [])])
               return r.json() if r.content and r.ok else ({} if r.ok else None)
           def patch(kind, id, **a): return go("PATCH", f"/{kind}/{id}", json={"data": {"type": kind, "id": id, "attributes": a}})
-          import re
-          r = go("GET", f"/apps/{app}/betaFeedbackCrashSubmissions?sort=-createdDate&limit=5&include=build")
-          bn = {x["id"]: x["attributes"]["version"] for x in (r or {}).get("included", []) if x["type"] == "builds"}
-          for x in (r or {}).get("data", []):   # the log is public: no email, no comment, no device id
-              a = x["attributes"]; b = ((x["relationships"].get("build") or {}).get("data") or {}).get("id")
-              print("CRASH", a.get("createdDate"), a.get("deviceModel"), a.get("osVersion"), "build", bn.get(b), "up", a.get("appUptimeInMilliseconds"))
-              t = (go("GET", f"/betaFeedbackCrashSubmissions/{x['id']}/crashLog") or {}).get("data", {}).get("attributes", {}).get("logText") or ""
-              keep = False; n = 0
-              for l in t.splitlines():
-                  if re.match(r"(Exception|Termination|Triggered|Version|Date/Time|Launch Time|Role)", l): print("LOG", l[:200])
-                  if re.match(r"(Last Exception|Thread \d+.*Crashed|Application Specific|Kernel Triage)", l): keep, n = True, 0
-                  if keep and n < 30: print("LOG", l[:200]); n += 1
-                  if not l.strip(): keep = False
-          print("NOW total", len((r or {}).get("data", [])))
+          vs = go("GET", f"/apps/{app}/appStoreVersions?limit=6")["data"]
+          for x in vs: print("BEFORE", x["attributes"]["versionString"], x["attributes"]["appVersionState"])
+          v = next(x for x in vs if x["attributes"]["versionString"] == V)
+          print("NOW", v["attributes"]["appVersionState"], v["attributes"]["releaseType"])
+          for sub in go("GET", f"/reviewSubmissions?filter[app]={app}&filter[platform]=IOS&filter[state]=WAITING_FOR_REVIEW,IN_REVIEW,UNRESOLVED_ISSUES")["data"]:
+              ids = [(x["relationships"].get("appStoreVersion", {}).get("data") or {}).get("id") for x in go("GET", f"/reviewSubmissions/{sub['id']}/items?include=appStoreVersion")["data"]]
+              print("IN REVIEW", sub["attributes"]["state"], "ours only:", ids == [v["id"]])
+              if ids == [v["id"]]:
+                  r = patch("reviewSubmissions", sub["id"], canceled=True); print("TAKEN OUT", r and r["data"]["attributes"]["state"])
+          for _ in range(12):
+              time.sleep(10); a = go("GET", f"/appStoreVersions/{v['id']}")["data"]["attributes"]; print("NOW", a["versionString"], a["appVersionState"])
+              if a["appVersionState"] in ("DEVELOPER_REJECTED", "PREPARE_FOR_SUBMISSION", "PENDING_DEVELOPER_RELEASE"): break
           PY
