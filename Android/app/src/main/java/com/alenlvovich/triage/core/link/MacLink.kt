@@ -1011,5 +1011,5 @@ fun featureFromRefusal(m: String): String? {
     if (!m.startsWith("Part of Triage Pro")) return null
     val rest = m.removePrefix("Part of Triage Pro").dropWhile { it == ':' || it == ' ' }
     val f = rest.takeWhile { it != '.' }
-    return f.ifEmpty { "Triage Pro" }
+    return f.ifEmpty { "Full version" }
 }

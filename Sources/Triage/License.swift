@@ -176,7 +176,7 @@ final class License: ObservableObject {
             let a = NSAlert()
             if let error {
                 a.alertStyle = .warning
-                a.messageText = "Triage Pro didn't unlock"
+                a.messageText = "The full version didn't unlock"
                 a.informativeText = error
                 a.addButton(withTitle: "Open Settings › License")
                 a.addButton(withTitle: "Not Now")
@@ -193,7 +193,7 @@ final class License: ObservableObject {
                 if a.runModal() == .alertFirstButtonReturn { NSWorkspace.shared.open(License.endedURL(i)) }
                 return
             }
-            a.messageText = same ? "Triage Pro is already unlocked here" : "Pro unlocked"
+            a.messageText = same ? "The full version is already unlocked here" : "Full version unlocked"
             a.informativeText = [i.planName, i.seats, i.founder.map { "Founder #\($0) of 1,000. Thank you for being early." }, i.updatesLine]
                 .compactMap { $0 }.joined(separator: "\n")
             a.addButton(withTitle: "OK")
@@ -225,7 +225,8 @@ final class License: ObservableObject {
     static let freeOps: Set<String> = ["vitals", "info", "apps", "list", "search", "renameDevice", "glance", "space", "thumb",
                                        "favorites", "setTheme", "alertSeen", "pushRegister", "license", "keepAwake", "quitApp", "displays", "screenStop", "phoneFiles", "phoneAnswer"]
 
-    /// nil when the phone may do this; otherwise the line it shows (it opens its locked card on "Part of Triage Pro").
+    /// nil when the phone may do this; otherwise the line it answers with. Phones look for its first words, "Part of Triage Pro",
+    /// to open their locked card, so those stay as they are (people see "the full version", never this line).
     static func refusal(_ op: String, _ a: [String: Any] = [:]) -> String? {
         if reallyUnlocked || freeOps.contains(op) || (op == "rename" && a["path"] == nil) { return nil }
         let feature = RemoteAPI.desktopOps.contains(op) || op == "input" ? "Remote screen"
@@ -248,7 +249,7 @@ final class License: ObservableObject {
     }
 
     /// The button under endedLine, and where it goes: renew updates, or (after a beta) 40% off Founder's Lifetime.
-    static func endedButton(_ i: LicenseInfo) -> String { i.beta ? "Keep Pro, $5 Once" : "Get Updates Forever" }
+    static func endedButton(_ i: LicenseInfo) -> String { i.beta ? "Keep the Full Version, $5 Once" : "Get Updates Forever" }
     static func endedURL(_ i: LicenseInfo) -> URL { i.beta ? LicenseInfo.betaOfferURL : renewURL }
 
     func openSettings() {
@@ -362,7 +363,7 @@ struct ProLocked: View {
         VStack(alignment: compact ? .leading : .center, spacing: 10) {
             Image(systemName: "lock.fill").font(.system(size: compact ? 16 : 26)).foregroundStyle(.secondary)
             Text(feature).font(.ui(size: compact ? 14 : 18, weight: .semibold))
-            Text(ended.map { License.endedLine($0) } ?? "Part of Triage Pro — \(License.price) once. \(trialLine)")
+            Text(ended.map { License.endedLine($0) } ?? "Part of the full version — \(License.price) once. \(trialLine)")
                 .font(.ui(size: 12)).foregroundStyle(.secondary).multilineTextAlignment(compact ? .leading : .center)
             HStack(spacing: 8) {
                 if let ended {
@@ -397,13 +398,13 @@ struct TrialChip: View {
     var body: some View {
         switch license.state {
         case .trial(let n):
-            Button("Pro trial · \(n) day\(n == 1 ? "" : "s")") { license.openSettings() }
-                .buttonStyle(.borderless).foregroundStyle(.secondary).help("Everything in Triage Pro is on until \(license.trialEnds.formatted(date: .abbreviated, time: .omitted))")
+            Button("Free trial · \(n) day\(n == 1 ? "" : "s")") { license.openSettings() }
+                .buttonStyle(.borderless).foregroundStyle(.secondary).help("Everything in the full version is on until \(license.trialEnds.formatted(date: .abbreviated, time: .omitted))")
         case .expired:
-            Button("Free") { license.openSettings() }.buttonStyle(.borderless).foregroundStyle(.secondary).help("Triage Pro is \(License.price) once")
+            Button("Free") { license.openSettings() }.buttonStyle(.borderless).foregroundStyle(.secondary).help("The full version is \(License.price) once")
         case .updatesEnded(let i):
             Button(i.beta ? "Beta ended" : "Updates ended") { license.openSettings() }.buttonStyle(.borderless).foregroundStyle(.secondary)
-                .help(i.beta ? "Thanks for testing. Triage is on the free plan now" : "Renew updates to keep Pro in this version")
+                .help(i.beta ? "Thanks for testing. Triage is on the free plan now" : "Renew updates to keep the full version going")
         case .licensed:
             EmptyView()
         }
@@ -470,12 +471,12 @@ struct LicensePage: View {
                     Button("Remove Key From This Mac") { license.remove() }
                 }.controlSize(.small)
             case .trial(let n):
-                Label("Pro trial: \(n) day\(n == 1 ? "" : "s") left", systemImage: "hourglass").font(.ui(size: 16, weight: .semibold))
+                Label("Free trial: \(n) day\(n == 1 ? "" : "s") left", systemImage: "hourglass").font(.ui(size: 16, weight: .semibold))
                 Text("Everything is on until \(license.trialEnds.formatted(date: .long, time: .omitted)). Then the free parts stay free: Heart, Checkup, Home, Files, and safe cleanup.")
                     .font(.ui(size: 12)).foregroundStyle(.secondary)
             case .expired:
                 Label("Free", systemImage: "heart").font(.ui(size: 16, weight: .semibold))
-                Text("Heart, Checkup, the menu bar pulse, Home, Files, and safe cleanup are yours to keep. Pro adds remote control from your iPhone, AI alerts, every tool, and theme, and more.")
+                Text("Heart, Checkup, the menu bar pulse, Home, Files, and safe cleanup are yours to keep. The full version adds remote control from your iPhone, AI alerts, every tool and theme, and more.")
                     .font(.ui(size: 12)).foregroundStyle(.secondary)
             }
         }
@@ -492,7 +493,7 @@ struct LicensePage: View {
                     Button("Enter Key") { error = license.enter(key) }.buttonStyle(.borderedProminent).disabled(key.isEmpty)
                     Button("Paste") { key = NSPasteboard.general.string(forType: .string) ?? ""; error = license.enter(key) }
                     Spacer()
-                    Button("Buy Triage Pro — \(License.price)") { NSWorkspace.shared.open(License.buyURL) }
+                    Button("Buy the Full Version — \(License.price)") { NSWorkspace.shared.open(License.buyURL) }
                 }
             }
             .padding(16).frame(maxWidth: .infinity, alignment: .leading).glass(12)
@@ -500,9 +501,9 @@ struct LicensePage: View {
 
         VStack(alignment: .leading, spacing: 8) {
             Text("PLANS AND RESTORE").font(.ui(size: 10, weight: .semibold)).kerning(0.8).foregroundStyle(.secondary)
-            Text("Pro, \(License.price) once: you, on up to 3 computers (Mac or PC), every phone, every update forever. No subscription.")
+            Text("Full version, \(License.price) once: you, on up to 3 computers (Mac or PC), every phone, every update forever. No subscription.")
                 .font(.ui(size: 12)).foregroundStyle(.secondary)
-            Text("Restore on a new Mac: paste the key from your receipt email. Bought Pro on your iPhone? Open Triage there › Settings › Triage Pro › Unlock this computer.")
+            Text("Restore on a new Mac: paste the key from your receipt email. Bought it on your iPhone? Open Triage there › Settings › Full version › Unlock this computer.")
                 .font(.ui(size: 12)).foregroundStyle(.secondary)
         }
         .padding(16).frame(maxWidth: .infinity, alignment: .leading).glass(12)
@@ -518,14 +519,14 @@ extension RemoteAPI {
             || (a["key"] as? String).flatMap({ LicenseKey.decode($0) })?.id == UserDefaults.standard.string(forKey: "license.removed"))
         if let key = a["key"] as? String, !skip {
             if let e = License.shared.enter(key) { done(.failure(RemoteError(message: e))); return }
-            RemoteServer.shared.record(s.deviceName, "Unlocked Triage Pro on this Mac")
+            RemoteServer.shared.record(s.deviceName, "Unlocked the full version on this Mac")
         }
         var d: [String: Any] = [:]
         License.stamp(&d)
         // your own phone (Full control only) takes the key along to your other computers, so you enter it once
         if a["share"] as? Bool == true, let id = s.deviceID, s.server.access(for: id) == .full, License.shared.isLicensed, let k = License.shared.keyText {
             d["key"] = k
-            RemoteServer.shared.record(s.deviceName, "Took your Triage Pro key along for your other computers")
+            RemoteServer.shared.record(s.deviceName, "Took your license key along for your other computers")
         }
         done(.success(d))
     }

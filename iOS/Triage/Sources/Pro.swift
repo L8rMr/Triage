@@ -99,7 +99,7 @@ final class Pro: ObservableObject {
         guard m.hasPrefix("Part of Triage Pro") else { return nil }
         let rest = m.dropFirst("Part of Triage Pro".count).drop { $0 == ":" || $0 == " " }
         let f = rest.prefix { $0 != "." }
-        return f.isEmpty ? "Triage Pro" : String(f)
+        return f.isEmpty ? "Full version" : String(f)
     }
 
     func start() {
@@ -154,7 +154,7 @@ final class Pro: ObservableObject {
     func restore() async {
         do { try await AppStore.sync() } catch { await say(error.localizedDescription); return }
         await refresh()
-        await say(purchased ? "Triage Pro is back" : "No Triage Pro purchase on this Apple ID")
+        await say(purchased ? "The full version is back" : "No purchase found on this Apple ID")
     }
 
     /// The Worker asks Apple about this purchase and answers with a license key for the computers.
@@ -187,12 +187,12 @@ final class Pro: ObservableObject {
         let same = key != nil && LicenseKey.decode(k) != nil && LicenseKey.decode(k) == keyInfo
         // a link (from any web page or message) never replaces a key that works: pasting it in Settings does
         if !same, let i = keyInfo, i.active(), LicenseKey.decode(k) != nil {
-            unlocked = Unlocked(ok: false, title: "You already have Triage Pro",
-                                message: "This phone's key still works, so the link didn't replace it. To use the new key instead, paste it in Settings › Triage Pro.")
+            unlocked = Unlocked(ok: false, title: "You already have the full version",
+                                message: "This phone's key still works, so the link didn't replace it. To use the new key instead, paste it in Settings › Full version.")
             return
         }
         if let e = same ? nil : enter(k) {
-            unlocked = Unlocked(ok: false, title: "Triage Pro didn't unlock", message: e + " You can paste it in Settings › Triage Pro.")
+            unlocked = Unlocked(ok: false, title: "The full version didn't unlock", message: e + " You can paste it in Settings › Full version.")
             return
         }
         guard let i = keyInfo else { return }
@@ -203,7 +203,7 @@ final class Pro: ObservableObject {
         }
         let lines = [i.planName, i.seats, i.founder.map { "Founder #\($0) of 1,000." }, i.beta ? i.updatesLine : nil,
                      computers.isEmpty ? "Connect to a computer and it gets the key too." : "Sending the key to \(computers.joined(separator: ", ")) too."]
-        unlocked = Unlocked(ok: true, title: same ? "Triage Pro is already unlocked" : "Pro unlocked", message: lines.compactMap { $0 }.joined(separator: "\n"))
+        unlocked = Unlocked(ok: true, title: same ? "The full version is already unlocked" : "Full version unlocked", message: lines.compactMap { $0 }.joined(separator: "\n"))
     }
 
     /// The computer checks Pro for remote requests itself, so a key bought here goes along to each computer this phone
@@ -235,7 +235,7 @@ final class Pro: ObservableObject {
         do {
             // `auto`: the computer keeps a key it has, and one removed there stays removed
             let d = try await link.call("license", quiet ? ["key": key, "auto": true] : ["key": key])
-            if (d["pro"] as? Bool) != false, d["trialDays"] == nil { await say("\(link.macName) is Triage Pro now") }
+            if (d["pro"] as? Bool) != false, d["trialDays"] == nil { await say("\(link.macName) has the full version now") }
         } catch { if !quiet { await say(error.localizedDescription) } }
     }
 
@@ -281,7 +281,7 @@ struct ProLocked: View {
         VStack(spacing: 12) {
             Image(systemName: "lock.fill").font(.title).foregroundStyle(.secondary)
             Text(feature).font(.title3.weight(.semibold))
-            Text("Part of Triage Pro — \(price) once." + (pro.trialStarted == nil ? " Try it free for 14 days." : ""))
+            Text("Part of the full version — \(price) once." + (pro.trialStarted == nil ? " Try it free for 14 days." : ""))
                 .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
             Button { Task { await pro.buy(ProIDs.pro) } } label: {
                 Text(pro.busy == ProIDs.pro ? "Buying…" : "Buy").frame(maxWidth: .infinity)
@@ -294,7 +294,7 @@ struct ProLocked: View {
             if pro.webLinkAllowed {
                 Link("Buy on the web", destination: ProIDs.buyOnWeb).font(.footnote)
             }
-            Text("Already have Triage Pro on your computer? Connect to it and this phone is Pro too.")
+            Text("Already have the full version on your computer? Connect to it, and this phone gets it too.")
                 .font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
             if let n = pro.note { Text(n).font(.footnote).foregroundStyle(.orange) }
         }
@@ -326,17 +326,17 @@ struct ProSection: View {
     var body: some View {
         Section {
             if pro.purchased {
-                Label("Triage Pro", systemImage: "checkmark.seal.fill").foregroundStyle(Color.phosphor)
+                Label("Full version", systemImage: "checkmark.seal.fill").foregroundStyle(Color.phosphor)
             } else if pro.keyUnlocks, let i = pro.keyInfo {
                 Label(i.planName, systemImage: "checkmark.seal.fill").foregroundStyle(Color.phosphor)
             } else if let via = pro.viaComputer {
-                Label("Pro through \(Computers.display(via))", systemImage: "checkmark.seal.fill").foregroundStyle(Color.phosphor)
+                Label("Full version through \(Computers.display(via))", systemImage: "checkmark.seal.fill").foregroundStyle(Color.phosphor)
             } else if let n = pro.trialDaysLeft {
-                Label("Pro trial: \(n) day\(n == 1 ? "" : "s") left", systemImage: "hourglass")
+                Label("Free trial: \(n) day\(n == 1 ? "" : "s") left", systemImage: "hourglass")
             } else if pro.keyRevoked {
                 VStack(alignment: .leading, spacing: 4) {
                     Label("This key was turned off", systemImage: "xmark.seal").foregroundStyle(.orange)
-                    Text("It was revoked, usually because it was shared publicly, so it doesn't unlock Pro any more. If you bought it, reply to your receipt email and we'll send a new one.")
+                    Text("It was revoked, usually because it was shared publicly, so it doesn't unlock the full version any more. If you bought it, reply to your receipt email and we'll send a new one.")
                         .font(.footnote).foregroundStyle(.secondary)
                 }
             } else if pro.betaEnded {
@@ -344,13 +344,13 @@ struct ProSection: View {
                     Label(LicenseInfo.betaEndedTitle, systemImage: "heart.fill").foregroundStyle(Color.phosphor)
                     Text(LicenseInfo.betaEndedLine).font(.footnote).foregroundStyle(.secondary)
                 }
-                if pro.webLinkAllowed { Link("Keep Pro, $5 Once", destination: LicenseInfo.betaOfferURL) }
+                if pro.webLinkAllowed { Link("Keep the Full Version, $5 Once", destination: LicenseInfo.betaOfferURL) }
             } else {
                 Label("Free: vitals and the widget for one computer", systemImage: "heart")
             }
             // already Pro through a computer: nothing to sell (that read as if Pro was missing)
             if !pro.purchased && !pro.keyUnlocks && pro.viaComputer == nil {
-                Button(pro.busy == ProIDs.pro ? "Buying…" : "Buy Triage Pro — \(pro.products[ProIDs.pro]?.displayPrice ?? "$5")") {
+                Button(pro.busy == ProIDs.pro ? "Buying…" : "Buy the Full Version — \(pro.products[ProIDs.pro]?.displayPrice ?? "$5")") {
                     Task { await pro.buy(ProIDs.pro) }
                 }
                 .disabled(pro.busy != nil)
@@ -372,7 +372,7 @@ struct ProSection: View {
             if pro.key == nil { KeyEntry() }
             Button("Restore Purchases") { Task { await pro.restore() } }
             if let n = pro.note { Text(n).font(.footnote).foregroundStyle(.secondary) }
-        } header: { Text("Triage Pro") } footer: {
+        } header: { Text("Full version") } footer: {
             if !pro.purchased && !pro.keyUnlocks && pro.viaComputer == nil {
                 Text("Remote screen, file actions, AI alerts, and more computers. One purchase covers 3 computers and every phone.")
             }

@@ -11,12 +11,12 @@
       "localizations" : [
         {
           "description" : "Remote screen, file actions, AI alerts and a second computer. One purchase, yours to keep.",
-          "displayName" : "Triage Pro",
+          "displayName" : "Full version",
           "locale" : "en_US"
         }
       ],
       "productID" : "com.alenlvovich.triage.pro",
-      "referenceName" : "Triage Pro",
+      "referenceName" : "Full version",
       "type" : "NonConsumable"
     },
     {
@@ -25,8 +25,8 @@
       "internalID" : "6740000002",
       "localizations" : [
         {
-          "description" : "Everything in Triage Pro for 14 days. Nothing is charged; buy Pro to keep it.",
-          "displayName" : "14-Day Free Trial of Triage Pro",
+          "description" : "Everything in the full version for 14 days. Nothing is charged; buy it to keep it.",
+          "displayName" : "14-Day Free Trial",
           "locale" : "en_US"
         }
       ],

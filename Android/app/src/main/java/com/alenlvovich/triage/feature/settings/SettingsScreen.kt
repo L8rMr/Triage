@@ -135,7 +135,7 @@ fun SettingsScreen(nav: NavHostController) {
     androidx.activity.compose.BackHandler(enabled = page != null) { page = null }
     val proSettled = pro.licensed || pro.viaComputer != null
     val proWhat = when {
-        pro.licensed -> pro.license?.let { if (it.lifetime || it.gift) "Lifetime" else it.planName } ?: "Pro"
+        pro.licensed -> pro.license?.let { if (it.lifetime || it.gift) "Lifetime" else it.planName } ?: "Full version"
         else -> "through ${pro.viaComputer}"
     }
     val everPaired = computers.isNotEmpty()
@@ -165,10 +165,10 @@ fun SettingsScreen(nav: NavHostController) {
                         if (everPaired) GetComputer()
                         Section("") {
                             // Pro and the key live at the bottom: one quiet line once you have it, a row to get it otherwise
-                            if (!proSettled) LinkRow("Triage Pro", Icons.Filled.Verified) { page = "pro" }
+                            if (!proSettled) LinkRow("Full version", Icons.Filled.Verified) { page = "pro" }
                             if (proSettled) Row(Modifier.fillMaxWidth().clickable { page = "pro" }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Icon(Icons.Filled.CheckCircle, null, tint = Triage.palette.good); Spacer(Modifier.width(8.dp))
-                                Text("Triage Pro · ${proWhat}", style = MaterialTheme.typography.bodyLarge, color = Triage.palette.accent)
+                                Text(if (proWhat == "Full version") proWhat else "Full version · ${proWhat}", style = MaterialTheme.typography.bodyLarge, color = Triage.palette.accent)
                             }
                             ValueRow("Version", "${BuildConfigInfo.version} (${BuildConfig.VERSION_CODE})")
                         }
@@ -178,7 +178,7 @@ fun SettingsScreen(nav: NavHostController) {
                             Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back to Settings", tint = Triage.palette.accent)
                             Spacer(Modifier.width(8.dp))
                             Text(when (page) { "general" -> "General"; "computer" -> macName.ifEmpty { words.mac }; "appearance" -> "Appearance"
-                                "remote" -> "Remote desktop"; "computers" -> "Computers"; "pro" -> "Triage Pro"; "help" -> "Help"; else -> "Updates" },
+                                "remote" -> "Remote desktop"; "computers" -> "Computers"; "pro" -> "Full version"; "help" -> "Help"; else -> "Updates" },
                                 style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, color = Triage.palette.text)
                         }
                         when (page) {
@@ -230,21 +230,21 @@ fun LicenseSection() {
     val name by link.macName.collectAsState()
     val clip = LocalClipboardManager.current
     val scope = rememberCoroutineScope()
-    Section("Triage Pro") {
+    Section("Full version") {
         val line = when {
             s.revoked -> "This key was turned off"
             s.licensed -> s.license!!.planName
             s.license?.beta == true && s.updatesEnded -> com.alenlvovich.triage.core.pro.LicenseInfo.BETA_ENDED_TITLE
             s.license != null && s.updatesEnded -> "${s.license!!.planName}: updates ended before this version"
-            s.viaComputer != null -> "Pro through ${s.viaComputer}"
-            s.trialDaysLeft != null -> "Pro trial: ${s.trialDaysLeft} day${if (s.trialDaysLeft == 1) "" else "s"} left"
+            s.viaComputer != null -> "Full version through ${s.viaComputer}"
+            s.trialDaysLeft != null -> "Free trial: ${s.trialDaysLeft} day${if (s.trialDaysLeft == 1) "" else "s"} left"
             else -> "Free: vitals and the widget for one computer"
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (s.isUnlocked) { Icon(Icons.Filled.CheckCircle, null, tint = p.good); Spacer(Modifier.width(8.dp)) }
             Text(line, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = if (s.isUnlocked) p.accent else p.text)
         }
-        if (s.revoked) Text("It was revoked, usually because it was shared publicly, so it doesn't unlock Pro any more. If you bought it, reply to your receipt email and we'll send a new one.",
+        if (s.revoked) Text("It was revoked, usually because it was shared publicly, so it doesn't unlock the full version any more. If you bought it, reply to your receipt email and we'll send a new one.",
             style = MaterialTheme.typography.bodySmall, color = p.secondary)
         else s.license?.let { Text(it.seats, style = MaterialTheme.typography.bodySmall, color = p.secondary) }
         s.license?.founder?.let { Text("Founder #$it of 1,000. Thank you for being early.", style = MaterialTheme.typography.bodySmall, color = p.accent) }
@@ -254,9 +254,9 @@ fun LicenseSection() {
                 if (Buy.enabled) {
                     val ctx = LocalContext.current
                     Button(onClick = { runCatching { ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(com.alenlvovich.triage.core.pro.LicenseInfo.BETA_OFFER_URL))) } },
-                        Modifier.fillMaxWidth()) { Text("Keep Pro, \$5 Once") }
+                        Modifier.fillMaxWidth()) { Text("Keep the Full Version, \$5 Once") }
                 }
-            } else s.license?.updatesUntil?.let { Text("Pro until $it, then Triage keeps going on the free plan. Thank you for testing.", style = MaterialTheme.typography.bodySmall, color = p.secondary) }
+            } else s.license?.updatesUntil?.let { Text("Full version until $it, then Triage keeps going on the free plan. Thank you for testing.", style = MaterialTheme.typography.bodySmall, color = p.secondary) }
         }
         // a sideloaded APK sells Pro like the iPhone's Settings (the website's checkout); a Play build doesn't
         if (!s.licensed && Buy.enabled) {

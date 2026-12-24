@@ -42,7 +42,7 @@ Name: "{autodesktop}\Triage"; Filename: "{app}\Triage.exe"; Tasks: desktopicon
 Name: "desktopicon"; Description: "Create a desktop shortcut"; Flags: unchecked
 Name: "startup"; Description: "Open Triage when I sign in (it waits in the tray)"
 ; only when the Microsoft Store copy is on this PC, and never during a silent self-update (that would uninstall it unasked)
-Name: "replacestore"; Description: "Replace the Microsoft Store version of Triage: bring over its Pro key, settings, and paired phones (no pairing again), then uninstall it"; Check: OfferStoreMove
+Name: "replacestore"; Description: "Replace the Microsoft Store version of Triage: bring over its license key, settings, and paired phones (no pairing again), then uninstall it"; Check: OfferStoreMove
 Name: "prompts"; Description: "Let my phone answer Windows approval and sign-in prompts (adds a small Triage service; you then scan a code once with your phone)"; Flags: unchecked
 
 [Registry]

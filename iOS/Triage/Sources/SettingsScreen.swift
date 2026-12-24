@@ -51,7 +51,7 @@ struct SettingsScreen: View {
                 if everPaired { GetComputerSection() }
                 Section {
                     // Pro and the key live at the bottom: one quiet line once you have it, a row to get it otherwise
-                    if proSettled { proLine } else { row(.pro, "Triage Pro", "seal") }
+                    if proSettled { proLine } else { row(.pro, "Full version", "seal") }
                     LabeledContent("Version", value: "\(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0") (\(Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? ""))")
                 }
             }
@@ -71,10 +71,10 @@ struct SettingsScreen: View {
     /// Pro you already have: one quiet line, not a section to scroll past.
     private var proLine: some View {
         let what: String = pro.purchased || Shots.owned ? "Lifetime"
-            : pro.keyUnlocks ? (pro.keyInfo.map { $0.lifetime || $0.gift ? "Lifetime" : $0.planName } ?? "Pro")
+            : pro.keyUnlocks ? (pro.keyInfo.map { $0.lifetime || $0.gift ? "Lifetime" : $0.planName } ?? "")
             : pro.viaComputer.map { "through \(Computers.display($0))" } ?? ""
         return Button { page = .pro } label: {
-            Label("Triage Pro · \(what)", systemImage: "checkmark.seal.fill").foregroundStyle(Color.phosphor)
+            Label(what.isEmpty || what == "Full version" ? "Full version" : "Full version · \(what)", systemImage: "checkmark.seal.fill").foregroundStyle(Color.phosphor)
         }
     }
 
@@ -113,7 +113,7 @@ struct SettingsScreen: View {
         case .computer: Computers.display(link.macName)
         case .appearance: "Appearance"
         case .remote: "Remote desktop"
-        case .pro: "Triage Pro"
+        case .pro: "Full version"
         case .help: "Help"
         }
     }

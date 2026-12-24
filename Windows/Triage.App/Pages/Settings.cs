@@ -72,7 +72,7 @@ public sealed class SettingsPage : PageBase
         if (owned && License.Shared.Info is { } own)
         {
             var line = new Border { Padding = new Thickness(20, 8, 12, 16), Cursor = System.Windows.Input.Cursors.Hand,
-                Child = Ui.H(6, Ui.Icon("checkmark.seal.fill", 11, Look.Good), Ui.T("Triage Pro · " + (own.Lifetime || own.Gift ? "Lifetime" : own.PlanName), 11, tab == "license" ? FontWeights.SemiBold : FontWeights.Normal, color: Look.Good)) };
+                Child = Ui.H(6, Ui.Icon("checkmark.seal.fill", 11, Look.Good), Ui.T(own.Lifetime || own.Gift ? "Full version · Lifetime" : own.PlanName, 11, tab == "license" ? FontWeights.SemiBold : FontWeights.Normal, color: Look.Good)) };
             line.MouseLeftButtonUp += (_, _) => { tab = "license"; Render(); };
             DockPanel.SetDock(line, Dock.Bottom);
             sideWrap.Children.Add(line);
@@ -809,7 +809,7 @@ public sealed class SettingsPage : PageBase
                     : Ui.Btn("Get Updates Forever", Pro.Renew, primary: true, small: true)),
                 Row("License " + old.Id, "A renewed key replaces this one below.", Ui.Btn("Remove key from this PC", l.Remove, small: true))));
         if (l.State == License.Kind.Licensed && l.Info is { } i)
-            v.Children.Add(Group("Triage Pro", new[]
+            v.Children.Add(Group("Full version", new[]
             {
                 Row(i.PlanName, i.Seats, Ui.Icon("checkmark.seal.fill", 18, Look.Good)),
                 l.OverSeats ? Row($"On {l.SeenOn} computers", $"This key covers {i.Computers}. Nothing stops working, but if it's on a computer you don't use any more, remove it there (Settings › License).", null) : null,
@@ -824,8 +824,8 @@ public sealed class SettingsPage : PageBase
         else
         {
             v.Children.Add(Group("Status", l.State == License.Kind.Trial
-                ? Row($"Pro trial: {l.DaysLeft} day{(l.DaysLeft == 1 ? "" : "s")} left", $"Everything is on until {l.TrialEnds.ToLocalTime():MMMM d}. Then the free parts stay free: Heart, Checkup, Home, Files, and safe cleanup.", null)
-                : Row("Free", $"Heart, Checkup, the tray pulse, Home, Files, and safe cleanup are yours to keep. Pro adds remote control from your {Phone.Word}, AI alerts, every tool, and theme, and more.", null)));
+                ? Row($"Free trial: {l.DaysLeft} day{(l.DaysLeft == 1 ? "" : "s")} left", $"Everything is on until {l.TrialEnds.ToLocalTime():MMMM d}. Then the free parts stay free: Heart, Checkup, Home, Files, and safe cleanup.", null)
+                : Row("Free", $"Heart, Checkup, the tray pulse, Home, Files, and safe cleanup are yours to keep. The full version adds remote control from your {Phone.Word}, AI alerts, every tool and theme, and more.", null)));
             var box = Ui.Field("", "TRIAGE-XXXXXXXX-XXXXXXXX-…", 520);
             box.FontFamily = Look.Mono;
             box.TextWrapping = TextWrapping.Wrap;
@@ -835,14 +835,14 @@ public sealed class SettingsPage : PageBase
             {
                 box,
                 Ui.H(8, Ui.Btn("Enter Key", () => Take(box.Text), primary: true), Ui.Btn("Paste", () => Take(Clipboard.ContainsText() ? Clipboard.GetText() : "")),
-                    Ui.Btn($"Buy Triage Pro — {License.Price}", Pro.Buy)),
+                    Ui.Btn($"Buy the Full Version — {License.Price}", Pro.Buy)),
             };
             if (licenseError != null) rows.Insert(1, Ui.T(licenseError, 12, color: Look.Warn, wrap: true));
             v.Children.Add(Group("Enter key", rows.ToArray()));
         }
         v.Children.Add(Group("Plans and restore",
-            Ui.T($"Pro, {License.Price} once: you, on up to 3 computers (PC or Mac), every phone, every update forever. No subscription.", 12, color: Look.Secondary, wrap: true),
-            Ui.T($"Already Pro on another computer? Connect your {Phone.Word} to it, then to this PC, and the key comes along by itself. Or copy it there (Settings › License › Copy key), or from your receipt email, and paste it here. Bought Pro on your {Phone.Word}? Open Triage there › Settings › Triage Pro › Unlock this computer.", 12, color: Look.Secondary, wrap: true)));
+            Ui.T($"Full version, {License.Price} once: you, on up to 3 computers (PC or Mac), every phone, every update forever. No subscription.", 12, color: Look.Secondary, wrap: true),
+            Ui.T($"Already have the full version on another computer? Connect your {Phone.Word} to it, then to this PC, and the key comes along by itself. Or copy it there (Settings › License › Copy key), or from your receipt email, and paste it here. Bought it on your {Phone.Word}? Open Triage there › Settings › Full version › Unlock this computer.", 12, color: Look.Secondary, wrap: true)));
         return v;
     }
 
@@ -858,7 +858,7 @@ public sealed class SettingsPage : PageBase
             v.Children.Add(Group("Microsoft Store version",
                 StoreMove.Folder != null ? Row("Bring everything over",
                     (StoreMove.Done ? "Done once already. Doing it again copies anything the Store version saved since. " : "") +
-                    $"Your Pro key, settings, and paired {Phone.Word}s move to this version, and the Store version closes. Triage restarts.",
+                    $"Your license key, settings, and paired {Phone.Word}s move to this version, and the Store version closes. Triage restarts.",
                     Ui.Btn("Bring over", () =>
                     {
                         if (MessageBox.Show("Close the Microsoft Store version, bring its key, settings, and phones here, and restart Triage?", "Triage", MessageBoxButton.OKCancel) != MessageBoxResult.OK) return;

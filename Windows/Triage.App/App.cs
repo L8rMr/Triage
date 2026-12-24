@@ -39,7 +39,7 @@ public static class Program
         var running = StoreMove.StoreRunning;
         var ask = MessageBox.Show(
             "Triage from the Microsoft Store is on this PC. Bring everything over to this version?\n\n" +
-            "Your Pro key, settings, theme, and paired phones come with it, and your phones see the same computer, so nothing needs pairing again." +
+            "Your license key, settings, theme, and paired phones come with it, and your phones see the same computer, so nothing needs pairing again." +
             (running ? " The Store version closes first." : "") +
             "\n\nOnly one Triage can run at a time. You can do this later in Settings › Advanced.",
             "Move from the Microsoft Store version?", MessageBoxButton.YesNo, MessageBoxImage.Question);
@@ -241,7 +241,7 @@ public sealed class TriageApplication : Application
             owner != null ? MessageBox.Show(owner, text, title, b, img) : MessageBox.Show(text, title, b, img);
         if (error != null)
         {
-            if (Ask(error + "\n\nOpen Settings › License now?", "Triage Pro didn't unlock", MessageBoxButton.YesNo, MessageBoxImage.Warning) == MessageBoxResult.Yes)
+            if (Ask(error + "\n\nOpen Settings › License now?", "The full version didn't unlock", MessageBoxButton.YesNo, MessageBoxImage.Warning) == MessageBoxResult.Yes)
                 Go("settings:license");
             return;
         }
@@ -255,7 +255,7 @@ public sealed class TriageApplication : Application
         var lines = new List<string> { i.PlanName, i.Seats };
         if (i.Founder is int n) lines.Add($"Founder #{n} of 1,000. Thank you for being early.");
         lines.Add(i.UpdatesLine);
-        Ask(string.Join("\n", lines), same ? "Triage Pro is already unlocked here" : "Pro unlocked", MessageBoxButton.OK, MessageBoxImage.Information);
+        Ask(string.Join("\n", lines), same ? "The full version is already unlocked here" : "Full version unlocked", MessageBoxButton.OK, MessageBoxImage.Information);
     }
 
     /// The `triage` command is there from the first launch, no button to find. Once only: if the person removes it,

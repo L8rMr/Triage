@@ -132,7 +132,7 @@ class Pro(
         seen.reset()
         refresh()
         checkIn(force = true)
-        say(if (_state.value.updatesEnded) "${i.planName}: this key's updates ended before this version" else "Pro unlocked: ${i.planName}")
+        say(if (_state.value.updatesEnded) "${i.planName}: this key's updates ended before this version" else "Full version unlocked: ${i.planName}")
         // the computers this phone is connected to get it too (one person, up to 3 computers)
         for (l in links.all.value) if (l.phase.value == Phase.Ready && l.needsKey) carryKey(l)
         return null
@@ -143,7 +143,7 @@ class Pro(
         val k = LicenseKey.fromLink(uri) ?: return false
         // a link (from any web page or app) never replaces a key that works: pasting it in Settings does
         if (_state.value.licensed && key?.trim() != k.trim()) {
-            say("This phone's key still works, so the link didn't replace it. To use the new key, paste it in Settings › Triage Pro.")
+            say("This phone's key still works, so the link didn't replace it. To use the new key, paste it in Settings › Full version.")
             return true
         }
         val e = enter(k)
@@ -183,7 +183,7 @@ class Pro(
         try {
             // auto: the computer keeps a key it has, and one removed there stays removed
             val d = link.call("license", buildJsonObject { put("key", k); if (quiet) put("auto", true) })
-            if (d["pro"].bool() != false && d["trialDays"] == null) say("${link.macName.value} is Triage Pro now")
+            if (d["pro"].bool() != false && d["trialDays"] == null) say("${link.macName.value} has the full version now")
         } catch (e: LinkException) { if (!quiet) say(e.message ?: "") }
     }
 
