@@ -1,6 +1,6 @@
 # Triage
 
-> Triage is an activity monitor, file manager, and eighteen-tool toolbox for Mac and Windows, with iPhone and Android apps. It turns a computer's processor, memory, heat, disk, and battery into one "heart rate", names the app behind a slowdown in plain English with a Quit button, clears space safely with Undo, and lets you check on or control the computer from your phone. Free checkup; Triage Pro is $5 once, not a subscription, with every update forever.
+> Triage is an activity monitor, file manager, and 25-tool toolbox for Mac and Windows, with iPhone and Android apps. It turns a computer's processor, memory, heat, disk, and battery into one "heart rate", names the app behind a slowdown in plain English with a Quit button, clears space safely with Undo, and lets you check on or control the computer from your phone. Free checkup; Triage Pro is $5 once, not a subscription, with every update forever.
 
 Triage is made by one person in New York, Alen Lvovich. It needs no account, has no ads, analytics, or tracking, and the source code is public on GitHub.
 

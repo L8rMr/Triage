@@ -1,6 +1,6 @@
 # Triage
 
-> Triage is an activity monitor, file manager, and eighteen-tool toolbox for Mac and Windows, with iPhone and Android apps. It turns a computer's processor, memory, heat, disk, and battery into one "heart rate", names the app behind a slowdown in plain English with a Quit button, clears space safely with Undo, and lets you check on or control the computer from your phone. Free checkup; Triage Pro is $5 once, not a subscription, with every update forever.
+> Triage is an activity monitor, file manager, and 25-tool toolbox for Mac and Windows, with iPhone and Android apps. It turns a computer's processor, memory, heat, disk, and battery into one "heart rate", names the app behind a slowdown in plain English with a Quit button, clears space safely with Undo, and lets you check on or control the computer from your phone. Free checkup; Triage Pro is $5 once, not a subscription, with every update forever.
 
 Triage is made by one person in New York, Alen Lvovich. It needs no account, has no ads, analytics, or tracking, and the source code is public on GitHub.
 
@@ -30,7 +30,7 @@ Triage is made by one person in New York, Alen Lvovich. It needs no account, has
 - "Can I delete this?": a straight answer for unfamiliar files like hiberfil.sys or node_modules.
 - Safe cleanup: ticked items are caches apps rebuild; "Your call" items are picked file by file. Everything goes to the Trash or Recycle Bin first, the confirmation lists exactly which files go, and every clear has Undo.
 
-### The eighteen tools
+### The 25 tools
 - Fix a slow computer: Drive Health, Startup Items, Network by App, Ports, and History.
 - Make room: Free Up Space, Disk Map, Duplicates, Forgotten Files, and Uninstaller.
 - Get organized: Tidy Downloads, Autopilot, Batch Rename, and Clipboard.
@@ -54,12 +54,12 @@ Triage is made by one person in New York, Alen Lvovich. It needs no account, has
 ## Free and Pro
 
 - Free, for good: Heart and its diagnoses with Quit, the menu bar pulse, Home, Files in a list with Quick Look, the ticked-for-you cleanup, and iPhone vitals and the widget for one computer.
-- Pro, $5 once: remote access from the phone, AI alerts, two computers one tap apart, all eighteen tools and all ten themes, "Your call" cleanup, the App Uninstaller, and the grab-text and clipboard hotkeys. Every update forever, on up to 3 computers and every phone.
+- Pro, $5 once: remote access from the phone, AI alerts, two computers one tap apart, all 25 tools and all ten themes, "Your call" cleanup, the App Uninstaller, and the grab-text and clipboard hotkeys. Every update forever, on up to 3 computers and every phone.
 
 ## Questions and answers
 
 ### What is Triage?
-Triage is an activity monitor, file manager, and eighteen-tool toolbox for Mac and Windows. Its phone app, on iPhone and Android, checks the computer's vitals, quits what's hogging it, and, with Pro, runs the computer by touch from the couch or across town. It's made by one person in New York, Alen Lvovich.
+Triage is an activity monitor, file manager, and 25-tool toolbox for Mac and Windows. Its phone app, on iPhone and Android, checks the computer's vitals, quits what's hogging it, and, with Pro, runs the computer by touch from the couch or across town. It's made by one person in New York, Alen Lvovich.
 
 ### Which computers and phones does it run on?
 Mac with macOS 14 or later, Windows 10 (1809) or later and Windows 11, iPhone with iOS 18 or later, and Android 10 or later. Get them all on the get page: the Mac app downloads from the site, the Windows app is in the Microsoft Store, the iPhone app is in the App Store, and the Android app downloads from the site.
@@ -74,13 +74,13 @@ That's the first thing it's for. It shows what's raising the heart rate, which a
 It's built to stay light, and it lists itself in its own readings like any other app, so you can always see exactly what it uses.
 
 ### How is it different from Activity Monitor or Task Manager?
-Those show every process and leave the reading to you. Triage turns the readings into one heart rate, names the app behind a spike in plain English, and adds cleanup, a file manager, eighteen tools, and a phone app. Compare it with Activity Monitor and Task Manager.
+Those show every process and leave the reading to you. Triage turns the readings into one heart rate, names the app behind a spike in plain English, and adds cleanup, a file manager, 25 tools, and a phone app. Compare it with Activity Monitor and Task Manager.
 
 ### Is it safe to let it clean up?
 Nothing is deleted outright. Everything goes to the Trash (or Recycle Bin on a PC) first, and every cleanup has Undo. Ticked items are caches your apps quietly rebuild; anything marked "Your call" is yours to pick file by file, and the confirmation lists exactly which of your files go.
 
 ### What else does it do besides the checkup?
-Files with Quick Look, plus eighteen tools for everyday chores: Free Up Space, Disk Map, Duplicates, Forgotten Files, Uninstaller, Drive Health, Startup Items, Network by App, Ports, History, Tidy Downloads, Autopilot, Batch Rename, Clipboard, PDF Editor, File Converter, Wi-Fi, and Sound Mixer.
+Files with Quick Look, plus 25 tools for everyday chores: Free Up Space, Disk Map, Duplicates, Forgotten Files, Uninstaller, Drive Health, Startup Items, Network by App, Ports, History, Tidy Downloads, Autopilot, Batch Rename, Clipboard, PDF Editor, File Converter, Wi-Fi, and Sound Mixer.
 
 ### Can it tell me whether a file is safe to delete?
 Yes. Ask "Can I delete this?" on a file you don't recognize, like hiberfil.sys or node_modules, and get a straight answer from rules that know the usual suspects.
@@ -113,7 +113,7 @@ Free for the checkup. Pro is $5 once, with every update forever, on up to 3 comp
 Bought through the site? You have 30 days for a refund, no questions asked: Paddle processes it, or write to hello@triage.fyi. Bought in the iPhone app? Apple handles refunds. Refund policy.
 
 ### What's free, and what's Pro?
-Free, for good: Heart and its diagnoses with Quit, the menu bar pulse, Home, Files in a list with Quick Look, the ticked-for-you cleanup, and iPhone vitals and the widget for one computer. Pro adds remote access from your phone, AI alerts, two computers one tap apart, all eighteen tools and all ten themes, "Your call" cleanup, the App Uninstaller, and the grab-text and clipboard hotkeys.
+Free, for good: Heart and its diagnoses with Quit, the menu bar pulse, Home, Files in a list with Quick Look, the ticked-for-you cleanup, and iPhone vitals and the widget for one computer. Pro adds remote access from your phone, AI alerts, two computers one tap apart, all 25 tools and all ten themes, "Your call" cleanup, the App Uninstaller, and the grab-text and clipboard hotkeys.
 
 ### Do I need an account?
 No. There's nothing to sign up for and no Triage account to sign in to. A Pro key arrives by email and works offline.
