@@ -73,6 +73,7 @@ private struct Root: View {
         .onAppear {
             WidgetFeed.shared.start()
             Pro.shared.start()
+            if Demo.autostart { link.startDemo() }
             browser.start()
             PathWatch.shared.changed = { Links.shared.networkChanged(); CloudDirectory.shared.refreshSoon() }
             Task { await cloud.refresh(); fallBackToHost() }
@@ -180,7 +181,7 @@ struct MainView: View {
     @EnvironmentObject var link: MacLink
     @Environment(\.horizontalSizeClass) private var hsc
     // every fresh open starts on Home; a theme change (which rebuilds every screen) keeps you where you were
-    static var lastSection: Pane = Shots.files ? .files : Shots.on ? .settings : .home
+    static var lastSection: Pane = Demo.shot != nil ? Demo.pane : Shots.files ? .files : Shots.on ? .settings : .home
     @State private var section: Pane = MainView.lastSection
     @State private var previous: Pane = .home
     @State private var columns: NavigationSplitViewVisibility = .automatic
@@ -240,6 +241,20 @@ struct MainView: View {
         }
         .animation(.snappy, value: link.reconnecting || link.rejoining)
         .overlay(alignment: .top) { if section != .remote { AskBar() } }
+        // the sample Mac says so on every screen, with the way out (hidden for the App Store screenshot runs)
+        .overlay(alignment: .bottom) {
+            if link.isDemo && !Demo.autostart {
+                Button { link.stopDemo() } label: {
+                    Label("Sample Mac, made-up numbers · Pair yours", systemImage: "sparkles")
+                        .font(.footnote.weight(.semibold))
+                        .padding(.horizontal, 14).padding(.vertical, 9)
+                        .background(.ultraThinMaterial, in: Capsule())
+                }
+                .buttonStyle(.plain)
+                .padding(.bottom, hsc == .regular ? 16 : 62)
+                .accessibilityHint("Leaves the sample and goes back to pairing")
+            }
+        }
         // a tapped "your AI needs you" alert for this computer: straight to its screen
         .onReceive(AlertCenter.shared.$openRemote) { name in openRemoteIfAsked(name) }
         // …or the computer's own alert: what's behind it
@@ -266,6 +281,10 @@ struct MainView: View {
     }
 
     @ViewBuilder private func screen(_ s: Pane) -> some View {
+        if let shot = Demo.shot, s == Demo.pane { Demo.screen(shot) } else { page(s) }
+    }
+
+    @ViewBuilder private func page(_ s: Pane) -> some View {
         switch s {
         case .home: HomeScreen(go: { section = $0 })
         case .heart: HeartScreen()

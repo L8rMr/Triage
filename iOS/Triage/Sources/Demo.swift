@@ -1,0 +1,219 @@
+import SwiftUI
+
+/// "Try it without a computer": a pretend Mac with lifelike vitals, apps, and files, answered right here on the phone.
+/// For people who haven't installed Triage on a computer yet, for App Review, and for the App Store screenshots.
+/// Nothing in it touches the network, and nothing it shows is real; the banner says so on every screen.
+enum Demo {
+    /// Screenshot runs (-shot) show a believable computer; everyone else sees it's a sample.
+    static var shooting: Bool { ProcessInfo.processInfo.arguments.contains("-shot") }
+    static var name: String { shooting ? "MacBook Pro" : "Sample Mac" }
+    static var user: String { shooting ? "Alex" : "sample" }
+
+    /// Launched with -demo (screenshot runs): start straight in the sample.
+    static var autostart: Bool { ProcessInfo.processInfo.arguments.contains("-demo") }
+
+    static var info: [String: Any] { [
+        "name": name, "model": "MacBook Pro", "chip": "Apple M3 Pro", "os": "macOS 27",
+        "memTotal": 36.0 * 1_073_741_824, "home": "/Users/\(user.lowercased())", "user": user,
+        "boot": Date().addingTimeInterval(-3 * 86400 - 7200).timeIntervalSince1970,
+    ] }
+
+    static var ops: Set<String> {
+        var o: Set<String> = ["vitals", "info", "apps", "list", "search", "glance", "space", "favorites",
+                              "quitApp", "thumb", "clean", "aiAsks", "aiAnswer", "keepAwake", "renameDevice", "alertSeen", "displays"]
+        if shooting { o.formUnion(["screenStart", "clipSync", "input", "keyframe"]) }   // screenshot runs: the real remote screen, fed a real Mac picture
+        return o
+    }
+
+    // MARK: Apps (memory in bytes, cpu in percent)
+
+    private static let gb = 1_073_741_824.0
+    private static let mb = 1_048_576.0
+    private static var quit: Set<String> = []
+
+    private static let baseApps: [(id: String, name: String, cpu: Double, mem: Double, procs: Int, system: Bool)] = [
+        ("com.google.Chrome", "Google Chrome", 38, 6.4 * gb, 31, false),
+        ("com.docker.docker", "Docker", 22, 4.1 * gb, 14, false),
+        ("com.apple.dt.Xcode", "Xcode", 9, 3.2 * gb, 6, false),
+        ("com.tinyspeck.slackmacgap", "Slack", 4, 1.3 * gb, 9, false),
+        ("com.figma.Desktop", "Figma", 6, 1.1 * gb, 5, false),
+        ("com.spotify.client", "Spotify", 2, 612 * mb, 4, false),
+        ("com.apple.Photos", "Photos", 1, 540 * mb, 2, false),
+        ("com.apple.mail", "Mail", 0.6, 410 * mb, 2, false),
+        ("com.apple.Music", "Music", 0.3, 260 * mb, 1, false),
+        ("com.apple.finder", "Finder", 0.4, 220 * mb, 1, true),
+        ("com.apple.WindowServer", "WindowServer", 7, 890 * mb, 1, true),
+        ("com.apple.kernel_task", "kernel_task", 5, 2.1 * gb, 1, true),
+    ]
+
+    /// A little drift so the numbers breathe like a real computer's.
+    private static func wobble(_ x: Double, _ t: Double, _ seed: Double) -> Double {
+        max(0, x * (1 + 0.18 * sin(t / 3 + seed) + 0.07 * sin(t * 1.7 + seed * 2)))
+    }
+
+    static func apps(_ t: Double = Date().timeIntervalSince1970) -> [[String: Any]] {
+        baseApps.enumerated().filter { !quit.contains($0.element.id) }.map { i, a in
+            ["id": a.id, "name": a.name, "cpu": wobble(a.cpu, t, Double(i)), "memory": wobble(a.mem, t / 4, Double(i)) ,
+             "processes": a.procs, "system": a.system, "bundle": a.id]
+        }
+    }
+
+    // MARK: Vitals
+
+    static func vitals(_ t: Double = Date().timeIntervalSince1970) -> [String: Any] {
+        let list = apps(t)
+        let cpu = min(100, list.reduce(0) { $0 + ($1["cpu"] as? Double ?? 0) } / 3.2)
+        let memUsed = min(34 * gb, list.reduce(0) { $0 + ($1["memory"] as? Double ?? 0) } + 3 * gb)
+        let bpm = 62 + cpu * 0.55 + 3 * sin(t / 5)
+        let hist = (0..<60).map { i in 66 + 8 * sin((t - Double(60 - i)) / 6) + 3 * sin(Double(i) * 0.9) }
+        let cpuHist = (0..<60).map { i in 28 + 10 * sin((t - Double(60 - i)) / 7) }
+        let top = list.sorted { ($0["cpu"] as? Double ?? 0) > ($1["cpu"] as? Double ?? 0) }.prefix(5).map { $0 }
+        let leader = top.first?["name"] as? String ?? "Google Chrome"
+        return [
+            "t": t, "bpm": bpm, "bpmHistory": hist, "cpu": cpu, "cpuHistory": cpuHist,
+            "memUsed": memUsed, "memTotal": 36 * gb, "swap": 0.4 * gb, "pressure": 1,
+            "netIn": 1.8 * mb * (1 + sin(t / 4)), "netOut": 240_000 * (1 + sin(t / 3)),
+            "diskFree": 268e9, "diskTotal": 994.7e9, "thermal": 0, "uptime": 3 * 86400 + 7200,
+            "keepAwake": false, "top": top, "health": 89, "status": "Resting",
+            "factors": [
+                ["id": "cpu", "channel": "cpu", "label": "Processor", "stress": cpu / 100, "reading": String(format: "%.0f%%", cpu), "cause": leader],
+                ["id": "mem", "channel": "memory", "label": "Memory", "stress": memUsed / (36 * gb), "reading": String(format: "%.0f of 36 GB", memUsed / gb), "cause": "Google Chrome"],
+                ["id": "disk", "channel": "disk", "label": "Storage", "stress": 0.73, "reading": "268 GB free", "cause": NSNull()],
+            ],
+            "battery": ["percent": 82, "charging": false, "onAC": false, "minutesLeft": 312, "cycles": 141, "health": 94],
+        ]
+    }
+
+    // MARK: Files
+
+    private static var home: String { "/Users/\(user.lowercased())" }
+    private static func f(_ dir: String, _ name: String, _ size: Double? = nil, folder: Bool = false, daysAgo: Double = 2) -> [String: Any] {
+        var e: [String: Any] = ["name": name, "path": "\(dir)/\(name)", "dir": folder,
+                                "modified": Date().addingTimeInterval(-daysAgo * 86400).timeIntervalSince1970, "trashable": true]
+        if let size { e["size"] = size }
+        return e
+    }
+
+    static func entries(_ path: String) -> [[String: Any]] {
+        switch path {
+        case home, "~", "":
+            return ["Desktop", "Documents", "Downloads", "Movies", "Music", "Pictures", "Projects"].map { f(home, $0, folder: true, daysAgo: 0.2) }
+        case "\(home)/Downloads":
+            let d = "\(home)/Downloads"
+            return [f(d, "Xcode_16.2.xip", 3.4 * gb, daysAgo: 41), f(d, "Q4 budget.xlsx", 380_000, daysAgo: 1),
+                    f(d, "Screen Recording 2026-12-03.mov", 1.2 * gb, daysAgo: 5), f(d, "boarding-pass.pdf", 210_000, daysAgo: 9),
+                    f(d, "Docker.dmg", 610 * mb, daysAgo: 63), f(d, "IMG_4821.HEIC", 3.1 * mb, daysAgo: 0.5),
+                    f(d, "Client photos", folder: true, daysAgo: 0.4), f(d, "Invoices 2026", folder: true, daysAgo: 6),
+                    f(d, "Keynote draft.key", 48 * mb, daysAgo: 2), f(d, "Lease signed.pdf", 1.4 * mb, daysAgo: 3),
+                    f(d, "Logo final.png", 820_000, daysAgo: 4), f(d, "Podcast ep 12.wav", 412 * mb, daysAgo: 7)]
+        case "\(home)/Documents":
+            let d = "\(home)/Documents"
+            return [f(d, "Taxes", folder: true, daysAgo: 30), f(d, "Recipes", folder: true, daysAgo: 12),
+                    f(d, "Resume.pdf", 140_000, daysAgo: 20), f(d, "Notes.md", 12_000, daysAgo: 0.1)]
+        case "\(home)/Projects":
+            let d = "\(home)/Projects"
+            return [f(d, "website", folder: true, daysAgo: 0.3), f(d, "ios-app", folder: true, daysAgo: 1), f(d, "README.md", 4_000, daysAgo: 3)]
+        default:
+            return [f(path, "Notes.md", 8_000, daysAgo: 1), f(path, "photo.jpg", 2.2 * mb, daysAgo: 4)]
+        }
+    }
+
+    // MARK: Glance (Home's day at a glance)
+
+    static func glance() -> [String: Any] {
+        let now = Date().timeIntervalSince1970
+        return [
+            "todayTotal": 6.5 * 3600,
+            "today": [["id": "chrome", "name": "Google Chrome", "secs": 2.6 * 3600], ["id": "xcode", "name": "Xcode", "secs": 1.9 * 3600],
+                      ["id": "slack", "name": "Slack", "secs": 1.1 * 3600], ["id": "figma", "name": "Figma", "secs": 0.9 * 3600]],
+            "week": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].enumerated().map { i, d in ["label": d, "secs": [7.2, 8.1, 6.4, 7.8, 5.5, 2.1, 6.5][i] * 3600] },
+            "heart": (0..<48).map { i in ["t": now - Double(48 - i) * 1800, "bpm": 64 + 14 * max(0, sin(Double(i) / 5))] },
+            "heartAvg": 71, "heartPeak": 104, "beats": 98_400,
+            "hungry": [["name": "Google Chrome", "share": 0.34], ["name": "Docker", "share": 0.21], ["name": "Xcode", "share": 0.12]],
+            "boot": info["boot"] ?? now, "model": "MacBook Pro", "chip": "Apple M3 Pro", "os": "macOS 27", "memTotal": 36 * gb,
+        ]
+    }
+
+    // MARK: Answers
+
+    static func respond(_ op: String, _ a: [String: Any]) throws -> [String: Any] {
+        switch op {
+        case "vitals": return vitals()
+        case "info": return info
+        case "apps": return ["apps": apps()]
+        case "quitApp":
+            if let id = a["id"] as? String { quit.insert(id) }
+            return ["ok": true]
+        case "list": return ["entries": entries(a["path"] as? String ?? home)]
+        case "search":
+            let q = (a["q"] as? String ?? a["query"] as? String ?? "").lowercased()
+            let all = entries("\(home)/Downloads") + entries("\(home)/Documents")
+            return ["hits": all.filter { q.isEmpty || ($0["name"] as? String ?? "").lowercased().contains(q) }]
+        case "favorites":
+            return ["places": [["name": "Home", "path": home, "symbol": "house"], ["name": "Desktop", "path": "\(home)/Desktop", "symbol": "menubar.dock.rectangle"],
+                               ["name": "Documents", "path": "\(home)/Documents", "symbol": "doc"], ["name": "Downloads", "path": "\(home)/Downloads", "symbol": "arrow.down.circle"]]]
+        case "glance": return glance()
+        case "space": return ["targets": space]
+        case "aiAsks": return ["asks": asks]
+        case "keepAwake", "renameDevice", "alertSeen", "clean", "aiAnswer": return ["ok": true]
+        case "clipSync" where shooting: return ["ok": true]
+        case "screenStart" where shooting:
+            // `-remoteFrame /path.jpg`: a real screenshot of Triage on a Mac, shown as the streamed screen
+            if let p = UserDefaults.standard.string(forKey: "remoteFrame"), let jpg = FileManager.default.contents(atPath: p) {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { RemoteFrames.shared.receive(Data([0x4A, 0, 0, 0, 0]) + jpg) }
+            }
+            return ["display": 1, "input": true]
+        default:
+            throw LinkError("The sample Mac can't do that. Pair your own computer to try it.")
+        }
+    }
+
+    private static func t(_ id: String, _ title: String, _ detail: String, _ symbol: String, _ safe: Bool, _ parts: [(String, Double)]) -> [String: Any] {
+        ["id": id, "title": title, "detail": detail, "symbol": symbol, "safe": safe, "size": parts.reduce(0) { $0 + $1.1 }, "count": parts.count,
+         "parts": parts.map { ["path": "/\(id)/\($0.0)", "name": $0.0, "size": $0.1] as [String: Any] }]
+    }
+    private static let space: [[String: Any]] = [
+        t("derived", "Xcode DerivedData", "Build products. Xcode rebuilds them next time.", "hammer", true, [("website-app", 9.4e9), ("Notes-sample", 6.1e9)]),
+        t("simcache", "Simulator caches", "CoreSimulator caches, recreated on demand.", "iphone", true, [("dyld", 6.2e9)]),
+        t("npm", "npm cache", "Downloaded packages npm can fetch again.", "shippingbox", true, [("content-v2", 2.3e9)]),
+        t("brew", "Homebrew downloads", "Old bottles and installers left by brew.", "mug", true, [("downloads", 1.6e9)]),
+        t("logs", "App logs", "Diagnostic logs apps write and rarely read.", "doc.text", true, [("DiagnosticReports", 0.94e9)]),
+        t("olddl", "Downloads older than 90 days", "Things you grabbed a season ago.", "calendar.badge.clock", false, [("Old installers.zip", 4.2e9)]),
+        t("bigdl", "Large recent downloads", "Files over 500 MB from the last 90 days.", "externaldrive.badge.exclamationmark", false, [("Screen Recording 2026-12-03.mov", 1.2e9), ("Docker.dmg", 0.61e9)]),
+    ]
+    private static let asks: [[String: Any]] = [["id": "ask-p-1", "from": "Claude Code", "kind": "permission", "title": "Claude Code wants to run",
+                                                 "text": "npm run test && npm run deploy", "folder": "~/Projects/website"]]
+
+    static func reset() { quit = [] }
+
+    /// The tab a screenshot belongs to, so the right one is lit.
+    static var pane: Pane {
+        switch shot { case "files": .files; case "tools", "space": .tools; case "remote", "remoteup": .remote; default: .home }
+    }
+
+    /// Screenshot runs: `-demo -shot apps` opens straight on that screen (launch arguments land in UserDefaults).
+    static var shot: String? {
+        guard autostart, let s = UserDefaults.standard.string(forKey: "shot"), s != "home" else { return nil }
+        return s
+    }
+
+    @ViewBuilder static func screen(_ shot: String) -> some View {
+        switch shot {
+        case "apps": AppsScreen(sort: "mem")
+        case "heart": HeartScreen()
+        case "files": FilesScreen(path: "\(home)/Downloads")
+        case "tools": ToolsScreen()
+        case "space": SpaceScreen()
+        case "ask": HomeScreen().task { try? await Task.sleep(for: .seconds(1)); AskCenter.shared.open = .init(id: "ask-p-1", computer: name) }
+        case "remoteup": RemoteScreen(exit: {})
+        case "remote":
+            // the remote screen is pictured the way it's used: the phone on its side, the Mac's screen filling it
+            RemoteScreen(exit: {}).onAppear {
+                if let scene = UIApplication.shared.connectedScenes.first as? UIWindowScene {
+                    scene.requestGeometryUpdate(.iOS(interfaceOrientations: .landscapeRight)) { _ in }
+                }
+            }
+        default: HomeScreen()
+        }
+    }
+}
