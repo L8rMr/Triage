@@ -12,11 +12,12 @@ from PIL import Image, ImageDraw
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 SRC = os.path.join(ROOT, "Resources", "AppIcon-1024.png")
-BG = (12, 15, 52, 255)          # the icon's own navy edge: wide tiles and the splash screen sit on it
+BG = (245, 246, 248, 255)       # the website's light grey: wide tiles and the splash screen sit on it
 SCALES = (100, 125, 150, 200, 400)
 LIMIT = 200 * 1024
 
 icon = Image.open(SRC).convert("RGBA")
+small = Image.open(SRC.replace("AppIcon-1024", "AppIcon-small-1024")).convert("RGBA")     # simpler drawing for 24px and under
 
 
 def rounded(img, radius_frac=0.2):
@@ -30,6 +31,7 @@ def rounded(img, radius_frac=0.2):
 
 
 ROUND = rounded(icon)
+SMALL = rounded(small)
 
 
 def square(size, src=icon):
@@ -37,7 +39,7 @@ def square(size, src=icon):
 
 
 def banner(w, h):
-    """The icon centered on navy, sized to the shorter side with some air around it."""
+    """The icon centered on light grey, sized to the shorter side with some air around it."""
     canvas = Image.new("RGBA", (w, h), BG)
     s = int(min(w, h) * 0.8)
     canvas.alpha_composite(square(s, ROUND), ((w - s) // 2, (h - s) // 2))
@@ -67,7 +69,7 @@ def main(out):
         save(banner(round(310 * f), round(150 * f)), f"Wide310x150Logo.scale-{sc}.png")
         save(banner(round(620 * f), round(300 * f)), f"SplashScreen.scale-{sc}.png")
     for t in (16, 20, 24, 30, 32, 36, 40, 48, 60, 64, 72, 80, 96, 256):
-        img = square(t, ROUND)
+        img = square(t, SMALL if t <= 24 else ROUND)
         save(img, f"Square44x44Logo.targetsize-{t}.png")
         save(img, f"Square44x44Logo.targetsize-{t}_altform-unplated.png")
         save(img, f"Square44x44Logo.targetsize-{t}_altform-lightunplated.png")

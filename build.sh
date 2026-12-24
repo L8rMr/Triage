@@ -16,7 +16,8 @@ cp -R Resources/Fonts "$APP/Contents/Resources/Fonts"   # theme fonts
 ICONSET="build/AppIcon.iconset"
 rm -rf "$ICONSET"; mkdir -p "$ICONSET"
 for s in 16 32 128 256 512; do
-  sips -z $s $s Resources/AppIcon-1024.png --out "$ICONSET/icon_${s}x${s}.png" >/dev/null
+  m=Resources/AppIcon-1024.png; [ $s = 16 ] && m=Resources/AppIcon-small-1024.png   # a simpler drawing at 16px
+  sips -z $s $s $m --out "$ICONSET/icon_${s}x${s}.png" >/dev/null
   d=$((s*2)); sips -z $d $d Resources/AppIcon-1024.png --out "$ICONSET/icon_${s}x${s}@2x.png" >/dev/null
 done
 iconutil -c icns "$ICONSET" -o "$APP/Contents/Resources/AppIcon.icns"
