@@ -868,14 +868,14 @@ fun RemoteDesktop(exit: () -> Unit) {
     }
 
     @Composable
-    fun TopBar() = Row(
+    fun TopBar(laptop: Boolean = false) = Row(
         Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 12.dp).padding(top = if (fullScreen) 14.dp else 6.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         RoundButton(Icons.Filled.Close, "Close remote") { exit() }
         // more than one computer connected: flip the screen between them
-        ComputerStrip(Modifier.weight(1f))
-        if (appsOK) RoundButton(if (appID == null) Icons.Outlined.Layers else Icons.Filled.Layers, "Open apps") { showSwitcher = true }
+        ComputerStrip(Modifier.weight(1f), tight = laptop)
+        if (appsOK && !laptop) RoundButton(if (appID == null) Icons.Outlined.Layers else Icons.Filled.Layers, "Open apps") { showSwitcher = true }
         if (!regular && !compactHeight && appID == null) {
             RoundButton(if (compactFull) Icons.Filled.FullscreenExit else Icons.Filled.Fullscreen, if (compactFull) "Keyboard and trackpad" else "Full screen") {
                 compactFull = !compactFull; chrome = true
@@ -920,7 +920,12 @@ fun RemoteDesktop(exit: () -> Unit) {
         if (fold != null) {
             // half folded: the picture down to the hinge, the hinge left black, the deck on the bottom half
             Column(Modifier.fillMaxSize()) {
-                Screen(Modifier.fillMaxWidth().height(with(density) { fold.first.toDp() }).statusBarsPadding())
+                // the controls in a strip of their own, so nothing covers the picture
+                Column(Modifier.fillMaxWidth().height(with(density) { fold.first.toDp() })) {
+                    TopBar(laptop = true)
+                    Spacer(Modifier.height(4.dp))
+                    Screen(Modifier.fillMaxWidth().weight(1f))
+                }
                 Spacer(Modifier.fillMaxWidth().height(with(density) { (fold.second - fold.first).toDp() }))
                 Deck(Modifier.fillMaxWidth().weight(1f))
             }
@@ -949,7 +954,7 @@ fun RemoteDesktop(exit: () -> Unit) {
             }
         }
         // the top bar; hidden in full screen without controls, it mustn't eat taps meant for the computer
-        if (chrome || !fullScreen) Box(Modifier.align(Alignment.TopCenter)) { TopBar() }
+        if (fold == null && (chrome || !fullScreen)) Box(Modifier.align(Alignment.TopCenter)) { TopBar() }
         // the flash note
         RemoteFrames.note?.let { n ->
             Text(n, Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 56.dp)

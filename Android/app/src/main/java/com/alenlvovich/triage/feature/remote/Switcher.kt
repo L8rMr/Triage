@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -131,18 +132,18 @@ fun Segments(name: String, options: List<SegOption>, selection: String, titles: 
 
 /** Every computer the phone is connected to, each with its live pulse. Tap one to put it on screen. Only shows with more than one. */
 @Composable
-fun ComputerStrip(modifier: Modifier = Modifier) {
+fun ComputerStrip(modifier: Modifier = Modifier, tight: Boolean = false) {
     @Suppress("UNUSED_VARIABLE") val v by Core.links.version.collectAsState()
     val active by Core.links.active.collectAsState()
     val live = Core.links.live
     if (live.size <= 1) { Spacer(modifier); return }
-    Row(modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        for (l in live) Chip(l, l === active)
+    Row(modifier.horizontalScroll(rememberScrollState()).padding(horizontal = if (tight) 0.dp else 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        for (l in live) Chip(l, l === active, tight)
     }
 }
 
 @Composable
-private fun Chip(l: MacLink, on: Boolean) {
+private fun Chip(l: MacLink, on: Boolean, tight: Boolean) {
     val accent = phosphor()
     val name by l.macName.collectAsState()
     val phase by l.phase.collectAsState()
@@ -158,8 +159,12 @@ private fun Chip(l: MacLink, on: Boolean) {
     ) {
         Icon(if (l.isPC) Icons.Filled.Computer else Icons.Filled.LaptopMac, null, Modifier.size(14.dp), tint = Color.White)
         Spacer(Modifier.width(6.dp))
-        Text(name, color = Color.White, fontSize = 13.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1)
-        Spacer(Modifier.width(6.dp))
+        // little room: the ones that aren't on screen are just an icon and a pulse
+        if (on || !tight) {
+            Text(name, if (tight) Modifier.widthIn(max = 170.dp) else Modifier, color = Color.White, fontSize = 13.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
+                maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Spacer(Modifier.width(6.dp))
+        }
         val v = vt
         when {
             phase == Phase.Ready && !again && v != null -> Text("${v.bpm.toInt()}", color = pulseColor(v.bpm), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
