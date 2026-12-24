@@ -1,6 +1,7 @@
 import XCTest
 import UserNotifications
 import Photos
+import SwiftUI
 import UIKit
 @testable import Triage
 
