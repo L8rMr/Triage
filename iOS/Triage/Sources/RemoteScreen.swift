@@ -296,6 +296,7 @@ struct RemoteScreen: View {
     @State private var showSwitcher = false
     @State private var modeBeforeApp: String?         // App mode is Finger mode; this comes back after
     @State private var viewSize: CGSize = .zero
+    @State private var laptop = false                 // half folded like a laptop
     @State private var sentSize: CGSize?              // the phone size the computer last fitted the window to
     @State private var fitTask: Task<Void, Never>?
 
@@ -304,9 +305,12 @@ struct RemoteScreen: View {
             let fold = Self.fold(proxy)
             Group {
                 if let fold, fold.width > fold.height {
-                    // Half folded like a laptop: the Mac on the top half, keyboard and trackpad on the bottom.
+                    // Half folded like a laptop: the Mac on the top half, keyboard and trackpad on the bottom. The
+                    // controls get their own strip beside the clock, so nothing covers the picture.
+                    let half = max(fold.minY, 0), strip = Self.strip(half: half, width: proxy.size.width, picture: frames.videoSize ?? frames.image?.size)
                     VStack(spacing: 0) {
-                        screen.frame(height: max(fold.minY, 0))
+                        topBar(laptop: true).frame(height: strip, alignment: .bottom)
+                        screen.frame(height: max(half - strip, 0))
                         Color.black.frame(height: fold.height)
                         deck(compact: true).frame(maxHeight: .infinity)
                     }
@@ -336,6 +340,7 @@ struct RemoteScreen: View {
             }
             .frame(width: proxy.size.width, height: proxy.size.height)
             .onAppear { viewSize = proxy.size }
+            .onChange(of: fold.map { $0.width > $0.height } ?? false, initial: true) { _, l in laptop = l }
             .onChange(of: proxy.size) { _, s in viewSize = s }
         }
         .background(Color.black)
@@ -343,7 +348,7 @@ struct RemoteScreen: View {
         .statusBarHidden(fullScreen)
         .toolbar(.hidden, for: .tabBar)
         .toolbar(.hidden, for: .navigationBar)
-        .overlay(alignment: .top) { topBar }
+        .overlay(alignment: .top) { if !laptop { topBar(laptop: false) } }
         .overlay { status }
         .overlay(alignment: .top) {
             if let n = frames.note {
@@ -452,7 +457,17 @@ struct RemoteScreen: View {
     /// Open Duo, a phone held sideways, or the closed phone with Full screen picked: the Mac edge to edge.
     private var fullScreen: Bool { hsc == .regular || vsc == .compact || compactFull || appID != nil }
 
+    /// How tall the controls' strip is, half folded: level with the clock when the picture leaves that much room, and
+    /// never taller than that takes, so a wide picture isn't made any smaller.
+    static func strip(half: CGFloat, width: CGFloat, picture: CGSize?) -> CGFloat {
+        let p = picture ?? CGSize(width: 16, height: 9)
+        return min(72, max(54, half - width * p.height / max(p.width, 1)))
+    }
+    /// The clock and signal sit in the top corner of the open Duo.
+    static let clock: CGFloat = 136
+
     static func fold(_ proxy: GeometryProxy) -> CGRect? {
+        if Shots.laptop { return CGRect(x: 0, y: proxy.size.height * 0.478, width: proxy.size.width, height: 41) }
         if #available(iOS 27.1, *) {
             return proxy.reservedRegions(kind: .division).first?.frame
         }
@@ -557,14 +572,14 @@ struct RemoteScreen: View {
 
     // MARK: Controls
 
-    private var topBar: some View {
+    private func topBar(laptop: Bool) -> some View {
         HStack(spacing: 10) {
             Button { exit() } label: { Image(systemName: "xmark").font(.headline).frame(width: 44, height: 44).accessibilityLabel("Close remote screen") }
                 .background(.ultraThinMaterial, in: Circle())
                 .accessibilityLabel("Close remote")
             // more than one computer connected: flip the screen between them
-            ComputerStrip(compact: true, fill: true).frame(maxWidth: .infinity)
-            if appsOK {
+            ComputerStrip(compact: true, fill: true, tight: laptop).frame(maxWidth: .infinity)
+            if appsOK && !laptop {        // half folded, the row over the keys has it
                 Button { showSwitcher = true } label: {
                     Image(systemName: appID == nil ? "square.stack.3d.up" : "square.stack.3d.up.fill").font(.headline).frame(width: 44, height: 44)
                 }
@@ -620,10 +635,10 @@ struct RemoteScreen: View {
                 .accessibilityLabel("Remote options")
         }
         .foregroundStyle(.white)
-        .padding(.horizontal, 12)
-        .padding(.top, fullScreen ? 14 : 6)
-        .opacity(chrome || !fullScreen ? 1 : 0)
-        .allowsHitTesting(chrome || !fullScreen)      // hidden, it mustn't eat taps meant for the app underneath
+        .padding(.leading, 12).padding(.trailing, laptop ? Self.clock : 12)
+        .padding(.top, laptop ? 0 : fullScreen ? 14 : 6).padding(.bottom, laptop ? 2 : 0)
+        .opacity(chrome || !fullScreen || laptop ? 1 : 0)
+        .allowsHitTesting(chrome || !fullScreen || laptop)      // hidden, it mustn't eat taps meant for the app underneath
     }
 
     /// Fully open: a slim dock you can hide by tapping the screen with three fingers… or the chevron.
@@ -963,6 +978,7 @@ struct RemoteScreen: View {
     }
 
     private func start() async {
+        if Shots.laptop { starting = false; return }
         // eight things can ask for a fresh stream (rotation, App mode, coming back, a new route…): only the newest
         // one's answer counts, so an older reply can't undo it
         startGen += 1

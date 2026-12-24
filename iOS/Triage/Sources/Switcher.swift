@@ -7,14 +7,16 @@ struct ComputerStrip: View {
     var compact = false
     /// Takes the room it's given even when hidden (it stands in for a spacer in a toolbar).
     var fill = false
+    /// Little room: the computers that aren't on screen are just an icon and a pulse.
+    var tight = false
 
     var body: some View {
         if links.live.count > 1 {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
-                    ForEach(links.live, id: \.macName) { l in Chip(link: l, on: l === links.active, compact: compact) }
+                    ForEach(links.live, id: \.macName) { l in Chip(link: l, on: l === links.active, compact: compact, tight: tight) }
                 }
-                .padding(.horizontal, 12)
+                .padding(.horizontal, tight ? 0 : 12)
             }
             .padding(.vertical, compact ? 0 : 6)
             .background(compact ? AnyShapeStyle(Color.clear) : AnyShapeStyle(.bar))
@@ -27,15 +29,16 @@ struct ComputerStrip: View {
         @ObservedObject var link: MacLink
         let on: Bool
         let compact: Bool
+        let tight: Bool
 
         var body: some View {
             Button { withAnimation(.snappy) { Links.shared.select(link) } } label: {
                 HStack(spacing: 6) {
                     Image(systemName: link.isPC ? "pc" : "laptopcomputer").font(.caption)
-                    Text(link.macName).font(.footnote.weight(on ? .semibold : .regular)).lineLimit(1)
+                    if on || !tight { Text(link.macName).font(.footnote.weight(on ? .semibold : .regular)).lineLimit(1).truncationMode(.middle).frame(maxWidth: tight ? 170 : nil) }
                     pulse
                 }
-                .padding(.horizontal, 10).padding(.vertical, compact ? 5 : 7)
+                .padding(.horizontal, 10).padding(.vertical, tight ? 9 : compact ? 5 : 7)
                 .background(on ? Color.phosphor.opacity(0.22) : Color.primary.opacity(0.07), in: Capsule())
                 .overlay(Capsule().stroke(on ? Color.phosphor.opacity(0.7) : .clear, lineWidth: 1))
             }

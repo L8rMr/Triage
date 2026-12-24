@@ -168,10 +168,13 @@ enum Shots {
     static let owned = ProcessInfo.processInfo.arguments.contains("-TriageShotsOwned")
     /// Files instead (with "-files.phone YES", this iPhone's).
     static let files = ProcessInfo.processInfo.arguments.contains("-TriageShotsFiles")
+    /// The remote screen as it is half folded, with whatever picture it was given.
+    static var laptop = false
     #else
     static let on = false
     static let page: String? = nil
     static let owned = false
     static let files = false
+    static let laptop = false
     #endif
 }

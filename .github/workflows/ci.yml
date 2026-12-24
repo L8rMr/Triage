@@ -161,3 +161,6 @@ jobs:
           set -o pipefail
           xcodebuild test-without-building -project TriageRemote.xcodeproj -scheme Triage -derivedDataPath /tmp/dd \
             -destination "id=$id" 2>&1 | grep -E "error:|Test Case|Executed|TEST|Restarting|crash" | tail -n 80
+      - name: The half folded remote screen, as a picture (base64)
+        if: always()
+        run: if [ -f /tmp/triage-laptop.jpg ]; then echo "::group::picture"; base64 -b 3000 -i /tmp/triage-laptop.jpg | sed 's/^/PIC /'; echo "::endgroup::"; fi

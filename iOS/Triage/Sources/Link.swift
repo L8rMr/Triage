@@ -212,6 +212,9 @@ final class MacLink: ObservableObject {
         guard local else { return }
         macName = "this iPhone"; mode = "full"; phase = .ready; info = decode(["name": "This iPhone", "home": "/"])
     }
+    #if targetEnvironment(simulator)
+    init(sample: String) { local = false; macName = sample; mode = "full"; phase = .ready }
+    #endif
     /// What to call it and its Trash.
     var word: String { local ? "iPhone" : W.mac }
     var trashWord: String { local ? "Trash" : W.trash }
@@ -1296,6 +1299,11 @@ final class Links: ObservableObject {
             .receive(on: DispatchQueue.main)
             .sink { [weak self] in self?.version += 1 }
     }
+
+    #if targetEnvironment(simulator)
+    /// Made-up computers for a picture, the last one on screen. None: back to a fresh start.
+    func sample(_ names: String...) { all = names.isEmpty ? [MacLink()] : names.map { MacLink(sample: $0) }; active = all.last! }
+    #endif
 
     /// Computers to keep connected next time (the one on screen comes back through rememberedMac).
     private var saved: [String] {

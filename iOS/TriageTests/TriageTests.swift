@@ -196,6 +196,30 @@ extension TriageTests {
         XCTAssertNotNil(c.userNotificationCenter(_:didReceive:withCompletionHandler:)); XCTAssertNotNil(c.userNotificationCenter(_:willPresent:withCompletionHandler:))
     }
 
+    /// Half folded, the controls have their own strip: a 16:9 picture isn't made smaller for it, and nothing covers it.
+    @MainActor func testLaptopStrip() async throws {
+        let half: CGFloat = 455, w: CGFloat = 670
+        for (p, whole) in [(CGSize(width: 2560, height: 1440), true), (CGSize(width: 3440, height: 1440), true), (CGSize(width: 2560, height: 1664), false)] {
+            let s = RemoteScreen.strip(half: half, width: w, picture: p), pic = RemoteScreen.fit(p, in: CGSize(width: w, height: half - s))
+            XCTAssertGreaterThanOrEqual(s, 54); XCTAssertLessThanOrEqual(s, 72)
+            if whole { XCTAssertEqual(pic.width, w, accuracy: 0.5) } else { XCTAssertGreaterThan(pic.width, w * 0.9) }
+        }
+        #if targetEnvironment(simulator)
+        // and a picture of it, which the build check prints
+        let img = UIGraphicsImageRenderer(size: CGSize(width: 1280, height: 720)).image { c in UIColor(red: 0.1, green: 0.25, blue: 0.45, alpha: 1).setFill(); c.fill(CGRect(x: 0, y: 0, width: 1280, height: 720)); UIColor.white.setStroke(); c.stroke(CGRect(x: 4, y: 4, width: 1272, height: 712)); ("tabs you could not reach" as NSString).draw(at: CGPoint(x: 40, y: 12), withAttributes: [.font: UIFont.systemFont(ofSize: 34), .foregroundColor: UIColor.white]) }
+        let was = Shots.laptop; Shots.laptop = true; defer { Shots.laptop = was }
+        Links.shared.sample("user's MacBook Air", "WIN-ACCLAQKB6HH")
+        RemoteFrames.shared.receive(Data(count: 5) + img.jpegData(compressionQuality: 0.9)!)
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let win = UIWindow(windowScene: scene); win.frame = CGRect(x: 0, y: 0, width: 670, height: 953); win.traitOverrides.horizontalSizeClass = .regular
+        let host = UIHostingController(rootView: RemoteScreen(exit: {}).environmentObject(Links.shared.active)); win.rootViewController = host; win.isHidden = false
+        try await Task.sleep(for: .seconds(3))
+        let shot = UIGraphicsImageRenderer(size: win.bounds.size, format: { let f = UIGraphicsImageRendererFormat(); f.scale = 1; return f }()).image { _ in win.drawHierarchy(in: win.bounds, afterScreenUpdates: true) }
+        win.isHidden = true; win.rootViewController = nil; Links.shared.sample()
+        try? shot.jpegData(compressionQuality: 0.6)?.write(to: URL(fileURLWithPath: "/tmp/triage-laptop.jpg"))
+        #endif
+    }
+
     func testAQuestionsAnswers() {
         let one = PhoneAsk.Choice(question: "Color?", many: false, options: ["Red", "Blue"]), two = PhoneAsk.Choice(question: "Sizes?", many: true, options: ["S", "M", "L"])
         XCTAssertEqual(AskSheet.answers([one, two], picked: ["Color?": ["Blue"], "Sizes?": ["L", "S"]], other: ["Sizes?": "XL"]), ["Color?": "Blue", "Sizes?": "S, L, XL"])
