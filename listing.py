@@ -27,8 +27,11 @@ if sys.argv[1] == "ship":
     EDITABLE = ("PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED", "REJECTED", "METADATA_REJECTED")
     if v and v["attributes"]["appVersionState"] not in EDITABLE: print("STOP: already", st[V]); raise SystemExit(0)
     # the new build has to be finished at Apple before the old version gives up its place in line
-    bs = get(f"/builds?filter[app]={app()}&filter[preReleaseVersion.version]={V}&sort=-uploadedDate&limit=5")["data"]
-    b = next((x for x in bs if x["attributes"]["processingState"] == "VALID" and not x["attributes"]["expired"]), None)
+    for _ in range(50):      # Apple takes a while to process an upload
+        bs = get(f"/builds?filter[app]={app()}&filter[preReleaseVersion.version]={V}&sort=-uploadedDate&limit=5")["data"]
+        b = next((x for x in bs if x["attributes"]["processingState"] == "VALID" and not x["attributes"]["expired"]), None)
+        if b: break
+        time.sleep(30)
     if not b: print("NO BUILD YET", [x["attributes"]["processingState"] for x in bs], "- setting up the listing only")
     if b and b["attributes"].get("usesNonExemptEncryption") is None: print("NOTE: export compliance not answered on the build")
     if old: print("NOT YET:", old["attributes"]["versionString"], "is", old["attributes"]["appVersionState"]); raise SystemExit(0)
