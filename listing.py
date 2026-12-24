@@ -22,15 +22,29 @@ if sys.argv[1] == "ship":
     LIVE = ("READY_FOR_DISTRIBUTION", "REPLACED_WITH_NEW_VERSION")
     vs = get(f"/apps/{app()}/appStoreVersions?filter[platform]=IOS&limit=6")["data"]
     st = {x["attributes"]["versionString"]: x["attributes"]["appVersionState"] for x in vs}; print("STATE", st)
-    if any(s not in LIVE for n, s in st.items() if n != V): 
-        for l in get(f"/appStoreVersions/{vs[0]['id']}/appStoreVersionLocalizations")["data"]:
-            for a, z in EDITS.get(l["attributes"]["locale"], []): print("TEXT", l["attributes"]["locale"], "ok" if a in l["attributes"]["description"] or z in l["attributes"]["description"] else "MISSING", a[:40])
-        print("NOT YET: an earlier version isn't live"); raise SystemExit(0)
+    old = next((x for x in vs if x["attributes"]["versionString"] != V and x["attributes"]["appVersionState"] not in LIVE), None)
     v = next((x for x in vs if x["attributes"]["versionString"] == V), None)
-    if v and v["attributes"]["appVersionState"] not in ("PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED"): print("STOP: already", st[V]); raise SystemExit(0)
+    EDITABLE = ("PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED", "REJECTED", "METADATA_REJECTED")
+    if v and v["attributes"]["appVersionState"] not in EDITABLE: print("STOP: already", st[V]); raise SystemExit(0)
+    # the new build has to be finished at Apple before the old version gives up its place in line
     bs = get(f"/builds?filter[app]={app()}&filter[preReleaseVersion.version]={V}&sort=-uploadedDate&limit=5")["data"]
     b = next((x for x in bs if x["attributes"]["processingState"] == "VALID" and not x["attributes"]["expired"]), None)
-    if not b: print("STOP: no finished", V, "build"); raise SystemExit(1)
+    if not b: print("NOT YET: no finished", V, "build", [x["attributes"]["processingState"] for x in bs]); raise SystemExit(0)
+    if b["attributes"].get("usesNonExemptEncryption") is None: print("NOTE: export compliance not answered on the build")
+    if old:
+        s0 = old["attributes"]["appVersionState"]
+        if s0 in ("WAITING_FOR_REVIEW", "IN_REVIEW"):
+            for x in get(f"/reviewSubmissions?filter[app]={app()}&filter[platform]=IOS&filter[state]={s0}")["data"]:
+                its = get(f"/reviewSubmissions/{x['id']}/items?include=appStoreVersion")["data"]
+                if [(i["relationships"].get("appStoreVersion", {}).get("data") or {}).get("id") for i in its] != [old["id"]]: print("STOP: that submission holds something else"); raise SystemExit(1)
+                must(go("PATCH", f"/reviewSubmissions/{x['id']}", json={"data": {"type": "reviewSubmissions", "id": x["id"], "attributes": {"canceled": True}}})); print("PULLED BACK", old["attributes"]["versionString"])
+            for _ in range(60):
+                s0 = get(f"/appStoreVersions/{old['id']}")["data"]["attributes"]["appVersionState"]
+                if s0 in EDITABLE: break
+                time.sleep(10)
+        if s0 not in EDITABLE: print("STOP:", old["attributes"]["versionString"], "is", s0); raise SystemExit(1)
+        must(go("PATCH", f"/appStoreVersions/{old['id']}", json={"data": {"type": "appStoreVersions", "id": old["id"], "attributes": {"versionString": V}}})); print("RENAMED", old["attributes"]["versionString"], "to", V)
+        v = old
     v = v or must(go("POST", "/appStoreVersions", json={"data": {"type": "appStoreVersions", "attributes": {"platform": "IOS", "versionString": V, "releaseType": "MANUAL"},
                                                       "relationships": {"app": {"data": {"type": "apps", "id": app()}}}}}))["data"]
     patch = lambda kind, id, **a: must(go("PATCH", f"/{kind}/{id}", json={"data": {"type": kind, "id": id, "attributes": a}}))
@@ -46,7 +60,12 @@ if sys.argv[1] == "ship":
             if a not in d: print("STOP: the live description changed:", a[:50]); raise SystemExit(1)
             d = d.replace(a, z, 1)
         assert len(d) <= 4000
-        w = {"description": d, "whatsNew": NEW[loc]}
+        n = l["attributes"]["whatsNew"] or ""; at, add = ICON[loc]
+        if add not in n:
+            if at not in n: print("STOP: What's New changed", loc); raise SystemExit(1)
+            n = n.replace(at, add + at, 1)
+        assert len(n) <= 4000
+        w = {"description": d, "whatsNew": n}
         if loc in KEYWORDS: w["keywords"] = KEYWORDS[loc]
         if loc in PROMO: w["promotionalText"] = PROMO[loc]
         patch("appStoreVersionLocalizations", l["id"], **w)
@@ -83,4 +102,6 @@ if sys.argv[1] == "ship":
     if any((x["relationships"].get("appStoreVersion", {}).get("data") or {}).get("id") != v["id"] for x in items): print("STOP: something else is in the submission"); raise SystemExit(1)
     if not items: must(go("POST", "/reviewSubmissionItems", json={"data": {"type": "reviewSubmissionItems", "relationships": {
         "reviewSubmission": {"data": {"type": "reviewSubmissions", "id": sub["id"]}}, "appStoreVersion": {"data": {"type": "appStoreVersions", "id": v["id"]}}}}}))
+    a = get(f"/appStoreVersions/{v['id']}?include=build"); print("CHECK", a["data"]["attributes"]["versionString"], a["data"]["attributes"]["releaseType"], [i["attributes"]["version"] for i in a.get("included", [])])
+    for l in get(f"/appInfos/{info['id']}/appInfoLocalizations")["data"]: print("CHECK", l["attributes"]["locale"], l["attributes"]["name"], "|", l["attributes"]["subtitle"])
     print("SUBMITTED", patch("reviewSubmissions", sub["id"], submitted=True)["data"]["attributes"]["state"])
