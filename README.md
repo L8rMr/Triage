@@ -1,12 +1,12 @@
 # Triage for iPhone: App Store keyword ranks
 
-Checked 2026-12-23. Lower is better. Full history in ranks.csv.
+Checked 2026-12-24. Lower is better. Full history in ranks.csv.
 
 ## US
 
 | Search | Rank | Since last check |
 |---|---|---|
-| remote desktop | not in top 200 |  |
+| remote desktop | 122 | new |
 | mac remote | not in top 200 |  |
 | remote control mac | not in top 200 |  |
 | activity monitor | not in top 200 |  |
@@ -22,7 +22,7 @@ Checked 2026-12-23. Lower is better. Full history in ranks.csv.
 | file manager | not in top 200 |  |
 | ai agent | not in top 200 |  |
 | claude code | not in top 200 |  |
-| triage | not in top 200 |  |
+| triage | 47 | new |
 
 ## MX
 
