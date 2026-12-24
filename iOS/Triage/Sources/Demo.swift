@@ -204,7 +204,7 @@ enum Demo {
         case "files": FilesScreen(path: "\(home)/Downloads")
         case "tools": ToolsScreen()
         case "space": SpaceScreen()
-        case "ask": HomeScreen().task { try? await Task.sleep(for: .seconds(1)); AskCenter.shared.open = .init(id: "ask-p-1", computer: name) }
+        case "ask": HomeScreen().task { @MainActor in try? await Task.sleep(for: .seconds(1)); AskCenter.shared.open = .init(id: "ask-p-1", computer: name) }
         case "remoteup": RemoteScreen(exit: {})
         case "remote":
             // the remote screen is pictured the way it's used: the phone on its side, the Mac's screen filling it
