@@ -41,7 +41,7 @@
             <uap:ShowOn Tile="square310x310Logo" />
           </uap:ShowNameOnTiles>
         </uap:DefaultTile>
-        <uap:SplashScreen Image="Assets\SplashScreen.png" BackgroundColor="#0C0F34" />
+        <uap:SplashScreen Image="Assets\SplashScreen.png" BackgroundColor="#F5F6F8" />
       </uap:VisualElements>
       <Extensions>
         <!-- triage://license?key=… from the receipt email: Windows starts Triage.exe with the link as its argument -->
