@@ -52,6 +52,7 @@ jobs:
           H=$(osascript -e 'tell application "Finder" to get item 4 of (get bounds of window of desktop)' || echo 1000)
           osascript -e "tell application \"Finder\" to set current view of front window to list view" || true
           osascript -e "tell application \"Finder\" to set bounds of front window to {$((W*60/100)), $((H*24/100)), $((W*97/100)), $((H*66/100))}" || true
+          osascript -e 'tell application "Finder" to set sidebar width of front window to 0' || true
           osascript -e 'tell application "Finder" to activate' || true
           sleep 3
           screencapture -x /tmp/desktop.png || true
@@ -72,7 +73,7 @@ jobs:
             xcrun simctl install "$id" "$app"
             mkdir -p "out/$2"
             for orient in portrait; do
-              for s in home apps files tools space ask remote remoteup remote2; do
+              for s in home apps quit files tools space ask remote remotebare; do
                 xcrun simctl terminate "$id" "$bid" 2>/dev/null || true
                 fr="$frame"; sh="$s"; [ "$s" = remote2 ] && { fr="$frame2"; sh=remote; }
                 xcrun simctl launch --terminate-running-process "$id" "$bid" -demo -shot "$sh" -remoteFrame "$fr" -theme.choice apple > "out/$2/$s.launch.txt" 2>&1

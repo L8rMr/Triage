@@ -281,7 +281,7 @@ struct RemoteScreen: View {
     @State private var hardwareKeys = false            // a hardware keyboard is attached
     @State private var showApps = false
     @State private var showShortcuts = false
-    @State private var chrome = true
+    @State private var chrome = Demo.shot != "remotebare"
     @State private var zoom: CGFloat = 1
     @State private var pan: CGSize = .zero
     @State private var shareShot: [UIImage] = []

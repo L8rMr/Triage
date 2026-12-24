@@ -186,7 +186,7 @@ enum Demo {
 
     /// The tab a screenshot belongs to, so the right one is lit.
     static var pane: Pane {
-        switch shot { case "files": .files; case "tools", "space": .tools; case "remote", "remoteup": .remote; default: .home }
+        switch shot { case "files": .files; case "tools", "space": .tools; case "remote", "remoteup", "remotebare": .remote; default: .home }
     }
 
     /// Screenshot runs: `-demo -shot apps` opens straight on that screen (launch arguments land in UserDefaults).
@@ -197,14 +197,14 @@ enum Demo {
 
     @ViewBuilder static func screen(_ shot: String) -> some View {
         switch shot {
-        case "apps": AppsScreen(sort: "mem")
+        case "apps", "quit": AppsScreen(sort: "mem")
         case "heart": HeartScreen()
         case "files": FilesScreen(path: "\(home)/Downloads")
         case "tools": ToolsScreen()
         case "space": SpaceScreen()
         case "ask": HomeScreen().task { @MainActor in try? await Task.sleep(for: .seconds(1)); AskCenter.shared.open = .init(id: "ask-p-1", computer: name) }
         case "remoteup": RemoteScreen(exit: {})
-        case "remote":
+        case "remote", "remotebare":
             // the remote screen is pictured the way it's used: the phone on its side, the Mac's screen filling it
             RemoteScreen(exit: {}).onAppear {
                 if let scene = UIApplication.shared.connectedScenes.first as? UIWindowScene {
