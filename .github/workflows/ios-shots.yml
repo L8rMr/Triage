@@ -35,7 +35,11 @@ jobs:
           xcrun simctl list devicetypes | grep -E "iPad Pro 13|iPhone 1[6-9] Pro Max|iPhone 17 Pro Max" || true
           mkdir -p out
           # the remote screen streams a real Mac desktop: this runner's own screen, sharp, with a few everyday windows open
+          sudo systemsetup -settimezone Pacific/Honolulu || true      # morning there, like the 9:41 on the phone
           swift .github/shotassets/res.swift || true
+          cp .github/shotassets/wall.jpg /tmp/wall.jpg
+          osascript -e 'tell application "System Events" to tell every desktop to set picture to "/tmp/wall.jpg"' || true
+          swift -e 'import AppKit; for s in NSScreen.screens { try? NSWorkspace.shared.setDesktopImageURL(URL(fileURLWithPath: "/tmp/wall.jpg"), for: s, options: [:]) }' || true
           mkdir -p ~/Documents/"Harbor Coffee"; cp .github/shotassets/plan.pdf ~/Documents/"Harbor Coffee"/"Q1 plan.pdf"
           for n in "Shop photos" "Invoices" "Menus" "Payroll"; do mkdir -p ~/Documents/"Harbor Coffee"/"$n"; done
           for n in "Hiring notes.txt" "Pier Street lease.pdf" "Bean orders.csv" "Logo.png"; do cp .github/shotassets/plan.pdf ~/Documents/"Harbor Coffee"/"$n"; done
@@ -47,9 +51,8 @@ jobs:
           W=$(osascript -e 'tell application "Finder" to get item 3 of (get bounds of window of desktop)' || echo 1600)
           H=$(osascript -e 'tell application "Finder" to get item 4 of (get bounds of window of desktop)' || echo 1000)
           osascript -e "tell application \"Finder\" to set current view of front window to list view" || true
-          osascript -e "tell application \"Finder\" to set bounds of front window to {$((W*5/100)), $((H*12/100)), $((W*46/100)), $((H*62/100))}" || true
-          osascript -e "tell application \"Preview\" to set bounds of front window to {$((W*30/100)), $((H*8/100)), $((W*95/100)), $((H*80/100))}" || true
-          osascript -e 'tell application "Preview" to activate' || true
+          osascript -e "tell application \"Finder\" to set bounds of front window to {$((W*60/100)), $((H*24/100)), $((W*97/100)), $((H*66/100))}" || true
+          osascript -e 'tell application "Finder" to activate' || true
           sleep 3
           screencapture -x /tmp/desktop.png || true
           sips -g pixelWidth -g pixelHeight /tmp/desktop.png || true
@@ -69,7 +72,7 @@ jobs:
             xcrun simctl install "$id" "$app"
             mkdir -p "out/$2"
             for orient in portrait; do
-              for s in home apps heart files tools space ask remote remoteup remote2; do
+              for s in home apps files tools space ask remote remoteup remote2; do
                 xcrun simctl terminate "$id" "$bid" 2>/dev/null || true
                 fr="$frame"; sh="$s"; [ "$s" = remote2 ] && { fr="$frame2"; sh=remote; }
                 xcrun simctl launch --terminate-running-process "$id" "$bid" -demo -shot "$sh" -remoteFrame "$fr" -theme.choice apple > "out/$2/$s.launch.txt" 2>&1

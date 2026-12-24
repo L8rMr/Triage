@@ -126,7 +126,7 @@ enum Demo {
             "todayTotal": 6.5 * 3600,
             "today": [["id": "chrome", "name": "Google Chrome", "secs": 2.6 * 3600], ["id": "xcode", "name": "Xcode", "secs": 1.9 * 3600],
                       ["id": "slack", "name": "Slack", "secs": 1.1 * 3600], ["id": "figma", "name": "Figma", "secs": 0.9 * 3600]],
-            "week": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].enumerated().map { i, d in ["label": d, "secs": [7.2, 8.1, 6.4, 7.8, 5.5, 2.1, 6.5][i] * 3600] },
+            "week": ["Fri", "Sat", "Sun", "Mon", "Tue", "Wed", "Today"].enumerated().map { i, d in ["label": d, "secs": [7.2, 2.1, 3.4, 7.8, 8.1, 5.5, 6.5][i] * 3600] },
             "heart": (0..<48).map { i in ["t": now - Double(48 - i) * 1800, "bpm": 64 + 14 * max(0, sin(Double(i) / 5))] },
             "heartAvg": 71, "heartPeak": 104, "beats": 98_400,
             "hungry": [["name": "Google Chrome", "share": 0.34], ["name": "Docker", "share": 0.21], ["name": "Xcode", "share": 0.12]],
@@ -174,15 +174,13 @@ enum Demo {
     }
     private static let space: [[String: Any]] = [
         t("derived", "Xcode DerivedData", "Build products. Xcode rebuilds them next time.", "hammer", true, [("website-app", 9.4e9), ("Notes-sample", 6.1e9)]),
-        t("simcache", "Simulator caches", "CoreSimulator caches, recreated on demand.", "iphone", true, [("dyld", 6.2e9)]),
         t("npm", "npm cache", "Downloaded packages npm can fetch again.", "shippingbox", true, [("content-v2", 2.3e9)]),
-        t("brew", "Homebrew downloads", "Old bottles and installers left by brew.", "mug", true, [("downloads", 1.6e9)]),
         t("logs", "App logs", "Diagnostic logs apps write and rarely read.", "doc.text", true, [("DiagnosticReports", 0.94e9)]),
         t("olddl", "Downloads older than 90 days", "Things you grabbed a season ago.", "calendar.badge.clock", false, [("Old installers.zip", 4.2e9)]),
         t("bigdl", "Large recent downloads", "Files over 500 MB from the last 90 days.", "externaldrive.badge.exclamationmark", false, [("Screen Recording 2026-12-03.mov", 1.2e9), ("Docker.dmg", 0.61e9)]),
     ]
     private static let asks: [[String: Any]] = [["id": "ask-p-1", "from": "Claude Code", "kind": "permission", "title": "Claude Code wants to run",
-                                                 "text": "npm run test && npm run deploy", "folder": "~/Projects/website"]]
+                                                 "text": "git commit -am \"Fix tax rounding at checkout\"\ngit push origin main\nnpm run deploy", "folder": "~/Projects/website"]]
 
     static func reset() { quit = [] }
 
