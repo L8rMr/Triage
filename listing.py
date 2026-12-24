@@ -31,20 +31,7 @@ if sys.argv[1] == "ship":
     b = next((x for x in bs if x["attributes"]["processingState"] == "VALID" and not x["attributes"]["expired"]), None)
     if not b: print("NOT YET: no finished", V, "build", [x["attributes"]["processingState"] for x in bs]); raise SystemExit(0)
     if b["attributes"].get("usesNonExemptEncryption") is None: print("NOTE: export compliance not answered on the build")
-    if old:
-        s0 = old["attributes"]["appVersionState"]
-        if s0 in ("WAITING_FOR_REVIEW", "IN_REVIEW"):
-            for x in get(f"/reviewSubmissions?filter[app]={app()}&filter[platform]=IOS&filter[state]={s0}")["data"]:
-                its = get(f"/reviewSubmissions/{x['id']}/items?include=appStoreVersion")["data"]
-                if [(i["relationships"].get("appStoreVersion", {}).get("data") or {}).get("id") for i in its] != [old["id"]]: print("STOP: that submission holds something else"); raise SystemExit(1)
-                must(go("PATCH", f"/reviewSubmissions/{x['id']}", json={"data": {"type": "reviewSubmissions", "id": x["id"], "attributes": {"canceled": True}}})); print("PULLED BACK", old["attributes"]["versionString"])
-            for _ in range(60):
-                s0 = get(f"/appStoreVersions/{old['id']}")["data"]["attributes"]["appVersionState"]
-                if s0 in EDITABLE: break
-                time.sleep(10)
-        if s0 not in EDITABLE: print("STOP:", old["attributes"]["versionString"], "is", s0); raise SystemExit(1)
-        must(go("PATCH", f"/appStoreVersions/{old['id']}", json={"data": {"type": "appStoreVersions", "id": old["id"], "attributes": {"versionString": V}}})); print("RENAMED", old["attributes"]["versionString"], "to", V)
-        v = old
+    if old: print("NOT YET:", old["attributes"]["versionString"], "is", old["attributes"]["appVersionState"]); raise SystemExit(0)
     v = v or must(go("POST", "/appStoreVersions", json={"data": {"type": "appStoreVersions", "attributes": {"platform": "IOS", "versionString": V, "releaseType": "MANUAL"},
                                                       "relationships": {"app": {"data": {"type": "apps", "id": app()}}}}}))["data"]
     patch = lambda kind, id, **a: must(go("PATCH", f"/{kind}/{id}", json={"data": {"type": kind, "id": id, "attributes": a}}))
@@ -60,12 +47,7 @@ if sys.argv[1] == "ship":
             if a not in d: print("STOP: the live description changed:", a[:50]); raise SystemExit(1)
             d = d.replace(a, z, 1)
         assert len(d) <= 4000
-        n = l["attributes"]["whatsNew"] or ""; at, add = ICON[loc]
-        if add not in n:
-            if at not in n: print("STOP: What's New changed", loc); raise SystemExit(1)
-            n = n.replace(at, add + at, 1)
-        assert len(n) <= 4000
-        w = {"description": d, "whatsNew": n}
+        w = {"description": d, "whatsNew": NEW[loc]}
         if loc in KEYWORDS: w["keywords"] = KEYWORDS[loc]
         if loc in PROMO: w["promotionalText"] = PROMO[loc]
         patch("appStoreVersionLocalizations", l["id"], **w)
@@ -105,3 +87,15 @@ if sys.argv[1] == "ship":
     a = get(f"/appStoreVersions/{v['id']}?include=build"); print("CHECK", a["data"]["attributes"]["versionString"], a["data"]["attributes"]["releaseType"], [i["attributes"]["version"] for i in a.get("included", [])])
     for l in get(f"/appInfos/{info['id']}/appInfoLocalizations")["data"]: print("CHECK", l["attributes"]["locale"], l["attributes"]["name"], "|", l["attributes"]["subtitle"])
     print("SUBMITTED", patch("reviewSubmissions", sub["id"], submitted=True)["data"]["attributes"]["state"])
+
+if sys.argv[1] == "release":
+    # puts an approved version on the App Store:  release <version>
+    want = sys.argv[2]
+    v = next(x for x in get(f"/apps/{app()}/appStoreVersions?filter[platform]=IOS&limit=6")["data"] if x["attributes"]["versionString"] == want)
+    print("BEFORE", want, v["attributes"]["appVersionState"])
+    if v["attributes"]["appVersionState"] != "PENDING_DEVELOPER_RELEASE": print("STOP: not waiting for release"); raise SystemExit(0)
+    must(go("POST", "/appStoreVersionReleaseRequests", json={"data": {"type": "appStoreVersionReleaseRequests", "relationships": {"appStoreVersion": {"data": {"type": "appStoreVersions", "id": v["id"]}}}}}))
+    for _ in range(40):
+        s = get(f"/appStoreVersions/{v['id']}")["data"]["attributes"]["appVersionState"]; print("NOW", want, s)
+        if s == "READY_FOR_DISTRIBUTION": break
+        time.sleep(15)

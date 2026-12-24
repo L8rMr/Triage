@@ -2,9 +2,8 @@ V = "1.1.15"
 NAME = {"en-US": ("Triage: Control Your Mac & PC", "Remote Desktop & AI Alerts"), "es-MX": ("Triage: Control de Mac y PC", "Escritorio remoto y alertas IA")}
 KEYWORDS = {"en-US": "monitor,system,screen,cpu,temp,ram,activity,task,manager,mouse,keyboard,widget,agent,windows,files"}   # es-MX keeps its own
 PROMO = {"en-US": "Control your Mac or PC from your iPhone, approve your AI agent from anywhere, and quit what’s slowing your computer down. Pro is one small payment, for good."}
-# 1.1.14 never reached anyone, so its What's New stays and the icon joins the list
-ICON = {"en-US": ("\n\nPlus an app lock", "\n\n• A NEW ICON: Your computer, its pulse, and a check, because you can say yes from your phone."),
-        "es-MX": ("\n\nAdemás, bloqueo", "\n\n• NUEVO ÍCONO: Tu computadora, su pulso y una marca de verificación, porque puedes decir que sí desde tu teléfono.")}
+NEW = {"en-US": "• A NEW ICON: Your computer, its pulse, and a check, because you can say yes from your phone.\n\n• Fixes and polish across the app.",
+       "es-MX": "• NUEVO ÍCONO: Tu computadora, su pulso y una marca de verificación, porque puedes decir que sí desde tu teléfono.\n\n• Correcciones y mejoras en toda la app."}
 # small edits to the description that's already live, so nothing else in it changes
 EDITS = {"en-US": [
     ("Remote desktop, system monitor, and AI alerts for your Mac or PC, right on your iPhone.", "Control your Mac or PC from your iPhone, approve your AI agent from anywhere, and see what’s slowing your computer down."),
