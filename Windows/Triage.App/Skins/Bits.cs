@@ -173,10 +173,18 @@ public static class WholeRows
     /// The top of the highest row that crosses this line.
     static double Top(Visual view, DependencyObject at, double line)
     {
-        var best = line; var n = VisualTreeHelper.GetChildrenCount(at);
-        for (var i = 0; i < n; i++)
+        var best = line; var n = VisualTreeHelper.GetChildrenCount(at); var from = 0;
+        // a long list is in order: go straight to the row at the line instead of asking every one
+        if (n > 40 && at is StackPanel { Orientation: Orientation.Vertical } list)
+        {
+            var want = line - list.TransformToAncestor(view).Transform(new Point()).Y; int lo = 0, hi = n - 1; while (lo < hi) { var mid = (lo + hi + 1) / 2; if (VisualTreeHelper.GetOffset((Visual)VisualTreeHelper.GetChild(list, mid)).Y < want) lo = mid; else hi = mid - 1; }
+            from = Math.Max(0, lo - 1); n = Math.Min(n, lo + 2);
+        }
+        for (var i = from; i < n; i++)
         {
             if (VisualTreeHelper.GetChild(at, i) is not FrameworkElement { IsVisible: true } e || e.ActualHeight <= 0) continue; var y = e.TransformToAncestor(view).Transform(new Point()).Y; if (y >= line - 0.5 || y + e.ActualHeight <= line + 0.5) continue;
+            // words over several lines may end after any of them
+            if (e is TextBlock { LineHeight: > 0 and var one } && e.ActualHeight > one * 1.5) { best = Math.Min(best, y + Math.Floor((line - y + 0.5) / one) * one); continue; }
             var row = e is Press or RowBox or System.Windows.Controls.Control and not ContentControl ? e.ActualHeight <= 120 : e.ActualHeight <= 60 && VisualTreeHelper.GetChildrenCount(e) == 0; best = Math.Min(best, row ? y : Top(view, e, line));
         }
         return best;
