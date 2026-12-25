@@ -24,7 +24,7 @@ public sealed partial class Win11Skin
         return new Press(part, c, act, text) { Height = HeightOf(part == Part.Icon ? Part.Other : part, small), Padding = new Thickness(small ? 9 : 11, 0, small ? 9 : 11, 1), Tag = text, VerticalAlignment = VerticalAlignment.Center, Cursor = Cursors.Arrow };
     }
     public override FrameworkElement Link(string text, Action act) => new Press(Part.Link, Ui.Lbl(text), act, text) { Height = HeightOf(Part.Link), Padding = new Thickness(8, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center };
-    internal Press Square(string icon, Action act, string tip, bool on = false, double w = 32, double h = 32, double size = 16) => new(Part.Icon, icon is "menu" or "sort" or "down" or "up" ? new Glyph11(icon, size) : Sym(icon, size), act, tip) { Width = w, Height = h, On = on, Padding = default, ToolTip = tip, VerticalAlignment = VerticalAlignment.Center, Cursor = Cursors.Arrow };
+    internal Press Square(string icon, Action act, string tip, bool on = false, double w = 32, double h = 32, double size = 16) => new(Part.Icon, icon is "menu" or "sort" or "arrow" ? new Glyph11(icon, size) : Sym(icon, size), act, tip) { Width = w, Height = h, On = on, Padding = default, ToolTip = tip, VerticalAlignment = VerticalAlignment.Center, Cursor = Cursors.Arrow };
     public override FrameworkElement IconButton(string icon, Action act, string? tip, double size, bool on) => new Press(Part.Icon, Icon(icon, size, null, on), act, tip ?? icon) { Width = 32, Height = 32, Padding = default, On = on, ToolTip = tip, VerticalAlignment = VerticalAlignment.Center, Cursor = Cursors.Arrow };
     public override FrameworkElement Choice<V>(IList<(V value, string label)> items, V current, Action<V> pick, bool wide = false)
     {
@@ -102,7 +102,7 @@ public sealed partial class Win11Skin
     internal Color Hue(Reading r) => r.Past ? r.Warn ? T.Warn : T.Busy : Series(r.Id);
     internal FrameworkElement Card68(Reading r, string who, string value, UIElement end)
     {
-        var g = new Grid { MinHeight = 66, Background = Brushes.Transparent }; foreach (var w in new[] { new GridLength(36), new GridLength(1, GridUnitType.Star), new GridLength(156), new GridLength(108 * Big), new GridLength(24) }) g.ColumnDefinitions.Add(new ColumnDefinition { Width = w }); void Put(FrameworkElement e, int c, HorizontalAlignment h = HorizontalAlignment.Left) { e.VerticalAlignment = VerticalAlignment.Center; e.HorizontalAlignment = h; Grid.SetColumn(e, c); g.Children.Add(e); }
+        var g = new Grid { MinHeight = 66, Background = Brushes.Transparent }; foreach (var w in new[] { new GridLength(36), new GridLength(1, GridUnitType.Star), new GridLength(156), new GridLength(108 * Big), new GridLength(40) }) g.ColumnDefinitions.Add(new ColumnDefinition { Width = w }); void Put(FrameworkElement e, int c, HorizontalAlignment h = HorizontalAlignment.Left) { e.VerticalAlignment = VerticalAlignment.Center; e.HorizontalAlignment = h; Grid.SetColumn(e, c); g.Children.Add(e); }
         Put(Sym(IconOf(r.Id), 20), 0); Put(Ui.V(0, W(r.Name), W(who, 12, false, Dim)), 1); Put(new Trend11(Past(r), Hue(r)) { Width = 140, Height = 36 }, 2, HorizontalAlignment.Right); Put(W(value, 14, r.Past, r.Past ? B(Hue(r)) : null), 3, HorizontalAlignment.Right); Put((FrameworkElement)end, 4, HorizontalAlignment.Right); g.ToolTip = TopSays(r) is { Length: > 0 } tip ? tip : null; return g;
     }
     internal static string Short(Reading r) => r.Id switch { "mem" => $"{r.Value.Replace(" GB", "")} {r.Of.Replace("used of", "of")}", "disk" => r.Value + " free", _ => r.Value };
@@ -138,7 +138,7 @@ public sealed partial class Win11Skin
         var shell = TriageApplication.Current?.Main; var col = new StackPanel();
         if (shell?.Route == "settings") { col.Children.Add(Title("Settings", "Changes are saved as you make them.").Also(t => t.Margin = new Thickness(0, 0, 0, 16))); col.Children.Add(Rows(items.Select(i => (UIElement?)Item(Sym(i.Icon, 20), i.Title, About(i.Id), null, () => shell.Go(i.Route), "plain")))); return (FrameworkElement)Flow(col); }
         var here = items.First(i => i.Id == now); var back = new Press(Part.Act, W("Settings", 28, true, Dim), () => shell?.Go("settings"), "Settings") { Padding = new Thickness(0), HorizontalAlignment = HorizontalAlignment.Left }; back.Changed += s => ((TextBlock)back.Content).Foreground = s.Hover ? B(T.Ink) : Dim;
-        var head = Ui.H(12, back, new Glyph11("right", 16).Also(g => g.SetValue(TextElement.ForegroundProperty, Dim)), W(here.Title, 28, true)); foreach (FrameworkElement e in head.Children) e.VerticalAlignment = VerticalAlignment.Center; col.Children.Add(head); col.Children.Add(W(About(now), 14, false, Dim).Also(t => t.Margin = new Thickness(0, 2, 0, 0))); body.SetValue(FrameworkElement.MarginProperty, new Thickness(0)); col.Children.Add(body); return (FrameworkElement)Flow(col);
+        var head = Ui.H(12, back, new Glyph11("right", 16).Also(g => g.SetValue(TextElement.ForegroundProperty, Dim)), W(here.Title, 28, true)); foreach (FrameworkElement e in head.Children) e.VerticalAlignment = VerticalAlignment.Center; col.Children.Add(head); col.Children.Add(W(About(now), 14, false, Dim).Also(t => t.Margin = new Thickness(0, 2, 0, 0))); body.SetValue(FrameworkElement.MarginProperty, new Thickness(0, 16, 0, 0)); col.Children.Add(body); return (FrameworkElement)Flow(col);
     }
     static string About(string id) => id switch { "appearance" => "Theme, colors, text size, and what shows on Home", "iphone" or "phone" => "Pair your phone, and choose what it may do", "alerts" => "When Triage speaks up", "tray" => "How Triage opens, closes, and starts", "files" => "How Files works", "ai" => "How AI helpers ask you", "privacy" => "What Triage keeps, and what it never sends", "advanced" => "How closely Triage looks", _ => "Your plan and your key" };
 
@@ -155,7 +155,12 @@ public sealed partial class Win11Skin
         }
         var p = PadOf(Part.Row); return new Border { Child = g, Padding = new Thickness(p.Left - 6, 0, p.Right - 6, 0), BorderBrush = B(T.Line), BorderThickness = new Thickness(0, 0, 0, One), SnapsToDevicePixels = true };
     }
-    public override RowBox TableRow(Col[] cols, IList<UIElement?> cells, bool on, bool alt) => base.TableRow(cols, cells, on, false).Also(r => r.Cursor = Cursors.Arrow);
+    public override RowBox TableRow(Col[] cols, IList<UIElement?> cells, bool on, bool alt)
+    {
+        // a folder's other columns step back from the names
+        if (cols.Any(c => c.SortKey == "date") && cols.Any(c => c.SortKey == "size")) for (var i = 2; i < cells.Count; i++) if (cells[i] is TextBlock t) { t.FontSize = 12 * Look.TextScale; t.Foreground = Dim; }
+        return base.TableRow(cols, cells, on, false).Also(r => r.Cursor = Cursors.Arrow);
+    }
 
     // MARK: Floating things
 

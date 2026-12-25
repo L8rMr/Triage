@@ -123,7 +123,7 @@ public sealed partial class Win11Skin : Skin
                 double k = s.Hover && !s.Off ? 14 : 12, y = r.Y + (r.Height - k) / 2, side = (r.Height - k) / 2; Shape(dc, r, s.On ? s.Off ? C("disabled") : s.Hover ? Strength(ButtonFill, 0.9) : ButtonFill : s.Off ? null : subp, s.On ? null : B(s.Off ? C("disabled") : T.Edge), c);
                 dc.DrawEllipse(B(s.On ? ButtonText : s.Off ? C("disabled") : T.Edge), null, new Point(s.On ? r.Right - side - k / 2 : r.X + side + k / 2, y + k / 2), k / 2, k / 2); break;
             case Part.Field:
-                Shape(dc, r, s.Focus ? T.Dark ? Color.FromArgb(0xB2, 0x1E, 0x1E, 0x1E) : Colors.White : s.Off ? C("buttonDown") : T.Field, s.Focus ? B(line) : Raised(line, s.Off ? line : T.Edge, false, r.Bottom), c);
+                Shape(dc, r, s.Focus ? T.Dark ? Color.FromArgb(0xB2, 0x1E, 0x1E, 0x1E) : Colors.White : s.Off ? C("buttonDown") : T.Field, s.Focus ? B(line) : Raised(line, s.Off ? line : s.Alt ? edge : T.Edge, false, r.Bottom), c);
                 if (s.Focus) { dc.PushClip(new RectangleGeometry(new Rect(r.X, r.Bottom - 2, r.Width, 2))); dc.DrawRoundedRectangle(B(Accent), null, new Rect(r.X, r.Bottom - 12, r.Width, 12), c, c); dc.Pop(); } return;
             case Part.Thumb: Shape(dc, r, T.Edge, null, c); break;
             case Part.Knob:
@@ -211,7 +211,7 @@ sealed class Glyph11 : FrameworkElement
         {
             case "menu": foreach (var y in new[] { 4.0, 8, 12 }) L(2.5, y, 13.5, y); break;
             case "sort": L(5, 3, 5, 13); L(2.5, 10.5, 5, 13, 7.5, 10.5); L(11, 13, 11, 3); L(8.5, 5.5, 11, 3, 13.5, 5.5); break;
-            case "down": L(3.5, 6, 8, 10.5, 12.5, 6); break; case "up": L(3.5, 10, 8, 5.5, 12.5, 10); break; case "right": L(6, 3.5, 10.5, 8, 6, 12.5); break;
+            case "arrow": L(8, 13, 8, 3); L(3.8, 7.2, 8, 3, 12.2, 7.2); break; case "down": L(3.5, 6, 8, 10.5, 12.5, 6); break; case "up": L(3.5, 10, 8, 5.5, 12.5, 10); break; case "right": L(6, 3.5, 10.5, 8, 6, 12.5); break;
         }
     }
 }
