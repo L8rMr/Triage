@@ -1,3 +1,2 @@
 ** TEST BUILD FAILED **
-/Users/runner/work/Triage/Triage/iOS/Triage/Sources/AppsScreen.swift:19:25: error: the compiler is unable to type-check this expression in reasonable time; try breaking up the expression into distinct sub-expressions
-/Users/runner/work/Triage/Triage/iOS/Triage/Sources/ComputerMenu.swift:41:49: error: ambiguous use of operator '/'
+/Users/runner/work/Triage/Triage/iOS/Triage/Sources/AppsScreen.swift:26:17: error: the compiler is unable to type-check this expression in reasonable time; try breaking up the expression into distinct sub-expressions
