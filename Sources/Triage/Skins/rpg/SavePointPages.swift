@@ -457,9 +457,17 @@ struct SPTools: View {
         }
         .onAppear { home.load() }
     }
+    private func note(_ group: String) -> String? {
+        switch group {
+        case "Make room": return home.freeable.map { "\(Fmt.gb($0, 1)) could go" }
+        case "Speed up": return "\(monitor.apps.filter { !$0.isSystem }.count) apps open"
+        case "This computer": return "Health \(HeartWords.health(monitor)) of 100"
+        default: return home.old.count > 0 ? "\(home.old.count) old downloads" : nil
+        }
+    }
     private func window(_ x: ToolGroup) -> some View {
         let two = [GridItem(.flexible(), spacing: 10), GridItem(.flexible())]
-        let note = x.title == "Make room" ? home.freeable.map { "\(Fmt.gb($0, 1)) could go" } : x.title == "Speed up" ? "\(monitor.apps.filter { !$0.isSystem }.count) apps open" : x.title == "This computer" ? "Health \(HeartWords.health(monitor)) of 100" : home.old.count > 0 ? "\(home.old.count) old downloads" : nil
+        let note = self.note(x.title)
         return VStack(alignment: .leading, spacing: 6) {
             HStack { SPText(x.title, SP.gold, big: true).lineLimit(1).fixedSize().accessibilityAddTraits(.isHeader); Spacer(minLength: 4); if let note { SPText(note, SP.blue).lineLimit(1).minimumScaleFactor(0.8) } }
             SPLine()
