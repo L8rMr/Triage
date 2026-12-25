@@ -55,7 +55,7 @@ public sealed partial class UlmSkin
         public RoundKey(UlmSkin k, string icon, string? label, Tone tone, Action? act, double size = 24, string? name = null, bool after = false) : base(Part.Act, null, act, name ?? label ?? icon)
         {
             var pic = k.Icon(icon, 0, null); pic.Width = pic.Height = size >= 40 ? 20 : size >= 28 ? 17 : 14; dome = new Dome(k, tone, size, pic); Padding = default; HorizontalContentAlignment = HorizontalAlignment.Center; VerticalAlignment = VerticalAlignment.Center; Tag = label;
-            if (size >= 40) { words = k.Say(label ?? "", 12); words.HorizontalAlignment = HorizontalAlignment.Center; words.Margin = new Thickness(0, 5, 0, 0); MinWidth = 88; Content = new StackPanel { Children = { dome, words } }; VerticalAlignment = VerticalAlignment.Top; }
+            if (size >= 40) { words = k.Say(label ?? "", 12); words.HorizontalAlignment = HorizontalAlignment.Center; words.Margin = new Thickness(Big > 1.05 ? 6 : 2, 5, Big > 1.05 ? 6 : 2, 0); MinWidth = 88; Content = new StackPanel { Children = { dome, words } }; VerticalAlignment = VerticalAlignment.Top; }
             else if (label == null) { dome.Margin = new Thickness(3); Content = dome; }
             else { words = k.Say(label, 13); row = new StackPanel { Orientation = Orientation.Horizontal, MinHeight = 32 }; Content = row; this.after = !after; After = after; }
             Changed += s => { dome.State = s; if (words != null) words.Foreground = B(s.Off ? k.T.Dim : k.T.Ink); }; dome.State = State;
@@ -68,7 +68,7 @@ public sealed partial class UlmSkin
     static string SignFor(string text)
     {
         bool Has(params string[] w) => w.Any(x => text.StartsWith(x, StringComparison.OrdinalIgnoreCase)); bool In(params string[] w) => w.Any(x => text.Contains(x, StringComparison.OrdinalIgnoreCase));
-        return Has("Undo", "Put Back", "Restore") ? "undo" : Has("Quit", "End", "Stop", "Cancel", "Close", "Block", "Deny", "Turn Off", "Not Now", "Never", "Unpair", "Forget") ? "close" : Has("Empty", "Delete", "Clear", "Remove", "Move to", "Recycle", "Uninstall") ? "trash" : Has("Add", "New ", "Pair", "Make a") ? "add" : Has("Copy", "Paste") ? "clips" : Has("Free Up") ? "space" : Has("Look", "Scan", "Search", "Find", "Check") ? "search" : Has("Rename") ? "rename" : Has("Save", "Done", "OK", "Approve", "Allow", "Keep", "Turn On", "Use", "Apply", "Yes", "Start") ? "check" : Has("Test", "Try Again") ? "autopilot" : In("Folder") ? "folder" : In("Phone") ? "phone" : "forward";
+        return Has("Undo", "Put Back", "Restore") ? "undo" : Has("Quit", "End", "Stop", "Cancel", "Close", "Block", "Deny", "Turn Off", "Not Now", "Never", "Unpair", "Forget") ? "close" : Has("Empty", "Delete", "Clear", "Remove", "Move to", "Recycle", "Uninstall") ? "trash" : Has("Add", "New ", "Pair", "Make a") ? "add" : Has("Copy", "Paste") ? "clips" : Has("Free Up") ? "space" : Has("Look", "Scan", "Search", "Find", "Check") ? "search" : Has("Rename") ? "rename" : Has("Save", "Done", "OK", "Approve", "Allow", "Keep", "Turn On", "Use", "Apply", "Yes", "Start") ? "check" : Has("Test", "Try Again") ? "forward" : In("Folder") ? "folder" : In("Phone") ? "phone" : "forward";
     }
     static Tone ToneFor(string text) => text.StartsWith("Empty") || text.StartsWith("Delete") || text.StartsWith("Force") ? Tone.Red : new[] { "Quit", "End", "Close", "Cancel", "Open", "See", "Look", "Show", "Find", "Search", "Not", "Take", "Try", "Test", "Undo", "Learn", "Go", "Health", "Temp", "Copy", "Stop" }.Any(text.StartsWith) ? Tone.Black : Tone.Brown;
     public override FrameworkElement Button(string text, Action act, bool main, string? icon, bool small) => new RoundKey(this, icon ?? SignFor(text), text, main && ToneFor(text) == Tone.Black && SignFor(text) == "forward" ? Tone.Brown : ToneFor(text), act);
@@ -167,7 +167,7 @@ public sealed partial class UlmSkin
     static double Wide(FrameworkElement? e) { if (e == null) return 0; e.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity)); return e.DesiredSize.Width; }
     public override UIElement Page(PageSpec p)
     {
-        var top = Tools.All.Any(t => t.Title == p.Name) ? 16 : 24; var head = PageHead(p);
+        var top = Tools.All.Any(t => t.Title == p.Name) ? 16 : 24; var head = PageHead(p); Under(p.Body.FirstOrDefault());
         if (p.Fill)
         {
             var d = new DockPanel { Margin = new Thickness(Side, top, Side, 0) }; DockPanel.SetDock(head, Dock.Top); d.Children.Add(head); if (p.Foot is FrameworkElement foot) { DockPanel.SetDock(foot, Dock.Bottom); d.Children.Add(foot); }
@@ -175,6 +175,8 @@ public sealed partial class UlmSkin
         }
         var col = new StackPanel(); col.Children.Add(head); foreach (var b in p.Body) col.Children.Add(b); var s = Roll(col, top); if (p.Foot is not FrameworkElement end) return s; end.Margin = new Thickness(Side, 0, Side, 0); return new FootPanel(s, end);
     }
+    /// The first group stands under the title's own line, so it doesn't draw another.
+    static void Under(UIElement? e) { if (e is StackPanel { Children: [Border { Height: 1 } line, ..] } v) { line.Visibility = Visibility.Collapsed; v.Margin = new Thickness(v.Margin.Left, 0, v.Margin.Right, v.Margin.Bottom); } }
     /// The end of a list. Its key is the page's answer, so it's the yellow one, at the lower right.
     public override FrameworkElement Foot(string title, string note, UIElement? button)
     {
@@ -238,7 +240,7 @@ public sealed partial class UlmSkin
     public override FrameworkElement Tabs(IReadOnlyList<NavItem> items, string now, Action<string> pick, UIElement body)
     {
         var list = new StackPanel { Margin = new Thickness(0, 10, 0, 0) }; foreach (var i in items) { var on = i.Id == now; list.Children.Add(new Press(Part.Nav, Ui.H(8, Icon(i.Icon, 13, null), Ui.Lbl(i.Title, 13)), () => pick(i.Id), i.Title) { On = on, Height = HeightOf(Part.Nav) }); } KeyboardNavigation.SetDirectionalNavigation(list, KeyboardNavigationMode.Contained);
-        var hold = new Border { Child = body }; var s = Ui.Scroller(new LeftColumn { Child = hold.Also(h => h.MaxWidth = 900) }); hold.Padding = new Thickness(0, 0, 16, 16); var g = Cols(200 * Math.Min(1.2, Big), 32, -1); At(g, Ui.Scroller(list), 0); At(g, s, 2); return g;
+        Under(body is Panel { Children.Count: > 0 } all ? all.Children[0] : null); var hold = new Border { Child = body }; var s = Ui.Scroller(new LeftColumn { Child = hold.Also(h => h.MaxWidth = 900) }); hold.Padding = new Thickness(0, 0, 16, 16); var g = Cols(200 * Math.Min(1.2, Big), 32, -1); At(g, Ui.Scroller(list), 0); At(g, s, 2); return g;
     }
 
     // MARK: Lists

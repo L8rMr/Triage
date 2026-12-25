@@ -192,7 +192,7 @@ public sealed partial class UlmSkin : Skin
     {
         if (m.Live) { Fill(dc, new Rect(r.X, r.Y + r.Height / 2 - 2, r.Width, 4), T.Dark ? HoleLine : T.Ink, radius: 2); return; }
         // twenty holes, five percent each; ten when there's little room
-        var n = r.Width < 150 ? 10 : 20; var pitch = Math.Min(r.Width / (n - 0.34), 17); if (pitch < 17) { } else if (r.Width > 17 * 39.66) { n = 40; pitch = Math.Min(r.Width / 39.66, 17); } var rad = Math.Min(pitch * 0.33, 5.2); var y = r.Y + 6; var wide = pitch * (n - 0.34);
+        var n = r.Width < 150 ? 10 : r.Width <= 400 ? 20 : 40; var pitch = Math.Min(r.Width / (n - 0.34), 17); var rad = Math.Min(pitch * 0.33, 5.2); var y = r.Y + 6; var wide = pitch * (n - 0.34);
         for (var i = 0; i < n; i++) OneHole(dc, new Point(r.X + pitch * 0.33 + i * pitch, y), rad, Math.Clamp(m.Fraction, 0, 1) * n - i); if (m.Mark is double k) dc.DrawRectangle(B(T.Dim), null, new Rect(Math.Round(r.X + wide * Math.Clamp(k, 0, 1)) - 0.5, r.Y + 12, 1, 4));
     }
     public override void PaintStrip(DrawingContext dc, Rect r, bool on) => Fill(dc, r, on ? HoleFull : Hole, on ? null : HoleLine, 0);
