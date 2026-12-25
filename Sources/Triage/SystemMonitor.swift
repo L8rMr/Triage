@@ -51,6 +51,7 @@ final class SystemMonitor: ObservableObject {
     private var tickCount2 = 0
     /// Screenshots for the website (`--shots`): made-up readings, never this machine's.
     static var demo = false
+    static var demoHot = false
 
     func feedDemo(_ i: Int) {
         let w = sin(Double(i) / 6), j = Double(i % 7) / 7
@@ -76,10 +77,29 @@ final class SystemMonitor: ObservableObject {
             ("notes", "Notes", "/System/Applications/Notes.app", 0.3, 220_000_000),
             ("preview", "Preview", "/System/Applications/Preview.app", 0.2, 180_000_000),
         ]
-        let a = list.enumerated().map { k, x in
+        let hot: [(String, String, String?, Double, UInt64)] = [
+            ("chrome", "Google Chrome", "/Applications/Google Chrome.app", 41, 7_300_000_000),
+            ("xcode", "Xcode", "/Applications/Xcode.app", 14, 4_100_000_000),
+            ("firefox", "Firefox", "/Applications/Firefox.app", 6.4, 2_600_000_000),
+            ("macos", "macOS", nil, 5.8, 3_400_000_000),
+            ("mail", "Mail", "/System/Applications/Mail.app", 1.4, 640_000_000),
+            ("music", "Music", "/System/Applications/Music.app", 0.9, 410_000_000),
+            ("notes", "Notes", "/System/Applications/Notes.app", 0.3, 220_000_000),
+            ("photos", "Photos", "/System/Applications/Photos.app", 0.2, 540_000_000),
+        ]
+        if Self.demoHot {
+            s.cpu = 68 + 4 * w + 2 * j
+            s.memUsed = UInt64(Double(s.memTotal) * (0.86 + 0.01 * w))
+            s.memApp = s.memUsed * 7 / 10; s.memCompressed = 2 << 30
+            s.diskFree = 168_000_000_000
+        } else {
+            s.cpu = 11 + 3 * w + 2 * j
+        }
+        let procs = ["chrome": 31, "xcode": 6, "firefox": 18, "macos": 240, "mail": 2, "safari": 9]
+        let a = (Self.demoHot ? hot : list).enumerated().map { k, x in
             let cpu = max(0, x.3 * (1 + 0.25 * sin(Double(i + k * 3) / 4)))
             return AppUsage(id: x.0, name: x.1, bundlePath: x.2, cpu: cpu, memory: x.4,
-                            processes: [ProcUsage(pid: pid_t(4000 + k), name: x.1, cpu: cpu, memory: x.4)])
+                            processes: (0..<(procs[x.0] ?? 1)).map { n in ProcUsage(pid: pid_t(4000 + k * 300 + n), name: x.1, cpu: n == 0 ? cpu : 0, memory: n == 0 ? x.4 : 0) })
         }
         apply(s, a)
     }

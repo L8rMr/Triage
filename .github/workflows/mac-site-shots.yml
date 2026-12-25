@@ -1,0 +1,46 @@
+name: Mac website screenshots
+
+# The Mac app on made-up readings, as the screen draws it. Kept on "site-shots-mac". Never merge.
+on:
+  workflow_dispatch:
+  push:
+    branches: [site-shots]
+    paths: ["Sources/**", ".github/workflows/mac-site-shots.yml"]
+permissions:
+  contents: write
+jobs:
+  shots:
+    runs-on: xcode-27
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: maxim-lobanov/setup-xcode@v1
+        with: { xcode-version: latest-stable }
+      - name: Build
+        run: set -o pipefail; swift build -c release 2>&1 | grep -E "error|Build complete" | tail -n 40
+      - name: Take them
+        timeout-minutes: 15
+        run: |
+          swift .github/shotassets/res.swift || true
+          sudo mkdir -p /Users/alex && sudo chown "$(whoami)" /Users/alex || true
+          mkdir -p ~/.claude ~/.codex
+          # things worth clearing, so Free Up Space has something real to measure
+          fill() { mkdir -p "$1"; mkfile -n "$3" "$1/$2" 2>/dev/null; dd if=/dev/zero of="$1/$2" bs=1m count="$4" 2>/dev/null; }
+          fill ~/Library/Developer/Xcode/DerivedData/Website-app a.bin 1m 3400
+          fill ~/Library/Developer/Xcode/DerivedData/Notes b.bin 1m 1900
+          fill ~/.npm/_cacache c.bin 1m 1300
+          fill ~/Library/Caches/pip d.bin 1m 620
+          fill ~/Library/Logs/Studio e.bin 1m 410
+          fill ~/Downloads "Old installers.zip" 1m 2300
+          touch -t 202606010900 ~/Downloads/"Old installers.zip"
+          ls -d /Applications/*.app | head -40; df -h / | tail -1
+          mkdir -p out
+          TRIAGE_SHOTS_ONLY=site .build/release/Triage --shots "$PWD/out" || true
+          ls -la out
+      - name: Keep them
+        if: always()
+        run: |
+          url="https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git"
+          rm -rf r && mkdir r && cd r && git init -q -b site-shots-mac && cp ../out/* . && git add -A
+          git -c user.name="Alen Lvovich" -c user.email="L8rMr@users.noreply.github.com" commit -qm "Mac website screenshots for $GITHUB_SHA"
+          git push -qf "$url" site-shots-mac

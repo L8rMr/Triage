@@ -96,6 +96,32 @@ enum Shots {
             _ = await shoot(root, size: CGSize(width: 1100, height: 800), to: out.appendingPathComponent("mac-light-files-\(name).png"), monitor: monitor, settle: 8)
         }
         PhoneFiles.shared.showing = nil; for s in sampleSessions { PhoneFiles.shared.gone(s) }
+        if only == "site" {
+            var n = 0
+            app.activate(ignoringOtherApps: true)
+            for hot in [false, true] {
+                SystemMonitor.demoHot = hot
+                for i in 0..<SystemMonitor.historyLength { monitor.feedDemo(i) }
+                for (route, page, size, settle) in [(Route.heart, "heart", CGSize(width: 1100, height: 800), 12), (.heart, "heart-tall", CGSize(width: 1000, height: 1240), 12),
+                                            (.apps, "apps", CGSize(width: 1100, height: 800), 12), (.apps, "apps-tight", CGSize(width: 900, height: 660), 12), (.home, "home", CGSize(width: 1100, height: 800), 12),
+                                            (.utilities, "tools", CGSize(width: 1100, height: 800), 10), (.utilities, "tools-tall", CGSize(width: 1240, height: 1500), 10),
+                                            (.clean, "clean", CGSize(width: 1100, height: 800), 60), (.clean, "clean-tight", CGSize(width: 900, height: 660), 60),
+                                            (.tool(.alerts), "alerts", CGSize(width: 1000, height: 760), 10), (.files, "files", CGSize(width: 1100, height: 800), 14)] as [(Route, String, CGSize, Int)] {
+                    if !hot && page.hasPrefix("clean") { continue }
+                    model.route = route
+                    let root = RootView().environmentObject(monitor).environmentObject(model).environmentObject(UndoCenter.shared).frame(width: size.width, height: size.height).themed()
+                    if await shoot(root, size: size, to: out.appendingPathComponent("\(hot ? "hot" : "calm")-\(page).png"), monitor: monitor, settle: settle) { n += 1 }
+                }
+                for tab in ["vitals", "net", "sound"] {
+                    UserDefaults.standard.set(tab, forKey: "panel.tab")
+                    let panel = MenuPanel().environmentObject(monitor).themedPanel().themed().fixedSize()
+                    _ = await shoot(panel, size: nil, to: out.appendingPathComponent("\(hot ? "hot" : "calm")-panel-\(tab).png"), monitor: monitor, settle: 8)
+                }
+            }
+            AIConnect.shared.refresh()
+            _ = await shoot(AISetupSheet().themed().fixedSize(), size: nil, to: out.appendingPathComponent("ai-setup.png"), monitor: monitor, settle: 8)
+            print("site pictures: \(n)"); return 0
+        }
         if only == "phone" { store.themeID = saved.0; store.mode = saved.1; return 0 }
         var runs: [(id: String, mode: String, name: String)] = []
         for t in AppTheme.all {
@@ -207,6 +233,10 @@ enum Shots {
         w.titlebarAppearsTransparent = true
         w.titleVisibility = .hidden
         w.contentView = host
+        if ProcessInfo.processInfo.environment["TRIAGE_SHOTS_ONLY"] == "site" {
+            if size == nil { w.backgroundColor = .white }
+            NSApplication.shared.activate(ignoringOtherApps: true); w.makeKeyAndOrderFront(nil)
+        }
         w.orderFrontRegardless()
         for k in 0..<settle {
             try? await Task.sleep(for: .milliseconds(300))
@@ -214,6 +244,12 @@ enum Shots {
         }
         let frame = size == nil ? host : (host.superview ?? host)
         defer { w.orderOut(nil); w.close() }
+        if ProcessInfo.processInfo.environment["TRIAGE_SHOTS_ONLY"] == "site" {   // the window as the screen draws it, glass and all
+            let t = Process(); t.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
+            t.arguments = ["-x", "-o", "-l\(w.windowNumber)", file.deletingPathExtension().path + ".screen.png"]
+            try? t.run()
+            for _ in 0..<40 where t.isRunning { try? await Task.sleep(for: .milliseconds(100)) }
+        }
         if let png = capture(frame) ?? capture(host) ?? render(view) {
             try? png.write(to: file)
             print("shot \(file.lastPathComponent)")
