@@ -2,15 +2,7 @@
 
 package com.alenlvovich.triage.feature.remote
 
-import kotlinx.serialization.json.contentOrNull
-import com.alenlvovich.triage.core.sound.SoundPlayer
-import androidx.compose.material.icons.filled.SignalCellularAlt
-import androidx.compose.material.icons.automirrored.filled.VolumeUp
-import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import android.app.Activity
-import androidx.compose.ui.layout.positionInWindow
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.runtime.mutableFloatStateOf
 import android.content.ContentValues
 import android.content.Context
 import android.content.ContextWrapper
@@ -39,11 +31,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.put
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -63,6 +53,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.VolumeOff
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.Check
@@ -79,32 +71,29 @@ import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardHide
 import androidx.compose.material.icons.filled.LaptopMac
 import androidx.compose.material.icons.filled.Layers
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.Mouse
 import androidx.compose.material.icons.filled.PhoneAndroid
+import androidx.compose.material.icons.filled.SignalCellularAlt
 import androidx.compose.material.icons.filled.TextFields
 import androidx.compose.material.icons.filled.TouchApp
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.ViewModule
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.filled.ZoomOutMap
-import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.outlined.Layers
-import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -113,6 +102,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -123,12 +113,15 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -145,9 +138,26 @@ import com.alenlvovich.triage.core.link.LinkEvent
 import com.alenlvovich.triage.core.link.MacLink
 import com.alenlvovich.triage.core.link.Phase
 import com.alenlvovich.triage.core.link.args
+import com.alenlvovich.triage.core.sound.SoundPlayer
 import com.alenlvovich.triage.ui.components.ProGate
 import com.alenlvovich.triage.ui.nav.TabMemory
 import com.alenlvovich.triage.ui.nav.tab
+import com.alenlvovich.triage.ui.skin.Button
+import com.alenlvovich.triage.ui.skin.Choice
+import com.alenlvovich.triage.ui.skin.CircularProgressIndicator
+import com.alenlvovich.triage.ui.skin.DropdownMenu
+import com.alenlvovich.triage.ui.skin.DropdownMenuItem
+import com.alenlvovich.triage.ui.skin.HorizontalDivider
+import com.alenlvovich.triage.ui.skin.Icon
+import com.alenlvovich.triage.ui.skin.LocalDeck
+import com.alenlvovich.triage.ui.skin.deckKey
+import com.alenlvovich.triage.ui.skin.LocalSkin
+import com.alenlvovich.triage.ui.skin.OutlinedButton
+import com.alenlvovich.triage.ui.skin.rememberHeart
+import kotlin.math.abs
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.roundToInt
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -159,12 +169,11 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonPrimitive
-import kotlin.math.abs
-import kotlin.math.max
-import kotlin.math.min
-import kotlin.math.roundToInt
+import kotlinx.serialization.json.put
 
 /** Requests that must finish after the screen is gone (screenStop, clipSync off). */
 private val after = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -174,7 +183,7 @@ private val after = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 fun RemoteScreen(nav: NavHostController) {
     ProGate("Remote screen") {
         // closing goes back to the tab you came from (the iPhone's `section = previous`)
-        RemoteDesktop(exit = { nav.tab(TabMemory.beforeRemote) })
+        RemoteDesktop(exit = { nav.tab(TabMemory.beforeRemote) }, openHeart = { nav.navigate("heart") })
     }
 }
 
@@ -206,7 +215,7 @@ private fun prefBool(key: String, default: Boolean): MutableState<Boolean> {
 private tailrec fun Context.activity(): Activity? = when (this) { is Activity -> this; is ContextWrapper -> baseContext.activity(); else -> null }
 
 @Composable
-fun RemoteDesktop(exit: () -> Unit) {
+fun RemoteDesktop(exit: () -> Unit, openHeart: () -> Unit) {
     val ctx = LocalContext.current
     val view = LocalView.current
     val density = LocalDensity.current
@@ -297,6 +306,14 @@ fun RemoteDesktop(exit: () -> Unit) {
     val regular = conf.screenWidthDp >= 600
     val compactHeight = conf.screenHeightDp < 480
     val fullScreen = hinge == null && (regular || compactHeight || compactFull || appID != null)
+    // a phone held upright keeps the app around it: the computer's name on top, the tabs below. Otherwise it's all screen.
+    val inShell = hinge == null && !fullScreen
+    androidx.compose.runtime.SideEffect { com.alenlvovich.triage.ui.nav.ScreenBar.full = !inShell }
+    DisposableEffect(Unit) { onDispose { com.alenlvovich.triage.ui.nav.ScreenBar.full = false } }
+    val p = com.alenlvovich.triage.ui.theme.Triage.palette
+    val dark = com.alenlvovich.triage.ui.skin.Deck.dark(if (com.alenlvovich.triage.ui.theme.Readable.luminance(p.accent) < 0.08) Color.White else p.accent)
+    val deck = if (inShell) LocalSkin.current.deck(p) else dark
+    val demo = Core.links.onScreen.isDemo
 
     fun takeMods(): List<String> {
         val m = (mods + locked).toList()
@@ -692,11 +709,10 @@ fun RemoteDesktop(exit: () -> Unit) {
             handler.thunk = { haptic(HapticFeedbackConstants.CONTEXT_CLICK) }
         }
         Box(modifier, contentAlignment = Alignment.Center) {
-            Text("Tap to click. Two fingers scroll,\nor tap for a right-click.", color = Color.White.copy(alpha = 0.55f), fontSize = 13.sp, textAlign = TextAlign.Center)
-            InputSurface(handler, inputFrames.value, Modifier.matchParentSize()
-                .background(Brush.verticalGradient(listOf(Color(0x33292929), Color(0x331F1F1F))), RoundedCornerShape(16.dp))
-                .border(1.dp, Color.White.copy(alpha = 0.1f), RoundedCornerShape(16.dp))
-                .semantics { contentDescription = "Trackpad" })
+            val d = LocalDeck.current; val shape = RoundedCornerShape(d.radius.dp)
+            Box(Modifier.matchParentSize().let { m -> d.well?.let { w -> m.drawBehind { w() } } ?: m.background(d.pad, shape).border(1.dp, d.padEdge, shape) })
+            Text("Slide to move. Tap to click.\nTwo fingers scroll, or tap for a right-click.", Modifier.padding(horizontal = 12.dp), color = d.dim, style = d.word(14f), textAlign = TextAlign.Center)
+            InputSurface(handler, inputFrames.value, Modifier.matchParentSize().semantics { contentDescription = "Trackpad" })
         }
     }
 
@@ -752,7 +768,52 @@ fun RemoteDesktop(exit: () -> Unit) {
         IconBox(Icons.AutoMirrored.Filled.VolumeUp, "Volume") { showControls = true }
     }
 
-    /** A phone's one row: Apps, Paste, and the rest under More (what you set once, or use now and then). */
+    /** Under More: what you set once, or use now and then. */
+    @Composable
+    fun MoreItems(close: () -> Unit) {
+        @Composable
+        fun choice(t: String, icon: ImageVector, on: Boolean, pick: () -> Unit) =
+            DropdownMenuItem(text = { Text(t) }, leadingIcon = { Icon(icon, null) }, trailingIcon = { if (on) Icon(Icons.Filled.Check, "On") }, onClick = { close(); pick() })
+        choice("Cursor: slide to move it", Icons.Filled.Mouse, mode != "touch") { pickPointer("trackpad") }
+        choice("Finger: tap where you want", Icons.Filled.TouchApp, mode == "touch") { pickPointer("touch") }
+        HorizontalDivider()
+        choice("$mac keyboard", Icons.Filled.Keyboard, keyboard != "iphone") { pickKeyboard("mac") }
+        choice("Phone keyboard", Icons.Filled.TextFields, keyboard == "iphone") { pickKeyboard("iphone") }
+        HorizontalDivider()
+        choice("Shortcuts", Icons.Filled.FlashOn, false) { showShortcuts = true }
+        choice("Volume and sleep", Icons.AutoMirrored.Filled.VolumeUp, false) { showControls = true }
+    }
+
+    /** Sound, displays, and the picture itself. */
+    @Composable
+    fun OptionItems(close: () -> Unit) {
+        // in the shell there's no bar over the picture for the sound, so it's here too
+        if (inShell && soundOK) DropdownMenuItem(text = { Text("Hear the computer") }, leadingIcon = { Icon(Icons.AutoMirrored.Filled.VolumeUp, null) }, trailingIcon = { if (soundPlays) Icon(Icons.Filled.Check, "On") },
+            onClick = { if (soundPlays) soundOn = false else { soundOn = true; if (!net.first) soundCellular = true } })
+        if (soundOK) {
+            DropdownMenuItem(text = { Text("Turn off the $mac's speakers while I listen") }, leadingIcon = { Icon(Icons.AutoMirrored.Filled.VolumeOff, null) },
+                trailingIcon = { if (soundQuiet) Icon(Icons.Filled.Check, null) }, onClick = { soundQuiet = !soundQuiet })
+            DropdownMenuItem(text = { Text("Sound on cellular too") }, leadingIcon = { Icon(Icons.Filled.SignalCellularAlt, null) },
+                trailingIcon = { if (soundCellular) Icon(Icons.Filled.Check, null) }, onClick = { soundCellular = !soundCellular })
+            HorizontalDivider()
+        }
+        if (displays.size > 1) {
+            for (d in displays) DropdownMenuItem(text = { Text(d.name) }, leadingIcon = { if ((display ?: 0) == d.id) Icon(Icons.Filled.Check, null) else Icon(Icons.Filled.DesktopWindows, null) },
+                onClick = { close(); switchDisplay(d.id) })
+            HorizontalDivider()
+        }
+        if (appID != null) DropdownMenuItem(text = { Text("All screen") }, leadingIcon = { Icon(Icons.Filled.FilterNone, null) }, onClick = { close(); leaveApp() })
+        if (appsOK) DropdownMenuItem(text = { Text("Fit app to phone") }, leadingIcon = { Icon(Icons.Filled.PhoneAndroid, null) },
+            trailingIcon = { if (appFit) Icon(Icons.Filled.Check, null) }, onClick = { appFit = !appFit })
+        if (pc) DropdownMenuItem(text = { Text("Answer Windows prompts from this phone…") }, leadingIcon = { Icon(Icons.Filled.Lock, null) },
+            onClick = { close(); scanningPrompt = true })
+        DropdownMenuItem(text = { Text("Reset Zoom") }, leadingIcon = { Icon(Icons.Filled.ZoomOutMap, null) }, onClick = { close(); zoom = 1.0; pan = Pt(0.0, 0.0) })
+        DropdownMenuItem(text = { Text("Screenshot to phone") }, leadingIcon = { Icon(Icons.Filled.CameraAlt, null) }, onClick = { close(); screenshot() })
+        DropdownMenuItem(text = { Text("Copy from $mac to phone automatically") }, leadingIcon = { Icon(Icons.Filled.ContentPaste, null) },
+            trailingIcon = { if (clipAuto) Icon(Icons.Filled.Check, null) }, onClick = { clipAuto = !clipAuto })
+    }
+
+    /** A phone's one row: Apps, Paste, and the rest under More. */
     @Composable
     fun More() = Row(verticalAlignment = Alignment.CenterVertically) {
         var open by remember { mutableStateOf(false) }
@@ -760,19 +821,7 @@ fun RemoteDesktop(exit: () -> Unit) {
         IconBox(Icons.Filled.ContentPaste, "Paste") { pastePhone() }
         Box {
             IconBox(Icons.Filled.MoreHoriz, "More") { open = true }
-            DropdownMenu(open, { open = false }) {
-                @Composable
-                fun choice(t: String, icon: androidx.compose.ui.graphics.vector.ImageVector, on: Boolean, pick: () -> Unit) =
-                    DropdownMenuItem(text = { Text(t) }, leadingIcon = { Icon(icon, null) }, trailingIcon = { if (on) Icon(Icons.Filled.Check, "On") }, onClick = { open = false; pick() })
-                choice("Cursor: slide to move it", Icons.Filled.Mouse, mode != "touch") { pickPointer("trackpad") }
-                choice("Finger: tap where you want", Icons.Filled.TouchApp, mode == "touch") { pickPointer("touch") }
-                HorizontalDivider()
-                choice("$mac keyboard", Icons.Filled.Keyboard, keyboard != "iphone") { pickKeyboard("mac") }
-                choice("Phone keyboard", Icons.Filled.TextFields, keyboard == "iphone") { pickKeyboard("iphone") }
-                HorizontalDivider()
-                choice("Shortcuts", Icons.Filled.FlashOn, false) { showShortcuts = true }
-                choice("Volume and sleep", Icons.AutoMirrored.Filled.VolumeUp, false) { showControls = true }
-            }
+            DropdownMenu(open, { open = false }) { MoreItems { open = false } }
             if (showShortcuts) Bubble({ showShortcuts = false }) {
                 ShortcutGrid { s -> haptic(HapticFeedbackConstants.KEYBOARD_TAP); send(listOf(Ev.key(s.key, s.mods))); showShortcuts = false }
             }
@@ -789,19 +838,67 @@ fun RemoteDesktop(exit: () -> Unit) {
     /** Where the keyboard goes when the phone keyboard is picked but put away: one tap brings it back. */
     @Composable
     fun PhoneKeyboardButton(modifier: Modifier) = Row(
-        modifier.fillMaxWidth().heightIn(min = 44.dp).background(Color.White.copy(alpha = 0.08f), RoundedCornerShape(12.dp)).clickable { typing = true },
+        modifier.fillMaxWidth().heightIn(min = 44.dp).deckKey(LocalDeck.current).clickable { typing = true },
         horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(Icons.Filled.TextFields, null, tint = Color.White); Spacer(Modifier.width(8.dp))
-        Text("Type with the phone keyboard", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+        Icon(Icons.Filled.TextFields, null, tint = LocalDeck.current.ink); Spacer(Modifier.width(8.dp))
+        Text("Type with the phone keyboard", color = LocalDeck.current.ink, style = LocalDeck.current.word(15f, FontWeight.SemiBold))
     }
 
     @Composable
     fun ClickButton(title: String, b: String, modifier: Modifier) = Box(
-        modifier.fillMaxHeight().background(Color.White.copy(alpha = 0.08f), RoundedCornerShape(12.dp))
+        modifier.fillMaxHeight().deckKey(LocalDeck.current)
             .clickable { haptic(HapticFeedbackConstants.KEYBOARD_TAP); send(listOf(Ev.click(b, takeMods()))) },
         contentAlignment = Alignment.Center,
-    ) { Text(title, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold) }
+    ) { Text(title, color = LocalDeck.current.ink, style = LocalDeck.current.word(15f, FontWeight.SemiBold)) }
+
+    /** The keys a phone's own keyboard doesn't have, in one row over the shell. */
+    @Composable
+    fun QuickKeys() = Row(Modifier.fillMaxWidth().height(46.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        val d = LocalDeck.current
+        val keys = listOf("esc" to "escape", "tab" to "tab") + (if (pc) listOf("ctrl" to "+ctrl", "win" to "+win", "alt" to "+opt") else listOf("ctrl" to "+ctrl", "opt" to "+opt", "cmd" to "+cmd")) + listOf("←" to "left", "→" to "right")
+        for ((label, k) in keys) {
+            val mod = k.takeIf { it.startsWith("+") }?.drop(1)
+            val on = mod != null && (mod in mods || mod in locked)
+            Box(Modifier.weight(1f).fillMaxHeight().deckKey(d, on).clickable(role = androidx.compose.ui.semantics.Role.Button) {
+                haptic(HapticFeedbackConstants.KEYBOARD_TAP)
+                if (mod != null) { val (a, b) = KeyLayout.tapMod(mod, mods, locked); mods = a; locked = b } else sendKey(k, takeMods())
+            }.semantics { contentDescription = when (label) { "←" -> "Left arrow"; "→" -> "Right arrow"; else -> label }; if (mod != null) selected = on }, contentAlignment = Alignment.Center) {
+                Text(label, color = if (on) d.onLit else d.ink, style = d.word(15f), maxLines = 1, softWrap = false)
+            }
+        }
+    }
+
+    /** Under the picture on a phone held upright, inside the shell: which half you want, then the keys and the pad. */
+    @Composable
+    fun ShellDeck(modifier: Modifier) = Column(modifier.padding(horizontal = 16.dp).padding(bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Choice(listOf("both" to "Both", "trackpad" to "Trackpad", "keys" to "Keys"), deckTab) { deckTab = it }
+        when (deckTab) {
+            "keys" -> if (keyboard == "iphone") {
+                if (!typing) { PhoneKeyboardButton(Modifier.weight(1f)); QuickKeys() }
+            } else Keys(Modifier.fillMaxWidth().weight(1f))
+            "trackpad" -> {
+                Trackpad(Modifier.fillMaxWidth().weight(1f))
+                Row(Modifier.fillMaxWidth().height(48.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ClickButton("Click", "left", Modifier.weight(1f)); ClickButton("Right-click", "right", Modifier.weight(1f))
+                }
+            }
+            else -> { Trackpad(Modifier.fillMaxWidth().weight(1f)); if (!typing) QuickKeys() }
+        }
+        if (!typing) com.alenlvovich.triage.ui.components.Handed { Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton({ if (appsOK) showSwitcher = true else showApps = true }, Modifier.weight(1f)) { Text("Apps") }
+            OutlinedButton({ pastePhone() }, Modifier.weight(1f)) { Text("Paste") }
+            Box(Modifier.weight(1f)) {
+                var open by remember { mutableStateOf(false) }
+                OutlinedButton({ open = true }, Modifier.fillMaxWidth()) { Text("More") }
+                DropdownMenu(open, { open = false }) { MoreItems { open = false }; HorizontalDivider(); OptionItems { open = false } }
+                if (showShortcuts) Bubble({ showShortcuts = false }) {
+                    CompositionLocalProvider(LocalDeck provides dark) { ShortcutGrid { s -> haptic(HapticFeedbackConstants.KEYBOARD_TAP); send(listOf(Ev.key(s.key, s.mods))); showShortcuts = false } }
+                }
+            }
+        } }
+        SwipeTyper(typing, { typing = it }, { send(it) }, armed, mac, pc) { keyboard = "mac"; typing = false; deckTab = "keys" }
+    }
 
     /** The bottom half, laptop-style: keyboard over trackpad, or either one on its own. */
     @Composable
@@ -815,7 +912,7 @@ fun RemoteDesktop(exit: () -> Unit) {
         when (deckTab) {
             "keys" -> if (keyboard == "iphone") {
                 if (typing) Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
-                    Text("Type or swipe below. It goes straight to the $mac.", color = Color.White.copy(alpha = 0.6f), fontSize = 13.sp)
+                    Text("Type or swipe below. It goes straight to the $mac.", color = LocalDeck.current.dim, fontSize = 13.sp)
                 } else PhoneKeyboardButton(Modifier.weight(1f))
             } else Keys(Modifier.fillMaxWidth().weight(1f))
             "trackpad" -> {
@@ -923,34 +1020,14 @@ fun RemoteDesktop(exit: () -> Unit) {
         Box {
             RoundButton(Icons.Filled.Tune, "Remote options") { showMenu = true }
             DropdownMenu(showMenu, { showMenu = false }) {
-                if (soundOK) {
-                    DropdownMenuItem(text = { Text("Turn off the $mac's speakers while I listen") }, leadingIcon = { Icon(Icons.AutoMirrored.Filled.VolumeOff, null) },
-                        trailingIcon = { if (soundQuiet) Icon(Icons.Filled.Check, null) }, onClick = { soundQuiet = !soundQuiet })
-                    DropdownMenuItem(text = { Text("Sound on cellular too") }, leadingIcon = { Icon(Icons.Filled.SignalCellularAlt, null) },
-                        trailingIcon = { if (soundCellular) Icon(Icons.Filled.Check, null) }, onClick = { soundCellular = !soundCellular })
-                    HorizontalDivider()
-                }
-                if (displays.size > 1) {
-                    for (d in displays) DropdownMenuItem(text = { Text(d.name) }, leadingIcon = { if ((display ?: 0) == d.id) Icon(Icons.Filled.Check, null) else Icon(Icons.Filled.DesktopWindows, null) },
-                        onClick = { showMenu = false; switchDisplay(d.id) })
-                    HorizontalDivider()
-                }
-                if (appID != null) DropdownMenuItem(text = { Text("All screen") }, leadingIcon = { Icon(Icons.Filled.FilterNone, null) }, onClick = { showMenu = false; leaveApp() })
-                if (appsOK) DropdownMenuItem(text = { Text("Fit app to phone") }, leadingIcon = { Icon(Icons.Filled.PhoneAndroid, null) },
-                    trailingIcon = { if (appFit) Icon(Icons.Filled.Check, null) }, onClick = { appFit = !appFit })
-                if (pc) DropdownMenuItem(text = { Text("Answer Windows prompts from this phone…") }, leadingIcon = { Icon(Icons.Filled.Lock, null) },
-                    onClick = { showMenu = false; scanningPrompt = true })
-                DropdownMenuItem(text = { Text("Reset Zoom") }, leadingIcon = { Icon(Icons.Filled.ZoomOutMap, null) }, onClick = { showMenu = false; zoom = 1.0; pan = Pt(0.0, 0.0) })
-                DropdownMenuItem(text = { Text("Screenshot to phone") }, leadingIcon = { Icon(Icons.Filled.CameraAlt, null) }, onClick = { showMenu = false; screenshot() })
-                DropdownMenuItem(text = { Text("Copy from $mac to phone automatically") }, leadingIcon = { Icon(Icons.Filled.ContentPaste, null) },
-                    trailingIcon = { if (clipAuto) Icon(Icons.Filled.Check, null) }, onClick = { clipAuto = !clipAuto })
+                OptionItems { showMenu = false }
             }
         }
     }
 
-    BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black).onGloballyPositioned { rootTop = it.positionInWindow().y }) {
+    CompositionLocalProvider(LocalDeck provides deck) { BoxWithConstraints(Modifier.fillMaxSize().background(if (inShell) deck.bg else Color.Black).onGloballyPositioned { rootTop = it.positionInWindow().y }) {
         val vs = Sz(maxWidth.value.toDouble(), maxHeight.value.toDouble())
-        val screenH = maxWidth * 0.66f
+        val maxWidth0 = maxWidth; val maxHeight0 = maxHeight
         SideEffect { if (vs != viewSize) viewSize = vs }
         val fold = Hinge.local(hinge, rootTop, constraints.maxHeight.toFloat())
         if (fold != null) {
@@ -983,17 +1060,23 @@ fun RemoteDesktop(exit: () -> Unit) {
                 }
             }
         } else {
-            // a phone held upright: screen up top, controls below
-            Column(Modifier.fillMaxSize()) {
-                Screen(Modifier.fillMaxWidth().height(screenH).statusBarsPadding())
-                Deck(Modifier.fillMaxWidth().weight(1f))
+            // a phone held upright: the picture, the pulse, and the controls, with the app's own bars around them
+            Column(Modifier.fillMaxSize().background(deck.bg)) {
+                val keysOnly = typing && deckTab == "keys" && keyboard == "iphone"        // no pad to draw: the picture gets its room
+                Box(Modifier.fillMaxWidth().let { if (keysOnly) it.weight(1f) else it.height(minOf(maxWidth0 * 0.64f, maxHeight0 * 0.42f)) }) {
+                    if (demo) SamplePicture(Modifier.fillMaxSize()) else Screen(Modifier.fillMaxSize())
+                    Box(Modifier.align(Alignment.BottomEnd).padding(8.dp)) { RoundButton(Icons.Filled.Fullscreen, "Full screen") { compactFull = true; chrome = true } }
+                }
+                val heart = rememberHeart()
+                if (!typing) LocalSkin.current.Strip(heart, Modifier, openHeart) else Spacer(Modifier.height(8.dp))
+                ShellDeck(Modifier.fillMaxWidth().let { if (keysOnly) it else it.weight(1f) })
             }
         }
         // the top bar; hidden in full screen without controls, it mustn't eat taps meant for the computer
-        if (fold == null && (chrome || !fullScreen)) Box(Modifier.align(Alignment.TopCenter)) { TopBar() }
+        if (fold == null && fullScreen && chrome) Box(Modifier.align(Alignment.TopCenter)) { TopBar() }
         // the flash note
         RemoteFrames.note?.let { n ->
-            Text(n, Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 56.dp)
+            Text(n, Modifier.align(Alignment.TopCenter).let { if (inShell) it.padding(top = 10.dp) else it.statusBarsPadding().padding(top = 56.dp) }
                 .background(Color(0xCC2C2C2E), RoundedCornerShape(50)).padding(horizontal = 14.dp, vertical = 8.dp),
                 color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
         }
@@ -1018,19 +1101,19 @@ fun RemoteDesktop(exit: () -> Unit) {
             tookPromptCode(code, false)
         }, onCancel = { scanningPrompt = false })
         replaceCode?.let { c ->
-            androidx.compose.material3.AlertDialog(onDismissRequest = { replaceCode = null },
+            com.alenlvovich.triage.ui.skin.AlertDialog(onDismissRequest = { replaceCode = null },
                 title = { Text("This code is from a different setup") },
                 text = { Text("This phone already answers prompts on this PC with a different code. Only use the new one if you reinstalled Triage or Windows on the PC. A program on the PC could show a fake setup screen to get your passwords.") },
-                confirmButton = { androidx.compose.material3.TextButton(onClick = { replaceCode = null; tookPromptCode(c, true) }) { Text("Use the new code") } },
-                dismissButton = { androidx.compose.material3.TextButton(onClick = { replaceCode = null }) { Text("Cancel") } })
+                confirmButton = { com.alenlvovich.triage.ui.skin.TextButton(onClick = { replaceCode = null; tookPromptCode(c, true) }) { Text("Use the new code") } },
+                dismissButton = { com.alenlvovich.triage.ui.skin.TextButton(onClick = { replaceCode = null }) { Text("Cancel") } })
         }
-        Status(Modifier.align(Alignment.Center), error, starting && RemoteFrames.image == null && !RemoteFrames.video, noInput,
+        Status(Modifier.align(if (inShell) Alignment.TopCenter else Alignment.Center).padding(top = if (inShell) 24.dp else 0.dp), if (demo && inShell) null else error, !(demo && inShell) && starting && RemoteFrames.image == null && !RemoteFrames.video, noInput, demo && !inShell,
             appName?.let { "Bringing up $it…" } ?: "Connecting to $macName's screen…", mac, { restart() }, exit)
         // a hardware keyboard types into the computer whichever keyboard is picked
         if (hardwareKeys) KeyCapture(!typing && !showApps, { send(it) }, armed)
-    }
+    } }
 
-    if (showControls) androidx.compose.material3.ModalBottomSheet(onDismissRequest = { showControls = false }, containerColor = com.alenlvovich.triage.ui.theme.Triage.palette.card) {
+    if (showControls) com.alenlvovich.triage.ui.skin.ModalBottomSheet(onDismissRequest = { showControls = false }) {
         Column(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 32.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Text(macName, style = androidx.compose.material3.MaterialTheme.typography.titleLarge, color = com.alenlvovich.triage.ui.theme.Triage.palette.text)
             com.alenlvovich.triage.ui.nav.ComputerControls(com.alenlvovich.triage.core.Core.links.active.collectAsState().value) { showControls = false }
@@ -1078,7 +1161,14 @@ private fun IconBox(icon: ImageVector, label: String, action: () -> Unit) = Colu
 /** The sample has no screen to send: a still picture of one, and what you'd be looking at. */
 @Composable
 private fun SampleDesk(modifier: Modifier, close: () -> Unit) = Column(modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
-    androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().widthIn(max = 640.dp).aspectRatio(1.54f).semantics { contentDescription = "A picture of a computer's screen" }) {
+    SamplePicture(Modifier.fillMaxWidth().widthIn(max = 640.dp).aspectRatio(1.54f))
+    Text("This is a sample picture. With your own computer, its real screen is here, and your finger is the mouse.", color = Color.White, textAlign = TextAlign.Center)
+    OutlinedButton(onClick = close) { Text("Close", color = Color.White) }
+}
+
+@Composable
+private fun SamplePicture(modifier: Modifier) {
+    androidx.compose.foundation.Canvas(modifier.semantics { contentDescription = "A picture of a computer's screen" }) {
         val w = size.width; val h = size.height
         fun r(x: Float, y: Float, a: Float, b: Float, c: Color, k: Float = 0.012f) =
             drawRoundRect(c, androidx.compose.ui.geometry.Offset(x * w, y * h), androidx.compose.ui.geometry.Size(a * w, b * h), androidx.compose.ui.geometry.CornerRadius(k * w))
@@ -1092,14 +1182,12 @@ private fun SampleDesk(modifier: Modifier, close: () -> Unit) = Column(modifier.
         r(0.27f, 0.875f, 0.46f, 0.095f, Color(0x66FFFFFF), 0.02f)
         for (i in 0..7) r(0.285f + i * 0.055f, 0.892f, 0.042f, 0.06f, listOf(Color(0xFFF2B33D), Color(0xFFFFFFFF), Color(0xFF2CCB9B), Color(0xFF7FB5D6))[i % 4], 0.009f)
     }
-    Text("This is a sample picture. With your own computer, its real screen is here, and your finger is the mouse.", color = Color.White, textAlign = TextAlign.Center)
-    OutlinedButton(onClick = close) { Text("Close", color = Color.White) }
 }
 
 @Composable
-private fun Status(modifier: Modifier, error: String?, waiting: Boolean, noInput: Boolean, waitingText: String, mac: String, retry: () -> Unit, close: () -> Unit) {
+private fun Status(modifier: Modifier, error: String?, waiting: Boolean, noInput: Boolean, sample: Boolean, waitingText: String, mac: String, retry: () -> Unit, close: () -> Unit) {
     when {
-        com.alenlvovich.triage.core.Core.links.onScreen.isDemo -> Box(Modifier.fillMaxSize().background(Color(0xFF111413)).clickable(enabled = false) {}, contentAlignment = Alignment.Center) { SampleDesk(Modifier, close) }
+        sample -> Box(Modifier.fillMaxSize().background(Color(0xFF111413)).clickable(enabled = false) {}, contentAlignment = Alignment.Center) { SampleDesk(Modifier, close) }
         error != null -> Column(
             modifier.padding(30.dp).background(Color(0xF22C2C2E), RoundedCornerShape(20.dp)).padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp),

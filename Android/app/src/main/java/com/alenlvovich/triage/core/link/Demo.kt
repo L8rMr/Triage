@@ -17,6 +17,8 @@ import kotlinx.serialization.json.put
  */
 object Demo {
     const val NAME = "Sample Mac"
+    /** Pictures of the sample leave out the strip that says it's one. */
+    var quiet = false
     /** Where the file is read from (Core sets it to the app's assets). */
     var read: () -> String = { "{}" }
     val json: JsonObject by lazy {

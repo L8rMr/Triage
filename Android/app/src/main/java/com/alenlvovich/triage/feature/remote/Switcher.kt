@@ -44,15 +44,10 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SelectAll
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -84,6 +79,11 @@ import com.alenlvovich.triage.core.link.MacLink
 import com.alenlvovich.triage.core.link.Phase
 import com.alenlvovich.triage.core.link.args
 import com.alenlvovich.triage.ui.components.pulseColor
+import com.alenlvovich.triage.ui.skin.CircularProgressIndicator
+import com.alenlvovich.triage.ui.skin.Icon
+import com.alenlvovich.triage.ui.skin.ModalBottomSheet
+import com.alenlvovich.triage.ui.skin.OutlinedTextField
+import com.alenlvovich.triage.ui.skin.TextButton
 import com.alenlvovich.triage.ui.theme.Triage
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonArray
@@ -169,7 +169,7 @@ private fun Chip(l: MacLink, on: Boolean, tight: Boolean) {
         when {
             phase == Phase.Ready && !again && v != null -> Text("${v.bpm.toInt()}", color = pulseColor(v.bpm), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
             phase is Phase.Failed -> Icon(Icons.Filled.Warning, null, Modifier.size(12.dp), tint = Color(0xFFFF9500))
-            else -> CircularProgressIndicator(Modifier.size(10.dp), color = Color.White, strokeWidth = 1.5.dp)
+            else -> CircularProgressIndicator(Modifier.size(10.dp), color = Color.White)
         }
     }
 }
@@ -183,7 +183,7 @@ fun WindowSwitcher(current: Int?, computer: String, mac: String, pick: (AppWin?)
     val p = Triage.palette
     val ws = RemoteFrames.windows
     val gs = groups(ws)
-    ModalBottomSheet(onDismissRequest = dismiss, containerColor = p.card) {
+    ModalBottomSheet(onDismissRequest = dismiss) {
         Column(Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 TextButton(onClick = dismiss) { Text("Done") }
@@ -279,7 +279,7 @@ fun AppSwitcher(computer: String, mac: String, dismiss: () -> Unit) {
             all = (d["apps"] as? JsonArray)?.mapNotNull { e -> (e as? JsonObject)?.let { Launchable(it.s("name") ?: "", it.s("path") ?: "") } } ?: emptyList()
         }
     }
-    ModalBottomSheet(onDismissRequest = dismiss, containerColor = p.card) {
+    ModalBottomSheet(onDismissRequest = dismiss) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 TextButton(onClick = dismiss) { Text("Done") }

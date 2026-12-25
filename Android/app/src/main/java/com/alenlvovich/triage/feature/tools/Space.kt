@@ -1,44 +1,26 @@
 package com.alenlvovich.triage.feature.tools
 
-import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.InsertDriveFile
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.Archive
 import androidx.compose.material.icons.filled.AudioFile
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Description
-import androidx.compose.material.icons.filled.ExpandLess
-import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Image
-import androidx.compose.material.icons.filled.RemoveCircle
 import androidx.compose.material.icons.filled.VideoFile
-import androidx.compose.material.icons.outlined.Circle
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -46,31 +28,24 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalClipboardManager
-import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import com.alenlvovich.triage.core.Core
-import com.alenlvovich.triage.feature.files.fetch
 import com.alenlvovich.triage.core.link.args
-import com.alenlvovich.triage.core.models.Clip
 import com.alenlvovich.triage.core.models.FileEntry
 import com.alenlvovich.triage.core.models.Fmt
 import com.alenlvovich.triage.core.models.Place
-import com.alenlvovich.triage.core.models.SpaceTarget
-import com.alenlvovich.triage.ui.components.ThemeBackdrop
-import com.alenlvovich.triage.ui.nav.TitleBar
+import com.alenlvovich.triage.feature.files.fetch
+import com.alenlvovich.triage.ui.skin.CircularProgressIndicator
+import com.alenlvovich.triage.ui.skin.Icon
+import com.alenlvovich.triage.ui.skin.TextButton
 import com.alenlvovich.triage.ui.theme.Triage
-import kotlinx.coroutines.launch
 
 /** The SF Symbol names the computer sends, as Material icons. */
 fun symbolIcon(name: String): ImageVector = when {
@@ -89,9 +64,7 @@ fun symbolIcon(name: String): ImageVector = when {
 /** A tick in front of a row: on, off, or some (a group). */
 @Composable
 fun Tick(state: Boolean?, modifier: Modifier = Modifier) {
-    val p = Triage.palette
-    Icon(when (state) { true -> Icons.Filled.CheckCircle; null -> Icons.Filled.RemoveCircle; false -> Icons.Outlined.Circle },
-        null, modifier, tint = if (state == false) p.secondary else p.accent)
+    com.alenlvovich.triage.ui.skin.TriCheckbox(when (state) { true -> ToggleableState.On; null -> ToggleableState.Indeterminate; false -> ToggleableState.Off }, null, modifier)
 }
 
 // MARK: Pickers on the computer (MacFilePicker / FolderChooser)
@@ -99,29 +72,10 @@ fun Tick(state: Boolean?, modifier: Modifier = Modifier) {
 /** Ordering in a picked folder: folders first, then by name. */
 fun pickOrder(e: List<FileEntry>) = e.sortedWith(compareBy<FileEntry>({ if (it.isDir) 0 else 1 }, { it.name.lowercase() }))
 
-/** A full-screen sheet with its own top bar and back handling. */
-@OptIn(ExperimentalMaterial3Api::class)
+/** A full page over the app with its own bar and back handling. */
 @Composable
-fun Sheet(title: String, onClose: () -> Unit, onBack: (() -> Unit)? = null, actions: @Composable () -> Unit = {}, content: @Composable () -> Unit) {
-    val p = Triage.palette
-    Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-        BackHandler(onBack != null) { onBack?.invoke() }
-        ThemeBackdrop {
-            Column(Modifier.fillMaxSize()) {
-                TopAppBar(
-                    title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                    navigationIcon = {
-                        if (onBack != null) IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
-                        else IconButton(onClick = onClose) { Icon(Icons.Filled.Close, "Cancel") }
-                    },
-                    actions = { actions() },
-                    colors = TopAppBarDefaults.topAppBarColors(containerColor = p.bg, titleContentColor = p.text, navigationIconContentColor = p.accent, actionIconContentColor = p.accent),
-                )
-                content()
-            }
-        }
-    }
-}
+fun Sheet(title: String, onClose: () -> Unit, onBack: (() -> Unit)? = null, actions: @Composable () -> Unit = {}, content: @Composable () -> Unit) =
+    com.alenlvovich.triage.ui.skin.FullSheet(title, onClose, onBack = onBack, actions = actions) { content() }
 
 /** Pick files on the computer: browse its places and folders, tick what you want. */
 @Composable
