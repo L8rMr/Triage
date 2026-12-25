@@ -237,7 +237,7 @@ enum Demo {
         return s
     }
 
-    @ViewBuilder static func screen(_ shot: String) -> some View {
+    @MainActor @ViewBuilder static func screen(_ shot: String) -> some View {
         switch shot {
         case "apps", "quit": AppsScreen(sort: "mem")
         case "heart": HeartScreen()
