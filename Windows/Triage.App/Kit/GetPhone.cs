@@ -29,7 +29,7 @@ public static class GetPhone
         qr ??= PairingWindow.Qr(Url);
         var text = Ui.V(6, Ui.Head("Get Triage on your phone"),
             Ui.T("Point your phone's camera at the code. It opens the right place for an iPhone or an Android phone. Then pair it here in a minute, and see how this PC is from anywhere.", 13, color: Look.Secondary, wrap: true),
-            Ui.H(8, Ui.Btn("iPhone", () => Go(IPhoneUrl)), Ui.Btn("Android", () => Go(AndroidUrl)), Ui.T("or type triage.fyi/get", 13, color: Look.Secondary).Also(t => t.VerticalAlignment = VerticalAlignment.Center)).Also(h => h.Margin = new Thickness(0, 6, 0, 0)));
+            Ui.H(8, Ui.Btn("iPhone", () => Go(IPhoneUrl)).Also(b => b.MinWidth = 100), Ui.Btn("Android", () => Go(AndroidUrl)).Also(b => b.MinWidth = 100), Ui.T("or type triage.fyi/get", 13, color: Look.Secondary).Also(t => t.VerticalAlignment = VerticalAlignment.Center)).Also(h => h.Margin = new Thickness(0, 6, 0, 0)));
         var row = new DockPanel { LastChildFill = true };
         if (close != null)
         {
