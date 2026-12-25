@@ -1,0 +1,106 @@
+name: iPhone and iPad screenshots
+
+# The App Store screenshots, from the real app in the simulator on the sample Mac (-demo -shot …).
+# Kept on the "appstore-shots-out" branch under ios/ (Actions artifacts aren't reachable from everywhere we work).
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [appstore-shots]
+    paths: ["iOS/**", ".github/shotassets/**", ".github/workflows/ios-shots.yml"]
+
+permissions:
+  contents: write
+
+jobs:
+  shots:
+    runs-on: xcode-27
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: maxim-lobanov/setup-xcode@v1
+        with: { xcode-version: latest-stable }
+      - name: Build for the simulator
+        run: |
+          set -o pipefail
+          brew install xcodegen
+          cd iOS && xcodegen generate
+          xcodebuild -project TriageRemote.xcodeproj -scheme Triage -configuration Debug -sdk iphonesimulator \
+            -derivedDataPath /tmp/dd CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= build 2>&1 | grep -E "error:|BUILD" | tail -n 40
+      - name: Take them
+        run: |
+          set -x
+          app=$(ls -d /tmp/dd/Build/Products/Debug-iphonesimulator/*.app | head -n1)
+          bid=$(/usr/libexec/PlistBuddy -c "Print CFBundleIdentifier" "$app/Info.plist")
+          xcrun simctl list devicetypes | grep -E "iPad Pro 13|iPhone 1[6-9] Pro Max|iPhone 17 Pro Max" || true
+          mkdir -p out
+          # the remote screen streams a real Mac desktop: this runner's own screen, sharp, with a few everyday windows open
+          sudo systemsetup -settimezone Pacific/Honolulu || true      # morning there, like the 9:41 on the phone
+          swift .github/shotassets/res.swift || true
+          cp .github/shotassets/wall.jpg /tmp/wall.jpg
+          osascript -e 'tell application "System Events" to tell every desktop to set picture to "/tmp/wall.jpg"' || true
+          swift -e 'import AppKit; for s in NSScreen.screens { try? NSWorkspace.shared.setDesktopImageURL(URL(fileURLWithPath: "/tmp/wall.jpg"), for: s, options: [:]) }' || true
+          mkdir -p ~/Documents/"Harbor Coffee"; cp .github/shotassets/plan.pdf ~/Documents/"Harbor Coffee"/"Q1 plan.pdf"
+          for n in "Shop photos" "Invoices" "Menus" "Payroll"; do mkdir -p ~/Documents/"Harbor Coffee"/"$n"; done
+          for n in "Hiring notes.txt" "Pier Street lease.pdf" "Bean orders.csv" "Logo.png"; do cp .github/shotassets/plan.pdf ~/Documents/"Harbor Coffee"/"$n"; done
+          defaults write -g AppleInterfaceStyle -string "" ; defaults delete -g AppleInterfaceStyle || true
+          defaults write com.apple.dock tilesize -int 48; killall Dock || true
+          open -a Preview ~/Documents/"Harbor Coffee"/"Q1 plan.pdf" || true
+          open ~/Documents/"Harbor Coffee" || true
+          sleep 14
+          W=$(osascript -e 'tell application "Finder" to get item 3 of (get bounds of window of desktop)' || echo 1600)
+          H=$(osascript -e 'tell application "Finder" to get item 4 of (get bounds of window of desktop)' || echo 1000)
+          osascript -e "tell application \"Finder\" to set current view of front window to list view" || true
+          osascript -e "tell application \"Finder\" to set bounds of front window to {$((W*60/100)), $((H*24/100)), $((W*97/100)), $((H*66/100))}" || true
+          osascript -e 'tell application "Finder" to set sidebar width of front window to 0' || true
+          osascript -e 'tell application "Finder" to activate' || true
+          sleep 3
+          screencapture -x /tmp/desktop.png || true
+          sips -g pixelWidth -g pixelHeight /tmp/desktop.png || true
+          frame=/tmp/frame.jpg; frame2=/tmp/frame2.jpg
+          cp /tmp/desktop.png out/desktop.png; sips -s format jpeg -s formatOptions 95 /tmp/desktop.png --out "$frame" >/dev/null
+          cp .github/shotassets/desk2.jpg "$frame2"
+          shoot() {   # $1 device type name, $2 folder
+            dt=$(xcrun simctl list devicetypes | grep -F "$1" | tail -n1 | sed -E 's/.*\((com\.apple[^)]*)\).*/\1/')
+            [ -n "$dt" ] || { echo "::warning::no $1"; return; }
+            # newest general iOS runtime (some images also carry device-specific ones that refuse other models)
+            rt=$(xcrun simctl list runtimes | grep -E '^iOS' | grep -vE 'iPhone[0-9]|iPad[0-9]' | tail -n1 | sed -E 's/.* - (com\.apple[^ ]*).*/\1/')
+            [ -n "$rt" ] || rt=$(xcrun simctl list runtimes | grep -E '^iOS' | tail -n1 | sed -E 's/.* - (com\.apple[^ ]*).*/\1/')
+            id=$(xcrun simctl create "shots-$2" "$dt" "$rt") || { echo "::warning::can't make a $1 simulator on this runner"; return 0; }
+            xcrun simctl boot "$id"; xcrun simctl bootstatus "$id" -b
+            xcrun simctl status_bar "$id" override --time "9:41" --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3 || true
+            xcrun simctl ui "$id" appearance light || true
+            xcrun simctl install "$id" "$app"
+            mkdir -p "out/$2"
+            for orient in portrait; do
+              for s in home apps quit files tools space ask remote remotebare; do
+                xcrun simctl terminate "$id" "$bid" 2>/dev/null || true
+                fr="$frame"; sh="$s"; [ "$s" = remote2 ] && { fr="$frame2"; sh=remote; }
+                xcrun simctl launch --terminate-running-process "$id" "$bid" -demo -shot "$sh" -remoteFrame "$fr" -theme.choice apple > "out/$2/$s.launch.txt" 2>&1
+                sleep 9
+                # still running? if not, keep why (the newest crash report) next to the picture
+                xcrun simctl spawn "$id" launchctl list | grep -q "$bid" || {
+                  echo "::warning::$bid quit on $2/$s"
+                  f=$(ls -t ~/Library/Logs/DiagnosticReports/*Triage* 2>/dev/null | head -n1); [ -n "$f" ] && head -c 6000 "$f" > "out/$2/$s.crash.txt"
+                }
+                xcrun simctl io "$id" screenshot "out/$2/$s.png"
+              done
+            done
+            xcrun simctl shutdown "$id"
+          }
+          shoot "iPhone 17 Pro Max" iphone69 || shoot "iPhone 16 Pro Max" iphone69
+          find out -type f | sort
+      - name: Keep them on the "appstore-shots-out" branch (under ios/)
+        run: |
+          url="https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git"
+          for try in 1 2 3; do
+            rm -rf shotsrepo
+            git clone -q --depth 1 --branch appstore-shots-out "$url" shotsrepo 2>/dev/null || { mkdir shotsrepo && git -C shotsrepo init -q -b appstore-shots-out && git -C shotsrepo remote add origin "$url"; }
+            cd shotsrepo
+            rm -rf ios && mkdir ios && cp -R ../out/. ios/
+            git add -A
+            git -c user.name="Alen Lvovich" -c user.email="L8rMr@users.noreply.github.com" commit -qm "iPhone and iPad screenshots for $GITHUB_SHA" || exit 0
+            if git push -q origin appstore-shots-out; then exit 0; fi
+            cd ..; sleep 5
+          done
+          exit 1

@@ -54,6 +54,7 @@ struct AppsScreen: View {
             // live while this screen is up
             while !Task.isCancelled {
                 await load()
+                if Demo.shot == "quit", confirm == nil, let a = apps.first(where: { $0.name == "Google Chrome" }) { confirm = (a, false) }
                 try? await Task.sleep(for: .seconds(3))
             }
         }
