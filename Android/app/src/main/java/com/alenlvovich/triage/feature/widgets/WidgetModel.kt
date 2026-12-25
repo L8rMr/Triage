@@ -2,11 +2,11 @@ package com.alenlvovich.triage.feature.widgets
 
 import com.alenlvovich.triage.core.models.Fmt
 import com.alenlvovich.triage.core.models.Vitals
-import kotlinx.serialization.Serializable
+import java.util.Locale
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
-import java.util.Locale
+import kotlinx.serialization.Serializable
 
 // What the home-screen widgets show (WidgetSnap.swift and TriageWidgets.swift on the iPhone), the pure half: the saved
 // reading, the readings you can put in each spot, and how each one reads. The Glance views and the Widgets screen
@@ -118,7 +118,7 @@ object Readings {
     }
 
     fun tone(m: Metric, s: WidgetSnap): Tone = when (m) {
-        Metric.Heart -> if (s.bpm > 120) Tone.Warn else if (s.bpm > 95) Tone.Heat else Tone.Accent
+        Metric.Heart -> when (com.alenlvovich.triage.core.models.Level.ofBpm(s.bpm)) { com.alenlvovich.triage.core.models.Level.Critical -> Tone.Warn; com.alenlvovich.triage.core.models.Level.Elevated -> Tone.Heat; else -> Tone.Accent }
         Metric.Memory -> if ((s.pressure ?: 0) >= 2) Tone.Warn else Tone.Accent
         Metric.Storage -> if (s.diskUsedFraction > 0.9) Tone.Warn else Tone.Accent
         Metric.Battery -> if ((s.battery ?: 100.0) < 20) Tone.Warn else Tone.Good

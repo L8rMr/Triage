@@ -17,7 +17,7 @@ struct FilesScreen: View {
 struct PhoneOnlyFiles: View {
     let done: () -> Void
     var body: some View {
-        NavigationStack { PlacesScreen(path: nil, phone: .constant(true), only: done).environmentObject(MacLink.phone) }
+        NavigationStack { PlacesScreen(path: nil, phone: .constant(true), only: done).environmentObject(MacLink.phone).environment(\.stackRoot, true) }
     }
 }
 
@@ -30,8 +30,6 @@ private struct PlacesScreen: View {
     @EnvironmentObject var link: MacLink
     @State private var places: [Place] = []
     @State private var query = ""
-    @State private var results: [FileEntry]?
-    @State private var searching = false
     @State private var asked: String?
 
     var body: some View {
@@ -41,71 +39,76 @@ private struct PlacesScreen: View {
     }
 
     private var placesList: some View {
-        List {
-            if let results {
-                Section(header: Text("Results").head()) {
-                    if results.isEmpty { Text("Nothing matched.").foregroundStyle(Color.quiet) }
-                    ForEach(results) { e in
-                        NavigationLink(value: e.isDir ? e : FileEntry(name: (e.path as NSString).deletingLastPathComponent, path: (e.path as NSString).deletingLastPathComponent, dir: true)) {
-                            FileRow(entry: e, subtitle: (e.path as NSString).deletingLastPathComponent.tildePath(home: link.info?.home))
-                        }
-                    }
-                }
-            } else {
-                if only == nil { Section { WhoseFiles(phone: $phone) } }
-                Section {
+        Page("Files", help: link.local ? "Browse this \(UIDevice.current.model)'s photos and the folders you've picked. Ask in plain words (“largest videos”). Tap to open; touch and hold for Share, Send to a computer, Move, Rename, Info, and more." : "Browse your \(W.mac)'s folders. Ask in plain words (“big files in Downloads”). Tap a file to open it; touch and hold for Share, Open on \(W.mac), Move, Rename, Info, and more.") {
+            Section {
+                VStack(alignment: .leading, spacing: 12) {
+                    SearchBox("Find a file, or say what you want", text: $query) { search() }
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 8) {
-                            ForEach(link.local ? ["largest videos", "screenshots this week", "videos older than 1 year", "pdfs from last month"] : ["largest videos", "big files in Downloads", "screenshots this week", "pdfs from last month", "dmg installers"], id: \.self) { s in
-                                Button(s) { asked = s }.buttonStyle(.bordered).controlSize(.small)
+                            ForEach(link.local ? ["Largest videos", "Screenshots this week", "Videos older than 1 year", "PDFs from last month"] : ["Largest videos", "Big files in Downloads", "Screenshots this week", "PDFs from last month", "DMG installers"], id: \.self) { s in
+                                Button(s) { asked = s.prefix(1).lowercased() + s.dropFirst() }.buttonStyle(.small)
                             }
                         }
+                        .padding(2)
                     }
-                    .listRowBackground(Color.clear)
-                    .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
-                } header: { Text(link.local ? "Ask this iPhone" : "Ask your \(W.mac)").head() }
-                Section(header: Text("Places on \(link.macName)").head()) {
-                    ForEach(places) { p in
-                        NavigationLink(value: FileEntry(name: p.name, path: p.path, dir: true)) {
-                            Label(p.name, systemImage: p.symbol)
-                        }
-                        .removable(link.local ? share.picked(p.path) : nil)
-                    }
+                    if only == nil { WhoseFiles(phone: $phone) }
                 }
-                if link.local { PhoneSections() }
+                .clearRow()
             }
+            Section {
+                ForEach(places) { p in
+                    NavigationLink(value: FileEntry(name: p.name, path: p.path, dir: true)) { GoRow(icon: FileIcons.place(p), title: p.name) }.buttonStyle(.rowPress)
+                        .removable(link.local ? share.picked(p.path) : nil)
+                }
+                if places.isEmpty { Waiting("Looking for folders…") }
+            } header: { Text("Places on \(link.local ? "this \(UIDevice.current.model)" : Computers.display(link.macName))") }
+            if link.local { PhoneSections() }
         }
-        .listStyle(.insetGrouped)
-        .scrollContentBackground(.hidden)
-        .themeBackdrop()
-        .navigationTitle("Files")
-        .modifier(FilesTop(only: only, help: link.local ? "Browse this iPhone's photos and the folders you've picked. Ask in plain words (“largest videos”). Tap to open; long-press for Share, Send to a computer, Move, Rename, Info, and more." : "Browse your \(W.mac)'s folders. Ask in plain words (“big files in Downloads”). Tap a file to open it; long-press for Share, Open on \(W.mac), Move, Rename, Info, and more."))
+        .environment(\.sheetClose, only.map { SheetClose(title: "Close", go: $0) })
         .navigationDestination(for: FileEntry.self) { e in FolderScreen(path: e.path).environmentObject(link) }
         // Results get the full folder screen: tap opens the file, long-press for every action.
         .navigationDestination(isPresented: Binding(get: { asked != nil }, set: { if !$0 { asked = nil } })) {
             if let q = asked { FolderScreen(path: link.info?.home ?? "~", global: true, initialQuery: q).environmentObject(link) }
         }
-        .searchable(text: $query, prompt: "Ask: largest videos in Downloads")
-        .onSubmit(of: .search) { Task { await search() } }
-        .onChange(of: query) { _, q in if q.isEmpty { results = nil } }
         .task(id: "\(link.macName)\(link.session)\(share.photosAllowed)\(share.folders.count)\(scene == .active)") {
             if link.local { share.recheck() }
             if let d = try? await link.call("favorites"), let p: [Place] = decode(d["places"] ?? []) { places = p }
         }
     }
 
-    private func search() async {
+    private func search() {
         let q = query.trimmingCharacters(in: .whitespaces)
         guard !q.isEmpty else { return }
         asked = q
     }
 }
 
-private struct FilesTop: ViewModifier {
-    let only: (() -> Void)?
-    let help: String
-    func body(content: Content) -> some View {
-        if let only { content.toolbar { ToolbarItem(placement: .topBarLeading) { Button("Close", action: only) } } } else { content.tabTop(help) }
+/// What a file or a place looks like in the look's own icons.
+enum FileIcons {
+    static func place(_ p: Place) -> String {
+        switch p.name.lowercased() {
+        case "home": return "home"
+        case "desktop": return "displayoff"
+        case "documents": return "document"
+        case "downloads": return "download"
+        case "pictures", "photos": return "picture"
+        case "music": return "music"
+        case "movies", "videos": return "video"
+        case "trash", "recycle bin": return "trash"
+        default: return IconNames.find(p.symbol).kit == nil ? "folder" : p.symbol
+        }
+    }
+    static func file(_ e: FileEntry) -> String {
+        if e.isDir { return "folder" }
+        let ext = (e.name as NSString).pathExtension.lowercased(), t = e.type ?? ""
+        if ["zip", "gz", "tar", "7z", "rar"].contains(ext) { return "archive" }
+        if ["dmg", "pkg", "app", "exe", "msi", "xip", "iso", "deb", "appimage"].contains(ext) || t.contains("application") { return "installer" }
+        if ["xlsx", "xls", "csv", "tsv", "numbers"].contains(ext) { return "sheet" }
+        if ext == "pdf" || t.contains("pdf") { return "pdf" }
+        if ["png", "jpg", "jpeg", "heic", "gif", "webp", "tiff", "svg", "psd"].contains(ext) || t.contains("image") { return "picture" }
+        if ["mov", "mp4", "m4v", "mkv", "avi"].contains(ext) || t.contains("movie") || t.contains("video") { return "video" }
+        if ["mp3", "m4a", "wav", "flac", "aac"].contains(ext) || t.contains("audio") { return "music" }
+        return "document"
     }
 }
 
@@ -166,43 +169,37 @@ struct FolderScreen: View {
     private var title: String { results != nil ? "Results" : (path as NSString).lastPathComponent }
 
     var body: some View {
-        content
-            .themeBackdrop()
-            .navigationTitle(title)
-            .navigationBarTitleDisplayMode(.inline)
-            .searchable(text: $query, prompt: global ? link.local ? "Ask this iPhone" : "Ask your \(W.mac)" : "Search this folder")
-            .onSubmit(of: .search) { Task { await search() } }
-            .onChange(of: query) { _, q in if q.isEmpty { results = nil } }
-            .toolbar { toolbar }
+        Page(title, sentence: headline, help: "Tap to open. Touch and hold, or tap the dots, for everything else you can do. Swipe a row for the quick ones.", plain: true) { content } items: { tools } foot: {
+            if selecting { picking }
+        }
             .task(id: "\(path)|\(hidden)") {
                 if let q = initialQuery, results == nil { query = q; await search() } else if !global { await load() }
             }
+            .onChange(of: query) { _, q in if q.isEmpty { results = nil } }
             .navigationDestination(item: $converting) { f in ConverterScreen(files: [f]).environmentObject(link) }
             .navigationDestination(item: $showFolder) { f in FolderScreen(path: f.path).environmentObject(link) }
-            .fullScreenCover(item: $editing) { src in NavigationStack { PDFEditView(source: src) }.environmentObject(link) }
+            .skinCover(item: $editing) { src in NavigationStack { PDFEditView(source: src) }.environmentObject(link) }
             .refreshable { if results != nil { await search() } else { await load() } }
             .quickLookPreview($preview)
             .sheet(isPresented: $sharing) { ShareSheet(items: shareItems).presentationDetents([.medium, .large]) }
-            .sheet(item: $inspected) { e in
-                NavigationStack { FileInfo(entry: e, actions: actions(for: e)) }.presentationDetents([.medium, .large])
+            .skinSheet(item: $inspected) { e in
+                SheetStack("Done") { FileInfo(entry: e, actions: actions(for: e)) }.environmentObject(link).presentationDetents([.medium, .large])
             }
-            .sheet(isPresented: Binding(get: { pickOp != nil }, set: { if !$0 { pickOp = nil } })) {
+            .skinSheet(isPresented: Binding(get: { pickOp != nil }, set: { if !$0 { pickOp = nil } })) {
                 FolderPicker(start: path, verb: pickOp == "move" ? "Move Here" : "Copy Here") { dir in
                     if let op = pickOp { run(op, pickItems, to: dir) }
                 }
                 .environmentObject(link)
             }
-            .alert("Rename", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
-                TextField("Name", text: $newName).textInputAutocapitalization(.never)
+            .ask("Rename", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
+                TextField("Name", text: $newName).textInputAutocapitalization(.never).askField()
                 Button("Rename") { if let e = renaming { rename(e, to: newName) } }
-                Button("Cancel", role: .cancel) {}
             }
-            .alert("New Folder", isPresented: $makingFolder) {
-                TextField("Name", text: $newName)
+            .ask("New Folder", isPresented: $makingFolder) {
+                TextField("Name", text: $newName).askField()
                 Button("Create") { mkdir(newName) }
-                Button("Cancel", role: .cancel) {}
             }
-            .confirmationDialog(trashTitle, isPresented: Binding(get: { confirmTrash != nil }, set: { if !$0 { confirmTrash = nil } }), titleVisibility: .visible) {
+            .ask(trashTitle, isPresented: Binding(get: { confirmTrash != nil }, set: { if !$0 { confirmTrash = nil } })) {
                 Button(inTrash ? "Delete" : inPhotos ? "Delete" : "Move to \(link.trashWord)", role: .destructive) { if let t = confirmTrash { trash(t) } }
             } message: { Text(trashNote) }
             .fileImporter(isPresented: $importing, allowedContentTypes: [.item], allowsMultipleSelection: true) { r in
@@ -210,78 +207,69 @@ struct FolderScreen: View {
             }
             .photosPicker(isPresented: $showPhotos, selection: $photoItems, matching: .any(of: [.images, .videos]))
             .onChange(of: photoItems) { _, items in if !items.isEmpty { uploadPhotos(items) } }
-            .alert("Couldn't do that", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
-                Button("OK", role: .cancel) {}
-            } message: { Text(error ?? "") }
+            .trouble($error)
             .overlay { hud }
-            .overlay(alignment: .bottom) { toastView }
-            .animation(.snappy, value: toast)
+            .overlay(alignment: .bottom) { Toast(text: toast) }
             .animation(.snappy, value: busy)
     }
 
     // MARK: Content
 
+    /// How many, and how big: what a folder has to say for itself.
+    private var headline: String? {
+        if loading && entries.isEmpty && results == nil { return "Opening…" }
+        if let r = results { return r.isEmpty ? "Nothing matched." : r.count == 1 ? "1 match." : "\(r.count) matches." }
+        guard !entries.isEmpty else { return "This folder is empty." }
+        let size = entries.compactMap { $0.isDir ? nil : $0.size }.reduce(0, +)
+        return (entries.count == 1 ? "1 thing" : "\(entries.count) things") + (size > 0 ? ", \(Fmt.bytes(size))." : ".")
+    }
+
     @ViewBuilder private var content: some View {
+        SearchBox(global ? link.local ? "Ask this \(UIDevice.current.model)" : "Ask your \(W.mac)" : "Search this folder", text: $query) { Task { await search() } }.padding(.horizontal, Skins.tokens.pad)
         if grid {
-            ScrollView {
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: hsc == .regular ? 120 : 100), spacing: 12)], spacing: 16) {
-                    ForEach(shown) { e in cell(e) }
-                }
-                .padding(14)
-                if !loading && shown.isEmpty { empty }
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: hsc == .regular ? 120 : 100), spacing: 12, alignment: .top)], spacing: 16) {
+                ForEach(shown) { e in cell(e) }
             }
-        } else {
-            List(selection: $selection) {
-                ForEach(shown) { e in row(e) }
-                if !loading && shown.isEmpty { empty.listRowBackground(Color.clear) }
-            }
-            .listStyle(.plain)
-            .scrollContentBackground(.hidden)
-            .environment(\.editMode, .constant(selecting ? .active : .inactive))
+            .padding(.horizontal, Skins.tokens.pad)
+        } else if !shown.isEmpty {
+            LongList(shown) { e in row(e) }
         }
     }
 
-    private var empty: some View {
-        Text(results != nil ? "Nothing matched." : "This folder is empty.").foregroundStyle(Color.quiet).frame(maxWidth: .infinity).padding(.top, 40)
+    private func look(_ e: FileEntry) -> FileLook {
+        let when = Fmt.shortStamp(e.modified), place = where_(e)
+        return FileLook(name: e.shown, detail: [when.isEmpty ? nil : place == nil ? "Changed \(when)" : when, place].compactMap { $0 }.joined(separator: " · "), size: e.isDir ? "" : e.size.map(Fmt.bytes) ?? "", when: when,
+                        folder: e.isDir, icon: FileIcons.file(e), thumb: ThumbView.wants(e) ? AnyView(ThumbView(entry: e, size: grid ? 200 : 80)) : nil, picked: selection.contains(e.id), picking: selecting)
     }
 
-    @ViewBuilder private func row(_ e: FileEntry) -> some View {
-        Group {
-            if e.isDir && !selecting {
-                NavigationLink(value: e) { FileRow(entry: e, subtitle: where_(e)) }
-            } else if selecting {
-                Button { tap(e) } label: { FileRow(entry: e, subtitle: where_(e)) }.buttonStyle(.plain)
-            } else {
-                HStack(spacing: 4) {
-                    Button { tap(e) } label: { FileRow(entry: e, subtitle: where_(e)) }.buttonStyle(.plain)
-                    Menu { menu(e) } label: { Image(systemName: "ellipsis").foregroundStyle(Color.quiet).frame(width: 40, height: 44).contentShape(Rectangle()).padding(.vertical, -6) }
-                        .accessibilityLabel("More for \(e.shown)")
-                }
+    private func row(_ e: FileEntry) -> some View {
+        HStack(spacing: 0) {
+            Group {
+                if e.isDir && !selecting { NavigationLink(value: e) { Worn { $0.fileRow(look(e)) } } }
+                else { Button { tap(e) } label: { Worn { $0.fileRow(look(e)) } } }
+            }
+            .buttonStyle(RowPress()).accessibilityElement(children: .combine).accessibilityAddTraits(selection.contains(e.id) ? .isSelected : [])
+            if !selecting {
+                Menu { menu(e) } label: { Icon("more", label: "More for \(e.shown)").type(.body).foregroundStyle(Color.quiet).frame(width: 40, height: 44).contentShape(Rectangle()) }
+                    .padding(.vertical, -8).padding(.trailing, -10)
             }
         }
-        .tag(e.id)
-        .listRowBackground(Color.clear)
         .contextMenu { menu(e) }
-        .swipeActions(edge: .trailing) {
-            if inTrash { Button { putBack([e]) } label: { Label("Put Back", systemImage: "arrow.uturn.backward") }.tint(.phosphor) }
-            else if link.canEdit && e.trashable == true { Button(role: .destructive) { confirmTrash = [e] } label: { Label("Trash", systemImage: "trash") } }
-            Button { inspected = e } label: { Label("Info", systemImage: "info.circle") }.tint(.gray)
-        }
-        .swipeActions(edge: .leading) {
-            if !e.isDir { Button { save([e]) } label: { Label(link.local ? "Share" : "To iPhone", systemImage: link.local ? "square.and.arrow.up" : "iphone.and.arrow.forward") }.tint(.phosphor) }
-        }
+        .swipes(selecting ? [] : trailing(e), leading: selecting || e.isDir ? [] : [SwipeAct(title: link.local ? "Share" : "To Phone", icon: "send") { save([e]) }])
+    }
+    private func trailing(_ e: FileEntry) -> [SwipeAct] {
+        var a = [SwipeAct(title: "Info", icon: "info") { inspected = e }]
+        if inTrash { a.append(SwipeAct(title: "Put Back", icon: "undo") { putBack([e]) }) }
+        else if link.canEdit && e.trashable == true { a.append(SwipeAct(title: link.trashWord == "Trash" ? "Trash" : "Bin", icon: "trash", destructive: true) { confirmTrash = [e] }) }
+        return a
     }
 
     private func cell(_ e: FileEntry) -> some View {
-        let on = selection.contains(e.id)
-        return Group {
-            if e.isDir && !selecting {
-                NavigationLink(value: e) { FileCell(entry: e, selected: on) }
-            } else {
-                Button { tap(e) } label: { FileCell(entry: e, selected: on) }
-            }
+        Group {
+            if e.isDir && !selecting { NavigationLink(value: e) { Worn { $0.fileCell(look(e)) } } }
+            else { Button { tap(e) } label: { Worn { $0.fileCell(look(e)) } } }
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PlainPress()).accessibilityElement(children: .combine).accessibilityAddTraits(selection.contains(e.id) ? .isSelected : [])
         .contextMenu { menu(e) }
     }
 
@@ -360,60 +348,54 @@ struct FolderScreen: View {
         return i == p.startIndex ? "/" : String(p[..<i])
     }
 
-    @ToolbarContentBuilder private var toolbar: some ToolbarContent {
+    @ViewBuilder private var tools: some View {
         // Up one folder: Back goes to the last screen you saw, which after a search or a jump isn't the folder above
         if !global, !selecting, let up = Self.parent(of: path) {
-            ToolbarItem(placement: .topBarTrailing) {
-                Button { showFolder = FileEntry(name: up.split(whereSeparator: { $0 == "/" || $0 == "\\" }).last.map(String.init) ?? up, path: up, dir: true) } label: { Image(systemName: "arrow.up").accessibilityLabel("Up a folder") }
-                    .accessibilityLabel("Up one folder")
-            }
-        }
-        ToolbarItem(placement: .topBarTrailing) {
-            if selecting {
-                Button("Done") { selecting = false; selection = [] }.fontWeight(.semibold)
-            } else {
-                Menu {
-                    if link.local, !inTrash, !inPhotos, path != "/" { Button { newName = "New Folder"; makingFolder = true } label: { Label("New Folder", systemImage: "folder.badge.plus") } }
-                    if link.canEdit, !link.local {
-                        Section(header: Text("Send to \(link.macName)").head()) {
-                            Button { importing = true } label: { Label("Files from iPhone", systemImage: "doc.badge.arrow.up") }
-                            Button { showPhotos = true } label: { Label("Photos & Videos", systemImage: "photo.badge.arrow.down") }
-                            Button { newName = "New Folder"; makingFolder = true } label: { Label("New Folder", systemImage: "folder.badge.plus") }
-                        }
-                    }
-                    Section {
-                        Button { selecting = true } label: { Label("Select", systemImage: "checkmark.circle") }
-                        Picker(selection: $grid) {
-                            Label("Icons", systemImage: "square.grid.2x2").tag(true)
-                            Label("List", systemImage: "list.bullet").tag(false)
-                        } label: { Text("View") }
-                        Picker(selection: $sort) {
-                            Text("Name").tag("name"); Text("Date Modified").tag("date"); Text("Size").tag("size"); Text("Kind").tag("kind")
-                        } label: { Label("Sort By", systemImage: "arrow.up.arrow.down") }
-                        Toggle(isOn: $hidden) { Label("Show Hidden Files", systemImage: "eye.slash") }
-                    }
-                    if link.canEdit, !link.local {
-                        Button { simple("reveal", FileEntry(name: title, path: path, dir: true), done: "Shown in \(W.finder)") } label: { Label("Show in \(W.finder) on \(W.mac)", systemImage: W.symbol) }
-                    }
-                } label: { Image(systemName: "ellipsis.circle").accessibilityLabel("More") }
-            }
+            BarIcon("up", "Up one folder") { showFolder = FileEntry(name: up.split(whereSeparator: { $0 == "/" || $0 == "\\" }).last.map(String.init) ?? up, path: up, dir: true) }
         }
         if selecting {
-            ToolbarItemGroup(placement: .bottomBar) {
-                Button { save(picked.filter { !$0.isDir }) } label: { Label(link.local ? "Share" : "To iPhone", systemImage: link.local ? "square.and.arrow.up" : "iphone.and.arrow.forward") }
-                    .disabled(picked.filter { !$0.isDir }.isEmpty)
-                Spacer()
-                Button { pickItems = picked.filter { $0.trashable == true }; pickOp = "move" } label: { Label("Move", systemImage: "folder") }
-                    .disabled(!link.canEdit || picked.filter { $0.trashable == true }.isEmpty)
-                Spacer()
-                Button { pickItems = picked; pickOp = "copy" } label: { Label("Copy", systemImage: "doc.on.doc") }.disabled(!link.canEdit || picked.isEmpty)
-                Spacer()
-                Text(selection.isEmpty ? "Select" : "\(selection.count) · \(Fmt.bytes(picked.compactMap(\.size).reduce(0, +)))")
-                    .font(.footnote.monospacedDigit()).foregroundStyle(Color.quiet)
-                Spacer()
-                Button(role: .destructive) { confirmTrash = picked.filter { $0.trashable == true } } label: { Label("Trash", systemImage: "trash") }
-                    .disabled(!link.canEdit || picked.filter { $0.trashable == true }.isEmpty)
+            Button("Done") { selecting = false; selection = [] }.buttonStyle(.word).padding(.trailing, 12)
+        } else {
+            Menu {
+                if link.local, !inTrash, !inPhotos, path != "/" { Button { newName = "New Folder"; makingFolder = true } label: { Label("New Folder", systemImage: "folder.badge.plus") } }
+                if link.canEdit, !link.local {
+                    Section("Send to \(link.macName)") {
+                        Button { importing = true } label: { Label("Files from This Phone", systemImage: "doc.badge.arrow.up") }
+                        Button { showPhotos = true } label: { Label("Photos and Videos", systemImage: "photo.badge.arrow.down") }
+                        Button { newName = "New Folder"; makingFolder = true } label: { Label("New Folder", systemImage: "folder.badge.plus") }
+                    }
+                }
+                Section {
+                    Button { selecting = true } label: { Label("Select", systemImage: "checkmark.circle") }
+                    Picker(selection: $grid) {
+                        Label("Icons", systemImage: "square.grid.2x2").tag(true)
+                        Label("List", systemImage: "list.bullet").tag(false)
+                    } label: { Text("View") }
+                    Picker(selection: $sort) {
+                        Text("Name").tag("name"); Text("Date Modified").tag("date"); Text("Size").tag("size"); Text("Kind").tag("kind")
+                    } label: { Label("Sort By", systemImage: "arrow.up.arrow.down") }
+                    .pickerStyle(.menu)
+                    Toggle(isOn: $hidden) { Label("Show Hidden Files", systemImage: "eye.slash") }.toggleStyle(.automatic)
+                }
+                if link.canEdit, !link.local {
+                    Button { simple("reveal", FileEntry(name: title, path: path, dir: true), done: "Shown in \(W.finder)") } label: { Label("Show in \(W.finder) on \(W.mac)", systemImage: W.symbol) }
+                }
+            } label: { Icon("more", label: "More").type(.title3.weight(.regular)).frame(width: 44, height: 44).contentShape(Rectangle()) }
+        }
+    }
+
+    /// While selecting: what can be done with what's picked.
+    private var picking: some View {
+        let files = picked.filter { !$0.isDir }, movable = picked.filter { $0.trashable == true }
+        return VStack(spacing: 8) {
+            Text(selection.isEmpty ? "Tap the ones you want" : "\(selection.count) picked, \(Fmt.bytes(picked.compactMap(\.size).reduce(0, +)))").type(.footnote.monospacedDigit()).foregroundStyle(Color.quiet)
+            HStack(spacing: 6) {
+                Button(link.local ? "Share" : "To Phone") { save(files) }.disabled(files.isEmpty)
+                Button("Move") { pickItems = movable; pickOp = "move" }.disabled(!link.canEdit || movable.isEmpty)
+                Button("Copy") { pickItems = picked; pickOp = "copy" }.disabled(!link.canEdit || picked.isEmpty)
+                Button("Trash", role: .destructive) { confirmTrash = movable }.disabled(!link.canEdit || movable.isEmpty)
             }
+            .buttonStyle(.small)
         }
     }
 
@@ -433,25 +415,12 @@ struct FolderScreen: View {
 
     @ViewBuilder private var hud: some View {
         if let busy {
-            VStack(spacing: 10) {
-                ProgressView(value: progress).progressViewStyle(.linear).frame(width: 180).tint(.phosphor)
-                Text(busy).font(.footnote.weight(.semibold)).multilineTextAlignment(.center)
-                Text("\(Int(progress * 100))%").font(.caption.monospacedDigit()).foregroundStyle(Color.quiet)
+            VStack(alignment: .leading, spacing: 8) {
+                Text(busy).type(.headline)
+                ProgressView(value: progress)
+                Text("\(Int(progress * 100))%").type(.footnote.monospacedDigit()).foregroundStyle(Color.quiet)
             }
-            .padding(20)
-            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-        } else if loading && entries.isEmpty {
-            ProgressView()
-        }
-    }
-
-    @ViewBuilder private var toastView: some View {
-        if let toast {
-            Text(toast).font(.subheadline.weight(.semibold))
-                .padding(.horizontal, 16).padding(.vertical, 10)
-                .background(.ultraThinMaterial, in: Capsule())
-                .padding(.bottom, selecting ? 70 : 24)
-                .transition(.move(edge: .bottom).combined(with: .opacity))
+            .padding(20).frame(width: 280).modifier(Carded()).shadow(color: Skins.tokens.shadow, radius: 20, y: 8)
         }
     }
 
@@ -652,53 +621,6 @@ struct FileAction: Identifiable {
     let run: () -> Void
 }
 
-struct FileRow: View {
-    let entry: FileEntry
-    var subtitle: String? = nil
-    /// Date last modified always shows; in search and recents the folder it lives in follows it.
-    private var rowLine: String {
-        let when = entry.modified.map { "Modified \(Fmt.stamp($0))" }
-        guard let subtitle, !subtitle.isEmpty else { return when ?? "" }
-        return entry.modified == nil ? subtitle : "\(Fmt.stamp(entry.modified)) · \(subtitle)"
-    }
-    var body: some View {
-        HStack(spacing: 12) {
-            ThumbView(entry: entry, size: 80).frame(width: 36, height: 36)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(entry.shown).lineLimit(1)
-                Text(rowLine)
-                    .font(.caption).foregroundStyle(Color.quiet).lineLimit(1)
-            }
-            Spacer()
-            if let s = entry.size, !entry.isDir {
-                Text(Fmt.bytes(s)).font(.caption.monospacedDigit()).foregroundStyle(Color.quiet)
-            }
-        }
-        .contentShape(Rectangle())
-    }
-}
-
-struct FileCell: View {
-    let entry: FileEntry
-    var selected = false
-    var body: some View {
-        VStack(spacing: 6) {
-            ThumbView(entry: entry, size: 200)
-                .frame(width: 72, height: 72)
-                .overlay(alignment: .bottomTrailing) {
-                    if selected { Image(systemName: "checkmark.circle.fill").foregroundStyle(.white, Color.phosphor).font(.title3).offset(x: 6, y: 6) }
-                }
-            Text(entry.shown).font(.caption).lineLimit(2).multilineTextAlignment(.center)
-            if let s = entry.size, !entry.isDir { Text(Fmt.bytes(s)).font(.caption2.monospacedDigit()).foregroundStyle(Color.quiet) }
-            if let m = entry.modified { Text(Fmt.shortStamp(m)).font(.caption2.monospacedDigit()).foregroundStyle(.tertiary).lineLimit(1) }
-        }
-        .frame(maxWidth: .infinity)
-        .padding(6)
-        .background(selected ? Color.phosphor.opacity(0.15) : .clear, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-        .contentShape(Rectangle())
-    }
-}
-
 /// Real thumbnails from the Mac's Quick Look for pictures, PDFs and videos; icons for the rest.
 struct ThumbView: View {
     let entry: FileEntry
@@ -706,7 +628,7 @@ struct ThumbView: View {
     @EnvironmentObject var link: MacLink
     @State private var image: UIImage?
 
-    private var wantsThumb: Bool {
+    static func wants(_ entry: FileEntry) -> Bool {
         guard !entry.isDir else { return false }
         let ext = (entry.name as NSString).pathExtension.lowercased()
         return ["png", "jpg", "jpeg", "heic", "gif", "webp", "tiff", "pdf", "mov", "mp4", "m4v", "key", "pages", "numbers", "psd", "svg"].contains(ext)
@@ -716,15 +638,13 @@ struct ThumbView: View {
         Group {
             if let image {
                 Image(uiImage: image).resizable().scaledToFill()
-                    .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+                    .clipShape(RoundedRectangle(cornerRadius: min(6, Skins.tokens.radius), style: .continuous))
             } else {
-                Image(systemName: entry.symbol)
-                    .resizable().scaledToFit().padding(entry.isDir ? 2 : 6)
-                    .foregroundStyle(entry.isDir ? Color.folder : Color.quiet)
+                GeometryReader { g in Icon(FileIcons.file(entry)).font(.system(size: g.size.width * 0.66)).foregroundStyle(entry.isDir ? Color.folder : Color.quiet).frame(width: g.size.width, height: g.size.height) }
             }
         }
         .task(id: entry.path) {
-            guard wantsThumb else { return }
+            guard Self.wants(entry) else { return }
             let key = "\(link.local ? "phone" : "")\(entry.path)|\(size)" as NSString
             if let hit = ThumbCache.shared.object(forKey: key) { image = hit; return }
             guard let d = try? await link.call("thumb", ["path": entry.path, "size": size]),
@@ -745,14 +665,13 @@ private struct FileInfo: View {
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        List {
+        Page("Info", pulse: false) {
             Section {
                 VStack(spacing: 12) {
                     ThumbView(entry: entry, size: 400).frame(width: 140, height: 140)
-                    Text(entry.shown).font(.headline).multilineTextAlignment(.center)
+                    Text(entry.shown).type(.headline).multilineTextAlignment(.center)
                 }
-                .frame(maxWidth: .infinity).padding(.vertical, 8)
-                .listRowBackground(Color.clear)
+                .frame(maxWidth: .infinity).padding(.vertical, 8).clearRow()
             }
             Section {
                 if let s = entry.size { LabeledContent("Size", value: Fmt.bytes(s)) }
@@ -763,14 +682,12 @@ private struct FileInfo: View {
             }
             Section {
                 ForEach(actions) { a in
-                    Button(role: a.destructive ? .destructive : nil) { dismiss(); a.run() } label: { Label(a.title, systemImage: a.symbol) }
+                    Button(role: a.destructive ? .destructive : nil) { dismiss(); a.run() } label: { GoRow(icon: a.symbol, title: a.title, arrow: false) }.buttonStyle(.rowPress)
                 }
             } footer: {
                 if entry.trashable != true { Text("Triage protects system, Library, and hidden files from remote changes.").head() }
             }
         }
-        .navigationTitle("Info")
-        .navigationBarTitleDisplayMode(.inline)
     }
 }
 
@@ -782,10 +699,7 @@ struct FolderPicker: View {
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        NavigationStack {
-            PickerFolder(path: start, verb: verb) { dir in choose(dir); dismiss() }
-                .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
-        }
+        SheetStack("Cancel") { PickerFolder(path: start, verb: verb) { dir in choose(dir); dismiss() } }
     }
 }
 
@@ -797,19 +711,17 @@ private struct PickerFolder: View {
     @State private var dirs: [FileEntry] = []
 
     var body: some View {
-        List {
-            if path != "/" {
-                NavigationLink { PickerFolder(path: (path as NSString).deletingLastPathComponent, verb: verb, choose: choose).environmentObject(link) } label: {
-                    Label("Up to \(((path as NSString).deletingLastPathComponent as NSString).lastPathComponent)", systemImage: "arrow.turn.left.up")
+        Page((path as NSString).lastPathComponent, pulse: false) {
+            Section {
+                if path != "/" {
+                    let up = (path as NSString).deletingLastPathComponent
+                    NavigationLink { PickerFolder(path: up, verb: verb, choose: choose).environmentObject(link) } label: { GoRow(icon: "up", title: "Up to \((up as NSString).lastPathComponent)") }.buttonStyle(.rowPress)
+                }
+                ForEach(dirs) { d in
+                    NavigationLink { PickerFolder(path: d.path, verb: verb, choose: choose).environmentObject(link) } label: { GoRow(icon: "folder", title: d.name) }.buttonStyle(.rowPress)
                 }
             }
-            ForEach(dirs) { d in
-                NavigationLink { PickerFolder(path: d.path, verb: verb, choose: choose).environmentObject(link) } label: { Label(d.name, systemImage: "folder.fill") }
-            }
-        }
-        .navigationTitle((path as NSString).lastPathComponent)
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar { ToolbarItem(placement: .confirmationAction) { Button(verb) { choose(path) } } }
+        } foot: { Button(verb) { choose(path) }.buttonStyle(MainButton()) }
         .task {
             if let d = try? await link.call("list", ["path": path]), let all: [FileEntry] = decode(d["entries"] ?? []) { dirs = all.filter(\.isDir) }
         }

@@ -1,11 +1,5 @@
 package com.alenlvovich.triage.feature.tools
 
-import androidx.compose.material.icons.filled.RadioButtonUnchecked
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material3.TextButton
-import com.alenlvovich.triage.ui.components.SwipeTint
-import com.alenlvovich.triage.ui.components.SwipeRow
-import com.alenlvovich.triage.ui.components.SwipeAction
 import android.graphics.BitmapFactory
 import android.util.Base64
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -17,26 +11,19 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Icon
 import androidx.compose.material.icons.filled.UnfoldMore
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -48,21 +35,29 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.alenlvovich.triage.core.Core
 import com.alenlvovich.triage.core.link.args
 import com.alenlvovich.triage.core.models.Fmt
+import com.alenlvovich.triage.feature.files.LocalFiles
+import com.alenlvovich.triage.feature.files.fileWords
 import com.alenlvovich.triage.feature.home.HelpBar
-import com.alenlvovich.triage.feature.home.HelpTip
-import com.alenlvovich.triage.ui.nav.TitleBar
+import com.alenlvovich.triage.ui.components.SwipeAction
+import com.alenlvovich.triage.ui.components.SwipeRow
+import com.alenlvovich.triage.ui.components.SwipeTint
+import com.alenlvovich.triage.ui.skin.DropdownMenu
+import com.alenlvovich.triage.ui.skin.DropdownMenuItem
+import com.alenlvovich.triage.ui.skin.Icon
+import com.alenlvovich.triage.ui.skin.IconButton
+import com.alenlvovich.triage.ui.skin.TextButton
 import com.alenlvovich.triage.ui.theme.Triage
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
-import com.alenlvovich.triage.feature.files.LocalFiles
-import com.alenlvovich.triage.feature.files.fileWords
 
 /** A setting with a few choices, opened as a menu (a SwiftUI Picker in a List). */
 @Composable
@@ -194,14 +189,13 @@ fun DuplicatesScreen() {
                     section(fileName(g.firstOrNull()?.path ?: "") + " · " + Fmt.bytes(g.firstOrNull()?.size ?: 0.0) + " × ${g.size}", key = "g$gi") {
                         g.forEachIndexed { i, f ->
                             val on = f.path in marked
-                            Row(Modifier.clickable {
+                            Row(Modifier.semantics { stateDescription = if (on) "Goes to the ${w.trash}" else "Stays" }.clickable {
                                 if (on) marked = marked - f.path
                                 else if (Dupes.canMark(f.path, g.map { it.path }, marked)) marked = marked + f.path
                                 else scope.launch { s.flash(view, "That's the last copy, so it stays") }
                             }.then(RowPad),
                                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                Icon(if (on) Icons.Filled.CheckCircle else Icons.Filled.RadioButtonUnchecked, if (on) "Goes to the ${w.trash}" else "Stays",
-                                    tint = if (on) Triage.palette.accent else Triage.palette.secondary)
+                                Tick(on)
                                 Column {
                                     Text(folderOf(f.path, home), maxLines = 2, style = MaterialTheme.typography.bodyMedium, color = Triage.palette.text)
                                     Text("Modified " + Fmt.date(f.modified), style = MaterialTheme.typography.bodySmall, color = Triage.palette.secondary)
@@ -343,7 +337,7 @@ fun UninstallerScreen() {
     }
     LaunchedEffect(round) { load(round > 0); while (loading) { delay(1000); load(false) } }
 
-    TitleBar("App Uninstaller") {
+    com.alenlvovich.triage.feature.home.HelpBar("App Uninstaller", "Uninstalling takes the settings and caches an app left behind too. Everything goes to the ${w.trash}.") {
         Box {
             IconButton(onClick = { sortMenu = true }) { Icon(Icons.AutoMirrored.Filled.Sort, "Sort") }
             DropdownMenu(sortMenu, onDismissRequest = { sortMenu = false }) {
@@ -351,12 +345,11 @@ fun UninstallerScreen() {
                 DropdownMenuItem(text = { Text("A to Z", fontWeight = if (!bySize) FontWeight.SemiBold else null) }, onClick = { sortMenu = false; bySize = false })
             }
         }
-        HelpTip("Uninstalling takes the settings and caches an app left behind too. Everything goes to the ${w.trash}.")
     }
     ToolChrome(s) {
         ToolList(onRefresh = { round++ }) {
             item(key = "search") {
-                com.alenlvovich.triage.ui.components.SearchField(query, { query = it }, "Find an app", Modifier.padding(bottom = 14.dp))
+                com.alenlvovich.triage.ui.skin.SearchField(query, { query = it }, "Find an app", Modifier.padding(bottom = 14.dp))
             }
             if (loading) item(key = "busy") { Busy("Measuring apps…") }
             rows(Uninstall.shown(apps, query, bySize), key = { it.path }, headerKey = "apps") { a ->
@@ -369,12 +362,10 @@ fun UninstallerScreen() {
                         AppIcon(a.path)
                         Column(Modifier.weight(1f)) {
                             Text(a.name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = Triage.palette.text)
-                            Text(Uninstall.detail(a), style = MaterialTheme.typography.bodySmall, color = Triage.palette.secondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(Fmt.bytes(a.size + a.leftoverBytes) + " · " + Uninstall.detail(a), style = MaterialTheme.typography.bodySmall, color = Triage.palette.secondary)
                         }
-                        Column(horizontalAlignment = Alignment.End) {
-                            Text(Fmt.bytes(a.size + a.leftoverBytes), style = MaterialTheme.typography.bodyMedium, color = Triage.palette.text)
-                            if (edit) TextButton(onClick = { removing = a }, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp)) { Text("Uninstall", color = Triage.palette.warn) }
-                        }
+                        // its word ends where the rows end
+                        if (edit) TextButton(onClick = { removing = a }, Modifier.offset(x = 12.dp), danger = true) { Text("Uninstall") }
                     }
                     DropdownMenu(menu, onDismissRequest = { menu = false }) {
                         DropdownMenuItem(text = { Text("Uninstall…", color = Triage.palette.warn) }, leadingIcon = { Icon(Icons.Filled.Delete, null, tint = Triage.palette.warn) },

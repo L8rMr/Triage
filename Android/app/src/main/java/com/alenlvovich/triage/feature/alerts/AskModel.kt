@@ -24,6 +24,8 @@ data class PhoneAsk(
 ) {
     /** The last part of the folder, for a sentence: "website". */
     val place: String? get() = folder.trimEnd('/', '\\').split('/', '\\').last().ifEmpty { null }
+    /** The question as one sentence: "Claude Code wants to put the new website online". */
+    val sentence: String get() = if (about.isEmpty()) headline else "$from wants to ${about.trim().trimEnd('.').replaceFirstChar { it.lowercase() }}"
     /** "Claude Code wants to run 3 commands": the title, with how much there is to read. */
     val headline: String get() {
         if (kind != "permission" || !title.endsWith("wants to run")) return title
