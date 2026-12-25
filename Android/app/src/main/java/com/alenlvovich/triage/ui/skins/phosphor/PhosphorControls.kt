@@ -47,6 +47,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -407,7 +408,7 @@ internal fun PhosphorDialog(d: DialogSpec) = Over(0.6f, d.close) {
 @Composable
 internal fun PhosphorSheet(close: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
     val scan = rememberExtra(SCAN)
-    ModalBottomSheet(close, shape = RectangleShape, containerColor = Glass, contentColor = Normal, tonalElevation = 0.dp, scrimColor = Color.Black.copy(alpha = 0.6f), dragHandle = null) {
+    ModalBottomSheet(close, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), shape = RectangleShape, containerColor = Glass, contentColor = Normal, tonalElevation = 0.dp, scrimColor = Color.Black.copy(alpha = 0.6f), dragHandle = null) {
         CompositionLocalProvider(LocalScanned provides true, LocalKeys provides Keys.None, LocalBoxed provides false) {
             Cells {
                 Column(Modifier.scanLines(scan).drawBehind { drawRect(Normal, size = Size(size.width, 2.dp.toPx())) }.navigationBarsPadding()) {
