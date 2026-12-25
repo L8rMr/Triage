@@ -52,7 +52,8 @@ public sealed partial class LinuxSkin
     public override FrameworkElement IconButton(string icon, Action act, string? tip, double size, bool on) => new Press(Part.Icon, Icon(icon, 14, null), act, tip ?? icon) { Width = size <= 11 ? 28 : 34, Height = size <= 11 ? 28 : 34, On = on, ToolTip = tip, VerticalAlignment = VerticalAlignment.Center };
     public override FrameworkElement Choice<V>(IList<(V value, string label)> items, V current, Action<V> pick, bool wide = false)
     {
-        Panel p = wide ? new UniformGrid { Rows = 1 } : new StackPanel { Orientation = Orientation.Horizontal }; foreach (var (v, label) in items) { var val = v; p.Children.Add(new Press(Part.Choice, Ui.Lbl(label, 13, FontWeights.Bold), () => pick(val), label) { On = Equals(v, current), Height = HeightOf(Part.Choice), Padding = wide ? new Thickness(4, 0, 4, 0) : PadOf(Part.Choice) }); }
+        // across all the room there is, a longer word gets more of it
+        Panel p = wide ? new Grid() : new StackPanel { Orientation = Orientation.Horizontal }; foreach (var (v, label) in items) { var val = v; var b = new Press(Part.Choice, Ui.Lbl(label, 13, FontWeights.Bold), () => pick(val), label) { On = Equals(v, current), Height = HeightOf(Part.Choice), Padding = wide ? new Thickness(4, 0, 4, 0) : PadOf(Part.Choice) }; if (p is Grid g) { g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(label.Length + 4, GridUnitType.Star) }); Grid.SetColumn(b, g.ColumnDefinitions.Count - 1); } p.Children.Add(b); }
         KeyboardNavigation.SetDirectionalNavigation(p, KeyboardNavigationMode.Cycle); return new Box(Part.ChoiceFrame, p) { HorizontalAlignment = wide ? HorizontalAlignment.Stretch : HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center, Height = HeightOf(Part.ChoiceFrame) };
     }
     /// One button that flips between a list and a grid, and shows which it is.
@@ -107,7 +108,7 @@ public sealed partial class LinuxSkin
     public override FrameworkElement Item(UIElement? icon, string title, string? sub, UIElement? right, Action? click, string tone) => Item2(icon, title, sub, right, click, tone, null);
     internal FrameworkElement Item2(UIElement? icon, string title, string? sub, UIElement? right, Action? click, string tone, string? end)
     {
-        var words = Ui.V(0, Say(title)); if (!string.IsNullOrEmpty(sub)) words.Children.Add(Say(sub, 12.5, c: tone switch { "warn" => T.Warn, "warm" => T.Busy, _ => T.Dim }, wrap: true)); words.VerticalAlignment = VerticalAlignment.Center; var d = new DockPanel { MinHeight = 38 * Look.Density, Margin = new Thickness(0, 7 * Look.Density, 0, 7 * Look.Density) };
+        var words = Ui.V(0, Say(title, wrap: true)); if (!string.IsNullOrEmpty(sub)) words.Children.Add(Say(sub, 12.5, c: tone switch { "warn" => T.Warn, "warm" => T.Busy, _ => T.Dim }, wrap: true)); words.VerticalAlignment = VerticalAlignment.Center; var d = new DockPanel { MinHeight = 38 * Look.Density, Margin = new Thickness(0, 7 * Look.Density, 0, 7 * Look.Density) };
         if (icon is FrameworkElement i) { i.Margin = new Thickness(0, 0, 12, 0); i.VerticalAlignment = VerticalAlignment.Center; DockPanel.SetDock(i, Dock.Left); d.Children.Add(i); } if (end != null) { var a = Go(end); a.Margin = new Thickness(12, 0, 3, 0); DockPanel.SetDock(a, Dock.Right); d.Children.Add(a); } if (right is FrameworkElement r) { r.Margin = new Thickness(14, 0, 0, 0); r.VerticalAlignment = VerticalAlignment.Center; DockPanel.SetDock(r, Dock.Right); d.Children.Add(r); } d.Children.Add(words); return click == null ? d : new Press(Part.Line, d, click, title);
     }
     public override FrameworkElement Fact(string name, string value) { var g = Cols(-1, -1.6); g.ColumnDefinitions[0].MaxWidth = 200 * Big; g.Margin = new Thickness(0, 3, 0, 3); At(g, Dim(name), 0).Also(t => { t.VerticalAlignment = VerticalAlignment.Top; t.Margin = new Thickness(0, 0, 8, 0); }); At(g, Say(value, wrap: true), 1).ToolTip = value; return g; }
@@ -181,8 +182,11 @@ public sealed partial class LinuxSkin
         var row = Ui.H(14, Say(text, c: Colors.White)); if (action != null) { var t = Say(action, 14.67, true, Colors.White); var ground = new Border { Child = t, CornerRadius = new CornerRadius(17 * Big), Background = B(Colors.White, 0.13), Padding = new Thickness(17, 0, 17, 0) }; var b = new Press(Part.Act, ground, act, action) { Height = 34 * Big, Padding = default, VerticalContentAlignment = VerticalAlignment.Stretch, VerticalAlignment = VerticalAlignment.Center }; b.Changed += s => ground.Background = B(Colors.White, s.Down ? 0.32 : s.Hover || s.Focus ? 0.22 : 0.13); row.Children.Add(b); }
         var shut = new Press(Part.Act, Icon("close", 14, Brushes.White), close, "Close") { Width = 30, Height = 34, Padding = default, HorizontalContentAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(-8, 0, 0, 0) }; row.Children.Add(shut);
         // in the middle of the page, not of the window, and over a bar along the bottom
-        var foot = View?.HasFoot == true ? 76.0 : 24; return new Box(Part.Toast, row) { Height = HeightOf(Part.Toast), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness((View?.SideWide ?? 232) + 12, 0, 12, foot) };
+        said = new Box(Part.Toast, row) { Height = HeightOf(Part.Toast), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Bottom }; Settle(); return said;
     }
+    Box? said;
+    /// Another page may have a bar along the bottom: the message moves out of its way.
+    internal void Settle() { if (said != null) said.Margin = new Thickness((View?.SideWide ?? 232) + 12, 0, 12, View?.HasFoot == true ? 76 : 24); }
     /// A window button: a gray circle, twenty-four across.
     internal Press Cap(Window w, Caption.Do what)
     {
@@ -197,8 +201,8 @@ public sealed partial class LinuxSkin
     public override FrameworkElement PanelFrame(UIElement body) { var shade = new System.Windows.Media.Effects.DropShadowEffect { Color = Colors.Black, Opacity = 0.2, BlurRadius = 14, ShadowDepth = 2, Direction = 270 }; shade.Freeze(); return new Grid { Margin = new Thickness(14), Children = { new Border { Background = B(MenuC), CornerRadius = new CornerRadius(15), Effect = shade }, new Box(Part.Panel, body) { Padding = default } } }; }
     public override FrameworkElement? Tray(TrayParts p)
     {
-        p.Free(); void Leave(Action a) { p.Close(); a(); } var tabs = p.Tabs(); tabs.Margin = new Thickness(10, 10, 10, 0); p.Body.Margin = new Thickness(20, 12, 20, 0); p.Pulse.Margin = default; var says = new Live(() => Ui.H(9, Say($"{Vitals.Bpm:0} bpm", 14.67, true), Dim(Vitals.Word))) { Margin = new Thickness(20, 12, 20, 2) };
+        p.Free(); void Leave(Action a) { p.Close(); a(); } var tabs = p.Tabs(); tabs.Margin = new Thickness(10, 10, 10, 0); p.Body.Margin = new Thickness(16, 12, 16, 0); p.Pulse.Margin = default; var says = new Live(() => Ui.H(9, Say($"{Vitals.Bpm:0} bpm", 14.67, true), Dim(Vitals.Word))) { Margin = new Thickness(16, 12, 16, 2) };
         var foot = Cols(-1, 8, 0); foot.Margin = new Thickness(10, 6, 10, 10); At(foot, new Key(this, "Open Triage", () => Leave(TriageApplication.Current.ShowMain)), 0); var set = new Press(Part.Other, Icon("settings", 14, null), () => Leave(() => TriageApplication.Current.Go("settings")), "Settings") { Width = 34, Height = 34 * Big, Padding = default, ToolTip = "Settings" }; At(foot, set, 2); var space = new Key(this, "Free Up Space", () => Leave(() => TriageApplication.Current.Go("clean"))) { Margin = new Thickness(10, 8, 10, 0) };
-        return PanelFrame(new StackPanel { Width = 316 * Math.Min(1.25, Big), Margin = new Thickness(1), Children = { tabs, says, Trace(p.Pulse, 56), p.Body, space, foot } });
+        return PanelFrame(new StackPanel { Width = 316 * Math.Min(1.3, Big), Margin = new Thickness(1), Children = { tabs, says, Trace(p.Pulse, 56), p.Body, space, foot } });
     }
 }

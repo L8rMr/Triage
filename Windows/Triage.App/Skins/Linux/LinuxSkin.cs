@@ -136,7 +136,7 @@ public sealed partial class LinuxSkin : Skin
     };
     public override Thickness PadOf(Part p) => p switch
     {
-        Part.Main or Part.Other => new(17, 0, 17, 0), Part.Link => new(9, 0, 9, 0), Part.Choice => new(12, 0, 12, 0), Part.ChoiceFrame => new(3), Part.Chip => new(14, 0, 14, 0), Part.Nav => new(12, 0, 12, 0), Part.NavChild => new(36, 0, 12, 0), Part.Row => new(12, 0, 12, 0), Part.Line => new(12, 0, 12, 0), Part.Tile => new(12, 0, 12, 0), Part.MenuItem => new(12, 0, 12, 0), Part.Menu => new(6), Part.Field => new(10, 0, 10, 0), Part.Card => new(15), Part.Need => new(12, 8, 12, 8), Part.Well => new(12), Part.Tag => new(7, 0, 7, 0), Part.Badge => new(6, 0, 6, 0), Part.Tip => new(10, 6, 10, 6), Part.Dialog => new(24), Part.Toast => new(17, 0, 6, 0), _ => base.PadOf(p),
+        Part.Main or Part.Other => new(17, 0, 17, 0), Part.Link => new(4, 0, 4, 0), Part.Choice => new(12, 0, 12, 0), Part.ChoiceFrame => new(3), Part.Chip => new(14, 0, 14, 0), Part.Nav => new(12, 0, 12, 0), Part.NavChild => new(36, 0, 12, 0), Part.Row => new(12, 0, 12, 0), Part.Line => new(12, 0, 12, 0), Part.Tile => new(12, 0, 12, 0), Part.MenuItem => new(12, 0, 12, 0), Part.Menu => new(6), Part.Field => new(10, 0, 10, 0), Part.Card => new(15), Part.Need => new(12, 8, 12, 8), Part.Well => new(12), Part.Tag => new(7, 0, 7, 0), Part.Badge => new(6, 0, 6, 0), Part.Tip => new(10, 6, 10, 6), Part.Dialog => new(24), Part.Toast => new(17, 0, 6, 0), _ => base.PadOf(p),
     };
     public override double HeightOf(Part p, bool small = false) => p switch
     {

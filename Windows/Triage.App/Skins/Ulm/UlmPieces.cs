@@ -94,7 +94,7 @@ public sealed partial class UlmSkin
     {
         public SlabKey(UlmSkin k, string label, Action act, bool on, double l, double q, FrameworkElement? icon = null) : base(Part.Act, null, act, label)
         {
-            FrameworkElement inside = icon ?? k.Say(label, 13); if (inside is TextBlock t) t.ClearValue(TextBlock.ForegroundProperty); inside.HorizontalAlignment = HorizontalAlignment.Center; inside.Margin = icon == null ? new Thickness(12, 0, 12, 0) : new Thickness(8, 0, 8, 0); var face = new Face(k, l, q, 1, inside); Content = face; Padding = default; HorizontalContentAlignment = HorizontalAlignment.Stretch; VerticalContentAlignment = VerticalAlignment.Stretch; Height = 28 * Big; VerticalAlignment = VerticalAlignment.Center;
+            FrameworkElement inside = icon ?? k.Say(label, 13); if (inside is TextBlock t) t.ClearValue(TextBlock.ForegroundProperty); inside.HorizontalAlignment = HorizontalAlignment.Center; inside.Margin = icon == null ? new Thickness(12, 0, 12, 0) : new Thickness(8, 0, 8, 0); var face = new Face(k, l, q, 1, inside); Content = face; Tag = label; Padding = default; HorizontalContentAlignment = HorizontalAlignment.Stretch; VerticalContentAlignment = VerticalAlignment.Stretch; Height = 28 * Big; VerticalAlignment = VerticalAlignment.Center;
             void Show(State s) { face.State = s; System.Windows.Documents.TextElement.SetForeground(face, B(s.Off ? k.T.Dim : s.On ? k.OnDown : k.T.Ink)); } Changed += Show; On = on; Show(State);
         }
     }
@@ -167,7 +167,7 @@ public sealed partial class UlmSkin
     static double Wide(FrameworkElement? e) { if (e == null) return 0; e.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity)); return e.DesiredSize.Width; }
     public override UIElement Page(PageSpec p)
     {
-        var top = Tools.All.Any(t => t.Title == p.Name) ? 16 : 24; var head = PageHead(p); Under(p.Body.FirstOrDefault());
+        var top = Tools.All.Any(t => t.Title == p.Name) ? 16 : 24; var head = PageHead(p); if (p.Name != "Settings") Under(p.Body.FirstOrDefault());
         if (p.Fill)
         {
             var d = new DockPanel { Margin = new Thickness(Side, top, Side, 0) }; DockPanel.SetDock(head, Dock.Top); d.Children.Add(head); if (p.Foot is FrameworkElement foot) { DockPanel.SetDock(foot, Dock.Bottom); d.Children.Add(foot); }
@@ -176,7 +176,7 @@ public sealed partial class UlmSkin
         var col = new StackPanel(); col.Children.Add(head); foreach (var b in p.Body) col.Children.Add(b); var s = Roll(col, top); if (p.Foot is not FrameworkElement end) return s; end.Margin = new Thickness(Side, 0, Side, 0); return new FootPanel(s, end);
     }
     /// The first group stands under the title's own line, so it doesn't draw another.
-    static void Under(UIElement? e) { if (e is StackPanel { Children: [Border { Height: 1 } line, ..] } v) { line.Visibility = Visibility.Collapsed; v.Margin = new Thickness(v.Margin.Left, 0, v.Margin.Right, v.Margin.Bottom); } }
+    static void Under(UIElement? e) { if (e is StackPanel { Children: [Border { Height: 1 } line, ..] } v) { line.Visibility = Visibility.Collapsed; v.Margin = new Thickness(v.Margin.Left, 0, v.Margin.Right, v.Margin.Bottom); } else if (e is FrameworkElement { Margin.Top: < 8 } f) f.Margin = new Thickness(f.Margin.Left, 8, f.Margin.Right, f.Margin.Bottom); }
     /// The end of a list. Its key is the page's answer, so it's the yellow one, at the lower right.
     public override FrameworkElement Foot(string title, string note, UIElement? button)
     {

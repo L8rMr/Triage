@@ -91,7 +91,7 @@ sealed class UlmShell : ShellView
     {
         railRow.Height = new GridLength(low ? 44 : 48); glassRow.Height = new GridLength(low ? 64 : 120); deckRow.Height = GridLength.Auto; deck.MinHeight = low ? 84 : 96;
         // the face stops growing, and stands in the middle
-        foreach (var e in new FrameworkElement[] { rail, deck, foot }) { e.Margin = new Thickness(Side, 0, Side, 0); e.MaxWidth = 1328; } if (glass.Parent is not null) { } ((FrameworkElement)Children[1]).Margin = new Thickness(Side, 0, Side, 0); ((FrameworkElement)Children[1]).MaxWidth = 1328; Host.MaxWidth = 1328 + 2 * Side;
+        foreach (var e in new FrameworkElement[] { rail, deck, foot }) { e.Margin = new Thickness(Side, 0, Side, 0); e.MaxWidth = 1328; } ((FrameworkElement)Children[1]).Margin = new Thickness(Side, 0, Side, 0); ((FrameworkElement)Children[1]).MaxWidth = 1328; Host.MaxWidth = 1328 + 2 * Side;
     }
 
     // MARK: The glass

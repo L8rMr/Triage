@@ -155,7 +155,7 @@ public sealed partial class UlmSkin : Skin
     };
     public override Thickness PadOf(Part p) => p switch
     {
-        Part.Main or Part.Other or Part.Choice or Part.Chip => new(12, 0, 12, 0), Part.Link => new(2, 0, 2, 0), Part.ChoiceFrame => new(0), Part.Nav => new(8, 0, 8, 0), Part.NavChild => new(24, 0, 8, 0), Part.Row => new(8, 0, 8, 0), Part.MenuItem => new(12, 0, 12, 0), Part.Menu => new(1), Part.Field => new(11, 0, 11, 0), Part.Need => new(0, 12, 0, 12), Part.Card => new(0, 12, 0, 12), Part.Well => new(12), Part.Tag => new(6, 0, 6, 0), Part.Badge => new(5, 0, 5, 0), Part.Tip => new(10, 5, 10, 5), Part.Dialog => new(24), _ => base.PadOf(p),
+        Part.Main or Part.Other or Part.Choice or Part.Chip => new(12, 0, 12, 0), Part.Link => new(4, 0, 4, 0), Part.ChoiceFrame => new(0), Part.Nav => new(8, 0, 8, 0), Part.NavChild => new(24, 0, 8, 0), Part.Row => new(8, 0, 8, 0), Part.MenuItem => new(12, 0, 12, 0), Part.Menu => new(1), Part.Field => new(11, 0, 11, 0), Part.Need => new(0, 12, 0, 12), Part.Card => new(0, 12, 0, 12), Part.Well => new(12), Part.Tag => new(6, 0, 6, 0), Part.Badge => new(5, 0, 5, 0), Part.Tip => new(10, 5, 10, 5), Part.Dialog => new(24), _ => base.PadOf(p),
     };
     public override double HeightOf(Part p, bool small = false) => p switch
     {

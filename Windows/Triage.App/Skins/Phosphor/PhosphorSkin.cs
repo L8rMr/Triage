@@ -179,7 +179,7 @@ public sealed class PhosphorSkin : Skin
     // MARK: Pressed things
 
     public override FrameworkElement Button(string text, Action act, bool main, string? icon, bool small) { text = text.TrimEnd('…'); return new Bracket(KeyFor(text), text, act, text) { Tag = text }; }
-    public override FrameworkElement Link(string text, Action act) => new Press(Part.Link, Ui.Lbl(text), act, text) { Height = CH, Padding = new Thickness(0) }.Also(p => p.Changed += s => ((TextBlock)p.Content).TextDecorations = s.Hover ? null : TextDecorations.Underline).Also(p => ((TextBlock)p.Content).TextDecorations = TextDecorations.Underline);
+    public override FrameworkElement Link(string text, Action act) => new Press(Part.Link, Ui.Lbl(text), act, text) { Height = CH, Padding = new Thickness(4, 0, 4, 0) }.Also(p => p.Changed += s => ((TextBlock)p.Content).TextDecorations = s.Hover ? null : TextDecorations.Underline).Also(p => ((TextBlock)p.Content).TextDecorations = TextDecorations.Underline);
     public override FrameworkElement IconButton(string icon, Action act, string? tip, double size, bool on)
     {
         var words = icon switch
@@ -407,7 +407,7 @@ public sealed class PhosphorSkin : Skin
         var top = new Grid(); top.ColumnDefinitions.Add(new ColumnDefinition()); top.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(10 * CW) }); top.Children.Add(p.Pulse);
         var beat = new Live(() => Ui.V(0, Glass.Line(1, Bold($"{Vitals.Bpm:0}"), Plain(" bpm")), Glass.Line(1, Half(Vitals.Word)))) { Margin = new Thickness(CW, CH, 0, 0) }; Grid.SetColumn(beat, 1); top.Children.Add(beat); v.Children.Add(top);
         v.Children.Add(new Live(() => Glass.Line(1, Needs.Count > 0 && !Demo.On ? Bold(Needs.Sentence) : Plain($"{Vitals.Computer} is on and doing well.")))); v.Children.Add(Rule(Lit.Half)); v.Children.Add(p.Tabs()); v.Children.Add(new Border { Height = CH / 2 }); v.Children.Add(p.Body); v.Children.Add(Rule(Lit.Half)); p.Buttons.Margin = default; v.Children.Add(p.Buttons);
-        return PanelFrame(v);
+        return PanelFrame(new Border { Child = v });      // in a box of its own, so it keeps the blank columns at its sides
     }
 
     // MARK: Files' columns, in cells

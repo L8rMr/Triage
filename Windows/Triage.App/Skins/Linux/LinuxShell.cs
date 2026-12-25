@@ -73,7 +73,7 @@ sealed class LinuxShell : ShellView
 
     public override void Moved(string r)
     {
-        route = r; if (r != "search") seeking = false; title.Text = Nav.TitleOf(r); var tool = r.StartsWith("tool:") && r != "tool:alerts" && Nav.Pinned.All(p => p.Route != r) || r is "slow" or "search" || r.StartsWith("pro:"); back.Visibility = tool ? Visibility.Visible : Visibility.Collapsed; under.Visibility = Visibility.Collapsed; beat.Visibility = r is "home" or "heart" ? Visibility.Collapsed : Visibility.Visible; Rows(); Bars(); Beat(); if (!Nav.IsFiles(r)) header.Visibility = Visibility.Visible; else Covered();
+        route = r; if (r != "search") seeking = false; title.Text = Nav.TitleOf(r); var tool = r.StartsWith("tool:") && r != "tool:alerts" && Nav.Pinned.All(p => p.Route != r) || r is "slow" or "search" || r.StartsWith("pro:"); back.Visibility = tool ? Visibility.Visible : Visibility.Collapsed; under.Visibility = Visibility.Collapsed; beat.Visibility = r is "home" or "heart" ? Visibility.Collapsed : Visibility.Visible; Rows(); Bars(); Beat(); if (!Nav.IsFiles(r)) header.Visibility = Visibility.Visible; else Covered(); Dispatcher.BeginInvoke(k.Settle, System.Windows.Threading.DispatcherPriority.Loaded);
     }
     public override void Beat()
     {
