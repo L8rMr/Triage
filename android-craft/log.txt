@@ -1,3 +1,2 @@
-BUILD SUCCESSFUL in 2m 36s
-no "MacBook Pro, connected.*" to tap (computers)
+BUILD SUCCESSFUL in 4m 49s
 no "Find a tool" to tap (find)
