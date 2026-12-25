@@ -10,7 +10,7 @@ final class Win95Skin: Skin {
         var t = Tokens.from(id)
         t.radius = 0; t.pad = 8; t.gap = 12; t.inset = 10; t.row = 46; t.buttonHeight = 46; t.field_ = 44
         t.ink = .black; t.dim = .black; t.hint = .black; t.line = W95.shadow; t.edge = W95.shadow; t.track = Palette.hex(0xA0A0A0)
-        t.good = W95.green; t.busy = W95.maroon; t.warn = W95.maroon; t.goodText = W95.green; t.busyText = W95.maroon; t.warnText = W95.maroon
+        t.good = W95.green; t.busy = W95.maroon; t.warn = W95.maroon; t.goodText = Color(red: 0, green: 0x55 / 255, blue: 0); t.busyText = W95.maroon; t.warnText = W95.maroon
         t.danger = W95.maroon; t.dangerInk = .white
         // navy goes behind white words only, and this look draws those itself
         t.selection = W95.lit; t.selectionInk = .black
