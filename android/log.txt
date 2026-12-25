@@ -1,2 +1,4 @@
-e: The daemon has terminated unexpectedly on startup attempt #1 with error code: 0. The daemon process output:
-BUILD SUCCESSFUL in 3m 58s
+> Task :app:compileDebugKotlin FAILED
+e: file:///home/runner/work/Triage/Triage/Android/app/src/main/java/com/alenlvovich/triage/feature/tools/ToolsScreen.kt:263:1 Syntax error: Expecting a top level declaration.
+e: file:///home/runner/work/Triage/Triage/Android/app/src/main/java/com/alenlvovich/triage/ui/skin/ShellState.kt:68:54 This foundation API is experimental and is likely to change or be removed in the future.
+BUILD FAILED in 1m 50s
