@@ -87,7 +87,7 @@ class EcgEngine {
             while ((beats.lastOrNull()?.t ?: 0.0) < now + 1.5) {
                 val rr = 60 / bpm
                 breath += rr
-                val gap = rr * (1 + kotlin.math.sin(breath * 2 * Math.PI / 4.5) * 0.02)                    // breathing, and no more than that
+                val gap = rr * (1 + kotlin.math.sin(breath * 2 * Math.PI / 4.5) * 0.055 + wobble(breath) * 0.03)   // quicker breathing in, slower out, and no two beats quite alike
                 beats.add(Beat(max((beats.lastOrNull()?.t ?: -9.0) + gap, now + 0.3), rr))
             }
             for (x in beats) if (x.t > was && x.t <= now) onBeat?.invoke(bpm)
@@ -107,7 +107,7 @@ class EcgEngine {
             val d = t - b.t; val k = sqrt(b.rr); val pr = 0.115 + 0.0375 * min(b.rr, 1.2)
             val beat = g(d, -pr, 0.026, 0.019, 0.12) + g(d, -DIP, 0.0055, 0.0055, -0.09) + g(d, 0.0, 0.0078, 0.0072, 1.0) +
                 g(d, DIP, 0.0065, 0.0065, -0.20) + g(d, 0.285 * k, 0.075 * k, 0.036 * k, 0.26)
-            v += beat * (1 + 0.03 * kotlin.math.sin(b.t * 2 * Math.PI / 4.2))
+            v += beat * (1 + 0.09 * kotlin.math.sin(b.t * 2 * Math.PI / 4.2) + 0.05 * wobble(b.t))
         }
         return v
     }
@@ -129,6 +129,8 @@ class EcgEngine {
         const val SPAN = 4.0                // seconds across the width
 
         fun rate(b: Double) = b.coerceIn(30.0, 220.0)
+        /** The same small number, -1 to 1, for the same beat every time it's drawn. */
+        fun wobble(x: Double): Double { val s = kotlin.math.sin(x * 12.9898) * 43758.5453; return (s - kotlin.math.floor(s)) * 2 - 1 }
         const val DIP = 0.023       // the small dips sit this close to the spike
         private fun g(x: Double, mu: Double, l: Double, r: Double, a: Double): Double { val z = (x - mu) / (if (x < mu) l else r); return a * exp(-0.5 * z * z) }
 
@@ -167,15 +169,9 @@ class Sweep(private val e: EcgEngine) {
         while (e.now >= start + span && guard++ < 1000) { lastStart = start; lastSpan = span; start += span; span = whole() }
     }
 
-    /** Where the old line may begin again after the gap: never in the middle of a bump or a spike. */
+    /** Where the old line begins again after the gap. */
     fun clear(t0: Double): Double {
-        var t = t0
-        for (b in e.beats) {
-            if (t > b.t - 0.23 && t < b.t + 0.07) t = b.t + 0.07
-            val qt = 0.40 * sqrt(b.rr)
-            if (t > b.t + qt * 0.36 && t < b.t + qt * 0.98) t = b.t + qt * 0.98
-        }
-        return t
+        return t0       // a narrow gap just ahead of the pen, as on a monitor: it wipes a sliver, never a whole beat
     }
 }
 
