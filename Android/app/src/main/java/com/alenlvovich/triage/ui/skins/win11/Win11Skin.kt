@@ -96,6 +96,8 @@ class Win11Skin : ClassicSkin("win11") {
     override fun Title(text: String, kind: TitleKind, modifier: Modifier) = Text(text, modifier.semantics { heading() }, color = Triage.palette.text,
         style = if (kind == TitleKind.Page) MaterialTheme.typography.headlineLarge else MaterialTheme.typography.headlineMedium)
     @Composable override fun Label(text: String, modifier: Modifier) = Text(text, modifier.semantics { heading() }, color = Triage.palette.secondary, style = MaterialTheme.typography.titleSmall)
+    /** Fluent points onward with a chevron; the kit's "forward" is an arrow. */
+    @Composable override fun Icon(i: IconSpec, said: String?, modifier: Modifier, tint: Color) = super.Icon(if (i.name == "forward") IconSpec(i.vector, "chevron", i.chosen) else i, said, modifier, tint)
     @Composable override fun Divider(modifier: Modifier) = W11Rule(modifier)
     @Composable override fun Facts(rows: List<Pair<IconSpec, String>>, modifier: Modifier) = W11Facts(rows, modifier)
     /** The top bar has it on Remote too. */

@@ -66,6 +66,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.offset
 import com.alenlvovich.triage.ui.components.ButtonKind
 import com.alenlvovich.triage.ui.skin.Art
 import com.alenlvovich.triage.ui.skin.ButtonSpec
@@ -222,8 +223,8 @@ internal fun BookLevel(l: LevelSpec, modifier: Modifier) {
     val press = l.open?.let { o -> Modifier.clickable(onClickLabel = "Open ${l.title}", role = Role.Button, onClick = o) } ?: Modifier
     Column(modifier.fillMaxWidth().then(press).semantics(mergeDescendants = true) {}.drawBehind { drawRect(rule, Offset(0f, size.height - 1.dp.toPx()), Size(size.width, 1.dp.toPx())) }.padding(top = 9.dp, bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(l.title, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = p.text)
-            Text(l.value, Modifier.weight(2f, fill = false), style = MaterialTheme.typography.labelLarge, color = p.secondary, textAlign = TextAlign.End)
+            Text(l.title, style = MaterialTheme.typography.bodyLarge, color = p.text)
+            Text(l.value, Modifier.weight(1f), style = MaterialTheme.typography.labelLarge, color = p.secondary, textAlign = TextAlign.End)
             if (l.open != null) Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, Modifier.size(16.dp), tint = p.text)
         }
         Circles(l.fraction, Modifier, l.stress, l.mark)

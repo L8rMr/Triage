@@ -391,8 +391,8 @@ internal fun W11Level(l: LevelSpec, modifier: Modifier) {
     val word = if (l.stress >= 0.75) p.warn else if (l.stress >= 0.6) p.heat else p.secondary
     Column(modifier.fillMaxWidth().then(press).semantics(mergeDescendants = true) {}.padding(start = 16.dp, end = 16.dp, top = 11.dp, bottom = 9.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(l.title, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = p.text)
-            Text(l.value, Modifier.weight(2f, fill = false), style = MaterialTheme.typography.bodyLarge.copy(fontFeatureSettings = "tnum"), color = p.secondary, textAlign = TextAlign.End)
+            Text(l.title, style = MaterialTheme.typography.bodyLarge, color = p.text)
+            Text(l.value, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge.copy(fontFeatureSettings = "tnum"), color = p.secondary, textAlign = TextAlign.End)
             if (l.open != null) Forward()
         }
         W11Meter(MeterSpec(l.fraction, l.stress, l.mark), Modifier)
