@@ -523,7 +523,7 @@ struct RigTools: View {
             .padding(.horizontal, 14).padding(.top, 10).padding(.bottom, 4)
         }
     }
-    private func deck(_ groups: [ToolGroup]) -> some View {
+    @MainActor private func deck(_ groups: [ToolGroup]) -> some View {
         HStack(alignment: .top, spacing: 2) {
             ForEach(groups) { g in
                 VStack(spacing: 2) {

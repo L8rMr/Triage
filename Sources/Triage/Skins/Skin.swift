@@ -64,6 +64,8 @@ struct Metrics {
     var boxed = true
     /// Kit icons beside text, against the text's own size.
     var iconScale: CGFloat = 1.25
+    /// The columns after a file's name. An alphabet of another width may want more or less.
+    var fileDate: CGFloat = 128, fileSize: CGFloat = 104, fileKind: CGFloat = 100
 
     init() {}
     init(_ k: Kit) {

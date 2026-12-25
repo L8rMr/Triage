@@ -296,7 +296,9 @@ struct FileListView: View {
 
     @Environment(\.narrow) private var narrow
     @AppStorage("inspector") private var showInspector = true
-    private let wKind: CGFloat = 100, wSize: CGFloat = 104, wDate: CGFloat = 128
+    private var wKind: CGFloat { Skins.current.metrics.fileKind }
+    private var wSize: CGFloat { Skins.current.metrics.fileSize }
+    private var wDate: CGFloat { Skins.current.metrics.fileDate }
     /// The preview says whether a file is safe to delete; without it, the list does.
     private var safe: Bool { !showInspector && !narrow }
     private var tight: Bool { narrow || model.panes.count > 1 }
