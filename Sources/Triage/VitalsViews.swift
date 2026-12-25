@@ -98,6 +98,7 @@ struct AppsView: View {
                 }
                 .padding(.bottom, 30)
             }
+            .modifier(WholeRows(row: Skins.current.metrics.appRow.d, above: 29))
         }
         .pagePad()
         .onAppear { SystemMonitor.liveApps = true }
@@ -714,7 +715,7 @@ struct MenuPanel: View {
         Button(action: run) {
             VStack(spacing: 1) {
                 Text(t).font(.ui(size: 11, weight: .semibold)).lineLimit(1)
-                Text(sub).font(.ui(size: 9)).foregroundStyle(Theme.ink2).lineLimit(1).minimumScaleFactor(0.8)
+                Text(sub).font(.ui(size: 9)).foregroundStyle(Theme.ink2).lineLimit(1).minimumScaleFactor(min(0.8, Skins.current.leastScale))
             }
             .frame(maxWidth: .infinity, minHeight: 36)
             .background(Skins.current.palette.hover, in: RoundedRectangle(cornerRadius: min(9, Skins.current.metrics.radius), style: .continuous))

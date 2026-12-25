@@ -64,6 +64,8 @@ struct Metrics {
     var boxed = true
     /// An app on Apps, and a group on Free Up Space.
     var appRow: CGFloat = 48, groupRow: CGFloat = 62
+    /// Files and Apps show whole rows only: what doesn't fit at the foot waits for a scroll.
+    var wholeRows = false
     /// Kit icons beside text, against the text's own size.
     var iconScale: CGFloat = 1.25
 

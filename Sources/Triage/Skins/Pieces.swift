@@ -305,6 +305,16 @@ private struct RowLook: ViewModifier {
     }
 }
 
+/// Around a list that scrolls, `row` high each, with `above` over the first: no row is cut at the foot, in a theme that asks for it.
+struct WholeRows: ViewModifier {
+    let row: CGFloat, above: CGFloat
+    func body(content: Content) -> some View {
+        if skin.metrics.wholeRows {
+            GeometryReader { g in content.frame(height: max(row, ((g.size.height - above) / row).rounded(.down) * row + above), alignment: .top) }
+        } else { content }
+    }
+}
+
 struct Hairline: View {
     /// The room a box's content leaves at its sides: without the box, the line stops there too.
     var inset: CGFloat = 0

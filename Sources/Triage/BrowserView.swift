@@ -334,6 +334,7 @@ struct FileListView: View {
                 }
                 .padding(.vertical, 4).padding(.leading, pad - 10).padding(.trailing, 6)
             }
+            .modifier(WholeRows(row: Skins.current.metrics.fileRow.d, above: 4))
             .background(Color.clear.contentShape(Rectangle()).onTapGesture { pane.selection = [] })
         }
     }
