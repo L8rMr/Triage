@@ -58,7 +58,7 @@ public sealed partial class AppleProSkin : Skin
     /// A soft shadow, one hairline, a bright rim inside it, and the fill.
     internal void Float_(DrawingContext dc, Rect r, double radius, Brush? fill = null, bool deep = false)
     {
-        var n = deep ? 14 : 8; var a = (T.Dark ? 0.05 : 0.0135) * (deep ? 0.8 : 1); radius = Math.Min(radius, Math.Min(r.Width, r.Height) / 2); for (var i = n; i > 0; i--) { var d = i * (deep ? 2.0 : 1.5); dc.DrawRoundedRectangle(B(Color.FromArgb((byte)(255 * a), 0, 0, 0)), null, new Rect(r.X - d, r.Y - d + (deep ? 7 : 4), r.Width + 2 * d, r.Height + 2 * d), radius + d, radius + d); }
+        var n = deep ? 14 : 8; var a = (T.Dark ? 0.045 : 0.0085) * (deep ? 1.3 : 1); radius = Math.Min(radius, Math.Min(r.Width, r.Height) / 2); for (var i = n; i > 0; i--) { var d = i * (deep ? 2.0 : 1.7); dc.DrawRoundedRectangle(B(Color.FromArgb((byte)(255 * a), 0, 0, 0)), null, new Rect(r.X - d, r.Y - d + (deep ? 7 : 4), r.Width + 2 * d, r.Height + 2 * d), radius + d, radius + d); }
         dc.DrawRoundedRectangle(K("glassLine"), null, new Rect(r.X - 0.6, r.Y - 0.6, r.Width + 1.2, r.Height + 1.2), radius + 0.6, radius + 0.6); dc.DrawRoundedRectangle(B(T.Bg), null, r, radius, radius); dc.DrawRoundedRectangle(fill ?? Glass, null, r, radius, radius); var rim = P(More("glassRim", Colors.White), 0.8); dc.DrawRoundedRectangle(null, rim, new Rect(r.X + 0.4, r.Y + 0.4, Math.Max(0, r.Width - 0.8), Math.Max(0, r.Height - 0.8)), radius - 0.4, radius - 0.4);
     }
     public override void Paint(DrawingContext dc, Part part, Rect r, State s)
@@ -107,7 +107,7 @@ public sealed partial class AppleProSkin : Skin
     };
     public override Thickness PadOf(Part part) => part switch
     {
-        Part.Main or Part.Other => new(12, 0, 12, 0), Part.Link => new(2, 0, 2, 0), Part.Choice => new(12, 0, 12, 0), Part.ChoiceFrame => new(2), Part.Chip => new(10, 0, 10, 0), Part.Nav => new(8, 0, 8, 0), Part.NavChild => new(26, 0, 8, 0), Part.Row => new(8, 0, 8, 0), Part.Field or Part.Search => new(9, 0, 9, 0), Part.Menu => new(5), Part.MenuItem => new(9, 0, 12, 0), Part.MenuLine => new(9, 0, 9, 0), Part.Tip => new(8, 4, 8, 5),
+        Part.Main or Part.Other => new(12, 0, 12, 0), Part.Link => new(2, 0, 2, 0), Part.Choice => new(12, 0, 12, 0), Part.ChoiceFrame => new(2), Part.Chip => new(10, 0, 10, 0), Part.Nav => new(8, 0, 8, 0), Part.NavChild => new(26, 0, 8, 0), Part.Row => new(8, 0, 8, 0), Part.Field or Part.Search => new(9, 0, 9, 0), Part.Popup => new(11, 0, 26, 0), Part.Menu => new(5), Part.MenuItem => new(9, 0, 12, 0), Part.MenuLine => new(9, 0, 9, 0), Part.Tip => new(8, 4, 8, 5),
         Part.Card => new(16), Part.Need => new(16, 10, 12, 10), Part.Well => new(12), Part.Code => new(12, 9, 12, 9), Part.Dialog => new(20), Part.Toast => new(16, 0, 7, 0), Part.Tag => new(8, 0, 8, 0), Part.Badge => new(4, 0, 4, 0), _ => new(0),
     };
     public override double HeightOf(Part part, bool small = false) => part switch

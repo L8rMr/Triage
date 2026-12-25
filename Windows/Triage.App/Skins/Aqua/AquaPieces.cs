@@ -35,16 +35,16 @@ public sealed partial class AquaSkin
     {
         var p = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Left }; for (var i = 0; i < bits.Length; i++) p.Children.Add(Part_(bits[i], blue, height, i == 0, i == bits.Length - 1)); KeyboardNavigation.SetDirectionalNavigation(p, KeyboardNavigationMode.Cycle); return p;
     }
-    Press Part_(Bit b, bool blue, double height, bool first, bool last)
+    Press Part_(Bit b, bool blue, double height, bool first, bool last, double room = 12)
     {
-        var face = new SegAq(blue, first, last); FrameworkElement inside = b.Content is string t ? W(t, blue ? 13 : 11).Also(x => x.ClearValue(TextBlock.ForegroundProperty)) : (FrameworkElement)b.Content; inside.HorizontalAlignment = HorizontalAlignment.Center; inside.VerticalAlignment = VerticalAlignment.Center; if (b.Content is string) inside.Margin = new Thickness(blue ? 12 : 9, 0, blue ? 12 : 9, 2);
+        var face = new SegAq(blue, first, last); FrameworkElement inside = b.Content is string t ? W(t, blue ? 13 : 11).Also(x => x.ClearValue(TextBlock.ForegroundProperty)) : (FrameworkElement)b.Content; inside.HorizontalAlignment = HorizontalAlignment.Center; inside.VerticalAlignment = VerticalAlignment.Center; if (b.Content is string) inside.Margin = new Thickness(blue ? room : 9, 0, blue ? room : 9, 2);
         var p = new Press(Part.Act, new Grid { Children = { face, inside } }, b.Act, b.Name) { On = b.On, IsEnabled = b.Can, Height = Up(height), Padding = new Thickness(0), HorizontalContentAlignment = HorizontalAlignment.Stretch, VerticalContentAlignment = VerticalAlignment.Stretch, Cursor = Cursors.Arrow, Kind = AutomationControlType.RadioButton, ToolTip = b.Content is string ? null : b.Name }; if (b.Width > 0) p.Width = b.Width;
         void Look_(State s) { face.State = s; face.InvalidateVisual(); if (b.Content is not string) inside.Opacity = s.Off ? 0.45 : 1; } p.Changed += Look_; Look_(p.State); return p;
     }
     public override FrameworkElement Choice<V>(IList<(V value, string label)> items, V current, Action<V> pick, bool wide = false)
     {
         var bits = items.Select(i => new Bit(i.label, Equals(i.value, current), () => pick(i.value), i.label)).ToArray(); if (!wide) return Seg(true, 23, bits);
-        var g = new UniformGrid { Rows = 1 }; for (var i = 0; i < bits.Length; i++) g.Children.Add(Part_(bits[i], true, 23, i == 0, i == bits.Length - 1)); return g;
+        var g = new UniformGrid { Rows = 1 }; for (var i = 0; i < bits.Length; i++) g.Children.Add(Part_(bits[i], true, 23, i == 0, i == bits.Length - 1, 3)); return g;
     }
     public override FrameworkElement Switch(bool on, Action<bool> changed, string name) { Press p = null!; p = new Press(Part.Tick, null, () => { p.On = !p.On; changed(p.On); }, name) { On = on, Width = 14, Height = 14, VerticalAlignment = VerticalAlignment.Center, Cursor = Cursors.Arrow, Uid = "switch" }; return p; }
 
