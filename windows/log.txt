@@ -79,4 +79,4 @@ crash: envelope ok
 crash: Never deletes the waiting report ok
 SMOKE PASSED
     10 Warning(s)
-Time Elapsed 00:00:17.81
+Time Elapsed 00:00:11.36
