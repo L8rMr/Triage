@@ -45,6 +45,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.alenlvovich.triage.core.models.Fmt
 import com.alenlvovich.triage.feature.files.SpaceFoot
@@ -86,7 +87,7 @@ internal fun PhosphorHome(s: HomeState) {
     var more by rememberSaveable { mutableStateOf(false) }
     BackHandler(more) { more = false }
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val wide = maxWidth >= 700.dp
+        val wide = maxWidth >= 700.dp; val tall = maxHeight > 640.dp && LocalDensity.current.fontScale < 1.1f
         Column(Modifier.fillMaxSize()) {
             androidx.compose.runtime.key(more) { Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
                 if (more) {
@@ -97,7 +98,7 @@ internal fun PhosphorHome(s: HomeState) {
                     Column(Modifier.padding(horizontal = Lines), verticalArrangement = Arrangement.spacedBy(12.dp)) { HomeMore(s) {} }
                     Spacer(Modifier.height(16.dp))
                 } else {
-                    First(s, wide)
+                    First(s, if (wide || tall) 150.dp else 112.dp)
                     if (wide) Column(Modifier.padding(horizontal = Lines).padding(top = 14.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) { HomeMore(s) { Text("More about this computer", Modifier.padding(start = 7.dp).semantics { heading() }, color = Bold, style = MaterialTheme.typography.bodyLarge) } }
                     else if (s.glance != null) {
                         Rule(Modifier.padding(horizontal = Lines).padding(top = 6.dp))
@@ -115,7 +116,7 @@ internal fun PhosphorHome(s: HomeState) {
 }
 
 @Composable
-private fun First(s: HomeState, wide: Boolean) {
+private fun First(s: HomeState, trace: Dp) {
     val skin = LocalSkin.current
     Column(Modifier.padding(horizontal = Words)) {
         Text(s.greeting, color = Half, style = MaterialTheme.typography.bodyLarge)
@@ -124,7 +125,7 @@ private fun First(s: HomeState, wide: Boolean) {
     }
     if (s.needs.isNotEmpty()) Column(Modifier.padding(horizontal = Lines).padding(top = 10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) { for (n in s.needs) skin.Need(n, Modifier) }
     if (s.shows("heart")) {
-        PulseButton(s.heart, Modifier.fillMaxWidth().padding(top = 8.dp).height(if (wide) 140.dp else 112.dp).graphicsLayer(), PulsePlace.Page, s.openHeart)
+        PulseButton(s.heart, Modifier.fillMaxWidth().padding(top = 8.dp).height(trace).graphicsLayer(), PulsePlace.Page, s.openHeart)
         Row(Modifier.fillMaxWidth().clickable(remember { MutableInteractionSource() }, Reverse, role = Role.Button, onClickLabel = "Open Heart", onClick = s.openHeart).padding(start = Words, end = Words - 3.dp), verticalAlignment = Alignment.Bottom) {
             Text(heartLine(s.heart), Modifier.weight(1f), color = Bold, style = MaterialTheme.typography.bodyLarge)
             Text("Open Heart", Modifier.padding(bottom = 1.dp), color = Normal, style = MaterialTheme.typography.bodyLarge)
@@ -276,7 +277,7 @@ internal fun PhosphorSpace(s: SpaceState) {
                         s.line?.let { Text(it, color = Half, style = body) }
                     }
                 }
-                if (s.groups.isNotEmpty()) item(key = "name") { LocalSkin.current.Label("What can go", Modifier.padding(start = 12.dp)) }
+                if (s.groups.isNotEmpty()) item(key = "name") { LocalSkin.current.Label("What can go", Modifier) }
                 itemsIndexed(s.groups, key = { _, g -> g.id }) { i, g ->
                     Column(LocalSkin.current.surface(Modifier.fillMaxWidth(), i == 0, i == s.groups.lastIndex).padding(top = if (i == 0) 12.dp else 0.dp)) { if (i > 0) Rule(Modifier.padding(horizontal = 2.dp)); SpaceGroupRow(s, g) }
                 }

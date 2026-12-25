@@ -85,7 +85,7 @@ class PhosphorSkin : ClassicSkin("phosphor") {
     private val caps by lazy { FontFamily(Font(R.font.vt323_caps)) }
 
     override fun type(p: Palette): Typography {
-        fun s(size: Int = 25, line: Int = 24, face: FontFamily? = kit?.font("body")) = TextStyle(fontFamily = face, fontSize = size.sp, lineHeight = line.sp, letterSpacing = 0.sp, fontSynthesis = FontSynthesis.None)
+        fun s(size: Int = 25, line: Int = 24, face: FontFamily? = kit?.font("body")) = TextStyle(fontFamily = face, fontSize = size.sp, lineHeight = line.sp, letterSpacing = 0.sp, fontFeatureSettings = "\"liga\" 0, \"clig\" 0", fontSynthesis = FontSynthesis.None)
         val one = s(); val two = s(50, 48)
         return Typography(s(75, 66), two, two, two, two, two, s(face = caps), one, one, one, one, one, s(line = 22), one, one)
     }
@@ -129,9 +129,11 @@ class PhosphorSkin : ClassicSkin("phosphor") {
     @Composable
     override fun Group(title: String, card: Boolean, modifier: Modifier, content: @Composable ColumnScope.() -> Unit) = CompositionLocalProvider(LocalBoxed provides false) {
         Column(modifier) {
-            if (title.isNotEmpty()) Label(title, Modifier.padding(start = 12.dp))
-            Column(Modifier.fillMaxWidth().titledBox(true, true, Half).let { if (card) it.padding(top = if (title.isEmpty()) 0.dp else 12.dp) else it.padding(start = 14.dp, end = 14.dp, top = 15.dp, bottom = 10.dp) }) {
-                CompositionLocalProvider(LocalBoxed provides !card) { content() }
+            Box {
+                Column(Modifier.padding(top = if (title.isEmpty()) 0.dp else 12.dp).fillMaxWidth().titledBox(true, true, Half).let { if (card) it.padding(top = if (title.isEmpty()) 0.dp else 12.dp) else it.padding(start = 14.dp, end = 14.dp, top = 15.dp, bottom = 10.dp) }) {
+                    CompositionLocalProvider(LocalBoxed provides !card) { content() }
+                }
+                if (title.isNotEmpty()) Label(title, Modifier)
             }
         }
     }

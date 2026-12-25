@@ -97,8 +97,8 @@ internal fun PhosphorShell(s: ShellState, page: @Composable () -> Unit) {
 private fun Top(s: ShellState) = Row(Modifier.fillMaxWidth().statusBarsPadding().padding(start = 8.dp, end = 8.dp, top = 2.dp, bottom = 6.dp).heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
     val back = s.back; val c = s.computer
     if (back != null) KeyCap(back, Modifier.size(50.dp, 44.dp).semantics { contentDescription = "Back" }, edge = Half) { Text("<", Modifier.clearAndSetSemantics {}) }
-    else if (c != null) ComputerKey(c, Modifier.weight(1f, fill = false))
-    if (s.pulseInPage) Spacer(Modifier.weight(0.4f)) else BeatStrip(s.heart, Modifier.weight(if (back != null) 1f else 0.9f), s.openHeart, stacked = true)
+    else if (c != null) ComputerKey(c, Modifier.widthIn(max = 172.dp))
+    if (s.pulseInPage) Spacer(Modifier.weight(1f)) else BeatStrip(s.heart, Modifier.weight(1f), s.openHeart, stacked = true)
     CompositionLocalProvider(LocalKeys provides Keys.Plain, LocalContentColor provides Normal) { s.actions?.invoke(this) }
     if (c != null && s.here != null) CompositionLocalProvider(LocalKeys provides if (s.alerts > 0) Keys.Lit else Keys.Plain) {
         AlertsButton(s, Modifier.size(50.dp, 44.dp), badge = {}) {

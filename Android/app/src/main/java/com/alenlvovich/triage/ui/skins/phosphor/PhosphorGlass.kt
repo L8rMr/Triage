@@ -168,7 +168,7 @@ internal object Reverse : IndicationNodeFactory {
  * laid out the name moves down onto the line, and the line leaves room for it. A name with no box under it stays put.
  */
 internal class Labels {
-    class Name { var at: LayoutCoordinates? = null; var drop by mutableStateOf(0f) }
+    class Name { var at: LayoutCoordinates? = null; var drop by mutableStateOf(0f); var slide by mutableStateOf(0f) }
     /** Counts names as they appear: a box that's on screen already looks again. */
     private var seen by mutableIntStateOf(0)
     fun placed(n: Name, c: LayoutCoordinates) { val new = n.at == null; n.at = c; if (new) seen++ }
@@ -183,9 +183,11 @@ internal class Labels {
         for (n in names) {
             val c = n.at?.takeIf { it.isAttached } ?: continue
             val p = c.positionInWindow(); val gap = b.y - (p.y + c.size.height)
-            if (gap < -2 || gap > with(d) { 26.dp.toPx() } || p.x < b.x - with(d) { 12.dp.toPx() } || p.x > right || c.size.height > with(d) { 40.dp.toPx() * maxOf(1f, fontScale) }) continue
+            if (gap < with(d) { -30.dp.toPx() * maxOf(1f, fontScale) } || gap > with(d) { 26.dp.toPx() } || p.x < b.x - with(d) { 12.dp.toPx() } || p.x > right || c.size.height > with(d) { 40.dp.toPx() * maxOf(1f, fontScale) }) continue
             n.drop = gap + c.size.height / 2f + with(d) { 1.dp.toPx() }
-            return p.x - b.x to p.x - b.x + c.size.width
+            // it starts two cells in, with a little glass on both sides
+            val x = maxOf(p.x - b.x, with(d) { 22.dp.toPx() }); n.slide = x - (p.x - b.x); val air = with(d) { 8.dp.toPx() }
+            return x - air to x + c.size.width + air
         }
         return null
     }
@@ -219,4 +221,4 @@ internal fun Modifier.titledBox(first: Boolean, last: Boolean, line: Color): Mod
 }
 
 /** Where a name is, and how far it has come down onto its line. */
-internal fun Modifier.nameAt(n: Labels.Name, all: Labels): Modifier = onGloballyPositioned { all.placed(n, it) }.graphicsLayer { translationY = n.drop }
+internal fun Modifier.nameAt(n: Labels.Name, all: Labels): Modifier = onGloballyPositioned { all.placed(n, it) }.graphicsLayer { translationY = n.drop; translationX = n.slide }

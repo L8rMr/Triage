@@ -65,6 +65,7 @@ import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
@@ -420,6 +421,9 @@ internal fun PhosphorSheet(close: () -> Unit, content: @Composable ColumnScope.(
 /** An AI's question takes the whole screen: Not Now, the pulse, and nothing else to press but the two answers. */
 @Composable
 internal fun PhosphorCover(c: CoverSpec, content: @Composable ColumnScope.() -> Unit) = Over(1f, c.close) {
+    // behind the clock and the gesture bar too, where Android keeps a dialog's own drawing out
+    val window = (androidx.compose.ui.platform.LocalView.current.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window
+    androidx.compose.runtime.SideEffect { window?.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(Glass.toArgb())) }
     val scan = rememberExtra(SCAN)
     Box(Modifier.fillMaxSize().background(Glass).scanLines(scan).statusBarsPadding().navigationBarsPadding().imePadding(), contentAlignment = Alignment.TopCenter) {
         Column(Modifier.widthIn(max = 640.dp).fillMaxSize()) {
