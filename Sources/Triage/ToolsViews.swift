@@ -178,7 +178,7 @@ struct CleanView: View {
                 PageHead(kicker: "Free Up Space",
                          title: measuring ? "Looking for what could go." : total == 0 ? "Nothing to clear. This disk is tidy." : "You could get \(Fmt.gb(total, 1)) back.",
                          note: "Triage ticked what's safe. The rest is your call.")
-                if !measuring && total > 0 { strip }
+                if !measuring && total > 0 { if let own = Skins.current.space(disk) { own } else { strip } }
                 resultCard
                 VStack(spacing: 0) { ForEach(shown) { row($0) } }.glass(12, .table, inset: 0)
                 foot
@@ -188,6 +188,11 @@ struct CleanView: View {
         .task { await refresh() }
         .onAppear { Permissions.shared.askWhenNeeded(.files) }
         .question($asking) { question($0.list) }
+    }
+
+    private var disk: SpaceParts {
+        SpaceParts(groups: shown.map { t in SpaceParts.Group(id: t.id, title: t.title, bytes: pickedIDs.contains(t.id) ? bytes(t) : t.size ?? 0, on: pickedIDs.contains(t.id)) },
+                   free: monitor.snap.diskFree, total: monitor.snap.diskTotal) { id in if let t = targets.first(where: { $0.id == id }) { toggle(t) } }
     }
 
     /// One piece per group, as wide as it is big. Ticked ones are filled in.

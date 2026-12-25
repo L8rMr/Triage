@@ -62,6 +62,10 @@ struct Metrics {
     var boxed = true
     /// Kit icons beside text, against the text's own size.
     var iconScale: CGFloat = 1.25
+    /// The Tools page: its groups one under another, in tiles at least this wide. 0: four columns of short lines.
+    var toolTile: CGFloat = 0
+    /// Settings' sections across the top, drawn as a `choice`. False: down the side.
+    var settingsTabs = false
 
     init() {}
     init(_ k: Kit) {
@@ -164,6 +168,15 @@ enum ExtraPlace { case home, heart, history, files, space, panel }
 /// The top of Home and Heart: a sentence, the bpm, and the big pulse.
 struct HeroParts { let kicker: String, title: String, place: PulseStyle.Place, height: CGFloat, between: AnyView? }
 
+/// How full the disk is and what could go, on Free Up Space: `ticked` is what a clear would move.
+struct SpaceParts {
+    struct Group: Identifiable { let id: String, title: String, bytes: Int64, on: Bool }
+    let groups: [Group], free: Int64, total: Int64
+    let tick: (String) -> Void
+    var ticked: Int64 { groups.filter(\.on).reduce(0) { $0 + $1.bytes } }
+    var untouched: Int64 { max(0, groups.filter { !$0.on }.reduce(0) { $0 + $1.bytes }) }
+}
+
 /// The finished page with the undo message and the tour over it. A shell puts the window around it.
 struct ShellParts { let page: AnyView }
 
@@ -205,6 +218,8 @@ protocol Skin {
     /// A page the era has its own way with. nil: the shared one.
     @MainActor func page(_ r: Route) -> AnyView?
     @MainActor func panel() -> AnyView?
+    /// The top of the shared menu bar panel: who needs you, the bpm, and the pulse. nil: the shared one.
+    @MainActor func panelHead() -> AnyView?
     /// The way into an extra, where a page has room for one.
     @MainActor func extra(_ place: ExtraPlace) -> AnyView?
     @MainActor func backdrop() -> AnyView
@@ -231,6 +246,10 @@ protocol Skin {
     @MainActor func tile(_ p: TileParts) -> AnyView
     @MainActor func dialog(_ q: Question, close: @escaping () -> Void) -> AnyView
     @MainActor func undo(_ p: UndoParts) -> AnyView
+    /// The picture of the disk on Free Up Space. nil: the strip of groups.
+    @MainActor func space(_ p: SpaceParts) -> AnyView?
+    /// The name of something in a list, for looks that light only the words when it's chosen.
+    @MainActor func picked(_ name: AnyView, _ on: Bool) -> AnyView
 }
 
 // MARK: - Which one is on

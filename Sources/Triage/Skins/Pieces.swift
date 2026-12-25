@@ -293,6 +293,10 @@ extension View {
     /// A line in a list you can choose.
     func rowLook(_ selected: Bool = false, odd: Bool = false, inset: CGFloat = 10) -> some View { modifier(RowLook(selected: selected, odd: odd, inset: inset)) }
 }
+extension View {
+    /// The name in a row that can be chosen.
+    func nameLook(_ on: Bool) -> some View { skin.picked(AnyView(self), on) }
+}
 private struct RowLook: ViewModifier {
     let selected: Bool, odd: Bool, inset: CGFloat
     @State private var hover = false

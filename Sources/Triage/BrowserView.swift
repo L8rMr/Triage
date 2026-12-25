@@ -342,7 +342,7 @@ struct FileListView: View {
         let selected = pane.selection.contains(item.url)
         return HStack(spacing: 12) {
             FileIcon(url: item.url, folder: item.isDir, size: 18).frame(width: 20)
-            Text(item.name).font(.ui(size: 13, weight: selected ? .semibold : .regular)).lineLimit(1).truncationMode(.middle)
+            Text(item.name).font(.ui(size: 13, weight: selected ? .semibold : .regular)).lineLimit(1).truncationMode(.middle).nameLook(selected)
                 .frame(minWidth: 120, maxWidth: .infinity, alignment: .leading)
             Text(Clock.short(item.modified)).foregroundStyle(Theme.ink2).lineLimit(1)
                 .frame(width: wDate, alignment: .leading).help(item.modified.formatted(date: .complete, time: .shortened))
@@ -435,7 +435,7 @@ struct FileCard: View {
             Text(item.name)
                 .font(.ui(size: 12, weight: .medium))
                 .lineLimit(2).truncationMode(.middle)
-                .multilineTextAlignment(.center)
+                .multilineTextAlignment(.center).nameLook(selected)
             Text(item.isDir ? (count.map { "\($0) item\($0 == 1 ? "" : "s")" } ?? " ") : Fmt.gb(item.size, 1))
                 .font(.ui(size: 11)).foregroundStyle(Theme.ink2)
             Text(FileCard.when(item.modified))
