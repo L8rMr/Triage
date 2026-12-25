@@ -20,14 +20,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Icon
+import com.alenlvovich.triage.ui.skin.DropdownMenu
+import com.alenlvovich.triage.ui.skin.DropdownMenuItem
+import com.alenlvovich.triage.ui.skin.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
+import com.alenlvovich.triage.ui.skin.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.alenlvovich.triage.ui.skin.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
@@ -45,6 +44,9 @@ import com.alenlvovich.triage.core.Core
 import com.alenlvovich.triage.ui.components.SectionLabel
 import com.alenlvovich.triage.ui.components.TriageCard
 import com.alenlvovich.triage.ui.theme.Palette
+import androidx.compose.foundation.selection.toggleable
+import com.alenlvovich.triage.ui.components.themedCard
+import com.alenlvovich.triage.ui.skin.HorizontalDivider
 import com.alenlvovich.triage.ui.theme.Triage
 
 // The pieces Settings is built from: a section (header, card, footer like an iOS Form section), rows, switches,
@@ -73,28 +75,35 @@ private class PrefState<T>(initial: T, private val write: (T) -> Unit) : Mutable
 @Composable fun rememberDouble(key: String, default: Double): MutableState<Double> =
     remember(key) { PrefState(Core.prefs.double(key) ?: default) { Core.prefs.put(key, it.toString()) } }
 
-/** Header, a themed card, and the small print under it. */
+/** A group: its name, and a card. */
 @Composable
 fun Section(title: String, footer: String? = null, content: @Composable ColumnScope.() -> Unit) {
-    val p = Triage.palette
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (title.isNotEmpty()) SectionLabel(title, Modifier.padding(start = 4.dp))
-        TriageCard(padding = 14) { Column(verticalArrangement = Arrangement.spacedBy(10.dp), content = content) }
+        Column(Modifier.fillMaxWidth().themedCard().padding(horizontal = 18.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), content = content)
         // (no footnote under the card: Settings reads cleaner with just the controls)
     }
 }
 
-/** A row that goes somewhere (How to use Triage, Widgets, Alerts). */
+/** Rows that go somewhere, a hairline between them. */
 @Composable
-fun LinkRow(title: String, icon: ImageVector, detail: String? = null, onClick: () -> Unit) {
+fun Links(vararg rows: (@Composable () -> Unit)?) {
+    Column(Modifier.fillMaxWidth().themedCard().padding(vertical = 2.dp)) {
+        rows.filterNotNull().forEachIndexed { i, r -> if (i > 0) HorizontalDivider(Modifier.padding(start = 56.dp, end = 18.dp)); r() }
+    }
+}
+
+/** A row that goes somewhere. [name]: the kit's name for its icon. */
+@Composable
+fun LinkRow(title: String, icon: ImageVector, detail: String? = null, name: String? = null, inset: Boolean = true, onClick: () -> Unit) {
     val p = Triage.palette
-    Row(Modifier.fillMaxWidth().heightIn(min = 44.dp).clickable(onClick = onClick), verticalAlignment = Alignment.CenterVertically) {
-        Icon(icon, null, tint = p.accent)
-        Spacer(Modifier.width(12.dp))
+    Row(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).heightIn(min = 54.dp).padding(horizontal = if (inset) 18.dp else 0.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        if (name == null) Icon(icon, null, tint = p.accent) else Icon(icon, null, tint = p.accent, name = name)
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.bodyLarge, color = p.text)
+            detail?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = p.secondary) }
         }
-        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = p.secondary)
+        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, Modifier.size(16.dp), tint = p.hint)
     }
 }
 
@@ -102,7 +111,7 @@ fun LinkRow(title: String, icon: ImageVector, detail: String? = null, onClick: (
 @Composable
 fun ValueRow(label: String, value: String) {
     val p = Triage.palette
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = p.text)
         Text(value, style = MaterialTheme.typography.bodyLarge, color = p.secondary)
     }
@@ -112,7 +121,7 @@ fun ValueRow(label: String, value: String) {
 fun SwitchRow(title: String, checked: Boolean, detail: String? = null, enabled: Boolean = true, onChange: (Boolean) -> Unit) {
     val p = Triage.palette
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 44.dp).clickable(enabled = enabled, role = Role.Switch) { onChange(!checked) },
+        Modifier.fillMaxWidth().toggleable(checked, enabled = enabled, role = Role.Switch, onValueChange = onChange).heightIn(min = 48.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
@@ -120,8 +129,7 @@ fun SwitchRow(title: String, checked: Boolean, detail: String? = null, enabled: 
             // (no line of small print under the title: Settings shows just the controls)
         }
         Spacer(Modifier.width(12.dp))
-        Switch(checked, onCheckedChange = onChange, enabled = enabled,
-            colors = SwitchDefaults.colors(checkedTrackColor = p.accent, checkedThumbColor = if (p.dark) p.bg else Color.White))
+        Switch(checked, onCheckedChange = null, enabled = enabled)
     }
 }
 
@@ -134,28 +142,12 @@ fun <T> PickRow(label: String, options: List<Pair<T, String>>, value: T, onPick:
         Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = p.text)
         Box {
             TextButton(onClick = { open = true }) {
-                Text(options.firstOrNull { it.first == value }?.second ?: "", color = p.accent, maxLines = 1)
-                Icon(Icons.Filled.ArrowDropDown, null, tint = p.accent)
+                Text(options.firstOrNull { it.first == value }?.second ?: "", maxLines = 1)
+                Icon(Icons.Filled.ArrowDropDown, null, Modifier.padding(start = 4.dp).size(18.dp))
             }
             DropdownMenu(open, onDismissRequest = { open = false }) {
                 for ((v, name) in options) DropdownMenuItem(text = { Text(name) }, onClick = { open = false; onPick(v) })
             }
-        }
-    }
-}
-
-/** Two or three short choices side by side (a segmented Picker). */
-@Composable
-fun <T> Segments(options: List<Pair<T, String>>, value: T, onPick: (T) -> Unit) {
-    val p = Triage.palette
-    Row(Modifier.fillMaxWidth().border(1.dp, p.stroke, RoundedCornerShape(10.dp)).padding(3.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-        for ((v, name) in options) {
-            val on = v == value
-            Box(
-                Modifier.weight(1f).heightIn(min = 36.dp).background(if (on) p.accent.copy(alpha = 0.18f) else Color.Transparent, RoundedCornerShape(8.dp))
-                    .clickable(role = Role.RadioButton) { onPick(v) },
-                contentAlignment = Alignment.Center,
-            ) { Text(name, style = MaterialTheme.typography.labelLarge, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal, color = if (on) p.accent else p.text) }
         }
     }
 }

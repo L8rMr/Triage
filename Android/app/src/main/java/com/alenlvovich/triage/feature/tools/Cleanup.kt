@@ -2,7 +2,7 @@ package com.alenlvovich.triage.feature.tools
 
 import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material3.TextButton
+import com.alenlvovich.triage.ui.skin.TextButton
 import com.alenlvovich.triage.ui.components.SwipeTint
 import com.alenlvovich.triage.ui.components.SwipeRow
 import com.alenlvovich.triage.ui.components.SwipeAction
@@ -25,13 +25,13 @@ import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Icon
+import com.alenlvovich.triage.ui.skin.DropdownMenu
+import com.alenlvovich.triage.ui.skin.DropdownMenuItem
+import com.alenlvovich.triage.ui.skin.Icon
 import androidx.compose.material.icons.filled.UnfoldMore
-import androidx.compose.material3.IconButton
+import com.alenlvovich.triage.ui.skin.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
+import com.alenlvovich.triage.ui.skin.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -343,7 +343,7 @@ fun UninstallerScreen() {
     }
     LaunchedEffect(round) { load(round > 0); while (loading) { delay(1000); load(false) } }
 
-    TitleBar("App Uninstaller") {
+    com.alenlvovich.triage.feature.home.HelpBar("App Uninstaller", "Uninstalling takes the settings and caches an app left behind too. Everything goes to the ${w.trash}.") {
         Box {
             IconButton(onClick = { sortMenu = true }) { Icon(Icons.AutoMirrored.Filled.Sort, "Sort") }
             DropdownMenu(sortMenu, onDismissRequest = { sortMenu = false }) {
@@ -351,12 +351,11 @@ fun UninstallerScreen() {
                 DropdownMenuItem(text = { Text("A to Z", fontWeight = if (!bySize) FontWeight.SemiBold else null) }, onClick = { sortMenu = false; bySize = false })
             }
         }
-        HelpTip("Uninstalling takes the settings and caches an app left behind too. Everything goes to the ${w.trash}.")
     }
     ToolChrome(s) {
         ToolList(onRefresh = { round++ }) {
             item(key = "search") {
-                com.alenlvovich.triage.ui.components.SearchField(query, { query = it }, "Find an app", Modifier.padding(bottom = 14.dp))
+                com.alenlvovich.triage.ui.skin.SearchField(query, { query = it }, "Find an app", Modifier.padding(bottom = 14.dp))
             }
             if (loading) item(key = "busy") { Busy("Measuring apps…") }
             rows(Uninstall.shown(apps, query, bySize), key = { it.path }, headerKey = "apps") { a ->
@@ -373,7 +372,7 @@ fun UninstallerScreen() {
                         }
                         Column(horizontalAlignment = Alignment.End) {
                             Text(Fmt.bytes(a.size + a.leftoverBytes), style = MaterialTheme.typography.bodyMedium, color = Triage.palette.text)
-                            if (edit) TextButton(onClick = { removing = a }, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp)) { Text("Uninstall", color = Triage.palette.warn) }
+                            if (edit) TextButton(onClick = { removing = a }, danger = true) { Text("Uninstall") }
                         }
                     }
                     DropdownMenu(menu, onDismissRequest = { menu = false }) {

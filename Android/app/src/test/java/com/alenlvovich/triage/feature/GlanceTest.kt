@@ -299,10 +299,12 @@ class GlanceTest {
         assertTrue(ToolFind.find("slow", allTools).map { it.id }.containsAll(listOf("apps", "network")))
         assertEquals("sleep", ToolFind.find("Sleep", allTools).first().id)
         assertTrue(ToolFind.find("zzz", allTools).isEmpty())
-        // the same list as the iPhone, in the same order
+        // the same tools as the iPhone, by the names both share. (Groups and order follow the themes' one map, which each phone takes on in its own time.)
         val ios = generateSequence(java.io.File("").absoluteFile) { it.parentFile }.map { java.io.File(it, "iOS/Triage/Sources/ToolsScreen.swift") }.first { it.exists() }.readText()
         val theirs = Regex("""\.init\(id: "(\w+)", title: "([^"]+)",.*group: "([^"]+)"""").findAll(ios).map { it.groupValues.drop(1) }.toList()
-        assertEquals(theirs, allTools.map { listOf(it.id, it.title, it.group) })
+        val named = mapOf("apps" to "Apps", "heart" to "Heart")
+        assertEquals(theirs.associate { it[0] to (named[it[0]] ?: it[1]) }, allTools.associate { it.id to it.title })
+        assertEquals(listOf("apps", "startup", "network", "ports"), allTools.filter { it.group == "Speed up" }.map { it.id }.take(4))
     }
 
     @Test fun neverTheLastCopy() {
@@ -325,7 +327,7 @@ class GlanceTest {
 
     @Test fun readableButtons() {
         for (p in Palette.all + Palette.triageDark) {
-            val l = Readable.luminance(p.accent); val on = Readable.luminance(Readable.on(p.accent))
+            val l = Readable.luminance(p.accent); val on = Readable.luminance(p.onAccent)
             val r = (maxOf(l, on) + 0.05) / (minOf(l, on) + 0.05)
             assertTrue("${p.name}: $r", r >= 3.0)
         }

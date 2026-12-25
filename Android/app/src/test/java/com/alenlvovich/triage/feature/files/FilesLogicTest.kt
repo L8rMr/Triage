@@ -172,7 +172,9 @@ class SpaceTest {
         assertEquals(SpaceLogic.Tick.None, SpaceLogic.tick(caches, picks))
         picks = SpaceLogic.toggleAll(dls, picks) + "/t/1"
         assertEquals(1000.0, SpaceLogic.pickedBytes(all, picks), 0.0)   // the Trash isn't counted
-        assertEquals("Move 2 items (1 KB) to the Trash on Studio?", SpaceLogic.confirmTitle(2, 1000.0, "Trash", "Studio"))
+        assertEquals("Both go to the Trash, and you can undo it. The space comes back when the Trash is emptied.", SpaceLogic.question(2, 1.0, false, "Trash", true))
+        assertEquals("They go to the Trash. The space comes back when the Trash is emptied.", SpaceLogic.question(1, 0.0, false, "Trash", false))
+        assertTrue(SpaceLogic.question(2, 1.0, true, "Recycle Bin", false).startsWith("Your own files go to the Recycle Bin."))
     }
 }
 

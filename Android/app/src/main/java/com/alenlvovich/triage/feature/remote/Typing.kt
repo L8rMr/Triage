@@ -27,8 +27,9 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Gesture
 import androidx.compose.material.icons.filled.KeyboardHide
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.alenlvovich.triage.ui.skin.LocalDeck
+import com.alenlvovich.triage.ui.skin.Icon
+import com.alenlvovich.triage.ui.skin.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -228,11 +229,11 @@ fun SwipeTyper(active: Boolean, setActive: (Boolean) -> Unit, send: (List<JsonOb
         @Composable
         fun chip(label: String, spoken: String, on: Boolean = false, tap: () -> Unit) = Box(
             Modifier.height(40.dp).defaultMinSize(minWidth = 48.dp)
-                .background(if (on) accent.copy(alpha = 0.35f) else Color.White.copy(alpha = 0.12f), RoundedCornerShape(10.dp))
+                .background(if (on) accent.copy(alpha = 0.35f) else LocalDeck.current.key, RoundedCornerShape(10.dp))
                 .clickable { view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP); tap() }
                 .padding(horizontal = 12.dp).semantics { contentDescription = spoken },
             contentAlignment = Alignment.Center,
-        ) { Text(label, color = Color.White, fontSize = 15.sp) }
+        ) { Text(label, color = LocalDeck.current.ink, fontSize = 15.sp) }
         fun key(k: String) { felt(listOf(Ev.key(k, mods()))) }
         fun toggle(m: String) { sticky = if (m in sticky) sticky - m else sticky + m }
         chip(if (pc) "Esc" else "esc", "Escape") { key("escape") }
@@ -248,7 +249,7 @@ fun SwipeTyper(active: Boolean, setActive: (Boolean) -> Unit, send: (List<JsonOb
         if (fullKeyboard != null) chip("⌨ All keys", "Use the full $mac keyboard") { fullKeyboard() }
     }
     Row(
-        Modifier.fillMaxWidth().background(Color.White.copy(alpha = 0.08f), RoundedCornerShape(12.dp)).padding(start = 12.dp, end = 2.dp),
+        Modifier.fillMaxWidth().background(LocalDeck.current.key, RoundedCornerShape(12.dp)).padding(start = 12.dp, end = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(Icons.Filled.Gesture, null, tint = accent)
@@ -273,20 +274,20 @@ fun SwipeTyper(active: Boolean, setActive: (Boolean) -> Unit, send: (List<JsonOb
                     }
                 },
                 singleLine = true,
-                textStyle = TextStyle(color = Color.White, fontSize = 17.sp),
+                textStyle = TextStyle(color = LocalDeck.current.ink, fontSize = 17.sp),
                 cursorBrush = SolidColor(accent),
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Send),
                 keyboardActions = KeyboardActions(onSend = { felt(listOf(Ev.key("return", modsNow()))); reset() }),
                 modifier = Modifier.fillMaxWidth().focusRequester(focus).hardwareKeys(send = { felt(it) }, armed = { modsNow() }, text = false)
                     .semantics { contentDescription = "Type for the $mac" },
                 decorationBox = { inner ->
-                    if (value.text == SENTINEL) Text("Type or swipe… it appears on the $mac as you go", color = Color.White.copy(alpha = 0.4f), fontSize = 17.sp, maxLines = 1)
+                    if (value.text == SENTINEL) Text("Type or swipe… it appears on the $mac as you go", color = LocalDeck.current.dim, fontSize = 17.sp, maxLines = 1)
                     inner()
                 },
             )
         }
         IconButton(onClick = { setActive(false) }, Modifier.semantics { contentDescription = "Hide phone keyboard" }) {
-            Icon(Icons.Filled.KeyboardHide, null, tint = Color.White)
+            Icon(Icons.Filled.KeyboardHide, null, tint = LocalDeck.current.ink)
         }
     }
     }

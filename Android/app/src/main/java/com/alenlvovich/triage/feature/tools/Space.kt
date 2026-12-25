@@ -30,13 +30,13 @@ import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.RemoveCircle
 import androidx.compose.material.icons.filled.VideoFile
 import androidx.compose.material.icons.outlined.Circle
-import androidx.compose.material3.CircularProgressIndicator
+import com.alenlvovich.triage.ui.skin.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.alenlvovich.triage.ui.skin.Icon
+import com.alenlvovich.triage.ui.skin.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.alenlvovich.triage.ui.skin.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -99,29 +99,10 @@ fun Tick(state: Boolean?, modifier: Modifier = Modifier) {
 /** Ordering in a picked folder: folders first, then by name. */
 fun pickOrder(e: List<FileEntry>) = e.sortedWith(compareBy<FileEntry>({ if (it.isDir) 0 else 1 }, { it.name.lowercase() }))
 
-/** A full-screen sheet with its own top bar and back handling. */
-@OptIn(ExperimentalMaterial3Api::class)
+/** A full page over the app with its own bar and back handling. */
 @Composable
-fun Sheet(title: String, onClose: () -> Unit, onBack: (() -> Unit)? = null, actions: @Composable () -> Unit = {}, content: @Composable () -> Unit) {
-    val p = Triage.palette
-    Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-        BackHandler(onBack != null) { onBack?.invoke() }
-        ThemeBackdrop {
-            Column(Modifier.fillMaxSize()) {
-                TopAppBar(
-                    title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                    navigationIcon = {
-                        if (onBack != null) IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
-                        else IconButton(onClick = onClose) { Icon(Icons.Filled.Close, "Cancel") }
-                    },
-                    actions = { actions() },
-                    colors = TopAppBarDefaults.topAppBarColors(containerColor = p.bg, titleContentColor = p.text, navigationIconContentColor = p.accent, actionIconContentColor = p.accent),
-                )
-                content()
-            }
-        }
-    }
-}
+fun Sheet(title: String, onClose: () -> Unit, onBack: (() -> Unit)? = null, actions: @Composable () -> Unit = {}, content: @Composable () -> Unit) =
+    com.alenlvovich.triage.ui.skin.FullSheet(title, onClose, onBack = onBack, actions = actions) { content() }
 
 /** Pick files on the computer: browse its places and folders, tick what you want. */
 @Composable

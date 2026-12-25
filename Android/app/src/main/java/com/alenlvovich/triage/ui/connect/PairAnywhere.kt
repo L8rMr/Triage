@@ -8,13 +8,13 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.QrCodeScanner
-import androidx.compose.material3.Button
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.alenlvovich.triage.ui.skin.Button
+import com.alenlvovich.triage.ui.skin.Icon
+import com.alenlvovich.triage.ui.skin.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
+import com.alenlvovich.triage.ui.skin.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.alenlvovich.triage.ui.skin.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -49,7 +49,7 @@ fun PairAnywhere(link: MacLink) {
         busy = true; why = null
         scope.launch { why = link.pairAnywhere(text); busy = false }
     }
-    TextButton(onClick = { open = !open }) { Text("Away from your computer? Pair with its code", color = p.secondary) }
+    TextButton(onClick = { open = !open }) { Text("Away from your computer? Pair with its code") }
     AnimatedVisibility(open) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {

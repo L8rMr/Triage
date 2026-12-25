@@ -118,7 +118,7 @@ object Readings {
     }
 
     fun tone(m: Metric, s: WidgetSnap): Tone = when (m) {
-        Metric.Heart -> if (s.bpm > 120) Tone.Warn else if (s.bpm > 95) Tone.Heat else Tone.Accent
+        Metric.Heart -> when (com.alenlvovich.triage.core.models.Level.ofBpm(s.bpm)) { com.alenlvovich.triage.core.models.Level.Critical -> Tone.Warn; com.alenlvovich.triage.core.models.Level.Elevated -> Tone.Heat; else -> Tone.Accent }
         Metric.Memory -> if ((s.pressure ?: 0) >= 2) Tone.Warn else Tone.Accent
         Metric.Storage -> if (s.diskUsedFraction > 0.9) Tone.Warn else Tone.Accent
         Metric.Battery -> if ((s.battery ?: 100.0) < 20) Tone.Warn else Tone.Good

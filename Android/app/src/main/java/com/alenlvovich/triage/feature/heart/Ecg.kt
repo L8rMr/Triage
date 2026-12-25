@@ -57,10 +57,22 @@ class EcgEngine {
     private var breath = 0.0
     /** Called as each beat passes under the pen (the pulse in your hand). */
     var onBeat: ((Double) -> Unit)? = null
+    /** How far back it remembers: a wide screen shows more than a phone's four seconds. */
+    var keep = SPAN
+
+    /** A line that has just appeared isn't blank behind the pen: the same rhythm, up to now. */
+    fun seed(target: Double) {
+        if (beats.isNotEmpty()) return
+        bpm = rate(target); val rr = 60 / bpm
+        var t = now - rr * 0.58; val past = ArrayList<Beat>()
+        while (t > now - keep - 1) { past.add(Beat(t, rr)); t -= rr }
+        beats.addAll(past.asReversed())
+    }
 
     fun advance(nowMs: Long, target: Double, flat: Boolean) {
+        if (nowMs <= 0) return                                  // a pulse that hasn't had its first frame yet
         val dt = ((nowMs - (last ?: nowMs)) / 1000.0).coerceIn(0.0, 0.25)
-        last = nowMs
+        last = max(nowMs, last ?: 0L)
         step(dt, target, flat)
     }
 
@@ -79,7 +91,7 @@ class EcgEngine {
             }
             for (x in beats) if (x.t > was && x.t <= now) onBeat?.invoke(bpm)
         }
-        beats.removeAll { it.t < now - SPAN - 1 }
+        beats.removeAll { it.t < now - keep - 1 }
     }
 
     /** Lead II, from smooth bumps around each spike. The faster the heart, the closer the last bump tucks in (Bazett). */
@@ -113,9 +125,9 @@ class EcgEngine {
         private fun g(x: Double, mu: Double, s: Double, a: Double): Double { val z = (x - mu) / s; return a * exp(-0.5 * z * z) }
 
         /** A still strip of this rhythm (Reduce Motion). */
-        fun still(bpm: Double, flat: Boolean) = EcgEngine().apply {
-            this.bpm = rate(bpm); now = SPAN
-            if (!flat) { var t = 0.35; while (t < SPAN + 1) { beats.add(Beat(t, 60 / this.bpm)); t += 60 / this.bpm } }
+        fun still(bpm: Double, flat: Boolean, seconds: Double = SPAN) = EcgEngine().apply {
+            this.bpm = rate(bpm); now = seconds
+            if (!flat) { var t = 0.35; while (t < seconds + 1) { beats.add(Beat(t, 60 / this.bpm)); t += 60 / this.bpm } }
         }
     }
 }
@@ -124,16 +136,68 @@ class EcgEngine {
 fun reduceMotion(ctx: Context): Boolean =
     Settings.Global.getFloat(ctx.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
 
-/** The trace. [haptics]: feel each beat (lub-dub). [flat]: no signal. */
+/**
+ * Where the pen is in its pass across the screen. A pass holds a whole number of beats, so the edges of the screen fall
+ * on the flat part of the line and beats stay evenly spaced where the new line meets the old one.
+ */
+class Sweep(private val e: EcgEngine) {
+    var start = 0.0; private set
+    var span = 0.0; private set
+    var lastStart = 0.0; private set
+    var lastSpan = 0.0; private set
+
+    /** [seconds]: about how long a pass should take at this width. */
+    fun follow(seconds: Double) {
+        val rr = 60 / e.bpm
+        fun whole() = max(1.0, Math.round(seconds / rr).toDouble()) * rr
+        if (span <= 0) {
+            // join mid-pass, from a flat moment about half a pass ago
+            val flat = e.beats.lastOrNull { it.t <= e.now - seconds * 0.45 }?.let { it.t + it.rr * 0.58 } ?: e.now
+            start = min(flat, e.now); span = whole(); lastSpan = span; lastStart = start - span
+        }
+        var guard = 0
+        while (e.now >= start + span && guard++ < 1000) { lastStart = start; lastSpan = span; start += span; span = whole() }
+    }
+
+    /** Where the old line may begin again after the gap: never in the middle of a bump or a spike. */
+    fun clear(t0: Double): Double {
+        var t = t0
+        for (b in e.beats) {
+            if (t > b.t - 0.23 && t < b.t + 0.07) t = b.t + 0.07
+            val qt = 0.40 * sqrt(b.rr)
+            if (t > b.t + qt * 0.36 && t < b.t + qt * 0.98) t = b.t + qt * 0.98
+        }
+        return t
+    }
+}
+
+/** The app's one beat clock: every pulse on screen draws from the same engine, so going from page to page never misses a beat. */
+val LocalBeat = androidx.compose.runtime.staticCompositionLocalOf<EcgEngine?> { null }
+
+/** The trace, drawn the way the theme draws it. [haptics]: feel each beat (lub-dub). [flat]: no signal. [plain]: on the page itself, no monitor paper. */
 @Composable
-fun EcgView(bpm: Double, color: Color, modifier: Modifier = Modifier, flat: Boolean = false, haptics: Boolean = false, plain: Boolean = false) {
+fun EcgView(bpm: Double, color: Color, modifier: Modifier = Modifier, flat: Boolean = false, haptics: Boolean = false, plain: Boolean = false, small: Boolean = false, said: String? = null) {
+    val p = Triage.palette
+    val skin = com.alenlvovich.triage.ui.skin.LocalSkin.current
+    val look = skin.pulse(p, if (small) com.alenlvovich.triage.ui.skin.PulsePlace.Small else if (plain) com.alenlvovich.triage.ui.skin.PulsePlace.Page else com.alenlvovich.triage.ui.skin.PulsePlace.Monitor, color)
+    PulseCanvas(bpm, look, modifier, flat, haptics, said)
+}
+
+/** The pulse itself: the engine's beats, in any [look]. */
+@Composable
+fun PulseCanvas(bpm: Double, look: PulseLook, modifier: Modifier = Modifier, flat: Boolean = false, haptics: Boolean = false, said: String? = null) {
     val ctx = LocalContext.current
     val view = LocalView.current
-    val p = Triage.palette
     val still = remember { reduceMotion(ctx) }
-    val engine = remember { EcgEngine() }
+    val shared = LocalBeat.current
+    val own = remember { EcgEngine() }
+    val engine = shared ?: own
+    val sweep = remember(engine) { Sweep(engine) }
     var frame by remember { mutableLongStateOf(0L) }
-    engine.onBeat = if (haptics && !flat) { b -> HeartHaptics.beat(view, b) } else null
+    if (haptics && !flat) androidx.compose.runtime.DisposableEffect(engine) {
+        engine.onBeat = { b -> HeartHaptics.beat(view, b) }
+        onDispose { engine.onBeat = null }
+    }
     if (!still) {
         // 60 frames a second at most: smooth, and a 120 Hz screen isn't kept at full speed for it
         LaunchedEffect(Unit) {
@@ -151,56 +215,140 @@ fun EcgView(bpm: Double, color: Color, modifier: Modifier = Modifier, flat: Bool
             }
         }
     }
-    val label = if (flat) "Flat line" else "Heart rate ${bpm.toInt()} beats per minute"
+    val label = said ?: if (flat) "Flat line" else "Heart, ${Math.round(bpm)} beats per minute, ${com.alenlvovich.triage.feature.home.HomeText.pulse(bpm).lowercase()}"
     Canvas(modifier.semantics { contentDescription = label }) {
-        if (still) draw(EcgEngine.still(bpm, flat), false, color, p.glow, p.card, plain)
-        else { engine.advance(frame, bpm, flat); draw(engine, true, color, p.glow, p.card, plain) }
+        val seconds = (size.width / density / look.speed).toDouble().coerceIn(1.0, 14.0)
+        if (still) drawPulse(stillAt(bpm, flat, seconds), null, look)
+        else {
+            engine.keep = max(engine.keep, seconds * 2 + 1)
+            if (!flat) engine.seed(bpm)
+            engine.advance(frame, bpm, flat)
+            sweep.follow(seconds)
+            drawPulse(engine, sweep, look)
+        }
     }
 }
 
-private fun DrawScope.draw(e: EcgEngine, moving: Boolean, color: Color, glow: Boolean, card: Color, plain: Boolean) {
+/** A still strip, redrawn only when the picture of it would really change. */
+private fun stillAt(bpm: Double, flat: Boolean, seconds: Double) = EcgEngine.still(Math.round(bpm / 3) * 3.0, flat, seconds)
+
+/** How a theme draws the pulse. Sizes in dp. The engine decides where the line is; this only says what it looks like. */
+data class PulseLook(
+    val color: Color,
+    val width: Float = 2.25f,
+    /** Strength of the oldest part of the line; 1 doesn't fade. */
+    val old: Float = 0.45f,
+    /** The space kept clear ahead of the pen. */
+    val gap: Float = 20f,
+    val grid: Color? = null,
+    /** Blur radius of a glow, 0 for none. */
+    val glow: Float = 0f,
+    /** The dot at the pen, as a multiple of the line's width; 0 for none. */
+    val dot: Float = 1.5f,
+    /** Fill of a ring-shaped pen, for looks that want one. */
+    val ring: Color? = null,
+    /** Draw in square dots of this size instead of a smooth line (one-bit and terminal looks). */
+    val pixel: Float = 0f,
+    /** With [pixel]: the old line is drawn with every other dot, for screens that have no gray. */
+    val dotOld: Boolean = false,
+    /** The baseline and the top of the spike, as parts of the height. */
+    val base: Float = 0.8f,
+    val top: Float = 0.06f,
+    /** dp a second, before a pass is fitted to whole beats. */
+    val speed: Float = 105f,
+    /** The first and last bit of the line fade to nothing over this much. */
+    val ends: Float = 16f,
+    val round: Boolean = true,
+)
+
+private fun DrawScope.drawPulse(e: EcgEngine, s: Sweep?, look: PulseLook) {
     val w = size.width; val h = size.height
     if (w < 4 || h < 4) return
-    val span = EcgEngine.SPAN
-    val mid = h * 0.62f; val amp = h * 0.52f
-    val pass = if (moving) kotlin.math.floor(e.now / span) * span else 0.0
-    val pen = if (moving) (e.now - pass) / span else 1.0
-    val gap = 0.055
-    val every = span / w * 1.5                        // finer than two of the screen's dots
+    val span = s?.span ?: (e.now)
+    val start = s?.start ?: 0.0
+    val base = h * look.base; val amp = base - h * look.top
+    val every = span / w * 1.2
+    val pen = if (s == null) w else ((e.now - start) / span * w).toFloat().coerceIn(0f, w)
 
-    // faint grid, like monitor paper (Home's line runs on the page itself)
-    if (!plain) {
-        val cell = 24.dp.toPx()
-        var x = 0f; while (x <= w) { drawLine(color.copy(alpha = 0.06f), Offset(x, 0f), Offset(x, h), 0.5f); x += cell }
-        var y = 0f; while (y <= h) { drawLine(color.copy(alpha = 0.06f), Offset(0f, y), Offset(w, y), 0.5f); y += cell }
+    // monitor paper: one square is a fifth of a second
+    look.grid?.let { g ->
+        val cell = (w / span / 5).toFloat()
+        if (cell > 6) {
+            var x = cell; while (x < w) { drawLine(g, Offset(x, 0f), Offset(x, h), 1.dp.toPx()); x += cell }
+            var y = cell; while (y < h) { drawLine(g, Offset(0f, y), Offset(w, y), 1.dp.toPx()); y += cell }
+        }
+    }
+
+    fun x(t: Double, from: Double, over: Double) = ((t - from) / over * w).toFloat()
+    val stroke = look.width.dp.toPx()
+    fun alpha(px: Float): Float {
+        if (s == null || look.old >= 1f) return 1f
+        val age = (if (px <= pen) pen - px else pen - px + w) / w
+        return 1f - (1f - look.old) * age.coerceIn(0f, 1f)
+    }
+    val oldFrom = if (s == null) w else {
+        val t = s.lastStart + (pen + look.gap.dp.toPx()) / w * s.lastSpan
+        x(s.clear(t), s.lastStart, s.lastSpan)
+    }
+
+    if (look.pixel > 0) {
+        // whole dots on a grid of their own: each column runs from the last height to this one, so the line never breaks
+        val d = look.pixel.dp.toPx()
+        fun run(a: Float, b: Float, from: Double, over: Double, faint: Boolean) {
+            var col = kotlin.math.ceil(a / d).toInt(); var last: Int? = null
+            while (col * d < b) {
+                val t = from + (col * d) / w * over
+                // the tallest point inside the column, so a spike keeps its tip
+                var y = base - e.signal(t).toFloat() * amp
+                for (beat in e.beats) for (tip in doubleArrayOf(beat.t, beat.t + 0.032)) if (tip >= t && tip < t + d / w * over) y = base - e.signal(tip).toFloat() * amp
+                val row = Math.round(y / d); val was = last ?: row
+                val lo = min(row, if (row < was) was - 1 else if (row > was) was + 1 else row); val hi = max(row, if (row < was) was - 1 else if (row > was) was + 1 else row)
+                for (r in lo..hi) if (!faint || !look.dotOld || (r + col) % 2 == 0)
+                    drawRect(look.color.copy(alpha = look.color.alpha * (if (look.dotOld) 1f else alpha(col * d))), Offset(col * d, r * d - d / 2), androidx.compose.ui.geometry.Size(d, d))
+                last = row; col++
+            }
+        }
+        run(0f, pen, start, span, false)
+        if (s != null && oldFrom < w) run(oldFrom, w, s.lastStart, s.lastSpan, true)
+        if (s != null && look.dot > 0) drawRect(look.color, Offset(pen - d, base - e.signal(e.now).toFloat() * amp - d), androidx.compose.ui.geometry.Size(d * 2, d * 2))
+        return
     }
 
     val path = Path()
-    fun add(from: Double, to: Double, start: Double) {
+    fun add(a: Double, b: Double, from: Double, over: Double) {
         var first = true
-        e.line(from, to, every) { t, v ->
-            val px = ((t - start) / span * w).toFloat(); val py = mid - v.toFloat() * amp
+        e.line(a, b, every) { t, v ->
+            val px = x(t, from, over); val py = base - v.toFloat() * amp
             if (first) { path.moveTo(px, py); first = false } else path.lineTo(px, py)
         }
     }
-    add(pass, pass + pen * span, pass)                                                     // this pass, up to the pen
-    if (pen + gap < 1) add(pass - span + (pen + gap) * span, pass, pass - span)            // the last one, ahead of it
-    // glow only where the theme glows (Triage, Phosphor), then the bright line
-    if (glow) {
+    add(start, if (s == null) span else e.now, start, span)                                          // this pass, up to the pen
+    if (s != null && oldFrom < w) add(s.lastStart + oldFrom / w * s.lastSpan, s.lastStart + s.lastSpan, s.lastStart, s.lastSpan)     // the last one, ahead of it
+
+    val ends = look.ends.dp.toPx().coerceAtMost(w / 4)
+    val c = look.color
+    fun at(px: Float, a: Float) = (px / w).coerceIn(0f, 1f) to c.copy(alpha = c.alpha * a)
+    val stops = buildList {
+        add(at(0f, if (ends > 0) 0f else alpha(0f))); if (ends > 0) add(at(ends, alpha(ends)))
+        if (s != null && pen > ends + 1 && pen < w - ends - 1) { add(at(pen, 1f)); add(at(pen + 0.5f, look.old)) }
+        if (ends > 0) add(at(w - ends, alpha(w - ends))); add(at(w, if (ends > 0) 0f else alpha(w)))
+    }
+    val brush = androidx.compose.ui.graphics.Brush.horizontalGradient(*stops.toTypedArray(), startX = 0f, endX = w)
+    if (look.glow > 0) {
         val paint = android.graphics.Paint().apply {
-            isAntiAlias = true; style = android.graphics.Paint.Style.STROKE; strokeWidth = 4.dp.toPx()
+            isAntiAlias = true; style = android.graphics.Paint.Style.STROKE; strokeWidth = stroke * 2
             strokeCap = android.graphics.Paint.Cap.ROUND; strokeJoin = android.graphics.Paint.Join.ROUND
-            this.color = android.graphics.Color.argb((0.7f * 255).toInt(), (color.red * 255).toInt(), (color.green * 255).toInt(), (color.blue * 255).toInt())
-            maskFilter = android.graphics.BlurMaskFilter(6.dp.toPx(), android.graphics.BlurMaskFilter.Blur.NORMAL)
+            this.color = android.graphics.Color.argb((0.7f * 255).toInt(), (c.red * 255).toInt(), (c.green * 255).toInt(), (c.blue * 255).toInt())
+            maskFilter = android.graphics.BlurMaskFilter(look.glow.dp.toPx(), android.graphics.BlurMaskFilter.Blur.NORMAL)
         }
         drawContext.canvas.nativeCanvas.drawPath(path.asAndroidPath(), paint)
     }
-    drawPath(path, color, style = Stroke(2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
-    // the pen head: card-colored with a ring in the trace color, so it shows on light themes too
-    if (moving && !plain) {
-        val head = Offset((pen * w).toFloat(), mid - e.signal(e.now).toFloat() * amp)
-        drawCircle(card, 3.dp.toPx(), head)
-        drawCircle(color, 3.dp.toPx(), head, style = Stroke(1.5.dp.toPx()))
+    drawPath(path, brush, style = Stroke(stroke, cap = if (look.round) StrokeCap.Round else StrokeCap.Butt, join = if (look.round) StrokeJoin.Round else StrokeJoin.Miter))
+    if (s != null && look.dot > 0) {
+        val head = Offset(pen, base - e.signal(e.now).toFloat() * amp)
+        val ring = look.ring
+        if (ring != null) { drawCircle(ring, stroke * look.dot, head); drawCircle(c, stroke * look.dot, head, style = Stroke(stroke * 0.75f)) }
+        else drawCircle(c, stroke * look.dot, head)
     }
 }
 

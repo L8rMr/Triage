@@ -12,10 +12,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.alenlvovich.triage.ui.skin.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import com.alenlvovich.triage.ui.skin.LocalSkin
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -69,13 +73,12 @@ object UndoOffer {
 
 @Composable
 fun UndoBar(modifier: Modifier = Modifier) {
-    val p = Triage.palette
     val o by UndoOffer.offer.collectAsState()
     val said by UndoOffer.said.collectAsState()
-    AnimatedVisibility(o != null || said != null, modifier.padding(horizontal = 16.dp, vertical = 12.dp), enter = slideInVertically { it } + fadeIn(), exit = slideOutVertically { it } + fadeOut()) {
-        Row(Modifier.fillMaxWidth().background(p.text, RoundedCornerShape(26.dp)).padding(start = 18.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(o?.title ?: said ?: "", Modifier.weight(1f).padding(vertical = 14.dp), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, color = p.bg)
-            o?.let { x -> TextButton(onClick = { UndoOffer.undoSoon(x) }) { Text("Undo", color = p.bg, fontWeight = FontWeight.Bold) } }
-        }
+    var last by remember { mutableStateOf<Pair<String, UndoOffer.Offer?>>("" to null) }
+    val now = o?.let { it.title to it } ?: said?.let { it to null }
+    if (now != null) last = now
+    AnimatedVisibility(now != null, modifier.padding(horizontal = 16.dp, vertical = 16.dp), enter = slideInVertically { it } + fadeIn(), exit = slideOutVertically { it } + fadeOut()) {
+        LocalSkin.current.Note(last.first, if (last.second == null) null else "Undo", Modifier) { last.second?.let { UndoOffer.undoSoon(it) } }
     }
 }

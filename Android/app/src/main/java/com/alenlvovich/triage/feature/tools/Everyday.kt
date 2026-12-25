@@ -24,19 +24,19 @@ import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Wifi
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
+import com.alenlvovich.triage.ui.skin.AlertDialog
+import com.alenlvovich.triage.ui.skin.CircularProgressIndicator
+import com.alenlvovich.triage.ui.skin.DropdownMenuItem
+import com.alenlvovich.triage.ui.skin.Icon
+import com.alenlvovich.triage.ui.skin.IconButton
+import com.alenlvovich.triage.ui.skin.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Slider
-import androidx.compose.material3.Switch
+import com.alenlvovich.triage.ui.skin.OutlinedButton
+import com.alenlvovich.triage.ui.skin.OutlinedTextField
+import com.alenlvovich.triage.ui.skin.Slider
+import com.alenlvovich.triage.ui.skin.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.alenlvovich.triage.ui.skin.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -117,9 +117,8 @@ fun WiFiScreen() {
     }
     LaunchedEffect(Unit) { load(false); load(true) }
 
-    TitleBar("Wi-Fi") {
+    HelpBar("Wi-Fi", "The ${w.mac}'s Wi-Fi: signal, speed, and nearby networks. Tap one to make the ${w.mac} join it.") {
         IconButton(onClick = { scope.launch { load(true) } }) { Icon(Icons.Filled.Refresh, "Scan again") }
-        HelpTip("The ${w.mac}'s Wi-Fi: signal, speed, and nearby networks. Tap one to make the ${w.mac} join it.")
     }
     ToolChrome(s) {
         ToolList {
@@ -143,7 +142,7 @@ fun WiFiScreen() {
                 item(key = "nearby") {
                     Row(Modifier.padding(start = 4.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                         com.alenlvovich.triage.ui.components.SectionLabel("Networks nearby", Modifier.weight(1f))
-                        if (scanning) CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp)
+                        if (scanning) CircularProgressIndicator(Modifier.size(14.dp))
                     }
                 }
                 rows(nets, key = { "n:" + it.ssid }, headerKey = "nets",
@@ -159,7 +158,7 @@ fun WiFiScreen() {
                                 style = MaterialTheme.typography.bodySmall, color = p.secondary)
                         }
                         when {
-                            busy == n.ssid -> CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                            busy == n.ssid -> CircularProgressIndicator(Modifier.size(18.dp))
                             n.ssid == ssid -> Icon(Icons.Filled.Check, "Connected", tint = p.accent)
                             n.secure -> Icon(Icons.Filled.Lock, "Secured", Modifier.size(14.dp), tint = p.secondary)
                         }
@@ -229,7 +228,7 @@ fun SoundScreen() {
                         Icon(if (muted) Icons.AutoMirrored.Filled.VolumeOff else Icons.AutoMirrored.Filled.VolumeUp, if (muted) "Unmute" else "Mute",
                             tint = if (muted) p.warn else p.accent)
                     }
-                    Slider(master, { master = it; dragging = true }, Modifier.weight(1f), enabled = edit, colors = mixerSlider(),
+                    Slider(master, { master = it; dragging = true }, Modifier.weight(1f), enabled = edit,
                         onValueChangeFinished = { dragging = false; set("master" to master.toDouble()) })
                     Text(Fmt.pct(master * 100.0), Modifier.width(40.dp), style = MaterialTheme.typography.bodySmall, color = p.text)
                 }
@@ -248,7 +247,7 @@ fun SoundScreen() {
                             Text(a.name, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = p.text)
                             Text(Fmt.pct(a.level * 100), style = MaterialTheme.typography.bodySmall, color = p.secondary)
                         }
-                        Slider(a.level.toFloat(), { v -> dragging = true; apps = apps.map { if (it.id == a.id) it.copy(level = v.toDouble()) else it } }, enabled = edit, colors = mixerSlider(),
+                        Slider(a.level.toFloat(), { v -> dragging = true; apps = apps.map { if (it.id == a.id) it.copy(level = v.toDouble()) else it } }, enabled = edit,
                             onValueChangeFinished = { dragging = false; apps.firstOrNull { it.id == a.id }?.let { set("app" to a.id, "level" to it.level) } })
                     }
                     if (i != apps.lastIndex) RowDivider()
@@ -617,15 +616,3 @@ fun Stepper(label: String, value: Int, range: IntRange, onChange: (Int) -> Unit)
         IconButton(onClick = { onChange((value + 1).coerceIn(range)) }, enabled = value < range.last) { Icon(Icons.Filled.Add, "More") }
     }
 }
-
-
-
-/** The mixer's sliders in Triage's colors: accent fill on a faint track (not Material's pale lavender block). */
-@androidx.compose.runtime.Composable
-private fun mixerSlider() = androidx.compose.material3.SliderDefaults.colors(
-    thumbColor = com.alenlvovich.triage.ui.theme.Triage.palette.accent,
-    activeTrackColor = com.alenlvovich.triage.ui.theme.Triage.palette.accent,
-    inactiveTrackColor = com.alenlvovich.triage.ui.theme.Triage.palette.secondary.copy(alpha = 0.25f),
-    activeTickColor = androidx.compose.ui.graphics.Color.Transparent,
-    inactiveTickColor = androidx.compose.ui.graphics.Color.Transparent,
-)

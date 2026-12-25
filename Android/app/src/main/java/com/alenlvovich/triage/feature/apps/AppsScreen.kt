@@ -20,10 +20,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Cancel
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import com.alenlvovich.triage.ui.skin.DropdownMenu
+import com.alenlvovich.triage.ui.skin.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
+import com.alenlvovich.triage.ui.skin.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
@@ -59,7 +59,9 @@ import com.alenlvovich.triage.feature.tools.macName
 import com.alenlvovich.triage.feature.tools.rememberToolState
 import com.alenlvovich.triage.feature.tools.rows
 import com.alenlvovich.triage.feature.tools.words
-import com.alenlvovich.triage.ui.nav.TitleBar
+import com.alenlvovich.triage.ui.skin.Choice
+import com.alenlvovich.triage.ui.skin.ModalBottomSheet
+import com.alenlvovich.triage.ui.skin.SheetTitle
 import com.alenlvovich.triage.ui.theme.Triage
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -104,7 +106,7 @@ fun AppsScreen(nav: NavHostController) {
     var inside by remember { mutableStateOf<AppInfo?>(null) }      // tapped: what this row is made of
     val vitals by Core.repo.vitals.collectAsState(null)
 
-    TitleBar("Running Apps")
+    com.alenlvovich.triage.feature.home.HelpBar("Apps", "Every app open on $name, with how much of the processor and memory it uses. Tap one to quit it, or to see what's inside.")
 
     suspend fun load(rerank: Boolean = false) {
         val fresh = runCatching { Core.repo.fetch<List<AppInfo>>("apps", field = "apps") }.getOrNull() ?: return
@@ -127,12 +129,7 @@ fun AppsScreen(nav: NavHostController) {
     ToolChrome(s) {
         ToolList(onRefresh = { load(rerank = true) }) {
             item(key = "sort") {
-                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(bottom = 14.dp)) {
-                    listOf("cpu" to "Processor", "mem" to "Memory").forEachIndexed { i, (k, label) ->
-                        SegmentedButton(selected = sort == k, onClick = { sort = k; apps = AppOrder.ranked(apps, k) },
-                            shape = SegmentedButtonDefaults.itemShape(i, 2)) { Text(label) }
-                    }
-                }
+                Choice(listOf("cpu" to "Processor", "mem" to "Memory"), sort, Modifier.padding(bottom = 14.dp)) { sort = it; apps = AppOrder.ranked(apps, it) }
             }
             apps.filter { it.system != true && it.name != "Triage" }.maxByOrNull { if (sort == "cpu") it.cpu else it.memory }?.let { a -> item(key = "most") { Culprit(a, sort, edit) { confirm = a to false } } }
             item(key = "summary") { Summary(sort, vitals, apps, w.os, edit) }
@@ -214,9 +211,9 @@ private fun InsideSheet(a: AppInfo, os: String, edit: Boolean, mac: String, onQu
             delay(3000)
         }
     }
-    androidx.compose.material3.ModalBottomSheet(onDismissRequest = onClose) {
+    ModalBottomSheet(onDismissRequest = onClose) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 24.dp)) {
-            Text(a.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, color = p.text)
+            SheetTitle(a.name)
             Text("${procs?.size ?: a.processes ?: 0} processes · ${Fmt.mem(a.memory)} · ${Fmt.pct(a.cpu)}",
                 style = MaterialTheme.typography.bodySmall, color = p.secondary)
             Spacer(Modifier.height(14.dp))

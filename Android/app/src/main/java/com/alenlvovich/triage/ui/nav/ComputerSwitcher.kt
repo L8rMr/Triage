@@ -34,17 +34,17 @@ import androidx.compose.material.icons.filled.LaptopMac
 import androidx.compose.material.icons.filled.PowerSettingsNew
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.UnfoldMore
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import com.alenlvovich.triage.ui.skin.AlertDialog
+import com.alenlvovich.triage.ui.skin.DropdownMenu
+import com.alenlvovich.triage.ui.skin.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
+import com.alenlvovich.triage.ui.skin.Icon
+import com.alenlvovich.triage.ui.skin.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
+import com.alenlvovich.triage.ui.skin.ModalBottomSheet
+import com.alenlvovich.triage.ui.skin.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.alenlvovich.triage.ui.skin.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -76,9 +76,9 @@ import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.outlined.Bedtime
 import androidx.compose.material.icons.outlined.DesktopWindows
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.Slider
-import androidx.compose.material3.Switch
+import com.alenlvovich.triage.ui.skin.IconButton
+import com.alenlvovich.triage.ui.skin.Slider
+import com.alenlvovich.triage.ui.skin.Switch
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextAlign
 import com.alenlvovich.triage.core.link.LinkException
@@ -98,6 +98,8 @@ import com.alenlvovich.triage.core.link.MacLink
 import com.alenlvovich.triage.core.link.Phase
 import com.alenlvovich.triage.core.link.WolTarget
 import com.alenlvovich.triage.ui.components.pulseColor
+import com.alenlvovich.triage.ui.skin.ComputerFace
+import com.alenlvovich.triage.ui.skin.SheetTitle
 import com.alenlvovich.triage.ui.theme.Triage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -114,13 +116,12 @@ private enum class Reach(val label: String) {
 }
 
 /**
- * The title-bar computer switcher. Tap: a sheet of cards, one per computer, with its pulse and how it'll connect.
+ * The computer in the shell. Tap: a sheet of cards, one per computer, with its pulse and how it'll connect.
  * Swipe left or right on the name: flip between the computers that are connected, like switching apps.
  * Long-press a card: rename it on this phone, open it first, move it, wake it, or forget it.
  */
 @Composable
-fun ComputerMenu(link: MacLink, onPairAnother: () -> Unit) {
-    val p = Triage.palette
+fun rememberComputerFace(link: MacLink, onPairAnother: () -> Unit): ComputerFace {
     val haptic = LocalHapticFeedback.current
     var open by remember { mutableStateOf(false) }
     val name by link.macName.collectAsState()
@@ -129,43 +130,28 @@ fun ComputerMenu(link: MacLink, onPairAnother: () -> Unit) {
     val phase by link.phase.collectAsState()
     val again by link.reconnecting.collectAsState()
     val live = Core.links.live
-    val up = phase == com.alenlvovich.triage.core.link.Phase.Ready && !again
     var drag by remember { mutableFloatStateOf(0f) }
     val shift by animateFloatAsState(drag, label = "swipe")
-    Row(
-        Modifier
-            .graphicsLayer { translationX = shift; alpha = 1f - (kotlin.math.abs(shift) / 400f).coerceIn(0f, 0.5f) }
-            .pointerInput(live.size) {
-                if (live.size < 2) return@pointerInput
-                detectHorizontalDragGestures(
-                    onDragEnd = {
-                        val l = Core.links.live
-                        val i = l.indexOf(Core.links.active.value)
-                        if (kotlin.math.abs(drag) > 80 && i >= 0) {
-                            val next = l[(i + (if (drag < 0) 1 else -1) + l.size) % l.size]
-                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                            Core.links.select(next)
-                        }
-                        drag = 0f
-                    },
-                    onDragCancel = { drag = 0f },
-                ) { _, dx -> drag = (drag + dx).coerceIn(-160f, 160f) }
-            },
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        TextButton(onClick = { open = true }, Modifier.semantics { contentDescription = "${nicks[name] ?: Computers.pretty(name)}, ${if (up) "connected" else "reconnecting"}. Volume, sleep, and your other computers" }) {
-            // live or not, at a glance; what it's called; and the sheet behind it
-            Box(Modifier.size(8.dp).background(if (up) p.good else p.heat, CircleShape))
-            Spacer(Modifier.width(8.dp))
-            Text(nicks[name] ?: Computers.pretty(name), color = p.text, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 220.dp))
-            Spacer(Modifier.width(4.dp)); Icon(Icons.Filled.ExpandMore, null, Modifier.size(20.dp), tint = p.secondary)
+    val swipe = Modifier
+        .graphicsLayer { translationX = shift; alpha = 1f - (kotlin.math.abs(shift) / 400f).coerceIn(0f, 0.5f) }
+        .pointerInput(live.size) {
+            if (live.size < 2) return@pointerInput
+            detectHorizontalDragGestures(
+                onDragEnd = {
+                    val l = Core.links.live
+                    val i = l.indexOf(Core.links.active.value)
+                    if (kotlin.math.abs(drag) > 80 && i >= 0) {
+                        val next = l[(i + (if (drag < 0) 1 else -1) + l.size) % l.size]
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        Core.links.select(next)
+                    }
+                    drag = 0f
+                },
+                onDragCancel = { drag = 0f },
+            ) { _, dx -> drag = (drag + dx).coerceIn(-160f, 160f) }
         }
-        // little dots: which of the connected computers is on screen (swipe to change)
-        if (live.size > 1) Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-            for (l in live) Box(Modifier.size(5.dp).background(if (l === link) p.accent else p.secondary.copy(alpha = 0.35f), CircleShape))
-        }
-    }
     if (open) ComputerSheet(onDismiss = { open = false }, onPairAnother = { open = false; onPairAnother() })
+    return ComputerFace(nicks[name] ?: Computers.pretty(name), phase == com.alenlvovich.triage.core.link.Phase.Ready && !again, live.size, live.indexOf(link), swipe) { open = true }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -179,9 +165,9 @@ fun ComputerSheet(onDismiss: () -> Unit, onPairAnother: () -> Unit) {
     @Suppress("UNUSED_VARIABLE") val v by Core.links.version.collectAsState()
     val names = (used.map { it.name } + Core.links.live.map { it.macName.value } + found.map { it.name } + cards.map { it.name }).filter { it.isNotEmpty() }.distinct()
     val sorted = Core.links.computers.sorted(names)
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = p.bg) {
+    ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).navigationBarsPadding(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("Your computers", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = p.text)
+            SheetTitle("Your computers")
             for (n in sorted) ComputerCard(n, cards.firstOrNull { it.name == n }, here = found.any { it.name == n }, all = sorted, onPicked = onDismiss)
             MainButton("Add a Computer", kind = ButtonKind.Soft, modifier = Modifier.padding(top = 8.dp), onClick = onPairAnother)
             if (Core.links.live.size > 1) Text("Swipe the name at the top of a page to flip between connected computers.", style = MaterialTheme.typography.bodySmall, color = p.secondary)
@@ -269,7 +255,7 @@ private fun ComputerCard(name: String, card: Card?, here: Boolean, all: List<Str
                     forgetting = false
                     Core.links.link(name)?.forget() ?: Core.links.forgetEverything(name, null)
                     Shortcuts.update(ctx)
-                }) { Text("Forget", color = p.heat) }
+                }, danger = true) { Text("Forget") }
             },
             dismissButton = { TextButton(onClick = { forgetting = false }) { Text("Cancel") } })
     }

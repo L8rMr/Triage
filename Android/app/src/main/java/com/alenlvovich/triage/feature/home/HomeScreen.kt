@@ -31,13 +31,6 @@ import com.alenlvovich.triage.feature.tools.Confirm
 import com.alenlvovich.triage.feature.tools.ToolChrome
 import com.alenlvovich.triage.feature.tools.canEdit
 import com.alenlvovich.triage.feature.tools.rememberToolState
-import com.alenlvovich.triage.ui.components.ButtonKind
-import com.alenlvovich.triage.ui.components.GroupLabel
-import com.alenlvovich.triage.ui.components.Headline
-import com.alenlvovich.triage.ui.components.LevelLine
-import com.alenlvovich.triage.ui.components.MainButton
-import com.alenlvovich.triage.ui.components.RoundAction
-import com.alenlvovich.triage.ui.components.TriageCard
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.automirrored.outlined.VolumeUp
@@ -49,7 +42,7 @@ import androidx.compose.material.icons.outlined.BatteryAlert
 import androidx.compose.material.icons.outlined.Speed
 import androidx.compose.material.icons.outlined.Bedtime
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
+import com.alenlvovich.triage.ui.skin.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -88,7 +81,6 @@ import com.alenlvovich.triage.core.link.Phase
 import com.alenlvovich.triage.core.models.Fmt
 import com.alenlvovich.triage.core.models.Glance
 import com.alenlvovich.triage.core.models.Vitals
-import com.alenlvovich.triage.feature.heart.EcgView
 import com.alenlvovich.triage.feature.tools.LevelBar
 import com.alenlvovich.triage.feature.tools.openTool
 import com.alenlvovich.triage.feature.tools.hero
@@ -97,7 +89,15 @@ import com.alenlvovich.triage.feature.tools.words
 import com.alenlvovich.triage.ui.components.ReachVerdict
 import com.alenlvovich.triage.ui.components.pulseColor
 import com.alenlvovich.triage.ui.components.themedCard
+import com.alenlvovich.triage.core.link.Words
 import com.alenlvovich.triage.ui.nav.Routes
+import com.alenlvovich.triage.ui.skin.ActionSpec
+import com.alenlvovich.triage.ui.skin.HeartNow
+import com.alenlvovich.triage.ui.skin.IconSpec
+import com.alenlvovich.triage.ui.skin.LevelSpec
+import com.alenlvovich.triage.ui.skin.LocalSkin
+import com.alenlvovich.triage.ui.skin.NeedSpec
+import com.alenlvovich.triage.ui.skin.Tone
 import com.alenlvovich.triage.ui.theme.Triage
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -111,12 +111,30 @@ import java.time.format.FormatStyle
 /** Before the first reading: made-up numbers in the right shapes, drawn redacted, so nothing reads "0 bpm". */
 private val sample = Vitals(t = 0.0, bpm = 72.0, cpu = 12.0, memUsed = 9e9, memTotal = 16e9, swap = 1e9, diskFree = 240e9, diskTotal = 500e9)
 
+/**
+ * What Home has to say and do, for whichever skin arranges it: a sentence, what needs you, the pulse, four actions, the
+ * levels, then the day and the computer itself ([HomeMore]).
+ */
+class HomeState(
+    val name: String, val greeting: String, val sentence: String,
+    val needs: List<NeedSpec>, val actions: List<ActionSpec>, val levels: List<LevelSpec>,
+    val heart: HeartNow, val vitals: Vitals?,
+    /** The numbers are the last real ones, not live. */
+    val offline: Boolean,
+    /** The day so far; null until it arrives. */
+    val glance: Glance?, val words: Words, val pc: Boolean, private val hidden: Set<String>,
+    val openHeart: () -> Unit, val openApps: (String) -> Unit, val openTool: (String) -> Unit,
+    internal val reach: Boolean?, internal val closeReach: () -> Unit,
+) {
+    /** Settings › Appearance › Show and hide. */
+    fun shows(id: String) = "home.$id" !in hidden
+}
+
 /** Home: how the computer is doing in one sentence, what needs you, and the four things people come for. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(nav: NavHostController) {
     val w = words()
-    val p = Triage.palette
     val link by Core.repo.link.collectAsState()
     val vitals by link.vitals.collectAsState()
     val phase by link.phase.collectAsState()
@@ -145,82 +163,80 @@ fun HomeScreen(nav: NavHostController) {
     val asks = waiting.entries.sortedBy { it.key }.flatMap { (c, l) -> l.map { c to it } }
     val apps = { by: String -> com.alenlvovich.triage.feature.apps.AppsLaunch.sort = by; nav.navigate(Routes.APPS) }
 
-    HelpBar(null, "How $name is doing. Tap the pulse for its heart monitor, or Storage, Memory, and Battery for what's behind them. Anything that needs you comes first.")
+    HelpBar(null, "How $name is doing. Tap the pulse for Heart, or Storage, Memory, and Battery for what's behind them. Anything that needs you comes first.")
 
     suspend fun load() { runCatching { Core.repo.fetch<Glance>("glance") }.getOrNull()?.let { glance = it }; AskCenter.refresh(link) }
     LaunchedEffect(link) { glance = null; while (true) { load(); delay(60_000) } }
 
+    val needs = asks.mapIndexed { i, (c, a) ->
+        // never Approve here: the whole request has to be read first
+        NeedSpec(a.id, IconSpec(Icons.Outlined.Notifications, "ai"), Tone.Live, a.sentence,
+            listOfNotNull(if (a.kind == "permission") "It's waiting for your answer${a.place?.let { " in $it" } ?: ""}." else null,
+                "On ${nicks[c] ?: Computers.pretty(c)}.".takeIf { Core.links.live.size > 1 }).joinToString(" "), "Review", i == 0) { AskCenter.open.value = AskCenter.Open(a.id, c) }
+    } + listOfNotNull(when (attention) {
+        is HomeText.Attention.Disk -> NeedSpec("disk", IconSpec(Icons.Outlined.Storage), Tone.Warm, "Storage is almost full", "${Fmt.bytes(vitals?.diskFree ?: 0.0)} free on $name.", "Free Up Space", asks.isEmpty()) { nav.openTool("space") }
+        is HomeText.Attention.Memory -> NeedSpec("memory", IconSpec(Icons.Outlined.Memory), Tone.Warm, "Memory is almost full", attention.app?.let { "$it is using the most." } ?: "Quitting an app you don't need helps.", "See in Apps", asks.isEmpty()) { apps("mem") }
+        is HomeText.Attention.Battery -> NeedSpec("battery", IconSpec(Icons.Outlined.BatteryAlert), Tone.Warm, "Battery is at ${attention.percent}%", "Plug $name in soon.", null, false) {}
+        null -> null
+    })
+    val v = vitals ?: sample
+    val levels = listOfNotNull(
+        LevelSpec("storage", "Storage", "${Fmt.bytes(v.diskFree)} free", 1 - v.diskFreeFraction, HomeText.diskStress(v), HomeText.DISK_MARK) { nav.openTool("space") },
+        LevelSpec("memory", "Memory", "${HomeText.memory(v.memUsed, v.memTotal)} used", v.memFraction, HomeText.memStress(v), HomeText.MEMORY_MARK) { apps("mem") },
+        vitals?.battery?.let { b -> LevelSpec("battery", "Battery", "${b.percent.toInt()}%, " + (if (b.charging) "charging" else if (b.onAC) "plugged in" else "not plugged in"), b.percent / 100, HomeText.batteryStress(b), HomeText.BATTERY_MARK) { nav.navigate(Routes.HEART) } },
+    ).filter { "home.${it.id}" !in hidden }
+    val actions = listOf(
+        ActionSpec("speedup", "Speed Up", IconSpec(Icons.Outlined.Speed, "speedup")) { apps("cpu") },
+        ActionSpec("space", "Free Space", IconSpec(Icons.Outlined.Storage, "space")) { nav.openTool("space") },
+        ActionSpec("volume", "Volume", IconSpec(Icons.AutoMirrored.Outlined.VolumeUp, "volume")) { computers = true },
+        ActionSpec("sleep", "Sleep", IconSpec(Icons.Outlined.Bedtime, "sleep"), enabled = edit && !offline) { if (Core.pro.allow("Tools")) askSleep = true },
+    )
+    val state = HomeState(name, HomeText.greeting(LocalDateTime.now().hour, info?.user),
+        HomeText.sentence(name, needs.size, !offline, vitals != null, HomeText.busyWith(vitals)), needs, actions, levels, HeartNow(vitals?.bpm, vitals != null && !offline), vitals, offline, glance, w, link.isPC, hidden,
+        { nav.navigate(Routes.HEART) }, apps, { nav.openTool(it) }, worksAway?.takeIf { justPaired }, { link.justPaired.value = false })
+
     ToolChrome(s) {
-        PullToRefreshBox(refreshing, onRefresh = { scope.launch { refreshing = true; load(); refreshing = false } }) {
-            BoxWithConstraints(Modifier.fillMaxSize()) {
-                val n = HomeText.columns(maxWidth.value)
-                val large = LocalDensity.current.fontScale > 1.3f
-                Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-                    Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
-                        Column(Modifier.padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(HomeText.greeting(LocalDateTime.now().hour, info?.user), style = MaterialTheme.typography.bodyMedium, color = p.secondary)
-                            Headline(HomeText.sentence(name, asks.size + (if (attention == null) 0 else 1), !offline, vitals != null, HomeText.busyWith(vitals)))
-                            com.alenlvovich.triage.ui.nav.HeartbeatChips()
-                            vitals?.takeIf { offline }?.let { LastReading(it.t) }
-                            // just paired: say now whether it'll work away from home, not later on a street corner
-                            worksAway?.takeIf { justPaired }?.let { away -> Box(Modifier.padding(top = 8.dp)) { ReachVerdict(away, w.mac) { link.justPaired.value = false } } }
-                        }
-                        // each with the button that deals with it; nothing here when all is well
-                        for ((c, a) in asks) Need(Icons.Outlined.Notifications, p.accent, if (a.kind == "permission") "${a.from} is waiting" else a.title,
-                            listOfNotNull(if (a.about.isNotEmpty()) "It wants to: ${a.about}." else if (a.kind == "permission") a.headline.replace("${a.from} wants", "It wants") + (a.place?.let { " in $it" } ?: "") + "." else null,
-                                "On ${nicks[c] ?: Computers.pretty(c)}.".takeIf { Core.links.live.size > 1 }).joinToString(" ")) {
-                            // never Approve here: the whole request has to be read first
-                            MainButton("Review") { AskCenter.open.value = AskCenter.Open(a.id, c) }
-                        }
-                        val alone = if (asks.isEmpty()) ButtonKind.Main else ButtonKind.Soft       // one filled button at a time
-                        when (attention) {
-                            is HomeText.Attention.Disk -> Need(Icons.Outlined.Storage, p.heat, "Storage is almost full", "${Fmt.bytes(vitals?.diskFree ?: 0.0)} free on $name.") {
-                                MainButton("Free Up Space", kind = alone) { nav.openTool("space") }
-                            }
-                            is HomeText.Attention.Memory -> Need(Icons.Outlined.Memory, p.heat, "Memory is almost full", attention.app?.let { "$it is using the most." } ?: "Quitting an app you don't need helps.") {
-                                MainButton("See Running Apps", kind = alone) { apps("mem") }
-                            }
-                            is HomeText.Attention.Battery -> Need(Icons.Outlined.BatteryAlert, p.heat, "Battery is at ${attention.percent}%", "Plug $name in soon.", null)
-                            null -> {}
-                        }
-                    }
-                    if ("home.heart" !in hidden) PulseLine(vitals, offline, large) { nav.navigate(Routes.HEART) }
-                    // the four things people come for
-                    Row(Modifier.widthIn(max = 560.dp).fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 24.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        RoundAction("Speed Up", Icons.Outlined.Speed, Modifier.weight(1f)) { apps("cpu") }
-                        RoundAction("Free Space", Icons.Outlined.Storage, Modifier.weight(1f)) { nav.openTool("space") }
-                        RoundAction("Volume", Icons.AutoMirrored.Outlined.VolumeUp, Modifier.weight(1f)) { computers = true }
-                        RoundAction("Sleep", Icons.Outlined.Bedtime, Modifier.weight(1f), enabled = edit && !offline) { if (Core.pro.allow("Tools")) askSleep = true }
-                    }
-                    Column(Modifier.padding(16.dp).padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Levels(vitals, hidden, storage = { nav.openTool("space") }, memory = { apps("mem") }, battery = { apps("cpu") })
-                        com.alenlvovich.triage.feature.alerts.NotifyCard()
-                        // the day so far, and the computer itself: nice to know, so it's lower down
-                        val tiles = glance?.let { g ->
-                            buildList<@Composable () -> Unit> {
-                                fun tile(id: String, t: @Composable () -> Unit) { if ("home.$id" !in hidden) add(t) }
-                                tile("screentime") { ScreenTimeTile(g) { apps("cpu") } }
-                                tile("heartday") { HeartDayTile(g) { nav.openTool("history") } }
-                                tile("uptime") { UptimeTile(g) { nav.openTool("startup") } }
-                                tile("computer") { MacTile(g, w.mac, w.os, link.isPC) { nav.openTool("drives") } }
-                                if (g.hungry.isNotEmpty()) tile("hungry") { HungryTile(g, w.os) { apps("cpu") } }
-                            }
-                        }.orEmpty()
-                        if (tiles.isNotEmpty()) GroupLabel("More about this computer", Modifier.padding(top = 16.dp))
-                        // a real grid: every tile in a row stretches to the tallest one, so edges line up
-                        for (row in tiles.chunked(n)) Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                            for (i in 0 until n) Box(Modifier.weight(1f).fillMaxHeight()) { row.getOrNull(i)?.invoke() }
-                        }
-                        Spacer(Modifier.height(24.dp))
-                    }
-                }
-            }
-        }
+        PullToRefreshBox(refreshing, onRefresh = { scope.launch { refreshing = true; load(); refreshing = false } }) { LocalSkin.current.Home(state) }
     }
     if (askSleep) Confirm("Put $name to sleep?", "The phone loses its connection until the ${w.mac} wakes up.", "Sleep", danger = false, onDismiss = { askSleep = false }) {
         scope.launch { s.attempt { Core.repo.call("sleepMac") } }
     }
     if (computers) com.alenlvovich.triage.ui.nav.ComputerSheet(onDismiss = { computers = false }, onPairAnother = { computers = false; Core.links.addAnother() })
+}
+
+/** Under the sentence, when there's something to add: the other computers, how old the numbers are, and whether a new pairing works away from home. */
+@Composable
+fun HomeNotes(s: HomeState) {
+    com.alenlvovich.triage.ui.nav.HeartbeatChips()
+    s.vitals?.takeIf { s.offline }?.let { LastReading(it.t) }
+    // just paired: say now whether it'll work away from home, not later on a street corner
+    s.reach?.let { away -> Box(Modifier.padding(top = 8.dp)) { ReachVerdict(away, s.words.mac, s.closeReach) } }
+}
+
+/** The day so far, and the computer itself: nice to know, so it goes last. [title]: over the tiles. */
+@Composable
+fun HomeMore(s: HomeState, title: @Composable () -> Unit) {
+    com.alenlvovich.triage.feature.alerts.NotifyCard()
+    val g = s.glance ?: return
+    val tiles = buildList<@Composable () -> Unit> {
+        fun tile(id: String, t: @Composable () -> Unit) { if (s.shows(id)) add(t) }
+        tile("screentime") { ScreenTimeTile(g) { s.openApps("cpu") } }
+        tile("heartday") { HeartDayTile(g) { s.openTool("history") } }
+        tile("uptime") { UptimeTile(g) { s.openTool("startup") } }
+        tile("computer") { MacTile(g, s.words.mac, s.words.os, s.pc) { s.openTool("drives") } }
+        if (g.hungry.isNotEmpty()) tile("hungry") { HungryTile(g, s.words.os) { s.openApps("cpu") } }
+    }
+    if (tiles.isEmpty()) return
+    title()
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val n = HomeText.columns(maxWidth.value)
+        // a real grid: every tile in a row stretches to the tallest one, so edges line up
+        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            for (row in tiles.chunked(n)) Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                for (i in 0 until n) Box(Modifier.weight(1f).fillMaxHeight()) { row.getOrNull(i)?.invoke() }
+            }
+        }
+    }
 }
 
 /** Not connected: what's below is the computer's last real reading, so say how old it is. */
@@ -232,70 +248,6 @@ private fun LastReading(t: Double) {
     Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         Icon(Icons.Filled.Schedule, null, Modifier.size(16.dp), tint = p.heat)
         Text("Last reading ${HomeText.ago(tick / 1000.0 - t)} ago", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, color = p.heat)
-    }
-}
-
-/** One thing that needs you, with the button that deals with it. */
-@Composable
-private fun Need(icon: ImageVector, tint: Color, title: String, line: String, button: (@Composable () -> Unit)?) {
-    val p = Triage.palette
-    TriageCard {
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Icon(icon, null, Modifier.padding(top = 2.dp).size(22.dp), tint = tint)
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = p.text)
-                Text(line, style = MaterialTheme.typography.bodyMedium, color = p.secondary)
-            }
-        }
-        if (button != null) { Spacer(Modifier.height(14.dp)); button() }
-    }
-}
-
-/** The line on the page itself, edge to edge, with the word before the number. Tap: the heart monitor. */
-@Composable
-private fun PulseLine(v: Vitals?, offline: Boolean, large: Boolean, open: () -> Unit) {
-    val p = Triage.palette
-    val lost = offline && v != null
-    val c = if (lost) p.secondary else pulseColor(v?.bpm ?: 60.0)
-    val word = if (v == null) "Listening…" else if (lost) "Not connected" else HomeText.pulse(v.bpm)
-    val said = if (v == null) "Waiting for the first reading" else if (lost) "Not connected. No live reading." else "$word. ${Math.round(v.bpm)} beats per minute."
-    Column(Modifier.fillMaxWidth().padding(top = 10.dp).clickable(onClickLabel = "Open the heart monitor", role = androidx.compose.ui.semantics.Role.Button, onClick = open)
-        .semantics(mergeDescendants = true) { contentDescription = said }) {
-        EcgView(v?.bpm ?: 60.0, c, Modifier.fillMaxWidth().height(if (large) 56.dp else 84.dp), flat = v == null || lost, plain = true)
-        Row(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(word, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = p.text)
-            if (v != null && !lost) Text("${Math.round(v.bpm)} bpm", style = MaterialTheme.typography.bodyMedium, color = p.secondary)
-        }
-    }
-}
-
-/** Storage, memory, and battery in one card, each opening what's behind it. */
-@Composable
-private fun Levels(v0: Vitals?, hidden: Set<String>, storage: () -> Unit, memory: () -> Unit, battery: () -> Unit) {
-    val v = v0 ?: sample
-    if (listOf("storage", "memory", "battery").all { "home.$it" in hidden }) return
-    TriageCard(padding = 0) {
-        Column(Modifier.padding(vertical = 4.dp).redacted(v0 == null)) {
-            if ("home.storage" !in hidden) Level("Storage", "${Fmt.bytes(v.diskFree)} free", 1 - v.diskFreeFraction, HomeText.diskStress(v), storage)
-            if ("home.memory" !in hidden) Level("Memory", "${HomeText.memory(v.memUsed, v.memTotal)} used", v.memFraction, HomeText.memStress(v), memory)
-            if ("home.battery" !in hidden) v0?.battery?.let { b ->
-                Level("Battery", "${b.percent.toInt()}%" + if (b.charging) ", charging" else if (b.onAC) ", plugged in" else "", b.percent / 100, HomeText.batteryStress(b), battery)
-            }
-        }
-    }
-}
-
-@Composable
-private fun Level(title: String, value: String, fraction: Double, stress: Double, open: () -> Unit) {
-    val p = Triage.palette
-    Column(Modifier.fillMaxWidth().clickable(onClickLabel = "Open $title", role = androidx.compose.ui.semantics.Role.Button, onClick = open)
-        .heightIn(min = 60.dp).padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(title, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = p.text)
-            Text(value, style = MaterialTheme.typography.bodyLarge, color = p.secondary, textAlign = TextAlign.End)
-            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, Modifier.size(20.dp), tint = p.secondary)
-        }
-        LevelLine(fraction, stress)
     }
 }
 

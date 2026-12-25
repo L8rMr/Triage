@@ -65,6 +65,7 @@ object Core {
         Push.init(app)
         links.defaultName = listOf(Build.MANUFACTURER.replaceFirstChar { it.uppercase() }, Build.MODEL).distinct().joinToString(" ")
         repo = Repo(links)
+        com.alenlvovich.triage.ui.skin.Kit.init(app.assets)
         theme = ThemeModel(prefs)
         links.onTheme = { theme.setMacTheme(it) }
         pro = Pro(prefs, secrets, links, runCatching { LocalDate.parse(BuildConfig.BUILD_DATE) }.getOrDefault(LocalDate.now()))

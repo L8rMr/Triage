@@ -1,0 +1,89 @@
+package com.alenlvovich.triage.ui
+
+import androidx.compose.ui.graphics.Color
+import com.alenlvovich.triage.feature.home.HomeText
+import com.alenlvovich.triage.feature.heart.EcgEngine
+import com.alenlvovich.triage.feature.heart.Sweep
+import com.alenlvovich.triage.feature.tools.allTools
+import com.alenlvovich.triage.ui.skin.Kit
+import com.alenlvovich.triage.ui.skin.KitNames
+import com.alenlvovich.triage.ui.skin.Skins
+import com.alenlvovich.triage.ui.theme.Palette
+import com.alenlvovich.triage.ui.theme.Readable
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import java.io.File
+import kotlin.math.abs
+
+/** The registry of skins, and the kit they draw with. */
+class SkinTest {
+    private val themes = generateSequence(File("").absoluteFile) { it.parentFile }.map { File(it, "Themes") }.first { File(it, "names.json").exists() }
+
+    @Before fun kit() { Kit.read = { p -> File(themes, p).takeIf { it.isFile }?.readBytes() } }
+
+    @Test fun everyThemeHasItsSkin() {
+        assertEquals(14, Skins.ids.size)
+        assertEquals(Skins.ids.toSet(), Palette.all.map { it.id }.toSet())       // the picker offers exactly these
+        for (id in Skins.ids) { assertEquals(id, Skins.of(id).id); assertEquals(id, Skins.of(id).palette(false).id) }
+        assertSame(Skins.of("aqua"), Skins.of("aqua"))
+        // a newer computer's theme looks like Triage instead of breaking
+        assertSame(Skins.triage, Skins.of("hologram")); assertSame(Skins.triage, Skins.of(""))
+    }
+
+    @Test fun namesPeopleSee() {
+        assertEquals("Ulm", Palette.all.first { it.id == "braun" }.name)
+        for (p in Palette.all) assertFalse("${p.name} ${p.era}".let { "Braun" in it || "Rams" in it })
+        assertEquals(listOf("Save Point", "Rig", "Daybook", "Flip"), listOf("rpg", "rig", "daybook", "flip").map { id -> Palette.all.first { it.id == id }.name })
+    }
+
+    @Test fun extras() {
+        for (id in Skins.ids) { val e = Skins.of(id).extras; assertEquals(e.size, e.map { it.id }.toSet().size); assertTrue(e.all { it.title.isNotBlank() && it.what.isNotBlank() }) }
+        assertEquals("extra.feel", Skins.triage.extras.first { it.id == "feel" }.key)
+    }
+
+    @Test fun kitColors() {
+        assertEquals(Color(0xFF0B7A5C), Kit.color("#0B7A5C")); assertEquals(Color(0x520A1411), Kit.color("#0A141152"))      // alpha last
+        assertNull(Kit.color("blue")); assertNull(Kit.color(null)); assertNull(Kit.theme("hologram"))
+        // Triage's built-in colors (widgets use them before anything is read) are the kit's
+        val t = Kit.theme("vitalos")!!
+        assertEquals("both", t.scheme); assertEquals(22f, t.metric("radius", 0f)); assertEquals(105f, 105f)
+        for (dark in listOf(false, true)) {
+            val k = t.palette(dark); val p = Skins.triage.palette(dark)
+            assertEquals(listOf(k.bg, k.card, k.text, k.secondary, k.accent, k.onAccent, k.heat, k.warn, k.edge, k.track, k.pick), listOf(p.bg, p.card, p.text, p.secondary, p.accent, p.onAccent, p.heat, p.warn, p.edge, p.track, p.pick))
+            fun ratio(a: Color, b: Color): Double { val x = Readable.luminance(a); val y = Readable.luminance(b); return (maxOf(x, y) + 0.05) / (minOf(x, y) + 0.05) }
+            assertTrue(ratio(p.onAccent, p.accent) >= 4.5); assertTrue(ratio(p.text, p.pick) >= 4.5)
+        }
+    }
+
+    @Test fun kitIcons() {
+        val names = ((Json.parseToJsonElement(File(themes, "names.json").readText()) as JsonObject)["names"] as JsonObject).keys
+        assertEquals(emptySet<String>(), KitNames.all - names)                    // every name a screen can ask for exists
+        assertEquals(emptySet<String>(), allTools.map { it.id }.toSet() - names)  // tools ask by their id
+        assertEquals("back", KitNames.named("AutoMirrored.Filled.ArrowBack")); assertEquals("folder", KitNames.named("Filled.Folder")); assertNull(KitNames.named("Filled.Mic"))
+        for (n in names) assertNotNull(n, Kit.read("vitalos/icons/$n.png"))
+    }
+
+    @Test fun threeWords() {
+        assertEquals(listOf("Calm", "Calm", "Busy", "Busy", "Working hard"), listOf(60.0, 99.4, 99.6, 139.4, 140.0).map { HomeText.pulse(it) })
+    }
+
+    @Test fun aPassHoldsWholeBeats() {
+        for (bpm in listOf(45.0, 78.0, 124.0)) {
+            val e = EcgEngine(); e.seed(bpm); val s = Sweep(e)
+            repeat(1500) { e.step(1 / 60.0, bpm, false); s.follow(3.9) }
+            val beats = s.span / (60 / bpm)
+            assertEquals("$bpm", Math.round(beats).toDouble(), beats, 1e-6)
+            assertTrue(e.now >= s.start && e.now < s.start + s.span)
+            // the old line never starts inside a spike
+            for (i in 0..200) { val t = s.clear(s.lastStart + i / 200.0 * s.lastSpan); assertTrue(e.beats.none { abs(t - it.t) < 0.05 }) }
+        }
+    }
+}

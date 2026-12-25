@@ -32,17 +32,17 @@ import androidx.compose.material.icons.filled.MonitorHeart
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.automirrored.filled.HelpOutline
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.IconButton
+import com.alenlvovich.triage.ui.skin.IconButton
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.material.icons.filled.Sync
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import com.alenlvovich.triage.ui.skin.DropdownMenu
+import com.alenlvovich.triage.ui.skin.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
+import com.alenlvovich.triage.ui.skin.HorizontalDivider
+import com.alenlvovich.triage.ui.skin.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -50,7 +50,7 @@ import com.alenlvovich.triage.ui.theme.tabIcon
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.alenlvovich.triage.ui.skin.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -90,7 +90,17 @@ import com.alenlvovich.triage.feature.tools.TOOL_ROUTE
 import com.alenlvovich.triage.feature.tools.ToolHost
 import com.alenlvovich.triage.feature.tools.toolArgs
 import com.alenlvovich.triage.ui.components.pulseColor
-import com.alenlvovich.triage.ui.theme.Triage
+import com.alenlvovich.triage.core.link.Demo
+import com.alenlvovich.triage.feature.heart.EcgEngine
+import com.alenlvovich.triage.feature.heart.LocalBeat
+import com.alenlvovich.triage.ui.skin.HeartNow
+import com.alenlvovich.triage.ui.skin.LocalSkin
+import com.alenlvovich.triage.ui.skin.ShellBanner
+import com.alenlvovich.triage.ui.skin.ShellState
+import com.alenlvovich.triage.ui.skin.rememberHeart
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.movableContentOf
+import androidx.navigation.NavGraphBuilder
 
 /** The iPhone's panes (Pane in TriageApp.swift). The tab bar holds five; Heart lives on Home, How to in Settings. */
 enum class Pane(val route: String, val title: String, val icon: ImageVector) {
@@ -138,6 +148,14 @@ object TabMemory {
  */
 object ScreenBar {
     var title by mutableStateOf<String?>(null)
+    /** The page in a sentence or two, behind the Help button. */
+    var help by mutableStateOf<String?>(null)
+    /** A step inside this page: Back goes here first, and the shell shows it as a page of its own (a page of Settings). */
+    var back by mutableStateOf<(() -> Unit)?>(null)
+    /** How many of the page's own buttons sit at its bottom edge ([Pinned]). */
+    var pinned by mutableStateOf(0)
+    /** The page fills the whole screen for now (Remote's full screen): no shell. */
+    var full by mutableStateOf(false)
     var actions by mutableStateOf<(@Composable RowScope.() -> Unit)?>(null)
     /** This page is about the phone itself, not the computer. */
     var phone by mutableStateOf(false)
@@ -145,12 +163,16 @@ object ScreenBar {
 }
 
 @Composable
-fun TitleBar(title: String?, actions: (@Composable RowScope.() -> Unit)? = null) {
+fun TitleBar(title: String?, help: String? = null, back: (() -> Unit)? = null, actions: (@Composable RowScope.() -> Unit)? = null) {
     val me = remember { Any() }
     val phone = com.alenlvovich.triage.feature.files.LocalFiles.current.phone
-    SideEffect { ScreenBar.owner = me; ScreenBar.phone = phone; ScreenBar.title = title; ScreenBar.actions = actions }
-    DisposableEffect(me) { onDispose { if (ScreenBar.owner === me) { ScreenBar.owner = null; ScreenBar.phone = false; ScreenBar.title = null; ScreenBar.actions = null } } }
+    SideEffect { ScreenBar.owner = me; ScreenBar.phone = phone; ScreenBar.title = title; ScreenBar.help = help; ScreenBar.back = back; ScreenBar.actions = actions }
+    DisposableEffect(me) { onDispose { if (ScreenBar.owner === me) { ScreenBar.owner = null; ScreenBar.phone = false; ScreenBar.title = null; ScreenBar.help = null; ScreenBar.back = null; ScreenBar.actions = null } } }
 }
+
+/** This page has a button of its own at the bottom right now: the shell doesn't fade or cover it. */
+@Composable
+fun Pinned() = DisposableEffect(Unit) { ScreenBar.pinned++; onDispose { ScreenBar.pinned-- } }
 
 /** Go to a tab the way the tab bar does (one copy of each tab, state kept). */
 fun NavHostController.tab(route: String) = navigate(route) {
@@ -159,17 +181,15 @@ fun NavHostController.tab(route: String) = navigate(route) {
     restoreState = true
 }
 
-/** The app once a computer is connected: tabs, the computer switcher in the title bar, the reconnecting pill. */
-@OptIn(ExperimentalMaterial3Api::class)
+/** The app once a computer is connected. What's here is where you can go; what it looks like is the skin's ([Skin.Shell]). */
 @Composable
 fun MainShell(link: MacLink, onPairAnother: () -> Unit) {
     val nav = rememberNavController()
     com.alenlvovich.triage.feature.alerts.AskHook()      // answering an AI agent, over any page
     AlertsHook(nav)   // notification permission prompt, and a tapped alert opening its computer's screen
     WidgetsHook(nav)  // a tapped home-screen widget opening Home on its computer
-    val p = Triage.palette
+    val skin = LocalSkin.current
     val demo by link.demo.collectAsState()
-    val barName by link.macName.collectAsState()
     // a first pairing gets its one heartbeat across the screen
     val fresh by link.justPaired.collectAsState()
     var beat by remember(link) { mutableStateOf(false) }
@@ -181,117 +201,71 @@ fun MainShell(link: MacLink, onPairAnother: () -> Unit) {
     val reconnecting by link.reconnecting.collectAsState()
     val step by link.step.collectAsState()
     val name by link.macName.collectAsState()
-    // Remote is edge to edge with its own controls, like the iPhone hides its tab and title bars there
-    val full = route == Routes.REMOTE
     LaunchedEffect(route) { TabMemory.saw(route) }
-    Scaffold(
-        containerColor = p.bg,
-        topBar = {
-            if (!full) TopAppBar(
-                title = {
-                    // a page says which computer it's about
-                    if (Pane.tabs.none { it.route == route }) androidx.compose.foundation.layout.Column {
-                        Text(ScreenBar.title ?: Pane.entries.firstOrNull { it.route == route }?.title ?: "", fontWeight = FontWeight.SemiBold, maxLines = 1)
-                        if (route != Routes.ALERTS && route != "help") Text(if (ScreenBar.phone) "This phone" else com.alenlvovich.triage.core.Core.links.computers.display(barName), style = MaterialTheme.typography.bodySmall, color = p.secondary, maxLines = 1)
-                    }
-                },
-                // a pushed screen gets a back arrow (the system back gesture works too); a tab gets the computer switcher
-                navigationIcon = {
-                    if (Pane.tabs.none { it.route == route } && nav.previousBackStackEntry != null)
-                        IconButton(onClick = { nav.popBackStack() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
-                    else ComputerMenu(link, onPairAnother)
-                },
-                actions = {
-                    ScreenBar.actions?.invoke(this)
-                    if (Pane.tabs.any { it.route == route }) {
-                        val n = asks.values.sumOf { it.size }
-                        IconButton(onClick = { nav.navigate(Routes.ALERTS) }) {
-                            androidx.compose.material3.BadgedBox(badge = { if (n > 0) androidx.compose.material3.Badge(containerColor = p.accent, contentColor = com.alenlvovich.triage.ui.theme.Readable.on(p.accent)) { Text("$n") } }) {
-                                Icon(Icons.Outlined.Notifications, if (n > 0) "Alerts, $n waiting" else "Alerts", tint = p.text)
-                            }
-                        }
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = p.bg, titleContentColor = p.text, navigationIconContentColor = p.text, actionIconContentColor = p.text),
-            )
-        },
-        bottomBar = {
-            if (!full) Column {
-                if (demo) Row(Modifier.fillMaxWidth().background(p.text).padding(start = 16.dp, end = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("A sample Mac, made-up numbers", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = p.bg)
-                    TextButton(onClick = { link.stopDemo() }) { Text("Connect Yours", color = p.bg, fontWeight = FontWeight.Bold) }
-                }
-                NavigationBar(containerColor = if (p.cardStyle == com.alenlvovich.triage.ui.theme.CardStyle.Quiet) p.bg else p.card, contentColor = p.text, tonalElevation = 0.dp) {
-                for (t in Pane.tabs) {
-                    NavigationBarItem(
-                        selected = route == t.route, onClick = { nav.tab(t.route) },
-                        icon = { Icon(p.tabIcon(t.name.lowercase(), t.icon), null) }, label = { TabWord(t.title) },   // the theme's era: pixels on Phosphor
-                        colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = p.accent, selectedTextColor = p.accent, indicatorColor = p.accent.copy(alpha = 0.14f),
-                            unselectedIconColor = p.secondary, unselectedTextColor = p.secondary,
-                        ),
-                    )
-                }
-            }
-            }
-        },
-    ) { pad ->
-        Box(Modifier.fillMaxSize().padding(if (full) PaddingValues(0.dp) else pad)) {
-            NavHost(nav, startDestination = Routes.HOME) {
-                composable(Routes.HOME) { HomeScreen(nav) }
-                composable(Routes.HEART) { HeartScreen(nav) }
-                composable(Routes.FILES) { FilesScreen(nav) }
-                composable(Routes.REMOTE) { RemoteScreen(nav) }
-                composable(Routes.TOOLS) { ToolsScreen(nav) }
-                composable(Routes.SETTINGS) { SettingsScreen(nav) }
-                composable(Routes.HELP) { HowToScreen() }
-                composable(TOOL_ROUTE, arguments = toolArgs) { e -> ToolHost(nav, e.arguments) }
-                composable(Routes.APPS) { AppsScreen(nav) }
-                composable(Routes.ALERTS) { AlertsScreen(nav) }
-                composable(Routes.WIDGETS) { WidgetsScreen(nav) }
-                composable(Routes.LOG) { com.alenlvovich.triage.feature.settings.ConnectionLogScreen() }
-                filesRoutes(nav)   // Files: folders, PDF Editor, Clipboard, Free Up Space
-            }
-            com.alenlvovich.triage.ui.components.UndoBar(Modifier.align(Alignment.BottomCenter))
-            AnimatedVisibility(reconnecting, Modifier.align(Alignment.TopCenter).padding(top = 4.dp), enter = fadeIn(), exit = fadeOut()) {
-                Row(Modifier.background(p.card, RoundedCornerShape(50)).padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Filled.Sync, null, Modifier.size(16.dp), tint = p.secondary)
-                    Spacer(Modifier.width(6.dp))
-                    Text(if (step.isEmpty() || step.startsWith("Connected")) "Reconnecting to $name…" else com.alenlvovich.triage.core.link.ConnWords.step(step, name),
-                        style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = p.text)
-                }
+    val inner = ScreenBar.back
+    val here = Pane.tabs.firstOrNull { it.route == route && inner == null }
+    var under by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(Routes.HOME) }
+    if (here != null && under != here.route) under = here.route
+    // the pages, once, wherever the skin puts them: changing the theme moves them without losing your place
+    val pages = remember(nav) { movableContentOf { Pages(nav) } }
+    val state = ShellState(
+        tabs = Pane.tabs, here = here, under = Pane.tabs.firstOrNull { it.route == under }, route = route,
+        title = ScreenBar.title ?: here?.title ?: Pane.entries.firstOrNull { it.route == route }?.title ?: "",
+        // a page says which computer it's about
+        about = if (here != null || route in Pane.tabs.map { it.route } || route == Routes.ALERTS || route == Routes.HELP) null else if (ScreenBar.phone) "This phone" else Core.links.computers.display(name),
+        go = { nav.tab(it.route) }, back = inner ?: if (here == null && nav.previousBackStackEntry != null) ({ nav.popBackStack() }) else null,
+        computer = rememberComputerFace(link, onPairAnother),
+        alerts = asks.values.sumOf { it.size }, openAlerts = { nav.navigate(Routes.ALERTS) }, help = ScreenBar.help, openHelp = { if (route != Routes.HELP) nav.navigate(Routes.HELP) },
+        actions = ScreenBar.actions, heart = rememberHeart(), openHeart = { if (route != Routes.HEART) nav.navigate(Routes.HEART) },
+        full = ScreenBar.full, pinned = ScreenBar.pinned > 0,
+        banner = if (demo && !Demo.quiet) ShellBanner("A sample Mac, made-up numbers", "Connect Yours") { link.stopDemo() } else null,
+        status = if (!reconnecting) null else if (step.isEmpty() || step.startsWith("Connected")) "Reconnecting to $name…" else com.alenlvovich.triage.core.link.ConnWords.step(step, name),
+    )
+    CompositionLocalProvider(LocalBeat provides remember { EcgEngine() }) {
+        skin.Shell(state) {
+            Box(Modifier.fillMaxSize()) {
+                pages()
+                com.alenlvovich.triage.ui.components.UndoBar(Modifier.align(Alignment.BottomCenter))
             }
         }
     }
     if (beat) com.alenlvovich.triage.ui.components.FirstBeat(com.alenlvovich.triage.core.link.Computers.pretty(name)) { beat = false }
 }
 
-/** Five words have to fit side by side: they grow with the phone's text size only as far as there's room. */
+/** Every page. The skin may wrap or replace one ([Skin.Page]); going there and back is always this. */
 @Composable
-private fun TabWord(t: String) {
-    val d = androidx.compose.ui.platform.LocalDensity.current
-    androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(d.density, minOf(d.fontScale, 1.15f))) { Text(t, maxLines = 1, softWrap = false) }
+private fun Pages(nav: NavHostController) {
+    NavHost(nav, startDestination = Routes.HOME) {
+        page(Routes.HOME) { HomeScreen(nav) }
+        page(Routes.HEART) { HeartScreen(nav) }
+        page(Routes.FILES) { FilesScreen(nav) }
+        page(Routes.REMOTE) { RemoteScreen(nav) }
+        page(Routes.TOOLS) { ToolsScreen(nav) }
+        page(Routes.SETTINGS) { SettingsScreen(nav) }
+        page(Routes.HELP) { HowToScreen() }
+        composable(TOOL_ROUTE, arguments = toolArgs) { e -> LocalSkin.current.Page("tool/" + e.arguments?.getString("id").orEmpty()) { ToolHost(nav, e.arguments) } }
+        page(Routes.APPS) { AppsScreen(nav) }
+        page(Routes.ALERTS) { AlertsScreen(nav) }
+        page(Routes.WIDGETS) { WidgetsScreen(nav) }
+        page(Routes.LOG) { com.alenlvovich.triage.feature.settings.ConnectionLogScreen() }
+        filesRoutes(nav)   // Files: folders, PDF Editor, Clipboard, Free Up Space
+    }
 }
 
+/** A route whose page the skin may take over. */
+fun NavGraphBuilder.page(route: String, content: @Composable () -> Unit) = composable(route) { LocalSkin.current.Page(route, content) }
+
 /** This phone's own files, with no computer connected. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PhoneFilesShell(onClose: () -> Unit) {
     val nav = rememberNavController()
-    val p = Triage.palette
     val entry by nav.currentBackStackEntryAsState()
     val top = entry?.destination?.route.let { it == null || it == Routes.FILES }
     androidx.activity.compose.BackHandler(enabled = top) { onClose() }
-    Scaffold(containerColor = p.bg, topBar = {
-        TopAppBar(title = { Text(if (top) "Files on this phone" else ScreenBar.title ?: "", fontWeight = FontWeight.SemiBold, maxLines = 1) },
-            navigationIcon = { IconButton(onClick = { if (top) onClose() else nav.popBackStack() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
-            actions = { ScreenBar.actions?.invoke(this) },
-            colors = TopAppBarDefaults.topAppBarColors(containerColor = p.bg, titleContentColor = p.text, navigationIconContentColor = p.text, actionIconContentColor = p.text))
-    }) { pad ->
-        Box(Modifier.fillMaxSize().padding(pad)) {
-            NavHost(nav, startDestination = Routes.FILES) { composable(Routes.FILES) { FilesScreen(nav, only = true) }; filesRoutes(nav) }
-        }
-    }
+    val pages = remember(nav) { movableContentOf { NavHost(nav, startDestination = Routes.FILES) { page(Routes.FILES) { FilesScreen(nav, only = true) }; filesRoutes(nav) } } }
+    LocalSkin.current.Shell(ShellState(tabs = emptyList(), here = null, under = null, route = entry?.destination?.route ?: Routes.FILES, title = if (top) "Files on this phone" else ScreenBar.title ?: "", about = null,
+        go = {}, back = { if (top) onClose() else nav.popBackStack() }, computer = null, alerts = 0, openAlerts = {}, help = ScreenBar.help, openHelp = {}, actions = ScreenBar.actions, heart = HeartNow(null, false), openHeart = {},
+        full = false, pinned = ScreenBar.pinned > 0, banner = null, status = null)) { pages() }
 }
 
 // The computer switcher lives in ComputerSwitcher.kt.

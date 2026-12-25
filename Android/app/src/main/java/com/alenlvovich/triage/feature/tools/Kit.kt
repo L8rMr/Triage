@@ -24,15 +24,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
+import com.alenlvovich.triage.ui.skin.AlertDialog
+import com.alenlvovich.triage.ui.skin.Button
+import com.alenlvovich.triage.ui.skin.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
+import com.alenlvovich.triage.ui.skin.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.alenlvovich.triage.ui.skin.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -55,11 +54,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.alenlvovich.triage.core.Core
+import com.alenlvovich.triage.ui.components.ButtonKind
+import com.alenlvovich.triage.ui.components.MainButton
 import com.alenlvovich.triage.ui.components.SectionLabel
+import com.alenlvovich.triage.ui.skin.LocalSkin
+import com.alenlvovich.triage.ui.skin.Meter
 import com.alenlvovich.triage.ui.components.ThemeBackdrop
 import com.alenlvovich.triage.ui.components.TriageCard
-import com.alenlvovich.triage.ui.theme.CardStyle
-import com.alenlvovich.triage.ui.theme.Palette
 import com.alenlvovich.triage.ui.theme.Triage
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
@@ -132,38 +133,30 @@ fun ToolChrome(s: ToolState, bottom: @Composable ColumnScope.() -> Unit = {}, co
     }
 }
 
-/** The capsule that says what just happened. */
+/** What just happened, for a moment. */
 @Composable
 fun Toast(text: String?, modifier: Modifier = Modifier) {
-    val p = Triage.palette
     var last by remember { mutableStateOf("") }
     if (text != null) last = text
-    AnimatedVisibility(text != null, modifier.padding(bottom = 24.dp).navigationBarsPadding(),
-        enter = slideInVertically { it } + fadeIn(), exit = slideOutVertically { it } + fadeOut()) {
-        Text(last, Modifier.background(p.card, RoundedCornerShape(50)).padding(horizontal = 16.dp, vertical = 10.dp),
-            style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = p.text)
-    }
+    AnimatedVisibility(text != null, modifier.padding(start = 16.dp, end = 16.dp, bottom = 24.dp).navigationBarsPadding(),
+        enter = slideInVertically { it } + fadeIn(), exit = slideOutVertically { it } + fadeOut()) { LocalSkin.current.Note(last, null, Modifier) {} }
 }
 
 /** The big action at the bottom ("Move 1.2 GB to the Trash"), like the iPhone's safe-area button. */
 @Composable
 fun BottomAction(text: String, danger: Boolean = false, enabled: Boolean = true, onClick: () -> Unit) {
-    val p = Triage.palette
-    Button(onClick = onClick, enabled = enabled, modifier = Modifier.fillMaxWidth().background(p.bg).padding(horizontal = 16.dp, vertical = 8.dp).navigationBarsPadding(),
-        colors = if (danger) ButtonDefaults.buttonColors(containerColor = p.warn, contentColor = Color.White) else ButtonDefaults.buttonColors()) {
-        Text(text, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(vertical = 4.dp), textAlign = TextAlign.Center)
-    }
+    com.alenlvovich.triage.ui.nav.Pinned()
+    MainButton(text, Modifier.padding(horizontal = 16.dp, vertical = 8.dp).navigationBarsPadding(), if (danger) ButtonKind.Danger else ButtonKind.Main, enabled, onClick)
 }
 
-/** A confirmation (the iPhone's confirmationDialog): a title, a line, the action in red when it removes something. */
+/** A confirmation (the iPhone's confirmationDialog): a question, a line, and the action, marked when it can't be taken back. */
 @Composable
 fun Confirm(title: String, message: String? = null, action: String, danger: Boolean = true, onDismiss: () -> Unit, onConfirm: () -> Unit) {
-    val p = Triage.palette
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = message?.let { { Text(it) } },
-        confirmButton = { TextButton(onClick = { onDismiss(); onConfirm() }) { Text(action, color = if (danger) p.warn else p.accent, fontWeight = FontWeight.SemiBold) } },
+        confirmButton = { TextButton(onClick = { onDismiss(); onConfirm() }, danger = danger) { Text(action) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
     )
 }
@@ -185,7 +178,7 @@ fun ToolList(onRefresh: (suspend () -> Unit)? = null, content: LazyListScope.() 
 fun LazyListScope.section(header: String? = null, footer: String? = null, key: Any? = null, content: @Composable ColumnScope.() -> Unit) {
     item(key = key) {
         Column(Modifier.fillMaxWidth().padding(bottom = 18.dp)) {
-            if (header != null) SectionLabel(header, Modifier.padding(start = 4.dp, bottom = 6.dp))
+            if (header != null) SectionLabel(header, Modifier.padding(start = 4.dp, bottom = 8.dp))
             TriageCard(padding = 0) { Column(Modifier.padding(vertical = 4.dp), content = content) }
             if (footer != null) FooterText(footer)
         }
@@ -205,7 +198,7 @@ fun <T> LazyListScope.rows(
     items: List<T>, key: (T) -> Any, header: String? = null, footer: String? = null, headerKey: Any? = null,
     row: @Composable (T) -> Unit,
 ) {
-    if (header != null) item(key = headerKey ?: "h:$header") { SectionLabel(header, Modifier.padding(start = 4.dp, bottom = 6.dp)) }
+    if (header != null) item(key = headerKey ?: "h:$header") { SectionLabel(header, Modifier.padding(start = 4.dp, bottom = 8.dp)) }
     val seen = HashSet<Any>()
     items.forEachIndexed { i, t ->
         // the computer can send two rows with the same name; a list can't hold one key twice
@@ -213,7 +206,7 @@ fun <T> LazyListScope.rows(
         item(key = k) {
             Column(Modifier.fillMaxWidth().groupRow(i == 0, i == items.lastIndex)) {
                 row(t)
-                if (i != items.lastIndex) HorizontalDivider(Modifier.padding(start = 16.dp), color = Triage.palette.stroke.copy(alpha = 0.5f))
+                if (i != items.lastIndex) HorizontalDivider(Modifier.padding(start = 16.dp))
             }
         }
     }
@@ -223,30 +216,21 @@ fun <T> LazyListScope.rows(
 }
 
 /** A row's slice of a grouped card. */
-fun Modifier.groupRow(first: Boolean, last: Boolean): Modifier = composed {
-    val p = Triage.palette
-    val r = p.radius.dp
-    val shape = RoundedCornerShape(
-        topStart = if (first) r else 0.dp, topEnd = if (first) r else 0.dp,
-        bottomStart = if (last) r else 0.dp, bottomEnd = if (last) r else 0.dp,
-    )
-    this.clip(shape).background(cardFill(p), shape)
-}
-
-private fun cardFill(p: Palette) = when (p.cardStyle) { CardStyle.Aqua, CardStyle.Xp, CardStyle.OneBit -> Color.White; else -> p.card }
+@Composable
+fun Modifier.groupRow(first: Boolean, last: Boolean): Modifier = LocalSkin.current.surface(this, first, last)
 
 /** A row's padding inside a section. */
 val RowPad = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)
 
 /** A thin divider between rows in a section. */
-@Composable fun RowDivider() = HorizontalDivider(Modifier.padding(start = 16.dp), color = Triage.palette.stroke.copy(alpha = 0.5f))
+@Composable fun RowDivider() = HorizontalDivider(Modifier.padding(start = 16.dp))
 
 /** "Measuring…" with a spinner. */
 @Composable
 fun Busy(text: String) {
     val p = Triage.palette
     androidx.compose.foundation.layout.Row(RowPad, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = p.secondary)
+        CircularProgressIndicator(Modifier.size(18.dp))
         Text(text, color = p.secondary, style = MaterialTheme.typography.bodyMedium)
     }
 }
@@ -309,17 +293,9 @@ fun tilde(path: String, home: String?): String = if (home != null && home.isNotE
 /** "1 file", "3 files". */
 fun plural(n: Int, one: String, many: String = one + "s") = "$n ${if (n == 1) one else many}"
 
-/** The big numbers (heart rate, free space): the theme's face, else monospaced bold (Font.hero on the iPhone). */
+/** The big numbers (heart rate, free space), as the skin sets them. */
 @Composable
-fun hero(size: Float, weight: FontWeight = FontWeight.Bold): androidx.compose.ui.text.TextStyle {
-    val p = Triage.palette
-    val family = p.font ?: if (p.condensed || p.cardStyle == CardStyle.Quiet) null else androidx.compose.ui.text.font.FontFamily.Monospace
-    return MaterialTheme.typography.displaySmall.copy(
-        fontFamily = family, fontWeight = weight,
-        fontSize = (size * (if (p.font != null || p.condensed) p.fontScale else 1f)).sp,
-        lineHeight = (size * 1.1f).sp,
-    )
-}
+fun hero(size: Float, weight: FontWeight? = null): androidx.compose.ui.text.TextStyle = LocalSkin.current.number(Triage.palette, size).let { if (weight == null) it else it.copy(fontWeight = weight) }
 
 /** Before the first reading: the shape of the content, greyed (SwiftUI's .redacted(reason: .placeholder)). */
 fun Modifier.redacted(on: Boolean): Modifier = if (!on) this else composed {
@@ -327,18 +303,10 @@ fun Modifier.redacted(on: Boolean): Modifier = if (!on) this else composed {
     this.drawWithContent { drawRoundRect(c, cornerRadius = androidx.compose.ui.geometry.CornerRadius(4.dp.toPx())) }
 }
 
-/**
- * A level bar (bar() in HomeScreen.swift): [stress] picks the color (or, on System 7, the dither); [color] overrides it.
- * No BoxWithConstraints here: tiles measure their height from their content.
- */
+/** A level bar: [stress] picks the color; [color] overrides it. */
 @Composable
-fun LevelBar(fraction: Double, modifier: Modifier = Modifier, stress: Double = 0.0, color: Color? = null, height: Int = 7) {
-    val p = Triage.palette
-    Box(modifier.fillMaxWidth().height(height.dp).clip(RoundedCornerShape(50)).background(p.text.copy(alpha = 0.08f))) {
-        com.alenlvovich.triage.ui.components.VitalFill(stress,
-            Modifier.fillMaxWidth(fraction.coerceIn(0.0, 1.0).toFloat()).widthIn(min = (height - 1).dp).fillMaxHeight().clip(RoundedCornerShape(50)), color)
-    }
-}
+fun LevelBar(fraction: Double, modifier: Modifier = Modifier, stress: Double = 0.0, color: Color? = null, height: Int = 5) =
+    Meter(fraction, modifier.fillMaxWidth(), stress, color = color, height = height.dp)
 
 /** A row's size bar: the bigger it is, the more of the row it fills (SizeBar in MacTools.swift). */
 @Composable

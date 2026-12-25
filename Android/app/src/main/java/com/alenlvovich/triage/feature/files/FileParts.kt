@@ -25,15 +25,15 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.RadioButtonUnchecked
-import androidx.compose.material3.CircularProgressIndicator
+import com.alenlvovich.triage.ui.skin.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
+import com.alenlvovich.triage.ui.skin.HorizontalDivider
+import com.alenlvovich.triage.ui.skin.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
+import com.alenlvovich.triage.ui.skin.FullSheet
+import com.alenlvovich.triage.ui.skin.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
+import com.alenlvovich.triage.ui.skin.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -101,8 +101,7 @@ fun FileRow(entry: FileEntry, subtitle: String?, selected: Boolean?, modifier: M
     val p = Triage.palette
     Row(modifier.fillMaxWidth().padding(start = 16.dp, end = if (more == null) 16.dp else 4.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        if (selected != null) Icon(if (selected) Icons.Filled.CheckCircle else Icons.Filled.RadioButtonUnchecked, null, Modifier.size(22.dp),
-            tint = if (selected) p.accent else p.stroke)
+        if (selected != null) com.alenlvovich.triage.ui.skin.Checkbox(selected, null)
         ThumbView(entry, 80, Modifier.size(36.dp))
         Column(Modifier.weight(1f)) {
             Text(entry.shown, color = p.text, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyLarge)
@@ -111,7 +110,7 @@ fun FileRow(entry: FileEntry, subtitle: String?, selected: Boolean?, modifier: M
         }
         val s = entry.size
         if (s != null && !entry.isDir) Text(Fmt.bytes(s), style = MaterialTheme.typography.bodySmall, color = p.secondary)
-        if (more != null) androidx.compose.material3.IconButton(onClick = more) { Icon(Icons.Filled.MoreVert, "More for ${entry.shown}", tint = p.secondary) }
+        if (more != null) com.alenlvovich.triage.ui.skin.IconButton(onClick = more) { Icon(Icons.Filled.MoreVert, "More for ${entry.shown}", tint = p.secondary) }
     }
 }
 
@@ -138,7 +137,7 @@ private fun stamp(t: Double) = DateFormat.getDateTimeInstance(DateFormat.MEDIUM,
 @Composable
 fun FileInfoSheet(entry: FileEntry, actions: List<FileAction>, onDismiss: () -> Unit) {
     val p = Triage.palette
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false), containerColor = p.bg) {
+    ModalBottomSheet(onDismissRequest = onDismiss) {
         LazyColumn(Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
             item {
                 Column(Modifier.fillMaxWidth().padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -154,7 +153,7 @@ fun FileInfoSheet(entry: FileEntry, actions: List<FileAction>, onDismiss: () -> 
                     entry.type?.let { Fact("Kind", kindName(it, entry.name)) }
                     Fact("Where", Paths.parent(entry.path))
                 }
-                HorizontalDivider(color = p.stroke)
+                HorizontalDivider()
             }
             items(actions, key = { it.title }) { a ->
                 Row(Modifier.fillMaxWidth().clickable { onDismiss(); a.run() }.padding(horizontal = 20.dp, vertical = 13.dp),
@@ -214,24 +213,13 @@ fun FolderPicker(start: String, verb: String, onCancel: () -> Unit, choose: (Str
             ?.filter { it.isDir }?.sortedWith { a, b -> naturalOrder.compare(a.name, b.name) }?.let { dirs.addAll(it) }
         loading = false
     }
-    Dialog(onDismissRequest = onCancel, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        ThemeBackdrop {
-            Column(Modifier.fillMaxSize()) {
-                Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(onClick = onCancel) { Text("Cancel", color = p.accent) }
-                    Text(Paths.name(path), Modifier.weight(1f), color = p.text, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
-                        maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    TextButton(onClick = { choose(path) }) { Text(verb, color = p.accent, fontWeight = FontWeight.SemiBold) }
-                }
-                HorizontalDivider(color = p.stroke)
-                LazyColumn(Modifier.fillMaxSize()) {
-                    if (!Paths.isRoot(path) && !(src.phone && path == com.alenlvovich.triage.core.files.PhoneShare.home)) item {
-                        PickRow(Icons.Filled.ArrowUpward, "Up to ${Paths.name(Paths.parent(path))}") { path = Paths.parent(path) }
-                    }
-                    if (loading) item { Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = p.accent) } }
-                    items(dirs, key = { it.path }) { d -> PickRow(Icons.Filled.Folder, d.name) { path = d.path } }
-                }
-            }
+    val up = !Paths.isRoot(path) && !(src.phone && path == com.alenlvovich.triage.core.files.PhoneShare.home)
+    FullSheet(Paths.name(path), onCancel, actions = { TextButton(onClick = { choose(path) }) { Text(verb) } }) {
+        HorizontalDivider()
+        LazyColumn(Modifier.fillMaxSize()) {
+            if (up) item { PickRow(Icons.Filled.ArrowUpward, "Up to ${Paths.name(Paths.parent(path))}") { path = Paths.parent(path) } }
+            if (loading) item { Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() } }
+            items(dirs, key = { it.path }) { d -> PickRow(Icons.Filled.Folder, d.name) { path = d.path } }
         }
     }
 }

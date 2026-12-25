@@ -41,7 +41,7 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.automirrored.filled.VolumeDown
 import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
-import androidx.compose.material3.Icon
+import com.alenlvovich.triage.ui.skin.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -81,7 +81,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.alenlvovich.triage.core.Core
-import com.alenlvovich.triage.ui.theme.Triage
+import com.alenlvovich.triage.ui.skin.LocalDeck
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -90,12 +90,9 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 
-/** The theme's accent, unless it would vanish on the dark deck (1-bit black): then white. */
+/** The deck's color for what's lit or on. */
 @Composable
-internal fun phosphor(): Color {
-    val a = Triage.palette.accent
-    return if (0.2126f * a.red + 0.7152f * a.green + 0.0722f * a.blue < 0.25f) Color.White else a
-}
+internal fun phosphor(): Color = LocalDeck.current.lit
 
 /**
  * A MacBook keyboard (or a PC laptop's when the computer is Windows), drawn key for key: esc + F-row, number row,
@@ -298,7 +295,7 @@ fun MacKeyboard(
     }
     // the last keys that went to the computer, so every press is confirmed
     if (echo.isNotEmpty()) {
-        Text(echo.joinToString(" "), color = accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, fontFamily = FontFamily.Monospace,
+        Text(echo.joinToString(" "), color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, fontFamily = FontFamily.Monospace,
             maxLines = 1, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.align(Alignment.TopEnd).offset(y = (-30).dp)
                 .background(Color.Black.copy(alpha = 0.65f), RoundedCornerShape(50)).padding(horizontal = 10.dp, vertical = 4.dp))
@@ -317,9 +314,9 @@ private fun dist(p: Offset, r: Rect): Float {
 private fun SuggestionBar(words: List<String>, use: (String) -> Unit) {
     Row(Modifier.fillMaxWidth().height(30.dp).alpha(if (words.isEmpty()) 0f else 1f), verticalAlignment = Alignment.CenterVertically) {
         words.forEachIndexed { i, w ->
-            if (i > 0) Box(Modifier.width(1.dp).height(18.dp).background(Color.White.copy(alpha = 0.15f)))
+            if (i > 0) Box(Modifier.width(1.dp).height(18.dp).background(LocalDeck.current.dim.copy(alpha = 0.4f)))
             Box(Modifier.weight(1f).fillMaxHeight().clickable { use(w) }, contentAlignment = Alignment.Center) {
-                Text(if (i == 0 && words.size > 1) "“$w”" else w, color = Color.White, fontSize = 15.sp,
+                Text(if (i == 0 && words.size > 1) "“$w”" else w, color = LocalDeck.current.ink, fontSize = 15.sp,
                     fontWeight = if (i == 1) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
@@ -356,8 +353,9 @@ private fun KeyFace(
 ) {
     val on = k.mod?.let { it in mods || it in locked } ?: false
     val lock = k.mod?.let { it in locked } ?: (k.key == "caps" && "shift" in locked)
-    val fg = if (lit || on) Color.Black else Color.White
-    val bg = when { lit -> accent; on -> accent.copy(alpha = if (lock) 1f else 0.75f); else -> Color.White.copy(alpha = 0.11f) }
+    val d = LocalDeck.current
+    val fg = if (lit || on) d.onLit else d.ink
+    val bg = when { lit -> accent; on -> accent.copy(alpha = if (lock) 1f else 0.75f); else -> d.key }
     val hv = h.value
     Box(
         Modifier.size(width, h)
@@ -375,7 +373,7 @@ private fun KeyFace(
             }
             k.mod != null -> Text("⇧ " + k.label, color = fg, fontSize = max(8f, hv * 0.24f).sp, maxLines = 1)
             k.key == "caps" -> Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(5.dp).background(if (lock) accent else Color.White.copy(alpha = 0.25f), CircleShape))
+                Box(Modifier.size(5.dp).background(if (lock) accent else d.dim.copy(alpha = 0.5f), CircleShape))
                 Text(" " + k.label, color = fg, fontSize = max(8f, hv * 0.22f).sp, maxLines = 1)
             }
             k.symbol != null -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -408,7 +406,7 @@ private fun KeyBalloon(text: String, key: Rect, accent: Color) {
                 .shadow(6.dp, RoundedCornerShape(11.dp)).background(accent, RoundedCornerShape(11.dp)),
             contentAlignment = Alignment.Center,
         ) {
-            Text(text, color = Color.Black, fontSize = max(22f, key.height.toDp().value * 0.62f).sp, maxLines = 1)
+            Text(text, color = LocalDeck.current.onLit, fontSize = max(22f, key.height.toDp().value * 0.62f).sp, maxLines = 1)
         }
     }
 }

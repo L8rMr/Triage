@@ -9,10 +9,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.alenlvovich.triage.ui.skin.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -59,8 +58,8 @@ fun ConnectionLogScreen() {
             item(key = "filters") {
                 androidx.compose.foundation.layout.FlowRow(Modifier.padding(bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     for ((id, label) in listOf("all" to "Everything", "connects" to "Connects", "trouble" to "Failed connections"))
-                        FilterChip(selected = filter == id, onClick = { filter = id }, label = { Text(label) })
-                    FilterChip(selected = technical, onClick = { technical = !technical; Core.prefs.putBool("log.technical", technical) }, label = { Text("Technical details") })
+                        com.alenlvovich.triage.ui.skin.Chip(label, { filter = id }, on = filter == id)
+                    com.alenlvovich.triage.ui.skin.Chip("Technical details", { technical = !technical; Core.prefs.putBool("log.technical", technical) }, on = technical)
                 }
             }
             section("${shown.size} of the last ${all.size} events", if (all.isEmpty()) "It fills in as the phone connects, tries each way in, and drops." else null, key = "log") {

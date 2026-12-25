@@ -5,9 +5,9 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.material3.AlertDialog
+import com.alenlvovich.triage.ui.skin.AlertDialog
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.alenlvovich.triage.ui.skin.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Column
-import androidx.compose.material3.Snackbar
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.unit.dp
 import com.alenlvovich.triage.core.Core
@@ -99,7 +98,7 @@ private fun LockScreen(unlock: () -> Unit) {
             verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(18.dp, Alignment.CenterVertically)) {
             Text("Triage is locked", style = androidx.compose.material3.MaterialTheme.typography.headlineSmall, color = p.text)
             note?.let { Text(it, color = p.secondary) }
-            androidx.compose.material3.Button(onClick = unlock) { Text("Unlock") }
+            com.alenlvovich.triage.ui.skin.Button(onClick = unlock) { Text("Unlock") }
         }
     }
 }
@@ -130,7 +129,7 @@ private fun Root() {
             else ConnectScreen(link, BuildConfigInfo.version)
         }
         note?.let {
-            Snackbar(Modifier.align(Alignment.BottomCenter).systemBarsPadding().padding(16.dp)) { Text(it) }
+            com.alenlvovich.triage.ui.skin.LocalSkin.current.Note(it, null, Modifier.align(Alignment.BottomCenter).systemBarsPadding().padding(16.dp)) {}
         }
     }
     // The launch after a crash: one question, and the report goes only on Send.

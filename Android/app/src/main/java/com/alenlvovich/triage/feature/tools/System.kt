@@ -1,6 +1,6 @@
 package com.alenlvovich.triage.feature.tools
 
-import androidx.compose.material3.OutlinedButton
+import com.alenlvovich.triage.ui.skin.OutlinedButton
 import com.alenlvovich.triage.ui.components.SwipeTint
 import com.alenlvovich.triage.ui.components.SwipeRow
 import com.alenlvovich.triage.ui.components.SwipeAction
@@ -23,16 +23,16 @@ import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PowerSettingsNew
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import com.alenlvovich.triage.ui.skin.DropdownMenu
+import com.alenlvovich.triage.ui.skin.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.alenlvovich.triage.ui.skin.Icon
+import com.alenlvovich.triage.ui.skin.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.Switch
+import com.alenlvovich.triage.ui.skin.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -364,9 +364,7 @@ fun HistoryScreen() {
         ToolList {
             item(key = "range") {
                 val opts = listOf(24.0 to "Day", 72.0 to "3 days", 168.0 to "Week", 336.0 to "2 weeks")
-                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(bottom = 14.dp)) {
-                    opts.forEachIndexed { i, (h, t) -> SegmentedButton(hours == h, { hours = h }, SegmentedButtonDefaults.itemShape(i, opts.size)) { Text(t, maxLines = 1) } }
-                }
+                com.alenlvovich.triage.ui.skin.Choice(opts, hours, Modifier.padding(bottom = 14.dp)) { hours = it }
             }
             section("Heart rate", key = "hr") {
                 val good = p.good; val heat = p.heat; val warn = p.warn; val label = p.secondary; val text = p.text

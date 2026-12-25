@@ -55,18 +55,18 @@ import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.filled.Computer
 import androidx.compose.material.icons.filled.FileCopy
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import com.alenlvovich.triage.ui.skin.AlertDialog
+import com.alenlvovich.triage.ui.skin.DropdownMenu
+import com.alenlvovich.triage.ui.skin.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.alenlvovich.triage.ui.skin.HorizontalDivider
+import com.alenlvovich.triage.ui.skin.Icon
+import com.alenlvovich.triage.ui.skin.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
+import com.alenlvovich.triage.ui.skin.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.alenlvovich.triage.ui.skin.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -95,6 +95,7 @@ import androidx.compose.material.icons.filled.Restore
 import com.alenlvovich.triage.core.models.FileEntry
 import com.alenlvovich.triage.core.models.decodeOrNull
 import com.alenlvovich.triage.ui.components.ThemeBackdrop
+import com.alenlvovich.triage.ui.components.themedCard
 import com.alenlvovich.triage.ui.nav.TitleBar
 import com.alenlvovich.triage.ui.theme.Triage
 import kotlinx.coroutines.Dispatchers
@@ -374,7 +375,7 @@ fun FolderScreen(nav: NavHostController, path: String, global: Boolean = false, 
                 val up = Paths.parent(path)
                 if (!global && !selecting && up.isNotEmpty() && up != path)
                     IconButton(onClick = { nav.navigate(folderRoute(up, phone = src.phone)) }) { Icon(Icons.Filled.ArrowUpward, "Up one folder", tint = p.accent) }
-                if (selecting) TextButton(onClick = { selecting = false; selection = emptySet() }) { Text("Done", color = p.accent, fontWeight = FontWeight.SemiBold) }
+                if (selecting) TextButton(onClick = { selecting = false; selection = emptySet() }) { Text("Done") }
                 else Box {
                     IconButton(onClick = { topMenu = true }) { Icon(Icons.Filled.MoreVert, "More", tint = p.accent) }
                     DropdownMenu(topMenu, onDismissRequest = { topMenu = false }) {
@@ -414,10 +415,9 @@ fun FolderScreen(nav: NavHostController, path: String, global: Boolean = false, 
                 placeholder = { Text(if (global) "Ask ${w.whose}" else "Search this folder") },
                 leadingIcon = { Icon(Icons.Filled.Search, null, tint = p.secondary) },
                 trailingIcon = { if (query.isNotEmpty()) IconButton(onClick = { query = ""; results = null }) { Icon(Icons.Filled.Close, "Clear", tint = p.secondary) } },
-                singleLine = true, shape = RoundedCornerShape(12.dp),
+                singleLine = true,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(onSearch = { scope.launch { search() } }),
-                colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = p.accent, unfocusedBorderColor = p.stroke, focusedTextColor = p.text, unfocusedTextColor = p.text, cursorColor = p.accent),
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
             )
             PullToRefreshBox(isRefreshing = refreshing, onRefresh = { scope.launch { refreshing = true; refresh(); refreshing = false } }, modifier = Modifier.weight(1f)) {
@@ -456,7 +456,7 @@ fun FolderScreen(nav: NavHostController, path: String, global: Boolean = false, 
                 }
                 if (empty) Text(if (results != null) "Nothing matched." else "This folder is empty.",
                     Modifier.align(Alignment.TopCenter).padding(top = 40.dp), color = p.secondary)
-                if (loading && shown.isEmpty()) androidx.compose.material3.CircularProgressIndicator(Modifier.align(Alignment.Center), color = p.accent)
+                if (loading && shown.isEmpty()) com.alenlvovich.triage.ui.skin.CircularProgressIndicator(Modifier.align(Alignment.Center))
             }
             if (selecting) SelectionBar(
                 count = selection.size, bytes = FileWords.totalBytes(picked), canEdit = canEdit,
@@ -483,7 +483,7 @@ fun FolderScreen(nav: NavHostController, path: String, global: Boolean = false, 
             onDismissRequest = { confirmTrash = null },
             title = { Text(if (inTrash) "Delete ${if (t.size == 1) "“${t[0].name}”" else "${t.size} items"} for good?" else FileWords.trashTitle(t, w.trash)) },
             text = { Text(if (inTrash) "This can't be undone." else if (src.phone) "They stay in Triage's Trash for ${PhoneDrive.KEEP_DAYS} days, so you can still put them back." else "They go to the ${w.trash} on $macName, so you can still put them back.") },
-            confirmButton = { TextButton(onClick = { confirmTrash = null; trash(t) }) { Text(if (inTrash) "Delete" else "Move to ${w.trash}", color = p.warn) } },
+            confirmButton = { TextButton(onClick = { confirmTrash = null; trash(t) }, danger = true) { Text(if (inTrash) "Delete" else "Move to ${w.trash}") } },
             dismissButton = { TextButton(onClick = { confirmTrash = null }) { Text("Cancel") } },
         )
     }
@@ -546,7 +546,8 @@ fun NameDialog(title: String, value: String, onChange: (String) -> Unit, confirm
 private fun SelectionBar(count: Int, bytes: Double, canEdit: Boolean, anyFiles: Boolean, anyTrashable: Boolean, any: Boolean,
                          onSave: () -> Unit, onMove: () -> Unit, onCopy: () -> Unit, onTrash: () -> Unit) {
     val p = Triage.palette
-    Row(Modifier.fillMaxWidth().background(p.card).padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically,
+    com.alenlvovich.triage.ui.nav.Pinned()
+    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).themedCard().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween) {
         IconButton(onClick = onSave, enabled = anyFiles) { Icon(if (LocalFiles.current.phone) Icons.Filled.Share else Icons.Filled.PhoneAndroid, if (LocalFiles.current.phone) "Share" else "To Phone", tint = if (anyFiles) p.accent else p.stroke) }
         IconButton(onClick = onMove, enabled = canEdit && anyTrashable) { Icon(Icons.Filled.DriveFileMove, "Move", tint = if (canEdit && anyTrashable) p.accent else p.stroke) }

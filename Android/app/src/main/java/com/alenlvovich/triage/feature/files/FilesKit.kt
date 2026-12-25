@@ -57,13 +57,13 @@ import androidx.compose.material.icons.filled.Mail
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
+import com.alenlvovich.triage.ui.skin.AlertDialog
+import com.alenlvovich.triage.ui.skin.Icon
+import com.alenlvovich.triage.ui.skin.IconButton
+import com.alenlvovich.triage.ui.skin.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.alenlvovich.triage.ui.skin.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
@@ -113,15 +113,16 @@ fun BoxScope.ChromeOverlay(c: Chrome, bottomPad: Int = 24) {
     c.busy?.let { b ->
         Column(Modifier.align(Alignment.Center).width(240.dp).themedCard().padding(20.dp),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            LinearProgressIndicator(progress = { c.progress.toFloat().coerceIn(0f, 1f) }, Modifier.width(180.dp), color = p.accent, trackColor = p.stroke)
+            LinearProgressIndicator(progress = { c.progress.toFloat().coerceIn(0f, 1f) }, Modifier.width(180.dp))
             Text(b, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold, color = p.text, textAlign = TextAlign.Center)
             Text("${(c.progress * 100).toInt()}%", style = MaterialTheme.typography.labelSmall, color = p.secondary)
         }
     }
+    var said by remember { mutableStateOf("") }
+    c.toast?.let { said = it }
     AnimatedVisibility(c.toast != null, Modifier.align(Alignment.BottomCenter).padding(bottom = bottomPad.dp),
         enter = slideInVertically { it } + fadeIn(), exit = slideOutVertically { it } + fadeOut()) {
-        Text(c.toast ?: "", Modifier.background(p.card, RoundedCornerShape(50)).padding(horizontal = 16.dp, vertical = 10.dp),
-            style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = p.text)
+        com.alenlvovich.triage.ui.skin.LocalSkin.current.Note(said, null, Modifier.padding(horizontal = 16.dp)) {}
     }
     val view = LocalView.current
     LaunchedEffect(c.toastId) {

@@ -16,9 +16,9 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.alenlvovich.triage.ui.skin.DropdownMenu
+import com.alenlvovich.triage.ui.skin.Icon
+import com.alenlvovich.triage.ui.skin.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -56,14 +56,14 @@ fun HelpTip(text: String) {
     }
 }
 
-/** A screen's title in the top bar with its question mark (helpTip(_:) on the iPhone). */
+/** A screen's title, and what it does in a sentence, for the shell's Help button (helpTip(_:) on the iPhone). */
 @Composable
-fun HelpBar(title: String?, help: String) = TitleBar(title) { HelpTip(help) }
+fun HelpBar(title: String?, help: String, actions: (@Composable androidx.compose.foundation.layout.RowScope.() -> Unit)? = null) = TitleBar(title, help, actions = actions)
 
 /** The topics, worded for the computer on screen. Android has no iCloud: away from home it uses the computer's card. */
 fun howTopics(w: Words): List<Triple<String, ImageVector, List<String>>> = listOf(
     Triple("Something wrong?", Icons.AutoMirrored.Filled.HelpOutline, listOf(
-        "It's slow: Tools › Running Apps shows what's using the most, with a button to quit it.",
+        "It's slow: Tools › Apps shows what's using the most, with a button to quit it.",
         "It's full: Tools › Free Up Space shows what can safely go.",
         "It won't connect: check that Triage is open on the ${w.mac}, that access is on under ${w.phonePage}, and that no VPN is running.",
         "Its screen is black: tap it to wake it, then try Settings › Connection log.",
@@ -78,7 +78,7 @@ fun howTopics(w: Words): List<Triple<String, ImageVector, List<String>>> = listO
     )),
     Triple("Home", Icons.Filled.Home, listOf(
         "One sentence says how your ${w.mac} is doing. Anything that needs you comes first, with the button that deals with it.",
-        "Tap the pulse for the heart monitor, or Storage, Memory, and Battery for what's behind them.",
+        "Tap the pulse for Heart, or Storage, Memory, and Battery for what's behind them.",
         "Tap the computer's name at the top for its volume, sleep, and display, or to switch to another computer.",
         "“Last reading” in amber means you're not connected and the numbers are old.",
     )),
