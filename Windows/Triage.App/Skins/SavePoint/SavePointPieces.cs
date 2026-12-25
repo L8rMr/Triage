@@ -28,8 +28,9 @@ public sealed partial class SavePointSkin
     }
     public override FrameworkElement Choice<V>(IList<(V value, string label)> items, V current, Action<V> pick, bool wide = false)
     {
-        Panel p = wide ? new System.Windows.Controls.Primitives.UniformGrid { Rows = 1 } : new StackPanel { Orientation = Orientation.Horizontal };
+        Panel p = wide ? new Grid() : new StackPanel { Orientation = Orientation.Horizontal };
         foreach (var (v, label) in items) { var val = v; p.Children.Add(new Press(Part.Choice, new Words(label, false), () => pick(val), label) { On = Equals(v, current), Height = HeightOf(Part.Choice), Padding = wide ? new Thickness(1, 0, 0, 0) : PadOf(Part.Choice) }); }
+        if (p is Grid even) for (var n = 0; n < items.Count; n++) { even.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(items[n].label.Length + 4, GridUnitType.Star) }); Grid.SetColumn(even.Children[n], n); }
         System.Windows.Input.KeyboardNavigation.SetDirectionalNavigation(p, System.Windows.Input.KeyboardNavigationMode.Cycle); p.VerticalAlignment = VerticalAlignment.Center; if (!wide) p.HorizontalAlignment = HorizontalAlignment.Left; return p;
     }
     public override FrameworkElement Views(string now, Action<string> pick) => Ui.H(0, new[] { ("list", "List"), ("icons", "Grid") }.Select(v => (UIElement)new Press(Part.Choice, Ui.H(2, Icon(v.Item1 == "list" ? "list" : "grid", 14, null), new Words(v.Item2, false)), () => pick(v.Item1), v.Item2) { On = now == v.Item1, Height = HeightOf(Part.Icon), Padding = new Thickness(6, 0, 10, 0) }).ToArray());

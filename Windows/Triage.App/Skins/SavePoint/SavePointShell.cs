@@ -98,10 +98,10 @@ sealed class SavePointShell : ShellView
         var key = route + string.Join(",", Nav.Main.Concat(Nav.Pinned).Select(i => i.Id)); if (key == drawn) return; drawn = key; menu.Children.Clear();
         FrameworkElement Row(NavItem i)
         {
-            var on = Nav.IsOn(i.Route, route); var b = new Press(Part.Nav, Ui.H(6, k.Icon(i.Icon, 14, null), on ? new Words(i.Title, true) : Ui.Lbl(i.Title, 16)), () => Shell.Go(i.Route), i.Title) { On = on, Height = small ? 30 : 32, ToolTip = null }; b.Tag = About(i.Id);
+            var on = Nav.IsOn(i.Route, route); var b = new Press(Part.Nav, Ui.H(6, k.Icon(i.Icon, 14, null), on ? new Words(i.Title, true) : Ui.Lbl(i.Title, 16)), () => Shell.Go(i.Route), i.Title) { On = on, Height = small || K > 1 ? 30 : 32, ToolTip = null }; b.Tag = About(i.Id);
             if (Tools.Find(i.Id) != null) b.ContextMenu = new ContextMenu { Items = { Shell.Menu("Unpin", () => { Tools.Pin(i.Id, false); Shell.Rebuild(); }) } }; return b;
         }
-        void Cut() => menu.Children.Add(Line2(4, 4).Also(l => l.Margin = new Thickness(6, small ? 1 : 6, 6, small ? 1 : 6))); foreach (var i in Nav.Main) menu.Children.Add(Row(i)); if (Nav.Pinned.Count > 0) { Cut(); foreach (var i in Nav.Pinned) menu.Children.Add(Row(i)); } Cut(); menu.Children.Add(Row(Nav.Settings));
+        void Cut() => menu.Children.Add(Line2(4, 4).Also(l => l.Margin = new Thickness(6, small || K > 1 ? 1 : 6, 6, small || K > 1 ? 1 : 6))); foreach (var i in Nav.Main) menu.Children.Add(Row(i)); if (Nav.Pinned.Count > 0) { Cut(); foreach (var i in Nav.Pinned) menu.Children.Add(Row(i)); } Cut(); menu.Children.Add(Row(Nav.Settings));
     }
 
     // MARK: The save point
@@ -114,7 +114,7 @@ sealed class SavePointShell : ShellView
     }
     void Clock()
     {
-        var n = Vitals.Now; var d = Cols(0, 0, -1); var c = k.Icon("forgotten", 14, null); c.Margin = new Thickness(-2, 0, 6, 0); At(d, c, 0); var v = Ui.V(-10, Ui.Row(Name(n.ToString("h:mm tt")), Say(n.ToString("ddd, MMM d"), Blue).Also(t => t.VerticalAlignment = VerticalAlignment.Center)), Say($"On for {Vitals.Span(Vitals.Uptime)}", Blue)); v.VerticalAlignment = VerticalAlignment.Center; SetColumn(v, 1); SetColumnSpan(v, 2); d.Children.Add(v); clock.Child = d;
+        var n = Vitals.Now; var d = Cols(0, 0, -1); var c = k.Icon("forgotten", 14, null); c.Margin = new Thickness(-2, 0, 6, 0); At(d, c, 0); var v = Ui.V(-10, K > 1 ? Name(n.ToString("h:mm tt")) : Ui.Row(Name(n.ToString("h:mm tt")), Say(n.ToString("ddd, MMM d"), Blue).Also(t => t.VerticalAlignment = VerticalAlignment.Center)), Say(K > 1 ? n.ToString("ddd, MMM d") : $"On for {Vitals.Span(Vitals.Uptime)}", Blue)); v.VerticalAlignment = VerticalAlignment.Center; SetColumn(v, 1); SetColumnSpan(v, 2); d.Children.Add(v); clock.Child = d;
     }
 
     // MARK: The message window
