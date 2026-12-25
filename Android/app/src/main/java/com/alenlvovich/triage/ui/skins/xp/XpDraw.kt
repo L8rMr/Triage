@@ -117,8 +117,8 @@ internal fun DrawScope.edged(c: Color, top: Boolean = true, bottom: Boolean = tr
     if (top) drawRect(c, size = Size(size.width, u)); if (bottom) drawRect(c, Offset(0f, size.height - u), Size(size.width, u))
     drawRect(c, size = Size(u, size.height)); drawRect(c, Offset(size.width - u, 0f), Size(u, size.height))
 }
-/** White, with the blue edge every list and field had. [first], [last]: only these rows close it. */
-internal fun Modifier.sheet(first: Boolean = true, last: Boolean = true, fill: Color = Color.White, edge: Color = X.field) = drawWithContent { drawRect(fill); drawContent(); edged(edge, first, last) }
+/** White, with the blue edge every list and field had; a rule inside it stops at the edge. [first], [last]: only these rows close it. */
+internal fun Modifier.sheet(first: Boolean = true, last: Boolean = true, fill: Color = Color.White, edge: Color = X.field) = drawWithContent { drawRect(fill); clipRect { this@drawWithContent.drawContent() }; edged(edge, first, last) }
 internal fun Modifier.hairBelow(c: Color = X.line) = drawWithContent { drawContent(); val u = 1.dp.toPx(); drawRect(c, Offset(0f, size.height - u), Size(size.width, u)) }
 @Composable internal fun Hair(c: Color = X.line) = Box(Modifier.fillMaxWidth().height(1.dp).background(c))
 

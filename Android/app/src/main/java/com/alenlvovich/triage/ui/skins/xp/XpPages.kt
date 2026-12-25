@@ -302,7 +302,7 @@ internal fun XpTools(s: ToolsState) = BoxWithConstraints(Modifier.fillMaxSize())
 
 @Composable
 private fun Pins(s: ToolsState) = Column {
-    XpHead("Pinned") { Text("Edit…", Modifier.clickable(role = Role.Button, onClickLabel = "Choose the pinned tools", onClick = s.editPins).heightIn(min = 32.dp).padding(horizontal = 12.dp, vertical = 6.dp), style = MaterialTheme.typography.bodyMedium, color = X.link) }
+    XpHead("Pinned") { Box(Modifier.clickable(role = Role.Button, onClickLabel = "Choose the pinned tools", onClick = s.editPins).heightIn(min = 32.dp).padding(horizontal = 12.dp), contentAlignment = Alignment.Center) { Text("Edit…", style = MaterialTheme.typography.bodyMedium, color = X.link) } }
     if (s.pins.isEmpty()) Text("Touch and hold a tool to pin it here.", Modifier.padding(12.dp), style = MaterialTheme.typography.bodyLarge, color = X.second)
     else Four(s.pins, 0.dp, Modifier.padding(start = 4.dp, end = 4.dp, top = 4.dp, bottom = 2.dp)) { t, m -> ToolButton(s, t, m) { Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) { Named(t.kit, s.title(t), 40.dp) } } }
 }
