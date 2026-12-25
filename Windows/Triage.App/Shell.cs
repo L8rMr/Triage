@@ -113,7 +113,8 @@ public sealed class Shell : Window
         };
         PreviewKeyDown += Keys;
         StateChanged += (_, _) => Rebuild();
-        DpiChanged += (_, _) => Dispatcher.BeginInvoke(() => { Styles.Apply(Skin.Current); Rebuild(); });
+        // every Image says this once when it's first drawn, and it bubbles up here: only the window's own counts
+        DpiChanged += (_, e) => { if (ReferenceEquals(e.OriginalSource, this) && e.OldDpi.DpiScaleX != e.NewDpi.DpiScaleX) Dispatcher.BeginInvoke(() => { Styles.Apply(Skin.Current); Rebuild(); }); };
         Activated += (_, _) => { Monitor.Showing = true; view?.Active(true); };
         Deactivated += (_, _) => view?.Active(false);
         frame.Children.Add(questions); frame.Children.Add(toasts);
@@ -158,6 +159,8 @@ public sealed class Shell : Window
 
     /// Files goes back through its folders first, then to the page before it.
     public bool CanGoBack => Page?.CanGoBack == true || back.Count > 0;
+    /// The pages behind and ahead of this one, nearest first, for the looks that list them.
+    public IEnumerable<string> Behind => Enumerable.Reverse(back); public IEnumerable<string> Ahead => Enumerable.Reverse(forward);
     public bool CanGoForward => Page?.CanGoForward == true || forward.Count > 0;
 
     public void Go(string r)

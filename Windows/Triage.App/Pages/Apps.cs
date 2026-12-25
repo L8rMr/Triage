@@ -32,7 +32,7 @@ public sealed class AppsPage : PageBase
     public string Filter { get => filter; set => filter = value; }
     public string Load { get => load; set => load = value; }
     public bool IsOpen(AppUsage a) => open.Contains(a.Id);
-    public void Open(AppUsage a) { if (!open.Add(a.Id)) open.Remove(a.Id); if (list is { IsLoaded: true }) list.Refresh(); else RenderKeepingScroll(); }
+    public void Open(AppUsage a) => Flip(a);
     public void Sort(string key) { Table.Toggle(ref sortKey, ref asc, key, key != "name"); Render(); }
 
     /// The apps in the order asked for, filtered.
@@ -86,9 +86,15 @@ public sealed class AppsPage : PageBase
         if (!a.IsSystem) m.Items.Add(Shell.Menu("Uninstall…", () => Shell.Go("tool:uninstaller")));
         return m;
     }
-    void Flip(AppUsage a) => Open(a);
-    public void End(AppUsage a, ProcUsage p) { if (!Ui.Confirm($"End {p.Name}?", $"It's part of {a.Name}, which may close or misbehave without it.", "End It", "Apps", danger: true)) return; try { System.Diagnostics.Process.GetProcessById(p.Pid).Kill(); } catch { } }
-    /// The page's "more": which apps to show, and where it all goes.
+    void Flip(AppUsage a) { if (!open.Add(a.Id)) open.Remove(a.Id); Again(); }
+    void Again() { if (Redraw != null) Redraw(); else if (list is { IsLoaded: true }) list.Refresh(); else RenderKeepingScroll(); }
+
+    // for a skin that lays the page out itself
+    public Action? Redraw;
+    public string Words { get => filter; set { filter = value; Again(); } }
+    public bool Ascending => asc;
+    /// Which apps to show, and where the processor and memory go.
+    public ContextMenu More() => More(Again);
     public ContextMenu More(Action again)
     {
         var m = new ContextMenu();
@@ -97,16 +103,18 @@ public sealed class AppsPage : PageBase
         m.Items.Add(Shell.Menu("Where the Processor Goes", () => VitalDetail.Show(Shell, "cpu"))); m.Items.Add(Shell.Menu("Where the Memory Goes", () => VitalDetail.Show(Shell, "mem"))); m.Items.Add(Shell.Menu("App Uninstaller", () => Shell.Go("tool:uninstaller")));
         return m;
     }
+    public void End(AppUsage a, ProcUsage p) { if (!Ui.Confirm($"End {p.Name}?", $"It's part of {a.Name}, which may close or misbehave without it.", "End It", "Apps", danger: true)) return; try { System.Diagnostics.Process.GetProcessById(p.Pid).Kill(); } catch { } }
 
     static Col[] Cols(bool narrow) => narrow ? new Col[] { new("", 40), new("App", 0, "name"), new("Processor", 84, "cpu", true), new("Memory", 84, "memory", true), new("", 84, null, true) }
         : new Col[] { new("", 40), new("App", 0, "name"), new("Processor", 110, "cpu", true), new("Memory", 110, "memory", true), new("Last 90 seconds, to 20%", 190), new("", 84, null, true) };
 
     protected override UIElement Build()
     {
+        Redraw = null;
         var field = Ui.Field(filter, "Filter", 128); Aid.SetSign(field, "filter");
         field.TextChanged += (_, _) => { filter = field.Text; list!.Refresh(); };
         FrameworkElement more = null!;
-        more = Ui.IconBtn("more", () => Nav.Open(more, More(() => list!.Refresh())), "More");
+        more = Ui.IconBtn("more", () => Nav.Open(more, More()), "More");
         var pick = Ui.Segments(new List<(string, string)> { ("cpu", "Processor"), ("memory", "Memory") }, sortKey, k => { sortKey = k; asc = false; Render(); });
         list = new Live(() => new Adapt(Rows));
         return Ui.Page("Apps", Sentence, null, Ui.H(8, field, pick, more), new UIElement?[]

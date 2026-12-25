@@ -52,9 +52,11 @@ public sealed class PulseLine : FrameworkElement
     /// One heartbeat, in heights: t is seconds from the tall spike, rr the seconds between beats.
     public static double Shape(double t, double rr)
     {
-        double k = Math.Sqrt(rr), pr = 0.160 * Math.Min(1, Math.Sqrt(rr / 0.6)), tc = 0.285 * k, ts = (t < tc ? 0.050 : 0.034) * k;
-        double G(double c, double s) { var z = (t - c) / s; return Math.Exp(-0.5 * z * z); }
-        return 0.11 * G(-pr, 0.021) - 0.09 * G(-0.029, 0.0085) + G(0, 0.0110) - 0.21 * G(0.030, 0.0095) + 0.24 * G(tc, ts);
+        // measured against recorded hearts (lead II): a spike under a tenth of a second wide with its two small dips
+        // tucked in close, and a last wave that climbs slowly and drops away faster
+        double k = Math.Sqrt(rr), pr = 0.115 + 0.0375 * Math.Min(rr, 1.2);
+        double G(double c, double l, double r) { var z = (t - c) / (t < c ? l : r); return Math.Exp(-0.5 * z * z); }
+        return 0.12 * G(-pr, 0.026, 0.019) - 0.09 * G(-0.0235, 0.0055, 0.0055) + G(0, 0.0078, 0.0072) - 0.20 * G(0.0225, 0.0065, 0.0065) + 0.26 * G(0.285 * k, 0.075 * k, 0.036 * k);
     }
 
     /// The line's height at a place on the beat clock; the beats on either side count too, so they join smoothly.
@@ -124,7 +126,7 @@ public sealed class PulseLine : FrameworkElement
 
     StreamGeometry Line(double[] ys, PulseStyle s)
     {
-        var g = new StreamGeometry(); double b = h * s.Base, amp = b - h * s.Top;
+        var g = new StreamGeometry { FillRule = FillRule.Nonzero }; double b = h * s.Base, amp = b - h * s.Top;
         using (var c = g.Open())
         {
             if (s.Pixel > 0)
@@ -175,7 +177,7 @@ public sealed class PulseLine : FrameworkElement
         if (stale || freshLine == null) { freshLine = Line(fresh, s); stale = false; }
         var color = s.Color(Now); var still = Look.ReduceMotion && !Still;
         Color Ink(double a) => s.Over is { } over ? Tokens.Blend(over, color, a) : Color.FromArgb((byte)(255 * a * color.A / 255), color.R, color.G, color.B);
-        double Age(double x) => still ? 1 : 1 - (1 - s.Old) * ((x <= head ? head - x : head - x + w) / w);
+        double Age(double x) => still ? 1 : s.Flat ? x <= head ? 1 : s.Old : 1 - (1 - s.Old) * ((x <= head ? head - x : head - x + w) / w);
         var f = Math.Min(s.Fade, w / 4);
         var brush = new LinearGradientBrush { MappingMode = BrushMappingMode.Absolute, StartPoint = new Point(0, 0), EndPoint = new Point(w, 0) };
         void Stop(double x, double a) => brush.GradientStops.Add(new GradientStop(Ink(a), Math.Clamp(x / w, 0, 1)));
@@ -212,7 +214,7 @@ public sealed class PulseLine : FrameworkElement
             for (var j = -r; j <= r; j++) { var half = 0; while (half < r && (half + 1) * (half + 1) + j * j <= r * r + 1) half++; if (j * j <= r * r + 1) dc.DrawRectangle(Skin.B(color), null, new Rect((cx - half) * p, (cy + j) * p, (2 * half + 1) * p, p)); }
         }
         else if (p > 0) dc.DrawRectangle(Skin.B(color), null, new Rect(at, Math.Round(y / p) * p - p, p * 2, p * 2));
-        else if (s.Dot > 0) dc.DrawEllipse(Skin.B(color), null, new Point(head, y), s.Width * s.Dot, s.Width * s.Dot);
+        else if (s.Dot > 0) dc.DrawEllipse(Skin.B(s.DotColor ?? color), null, new Point(head, y), s.Width * s.Dot, s.Width * s.Dot);
     }
 
     // MARK: Battery saver: 30 frames a second is plenty

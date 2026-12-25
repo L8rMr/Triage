@@ -34,6 +34,10 @@ public sealed record PulseStyle
     /// Only in a theme drawn in dots. Pen: how many dots thick the line is. Head: a round pen point, this many dots from its middle (0: a
     /// square, -1: none). Dither: past the gap the old line comes back dot by dot over this length, never gray.
     public int Pen = 1, Head; public double Dither;
+    /// The last pass is one even shade (Old) instead of fading with age.
+    public bool Flat;
+    /// The dot at the head, when it isn't the line's own color.
+    public Color? DotColor;
     public Func<double, Color> Color = _ => Colors.LimeGreen;      // by bpm
     public Brush? Grid; public double GridStep;                    // 0: a square is a fifth of a second, as on real paper
     public Brush? Back;
@@ -300,6 +304,8 @@ public abstract partial class Skin
         Part.Nav or Part.NavChild => B(s.On ? T.SelectionInk : T.Ink), Part.Head => B(s.On || s.Hover ? T.Ink : T.Dim), Part.CaptionClose when s.Hover || s.Down => Brushes.White, _ => B(T.Ink),
     };
     /// Space around what's inside a part.
+    /// Around the small picture at the start of a search box.
+    public virtual Thickness SignPad => new(12, 0, -5, 0);
     public virtual Thickness PadOf(Part part) => part switch
     {
         Part.Popup => PadOf(Part.Field), Part.MenuLine => new(PadOf(Part.MenuItem).Left, 0, PadOf(Part.MenuItem).Right, 0),

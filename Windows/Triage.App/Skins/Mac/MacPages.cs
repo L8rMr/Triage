@@ -15,7 +15,7 @@ public sealed partial class MacSkin
 {
     public override UIElement? Takeover(PageBase page) => page switch
     {
-        HeartPage h => Heart(h), CleanPage c => Space(c), ToolsHub t => ToolsWindow(t), FilesPage { OnPhone: false } f => Files(f), _ => base.Takeover(page),
+        HeartPage h => Heart(h), AppsPage a => Apps(a), CleanPage c => Space(c), ToolsHub t => ToolsWindow(t), FilesPage { OnPhone: false } f => Files(f), _ => base.Takeover(page),
     };
 
     /// A white block with the usual margins.
@@ -64,13 +64,16 @@ public sealed partial class MacSkin
             foreach (var f in HomePage.Recent.Take(4)) { var file = f; files.Children.Add(new Press(Part.Nav, Ends(Side(7, Ui.FileIcon(f.Path, false, 16), Ui.Lbl(f.Name)), Ui.Lbl(f.When)), () => h.OpenRecent(file), $"{f.Name}, {f.When}") { Height = 24, Padding = new Thickness(18, 0, 16, 0), Margin = new Thickness(-18, 0, -16, 0), HorizontalContentAlignment = HorizontalAlignment.Stretch, Cursor = Cursors.Arrow, ToolTip = Platform.Tilde(f.Path) }); }
             if (HomePage.Recent.Count == 0) files.Children.Add(Ui.T("Files you open show up here.", 13)); parts.Add(Pad(files));
         }
-        col.Children.Add(new Adapt(narrow => Quarters(parts, narrow), 600));
+        var quarters = new Adapt(narrow => Quarters(parts, narrow), 600); col.Children.Add(quarters);
         // in a small window what's usually beside it comes last, one under another
         var small = new Border { Visibility = Visibility.Collapsed }; col.Children.Add(small);
 
         var about = new MacWin($"{Vitals.Computer} Info", null, key: "about"); var info = new Live(() => About(h)); about.Body = new ScrollViewer { Content = info, VerticalScrollBarVisibility = ScrollBarVisibility.Hidden, Focusable = false };
         var busiest = BusiestApps(shell, "Busiest Apps", "memory");
         posts = new Posts("Home", new MacWin("Home", col, scroll: true), null, about, busiest) { Main = 780, Side = 340, Least = 560, First = 446 };
+        // the last row reaches down to the window's edge
+        col.SizeChanged += (_, _) => Reach(); col.Loaded += (_, _) => Reach(); void Reach() { if (Ui.Find<ScrollContentPresenter>(posts.MainWindow) is not { ActualHeight: > 0 } view) return; var rest = view.ActualHeight - (col.ActualHeight - quarters.ActualHeight); if (small.Child != null) rest = 0; if (Math.Abs(quarters.MinHeight - Math.Max(0, rest)) > 0.5) quarters.MinHeight = Math.Max(0, Math.Floor(rest)); }
+        posts.SizeChanged += (_, _) => Dispatcher_(Reach); void Dispatcher_(Action a) => posts.Dispatcher.BeginInvoke(a, System.Windows.Threading.DispatcherPriority.Loaded);
         void Fit() { var alone = !posts.Together; if (alone == (small.Child != null)) return; small.Child = alone ? Stack(Line1(), new Live(() => About(h))) : null; small.Visibility = alone ? Visibility.Visible : Visibility.Collapsed; }
         posts.Fitted += Fit; posts.Loaded += (_, _) => Fit(); return posts;
     }
@@ -83,7 +86,7 @@ public sealed partial class MacSkin
         g.ColumnDefinitions.Add(new ColumnDefinition()); g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1) }); g.ColumnDefinitions.Add(new ColumnDefinition());
         for (var i = 0; i < parts.Count; i++)
         {
-            if (i % 2 == 0) { if (i > 0) { g.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1) }); var line = new Pat("dots"); Grid.SetRow(line, g.RowDefinitions.Count - 1); Grid.SetColumnSpan(line, 3); g.Children.Add(line); } g.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); }
+            if (i % 2 == 0) { if (i > 0) { g.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1) }); var line = new Pat("dots"); Grid.SetRow(line, g.RowDefinitions.Count - 1); Grid.SetColumnSpan(line, 3); g.Children.Add(line); } g.RowDefinitions.Add(new RowDefinition { Height = i >= parts.Count - 2 && i > 0 ? Rest : GridLength.Auto }); }
             Grid.SetRow(parts[i], g.RowDefinitions.Count - 1); Grid.SetColumn(parts[i], i % 2 * 2); g.Children.Add(parts[i]);
         }
         var down = new Pat("dots"); Grid.SetColumn(down, 1); Grid.SetRowSpan(down, Math.Max(1, g.RowDefinitions.Count)); g.Children.Add(down); return g;
@@ -162,6 +165,47 @@ public sealed partial class MacSkin
         protected override void OnRender(DrawingContext dc) { base.OnRender(dc); Ink.Frame(dc, new Rect(RenderSize), null); }
     }
 
+    // MARK: Apps: pick one, and what it is stands beside it
+
+    UIElement Apps(AppsPage p)
+    {
+        var shell = p.Shell; Posts posts = null!; var info = new MacWin("Info", null, key: "app"); var find = Ui.Field(p.Words); AutomationProperties.SetName(find, "Name contains"); Press more = null!; more = (Press)IconButton("more", () => Nav.Open(more, p.More()), "More", 14, false);
+        AppUsage? Now() { var l = p.Shown; return l.FirstOrDefault(a => a.Id == pickedApp) ?? l.FirstOrDefault(a => !a.IsSystem) ?? l.FirstOrDefault(); }
+        static string Name(AppUsage a) => a.IsSystem ? "Windows" : a.Name; Live list = null!, foot = null!;
+        Col[] Cols() => new Col[] { new("", 34), new("Name", 0, "name"), new("Last 90 seconds", posts is { ActualWidth: < 700 } ? 1 : 120), new("Processor", 90, "cpu", true), new("Memory", 90, "memory", true) };
+        void Pick(AppUsage a) { pickedApp = a.Id; list.Refresh(); foot.Refresh(); Info(); }
+        list = new Live(() =>
+        {
+            var v = new StackPanel { Margin = new Thickness(0, 4, 0, 8) }; var now = Now(); var cols = Cols(); foreach (var a in p.Shown)
+            {
+                var app = a; var row = Table.Row(cols, new UIElement?[] { a.IsSystem ? new KitIcon("computer", 16) : Ui.AppIcon(a.ExePath, a.Name, 16), Ui.T(Name(a), 13), cols[2].Width > 1 ? new Border { Background = Brushes.White, Child = new MacTrace(a.History, 20) { Height = 14, Width = 100, Margin = new Thickness(2, 1, 2, 1) }, HorizontalAlignment = HorizontalAlignment.Left } : null, Ui.T($"{a.Cpu:0}%", 13), Ui.T(Fmt.Ram(a.Memory), 13) }, a == now, () => Pick(app), () => { Pick(app); posts.Show(info); });
+                row.MinHeight = 26 * Look.Density; row.ContextMenu = p.MenuFor(a); AutomationProperties.SetName(row, $"{Name(a)}, processor {a.Cpu:0}%, memory {Fmt.Ram(a.Memory)}"); v.Children.Add(row);
+            }
+            if (v.Children.Count == 0) v.Children.Add(Empty("apps", "Nothing matches.", "Try fewer letters.", null)); return v;
+        });
+        foot = new Live(() =>
+        {
+            var a = Now(); var on = a is { IsSystem: false }; FrameworkElement B(string t, Action act, bool can) => Button(t, act, false, null, false).Also(b => { b.IsEnabled = can; b.Margin = new Thickness(0, 0, 13, 0); });
+            return Stack(Line1(), At(new StackPanel { Orientation = Orientation.Horizontal, Children = { B("Quit", () => p.Quit(a!), on), B("Force Quit…", () => { if (Ui.Confirm($"Force {a!.Name} to quit?", "It closes at once, and anything not saved in it is lost.", "Force Quit", "Apps", danger: true)) p.Quit(a, true); }, on), B("Show in Explorer", () => Platform.Reveal(a!.ExePath!), a?.ExePath != null), posts is { Together: false } ? B("Get Info", () => posts.Show(info), a != null) : new Border() } }, 18, 12, 0, 13));
+        });
+        void Info()
+        {
+            if (Now() is not { } a) { info.Title = "Info"; info.Body = null; return; }
+            info.Title = $"{Name(a)} Info"; info.Body = new MacScroll { Content = new Live(() =>
+            {
+                a = p.Shown.FirstOrDefault(x => x.Id == a.Id) ?? a; var v = Stack(Side(12, a.IsSystem ? new KitIcon("computer", 32) : new KitIcon("apps", 32), Stack(Ui.T(Name(a), 13, FontWeights.Bold, wrap: true).Also(t => t.MaxWidth = 210), At(Ui.T(a.IsSystem ? "Windows itself" : "An app", 13), 0, 2))), DotLine(13, 11),
+                    Fact("Processor", $"{a.Cpu:0}%"), Fact("Memory", Fmt.Ram(a.Memory)), Fact("Processes", $"{a.Processes.Count}"), DotLine(11, 11), At(Ui.T(a.IsSystem ? "This is what keeps your PC going. There's nothing here to quit." : a.Cpu > 50 ? "It's working hard. If you didn't ask it to, quit it and open it again." : "Nothing here needs fixing. Quit asks it to save first.", 13, wrap: true), 0, 0, 0, 12), Bold("What it's made of"), new Border { Height = 5 });
+                foreach (var q in a.Processes.OrderByDescending(q => q.Cpu).ThenByDescending(q => q.Memory).Take(40)) { var proc = q; v.Children.Add(Ends(Ui.T(q.Name, 13), a.IsSystem ? Ui.T(Fmt.Ram(q.Memory), 13) : Side(8, Ui.T(Fmt.Ram(q.Memory), 13), Button("End", () => p.End(a, proc), false, null, true))).Also(e => { e.Height = 24; e.ToolTip = $"{q.Name}, {q.Pid}"; })); }
+                return Pad(v, 16, 14, 12, 14);
+            }) };
+        }
+        var head = new Border(); void Head() => head.Child = TableHead(Cols(), p.SortedBy, p.Ascending, p.Sort).Also(h => h.Margin = new Thickness(0, 0, 15, 0)); find.TextChanged += (_, _) => p.Words = find.Text;
+        var top = Ends(Ui.T(p.Sentence, 13, FontWeights.Bold, wrap: true), Side(8, Bold("Find:"), find.Also(f => f.Width = 130), more)); top.Height = 42; top.Margin = new Thickness(18, 0, 16, 0);
+        var body = new DockPanel(); foreach (var e in new UIElement[] { top, Line1(), head }) { DockPanel.SetDock(e, Dock.Top); body.Children.Add(e); } body.Children.Add(new MacScroll { Content = list });
+        posts = new Posts("Apps", new MacWin("Apps", body) { Foot = foot }, null, info) { Main = 740, Side = 290, Least = 560 }; p.Redraw = () => { list.Refresh(); foot.Refresh(); Info(); };
+        posts.Fitted += () => { Head(); list.Refresh(); foot.Refresh(); }; Head(); Info(); return posts;
+    }
+
     // MARK: Heart
 
     static string pickedLine = "cpu";
@@ -227,7 +271,7 @@ public sealed partial class MacSkin
             var t = g; var tick = Tick(c.IsTicked(t), c.IsPartly(t), 12, () => { pickedGroup = t.Id; c.Toggle(t); }, t.Title); var trash = t.Id == "trash";
             var what = trash ? ("Gone for good.", "No Undo.") : t.Safe ? ("Safe.", "Deleted now.") : ("Your call.", "Goes to the Recycle Bin.");
             var words = Stack(Bold(t.Title), At(Ui.T(t.Detail, 13, wrap: true), 0, 3, 12)); words.VerticalAlignment = VerticalAlignment.Center;
-            var row = Columns((tick.Also(x => x.HorizontalAlignment = HorizontalAlignment.Left), new GridLength(26)), (new KitIcon(t.Id switch { "trash" => "trash", "backups" => "phone", "downloads" => "folder", _ => Kit.Name(t.Symbol) ?? "apps" }, 32) { HorizontalAlignment = HorizontalAlignment.Left }, new GridLength(46)), (words, Rest),
+            var row = Columns((tick.Also(x => x.HorizontalAlignment = HorizontalAlignment.Left), new GridLength(26)), (new KitIcon(t.Id switch { "trash" => "trash", "backups" => "phone", "downloads" => "folder", _ when t.Safe => "apps", _ => Kit.Name(t.Symbol) ?? "folder" }, 32) { HorizontalAlignment = HorizontalAlignment.Left }, new GridLength(46)), (words, Rest),
                 (Stack(Ui.T(what.Item1, 13), At(Ui.T(what.Item2, 13), 0, 2)).Also(v => v.VerticalAlignment = VerticalAlignment.Center), new GridLength(170)), (Bold(!c.Measured(t) ? "Counting" : Fmt.Gb(t.Size)).Also(v => { v.HorizontalAlignment = HorizontalAlignment.Right; v.VerticalAlignment = VerticalAlignment.Center; }), new GridLength(70)));
             row.MinHeight = 56 * Look.Density; row.Margin = new Thickness(18, 3, 16, 3); row.Background = Brushes.Transparent;
             var menu = new ContextMenu(); menu.Items.Add(Shell.Menu(trash ? "Empty the Recycle Bin…" : "Clear Only This…", () => c.Clear(t))); menu.Items.Add(Shell.Menu("Look Again", c.Refresh)); row.ContextMenu = menu;
@@ -289,7 +333,7 @@ public sealed partial class MacSkin
 
     UIElement Files(FilesPage f)
     {
-        var shell = f.Shell; Posts posts = null!; var p = f.Active; string Name(string dir) => dir.Length <= 3 || dir == "::drives" || !Demo.On ? Folders.Name(dir) : Path.GetFileName(dir);
+        var shell = f.Shell; Posts posts = null!; var p = f.Active; twoFolders = f.Panes.Count > 1; string Name(string dir) => dir.Length <= 3 || dir == "::drives" || !Demo.On ? Folders.Name(dir) : Path.GetFileName(dir);
         // folders
         var list = new StackPanel { Margin = new Thickness(0, 9, 0, 9) }; string? section = null; foreach (var i in Nav.Places())
         {
@@ -310,13 +354,13 @@ public sealed partial class MacSkin
             Press more = null!; more = (Press)IconButton("more", () => Nav.Open(more, f.More(q)), "More", 14, false);
             var go = Joined(ViewButton("back", "Back", false, q.GoBack).Also(b => b.IsEnabled = q.Back.Count > 0), ViewButton("forward", "Forward", false, q.GoForward).Also(b => b.IsEnabled = q.Forward.Count > 0), ViewButton("up", "Up to the folder around this (Backspace)", false, q.Up));
             var views = Joined(ViewButton("list", "as List", q.View == "list", () => f.Show(q, "list")), ViewButton("grid", "as Icons", q.View == "icons", () => f.Show(q, "icons")), ViewButton("panes", two ? "One Folder" : "Two Folders", two, f.ToggleSplit), ViewButton("info", "Get Info", f.PreviewOn, () => { if (!f.PreviewOn || posts.Together) f.TogglePreview(); else posts.Show(posts.Children.OfType<MacWin>().First(w => w.Uid == "info")); }));
-            var row = Columns((go, GridLength.Auto), (At(Bold(two ? "Find:" : "Name contains:"), 16, 0, 8), GridLength.Auto), (words, Rest), (At(Side(6, views, two ? null : ViewButton("newfolder", "New Folder (Ctrl+Shift+N)", false, () => f.NewFolder(q)), more), 12), GridLength.Auto)); row.Height = 42; row.Margin = new Thickness(10, 0, 10, 0); foreach (FrameworkElement e in row.Children) e.VerticalAlignment = VerticalAlignment.Center;
+            var label = At(Bold(two ? "Find:" : "Name contains:"), 14, 0, 8); var row = Columns((go, GridLength.Auto), (label, GridLength.Auto), (words, Rest), (At(Side(6, views, two ? null : ViewButton("newfolder", "New Folder (Ctrl+Shift+N)", false, () => f.NewFolder(q)), more), 12), GridLength.Auto)); row.SizeChanged += (_, e) => label.Visibility = e.NewSize.Width < 440 && !two || e.NewSize.Width < 330 ? Visibility.Collapsed : Visibility.Visible; words.MinWidth = 40; row.Height = 42; row.Margin = new Thickness(10, 0, 10, 0); foreach (FrameworkElement e in row.Children) e.VerticalAlignment = VerticalAlignment.Center;
             var d = new DockPanel(); foreach (var e in new UIElement[] { InfoStrip(facts, two ? null : path, two ? path : Small($"{Fmt.Gb(Vitals.Snap.DiskFree)} free")), row, Line1() }) { DockPanel.SetDock(e, Dock.Top); d.Children.Add(e); }
             d.Children.Add(f.PaneBody(n)); return d;
         }
         var body = f.Panes.Count == 1 ? View(0) : Columns((View(0), Rest), (new Pat("black"), new GridLength(1)), (new Border { Background = Brushes.White }, new GridLength(3)), (new Pat("black"), new GridLength(1)), (View(1), Rest));
         var main = new MacWin(Name(p.Dir), body, key: "list");
-        var info = f.PreviewOn ? new MacWin("Info", null, key: "file") { Uid = "info" } : null; posts = new Posts("Files", main, folders, info != null ? new[] { info } : Array.Empty<MacWin>()) { Main = 668, Side = 278, Least = 470 };
+        var info = f.PreviewOn ? new MacWin("Info", null, key: "file") { Uid = "info" } : null; posts = new Posts("Files", main, folders, info != null ? new[] { info } : Array.Empty<MacWin>()) { Main = 668, Side = 278, Least = twoFolders ? 700 : 470 };
         void Info() { if (info != null) FileInfo(info, f); } Info(); f.Picked = Info; return posts;
     }
 

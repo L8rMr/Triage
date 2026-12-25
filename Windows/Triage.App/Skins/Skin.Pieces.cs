@@ -57,7 +57,7 @@ public abstract partial class Skin
     public virtual double KnobWidth => 26;
     public virtual double BarWidth => 14;
     public virtual double ThumbInset => 4;
-    /// More XAML for the resource dictionary, if a skin needs a whole template of its own.
+    /// More XAML, if a skin needs a whole template of its own: a Style here replaces the shared one for the same control.
     public virtual string MoreStyles => "";
     /// XAML for Windows' scroll bars, when moving Part.Thumb isn't enough (arrows, a thumb of one size). Null: the usual ones.
     public virtual string? ScrollBars => null;
@@ -357,6 +357,8 @@ public abstract partial class Skin
 
     /// The columns of a folder: key "" is the picture, then "name", "date", "size", and "kind", in this theme's order and words.
     public virtual Col[] FileColumns { get; } = { new("", 34), new("Name", 0, "name"), new("Changed", 120, "date"), new("Size", 88, "size", true), new("Kind", 110, "kind") };
+    /// A heading over a file that starts a new group in a sorted folder ("Yesterday"), or null. `before`: the file above it.
+    public virtual UIElement? FileGroup(Item? before, Item it, string sort) => null;
     public virtual string FileDate(DateTime d) => FilesPage.Short(d);
 
     /// Space around the rows of a folder, and around the names of its columns.

@@ -186,10 +186,10 @@ public sealed partial class MacSkin : Skin
         if (w > 1) { Ink.Box(dc, r.X + 1, r.Y + 1, w - 1, r.Height - 2, m.Past ? Brushes.Black : m.Live ? Ink.Dark : Ink.Medium); if (w < r.Width - 1) Ink.Box(dc, r.X + w, r.Y, 1, r.Height, Brushes.Black); }
         if (m.Mark is double k) PaintMark(dc, r, k);
     }
-    /// Where Triage speaks up: a small stop, like the ones on a typewriter's ruler, hanging from the top of the bar.
+    /// Where Triage speaks up: a black line across the bar with white on either side.
     internal static void PaintMark(DrawingContext dc, Rect r, double at)
     {
-        var x = Math.Round(r.X + r.Width * Math.Clamp(at, 0, 1)) - 3; Ink.Box(dc, x, r.Y + 1, 7, 4, Brushes.White); Ink.Art(dc, "mark", x + 1, r.Y + 1);
+        var x = Math.Clamp(Math.Round(r.X + r.Width * Math.Clamp(at, 0, 1)), r.X + 3, r.Right - 5); Ink.Box(dc, x - 1, r.Y + 1, 4, r.Height - 2, Brushes.White); Ink.Box(dc, x, r.Y, 2, r.Height, Brushes.Black);
     }
     public override void PaintStrip(DrawingContext dc, Rect r, bool on) => Ink.Frame(dc, new Rect(Math.Round(r.X), Math.Round(r.Y), Math.Round(r.Width), Math.Round(r.Height)), on ? Brushes.Black : Ink.Medium);
 
@@ -277,7 +277,7 @@ sealed class MacBars : FrameworkElement
         if (labels != null) for (var i = 0; i < labels.Length; i++)
         {
             var k = count != null ? 0 : labels.Length == 1 ? 0 : i / (double)(labels.Length - 1);
-            ChartWords.Draw(dc, labels[i], count != null ? left + i * step + step / 2 - 1 : Math.Round(left + (n * step - 2) * k), h + 4, count != null ? 0.5 : i == 0 ? 0 : i == labels.Length - 1 ? 1 : 0.5, Brushes.Black);
+            ChartWords.Draw(dc, labels[i], count != null ? words ? left + i * step + (i == labels.Length - 1 ? step - 2 : 0) : left + i * step + step / 2 - 1 : Math.Round(left + (n * step - 2) * k), h + 4, count != null ? words ? i == labels.Length - 1 ? 1 : 0 : 0.5 : i == 0 ? 0 : i == labels.Length - 1 ? 1 : 0.5, Brushes.Black);
         }
         if (!words || !heart) return;
         var at = left; foreach (var (level, word) in new[] { (0, "Calm"), (1, "Busy"), (2, "Working hard") })

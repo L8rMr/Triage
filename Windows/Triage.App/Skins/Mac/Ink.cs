@@ -75,7 +75,6 @@ public static class Ink
         ["ring"] = new[] { "....####....", "..##....##..", ".#........#.", ".#........#.", "#..........#", "#..........#", "#..........#", "#..........#", ".#........#.", ".#........#.", "..##....##..", "....####...." },
         ["dot"] = new[] { ".####.", "######", "######", "######", "######", ".####." },
         ["corner"] = new[] { "######", "####..", "##....", "##....", "#.....", "#....." },
-        ["mark"] = new[] { "#####", ".###.", "..#.." },
     };
     /// A small picture of dots. `turn`: upside down; `flip`: left to right.
     public static void Art(DrawingContext dc, string name, double x, double y, Brush? ink = null, bool turn = false, bool flip = false)

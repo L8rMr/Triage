@@ -255,11 +255,14 @@ public sealed class FilesPage : PageBase
 
     public IReadOnlyList<Pane> Panes => panes;
     public int ActiveIndex => active;
+    public void Activate(int index) { if (active != index) { active = index; Render(); } }
     public bool OnPhone => phone != null;
     /// Set in Takeover: something else was picked, or the folder changed under it. While it's set, messages go to the window.
     public Action? Picked;
     public List<Item> PickedItems => A.Items.Where(i => A.Selection.Contains(i.Path)).ToList();
     public bool PreviewOn => preview;
+    public void RenameThis(string path) => Rename(path);
+    public void CopyThese(List<string> paths) => Copy(paths, false);
     public void TogglePreview() { preview = !preview; Store.Set("files.preview", preview); Render(); }
     public void Filter(int index, string words) { panes[index].Filter = words; RefreshList(index); Picked?.Invoke(); }
     /// "Can I delete this?": how sure Triage is, and why.
@@ -336,7 +339,7 @@ public sealed class FilesPage : PageBase
         UIElement left = said.text != null
             ? Ui.H(10, Ui.Icon(said.text.Contains("Recycle Bin") ? "trash" : "check", 16, Look.Text), Ui.T(said.text, 13), said.action != null ? Ui.Link(said.action, () => { said = default; Foot(); Shell.Undo(); }) : null!)
             : Ui.H(0);
-        var d = Ui.Row(said.text == null && Skin.Current.Slot("files.foot", this) is { } extra ? extra : left, Ui.T(Status(A), 11, color: Look.Secondary).Also(t => t.Margin = new Thickness(16, 0, 0, 0)));
+        var d = Ui.Row(said.text == null && Skin.Current.Slot("files.foot", this) is { } extra ? extra : left, Ui.T(said.text != null && foot.ActualWidth > 0 && foot.ActualWidth < 660 * Look.TextScale ? "" : Status(A), 11, color: Look.Secondary).Also(t => t.Margin = new Thickness(16, 0, 0, 0)));
         d.MinHeight = 44; d.Margin = new Thickness(Skin.Current.T.Pad, 0, 26, 0); foot.Child = d;
     }
 
@@ -548,6 +551,7 @@ public sealed class FilesPage : PageBase
             return Ui.Scroller(w);
         }
         var list = new StackPanel { Margin = Skin.Current.ListPad }; var cols = ColsFor(widths.GetValueOrDefault(index)); var n = 0; var drives = p.Dir == "::drives";
+        Item? above = null;
         // the first 2,000 are drawn; the filter finds the rest
         foreach (var it in shown.Take(2000))
         {
@@ -561,6 +565,7 @@ public sealed class FilesPage : PageBase
             Drag(row, p, item);
             if (it.Dir) { row.AllowDrop = true; row.Drop += (_, e) => DropInto(item.Path, e); }
             row.ContextMenuOpening += (_, _) => row.ContextMenu = ItemMenu(p, item); row.ContextMenu = later;
+            if (Skin.Current.FileGroup(above, it, p.Sort) is { } group) list.Children.Add(group); above = it;
             rows.Add((it, row, name)); list.Children.Add(row);
         }
         if (shown.Count > 2000) list.Children.Add(Ui.Note($"{shown.Count - 2000:N0} more aren't shown. Filter to narrow it down."));
@@ -638,7 +643,7 @@ public sealed class FilesPage : PageBase
                 Select(p, item, shown);
             };
             Drag(b, p, item);
-            b.ContextMenu = ItemMenu(p, item);
+            b.ContextMenuOpening += (_, _) => b.ContextMenu = ItemMenu(p, item); b.ContextMenu = later;
             if (item.Dir) { b.AllowDrop = true; b.Drop += (_, e) => DropInto(item.Path, e); }
             if (inChain || (current && sel && openRow == null)) openRow = b;
             list.Children.Add(b);

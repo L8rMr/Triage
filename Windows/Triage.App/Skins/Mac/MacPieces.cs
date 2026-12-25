@@ -142,13 +142,13 @@ public sealed partial class MacSkin
     public override FrameworkElement Fact(string name, string value)
     {
         var g = new Grid { Margin = new Thickness(0, 2, 0, 2) }; g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MaxWidth = 170 }); g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.9, GridUnitType.Star) });
-        g.Children.Add(At(Bold(name + ":"), 0, 1, 8)); var v = Ui.T(value, 13, wrap: true); Grid.SetColumn(v, 1); g.Children.Add(v); return g;
+        g.Children.Add(At(Ui.T(name + ":", 13, FontWeights.Bold, wrap: true), 0, 1, 8)); var v = Ui.T(value, 13, wrap: true); Grid.SetColumn(v, 1); g.Children.Add(v); return g;
     }
 
     // MARK: Readings
 
     static string IconOf(string id) => id switch { "cpu" or "gpu" => "processor", "mem" => "memory", "hot" or "temp" => "sensors", "disk" => "storage", "battery" => "battery", "net" => "network", "wear" => "drives", _ => "hardware" };
-    static string Short(Reading r) => r.Id switch { "disk" => r.Value + " free", "mem" => $"{r.Value.Replace(" GB", "")} of {Fmt.Ram(Vitals.Snap.MemTotal)}", _ => r.Of.Length > 0 && r.Id is not ("cpu" or "battery" or "hot") ? $"{r.Value} {r.Of}" : r.Value };
+    static string Short(Reading r) => r.Id switch { "disk" => r.Value + " free", "net" => r.Value, "mem" => $"{r.Value.Replace(" GB", "")} of {Fmt.Ram(Vitals.Snap.MemTotal)}", _ => r.Of.Length > 0 && r.Id is not ("cpu" or "battery" or "hot") ? $"{r.Value} {r.Of}" : r.Value };
     /// A reading, two lines tall: its icon, who's behind it, the bar, and the number.
     static Grid ReadingRow(Reading r)
     {
@@ -180,7 +180,7 @@ public sealed partial class MacSkin
     {
         var words = new TextBlock { Text = title, FontFamily = ward9, FontSize = 12, FontStyle = alias ? FontStyles.Italic : FontStyles.Normal, LineHeight = 12, LineStackingStrategy = LineStackingStrategy.BlockLineHeight };
         var tag = new Border { Child = words, Background = Brushes.White, Padding = new Thickness(3, 0, alias ? 5 : 3, 0), Height = 12, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 1, 0, 0) };
-        var p = new Press(Part.Tile, Stack(new KitIcon(icon, 32) { HorizontalAlignment = HorizontalAlignment.Center }, tag), act, title) { Cursor = Cursors.Arrow, VerticalAlignment = VerticalAlignment.Top, HorizontalContentAlignment = HorizontalAlignment.Center };
+        var p = new Press(Part.Tile, Stack(new KitIcon(Kit.Name(icon) ?? icon, 32) { HorizontalAlignment = HorizontalAlignment.Center }, tag), act, title) { Cursor = Cursors.Arrow, VerticalAlignment = VerticalAlignment.Top, HorizontalContentAlignment = HorizontalAlignment.Center };
         p.Changed += s => tag.Background = s.On || s.Down ? Brushes.Black : Brushes.White; return p;
     }
     /// A tool: its icon, name, and what it's for.
@@ -230,11 +230,20 @@ public sealed partial class MacSkin
             var c = cols[i]; if (c.Title.Length == 0) continue; var on = c.SortKey != null && c.SortKey == sortKey; var words = Small(c.Title); words.ClearValue(TextBlock.ForegroundProperty);
             FrameworkElement e = new Border { Child = words, BorderBrush = Brushes.Black, BorderThickness = new Thickness(0, 0, 0, on ? 1 : 0), VerticalAlignment = VerticalAlignment.Center };
             if (c.SortKey is { } k) e = new Press(Part.Head, e, () => sort(k), $"Sort by {c.Title}{(on ? ascending ? ", smallest first" : ", biggest first" : "")}") { Height = 19, Cursor = Cursors.Arrow, HorizontalContentAlignment = c.Right ? HorizontalAlignment.Right : HorizontalAlignment.Left, Padding = new Thickness(6, 0, 6, 0) }.Also(p => p.Changed += s => ((Border)p.Content).BorderBrush = s.Down ? Brushes.White : Brushes.Black); else e.Margin = new Thickness(6, 0, 6, 0);
-            e.HorizontalAlignment = c.Right ? HorizontalAlignment.Right : HorizontalAlignment.Left; Grid.SetColumn(e, i); g.Children.Add(e);
+            e.HorizontalAlignment = c.Right ? HorizontalAlignment.Right : HorizontalAlignment.Left; if (After(cols, i) is > 0 and var x) e.Margin = new Thickness(e.Margin.Left + x, 0, e.Margin.Right, 0); Grid.SetColumn(e, i); g.Children.Add(e);
         }
         return Stack(new Border { Child = g, Padding = new Thickness(4, 0, 4, 0) }, Line1());
     }
-    public override Col[] FileColumns { get; } = { new("", 34), new("Name", 0, "name"), new("Size", 78, "size", true), new("Kind", 104, "kind"), new("Last changed", 178, "date") };
+    static readonly Col[] files = { new("", 34), new("Name", 0, "name"), new("Size", 84, "size", true), new("Kind", 112, "kind"), new("Last changed", 182, "date") };
+    /// With two folders side by side, names get the room.
+    static bool twoFolders;
+    public override Col[] FileColumns => twoFolders ? files[..3] : files;
+    /// Words after a column of numbers stand a little away from them.
+    static double After(Col[] cols, int i) => i > 0 && cols[i - 1].Right && !cols[i].Right ? 10 : 0;
+    public override RowBox TableRow(Col[] cols, IList<UIElement?> cells, bool on, bool alt)
+    {
+        var r = base.TableRow(cols, cells, on, alt); for (var i = 0; i < cols.Length && i < cells.Count; i++) if (cells[i] is FrameworkElement e && After(cols, i) is > 0 and var x) e.Margin = new Thickness(e.Margin.Left + x, 0, 6, 0); return r;
+    }
     public override string FileDate(DateTime d) => d.Date == Vitals.Now.Date ? $"Today, {d:t}" : d.Date == Vitals.Now.Date.AddDays(-1) ? $"Yesterday, {d:t}" : d.ToString(d.Year == Vitals.Now.Year ? "ddd, MMM d, h:mm tt" : "MMM d, yyyy");
     public override Thickness ListPad => new(0, 4, 0, 8);
     public override Thickness HeadPad => new(0, 0, 15, 0);
@@ -264,7 +273,7 @@ public sealed partial class MacSkin
         var box = new Box(Part.Dialog, g) { Width = Math.Max(424, q.Width - 4), HorizontalAlignment = HorizontalAlignment.Center }; RenderOptions.SetBitmapScalingMode(box, BitmapScalingMode.NearestNeighbor); RenderOptions.SetEdgeMode(box, EdgeMode.Aliased);
         // a fifth of the desktop above it, and the windows behind it go quiet
         var at = new Grid { Margin = new Thickness(12, 24, 12, 12) }; foreach (var h in new[] { new GridLength(1, GridUnitType.Star), GridLength.Auto, new GridLength(2.4, GridUnitType.Star) }) at.RowDefinitions.Add(new RowDefinition { Height = h }); Grid.SetRow(box, 1); at.Children.Add(box);
-        void Dim(bool on) { if (TriageApplication.Current?.Main?.View is MacShell v && Ui.Find<Posts>(v.Host) is { } p) p.Dim(on); }
+        Posts? dim = null; void Dim(bool on) { if (on) dim = TriageApplication.Current?.Main?.View is MacShell v ? Ui.Find<Posts>(v.Host) : null; dim?.Dim(on); }
         box.Loaded += (_, _) => { box.MaxHeight = Math.Max(200, at.ActualHeight); Dim(true); }; box.Unloaded += (_, _) => Dim(false);
         return at;
     }
