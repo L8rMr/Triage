@@ -83,6 +83,23 @@ fun Modifier.spread(by: Dp) = layout { m, c ->
 @Composable
 fun RuleAcross(color: Color, modifier: Modifier = Modifier, thick: Dp = 1.dp) = Box(modifier.fillMaxWidth().height(thick).drawBehind { drawRect(color, Offset(-size.width * 2, 0f), Size(size.width * 5, size.height)) })
 
+/**
+ * The middle of a top bar: the page's [name], then the pulse in what's left. With room, [wide] of the line and its [words];
+ * without, [narrow] of the line alone, and the name keeps the rest. [name], [line], and [words] are one element each.
+ */
+@Composable
+fun BarFit(line: @Composable (Dp) -> Unit, words: @Composable () -> Unit, modifier: Modifier = Modifier, wide: Dp = 64.dp, narrow: Dp = 40.dp, gap: Dp = 8.dp, name: @Composable () -> Unit) = androidx.compose.ui.layout.SubcomposeLayout(modifier.fillMaxWidth()) { c ->
+    val room = c.maxWidth; val g = gap.roundToPx(); val loose = Constraints(maxHeight = c.maxHeight)
+    val n = subcompose("name", name).first()
+    val w = subcompose("words", words).first().measure(loose)
+    val full = n.maxIntrinsicWidth(Constraints.Infinity) + g * 2 + wide.roundToPx() + w.width <= room
+    val l = subcompose("line") { line(if (full) wide else narrow) }.first().measure(loose)
+    val beat = l.width + if (full) g + w.width else 0
+    val t = n.measure(Constraints(maxWidth = (room - beat - g).coerceAtLeast(0), maxHeight = c.maxHeight))
+    val h = maxOf(t.height, l.height, if (full) w.height else 0).coerceAtLeast(c.minHeight)
+    layout(room, h) { t.placeRelative(0, (h - t.height) / 2); l.placeRelative(room - beat, (h - l.height) / 2); if (full) w.placeRelative(room - w.width, (h - w.height) / 2) }
+}
+
 /** A window over the app that reaches every edge, over a shade [dim] strong: [content] sits at the bottom of a phone and in the middle of a tablet, and is told which. */
 @Composable
 fun Over(close: () -> Unit, dim: Float, content: @Composable (wide: Boolean) -> Unit) = Dialog(close, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
