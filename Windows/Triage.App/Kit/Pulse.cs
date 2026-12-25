@@ -157,7 +157,7 @@ public sealed class PulseLine : FrameworkElement
         }
         if (stale || freshLine == null) { freshLine = Line(fresh, s); stale = false; }
         var color = s.Color(Now); var still = Look.ReduceMotion && !Still;
-        Color Ink(double a) => Color.FromArgb((byte)(255 * a * color.A / 255), color.R, color.G, color.B);
+        Color Ink(double a) => s.Over is { } over ? Tokens.Blend(over, color, a) : Color.FromArgb((byte)(255 * a * color.A / 255), color.R, color.G, color.B);
         double Age(double x) => still ? 1 : 1 - (1 - s.Old) * ((x <= head ? head - x : head - x + w) / w);
         var f = Math.Min(s.Fade, w / 4);
         var brush = new LinearGradientBrush { MappingMode = BrushMappingMode.Absolute, StartPoint = new Point(0, 0), EndPoint = new Point(w, 0) };

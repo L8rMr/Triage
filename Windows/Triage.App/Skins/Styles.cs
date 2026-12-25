@@ -43,7 +43,7 @@ public static class Styles
 <ResourceDictionary xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml' xmlns:t='clr-namespace:Triage.App;assembly=Triage'>
 <Style TargetType='ToolTip'>
   <Setter Property='OverridesDefaultStyle' Value='True'/><Setter Property='HasDropShadow' Value='False'/><Setter Property='FontFamily' Value='{{DynamicResource skin.font}}'/><Setter Property='FontSize' Value='{N(small)}'/>
-  <Setter Property='Foreground' Value='{H(t.Ink)}'/><Setter Property='MaxWidth' Value='420'/>
+  <Setter Property='Foreground' Value='{H(((System.Windows.Media.SolidColorBrush)s.InkOf(Part.Tip, default)).Color)}'/><Setter Property='MaxWidth' Value='420'/>
   <Setter Property='ContentTemplate'><Setter.Value><DataTemplate><TextBlock Text='{{Binding}}' TextWrapping='Wrap'/></DataTemplate></Setter.Value></Setter>
   <Setter Property='Template'><Setter.Value><ControlTemplate TargetType='ToolTip'><t:Box Part='Tip'><ContentPresenter Margin='{N(s.PadOf(Part.Tip))}'/></t:Box></ControlTemplate></Setter.Value></Setter>
 </Style>
