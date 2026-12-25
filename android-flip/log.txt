@@ -1,6 +1,10 @@
-e: file:///home/runner/work/Triage/Triage/Android/app/src/main/java/com/alenlvovich/triage/ui/skins/flip/FlipPlate.kt:137:61 Prohibited vararg parameter type 'androidx.compose.ui.graphics.Color'.
-e: file:///home/runner/work/Triage/Triage/Android/app/src/main/java/com/alenlvovich/triage/ui/skins/flip/FlipPlate.kt:226:87 Function invocation 'height(...)' expected.
-e: file:///home/runner/work/Triage/Triage/Android/app/src/main/java/com/alenlvovich/triage/ui/skins/flip/FlipPlate.kt:226:131 Unresolved reference 'width'.
-> Task :app:compileDebugKotlin FAILED
-BUILD FAILED in 2m 26s
-no app to picture: the build failed
+e: The daemon has terminated unexpectedly on startup attempt #1 with error code: 0. The daemon process output:
+GlanceTest > ecgLine FAILED
+    java.lang.AssertionError at GlanceTest.kt:160
+GlanceTest > ecgIsTheComputersRate FAILED
+    java.lang.AssertionError at GlanceTest.kt:152
+186 tests completed, 2 failed
+> Task :app:testDebugUnitTest FAILED
+BUILD FAILED in 4m 8s
+emulator died at flip-ask
+no "Find a tool" to tap (find)
