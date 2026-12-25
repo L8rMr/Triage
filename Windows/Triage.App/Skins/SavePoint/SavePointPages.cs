@@ -154,8 +154,8 @@ public sealed partial class SavePointSkin
 
     UIElement Apps(AppsPage a)
     {
-        Live list = null!; list = new Live(() => new Adapt(n => Crew(a, n), 760)); var field = Ui.Field(a.Filter, "Find an app", 180); field.TextChanged += (_, _) => { a.Filter = field.Text; list.Refresh(); };
-        Press more = null!; more = Plate("More", () => Nav.Open(more, a.More(() => list.Refresh())), icon: "more"); var d = new DockPanel(); var foot = Ui.V(4, Line2(4, 4), Ui.Row(new Live(() => Say($"{ToolPages.Plural(Vitals.RealApps.Count, "app")} open. {a.Sentence}", Blue)), Ui.H(8, field, more))); DockPanel.SetDock(foot, Dock.Bottom); d.Children.Add(foot); d.Children.Add(Ui.Scroller(list)); return new Pane16(d);
+        Live list = null!; list = new Live(() => new Adapt(n => Crew(a, n), 760)); a.Redraw = () => list.Refresh(); var field = Ui.Field(a.Words, "Find an app", 180); field.TextChanged += (_, _) => a.Words = field.Text;
+        Press more = null!; more = Plate("More", () => Nav.Open(more, a.More()), icon: "more"); var d = new DockPanel(); var foot = Ui.V(4, Line2(4, 4), Ui.Row(new Live(() => Say($"{ToolPages.Plural(Vitals.RealApps.Count, "app")} open. {a.Sentence}", Blue)), Ui.H(8, field, more))); DockPanel.SetDock(foot, Dock.Bottom); d.Children.Add(foot); d.Children.Add(Ui.Scroller(list)); return new Pane16(d);
     }
     UIElement Crew(AppsPage a, bool narrow)
     {

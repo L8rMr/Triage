@@ -43,6 +43,9 @@ public sealed class Question
     public double Width = 460;
 }
 
+/// What the tray panel is made of. Take the parts you place yourself out of the usual layout with Free. Tabs: Vitals, Connectivity, Sound.
+public sealed record TrayParts(FrameworkElement Head, PulseLine Pulse, Func<FrameworkElement> Tabs, FrameworkElement Body, Action Free, Panel Buttons, Action Close);
+
 /// A thing that needs a person: an AI's question, a reading past its mark.
 public sealed record Need(string Id, string Icon, string Title, string Detail, string Button, Action Act, Action? Later = null, double Level = 0);
 
@@ -58,7 +61,7 @@ public abstract partial class Skin
     public virtual double PanelTitle => 16;
     public virtual double BarWidth => 14;
     public virtual double ThumbInset => 4;
-    /// More XAML for the resource dictionary, if a skin needs a whole template of its own.
+    /// More XAML, if a skin needs a whole template of its own: a Style here replaces the shared one for the same control.
     public virtual string MoreStyles => "";
 
     // MARK: Pressed things
@@ -351,7 +354,16 @@ public abstract partial class Skin
         return new Box(Part.ChoiceFrame, p) { Height = HeightOf(Part.ChoiceFrame), VerticalAlignment = VerticalAlignment.Center };
     }
 
+    /// The columns of a folder: key "" is the picture, then "name", "date", "size", and "kind", in this theme's order and words.
+    public virtual Col[] FileColumns { get; } = { new("", 34), new("Name", 0, "name"), new("Changed", 120, "date"), new("Size", 88, "size", true), new("Kind", 110, "kind") };
+    /// A heading over a file that starts a new group in a sorted folder ("Yesterday"), or null. `before`: the file above it.
+    public virtual UIElement? FileGroup(Item? before, Item it, string sort) => null;
+    public virtual string FileDate(DateTime d) => FilesPage.Short(d);
+
     // MARK: Tables
+
+    /// A row was picked or let go. True: the skin showed it itself (only the name, say), so the words keep their colors.
+    public virtual bool RowPicked(RowBox row, bool on) => false;
 
     public virtual FrameworkElement TableHead(Col[] cols, string sortKey, bool ascending, Action<string> sort)
     {
@@ -434,7 +446,13 @@ public abstract partial class Skin
         return b;
     }
 
+    /// The whole tray panel, for a theme that arranges it its own way; null for the usual one.
+    public virtual FrameworkElement? Tray(TrayParts p) => null;
+
     // MARK: Charts
+
+    /// The size of the small words on a chart.
+    public virtual double ChartWord => Math.Max(12, T.Small - 1);
 
     public sealed record ChartPen(Color Color, double Width = 1.75, bool Filled = false, bool Dot = false, bool Rounded = true);
     public virtual ChartPen Chart(string key) => new(key == "heart" ? Beat(60) : Series(key), Filled: false, Dot: key == "app");
@@ -457,6 +475,7 @@ public sealed class RowBox : Box
     void Ink()
     {
         if (before != null) { foreach (var (w, p, v) in before) w.SetValue(p, v); before = null; }
+        if (Skin.Current.RowPicked(this, On)) return;
         var t = Skin.Current.T; if (!On || Tokens.Contrast(t.SelectionInk, t.Ink) < 2) return;
         before = new(); var ink = Skin.B(t.SelectionInk);
         void Walk(object? o)

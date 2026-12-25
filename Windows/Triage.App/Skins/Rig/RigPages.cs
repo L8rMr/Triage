@@ -317,8 +317,8 @@ public sealed partial class RigSkin
 
     UIElement Apps(AppsPage a)
     {
-        Live list = null!; var field = Ui.Field(a.Filter, "Find an app", 200); Aid.SetSign(field, "search"); field.TextChanged += (_, _) => { a.Filter = field.Text; list.Refresh(); };
-        Press more = null!; more = new Press(Part.Other, Icon("more", 12, null), () => Nav.Open(more, a.More(() => list.Refresh())), "More") { Height = 36, ToolTip = "More" };
+        Live list = null!; a.Redraw = () => list.Refresh(); var field = Ui.Field(a.Words, "Find an app", 200); Aid.SetSign(field, "search"); field.TextChanged += (_, _) => a.Words = field.Text;
+        Press more = null!; more = new Press(Part.Other, Icon("more", 12, null), () => Nav.Open(more, a.More()), "More") { Height = 36, ToolTip = "More" };
         list = new Live(() => new Adapt(n => AppRows(a, n), 940));
         var head = TitleRow(a.Sentence, field, Choice(new List<(string, string)> { ("cpu", "By processor"), ("memory", "By memory") }, a.SortedBy, a.SortBy), more); head.Margin = new Thickness(0, 0, 0, 8);
         return Ui.Scroller(new LeftColumn { Child = new StackPanel { MaxWidth = PageWidth, Margin = new Thickness(14, 10, 14, 14), Children = { head, list } } });
