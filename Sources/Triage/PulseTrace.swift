@@ -17,17 +17,12 @@ enum PulseShape {
     /// One pass holds whole beats, as near the asked speed as they allow.
     static func beats(_ width: Double, _ speed: Double, _ rr: Double) -> Int { max(1, Int((width / (speed * rr)).rounded())) }
 
-    /// If the old line would start inside a bump or the spike, the seconds until it's flat again. `since`: from the nearest spikes.
-    static func untilFlat(_ since: Double, _ rr: Double) -> Double {
-        let k = rr.squareRoot(), pr = 0.115 + 0.0375 * min(rr, 1.2)
-        let busy = [(-pr - 0.065, -pr + 0.05), (-0.045, 0.05), (0.285 * k - 0.19 * k, 0.285 * k + 0.095 * k)]
-        var t = since, moved = 0.0
-        for (a, b) in busy {
-            if t > rr + a { t -= rr }
-            if t > a, t < b { moved += b - t; t = b }
-        }
-        return moved
-    }
+    /// The same small number, -1 to 1, for the same beat every time it's drawn.
+    static func wobble(_ x: Double) -> Double { let s = sin(x * 12.9898) * 43758.5453; return (s - s.rounded(.down)) * 2 - 1 }
+    /// How tall the beat at this moment is: breathing, and no two quite alike. The tallest reaches the top, never past it.
+    static func height(_ t: Double) -> Double { 0.86 + 0.09 * sin(t * 2 * .pi / 4.2) + 0.05 * wobble(t) }
+    /// How long until the next one, against the average: quicker breathing in, slower breathing out.
+    static func pace(_ t: Double) -> Double { 1 + 0.055 * sin(t * 2 * .pi / 4.5) + 0.03 * wobble(t + 0.5) }
 }
 
 /// The sweeping heart trace, at the computer's own rate. Each pass is drawn once; Core Animation moves the write head on the
@@ -62,7 +57,7 @@ private struct StillPulse: View {
             func y(_ x: Double) -> CGFloat {
                 let b = x / per, whole = b.rounded(.down)
                 var v = 0.0
-                for i in -1...1 { v += PulseShape.beat((b - whole - Double(i) - PulseShape.at) * rr, rr) }
+                for i in -1...1 { v += PulseShape.beat((b - whole - Double(i) - PulseShape.at) * rr, rr) * PulseShape.height((whole + Double(i)) * rr) }
                 return base - amp * CGFloat(v)
             }
             if let grid = style.grid {
@@ -96,7 +91,7 @@ private struct StillPulse: View {
             guard sweeping else { run(0, w); return }
             run(0, head)
             let from = head + Double(style.gap)
-            run(from + PulseShape.untilFlat(((from / per).truncatingRemainder(dividingBy: 1) - PulseShape.at) * rr, rr) / rr * per, w)
+            run(from, w)
             if style.dot > 0 {
                 let r = style.snap > 0 ? style.snap : style.width * style.dot, c = CGPoint(x: head, y: y(head))
                 let box = CGRect(x: c.x - r, y: c.y - r, width: r * 2, height: r * 2)
@@ -251,7 +246,7 @@ final class PulseNSView: NSView {
 
     private func fill(until end: Double) {
         if beats.isEmpty { beats.append((passStart - (1 - PulseShape.at) * rr, rr)) }
-        while let last = beats.last, last.t < end { beats.append((last.t + rr, rr)) }
+        while let last = beats.last, last.t < end { beats.append((last.t + rr * PulseShape.pace(last.t), rr)) }
         beats.removeAll { $0.t < passStart - 3 }
     }
 
@@ -267,7 +262,7 @@ final class PulseNSView: NSView {
 
     private func signal(_ t: Double) -> Double {
         var v = 0.0
-        for b in beats where b.t > t - 0.9 && b.t < t + 0.35 { v += PulseShape.beat(t - b.t, b.rr) }
+        for b in beats where b.t > t - 0.9 && b.t < t + 0.35 { v += PulseShape.beat(t - b.t, b.rr) * PulseShape.height(b.t) }
         return v
     }
     private func y(_ x: Double) -> CGFloat {
@@ -275,7 +270,7 @@ final class PulseNSView: NSView {
         return base - (base - h * style.top) * CGFloat(signal(passStart + x / Double(bounds.width) * span))
     }
 
-    /// The trace for this pass, and the tip's way along it. The very top of each spike is a point of its own, so it's always the same height.
+    /// The trace for this pass, and the tip's way along it. The very top of each spike is a point of its own, so it's never missed.
     private func tracePath() -> (CGPath, [CGPoint]) {
         let w = Double(bounds.width)
         var xs = Array(stride(from: 0, through: w, by: 0.5))
@@ -342,13 +337,8 @@ final class PulseNSView: NSView {
         guard visible else { return }
 
         slide(freshRamp, [-w, 0]); slide(oldRamp, [0, w])
-        // where the old line begins again: past the gap, and never in the middle of a bump
-        let steps = max(2, Int(w / 2)), shown = beats
-        slide(gate, (0...steps).map { i in
-            let from = Double(w) * Double(i) / Double(steps) + Double(style.gap), t = passStart + from / Double(w) * span
-            guard let b = shown.last(where: { $0.t <= t + 0.2 }) else { return CGFloat(from) }
-            return CGFloat(from + PulseShape.untilFlat(t - b.t, b.rr) / span * Double(w))
-        })
+        // a narrow gap just ahead of the pen, as on a monitor: it wipes a sliver, never a whole beat
+        slide(gate, [style.gap, w + style.gap])
         ride(points, from: 0)
         let t = Timer(timeInterval: max(0.05, passStart + span - now()), repeats: false) { [weak self] _ in self?.pass() }
         RunLoop.main.add(t, forMode: .common)
