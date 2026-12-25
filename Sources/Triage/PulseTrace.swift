@@ -5,11 +5,12 @@ import AppKit
 enum PulseShape {
     /// `t`: seconds from the tall spike. `rr`: seconds between beats.
     static func beat(_ t: Double, _ rr: Double) -> Double {
-        func g(_ c: Double, _ s: Double) -> Double { let z = (t - c) / s; return exp(-0.5 * z * z) }
-        let k = rr.squareRoot(), pr = 0.160 * min(1, (rr / 0.6).squareRoot())      // a slower heart has a longer rounded bump
-        let tc = 0.285 * k, ts = (t < tc ? 0.050 : 0.034) * k                        // it rises slowly and falls faster
-        let small = 0.11 * g(-pr, 0.021) - 0.09 * g(-0.029, 0.0085)
-        return small + g(0, 0.0110) - 0.21 * g(0.030, 0.0095) + 0.24 * g(tc, ts)
+        // measured against recorded hearts (lead II): a spike under a tenth of a second wide with its two small dips
+        // tucked in close, and a last wave that climbs slowly and drops away faster
+        func g(_ c: Double, _ l: Double, _ r: Double) -> Double { let z = (t - c) / (t < c ? l : r); return exp(-0.5 * z * z) }
+        let k = rr.squareRoot(), pr = 0.115 + 0.0375 * min(rr, 1.2)                 // a slower heart waits longer before the spike
+        let small = 0.12 * g(-pr, 0.026, 0.019) - 0.09 * g(-0.0235, 0.0055, 0.0055)
+        return small + g(0, 0.0078, 0.0072) - 0.20 * g(0.0225, 0.0065, 0.0065) + 0.26 * g(0.285 * k, 0.075 * k, 0.036 * k)
     }
     /// Where the spike sits in its beat's share of the line: the edges then fall on the flat part.
     static let at = 0.42
@@ -18,8 +19,8 @@ enum PulseShape {
 
     /// If the old line would start inside a bump or the spike, the seconds until it's flat again. `since`: from the nearest spikes.
     static func untilFlat(_ since: Double, _ rr: Double) -> Double {
-        let k = rr.squareRoot(), pr = 0.16 * min(1, (rr / 0.6).squareRoot())
-        let busy = [(-pr - 0.055, -pr + 0.055), (-0.055, 0.06), (0.285 * k - 0.13 * k, 0.285 * k + 0.095 * k)]
+        let k = rr.squareRoot(), pr = 0.115 + 0.0375 * min(rr, 1.2)
+        let busy = [(-pr - 0.065, -pr + 0.05), (-0.045, 0.05), (0.285 * k - 0.19 * k, 0.285 * k + 0.095 * k)]
         var t = since, moved = 0.0
         for (a, b) in busy {
             if t > rr + a { t -= rr }

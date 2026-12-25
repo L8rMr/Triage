@@ -39,9 +39,9 @@ struct GetPhoneCard: View {
                 Text("Get Triage on your phone").font(.ui(size: 17, weight: .semibold))
                 Text("Point your phone's camera at the code. It opens the right place for an iPhone or an Android phone. Then pair it here in a minute: vitals on your home screen, and help from the couch.")
                     .font(.ui(size: 12)).foregroundStyle(Theme.ink2).fixedSize(horizontal: false, vertical: true)
-                HStack(spacing: 14) {
-                    Link("iPhone", destination: GetPhone.iPhoneURL)
-                    Link("Android", destination: GetPhone.androidURL)
+                HStack(spacing: 8) {
+                    Button("iPhone") { NSWorkspace.shared.open(GetPhone.iPhoneURL) }
+                    Button("Android") { NSWorkspace.shared.open(GetPhone.androidURL) }
                     Text("or type triage.fyi/get").foregroundStyle(Theme.ink2).textSelection(.enabled)
                 }
                 .font(.ui(size: 12, weight: .medium))

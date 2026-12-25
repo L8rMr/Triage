@@ -362,9 +362,9 @@ struct ProLocked: View {
 
     var body: some View {
         VStack(alignment: compact ? .leading : .center, spacing: 10) {
-            Icon("lock.fill").font(.system(size: compact ? 16 : 26)).foregroundStyle(Theme.ink2)
+            Icon("lock.fill", size: compact ? 20 : 28).foregroundStyle(Theme.ink2)
             Text(feature).font(.ui(size: compact ? 14 : 18, weight: .semibold))
-            Text(ended.map { License.endedLine($0) } ?? "Part of the full version — \(License.price) once. \(trialLine)")
+            Text(ended.map { License.endedLine($0) } ?? "Part of the full version, \(License.price) once. \(trialLine)")
                 .font(.ui(size: 12)).foregroundStyle(Theme.ink2).multilineTextAlignment(compact ? .leading : .center)
             HStack(spacing: 8) {
                 if let ended {
@@ -377,7 +377,7 @@ struct ProLocked: View {
         }
         .padding(compact ? 14 : 28)
         .frame(maxWidth: compact ? .infinity : 420, alignment: compact ? .leading : .center)
-        .glass(14)
+        .glass(14, compact ? .group : .need)
     }
 }
 

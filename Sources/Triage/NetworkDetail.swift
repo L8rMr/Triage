@@ -77,20 +77,19 @@ struct NetworkDetailSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("Network").font(.ui(size: 22, weight: .bold, design: .rounded))
-            Text(probe.verdict).font(.ui(size: 13)).foregroundStyle(Theme.ink2).fixedSize(horizontal: false, vertical: true)
+            PageHead(kicker: "Internet", title: probe.verdict)
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 120), spacing: 10)], spacing: 10) {
-                        tile("DOWNLOAD", Fmt.rate(monitor.snap.netIn), "peak \(Fmt.rate(peak(monitor.netInHistory))) · avg \(Fmt.rate(avg(monitor.netInHistory)))")
-                        tile("UPLOAD", Fmt.rate(monitor.snap.netOut), "peak \(Fmt.rate(peak(monitor.netOutHistory))) · avg \(Fmt.rate(avg(monitor.netOutHistory)))")
-                        tile("ROUTER", NetProbe.ms(probe.routerMs), "time to answer")
-                        tile("INTERNET", NetProbe.ms(probe.netMs), "time to answer (1.1.1.1)")
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 120), spacing: 20)], spacing: 10) {
+                        tile("Coming in", Fmt.rate(monitor.snap.netIn), "most \(Fmt.rate(peak(monitor.netInHistory))), average \(Fmt.rate(avg(monitor.netInHistory)))")
+                        tile("Going out", Fmt.rate(monitor.snap.netOut), "most \(Fmt.rate(peak(monitor.netOutHistory))), average \(Fmt.rate(avg(monitor.netOutHistory)))")
+                        tile("Router", NetProbe.ms(probe.routerMs), "to answer")
+                        tile("Internet", NetProbe.ms(probe.netMs), "to answer (1.1.1.1)")
                     }
-                    caps("DOWNLOAD, LAST 90 S"); Sparkline(values: monitor.netInHistory, color: Theme.net).frame(height: 50)
-                    caps("UPLOAD, LAST 90 S"); Sparkline(values: monitor.netOutHistory, color: Theme.accent).frame(height: 50)
+                    Heading("Coming in, last 90 seconds"); Trend(values: monitor.netInHistory, color: Theme.series(0)).frame(height: 50)
+                    Heading("Going out, last 90 seconds"); Trend(values: monitor.netOutHistory, color: Theme.series(1)).frame(height: 50)
                     VStack(alignment: .leading, spacing: 8) {
-                        caps("CONNECTION")
+                        Heading("Connection")
                         if let s = wifi.ssid { row("Wi-Fi", s) }
                         if wifi.ssid != nil, wifi.rssi != 0 { row("Signal", "\(wifi.rssi) dBm, \(signal(wifi.rssi))") }
                         if wifi.ssid != nil, wifi.txRate > 0 { row("Link speed", "\(Int(wifi.txRate)) Mbps") }
@@ -104,28 +103,27 @@ struct NetworkDetailSheet: View {
                 }
             }
             HStack {
-                Button("Network settings") { NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.Network-Settings.extension")!) }
+                Button("Network Settings") { NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.Network-Settings.extension")!) }
                 Spacer()
-                Button("Done") { dismiss() }.keyboardShortcut(.defaultAction)
+                Button("Done") { dismiss() }.buttonStyle(.main).keyboardShortcut(.defaultAction)
             }
         }
         .padding(22)
         .frame(width: 580, height: 640)
-        .background(Theme.bg)
         .onAppear { probe.start(); wifi.refresh() }
     }
 
     private func caps(_ t: String) -> some View {
-        Text(t).font(.ui(size: 10, weight: .semibold)).kerning(0.8).foregroundStyle(Theme.ink2)
+        Text(t).font(.ui(size: 12)).foregroundStyle(Theme.ink2)
     }
 
     private func tile(_ t: String, _ v: String, _ note: String) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             caps(t)
-            Text(v).font(.ui(size: 18, weight: .semibold, design: .rounded))
-            Text(note).font(.ui(size: 10)).foregroundStyle(Theme.ink2).lineLimit(2)
+            Text(v).font(.ui(size: 18, weight: .semibold)).monospacedDigit()
+            Text(note).font(.ui(size: 12)).foregroundStyle(Theme.ink2).lineLimit(2)
         }
-        .padding(10).frame(maxWidth: .infinity, alignment: .leading).glass()
+        .padding(.vertical, 10).padding(.horizontal, 14).frame(maxWidth: .infinity, alignment: .leading).glass(12, .tile)
     }
 
     private func row(_ k: String, _ v: String) -> some View {
