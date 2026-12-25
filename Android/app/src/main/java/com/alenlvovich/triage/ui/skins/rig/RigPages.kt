@@ -55,6 +55,7 @@ import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.alenlvovich.triage.core.models.Fmt
 import com.alenlvovich.triage.feature.files.SpaceFoot
@@ -144,7 +145,8 @@ internal fun RigLevel(l: LevelSpec, modifier: Modifier) = Flip(l.stress >= 0.75)
         }
         else Column(Modifier.heightIn(min = 46.dp).padding(horizontal = 14.dp, vertical = 5.dp), verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically)) {
             Row(Modifier.heightIn(min = 36.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                icon(); name(Modifier.width(68.dp)); RigMeter(MeterSpec(l.fraction, l.stress, l.mark), Modifier.width(88.dp)); Reading(l.value, 20, Modifier.weight(1f), l.stress >= 0.6, end = true)
+                val grown = maxOf(1f, LocalDensity.current.fontScale)      // "Processor" is the longest
+                icon(); name(Modifier.width(78.dp * grown)); RigMeter(MeterSpec(l.fraction, l.stress, l.mark), Modifier.width(80.dp / grown)); Reading(l.value, 20, Modifier.weight(1f), l.stress >= 0.6, end = true)
             }
             l.note?.let { Text(it, Modifier.padding(start = 34.dp, bottom = 4.dp), style = MaterialTheme.typography.bodyMedium, color = p.secondary) }
         }
@@ -161,7 +163,7 @@ private fun Gauge(l: LevelSpec, modifier: Modifier, wide: Boolean) = Flip(l.stre
     Plate(modifier.semantics(mergeDescendants = true) {}, l.open, "Open ${l.title}") {
         Column(Modifier.padding(horizontal = if (wide) 16.dp else 14.dp, vertical = if (wide) 12.dp else 9.dp), verticalArrangement = Arrangement.spacedBy(if (wide) 10.dp else 9.dp)) {
             if (wide) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) { Icon(Icons.Outlined.Delete, null, Modifier.size(20.dp), tint = p.text, name = iconOf(l)); Text(l.title, style = MaterialTheme.typography.bodyLarge, color = p.text) }
-            else Text(l.title, style = MaterialTheme.typography.bodyMedium, color = p.text, maxLines = 1)
+            else LocalDensity.current.let { d -> CompositionLocalProvider(LocalDensity provides Density(d.density, minOf(d.fontScale, 1.3f))) { Text(l.title, style = MaterialTheme.typography.bodyMedium, color = p.text, maxLines = 1, softWrap = false) } }     // three side by side
             Reading(l.value, if (wide) 35 else 28, bold = l.stress >= 0.6)
             if (wide) { RigMeter(MeterSpec(l.fraction, l.stress, l.mark), Modifier); Text(l.note ?: "", style = MaterialTheme.typography.bodyMedium, color = p.secondary, maxLines = 1, overflow = TextOverflow.Ellipsis) }
         }
