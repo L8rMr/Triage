@@ -94,13 +94,19 @@ class EcgEngine {
         beats.removeAll { it.t < now - keep - 1 }
     }
 
-    /** Lead II, from smooth bumps around each spike. The faster the heart, the closer the last bump tucks in (Bazett). */
+    /**
+     * Measured against recorded hearts (lead II): a spike under a tenth of a second wide with its two small dips tucked in
+     * close, and a last wave that climbs slowly and drops away faster. A faster heart pulls that wave in (Bazett), and each
+     * breath makes the beats a little taller and shorter.
+     */
     fun signal(t: Double): Double {
         var v = 0.012 * kotlin.math.sin(t * 2 * Math.PI / 6.5)
         for (b in beats) {
             if (b.t <= t - 0.75 || b.t >= t + 0.3) continue
-            val d = t - b.t; val qt = 0.40 * sqrt(b.rr); val pr = 0.12 + 0.05 * min(b.rr, 1.2) / 1.2
-            v += g(d, -pr, 0.024, 0.11) + g(d, -0.032, 0.009, -0.11) + g(d, 0.0, 0.011, 1.0) + g(d, 0.032, 0.011, -0.24) + g(d, qt * 0.66, qt * 0.12, 0.28)
+            val d = t - b.t; val k = sqrt(b.rr); val pr = 0.115 + 0.0375 * min(b.rr, 1.2)
+            val beat = g(d, -pr, 0.026, 0.019, 0.12) + g(d, -DIP, 0.0055, 0.0055, -0.09) + g(d, 0.0, 0.0078, 0.0072, 1.0) +
+                g(d, DIP, 0.0065, 0.0065, -0.20) + g(d, 0.285 * k, 0.075 * k, 0.036 * k, 0.26)
+            v += beat * (1 + 0.03 * kotlin.math.sin(b.t * 2 * Math.PI / 4.2))
         }
         return v
     }
@@ -108,7 +114,7 @@ class EcgEngine {
     /** The line between two moments: a point every [every] seconds, and one exactly on each tip, up and down. */
     fun line(from: Double, to: Double, every: Double, point: (Double, Double) -> Unit) {
         if (to <= from) return
-        val tips = beats.flatMap { listOf(it.t - 0.032, it.t, it.t + 0.032) }.filter { it > from && it < to }
+        val tips = beats.flatMap { listOf(it.t - DIP, it.t, it.t + DIP) }.filter { it > from && it < to }
         var k = 0; var t = from
         while (t < to) {
             while (k < tips.size && tips[k] <= t) { point(tips[k], signal(tips[k])); k++ }
@@ -122,7 +128,8 @@ class EcgEngine {
         const val SPAN = 4.0                // seconds across the width
 
         fun rate(b: Double) = b.coerceIn(30.0, 220.0)
-        private fun g(x: Double, mu: Double, s: Double, a: Double): Double { val z = (x - mu) / s; return a * exp(-0.5 * z * z) }
+        const val DIP = 0.023       // the small dips sit this close to the spike
+        private fun g(x: Double, mu: Double, l: Double, r: Double, a: Double): Double { val z = (x - mu) / (if (x < mu) l else r); return a * exp(-0.5 * z * z) }
 
         /** A still strip of this rhythm (Reduce Motion). */
         fun still(bpm: Double, flat: Boolean, seconds: Double = SPAN) = EcgEngine().apply {
@@ -302,7 +309,7 @@ private fun DrawScope.drawPulse(e: EcgEngine, s: Sweep?, look: PulseLook) {
                 val t = from + (col * d) / w * over
                 // the tallest point inside the column, so a spike keeps its tip
                 var y = base - e.signal(t).toFloat() * amp
-                for (beat in e.beats) for (tip in doubleArrayOf(beat.t, beat.t + 0.032)) if (tip >= t && tip < t + d / w * over) y = base - e.signal(tip).toFloat() * amp
+                for (beat in e.beats) for (tip in doubleArrayOf(beat.t, beat.t + EcgEngine.DIP)) if (tip >= t && tip < t + d / w * over) y = base - e.signal(tip).toFloat() * amp
                 val row = Math.round(y / d); val was = last ?: row
                 val lo = min(row, if (row < was) was - 1 else if (row > was) was + 1 else row); val hi = max(row, if (row < was) was - 1 else if (row > was) was + 1 else row)
                 for (r in lo..hi) if (!faint || !look.dotOld || (r + col) % 2 == 0)
