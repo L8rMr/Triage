@@ -397,7 +397,7 @@ struct MenuPanel: View {
                         Text("bpm, \(Beats.word(monitor.bpm))").font(.ui(size: 12)).foregroundStyle(Theme.ink2).padding(.bottom, 4).fixedSize()
                     }
                     .padding(.horizontal, pad)
-                    PulseLine(bpm: monitor.bpm, color: Beats.color(monitor.bpm), place: .panel).frame(height: 58)
+                    PulseLine(bpm: monitor.bpm, color: Beats.color(monitor.bpm), place: .panel).frame(height: 58).background(Skins.current.pulse(.panel).back ?? .clear)
                 }
                 .contentShape(Rectangle())
             }

@@ -37,6 +37,7 @@ struct SavePointSkin: Skin {
         s.snap = 2; s.gap = 18; s.old = 0.45; s.dot = 1; s.base = 0.68; s.top = 0.06
         s.speed = place == .home || place == .heart ? 120 : 84
         if place == .strip || place == .chip { s.gap = 10 }
+        if place == .panel { s.back = SP.well }
         return s
     }
 

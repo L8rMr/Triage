@@ -95,6 +95,8 @@ struct PulseStyle {
     var grid: Color? = nil
     /// Pixels: the line is laid in squares of this many points, and nothing is smoothed.
     var snap: CGFloat = 0
+    /// Behind the line in the menu bar panel, for a heart that's a light in the dark.
+    var back: Color? = nil
 }
 
 // MARK: - The pieces, as a page hands them over
