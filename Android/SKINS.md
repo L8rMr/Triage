@@ -27,6 +27,8 @@ Folders: vitalos (Triage, done: the reference), apple, aqua, win95, xp, win11, m
 | `Title(text, kind)` | Page, Sentence, or Sheet | `semantics { heading() }` |
 | `Label(text)` | a group's name | heading too |
 | `Divider`, `Icon`, `Spinner`, `Progress(fraction or null)`, `Empty(title, line)` | | |
+| `Facts(rows)` | what Triage can see in an AI's request: a picture and a sentence each | |
+| `Strip(h, modifier, open)` | the pulse and its word in one line, where Remote puts it | it opens Heart |
 | `Need(NeedSpec)` | something that needs you: icon, tone, title, line, `act` (its button's word, or null), `main` | `run` on the button |
 | `Level(LevelSpec)` | one reading: title, value, fraction, `stress` (0.6 warm, 0.75 strain), `mark`, `note` (who's behind it), `open` | the whole row presses |
 | `Meter(MeterSpec)` | a bar; `mark` is where Triage speaks up; `color` overrides | color is never the only sign |
@@ -40,7 +42,7 @@ Folders: vitalos (Triage, done: the reference), apple, aqua, win95, xp, win11, m
 | `Dialog(DialogSpec)` | `title`, `text`, `yes`, `no` are slots; call them where they go. Their buttons come to your `Button` with `place` Yes and No | cancel first, answer last; dismiss on Back. In a `Dialog(…)` of your own that fills the screen, set `decorFitsSystemWindows = false` and call `EveryEdge()` first, or Android stops it short of the gesture bar |
 | `Sheet(close)`, `Cover(CoverSpec)` | Cover is a full page over the app (AI question, file picker): `leave` word or `back`, title, `actions`, `pulse`, `pad` | |
 | `pulseInk(p, level)` | the line's color when Calm, Busy, and Working hard: `kit?.pulseState(level, p.dark) ?: super.pulseInk(p, level)` follows the kit | |
-| `pulse(p, place, color)` | returns a `PulseLook`: `width old gap grid glow dot ring pixel dotOld base top speed ends`. Page = Home, Monitor = Heart, Small = everywhere else. `pixel = 2f` draws square dots, `dotOld` fades by dropping dots (one-bit) | never draw your own trace: the engine owns the beats |
+| `pulse(p, place, color)` | returns a `PulseLook`: `width old gap grid glow dot ring pixel dotOld base top speed ends on`. `on`: fade by mixing into this color instead of going see-through. Page = Home, Monitor = Heart, Small = everywhere else. `pixel = 2f` draws square dots, `dotOld` fades by dropping dots (one-bit) | never draw your own trace: the engine owns the beats |
 | `deck(p)` | Remote's keys and pad in the shell | in full screen it's always dark |
 | `Frame(content)` | around the whole app, for your own CompositionLocals | call content once |
 

@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
@@ -48,7 +47,8 @@ import com.alenlvovich.triage.ui.components.themedCard
 import com.alenlvovich.triage.ui.skin.Checkbox
 import com.alenlvovich.triage.ui.skin.CircularProgressIndicator
 import com.alenlvovich.triage.ui.skin.FullSheet
-import com.alenlvovich.triage.ui.skin.Icon
+import com.alenlvovich.triage.ui.skin.IconSpec
+import com.alenlvovich.triage.ui.skin.LocalSkin
 import com.alenlvovich.triage.ui.skin.OutlinedTextField
 import com.alenlvovich.triage.ui.skin.RadioButton
 import com.alenlvovich.triage.ui.skin.SheetTitle
@@ -104,11 +104,7 @@ private fun ColumnScope.AskBody(o: AskCenter.Open) {
             SheetTitle(a.sentence)
             if (a.kind == "permission") {
                 GroupLabel("What Triage can see in it", Modifier.padding(top = 8.dp))
-                for (n in AskPlain.notes(a.title, a.text)) Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                    val (icon, name) = noteIcon(n)
-                    Icon(icon, null, Modifier.size(22.dp), tint = p.accent, name = name)
-                    Text(n, color = p.text, style = MaterialTheme.typography.bodyLarge)
-                }
+                LocalSkin.current.Facts(AskPlain.notes(a.title, a.text).map { n -> noteIcon(n).let { (icon, name) -> IconSpec(icon, name) } to n }, Modifier)
                 GroupLabel(if (a.text.lines().count { it.isNotBlank() } > 1) "The exact commands" else "The exact command", Modifier.padding(top = 10.dp))
             }
             if (a.kind != "choice") SelectionContainer {

@@ -145,14 +145,12 @@ import com.alenlvovich.triage.ui.skin.Choice
 import com.alenlvovich.triage.ui.skin.CircularProgressIndicator
 import com.alenlvovich.triage.ui.skin.DropdownMenu
 import com.alenlvovich.triage.ui.skin.DropdownMenuItem
-import com.alenlvovich.triage.ui.skin.HeartWord
 import com.alenlvovich.triage.ui.skin.HorizontalDivider
 import com.alenlvovich.triage.ui.skin.Icon
 import com.alenlvovich.triage.ui.skin.LocalDeck
 import com.alenlvovich.triage.ui.skin.deckKey
 import com.alenlvovich.triage.ui.skin.LocalSkin
 import com.alenlvovich.triage.ui.skin.OutlinedButton
-import com.alenlvovich.triage.ui.skin.PulseButton
 import com.alenlvovich.triage.ui.skin.rememberHeart
 import kotlin.math.abs
 import kotlin.math.max
@@ -1068,10 +1066,7 @@ fun RemoteDesktop(exit: () -> Unit, openHeart: () -> Unit) {
                     Box(Modifier.align(Alignment.BottomEnd).padding(8.dp)) { RoundButton(Icons.Filled.Fullscreen, "Full screen") { compactFull = true; chrome = true } }
                 }
                 val heart = rememberHeart()
-                if (!typing) Row(Modifier.fillMaxWidth().padding(end = 16.dp, top = 4.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    PulseButton(heart, Modifier.weight(1f).height(38.dp), open = openHeart)
-                    HeartWord(heart)
-                } else Spacer(Modifier.height(8.dp))
+                if (!typing) LocalSkin.current.Strip(heart, Modifier, openHeart) else Spacer(Modifier.height(8.dp))
                 ShellDeck(Modifier.fillMaxWidth().let { if (keysOnly) it else it.weight(1f) })
             }
         }

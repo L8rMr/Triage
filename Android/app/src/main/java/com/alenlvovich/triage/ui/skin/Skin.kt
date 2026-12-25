@@ -75,6 +75,10 @@ interface Skin {
     @Composable fun Title(text: String, kind: TitleKind, modifier: Modifier)
     @Composable fun Label(text: String, modifier: Modifier)
     @Composable fun Divider(modifier: Modifier)
+    /** Short facts, each with its picture: what Triage can see in an AI's request. */
+    @Composable fun Facts(rows: List<Pair<IconSpec, String>>, modifier: Modifier)
+    /** The pulse and its word in one line, on a page that places it itself (Remote). */
+    @Composable fun Strip(h: HeartNow, modifier: Modifier, open: () -> Unit)
     @Composable fun Icon(i: IconSpec, said: String?, modifier: Modifier, tint: Color)
     @Composable fun Need(n: NeedSpec, modifier: Modifier)
     @Composable fun Level(l: LevelSpec, modifier: Modifier)
@@ -153,15 +157,17 @@ class ActionSpec(val id: String, val title: String, val icon: IconSpec, val enab
 
 /** Remote's keys and trackpad: over the page when the shell is there, over black in full screen (then [dark] is used). */
 data class Deck(val bg: Color, val pad: Color, val padEdge: Color, val key: Color, val ink: Color, val dim: Color, val lit: Color, val onLit: Color, val radius: Float,
-    /** A line around each key, and how round the keys are (the phone-size keyboard uses half of it). */
-    val keyEdge: Color = Color.Transparent, val keyRadius: Float = 12f) {
+    /** A line around each key, for looks whose keys are the page's own color. */
+    val keyEdge: Color = Color.Transparent) {
+    /** A key is smaller than the pad: never rounder than 12. */
+    val keyShape get() = RoundedCornerShape(minOf(radius, 12f).dp)
     companion object {
         fun dark(accent: Color) = Deck(Color(0xFF121212), Color(0xFF242424), Color.White.copy(alpha = 0.1f), Color.White.copy(alpha = 0.11f), Color.White, Color.White.copy(alpha = 0.6f), accent, Color.Black, 16f)
     }
 }
 /** A key on the deck, filled with [fill]. */
 fun Modifier.deckKey(d: Deck, fill: Color = d.key, small: Boolean = false): Modifier {
-    val shape = RoundedCornerShape((if (small) d.keyRadius / 2 else d.keyRadius).dp)
+    val shape = if (small) RoundedCornerShape(minOf(d.radius, 6f).dp) else d.keyShape
     return if (d.keyEdge == Color.Transparent) background(fill, shape) else background(fill, shape).border(1.dp, d.keyEdge, shape)
 }
 val LocalDeck = staticCompositionLocalOf { Deck.dark(Color.White) }
