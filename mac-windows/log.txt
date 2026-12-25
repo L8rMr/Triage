@@ -2,4 +2,10 @@
     |                                     `- warning: reference to captured var 'req' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
 /Users/runner/work/Triage/Triage/Sources/Triage/AIAlerts.swift:453:109: warning: reference to captured var 'p' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
 /Users/runner/work/Triage/Triage/Sources/Triage/Cloud.swift:404:37: warning: reference to captured var 'req' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
-Build complete! (361.48s)
+Build complete! (335.60s)
+2026-12-25 23:51:08.293 Triage[10150:31786] <NSMetadataQuery: 0xb7f0b7500> is being deallocated without first calling -stopQuery. To avoid race conditions, you should first invoke -stopQuery on the run loop on which -startQuery was called
+2026-12-25 23:51:10.972 Triage[10150:31786] <NSMetadataQuery: 0xb7fe27600> is being deallocated without first calling -stopQuery. To avoid race conditions, you should first invoke -stopQuery on the run loop on which -startQuery was called
+2026-12-25 23:53:25.841 Triage[10150:31786] <NSMetadataQuery: 0xb7ea48280> is being deallocated without first calling -stopQuery. To avoid race conditions, you should first invoke -stopQuery on the run loop on which -startQuery was called
+2026-12-25 23:53:29.381 Triage[10150:31786] <NSMetadataQuery: 0xb7e10fd00> is being deallocated without first calling -stopQuery. To avoid race conditions, you should first invoke -stopQuery on the run loop on which -startQuery was called
+2026-12-25 23:55:49.471 Triage[10150:31786] <NSMetadataQuery: 0xb7e10d100> is being deallocated without first calling -stopQuery. To avoid race conditions, you should first invoke -stopQuery on the run loop on which -startQuery was called
+2026-12-25 23:55:52.319 Triage[10150:31786] <NSMetadataQuery: 0xb7f491280> is being deallocated without first calling -stopQuery. To avoid race conditions, you should first invoke -stopQuery on the run loop on which -startQuery was called
