@@ -1,8 +1,2 @@
-** TEST BUILD SUCCEEDED **
-IOSurfaceClientSetSurfaceNotify failed e00002c7
-2026-12-25 07:06:38.783408+0000 Triage[9073:31819] fopen failed for data file: errno = 2 (No such file or directory)
-2026-12-25 07:07:04.981808+0000 Triage[9073:31819] fopen failed for data file: errno = 2 (No such file or directory)
-	 Executed 26 tests, with 1 test skipped and 0 failures (0 unexpected) in 35.936 (35.969) seconds
-	 Executed 26 tests, with 1 test skipped and 0 failures (0 unexpected) in 35.936 (35.969) seconds
-	 Executed 26 tests, with 1 test skipped and 0 failures (0 unexpected) in 35.936 (35.970) seconds
-** TEST EXECUTE SUCCEEDED **
+** TEST BUILD FAILED **
+/Users/runner/work/Triage/Triage/iOS/Triage/Sources/AppsScreen.swift:78:25: error: the compiler is unable to type-check this expression in reasonable time; try breaking up the expression into distinct sub-expressions
