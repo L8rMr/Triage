@@ -95,8 +95,8 @@ internal fun Cells(content: @Composable () -> Unit) {
 }
 
 private fun Typography.lit(s: Shadow?, double: Boolean): Typography {
-    // with the largest letters a headline is only bright: twice as big, it would be a word a line
-    fun TextStyle.g() = if (double || fontSize < 40.sp) copy(shadow = s) else copy(shadow = s, fontSize = 25.sp, lineHeight = 24.sp)
+    // with the largest letters a headline stays the size it was: twice as big again, it would be a word a line
+    fun TextStyle.g() = if (double || fontSize < 40.sp) copy(shadow = s) else copy(shadow = s, fontSize = (100 / 3f).sp, lineHeight = 32.sp)
     return copy(displayLarge.g(), displayMedium.g(), displaySmall.g(), headlineLarge.g(), headlineMedium.g(), headlineSmall.g(), titleLarge.g(), titleMedium.g(), titleSmall.g(),
         bodyLarge.g(), bodyMedium.g(), bodySmall.g(), labelLarge.g(), labelMedium.g(), labelSmall.g())
 }

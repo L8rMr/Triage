@@ -62,6 +62,7 @@ import com.alenlvovich.triage.ui.theme.Triage
 class UlmSkin : ClassicSkin("braun") {
     override val titlesInShell get() = true
     override val iconsFromKit get() = true
+    override val roundInList get() = true
 
     /** Ink for everything you read; the yellow belongs to one key, so it never comes to a page as its accent. */
     override fun palette(dark: Boolean): Palette {
@@ -135,7 +136,7 @@ class UlmSkin : ClassicSkin("braun") {
     override fun Title(text: String, kind: TitleKind, modifier: Modifier) = Text(text, modifier.semantics { heading() }, color = Triage.palette.text, style = if (kind == TitleKind.Sheet) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.headlineLarge)
 
     @Composable override fun Label(text: String, modifier: Modifier) = UlmLabel(text, modifier)
-    @Composable override fun Divider(modifier: Modifier) { val c = Triage.palette.stroke; Box(modifier.fillMaxWidth().height(1.dp).background(c)) }
+    @Composable override fun Divider(modifier: Modifier) = UlmHair(modifier)
     @Composable override fun Need(n: NeedSpec, modifier: Modifier) = UlmNeed(n, modifier)
     @Composable override fun Level(l: LevelSpec, modifier: Modifier) = UlmLevel(l, modifier)
     @Composable override fun Meter(m: MeterSpec, modifier: Modifier) = HoleRow(m.fraction, modifier)
