@@ -97,7 +97,7 @@ struct AISetupSheet: View {
             .glass(10)
 
             HStack {
-                Button("All AI alert settings") { dismiss(); OpenSettings.section("iPhone") }.buttonStyle(.quiet)
+                Button("All AI alert settings") { dismiss(); OpenSettings.section("AI") }.buttonStyle(.quiet)
                 Spacer()
                 Button("Done") { dismiss() }.keyboardShortcut(.defaultAction)
             }

@@ -509,7 +509,7 @@ struct AlertsList: View {
                 }
             }
             Hairline()
-            Button("Choose What to Hear About") { done(); model.route = .tool(.alerts) }.buttonStyle(.quiet)
+            Button("Choose What to Hear About") { done(); OpenSettings.section("Alerts") }.buttonStyle(.quiet)
         }
         .padding(16).frame(width: 380).background(Theme.panel).environment(\.onRaised, true)
     }

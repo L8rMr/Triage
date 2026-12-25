@@ -175,6 +175,10 @@ protocol Skin {
     var native: Bool { get }
     /// macOS's own three window buttons stay. False: the shell draws the window's frame and its buttons.
     var systemFrame: Bool { get }
+    /// It can draw its own window frame, so Settings offers to turn that off (`ThemeStore.shared.chromeOn`: honor it in `systemFrame`).
+    var ownFrame: Bool { get }
+    /// It has a glow, so Settings offers to turn that off (`ThemeStore.shared.glowOn`).
+    var glows: Bool { get }
     /// Where macOS's three buttons go: the first one's left edge, and the middle of the bar. nil: where macOS puts them.
     var windowButtons: CGPoint? { get }
     var extras: [Extra] { get }

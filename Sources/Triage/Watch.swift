@@ -182,7 +182,7 @@ final class Watch {
             rows.append(.init(id: "stuck", title: "\(waiting.count) alert\(waiting.count == 1 ? "" : "s") waiting to go out", sub: AIPrefs.quietNow() ? "Held until your quiet hours end." : "This Mac couldn't reach your phones. It keeps trying for 12 hours.", tone: .warn))
         }
         rows.append(.init(id: "test", title: "Try it", sub: "Shows an alert here and on every phone.", act: .init(id: "test", label: "Send a Test", ask: "")))
-        r.sections.append(.init(title: "Where they go", note: "Quiet hours in Settings › AI alerts hold these for your phones too. If the internet is down, your phones hear about it once it's back.", rows: rows))
+        r.sections.append(.init(title: "Where they go", note: "Quiet hours in Settings › AI hold these for your phones too. If the internet is down, your phones hear about it once it's back.", rows: rows))
         if !recent.isEmpty {
             r.sections.append(.init(title: "Lately", rows: recent.prefix(8).enumerated().map { i, p in
                 Report.Row(id: "past\(i)", title: p.title, sub: "\(p.text) \(Date(timeIntervalSince1970: p.t).formatted(date: .abbreviated, time: .shortened))")

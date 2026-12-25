@@ -644,7 +644,7 @@ extension Report {
                     let picks = [k.limits.isEmpty ? nil : Pick(label: k.what, value: k.limitText(k.limit), options: []), k.minutes.isEmpty ? nil : Pick(label: "For", value: WatchKind.forText(k.mins), options: [])].compactMap { $0 }
                     return Row(id: k.id, title: k.title, sub: now[k.id] ?? "", on: on, picks: on ? picks : [])
                 }),
-                .init(title: "Where they go", note: "Quiet hours in Settings › AI alerts hold these for your phones too. If the internet is down, your phones hear about it once it's back.", rows: [
+                .init(title: "Where they go", note: "Quiet hours in Settings › AI hold these for your phones too. If the internet is down, your phones hear about it once it's back.", rows: [
                     .init(id: "phones", title: "Send to my phones too", sub: "iPhone, iPad, and Android, even with Triage closed.", on: true),
                     .init(id: "test", title: "Try it", sub: "Shows an alert here and on every phone.", act: .init(id: "test", label: "Send a Test", ask: ""))])])
         case "crashes": return Report(headline: "2 crashes this week", sections: [

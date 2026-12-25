@@ -167,7 +167,7 @@ final class License: ObservableObject {
     }
 
     /// The receipt email's "Unlock Triage" button, by way of triage://license?key=…: the same offline check as a pasted
-    /// key, then a plain answer either way. Never silent: a bad link says why and offers Settings › License.
+    /// key, then a plain answer either way. Never silent: a bad link says why and offers Settings › Plan.
     func openLink(_ key: String) {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {     // let a cold launch put its window up first
             NSApp.activate(ignoringOtherApps: true)
@@ -178,7 +178,7 @@ final class License: ObservableObject {
                 a.alertStyle = .warning
                 a.messageText = "The full version didn't unlock"
                 a.informativeText = error
-                a.addButton(withTitle: "Open Settings › License")
+                a.addButton(withTitle: "Open Settings › Plan")
                 a.addButton(withTitle: "Not Now")
                 if a.runModal() == .alertFirstButtonReturn { self.openSettings() }
                 return
@@ -233,7 +233,7 @@ final class License: ObservableObject {
         let feature = RemoteAPI.desktopOps.contains(op) || op == "input" ? "Remote screen"
             : op.hasPrefix("tool") || RemoteAPI.toolWriteOps.contains(op) ? "Tools"
             : op == "aiAlerts" ? "AI alerts" : "Remote files"
-        return "Part of Triage Pro: \(feature). Unlock it on this Mac (Settings › License) or buy Pro on the iPhone."
+        return "Part of Triage Pro: \(feature). Unlock it on this Mac (Settings › Plan) or buy Pro on the iPhone."
     }
 
     /// The phone's hello and vitals carry this, so the phone can unlock its own Pro screens.
@@ -254,7 +254,7 @@ final class License: ObservableObject {
     static func endedURL(_ i: LicenseInfo) -> URL { i.beta ? LicenseInfo.betaOfferURL : renewURL }
 
     func openSettings() {
-        OpenSettings.section(SettingsView.Section.license.rawValue)
+        OpenSettings.section(SettingsView.Section.plan.rawValue)
     }
 
     // MARK: Storage
@@ -412,7 +412,7 @@ struct TrialChip: View {
     }
 }
 
-// MARK: - Settings › License
+// MARK: - Settings › Plan
 
 struct LicensePage: View {
     @ObservedObject private var license = License.shared
@@ -421,10 +421,7 @@ struct LicensePage: View {
     @State private var error: String?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text("License").font(.ui(size: 24, weight: .bold))
-            Text("One price, no subscription, no account. Your key is checked on this Mac, offline.").font(.ui(size: 12)).foregroundStyle(.secondary)
-        }
+        Heading("Plan", note: "One price, no subscription, no account. Your key is checked on this Mac, offline.")
         VStack(alignment: .leading, spacing: 10) {
             if license.revoked, let gone = license.info {
                 Label("This key was turned off", icon: "xmark.seal").font(.ui(size: 16, weight: .semibold)).foregroundStyle(Theme.warn)
@@ -438,7 +435,7 @@ struct LicensePage: View {
                 Label(i.planName, icon: "checkmark.seal.fill").font(.ui(size: 16, weight: .semibold)).foregroundStyle(Theme.good)
                 Text(i.seats).font(.ui(size: 12)).foregroundStyle(.secondary)
                 if license.overSeats {
-                    Text("On \(LicenseCheckIn.computers) computers. This key covers \(i.computers). Nothing stops working, but if it's on a computer you don't use any more, remove it there (Settings › License).")
+                    Text("On \(LicenseCheckIn.computers) computers. This key covers \(i.computers). Nothing stops working, but if it's on a computer you don't use any more, remove it there (Settings › Plan).")
                         .font(.ui(size: 12)).foregroundStyle(Theme.heat).fixedSize(horizontal: false, vertical: true)
                 }
                 if let n = i.founder { Text("Founder #\(n) of 1,000. Thank you for being early.").font(.ui(size: 12, weight: .medium)).foregroundStyle(Theme.accent) }
@@ -463,7 +460,7 @@ struct LicensePage: View {
                     }
                     Button("Remove Key From This Mac") { license.remove() }
                 }.controlSize(.small)
-                Text("Another computer? Your phone brings the key along when it connects, or paste it there in Settings › License.").font(.ui(size: 11)).foregroundStyle(.secondary)
+                Text("Another computer? Your phone brings the key along when it connects, or paste it there in Settings › Plan.").font(.ui(size: 11)).foregroundStyle(.secondary)
             case .updatesEnded(let i):
                 Label(i.beta ? LicenseInfo.betaEndedTitle : "\(i.planName): updates ended", icon: i.beta ? "heart.fill" : "clock.badge.exclamationmark").font(.ui(size: 16, weight: .semibold))
                 Text(License.endedLine(i)).font(.ui(size: 12)).foregroundStyle(.secondary)

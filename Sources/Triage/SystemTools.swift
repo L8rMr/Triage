@@ -557,7 +557,7 @@ final class HealthLog: ObservableObject {
     }
 
     func notify(title: String, body: String, quiet: Bool = false) {
-        if !quiet { NSSound(named: "Funk")?.play() }
+        if !quiet, UserDefaults.standard.object(forKey: "watch.sound") as? Bool ?? true { NSSound(named: "Funk")?.play() }
         UndoCenter.shared.show(title)
         guard Bundle.main.bundleIdentifier != nil else { return }
         let c = UNUserNotificationCenter.current()
@@ -684,7 +684,7 @@ struct HealthHistoryView: View {
                             Heading("Alerts")
                             Text("Get told here and on your phone when the heart rate, processor, memory, heat, or space gets out of hand.")
                                 .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-                            Button("Choose Alerts") { model.route = .tool(.alerts) }.controlSize(.small)
+                            Button("Choose Alerts") { OpenSettings.section("Alerts") }.controlSize(.small)
                         }
                         .font(.ui(size: 12))
                         .padding(14).frame(width: 320, alignment: .leading).glass(16, .tile)

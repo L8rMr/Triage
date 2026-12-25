@@ -17,6 +17,8 @@ extension EarlierLook {
     var metrics: Metrics { var m = Metrics(); m.radius = theme.radius; m.buttonRadius = theme.radius; m.fieldRadius = min(9, theme.radius); m.top = 36; return m }
     var native: Bool { true }
     var systemFrame: Bool { !ThemeStore.shared.usesCustomChrome }
+    var ownFrame: Bool { ![.vitalos, .apple].contains(theme.chrome) }
+    var glows: Bool { theme.glow != nil }
 
     func font(_ size: CGFloat, _ weight: Font.Weight, _ design: Font.Design) -> Font {
         let t = theme, s = size * t.fontScale * Face.scale

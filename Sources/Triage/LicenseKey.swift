@@ -107,7 +107,7 @@ enum LicenseKey {
 //
 // The email's button is https://triage.fyi/activate#TRIAGE-… (the key in the fragment, so no server
 // ever logs it). That page opens triage://license?key=TRIAGE-…; on the iPhone the https link itself is a Universal Link.
-// Either way the key is checked here, offline, exactly like one pasted in Settings › License.
+// Either way the key is checked here, offline, exactly like one pasted in Settings › Plan.
 
 enum LicenseLink {
     static let host = "triage.fyi"
@@ -134,10 +134,10 @@ enum LicenseLink {
     /// Why a link's key can't work, before the signature is even checked; nil when it's the right shape.
     static func shapeProblem(_ key: String) -> String? {
         let s = key.uppercased().filter { $0.isASCII && ($0.isLetter || $0.isNumber) }
-        if s.isEmpty { return "That link has no key in it. Copy the key from your receipt email and paste it in Settings › License." }
+        if s.isEmpty { return "That link has no key in it. Copy the key from your receipt email and paste it in Settings › Plan." }
         let n = s.hasPrefix("TRIAGE") ? s.count - 6 : s.count
-        if n < 128 { return "That link's key is cut short (some mail apps break long links). Copy the key from your receipt email and paste it in Settings › License." }
-        if n > 128 { return "That link's key has extra characters on the end. Copy the key from your receipt email and paste it in Settings › License." }
+        if n < 128 { return "That link's key is cut short (some mail apps break long links). Copy the key from your receipt email and paste it in Settings › Plan." }
+        if n > 128 { return "That link's key has extra characters on the end. Copy the key from your receipt email and paste it in Settings › Plan." }
         return nil
     }
 

@@ -10,6 +10,8 @@ extension Skin {
     var metrics: Metrics { kit.metrics }
     var native: Bool { false }
     var systemFrame: Bool { true }
+    var ownFrame: Bool { false }
+    var glows: Bool { false }
     var windowButtons: CGPoint? { nil }
     var extras: [Extra] { [] }
     var showsPlaces: Bool { false }
