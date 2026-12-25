@@ -1,5 +1,6 @@
 package com.alenlvovich.triage.ui.skins.mac1bit
 
+import com.alenlvovich.triage.ui.skin.ownLayer
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -44,7 +45,6 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
@@ -134,7 +134,7 @@ internal fun Count(n: Int) = Box(Modifier.background(Paper).padding(1.d).backgro
 /** Under the top strip on every page but Home: the pulse, its word, and the number. */
 @Composable
 internal fun MacStrip(h: HeartNow, modifier: Modifier, open: () -> Unit, top: Boolean = true) = Row(modifier.fillMaxWidth().ruled(top = top).clickable(role = Role.Button, onClickLabel = "Open Heart", onClick = open).padding(horizontal = 10.d, vertical = 1.d), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.d)) {
-    PulseButton(h, Modifier.weight(1f).height(29.d).graphicsLayer(), open = open)
+    PulseButton(h, Modifier.weight(1f).height(29.d).ownLayer(), open = open)
     HeartWords(h)
 }
 

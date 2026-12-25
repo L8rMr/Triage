@@ -2,6 +2,7 @@
 
 package com.alenlvovich.triage.ui.skins.aqua
 
+import com.alenlvovich.triage.ui.skin.ownLayer
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -53,7 +54,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -125,7 +125,7 @@ private fun Line(name: String, value: String, open: (() -> Unit)? = null, unfold
 /** The display set into the page: trace on top, its word and number below a line. */
 @Composable
 private fun Display(h: HeartNow, modifier: Modifier, tall: Dp, pulse: @Composable (Modifier) -> Unit) = Column(modifier.fillMaxWidth().glass(true).clip(RoundedCornerShape(8.dp))) {
-    Box(Modifier.fillMaxWidth().height(tall).padding(horizontal = 1.dp).clipToBounds()) { Box(Modifier.fillMaxSize().graphicsLayer().etched()); pulse(Modifier.fillMaxSize().graphicsLayer()) }
+    Box(Modifier.fillMaxWidth().height(tall).padding(horizontal = 1.dp).clipToBounds()) { Box(Modifier.fillMaxSize().ownLayer().etched()); pulse(Modifier.fillMaxSize().ownLayer()) }
     Box(Modifier.fillMaxWidth().height(1.dp).background(Aq.ink.copy(alpha = 0.3f)))
     Row(Modifier.heightIn(min = 35.dp).padding(horizontal = 12.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(h.word, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, color = Aq.ink)
@@ -223,8 +223,8 @@ internal fun AquaHeart(s: HeartState) = BoxWithConstraints(Modifier.fillMaxSize(
             }
             Box(Modifier.fillMaxWidth().height(1.dp).background(Aq.ink.copy(alpha = 0.3f)))
             Box(Modifier.fillMaxWidth().height(if (wide) 180.dp else 128.dp).padding(horizontal = 1.dp).clipToBounds()) {
-                Box(Modifier.fillMaxSize().graphicsLayer().etched())
-                EcgView(s.vitals.bpm, if (s.offline) Aq.detail else LocalSkin.current.pulseInk(Triage.palette, com.alenlvovich.triage.core.models.Level.ofBpm(s.vitals.bpm)), Modifier.fillMaxSize().graphicsLayer(), flat = s.offline, haptics = s.feel && !s.offline, said = s.heart.said)
+                Box(Modifier.fillMaxSize().ownLayer().etched())
+                EcgView(s.vitals.bpm, if (s.offline) Aq.detail else LocalSkin.current.pulseInk(Triage.palette, com.alenlvovich.triage.core.models.Level.ofBpm(s.vitals.bpm)), Modifier.fillMaxSize().ownLayer(), flat = s.offline, haptics = s.feel && !s.offline, said = s.heart.said)
             }
             if (s.history.size > 4) { Box(Modifier.fillMaxWidth().height(1.dp).background(Aq.ink.copy(alpha = 0.3f))); Lately(s.history) }
         }

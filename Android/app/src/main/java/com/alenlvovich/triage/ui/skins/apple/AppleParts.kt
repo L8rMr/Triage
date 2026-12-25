@@ -2,6 +2,7 @@
 
 package com.alenlvovich.triage.ui.skins.apple
 
+import com.alenlvovich.triage.ui.theme.LocalPalette
 import com.alenlvovich.triage.ui.skin.ownLayer
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.draw.drawWithContent
@@ -358,12 +359,16 @@ internal fun AppleAlert(d: DialogSpec) = Dialog(d.close, DialogProperties(usePla
 private val SheetShape = RoundedCornerShape(38.dp)
 @Composable private fun Grab(modifier: Modifier = Modifier) = Box(modifier.padding(top = 6.dp).size(36.dp, 5.dp).background(glass.mark.copy(alpha = 0.6f), Capsule))
 
+/** In the dark a sheet is already as light as a card on the page, so what lies on it is one step lighter. */
+@Composable
+private fun Raised(content: @Composable () -> Unit) { val p = Triage.palette; CompositionLocalProvider(LocalPalette provides if (p.dark) p.copy(card = glass.alert) else p, content = content) }
+
 /** A sheet floating 8 off the edges. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun AppleSheet(close: () -> Unit, content: @Composable ColumnScope.() -> Unit) = ModalBottomSheet(close, shape = RectangleShape, containerColor = Color.Transparent, contentColor = Triage.palette.text, tonalElevation = 0.dp, scrimColor = Color.Black.copy(alpha = if (Triage.palette.dark) 0.45f else 0.22f), dragHandle = null, contentWindowInsets = { WindowInsets(0, 0, 0, 0) }) {
     Column(Modifier.padding(start = 8.dp, end = 8.dp, bottom = 8.dp).fillMaxWidth().clip(SheetShape).background(glass.sheet)) {
-        Grab(Modifier.align(Alignment.CenterHorizontally)); Column(Modifier.padding(top = 14.dp).navigationBarsPadding(), content = content)
+        Grab(Modifier.align(Alignment.CenterHorizontally)); Raised { Column(Modifier.padding(top = 14.dp).navigationBarsPadding(), content = content) }
     }
 }
 
@@ -383,7 +388,8 @@ internal fun AppleCover(c: CoverSpec, content: @Composable ColumnScope.() -> Uni
                     PulseButton(h, Modifier.size(50.dp, 22.dp).feather(glass.sheet), open = null); h.number?.let { Text("$it", style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"), color = p.text) }
                 }
             }
-            Column((if (c.pad) Modifier.padding(horizontal = 20.dp).padding(top = 12.dp, bottom = 14.dp).navigationBarsPadding() else Modifier).weight(1f).fillMaxWidth(), content = content)
+            val body = (if (c.pad) Modifier.padding(horizontal = 20.dp).padding(top = 12.dp, bottom = 14.dp).navigationBarsPadding() else Modifier).weight(1f).fillMaxWidth()
+            Raised { Column(body, content = content) }
         }
     }
 }

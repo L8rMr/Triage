@@ -331,8 +331,9 @@ internal fun AquaAlert(d: DialogSpec) = Dialog(d.close, DialogProperties(usePlat
                 d.title?.let { t -> ProvideTextStyle(MaterialTheme.typography.titleLarge.copy(textAlign = TextAlign.Center).raised()) { Box(Modifier.semantics { heading() }) { t() } } }
                 d.text?.let { t -> ProvideTextStyle(MaterialTheme.typography.bodyLarge.copy(textAlign = TextAlign.Center).raised()) { Box(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) { t() } } }
                 FlowRow(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), maxItemsInEachRow = 2) {
-                    d.no?.let { n -> Box(Modifier.weight(1f).widthIn(min = 120.dp), propagateMinConstraints = true) { n() } }
-                    Box(Modifier.weight(1f).widthIn(min = 120.dp), propagateMinConstraints = true) { d.yes() }
+                    val least = (112 * LocalDensity.current.fontScale).dp
+                    d.no?.let { n -> Box(Modifier.weight(1f).widthIn(min = least), propagateMinConstraints = true) { n() } }
+                    Box(Modifier.weight(1.5f).widthIn(min = least), propagateMinConstraints = true) { d.yes() }
                 }
             }
         }
