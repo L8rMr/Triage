@@ -18,7 +18,7 @@ struct NavItem: Identifiable {
     let id: String, title: String, icon: String, symbol: String, route: Route
     func isOn(_ now: Route?) -> Bool {
         switch (now ?? .home, route) {
-        case (.place, .files), (.files, .files): return true
+        case (.place, .files), (.files, .files), (.extra, .heart): return true
         case (.tool(let t), .utilities): return !Favorites.list.contains(t.rawValue)      // a pinned tool lights up by itself
         case let (a, b): return a == b
         }
@@ -77,8 +77,7 @@ struct ToolGroup: Identifiable {
                                                        t(.rename, "Many names at once"), t(.autopilot, "Files that sort themselves"), t(.clipboard, "Things you copied")]),
             ToolGroup(title: "This computer", items: [Item(id: "hardware", title: "Hardware", text: "What's inside", icon: "hardware", symbol: "cpu", route: .hardware, tool: nil),
                                                       t(.diskhealth, "Is the disk all right?"), t(.sensors, "How hot, how fast"), t(.history, "Days and weeks"),
-                                                      t(.crashes, "What quit, and when"), t(.privacy, "Who's watching or listening"), t(.wifi, "How strong it is here"), t(.sound, "Volume for each app"),
-                                                      t(.alerts, "What to hear about")]),
+                                                      t(.crashes, "What quit, and when"), t(.privacy, "Who's watching or listening"), t(.wifi, "How strong it is here"), t(.sound, "Volume for each app")]),
         ]
     }()
 }
@@ -370,6 +369,70 @@ final class HomeModel: ObservableObject {
         let u = AppTime.shared.lastDay(from)
         d.used = u.spans; d.top = Array(u.apps.prefix(4)); d.total = u.apps.reduce(0) { $0 + $1.secs }
         day = d
+    }
+}
+
+/// What Triage itself has to say on Home, now and then: updates running out, and two cards for the first days. Every skin's Home
+/// shows it somewhere; it takes no room when there's nothing.
+struct HomeNotices: View {
+    @EnvironmentObject var model: AppModel
+    @AppStorage("home.welcomeDone") private var welcomeDone = false
+    @AppStorage("home.aiCardDone") private var aiCardDone = false
+    @ObservedObject private var aiConnect = AIConnect.shared
+    @ObservedObject private var remote = RemoteServer.shared
+    @ObservedObject private var license = License.shared
+
+    /// Whether there's anything, for the space around it.
+    static var any: Bool { !Shots.active && (License.shared.reminderBanner != nil || !UserDefaults.standard.bool(forKey: "home.welcomeDone") || !UserDefaults.standard.bool(forKey: "home.aiCardDone")) }
+
+    var body: some View { VStack(alignment: .leading, spacing: 14) { renewCard; nudges } }
+
+    /// 30, 7, and 1 days before a key's updates run out (RenewReminder).
+    @ViewBuilder private var renewCard: some View {
+        if !Shots.active, license.reminderBanner != nil, let d = license.updatesDaysLeft {
+            nudge("clock.badge.exclamationmark", RenewReminder.title(d), RenewReminder.detail(), button: "Get Updates Forever",
+                  action: { NSWorkspace.shared.open(license.renewLink) }, close: { license.dismissReminder() })
+                .frame(maxWidth: 440, alignment: .leading)
+        }
+    }
+
+    /// First run: what works now, and the one extra worth setting up.
+    private var showAICard: Bool { !aiCardDone && !(aiConnect.connected.contains("claude") && !remote.devices.isEmpty) }
+
+    @ViewBuilder private var nudges: some View {
+        if !Shots.active && (!welcomeDone || showAICard) {
+            HStack(alignment: .top, spacing: 14) {
+                if !welcomeDone {
+                    nudge("heart.text.square.fill", "Triage works now. Turn on extras when you need them.",
+                          "Files, Wi-Fi names, Bluetooth, and the Sound Mixer each ask macOS the first time you open them. Nothing to set up before you start.",
+                          button: "See extras", action: { model.showPermissions = true }, close: { welcomeDone = true })
+                }
+                if showAICard {
+                    nudge("iphone.radiowaves.left.and.right", "Get a tap on your phone when Claude Code needs you",
+                          "Permission prompts and questions buzz your iPhone once you've stepped away from this Mac.",
+                          button: "Set it up", action: { model.showAISetup = true }, close: { aiCardDone = true })
+                }
+            }
+            .frame(maxWidth: 900, alignment: .leading)
+        }
+    }
+
+    private func nudge(_ symbol: String, _ title: String, _ detail: String, button: String,
+                       action: @escaping () -> Void, close: @escaping () -> Void) -> some View {
+        HStack(alignment: .top, spacing: 12) {
+            Icon(symbol, size: 22).foregroundStyle(Theme.accent)
+            VStack(alignment: .leading, spacing: 6) {
+                Text(title).font(.ui(size: 13, weight: .semibold)).fixedSize(horizontal: false, vertical: true)
+                Text(detail).font(.ui(size: 12)).foregroundStyle(Theme.ink2).fixedSize(horizontal: false, vertical: true)
+                Button(button, action: action).padding(.top, 2)
+            }
+            Spacer(minLength: 0)
+            Button(action: { withAnimation { close() } }) { Icon("xmark").font(.system(size: 10, weight: .bold)) }
+                .buttonStyle(.plain).foregroundStyle(Theme.ink2).iconHelp("Hide this")
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .glass(12, .need)
     }
 }
 

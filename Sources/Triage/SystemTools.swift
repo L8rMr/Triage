@@ -556,8 +556,8 @@ final class HealthLog: ObservableObject {
         if let d = try? JSONEncoder().encode(samples) { try? d.write(to: file, options: .atomic) }
     }
 
-    func notify(title: String, body: String) {
-        NSSound(named: "Funk")?.play()
+    func notify(title: String, body: String, quiet: Bool = false) {
+        if !quiet { NSSound(named: "Funk")?.play() }
         UndoCenter.shared.show(title)
         guard Bundle.main.bundleIdentifier != nil else { return }
         let c = UNUserNotificationCenter.current()

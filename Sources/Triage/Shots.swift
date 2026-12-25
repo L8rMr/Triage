@@ -8,6 +8,8 @@ import SwiftUI
 
 enum Shots {
     static var active = false
+    /// The question in Free Up Space is up as soon as the page is.
+    static var asking = false
     /// The greeting's name in pictures.
     static var firstName: String? { active ? "Alex" : nil }
 
@@ -17,22 +19,25 @@ enum Shots {
         // CI makes /Users/alex writable first, so the path bar reads Macintosh HD › Users › alex.
         let users = URL(fileURLWithPath: "/Users/alex")
         let home = fm.isWritableFile(atPath: users.path) ? users : fm.temporaryDirectory.appendingPathComponent("shots-home/alex")
-        let layout: [String: [(String, Int)]] = [
-            "Desktop": [("Screenshot 2026-12-18 at 9.41.12 PM.png", 2_400_000), ("Notes.txt", 4_000)],
-            "Documents": [("Taxes 2026.pdf", 1_800_000), ("Lease.pdf", 900_000), ("Budget.numbers", 350_000)],
-            "Downloads": [("Zoom.pkg", 48_000_000), ("Invoice-1042.pdf", 120_000), ("old-backup.zip", 3_200_000_000)],
-            "Projects": [("README.md", 6_000)], "Music": [], "Pictures": [("Beach.heic", 3_100_000)], "Movies": [("Birthday.mov", 1_400_000_000)],
+        let layout: [String: [(String, Int, Date)]] = [
+            "Desktop": [("Notes.txt", 4_000, Sample.now)], "Documents": [("Taxes 2026.pdf", 1_800_000, Sample.now), ("Lease.pdf", 900_000, Sample.now)],
+            "Downloads": Sample.downloads, "Music": [], "Pictures": [("Beach.heic", 3_100_000, Sample.now)], "Movies": [("Birthday.mov", 1_400_000_000, Sample.now)],
         ]
         for (dir, files) in layout {
             let d = home.appendingPathComponent(dir)
             try? fm.createDirectory(at: d, withIntermediateDirectories: true)
-            for (name, size) in files {
+            for (name, size, day) in files {
                 let f = d.appendingPathComponent(name)
                 if !fm.fileExists(atPath: f.path) {
                     fm.createFile(atPath: f.path, contents: nil)
                     if let h = try? FileHandle(forWritingTo: f) { try? h.truncate(atOffset: UInt64(size)); try? h.close() }   // sparse: the size shows, no disk used
+                    try? fm.setAttributes([.modificationDate: day, .creationDate: day], ofItemAtPath: f.path)
                 }
             }
+        }
+        for (name, day) in Sample.folders {
+            let d = home.appendingPathComponent("Downloads/\(name)")
+            try? fm.createDirectory(at: d, withIntermediateDirectories: true); try? fm.setAttributes([.modificationDate: day, .creationDate: day], ofItemAtPath: d.path)
         }
         return home
     }()
@@ -85,6 +90,12 @@ enum Shots {
         let model = AppModel()
         let store = ThemeStore.shared
         let saved = (store.themeID, store.mode)
+        HomeModel.shared.load(); Needs.shared.sample = Sample.needs; Needs.shared.refresh(monitor)
+        if let ids = ProcessInfo.processInfo.environment["TRIAGE_SHOTS_THEMES"], !ids.trimmingCharacters(in: .whitespaces).isEmpty {
+            let bad = await themes(ids.split(separator: " ").map(String.init), out, monitor, model)
+            store.themeID = saved.0; store.mode = saved.1
+            return bad == 0 ? 0 : 1
+        }
         var failures = 0
         // TRIAGE_SHOTS_ONLY=phone: just the phone in Files, for a quick look
         let only = ProcessInfo.processInfo.environment["TRIAGE_SHOTS_ONLY"]
@@ -161,7 +172,7 @@ enum Shots {
         let lightTab = UserDefaults.standard.string(forKey: "panel.tab")
         for (tab, name) in [("vitals", "mac-light-menubar-panel"), ("net", "mac-light-menubar-panel-net"), ("sound", "mac-light-menubar-panel-sound")] {
             UserDefaults.standard.set(tab, forKey: "panel.tab")
-            let panel = MenuPanel().environmentObject(monitor).themedPanel().themed().fixedSize()
+            let panel = PanelRoot().environmentObject(monitor).environmentObject(model).themedPanel().themed().fixedSize()
             _ = await shoot(panel, size: nil, to: out.appendingPathComponent("\(name).png"), monitor: monitor, settle: 6)   // extras
         }
         UserDefaults.standard.set(lightTab, forKey: "panel.tab")
@@ -184,7 +195,7 @@ enum Shots {
         let savedTab = UserDefaults.standard.string(forKey: "panel.tab")
         for (tab, name) in [("vitals", "mac-menubar-panel"), ("net", "mac-menubar-panel-net"), ("sound", "mac-menubar-panel-sound")] {
             UserDefaults.standard.set(tab, forKey: "panel.tab")
-            let panel = MenuPanel().environmentObject(monitor).themedPanel().themed().fixedSize()
+            let panel = PanelRoot().environmentObject(monitor).environmentObject(model).themedPanel().themed().fixedSize()
             _ = await shoot(panel, size: nil, to: out.appendingPathComponent("\(name).png"), monitor: monitor, settle: 6)   // extras: a miss here does not fail the run
         }
         UserDefaults.standard.set(savedTab, forKey: "panel.tab")
@@ -193,6 +204,36 @@ enum Shots {
         store.themeID = saved.0
         store.mode = saved.1
         return failures == 0 ? 0 : 1
+    }
+
+    /// TRIAGE_SHOTS_THEMES="aqua vitalos-light": the pages that show whether a theme is finished, as <what you asked for>-<page>.png.
+    @MainActor private static func themes(_ list: [String], _ out: URL, _ monitor: SystemMonitor, _ model: AppModel) async -> Int {
+        let store = ThemeStore.shared, d = UserDefaults.standard
+        d.set("Appearance", forKey: "settings.section"); d.set("vitals", forKey: "panel.tab"); d.set(true, forKey: "inspector"); d.set("list", forKey: "viewMode")
+        let printer = Places.downloads.appendingPathComponent("Printer setup.dmg")
+        var bad = 0
+        for asked in list {
+            let mode = asked.hasSuffix("-light") ? "light" : asked.hasSuffix("-dark") ? "dark" : nil
+            let id = mode == nil ? asked : String(asked.dropLast(mode!.count + 1))
+            guard AppTheme.all.contains(where: { $0.id == id }) else { print("FAILED no theme called \(id)"); bad += 1; continue }
+            store.themeID = id; store.mode = mode ?? Kit.of(id).text("more", "defaultScheme") ?? "light"
+            func page(_ name: String, _ route: Route, _ size: CGSize = CGSize(width: 1200, height: 736), settle: Int = 4) async {
+                model.route = route
+                let root = RootView().environmentObject(monitor).environmentObject(model).environmentObject(UndoCenter.shared).frame(width: size.width, height: size.height).themed()
+                if !(await shoot(root, size: size, to: out.appendingPathComponent("\(asked)-\(name).png"), monitor: monitor, settle: settle)) { bad += 1 }
+            }
+            await page("home", .home); await page("heart", .heart)
+            model.active.go(Places.downloads); try? await Task.sleep(for: .milliseconds(400)); model.active.selection = [printer]
+            await page("files", .files, settle: 6)
+            await page("space", .clean); await page("apps", .apps); await page("hardware", .hardware); await page("tools", .utilities)
+            await page("settings", .settings); await page("tool", .tool(.forgotten), settle: 10)
+            asking = true; await page("ask", .clean, settle: 6); asking = false
+            await page("home-900", .home, CGSize(width: 900, height: 600))
+            for e in Skins.current.extras where Skins.current.page(.extra(e.id)) != nil { await page("extra-\(e.id)", .extra(e.id)) }
+            let panel = PanelRoot().environmentObject(monitor).environmentObject(model).themedPanel().fixedSize()
+            if !(await shoot(panel, size: nil, to: out.appendingPathComponent("\(asked)-panel.png"), monitor: monitor, settle: 4)) { bad += 1 }
+        }
+        return bad
     }
 
     /// One view in its own borderless window, captured at 2x. size nil: the view's own fitting size.

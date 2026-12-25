@@ -36,6 +36,12 @@ final class Kit {
     /// Above 0: true pixels, scaled only by whole numbers and never smoothed.
     var pixel: Int { (json["pixel"] as? NSNumber)?.intValue ?? 0 }
 
+    // worked out once: every page asks for these all the time
+    lazy var palette = Palette(self)
+    lazy var metrics = Metrics(self)
+    /// With Increase Contrast on: no second or third ink, and no faint lines.
+    lazy var sharp: Palette = { var p = Palette(self); p.ink2 = p.ink; p.ink3 = p.ink; p.rule = p.edge; p.ruleRaised = p.edge; return p }()
+
     /// `value("more", "heights", "toolbar")`
     func value(_ path: String...) -> Any? { value(path) }
     private func value(_ path: [String]) -> Any? {

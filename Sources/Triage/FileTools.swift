@@ -835,6 +835,7 @@ struct AutopilotView: View {
                 if let i = store.rules.firstIndex(where: { $0.id == saved.id }) { store.rules[i] = saved } else { store.rules.append(saved) }
                 editing = nil
             } cancel: { editing = nil }
+            .themedPanel()
         }
     }
 }

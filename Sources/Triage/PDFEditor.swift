@@ -1701,11 +1701,11 @@ struct PDFEditorView: View {
             return true
         } isTargeted: { dropping = $0 }
         .onDisappear { m.commitEditing(); m.releaseMemory() }
-        .sheet(item: $m.note) { r in NoteSheet(request: r, model: m) }
-        .sheet(isPresented: $m.showSignPad) { SignaturePad(model: m) }
-        .sheet(isPresented: $m.showWatermark) { WatermarkSheet(model: m) }
-        .sheet(isPresented: $m.showHeaderFooter) { HeaderFooterSheet(model: m) }
-        .sheet(isPresented: $m.showPassword) { PasswordSheet(model: m) }
+        .sheet(item: $m.note) { r in NoteSheet(request: r, model: m).themedPanel() }
+        .sheet(isPresented: $m.showSignPad) { SignaturePad(model: m).themedPanel() }
+        .sheet(isPresented: $m.showWatermark) { WatermarkSheet(model: m).themedPanel() }
+        .sheet(isPresented: $m.showHeaderFooter) { HeaderFooterSheet(model: m).themedPanel() }
+        .sheet(isPresented: $m.showPassword) { PasswordSheet(model: m).themedPanel() }
     }
 
     // MARK: ribbon

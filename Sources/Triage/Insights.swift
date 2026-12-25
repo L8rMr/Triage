@@ -55,8 +55,37 @@ final class AppTime: ObservableObject {
         if days.last?.date != key { days.append(Day(date: key, seconds: [:], names: [:])); if days.count > 30 { days.removeFirst(days.count - 30) } }
         days[days.count - 1].seconds[c.id, default: 0] += secs
         days[days.count - 1].names[c.id] = c.name
+        note(c.id, c.name, from: Date().addingTimeInterval(-secs))
         current = (c.id, c.name, Date())
         if let d = try? JSONEncoder().encode(days) { try? d.write(to: file, options: .atomic) }
+    }
+
+    // MARK: The last 24 hours, by the minute
+
+    private struct Stretch: Codable { var from: Date, to: Date; let id: String, name: String }
+    private lazy var recent: [Stretch] = (try? JSONDecoder().decode([Stretch].self, from: Data(contentsOf: recentFile))) ?? []
+    private let recentFile = Shell.supportDir.appendingPathComponent("lastday.json")
+    private var recentSaved = Date.distantPast
+
+    private func note(_ id: String, _ name: String, from: Date) {
+        let now = Date()
+        if let l = recent.last, l.id == id, from.timeIntervalSince(l.to) < 5 { recent[recent.count - 1].to = now }
+        else { recent.append(Stretch(from: from, to: now, id: id, name: name)) }
+        guard now.timeIntervalSince(recentSaved) > 120 else { return }
+        recentSaved = now
+        recent.removeAll { $0.to < now.addingTimeInterval(-90_000) }
+        if let d = try? JSONEncoder().encode(recent) { try? d.write(to: recentFile, options: .atomic) }
+    }
+
+    /// When this Mac was in use since `from` (breaks under five minutes don't count), and by which apps, most first.
+    func lastDay(_ from: Date) -> (spans: [(from: Date, to: Date)], apps: [AppSpan]) {
+        var spans: [(from: Date, to: Date)] = [], secs: [String: Double] = [:], names: [String: String] = [:]
+        for s in recent where s.to > from {
+            let a = max(s.from, from)
+            secs[s.id, default: 0] += s.to.timeIntervalSince(a); names[s.id] = s.name
+            if let l = spans.last, a.timeIntervalSince(l.to) < 300 { spans[spans.count - 1].to = s.to } else { spans.append((from: a, to: s.to)) }
+        }
+        return (spans, secs.sorted { $0.value > $1.value }.map { AppSpan(id: $0.key, name: names[$0.key] ?? $0.key, secs: $0.value) })
     }
 
     struct AppSpan: Identifiable { let id: String; let name: String; let secs: Double }

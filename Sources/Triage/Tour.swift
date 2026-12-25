@@ -458,12 +458,14 @@ struct HelpButton: View {
 
     var body: some View {
         Button { model.showHelp = true } label: {
+            if !Skins.current.native { ToolGlyph(symbol: "questionmark.circle", kit: "help") } else {
             Icon("questionmark")
                 .font(.ui(size: 12, weight: .bold))
                 .frame(width: 26, height: 26)
                 .background(Circle().fill(hover ? Theme.accent.opacity(0.25) : Theme.ink.opacity(0.08)))
                 .overlay(Circle().strokeBorder(Theme.ink.opacity(0.15)))
                 .foregroundStyle(hover ? Theme.accent : Theme.ink2)
+            }
         }
         .buttonStyle(.plain)
         .onHover { hover = $0 }

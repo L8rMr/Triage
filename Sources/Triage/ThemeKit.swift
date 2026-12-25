@@ -180,7 +180,7 @@ final class ThemeStore: ObservableObject {
     static let shared = ThemeStore()
     private let d = UserDefaults.standard
 
-    @Published var themeID: String { didSet { d.set(themeID, forKey: "theme.id") } }
+    @Published var themeID: String { didSet { d.set(themeID, forKey: "theme.id"); if themeID != oldValue { wear() } } }
     @Published var accentHex: String { didSet { d.set(accentHex, forKey: "theme.accent") } }
     /// Appearance › Colors: a color of their own for buttons and switches, and for highlights; "" follows All buttons.
     @Published var buttonHex: String { didSet { d.set(buttonHex, forKey: "theme.buttonColor") } }
@@ -194,6 +194,15 @@ final class ThemeStore: ObservableObject {
     /// Follows macOS's Reduce Motion until the person flips the switch in Triage; then their choice sticks.
     @Published var reduceMotion: Bool { didSet { if !followingSystem { d.set(reduceMotion, forKey: "theme.motion") } } }
     private var followingSystem = false
+    /// macOS's Increase Contrast.
+    @Published private(set) var contrast = NSWorkspace.shared.accessibilityDisplayShouldIncreaseContrast
+    private var wearing: String?
+    /// Tells the old skin it's off and the new one it's on. Also when an extra is switched.
+    func wear() {
+        let now = current.id
+        if let w = wearing, w != now { Skins.of(w).worn(false) }
+        wearing = now; Skins.of(now).worn(true)
+    }
     @Published var chromeOn: Bool { didSet { d.set(chromeOn, forKey: "theme.chrome") } }
     @Published var glowOn: Bool { didSet { d.set(glowOn, forKey: "theme.glow") } }
 
@@ -211,7 +220,10 @@ final class ThemeStore: ObservableObject {
         glowOn = d.object(forKey: "theme.glow") as? Bool ?? true
         Fonts.registerBundled()
         NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.accessibilityDisplayOptionsDidChangeNotification,
-                                                          object: nil, queue: .main) { [weak self] _ in self?.followSystemMotion() }
+                                                          object: nil, queue: .main) { [weak self] _ in
+            self?.followSystemMotion()
+            self?.contrast = NSWorkspace.shared.accessibilityDisplayShouldIncreaseContrast
+        }
     }
 
     /// The system setting changed: follow it, unless the person chose their own in Triage.
@@ -236,7 +248,7 @@ final class ThemeStore: ObservableObject {
         return mode == "light" ? .light : mode == "dark" ? .dark : nil
     }
     /// Changing any of these rebuilds the view tree so every static Theme color is read again.
-    var revision: String { "\(themeID)|\(accentHex)|\(mode)|\(density)|\(textScale)|\(chromeOn)|\(glowOn)|\(Pro.isUnlocked)" }
+    var revision: String { "\(themeID)|\(accentHex)|\(mode)|\(density)|\(textScale)|\(chromeOn)|\(glowOn)|\(Pro.isUnlocked)|\(contrast)" }
     var usesCustomChrome: Bool { chromeOn && ![.vitalos, .apple].contains(current.chrome) }
     /// The theme's own color for buttons, unless you picked one.
     var ownButtons: Bool { buttonHex.isEmpty && accentHex.isEmpty }
@@ -247,14 +259,12 @@ final class ThemeStore: ObservableObject {
 enum Fonts {
     static func registerBundled() {
         let fm = FileManager.default
-        var dirs: [URL] = []
-        if let r = Bundle.main.resourceURL { dirs.append(r.appendingPathComponent("Fonts")) }
-        // running unbundled from Xcode: use the project folder
-        dirs.append(URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("Resources/Fonts"))
-        for dir in dirs where fm.fileExists(atPath: dir.path) {
+        // inside the app, or the project's folder when it runs unbundled from Xcode
+        let project = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let old = [Bundle.main.resourceURL?.appendingPathComponent("Fonts"), project.appendingPathComponent("Resources/Fonts")].compactMap { $0 }.first { fm.fileExists(atPath: $0.path) }
+        for dir in [old, Kit.root?.appendingPathComponent("fonts")].compactMap({ $0 }) {
             let urls = ((try? fm.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil)) ?? []).filter { ["ttf", "otf"].contains($0.pathExtension.lowercased()) }
             CTFontManagerRegisterFontURLs(urls as CFArray, .process, true, nil)
-            break
         }
     }
 }

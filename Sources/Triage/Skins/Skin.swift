@@ -54,6 +54,7 @@ struct Palette {
 struct Metrics {
     var row: CGFloat = 44, fileRow: CGFloat = 30, button: CGFloat = 28, field: CGFloat = 28
     var radius: CGFloat = 8, buttonRadius: CGFloat = 8, fieldRadius: CGFloat = 8, border: CGFloat = 1
+    var buttonPad: CGFloat = 14
     var pad: CGFloat = 28, gap: CGFloat = 16, top: CGFloat = 24, sidebar: CGFloat = 212
     /// Pages stop growing here and stay at the left. Files and Disk Map use the full width.
     var widest: CGFloat = .infinity
@@ -152,6 +153,7 @@ struct Extra: Identifiable {
     var on: Bool { UserDefaults.standard.object(forKey: "extra.\(id)") as? Bool ?? true }
 }
 
+struct HomePart: Identifiable { let id: String, title: String }
 enum ExtraPlace { case home, heart, history, files, space, panel }
 /// The top of Home and Heart: a sentence, the bpm, and the big pulse.
 struct HeroParts { let kicker: String, title: String, place: PulseStyle.Place, height: CGFloat, between: AnyView? }
@@ -180,6 +182,10 @@ protocol Skin {
     var showsPlaces: Bool { get }
     /// After every reading, about every second and a half: for an extra that keeps count of something. Keep it quick.
     func heard(_ m: SystemMonitor)
+    /// Put on (at launch too), taken off, or one of its extras was switched: start or stop whatever it keeps going, such as a shortcut.
+    func worn(_ on: Bool)
+    /// What Settings, Appearance offers to hide on this skin's Home. The skin asks `ThemeStore.shared.shown("home.<id>")`.
+    var homeParts: [HomePart] { get }
 
     // The window, and the pages a skin arranges itself
     @MainActor func shell(_ s: ShellParts) -> AnyView

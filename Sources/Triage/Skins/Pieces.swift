@@ -413,6 +413,52 @@ extension View {
     }
 }
 
+// MARK: - Getting around
+
+/// One place in a sidebar, menu, or dock. The skin draws it; this gives it its click, its right-click menu, its tooltip, and, for a
+/// pinned tool, dragging off to take it away.
+struct NavButton<Look: View>: View {
+    let item: NavItem
+    @ViewBuilder let look: (_ on: Bool, _ hover: Bool) -> Look
+    @EnvironmentObject var model: AppModel
+    @State private var hover = false
+
+    var body: some View {
+        let on = item.isOn(model.route), tool = Nav.all.contains { $0.id == item.id } || item.id == "settings" ? nil : ToolID(rawValue: item.id)
+        Group {
+            if let tool {
+                look(on, hover).contentShape(Rectangle()).onTapGesture { model.route = item.route }      // a tap: Buttons swallow the mouse, so drags never start
+                    .draggable(FavoriteDrag.fav(tool)) { Text(item.title).padding(8) }
+                    .accessibilityElement(children: .ignore).accessibilityLabel(item.title).accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton).accessibilityAction { model.route = item.route }
+            } else {
+                Button { model.route = item.route } label: { look(on, hover).contentShape(Rectangle()) }.buttonStyle(.plain)
+                    .accessibilityLabel(item.title).accessibilityAddTraits(on ? .isSelected : [])
+            }
+        }
+        .onHover { hover = $0 }
+        .contextMenu {
+            Button("Open \(item.title)") { model.route = item.route }
+            if item.id == "files" { Button("Open in Two Panes") { model.route = .files; if model.panes.count < 2 { model.toggleSplit() } } }
+            if let tool { Button("Take Off the Sidebar") { Favorites.remove(tool.rawValue) } }
+        }
+    }
+}
+
+/// Around a sidebar: tools dropped here stay.
+private struct TakesTools: ViewModifier {
+    @State private var over = false
+    func body(content: Content) -> some View {
+        content
+            .overlay { if over { RoundedRectangle(cornerRadius: skin.metrics.radius).strokeBorder(Theme.accent, style: StrokeStyle(lineWidth: 2, dash: [5, 4])).padding(4).allowsHitTesting(false) } }
+            .dropDestination(for: String.self) { items, _ in
+                let tools = items.compactMap(FavoriteDrag.tool(from:))
+                tools.forEach(Favorites.add)
+                return !tools.isEmpty
+            } isTargeted: { over = $0 }
+    }
+}
+extension View { func takesTools() -> some View { modifier(TakesTools()) } }
+
 // MARK: - Charts
 
 /// A small line of recent values. `bar` marks where it stops being calm.

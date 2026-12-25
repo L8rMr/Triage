@@ -6,14 +6,18 @@ import AppKit
 
 extension Skin {
     var kit: Kit { Kit.of(id) }
-    var palette: Palette { Palette(kit) }
-    var metrics: Metrics { Metrics(kit) }
+    var palette: Palette { ThemeStore.shared.contrast ? kit.sharp : kit.palette }
+    var metrics: Metrics { kit.metrics }
     var native: Bool { false }
     var systemFrame: Bool { true }
     var windowButtons: CGPoint? { nil }
     var extras: [Extra] { [] }
     var showsPlaces: Bool { false }
     func heard(_ m: SystemMonitor) {}
+    func worn(_ on: Bool) {}
+    var homeParts: [HomePart] {
+        [("clock", "Clock"), ("vitals", "Vitals"), ("disk", "Disk"), ("topapps", "Top apps"), ("downloads", "Downloads"), ("pinned", "Pinned"), ("recent", "Recent files")].map { HomePart(id: $0.0, title: $0.1) }
+    }
 
     /// The kit's fonts, by family name. "system" is macOS's own.
     func font(_ size: CGFloat, _ weight: Font.Weight, _ design: Font.Design) -> Font {
@@ -88,10 +92,11 @@ extension Skin {
         let fill: Color = !p.on ? (main ? palette.track : .clear) : main ? Theme.button : p.pressed ? palette.pick : p.hover ? palette.hover : palette.button
         let ink: Color = !p.on ? palette.ink3 : main ? Theme.onButton : palette.buttonInk
         return AnyView(p.label.font(.ui(size: p.small ? 12 : 13, weight: .semibold)).lineLimit(1).foregroundStyle(ink)
-            .padding(.horizontal, p.small ? 10 : 14).frame(minHeight: h)
+            .padding(.horizontal, p.small ? 10 : metrics.buttonPad).frame(minHeight: h)
             .background(fill, in: shape)
             .overlay { if !main { shape.strokeBorder(p.on ? palette.edge : palette.track, lineWidth: metrics.border) } }
-            .brightness(main && p.pressed ? -0.1 : main && p.hover ? 0.05 : 0))
+            .brightness(main && p.pressed ? -0.1 : main && p.hover ? 0.05 : 0)
+            .overlay { if p.focused { RoundedRectangle(cornerRadius: metrics.buttonRadius + 4, style: .continuous).strokeBorder(palette.ink, lineWidth: 2).padding(-4) } })
     }
     @MainActor func check(_ p: CheckParts) -> AnyView {
         let shape = RoundedRectangle(cornerRadius: min(5, metrics.radius), style: .continuous)

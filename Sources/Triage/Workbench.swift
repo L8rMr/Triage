@@ -146,11 +146,12 @@ struct WorkbenchHeader: View {
             DragArea()
             HStack(spacing: 12) {
                 NavButtons()
-                InlineSearchField(engine: model.search, placeholder: SearchWords.hint,
-                                  size: 14, focusToken: model.searchFocus) { model.route = .search }
-                    .padding(.horizontal, 12).frame(height: 36.d).frame(maxWidth: 620)
-                    .background(Theme.panel, in: RoundedRectangle(cornerRadius: min(10, store.current.radius + 4), style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: min(10, store.current.radius + 4), style: .continuous).stroke(Theme.stroke))
+                let field = InlineSearchField(engine: model.search, placeholder: SearchWords.hint, size: 14, focusToken: model.searchFocus) { model.route = .search }
+                if Skins.current.native {
+                    field.padding(.horizontal, 12).frame(height: 36.d).frame(maxWidth: 620)
+                        .background(Theme.panel, in: RoundedRectangle(cornerRadius: min(10, store.current.radius + 4), style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: min(10, store.current.radius + 4), style: .continuous).stroke(Theme.stroke))
+                } else { field.frame(maxWidth: 440) }
                 SearchHelpButton { ex in model.search.text = ex; model.route = .search }
                 Spacer(minLength: 8)
                 Button { model.route = .heart } label: {
@@ -292,10 +293,6 @@ struct WorkbenchHome: View {
     @EnvironmentObject var model: AppModel
     @EnvironmentObject var monitor: SystemMonitor
     @AppStorage("utilities.pinned") private var pinnedTools = "clean,tidy,clipboard,pdf"
-    @AppStorage("home.welcomeDone") private var welcomeDone = false
-    @AppStorage("home.aiCardDone") private var aiCardDone = false
-    @ObservedObject private var aiConnect = AIConnect.shared
-    @ObservedObject private var remote = RemoteServer.shared
     @ObservedObject private var waiting = Needs.shared
 
     var body: some View {
@@ -321,8 +318,7 @@ struct WorkbenchHome: View {
                     .padding(14).glass(12, .need)
                 }
                 tipLine
-                renewCard
-                nudges
+                HomeNotices()
 
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 240), spacing: 14)], spacing: 14) {
                     card("HEART", value: "\(Int(monitor.bpm.rounded())) bpm", color: color,
@@ -380,58 +376,6 @@ struct WorkbenchHome: View {
         .onAppear { pageSize = geo.size }
         .onChange(of: geo.size) { _, v in pageSize = v }
         }
-    }
-
-    // MARK: 30, 7 and 1 days before a key's updates run out (RenewReminder)
-
-    @ObservedObject private var license = License.shared
-
-    @ViewBuilder private var renewCard: some View {
-        if !Shots.active, license.reminderBanner != nil, let d = license.updatesDaysLeft {
-            nudge("clock.badge.exclamationmark", RenewReminder.title(d), RenewReminder.detail(), button: "Get Updates Forever",
-                  action: { NSWorkspace.shared.open(license.renewLink) }, close: { license.dismissReminder() })
-                .frame(maxWidth: 440, alignment: .leading)
-        }
-    }
-
-    // MARK: First-run cards: what works now, and the one extra worth setting up
-
-    private var showAICard: Bool { !aiCardDone && !(aiConnect.connected.contains("claude") && !remote.devices.isEmpty) }
-
-    @ViewBuilder private var nudges: some View {
-        if !Shots.active && (!welcomeDone || showAICard) {
-            HStack(alignment: .top, spacing: 14) {
-                if !welcomeDone {
-                    nudge("heart.text.square.fill", "Triage works now. Turn on extras when you need them.",
-                          "Files, Wi-Fi names, Bluetooth, and the Sound Mixer each ask macOS the first time you open them. Nothing to set up before you start.",
-                          button: "See extras", action: { model.showPermissions = true }, close: { welcomeDone = true })
-                }
-                if showAICard {
-                    nudge("iphone.radiowaves.left.and.right", "Get a tap on your phone when Claude Code needs you",
-                          "Permission prompts and questions buzz your iPhone once you've stepped away from this Mac.",
-                          button: "Set it up", action: { model.showAISetup = true }, close: { aiCardDone = true })
-                }
-            }
-            .frame(maxWidth: 900, alignment: .leading)
-        }
-    }
-
-    private func nudge(_ symbol: String, _ title: String, _ detail: String, button: String,
-                       action: @escaping () -> Void, close: @escaping () -> Void) -> some View {
-        HStack(alignment: .top, spacing: 12) {
-            Icon(symbol).font(.system(size: 18)).foregroundStyle(Theme.accent).frame(width: 24)
-            VStack(alignment: .leading, spacing: 6) {
-                Text(title).font(.ui(size: 13, weight: .semibold)).fixedSize(horizontal: false, vertical: true)
-                Text(detail).font(.ui(size: 12)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-                Button(button, action: action).controlSize(.small)
-            }
-            Spacer(minLength: 0)
-            Button(action: { withAnimation { close() } }) { Icon("xmark").font(.system(size: 10, weight: .bold)) }
-                .buttonStyle(.plain).foregroundStyle(.secondary).iconHelp("Hide this")
-        }
-        .padding(14)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .glass(12)
     }
 
     // MARK: Suggestions: one calm line, never more

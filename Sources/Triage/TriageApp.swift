@@ -24,6 +24,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if let i = args.firstIndex(of: "--open-pdf"), i + 1 < args.count { Self.openInEditor(URL(fileURLWithPath: args[i + 1])) }
         HotKey.shared.action = { GlobalSearch.shared.toggle() }
         HotKey.shared.register()
+        ThemeStore.shared.wear()
         RuleStore.shared.start()
         ClipboardStore.shared.start()
         PrivacyWatch.shared.start()   // who has the camera or mic on (Tools › Camera and Mic)
@@ -274,6 +275,7 @@ struct RootView: View {
         case .utilities: UtilitiesView()
         case .settings: SettingsView(embedded: true)     // in the window, like the PC app (no separate Settings window)
         case .tool(let t): ProGate(Pro.locks(t)) { t.page }
+        case .extra: Skins.current.home()
         }
     }
 }
@@ -332,12 +334,19 @@ struct AddFolderPopover: View {
 struct NavButtons: View {
     @EnvironmentObject var model: AppModel
     var body: some View {
-        HStack(spacing: 2) {
-            navButton("chevron.left", enabled: model.canGoBack, help: "Back (⌘[)") { model.goBack() }
-            navButton("chevron.right", enabled: model.canGoForward, help: "Forward (⌘])") { model.goForward() }
+        if Skins.current.native {
+            HStack(spacing: 2) {
+                navButton("chevron.left", enabled: model.canGoBack, help: "Back (⌘[)") { model.goBack() }
+                navButton("chevron.right", enabled: model.canGoForward, help: "Forward (⌘])") { model.goForward() }
+            }
+            .padding(2)
+            .background(Theme.ink.opacity(0.06), in: Capsule())
+        } else {
+            HStack(spacing: 4) {
+                Button { model.goBack() } label: { ToolGlyph(symbol: "chevron.left") }.buttonStyle(.plain).disabled(!model.canGoBack).iconHelp("Back (⌘[)")
+                Button { model.goForward() } label: { ToolGlyph(symbol: "chevron.right") }.buttonStyle(.plain).disabled(!model.canGoForward).iconHelp("Forward (⌘])")
+            }
         }
-        .padding(2)
-        .background(Theme.ink.opacity(0.06), in: Capsule())
     }
 
     private func navButton(_ symbol: String, enabled: Bool, help: String, action: @escaping () -> Void) -> some View {

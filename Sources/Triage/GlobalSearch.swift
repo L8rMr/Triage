@@ -33,6 +33,11 @@ final class HotKey {
         if let ref { refs[id] = ref }
     }
 
+    func unregister(id: UInt32) {
+        if let r = refs.removeValue(forKey: id) { UnregisterEventHotKey(r) }
+        actions[id] = nil
+    }
+
     fileprivate func fire(_ id: UInt32) { actions[id]?() }
 }
 
@@ -244,23 +249,27 @@ struct InlineSearchField: View {
     @FocusState private var focused: Bool
 
     var body: some View {
-        HStack(spacing: 10) {
-            Icon("sparkle.magnifyingglass").foregroundStyle(engine.text.isEmpty ? Theme.ink2 : Theme.accent)
-            TextField(placeholder, text: $engine.text)
+        Group { if Skins.current.native { line } else { Skins.current.field(AnyView(line), focused: focused) } }
+            .onChange(of: focusToken) { _, _ in focused = true }
+    }
+
+    private var line: some View {
+        HStack(spacing: 8) {
+            Icon("magnifyingglass", size: 18).foregroundStyle(engine.text.isEmpty ? Theme.ink2 : Theme.accent)
+            TextField(placeholder, text: $engine.text, prompt: Text(placeholder).foregroundStyle(Theme.ink2))
                 .textFieldStyle(.plain)
                 .font(.ui(size: size))
                 .focused($focused)
                 .modifier(SearchKeys(engine: engine))
                 .onChange(of: engine.text) { _, t in if !t.isEmpty { onType?() } }
             if engine.text.isEmpty {
-                Text("⌘K").font(.ui(size: 11, design: .monospaced)).foregroundStyle(.tertiary)
+                Text("⌘K").font(.ui(size: 11)).foregroundStyle(Theme.ink3).accessibilityHidden(true)
             } else {
                 SearchStatus(engine: engine)
-                Button { engine.text = "" } label: { Icon("xmark.circle.fill") }.iconHelp("Clear search")
-                    .buttonStyle(.plain).foregroundStyle(.secondary)
+                Button { engine.text = "" } label: { Icon("xmark.circle.fill").font(.ui(size: 12)) }.iconHelp("Clear")
+                    .buttonStyle(.plain).foregroundStyle(Theme.ink2)
             }
         }
-        .onChange(of: focusToken) { _, _ in focused = true }
     }
 }
 
