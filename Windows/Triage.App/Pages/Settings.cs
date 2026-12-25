@@ -198,7 +198,7 @@ public sealed class SettingsPage : PageBase
         rows.Add(Flip("Stay awake for it", $"This PC doesn't sleep, so your {Phone.Word} can always get in. The screen still turns off.", Store.Bool("remote.keepAwake"), on => { r.SetKeepAwake(on, "This PC"); Render(); }));
         if (LidAwake.HasLid)
             rows.Add(Flip("Stay awake with the lid closed", $"Only while it's plugged in. This is Windows' own lid setting, so it stays until you turn it off here.", LidAwake.On, on => { if (LidAwake.Set(on) is string err) Shell.Toast(err); }));
-        yield return Group($"Your {Phone.Word}", "See how this PC is, its files, its apps, and its screen. It's encrypted from end to end, with no one in between.", rows.ToArray());
+        yield return Group($"Your {Phone.Word}", "See how this PC is, its files, its apps, and its screen. It's encrypted from end to end.", rows.ToArray());
 
         var connected = r.ConnectedNames();
         var devices = r.DevicesSnapshot().Select(d =>
@@ -467,7 +467,7 @@ public sealed class SettingsPage : PageBase
 
     IEnumerable<UIElement?> PrivacyTab()
     {
-        yield return Ui.Section("What stays here", null, Ui.T("Everything Triage reads about this PC stays on this PC. There's no account, and nothing is counted or sold. It goes online to look for updates, to connect your phone, to send alerts you asked for, and to look up money rates when you convert some.", 13, color: Look.Secondary, wrap: true).Also(t => t.MaxWidth = 720));
+        yield return Ui.Section("What stays here", null, Ui.T("Everything Triage reads about this PC stays on this PC. There's no account, and nothing is sold. It goes online to look for updates, to connect your phone, to send alerts you asked for, to look up money rates, and to test your speed when you ask. If you have a key, it says about once a day that the key is in use: a scrambled form of the key and a random number, nothing else.", 13, color: Look.Secondary, wrap: true).Also(t => t.MaxWidth = 720));
 
         var idle = RemoteServer.FullControlIdleMinutes; var choices = new[] { (0, "Never"), (15, "15 minutes"), (60, "1 hour"), (240, "4 hours"), (1440, "1 day"), (-1, "Custom…") };
         var custom = idle > 0 && choices.All(c => c.Item1 != idle);
