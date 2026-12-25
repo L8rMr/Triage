@@ -635,7 +635,7 @@ struct StartupScreen: View {
                                 }
                                 Spacer()
                                 if i.canToggle && link.canEdit {
-                                    Toggle(i.vendor, isOn: Binding(get: { i.enabled }, set: { on in Task { await set(i, on) } })).labelsHidden()
+                                    Toggle(i.vendor, isOn: Binding(get: { i.enabled }, set: { on in Task { await set(i, on) } })).bareToggle()
                                 } else {
                                     Text(i.enabled ? "On" : "Off").type(.caption).foregroundStyle(Color.quiet)
                                 }

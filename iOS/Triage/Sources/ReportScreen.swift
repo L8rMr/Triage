@@ -88,7 +88,7 @@ struct ReportScreen: View {
                 }
                 if let on = r.on {
                     Toggle(r.title, isOn: Binding(get: { on }, set: { _ in Task { await act(.init(id: r.flip ?? "", label: r.title, ask: "")) } }))
-                        .labelsHidden().disabled(working != nil || !link.canEdit)
+                        .bareToggle().disabled(working != nil || !link.canEdit)
                 }
             }
             if let picks = r.picks, !picks.isEmpty {

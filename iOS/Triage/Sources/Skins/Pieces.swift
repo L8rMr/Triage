@@ -333,13 +333,20 @@ struct TickRow<L: View>: View {
 
 // MARK: Switches, choices, sliders, and fields
 
+private struct BareKey: EnvironmentKey { static let defaultValue = false }
+extension EnvironmentValues { var bareSwitch: Bool { get { self[BareKey.self] } set { self[BareKey.self] = newValue } } }
+extension View {
+    /// Only the switch: the words are already beside it. VoiceOver still says them.
+    func bareToggle() -> some View { labelsHidden().environment(\.bareSwitch, true) }
+}
 struct SkinToggle: ToggleStyle {
+    @Environment(\.bareSwitch) private var bare
     @Environment(\.isEnabled) private var enabled
     func makeBody(configuration c: Configuration) -> some View {
         Worn { s in
             if let own = s.toggle(c.isOn, enabled: enabled) {
                 Button { UISelectionFeedbackGenerator().selectionChanged(); c.isOn.toggle() } label: {
-                    HStack(spacing: 12) { c.label.frame(maxWidth: .infinity, alignment: .leading); own }.contentShape(Rectangle())
+                    HStack(spacing: 12) { if !bare { c.label.frame(maxWidth: .infinity, alignment: .leading) }; own }.frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
                 }
                 .buttonStyle(PlainPress()).accessibilityRepresentation { Toggle(isOn: c.$isOn) { c.label }.toggleStyle(.switch) }
             } else {
