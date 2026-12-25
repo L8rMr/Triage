@@ -33,6 +33,7 @@ public sealed class AppsPage : PageBase
     public string Load { get => load; set => load = value; }
     public bool IsOpen(AppUsage a) => open.Contains(a.Id);
     public void Open(AppUsage a) { if (!open.Add(a.Id)) open.Remove(a.Id); if (list is { IsLoaded: true }) list.Refresh(); else RenderKeepingScroll(); }
+    public void SortBy(string key) { sortKey = key; asc = false; Render(); }
     public void Sort(string key) { Table.Toggle(ref sortKey, ref asc, key, key != "name"); Render(); }
 
     /// The apps in the order asked for, filtered.

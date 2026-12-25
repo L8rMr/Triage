@@ -322,6 +322,8 @@ public abstract partial class Skin
     public virtual bool OwnsFiles => false;
     public virtual bool FilesSays => true;
     public virtual FrameworkElement? FilesLayout(FilesSpec f) => null;
+    /// The preview of one picked file. Null for the usual one. Only asked when OwnsFiles.
+    public virtual FrameworkElement? FilePreview(PreviewSpec p) => null;
     /// Over a folder: its name, the path (every part can be clicked), and the filter and buttons. `nav`: the folder's own back,
     /// forward, and up, for when two are open; with one the window's arrows do it.
     public virtual FrameworkElement PaneHead(string title, UIElement path, UIElement nav, UIElement tools, bool two, bool active)

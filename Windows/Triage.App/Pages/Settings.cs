@@ -157,7 +157,7 @@ public sealed class SettingsPage : PageBase
             foreach (var x in new[] { new GridLength(150 * big), new GridLength(1, GridUnitType.Star), new GridLength(150 * big), new GridLength(1, GridUnitType.Auto) }) g.ColumnDefinitions.Add(new ColumnDefinition { Width = x });
             void Put(FrameworkElement e, int c) { e.VerticalAlignment = VerticalAlignment.Center; Grid.SetColumn(e, c); g.Children.Add(e); }
             var words = Ui.T(steps.Length > 0 ? say(Watch.Limit(k)) : "", 13, color: Look.Secondary); words.Margin = new Thickness(20, 0, 0, 0);
-            Put(Ui.T(name, 13), 0);
+            Put(Ui.T(name, 13).Also(t => Grid.SetColumnSpan(t, steps.Length > 1 ? 1 : 3)), 0);
             if (steps.Length > 1)
             {
                 var s = new Slider { Minimum = 0, Maximum = steps.Length - 1, Value = Math.Max(0, Array.IndexOf(steps, Watch.Limit(k))), TickFrequency = 1, IsSnapToTickEnabled = true, SmallChange = 1, LargeChange = 1, MaxWidth = 420 };
