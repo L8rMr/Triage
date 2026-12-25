@@ -1,2 +1,5 @@
-BUILD SUCCESSFUL in 3m 48s
-EMULATOR DIED at files
+BUILD SUCCESSFUL in 3m 24s
+tools rss 3642360 qemu-system-x86 Mem:           15982        4617         325          48       11433       11364
+settings rss 3775832 qemu-system-x86 Mem:           15982        4696         243         158       11545       11285
+apps rss  Mem:           15982        1096        9402          48        5876       14885
+EMULATOR DIED at apps
