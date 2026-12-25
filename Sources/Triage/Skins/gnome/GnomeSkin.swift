@@ -9,11 +9,13 @@ struct GnomeSkin: Skin {
     let metrics: Metrics = {
         var m = Metrics(Kit.of("gnome"))
         m.row = 54; m.fileRow = 38; m.button = 34; m.field = 34; m.radius = 9; m.buttonRadius = 9; m.fieldRadius = 9; m.buttonPad = 17
-        m.pad = 24; m.gap = 12; m.top = 10; m.sidebar = 232; m.iconScale = 1.1
+        m.pad = 24; m.gap = 12; m.top = 10; m.sidebar = 232; m.iconScale = 1.1; m.groupRow = 58
         return m
     }()
     static func paint(_ from: Palette) -> Palette {
         var p = from
+        // icons and links are plain; the orange is for the one button, ticks, and switches
+        p.fill = p.accent; p.accent = p.ink
         p.side = Gno.places; p.raised = Gno.menu; p.edge = Gno.checkOff; p.track = Gno.track; p.trackRaised = Gno.track; p.hover = Gno.hover
         p.pick = Gno.chosen; p.pickInk = p.ink; p.windowEdge = Gno.border; p.shadow = Color.black.opacity(0.18); p.shade = Gno.shade
         p.ruleRaised = p.rule; p.onStrain = .modes(.white, NSColor(Color(hex6: 0x36363A)))
@@ -26,6 +28,10 @@ struct GnomeSkin: Skin {
 
     /// On a Mac the system's own three stay, at the start of the sidebar's header.
     var windowButtons: CGPoint? { CGPoint(x: 14, y: 24) }
+    var leastScale: CGFloat { 0.8 }
+    /// Under 1000 wide the folders fold away, and the sidebar lists them under Files.
+    static var folded = false
+    var showsPlaces: Bool { Self.folded }
     var homeParts: [HomePart] {
         [HomePart(id: "levels", title: "Storage and Memory"), HomePart(id: "actions", title: "Speed Up, Volume, and Sleep"), HomePart(id: "day", title: "Screen Time and Heart, 24 Hours"), HomePart(id: "downloads", title: "Downloads"), HomePart(id: "recent", title: "Recent Files")]
     }
@@ -270,10 +276,10 @@ enum Gno {
     /// Titles and the names of groups have capitals on every word that counts.
     static func caps(_ s: String) -> String {
         guard !s.hasSuffix(".") else { return s }
-        let small: Set<String> = ["a", "an", "and", "at", "by", "for", "from", "in", "of", "on", "or", "the", "to", "with"]
+        let small: Set<String> = ["a", "an", "and", "at", "by", "for", "from", "in", "of", "on", "or", "the", "to", "with", "bpm"]
         return s.split(separator: " ", omittingEmptySubsequences: false).enumerated().map { i, w in
             let word = String(w)
-            if word.isEmpty || (i > 0 && small.contains(word)) || word.dropFirst().contains(where: { $0.isUppercase }) { return word }
+            if word.isEmpty || word == "bpm" || (i > 0 && small.contains(word)) || word.dropFirst().contains(where: { $0.isUppercase }) { return word }
             return word.prefix(1).uppercased() + word.dropFirst()
         }.joined(separator: " ")
     }
@@ -330,7 +336,7 @@ private struct GnomeButton: View {
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: 9), main = p.kind == .main
         let tall: CGFloat = (p.small ? 26 : p.large ? 42 : 34).d
-        let ink: Color = p.kind == .danger ? Theme.warn : main ? Theme.onButton : p.kind == .quiet ? Gno.text : Theme.ink
+        let ink: Color = p.kind == .danger ? Theme.warn : main ? Theme.onButton : Theme.ink
         let ground: Color = main ? Theme.button : p.kind == .danger ? Gno.warnBg : p.kind == .quiet ? (p.pressed ? Gno.over : p.hover ? Gno.hover : Color.clear) : p.pressed ? Gno.held : p.hover ? Gno.over : Gno.chosen
         p.label.font(Gno.font(p.small ? 12.5 : 14.5, bold: true)).foregroundStyle(ink).lineLimit(1).minimumScaleFactor(0.8)
             .padding(.horizontal, p.kind == .quiet ? 6 : p.small ? 10 : 14).frame(minHeight: tall)

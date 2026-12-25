@@ -56,7 +56,7 @@ struct UlmHome: View {
                     HStack(alignment: .top, spacing: 16) { files }.padding(.top, 20)
                 }
             }
-            .padding(.horizontal, 32).padding(.top, wide ? 18 : 14).padding(.bottom, 14)
+            .padding(.horizontal, Skins.current.metrics.pad).padding(.top, wide ? 18 : 14).padding(.bottom, 14)
         }
         .background { GeometryReader { g in Color.clear.onChange(of: g.size.width, initial: true) { _, w in width = w } } }
         .font(Ulm.font(13)).foregroundStyle(Ulm.ink, Ulm.dim, Ulm.dim)
@@ -126,7 +126,7 @@ struct UlmHome: View {
     private var storage: some View {
         let s = monitor.snap, total = Double(max(s.diskTotal, 1)), used = 1 - Double(s.diskFree) / total
         return UlmModule(title: "storage", link: "Free Up Space", go: { model.route = .clean }) {
-            square(UlmHoles(across: 10, rows: 10, filled: used * 100), Fmt.gb(s.diskFree), "free", "of " + Fmt.gb(s.diskTotal), "is " + Fmt.gb(Int64(total / 100)))
+            square(UlmHoles(across: 10, rows: 10, filled: used * 100), Fmt.gb(s.diskFree), "free", "of " + Fmt.gb(s.diskTotal), "is " + Fmt.gb(total >= 5e11 ? Int64((total / 1e11).rounded() * 1e9) : Int64(total / 100)))
         }
     }
     private var memory: some View {
@@ -252,7 +252,7 @@ struct UlmHeart: View {
                 }
                 .frame(width: 272)
             }
-            .padding(.horizontal, 32).padding(.top, 18).padding(.bottom, 16)
+            .padding(.horizontal, Skins.current.metrics.pad).padding(.top, 18).padding(.bottom, 16)
         }
         .font(Ulm.font(13)).foregroundStyle(Ulm.ink, Ulm.dim, Ulm.dim)
         .vitalDetail($detail, monitor: monitor, model: model)

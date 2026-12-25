@@ -81,7 +81,7 @@ struct UlmCap: View {
                 if let own { Circle().fill(own) } else { Circle().fill(RadialGradient(stops: dome.stops, center: UnitPoint(x: 0.5, y: 0.28), startRadius: 0, endRadius: r * 1.5)) }
                 if pressed { Circle().fill(Color.black.opacity(0.2)) } else if hover { Circle().fill(Color.white.opacity(0.14)) }
             }
-            UlmGlyph(glyph, (size * 0.46).rounded()).foregroundStyle(ink(own))
+            if !glyph.isEmpty { UlmGlyph(glyph, (size * (thin ? 0.6 : 0.48)).rounded()).foregroundStyle(ink(own)) }
         }
         .frame(width: size, height: size).offset(y: pressed ? 1 : 0)
         .overlay { if focused { Circle().strokeBorder(Ulm.ink, lineWidth: 2).padding(-6) } }
@@ -227,8 +227,18 @@ extension View {
 struct UlmSwitch: View {
     let on: Bool, enabled: Bool
     var body: some View {
-        HStack(spacing: 8) {
-            Text("off").font(Ulm.font(13, bold: !on)).foregroundStyle(on || !enabled ? Ulm.dim : Ulm.ink)
+        // where a column has room for the slot only, the thumb's place says it
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 8) {
+                Text("off").font(Ulm.font(13, bold: !on)).foregroundStyle(on || !enabled ? Ulm.dim : Ulm.ink)
+                slot
+                Text("on").font(Ulm.font(13, bold: on)).foregroundStyle(on && enabled ? Ulm.ink : Ulm.dim)
+            }
+            .fixedSize()
+            slot
+        }
+    }
+    private var slot: some View {
             ZStack(alignment: on ? .trailing : .leading) {
                 RoundedRectangle(cornerRadius: 2).fill(enabled ? Color(hex6: 0x3A3732) : Ulm.recess)
                 RoundedRectangle(cornerRadius: 2).strokeBorder(enabled ? Color(hex6: 0x15130F) : Ulm.rim)
@@ -237,9 +247,6 @@ struct UlmSwitch: View {
                     .frame(width: 20, height: 16).background(Color(hex6: 0xF6F3EB)).padding(2)
             }
             .frame(width: 44, height: 20)
-            Text("on").font(Ulm.font(13, bold: on)).foregroundStyle(on && enabled ? Ulm.ink : Ulm.dim)
-        }
-        .fixedSize()
     }
 }
 
@@ -384,8 +391,10 @@ struct UlmDay: View {
             for v in [60.0, 80, 100] { g.fill(Path(CGRect(x: 0, y: y(v).rounded(), width: w, height: 0.75)), with: .color(Ulm.grid5)) }
             g.draw(Text("now").font(Ulm.font(12)).foregroundStyle(Color(hex6: 0x5C574E)), at: CGPoint(x: w - 5, y: h - 10), anchor: .trailing)
             var p = Path(), before: Date?
-            for b in day.beats {
-                let q = CGPoint(x: x(b.t), y: y(b.bpm))
+            for (i, b) in day.beats.enumerated() {
+                // a pen has weight: each point leans on its neighbors, but the peak stays as high as it was
+                let near5 = day.beats[max(0, i - 2)...min(day.beats.count - 1, i + 2)], calm = near5.reduce(0) { $0 + $1.bpm } / Double(near5.count)
+                let q = CGPoint(x: x(b.t), y: y(b.bpm > day.peak - 25 && day.peak > 95 ? max(b.bpm, calm) : calm))
                 let near = before.map { b.t.timeIntervalSince($0) < 1800 } ?? false
                 if near { p.addLine(to: q) } else { p.move(to: q) }
                 before = b.t

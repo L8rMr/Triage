@@ -174,10 +174,10 @@ struct PhosShell: View {
                 PhosBar1(small: small)
                 PhosMonitor(small: small)
                 PhosRule(color: Phos.half).frame(height: small ? 12 : Phos.ch)
-                middle(small).environment(\.minimumScaleFactor, 0.6).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading).clipped()
+                middle(small).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading).clipped()
                 PhosLow(small: small, width: g.size.width - (small ? 40 : 36))
             }
-            .padding(.horizontal, small ? 20 : 18).padding(.vertical, small ? 10 : 12)
+            .padding(.horizontal, small ? 20 : 18).padding(.vertical, 10)
             .overlay(Rectangle().strokeBorder(Phos.quarter, lineWidth: 2).allowsHitTesting(false))
             .onChange(of: small, initial: true) { _, now in PhosDeck.shared.small = now; if !now { PhosDeck.shared.turn = 0 } }
         }
@@ -202,7 +202,7 @@ struct PhosShell: View {
         }
     }
     private func framed<C: View>(_ title: String, lit: Bool, @ViewBuilder _ content: () -> C) -> some View {
-        content().padding(.top, Phos.ch).padding(.bottom, 14).padding(.horizontal, 4)
+        content().padding(.top, Phos.ch).padding(.bottom, 13).padding(.horizontal, 4)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .background { Rectangle().strokeBorder(lit ? Phos.normal : Phos.half, lineWidth: 2).padding(.vertical, 10) }
             .overlay(alignment: .topLeading) {
@@ -235,7 +235,7 @@ private struct PhosBar1: View {
                 key(n == 0 ? "! Alerts" : "! \(n) alert\(n == 1 ? "" : "s")", n == 0 ? "Alerts" : "Alerts, \(n) waiting") { deck.alerts = true }
                     .popover(isPresented: $deck.alerts, arrowEdge: .bottom) { AlertsList { deck.alerts = false }.themedPanel() }
                 TimelineView(.everyMinute) { _ in
-                    Text((small ? "" : Clock.now.formatted(.dateTime.weekday(.abbreviated)) + " " + Clock.now.formatted(.dateTime.month(.abbreviated).day()) + "  ") + Clock.now.formatted(date: .omitted, time: .shortened))
+                    Text((small ? "" : Clock.now.formatted(.dateTime.weekday(.abbreviated)) + " " + Clock.now.formatted(.dateTime.month(.abbreviated).day()) + "  ") + Clock.time(Clock.now))
                 }
                 .padding(.leading, Phos.cw * 2).allowsHitTesting(false)
             }
@@ -330,7 +330,7 @@ private struct PhosLow: View {
             }
             .frame(height: Phos.ch)
             can.frame(height: Phos.ch)
-            keys.frame(height: Phos.ch * 2 + 8).padding(.top, small ? 6 : 12)
+            keys.frame(height: Phos.ch * 2 + 8).padding(.top, small ? 6 : 8)
         }
         .font(Phos.font()).takesTools()
     }
@@ -388,7 +388,7 @@ private struct PhosLow: View {
                         Text("F\(n)").foregroundStyle(lit ? Phos.onLit : Phos.half).phosRow()
                         Text(item.title).foregroundStyle(lit ? Phos.onLit : Phos.normal).phosRow().fixedSize()
                     }
-                    .padding(.leading, even ? 8 : max(4, (spare / 2).rounded(.down))).frame(width: wide, height: Phos.ch * 2 + 8, alignment: .leading)
+                    .padding(.leading, even ? 6 : max(4, (spare / 2).rounded(.down))).frame(width: wide, height: Phos.ch * 2 + 8, alignment: .leading)
                     .background(lit ? Phos.lit : .clear).overlay(Rectangle().strokeBorder(lit ? Phos.lit : Phos.half, lineWidth: 2))
                 }
             }

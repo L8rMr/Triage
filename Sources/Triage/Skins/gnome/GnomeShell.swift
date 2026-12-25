@@ -7,12 +7,13 @@ struct GnomeShell: View {
     @EnvironmentObject var model: AppModel
     var body: some View {
         GeometryReader { g in
-            let tall = g.size.height
+            let tall = g.size.height, fold = g.size.width < 1000
+            let _ = (GnomeSkin.folded = fold)
             HStack(spacing: 0) {
-                GnomeSidebar(row: tall < 640 ? 29 : tall < 680 ? 32 : 36, tight: tall < 680).frame(width: 232)
+                GnomeSidebar(row: tall < 640 ? 29 : tall < 680 ? 32 : 36, tight: tall < 680, fold: fold).frame(width: 232)
                 VStack(spacing: 0) {
                     GnomeHeader()
-                    page
+                    page.id(fold).padding(.top, 1)
                 }
                 .background(inFiles ? Gno.view : Color.clear)
             }
@@ -53,7 +54,7 @@ private struct GnomeHeader: View {
             }
             .padding(.horizontal, 7)
         }
-        .frame(height: 47)
+        .frame(height: 48)
         .onChange(of: model.searchFocus) { _, _ in open() }
         .onChange(of: model.route) { _, r in if r != .search { searching = false } }
     }
@@ -78,7 +79,7 @@ struct GnomeFlat: View {
 }
 
 private struct GnomeSidebar: View {
-    let row: CGFloat, tight: Bool
+    let row: CGFloat, tight: Bool, fold: Bool
     @EnvironmentObject var model: AppModel
     @EnvironmentObject var monitor: SystemMonitor
     @AppStorage("utilities.pinned") private var pinned = "clean,tidy,clipboard,pdf"
@@ -92,7 +93,10 @@ private struct GnomeSidebar: View {
             header
             ScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 2) {
-                    ForEach(Nav.main) { place($0) }
+                    ForEach(Nav.main) { i in
+                        place(i)
+                        if i.id == "files", fold, model.isInBrowser { LocationsSidebar(inline: true).padding(.bottom, 4) }
+                    }
                     if !mine.isEmpty {
                         Text("Pinned").font(Gno.font(12.5, bold: true)).foregroundStyle(Theme.ink2).padding(.leading, 12).padding(.top, tight ? 5 : 12).padding(.bottom, tight ? 1 : 4)
                         ForEach(mine) { place($0) }
@@ -141,7 +145,7 @@ private struct GnomeSidebar: View {
             }
             .padding(.leading, 78).padding(.trailing, 7)
         }
-        .frame(height: 47)
+        .frame(height: 48)
     }
     private func place(_ i: NavItem) -> some View {
         NavButton(item: i) { on, hover in GnomeLine(icon: i.icon, symbol: i.symbol, title: i.title, on: on, hover: hover, row: row) }

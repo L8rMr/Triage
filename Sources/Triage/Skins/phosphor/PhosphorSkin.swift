@@ -9,7 +9,7 @@ struct PhosphorSkin: Skin {
     let metrics: Metrics = {
         var m = Metrics(Kit.of("phosphor"))
         m.row = 22; m.fileRow = 22; m.button = 22; m.field = 22; m.radius = 0; m.buttonRadius = 0; m.fieldRadius = 0; m.border = 2
-        m.buttonPad = 0; m.pad = 20; m.gap = 14; m.top = 4; m.sidebar = 0; m.boxed = false; m.iconScale = 1
+        m.buttonPad = 0; m.pad = 20; m.gap = 14; m.top = 4; m.sidebar = 0; m.boxed = false; m.iconScale = 1; m.appRow = 26; m.groupRow = 50
         return m
     }()
     let mine: Palette = {
@@ -35,6 +35,7 @@ struct PhosphorSkin: Skin {
     var glows: Bool { true }
     var windowButtons: CGPoint? { CGPoint(x: 26, y: 26) }
     var showsPlaces: Bool { true }
+    var leastScale: CGFloat { 0.6 }
 
     var extras: [Extra] { [Extra(id: "phos.scan", title: "Scan Lines", text: "The faint rows of a glass screen. They stay off the PDF Editor's pages.")] }
     var homeParts: [HomePart] {
@@ -83,7 +84,7 @@ struct PhosphorSkin: Skin {
     @MainActor func heading(_ text: String, note: String?) -> AnyView {
         AnyView(VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: Phos.cw) {
-                Text(text.uppercased()).foregroundStyle(Phos.half).lineLimit(1).accessibilityLabel(text)
+                Text(text.uppercased()).foregroundStyle(Phos.half).lineLimit(1).layoutPriority(1).accessibilityLabel(text)
                 Rectangle().fill(Phos.quarter).frame(height: 2).frame(minWidth: 0, maxWidth: .infinity)
             }
             .frame(height: Phos.ch)
@@ -211,10 +212,20 @@ enum Phos {
     static var large: Bool { Face.scale >= 1.1 }
     static var cw: CGFloat { large ? 12 : 10 }
     static var ch: CGFloat { large ? 26 : 22 }
-    static func font(_ times: CGFloat = 1) -> Font { .custom("VT323", fixedSize: (large ? 30 : 25) * times) }
+    static func font(_ times: CGFloat = 1) -> Font {
+        let size = (large ? 30 : 25) * times
+        if let f = fonts[size] { return f }
+        // every letter keeps its own cell: "fi" is never drawn as one
+        let off: [NSFontDescriptor.FeatureKey: Int] = [.typeIdentifier: kLigaturesType, .selectorIdentifier: kCommonLigaturesOffSelector]
+        let d = NSFontDescriptor(fontAttributes: [.family: "VT323", .featureSettings: [off]])
+        let f: Font = NSFont(descriptor: d, size: size).map { Font($0 as CTFont) } ?? .custom("VT323", fixedSize: size)
+        fonts[size] = f
+        return f
+    }
+    private static var fonts: [CGFloat: Font] = [:]
 
     /// Words in one of the four strengths, to be put together with others.
-    static func t(_ s: String, _ color: Color) -> Text { Text(s).foregroundStyle(color) }
+    static func t(_ s: String, _ color: Color) -> Text { Text(s.replacingOccurrences(of: "\u{202F}", with: " ")).foregroundStyle(color) }
 
     private static func dots(_ side: CGFloat, _ color: Color, _ at: [CGRect]) -> NSImage {
         NSImage(size: NSSize(width: side, height: side), flipped: true) { _ in

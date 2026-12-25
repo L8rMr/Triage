@@ -6,12 +6,17 @@ import AppKit
 struct UlmSkin: Skin {
     let id = "braun"
 
-    let metrics: Metrics = {
+    /// The panel's own margin. A small window's pages are set in by the shell instead, so they know how narrow they are.
+    static var small = false
+    var metrics: Metrics { Self.small ? tight : roomy }
+    let tight: Metrics = { var m = UlmSkin.measures(); m.pad = 12; return m }()
+    let roomy: Metrics = UlmSkin.measures()
+    static func measures() -> Metrics {
         var m = Metrics(Kit.of("braun"))
         m.row = 40; m.fileRow = 28; m.button = 28; m.field = 28; m.radius = 3; m.buttonRadius = 3; m.fieldRadius = 3; m.buttonPad = 12
-        m.pad = 32; m.gap = 16; m.top = 20; m.sidebar = 200; m.widest = 1328; m.boxed = false
+        m.pad = 32; m.gap = 16; m.top = 20; m.sidebar = 200; m.widest = 1328; m.boxed = false; m.appRow = 40; m.groupRow = 54
         return m
-    }()
+    }
     static func paint(_ from: Palette) -> Palette {
         var p = from
         // everything you read is ink; the yellow belongs to one key, and the orange to one needle
@@ -30,6 +35,7 @@ struct UlmSkin: Skin {
     var systemFrame: Bool { !ThemeStore.shared.chromeOn }
     var ownFrame: Bool { true }
     var windowButtons: CGPoint? { CGPoint(x: 18, y: 24) }
+    var leastScale: CGFloat { 0.8 }
     var homeParts: [HomePart] {
         [HomePart(id: "actions", title: "Speed Up, Sleep, and Volume"), HomePart(id: "day", title: "Screen time, and the heart's last 24 hours"), HomePart(id: "downloads", title: "Downloads"), HomePart(id: "recent", title: "Recent files")]
     }
@@ -221,6 +227,8 @@ private struct UlmChosen: View {
 private struct UlmButton: View {
     let p: ButtonParts
     @Environment(\.opensList) private var list
+    /// How wide its words are. A picture alone goes on the key itself.
+    @State private var wide: CGFloat = 100
     var body: some View {
         let ink: Color = p.on ? Ulm.ink : Ulm.dim
         Group {
@@ -229,9 +237,15 @@ private struct UlmButton: View {
                     .overlay(alignment: .bottom) { Rectangle().fill(p.hover ? Ulm.ink : Ulm.edge).frame(height: 1) }
             } else if list {
                 p.label.font(Ulm.font(13)).foregroundStyle(ink).lineLimit(1).padding(.horizontal, 12).frame(minHeight: 28.d).ulmSquare(down: p.pressed, hover: p.hover, enabled: p.on)
+            } else if wide <= 26, p.kind != .main {
+                ZStack {
+                    UlmCap(dome: p.kind == .danger ? .red : .black, size: 24, glyph: "", pressed: p.pressed, hover: p.hover, enabled: p.on, focused: p.focused)
+                    p.label.font(Ulm.font(12)).foregroundStyle(p.on ? Color.white : Ulm.dim).background { measure }
+                }
+                .padding(3)
             } else {
                 HStack(spacing: 10) {
-                    p.label.font(Ulm.font(13, bold: p.kind == .main)).foregroundStyle(ink).lineLimit(1).minimumScaleFactor(0.8)
+                    p.label.font(Ulm.font(13, bold: p.kind == .main)).foregroundStyle(ink).lineLimit(1).minimumScaleFactor(0.8).background { measure }
                     UlmCap(dome: p.kind == .main ? .yellow : p.kind == .danger ? .red : .black, size: p.small ? 18 : p.kind == .main ? 28 : 22, glyph: p.kind == .danger ? "trash" : p.kind == .main ? "check" : "forward",
                            pressed: p.pressed, hover: p.hover, enabled: p.on, focused: p.focused).padding(3)
                 }
@@ -240,6 +254,7 @@ private struct UlmButton: View {
         }
         .contentShape(Rectangle())
     }
+    private var measure: some View { GeometryReader { g in Color.clear.onChange(of: g.size.width, initial: true) { _, w in if w > 1 { wide = w } } } }
 }
 
 /// Name, holes, amount, and who's behind it.

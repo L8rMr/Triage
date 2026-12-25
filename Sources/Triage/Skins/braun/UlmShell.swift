@@ -7,11 +7,12 @@ struct UlmShell: View {
     @EnvironmentObject var model: AppModel
     var body: some View {
         GeometryReader { g in
-            let small = g.size.width < 1120 || g.size.height < 680, side: CGFloat = small ? 24 : 32
+            let small = g.size.width < 1120 || g.size.height < 680, side: CGFloat = 32
+            let _ = (UlmSkin.small = small)
             VStack(spacing: 0) {
                 UlmRail(small: small).frame(height: small ? 44 : 48)
                 UlmGlassBar(small: small).frame(maxWidth: 1328).padding(.horizontal, side)
-                parts.page.frame(maxWidth: 1392, maxHeight: .infinity, alignment: .top).padding(.horizontal, side - 32)
+                parts.page.id(small).frame(maxWidth: 1392, maxHeight: .infinity, alignment: .top).padding(.horizontal, small ? 20 : 0)
                 UlmDeck(small: small).frame(maxWidth: 1328).padding(.horizontal, side)
             }
             .frame(width: g.size.width, height: g.size.height)
@@ -41,7 +42,7 @@ private struct UlmRail: View {
                     }
                 }
                 HStack(spacing: 8) {
-                    UlmGlyph("computer", 20)
+                    UlmGlyph("remote", 20)
                     Text("triage").font(Ulm.font(14, bold: true))
                 }
                 .padding(.leading, own ? 24 : 68).allowsHitTesting(false).accessibilityHidden(true)
@@ -53,12 +54,12 @@ private struct UlmRail: View {
                 }
                 .padding(.leading, 16)
                 Spacer(minLength: 12)
-                InlineSearchField(engine: model.search, placeholder: SearchWords.hint, size: 13, focusToken: model.searchFocus) { model.route = .search }.frame(width: small ? 320 : 344)
-                UlmBeside(label: "Alerts", glyph: "alerts", badge: needs.list.count) { alerts = true }.padding(.leading, 16)
+                InlineSearchField(engine: model.search, placeholder: SearchWords.hint, size: 13, focusToken: model.searchFocus) { model.route = .search }.frame(width: small ? 290 : 344)
+                UlmBeside(label: "Alerts", glyph: "alerts", badge: needs.list.count) { alerts = true }.padding(.leading, small ? 10 : 16)
                     .popover(isPresented: $alerts, arrowEdge: .bottom) { AlertsList { alerts = false }.themedPanel() }
                 UlmBeside(label: "Help", glyph: "help") { model.showHelp = true }.padding(.leading, 12)
             }
-            .padding(.leading, small ? 16 : 20).padding(.trailing, small ? 24 : 32)
+            .padding(.leading, 20).padding(.trailing, 32)
         }
     }
     private func window(_ glyph: String, _ name: String, _ run: @escaping () -> Void) -> some View {
@@ -107,7 +108,7 @@ private struct UlmGlassBar: View {
                     if model.route == .heart { UlmDay(day: home.day, titled: !small) }
                     else { PulseLine(bpm: monitor.bpm, color: Ulm.pen, place: .strip).ulmPaper() }
                 }
-                .frame(minWidth: small ? 240 : 340, maxWidth: 640).padding(8)
+                .frame(minWidth: small ? 220 : 340, maxWidth: 640).padding(8)
             }
             .frame(height: small ? 64 : 120).ulmGlass().contentShape(Rectangle())
         }

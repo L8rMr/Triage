@@ -15,18 +15,18 @@ struct PhosHome: View {
 
     var body: some View {
         GeometryReader { g in
-            let rows = Int((g.size.height + 2) / Phos.ch), small = deck.small
+            let rows = Int(g.size.height / Phos.ch), small = deck.small, cols = Int(g.size.width / Phos.cw)
             let need = max(1, min(needs.list.count, rows > 20 ? 2 : 1))
             VStack(alignment: .leading, spacing: 0) {
                 top(small)
                 if deck.news {
                     PhosBox(title: "Good to know", lit: true, foot: 14) { ScrollView { HomeNotices() }.frame(maxWidth: .infinity, maxHeight: .infinity) }
                 } else if small {
-                    if deck.turn == 0 { waiting(1); computer.padding(.top, rows > 14 ? 6 : 0) } else { more(rows - 1, small: true) }
+                    if deck.turn == 0 { waiting(1, cols); computer.padding(.top, rows > 14 ? 6 : 0) } else { more(rows - 1, small: true, cols) }
                 } else {
-                    waiting(need)
+                    waiting(need, cols)
                     trio
-                    more(rows - 10 - need, small: false)
+                    more(rows - 10 - need, small: false, cols)
                 }
             }
             .frame(width: g.size.width, height: g.size.height, alignment: .topLeading)
@@ -62,17 +62,17 @@ struct PhosHome: View {
 
     // MARK: What needs you
 
-    private func waiting(_ most: Int) -> some View {
+    private func waiting(_ most: Int, _ cols: Int) -> some View {
         let list = needs.list, shown = Array(list.prefix(most)), news = HomeNotices.any
         let count: Text? = list.count > most ? Phos.t("\(list.count)", Phos.bold) + Phos.t(" in Alerts", Phos.normal) : news ? Phos.t("Good to know", Phos.normal) : nil
         return PhosBox(title: "Needs you now", right: count, pad: 4) {
             VStack(alignment: .leading, spacing: 0) {
                 if shown.isEmpty {
-                    if news { PhosPress { deck.news = true } look: { lit in line("", "Triage has a few things to tell you about itself", "", "Read", lit: lit) } }
+                    if news { PhosPress { deck.news = true } look: { lit in line("", "Triage has a few things to tell you about itself", "", "Read", lit: lit, cols) } }
                     else { (Phos.t("Nothing right now. ", Phos.normal) + Phos.t("When something does, it waits here.", Phos.half)).phosRow().padding(.horizontal, 16) }
                 }
                 ForEach(Array(shown.enumerated()), id: \.element.id) { i, n in
-                    PhosPress { needs.act(n, model, monitor) } look: { _ in line(i == 0 ? "1" : "", n.title, CraftWords.first(n.text), n.button.isEmpty ? "Look" : n.button, lit: i == 0) }
+                    PhosPress { needs.act(n, model, monitor) } look: { _ in line(i == 0 ? "1" : "", n.title, CraftWords.first(n.text), n.button.isEmpty ? "Look" : n.button, lit: i == 0, cols) }
                 }
             }
         }
@@ -81,14 +81,15 @@ struct PhosHome: View {
         }
     }
     /// The row that's lit is the one Return opens.
-    private func line(_ key: String, _ title: String, _ text: String, _ button: String, lit: Bool) -> some View {
-        let ink: Color = lit ? Phos.onLit : Phos.normal
+    private func line(_ key: String, _ title: String, _ text: String, _ button: String, lit: Bool, _ cols: Int) -> some View {
+        let ink: Color = lit ? Phos.onLit : Phos.normal, end = key.isEmpty ? "[\(button)]" : "[RETURN \(button)]"
+        let room = cols - 8 - title.count - end.count - 4
         return HStack(spacing: 0) {
             Text(key).foregroundStyle(ink).frame(width: Phos.cw * 3, alignment: .leading)
-            Text(title).foregroundStyle(ink).layoutPriority(1)
-            ViewThatFits(in: .horizontal) { Text(text).foregroundStyle(lit ? Phos.onLit : Phos.half).fixedSize().padding(.leading, Phos.cw * 4); Color.clear.frame(width: 1, height: 1) }
+            Text(title).foregroundStyle(ink)
+            if text.count <= room { Text(text).foregroundStyle(lit ? Phos.onLit : Phos.half).fixedSize().padding(.leading, Phos.cw * 4) }
             Spacer(minLength: Phos.cw)
-            Text(key.isEmpty ? "[\(button)]" : "[RETURN \(button)]").foregroundStyle(ink).fixedSize()
+            Text(end).foregroundStyle(ink).fixedSize()
         }
         .phosRow().padding(.horizontal, 16).background(lit ? Phos.lit : .clear)
     }
@@ -173,7 +174,7 @@ struct PhosHome: View {
 
     // MARK: Four boxes: screen time, the heart's day, downloads, and recent files
 
-    @ViewBuilder private func more(_ rows: Int, small: Bool) -> some View {
+    @ViewBuilder private func more(_ rows: Int, small: Bool, _ cols: Int) -> some View {
         let day = store.shown("home.day"), old = store.shown("home.downloads"), recent = store.shown("home.recent")
         if small {
             let per = max(2, (rows - 1) / 2 - 2)
@@ -184,9 +185,11 @@ struct PhosHome: View {
             }
         } else {
             let per = max(3, rows - 2), tight = rows < 8
+            // with all four there, each is as wide as its words need
+            let all = day && old && recent, w = CGFloat(cols) * Phos.cw - 24
             HStack(alignment: .top, spacing: 8) {
-                if day { screenTime(per, tight: tight); hours(per, tight: false) }
-                if old { downloads(per, tight: tight) }
+                if day { screenTime(per, tight: tight).frame(width: all ? (w * 0.235).rounded() : nil); hours(per, tight: false).frame(width: all ? (w * 0.235).rounded() : nil) }
+                if old { downloads(per, tight: tight).frame(width: all ? (w * 0.255).rounded() : nil) }
                 if recent { files(per, tight: tight) }
             }
         }
@@ -219,7 +222,7 @@ struct PhosHome: View {
                 VStack(alignment: .leading, spacing: 0) {
                     if d.beats.count > 2 {
                         if !tight { (Phos.t("\(Int(d.average.rounded()))", Phos.bold) + Phos.t(" average", Phos.normal)).phosRow() }
-                        (Phos.t("\(Int(d.peak.rounded()))", Phos.bold) + Phos.t(" highest, at " + at, Phos.normal)).minimumScaleFactor(0.6).phosRow()
+                        (Phos.t("\(Int(d.peak.rounded()))", Phos.bold) + Phos.t(" highest, " + at, Phos.normal)).minimumScaleFactor(0.6).phosRow()
                         PhosHours(day: d, marks: 2).frame(maxHeight: .infinity)
                     } else { Phos.t("It fills in as the day goes by.", Phos.half).minimumScaleFactor(0.6).phosRow() }
                 }
@@ -309,7 +312,7 @@ struct PhosHours: View {
                 let part = CGFloat((v - low) / (top - low)), h = max(2, (part * (base - 2) / 2).rounded() * 2)
                 ctx.fill(Path(CGRect(x: CGFloat(i) * step, y: base - h, width: step - 2, height: h)), with: .color(i == peak || i == 23 ? Phos.bold : Phos.normal))
             }
-            func say(_ s: String, _ x: CGFloat, _ a: UnitPoint) { ctx.draw(Text(s).font(Phos.font()).foregroundStyle(Phos.half), at: CGPoint(x: x, y: base + Phos.ch / 2 + 1), anchor: a) }
+            func say(_ s: String, _ x: CGFloat, _ a: UnitPoint) { ctx.draw(Phos.t(s, Phos.half).font(Phos.font()), at: CGPoint(x: x, y: base + Phos.ch / 2 + 1), anchor: a) }
             say("now", step * 24 - 2, .trailing)
             var t = Calendar.current.startOfDay(for: day.from), last = -1000.0
             let span = day.to.timeIntervalSince(day.from)
@@ -343,7 +346,7 @@ struct PhosHeart: View {
         let one = Phos.t(deck.small ? sentence : "One heartbeat for the whole computer. " + sentence, Phos.normal).minimumScaleFactor(0.6)
         let two = Phos.t("Health \(monitor.heart?.health ?? 100) of 100. On for \(Clock.upFor).", Phos.half)
         GeometryReader { g in
-            let rows = Int((g.size.height + 2) / Phos.ch) - (deck.small ? 1 : 2)
+            let rows = Int(g.size.height / Phos.ch) - (deck.small ? 1 : 2)
             VStack(alignment: .leading, spacing: 0) {
                 HStack(alignment: .top, spacing: Phos.cw * 4) {
                     PhosHeadline(text: "\(Beats.word(monitor.bpm)), \(Int(monitor.bpm.rounded())) bpm", small: deck.small).fixedSize()
