@@ -231,7 +231,7 @@ public sealed partial class SavePointSkin
         var b = new StackPanel { Margin = new Thickness(0, 8, 0, 0) }; void Add(string t, Action act, bool main, string? icon) => b.Children.Add(Plate(t, act, main, icon, h: 36).Also(x => { x.HorizontalAlignment = HorizontalAlignment.Stretch; x.Margin = new Thickness(0, 0, 0, 6); x.Padding = new Thickness(4, 0, 4, 0); })); if (p.Level != "Don't touch") Add("Move to Recycle Bin", p.Trash, p.Level is "Safe to delete" or "Probably safe", null); Add("Open", p.Open, false, null); FrameworkElement more = null!; more = Plate("More", () => Nav.Open(more, p.Menu()), h: 36).Also(x => x.HorizontalAlignment = HorizontalAlignment.Stretch); b.Children.Add(more);
         var d = new DockPanel(); DockPanel.SetDock(b, Dock.Bottom); d.Children.Add(b); d.Children.Add(Ui.Scroller(v)); return d;
     }
-    public override RowBox TableRow(Col[] cols, IList<UIElement?> cells, bool on, bool alt) => base.TableRow(Fit(cols), cells, on, false).Also(r => Table.NamesFirst((Grid)r.Child, Fit(cols), K > 1 ? 122 : 160));
+    public override RowBox TableRow(Col[] cols, IList<UIElement?> cells, bool on, bool alt) => base.TableRow(Fit(cols), cells, on, false).Also(r => Table.NamesFirst((Grid)r.Child, Fit(cols), K > 1 ? 122 : 172));
     /// Dots are narrow: a column takes what its name and its values need, and the names get the rest.
-    static Col[] Fit(Col[] cols) => cols.Select(c => c.Width <= 0 || c.Title.Length == 0 ? c : c with { Width = c.SortKey == "date" ? K > 1 ? 96 : 104 : c.SortKey == "size" && c.Width < 96 ? K > 1 ? 86 : 70 : Math.Max(c.Width, c.Title.Length * 9 + 22) }).ToArray();
+    static Col[] Fit(Col[] cols) => cols.Select(c => c.Width <= 0 || c.Title.Length == 0 ? c : c with { Width = c.SortKey == "date" ? K > 1 ? 96 : 104 : c.SortKey == "size" && c.Width < 96 ? K > 1 ? 86 : 78 : Math.Max(c.Width, c.Title.Length * 9 + 22) }).ToArray();
 }
