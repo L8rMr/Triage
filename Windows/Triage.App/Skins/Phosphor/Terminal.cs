@@ -35,7 +35,7 @@ public sealed class Terminal : ShellView
     Sheet? top, number, low, can; Border scan = new(); string route = "home", drawnTop = "", drawnNumber = "", drawnCan = "";
     int cols, rows, pulseRows, first, last; double x0, y0, squeeze; bool small, tiny, asking;
     (string text, string? action, Action? act) said; readonly DispatcherTimer quiet = new();
-    PhosphorSkin Me => (PhosphorSkin)Skin;
+    static PhosphorSkin Me => Worn<PhosphorSkin>.Now;
 
     public Terminal(Shell shell) : base(shell)
     {

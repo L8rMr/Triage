@@ -41,6 +41,11 @@ public static class Styles
     static string Xaml(Skin s)
     {
         var t = s.T; var body = s.Size(13) * Look.TextScale; var small = s.Size(11) * Look.TextScale; var bar = s.BarWidth; var zoom = s.ZoomNow is var z && Math.Abs(z - 1) > 0.001 ? $"<Setter Property='LayoutTransform'><Setter.Value><ScaleTransform ScaleX='{z.ToString(CultureInfo.InvariantCulture)}' ScaleY='{z.ToString(CultureInfo.InvariantCulture)}'/></Setter.Value></Setter>" : "";
+        // a skin that doesn't draw its own drop-downs shows them as fields
+        var pop = double.IsNaN(s.HeightOf(Part.Popup)) ? Part.Field : Part.Popup;
+        // and one that doesn't draw its own line in a menu gets a plain one
+        var rule = double.IsNaN(s.HeightOf(Part.MenuLine)) ? $"<Border Height='1' Background='{H(t.LineUp)}' Margin='{N(s.PadOf(Part.MenuItem).Left)},5,{N(s.PadOf(Part.MenuItem).Right)},5'/>"
+            : $"<t:Box Part='MenuLine' Height='{N(s.HeightOf(Part.MenuLine))}' Margin='{N(s.PadOf(Part.MenuLine))}'/>";
         var lead = double.IsNaN(s.ControlLeading) ? "" : $"<Setter Property='TextBlock.LineHeight' Value='{N(s.ControlLeading)}'/><Setter Property='TextBlock.LineStackingStrategy' Value='BlockLineHeight'/>";
         string Triggers(string face) => $@"<Trigger Property='IsMouseOver' Value='True'><Setter TargetName='{face}' Property='Hot' Value='True'/></Trigger>";
         return $@"
@@ -85,7 +90,7 @@ public static class Styles
   </ControlTemplate></Setter.Value></Setter>
 </Style>
 <Style x:Key='{{x:Static MenuItem.SeparatorStyleKey}}' TargetType='Separator'>
-  <Setter Property='OverridesDefaultStyle' Value='True'/><Setter Property='Template'><Setter.Value><ControlTemplate TargetType='Separator'><t:Box Part='MenuLine' Height='{N(s.HeightOf(Part.MenuLine))}' Margin='{N(s.PadOf(Part.MenuLine))}'/></ControlTemplate></Setter.Value></Setter>
+  <Setter Property='OverridesDefaultStyle' Value='True'/><Setter Property='Template'><Setter.Value><ControlTemplate TargetType='Separator'>{rule}</ControlTemplate></Setter.Value></Setter>
 </Style>
 <Style TargetType='TextBox'>
   {lead}<Setter Property='OverridesDefaultStyle' Value='True'/><Setter Property='FocusVisualStyle' Value='{{x:Null}}'/><Setter Property='FontSize' Value='{N(body)}'/>
@@ -120,12 +125,12 @@ public static class Styles
 </Style>
 <Style TargetType='ComboBox'>
   {lead}<Setter Property='OverridesDefaultStyle' Value='True'/><Setter Property='FontWeight' Value='{s.MenuWeight}'/><Setter Property='FocusVisualStyle' Value='{{x:Null}}'/><Setter Property='FontSize' Value='{N(body)}'/>
-  <Setter Property='Foreground' Value='{H(t.Ink)}'/><Setter Property='MinHeight' Value='{N(s.HeightOf(Part.Popup))}'/><Setter Property='VerticalAlignment' Value='Center'/>
+  <Setter Property='Foreground' Value='{H(t.Ink)}'/><Setter Property='MinHeight' Value='{N(s.HeightOf(pop))}'/><Setter Property='VerticalAlignment' Value='Center'/>
   <Setter Property='Template'><Setter.Value><ControlTemplate TargetType='ComboBox'>
     <Grid>
-      <t:Box x:Name='face' Part='Popup'/>
+      <t:Box x:Name='face' Part='{pop}'/>
       <ToggleButton x:Name='press' Focusable='False' ClickMode='Press' IsChecked='{{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={{RelativeSource TemplatedParent}}}}'><ToggleButton.Template><ControlTemplate TargetType='ToggleButton'><Border Background='Transparent'/></ControlTemplate></ToggleButton.Template></ToggleButton>
-      <ContentPresenter x:Name='words' IsHitTestVisible='False' Content='{{TemplateBinding SelectionBoxItem}}' ContentTemplate='{{TemplateBinding SelectionBoxItemTemplate}}' Margin='{N(s.PadOf(Part.Popup).Left)},0,30,0' VerticalAlignment='Center'/>
+      <ContentPresenter x:Name='words' IsHitTestVisible='False' Content='{{TemplateBinding SelectionBoxItem}}' ContentTemplate='{{TemplateBinding SelectionBoxItemTemplate}}' Margin='{N(s.PadOf(pop).Left)},0,30,0' VerticalAlignment='Center'/>
       <TextBox x:Name='PART_EditableTextBox' BorderThickness='0' Visibility='Collapsed' Margin='0,0,26,0' Background='Transparent'/>
       <t:Sign Symbol='{s.PopupSign}' Size='16' HorizontalAlignment='Right' Margin='0,0,10,0' IsHitTestVisible='False'/>
       <Popup x:Name='PART_Popup' AllowsTransparency='True' Placement='Bottom' VerticalOffset='4' IsOpen='{{TemplateBinding IsDropDownOpen}}' Focusable='False'>

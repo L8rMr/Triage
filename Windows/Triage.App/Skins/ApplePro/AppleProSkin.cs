@@ -14,7 +14,7 @@ namespace Triage.App;
 [Skin("apple")]
 public sealed partial class AppleProSkin : Skin
 {
-    internal static AppleProSkin Me => (AppleProSkin)Current;
+    internal static AppleProSkin Me => Worn<AppleProSkin>.Now;
     internal static double Big => Math.Max(1, Look.TextScale);
     internal static double Up(double v) => Big <= 1 ? v : Math.Round(v * Big);
     /// A color of this theme's own, by its name in theme.json.

@@ -79,7 +79,7 @@ public sealed partial class AquaSkin : Skin
     /// The toolbar: pictures of 32 and one line of words, which stop growing at 14.
     internal static double BarHeight => 44 + Math.Round(14 * Math.Min(1.27, Big));
     public override bool WholeRows => true;
-    internal static AquaSkin Me => (AquaSkin)Current;
+    internal static AquaSkin Me => Worn<AquaSkin>.Now;
 
     public override double Leading(double size) => size switch { <= 10 => 13, <= 11 => 14, <= 12 => 15, <= 13 => 16, <= 18 => 24, _ => double.NaN };
     public override FontWeight Weight(FontWeight asked) => asked >= FontWeights.SemiBold ? FontWeights.Bold : FontWeights.Normal;
