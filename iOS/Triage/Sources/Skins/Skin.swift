@@ -46,6 +46,10 @@ import SwiftUI
     func panel(_ p: Panel) -> AnyView
     /// One row's place in a group: its padding and the line under it.
     func row(_ content: AnyView, _ place: RowPlace) -> AnyView
+    /// The name of a row: Settings, places, and readings.
+    var rowTitle: T { get }
+    /// What's kept at the foot of a page, above the tabs: its main button. `answer`: an AI's question is answered here.
+    func foot(_ content: AnyView, answer: Bool) -> AnyView
     /// A surface with nothing else to it.
     func card(_ content: AnyView) -> AnyView
     /// A surface around a few words that bring their own padding (a tile, a note). The same as `card` unless a look has none behind its lists.
@@ -72,6 +76,8 @@ import SwiftUI
     func round(_ a: RoundLook) -> AnyView
     func toolTile(_ t: ToolTile) -> AnyView
     func need(_ n: Need) -> AnyView
+    /// One bar in pieces, each as wide as its share. What's ticked is filled.
+    func shares(_ parts: [Share]) -> AnyView
     func fileRow(_ f: FileLook) -> AnyView
     func fileCell(_ f: FileLook) -> AnyView
     func bigNumber(_ value: String, unit: String, word: String?) -> AnyView
@@ -282,6 +288,7 @@ struct Meter {
 struct RoundLook { let title: String; let icon: String; var on = false; var pinned = false }
 struct ToolTile { let title: String; let brief: String; let icon: String; let on: Bool; var wide = false }
 struct Need: Identifiable { let id: String; let icon: String; let title: String; let line: String; let warm: Bool; let actions: AnyView }
+struct Share: Identifiable { let id: String; let part: Double; let state: CheckState }
 struct FileLook { let name: String; let detail: String; let size: String; let when: String; let folder: Bool; let icon: String; let thumb: AnyView?; let picked: Bool; let picking: Bool }
 struct EmptyLook { let icon: String; let title: String; var line = ""; var action: AnyView? = nil }
 /// A message that floats: undo, a toast, "reconnecting", a question waiting.

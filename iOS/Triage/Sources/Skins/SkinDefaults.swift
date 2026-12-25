@@ -227,6 +227,12 @@ extension Skin {
             })
     }
 
+    var rowTitle: T { .body }
+
+    func foot(_ content: AnyView, answer: Bool) -> AnyView {
+        AnyView(content.padding(.horizontal, self.t.pad).padding(.vertical, 8).frame(maxWidth: 640).frame(maxWidth: .infinity).background { self.backdrop().ignoresSafeArea() })
+    }
+
     func card(_ content: AnyView) -> AnyView { AnyView(content.frame(maxWidth: .infinity, alignment: .leading).modifier(ThemedCard())) }
 
     func box(_ content: AnyView) -> AnyView { card(content) }
@@ -374,6 +380,22 @@ extension Skin {
             n.actions
         }
         .padding(self.t.inset))))
+    }
+
+    func shares(_ parts: [Share]) -> AnyView {
+        AnyView(GeometryReader { g in
+            let gap: CGFloat = 3, room = g.size.width - gap * CGFloat(max(parts.count - 1, 0)), r = min(6, self.t.radius)
+            HStack(spacing: gap) {
+                ForEach(parts) { x in
+                    ZStack {
+                        if x.state == .off { RoundedRectangle(cornerRadius: r).strokeBorder(Color.hint, lineWidth: 1.5) }
+                        else { RoundedRectangle(cornerRadius: r).fill(Color.phosphor.opacity(x.state == .on ? 1 : 0.5)) }
+                    }
+                    .frame(width: max(6, room * CGFloat(x.part)))
+                }
+            }
+        }
+        .frame(height: 28))
     }
 
     func fileRow(_ f: FileLook) -> AnyView {
