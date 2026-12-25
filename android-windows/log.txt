@@ -1,1 +1,3 @@
-BUILD SUCCESSFUL in 3m 20s
+BUILD SUCCESSFUL in 3m 47s
+died at xp-help-menu
+died at xp-tool-dupes
