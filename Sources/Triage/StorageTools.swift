@@ -800,11 +800,11 @@ struct UninstallerView: View {
                             Image(nsImage: NSWorkspace.shared.icon(forFile: a.url.path)).resizable().frame(width: 22, height: 22).frame(width: 30, alignment: .leading)
                             VStack(alignment: .leading, spacing: 1) {
                                 Text(a.name).font(.ui(size: 12, weight: .medium)).lineLimit(1)
-                                Text(a.version.map { "Version \($0)" } ?? "").font(.ui(size: 10)).foregroundStyle(Theme.ink2)
+                                Text(a.version.map { "Version \($0)" } ?? "").font(.ui(size: 10)).foregroundStyle(Theme.on(selected == a.url, Theme.ink2))
                             }
                             .frame(minWidth: 140, maxWidth: .infinity, alignment: .leading)
                             Text(a.lastUsed.map { RelativeDateTimeFormatter().localizedString(for: $0, relativeTo: Date()) } ?? "—")
-                                .foregroundStyle(Theme.ink2).frame(width: 130, alignment: .leading)
+                                .foregroundStyle(Theme.on(selected == a.url, Theme.ink2)).frame(width: 130, alignment: .leading)
                             Text(a.size == 0 ? "…" : Fmt.bytes(a.size + a.leftoverBytes)).monospacedDigit().frame(width: 100, alignment: .leading)
                         }
                         .font(.ui(size: 12))
