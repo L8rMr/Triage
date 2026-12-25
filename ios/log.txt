@@ -1,0 +1,2 @@
+** TEST BUILD FAILED **
+/Users/runner/work/Triage/Triage/iOS/Triage/Sources/Demo.swift:272:40: error: main actor-isolated static property 'sensors' can not be referenced from a nonisolated context
