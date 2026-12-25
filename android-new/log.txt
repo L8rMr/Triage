@@ -1,2 +1,9 @@
-BUILD SUCCESSFUL in 2m 57s
+GlanceTest > ecgLine FAILED
+    java.lang.AssertionError at GlanceTest.kt:160
+GlanceTest > ecgIsTheComputersRate FAILED
+    java.lang.AssertionError at GlanceTest.kt:152
+187 tests completed, 2 failed
+> Task :app:testDebugUnitTest FAILED
+BUILD FAILED in 5m 12s
 emulator died at rpg-remote
+emulator died at rig-heart
