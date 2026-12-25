@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Triage: everything your computer won’t tell you</title>
-<meta name="description" content="See what’s slowing your Mac or PC, get a buzz when your AI agent needs you, and control the whole screen from your phone. Plus 25 tools. Free to try. Pro is $5 once.">
+<meta name="description" content="See which app is slowing your Mac or PC, quit it in one click, and run the whole computer from your phone. 25 tools in all. Free to use. The full version is $5 once.">
 <meta name="robots" content="index, follow, max-image-preview:large">
-<meta name="theme-color" content="#f5f6f8">
+<meta name="theme-color" content="#f7f8fa">
 <link rel="canonical" href="https://triage.fyi/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Triage">
 <meta property="og:title" content="Triage: everything your computer won’t tell you">
-<meta property="og:description" content="See what’s slowing your Mac or PC, get a buzz when your AI agent needs you, and control the whole screen from your phone. Plus 25 tools. Free to try. Pro is $5 once.">
+<meta property="og:description" content="See which app is slowing your Mac or PC, quit it in one click, and run the whole computer from your phone. 25 tools in all. Free to use. The full version is $5 once.">
 <meta property="og:url" content="https://triage.fyi/">
 <meta property="og:image" content="https://triage.fyi/img/og-1224.jpg">
 <meta property="og:image:alt" content="Triage: control your Mac or PC from your iPhone. $5 once, no subscription.">
@@ -51,7 +51,7 @@
    "applicationCategory": "UtilitiesApplication",
    "operatingSystem": "macOS 14 or later, Windows 10 (1809) or later, Windows 11, iOS 18 or later, Android 10 or later",
    "image": "https://triage.fyi/img/og-1224.jpg",
-   "screenshot": "https://triage.fyi/img/n/mac-heart.webp",
+   "screenshot": "https://triage.fyi/img/s/heart.webp",
    "publisher": {
     "@id": "https://triage.fyi/#org"
    },
@@ -66,7 +66,7 @@
     },
     {
      "@type": "Offer",
-     "name": "Triage Pro",
+     "name": "Triage, full version",
      "price": "5.00",
      "priceCurrency": "USD",
      "url": "https://triage.fyi/#pricing",
@@ -82,168 +82,174 @@
 <link rel="icon" href="favicon.ico?v=29798ebc" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=56b809b5">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=c50e32aa">
+<script>(function(){var u=navigator.userAgent;if(/iPhone|iPad|iPod|Android/i.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1))document.documentElement.className="onphone"+(/Android/i.test(u)?" droid":"")})()</script>
 <link rel="preload" href="fonts/barlow-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
 <style>
 @font-face{font-family:"Barlow";font-weight:400;font-display:swap;src:url(fonts/barlow-latin-400-normal.woff2) format("woff2")}
 @font-face{font-family:"Barlow";font-weight:600;font-display:swap;src:url(fonts/barlow-latin-600-normal.woff2) format("woff2")}
-:root{--bg:#f5f6f8;--card:#ffffff;--ink:#0d1014;--mut:#5d6570;--dim:#646c76;--line:#e3e6ea;--g:#0fa37f;--g2:#08735a;--pad:max(5vw,20px);--text:"Barlow",-apple-system,"Helvetica Neue",Arial,sans-serif;
-  --wall:linear-gradient(135deg,#8ec5ff 0%,#b8a6ff 45%,#ffb3d1 100%)}
+:root{--bg:#f7f8fa;--card:#fff;--ink:#0d1014;--mut:#565e69;--line:#e3e6ea;--g:#0fa37f;--g2:#08735a;--pad:max(4vw,20px);--soft:cubic-bezier(.2,.8,.2,1);--text:"Barlow",-apple-system,"Helvetica Neue",Arial,sans-serif}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.5 var(--text);-webkit-font-smoothing:antialiased;overflow-x:clip}
 img{display:block;max-width:100%;height:auto}
-a{color:inherit}
-button{font:inherit;color:inherit}
+a{color:inherit}button{font:inherit;color:inherit}
 h1,h2,h3{margin:0;font-weight:600;letter-spacing:-.03em;line-height:1.04;text-wrap:balance}
 p{margin:0}
-.wrap{max-width:1240px;margin:0 auto;padding:0 var(--pad)}
-.btn{display:inline-flex;align-items:center;gap:8px;height:52px;padding:0 26px;border-radius:999px;background:var(--ink);color:#fff;font-weight:600;font-size:17px;text-decoration:none;border:0;cursor:pointer;transition:transform .2s,box-shadow .2s}
+[hidden]{display:none!important}
+.wrap{max-width:1360px;margin:0 auto;padding-left:var(--pad);padding-right:var(--pad)}
+.ifphone{display:none!important}.onphone .ifphone{display:inline-flex!important}.onphone p.ifphone{display:block!important}.onphone .ifdesk{display:none!important}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:52px;padding:0 26px;border-radius:999px;background:var(--ink);color:#fff;font-weight:600;font-size:17px;text-decoration:none;border:0;cursor:pointer;white-space:nowrap;transition:transform .25s var(--soft),box-shadow .25s}
 .btn:hover{transform:translateY(-2px);box-shadow:0 10px 30px #0d101426}
-.btn.ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1px #0d101430}
-.kick{font-size:13px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--g2)}
+.btn.ghost{background:#ffffffb3;color:var(--ink);box-shadow:inset 0 0 0 1px #0d101424}
+:focus-visible{outline:3px solid #0fa37f;outline-offset:3px}
 
-/* header */
-header{position:sticky;top:0;z-index:30;background:#f5f6f8d9;-webkit-backdrop-filter:saturate(1.6) blur(18px);backdrop-filter:saturate(1.6) blur(18px);border-bottom:1px solid #0d10140f}
-header .wrap{display:flex;align-items:center;justify-content:space-between;height:64px}
+header{position:sticky;top:0;z-index:30;background:#f7f8fad9;-webkit-backdrop-filter:saturate(1.6) blur(18px);backdrop-filter:saturate(1.6) blur(18px);border-bottom:1px solid #0d10140f}
+header .wrap{display:flex;align-items:center;justify-content:space-between;height:62px}
 .logo{display:flex;align-items:center;gap:10px;font-weight:600;font-size:19px;text-decoration:none}
-.logo img{width:30px;height:30px;border-radius:7px}
+.logo img{border-radius:7px}
 nav{display:flex;gap:28px;font-size:15px;color:var(--mut)}
 nav a{text-decoration:none}nav a:hover{color:var(--ink)}
 header .btn{height:40px;padding:0 18px;font-size:15px}
 
 /* hero */
-.hero{text-align:center;padding:64px 0 0}
-.hero .icon{width:76px;height:76px;border-radius:22.5%;margin:0 auto 20px;box-shadow:0 18px 50px #0fa37f40}
-.hero h1{font-size:clamp(40px,5.4vw,76px);max-width:12em;margin:0 auto}
-.hero .sub{margin:22px auto 0;max-width:36em;color:var(--mut);font-size:clamp(18px,1.6vw,21px)}
-.hero .ctas{display:flex;gap:12px;justify-content:center;margin-top:32px;flex-wrap:wrap}
-.hero .fine{margin-top:14px;font-size:14px;color:var(--dim)}
+.hero{position:relative;overflow:clip;background:radial-gradient(60% 90% at 78% 40%,#ffd9c9 0%,#ffd9c900 70%),radial-gradient(50% 80% at 98% 8%,#d9ccff 0%,#d9ccff00 70%),radial-gradient(60% 80% at 40% 110%,#c9f0e2 0%,#c9f0e200 70%),var(--bg)}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:52px;align-items:center;min-height:min(calc(100svh - 150px),720px);padding-top:44px;padding-bottom:56px}
+.hero h1{font-size:clamp(44px,4.9vw,74px)}
+.hero .sub{margin-top:20px;max-width:26em;color:var(--mut);font-size:clamp(18px,1.5vw,21px)}
+.ctas{display:flex;gap:12px;margin-top:30px;flex-wrap:wrap}
+.cost{display:inline-block;margin-top:20px;font-size:17px;color:var(--mut);text-decoration:none}
+.cost b{color:var(--ink);font-weight:600}.cost:hover b:last-of-type{color:var(--g2)}
+.fine{font-size:14.5px;color:var(--mut)}.hero .fine{margin-top:8px}
+.show{position:relative;padding:0 9% 11% 0}
+.mac{border-radius:14px;overflow:hidden;box-shadow:0 40px 90px #5a2a1d33,0 0 0 1px #0d101414;background:#fff}
+.phone{display:block;position:relative;flex:none;border-radius:15.5%/7.2%;background:#0d0f12;box-shadow:0 0 0 1.5px #a9afb7,0 24px 50px #1b123b40}
+.phone img{margin:2.1%;width:95.8%;border-radius:13.6%/6.3%}
+.phone.land{border-radius:7.2%/15.5%}.phone.land img{margin:1%;width:98%;border-radius:6.3%/13.6%}
+.show .phone{position:absolute;right:0;bottom:0;width:22%}
+@media (prefers-reduced-motion:no-preference){
+  .show .mac{animation:rise 1.1s var(--soft) both}.show .phone{animation:rise 1.1s .18s var(--soft) both}
+  @keyframes rise{from{opacity:0;transform:translateY(46px) scale(.97)}}
+}
 
-/* showcase: a real-looking Mac screen */
-.show{margin-top:40px;scroll-margin-top:72px}
-.screen.real .mbar>*{opacity:0}
-.screen.real .win{left:0;top:0;width:100%;height:100%;border-radius:18px;box-shadow:none}
-.screen.real .win img{height:100%;object-fit:cover}
-.mbar>*{transition:opacity .3s}
-.tabs{display:flex;justify-content:center;gap:8px;margin-bottom:26px;flex-wrap:wrap}
-.tabs button{height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-size:15px;font-weight:600;cursor:pointer;transition:all .2s}
-.tabs button:hover{border-color:#0d101440}
-.tabs button[aria-selected=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
-.screen{position:relative;max-width:1120px;margin:0 auto;border-radius:18px;background:var(--wall);padding:0 0 4.5%;box-shadow:0 40px 100px #2a1d5a33,0 0 0 1px #0d10140d;aspect-ratio:16/10.4}
-.mbar{display:flex;align-items:center;justify-content:space-between;height:28px;padding:0 14px;background:#ffffff8c;-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border-radius:18px 18px 0 0;font-size:12.5px;font-weight:600;color:#1d1f23}
-.mbar span{display:flex;gap:16px;align-items:center}
-.mbar .beat{display:inline-flex;align-items:center;gap:5px;color:#0b8a6a}
-.win{position:absolute;left:7%;top:9%;width:72%;border-radius:12px;overflow:hidden;box-shadow:0 30px 70px #1b123b55,0 0 0 .5px #0d101433;background:#fff}
-.win img{width:100%}
-.screen .gleam{position:absolute;inset:0;pointer-events:none;background:linear-gradient(110deg,#fff0 30%,#ffffff70 48%,#fff0 60%);transform:translateX(-110%)}
-.phone{position:absolute;z-index:2;right:5%;bottom:-6%;width:21%;border-radius:15.5%/7.2%;background:#0d0f12;box-shadow:0 0 0 1.5px #9aa0a8,0 30px 70px #1b123b66}
-.phone img{display:block;margin:2.1%;width:95.8%;border-radius:13.6%/6.3%;aspect-ratio:600/1304;background:#000}
-.phone.land{width:44%;right:3%;bottom:-8%;border-radius:7.2%/15.5%}
-.phone.land img{margin:1%;width:98%;border-radius:6.3%/13.6%;aspect-ratio:1304/600}
-.cap{max-width:42em;margin:46px auto 0;text-align:center}
-.cap h3{font-size:clamp(24px,2.4vw,32px)}
-.cap p{margin-top:10px;color:var(--mut)}
+/* cards */
+.glance{padding-top:64px;scroll-margin-top:20px;text-align:center}
+.glance h2,.price h2{font-size:clamp(34px,3.6vw,52px)}
+.cards{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:18px;margin-top:34px;text-align:left}
+.card{position:relative;overflow:hidden;border-radius:28px;height:430px;padding:30px 32px 0;cursor:pointer;scroll-margin-top:90px;transition:transform .5s var(--soft),box-shadow .5s;isolation:isolate}
+.card:hover{transform:translateY(-5px);box-shadow:0 26px 60px #0d10141f}
+.card h3{font-size:clamp(25px,2.1vw,31px)}
+.card .txt p{margin-top:7px;color:#3f4650;font-size:18px}
+.card .pic{position:relative}
+.c1{grid-column:span 7;background:linear-gradient(150deg,#fff3e8,#ffdcc6)}
+.c2{grid-column:span 5;background:linear-gradient(150deg,#e6f4ff,#bfe0ff)}
+.c3{grid-column:span 7;order:4;background:linear-gradient(150deg,#e6f8f0,#bdebd6)}
+.c4{grid-column:span 5;order:3;background:linear-gradient(150deg,#f0edff,#d8d0ff)}
+.card .open{position:absolute;inset:0;width:100%;border:0;background:none;padding:0;cursor:pointer;border-radius:inherit;z-index:3}
+.card .open:focus-visible{outline-offset:-4px}
+.card .open i{position:absolute;right:20px;top:22px;width:40px;height:40px;border-radius:50%;background:#ffffffc7;transition:transform .5s var(--soft),background .3s}
+.card .open i::before,.card .open i::after{content:"";position:absolute;left:12px;top:19px;width:16px;height:2.4px;border-radius:2px;background:var(--ink)}
+.card .open i::after{transform:rotate(90deg)}
+.card:hover .open i{transform:rotate(90deg);background:#fff}
+.card .txt{padding-right:52px}
+.c1 .ecg{width:88%;border-radius:16px;margin-top:22px;box-shadow:0 18px 40px #7a3a1430}
+.c1 .raise{position:absolute;right:0;top:138px;width:50%;border-radius:14px;box-shadow:0 20px 50px #7a3a1440,0 0 0 1px #0d10140d}
+.c2 .phone{width:100%;margin-top:26px}
+.c3{display:grid;grid-template-columns:1fr auto;align-items:start}
+.c3 .txt{padding-right:20px;max-width:15em}
+.c3 .pic{display:flex;gap:16px;padding-right:56px;margin-top:2px}
+.c3 .phone{width:158px}
+.c4 .sheet{width:94%;border-radius:14px;margin-top:22px;box-shadow:0 18px 44px #3b2a7a2b,0 0 0 1px #0d10140d}
+.rest .cards{margin-top:18px}
+.three .card{grid-column:span 4;height:auto;background:#fff;box-shadow:inset 0 0 0 1px var(--line);padding:0;display:flex;flex-direction:column}
+.three .card:hover{box-shadow:inset 0 0 0 1px var(--line),0 26px 60px #0d10141a}
+.three .txt{order:2;padding:18px 22px 22px}.three h3{font-size:22px}.three .txt p{font-size:16px;color:var(--mut)}
+.three .pic{height:250px;display:flex;justify-content:center;align-items:center;gap:14px;padding:18px;background:linear-gradient(150deg,#eef2f7,#dfe6ef)}
+.three .pic>img{max-height:100%;width:auto;border-radius:9px;box-shadow:0 12px 30px #0d101424,0 0 0 1px #0d10140f}
+.three .phone{height:100%;aspect-ratio:100/212.4;width:auto}
+.three .phone img{height:auto}
+.seemore{margin-top:26px}
 
-/* trust row */
-.trust{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:88px}
-.trust div{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 20px}
-.trust b{display:block;font-size:17px}
-.trust span{color:var(--mut);font-size:15px}
-
-/* mosaic */
-.glance{margin-top:110px;background:linear-gradient(140deg,#1f7cff 0%,#2fb5ff 45%,#36d6b5 100%);padding:96px 0 104px;color:#fff;overflow:hidden}
-.glance h2{font-size:clamp(36px,4.6vw,64px);text-align:center}
-.glance .lead{text-align:center;max-width:36em;margin:16px auto 0;font-size:19px;color:#ffffffd9}
-.mosaic{display:flex;gap:16px;align-items:stretch;margin-top:56px}
-.mosaic .col{flex:1;display:flex;flex-direction:column;gap:16px;min-width:0}
-.mosaic .col .tile{margin:0;display:flex;flex-direction:column}
-.mosaic .col{justify-content:space-between}
-.tile{break-inside:avoid;margin:0 0 16px;background:#ffffff;border-radius:16px;padding:10px;box-shadow:0 18px 40px #00184d33;cursor:zoom-in;transition:transform .3s cubic-bezier(.2,.8,.2,1);color:var(--ink)}
-.tile:hover{transform:translateY(-4px) rotate(-.3deg)}
-.tile img{border-radius:9px;width:100%;box-shadow:0 0 0 1px #0d101417,0 8px 20px #0d101414}
-.tile figcaption{padding:10px 6px 4px;font-size:15px;font-weight:600}
-.tile figcaption span{display:block;font-weight:400;color:var(--mut);font-size:14px}
-
-/* features */
-.feat{display:grid;grid-template-columns:1fr 1fr;gap:6vw;align-items:center;margin-top:130px}
-.feat.flip .art{order:2}
-.feat h2{font-size:clamp(32px,3.6vw,52px);margin-top:10px}
-.feat p{margin-top:16px;color:var(--mut);font-size:19px;max-width:30em}
-.feat ul{margin:20px 0 0;padding:0;list-style:none;display:grid;gap:8px;font-size:16px}
-.feat li{display:flex;gap:10px}.feat li::before{content:"";flex:none;width:18px;height:18px;margin-top:3px;border-radius:50%;background:#0fa37f1f url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230b8a6a' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12l4 4 8-8'/%3E%3C/svg%3E") center/12px no-repeat}
-.art{position:relative;border-radius:22px;background:var(--wall);padding:7%;box-shadow:0 30px 80px #2a1d5a26}
-.art.a2{background:linear-gradient(140deg,#ffd38a,#ff9fb0 55%,#c6a6ff)}
-.art.a3{background:linear-gradient(140deg,#9fe7c9,#7cc8ff 60%,#b7b2ff)}
-.art .shot{border-radius:12px;box-shadow:0 24px 60px #1b123b44,0 0 0 .5px #0d101422;width:100%}
-.art .phone{right:-4%;bottom:-6%;width:30%}
-.art .phone.land{width:62%;right:-5%;bottom:-10%}
-.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
-.chips span{font-size:14px;padding:6px 12px;border-radius:999px;background:var(--card);border:1px solid var(--line)}
-
-/* pricing */
-.price{margin-top:140px;text-align:center}
-.price h2{font-size:clamp(36px,4.6vw,64px)}
-.price .lead{margin:14px auto 0;color:var(--mut);font-size:19px}
-.plans{display:grid;grid-template-columns:1fr 1fr;gap:16px;max-width:880px;margin:44px auto 0;text-align:left}
-.plan{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:30px}
-.buylink{display:inline-block;margin:0 0 0 18px;font-weight:600;font-size:16px;color:#08735a;text-decoration:none}.buylink:hover{text-decoration:underline}
-.plan.pro{border:2px solid var(--g);box-shadow:0 24px 60px #0fa37f22}
-.plan h3{font-size:24px}.plan .amt{font-size:46px;font-weight:600;letter-spacing:-.03em;margin:8px 0 2px}.plan .amt small{font-size:17px;color:var(--mut);font-weight:400;letter-spacing:0}
-.plan ul{margin:16px 0 22px;padding:0;list-style:none;display:grid;gap:7px;color:var(--mut);font-size:16px}
+/* price */
+.price{padding-top:76px;text-align:center;scroll-margin-top:20px}
+.plans{display:grid;grid-template-columns:1fr 1fr;gap:18px;max-width:920px;margin:32px auto 0;text-align:left}
+.plan{background:var(--card);border:1px solid var(--line);border-radius:26px;padding:28px 30px;display:flex;flex-direction:column}
+.plan.pro{border:2px solid var(--g);box-shadow:0 24px 60px #0fa37f1f}
+.plan h3{font-size:23px}.plan .amt{font-size:46px;font-weight:600;letter-spacing:-.03em;line-height:1.2;margin-top:4px}.plan .amt small{font-size:17px;color:var(--mut);font-weight:400;letter-spacing:0}
+.plan ul{margin:12px 0 22px;padding:0;list-style:none;display:grid;gap:6px;color:var(--mut);font-size:17px}
 .plan li::before{content:"✓  ";color:var(--g2);font-weight:600}
-.os{display:flex;justify-content:center;gap:20px;margin-top:26px;font-size:15px}
+.plan>.btn{margin-top:auto;align-self:flex-start}.plan .row{display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin-top:auto}
+.plan .fine{margin-top:12px}
+.buylink{font-weight:600;font-size:16px;color:var(--g2);text-decoration:none}.buylink:hover{text-decoration:underline}
+.os{display:flex;justify-content:center;gap:22px;margin-top:24px;font-size:15px}
 .os a{color:var(--mut);text-decoration:none;border-bottom:1px solid var(--line)}
-footer{margin-top:120px;border-top:1px solid var(--line);padding:34px 0 44px;color:var(--dim);font-size:14px}
+footer{margin-top:64px;border-top:1px solid var(--line);padding:28px 0 36px;color:#5f6771;font-size:14px}
 footer .wrap{display:flex;flex-wrap:wrap;gap:10px 22px;justify-content:center}
 footer a{text-decoration:none}
 
-/* close-up card */
-.mosaic .tile{scroll-margin-top:90px}
-.zcard{position:fixed;z-index:100;left:50%;top:50%;width:min(980px,92vw);transform:translate(-50%,-50%);perspective:1800px}
-.zcard[hidden]{display:none}
-.zcard .flip{position:relative;transform-style:preserve-3d}
-.zcard .face{-webkit-backface-visibility:hidden;backface-visibility:hidden;border-radius:22px;background:#fff;box-shadow:0 50px 140px #0d10146b}
-.zcard .front{position:absolute;inset:0;display:flex;flex-direction:column;padding:16px;box-shadow:0 20px 50px #0d101433}
-.zcard .front img{flex:1;min-height:0;width:100%;object-fit:contain;object-position:top;border-radius:12px}
-.zcard .front b{padding:12px 6px 2px;font-size:22px}
-.zcard .back{position:relative;transform:rotateY(180deg);max-height:88vh;overflow:auto;display:grid;grid-template-columns:1.45fr 1fr;gap:28px;align-items:center;padding:22px 30px 22px 22px}
-.zcard .back>img{width:100%;border-radius:12px;box-shadow:0 0 0 1px #0d101417,0 12px 30px #0d101418;transition:opacity .25s}
-.zcard .chips button{font:inherit;font-size:13.5px;padding:5px 11px;border-radius:999px;background:var(--bg);border:1px solid var(--line);cursor:pointer;color:var(--ink);transition:background .2s,border-color .2s}
-.zcard .chips button:hover{border-color:#0d101440}
-.zcard .chips button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
-.zcard h3{font-size:30px}.zcard p{margin-top:12px;color:var(--mut);font-size:18px}
-.zcard .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:16px}.zcard .chips span{font-size:13.5px;padding:5px 10px;border-radius:999px;background:var(--bg);border:1px solid var(--line)}
-.zcard .x{position:absolute;top:12px;right:12px;width:36px;height:36px;border-radius:50%;border:0;background:#f0f2f5;font-size:20px;line-height:36px;cursor:pointer}
-.zcard .glint{position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(115deg,#fff0 35%,#ffffffb0 50%,#fff0 65%);transform:translateX(-120%);mix-blend-mode:soft-light}
-@media (max-width:900px){.zcard .back{grid-template-columns:1fr;gap:14px;padding:16px 16px 22px}.zcard h3{font-size:24px}.zcard p{font-size:16px}}
-/* zoom */
-.zoom{position:fixed;inset:0;z-index:99;display:none;align-items:center;justify-content:center;padding:5vmin;background:#0d1014cc;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);cursor:zoom-out}
-.zoom.on{display:flex}.zoom img{max-height:100%;border-radius:14px;box-shadow:0 40px 120px #000a}
+/* the card, turned over */
+.veil{position:fixed;inset:0;z-index:90;background:#e9edf3b8;-webkit-backdrop-filter:blur(16px) saturate(1.2);backdrop-filter:blur(16px) saturate(1.2);cursor:pointer}
+.zc{position:fixed;z-index:100;left:50%;top:50%;width:min(1080px,92vw);height:min(620px,88svh);margin:calc(min(620px,88svh)/-2) 0 0 calc(min(1080px,92vw)/-2);perspective:2200px;will-change:transform}
+.zc .flip{position:absolute;inset:0;transform-style:preserve-3d;will-change:transform}
+.zc .face{position:absolute;inset:0;border-radius:28px;overflow:hidden;-webkit-backface-visibility:hidden;backface-visibility:hidden;background:#fff;box-shadow:0 50px 120px #1b264036}
+.zc .fit{position:absolute;left:0;top:0;transform-origin:0 0}
+.zc .fit .card{position:absolute;inset:0;width:100%;height:100%;margin:0;transform:none;box-shadow:none;transition:none}
+.zc .fit .open i{transform:rotate(90deg);background:#fff}
+.zc .front{background:none;box-shadow:none}
+.zc .back{transform:rotateY(180deg)}
+.zc .in{position:absolute;inset:0;display:grid;grid-template-columns:minmax(0,1.42fr) minmax(0,1fr)}
+.zc .bpic{position:relative;display:flex;align-items:center;justify-content:center;gap:4%;padding:34px;min-height:0;min-width:0}
+.zc .bpic>img{max-width:100%;max-height:100%;width:auto;border-radius:12px;box-shadow:0 24px 60px #1b26402e,0 0 0 1px #0d101412}
+.zc .bpic .phone{height:min(100%,520px);aspect-ratio:100/212.4}.zc .bpic .phone.land{height:auto;width:100%;aspect-ratio:auto}
+.zc .bpic.k1{background:linear-gradient(150deg,#fff3e8,#ffd3b8)}.zc .bpic.k2{background:linear-gradient(150deg,#e6f4ff,#b3d9ff)}.zc .bpic.k3{background:linear-gradient(150deg,#e6f8f0,#aee5cc)}.zc .bpic.k4{background:linear-gradient(150deg,#f0edff,#cfc5ff)}.zc .bpic.m{background:linear-gradient(150deg,#eef2f7,#d6dfea)}
+.zc .btxt{display:flex;flex-direction:column;justify-content:center;padding:40px 38px;overflow:auto;overscroll-behavior:contain}
+.zc .btxt h3{font-size:clamp(28px,2.6vw,38px)}.zc .btxt p{margin-top:14px;color:var(--mut);font-size:19px}
+.zc .btxt ul{margin:18px 0 0;padding:0;list-style:none;display:grid;gap:9px;font-size:17px}
+.zc .btxt ul:empty{display:none}
+.zc .btxt li{display:flex;gap:10px}.zc .btxt li::before{content:"";flex:none;width:20px;height:20px;margin-top:3px;border-radius:50%;background:#0fa37f22 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2308735a' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12l4 4 8-8'/%3E%3C/svg%3E") center/13px no-repeat}
+.pill{align-self:flex-start;font-style:normal;font-size:14px;font-weight:600;padding:4px 12px;border-radius:999px;background:#0d10140f;margin-bottom:14px}.pill.free{background:#0fa37f22;color:#08604b}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:16px}
+.zc .btxt:has(.chips){padding:26px 34px}.zc .btxt:has(.chips) .go{margin-top:18px}
+.chips button{font-size:14px;line-height:1.3;padding:6px 11px;border-radius:999px;background:var(--bg);border:1px solid var(--line);cursor:pointer;transition:background .2s,border-color .2s}
+.chips button:hover{border-color:#0d101440}.chips button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.zc .btxt .go{margin-top:24px;align-self:flex-start;flex:none}
+.zc .x{position:absolute;top:16px;right:16px;width:40px;height:40px;border-radius:50%;border:0;background:#eef1f5;cursor:pointer;z-index:4}
+.zc .x::before,.zc .x::after{content:"";position:absolute;left:12px;top:19px;width:16px;height:2.4px;border-radius:2px;background:var(--ink);transform:rotate(45deg)}.zc .x::after{transform:rotate(-45deg)}
+.shade{position:absolute;inset:0;pointer-events:none;background:linear-gradient(100deg,#1b264000,#1b264059);opacity:0;z-index:5}
+.glint{position:absolute;inset:0;pointer-events:none;z-index:5;background:linear-gradient(115deg,#fff0 38%,#ffffffb8 50%,#fff0 62%);transform:translateX(-110%)}
+.toast{position:fixed;z-index:120;left:50%;bottom:26px;transform:translate(-50%,20px);opacity:0;pointer-events:none;background:var(--ink);color:#fff;padding:12px 20px;border-radius:999px;font-size:16px;transition:opacity .3s,transform .4s var(--soft);width:max-content;max-width:90vw;text-align:center}
+.toast.on{opacity:1;transform:translate(-50%,0)}
 
-/* motion */
-.rv{opacity:0;transform:translateY(34px);transition:opacity .9s,transform .9s cubic-bezier(.2,.8,.2,1)}
-.rv.on{opacity:1;transform:none}
-
+@media (max-width:1080px){nav{gap:18px}.c1 .raise{top:104px}.c3 .phone{width:140px}}
 @media (max-width:900px){
   nav{display:none}
-  .hero{padding-top:44px}
-  .screen{aspect-ratio:auto;padding-bottom:18%}
-  .win{position:relative;left:auto;top:auto;width:88%;margin:6% auto 0}
-  .screen.real{background:transparent;box-shadow:none}
-  .screen.real .mbar{position:absolute;inset:0 0 auto}
-  .screen.real .win{width:100%;height:auto;margin:0;box-shadow:0 30px 70px #2a1d5a33}
-  .screen.real .win img{height:auto}
-  .phone{width:30%;right:3%;bottom:-6%}
-  .phone.land{width:62%;right:2%;bottom:-8%}
-  .mbar{font-size:10px;height:24px}.mbar .hide{display:none}
-  .tabs{gap:6px;flex-wrap:nowrap}.tabs button{height:38px;padding:0 11px;font-size:13px;white-space:nowrap}
-  .trust{grid-template-columns:1fr 1fr}
-  .mosaic,.mosaic .col{gap:10px}.tile{padding:6px}.tile figcaption{font-size:13px}.tile figcaption span{display:none}
-  .feat,.feat.flip{grid-template-columns:1fr;gap:36px;margin-top:96px}
-  .feat.flip .art{order:0}
-  .plans{grid-template-columns:1fr}
+  .hero .wrap{grid-template-columns:minmax(0,1fr);gap:34px;padding-top:34px;padding-bottom:40px;min-height:0}
+  .hero h1{font-size:clamp(40px,11vw,60px)}
+  .hero .sub{margin-top:14px}
+  .ctas{margin-top:22px;gap:10px}
+  .show .phone{width:25%}
+  .glance{padding-top:44px}.price{padding-top:52px}
+  .cards{gap:14px;margin-top:22px}
+  .card,.c1,.c2,.c3,.c4,.three .card{grid-column:1/-1;order:0;border-radius:24px}
+  .card{height:auto;padding:24px 22px 24px}
+  .card h3{font-size:25px}.card .txt p{font-size:17px}
+  .card .open i{right:14px;top:16px}
+  .c1 .ecg{width:100%;margin-top:18px}.c1 .raise{position:static;width:100%;margin-top:10px}
+  .c2 .phone{margin-top:18px}
+  .c3{grid-template-columns:1fr}.c3 .txt{max-width:none;padding-right:48px}.c3 .pic{padding:0;margin-top:18px;justify-content:center}.c3 .phone{width:44%}
+  .c4 .sheet{margin-top:18px;width:100%}
+  .glance h2{font-size:30px}.price h2{font-size:34px}
+  .three .card{padding:0}
+  .plans{grid-template-columns:1fr;gap:14px;margin-top:24px}.plan{padding:24px}.plan.pro{order:-1}
+  .zc{width:92vw;height:86svh;margin:-43svh 0 0 -46vw}
+  .zc .in{display:block;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+  .zc .bpic{padding:56px 20px 22px}.zc .bpic .phone{height:auto;width:44%}
+  .zc .bpic>img.tall{max-height:46svh}
+  .zc .btxt,.zc .btxt:has(.chips){overflow:visible;padding:22px 22px 28px;justify-content:flex-start}
+  .zc .btxt p{margin-top:10px;font-size:17px}.zc .btxt h3{font-size:27px}
 }
-@media (prefers-reduced-motion:reduce){.rv{opacity:1;transform:none;transition:none}}
+@media (max-width:640px){.onphone .ctas .btn{width:100%}}
+@media (min-width:560px) and (max-width:900px){.three .card{grid-column:span 6}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}html{scroll-behavior:auto}}
 </style>
 </head>
 <body>
@@ -254,223 +260,216 @@ footer a{text-decoration:none}
 </div></header>
 
 <main>
-<section class="hero wrap">
-  <h1>Everything your computer won’t tell you.</h1>
-  <p class="sub">Triage shows what’s slowing your Mac or PC, buzzes your phone when your AI agent needs you, and puts the whole screen in your pocket. Plus 25 tools for files, space, PDFs, and more. Free to try, and Pro is $5 once.</p>
-  <div class="ctas"><a class="btn" data-mine href="get/">Download free</a><a class="btn ghost" href="#glance">See everything it does</a></div>
+<section class="hero"><div class="wrap">
+  <div class="say">
+    <h1>Everything your computer won’t tell you.</h1>
+    <p class="sub">See which app is slowing your Mac or PC, and quit it. Then check on it from your phone.</p>
+    <div class="ctas"><a class="btn  ifdesk" data-mine data-word href="get/">Download free</a><button class="btn  ifphone" type="button" data-send>Send to my computer</button><a class="btn ghost ifdesk" href="#glance">See what it does</a><a class="btn ghost ifphone" data-phoneapp href="get/">Get the iPhone app</a></div>
+    <a class="cost" href="#pricing"><b>Free version.</b> The full version is <b>$5 once</b>, no subscription.</a>
+    <p class="fine ifphone">Triage starts on your Mac or PC. The phone app pairs with it.</p>
+  </div>
+  <div class="show">
+    <div class="mac"><img src="img/s/heart.webp?v=48c03a38" alt="Triage on a Mac: a heart rate of 127, and what is behind it" width="2200" height="1656" fetchpriority="high"></div>
+    <span class="phone"><img src="img/s/home-busy.webp?v=5322b9ad" alt="Triage on iPhone: MacBook Pro is busy with Google Chrome" width="760" height="1651"></span>
+  </div>
+</div></section>
+
+<section class="glance wrap" id="glance">
+  <h2>What you get.</h2>
+  <div class="cards">
+      <article class="card c1" id="slow">
+        <div class="txt"><h3>Find what’s slowing it down.</h3><p>The app to blame, with a button to quit it.</p></div>
+        <div class="pic"><img class="ecg" src="img/s/ecg.webp?v=3f56a88d" alt="A heart rate of 127, working hard" width="1690" height="506" loading=lazy><img class="raise" src="img/s/raise.webp?v=642ee4f1" alt="Using the most: Google Chrome, Xcode, and Firefox, each with a button to quit it" width="672" height="266" loading=lazy></div>
+        <button class="open" type="button" aria-label="More: Find what’s slowing it down."><i aria-hidden="true"></i></button>
+        <div class="more" hidden><div class="bpic"><img src="img/s/heart.webp?v=48c03a38" alt="The Heart page in Triage on a Mac" width="2200" height="1656" loading=lazy></div><div class="btxt"><em class="pill free">Free</em><h3>Find what’s slowing it down.</h3><p>Processor, memory, heat, disk, and battery become one heart rate. When it climbs, Triage names the app behind it.</p><ul><li>Read every 1.5 seconds</li><li>Nothing quits unless you say so</li><li>Mac, Windows, and your phone</li></ul></div></div>
+      </article>
+      <article class="card c2" id="remote">
+        <div class="txt"><h3>Use your computer from your phone.</h3><p>Its whole screen, over Wi-Fi or cellular.</p></div>
+        <div class="pic"><span class="phone land"><img src="img/s/remote.webp?v=5c2c325c" alt="A Mac’s desktop on an iPhone, held sideways" width="1700" height="782" loading=lazy></span></div>
+        <button class="open" type="button" aria-label="More: Use your computer from your phone."><i aria-hidden="true"></i></button>
+        <div class="more" hidden><div class="bpic"><span class="phone land"><img src="img/s/remote-keys.webp?v=baa27063" alt="The same desktop with the controls showing" width="1700" height="782" loading=lazy></span></div><div class="btxt"><em class="pill">Full version</em><h3>Use your computer from your phone.</h3><p>Control it with touch, a trackpad, or a full keyboard. The connection goes straight from your phone to your computer.</p><ul><li>Encrypted, with no account to create</li><li>Away from home, turn on Reach from anywhere</li><li>Works with Mac and Windows</li></ul></div></div>
+      </article>
+      <article class="card c3" id="ai">
+        <div class="txt"><h3>Know when your AI is stuck.</h3><p>Your iPhone buzzes when an agent needs you.</p></div>
+        <div class="pic"><span class="phone "><img src="img/s/home-ask.webp?v=7edfcdf3" alt="Triage on iPhone: Claude Code is waiting" width="760" height="1651" loading=lazy></span><span class="phone "><img src="img/s/ask.webp?v=4ec2cae7" alt="What Claude Code wants to do, with Deny and Approve" width="760" height="1651" loading=lazy></span></div>
+        <button class="open" type="button" aria-label="More: Know when your AI is stuck."><i aria-hidden="true"></i></button>
+        <div class="more" hidden><div class="bpic"><span class="phone "><img src="img/s/home-ask.webp?v=7edfcdf3" alt="Triage on iPhone: Claude Code is waiting" width="760" height="1651" loading=lazy></span><span class="phone "><img src="img/s/ask.webp?v=4ec2cae7" alt="What Claude Code wants to do, with Deny and Approve" width="760" height="1651" loading=lazy></span></div><div class="btxt"><em class="pill">Full version</em><h3>Know when your AI is stuck.</h3><p>Claude Code or Codex stops to ask for something, and your iPhone buzzes. Read exactly what it wants to do, then approve it or say no.</p><ul><li>Works with the iPhone app closed</li><li>Setup takes about a minute</li><li>Quiet while you’re at the desk</li></ul></div></div>
+      </article>
+      <article class="card c4" id="tools" data-views='[["All tools", "img/s/tools.webp?v=cb907f55"], ["Free Up Space", "img/s/space.webp?v=0e8062e8"], ["Disk Map", "img/l/tool-diskmap.webp?v=3eb3a739"], ["Duplicate Finder", "img/l/tool-duplicates.webp?v=6c88558e"], ["App Uninstaller", "img/l/tool-uninstaller.webp?v=8fa48e07"], ["Tidy Downloads", "img/l/tool-tidy.webp?v=b9007ef7"], ["PDF Editor", "img/l/tool-pdf.webp?v=a135d458"], ["Converter", "img/l/tool-converter.webp?v=ab03675d"], ["Batch Rename", "img/l/tool-rename.webp?v=c77b061a"], ["Clipboard", "img/l/tool-clipboard.webp?v=d441c45f"], ["Folder Autopilot", "img/l/tool-autopilot.webp?v=31eaef30"], ["Drive Health", "img/l/tool-diskhealth.webp?v=d6e4342b"], ["Forgotten Files", "img/l/tool-forgotten.webp?v=b0df37a5"], ["Startup Items", "img/l/tool-startup.webp?v=a78d9baf"], ["Network by App", "img/l/tool-network.webp?v=a6b390f3"], ["Dev Servers and Ports", "img/l/tool-ports.webp?v=eecaac48"], ["Health History", "img/l/tool-history.webp?v=5abba21d"], ["Wi-Fi", "img/l/tool-wifi.webp?v=76ab63ad"], ["Sound Mixer", "img/l/tool-sound.webp?v=b55aca3c"], ["GPU, Fans, and Sensors", "img/l/tool-sensors.webp?v=da0dee04"], ["Alerts", "img/s/alerts.webp?v=00bdfea5"], ["Crash History", "img/l/tool-crashes.webp?v=a6448a3d"], ["Browser Cleanup", "img/l/tool-browsers.webp?v=f4c64611"], ["Camera and Mic", "img/l/tool-privacy.webp?v=b35eaebb"], ["Heart", "img/s/heart.webp?v=48c03a38"], ["Apps", "img/s/apps.webp?v=1ca2c0d2"]]'>
+        <div class="txt"><h3>25 tools in one window.</h3><p>For space, files, PDFs, and more.</p></div>
+        <div class="pic"><img class="sheet" src="img/s/tools-crop.webp?v=b729a021" alt="Clipboard, PDF Editor, Folder Autopilot, and Wi-Fi, four of the tools" width="1134" height="704" loading=lazy></div>
+        <button class="open" type="button" aria-label="More: 25 tools in one window."><i aria-hidden="true"></i></button>
+        <div class="more" hidden><div class="bpic"><img src="img/s/tools.webp?v=cb907f55" alt="The Tools page in Triage" width="1900" height="1949" loading=lazy></div><div class="btxt"><em class="pill">Full version</em><h3>25 tools in one window.</h3><p>Each one does one job well. Pick any of them to see it.</p><ul></ul></div></div>
+      </article>
+  </div>
+  <div class="rest" id="rest" hidden><div class="cards three">
+      <article class="card m" id="m-bar" data-views='[["Health", "img/s/panel.webp?v=94c8938d"], ["Wi-Fi", "img/s/panel-net.webp?v=570edd9f"], ["Sound", "img/s/panel-sound.webp?v=869649ab"]]'>
+        <div class="txt"><h3>Check it from the menu bar.</h3><p>How it’s doing, Wi-Fi, and sound, in one click.</p></div>
+        <div class="pic"><img class="tall" src="img/s/panel.webp?v=94c8938d" alt="The menu bar panel" width="680" height="876" loading=lazy></div>
+        <button class="open" type="button" aria-label="More: Check it from the menu bar."><i aria-hidden="true"></i></button>
+        <div class="more" hidden><div class="bpic"><img class="tall" src="img/s/panel.webp?v=94c8938d" alt="The menu bar panel" width="680" height="876" loading=lazy></div><div class="btxt"><em class="pill free">Free</em><h3>Check it from the menu bar.</h3><p>A heartbeat lives in your menu bar. Click it for the numbers, and the apps using the most, with a way to quit each one.</p><ul><li>Test your internet speed</li><li>Set a volume for each app</li></ul></div></div>
+      </article>
+      <article class="card m" id="m-phone">
+        <div class="txt"><h3>Check it from your phone.</h3><p>Ask how the computer is, from anywhere.</p></div>
+        <div class="pic"><span class="phone "><img src="img/s/home.webp?v=488a460b" alt="Home in Triage on iPhone" width="760" height="1651" loading=lazy></span><span class="phone "><img src="img/s/heart-ip.webp?v=f03db594" alt="Heart in Triage on iPhone" width="760" height="1651" loading=lazy></span></div>
+        <button class="open" type="button" aria-label="More: Check it from your phone."><i aria-hidden="true"></i></button>
+        <div class="more" hidden><div class="bpic"><span class="phone "><img src="img/s/home.webp?v=488a460b" alt="Home in Triage on iPhone" width="760" height="1651" loading=lazy></span><span class="phone "><img src="img/s/heart-ip.webp?v=f03db594" alt="Heart in Triage on iPhone" width="760" height="1651" loading=lazy></span></div><div class="btxt"><em class="pill free">Free</em><h3>Check it from your phone.</h3><p>One sentence tells you how the computer is. Speed it up, free some space, change the volume, or put it to sleep in one tap.</p><ul><li>Pair with a 6-digit code</li><li>iPhone and Android</li><li>One computer is free</li></ul></div></div>
+      </article>
+      <article class="card m" id="m-apps">
+        <div class="txt"><h3>See what’s using it all.</h3><p>Every app, ranked by processor and memory.</p></div>
+        <div class="pic"><img src="img/s/apps-tight.webp?v=d6316196" alt="The Apps page in Triage" width="1800" height="1376" loading=lazy></div>
+        <button class="open" type="button" aria-label="More: See what’s using it all."><i aria-hidden="true"></i></button>
+        <div class="more" hidden><div class="bpic"><img src="img/s/apps.webp?v=1ca2c0d2" alt="The Apps page in Triage" width="2200" height="1656" loading=lazy></div><div class="btxt"><em class="pill free">Free</em><h3>See what’s using it all.</h3><p>Every app is ranked, with its helper processes counted together. The list adds up to the whole computer.</p><ul><li>Sort by processor or memory</li><li>Quit from your computer or your phone</li></ul></div></div>
+      </article>
+      <article class="card m" id="m-space">
+        <div class="txt"><h3>Get your space back.</h3><p>The safe things to clear are already ticked.</p></div>
+        <div class="pic"><img src="img/s/space-tight.webp?v=ddb4c0b4" alt="Free Up Space in Triage" width="1800" height="1376" loading=lazy></div>
+        <button class="open" type="button" aria-label="More: Get your space back."><i aria-hidden="true"></i></button>
+        <div class="more" hidden><div class="bpic"><img src="img/s/space.webp?v=0e8062e8" alt="Free Up Space in Triage" width="2200" height="1656" loading=lazy></div><div class="btxt"><em class="pill free">Free</em><h3>Get your space back.</h3><p>Triage finds caches and leftovers your apps rebuild on their own, and leaves the rest for you to decide.</p><ul><li>Goes to the Trash or Recycle Bin first</li><li>Every clear has an Undo</li></ul></div></div>
+      </article>
+      <article class="card m" id="m-files">
+        <div class="txt"><h3>Find and move your files.</h3><p>A full file manager, on both screens.</p></div>
+        <div class="pic"><img src="img/l/t-files-full.webp?v=50d0b95f" alt="Files in Triage" width="1800" height="1304" loading=lazy></div>
+        <button class="open" type="button" aria-label="More: Find and move your files."><i aria-hidden="true"></i></button>
+        <div class="more" hidden><div class="bpic"><img src="img/l/t-files-full.webp?v=50d0b95f" alt="Files in Triage" width="1800" height="1304" loading=lazy></div><div class="btxt"><em class="pill free">Free</em><h3>Find and move your files.</h3><p>Favorites, previews, columns, and search. Browse the same folders from your phone.</p><ul><li>Quick Look with one key</li><li>Send files either way</li></ul></div></div>
+      </article>
+      <article class="card m" id="m-alerts">
+        <div class="txt"><h3>Pick what to be told about.</h3><p>Heat, low space, a busy processor, and more.</p></div>
+        <div class="pic"><img src="img/s/alerts.webp?v=00bdfea5" alt="Alerts in Triage" width="2000" height="1576" loading=lazy></div>
+        <button class="open" type="button" aria-label="More: Pick what to be told about."><i aria-hidden="true"></i></button>
+        <div class="more" hidden><div class="bpic"><img src="img/s/alerts.webp?v=00bdfea5" alt="Alerts in Triage" width="2000" height="1576" loading=lazy></div><div class="btxt"><em class="pill">Full version</em><h3>Pick what to be told about.</h3><p>Choose what matters and how much is too much. You hear about it once, then not again until it has calmed down.</p><ul><li>On your computer and every phone</li><li>Off unless you turn it on</li></ul></div></div>
+      </article>
+  </div></div>
+  <button class="btn ghost seemore" type="button" aria-expanded="false" aria-controls="rest">See 6 more features</button>
 </section>
 
-<section class="show wrap" id="remote" aria-label="Triage on a Mac and an iPhone">
-  <div class="tabs" role="tablist">
-    <button role="tab" data-s="heart" aria-selected="true">What's slowing it</button>
-    <button role="tab" data-s="tools" aria-selected="false">Tools and alerts</button>
-    <button role="tab" data-s="remote" aria-selected="false">Remote desktop</button>
+<section class="price wrap" id="pricing">
+  <h2>Free to start. $5 once for everything.</h2>
+  <div class="plans">
+    <div class="plan"><h3>Free</h3><div class="amt">$0</div><ul><li>See what’s slowing you down, and quit it</li><li>Free Up Space, and a file manager</li><li>Live readings in the menu bar</li><li>Your phone, for one computer</li></ul><a class="btn ghost ifdesk" data-mine data-word href="get/">Download free</a><button class="btn ghost ifphone" type="button" data-send>Send to my computer</button></div>
+    <div class="plan pro"><h3>Full version</h3><div class="amt">$5 <small>once, no subscription</small></div><ul><li>Remote desktop and AI alerts</li><li>All 25 tools and all 10 themes</li><li>3 computers and every phone</li><li>Every update, forever</li></ul><div class="row"><a class="btn ifdesk" data-mine href="get/">Try it free for 14 days</a><button class="btn ifphone" type="button" data-send>Send to my computer</button><a class="buylink" href="buy/">Buy now, $5</a></div><p class="fine">No card for the trial. 30-day refund.</p></div>
   </div>
-  <div class="screen" id="screen">
-    <div class="mbar"><span>&#63743;&nbsp; Triage <span class="hide">File</span> <span class="hide">View</span> <span class="hide">Window</span></span><span><span class="beat">♥ 71</span><span class="hide">Wi-Fi</span><span id="clock">Sun 9:41 AM</span></span></div>
-    <div class="win"><img id="sdesk" src="img/l/heart-d.webp?v=6b7b60ef" alt="Triage showing what’s slowing a Mac, in light mode" width="2000" height="1434"></div>
-    <div class="gleam"></div>
-    <div class="phone" id="sphone"><img id="sp" src="img/l/heart-p.webp?v=483ef085" alt="Triage showing the Mac’s health on iPhone" width="600" height="1304"></div>
-  </div>
-  <div class="cap"><h3 id="ch">See what’s slowing it down.</h3><p id="cp">Processor, memory, heat, disk, and battery become one live number. When it climbs, Triage names the app to blame and gives you a button to quit it, from your desk or your phone.</p></div>
-
+  <div class="os"><a href="mac/">Mac</a><a href="windows/">Windows</a><a href="iphone/">iPhone</a><a href="get/">Android</a></div>
 </section>
-
-<section class="glance" id="glance">
-  <div class="wrap">
-    <h2 class="rv">Everything, at a glance.</h2>
-    <p class="lead rv">Real screens from Triage. Tap any of them to see it up close.</p>
-    <div class="mosaic">
-      <figure class="tile" data-more="Triage reads your processor, memory, heat, disk, and battery every 1.5 seconds and turns them into one heart rate. Resting, active, or racing tells you at a glance whether something is wrong."><img src="img/l/t-ecg.webp?v=e667aecc" data-full="img/l/t-ecg-full.webp?v=c5adb5d2" alt="Know when it’s struggling: Processor, memory, heat, disk, and battery as one live number." width="800" height="243" loading="lazy"><figcaption>Know when it’s struggling<span>Processor, memory, heat, disk, and battery as one live number.</span></figcaption></figure>
-      <figure class="tile" data-more="When Claude Code or Codex stops for a permission prompt or a question, your iPhone buzzes, so you can step away while it works. Setup takes about a minute: turn on iPhone access, pair, connect, and send a test."><img src="img/l/t-ai.webp?v=e23ea4bc" data-full="img/l/t-ai-full.webp?v=3f3b2b20" alt="Know when your AI is stuck: Your phone buzzes when an agent needs you." width="800" height="709" loading="lazy"><figcaption>Know when your AI is stuck<span>Your phone buzzes when an agent needs you.</span></figcaption></figure>
-      <figure class="tile" data-views="[[&quot;Health&quot;, &quot;t-panel-full&quot;], [&quot;Wi-Fi&quot;, &quot;t-net-full&quot;], [&quot;Sound&quot;, &quot;t-sound-full&quot;]]" data-more="A heartbeat lives in your Mac’s menu bar. Click it for processor, memory, heat, and disk, plus the apps using the most, with Quit right next to them."><img src="img/l/t-panel.webp?v=3eebbfe7" data-full="img/l/t-panel-full.webp?v=3eebbfe7" alt="Check it from the menu bar: How it’s doing, Wi-Fi, and sound, in one click." width="678" height="882" loading="lazy"><figcaption>Check it from the menu bar<span>How it’s doing, Wi-Fi, and sound, in one click.</span></figcaption></figure>
-      <figure class="tile" data-more="Your heart rate, free storage, and memory in three cards, each with a link straight to the fix: free up space, or see which apps are using memory."><img src="img/l/t-cards.webp?v=4885cfe7" data-full="img/l/t-cards-full.webp?v=bd0bac3e" alt="See what needs attention: Health, free space, and memory, each with its fix." width="800" height="350" loading="lazy"><figcaption>See what needs attention<span>Health, free space, and memory, each with its fix.</span></figcaption></figure>
-      <figure class="tile" data-more="Pair your phone with a 6-digit code and the same live heartbeat follows you. See what’s running and quit apps from anywhere."><img src="img/l/t-iheart.webp?v=8dbd69db" data-full="img/l/t-iheart-full.webp?v=dd6b4366" alt="Check it from your phone: The same live readout, wherever you are." width="800" height="1333" loading="lazy"><figcaption>Check it from your phone<span>The same live readout, wherever you are.</span></figcaption></figure>
-      <figure class="tile" data-more="Every app ranked by processor and memory, with its helper processes counted together. Quit anything from your Mac or your phone."><img src="img/l/t-apps.webp?v=592e832f" data-full="img/l/t-apps-full.webp?v=f3f72199" alt="See what’s using it all: Every app ranked by processor and memory." width="800" height="472" loading="lazy"><figcaption>See what’s using it all<span>Every app ranked by processor and memory.</span></figcaption></figure>
-      <figure class="tile" data-more="Set a volume for each app on its own, switch the output to your AirPods, and mute your microphone everywhere with one click."><img src="img/l/t-sound.webp?v=810e0260" data-full="img/l/t-sound-full.webp?v=810e0260" alt="Set each app’s volume: And mute your mic everywhere in one click." width="678" height="882" loading="lazy"><figcaption>Set each app’s volume<span>And mute your mic everywhere in one click.</span></figcaption></figure>
-      <figure class="tile" data-more="When your heart rate climbs, Triage names the app behind it and puts a Quit button right next to it."><img src="img/l/t-raise.webp?v=99773549" data-full="img/l/t-raise-full.webp?v=7eb30de8" alt="Find what’s slowing it down: The app to blame, with a button to quit it." width="800" height="330" loading="lazy"><figcaption>Find what’s slowing it down<span>The app to blame, with a button to quit it.</span></figcaption></figure>
-      <figure class="tile" id="tools" data-views="[[&quot;All tools&quot;, &quot;t-tools-25-full&quot;], [&quot;Free Up Space&quot;, &quot;tool-clean&quot;], [&quot;Disk Map&quot;, &quot;tool-diskmap&quot;], [&quot;Duplicate Finder&quot;, &quot;tool-duplicates&quot;], [&quot;App Uninstaller&quot;, &quot;tool-uninstaller&quot;], [&quot;Tidy Downloads&quot;, &quot;tool-tidy&quot;], [&quot;PDF Editor&quot;, &quot;tool-pdf&quot;], [&quot;Converter&quot;, &quot;tool-converter&quot;], [&quot;Batch Rename&quot;, &quot;tool-rename&quot;], [&quot;Clipboard&quot;, &quot;tool-clipboard&quot;], [&quot;Folder Autopilot&quot;, &quot;tool-autopilot&quot;], [&quot;Drive Health&quot;, &quot;tool-diskhealth&quot;], [&quot;Forgotten Files&quot;, &quot;tool-forgotten&quot;], [&quot;Startup Items&quot;, &quot;tool-startup&quot;], [&quot;Network by App&quot;, &quot;tool-network&quot;], [&quot;Dev Servers and Ports&quot;, &quot;tool-ports&quot;], [&quot;Health History&quot;, &quot;tool-history&quot;], [&quot;Wi-Fi&quot;, &quot;tool-wifi&quot;], [&quot;Sound Mixer&quot;, &quot;tool-sound&quot;], [&quot;GPU, Fans, and Sensors&quot;, &quot;tool-sensors&quot;], [&quot;Alerts&quot;, &quot;tool-alerts&quot;], [&quot;Crash History&quot;, &quot;tool-crashes&quot;], [&quot;Browser Cleanup&quot;, &quot;tool-browsers&quot;], [&quot;Camera and Mic&quot;, &quot;tool-privacy&quot;], [&quot;Heart&quot;, &quot;heart-d&quot;], [&quot;Apps&quot;, &quot;apps-d&quot;]]" data-more="Each one does one job well, and they all live in the same window."><img src="img/l/t-tools-25.webp?v=1" data-full="img/l/t-tools-25-full.webp?v=1" alt="25 tools for space, files, and PDFs: Grouped by what you’re trying to do." width="800" height="446" loading="lazy"><figcaption>25 tools for space, files, and PDFs<span>Grouped by what you’re trying to do.</span></figcaption></figure>
-      <figure class="tile" data-more="Run a speed test, copy your IP address, and see every Bluetooth device with its battery level, right from the menu bar."><img src="img/l/t-net.webp?v=dbf40d70" data-full="img/l/t-net-full.webp?v=dbf40d70" alt="Test your internet speed: And see your AirPods’ battery." width="678" height="882" loading="lazy"><figcaption>Test your internet speed<span>And see your AirPods’ battery.</span></figcaption></figure>
-      <figure class="tile" data-more="A full file manager with favorites, previews, and search. Browse the same folders from your phone."><img src="img/l/t-files.webp?v=5819010f" data-full="img/l/t-files-full.webp?v=50d0b95f" alt="Find and move your files: A full file manager, on your Mac or your phone." width="800" height="580" loading="lazy"><figcaption>Find and move your files<span>A full file manager, on your Mac or your phone.</span></figcaption></figure>
-      <figure class="tile" data-more="Control the whole screen from your phone over Wi-Fi or cellular, with cursor and finger modes and a full keyboard. Direct and encrypted, with no account."><img src="img/l/t-remote.webp?v=5f7e2e88" data-full="img/l/t-remote-full.webp?v=a36ae3e3" alt="Use your computer from your phone: Its whole screen, over Wi-Fi or cellular." width="800" height="368" loading="lazy"><figcaption>Use your computer from your phone<span>Its whole screen, over Wi-Fi or cellular.</span></figcaption></figure>
-      <figure class="tile" data-more="See how hard your computer worked over the last day, its average heart rate, and how much of the time it was calm."><img src="img/l/t-hist.webp?v=56d2a8f8" data-full="img/l/t-hist-full.webp?v=f4fba976" alt="See how its day went: How hard it worked, and when it was calm." width="800" height="212" loading="lazy"><figcaption>See how its day went<span>How hard it worked, and when it was calm.</span></figcaption></figure>
-    </div>
-  </div>
-</section>
-
-<div class="wrap">
-
-
-  <section class="price" id="pricing">
-    <h2 class="rv">Free to start. $5 to keep everything.</h2>
-    <p class="lead rv">No subscription. Pay once and get every update.</p>
-    <div class="plans">
-      <div class="plan rv"><h3>Free</h3><div class="amt">$0</div><ul><li>See what’s slowing you down, and quit it</li><li>Live readings in the menu bar</li><li>A dashboard and a file manager</li><li>Free Up Space</li><li>2 themes</li><li>Your phone, for one computer</li></ul><a class="btn ghost" data-mine href="mac/">Download free</a></div>
-      <div class="plan pro rv"><h3>Pro</h3><div class="amt">$5 <small>once</small></div><ul><li>Everything in Free</li><li>All 25 tools and all 10 themes</li><li>Remote desktop and AI alerts</li><li>3 computers and every phone</li><li>Updates forever</li><li>14-day trial and a 30-day refund</li></ul><a class="btn" data-mine href="mac/">Try Pro free</a><a class="buylink" href="buy/">Or buy it now, $5</a></div>
-    </div>
-    <div class="os"><a href="mac/">Mac</a><a href="windows/">Windows</a><a href="iphone/">iPhone</a><a href="get/">Android</a></div>
-  </section>
-</div>
 </main>
 
 <footer><div class="wrap"><a href="get/">Get the apps</a><a href="faq/">FAQ</a><a href="guides/">Guides</a><a href="security/">Security</a><a href="privacy/">Privacy</a><a href="terms/">Terms</a><a href="refunds/">Refunds</a><a href="press/">Press</a><a href="https://github.com/L8rMr/Triage/releases">Changelog</a><a href="https://x.com/triage_fyi" rel="me">X</a><a href="https://mastodon.social/@triage_fyi" rel="me">Mastodon</a><a href="mailto:hello@triage.fyi">hello@triage.fyi</a><span>Made by Alen Lvovich in New York</span></div></footer>
-<div class="zoom" id="zoom" hidden></div>
-<div class="zcard" id="zcard" role="dialog" aria-modal="true" aria-labelledby="zt" hidden><div class="flip">
-  <div class="face front" aria-hidden="true"><img alt=""><b></b></div>
-  <div class="face back"><img alt=""><div><h3 id="zt"></h3><p></p><div class="chips"></div></div><button class="x" aria-label="Close">×</button><i class="glint"></i></div>
+<div class="veil" id="veil" hidden></div>
+<div class="zc" id="zc" role="dialog" aria-modal="true" aria-labelledby="zt" hidden><div class="flip">
+  <div class="face front" aria-hidden="true"><div class="fit"></div><i class="shade"></i></div>
+  <div class="face back"><div class="in"></div><button class="x" type="button" aria-label="Close"></button><i class="shade"></i><i class="glint"></i></div>
 </div></div>
-
-<script>window.__V = {"tool-sensors": "1", "tool-alerts": "1", "tool-crashes": "1", "tool-browsers": "1", "tool-privacy": "1", "t-iheart": "8dbd69db", "tool-ports": "eecaac48", "heart-d": "6b7b60ef", "t-cards": "4885cfe7", "t-tools-25": "1", "remote-d": "d39ce356", "tool-tidy": "7a330867", "t-ecg-full": "c5adb5d2", "t-ecg": "e667aecc", "home-d": "0813431c", "t-tools-25-full": "1", "t-ai-full": "3f3b2b20", "apps-d": "9b89ef59", "tool-uninstaller": "8fa48e07", "t-hist": "56d2a8f8", "t-net": "dbf40d70", "t-panel-full": "3eebbfe7", "tool-converter": "5d9fa9c5", "remote-p": "583a584d", "tool-rename": "fe65e579", "t-hist-full": "f4fba976", "t-apps-full": "f3f72199", "t-apps": "592e832f", "t-raise-full": "7eb30de8", "t-sound": "810e0260", "t-net-full": "dbf40d70", "tool-diskmap": "3eb3a739", "heart-p": "483ef085", "tool-clipboard": "0a362036", "tool-startup": "a78d9baf", "tool-autopilot": "9a31337c", "tools-p": "85a066ae", "t-remote": "5f7e2e88", "t-iheart-full": "dd6b4366", "t-panel": "3eebbfe7", "tool-network": "a6b390f3", "tool-forgotten": "a532013c", "t-files-full": "50d0b95f", "apps-p": "f2092f40", "t-remote-full": "a36ae3e3", "tool-pdf": "0577d72c", "tool-sound": "ca92f0cc", "tool-history": "5abba21d", "t-ai": "e23ea4bc", "t-sound-full": "810e0260", "menu-d": "0605a476", "home-p": "4d651e68", "tools-d": "e3dcf572", "tool-diskhealth": "d6e4342b", "tool-wifi": "675e2614", "tool-clean": "0e9122a7", "t-cards-full": "bd0bac3e", "tool-duplicates": "c2d86f29", "t-files": "5819010f", "t-raise": "99773549"};</script>
+<div class="toast" role="status" aria-live="polite"></div>
 <script src="config.js"></script>
 <script src="site.js"></script>
 <script>
 (() => {
-  const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+  const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
-  const ease = 'cubic-bezier(.2,.9,.2,1)', spring = 'cubic-bezier(.34,1.45,.5,1)';
-  const V = window.__V || {};
-  const img = n => `img/l/${n}.webp` + (V[n] ? `?v=${V[n]}` : '');
-  const T = window.TRIAGE || {};
-  if (T.os && T.links && T.links[T.os]) $$('[data-mine]').forEach(a => { if (!a.getAttribute('href').startsWith('#')) a.href = T.links[T.os]; });
+  const soft = 'cubic-bezier(.2,.8,.2,1)', turn = 'cubic-bezier(.62,.04,.18,1)';
+  const T = window.TRIAGE || {}, os = T.os, links = T.links || {};
+  const step = s => window.TriageStats && window.TriageStats.step(s);
 
-  // the showcase
-  const S = {
-    heart: ['See what\u2019s slowing it down.', 'Processor, memory, heat, disk, and battery become one live number. When it climbs, Triage names the app to blame and gives you a button to quit it, from your desk or your phone.', 'Triage showing what\u2019s slowing a Mac, in light mode', 'Triage showing the Mac\u2019s health on iPhone'],
-    tools: ['25 tools, and a buzz when it matters.', 'Free Up Space, Disk Map, Duplicate Finder, App Uninstaller, and 14 more, all in one app. When Claude Code or Codex stops to ask for permission, your phone buzzes so you can answer.', 'Triage Tools on a Mac', 'Tools in Triage on iPhone'],
-    remote: ['Your whole screen, on your phone.', 'See and control your Mac or PC from your phone, with a trackpad, a full keyboard, and every open window. It connects directly and encrypted, over Wi-Fi or cellular, with no account to create.', 'Triage on a Mac', 'The Mac\u2019s desktop, controlled from Triage on iPhone'],
-  };
-  Object.keys(S).forEach(k => { new Image().src = img(k + '-d'); new Image().src = img(k + '-p'); });
-  let at = 'heart', busy = false, auto = true;
-  async function show(k, byHand) {
-    if (k === at || busy) return; busy = true;
-    if (byHand) auto = false;
-    const win = $('.win'), ph = $('#sphone'), cap = $('.cap');
-    if (!calm) await Promise.all([win, ph, cap].map(e => e.animate([{opacity: 1}, {opacity: 0, transform: 'translateY(-14px) scale(.98)', filter: 'blur(8px)'}], {duration: 260, easing: 'cubic-bezier(.4,0,1,1)', fill: 'forwards'}).finished.then(a => a)))
-      .then(as => { swap(k); return Promise.all([$('#sdesk').decode(), $('#sp').decode()].map(p => p.catch(() => {}))).then(() => as.forEach(a => a.cancel())); });
-    else swap(k);
-    if (!calm) {
-      win.animate([{opacity: 0, transform: 'perspective(1600px) translateY(60px) rotateX(18deg) scale(.94)', filter: 'blur(10px)'}, {opacity: 1, transform: 'perspective(1600px)', filter: 'blur(0)'}], {duration: 900, easing: ease});
-      ph.animate([{opacity: 0, transform: 'translate(70px,40px) rotate(8deg)'}, {opacity: 1, transform: 'none'}], {duration: 950, delay: 180, easing: spring, fill: 'backwards'});
-      cap.animate([{opacity: 0, transform: 'translateY(14px)'}, {opacity: 1, transform: 'none'}], {duration: 700, delay: 120, easing: ease, fill: 'backwards'});
-      $('.screen .gleam').animate([{transform: 'translateX(-110%)'}, {transform: 'translateX(110%)'}], {duration: 1200, delay: 650, easing: 'cubic-bezier(.4,0,.2,1)'});
+  // the main buttons: this computer's own download, by name
+  if (os === 'mac' || os === 'win') $$('[data-mine]').forEach(a => { a.href = links[os]; if (a.hasAttribute('data-word')) a.textContent = os === 'mac' ? 'Download free for Mac' : 'Get it free for Windows'; });
+  if (os === 'ios' || os === 'android') $$('[data-phoneapp]').forEach(a => { a.href = links[os]; if (os === 'android') a.textContent = 'Get the Android app'; });
+
+  // on a phone, the app you need first is on the computer: hand the link over
+  const toast = $('.toast'); let gone;
+  const say = t => { toast.textContent = t; toast.classList.add('on'); clearTimeout(gone); gone = setTimeout(() => toast.classList.remove('on'), 4200); };
+  document.addEventListener('click', async e => {
+    if (!e.target.closest('[data-send]')) return;
+    const url = 'https://triage.fyi/get/?utm_source=phone';
+    if (navigator.share) { try { await navigator.share({title: 'Triage for your computer', url}); return; } catch (err) { if (err && err.name === 'AbortError') return; } }
+    try { await navigator.clipboard.writeText(url); say('Link copied. Open it on your Mac or PC.'); } catch (err) { say('On your Mac or PC, go to triage.fyi/get'); }
+  });
+
+  // see more
+  const rest = $('#rest'), seeMore = $('.seemore');
+  function showRest(on) {
+    if (rest.hidden === !on) return;
+    seeMore.setAttribute('aria-expanded', on); seeMore.textContent = on ? 'Show less' : 'See 6 more features';
+    if (on) { rest.hidden = false; if (!calm) $$('.card', rest).forEach((c, i) => c.animate([{opacity: 0, transform: 'translateY(36px) scale(.97)'}, {opacity: 1, transform: 'none'}], {duration: 750, delay: i * 70, easing: soft, fill: 'backwards'})); }
+    else { rest.hidden = true; $('#glance').scrollIntoView({block: 'start'}); }
+  }
+  seeMore.addEventListener('click', () => showRest(rest.hidden));
+
+  // cards rise as they arrive
+  if (!calm && 'IntersectionObserver' in window) {
+    const seen = new IntersectionObserver(es => es.forEach((e, i) => { if (!e.isIntersecting) return; seen.unobserve(e.target);
+      e.target.animate([{opacity: 0, transform: 'translateY(40px)'}, {opacity: 1, transform: 'none'}], {duration: 850, delay: i * 90, easing: soft, fill: 'backwards'}); }), {threshold: .12});
+    $$('.glance>.cards>.card').forEach(c => seen.observe(c));
+  }
+
+  // tap a card: it lifts off the page, grows, and turns over once. The back says more.
+  const veil = $('#veil'), zc = $('#zc'), flip = $('.flip', zc), front = $('.front .fit', zc), inn = $('.back .in', zc), shades = $$('.shade', zc), glint = $('.glint', zc), x = $('.x', zc);
+  const page = [$('header'), $('main'), $('footer')];
+  let from = null, busy = false, dir = 1;
+  const root = document.documentElement;
+  const lock = on => { const w = innerWidth - root.clientWidth; root.style.overflow = on ? 'hidden' : ''; root.style.paddingRight = on && w ? w + 'px' : ''; page.forEach(p => { p.inert = on; }); };
+  const place = () => { const a = from.getBoundingClientRect(), b = zc.getBoundingClientRect(); return {t: `translate(${a.left + a.width / 2 - b.left - b.width / 2}px,${a.top + a.height / 2 - b.top - b.height / 2}px) scale(${a.width / b.width},${a.height / b.height})`, a, b}; };
+  function fill(card) {
+    const m = $('.more', card), b = m.cloneNode(true);
+    const kind = ['1', '2', '3', '4'].find(k => card.classList.contains('c' + k));
+    const pic = $('.bpic', b), txt = $('.btxt', b); pic.classList.add(kind ? 'k' + kind : 'm'); $('h3', txt).id = 'zt';
+    $$('img', b).forEach(i => { i.loading = 'eager'; });
+    const views = card.dataset.views ? JSON.parse(card.dataset.views) : [];
+    if (views.length) {
+      const row = document.createElement('div'); row.className = 'chips'; const im = $('img', pic);
+      views.forEach(([n, f], i) => { const c = document.createElement('button'); c.type = 'button'; c.textContent = n; c.setAttribute('aria-pressed', i === 0); row.append(c);
+        c.addEventListener('click', () => { if (c.getAttribute('aria-pressed') === 'true') return;
+          $$('button', row).forEach(o => o.setAttribute('aria-pressed', o === c));
+          const nu = new Image(); nu.src = f; nu.decode().catch(() => {}).then(() => { if (c.getAttribute('aria-pressed') !== 'true') return;
+            const put = () => { im.src = nu.src; im.width = nu.naturalWidth; im.height = nu.naturalHeight; im.alt = n + ', in Triage'; };
+            if (calm) return put();
+            im.animate([{opacity: 1}, {opacity: 0, transform: 'scale(.985)'}], {duration: 170, fill: 'forwards'}).finished.then(a => { put(); a.cancel(); im.animate([{opacity: 0, transform: 'translateY(10px) scale(.985)'}, {opacity: 1, transform: 'none'}], {duration: 420, easing: soft}); }); });
+          if (innerWidth <= 900) inn.scrollTo({top: 0, behavior: calm ? 'auto' : 'smooth'}); }); });
+      txt.append(row);
     }
-    busy = false;
+    const go = $('.hero .ctas .btn:not(.ghost)' + (root.classList.contains('onphone') ? '.ifphone' : '.ifdesk')).cloneNode(true); go.classList.add('go'); txt.append(go);
+    inn.replaceChildren(pic, txt); inn.scrollTop = 0;
   }
-  function swap(k) {
-    at = k; const [h, p, dalt, palt] = S[k];
-    $$('.tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.s === k));
-    const d = $('#sdesk'); d.src = img(k + '-d'); d.alt = dalt; d.width = k === 'remote' ? 1600 : 2000; d.height = k === 'remote' ? 998 : 1434;
-    const land = k === 'remote', pi = $('#sp'); pi.src = img(k + '-p'); pi.alt = palt; pi.width = land ? 1304 : 600; pi.height = land ? 600 : 1304;
-    $('#sphone').classList.toggle('land', land); $('#screen').classList.toggle('real', land);
-    $('#ch').textContent = h; $('#cp').textContent = p;
-  }
-  $$('.tabs button').forEach(b => b.addEventListener('click', () => show(b.dataset.s, true)));
-  // the menu's Remote desktop link lands on the showcase with that tab open
-  const toRemote = () => { if (location.hash === '#remote') show('remote', true); };
-  addEventListener('hashchange', toRemote); toRemote();
-  // it shows the next one by itself until someone picks
-  const order = Object.keys(S);
-  setInterval(() => { if (auto && !document.hidden && $('.screen').getBoundingClientRect().top < innerHeight) show(order[(order.indexOf(at) + 1) % order.length]); }, 6000);
-
-  // clock in the menu bar, like a real Mac
-  const c = $('#clock'); const tick = () => { const d = new Date(); c.textContent = d.toLocaleDateString([], {weekday: 'short'}) + ' ' + d.toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'}); }; tick(); setInterval(tick, 20000);
-
-  // reveal on scroll
-  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('on'); io.unobserve(e.target); } }), {threshold: .15});
-  $$('.rv').forEach(el => io.observe(el));
-  if (!calm) {
-    const tiles = $$('.tile');
-    const tio = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; const i = tiles.indexOf(e.target);
-      e.target.animate([{opacity: 0, transform: 'translateY(40px) scale(.96)'}, {opacity: 1, transform: 'none'}], {duration: 800, delay: (i % 4) * 90, easing: ease, fill: 'backwards'}); tio.unobserve(e.target); }), {threshold: .1});
-    tiles.forEach(t => tio.observe(t));
-  }
-
-  // the mosaic: tiles go to the shortest column, then the spacing in each column evens out so every column ends at the same line, with no picture cropped
-  const mos = $('.mosaic'), all = $$('.tile');
-  let laid = 0;
-  function lay() {
-    const n = innerWidth >= 1000 ? 4 : innerWidth >= 640 ? 3 : 2;
-    if (n === laid) return; laid = n;
-    // measure every tile at the column width it will have
-    const probe = Array.from({length: n}, () => { const c = document.createElement('div'); c.className = 'col'; return c; });
-    all.forEach((t, i) => probe[i % n].appendChild(t));
-    mos.classList.add('measure'); mos.replaceChildren(...probe);
-    const h = all.map(t => t.getBoundingClientRect().height + 16);
-    mos.classList.remove('measure');
-    // start from the longest-first greedy split, then move and swap tiles while the tallest and shortest columns get closer
-    let pick = Array(all.length), sums = Array(n).fill(0);
-    [...h.keys()].sort((a, b) => h[b] - h[a]).forEach(i => { const k = sums.indexOf(Math.min(...sums)); pick[i] = k; sums[k] += h[i]; });
-    const spread = () => Math.max(...sums) - Math.min(...sums);
-    for (let better = true, guard = 0; better && guard < 200; guard++) {
-      better = false;
-      for (let i = 0; i < h.length && !better; i++) for (let k = 0; k < n && !better; k++) {
-        if (k === pick[i]) continue;
-        const was = spread(), from = pick[i];
-        sums[from] -= h[i]; sums[k] += h[i]; pick[i] = k;
-        if (spread() < was - 1e-6) { better = true; break; }
-        sums[k] -= h[i]; sums[from] += h[i]; pick[i] = from;
-        for (let j = 0; j < h.length && !better; j++) {
-          if (pick[j] !== k) continue;
-          const d = h[i] - h[j]; sums[from] -= d; sums[k] += d; pick[i] = k; pick[j] = from;
-          if (spread() < was - 1e-6) better = true;
-          else { sums[from] += d; sums[k] -= d; pick[i] = from; pick[j] = k; }
-        }
-      }
-    }
-    const cols = Array.from({length: n}, () => { const c = document.createElement('div'); c.className = 'col'; return c; });
-    all.forEach((t, i) => cols[pick[i]].appendChild(t));
-    mos.replaceChildren(...cols);
-  }
-  lay(); addEventListener('resize', lay);
-
-  // tap a tile: it lifts out of the mosaic and flips over, and the back of the card has the details
-  const z = $('#zoom'), card = $('#zcard'), flip = card.querySelector('.flip'), back = card.querySelector('.back'), front = card.querySelector('.front');
-  const soft = 'cubic-bezier(.2,.8,.2,1)';
-  let from = null;
-  const fromTile = () => {
-    const a = from.getBoundingClientRect(), b = card.getBoundingClientRect();
-    return {dx: a.left + a.width / 2 - (b.left + b.width / 2), dy: a.top + a.height / 2 - (b.top + b.height / 2), sc: a.width / b.width};
-  };
-  function open(t) {
-    from = t; const im = t.querySelector('img'), name = t.querySelector('figcaption').firstChild.textContent.trim();
-    front.querySelector('img').src = im.currentSrc || im.src; front.querySelector('b').textContent = name;
-    const bi = back.querySelector('img'); bi.src = im.dataset.full || im.currentSrc; bi.alt = im.alt;
-    $('#zt').textContent = name; back.querySelector('p').textContent = t.dataset.more || '';
-    const views = t.dataset.views ? JSON.parse(t.dataset.views) : [];
-    back.querySelector('.chips').replaceChildren(...views.map(([n, f], i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = n; b.setAttribute('aria-pressed', i === 0);
-      b.addEventListener('click', () => { if (b.getAttribute('aria-pressed') === 'true') return;
-        back.querySelectorAll('.chips button').forEach(x => x.setAttribute('aria-pressed', x === b));
-        const nu = new Image(); nu.src = img(f); nu.decode().catch(() => {}).then(() => {
-          if (calm) { bi.src = nu.src; bi.alt = `${n}, in Triage`; return; }
-          bi.animate([{opacity: 1, transform: 'none'}, {opacity: 0, transform: 'scale(.98)'}], {duration: 160, fill: 'forwards'}).finished.then(a => { bi.src = nu.src; bi.alt = `${n}, in Triage`; a.cancel();
-            bi.animate([{opacity: 0, transform: 'scale(.98) translateY(6px)'}, {opacity: 1, transform: 'none'}], {duration: 320, easing: soft}); }); }); });
-      return b; }));
-    z.hidden = false; z.classList.add('on'); card.hidden = false;
-    if (calm) { flip.style.transform = 'rotateY(180deg)'; return back.querySelector('.x').focus(); }
-    const {dx, dy, sc} = fromTile();
-    t.style.visibility = 'hidden';
-    card.animate([{transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(${sc})`}, {transform: 'translate(-50%,-50%) scale(1)'}], {duration: 900, easing: soft});
-    flip.animate([{transform: 'rotateY(0deg)'}, {transform: 'rotateY(0deg) translateZ(40px)', offset: .15}, {transform: 'rotateY(192deg)', offset: .78}, {transform: 'rotateY(180deg)'}], {duration: 900, easing: 'cubic-bezier(.45,.05,.25,1)', fill: 'forwards'});
-    back.querySelector('div').animate([{opacity: 0, transform: 'translateY(10px)'}, {opacity: 1, transform: 'none'}], {duration: 600, delay: 650, easing: soft, fill: 'backwards'});
-    back.querySelectorAll('.chips button').forEach((c, i) => c.animate([{opacity: 0, transform: 'translateY(6px) scale(.96)'}, {opacity: 1, transform: 'none'}], {duration: 450, delay: 760 + i * 22, easing: soft, fill: 'backwards'}));
-    back.querySelector('.glint').animate([{transform: 'translateX(-120%)'}, {transform: 'translateX(120%)'}], {duration: 1200, delay: 900, easing: 'cubic-bezier(.45,0,.2,1)'});
-    z.animate([{opacity: 0}, {opacity: 1}], {duration: 600, easing: soft});
-    back.querySelector('.x').focus({preventScroll: true});
+  function open(card) {
+    if (busy || !zc.hidden) return;
+    from = card; fill(card);
+    veil.hidden = zc.hidden = false; lock(true);
+    if (calm) { flip.style.transform = 'rotateY(180deg)'; x.focus({preventScroll: true}); return; }
+    busy = true;
+    const {t, a, b} = place(); dir = a.left + a.width / 2 > innerWidth / 2 ? -1 : 1;
+    const copy = card.cloneNode(true); copy.removeAttribute('id'); $$('[id]', copy).forEach(e => e.removeAttribute('id')); $('.more', copy).remove(); $$('img', copy).forEach(i => { i.loading = 'eager'; });
+    front.style.width = a.width + 'px'; front.style.height = a.height + 'px'; front.style.transform = `scale(${b.width / a.width},${b.height / a.height})`; front.classList.toggle('three', !!card.closest('.three')); front.replaceChildren(copy);
+    card.style.visibility = 'hidden';
+    const D = 1150;
+    veil.animate([{opacity: 0}, {opacity: 1}], {duration: 700, easing: 'ease-out'});
+    zc.animate([{transform: t}, {transform: 'none'}], {duration: D, easing: 'cubic-bezier(.5,.02,.12,1)'});
+    flip.animate([{transform: 'translateZ(0) rotateY(0)'}, {transform: `translateZ(90px) rotateY(${90 * dir}deg)`, offset: .5}, {transform: `translateZ(0) rotateY(${180 * dir}deg)`}], {duration: D, easing: turn, fill: 'forwards'}).onfinish = () => { busy = false; };
+    shades.forEach(s => s.animate([{opacity: 0}, {opacity: .9, offset: .5}, {opacity: 0}], {duration: D, easing: turn}));
+    $$('.bpic>*', inn).forEach((e, i) => e.animate([{opacity: 0, transform: 'translateY(26px) scale(.95)'}, {opacity: 1, transform: 'none'}], {duration: 900, delay: 560 + i * 110, easing: soft, fill: 'backwards'}));
+    [...$('.btxt', inn).children].forEach((e, i) => e.animate([{opacity: 0, transform: 'translateY(16px)'}, {opacity: 1, transform: 'none'}], {duration: 700, delay: 640 + i * 75, easing: soft, fill: 'backwards'}));
+    glint.animate([{transform: 'translateX(-110%)'}, {transform: 'translateX(110%)'}], {duration: 1300, delay: 820, easing: 'cubic-bezier(.4,0,.2,1)'});
+    x.focus({preventScroll: true});
   }
   function close() {
-    if (card.hidden) return;
-    const done = () => { flip.getAnimations().forEach(a => a.cancel()); z.getAnimations().forEach(a => a.cancel()); flip.style.transform = ''; card.hidden = true; z.hidden = true; z.classList.remove('on'); if (from) { from.style.visibility = ''; from.focus({preventScroll: true}); } };
-    if (calm || !from) return done();
-    const {dx, dy, sc} = fromTile();
-    z.animate([{opacity: 1}, {opacity: 0}], {duration: 650, fill: 'forwards'});
-    flip.animate([{transform: 'rotateY(180deg)'}, {transform: 'rotateY(-8deg)', offset: .8}, {transform: 'rotateY(0deg)'}], {duration: 750, easing: 'cubic-bezier(.45,.05,.25,1)', fill: 'forwards'});
-    card.animate([{transform: 'translate(-50%,-50%) scale(1)'}, {transform: 'translate(-50%,-50%) scale(1)', offset: .25}, {transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(${sc})`}], {duration: 750, easing: soft}).onfinish = done;
+    if (zc.hidden || busy) return;
+    const card = from, done = () => { [flip, zc, veil].forEach(e => e.getAnimations().forEach(a => a.cancel())); flip.style.transform = ''; veil.hidden = zc.hidden = true; card.style.visibility = ''; lock(false); $('.open', card).focus({preventScroll: true}); front.replaceChildren(); busy = false; };
+    if (calm) return done();
+    busy = true;
+    const {t, a, b} = place(), D = 950;
+    front.style.width = a.width + 'px'; front.style.height = a.height + 'px'; front.style.transform = `scale(${b.width / a.width},${b.height / a.height})`;
+    veil.animate([{opacity: 1}, {opacity: 0}], {duration: D, easing: 'ease-in', fill: 'forwards'});
+    flip.animate([{transform: `translateZ(0) rotateY(${180 * dir}deg)`}, {transform: `translateZ(60px) rotateY(${90 * dir}deg)`, offset: .5}, {transform: 'translateZ(0) rotateY(0)'}], {duration: D, easing: 'cubic-bezier(.5,.04,.2,1)', fill: 'forwards'});
+    shades.forEach(s => s.animate([{opacity: 0}, {opacity: .9, offset: .5}, {opacity: 0}], {duration: D, easing: 'cubic-bezier(.5,.04,.2,1)'}));
+    zc.animate([{transform: 'none'}, {transform: t}], {duration: D, easing: 'cubic-bezier(.5,.04,.2,1)', fill: 'forwards'}).onfinish = done;
   }
-  all.forEach(t => { t.tabIndex = 0; t.setAttribute('role', 'button'); t.addEventListener('click', () => open(t)); t.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(t); } }); });
-  z.addEventListener('click', close); back.querySelector('.x').addEventListener('click', close);
-  addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
-  const toTools = () => { if (location.hash !== '#tools') return; const t = $('#tools'); t.scrollIntoView({block: 'center'}); setTimeout(() => open(t), 700); };
-  addEventListener('hashchange', toTools); toTools();
+  $$('.card').forEach(c => $('.open', c).addEventListener('click', () => open(c)));
+  veil.addEventListener('click', close); x.addEventListener('click', close);
+  addEventListener('keydown', e => { if (zc.hidden) return; if (e.key === 'Escape') close();
+    if (e.key === 'Tab') { const f = $$('a[href],button', zc).filter(b => b.offsetParent && !b.closest('.front')); const i = f.indexOf(document.activeElement); if (e.shiftKey ? i <= 0 : i === f.length - 1) { e.preventDefault(); f[e.shiftKey ? f.length - 1 : 0].focus(); } } });
+
+  // the menus' links (Remote desktop, Tools) land on that card and turn it over
+  const land = () => { const c = ['#remote', '#tools', '#ai', '#slow'].includes(location.hash) && $(location.hash); if (!c) return; c.scrollIntoView({block: 'center'}); setTimeout(() => open(c), calm ? 0 : 650); };
+  addEventListener('hashchange', land); land();
+  $$('a[href^="#"]').forEach(a => a.addEventListener('click', () => { if (a.getAttribute('href') === location.hash) land(); }));
 })();
 </script>
 </body>

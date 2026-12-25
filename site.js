@@ -207,7 +207,9 @@
       const fc = el.matches('figure') && el.querySelector('figcaption');
       label = (el.getAttribute('aria-label') || (fc ? fc.firstChild.textContent : el.textContent) || '').replace(/\s+/g, ' ').trim().slice(0, 40);
       const href = el.getAttribute('href') || '';
-      if (el.hasAttribute('data-dl')) { step('download'); step('dl-' + el.getAttribute('data-dl')); }
+      // any link straight to an app's file or store page is a download, wherever it is on the site
+      const T = window.TRIAGE || {}, L = T.links || {}, dl = el.getAttribute('data-dl') || Object.keys(L).find(k => /^https:/.test(L[k]) && el.href === L[k]);
+      if (dl) { step('download'); step('dl-' + dl); }
       else if (/(^|\/)buy\/?(\?|#|$)/.test(href) || (/^\/buy\//.test(path) && el.matches('button'))) step('buy');
       else if (/(^|\/)beta\/?(\?|#|$)/.test(href)) step('beta');
     }
