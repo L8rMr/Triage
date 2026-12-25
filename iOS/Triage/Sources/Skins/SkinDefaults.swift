@@ -50,7 +50,7 @@ extension Skin {
             return AnyView(HStack(spacing: 0) {
                 if !s.full {
                     sidebar(s.sidebar).frame(width: 260)
-                    Rectangle().fill(t.line).frame(width: max(0.5, t.border)).ignoresSafeArea()
+                    Rectangle().fill(self.t.line).frame(width: max(0.5, self.t.border)).ignoresSafeArea()
                 }
                 s.page(0).frame(maxWidth: .infinity)
             })
@@ -69,13 +69,13 @@ extension Skin {
                         TabIcon(i, side: 25)
                         Text(i.title).type(.caption2.weight(i.on ? .semibold : .medium)).lineLimit(1).minimumScaleFactor(0.8)
                     }
-                    .foregroundStyle(i.on ? t.accent : t.dim)
+                    .foregroundStyle(i.on ? self.t.accent : self.t.dim)
                     .frame(maxWidth: .infinity, minHeight: 52)
                 }
             }
         }
         .padding(.top, 4)
-        .background { t.surface.overlay(alignment: .top) { Rectangle().fill(t.line).frame(height: max(0.5, t.border)) }.ignoresSafeArea() })
+        .background { self.t.surface.overlay(alignment: .top) { Rectangle().fill(self.t.line).frame(height: max(0.5, self.t.border)) }.ignoresSafeArea() })
     }
 
     func sidebar(_ s: Sidebar) -> AnyView {
@@ -84,35 +84,35 @@ extension Skin {
                 ForEach(s.computers) { c in
                     ComputerRow(c) {
                         HStack(spacing: 10) {
-                            Circle().fill(c.live ? t.good : t.busy).frame(width: 8, height: 8)
+                            Circle().fill(c.live ? self.t.good : self.t.busy).frame(width: 8, height: 8)
                             VStack(alignment: .leading, spacing: 0) {
                                 Text(c.name).type(.body.weight(c.on ? .semibold : .regular)).lineLimit(1)
-                                Text(c.bpm.map { "\(Int($0.rounded())) bpm, \(HomeWords.pulse($0))" } ?? "Reconnecting…").type(.footnote).foregroundStyle(t.dim)
+                                Text(c.bpm.map { "\(Int($0.rounded())) bpm, \(HomeWords.pulse($0))" } ?? "Reconnecting…").type(.footnote).foregroundStyle(self.t.dim)
                             }
                             Spacer(minLength: 0)
-                            if c.on && s.computers.count > 1 { Icon("check").type(.footnote).foregroundStyle(t.accent) }
+                            if c.on && s.computers.count > 1 { Icon("check").type(.footnote).foregroundStyle(self.t.accent) }
                         }
                         .padding(.horizontal, 12).frame(minHeight: 48)
                     }
                 }
-                Button(action: s.more) { Text("Switch or pair…").type(.subheadline).foregroundStyle(t.dim).padding(.horizontal, 12).frame(minHeight: 44) }.buttonStyle(.plain)
-                Rectangle().fill(t.line).frame(height: 1).padding(.horizontal, 12).padding(.vertical, 8).accessibilityHidden(true)
+                Button(action: s.more) { Text("Switch or pair…").type(.subheadline).foregroundStyle(self.t.dim).padding(.horizontal, 12).frame(minHeight: 44) }.buttonStyle(.plain)
+                Rectangle().fill(self.t.line).frame(height: 1).padding(.horizontal, 12).padding(.vertical, 8).accessibilityHidden(true)
                 ForEach(s.pages) { i in
                     TabButton(i) {
                         HStack(spacing: 12) {
-                            Icon(i.icon, on: i.on).type(.body).foregroundStyle(i.on ? t.accent : t.dim)
-                            Text(i.title).type(.body.weight(i.on ? .semibold : .medium)).foregroundStyle(i.on ? t.selectionInk : t.ink)
+                            Icon(i.icon, on: i.on).type(.body).foregroundStyle(i.on ? self.t.accent : self.t.dim)
+                            Text(i.title).type(.body.weight(i.on ? .semibold : .medium)).foregroundStyle(i.on ? self.t.selectionInk : self.t.ink)
                             Spacer(minLength: 0)
                             if i.badge > 0 { CountBadge(i.badge) }
                         }
                         .padding(.horizontal, 12).frame(minHeight: 44)
-                        .background(i.on ? t.selection : .clear, in: RoundedRectangle(cornerRadius: min(t.radius, 10), style: .continuous))
+                        .background(i.on ? self.t.selection : .clear, in: RoundedRectangle(cornerRadius: min(self.t.radius, 10), style: .continuous))
                     }
                 }
             }
             .padding(10)
         }
-        .background { t.sidebar.ignoresSafeArea() })
+        .background { self.t.sidebar.ignoresSafeArea() })
     }
 
     func topBar(_ b: TopBar) -> AnyView {
@@ -131,25 +131,25 @@ extension Skin {
             if b.computer == nil && !b.root {
                 VStack(spacing: 0) {
                     Text(b.title).type(.headline).lineLimit(1)
-                    if let w = b.whose { Text(w).type(.caption2).foregroundStyle(t.dim).lineLimit(1) }
+                    if let w = b.whose { Text(w).type(.caption2).foregroundStyle(self.t.dim).lineLimit(1) }
                 }
                 .padding(.horizontal, 100).accessibilityElement(children: .combine).accessibilityAddTraits(.isHeader)
             }
         }
-        .foregroundStyle(t.ink)
-        .padding(.leading, b.back != nil && b.close == nil ? max(0, t.pad - 12) : t.pad).padding(.trailing, b.done != nil ? t.pad : max(0, t.pad - 12))
+        .foregroundStyle(self.t.ink)
+        .padding(.leading, b.back != nil && b.close == nil ? max(0, self.t.pad - 12) : self.t.pad).padding(.trailing, b.done != nil ? self.t.pad : max(0, self.t.pad - 12))
         .frame(minHeight: 48)
         .background { backdrop().ignoresSafeArea() })
     }
 
     func computerName(_ c: ComputerName) -> AnyView {
         AnyView(HStack(spacing: 10) {
-            Circle().fill(c.live ? t.good : t.busy).frame(width: 8, height: 8)
+            Circle().fill(c.live ? self.t.good : self.t.busy).frame(width: 8, height: 8)
             Text(c.name).type(.headline).lineLimit(1)
-            Icon("down").type(.footnote).foregroundStyle(t.dim)
-            if c.count > 1 { HStack(spacing: 4) { ForEach(0..<c.count, id: \.self) { i in Circle().fill(i == c.index ? t.accent : t.edge.opacity(0.5)).frame(width: 5, height: 5) } } }
+            Icon("down").type(.footnote).foregroundStyle(self.t.dim)
+            if c.count > 1 { HStack(spacing: 4) { ForEach(0..<c.count, id: \.self) { i in Circle().fill(i == c.index ? self.t.accent : self.t.edge.opacity(0.5)).frame(width: 5, height: 5) } } }
         }
-        .foregroundStyle(t.ink).frame(minHeight: 44))
+        .foregroundStyle(self.t.ink).frame(minHeight: 44))
     }
 
     func header(_ h: Header) -> AnyView {
@@ -159,30 +159,30 @@ extension Skin {
         return AnyView(VStack(alignment: .leading, spacing: 0) {
             if let words {
                 VStack(alignment: .leading, spacing: 2) {
-                    if let o = h.over ?? (h.root && h.sentence != nil ? h.title : nil) { Text(o).type(.body).foregroundStyle(t.dim) }
+                    if let o = h.over ?? (h.root && h.sentence != nil ? h.title : nil) { Text(o).type(.body).foregroundStyle(self.t.dim) }
                     HStack(alignment: .firstTextBaseline, spacing: 12) {
                         Text(words).type(small ? .title : .largeTitle).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
                         Spacer(minLength: 0)
                         if !h.home && !small, let p = h.pulse { PulseWords(p) }
                     }
-                    if let n = h.note { Text(n).type(.subheadline).foregroundStyle(t.dim).fixedSize(horizontal: false, vertical: true).padding(.top, 2) }
+                    if let n = h.note { Text(n).type(.subheadline).foregroundStyle(self.t.dim).fixedSize(horizontal: false, vertical: true).padding(.top, 2) }
                 }
-                .padding(.horizontal, t.pad).padding(.bottom, 8)
+                .padding(.horizontal, self.t.pad).padding(.bottom, 8)
             }
             if let p = h.pulse {
                 if h.home {
                     h.line(104).padding(.top, 4)
                     HStack(alignment: .firstTextBaseline, spacing: 10) {
                         Text(p.word).type(.headline)
-                        if p.live { Text("\(p.number) bpm").type(.body.monospacedDigit()).foregroundStyle(t.dim) }
+                        if p.live { Text("\(p.number) bpm").type(.body.monospacedDigit()).foregroundStyle(self.t.dim) }
                     }
-                    .padding(.horizontal, t.pad).padding(.top, 8).accessibilityHidden(true)
+                    .padding(.horizontal, self.t.pad).padding(.top, 8).accessibilityHidden(true)
                 } else if small || words == nil {
-                    HStack(alignment: .bottom, spacing: 12) { h.line(40); PulseWords(p).padding(.trailing, t.pad) }
+                    HStack(alignment: .bottom, spacing: 12) { h.line(40); PulseWords(p).padding(.trailing, self.t.pad) }
                 } else { h.line(40) }
             }
         }
-        .foregroundStyle(t.ink).frame(maxWidth: .infinity, alignment: .leading))
+        .foregroundStyle(self.t.ink).frame(maxWidth: .infinity, alignment: .leading))
     }
 
     // MARK: The pulse
@@ -194,7 +194,7 @@ extension Skin {
         p.gap = (size == .small ? smallPulse("gap") : nil) ?? k.number("pulse", "gap") ?? 20
         p.old = Double(k.number("pulse", "old") ?? 0.6)
         p.glow = k.number("pulse", "glow") ?? (palette.glow ? 6 : 0)
-        if size == .heart { p.grid = k.text("pulse", "grid").flatMap { k.color($0) } ?? t.line }
+        if size == .heart { p.grid = k.text("pulse", "grid").flatMap { k.color($0) } ?? self.t.line }
         if size == .small { p.width = min(p.width, 1.75) }
         return p
     }
@@ -204,49 +204,49 @@ extension Skin {
 
     func panel(_ p: Panel) -> AnyView {
         AnyView(VStack(alignment: .leading, spacing: 8) {
-            if let x = p.title { x.type(.headline).foregroundStyle(t.ink).frame(maxWidth: .infinity, alignment: .leading).padding(.top, 6) }
+            if let x = p.title { x.type(.headline).foregroundStyle(self.t.ink).frame(maxWidth: .infinity, alignment: .leading).padding(.top, 6) }
             if p.clear { p.content } else { card(p.content) }
-            if let n = p.note { n.type(.footnote).foregroundStyle(t.dim).fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity, alignment: .leading) }
+            if let n = p.note { n.type(.footnote).foregroundStyle(self.t.dim).fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity, alignment: .leading) }
         }
-        .padding(.horizontal, t.pad))
+        .padding(.horizontal, self.t.pad))
     }
 
     func row(_ content: AnyView, _ place: RowPlace) -> AnyView {
         AnyView(content
-            .frame(maxWidth: .infinity, minHeight: place.flush ? nil : max(28, t.row - 16), alignment: .leading)
-            .padding(.horizontal, place.flush ? 0 : t.inset).padding(.vertical, place.flush ? 0 : 10)
+            .frame(maxWidth: .infinity, minHeight: place.flush ? nil : max(28, self.t.row - 16), alignment: .leading)
+            .padding(.horizontal, place.flush ? 0 : self.t.inset).padding(.vertical, place.flush ? 0 : 10)
             .overlay(alignment: .bottom) {
-                if !place.last && !place.bare { Rectangle().fill(t.line).frame(height: max(0.5, t.border)).padding(.horizontal, t.inset).accessibilityHidden(true) }
+                if !place.last && !place.bare { Rectangle().fill(self.t.line).frame(height: max(0.5, self.t.border)).padding(.horizontal, self.t.inset).accessibilityHidden(true) }
             })
     }
 
     func card(_ content: AnyView) -> AnyView { AnyView(content.frame(maxWidth: .infinity, alignment: .leading).modifier(ThemedCard())) }
 
-    func pressedRow() -> AnyView { AnyView(RoundedRectangle(cornerRadius: min(t.radius, 12), style: .continuous).fill(t.selection)) }
+    func pressedRow() -> AnyView { AnyView(RoundedRectangle(cornerRadius: min(self.t.radius, 12), style: .continuous).fill(self.t.selection)) }
 
     // MARK: Controls
 
     func button(_ b: ButtonLook) -> AnyView {
-        let r = min(t.radius >= 12 ? 100 : t.radius, 100)
+        let r = min(self.t.radius >= 12 ? 100 : self.t.radius, 100)
         switch b.kind {
         case .text:
             return AnyView(b.label.type(.body.weight(.semibold)).foregroundStyle(b.destructive ? Color.coral : Color.phosphor).opacity(b.enabled ? b.pressed ? 0.6 : 1 : 0.45)
                 .frame(minHeight: 44).contentShape(Rectangle()))
         case .small:
-            return AnyView(b.label.type(.subheadline.weight(.semibold)).lineLimit(1).foregroundStyle(b.destructive ? Color.coral : t.buttonInk).opacity(b.enabled ? 1 : 0.45)
+            return AnyView(b.label.type(.subheadline.weight(.semibold)).lineLimit(1).foregroundStyle(b.destructive ? Color.coral : self.t.buttonInk).opacity(b.enabled ? 1 : 0.45)
                 .padding(.horizontal, 14).frame(minHeight: 36)
-                .background(b.pressed ? t.selection : t.button, in: RoundedRectangle(cornerRadius: r, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: r, style: .continuous).strokeBorder(b.enabled ? t.edge : t.track, lineWidth: max(1, t.border)))
+                .background(b.pressed ? self.t.selection : self.t.button, in: RoundedRectangle(cornerRadius: r, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: r, style: .continuous).strokeBorder(b.enabled ? self.t.edge : self.t.track, lineWidth: max(1, self.t.border)))
                 .contentShape(Rectangle().inset(by: -4)))
         default:
-            let filled = b.kind != .soft, fill = b.kind == .danger ? Skins.tokens.danger! : t.action, ink = b.kind == .danger ? Skins.tokens.dangerInk : t.actionInk
+            let filled = b.kind != .soft, fill = b.kind == .danger ? Skins.tokens.danger! : self.t.action, ink = b.kind == .danger ? Skins.tokens.dangerInk : self.t.actionInk
             return AnyView(b.label.type(.headline).multilineTextAlignment(.center)
-                .foregroundStyle(!b.enabled ? AnyShapeStyle(t.hint) : filled ? AnyShapeStyle(ReadableOn(fill: fill, ink: ink)) : AnyShapeStyle(b.destructive ? Color.coral : t.buttonInk))
+                .foregroundStyle(!b.enabled ? AnyShapeStyle(self.t.hint) : filled ? AnyShapeStyle(ReadableOn(fill: fill, ink: ink)) : AnyShapeStyle(b.destructive ? Color.coral : self.t.buttonInk))
                 .padding(.horizontal, 20).padding(.vertical, 12)
-                .frame(maxWidth: b.wide ? .infinity : nil, minHeight: t.buttonHeight)
-                .background(filled ? b.enabled ? fill : t.track : b.pressed ? t.selection : t.button, in: RoundedRectangle(cornerRadius: r, style: .continuous))
+                .frame(maxWidth: b.wide ? .infinity : nil, minHeight: self.t.buttonHeight)
+                .background(filled ? b.enabled ? fill : self.t.track : b.pressed ? self.t.selection : self.t.button, in: RoundedRectangle(cornerRadius: r, style: .continuous))
                 .overlay { if filled && b.pressed { RoundedRectangle(cornerRadius: r, style: .continuous).fill(.black.opacity(0.18)) } }
-                .overlay { if !filled { RoundedRectangle(cornerRadius: r, style: .continuous).strokeBorder(b.enabled ? t.edge : t.track, lineWidth: max(1, t.border)) } }
+                .overlay { if !filled { RoundedRectangle(cornerRadius: r, style: .continuous).strokeBorder(b.enabled ? self.t.edge : self.t.track, lineWidth: max(1, self.t.border)) } }
                 .contentShape(Rectangle()))
         }
     }
@@ -256,18 +256,18 @@ extension Skin {
 
     func check(_ s: CheckState, enabled: Bool) -> AnyView {
         AnyView(ZStack {
-            if s == .off { RoundedRectangle(cornerRadius: min(6, t.radius)).strokeBorder(t.edge, lineWidth: 1.5) }
+            if s == .off { RoundedRectangle(cornerRadius: min(6, self.t.radius)).strokeBorder(self.t.edge, lineWidth: 1.5) }
             else {
-                RoundedRectangle(cornerRadius: min(6, t.radius)).fill(t.accent)
-                if s == .on { Icon("check").font(.system(size: 13, weight: .bold)).foregroundStyle(ReadableOn(fill: t.accent, ink: t.accentInk)) }
-                else { Capsule().fill(ReadableOn(fill: t.accent, ink: t.accentInk)).frame(width: 10, height: 2.5) }
+                RoundedRectangle(cornerRadius: min(6, self.t.radius)).fill(self.t.accent)
+                if s == .on { Icon("check").font(.system(size: 13, weight: .bold)).foregroundStyle(ReadableOn(fill: self.t.accent, ink: self.t.accentInk)) }
+                else { Capsule().fill(ReadableOn(fill: self.t.accent, ink: self.t.accentInk)).frame(width: 10, height: 2.5) }
             }
         }
         .frame(width: 22, height: 22).opacity(enabled ? 1 : 0.45))
     }
 
     func choice(_ c: ChoiceLook) -> AnyView {
-        let r = t.radius >= 12 ? 100 : t.radius
+        let r = self.t.radius >= 12 ? 100 : self.t.radius
         return AnyView(HStack(spacing: 0) {
             ForEach(c.options) { o in
                 ChoiceButton(o) {
@@ -275,51 +275,51 @@ extension Skin {
                         if let i = o.icon { Icon(i, on: o.on).type(.subheadline) }
                         if !o.title.isEmpty { Text(o.title).type(.subheadline.weight(o.on ? .semibold : .medium)).multilineTextAlignment(.center).minimumScaleFactor(0.8) }
                     }
-                    .foregroundStyle(o.on ? t.selectionInk : t.dim)
+                    .foregroundStyle(o.on ? self.t.selectionInk : self.t.dim)
                     .padding(.horizontal, 8).frame(maxWidth: .infinity, minHeight: 38)
-                    .background(o.on ? t.selection : .clear, in: RoundedRectangle(cornerRadius: max(0, r - 3), style: .continuous))
+                    .background(o.on ? self.t.selection : .clear, in: RoundedRectangle(cornerRadius: max(0, r - 3), style: .continuous))
                 }
             }
         }
         .padding(3)
-        .overlay(RoundedRectangle(cornerRadius: r, style: .continuous).strokeBorder(t.edge, lineWidth: max(1, t.border))))
+        .overlay(RoundedRectangle(cornerRadius: r, style: .continuous).strokeBorder(self.t.edge, lineWidth: max(1, self.t.border))))
     }
 
     func menuLabel(_ text: String) -> AnyView {
-        AnyView(HStack(spacing: 6) { Text(text).type(.body).lineLimit(1); Icon("down").type(.footnote) }.foregroundStyle(t.dim).frame(minHeight: 44).contentShape(Rectangle()))
+        AnyView(HStack(spacing: 6) { Text(text).type(.body).lineLimit(1); Icon("down").type(.footnote) }.foregroundStyle(self.t.dim).frame(minHeight: 44).contentShape(Rectangle()))
     }
 
     func slider(_ s: SliderLook) -> AnyView {
         let x = 10 + (s.width - 20) * min(max(s.fraction, 0), 1)
         return AnyView(ZStack(alignment: .leading) {
-            Capsule().fill(t.track).frame(height: 4)
-            Capsule().fill(t.accent).frame(width: max(4, x), height: 4)
-            Circle().fill(t.ink).overlay(Circle().strokeBorder(t.surface, lineWidth: 3)).frame(width: 26, height: 26).offset(x: x - 13)
+            Capsule().fill(self.t.track).frame(height: 4)
+            Capsule().fill(self.t.accent).frame(width: max(4, x), height: 4)
+            Circle().fill(self.t.ink).overlay(Circle().strokeBorder(self.t.surface, lineWidth: 3)).frame(width: 26, height: 26).offset(x: x - 13)
         }
         .opacity(s.enabled ? 1 : 0.45).frame(height: 44))
     }
 
     func field(_ f: FieldLook) -> AnyView {
-        let r = t.radius >= 12 ? 23 : t.radius
+        let r = self.t.radius >= 12 ? 23 : self.t.radius
         return AnyView(HStack(spacing: 10) {
-            if let i = f.icon { Icon(i).type(.body).foregroundStyle(t.dim) }
-            f.content.type(.body).foregroundStyle(t.ink)
+            if let i = f.icon { Icon(i).type(.body).foregroundStyle(self.t.dim) }
+            f.content.type(.body).foregroundStyle(self.t.ink)
         }
-        .padding(.horizontal, 16).padding(.vertical, 10).frame(minHeight: t.field_)
-        .background(t.surface, in: RoundedRectangle(cornerRadius: r, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: r, style: .continuous).strokeBorder(f.trouble ? Color.coral : f.focused ? t.accent : t.edge, lineWidth: f.focused ? 2 : max(1, t.border))))
+        .padding(.horizontal, 16).padding(.vertical, 10).frame(minHeight: self.t.field_)
+        .background(self.t.surface, in: RoundedRectangle(cornerRadius: r, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: r, style: .continuous).strokeBorder(f.trouble ? Color.coral : f.focused ? self.t.accent : self.t.edge, lineWidth: f.focused ? 2 : max(1, self.t.border))))
     }
 
     func meter(_ m: Meter) -> AnyView {
         AnyView(GeometryReader { g in
             let f = min(max(m.fraction, 0), 1)
             ZStack(alignment: .leading) {
-                Capsule().fill(t.track).frame(height: 4)
-                if palette.oneBit { VitalFill(stress: m.tone == .warn ? 1 : m.tone == .busy ? 0.6 : 0).frame(width: max(4, g.size.width * f), height: 7) }
+                Capsule().fill(self.t.track).frame(height: 4)
+                if self.palette.oneBit { VitalFill(stress: m.tone == .warn ? 1 : m.tone == .busy ? 0.6 : 0).frame(width: max(4, g.size.width * f), height: 7) }
                 else { Capsule().fill(m.color).frame(width: max(4, g.size.width * f), height: 4) }
                 if let k = m.mark {
                     // two points of the page on either side, so the mark shows on full and empty alike
-                    Rectangle().fill(t.surface).frame(width: 6, height: 12).overlay { Capsule().fill(t.dim).frame(width: 2) }.offset(x: g.size.width * min(max(k, 0), 1) - 3)
+                    Rectangle().fill(self.t.surface).frame(width: 6, height: 12).overlay { Capsule().fill(self.t.dim).frame(width: 2) }.offset(x: g.size.width * min(max(k, 0), 1) - 3)
                 }
             }
             .frame(maxHeight: .infinity)
@@ -334,14 +334,14 @@ extension Skin {
 
     // MARK: Bigger pieces
 
-    func round(_ a: RoundLook) -> AnyView { AnyView(RoundDefault(look: a, shape: t.radius >= 12 ? 100 : t.radius)) }
+    func round(_ a: RoundLook) -> AnyView { AnyView(RoundDefault(look: a, shape: self.t.radius >= 12 ? 100 : self.t.radius)) }
 
     func toolTile(_ x: ToolTile) -> AnyView {
         AnyView(HStack(alignment: .top, spacing: 12) {
-            Icon(x.icon).type(.title3.weight(.regular)).foregroundStyle(t.accent).frame(width: 24).padding(.top, 1)
+            Icon(x.icon).type(.title3.weight(.regular)).foregroundStyle(self.t.accent).frame(width: 24).padding(.top, 1)
             VStack(alignment: .leading, spacing: 1) {
-                Text(x.title).type(.body.weight(.medium)).foregroundStyle(t.ink)
-                if !x.brief.isEmpty { Text(x.brief).type(.footnote).foregroundStyle(x.on ? t.accent : t.dim) }
+                Text(x.title).type(.body.weight(.medium)).foregroundStyle(self.t.ink)
+                if !x.brief.isEmpty { Text(x.brief).type(.footnote).foregroundStyle(x.on ? self.t.accent : self.t.dim) }
             }
             .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
@@ -355,58 +355,58 @@ extension Skin {
                 Icon(n.icon).type(.body).foregroundStyle(n.warm ? Color.amber : Color.phosphor)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(n.title).type(.headline)
-                    Text(n.line).type(.subheadline).foregroundStyle(t.dim).fixedSize(horizontal: false, vertical: true)
+                    Text(n.line).type(.subheadline).foregroundStyle(self.t.dim).fixedSize(horizontal: false, vertical: true)
                 }
             }
             n.actions
         }
-        .padding(t.inset))))
+        .padding(self.t.inset))))
     }
 
     func fileRow(_ f: FileLook) -> AnyView {
         AnyView(HStack(spacing: 12) {
             if f.picking { check(f.picked ? .on : .off, enabled: true) }
-            Group { if let x = f.thumb { x } else { Icon(f.icon).type(.title3.weight(.regular)).foregroundStyle(f.folder ? t.folder ?? t.accent : t.dim) } }.frame(width: 32, height: 32)
+            Group { if let x = f.thumb { x } else { Icon(f.icon).type(.title3.weight(.regular)).foregroundStyle(f.folder ? self.t.folder ?? self.t.accent : self.t.dim) } }.frame(width: 32, height: 32)
             VStack(alignment: .leading, spacing: 1) {
                 Text(f.name).type(.body.weight(f.picked ? .semibold : .regular)).lineLimit(1).truncationMode(.middle)
-                if !f.detail.isEmpty { Text(f.detail).type(.footnote).foregroundStyle(t.dim).lineLimit(1) }
+                if !f.detail.isEmpty { Text(f.detail).type(.footnote).foregroundStyle(self.t.dim).lineLimit(1) }
             }
             Spacer(minLength: 4)
-            if !f.size.isEmpty { Text(f.size).type(.subheadline.monospacedDigit()).foregroundStyle(t.dim) }
+            if !f.size.isEmpty { Text(f.size).type(.subheadline.monospacedDigit()).foregroundStyle(self.t.dim) }
         }
-        .foregroundStyle(t.ink).contentShape(Rectangle()))
+        .foregroundStyle(self.t.ink).contentShape(Rectangle()))
     }
 
     func fileCell(_ f: FileLook) -> AnyView {
         AnyView(VStack(spacing: 6) {
-            Group { if let x = f.thumb { x } else { Icon(f.icon).font(.system(size: 44)).foregroundStyle(f.folder ? t.folder ?? t.accent : t.dim) } }.frame(width: 72, height: 72)
+            Group { if let x = f.thumb { x } else { Icon(f.icon).font(.system(size: 44)).foregroundStyle(f.folder ? self.t.folder ?? self.t.accent : self.t.dim) } }.frame(width: 72, height: 72)
                 .overlay(alignment: .topTrailing) { if f.picking { check(f.picked ? .on : .off, enabled: true).offset(x: 6, y: -6) } }
             Text(f.name).type(.footnote).lineLimit(2).multilineTextAlignment(.center)
-            Text([f.size, f.when].filter { !$0.isEmpty }.joined(separator: " · ")).type(.caption2).foregroundStyle(t.dim).lineLimit(1).minimumScaleFactor(0.8)
+            Text([f.size, f.when].filter { !$0.isEmpty }.joined(separator: " · ")).type(.caption2).foregroundStyle(self.t.dim).lineLimit(1).minimumScaleFactor(0.8)
         }
-        .foregroundStyle(t.ink).padding(6).frame(maxWidth: .infinity)
-        .background(f.picked ? t.selection : .clear, in: RoundedRectangle(cornerRadius: min(t.radius, 12), style: .continuous)).contentShape(Rectangle()))
+        .foregroundStyle(self.t.ink).padding(6).frame(maxWidth: .infinity)
+        .background(f.picked ? self.t.selection : .clear, in: RoundedRectangle(cornerRadius: min(self.t.radius, 12), style: .continuous)).contentShape(Rectangle()))
     }
 
     func bigNumber(_ value: String, unit: String, word: String?) -> AnyView {
         AnyView(HStack(alignment: .lastTextBaseline, spacing: 8) {
             Text(value).modifier(BigFigure(size: 64)).contentTransition(.numericText())
             VStack(alignment: .leading, spacing: 0) {
-                Text(unit).type(.body).foregroundStyle(t.dim)
+                Text(unit).type(.body).foregroundStyle(self.t.dim)
                 if let word { Text(word).type(.headline) }
             }
         }
-        .foregroundStyle(t.ink).lineLimit(1))
+        .foregroundStyle(self.t.ink).lineLimit(1))
     }
 
     func empty(_ e: EmptyLook) -> AnyView {
         AnyView(VStack(alignment: .leading, spacing: 6) {
-            Icon(e.icon).type(.title3).foregroundStyle(t.dim)
+            Icon(e.icon).type(.title3).foregroundStyle(self.t.dim)
             Text(e.title).type(.headline)
-            if !e.line.isEmpty { Text(e.line).type(.subheadline).foregroundStyle(t.dim) }
+            if !e.line.isEmpty { Text(e.line).type(.subheadline).foregroundStyle(self.t.dim) }
             if let a = e.action { a.padding(.top, 8) }
         }
-        .foregroundStyle(t.ink).fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity, alignment: .leading))
+        .foregroundStyle(self.t.ink).fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity, alignment: .leading))
     }
 
     func strip(_ s: Strip) -> AnyView {
@@ -415,39 +415,39 @@ extension Skin {
             Text(s.text).type(.subheadline.weight(.medium)).lineLimit(3).multilineTextAlignment(.leading)
             if let a = s.action { Spacer(minLength: 0); Button(a.title, action: a.go).buttonStyle(SkinButton(kind: .text)) }
         }
-        .foregroundStyle(t.ink).padding(.horizontal, 18).padding(.vertical, s.action == nil ? 10 : 0).frame(minHeight: 44)
-        .background { RoundedRectangle(cornerRadius: t.radius >= 12 ? 22 : t.radius, style: .continuous).fill(t.surface).shadow(color: t.shadow, radius: 12, y: 6) }
-        .overlay(RoundedRectangle(cornerRadius: t.radius >= 12 ? 22 : t.radius, style: .continuous).strokeBorder(t.line, lineWidth: max(1, t.border))))
+        .foregroundStyle(self.t.ink).padding(.horizontal, 18).padding(.vertical, s.action == nil ? 10 : 0).frame(minHeight: 44)
+        .background { RoundedRectangle(cornerRadius: self.t.radius >= 12 ? 22 : self.t.radius, style: .continuous).fill(self.t.surface).shadow(color: self.t.shadow, radius: 12, y: 6) }
+        .overlay(RoundedRectangle(cornerRadius: self.t.radius >= 12 ? 22 : self.t.radius, style: .continuous).strokeBorder(self.t.line, lineWidth: max(1, self.t.border))))
     }
 
     func dialog(_ d: DialogLook) -> AnyView {
-        let r = t.radius >= 12 ? 28 : t.radius
+        let r = self.t.radius >= 12 ? 28 : self.t.radius
         return AnyView(ZStack(alignment: .bottom) {
-            t.shade.ignoresSafeArea().onTapGesture(perform: d.close).accessibilityHidden(true)
+            self.t.shade.ignoresSafeArea().onTapGesture(perform: d.close).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 14) {
                 Text(d.title).type(.title2).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
-                if let m = d.message { DialogScroll { m.type(.body).foregroundStyle(t.dim).frame(maxWidth: .infinity, alignment: .leading) } }
+                if let m = d.message { DialogScroll { m.type(.body).foregroundStyle(self.t.dim).frame(maxWidth: .infinity, alignment: .leading) } }
                 if let f = d.fields { f }
                 DialogButtons(d.buttons).padding(.top, 6)
             }
-            .foregroundStyle(t.ink).padding(24).frame(maxWidth: 460)
-            .background { RoundedRectangle(cornerRadius: r, style: .continuous).fill(t.surface).shadow(color: t.shadow, radius: 24, y: 12) }
-            .overlay(RoundedRectangle(cornerRadius: r, style: .continuous).strokeBorder(t.line, lineWidth: max(1, t.border)))
+            .foregroundStyle(self.t.ink).padding(24).frame(maxWidth: 460)
+            .background { RoundedRectangle(cornerRadius: r, style: .continuous).fill(self.t.surface).shadow(color: self.t.shadow, radius: 24, y: 12) }
+            .overlay(RoundedRectangle(cornerRadius: r, style: .continuous).strokeBorder(self.t.line, lineWidth: max(1, self.t.border)))
             .padding(12)
         })
     }
 
     /// A key on Remote's keyboard, already the right size.
     func key(_ label: AnyView, on: Bool, locked: Bool) -> AnyView {
-        AnyView(label.foregroundStyle(on ? AnyShapeStyle(ReadableOn(fill: t.accent, ink: t.accentInk)) : AnyShapeStyle(t.ink))
+        AnyView(label.foregroundStyle(on ? AnyShapeStyle(ReadableOn(fill: self.t.accent, ink: self.t.accentInk)) : AnyShapeStyle(self.t.ink))
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(on ? t.accent : t.surface, in: RoundedRectangle(cornerRadius: t.radius >= 12 ? 10 : min(t.radius, 6), style: .continuous))
-            .overlay { if t.radius < 12 { RoundedRectangle(cornerRadius: min(t.radius, 6)).strokeBorder(t.edge) } })
+            .background(on ? self.t.accent : self.t.surface, in: RoundedRectangle(cornerRadius: self.t.radius >= 12 ? 10 : min(self.t.radius, 6), style: .continuous))
+            .overlay { if self.t.radius < 12 { RoundedRectangle(cornerRadius: min(self.t.radius, 6)).strokeBorder(self.t.edge) } })
     }
 
     /// Remote's trackpad, behind the fingers.
     func pad(_ hint: String) -> AnyView {
-        AnyView(card(AnyView(Text(hint).type(.body).multilineTextAlignment(.center).foregroundStyle(t.dim).padding(12).frame(maxWidth: .infinity, maxHeight: .infinity))))
+        AnyView(card(AnyView(Text(hint).type(.body).multilineTextAlignment(.center).foregroundStyle(self.t.dim).padding(12).frame(maxWidth: .infinity, maxHeight: .infinity))))
     }
 
     // MARK: Whole pages and extras

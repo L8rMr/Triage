@@ -18,7 +18,7 @@ struct ReportR: Decodable {
 
 struct ReportScreen: View {
     let id: String, title: String, help: String
-    @MainActor static var sensors: ReportScreen {
+    nonisolated static var sensors: ReportScreen {
         ReportScreen(id: "sensors", title: "Temperatures and Fans", help: "How hot the \(W.mac) is, how fast its fans spin, and how hard the graphics chip is working and for which app. Updated every 2 seconds.")
     }
     @EnvironmentObject var link: MacLink
