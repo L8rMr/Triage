@@ -196,6 +196,7 @@ struct MainView: View {
     @State private var again: [Pane: Int] = [:]
     @State private var typing = false
     @State private var showComputers = false
+    @State private var showHeart = false
 
     private func tab(_ p: Pane) -> TabItem {
         TabItem(pane: p, on: section == p, badge: p == .home ? asks.everything.count : 0) {
@@ -211,9 +212,10 @@ struct MainView: View {
     }
 
     private var content: some View {
-        let wide = hsc == .regular
+        let wide = hsc == .regular, pulse = PulseOf<EmptyView>.read(link)
         return Worn { s in
-            s.shell(Shell(wide: wide, tabs: Pane.tabs.map(tab), sidebar: side, full: section == .remote && (wide || room.full), typing: typing) { under in
+            s.shell(Shell(wide: wide, tabs: Pane.tabs.map(tab), sidebar: side, full: section == .remote && (wide || room.full), typing: typing, pulse: pulse,
+                          line: { h in AnyView(PulseLine(reading: pulse, height: h) { showHeart = true }) }, openHeart: { showHeart = true }) { under in
                 // edge to edge where nothing's docked: the pages know the phone's own safe areas
                 let edges: Edge.Set = under > 0 || typing || wide || room.full ? .all : .top
                 return AnyView(pages(wide).ignoresSafeArea(.container, edges: edges).environment(\.under, typing ? 0 : under).environment(\.wideShell, wide))
@@ -223,6 +225,7 @@ struct MainView: View {
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in if !wide { typing = true } }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in typing = false }
         .skinSheet(isPresented: $showComputers) { ComputersSheet { showComputers = false } }
+        .skinSheet(isPresented: $showHeart) { SheetStack { HeartScreen() }.environmentObject(link) }
         // one place to switch computers per layout: the sidebar's Computers list when open, the title-bar menu when
         // closed (the remote screen keeps its own chips). The old floating strip sat on top of the title bar.
         .onChange(of: section) { old, new in

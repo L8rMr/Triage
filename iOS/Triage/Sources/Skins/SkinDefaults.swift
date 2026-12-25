@@ -265,6 +265,8 @@ extension Skin {
     /// nil: the phone's own switch, in the look's color.
     func toggle(_ on: Bool, enabled: Bool) -> AnyView? { nil }
 
+    var toggleLeads: Bool { false }
+
     func check(_ s: CheckState, enabled: Bool) -> AnyView {
         AnyView(ZStack {
             if s == .off { RoundedRectangle(cornerRadius: min(6, self.t.radius)).strokeBorder(self.t.edge, lineWidth: 1.5) }

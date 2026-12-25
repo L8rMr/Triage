@@ -398,7 +398,12 @@ struct SkinToggle: ToggleStyle {
         Worn { s in
             if let own = s.toggle(c.isOn, enabled: enabled) {
                 Button { UISelectionFeedbackGenerator().selectionChanged(); c.isOn.toggle() } label: {
-                    HStack(spacing: 12) { if !bare { c.label.frame(maxWidth: .infinity, alignment: .leading) }; own }.frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
+                    HStack(spacing: 12) {
+                        if s.toggleLeads { own }
+                        if !bare { c.label.frame(maxWidth: .infinity, alignment: .leading) }
+                        if !s.toggleLeads { own }
+                    }
+                    .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
                 }
                 .buttonStyle(PlainPress()).accessibilityRepresentation { Toggle(isOn: c.$isOn) { c.label }.toggleStyle(.switch) }
             } else {
