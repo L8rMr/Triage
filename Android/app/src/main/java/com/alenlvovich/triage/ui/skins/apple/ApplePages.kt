@@ -123,7 +123,7 @@ internal fun AppleHome(s: HomeState) = Column(Modifier.fillMaxSize().verticalScr
 
 @Composable
 internal fun AppleHeart(s: HeartState) = BoxWithConstraints(Modifier.fillMaxSize()) {
-    val p = Triage.palette; val ink = if (s.offline) glass.mark else pulseColor(s.vitals.bpm)
+    val p = Triage.palette; val ink = if (s.offline) glass.mark else pulseColor(s.vitals.bpm); val tall = if (maxWidth > 700.dp) 160.dp else 132.dp
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         Headline(s.sentence, Modifier.padding(horizontal = 16.dp))
         Row(Modifier.padding(horizontal = 16.dp).padding(top = 10.dp), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -134,7 +134,7 @@ internal fun AppleHeart(s: HeartState) = BoxWithConstraints(Modifier.fillMaxSize
                 s.vitals.uptime?.let { Text("On for ${Fmt.span(it)}", style = MaterialTheme.typography.bodyMedium, color = p.secondary) }
             }
         }
-        EcgView(s.vitals.bpm, ink, Modifier.fillMaxWidth().padding(vertical = 10.dp).height(if (maxWidth > 700.dp) 160.dp else 132.dp).graphicsLayer(), flat = s.offline, haptics = s.feel && !s.offline, said = s.heart.said)
+        EcgView(s.vitals.bpm, ink, Modifier.fillMaxWidth().padding(vertical = 10.dp).height(tall).graphicsLayer(), flat = s.offline, haptics = s.feel && !s.offline, said = s.heart.said)
         Column(Modifier.padding(horizontal = 16.dp)) {
             s.fix?.let { f -> AppleButton(ButtonSpec(ButtonKind.Main, true, true, Place.Page, f.run), Modifier.fillMaxWidth().padding(bottom = 12.dp)) { Text(f.title) } }
             if (s.history.size > 4) Lately(s.history)
