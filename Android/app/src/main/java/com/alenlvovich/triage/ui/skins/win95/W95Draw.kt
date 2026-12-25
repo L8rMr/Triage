@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.alenlvovich.triage.ui.skin.Kit
 import kotlin.math.abs
@@ -231,7 +232,7 @@ internal fun Density.letters(ep: Int, bold: Boolean = false, most: Float = 9f, f
     }
     val line = if (fixed) (if (size == 13) 16 else 22) else Lines[Sizes.indexOf(size)]
     return TextStyle(fontFamily = Kit.family((if (fixed) "Triage Fixed " else "Triage Dialog ") + size), fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal,
-        fontSize = (size * n).toFloat().toSp(), lineHeight = (line * n).toFloat().toSp(), letterSpacing = 0.sp)
+        fontSize = (size * n).toFloat().toSp(), lineHeight = (line.toFloat() / size).em, letterSpacing = 0.sp)
 }
 private val Sizes = listOf(11, 13, 16, 19, 24)
 private val Lines = listOf(13, 16, 20, 24, 29)

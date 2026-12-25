@@ -379,7 +379,7 @@ internal fun W95Level(l: LevelSpec, modifier: Modifier) {
 /** A line around things that belong together, with their name on it. */
 @Composable
 internal fun GroupBox(title: String, modifier: Modifier = Modifier, side: Dp = 10.dp, low: Dp = 8.dp, content: @Composable ColumnScope.() -> Unit) = CompositionLocalProvider(LocalGround provides Ground.Face) {
-    val t = type(16); val half = with(LocalDensity.current) { (t.lineHeight.toPx() / 2).roundToInt().toDp() }
+    val t = type(16); val half = with(LocalDensity.current) { (t.fontSize.toPx() * 0.625f).roundToInt().toDp() }
     Box(modifier.fillMaxWidth()) {
         Column(Modifier.fillMaxWidth().padding(top = if (title.isEmpty()) 0.dp else half).etched().padding(start = side, end = side, top = if (title.isEmpty()) 8.dp else half + 4.dp, bottom = low), content = content)
         if (title.isNotEmpty()) Text(title, Modifier.padding(start = 8.dp, end = 8.dp).background(Face).padding(horizontal = 4.dp).semantics { heading() }, style = t, color = Color.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)

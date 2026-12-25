@@ -49,6 +49,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -56,6 +57,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import com.alenlvovich.triage.ui.components.ButtonKind
 import com.alenlvovich.triage.ui.skin.ButtonSpec
@@ -111,9 +113,15 @@ private fun TitleBar(title: String, off: Boolean, heart: HeartNow?, open: (() ->
     val ink = if (off) Color.Black else Triage.palette.onAccent
     Row(Modifier.fillMaxWidth().height(TitleTall).background(if (off) Shadow else Triage.palette.accent).padding(start = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         if (picture) { Pix("appmark", 16); Spacer(Modifier.width(6.dp)) }
-        Text(title, Modifier.weight(1f).semantics { heading() }, style = type(16, true, 1.3f), color = ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        // a long name takes the smaller letters before it would be cut
+        BoxWithConstraints(Modifier.weight(1f)) {
+            val m = rememberTextMeasurer(); val room = constraints.maxWidth; val big = type(16, true, 1.3f); val middle = type(16, true, 1f); val small = type(13, true, 1f); val short = title.removeSuffix(" - Triage")
+            val (words, look) = remember(title, room, big) { listOf(title to big, short to big, short to middle).firstOrNull { (t, s) -> m.measure(t, s, softWrap = false, maxLines = 1).size.width <= room } ?: (short to small) }
+            Text(words, Modifier.semantics { heading() }, style = look, color = ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        Spacer(Modifier.width(6.dp))
         if (heart != null) Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxHeight().let { m -> if (open == null) m else m.clickable(role = Role.Button, onClickLabel = "Open Heart", onClick = open) }.semantics(mergeDescendants = true) {}) {
-            Box(Modifier.size(76.dp, 24.dp).background(Color.Black)) { PulseButton(heart, Modifier.fillMaxSize(), PulsePlace.Small, null) }
+            Box(Modifier.size(76.dp, 24.dp).graphicsLayer { clip = true }.background(Color.Black)) { PulseButton(heart, Modifier.fillMaxSize(), PulsePlace.Small, null) }
             Text(heart.number?.let { "$it bpm, ${heart.word}" } ?: heart.word, Modifier.padding(horizontal = 6.dp).clearAndSetSemantics {}, style = type(13, most = 1f), color = ink, maxLines = 1)
         }
         CompositionLocalProvider(LocalBar provides Bar.Title) { buttons() }
@@ -127,7 +135,7 @@ private fun CommandBar(s: ShellState, tree: Boolean) {
         val c = s.computer
         if (s.back != null) {
             Raised(s.back, Modifier.height(44.dp)) { Row(Modifier.padding(start = 6.dp, end = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) { Pix("back", 16); Text("Back", style = type(16, most = 1.3f), color = Color.Black) } }
-            Panel(s.about ?: "", Modifier.weight(1f).height(44.dp))
+            s.about?.let { Panel(it, Modifier.weight(1f).height(44.dp)) } ?: Spacer(Modifier.weight(1f))
         } else if (c != null) Row(Modifier.weight(1f).height(44.dp).bevel(Bevel.Field, Color.White).padding(2.dp).then(c.swipe).clickable(role = Role.Button, onClick = c.open).semantics(mergeDescendants = true) { contentDescription = c.said }, verticalAlignment = Alignment.CenterVertically) {
             Spacer(Modifier.width(8.dp)); Pix("computer", 16, gray = !c.up); Spacer(Modifier.width(8.dp))
             Text(c.name, Modifier.weight(1f).clearAndSetSemantics {}, style = type(16, most = 1.3f), color = Color.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -186,11 +194,11 @@ private fun Leaf(icon: String, title: String, last: Boolean?, on: Boolean, open:
 @Composable
 internal fun Tip(text: String, modifier: Modifier = Modifier) = Text(text, modifier.drawBehind { drawRect(Color(0xFFFFFFE1)); frame(Color.Black, Offset.Zero, size, dot.toFloat()) }.padding(horizontal = 10.dp, vertical = 6.dp), style = type(13), color = Color.Black)
 
-/** The pulse in its black well, with its number and word in two panels. [side]: the panels beside it, not under it. */
+/** The pulse in its black well (a layer of its own: only it is drawn again with each frame), with its number and word in two panels. [side]: the panels beside it, not under it. */
 @Composable
 internal fun Scope(h: HeartNow, tall: androidx.compose.ui.unit.Dp, place: PulsePlace, modifier: Modifier = Modifier, side: Boolean = false, open: (() -> Unit)?) {
     val inner = LocalDensity.current.dots(2)
-    val well = @Composable { m: Modifier -> Box(m.height(tall).scope(if (place == PulsePlace.Monitor) 16 else if (tall < 40.dp) 0 else 12).padding(inner)) { PulseButton(h, Modifier.fillMaxSize(), place, open) } }
+    val well = @Composable { m: Modifier -> Box(m.height(tall).graphicsLayer { clip = true }.scope(if (place == PulsePlace.Monitor) 16 else if (tall < 40.dp) 0 else 12).padding(inner)) { PulseButton(h, Modifier.fillMaxSize(), place, open) } }
     val words = @Composable { m: Modifier, wide: Boolean ->
         Row(m.let { x -> if (open == null) x else x.clickable(role = Role.Button, onClickLabel = "Open Heart", onClick = open) }, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
             Panel(h.number?.let { "$it bpm" } ?: "-- bpm", if (wide) Modifier.widthIn(min = 96.dp) else Modifier, bold = true); Panel(h.word, if (wide) Modifier.weight(1f) else Modifier, bold = true)
