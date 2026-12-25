@@ -27,7 +27,9 @@ public static class Glass
     public static Word Plain(string s) => new(s, Lit.Normal);
     public static Word Bold(string s) => new(s, Lit.Bold);
     /// The skin that's on.
-    public static PhosphorSkin Me => (PhosphorSkin)Triage.App.Skin.Current;
+    static PhosphorSkin? last;
+    /// This look. A panel still on screen for a moment after someone picks another theme keeps the one it was drawn with.
+    public static PhosphorSkin Me => last = Triage.App.Skin.Current as PhosphorSkin ?? last ?? new PhosphorSkin();
     public static SolidColorBrush Ink(Lit l) => Skin.B(Me.Of(l));
     /// Cut to a number of cells.
     public static string Fit(string s, int n) => n <= 0 ? "" : s.Length <= n ? s : n == 1 ? "…" : s[..(n - 1)].TrimEnd() + "…";
