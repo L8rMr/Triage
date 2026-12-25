@@ -298,7 +298,7 @@ public sealed class FilesPage : PageBase
         UIElement left = said.text != null
             ? Ui.H(10, Ui.Icon(said.text.Contains("Recycle Bin") ? "trash" : "check", 16, Look.Text), Ui.T(said.text, 13), said.action != null ? Ui.Link(said.action, () => { said = default; Foot(); Shell.Undo(); }) : null!)
             : Ui.H(0);
-        var d = Ui.Row(said.text == null && Skin.Current.Slot("files.foot", this) is { } extra ? extra : left, Ui.T(Status(A), 11, color: Look.Secondary).Also(t => t.Margin = new Thickness(16, 0, 0, 0)));
+        var d = Ui.Row(said.text == null && Skin.Current.Slot("files.foot", this) is { } extra ? extra : left, Ui.T(said.text != null && foot.ActualWidth > 0 && foot.ActualWidth < 660 * Look.TextScale ? "" : Status(A), 11, color: Look.Secondary).Also(t => t.Margin = new Thickness(16, 0, 0, 0)));
         d.MinHeight = 44; d.Margin = new Thickness(Skin.Current.T.Pad, 0, 26, 0); foot.Child = d;
     }
 
