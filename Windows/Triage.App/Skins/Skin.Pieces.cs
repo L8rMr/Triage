@@ -52,6 +52,8 @@ public abstract partial class Skin
 
     public virtual string MenuShadow => "False";
     public virtual double KnobWidth => 26;
+    /// True: a scrolled page never shows half a row at its foot.
+    public virtual bool WholeRows => false;
     /// How big the tray panel says how the PC is.
     public virtual double PanelTitle => 16;
     public virtual double BarWidth => 14;

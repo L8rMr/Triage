@@ -34,6 +34,8 @@ public sealed record PulseStyle
     public Brush? Back;
     /// The line fades toward this color instead of turning see-through, so a grid under it doesn't show.
     public Color? Over;
+    /// The dot at the pen, when it isn't the color of the line.
+    public Color? DotColor;
 }
 public enum PulseSize { Big, Heart, Rule, Panel, Tiny }
 

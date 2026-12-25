@@ -154,3 +154,31 @@ public sealed class RoundClip : Decorator
         g.Freeze(); Clip = g; return o;
     }
 }
+
+/// Never half a row: where a scrolled page meets the end of its window, the row that would be cut waits until there's room for all of it.
+public static class WholeRows
+{
+    public static ScrollViewer On(ScrollViewer s)
+    {
+        s.ScrollChanged += (_, e) => { if (ReferenceEquals(e.OriginalSource, s)) Trim(s); }; s.SizeChanged += (_, _) => Trim(s); s.Loaded += (_, _) => Trim(s); return s;
+    }
+    static void Trim(ScrollViewer s)
+    {
+        if (s.Content is not UIElement || Ui.Find<ScrollContentPresenter>(s) is not { ActualHeight: > 0 } view) return; double tall = view.ActualHeight, cut = tall;
+        if (s.VerticalOffset < s.ScrollableHeight - 1)
+            for (var i = 0; i < 6; i++) { var up = Top(view, view, cut); if (up >= cut - 0.5) break; cut = up; if (cut < Math.Max(tall * 0.5, tall - 180)) { cut = tall; break; } }
+        if (cut >= tall - 0.5) { if (view.Clip != null) view.Clip = null; return; }
+        if (view.Clip is RectangleGeometry was && Math.Abs(was.Rect.Bottom - cut) < 0.5) return; view.Clip = new RectangleGeometry(new Rect(-40, -40, view.ActualWidth + 80, cut + 40));
+    }
+    /// The top of the highest row that crosses this line.
+    static double Top(Visual view, DependencyObject at, double line)
+    {
+        var best = line; var n = VisualTreeHelper.GetChildrenCount(at);
+        for (var i = 0; i < n; i++)
+        {
+            if (VisualTreeHelper.GetChild(at, i) is not FrameworkElement { IsVisible: true } e || e.ActualHeight <= 0) continue; var y = e.TransformToAncestor(view).Transform(new Point()).Y; if (y >= line - 0.5 || y + e.ActualHeight <= line + 0.5) continue;
+            var row = e is Press or RowBox or System.Windows.Controls.Control and not ContentControl ? e.ActualHeight <= 120 : e.ActualHeight <= 60 && VisualTreeHelper.GetChildrenCount(e) == 0; best = Math.Min(best, row ? y : Top(view, e, line));
+        }
+        return best;
+    }
+}

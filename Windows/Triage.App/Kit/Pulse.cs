@@ -187,7 +187,7 @@ public sealed class PulseLine : FrameworkElement
         if (back < w) Draw(oldLine ??= Line(old, s), back, w);
         var y = h * s.Base - (h * s.Base - h * s.Top) * fresh[Col(head)];
         if (p > 0) dc.DrawRectangle(Skin.B(color), null, new Rect(at, Math.Round(y / p) * p - p, p * 2, p * 2));
-        else if (s.Dot > 0) dc.DrawEllipse(Skin.B(color), null, new Point(head, y), s.Width * s.Dot, s.Width * s.Dot);
+        else if (s.Dot > 0) dc.DrawEllipse(Skin.B(s.DotColor ?? color), null, new Point(head, y), s.Width * s.Dot, s.Width * s.Dot);
     }
 
     // MARK: Battery saver: 30 frames a second is plenty
