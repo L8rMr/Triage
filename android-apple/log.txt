@@ -1,1 +1,5 @@
-BUILD SUCCESSFUL in 2m 30s
+e: file:///home/runner/work/Triage/Triage/Android/app/src/main/java/com/alenlvovich/triage/ui/skins/apple/ApplePages.kt:137:97 'val maxWidth: Dp' cannot be called in this context with an implicit receiver. Use an explicit receiver if necessary.
+e: file:///home/runner/work/Triage/Triage/Android/app/src/main/java/com/alenlvovich/triage/ui/skins/apple/AppleParts.kt:158:39 Unresolved reference 'Shape'.
+> Task :app:compileDebugKotlin FAILED
+BUILD FAILED in 2m 38s
+no app to picture: the build failed
