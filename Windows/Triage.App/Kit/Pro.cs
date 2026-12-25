@@ -40,7 +40,7 @@ public static class Pro
         var v = Ui.V(10,
             Ui.Icon("lock", compact ? 16 : 26, Look.Secondary),
             Ui.T(feature, compact ? 14 : 18, FontWeights.SemiBold),
-            Ui.T(ended != null ? License.EndedLine(ended) : $"Part of Triage Pro — {License.Price} once. {TrialLine}", 12, color: Look.Secondary, wrap: true),
+            Ui.T(ended != null ? License.EndedLine(ended) : $"Part of the full version — {License.Price} once. {TrialLine}", 12, color: Look.Secondary, wrap: true),
             Ui.H(8, ended != null ? Ui.Btn(License.EndedButton(ended), () => Ended(ended), primary: true) : Ui.Btn("Buy", Buy, primary: true),
                 Ui.Btn("Enter Key", () => TriageApplication.Current.Go("settings:license"))));
         if (!compact) foreach (UIElement c in v.Children) if (c is FrameworkElement f) f.HorizontalAlignment = HorizontalAlignment.Center;
@@ -54,12 +54,12 @@ public static class Pro
     {
         var l = License.Shared;
         if (l.State == License.Kind.Licensed || License.Showcase) return null;
-        var text = l.State == License.Kind.Trial ? $"Pro trial · {l.DaysLeft} day{(l.DaysLeft == 1 ? "" : "s")}" : l.State == License.Kind.UpdatesEnded ? (l.Info?.Beta == true ? "Beta ended" : "Updates ended") : "Free";
+        var text = l.State == License.Kind.Trial ? $"Free trial · {l.DaysLeft} day{(l.DaysLeft == 1 ? "" : "s")}" : l.State == License.Kind.UpdatesEnded ? (l.Info?.Beta == true ? "Beta ended" : "Updates ended") : "Free";
         var t = Ui.T(text, 11, color: Look.Secondary);
         t.Cursor = Cursors.Hand;
         t.VerticalAlignment = VerticalAlignment.Center;
         t.Margin = new Thickness(8, 0, 8, 0);
-        t.ToolTip = l.State == License.Kind.Trial ? $"Everything in Triage Pro is on until {l.TrialEnds.ToLocalTime():MMM d}" : $"Triage Pro is {License.Price} once";
+        t.ToolTip = l.State == License.Kind.Trial ? $"Everything in the full version is on until {l.TrialEnds.ToLocalTime():MMM d}" : $"The full version is {License.Price} once";
         t.MouseLeftButtonUp += (_, _) => open();
         return t;
     }

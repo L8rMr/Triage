@@ -74,7 +74,7 @@ struct SettingsView: View {
                 Spacer()
                 if license.isLicensed, case .licensed(let i) = license.state {
                     Button { section = Section.license.rawValue } label: {
-                        Label("Triage Pro · \(i.lifetime || i.gift ? "Lifetime" : i.planName)", systemImage: "checkmark.seal.fill")
+                        Label(i.lifetime || i.gift ? "Full version · Lifetime" : i.planName, systemImage: "checkmark.seal.fill")
                             .font(.ui(size: 11, weight: section == Section.license.rawValue ? .semibold : .regular))
                             .foregroundStyle(Theme.good).lineLimit(1).padding(.horizontal, 8)
                     }

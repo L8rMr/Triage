@@ -26,15 +26,15 @@ struct LicenseInfo: Equatable {
     var expires: Bool { beta || plan == "test" }
     /// For keys that expire: still on at `now` (through the whole of the last day).
     func active(now: Date = Date()) -> Bool { !expires || now <= updatesUntil.addingTimeInterval(86400) }
-    var planName: String { (plan == "family" ? "Triage Family" : lifetime ? "Founder's Lifetime · updates forever" : beta ? "Triage Beta" : "Triage Pro") + (gift ? " · updates forever" : "") }
+    var planName: String { (plan == "family" ? "Triage Family" : lifetime ? "Founder's Lifetime · updates forever" : beta ? "Triage Beta" : "Full version") + (gift ? " · updates forever" : "") }
     var updatesLine: String {
         lifetime || gift ? "Updates forever, including future major versions."
-            : beta ? "Pro until \(updatesUntil.formatted(date: .long, time: .omitted)), then Triage keeps going on the free plan. Thank you for testing."
+            : beta ? "Full version until \(updatesUntil.formatted(date: .long, time: .omitted)), then Triage keeps going on the free plan. Thank you for testing."
             : "Updates until \(updatesUntil.formatted(date: .long, time: .omitted)). After that Triage keeps working as it is."
     }
     /// After a beta: the thank-you (and the 40% off Founder's Lifetime) the apps show once a beta key runs out.
     static let betaEndedTitle = "Beta ended — thanks!"
-    static let betaEndedLine = "Your beta key ran out, so Triage is on the free plan now. Thank you for testing. Keep Pro for $5 once: every update, forever."
+    static let betaEndedLine = "Your beta key ran out, so Triage is on the free plan now. Thank you for testing. Keep the full version for $5 once: every update, forever."
     static let betaOfferURL = URL(string: "https://triage.fyi/beta/thanks/")!
     var seats: String {
         plan == "family" ? "\(people) people, up to \(computers) computers, every phone"

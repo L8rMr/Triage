@@ -11,6 +11,7 @@ extension RemoteAPI {
     static let writeOps: Set<String> = Set(["quitApp", "trash", "emptyTrash", "clean", "open", "reveal", "sleepDisplay", "sleepMac",
                                         "rename", "mkdir", "move", "copy", "upload", "setClipboard", "keepAwake", "clips",
                                         "endProcess",
+                                        "undoList", "undoRun",          // the last day's changes from a phone, and putting one back
                                         "aiAsks", "aiAnswer"])      // what an AI agent wants to do, and saying yes to it: Full control only
                                         .union(toolWriteOps)
 
@@ -143,15 +144,21 @@ extension RemoteAPI {
         guard !want.isEmpty else { done(.failure(RemoteError(message: "Pick something to clear"))); return }
         DispatchQueue.global(qos: .userInitiated).async {
             let allowed = Set(Cleaner.targets().filter { $0.id != "trash" }.flatMap { Cleaner.resolve($0.source) }.map(\.path))
-            var freed: Int64 = 0, moved = 0, failed: [String] = []
+            var freed: Int64 = 0, moved = 0, failed: [String] = [], moves: [Moved] = []
             for p in want {
                 guard allowed.contains(p) else { failed.append(p); continue }
                 let u = URL(fileURLWithPath: p)
                 let size = FS.size(of: u)
-                do { try FileManager.default.trashItem(at: u, resultingItemURL: nil); freed += size; moved += 1 } catch { failed.append(p) }
+                do {
+                    var at: NSURL?
+                    try FileManager.default.trashItem(at: u, resultingItemURL: &at); freed += size; moved += 1
+                    if let at { moves.append(Moved(from: u, to: at as URL)) }
+                } catch { failed.append(p) }
             }
-            RemoteServer.shared.record(s.deviceName, "Freed \(ByteCountFormatter.string(fromByteCount: freed, countStyle: .file)) (\(moved) items to the Trash)")
-            done(.success(["freed": freed, "moved": moved, "failed": failed]))
+            let size = ByteCountFormatter.string(fromByteCount: freed, countStyle: .file)
+            RemoteServer.shared.record(s.deviceName, "Moved \(size) to the Trash (\(moved) items)")
+            // "freed" is what emptying the Trash will give back: the phone says so
+            done(.success(undoable(["freed": freed, "moved": moved, "failed": failed], "Moved \(size) to the Trash", moves)))
         }
     }
 

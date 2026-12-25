@@ -743,7 +743,7 @@ final class UninstallModel: ObservableObject {
         return Array(Set(c.filter { FileManager.default.fileExists(atPath: $0.path) }.map(\.path))).sorted().map { URL(fileURLWithPath: $0) }
     }
 
-    func uninstall(_ a: InstalledApp, done: @escaping () -> Void) {
+    func uninstall(_ a: InstalledApp, done: @escaping ([Moved]) -> Void) {
         NSWorkspace.shared.runningApplications.first { $0.bundleURL == a.url }?.terminate()
         let all = [a.url] + a.leftovers
         NSWorkspace.shared.recycle(all) { trashed, _ in
@@ -753,7 +753,7 @@ final class UninstallModel: ObservableObject {
                 UndoCenter.shared.show("Removed \(a.name) and \(a.leftovers.count) leftover item\(a.leftovers.count == 1 ? "" : "s")") {
                     FileOps.moveBack(moved); self.load()
                 }
-                done()
+                done(moved)
             }
         }
     }
@@ -844,7 +844,7 @@ struct UninstallerView: View {
         .onAppear { if m.apps.isEmpty { m.load() } }
         .confirmationDialog("Uninstall \(confirm?.name ?? "")?", isPresented: Binding(get: { confirm != nil }, set: { if !$0 { confirm = nil } })) {
             Button("Move App and Leftovers to Trash", role: .destructive) {
-                if let a = confirm { m.uninstall(a) { selected = nil } }
+                if let a = confirm { m.uninstall(a) { _ in selected = nil } }
                 confirm = nil
             }
         } message: { Text("The app quits first. Everything goes to the Trash, and you can undo.") }

@@ -166,9 +166,9 @@ final class ToolHub {
             Self.fail(done, "That app isn't in the list any more"); return
         }
         guard !p.hasPrefix("/System/"), app.bundleID != Bundle.main.bundleIdentifier else { Self.fail(done, "That one stays"); return }
-        uninstaller.uninstall(app) {
+        uninstaller.uninstall(app) { moved in
             RemoteServer.shared.record(s.deviceName, "Uninstalled \(app.name) (to the Trash)")
-            done(.success(["removed": app.name]))
+            done(.success(RemoteAPI.undoable(["removed": app.name], "Uninstalled \(app.name)", moved)))
         }
     }
 
@@ -409,7 +409,7 @@ final class ToolHub {
             DispatchQueue.main.async {
                 RemoteServer.shared.record(s.deviceName, "Tidied \(moved.count) downloads into folders")
                 UndoCenter.shared.show("Tidied \(moved.count) file\(moved.count == 1 ? "" : "s") from your iPhone") { FileOps.moveBack(moved) }
-                done(.success(["moved": moved.count]))
+                done(.success(RemoteAPI.undoable(["moved": moved.count], "Tidied \(moved.count) download\(moved.count == 1 ? "" : "s")", moved)))
             }
         }
     }
@@ -418,7 +418,7 @@ final class ToolHub {
         let store = RuleStore.shared
         let list = store.rules.map { r -> [String: Any] in
             var d: [String: Any] = ["id": r.id.uuidString, "name": r.name, "enabled": r.enabled, "sentence": r.sentence,
-                                    "action": r.action, "lastCount": r.lastCount, "waiting": store.matches(r).count]
+                                    "action": r.action, "lastCount": r.lastCount, "waiting": store.matches(r, auto: true).count]
             if let t = Self.t(r.lastRun) { d["lastRun"] = t }
             return d
         }
@@ -439,11 +439,12 @@ final class ToolHub {
         guard let id = a["id"] as? String, let r = store.rules.first(where: { $0.id.uuidString == id }) else {
             Self.fail(done, "That rule is gone"); return
         }
+        guard r.enabled else { Self.fail(done, "“\(r.name)” is switched off. Switch it on first, then run it."); return }
         guard r.action == "trash" || !r.destination.isEmpty else { Self.fail(done, "This rule has no destination yet. Set it on the Mac."); return }
         let moved = store.run(r)
-        if !moved.isEmpty { UndoCenter.shared.show("Autopilot “\(r.name)”: \(moved.count) file\(moved.count == 1 ? "" : "s")") { FileOps.moveBack(moved) } }
+        if !moved.isEmpty { UndoCenter.shared.show("Autopilot “\(r.name)”: \(moved.count) file\(moved.count == 1 ? "" : "s")") { FileOps.moveBack(moved); RemoteUndo.shared.rest(moved.map(\.from.path)) } }
         RemoteServer.shared.record(s.deviceName, "Ran Autopilot rule “\(r.name)” (\(moved.count) files)")
-        done(.success(["moved": moved.count]))
+        done(.success(r.action == "copy" ? ["moved": moved.count] : RemoteAPI.undoable(["moved": moved.count], "Ran “\(r.name)”", moved)))
     }
 
     // MARK: Converter (a job: start, then poll)
@@ -535,16 +536,17 @@ final class ToolHub {
         let preview = plan.map { ["path": $0.0.path, "name": $0.1, "clash": $0.2] as [String: Any] }
         guard apply else { done(.success(["preview": preview])); return }
         DispatchQueue.global(qos: .userInitiated).async {
-            var renamed = 0, skipped: [String] = []
+            var renamed = 0, skipped: [String] = [], moves: [Moved] = []
             for (u, n, clash) in plan {
                 guard !clash, RemoteAPI.trashable(u.path) else { skipped.append(u.lastPathComponent); continue }
                 if n == u.lastPathComponent { continue }
-                do { try FileManager.default.moveItem(at: u, to: u.deletingLastPathComponent().appendingPathComponent(n)); renamed += 1 }
+                let to = u.deletingLastPathComponent().appendingPathComponent(n)
+                do { try FileManager.default.moveItem(at: u, to: to); renamed += 1; moves.append(Moved(from: u, to: to)) }
                 catch { skipped.append(u.lastPathComponent) }
             }
             DispatchQueue.main.async {
                 RemoteServer.shared.record(s.deviceName, "Batch renamed \(renamed) file\(renamed == 1 ? "" : "s")")
-                done(.success(["renamed": renamed, "skipped": skipped]))
+                done(.success(RemoteAPI.undoable(["renamed": renamed, "skipped": skipped], "Renamed \(renamed) file\(renamed == 1 ? "" : "s")", moves)))
             }
         }
     }

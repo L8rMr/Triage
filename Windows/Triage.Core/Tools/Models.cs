@@ -836,11 +836,12 @@ public sealed class RuleStore
 
     public void Save() { Store.Save("rules.json", Rules); Changed?.Invoke(); }
 
-    public void Start() => timer ??= new Timer(_ => { foreach (var r in Rules.Where(r => r.Enabled)) try { Run(r); } catch { } }, null, TimeSpan.FromMinutes(1), TimeSpan.FromMinutes(5));
+    public void Start() => timer ??= new Timer(_ => { foreach (var r in Rules.Where(r => r.Enabled)) try { Run(r, true); } catch { } }, null, TimeSpan.FromMinutes(1), TimeSpan.FromMinutes(5));
 
     static string Dir(string f) => Path.IsPathRooted(f) ? f : Path.Combine(Platform.Home, f);
 
-    public List<string> Matches(Rule r)
+    /// auto: the rule running by itself, which leaves alone what you put back by hand. Running it yourself means all of it.
+    public List<string> Matches(Rule r, bool auto = false)
     {
         var dir = Dir(r.Folder);
         if (!Directory.Exists(dir)) return new();
@@ -861,17 +862,17 @@ public sealed class RuleStore
                 "screenshots" => e is "png" or "jpg" && (f.Name.StartsWith("Screenshot", StringComparison.OrdinalIgnoreCase) || f.Name.StartsWith("Screen Shot", StringComparison.OrdinalIgnoreCase)),
                 _ => true,
             };
-        }).Select(f => f.FullName).ToList();
+        }).Where(f => !auto || !Remote.RemoteUndo.IsResting(f.FullName)).Select(f => f.FullName).ToList();
     }
 
-    public List<(string from, string to)> Run(Rule r)
+    public List<(string from, string to)> Run(Rule r, bool auto = false)
     {
-        var moved = new List<(string, string)>();
-        foreach (var p in Matches(r))
+        var moved = new List<(string, string)>(); var binned = 0;
+        foreach (var p in Matches(r, auto))
         {
             try
             {
-                if (r.Action == "trash") { Platform.Recycle(p); continue; }
+                if (r.Action == "trash") { Platform.Recycle(p); binned++; continue; }
                 var dir = Dir(r.Destination);
                 Directory.CreateDirectory(dir);
                 var dest = Remote.RemoteApi.UniquePath(Path.Combine(dir, Path.GetFileName(p)));
@@ -880,7 +881,7 @@ public sealed class RuleStore
             }
             catch { }
         }
-        r.LastCount = moved.Count;
+        r.LastCount = moved.Count + binned;
         r.LastRun = Time.Now;
         Save();
         return moved;
@@ -928,7 +929,7 @@ public static class BatchRename
         return r;
     }
 
-    public static (int renamed, List<string> skipped) Apply(List<RenamePlan> plan)
+    public static (int renamed, List<string> skipped) Apply(List<RenamePlan> plan, List<(string from, string to)>? moves = null)
     {
         var renamed = 0; var skipped = new List<string>();
         foreach (var p in plan)
@@ -940,6 +941,7 @@ public static class BatchRename
                 var dest = Path.Combine(Path.GetDirectoryName(p.Path)!, p.Name);
                 if (Directory.Exists(p.Path)) Directory.Move(p.Path, dest); else File.Move(p.Path, dest);
                 renamed++;
+                moves?.Add((p.Path, dest));
             }
             catch { skipped.Add(Path.GetFileName(p.Path)); }
         }
