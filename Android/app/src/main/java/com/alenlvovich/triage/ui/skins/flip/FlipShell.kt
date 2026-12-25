@@ -58,7 +58,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
@@ -81,6 +80,7 @@ import com.alenlvovich.triage.ui.skin.PulsePlace
 import com.alenlvovich.triage.ui.skin.ShellState
 import com.alenlvovich.triage.ui.skin.StatusPill
 import com.alenlvovich.triage.ui.skin.TabWord
+import com.alenlvovich.triage.ui.skin.ownLayer
 import com.alenlvovich.triage.ui.theme.Triage
 
 /** The clock and the signal lie on the plastic, which is pale whatever the screen does. */
@@ -109,7 +109,7 @@ internal fun FlipShell(s: ShellState, page: @Composable () -> Unit) {
                 CompositionLocalProvider(LocalOnPlastic provides true) { TopKeys(s, little = low && !s.pulseInPage) }
                 Column((if (bare) Modifier else Modifier.padding(horizontal = 9.dp).let { if (side || typing || s.tabs.isEmpty()) it.navigationBarsPadding().padding(bottom = 9.dp) else it }.screen(c)).weight(1f).fillMaxWidth()) {
                     if (!bare) Band(s)
-                    Box(Modifier.weight(1f).fillMaxWidth().consumeWindowInsets(WindowInsets.navigationBars)) {
+                    Box(Modifier.weight(1f).fillMaxWidth().consumeWindowInsets(WindowInsets.navigationBars).padding(top = if (bare) 0.dp else 6.dp)) {
                         CompositionLocalProvider(LocalHoused provides true) { page() }
                         StatusPill(s.status, Modifier.align(Alignment.TopCenter).padding(top = 6.dp))
                     }
@@ -135,7 +135,7 @@ internal fun FlipShell(s: ShellState, page: @Composable () -> Unit) {
 private fun TopKeys(s: ShellState, little: Boolean) = Row(Modifier.fillMaxWidth().statusBarsPadding().padding(start = 13.dp, end = 13.dp, top = 3.dp, bottom = 6.dp).heightIn(min = 46.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
     val c = coat; val back = s.back; val face = s.computer
     if (back != null) Box(Modifier.semantics { contentDescription = "Back" }) { FlipIconButton(true, false, Modifier, back) { Printed("back", 18.dp) } }
-    if (face != null) Box(Modifier.weight(1f)) { NameKey(face) }
+    if (face != null) Box(Modifier.weight(1f)) { NameKey(face, back == null || LocalDensity.current.fontScale <= 1.3f) }
     else Text(s.about ?: "", Modifier.weight(1f), color = c.print, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
     if (little) Little(s.heart, Modifier.width(210.dp), s.openHeart, 44.dp)
     if (face != null && s.route != "alerts") AlertsButton(s, badge = { Count(it) }) { Printed("alerts", 25.dp) }
@@ -143,10 +143,10 @@ private fun TopKeys(s: ShellState, little: Boolean) = Row(Modifier.fillMaxWidth(
 }
 
 @Composable
-private fun NameKey(f: ComputerFace) {
+private fun NameKey(f: ComputerFace, picture: Boolean) {
     val c = coat; val touch = remember { MutableInteractionSource() }; val down by touch.collectIsPressedAsState(); val focus by touch.collectIsFocusedAsState()
     Row(f.swipe.clickable(touch, null, role = Role.Button, onClick = f.open).semantics(mergeDescendants = true) { contentDescription = f.said }.heightIn(min = 46.dp).pearl(c, 23.dp, down, focus = focus).padding(start = 13.dp, end = 15.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-        Printed("computer", 24.dp, Modifier.alpha(if (f.up) 1f else 0.4f))
+        if (picture || !f.up) Printed("computer", 24.dp, Modifier.alpha(if (f.up) 1f else 0.4f))
         Text(f.name, Modifier.weight(1f, fill = false).clearAndSetSemantics {}, color = c.print, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
         if (f.count > 1) Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) { for (i in 0 until f.count) Box(Modifier.width(6.dp).height(6.dp).background(if (i == f.at) c.print else c.deep.copy(alpha = 0.3f), CircleShape)) }
         Printed("down", 13.dp)
@@ -163,10 +163,10 @@ internal fun Count(n: Int) = Box(Modifier.offset(5.dp, (-4).dp).background(Color
 @Composable
 internal fun Little(h: HeartNow, modifier: Modifier, open: (() -> Unit)?, tall: Dp = 52.dp) {
     val c = coat
-    Row(modifier.height(tall).drawBehind {
+    Row(modifier.height(tall * LocalDensity.current.fontScale.coerceIn(1f, 1.18f)).drawBehind {
         val o = 1.5.dp.toPx(); drawRoundRect(c.thin.copy(alpha = 0.72f), Offset(-o, -o), Size(size.width + 2 * o, size.height + 2 * o), CornerRadius(17.5.dp.toPx())); drawRoundRect(Glass, cornerRadius = CornerRadius(16.dp.toPx()))
     }.padding(4.dp).well(c), verticalAlignment = Alignment.CenterVertically) {
-        PulseButton(h, Modifier.weight(1f).fillMaxHeight().padding(start = 4.dp, end = 6.dp).graphicsLayer(), PulsePlace.Small, open)
+        PulseButton(h, Modifier.weight(1f).fillMaxHeight().padding(start = 4.dp, end = 6.dp).ownLayer(), PulsePlace.Small, open)
         Column(Modifier.let { if (open != null) it.clickable(remember { MutableInteractionSource() }, null, onClick = open) else it }.fillMaxHeight().padding(end = 12.dp).clearAndSetSemantics {}, Arrangement.Center, Alignment.End) {
             h.number?.let { TabWord("$it", MaterialTheme.typography.titleLarge.let { t -> t.copy(lineHeight = t.fontSize, fontFeatureSettings = "tnum") }, Color.White) }
             TabWord(h.word, MaterialTheme.typography.labelMedium.let { t -> t.copy(lineHeight = t.fontSize * 1.1f) }, c.onWellDim)
@@ -233,7 +233,7 @@ internal fun FlipBackdrop(modifier: Modifier, content: @Composable BoxScope.() -
     else if (LocalHoused.current) Box(modifier.fillMaxSize().background(c.lcd), content = content)
     else {
         val d = LocalDensity.current; val top = WindowInsets.statusBars.getTop(d).toFloat(); val foot = WindowInsets.navigationBars.getBottom(d).toFloat()
-        Box(Modifier.fillMaxSize().plastic(past = true).drawWithContent {
+        Box(Modifier.fillMaxSize().plastic().drawWithContent {
             val at = Rect(9.dp.toPx(), top + 3.dp.toPx(), size.width - 9.dp.toPx(), size.height - foot - 5.dp.toPx()); val g = 5.dp.toPx()
             frame(c, at); drawRoundRect(c.lcd, Offset(at.left + g, at.top + g), Size(at.width - 2 * g, at.height - 2 * g), CornerRadius(15.dp.toPx()))
             clipRect(at.left + g, at.top + g, at.right - g, at.bottom - g) { this@drawWithContent.drawContent() }

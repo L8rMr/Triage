@@ -162,7 +162,7 @@ class FlipSkin : ClassicSkin("flip") {
         Box(modifier.fillMaxWidth().height(2.dp).drawBehind { val wide = size.width > 260.dp.toPx(); dotted(c, size.height / 2, if (wide) -72.dp.toPx() else 0f, size.width + if (wide) 34.dp.toPx() else 0f) })
     }
     @Composable override fun Facts(rows: List<Pair<IconSpec, String>>, modifier: Modifier) = Column(modifier, verticalArrangement = Arrangement.spacedBy(11.dp)) {
-        for ((i, t) in rows) Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) { Icon(i, null, Modifier.size(25.dp), Color.Unspecified); Text(t, color = Triage.palette.text, style = MaterialTheme.typography.bodyLarge) }
+        for ((i, t) in rows) Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) { Icon(i, null, Modifier.size(25.dp), Triage.palette.text); Text(t, color = Triage.palette.text, style = MaterialTheme.typography.bodyLarge) }
     }
     @Composable override fun Strip(h: HeartNow, modifier: Modifier, open: () -> Unit) = RemoteStrip(h, modifier, open)
     @Composable override fun Need(n: NeedSpec, modifier: Modifier) = FlipNeed(n, modifier)
@@ -174,7 +174,7 @@ class FlipSkin : ClassicSkin("flip") {
     @Composable override fun Progress(fraction: Float?, modifier: Modifier) = if (fraction == null) BusyDots(modifier) else FlipBar(fraction.toDouble(), coat.leaf, modifier)
     @Composable override fun Spinner(modifier: Modifier, color: Color) = BusyDots(modifier)
     @Composable override fun Empty(title: String, line: String?, modifier: Modifier) = Row(modifier.fillMaxWidth().padding(vertical = 16.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
-        Icon(IconSpec(Icons.Filled.Search, "forgotten"), null, Modifier.size(38.dp), Color.Unspecified)
+        Icon(IconSpec(Icons.Filled.Search, "forgotten"), null, Modifier.size(38.dp), Triage.palette.text)
         Column { Text(title, color = Triage.palette.text, style = MaterialTheme.typography.titleMedium); line?.let { Text(it, color = Triage.palette.secondary, style = MaterialTheme.typography.bodySmall) } }
     }
     @Composable override fun Note(text: String, act: String?, modifier: Modifier, run: () -> Unit) = FlipNote(text, act, modifier, run)

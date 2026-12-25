@@ -186,7 +186,7 @@ internal fun FlipIconButton(enabled: Boolean, chosen: Boolean, modifier: Modifie
 internal fun FlipRound(a: ActionSpec, modifier: Modifier) {
     val c = coat; val touch = remember { MutableInteractionSource() }; val down by touch.collectIsPressedAsState(); val focus by touch.collectIsFocusedAsState()
     Column(modifier.clickable(touch, null, a.enabled, role = Role.Button, onClick = a.run).padding(vertical = 4.dp).alpha(if (a.enabled) 1f else 0.45f), Arrangement.spacedBy(6.dp), Alignment.CenterHorizontally) {
-        Box(Modifier.size(60.dp, 56.dp).lit(c, 15.dp, down = down, focus = focus), contentAlignment = Alignment.Center) { LocalSkin.current.Icon(a.icon, null, Modifier.size(30.dp), Color.Unspecified) }
+        Box(Modifier.size(60.dp, 56.dp).lit(c, 15.dp, down = down, focus = focus), contentAlignment = Alignment.Center) { LocalSkin.current.Icon(a.icon, null, Modifier.size(30.dp), coat.ink) }
         Text(a.title, color = c.ink, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center)
     }
 }
@@ -296,9 +296,9 @@ internal fun FlipMenuItem(m: MenuSpec, modifier: Modifier) {
 @Composable
 internal fun FlipDialog(d: DialogSpec) = Dialog(d.close, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
     val p = Triage.palette; val c = coat; val t = MaterialTheme.typography; val shape = RoundedCornerShape(16.dp)
-    EveryEdge(0f); DaylightBars()
+    EveryEdge(0.42f)
     OnScreen {
-        Box(Modifier.fillMaxSize().drawBehind { val more = 96.dp.toPx(); drawRect(c.shade, Offset(0f, -more), Size(size.width, size.height + 2 * more)) }.clickable(remember { MutableInteractionSource() }, null, onClickLabel = "Close", onClick = d.close).statusBarsPadding().navigationBarsPadding().imePadding().padding(22.dp), contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxSize().clickable(remember { MutableInteractionSource() }, null, onClickLabel = "Close", onClick = d.close).statusBarsPadding().navigationBarsPadding().imePadding().padding(22.dp), contentAlignment = Alignment.Center) {
             Column(Modifier.widthIn(max = 460.dp).fillMaxWidth().drawBehind { drawRoundRect(Color(0xFF140830).copy(alpha = 0.35f), Offset(5.dp.toPx(), 5.dp.toPx()), size, CornerRadius(16.dp.toPx())) }.outlined(c.lcd, c.ink, 16.dp).clip(shape).stopTaps()) {
                 Row(Modifier.fillMaxWidth().drawBehind {
                     val e = 1.5.dp.toPx(); clipPath(Path().apply { addRoundRect(RoundRect(Rect(e, e, size.width - e, size.height + 20.dp.toPx()), CornerRadius(14.5.dp.toPx()))) }) { drawRect(c.band) }; drawRect(c.rule, Offset(e, size.height - e), Size(size.width - 2 * e, e))
@@ -335,9 +335,9 @@ internal fun FlipSheet(close: () -> Unit, content: @Composable ColumnScope.() ->
 @Composable
 internal fun FlipCover(k: CoverSpec, content: @Composable ColumnScope.() -> Unit) = Dialog(k.close, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
     val c = coat; val answers = remember { Answers() }
-    EveryEdge(); DaylightBars()
+    EveryEdge(0f, light = true)
     OnScreen(if (k.pulse) answers else null) {
-        Box(Modifier.fillMaxSize().plastic(past = true).statusBarsPadding().navigationBarsPadding().imePadding(), contentAlignment = Alignment.TopCenter) {
+        Box(Modifier.fillMaxSize().plastic(over = true).statusBarsPadding().navigationBarsPadding().imePadding(), contentAlignment = Alignment.TopCenter) {
             Column(Modifier.widthIn(max = 640.dp).fillMaxSize()) {
                 Row(Modifier.fillMaxWidth().padding(start = 13.dp, end = 13.dp, top = 3.dp, bottom = 6.dp).heightIn(min = 46.dp), verticalAlignment = Alignment.CenterVertically) {
                     val touch = remember { MutableInteractionSource() }; val down by touch.collectIsPressedAsState(); val focus by touch.collectIsFocusedAsState()
@@ -405,19 +405,20 @@ internal fun FlipLevel(l: LevelSpec, modifier: Modifier) {
             val room = maxWidth
             val name = with(d) { m.measure(l.title, bold).size.width.toDp() }.coerceAtLeast(70.dp); val amount = with(d) { m.measure(value, bold).size.width.toDp() }
             val used = 25.dp + 10.dp + 10.dp + amount + (if (hot) 22.dp else 0.dp) + if (l.open != null) 20.dp else 0.dp
-            val one = room - used - name - 10.dp >= 44.dp
+            val one = room - used - name - 10.dp >= 44.dp; val apart = !one && room < used + name
             val bar = @Composable { q: Modifier -> FlipBar(l.fraction, if (l.stress >= 0.75) c.melon else if (hot) c.peach else c.reading(l.id), q, l.mark) }
             Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    skin.Icon(IconSpec(com.alenlvovich.triage.ui.nav.Pane.Home.icon, if (l.id == "disk") "storage" else if (l.id == "sensors" || KitNames.all.contains(l.id)) l.id else "processor"), null, Modifier.size(25.dp), Color.Unspecified)
+                    skin.Icon(IconSpec(com.alenlvovich.triage.ui.nav.Pane.Home.icon, if (l.id == "disk") "storage" else if (l.id == "sensors" || KitNames.all.contains(l.id)) l.id else "processor"), null, Modifier.size(25.dp), coat.ink)
                     Spacer(Modifier.width(10.dp))
                     Text(l.title, if (one) Modifier.width(name) else Modifier.weight(1f), color = p.text, style = bold)
                     if (one) { Spacer(Modifier.width(10.dp)); bar(Modifier.weight(1f)) }
                     Spacer(Modifier.width(10.dp))
-                    if (hot) { skin.Icon(IconSpec(com.alenlvovich.triage.ui.nav.Pane.Home.icon, "warning"), "Needs a look", Modifier.size(17.dp), Color.Unspecified); Spacer(Modifier.width(5.dp)) }
-                    Text(value, color = p.text, style = if (hot) bold else t.bodyLarge, textAlign = TextAlign.End)
+                    if (hot) { skin.Icon(IconSpec(com.alenlvovich.triage.ui.nav.Pane.Home.icon, "warning"), "Needs a look", Modifier.size(17.dp), coat.ink); Spacer(Modifier.width(5.dp)) }
+                    if (!apart) Text(value, color = p.text, style = if (hot) bold else t.bodyLarge, textAlign = TextAlign.End)
                     if (l.open != null) { Spacer(Modifier.width(8.dp)); Printed("forward", 12.dp, low = true) }
                 }
+                if (apart) Text(value, Modifier.padding(start = 35.dp), color = p.text, style = if (hot) bold else t.bodyLarge)
                 if (!one) bar(Modifier.padding(start = 35.dp))
             }
         }
@@ -430,7 +431,7 @@ internal fun FlipNeed(n: NeedSpec, modifier: Modifier) {
     val c = coat; val t = MaterialTheme.typography
     Column(modifier.fillMaxWidth().outlined(c.needs, c.ink, 14.dp).padding(horizontal = 13.dp, vertical = 12.dp), Arrangement.spacedBy(10.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            LocalSkin.current.Icon(n.icon, null, Modifier.size(28.dp), Color.Unspecified)
+            LocalSkin.current.Icon(n.icon, null, Modifier.size(28.dp), coat.ink)
             Column { Text(n.title, color = c.ink, style = t.bodyLarge, fontWeight = FontWeight.Bold); if (n.line.isNotEmpty()) Text(n.line, color = c.ink, style = t.bodySmall) }
         }
         n.act?.let { a -> FlipButton(ButtonSpec(if (n.main) ButtonKind.Main else ButtonKind.Other, true, false, Place.Page, n.run), Modifier.fillMaxWidth()) { Text(a) } }

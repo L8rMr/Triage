@@ -118,6 +118,7 @@ import com.alenlvovich.triage.ui.skin.PulseButton
 import com.alenlvovich.triage.ui.skin.PulsePlace
 import com.alenlvovich.triage.ui.skin.SearchField
 import com.alenlvovich.triage.ui.skin.TextButton
+import com.alenlvovich.triage.ui.skin.ownLayer
 import com.alenlvovich.triage.ui.skin.rememberExtra
 import com.alenlvovich.triage.ui.theme.Triage
 import kotlinx.coroutines.launch
@@ -182,7 +183,7 @@ private fun Well(h: HeartNow, modifier: Modifier, open: () -> Unit) {
             h.number?.let { Text("$it", color = Color.White, style = LocalSkin.current.number(p, 46f), maxLines = 1) }
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) { if (h.number != null) Text("bpm,", color = c.onWellDim, style = t.bodySmall, maxLines = 1); Text(h.word, color = Color.White, style = t.bodySmall, fontWeight = FontWeight.Bold, maxLines = 1) }
         }
-        PulseButton(h, Modifier.weight(1f).height(84.dp).graphicsLayer(), PulsePlace.Page, open)
+        PulseButton(h, Modifier.weight(1f).height(84.dp).ownLayer(), PulsePlace.Page, open)
     }
 }
 
@@ -329,7 +330,7 @@ internal fun FlipHeart(s: HeartState) {
     val p = Triage.palette; val c = coat; val v = s.vitals; val t = MaterialTheme.typography; val far = rememberScrollState()
     BoxWithConstraints(Modifier.fillMaxSize().scrollMark(far)) {
         val wide = maxWidth >= 700.dp
-        Column(Modifier.fillMaxSize().verticalScroll(far).padding(horizontal = Side).padding(top = 12.dp, bottom = 24.dp), Arrangement.spacedBy(14.dp)) {
+        Column(Modifier.fillMaxSize().verticalScroll(far).padding(horizontal = Side).padding(top = 6.dp, bottom = 24.dp), Arrangement.spacedBy(14.dp)) {
             Headline(s.sentence)
             s.fix?.let { f -> MainButton(f.title, Modifier.widthIn(max = 420.dp), onClick = f.run) }
             Column(Modifier.fillMaxWidth().well(c).padding(bottom = 10.dp)) {
@@ -338,7 +339,7 @@ internal fun FlipHeart(s: HeartState) {
                     Text("bpm", Modifier.padding(start = 8.dp, top = 24.dp).weight(1f), color = c.onWellDim, style = t.bodyLarge, maxLines = 1)
                     Text(s.heart.word, color = Color.White, style = t.titleLarge, textAlign = TextAlign.End)
                 }
-                EcgView(v.bpm, if (s.offline) c.onWellDim else pulseColor(v.bpm), Modifier.fillMaxWidth().height(if (wide) 160.dp else 124.dp).graphicsLayer(), flat = s.offline, haptics = s.feel && !s.offline, said = s.heart.said)
+                EcgView(v.bpm, if (s.offline) c.onWellDim else pulseColor(v.bpm), Modifier.fillMaxWidth().height(if (wide) 160.dp else 124.dp).ownLayer(), flat = s.offline, haptics = s.feel && !s.offline, said = s.heart.said)
             }
             listOfNotNull(v.health?.let { "Health $it of 100." }, v.uptime?.let { "On for ${Fmt.span(it)}." }).joinToString(" ").takeIf { it.isNotEmpty() }?.let { Text(it, color = p.secondary, style = t.bodySmall) }
             Column {
@@ -374,7 +375,7 @@ internal fun FlipTools(s: ToolsState) {
     val p = Triage.palette; val t = MaterialTheme.typography; val scale = LocalDensity.current.fontScale; val far = rememberScrollState()
     BoxWithConstraints(Modifier.fillMaxSize().scrollMark(far)) {
         val across = if (maxWidth >= 700.dp) 7 else if (scale > 1.5f) 2 else if (scale > 1.15f) 3 else 4
-        Column(Modifier.fillMaxSize().verticalScroll(far).padding(horizontal = Side).padding(top = 10.dp, bottom = 20.dp)) {
+        Column(Modifier.fillMaxSize().verticalScroll(far).padding(horizontal = Side).padding(top = 6.dp, bottom = 20.dp)) {
             SearchField(s.query, s.search, "Search tools", Modifier.widthIn(max = 560.dp))
             val found = s.found
             if (found != null) { Spacer(Modifier.height(12.dp)); FoundTools(s, found) }
@@ -394,7 +395,7 @@ private fun Shelf(s: ToolsState, list: List<ToolEntry>, across: Int) {
     for (row in list.chunked(across)) Row(Modifier.fillMaxWidth().padding(bottom = 4.dp)) {
         for (x in row) ToolButton(s, x, Modifier.weight(1f), RoundedCornerShape(10.dp)) {
             Column(Modifier.fillMaxWidth().heightIn(min = 72.dp).padding(horizontal = 1.dp, vertical = 5.dp), Arrangement.spacedBy(4.dp), Alignment.CenterHorizontally) {
-                Icon(x.icon, null, Modifier.size(32.dp), tint = Color.Unspecified, name = x.kit)
+                Icon(x.icon, null, Modifier.size(32.dp), tint = c.ink, name = x.kit)
                 Text(s.title(x), color = c.ink, style = t.labelMedium, textAlign = TextAlign.Center)
                 if (x.id == "awake") Text(s.brief(x), color = if (s.on(x)) c.ink else c.soft, style = t.labelSmall)
             }
@@ -411,7 +412,7 @@ internal fun FlipSpace(s: SpaceState) {
     Column(Modifier.fillMaxSize()) {
         SpacePull(s, Modifier.weight(1f)) {
             LazyColumn(Modifier.fillMaxSize().scrollMark(far), far, contentPadding = PaddingValues(start = Side, end = Side, bottom = 20.dp)) {
-                item(key = "sum") { Column(Modifier.padding(top = 12.dp, bottom = 12.dp), Arrangement.spacedBy(4.dp)) { Headline(s.headline); s.line?.let { Text(it, color = p.secondary, style = MaterialTheme.typography.bodyMedium) } } }
+                item(key = "sum") { Column(Modifier.padding(top = 6.dp, bottom = 12.dp), Arrangement.spacedBy(4.dp)) { Headline(s.headline); s.line?.let { Text(it, color = p.secondary, style = MaterialTheme.typography.bodyMedium) } } }
                 itemsIndexed(s.groups, key = { _, g -> g.id }) { i, g -> Column(skin.surface(Modifier.fillMaxWidth(), i == 0, i == s.groups.lastIndex)) { skin.Divider(Modifier); SpaceGroupRow(s, g) } }
                 if (s.trash != null) item(key = "trash") { Column(skin.surface(Modifier.fillMaxWidth(), first = false, last = true)) { SpaceTrashRow(s) } }
             }
@@ -450,7 +451,7 @@ internal fun RemoteStrip(h: HeartNow, modifier: Modifier, open: () -> Unit) {
     androidx.compose.runtime.DisposableEffect(cut) { onDispose { cut?.foot = 0f } }
     Column(modifier.fillMaxWidth().onGloballyPositioned { cut?.foot = it.positionInWindow().y }.padding(bottom = 10.dp)) {
         if (cut != null) Hinge(Modifier.padding(top = 6.dp))
-        Little(h, Modifier.padding(start = 16.dp, end = 16.dp, top = 9.dp).fillMaxWidth(), open, 48.dp)
+        Little(h, Modifier.padding(start = 16.dp, end = 16.dp, top = 9.dp).fillMaxWidth(), open)
     }
 }
 
