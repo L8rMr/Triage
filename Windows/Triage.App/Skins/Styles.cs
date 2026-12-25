@@ -20,7 +20,7 @@ public static class Styles
         try
         {
             var d = (ResourceDictionary)XamlReader.Parse(Xaml(s));
-            d["skin.font"] = s.Font;
+            d["skin.font"] = s.Font; d["skin.small"] = s.SmallFont;
             var all = new ResourceDictionary(); all.MergedDictionaries.Add(d);
             // a skin's own templates come last, so they win
             if (s.MoreStyles is { Length: > 0 } own) all.MergedDictionaries.Add((ResourceDictionary)XamlReader.Parse($"<ResourceDictionary xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml' xmlns:t='clr-namespace:Triage.App;assembly=Triage'>{own}</ResourceDictionary>"));
@@ -40,31 +40,31 @@ public static class Styles
 
     static string Xaml(Skin s)
     {
-        var t = s.T; var body = s.Size(13) * Look.TextScale; var small = s.Size(11) * Look.TextScale; var bar = s.BarWidth;
+        var t = s.T; var body = s.Size(13) * Look.TextScale; var small = s.Size(11) * Look.TextScale; var bar = s.BarWidth; var zoom = s.ZoomNow is var z && Math.Abs(z - 1) > 0.001 ? $"<Setter Property='LayoutTransform'><Setter.Value><ScaleTransform ScaleX='{z.ToString(CultureInfo.InvariantCulture)}' ScaleY='{z.ToString(CultureInfo.InvariantCulture)}'/></Setter.Value></Setter>" : "";
         string Triggers(string face) => $@"<Trigger Property='IsMouseOver' Value='True'><Setter TargetName='{face}' Property='Hot' Value='True'/></Trigger>";
         return $@"
 <ResourceDictionary xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml' xmlns:t='clr-namespace:Triage.App;assembly=Triage'>
 <Style TargetType='ToolTip'>
-  <Setter Property='OverridesDefaultStyle' Value='True'/><Setter Property='HasDropShadow' Value='False'/><Setter Property='FontFamily' Value='{{DynamicResource skin.font}}'/><Setter Property='FontSize' Value='{N(small)}'/>
+  <Setter Property='OverridesDefaultStyle' Value='True'/><Setter Property='HasDropShadow' Value='False'/><Setter Property='FontFamily' Value='{{DynamicResource skin.small}}'/><Setter Property='FontSize' Value='{N(small)}'/>{zoom}
   <Setter Property='Foreground' Value='{H(((System.Windows.Media.SolidColorBrush)s.InkOf(Part.Tip, default)).Color)}'/><Setter Property='MaxWidth' Value='420'/>
   <Setter Property='ContentTemplate'><Setter.Value><DataTemplate><TextBlock Text='{{Binding}}' TextWrapping='Wrap'/></DataTemplate></Setter.Value></Setter>
   <Setter Property='Template'><Setter.Value><ControlTemplate TargetType='ToolTip'><t:Box Part='Tip'><ContentPresenter Margin='{N(s.PadOf(Part.Tip))}'/></t:Box></ControlTemplate></Setter.Value></Setter>
 </Style>
 <Style TargetType='ContextMenu'>
-  <Setter Property='OverridesDefaultStyle' Value='True'/><Setter Property='HasDropShadow' Value='{s.MenuShadow}'/><Setter Property='FontFamily' Value='{{DynamicResource skin.font}}'/><Setter Property='FontSize' Value='{N(body)}'/><Setter Property='Foreground' Value='{H(t.Ink)}'/>
+  <Setter Property='OverridesDefaultStyle' Value='True'/><Setter Property='HasDropShadow' Value='{s.MenuShadow}'/>{zoom}<Setter Property='FontFamily' Value='{{DynamicResource skin.font}}'/><Setter Property='FontSize' Value='{N(body)}'/><Setter Property='Foreground' Value='{H(t.Ink)}'/>
   <Setter Property='Grid.IsSharedSizeScope' Value='True'/>
   <Setter Property='Template'><Setter.Value><ControlTemplate TargetType='ContextMenu'>
     <t:Box x:Name='shell' Part='Menu'><ScrollViewer VerticalScrollBarVisibility='Auto' CanContentScroll='False' Margin='{N(s.PadOf(Part.Menu))}'><ItemsPresenter KeyboardNavigation.DirectionalNavigation='Cycle'/></ScrollViewer></t:Box>
   </ControlTemplate></Setter.Value></Setter>
 </Style>
 <Style TargetType='MenuItem'>
-  <Setter Property='OverridesDefaultStyle' Value='True'/><Setter Property='FocusVisualStyle' Value='{{x:Null}}'/>
+  <Setter Property='OverridesDefaultStyle' Value='True'/><Setter Property='FontWeight' Value='{s.MenuWeight}'/><Setter Property='Foreground' Value='{H(t.Ink)}'/><Setter Property='FocusVisualStyle' Value='{{x:Null}}'/>
   <Setter Property='Template'><Setter.Value><ControlTemplate TargetType='MenuItem'>
     <Grid MinHeight='{N(s.HeightOf(Part.MenuItem))}' MinWidth='150'>
       <t:Box x:Name='face' Part='MenuItem'/>
       <Grid Margin='{N(s.PadOf(Part.MenuItem))}'>
-        <Grid.ColumnDefinitions><ColumnDefinition Width='Auto' SharedSizeGroup='mark'/><ColumnDefinition/><ColumnDefinition Width='Auto' SharedSizeGroup='keys'/><ColumnDefinition Width='Auto'/></Grid.ColumnDefinitions>
-        <t:Sign x:Name='tick' Symbol='check' Size='14' Margin='0,0,8,0' Visibility='Collapsed'/>
+        <Grid.ColumnDefinitions><ColumnDefinition Width='Auto' MinWidth='{N(s.MenuMark)}' SharedSizeGroup='mark'/><ColumnDefinition/><ColumnDefinition Width='Auto' SharedSizeGroup='keys'/><ColumnDefinition Width='Auto'/></Grid.ColumnDefinitions>
+        <t:Sign x:Name='tick' Symbol='check' Size='14' Margin='0,0,{N(s.MenuMark > 0 ? Math.Max(0, s.MenuMark - 14) : 8)},0' Visibility='Collapsed'/>
         <ContentPresenter x:Name='words' Grid.Column='1' ContentSource='Header' RecognizesAccessKey='True' VerticalAlignment='Center'/>
         <TextBlock x:Name='keys' Grid.Column='2' Text='{{TemplateBinding InputGestureText}}' Margin='28,0,0,0' VerticalAlignment='Center' Foreground='{H(t.Dim)}'/>
         <t:Sign x:Name='more' Grid.Column='3' Symbol='forward' Size='14' Margin='16,0,-4,0' Visibility='Collapsed'/>
@@ -79,24 +79,24 @@ public static class Styles
       <Trigger Property='IsCheckable' Value='True'><Setter TargetName='tick' Property='Visibility' Value='Hidden'/></Trigger>
       <MultiTrigger><MultiTrigger.Conditions><Condition Property='IsCheckable' Value='True'/><Condition Property='IsChecked' Value='True'/></MultiTrigger.Conditions><Setter TargetName='tick' Property='Visibility' Value='Visible'/></MultiTrigger>
       <Trigger Property='HasItems' Value='True'><Setter TargetName='more' Property='Visibility' Value='Visible'/></Trigger>
-      <Trigger Property='IsEnabled' Value='False'><Setter Property='Foreground' Value='{H(t.Faint)}'/></Trigger>
+      <Trigger Property='IsEnabled' Value='False'><Setter Property='Foreground' Value='{H(t.Faint)}'/><Setter Property='FontWeight' Value='Normal'/></Trigger>
     </ControlTemplate.Triggers>
   </ControlTemplate></Setter.Value></Setter>
 </Style>
 <Style x:Key='{{x:Static MenuItem.SeparatorStyleKey}}' TargetType='Separator'>
-  <Setter Property='OverridesDefaultStyle' Value='True'/><Setter Property='Template'><Setter.Value><ControlTemplate TargetType='Separator'><Border Height='1' Background='{H(t.LineUp)}' Margin='{N(s.PadOf(Part.MenuItem).Left)},5,{N(s.PadOf(Part.MenuItem).Right)},5'/></ControlTemplate></Setter.Value></Setter>
+  <Setter Property='OverridesDefaultStyle' Value='True'/><Setter Property='Template'><Setter.Value><ControlTemplate TargetType='Separator'><t:Box Part='MenuLine' Height='{N(s.HeightOf(Part.MenuLine))}' Margin='{N(s.PadOf(Part.MenuLine))}'/></ControlTemplate></Setter.Value></Setter>
 </Style>
 <Style TargetType='TextBox'>
   <Setter Property='OverridesDefaultStyle' Value='True'/><Setter Property='FocusVisualStyle' Value='{{x:Null}}'/><Setter Property='FontSize' Value='{N(body)}'/>
   <Setter Property='Foreground' Value='{H(t.Ink)}'/><Setter Property='CaretBrush' Value='{H(t.Ink)}'/><Setter Property='SelectionBrush' Value='{H(s.Accent)}'/><Setter Property='Padding' Value='{N(s.PadOf(Part.Field))}'/>
   <Setter Property='MinHeight' Value='{N(s.HeightOf(Part.Field))}'/><Setter Property='BorderThickness' Value='1'/><Setter Property='VerticalContentAlignment' Value='Center'/><Setter Property='KeyboardNavigation.TabNavigation' Value='None'/><Setter Property='AllowDrop' Value='True'/>
   <Setter Property='Template'><Setter.Value><ControlTemplate TargetType='TextBox'>
-    <Grid><t:Box x:Name='face' Part='Field'/><DockPanel>
+    <Grid><t:Box x:Name='face' Part='Search'/><DockPanel>
       <t:Sign x:Name='sign' DockPanel.Dock='Left' Symbol='{{TemplateBinding t:Aid.Sign}}' Size='16' Margin='{N(s.SignPad)}' VerticalAlignment='Center' Opacity='0.75' IsHitTestVisible='False'/>
-      <Grid><TextBlock x:Name='hint' Text='{{TemplateBinding t:Aid.Hint}}' Foreground='{H(t.Dim)}' Margin='{{TemplateBinding Padding}}' Padding='2,0,0,0' VerticalAlignment='{{TemplateBinding VerticalContentAlignment}}' IsHitTestVisible='False' TextTrimming='CharacterEllipsis' Visibility='Collapsed'/>
+      <Grid><TextBlock x:Name='hint' Text='{{TemplateBinding t:Aid.Hint}}' Foreground='{H(t.Dim)}' {s.HintLook} Margin='{{TemplateBinding Padding}}' Padding='2,0,0,0' VerticalAlignment='{{TemplateBinding VerticalContentAlignment}}' IsHitTestVisible='False' TextTrimming='CharacterEllipsis' Visibility='Collapsed'/>
       <ScrollViewer x:Name='PART_ContentHost' VerticalAlignment='{{TemplateBinding VerticalContentAlignment}}' Focusable='False'/></Grid></DockPanel></Grid>
     <ControlTemplate.Triggers>
-      <Trigger Property='t:Aid.Sign' Value=''><Setter TargetName='sign' Property='Visibility' Value='Collapsed'/></Trigger>
+      <Trigger Property='t:Aid.Sign' Value=''><Setter TargetName='sign' Property='Visibility' Value='Collapsed'/><Setter TargetName='face' Property='Part' Value='Field'/></Trigger>
       <Trigger Property='Text' Value=''><Setter TargetName='hint' Property='Visibility' Value='Visible'/></Trigger>
       <Trigger Property='IsKeyboardFocused' Value='True'><Setter TargetName='face' Property='Lit' Value='True'/></Trigger>
       <Trigger Property='IsEnabled' Value='False'><Setter TargetName='face' Property='Off' Value='True'/><Setter Property='Foreground' Value='{H(t.Faint)}'/></Trigger>
@@ -118,15 +118,15 @@ public static class Styles
   </ControlTemplate></Setter.Value></Setter>
 </Style>
 <Style TargetType='ComboBox'>
-  <Setter Property='OverridesDefaultStyle' Value='True'/><Setter Property='FocusVisualStyle' Value='{{x:Null}}'/><Setter Property='FontSize' Value='{N(body)}'/>
-  <Setter Property='Foreground' Value='{H(t.Ink)}'/><Setter Property='MinHeight' Value='{N(s.HeightOf(Part.Field))}'/><Setter Property='VerticalAlignment' Value='Center'/>
+  <Setter Property='OverridesDefaultStyle' Value='True'/><Setter Property='FontWeight' Value='{s.MenuWeight}'/><Setter Property='FocusVisualStyle' Value='{{x:Null}}'/><Setter Property='FontSize' Value='{N(body)}'/>
+  <Setter Property='Foreground' Value='{H(t.Ink)}'/><Setter Property='MinHeight' Value='{N(s.HeightOf(Part.Popup))}'/><Setter Property='VerticalAlignment' Value='Center'/>
   <Setter Property='Template'><Setter.Value><ControlTemplate TargetType='ComboBox'>
     <Grid>
-      <t:Box x:Name='face' Part='Field'/>
+      <t:Box x:Name='face' Part='Popup'/>
       <ToggleButton x:Name='press' Focusable='False' ClickMode='Press' IsChecked='{{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={{RelativeSource TemplatedParent}}}}'><ToggleButton.Template><ControlTemplate TargetType='ToggleButton'><Border Background='Transparent'/></ControlTemplate></ToggleButton.Template></ToggleButton>
-      <ContentPresenter x:Name='words' IsHitTestVisible='False' Content='{{TemplateBinding SelectionBoxItem}}' ContentTemplate='{{TemplateBinding SelectionBoxItemTemplate}}' Margin='{N(s.PadOf(Part.Field).Left)},0,30,0' VerticalAlignment='Center'/>
+      <ContentPresenter x:Name='words' IsHitTestVisible='False' Content='{{TemplateBinding SelectionBoxItem}}' ContentTemplate='{{TemplateBinding SelectionBoxItemTemplate}}' Margin='{N(s.PadOf(Part.Popup).Left)},0,30,0' VerticalAlignment='Center'/>
       <TextBox x:Name='PART_EditableTextBox' BorderThickness='0' Visibility='Collapsed' Margin='0,0,26,0' Background='Transparent'/>
-      <t:Sign Symbol='down' Size='16' HorizontalAlignment='Right' Margin='0,0,10,0' IsHitTestVisible='False'/>
+      <t:Sign Symbol='{s.PopupSign}' Size='16' HorizontalAlignment='Right' Margin='0,0,10,0' IsHitTestVisible='False'/>
       <Popup x:Name='PART_Popup' AllowsTransparency='True' Placement='Bottom' VerticalOffset='4' IsOpen='{{TemplateBinding IsDropDownOpen}}' Focusable='False'>
         <t:Box Part='Menu' MinWidth='{{Binding ActualWidth, RelativeSource={{RelativeSource TemplatedParent}}}}'><ScrollViewer MaxHeight='{{TemplateBinding MaxDropDownHeight}}' Margin='{N(s.PadOf(Part.Menu))}' CanContentScroll='False' VerticalScrollBarVisibility='Auto'><ItemsPresenter KeyboardNavigation.DirectionalNavigation='Contained'/></ScrollViewer></t:Box>
       </Popup>
@@ -153,7 +153,7 @@ public static class Styles
 <Style TargetType='ProgressBar'>
   <Setter Property='OverridesDefaultStyle' Value='True'/><Setter Property='Template'><Setter.Value><ControlTemplate TargetType='ProgressBar'><t:Meter Live='True' VerticalAlignment='Center' Value='{{TemplateBinding Value}}' From='{{TemplateBinding Minimum}}' To='{{TemplateBinding Maximum}}'/></ControlTemplate></Setter.Value></Setter>
 </Style>
-<Style TargetType='ScrollBar'>
+{(s.ScrollBars != null ? s.ScrollBars : $@"<Style TargetType='ScrollBar'>
   <Setter Property='OverridesDefaultStyle' Value='True'/><Setter Property='Background' Value='Transparent'/><Setter Property='Width' Value='{N(bar)}'/><Setter Property='MinWidth' Value='{N(bar)}'/>
   <Setter Property='Template'><Setter.Value><ControlTemplate TargetType='ScrollBar'><Grid Background='Transparent'><Track x:Name='PART_Track' IsDirectionReversed='True'>
     <Track.DecreaseRepeatButton><RepeatButton Command='ScrollBar.PageUpCommand' Opacity='0' Focusable='False'/></Track.DecreaseRepeatButton><Track.IncreaseRepeatButton><RepeatButton Command='ScrollBar.PageDownCommand' Opacity='0' Focusable='False'/></Track.IncreaseRepeatButton>
@@ -164,7 +164,7 @@ public static class Styles
       <Track.DecreaseRepeatButton><RepeatButton Command='ScrollBar.PageLeftCommand' Opacity='0' Focusable='False'/></Track.DecreaseRepeatButton><Track.IncreaseRepeatButton><RepeatButton Command='ScrollBar.PageRightCommand' Opacity='0' Focusable='False'/></Track.IncreaseRepeatButton>
       <Track.Thumb><Thumb><Thumb.Template><ControlTemplate TargetType='Thumb'><Grid Background='Transparent'><t:Box Part='Thumb' Margin='2,{N(s.ThumbInset)}'/></Grid></ControlTemplate></Thumb.Template></Thumb></Track.Thumb></Track></Grid></ControlTemplate></Setter.Value></Setter>
   </Trigger></Style.Triggers>
-</Style>
+</Style>")}
 </ResourceDictionary>";
     }
 }

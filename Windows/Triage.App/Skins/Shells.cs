@@ -52,6 +52,8 @@ public abstract partial class Skin
     /// Return something to replace a page's own layout, using the page's public data and actions; null to keep it.
     /// Example: `page is CleanPage c ? DriveMap(c) : base.Takeover(page)`.
     public virtual UIElement? Takeover(PageBase page) => page is HomePage h ? Home(h) : null;
+    /// What goes around a page's own layout, when nobody took it over (a window inside the window, say).
+    public virtual UIElement Around(PageBase page, UIElement layout) => layout;
 }
 
 public sealed record NavItem(string Id, string Title, string Icon, string Route);

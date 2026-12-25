@@ -94,6 +94,16 @@ public static class Kit
         return o;
     });
 
+    /// A black-and-white picture with the two swapped inside its outline.
+    public static BitmapSource Flip(string path, BitmapSource b) => tinted.GetOrAdd((path, 0), _ =>
+    {
+        var f = new FormatConvertedBitmap(b, PixelFormats.Bgra32, null, 0); int w = f.PixelWidth, h = f.PixelHeight; var px = new byte[w * h * 4];
+        f.CopyPixels(px, w * 4, 0);
+        for (var i = 0; i < px.Length; i++) if (i % 4 != 3) px[i] = (byte)(255 - px[i]);
+        var o = BitmapSource.Create(w, h, 96, 96, PixelFormats.Bgra32, null, px, w * 4); o.Freeze();
+        return o;
+    });
+
     static readonly Uri pack = new("pack://application:,,,/");
     /// A font by its family name: the kit's copy, then an installed one, then Segoe UI.
     public static FontFamily Font(string? family, string fallback = "Segoe UI")
@@ -224,10 +234,11 @@ public sealed class KitIcon : FrameworkElement
 
     protected override void OnRender(DrawingContext dc)
     {
-        var t = Skin.Current.T; var dpi = VisualTreeHelper.GetDpi(this).DpiScaleX;
-        var small = t.Pixel > 0 && size * dpi < 32 ? Find(name + "-s") : null;
+        var skin = Skin.Current; var t = skin.T; var dpi = VisualTreeHelper.GetDpi(this).DpiScaleX * skin.ZoomNow;
+        var small = t.Pixel > 0 && (skin.OneBit ? size : size * dpi) < 32 ? Find(name + "-s") : null;
         if ((small ?? Find(name)) is not var (path, b)) return;
         if (name != "appmark" && (t.Tint || path.StartsWith("vitalos/"))) b = Kit.Tint(path, b, Foreground is SolidColorBrush s ? s.Color : t.Ink);
+        if (skin.OneBit && name != "appmark" && path.StartsWith(Theme + "/") && Foreground is SolidColorBrush { Color: { R: > 200, G: > 200 } }) b = Kit.Flip(path, b);
         if (t.Pixel > 0 && path.StartsWith(Theme + "/") && Theme != "vitalos")
         {
             RenderOptions.SetBitmapScalingMode(this, BitmapScalingMode.NearestNeighbor);
