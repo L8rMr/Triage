@@ -1,0 +1,36 @@
+{
+  "id": "win11",
+  "name": "Windows 11",
+  "era": "2021 · Fluent",
+  "about": "Soft Mica, quiet cards, and one accent. Light and dark.",
+  "scheme": "both",
+  "tint": true,
+  "pixel": 0,
+  "fonts": {"body": "Selawik", "bold": "Selawik", "title": "Selawik", "mono": "system-mono", "number": "Selawik"},
+  "sizes": {"body": 14, "small": 12, "title": 28, "h1": 28, "h2": 20, "number": 68},
+  "metrics": {"row": 32, "button": 32, "field": 32, "tab": 32, "radius": 4, "border": 1, "pad": 32, "gap": 12, "sidebar": 280},
+  "light": {"bg": "#F3F3F3", "surface": "#FFFFFF", "sidebar": "#F3F3F3", "ink": "#000000E4", "dim": "#0000009E", "line": "#00000014", "accent": "#005FB8", "accentInk": "#FFFFFF", "good": "#0F7B0F", "busy": "#9D5D00", "warn": "#C42B1C", "selection": "#00000009", "selectionInk": "#000000E4", "field": "#FFFFFF", "button": "#FFFFFFB2", "buttonInk": "#000000E4"},
+  "dark": {"bg": "#202020", "surface": "#2B2B2B", "sidebar": "#202020", "ink": "#FFFFFF", "dim": "#FFFFFFC8", "line": "#FFFFFF15", "accent": "#60CDFF", "accentInk": "#000000", "good": "#6CCB5F", "busy": "#FCE100", "warn": "#FF99A4", "selection": "#FFFFFF0F", "selectionInk": "#FFFFFF", "field": "#1E1E1EB2", "button": "#FFFFFF0F", "buttonInk": "#FFFFFF"},
+  "pulse": {"width": 1.5, "color": "heart", "grid": "grid", "glow": 0, "gap": 18, "old": 0.45},
+  "phone": {
+    "sizes": {"body": 17, "small": 13, "title": 28, "h1": 28, "h2": 22, "number": 46},
+    "metrics": {"row": 56, "button": 52, "field": 44, "tab": 50, "radius": 12, "border": 1, "pad": 16, "gap": 12, "sidebar": 0},
+    "pulse": {"gap": 16, "grid": null},
+    "fonts": {"body": "system", "bold": "system", "title": "system", "number": "system"},
+    "light": {"bg": "#F5F5F5", "surface": "#FFFFFF", "ink": "#242424", "dim": "#5C5C5C", "line": "#E0E0E0", "accent": "#0F6CBD", "accentInk": "#FFFFFF", "warn": "#C42B1C", "field": "#E8E8E8"},
+    "dark": {"bg": "#0A0A0A", "surface": "#1F1F1F", "ink": "#FFFFFF", "dim": "#ADADAD", "line": "#383838", "accent": "#115EA3", "accentInk": "#FFFFFF", "field": "#333333"}
+  },
+  "more": {
+    "light": {"layer": "#FFFFFF7F", "card": "#FFFFFFB2", "card2": "#F6F6F67F", "solidBase": "#F3F3F3", "flyout": "#FBFBFB", "hint": "#00000096", "disabled": "#0000005C", "buttonHover": "#F9F9F97F", "buttonDown": "#F9F9F94C", "rowDown": "#00000006", "cardLine": "#0000000F", "buttonLine": "#0000000F", "buttonEdge": "#00000029", "strong": "#0000009B", "accentHover": "#005FB8E5", "accentDown": "#005FB8DB", "link": "#003E92", "goodBg": "#DFF6DD", "busyBg": "#FFF4CE", "warnBg": "#FDE7E9", "infoBg": "#F4F8FC", "smoke": "#0000004C", "grid": "#0000000E", "track": "#0000001F", "heart": "#0B7A75", "processor": "#0F6CBD", "memory": "#7A4FBF", "storage": "#94600A", "heat": "#B4490A", "battery": "#2E7D32", "phoneLink": "#0F548C", "phoneBadge": "#C42B1C"},
+    "dark": {"layer": "#3A3A3A4C", "card": "#FFFFFF0D", "card2": "#FFFFFF08", "solidBase": "#202020", "flyout": "#2C2C2C", "hint": "#FFFFFF9E", "disabled": "#FFFFFF5D", "buttonHover": "#FFFFFF15", "buttonDown": "#FFFFFF08", "rowDown": "#FFFFFF0B", "cardLine": "#0000001A", "buttonLine": "#FFFFFF12", "buttonEdge": "#FFFFFF18", "strong": "#FFFFFF8B", "accentHover": "#60CDFFE5", "accentDown": "#60CDFFCC", "link": "#99EBFF", "goodBg": "#393D1B", "busyBg": "#433519", "warnBg": "#442726", "infoBg": "#FFFFFF0B", "smoke": "#0000004C", "grid": "#FFFFFF0F", "track": "#FFFFFF29", "heart": "#4FD8C8", "processor": "#6CB8F6", "memory": "#BFA0F2", "storage": "#EBB65B", "heat": "#FF9A66", "battery": "#7FD487", "phoneLink": "#62ABF5", "phoneBadge": "#C42B1C", "phoneSheet": "#292929"},
+    "preferFonts": {"windows": "Segoe UI Variable Text", "windowsFrom20": "Segoe UI Variable Display", "mac": "Selawik", "ios": "system", "android": "system"},
+    "systemMono": {"mac": "SF Mono", "windows": "Cascadia Mono", "ios": "SF Mono", "android": "Roboto Mono"},
+    "iconSizes": {"desktop": 16, "card": 20, "phone": 24},
+    "type": {"caption": [12, 16, 400], "body": [14, 20, 400], "strong": [14, 20, 600], "large": [18, 24, 400], "subtitle": [20, 28, 600], "title": [28, 36, 600], "display": [68, 72, 600]},
+    "radii": {"window": 8, "dialog": 8, "menu": 8, "button": 4, "card": 4, "row": 4, "tooltip": 4, "graph": 4, "phoneCard": 12, "phoneSheet": 16},
+    "heights": {"titleBar": 48, "windowButton": [46, 48], "paneRow": 32, "paneRowStep": 37, "folderRow": 28, "commandBar": 48, "iconButton": [36, 32], "card": 68, "cardOneLine": 48, "expanderRow": 44, "tableRow": 32},
+    "graphGrid": [10, 4],
+    "pulsePlaces": {"titleBar": [28, 2.4, 8], "home": [146, 5.4, 18], "heart": [156, 5.4, 18], "tray": [46, 3.1, 14], "phoneHome": [92, 3.1, 16], "phoneBar": [30, 1.6, 7]},
+    "buttonEdgeSide": {"light": "bottom", "dark": "top"}
+  }
+}
