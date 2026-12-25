@@ -644,7 +644,7 @@ extension Report {
                     let picks = [k.limits.isEmpty ? nil : Pick(label: k.what, value: k.limitText(k.limit), options: []), k.minutes.isEmpty ? nil : Pick(label: "For", value: WatchKind.forText(k.mins), options: [])].compactMap { $0 }
                     return Row(id: k.id, title: k.title, sub: now[k.id] ?? "", on: on, picks: on ? picks : [])
                 }),
-                .init(title: "Where they go", note: "Quiet hours in Settings › AI alerts hold these for your phones too. If the internet is down, your phones hear about it once it's back.", rows: [
+                .init(title: "Where they go", note: "Quiet hours in Settings › AI hold these for your phones too. If the internet is down, your phones hear about it once it's back.", rows: [
                     .init(id: "phones", title: "Send to my phones too", sub: "iPhone, iPad, and Android, even with Triage closed.", on: true),
                     .init(id: "test", title: "Try it", sub: "Shows an alert here and on every phone.", act: .init(id: "test", label: "Send a Test", ask: ""))])])
         case "crashes": return Report(headline: "2 crashes this week", sections: [
@@ -696,22 +696,18 @@ struct ReportView: View {
     private var report: Report? { Shots.active ? Report.sample(tool.rawValue) : hub.reports[tool.rawValue] }
 
     var body: some View {
-        ToolPage(tool: tool) {
+        ToolPage(tool: tool, finding: report.map { $0.headline + (".!?".contains($0.headline.last ?? ".") ? "" : ".") }) {
             if (report?.live ?? 1) == 0 {
                 Button(hub.busy.contains(tool.rawValue) ? "Checking…" : "Check Again") { hub.load(tool.rawValue) }.disabled(hub.busy.contains(tool.rawValue))
             }
         } content: {
             if let r = report {
-                HStack(spacing: 10) {
-                    Circle().fill(color(r.tone)).frame(width: 9, height: 9)
-                    Text(r.headline).font(.ui(size: 15, weight: .semibold)).fixedSize(horizontal: false, vertical: true)
-                    if let said { Spacer(); Text(said).font(.ui(size: 12)).foregroundStyle(.secondary) }
-                }
+                if let said { Text(said).font(.ui(size: 13)).foregroundStyle(Theme.ink2) }
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 18) { ForEach(r.sections) { section($0) } }.padding(.bottom, 20)
                 }
             } else {
-                HStack(spacing: 10) { ProgressView().controlSize(.small); Text("Checking…").foregroundStyle(.secondary) }.font(.ui(size: 13))
+                HStack(spacing: 10) { Busy(); Text("Checking…").foregroundStyle(Theme.ink2) }.font(.ui(size: 13))
             }
         }
         .task {
@@ -722,9 +718,7 @@ struct ReportView: View {
                 if (report?.live ?? 0) > 0 { hub.load(tool.rawValue) }
             }
         }
-        .confirmationDialog(asking?.ask ?? "", isPresented: Binding(get: { asking != nil }, set: { if !$0 { asking = nil } }), titleVisibility: .visible, presenting: asking) { a in
-            Button(a.label, role: a.danger ? .destructive : nil) { run(a.id) }
-        }
+        .question($asking) { a in Question(title: a.ask, answers: [.init(label: a.label, danger: a.danger) { run(a.id) }]) }
     }
 
     private func run(_ id: String) {
@@ -738,17 +732,17 @@ struct ReportView: View {
 
     private func section(_ s: Report.Section) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(s.title.uppercased()).font(.ui(size: 10, weight: .semibold)).kerning(0.6).foregroundStyle(.secondary)
+            Heading(s.title)
             if !s.rows.isEmpty {
                 VStack(spacing: 0) {
                     ForEach(Array(s.rows.enumerated()), id: \.element.id) { i, r in
-                        if i > 0 { Divider().opacity(0.5) }
+                        if i > 0 { Hairline() }
                         row(r)
                     }
                 }
-                .glass(12)
+                .glass(12, .group)
             }
-            if !s.note.isEmpty { Text(s.note).font(.ui(size: 11)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true) }
+            if !s.note.isEmpty { Text(s.note).font(.ui(size: 11)).foregroundStyle(Theme.ink2).fixedSize(horizontal: false, vertical: true) }
         }
     }
 
@@ -757,12 +751,12 @@ struct ReportView: View {
             HStack(spacing: 10) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(r.title).font(.ui(size: 13, weight: .medium)).lineLimit(1)
-                    if !r.sub.isEmpty { Text(r.sub).font(.ui(size: 11)).foregroundStyle(r.tone == .warn && r.value.isEmpty ? Theme.net : .secondary).fixedSize(horizontal: false, vertical: true) }
+                    if !r.sub.isEmpty { Text(r.sub).font(.ui(size: 11)).foregroundStyle(r.tone == .warn && r.value.isEmpty ? Theme.net : Theme.ink2).fixedSize(horizontal: false, vertical: true) }
                 }
                 Spacer(minLength: 8)
-                if !r.value.isEmpty { Text(r.value).font(.ui(size: 13, weight: .semibold)).monospacedDigit().foregroundStyle(r.tone == .plain || r.tone == .ok ? Color.primary : color(r.tone)) }
+                if !r.value.isEmpty { Text(r.value).font(.ui(size: 13, weight: .semibold)).monospacedDigit().foregroundStyle(r.tone == .plain || r.tone == .ok ? Theme.ink : color(r.tone)) }
                 if let a = r.act { Button(a.label) { if a.ask.isEmpty { run(a.id) } else { asking = a } }.controlSize(.small) }
-                if let on = r.on { Toggle(r.title, isOn: Binding(get: { on }, set: { _ in run(r.flip) })).labelsHidden().toggleStyle(.switch).controlSize(.small) }
+                if let on = r.on { Toggle(r.title, isOn: Binding(get: { on }, set: { _ in run(r.flip) })).noLabel().toggleStyle(.skinSwitch).controlSize(.small) }
             }
             if !r.picks.isEmpty {
                 HStack(spacing: 8) {
@@ -775,12 +769,7 @@ struct ReportView: View {
                 }
             }
             if let b = r.bar {
-                GeometryReader { g in
-                    Capsule().fill(Theme.accent.opacity(0.15)).overlay(alignment: .leading) {
-                        Capsule().fill(r.tone == .plain ? Theme.accent : color(r.tone)).frame(width: max(3, g.size.width * min(max(b, 0), 1)))
-                    }
-                }
-                .frame(height: 5)
+                Meter(value: b, tone: r.tone == .bad ? .strain : r.tone == .warn ? .heat : .reading).padding(.top, 2)
             }
         }
         .padding(.horizontal, 14).padding(.vertical, 9)

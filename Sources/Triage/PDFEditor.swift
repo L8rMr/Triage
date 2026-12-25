@@ -1674,23 +1674,23 @@ struct PDFEditorView: View {
             if m.doc == nil {
                 ToolPage(tool: .pdf) {
                     VStack(spacing: 12) {
-                        Image(systemName: "doc.richtext").font(.ui(size: 40)).foregroundStyle(Theme.accent)
+                        Icon("doc.richtext").font(.ui(size: 40)).foregroundStyle(Theme.accent)
                         Text("Drop a PDF or a scanned image here").font(.ui(size: 15, weight: .semibold))
-                        Button("Open…") { m.openPanel() }.buttonStyle(.borderedProminent)
+                        Button("Open…") { m.openPanel() }.buttonStyle(.main)
                         Text("Edit any paragraph in place, even on scans: the font, size, color, and paper are matched so the change is invisible · restyle text live · add text, images, watermarks, headers, and page numbers · highlight, notes, drawing · sign · real redaction · crop, rotate, reorder, insert, and extract pages · OCR · password-protect · compress · export to Word, text, or images")
-                            .font(.ui(size: 12)).foregroundStyle(.secondary).multilineTextAlignment(.center).frame(maxWidth: 560)
+                            .font(.ui(size: 12)).foregroundStyle(Theme.ink2).multilineTextAlignment(.center).frame(maxWidth: 560)
                     }
                     .frame(maxWidth: .infinity, minHeight: 320)
                     .background(RoundedRectangle(cornerRadius: 14).strokeBorder(dropping ? Theme.accent : Theme.stroke, style: StrokeStyle(lineWidth: 1.5, dash: [6, 5])))
                 }
             } else {
                 HStack(spacing: 0) {
-                    PDFThumbs(model: m).frame(width: 140).background(.regularMaterial)
+                    PDFThumbs(model: m).frame(width: 140).background(Theme.sidebar)
                     PDFCanvas(model: m).frame(minWidth: 200, maxWidth: .infinity)
                     Group {
                         if m.editing || m.tool == .addText || m.tool == .eyedropper { FormatPanel(m: m) } else { sidePanel }
                     }
-                    .frame(width: 270).background(.regularMaterial)
+                    .frame(width: 270).background(Theme.sidebar)
                 }
             }
             statusBar
@@ -1701,11 +1701,11 @@ struct PDFEditorView: View {
             return true
         } isTargeted: { dropping = $0 }
         .onDisappear { m.commitEditing(); m.releaseMemory() }
-        .sheet(item: $m.note) { r in NoteSheet(request: r, model: m) }
-        .sheet(isPresented: $m.showSignPad) { SignaturePad(model: m) }
-        .sheet(isPresented: $m.showWatermark) { WatermarkSheet(model: m) }
-        .sheet(isPresented: $m.showHeaderFooter) { HeaderFooterSheet(model: m) }
-        .sheet(isPresented: $m.showPassword) { PasswordSheet(model: m) }
+        .sheet(item: $m.note) { r in NoteSheet(request: r, model: m).themedPanel() }
+        .sheet(isPresented: $m.showSignPad) { SignaturePad(model: m).themedPanel() }
+        .sheet(isPresented: $m.showWatermark) { WatermarkSheet(model: m).themedPanel() }
+        .sheet(isPresented: $m.showHeaderFooter) { HeaderFooterSheet(model: m).themedPanel() }
+        .sheet(isPresented: $m.showPassword) { PasswordSheet(model: m).themedPanel() }
     }
 
     // MARK: ribbon
@@ -1713,10 +1713,10 @@ struct PDFEditorView: View {
     private var ribbon: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 10) {
-                Button { m.commitEditing(); m.openPanel() } label: { Image(systemName: "folder") }.iconHelp("Open")
-                Button { m.save() } label: { Image(systemName: "square.and.arrow.down") }.iconHelp("Save (⌘S)")
+                Button { m.commitEditing(); m.openPanel() } label: { Icon("folder") }.iconHelp("Open")
+                Button { m.save() } label: { Icon("square.and.arrow.down") }.iconHelp("Save (⌘S)")
                     .keyboardShortcut("s", modifiers: .command).disabled(m.doc == nil)
-                Button { m.undoLast() } label: { Image(systemName: "arrow.uturn.backward") }.iconHelp("Undo (⌘Z)")
+                Button { m.undoLast() } label: { Icon("arrow.uturn.backward") }.iconHelp("Undo (⌘Z)")
                     .keyboardShortcut(m.editing ? nil : KeyboardShortcut("z", modifiers: .command))   // while typing, ⌘Z belongs to the text
                     .disabled(m.doc == nil)
                 Divider().frame(height: 16)
@@ -1725,22 +1725,22 @@ struct PDFEditorView: View {
                         Text(t.rawValue).font(.ui(size: 12, weight: m.ribbon == t ? .semibold : .regular))
                             .padding(.horizontal, 10).padding(.vertical, 4)
                             .background(m.ribbon == t ? Theme.accent.opacity(0.15) : Color.clear, in: Capsule())
-                            .foregroundStyle(m.ribbon == t ? Theme.accent : Color.primary)
+                            .foregroundStyle(m.ribbon == t ? Theme.accent : Theme.ink)
                     }
                     .buttonStyle(.plain).disabled(m.doc == nil)
                 }
                 Spacer()
                 HStack(spacing: 4) {
-                    Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
+                    Icon("magnifyingglass").foregroundStyle(Theme.ink2)
                     TextField("Find in PDF", text: $m.findText).textFieldStyle(.plain).frame(width: 130).onSubmit { m.find() }
                     if !m.matches.isEmpty {
-                        Text("\(m.matchIndex + 1)/\(m.matches.count)").font(.ui(size: 10)).foregroundStyle(.secondary)
-                        Button { m.nextMatch(-1) } label: { Image(systemName: "chevron.up") }.iconHelp("Previous match").buttonStyle(.borderless)
-                        Button { m.nextMatch(1) } label: { Image(systemName: "chevron.down") }.iconHelp("Next match").buttonStyle(.borderless)
+                        Text("\(m.matchIndex + 1)/\(m.matches.count)").font(.ui(size: 10)).foregroundStyle(Theme.ink2)
+                        Button { m.nextMatch(-1) } label: { Icon("chevron.up") }.iconHelp("Previous match").buttonStyle(.quiet)
+                        Button { m.nextMatch(1) } label: { Icon("chevron.down") }.iconHelp("Next match").buttonStyle(.quiet)
                     }
                 }
                 .padding(.horizontal, 8).padding(.vertical, 5)
-                .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 7))
+                .background(Theme.ink.opacity(0.06), in: RoundedRectangle(cornerRadius: 7))
                 .disabled(m.doc == nil)
             }
             HStack(spacing: 6) {
@@ -1751,19 +1751,19 @@ struct PDFEditorView: View {
             }
             .disabled(m.doc == nil)
         }
-        .buttonStyle(.borderless)
+        .buttonStyle(.quiet)
         .padding(.horizontal, 16).padding(.top, 44).padding(.bottom, 8)
     }
 
     private func toolButton(_ t: PDFTool) -> some View {
         Button { m.tool = t; m.status = t.hint } label: {
             VStack(spacing: 2) {
-                Image(systemName: t.symbol).font(.ui(size: 13))
+                Icon(t.symbol).font(.ui(size: 13))
                 Text(t.title).font(.ui(size: 9))
             }
             .frame(width: 58, height: 36)
             .background(m.tool == t ? Theme.accent.opacity(0.18) : Color.clear, in: RoundedRectangle(cornerRadius: 7))
-            .foregroundStyle(m.tool == t ? Theme.accent : Color.primary)
+            .foregroundStyle(m.tool == t ? Theme.accent : Theme.ink)
         }
         .buttonStyle(.plain)
         .help(t.hint)
@@ -1772,7 +1772,7 @@ struct PDFEditorView: View {
     private func action(_ title: String, _ symbol: String, _ f: @escaping () -> Void) -> some View {
         Button { m.commitEditing(); f() } label: {
             VStack(spacing: 2) {
-                Image(systemName: symbol).font(.ui(size: 13))
+                Icon(symbol).font(.ui(size: 13))
                 Text(title).font(.ui(size: 9)).lineLimit(1)
             }
             .frame(minWidth: 58).frame(height: 36)
@@ -1822,16 +1822,16 @@ struct PDFEditorView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 section("Tool") {
-                    Label(m.tool.title, systemImage: m.tool.symbol).font(.ui(size: 13, weight: .semibold))
-                    Text(m.tool.hint).font(.ui(size: 11)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    Label(m.tool.title, icon: m.tool.symbol).font(.ui(size: 13, weight: .semibold))
+                    Text(m.tool.hint).font(.ui(size: 11)).foregroundStyle(Theme.ink2).fixedSize(horizontal: false, vertical: true)
                     if m.tool == .editText {
-                        Text("Dashed boxes are original text. Green boxes are text you've changed.").font(.ui(size: 10)).foregroundStyle(.secondary)
+                        Text("Dashed boxes are original text. Green boxes are text you've changed.").font(.ui(size: 10)).foregroundStyle(Theme.ink2)
                     }
                 }
                 if [.ink, .rect, .highlight].contains(m.tool) || m.ribbon == .comment {
                     section("Pen") {
                         ColorPicker("Color", selection: $m.inkColor).font(.ui(size: 12))
-                        HStack { Text("Width").font(.ui(size: 12)); Slider(value: $m.inkWidth, in: 1...8) }
+                        HStack { Text("Width").font(.ui(size: 12)); Slide(value: $m.inkWidth, in: 1...8) }
                         Button("Set up signature…") { m.showSignPad = true }
                     }
                 }
@@ -1840,24 +1840,24 @@ struct PDFEditorView: View {
                         Text(a is ImageStampAnnotation ? "Image" : (a is RichTextAnnotation ? "Text box" : (a.type ?? "Mark"))).font(.ui(size: 12))
                         if let img = a as? ImageStampAnnotation {
                             HStack { Text("Opacity").font(.ui(size: 12))
-                                Slider(value: Binding(get: { img.opacity }, set: { img.opacity = $0; m.view?.needsDisplay = true }), in: 0.1...1) }
+                                Slide(value: Binding(get: { img.opacity }, set: { img.opacity = $0; m.view?.needsDisplay = true }), in: 0.1...1) }
                         }
                         Button("Delete", role: .destructive) { m.remove(a) }
                     }
                 }
                 section("Pages") {
-                    Text(m.pageLabel).font(.ui(size: 11)).foregroundStyle(.secondary)
+                    Text(m.pageLabel).font(.ui(size: 11)).foregroundStyle(Theme.ink2)
                     HStack {
-                        Button { m.rotate(-90) } label: { Image(systemName: "rotate.left") }.iconHelp("Rotate left")
-                        Button { m.rotate(90) } label: { Image(systemName: "rotate.right") }.iconHelp("Rotate right")
-                        Button { m.movePage(-1) } label: { Image(systemName: "arrow.up") }.iconHelp("Move page up")
-                        Button { m.movePage(1) } label: { Image(systemName: "arrow.down") }.iconHelp("Move page down")
-                        Button { m.deletePage() } label: { Image(systemName: "trash") }.iconHelp("Delete page")
+                        Button { m.rotate(-90) } label: { Icon("rotate.left") }.iconHelp("Rotate left")
+                        Button { m.rotate(90) } label: { Icon("rotate.right") }.iconHelp("Rotate right")
+                        Button { m.movePage(-1) } label: { Icon("arrow.up") }.iconHelp("Move page up")
+                        Button { m.movePage(1) } label: { Icon("arrow.down") }.iconHelp("Move page down")
+                        Button { m.deletePage() } label: { Icon("trash") }.iconHelp("Delete page")
                     }
                 }
                 section("Scans") {
                     Text("Edit Text works on scans directly. Recognize Text also makes the whole file searchable.")
-                        .font(.ui(size: 10)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                        .font(.ui(size: 10)).foregroundStyle(Theme.ink2).fixedSize(horizontal: false, vertical: true)
                     Button("Recognize Text") { m.recognizeText() }
                 }
             }
@@ -1868,23 +1868,23 @@ struct PDFEditorView: View {
 
     private func section<C: View>(_ title: String, @ViewBuilder _ c: () -> C) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(title.uppercased()).font(.ui(size: 10, weight: .semibold)).kerning(0.6).foregroundStyle(.secondary)
+            Heading(title)
             c()
         }
     }
 
     private var statusBar: some View {
         HStack(spacing: 8) {
-            if let b = m.busy { ProgressView().controlSize(.small); Text(b).lineLimit(1).truncationMode(.tail) }
+            if let b = m.busy { Busy(); Text(b).lineLimit(1).truncationMode(.tail) }
             else { Text(m.status).lineLimit(1).truncationMode(.tail) }
             Spacer()
             if m.dirty { Text("Edited").foregroundStyle(Theme.net) }
-            if let u = m.url { Text(u.lastPathComponent).foregroundStyle(.secondary) }
+            if let u = m.url { Text(u.lastPathComponent).foregroundStyle(Theme.ink2) }
         }
         .font(.ui(size: 11))
         .frame(minWidth: 0, maxWidth: .infinity)
         .padding(.horizontal, 16).padding(.vertical, 6)
-        .background(.regularMaterial)
+        .background(Theme.sidebar)
     }
 }
 
@@ -1908,11 +1908,11 @@ struct FormatPanel: View {
                     Text(m.editing ? "Format" : "Style for new text").font(.ui(size: 14, weight: .bold))
                     Spacer()
                     if m.editing {
-                        Button("Done") { m.commitEditing() }.buttonStyle(.borderedProminent).keyboardShortcut(.return, modifiers: .command)
+                        Button("Done") { m.commitEditing() }.buttonStyle(.main).keyboardShortcut(.return, modifiers: .command)
                     }
                 }
                 Text(m.editing ? "Changes apply to selected letters, or the whole box when nothing is selected." : "Used by Add Text. Copy Style fills it from any text in the PDF.")
-                    .font(.ui(size: 10)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    .font(.ui(size: 10)).foregroundStyle(Theme.ink2).fixedSize(horizontal: false, vertical: true)
 
                 // preview
                 Text("Aa Bb 123 — The quick brown fox")
@@ -1931,8 +1931,8 @@ struct FormatPanel: View {
                                 HStack {
                                     Text(match.display).font(Font(NSFont(name: match.fontName, size: 13) ?? .systemFont(ofSize: 13)))
                                     Spacer()
-                                    Text("\(Int(match.score * 100))%").font(.ui(size: 10)).monospacedDigit().foregroundStyle(.secondary)
-                                    if match.fontName == f.fontName { Image(systemName: "checkmark").foregroundStyle(Theme.accent) }
+                                    Text("\(Int(match.score * 100))%").font(.ui(size: 10)).monospacedDigit().foregroundStyle(Theme.ink2)
+                                    if match.fontName == f.fontName { Icon("checkmark").foregroundStyle(Theme.accent) }
                                 }
                                 .contentShape(Rectangle())
                             }
@@ -1956,10 +1956,10 @@ struct FormatPanel: View {
                     HStack {
                         Text("Size").frame(width: 46, alignment: .leading)
                         TextField("", value: Binding(get: { Double(f.size) }, set: { v in m.applyFormat { $0.size = CGFloat(max(1, v)) } }), format: .number.precision(.fractionLength(0...1))).frame(width: 52)
-                        Stepper("", value: bind(\.size), in: 2...400, step: 0.5).labelsHidden()
+                        Stepper("", value: bind(\.size), in: 2...400, step: 0.5).noLabel()
                         Spacer()
-                        ColorPicker("", selection: Binding(get: { Color(nsColor: f.color) }, set: { c in m.applyFormat { $0.color = NSColor(c) } })).labelsHidden()
-                        Button { NSColorSampler().show { c in if let c { m.applyFormat { $0.color = c } } } } label: { Image(systemName: "eyedropper") }
+                        ColorPicker("", selection: Binding(get: { Color(nsColor: f.color) }, set: { c in m.applyFormat { $0.color = NSColor(c) } })).noLabel()
+                        Button { NSColorSampler().show { c in if let c { m.applyFormat { $0.color = c } } } } label: { Icon("eyedropper") }
                             .iconHelp("Pick a color from anywhere on screen, like the ink in the scan")
                     }
                     HStack(spacing: 4) {
@@ -1980,10 +1980,10 @@ struct FormatPanel: View {
                     slider("Baseline", bind(\.baseline), -20...20, unit: "pt")
                     HStack {
                         Text("Line height").frame(width: 70, alignment: .leading)
-                        Text(f.lineHeight == 0 ? "Auto" : "\(Fmt1.n(f.lineHeight)) pt").monospacedDigit().foregroundStyle(.secondary)
+                        Text(f.lineHeight == 0 ? "Auto" : "\(Fmt1.n(f.lineHeight)) pt").monospacedDigit().foregroundStyle(Theme.ink2)
                         Spacer()
                         Stepper("", onIncrement: { m.applyFormat { $0.lineHeight = ($0.lineHeight == 0 ? ($0.size * 1.2).rounded() : $0.lineHeight) + 0.5 } },
-                                onDecrement: { m.applyFormat { $0.lineHeight = max(0, ($0.lineHeight == 0 ? ($0.size * 1.2).rounded() : $0.lineHeight) - 0.5) } }).labelsHidden()
+                                onDecrement: { m.applyFormat { $0.lineHeight = max(0, ($0.lineHeight == 0 ? ($0.size * 1.2).rounded() : $0.lineHeight) - 0.5) } }).noLabel()
                         Button("Auto") { m.applyFormat { $0.lineHeight = 0 } }.controlSize(.mini)
                     }
                 }
@@ -1998,7 +1998,7 @@ struct FormatPanel: View {
                         slider("Ink weight", Binding(get: { m.look.weight * 10 }, set: { v in var l = m.look; l.weight = v / 10; m.setLook(l) }), 0...60, unit: "")
                             .disabled(!m.look.enabled)
                         Text("Softness and speckle are measured from the scan. You'll see them when you click outside the box.")
-                            .font(.ui(size: 10)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                            .font(.ui(size: 10)).foregroundStyle(Theme.ink2).fixedSize(horizontal: false, vertical: true)
                     }
                 }
 
@@ -2014,14 +2014,14 @@ struct FormatPanel: View {
                             m.status = "Copied “\(f.fontName)”"
                         }
                     }
-                    if let c = m.copiedFormat { Text("Copied: \(c.label)").font(.ui(size: 10)).foregroundStyle(.secondary) }
+                    if let c = m.copiedFormat { Text("Copied: \(c.label)").font(.ui(size: 10)).foregroundStyle(Theme.ink2) }
                 }
 
                 if m.editing {
                     HStack {
                         Button("Discard Changes", role: .destructive) { m.cancelEditing() }
                         Spacer()
-                        Button("Done") { m.commitEditing() }.buttonStyle(.borderedProminent)
+                        Button("Done") { m.commitEditing() }.buttonStyle(.main)
                     }
                 }
             }
@@ -2033,16 +2033,16 @@ struct FormatPanel: View {
 
     private func group<C: View>(_ title: String, @ViewBuilder _ c: () -> C) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(title.uppercased()).font(.ui(size: 10, weight: .semibold)).kerning(0.6).foregroundStyle(.secondary)
+            Heading(title)
             c()
         }
     }
 
     private func toggle(_ symbol: String, _ on: Bool, _ f: @escaping () -> Void) -> some View {
         Button(action: f) {
-            Image(systemName: symbol).frame(width: 22, height: 20)
-                .background(on ? Theme.accent.opacity(0.2) : Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 4))
-                .foregroundStyle(on ? Theme.accent : Color.primary)
+            Icon(symbol).frame(width: 22, height: 20)
+                .background(on ? Theme.accent.opacity(0.2) : Theme.ink.opacity(0.05), in: RoundedRectangle(cornerRadius: 4))
+                .foregroundStyle(on ? Theme.accent : Theme.ink)
         }
         .buttonStyle(.plain)
     }
@@ -2050,8 +2050,8 @@ struct FormatPanel: View {
     private func slider(_ title: String, _ v: Binding<CGFloat>, _ range: ClosedRange<CGFloat>, unit: String) -> some View {
         HStack {
             Text(title).frame(width: 60, alignment: .leading)
-            Slider(value: v, in: range)
-            Text("\(Fmt1.n(v.wrappedValue.rounded(toPlaces: 1)))\(unit)").font(.ui(size: 10)).monospacedDigit().foregroundStyle(.secondary).frame(width: 40, alignment: .trailing)
+            Slide(value: v, in: range)
+            Text("\(Fmt1.n(v.wrappedValue.rounded(toPlaces: 1)))\(unit)").font(.ui(size: 10)).monospacedDigit().foregroundStyle(Theme.ink2).frame(width: 40, alignment: .trailing)
         }
     }
 }
@@ -2071,7 +2071,7 @@ struct NoteSheet: View {
             HStack {
                 Spacer()
                 Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)
-                Button("Done") { model.saveNote(request, text: text); dismiss() }.buttonStyle(.borderedProminent)
+                Button("Done") { model.saveNote(request, text: text); dismiss() }.buttonStyle(.main)
                     .disabled(text.trimmingCharacters(in: .whitespaces).isEmpty)
             }
         }
@@ -2092,16 +2092,16 @@ struct WatermarkSheet: View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Watermark").font(.ui(size: 16, weight: .bold))
             TextField("Text", text: $text)
-            HStack { Text("Size"); Slider(value: $size, in: 18...160); Text("\(Int(size))").monospacedDigit().frame(width: 30) }
-            HStack { Text("Opacity"); Slider(value: $opacity, in: 0.05...1); Text("\(Int(opacity * 100))%").monospacedDigit().frame(width: 36) }
-            HStack { Text("Angle"); Slider(value: $angle, in: -90...90); Text("\(Int(angle))°").monospacedDigit().frame(width: 36) }
+            HStack { Text("Size"); Slide(value: $size, in: 18...160); Text("\(Int(size))").monospacedDigit().frame(width: 30) }
+            HStack { Text("Opacity"); Slide(value: $opacity, in: 0.05...1); Text("\(Int(opacity * 100))%").monospacedDigit().frame(width: 36) }
+            HStack { Text("Angle"); Slide(value: $angle, in: -90...90); Text("\(Int(angle))°").monospacedDigit().frame(width: 36) }
             ColorPicker("Color", selection: $color)
-            Text("Goes on every page. Undo removes it.").font(.ui(size: 11)).foregroundStyle(.secondary)
+            Text("Goes on every page. Undo removes it.").font(.ui(size: 11)).foregroundStyle(Theme.ink2)
             HStack {
                 Spacer()
                 Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)
                 Button("Add Watermark") { model.addWatermark(text, size: size, color: NSColor(color), opacity: opacity, angle: angle); dismiss() }
-                    .buttonStyle(.borderedProminent).disabled(text.isEmpty)
+                    .buttonStyle(.main).disabled(text.isEmpty)
             }
         }
         .padding(20).frame(width: 400)
@@ -2119,10 +2119,10 @@ struct HeaderFooterSheet: View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Header & Footer").font(.ui(size: 16, weight: .bold))
             Text("Use <<page>>, <<pages>>, <<date>> and <<file>>. For Bates numbering, type a prefix like ABC-<<page>> and set the start number.")
-                .font(.ui(size: 11)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-            Text("HEADER").font(.ui(size: 10, weight: .semibold)).foregroundStyle(.secondary)
+                .font(.ui(size: 11)).foregroundStyle(Theme.ink2).fixedSize(horizontal: false, vertical: true)
+            Heading("Header")
             HStack { TextField("Left", text: $slots[0]); TextField("Center", text: $slots[1]); TextField("Right", text: $slots[2]) }
-            Text("FOOTER").font(.ui(size: 10, weight: .semibold)).foregroundStyle(.secondary)
+            Heading("Footer")
             HStack { TextField("Left", text: $slots[3]); TextField("Center", text: $slots[4]); TextField("Right", text: $slots[5]) }
             HStack {
                 Text("Size"); Stepper("\(Int(size)) pt", value: $size, in: 6...24)
@@ -2132,7 +2132,7 @@ struct HeaderFooterSheet: View {
             HStack {
                 Spacer()
                 Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)
-                Button("Add") { model.addHeaderFooter(slots, size: size, margin: margin, startAt: start); dismiss() }.buttonStyle(.borderedProminent)
+                Button("Add") { model.addHeaderFooter(slots, size: size, margin: margin, startAt: start); dismiss() }.buttonStyle(.main)
             }
         }
         .padding(20).frame(width: 560)
@@ -2150,12 +2150,12 @@ struct PasswordSheet: View {
             SecureField("Password to open (optional)", text: $openPW)
             SecureField("Password to change or print (optional)", text: $ownerPW)
             Text("Saves a protected copy. Without an open password, anyone can read it but not edit it.")
-                .font(.ui(size: 11)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                .font(.ui(size: 11)).foregroundStyle(Theme.ink2).fixedSize(horizontal: false, vertical: true)
             HStack {
                 Spacer()
                 Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)
                 Button("Save Protected Copy…") { dismiss(); DispatchQueue.main.async { model.protect(open: openPW, owner: ownerPW) } }
-                    .buttonStyle(.borderedProminent).disabled(openPW.isEmpty && ownerPW.isEmpty)
+                    .buttonStyle(.main).disabled(openPW.isEmpty && ownerPW.isEmpty)
             }
         }
         .padding(20).frame(width: 420)
@@ -2172,7 +2172,7 @@ struct SignaturePad: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Your signature").font(.ui(size: 16, weight: .bold))
-            Text("Sign with your trackpad or mouse. It's saved on this Mac for next time.").font(.ui(size: 12)).foregroundStyle(.secondary)
+            Text("Sign with your trackpad or mouse. It's saved on this Mac for next time.").font(.ui(size: 12)).foregroundStyle(Theme.ink2)
             Canvas { ctx, _ in
                 for s in strokes + [current] where s.count > 1 {
                     var p = Path()
@@ -2192,7 +2192,7 @@ struct SignaturePad: View {
                 Spacer()
                 Button("Cancel") { dismiss() }
                 Button("Save Signature") { model.signature = strokes; model.tool = .sign; model.status = PDFTool.sign.hint; dismiss() }
-                    .buttonStyle(.borderedProminent).disabled(strokes.isEmpty)
+                    .buttonStyle(.main).disabled(strokes.isEmpty)
             }
         }
         .padding(20)

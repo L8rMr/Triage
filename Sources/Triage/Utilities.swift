@@ -27,11 +27,11 @@ enum ToolID: String, CaseIterable, Identifiable, Hashable {
         case .uninstaller: return "App Uninstaller"
         case .startup: return "Startup Items"
         case .network: return "Network by App"
-        case .ports: return "Dev Servers & Ports"
+        case .ports: return "Servers and Ports"
         case .history: return "Health History"
         case .wifi: return "Wi-Fi"
         case .sound: return "Sound Mixer"
-        case .sensors: return "GPU, Fans, and Sensors"
+        case .sensors: return "Temperatures and Fans"
         case .privacy: return "Camera and Mic"
         case .crashes: return "Crash History"
         case .browsers: return "Browser Cleanup"
@@ -69,24 +69,24 @@ enum ToolID: String, CaseIterable, Identifiable, Hashable {
 
     var blurb: String {
         switch self {
-        case .clean: return "Ten cleanup suggestions, safe ones in one click, all undoable."
+        case .clean: return "What could go, by size. The safe ones are ticked for you, and every clear can be undone."
         case .tidy: return "Sort loose downloads into folders by kind, with column filters."
         case .clipboard: return "Clipboard history, grab text from anywhere on screen, send it anywhere."
-        case .pdf: return "Edit text in place with matched fonts (even scans), restyle live, add images, sign, redact, organize."
+        case .pdf: return "Change text in place, sign, fill in forms, black out private parts, and rearrange pages. Works on scans too."
         case .converter: return "Images, PDFs, documents, audio, video, and data, converted in bulk."
-        case .rename: return "Rename hundreds of files with patterns, numbering, and find & replace."
-        case .autopilot: return "Rules that tidy folders on their own, like Hazel."
-        case .diskmap: return "See what's eating your disk as a map you can click into."
-        case .diskhealth: return "SMART status, SSD wear, hours in use, temperature, errors, and a First Aid check."
+        case .rename: return "Rename hundreds of files at once with patterns, numbers, and find and replace."
+        case .autopilot: return "Rules that tidy folders by themselves."
+        case .diskmap: return "What's biggest on your disk, as a map you can click into."
+        case .diskhealth: return "How worn the drive is, how long it has been in use, its temperature, any errors, and a First Aid check."
         case .duplicates: return "Find files that are truly identical and keep just one."
         case .forgotten: return "Big files you haven't opened in a long time."
         case .uninstaller: return "Remove apps along with the files they leave behind."
         case .startup: return "Everything that launches at login or runs hidden in the background."
         case .network: return "Which apps are uploading and downloading right now."
-        case .ports: return "Local servers, open ports, and Docker containers, with one-click stop."
-        case .history: return "Your Mac's heart rate over days, spikes, report card, and alerts."
+        case .ports: return "Servers running on this Mac, the ports they use, and Docker containers, each with a way to stop it."
+        case .history: return "Your Mac's heart rate over the last two weeks, and what was behind every busy stretch."
         case .wifi: return "Your current network, signal, and speed. Switch networks in a tap."
-        case .sound: return "A volume slider for every app playing sound, plus output device."
+        case .sound: return "A volume slider for every app playing sound, and where the sound goes."
         case .sensors: return "How hard the graphics chip is working and for which app, fan speeds, and temperatures."
         case .privacy: return "Which app has your camera or mic on right now, and which ones had it before."
         case .crashes: return "What crashed or froze, when, and why, in plain words."
@@ -94,16 +94,6 @@ enum ToolID: String, CaseIterable, Identifiable, Hashable {
         case .browsers: return "Clear cache and cookies browser by browser, and see which extensions can read every site."
         }
     }
-
-    var category: String {
-        switch self {
-        case .startup, .network, .ports, .history, .diskhealth, .sensors, .crashes, .alerts: return "Fix a slow Mac"
-        case .clean, .tidy, .diskmap, .duplicates, .forgotten, .uninstaller, .browsers: return "Make room"
-        case .clipboard, .pdf, .converter, .rename, .autopilot, .wifi, .sound, .privacy: return "Everyday"
-        }
-    }
-
-    static let categories = ["Fix a slow Mac", "Make room", "Everyday"]
 
     var route: Route {
         switch self {
@@ -142,112 +132,87 @@ enum ToolID: String, CaseIterable, Identifiable, Hashable {
 
 struct UtilitiesView: View {
     @EnvironmentObject var model: AppModel
-    @AppStorage("utilities.pinned") private var pinnedRaw = "clean,tidy,clipboard,pdf"
+    @Environment(\.narrow) private var narrow
     @State private var query = ""
-
-    private var pinned: [String] { pinnedRaw.split(separator: ",").map(String.init) }
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
-                HStack(alignment: .bottom) {
-                    PageTitle(title: "Tools", subtitle: "\(ToolID.allCases.count) tools, grouped by what you're trying to do. Star one, or drag it onto the bar on the left, to pin it there and to Home.")
-                    Spacer()
-                    FilterPill("Find a tool", text: $query)
-                }
-                ForEach(ToolID.categories, id: \.self) { cat in
-                    let tools = ToolID.allCases.filter {
-                        $0.category == cat && (query.isEmpty || TextFilter.matches($0.title + " " + $0.blurb, query))
-                    }
-                    if !tools.isEmpty {
-                        Text(cat.uppercased()).font(.ui(size: 11, weight: .semibold)).kerning(0.8).foregroundStyle(.secondary)
-                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 250), spacing: 14)], spacing: 14) {
-                            ForEach(tools) { t in card(t) }
+            VStack(alignment: .leading, spacing: 14) {
+                PageHead(title: "Tools") { FilterField(hint: "Find a tool", text: $query, search: true).frame(width: 220) }
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 24, alignment: .top), count: narrow ? 2 : 4), alignment: .leading, spacing: 20) {
+                    ForEach(ToolGroup.all) { g in
+                        let items = g.items.filter { query.isEmpty || TextFilter.matches($0.title + " " + $0.text + " " + ($0.tool?.blurb ?? ""), query) }
+                        if !items.isEmpty {
+                            VStack(alignment: .leading, spacing: 0) {
+                                Heading(g.title).padding(.bottom, 8)
+                                Hairline().padding(.bottom, 6)
+                                ForEach(items) { ToolTile(item: $0) }
+                            }
                         }
                     }
                 }
-            }
-            .padding(28)
-            .padding(.top, 8)
-        }
-    }
-
-    private func card(_ t: ToolID) -> some View {
-        let isPinned = pinned.contains(t.rawValue)
-        return VStack(alignment: .leading, spacing: 10) {
-                HStack {
-                    Image(systemName: t.symbol)
-                        .font(.ui(size: 20, weight: .medium))
-                        .foregroundStyle(Theme.accent)
-                        .frame(width: 40, height: 40)
-                        .background(Theme.accent.opacity(0.12), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-                    Spacer()
-                    Button {
-                        var p = pinned
-                        if isPinned { p.removeAll { $0 == t.rawValue } } else { p.append(t.rawValue) }
-                        pinnedRaw = p.joined(separator: ",")
-                    } label: {
-                        Image(systemName: isPinned ? "star.fill" : "star").foregroundStyle(isPinned ? Color.yellow : Color.secondary)
-                    }
-                    .buttonStyle(.plain)
-                    .iconHelp(isPinned ? "Unpin from the left bar and Home" : "Pin to the left bar and Home")
+                if !query.isEmpty, !ToolGroup.all.contains(where: { $0.items.contains { TextFilter.matches($0.title + " " + $0.text + " " + ($0.tool?.blurb ?? ""), query) } }) {
+                    Note(.empty, icon: "magnifyingglass", "No tool like that.", text: "Try another word, or search your whole Mac with Command+K.")
                 }
-                Text(t.title).font(.ui(size: 14, weight: .semibold))
-                Text(t.blurb).font(.ui(size: 12)).foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                Spacer(minLength: 0)
             }
-            .padding(16)
-            .frame(maxWidth: .infinity, minHeight: 150, alignment: .topLeading)
-            .glass(14)
-            .contentShape(Rectangle())
-            .onTapGesture { model.route = t.route }   // a tap, not a Button: Buttons swallow the mouse so drags never start
-        .draggable(FavoriteDrag.card(t)) {   // drag onto the sidebar to make it a favorite
-            Label(t.title, systemImage: t.symbol).padding(8).background(.regularMaterial, in: Capsule())
-        }
-        .contextMenu {
-            Button("Open \(t.title)") { model.route = t.route }
-            Button(isPinned ? "Remove from Favorites" : "Add to Favorites") {
-                var p = pinned
-                if isPinned { p.removeAll { $0 == t.rawValue } } else { p.append(t.rawValue) }
-                pinnedRaw = p.joined(separator: ",")
-            }
+            .pagePad()
         }
     }
 }
 
-/// Common page frame for every utility.
+/// One tool: press it to open, drag it to the sidebar (or use its pin) to keep it there.
+private struct ToolTile: View {
+    let item: ToolGroup.Item
+    @EnvironmentObject var model: AppModel
+    @AppStorage("utilities.pinned") private var pinnedRaw = "clean,tidy,clipboard,pdf"
+    @State private var hover = false
+    private var pinned: Bool { item.tool.map { pinnedRaw.split(separator: ",").contains(Substring($0.rawValue)) } ?? false }
+
+    var body: some View {
+        Skins.current.tile(TileParts(title: item.title, text: item.text, icon: item.icon, symbol: item.symbol, pinned: pinned, hover: hover))
+            .contentShape(Rectangle())
+            .onTapGesture { model.route = item.route }   // a tap, not a Button: Buttons swallow the mouse so drags never start
+            .overlay(alignment: .topTrailing) {
+                if hover, let t = item.tool, t != .clean {
+                    Button { flip(t) } label: { Icon(pinned ? "pin.fill" : "pin").font(.ui(size: 11)).padding(6) }
+                        .buttonStyle(.plain).foregroundStyle(pinned ? Theme.accent : Theme.ink2).iconHelp(pinned ? "Take it off the sidebar" : "Keep it in the sidebar")
+                }
+            }
+            .onHover { hover = $0 }
+            .draggable(FavoriteDrag.card(item.tool ?? .clean)) { Text(item.title).padding(8) }
+            .help(item.tool?.blurb ?? item.text)
+            .accessibilityElement(children: .combine).accessibilityAddTraits(.isButton).accessibilityAction { model.route = item.route }
+            .contextMenu {
+                Button("Open \(item.title)") { model.route = item.route }
+                if let t = item.tool, t != .clean { Button(pinned ? "Take Off the Sidebar" : "Keep in the Sidebar") { flip(t) } }
+            }
+    }
+    private func flip(_ t: ToolID) { if pinned { Favorites.remove(t.rawValue) } else { Favorites.add(t.rawValue) } }
+}
+
+/// Common page frame for every tool. With something to say (`finding`), that's the title and the tool's name sits above it.
 struct ToolPage<Content: View, Trailing: View>: View {
     let tool: ToolID
     var subtitle: String? = nil
+    var finding: String? = nil
     @ViewBuilder var trailing: Trailing
     @ViewBuilder var content: Content
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            HStack(alignment: .bottom, spacing: 12) {
-                Image(systemName: tool.symbol)
-                    .font(.ui(size: 22, weight: .medium))
-                    .foregroundStyle(Theme.accent)
-                    .frame(width: 44, height: 44)
-                    .background(Theme.accent.opacity(0.12), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
-                PageTitle(title: tool.title, subtitle: subtitle ?? tool.blurb)
-                Spacer()
-                trailing
-            }
+        VStack(alignment: .leading, spacing: 14) {
+            PageHead(kicker: finding == nil ? nil : tool.title, title: finding ?? tool.title, note: subtitle ?? tool.blurb, icon: tool.kit) { trailing }
             content
         }
-        .padding(28)
-        .padding(.top, 8)
+        .pagePad()
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 }
 
 extension ToolPage where Trailing == EmptyView {
-    init(tool: ToolID, subtitle: String? = nil, @ViewBuilder content: () -> Content) {
+    init(tool: ToolID, subtitle: String? = nil, finding: String? = nil, @ViewBuilder content: () -> Content) {
         self.tool = tool
         self.subtitle = subtitle
+        self.finding = finding
         self.trailing = EmptyView()
         self.content = content()
     }
@@ -339,16 +304,16 @@ struct TableBox<Header: View, Rows: View>: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            header.padding(.horizontal, 16).padding(.vertical, 8)
-            Rectangle().fill(Theme.stroke).frame(height: 0.5)
+            header.padding(.horizontal, 16).padding(.vertical, 6)
+            Hairline(inset: 16)
             ScrollView { LazyVStack(spacing: 0) { rows }.padding(.vertical, 4) }
             if let footer {
-                Rectangle().fill(Theme.stroke).frame(height: 0.5)
-                Text(footer).font(.ui(size: 11)).foregroundStyle(.secondary)
+                Hairline(inset: 16)
+                Text(footer).font(.ui(size: 12)).foregroundStyle(Theme.ink2)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 14).padding(.vertical, 8)
+                    .padding(.horizontal, 16).padding(.vertical, 8)
             }
         }
-        .glass(12)
+        .glass(12, .table, inset: 16)
     }
 }

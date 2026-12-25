@@ -41,28 +41,37 @@ enum Cleaner {
         let big = downloads.filter { !$0.isDir && $0.size > 500_000_000 && $0.added >= ninetyDays }.map(\.url)
 
         return [
-            CleanTarget(id: "derived", title: "Xcode DerivedData", detail: "Build products. Xcode rebuilds them next time.",
+            CleanTarget(id: "backups", title: "Old iPhone backups", detail: "Backups older than six months, from phones you may not have anymore",
+                        symbol: "iphone", safe: false, source: .files(oldBackups())),
+            CleanTarget(id: "derived", title: "Xcode DerivedData", detail: "What Xcode built. It makes new ones next time",
                         symbol: "hammer", safe: true, source: .contents(dev.appendingPathComponent("Xcode/DerivedData"))),
-            CleanTarget(id: "simcache", title: "Simulator caches", detail: "CoreSimulator caches, recreated on demand.",
+            CleanTarget(id: "simcache", title: "Simulator caches", detail: "Made again when they're needed",
                         symbol: "iphone", safe: true, source: .contents(dev.appendingPathComponent("CoreSimulator/Caches"))),
-            CleanTarget(id: "npm", title: "npm cache", detail: "Downloaded packages npm can fetch again.",
+            CleanTarget(id: "npm", title: "npm cache", detail: "Packages npm can download again",
                         symbol: "shippingbox", safe: true, source: .contents(h.appendingPathComponent(".npm/_cacache"))),
-            CleanTarget(id: "brew", title: "Homebrew downloads", detail: "Old bottles and installers left by brew.",
+            CleanTarget(id: "brew", title: "Homebrew downloads", detail: "Old installers Homebrew left behind",
                         symbol: "mug", safe: true, source: .contents(lib.appendingPathComponent("Caches/Homebrew"))),
-            CleanTarget(id: "pip", title: "pip cache", detail: "Python wheels pip keeps around.",
+            CleanTarget(id: "pip", title: "pip cache", detail: "Python packages pip can download again",
                         symbol: "chevron.left.forwardslash.chevron.right", safe: true,
                         source: .contents(lib.appendingPathComponent("Caches/pip"))),
-            CleanTarget(id: "logs", title: "App logs", detail: "Diagnostic logs apps write and rarely read.",
+            CleanTarget(id: "logs", title: "App logs", detail: "Notes apps write to themselves and rarely read",
                         symbol: "doc.text", safe: true, source: .contents(lib.appendingPathComponent("Logs"))),
-            CleanTarget(id: "archives", title: "Xcode Archives", detail: "Old app builds. Keep any you may need to re-submit.",
+            CleanTarget(id: "archives", title: "Xcode Archives", detail: "Old builds of your apps. Keep any you may send in again",
                         symbol: "archivebox", safe: false, source: .contents(dev.appendingPathComponent("Xcode/Archives"))),
-            CleanTarget(id: "olddl", title: "Downloads older than 90 days", detail: "Things you grabbed a season ago.",
+            CleanTarget(id: "olddl", title: "Old downloads", detail: "\(old.count) thing\(old.count == 1 ? "" : "s") that came to Downloads over 90 days ago",
                         symbol: "calendar.badge.clock", safe: false, source: .files(old)),
-            CleanTarget(id: "bigdl", title: "Large recent downloads", detail: "Files over 500 MB from the last 90 days.",
+            CleanTarget(id: "bigdl", title: "Large recent downloads", detail: "Files over 500 MB from the last 90 days",
                         symbol: "externaldrive.badge.exclamationmark", safe: false, source: .files(big)),
-            CleanTarget(id: "trash", title: "Trash", detail: "Emptying is permanent. Triage will ask Finder to do it.",
+            CleanTarget(id: "trash", title: "Trash", detail: "Things you already threw away",
                         symbol: "trash", safe: false, source: .trash),
         ]
+    }
+
+    /// Finder keeps each phone's backup in a folder of its own. Without Full Disk Access there's nothing to see, and nothing is listed.
+    private static func oldBackups() -> [URL] {
+        let dir = Places.home.appendingPathComponent("Library/Application Support/MobileSync/Backup"), cutoff = Date().addingTimeInterval(-182 * 86_400)
+        let all = (try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: [.contentModificationDateKey], options: [.skipsHiddenFiles])) ?? []
+        return all.filter { ((try? $0.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate ?? .distantFuture) < cutoff }
     }
 
     static func resolve(_ s: CleanTarget.Source) -> [URL] {
@@ -86,18 +95,20 @@ enum Cleaner {
 
 struct CleanView: View {
     @EnvironmentObject var monitor: SystemMonitor
+    @Environment(\.narrow) private var narrow
     @State private var targets: [CleanTarget] = []
-    @State private var confirm: CleanTarget?
     @State private var working: String?
-    @State private var sort = ColumnSort(key: "size", ascending: false)
     /// nil until you touch a checkbox: then "everything safe" is the default pick.
     @State private var checked: Set<String>?
-    @State private var confirmPicked = false
+    @State private var asking: Clear?
     /// Opened suggestions, and per-suggestion picks when you've chosen only some of its items.
     @State private var expanded: Set<String> = []
     @State private var partPicks: [String: Set<URL>] = [:]
-    /// The last clear, shown as a card: it's in the Trash until the Trash is emptied.
+    /// The last clear: it's in the Trash until the Trash is emptied.
     @State private var result: ClearResult?
+
+    /// What the question is about: everything ticked, or one group by itself.
+    struct Clear { let list: [CleanTarget] }
 
     struct ClearResult {
         enum State { case inTrash, scheduled(Date), emptying, emptied(Int64) }
@@ -115,7 +126,7 @@ struct CleanView: View {
     }
 
     private var pickedIDs: Set<String> { checked ?? Set(targets.filter(\.safe).map(\.id)) }
-    private var picked: [CleanTarget] { targets.filter { pickedIDs.contains($0.id) && $0.id != "trash" && ($0.size ?? 0) > 0 } }
+    private var picked: [CleanTarget] { targets.filter { pickedIDs.contains($0.id) && ($0.size ?? 0) > 0 } }
     private func bytes(_ t: CleanTarget) -> Int64 {
         if let p = partPicks[t.id] { return t.parts.filter { p.contains($0.url) }.reduce(0) { $0 + $1.size } }
         return t.size ?? 0
@@ -126,24 +137,8 @@ struct CleanView: View {
         if let p = partPicks[t.id] { return t.parts.filter { p.contains($0.url) } }
         return t.parts
     }
-    private var yourFiles: Int { picked.filter { !$0.safe }.reduce(0) { $0 + chosen($1).count } }
-    /// The confirmation, by name: your own files one by one, caches by group.
-    private func manifest(_ list: [CleanTarget]) -> String {
-        var lines: [String] = []
-        for t in list where !t.safe {
-            let c = chosen(t)
-            lines.append("\(t.title): \(c.count) of \(t.parts.count) \(c.count == t.parts.count ? "(all of them)" : "(only the ones you ticked)"), to the Trash:")
-            lines += c.prefix(12).map { "   • \($0.name)   \(Fmt.bytes($0.size))" }
-            if c.count > 12 { lines.append("   …and \(c.count - 12) more") }
-            lines.append("")
-        }
-        let safe = list.filter(\.safe)
-        if !safe.isEmpty { lines.append("Also cleared (apps rebuild these): " + safe.map(\.title).joined(separator: ", ") + ".\n") }
-        lines.append("Nothing else is touched. You can Undo right after.")
-        return lines.joined(separator: "\n")
-    }
     private func toggle(_ t: CleanTarget) {
-        if !t.safe && !pickedIDs.contains(t.id) && !Pro.allow("Your call cleanup") { return }
+        if !t.safe && t.id != "trash" && !pickedIDs.contains(t.id) && !Pro.allow("Your call cleanup") { return }
         var s = pickedIDs
         if s.contains(t.id) && partPicks[t.id] == nil { s.remove(t.id) } else { s.insert(t.id) }
         partPicks[t.id] = nil
@@ -167,221 +162,149 @@ struct CleanView: View {
         else { s.insert(t.id); partPicks[t.id] = set }
         checked = s
     }
-    private func clearPicked() {
-        if picked.contains(where: { !$0.safe }) { confirmPicked = true } else { clearMany(picked); checked = nil; partPicks = [:] }
-    }
-    @State private var fName = ""
-    @State private var fSizes: Set<String> = []
 
-    private var sizeOptions: [FilterOption] { FilterOption.sizes(targets.compactMap(\.size)) }
-
-    private func arranged(_ items: [CleanTarget]) -> [CleanTarget] {
-        var list = items
-        let q = fName.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces).lowercased() }.filter { !$0.isEmpty }
-        if !q.isEmpty { list = list.filter { t in q.contains { (t.title + " " + t.detail).lowercased().contains($0) } } }
-        if !fSizes.isEmpty { list = list.filter { t in fSizes.contains(SizeBucket.of(t.size ?? 0).rawValue) } }
-        list.sort { a, b in
-            let r: Bool
-            switch sort.key {
-            case "name": r = a.title.localizedStandardCompare(b.title) == .orderedAscending
-            case "count": r = a.count < b.count
-            default: r = (a.size ?? -1) < (b.size ?? -1)
-            }
-            return sort.ascending ? r : !r
+    /// Biggest first, and the Trash last: it's the one that can't be undone.
+    private var shown: [CleanTarget] {
+        targets.filter { $0.size == nil || ($0.size ?? 0) > 0 }.sorted { a, b in
+            (a.id == "trash") != (b.id == "trash") ? b.id == "trash" : (a.size ?? 0) > (b.size ?? 0)
         }
-        return list
     }
-
-    private var reclaimable: Int64 { targets.filter(\.safe).compactMap(\.size).reduce(0, +) }
+    private var measuring: Bool { targets.isEmpty || targets.contains { $0.size == nil } }
+    private var total: Int64 { targets.compactMap(\.size).reduce(0, +) }
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
-                PageTitle(title: "Free Up Space",
-                          subtitle: "Everything goes to the Trash first, and every clear has an Undo. Your disk gets the space back when the Trash is emptied.")
-
-                HStack(spacing: 22) {
-                    ZStack {
-                        // the faded part of the ring is what the Trash is holding: free once it's emptied
-                        let used = monitor.snap.diskUsedFraction
-                        let ghost = min(used, Double(trashBytes) / Double(max(monitor.snap.diskTotal, 1)))
-                        let ringColor = Theme.load(used * 100)
-                        Ring(value: used - ghost, color: ringColor, lineWidth: 12)
-                        if ghost > 0.002 {
-                            Circle().trim(from: used - ghost, to: used)
-                                .stroke(ringColor.opacity(0.3), style: StrokeStyle(lineWidth: 12, lineCap: .butt, dash: [3, 2]))
-                                .rotationEffect(.degrees(-90))
-                        }
-                        VStack(spacing: 0) {
-                            Text(Fmt.bytes(monitor.snap.diskFree)).font(.ui(size: 16, weight: .semibold, design: .rounded))
-                            Text(trashBytes > 0 ? "free now" : "free").font(.ui(size: 11)).foregroundStyle(.secondary)
-                        }
-                    }
-                    .frame(width: 120, height: 120)
-                    .help(trashBytes > 0 ? "\(Fmt.bytes(monitor.snap.diskFree)) free now · \(Fmt.bytes(Int64(monitor.snap.diskFree) + trashBytes)) free after emptying the Trash" : "Free space on this disk")
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text(targets.isEmpty || targets.contains { $0.size == nil } ? "Measuring…" : "\(Fmt.bytes(reclaimable)) comes back on its own")
-                            .font(.ui(size: 22, weight: .semibold, design: .rounded))
-                        Text("Ticked items are safe: caches and build products your apps quietly recreate. Tick anything marked Your call to add it.")
-                            .font(.ui(size: 13)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-                        Button(working ?? (pickedBytes > 0 ? "Clear \(Fmt.bytes(pickedBytes))" + (yourFiles > 0 ? " · \(yourFiles) of your file\(yourFiles == 1 ? "" : "s")" : "") : "Nothing ticked")) { clearPicked() }
-                            .buttonStyle(.borderedProminent).tint(Theme.accent).controlSize(.large)
-                            .disabled(pickedBytes == 0 || working != nil)
-                    }
-                    Spacer()
-                }
-                .padding(18)
-                .glass()
-
-                if trashBytes > 0 && result == nil {
-                    Label("\(Fmt.bytes(trashBytes)) is waiting in the Trash. The faded part of the ring comes back when it's emptied.", systemImage: "trash")
-                        .font(.ui(size: 12)).foregroundStyle(.secondary)
-                }
+            VStack(alignment: .leading, spacing: 14) {
+                PageHead(kicker: "Free Up Space",
+                         title: measuring ? "Looking for what could go." : total == 0 ? "Nothing to clear. This disk is tidy." : "You could get \(Fmt.gb(total, 1)) back.",
+                         note: "Triage ticked what's safe. The rest is your call.")
+                if !measuring && total > 0 { strip }
                 resultCard
-
-                HStack(spacing: 14) {
-                    Color.clear.frame(width: 26, height: 1)
-                    ColumnHeader("Item", sortKey: "name", sort: $sort, text: $fName)
-                    ColumnHeader("Size", width: 90, sortKey: "size", sort: $sort, options: sizeOptions, selection: $fSizes, defaultAscending: false)
-                    ColumnHeader("Items", width: 64, sortKey: "count", sort: $sort, defaultAscending: false)
-                    Color.clear.frame(width: 90, height: 1)
-                }
-                .padding(.horizontal, 14)
-                if !fName.isEmpty || !fSizes.isEmpty {
-                    Button("Clear filters") { fName = ""; fSizes = [] }.buttonStyle(.borderless).font(.ui(size: 11))
-                }
-                section("\(targets.count) suggestions", arranged(targets))
+                VStack(spacing: 0) { ForEach(shown) { row($0) } }.glass(12, .table, inset: 0)
+                foot
             }
-            .padding(28)
-            .padding(.top, 8)
+            .pagePad()
         }
         .task { await refresh() }
         .onAppear { Permissions.shared.askWhenNeeded(.files) }
-        .confirmationDialog("Clear \(Fmt.bytes(pickedBytes))?", isPresented: $confirmPicked) {
-            Button("Move to Trash", role: .destructive) { clearMany(picked); checked = nil; partPicks = [:] }
-        } message: {
-            Text(manifest(picked))
-        }
-        .confirmationDialog(confirm.map { "Clear \($0.title)?" } ?? "",
-                            isPresented: Binding(get: { confirm != nil }, set: { if !$0 { confirm = nil } })) {
-            Button(confirm?.id == "trash" ? "Empty Trash" : "Move to Trash", role: .destructive) {
-                if let t = confirm { clear(t) }
-                confirm = nil
-            }
-        } message: {
-            Text(confirm?.id == "trash" ? "This can't be undone." : confirm.map { manifest([$0]) } ?? "")
-        }
+        .question($asking) { question($0.list) }
     }
 
-    private func section(_ title: String, _ items: [CleanTarget]) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(title.uppercased()).font(.ui(size: 10, weight: .semibold)).kerning(0.8).foregroundStyle(.secondary)
-            ForEach(items) { t in
-                HStack(spacing: 14) {
-                    if t.id == "trash" {
-                        Image(systemName: t.symbol).font(.ui(size: 16)).foregroundStyle(Theme.net).frame(width: 26)
-                    } else {
-                        Button { toggle(t) } label: {
-                            Image(systemName: !pickedIDs.contains(t.id) ? "square" : partPicks[t.id] != nil ? "minus.square.fill" : "checkmark.square.fill")
-                                .font(.system(size: 18)).foregroundStyle(pickedIDs.contains(t.id) ? Theme.accent : Color.secondary)
-                                .frame(width: 26)
-                        }
-                        .buttonStyle(.plain).iconHelp(pickedIDs.contains(t.id) ? "Untick to keep" : "Tick to clear")
+    /// One piece per group, as wide as it is big. Ticked ones are filled in.
+    private var strip: some View {
+        GeometryReader { g in
+            let list = shown, w = g.size.width - CGFloat(max(list.count - 1, 0)) * 2, sum = Double(max(total, 1))
+            HStack(alignment: .top, spacing: 2) {
+                ForEach(list) { t in
+                    let wide = max(6, w * Double(t.size ?? 0) / sum), on = pickedIDs.contains(t.id)
+                    let shape = RoundedRectangle(cornerRadius: min(4, Skins.current.metrics.radius))
+                    VStack(alignment: .leading, spacing: 6) {
+                        ZStack { if on { shape.fill(Theme.button) } else { shape.strokeBorder(Skins.current.palette.edge, lineWidth: 1.5) } }.frame(height: 28)
+                        Text(wide < 60 ? " " : t.title).font(.ui(size: 12)).foregroundStyle(Theme.ink2).lineLimit(1)
                     }
-                    VStack(alignment: .leading, spacing: 2) {
-                        HStack(spacing: 6) {
-                            Text(t.title).font(.ui(size: 13, weight: .semibold))
-                            if !t.parts.isEmpty {
-                                Image(systemName: "chevron.right").font(.system(size: 10, weight: .bold)).foregroundStyle(.secondary)
-                                    .rotationEffect(.degrees(expanded.contains(t.id) ? 90 : 0))
-                            }
-                        }
-                        Text(partPicks[t.id].map { "\($0.count) of \(t.parts.count) picked · \(Fmt.bytes(bytes(t)))" } ?? t.detail)
-                            .font(.ui(size: 11)).foregroundStyle(partPicks[t.id] != nil ? Theme.accent : Color.secondary)
-                    }
-                    Spacer()
-                    Text(t.safe ? "Comes back on its own" : "Your call")
-                        .font(.ui(size: 10, weight: .semibold))
-                        .padding(.horizontal, 8).padding(.vertical, 3)
-                        .background((t.safe ? Theme.good : Theme.heat).opacity(0.15), in: Capsule())
-                        .foregroundStyle(t.safe ? Theme.good : Theme.heat)
-                    if let s = t.size {
-                        Text(t.id == "trash" && t.count == 0 ? "—" : Fmt.bytes(s))
-                            .font(.ui(size: 13, weight: .medium)).monospacedDigit()
-                        Text("\(t.count) item\(t.count == 1 ? "" : "s")").font(.ui(size: 11)).foregroundStyle(.secondary)
-                            .frame(width: 64, alignment: .trailing)
-                    } else {
-                        ProgressView().controlSize(.small)
-                    }
-                    if t.id == "trash" {
-                        Button("Empty") { confirm = t }.disabled(working != nil || t.count == 0).frame(width: 64)
-                    }
-                    if t.id != "trash", case .contents(let u) = t.source {
-                        Button { NSWorkspace.shared.activateFileViewerSelecting([u]) } label: { Image(systemName: "arrow.up.forward.square") }
-                            .buttonStyle(.borderless).iconHelp("Show in Finder")
-                    }
-                }
-                .padding(.horizontal, 14).padding(.vertical, 10)
-                .contentShape(Rectangle())
-                .onTapGesture {
-                    guard !t.parts.isEmpty else { return }
-                    withAnimation(.snappy(duration: 0.22)) { if expanded.contains(t.id) { expanded.remove(t.id) } else { expanded.insert(t.id) } }
-                }
-                .modifier(Accordion(open: expanded.contains(t.id) && !t.parts.isEmpty) { breakdown(t) })
-                .glass(12)
-                .contextMenu {
-                    Button(t.id == "trash" ? "Empty Trash…" : "Clear") { if t.safe { clear(t) } else { confirm = t } }
-                        .disabled(t.id != "trash" && (t.size ?? 0) == 0)
-                    if case .contents(let u) = t.source {
-                        Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([u]) }
-                    }
-                    if case .files(let f) = t.source, !f.isEmpty {
-                        Button("Show \(f.count) Files in Finder") { NSWorkspace.shared.activateFileViewerSelecting(f) }
-                    }
-                    Button("Measure Again") { Task { await refresh() } }
+                    .frame(width: wide, alignment: .leading).contentShape(Rectangle()).onTapGesture { toggle(t) }
+                    .help("\(t.title), \(Fmt.gb(t.size ?? 0, 1))")
                 }
             }
+        }
+        .frame(height: 54).accessibilityHidden(true)
+    }
+
+    private var foot: some View {
+        HStack(spacing: 16) {
+            VStack(alignment: .leading, spacing: 0) {
+                Text("\(Fmt.gb(pickedBytes, 1)) ticked").font(.ui(size: 14, weight: .semibold))
+                Text("\(Fmt.gb(monitor.snap.diskFree)) is free now.").font(.ui(size: 12)).foregroundStyle(Theme.ink2)
+            }
+            Spacer()
+            Button("Measure Again") { Task { await refresh() } }.buttonStyle(.quiet)
+            Button(working ?? (pickedBytes > 0 ? "Free Up \(Fmt.gb(pickedBytes, 1))" : "Nothing Ticked")) { asking = Clear(list: picked) }
+                .buttonStyle(.main).disabled(pickedBytes == 0 || working != nil)
+        }
+        .padding(.vertical, 4)
+    }
+
+    /// Says what happens to each thing, by name, before anything moves.
+    private func question(_ list: [CleanTarget]) -> Question {
+        let bin = list.first { $0.id == "trash" }, rest = list.filter { $0.id != "trash" }
+        let size = Fmt.gb(list.reduce(0) { $0 + bytes($1) }, 1)
+        var rows = list.map { t -> Question.Row in
+            let c = chosen(t)
+            let note = t.id == "trash" ? "\(t.count) thing\(t.count == 1 ? "" : "s"), gone for good. You can't undo this." : t.safe && t.id != "olddl" ? t.detail + "."
+                : c.count == t.parts.count ? t.detail + "." : "\(c.count) of \(t.parts.count): only the ones you ticked."
+            return .init(name: t.title, amount: Fmt.gb(bytes(t), 1), note: note)
+        }
+        if let i = rows.firstIndex(where: { $0.name == "Trash" }) { rows.append(rows.remove(at: i)) }
+        // your own files, one by one; caches are their group's name
+        let yours = rest.filter { !$0.safe }.flatMap { t in chosen(t).prefix(40).map { "\($0.name), \(Fmt.gb($0.size, 1))" } }
+        if rest.isEmpty {
+            return Question(title: "Empty the Trash?", text: "These \(bin?.count ?? 0) things are gone for good. You can't undo this.", answers: [.init(label: "Empty the Trash", danger: true) { clear(list) }])
+        }
+        var text = (rest.count == 1 ? "They go" : rest.count == 2 ? "Both go" : "All of them go") + " to the Trash, and you can undo it. The space comes back when the Trash is emptied."
+        if bin != nil { text += " What's in the Trash now is emptied first, and that can't be undone." }
+        return Question(title: "Free up \(size)?", rows: rows, text: text, list: yours.joined(separator: "\n"), answers: [.init(label: "Free Up \(size)") { clear(list) }])
+    }
+
+    private func row(_ t: CleanTarget) -> some View {
+        let on = pickedIDs.contains(t.id), open = expanded.contains(t.id) && !t.parts.isEmpty
+        return VStack(spacing: 0) {
+            HStack(spacing: 16) {
+                Toggle(t.title, isOn: Binding(get: { on }, set: { _ in toggle(t) })).toggleStyle(SkinCheck(some: on && partPicks[t.id] != nil)).noLabel()
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(t.title).font(.ui(size: 14, weight: .semibold))
+                    Text(partPicks[t.id].map { "\($0.count) of \(t.parts.count) ticked, \(Fmt.gb(bytes(t), 1))" } ?? t.detail)
+                        .font(.ui(size: 12)).foregroundStyle(Theme.ink2).lineLimit(narrow ? 2 : 1)
+                }
+                Spacer(minLength: 8)
+                if !narrow { Tag(t.id == "trash" ? "Can't be undone" : t.safe ? "Safe to clear" : "Your call", t.safe ? .good : .plain).frame(width: 130, alignment: .leading) }
+                Group { if let s = t.size { Text(Fmt.gb(s, 1)).font(.ui(size: 14, weight: .semibold)).monospacedDigit() } else { Busy() } }.frame(width: 90, alignment: .trailing)
+                Icon(open ? "chevron.down" : "chevron.right", size: 16).foregroundStyle(Theme.ink3).opacity(t.parts.isEmpty ? 0 : 1)
+            }
+            .frame(minHeight: 62.d)
+            .contentShape(Rectangle())
+            .onTapGesture {
+                guard !t.parts.isEmpty else { return }
+                withAnimation(ThemeStore.shared.reduceMotion ? nil : .easeOut(duration: 0.2)) { if expanded.contains(t.id) { expanded.remove(t.id) } else { expanded.insert(t.id) } }
+            }
+            .modifier(Accordion(open: open) { breakdown(t) })
+        }
+        .glass(12, .row, inset: 0)
+        .accessibilityElement(children: .contain).accessibilityAction(named: open ? "Hide what's in it" : "Show what's in it") { if open { expanded.remove(t.id) } else { expanded.insert(t.id) } }
+        .contextMenu {
+            Button(t.id == "trash" ? "Empty the Trash…" : "Free Up Just This…") { asking = Clear(list: [t]) }.disabled((t.size ?? 0) == 0 || (!t.safe && t.id != "trash" && !Pro.isUnlocked))
+            if case .contents(let u) = t.source {
+                Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([u]) }
+            }
+            if case .files(let f) = t.source, !f.isEmpty {
+                Button("Show \(f.count) in Finder") { NSWorkspace.shared.activateFileViewerSelecting(f) }
+            }
+            Button("Measure Again") { Task { await refresh() } }
         }
     }
 
     /// What's inside a suggestion: every file or folder, its size, and a tick box.
     private func breakdown(_ t: CleanTarget) -> some View {
-        let shown = Array(t.parts.prefix(300))
-        let selectable = t.id != "trash"
+        let shown = Array(t.parts.prefix(300)), selectable = t.id != "trash"
         return VStack(alignment: .leading, spacing: 0) {
-            Divider().opacity(0.5)
-            HStack(spacing: 10) {
-                Text("\(t.parts.count) item\(t.parts.count == 1 ? "" : "s") make up \(Fmt.bytes(t.size ?? 0))")
-                    .font(.ui(size: 11, weight: .semibold)).foregroundStyle(.secondary)
+            HStack(spacing: 12) {
+                Text("\(t.parts.count) thing\(t.parts.count == 1 ? "" : "s"), \(Fmt.gb(t.size ?? 0, 1))").font(.ui(size: 12)).foregroundStyle(Theme.ink2)
                 Spacer()
                 if selectable {
-                    Button("Select all") { setParts(t, Set(t.parts.map(\.url))) }.buttonStyle(.borderless).font(.ui(size: 11))
-                    Button("None") { setParts(t, []) }.buttonStyle(.borderless).font(.ui(size: 11))
-                    if pickedIDs.contains(t.id) {
-                        // just this group's ticked files, nothing else on the page
-                        Button("Clear \(chosen(t).count) ticked · \(Fmt.bytes(bytes(t)))") { if t.safe { clear(t) } else { confirm = t } }
-                            .buttonStyle(.borderedProminent).tint(Theme.accent).controlSize(.small)
-                            .disabled(working != nil)
-                    }
+                    Button("Select All") { setParts(t, Set(t.parts.map(\.url))) }.buttonStyle(.quiet)
+                    Button("None") { setParts(t, []) }.buttonStyle(.quiet)
                 }
             }
-            .padding(.horizontal, 14).padding(.vertical, 8)
+            .padding(.vertical, 6)
             ForEach(shown) { p in
                 HStack(spacing: 10) {
-                    if selectable {
-                        Button { togglePart(t, p) } label: {
-                            Image(systemName: isPartPicked(t, p) ? "checkmark.square.fill" : "square")
-                                .font(.system(size: 14)).foregroundStyle(isPartPicked(t, p) ? Theme.accent : Color.secondary)
-                        }.buttonStyle(.plain)
-                    }
-                    Image(nsImage: NSWorkspace.shared.icon(forFile: p.url.path)).resizable().frame(width: 16, height: 16)
-                    Text(p.name).font(.ui(size: 12)).lineLimit(1).truncationMode(.middle)
+                    if selectable { Toggle(p.name, isOn: Binding(get: { isPartPicked(t, p) }, set: { _ in togglePart(t, p) })).toggleStyle(.skinCheck).noLabel() }
+                    FileIcon(url: p.url, size: 18)
+                    Text(p.name).font(.ui(size: 13)).lineLimit(1).truncationMode(.middle)
                     Spacer(minLength: 8)
-                    Text(Fmt.bytes(p.size)).font(.ui(size: 11)).monospacedDigit().foregroundStyle(.secondary)
-                    Button { NSWorkspace.shared.activateFileViewerSelecting([p.url]) } label: { Image(systemName: "arrow.up.forward.square") }
-                        .buttonStyle(.borderless).iconHelp("Show in Finder")
+                    Text(Fmt.gb(p.size, 1)).font(.ui(size: 12)).monospacedDigit().foregroundStyle(Theme.ink2)
+                    Button { NSWorkspace.shared.activateFileViewerSelecting([p.url]) } label: { Icon("arrow.up.forward.square") }.buttonStyle(.plain).foregroundStyle(Theme.ink2).iconHelp("Show in Finder")
                 }
-                .padding(.horizontal, 14).padding(.vertical, 4)
+                .padding(.vertical, 3)
                 .contentShape(Rectangle())
                 .onTapGesture { if selectable { togglePart(t, p) } }
                 .contextMenu {
@@ -390,14 +313,18 @@ struct CleanView: View {
                 }
             }
             if t.parts.count > shown.count {
-                Text("…and \(t.parts.count - shown.count) smaller items (\(Fmt.bytes(t.parts.dropFirst(shown.count).reduce(0) { $0 + $1.size })))")
-                    .font(.ui(size: 11)).foregroundStyle(.secondary).padding(.horizontal, 14).padding(.vertical, 6)
+                Text("And \(t.parts.count - shown.count) smaller, \(Fmt.gb(t.parts.dropFirst(shown.count).reduce(0) { $0 + $1.size }, 1))").font(.ui(size: 12)).foregroundStyle(Theme.ink2).padding(.vertical, 6)
             }
         }
-        .padding(.bottom, 8)
+        .padding(.leading, 34).padding(.bottom, 12)
     }
 
     private func refresh() async {
+        if Shots.active {
+            targets = Sample.targets
+            if Shots.asking { asking = Clear(list: picked) }
+            return
+        }
         // everything except Downloads shows up immediately
         let quick = await Work.run { Cleaner.targets(includeDownloads: false) }
         if targets.isEmpty { targets = quick }
@@ -407,69 +334,64 @@ struct CleanView: View {
             let measured = await Work.runHeavy { Cleaner.measure(t) }
             if let i = targets.firstIndex(where: { $0.id == measured.id }) { targets[i] = measured }
         }
+        HomeModel.shared.take(targets)
     }
 
-    private func clear(_ t: CleanTarget) {
-        if case .trash = t.source {} else if !t.safe && !Pro.allow("Your call cleanup") { return }
-        if case .trash = t.source {
+    private func clear(_ list: [CleanTarget]) {
+        let rest = list.filter { $0.id != "trash" }
+        guard let bin = list.first(where: { $0.id == "trash" }) else { clearMany(rest); return }
+        guard !rest.isEmpty else {
             FileOps.emptyTrash()
             UndoCenter.shared.show("Asked Finder to empty the Trash")
+            checked = nil
             Task { try? await Task.sleep(nanoseconds: 2_000_000_000); await refresh() }
             return
         }
-        clearMany([t])
+        // with both ticked, the Trash goes first, and only what was in it when you were asked: never what this clear is about to move there
+        working = "Clearing…"
+        let old = bin.parts.map(\.url)
+        DispatchQueue.global(qos: .userInitiated).async {
+            let left = TrashKeeper.removeForGood(old)
+            DispatchQueue.main.async {
+                if left > 0 { UndoCenter.shared.show("\(left) thing\(left == 1 ? "" : "s") in the Trash couldn't be removed. Empty it in Finder.") }
+                clearMany(rest)
+            }
+        }
     }
 
-    private func clearAllSafe() { clearMany(targets.filter(\.safe)) }
-
-    /// What the Trash holds right now (the Trash row's own measurement).
-    private var trashBytes: Int64 { targets.first { $0.id == "trash" }?.size ?? 0 }
-
-    // MARK: After a clear: the space is in the Trash until it's emptied, and the card says so
+    // MARK: After a clear: the space is in the Trash until it's emptied, and this says so
 
     @ViewBuilder private var resultCard: some View {
         if let r = result {
             let info = describe(r)
-            HStack(alignment: .top, spacing: 12) {
-                Image(systemName: info.symbol).font(.system(size: 20)).foregroundStyle(Theme.accent).frame(width: 26)
-                VStack(alignment: .leading, spacing: 8) {
-                    Text(info.headline).font(.ui(size: 15, weight: .semibold))
-                    Text(info.detail).font(.ui(size: 12)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-                    HStack(spacing: 10) {
-                        if r.fresh {
-                            Button("Empty Trash now") { emptyNow(r) }.buttonStyle(.borderedProminent).tint(Theme.accent)
-                            if r.batch != nil { Button("Keep for 7 days, then empty") { keepThenEmpty(r) } }
-                        }
-                        if r.undoable {
-                            Text("—").foregroundStyle(.secondary)
-                            Button("Undo") { undo(r) }.buttonStyle(.borderless)
-                        }
+            Note(kind: .info, icon: info.symbol, title: info.headline, text: info.detail) {
+                HStack(spacing: 8) {
+                    if r.fresh {
+                        if r.batch != nil { Button("Empty in 7 Days") { keepThenEmpty(r) } }
+                        Button("Empty These Now") { emptyNow(r) }
                     }
-                    .controlSize(.small)
+                    if r.undoable { Button("Undo") { undo(r) }.buttonStyle(.quiet) }
+                    Button { withAnimation { result = nil } } label: { Icon("xmark") }.buttonStyle(.plain).foregroundStyle(Theme.ink2).iconHelp("Hide this")
                 }
-                Spacer(minLength: 0)
-                Button { withAnimation { result = nil } } label: { Image(systemName: "xmark") }
-                    .buttonStyle(.plain).foregroundStyle(.secondary).iconHelp("Dismiss")
             }
-            .padding(16)
-            .glass(12)
-            .transition(.move(edge: .top).combined(with: .opacity))
+            .padding(14).glass(14, .need)
+            .transition(.opacity)
         }
     }
 
     private func describe(_ r: ClearResult) -> (symbol: String, headline: String, detail: String) {
-        let size = Fmt.bytes(r.bytes)
+        let size = Fmt.gb(r.bytes, 1)
         switch r.state {
         case .inTrash:
-            return ("trash", "\(size) is in the Trash.", "Your disk gets it back when the Trash is emptied."
+            return ("trash", "\(size) is in the Trash.", "The disk gets it back when the Trash is emptied."
                     + (r.yours > 0 ? " That includes \(r.yours) of your own file\(r.yours == 1 ? "" : "s")." : ""))
         case .scheduled(let due):
             return ("calendar.badge.clock", "\(size) is in the Trash until \(due.formatted(date: .abbreviated, time: .omitted)).",
-                    "Triage empties just these then, and Undo works until it does. Change this in Settings › Files.")
+                    "Triage empties just these then, and Undo works until it does. Change this in Settings, Files.")
         case .emptying:
-            return ("hourglass", "Emptying \(size) from the Trash…", "Only what this clear moved.")
+            return ("hourglass", "Emptying \(size) from the Trash.", "Only what this clear moved.")
         case .emptied(let gone):
-            return ("checkmark.circle.fill", "\(Fmt.bytes(gone)) is back on your disk.",
+            return ("checkmark.circle.fill", "\(Fmt.gb(gone, 1)) is back on your disk.",
                     "Only what this clear moved was emptied. Anything else in your Trash was left alone.")
         }
     }
@@ -495,24 +417,23 @@ struct CleanView: View {
         if let id = r.batch { TrashKeeper.forget(id) }
         FileOps.moveBack(r.moved)
         withAnimation { result = nil }
-        UndoCenter.shared.show("Put \(Fmt.bytes(r.bytes)) back where it was")
+        UndoCenter.shared.show("Put \(Fmt.gb(r.bytes, 1)) back where it was")
         Task { await refresh() }
     }
 
     private func clearMany(_ list: [CleanTarget]) {
         let urls = list.flatMap { t in partPicks[t.id].map { Array($0) } ?? Cleaner.resolve(t.source) }
-        guard !urls.isEmpty else { return }
-        let freed = list.reduce(0) { $0 + bytes($1) }
+        guard !urls.isEmpty else { working = nil; return }
+        let freed = list.reduce(0) { $0 + bytes($1) }, yours = list.filter { !$0.safe }.reduce(0) { $0 + chosen($1).count }
         working = "Clearing…"
         DispatchQueue.global(qos: .userInitiated).async {
             let moved = FileOps.trash(urls)
             DispatchQueue.main.async {
-                working = nil
+                working = nil; checked = nil; partPicks = [:]
                 Task { await refresh() }
-                let n = list.filter { !$0.safe }.reduce(0) { $0 + chosen($1).count }
                 let batch = TrashKeeper.remember(moved, bytes: freed)
-                withAnimation(.snappy(duration: 0.25)) {
-                    result = ClearResult(batch: batch?.id, moved: moved, bytes: freed, yours: n,
+                withAnimation(.easeOut(duration: 0.2)) {
+                    result = ClearResult(batch: batch?.id, moved: moved, bytes: freed, yours: yours,
                                          state: batch?.due.map { ClearResult.State.scheduled($0) } ?? ClearResult.State.inTrash)
                 }
             }
@@ -683,44 +604,32 @@ struct TidyView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .bottom) {
-                PageTitle(title: "Tidy Downloads",
-                          subtitle: "Each ticked file moves into Downloads/<Kind>/. Filters narrow what moves. Undo puts it all back.")
-                Spacer()
-                VStack(alignment: .trailing, spacing: 2) {
-                    Text(Fmt.bytes(toMove.reduce(0) { $0 + $1.size })).font(.ui(size: 20, weight: .semibold))
-                    Text("\(toMove.count) of \(plan.count) files").font(.ui(size: 11)).foregroundStyle(.secondary)
-                }
-                Button("Tidy \(toMove.count) file\(toMove.count == 1 ? "" : "s")") { tidy() }
-                    .buttonStyle(.borderedProminent)
-                    .disabled(toMove.isEmpty)
+            PageHead(kicker: "Tidy Downloads", title: !loaded ? "Looking through Downloads." : plan.isEmpty ? "Downloads is already tidy." : "\(plan.count) loose file\(plan.count == 1 ? "" : "s") could be sorted into folders.",
+                     note: "Each ticked file moves into a folder for its kind, inside Downloads. Undo puts it all back.") {
+                Button("Tidy \(toMove.count) File\(toMove.count == 1 ? "" : "s")") { tidy() }.buttonStyle(.main).disabled(toMove.isEmpty)
             }
 
             if loaded && plan.isEmpty {
-                VStack(spacing: 8) {
-                    Image(systemName: "sparkles").font(.ui(size: 34)).foregroundStyle(Theme.accent)
-                    Text("Downloads is already tidy.").font(.ui(size: 15, weight: .semibold))
-                }
-                .frame(maxWidth: .infinity).padding(40).glass()
+                Note(.empty, icon: "tray.and.arrow.down", "Nothing loose in Downloads.", text: "New files show up here as they arrive.")
             } else {
                 VStack(spacing: 0) {
                     headerRow
-                    Rectangle().fill(Theme.stroke).frame(height: 0.5)
+                    Hairline()
                     ScrollView {
                         LazyVStack(spacing: 0) {
                             ForEach(visible) { item in row(item) }
                             if loaded && visible.isEmpty {
                                 VStack(spacing: 6) {
-                                    Text("No files match these filters.").font(.ui(size: 12)).foregroundStyle(.secondary)
+                                    Text("No files match these filters.").font(.ui(size: 12)).foregroundStyle(Theme.ink2)
                                     Button("Clear filters") { clearFilters() }
                                 }
                                 .padding(30)
                             }
-                            if !loaded { ProgressView().padding(30) }
+                            if !loaded { Busy().padding(30) }
                         }
                         .padding(.vertical, 4)
                     }
-                    Rectangle().fill(Theme.stroke).frame(height: 0.5)
+                    Hairline(inset: 14)
                     Group {
                         if filtersOn {
                             FilterSummary(shown: visible.count, total: plan.count,
@@ -731,16 +640,15 @@ struct TidyView: View {
                                 Spacer()
                                 Text("Click a column title to sort, its funnel to filter")
                             }
-                            .font(.ui(size: 11)).foregroundStyle(.secondary)
+                            .font(.ui(size: 11)).foregroundStyle(Theme.ink2)
                         }
                     }
                     .padding(.horizontal, 14).padding(.vertical, 8)
                 }
-                .glass(12)
+                .glass(12, .table, inset: 14)
             }
         }
-        .padding(28)
-        .padding(.top, 8)
+        .pagePad()
         .task { await load() }
     }
 
@@ -749,7 +657,7 @@ struct TidyView: View {
             Toggle("", isOn: Binding(
                 get: { !visible.isEmpty && visible.allSatisfy { !excluded.contains($0.url) } },
                 set: { on in visible.forEach { if on { excluded.remove($0.url) } else { excluded.insert($0.url) } } }))
-                .labelsHidden().toggleStyle(.checkbox)
+                .noLabel().toggleStyle(.skinCheck)
                 .frame(width: wCheck, alignment: .leading)
                 .iconHelp("Tick or untick everything shown")
             ColumnHeader("Name", sortKey: "name", sort: $sort, text: $fName)
@@ -769,41 +677,37 @@ struct TidyView: View {
         return HStack(spacing: 0) {
             Toggle("", isOn: Binding(get: { !off },
                                      set: { on in if on { excluded.remove(item.url) } else { excluded.insert(item.url) } }))
-                .labelsHidden().toggleStyle(.checkbox)
+                .noLabel().toggleStyle(.skinCheck)
                 .frame(width: wCheck, alignment: .leading)
             HStack(spacing: 8) {
-                Image(nsImage: NSWorkspace.shared.icon(forFile: item.url.path)).resizable().frame(width: 18, height: 18)
+                FileIcon(url: item.url, size: 18)
                 Text(item.name).font(.ui(size: 12)).lineLimit(1).truncationMode(.middle)
                 Spacer(minLength: 4)
             }
             .frame(minWidth: 140, maxWidth: .infinity, alignment: .leading)
-            Label(item.kind.rawValue, systemImage: item.kind.symbol)
-                .font(.ui(size: 12)).foregroundStyle(.secondary).lineLimit(1)
+            Label(item.kind.rawValue, icon: item.kind.symbol)
+                .font(.ui(size: 12)).foregroundStyle(Theme.ink2).lineLimit(1)
                 .frame(width: wKind, alignment: .leading)
             Text(Fmt.bytes(item.size)).font(.ui(size: 12, weight: item.size > 500_000_000 ? .semibold : .regular))
                 .monospacedDigit()
-                .foregroundStyle(item.size > 500_000_000 ? Theme.net : Color.secondary)
+                .foregroundStyle(item.size > 500_000_000 ? Theme.net : Theme.ink2)
                 .frame(width: wSize, alignment: .leading)
             Text(item.added, format: .relative(presentation: .numeric))
-                .font(.ui(size: 12)).foregroundStyle(.secondary).lineLimit(1)
+                .font(.ui(size: 12)).foregroundStyle(Theme.ink2).lineLimit(1)
                 .frame(width: wAdded, alignment: .leading)
-            Text(item.source ?? "—").font(.ui(size: 12)).foregroundStyle(.secondary)
+            Text(item.source ?? "—").font(.ui(size: 12)).foregroundStyle(Theme.ink2)
                 .lineLimit(1).truncationMode(.middle)
                 .frame(width: wSource, alignment: .leading)
             HStack(spacing: 4) {
                 ForEach(item.flags, id: \.self) { f in
-                    Text(f).font(.ui(size: 10, weight: .medium))
-                        .padding(.horizontal, 6).padding(.vertical, 2)
-                        .background(Theme.net.opacity(0.15), in: Capsule())
-                        .foregroundStyle(Theme.net)
-                        .lineLimit(1)
+                    Tag(f, .heat)
                 }
                 Spacer(minLength: 0)
             }
             .frame(width: wFlags, alignment: .leading)
         }
         .padding(.horizontal, 10).padding(.vertical, 5)
-        .opacity(off ? 0.45 : 1)
+        .opacity(off ? 0.5 : 1).rowLook()
         .padding(.horizontal, 6)
         .contentShape(Rectangle())
         .onTapGesture(count: 2) { NSWorkspace.shared.open(item.url) }

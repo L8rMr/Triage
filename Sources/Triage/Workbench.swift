@@ -22,15 +22,23 @@ struct ThemeSegments<T: Hashable>: View {
     }
 
     var body: some View {
+        if Skins.current.native { earlier } else {
+            Skins.current.choice(ChoiceParts(options: options.enumerated().map { i, o in
+                ChoiceParts.Option(id: i, label: o.label, symbol: o.symbol, on: o.value == selection) { selection = o.value }
+            }, iconOnly: iconOnly))
+        }
+    }
+
+    private var earlier: some View {
         let chrome = ThemeStore.shared.current.chrome
-        HStack(spacing: chrome == .win95 || chrome == .mac1bit ? 0 : 2) {
+        return HStack(spacing: chrome == .win95 || chrome == .mac1bit ? 0 : 2) {
             ForEach(Array(options.enumerated()), id: \.offset) { _, o in
                 let on = o.value == selection
                 Button {
                     withAnimation(.spring(response: 0.28, dampingFraction: 0.85)) { selection = o.value }
                 } label: {
                     HStack(spacing: 5) {
-                        if let s = o.symbol { Image(systemName: s).font(.system(size: iconOnly ? 14 : 11, weight: .semibold)) }
+                        if let s = o.symbol { Icon(s).font(.system(size: iconOnly ? 14 : 11, weight: .semibold)) }
                         if !iconOnly || o.symbol == nil { Text(o.label).font(.ui(size: 12, weight: on ? .semibold : .medium)).lineLimit(1) }
                     }
                     .foregroundStyle(textColor(on, chrome))
@@ -56,8 +64,8 @@ struct ThemeSegments<T: Hashable>: View {
         case .mac1bit: return on ? .white : .black
         case .terminal: return on ? t.bg : t.accent
         case .braun: return on ? .white : Color(hex6: 0x2B2B2B)
-        case .vitalos: return on ? t.selectionText : Color(hex6: 0x9AA3B2)
-        case .apple: return on ? .primary : .secondary
+        case .vitalos: return on ? t.selectionText : .secondary
+        case .apple: return on ? Theme.ink : Theme.ink2
         }
     }
 
@@ -74,8 +82,8 @@ struct ThemeSegments<T: Hashable>: View {
         case .xp: RoundedRectangle(cornerRadius: 4).fill(Color(hex6: 0xECE9D8)).overlay(RoundedRectangle(cornerRadius: 4).stroke(Color(hex6: 0x919B9C)))
         case .aqua: Capsule().fill(LinearGradient(colors: [Color(hex6: 0xF4F4F4), Color(hex6: 0xD9D9D9)], startPoint: .top, endPoint: .bottom)).overlay(Capsule().stroke(Color(hex6: 0x9A9A9A)))
         case .braun: Capsule().fill(Color(hex6: 0xE3DFD5))
-        case .vitalos: RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color(hex6: 0x051230)).overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(Color(hex6: 0x1A2D52)))
-        default: RoundedRectangle(cornerRadius: 9, style: .continuous).fill(Color.primary.opacity(0.07))
+        case .vitalos: RoundedRectangle(cornerRadius: 10, style: .continuous).fill(t.card).overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(t.stroke))
+        default: RoundedRectangle(cornerRadius: 9, style: .continuous).fill(Theme.ink.opacity(0.07))
         }
     }
 
@@ -111,8 +119,7 @@ struct ThemeSegments<T: Hashable>: View {
             }
         case .vitalos:
             if on {
-                RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Color(hex6: 0x12354E))
-                    .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).stroke(Color(hex6: 0x00B49B).opacity(0.35)))
+                RoundedRectangle(cornerRadius: 8, style: .continuous).fill(t.selection)
                     .matchedGeometryEffect(id: "seg", in: ns)
             }
         default:
@@ -134,30 +141,32 @@ struct WorkbenchHeader: View {
     @ObservedObject var store = ThemeStore.shared
 
     var body: some View {
-        let color = monitor.heart?.color ?? Theme.accent
+        let color = Beats.color(monitor.bpm)
         ZStack {
             DragArea()
             HStack(spacing: 12) {
                 NavButtons()
-                InlineSearchField(engine: model.search, placeholder: "Search for files or tasks",
-                                  size: 14, focusToken: model.searchFocus) { model.route = .search }
-                    .padding(.horizontal, 12).frame(height: 36.d).frame(maxWidth: 620)
-                    .background(Theme.panel, in: RoundedRectangle(cornerRadius: min(10, store.current.radius + 4), style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: min(10, store.current.radius + 4), style: .continuous).stroke(Theme.stroke))
+                let field = InlineSearchField(engine: model.search, placeholder: SearchWords.hint, size: 14, focusToken: model.searchFocus) { model.route = .search }
+                if Skins.current.native {
+                    field.padding(.horizontal, 12).frame(height: 36.d).frame(maxWidth: 620)
+                        .background(Theme.panel, in: RoundedRectangle(cornerRadius: min(10, store.current.radius + 4), style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: min(10, store.current.radius + 4), style: .continuous).stroke(Theme.stroke))
+                } else { field.frame(maxWidth: 440) }
                 SearchHelpButton { ex in model.search.text = ex; model.route = .search }
                 Spacer(minLength: 8)
                 Button { model.route = .heart } label: {
                     HStack(spacing: 8) {
                         PulseLine(bpm: monitor.bpm, color: color).frame(width: 56, height: 18)
                         Text("\(Int(monitor.bpm.rounded())) bpm").font(.ui(size: 13, weight: .semibold, design: .monospaced)).foregroundStyle(color)
-                        Text(monitor.heart?.status ?? "").font(.ui(size: 11)).foregroundStyle(color.opacity(0.85))
+                        Text(Beats.word(monitor.bpm)).font(.ui(size: 11)).foregroundStyle(color.opacity(0.85))
                     }
                     .padding(.horizontal, 12).frame(height: 34)
                     .background(color.opacity(0.12), in: Capsule())
                     .overlay(Capsule().stroke(color.opacity(0.3)))
                 }
                 .buttonStyle(.plain)
-                .help("Your Mac's heart rate. Click for the full monitor.")
+                .help("Your Mac's heart rate. Click for more.")
+                BellButton()
                 HelpButton()
             }
             .padding(.leading, store.usesCustomChrome ? 14 : 84)
@@ -167,10 +176,6 @@ struct WorkbenchHeader: View {
         .padding(.top, store.usesCustomChrome ? WindowChrome.height(store.current.chrome) : 0)
         .overlay(alignment: .bottom) { Rectangle().fill(Theme.stroke).frame(height: 1) }
     }
-}
-
-struct RailItem: Identifiable {
-    let id: String, label: String, symbol: String, route: Route
 }
 
 /// The column of big icons on the left.
@@ -186,52 +191,33 @@ struct WorkbenchRail: View {
         pinnedRaw.split(separator: ",").compactMap { ToolID(rawValue: String($0)) }.filter { $0 != .clean }   // Space is already a page
     }
 
-    static let items: [RailItem] = [
-        RailItem(id: "home", label: "Home", symbol: "house.fill", route: .home),
-        RailItem(id: "heart", label: "Heart", symbol: "heart.fill", route: .heart),
-        RailItem(id: "files", label: "Files", symbol: "folder.fill", route: .files),
-        RailItem(id: "space", label: "Free Up Space", symbol: "internaldrive.fill", route: .clean),
-        RailItem(id: "apps", label: "Apps", symbol: "square.grid.2x2.fill", route: .apps),
-        RailItem(id: "tools", label: "Tools", symbol: "wrench.and.screwdriver.fill", route: .utilities),
-    ]
-
-    private func isOn(_ r: Route) -> Bool {
-        switch (model.route ?? .home, r) {
-        case (.place, .files), (.files, .files): return true
-        case (.tidy, .clean): return true
-        case (.hardware, .heart): return true
-        case (.tool(let x), .utilities): return !Favorites.list.contains(x.rawValue)   // favorites light up themselves
-        case let (a, b): return a == b
-        }
-    }
-
     var body: some View {
         VStack(spacing: 4) {
-            ForEach(Self.items.filter { $0.id == "home" || theme.shown("rail.\($0.id)") }) { item in
-                let on = isOn(item.route)
+            ForEach(Nav.main) { item in
+                let on = item.isOn(model.route)
                 Button { model.route = item.route } label: {
                     VStack(spacing: 4) {
-                        Image(systemName: item.symbol).font(.system(size: 18))
-                        Text(item.label).font(.ui(size: 10, weight: .medium)).lineLimit(1).minimumScaleFactor(0.7)
+                        Icon(item.symbol).font(.system(size: 18))
+                        Text(item.title).font(.ui(size: 10, weight: .medium)).lineLimit(1).minimumScaleFactor(0.7)
                     }
                     .frame(width: 64.d, height: 56.d)
-                    .foregroundStyle(on ? Theme.selectionText : Color.secondary)
+                    .foregroundStyle(on ? Theme.selectionText : Theme.ink2)
                     .background(on ? Theme.selection : .clear, in: RoundedRectangle(cornerRadius: min(14, ThemeStore.shared.current.radius + 4), style: .continuous))
                     .overlay(alignment: .topTrailing) { badge(item) }
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .help(item.label)
+                .help(item.title)
                 .contextMenu {
-                    Button("Open \(item.label)") { model.route = item.route }
+                    Button("Open \(item.title)") { model.route = item.route }
                     if item.id == "files" { Button("Open in Two Panes") { model.route = .files; if model.panes.count < 2 { model.toggleSplit() } } }
                 }
             }
             favoritesSection
             Spacer(minLength: 0)
             Button { model.route = .settings } label: {
-                Image(systemName: "gearshape.fill").font(.system(size: 16)).frame(width: 64, height: 44)
-                    .foregroundStyle(model.route == .settings ? AnyShapeStyle(Theme.accent) : AnyShapeStyle(.secondary)).contentShape(Rectangle())
+                Icon("gearshape.fill").font(.system(size: 16)).frame(width: 64, height: 44)
+                    .foregroundStyle(model.route == .settings ? AnyShapeStyle(Theme.accent) : AnyShapeStyle(Theme.ink2)).contentShape(Rectangle())
             }
             .buttonStyle(.plain).iconHelp("Settings (⌘,)")
         }
@@ -265,18 +251,18 @@ struct WorkbenchRail: View {
                 ForEach(favorites) { t in
                     let on = model.route == t.route
                     VStack(spacing: 4) {   // same size as the pages above
-                        Image(systemName: t.symbol).font(.system(size: 18))
+                        Icon(t.symbol).font(.system(size: 18))
                         Text(t.title).font(.ui(size: 10, weight: .medium)).lineLimit(1).minimumScaleFactor(0.7)
                     }
                     .frame(width: 64.d, height: 56.d)
-                    .foregroundStyle(on ? Theme.selectionText : Color.secondary)
+                    .foregroundStyle(on ? Theme.selectionText : Theme.ink2)
                     .background(on ? Theme.selection : .clear, in: RoundedRectangle(cornerRadius: min(14, ThemeStore.shared.current.radius + 4), style: .continuous))
                     .contentShape(Rectangle())
                     .onTapGesture { model.route = t.route }
                     .accessibilityAddTraits(.isButton)
                     .help("\(t.title) · right-click or drag off the bar to remove")
                     .draggable(FavoriteDrag.fav(t)) {
-                        Label(t.title, systemImage: t.symbol).padding(8).background(.regularMaterial, in: Capsule())
+                        Label(t.title, icon: t.symbol).padding(8).background(.regularMaterial, in: Capsule())
                     }
                     .contextMenu {
                         Button("Open \(t.title)") { model.route = t.route }
@@ -284,7 +270,7 @@ struct WorkbenchRail: View {
                     }
                 }
                 if dropTargeted {
-                    Image(systemName: "plus").font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.accent)
+                    Icon("plus").font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.accent)
                         .frame(width: 64.d, height: 40.d)
                 }
             }
@@ -292,7 +278,7 @@ struct WorkbenchRail: View {
         .frame(maxHeight: 420)
     }
 
-    @ViewBuilder private func badge(_ item: RailItem) -> some View {
+    @ViewBuilder private func badge(_ item: NavItem) -> some View {
         if item.id == "heart", (monitor.heart?.stress ?? 0) >= 0.65 {
             Circle().fill(Theme.warn).frame(width: 9, height: 9).offset(x: -10, y: 8)
         } else if item.id == "space", monitor.snap.diskTotal > 0, Double(monitor.snap.diskFree) / Double(monitor.snap.diskTotal) < 0.12 {
@@ -307,16 +293,7 @@ struct WorkbenchHome: View {
     @EnvironmentObject var model: AppModel
     @EnvironmentObject var monitor: SystemMonitor
     @AppStorage("utilities.pinned") private var pinnedTools = "clean,tidy,clipboard,pdf"
-    @AppStorage("home.welcomeDone") private var welcomeDone = false
-    @AppStorage("home.aiCardDone") private var aiCardDone = false
-    @ObservedObject private var aiConnect = AIConnect.shared
-    @ObservedObject private var remote = RemoteServer.shared
-
-    private var greeting: String {
-        let h = Calendar.current.component(.hour, from: Date())
-        let part = h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening"
-        return "\(part), \(Shots.firstName ?? NSFullUserName().split(separator: " ").first.map(String.init) ?? NSUserName())"
-    }
+    @ObservedObject private var waiting = Needs.shared
 
     var body: some View {
         let s = monitor.snap
@@ -326,18 +303,26 @@ struct WorkbenchHome: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 22) {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(Date(), format: .dateTime.weekday(.wide).month(.wide).day()).font(.ui(size: 13)).foregroundStyle(.secondary)
-                    Text(greeting).font(.ui(size: 30, weight: .bold))
-                    Text(heart.map { $0.stress >= 0.65 ? "Your Mac is \($0.status.lowercased()). \($0.diagnosis)" : "Your Mac is running easy." + (tips.isEmpty ? " Nothing needs you right now." : "") } ?? " ")
-                        .font(.ui(size: 14)).foregroundStyle(.secondary).lineLimit(2)
+                    Text(Clock.now, format: .dateTime.weekday(.wide).month(.wide).day()).font(.ui(size: 13)).foregroundStyle(Theme.ink2)
+                    Text(Clock.greeting).font(.ui(size: 30, weight: .bold))
+                    Text(heart.map { $0.stress >= 0.65 ? $0.diagnosis : "Your Mac is running easy." + (tips.isEmpty ? " Nothing needs you right now." : "") } ?? " ")
+                        .font(.ui(size: 14)).foregroundStyle(Theme.ink2).lineLimit(2)
+                }
+                ForEach(waiting.list) { n in
+                    HStack(spacing: 12) {
+                        Icon(n.symbol).font(.system(size: 16)).foregroundStyle(Theme.accent)
+                        VStack(alignment: .leading, spacing: 1) { Text(n.title).font(.ui(size: 14, weight: .semibold)); Text(n.text).font(.ui(size: 12)).foregroundStyle(Theme.ink2) }
+                        Spacer(minLength: 8)
+                        if !n.button.isEmpty { Button(n.button) { waiting.act(n, model, monitor) }.buttonStyle(.main) }
+                    }
+                    .padding(14).glass(12, .need)
                 }
                 tipLine
-                renewCard
-                nudges
+                HomeNotices()
 
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 240), spacing: 14)], spacing: 14) {
                     card("HEART", value: "\(Int(monitor.bpm.rounded())) bpm", color: color,
-                         note: heart?.status ?? "", cta: (heart?.stress ?? 0) >= 0.45 ? "See why" : "Open") { model.route = .heart } extra: {
+                         note: Beats.word(monitor.bpm), cta: (heart?.stress ?? 0) >= 0.45 ? "See why" : "Open") { model.route = .heart } extra: {
                         PulseLine(bpm: monitor.bpm, color: color).frame(height: 30)
                     }
                     let free = s.diskFree, total = max(s.diskTotal, 1)
@@ -362,7 +347,7 @@ struct WorkbenchHome: View {
                 GlanceDashboard()
 
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("JUMP TO").font(.ui(size: 11, weight: .semibold)).kerning(0.8).foregroundStyle(.secondary)
+                    Heading("Jump to")
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: jumpMinW), spacing: 12)], spacing: 12) {
                         ForEach(jumpTools) { t in
                             jumpTile(t.title, t.symbol) { model.route = t.route }
@@ -393,58 +378,6 @@ struct WorkbenchHome: View {
         }
     }
 
-    // MARK: 30, 7 and 1 days before a key's updates run out (RenewReminder)
-
-    @ObservedObject private var license = License.shared
-
-    @ViewBuilder private var renewCard: some View {
-        if !Shots.active, license.reminderBanner != nil, let d = license.updatesDaysLeft {
-            nudge("clock.badge.exclamationmark", RenewReminder.title(d), RenewReminder.detail(), button: "Get Updates Forever",
-                  action: { NSWorkspace.shared.open(license.renewLink) }, close: { license.dismissReminder() })
-                .frame(maxWidth: 440, alignment: .leading)
-        }
-    }
-
-    // MARK: First-run cards: what works now, and the one extra worth setting up
-
-    private var showAICard: Bool { !aiCardDone && !(aiConnect.connected.contains("claude") && !remote.devices.isEmpty) }
-
-    @ViewBuilder private var nudges: some View {
-        if !Shots.active && (!welcomeDone || showAICard) {
-            HStack(alignment: .top, spacing: 14) {
-                if !welcomeDone {
-                    nudge("heart.text.square.fill", "Triage works now. Turn on extras when you need them.",
-                          "Files, Wi-Fi names, Bluetooth, and the Sound Mixer each ask macOS the first time you open them. Nothing to set up before you start.",
-                          button: "See extras", action: { model.showPermissions = true }, close: { welcomeDone = true })
-                }
-                if showAICard {
-                    nudge("iphone.radiowaves.left.and.right", "Get a tap on your phone when Claude Code needs you",
-                          "Permission prompts and questions buzz your iPhone once you've stepped away from this Mac.",
-                          button: "Set it up", action: { model.showAISetup = true }, close: { aiCardDone = true })
-                }
-            }
-            .frame(maxWidth: 900, alignment: .leading)
-        }
-    }
-
-    private func nudge(_ symbol: String, _ title: String, _ detail: String, button: String,
-                       action: @escaping () -> Void, close: @escaping () -> Void) -> some View {
-        HStack(alignment: .top, spacing: 12) {
-            Image(systemName: symbol).font(.system(size: 18)).foregroundStyle(Theme.accent).frame(width: 24)
-            VStack(alignment: .leading, spacing: 6) {
-                Text(title).font(.ui(size: 13, weight: .semibold)).fixedSize(horizontal: false, vertical: true)
-                Text(detail).font(.ui(size: 12)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-                Button(button, action: action).controlSize(.small)
-            }
-            Spacer(minLength: 0)
-            Button(action: { withAnimation { close() } }) { Image(systemName: "xmark").font(.system(size: 10, weight: .bold)) }
-                .buttonStyle(.plain).foregroundStyle(.secondary).iconHelp("Hide this")
-        }
-        .padding(14)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .glass(12)
-    }
-
     // MARK: Suggestions: one calm line, never more
 
     /// What the line shows. It only changes when the advice has actually changed AND the last change was at least
@@ -465,18 +398,18 @@ struct WorkbenchHome: View {
     private var tipLine: some View {
         HStack(spacing: 10) {
             if let t = tips.first {
-                Image(systemName: t.symbol).font(.system(size: 13)).foregroundStyle(Theme.accent).frame(width: 18)
+                Icon(t.symbol).font(.system(size: 13)).foregroundStyle(Theme.accent).frame(width: 18)
                 Text(t.title).font(.ui(size: 13, weight: .semibold)).lineLimit(1)
-                Text(t.detail).font(.ui(size: 12)).foregroundStyle(.secondary).lineLimit(1).truncationMode(.tail)
+                Text(t.detail).font(.ui(size: 12)).foregroundStyle(Theme.ink2).lineLimit(1).truncationMode(.tail)
                 Spacer(minLength: 8)
                 if let label = t.actionLabel { Button(label) { run(t.action) }.controlSize(.small) }
                 if tips.count > 1 {
                     Menu("+\(tips.count - 1) more") {
                         ForEach(tips.dropFirst()) { o in
                             if let label = o.actionLabel {
-                                Button { run(o.action) } label: { Label("\(o.title) · \(label)", systemImage: o.symbol) }
+                                Button { run(o.action) } label: { Label("\(o.title) · \(label)", icon: o.symbol) }
                             } else {
-                                Button { model.route = .heart } label: { Label(o.title, systemImage: o.symbol) }
+                                Button { model.route = .heart } label: { Label(o.title, icon: o.symbol) }
                             }
                         }
                         Divider()
@@ -485,8 +418,8 @@ struct WorkbenchHome: View {
                     .menuStyle(.borderlessButton).fixedSize().font(.ui(size: 12))
                 }
             } else {
-                Image(systemName: "checkmark.circle").font(.system(size: 13)).foregroundStyle(Theme.good).frame(width: 18)
-                Text("Nothing to fix right now").font(.ui(size: 13)).foregroundStyle(.secondary)
+                Icon("checkmark.circle").font(.system(size: 13)).foregroundStyle(Theme.good).frame(width: 18)
+                Text("Nothing to fix right now").font(.ui(size: 13)).foregroundStyle(Theme.ink2)
                 Spacer()
             }
         }
@@ -510,7 +443,7 @@ struct WorkbenchHome: View {
         let h = jumpTileH
         return Button(action: action) {
             VStack(spacing: 5) {
-                Image(systemName: symbol).font(.system(size: 17, weight: .medium)).foregroundStyle(Theme.accent)
+                Icon(symbol).font(.system(size: 17, weight: .medium)).foregroundStyle(Theme.accent)
                 Text(title).font(.ui(size: 11, weight: .medium)).lineLimit(1).minimumScaleFactor(0.8)
             }
             .frame(maxWidth: .infinity).frame(height: h)
@@ -532,10 +465,10 @@ struct WorkbenchHome: View {
                                    action: @escaping () -> Void, @ViewBuilder extra: () -> Extra) -> some View {
         Button(action: action) {
             VStack(alignment: .leading, spacing: 8) {
-                Text(label).font(.ui(size: 11, weight: .semibold)).kerning(0.8).foregroundStyle(.secondary)
+                Text(label).font(.ui(size: 11, weight: .semibold)).kerning(0.8).foregroundStyle(Theme.ink2)
                 Text(value).font(.ui(size: 30, weight: .semibold, design: .monospaced)).foregroundStyle(color).lineLimit(1).minimumScaleFactor(0.6)
                 extra()
-                Text(note).font(.ui(size: 12)).foregroundStyle(.secondary).lineLimit(1)
+                Text(note).font(.ui(size: 12)).foregroundStyle(Theme.ink2).lineLimit(1)
                 Text(cta + " →").font(.ui(size: 12, weight: .semibold)).foregroundStyle(Theme.accent)
             }
             .padding(18)
@@ -612,8 +545,10 @@ struct FilesWorkspace: View {
     @ObservedObject private var phones = PhoneFiles.shared
     var body: some View {
         HStack(spacing: 0) {
-            LocationsSidebar().frame(width: 232.d)
-            Rectangle().fill(Theme.stroke).frame(width: 1)
+            if !Skins.current.showsPlaces {
+                LocationsSidebar().frame(width: 232.d)
+                Rectangle().fill(Theme.stroke).frame(width: 1)
+            }
             if let id = phones.showing { PhonePane(id: id).id(id) } else { BrowserView() }
         }
         .onAppear { Permissions.shared.askWhenNeeded(.files) }
@@ -621,79 +556,94 @@ struct FilesWorkspace: View {
 }
 
 struct LocationsSidebar: View {
+    /// Inside a skin's own sidebar: short lines under Files, with no scrolling, headings, or color of their own.
+    var inline = false
     @EnvironmentObject var model: AppModel
     @ObservedObject var places = Locations.shared
     @ObservedObject private var phones = PhoneFiles.shared
     @State private var connecting = false
 
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 2) {
-                section("Favorites")
-                ForEach(Places.favorites, id: \.path) { row($0) }
-                ForEach(model.pinned, id: \.path) { u in
-                    row(u).contextMenu {
-                        common(u)
-                        Divider()
-                        Button("Remove from Sidebar") { model.unpin(u) }
-                    }
-                }
-                if !places.cloud.isEmpty {
-                    section("iCloud & Cloud")
-                    ForEach(places.cloud, id: \.path) { row($0) }
-                }
-                section("Locations")
-                row(URL(fileURLWithPath: "/"), note: places.free(URL(fileURLWithPath: "/")))
-                ForEach(places.volumes, id: \.path) { u in
-                    row(u, note: places.free(u), eject: { places.eject(u) }).contextMenu {
-                        common(u)
-                        Divider()
-                        Button("Eject \(u.lastPathComponent)") { places.eject(u) }
-                    }
-                }
-                let here = phones.phones, left = phones.showing.map { s in !here.contains { $0.id == s } } ?? false
-                if !here.isEmpty || left { section("Phones") }
-                ForEach(here) { p in
-                    Button { model.route = .files; phones.showing = p.id } label: { label(p.name, symbol: "iphone", note: p.sharing == "off" ? "off" : nil, dot: nil, on: phones.showing == p.id) }.buttonStyle(.plain)
-                }
-                if left { label("Phone", symbol: "iphone", note: "away", dot: nil, on: true) }
-                section("Network")
-                ForEach(places.network, id: \.path) { u in
-                    row(u, symbol: "server.rack", dot: Theme.good, eject: { places.eject(u) }).contextMenu {
-                        common(u)
-                        Divider()
-                        Button("Disconnect") { places.eject(u) }
-                    }
-                }
-                ForEach(places.servers.filter { s in !places.network.contains { $0.lastPathComponent.lowercased() == (URL(string: s.url)?.lastPathComponent.lowercased() ?? "") } }) { s in
-                    Button { places.connect(s) } label: {
-                        label(s.name, symbol: "server.rack", note: s.proto, dot: Theme.stroke, on: false)
-                    }
-                    .buttonStyle(.plain)
-                    .help("Click to connect to \(s.url)")
-                    .contextMenu {
-                        Button("Connect") { places.connect(s) }
-                        Button("Copy Address") { NSPasteboard.general.clearContents(); NSPasteboard.general.setString(s.url, forType: .string) }
-                        Divider()
-                        Button("Forget This Server") { places.servers.removeAll { $0 == s } }
-                    }
-                }
+    @ObservedObject private var home = HomeModel.shared
+    private var trashSize: String? { home.trash.flatMap { $0 > 0 ? Fmt.gb($0, 1) : nil } }
 
-                VStack(spacing: 6) {
-                    Button { model.chooseFolders() } label: { addLabel("Add a folder to the sidebar") }.buttonStyle(.plain)
-                    Button { connecting = true } label: { addLabel("Connect to a server") }.buttonStyle(.plain)
-                }
-                .padding(.top, 14)
+    var body: some View {
+        Group {
+            if inline { VStack(alignment: .leading, spacing: 0) { list } } else {
+                ScrollView { VStack(alignment: .leading, spacing: 2) { list }.padding(.horizontal, 8).padding(.vertical, 10) }.background(SidebarFill())
             }
-            .padding(.horizontal, 8).padding(.vertical, 10)
         }
-        .background(SidebarFill())
         .sheet(isPresented: $connecting) { ConnectServerSheet().themedPanel() }
     }
 
-    private func section(_ t: String) -> some View {
-        Text(t.uppercased()).font(.ui(size: 10, weight: .semibold)).kerning(0.8).foregroundStyle(.secondary)
-            .padding(.horizontal, 10).padding(.top, 14).padding(.bottom, 4)
+    @ViewBuilder private var list: some View {
+        section("Favorites")
+        ForEach(Places.favorites, id: \.path) { row($0) }
+        ForEach(model.pinned, id: \.path) { u in
+            row(u).contextMenu {
+                common(u)
+                Divider()
+                Button("Remove from Sidebar") { model.unpin(u) }
+            }
+        }
+        if !places.cloud.isEmpty {
+            section("iCloud & Cloud")
+            ForEach(places.cloud, id: \.path) { row($0) }
+        }
+        section("Locations")
+        row(URL(fileURLWithPath: "/"), note: Shots.active ? "268 GB free" : places.free(URL(fileURLWithPath: "/")))
+        ForEach(places.volumes, id: \.path) { u in
+            row(u, note: places.free(u), eject: { places.eject(u) }).contextMenu {
+                common(u)
+                Divider()
+                Button("Eject \(u.lastPathComponent)") { places.eject(u) }
+            }
+        }
+        let here = phones.phones, left = phones.showing.map { s in !here.contains { $0.id == s } } ?? false
+        if !here.isEmpty || left { section("Phones") }
+        ForEach(here) { p in
+            Button { model.route = .files; phones.showing = p.id } label: { label(p.name, symbol: "iphone", note: p.sharing == "off" ? "off" : nil, dot: nil, on: phones.showing == p.id) }.buttonStyle(.plain)
+        }
+        if left { label("Phone", symbol: "iphone", note: "away", dot: nil, on: true) }
+        section("Network")
+        ForEach(places.network, id: \.path) { u in
+            row(u, symbol: "server.rack", dot: Theme.good, eject: { places.eject(u) }).contextMenu {
+                common(u)
+                Divider()
+                Button("Disconnect") { places.eject(u) }
+            }
+        }
+        ForEach(places.servers.filter { s in !places.network.contains { $0.lastPathComponent.lowercased() == (URL(string: s.url)?.lastPathComponent.lowercased() ?? "") } }) { s in
+            Button { places.connect(s) } label: {
+                label(s.name, symbol: "server.rack", note: s.proto, dot: Theme.stroke, on: false)
+            }
+            .buttonStyle(.plain)
+            .help("Click to connect to \(s.url)")
+            .contextMenu {
+                Button("Connect") { places.connect(s) }
+                Button("Copy Address") { NSPasteboard.general.clearContents(); NSPasteboard.general.setString(s.url, forType: .string) }
+                Divider()
+                Button("Forget This Server") { places.servers.removeAll { $0 == s } }
+            }
+        }
+
+        row(Places.trash, symbol: "trash", note: trashSize)
+        if inline {
+            Menu {
+                Button("Choose a Folder…") { model.chooseFolders() }
+                Button("Connect to a Server…") { connecting = true }
+            } label: { label("Add…", symbol: "plus", note: nil, dot: nil, on: false) }
+            .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden)
+        } else {
+            VStack(spacing: 6) {
+                Button { model.chooseFolders() } label: { addLabel("Add a folder to the sidebar") }.buttonStyle(.plain)
+                Button { connecting = true } label: { addLabel("Connect to a server") }.buttonStyle(.plain)
+            }
+            .padding(.top, 14)
+        }
+    }
+
+    @ViewBuilder private func section(_ t: String) -> some View {
+        if !inline { Heading(t).padding(.horizontal, 10).padding(.top, 14).padding(.bottom, 4) }
     }
 
     private func isCurrent(_ u: URL) -> Bool {
@@ -704,7 +654,7 @@ struct LocationsSidebar: View {
 
     private func row(_ u: URL, symbol: String? = nil, note: String? = nil, dot: Color? = nil, eject: (() -> Void)? = nil) -> some View {
         Button { model.route = .files; model.active.go(u) } label: {
-            label(Places.name(u), symbol: symbol ?? Places.symbol(u), note: note, dot: dot, on: isCurrent(u), eject: eject)
+            label(u.path == "/" ? "This Mac" : Places.name(u), symbol: symbol ?? Places.symbol(u), note: note, dot: dot, on: isCurrent(u), eject: eject)
         }
         .buttonStyle(.plain)
         .contextMenu { common(u) }
@@ -723,16 +673,20 @@ struct LocationsSidebar: View {
         if !Places.favorites.contains(u) && !model.pinned.contains(u) { Button("Add to Sidebar") { model.pin(u) } }
     }
 
-    private func label(_ name: String, symbol: String, note: String?, dot: Color?, on: Bool, eject: (() -> Void)? = nil) -> some View {
+    @ViewBuilder private func label(_ name: String, symbol: String, note: String?, dot: Color?, on: Bool, eject: (() -> Void)? = nil) -> some View {
+        if inline { InlinePlace(name: name, note: note, on: on, eject: eject) } else { full(name, symbol: symbol, note: note, dot: dot, on: on, eject: eject) }
+    }
+
+    private func full(_ name: String, symbol: String, note: String?, dot: Color?, on: Bool, eject: (() -> Void)?) -> some View {
         HStack(spacing: 10) {
-            Image(systemName: symbol).font(.system(size: 13)).foregroundStyle(on ? Theme.selectionText : Theme.accent).frame(width: 18)
-            Text(name).font(.ui(size: 13, weight: on ? .semibold : .regular)).lineLimit(1).foregroundStyle(on ? Theme.selectionText : Color.primary)
+            Icon(symbol).font(.system(size: 13)).foregroundStyle(on ? Theme.selectionText : Theme.accent).frame(width: 18)
+            Text(name).font(.ui(size: 13, weight: on ? .semibold : .regular)).lineLimit(1).foregroundStyle(on ? Theme.selectionText : Theme.ink)
             Spacer(minLength: 4)
-            if let note { Text(note).font(.ui(size: 10)).foregroundStyle(.secondary).lineLimit(1) }
+            if let note { Text(note).font(.ui(size: 10)).foregroundStyle(Theme.ink2).lineLimit(1) }
             if let dot { Circle().fill(dot).frame(width: 7, height: 7) }
             if let eject {
-                Button(action: eject) { Image(systemName: "eject.fill").font(.system(size: 10)) }
-                    .buttonStyle(.plain).foregroundStyle(.secondary).iconHelp("Eject")
+                Button(action: eject) { Icon("eject.fill").font(.system(size: 10)) }
+                    .buttonStyle(.plain).foregroundStyle(Theme.ink2).iconHelp("Eject")
             }
         }
         .padding(.horizontal, 10).frame(height: 32.d)
@@ -741,11 +695,28 @@ struct LocationsSidebar: View {
     }
 
     private func addLabel(_ t: String) -> some View {
-        HStack { Image(systemName: "plus"); Text(t).font(.ui(size: 12, weight: .semibold)); Spacer() }
-            .foregroundStyle(.secondary)
+        HStack { Icon("plus"); Text(t).font(.ui(size: 12, weight: .semibold)); Spacer() }
+            .foregroundStyle(Theme.ink2)
             .padding(.horizontal, 10).frame(height: 34)
             .overlay(RoundedRectangle(cornerRadius: 9, style: .continuous).strokeBorder(Theme.stroke, style: StrokeStyle(lineWidth: 1, dash: [4, 3])))
             .contentShape(Rectangle())
+    }
+}
+
+/// A folder under Files in the sidebar: a short line with no icon.
+private struct InlinePlace: View {
+    let name: String, note: String?, on: Bool, eject: (() -> Void)?
+    @State private var hover = false
+    var body: some View {
+        HStack(spacing: 4) {
+            Text(name).font(.ui(size: 13, weight: on ? .semibold : .regular)).lineLimit(1).layoutPriority(1)
+            Spacer(minLength: 0)
+            if let note { Text(note).font(.ui(size: 11)).foregroundStyle(Theme.ink2).lineLimit(1).minimumScaleFactor(0.8) }
+            if let eject { Button(action: eject) { Image(systemName: "eject.fill").font(.system(size: 9)) }.buttonStyle(.plain).foregroundStyle(Theme.ink2).iconHelp("Eject") }
+        }
+        .padding(.leading, 40).padding(.trailing, 10).frame(height: 22.d).frame(maxWidth: .infinity)
+        .background(on ? Theme.selection : hover ? Skins.current.palette.hover : .clear, in: RoundedRectangle(cornerRadius: min(7, Skins.current.metrics.radius), style: .continuous))
+        .contentShape(Rectangle()).onHover { hover = $0 }.accessibilityAddTraits(on ? .isSelected : [])
     }
 }
 
@@ -766,20 +737,20 @@ struct ConnectServerSheet: View {
     var body: some View {
         let p = protos.first { $0.0 == proto } ?? protos[0]
         VStack(alignment: .leading, spacing: 14) {
-            Text("Connect to a server").font(.ui(size: 18, weight: .bold))
+            Text("Connect to a server").font(.ui(size: 18, weight: .semibold))
             ThemeSegments(selection: $proto, options: protos.map { ($0.0, $0.0) })
-            Text(p.2).font(.ui(size: 12)).foregroundStyle(.secondary)
+            Text(p.2).font(.ui(size: 12)).foregroundStyle(Theme.ink2)
             HStack(spacing: 6) {
-                Text(p.1).font(.ui(size: 13, design: .monospaced)).foregroundStyle(.secondary)
-                TextField(p.3, text: $address).textFieldStyle(.roundedBorder)
+                Text(p.1).font(.ui(size: 13, design: .monospaced)).foregroundStyle(Theme.ink2)
+                TextField(p.3, text: $address).fieldLook()
             }
-            TextField("Name in the sidebar (optional)", text: $name).textFieldStyle(.roundedBorder)
+            TextField("Name in the sidebar (optional)", text: $name).fieldLook()
             if proto == "SFTP" {
                 Text("macOS can't mount SFTP by itself. Install macFUSE and SSHFS, then mount the server to a folder and add that folder to the sidebar.")
                     .font(.ui(size: 11)).foregroundStyle(Theme.heat).fixedSize(horizontal: false, vertical: true)
             } else {
                 Text("macOS asks for your username and password and can save them in your Keychain. The server then shows up under Network.")
-                    .font(.ui(size: 11)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    .font(.ui(size: 11)).foregroundStyle(Theme.ink2).fixedSize(horizontal: false, vertical: true)
             }
             HStack {
                 Spacer()
@@ -796,21 +767,6 @@ struct ConnectServerSheet: View {
         }
         .padding(22)
         .frame(width: 460)
-    }
-}
-
-
-// MARK: - Apps: what's running, and what's installed
-
-struct AppsHub: View {
-    @AppStorage("apps.tab") private var tab = "running"
-    var body: some View {
-        VStack(spacing: 0) {
-            ThemeSegments(selection: $tab, options: [("running", "Running now", "bolt.fill"), ("installed", "Installed · uninstall", "trash")])
-                .frame(width: 380)
-                .padding(.top, 16)
-            if tab == "installed" { ToolID.uninstaller.page } else { AppsView() }
-        }
     }
 }
 
@@ -874,20 +830,20 @@ struct SearchHelpButton: View {
     ]
 
     var body: some View {
-        Button { open.toggle() } label: { Image(systemName: "questionmark.circle").font(.system(size: 16)) }
-            .buttonStyle(.plain).foregroundStyle(.secondary)
+        Button { open.toggle() } label: { Icon("questionmark.circle").font(.system(size: 16)) }
+            .buttonStyle(.plain).foregroundStyle(Theme.ink2)
             .help("What can I type here?")
             .popover(isPresented: $open, arrowEdge: .bottom) {
                 VStack(alignment: .leading, spacing: 10) {
-                    Text("Search for files or tasks").font(.headline)
-                    Text("Type any of these. Click one to try it.").font(.caption).foregroundStyle(.secondary)
+                    Text("What you can type").font(.ui(size: 15, weight: .semibold))
+                    Text("Click one to try it.").font(.ui(size: 12)).foregroundStyle(Theme.ink2)
                     ForEach(Self.topics, id: \.0) { what, ex in
                         HStack(alignment: .firstTextBaseline, spacing: 8) {
-                            Text(what).font(.callout.weight(.medium)).frame(width: 150, alignment: .leading)
+                            Text(what).font(.ui(size: 13, weight: .medium)).frame(width: 150, alignment: .leading)
                             HStack(spacing: 6) {
                                 ForEach(ex, id: \.self) { e in
                                     Button { open = false; run(e) } label: {
-                                        Text(e).font(.system(size: 12, design: .monospaced)).foregroundStyle(Theme.accent)
+                                        Text(e).font(.ui(size: 12, design: .monospaced)).foregroundStyle(Theme.accent)
                                             .padding(.horizontal, 8).padding(.vertical, 3)
                                             .background(Theme.panel, in: RoundedRectangle(cornerRadius: 6))
                                             .overlay(RoundedRectangle(cornerRadius: 6).stroke(Theme.stroke))
@@ -897,7 +853,29 @@ struct SearchHelpButton: View {
                         }
                     }
                 }
-                .padding(16).frame(width: 560, alignment: .leading)
+                .padding(16).frame(width: 580, alignment: .leading).background(Theme.panel)
             }
+    }
+}
+
+
+enum SearchWords { static let hint = "Find a file, or say what you want done" }
+
+/// The bell: how many things need you, and the list. One step from anywhere.
+struct BellButton: View {
+    @ObservedObject private var needs = Needs.shared
+    @State private var open = false
+    var body: some View {
+        let n = needs.list.count, p = Skins.current.palette
+        Button { open.toggle() } label: {
+            ToolGlyph(symbol: "bell", kit: "alerts", on: open).overlay(alignment: .topTrailing) {
+                if n > 0 {
+                    Text(n > 9 ? "9+" : "\(n)").font(.system(size: 11, weight: .bold)).foregroundStyle(p.onStrain).padding(.horizontal, 4).frame(minWidth: 16, minHeight: 16)
+                        .background(p.strain, in: Capsule()).offset(x: 1, y: 1)
+                }
+            }
+        }
+        .buttonStyle(.plain).iconHelp(n == 0 ? "Alerts" : "Alerts, \(n) waiting")
+        .popover(isPresented: $open, arrowEdge: .bottom) { AlertsList { open = false }.themedPanel() }
     }
 }

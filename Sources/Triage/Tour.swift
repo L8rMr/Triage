@@ -40,7 +40,7 @@ enum TourScript {
                  body: "Suggestions split into Comes back on its own and Your call. Everything goes to the Trash first, with Undo. Empty the Trash to get the space back.",
                  action: { $0.search.text = "" }),
         TourStep(route: .utilities, symbol: "wrench.and.screwdriver", title: "Tools",
-                 body: "\(ToolID.allCases.count) tools in one place: Clipboard, PDF Editor, Converter, Disk Map, Duplicates, App Uninstaller, Dev Servers & Ports, Health History, and more.",
+                 body: "\(ToolID.allCases.count) tools in one place: Clipboard, PDF Editor, Converter, Disk Map, Duplicates, App Uninstaller, Servers and Ports, Health History, and more.",
                  tip: "Star a tool to pin it to the bar on the left and to Home. ⌘⇧2 grabs text from anywhere on screen."),
         TourStep(route: .home, symbol: "menubar.rectangle", title: "The menu bar panel",
                  body: "Click Triage in the menu bar: Vitals with one-tap fixes, Connectivity for Wi-Fi and Bluetooth batteries, and Sound with a volume for every app and a mic mute.",
@@ -49,7 +49,7 @@ enum TourScript {
                  body: "Pair your iPhone and connect Claude Code, and its permission prompts and questions buzz your phone once you've stepped away. The card on Home walks you through it in four steps.",
                  tip: "Or Settings › Phone. Type \u{201C}alerts\u{201D} in search to jump there."),
         TourStep(route: .home, symbol: "paintpalette", title: "Make it yours",
-                 body: "Settings › Appearance has 10 themes, from Windows 95 and Aqua to a green CRT terminal, plus accent color, text size, and a Touch layout.",
+                 body: "Settings › Appearance has 14 themes, from Windows 95 and Aqua to a paper planner, plus accent color, text size, and a Touch layout.",
                  tip: "Press ⌘, any time. Type \u{201C}theme xp\u{201D} in search to switch instantly."),
         TourStep(route: .home, symbol: "questionmark.circle", title: "You're all set",
                  body: "Back and forward work like a browser: the arrows by the ?, your mouse's side buttons, a three-finger swipe, or ⌘[ and ⌘]. The ♥ in the menu bar shows your Mac's pulse.",
@@ -112,7 +112,7 @@ enum TourScript {
                  body: "Type math like 1200*12*0.0725, or money like \u{201C}100 usd to eur\u{201D}, \u{201C}$50 in rubles\u{201D} or \u{201C}€20\u{201D}. About 30 currencies, live rates refreshed every 6 hours. Return copies the answer.",
                  action: { $0.search.text = "100 usd to eur" }),
         TourStep(route: .search, symbol: "bolt.circle", title: "Actions from search",
-                 body: "Triage actions show up above your files: open any page or tool, \u{201C}quit chrome\u{201D}, \u{201C}volume 30\u{201D}, \u{201C}wifi off\u{201D}, \u{201C}mute mic\u{201D}, \u{201C}theme braun\u{201D}, quit idle apps or set a restart reminder.",
+                 body: "Triage actions show up above your files: open any page or tool, \u{201C}quit chrome\u{201D}, \u{201C}volume 30\u{201D}, \u{201C}wifi off\u{201D}, \u{201C}mute mic\u{201D}, \u{201C}theme ulm\u{201D}, quit idle apps or set a restart reminder.",
                  tip: "Press Return on an action to do it.",
                  action: { $0.search.text = "quit" }),
         TourStep(route: .search, symbol: "command", title: "⌥Space from anywhere",
@@ -144,7 +144,7 @@ enum TourScript {
                  body: "Duplicate Finder compares file contents, not names, and always keeps one copy. Forgotten Files lists big files you haven't opened in months."),
         TourStep(route: .tool(.uninstaller), symbol: "trash.square", title: "App Uninstaller",
                  body: "Removes an app together with its settings, caches, and containers. Filter by Last opened to find apps you've forgotten."),
-        TourStep(route: .tool(.ports), symbol: "server.rack", title: "Dev Servers & Ports",
+        TourStep(route: .tool(.ports), symbol: "server.rack", title: "Servers and Ports",
                  body: "Everything listening on a port, which ones your network can reach, and your Docker containers. Open, stop, or restart in one click.",
                  tip: "Network by App and Startup Items live next to it."),
         TourStep(route: .tool(.history), symbol: "chart.xyaxis.line", title: "Health History",
@@ -162,10 +162,10 @@ enum TourScript {
         TourStep(route: .home, symbol: "arrow.left.arrow.right", title: "Back and forward",
                  body: "Triage remembers where you've been, pages and folders alike. Go back with the arrows by the ?, your mouse's side buttons, a three-finger swipe, or ⌘[ and ⌘]."),
         TourStep(route: .home, symbol: "menubar.rectangle", title: "Menu bar",
-                 body: "The ♥ shows your Mac's heart rate. Click the slider button in the panel, or go to Settings › Menu Bar, to pick what sits up top: bpm, CPU, memory, download speed, disk, heat, battery, Wi-Fi, volume, headphone battery, or mouse battery.",
+                 body: "The ♥ shows your Mac's heart rate. Click the slider button in the panel, or go to Settings › Menu bar, to pick what sits up top: bpm, CPU, memory, download speed, disk, heat, battery, Wi-Fi, volume, headphone battery, or mouse battery.",
                  tip: "Closing the window keeps Triage running up there."),
         TourStep(route: .home, symbol: "paintpalette", title: "Themes",
-                 body: "Settings › Appearance: Triage, Apple Pro, Aqua, Windows 95, Windows XP, Windows 11, Macintosh, Linux, Braun, and Phosphor. Each changes colors, type, cards, buttons, and the window frame.",
+                 body: "Settings › Appearance: Triage, Apple Pro, Aqua, Windows 95, Windows XP, Windows 11, Macintosh, Linux, Ulm, Phosphor, Save Point, Rig, Daybook, and Flip. Each changes the whole app, from the window to the buttons.",
                  tip: "Turn off Theme window frames to keep the usual macOS buttons.",
                  action: { _ in OpenSettings.section(SettingsView.Section.appearance.rawValue) }),
         TourStep(route: .home, symbol: "iphone.radiowaves.left.and.right", title: "Get a tap on your phone when Claude Code needs you",
@@ -192,36 +192,36 @@ struct TourOverlay: View {
             let last = model.tourIndex == model.tourSteps.count - 1
             VStack(alignment: .leading, spacing: 12) {
                 HStack(spacing: 10) {
-                    Image(systemName: step.symbol)
+                    Icon(step.symbol)
                         .font(.ui(size: 20, weight: .semibold))
                         .foregroundStyle(Theme.accent)
                         .frame(width: 34, height: 34)
                         .background(Theme.accent.opacity(0.14), in: RoundedRectangle(cornerRadius: 9))
                     VStack(alignment: .leading, spacing: 1) {
                         Text("\(model.tourIndex + 1) of \(model.tourSteps.count)")
-                            .font(.ui(size: 10, weight: .semibold, design: .monospaced)).foregroundStyle(.secondary)
+                            .font(.ui(size: 10, weight: .semibold, design: .monospaced)).foregroundStyle(Theme.ink2)
                         Text(step.title).font(.ui(size: 16, weight: .bold, design: .rounded))
                     }
                     Spacer()
-                    Button { model.endTour() } label: { Image(systemName: "xmark") }
-                        .buttonStyle(.plain).foregroundStyle(.secondary).iconHelp("End tour")
+                    Button { model.endTour() } label: { Icon("xmark") }
+                        .buttonStyle(.plain).foregroundStyle(Theme.ink2).iconHelp("End tour")
                 }
                 Text(step.body).font(.ui(size: 13)).fixedSize(horizontal: false, vertical: true)
                 if let tip = step.tip {
-                    Label(tip, systemImage: "lightbulb").font(.ui(size: 12)).foregroundStyle(Theme.accent)
+                    Label(tip, icon: "lightbulb").font(.ui(size: 12)).foregroundStyle(Theme.accent)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 HStack(spacing: 4) {
                     ForEach(model.tourSteps.indices, id: \.self) { i in
                         Capsule()
-                            .fill(i == model.tourIndex ? Theme.accent : Color.primary.opacity(i < model.tourIndex ? 0.35 : 0.12))
+                            .fill(i == model.tourIndex ? Theme.accent : Theme.ink.opacity(i < model.tourIndex ? 0.35 : 0.12))
                             .frame(width: i == model.tourIndex ? 16 : 6, height: 6)
                     }
                     Spacer()
-                    Button("Skip") { model.endTour() }.buttonStyle(.borderless).foregroundStyle(.secondary)
+                    Button("Skip") { model.endTour() }.buttonStyle(.quiet).foregroundStyle(Theme.ink2)
                     Button("Back") { model.tourStep(-1) }.disabled(model.tourIndex == 0)
                     Button(last ? "Done" : "Next") { last ? model.endTour() : model.tourStep(1) }
-                        .buttonStyle(.borderedProminent).tint(Theme.accent.opacity(0.85))
+                        .buttonStyle(.main).tint(Theme.accent.opacity(0.85))
                 }
                 .controlSize(.small)
             }
@@ -252,7 +252,7 @@ struct HelpItem: Identifiable {
 enum HelpCatalog {
     static let items: [HelpItem] = [
         HelpItem(section: "Heart", symbol: "waveform.path.ecg", title: "Heart rate & health score",
-                 detail: "One bpm from processor, memory, heat, disk, and battery. Health is 100 minus stress.", keys: "⌘0", route: .heart),
+                 detail: "One bpm from processor, memory, heat, disk, and battery. Health is 100 minus stress.", keys: "⌘2", route: .heart),
         HelpItem(section: "Heart", symbol: "stethoscope", title: "What's behind each vital",
                  detail: "Click a channel on Heart or a card on Hardware or Apps for its breakdown and scoring.", route: .heart),
         HelpItem(section: "Heart", symbol: "cross.case", title: "Suggestions",
@@ -260,9 +260,9 @@ enum HelpCatalog {
         HelpItem(section: "Heart", symbol: "waveform.path.ecg.rectangle", title: "Sidebar pulse",
                  detail: "Beats at your Mac's heart rate. Green calm, orange busy, red strained. Click it for Heart."),
         HelpItem(section: "Vitals", symbol: "square.grid.2x2", title: "Apps",
-                 detail: "Helpers grouped under their app. Sort by CPU or memory, expand for processes, hover to quit.", keys: "⌘2", route: .apps),
+                 detail: "Helpers grouped under their app. Sort by CPU or memory, expand for processes, hover to quit.", keys: "⌘5", route: .apps),
         HelpItem(section: "Vitals", symbol: "cpu", title: "Hardware",
-                 detail: "Chip, memory breakdown, network, battery cycles and health, thermal state, disk, uptime.", keys: "⌘3", route: .hardware),
+                 detail: "Chip, memory breakdown, network, battery cycles and health, thermal state, disk, uptime.", keys: "⌘6", route: .hardware),
         HelpItem(section: "Menu bar", symbol: "menubar.rectangle", title: "Menu bar monitor",
                  detail: "♥ and live numbers in the menu bar. Click for the panel: Vitals, Connectivity, and Sound."),
         HelpItem(section: "Menu bar", symbol: "bolt.heart", title: "Quick fixes",
@@ -274,7 +274,7 @@ enum HelpCatalog {
         HelpItem(section: "Menu bar", symbol: "mic.slash", title: "Sound and mic mute",
                  detail: "A volume slider for every app, the output device, and one switch that mutes the microphone for every app."),
         HelpItem(section: "Menu bar", symbol: "slider.horizontal.3", title: "Choose what shows up top",
-                 detail: "The slider button in the panel or Settings › Menu Bar: bpm, CPU, memory, download speed, disk, heat, battery, Wi-Fi, volume, headphone battery, mouse battery.", keys: "⌘,"),
+                 detail: "The slider button in the panel or Settings › Menu bar: bpm, CPU, memory, download speed, disk, heat, battery, Wi-Fi, volume, headphone battery, mouse battery.", keys: "⌘,"),
         HelpItem(section: "Search", symbol: "sparkle.magnifyingglass", title: "Search in the window",
                  detail: "The field at the top of the sidebar. Results appear on the Search page.", keys: "⌘K", route: .search),
         HelpItem(section: "Search", symbol: "command", title: "Search from any app",
@@ -290,7 +290,7 @@ enum HelpCatalog {
         HelpItem(section: "Search", symbol: "keyboard", title: "Result shortcuts",
                  detail: "Return open · ⌘Return show in Finder · ⌥Return open in Triage · ⌘Y Quick Look · ⇧⌘C copy path."),
         HelpItem(section: "Files", symbol: "folder", title: "Browse files",
-                 detail: "Glass folder cards with item counts, real thumbnails, grid or list, git branch in code folders.", keys: "⌘4", route: .files),
+                 detail: "Glass folder cards with item counts, real thumbnails, grid or list, git branch in code folders.", keys: "⌘3", route: .files),
         HelpItem(section: "Files", symbol: "line.3.horizontal.decrease", title: "Filter",
                  detail: "Click the funnel in any column and tick as many options as you like. Same filters in Files, Tidy Downloads, and Apps.", route: .files),
         HelpItem(section: "Files", symbol: "arrow.up.arrow.down", title: "Sort and group",
@@ -312,11 +312,11 @@ enum HelpCatalog {
         HelpItem(section: "Tools", symbol: "externaldrive.badge.minus", title: "Free Up Space",
                  detail: "Ten cleanup suggestions, split into Comes back on its own and Your call. Everything goes to the Trash first, so it can be undone.", route: .clean),
         HelpItem(section: "Tools", symbol: "tray.and.arrow.down", title: "Tidy Downloads",
-                 detail: "Sorts loose downloads by kind with sizes. Flags installers you already have, duplicates, and old files.", keys: "⌘6", route: .tidy),
+                 detail: "Sorts loose downloads by kind with sizes. Flags installers you already have, duplicates, and old files.", route: .tidy),
         HelpItem(section: "Files", symbol: "checkmark.shield", title: "Can I delete this?",
                  detail: "The info panel and the Delete? column say whether something is safe to delete and why. Risky deletes ask first.", keys: "⌥⌘I", route: .files),
         HelpItem(section: "Tools", symbol: "wrench.and.screwdriver", title: "All \(ToolID.allCases.count) tools",
-                 detail: "Every tool on one page. Star one, or drag it onto the bar on the left, to pin it there and to Home.", keys: "⌘5", route: .utilities),
+                 detail: "Every tool on one page. Star one, or drag it onto the bar on the left, to pin it there and to Home.", keys: "⌘7", route: .utilities),
     ] + ToolID.allCases.filter { $0 != .clean && $0 != .tidy }.map { t in
         HelpItem(section: "Tools", symbol: t.symbol, title: t.title, detail: t.blurb,
                  keys: t == .clipboard ? "⌘⇧2 · ⌥⇧V" : nil, route: t.route)
@@ -328,7 +328,7 @@ enum HelpCatalog {
         HelpItem(section: "Phone", symbol: "hand.raised", title: "Extras and permissions",
                  detail: "Triage asks for each one the first time you open the feature that needs it. Help › Extras & Permissions lists them all."),
         HelpItem(section: "Appearance", symbol: "paintpalette", title: "Themes",
-                 detail: "10 looks in Settings › Appearance: Triage, Apple Pro, Aqua, Windows 95, Windows XP, Windows 11, Macintosh, Linux, Braun, and Phosphor.", keys: "⌘,"),
+                 detail: "14 looks in Settings › Appearance: Triage, Apple Pro, Aqua, Windows 95, Windows XP, Windows 11, Macintosh, Linux, Ulm, Phosphor, Save Point, Rig, Daybook, and Flip.", keys: "⌘,"),
         HelpItem(section: "Appearance", symbol: "circle.lefthalf.filled", title: "Mode and accent color",
                  detail: "Auto, Light, or Dark for themes that support both, and an accent color that overrides the theme's own."),
         HelpItem(section: "Appearance", symbol: "hand.tap", title: "Density and text size",
@@ -340,7 +340,7 @@ enum HelpCatalog {
         HelpItem(section: "Settings", symbol: "gearshape", title: "All settings",
                  detail: "Appearance, General (open at login), Menu Bar, Heart & Readings, iPhone, Files, Privacy & Permissions, Shortcuts, and Advanced.", keys: "⌘,"),
         HelpItem(section: "Settings", symbol: "speedometer", title: "How often Triage checks",
-                 detail: "Settings › Heart & Readings: every 1, 1.5, or 3 seconds with a window open, and 5, 15, or 60 seconds in the background."),
+                 detail: "Settings › Advanced: every 1, 1.5, or 3 seconds with a window open, and 5, 15, or 60 seconds in the background."),
         HelpItem(section: "Settings", symbol: "leaf", title: "Triage's own usage",
                  detail: "Settings › Advanced shows Triage's memory use. The usage log writes its CPU and memory to a file once a minute."),
         HelpItem(section: "Getting around", symbol: "arrow.left.arrow.right", title: "Back and forward",
@@ -365,48 +365,35 @@ struct HelpCenter: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            HStack {
-                VStack(alignment: .leading, spacing: 3) {
-                    Text("Everything Triage can do").font(.ui(size: 22, weight: .bold, design: .rounded))
-                    Text("Take a tour, or find a feature and jump straight to it.").font(.ui(size: 12)).foregroundStyle(.secondary)
-                }
-                Spacer()
-                Button { dismiss() } label: { Image(systemName: "xmark.circle.fill").font(.ui(size: 18)) }.iconHelp("Close")
-                    .buttonStyle(.plain).foregroundStyle(.secondary).keyboardShortcut(.cancelAction)
+            PageHead(title: "Help", note: "Take a tour, or find a feature and go straight to it.") {
+                Button { dismiss() } label: { ToolGlyph(symbol: "xmark") }.buttonStyle(.plain).iconHelp("Close").keyboardShortcut(.cancelAction)
             }
 
             HStack(spacing: 12) {
-                tourButton(.quick, "Quick tour", "\(TourScript.quick.count) stops · about two minutes", "hare")
-                tourButton(.deep, "In-depth tour", "\(TourScript.deep.count) stops · about eight minutes", "tortoise")
+                tourButton(.quick, "Quick tour", "\(TourScript.quick.count) stops, about two minutes", "hare")
+                tourButton(.deep, "In-depth tour", "\(TourScript.deep.count) stops, about eight minutes", "tortoise")
             }
 
-            HStack(spacing: 8) {
-                Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
-                TextField("Find a feature or shortcut", text: $query).textFieldStyle(.plain)
-            }
-            .padding(.horizontal, 12).padding(.vertical, 8)
-            .background(Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 9))
+            FilterField(hint: "Find a feature or shortcut", text: $query, search: true)
 
             ScrollView {
-                LazyVStack(alignment: .leading, spacing: 6) {
+                LazyVStack(alignment: .leading, spacing: 0) {
                     let sections = ["Heart", "Vitals", "Menu bar", "Search", "Files", "Tools", "Phone", "Appearance", "Settings", "Getting around"]
                     ForEach(sections, id: \.self) { sec in
                         let items = filtered.filter { $0.section == sec }
                         if !items.isEmpty {
-                            Text(sec.uppercased()).font(.ui(size: 10, weight: .semibold)).kerning(0.8)
-                                .foregroundStyle(.secondary).padding(.top, 10)
+                            Heading(sec).padding(.top, 18).padding(.bottom, 4)
                             ForEach(items) { item in row(item) }
                         }
                     }
                     if filtered.isEmpty {
-                        Text("Nothing matches \u{201C}\(query)\u{201D}.").font(.ui(size: 12)).foregroundStyle(.secondary).padding(.top, 20)
+                        Text("Nothing matches \u{201C}\(query)\u{201D}.").font(.ui(size: 12)).foregroundStyle(Theme.ink2).padding(.top, 20)
                     }
                 }
             }
         }
         .padding(22)
         .frame(width: 680, height: 640)
-        .background(Theme.bg)
     }
 
     private func tourButton(_ kind: TourKind, _ title: String, _ sub: String, _ symbol: String) -> some View {
@@ -415,17 +402,17 @@ struct HelpCenter: View {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { model.startTour(kind) }
         } label: {
             HStack(spacing: 12) {
-                Image(systemName: symbol).font(.ui(size: 22)).foregroundStyle(Theme.accent)
+                Icon(symbol, size: 24).foregroundStyle(Theme.accent)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title).font(.ui(size: 14, weight: .semibold))
-                    Text(sub).font(.ui(size: 11)).foregroundStyle(.secondary)
+                    Text(sub).font(.ui(size: 11)).foregroundStyle(Theme.ink2)
                 }
                 Spacer()
-                Image(systemName: "play.circle.fill").font(.ui(size: 20)).foregroundStyle(Theme.accent)
+                Icon("chevron.right", size: 16).foregroundStyle(Theme.ink3)
             }
             .padding(14)
             .frame(maxWidth: .infinity)
-            .glass(12)
+            .glass(12, .cell)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -433,23 +420,21 @@ struct HelpCenter: View {
 
     private func row(_ item: HelpItem) -> some View {
         HStack(alignment: .top, spacing: 12) {
-            Image(systemName: item.symbol).font(.ui(size: 15)).foregroundStyle(Theme.accent).frame(width: 22)
+            Icon(item.symbol, size: 20).foregroundStyle(Theme.ink2)
             VStack(alignment: .leading, spacing: 2) {
                 Text(item.title).font(.ui(size: 13, weight: .semibold))
-                Text(item.detail).font(.ui(size: 12)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                Text(item.detail).font(.ui(size: 12)).foregroundStyle(Theme.ink2).fixedSize(horizontal: false, vertical: true)
             }
             Spacer()
             if let k = item.keys {
-                Text(k).font(.ui(size: 11, weight: .semibold, design: .monospaced))
-                    .padding(.horizontal, 6).padding(.vertical, 2)
-                    .background(Color.primary.opacity(0.08), in: RoundedRectangle(cornerRadius: 5))
+                Text(k).font(.ui(size: 12)).foregroundStyle(Theme.ink2)
             }
             if let r = item.route {
-                Button("Show me") { model.route = r; dismiss() }.controlSize(.small)
+                Button("Show Me") { model.route = r; dismiss() }.buttonStyle(.quiet)
             }
         }
-        .padding(.horizontal, 12).padding(.vertical, 9)
-        .glass(10)
+        .padding(.vertical, 9)
+        .glass(10, .row, inset: 0)
     }
 }
 
@@ -459,12 +444,14 @@ struct HelpButton: View {
 
     var body: some View {
         Button { model.showHelp = true } label: {
-            Image(systemName: "questionmark")
+            if !Skins.current.native { ToolGlyph(symbol: "questionmark.circle", kit: "help") } else {
+            Icon("questionmark")
                 .font(.ui(size: 12, weight: .bold))
                 .frame(width: 26, height: 26)
-                .background(Circle().fill(hover ? Theme.accent.opacity(0.25) : Color.primary.opacity(0.08)))
-                .overlay(Circle().strokeBorder(Color.primary.opacity(0.15)))
-                .foregroundStyle(hover ? Theme.accent : Color.secondary)
+                .background(Circle().fill(hover ? Theme.accent.opacity(0.25) : Theme.ink.opacity(0.08)))
+                .overlay(Circle().strokeBorder(Theme.ink.opacity(0.15)))
+                .foregroundStyle(hover ? Theme.accent : Theme.ink2)
+            }
         }
         .buttonStyle(.plain)
         .onHover { hover = $0 }

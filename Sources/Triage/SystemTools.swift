@@ -133,27 +133,27 @@ struct StartupView: View {
                 Button("Login Items Settings") {
                     NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.LoginItems-Settings.extension")!)
                 }
-                Button { m.load() } label: { Image(systemName: "arrow.clockwise") }.iconHelp("Refresh")
+                Button { m.load() } label: { Icon("arrow.clockwise") }.iconHelp("Refresh")
             }
         }) {
             VStack(alignment: .leading, spacing: 8) {
                 HStack {
-                    Text("OPEN AT LOGIN").font(.ui(size: 10, weight: .semibold)).kerning(0.6).foregroundStyle(.secondary)
+                    Heading("Open at login")
                     Spacer()
                     if !m.loadedLogin { Button("Show login items") { m.loadLoginItems() }.controlSize(.small) }
                 }
                 if m.loadedLogin {
-                    if m.loginItems.isEmpty { Text("None.").font(.ui(size: 12)).foregroundStyle(.secondary) }
+                    if m.loginItems.isEmpty { Text("None.").font(.ui(size: 12)).foregroundStyle(Theme.ink2) }
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 8) {
                             ForEach(m.loginItems, id: \.self) { n in
                                 HStack(spacing: 6) {
                                     Text(n).font(.ui(size: 12))
-                                    Button { m.removeLoginItem(n) } label: { Image(systemName: "xmark.circle.fill") }
-                                        .buttonStyle(.plain).foregroundStyle(.secondary).iconHelp("Stop opening at login")
+                                    Button { m.removeLoginItem(n) } label: { Icon("xmark.circle.fill") }
+                                        .buttonStyle(.plain).foregroundStyle(Theme.ink2).iconHelp("Stop opening at login")
                                 }
                                 .padding(.horizontal, 10).padding(.vertical, 5)
-                                .background(Color.primary.opacity(0.06), in: Capsule())
+                                .background(Theme.ink.opacity(0.06), in: Capsule())
                             }
                         }
                     }
@@ -174,18 +174,18 @@ struct StartupView: View {
                     HStack(spacing: 0) {
                         VStack(alignment: .leading, spacing: 1) {
                             Text(i.label).font(.ui(size: 12, weight: .medium)).lineLimit(1)
-                            Text(i.program).font(.ui(size: 10)).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
+                            Text(i.program).font(.ui(size: 10)).foregroundStyle(Theme.ink2).lineLimit(1).truncationMode(.middle)
                         }
                         .frame(minWidth: 160, maxWidth: .infinity, alignment: .leading)
                         Text(i.vendor).frame(width: 130, alignment: .leading).lineLimit(1)
-                        Text(i.scope).foregroundStyle(.secondary).frame(width: 90, alignment: .leading)
+                        Text(i.scope).foregroundStyle(Theme.ink2).frame(width: 90, alignment: .leading)
                         HStack(spacing: 4) {
-                            Circle().fill(i.running ? Theme.good : (i.enabled ? Color.secondary : Theme.net)).frame(width: 6, height: 6)
+                            Circle().fill(i.running ? Theme.good : (i.enabled ? Theme.ink2 : Theme.net)).frame(width: 6, height: 6)
                             Text(state(i))
                         }
-                        .foregroundStyle(.secondary).frame(width: 100, alignment: .leading)
+                        .foregroundStyle(Theme.ink2).frame(width: 100, alignment: .leading)
                         Toggle("", isOn: Binding(get: { i.enabled }, set: { m.setEnabled(i, $0) }))
-                            .labelsHidden().toggleStyle(.switch).controlSize(.mini)
+                            .noLabel().toggleStyle(.skinSwitch).controlSize(.mini)
                             .disabled(!i.canToggle)
                             .help(i.canToggle ? "Turn on or off" : "Needs an administrator. Use Login Items Settings.")
                             .frame(width: 50, alignment: .leading)
@@ -307,10 +307,10 @@ struct NetworkView: View {
                     ForEach(visible) { u in
                         HStack(spacing: 0) {
                             Text(u.name).lineLimit(1).frame(minWidth: 160, maxWidth: .infinity, alignment: .leading)
-                            Text(Fmt.rate(u.down)).foregroundStyle(u.down > 100_000 ? Theme.cpu : .secondary).frame(width: 100, alignment: .leading)
-                            Text(Fmt.rate(u.up)).foregroundStyle(u.up > 100_000 ? Theme.net : .secondary).frame(width: 100, alignment: .leading)
-                            Text(Fmt.bytes(u.received)).foregroundStyle(.secondary).frame(width: 100, alignment: .leading)
-                            Text(Fmt.bytes(u.sent)).foregroundStyle(.secondary).frame(width: 100, alignment: .leading)
+                            Text(Fmt.rate(u.down)).foregroundStyle(u.down > 100_000 ? Theme.cpu : Theme.ink2).frame(width: 100, alignment: .leading)
+                            Text(Fmt.rate(u.up)).foregroundStyle(u.up > 100_000 ? Theme.net : Theme.ink2).frame(width: 100, alignment: .leading)
+                            Text(Fmt.bytes(u.received)).foregroundStyle(Theme.ink2).frame(width: 100, alignment: .leading)
+                            Text(Fmt.bytes(u.sent)).foregroundStyle(Theme.ink2).frame(width: 100, alignment: .leading)
                         }
                         .font(.ui(size: 12)).monospacedDigit()
                         .padding(.horizontal, 16).padding(.vertical, 5)
@@ -331,7 +331,7 @@ struct NetworkView: View {
     }
 }
 
-// MARK: - Dev Servers & Ports
+// MARK: - Servers and Ports
 
 struct Listener: Identifiable, Hashable {
     let pid: pid_t
@@ -429,7 +429,7 @@ struct PortsView: View {
 
     var body: some View {
         ToolPage(tool: .ports, subtitle: "Every program listening for connections, so “port 3000 is already in use” takes one click to fix.", trailing: {
-            Button { m.refresh() } label: { Image(systemName: "arrow.clockwise") }.iconHelp("Refresh")
+            Button { m.refresh() } label: { Icon("arrow.clockwise") }.iconHelp("Refresh")
         }) {
             TableBox(footer: "\(m.listeners.count) listening · \(m.listeners.filter { !$0.isLocalOnly }.count) reachable from your network") {
                 HStack(spacing: 0) {
@@ -447,15 +447,15 @@ struct PortsView: View {
                         Text(":\(l.port)").font(.ui(size: 13, weight: .semibold, design: .monospaced)).frame(width: 80, alignment: .leading)
                         VStack(alignment: .leading, spacing: 1) {
                             Text(l.app).font(.ui(size: 12, weight: .medium))
-                            Text(l.command).font(.ui(size: 10)).foregroundStyle(.secondary)
+                            Text(l.command).font(.ui(size: 10)).foregroundStyle(Theme.ink2)
                         }
                         .frame(minWidth: 140, maxWidth: .infinity, alignment: .leading)
                         HStack(spacing: 4) {
-                            Image(systemName: l.isLocalOnly ? "lock.fill" : "wifi").foregroundStyle(l.isLocalOnly ? Theme.good : Theme.net)
+                            Icon(l.isLocalOnly ? "lock.fill" : "wifi").foregroundStyle(l.isLocalOnly ? Theme.good : Theme.net)
                             Text(reach(l))
                         }
                         .font(.ui(size: 11)).frame(width: 150, alignment: .leading)
-                        Text("\(l.pid)").font(.ui(size: 11, design: .monospaced)).foregroundStyle(.secondary).frame(width: 70, alignment: .leading)
+                        Text("\(l.pid)").font(.ui(size: 11, design: .monospaced)).foregroundStyle(Theme.ink2).frame(width: 70, alignment: .leading)
                         HStack(spacing: 6) {
                             Button("Open") { NSWorkspace.shared.open(URL(string: "http://localhost:\(l.port)")!) }
                             Button("Stop") { confirm = l }
@@ -476,18 +476,18 @@ struct PortsView: View {
                 }
             }
             if m.docker != nil {
-                Text("DOCKER CONTAINERS").font(.ui(size: 10, weight: .semibold)).kerning(0.6).foregroundStyle(.secondary)
+                Heading("Docker containers")
                 VStack(spacing: 6) {
-                    if m.containers.isEmpty { Text("No containers, or Docker isn't running.").font(.ui(size: 12)).foregroundStyle(.secondary) }
+                    if m.containers.isEmpty { Text("No containers, or Docker isn't running.").font(.ui(size: 12)).foregroundStyle(Theme.ink2) }
                     ForEach(m.containers) { c in
                         HStack {
-                            Circle().fill(c.running ? Theme.good : Color.secondary).frame(width: 7, height: 7)
+                            Circle().fill(c.running ? Theme.good : Theme.ink2).frame(width: 7, height: 7)
                             VStack(alignment: .leading, spacing: 1) {
                                 Text(c.name).font(.ui(size: 12, weight: .medium))
-                                Text("\(c.image) · \(c.status)").font(.ui(size: 10)).foregroundStyle(.secondary)
+                                Text("\(c.image) · \(c.status)").font(.ui(size: 10)).foregroundStyle(Theme.ink2)
                             }
                             Spacer()
-                            Text(c.ports).font(.ui(size: 10, design: .monospaced)).foregroundStyle(.secondary).lineLimit(1)
+                            Text(c.ports).font(.ui(size: 10, design: .monospaced)).foregroundStyle(Theme.ink2).lineLimit(1)
                             if c.running {
                                 Button("Restart") { m.dockerRun("restart", c) }
                                 Button("Stop") { m.dockerRun("stop", c) }
@@ -515,9 +515,9 @@ struct PortsView: View {
         }
         .onAppear { m.start() }
         .onDisappear { m.stop() }
-        .confirmationDialog("Stop \(confirm?.app ?? "") on port \(confirm?.port ?? 0)?", isPresented: Binding(get: { confirm != nil }, set: { if !$0 { confirm = nil } })) {
-            Button("Stop Process", role: .destructive) { if let c = confirm { m.kill(c) }; confirm = nil }
-        } message: { Text("Sends a normal quit signal to process \(confirm?.pid ?? 0). Unsaved work in it may be lost.") }
+        .question($confirm) { c in
+            Question(title: "Stop \(c.app) on port \(c.port)?", text: "Triage asks it to quit the normal way. Unsaved work in it may be lost.", answers: [.init(label: "Stop It") { m.kill(c) }])
+        }
     }
 }
 
@@ -556,8 +556,8 @@ final class HealthLog: ObservableObject {
         if let d = try? JSONEncoder().encode(samples) { try? d.write(to: file, options: .atomic) }
     }
 
-    func notify(title: String, body: String) {
-        NSSound(named: "Funk")?.play()
+    func notify(title: String, body: String, quiet: Bool = false) {
+        if !quiet, UserDefaults.standard.object(forKey: "watch.sound") as? Bool ?? true { NSSound(named: "Funk")?.play() }
         UndoCenter.shared.show(title)
         guard Bundle.main.bundleIdentifier != nil else { return }
         let c = UNUserNotificationCenter.current()
@@ -607,7 +607,7 @@ struct HealthHistoryView: View {
         guard !shown.isEmpty else { return ("–", .secondary, "Not enough data yet") }
         let avg = Double(shown.map(\.health).reduce(0, +)) / Double(shown.count)
         let strained = Double(shown.filter { $0.bpm >= 130 }.count) / Double(shown.count)
-        let note = "Average health \(Int(avg)) · strained \(Int(strained * 100))% of the time"
+        let note = "Health \(Int(avg)) of 100 on average, over 130 bpm \(Int(strained * 100))% of the time"
         switch avg - strained * 30 {
         case 85...: return ("A", Theme.good, note)
         case 70..<85: return ("B", Theme.good, note)
@@ -619,23 +619,20 @@ struct HealthHistoryView: View {
 
     var body: some View {
         ToolPage(tool: .history, trailing: {
-            Picker("", selection: $range) {
-                Text("1 hour").tag(3600.0); Text("24 hours").tag(86_400.0); Text("7 days").tag(604_800.0); Text("14 days").tag(1_209_600.0)
-            }
-            .pickerStyle(.segmented).frame(width: 300)
+            ThemeSegments(selection: $range, options: [(3600.0, "1 hour"), (86_400.0, "24 hours"), (604_800.0, "7 days"), (1_209_600.0, "14 days")]).frame(width: 340)
         }) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
-                    HStack(spacing: 14) {
+                    HStack(alignment: .top, spacing: 14) {
                         VStack(alignment: .leading, spacing: 4) {
-                            Text("REPORT CARD").font(.ui(size: 10, weight: .semibold)).kerning(0.6).foregroundStyle(.secondary)
+                            Heading("Report card")
                             Text(grade.0).font(.ui(size: 54, weight: .bold, design: .rounded)).foregroundStyle(grade.1)
-                            Text(grade.2).font(.ui(size: 11)).foregroundStyle(.secondary)
+                            Text(grade.2).font(.ui(size: 11)).foregroundStyle(Theme.ink2)
                         }
-                        .padding(14).frame(width: 220, alignment: .leading).glass()
+                        .padding(14).frame(width: 240, alignment: .leading).glass(16, .tile)
                         stat("Average", shown.isEmpty ? "–" : "\(Int(shown.map(\.bpm).reduce(0, +) / Double(shown.count))) bpm")
-                        stat("Resting", shown.isEmpty ? "–" : "\(Int(shown.map(\.bpm).sorted()[shown.count / 10])) bpm")
-                        stat("Peak", shown.isEmpty ? "–" : "\(Int(shown.map(\.bpm).max() ?? 0)) bpm")
+                        stat("At its calmest", shown.isEmpty ? "–" : "\(Int(shown.map(\.bpm).sorted()[shown.count / 10])) bpm")
+                        stat("Highest", shown.isEmpty ? "–" : "\(Int(shown.map(\.bpm).max() ?? 0)) bpm")
                     }
                     VStack(alignment: .leading) {
                         if shown.count < 2 {
@@ -644,7 +641,7 @@ struct HealthHistoryView: View {
                             Chart {
                                 ForEach(shown) { s in
                                     AreaMark(x: .value("Time", s.t), y: .value("bpm", s.bpm))
-                                        .foregroundStyle(LinearGradient(colors: [Theme.heart.opacity(0.3), .clear], startPoint: .top, endPoint: .bottom))
+                                        .foregroundStyle(LinearGradient(colors: [Theme.heart.opacity(Skins.current.native ? 0.3 : 0), .clear], startPoint: .top, endPoint: .bottom))
                                     LineMark(x: .value("Time", s.t), y: .value("bpm", s.bpm))
                                         .foregroundStyle(Theme.heart)
                                 }
@@ -662,14 +659,14 @@ struct HealthHistoryView: View {
 
                     HStack(alignment: .top, spacing: 14) {
                         VStack(alignment: .leading, spacing: 8) {
-                            Text("SPIKES (120+ BPM)").font(.ui(size: 10, weight: .semibold)).kerning(0.6).foregroundStyle(.secondary)
-                            if spikes.isEmpty { Text("None in this period.").font(.ui(size: 12)).foregroundStyle(.secondary) }
+                            Heading("Busy stretches, over 120 bpm")
+                            if spikes.isEmpty { Text("None in this period.").font(.ui(size: 12)).foregroundStyle(Theme.ink2) }
                             ForEach(spikes.prefix(12)) { sp in
                                 HStack {
                                     Text(sp.start, format: .dateTime.weekday().hour().minute()).frame(width: 110, alignment: .leading)
-                                    Text("\(max(1, Int(sp.end.timeIntervalSince(sp.start) / 60))) min").foregroundStyle(.secondary).frame(width: 60, alignment: .leading)
+                                    Text("\(max(1, Int(sp.end.timeIntervalSince(sp.start) / 60))) min").foregroundStyle(Theme.ink2).frame(width: 60, alignment: .leading)
                                     Text("peak \(Int(sp.peak))").foregroundStyle(Theme.warn).frame(width: 70, alignment: .leading)
-                                    Text(sp.top ?? "").foregroundStyle(.secondary).lineLimit(1)
+                                    Text(sp.top ?? "").foregroundStyle(Theme.ink2).lineLimit(1)
                                 }
                                 .font(.ui(size: 12))
                                 .contentShape(Rectangle())
@@ -681,17 +678,18 @@ struct HealthHistoryView: View {
                                 }
                             }
                         }
-                        .padding(14).frame(maxWidth: .infinity, alignment: .leading).glass()
+                        .padding(14).frame(maxWidth: .infinity, alignment: .leading).glass(16, .tile)
 
                         VStack(alignment: .leading, spacing: 10) {
-                            Text("ALERTS").font(.ui(size: 10, weight: .semibold)).kerning(0.6).foregroundStyle(.secondary)
+                            Heading("Alerts")
                             Text("Get told here and on your phone when the heart rate, processor, memory, heat, or space gets out of hand.")
-                                .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-                            Button("Choose Alerts") { model.route = .tool(.alerts) }.controlSize(.small)
+                                .foregroundStyle(Theme.ink2).fixedSize(horizontal: false, vertical: true)
+                            Button("Choose Alerts") { OpenSettings.section("Alerts") }.controlSize(.small)
                         }
                         .font(.ui(size: 12))
-                        .padding(14).frame(width: 320, alignment: .leading).glass()
+                        .padding(14).frame(width: 320, alignment: .leading).glass(16, .tile)
                     }
+                    if let e = Skins.current.extra(.history) { e }
                 }
             }
         }
@@ -699,9 +697,9 @@ struct HealthHistoryView: View {
 
     private func stat(_ t: String, _ v: String) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(t.uppercased()).font(.ui(size: 10, weight: .semibold)).kerning(0.6).foregroundStyle(.secondary)
+            Heading(t)
             Text(v).font(.ui(size: 24, weight: .semibold, design: .rounded))
         }
-        .padding(14).frame(maxWidth: .infinity, alignment: .leading).glass()
+        .padding(14).frame(maxWidth: .infinity, alignment: .leading).glass(16, .tile)
     }
 }

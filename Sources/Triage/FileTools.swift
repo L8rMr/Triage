@@ -394,13 +394,11 @@ struct ConverterView: View {
                 dropZone
             } else {
                 HStack(spacing: 12) {
-                    Picker("Convert to", selection: $target) {
-                        ForEach(targets, id: \.self) { Text(Converter.describe($0)).tag($0) }
-                    }
-                    .frame(width: 260)
+                    Text("Convert to").font(.ui(size: 13))
+                    Choose("Convert to", selection: $target, options: targets.map { ($0, Converter.describe($0)) })
                     if ["jpg", "heic"].contains(target) {
-                        Text("Quality").font(.ui(size: 12)).foregroundStyle(.secondary)
-                        Slider(value: $quality, in: 0.3...1).frame(width: 120)
+                        Text("Quality").font(.ui(size: 12)).foregroundStyle(Theme.ink2)
+                        Slide(value: $quality, in: 0.3...1).frame(width: 120)
                     }
                     Menu(outDir.map { "Save to \($0.lastPathComponent)" } ?? "Save next to originals") {
                         Button("Next to originals") { outDir = nil }
@@ -413,7 +411,7 @@ struct ConverterView: View {
                     Spacer()
                     Button("Clear") { jobs = [] }.disabled(running)
                     Button(running ? "Converting…" : "Convert \(jobs.count) file\(jobs.count == 1 ? "" : "s")") { run() }
-                        .buttonStyle(.borderedProminent)
+                        .buttonStyle(.main)
                         .disabled(running || target.isEmpty)
                 }
                 if targets.isEmpty {
@@ -421,11 +419,11 @@ struct ConverterView: View {
                 }
                 TableBox(footer: "Images → any image, PDF, or text (OCR) · PDFs → images, text, or Word · Documents → PDF, Word, RTF, HTML · Audio → M4A, WAV, AIFF, FLAC · Video → MP4, MOV, M4A, GIF · CSV ↔ TSV ↔ JSON") {
                     HStack(spacing: 0) {
-                        Text("FILE").frame(maxWidth: .infinity, alignment: .leading)
-                        Text("KIND").frame(width: 100, alignment: .leading)
-                        Text("STATUS").frame(width: 200, alignment: .leading)
+                        TableTitle("File").frame(maxWidth: .infinity, alignment: .leading)
+                        TableTitle("Kind").frame(width: 100, alignment: .leading)
+                        TableTitle("Status").frame(width: 200, alignment: .leading)
                     }
-                    .font(.ui(size: 10, weight: .semibold)).foregroundStyle(.secondary)
+                    .font(.ui(size: 10, weight: .semibold)).foregroundStyle(Theme.ink2)
                 } rows: {
                     ForEach(jobs) { j in
                         HStack(spacing: 0) {
@@ -434,12 +432,12 @@ struct ConverterView: View {
                                 Text(j.url.lastPathComponent).lineLimit(1).truncationMode(.middle)
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
-                            Text(j.family.rawValue).foregroundStyle(j.family == .unknown ? Theme.warn : .secondary).frame(width: 100, alignment: .leading)
+                            Text(j.family.rawValue).foregroundStyle(j.family == .unknown ? Theme.warn : Theme.ink2).frame(width: 100, alignment: .leading)
                             HStack {
-                                Text(j.status).foregroundStyle(j.failed ? Theme.warn : (j.outputs.isEmpty ? .secondary : Theme.good)).lineLimit(1)
+                                Text(j.status).foregroundStyle(j.failed ? Theme.warn : (j.outputs.isEmpty ? Theme.ink2 : Theme.good)).lineLimit(1)
                                 if let o = j.outputs.first {
-                                    Button { NSWorkspace.shared.activateFileViewerSelecting(j.outputs) } label: { Image(systemName: "arrow.up.forward.square") }
-                                        .buttonStyle(.borderless).iconHelp(o.lastPathComponent)
+                                    Button { NSWorkspace.shared.activateFileViewerSelecting(j.outputs) } label: { Icon("arrow.up.forward.square") }
+                                        .buttonStyle(.quiet).iconHelp(o.lastPathComponent)
                                 }
                             }
                             .frame(width: 200, alignment: .leading)
@@ -464,13 +462,14 @@ struct ConverterView: View {
             }
         }
         .onChange(of: targets) { _, t in if !t.contains(target) { target = t.first ?? "" } }
+        .onAppear { if let p = Handoff.take("convert.pending") { add(p) } }
     }
 
     private var dropZone: some View {
         VStack(spacing: 10) {
-            Image(systemName: "arrow.down.doc").font(.ui(size: 36)).foregroundStyle(Theme.accent)
+            Icon("arrow.down.doc").font(.ui(size: 36)).foregroundStyle(Theme.accent)
             Text("Drop files here").font(.ui(size: 15, weight: .semibold))
-            Text("Or use Add Files, or select files in the browser and press Use Files selection.").font(.ui(size: 12)).foregroundStyle(.secondary)
+            Text("Or use Add Files, or select files in the browser and press Use Files selection.").font(.ui(size: 12)).foregroundStyle(Theme.ink2)
         }
         .frame(maxWidth: .infinity, minHeight: 260)
         .background(RoundedRectangle(cornerRadius: 14).strokeBorder(dropping ? Theme.accent : Theme.stroke, style: StrokeStyle(lineWidth: 1.5, dash: [6, 5])))
@@ -582,7 +581,7 @@ struct RenameView: View {
             VStack(alignment: .leading, spacing: 10) {
                 HStack {
                     Text("New name").frame(width: 90, alignment: .leading)
-                    TextField("{name}", text: $pattern).textFieldStyle(.roundedBorder)
+                    TextField("{name}", text: $pattern).fieldLook()
                     Menu("Insert") {
                         Button("Original name  {name}") { pattern += "{name}" }
                         Button("Number  {n}") { pattern += "{n}" }
@@ -594,22 +593,19 @@ struct RenameView: View {
                 }
                 HStack {
                     Text("Find").frame(width: 90, alignment: .leading)
-                    TextField("text to find", text: $find).textFieldStyle(.roundedBorder)
+                    TextField("text to find", text: $find).fieldLook()
                     Text("Replace with")
-                    TextField("replacement", text: $replace).textFieldStyle(.roundedBorder)
-                    Toggle("Regex", isOn: $useRegex).toggleStyle(.checkbox)
+                    TextField("replacement", text: $replace).fieldLook()
+                    Toggle("Regex", isOn: $useRegex).toggleStyle(.skinCheck)
                 }
                 HStack(spacing: 16) {
-                    Picker("Case", selection: $caseMode) {
-                        Text("Keep").tag("keep"); Text("lowercase").tag("lower"); Text("UPPERCASE").tag("upper")
-                        Text("Title Case").tag("title"); Text("kebab-case").tag("kebab")
-                    }
-                    .frame(width: 200)
+                    Text("Case")
+                    Choose("Case", selection: $caseMode, options: [("keep", "Keep"), ("lower", "lowercase"), ("upper", "UPPERCASE"), ("title", "Title Case"), ("kebab", "kebab-case")])
                     Stepper("Start at \(start)", value: $start, in: 0...9999)
                     Stepper("Digits \(pad)", value: $pad, in: 1...6)
                     Spacer()
                     Button("Rename \(files.count) item\(files.count == 1 ? "" : "s")") { apply() }
-                        .buttonStyle(.borderedProminent)
+                        .buttonStyle(.main)
                         .disabled(files.isEmpty || preview.contains { $0.2 })
                 }
             }
@@ -618,15 +614,15 @@ struct RenameView: View {
 
             TableBox(footer: preview.contains { $0.2 } ? "Some new names clash. Change the pattern or add {n}." : "Renames can be undone.") {
                 HStack(spacing: 0) {
-                    Text("NOW").frame(maxWidth: .infinity, alignment: .leading)
-                    Text("BECOMES").frame(maxWidth: .infinity, alignment: .leading)
+                    TableTitle("Now").frame(maxWidth: .infinity, alignment: .leading)
+                    TableTitle("Becomes").frame(maxWidth: .infinity, alignment: .leading)
                 }
-                .font(.ui(size: 10, weight: .semibold)).foregroundStyle(.secondary)
+                .font(.ui(size: 10, weight: .semibold)).foregroundStyle(Theme.ink2)
             } rows: {
                 ForEach(Array(preview.enumerated()), id: \.offset) { _, row in
                     HStack(spacing: 0) {
-                        Text(row.0.lastPathComponent).foregroundStyle(.secondary).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
-                        Text(row.1).foregroundStyle(row.2 ? Theme.warn : (row.1 == row.0.lastPathComponent ? .secondary : Color.primary))
+                        Text(row.0.lastPathComponent).foregroundStyle(Theme.ink2).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
+                        Text(row.1).foregroundStyle(row.2 ? Theme.warn : (row.1 == row.0.lastPathComponent ? Theme.ink2 : Theme.ink))
                             .lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
                     }
                     .font(.ui(size: 12))
@@ -644,6 +640,7 @@ struct RenameView: View {
             }
             .dropDestination(for: URL.self) { urls, _ in files += urls; return true }
         }
+        .onAppear { if let p = Handoff.take("rename.pending") { files = p } }
     }
 
     private func apply() {
@@ -779,7 +776,7 @@ struct AutopilotView: View {
                 }
                 .fixedSize()
                 Button("New Rule") { editing = AutoRule() }
-                Button("Run All Now") { store.runAll(auto: false) }.buttonStyle(.borderedProminent)
+                Button("Run All Now") { store.runAll(auto: false) }.buttonStyle(.main)
             }
         }) {
             if store.rules.isEmpty {
@@ -791,22 +788,22 @@ struct AutopilotView: View {
                         let n = store.matches(r).count
                         HStack(alignment: .top, spacing: 12) {
                             Toggle("", isOn: Binding(get: { r.enabled }, set: { v in if let i = store.rules.firstIndex(of: r) { store.rules[i].enabled = v } }))
-                                .labelsHidden().toggleStyle(.switch).controlSize(.small)
+                                .noLabel().toggleStyle(.skinSwitch).controlSize(.small)
                             VStack(alignment: .leading, spacing: 3) {
                                 Text(r.name).font(.ui(size: 13, weight: .semibold))
-                                Text(r.sentence).font(.ui(size: 12)).foregroundStyle(.secondary)
+                                Text(r.sentence).font(.ui(size: 12)).foregroundStyle(Theme.ink2)
                                 Text(r.lastRun.map { "Last ran \(RelativeDateTimeFormatter().localizedString(for: $0, relativeTo: Date())), handled \(r.lastCount)" } ?? "Hasn't run yet")
-                                    .font(.ui(size: 11)).foregroundStyle(.tertiary)
+                                    .font(.ui(size: 11)).foregroundStyle(Theme.ink3)
                             }
                             Spacer()
-                            Text("\(n) match\(n == 1 ? "" : "es") now").font(.ui(size: 11)).foregroundStyle(n > 0 ? Theme.accent : .secondary)
+                            Text("\(n) match\(n == 1 ? "" : "es") now").font(.ui(size: 11)).foregroundStyle(n > 0 ? Theme.accent : Theme.ink2)
                             Button("Run") {
                                 let moved = store.run(r)
                                 UndoCenter.shared.show("\(r.name): handled \(moved.count) file\(moved.count == 1 ? "" : "s")") { FileOps.moveBack(moved); RemoteUndo.shared.rest(moved.map(\.from.path)) }
                             }
                             .disabled(n == 0 || (r.action != "trash" && r.destination.isEmpty))
                             Button("Edit") { editing = r }
-                            Button { store.rules.removeAll { $0.id == r.id } } label: { Image(systemName: "trash") }.iconHelp("Delete rule").buttonStyle(.borderless)
+                            Button { store.rules.removeAll { $0.id == r.id } } label: { Icon("trash") }.iconHelp("Delete rule").buttonStyle(.quiet)
                         }
                         .controlSize(.small)
                         .padding(14).glass(12)
@@ -838,6 +835,7 @@ struct AutopilotView: View {
                 if let i = store.rules.firstIndex(where: { $0.id == saved.id }) { store.rules[i] = saved } else { store.rules.append(saved) }
                 editing = nil
             } cancel: { editing = nil }
+            .themedPanel()
         }
     }
 }
@@ -885,15 +883,24 @@ struct RuleEditor: View {
                 }
             }
             .formStyle(.grouped)
-            Text("Right now this matches \(RuleStore.shared.matches(rule).count) file(s).").font(.ui(size: 12)).foregroundStyle(.secondary)
+            Text("Right now this matches \(RuleStore.shared.matches(rule).count) file(s).").font(.ui(size: 12)).foregroundStyle(Theme.ink2)
             HStack {
                 Spacer()
                 Button("Cancel", action: cancel)
-                Button("Save") { save(rule) }.buttonStyle(.borderedProminent)
+                Button("Save") { save(rule) }.buttonStyle(.main)
                     .disabled(rule.action != "trash" && rule.destination.isEmpty)
             }
         }
         .padding(20)
         .frame(width: 480)
+    }
+}
+
+/// Files chosen in Files, on their way to a tool.
+enum Handoff {
+    static func take(_ key: String) -> [URL]? {
+        guard let p = UserDefaults.standard.stringArray(forKey: key), !p.isEmpty else { return nil }
+        UserDefaults.standard.removeObject(forKey: key)
+        return p.map { URL(fileURLWithPath: $0) }
     }
 }

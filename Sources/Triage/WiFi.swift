@@ -146,44 +146,44 @@ struct WiFiPanel: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Image(systemName: wifi.powerOn ? "wifi" : "wifi.slash").foregroundStyle(wifi.powerOn ? Theme.accent : .secondary)
+                Icon(wifi.powerOn ? "wifi" : "wifi.slash").foregroundStyle(wifi.powerOn ? Theme.accent : Theme.ink2)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(wifi.powerOn ? (wifi.ssid ?? (wifi.rssi != 0 ? "Connected" : "Not connected")) : "Wi-Fi is off")
                         .font(.ui(size: 13, weight: .semibold))
                     if wifi.powerOn, wifi.rssi != 0 {
                         Text("\(wifi.ip ?? "No IP") · \(Int(wifi.txRate)) Mbps · signal \(wifi.rssi) dBm")
-                            .font(.ui(size: 10)).foregroundStyle(.secondary)
+                            .font(.ui(size: 10)).foregroundStyle(Theme.ink2)
                     }
                 }
                 Spacer()
-                Toggle("", isOn: Binding(get: { wifi.powerOn }, set: { wifi.setPower($0) })).toggleStyle(.switch).labelsHidden().controlSize(.small)
+                Toggle("", isOn: Binding(get: { wifi.powerOn }, set: { wifi.setPower($0) })).toggleStyle(.skinSwitch).noLabel().controlSize(.small)
             }
             if wifi.powerOn && wifi.ssid == nil && wifi.rssi != 0 && !wifi.locationAllowed {
                 HStack {
-                    Text("macOS hides network names until Triage can use Location.").font(.ui(size: 10)).foregroundStyle(.secondary)
+                    Text("macOS hides network names until Triage can use Location.").font(.ui(size: 10)).foregroundStyle(Theme.ink2)
                     Button("Allow") { wifi.askForLocation() }.controlSize(.mini)
                 }
             }
             if wifi.powerOn {
                 HStack {
-                    Text("NETWORKS").font(.ui(size: 10, weight: .semibold)).kerning(0.6).foregroundStyle(.secondary)
+                    Heading("Networks")
                     Spacer()
-                    if wifi.scanning { ProgressView().controlSize(.mini) }
-                    Button { wifi.scan() } label: { Image(systemName: "arrow.clockwise") }.iconHelp("Scan again").buttonStyle(.borderless).controlSize(.small)
+                    if wifi.scanning { Busy() }
+                    Button { wifi.scan() } label: { Icon("arrow.clockwise") }.iconHelp("Scan again").buttonStyle(.quiet).controlSize(.small)
                 }
                 ScrollView {
                     VStack(spacing: 2) {
                         ForEach(wifi.networks) { n in
                             HStack(spacing: 8) {
-                                Image(systemName: n.bars == 3 ? "wifi" : n.bars == 2 ? "wifi.exclamationmark" : "wifi")
+                                Icon(n.bars == 3 ? "wifi" : n.bars == 2 ? "wifi.exclamationmark" : "wifi")
                                     .opacity(n.bars == 1 ? 0.45 : 1)
                                 Text(n.ssid).font(.ui(size: 12, weight: n.ssid == wifi.ssid ? .semibold : .regular)).lineLimit(1)
-                                if n.known { Text("Saved").font(.ui(size: 9)).foregroundStyle(.secondary) }
+                                if n.known { Text("Saved").font(.ui(size: 9)).foregroundStyle(Theme.ink2) }
                                 Spacer()
-                                Text(n.channel).font(.ui(size: 9)).foregroundStyle(.tertiary)
-                                if n.secure { Image(systemName: "lock.fill").font(.ui(size: 9)).foregroundStyle(.secondary) }
-                                if wifi.joining == n.ssid { ProgressView().controlSize(.mini) }
-                                else if n.ssid == wifi.ssid { Image(systemName: "checkmark").foregroundStyle(Theme.accent) }
+                                Text(n.channel).font(.ui(size: 9)).foregroundStyle(Theme.ink3)
+                                if n.secure { Icon("lock.fill").font(.ui(size: 9)).foregroundStyle(Theme.ink2) }
+                                if wifi.joining == n.ssid { Busy() }
+                                else if n.ssid == wifi.ssid { Icon("checkmark").foregroundStyle(Theme.accent) }
                             }
                             .padding(.horizontal, 8).padding(.vertical, 5)
                             .background(n.ssid == wifi.ssid ? Theme.accent.opacity(0.12) : Color.clear, in: RoundedRectangle(cornerRadius: 6))
@@ -199,7 +199,7 @@ struct WiFiPanel: View {
                             }
                         }
                         if wifi.networks.isEmpty && !wifi.scanning {
-                            Text("Press ↻ to look for networks.").font(.ui(size: 11)).foregroundStyle(.secondary).padding(8)
+                            Text("Press ↻ to look for networks.").font(.ui(size: 11)).foregroundStyle(Theme.ink2).padding(8)
                         }
                     }
                 }
@@ -208,21 +208,21 @@ struct WiFiPanel: View {
             if let p = passwordFor {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("Password for \(p.ssid)").font(.ui(size: 11, weight: .semibold))
-                    SecureField("Password", text: $password).textFieldStyle(.roundedBorder)
+                    SecureField("Password", text: $password).fieldLook()
                         .onSubmit { wifi.join(p, password: password); passwordFor = nil }
                     HStack {
                         Button("Cancel") { passwordFor = nil }
                         Spacer()
-                        Button("Join") { wifi.join(p, password: password); passwordFor = nil }.buttonStyle(.borderedProminent)
+                        Button("Join") { wifi.join(p, password: password); passwordFor = nil }.buttonStyle(.main)
                     }
                     .controlSize(.small)
                 }
                 .padding(8)
-                .background(Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 8))
+                .background(Theme.ink.opacity(0.05), in: RoundedRectangle(cornerRadius: 8))
             }
-            if let m = wifi.message { Text(m).font(.ui(size: 10)).foregroundStyle(.secondary) }
+            if let m = wifi.message { Text(m).font(.ui(size: 10)).foregroundStyle(Theme.ink2) }
             Button("Wi-Fi Settings…") { NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.wifi-settings-extension")!) }
-                .buttonStyle(.borderless).font(.ui(size: 11))
+                .buttonStyle(.quiet).font(.ui(size: 11))
         }
         .onAppear {
             wifi.refresh()

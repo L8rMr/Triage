@@ -76,6 +76,7 @@ else
   /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $BUILD" "$APP/Contents/Info.plist" 2>/dev/null \
     || /usr/libexec/PlistBuddy -c "Add :CFBundleVersion string $BUILD" "$APP/Contents/Info.plist"
   cp -R Resources/Fonts "$APP/Contents/Resources/Fonts"
+  cp -R Themes "$APP/Contents/Resources/Themes"
   cp Mac/Generated/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
   IDENTITY=$(security find-identity -v -p codesigning | grep -E "Apple Development|Developer ID Application" | head -1 | sed -E 's/.*"(.*)"/\1/' || true)
   if [ -n "$IDENTITY" ]; then

@@ -55,8 +55,37 @@ final class AppTime: ObservableObject {
         if days.last?.date != key { days.append(Day(date: key, seconds: [:], names: [:])); if days.count > 30 { days.removeFirst(days.count - 30) } }
         days[days.count - 1].seconds[c.id, default: 0] += secs
         days[days.count - 1].names[c.id] = c.name
+        note(c.id, c.name, from: Date().addingTimeInterval(-secs))
         current = (c.id, c.name, Date())
         if let d = try? JSONEncoder().encode(days) { try? d.write(to: file, options: .atomic) }
+    }
+
+    // MARK: The last 24 hours, by the minute
+
+    private struct Stretch: Codable { var from: Date, to: Date; let id: String, name: String }
+    private lazy var recent: [Stretch] = (try? JSONDecoder().decode([Stretch].self, from: Data(contentsOf: recentFile))) ?? []
+    private let recentFile = Shell.supportDir.appendingPathComponent("lastday.json")
+    private var recentSaved = Date.distantPast
+
+    private func note(_ id: String, _ name: String, from: Date) {
+        let now = Date()
+        if let l = recent.last, l.id == id, from.timeIntervalSince(l.to) < 5 { recent[recent.count - 1].to = now }
+        else { recent.append(Stretch(from: from, to: now, id: id, name: name)) }
+        guard now.timeIntervalSince(recentSaved) > 120 else { return }
+        recentSaved = now
+        recent.removeAll { $0.to < now.addingTimeInterval(-90_000) }
+        if let d = try? JSONEncoder().encode(recent) { try? d.write(to: recentFile, options: .atomic) }
+    }
+
+    /// When this Mac was in use since `from` (breaks under five minutes don't count), and by which apps, most first.
+    func lastDay(_ from: Date) -> (spans: [(from: Date, to: Date)], apps: [AppSpan]) {
+        var spans: [(from: Date, to: Date)] = [], secs: [String: Double] = [:], names: [String: String] = [:]
+        for s in recent where s.to > from {
+            let a = max(s.from, from)
+            secs[s.id, default: 0] += s.to.timeIntervalSince(a); names[s.id] = s.name
+            if let l = spans.last, a.timeIntervalSince(l.to) < 300 { spans[spans.count - 1].to = s.to } else { spans.append((from: a, to: s.to)) }
+        }
+        return (spans, secs.sorted { $0.value > $1.value }.map { AppSpan(id: $0.key, name: names[$0.key] ?? $0.key, secs: $0.value) })
     }
 
     struct AppSpan: Identifiable { let id: String; let name: String; let secs: Double }
@@ -153,7 +182,7 @@ struct GlanceDashboard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("AT A GLANCE").font(.ui(size: 11, weight: .semibold)).kerning(0.8).foregroundStyle(.secondary)
+            Heading("At a glance")
             // charts first, in tall tiles; the short facts after them in shorter ones, so no tile sits half empty
             HStack(spacing: 14) { screenTime; heartDay }
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 300), spacing: 14)], spacing: 14) {
@@ -174,7 +203,7 @@ struct GlanceDashboard: View {
         return Tile(title: "SCREEN TIME TODAY", symbol: "hourglass", tint: tint) {
             Text(total < 60 ? "Just started" : MacFacts.span(total)).font(.ui(size: 28, weight: .bold, design: .rounded))
             if top.isEmpty {
-                Text("Counting the apps you use from now on. Check back in a bit.").font(.ui(size: 12)).foregroundStyle(.secondary)
+                Text("Counting the apps you use from now on. Check back in a bit.").font(.ui(size: 12)).foregroundStyle(Theme.ink2)
             }
             ForEach(top) { a in
                 HStack(spacing: 8) {
@@ -185,7 +214,7 @@ struct GlanceDashboard: View {
                             .frame(width: max(6, g.size.width * a.secs / maxSecs))
                     }
                     .frame(height: 8)
-                    Text(MacFacts.span(a.secs)).font(.ui(size: 11, design: .monospaced)).foregroundStyle(.secondary).frame(width: 52, alignment: .trailing)
+                    Text(MacFacts.span(a.secs)).font(.ui(size: 11, design: .monospaced)).foregroundStyle(Theme.ink2).frame(width: 52, alignment: .trailing)
                 }
             }
             let week = time.week
@@ -213,7 +242,7 @@ struct GlanceDashboard: View {
         return Tile(title: "HEART, LAST 24 HOURS", symbol: "waveform.path.ecg", tint: color, action: { model.route = .heart }) {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Text("\(Int(avg.rounded()))").font(.ui(size: 28, weight: .bold, design: .rounded))
-                Text("bpm average").font(.ui(size: 12)).foregroundStyle(.secondary)
+                Text("bpm average").font(.ui(size: 12)).foregroundStyle(Theme.ink2)
             }
             if pts.count > 2 {
                 Chart(pts) { p in
@@ -247,17 +276,17 @@ struct GlanceDashboard: View {
                 ZStack {
                     Circle().stroke(tint.opacity(0.15), lineWidth: 8)
                     Circle().trim(from: 0, to: min(1, days / 14)).stroke(tint, style: StrokeStyle(lineWidth: 8, lineCap: .round)).rotationEffect(.degrees(-90))
-                    Image(systemName: "power").font(.system(size: 16, weight: .bold)).foregroundStyle(tint)
+                    Icon("power").font(.system(size: 16, weight: .bold)).foregroundStyle(tint)
                 }
                 .frame(width: 58, height: 58)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(MacFacts.span(up)).font(.ui(size: 28, weight: .bold, design: .rounded))
-                    Text("since \(MacFacts.bootDate.formatted(.dateTime.month(.abbreviated).day().hour().minute()))").font(.ui(size: 12)).foregroundStyle(.secondary)
+                    Text("since \(MacFacts.bootDate.formatted(.dateTime.month(.abbreviated).day().hour().minute()))").font(.ui(size: 12)).foregroundStyle(Theme.ink2)
                 }
             }
             Text("≈ \(beats.formatted()) heartbeats since then").font(.ui(size: 12, weight: .medium)).foregroundStyle(tint)
             Text(days > 7 ? "A restart would clear out swap and stuck background work." : "Fresh enough. No restart needed.")
-                .font(.ui(size: 11)).foregroundStyle(.secondary)
+                .font(.ui(size: 11)).foregroundStyle(Theme.ink2)
         }
     }
 
@@ -269,9 +298,9 @@ struct GlanceDashboard: View {
             if let d = MacFacts.setupDate {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     Text(MacFacts.age(since: d)).font(.ui(size: 28, weight: .bold, design: .rounded))
-                    Text("old").font(.ui(size: 12)).foregroundStyle(.secondary)
+                    Text("old").font(.ui(size: 12)).foregroundStyle(Theme.ink2)
                 }
-                Text("Set up \(d.formatted(date: .long, time: .omitted))").font(.ui(size: 12)).foregroundStyle(.secondary)
+                Text("Set up \(d.formatted(date: .long, time: .omitted))").font(.ui(size: 12)).foregroundStyle(Theme.ink2)
             } else {
                 Text(MacFacts.model).font(.ui(size: 22, weight: .bold, design: .rounded))
             }
@@ -305,7 +334,7 @@ struct GlanceDashboard: View {
                     Image(nsImage: MacFacts.icon(named: first.name)).resizable().frame(width: 34, height: 34)
                     VStack(alignment: .leading, spacing: 0) {
                         Text(first.name).font(.ui(size: 20, weight: .bold, design: .rounded)).lineLimit(1)
-                        Text("busiest app \(Int(Double(first.count) / Double(total) * 100))% of the time").font(.ui(size: 12)).foregroundStyle(.secondary)
+                        Text("busiest app \(Int(Double(first.count) / Double(total) * 100))% of the time").font(.ui(size: 12)).foregroundStyle(Theme.ink2)
                     }
                 }
                 ForEach(Array(ranked.dropFirst())) { h in
@@ -313,18 +342,18 @@ struct GlanceDashboard: View {
                         Image(nsImage: MacFacts.icon(named: h.name)).resizable().frame(width: 16, height: 16)
                         Text(h.name).font(.ui(size: 12)).lineLimit(1)
                         Spacer()
-                        Text("\(Int(Double(h.count) / Double(total) * 100))%").font(.ui(size: 11, design: .monospaced)).foregroundStyle(.secondary)
+                        Text("\(Int(Double(h.count) / Double(total) * 100))%").font(.ui(size: 11, design: .monospaced)).foregroundStyle(Theme.ink2)
                     }
                 }
             } else {
                 Text("Nothing yet").font(.ui(size: 20, weight: .bold, design: .rounded))
-                Text("Triage notes which app works your Mac hardest as the week goes on.").font(.ui(size: 12)).foregroundStyle(.secondary)
+                Text("Triage notes which app works your Mac hardest as the week goes on.").font(.ui(size: 12)).foregroundStyle(Theme.ink2)
             }
             if system > 0 {
                 HStack(spacing: 6) {
-                    Image(systemName: "apple.logo").font(.system(size: 11)).foregroundStyle(.secondary)
+                    Icon("apple.logo").font(.system(size: 11)).foregroundStyle(Theme.ink2)
                     Text("macOS itself (indexing, updates, backups) led \(Int(Double(system) / Double(total) * 100))% of the time")
-                        .font(.ui(size: 11)).foregroundStyle(.secondary).lineLimit(2)
+                        .font(.ui(size: 11)).foregroundStyle(Theme.ink2).lineLimit(2)
                 }
                 .padding(.top, 2)
             }
@@ -339,7 +368,7 @@ struct GlanceDashboard: View {
         return Tile(title: "BATTERY", symbol: "battery.100.bolt", tint: tint, height: TileSize.short) {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Text("\(Int(health * 100))%").font(.ui(size: 28, weight: .bold, design: .rounded))
-                Text("of its original capacity").font(.ui(size: 12)).foregroundStyle(.secondary)
+                Text("of its original capacity").font(.ui(size: 12)).foregroundStyle(Theme.ink2)
             }
             if let c = b.cycles {
                 GeometryReader { g in
@@ -349,21 +378,21 @@ struct GlanceDashboard: View {
                     }
                 }
                 .frame(height: 8)
-                Text("\(c) of about 1,000 charge cycles").font(.ui(size: 12)).foregroundStyle(.secondary)
+                Text("\(c) of about 1,000 charge cycles").font(.ui(size: 12)).foregroundStyle(Theme.ink2)
             }
-            Text("\(Int(b.percent))% now · \(b.charging ? "charging" : b.onAC ? "plugged in" : "on battery")").font(.ui(size: 11)).foregroundStyle(.secondary)
+            Text("\(Int(b.percent))% now · \(b.charging ? "charging" : b.onAC ? "plugged in" : "on battery")").font(.ui(size: 11)).foregroundStyle(Theme.ink2)
         }
     }
 
     private func stat(_ k: String, _ v: String) -> some View {
         VStack(alignment: .leading, spacing: 1) {
-            Text(k.uppercased()).font(.ui(size: 9, weight: .semibold)).kerning(0.5).foregroundStyle(.tertiary)
+            Text(k.uppercased()).font(.ui(size: 9, weight: .semibold)).kerning(0.5).foregroundStyle(Theme.ink3)
             Text(v).font(.ui(size: 12, weight: .medium))
         }
     }
     private func fact(_ symbol: String, _ text: String) -> some View {
         HStack(spacing: 8) {
-            Image(systemName: symbol).font(.system(size: 11)).foregroundStyle(.secondary).frame(width: 16)
+            Icon(symbol).font(.system(size: 11)).foregroundStyle(Theme.ink2).frame(width: 16)
             Text(text).font(.ui(size: 12)).lineLimit(1)
         }
     }
@@ -381,11 +410,11 @@ struct Tile<Content: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 6) {
-                Image(systemName: symbol).font(.system(size: 11, weight: .bold)).foregroundStyle(tint)
+                Icon(symbol).font(.system(size: 11, weight: .bold)).foregroundStyle(tint)
                     .frame(width: 22, height: 22).background(tint.opacity(0.15), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
-                Text(title).font(.ui(size: 10, weight: .semibold)).kerning(0.7).foregroundStyle(.secondary)
+                Text(title).font(.ui(size: 10, weight: .semibold)).kerning(0.7).foregroundStyle(Theme.ink2)
                 Spacer()
-                if action != nil { Image(systemName: "arrow.up.right").font(.system(size: 10, weight: .semibold)).foregroundStyle(.tertiary) }
+                if action != nil { Icon("arrow.up.right").font(.system(size: 10, weight: .semibold)).foregroundStyle(Theme.ink3) }
             }
             content()
         }

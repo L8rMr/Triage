@@ -1749,7 +1749,7 @@ private struct PairingCard: View {
     var body: some View {
         VStack(spacing: 12) {
             HStack(spacing: 8) {
-                Image(systemName: "iphone.radiowaves.left.and.right").font(.system(size: 18, weight: .semibold))
+                Icon("iphone.radiowaves.left.and.right").font(.system(size: 18, weight: .semibold))
                     .foregroundStyle(green)
                 Text("\(req.device) wants to connect").font(.system(size: 14, weight: .semibold))
             }
@@ -1759,22 +1759,22 @@ private struct PairingCard: View {
                         .padding(10).background(Color.white, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                 }
                 Text("Scan this with Triage on your iPhone, or type the code:")
-                    .font(.system(size: 12)).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                    .font(.system(size: 12)).foregroundStyle(Theme.ink2).multilineTextAlignment(.center)
                 Text(req.code.prefix(3) + " " + req.code.suffix(3))
                     .font(.system(size: 34, weight: .bold, design: .monospaced))
                     .kerning(4)
                     .foregroundStyle(green)
                     .shadow(color: green.opacity(0.6), radius: 10)
                 Button("Not now") { RemoteServer.shared.cancelPairing() }
-                    .buttonStyle(.bordered).controlSize(.small)
+                    .buttonStyle(.normal).controlSize(.small)
             } else {
                 Text("Only allow a phone you're holding right now. The code shows after you click Allow.")
-                    .font(.system(size: 12)).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                    .font(.system(size: 12)).foregroundStyle(Theme.ink2).multilineTextAlignment(.center)
                 HStack(spacing: 10) {
                     Button("Not now") { RemoteServer.shared.cancelPairing() }
-                        .buttonStyle(.bordered)
+                        .buttonStyle(.normal)
                     Button("Allow") { RemoteServer.shared.allowPairing() }
-                        .buttonStyle(.borderedProminent).tint(green)
+                        .buttonStyle(.main).tint(green)
                 }
                 .controlSize(.regular)
             }

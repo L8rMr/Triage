@@ -338,11 +338,11 @@ struct InviteSheet: View {
                 }
                 Text(made.code).font(.system(size: 24, weight: .bold, design: .monospaced)).kerning(2).textSelection(.enabled)
                 Text("In Triage on the phone: Away from your computer? Pair with its code. Scan this or type the code. It works once, for the next 10 minutes, and only travels sealed: the relay can't read it.")
-                    .font(.system(size: 12)).foregroundStyle(.secondary).multilineTextAlignment(.center).frame(maxWidth: 340)
+                    .font(.system(size: 12)).foregroundStyle(Theme.ink2).multilineTextAlignment(.center).frame(maxWidth: 340)
             } else if let why {
-                Text(why).font(.system(size: 12)).foregroundStyle(.secondary).multilineTextAlignment(.center).frame(maxWidth: 340)
+                Text(why).font(.system(size: 12)).foregroundStyle(Theme.ink2).multilineTextAlignment(.center).frame(maxWidth: 340)
             } else {
-                ProgressView().controlSize(.small)
+                Busy()
             }
             Button("Done") { dismiss() }.keyboardShortcut(.defaultAction)
         }

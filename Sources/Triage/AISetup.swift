@@ -47,24 +47,17 @@ struct AISetupSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            HStack(spacing: 12) {
-                Image(systemName: "iphone.radiowaves.left.and.right").font(.system(size: 26)).foregroundStyle(Theme.accent)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Get a tap on your phone when Claude Code needs you").font(.ui(size: 18, weight: .bold, design: .rounded))
-                    Text("Permission prompts and questions buzz your iPhone, so you can step away while it works. Four steps, about a minute.")
-                        .font(.ui(size: 12)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-                }
-            }
+            PageHead(title: "Get a tap on your phone when Claude Code needs you", note: "Its questions buzz your phone, so you can step away while it works. Four steps, about a minute.")
 
             step(1, "Turn on iPhone access", done: remote.mode != .off,
                  detail: "Lets your paired iPhone connect to this Mac. View only is enough for alerts.") {
-                Button("Turn on") { remote.mode = .view }
+                Button("Turn On") { remote.mode = .view }
             }
             HStack(alignment: .top, spacing: 8) {
-                Image(systemName: cloud.canAlert ? "checkmark.circle.fill" : "icloud")
-                    .foregroundStyle(cloud.canAlert ? Theme.good : Color.secondary).frame(width: 18)
+                Icon(cloud.canAlert ? "checkmark.circle.fill" : "icloud")
+                    .foregroundStyle(cloud.canAlert ? Theme.good : Theme.ink2).frame(width: 18)
                 Text("To get alerts with the phone app closed, sign both into the same Apple Account.")
-                    .font(.ui(size: 11)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    .font(.ui(size: 11)).foregroundStyle(Theme.ink2).fixedSize(horizontal: false, vertical: true)
             }
             .padding(.leading, 40)
 
@@ -81,25 +74,25 @@ struct AISetupSheet: View {
             }
 
             step(4, "Send a test", done: tested, detail: ai.last ?? "Your iPhone should buzz within a few seconds.") {
-                Button(tested ? "Send another" : "Send a test") { ai.sendTest() }.disabled(remote.mode == .off && !cloud.canAlert)
+                Button(tested ? "Send Another" : "Send a Test") { ai.sendTest() }.disabled(remote.mode == .off && !cloud.canAlert)
             }
 
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 8) {
-                    Text(AIPrefs.awayRule + (away == 0 ? "" : " Change this ↓")).font(.ui(size: 12, weight: .semibold))
+                    Text(AIPrefs.awayRule).id(away).font(.ui(size: 12, weight: .semibold))
                         .fixedSize(horizontal: false, vertical: true)
                     Spacer()
                 }
                 HStack(spacing: 6) { Text("Ping me after"); AwayPicker { away = AIPrefs.awaySeconds } }
                 statusRow
             }
-            .padding(12)
-            .glass(10)
+            .padding(12).frame(maxWidth: .infinity, alignment: .leading)
+            .glass(10, .group, inset: 12)
 
             HStack {
-                Button("All AI alert settings") { dismiss(); OpenSettings.section("iPhone") }.buttonStyle(.borderless)
+                Button("All AI Settings") { dismiss(); OpenSettings.section("AI") }.buttonStyle(.quiet)
                 Spacer()
-                Button("Done") { dismiss() }.keyboardShortcut(.defaultAction)
+                Button("Done") { dismiss() }.buttonStyle(.main).keyboardShortcut(.defaultAction)
             }
         }
         .padding(24)
@@ -113,8 +106,8 @@ struct AISetupSheet: View {
         let line = AIPrefs.lastLine("Claude Code") ?? "Last ping from Claude Code: none yet"
         let skipped = line.contains("skipped")
         return HStack(spacing: 8) {
-            Circle().fill(skipped ? Theme.heat : line.contains(": sent") ? Theme.good : Color.secondary).frame(width: 7, height: 7)
-            Text(line + (tick > 0 ? "" : "")).font(.ui(size: 12)).foregroundStyle(.secondary)
+            Circle().fill(skipped ? Theme.heat : line.contains(": sent") ? Theme.good : Theme.ink2).frame(width: 7, height: 7)
+            Text(line + (tick > 0 ? "" : "")).font(.ui(size: 12)).foregroundStyle(Theme.ink2)
         }
     }
 
@@ -122,17 +115,17 @@ struct AISetupSheet: View {
         let a = action()
         return HStack(alignment: .top, spacing: 12) {
             ZStack {
-                Circle().fill(done ? Theme.good : Theme.accent.opacity(0.15)).frame(width: 28, height: 28)
-                if done { Image(systemName: "checkmark").font(.system(size: 12, weight: .bold)).foregroundStyle(.white) }
-                else { Text("\(n)").font(.ui(size: 13, weight: .bold)).foregroundStyle(Theme.accent) }
+                if done { Circle().fill(Theme.button).frame(width: 28, height: 28) } else { Circle().strokeBorder(Skins.current.palette.edge, lineWidth: 1.5).frame(width: 28, height: 28) }
+                if done { Icon("checkmark", size: 16).foregroundStyle(Theme.onButton) }
+                else { Text("\(n)").font(.ui(size: 13, weight: .semibold)).foregroundStyle(Theme.ink2) }
             }
             .accessibilityLabel(done ? "Step \(n), done" : "Step \(n)")
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).font(.ui(size: 14, weight: .semibold))
-                Text(detail).font(.ui(size: 12)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                Text(detail).font(.ui(size: 12)).foregroundStyle(Theme.ink2).fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 8)
-            if !done { a.controlSize(.small) }
+            if !done { a }
         }
     }
 }

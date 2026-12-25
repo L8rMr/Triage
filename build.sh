@@ -11,6 +11,7 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp .build/release/Triage "$APP/Contents/MacOS/Triage"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
 cp -R Resources/Fonts "$APP/Contents/Resources/Fonts"   # theme fonts
+cp -R Themes "$APP/Contents/Resources/Themes"           # icons, fonts, and colors every app of ours shares
 
 # App icon from the 1024px master
 ICONSET="build/AppIcon.iconset"
