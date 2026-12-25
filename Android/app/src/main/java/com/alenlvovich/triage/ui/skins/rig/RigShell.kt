@@ -62,6 +62,7 @@ import com.alenlvovich.triage.ui.skin.PulseButton
 import com.alenlvovich.triage.ui.skin.ShellState
 import com.alenlvovich.triage.ui.skin.TabWord
 import com.alenlvovich.triage.ui.skin.TextButton
+import com.alenlvovich.triage.ui.skin.ownLayer
 import com.alenlvovich.triage.ui.skin.spread
 import com.alenlvovich.triage.ui.theme.Triage
 
@@ -163,7 +164,7 @@ private fun WideTop(s: ShellState, low: Boolean) = Column(Modifier.fillMaxWidth(
         s.computer?.let { Who(it) }
         if (low) Row(Modifier.selectableGroup(), content = tabs)
         Spacer(Modifier.weight(1f))
-        if (!low && !s.pulseInPage) { PulseButton(s.heart, Modifier.width(170.dp).height(36.dp), open = s.openHeart); Spacer(Modifier.width(12.dp)); BpmWords(s.heart); Spacer(Modifier.width(8.dp)) }
+        if (!low && !s.pulseInPage) { PulseButton(s.heart, Modifier.width(170.dp).height(36.dp).ownLayer(), open = s.openHeart); Spacer(Modifier.width(12.dp)); BpmWords(s.heart); Spacer(Modifier.width(8.dp)) }
         if (s.computer != null) Bell(s)
         if (s.computer != null || s.help != null) HelpButton(s) { HelpIcon() }
     }
@@ -182,7 +183,7 @@ internal fun BpmWords(h: HeartNow) = Row(verticalAlignment = Alignment.CenterVer
 @Composable
 internal fun RigStrip(h: HeartNow, modifier: Modifier, open: () -> Unit) = Flip((h.number ?: 0) >= 140) {
     Row(modifier.fillMaxWidth().clip(R7).background(Triage.palette.card).clickable(role = Role.Button, onClickLabel = "Open Heart", onClick = open).heightIn(min = 48.dp).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        PulseButton(h, Modifier.weight(1f).height(40.dp), open = open)
+        PulseButton(h, Modifier.weight(1f).height(40.dp).ownLayer(), open = open)
         BpmWords(h)
     }
 }

@@ -53,6 +53,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.alenlvovich.triage.core.models.Fmt
@@ -88,7 +89,9 @@ import com.alenlvovich.triage.ui.skin.PulsePlace
 import com.alenlvovich.triage.ui.skin.SearchField
 import com.alenlvovich.triage.ui.skin.TextButton
 import com.alenlvovich.triage.ui.skin.TriCheckbox
+import com.alenlvovich.triage.ui.skin.asPicture
 import com.alenlvovich.triage.ui.skin.capHeight
+import com.alenlvovich.triage.ui.skin.ownLayer
 import com.alenlvovich.triage.ui.skin.reading
 import com.alenlvovich.triage.ui.skin.rememberHeart
 import com.alenlvovich.triage.ui.theme.LocalPalette
@@ -98,16 +101,17 @@ import com.alenlvovich.triage.ui.theme.Triage
 @Composable
 private fun Digits(text: String, cap: Int, modifier: Modifier = Modifier) {
     val size = with(LocalDensity.current) { (cap / 0.67f).dp.toSp() }
-    Text(text, modifier.capHeight(cap.dp), style = LocalSkin.current.number(Triage.palette, 10f).copy(fontSize = size, lineHeight = size, letterSpacing = size * -0.012f), color = Triage.palette.text, maxLines = 1, softWrap = false)
+    // a glyph this large is drawn from its outline: once is enough
+    Text(text, modifier.capHeight(cap.dp).let { if (cap > 60) it.asPicture() else it }, style = LocalSkin.current.number(Triage.palette, 10f).copy(fontSize = size, lineHeight = size, letterSpacing = size * -0.012f), color = Triage.palette.text, maxLines = 1, softWrap = false)
 }
 
 /** "268 GB free": the number large, the rest beside its foot. */
 @Composable
-private fun Reading(value: String, cap: Int, modifier: Modifier = Modifier, bold: Boolean = false) {
+private fun Reading(value: String, cap: Int, modifier: Modifier = Modifier, bold: Boolean = false, end: Boolean = false) {
     val p = Triage.palette; val (n, rest) = reading(value)
-    if (n.isEmpty()) { Text(value, modifier, style = MaterialTheme.typography.titleMedium, color = p.text, maxLines = 1); return }
+    if (n.isEmpty()) { Text(value, modifier, style = MaterialTheme.typography.titleMedium, color = p.text, textAlign = if (end) TextAlign.End else TextAlign.Start, maxLines = 1); return }
     val word = rest.removePrefix("%").trimStart(',', ' ').let { if (rest.startsWith("%")) it else rest }
-    Row(modifier, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(5.dp, if (end) Alignment.End else Alignment.Start)) {
         Digits(if (rest.startsWith("%")) "$n%" else n, cap, Modifier.alignByBaseline())
         if (word.isNotEmpty()) Text(word, Modifier.alignByBaseline(), style = MaterialTheme.typography.bodyMedium, fontWeight = if (bold) FontWeight.Bold else FontWeight.Medium, color = if (bold) p.text else p.secondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
@@ -126,7 +130,7 @@ internal fun RigLevel(l: LevelSpec, modifier: Modifier) = Flip(l.stress >= 0.75)
     val p = Triage.palette
     val press = l.open?.let { o -> Modifier.clickable(onClickLabel = "Open ${l.title}", role = Role.Button, onClick = o) } ?: Modifier
     BoxWithConstraints(modifier.fillMaxWidth().background(p.card).then(press).semantics(mergeDescendants = true) {}) {
-        val large = LocalDensity.current.fontScale > 1.15f; val wide = maxWidth > 620.dp && !large; val long = reading(l.value).second.length > 13
+        val large = LocalDensity.current.fontScale > 1.15f; val wide = maxWidth > 620.dp && !large; val long = reading(l.value).second.length > 16
         val icon = @Composable { Icon(Icons.Outlined.Delete, null, Modifier.size(20.dp), tint = p.text, name = iconOf(l)) }
         val name = @Composable { m: Modifier -> Text(l.title, m, style = MaterialTheme.typography.bodyLarge, color = p.text, maxLines = 1) }
         if (wide) Row(Modifier.heightIn(min = 56.dp).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -139,8 +143,8 @@ internal fun RigLevel(l: LevelSpec, modifier: Modifier) = Flip(l.stress >= 0.75)
             l.note?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = p.secondary) }
         }
         else Column(Modifier.heightIn(min = 46.dp).padding(horizontal = 14.dp, vertical = 5.dp), verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically)) {
-            Row(Modifier.heightIn(min = 36.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                icon(); name(Modifier.width(72.dp)); RigMeter(MeterSpec(l.fraction, l.stress, l.mark), Modifier.width(92.dp)); Spacer(Modifier.weight(1f)); Reading(l.value, 20, bold = l.stress >= 0.6)
+            Row(Modifier.heightIn(min = 36.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                icon(); name(Modifier.width(68.dp)); RigMeter(MeterSpec(l.fraction, l.stress, l.mark), Modifier.width(88.dp)); Reading(l.value, 20, Modifier.weight(1f), l.stress >= 0.6, end = true)
             }
             l.note?.let { Text(it, Modifier.padding(start = 34.dp, bottom = 4.dp), style = MaterialTheme.typography.bodyMedium, color = p.secondary) }
         }
@@ -182,7 +186,7 @@ private fun Giant(h: HeartNow, side: String?, foot: String?, wide: Boolean, larg
     }
     if (wide) Row(Modifier.fillMaxWidth().clip(R7).height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
         Plate(Modifier.fillMaxHeight(), open, "Open Heart") { Column(Modifier.widthIn(min = 270.dp).width(IntrinsicSize.Max).padding(horizontal = 16.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) { top(); number(138); Text(listOfNotNull(h.word, foot).joinToString(". "), style = MaterialTheme.typography.bodyLarge, color = p.text) } }
-        Plate(Modifier.weight(1f).fillMaxHeight(), open, "Open Heart") { PulseButton(h, Modifier.fillMaxWidth().weight(1f).padding(horizontal = if (pulse) 16.dp else 0.dp, vertical = 14.dp), if (pulse) PulsePlace.Page else PulsePlace.Monitor, open) }
+        Plate(Modifier.weight(1f).fillMaxHeight(), open, "Open Heart") { PulseButton(h, Modifier.fillMaxWidth().weight(1f).ownLayer().padding(horizontal = if (pulse) 16.dp else 0.dp, vertical = 14.dp), if (pulse) PulsePlace.Page else PulsePlace.Monitor, open) }
     }
     else Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Plate(Modifier.fillMaxWidth(), open, "Open Heart") {
@@ -191,7 +195,7 @@ private fun Giant(h: HeartNow, side: String?, foot: String?, wide: Boolean, larg
                 Row(verticalAlignment = Alignment.Bottom) { Box(Modifier.weight(1f)) { number(if (large) 110 else 134) }; Text(h.word, style = MaterialTheme.typography.headlineLarge, color = p.text) }
             }
         }
-        if (pulse) Plate(Modifier.fillMaxWidth(), open, "Open Heart") { PulseButton(h, Modifier.fillMaxWidth().height(80.dp).padding(horizontal = 14.dp, vertical = 8.dp), PulsePlace.Page, open) }
+        if (pulse) Plate(Modifier.fillMaxWidth(), open, "Open Heart") { PulseButton(h, Modifier.fillMaxWidth().height(80.dp).ownLayer().padding(horizontal = 14.dp, vertical = 8.dp), PulsePlace.Page, open) }
     }
 }
 
@@ -213,7 +217,7 @@ internal fun RigHome(s: HomeState) {
                 else {
                     Giant(s.heart, high, null, false, large, s.openHeart, false)
                     Gauges(s, Modifier.redacted(v == null))
-                    Flip((s.heart.number ?: 0) >= 140) { Plate(Modifier.fillMaxWidth(), s.openHeart, "Open Heart") { PulseButton(s.heart, Modifier.fillMaxWidth().height(80.dp).padding(horizontal = 14.dp, vertical = 8.dp), PulsePlace.Page, s.openHeart) } }
+                    Flip((s.heart.number ?: 0) >= 140) { Plate(Modifier.fillMaxWidth(), s.openHeart, "Open Heart") { PulseButton(s.heart, Modifier.fillMaxWidth().height(80.dp).ownLayer().padding(horizontal = 14.dp, vertical = 8.dp), PulsePlace.Page, s.openHeart) } }
                 }
             }
             if (!wide) Row(Modifier.fillMaxWidth()) { for (a in s.actions) skin.Round(a, Modifier.weight(1f)) }
@@ -263,7 +267,7 @@ internal fun RigHeart(s: HeartState) {
             val facts = listOfNotNull(v.health?.let { "Health $it of 100" }, v.uptime?.let { "On for ${Fmt.span(it)}" })
             Column(Modifier.fillMaxWidth().clip(R7), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Giant(s.heart, if (wide) null else facts.firstOrNull(), if (wide) facts.firstOrNull() else null, wide, large, null, false)
-                if (!wide) Flip((s.heart.number ?: 0) >= 140) { Plate(Modifier.fillMaxWidth()) { PulseButton(s.heart, Modifier.fillMaxWidth().height(170.dp).padding(vertical = 10.dp), PulsePlace.Monitor, null) } }
+                if (!wide) Flip((s.heart.number ?: 0) >= 140) { Plate(Modifier.fillMaxWidth()) { PulseButton(s.heart, Modifier.fillMaxWidth().height(170.dp).ownLayer().padding(vertical = 10.dp), PulsePlace.Monitor, null) } }
                 if (s.history.size > 4) Lately(s.history)
             }
             Text(listOfNotNull("One square is a fifth of a second.", facts.getOrNull(1)?.let { "$it." }).joinToString(" "), Modifier.padding(horizontal = 4.dp), style = MaterialTheme.typography.bodySmall, color = p.secondary)
