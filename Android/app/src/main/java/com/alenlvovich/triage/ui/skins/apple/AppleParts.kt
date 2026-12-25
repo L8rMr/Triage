@@ -2,6 +2,9 @@
 
 package com.alenlvovich.triage.ui.skins.apple
 
+import com.alenlvovich.triage.ui.skin.ownLayer
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
@@ -91,7 +94,6 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.draw.scale
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
@@ -160,6 +162,13 @@ internal fun Modifier.floating(shape: Shape, up: Dp = 10.dp): Modifier {
     val g = glass
     return shadow(up, shape, ambientColor = Color.Black.copy(alpha = 0.18f), spotColor = Color.Black.copy(alpha = 0.18f)).background(g.fill, shape).border(0.75.dp, if (g.dark) g.rim else g.line, shape)
 }
+
+/** The small pulse comes out of the glass at one end and goes back in at the other. Its own layer, so only the line is drawn again. */
+internal fun Modifier.feather(ground: Color) = drawWithContent {
+    drawContent(); val w = 10.dp.toPx()
+    drawRect(Brush.horizontalGradient(listOf(ground, ground.copy(alpha = 0f)), 0f, w), Offset(-1f, 0f), Size(w + 1f, size.height))
+    drawRect(Brush.horizontalGradient(listOf(ground.copy(alpha = 0f), ground), size.width - w, size.width), Offset(size.width - w, 0f), Size(w + 1f, size.height))
+}.ownLayer()
 
 @Composable internal fun Sep(modifier: Modifier = Modifier) = Box(modifier.fillMaxWidth().height(0.75.dp).background(glass.line2))
 
@@ -337,14 +346,16 @@ internal fun AppleAlert(d: DialogSpec) = Dialog(d.close, DialogProperties(usePla
                 d.text?.let { t -> CompositionLocalProvider(LocalContentColor provides p.text) { ProvideTextStyle(MaterialTheme.typography.bodyMedium) { Box(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(horizontal = 8.dp)) { t() } } } }
             }
             FlowRow(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), maxItemsInEachRow = 2) {
-                d.no?.let { n -> Box(Modifier.weight(1f).widthIn(min = 130.dp), propagateMinConstraints = true) { n() } }
-                Box(Modifier.weight(1f).widthIn(min = 130.dp), propagateMinConstraints = true) { d.yes() }
+                // the answer says what it does, so it gets more of the row; with large text each has a row
+                val least = (112 * LocalDensity.current.fontScale).dp
+                d.no?.let { n -> Box(Modifier.weight(1f).widthIn(min = least), propagateMinConstraints = true) { n() } }
+                Box(Modifier.weight(1.4f).widthIn(min = least), propagateMinConstraints = true) { d.yes() }
             }
         }
     }
 }
 
-private val SheetShape = RoundedCornerShape(topStart = 38.dp, topEnd = 38.dp, bottomStart = 40.dp, bottomEnd = 40.dp)
+private val SheetShape = RoundedCornerShape(38.dp)
 @Composable private fun Grab(modifier: Modifier = Modifier) = Box(modifier.padding(top = 6.dp).size(36.dp, 5.dp).background(glass.mark.copy(alpha = 0.6f), Capsule))
 
 /** A sheet floating 8 off the edges. */
@@ -369,7 +380,7 @@ internal fun AppleCover(c: CoverSpec, content: @Composable ColumnScope.() -> Uni
                 Text(c.title, Modifier.weight(1f).padding(horizontal = 8.dp).semantics { heading() }, style = MaterialTheme.typography.titleMedium, color = p.text, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (c.actions != null) c.actions.invoke()
                 else if (c.pulse && LocalDensity.current.fontScale < 1.3f) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    PulseButton(h, Modifier.size(50.dp, 22.dp).graphicsLayer(), open = null); h.number?.let { Text("$it", style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"), color = p.text) }
+                    PulseButton(h, Modifier.size(50.dp, 22.dp).feather(glass.sheet), open = null); h.number?.let { Text("$it", style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"), color = p.text) }
                 }
             }
             Column((if (c.pad) Modifier.padding(horizontal = 20.dp).padding(top = 12.dp, bottom = 14.dp).navigationBarsPadding() else Modifier).weight(1f).fillMaxWidth(), content = content)

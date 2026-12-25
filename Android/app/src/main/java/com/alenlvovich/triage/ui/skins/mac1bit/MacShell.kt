@@ -115,8 +115,10 @@ private fun Machine(c: ComputerFace, modifier: Modifier) {
     Row(modifier.then(c.swipe).heightIn(min = 32.d).clickable(touch, null, role = Role.Button, onClick = c.open).semantics(mergeDescendants = true) { contentDescription = c.said }.padding(top = 3.d, bottom = 3.d, end = 1.d)
         .raised(down).heightIn(min = 26.d).padding(start = 9.d, end = 7.d), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.d)) {
         val ink = if (down) Paper else Ink
-        Icon(Icons.Filled.Computer, null, Modifier.size(16.d), tint = ink, name = "appmark")
-        Text(c.name, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.titleMedium, color = ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        // large text: the whole name, on two lines if it has to, instead of the picture
+        val large = LocalConfiguration.current.fontScale > 1.3f
+        if (!large) Icon(Icons.Filled.Computer, null, Modifier.size(16.d), tint = ink, name = "appmark")
+        Text(c.name, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.titleMedium, color = ink, maxLines = if (large) 2 else 1, overflow = TextOverflow.Ellipsis)
         if (!c.up) Text("…", style = MaterialTheme.typography.titleMedium, color = ink)
         if (c.count > 1) Text("${c.at + 1} of ${c.count}", style = MaterialTheme.typography.labelSmall, color = ink)
         Text("▾", style = MaterialTheme.typography.titleMedium, color = ink)
