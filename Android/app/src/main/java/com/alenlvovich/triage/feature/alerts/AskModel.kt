@@ -19,6 +19,8 @@ data class AskChoice(val question: String, val many: Boolean = false, val option
 data class PhoneAsk(
     val id: String, val from: String, val kind: String, val title: String, val text: String,
     val folder: String = "", val cut: Boolean = false, val choices: List<AskChoice> = emptyList(),
+    /** The agent's own few words for what a command does. */
+    val about: String = "",
 ) {
     /** The last part of the folder, for a sentence: "website". */
     val place: String? get() = folder.trimEnd('/', '\\').split('/', '\\').last().ifEmpty { null }
@@ -32,6 +34,45 @@ data class PhoneAsk(
     companion object {
         fun list(e: JsonElement?): List<PhoneAsk> =
             e?.let { runCatching { WireJson.decodeFromJsonElement(ListSerializer(serializer()), it) }.getOrNull() } ?: emptyList()
+    }
+}
+
+/** What a request does, in plain words, for people who don't read commands. Worked out here from the request itself, not
+ *  from what the agent says about it, and it never calls anything safe: at most, that it only reads. The iPhone's is the same. */
+object AskPlain {
+    const val UNKNOWN = "Triage can't tell what this does. If you can't either, deny it."
+    private const val NET = "It talks to the internet."
+    private val rules = listOf(
+        Regex("""\brm\s|\brmdir\b|\bdel\s|\berase\s|remove-item|git\s+clean|reset\s+--hard|drop\s+(table|database)|\btruncate\b|\bmkfs|\bdd\s+if=|\s-delete\b|\bshred\b|\bunlink\b""") to "It can delete things.",
+        Regex("""\bsudo\b|\brunas\b|\bchmod\b|\bchown\b|\blaunchctl\b|\bcrontab\b|\breg\s+add\b|\bdefaults\s+write\b|\bschtasks\b|set-executionpolicy""") to "It can change how the computer is set up.",
+        Regex("""\.env\b|id_rsa|\.ssh\b|credential|keychain|password|secret|\btoken\b|\.pem\b|\.p8\b""") to "It touches passwords or keys.",
+        Regex("""git\s+push|npm\s+publish|\bgh\s+(pr|release|repo|api)\b|deploy|\bvercel\b|\bnetlify\b|\bscp\b|\brsync\b|\baws\s|\bgcloud\s|docker\s+push|\bkubectl\b|terraform\s+apply""") to "It sends work online.",
+        Regex("""\bnpm\s+(i|install|ci|add)\b|\bnpx\s|\b(yarn|pnpm|bun)\s+(add|install)\b|\bpip3?\s+install|\bbrew\s+install|\bapt(-get)?\s+install|\bwinget\s+install|\bchoco\s+install|\bcargo\s+install|\|\s*(ba|z)?sh\b""") to "It installs software from the internet.",
+        Regex("""\bkill(all)?\s|\bpkill\b|\btaskkill\b|stop-process|\bshutdown\b|\breboot\b""") to "It can close running programs.",
+        Regex("""\bcurl\b|\bwget\b|invoke-webrequest|\bssh\s""") to "It talks to the internet.",
+        Regex("""\bgit\s+(commit|add|merge|rebase|checkout|switch|stash|pull)\b""") to "It changes the project's saved history.",
+        Regex("""\b(npm|yarn|pnpm|bun)\s+(run\b|test\b|start\b|build\b)|\bmake\b|\bpytest\b|\b(cargo|swift|go|dotnet)\s+(build|test|run)\b|\bgradlew?\b|\bxcodebuild\b""") to "It runs the project's own scripts.",
+    )
+
+    fun notes(title: String, text: String): List<String> {
+        val name = text.substringBefore('\n').split('/', '\\').last()
+        if (title.endsWith("wants to change a file")) return listOf("It changes one file: $name.")
+        if (title.endsWith("wants to read a file")) return listOf("It reads one file, $name, and changes nothing.")
+        if (title.endsWith("wants to open")) return listOf("It opens a web address.")
+        if (title.endsWith("has a plan")) return listOf("It's a plan. Approve it, and the agent starts.")
+        if (!title.endsWith("wants to run")) return listOf(UNKNOWN)
+        val t = text.lowercase()
+        val out = rules.filter { it.first.containsMatchIn(t) }.map { it.second }
+        if (out.isEmpty()) return listOf(if (onlyReads(t)) "It only reads. Nothing changes." else UNKNOWN)
+        return if (out.size > 1) out - NET else out          // the others say more
+    }
+
+    /** Every part is a command that can't change anything, with nothing that writes, or runs something else, tucked inside. */
+    private fun onlyReads(t: String): Boolean {
+        if (listOf(">", "$(", "`", "<(", "-exec", "-ok", "-fprint", "-fls", "--output", " -o", "--pre", "ext-diff").any { it in t }) return false
+        val looks = setOf("ls", "pwd", "cat", "head", "tail", "wc", "grep", "find", "which", "whoami", "echo", "dir", "type")
+        val parts = t.split('\n', ';', '|', '&').map { it.trim().split(Regex("\\s+")) }.filter { it[0].isNotEmpty() }
+        return parts.isNotEmpty() && parts.all { it[0] in looks || (it[0] == "git" && it.getOrNull(1) in setOf("status", "log", "diff", "show")) }
     }
 }
 

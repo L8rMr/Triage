@@ -317,7 +317,10 @@ fun AlertsStatus(card: Boolean = true) {
     if (card) TriageCard { inside() } else inside()
 }
 
-/** Android has no iCloud push: say plainly what reaches the phone while Triage is closed. */
-fun closedNote(): String =
-    if (AlertCenter.background) "With Triage closed, this phone only looks every 15 minutes or so, and only on Wi-Fi. To hear an AI's question right away, keep Triage open."
-    else "Alerts arrive while Triage is open. Turn on “Check while Triage is closed” to also look now and then."
+/** Say plainly what reaches the phone while Triage is closed. */
+fun closedNote(): String = when {
+    com.alenlvovich.triage.core.push.Push.let { it.configured && it.token != null } -> "With Triage closed, an AI's question still gets here right away."
+    AlertCenter.background -> "With Triage closed, this phone looks every 15 minutes or so" +
+        (if (com.alenlvovich.triage.feature.widgets.Background.away) "" else ", on Wi-Fi only") + ". To hear an AI's question right away, keep Triage open."
+    else -> "Alerts arrive while Triage is open. Turn on “Check while Triage is closed” to also look now and then."
+}

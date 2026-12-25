@@ -705,26 +705,30 @@ fun RemoteDesktop(exit: () -> Unit) {
         MacKeyboard(pc, mods, locked, { a, b -> mods = a; locked = b }, { k, m -> sendKey(k, m) }, { t -> send(listOf(Ev.text(t))) }, modifier)
     }
 
-    @Composable
-    fun PointerSwitch(titles: Boolean) = Segments("Pointer", listOf(
-        SegOption("trackpad", Icons.Filled.Mouse, "Cursor", hint = "Your finger moves the pointer; a tap clicks where the pointer is"),
-        SegOption("touch", Icons.Filled.TouchApp, "Finger", hint = "Tap right where you want to click; drag to drag"),
-    ), mode, titles) { m ->
+    fun pickPointer(m: String) {
         mode = m
         RemoteFrames.flash(if (m == "touch") "Finger: tap where you want to click" else "Cursor: slide to move the pointer, tap to click", 1.0)
     }
 
     @Composable
-    fun KeyboardSwitch(titles: Boolean) = Segments("Keyboard", listOf(
-        SegOption("mac", Icons.Filled.Keyboard, mac, spoken = "$mac keyboard", hint = "Every key, with the F-row, and modifiers"),
-        SegOption("iphone", Icons.Filled.TextFields, "Phone", spoken = "Phone keyboard", hint = "Swipe typing and autocorrect"),
-    ), keyboard, titles) { k ->
+    fun PointerSwitch(titles: Boolean) = Segments("Pointer", listOf(
+        SegOption("trackpad", Icons.Filled.Mouse, "Cursor", hint = "Your finger moves the pointer; a tap clicks where the pointer is"),
+        SegOption("touch", Icons.Filled.TouchApp, "Finger", hint = "Tap right where you want to click; drag to drag"),
+    ), mode, titles) { pickPointer(it) }
+
+    fun pickKeyboard(k: String) {
         keyboard = k
         RemoteFrames.flash(if (k == "iphone") "Phone keyboard: swipe typing and autocorrect" else "$mac keyboard: every key, F-row, and modifiers", 1.0)
         // the one that was up goes away and the other comes up right now
         if (fullScreen) barKeys = true else if (deckTab == "trackpad") deckTab = "both"
         typing = k == "iphone"
     }
+
+    @Composable
+    fun KeyboardSwitch(titles: Boolean) = Segments("Keyboard", listOf(
+        SegOption("mac", Icons.Filled.Keyboard, mac, spoken = "$mac keyboard", hint = "Every key, with the F-row, and modifiers"),
+        SegOption("iphone", Icons.Filled.TextFields, "Phone", spoken = "Phone keyboard", hint = "Swipe typing and autocorrect"),
+    ), keyboard, titles) { pickKeyboard(it) }
 
     @Composable
     fun Switches(titles: Boolean) = Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { PointerSwitch(titles); KeyboardSwitch(titles) }
@@ -735,8 +739,8 @@ fun RemoteDesktop(exit: () -> Unit) {
         "Shortcuts, Apps, and Paste (your phone's clipboard, pasted on the $mac) sit next to them."
 
     @Composable
-    fun Tools(bwide: Boolean = true) = Row(verticalAlignment = Alignment.CenterVertically) {
-        if (bwide) HelpTip(remoteHelp)
+    fun Tools() = Row(verticalAlignment = Alignment.CenterVertically) {
+        HelpTip(remoteHelp)
         Box {
             IconBox(Icons.Filled.FlashOn, "Shortcuts") { showShortcuts = true }
             if (showShortcuts) Bubble({ showShortcuts = false }) {
@@ -746,6 +750,33 @@ fun RemoteDesktop(exit: () -> Unit) {
         IconBox(if (appsOK) Icons.Outlined.Layers else Icons.Filled.Apps, "Apps") { if (appsOK) showSwitcher = true else showApps = true }
         IconBox(Icons.Filled.ContentPaste, "Paste") { pastePhone() }
         IconBox(Icons.AutoMirrored.Filled.VolumeUp, "Volume") { showControls = true }
+    }
+
+    /** A phone's one row: Apps, Paste, and the rest under More (what you set once, or use now and then). */
+    @Composable
+    fun More() = Row(verticalAlignment = Alignment.CenterVertically) {
+        var open by remember { mutableStateOf(false) }
+        IconBox(if (appsOK) Icons.Outlined.Layers else Icons.Filled.Apps, "Apps") { if (appsOK) showSwitcher = true else showApps = true }
+        IconBox(Icons.Filled.ContentPaste, "Paste") { pastePhone() }
+        Box {
+            IconBox(Icons.Filled.MoreHoriz, "More") { open = true }
+            DropdownMenu(open, { open = false }) {
+                @Composable
+                fun choice(t: String, icon: androidx.compose.ui.graphics.vector.ImageVector, on: Boolean, pick: () -> Unit) =
+                    DropdownMenuItem(text = { Text(t) }, leadingIcon = { Icon(icon, null) }, trailingIcon = { if (on) Icon(Icons.Filled.Check, "On") }, onClick = { open = false; pick() })
+                choice("Cursor: slide to move it", Icons.Filled.Mouse, mode != "touch") { pickPointer("trackpad") }
+                choice("Finger: tap where you want", Icons.Filled.TouchApp, mode == "touch") { pickPointer("touch") }
+                HorizontalDivider()
+                choice("$mac keyboard", Icons.Filled.Keyboard, keyboard != "iphone") { pickKeyboard("mac") }
+                choice("Phone keyboard", Icons.Filled.TextFields, keyboard == "iphone") { pickKeyboard("iphone") }
+                HorizontalDivider()
+                choice("Shortcuts", Icons.Filled.FlashOn, false) { showShortcuts = true }
+                choice("Volume and sleep", Icons.AutoMirrored.Filled.VolumeUp, false) { showControls = true }
+            }
+            if (showShortcuts) Bubble({ showShortcuts = false }) {
+                ShortcutGrid { s -> haptic(HapticFeedbackConstants.KEYBOARD_TAP); send(listOf(Ev.key(s.key, s.mods))); showShortcuts = false }
+            }
+        }
     }
 
     @Composable
@@ -779,10 +810,7 @@ fun RemoteDesktop(exit: () -> Unit) {
             val bw = maxWidth
             if (bw > 620.dp) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 DeckTabs(); Switches(true); Spacer(Modifier.weight(1f)); Tools()
-            } else Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Row(Modifier.horizontalScroll(rememberScrollState())) { Switches(bw > 360.dp) }
-                Row(verticalAlignment = Alignment.CenterVertically) { DeckTabs(); Spacer(Modifier.weight(1f)); Tools(bw > 400.dp) }
-            }
+            } else Row(verticalAlignment = Alignment.CenterVertically) { DeckTabs(); Spacer(Modifier.weight(1f)); More() }
         } }
         when (deckTab) {
             "keys" -> if (keyboard == "iphone") {

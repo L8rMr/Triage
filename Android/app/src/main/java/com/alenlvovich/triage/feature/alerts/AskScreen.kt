@@ -42,6 +42,8 @@ import com.alenlvovich.triage.ui.components.ButtonKind
 import com.alenlvovich.triage.ui.components.MainButton
 import com.alenlvovich.triage.ui.components.themedCard
 import com.alenlvovich.triage.ui.theme.Triage
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Info
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
@@ -90,7 +92,9 @@ private fun AskBody(o: AskCenter.Open) {
     Column(Modifier.fillMaxSize().safeDrawingPadding().padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(ask?.headline ?: "Your AI", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = p.text)
+                val about = ask?.about.orEmpty()
+                if (about.isNotEmpty()) Text("${ask?.from} wants to", style = MaterialTheme.typography.bodyLarge, color = p.secondary)
+                Text(about.ifEmpty { ask?.headline ?: "Your AI" }, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = p.text)
                 Text(listOfNotNull(ask?.folder?.takeIf { it.isNotEmpty() }?.let { "In $it" }, "on ${o.computer}").joinToString(" "), style = MaterialTheme.typography.bodySmall, color = p.secondary)
             }
             TextButton(onClick = { AskCenter.open.value = null }) { Text("Not now") }
@@ -99,8 +103,14 @@ private fun AskBody(o: AskCenter.Open) {
         if (a == null && note == null) CircularProgressIndicator()
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (a != null) {
-                if (a.kind == "permission") Text("${a.from} is waiting for your OK to run this on ${com.alenlvovich.triage.core.link.Computers.pretty(o.computer)}. If you don't know what it is, deny it.",
-                    color = p.text, style = MaterialTheme.typography.bodyLarge)
+                if (a.kind == "permission") {
+                    Text("What Triage can see in it", color = p.secondary, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                    for (n in AskPlain.notes(a.title, a.text)) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        androidx.compose.material3.Icon(Icons.Filled.Info, null, Modifier.padding(top = 1.dp), tint = p.accent)
+                        Text(n, color = p.text, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+                    }
+                    Text("Exactly what it will do", Modifier.padding(top = 6.dp), color = p.secondary, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                }
                 if (a.kind != "choice") SelectionContainer {
                     Text(a.text, if (a.kind == "permission") Modifier.fillMaxWidth().themedCard().padding(16.dp) else Modifier, color = p.text, style = MaterialTheme.typography.bodyMedium, fontFamily = if (a.kind == "permission") FontFamily.Monospace else null)
                 }

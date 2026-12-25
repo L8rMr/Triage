@@ -40,85 +40,82 @@ import kotlin.math.exp
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sqrt
-import kotlin.random.Random
 
 /**
- * A bedside-monitor trace (ECGEngine in HeartScreen.swift): the beat timeline integrates bpm over time (so speeding up
- * never jumps), each beat is a Gaussian PQRST complex with Bazett-scaled QT, and a sweep erases ahead of the pen like
- * a real phosphor screen.
+ * The computer's own heart trace (Mac: PulseTrace.swift, PC: Ui.cs PulseLine), on the phone: beats sit on one timeline,
+ * each a full 60 ÷ bpm after the last, and a new reading moves every beat that hasn't started yet, so the count on the
+ * screen is the count in the number. The line is worked out for each point of the screen, not stored in columns, so it's
+ * as smooth as the screen, with every spike drawn to its tip. A sweep erases ahead of the pen like a real monitor. The
+ * iPhone's ECGEngine is the same: change both together.
  */
-class EcgEngine(columns: Int = 600, private val random: Random = Random.Default) {
-    var phase = 0.0                     // position inside the current beat, 0..1
-    var shownBpm = 60.0                 // eased toward the computer's reading
-    var samples = DoubleArray(columns)  // one per column, written by the sweep
-    var cursor = 0.0                    // sweep position in columns
+class EcgEngine {
+    class Beat(val t: Double, val rr: Double)
+    val beats = ArrayList<Beat>()
+    var now = 0.0; private set
+    var bpm = 60.0; private set             // the computer's reading, as planned
     private var last: Long? = null
-    /** Called once per beat (the pulse in your hand). */
+    private var breath = 0.0
+    /** Called as each beat passes under the pen (the pulse in your hand). */
     var onBeat: ((Double) -> Unit)? = null
 
-    /** Move the sweep on to [nowMs]. */
-    fun advance(nowMs: Long, bpm: Double, columns: Int, flat: Boolean) {
-        if (samples.size != columns) { samples = DoubleArray(max(columns, 2)); cursor = 0.0 }
-        val dt = min(max((nowMs - (last ?: nowMs)) / 1000.0, 0.0), 0.1)
+    fun advance(nowMs: Long, target: Double, flat: Boolean) {
+        val dt = ((nowMs - (last ?: nowMs)) / 1000.0).coerceIn(0.0, 0.25)
         last = nowMs
-        // ~4 s for 60→160 bpm: the heart climbs gradually
-        shownBpm += (max(bpm, 30.0) - shownBpm) * min(1.0, dt * 0.9)
-        val colsPerSec = samples.size / SECONDS_ACROSS
-        var steps = dt * colsPerSec
-        val perStep = 1 / colsPerSec
-        while (steps > 0) {
-            val s = min(steps, 1.0)
-            val beatLen = 60 / shownBpm
-            val from = phase; val width = perStep / beatLen
-            phase += s * perStep / beatLen
-            val i = cursor.toInt() % samples.size
-            samples[i] = if (flat) jitter() else column(from - (cursor - kotlin.math.floor(cursor)) * width, width, shownBpm) + jitter()
-            if (phase >= 1) {
-                phase -= 1
-                if (!flat) onBeat?.invoke(shownBpm)
-            }
-            cursor += s
-            if (cursor >= samples.size) cursor -= samples.size
-            steps -= s
-        }
+        step(dt, target, flat)
     }
 
-    private fun jitter() = random.nextDouble(-0.012, 0.012)
+    fun step(dt: Double, target: Double, flat: Boolean) {
+        val was = now
+        now += dt
+        if (flat) beats.removeAll { it.t > now + 0.05 }
+        else {
+            val b = rate(target)
+            if (kotlin.math.abs(b - bpm) >= 0.5) { bpm = b; beats.removeAll { it.t > now + 0.3 } }        // what may already be drawn stays
+            while ((beats.lastOrNull()?.t ?: 0.0) < now + 1.5) {
+                val rr = 60 / bpm
+                breath += rr
+                val gap = rr * (1 + kotlin.math.sin(breath * 2 * Math.PI / 4.5) * 0.02)                    // breathing, and no more than that
+                beats.add(Beat(max((beats.lastOrNull()?.t ?: -9.0) + gap, now + 0.3), rr))
+            }
+            for (x in beats) if (x.t > was && x.t <= now) onBeat?.invoke(bpm)
+        }
+        beats.removeAll { it.t < now - SPAN - 1 }
+    }
+
+    /** Lead II, from smooth bumps around each spike. The faster the heart, the closer the last bump tucks in (Bazett). */
+    fun signal(t: Double): Double {
+        var v = 0.012 * kotlin.math.sin(t * 2 * Math.PI / 6.5)
+        for (b in beats) {
+            if (b.t <= t - 0.75 || b.t >= t + 0.3) continue
+            val d = t - b.t; val qt = 0.40 * sqrt(b.rr); val pr = 0.12 + 0.05 * min(b.rr, 1.2) / 1.2
+            v += g(d, -pr, 0.024, 0.11) + g(d, -0.032, 0.009, -0.11) + g(d, 0.0, 0.011, 1.0) + g(d, 0.032, 0.011, -0.24) + g(d, qt * 0.66, qt * 0.12, 0.28)
+        }
+        return v
+    }
+
+    /** The line between two moments: a point every [every] seconds, and one exactly on each tip, up and down. */
+    fun line(from: Double, to: Double, every: Double, point: (Double, Double) -> Unit) {
+        if (to <= from) return
+        val tips = beats.flatMap { listOf(it.t - 0.032, it.t, it.t + 0.032) }.filter { it > from && it < to }
+        var k = 0; var t = from
+        while (t < to) {
+            while (k < tips.size && tips[k] <= t) { point(tips[k], signal(tips[k])); k++ }
+            point(t, signal(t)); t += every
+        }
+        while (k < tips.size) { point(tips[k], signal(tips[k])); k++ }
+        point(to, signal(to))
+    }
 
     companion object {
-        const val SECONDS_ACROSS = 4.0
+        const val SPAN = 4.0                // seconds across the width
 
-        fun g(x: Double, mu: Double, sigma: Double, a: Double) = a * exp(-((x - mu) * (x - mu)) / (2 * sigma * sigma))
+        fun rate(b: Double) = b.coerceIn(30.0, 220.0)
+        private fun g(x: Double, mu: Double, s: Double, a: Double): Double { val z = (x - mu) / s; return a * exp(-0.5 * z * z) }
 
-        /** One heartbeat. Faster hearts shorten the QT interval (Bazett), so T creeps toward QRS. */
-        fun pqrst(p: Double, bpm: Double): Double {
-            val rr = 60 / bpm
-            val qtScale = sqrt(rr)          // QT ∝ √RR
-            val tPos = 0.30 + 0.24 * qtScale
-            return g(p, 0.14, 0.022, 0.10) +
-                g(p, 0.265, 0.007, -0.12) +
-                g(p, 0.29, 0.008, 1.0) +
-                g(p, 0.315, 0.009, -0.24) +
-                g(p, tPos, 0.045 * qtScale, 0.28)
-        }
-
-        /** One column of the trace, from the moment it starts and how much of a beat it covers. The spike is thinner than a
-         *  column, so columns are counted from its tip: every beat is drawn the same, with one sharp point. */
-        fun column(start: Double, width: Double, bpm: Double): Double {
-            val tip = 0.29
-            val p = tip + kotlin.math.floor((start + width - tip) / width + 1e-6) * width
-            return pqrst(p - kotlin.math.floor(p), bpm)
-        }
-
-        /** A still strip of the current rhythm (Reduce Motion). */
-        fun still(columns: Int, bpm: Double, flat: Boolean): DoubleArray {
-            val beat = 60 / max(if (flat) 60.0 else bpm, 30.0)
-            return DoubleArray(columns) { i ->
-                if (flat) 0.0 else {
-                    val t = i.toDouble() / columns * SECONDS_ACROSS
-                    val a = (t % beat) / beat; column(a, SECONDS_ACROSS / columns / beat, bpm)
-                }
-            }
+        /** A still strip of this rhythm (Reduce Motion). */
+        fun still(bpm: Double, flat: Boolean) = EcgEngine().apply {
+            this.bpm = rate(bpm); now = SPAN
+            if (!flat) { var t = 0.35; while (t < SPAN + 1) { beats.add(Beat(t, 60 / this.bpm)); t += 60 / this.bpm } }
         }
     }
 }
@@ -138,10 +135,10 @@ fun EcgView(bpm: Double, color: Color, modifier: Modifier = Modifier, flat: Bool
     var frame by remember { mutableLongStateOf(0L) }
     engine.onBeat = if (haptics && !flat) { b -> HeartHaptics.beat(view, b) } else null
     if (!still) {
-        // 30 frames a second is plenty for a 4-second sweep, and spares the battery on 120 Hz screens
+        // 60 frames a second at most: smooth, and a 120 Hz screen isn't kept at full speed for it
         LaunchedEffect(Unit) {
             var lastDraw = 0L
-            while (true) withFrameMillis { t -> if (t - lastDraw >= 33) { lastDraw = t; frame = t } }
+            while (true) withFrameMillis { t -> if (t - lastDraw >= 15) { lastDraw = t; frame = t } }
         }
     } else {
         // a still trace can still beat in your hand
@@ -156,42 +153,38 @@ fun EcgView(bpm: Double, color: Color, modifier: Modifier = Modifier, flat: Bool
     }
     val label = if (flat) "Flat line" else "Heart rate ${bpm.toInt()} beats per minute"
     Canvas(modifier.semantics { contentDescription = label }) {
-        val cols = max((size.width / 2.dp.toPx()).toInt(), 60)
-        if (still) {
-            draw(EcgEngine.still(cols, bpm, flat), null, color, p.glow, p.card, plain)
-        } else {
-            engine.advance(frame, if (flat) 60.0 else bpm, cols, flat)
-            draw(engine.samples, engine.cursor.toInt(), color, p.glow, p.card, plain)
-        }
+        if (still) draw(EcgEngine.still(bpm, flat), false, color, p.glow, p.card, plain)
+        else { engine.advance(frame, bpm, flat); draw(engine, true, color, p.glow, p.card, plain) }
     }
 }
 
-private fun DrawScope.draw(samples: DoubleArray, cursor: Int?, color: Color, glow: Boolean, card: Color, plain: Boolean = false) {
-    val cols = samples.size
-    if (cols < 2) return
-    val step = size.width / (cols - 1)
-    val mid = size.height * 0.62f
-    val amp = size.height * 0.5f
-    val gap = 10                         // erased columns ahead of the pen
+private fun DrawScope.draw(e: EcgEngine, moving: Boolean, color: Color, glow: Boolean, card: Color, plain: Boolean) {
+    val w = size.width; val h = size.height
+    if (w < 4 || h < 4) return
+    val span = EcgEngine.SPAN
+    val mid = h * 0.62f; val amp = h * 0.52f
+    val pass = if (moving) kotlin.math.floor(e.now / span) * span else 0.0
+    val pen = if (moving) (e.now - pass) / span else 1.0
+    val gap = 0.055
+    val every = span / w * 1.5                        // finer than two of the screen's dots
 
-    // faint grid, like monitor paper
-    val cell = 24.dp.toPx()
-    var x = if (plain) size.width + 1 else 0f          // Home's line runs on the page itself
-    while (x <= size.width) { drawLine(color.copy(alpha = 0.06f), Offset(x, 0f), Offset(x, size.height), 0.5f); x += cell }
-    var y = if (plain) size.height + 1 else 0f
-    while (y <= size.height) { drawLine(color.copy(alpha = 0.06f), Offset(0f, y), Offset(size.width, y), 0.5f); y += cell }
+    // faint grid, like monitor paper (Home's line runs on the page itself)
+    if (!plain) {
+        val cell = 24.dp.toPx()
+        var x = 0f; while (x <= w) { drawLine(color.copy(alpha = 0.06f), Offset(x, 0f), Offset(x, h), 0.5f); x += cell }
+        var y = 0f; while (y <= h) { drawLine(color.copy(alpha = 0.06f), Offset(0f, y), Offset(w, y), 0.5f); y += cell }
+    }
 
     val path = Path()
-    var pen = false
-    for (i in 0 until cols) {
-        if (cursor != null) {
-            val ahead = (i - cursor + cols) % cols
-            if (ahead in 1..gap) { pen = false; continue }
+    fun add(from: Double, to: Double, start: Double) {
+        var first = true
+        e.line(from, to, every) { t, v ->
+            val px = ((t - start) / span * w).toFloat(); val py = mid - v.toFloat() * amp
+            if (first) { path.moveTo(px, py); first = false } else path.lineTo(px, py)
         }
-        val px = i * step
-        val py = mid - samples[i].toFloat() * amp
-        if (pen) path.lineTo(px, py) else { path.moveTo(px, py); pen = true }
     }
+    add(pass, pass + pen * span, pass)                                                     // this pass, up to the pen
+    if (pen + gap < 1) add(pass - span + (pen + gap) * span, pass, pass - span)            // the last one, ahead of it
     // glow only where the theme glows (Triage, Phosphor), then the bright line
     if (glow) {
         val paint = android.graphics.Paint().apply {
@@ -204,8 +197,8 @@ private fun DrawScope.draw(samples: DoubleArray, cursor: Int?, color: Color, glo
     }
     drawPath(path, color, style = Stroke(2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
     // the pen head: card-colored with a ring in the trace color, so it shows on light themes too
-    if (cursor != null) {
-        val head = Offset((cursor % cols) * step, mid - samples[max(cursor - 1, 0) % cols].toFloat() * amp)
+    if (moving && !plain) {
+        val head = Offset((pen * w).toFloat(), mid - e.signal(e.now).toFloat() * amp)
         drawCircle(card, 3.dp.toPx(), head)
         drawCircle(color, 3.dp.toPx(), head, style = Stroke(1.5.dp.toPx()))
     }

@@ -404,7 +404,7 @@ fun BackgroundCheck() {
     val p = Triage.palette
     val ctx = LocalContext.current
     var background by rememberBool(AlertCenter.BACKGROUND, true)
-    SwitchRow("Check while Triage is closed", background, "About every 15 minutes on Wi-Fi") {
+    SwitchRow("Check while Triage is closed", background, "About every 15 minutes") {
         background = it
         Background.reschedule(ctx)
     }

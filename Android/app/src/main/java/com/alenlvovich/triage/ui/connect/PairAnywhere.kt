@@ -32,7 +32,7 @@ import kotlinx.coroutines.launch
 
 /**
  * Pair from anywhere (the iPhone does this through iCloud): a computer with Reach from anywhere on shows a code and QR
- * for 10 minutes (Settings › iPhone › Pair from anywhere). Typing or scanning it here pairs over the internet.
+ * for 10 minutes (Settings › Phone › Pair from anywhere). Typing or scanning it here pairs over the internet.
  */
 @Composable
 fun PairAnywhere(link: MacLink) {
@@ -60,7 +60,7 @@ fun PairAnywhere(link: MacLink) {
                 Button(onClick = { go(code) }, enabled = code.isNotBlank() && !busy) { Text(if (busy) "Pairing…" else "Pair") }
             }
             why?.let { Text(it, style = MaterialTheme.typography.labelSmall, color = p.heat) }
-            Text("On the computer, turn on Reach from anywhere, then choose Pair from anywhere in Triage › Settings › iPhone, or Phone on a PC. " +
+            Text("On the computer, turn on Reach from anywhere, then choose Pair from anywhere in Triage › Settings › Phone. " +
                 "It shows a code for 10 minutes. The code and the computer's address travel sealed: only this phone can open them.",
                 style = MaterialTheme.typography.labelSmall, color = p.secondary)
         }

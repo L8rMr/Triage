@@ -141,43 +141,29 @@ class GlanceTest {
         assertEquals("The battery is getting low. Time for the charger.", diagnosis(Vitals(factors = listOf(f("battery", 0.9)))))
     }
 
-    @Test fun ecgShape() {
-        // the R wave is the tallest point of a beat, near phase 0.29
-        val peak = (0 until 1000).map { it / 1000.0 }.maxByOrNull { EcgEngine.pqrst(it, 60.0) }!!
-        assertEquals(0.29, peak, 0.01)
-        assertTrue(EcgEngine.pqrst(0.29, 60.0) > 0.9)
-        // every beat is as tall as the last, however the columns fall
-        val e = EcgEngine(150, kotlin.random.Random(1)); var t = 0L; repeat(600) { e.advance(t, 78.0, 150, false); t += 33 }
-        assertTrue("" + e.samples.max(), e.samples.max() > 0.95)
-        for (k in 1..39) {
-            val a = 0.29 - 0.0345 * k / 40; val c = (-2..2).map { EcgEngine.column(a + it * 0.0345, 0.0345, 78.0) }
-            assertTrue(c[2] > 0.95 && c[1] < 0.7 && c[3] < 0.7)            // one column at the top, whatever comes before and after
+    @Test fun ecgIsTheComputersRate() {
+        for (bpm in listOf(48.0, 72.0, 131.0)) {
+            val e = EcgEngine(); var beats = 0; e.onBeat = { beats++ }
+            repeat(3600) { e.step(1 / 60.0, bpm, false) }
+            assertEquals("$bpm", bpm, beats.toDouble(), 1.6)                    // a minute of beats is the number itself
         }
-        // faster hearts pull T toward QRS (Bazett)
-        val tSlow = (500 until 1000).map { it / 1000.0 }.maxByOrNull { EcgEngine.pqrst(it, 60.0) }!!
-        val tFast = (350 until 1000).map { it / 1000.0 }.maxByOrNull { EcgEngine.pqrst(it, 150.0) }!!
-        assertTrue(tFast < tSlow)
-        assertTrue(EcgEngine.still(100, 70.0, flat = true).all { it == 0.0 })
+        // a new reading counts from the next beat, not seconds later
+        val e = EcgEngine(); repeat(600) { e.step(1 / 60.0, 60.0, false) }; e.step(1 / 60.0, 120.0, false)
+        val next = e.beats.filter { it.t > e.now + 0.3 }.map { it.t }
+        assertEquals(0.5, next[1] - next[0], 0.02)
     }
 
-    @Test fun ecgBeatsAndEasing() {
-        val e = EcgEngine(300, Random(1))
-        var beats = 0
-        e.onBeat = { beats++ }
-        var t = 0L
-        e.advance(t, 60.0, 300, flat = false)
-        while (t < 10_000) { t += 33; e.advance(t, 60.0, 300, flat = false) }
-        assertTrue("beats $beats", beats in 9..11)
-        // speeding up never jumps: the shown rate climbs over seconds
-        val before = e.shownBpm
-        t += 33; e.advance(t, 160.0, 300, flat = false)
-        assertTrue(e.shownBpm > before && e.shownBpm < 70)
-        repeat(300) { t += 33; e.advance(t, 160.0, 300, flat = false) }
-        assertTrue(abs(e.shownBpm - 160) < 5)
-        // a flat line doesn't beat
-        beats = 0
-        repeat(200) { t += 33; e.advance(t, 60.0, 300, flat = true) }
-        assertEquals(0, beats)
+    @Test fun ecgLine() {
+        val e = EcgEngine(); repeat(600) { e.step(1 / 60.0, 78.0, false) }
+        val p = ArrayList<Pair<Double, Double>>(); e.line(e.now - 4, e.now, 0.0111) { t, v -> p.add(t to v) }
+        assertTrue(p.zipWithNext().all { (a, b) -> b.first >= a.first })
+        // every spike is drawn to its tip, however the points fall
+        for (b in e.beats.filter { it.t > e.now - 4 && it.t < e.now }) assertTrue(p.any { it.first == b.t && it.second > 0.95 })
+        // no signal is a flat line
+        val f = EcgEngine.still(70.0, true); assertTrue((0..400).all { abs(f.signal(it / 100.0)) < 0.02 })
+        // faster hearts pull the last bump in
+        fun bump(bpm: Double): Double { val x = EcgEngine.still(bpm, false); val b = x.beats[1].t; return (100..400).map { it / 1000.0 }.maxByOrNull { x.signal(b + it) }!! }
+        assertTrue(bump(130.0) < bump(60.0))
     }
 
     @Test fun heartHaptics() {
@@ -297,7 +283,7 @@ class GlanceTest {
 
     @Test fun windowsWording() {
         val pc = Words(pc = true)
-        assertEquals("Settings › Phone", pc.phonePage); assertEquals("Settings › iPhone", Words(pc = false).phonePage)
+        assertEquals("Settings › Phone", pc.phonePage); assertEquals("Settings › Phone", Words(pc = false).phonePage)
         assertTrue(howTopics(pc).first { it.first == "Tools" }.third.last().contains("PC's Recycle Bin first"))
         assertTrue(howTopics(pc).first { it.first == "Connect" }.third.last().contains("Settings › Phone"))
         assertTrue(howTopics(Words(pc = false)).first { it.first == "Home" }.third[0].contains("your Mac is doing"))

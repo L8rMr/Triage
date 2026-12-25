@@ -257,7 +257,7 @@ fun Quiet(text: String) {
     Text(text, RowPad, color = Triage.palette.secondary, style = MaterialTheme.typography.bodyMedium)
 }
 
-/** Full control on the computer (Settings › iPhone › Full control): actions that change things need it. */
+/** Full control on the computer (Settings › Phone › Full control): actions that change things need it. */
 @Composable
 fun canEdit(): Boolean {
     val link by Core.repo.link.collectAsState()

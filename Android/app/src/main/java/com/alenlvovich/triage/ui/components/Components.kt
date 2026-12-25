@@ -145,7 +145,7 @@ fun ReachVerdict(away: Boolean, mac: String, onClose: (() -> Unit)? = null) {
                     style = MaterialTheme.typography.bodyMedium, color = p.text)
                 Text(
                     if (away) "Your phone can reach it from anywhere: cellular, a café, the office."
-                    else "Fix it on your $mac: Settings › ${if (mac == "PC") "Phone" else "iPhone"}. Turn on Reach from anywhere there and update Triage; if it still says home only, turn on UPnP or NAT-PMP in your router's settings.",
+                    else "Fix it on your $mac: Settings › Phone. Turn on Reach from anywhere there and update Triage; if it still says home only, turn on UPnP or NAT-PMP in your router's settings.",
                     style = MaterialTheme.typography.bodySmall, color = p.secondary,
                 )
             }

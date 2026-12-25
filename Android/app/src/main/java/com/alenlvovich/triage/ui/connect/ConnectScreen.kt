@@ -113,7 +113,7 @@ fun ConnectScreen(link: MacLink, version: String) {
         is Phase.Failed -> plainCause(target, lan, cards, onWiFi, mac).replace(target, shown)
         else -> when {
             away.isNotEmpty() -> "Your computers, here on Wi-Fi or from anywhere."
-            lan.isEmpty() -> "Open Triage on your Mac or PC and turn on Settings › iPhone, or Phone on a PC. Pair once on the same Wi-Fi; after that it works from anywhere your router allows. Triage checks this for you."
+            lan.isEmpty() -> "Open Triage on your Mac or PC and turn on Settings › Phone. Pair once on the same Wi-Fi; after that it works from anywhere your router allows. Triage checks this for you."
             else -> "Computers on this Wi-Fi running Triage."
         }
     }
@@ -164,7 +164,7 @@ private fun Welcome(link: MacLink, onWiFi: Boolean) {
                     Step(1, androidx.compose.ui.text.buildAnnotatedString {
                         append("On your Mac or PC, go to "); pushStyle(androidx.compose.ui.text.SpanStyle(color = p.accent, fontWeight = FontWeight.SemiBold)); append(GetComputer.SHORT); pop()
                     })
-                    Step(2, androidx.compose.ui.text.AnnotatedString("Open Triage there, then choose Settings › iPhone (it's for Android too), or Phone on a PC"))
+                    Step(2, androidx.compose.ui.text.AnnotatedString("Open Triage there, then choose Settings › Phone"))
                     Step(3, androidx.compose.ui.text.AnnotatedString("Turn on access, and come back here"))
                     Row(Modifier.padding(top = 18.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         CircularProgressIndicator(Modifier.size(18.dp), color = p.secondary, strokeWidth = 2.dp)
@@ -260,18 +260,16 @@ object OtherWiFi {
 private fun plainCause(target: String, lan: List<Found>, cards: List<Card>, onWiFi: Boolean, mac: String): String {
     val card = cards.firstOrNull { it.name == target }
     val doors = card?.doors ?: ""
-    // the computer's settings section for phones: "Phone" on a PC, "iPhone" on a Mac
-    val section = if (card?.os == "windows") "Phone" else "iPhone"
     val other = otherWiFi(target, lan, cards, onWiFi)
     return when {
-        lan.any { it.name == target } -> "It's on this Wi-Fi but didn't answer. Check that phone access is on in Settings › $section on the $mac."
+        lan.any { it.name == target } -> "It's on this Wi-Fi but didn't answer. Check that phone access is on in Settings › Phone on the $mac."
         other != null -> "This phone and $target ($other) are on different Wi-Fi networks. Put them on the same one" +
             (if (card?.rv == null && doors.contains("UDP none") && doors.contains("TCP none")) "." else ", or switch the phone to mobile data.")
         // with the introducer, a closed router isn't the reason: it gets through without a door
         card?.rv == null && doors.contains("UDP none") && doors.contains("TCP none") ->
             "Your router doesn't let outside connections in yet, so it only works on home Wi-Fi. Update Triage on your $mac to reach it from anywhere."
         !onWiFi -> "It may be asleep, or Triage isn't open on it. Turn on Stay reachable on the $mac so it's always ready."
-        else -> "Make sure your $mac is awake with Triage open and phone access on in Settings › $section."
+        else -> "Make sure your $mac is awake with Triage open and phone access on in Settings › Phone."
     }
 }
 
