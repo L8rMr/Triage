@@ -1,5 +1,9 @@
-e: file:///home/runner/work/Triage/Triage/Android/app/src/main/java/com/alenlvovich/triage/ui/skins/daybook/BookParts.kt:118:117 Argument type mismatch: actual type is 'kotlin.Any', but 'androidx.compose.ui.unit.Constraints' was expected.
-e: file:///home/runner/work/Triage/Triage/Android/app/src/main/java/com/alenlvovich/triage/ui/skins/daybook/BookParts.kt:118:142 Unresolved reference. None of the following candidates is applicable because of a receiver type mismatch:
-> Task :app:compileDebugKotlin FAILED
-BUILD FAILED in 2m 49s
-no app to picture: the build failed
+BUILD SUCCESSFUL in 3m 16s
+died at daybook-files
+died at daybook-files
+died at daybook-tools
+died at daybook-tools
+died at daybook-tool
+died at daybook-tool
+died at daybook-settings
+gave up
