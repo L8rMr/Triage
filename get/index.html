@@ -41,8 +41,7 @@
 .scene{position:relative;max-width:900px;margin:56px auto 0;border-radius:18px;background:linear-gradient(135deg,#8ec5ff 0%,#b8a6ff 45%,#ffb3d1 100%);aspect-ratio:16/10.4;box-shadow:0 40px 100px #2a1d5a33,0 0 0 1px #0d10140d}
 .scene .win{position:absolute;left:7%;top:9%;width:72%;border-radius:12px;overflow:hidden;box-shadow:0 30px 70px #1b123b55,0 0 0 .5px #0d101433;background:#fff}
 .scene .win img,.scene .phone img{display:block;width:100%;height:auto}
-.scene .phone{position:absolute;right:5%;bottom:-6%;width:21%;border-radius:15.5%/7.2%;background:#0d0f12;box-shadow:0 0 0 1.5px #9aa0a8,0 30px 70px #1b123b66}
-.scene .phone img{margin:2.1%;width:95.8%;border-radius:13.6%/6.3%}
+.scene .phone{position:absolute;right:4%;bottom:-6%;width:23%;filter:drop-shadow(0 26px 26px #1b123b4d) drop-shadow(0 3px 4px #1b123b33)}
 .get h2{font-size:clamp(32px,4vw,56px);margin-top:120px}
 .get .lead{margin:14px auto 0;color:var(--mut);font-size:19px}
 .get .plats{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;max-width:none;margin:44px 0 0}
@@ -65,7 +64,7 @@
 .short{margin-top:72px;color:var(--mut);font-size:17px}
 .short b{display:block;margin-top:6px;font-size:clamp(32px,5vw,52px);color:var(--ink);letter-spacing:-.03em}
 @media(max-width:860px){.get .plats{grid-template-columns:repeat(2,minmax(0,1fr))}.steps{grid-template-columns:1fr}}
-@media(max-width:640px){.scene .win{position:relative;left:auto;top:auto;width:88%;margin:6% auto 0}.scene{aspect-ratio:auto;padding-bottom:22%}.scene .phone{width:28%;bottom:-4%}.get h2{margin-top:90px}}
+@media(max-width:640px){.scene .win{position:relative;left:auto;top:auto;width:88%;margin:6% auto 0}.scene{aspect-ratio:auto;padding-bottom:22%}.scene .phone{width:30%;bottom:-4%}.get h2{margin-top:90px}}
 @media(max-width:380px){.get .plats{grid-template-columns:1fr}}
 </style>
 <link rel="me" href="https://mastodon.social/@triage_fyi">
@@ -88,7 +87,7 @@
     <p class="state" id="state" role="status" aria-live="polite"></p>
     <div class="scene" aria-hidden="true">
       <div class="win"><img src="../img/s/heart.webp?v=48c03a38" alt="" width="2200" height="1656"></div>
-      <div class="phone"><img src="../img/s/home-busy.webp?v=5322b9ad" alt="" width="760" height="1651"></div>
+      <div class="phone"><img src="../img/s/phone-hero.webp?v=17f1fac7" alt="" width="739" height="1529"></div>
     </div>
 
     <h2 id="pick">Pick your device.</h2>

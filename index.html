@@ -88,7 +88,7 @@
 @font-face{font-family:"Barlow";font-weight:400;font-display:swap;src:url(fonts/barlow-latin-400-normal.woff2) format("woff2")}
 @font-face{font-family:"Barlow";font-weight:600;font-display:swap;src:url(fonts/barlow-latin-600-normal.woff2) format("woff2")}
 :root{--bg:#f7f8fa;--card:#fff;--ink:#0d1014;--mut:#565e69;--line:#e3e6ea;--g:#0fa37f;--g2:#08735a;--pad:max(4vw,20px);--soft:cubic-bezier(.2,.8,.2,1);--text:"Barlow",-apple-system,"Helvetica Neue",Arial,sans-serif}
-*{box-sizing:border-box}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html{scroll-behavior:smooth}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.5 var(--text);-webkit-font-smoothing:antialiased;overflow-x:clip}
 img{display:block;max-width:100%;height:auto}
@@ -122,12 +122,16 @@ header .btn{height:40px;padding:0 18px;font-size:15px}
 .fine{font-size:14.5px;color:var(--mut)}.hero .fine{margin-top:8px}.safe a{color:inherit}
 .show{position:relative;padding:0 9% 11% 0}
 .mac{border-radius:14px;overflow:hidden;box-shadow:0 40px 90px #5a2a1d33,0 0 0 1px #0d101414;background:#fff}
-.phone{display:block;position:relative;flex:none;border-radius:15.5%/7.2%;background:#0d0f12;box-shadow:0 0 0 1.5px #a9afb7,0 24px 50px #1b123b40}
-.phone img{margin:2.1%;width:95.8%;border-radius:13.6%/6.3%}
-.phone.land{border-radius:7.2%/15.5%}.phone.land img{margin:1%;width:98%;border-radius:6.3%/13.6%}
-.show .phone{position:absolute;right:0;bottom:0;width:22%}
+/* a phone: the picture sits behind a rendered metal frame with a see-through screen */
+.phone{display:block;position:relative;flex:none;aspect-ratio:1000/2074}
+.phone::before{content:"";position:absolute;inset:.8% 1.6% .4%;border-radius:19%/9.2%;box-shadow:0 2px 5px #1b123b38,0 26px 48px -6px #1b123b52}
+.phone::after{content:"";position:absolute;inset:0;background:url(img/s/phone-frame.webp?v=97dd42fa) center/100% 100% no-repeat;pointer-events:none}
+.phone img{position:absolute;left:3.7%;top:1.78%;width:92.6%;height:96.44%;border-radius:15.5%/7.1%}
+.phone.land{aspect-ratio:2074/1000}.phone.land::before{inset:1.6% .4% 1.6% .8%;border-radius:9.2%/19%}.phone.land::after{background-image:url(img/s/phone-frame-side.webp?v=8357d838)}
+.phone.land img{left:1.78%;top:3.7%;width:96.44%;height:92.6%;border-radius:7.1%/15.5%}
+.show .lift{position:absolute;right:-1.5%;bottom:0;width:23.5%;filter:drop-shadow(0 26px 26px #1b123b4d) drop-shadow(0 3px 4px #1b123b33)}
 @media (prefers-reduced-motion:no-preference){
-  .show .mac{animation:rise 1.1s var(--soft) both}.show .phone{animation:rise 1.1s .18s var(--soft) both}
+  .show .mac{animation:rise 1.1s var(--soft) both}.show .lift{animation:rise 1.1s .18s var(--soft) both}
   @keyframes rise{from{opacity:0;transform:translateY(46px) scale(.97)}}
 }
 
@@ -145,6 +149,8 @@ header .btn{height:40px;padding:0 18px;font-size:15px}
 .c3{grid-column:span 7;order:4;background:linear-gradient(150deg,#e6f8f0,#bdebd6)}
 .c4{grid-column:span 5;order:3;background:linear-gradient(150deg,#f0edff,#d8d0ff)}
 .card .open{position:absolute;inset:0;width:100%;border:0;background:none;padding:0;cursor:pointer;border-radius:inherit;z-index:3}
+.card{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.card .open:focus:not(:focus-visible){outline:0}
+@media (hover:none){.card:hover{transform:none;box-shadow:none}.three .card:hover{box-shadow:inset 0 0 0 1px var(--line)}.card:hover .open i{transform:none;background:#ffffffc7}.card:active{transform:scale(.98)}}
 .card .open:focus-visible{outline-offset:-4px}
 .card .open i{position:absolute;right:20px;top:22px;width:40px;height:40px;border-radius:50%;background:#ffffffc7;transition:transform .5s var(--soft),background .3s}
 .card .open i::before,.card .open i::after{content:"";position:absolute;left:12px;top:19px;width:16px;height:2.4px;border-radius:2px;background:var(--ink)}
@@ -165,8 +171,7 @@ header .btn{height:40px;padding:0 18px;font-size:15px}
 .three .txt{order:2;padding:18px 22px 22px}.three h3{font-size:22px}.three .txt p{font-size:16px;color:var(--mut)}
 .three .pic{height:250px;display:flex;justify-content:center;align-items:center;gap:14px;padding:18px;background:linear-gradient(150deg,#eef2f7,#dfe6ef)}
 .three .pic>img{max-height:100%;width:auto;border-radius:9px;box-shadow:0 12px 30px #0d101424,0 0 0 1px #0d10140f}
-.three .phone{height:100%;aspect-ratio:100/212.4;width:auto}
-.three .phone img{height:auto}
+.three .phone{height:100%;width:auto}
 .seemore{margin-top:26px}
 
 /* price */
@@ -197,9 +202,9 @@ footer a{text-decoration:none}
 .zc .front{background:none;box-shadow:none}
 .zc .back{transform:rotateY(180deg)}
 .zc .in{position:absolute;inset:0;display:grid;grid-template-columns:minmax(0,1.42fr) minmax(0,1fr)}
-.zc .bpic{position:relative;display:flex;align-items:center;justify-content:center;gap:4%;padding:34px;min-height:0;min-width:0}
-.zc .bpic>img{max-width:100%;max-height:100%;width:auto;border-radius:12px;box-shadow:0 24px 60px #1b26402e,0 0 0 1px #0d101412}
-.zc .bpic .phone{height:min(100%,520px);aspect-ratio:100/212.4}.zc .bpic .phone.land{height:auto;width:100%;aspect-ratio:auto}
+.zc .bpic{position:relative;display:flex;align-items:center;justify-content:center;gap:4cqw;padding:34px;min-height:0;min-width:0;container-type:size}
+.zc .bpic>img{max-width:100cqw;max-height:100cqh;width:auto;height:auto;border-radius:12px;box-shadow:0 24px 60px #1b26402e,0 0 0 1px #0d101412}
+.zc .bpic .phone{width:min(47cqw,100cqh*.4822);height:auto}.zc .bpic .phone.land{width:min(100cqw,100cqh*2.074)}
 .zc .bpic.k1{background:linear-gradient(150deg,#fff3e8,#ffd3b8)}.zc .bpic.k2{background:linear-gradient(150deg,#e6f4ff,#b3d9ff)}.zc .bpic.k3{background:linear-gradient(150deg,#e6f8f0,#aee5cc)}.zc .bpic.k4{background:linear-gradient(150deg,#f0edff,#cfc5ff)}.zc .bpic.m{background:linear-gradient(150deg,#eef2f7,#d6dfea)}
 .zc .btxt{display:flex;flex-direction:column;justify-content:center;padding:40px 38px;overflow:auto;overscroll-behavior:contain}
 .zc .btxt h3{font-size:clamp(28px,2.6vw,38px)}.zc .btxt p{margin-top:14px;color:var(--mut);font-size:19px}
@@ -215,6 +220,14 @@ footer a{text-decoration:none}
 .zc .btxt .go{margin-top:24px;align-self:flex-start;flex:none}
 .zc .x{position:absolute;top:16px;right:16px;width:40px;height:40px;border-radius:50%;border:0;background:#eef1f5;cursor:pointer;z-index:4}
 .zc .x::before,.zc .x::after{content:"";position:absolute;left:12px;top:19px;width:16px;height:2.4px;border-radius:2px;background:var(--ink);transform:rotate(45deg)}.zc .x::after{transform:rotate(-45deg)}
+.zc.flat{perspective:none;will-change:auto}.zc.flat .flip{transform:none!important;transform-style:flat;will-change:auto}.zc.flat .front{display:none}.zc.flat .back{transform:none}
+.veil,.zc{touch-action:none}
+/* many views on a phone: a picker with arrows, not a wall of buttons */
+.pick{display:none;align-items:center;gap:8px;margin-top:12px}
+.pick button{flex:none;width:46px;height:46px;border-radius:50%;border:1px solid var(--line);background:var(--bg);position:relative;cursor:pointer}
+.pick button::before{content:"";position:absolute;left:18px;top:17px;width:9px;height:9px;border:solid var(--ink);border-width:2.4px 0 0 2.4px;transform:rotate(-45deg)}.pick button+select+button::before{left:14px;transform:rotate(135deg)}
+.pick select{flex:1;min-width:0;height:46px;border-radius:999px;border:1px solid var(--line);background:var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230d1014' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 10l5 5 5-5'/%3E%3C/svg%3E") right 14px center/18px no-repeat;-webkit-appearance:none;appearance:none;padding:0 40px 0 18px;font:600 16px var(--text);color:var(--ink)}
+@media (max-width:900px){.pick{display:flex}.pick~.chips,.chips:has(~.pick){display:none}}
 .shade{position:absolute;inset:0;pointer-events:none;background:linear-gradient(100deg,#1b264000,#1b264059);opacity:0;z-index:5}
 .glint{position:absolute;inset:0;pointer-events:none;z-index:5;background:linear-gradient(115deg,#fff0 38%,#ffffffb8 50%,#fff0 62%);transform:translateX(-110%)}
 .toast{position:fixed;z-index:120;left:50%;bottom:26px;transform:translate(-50%,20px);opacity:0;pointer-events:none;background:var(--ink);color:#fff;padding:12px 20px;border-radius:999px;font-size:16px;transition:opacity .3s,transform .4s var(--soft);width:max-content;max-width:90vw;text-align:center}
@@ -227,7 +240,7 @@ footer a{text-decoration:none}
   .hero h1{font-size:clamp(38px,11vw,60px)}.hero h1 br{display:none}
   .hero .sub{margin-top:14px}
   .ctas{margin-top:22px;gap:10px}
-  .show .phone{width:25%}
+  .show .lift{width:27%}
   .glance{padding-top:44px}.price{padding-top:52px}
   .cards{gap:14px;margin-top:22px}
   .card,.c1,.c2,.c3,.c4,.three .card{grid-column:1/-1;order:0;border-radius:24px}
@@ -241,15 +254,21 @@ footer a{text-decoration:none}
   .glance h2{font-size:30px}.price h2{font-size:34px}
   .three .card{padding:0}
   .plans{grid-template-columns:1fr;gap:14px;margin-top:24px}.plan{padding:24px}.plan.pro{order:-1}
-  .zc{width:92vw;height:86svh;margin:-43svh 0 0 -46vw}
-  .zc .in{display:block;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
-  .zc .bpic{padding:56px 20px 22px}.zc .bpic .phone{height:auto;width:44%}
-  .zc .bpic>img.tall{max-height:46svh}
-  .zc .btxt,.zc .btxt:has(.chips){overflow:visible;padding:22px 22px 28px;justify-content:flex-start}
-  .zc .btxt .go{position:sticky;bottom:14px;align-self:stretch;box-shadow:0 0 0 8px #fff,0 -14px 24px 6px #fff}
-  .zc .btxt p{margin-top:10px;font-size:17px}
+  .zc{width:min(92vw,560px);height:min(90svh,780px);margin:calc(min(90svh,780px)/-2) 0 0 calc(min(92vw,560px)/-2)}
+  .zc .in{display:flex;flex-direction:column}
+  .zc .bpic .phone:not(.land){width:min(39cqw,100cqh*.4822)}
+  .zc .bpic{flex:1 1 0;padding:56px 18px 18px}.zc .bpic:has(.phone:not(.land)){padding:22px 18px 16px}
+  .zc .btxt,.zc .btxt:has(.chips){flex:none;overflow:visible;padding:16px 20px 18px;justify-content:flex-start}
+  .zc .pill{margin-bottom:8px;font-size:13px;padding:3px 10px}
+  .zc .btxt h3{font-size:25px;text-wrap:wrap}.zc .btxt p{margin-top:7px;font-size:16px;line-height:1.42}
+  .zc .btxt ul{margin-top:10px;gap:5px;font-size:15px;line-height:1.35}.zc .btxt li::before{width:17px;height:17px;margin-top:1px}
+  .chips{margin-top:12px}
+  .zc .btxt .go,.zc .btxt:has(.chips) .go{margin-top:14px;height:48px;align-self:stretch}
+  .zc .x{top:12px;right:12px;box-shadow:0 2px 10px #0d10141f;background:#fff}
   .glance{padding-top:32px}.price{padding-top:44px}.zc .btxt h3{font-size:27px}
 }
+@media (max-width:900px) and (max-height:640px){.zc{height:94svh;margin-top:-47svh}.zc .pill{display:none}.zc .btxt li+li+li{display:none}.zc .btxt h3{font-size:22px}.zc .btxt p{font-size:15px}}
+@media (max-width:900px) and (max-height:500px){.zc{width:94vw;margin-left:-47vw}.zc .in{flex-direction:row}.zc .bpic{flex:1 1 0;padding:18px!important}.zc .btxt{flex:1 1 0!important;justify-content:center!important}.zc .btxt ul{display:none}}
 @media (max-width:640px){.onphone .ctas .btn{width:100%}}
 @media (min-width:560px) and (max-width:900px){.three .card{grid-column:span 6}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}html{scroll-behavior:auto}}
@@ -274,7 +293,7 @@ footer a{text-decoration:none}
   </div>
   <div class="show">
     <div class="mac"><img src="img/s/heart.webp?v=48c03a38" alt="Triage on a Mac: a heart rate of 127, and what is behind it" width="2200" height="1656" fetchpriority="high"></div>
-    <span class="phone"><img src="img/s/home-busy.webp?v=5322b9ad" alt="Triage on iPhone: MacBook Pro is busy with Google Chrome" width="760" height="1651"></span>
+    <img class="lift" src="img/s/phone-hero.webp?v=17f1fac7" alt="Triage on iPhone: MacBook Pro is busy with Google Chrome" width="739" height="1529">
   </div>
 </div></section>
 
@@ -303,7 +322,7 @@ footer a{text-decoration:none}
         <div class="txt"><h3>25 tools in one window.</h3><p>For space, files, PDFs, and more.</p></div>
         <div class="pic"><img class="sheet" src="img/s/tools-crop.webp?v=b729a021" alt="Clipboard, PDF Editor, Folder Autopilot, and Wi-Fi, four of the tools" width="1134" height="704" loading=lazy></div>
         <button class="open" type="button" aria-label="More: 25 tools in one window."><i aria-hidden="true"></i></button>
-        <div class="more" hidden><div class="bpic"><img src="img/s/tools.webp?v=cb907f55" alt="The Tools page in Triage" width="1900" height="1949" loading=lazy></div><div class="btxt"><em class="pill">Full version</em><h3>25 tools in one window.</h3><p>Each one does one job well. Pick any of them to see it.</p><ul></ul></div></div>
+        <div class="more" hidden><div class="bpic"><img src="img/s/tools.webp?v=cb907f55" alt="The Tools page in Triage" width="1900" height="1949" loading=lazy></div><div class="btxt"><em class="pill">Full version</em><h3>25 tools in one window.</h3><p>Each one does one job well. Pick any to see it.</p><ul></ul></div></div>
       </article>
   </div>
   <div class="rest" id="rest" hidden><div class="cards three">
@@ -410,7 +429,8 @@ footer a{text-decoration:none}
   const page = [$('header'), $('main'), $('footer')];
   let from = null, busy = false, dir = 1;
   const root = document.documentElement;
-  const lock = on => { const w = innerWidth - root.clientWidth; root.style.overflow = on ? 'hidden' : ''; root.style.paddingRight = on && w ? w + 'px' : ''; page.forEach(p => { p.inert = on; }); };
+  const lock = on => page.forEach(p => { p.inert = on; });
+  [veil, zc].forEach(e => e.addEventListener('wheel', ev => { if (!ev.target.closest('.btxt') || $('.btxt', inn).scrollHeight <= $('.btxt', inn).clientHeight) ev.preventDefault(); }, {passive: false}));
   const place = () => { const a = from.getBoundingClientRect(), b = zc.getBoundingClientRect(); return {t: `translate(${a.left + a.width / 2 - b.left - b.width / 2}px,${a.top + a.height / 2 - b.top - b.height / 2}px) scale(${a.width / b.width},${a.height / b.height})`, a, b}; };
   function fill(card) {
     const m = $('.more', card), b = m.cloneNode(true);
@@ -419,16 +439,25 @@ footer a{text-decoration:none}
     $$('img', b).forEach(i => { i.loading = 'eager'; });
     const views = card.dataset.views ? JSON.parse(card.dataset.views) : [];
     if (views.length) {
-      const row = document.createElement('div'); row.className = 'chips'; const im = $('img', pic);
-      views.forEach(([n, f], i) => { const c = document.createElement('button'); c.type = 'button'; c.textContent = n; c.setAttribute('aria-pressed', i === 0); row.append(c);
-        c.addEventListener('click', () => { if (c.getAttribute('aria-pressed') === 'true') return;
-          $$('button', row).forEach(o => o.setAttribute('aria-pressed', o === c));
-          const nu = new Image(); nu.src = f; nu.decode().catch(() => {}).then(() => { if (c.getAttribute('aria-pressed') !== 'true') return;
-            const put = () => { im.src = nu.src; im.width = nu.naturalWidth; im.height = nu.naturalHeight; im.alt = n + ', in Triage'; };
-            if (calm) return put();
-            im.animate([{opacity: 1}, {opacity: 0, transform: 'scale(.985)'}], {duration: 170, fill: 'forwards'}).finished.then(a => { put(); a.cancel(); im.animate([{opacity: 0, transform: 'translateY(10px) scale(.985)'}, {opacity: 1, transform: 'none'}], {duration: 420, easing: soft}); }); });
-          if (innerWidth <= 900) inn.scrollTo({top: 0, behavior: calm ? 'auto' : 'smooth'}); }); });
+      const row = document.createElement('div'), im = $('img', pic); row.className = 'chips';
+      let at = 0, sel;
+      const show = i => {
+        at = (i + views.length) % views.length; const now = at, [n, f] = views[at];
+        $$('button', row).forEach((o, k) => o.setAttribute('aria-pressed', k === at)); if (sel) sel.selectedIndex = at;
+        const nu = new Image(); nu.src = f; nu.decode().catch(() => {}).then(() => {
+          if (now !== at) return;
+          const put = () => { im.src = nu.src; im.width = nu.naturalWidth; im.height = nu.naturalHeight; im.alt = n + ', in Triage'; };
+          if (calm) return put();
+          im.animate([{opacity: 1}, {opacity: 0, transform: 'scale(.985)'}], {duration: 170, fill: 'forwards'}).finished.then(a => { put(); a.cancel(); im.animate([{opacity: 0, transform: 'translateY(10px) scale(.985)'}, {opacity: 1, transform: 'none'}], {duration: 420, easing: soft}); });
+        });
+      };
+      views.forEach(([n], i) => { const c = document.createElement('button'); c.type = 'button'; c.textContent = n; c.setAttribute('aria-pressed', i === 0); c.addEventListener('click', () => { if (i !== at) show(i); }); row.append(c); });
       txt.append(row);
+      if (views.length > 8) {
+        const pick = document.createElement('div'); pick.className = 'pick'; sel = document.createElement('select'); sel.setAttribute('aria-label', 'Pick a tool'); views.forEach(([n]) => sel.add(new Option(n)));
+        const arrow = (name, d) => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', name); b.addEventListener('click', () => show(at + d)); return b; };
+        sel.addEventListener('change', () => show(sel.selectedIndex)); pick.append(arrow('Previous tool', -1), sel, arrow('Next tool', 1)); txt.append(pick);
+      }
     }
     const go = $('.hero .ctas .btn:not(.ghost)' + (root.classList.contains('onphone') ? '.ifphone' : '.ifdesk')).cloneNode(true); go.classList.add('go'); txt.append(go);
     inn.replaceChildren(pic, txt); inn.scrollTop = 0;
@@ -437,7 +466,7 @@ footer a{text-decoration:none}
     if (busy || !zc.hidden) return;
     from = card; fill(card);
     veil.hidden = zc.hidden = false; lock(true);
-    if (calm) { flip.style.transform = 'rotateY(180deg)'; x.focus({preventScroll: true}); return; }
+    if (calm) { zc.classList.add('flat'); x.focus({preventScroll: true}); return; }
     busy = true;
     const {t, a, b} = place(); dir = a.left + a.width / 2 > innerWidth / 2 ? -1 : 1;
     const copy = card.cloneNode(true); copy.removeAttribute('id'); $$('[id]', copy).forEach(e => e.removeAttribute('id')); $('.more', copy).remove(); $$('img', copy).forEach(i => { i.loading = 'eager'; });
@@ -446,7 +475,7 @@ footer a{text-decoration:none}
     const D = 1150;
     veil.animate([{opacity: 0}, {opacity: 1}], {duration: 700, easing: 'ease-out'});
     zc.animate([{transform: t}, {transform: 'none'}], {duration: D, easing: 'cubic-bezier(.5,.02,.12,1)'});
-    flip.animate([{transform: 'translateZ(0) rotateY(0)'}, {transform: `translateZ(90px) rotateY(${90 * dir}deg)`, offset: .5}, {transform: `translateZ(0) rotateY(${180 * dir}deg)`}], {duration: D, easing: turn, fill: 'forwards'}).onfinish = () => { busy = false; };
+    flip.animate([{transform: 'translateZ(0) rotateY(0)'}, {transform: `translateZ(90px) rotateY(${90 * dir}deg)`, offset: .5}, {transform: `translateZ(0) rotateY(${180 * dir}deg)`}], {duration: D, easing: turn, fill: 'forwards'}).onfinish = e => { zc.classList.add('flat'); e.target.cancel(); busy = false; };
     shades.forEach(s => s.animate([{opacity: 0}, {opacity: .9, offset: .5}, {opacity: 0}], {duration: D, easing: turn}));
     $$('.bpic>*', inn).forEach((e, i) => e.animate([{opacity: 0, transform: 'translateY(26px) scale(.95)'}, {opacity: 1, transform: 'none'}], {duration: 900, delay: 560 + i * 110, easing: soft, fill: 'backwards'}));
     [...$('.btxt', inn).children].forEach((e, i) => e.animate([{opacity: 0, transform: 'translateY(16px)'}, {opacity: 1, transform: 'none'}], {duration: 700, delay: 640 + i * 75, easing: soft, fill: 'backwards'}));
@@ -455,10 +484,10 @@ footer a{text-decoration:none}
   }
   function close() {
     if (zc.hidden || busy) return;
-    const card = from, done = () => { [flip, zc, veil].forEach(e => e.getAnimations().forEach(a => a.cancel())); flip.style.transform = ''; veil.hidden = zc.hidden = true; card.style.visibility = ''; lock(false); $('.open', card).focus({preventScroll: true}); front.replaceChildren(); busy = false; };
+    const card = from, done = () => { [flip, zc, veil].forEach(e => e.getAnimations().forEach(a => a.cancel())); flip.style.transform = ''; veil.hidden = zc.hidden = true; zc.classList.remove('flat'); card.style.visibility = ''; lock(false); $('.open', card).focus({preventScroll: true}); front.replaceChildren(); busy = false; };
     if (calm) return done();
     busy = true;
-    const {t, a, b} = place(), D = 950;
+    const {t, a, b} = place(), D = 950; zc.classList.remove('flat');
     front.style.width = a.width + 'px'; front.style.height = a.height + 'px'; front.style.transform = `scale(${b.width / a.width},${b.height / a.height})`;
     veil.animate([{opacity: 1}, {opacity: 0}], {duration: D, easing: 'ease-in', fill: 'forwards'});
     flip.animate([{transform: `translateZ(0) rotateY(${180 * dir}deg)`}, {transform: `translateZ(60px) rotateY(${90 * dir}deg)`, offset: .5}, {transform: 'translateZ(0) rotateY(0)'}], {duration: D, easing: 'cubic-bezier(.5,.04,.2,1)', fill: 'forwards'});
