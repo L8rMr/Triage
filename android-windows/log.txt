@@ -1,3 +1,8 @@
-BUILD SUCCESSFUL in 3m 47s
-died at xp-help-menu
-died at xp-tool-dupes
+e: The daemon has terminated unexpectedly on startup attempt #1 with error code: 0. The daemon process output:
+GlanceTest > ecgLine FAILED
+    java.lang.AssertionError at GlanceTest.kt:160
+GlanceTest > ecgIsTheComputersRate FAILED
+    java.lang.AssertionError at GlanceTest.kt:152
+186 tests completed, 2 failed
+> Task :app:testDebugUnitTest FAILED
+BUILD FAILED in 5m 37s
