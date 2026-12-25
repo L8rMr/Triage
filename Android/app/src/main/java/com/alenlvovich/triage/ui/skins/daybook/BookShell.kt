@@ -46,7 +46,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -75,6 +74,7 @@ import com.alenlvovich.triage.ui.skin.ShellState
 import com.alenlvovich.triage.ui.skin.StatusPill
 import com.alenlvovich.triage.ui.skin.TabWord
 import com.alenlvovich.triage.ui.skin.TextButton
+import com.alenlvovich.triage.ui.skin.ownLayer
 import com.alenlvovich.triage.ui.theme.Triage
 
 private fun tapeOf(t: Pane) = when (t) { Pane.Home -> "tapeHome"; Pane.Files -> "tapeFiles"; Pane.Remote -> "tapeApps"; Pane.Tools -> "tapeTools"; else -> "tapeSettings" }
@@ -137,7 +137,7 @@ private fun TopRow(s: ShellState, nameHere: Boolean) {
                 }
             }
             if (s.pulseInPage && !(s.route == "remote" && s.computer != null)) name()
-            else BarFit({ w -> PulseButton(s.heart, Modifier.width(w).height(30.dp), open = s.openHeart) }, { BeatWord(s.heart, s.openHeart) }, narrow = 44.dp, gap = 6.dp) { name() }
+            else BarFit({ w -> PulseButton(s.heart, Modifier.width(w).height(30.dp).ownLayer(), open = s.openHeart) }, { BeatWord(s.heart, s.openHeart) }, narrow = 44.dp, gap = 6.dp) { name() }
         }
         s.actions?.invoke(this)
         if (s.computer != null && s.here != null) AlertsButton(s) { Icon(Icons.Outlined.Notifications, null, tint = p.text) }
@@ -163,7 +163,7 @@ private fun FootTabs(s: ShellState) {
     Row(Modifier.fillMaxWidth().zIndex(1f).navigationBarsPadding().height(64.dp).padding(horizontal = 10.dp).selectableGroup(), Arrangement.spacedBy(4.dp)) {
         for (t in s.tabs) {
             val on = s.under == t; val tape = ink(tapeOf(t), p)
-            Column(Modifier.weight(1f).offset(y = if (on) (-4).dp else 0.dp).height(if (on) 64.dp else 56.dp).clip(shape).background(if (on) p.bg else tape)
+            Column(Modifier.weight(1f).offset(y = if (on) (-4).dp else 0.dp).height(if (on) 64.dp else 56.dp).background(if (on) p.bg else tape, shape)
                 .drawBehind { if (on) ribbon(p, Offset(size.width - 20.dp.toPx(), 0f), 11.dp.toPx(), 22.dp.toPx()) else drawRect(Brush.verticalGradient(listOf(shade, Color.Transparent), 0f, 8.dp.toPx())) }
                 .selectable(on, remember { MutableInteractionSource() }, null, role = Role.Tab) { s.go(t) }.padding(bottom = 6.dp), Arrangement.spacedBy(2.dp, Alignment.Bottom), Alignment.CenterHorizontally) {
                 Icon(t.icon, null, Modifier.size(24.dp), tint = p.text, name = t.route, chosen = on)
@@ -180,7 +180,7 @@ private fun SideTabs(s: ShellState, wide: Boolean) {
         if (wide && s.computer != null) Whose(s.computer, ink("onCover", p), Modifier.fillMaxWidth().padding(start = 18.dp, end = 10.dp, bottom = 10.dp)) else Spacer(Modifier.height(44.dp))
         for (t in s.tabs) {
             val on = s.under == t
-            val base = Modifier.fillMaxWidth().padding(start = if (on) 8.dp else 16.dp).clip(shape).background(if (on) p.bg else ink(tapeOf(t), p)).selectable(on, role = Role.Tab) { s.go(t) }
+            val base = Modifier.fillMaxWidth().padding(start = if (on) 8.dp else 16.dp).background(if (on) p.bg else ink(tapeOf(t), p), shape).selectable(on, remember { MutableInteractionSource() }, null, role = Role.Tab) { s.go(t) }
             if (wide) Row(base.heightIn(min = 48.dp).padding(horizontal = 14.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
                 Icon(t.icon, null, Modifier.size(24.dp), tint = p.text, name = t.route, chosen = on)
                 Text(t.title, style = MaterialTheme.typography.bodyLarge, fontWeight = if (on) FontWeight.Bold else FontWeight.Medium, color = p.text, maxLines = 1)

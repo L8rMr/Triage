@@ -1,7 +1,6 @@
 package com.alenlvovich.triage.ui.skins.daybook
 
 import androidx.compose.ui.draw.CacheDrawScope
-import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.animation.core.LinearEasing
@@ -45,14 +44,13 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.ImageShader
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PathFillType
+import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -125,12 +123,18 @@ internal fun Rule(modifier: Modifier = Modifier) = Box(modifier.fillMaxWidth().h
 @Composable
 internal fun PageFoot(modifier: Modifier = Modifier) {
     val p = Triage.palette; val cover = ink("cover", p); val under = ink("under", p); val edge = p.edge
-    Canvas(modifier.fillMaxWidth().height(28.dp)) {
-        val r = CornerRadius(16.dp.toPx()); val h = size.height
-        fun page(d: Float) = RoundRect(0f, -60.dp.toPx(), size.width, h - 4.dp.toPx() + d.dp.toPx(), CornerRadius.Zero, CornerRadius.Zero, r, r)
-        fun between(outer: RoundRect, inner: RoundRect, c: Color) = drawPath(Path().apply { fillType = PathFillType.EvenOdd; addRoundRect(outer); addRoundRect(inner) }, c)
-        between(RoundRect(0f, -60.dp.toPx(), size.width, h), page(4f), cover); between(page(4f), page(3f), under); between(page(3f), page(2f), edge); between(page(2f), page(0f), under)
-    }
+    Box(modifier.fillMaxWidth().height(28.dp).drawWithCache {
+        val w = size.width; val r = 16.dp.toPx(); val foot = size.height - 4.dp.toPx()
+        // up the right corner, along the bottom, and up the left: the inner edge of a strip, walked backwards
+        fun Path.back(y: Float) { lineTo(w, y - r); arcTo(Rect(w - 2 * r, y - 2 * r, w, y), 0f, 90f, false); lineTo(r, y); arcTo(Rect(0f, y - 2 * r, 2 * r, y), 90f, 90f, false); close() }
+        fun strip(outer: Float, inner: Float) = Path().apply {
+            val y = foot + outer.dp.toPx()
+            moveTo(0f, y - r); arcTo(Rect(0f, y - 2 * r, 2 * r, y), 180f, -90f, false); lineTo(w - r, y); arcTo(Rect(w - 2 * r, y - 2 * r, w, y), 90f, -90f, false); back(foot + inner.dp.toPx())
+        }
+        val cloth = Path().apply { moveTo(0f, size.height); lineTo(w, size.height); back(foot + 4.dp.toPx()) }
+        val pages = listOf(strip(4f, 3f) to under, strip(3f, 2f) to edge, strip(2f, 0f) to under)
+        onDrawBehind { drawPath(cloth, cover); for ((path, c) in pages) drawPath(path, c) }
+    })
 }
 
 // MARK: Tape
@@ -157,7 +161,10 @@ internal fun Modifier.tape(color: String, pattern: Washi, tilt: Float): Modifier
                 Washi.Stripe -> { var x = -h; while (x < w + 10 * d) { val s = h * 0.47f; moveTo(x, h); lineTo(x + s, 0f); lineTo(x + s + 3.5f * d, 0f); lineTo(x + 3.5f * d, h); close(); x += 10 * d } }
             }
         }
-        onDrawBehind { rotate(tilt) { clipPath(cut) { drawRect(ground); if (pattern == Washi.Plain) drawRect(Brush.verticalGradient(listOf(light, Color.Transparent))) else drawPath(print, light) } } }
+        // the print is trimmed to the tape once, here, so drawing it needs no clip
+        val ink = if (pattern == Washi.Plain) null else Path.combine(PathOperation.Intersect, cut, print)
+        val sheen = Brush.verticalGradient(listOf(light, Color.Transparent))
+        onDrawBehind { rotate(tilt) { drawPath(cut, ground); if (ink == null) drawPath(cut, sheen) else drawPath(ink, light) } }
     }
 }
 private val known = mapOf("Pinned" to ("tapeHome" to Washi.Plain), "Make room" to ("tapeSpace" to Washi.Dots), "Speed up" to ("tapeApps" to Washi.Grid), "Files and PDFs" to ("tapeFiles" to Washi.Stripe), "This computer" to ("tapeTools" to Washi.Stripe),
