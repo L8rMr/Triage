@@ -232,11 +232,15 @@ struct Choose<T: Hashable>: View {
                     Icon("chevron.down").font(.system(size: 9))
                 }
             }
-            .menuIndicator(.hidden).fixedSize()
+            .menuIndicator(.hidden).fixedSize().environment(\.opensList, true)
             .accessibilityLabel(title)
         }
     }
 }
+
+/// Set around a button that opens a list of choices, for a skin that draws those another way.
+private struct OpensListKey: EnvironmentKey { static let defaultValue = false }
+extension EnvironmentValues { var opensList: Bool { get { self[OpensListKey.self] } set { self[OpensListKey.self] = newValue } } }
 
 /// Around a text field or anything typed into. `focused` draws the ring.
 struct FieldLook: ViewModifier {
