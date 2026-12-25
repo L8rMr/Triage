@@ -167,7 +167,7 @@ fun HomeScreen(nav: NavHostController) {
                         }
                         // each with the button that deals with it; nothing here when all is well
                         for ((c, a) in asks) Need(Icons.Outlined.Notifications, p.accent, if (a.kind == "permission") "${a.from} is waiting" else a.title,
-                            listOfNotNull(if (a.kind == "permission") a.headline.replace("${a.from} wants", "It wants") + (a.place?.let { " in $it" } ?: "") + "." else null,
+                            listOfNotNull(if (a.about.isNotEmpty()) "It wants to: ${a.about}." else if (a.kind == "permission") a.headline.replace("${a.from} wants", "It wants") + (a.place?.let { " in $it" } ?: "") + "." else null,
                                 "On ${nicks[c] ?: Computers.pretty(c)}.".takeIf { Core.links.live.size > 1 }).joinToString(" ")) {
                             // never Approve here: the whole request has to be read first
                             MainButton("Review") { AskCenter.open.value = AskCenter.Open(a.id, c) }

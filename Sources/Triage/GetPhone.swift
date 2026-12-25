@@ -6,7 +6,7 @@ import CoreImage
 //
 // A QR for https://triage.fyi/get/?from=mac: the page sends an iPhone to the App Store (TestFlight for now) and an
 // Android phone to the APK, so one code works for both. Made here with CoreImage; nothing is fetched.
-// Always in Settings › iPhone; on Home too until a phone has paired once, or the person closes it.
+// Always in Settings › Phone; on Home too until a phone has paired once, or the person closes it.
 
 enum GetPhone {
     static let url = URL(string: "https://triage.fyi/get/?from=mac")!
@@ -55,7 +55,7 @@ struct GetPhoneCard: View {
             if let onClose {
                 Button(action: onClose) { Image(systemName: "xmark").font(.system(size: 11, weight: .semibold)) }
                     .buttonStyle(.borderless).foregroundStyle(.secondary).padding(10)
-                    .help("Hide this. It stays in Settings › iPhone.")
+                    .help("Hide this. It stays in Settings › Phone.")
                     .accessibilityLabel("Hide Get Triage on your phone")
             }
         }

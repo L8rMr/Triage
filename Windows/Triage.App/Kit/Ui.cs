@@ -425,7 +425,6 @@ public sealed class PulseLine : FrameworkElement
     public bool Grid;
     const double Span = 3.0;
     readonly List<(double t, double rr)> beats = new();
-    readonly Random rnd = new();
     StreamGeometry? fresh, old;
     double passStart = -1, breath, drawnBpm, w0, h0;
     Point[] headPath = Array.Empty<Point>();
@@ -444,8 +443,8 @@ public sealed class PulseLine : FrameworkElement
     {
         var rr = 60 / Math.Clamp(Bpm, 35, 200);
         breath += rr;
-        var sway = Math.Sin(breath * 2 * Math.PI / 4.5) * 0.035;
-        return rr * (1 + sway + (rnd.NextDouble() - 0.5) * 0.03);
+        var sway = Math.Sin(breath * 2 * Math.PI / 4.5) * 0.02;
+        return rr * (1 + sway);          // breathing, and no more than that: the beats you can count are the number
     }
 
     void Fill(double end)
@@ -472,7 +471,7 @@ public sealed class PulseLine : FrameworkElement
         return v;
     }
 
-    /// The whole pass, sampled every 4 ms so the narrow QRS is never skipped.
+    /// The whole pass, sampled every 2 ms so the narrow QRS is never skipped.
     StreamGeometry Trace(out Point[] head)
     {
         double w = ActualWidth, h = ActualHeight, mid = h * 0.62, scale = h * 0.55;
@@ -481,7 +480,7 @@ public sealed class PulseLine : FrameworkElement
         double lastX = -10;
         using (var c = g.Open())
         {
-            for (var t = 0.0; t <= Span; t += 0.004)
+            for (var t = 0.0; t <= Span; t += 0.002)
             {
                 var p = new Point(t / Span * w, mid - Signal(passStart + t) * scale);
                 if (t == 0) c.BeginFigure(p, false, false); else c.LineTo(p, true, true);
@@ -516,7 +515,7 @@ public sealed class PulseLine : FrameworkElement
     {
         if (ActualWidth < 4 || ActualHeight < 4) return;
         if (passStart < 0 || Now - passStart >= Span || Math.Abs(ActualWidth - w0) > 0.5 || Math.Abs(ActualHeight - h0) > 0.5) Pass();
-        else if (Math.Abs(Bpm - drawnBpm) >= 2) Replan();
+        else if (Math.Abs(Bpm - drawnBpm) >= 1) Replan();
         InvalidateVisual();
     }
 

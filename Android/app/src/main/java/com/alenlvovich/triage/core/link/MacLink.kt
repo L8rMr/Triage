@@ -148,7 +148,7 @@ data class Words(val pc: Boolean) {
     val finder get() = if (pc) "File Explorer" else "Finder"
     val os get() = if (pc) "Windows" else "macOS"
     /** The computer's page about phones is called "Phone" on a PC. */
-    val phonePage get() = if (pc) "Settings › Phone" else "Settings › iPhone"
+    val phonePage get() = "Settings › Phone"
 }
 
 /**

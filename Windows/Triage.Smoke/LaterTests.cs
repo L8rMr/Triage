@@ -41,6 +41,8 @@ public static class LaterTests
             && AskFormat.Unattended("Claude Code", Env("sdk-cli"), "") && AskFormat.Unattended("Claude Code", Env("sdk-ts"), "") && AskFormat.Unattended("Claude Code", Env("cli", "0"), ""), "Claude Code in a window is somebody, a script isn't");
         var hook = new System.Text.Json.Nodes.JsonObject { ["hook_event_name"] = "PermissionRequest", ["tool_name"] = "Bash", ["tool_input"] = new System.Text.Json.Nodes.JsonObject { ["command"] = "npm test" } };
         Check(AskFormat.Read("Claude Code", hook, true)!.Blocks && !AskFormat.Read("Claude Code", hook)!.Blocks, "in a window it's only held while you're away");
+        var said = AskFormat.Read("Claude Code", new System.Text.Json.Nodes.JsonObject { ["hook_event_name"] = "PermissionRequest", ["tool_name"] = "Bash", ["tool_input"] = new System.Text.Json.Nodes.JsonObject { ["command"] = "npm test", ["description"] = "Run the tests" } })!;
+        Check(said.About == "Run the tests" && Ask.From_(said.Json())!.About == "Run the tests" && AskFormat.Read("Claude Code", hook)!.About == "", "the agent's own words go along, when it gave some");
         return bad;
     }
 }

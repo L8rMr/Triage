@@ -75,7 +75,7 @@ public static class AiSetup
                 Step(1, $"Turn on {Phone.Word} access", r.Mode != RemoteMode.Off, $"Lets your paired {Phone.Word} connect to this PC. View only is enough for alerts.",
                     Ui.Btn("Turn on", () => { r.Mode = RemoteMode.View; Fill(); }, small: true)),
                 Phone.HasIPhone && CloudKitWeb.Shared.Configured ? Ui.H(8, Ui.Icon(cloud ? "checkmark.circle" : "network", 13, cloud ? Look.Good : Look.Secondary),
-                    Ui.T("To get alerts with the phone app closed, sign this PC in to iCloud (Settings › iPhone) with the same Apple Account as your iPhone.", 11, color: Look.Secondary, wrap: true).Also(t => t.MaxWidth = 470))
+                    Ui.T("To get alerts with the phone app closed, sign this PC in to iCloud (Settings › Phone) with the same Apple Account as your iPhone.", 11, color: Look.Secondary, wrap: true).Also(t => t.MaxWidth = 470))
                     .Also(x => x.Margin = new Thickness(40, -6, 0, 0)) : null,
                 Step(2, $"Pair your {Phone.Word}", r.Devices.Count > 0,
                     r.Devices.Count == 0 ? $"Open Triage on your {Phone.Word} and pick this PC. Type the 6-digit code this PC shows." : $"Paired with {string.Join(", ", r.Devices.Select(d => d.Name))}.", null),

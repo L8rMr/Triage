@@ -92,7 +92,7 @@ public static partial class RemoteApi
         // View only is an allow-list: only the looking-around ops (AllOps) run; anything else, including an op added
         // later and forgotten on a list, needs Full control
         if (mode != RemoteMode.Full && !deviceRename && !AllOps.Contains(op))
-            throw new RemoteError("This PC only allows viewing. Turn on Full control in Triage › Settings › iPhone.");
+            throw new RemoteError("This PC only allows viewing. Turn on Full control in Triage › Settings › Phone.");
         if (deviceRename)
         {
             // the phone's own name for itself (iOS won't tell apps the real one)

@@ -289,4 +289,25 @@ extension TriageTests {
         let a: [PhoneAsk]? = decode([["id": "ask-p-1", "from": "Codex", "kind": "permission", "title": "Codex wants to run", "text": "npm test", "folder": "shop", "cut": false, "short": true, "blocks": true, "choices": []] as [String: Any]])
         XCTAssertEqual(a?.first?.text, "npm test")
     }
+
+    func testARequestInPlainWords() {
+        XCTAssertEqual(AskPlain.notes(title: "Codex wants to run", text: "rm -rf build"), ["It can delete things."])
+        XCTAssertEqual(AskPlain.notes(title: "Codex wants to run", text: "ls -la && git status"), ["It only reads. Nothing changes."])
+        XCTAssertEqual(AskPlain.notes(title: "Codex wants to run", text: "cat notes.txt > all.txt"), [AskPlain.unknown])
+        XCTAssertEqual(AskPlain.notes(title: "Codex wants to run", text: "find . -name x -exec touch {} +"), [AskPlain.unknown])
+        XCTAssertEqual(AskPlain.notes(title: "Codex wants to run", text: "python3 fix.py"), [AskPlain.unknown])
+        XCTAssertEqual(AskPlain.notes(title: "Codex wants to read a file", text: "/Users/a/site/index.html"), ["It reads one file, index.html, and changes nothing."])
+        XCTAssertEqual(AskPlain.notes(title: "Codex wants to use Browser", text: "{}"), [AskPlain.unknown])
+        XCTAssertEqual(AskPlain.notes(title: "Codex wants to run", text: "git commit -am x\ngit push origin main\nnpm run deploy"), ["It sends work online.", "It changes the project's saved history.", "It runs the project's own scripts."])
+    }
+
+    func testTheHeartLineIsTheComputersRate() {
+        for bpm in [48.0, 72.0, 131.0] {
+            let e = ECGEngine(); var beats = 0; e.onBeat = { _ in beats += 1 }
+            for _ in 0..<3600 { e.step(1.0 / 60, bpm: bpm, flat: false) }
+            XCTAssertEqual(Double(beats), bpm, accuracy: 1.6)
+            let tips = e.beats.map(\.t).filter { $0 > e.now - 4 && $0 < e.now }, line = e.line(e.now - 4, e.now, every: 0.01)
+            XCTAssertTrue(tips.allSatisfy { t in line.contains { $0.t == t && $0.v > 0.95 } })        // every spike to its tip
+        }
+    }
 }

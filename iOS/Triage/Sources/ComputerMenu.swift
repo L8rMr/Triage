@@ -260,7 +260,7 @@ struct ComputerControls: View {
                     if let note { Text(note).font(.footnote).foregroundStyle(Color.amber) }
                 }
             } else {
-                Text("This phone can only look at it. Full control is in Triage › \(l.isPC ? "Settings › Phone" : "Settings › iPhone") on the computer.").font(.footnote).foregroundStyle(Color.quiet)
+                Text("This phone can only look at it. Full control is in Triage › Settings › Phone on the computer.").font(.footnote).foregroundStyle(Color.quiet)
             }
         }
         .padding(.trailing, 8)

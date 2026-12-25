@@ -22,11 +22,13 @@ struct Ask {
     let choices: [AskChoice]
     let cut: Bool
     let blocks: Bool        // the agent shows nothing at the computer while it waits for us
+    let about: String       // the agent's own few words for what a command does ("" when it gave none)
 
-    init(from: String, kind: String, title: String, text: String, folder: String, session: String = "", choices: [AskChoice] = [], cut: Bool, blocks: Bool) {
+    init(from: String, kind: String, title: String, text: String, folder: String, session: String = "", choices: [AskChoice] = [], cut: Bool, blocks: Bool, about: String = "") {
         self.id = Self.newID(kind, text, cut)
         (self.from, self.kind, self.title, self.text, self.folder, self.session) = (from, kind, title, text, folder, session)
         (self.choices, self.cut, self.blocks) = (choices, cut, blocks)
+        self.about = about
     }
 
     init?(_ o: [String: Any]?) {
@@ -37,6 +39,7 @@ struct Ask {
         session = o["session"] as? String ?? ""
         cut = o["cut"] as? Bool ?? true
         blocks = o["blocks"] as? Bool ?? true
+        about = o["about"] as? String ?? ""
         choices = (o["choices"] as? [[String: Any]] ?? []).map {
             AskChoice(question: $0["question"] as? String ?? "", many: $0["many"] as? Bool ?? false, options: $0["options"] as? [String] ?? [])
         }
@@ -56,7 +59,7 @@ struct Ask {
     var line: String { short ? text : AIAlerts.clip(text, 200) }
 
     var wire: [String: Any] {
-        ["id": id, "from": from, "kind": kind, "title": title, "text": text, "folder": folder, "session": session, "cut": cut, "short": short, "blocks": blocks,
+        ["id": id, "from": from, "kind": kind, "title": title, "text": text, "folder": folder, "session": session, "cut": cut, "short": short, "blocks": blocks, "about": about,
          "choices": choices.map { ["question": $0.question, "many": $0.many, "options": $0.options] as [String: Any] }]
     }
 }
@@ -103,7 +106,8 @@ enum AskFormat {
             text = input.isEmpty ? tool : (try? JSONSerialization.data(withJSONObject: input, options: [.sortedKeys, .withoutEscapingSlashes])).map { String(decoding: $0, as: UTF8.self) } ?? tool
         }
         let (t, cut) = clip(text)
-        return Ask(from: from, kind: "permission", title: title, text: t, folder: folder, session: session, cut: cut, blocks: codex)
+        return Ask(from: from, kind: "permission", title: title, text: t, folder: folder, session: session, cut: cut, blocks: codex,
+                   about: s("command") == nil ? "" : AIAlerts.clip(s("description") ?? "", 120))
     }
 
     /// What to print for the agent. nil (print nothing) unless the answer is one it was asked for.
@@ -423,6 +427,7 @@ extension AskFormat {
         func hook(_ tool: String, _ input: [String: Any]) -> [String: Any] { ["hook_event_name": "PermissionRequest", "tool_name": tool, "tool_input": input, "cwd": "/Users/me/shop"] }
         let sh = hook("Bash", ["command": "npm test", "description": "x"]), a = read("Claude Code", sh)!
         ok(a.text == "npm test" && a.folder == "shop" && a.short && a.id.hasPrefix("ask-p-") && !a.blocks, "a short command can be approved from the notification")
+        ok(a.about == "x" && Ask(a.wire)?.about == "x" && read("Claude Code", hook("Bash", ["command": "npm test"]))!.about.isEmpty, "the agent's own words go along, when it gave some")
         ok(write(a, sh, ["answer": "allow"])?.contains(#""behavior":"allow""#) == true, "allow")
         ok(write(a, sh, ["answer": "deny", "message": "no"])?.contains("allow") == false, "deny")
         for x in [["answer": "Allow"], ["answer": "yes"], [:], ["answer": "choose"], ["answer": "reply", "message": "hi"]] as [[String: Any]] { ok(write(a, sh, x) == nil, "\(x) approves nothing") }

@@ -58,7 +58,7 @@ enum Perm: String, CaseIterable, Identifiable {
         case .location: return "Asked when you first open Wi-Fi."
         case .bluetooth: return "Asked when you first open Connectivity in the menu bar."
         case .audio: return "Asked when you first open Sound Mixer."
-        case .screen, .accessibility: return "Asked together in Settings › iPhone, since your iPhone can't grant them later."
+        case .screen, .accessibility: return "Asked together in Settings › Phone, since your iPhone can't grant them later."
         case .notifications: return "Asked when you turn on an alert that needs it."
         case .fullDisk: return "macOS won't prompt for this one. Click Open, then switch on Triage."
         }

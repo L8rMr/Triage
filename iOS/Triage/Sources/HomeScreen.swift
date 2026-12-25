@@ -41,7 +41,7 @@ struct HomeScreen: View {
     @ViewBuilder private var needsYou: some View {
         ForEach(asks.everything, id: \.ask.id) { w in
             need("bell", .phosphor, w.ask.kind == "permission" ? "\(w.ask.from) is waiting" : w.ask.title,
-                 [w.ask.kind == "permission" ? w.ask.headline.replacingOccurrences(of: "\(w.ask.from) wants", with: "It wants") + (w.ask.place.map { " in \($0)" } ?? "") + "." : nil,
+                 [w.ask.about?.isEmpty == false ? "It wants to: \(w.ask.about ?? "")." : w.ask.kind == "permission" ? w.ask.headline.replacingOccurrences(of: "\(w.ask.from) wants", with: "It wants") + (w.ask.place.map { " in \($0)" } ?? "") + "." : nil,
                   Links.shared.live.count > 1 ? "On \(Computers.display(w.computer))." : nil].compactMap { $0 }.joined(separator: " ")) {
                 // never Approve here: the whole request has to be read first
                 Button("Review") { asks.open = .init(id: w.ask.id, computer: w.computer) }.buttonStyle(MainButton())

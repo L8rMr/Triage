@@ -39,7 +39,7 @@ Readings slow to every 5 seconds when no window is showing, and the heart line s
 ## Notes
 
 - Without root, macOS hides CPU and memory for root-owned processes (kernel_task, WindowServer). Everything you run is counted.
-- Triage works straight away. macOS asks for each extra the first time you open the feature that needs it: folders in Files or Free Up Space, Location in Wi-Fi (to show network names), Bluetooth in Connectivity, audio in Sound Mixer. Screen Recording and Accessibility are asked for together in Settings › iPhone, because your iPhone needs them and can't grant them later.
+- Triage works straight away. macOS asks for each extra the first time you open the feature that needs it: folders in Files or Free Up Space, Location in Wi-Fi (to show network names), Bluetooth in Connectivity, audio in Sound Mixer. Screen Recording and Accessibility are asked for together in Settings › Phone, because your iPhone needs them and can't grant them later.
 - Closing the window keeps Triage in the menu bar. Quit from the menu bar panel.
 
 ## Fonts

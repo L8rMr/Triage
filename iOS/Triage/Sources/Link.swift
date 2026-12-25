@@ -142,7 +142,7 @@ enum W {
     static var finder: String { pc ? "File Explorer" : "Finder" }
     static var os: String { pc ? "Windows" : "macOS" }
     /// The computer's page about phones is called "Phone" on a PC.
-    static var phonePage: String { pc ? "Settings › Phone" : "Settings › iPhone" }
+    static var phonePage: String { "Settings › Phone" }
     /// After something moved to the Trash: undone from here when the computer can, else from its Trash.
     static var putBack: String { MacLink.shared.ops.contains("undoRun") && !pc ? "You can undo it here for a day." : "You can put them back from the \(trash) on the \(mac)." }
     static var symbol: String { pc ? "pc" : "laptopcomputer" }

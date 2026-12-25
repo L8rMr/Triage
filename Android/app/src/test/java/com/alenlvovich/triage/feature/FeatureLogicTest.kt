@@ -290,6 +290,8 @@ class CheckPlanTest {
         assertTrue(CheckPlan.shouldConnect(widgets = true, alerts = false, onWiFi = false, powerSave = false, snapAgeSeconds = 0.0))
         assertFalse(CheckPlan.shouldConnect(widgets = false, alerts = true, onWiFi = false, powerSave = false, snapAgeSeconds = 0.0))
         assertTrue(CheckPlan.shouldConnect(widgets = false, alerts = true, onWiFi = true, powerSave = false, snapAgeSeconds = 0.0))
+        assertTrue(CheckPlan.shouldConnect(widgets = false, alerts = true, onWiFi = false, powerSave = false, snapAgeSeconds = 0.0, away = true))
+        assertFalse(CheckPlan.shouldConnect(widgets = false, alerts = true, onWiFi = false, powerSave = true, snapAgeSeconds = 0.0, away = true))
         assertFalse(CheckPlan.shouldConnect(widgets = false, alerts = true, onWiFi = true, powerSave = true, snapAgeSeconds = 0.0))
         assertFalse(CheckPlan.shouldConnect(widgets = true, alerts = false, onWiFi = true, powerSave = true, snapAgeSeconds = 600.0))
         assertTrue(CheckPlan.shouldConnect(widgets = true, alerts = false, onWiFi = true, powerSave = true, snapAgeSeconds = 7200.0))

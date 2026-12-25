@@ -36,7 +36,7 @@ enum SearchCommands {
             .init(id: "settings", title: "Settings", subtitle: "Themes, menu bar, readings", symbol: "gearshape.fill", keywords: ["settings", "preferences", "options", "customize"]) {
                 OpenSettings.section(nil)
             },
-            .init(id: "iphone", title: "iPhone & AI alerts", subtitle: "Settings › iPhone: remote access, Claude Code alerts, Ready for away?", symbol: "iphone.radiowaves.left.and.right",
+            .init(id: "iphone", title: "Phone & AI alerts", subtitle: "Settings › Phone: remote access, Claude Code alerts, Ready for away?", symbol: "iphone.radiowaves.left.and.right",
                   keywords: ["iphone", "phone", "alerts", "alert", "claude", "codex", "ai", "notify", "ping", "remote", "away"]) {
                 OpenSettings.section("iPhone")
             },

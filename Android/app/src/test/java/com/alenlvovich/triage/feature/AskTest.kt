@@ -3,6 +3,7 @@ package com.alenlvovich.triage.feature
 import com.alenlvovich.triage.core.models.WireJson
 import com.alenlvovich.triage.feature.alerts.AskButtons
 import com.alenlvovich.triage.feature.alerts.AskChoice
+import com.alenlvovich.triage.feature.alerts.AskPlain
 import com.alenlvovich.triage.feature.alerts.AskRule
 import com.alenlvovich.triage.feature.alerts.PhoneAsk
 import kotlinx.serialization.json.jsonObject
@@ -36,5 +37,16 @@ class AskTest {
         val j = """{"asks":[{"id":"ask-p-1","from":"Codex","kind":"permission","title":"Codex wants to run","text":"npm test","folder":"shop","cut":false,"short":true,"blocks":true,"choices":[]}]}"""
         assertEquals("npm test", PhoneAsk.list(WireJson.parseToJsonElement(j).jsonObject["asks"]).single().text)
         assertEquals(emptyList<PhoneAsk>(), PhoneAsk.list(null))
+    }
+
+    @Test fun plainWords() {
+        assertEquals(listOf("It can delete things."), AskPlain.notes("Codex wants to run", "rm -rf build"))
+        assertEquals(listOf("It only reads. Nothing changes."), AskPlain.notes("Codex wants to run", "ls -la && git status"))
+        assertEquals(listOf(AskPlain.UNKNOWN), AskPlain.notes("Codex wants to run", "cat notes.txt > all.txt"))
+        assertEquals(listOf(AskPlain.UNKNOWN), AskPlain.notes("Codex wants to run", "find . -name x -exec touch {} +"))
+        assertEquals(listOf(AskPlain.UNKNOWN), AskPlain.notes("Codex wants to run", "python3 fix.py"))
+        assertEquals(listOf("It reads one file, index.html, and changes nothing."), AskPlain.notes("Codex wants to read a file", "/Users/a/site/index.html"))
+        assertEquals(listOf(AskPlain.UNKNOWN), AskPlain.notes("Codex wants to use Browser", "{}"))
+        assertEquals(listOf("It sends work online.", "It changes the project's saved history.", "It runs the project's own scripts."), AskPlain.notes("Codex wants to run", "git commit -am x\ngit push origin main\nnpm run deploy"))
     }
 }

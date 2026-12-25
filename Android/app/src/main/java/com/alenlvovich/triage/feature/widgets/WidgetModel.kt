@@ -263,12 +263,12 @@ object CheckPlan {
 
     /**
      * One check: does it connect at all? Widgets want a reading on any network (the computer's card reaches it from
-     * anywhere); alerts alone only look on Wi-Fi, where a check is cheap, so cellular data and battery are left alone.
+     * anywhere); alerts look on Wi-Fi, and on mobile data when the computer can be reached from [away].
      * Battery saver skips everything but a widget that's been stale for over an hour.
      */
-    fun shouldConnect(widgets: Boolean, alerts: Boolean, onWiFi: Boolean, powerSave: Boolean, snapAgeSeconds: Double): Boolean {
+    fun shouldConnect(widgets: Boolean, alerts: Boolean, onWiFi: Boolean, powerSave: Boolean, snapAgeSeconds: Double, away: Boolean = false): Boolean {
         val widgetWants = widgets && (!powerSave || snapAgeSeconds > 3600)
-        val alertWants = alerts && onWiFi && !powerSave
+        val alertWants = alerts && (onWiFi || away) && !powerSave
         return widgetWants || alertWants
     }
 }

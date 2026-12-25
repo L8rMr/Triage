@@ -16,7 +16,8 @@ public sealed record AskChoice(string Question, bool Many, List<string> Options)
 
 /// What the phone is shown. The agent's own request stays with the `triage ask` that's waiting.
 public sealed record Ask(string Id, string From, string Kind, string Title, string Text, string Folder, List<AskChoice> Choices, bool Cut, bool Blocks,
-    string Session = "")        // which of the agent's conversations: two can be open at once
+    string Session = "",        // which of the agent's conversations: two can be open at once
+    string About = "")          // the agent's own few words for what a command does ("" when it gave none)
 {
     /// The whole request fits in a notification, so it can be approved from there. Anything longer has to be opened and
     /// read first: nobody should approve the half of a command they can see.
@@ -33,7 +34,7 @@ public sealed record Ask(string Id, string From, string Kind, string Title, stri
     {
         return new D
         {
-            ["id"] = Id, ["from"] = From, ["kind"] = Kind, ["title"] = Title, ["text"] = Text, ["folder"] = Folder, ["cut"] = Cut, ["short"] = Short,
+            ["id"] = Id, ["from"] = From, ["kind"] = Kind, ["title"] = Title, ["text"] = Text, ["folder"] = Folder, ["cut"] = Cut, ["short"] = Short, ["about"] = About,
             ["choices"] = Choices.Select(c => (object?)new D { ["question"] = c.Question, ["many"] = c.Many, ["options"] = c.Options.Cast<object?>().ToList() }).ToList(),
         };
     }
@@ -98,7 +99,8 @@ public static class AskFormat
         else if (S(input["url"]) is { Length: > 0 } url) { title = $"{from} wants to open"; text = url; }
         else { title = $"{from} wants to use {tool}"; text = input.Count == 0 ? tool : input.ToJsonString(); }
         var full = Clip(text, out var k);
-        return new(Ask.NewId("permission", full, k), from, "permission", title, full, folder, new(), k, codex, session);
+        return new(Ask.NewId("permission", full, k), from, "permission", title, full, folder, new(), k, codex, session,
+            S(input["command"]).Length > 0 ? AiAlertText.Clip(S(input["description"]), 120) : "");
     }
 
     static string Clip(string s, out bool cut) { s = s.Trim(); cut = s.Length > Most; return cut ? s[..Most] : s; }
