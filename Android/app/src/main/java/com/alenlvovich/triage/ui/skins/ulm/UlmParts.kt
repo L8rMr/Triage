@@ -166,7 +166,8 @@ internal fun Knob(value: Float?, size: Dp = 56.dp) {
 internal fun rememberVolume(): Float? {
     val link by Core.repo.link.collectAsState()
     var v by remember(link) { mutableStateOf<Float?>(null) }
-    LaunchedEffect(link) { v = runCatching { VOLUME_ASK(link) }.getOrNull() }
+    val ops by link.ops.collectAsState()
+    LaunchedEffect(link, ops) { if ("toolSound" in ops && link.open) v = runCatching { (link.call("toolSound")["master"] as? kotlinx.serialization.json.JsonPrimitive)?.content?.toFloatOrNull() }.getOrNull() }
     return v
 }
 
