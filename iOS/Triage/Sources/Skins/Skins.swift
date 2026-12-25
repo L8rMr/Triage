@@ -72,6 +72,8 @@ struct Tokens: Sendable {
     /// The same four as words and small icons on the page: `settle()` fills in whatever a look leaves out. Some looks'
     /// colors are for a dark screen or a yellow key and can't be read on paper; those turn into ink.
     var accentText: Color! = nil, goodText: Color! = nil, busyText: Color! = nil, warnText: Color! = nil
+    /// A page's headline, where it's brighter than the rest. `settle()` makes it ink.
+    var headline: Color! = nil
     /// The button that deletes.
     var danger: Color! = nil, dangerInk: Color? = nil
     var selection = Color.gray, selectionInk = Color.black
@@ -99,6 +101,7 @@ extension Tokens {
         goodText = goodText ?? Readable.first([good], on: on, or: ink)
         busyText = busyText ?? Readable.first([busy], on: on, or: ink)
         warnText = warnText ?? Readable.first([warn], on: on, or: ink)
+        headline = headline ?? ink
         if danger == nil { danger = Readable.first([warn], on: on, or: red); dangerInk = nil }
     }
 

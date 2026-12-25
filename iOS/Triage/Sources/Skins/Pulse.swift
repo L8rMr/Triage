@@ -89,8 +89,9 @@ struct PulseTrace: View {
     private func draw(_ g: GraphicsContext, _ box: CGSize, _ look: PulseLook, _ e: ECGEngine, _ s: Sweep?) {
         guard box.width > 8, box.height > 8 else { return }
         let ink = color ?? look.color ?? (live ? Color.pulse(bpm) : Color.quiet)
+        if look.flow { return drawFlow(g, box, look, e, ink) }
         // a spike reaches 6% from the top, and the line rests at 80% of the height (82% when it's small)
-        let base = box.height * (size == .small ? 0.82 : 0.80), up = base - box.height * 0.06
+        let base = box.height * (look.base ?? (size == .small ? 0.82 : 0.80)), up = base - box.height * look.top
         let span = s?.span ?? Double(box.width / look.speed), start = s?.start ?? e.now - span, last = s?.last ?? start - span, lastSpan = s?.lastSpan ?? span
         let pen = s == nil ? span : min(e.now - start, span)
         if let grid = look.grid, look.paper == nil {
@@ -99,6 +100,11 @@ struct PulseTrace: View {
             while x <= box.width { p.move(to: CGPoint(x: x, y: 0)); p.addLine(to: CGPoint(x: x, y: box.height)); x += one }
             while y <= box.height { p.move(to: CGPoint(x: 0, y: y)); p.addLine(to: CGPoint(x: box.width, y: y)); y += one }
             g.stroke(p, with: .color(grid), lineWidth: 1)
+        }
+        if let c = look.ticks {
+            var p = Path(), x: CGFloat = 0
+            while x < box.width { p.addRect(CGRect(x: x, y: box.height - 6, width: 2, height: 6)); x += box.width / CGFloat(span) }
+            g.fill(p, with: .color(c))
         }
         func path(_ from: Double, _ to: Double, _ zero: Double, _ long: Double) -> Path {
             var pts = e.line(from, to, every: long / Double(box.width) * 0.5).map { CGPoint(x: ($0.t - zero) / long * Double(box.width), y: Double(base) - $0.v * Double(up)) }
@@ -132,15 +138,58 @@ struct PulseTrace: View {
             }
             return .linearGradient(Gradient(stops: stops.sorted { $0.location < $1.location }), startPoint: .zero, endPoint: CGPoint(x: box.width, y: 0))
         }
-        for (p, a, b) in [(stale, head, 1.0), (fresh, 0.0, max(head, 0.001))] where !p.isEmpty {
+        for (p, a, b, old) in [(stale, head, 1.0, true), (fresh, 0.0, max(head, 0.001), false)] where !p.isEmpty {
             if look.glow > 0 { g.drawLayer { l in l.addFilter(.blur(radius: look.glow)); l.stroke(p, with: fade(a, b), style: StrokeStyle(lineWidth: look.width * 2, lineCap: .round, lineJoin: .round)) } }
-            g.stroke(p, with: fade(a, b), style: style)
+            guard let ahead = look.ahead else { g.stroke(p, with: fade(a, b), style: style); continue }
+            if !old, let h = look.halo {
+                g.stroke(p, with: .color(h.opacity(0.04)), style: StrokeStyle(lineWidth: 11, lineCap: .round, lineJoin: .round))
+                g.stroke(p, with: .color(h.opacity(0.09)), style: StrokeStyle(lineWidth: 6, lineCap: .round, lineJoin: .round))
+            }
+            g.stroke(p, with: .color(old ? ahead : ink), style: style)
         }
         if s != nil, look.dot > 0 {
             let r = look.width * look.dot, at = CGPoint(x: box.width * CGFloat(head), y: base - CGFloat(e.signal(start + pen)) * up)
             let dot = CGRect(x: at.x - r, y: at.y - r, width: r * 2, height: r * 2)
             g.fill(look.snap > 0 ? Path(dot) : Path(ellipseIn: dot), with: .color(ink))
         }
+    }
+
+    /// A recorder: the pen stands still near the end, and the paper goes by under it at exactly `speed`.
+    private func drawFlow(_ g: GraphicsContext, _ box: CGSize, _ look: PulseLook, _ e: ECGEngine, _ ink: Color) {
+        let v = Double(look.speed), pen = Double(box.width - look.penInset), from = e.now - pen / v
+        let base = box.height * (look.base ?? 0.8), up = Double(base - box.height * look.top)
+        func paper(_ every: Double, _ c: Color, _ wide: CGFloat) {
+            let cell = CGFloat(every * v)
+            var p = Path(), x = CGFloat(pen - e.now.truncatingRemainder(dividingBy: every) * v)
+            while x + cell < box.width { x += cell }
+            while x > 0 { p.move(to: CGPoint(x: x, y: 0)); p.addLine(to: CGPoint(x: x, y: box.height)); x -= cell }
+            var y = base - (base / cell).rounded(.down) * cell
+            while y < box.height { p.move(to: CGPoint(x: 0, y: y)); p.addLine(to: CGPoint(x: box.width, y: y)); y += cell }
+            g.stroke(p, with: .color(c), lineWidth: wide)
+        }
+        if let c = look.fine { paper(0.04, c, 0.5) }
+        if let c = look.grid { paper(0.2, c, look.gridWidth) }
+        let pts = e.line(from, e.now, every: 0.5 / v).map { CGPoint(x: ($0.t - from) * v, y: Double(base) - $0.v * up) }
+        guard let first = pts.first, let last = pts.last else { return }
+        let edge = min(look.ends, box.width / 3), side = CGPoint(x: edge, y: 0)
+        if let f = look.fill {
+            var under = Path()
+            under.addLines(pts + [CGPoint(x: last.x, y: box.height), CGPoint(x: first.x, y: box.height)]); under.closeSubpath()
+            let down = GraphicsContext.Shading.linearGradient(Gradient(colors: [f, f.opacity(0.12)]), startPoint: CGPoint(x: 0, y: Double(base) - up), endPoint: CGPoint(x: 0, y: box.height))
+            if edge <= 0 { g.fill(under, with: down) } else {
+                // it fades at the old end, like the line does
+                g.drawLayer { l in
+                    l.fill(under, with: down)
+                    l.blendMode = .destinationIn
+                    l.fill(Path(CGRect(origin: .zero, size: box)), with: .linearGradient(Gradient(colors: [.clear, .black]), startPoint: .zero, endPoint: side))
+                }
+            }
+        }
+        var line = Path()
+        line.addLines(pts)
+        let shade: GraphicsContext.Shading = edge <= 0 ? .color(ink) : .linearGradient(Gradient(colors: [ink.opacity(0), ink]), startPoint: .zero, endPoint: side)
+        g.stroke(line, with: shade, style: StrokeStyle(lineWidth: look.width, lineCap: .round, lineJoin: .round))
+        if look.dot > 0 { let r = look.width * look.dot; g.fill(Path(ellipseIn: CGRect(x: last.x - r, y: last.y - r, width: r * 2, height: r * 2)), with: .color(ink)) }
     }
 
     /// The line on a grid of whole pixels: across, then up or down, like a screen of its time.

@@ -53,7 +53,7 @@ struct Page: View {
         }
         .scrollDismissesKeyboard(.immediately)
         .modifier(Railed())
-        .modifier(PageFrame(title: title, help: help, items: items, foot: foot))
+        .modifier(PageFrame(title: title, help: help, items: items, foot: foot, pulse: pulse && header))
     }
 }
 
@@ -62,6 +62,7 @@ struct PageHead: View {
     let title: String
     var sentence: String? = nil, over: String? = nil, note: String? = nil
     var home = false, pulse = true
+    @Environment(\.ownHeadline) private var quiet
     @EnvironmentObject private var link: MacLink
     @Environment(\.tabRoot) private var root
     @Environment(\.openHeart) private var openHeart
@@ -70,9 +71,9 @@ struct PageHead: View {
         let l = link.local ? Links.shared.active : link
         Worn { s in
             PulseOf(l) { r in
-                s.header(Header(title: title, sentence: sentence, over: over, note: note, home: home, root: root, pulse: pulse ? r : nil) { h in
+                s.header(Header(title: title, sentence: sentence, over: over, note: note, home: home, root: root, pulse: pulse ? r : nil, line: { h in
                     AnyView(PulseLine(reading: r, size: h >= 90 ? .home : .small, height: h, open: openHeart))
-                })
+                }, quiet: quiet))
             }
         }
         .accessibilityElement(children: .contain)
@@ -126,6 +127,8 @@ struct PageFrame: ViewModifier {
     var help: String? = nil
     var items: AnyView? = nil
     var foot: AnyView? = nil
+    /// The computer's pulse goes with this page, for a look that keeps it in a bar.
+    var pulse = false
     /// Instead of going back: an editor asks first.
     var leave: BarButton? = nil
     var done: BarButton? = nil
@@ -153,6 +156,7 @@ struct PageFrame: ViewModifier {
                             if !f.isEmpty { VStack(spacing: 8) { f }.padding(.horizontal, Skins.tokens.pad).padding(.vertical, 8).frame(maxWidth: 640).frame(maxWidth: .infinity).background { Worn { $0.backdrop() }.ignoresSafeArea() } }
                         }
                     }
+                    if pulse { Worn { s in if let b = s.beatBar() { b } } }
                     Color.clear.frame(height: under)
                 }
             }
@@ -178,17 +182,20 @@ struct PageFrame: ViewModifier {
                 close: leave ?? sheet.map { c in BarButton(title: c.title) { c.go(); dismiss() } }, done: done,
                 alerts: tabRoot && first ? { alerts = true } : nil, waiting: asks.everything.count,
                 help: help.map { h in { dialogs.tell(title, h) } },
-                items: items.map { AnyView($0.buttonStyle(PlainPress())) }))
+                items: items.map { AnyView($0.buttonStyle(PlainPress())) }, pulse: pulse))
         }
         .dynamicTypeSize(...DynamicTypeSize.accessibility2)
     }
 }
 
+private struct OwnHeadlineKey: EnvironmentKey { static let defaultValue = false }
 private struct OpenHeartKey: EnvironmentKey { static let defaultValue: () -> Void = {} }
 struct SheetClose { var title = "Done"; var go: () -> Void = {} }
 private struct SheetCloseKey: EnvironmentKey { static let defaultValue: SheetClose? = nil }
 extension EnvironmentValues {
     var openHeart: () -> Void { get { self[OpenHeartKey.self] } set { self[OpenHeartKey.self] = newValue } }
+    /// The page opens with a headline of its own.
+    var ownHeadline: Bool { get { self[OwnHeadlineKey.self] } set { self[OwnHeadlineKey.self] = newValue } }
     /// The way out of the sheet this page is the first page of.
     var sheetClose: SheetClose? { get { self[SheetCloseKey.self] } set { self[SheetCloseKey.self] = newValue } }
 }
@@ -301,7 +308,7 @@ struct Card<Content: View>: View {
     @ViewBuilder var content: Content
     var body: some View {
         let inside = AnyView(content.padding(padding).frame(maxWidth: .infinity, maxHeight: fill ? .infinity : nil, alignment: .topLeading))
-        Worn { $0.card(inside) }
+        Worn { s in if padding > 0 { s.box(inside) } else { s.card(inside) } }
     }
 }
 
@@ -310,9 +317,10 @@ struct Card<Content: View>: View {
 struct SkinButton: ButtonStyle {
     var kind: ButtonKind = .main
     var wide = true
+    var answer: Bool? = nil
     @Environment(\.isEnabled) private var enabled
     func makeBody(configuration c: Configuration) -> some View {
-        let label = AnyView(c.label), look = ButtonLook(label: label, kind: kind, wide: wide && (kind == .main || kind == .soft || kind == .danger), pressed: c.isPressed, enabled: enabled, destructive: c.role == .destructive)
+        let label = AnyView(c.label), look = ButtonLook(label: label, kind: kind, wide: wide && (kind == .main || kind == .soft || kind == .danger), pressed: c.isPressed, enabled: enabled, destructive: c.role == .destructive, answer: answer)
         Worn { $0.button(look) }
     }
 }
@@ -321,7 +329,9 @@ struct MainButton: ButtonStyle {
     enum Kind { case main, soft, danger }
     var kind: Kind = .main
     var wide = true
-    func makeBody(configuration c: Configuration) -> some View { SkinButton(kind: kind == .main ? .main : kind == .soft ? .soft : .danger, wide: wide).makeBody(configuration: c) }
+    /// Approve (true) or Deny (false), where an AI asks.
+    var answer: Bool? = nil
+    func makeBody(configuration c: Configuration) -> some View { SkinButton(kind: kind == .main ? .main : kind == .soft ? .soft : .danger, wide: wide, answer: answer).makeBody(configuration: c) }
 }
 /// A whole row you can press: it lights up from edge to edge.
 struct RowPress: ButtonStyle {
@@ -724,6 +734,7 @@ struct SheetDress: ViewModifier {
     func body(content: Content) -> some View {
         content.modifier(Dressed())
             .environment(\.dialogs, host).environment(\.under, 0).environment(\.tabRoot, false).environment(\.wideShell, false).environment(\.stackRoot, false).environment(\.sheetClose, nil)
+            .overlay { Worn { s in if let o = s.sheetOverlay() { o } }.modifier(Dressed()) }
             .overlay { DialogLayer(host: host).modifier(Dressed()) }
             .presentationBackground { Skins.current.backdrop() }
             .presentationCornerRadius(Skins.tokens.radius >= 12 ? 28 : Skins.tokens.radius)

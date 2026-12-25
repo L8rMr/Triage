@@ -96,4 +96,6 @@ struct ToolsModel {
     /// What the search found; nil while nobody's searching.
     let found: [Item]?
     let editPins: () -> Void
+    /// Something to know under the list (this phone can only look). Always place it.
+    var note: String? = nil
 }

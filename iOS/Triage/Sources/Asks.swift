@@ -249,6 +249,24 @@ enum AskWords {
     }
 }
 
+/// What a request does, in plain words.
+private struct AskFacts: View {
+    let notes: [String]
+    private let title = "What Triage can see in it"
+    var body: some View {
+        Worn { s in
+            if let own = s.facts(title, notes.map { (icon: AskWords.icon($0), text: $0) }) { own } else {
+                VStack(alignment: .leading, spacing: 10) {
+                    Text(title).type(.headline).padding(.top, 8)
+                    ForEach(notes, id: \.self) { n in
+                        HStack(alignment: .firstTextBaseline, spacing: 14) { Icon(AskWords.icon(n)).foregroundStyle(Color.phosphor); Text(n) }.accessibilityElement(children: .combine)
+                    }
+                }
+            }
+        }
+    }
+}
+
 /// The whole request, and your answer.
 struct AskSheet: View {
     let open: AskCenter.Open
@@ -268,6 +286,7 @@ struct AskSheet: View {
             } foot: {
                 if let ask { answers_(ask) }
             }
+            .environment(\.ownHeadline, ask != nil)
         }
         .environmentObject(Links.shared.link(for: open.computer) ?? Links.shared.active)
         .task(id: open.id) { await load() }
@@ -286,10 +305,7 @@ struct AskSheet: View {
             VStack(alignment: .leading, spacing: 10) {
                 Headline(AskWords.title(a), small: true)
                 if a.kind == "permission" {
-                    Text("What Triage can see in it").type(.headline).padding(.top, 8)
-                    ForEach(AskPlain.notes(title: a.title, text: a.text), id: \.self) { n in
-                        HStack(alignment: .firstTextBaseline, spacing: 14) { Icon(AskWords.icon(n)).foregroundStyle(Color.phosphor); Text(n) }.accessibilityElement(children: .combine)
-                    }
+                    AskFacts(notes: AskPlain.notes(title: a.title, text: a.text))
                 }
             }
             .clearRow()
@@ -326,9 +342,9 @@ struct AskSheet: View {
     /// Deny and Approve, side by side at the same size.
     private func answers_(_ a: PhoneAsk) -> some View {
         HStack(spacing: 10) {
-            if a.kind != "reply" { Button("Deny") { send(["answer": "deny", "message": words]) }.buttonStyle(MainButton(kind: .soft)) }
+            if a.kind != "reply" { Button("Deny") { send(["answer": "deny", "message": words]) }.buttonStyle(MainButton(kind: .soft, answer: a.kind == "permission" ? false : nil)) }
             switch a.kind {
-            case "permission": Button("Approve") { send(["answer": "allow"]) }.buttonStyle(MainButton()).disabled(a.cut == true)
+            case "permission": Button("Approve") { send(["answer": "allow"]) }.buttonStyle(MainButton(answer: true)).disabled(a.cut == true)
             case "choice": Button("Send") { send(["answer": "choose", "answers": answers(a)]) }.buttonStyle(MainButton()).disabled(answers(a).count < (a.choices ?? []).count)
             default: Button("Send") { send(["answer": "reply", "message": words]) }.buttonStyle(MainButton()).disabled(words.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }

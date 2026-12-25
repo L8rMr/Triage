@@ -190,6 +190,8 @@ extension Skin {
     var railWidth: CGFloat? { nil }
     func rail(_ r: RailLook) -> AnyView { AnyView(EmptyView()) }
 
+    func beatBar() -> AnyView? { nil }
+
     // MARK: The pulse
 
     func pulse(_ size: PulseSize) -> PulseLook {
@@ -226,6 +228,10 @@ extension Skin {
     }
 
     func card(_ content: AnyView) -> AnyView { AnyView(content.frame(maxWidth: .infinity, alignment: .leading).modifier(ThemedCard())) }
+
+    func box(_ content: AnyView) -> AnyView { card(content) }
+
+    func heading(_ text: String) -> AnyView { AnyView(Text(text).type(.headline).foregroundStyle(self.t.ink).frame(maxWidth: .infinity, alignment: .leading)) }
 
     func pressedRow() -> AnyView { AnyView(RoundedRectangle(cornerRadius: min(self.t.radius, 12), style: .continuous).fill(self.t.selection)) }
 
@@ -414,6 +420,8 @@ extension Skin {
         .foregroundStyle(self.t.ink).fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity, alignment: .leading))
     }
 
+    func facts(_ title: String, _ rows: [(icon: String, text: String)]) -> AnyView? { nil }
+
     func strip(_ s: Strip) -> AnyView {
         AnyView(HStack(spacing: 12) {
             if let i = s.icon { Icon(i).type(.subheadline).foregroundStyle(s.warm ? Color.amber : Color.phosphor) }
@@ -464,6 +472,7 @@ extension Skin {
     func tools(_ m: ToolsModel) -> AnyView? { nil }
     var extras: [Extra] { [] }
     func overlay() -> AnyView? { nil }
+    func sheetOverlay() -> AnyView? { nil }
     func homeExtra(_ m: HomeModel) -> AnyView? { nil }
     func heartExtra(_ m: HeartModel) -> AnyView? { nil }
     func happened(_ e: SkinEvent) {}
