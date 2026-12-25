@@ -6,10 +6,12 @@
   python3 Tools/themes/build.py --check      only check
   python3 Tools/themes/build.py --sheets DIR also save a contact sheet per theme
 
-Needs rsvg-convert (librsvg) and Pillow. Names: Themes/names.json. A name plus "-s" is the small drawing of a pixel theme,
+Needs rsvg-convert (librsvg) and Pillow. With the pyoxipng package the files come out a little smaller. Names: Themes/names.json. A name plus "-s" is the small drawing of a pixel theme,
 plus "-on" the chosen look, plus "-dark" the drawing for dark mode. In a one-color theme the picture is black with alpha."""
 import io, json, pathlib, re, subprocess, sys
 from PIL import Image, ImageChops, ImageDraw
+try: import oxipng
+except ImportError: oxipng = None
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 THEMES, SVG = ROOT/'Themes', ROOT/'Tools/themes/svg'
@@ -23,14 +25,16 @@ def base(stem): return re.sub(r'(-(s|on|dark))+$', '', stem)
 def on(im, bg): return Image.alpha_composite(Image.new('RGBA', im.size, bg), im).convert('RGB')
 
 def shrink(im):
-    """A palette PNG when nobody could tell the difference, else full color."""
+    """The smallest PNG nobody could tell from the original: gray with alpha, a palette, or full color."""
+    forms = [im]
+    if all(hi == 0 for _, hi in im.convert('RGB').getextrema()): forms.append(im.convert('LA'))
+    q = im.quantize(256, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.NONE)
+    if all(hi <= 10 for bg in ('#000', '#FFF') for _, hi in ImageChops.difference(on(im, bg), on(q.convert('RGBA'), bg)).getextrema()): forms.append(q)
     out = []
-    for q in (None, im.quantize(256, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.NONE)):
-        b = io.BytesIO(); (q or im).save(b, 'PNG', optimize=True)
-        if q:
-            if any(hi > 10 for bg in ('#000', '#FFF') for _, hi in ImageChops.difference(on(im, bg), on(q.convert('RGBA'), bg)).getextrema()): continue
-        out.append(b.getvalue())
-    return min(out, key=len)
+    for f in forms:
+        b = io.BytesIO(); f.save(b, 'PNG', optimize=True); out.append(b.getvalue())
+    best = min(out, key=len)
+    return bytes(oxipng.optimize_from_memory(best, level=4)) if oxipng else best
 
 def draw(svg, px, tint, own):
     raw = svg.read_text()
