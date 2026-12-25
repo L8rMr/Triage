@@ -58,6 +58,7 @@ struct PulseTrace: View {
     var body: some View {
         Worn { s in
             let look = s.pulse(size)
+            Group {
             if still {
                 Canvas { g, box in draw(g, box, look, .still(bpm, flat: !live, span: Double(box.width / look.speed)), nil) }
             } else {
@@ -69,6 +70,8 @@ struct PulseTrace: View {
                     }
                 }
             }
+            }
+            .background { if let p = look.paper { PulsePaper(paper: p, grid: look.grid, cell: look.cell, dotted: look.dotted) } }
         }
         .task(id: felt && live) {
             guard felt, live else { return }
@@ -90,7 +93,7 @@ struct PulseTrace: View {
         let base = box.height * (size == .small ? 0.82 : 0.80), up = base - box.height * 0.06
         let span = s?.span ?? Double(box.width / look.speed), start = s?.start ?? e.now - span, last = s?.last ?? start - span, lastSpan = s?.lastSpan ?? span
         let pen = s == nil ? span : min(e.now - start, span)
-        if let grid = look.grid {
+        if let grid = look.grid, look.paper == nil {
             let one = box.width / CGFloat(span) / 5              // a fifth of a second
             var p = Path(), x: CGFloat = 0, y: CGFloat = 0.5
             while x <= box.width { p.move(to: CGPoint(x: x, y: 0)); p.addLine(to: CGPoint(x: x, y: box.height)); x += one }
@@ -149,6 +152,24 @@ struct PulseTrace: View {
             else if y < high { out.append(CGPoint(x: x, y: y)); high = y }              // keep every spike's tip
         }
         return out
+    }
+}
+
+/// The screen behind the line: it doesn't change, so it isn't redrawn with it.
+private struct PulsePaper: View {
+    let paper: Color, grid: Color?, cell: CGFloat, dotted: Bool
+    @Environment(\.displayScale) private var scale
+    var body: some View {
+        Canvas { g, box in
+            g.fill(Path(CGRect(origin: .zero, size: box)), with: .color(paper))
+            guard let grid, cell > 2 else { return }
+            let one = dotted ? 1 : max(1, scale.rounded(.down)) / scale
+            var p = Path(), x = cell - 1, y = cell / 2
+            while x < box.width { p.move(to: CGPoint(x: x + one / 2, y: 0)); p.addLine(to: CGPoint(x: x + one / 2, y: box.height)); x += cell }
+            while y < box.height { p.move(to: CGPoint(x: 0, y: y + one / 2)); p.addLine(to: CGPoint(x: box.width, y: y + one / 2)); y += cell }
+            g.stroke(p, with: .color(grid), style: StrokeStyle(lineWidth: one, dash: dotted ? [1, 1] : []))
+        }
+        .accessibilityHidden(true)
     }
 }
 
