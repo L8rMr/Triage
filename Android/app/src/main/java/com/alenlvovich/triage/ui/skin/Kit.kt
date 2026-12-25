@@ -11,6 +11,7 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.text.font.Font
@@ -143,7 +144,7 @@ class KitTheme(val id: String, private val json: JsonObject) {
     /** The app-wide palette these tokens make. */
     fun palette(dark: Boolean): Palette {
         fun c(k: String, or: Color) = color(k, dark) ?: or
-        val ink = c("ink", Color.Black); val dim = c("dim", ink); val surface = c("surface", Color.White); val accent = c("accent", ink)
+        val ink = c("ink", Color.Black); val dim = c("dim", ink); val surface = c("surface", Color.White).compositeOver(c("bg", Color.White)); val accent = c("accent", ink)
         return Palette(
             id, name, era, if (scheme == "both") Scheme.System else if (scheme == "dark") Scheme.Dark else Scheme.Light,
             bg = c("bg", Color.White), card = surface, stroke = c("lineOnSurface", c("line", dim)), accent = accent, good = c("good", accent), warn = c("warn", accent), heat = c("busy", accent),

@@ -102,6 +102,7 @@ import com.alenlvovich.triage.ui.skin.Place
 import com.alenlvovich.triage.ui.skin.PulseButton
 import com.alenlvovich.triage.ui.skin.SliderSpec
 import com.alenlvovich.triage.ui.skin.TextButton
+import com.alenlvovich.triage.ui.skin.pastEdge
 import com.alenlvovich.triage.ui.skin.rememberHeart
 import com.alenlvovich.triage.ui.theme.Triage
 
@@ -318,7 +319,7 @@ internal fun TriageDialog(d: DialogSpec) = Over(d.close) { wide ->
     val p = Triage.palette
     val shape = if (wide) RoundedCornerShape(16.dp) else RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
     val quiet = remember { MutableInteractionSource() }
-    Column((if (wide) Modifier.width(460.dp).shadow(24.dp, shape).background(p.card, shape).border(1.dp, p.stroke, shape) else Modifier.padding(top = 40.dp).fillMaxWidth().background(p.bg, shape)).clickable(quiet, null) {}
+    Column((if (wide) Modifier.width(460.dp).shadow(24.dp, shape).background(p.card, shape).border(1.dp, p.stroke, shape) else Modifier.padding(top = 40.dp).fillMaxWidth().pastEdge(p.bg).background(p.bg, shape)).clickable(quiet, null) {}
         .let { if (wide) it else it.navigationBarsPadding() }.padding(horizontal = if (wide) 24.dp else 16.dp).padding(top = 24.dp, bottom = if (wide) 24.dp else 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         d.icon?.let { CompositionLocalProvider(LocalContentColor provides p.accent) { it() } }
         d.title?.let { t -> CompositionLocalProvider(LocalContentColor provides p.text) { ProvideTextStyle(MaterialTheme.typography.titleLarge) { Box(Modifier.semantics { heading() }) { t() } } } }
@@ -345,7 +346,7 @@ internal fun TriageSheet(close: () -> Unit, content: @Composable ColumnScope.() 
 internal fun TriageCover(c: CoverSpec, content: @Composable ColumnScope.() -> Unit) = Over(c.close) { wide ->
     val p = Triage.palette
     val shape = if (wide) RoundedCornerShape(28.dp) else RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
-    Column(Modifier.padding(top = 12.dp, bottom = if (wide) 24.dp else 0.dp).widthIn(max = 640.dp).fillMaxSize().clip(shape).background(p.bg).clickable(remember { MutableInteractionSource() }, null) {}.let { if (wide) it else it.navigationBarsPadding() }) {
+    Column(Modifier.padding(top = 12.dp, bottom = if (wide) 24.dp else 0.dp).widthIn(max = 640.dp).fillMaxSize().let { if (wide) it else it.pastEdge(p.bg) }.clip(shape).background(p.bg).clickable(remember { MutableInteractionSource() }, null) {}.let { if (wide) it else it.navigationBarsPadding() }) {
         CoverBar(c)
         if (c.pulse) PulseButton(rememberHeart(), Modifier.fillMaxWidth().height(40.dp), open = null)
         Column((if (c.pad) Modifier.padding(horizontal = 16.dp).padding(top = 12.dp, bottom = 16.dp) else Modifier).weight(1f).fillMaxWidth(), content = content)

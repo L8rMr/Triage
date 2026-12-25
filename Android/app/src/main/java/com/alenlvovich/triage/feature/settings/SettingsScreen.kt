@@ -91,7 +91,6 @@ import com.alenlvovich.triage.feature.widgets.Background
 import com.alenlvovich.triage.ui.components.LicenseField
 import com.alenlvovich.triage.ui.components.ReachVerdict
 import com.alenlvovich.triage.ui.components.ThemeBackdrop
-import com.alenlvovich.triage.ui.components.SectionLabel
 import com.alenlvovich.triage.ui.nav.Routes
 import com.alenlvovich.triage.ui.nav.TitleBar
 import com.alenlvovich.triage.ui.skin.AlertDialog
