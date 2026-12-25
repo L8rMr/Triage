@@ -4,8 +4,8 @@ import AppKit
 struct AppsView: View {
     @EnvironmentObject var monitor: SystemMonitor
     @EnvironmentObject var model: AppModel
-    @State private var detail: VitalID?
-    @State private var sort = ColumnSort(key: "cpu", ascending: false)
+    @Environment(\.narrow) private var narrow
+    @State private var sort = ColumnSort(key: "memory", ascending: false)
     @State private var expanded: Set<String> = []
     @State private var filter = ""
     @State private var types: Set<String> = []
@@ -13,43 +13,39 @@ struct AppsView: View {
     @State private var confirmQuit: AppUsage?
 
     private static func type(_ a: AppUsage) -> String {
-        a.isSystem ? "macOS" : (a.bundlePath != nil ? "Apps" : "Tools & services")
+        a.isSystem ? "macOS" : (a.bundlePath != nil ? "Apps" : "Tools and services")
     }
     private static func load(_ a: AppUsage) -> String {
-        a.cpu >= 20 ? "Busy (20%+ CPU)" : a.cpu >= 2 ? "Active (2–20%)" : "Idle (under 2%)"
+        a.cpu >= 20 ? "Busy, over 20%" : a.cpu >= 2 ? "Active, 2 to 20%" : "Idle, under 2%"
     }
     private var typeOptions: [FilterOption] {
-        ["Apps", "Tools & services", "macOS"].compactMap { t in
+        ["Apps", "Tools and services", "macOS"].compactMap { t in
             let n = monitor.apps.filter { Self.type($0) == t }.count
             let sym = t == "Apps" ? "app" : t == "macOS" ? "apple.logo" : "terminal"
             return n > 0 ? FilterOption(id: t, label: t, symbol: sym, count: n) : nil
         }
     }
     private var loadOptions: [FilterOption] {
-        ["Busy (20%+ CPU)", "Active (2–20%)", "Idle (under 2%)"].map { l in
+        ["Busy, over 20%", "Active, 2 to 20%", "Idle, under 2%"].map { l in
             FilterOption(id: l, label: l, symbol: "gauge.with.dots.needle.33percent", count: monitor.apps.filter { Self.load($0) == l }.count)
         }
     }
     private var memOptions: [FilterOption] {
-        let buckets = ["Over 1 GB", "100 MB – 1 GB", "Under 100 MB"]
-        func b(_ m: UInt64) -> String { m >= 1 << 30 ? buckets[0] : m >= 100 << 20 ? buckets[1] : buckets[2] }
-        return buckets.map { x in FilterOption(id: x, label: x, symbol: "memorychip", count: monitor.apps.filter { b($0.memory) == x }.count) }
+        ["Over 1 GB", "100 MB to 1 GB", "Under 100 MB"].map { x in
+            FilterOption(id: x, label: x, symbol: "memorychip", count: monitor.apps.filter { Self.memBucket($0.memory) == x }.count)
+        }
     }
     @State private var mems: Set<String> = []
-    private static func memBucket(_ m: UInt64) -> String { m >= 1 << 30 ? "Over 1 GB" : m >= 100 << 20 ? "100 MB – 1 GB" : "Under 100 MB" }
+    private static func memBucket(_ m: UInt64) -> String { m >= 1 << 30 ? "Over 1 GB" : m >= 100 << 20 ? "100 MB to 1 GB" : "Under 100 MB" }
 
-    /// The three quick views, on top of the filters in the column headers.
-    @State private var view = "all"
-    @State private var showNetwork = false
-    private static func shows(_ a: AppUsage, _ v: String) -> Bool { v == "busy" ? a.cpu >= 5 : v == "heavy" ? a.memory >= 500_000_000 : true }
     /// The app's name, or a process inside it.
     private static func named(_ a: AppUsage, _ f: String) -> Bool { TextFilter.matches(a.name, f) || a.processes.contains { TextFilter.matches($0.name, f) } }
 
-    private var filtersOn: Bool { view != "all" || !filter.isEmpty || !types.isEmpty || !loads.isEmpty || !mems.isEmpty }
+    private var filtersOn: Bool { !filter.isEmpty || !types.isEmpty || !loads.isEmpty || !mems.isEmpty }
 
     private var sorted: [AppUsage] {
         let list = monitor.apps.filter {
-            Self.shows($0, view) && (filter.isEmpty || Self.named($0, filter))
+            (filter.isEmpty || Self.named($0, filter))
                 && (types.isEmpty || types.contains(Self.type($0)))
                 && (loads.isEmpty || loads.contains(Self.load($0)))
                 && (mems.isEmpty || mems.contains(Self.memBucket($0.memory)))
@@ -57,87 +53,71 @@ struct AppsView: View {
         let s: [AppUsage]
         switch sort.key {
         case "name": s = list.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
-        case "memory": s = list.sorted { $0.memory < $1.memory }
-        default: s = list.sorted { $0.cpu == $1.cpu ? $0.memory < $1.memory : $0.cpu < $1.cpu }
+        case "cpu": s = list.sorted { $0.cpu == $1.cpu ? $0.memory < $1.memory : $0.cpu < $1.cpu }
+        default: s = list.sorted { $0.memory < $1.memory }
         }
         return sort.ascending ? s : s.reversed()
     }
 
-    var body: some View {
-        page
-            .onAppear { SystemMonitor.liveApps = true }
-            .onDisappear { SystemMonitor.liveApps = false }
+    private var sentence: String {
+        guard let top = monitor.apps.filter({ !$0.isSystem }).max(by: { $0.cpu < $1.cpu }), top.cpu >= 2 else { return "Every app is taking it easy." }
+        let hard = monitor.snap.cpu > 80 || monitor.snap.memFraction > 0.9
+        return hard ? "\(top.name) is working the Mac hard." : "\(top.name) is the busiest, and that's fine."
     }
 
-    @ViewBuilder private var page: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            HStack(spacing: 10) {
-                Text("Apps").font(.ui(size: 26, weight: .bold))
-                Spacer()
-                HStack(spacing: 7) {
-                    Image(systemName: "magnifyingglass").font(.ui(size: 12)).foregroundStyle(.secondary)
-                    TextField("Filter apps", text: $filter).textFieldStyle(.plain).font(.ui(size: 13))
-                    if !filter.isEmpty {
-                        Button { filter = "" } label: { Image(systemName: "xmark.circle.fill") }
-                            .buttonStyle(.plain).foregroundStyle(.secondary).iconHelp("Clear the filter")
-                    }
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            PageHead(kicker: "Apps", title: sentence) {
+                HStack(spacing: 8) {
+                    FilterField(hint: "Filter", text: $filter).frame(width: 160)
+                    ThemeSegments(selection: Binding(get: { sort.key == "cpu" ? "cpu" : "memory" }, set: { sort = ColumnSort(key: $0, ascending: false) }),
+                                  options: [("cpu", "Processor"), ("memory", "Memory")]).frame(width: 200)
                 }
-                .padding(.horizontal, 10).padding(.vertical, 7).frame(width: 190).glass(9)
-                Picker("Show", selection: $view) {
-                    Text("All").tag("all")
-                    Text("Busy").tag("busy")
-                    Text("Lots of memory").tag("heavy")
-                }
-                .pickerStyle(.segmented).labelsHidden().fixedSize()
             }
-
-            AppsSummary(open: { detail = VitalID(id: $0) }, network: { showNetwork = true })
-
-            HStack(spacing: 12) {
-                Color.clear.frame(width: 28, height: 1)
-                ColumnHeader("App", sortKey: "name", sort: $sort, options: typeOptions, selection: $types, text: $filter)
-                ColumnHeader("Last 90 seconds", width: 120, sort: $sort, options: loadOptions, selection: $loads)
-                ColumnHeader("CPU", width: 60, sortKey: "cpu", sort: $sort, defaultAscending: false)
-                ColumnHeader("Memory", width: 84, sortKey: "memory", sort: $sort,
-                             options: memOptions, selection: $mems, defaultAscending: false)
-                Color.clear.frame(width: 18, height: 1)
-            }
-            .padding(.horizontal, 14)
-
             if filtersOn {
-                FilterSummary(shown: sorted.count, total: monitor.apps.count, bytes: nil) {
-                    filter = ""; view = "all"; types = []; loads = []; mems = []
-                }
-                .padding(.horizontal, 14)
+                FilterSummary(shown: sorted.count, total: monitor.apps.count, bytes: nil) { filter = ""; types = []; loads = []; mems = [] }
             }
-
-            ScrollView {
-                LazyVStack(spacing: 6) {
-                    ForEach(sorted) { app in
-                        AppRow(app: app,
-                               expanded: expanded.contains(app.id),
-                               onToggle: {
-                                   if expanded.contains(app.id) { expanded.remove(app.id) } else { expanded.insert(app.id) }
-                               },
-                               onQuit: { confirmQuit = app })
+            VStack(spacing: 0) {
+                HStack(spacing: 16) {
+                    Color.clear.frame(width: 28, height: 1)
+                    ColumnHeader("App", sortKey: "name", sort: $sort, options: typeOptions, selection: $types, text: $filter)
+                    ColumnHeader("Processor", width: 100, sortKey: "cpu", sort: $sort, options: loadOptions, selection: $loads, defaultAscending: false)
+                    ColumnHeader("Memory", width: 100, sortKey: "memory", sort: $sort, options: memOptions, selection: $mems, defaultAscending: false)
+                    if !narrow { TableTitle("Processor, last 90 seconds").frame(width: 180, alignment: .leading) }
+                    Color.clear.frame(width: 64, height: 1)
+                }
+                .frame(height: 28)
+                Hairline()
+                ScrollView {
+                    LazyVStack(spacing: 0) {
+                        ForEach(sorted) { app in
+                            AppRow(app: app, expanded: expanded.contains(app.id),
+                                   onToggle: { if expanded.contains(app.id) { expanded.remove(app.id) } else { expanded.insert(app.id) } },
+                                   onQuit: { quit(app) })
+                        }
+                        HStack(alignment: .firstTextBaseline) {
+                            Text("Each little line runs from 0 to 20%, or higher for a busier app. Quit asks an app to close the normal way, so you can save first.")
+                                .font(.ui(size: 12)).foregroundStyle(Theme.ink2).fixedSize(horizontal: false, vertical: true)
+                            Spacer()
+                            Button("Uninstall an App") { model.route = .tool(.uninstaller) }.buttonStyle(.quiet)
+                        }
+                        .padding(.vertical, 12)
                     }
+                    .padding(.bottom, 30)
                 }
-                .padding(.bottom, 60)
             }
         }
-        .padding(28)
-        .padding(.top, 8)
-        .vitalDetail($detail, monitor: monitor, model: model)
-        .sheet(isPresented: $showNetwork) { NetworkDetailSheet().environmentObject(monitor) }
-        .confirmationDialog("Quit \(confirmQuit?.name ?? "")?",
-                            isPresented: Binding(get: { confirmQuit != nil }, set: { if !$0 { confirmQuit = nil } })) {
-            Button("Quit", role: .destructive) {
-                if let a = confirmQuit { monitor.quit(a) }
-                confirmQuit = nil
-            }
-        } message: {
-            Text("Unsaved work in this app may be lost.")
+        .pagePad()
+        .onAppear { SystemMonitor.liveApps = true }
+        .onDisappear { SystemMonitor.liveApps = false }
+        .question($confirmQuit) { a in
+            Question(title: "Quit \(a.name)?", text: "It isn't an app with windows, so it can't ask you to save first. Work in it may be lost.", answers: [.init(label: "Quit") { monitor.quit(a) }])
         }
+    }
+
+    /// An app closes the normal way and asks you to save by itself. A bare process can't, so that one gets a question.
+    private func quit(_ a: AppUsage) {
+        if a.bundlePath == nil { confirmQuit = a } else { monitor.quit(a); UndoCenter.shared.show("Asked \(a.name) to quit") }
     }
 }
 
@@ -146,276 +126,187 @@ struct AppRow: View {
     let expanded: Bool
     var onToggle: () -> Void
     var onQuit: () -> Void
-    @State private var hover = false
+    @Environment(\.narrow) private var narrow
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack(spacing: 12) {
-                Image(nsImage: Icons.icon(for: app)).resizable().frame(width: 28, height: 28)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(app.name).font(.ui(size: 13, weight: .semibold)).lineLimit(1)
-                    Text("\(app.processes.count) process\(app.processes.count == 1 ? "" : "es")")
-                        .font(.ui(size: 11)).foregroundStyle(.secondary)
+            HStack(spacing: 16) {
+                AppIcon(app: app)
+                Text(app.name).font(.ui(size: 14, weight: .medium)).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
+                Text("\(Int(app.cpu.rounded()))%").foregroundStyle(app.cpu > 80 ? Theme.warn : Theme.ink).frame(width: 100, alignment: .leading)
+                Text(Fmt.gb(app.memory, 1)).frame(width: 100, alignment: .leading)
+                if !narrow {
+                    Trend(values: app.history, range: 0...max(20, app.history.max() ?? 0), floor: true).frame(width: 180, height: 22)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                Sparkline(values: app.history, maxValue: max(100, app.history.max() ?? 0), color: Theme.cpu)
-                    .frame(width: 120, height: 24, alignment: .leading)
-                Text(Fmt.pct(app.cpu))
-                    .font(.ui(size: 13, weight: .medium)).monospacedDigit()
-                    .foregroundStyle(app.cpu > 40 ? Theme.warn : Color.primary)
-                    .frame(width: 60, alignment: .leading)
-                Text(Fmt.mem(app.memory))
-                    .font(.ui(size: 12)).monospacedDigit()
-                    .foregroundStyle(.secondary)
-                    .frame(width: 84, alignment: .leading)
-                Button(action: onQuit) { Image(systemName: "xmark.circle.fill") }
-                    .buttonStyle(.plain)
-                    .foregroundStyle(.secondary)
-                    .opacity(hover && app.canQuit ? 1 : 0)
-                    .disabled(!app.canQuit)
-                    .iconHelp("Quit \(app.name)")
-                    .frame(width: 18)
+                Button("Quit", action: onQuit).disabled(!app.canQuit).frame(width: 64)
+                    .help(app.canQuit ? "Ask \(app.name) to close" : "macOS needs this one").accessibilityLabel("Quit \(app.name)")
             }
-            .padding(.horizontal, 14).padding(.vertical, 10)
+            .font(.ui(size: 14)).monospacedDigit()
+            .frame(minHeight: 48.d)
             .contentShape(Rectangle())
             .onTapGesture(perform: onToggle)
+            .accessibilityElement(children: .contain).accessibilityAction(named: expanded ? "Hide processes" : "Show processes", onToggle)
+            .help("\(app.processes.count) process\(app.processes.count == 1 ? "" : "es"). Click to see \(app.processes.count == 1 ? "it" : "them").")
             .contextMenu {
                 Button(expanded ? "Hide Processes" : "Show Processes", action: onToggle)
                 if let p = app.bundlePath {
-                    Button("Bring to Front") {
-                        NSWorkspace.shared.runningApplications.first { $0.bundleURL?.path == p }?.activate()
-                    }
+                    Button("Bring to Front") { NSWorkspace.shared.runningApplications.first { $0.bundleURL?.path == p }?.activate() }
                     Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: p)]) }
                 }
                 Button("Copy Name") { NSPasteboard.general.clearContents(); NSPasteboard.general.setString(app.name, forType: .string) }
                 if app.canQuit {
                     Divider()
-                    Button("Quit \(app.name)…", action: onQuit)
+                    Button("Quit \(app.name)", action: onQuit)
                 }
             }
 
             if expanded {
                 VStack(spacing: 4) {
                     ForEach(app.processes.prefix(12)) { p in
-                        HStack {
-                            Text(p.name).font(.ui(size: 11)).lineLimit(1).truncationMode(.middle)
-                            Text(p.pid > 0 ? "\(p.pid)" : "").font(.ui(size: 10, design: .monospaced)).foregroundStyle(.tertiary)
+                        HStack(spacing: 16) {
+                            Text(p.name).lineLimit(1).truncationMode(.middle)
+                            Text(p.pid > 0 ? "\(p.pid)" : "").font(.ui(size: 11, design: .monospaced)).foregroundStyle(Theme.ink3)
                             Spacer()
-                            Text(Fmt.pct(p.cpu)).font(.ui(size: 11)).monospacedDigit().frame(width: 60, alignment: .trailing)
-                            Text(Fmt.mem(p.memory)).font(.ui(size: 11)).monospacedDigit().foregroundStyle(.secondary)
-                                .frame(width: 84, alignment: .trailing)
-                            Color.clear.frame(width: 18, height: 1)
+                            Text(Fmt.pct(p.cpu)).frame(width: 100, alignment: .leading)
+                            Text(Fmt.gb(p.memory, 1)).foregroundStyle(Theme.ink2).frame(width: 100, alignment: .leading)
+                            Color.clear.frame(width: narrow ? 64 : 260, height: 1)
                         }
+                        .font(.ui(size: 12)).monospacedDigit()
                     }
                     if app.processes.count > 12 {
-                        Text("+ \(app.processes.count - 12) more").font(.ui(size: 10)).foregroundStyle(.secondary)
-                            .frame(maxWidth: .infinity, alignment: .leading)
+                        Text("And \(app.processes.count - 12) more").font(.ui(size: 12)).foregroundStyle(Theme.ink2).frame(maxWidth: .infinity, alignment: .leading)
                     }
                 }
-                .padding(.leading, 54).padding(.trailing, 14).padding(.bottom, 10)
+                .padding(.leading, 44).padding(.bottom, 12)
             }
         }
-        .glass(12)
-        .onHover { hover = $0 }
+        .glass(12, .row, inset: 0)
+    }
+}
+
+/// The app's own icon where there is one, or its first letter in a circle.
+struct AppIcon: View {
+    let app: AppUsage
+    var size: CGFloat = 28
+    var body: some View {
+        if app.bundlePath == nil, !app.isSystem, !Skins.current.native {
+            Text(app.name.prefix(1).uppercased()).font(.ui(size: size * 0.46, weight: .semibold)).foregroundStyle(Theme.ink2).frame(width: size, height: size)
+                .overlay(Circle().strokeBorder(Skins.current.palette.edge, lineWidth: 1)).accessibilityHidden(true)
+        } else { Image(nsImage: Icons.icon(for: app)).resizable().frame(width: size, height: size).accessibilityHidden(true) }
     }
 }
 
 struct HardwareView: View {
     @EnvironmentObject var monitor: SystemMonitor
     @EnvironmentObject var model: AppModel
-    @State private var detail: VitalID?
-
-    private let chip = SystemStats.sysctlString("machdep.cpu.brand_string") ?? "Apple silicon"
-    private let modelID = SystemStats.sysctlString("hw.model") ?? "Mac"
-
-    private var thermal: (String, Color) {
-        switch monitor.snap.thermal {
-        case .nominal: return ("Cool", Theme.accent)
-        case .fair: return ("Warm", Theme.net)
-        case .serious: return ("Hot: throttling likely", Theme.warn)
-        case .critical: return ("Critical", Theme.warn)
-        @unknown default: return ("Unknown", .secondary)
-        }
-    }
-
-    /// Inside the Heart page: no scroll view or page title of its own, just a section.
-    var embedded = false
+    @ObservedObject private var home = HomeModel.shared
+    @ObservedObject private var heat = HeatProbe.shared
     @ObservedObject private var probe = NetProbe.shared
+    @State private var detail: VitalID?
     @State private var showNetwork = false
 
-    /// " · mostly Chrome" when one app is behind a busy channel.
-    private func cause(_ id: String) -> String {
-        guard let f = monitor.heart?.factors.first(where: { $0.id == id }), let c = f.cause, f.stress > 0.3 else { return "" }
-        return " · mostly \(c)"
-    }
-    private var macLine: String { "\(chip) · \(modelID) · macOS \(ProcessInfo.processInfo.operatingSystemVersion.majorVersion).\(ProcessInfo.processInfo.operatingSystemVersion.minorVersion)" }
+    private var chip: String { Shots.active ? "Apple M3 Pro" : MacFacts.chip }
 
     var body: some View {
-        Group {
-            if embedded {
-                content.vitalDetail($detail, monitor: monitor, model: model)
-            } else {
-                ScrollView { content.padding(28).padding(.top, 8) }
-                    .vitalDetail($detail, monitor: monitor, model: model)
-            }
-        }
-        .sheet(isPresented: $showNetwork) { NetworkDetailSheet().environmentObject(monitor) }
-    }
-
-    private var content: some View {
-            VStack(alignment: .leading, spacing: 18) {
-                if embedded {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("YOUR MAC").font(.ui(size: 11, weight: .semibold)).kerning(0.8).foregroundStyle(.secondary)
-                        Text(macLine).font(.ui(size: 12)).foregroundStyle(.secondary)
-                        Text("Click a card to see what's behind it.").font(.ui(size: 11)).foregroundStyle(.tertiary).padding(.top, 4)
-                    }
-                    .padding(.top, 10)
-                } else {
-                    PageTitle(title: "Hardware", subtitle: macLine)
-                }
-
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 300), spacing: 16)], spacing: 16) {
-                    StatCard(title: "Processor", value: Fmt.pct(monitor.snap.cpu),
-                             detail: "\(ProcessInfo.processInfo.activeProcessorCount) cores active" + cause("cpu"),
-                             history: monitor.cpuHistory, color: Theme.cpu)
-                        .contentShape(Rectangle()).onTapGesture { detail = VitalID(id: "cpu") }
-
-                    memoryCard
-                        .contentShape(Rectangle()).onTapGesture { detail = VitalID(id: "mem") }
-
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text("NETWORK").font(.ui(size: 10, weight: .semibold)).kerning(0.8).foregroundStyle(.secondary)
-                        HStack(spacing: 18) {
-                            VStack(alignment: .leading) {
-                                Text("↓ \(Fmt.rate(monitor.snap.netIn))").font(.ui(size: 18, weight: .semibold, design: .rounded))
-                                Sparkline(values: monitor.netInHistory, color: Theme.net).frame(height: 40)
-                            }
-                            VStack(alignment: .leading) {
-                                Text("↑ \(Fmt.rate(monitor.snap.netOut))").font(.ui(size: 18, weight: .semibold, design: .rounded))
-                                Sparkline(values: monitor.netOutHistory, color: Theme.accent).frame(height: 40)
-                            }
-                        }
-                        HStack {
-                            Text(probe.summary).font(.ui(size: 11)).foregroundStyle(.secondary)
-                            Spacer()
-                            Image(systemName: "chevron.right").font(.ui(size: 10)).foregroundStyle(.tertiary)
-                        }
-                    }
-                    .padding(14).glass()
-                    .contentShape(Rectangle()).onTapGesture { showNetwork = true }
-                    .onAppear { probe.start() }
-
-                    batteryCard
-                        .contentShape(Rectangle()).onTapGesture { detail = VitalID(id: "battery") }
-
-                    VStack(alignment: .leading, spacing: 10) {
-                        Text("THERMALS").font(.ui(size: 10, weight: .semibold)).kerning(0.8).foregroundStyle(.secondary)
-                        HStack(spacing: 12) {
-                            Image(systemName: "thermometer.medium").font(.ui(size: 30)).foregroundStyle(thermal.1)
-                            VStack(alignment: .leading, spacing: 3) {
-                                Text(thermal.0).font(.ui(size: 20, weight: .semibold, design: .rounded))
-                                Text("macOS thermal state").font(.ui(size: 11)).foregroundStyle(.secondary)
-                            }
-                        }
-                        Text("Up \(Fmt.duration(ProcessInfo.processInfo.systemUptime)) since last restart")
-                            .font(.ui(size: 12)).foregroundStyle(.secondary)
-                    }
-                    .padding(14).frame(maxWidth: .infinity, alignment: .leading).glass()
-                    .contentShape(Rectangle()).onTapGesture { detail = VitalID(id: "thermal") }
-
-                    HStack(spacing: 16) {
-                        ZStack {
-                            Ring(value: monitor.snap.diskUsedFraction, color: Theme.load(monitor.snap.diskUsedFraction * 100), lineWidth: 9)
-                            Image(systemName: "internaldrive").foregroundStyle(.secondary)
-                        }
-                        .frame(width: 70, height: 70)
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text("STARTUP DISK").font(.ui(size: 10, weight: .semibold)).kerning(0.8).foregroundStyle(.secondary)
-                            Text("\(Fmt.bytes(monitor.snap.diskFree)) free").font(.ui(size: 20, weight: .semibold, design: .rounded))
-                            Text("of \(Fmt.bytes(monitor.snap.diskTotal))").font(.ui(size: 12)).foregroundStyle(.secondary)
-                        }
-                        Spacer()
-                    }
-                    .padding(14).glass()
-                    .contentShape(Rectangle()).onTapGesture { detail = VitalID(id: "disk") }
-                }
-                Text("Click any card to see what's behind it.").font(.ui(size: 11)).foregroundStyle(.tertiary)
-            }
-    }
-
-    private var memoryCard: some View {
         let s = monitor.snap
-        let total = Double(max(s.memTotal, 1))
-        return VStack(alignment: .leading, spacing: 8) {
-            Text("MEMORY").font(.ui(size: 10, weight: .semibold)).kerning(0.8).foregroundStyle(.secondary)
-            Text("\(Fmt.mem(s.memUsed)) of \(Fmt.mem(s.memTotal))").font(.ui(size: 20, weight: .semibold, design: .rounded))
-            if !cause("mem").isEmpty {
-                Text("Mostly \(cause("mem").replacingOccurrences(of: " · mostly ", with: ""))").font(.ui(size: 11)).foregroundStyle(.secondary)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 20) {
+                PageHead(kicker: "Hardware", title: "\(Clock.computer), with \(chip).", note: "\(Fmt.gb(s.memTotal)) of memory, \(Fmt.gb(s.diskTotal)) of storage, and \(MacFacts.macOS)")
+                ReadingList(readings: Readings.heart(monitor, home, heat.celsius)) { detail = Readings.detail($0.id) }
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 260), spacing: 28, alignment: .top)], alignment: .leading, spacing: 20) {
+                    split
+                    network
+                    facts
+                    if let b = s.battery { battery(b) }
+                }
+                HStack(spacing: 8) {
+                    Button("Drive Health") { model.route = .tool(.diskhealth) }
+                    Button("Temperatures and Fans") { model.route = .tool(.sensors) }
+                    Button("Wi-Fi") { model.route = .tool(.wifi) }
+                }
             }
+            .pagePad()
+        }
+        .vitalDetail($detail, monitor: monitor, model: model)
+        .sheet(isPresented: $showNetwork) { NetworkDetailSheet().environmentObject(monitor).themedPanel() }
+        .onAppear { heat.start(); probe.start(); home.load() }
+        .onDisappear { heat.stop() }
+    }
+
+    /// Where the memory goes, and why the apps in Apps don't add up to all of it.
+    private var split: some View {
+        let s = monitor.snap, total = Double(max(s.memTotal, 1))
+        let parts: [(String, UInt64, Color)] = [("Apps", s.memApp, Theme.series(0)), ("macOS", s.memWired, Theme.series(1)), ("Compressed", s.memCompressed, Theme.series(2))]
+        return VStack(alignment: .leading, spacing: 8) {
+            Heading("Where the memory goes")
             GeometryReader { g in
                 HStack(spacing: 2) {
-                    Rectangle().fill(Theme.mem).frame(width: g.size.width * Double(s.memApp) / total)
-                    Rectangle().fill(Theme.net).frame(width: g.size.width * Double(s.memWired) / total)
-                    Rectangle().fill(Theme.cpu).frame(width: g.size.width * Double(s.memCompressed) / total)
-                    Rectangle().fill(Color.primary.opacity(0.08))
+                    ForEach(parts.indices, id: \.self) { i in Rectangle().fill(parts[i].2).frame(width: max(0, g.size.width * Double(parts[i].1) / total)) }
+                    Rectangle().fill(Skins.current.palette.track)
                 }
-                .clipShape(Capsule())
+                .clipShape(RoundedRectangle(cornerRadius: min(5, Skins.current.metrics.radius)))
             }
             .frame(height: 10)
-            HStack(spacing: 12) {
-                legend("App", s.memApp, Theme.mem)
-                legend("Wired", s.memWired, Theme.net)
-                legend("Compressed", s.memCompressed, Theme.cpu)
-            }
-            Text("Swap used: \(Fmt.mem(s.swapUsed))").font(.ui(size: 11)).foregroundStyle(.secondary)
-        }
-        .padding(14).frame(maxWidth: .infinity, alignment: .leading).glass()
-    }
-
-    private func legend(_ t: String, _ v: UInt64, _ c: Color) -> some View {
-        HStack(spacing: 4) {
-            Circle().fill(c).frame(width: 7, height: 7)
-            Text("\(t) \(Fmt.bytes(v))").font(.ui(size: 11)).foregroundStyle(.secondary)
-        }
-    }
-
-    private static func powerStatus(_ b: BatteryInfo) -> String {
-        if b.charging { return "Charging" }
-        if b.onAC { return "On power adapter" }
-        if let m = b.minutesLeft { return "\(Fmt.duration(TimeInterval(m * 60))) left" }
-        return "On battery"
-    }
-
-    @ViewBuilder private var batteryCard: some View {
-        if let b = monitor.snap.battery {
-            HStack(spacing: 16) {
-                ZStack {
-                    Ring(value: b.percent / 100, color: b.percent < 20 ? Theme.warn : Theme.accent, lineWidth: 9)
-                    Image(systemName: b.charging ? "bolt.fill" : "battery.100").foregroundStyle(.secondary)
+            ForEach(parts.indices, id: \.self) { i in
+                HStack(spacing: 8) {
+                    Circle().fill(parts[i].2).frame(width: 8, height: 8)
+                    FactRow(parts[i].0, Fmt.gb(parts[i].1, 1))
                 }
-                .frame(width: 70, height: 70)
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("BATTERY").font(.ui(size: 10, weight: .semibold)).kerning(0.8).foregroundStyle(.secondary)
-                    Text(Fmt.pct(b.percent)).font(.ui(size: 20, weight: .semibold, design: .rounded))
-                    Text(Self.powerStatus(b))
-                        .font(.ui(size: 12)).foregroundStyle(.secondary)
-                    HStack(spacing: 10) {
-                        if let c = b.cycles { Text("\(c) cycles") }
-                        if let h = b.health { Text("Health \(Fmt.pct(h))") }
-                    }
-                    .font(.ui(size: 11)).foregroundStyle(.secondary)
-                }
-                Spacer()
             }
-            .padding(14).glass()
-        } else {
-            VStack(alignment: .leading, spacing: 6) {
-                Text("POWER").font(.ui(size: 10, weight: .semibold)).kerning(0.8).foregroundStyle(.secondary)
-                Text("Plugged in, no battery").font(.ui(size: 18, weight: .semibold, design: .rounded))
-            }
-            .padding(14).frame(maxWidth: .infinity, alignment: .leading).glass()
+            FactRow("Spilled onto the disk", s.swapUsed == 0 ? "None" : Fmt.gb(s.swapUsed, 1))
         }
+        .padding(14).glass(12, .tile)
+    }
+
+    private var network: some View {
+        Button { showNetwork = true } label: {
+            VStack(alignment: .leading, spacing: 8) {
+                Heading("Internet")
+                FactRow("Coming in", Fmt.rate(monitor.snap.netIn))
+                Trend(values: monitor.netInHistory, color: Theme.series(0)).frame(height: 28)
+                FactRow("Going out", Fmt.rate(monitor.snap.netOut))
+                Trend(values: monitor.netOutHistory, color: Theme.series(1)).frame(height: 28)
+                Text(probe.summary).font(.ui(size: 12)).foregroundStyle(Theme.ink2)
+            }
+            .padding(14).glass(12, .tile).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain).help("See the connection, how fast it answers, and the busiest moment lately")
+    }
+
+    private var facts: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Heading("This Mac")
+            FactRow("Chip", chip)
+            FactRow("Cores", "\(ProcessInfo.processInfo.activeProcessorCount)")
+            FactRow("Model", Shots.active ? "MacBook Pro" : MacFacts.model)
+            FactRow("On for", Clock.upFor)
+            if !Shots.active, let d = MacFacts.setupDate { FactRow("Set up", "\(d.formatted(date: .abbreviated, time: .omitted)), \(MacFacts.age(since: d)) ago") }
+        }
+        .padding(14).glass(12, .tile)
+    }
+
+    private func battery(_ b: BatteryInfo) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Heading("Battery")
+            if let h = b.health { FactRow("Holds", "\(Int(h))% of what it did when new"); Meter(value: h / 100, mark: 0.8, tone: h < 80 ? .strain : .reading) }
+            if let c = b.cycles { FactRow("Charge cycles", "\(c) of about 1,000") }
+            FactRow("Power", b.charging ? "Charging" : b.onAC ? "Plugged in" : "Not plugged in")
+        }
+        .padding(14).glass(12, .tile)
+    }
+}
+
+/// A fact and its value, at either end of the line.
+struct FactRow: View {
+    let name: String, value: String
+    init(_ name: String, _ value: String) { self.name = name; self.value = value }
+    var body: some View {
+        HStack(spacing: 12) {
+            Text(name).foregroundStyle(Theme.ink2)
+            Spacer(minLength: 8)
+            Text(value).monospacedDigit().lineLimit(1).truncationMode(.middle)
+        }
+        .font(.ui(size: 13)).accessibilityElement(children: .combine)
     }
 }
 
@@ -478,16 +369,114 @@ struct MenuPanel: View {
     @State private var testing = false
     @State private var showNetworks = false
 
+    @ObservedObject private var home = HomeModel.shared
+    @ObservedObject private var heat = HeatProbe.shared
+    @ObservedObject private var needs = Needs.shared
+
     var body: some View {
+        Group { if Skins.current.native { earlier } else { drawn } }
+            .onAppear { bt.start(); micMuted = Mic.muted; heat.start(); home.load(); if Skins.current.native { measureCaches() } }
+            .onDisappear { bt.stop(); heat.stop() }
+    }
+
+    // MARK: The panel, in the shared pieces
+
+    private var drawn: some View {
+        let pad = min(16, Skins.current.metrics.pad)
+        return VStack(alignment: .leading, spacing: 12) {
+            Button { openMain(.heart) } label: {
+                VStack(spacing: 8) {
+                    HStack(alignment: .bottom, spacing: 6) {
+                        Text(Needs.sentence(needs.list.count)).font(.ui(size: 15, weight: .semibold)).fixedSize(horizontal: false, vertical: true).frame(maxWidth: 170, alignment: .leading)
+                        Spacer(minLength: 4)
+                        Text("\(Int(monitor.bpm.rounded()))").font(.ui(size: 30, weight: .medium)).monospacedDigit().fixedSize()
+                        Text("bpm, \(Beats.word(monitor.bpm))").font(.ui(size: 12)).foregroundStyle(Theme.ink2).padding(.bottom, 4).fixedSize()
+                    }
+                    .padding(.horizontal, pad)
+                    PulseLine(bpm: monitor.bpm, color: Beats.color(monitor.bpm), place: .panel).frame(height: 58)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain).help("Your Mac's heart rate. Click for more.")
+            Group {
+                HStack(spacing: 6) {
+                    ThemeSegments(selection: Binding(get: { customizing ? "" : (tab == "wifi" ? "net" : tab) }, set: { tab = $0; customizing = false }),
+                                  options: [("vitals", "Vitals"), ("net", "Connectivity"), ("sound", "Sound")])
+                    Button { customizing.toggle() } label: { ToolGlyph(symbol: "slider.horizontal.3", kit: "filter", on: customizing) }.buttonStyle(.plain).iconHelp("Choose what shows in the menu bar")
+                }
+                // a fixed height: the menu bar window moves when its size changes, so every tab gets the same box
+                ScrollView(.vertical, showsIndicators: false) {
+                    Group {
+                        if customizing { customize }
+                        else {
+                            switch tab {
+                            case "net", "wifi": connectivity.onAppear { Permissions.shared.askWhenNeeded(.bluetooth) }
+                            case "sound": sound.onAppear { Permissions.shared.askWhenNeeded(.audio) }
+                            default: readings
+                            }
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .topLeading)
+                }
+                .frame(height: 300)
+                Hairline()
+                HStack(spacing: 8) {
+                    Button { openMain(nil) } label: { Text("Open Triage").frame(maxWidth: .infinity) }.buttonStyle(.main)
+                    Button { openMain(.clean) } label: { Text("Free Up Space").frame(maxWidth: .infinity) }
+                }
+                HStack(spacing: 14) {
+                    Button("Search") { GlobalSearch.shared.show() }.help("Search from any app (⌥Space)")
+                    Button("Settings") { OpenSettings.section(nil) }
+                    Spacer()
+                    TrialChip()
+                    Button("Quit") { NSApp.terminate(nil) }
+                }
+                .buttonStyle(.quiet).controlSize(.small)
+            }
+            .padding(.horizontal, pad)
+        }
+        .padding(.top, 16).padding(.bottom, 12)
+        .frame(width: 340)
+    }
+
+    private var readings: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(Readings.panel(monitor, home, heat.celsius)) { r in
+                HStack(spacing: 14) {
+                    Text(r.name).frame(width: 76, alignment: .leading)
+                    Meter(value: r.value, mark: r.mark, tone: r.tone)
+                    Text(r.short + (r.past.map { ", \($0)" } ?? "")).monospacedDigit().foregroundStyle(r.past == nil ? Theme.ink2 : Theme.ink).lineLimit(1).minimumScaleFactor(0.8).frame(width: 96, alignment: .trailing)
+                }
+                .font(.ui(size: 13)).frame(height: 29)
+                .accessibilityElement(children: .ignore).accessibilityLabel(r.name).accessibilityValue(r.spoken)
+            }
+            Hairline().padding(.vertical, 8)
+            Text("Using the most").font(.ui(size: 12)).foregroundStyle(Theme.ink2)
+            ForEach(Array(monitor.apps.filter(\.canQuit).sorted { $0.memory > $1.memory }.prefix(3))) { app in
+                HStack(spacing: 14) {
+                    Text(app.name).lineLimit(1)
+                    Spacer()
+                    Text(Fmt.gb(app.memory, 1)).monospacedDigit().foregroundStyle(Theme.ink2)
+                    Button("Quit") { monitor.quit(app); UndoCenter.shared.show("Asked \(app.name) to quit") }.buttonStyle(.quiet).accessibilityLabel("Quit \(app.name)")
+                }
+                .font(.ui(size: 13)).frame(height: 30)
+            }
+            if let e = Skins.current.extra(.panel) { e.padding(.top, 8) }
+        }
+    }
+
+    // MARK: The looks from before skins
+
+    private var earlier: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 6) {
                 ThemeSegments(selection: Binding(get: { customizing ? "" : (tab == "wifi" ? "net" : tab) }, set: { tab = $0; customizing = false }),
                               options: [("vitals", "Vitals", "heart.fill"), ("net", "Wi-Fi & Bluetooth", "wifi"), ("sound", "Sound", "speaker.wave.2.fill")], iconOnly: true)
                 Button { customizing.toggle() } label: {
-                    Image(systemName: "slider.horizontal.3").frame(width: 26, height: 22)
-                        .foregroundStyle(customizing ? Theme.accent : .secondary)
+                    Icon("slider.horizontal.3").frame(width: 26, height: 22)
+                        .foregroundStyle(customizing ? Theme.accent : Theme.ink2)
                 }
-                .buttonStyle(.borderless).iconHelp("Choose what shows in the menu bar")
+                .buttonStyle(.quiet).iconHelp("Choose what shows in the menu bar")
             }
             // Fixed height: the menu bar window re-anchors when its size changes, so every tab gets the same box.
             ScrollView(.vertical, showsIndicators: false) {
@@ -509,22 +498,20 @@ struct MenuPanel: View {
         .padding(10)
         .frame(width: 340)
         .background(Theme.bg)
-        .onAppear { bt.start(); micMuted = Mic.muted; measureCaches() }
-        .onDisappear { bt.stop() }
     }
 
     // MARK: Vitals
 
     private var vitals: some View {
         let s = monitor.snap
-        let color = monitor.heart?.color ?? Theme.accent
+        let color = Beats.color(monitor.bpm)
         return VStack(alignment: .leading, spacing: 8) {
             Button { openMain() } label: {
                 HStack(spacing: 10) {
                     VStack(alignment: .leading, spacing: 1) {
                         Text("\(Int(monitor.bpm.rounded()))")
                             .font(.ui(size: 26, weight: .semibold, design: .rounded)).monospacedDigit().foregroundStyle(color)
-                        Text("bpm · \(monitor.heart?.status ?? "—")").font(.ui(size: 10)).foregroundStyle(.secondary)
+                        Text("bpm, \(Beats.word(monitor.bpm))").font(.ui(size: 10)).foregroundStyle(.secondary)
                     }
                     .fixedSize()
                     PulseLine(bpm: monitor.bpm, color: color).frame(height: 36)
@@ -543,7 +530,7 @@ struct MenuPanel: View {
                 stat("Disk free", Fmt.bytes(s.diskFree), Theme.accent)
             }
 
-            Text("USING THE MOST").font(.ui(size: 10, weight: .semibold)).kerning(0.6).foregroundStyle(.secondary).padding(.top, 2)
+            Heading("Using the most").padding(.top, 2)
             ForEach(Array(monitor.topByCPU.filter { $0.canQuit }.prefix(3))) { app in
                 HStack(spacing: 8) {
                     Image(nsImage: Icons.icon(for: app)).resizable().frame(width: 18, height: 18)
@@ -556,9 +543,9 @@ struct MenuPanel: View {
                         monitor.quit(app)
                         UndoCenter.shared.show("Quit \(app.name) · \(Fmt.mem(app.memory)) of memory back")
                     } label: {
-                        Image(systemName: "xmark").font(.ui(size: 9, weight: .bold))
+                        Icon("xmark").font(.ui(size: 9, weight: .bold))
                             .frame(width: 22, height: 22)
-                            .background(Color.primary.opacity(0.08), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+                            .background(Theme.ink.opacity(0.08), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
                     }
                     .buttonStyle(.plain).iconHelp("Quit \(app.name)")
                 }
@@ -576,7 +563,7 @@ struct MenuPanel: View {
         }
         .padding(.horizontal, 7).padding(.vertical, 5)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+        .background(Theme.ink.opacity(0.05), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
     }
 
     private var fixes: some View {
@@ -608,8 +595,8 @@ struct MenuPanel: View {
                 Text(sub).font(.ui(size: 9)).opacity(0.75).lineLimit(1).minimumScaleFactor(0.8)
             }
             .frame(maxWidth: .infinity, minHeight: 38)
-            .background(enabled ? Theme.accent.opacity(0.9) : Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
-            .foregroundStyle(enabled ? Color.white : Color.secondary)
+            .background(enabled ? Theme.accent.opacity(0.9) : Theme.ink.opacity(0.06), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+            .foregroundStyle(enabled ? Color.white : Theme.ink2)
         }
         .buttonStyle(.plain).disabled(!enabled).iconHelp(help)
     }
@@ -643,17 +630,16 @@ struct MenuPanel: View {
     private var connectivity: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 10) {
-                Image(systemName: wifi.powerOn ? "wifi" : "wifi.slash").frame(width: 20)
+                Icon(wifi.powerOn ? "wifi" : "wifi.slash").frame(width: 20)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(wifi.powerOn ? (wifi.ssid ?? "Not connected") : "Wi-Fi is off").font(.ui(size: 13, weight: .semibold)).lineLimit(1)
                     Text(wifiDetail).font(.ui(size: 10)).foregroundStyle(.secondary).lineLimit(1)
                 }
                 Spacer()
                 Toggle("", isOn: Binding(get: { wifi.powerOn }, set: { wifi.setPower($0) }))
-                    .toggleStyle(.switch).labelsHidden().controlSize(.small)
+                    .toggleStyle(.skinSwitch).noLabel().controlSize(.small)
             }
-            .padding(8)
-            .background((wifi.powerOn ? Theme.accent.opacity(0.12) : Color.primary.opacity(0.05)), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .padding(.vertical, 8)
 
             if wifi.powerOn {
                 HStack(spacing: 6) {
@@ -666,7 +652,7 @@ struct MenuPanel: View {
                     }
                 }
                 Button { showNetworks.toggle(); if showNetworks { wifi.scan() } } label: {
-                    HStack { Text("Other networks").font(.ui(size: 12, weight: .semibold)); Spacer(); Image(systemName: showNetworks ? "chevron.down" : "chevron.right").font(.ui(size: 10)) }
+                    HStack { Text("Other networks").font(.ui(size: 12, weight: .semibold)); Spacer(); Icon(showNetworks ? "chevron.down" : "chevron.right").font(.ui(size: 10)) }
                         .foregroundStyle(.secondary).frame(minHeight: 26).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -675,23 +661,23 @@ struct MenuPanel: View {
 
             Divider().padding(.vertical, 2)
             HStack(spacing: 10) {
-                Image(systemName: "wave.3.right").foregroundStyle(Theme.cpu).frame(width: 20)
+                Icon("wave.3.right").foregroundStyle(Theme.cpu).frame(width: 20)
                 Text("Bluetooth").font(.ui(size: 13, weight: .semibold))
                 Spacer()
                 Toggle("", isOn: Binding(get: { bt.powerOn }, set: { bt.setPower($0) }))
-                    .toggleStyle(.switch).labelsHidden().controlSize(.small)
+                    .toggleStyle(.skinSwitch).noLabel().controlSize(.small)
             }
             if bt.powerOn {
                 if bt.devices.isEmpty {
-                    Text("No paired devices yet. Pair new ones in System Settings › Bluetooth.").font(.ui(size: 11)).foregroundStyle(.secondary)
+                    Text("No paired devices yet. Pair new ones in System Settings, Bluetooth.").font(.ui(size: 11)).foregroundStyle(.secondary)
                 }
                 ForEach(bt.devices) { d in
                     Button { bt.toggle(d) } label: {
                         HStack(spacing: 10) {
-                            Image(systemName: d.symbol).font(.ui(size: 11))
+                            Icon(d.symbol).font(.ui(size: 11))
                                 .frame(width: 26, height: 26)
-                                .background(d.connected ? Theme.cpu : Color.primary.opacity(0.08), in: Circle())
-                                .foregroundStyle(d.connected ? Color.white : Color.secondary)
+                                .background(d.connected ? Theme.button : Theme.ink.opacity(0.08), in: Circle())
+                                .foregroundStyle(d.connected ? Theme.onButton : Theme.ink2)
                             VStack(alignment: .leading, spacing: 1) {
                                 Text(d.name).font(.ui(size: 12, weight: .semibold)).lineLimit(1)
                                 Text(bt.busy == d.id ? "Working…" : d.connected ? (d.detail ?? "Connected") : "Not connected · click to connect")
@@ -699,7 +685,7 @@ struct MenuPanel: View {
                             }
                             Spacer()
                             if d.connected, let b = d.battery {
-                                Text("\(b)%").font(.ui(size: 11, design: .monospaced)).foregroundStyle(b < 25 ? Theme.warn : Color.secondary)
+                                Text("\(b)%").font(.ui(size: 11, design: .monospaced)).foregroundStyle(b < 25 ? Theme.warn : Theme.ink2)
                             }
                         }
                         .frame(minHeight: 34).contentShape(Rectangle())
@@ -725,7 +711,7 @@ struct MenuPanel: View {
                 Text(sub).font(.ui(size: 9)).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.8)
             }
             .frame(maxWidth: .infinity, minHeight: 36)
-            .background(Color.primary.opacity(0.07), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+            .background(Skins.current.palette.hover, in: RoundedRectangle(cornerRadius: min(9, Skins.current.metrics.radius), style: .continuous))
         }
         .buttonStyle(.plain)
     }
@@ -751,20 +737,19 @@ struct MenuPanel: View {
             MixerPanel(compact: true)
             HStack(spacing: 10) {
                 Button { Mic.setMuted(!micMuted); micMuted = Mic.muted } label: {
-                    Image(systemName: micMuted ? "mic.slash.fill" : "mic.fill")
+                    Icon(micMuted ? "mic.slash.fill" : "mic.fill")
                         .frame(width: 26, height: 26)
-                        .background((micMuted ? Theme.warn : Theme.accent).opacity(0.9), in: RoundedRectangle(cornerRadius: 7, style: .continuous))
-                        .foregroundStyle(Color.white)
+                        .background(micMuted ? Theme.warn : Theme.button, in: RoundedRectangle(cornerRadius: min(7, Skins.current.metrics.radius), style: .continuous))
+                        .foregroundStyle(micMuted ? Skins.current.palette.onStrain : Theme.onButton)
                 }
                 .buttonStyle(.plain).iconHelp(micMuted ? "Unmute the microphone" : "Mute the microphone for every app")
                 VStack(alignment: .leading, spacing: 1) {
                     Text(Mic.name).font(.ui(size: 12, weight: .semibold)).lineLimit(1)
-                    Text(micMuted ? "Muted for every app" : "On · click to mute it everywhere").font(.ui(size: 10)).foregroundStyle(.secondary)
+                    Text(micMuted ? "Muted for every app" : "On. Click to mute it everywhere").font(.ui(size: 10)).foregroundStyle(.secondary)
                 }
                 Spacer()
             }
-            .padding(8)
-            .background(Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .padding(.vertical, 8)
         }
     }
 
@@ -773,21 +758,19 @@ struct MenuPanel: View {
     private var customize: some View {
         let on = Set(barItems.split(separator: ",").map(String.init))
         return VStack(alignment: .leading, spacing: 2) {
-            Text("SHOW IN MENU BAR").font(.ui(size: 10, weight: .semibold)).kerning(0.6).foregroundStyle(.secondary)
+            Heading("Show in menu bar")
             Text("Pick what you want to see without opening anything.").font(.ui(size: 11)).foregroundStyle(.secondary).padding(.bottom, 4)
             ForEach(BarItem.allCases) { item in
                 let sel = on.contains(item.rawValue)
-                Button { barItems = BarItem.toggle(item, in: barItems) } label: {
+                HStack(spacing: 8) {
                     HStack(spacing: 8) {
-                        Image(systemName: sel ? "checkmark.square.fill" : "square").foregroundStyle(sel ? Theme.accent : Color.secondary)
-                        Text(item.title).font(.ui(size: 12))
+                        Toggle(item.title, isOn: Binding(get: { sel }, set: { _ in barItems = BarItem.toggle(item, in: barItems) })).toggleStyle(.skinCheck).font(.ui(size: 12))
                         Spacer()
                         Text(MenuBarText.compose(monitor, items: item.rawValue, icon: true))
                             .font(.ui(size: 11, design: .monospaced)).foregroundStyle(.secondary).lineLimit(1)
                     }
-                    .frame(minHeight: 28).contentShape(Rectangle())
+                    .frame(minHeight: 28)
                 }
-                .buttonStyle(.plain)
             }
             Toggle("Show the heart icon", isOn: $showIcon).font(.ui(size: 12)).padding(.top, 4)
         }
@@ -797,9 +780,9 @@ struct MenuPanel: View {
 
     private var footer: some View {
         HStack {
-            Button { GlobalSearch.shared.show() } label: { Image(systemName: "magnifyingglass") }
+            Button { GlobalSearch.shared.show() } label: { Icon("magnifyingglass") }
                 .iconHelp("Smart Search (⌥Space)")
-            Button { OpenSettings.section(nil) } label: { Image(systemName: "gearshape") }
+            Button { OpenSettings.section(nil) } label: { Icon("gearshape") }
                 .iconHelp("Settings")
             Button("Open Triage") { openMain() }
             Spacer()
@@ -809,76 +792,15 @@ struct MenuPanel: View {
         .controlSize(.small)
     }
 
-    private func openMain() {
+    private func openMain(_ to: Route? = nil) {
         openWindow(id: "main")
         NSApp.activate(ignoringOtherApps: true)
+        switch to {
+        case .heart: SearchCommands.go("heart")
+        case .clean: SearchCommands.go("clean")
+        default: break
+        }
     }
 }
 
 
-/// "In use 13.2 GB = apps 9.1 GB + macOS and drivers 2.8 GB + compressed 1.3 GB", as a bar and one line, plus swap.
-/// The whole Mac in one row, each number split into who's using it. The PC's is the same. Click a card for more.
-struct AppsSummary: View {
-    @EnvironmentObject var monitor: SystemMonitor
-    let open: (String) -> Void
-    let network: () -> Void
-
-    var body: some View {
-        let s = monitor.snap, apps = monitor.apps
-        let all = apps.reduce(0) { $0 + $1.cpu }, mac = apps.filter(\.isSystem).reduce(0) { $0 + $1.cpu }
-        let top = apps.filter { !$0.isSystem }.max { $0.cpu < $1.cpu }
-        let system = s.memUsed > s.memApp ? s.memUsed - s.memApp : 0
-        let busiest: String = if let top, top.cpu >= 1 { "Busiest: \(top.name), \(Fmt.pct(top.cpu)). " } else { "" }
-        let listed = Fmt.mem(apps.reduce(0) { $0 + $1.memory })
-        let memTip = "The apps listed hold \(listed). macOS is its own \(Fmt.mem(s.memWired)) plus \(Fmt.mem(s.memCompressed)) of compressed memory."
-        let swapTip = s.swapUsed > 0 ? " Swap: \(Fmt.mem(s.swapUsed)) on disk, not counted." : ""
-        HStack(spacing: 12) {
-            card("CPU", Fmt.pct(all), "\(ProcessInfo.processInfo.activeProcessorCount) cores", monitor.cpuHistory, 100, Theme.cpu,
-                 [("Apps", all - mac, Fmt.pct(all - mac)), ("macOS", mac, Fmt.pct(mac))],
-                 busiest + "macOS is its services, drivers, and short jobs.") { open("cpu") }
-            // why the list doesn't add up to the memory in use: macOS's own belongs to no app, compressed memory isn't
-            // counted under the app it came from, and swap is on disk
-            card("Memory", Fmt.mem(s.memUsed), "of \(Fmt.mem(s.memTotal))", monitor.memHistory, 100, Theme.mem,
-                 [("Apps", Double(s.memApp), Fmt.mem(s.memApp)), ("macOS", Double(system), Fmt.mem(system))],
-                 memTip + swapTip) { open("mem") }
-            card("Network", Fmt.rate(s.netIn + s.netOut), "", monitor.netInHistory, nil, Theme.net,
-                 [("Down", s.netIn, Fmt.rate(s.netIn)), ("Up", s.netOut, Fmt.rate(s.netOut))],
-                 "Everything coming in and going out of this Mac.", network)
-        }
-    }
-
-    private func card(_ title: String, _ value: String, _ of: String, _ history: [Double], _ most: Double?, _ tint: Color,
-                      _ parts: [(String, Double, String)], _ tip: String, _ act: @escaping () -> Void) -> some View {
-        let total = max(parts.reduce(0) { $0 + $1.1 }, 0.0001)
-        let color: (Int) -> Color = { $0 == 0 ? tint : Color.secondary.opacity(0.6) }
-        return VStack(alignment: .leading, spacing: 6) {
-            HStack {
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(title.uppercased()).font(.ui(size: 10, weight: .semibold)).kerning(0.8).foregroundStyle(.secondary)
-                    HStack(alignment: .firstTextBaseline, spacing: 6) {
-                        Text(value).font(.ui(size: 20, weight: .bold, design: .rounded)).monospacedDigit().foregroundStyle(tint)
-                        Text(of).font(.ui(size: 11)).foregroundStyle(.secondary)
-                    }
-                }
-                Spacer(minLength: 6)
-                Sparkline(values: history, maxValue: most, color: tint).frame(width: 84, height: 26)
-            }
-            GeometryReader { g in
-                HStack(spacing: 2) {
-                    ForEach(parts.indices, id: \.self) { i in
-                        Capsule().fill(color(i)).frame(width: max(3, (g.size.width - 2) * parts[i].1 / total))
-                    }
-                }
-            }
-            .frame(height: 5).clipped()
-            HStack(spacing: 12) {
-                ForEach(parts.indices, id: \.self) { i in
-                    HStack(spacing: 5) { Circle().fill(color(i)).frame(width: 7, height: 7); Text("\(parts[i].0) \(parts[i].2)") }
-                }
-            }
-            .font(.ui(size: 11)).monospacedDigit().foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.8)
-        }
-        .padding(12).frame(maxWidth: .infinity, alignment: .leading).glass()
-        .contentShape(Rectangle()).onTapGesture(perform: act).help(tip)
-    }
-}

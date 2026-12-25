@@ -53,8 +53,8 @@ struct GetPhoneCard: View {
         .glass(12)
         .overlay(alignment: .topTrailing) {
             if let onClose {
-                Button(action: onClose) { Image(systemName: "xmark").font(.system(size: 11, weight: .semibold)) }
-                    .buttonStyle(.borderless).foregroundStyle(.secondary).padding(10)
+                Button(action: onClose) { Icon("xmark").font(.system(size: 11, weight: .semibold)) }
+                    .buttonStyle(.quiet).foregroundStyle(.secondary).padding(10)
                     .help("Hide this. It stays in Settings › Phone.")
                     .accessibilityLabel("Hide Get Triage on your phone")
             }

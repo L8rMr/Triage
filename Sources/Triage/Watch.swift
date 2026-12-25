@@ -13,6 +13,8 @@ final class Watch {
     private var now: [String: Double] = [:]          // the last reading of each, for the page
     private var waiting: [WatchPost] = []
     private var recent: [Told] = []
+    /// What it told you about, newest first.
+    var lately: [Told] { recent }
     private var posting = false, nextPost = 0.0, nextNet = 0.0
     private var online: Bool?, downSince: Double?, toldDown = false, probing = false
     private let d: UserDefaults

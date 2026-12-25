@@ -2,34 +2,50 @@ import SwiftUI
 import AppKit
 import QuickLookThumbnailing
 
-/// Colors come from the chosen theme (Settings › Appearance). The view tree is rebuilt when the theme changes.
+/// Colors come from the skin that's on (Settings › Appearance). The view tree is rebuilt when the theme changes.
 enum Theme {
-    private static var t: AppTheme { ThemeStore.shared.current }
-    static var bg: Color { t.bg }
-    static var sidebar: Color { t.sidebar }
-    static var panel: Color { t.card }
-    static var stroke: Color { t.stroke }
+    private static var p: Palette { Skins.current.palette }
+    static var bg: Color { p.bg }
+    static var sidebar: Color { p.side }
+    static var panel: Color { p.raised }
+    static var stroke: Color { p.rule }
+    static var ink: Color { p.ink }
+    static var ink2: Color { p.ink2 }
+    static var ink3: Color { p.ink3 }
     static var accent: Color { ThemeStore.shared.accent }
-    static var good: Color { t.good }
-    static var heart: Color { t.heart }
-    static var cpu: Color { t.cpu }
-    static var mem: Color { t.mem }
-    static var net: Color { t.net }
-    static var heat: Color { t.heat }
-    /// A color of Home's own (the purple of screen time, say), except in themes with a strict palette: a one-bit
-    /// Macintosh or a green phosphor tube never showed purple.
-    static func own(_ c: Color, _ themed: Color) -> Color { ["mac1bit", "phosphor", "win95", "braun"].contains(t.id) ? themed : c }
-    static var warn: Color { t.warn }
-    static var selection: Color { t.selection }
-    static var selectionText: Color { t.selectionText }
+    /// What a main button is filled with, and the words on it. A color you picked gets black or white, whichever reads.
+    static var button: Color { ThemeStore.shared.ownButtons ? p.accent : ThemeStore.shared.buttonTint }
+    static var onButton: Color { ThemeStore.shared.ownButtons ? p.onAccent : readable(on: ThemeStore.shared.buttonTint) }
+    static var good: Color { p.good }
+    static var heart: Color { p.good }
+    static var hot: Color { p.heat }
+    static var cpu: Color { p.series[0] }
+    static var mem: Color { p.series[1 % p.series.count] }
+    static var net: Color { p.heat }
+    static var heat: Color { p.heat }
+    static var warn: Color { p.strain }
+    static func series(_ i: Int) -> Color { p.series[i % p.series.count] }
+    static var selection: Color { p.pick }
+    static var selectionText: Color { p.pickInk }
+
+    /// A color of Home's own (the purple of screen time, say), except in looks with a strict palette.
+    static func own(_ c: Color, _ themed: Color) -> Color {
+        let s = Skins.current
+        return s.native && !["mac1bit", "phosphor", "win95", "braun"].contains(s.id) ? c : themed
+    }
 
     static func load(_ pct: Double) -> Color {
         pct > 85 ? warn : pct > 60 ? net : good
     }
+    static func readable(on c: Color) -> Color {
+        guard let n = NSColor(c).usingColorSpace(.sRGB) else { return .white }
+        func l(_ v: CGFloat) -> Double { let x = Double(v); return x <= 0.04045 ? x / 12.92 : pow((x + 0.055) / 1.055, 2.4) }
+        let y = 0.2126 * l(n.redComponent) + 0.7152 * l(n.greenComponent) + 0.0722 * l(n.blueComponent)
+        return (y + 0.05) / 0.05 > 1.05 / (y + 0.05) ? .black : .white
+    }
 }
 
 extension View {
-    func glass(_ radius: CGFloat = 16) -> some View { modifier(ThemedCard(radius: radius)) }
     /// Padding that follows the Layout density setting.
     func dpad(_ v: CGFloat) -> some View { padding(v.d) }
 }
@@ -91,7 +107,7 @@ struct Ring: View {
 
     var body: some View {
         ZStack {
-            Circle().stroke(Color.primary.opacity(0.08), lineWidth: lineWidth)
+            Circle().stroke(Theme.ink.opacity(0.08), lineWidth: lineWidth)
             Circle()
                 .trim(from: 0, to: max(0.001, min(value, 1)))
                 .stroke(color, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
@@ -117,12 +133,7 @@ final class PhaseClock {
 struct PageTitle: View {
     let title: String
     let subtitle: String
-    var body: some View {
-        VStack(alignment: .leading, spacing: 3) {
-            Text(title).font(.ui(size: 26, weight: .bold))
-            Text(subtitle).font(.ui(size: 13)).foregroundStyle(.secondary)
-        }
-    }
+    var body: some View { PageHead(title: title, note: subtitle) }
 }
 
 struct StatCard: View {
@@ -135,7 +146,7 @@ struct StatCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(title.uppercased()).font(.ui(size: 10, weight: .semibold)).kerning(0.8).foregroundStyle(.secondary)
+            Heading(title)
             Text(value).font(.ui(size: 26, weight: .semibold, design: .rounded)).monospacedDigit()
             Text(detail).font(.ui(size: 11)).foregroundStyle(.secondary).lineLimit(1)
             Sparkline(values: history, maxValue: maxValue, color: color).frame(height: 36)
@@ -192,7 +203,7 @@ struct FolderGlyph: View {
                 .foregroundStyle(LinearGradient(colors: [tint.opacity(0.95), tint.opacity(0.45)], startPoint: .top, endPoint: .bottom))
             Image(systemName: "folder")
                 .resizable().scaledToFit()
-                .foregroundStyle(Color.primary.opacity(0.25))
+                .foregroundStyle(Theme.ink.opacity(0.25))
         }
         .shadow(color: tint.opacity(0.35), radius: 10, y: 4)
     }
@@ -203,23 +214,9 @@ struct ToastView: View {
     @ObservedObject var center: UndoCenter
 
     var body: some View {
-        HStack(spacing: 14) {
-            Image(systemName: "checkmark.circle.fill").foregroundStyle(Theme.accent)
-            Text(toast.message).font(.ui(size: 13))
-            if let u = toast.undo {
-                Button("Undo") {
-                    u()
-                    center.toast = nil
-                }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.small)
-            }
-        }
-        .padding(.horizontal, 16).padding(.vertical, 10)
-        .background(Color.black.opacity(0.88), in: Capsule())
-        .overlay(Capsule().strokeBorder(Theme.stroke))
-        .shadow(color: .black.opacity(0.5), radius: 16, y: 6)
-        .environment(\.colorScheme, .dark)
+        Skins.current.undo(UndoParts(text: toast.message, undo: toast.undo.map { _ in { center.undoLast() } }, close: { center.toast = nil }))
+            .onHover { center.hold = $0 }
+            .accessibilityElement(children: .contain)
     }
 }
 

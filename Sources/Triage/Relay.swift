@@ -342,7 +342,7 @@ struct InviteSheet: View {
             } else if let why {
                 Text(why).font(.system(size: 12)).foregroundStyle(.secondary).multilineTextAlignment(.center).frame(maxWidth: 340)
             } else {
-                ProgressView().controlSize(.small)
+                Busy()
             }
             Button("Done") { dismiss() }.keyboardShortcut(.defaultAction)
         }

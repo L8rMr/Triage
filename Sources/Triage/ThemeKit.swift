@@ -44,17 +44,16 @@ extension AppTheme {
     private static func sys(_ c: NSColor) -> Color { Color(nsColor: c) }
 
     static let all: [AppTheme] = [
-        AppTheme(id: "vitalos", name: "Triage", era: "Clinical dark",
-                 about: "The default. The icon's night blue, in Sanzo Wada's colors: deep indigo ground, sea green when healthy, peach red under strain, apricot for heat.",
-                 chrome: .vitalos, scheme: .dark,
-                 // Matches the icon: Wada No. 155's Deep Indigo ground and No. 67's Dark Tyrian Blue for cards, with No. 340's
-                 // Sea Green, Neutral Gray and Peach Red, and No. 284's Apricot Yellow
-                 bg: Color(hex6: 0x051230), sidebar: Color(hex6: 0x040E28), card: Color(hex6: 0x0C1D3E), stroke: Color(hex6: 0x1A2D52),
-                 accent: Color(hex6: 0x00B49B), good: Color(hex6: 0x00B49B), heart: Color(hex6: 0xF15A30), cpu: Color(hex6: 0x5A82B3),
-                 mem: Color(hex6: 0xB5B1D8), net: Color(hex6: 0xF3A257), heat: Color(hex6: 0xFFDD00), warn: Color(hex6: 0xF15A30),
-                 selection: Color(hex6: 0x12354E), selectionText: Color(hex6: 0x78CDD0),
-                 font: nil, boldFont: nil, mono: nil, radius: 16, cardStyle: .flat,
-                 swatch: (Color(hex6: 0x12354E), Color(hex6: 0x051230), Color(hex6: 0x0C1D3E), Color(hex6: 0x00B49B))),
+        AppTheme(id: "vitalos", name: "Triage", era: "Clinical, today",
+                 about: "The default. One sentence, one pulse, then readings, in deep indigo and sea green. Light and dark.",
+                 // Sanzo Wada's Deep Indigo, Sea Green, Peach Red, and Apricot Orange. The colors people see come from the kit (Themes/vitalos).
+                 chrome: .vitalos, scheme: nil,
+                 bg: Color(hex6: 0x051230), sidebar: Color(hex6: 0x030C22), card: Color(hex6: 0x0F2048), stroke: Color(hex6: 0x1B2950),
+                 accent: Color(hex6: 0x00B49B), good: Color(hex6: 0x00B49B), heart: Color(hex6: 0x00B49B), cpu: Color(hex6: 0xA9B4CC),
+                 mem: Color(hex6: 0xF2F5FA), net: Color(hex6: 0xF68C50), heat: Color(hex6: 0xF68C50), warn: Color(hex6: 0xF15A30),
+                 selection: Color(hex6: 0x1A2B58), selectionText: Color(hex6: 0xF2F5FA),
+                 font: nil, boldFont: nil, mono: nil, radius: 8, cardStyle: .flat,
+                 swatch: (Color(hex6: 0x22413D), Color(hex6: 0x051230), Color(hex6: 0x030C22), Color(hex6: 0x00B49B))),
         AppTheme(id: "apple", name: "Apple Pro", era: "First-party, today",
                  about: "As if Apple made it: system colors, translucent sidebar, SF Pro, and pill buttons. Follows Light and Dark mode.",
                  chrome: .apple, scheme: nil,
@@ -117,8 +116,8 @@ extension AppTheme {
                  selection: Color(hex6: 0xDEDDDA), selectionText: Color(hex6: 0x2E3436),
                  font: "Ubuntu", boldFont: "Ubuntu-Bold", mono: "Menlo", radius: 12, cardStyle: .flat,
                  swatch: (Color(hex6: 0x77216F), Color(hex6: 0xFAFAFA), Color(hex6: 0xEBEBEB), Color(hex6: 0xE95420))),
-        AppTheme(id: "braun", name: "Braun", era: "Surprise · Dieter Rams",
-                 about: "After Rams' radios and calculators: warm off-white, charcoal, one orange control, and a strict grid. Less, but better.",
+        AppTheme(id: "braun", name: "Ulm", era: "After the Ulm school · about 1970",
+                 about: "After the radios and calculators of about 1970: warm off-white, charcoal, one orange control, and a strict grid.",
                  chrome: .braun, scheme: .light,
                  bg: Color(hex6: 0xEDEAE3), sidebar: Color(hex6: 0xE3DFD5), card: Color(hex6: 0xF6F4EF), stroke: Color(hex6: 0xCFC9BC),
                  accent: Color(hex6: 0xF25C05), good: Color(hex6: 0x3B7D3A), heart: Color(hex6: 0x3B7D3A), cpu: Color(hex6: 0x2B2B2B),
@@ -136,6 +135,42 @@ extension AppTheme {
                  font: "VT323", boldFont: nil, mono: "VT323", fontScale: 1.3, radius: 0, cardStyle: .dashed, backdrop: .scanlines,
                  glow: Color(hex6: 0x33FF66),
                  swatch: (Color(hex6: 0x020402), Color(hex6: 0x030703), Color(hex6: 0x062006), Color(hex6: 0x33FF66))),
+        AppTheme(id: "rpg", name: "Save Point", era: "Role-playing games · about 1994",
+                 about: "A blue-windowed adventure from the cartridge years, where your Mac is the party.",
+                 chrome: .vitalos, scheme: .dark,
+                 bg: Color(hex6: 0x10183C), sidebar: Color(hex6: 0x0B1130), card: Color(hex6: 0x1B2A6B), stroke: Color(hex6: 0x5C6FBF),
+                 accent: Color(hex6: 0xFFD75E), good: Color(hex6: 0x7BE07B), heart: Color(hex6: 0x7BE07B), cpu: Color(hex6: 0x8FB8FF),
+                 mem: Color(hex6: 0xD6A8FF), net: Color(hex6: 0xFFB35C), heat: Color(hex6: 0xFFB35C), warn: Color(hex6: 0xFF7A7A),
+                 selection: Color(hex6: 0x2F459C), selectionText: .white,
+                 font: nil, boldFont: nil, mono: nil, radius: 6, cardStyle: .flat,
+                 swatch: (Color(hex6: 0x2B6B4A), Color(hex6: 0x10183C), Color(hex6: 0x1B2A6B), Color(hex6: 0xFFD75E))),
+        AppTheme(id: "rig", name: "Rig", era: "Gaming PC · now",
+                 about: "A tuned machine's own dashboard: near black, sharp numbers, and one hot color.",
+                 chrome: .vitalos, scheme: .dark,
+                 bg: Color(hex6: 0x0E0F12), sidebar: Color(hex6: 0x090A0C), card: Color(hex6: 0x17191E), stroke: Color(hex6: 0x2C3038),
+                 accent: Color(hex6: 0x9BE22D), good: Color(hex6: 0x9BE22D), heart: Color(hex6: 0x9BE22D), cpu: Color(hex6: 0x5CC8FF),
+                 mem: Color(hex6: 0xC59BFF), net: Color(hex6: 0xFFB02E), heat: Color(hex6: 0xFFB02E), warn: Color(hex6: 0xFF6259),
+                 selection: Color(hex6: 0x262B33), selectionText: .white,
+                 font: nil, boldFont: nil, mono: nil, radius: 4, cardStyle: .flat,
+                 swatch: (Color(hex6: 0x1D2026), Color(hex6: 0x0E0F12), Color(hex6: 0x17191E), Color(hex6: 0x9BE22D))),
+        AppTheme(id: "daybook", name: "Daybook", era: "A paper planner",
+                 about: "Your Mac's day in a well-kept planner: cream pages, soft ink, and stickers.",
+                 chrome: .vitalos, scheme: .light,
+                 bg: Color(hex6: 0xFBF6EE), sidebar: Color(hex6: 0xF3E8E1), card: Color(hex6: 0xFFFDF9), stroke: Color(hex6: 0xE0D0C6),
+                 accent: Color(hex6: 0xA8456B), good: Color(hex6: 0x3F7A58), heart: Color(hex6: 0xA8456B), cpu: Color(hex6: 0x4F6D9A),
+                 mem: Color(hex6: 0x7D5A96), net: Color(hex6: 0xA65A1E), heat: Color(hex6: 0xA65A1E), warn: Color(hex6: 0xB23A3A),
+                 selection: Color(hex6: 0xF2D9E0), selectionText: Color(hex6: 0x3A2A30),
+                 font: nil, boldFont: nil, mono: nil, radius: 12, cardStyle: .flat,
+                 swatch: (Color(hex6: 0xE7C9D0), Color(hex6: 0xFBF6EE), Color(hex6: 0xF3E8E1), Color(hex6: 0xA8456B))),
+        AppTheme(id: "flip", name: "Flip", era: "Flip phones · about 2003",
+                 about: "Shiny, small, and cheerful, like the best phone in the class of 2003.",
+                 chrome: .vitalos, scheme: .light,
+                 bg: Color(hex6: 0xF6F2FB), sidebar: Color(hex6: 0xE8DDF5), card: .white, stroke: Color(hex6: 0xCDBBE3),
+                 accent: Color(hex6: 0xB5268C), good: Color(hex6: 0x1F7A5A), heart: Color(hex6: 0xB5268C), cpu: Color(hex6: 0x3A66C4),
+                 mem: Color(hex6: 0x7A48B8), net: Color(hex6: 0xA8560F), heat: Color(hex6: 0xA8560F), warn: Color(hex6: 0xBE2F45),
+                 selection: Color(hex6: 0xEBD3F0), selectionText: Color(hex6: 0x33203D),
+                 font: nil, boldFont: nil, mono: nil, radius: 12, cardStyle: .flat,
+                 swatch: (Color(hex6: 0xBFD0F2), Color(hex6: 0xF6F2FB), Color(hex6: 0xE8DDF5), Color(hex6: 0xB5268C))),
     ]
 }
 
@@ -188,14 +223,14 @@ final class ThemeStore: ObservableObject {
     }
 
     var current: AppTheme {
-        let t = AppTheme.all.first { $0.id == themeID } ?? AppTheme.all[0]
+        let t = AppTheme.all.first { $0.id == themeID } ?? AppTheme.all[0]       // an id this version doesn't know: Triage
         return Pro.allowsTheme(t.id) ? t : AppTheme.all.first { $0.id == "apple" } ?? t     // the Pro themes wait for a key
     }
     /// Compact shrinks type and targets, Touch grows them (easy to hit on a touch screen or from the couch).
     var densityScale: CGFloat { density == "compact" ? 0.88 : density == "touch" ? 1.22 : 1 }
-    var accent: Color { Color(hexString: highlightHex) ?? Color(hexString: accentHex) ?? current.accent }
+    var accent: Color { Color(hexString: highlightHex) ?? Color(hexString: accentHex) ?? Skins.current.palette.accent }
     /// What buttons, switches, and sliders are tinted with.
-    var buttonTint: Color { Color(hexString: buttonHex) ?? Color(hexString: accentHex) ?? current.accent }
+    var buttonTint: Color { Color(hexString: buttonHex) ?? Color(hexString: accentHex) ?? Skins.current.palette.accent }
     var scheme: ColorScheme? {
         if let s = current.scheme { return s }
         return mode == "light" ? .light : mode == "dark" ? .dark : nil
@@ -203,6 +238,8 @@ final class ThemeStore: ObservableObject {
     /// Changing any of these rebuilds the view tree so every static Theme color is read again.
     var revision: String { "\(themeID)|\(accentHex)|\(mode)|\(density)|\(textScale)|\(chromeOn)|\(glowOn)|\(Pro.isUnlocked)" }
     var usesCustomChrome: Bool { chromeOn && ![.vitalos, .apple].contains(current.chrome) }
+    /// The theme's own color for buttons, unless you picked one.
+    var ownButtons: Bool { buttonHex.isEmpty && accentHex.isEmpty }
 }
 
 // MARK: - Fonts
@@ -223,17 +260,9 @@ enum Fonts {
 }
 
 extension Font {
-    /// Theme-aware replacement for `.system(size:weight:design:)`.
+    /// Theme-aware replacement for `.system(size:weight:design:)`: the skin picks the face and, if it likes, the size.
     static func ui(size: CGFloat, weight: Font.Weight = .regular, design: Font.Design = .default) -> Font {
-        let store = ThemeStore.shared, t = store.current
-        let s = size * t.fontScale * CGFloat(store.textScale) * store.densityScale
-        if design == .monospaced, let m = t.mono { return .custom(m, size: s).weight(weight) }
-        if let f = t.font {
-            let heavy: [Font.Weight] = [.semibold, .bold, .heavy, .black]
-            if heavy.contains(weight), let b = t.boldFont { return .custom(b, size: s) }
-            return .custom(f, size: s).weight(weight)
-        }
-        return .system(size: s, weight: weight, design: design)
+        Skins.current.font(size, weight, design)
     }
 }
 
@@ -243,19 +272,20 @@ struct Themed: ViewModifier {
     @ObservedObject var store = ThemeStore.shared
 
     func body(content: Content) -> some View {
-        let t = store.current
+        let t = store.current, skin = Skins.current
         content
+            .modifier(RootControls())
+            .modifier(DialogHost())
             .id(store.revision)
             .tint(store.buttonTint)
             .preferredColorScheme(store.scheme)
             .modifier(ForceScheme(scheme: store.scheme))
-            .controlSize(store.density == "compact" ? .small : store.density == "touch" ? .large : .regular)
-            .modifier(ThemeButtons(chrome: t.chrome))
-            .background(ThemeBackdrop(theme: t).ignoresSafeArea())
-            .overlay(alignment: .top) { if store.usesCustomChrome { WindowChrome(theme: t).ignoresSafeArea(edges: .top) } }
-            .overlay { if t.backdrop == .scanlines { Scanlines().ignoresSafeArea().allowsHitTesting(false) } }
-            .modifier(Glow(color: store.glowOn ? t.glow : nil))
-            .background(TrafficLights(hidden: store.usesCustomChrome))
+            .controlSize(skin.native ? (store.density == "compact" ? .small : store.density == "touch" ? .large : .regular) : .regular)
+            .background(skin.backdrop().ignoresSafeArea())
+            .overlay(alignment: .top) { if skin.native && store.usesCustomChrome { WindowChrome(theme: t).ignoresSafeArea(edges: .top) } }
+            .overlay { if let v = skin.veil() { v.ignoresSafeArea().allowsHitTesting(false).accessibilityHidden(true) } }
+            .modifier(Glow(color: skin.native && store.glowOn ? t.glow : nil))
+            .background(TrafficLights(hidden: !skin.systemFrame, at: skin.windowButtons))
     }
 }
 
@@ -295,14 +325,38 @@ struct Scanlines: View {
     }
 }
 
-/// Hides macOS's own traffic lights when the theme draws its own window frame.
+/// macOS's own three window buttons: hidden when the theme draws its own, or moved to sit in the middle of a taller bar.
 private struct TrafficLights: NSViewRepresentable {
-    let hidden: Bool
-    func makeNSView(context: Context) -> NSView { let v = NSView(); DispatchQueue.main.async { apply(v) }; return v }
-    func updateNSView(_ v: NSView, context: Context) { DispatchQueue.main.async { apply(v) } }
-    private func apply(_ v: NSView) {
-        guard let w = v.window else { return }
-        for b in [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton] { w.standardWindowButton(b)?.isHidden = hidden }
+    let hidden: Bool, at: CGPoint?
+    func makeNSView(context: Context) -> Holder { Holder() }
+    func updateNSView(_ v: Holder, context: Context) { v.hiddenButtons = hidden; v.at = at; DispatchQueue.main.async { v.apply() } }
+
+    final class Holder: NSView {
+        var hiddenButtons = false, at: CGPoint?
+        private var tokens: [NSObjectProtocol] = []
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            tokens.forEach(NotificationCenter.default.removeObserver); tokens = []
+            guard let w = window else { return }
+            // macOS puts them back whenever it lays out the frame
+            for n in [NSWindow.didResizeNotification, NSWindow.didBecomeKeyNotification, NSWindow.didExitFullScreenNotification] {
+                tokens.append(NotificationCenter.default.addObserver(forName: n, object: w, queue: .main) { [weak self] _ in self?.apply() })
+            }
+            DispatchQueue.main.async { [weak self] in self?.apply() }
+        }
+        deinit { tokens.forEach(NotificationCenter.default.removeObserver) }
+
+        func apply() {
+            guard let w = window else { return }
+            let buttons = [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton].compactMap { w.standardWindowButton($0) }
+            buttons.forEach { $0.isHidden = hiddenButtons }
+            guard let at, !hiddenButtons, !w.styleMask.contains(.fullScreen), let bar = buttons.first?.superview, let box = bar.superview else { return }
+            // the strip they live in, made as tall as the bar they should sit in
+            let h = at.y * 2
+            var f = box.frame; f.size.height = h; f.origin.y = (box.superview?.bounds.height ?? w.frame.height) - h
+            if box.frame != f { box.frame = f }
+            for (i, b) in buttons.enumerated() { b.setFrameOrigin(NSPoint(x: at.x + CGFloat(i) * 20, y: (h - b.frame.height) / 2)) }
+        }
     }
 }
 
@@ -546,7 +600,7 @@ struct ThemeButtonStyle: ButtonStyle {
         case .win11:
             label.foregroundStyle(Color(hex6: 0x1A1A1A)).background(Color(hex6: 0xFBFBFB), in: RoundedRectangle(cornerRadius: 4))
                 .overlay(RoundedRectangle(cornerRadius: 4).stroke(Color(hex6: 0xE0E0E0), lineWidth: 1)).opacity(c.isPressed ? 0.75 : 1)
-        case .vitalos, .apple:
+        case .vitalos, .apple:      // and the four newest themes, until their own skins arrive
             label.foregroundStyle(acc).background(acc.opacity(c.isPressed ? 0.25 : 0.14), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
         }
     }
@@ -556,15 +610,16 @@ struct ThemeButtonStyle: ButtonStyle {
 struct ThemedPanel: ViewModifier {
     @ObservedObject var store = ThemeStore.shared
     func body(content: Content) -> some View {
-        let t = store.current
+        let skin = Skins.current
         content
+            .modifier(RootControls())
+            .modifier(DialogHost())
             .id(store.revision)
             .tint(store.buttonTint)
             .preferredColorScheme(store.scheme)
             .modifier(ForceScheme(scheme: store.scheme))
-            .modifier(ThemeButtons(chrome: t.chrome))
-            .background(ThemeBackdrop(theme: t))
-            .overlay { if t.backdrop == .scanlines { Scanlines().allowsHitTesting(false) } }
+            .background(skin.backdrop())
+            .overlay { if let v = skin.veil() { v.allowsHitTesting(false).accessibilityHidden(true) } }
     }
 }
 
@@ -588,7 +643,8 @@ private struct WindowAppearance: NSViewRepresentable {
     func makeNSView(context: Context) -> NSView { NSView() }
     func updateNSView(_ v: NSView, context: Context) {
         DispatchQueue.main.async {
-            v.window?.appearance = dark.map { NSAppearance(named: $0 ? .darkAqua : .aqua)! }
+            let want = dark.map { NSAppearance(named: $0 ? .darkAqua : .aqua)! }
+            if v.window?.appearance != want { v.window?.appearance = want }
         }
     }
 }

@@ -59,7 +59,7 @@ struct SettingsView: View {
                     let on = section == s.rawValue || (s == .general && (Section(rawValue: section)?.mergedIntoGeneral ?? false))
                     Button { section = s.rawValue } label: {
                         HStack(spacing: 10) {
-                            Image(systemName: s.symbol).font(.system(size: 12)).foregroundStyle(.white)
+                            Icon(s.symbol).font(.system(size: 12)).foregroundStyle(.white)
                                 .frame(width: 24, height: 24).background(s.tint, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
                             Text(s == .iphone ? "Phone" : s.rawValue)          // one name on every computer, so a phone can say where to go
                                 .font(.ui(size: 13, weight: on ? .semibold : .regular))
@@ -67,7 +67,7 @@ struct SettingsView: View {
                         }
                         .padding(.horizontal, 8).frame(height: 34)
                         .background(on ? Theme.selection : .clear, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-                        .foregroundStyle(on ? Theme.selectionText : Color.primary)
+                        .foregroundStyle(on ? Theme.selectionText : Theme.ink)
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
@@ -75,7 +75,7 @@ struct SettingsView: View {
                 Spacer()
                 if license.isLicensed, case .licensed(let i) = license.state {
                     Button { section = Section.license.rawValue } label: {
-                        Label(i.lifetime || i.gift ? "Full version · Lifetime" : i.planName, systemImage: "checkmark.seal.fill")
+                        Label(i.lifetime || i.gift ? "Full version · Lifetime" : i.planName, icon: "checkmark.seal.fill")
                             .font(.ui(size: 11, weight: section == Section.license.rawValue ? .semibold : .regular))
                             .foregroundStyle(Theme.good).lineLimit(1).padding(.horizontal, 8)
                     }
@@ -149,7 +149,7 @@ private struct Group_<Content: View>: View {
     @ViewBuilder var content: Content
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(title.uppercased()).font(.ui(size: 10, weight: .semibold)).kerning(0.8).foregroundStyle(.secondary)
+            Heading(title)
                 .padding(.horizontal, 14).padding(.top, 12).padding(.bottom, 6)
             VStack(alignment: .leading, spacing: 0) { content }
         }
@@ -189,7 +189,7 @@ private struct AppearancePage: View {
                     Circle()
                         .fill(hex.isEmpty ? AnyShapeStyle(AngularGradient(colors: [.green, .blue, .pink, .orange, .green], center: .center)) : AnyShapeStyle(Color(hexString: hex) ?? .gray))
                         .frame(width: 20, height: 20)
-                        .overlay(Circle().stroke(Color.primary, lineWidth: selection.wrappedValue == hex ? 2 : 0).padding(-3))
+                        .overlay(Circle().stroke(Theme.ink, lineWidth: selection.wrappedValue == hex ? 2 : 0).padding(-3))
                 }
                 .buttonStyle(.plain)
                 .help(hex.isEmpty ? "Theme's own" : "#\(hex)")
@@ -204,7 +204,7 @@ private struct AppearancePage: View {
     private func showToggle(_ title: String, _ id: String) -> some View {
         Row(title: title, hint: "") {
             Toggle("", isOn: Binding(get: { store.shown(id) }, set: { on in if on { store.hidden.remove(id) } else { store.hidden.insert(id) } }))
-                .labelsHidden().toggleStyle(.switch)
+                .noLabel().toggleStyle(.skinSwitch)
         }
     }
 
@@ -214,7 +214,7 @@ private struct AppearancePage: View {
             ForEach(AppTheme.all) { t in
                 Button { store.themeID = t.id; store.accentHex = "" } label: { ThemeTile(theme: t, selected: store.themeID == t.id) }
                     .buttonStyle(.plain)
-                    .overlay(alignment: .topTrailing) { if !Pro.allowsTheme(t.id) { Image(systemName: "lock.fill").font(.system(size: 10)).padding(6).foregroundStyle(.secondary) } }
+                    .overlay(alignment: .topTrailing) { if !Pro.allowsTheme(t.id) { Icon("lock.fill").font(.system(size: 10)).padding(6).foregroundStyle(.secondary) } }
                     .help(t.about)
             }
         }
@@ -239,13 +239,13 @@ private struct AppearancePage: View {
                 ThemeSegments(selection: $store.density, options: [("compact", "Compact"), ("comfortable", "Comfortable"), ("touch", "Touch")]).frame(width: 300.d)
             }
             Row(title: "Text size", hint: "\(Int(store.textScale * 100))%") {
-                Slider(value: $store.textScale, in: 0.85...1.3, step: 0.05).frame(width: 220.d)
+                Slide(value: $store.textScale, in: 0.85...1.3, step: 0.05).frame(width: 220.d)
             }
         }
         Group_(title: "Effects") {
-            Row(title: "Theme window frames", hint: "Draw the theme's own title bar and window buttons") { Toggle("", isOn: $store.chromeOn).labelsHidden().toggleStyle(.switch) }
-            Row(title: "Phosphor glow", hint: "Soft glow on the CRT theme") { Toggle("", isOn: $store.glowOn).labelsHidden().toggleStyle(.switch) }
-            Row(title: "Reduce motion", hint: "Follows your system setting. Stops the moving heart line.") { Toggle("", isOn: $store.reduceMotion).labelsHidden().toggleStyle(.switch) }
+            Row(title: "Theme window frames", hint: "Draw the theme's own title bar and window buttons") { Toggle("", isOn: $store.chromeOn).noLabel().toggleStyle(.skinSwitch) }
+            Row(title: "Phosphor glow", hint: "Soft glow on the CRT theme") { Toggle("", isOn: $store.glowOn).noLabel().toggleStyle(.skinSwitch) }
+            Row(title: "Reduce motion", hint: "Follows your system setting. Stops the moving heart line.") { Toggle("", isOn: $store.reduceMotion).noLabel().toggleStyle(.skinSwitch) }
         }
         Group_(title: "Show in the sidebar") {
             ForEach(Self.railPages, id: \.0) { id, title in showToggle(title, "rail.\(id)") }
@@ -288,9 +288,9 @@ private struct ThemeTile: View {
             }
             .padding(8)
         }
-        .background(Color.primary.opacity(0.04))
+        .background(Theme.ink.opacity(0.04))
         .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(selected ? Theme.accent : Color.primary.opacity(0.12), lineWidth: selected ? 2.5 : 1))
+        .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(selected ? Theme.accent : Theme.ink.opacity(0.12), lineWidth: selected ? 2.5 : 1))
     }
 }
 
@@ -310,7 +310,7 @@ private struct GeneralPage: View {
                     catch { loginError = "macOS said no: \(error.localizedDescription)" }
                     UserDefaults.standard.set(!on, forKey: "login.turnedOff")      // turned off by you: never switched back on
                     login = SMAppService.mainApp.status == .enabled
-                })).labelsHidden().toggleStyle(.switch)
+                })).noLabel().toggleStyle(.skinSwitch)
             }
             Row(title: "Show the welcome tour again", hint: "Next time Triage opens") {
                 Button("Show") { tourSeen = false }
@@ -359,17 +359,17 @@ private struct UpdatesGroup: View {
         Group_(title: "Updates") {
             Row(title: "Triage \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "") · \(String(Updater.installed.prefix(7)))", hint: status) {
                 switch u.state {
-                case .available: Button("Update now") { u.install() }.buttonStyle(.borderedProminent)
+                case .available: Button("Update now") { u.install() }.buttonStyle(.main)
                 case .building, .checking:
-                    if let p = u.progress { ProgressView(value: p).progressViewStyle(.linear).frame(width: 160) }
-                    else { ProgressView().progressViewStyle(.linear).frame(width: 160) }
+                    if let p = u.progress { ProgressBar(value: p).frame(width: 160) }
+                    else { Busy("Working on it…") }
                 case .failed: HStack { if Updater.buildsFromSource { Button("Show log") { NSWorkspace.shared.open(u.log) } }; Button("Try again") { Task { await u.check() } } }
                 default: Button("Check now") { Task { await u.check() } }
                 }
             }
             Row(title: "Update automatically", hint: Updater.buildsFromSource ? "Downloads new versions from GitHub, builds them with your Xcode signing, and reopens Triage"
                                                                             : "Triage checks for new versions and installs them for you") {
-                Toggle("", isOn: Binding(get: { u.automatic }, set: { u.automatic = $0 })).labelsHidden().toggleStyle(.switch)
+                Toggle("", isOn: Binding(get: { u.automatic }, set: { u.automatic = $0 })).noLabel().toggleStyle(.skinSwitch)
             }
         }
     }
@@ -387,10 +387,10 @@ private struct MenuBarPage: View {
             ForEach(BarItem.allCases) { item in
                 Row(title: item.title) {
                     Toggle("", isOn: Binding(get: { on.contains(item.rawValue) }, set: { _ in items = BarItem.toggle(item, in: items) }))
-                        .labelsHidden().toggleStyle(.switch)
+                        .noLabel().toggleStyle(.skinSwitch)
                 }
             }
-            Row(title: "Heart icon") { Toggle("", isOn: $showIcon).labelsHidden().toggleStyle(.switch) }
+            Row(title: "Heart icon") { Toggle("", isOn: $showIcon).noLabel().toggleStyle(.skinSwitch) }
         }
         Group_(title: "Panel") {
             Row(title: "Opens on") {
@@ -414,7 +414,7 @@ private struct HeartPage: View {
             Row(title: "In the background", hint: "Menu bar numbers update at this pace") {
                 ThemeSegments(selection: $bgRate, options: [(5.0, "5 s"), (15.0, "15 s"), (60.0, "60 s")]).frame(width: 220.d)
             }
-            Row(title: "Still heart line", hint: "Same as Reduce motion in Appearance") { Toggle("", isOn: $store.reduceMotion).labelsHidden().toggleStyle(.switch) }
+            Row(title: "Still heart line", hint: "Same as Reduce motion in Appearance") { Toggle("", isOn: $store.reduceMotion).noLabel().toggleStyle(.skinSwitch) }
         }
     }
 }
@@ -428,9 +428,9 @@ private struct IPhonePage: View {
     var body: some View {
         PageHeader(title: remote.phoneTitle, subtitle: "Check on this Mac from your iPhone over Wi-Fi: vitals, files, apps. Everything stays on your network, encrypted end to end.")
         Button { showSetup = true } label: {
-            Label("Get a tap on your phone when Claude Code needs you", systemImage: "iphone.radiowaves.left.and.right")
+            Label("Get a tap on your phone when Claude Code needs you", icon: "iphone.radiowaves.left.and.right")
         }
-        .buttonStyle(.borderless)
+        .buttonStyle(.quiet)
         .sheet(isPresented: $showSetup) { AISetupSheet().themedPanel() }
         .sheet(isPresented: $showInvite) { InviteSheet().themedPanel() }
         Group_(title: "Remote access") {
@@ -448,7 +448,7 @@ private struct IPhonePage: View {
                 Row(title: "Reach this Mac from anywhere", hint: remote.reachAnywhere
                         ? "Paired iPhones connect away from home. Triage asks your router to open ports 52385 and 52386 and keeps this Mac's address in your iCloud."
                         : "Off: your iPhone connects on this Wi-Fi only. Nothing is opened on your router and nothing goes to iCloud.") {
-                    Toggle("", isOn: $remote.reachAnywhere).labelsHidden().toggleStyle(.switch)
+                    Toggle("", isOn: $remote.reachAnywhere).noLabel().toggleStyle(.skinSwitch)
                 }
             }
             if remote.pairingBlocked {
@@ -464,11 +464,11 @@ private struct IPhonePage: View {
                 Button("Show a code") { showInvite = true }
             } }
             if remote.mode != .off { Row(title: "Stay reachable", hint: "This Mac never goes to sleep while iPhone access is on, so your iPhone can always get in. The screen still turns off. A MacBook with its lid closed sleeps anyway unless it's plugged in with a display attached.") {
-                Toggle("", isOn: Binding(get: { remote.keepAwake }, set: { remote.setKeepAwake($0, by: "This Mac") })).labelsHidden().toggleStyle(.switch)
+                Toggle("", isOn: Binding(get: { remote.keepAwake }, set: { remote.setKeepAwake($0, by: "This Mac") })).noLabel().toggleStyle(.skinSwitch)
             } }
             Row(title: "Status", hint: nil) {
                 HStack(spacing: 6) {
-                    Circle().fill(remote.listening ? (remote.connected.isEmpty ? Color.orange : Color.green) : Color.secondary).frame(width: 8, height: 8)
+                    Circle().fill(remote.listening ? (remote.connected.isEmpty ? Color.orange : Color.green) : Theme.ink2).frame(width: 8, height: 8)
                     Text(remote.status).font(.ui(size: 12)).foregroundStyle(.secondary)
                 }
             }
@@ -485,7 +485,7 @@ private struct IPhonePage: View {
                         + "Paired \(d.paired.formatted(date: .abbreviated, time: .omitted))"
                         + (d.lastSeen.map { " · last seen \($0.formatted(.relative(presentation: .named)))" } ?? "")) {
                     HStack(spacing: 10) {
-                        Image(systemName: d.symbol).foregroundStyle(.secondary)
+                        Icon(d.symbol).foregroundStyle(.secondary)
                             .help(d.isAndroid ? "Android phone" : d.os == "ios" ? "iPhone or iPad" : "Phone")
                         if remote.mode == .full {       // with View only for everyone there's nothing to limit
                             ThemeSegments(selection: Binding(get: { d.viewOnly == true ? "view" : "full" },
@@ -531,7 +531,7 @@ private struct ConnectionLogPage: View {
                 Picker("", selection: $filter) {
                     Text("Everything").tag("all"); Text("Devices").tag("phones"); Text("Failed connections").tag("trouble")
                 }
-                .pickerStyle(.segmented).labelsHidden().frame(maxWidth: 320)
+                .pickerStyle(.segmented).noLabel().frame(maxWidth: 320)
                 Spacer()
                 Button("Copy") {
                     let text = shown.map { "\(when($0.t))  \($0.device)  \($0.action)" }.joined(separator: "\n")
@@ -584,7 +584,7 @@ private struct ReadyForAwayGroup: View {
             }
             if !check.screen || !check.control {
                 Row(title: "Let your iPhone see and control this Mac", hint: "Needs Screen Recording and Accessibility. You can't grant these from your phone later.") {
-                    Button("Allow both") { Task { await Permissions.shared.askRemoteControl(); refresh() } }.buttonStyle(.borderedProminent)
+                    Button("Allow both") { Task { await Permissions.shared.askRemoteControl(); refresh() } }.buttonStyle(.main)
                 }
             }
             tick("Screen Recording", ok: check.screen, why: "Without it your iPhone sees a blank screen.") {
@@ -594,7 +594,7 @@ private struct ReadyForAwayGroup: View {
             // still reads as off here until then. Offer the restart right where the red tick is.
             if !check.screen && UserDefaults.standard.bool(forKey: "perm.screen.asked") {
                 Row(title: "Turned it on already?", hint: "macOS applies Screen Recording only after Triage reopens. If it still shows off after that, remove Triage from the list in System Settings with the minus button, then press Fix again.") {
-                    Button("Reopen Triage") { Self.reopen() }.buttonStyle(.borderedProminent)
+                    Button("Reopen Triage") { Self.reopen() }.buttonStyle(.main)
                 }
             }
             tick("Accessibility", ok: check.control, why: "Without it your iPhone can watch but can't click or type.") {
@@ -627,7 +627,7 @@ private struct ReadyForAwayGroup: View {
         return Row(title: title, hint: ok ? nil : why) {
             HStack(spacing: 10) {
                 if !ok { button }
-                Image(systemName: ok ? "checkmark.circle.fill" : "xmark.circle.fill")
+                Icon(ok ? "checkmark.circle.fill" : "xmark.circle.fill")
                     .font(.system(size: 16)).foregroundStyle(ok ? Theme.good : Theme.heat)
                     .accessibilityLabel(ok ? "Ready" : "Not ready")
             }
@@ -686,35 +686,31 @@ private struct PingPrefsRows: View {
 
     var body: some View {
         Row(title: "Answer from your phone", hint: "When Claude Code or Codex asks to run something, your phone shows exactly what, with Approve and Deny. It needs Full control, and it only asks your phone while you're away from this Mac. Codex asks you to look at the new hook once, the next time you open it.") {
-            Toggle("", isOn: Binding(get: { answer }, set: { answer = $0; AIPrefs.answer = $0 })).labelsHidden().toggleStyle(.switch)
+            Toggle("", isOn: Binding(get: { answer }, set: { answer = $0; AIPrefs.answer = $0 })).noLabel().toggleStyle(.skinSwitch)
         }
         if answer {
             Row(title: "Send the next instruction", hint: "When one of them finishes while you're away, it waits up to an hour for your reply. Touch this Mac and it lets go.") {
-                Toggle("", isOn: Binding(get: { reply }, set: { reply = $0; AIPrefs.reply = $0 })).labelsHidden().toggleStyle(.switch)
+                Toggle("", isOn: Binding(get: { reply }, set: { reply = $0; AIPrefs.reply = $0 })).noLabel().toggleStyle(.skinSwitch)
             }
         }
         Row(title: "Passwords and admin prompts", hint: "If a password box, a sign-in page, or an admin prompt is waiting and nobody's at this Mac, your phone hears, whichever AI or app brought it up. Triage only sees that it's there and which app it's in, never what's in the box. Codes and CAPTCHAs are caught when the page's name says so, which needs Accessibility turned on for Triage.") {
-            Toggle("", isOn: Binding(get: { signin }, set: { signin = $0; SignInWatch.on = $0 })).labelsHidden().toggleStyle(.switch)
+            Toggle("", isOn: Binding(get: { signin }, set: { signin = $0; SignInWatch.on = $0 })).noLabel().toggleStyle(.skinSwitch)
         }
         ForEach(AIPrefs.kinds) { k in
             Row(title: AIPrefs.labels[k.id]?.0 ?? k.title, hint: AIPrefs.labels[k.id]?.1) {
                 Toggle("", isOn: Binding(get: { allow[k.id] ?? true }, set: { allow[k.id] = $0; AIPrefs.setAllowed(k.id, $0) }))
-                    .labelsHidden().toggleStyle(.switch)
+                    .noLabel().toggleStyle(.skinSwitch)
             }
         }
         Row(title: "Automatic pings", hint: "Claude Code and Codex ping on their own whenever they stop and wait for you. To keep your desk quiet, they only buzz your phone once you've been away from this Mac for:") {
             AwayPicker()
         }
         Row(title: "When a long task finishes", hint: "Long means more than a few minutes.") {
-            Picker("", selection: Binding(get: { finished }, set: { finished = $0; AIPrefs.finished = $0 })) {
-                Text("Never").tag("never")
-                Text("Only when I ask").tag("asked")
-                Text("Always").tag("always")
-            }.labelsHidden().frame(width: 170)
+            Choose("When a long task finishes", selection: Binding(get: { finished }, set: { finished = $0; AIPrefs.finished = $0 }), options: [("never", "Never"), ("asked", "Only when I ask"), ("always", "Always")])
         }
         Row(title: "Your own rule", hint: "In your words; it comes before everything above. For example: Never ping me about work repos. Or: Always ping before any git push.") {
             TextField("Optional", text: $rule, onCommit: { AIPrefs.rule = rule })
-                .textFieldStyle(.roundedBorder).frame(width: 280)
+                .fieldLook().frame(width: 280)
                 .onChange(of: rule) { _, v in
                     DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { if v == rule { AIPrefs.rule = v } }
                 }
@@ -722,11 +718,11 @@ private struct PingPrefsRows: View {
         Row(title: "Quiet hours", hint: quietOn ? "Triage holds alerts from \(AIPrefs.hhmm(start)) to \(AIPrefs.hhmm(end)) and sends them when quiet hours end. Triage enforces this itself, whatever the agent does." : "Hold alerts overnight and send them in the morning.") {
             HStack(spacing: 6) {
                 if quietOn {
-                    DatePicker("", selection: time(Binding(get: { start }, set: { start = $0; AIPrefs.quietStart = $0 })), displayedComponents: .hourAndMinute).labelsHidden()
+                    DatePicker("", selection: time(Binding(get: { start }, set: { start = $0; AIPrefs.quietStart = $0 })), displayedComponents: .hourAndMinute).noLabel()
                     Text("to").foregroundStyle(.secondary)
-                    DatePicker("", selection: time(Binding(get: { end }, set: { end = $0; AIPrefs.quietEnd = $0 })), displayedComponents: .hourAndMinute).labelsHidden()
+                    DatePicker("", selection: time(Binding(get: { end }, set: { end = $0; AIPrefs.quietEnd = $0 })), displayedComponents: .hourAndMinute).noLabel()
                 }
-                Toggle("", isOn: Binding(get: { quietOn }, set: { quietOn = $0; AIPrefs.quietOn = $0 })).labelsHidden().toggleStyle(.switch)
+                Toggle("", isOn: Binding(get: { quietOn }, set: { quietOn = $0; AIPrefs.quietOn = $0 })).noLabel().toggleStyle(.skinSwitch)
             }
         }
     }
@@ -743,10 +739,8 @@ struct AwayPicker: View {
                 TextField("", value: Binding(get: { secs }, set: { set($0) }), format: .number).frame(width: 60).multilineTextAlignment(.trailing).accessibilityLabel("Seconds away")
                 Text("seconds")
             }
-            Picker("", selection: Binding(get: { own ? -1 : secs }, set: { v in own = v < 0; if v >= 0 { set(v) } })) {
-                ForEach(AIPrefs.awayChoices, id: \.self) { Text(AIPrefs.awayText($0)).tag($0) }
-                Text("Custom…").tag(-1)
-            }.labelsHidden().frame(width: 130)
+            Choose("How long away", selection: Binding(get: { own ? -1 : secs }, set: { v in own = v < 0; if v >= 0 { set(v) } }),
+                   options: AIPrefs.awayChoices.map { ($0, AIPrefs.awayText($0)) } + [(-1, "Custom…")])
         }
     }
     private func set(_ v: Int) { AIPrefs.awaySeconds = v; secs = AIPrefs.awaySeconds; changed() }
@@ -810,7 +804,7 @@ private struct CommandRow: View {
             }
             Text(text).font(.system(size: 11, design: .monospaced)).textSelection(.enabled)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(8).background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+                .padding(8).background(Theme.ink.opacity(0.06), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
         }
         .padding(.horizontal, 14).padding(.vertical, 10)
         .overlay(alignment: .top) { Rectangle().fill(Theme.stroke.opacity(0.5)).frame(height: 0.5) }
@@ -824,12 +818,12 @@ private struct FilesPage: View {
         PageHeader(title: "Files", subtitle: "How the file manager starts out.")
         Group_(title: "Browsing") {
             Row(title: "Show hidden files", hint: "Files that start with a dot. ⇧⌘. switches it in any window") {
-                Toggle("", isOn: $hidden).labelsHidden().toggleStyle(.switch)
+                Toggle("", isOn: $hidden).noLabel().toggleStyle(.skinSwitch)
             }
         }
         Group_(title: "Free Up Space") {
             Row(title: "Auto-empty Triage's clears after 7 days", hint: "Clears go to the Trash so you can undo them, and your disk gets the space back when they're emptied. With this on, Triage empties just its own clears a week later. The rest of your Trash is left alone.") {
-                Toggle("", isOn: $autoEmpty).labelsHidden().toggleStyle(.switch)
+                Toggle("", isOn: $autoEmpty).noLabel().toggleStyle(.skinSwitch)
             }
         }
     }
@@ -871,7 +865,7 @@ private struct AdvancedPage: View {
         Group_(title: "Performance") {
             Row(title: "Triage right now", hint: "Its own memory use, the same number Activity Monitor shows") { Text(usage).font(.ui(size: 12, design: .monospaced)) }
             if !Updater.isRelease {   // a developer tool: release builds never show it
-                Row(title: "Usage log", hint: "Writes Triage's CPU and memory to TestFiles/perf.log once a minute") { Toggle("", isOn: $perfLog).labelsHidden().toggleStyle(.switch) }
+                Row(title: "Usage log", hint: "Writes Triage's CPU and memory to TestFiles/perf.log once a minute") { Toggle("", isOn: $perfLog).noLabel().toggleStyle(.skinSwitch) }
             }
         }
         Group_(title: "Diagnostics") {
@@ -881,13 +875,13 @@ private struct AdvancedPage: View {
         }
         Group_(title: "Remote access network") {
             Row(title: "Triage's introducer", hint: "Lets a phone away from home ask this Mac to open the way in, through any router. These take effect when Triage restarts; turn them off only to narrow down a phone that won't connect from away.") {
-                Toggle("", isOn: $introducer).labelsHidden().toggleStyle(.switch)
+                Toggle("", isOn: $introducer).noLabel().toggleStyle(.skinSwitch)
             }
             Row(title: "Use IPv6", hint: "Direct connections over IPv6, the most reliable way on cellular when your internet has it.") {
-                Toggle("", isOn: $ipv6).labelsHidden().toggleStyle(.switch)
+                Toggle("", isOn: $ipv6).noLabel().toggleStyle(.skinSwitch)
             }
             Row(title: "Ask the router to open ports", hint: "UPnP and NAT-PMP. Harmless when the router ignores it.") {
-                Toggle("", isOn: $router).labelsHidden().toggleStyle(.switch)
+                Toggle("", isOn: $router).noLabel().toggleStyle(.skinSwitch)
             }
             Row(title: "Restart Triage", hint: "Applies the switches above.") {
                 Button("Restart") {
@@ -903,28 +897,23 @@ private struct AdvancedPage: View {
                 Row(title: "Stay reachable with the lid closed", hint: lid.note.isEmpty
                     ? "While it's plugged in, closing the lid won't sleep this Mac, so your phone can still reach it. On battery, or with Triage closed, it sleeps as usual. Asks for your password once."
                     : lid.note) {
-                    Toggle("", isOn: Binding(get: { lid.on }, set: { lid.set($0) })).labelsHidden().toggleStyle(.switch)
+                    Toggle("", isOn: Binding(get: { lid.on }, set: { lid.set($0) })).noLabel().toggleStyle(.skinSwitch)
                 }
             }
         }
         Group_(title: "Security") {
             Row(title: "Full control turns off after", hint: "With no phone connected for this long, Full control drops to View only, so a lost phone can look but not click. The Connection Log notes when it happens.") {
                 VStack(alignment: .trailing, spacing: 6) {
-                    Picker("", selection: Binding(get: { Self.presets.contains(fullIdle) && !customIdle ? fullIdle : -1 },
-                                                  set: { v in customIdle = v == -1; if v != -1 { fullIdle = v } else if fullIdle == 0 { fullIdle = 30 } })) {
-                        Text("Never").tag(0); Text("15 minutes").tag(15); Text("1 hour").tag(60); Text("4 hours").tag(240); Text("1 day").tag(1440)
-                        Text("Custom…").tag(-1)
-                    }
-                    .labelsHidden().frame(width: 140)
+                    Choose("Full control turns off after", selection: Binding(get: { Self.presets.contains(fullIdle) && !customIdle ? fullIdle : -1 },
+                                                  set: { v in customIdle = v == -1; if v != -1 { fullIdle = v } else if fullIdle == 0 { fullIdle = 30 } }),
+                           options: [(0, "Never"), (15, "15 minutes"), (60, "1 hour"), (240, "4 hours"), (1440, "1 day"), (-1, "Custom…")])
                     if customIdle || !Self.presets.contains(fullIdle) {
                         // a number and a unit, saved as you type
                         HStack(spacing: 6) {
                             TextField("", value: Binding(get: { fullIdle / unit }, set: { fullIdle = max(1, min($0, 525_600 / unit)) * unit }), format: .number)
                                 .frame(width: 56).multilineTextAlignment(.trailing)
-                            Picker("", selection: Binding(get: { unit }, set: { u in let n = max(1, fullIdle / unit); unit = u; fullIdle = n * u })) {
-                                Text("minutes").tag(1); Text("hours").tag(60); Text("days").tag(1440)
-                            }
-                            .labelsHidden().frame(width: 96)
+                            Choose("Unit", selection: Binding(get: { unit }, set: { u in let n = max(1, fullIdle / unit); unit = u; fullIdle = n * u }),
+                                   options: [(1, "minutes"), (60, "hours"), (1440, "days")])
                         }
                     }
                 }
@@ -933,10 +922,7 @@ private struct AdvancedPage: View {
         if CrashReports.available {
             Group_(title: "Crash reports") {
                 Row(title: "Send a report after a crash", hint: "The kind of error, where in Triage's code, and version numbers. Never file names, screenshots, or anything you typed.") {
-                    Picker("", selection: Binding(get: { crashes.choice }, set: { crashes.choice = $0 })) {
-                        ForEach(CrashReports.Choice.allCases, id: \.self) { Text($0.label).tag($0) }
-                    }
-                    .labelsHidden().frame(width: 120)
+                    Choose("Send a report after a crash", selection: Binding(get: { crashes.choice }, set: { crashes.choice = $0 }), options: CrashReports.Choice.allCases.map { ($0, $0.label) })
                 }
             }
         }
@@ -949,16 +935,16 @@ private struct AdvancedPage: View {
             usage = String(format: "%.0f MB", PerfLog.footprintMB())
             unit = fullIdle > 0 && fullIdle % 1440 == 0 ? 1440 : fullIdle > 0 && fullIdle % 60 == 0 ? 60 : 1
         }
-        .confirmationDialog("Reset all Triage settings?", isPresented: $confirmReset) {
-            Button("Reset", role: .destructive) {
-                for k in ["theme.id", "theme.accent", "theme.mode", "theme.density", "theme.text", "theme.motion", "theme.chrome", "theme.glow",
+        .question($confirmReset) {
+            Question(title: "Reset all settings?", text: "Theme, menu bar, and panel choices go back to how they came. Your files, servers, and signature stay.", answers: [.init(label: "Reset") {
+                for k in ["theme.id", "theme.accent", "theme.buttonColor", "theme.highlightColor", "theme.mode", "theme.density", "theme.text", "theme.motion", "theme.chrome", "theme.glow",
                           "bar.items", "bar.icon", "panel.tab", "heart.rate", "heart.bgrate", "files.hidden", "perf.log"] {
                     UserDefaults.standard.removeObject(forKey: k)
                 }
                 let s = ThemeStore.shared
-                s.themeID = "apple"; s.accentHex = ""; s.mode = "auto"; s.density = "comfortable"; s.textScale = 1; s.chromeOn = true; s.glowOn = true
+                s.themeID = "apple"; s.accentHex = ""; s.buttonHex = ""; s.highlightHex = ""; s.mode = "auto"; s.density = "comfortable"; s.textScale = 1; s.chromeOn = true; s.glowOn = true
                 s.followSystemMotion()
-            }
+            }])
         }
     }
 }

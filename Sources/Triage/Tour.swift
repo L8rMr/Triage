@@ -40,7 +40,7 @@ enum TourScript {
                  body: "Suggestions split into Comes back on its own and Your call. Everything goes to the Trash first, with Undo. Empty the Trash to get the space back.",
                  action: { $0.search.text = "" }),
         TourStep(route: .utilities, symbol: "wrench.and.screwdriver", title: "Tools",
-                 body: "\(ToolID.allCases.count) tools in one place: Clipboard, PDF Editor, Converter, Disk Map, Duplicates, App Uninstaller, Dev Servers & Ports, Health History, and more.",
+                 body: "\(ToolID.allCases.count) tools in one place: Clipboard, PDF Editor, Converter, Disk Map, Duplicates, App Uninstaller, Servers and Ports, Health History, and more.",
                  tip: "Star a tool to pin it to the bar on the left and to Home. ⌘⇧2 grabs text from anywhere on screen."),
         TourStep(route: .home, symbol: "menubar.rectangle", title: "The menu bar panel",
                  body: "Click Triage in the menu bar: Vitals with one-tap fixes, Connectivity for Wi-Fi and Bluetooth batteries, and Sound with a volume for every app and a mic mute.",
@@ -112,7 +112,7 @@ enum TourScript {
                  body: "Type math like 1200*12*0.0725, or money like \u{201C}100 usd to eur\u{201D}, \u{201C}$50 in rubles\u{201D} or \u{201C}€20\u{201D}. About 30 currencies, live rates refreshed every 6 hours. Return copies the answer.",
                  action: { $0.search.text = "100 usd to eur" }),
         TourStep(route: .search, symbol: "bolt.circle", title: "Actions from search",
-                 body: "Triage actions show up above your files: open any page or tool, \u{201C}quit chrome\u{201D}, \u{201C}volume 30\u{201D}, \u{201C}wifi off\u{201D}, \u{201C}mute mic\u{201D}, \u{201C}theme braun\u{201D}, quit idle apps or set a restart reminder.",
+                 body: "Triage actions show up above your files: open any page or tool, \u{201C}quit chrome\u{201D}, \u{201C}volume 30\u{201D}, \u{201C}wifi off\u{201D}, \u{201C}mute mic\u{201D}, \u{201C}theme ulm\u{201D}, quit idle apps or set a restart reminder.",
                  tip: "Press Return on an action to do it.",
                  action: { $0.search.text = "quit" }),
         TourStep(route: .search, symbol: "command", title: "⌥Space from anywhere",
@@ -144,7 +144,7 @@ enum TourScript {
                  body: "Duplicate Finder compares file contents, not names, and always keeps one copy. Forgotten Files lists big files you haven't opened in months."),
         TourStep(route: .tool(.uninstaller), symbol: "trash.square", title: "App Uninstaller",
                  body: "Removes an app together with its settings, caches, and containers. Filter by Last opened to find apps you've forgotten."),
-        TourStep(route: .tool(.ports), symbol: "server.rack", title: "Dev Servers & Ports",
+        TourStep(route: .tool(.ports), symbol: "server.rack", title: "Servers and Ports",
                  body: "Everything listening on a port, which ones your network can reach, and your Docker containers. Open, stop, or restart in one click.",
                  tip: "Network by App and Startup Items live next to it."),
         TourStep(route: .tool(.history), symbol: "chart.xyaxis.line", title: "Health History",
@@ -165,7 +165,7 @@ enum TourScript {
                  body: "The ♥ shows your Mac's heart rate. Click the slider button in the panel, or go to Settings › Menu Bar, to pick what sits up top: bpm, CPU, memory, download speed, disk, heat, battery, Wi-Fi, volume, headphone battery, or mouse battery.",
                  tip: "Closing the window keeps Triage running up there."),
         TourStep(route: .home, symbol: "paintpalette", title: "Themes",
-                 body: "Settings › Appearance: Triage, Apple Pro, Aqua, Windows 95, Windows XP, Windows 11, Macintosh, Linux, Braun, and Phosphor. Each changes colors, type, cards, buttons, and the window frame.",
+                 body: "Settings › Appearance: Triage, Apple Pro, Aqua, Windows 95, Windows XP, Windows 11, Macintosh, Linux, Ulm, Phosphor, Save Point, Rig, Daybook, and Flip. Each changes the whole app, from the window to the buttons.",
                  tip: "Turn off Theme window frames to keep the usual macOS buttons.",
                  action: { _ in OpenSettings.section(SettingsView.Section.appearance.rawValue) }),
         TourStep(route: .home, symbol: "iphone.radiowaves.left.and.right", title: "Get a tap on your phone when Claude Code needs you",
@@ -192,7 +192,7 @@ struct TourOverlay: View {
             let last = model.tourIndex == model.tourSteps.count - 1
             VStack(alignment: .leading, spacing: 12) {
                 HStack(spacing: 10) {
-                    Image(systemName: step.symbol)
+                    Icon(step.symbol)
                         .font(.ui(size: 20, weight: .semibold))
                         .foregroundStyle(Theme.accent)
                         .frame(width: 34, height: 34)
@@ -203,25 +203,25 @@ struct TourOverlay: View {
                         Text(step.title).font(.ui(size: 16, weight: .bold, design: .rounded))
                     }
                     Spacer()
-                    Button { model.endTour() } label: { Image(systemName: "xmark") }
+                    Button { model.endTour() } label: { Icon("xmark") }
                         .buttonStyle(.plain).foregroundStyle(.secondary).iconHelp("End tour")
                 }
                 Text(step.body).font(.ui(size: 13)).fixedSize(horizontal: false, vertical: true)
                 if let tip = step.tip {
-                    Label(tip, systemImage: "lightbulb").font(.ui(size: 12)).foregroundStyle(Theme.accent)
+                    Label(tip, icon: "lightbulb").font(.ui(size: 12)).foregroundStyle(Theme.accent)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 HStack(spacing: 4) {
                     ForEach(model.tourSteps.indices, id: \.self) { i in
                         Capsule()
-                            .fill(i == model.tourIndex ? Theme.accent : Color.primary.opacity(i < model.tourIndex ? 0.35 : 0.12))
+                            .fill(i == model.tourIndex ? Theme.accent : Theme.ink.opacity(i < model.tourIndex ? 0.35 : 0.12))
                             .frame(width: i == model.tourIndex ? 16 : 6, height: 6)
                     }
                     Spacer()
-                    Button("Skip") { model.endTour() }.buttonStyle(.borderless).foregroundStyle(.secondary)
+                    Button("Skip") { model.endTour() }.buttonStyle(.quiet).foregroundStyle(.secondary)
                     Button("Back") { model.tourStep(-1) }.disabled(model.tourIndex == 0)
                     Button(last ? "Done" : "Next") { last ? model.endTour() : model.tourStep(1) }
-                        .buttonStyle(.borderedProminent).tint(Theme.accent.opacity(0.85))
+                        .buttonStyle(.main).tint(Theme.accent.opacity(0.85))
                 }
                 .controlSize(.small)
             }
@@ -328,7 +328,7 @@ enum HelpCatalog {
         HelpItem(section: "Phone", symbol: "hand.raised", title: "Extras and permissions",
                  detail: "Triage asks for each one the first time you open the feature that needs it. Help › Extras & Permissions lists them all."),
         HelpItem(section: "Appearance", symbol: "paintpalette", title: "Themes",
-                 detail: "10 looks in Settings › Appearance: Triage, Apple Pro, Aqua, Windows 95, Windows XP, Windows 11, Macintosh, Linux, Braun, and Phosphor.", keys: "⌘,"),
+                 detail: "14 looks in Settings › Appearance: Triage, Apple Pro, Aqua, Windows 95, Windows XP, Windows 11, Macintosh, Linux, Ulm, Phosphor, Save Point, Rig, Daybook, and Flip.", keys: "⌘,"),
         HelpItem(section: "Appearance", symbol: "circle.lefthalf.filled", title: "Mode and accent color",
                  detail: "Auto, Light, or Dark for themes that support both, and an accent color that overrides the theme's own."),
         HelpItem(section: "Appearance", symbol: "hand.tap", title: "Density and text size",
@@ -371,7 +371,7 @@ struct HelpCenter: View {
                     Text("Take a tour, or find a feature and jump straight to it.").font(.ui(size: 12)).foregroundStyle(.secondary)
                 }
                 Spacer()
-                Button { dismiss() } label: { Image(systemName: "xmark.circle.fill").font(.ui(size: 18)) }.iconHelp("Close")
+                Button { dismiss() } label: { Icon("xmark.circle.fill").font(.ui(size: 18)) }.iconHelp("Close")
                     .buttonStyle(.plain).foregroundStyle(.secondary).keyboardShortcut(.cancelAction)
             }
 
@@ -381,11 +381,11 @@ struct HelpCenter: View {
             }
 
             HStack(spacing: 8) {
-                Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
+                Icon("magnifyingglass").foregroundStyle(.secondary)
                 TextField("Find a feature or shortcut", text: $query).textFieldStyle(.plain)
             }
             .padding(.horizontal, 12).padding(.vertical, 8)
-            .background(Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 9))
+            .background(Theme.ink.opacity(0.05), in: RoundedRectangle(cornerRadius: 9))
 
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 6) {
@@ -393,8 +393,7 @@ struct HelpCenter: View {
                     ForEach(sections, id: \.self) { sec in
                         let items = filtered.filter { $0.section == sec }
                         if !items.isEmpty {
-                            Text(sec.uppercased()).font(.ui(size: 10, weight: .semibold)).kerning(0.8)
-                                .foregroundStyle(.secondary).padding(.top, 10)
+                            Heading(sec).padding(.top, 10)
                             ForEach(items) { item in row(item) }
                         }
                     }
@@ -415,13 +414,13 @@ struct HelpCenter: View {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { model.startTour(kind) }
         } label: {
             HStack(spacing: 12) {
-                Image(systemName: symbol).font(.ui(size: 22)).foregroundStyle(Theme.accent)
+                Icon(symbol).font(.ui(size: 22)).foregroundStyle(Theme.accent)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title).font(.ui(size: 14, weight: .semibold))
                     Text(sub).font(.ui(size: 11)).foregroundStyle(.secondary)
                 }
                 Spacer()
-                Image(systemName: "play.circle.fill").font(.ui(size: 20)).foregroundStyle(Theme.accent)
+                Icon("play.circle.fill").font(.ui(size: 20)).foregroundStyle(Theme.accent)
             }
             .padding(14)
             .frame(maxWidth: .infinity)
@@ -433,7 +432,7 @@ struct HelpCenter: View {
 
     private func row(_ item: HelpItem) -> some View {
         HStack(alignment: .top, spacing: 12) {
-            Image(systemName: item.symbol).font(.ui(size: 15)).foregroundStyle(Theme.accent).frame(width: 22)
+            Icon(item.symbol).font(.ui(size: 15)).foregroundStyle(Theme.accent).frame(width: 22)
             VStack(alignment: .leading, spacing: 2) {
                 Text(item.title).font(.ui(size: 13, weight: .semibold))
                 Text(item.detail).font(.ui(size: 12)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
@@ -442,7 +441,7 @@ struct HelpCenter: View {
             if let k = item.keys {
                 Text(k).font(.ui(size: 11, weight: .semibold, design: .monospaced))
                     .padding(.horizontal, 6).padding(.vertical, 2)
-                    .background(Color.primary.opacity(0.08), in: RoundedRectangle(cornerRadius: 5))
+                    .background(Theme.ink.opacity(0.08), in: RoundedRectangle(cornerRadius: 5))
             }
             if let r = item.route {
                 Button("Show me") { model.route = r; dismiss() }.controlSize(.small)
@@ -459,12 +458,12 @@ struct HelpButton: View {
 
     var body: some View {
         Button { model.showHelp = true } label: {
-            Image(systemName: "questionmark")
+            Icon("questionmark")
                 .font(.ui(size: 12, weight: .bold))
                 .frame(width: 26, height: 26)
-                .background(Circle().fill(hover ? Theme.accent.opacity(0.25) : Color.primary.opacity(0.08)))
-                .overlay(Circle().strokeBorder(Color.primary.opacity(0.15)))
-                .foregroundStyle(hover ? Theme.accent : Color.secondary)
+                .background(Circle().fill(hover ? Theme.accent.opacity(0.25) : Theme.ink.opacity(0.08)))
+                .overlay(Circle().strokeBorder(Theme.ink.opacity(0.15)))
+                .foregroundStyle(hover ? Theme.accent : Theme.ink2)
         }
         .buttonStyle(.plain)
         .onHover { hover = $0 }

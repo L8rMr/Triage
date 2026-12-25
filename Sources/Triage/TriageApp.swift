@@ -91,10 +91,11 @@ struct TriageApp: App {
                 .environmentObject(monitor)
                 .environmentObject(model)
                 .environmentObject(undo)
-                .frame(minWidth: 1020, minHeight: 660)
+                .frame(minWidth: 900, minHeight: 600)
                 .themed()
         }
         .windowStyle(.hiddenTitleBar)
+        .defaultSize(width: 1200, height: 736)
         .commands {
             CommandGroup(after: .newItem) {
                 Button("Search…") { model.searchFocus += 1 }
@@ -103,14 +104,14 @@ struct TriageApp: App {
                 Button("New Folder") { model.route = model.isInBrowser ? model.route : .files; model.newFolder() }
                     .keyboardShortcut("n", modifiers: [.command, .shift])
                 Divider()
-                Button(model.panes.count > 1 ? "Close Second Pane" : "Split Into Two Panes") {
+                Button(model.panes.count > 1 ? "Close Second Folder" : "Show Two Folders") {
                     if !model.isInBrowser { model.route = .files }
                     model.toggleSplit()
                 }
                 .keyboardShortcut("d", modifiers: .command)
-                Button("Copy to Other Pane") { model.transfer(Array(model.active.selection), move: false) }
+                Button("Copy to Other Folder") { model.transfer(Array(model.active.selection), move: false) }
                     .keyboardShortcut(Self.fnKey(NSF5FunctionKey), modifiers: [])
-                Button("Move to Other Pane") { model.transfer(Array(model.active.selection), move: true) }
+                Button("Move to Other Folder") { model.transfer(Array(model.active.selection), move: true) }
                     .keyboardShortcut(Self.fnKey(NSF6FunctionKey), modifiers: [])
                 Divider()
                 Button("Open in Terminal") { FileOps.openTerminal(at: model.active.url) }
@@ -133,14 +134,10 @@ struct TriageApp: App {
                 Divider()
             }
             CommandGroup(after: .sidebar) {
-                Button("Home") { model.route = .home }.keyboardShortcut("1", modifiers: .command)
-                Button("Heart") { model.route = .heart }.keyboardShortcut("0", modifiers: .command)
-                Button("Apps") { model.route = .apps }.keyboardShortcut("2", modifiers: .command)
-                Button("Hardware") { model.route = .hardware }.keyboardShortcut("3", modifiers: .command)
-                Button("Files") { model.route = .files }.keyboardShortcut("4", modifiers: .command)
-                Button("Tools") { model.route = .utilities }.keyboardShortcut("5", modifiers: .command)
-                Button("Free Up Space") { model.route = .clean }
-                Button("Tidy Downloads") { model.route = .tidy }.keyboardShortcut("6", modifiers: .command)
+                ForEach(Array(Nav.all.enumerated()), id: \.element.id) { i, n in      // Command+1 to 7, in the sidebar's order
+                    Button(n.title) { model.route = n.route }.keyboardShortcut(KeyEquivalent(Character("\(i + 1)")), modifiers: .command)
+                }
+                Divider()
                 Button("Show Hidden Files") { model.active.showHidden.toggle() }
                     .keyboardShortcut(".", modifiers: [.command, .shift])
             }
@@ -148,8 +145,9 @@ struct TriageApp: App {
 
 
         MenuBarExtra {
-            MenuPanel()
+            PanelRoot()
                 .environmentObject(monitor)
+                .environmentObject(model)
                 .themedPanel()
         } label: {
             MenuBarLabel(monitor: monitor)
@@ -163,6 +161,7 @@ struct RootView: View {
     @EnvironmentObject var monitor: SystemMonitor
     @EnvironmentObject var undo: UndoCenter
     @ObservedObject private var license = License.shared
+    @ObservedObject private var needs = Needs.shared
 
     /// Pages opened from Smart Search actions.
     private func go(_ p: String) {
@@ -181,46 +180,46 @@ struct RootView: View {
         }
     }
 
-    var body: some View {
-        VStack(spacing: 0) {
-            WorkbenchHeader()
-            HStack(spacing: 0) {
-                WorkbenchRail()
-                ZStack(alignment: .bottom) {
-                    Theme.bg.ignoresSafeArea()
-                    detail
-                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                        // a sidebar favorite dropped anywhere off the sidebar comes off the favorites
-                        .dropDestination(for: String.self) { items, _ in
-                            let gone = items.compactMap(FavoriteDrag.favorite(from:))
-                            gone.forEach(Favorites.remove)
-                            return !gone.isEmpty
-                        }
-                    TourOverlay()
-                        .animation(.spring(duration: 0.35), value: model.tourIndex)
-                        .animation(.spring(duration: 0.35), value: model.tourActive)
-                    if let t = undo.toast {
-                        ToastView(toast: t, center: undo)
-                            .padding(.bottom, 20)
-                            .transition(.move(edge: .bottom).combined(with: .opacity))
+    /// The page, with the undo message and the tour over it. The skin puts the window around it.
+    private var page: some View {
+        GeometryReader { geo in
+            ZStack(alignment: .bottom) {
+                detail
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                    // a sidebar favorite dropped anywhere off the sidebar comes off the favorites
+                    .dropDestination(for: String.self) { items, _ in
+                        let gone = items.compactMap(FavoriteDrag.favorite(from:))
+                        gone.forEach(Favorites.remove)
+                        return !gone.isEmpty
                     }
+                TourOverlay()
+                    .animation(.easeOut(duration: 0.2), value: model.tourIndex)
+                    .animation(.easeOut(duration: 0.2), value: model.tourActive)
+                if let t = undo.toast, !(model.isInBrowser && PhoneFiles.shared.showing == nil) {   // Files says it in its own bottom line
+                    ToastView(toast: t, center: undo).padding(.bottom, 16).transition(.opacity)
                 }
-                .animation(.spring(duration: 0.3), value: undo.toast?.id)
             }
+            .animation(.easeOut(duration: 0.15), value: undo.toast?.id)
+            .environment(\.narrow, geo.size.width <= 860)
         }
-        .ignoresSafeArea(edges: .top)
+    }
+
+    var body: some View {
+        Skins.current.shell(ShellParts(page: AnyView(page)))
+        .onCommand(Selector(("undo:"))) { undo.undoLast() }       // Command+Z, when no text field wants it
         .sheet(isPresented: Binding(get: { !model.pendingTrash.isEmpty }, set: { if !$0 { model.pendingTrash = [] } })) {
-            TrashReview().environmentObject(model)
+            TrashReview().environmentObject(model).themedPanel()
         }
-        .sheet(item: $license.asking) { ProAskSheet(ask: $0) }
+        .sheet(item: $needs.reviewing) { a in AskSheet(ask: a) { needs.reviewing = nil; needs.refresh(monitor) }.themedPanel() }
+        .sheet(item: $license.asking) { ProAskSheet(ask: $0).themedPanel() }
         .sheet(isPresented: $model.showHelp) {
-            HelpCenter().environmentObject(model)
+            HelpCenter().environmentObject(model).themedPanel()
         }
         .sheet(isPresented: $model.showPermissions) {
-            PermissionsView()
+            PermissionsView().themedPanel()
         }
         .sheet(isPresented: $model.showAISetup) {
-            AISetupSheet()
+            AISetupSheet().themedPanel()
         }
         .task {
             // Value first: no permission wall. Home and the live heart need nothing; each extra is asked for
@@ -255,17 +254,20 @@ struct RootView: View {
             }
             GlobalSearch.shared.engine.onOpenInTriage = openHere
             model.search.onOpenInTriage = openHere
-            HomeView.engine.onOpenInTriage = openHere
         }
     }
 
     @ViewBuilder private var detail: some View {
+        if let own = Skins.current.page(model.route ?? .home) { own } else { shared }
+    }
+
+    @ViewBuilder private var shared: some View {
         switch model.route ?? .home {
-        case .home: WorkbenchHome()
+        case .home: Skins.current.home()
         case .search: SearchPage()
         case .heart: HeartView()
-        case .apps: AppsHub()
-        case .hardware: HeartView()   // the Mac page lives at the bottom of Heart now
+        case .apps: AppsView()
+        case .hardware: HardwareView()
         case .files, .place: FilesWorkspace()
         case .clean: CleanView()
         case .tidy: ProGate(Pro.locks(.tidy)) { TidyView() }
@@ -275,162 +277,6 @@ struct RootView: View {
         }
     }
 }
-
-struct Sidebar: View {
-    @EnvironmentObject var model: AppModel
-    @EnvironmentObject var monitor: SystemMonitor
-    @AppStorage("utilities.pinned") private var pinnedRaw = "clean,tidy,clipboard,pdf"
-    @State private var showMoreTools = false
-    @State private var showAddFolder = false
-
-    private var starredTools: [ToolID] {
-        pinnedRaw.split(separator: ",").compactMap { ToolID(rawValue: String($0)) }
-    }
-
-
-    var body: some View {
-        VStack(spacing: 0) {
-            Button { model.route = .heart } label: {
-            VStack(alignment: .leading, spacing: 4) {
-                HStack(spacing: 7) {
-                    Image(systemName: "heart.text.square.fill").foregroundStyle(Theme.heart)
-                    Text("Triage").font(.ui(size: 15, weight: .bold, design: .rounded))
-                    Spacer()
-                    Text("\(Int(monitor.bpm.rounded())) bpm")
-                        .font(.ui(size: 10, weight: .medium, design: .monospaced))
-                        .foregroundStyle(.secondary)
-                }
-                PulseLine(bpm: monitor.bpm, color: monitor.heart?.color ?? Theme.accent)
-                    .frame(height: 26)
-                Text(monitor.heart.map { "\($0.status) · health \($0.health)" } ?? " ")
-                    .font(.ui(size: 10, design: .monospaced))
-                    .foregroundStyle(.secondary)
-            }
-            .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .help("Your Mac's heartbeat, from processor, memory, heat, disk, and battery. Click for the full monitor.")
-            .padding(.horizontal, 16)
-            .padding(.top, 34)
-            .padding(.bottom, 6)
-
-            InlineSearchField(engine: model.search, placeholder: "Search your Mac",
-                              size: 13, focusToken: model.searchFocus,
-                              onType: { if model.route != .search { model.route = .search } })
-                .padding(.horizontal, 9).padding(.vertical, 6)
-                .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-                .padding(.horizontal, 12)
-                .padding(.bottom, 4)
-
-            ScrollView {
-                VStack(alignment: .leading, spacing: 2) {
-                    row("Home", "sparkles", .home)
-                    header("Vitals")
-                    row("Heart", "heart.text.square", .heart)
-                    row("Apps", "waveform.path.ecg", .apps)
-                    row("Hardware", "cpu", .hardware)
-                    header("Files")
-                    row("Browser", "rectangle.split.2x1", .files)
-                    ForEach(Places.favorites, id: \.self) { u in
-                        row(Places.name(u), Places.symbol(u), .place(u))
-                    }
-                    ForEach(model.pinned, id: \.self) { u in
-                        row(Places.name(u), Places.symbol(u), .place(u))
-                            .contextMenu {
-                                Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([u]) }
-                                Button("Remove from Sidebar") { model.unpin(u) }
-                            }
-                    }
-                    addFolderMenu
-                    header("Tools")
-                    row("All Tools", "wrench.and.screwdriver", .utilities)
-                    ForEach(starredTools) { t in row(t.title, t.symbol, t.route) }
-                    if showMoreTools {
-                        ForEach(ToolID.allCases.filter { !starredTools.contains($0) }) { t in row(t.title, t.symbol, t.route) }
-                    }
-                    Button { withAnimation(.easeOut(duration: 0.2)) { showMoreTools.toggle() } } label: {
-                        HStack(spacing: 9) {
-                            Image(systemName: showMoreTools ? "chevron.up" : "ellipsis").frame(width: 18)
-                            Text(showMoreTools ? "Show less" : "Show \(ToolID.allCases.count - starredTools.count) more")
-                            Spacer(minLength: 0)
-                        }
-                        .font(.ui(size: 13))
-                        .foregroundStyle(.secondary)
-                        .padding(.horizontal, 10).padding(.vertical, 6)
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                }
-                .padding(.horizontal, 10)
-                .padding(.vertical, 6)
-            }
-
-
-        }
-        .background(VisualEffect(material: .sidebar).ignoresSafeArea())
-    }
-
-    private var addFolderMenu: some View {
-        Button { showAddFolder.toggle() } label: {
-            HStack(spacing: 9) {
-                Image(systemName: "plus").frame(width: 18)
-                Text("Add Folder")
-                Spacer(minLength: 0)
-            }
-            .font(.ui(size: 13))
-            .foregroundStyle(.secondary)
-            .padding(.horizontal, 10).padding(.vertical, 6)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .popover(isPresented: $showAddFolder, arrowEdge: .trailing) { AddFolderPopover(close: { showAddFolder = false }) }
-    }
-
-    private func header(_ title: String) -> some View {
-        Text(title.uppercased())
-            .font(.ui(size: 10, weight: .semibold)).kerning(0.8)
-            .foregroundStyle(.tertiary)
-            .padding(.horizontal, 10)
-            .padding(.top, 14)
-            .padding(.bottom, 4)
-    }
-
-    private func row(_ title: String, _ symbol: String, _ r: Route) -> some View {
-        let selected = (model.route ?? .home) == r
-        return Button {
-            model.route = r
-            if case .place(let u) = r { model.active.go(u) }
-        } label: {
-            HStack(spacing: 9) {
-                Image(systemName: symbol)
-                    .frame(width: 18)
-                    .foregroundStyle(Theme.accent)
-                Text(title)
-                    .font(.ui(size: 13, weight: selected ? .semibold : .regular))
-                    .lineLimit(1)
-                Spacer(minLength: 0)
-            }
-            .padding(.horizontal, 10)
-            .padding(.vertical, 6)
-            .background(selected ? Color.primary.opacity(0.1) : Color.clear,
-                        in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: 8, style: .continuous)
-                    .strokeBorder(Theme.accent, lineWidth: 1.5)
-                    .opacity(model.tourActive && selected ? 1 : 0)
-                    .shadow(color: Theme.accent.opacity(0.8), radius: 6)
-            )
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-    }
-}
-
-extension View {
-    /// Sidebar tags must match the List's Optional<Route> selection.
-    func route(_ r: Route) -> some View { tag(Optional(r)) }
-}
-
 
 struct AddFolderPopover: View {
     @EnvironmentObject var model: AppModel
@@ -449,14 +295,14 @@ struct AddFolderPopover: View {
                 close()
                 DispatchQueue.main.async { model.chooseFolders() }
             } label: {
-                Label("Choose a folder…", systemImage: "folder.badge.plus")
+                Label("Choose a folder…", icon: "folder.badge.plus")
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(8)
                     .background(Theme.accent.opacity(0.12), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            Text("CLOUD DRIVES & DISKS").font(.ui(size: 10, weight: .semibold)).kerning(0.6).foregroundStyle(.secondary)
+            Heading("Cloud drives and disks")
             if suggestions.isEmpty {
                 Text("None found. Google Drive, Dropbox, OneDrive, Box, and iDrive appear here once their Mac apps are installed and syncing.")
                     .font(.ui(size: 11)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
@@ -464,10 +310,10 @@ struct AddFolderPopover: View {
                 ForEach(suggestions, id: \.self) { u in
                     Button { model.pin(u); close() } label: {
                         HStack {
-                            Image(systemName: Places.symbol(u)).foregroundStyle(Theme.accent).frame(width: 18)
+                            Icon(Places.symbol(u)).foregroundStyle(Theme.accent).frame(width: 18)
                             Text(Places.name(u)).lineLimit(1)
                             Spacer()
-                            Image(systemName: "plus.circle").foregroundStyle(.secondary)
+                            Icon("plus.circle").foregroundStyle(.secondary)
                         }
                         .font(.ui(size: 12))
                         .padding(.horizontal, 8).padding(.vertical, 6)
@@ -491,16 +337,16 @@ struct NavButtons: View {
             navButton("chevron.right", enabled: model.canGoForward, help: "Forward (⌘])") { model.goForward() }
         }
         .padding(2)
-        .background(Color.primary.opacity(0.06), in: Capsule())
+        .background(Theme.ink.opacity(0.06), in: Capsule())
     }
 
     private func navButton(_ symbol: String, enabled: Bool, help: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Image(systemName: symbol).font(.ui(size: 11, weight: .bold)).frame(width: 24, height: 22)
+            Icon(symbol).font(.ui(size: 11, weight: .bold)).frame(width: 24, height: 22)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .foregroundStyle(enabled ? Color.primary : Color.secondary.opacity(0.4))
+        .foregroundStyle(enabled ? Theme.ink : Theme.ink2.opacity(0.4))
         .disabled(!enabled)
         .iconHelp(help)
     }
@@ -532,7 +378,7 @@ struct TrashReview: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 10) {
-                Image(systemName: "exclamationmark.triangle.fill").font(.ui(size: 22)).foregroundStyle(Theme.net)
+                Icon("exclamationmark.triangle.fill", size: 24).foregroundStyle(Theme.net)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Check before you delete").font(.ui(size: 17, weight: .bold))
                     Text("Some of these look like things you or your apps still need.").font(.ui(size: 12)).foregroundStyle(.secondary)
@@ -542,12 +388,12 @@ struct TrashReview: View {
                 VStack(spacing: 8) {
                     ForEach(model.pendingTrash.sorted { $0.verdict.level > $1.verdict.level }) { c in
                         HStack(alignment: .top, spacing: 10) {
-                            Image(nsImage: NSWorkspace.shared.icon(forFile: c.url.path)).resizable().frame(width: 22, height: 22)
+                            FileIcon(url: c.url, size: 22)
                             VStack(alignment: .leading, spacing: 3) {
                                 HStack {
                                     Text(c.url.lastPathComponent).font(.ui(size: 12, weight: .semibold)).lineLimit(1)
                                     Spacer()
-                                    Label(c.verdict.level.title, systemImage: c.verdict.level.symbol)
+                                    Label(c.verdict.level.title, icon: c.verdict.level.symbol)
                                         .font(.ui(size: 11, weight: .medium)).foregroundStyle(c.verdict.level.color)
                                 }
                                 ForEach(c.verdict.reasons, id: \.self) { r in
@@ -555,8 +401,8 @@ struct TrashReview: View {
                                 }
                             }
                         }
-                        .padding(10)
-                        .background(c.verdict.level.color.opacity(0.08), in: RoundedRectangle(cornerRadius: 9))
+                        .padding(.vertical, 8)
+                        .overlay(alignment: .bottom) { Hairline() }
                     }
                 }
             }
@@ -569,10 +415,10 @@ struct TrashReview: View {
                     Button("Only the safe ones (\(safe.count))") { model.trashNow(safe) }
                 }
                 Button("Move All to Trash") { model.trashNow(model.pendingTrash.map(\.url)) }
-                    .buttonStyle(.borderedProminent).tint(Theme.warn)
+                    .buttonStyle(.main)
             }
         }
-        .padding(20)
+        .padding(24)
         .frame(width: 520)
     }
 }
@@ -606,4 +452,10 @@ enum RenameMigration {
         }
         d.set(true, forKey: "migrated.fromVitalOS")
     }
+}
+
+/// The menu bar panel: the skin's own when it has one.
+struct PanelRoot: View {
+    @ObservedObject private var store = ThemeStore.shared
+    var body: some View { if let p = Skins.current.panel() { p } else { MenuPanel() } }
 }

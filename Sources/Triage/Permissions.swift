@@ -320,7 +320,7 @@ struct PermissionsView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             HStack(spacing: 12) {
-                Image(systemName: "checkmark.shield.fill").font(.ui(size: 28)).foregroundStyle(Theme.accent)
+                Icon("checkmark.shield.fill").font(.ui(size: 28)).foregroundStyle(Theme.accent)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Extras").font(.ui(size: 20, weight: .bold, design: .rounded))
                     Text("Triage works without any of these. Each one is asked for the first time you open the feature that needs it, or turn it on here. Everything stays on your Mac.")
@@ -332,11 +332,11 @@ struct PermissionsView: View {
             }
             if Updater.installed == "local" && !Updater.isRelease && AppBundler.signingIdentity == "-" {   // developer builds only
                 Label("This copy has a temporary signature, so macOS forgets these answers after each rebuild. A free Apple Development certificate fixes it: Xcode › Settings › Accounts › your Apple ID › Manage Certificates › +.",
-                      systemImage: "exclamationmark.triangle.fill")
+                      icon: "exclamationmark.triangle.fill")
                     .font(.ui(size: 11)).foregroundStyle(Theme.heat).fixedSize(horizontal: false, vertical: true)
             }
             HStack {
-                Button("Check again") { perms.checkFoldersNow() }.buttonStyle(.borderless).font(.ui(size: 11))
+                Button("Check again") { perms.checkFoldersNow() }.buttonStyle(.quiet).font(.ui(size: 11))
                 Spacer()
                 Button("Done") { finish() }.keyboardShortcut(.defaultAction)
             }
@@ -358,7 +358,7 @@ struct PermissionsView: View {
     private func row(_ p: Perm) -> some View {
         let st = perms.state[p] ?? .unknown
         return HStack(spacing: 12) {
-            Image(systemName: p.symbol).font(.ui(size: 15)).foregroundStyle(Theme.accent).frame(width: 24)
+            Icon(p.symbol).font(.ui(size: 15)).foregroundStyle(Theme.accent).frame(width: 24)
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
                     Text(p.title).font(.ui(size: 13, weight: .semibold))
@@ -370,9 +370,9 @@ struct PermissionsView: View {
             }
             Spacer()
             if perms.asking == p {
-                ProgressView().controlSize(.small)
+                Busy()
             } else if st == .granted {
-                Label("On", systemImage: "checkmark.circle.fill").font(.ui(size: 11, weight: .medium)).foregroundStyle(Theme.good)
+                Label("On", icon: "checkmark.circle.fill").font(.ui(size: 11, weight: .medium)).foregroundStyle(Theme.good)
             } else if st == .denied || p.settingsOnly {
                 Button(p.settingsOnly ? "Open" : "Fix in Settings") { p.openSettings() }.controlSize(.small)
             } else {

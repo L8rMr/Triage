@@ -136,19 +136,19 @@ struct DiskMapView: View {
                         let p = NSOpenPanel(); p.canChooseDirectories = true; p.canChooseFiles = false
                         if p.runModal() == .OK, let u = p.url { m.load(u) }
                     }
-                } label: { Label("Map", systemImage: "scope") }
+                } label: { Label("Map", icon: "scope") }
                 .fixedSize()
-                Button { m.load(m.root, force: true) } label: { Image(systemName: "arrow.clockwise") }.iconHelp("Scan again")
+                Button { m.load(m.root, force: true) } label: { Icon("arrow.clockwise") }.iconHelp("Scan again")
             }
         }) {
             HStack(spacing: 6) {
                 ForEach(crumbs, id: \.self) { u in
                     Button(u.path == "/" ? "Macintosh HD" : (u.path == Places.home.path ? NSUserName() : u.lastPathComponent)) { m.load(u) }
                         .buttonStyle(.plain).font(.ui(size: 12, weight: u == m.root ? .semibold : .regular))
-                    if u != m.root { Image(systemName: "chevron.right").font(.ui(size: 9)).foregroundStyle(.tertiary) }
+                    if u != m.root { Icon("chevron.right").font(.ui(size: 9)).foregroundStyle(.tertiary) }
                 }
                 Spacer()
-                if m.loading { ProgressView().controlSize(.small); Text("Measuring… \(m.scanned) items").font(.ui(size: 11)).foregroundStyle(.secondary) }
+                if m.loading { Busy(); Text("Measuring… \(m.scanned) items").font(.ui(size: 11)).foregroundStyle(.secondary) }
                 Text(Fmt.bytes(total)).font(.ui(size: 12, weight: .semibold))
             }
             HStack(alignment: .top, spacing: 14) {
@@ -161,18 +161,15 @@ struct DiskMapView: View {
                     }
                 }
                 .frame(minHeight: 360)
-                .glass(12)
+                .glass(12, .cell)
                 list.frame(width: 280)
             }
         }
         .onAppear { if m.nodes.isEmpty && !m.loading { m.load(m.root) } }
-        .confirmationDialog("Move \(confirm?.name ?? "") to the Trash?", isPresented: Binding(get: { confirm != nil }, set: { if !$0 { confirm = nil } })) {
-            Button("Move to Trash", role: .destructive) {
-                if let c = confirm { SafeTrash.trash([c.url], label: "item") { m.load(m.root, force: true) } }
-                confirm = nil
-            }
-        } message: {
-            Text(confirm.map { DeleteAdvisor.assess($0.url).reasons.joined(separator: " ") } ?? "")
+        .question($confirm) { c in
+            Question(title: "Move “\(c.name)” to the Trash?", rows: [.init(name: c.name, amount: Fmt.bytes(c.size), note: "")],
+                     text: DeleteAdvisor.assess(c.url).reasons.joined(separator: " ") + " You can undo this.",
+                     answers: [.init(label: "Move to Trash") { SafeTrash.trash([c.url], label: "item") { m.load(m.root, force: true) } }])
         }
     }
 
@@ -188,13 +185,13 @@ struct DiskMapView: View {
     }
 
     private func color(_ n: DiskNode) -> Color {
-        if n.isDir { return Theme.cpu }
+        if n.isDir { return Theme.series(1) }
         switch FileKind.of(n.url.pathExtension) {
-        case .images, .videos, .audio: return Theme.mem
-        case .installers, .archives: return Theme.net
-        case .documents: return Theme.good
-        case .code: return Theme.heat
-        default: return Color.gray
+        case .images, .videos, .audio: return Theme.series(0)
+        case .installers, .archives: return Theme.series(2)
+        case .documents: return Theme.series(3)
+        case .code: return Theme.series(4)
+        default: return Theme.ink3
         }
     }
 
@@ -231,7 +228,7 @@ struct DiskMapView: View {
 
     private var list: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text("BIGGEST ITEMS").font(.ui(size: 10, weight: .semibold)).kerning(0.6).foregroundStyle(.secondary)
+            Heading("Biggest items")
                 .padding(12)
             ScrollView {
                 LazyVStack(spacing: 2) {
@@ -244,7 +241,7 @@ struct DiskMapView: View {
                             Text(Fmt.bytes(n.size)).font(.ui(size: 11)).monospacedDigit().foregroundStyle(.secondary)
                         }
                         .padding(.horizontal, 10).padding(.vertical, 5)
-                        .background(hovered == n.url ? Color.primary.opacity(0.06) : Color.clear, in: RoundedRectangle(cornerRadius: 6))
+                        .background(hovered == n.url ? Theme.ink.opacity(0.06) : Color.clear, in: RoundedRectangle(cornerRadius: 6))
                         .contentShape(Rectangle())
                         .onHover { hovered = $0 ? n.url : (hovered == n.url ? nil : hovered) }
                         .onTapGesture { if n.isDir { m.load(n.url) } }
@@ -407,18 +404,15 @@ struct DuplicatesView: View {
     @State private var confirm = false
 
     var body: some View {
-        ToolPage(tool: .duplicates, subtitle: "Compares file contents, not just names. One copy in every group is always kept.", trailing: {
+        ToolPage(tool: .duplicates, subtitle: "Compares what's in the files, not just their names. One copy in every group is always kept.", finding: m.groups.isEmpty ? nil : "\(m.groups.count) file\(m.groups.count == 1 ? "" : "s") kept more than once, \(Fmt.gb(m.wasted, 1)) in all.", trailing: {
             HStack {
-                Button { pick() } label: { Label(Places.name(m.root), systemImage: "folder") }
-                Picker("", selection: $m.minSizeMB) {
-                    Text("Over 100 KB").tag(0.1); Text("Over 1 MB").tag(1.0); Text("Over 10 MB").tag(10.0); Text("Over 100 MB").tag(100.0)
-                }
-                .labelsHidden().fixedSize()
-                if m.scanning { Button("Stop") { m.stop() } } else { Button("Scan") { m.scan() }.buttonStyle(.borderedProminent) }
+                Button { pick() } label: { Label(Places.name(m.root), icon: "folder") }
+                Choose("Smallest size", selection: $m.minSizeMB, options: [(0.1, "Over 100 KB"), (1.0, "Over 1 MB"), (10.0, "Over 10 MB"), (100.0, "Over 100 MB")]).fixedSize()
+                if m.scanning { Button("Stop") { m.stop() } } else { Button("Scan") { m.scan() }.buttonStyle(.main) }
             }
         }) {
             if m.scanning || !m.status.isEmpty {
-                HStack { if m.scanning { ProgressView().controlSize(.small) }; Text(m.status).foregroundStyle(.secondary) }.font(.ui(size: 12))
+                HStack { if m.scanning { Busy() }; Text(m.status).foregroundStyle(.secondary) }.font(.ui(size: 12))
             }
             if !m.groups.isEmpty {
                 HStack {
@@ -431,7 +425,7 @@ struct DuplicatesView: View {
                     }
                     .fixedSize()
                     Button("Move \(m.marked.count) copies to Trash (\(Fmt.bytes(m.markedBytes)))") { confirm = true }
-                        .buttonStyle(.borderedProminent).disabled(m.marked.isEmpty)
+                        .buttonStyle(.main).disabled(m.marked.isEmpty)
                 }
                 ScrollView {
                     LazyVStack(spacing: 10) {
@@ -442,12 +436,11 @@ struct DuplicatesView: View {
                 empty("Pick a folder and press Scan. Your Library and code dependencies are skipped.")
             }
         }
-        .confirmationDialog("Move \(m.marked.count) duplicate copies to the Trash?", isPresented: $confirm) {
-            Button("Move to Trash", role: .destructive) {
-                let urls = Array(m.marked)
-                SafeTrash.trash(urls, label: "duplicates") { m.scan() }
-            }
-        } message: { Text("One copy in each group stays where it is. You can undo this.") }
+        .question($confirm) {
+            Question(title: "Move \(m.marked.count) extra cop\(m.marked.count == 1 ? "y" : "ies") to the Trash?",
+                     text: "One copy in each group stays where it is, and you can undo this. The \(Fmt.bytes(m.markedBytes)) comes back when the Trash is emptied.",
+                     answers: [.init(label: "Move to Trash") { SafeTrash.trash(Array(m.marked), label: "duplicates") { m.scan() } }])
+        }
     }
 
     private func pick() {
@@ -472,14 +465,14 @@ struct DuplicatesView: View {
                             if g.filter({ m.marked.contains($0.url) }).count < g.count - 1 { m.marked.insert(f.url) }
                         } else { m.marked.remove(f.url) }
                     }))
-                    .labelsHidden().toggleStyle(.checkbox)
+                    .noLabel().toggleStyle(.skinCheck)
                     Text(marked ? "Trash" : "Keep").font(.ui(size: 10, weight: .semibold))
                         .foregroundStyle(marked ? Theme.warn : Theme.good).frame(width: 36, alignment: .leading)
                     Text(Places.abbreviate(f.url.deletingLastPathComponent().path)).font(.ui(size: 12)).lineLimit(1).truncationMode(.middle)
                     Spacer()
                     Text(f.modified, format: .dateTime.month().day().year()).font(.ui(size: 11)).foregroundStyle(.secondary)
-                    Button { NSWorkspace.shared.activateFileViewerSelecting([f.url]) } label: { Image(systemName: "arrow.up.forward.square") }.iconHelp("Show in Finder")
-                        .buttonStyle(.borderless)
+                    Button { NSWorkspace.shared.activateFileViewerSelecting([f.url]) } label: { Icon("arrow.up.forward.square") }.iconHelp("Show in Finder")
+                        .buttonStyle(.quiet)
                 }
                 .contentShape(Rectangle())
                 .contextMenu {
@@ -499,7 +492,7 @@ struct DuplicatesView: View {
 
 func empty(_ text: String) -> some View {
     VStack(spacing: 8) {
-        Image(systemName: "sparkles").font(.ui(size: 28)).foregroundStyle(.tertiary)
+        Icon("sparkles").font(.ui(size: 28)).foregroundStyle(.tertiary)
         Text(text).font(.ui(size: 12)).foregroundStyle(.secondary).multilineTextAlignment(.center)
     }
     .frame(maxWidth: .infinity).padding(40)
@@ -601,18 +594,16 @@ struct ForgottenView: View {
     }
 
     var body: some View {
-        ToolPage(tool: .forgotten, trailing: {
+        ToolPage(tool: .forgotten, finding: m.searching ? nil : m.items.isEmpty ? "No forgotten files." : "\(m.items.count) file\(m.items.count == 1 ? "" : "s") you may have forgotten, \(Fmt.gb(m.items.reduce(0) { $0 + $1.size }, 1)) in all.", trailing: {
             HStack {
-                Picker("", selection: $m.months) { Text("Untouched 6 months").tag(6); Text("Untouched 1 year").tag(12); Text("Untouched 2 years").tag(24) }
-                    .labelsHidden().fixedSize()
-                Picker("", selection: $m.minMB) { Text("Over 10 MB").tag(10); Text("Over 50 MB").tag(50); Text("Over 500 MB").tag(500) }
-                    .labelsHidden().fixedSize()
-                Button("Find") { m.run() }.buttonStyle(.borderedProminent)
+                Choose("How long", selection: $m.months, options: [(6, "Untouched 6 months"), (12, "Untouched 1 year"), (24, "Untouched 2 years")]).fixedSize()
+                Choose("Smallest size", selection: $m.minMB, options: [(10, "Over 10 MB"), (50, "Over 50 MB"), (500, "Over 500 MB")]).fixedSize()
+                Button("Find") { m.run() }.buttonStyle(.main)
             }
         }) {
             HStack {
                 Text("\(visible.count) files · \(Fmt.bytes(visible.reduce(0) { $0 + $1.size }))").font(.ui(size: 13, weight: .semibold))
-                if m.searching { ProgressView().controlSize(.small) }
+                if m.searching { Busy() }
                 Spacer()
                 Button("Move \(marked.count) to Trash") { confirm = true }.disabled(marked.isEmpty)
             }
@@ -630,9 +621,9 @@ struct ForgottenView: View {
                 ForEach(visible) { it in
                     HStack(spacing: 0) {
                         Toggle("", isOn: Binding(get: { marked.contains(it.url) }, set: { if $0 { marked.insert(it.url) } else { marked.remove(it.url) } }))
-                            .labelsHidden().toggleStyle(.checkbox).frame(width: 26, alignment: .leading)
+                            .noLabel().toggleStyle(.skinCheck).frame(width: 26, alignment: .leading)
                         HStack(spacing: 6) {
-                            Image(nsImage: NSWorkspace.shared.icon(forFile: it.url.path)).resizable().frame(width: 16, height: 16)
+                            FileIcon(url: it.url, size: 16)
                             Text(it.url.lastPathComponent).lineLimit(1).truncationMode(.middle)
                         }
                         .frame(minWidth: 140, maxWidth: .infinity, alignment: .leading)
@@ -659,11 +650,10 @@ struct ForgottenView: View {
             }
         }
         .onAppear { if m.items.isEmpty { m.run() } }
-        .confirmationDialog("Move \(marked.count) files to the Trash?", isPresented: $confirm) {
-            Button("Move to Trash", role: .destructive) {
-                SafeTrash.trash(Array(marked), label: "files") { marked = []; m.run() }
-            }
-        } message: { Text("You can undo this from the message that appears.") }
+        .question($confirm) {
+            Question(title: "Move \(marked.count) file\(marked.count == 1 ? "" : "s") to the Trash?", text: "You can undo this. The space comes back when the Trash is emptied.",
+                     answers: [.init(label: "Move to Trash") { SafeTrash.trash(Array(marked), label: "files") { marked = []; m.run() } }])
+        }
     }
 }
 
@@ -797,7 +787,7 @@ struct UninstallerView: View {
 
     var body: some View {
         ToolPage(tool: .uninstaller, trailing: {
-            Button { m.load() } label: { Image(systemName: "arrow.clockwise") }.iconHelp("Refresh")
+            Button { m.load() } label: { Icon("arrow.clockwise") }.iconHelp("Refresh")
         }) {
             HStack(alignment: .top, spacing: 14) {
                 TableBox(footer: "Tip: filter Last opened by “Over a year ago” to find apps you've forgotten about.") {
@@ -823,7 +813,7 @@ struct UninstallerView: View {
                         }
                         .font(.ui(size: 12))
                         .padding(.horizontal, 10).padding(.vertical, 5)
-                        .background(selected == a.url ? Theme.accent.opacity(0.2) : Color.clear, in: RoundedRectangle(cornerRadius: 6))
+                        .rowLook(selected == a.url)
                         .padding(.horizontal, 6)
                         .contentShape(Rectangle())
                         .onTapGesture { selected = a.url }
@@ -842,12 +832,12 @@ struct UninstallerView: View {
             }
         }
         .onAppear { if m.apps.isEmpty { m.load() } }
-        .confirmationDialog("Uninstall \(confirm?.name ?? "")?", isPresented: Binding(get: { confirm != nil }, set: { if !$0 { confirm = nil } })) {
-            Button("Move App and Leftovers to Trash", role: .destructive) {
-                if let a = confirm { m.uninstall(a) { _ in selected = nil } }
-                confirm = nil
-            }
-        } message: { Text("The app quits first. Everything goes to the Trash, and you can undo.") }
+        .question($confirm) { a in
+            Question(title: "Uninstall \(a.name)?", rows: [.init(name: a.name, amount: Fmt.bytes(a.size), note: "The app itself"),
+                                                          .init(name: "What it leaves behind", amount: Fmt.bytes(a.leftoverBytes), note: "\(a.leftovers.count) item\(a.leftovers.count == 1 ? "" : "s") in your Library")],
+                     text: "The app quits first. Everything goes to the Trash, and you can undo it.",
+                     answers: [.init(label: "Uninstall") { m.uninstall(a) { _ in selected = nil } }])
+        }
     }
 
     @ViewBuilder private var detail: some View {
@@ -862,7 +852,7 @@ struct UninstallerView: View {
                 }
                 HStack { Text("App"); Spacer(); Text(Fmt.bytes(a.size)) }.font(.ui(size: 12))
                 HStack { Text("Leftovers"); Spacer(); Text(Fmt.bytes(a.leftoverBytes)) }.font(.ui(size: 12))
-                Text("FILES IT LEAVES BEHIND").font(.ui(size: 10, weight: .semibold)).foregroundStyle(.secondary).padding(.top, 4)
+                Heading("Files it leaves behind").padding(.top, 4)
                 if a.leftovers.isEmpty {
                     Text("None found.").font(.ui(size: 11)).foregroundStyle(.secondary)
                 }
@@ -874,7 +864,7 @@ struct UninstallerView: View {
                     }
                 }
                 Spacer()
-                Button("Uninstall \(a.name)…") { confirm = a }.buttonStyle(.borderedProminent).frame(maxWidth: .infinity)
+                Button("Uninstall \(a.name)…") { confirm = a }.buttonStyle(.main).frame(maxWidth: .infinity)
             }
             .padding(14).glass(12)
         } else {

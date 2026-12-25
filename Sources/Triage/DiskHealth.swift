@@ -220,18 +220,18 @@ struct DiskHealthView: View {
         ToolPage(tool: .diskhealth, trailing: {
             HStack {
                 Button("Open Disk Utility") { NSWorkspace.shared.open(URL(fileURLWithPath: "/System/Applications/Utilities/Disk Utility.app")) }
-                Button { m.load() } label: { Image(systemName: "arrow.clockwise") }.iconHelp("Refresh")
+                Button { m.load() } label: { Icon("arrow.clockwise") }.iconHelp("Refresh")
             }
         }) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
-                    if m.loading && m.drives.isEmpty { ProgressView("Reading drives…").frame(maxWidth: .infinity).padding(30) }
+                    if m.loading && m.drives.isEmpty { Busy("Reading drives…").frame(maxWidth: .infinity).padding(30) }
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 360), spacing: 14)], spacing: 14) {
                         ForEach(m.drives) { d in driveCard(d) }
                     }
                     if m.smartctl == nil { sensorCard }
 
-                    Text("VOLUMES").font(.ui(size: 10, weight: .semibold)).kerning(0.6).foregroundStyle(.secondary)
+                    Heading("Volumes")
                     VStack(spacing: 0) {
                         HStack(spacing: 0) {
                             ColumnHeader("Volume", sortKey: "name", sort: $sort, text: $fName)
@@ -257,7 +257,7 @@ struct DiskHealthView: View {
                                 Text(Fmt.bytes(v.importantFree)).frame(width: 100, alignment: .leading)
                                 Text(v.purgeable > 0 ? Fmt.bytes(v.purgeable) : "—").foregroundStyle(.secondary).frame(width: 90, alignment: .leading)
                                 HStack(spacing: 6) {
-                                    ProgressView(value: v.usedFraction).tint(Theme.load(v.usedFraction * 100)).frame(width: 80)
+                                    Meter(value: v.usedFraction).frame(width: 80)
                                     Text(Fmt.pct(v.usedFraction * 100)).foregroundStyle(.secondary)
                                 }
                                 .frame(width: 140, alignment: .leading)
@@ -284,7 +284,7 @@ struct DiskHealthView: View {
 
                     HStack(alignment: .top, spacing: 14) {
                         VStack(alignment: .leading, spacing: 8) {
-                            Text("TIME MACHINE SNAPSHOTS ON THIS MAC").font(.ui(size: 10, weight: .semibold)).kerning(0.6).foregroundStyle(.secondary)
+                            Heading("Time Machine snapshots on this Mac")
                             Text(m.snapshots.isEmpty ? "None stored locally." : "\(m.snapshots.count) local snapshot\(m.snapshots.count == 1 ? "" : "s").")
                                 .font(.ui(size: 13, weight: .semibold))
                             Text("macOS keeps these for up to 24 hours and deletes them automatically when space runs low. They count toward purgeable space.")
@@ -293,12 +293,12 @@ struct DiskHealthView: View {
                         .padding(14).frame(maxWidth: .infinity, alignment: .leading).glass(12)
 
                         VStack(alignment: .leading, spacing: 8) {
-                            Text("FIRST AID CHECK").font(.ui(size: 10, weight: .semibold)).kerning(0.6).foregroundStyle(.secondary)
+                            Heading("First aid check")
                             HStack {
-                                if m.verifying { ProgressView().controlSize(.small); Text("Checking the startup volume…").font(.ui(size: 12)) }
+                                if m.verifying { Busy(); Text("Checking the startup volume…").font(.ui(size: 12)) }
                                 else if let ok = m.verifyResult {
                                     Label(ok ? "No problems found" : "Problems found. Run First Aid in Disk Utility.",
-                                          systemImage: ok ? "checkmark.seal.fill" : "exclamationmark.triangle.fill")
+                                          icon: ok ? "checkmark.seal.fill" : "exclamationmark.triangle.fill")
                                         .foregroundStyle(ok ? Theme.good : Theme.warn).font(.ui(size: 13, weight: .semibold))
                                 } else {
                                     Text("Read-only: looks for file system damage without changing anything.").font(.ui(size: 11)).foregroundStyle(.secondary)
@@ -327,7 +327,7 @@ struct DiskHealthView: View {
         case .good: return Theme.good
         case .watch: return Theme.net
         case .critical: return Theme.warn
-        case .unknown: return Color.secondary
+        case .unknown: return Theme.ink2
         }
     }
 
@@ -335,7 +335,7 @@ struct DiskHealthView: View {
         let h = d.health
         return VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 12) {
-                Image(systemName: d.isInternal ? "internaldrive.fill" : "externaldrive.fill")
+                Icon(d.isInternal ? "internaldrive.fill" : "externaldrive.fill")
                     .font(.ui(size: 24)).foregroundStyle(color(h.0))
                 VStack(alignment: .leading, spacing: 2) {
                     Text(d.name).font(.ui(size: 14, weight: .semibold)).lineLimit(1)
@@ -355,7 +355,7 @@ struct DiskHealthView: View {
                         Spacer()
                         Text("\(p)% of rated life used").font(.ui(size: 12, weight: .medium))
                     }
-                    ProgressView(value: Double(min(p, 100)), total: 100).tint(p >= 80 ? Theme.warn : p >= 50 ? Theme.net : Theme.good)
+                    Meter(value: Double(min(p, 100)) / 100, mark: 0.8, tone: p >= 80 ? .strain : .reading)
                 }
             }
             VStack(spacing: 5) {
@@ -373,7 +373,7 @@ struct DiskHealthView: View {
                 }
             }
             ForEach(h.2, id: \.self) { n in
-                Label(n, systemImage: "info.circle").font(.ui(size: 11)).foregroundStyle(.secondary)
+                Label(n, icon: "info.circle").font(.ui(size: 11)).foregroundStyle(.secondary)
             }
         }
         .padding(14)
@@ -407,7 +407,7 @@ struct DiskHealthView: View {
 
     private var sensorCard: some View {
         HStack(alignment: .top, spacing: 12) {
-            Image(systemName: "sensor.tag.radiowaves.forward").font(.ui(size: 22)).foregroundStyle(Theme.accent)
+            Icon("sensor.tag.radiowaves.forward").font(.ui(size: 22)).foregroundStyle(Theme.accent)
             VStack(alignment: .leading, spacing: 6) {
                 Text("Want wear, hours, and temperature?").font(.ui(size: 13, weight: .semibold))
                 Text("macOS only reports pass or fail. The free smartmontools package reads the drive's full health log (it's what most disk tools use).")
@@ -415,7 +415,7 @@ struct DiskHealthView: View {
                 HStack {
                     if m.brew != nil {
                         Button(m.installing ? "Installing…" : "Install with Homebrew") { m.installSmartctl() }
-                            .buttonStyle(.borderedProminent).disabled(m.installing)
+                            .buttonStyle(.main).disabled(m.installing)
                     }
                     Button("Copy install command") {
                         NSPasteboard.general.clearContents()

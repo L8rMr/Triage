@@ -256,21 +256,21 @@ struct ClipboardView: View {
     var body: some View {
         ToolPage(tool: .clipboard, subtitle: "Everything you copy, plus text grabbed from anywhere on screen. ⌘⇧2 captures · ⌥⇧V opens history from any app.", trailing: {
             HStack {
-                Toggle("Pause", isOn: $store.paused).toggleStyle(.switch).controlSize(.small)
+                Toggle("Pause", isOn: $store.paused).toggleStyle(.skinSwitch).controlSize(.small)
                 Menu {
                     Toggle("Keep line breaks in captured text", isOn: $keepLines)
                     Toggle("Open QR code links automatically", isOn: $openQR)
                     Divider()
                     Button("Clear history (keeps pinned)", role: .destructive) { store.clearUnpinned() }
-                } label: { Image(systemName: "gearshape") }
+                } label: { Icon("gearshape") }
                 .menuIndicator(.hidden).fixedSize().iconHelp("Clipboard options")
             }
         }) {
             HStack(spacing: 10) {
                 Button { store.captureScreenText() } label: {
-                    Label(store.capturing ? "Drag over the text…" : "Capture Text from Screen", systemImage: "text.viewfinder")
+                    Label(store.capturing ? "Drag over the text…" : "Capture Text from Screen", icon: "text.viewfinder")
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.main)
                 Button("From Clipboard Image") { store.ocrClipboardImage() }
                 Button("Open Image…") {
                     let p = NSOpenPanel(); p.allowedContentTypes = [.image, .pdf]
@@ -300,8 +300,8 @@ struct ClipboardView: View {
                     .padding(6)
                 }
                 .frame(width: 340)
-                .glass(12)
-                detail.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading).glass(12)
+                .glass(12, .table)
+                detail.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading).glass(12, .table)
             }
         }
         .onChange(of: current?.id) { _, _ in draft = current?.text ?? "" }
@@ -312,18 +312,18 @@ struct ClipboardView: View {
         if let c = current {
             VStack(alignment: .leading, spacing: 12) {
                 HStack {
-                    Label(c.kindLabel, systemImage: c.symbol).font(.ui(size: 12, weight: .semibold)).foregroundStyle(Theme.accent)
+                    Label(c.kindLabel, icon: c.symbol).font(.ui(size: 12, weight: .semibold)).foregroundStyle(Theme.accent)
                     Text("· \(c.source ?? "Unknown app") · \(c.date.formatted(.relative(presentation: .named)))").font(.ui(size: 11)).foregroundStyle(.secondary)
                     Spacer()
-                    Button { store.togglePin(c) } label: { Image(systemName: c.pinned ? "pin.fill" : "pin") }.iconHelp(c.pinned ? "Unpin" : "Pin").buttonStyle(.borderless)
-                    Button { store.delete(c); selected = nil } label: { Image(systemName: "trash") }.iconHelp("Delete").buttonStyle(.borderless)
+                    Button { store.togglePin(c) } label: { Icon(c.pinned ? "pin.fill" : "pin") }.iconHelp(c.pinned ? "Unpin" : "Pin").buttonStyle(.quiet)
+                    Button { store.delete(c); selected = nil } label: { Icon("trash") }.iconHelp("Delete").buttonStyle(.quiet)
                 }
                 if c.text != nil {
                     TextEditor(text: $draft)
                         .font(.ui(size: 13))
                         .scrollContentBackground(.hidden)
                         .padding(6)
-                        .background(Color.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 8))
+                        .background(Theme.ink.opacity(0.04), in: RoundedRectangle(cornerRadius: 8))
                     Text("\(draft.count) characters · \(draft.split { $0.isWhitespace }.count) words").font(.ui(size: 11)).foregroundStyle(.secondary)
                     HStack {
                         Button("Trim spaces") { draft = draft.trimmingCharacters(in: .whitespacesAndNewlines) }
@@ -346,22 +346,22 @@ struct ClipboardView: View {
                     }
                 }
                 Divider()
-                Text("SEND IT").font(.ui(size: 10, weight: .semibold)).kerning(0.6).foregroundStyle(.secondary)
+                Heading("Send it")
                 HStack(spacing: 8) {
-                    Button { if c.text != nil { store.copyText(draft) } else { store.copy(c) }; UndoCenter.shared.show("Copied") } label: { Label("Copy", systemImage: "doc.on.doc") }
-                        .buttonStyle(.borderedProminent)
+                    Button { if c.text != nil { store.copyText(draft) } else { store.copy(c) }; UndoCenter.shared.show("Copied") } label: { Label("Copy", icon: "doc.on.doc") }
+                        .buttonStyle(.main)
                     if c.text != nil {
-                        ShareLink(item: draft) { Label("Share…", systemImage: "square.and.arrow.up") }
-                        Button { send(.composeEmail, draft) } label: { Label("Mail", systemImage: "envelope") }
-                        Button { send(.composeMessage, draft) } label: { Label("Messages", systemImage: "message") }
-                        Button { saveText(draft) } label: { Label("Save as file", systemImage: "square.and.arrow.down") }
+                        ShareLink(item: draft) { Label("Share…", icon: "square.and.arrow.up") }
+                        Button { send(.composeEmail, draft) } label: { Label("Mail", icon: "envelope") }
+                        Button { send(.composeMessage, draft) } label: { Label("Messages", icon: "message") }
+                        Button { saveText(draft) } label: { Label("Save as file", icon: "square.and.arrow.down") }
                         if c.kind == "link" || c.kind == "qr", let u = URL(string: draft.trimmingCharacters(in: .whitespacesAndNewlines)), u.scheme != nil {
-                            Button { NSWorkspace.shared.open(u) } label: { Label("Open link", systemImage: "safari") }
+                            Button { NSWorkspace.shared.open(u) } label: { Label("Open link", icon: "safari") }
                         }
                     } else if let u = store.imageURL(c) {
-                        ShareLink(item: u) { Label("Share…", systemImage: "square.and.arrow.up") }
+                        ShareLink(item: u) { Label("Share…", icon: "square.and.arrow.up") }
                     } else if let f = c.files {
-                        ShareLink(items: f.map { URL(fileURLWithPath: $0) }) { Label("Share…", systemImage: "square.and.arrow.up") }
+                        ShareLink(items: f.map { URL(fileURLWithPath: $0) }) { Label("Share…", icon: "square.and.arrow.up") }
                     }
                 }
                 .controlSize(.small)
@@ -388,17 +388,17 @@ struct ClipRow: View {
     let selected: Bool
     var body: some View {
         HStack(alignment: .top, spacing: 10) {
-            Image(systemName: clip.symbol).foregroundStyle(Theme.accent).frame(width: 18).padding(.top, 2)
+            Icon(clip.symbol).foregroundStyle(Theme.accent).frame(width: 18).padding(.top, 2)
             VStack(alignment: .leading, spacing: 2) {
                 Text(clip.title).font(.ui(size: 12)).lineLimit(2)
                 Text("\(clip.source ?? "Unknown") · \(clip.date.formatted(.relative(presentation: .named)))")
                     .font(.ui(size: 10)).foregroundStyle(.secondary)
             }
             Spacer(minLength: 0)
-            if clip.pinned { Image(systemName: "pin.fill").font(.ui(size: 10)).foregroundStyle(.orange) }
+            if clip.pinned { Icon("pin.fill").font(.ui(size: 10)).foregroundStyle(Theme.accent) }
         }
         .padding(8)
-        .background(selected ? Theme.accent.opacity(0.18) : Color.clear, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+        .rowLook(selected)
         .contentShape(Rectangle())
     }
 }
@@ -504,7 +504,7 @@ struct ClipPanelView: View {
         let list = state.results(store.clips)
         VStack(spacing: 0) {
             HStack(spacing: 10) {
-                Image(systemName: "doc.on.clipboard").foregroundStyle(Theme.accent)
+                Icon("doc.on.clipboard").foregroundStyle(Theme.accent)
                 TextField("Search clipboard history", text: $state.query)
                     .textFieldStyle(.plain).font(.ui(size: 16)).focused($focused)
                     .onChange(of: state.query) { _, _ in state.index = 0 }

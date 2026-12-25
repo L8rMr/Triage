@@ -4,109 +4,161 @@ import QuickLook
 
 struct BrowserView: View {
     @EnvironmentObject var model: AppModel
-    @AppStorage("viewMode") private var mode = "grid"
+    @AppStorage("viewMode") private var mode = "list"
     @AppStorage("inspector") private var showInspector = true
+    @Environment(\.narrow) private var narrow
 
     var body: some View {
-        VStack(spacing: 0) {
-            BrowserToolbar(pane: model.active, mode: $mode)
-            HStack(spacing: 1) {
-                ForEach(Array(model.panes.enumerated()), id: \.element.id) { i, pane in
-                    PaneView(pane: pane, isActive: i == model.activePane, mode: Pro.isUnlocked ? mode : "list")   // free: the list
-                        .simultaneousGesture(TapGesture().onEnded { model.activePane = i })
+        HStack(spacing: 0) {
+            VStack(spacing: 0) {
+                FilesHead(pane: model.active, mode: $mode)
+                HStack(spacing: 1) {
+                    ForEach(Array(model.panes.enumerated()), id: \.element.id) { i, pane in
+                        PaneView(pane: pane, isActive: i == model.activePane, mode: Pro.isUnlocked ? mode : "list")   // free: the list
+                            .simultaneousGesture(TapGesture().onEnded { model.activePane = i })
+                    }
                 }
-                if showInspector { InspectorSlot(pane: model.active) }
+                FilesFoot(pane: model.active)
             }
-            if let busy = model.busy {
-                HStack(spacing: 10) {
-                    ProgressView().controlSize(.small)
-                    Text(busy).font(.ui(size: 12))
-                    Spacer()
-                }
-                .padding(.horizontal, 16).padding(.vertical, 8)
-                .background(Color.black.opacity(0.4))
-            }
+            // beside the list, or over it when there's no room for both
+            if showInspector && !narrow { side }
+        }
+        .overlay(alignment: .trailing) {
+            if showInspector && narrow && !model.active.selection.isEmpty { side.background(Theme.bg).shadow(color: Skins.current.palette.shadow, radius: 16) }
         }
         .quickLookPreview($model.peek)
     }
+
+    private var side: some View {
+        HStack(spacing: 0) { Rectangle().fill(Theme.stroke).frame(width: 1); InspectorSlot(pane: model.active) }
+    }
 }
 
-struct BrowserToolbar: View {
+/// Where you are, and what you can do here.
+struct FilesHead: View {
     @ObservedObject var pane: Pane
     @Binding var mode: String
     @EnvironmentObject var model: AppModel
     @AppStorage("inspector") private var showInspector = true
-    @AppStorage("groupBy") private var groupBy = GroupBy.kind.rawValue
-
-    private var currentSortKey: String { pane.sortKey }
-    private var sortAscending: Bool { pane.sortAscending }
+    @AppStorage("groupBy") private var groupBy = GroupBy.none.rawValue
+    @Environment(\.narrow) private var narrow
 
     var body: some View {
-        HStack(spacing: 14) {
-            Text(Places.name(pane.url))
-                .font(.ui(size: 17, weight: .bold, design: .rounded))
-            Spacer()
-            Group {
-                Button { model.newFolder() } label: { Image(systemName: "folder.badge.plus") }
-                    .iconHelp("New Folder (⇧⌘N)")
-                Button { model.peek = pane.selection.first } label: { Image(systemName: "eye") }
-                    .keyboardShortcut(.space, modifiers: [])
-                    .iconHelp("Peek (Space)")
-                    .disabled(pane.selection.isEmpty)
-                Button { model.trash(Array(pane.selection)) } label: { Image(systemName: "trash") }
-                    .keyboardShortcut(.delete, modifiers: .command)
-                    .iconHelp("Move to Trash (⌘⌫)")
-                    .disabled(pane.selection.isEmpty)
-                Button { FileOps.openTerminal(at: pane.url) } label: { Image(systemName: "terminal") }
-                    .iconHelp("Open in Terminal (⌥⇧⌘T)")
+        let m = Skins.current.metrics
+        HStack(alignment: .center, spacing: 8) {
+            VStack(alignment: .leading, spacing: 0) {
+                Text(Places.name(pane.url)).font(.ui(size: 22, weight: .semibold)).lineLimit(1).accessibilityAddTraits(.isHeader)
+                Crumbs(pane: pane)
             }
-            Divider().frame(height: 18)
-            if model.panes.count > 1 {
-                Button { model.transfer(Array(pane.selection), move: false) } label: {
-                    Label("Copy  F5", systemImage: "doc.on.doc")
-                }
-                .disabled(pane.selection.isEmpty)
-                Button { model.transfer(Array(pane.selection), move: true) } label: {
-                    Label("Move  F6", systemImage: "arrow.right.doc.on.clipboard")
-                }
-                .disabled(pane.selection.isEmpty)
-            }
-            Button { showInspector.toggle() } label: { Image(systemName: "sidebar.right") }
-                .iconHelp("Info & “Can I delete this?” (⌥⌘I)")
-                .keyboardShortcut("i", modifiers: [.command, .option])
-            Button { model.toggleSplit() } label: {
-                Image(systemName: model.panes.count > 1 ? "rectangle" : "rectangle.split.2x1")
-            }
-            .iconHelp("Dual pane (⌘D)")
-            Menu {
-                Picker("Sort by", selection: Binding(get: { currentSortKey }, set: { pane.setSort($0, ascending: sortAscending) })) {
-                    Text("Name").tag("name"); Text("Kind").tag("kind"); Text("Date modified").tag("modified")
-                    Text("Date added").tag("added"); Text("Size").tag("size")
-                }
-                Picker("Order", selection: Binding(get: { sortAscending }, set: { pane.setSort(currentSortKey, ascending: $0) })) {
-                    Text("Ascending").tag(true); Text("Descending").tag(false)
-                }
-                Divider()
-                Picker("Group by", selection: $groupBy) {
-                    ForEach(GroupBy.allCases) { Text($0.rawValue).tag($0.rawValue) }
-                }
-            } label: {
-                Label("Sort", systemImage: "arrow.up.arrow.down")
-            }
-            .menuStyle(.borderlessButton)
-            .fixedSize()
-            .iconHelp("Sort and group")
-            Picker("", selection: Binding(get: { Pro.isUnlocked ? mode : "list" }, set: { if $0 == "list" || Pro.allow("Icon view") { mode = $0 } })) {
-                Image(systemName: "square.grid.2x2").tag("grid")
-                Image(systemName: "list.bullet").tag("list")
-            }
-            .pickerStyle(.segmented)
-            .frame(width: 80)
+            Spacer(minLength: 8)
+            FilterField(hint: "Filter", text: $pane.filterText).frame(width: narrow ? 104 : 132)
+            tool("folder.badge.plus", kit: "add", "New Folder (⇧⌘N)") { model.newFolder() }
+            ThemeSegments(selection: Binding(get: { Pro.isUnlocked ? mode : "list" }, set: { if $0 == "list" || Pro.allow("Icon view") { mode = $0 } }),
+                          options: [("list", "List", "list.bullet"), ("grid", "Grid", "square.grid.2x2")], iconOnly: true).frame(width: 80)
+            tool("rectangle.split.2x1", on: model.panes.count > 1, model.panes.count > 1 ? "Close the second folder (⌘D)" : "Show two folders side by side (⌘D)") { model.toggleSplit() }
+            tool("sidebar.right", on: showInspector, "Preview, and “Can I delete this?” (⌥⌘I)") { showInspector.toggle() }.keyboardShortcut("i", modifiers: [.command, .option])
+            more
         }
-        .buttonStyle(.borderless)
-        .padding(.horizontal, 18)
-        .padding(.top, 14)
-        .padding(.bottom, 8)
+        .padding(.leading, m.pad).padding(.trailing, 14).padding(.top, 14).padding(.bottom, 8)
+        .background { keys }
+    }
+
+    private func tool(_ symbol: String, kit: String? = nil, on: Bool = false, _ help: String, _ run: @escaping () -> Void) -> some View {
+        Button(action: run) { ToolGlyph(symbol: symbol, kit: kit, on: on) }.buttonStyle(.plain).iconHelp(help).accessibilityAddTraits(on ? .isSelected : [])
+    }
+
+    private var more: some View {
+        Menu {
+            Button("Enclosing Folder (⌘↑)") { pane.goUp() }
+            Button("Select All") { pane.selection = Set(pane.visible.map(\.url)) }
+            Button("Peek") { model.peek = pane.selection.first }.disabled(pane.selection.isEmpty)
+            Button("Open in Terminal") { FileOps.openTerminal(at: pane.url) }
+            Divider()
+            Picker("Sort by", selection: Binding(get: { pane.sortKey }, set: { pane.setSort($0, ascending: pane.sortAscending) })) {
+                Text("Name").tag("name"); Text("Kind").tag("kind"); Text("Date changed").tag("modified"); Text("Date added").tag("added"); Text("Size").tag("size")
+            }
+            Picker("Order", selection: Binding(get: { pane.sortAscending }, set: { pane.setSort(pane.sortKey, ascending: $0) })) {
+                Text("Smallest or oldest first").tag(true); Text("Biggest or newest first").tag(false)
+            }
+            Picker("Group by", selection: $groupBy) { ForEach(GroupBy.allCases) { Text($0.rawValue).tag($0.rawValue) } }
+            Toggle("Show Hidden Files", isOn: $pane.showHidden)
+            Divider()
+            if model.panes.count > 1 {
+                Button("Copy to Other Folder (F5)") { model.transfer(Array(pane.selection), move: false) }.disabled(pane.selection.isEmpty)
+                Button("Move to Other Folder (F6)") { model.transfer(Array(pane.selection), move: true) }.disabled(pane.selection.isEmpty)
+            }
+            Button("Move to Trash") { model.trash(Array(pane.selection)) }.disabled(pane.selection.isEmpty)
+        } label: { ToolGlyph(symbol: "ellipsis") }
+        .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).fixedSize().iconHelp("More")
+    }
+
+    /// Keys that work whether or not the menu has been opened.
+    private var keys: some View {
+        Group {
+            Button("") { model.peek = pane.selection.first }.keyboardShortcut(.space, modifiers: []).disabled(pane.selection.isEmpty)
+            Button("") { model.trash(Array(pane.selection)) }.keyboardShortcut(.delete, modifiers: .command).disabled(pane.selection.isEmpty)
+            Button("") { pane.goUp() }.keyboardShortcut(.upArrow, modifiers: .command)
+        }
+        .buttonStyle(.plain).opacity(0).frame(width: 0, height: 0).accessibilityHidden(true)
+    }
+}
+
+/// A round toolbar button's face: chosen, or under the pointer.
+struct ToolGlyph: View {
+    let symbol: String
+    var kit: String? = nil
+    var on = false
+    @State private var hover = false
+    @Environment(\.isEnabled) private var enabled
+    var body: some View {
+        let p = Skins.current.palette, shape = RoundedRectangle(cornerRadius: Skins.current.metrics.buttonRadius, style: .continuous)
+        Group { if let kit { Icon(kit: kit, symbol, size: 20) } else { Icon(symbol, size: 20) } }
+            .foregroundStyle(on ? Theme.accent : p.ink).opacity(enabled ? 1 : 0.4)
+            .frame(width: 32, height: 32).background(on ? p.pick : hover && enabled ? p.hover : .clear, in: shape).contentShape(Rectangle())
+            .onHover { hover = $0 }
+    }
+}
+
+/// This Mac › Users › Alex › Downloads. Each part goes there.
+struct Crumbs: View {
+    @ObservedObject var pane: Pane
+    var body: some View {
+        HStack(spacing: 4) {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 4) {
+                    ForEach(pane.crumbs, id: \.self) { u in
+                        Button(u.path == "/" ? "This Mac" : Places.name(u)) { pane.go(u) }.buttonStyle(.plain)
+                        if u.path != pane.url.standardizedFileURL.path { Text("›").accessibilityHidden(true) }
+                    }
+                }
+            }
+            if let b = pane.gitBranch { Text("on \(b)").font(.ui(size: 11, design: .monospaced)).lineLimit(1).help("The project's branch in Git") }
+        }
+        .font(.ui(size: 12)).foregroundStyle(Theme.ink2).frame(height: 20)
+    }
+}
+
+/// How much is here, what's chosen, what's under way, and the last thing that can be undone.
+struct FilesFoot: View {
+    @ObservedObject var pane: Pane
+    @EnvironmentObject var model: AppModel
+    @EnvironmentObject var undo: UndoCenter
+    var body: some View {
+        let picked = pane.items.filter { pane.selection.contains($0.url) }
+        VStack(spacing: 0) {
+            Hairline()
+            HStack(spacing: 10) {
+                if let busy = model.busy { Busy(busy) }
+                else if let t = undo.toast {
+                    Text(t.message).lineLimit(1)
+                    if t.undo != nil { Button("Undo") { undo.undoLast() }.buttonStyle(.quiet) }
+                }
+                Spacer(minLength: 8)
+                Text(picked.isEmpty ? "\(pane.items.count) thing\(pane.items.count == 1 ? "" : "s"), \(Fmt.gb(pane.items.reduce(0) { $0 + $1.size }, 1))"
+                     : "\(picked.count) of \(pane.items.count) chosen, \(Fmt.gb(picked.reduce(0) { $0 + $1.size }, 1))").foregroundStyle(Theme.ink2).lineLimit(1)
+            }
+            .font(.ui(size: 12)).padding(.leading, Skins.current.metrics.pad).padding(.trailing, 20).frame(height: 40)
+        }
     }
 }
 
@@ -116,36 +168,26 @@ struct PaneView: View {
     let mode: String
     @EnvironmentObject var model: AppModel
     @State private var dropTargeted = false
-    @AppStorage("groupBy") private var groupBy = GroupBy.kind.rawValue
+    @AppStorage("groupBy") private var groupBy = GroupBy.none.rawValue
 
     var body: some View {
         VStack(spacing: 0) {
-            PathBar(pane: pane)
+            if model.panes.count > 1 { HStack { Crumbs(pane: pane); Spacer(minLength: 0) }.padding(.horizontal, 14).padding(.bottom, 4) }
             if pane.waiting && pane.items.isEmpty && !pane.accessDenied {
-                VStack(spacing: 10) {
-                    ProgressView()
-                    Text("Opening \(pane.url.lastPathComponent)…").font(.ui(size: 13, weight: .medium))
-                    Text("If this takes a while, macOS is probably asking whether Triage may open this folder. Look for the prompt and click Allow.")
-                        .font(.ui(size: 11)).foregroundStyle(.secondary).multilineTextAlignment(.center).frame(maxWidth: 380)
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                Note(kind: .info, title: "Opening \(Places.name(pane.url)).", text: "If this takes a while, macOS is probably asking whether Triage may open this folder. Look for its question, and choose Allow.") { EmptyView() }
+                    .frame(maxWidth: 420).frame(maxWidth: .infinity, maxHeight: .infinity)
             }
             if pane.accessDenied {
-                VStack(spacing: 10) {
-                    Image(systemName: "lock.fill").font(.ui(size: 28)).foregroundStyle(.secondary)
-                    Text("Triage isn't allowed to open \(pane.url.lastPathComponent)").font(.ui(size: 14, weight: .semibold))
-                    Text("macOS asks once per folder. Turn Triage on under Files & Folders (or Full Disk Access), then try again.")
-                        .font(.ui(size: 12)).foregroundStyle(.secondary).multilineTextAlignment(.center).frame(maxWidth: 380)
-                    HStack {
+                Note(kind: .empty, icon: "lock.fill", title: "Triage isn't allowed to open \(Places.name(pane.url)).", text: "macOS asks once for each folder. Turn Triage on under Files and Folders, or Full Disk Access, then try again.") {
+                    HStack(spacing: 8) {
                         Button("Open Privacy Settings") { Perm.files.openSettings() }
-                        Button("Try Again") { pane.reload() }.buttonStyle(.borderedProminent)
+                        Button("Try Again") { pane.reload() }.buttonStyle(.main)
                     }
                 }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .frame(maxWidth: 420).frame(maxWidth: .infinity, maxHeight: .infinity)
             }
             if mode == "grid" && !pane.accessDenied {
                 HStack(spacing: 8) {
-                    FilterPill("Name", text: $pane.filterText)
                     FilterPill("Kind", options: pane.kindOptions, selection: $pane.filterKinds)
                     FilterPill("Size", options: pane.sizeOptions, selection: $pane.filterSizes)
                     FilterPill("Modified", options: pane.dateOptions, selection: $pane.filterDates)
@@ -158,18 +200,15 @@ struct PaneView: View {
                               bytes: pane.visible.reduce(0) { $0 + $1.size }, clear: pane.clearFilters)
                     .padding(.horizontal, 14).padding(.bottom, 6)
             }
-            Rectangle().fill(isActive && model.panes.count > 1 ? Theme.accent : Theme.stroke).frame(height: 1)
+            if model.panes.count > 1 { Rectangle().fill(isActive ? Theme.accent : Theme.stroke).frame(height: 1) }
             Group {
-                if pane.visible.isEmpty {
-                    VStack(spacing: 8) {
-                        Image(systemName: pane.isFiltered ? "line.3.horizontal.decrease.circle" : "tray")
-                            .font(.ui(size: 30)).foregroundStyle(.tertiary)
-                        Text(pane.isFiltered ? "Nothing here matches your filters"
-                                             : "Empty folder, or macOS hasn't given Triage access yet")
-                            .font(.ui(size: 12)).foregroundStyle(.secondary)
-                        if pane.isFiltered { Button("Clear filters") { pane.clearFilters() } }
+                if pane.accessDenied || (pane.waiting && pane.items.isEmpty) { EmptyView() }
+                else if pane.visible.isEmpty {
+                    Note(kind: .empty, icon: pane.isFiltered ? "line.3.horizontal.decrease" : "folder", title: pane.isFiltered ? "Nothing here matches." : "This folder is empty.",
+                         text: pane.isFiltered ? "" : "If you expected something, macOS may not have given Triage access yet.") {
+                        if pane.isFiltered { Button("Clear the Filter") { pane.clearFilters() } }
                     }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .frame(maxWidth: 360).frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else if mode == "grid" {
                     grid
                 } else {
@@ -207,7 +246,7 @@ struct PaneView: View {
                 ForEach(Grouper.group(pane.visible, by: GroupBy(rawValue: groupBy) ?? .none)) { group in
                     if !group.id.isEmpty {
                         HStack(spacing: 8) {
-                            Image(systemName: group.symbol).foregroundStyle(Theme.accent)
+                            Icon(group.symbol).foregroundStyle(Theme.accent)
                             Text(group.id).font(.ui(size: 13, weight: .semibold))
                             Text("\(group.items.count)").font(.ui(size: 11)).foregroundStyle(.secondary)
                             if group.total > 0 {
@@ -255,7 +294,12 @@ struct FileListView: View {
         }
     }
 
-    private let wKind: CGFloat = 120, wSize: CGFloat = 96, wDate: CGFloat = 156
+    @Environment(\.narrow) private var narrow
+    @AppStorage("inspector") private var showInspector = true
+    private let wKind: CGFloat = 100, wSize: CGFloat = 104, wDate: CGFloat = 128
+    /// The preview says whether a file is safe to delete; without it, the list does.
+    private var safe: Bool { !showInspector && !narrow }
+    private var tight: Bool { narrow || model.panes.count > 1 }
 
     private var sortBinding: Binding<ColumnSort> {
         Binding(get: { ColumnSort(key: pane.sortKey, ascending: pane.sortAscending) },
@@ -263,53 +307,52 @@ struct FileListView: View {
     }
 
     var body: some View {
+        let pad = Skins.current.metrics.pad
         VStack(spacing: 0) {
-            HStack(spacing: 0) {
-                Color.clear.frame(width: 28, height: 1)
+            HStack(spacing: 12) {
+                Color.clear.frame(width: 20, height: 1)
                 ColumnHeader("Name", sortKey: "name", sort: sortBinding, text: $pane.filterText)
-                ColumnHeader("Kind", width: wKind, sortKey: "kind", sort: sortBinding,
-                             options: pane.kindOptions, selection: $pane.filterKinds)
+                ColumnHeader("Changed", width: wDate, sortKey: "modified", sort: sortBinding,
+                             options: pane.dateOptions, selection: $pane.filterDates, defaultAscending: false)
                 ColumnHeader("Size", width: wSize, sortKey: "size", sort: sortBinding,
                              options: pane.sizeOptions, selection: $pane.filterSizes, defaultAscending: false)
-                ColumnHeader("Modified", width: wDate, sortKey: "modified", sort: sortBinding,
-                             options: pane.dateOptions, selection: $pane.filterDates, defaultAscending: false)
-                ColumnHeader("Delete?", width: 70, sort: sortBinding,
-                             options: Safety.allCases.map { FilterOption(id: $0.title, label: $0.title, symbol: $0.symbol) },
-                             selection: $safetyFilter)
+                if !tight {
+                    ColumnHeader("Kind", width: wKind, sortKey: "kind", sort: sortBinding,
+                                 options: pane.kindOptions, selection: $pane.filterKinds)
+                }
+                if safe {
+                    ColumnHeader("Delete?", width: 74, sort: sortBinding,
+                                 options: Safety.allCases.map { FilterOption(id: $0.title, label: $0.title, symbol: $0.symbol) },
+                                 selection: $safetyFilter)
+                }
             }
-            .padding(.horizontal, 16).padding(.vertical, 7)
-            Rectangle().fill(Theme.stroke).frame(height: 0.5)
+            .padding(.horizontal, 10).frame(height: 28).padding(.leading, pad - 10).padding(.trailing, 6)
+            Hairline().padding(.leading, pad).padding(.trailing, 16)
             ScrollView {
                 LazyVStack(spacing: 0) {
-                    ForEach(rows) { item in row(item) }
+                    ForEach(Array(rows.enumerated()), id: \.element.id) { i, item in row(item, odd: i % 2 == 1) }
                 }
-                .padding(.vertical, 4)
+                .padding(.vertical, 4).padding(.leading, pad - 10).padding(.trailing, 6)
             }
             .background(Color.clear.contentShape(Rectangle()).onTapGesture { pane.selection = [] })
         }
     }
 
-    private func row(_ item: FileItem) -> some View {
+    private func row(_ item: FileItem, odd: Bool) -> some View {
         let selected = pane.selection.contains(item.url)
-        return HStack(spacing: 0) {
-            Image(nsImage: NSWorkspace.shared.icon(forFile: item.url.path)).resizable().frame(width: 18, height: 18)
-                .frame(width: 28, alignment: .leading)
-            Text(item.name).font(.ui(size: 12)).lineLimit(1).truncationMode(.middle)
-                .frame(minWidth: 140, maxWidth: .infinity, alignment: .leading)
-            Text(item.isDir ? "Folder" : FileKind.of(item.url.pathExtension).rawValue)
-                .font(.ui(size: 12)).foregroundStyle(.secondary)
-                .frame(width: wKind, alignment: .leading)
-            Text(item.isDir ? "—" : Fmt.bytes(item.size)).font(.ui(size: 12)).monospacedDigit().foregroundStyle(.secondary)
-                .frame(width: wSize, alignment: .leading)
-            Text(item.modified, format: .dateTime.month(.abbreviated).day().year().hour().minute())
-                .font(.ui(size: 12)).foregroundStyle(.secondary).lineLimit(1)
-                .frame(width: wDate, alignment: .leading)
-            SafetyBadge(url: item.url).frame(width: 70, alignment: .leading)
+        return HStack(spacing: 12) {
+            FileIcon(url: item.url, folder: item.isDir, size: 18).frame(width: 20)
+            Text(item.name).font(.ui(size: 13, weight: selected ? .semibold : .regular)).lineLimit(1).truncationMode(.middle)
+                .frame(minWidth: 120, maxWidth: .infinity, alignment: .leading)
+            Text(Clock.short(item.modified)).foregroundStyle(Theme.ink2).lineLimit(1)
+                .frame(width: wDate, alignment: .leading).help(item.modified.formatted(date: .complete, time: .shortened))
+            Text(item.isDir ? "" : Fmt.gb(item.size, 1)).monospacedDigit().frame(width: wSize, alignment: .leading)
+            if !tight { Text(FileWords.kind(item.url.pathExtension, folder: item.isDir)).foregroundStyle(Theme.ink2).lineLimit(1).frame(width: wKind, alignment: .leading) }
+            if safe { SafetyBadge(url: item.url).frame(width: 74, alignment: .leading) }
         }
-        .padding(.horizontal, 10).padding(.vertical, 4)
-        .background(selected ? Theme.accent.opacity(0.22) : Color.clear,
-                    in: RoundedRectangle(cornerRadius: 6, style: .continuous))
-        .padding(.horizontal, 6)
+        .font(.ui(size: 12))
+        .padding(.horizontal, 10).frame(minHeight: Skins.current.metrics.fileRow.d)
+        .rowLook(selected, odd: odd)
         .contentShape(Rectangle())
         .onTapGesture(count: 2) { model.open(item.url, in: pane) }
         .onTapGesture { select(item) }
@@ -355,7 +398,7 @@ struct FileMenu: View {
         Button("Open in Terminal") {
             if let u = urls.first { FileOps.openTerminal(at: FS.isFolder(u) ? u : u.deletingLastPathComponent()) }
         }
-        Button("Can I Delete This?") {
+        Button("Can I delete this?") {
             pane.selection = Set(urls)
             UserDefaults.standard.set(true, forKey: "inspector")
         }
@@ -365,95 +408,43 @@ struct FileMenu: View {
         }
         if model.panes.count > 1 {
             Divider()
-            Button("Copy to Other Pane") { model.transfer(urls, move: false) }
-            Button("Move to Other Pane") { model.transfer(urls, move: true) }
+            Button("Copy to Other Folder") { model.transfer(urls, move: false) }
+            Button("Move to Other Folder") { model.transfer(urls, move: true) }
         }
         Divider()
-        Button("Move to Trash", role: .destructive) { model.trash(urls) }
-    }
-}
-
-struct PathBar: View {
-    @ObservedObject var pane: Pane
-
-    var body: some View {
-        HStack(spacing: 6) {
-            Button { pane.goBack() } label: { Image(systemName: "chevron.left") }.iconHelp("Back").disabled(!pane.canGoBack)
-            Button { pane.goForward() } label: { Image(systemName: "chevron.right") }.iconHelp("Forward").disabled(!pane.canGoForward)
-            Button { pane.goUp() } label: { Image(systemName: "arrow.up") }.iconHelp("Up one folder")
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 2) {
-                    ForEach(pane.crumbs, id: \.self) { u in
-                        Button(Places.name(u)) { pane.go(u) }
-                            .buttonStyle(.plain)
-                            .font(.ui(size: 12, weight: u.path == pane.url.standardizedFileURL.path ? .semibold : .regular))
-                            .padding(.horizontal, 6).padding(.vertical, 3)
-                            .background(Color.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 6))
-                        if u.path != pane.url.standardizedFileURL.path {
-                            Image(systemName: "chevron.compact.right").font(.ui(size: 10)).foregroundStyle(.tertiary)
-                        }
-                    }
-                }
-            }
-            if let b = pane.gitBranch {
-                Label(b, systemImage: "arrow.triangle.branch")
-                    .font(.ui(size: 11, weight: .medium, design: .monospaced))
-                    .padding(.horizontal, 8).padding(.vertical, 3)
-                    .background(Theme.accent.opacity(0.14), in: Capsule())
-                    .foregroundStyle(Theme.accent)
-                    .help("Git branch")
-            }
-            Text("\(pane.items.count) items").font(.ui(size: 11)).foregroundStyle(.secondary)
-            Toggle(isOn: $pane.showHidden) { Image(systemName: "eye.slash") }
-                .toggleStyle(.button)
-                .iconHelp("Show hidden files (⇧⌘.)")
-        }
-        .buttonStyle(.borderless)
-        .padding(.horizontal, 14).padding(.vertical, 8)
+        Button("Batch Rename") { UserDefaults.standard.set(urls.map(\.path), forKey: "rename.pending"); model.route = .tool(.rename) }
+        Button("Convert") { UserDefaults.standard.set(urls.map(\.path), forKey: "convert.pending"); model.route = .tool(.converter) }
+        Divider()
+        Button("Move to Trash") { model.trash(urls) }
     }
 }
 
 struct FileCard: View {
-    /// Date last modified, short: "Today 2:40 PM", "Dec 3", "3/3/25".
-    static func when(_ d: Date) -> String {
-        guard d > .distantPast else { return " " }
-        let cal = Calendar.current
-        if cal.isDateInToday(d) { return "Today \(d.formatted(date: .omitted, time: .shortened))" }
-        if cal.isDateInYesterday(d) { return "Yesterday" }
-        if cal.isDate(d, equalTo: .now, toGranularity: .year) { return d.formatted(.dateTime.month(.abbreviated).day()) }
-        return d.formatted(date: .numeric, time: .omitted)
-    }
+    /// When it last changed, short.
+    static func when(_ d: Date) -> String { d > .distantPast ? Clock.short(d) : " " }
     let item: FileItem
     let selected: Bool
     @State private var count: Int?
-    @State private var hover = false
 
     var body: some View {
         VStack(spacing: 7) {
             Group {
-                if item.isDir { FolderGlyph().frame(width: 64, height: 56) } else { Thumb(url: item.url, size: 96) }
+                if item.isDir { if Skins.current.native { FolderGlyph().frame(width: 64, height: 56) } else { FileIcon(url: item.url, folder: true, size: 54) } } else { Thumb(url: item.url, size: 96) }
             }
             .frame(height: 82)
             Text(item.name)
                 .font(.ui(size: 12, weight: .medium))
                 .lineLimit(2).truncationMode(.middle)
                 .multilineTextAlignment(.center)
-            Text(item.isDir ? (count.map { "\($0) item\($0 == 1 ? "" : "s")" } ?? " ") : Fmt.bytes(item.size))
-                .font(.ui(size: 10)).foregroundStyle(.secondary)
+            Text(item.isDir ? (count.map { "\($0) item\($0 == 1 ? "" : "s")" } ?? " ") : Fmt.gb(item.size, 1))
+                .font(.ui(size: 11)).foregroundStyle(.secondary)
             Text(FileCard.when(item.modified))
                 .font(.ui(size: 10)).monospacedDigit().foregroundStyle(.tertiary).lineLimit(1)
                 .help("Modified \(item.modified.formatted(date: .complete, time: .shortened))")
         }
         .padding(10)
         .frame(width: 140, height: 174)
-        .glass(14)
-        .overlay(
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .strokeBorder(selected ? Theme.accent : (hover ? Color.primary.opacity(0.18) : .clear), lineWidth: selected ? 1.5 : 1)
-        )
-        .scaleEffect(hover ? 1.02 : 1)
-        .animation(.easeOut(duration: 0.15), value: hover)
-        .onHover { hover = $0 }
+        .modifier(CardLook(selected: selected))
         .contentShape(Rectangle())
         .task(id: item.url) {
             guard item.isDir else { return }
@@ -465,154 +456,23 @@ struct FileCard: View {
     }
 }
 
-final class SpotlightSearch: ObservableObject {
-    @Published var results: [URL] = []
-    private let query = NSMetadataQuery()
-    private var observers: [NSObjectProtocol] = []
-    private var term = ""
-
-    init() {
-        query.searchScopes = [NSMetadataQueryUserHomeScope]
-        for name in [Notification.Name.NSMetadataQueryDidFinishGathering, .NSMetadataQueryDidUpdate] {
-            observers.append(NotificationCenter.default.addObserver(forName: name, object: query, queue: .main) { [weak self] _ in
-                self?.collect()
-            })
-        }
-    }
-
-    deinit {
-        query.stop()
-        observers.forEach { NotificationCenter.default.removeObserver($0) }
-    }
-
-    func search(_ text: String) {
-        query.stop()
-        term = text.trimmingCharacters(in: .whitespaces)
-        guard term.count >= 2 else { results = []; return }
-        query.predicate = NSPredicate(format: "(%K CONTAINS[cd] %@) OR (kMDItemTextContent CONTAINS[cd] %@)",
-                                      NSMetadataItemFSNameKey, term, term)
-        query.start()
-    }
-
-    private func collect() {
-        query.disableUpdates()
-        var out: [URL] = []
-        for i in 0..<min(query.resultCount, 200) {
-            if let item = query.result(at: i) as? NSMetadataItem,
-               let p = item.value(forAttribute: NSMetadataItemPathKey) as? String,
-               !p.contains("/Library/") {
-                out.append(URL(fileURLWithPath: p))
-            }
-        }
-        query.enableUpdates()
-        let t = term.lowercased()
-        // Folders whose name matches, then files whose name matches, then files that only match by content.
-        func rank(_ u: URL) -> Int {
-            let nameHit = u.lastPathComponent.lowercased().contains(t)
-            if nameHit && u.hasDirectoryPath { return 0 }
-            return nameHit ? 1 : 2
-        }
-        results = Array(out.sorted { rank($0) < rank($1) }.prefix(60))
-    }
-}
-
-struct SearchPalette: View {
-    @EnvironmentObject var model: AppModel
-    @StateObject private var search = SpotlightSearch()
-    @State private var text = ""
-    @FocusState private var focused: Bool
-    @Environment(\.dismiss) private var dismiss
-
-    var body: some View {
-        VStack(spacing: 0) {
-            HStack(spacing: 10) {
-                Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
-                TextField("Search folders, files, and text inside documents", text: $text)
-                    .textFieldStyle(.plain)
-                    .font(.ui(size: 18))
-                    .focused($focused)
-                    .onSubmit { if let u = search.results.first { open(u) } }
-                Button("esc") { dismiss() }
-                    .keyboardShortcut(.cancelAction)
-                    .buttonStyle(.plain)
-                    .font(.ui(size: 11, design: .monospaced))
-                    .foregroundStyle(.secondary)
-            }
-            .padding(16)
-            Divider()
-            ScrollView {
-                LazyVStack(spacing: 2) {
-                    ForEach(search.results, id: \.self) { u in
-                        Button { open(u) } label: {
-                            HStack(spacing: 10) {
-                                Image(nsImage: NSWorkspace.shared.icon(forFile: u.path)).resizable().frame(width: 22, height: 22)
-                                VStack(alignment: .leading, spacing: 1) {
-                                    Text(u.lastPathComponent).font(.ui(size: 13, weight: .medium)).lineLimit(1)
-                                    Text(Places.abbreviate(u.deletingLastPathComponent().path))
-                                        .font(.ui(size: 11)).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
-                                }
-                                Spacer()
-                                if !u.lastPathComponent.lowercased().contains(text.lowercased()) {
-                                    Text("text match").font(.ui(size: 10)).foregroundStyle(Theme.accent)
-                                }
-                            }
-                            .padding(.horizontal, 12).padding(.vertical, 6)
-                            .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                    }
-                    if text.count >= 2 && search.results.isEmpty {
-                        Text("Nothing yet…").font(.ui(size: 12)).foregroundStyle(.secondary).padding(20)
-                    }
-                }
-                .padding(6)
-            }
-        }
-        .frame(width: 640, height: 460)
-        .background(Theme.bg)
-        .onAppear { focused = true }
-        .onChange(of: text) { _, t in search.search(t) }
-    }
-
-    private func open(_ u: URL) {
-        dismiss()
-        model.open(u)
-    }
-}
-
-
-/// Shows the inspector for whatever is selected in the active pane.
+/// Shows the preview for whatever is selected in the active pane.
 struct InspectorSlot: View {
     @ObservedObject var pane: Pane
+    @EnvironmentObject var model: AppModel
     var body: some View {
-        if let u = pane.selection.count == 1 ? pane.selection.first : nil {
-            VStack(spacing: 0) {
-                if ["pdf", "png", "jpg", "jpeg", "heic", "tiff"].contains(u.pathExtension.lowercased()) {
-                    Button {
-                        if u.pathExtension.lowercased() == "pdf" { PDFEditorModel.shared.open(u) } else { PDFEditorModel.shared.openImage(u) }
-                        NotificationCenter.default.post(name: .vitalOSShowPDF, object: nil)
-                    } label: {
-                        Label("Edit in PDF Editor", systemImage: "doc.richtext").frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(.borderedProminent).controlSize(.large)
-                    .padding(.horizontal, 14).padding(.top, 12)
-                    .frame(width: 270)
-                    .background(Theme.sidebar)
+        Group {
+            if pane.selection.count == 1, let u = pane.selection.first { FileInspector(url: u) { model.trash([u]) } }
+            else {
+                VStack(spacing: 8) {
+                    Icon("sidebar.right", size: 24).foregroundStyle(Theme.ink3)
+                    Text(pane.selection.isEmpty ? "Choose a file to see it here, and whether it's safe to delete." : "\(pane.selection.count) things chosen")
+                        .font(.ui(size: 13)).foregroundStyle(Theme.ink2).multilineTextAlignment(.center)
                 }
-                FileInspector(url: u)
+                .padding(24).frame(maxHeight: .infinity)
             }
-        } else {
-            VStack(spacing: 8) {
-                Image(systemName: "sidebar.right").font(.ui(size: 26)).foregroundStyle(.tertiary)
-                Text(pane.selection.isEmpty ? "Select a file to see its details and whether it's safe to delete."
-                                            : "\(pane.selection.count) items selected")
-                    .font(.ui(size: 12)).foregroundStyle(.secondary).multilineTextAlignment(.center)
-            }
-            .padding(20)
-            .frame(width: 270)
-            .frame(maxHeight: .infinity)
-            .background(Theme.sidebar)
         }
+        .frame(width: 288)
     }
 }
 
@@ -629,5 +489,15 @@ extension View {
             .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
             .accessibilityAction { open() }
             .accessibilityAction(named: "Select") { select() }
+    }
+}
+
+/// A file in the grid: boxed in the looks that box things, a plain spot that lights up when chosen in the rest.
+private struct CardLook: ViewModifier {
+    let selected: Bool
+    func body(content: Content) -> some View {
+        if Skins.current.native {
+            content.glass(14, .cell).overlay(RoundedRectangle(cornerRadius: min(14, Skins.current.metrics.radius), style: .continuous).strokeBorder(selected ? Theme.accent : .clear, lineWidth: 1.5))
+        } else { content.rowLook(selected) }
     }
 }

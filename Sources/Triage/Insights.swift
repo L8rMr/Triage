@@ -153,7 +153,7 @@ struct GlanceDashboard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("AT A GLANCE").font(.ui(size: 11, weight: .semibold)).kerning(0.8).foregroundStyle(.secondary)
+            Heading("At a glance")
             // charts first, in tall tiles; the short facts after them in shorter ones, so no tile sits half empty
             HStack(spacing: 14) { screenTime; heartDay }
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 300), spacing: 14)], spacing: 14) {
@@ -247,7 +247,7 @@ struct GlanceDashboard: View {
                 ZStack {
                     Circle().stroke(tint.opacity(0.15), lineWidth: 8)
                     Circle().trim(from: 0, to: min(1, days / 14)).stroke(tint, style: StrokeStyle(lineWidth: 8, lineCap: .round)).rotationEffect(.degrees(-90))
-                    Image(systemName: "power").font(.system(size: 16, weight: .bold)).foregroundStyle(tint)
+                    Icon("power").font(.system(size: 16, weight: .bold)).foregroundStyle(tint)
                 }
                 .frame(width: 58, height: 58)
                 VStack(alignment: .leading, spacing: 2) {
@@ -322,7 +322,7 @@ struct GlanceDashboard: View {
             }
             if system > 0 {
                 HStack(spacing: 6) {
-                    Image(systemName: "apple.logo").font(.system(size: 11)).foregroundStyle(.secondary)
+                    Icon("apple.logo").font(.system(size: 11)).foregroundStyle(.secondary)
                     Text("macOS itself (indexing, updates, backups) led \(Int(Double(system) / Double(total) * 100))% of the time")
                         .font(.ui(size: 11)).foregroundStyle(.secondary).lineLimit(2)
                 }
@@ -363,7 +363,7 @@ struct GlanceDashboard: View {
     }
     private func fact(_ symbol: String, _ text: String) -> some View {
         HStack(spacing: 8) {
-            Image(systemName: symbol).font(.system(size: 11)).foregroundStyle(.secondary).frame(width: 16)
+            Icon(symbol).font(.system(size: 11)).foregroundStyle(.secondary).frame(width: 16)
             Text(text).font(.ui(size: 12)).lineLimit(1)
         }
     }
@@ -381,11 +381,11 @@ struct Tile<Content: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 6) {
-                Image(systemName: symbol).font(.system(size: 11, weight: .bold)).foregroundStyle(tint)
+                Icon(symbol).font(.system(size: 11, weight: .bold)).foregroundStyle(tint)
                     .frame(width: 22, height: 22).background(tint.opacity(0.15), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
                 Text(title).font(.ui(size: 10, weight: .semibold)).kerning(0.7).foregroundStyle(.secondary)
                 Spacer()
-                if action != nil { Image(systemName: "arrow.up.right").font(.system(size: 10, weight: .semibold)).foregroundStyle(.tertiary) }
+                if action != nil { Icon("arrow.up.right").font(.system(size: 10, weight: .semibold)).foregroundStyle(.tertiary) }
             }
             content()
         }

@@ -192,7 +192,7 @@ struct SmartSearchView: View {
         GeometryReader { geo in
         VStack(spacing: 0) {
             HStack(spacing: 12) {
-                Image(systemName: "sparkle.magnifyingglass")
+                Icon("sparkle.magnifyingglass")
                     .font(.ui(size: 22)).foregroundStyle(Theme.accent)
                 TextField("Search your whole Mac, the way you'd say it", text: $engine.text)
                     .textFieldStyle(.plain)
@@ -216,7 +216,7 @@ struct SmartSearchView: View {
         .animation(.easeOut(duration: 0.18), value: hasText)
         .background(VisualEffect(material: .popover))
         .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Color.primary.opacity(0.12)))
+        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Theme.ink.opacity(0.12)))
         .onAppear { focused = true }
         .onChange(of: engine.focusToken) { _, _ in focused = true }
     }
@@ -226,7 +226,7 @@ struct SearchStatus: View {
     @ObservedObject var engine: SmartSearch
     var body: some View {
         HStack(spacing: 8) {
-            if engine.searching { ProgressView().controlSize(.small) }
+            if engine.searching { Busy() }
             if engine.total > 0 && !engine.text.isEmpty {
                 Text("\(engine.total) found").font(.ui(size: 11)).foregroundStyle(.secondary)
             }
@@ -245,7 +245,7 @@ struct InlineSearchField: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            Image(systemName: "sparkle.magnifyingglass").foregroundStyle(engine.text.isEmpty ? Color.secondary : Theme.accent)
+            Icon("sparkle.magnifyingglass").foregroundStyle(engine.text.isEmpty ? Theme.ink2 : Theme.accent)
             TextField(placeholder, text: $engine.text)
                 .textFieldStyle(.plain)
                 .font(.ui(size: size))
@@ -256,7 +256,7 @@ struct InlineSearchField: View {
                 Text("⌘K").font(.ui(size: 11, design: .monospaced)).foregroundStyle(.tertiary)
             } else {
                 SearchStatus(engine: engine)
-                Button { engine.text = "" } label: { Image(systemName: "xmark.circle.fill") }.iconHelp("Clear search")
+                Button { engine.text = "" } label: { Icon("xmark.circle.fill") }.iconHelp("Clear search")
                     .buttonStyle(.plain).foregroundStyle(.secondary)
             }
         }
@@ -294,15 +294,15 @@ struct SearchResultsBody: View {
                 .padding(.vertical, 8)
             }
 
-            Rectangle().fill(Color.primary.opacity(0.08)).frame(height: 1)
+            Rectangle().fill(Theme.ink.opacity(0.08)).frame(height: 1)
 
             HStack(spacing: 0) {
-                results.frame(width: inline ? 460 : 430)
-                Rectangle().fill(Color.primary.opacity(0.08)).frame(width: 1)
+                results.frame(minWidth: 300, idealWidth: inline ? 460 : 430, maxWidth: inline ? 460 : 430)
+                Rectangle().fill(Theme.ink.opacity(0.08)).frame(width: 1)
                 preview.frame(maxWidth: .infinity, maxHeight: .infinity)
             }
 
-            Rectangle().fill(Color.primary.opacity(0.08)).frame(height: 1)
+            Rectangle().fill(Theme.ink.opacity(0.08)).frame(height: 1)
             HStack(spacing: 16) {
                 hint("↑↓", "Move"); hint("↩", "Open"); hint("⌘↩", "Show in Finder")
                 if !inline { hint("⌥↩", "Open in Triage") }
@@ -329,7 +329,7 @@ struct SearchResultsBody: View {
         HStack(spacing: 4) {
             Text(key).font(.ui(size: 10, weight: .semibold, design: .monospaced))
                 .padding(.horizontal, 4).padding(.vertical, 1)
-                .background(Color.primary.opacity(0.08), in: RoundedRectangle(cornerRadius: 4))
+                .background(Theme.ink.opacity(0.08), in: RoundedRectangle(cornerRadius: 4))
             Text(label).font(.ui(size: 10))
         }
         .foregroundStyle(.secondary)
@@ -341,7 +341,7 @@ struct SearchResultsBody: View {
                 LazyVStack(alignment: .leading, spacing: 1) {
                     if let m = engine.mathResult {
                         HStack(spacing: 10) {
-                            Image(systemName: "equal.circle.fill").font(.ui(size: 20)).foregroundStyle(Theme.accent)
+                            Icon("equal.circle.fill").font(.ui(size: 20)).foregroundStyle(Theme.accent)
                             Text(m).font(.ui(size: 18, weight: .semibold, design: .rounded)).textSelection(.enabled)
                             Spacer()
                             Text("↩ copy").font(.ui(size: 10)).foregroundStyle(.secondary)
@@ -357,7 +357,7 @@ struct SearchResultsBody: View {
                         header("Recent searches")
                         ForEach(engine.history.prefix(4), id: \.self) { h in
                             Button { engine.text = h } label: {
-                                Label(h, systemImage: "clock.arrow.circlepath").font(.ui(size: 12))
+                                Label(h, icon: "clock.arrow.circlepath").font(.ui(size: 12))
                                     .padding(.horizontal, 10).padding(.vertical, 5)
                                     .frame(maxWidth: .infinity, alignment: .leading)
                                     .contentShape(Rectangle())
@@ -406,12 +406,7 @@ struct SearchResultsBody: View {
         }
     }
 
-    private func header(_ t: String) -> some View {
-        Text(t.uppercased())
-            .font(.ui(size: 10, weight: .semibold)).kerning(0.7)
-            .foregroundStyle(.tertiary)
-            .padding(.horizontal, 10).padding(.top, 10).padding(.bottom, 3)
-    }
+    private func header(_ t: String) -> some View { Heading(t).padding(.horizontal, 10).padding(.top, 10).padding(.bottom, 3) }
 
     @ViewBuilder private var preview: some View {
         if engine.selected == -1, let m = engine.mathResult {
@@ -424,8 +419,7 @@ struct SearchResultsBody: View {
             .padding(20)
         } else if let hit = engine.current, let c = hit.command {
             VStack(spacing: 12) {
-                Image(systemName: c.symbol).font(.system(size: 34)).foregroundStyle(.white)
-                    .frame(width: 72, height: 72).background(Theme.accent, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                Icon(c.symbol, size: 48).foregroundStyle(Theme.accent)
                 Text(c.title).font(.ui(size: 18, weight: .semibold)).multilineTextAlignment(.center)
                 if !c.subtitle.isEmpty { Text(c.subtitle).font(.ui(size: 12)).foregroundStyle(.secondary) }
                 Text("Press Return to do it").font(.ui(size: 11)).foregroundStyle(.tertiary)
@@ -442,7 +436,7 @@ struct SearchResultsBody: View {
                     Button { engine.text = ex } label: {
                         Text(ex).font(.ui(size: 12, design: .monospaced))
                             .padding(.horizontal, 8).padding(.vertical, 4)
-                            .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 6))
+                            .background(Theme.ink.opacity(0.06), in: RoundedRectangle(cornerRadius: 6))
                     }
                     .buttonStyle(.plain)
                 }
@@ -458,12 +452,11 @@ struct SearchPage: View {
     @EnvironmentObject var model: AppModel
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            PageTitle(title: "Search", subtitle: "Your whole Mac. Type in the sidebar, use ↑↓ and Return.")
+            PageHead(title: "Search", note: "Your whole Mac. Type above, move with the arrow keys, and press Return.") { SearchHelpButton { model.search.text = $0 } }
             SearchResultsBody(engine: model.search, inline: true)
-                .glass()
+                .glass(16, .table)
         }
-        .padding(28)
-        .padding(.top, 8)
+        .pagePad()
     }
 }
 
@@ -474,10 +467,9 @@ struct HitRow: View {
     var body: some View {
         HStack(spacing: 10) {
             if let c = hit.command {
-                Image(systemName: c.symbol).font(.system(size: 13)).foregroundStyle(.white)
-                    .frame(width: 26, height: 26).background(Theme.accent, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+                Icon(c.symbol).font(.ui(size: 15)).foregroundStyle(Theme.accent).frame(width: 26, height: 26)
             } else {
-                Image(nsImage: NSWorkspace.shared.icon(forFile: hit.url.path)).resizable().frame(width: 26, height: 26)
+                FileIcon(url: hit.url, size: 22).frame(width: 26, height: 26)
             }
             VStack(alignment: .leading, spacing: 1) {
                 Text(hit.name).font(.ui(size: 13, weight: .medium)).lineLimit(1).truncationMode(.middle)
@@ -495,8 +487,7 @@ struct HitRow: View {
             }
         }
         .padding(.horizontal, 10).padding(.vertical, 6)
-        .background(selected ? Theme.accent.opacity(0.28) : Color.clear, in: RoundedRectangle(cornerRadius: 9))
-        .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(selected ? Theme.accent.opacity(0.7) : .clear, lineWidth: 1))
+        .rowLook(selected)
         .contentShape(Rectangle())
     }
 }
@@ -517,7 +508,7 @@ struct SearchPreview: View {
             Text(Places.abbreviate(hit.url.deletingLastPathComponent().path))
                 .font(.ui(size: 11)).foregroundStyle(.secondary).lineLimit(2).truncationMode(.middle)
                 .multilineTextAlignment(.center)
-            Rectangle().fill(Color.primary.opacity(0.08)).frame(height: 1)
+            Rectangle().fill(Theme.ink.opacity(0.08)).frame(height: 1)
             VStack(alignment: .leading, spacing: 5) {
                 ForEach(info, id: \.k) { r in
                     HStack(alignment: .top, spacing: 8) {

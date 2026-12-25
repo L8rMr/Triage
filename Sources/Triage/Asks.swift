@@ -16,7 +16,7 @@ struct AskChoice {
 }
 
 /// What the phone is shown. The agent's own request stays with the `triage ask` that's waiting.
-struct Ask {
+struct Ask: Identifiable {
     let id: String, from: String, kind: String, title: String, text: String, folder: String
     let session: String     // which of the agent's conversations: two can be open at once
     let choices: [AskChoice]
@@ -120,7 +120,8 @@ enum AskFormat {
             guard what == "reply", !said.isEmpty else { return nil }
             return json(["decision": "block", "reason": said])
         }
-        if what == "deny" { d = ["behavior": "deny", "message": said.isEmpty ? "Denied from the phone" : "Denied from the phone: " + said] }
+        let who = answer["here"] as? Bool == true ? "Denied" : "Denied from the phone"
+        if what == "deny" { d = ["behavior": "deny", "message": said.isEmpty ? who : who + ": " + said] }
         else if what == "allow", ask.kind == "permission", !ask.cut {       // nobody could have read all of it
             d = ["behavior": "allow"]
             // Claude Code wants a plan handed back with its approval
@@ -251,6 +252,8 @@ final class Asks {
     private let lock = NSLock()
     private var open: [String: Waiting] = [:]
 
+    /// Every question still open, for this Mac's own Alerts.
+    var waiting: [Ask] { lock.withLock { open.values.filter { !$0.done }.map(\.ask) } }
     var pending: [Ask] { lock.withLock { open.values.filter { $0.told && !$0.done }.map(\.ask) } }
     /// This agent has a question open here, on the phone already or about to be. With a conversation, only that one's: a
     /// question waiting in one window mustn't swallow what another has to say.

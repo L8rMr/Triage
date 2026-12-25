@@ -291,22 +291,22 @@ struct MixerPanel: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 8) {
                 Button { mixer.toggleMasterMute() } label: {
-                    Image(systemName: mixer.masterMuted ? "speaker.slash.fill" : "speaker.wave.2.fill").frame(width: 20)
+                    Icon(mixer.masterMuted ? "speaker.slash.fill" : "speaker.wave.2.fill").frame(width: 20)
                 }
-                .buttonStyle(.borderless)
-                Slider(value: Binding(get: { Double(mixer.master) }, set: { mixer.setMaster(Float($0)) }), in: 0...1)
+                .buttonStyle(.quiet)
+                Slide(value: Binding(get: { Double(mixer.master) }, set: { mixer.setMaster(Float($0)) }), in: 0...1)
                 Text("\(Int(mixer.master * 100))%").font(.ui(size: 11)).monospacedDigit().frame(width: 36, alignment: .trailing)
             }
-            Picker("Output", selection: Binding(get: { mixer.output }, set: { mixer.setOutput($0) })) {
-                ForEach(mixer.devices, id: \.id) { d in Text(d.name).tag(d.id) }
+            HStack(spacing: 10) {
+                Text("Output").font(.ui(size: 12)).foregroundStyle(.secondary)
+                Choose("Output", selection: Binding(get: { mixer.output }, set: { mixer.setOutput($0) }), options: mixer.devices.map { ($0.id, $0.name) })
             }
-            .font(.ui(size: 12))
             Divider()
             HStack {
-                Text("APPS").font(.ui(size: 10, weight: .semibold)).kerning(0.6).foregroundStyle(.secondary)
+                Heading("Apps")
                 Spacer()
                 if mixer.apps.contains(where: { mixer.level($0) < 0.999 }) {
-                    Button("Reset all") { mixer.resetAll() }.buttonStyle(.borderless).font(.ui(size: 10))
+                    Button("Reset all") { mixer.resetAll() }.buttonStyle(.quiet).font(.ui(size: 10))
                 }
             }
             if !mixer.supported {
@@ -320,24 +320,24 @@ struct MixerPanel: View {
                         HStack(spacing: 8) {
                             Group {
                                 if let p = a.bundlePath { Image(nsImage: NSWorkspace.shared.icon(forFile: p)).resizable() }
-                                else { Image(systemName: "app").resizable() }
+                                else { Icon("app", size: 20) }
                             }
                             .frame(width: 20, height: 20)
                             VStack(alignment: .leading, spacing: 2) {
                                 HStack {
                                     Text(a.name).font(.ui(size: 12)).lineLimit(1)
-                                    if a.playing { Image(systemName: "waveform").font(.ui(size: 9)).foregroundStyle(Theme.accent) }
+                                    if a.playing { Icon("waveform").font(.ui(size: 9)).foregroundStyle(Theme.accent) }
                                     Spacer()
                                     Text(mixer.level(a) == 0 ? "Muted" : "\(Int(mixer.level(a) * 100))%")
                                         .font(.ui(size: 10)).monospacedDigit().foregroundStyle(.secondary)
                                 }
-                                Slider(value: Binding(get: { Double(mixer.level(a)) }, set: { mixer.setLevel(a, Float($0)) }), in: 0...1)
+                                Slide(value: Binding(get: { Double(mixer.level(a)) }, set: { mixer.setLevel(a, Float($0)) }), in: 0...1)
                                     .controlSize(.small)
                             }
                             Button { mixer.setLevel(a, mixer.level(a) == 0 ? 1 : 0) } label: {
-                                Image(systemName: mixer.level(a) == 0 ? "speaker.slash.fill" : "speaker.fill")
+                                Icon(mixer.level(a) == 0 ? "speaker.slash.fill" : "speaker.fill")
                             }
-                            .buttonStyle(.borderless)
+                            .buttonStyle(.quiet)
                             .iconHelp(mixer.level(a) == 0 ? "Unmute" : "Mute")
                         }
                         .contextMenu {

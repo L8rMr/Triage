@@ -94,13 +94,10 @@ struct SuggestionsCard: View {
         let list = Coach.suggestions(reading, monitor.snap, apps: monitor.apps)
         if !list.isEmpty {
             VStack(alignment: .leading, spacing: 10) {
-                Label(reading.stress >= 0.65 ? "How to bring the heart rate down" : "Ways to keep it calm",
-                      systemImage: "cross.case")
-                    .font(.ui(size: 13, weight: .semibold))
-                    .foregroundStyle(reading.color)
+                Heading(reading.stress >= 0.65 ? "How to bring the heart rate down" : "Ways to keep it calm")
                 ForEach(list) { s in
                     HStack(alignment: .top, spacing: 12) {
-                        Image(systemName: s.symbol).font(.ui(size: 16)).foregroundStyle(reading.color).frame(width: 22)
+                        Icon(s.symbol, size: 20).foregroundStyle(Theme.ink2)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(s.title).font(.ui(size: 13, weight: .semibold))
                             Text(s.detail).font(.ui(size: 12)).foregroundStyle(.secondary)
@@ -108,21 +105,17 @@ struct SuggestionsCard: View {
                         }
                         Spacer()
                         if let label = s.actionLabel {
-                            Button(label) { run(s.action) }.controlSize(.small)
-                        }
+                            Button(label) { run(s.action) }
+                        } else if s.id == "restart" { Button("Remind Me Tonight") { QuickFix.remindRestartTonight() } }
                     }
                     .padding(.vertical, 4)
                 }
             }
             .padding(14)
             .glass()
-            .confirmationDialog("Quit \(confirm?.name ?? "")?",
-                                isPresented: Binding(get: { confirm != nil }, set: { if !$0 { confirm = nil } })) {
-                Button("Quit", role: .destructive) {
-                    if let a = confirm { monitor.quit(a) }
-                    confirm = nil
-                }
-            } message: { Text("Unsaved work in this app may be lost.") }
+            .question($confirm) { a in
+                Question(title: "Quit \(a.name)?", text: "Triage asks it to close the normal way, so you can save first.", answers: [.init(label: "Quit") { monitor.quit(a) }])
+            }
         }
     }
 
@@ -147,6 +140,7 @@ extension View {
             VitalDetailSheet(factorID: v.id)
                 .environmentObject(monitor)
                 .environmentObject(model)
+                .themedPanel()
         }
     }
 }
@@ -170,50 +164,32 @@ struct VitalDetailSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             if let f = factor {
-                HStack(alignment: .firstTextBaseline) {
-                    Text(f.channel).font(.ui(size: 18, weight: .bold, design: .monospaced)).foregroundStyle(f.color)
-                    Text(f.label).font(.ui(size: 22, weight: .bold, design: .rounded))
-                    Spacer()
-                    VStack(alignment: .trailing, spacing: 0) {
-                        Text("\(Int((f.stress * 100).rounded()))").font(.ui(size: 30, weight: .semibold, design: .monospaced))
-                            .foregroundStyle(f.stress > 0.65 ? Theme.warn : f.color)
-                        Text("stress / 100").font(.ui(size: 10)).foregroundStyle(.secondary)
-                    }
-                }
-                Text(f.reading).font(.ui(size: 13)).foregroundStyle(.secondary)
-                Sparkline(values: monitor.factorHistory[f.id] ?? [], maxValue: 1, color: f.color).frame(height: 50)
-                formula(f)
-                Rectangle().fill(Theme.stroke).frame(height: 1)
+                PageHead(kicker: f.label, title: f.reading, note: explain(f))
+                Trend(values: monitor.factorHistory[f.id] ?? [], range: 0...1, color: Theme.ink2).frame(height: 44)
+                Hairline()
                 ScrollView { breakdown(f).frame(maxWidth: .infinity, alignment: .leading) }
             }
             HStack {
                 Spacer()
-                Button("Done") { dismiss() }.keyboardShortcut(.defaultAction)
+                Button("Done") { dismiss() }.buttonStyle(.main).keyboardShortcut(.defaultAction)
             }
         }
         .padding(22)
-        .frame(width: 560, height: 600)
-        .background(Theme.bg)
+        .frame(width: 560, height: 580)
         .task { if factorID == "disk" { await measureFolders() } }
     }
 
-    private func formula(_ f: HeartReading.Factor) -> some View {
+    /// How much this one counts toward the heart rate, for whoever wants to know.
+    private func explain(_ f: HeartReading.Factor) -> String {
         let text: String
         switch f.id {
-        case "cpu": text = "Stress = CPU load. 0 when idle, 100 when every core is busy. Weight in the heart rate: 35%."
-        case "mem": text = "Stress = macOS memory pressure (warning 70, critical 100), or how full memory is past 60% plus swap, whichever is higher. Weight: 25%."
-        case "thermal": text = "Stress = macOS thermal state: Cool 0, Warm 40, Hot 80, Critical 100. Weight: 20%."
-        case "disk": text = "Stress starts when the disk is 80% full and maxes out at 97%. Weight: 10%."
-        default: text = "Stress rises below 25% charge on battery, or when battery health drops under 80%. Weight: 10%."
+        case "cpu": text = "How busy the processor is. It counts for 35% of the heart rate."
+        case "mem": text = "How full memory is past 60%, and whether macOS says it's tight. It counts for 25% of the heart rate."
+        case "thermal": text = "How hot macOS says it's running. It counts for 20% of the heart rate."
+        case "disk": text = "It starts to count when the disk is 80% full, for 10% of the heart rate."
+        default: text = "It starts to count under 25% without a charger, for 10% of the heart rate."
         }
-        let worst = monitor.heart?.driver?.id == f.id
-        return VStack(alignment: .leading, spacing: 4) {
-            Text(text).font(.ui(size: 11)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-            if worst {
-                Text("This is your worst vital right now, so it sets most of the pace (65% of the heart rate).")
-                    .font(.ui(size: 11, weight: .medium)).foregroundStyle(f.color)
-            }
-        }
+        return monitor.heart?.driver?.id == f.id ? text + " Right now it's what's driving it." : text
     }
 
     @ViewBuilder private func breakdown(_ f: HeartReading.Factor) -> some View {
@@ -230,7 +206,7 @@ struct VitalDetailSheet: View {
                 kv("Compressed", Fmt.mem(s.memCompressed))
                 kv("Free or cached", Fmt.mem(s.memTotal > s.memUsed ? s.memTotal - s.memUsed : 0))
                 kv("Swap on disk", Fmt.mem(s.swapUsed))
-                kv("macOS pressure level", s.pressureLevel >= 4 ? "Critical" : s.pressureLevel >= 2 ? "Warning" : "Normal")
+                kv("macOS says it's", s.pressureLevel >= 4 ? "Very tight" : s.pressureLevel >= 2 ? "Tight" : "Fine")
             }
             section("Apps holding the most memory", appBars(monitor.apps.sorted { $0.memory > $1.memory }.prefix(10),
                                                             value: { Double($0.memory) }, label: { Fmt.mem($0.memory) },
@@ -238,7 +214,7 @@ struct VitalDetailSheet: View {
         case "thermal":
             VStack(alignment: .leading, spacing: 6) {
                 kv("Thermal state", f.reading)
-                note("Macs report four states: Cool (normal), Warm (fans up), Hot (the chip slows itself down) and Critical. Heat almost always comes from sustained CPU or GPU work.")
+                note("macOS reports four levels: cool, warm (the fans speed up), hot (the chip slows itself down), and very hot. Heat almost always comes from an app working hard for a while.")
             }
             section("Likely heat sources", appBars(monitor.apps.sorted { $0.cpu > $1.cpu }.prefix(6), value: { $0.cpu },
                                                    label: { Fmt.pct($0.cpu) }, max: 100, color: f.color))
@@ -254,14 +230,13 @@ struct VitalDetailSheet: View {
                         ForEach(folders, id: \.name) { item in
                             bar(item.name, Fmt.bytes(item.size), Double(item.size) / max(top, 1), f.color)
                         }
-                        if measuring { ProgressView().controlSize(.small) }
+                        if measuring { Busy() }
                     })
         default:
             if let b = s.battery {
                 VStack(alignment: .leading, spacing: 8) {
                     kv("Charge", "\(Int(b.percent))%")
                     kv("Power", b.charging ? "Charging" : b.onAC ? "Plugged in" : "On battery")
-                    if let m = b.minutesLeft { kv("Time left", Fmt.duration(TimeInterval(m * 60))) }
                     if let c = b.cycles { kv("Charge cycles", "\(c)") }
                     if let h = b.health { kv("Health", "\(Int(h))% of original capacity") }
                 }
@@ -273,7 +248,7 @@ struct VitalDetailSheet: View {
 
     private func section<C: View>(_ title: String, _ content: C) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(title.uppercased()).font(.ui(size: 10, weight: .semibold)).kerning(0.7).foregroundStyle(.secondary)
+            Heading(title)
             content
         }
         .padding(.top, 10)
@@ -285,8 +260,9 @@ struct VitalDetailSheet: View {
         return VStack(alignment: .leading, spacing: 6) {
             ForEach(Array(apps)) { a in
                 HStack(spacing: 8) {
-                    Image(nsImage: Icons.icon(for: a)).resizable().frame(width: 16, height: 16)
+                    AppIcon(app: a, size: 20)
                     bar(a.name, label(a), value(a) / top, color)
+                    Button("Quit") { monitor.quit(a); UndoCenter.shared.show("Asked \(a.name) to quit") }.buttonStyle(.quiet).disabled(!a.canQuit).accessibilityLabel("Quit \(a.name)")
                 }
             }
         }
@@ -299,13 +275,7 @@ struct VitalDetailSheet: View {
                 Spacer()
                 Text(value).font(.ui(size: 12, weight: .medium)).monospacedDigit()
             }
-            GeometryReader { g in
-                ZStack(alignment: .leading) {
-                    Capsule().fill(Color.primary.opacity(0.06))
-                    Capsule().fill(color.opacity(0.8)).frame(width: Swift.max(3, g.size.width * Swift.min(frac, 1)))
-                }
-            }
-            .frame(height: 4)
+            Meter(value: frac)
         }
     }
 

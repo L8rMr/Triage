@@ -16,26 +16,15 @@ struct HeartReading {
     let factors: [Factor]
     let stress: Double
 
-    var bpm: Double { 54 + 126 * stress }
-    var health: Int { Int(((1 - stress) * 100).rounded()) }
+    /// Pictures only: the sample story's own numbers.
+    var told: (bpm: Double, health: Int)?
 
-    var status: String {
-        switch stress {
-        case ..<0.2: return "Resting"
-        case ..<0.45: return "Active"
-        case ..<0.65: return "Working hard"
-        case ..<0.85: return "Strained"
-        default: return "Critical"
-        }
-    }
+    var bpm: Double { told?.bpm ?? 54 + 126 * stress }
+    var health: Int { told?.health ?? Int(((1 - stress) * 100).rounded()) }
 
-    var color: Color {
-        switch stress {
-        case ..<0.45: return Theme.good
-        case ..<0.85: return Theme.net
-        default: return Theme.warn
-        }
-    }
+    /// Calm, Busy, or Working hard: one rule for every page, phone, and theme (Beats).
+    var status: String { Beats.word(bpm) }
+    var color: Color { Beats.color(bpm) }
 
     /// The vital doing the most damage, if any of them is actually elevated.
     var driver: Factor? {
@@ -44,13 +33,13 @@ struct HeartReading {
     }
 
     var diagnosis: String {
-        guard let d = driver else { return "Normal sinus rhythm. Nothing is straining your Mac." }
+        guard let d = driver else { return "Nothing is working hard." }
         switch d.id {
-        case "cpu": return "Tachycardia: \(d.cause ?? "something") is working the processor hard."
-        case "mem": return "High pressure: memory is tight" + (d.cause.map { ", and \($0) is the biggest user." } ?? ".")
-        case "thermal": return "Running a fever: macOS says it's \(d.reading.lowercased()). Expect it to slow itself down."
-        case "disk": return "Low oxygen: the startup disk is nearly full, which slows macOS and blocks updates."
-        case "battery": return "Low energy: \(d.reading). Plug in soon."
+        case "cpu": return "\(d.cause ?? "Something") is working the processor hard."
+        case "mem": return "Memory is tight" + (d.cause.map { ", and \($0) is using the most." } ?? ".")
+        case "thermal": return "Your Mac is running \(d.reading.lowercased()). It may slow itself down to cool off."
+        case "disk": return "The disk is nearly full, which slows macOS and blocks updates."
+        case "battery": return "The battery is low. Plug in soon."
         default: return d.label
         }
     }
@@ -80,7 +69,7 @@ enum Cardiologist {
         case .nominal: thermal = 0; thermalWord = "Cool"
         case .fair: thermal = 0.4; thermalWord = "Warm"
         case .serious: thermal = 0.8; thermalWord = "Hot"
-        case .critical: thermal = 1; thermalWord = "Critical"
+        case .critical: thermal = 1; thermalWord = "Very hot"
         @unknown default: thermal = 0; thermalWord = "Unknown"
         }
 
@@ -94,20 +83,19 @@ enum Cardiologist {
         if let b = s.battery {
             if !b.onAC && b.percent < 25 { batt = clamp((25 - b.percent) / 20) }
             if let h = b.health, h < 80 { batt = max(batt, clamp((80 - h) / 30) * 0.6) }
-            battReading = "\(Int(b.percent))% \(b.charging ? "charging" : b.onAC ? "plugged in" : "on battery")"
-                + (b.health.map { " · health \(Int($0))%" } ?? "")
+            battReading = "\(Int(b.percent))%, \(b.charging ? "charging" : b.onAC ? "plugged in" : "not plugged in")"
         }
 
         let factors = [
             HeartReading.Factor(id: "cpu", channel: "HR", label: "Processor", stress: cpu,
                                 reading: Fmt.pct(s.cpu), cause: topCPU?.name, color: Theme.good),
             HeartReading.Factor(id: "mem", channel: "BP", label: "Memory", stress: mem,
-                                reading: "\(Fmt.pct(s.memFraction * 100)) used · pressure \(pressureWord)",
+                                reading: "\(Fmt.gb(s.memUsed)) used of \(Fmt.gb(s.memTotal))",
                                 cause: topMem?.name, color: Theme.warn),
             HeartReading.Factor(id: "thermal", channel: "TEMP", label: "Heat", stress: thermal,
                                 reading: thermalWord, cause: nil, color: Theme.heat),
             HeartReading.Factor(id: "disk", channel: "SpO₂", label: "Disk space", stress: disk,
-                                reading: "\(Int(freePct))% free · \(Fmt.bytes(s.diskFree))", cause: nil, color: Theme.cpu),
+                                reading: "\(Fmt.gb(s.diskFree)) free of \(Fmt.gb(s.diskTotal))", cause: nil, color: Theme.cpu),
             HeartReading.Factor(id: "battery", channel: "PWR", label: "Battery", stress: batt,
                                 reading: battReading, cause: nil, color: Theme.mem),
         ]
@@ -122,181 +110,84 @@ enum Cardiologist {
 struct HeartView: View {
     @EnvironmentObject var monitor: SystemMonitor
     @EnvironmentObject var model: AppModel
+    @ObservedObject private var home = HomeModel.shared
+    @ObservedObject private var heat = HeatProbe.shared
+    @Environment(\.narrow) private var narrow
     @State private var detail: VitalID?
 
     var body: some View {
-        page
-            .onAppear { SystemMonitor.liveApps = true }
-            .onDisappear { SystemMonitor.liveApps = false }
-    }
-
-    @ViewBuilder private var page: some View {
+        let m = Skins.current.metrics
         ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
-                PageTitle(title: "Heart",
-                          subtitle: "One heartbeat for your whole Mac: processor, memory, heat, disk, and battery, read every 1.5 seconds.")
-                if let h = monitor.heart {
-                    bedside(h)
-                } else {
-                    ProgressView("Finding a pulse…").frame(maxWidth: .infinity).padding(40)
+            VStack(alignment: .leading, spacing: 0) {
+                Skins.current.hero(HeroParts(kicker: "Heart", title: sentence, place: .heart, height: 162, between: nil))
+                VStack(alignment: .leading, spacing: m.gap) {
+                    Text("One square is a fifth of a second. Read every \(rate) seconds from the processor, memory, heat, disk, and battery.")
+                        .font(.ui(size: 12)).foregroundStyle(Theme.ink2).fixedSize(horizontal: false, vertical: true)
+                    lately
+                    VStack(alignment: .leading, spacing: 0) {
+                        Heading("What's driving it").padding(.bottom, 6)
+                        ReadingList(readings: Readings.heart(monitor, home, heat.celsius)) { detail = Readings.detail($0.id) }
+                    }
+                    if let h = monitor.heart { SuggestionsCard(reading: h) }
+                    HStack(spacing: 8) {
+                        if let e = Skins.current.extra(.heart) { e }
+                        Spacer()
+                        Button("Health History") { model.route = .tool(.history) }
+                        Button("Temperatures and Fans") { model.route = .tool(.sensors) }
+                    }
                 }
-                // the numbers people come for, right under the heartbeat: chip, memory, network, battery, heat, disk
-                HardwareView(embedded: true)
-                if let h = monitor.heart {
-                    raising(h)
-                    diagnosis(h)
-                    SuggestionsCard(reading: h)
-                }
+                .padding(.horizontal, m.pad).padding(.vertical, 10)
             }
-            .padding(28)
-            .padding(.top, 8)
+            .frame(maxWidth: .infinity, alignment: .topLeading)
         }
         .vitalDetail($detail, monitor: monitor, model: model)
+        .onAppear { SystemMonitor.liveApps = true; heat.start(); home.load() }
+        .onDisappear { SystemMonitor.liveApps = false; heat.stop() }
     }
 
-    /// The apps (and swap) pushing the heart rate up, each with a one-click fix.
-    private func raising(_ h: HeartReading) -> some View {
-        let total = Double(max(monitor.snap.memTotal, 1))
-        let top = monitor.apps.filter { $0.canQuit }
-            .sorted { ($0.cpu / 100 + Double($0.memory) / total) > ($1.cpu / 100 + Double($1.memory) / total) }
-            .prefix(3)
-        let swap = monitor.snap.swapUsed
-        return VStack(alignment: .leading, spacing: 8) {
-            Text("WHAT'S RAISING IT").font(.ui(size: 11, weight: .semibold)).kerning(0.8).foregroundStyle(.secondary)
-            ForEach(Array(top)) { app in
-                HStack(spacing: 12) {
-                    Image(nsImage: Icons.icon(for: app)).resizable().frame(width: 28, height: 28)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(app.name).font(.ui(size: 14, weight: .semibold))
-                        Text("\(Fmt.pct(app.cpu)) processor · \(Fmt.mem(app.memory)) memory · \(app.processes.count) process\(app.processes.count == 1 ? "" : "es")")
-                            .font(.ui(size: 11)).foregroundStyle(.secondary)
-                    }
-                    Spacer()
-                    Button("Quit") { monitor.quit(app); UndoCenter.shared.show("Quit \(app.name) · \(Fmt.mem(app.memory)) of memory back") }
-                }
-                .padding(12).glass(12)
-                .contextMenu {
-                    Button("Quit \(app.name)") { monitor.quit(app) }
-                    Button("Show in Apps") { model.route = .apps }
-                }
-            }
-            if swap > 2_000_000_000 {
-                HStack(spacing: 12) {
-                    Image(systemName: "arrow.triangle.2.circlepath").font(.system(size: 18)).foregroundStyle(Theme.heat).frame(width: 28)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Swap is \(Fmt.mem(swap))").font(.ui(size: 14, weight: .semibold))
-                        Text("Memory that spilled onto the disk. Only a restart clears it.").font(.ui(size: 11)).foregroundStyle(.secondary)
-                    }
-                    Spacer()
-                    Button("Remind me tonight") { QuickFix.remindRestartTonight() }
-                }
-                .padding(12).glass(12)
-            }
-        }
+    private var rate: String { (UserDefaults.standard.object(forKey: "heart.rate") as? Double ?? 1.5).formatted() }
+    private var sentence: String {
+        guard let h = monitor.heart, let d = h.driver, h.bpm >= 100 || d.stress >= 0.65 else { return "Nothing is working hard." }
+        return h.diagnosis
     }
 
-    static func darkInk(_ c: Color) -> Bool {
-        (NSColor(c).usingColorSpace(.sRGB)?.brightnessComponent ?? 1) < 0.35
-    }
-
-    private func bedside(_ h: HeartReading) -> some View {
-        HStack(alignment: .top, spacing: 0) {
-            VStack(alignment: .leading, spacing: 8) {
-                HStack {
-                    Text("ECG  II").foregroundStyle(h.color)
-                    Spacer()
-                    Text("×1  25 mm/s").foregroundStyle(.secondary)
-                }
-                .font(.ui(size: 11, weight: .medium, design: .monospaced))
-                PulseLine(bpm: monitor.bpm, color: h.color)
-                    .frame(height: 130)
-                HStack {
-                    Text("HR, last 90 s").font(.ui(size: 10, design: .monospaced)).foregroundStyle(.secondary)
-                    Spacer()
-                    Text("\(Int(monitor.bpmHistory.min() ?? 0))–\(Int(monitor.bpmHistory.max() ?? 0))")
-                        .font(.ui(size: 10, design: .monospaced)).foregroundStyle(.secondary)
-                }
-                Sparkline(values: monitor.bpmHistory, maxValue: 180, color: h.color).frame(height: 36)
+    /// The last minute and a half, the score, and how long it's been on.
+    private var lately: some View {
+        let past = monitor.bpmHistory, lo = Int((past.min() ?? 0).rounded()), hi = Int((past.max() ?? 0).rounded())
+        return HStack(alignment: .top, spacing: 20) {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack { Text("Last 90 seconds").font(.ui(size: 14, weight: .semibold)); Spacer(); Text("\(lo) to \(hi) bpm").font(.ui(size: 12)).monospacedDigit().foregroundStyle(Theme.ink2) }
+                Trend(values: past, range: Double(min(lo, 60))...Double(max(hi + 4, 90)), color: Beats.color(monitor.bpm), width: 2, tip: false).frame(height: 32)
             }
-            .padding(18)
             .frame(maxWidth: .infinity)
-
-            Rectangle().fill(Color.primary.opacity(0.08)).frame(width: 1)
-
-            VStack(alignment: .trailing, spacing: 2) {
-                Text("HR").font(.ui(size: 13, weight: .bold, design: .monospaced)).foregroundStyle(h.color)
-                Text("\(Int(monitor.bpm.rounded()))")
-                    .font(.ui(size: 76, weight: .semibold, design: .monospaced))
-                    .foregroundStyle(h.color)
-                    .contentTransition(.numericText())
-                    .animation(.easeOut(duration: 0.4), value: Int(monitor.bpm.rounded()))
-                Text("bpm").font(.ui(size: 12, design: .monospaced)).foregroundStyle(.secondary)
-                Spacer(minLength: 10)
-                Text(h.status.uppercased()).font(.ui(size: 14, weight: .bold, design: .monospaced)).foregroundStyle(h.color)
-                Text("HEALTH \(h.health)/100").font(.ui(size: 12, design: .monospaced)).foregroundStyle(.secondary)
+            VStack(alignment: .leading, spacing: 14) {
+                Text("Health \(monitor.heart?.health ?? 100) of 100").font(.ui(size: 14, weight: .semibold))
+                Meter(value: Double(monitor.heart?.health ?? 100) / 100)
             }
-            .padding(18)
-            .frame(width: 220)
+            .frame(width: narrow ? 150 : 190)
+            .help("100 is a Mac with nothing straining it.")
+            VStack(alignment: .leading, spacing: 2) {
+                Text("On for \(Clock.upFor)").font(.ui(size: 14, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.8)
+                Text("Since \(Clock.upSince.formatted(.dateTime.weekday(.wide).hour().minute()))").font(.ui(size: 12)).foregroundStyle(Theme.ink2)
+            }
+            .frame(width: narrow ? 170 : 206, alignment: .leading)
         }
-        // a dark trace (Macintosh's one-bit black) needs a light screen, or the whole monitor is black on black
-        .background(Self.darkInk(h.color) ? Theme.panel : Color.black, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .environment(\.colorScheme, Self.darkInk(h.color) ? .light : .dark)
-        .overlay(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .strokeBorder(h.stress >= 0.85 ? Theme.warn : Theme.stroke, lineWidth: h.stress >= 0.85 ? 2 : 1)
-        )
     }
+}
 
-    private func diagnosis(_ h: HeartReading) -> some View {
-        HStack(spacing: 12) {
-            Image(systemName: h.driver == nil ? "checkmark.seal.fill" : "stethoscope")
-                .font(.ui(size: 20))
-                .foregroundStyle(h.color)
-            Text(h.diagnosis).font(.ui(size: 14))
-            Spacer()
-            if let d = h.driver {
-                switch d.id {
-                case "cpu", "mem":
-                    Button("See apps") { model.route = .apps }
-                case "disk":
-                    Button("Free Up Space") { model.route = .clean }
-                default:
-                    EmptyView()
-                }
+/// Lines of readings, one under the other. The whole line is the button.
+struct ReadingList: View {
+    let readings: [Reading]
+    let open: (Reading) -> Void
+    var body: some View {
+        VStack(spacing: 0) {
+            ForEach(readings) { r in
+                Button { open(r) } label: { Skins.current.reading(r).contentShape(Rectangle()) }
+                    .buttonStyle(.plain)
+                    .accessibilityElement(children: .ignore).accessibilityLabel(r.name).accessibilityValue(r.spoken).accessibilityAddTraits(.isButton).accessibilityAction { open(r) }
+                    .help(r.mark == nil ? r.who : r.who + (r.who.isEmpty ? "" : ". ") + "The small mark is where Triage will speak up. Change it in Settings, Alerts.")
             }
         }
-        .padding(14)
-        .glass()
-    }
-
-    private func channel(_ f: HeartReading.Factor) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(f.channel).font(.ui(size: 13, weight: .bold, design: .monospaced)).foregroundStyle(f.color)
-                Text(f.label.uppercased()).font(.ui(size: 10, weight: .semibold)).kerning(0.6).foregroundStyle(.secondary)
-                Spacer()
-                Text("\(Int((f.stress * 100).rounded()))")
-                    .font(.ui(size: 22, weight: .semibold, design: .monospaced))
-                    .foregroundStyle(f.stress > 0.65 ? Theme.warn : f.color)
-            }
-            Text(f.reading).font(.ui(size: 12)).foregroundStyle(.secondary).lineLimit(1)
-            Sparkline(values: monitor.factorHistory[f.id] ?? [], maxValue: 1, color: f.color).frame(height: 34)
-            GeometryReader { g in
-                ZStack(alignment: .leading) {
-                    Capsule().fill(Color.primary.opacity(0.07))
-                    Capsule().fill(f.color).frame(width: max(4, g.size.width * f.stress))
-                }
-            }
-            .frame(height: 5)
-            HStack {
-                Text(f.cause.map { "Biggest user: \($0)" } ?? " ")
-                Spacer()
-                Image(systemName: "chevron.right")
-            }
-                .font(.ui(size: 10)).foregroundStyle(.tertiary).lineLimit(1)
-        }
-        .padding(14)
-        .background(Color.black.opacity(0.55), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(f.color.opacity(0.25)))
+        .glass(12, .table)
     }
 }

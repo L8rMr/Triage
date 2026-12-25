@@ -1749,7 +1749,7 @@ private struct PairingCard: View {
     var body: some View {
         VStack(spacing: 12) {
             HStack(spacing: 8) {
-                Image(systemName: "iphone.radiowaves.left.and.right").font(.system(size: 18, weight: .semibold))
+                Icon("iphone.radiowaves.left.and.right").font(.system(size: 18, weight: .semibold))
                     .foregroundStyle(green)
                 Text("\(req.device) wants to connect").font(.system(size: 14, weight: .semibold))
             }
@@ -1766,15 +1766,15 @@ private struct PairingCard: View {
                     .foregroundStyle(green)
                     .shadow(color: green.opacity(0.6), radius: 10)
                 Button("Not now") { RemoteServer.shared.cancelPairing() }
-                    .buttonStyle(.bordered).controlSize(.small)
+                    .buttonStyle(.normal).controlSize(.small)
             } else {
                 Text("Only allow a phone you're holding right now. The code shows after you click Allow.")
                     .font(.system(size: 12)).foregroundStyle(.secondary).multilineTextAlignment(.center)
                 HStack(spacing: 10) {
                     Button("Not now") { RemoteServer.shared.cancelPairing() }
-                        .buttonStyle(.bordered)
+                        .buttonStyle(.normal)
                     Button("Allow") { RemoteServer.shared.allowPairing() }
-                        .buttonStyle(.borderedProminent).tint(green)
+                        .buttonStyle(.main).tint(green)
                 }
                 .controlSize(.regular)
             }

@@ -19,10 +19,10 @@ enum Safety: Int, Comparable, CaseIterable {
     var color: Color {
         switch self {
         case .safe: return Theme.good
-        case .likelySafe: return Theme.cpu
+        case .likelySafe: return Theme.good
         case .caution: return Theme.net
         case .keep: return Theme.warn
-        case .system: return Color.secondary
+        case .system: return Theme.ink2
         }
     }
     var symbol: String {
@@ -239,70 +239,80 @@ struct SafetyBadge: View {
     var body: some View {
         if let v = cache.verdict(url) {
             HStack(spacing: 4) {
-                Image(systemName: v.level.symbol).foregroundStyle(v.level.color)
+                Icon(v.level.symbol).foregroundStyle(v.level.color)
                 if !compact { Text(v.level.title) }
             }
             .font(.ui(size: 11))
             .help(v.reasons.joined(separator: "\n"))
         } else {
-            ProgressView().controlSize(.mini)
+            Busy()
         }
     }
 }
 
+/// "Can I delete this?", answered from what Triage knows, with the reasons.
 struct VerdictCard: View {
     let verdict: Verdict
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 6) {
+            Heading("Can I delete this?")
             HStack(spacing: 8) {
-                Image(systemName: verdict.level.symbol).font(.ui(size: 18)).foregroundStyle(verdict.level.color)
-                VStack(alignment: .leading, spacing: 1) {
-                    Text("Can I delete this?").font(.ui(size: 10, weight: .semibold)).foregroundStyle(.secondary)
-                    Text(verdict.level.title).font(.ui(size: 15, weight: .semibold)).foregroundStyle(verdict.level.color)
-                }
+                Icon(verdict.level.symbol, size: 18).foregroundStyle(verdict.level.color)
+                Text(verdict.level.title).font(.ui(size: 13, weight: .semibold))
             }
-            ForEach(verdict.reasons, id: \.self) { r in
-                HStack(alignment: .top, spacing: 6) {
-                    Text("•").foregroundStyle(.secondary)
-                    Text(r).font(.ui(size: 12)).fixedSize(horizontal: false, vertical: true)
-                }
-            }
+            ForEach(verdict.reasons, id: \.self) { r in Text(r).font(.ui(size: 13)).fixedSize(horizontal: false, vertical: true) }
         }
-        .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(verdict.level.color.opacity(0.1), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
     }
 }
 
-/// Right-hand inspector for the file browser.
+/// The preview beside the files: what it looks like, what it is, and whether it can go.
 struct FileInspector: View {
     let url: URL
+    let trash: () -> Void
     @State private var info: [InfoRow] = []
     @State private var verdict: Verdict?
+    private var editable: Bool { ["pdf", "png", "jpg", "jpeg", "heic", "tiff"].contains(url.pathExtension.lowercased()) }
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 12) {
-                Thumb(url: url, size: 200).frame(maxWidth: .infinity).frame(height: 140)
-                Text(url.lastPathComponent).font(.ui(size: 14, weight: .semibold)).lineLimit(3)
-                Text(Places.abbreviate(url.deletingLastPathComponent().path))
-                    .font(.ui(size: 11)).foregroundStyle(.secondary).lineLimit(2).truncationMode(.middle)
-                if let verdict { VerdictCard(verdict: verdict) } else { ProgressView("Checking…").controlSize(.small) }
-                VStack(alignment: .leading, spacing: 5) {
+            VStack(alignment: .leading, spacing: 14) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: min(14, Skins.current.metrics.radius * 1.75), style: .continuous).fill(Theme.panel)
+                    Thumb(url: url, size: 200).padding(18)
+                }
+                .frame(height: 164)
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(url.lastPathComponent).font(.ui(size: 15, weight: .semibold)).lineLimit(3).textSelection(.enabled)
                     ForEach(info, id: \.k) { r in
-                        HStack(alignment: .top) {
-                            Text(r.k).foregroundStyle(.secondary).frame(width: 88, alignment: .leading)
-                            Text(r.v).textSelection(.enabled)
+                        HStack(alignment: .firstTextBaseline, spacing: 8) {
+                            Text(r.k).foregroundStyle(Theme.ink2).frame(width: 84, alignment: .leading)
+                            Text(r.v).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
                             Spacer(minLength: 0)
                         }
-                        .font(.ui(size: 11))
+                        .font(.ui(size: 12))
                     }
                 }
+                if editable {
+                    Button {
+                        if url.pathExtension.lowercased() == "pdf" { PDFEditorModel.shared.open(url) } else { PDFEditorModel.shared.openImage(url) }
+                        NotificationCenter.default.post(name: .vitalOSShowPDF, object: nil)
+                    } label: { Text("Open in PDF Editor").frame(maxWidth: .infinity) }
+                }
+                Hairline()
+                if let verdict {
+                    VerdictCard(verdict: verdict)
+                    if verdict.level != .system {
+                        VStack(spacing: 6) {
+                            if verdict.level <= .likelySafe { Button(action: trash) { Text("Move to Trash").frame(maxWidth: .infinity) }.buttonStyle(.main) }
+                            else { Button(action: trash) { Text("Move to Trash").frame(maxWidth: .infinity) } }
+                            Text("You can undo this.").font(.ui(size: 12)).foregroundStyle(Theme.ink2)
+                        }
+                    }
+                } else { Busy("Checking whether it can go…") }
             }
-            .padding(14)
+            .padding(.leading, 20).padding(.trailing, 20).padding(.vertical, 14)
         }
-        .frame(width: 270)
-        .background(.regularMaterial)
         .task(id: url) {
             verdict = nil
             let u = url

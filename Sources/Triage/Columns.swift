@@ -94,7 +94,7 @@ struct FilterPopover: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Image(systemName: "line.3.horizontal.decrease").foregroundStyle(Theme.accent)
+                Icon("line.3.horizontal.decrease").foregroundStyle(Theme.accent)
                 Text(title).font(.ui(size: 13, weight: .semibold))
                 Spacer()
                 if active {
@@ -117,10 +117,10 @@ struct FilterPopover: View {
                                 if on { selection.remove(opt.id) } else { selection.insert(opt.id) }
                             } label: {
                                 HStack(spacing: 8) {
-                                    Image(systemName: on ? "checkmark.circle.fill" : "circle")
-                                        .foregroundStyle(on ? Theme.accent : Color.secondary)
+                                    Icon(on ? "checkmark.circle.fill" : "circle")
+                                        .foregroundStyle(on ? Theme.accent : Theme.ink2)
                                     if let s = opt.symbol {
-                                        Image(systemName: s).foregroundStyle(.secondary).frame(width: 16)
+                                        Icon(s).foregroundStyle(.secondary).frame(width: 16)
                                     }
                                     Text(opt.label).lineLimit(1)
                                     Spacer()
@@ -130,7 +130,7 @@ struct FilterPopover: View {
                                 }
                                 .font(.ui(size: 12))
                                 .padding(.horizontal, 8).padding(.vertical, 6)
-                                .background(on ? Theme.accent.opacity(0.12) : (hovered == opt.id ? Color.primary.opacity(0.05) : Color.clear),
+                                .background(on ? Theme.accent.opacity(0.12) : (hovered == opt.id ? Theme.ink.opacity(0.05) : Color.clear),
                                             in: RoundedRectangle(cornerRadius: 7, style: .continuous))
                                 .contentShape(Rectangle())
                             }
@@ -158,12 +158,11 @@ struct FilterPopover: View {
 
     private func field(placeholder: String, text: Binding<String>) -> some View {
         HStack(spacing: 6) {
-            Image(systemName: "magnifyingglass").font(.ui(size: 11)).foregroundStyle(.secondary)
+            Icon("magnifyingglass").font(.ui(size: 11)).foregroundStyle(.secondary)
             TextField(placeholder, text: text).textFieldStyle(.plain).font(.ui(size: 12))
         }
         .padding(.horizontal, 8).padding(.vertical, 6)
-        .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Theme.stroke))
+        .background(Theme.ink.opacity(0.06), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
     }
 }
 
@@ -204,25 +203,18 @@ struct ColumnHeader: View {
                 guard let k = sortKey else { return }
                 if sort.key == k { sort.ascending.toggle() } else { sort = ColumnSort(key: k, ascending: defaultAscending) }
             } label: {
-                HStack(spacing: 3) {
-                    // one line, always: "MEMORY" with its arrow and filter used to break as "MEMOR / Y"
-                    Text(title.uppercased()).kerning(0.6).lineLimit(1).minimumScaleFactor(0.7)
-                    if sorted {
-                        Image(systemName: sort.ascending ? "chevron.up" : "chevron.down").font(.ui(size: 8, weight: .bold))
-                    }
-                }
-                .foregroundStyle(sorted ? Color.primary : Color.secondary)
+                Skins.current.column(ColumnParts(title: title, sorted: sorted, ascending: sort.ascending, right: false)).contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .disabled(sortKey == nil)
+            .disabled(sortKey == nil).accessibilityLabel(sorted ? "\(title), sorted \(sort.ascending ? "smallest first" : "biggest first")" : title)
 
             if filterable {
                 Button { open.toggle() } label: {
                     HStack(spacing: 2) {
-                        Image(systemName: count > 0 ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle")
+                        Icon(count > 0 ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle")
                         if count > 0 { Text("\(count)").font(.ui(size: 9, weight: .bold)) }
                     }
-                    .foregroundStyle(count > 0 ? Theme.accent : Color.secondary.opacity(hover || open ? 1 : 0.55))
+                    .foregroundStyle(count > 0 ? Theme.accent : Theme.ink2.opacity(hover || open ? 1 : 0.55))
                 }
                 .buttonStyle(.plain)
                 .iconHelp("Filter \(title.lowercased())")
@@ -266,12 +258,12 @@ struct FilterPill: View {
         Button { open.toggle() } label: {
             HStack(spacing: 5) {
                 Text(summary.map { "\(title): \($0)" } ?? title).lineLimit(1)
-                Image(systemName: "chevron.down").font(.ui(size: 8, weight: .bold))
+                Icon("chevron.down").font(.ui(size: 8, weight: .bold))
             }
             .font(.ui(size: 11, weight: .medium))
-            .foregroundStyle(summary != nil ? Theme.accent : Color.secondary)
+            .foregroundStyle(summary != nil ? Theme.accent : Theme.ink2)
             .padding(.horizontal, 10).padding(.vertical, 5)
-            .background(summary != nil ? Theme.accent.opacity(0.14) : Color.primary.opacity(0.05), in: Capsule())
+            .background(summary != nil ? Theme.accent.opacity(0.14) : Theme.ink.opacity(0.05), in: Capsule())
             .overlay(Capsule().strokeBorder(summary != nil ? Theme.accent.opacity(0.6) : Theme.stroke))
         }
         .buttonStyle(.plain)
@@ -290,7 +282,7 @@ struct FilterSummary: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            Image(systemName: "line.3.horizontal.decrease.circle.fill").foregroundStyle(Theme.accent)
+            Icon("line.3.horizontal.decrease.circle.fill").foregroundStyle(Theme.accent)
             Text("Showing \(shown) of \(total)" + (bytes.map { " · \(Fmt.bytes($0))" } ?? ""))
             Spacer()
             Button("Clear filters", action: clear).buttonStyle(.plain).foregroundStyle(Theme.accent)

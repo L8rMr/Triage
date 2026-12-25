@@ -52,36 +52,10 @@ final class SystemMonitor: ObservableObject {
     /// Screenshots for the website (`--shots`): made-up readings, never this machine's.
     static var demo = false
 
+    private var demoStep = 0
     func feedDemo(_ i: Int) {
-        let w = sin(Double(i) / 6), j = Double(i % 7) / 7
-        var s = SystemSnapshot()
-        s.cpu = 24 + 9 * w + 4 * j
-        s.memTotal = 32 << 30
-        s.memUsed = UInt64(Double(s.memTotal) * (0.58 + 0.03 * w))
-        s.memApp = s.memUsed * 6 / 10
-        s.memWired = 3 << 30
-        s.memCompressed = 1 << 30
-        s.pressureLevel = 1
-        s.netIn = 1_400_000 + 500_000 * w
-        s.netOut = 190_000 + 60_000 * j
-        s.diskTotal = 1_000_000_000_000
-        s.diskFree = 412_000_000_000
-        s.battery = BatteryInfo(percent: 92, charging: false, onAC: true, minutesLeft: nil, cycles: 143, health: 94)
-        let list: [(String, String, String?, Double, UInt64)] = [
-            ("video", "Video Exporter", nil, 11.5, 2_400_000_000),
-            ("safari", "Safari", "/Applications/Safari.app", 6.2, 3_100_000_000),
-            ("macos", "macOS", nil, 3.8, 2_200_000_000),
-            ("mail", "Mail", "/System/Applications/Mail.app", 1.4, 640_000_000),
-            ("music", "Music", "/System/Applications/Music.app", 0.9, 410_000_000),
-            ("notes", "Notes", "/System/Applications/Notes.app", 0.3, 220_000_000),
-            ("preview", "Preview", "/System/Applications/Preview.app", 0.2, 180_000_000),
-        ]
-        let a = list.enumerated().map { k, x in
-            let cpu = max(0, x.3 * (1 + 0.25 * sin(Double(i + k * 3) / 4)))
-            return AppUsage(id: x.0, name: x.1, bundlePath: x.2, cpu: cpu, memory: x.4,
-                            processes: [ProcUsage(pid: pid_t(4000 + k), name: x.1, cpu: cpu, memory: x.4)])
-        }
-        apply(s, a)
+        demoStep = i
+        if i % 7 == 0 || apps.isEmpty || i < Self.historyLength { apply(Sample.snapshot(i), Sample.apps(i)) } else { apply(Sample.snapshot(i), nil) }
     }
 
     private func tick() {
@@ -114,8 +88,12 @@ final class SystemMonitor: ObservableObject {
         push(&netOutHistory, s.netOut)
         if let a = fresh { applyApps(a) }
 
-        finishReading(s, Cardiologist.read(s, apps: apps))
+        var reading = Cardiologist.read(s, apps: apps)
+        if Self.demo { reading.told = (Sample.bpm(demoStep), 89) }
+        finishReading(s, reading)
         if !Self.demo { Watch.shared.read(self) }
+        Needs.shared.refresh(self)
+        Skins.current.heard(self)
     }
 
     private func applyApps(_ a: [AppUsage]) {
@@ -136,7 +114,7 @@ final class SystemMonitor: ObservableObject {
 
     private func finishReading(_ s: SystemSnapshot, _ reading: HeartReading) {
         heart = reading
-        bpm = bpmHistory.isEmpty ? reading.bpm : bpm * 0.6 + reading.bpm * 0.4   // ease, don't jump
+        bpm = bpmHistory.isEmpty || Self.demo ? reading.bpm : bpm * 0.6 + reading.bpm * 0.4   // ease, don't jump
         push(&bpmHistory, bpm)
         var fh = factorHistory
         for f in reading.factors {
