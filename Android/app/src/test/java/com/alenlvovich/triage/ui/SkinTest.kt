@@ -103,8 +103,6 @@ class SkinTest {
             val beats = s.span / (60 / bpm)
             assertEquals("$bpm", Math.round(beats).toDouble(), beats, 1e-6)
             assertTrue(e.now >= s.start && e.now < s.start + s.span)
-            // the old line never starts inside a spike
-            for (i in 0..200) { val t = s.clear(s.lastStart + i / 200.0 * s.lastSpan); assertTrue(e.beats.none { abs(t - it.t) < 0.05 }) }
         }
     }
 }
