@@ -36,7 +36,8 @@ public sealed partial class Win11Skin
     public override FrameworkElement Switch(bool on, Action<bool> changed, string name)
     {
         var word = W(on ? "On" : "Off"); word.VerticalAlignment = VerticalAlignment.Center; word.MinWidth = 24 * Big; word.TextAlignment = TextAlignment.Right; Press p = null!; p = new Press(Part.Switch, null, () => { p.On = !p.On; word.Text = p.On ? "On" : "Off"; changed(p.On); }, name) { On = on, Width = 40, Height = 20, VerticalAlignment = VerticalAlignment.Center, Cursor = Cursors.Arrow };
-        var h = Ui.H(12, word, p); h.VerticalAlignment = VerticalAlignment.Center; h.IsEnabledChanged += (_, _) => word.Foreground = B(h.IsEnabled ? T.Ink : T.Faint); return h;
+        var h = Ui.H(12, word, p); h.VerticalAlignment = VerticalAlignment.Center; h.Loaded += (_, _) => { if (h.Parent is StackPanel { Orientation: Orientation.Horizontal } by && by.Children.OfType<TextBlock>().Any()) word.Visibility = Visibility.Collapsed; };      // it already has a name beside it
+        h.IsEnabledChanged += (_, _) => word.Foreground = B(h.IsEnabled ? T.Ink : T.Faint); return h;
     }
 
     // MARK: Words with a job
