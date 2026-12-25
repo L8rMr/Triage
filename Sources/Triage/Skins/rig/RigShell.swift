@@ -13,7 +13,7 @@ struct RigShell: View {
                 top(g.size.width)
                 RigTabs()
                 parts.page
-                RigFoot()
+                RigFoot(small: g.size.width <= 1000)
             }
         }
         .background(Rig.seam.ignoresSafeArea())
@@ -99,6 +99,7 @@ private struct RigTabs: View {
 
 /// What this page wants you to know, or what just happened, and the keys that do something here.
 private struct RigFoot: View {
+    let small: Bool
     @EnvironmentObject var model: AppModel
     @EnvironmentObject var undo: UndoCenter
     private var files: Bool { model.isInBrowser }
@@ -143,6 +144,7 @@ private struct RigFoot: View {
     }
     private var tip: String {
         switch model.route ?? .home {
+        case .home where small: return "Scroll for screen time, downloads, and recent files."
         case .home, .heart, .hardware: return "The thin line on a row of blocks is where Triage speaks up."
         case .clean: return "What you tick goes to the Trash first, so you can undo it. Emptying the Trash is for good."
         case .apps: return "Quit asks an app to close the normal way, so you can save first."

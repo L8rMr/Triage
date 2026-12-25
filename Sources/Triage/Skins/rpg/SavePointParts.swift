@@ -38,6 +38,13 @@ enum SP {
         blown[key] = out
         return out
     }
+    /// The frame in its nine pieces, 16 points each: corners as they are, edges drawn out.
+    static let nine: [Image]? = {
+        guard let whole = sharp("frame")?.representations.first as? NSBitmapImageRep, let cg = whole.cgImage else { return nil }
+        let side = cg.width / 3
+        let cut = (0..<9).compactMap { i in cg.cropping(to: CGRect(x: i % 3 * side, y: i / 3 * side, width: side, height: side)) }
+        return cut.count == 9 ? cut.map { Image(decorative: $0, scale: 2).interpolation(.none) } : nil
+    }()
     static func gauge(_ id: String) -> [Color] {
         switch id {
         case "storage": return [c("#94D6FF"), c("#4A84EF"), c("#294AA5")]
@@ -138,7 +145,14 @@ struct SPFrame: View {
         ZStack {
             SP.ink
             SPSky().padding(6)
-            if let f = SP.sharp("frame") { Image(nsImage: f).resizable(capInsets: EdgeInsets(top: 16, leading: 16, bottom: 16, trailing: 16), resizingMode: .stretch).interpolation(.none) }
+            Canvas { g, s in
+                guard let nine = SP.nine, s.width > 32, s.height > 32 else { return }
+                let xs: [(CGFloat, CGFloat)] = [(0, 16), (16, s.width - 32), (s.width - 16, 16)], ys: [(CGFloat, CGFloat)] = [(0, 16), (16, s.height - 32), (s.height - 16, 16)]
+                for i in 0..<9 where i != 4 {
+                    let x = xs[i % 3], y = ys[i / 3]
+                    g.draw(nine[i], in: CGRect(x: x.0, y: y.0, width: x.1, height: y.1))
+                }
+            }
         }
         .allowsHitTesting(false).accessibilityHidden(true)
     }

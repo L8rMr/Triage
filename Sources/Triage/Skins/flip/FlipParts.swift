@@ -390,10 +390,10 @@ struct FlipLevel: View {
             Text(r.name).font(Clam.font(14, 7)).lineLimit(1).frame(width: 76 * Face.scale, alignment: .leading)
             FlipBar(value: r.value, mark: r.mark, fill: Clam.fill(r.past == nil ? r.id : "melon")).frame(minWidth: 90, maxWidth: 220)
             Text(say + (r.past.map { ", " + $0 } ?? "")).font(Clam.font(14, 7)).lineLimit(1).minimumScaleFactor(0.8).frame(width: 116 * Face.scale, alignment: .leading)
-            FlipSmall(r.who).lineLimit(1).minimumScaleFactor(0.85).frame(maxWidth: .infinity, alignment: .leading)
+            FlipSmall(r.who).lineLimit(2).fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity, alignment: .leading)
             FlipChevron()
         }
-        .foregroundStyle(Clam.now.ink).frame(minHeight: 37.d).background { if hover { RoundedRectangle(cornerRadius: 9).fill(Clam.now.band).padding(.horizontal, -8) } }
+        .foregroundStyle(Clam.now.ink).frame(minHeight: 33.d).background { if hover { RoundedRectangle(cornerRadius: 9).fill(Clam.now.band).padding(.horizontal, -8) } }
         .overlay(alignment: .bottom) { FlipDots() }.contentShape(Rectangle()).onHover { hover = $0 }
     }
 }
@@ -457,6 +457,7 @@ struct FlipQuestion: View {
             }
             .padding(whole ? EdgeInsets(top: room.top + 5, leading: room.leading + 5, bottom: room.bottom + 5, trailing: room.trailing + 5) : EdgeInsets())
         }
+        .ignoresSafeArea(edges: .top)      // measured from the top of the window, as the screen is
     }
     private var slip: some View {
         let p = Clam.now, shape = RoundedRectangle(cornerRadius: 16, style: .continuous)

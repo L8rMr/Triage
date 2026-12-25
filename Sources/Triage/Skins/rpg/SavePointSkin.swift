@@ -22,7 +22,7 @@ struct SavePointSkin: Skin {
     let metrics: Metrics = {
         var m = Metrics(SP.kit)
         m.row = 50; m.fileRow = 34; m.button = 34; m.field = 32; m.radius = 0; m.buttonRadius = 0; m.fieldRadius = 0; m.border = 2
-        m.pad = 22; m.gap = 12; m.top = 18; m.iconScale = 1.6; m.fileDate = 94; m.fileSize = 80; m.fileKind = 104
+        m.pad = 22; m.gap = 12; m.top = 18; m.iconScale = 1.6; m.fileDate = 100; m.fileSize = 80; m.fileKind = 0; m.panelName = 88; m.factBox = 300; m.preview = 110; m.drawn = 64
         return m
     }()
     var systemFrame: Bool { !ThemeStore.shared.chromeOn }
@@ -122,23 +122,27 @@ struct SavePointSkin: Skin {
         }
         return AnyView(HStack(spacing: 10) {
             if let l = p.label { l.font(SP.small()).lettered() }
-            HStack(spacing: -2) { half("On", p.on); half("Off", !p.on) }.fixedSize()
+            if p.small, p.label == nil { half(p.on ? "On" : "Off", p.on) }      // a column in a table has room for one
+            else { HStack(spacing: -2) { half("On", p.on); half("Off", !p.on) }.fixedSize() }
         })
     }
     @MainActor func choice(_ p: ChoiceParts) -> AnyView {
-        AnyView(HStack(spacing: -2) {
+        AnyView(ViewThatFits(in: .horizontal) { plates(p, whole: true); plates(p, whole: false) })
+    }
+    @MainActor private func plates(_ p: ChoiceParts, whole: Bool) -> some View {
+        HStack(spacing: -2) {
             ForEach(p.options) { o in
                 Button(action: o.pick) {
                     HStack(spacing: 4) {
                         if let s = o.symbol { Icon(s, on: o.on, size: p.iconOnly ? 32 : 16) }
-                        if !p.iconOnly || o.symbol == nil { Text(o.label).font(SP.small()).lineLimit(1) }
+                        if !p.iconOnly || o.symbol == nil { Text(o.label).font(SP.small()).lineLimit(1).fixedSize(horizontal: whole, vertical: false) }
                     }
                     .foregroundStyle(o.on ? SP.gold : SP.ivory).lettered()
                     .padding(.horizontal, 4).frame(maxWidth: .infinity).frame(height: 34 * SP.step).background { SPPlate(kind: o.on ? .down : .blue) }.contentShape(Rectangle())
                 }
                 .buttonStyle(.plain).help(o.label).accessibilityLabel(o.label).accessibilityAddTraits(o.on ? .isSelected : [])
             }
-        })
+        }
     }
     @MainActor func slide(_ p: SlideParts) -> AnyView {
         AnyView(GeometryReader { g in

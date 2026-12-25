@@ -9,7 +9,7 @@ private struct DBDay<A: View, B: View, C: View, D: View>: View {
     @ViewBuilder let a: A
     @ViewBuilder let b: B
     @ViewBuilder let c: (_ one: Bool) -> C
-    @ViewBuilder let d: D
+    @ViewBuilder let d: (_ one: Bool) -> D
     @EnvironmentObject var monitor: SystemMonitor
     @EnvironmentObject var model: AppModel
     var body: some View {
@@ -20,13 +20,16 @@ private struct DBDay<A: View, B: View, C: View, D: View>: View {
                     if two {
                         HStack(alignment: .top, spacing: 0) { corner(a); corner(b) }.padding(.top, 26).frame(minHeight: top, alignment: .top)
                         line.padding(.bottom, 22)
-                        HStack(alignment: .top, spacing: 0) { corner(c(false)); corner(d) }.padding(.bottom, 8)
+                        HStack(alignment: .top, spacing: 0) { corner(c(false)); corner(d(false)) }.padding(.bottom, 8)
                     } else {
-                        corner(a).padding(.top, 26)
-                        if !skips { corner(b).padding(.top, 14) }
-                        line.padding(.vertical, 12)
-                        corner(c(true))
-                        corner(d).padding(.vertical, 22)
+                        VStack(alignment: .leading, spacing: 0) {
+                            corner(a).padding(.top, 26)
+                            if !skips { corner(b).padding(.top, 14) }
+                            line.padding(.vertical, 12)
+                            corner(c(true))
+                        }
+                        .frame(minHeight: g.size.height, alignment: .top)      // the first page, whole; the rest is below it
+                        corner(d(true)).padding(.vertical, 22)
                     }
                 }
                 .frame(maxWidth: .infinity, minHeight: g.size.height, alignment: .topLeading)
@@ -70,7 +73,9 @@ struct DBHome: View {
     @State private var allNeeds = false
 
     var body: some View {
-        DBDay(place: .home, tall: 96, top: 262, skips: true) { today } b: { now } c: { one in glance(one) } d: { garden }
+        DBDay(place: .home, tall: 96, top: 262, skips: true) { today } b: { now } c: { one in glance(one) } d: { one in
+            VStack(alignment: .leading, spacing: 18) { if one, writes { DBLineToday() }; garden }
+        }
             .vitalDetail($detail, monitor: monitor, model: model)
             .homeFeed()
     }
@@ -135,7 +140,7 @@ struct DBHome: View {
     @ViewBuilder private func glance(_ one: Bool) -> some View {
         if one, store.shown("home.actions") {
             HStack(alignment: .top, spacing: 30) {
-                readings
+                readings(one)
                 VStack(alignment: .leading, spacing: 0) {
                     DBTaped("Quick actions").padding(.bottom, 4)
                     SpeedKey { DBQuick(title: "Speed Up", icon: "speedup", symbol: "speedometer") }
@@ -145,9 +150,10 @@ struct DBHome: View {
                 }
                 .buttonStyle(.plain).frame(width: 190)
             }
-        } else { readings }
+        } else { readings(one) }
     }
-    private var readings: some View {
+    private var writes: Bool { Skins.current.extras.first?.on ?? true }
+    private func readings(_ one: Bool) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             DBTaped("At a glance").padding(.bottom, 2)
             ForEach(Readings.home(monitor, home, heat.celsius)) { r in glanceRow(r) }
@@ -160,7 +166,7 @@ struct DBHome: View {
                 }
                 .frame(height: 39.d).overlay(alignment: .bottom) { Rectangle().fill(DB.rule).frame(height: 1) }
             }
-            if Skins.current.extras.first?.on ?? true { DBLineToday().padding(.top, 14) }
+            if !one, writes { DBLineToday().padding(.top, 14) }
         }
         .foregroundStyle(DB.ink)
     }
@@ -288,7 +294,7 @@ struct DBHeart: View {
                 ForEach(Readings.heart(monitor, home, heat.celsius)) { r in Button { detail = Readings.detail(r.id) } label: { DBLevel(r: r) }.buttonStyle(.plain).accessibilityLabel(r.name).accessibilityValue(r.spoken) }
                 if let h = monitor.heart { SuggestionsCard(reading: h).padding(.top, 10) }
             }
-        } d: { busy }
+        } d: { _ in busy }
         .foregroundStyle(DB.ink)
         .vitalDetail($detail, monitor: monitor, model: model)
         .homeFeed(apps: true)
@@ -337,8 +343,8 @@ struct DBSpace: View {
             ForEach(Array(p.groups.enumerated()), id: \.element.id) { i, t in row(t, i, t.id == open) }
             HStack(alignment: .bottom, spacing: 12) {
                 VStack(alignment: .leading, spacing: 0) {
-                    Text("Ticked").font(DB.round(13)).foregroundStyle(DB.soft)
-                    HStack(alignment: .lastTextBaseline, spacing: 10) { Text(Fmt.gb(p.ticked, 1)).font(DB.serif(46, .light)).fixedSize().frame(height: 46 * Face.scale); Text("of \(Fmt.gb(p.total, 1))").font(DB.round(13)).foregroundStyle(DB.soft) }
+                    Text("Ticked, of \(Fmt.gb(p.total, 1))").font(DB.round(13)).foregroundStyle(DB.soft).fixedSize()
+                    Text(Fmt.gb(p.ticked, 1)).font(DB.serif(46, .light)).fixedSize().frame(height: 46 * Face.scale)
                 }
                 Spacer(minLength: 8)
                 Button("Measure Again", action: p.again).buttonStyle(.quiet).controlSize(.small).padding(.bottom, 8)

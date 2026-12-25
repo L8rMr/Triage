@@ -169,7 +169,7 @@ private struct SPTop: View {
         let wide = width >= 1080
         HStack(spacing: 12) {
             NavButtons().fixedSize()
-            InlineSearchField(engine: model.search, placeholder: width >= 1180 ? SearchWords.hint : "Find", size: 13, focusToken: model.searchFocus) { model.route = .search }.frame(maxWidth: 460)
+            InlineSearchField(engine: model.search, placeholder: width >= 1300 ? SearchWords.hint : width >= 1080 ? "Find a file" : "Find", size: 13, focusToken: model.searchFocus) { model.route = .search }.frame(maxWidth: 460)
             Button { model.route = .heart } label: {
                 HStack(spacing: 8) {
                     SPPulse(place: .strip).frame(width: 96, height: 32)

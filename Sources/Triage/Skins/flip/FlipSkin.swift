@@ -9,7 +9,7 @@ struct FlipSkin: Skin {
     let metrics: Metrics = {
         var m = Metrics(Clam.kit)
         m.row = 37; m.fileRow = 33; m.button = 31; m.field = 31; m.radius = 10; m.buttonRadius = 10; m.fieldRadius = 10; m.border = 1.5
-        m.pad = 20; m.gap = 14; m.top = 0; m.boxed = false; m.iconScale = 1.35; m.fileDate = 88; m.fileSize = 74; m.fileKind = 94
+        m.pad = 20; m.gap = 14; m.top = 0; m.boxed = false; m.iconScale = 1.35; m.fileDate = 88; m.fileSize = 74; m.fileKind = 94; m.preview = 118
         return m
     }()
     var systemFrame: Bool { !ThemeStore.shared.chromeOn }

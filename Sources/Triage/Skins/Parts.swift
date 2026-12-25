@@ -397,7 +397,10 @@ enum HeartWords {
         return h.diagnosis
     }
     static func health(_ m: SystemMonitor) -> Int { m.heart?.health ?? 100 }
-    static func lately(_ m: SystemMonitor) -> String { "\(Int((m.bpmHistory.min() ?? 0).rounded())) to \(Int((m.bpmHistory.max() ?? 0).rounded())) bpm in the last 90 seconds" }
+    static func lately(_ m: SystemMonitor) -> String {
+        let low = Int((m.bpmHistory.min() ?? m.bpm).rounded()), high = Int((m.bpmHistory.max() ?? m.bpm).rounded())
+        return (low == high ? "\(low)" : "\(low) to \(high)") + " bpm in the last 90 seconds"
+    }
 }
 
 /// A menu for a recent file on Home.
@@ -434,5 +437,18 @@ struct PanesRow: View {
             }
         }
         .quickLookPreview($model.peek)
+    }
+}
+
+/// A list that stops after a whole row, whatever the window's height. `gap`: what's between rows, and not after the last.
+struct WholeRows<C: View>: View {
+    let row: CGFloat
+    var gap: CGFloat = 0
+    @ViewBuilder let content: C
+    var body: some View {
+        GeometryReader { g in
+            let n = ((g.size.height + gap) / (row + gap)).rounded(.down)
+            ScrollView { content }.frame(height: n < 1 ? g.size.height : n * (row + gap) - gap)
+        }
     }
 }

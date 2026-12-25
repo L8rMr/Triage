@@ -18,15 +18,18 @@ struct RigHome: View {
             let slim = g.size.width <= 1000
             ScrollView {
                 VStack(alignment: .leading, spacing: 8) {
-                    top(slim)
-                    ForEach(Array(needs.list.prefix(3).enumerated()), id: \.element.id) { i, n in RigNeed(n: n, lead: i == 0 ? Needs.sentence(needs.list.count) : nil, slim: slim) }
-                    if needs.list.count > 3 {
-                        Button("See All in Alerts") { allNeeds = true }.buttonStyle(.quiet)
-                            .popover(isPresented: $allNeeds, arrowEdge: .bottom) { AlertsList { allNeeds = false }.environmentObject(model).environmentObject(monitor).themedPanel() }
+                    VStack(alignment: .leading, spacing: 8) {
+                        top(slim)
+                        ForEach(Array(needs.list.prefix(3).enumerated()), id: \.element.id) { i, n in RigNeed(n: n, lead: i == 0 ? Needs.sentence(needs.list.count) : nil, slim: slim) }
+                        if needs.list.count > 3 {
+                            Button("See All in Alerts") { allNeeds = true }.buttonStyle(.quiet)
+                                .popover(isPresented: $allNeeds, arrowEdge: .bottom) { AlertsList { allNeeds = false }.environmentObject(model).environmentObject(monitor).themedPanel() }
+                        }
+                        if HomeNotices.any { HomeNotices() }
+                        RigGiant(slim: slim).frame(minHeight: slim ? 170 : 188, maxHeight: 330)
+                        if store.shown("home.gauges") { gauges(slim) }
                     }
-                    if HomeNotices.any { HomeNotices() }
-                    RigGiant(slim: slim).frame(minHeight: slim ? 170 : 188, maxHeight: 330)
-                    if store.shown("home.gauges") { gauges(slim) }
+                    .frame(minHeight: slim ? g.size.height - 10 : nil, alignment: .top)      // a small window shows this much, whole; the day is below it
                     glance(slim)
                 }
                 .padding(.horizontal, 14).padding(.top, 10).padding(.bottom, 2)
@@ -59,7 +62,11 @@ struct RigHome: View {
     private func gauges(_ slim: Bool) -> some View {
         let all = Readings.panel(monitor, home, heat.celsius)
         let columns = Array(repeating: GridItem(.flexible(), spacing: 2), count: slim ? 3 : max(all.count, 1))
-        return LazyVGrid(columns: columns, spacing: 2) { ForEach(all) { r in gauge(r, slim) } }.rigDeck()
+        return LazyVGrid(columns: columns, spacing: 2) {
+            ForEach(all) { r in gauge(r, slim) }
+            if slim, all.count % 3 > 0 { ForEach(0..<(3 - all.count % 3), id: \.self) { _ in Rig.plate.frame(height: 64.d) } }
+        }
+        .rigDeck()
     }
     private func gauge(_ r: Reading, _ slim: Bool) -> some View {
         let n = Rig.parts(r), i = OpenReading.icon(r.id)
@@ -72,7 +79,9 @@ struct RigHome: View {
                 .frame(height: 26)
                 if !slim { RigNumber(value: n.0, unit: n.1, cap: 34).padding(.top, 8) }
                 RigBlocks(value: r.value, mark: r.mark).padding(.top, slim ? 5 : 7)
-                if !slim { RigSmall(r.who).padding(.top, 1) }
+                if !slim {
+                    ViewThatFits(in: .horizontal) { RigSmall(r.who).fixedSize(); RigSmall(r.who.replacingOccurrences(of: " could go", with: "")) }.padding(.top, 1)
+                }
             }
         }
         .frame(height: (slim ? 64 : 124).d)
@@ -454,7 +463,7 @@ struct RigApps: View {
             .padding(.leading, 2).frame(minHeight: 40.d)
             VStack(spacing: 2) {
                 heads.padding(.horizontal, 14).frame(height: 32.d).background(Rig.plate).environment(\.onRaised, true)
-                ScrollView {
+                WholeRows(row: 58.d, gap: 2) {
                     LazyVStack(spacing: 2) {
                         ForEach(list) { a in row(a, most) }
                         if list.isEmpty { Note(.empty, icon: "magnifyingglass", "No app like that.", text: "Try another word.").padding(.horizontal, 14).background(Rig.plate) }

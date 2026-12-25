@@ -93,7 +93,7 @@ struct FlipHome: View {
                 if day { HStack(alignment: .top, spacing: 26) { screen; hearts } }
                 if old || files { HStack(alignment: .top, spacing: 26) { if old { downloads }; if files { recent } } }
             }
-        } else { HStack(alignment: .top, spacing: 26) { if day { screen; hearts }; if old { downloads.frame(maxWidth: 210) }; if files { recent } } }
+        } else { HStack(alignment: .top, spacing: 26) { if day { screen; hearts }; if old { downloads.frame(maxWidth: 186) }; if files { recent } } }
     }
     private func head(_ a: String, _ b: String = "") -> some View { HStack(spacing: 6) { Text(a).lineLimit(1).minimumScaleFactor(0.8); Spacer(minLength: 0); Text(b).fixedSize() }.font(Clam.font(14, 8)) }
     private var screen: some View {
@@ -268,7 +268,7 @@ struct FlipApps: View {
                     ThemeSegments(selection: Binding(get: { desk.sort.key == "cpu" ? "cpu" : "memory" }, set: { desk.sort = ColumnSort(key: $0, ascending: false) }), options: [("memory", "Memory"), ("cpu", "Processor")]).frame(width: 190)
                 }
             }
-            ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
                 VStack(alignment: .leading, spacing: 0) {
                     HStack(spacing: 36) { figure(Fmt.gb(s.memUsed).replacingOccurrences(of: " GB", with: ""), "of \(Fmt.gb(s.memTotal)) memory used"); figure("\(Int(s.cpu.rounded()))%", "of the processor busy") }
                     HStack(spacing: 14) {
@@ -280,11 +280,17 @@ struct FlipApps: View {
                         Color.clear.frame(width: 60, height: 1)
                     }
                     .frame(height: 30.d).overlay(alignment: .bottom) { Rectangle().fill(Clam.now.ink).frame(height: 1.5) }
-                    ForEach(list) { a in row(a, a.id == me) }
-                    if list.isEmpty { Note(.empty, icon: "magnifyingglass", "No app like that.", text: "Try another word.") }
-                    FlipSmall("Quit asks each app to close the normal way, so you can save first.").padding(.top, 12)
                 }
-                .padding(.horizontal, 22).padding(.vertical, 12)
+                .padding(.horizontal, 22).padding(.top, 10)
+                WholeRows(row: 44.d + 2) {
+                    LazyVStack(alignment: .leading, spacing: 0) {
+                        ForEach(list) { a in row(a, a.id == me) }
+                        if list.isEmpty { Note(.empty, icon: "magnifyingglass", "No app like that.", text: "Try another word.") }
+                        FlipSmall("Quit asks each app to close the normal way, so you can save first.").padding(.vertical, 12)
+                    }
+                    .padding(.horizontal, 22)
+                }
+                .padding(.bottom, 4)
             }
         }
         .appsDesk()
@@ -386,7 +392,7 @@ struct FlipSettings: View {
         VStack(spacing: 0) {
             FlipTitle(icon: "settings", title: "Settings") { FlipSmall(p.title) }
             HStack(alignment: .top, spacing: 0) {
-                ScrollView(showsIndicators: false) { VStack(spacing: 2) { ForEach(p.lines) { FlipSection(l: $0) } }.padding(10) }.frame(width: 158)
+                ScrollView(showsIndicators: false) { VStack(spacing: 2) { ForEach(p.lines) { FlipSection(l: $0) } }.padding(10) }.frame(width: 178)
                 Rectangle().fill(Clam.now.rule).frame(width: 1.5)
                 ScrollView { p.page.padding(.horizontal, 22).padding(.vertical, 16) }.id(p.title)
             }

@@ -34,15 +34,18 @@ struct SPHome: View {
             let slim = g.size.width < 800
             ScrollView {
                 VStack(spacing: 0) {
-                    lead(slim)
-                    ForEach(needs.list.dropFirst().prefix(2)) { n in SPNeed(n: n).inWindow().fixedSize(horizontal: false, vertical: true) }
-                    if needs.list.count > 3 {
-                        Button("See All in Alerts") { allNeeds = true }.buttonStyle(.quiet).inWindow().fixedSize(horizontal: false, vertical: true)
-                            .popover(isPresented: $allNeeds, arrowEdge: .bottom) { AlertsList { allNeeds = false }.environmentObject(model).environmentObject(monitor).themedPanel() }
+                    VStack(spacing: 0) {
+                        lead(slim)
+                        ForEach(needs.list.dropFirst().prefix(2)) { n in SPNeed(n: n).inWindow().fixedSize(horizontal: false, vertical: true) }
+                        if needs.list.count > 3 {
+                            Button("See All in Alerts") { allNeeds = true }.buttonStyle(.quiet).inWindow().fixedSize(horizontal: false, vertical: true)
+                                .popover(isPresented: $allNeeds, arrowEdge: .bottom) { AlertsList { allNeeds = false }.environmentObject(model).environmentObject(monitor).themedPanel() }
+                        }
+                        if HomeNotices.any { HomeNotices().inWindow().fixedSize(horizontal: false, vertical: true) }
+                        if slim { party(true).inWindow().overlay(alignment: .bottom) { if hasDay { SPArt("more-down").offset(y: 3).allowsHitTesting(false) } } }
                     }
-                    if HomeNotices.any { HomeNotices().inWindow().fixedSize(horizontal: false, vertical: true) }
+                    .frame(minHeight: slim ? g.size.height : nil, alignment: .top)      // the first screen, whole; the day is below it
                     if slim {
-                        party(true).inWindow().fixedSize(horizontal: false, vertical: true)
                         if hasDay { day.inWindow().fixedSize(horizontal: false, vertical: true) }
                         if store.shown("home.actions") { quick.inWindow().fixedSize(horizontal: false, vertical: true) }
                     } else {
@@ -381,12 +384,12 @@ struct SPApps: View {
                     Color.clear.frame(width: 76, height: 1)
                     ColumnHeader("App", sortKey: "name", sort: $desk.sort, options: desk.kindOptions(monitor), selection: $desk.kinds, text: $desk.filter)
                     ColumnHeader("Memory", width: 150, sortKey: "memory", sort: $desk.sort, defaultAscending: false)
-                    if !slim { ColumnHeader("Processor", width: 110, sortKey: "cpu", sort: $desk.sort, defaultAscending: false); TableTitle("90 seconds").frame(width: 88, alignment: .leading) }
+                    if !slim { ColumnHeader("Processor", width: 110, sortKey: "cpu", sort: $desk.sort, defaultAscending: false); TableTitle("90 seconds").frame(width: 96, alignment: .leading) }
                     Color.clear.frame(width: 62, height: 1)
                 }
                 .frame(height: 26)
                 SPLine()
-                ScrollView { LazyVStack(spacing: 0) { ForEach(list) { a in row(a, mem, slim) } } }
+                WholeRows(row: 84) { LazyVStack(spacing: 0) { ForEach(list) { a in row(a, mem, slim) } } }
                 SPLine()
                 HStack(spacing: 10) {
                     SPText("\(monitor.apps.filter { !$0.isSystem }.count) apps open. \(desk.sentence(monitor))", SP.blue).lineLimit(2).fixedSize(horizontal: false, vertical: true)
@@ -422,7 +425,7 @@ private struct SPAppRow: View {
                 VStack(alignment: .leading, spacing: 0) { SPText(Fmt.gb(a.memory, 1)); SPGauge(value: Double(a.memory) / mem, id: "memory") }.frame(width: 150)
                 if !slim {
                     VStack(alignment: .leading, spacing: 0) { SPText("\(Int(a.cpu.rounded()))%"); SPGauge(value: a.cpu / 100) }.frame(width: 110)
-                    SPTrend(values: a.history).frame(width: 88, height: 54)
+                    SPTrend(values: a.history).frame(width: 96, height: 54)
                 }
                 Button("Quit") { desk.quit(a, monitor) }.disabled(!a.canQuit).frame(width: 62).help(a.canQuit ? "Ask \(a.name) to close" : "macOS needs this one").accessibilityLabel("Quit \(a.name)")
             }
@@ -479,8 +482,13 @@ struct SPTools: View {
 private struct SPToolLine: View {
     let t: ToolGroup.Item, hover: Bool
     var body: some View {
-        HStack(spacing: 6) { SPIcon(t.icon, t.symbol); SPText(t.title, hover ? SP.gold : SP.ivory).lineLimit(1).minimumScaleFactor(0.75); Spacer(minLength: 0) }
-            .padding(.horizontal, 4).frame(height: 34 * SP.step).background { if hover { SPBand() } }.hand(hover)
+        let ink = hover ? SP.gold : SP.ivory
+        HStack(spacing: 6) {
+            SPIcon(t.icon, t.symbol)
+            ViewThatFits(in: .horizontal) { SPText(t.title, ink).fixedSize(); Text(t.title).font(SP.small()).lineSpacing(-6).foregroundStyle(ink).lettered().lineLimit(2).fixedSize(horizontal: false, vertical: true) }
+            Spacer(minLength: 0)
+        }
+            .padding(.horizontal, 4).frame(minHeight: 34 * SP.step).background { if hover { SPBand() } }.hand(hover)
             .onChange(of: hover) { _, now in SPTalk.shared.about = now ? SPTalk.Said(icon: t.icon, title: t.title + ".", text: t.tool?.blurb ?? t.text) : nil }
     }
 }
@@ -493,7 +501,7 @@ struct SPFiles: View {
         GeometryReader { g in
             let slim = g.size.width < 800
             VStack(spacing: 0) {
-                FilesHead(pane: model.active, mode: $mode).padding(.trailing, 8).background { SPFrame() }
+                FilesHead(pane: model.active, mode: $mode).padding(.trailing, 8).padding(.vertical, 4).background { SPFrame() }
                 HStack(spacing: 0) {
                     ScrollView(showsIndicators: false) {
                         VStack(alignment: .leading, spacing: 0) {

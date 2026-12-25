@@ -264,7 +264,7 @@ struct DBLevel: View {
             DBCircles(value: r.value, mark: r.mark, loud: r.past != nil).frame(minWidth: 110, maxWidth: 222)
             VStack(alignment: .leading, spacing: 0) {
                 DB.words(all + (r.past.map { ", " + $0 } ?? ""), 13, true).foregroundStyle(r.past == nil ? DB.ink : DB.need).lineLimit(1).minimumScaleFactor(0.8)
-                DB.words(r.who, 12).foregroundStyle(DB.soft).lineLimit(1).minimumScaleFactor(0.85)
+                DB.words(r.who, 12).foregroundStyle(DB.soft).lineLimit(2).fixedSize(horizontal: false, vertical: true)
             }
             .frame(minWidth: 130, maxWidth: .infinity, alignment: .leading)
             DBChevron()
