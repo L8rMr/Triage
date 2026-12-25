@@ -1,0 +1,38 @@
+{
+  "id": "daybook",
+  "name": "Daybook",
+  "era": "A paper planner",
+  "about": "Cream paper, a cloth cover, washi tape, and two inks. Evening turns it blue.",
+  "scheme": "both",
+  "tint": false,
+  "pixel": 0,
+  "fonts": {"body": "Zen Maru Gothic", "bold": "Zen Maru Gothic", "title": "Newsreader", "mono": "system-mono", "number": "Newsreader"},
+  "sizes": {"body": 14, "small": 13, "title": 34, "h1": 34, "h2": 19, "number": 80},
+  "metrics": {"row": 40, "button": 32, "field": 30, "tab": 38, "radius": 8, "border": 1.2, "pad": 40, "gap": 20, "sidebar": 120},
+  "light": {"bg": "#FBF6EA", "surface": "#FFFDF6", "sidebar": "#5B3148", "ink": "#34302B", "dim": "#6A6052", "line": "#E3D8C2", "accent": "#B1451B", "accentInk": "#FFF8EC", "good": "#34302B", "busy": "#34302B", "warn": "#B1451B", "selection": "#F6DFA0", "selectionInk": "#34302B", "field": "#FFFDF6", "button": "#FFFDF6", "buttonInk": "#34302B"},
+  "dark": {"bg": "#17304A", "surface": "#1F3B57", "sidebar": "#402235", "ink": "#F2EADB", "dim": "#B4C4D2", "line": "#2C4965", "accent": "#F3A07A", "accentInk": "#2B1408", "good": "#F2EADB", "busy": "#F2EADB", "warn": "#F3A07A", "selection": "#365072", "selectionInk": "#F2EADB", "field": "#1F3B57", "button": "#1F3B57", "buttonInk": "#F2EADB"},
+  "pulse": {"width": 1.75, "color": "pulse", "grid": null, "glow": 0, "gap": 24, "old": 0.62},
+  "phone": {
+    "sizes": {"body": 15, "small": 13, "title": 32, "h1": 32, "h2": 19, "number": 56},
+    "metrics": {"row": 52, "button": 48, "field": 44, "tab": 62, "radius": 8, "border": 1.2, "pad": 20, "gap": 20, "sidebar": 0},
+    "pulse": {"width": 1.9}
+  },
+  "more": {
+    "light": {"under": "#EADFC9", "dot": "#E0D5BF", "edge": "#8A7E6B", "yours": "#2B4C7E", "pulse": "#7A3B5E", "highlightHover": "#FAEDC8", "ribbon": "#D9622B", "ribbonEdge": "#B94A19", "cover": "#5B3148", "onCover": "#F6EBDD", "wash": "#EFCFA9", "shadow": "#5C3A26", "switchOn": "#8E9E5F", "tapeHome": "#F4CDB2", "tapeHeart": "#DFC6D2", "tapeFiles": "#C6D3E3", "tapeSpace": "#D2DAB9", "tapeApps": "#EEDCA8", "tapeHardware": "#DFD5C3", "tapeSettings": "#DFD5C3", "tapeTools": "#F1D3CC", "tapePinned": "#C4DAD3"},
+    "dark": {"under": "#10243A", "dot": "#2B4864", "edge": "#7F9AB4", "yours": "#F3D79A", "pulse": "#EFB6CC", "highlightHover": "#294764", "ribbon": "#E27A45", "ribbonEdge": "#C2592A", "cover": "#402235", "onCover": "#F3E6D8", "wash": "#3D5F80", "shadow": "#030A14", "switchOn": "#A9C6DA", "tapeHome": "#6B4540", "tapeHeart": "#59446A", "tapeFiles": "#345A80", "tapeSpace": "#3F5E57", "tapeApps": "#5E5A4B", "tapeHardware": "#3B5168", "tapeSettings": "#3B5168", "tapeTools": "#634F62", "tapePinned": "#2F6170"},
+    "covers": {"Plum": "#5B3148", "Moss": "#4F5A36", "InkBlue": "#2D4666", "Persimmon": "#A9502B", "Walnut": "#6B5A48"},
+    "darkIcons": true,
+    "iconSizes": {"tab": 20, "pinned": 18, "row": 22, "tools": 26},
+    "handFont": "Mynerve",
+    "type": {"bigNumber": [80, 60, 300], "pageTitle": [34, 40, 400], "section": [19, 24, 500], "body": [14, 20, 500], "second": [13, 20, 500], "small": [12, 16, 500], "label": [13, 20, 700], "hand": [21, 20, 400]},
+    "radii": {"window": 13, "page": 10, "tab": 9, "button": 8, "check": 4.5, "slip": 6},
+    "dots": 20,
+    "level": {"dots": 20, "size": 9, "step": 11},
+    "pulseSpeed": {"page": 130, "small": 55},
+    "pulseWidth": {"heart": 2.1, "phone": 1.9, "small": 1.5},
+    "pulseDot": 2.4,
+    "pulseFadeIn": 60,
+    "busyPulse": "stays plum: only the word changes",
+    "degreeSign": "Zen Maru Gothic has no narrow degree sign: take it from Newsreader"
+  }
+}
