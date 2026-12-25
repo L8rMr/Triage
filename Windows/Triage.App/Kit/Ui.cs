@@ -50,7 +50,7 @@ public static class Ui
         d.Children.Add(left);
         return d;
     }
-    public static ScrollViewer Scroller(UIElement content) => new() { Content = content, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, Focusable = false };
+    public static ScrollViewer Scroller(UIElement content) => new ScrollViewer { Content = content, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, Focusable = false }.Also(s => { if (S.WholeRows) WholeRows.On(s); });
     public static ScrollViewer Scroll(UIElement content) => Scroller(content).Also(s => s.Padding = new Thickness(24, 16, 24, 24));
     /// Tiles of equal width, as many across as fit.
     public static UniformGridAuto Grid(double minWidth, double spacing, IEnumerable<UIElement> items) => new(minWidth, spacing, items);

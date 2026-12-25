@@ -55,6 +55,10 @@ public abstract partial class Skin
 
     public virtual string MenuShadow => "False";
     public virtual double KnobWidth => 26;
+    /// True: a scrolled page never shows half a row at its foot.
+    public virtual bool WholeRows => false;
+    /// How big the tray panel says how the PC is.
+    public virtual double PanelTitle => 16;
     public virtual double BarWidth => 14;
     public virtual double ThumbInset => 4;
     /// More XAML, if a skin needs a whole template of its own: a Style here replaces the shared one for the same control.
@@ -334,6 +338,8 @@ public abstract partial class Skin
     public virtual bool OwnsFiles => false;
     public virtual bool FilesSays => true;
     public virtual FrameworkElement? FilesLayout(FilesSpec f) => null;
+    /// The preview of one picked file. Null for the usual one. Only asked when OwnsFiles.
+    public virtual FrameworkElement? FilePreview(PreviewSpec p) => null;
     /// Over a folder: its name, the path (every part can be clicked), and the filter and buttons. `nav`: the folder's own back,
     /// forward, and up, for when two are open; with one the window's arrows do it.
     public virtual FrameworkElement PaneHead(string title, UIElement path, UIElement nav, UIElement tools, bool two, bool active)

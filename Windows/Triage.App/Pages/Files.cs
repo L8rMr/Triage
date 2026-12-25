@@ -203,6 +203,9 @@ public sealed class FilesSpec
     public Action? Refit;
 }
 
+/// The one file that's picked, for a skin that draws its preview: the picture, "Can I delete this?" answered, and what to do with it.
+public sealed record PreviewSpec(Item Item, FrameworkElement Picture, string Verdict, string Level, Action Open, Action Rename, Action Copy, Action Trash, Func<ContextMenu> Menu);
+
 /// Words for the Kind column.
 public static class Kinds
 {
@@ -266,7 +269,7 @@ public sealed class FilesPage : PageBase
     public void TogglePreview() { preview = !preview; Store.Set("files.preview", preview); Render(); }
     public void Filter(int index, string words) { panes[index].Filter = words; RefreshList(index); Picked?.Invoke(); }
     /// "Can I delete this?": how sure Triage is, and why.
-    public static (string level, string words) Verdict(string path) { var (level, _, reasons) = Demo.On ? ("Safe to delete", "good", new[] { "It put the printer software on this PC, and that job is done. The printer keeps working without it." }) : Advisor.Judge(path); return (level, string.Join(" ", reasons)); }
+    public static (string level, string words) Verdict(string path) { var (level, _, reasons) = Judged(path); return (level, string.Join(" ", reasons)); }
 
     /// Messages show at the foot of the list, with their Undo.
     public override bool Say(string text, string? action, Action? act)
@@ -958,6 +961,8 @@ public sealed class FilesPage : PageBase
 
     // MARK: Preview
 
+    static (string level, string color, string[] reasons) Judged(string path) => Demo.On ? ("Safe to delete", "good", new[] { "It put the printer software on this PC, and that job is done. The printer keeps working without it." }) : Advisor.Judge(path);
+
     UIElement Preview()
     {
         var v = new StackPanel { Margin = new Thickness(24, 12, 24, 20) };
@@ -972,6 +977,11 @@ public sealed class FilesPage : PageBase
         var it = sel[0]; var path = it.Path;
         var pic = new Border { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Child = Ui.FileIcon(path, it.Dir, 96) };
         if (!Demo.On) Task.Run(() => Thumbs.Get(path, 400)).ContinueWith(t => { if (t.Result != null) pic.Child = new Image { Source = t.Result, Stretch = Stretch.Uniform, MaxHeight = 140 }; }, TaskScheduler.FromCurrentSynchronizationContext());
+        if (Skin.Current.OwnsFiles && A.Dir != "::drives")
+        {
+            var (lv, _, why) = Judged(path);
+            if (Skin.Current.FilePreview(new(it, pic, $"{Advisor.Say(lv)} {string.Join(" ", why)}", lv, () => Open(A, it), () => Rename(path), () => Copy(new() { path }, false), () => Trash(new() { path }), () => ItemMenu(A, it))) is { } own) return own;
+        }
         Picture(pic);
         v.Children.Add(Ui.T(it.Name, 16, FontWeights.SemiBold, wrap: true).Also(t => t.Margin = new Thickness(0, 0, 0, 8)));
         v.Children.Add(Ui.Fact("Kind", Kinds.Say(it.Kind)));
@@ -991,7 +1001,7 @@ public sealed class FilesPage : PageBase
         }
         if (A.Dir != "::drives")
         {
-            var (level, _, reasons) = Demo.On ? ("Safe to delete", "good", new[] { "It put the printer software on this PC, and that job is done. The printer keeps working without it." }) : Advisor.Judge(path);
+            var (level, _, reasons) = Judged(path);
             v.Children.Add(new Border { Height = 1, Background = Look.Stroke, Margin = new Thickness(0, 14, 0, 14) });
             v.Children.Add(Ui.Head("Can I delete this?"));
             v.Children.Add(Ui.T($"{Advisor.Say(level)} {string.Join(" ", reasons)}", 13, wrap: true).Also(t => t.Margin = new Thickness(0, 4, 0, 14)));
