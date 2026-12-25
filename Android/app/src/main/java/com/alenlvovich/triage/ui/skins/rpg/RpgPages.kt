@@ -23,10 +23,14 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -70,18 +74,23 @@ import com.alenlvovich.triage.ui.skin.TextButton
 import com.alenlvovich.triage.ui.skin.ownLayer
 import kotlin.math.roundToInt
 
-/** Windows one under another, and a gold arrow while there's more below. */
+/** Windows one under another. */
 @Composable
 private fun Stack(content: @Composable ColumnScope.(wide: Boolean) -> Unit) = BoxWithConstraints(Modifier.fillMaxSize()) {
     val at = rememberScrollState(); val wide = maxWidth >= 700.dp && LocalDensity.current.fontScale < 1.3f
     More(at) { Column(Modifier.fillMaxSize().verticalScroll(at).padding(horizontal = 3.dp)) { content(wide) } }
 }
 
+/** The page that has more below; the shell puts a gold arrow in its lower edge, where it covers no words. */
+internal val LocalMore = staticCompositionLocalOf<MutableState<ScrollableState?>?> { null }
+
 @Composable
 internal fun More(at: ScrollableState, modifier: Modifier = Modifier, content: @Composable () -> Unit) = Box(modifier) {
     content()
+    val shown = LocalMore.current ?: return@Box
     val below by remember(at) { derivedStateOf { at.canScrollForward } }
-    if (below) Art16("more-down", Modifier.align(Alignment.BottomCenter))
+    LaunchedEffect(below) { if (below) shown.value = at else if (shown.value === at) shown.value = null }
+    DisposableEffect(at) { onDispose { if (shown.value === at) shown.value = null } }
 }
 
 /** Two columns of windows on a wide page, one after the other on a phone. */

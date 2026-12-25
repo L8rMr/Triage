@@ -2,6 +2,7 @@ package com.alenlvovich.triage.ui.skins.rpg
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,6 +22,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -32,6 +34,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
@@ -48,6 +51,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import com.alenlvovich.triage.ui.nav.Pane
 import com.alenlvovich.triage.ui.skin.AlertsButton
 import com.alenlvovich.triage.ui.skin.ComputerFace
@@ -71,14 +75,17 @@ internal fun RpgShell(s: ShellState, page: @Composable () -> Unit) {
     if (s.full) { Box(Modifier.fillMaxSize()) { page() }; return }
     BoxWithConstraints(Modifier.fillMaxSize().background(Sp.ink)) {
         val side = maxWidth >= 600.dp && s.tabs.isNotEmpty(); val broad = maxWidth >= 840.dp && maxHeight >= 480.dp
-        CompositionLocalProvider(LocalClear provides true) {
+        val more = remember { mutableStateOf<ScrollableState?>(null) }
+        CompositionLocalProvider(LocalClear provides true, LocalMore provides more) {
             Row(Modifier.fillMaxSize().statusBarsPadding().imePadding().let { if (side) it.navigationBarsPadding().padding(bottom = 3.dp) else it }) {
                 if (side) Side(s, broad)
                 Column(Modifier.weight(1f).fillMaxHeight()) {
                     Top(s, side && broad)
-                    Box(Modifier.weight(1f).fillMaxWidth().let { if (side) it else it.consumeWindowInsets(WindowInsets.navigationBars) }, contentAlignment = Alignment.TopCenter) {
+                    Box(Modifier.zIndex(1f).weight(1f).fillMaxWidth().let { if (side) it else it.consumeWindowInsets(WindowInsets.navigationBars) }, contentAlignment = Alignment.TopCenter) {
                         if (s.route in Stacked) page()
                         else Box(Modifier.fillMaxSize().padding(horizontal = 3.dp).window()) { Box(Modifier.fillMaxSize().padding(horizontal = a(3), vertical = a(6)).clipToBounds()) { page() } }
+                        // over the frame below: the page's own, or the tabs' when the page is a stack of windows
+                        if (more.value != null) Art16("more-down", Modifier.align(Alignment.BottomCenter).offset(y = if (s.route !in Stacked) a(2) else if (side) 0.dp else a(8)))
                         s.status?.let { t -> RpgNote(t, null, Modifier.padding(top = 8.dp)) {} }
                     }
                     s.banner?.let { b ->
@@ -96,7 +103,7 @@ internal fun RpgShell(s: ShellState, page: @Composable () -> Unit) {
 
 /** [named]: the menu at the side already says which computer, so this says which page. */
 @Composable
-private fun Top(s: ShellState, named: Boolean) = Column(Modifier.padding(horizontal = 3.dp).fillMaxWidth().window().padding(start = 18.dp, end = 12.dp, top = 10.dp, bottom = if (s.pulseInPage) 10.dp else 16.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+private fun Top(s: ShellState, named: Boolean) = Column(Modifier.padding(horizontal = 3.dp).fillMaxWidth().window().padding(start = 18.dp, end = 12.dp, top = if (s.back == null) 11.dp else 16.dp, bottom = if (!s.pulseInPage) 17.dp else if (s.back == null) 11.dp else 16.dp), verticalArrangement = Arrangement.spacedBy(if (s.back == null) 2.dp else 6.dp)) {
     val c = s.computer
     Row(Modifier.fillMaxWidth().heightIn(min = 46.dp), verticalAlignment = Alignment.CenterVertically) {
         if (s.back != null) { BackPlate(s.back); Spacer(Modifier.width(10.dp)) }
