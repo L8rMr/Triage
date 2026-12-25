@@ -78,6 +78,7 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import com.alenlvovich.triage.BuildConfig
 import com.alenlvovich.triage.BuildConfigInfo
+import com.alenlvovich.triage.ui.components.SectionLabel
 import com.alenlvovich.triage.TriageApp
 import com.alenlvovich.triage.core.Core
 import com.alenlvovich.triage.core.link.Computer
