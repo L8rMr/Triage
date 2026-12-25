@@ -1,8 +1,11 @@
 package com.alenlvovich.triage.ui.skin
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Typography
@@ -13,8 +16,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import com.alenlvovich.triage.core.models.Level
 import com.alenlvovich.triage.feature.files.SpaceState
 import com.alenlvovich.triage.feature.heart.HeartState
@@ -44,6 +49,8 @@ interface Skin {
     fun type(p: Palette): Typography
     /** The big readings: the bpm, free space, screen time. [size] in sp. */
     fun number(p: Palette, size: Float): TextStyle
+    /** Commands, code, and keys. */
+    fun mono(p: Palette): FontFamily
     fun pulse(p: Palette, place: PulsePlace, color: Color): PulseLook
     /** Remote's keyboard and trackpad. */
     /** The pulse's color when Calm, Busy, and Working hard. Some eras drew it in one ink whatever the news. */
@@ -83,6 +90,8 @@ interface Skin {
     @Composable fun IconButton(enabled: Boolean, chosen: Boolean, modifier: Modifier, onClick: () -> Unit, content: @Composable () -> Unit)
     /** A round button with its word under it (Home's four, and pinned tools). */
     @Composable fun Round(a: ActionSpec, modifier: Modifier)
+    /** An app without its own picture here: the first letter of its name. */
+    @Composable fun Monogram(name: String, modifier: Modifier)
     @Composable fun Switch(on: Boolean, enabled: Boolean, modifier: Modifier, change: ((Boolean) -> Unit)?)
     @Composable fun Check(state: ToggleableState, enabled: Boolean, modifier: Modifier, tap: (() -> Unit)?)
     @Composable fun Radio(on: Boolean, enabled: Boolean, modifier: Modifier, tap: (() -> Unit)?)
@@ -143,9 +152,16 @@ class NeedSpec(val id: String, val icon: IconSpec, val tone: Tone, val title: St
 class ActionSpec(val id: String, val title: String, val icon: IconSpec, val enabled: Boolean = true, val square: Boolean = false, val run: () -> Unit)
 
 /** Remote's keys and trackpad: over the page when the shell is there, over black in full screen (then [dark] is used). */
-data class Deck(val bg: Color, val pad: Color, val padEdge: Color, val key: Color, val ink: Color, val dim: Color, val lit: Color, val onLit: Color, val radius: Float) {
+data class Deck(val bg: Color, val pad: Color, val padEdge: Color, val key: Color, val ink: Color, val dim: Color, val lit: Color, val onLit: Color, val radius: Float,
+    /** A line around each key, and how round the keys are (the phone-size keyboard uses half of it). */
+    val keyEdge: Color = Color.Transparent, val keyRadius: Float = 12f) {
     companion object {
         fun dark(accent: Color) = Deck(Color(0xFF121212), Color(0xFF242424), Color.White.copy(alpha = 0.1f), Color.White.copy(alpha = 0.11f), Color.White, Color.White.copy(alpha = 0.6f), accent, Color.Black, 16f)
     }
+}
+/** A key on the deck, filled with [fill]. */
+fun Modifier.deckKey(d: Deck, fill: Color = d.key, small: Boolean = false): Modifier {
+    val shape = RoundedCornerShape((if (small) d.keyRadius / 2 else d.keyRadius).dp)
+    return if (d.keyEdge == Color.Transparent) background(fill, shape) else background(fill, shape).border(1.dp, d.keyEdge, shape)
 }
 val LocalDeck = staticCompositionLocalOf { Deck.dark(Color.White) }

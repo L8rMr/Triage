@@ -25,7 +25,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -112,7 +111,7 @@ fun LicenseField(modifier: Modifier = Modifier) {
         OutlinedTextField(
             value = key, onValueChange = { key = it; error = null },
             label = { Text("License key") }, placeholder = { Text("TRIAGE-XXXXXXXX-XXXXXXXX-…") },
-            textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+            textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = com.alenlvovich.triage.ui.skin.monoFont()),
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters, autoCorrectEnabled = false, imeAction = ImeAction.Done),
             keyboardActions = KeyboardActions(onDone = { error = Core.pro.enter(key) }),
             minLines = 2, maxLines = 4, modifier = Modifier.fillMaxWidth(),

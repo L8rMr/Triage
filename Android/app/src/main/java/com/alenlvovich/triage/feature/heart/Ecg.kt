@@ -251,6 +251,10 @@ data class PulseLook(
     val pixel: Float = 0f,
     /** With [pixel]: the old line is drawn with every other dot, for screens that have no gray. */
     val dotOld: Boolean = false,
+    /** With [pixel]: the pen is this many dots square, every column is inked from its lowest to its highest, and [dot] is the round head's radius in dots. 0: one dot, as above. */
+    val pen: Int = 0,
+    /** With [pen]: the old line comes back over this much (dp) through an ordered dither, never gray. */
+    val fade: Float = 0f,
     /** The baseline and the top of the spike, as parts of the height. */
     val base: Float = 0.8f,
     val top: Float = 0.06f,
@@ -291,6 +295,7 @@ private fun DrawScope.drawPulse(e: EcgEngine, s: Sweep?, look: PulseLook) {
         x(s.clear(t), s.lastStart, s.lastSpan)
     }
 
+    if (look.pixel > 0 && look.pen > 0) { drawInk(e, s, look); return }
     if (look.pixel > 0) {
         // whole dots on a grid of their own: each column runs from the last height to this one, so the line never breaks
         val d = look.pixel.dp.toPx()
@@ -350,6 +355,36 @@ private fun DrawScope.drawPulse(e: EcgEngine, s: Sweep?, look: PulseLook) {
         if (ring != null) { drawCircle(ring, stroke * look.dot, head); drawCircle(c, stroke * look.dot, head, style = Stroke(stroke * 0.75f)) }
         else drawCircle(c, stroke * look.dot, head)
     }
+}
+
+/** 4 by 4 ordered dither: which dots of a square come first. */
+private val Dither = intArrayOf(0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5)
+
+/** Ink on whole dots ([PulseLook.pen]). */
+private fun DrawScope.drawInk(e: EcgEngine, s: Sweep?, look: PulseLook) {
+    val d = Math.round(look.pixel.dp.toPx()).coerceAtLeast(1); val u = d.toFloat()
+    val cols = (size.width / u).toInt(); val rows = size.height / u
+    if (cols < 8) return
+    val span = s?.span ?: e.now; val start = s?.start ?: 0.0
+    val base = Math.round(rows * look.base).toFloat(); val amp = base - rows * look.top
+    val pen = if (s == null) cols else ((e.now - start) / span * cols).toInt().coerceIn(0, cols)
+    fun row(t: Double) = Math.round(base - e.signal(t).toFloat() * amp)
+    fun column(c: Int, from: Double, over: Double, ink: Float) {
+        val step = over / cols; val t0 = from + c * step
+        var lo = Int.MAX_VALUE; var hi = Int.MIN_VALUE
+        fun see(t: Double) { val y = row(t); if (y < lo) lo = y; if (y > hi) hi = y }
+        for (q in 0..3) see(t0 + step * q / 3)
+        for (b in e.beats) if (b.t > t0 - 0.05 && b.t < t0 + step + 0.05) for (tip in -1..1) { val t = b.t + tip * 0.032; if (t >= t0 && t < t0 + step) see(t) }
+        val wide = minOf(look.pen, cols - c)
+        if (ink >= 1f) drawRect(look.color, Offset(c * u, lo * u), androidx.compose.ui.geometry.Size(wide * u, (hi - lo + look.pen) * u))
+        else for (y in lo until hi + look.pen) for (x in c until c + wide) if (Dither[(y and 3) * 4 + (x and 3)] < ink * 16) drawRect(look.color, Offset(x * u, y * u), androidx.compose.ui.geometry.Size(u, u))
+    }
+    for (c in 0 until pen) column(c, start, span, 1f)
+    if (s == null) return
+    val from = pen + Math.round(look.gap.dp.toPx() / u); val fade = Math.round(look.fade.dp.toPx() / u).coerceAtLeast(1)
+    for (c in from until cols) column(c, s.lastStart, s.lastSpan, (c - from + 1f) / fade)
+    val r = look.dot.toInt(); val y = row(e.now)
+    if (r > 0) for (j in -r..r) { var i = r; while (i * i + j * j > r * r + 1) i--; drawRect(look.color, Offset((pen - i) * u, (y + j) * u), androidx.compose.ui.geometry.Size((2 * i + 1) * u, u)) }
 }
 
 /**

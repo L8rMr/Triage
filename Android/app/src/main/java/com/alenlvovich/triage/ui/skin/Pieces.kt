@@ -155,6 +155,14 @@ fun PageTitle(text: String, modifier: Modifier = Modifier) { if (!LocalSkin.curr
 @Composable
 fun SheetTitle(text: String, modifier: Modifier = Modifier) = LocalSkin.current.Title(text, TitleKind.Sheet, modifier)
 
+/** Commands and code, in the skin's own face. */
+@Composable
+fun monoFont(): androidx.compose.ui.text.font.FontFamily = LocalSkin.current.mono(Triage.palette)
+
+/** An app by its first letter. */
+@Composable
+fun Monogram(name: String, modifier: Modifier = Modifier) = LocalSkin.current.Monogram(name, modifier)
+
 /** How many are waiting. */
 @Composable
 fun CountBadge(n: Int, fill: Color = Triage.palette.warn, ink: Color = Triage.palette.onWarn) {

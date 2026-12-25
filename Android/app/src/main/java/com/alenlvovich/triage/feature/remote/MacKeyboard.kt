@@ -82,6 +82,7 @@ import androidx.compose.ui.unit.sp
 import com.alenlvovich.triage.core.Core
 import com.alenlvovich.triage.ui.skin.Icon
 import com.alenlvovich.triage.ui.skin.LocalDeck
+import com.alenlvovich.triage.ui.skin.deckKey
 import java.util.Locale
 import kotlin.math.max
 import kotlin.math.min
@@ -360,7 +361,7 @@ private fun KeyFace(
     Box(
         Modifier.size(width, h)
             .scale(if (lit && !ballooned) 0.94f else 1f)
-            .background(bg, RoundedCornerShape(6.dp))
+            .deckKey(d, bg, small = true)
             .onGloballyPositioned { c: LayoutCoordinates -> val o = c.positionInRoot(); place(Rect(o, androidx.compose.ui.geometry.Size(c.size.width.toFloat(), c.size.height.toFloat()))) },
         contentAlignment = Alignment.Center,
     ) {

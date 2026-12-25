@@ -38,7 +38,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.alenlvovich.triage.core.Core
@@ -113,7 +112,7 @@ private fun ColumnScope.AskBody(o: AskCenter.Open) {
                 GroupLabel(if (a.text.lines().count { it.isNotBlank() } > 1) "The exact commands" else "The exact command", Modifier.padding(top = 10.dp))
             }
             if (a.kind != "choice") SelectionContainer {
-                Text(a.text, if (a.kind == "permission") Modifier.fillMaxWidth().themedCard().padding(16.dp) else Modifier, color = p.text, style = MaterialTheme.typography.bodyLarge, fontFamily = if (a.kind == "permission") FontFamily.Monospace else null)
+                Text(a.text, if (a.kind == "permission") Modifier.fillMaxWidth().themedCard().padding(16.dp) else Modifier, color = p.text, style = MaterialTheme.typography.bodyLarge, fontFamily = if (a.kind == "permission") com.alenlvovich.triage.ui.skin.monoFont() else null)
             }
             if (a.kind == "permission") Text(listOfNotNull(a.folder.takeIf { it.isNotEmpty() }?.let { "In $it" }, "on $shown").joinToString(", ").replaceFirstChar { it.uppercase() }, style = MaterialTheme.typography.bodySmall, color = p.secondary)
             history.firstOrNull { it.id == a.id && it.told }?.let {

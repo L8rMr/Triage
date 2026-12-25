@@ -176,6 +176,8 @@ open class ClassicSkin(final override val id: String) : Skin {
         return TextStyle(fontFamily = p.font ?: if (own) null else FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = (size * (if (own) p.fontScale else 1f)).sp, lineHeight = (size * 1.1f).sp)
     }
 
+    override fun mono(p: Palette): FontFamily = FontFamily.Monospace
+
     override fun pulse(p: Palette, place: PulsePlace, color: Color): PulseLook = PulseLook(color, width = 2f, old = 1f, glow = if (p.glow) 6f else 0f, ends = 0f, base = 0.74f, top = 0.08f,
         grid = if (place == PulsePlace.Monitor) color.copy(alpha = 0.08f) else null, dot = if (place == PulsePlace.Monitor) 1.5f else 0f, ring = p.card)
 
@@ -442,6 +444,14 @@ open class ClassicSkin(final override val id: String) : Skin {
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Box(Modifier.size(60.dp).background(p.card, shape).let { if (p.cardStyle != CardStyle.Quiet) it.border(1.dp, p.stroke, shape) else it }, contentAlignment = Alignment.Center) { Icon(a.icon, null, Modifier.size(25.dp), p.accent) }
             Text(a.title, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Medium, color = p.text, textAlign = TextAlign.Center)
+        }
+    }
+
+    @Composable
+    override fun Monogram(name: String, modifier: Modifier) {
+        val p = Triage.palette
+        Box(modifier.size(36.dp).background(p.pick, RoundedCornerShape(50)), contentAlignment = Alignment.Center) {
+            Text(name.take(1).uppercase(), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = p.onPick)
         }
     }
 
