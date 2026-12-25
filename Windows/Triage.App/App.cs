@@ -572,12 +572,21 @@ public static class Shots
         var plan = new List<(string name, Action act)>();
         if (themes != null) Story(w, plan); else Everything(w, plan);
         var i = 0; var numbered = themes == null;
+        // a page that hangs says so, instead of the whole run ending with nothing to go on
+        long moved = Environment.TickCount64;
+        new Thread(() =>
+        {
+            while (Environment.TickCount64 - Interlocked.Read(ref moved) < 60_000) Thread.Sleep(1000);
+            try { File.AppendAllText(Path.Combine(dir, "errors.txt"), $"{(i < plan.Count ? plan[i].name : "the end")}: nothing happened for a minute\n"); } catch { }
+            Environment.Exit(3);
+        }) { IsBackground = true }.Start();
         var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(themes == null ? 2.8 : 1.1) };
         void Do() { try { plan[i].act(); } catch (Exception e) { File.AppendAllText(Path.Combine(dir, "errors.txt"), $"{plan[i].name} (open): {e}\n"); } }
         if (plan.Count == 0) { app.Quit(); return; }
         Do();
         timer.Tick += (_, _) =>
         {
+            Interlocked.Exchange(ref moved, Environment.TickCount64);
             var name = plan[i].name;
             if (name.Length > 0)
                 try
