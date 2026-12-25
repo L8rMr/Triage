@@ -154,79 +154,21 @@ public sealed class MacShell : ShellView
 
     void Fill(Menu m)
     {
-        MenuItem Top(object head, string name, Action<ItemCollection> fill)
-        {
-            var i = new MenuItem { Header = head }; i.SetResourceReference(StyleProperty, "mac.top"); AutomationProperties.SetName(i, name);
-            // filled when it's opened, so what's checked and what can be undone is always right
-            i.Items.Add(new Separator()); i.SubmenuOpened += (_, e) => { if (e.OriginalSource != i) return; i.Items.Clear(); fill(i.Items); }; m.Items.Add(i); titles.Add(i); return i;
-        }
-        MenuItem Do(string t, Action a, string keys = "", bool on = true) => Shell.Menu(t, a, keys).Also(i => i.IsEnabled = on);
-        MenuItem Check(string t, bool on, Action a, string keys = "") => Do(t, a, keys).Also(i => { i.IsCheckable = true; i.IsChecked = on; });
-        MenuItem Group(string t) => new() { Header = Ui.T(t, 11, FontWeights.Bold).Also(x => x.Margin = new Thickness(-12, 0, 0, 0)), IsEnabled = false };
-        MenuItem Page(string t, string r, string keys = "") => Do(t, () => Shell.Go(r), keys);
-        FilesPage? files() => Shell.Page is FilesPage { OnPhone: false } f && Nav.IsFiles(route) ? f : null;
-
-        Top(new KitIcon("appmark", 16), "Triage", o => { o.Add(Page("About Triage…", "settings:advanced")); o.Add(Page("Plan…", "settings:plan")); o.Add(Page("Check for a New Version…", "settings:updates")); o.Add(new Separator()); o.Add(Do("Help", () => Help.Show(Shell), "F1")); });
-        Top("File", "File", o =>
-        {
-            var f = files(); var picked = f?.PickedItems ?? new();
-            if (f != null)
-            {
-                o.Add(Do("New Folder", () => f.NewFolder(f.Active), "Ctrl+Shift+N", f.Active.Dir != "::drives")); o.Add(Do("Open", () => f.Open(f.Active, picked[0]), "Enter", picked.Count == 1)); o.Add(Do("Get Info", () => { if (!f.PreviewOn) f.TogglePreview(); }, "", !f.PreviewOn));
-                o.Add(Do("Can I Delete This?", () => Advisor.Show(Shell, picked[0].Path), "", picked.Count == 1)); o.Add(Do("Move to Recycle Bin", () => f.Trash(picked.Select(i => i.Path).ToList()), "Delete", picked.Count > 0)); o.Add(new Separator());
-            }
-            var go = Do("Open Folder", () => { }); foreach (var p in Nav.Places()) go.Items.Add(Page(p.Name, p.Route)); o.Add(go);
-            o.Add(Do("Find…", () => Search?.FocusBox(), "Ctrl+K")); o.Add(new Separator());
-            o.Add(Do("Close", PutAway)); o.Add(Do("Quit Triage", TriageApplication.Current.Quit));
-        });
-        Top("Edit", "Edit", o =>
-        {
-            o.Add(Do(Shell.CanUndo ? "Undo" : "Can't Undo", Shell.Undo, "Ctrl+Z", Shell.CanUndo)); o.Add(new Separator());
-            foreach (var c in new[] { ApplicationCommands.Cut, ApplicationCommands.Copy, ApplicationCommands.Paste, ApplicationCommands.SelectAll }) o.Add(new MenuItem { Command = c, Header = c == ApplicationCommands.SelectAll ? "Select All" : c.Name, InputGestureText = "Ctrl+" + (c == ApplicationCommands.Cut ? "X" : c == ApplicationCommands.Copy ? "C" : c == ApplicationCommands.Paste ? "V" : "A") });
-            o.Add(new Separator()); o.Add(Page("Show Clipboard", "tool:clipboard")); o.Add(Page("Settings…", "settings", "Ctrl+,"));
-        });
-        Top("View", "View", o =>
-        {
-            if (files() is { } f)
-            {
-                var p = f.Active; o.Add(Check("as List", p.View == "list", () => f.Show(p, "list"))); o.Add(Check("as Icons", p.View == "icons", () => f.Show(p, "icons"))); o.Add(Check("as Columns", p.View == "columns", () => f.Show(p, "columns"))); o.Add(Check("Two Folders", f.Panes.Count > 1, f.ToggleSplit)); o.Add(new Separator());
-                foreach (var (k, t) in new[] { ("name", "by Name"), ("size", "by Size"), ("kind", "by Kind"), ("date", "by Date") }) o.Add(Check(t, p.Sort == k, () => f.SortBy(p, k)));
-                o.Add(new Separator()); o.Add(Check("Show Hidden Files", Store.Bool("files.hidden"), () => { Store.Set("files.hidden", !Store.Bool("files.hidden")); foreach (var x in f.Panes) x.Load(); })); o.Add(new Separator());
-            }
-            void Text(double by) { Store.Set("theme.textScale", Math.Round(Math.Clamp(Look.TextScale + by, 0.85, 1.3), 2)); Look.Reload(); }
-            o.Add(Do("Larger Text", () => Text(0.15), "", Look.TextScale < 1.3)); o.Add(Do("Smaller Text", () => Text(-0.15), "", Look.TextScale > 0.85));
-        });
-        Top("Special", "Special", o =>
-        {
-            o.Add(Do("Speed Up", () => { Store.Set("apps.sort", "cpu"); Shell.Go("apps"); })); o.Add(Page("Free Up Space…", "clean")); o.Add(Page("Volume…", "tool:sound")); o.Add(Do("Sleep", Platform.SleepPC)); o.Add(new Separator());
-            o.Add(Check("Keep Awake for Your Phone", Store.Bool("remote.keepAwake"), () => Triage.Remote.RemoteServer.Shared.SetKeepAwake(!Store.Bool("remote.keepAwake"), "This PC"))); o.Add(Page("Phone Access…", "settings:phone")); o.Add(new Separator());
-            o.Add(Do("Grab Text from the Screen", TextGrab.Start, "Ctrl+Shift+2")); o.Add(Page("Open the Recycle Bin", "place:::trash"));
-        });
-        Top("Tools", "Tools", o =>
-        {
-            foreach (var c in Tools.Categories)
-            {
-                o.Add(Group(c));
-                foreach (var t in Tools.In(c)) o.Add(Page(t.Title + (t.Id is "clean" or "uninstaller" or "browsers" or "tidy" or "converter" or "rename" ? "…" : ""), Tools.Route(t), t.Id switch { "clean" => "Ctrl+4", "apps" => "Ctrl+5", "hardware" => "Ctrl+6", _ => "" }));
-                o.Add(new Separator());
-            }
-            o.Add(Page("All Tools", "utilities", "Ctrl+7"));
-        });
-        Top("Windows", "Windows", o =>
-        {
-            foreach (var (i, n) in Nav.All.Select((i, n) => (i, n))) o.Add(Check(i.Title, Nav.IsOn(i.Route, route), () => Shell.Go(i.Route), $"Ctrl+{n + 1}"));
-            o.Add(Page("Alerts", "tool:alerts")); o.Add(Do("Vitals", TrayPanel.Toggle)); o.Add(new Separator());
-            o.Add(Do("Back", Shell.GoBack, "Alt+Left", Shell.CanGoBack)); o.Add(Do("Forward", Shell.GoForward, "Alt+Right", Shell.CanGoForward)); o.Add(Do("Clean Up Windows", () => MacWin.CleanUp(Host), "", MacWin.AnyMoved)); o.Add(new Separator());
-            var c = Nav.Computers(Shell); foreach (var x in c.Items.Cast<object>().ToList()) { c.Items.Remove(x); o.Add(x); }
-        });
+        var e = new EraMenu(Shell, t => Ui.T(t, 11, FontWeights.Bold).Also(x => x.Margin = new Thickness(-12, 0, 0, 0))); void Top(object head, string name, Action<ItemCollection> fill) => titles.Add(EraMenu.Top(m, "mac.top", head, name, fill));
+        Top(new KitIcon("appmark", 16), "Triage", o => { e.Triage(o); o.Add(new Separator()); o.Add(EraMenu.Do("Help", () => Help.Show(Shell), "F1")); });
+        Top("File", "File", o => { e.File(o); o.Add(new Separator()); o.Add(EraMenu.Do("Close", PutAway)); o.Add(EraMenu.Do("Quit Triage", TriageApplication.Current.Quit)); });
+        Top("Edit", "Edit", o => { e.Edit(o); o.Add(e.Page("Settings…", "settings", "Ctrl+,")); });
+        Top("View", "View", e.View);
+        Top("Special", "Special", o => { e.Acts(o); o.Add(new Separator()); e.Phone(o); });
+        Top("Tools", "Tools", e.Tools);
+        Top("Windows", "Windows", o => { e.Pages(o); o.Add(e.Page("Alerts", "tool:alerts")); o.Add(EraMenu.Do("Vitals", TrayPanel.Toggle)); o.Add(new Separator()); e.Ways(o); o.Add(EraMenu.Do("Clean Up Windows", () => MacWin.CleanUp(Host), "", MacWin.AnyMoved)); o.Add(new Separator()); e.Computers(o); });
     }
     /// For the build's pictures: a menu's items, as they'd be when it's open.
     public ItemsControl? Open(string title) { var i = titles.FirstOrDefault(t => Equals(t.Header, title)); if (i != null) i.IsSubmenuOpen = true; return i; }
 
     ContextMenu WindowMenu()
     {
-        var m = new ContextMenu();
-        m.Items.Add(Shell.Menu("Hide Triage", () => Caption.Run(Shell, Caption.Do.Minimize))); m.Items.Add(Shell.Menu(Shell.WindowState == WindowState.Maximized ? "Put It Back to Size" : "Fill the Screen", () => Caption.Run(Shell, Caption.Do.Maximize))); m.Items.Add(new Separator()); m.Items.Add(Shell.Menu("Close Triage", () => Caption.Run(Shell, Caption.Do.Close), "Alt+F4"));
+        var m = new ContextMenu(); new EraMenu(Shell, t => t).Window(m.Items);
         return m;
     }
 
