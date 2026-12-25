@@ -113,7 +113,8 @@ public sealed class Shell : Window
         };
         PreviewKeyDown += Keys;
         StateChanged += (_, _) => Rebuild();
-        DpiChanged += (_, _) => Dispatcher.BeginInvoke(Rebuild);
+        // every Image says this once when it's first drawn, and it bubbles up here: only the window's own counts
+        DpiChanged += (_, e) => { if (ReferenceEquals(e.OriginalSource, this) && e.OldDpi.DpiScaleX != e.NewDpi.DpiScaleX) Dispatcher.BeginInvoke(Rebuild); };
         Activated += (_, _) => { Monitor.Showing = true; view?.Active(true); };
         Deactivated += (_, _) => view?.Active(false);
         frame.Children.Add(questions); frame.Children.Add(toasts);
