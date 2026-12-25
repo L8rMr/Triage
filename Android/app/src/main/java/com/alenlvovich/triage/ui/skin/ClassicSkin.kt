@@ -474,6 +474,14 @@ open class ClassicSkin(final override val id: String) : Skin {
     }
 
     @Composable
+    override fun Monogram(name: String, modifier: Modifier) {
+        val p = Triage.palette
+        Box(modifier.size(36.dp).background(p.pick, RoundedCornerShape(50)), contentAlignment = Alignment.Center) {
+            Text(name.take(1).uppercase(), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = p.onPick)
+        }
+    }
+
+    @Composable
     override fun Switch(on: Boolean, enabled: Boolean, modifier: Modifier, change: ((Boolean) -> Unit)?) {
         val c = MaterialTheme.colorScheme
         androidx.compose.material3.Switch(on, change, modifier, enabled = enabled, colors = SwitchDefaults.colors(checkedTrackColor = c.primary, checkedThumbColor = c.onPrimary))

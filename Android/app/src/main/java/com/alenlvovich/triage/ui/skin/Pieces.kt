@@ -164,6 +164,15 @@ fun PageTitle(text: String, modifier: Modifier = Modifier) { if (!LocalSkin.curr
 @Composable
 fun SheetTitle(text: String, modifier: Modifier = Modifier) = LocalSkin.current.Title(text, TitleKind.Sheet, modifier)
 
+/** The name of a row in a list. Eras that set it bolder than a sentence say so in their Frame. */
+val LocalRowTitle = androidx.compose.runtime.staticCompositionLocalOf<TextStyle?> { null }
+@Composable
+fun rowTitle(): TextStyle = LocalRowTitle.current ?: MaterialTheme.typography.bodyLarge
+
+/** An app by its first letter. */
+@Composable
+fun Monogram(name: String, modifier: Modifier = Modifier) = LocalSkin.current.Monogram(name, modifier)
+
 /** How many are waiting. */
 @Composable
 fun CountBadge(n: Int, fill: Color = Triage.palette.warn, ink: Color = Triage.palette.onWarn) {

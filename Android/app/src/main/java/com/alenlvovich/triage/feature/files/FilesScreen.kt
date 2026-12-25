@@ -215,7 +215,7 @@ private fun PlacesList(nav: NavHostController) {
                         Row(Modifier.fillMaxWidth().clickable { nav.navigate(folderRoute(pl.path, phone = src.phone)) }.heightIn(min = 54.dp).padding(horizontal = 18.dp, vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                             Icon(symbolIcon(pl.symbol), null, tint = p.accent)
-                            Text(pl.name, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = p.text)
+                            Text(pl.name, Modifier.weight(1f), style = com.alenlvovich.triage.ui.skin.rowTitle(), color = p.text)
                             Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, Modifier.size(16.dp), tint = p.hint)
                         }
                     }
@@ -263,7 +263,7 @@ private fun PhoneTools(nav: NavHostController) {
         for ((i, t) in listOf(Triple("dupes", "Duplicates", Icons.Filled.FileCopy), Triple("forgotten", "Forgotten Files", Icons.Filled.Schedule)).withIndex()) {
             if (i > 0) HorizontalDivider(Modifier.padding(start = 58.dp, end = 18.dp))
             Row(Modifier.fillMaxWidth().clickable { nav.navigate("phonetool/${t.first}") }.heightIn(min = 54.dp).padding(horizontal = 18.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                Icon(t.third, null, tint = p.accent); Text(t.second, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = p.text)
+                Icon(t.third, null, tint = p.accent); Text(t.second, Modifier.weight(1f), style = com.alenlvovich.triage.ui.skin.rowTitle(), color = p.text)
                 Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, Modifier.size(16.dp), tint = p.hint)
             }
         }

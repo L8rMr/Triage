@@ -1,7 +1,6 @@
 package com.alenlvovich.triage.feature.apps
 
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -164,11 +163,9 @@ private fun AppRow(a: AppInfo, mem: Boolean, os: String, actions: Boolean, onOpe
                 .padding(horizontal = 18.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Box(Modifier.size(36.dp).background(p.pick, p.round), contentAlignment = Alignment.Center) {
-                Text(a.name.take(1).uppercase(), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = p.onPick)
-            }
+            com.alenlvovich.triage.ui.skin.Monogram(a.name)
             Column(Modifier.weight(1f)) {
-                Text(a.name, style = MaterialTheme.typography.bodyLarge, color = p.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(a.name, style = com.alenlvovich.triage.ui.skin.rowTitle(), color = p.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(AppOrder.subtitle(a, os), style = MaterialTheme.typography.bodySmall, color = p.secondary)
             }
             Column(horizontalAlignment = Alignment.End) {

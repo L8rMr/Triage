@@ -83,6 +83,7 @@ import androidx.compose.material.icons.filled.ViewModule
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.filled.ZoomOutMap
 import androidx.compose.material.icons.outlined.Layers
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -149,9 +150,9 @@ import com.alenlvovich.triage.ui.skin.DropdownMenuItem
 import com.alenlvovich.triage.ui.skin.HorizontalDivider
 import com.alenlvovich.triage.ui.skin.Icon
 import com.alenlvovich.triage.ui.skin.LocalDeck
+import com.alenlvovich.triage.ui.skin.deckKey
 import com.alenlvovich.triage.ui.skin.LocalSkin
 import com.alenlvovich.triage.ui.skin.OutlinedButton
-import com.alenlvovich.triage.ui.skin.deckKey
 import com.alenlvovich.triage.ui.skin.rememberHeart
 import kotlin.math.abs
 import kotlin.math.max
@@ -863,7 +864,7 @@ fun RemoteDesktop(exit: () -> Unit, openHeart: () -> Unit) {
                 haptic(HapticFeedbackConstants.KEYBOARD_TAP)
                 if (mod != null) { val (a, b) = KeyLayout.tapMod(mod, mods, locked); mods = a; locked = b } else sendKey(k, takeMods())
             }.semantics { contentDescription = when (label) { "←" -> "Left arrow"; "→" -> "Right arrow"; else -> label }; if (mod != null) selected = on }, contentAlignment = Alignment.Center) {
-                Text(label, color = if (on) d.onLit else d.ink, style = d.word(15f), maxLines = 1)
+                Text(label, color = if (on) d.onLit else d.ink, style = d.word(15f), maxLines = 1, softWrap = false)
             }
         }
     }

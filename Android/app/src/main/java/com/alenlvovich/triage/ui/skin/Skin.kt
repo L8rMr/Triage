@@ -1,6 +1,7 @@
 package com.alenlvovich.triage.ui.skin
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.ColumnScope
@@ -104,6 +105,8 @@ interface Skin {
     @Composable fun IconButton(enabled: Boolean, chosen: Boolean, modifier: Modifier, onClick: () -> Unit, content: @Composable () -> Unit)
     /** A round button with its word under it (Home's four, and pinned tools). */
     @Composable fun Round(a: ActionSpec, modifier: Modifier)
+    /** An app without its own picture here: the first letter of its name. */
+    @Composable fun Monogram(name: String, modifier: Modifier)
     @Composable fun Switch(on: Boolean, enabled: Boolean, modifier: Modifier, change: ((Boolean) -> Unit)?)
     @Composable fun Check(state: ToggleableState, enabled: Boolean, modifier: Modifier, tap: (() -> Unit)?)
     @Composable fun Radio(on: Boolean, enabled: Boolean, modifier: Modifier, tap: (() -> Unit)?)
@@ -167,7 +170,8 @@ class ActionSpec(val id: String, val title: String, val icon: IconSpec, val enab
 data class Deck(val bg: Color, val pad: Color, val padEdge: Color, val key: Color, val ink: Color, val dim: Color, val lit: Color, val onLit: Color, val radius: Float,
     /** The skin draws a key's face itself (a bevel); true when it's held down or on. */ val face: (DrawScope.(Boolean) -> Unit)? = null,
     /** The same for the trackpad. */ val well: (DrawScope.() -> Unit)? = null,
-    /** The words on keys, for a typeface that only looks right at its own sizes. */ val words: TextStyle? = null) {
+    /** The words on keys, for a typeface that only looks right at its own sizes. */ val words: TextStyle? = null,
+    /** A line around each key, for looks whose keys are the page's own color. */ val keyEdge: Color = Color.Transparent) {
     @Composable fun word(size: Float, weight: FontWeight? = null) = words ?: LocalTextStyle.current.merge(TextStyle(fontSize = size.sp, fontWeight = weight))
     /** A key is smaller than the pad: never rounder than 12. */
     val keyShape get() = RoundedCornerShape(minOf(radius, 12f).dp)
@@ -176,5 +180,6 @@ data class Deck(val bg: Color, val pad: Color, val padEdge: Color, val key: Colo
     }
 }
 /** A key: the deck's color and corner (never rounder than [r]), or the skin's own drawing. */
-fun Modifier.deckKey(d: Deck, on: Boolean = false, fill: Color = if (on) d.lit else d.key, r: Float = 12f): Modifier = d.face?.let { f -> drawBehind { f(on) } } ?: background(fill, RoundedCornerShape(minOf(d.radius, r).dp))
+fun Modifier.deckKey(d: Deck, on: Boolean = false, fill: Color = if (on) d.lit else d.key, r: Float = 12f): Modifier = d.face?.let { f -> drawBehind { f(on) } }
+    ?: RoundedCornerShape(minOf(d.radius, r).dp).let { k -> background(fill, k).let { if (d.keyEdge == Color.Transparent) it else it.border(1.dp, d.keyEdge, k) } }
 val LocalDeck = staticCompositionLocalOf { Deck.dark(Color.White) }

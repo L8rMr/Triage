@@ -98,7 +98,7 @@ fun FileRow(entry: FileEntry, subtitle: String?, selected: Boolean?, modifier: M
         if (selected != null) com.alenlvovich.triage.ui.skin.Checkbox(selected, null)
         ThumbView(entry, 80, Modifier.size(36.dp))
         Column(Modifier.weight(1f)) {
-            Text(entry.shown, color = p.text, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyLarge)
+            Text(entry.shown, color = p.text, maxLines = 1, overflow = TextOverflow.Ellipsis, style = com.alenlvovich.triage.ui.skin.rowTitle())
             val sub = subtitle ?: entry.modified?.let { "Modified ${Fmt.date(it)}" } ?: ""
             if (sub.isNotEmpty()) Text(sub, style = MaterialTheme.typography.bodySmall, color = p.secondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
