@@ -1,3 +1,4 @@
-e: file:///home/runner/work/Triage/Triage/Android/app/src/main/java/com/alenlvovich/triage/feature/remote/RemoteScreen.kt:1004:50 This material API is experimental and is likely to change or to be removed in the future.
-> Task :app:compileDebugKotlin FAILED
-BUILD FAILED in 2m 39s
+AlertTest > questionsSayHowTheyEnded FAILED
+177 tests completed, 1 failed
+> Task :app:testDebugUnitTest FAILED
+BUILD FAILED in 3m 7s
