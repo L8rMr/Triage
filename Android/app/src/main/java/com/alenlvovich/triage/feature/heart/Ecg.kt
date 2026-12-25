@@ -259,6 +259,8 @@ data class PulseLook(
     /** The first and last bit of the line fade to nothing over this much. */
     val ends: Float = 16f,
     val round: Boolean = true,
+    /** Fade by mixing into this color, not by letting what's behind show through (a grid under a thick line). */
+    val on: Color? = null,
 )
 
 private fun DrawScope.drawPulse(e: EcgEngine, s: Sweep?, look: PulseLook) {
@@ -327,7 +329,7 @@ private fun DrawScope.drawPulse(e: EcgEngine, s: Sweep?, look: PulseLook) {
 
     val ends = look.ends.dp.toPx().coerceAtMost(w / 4)
     val c = look.color
-    fun at(px: Float, a: Float) = (px / w).coerceIn(0f, 1f) to c.copy(alpha = c.alpha * a)
+    fun at(px: Float, a: Float) = (px / w).coerceIn(0f, 1f) to (look.on?.let { androidx.compose.ui.graphics.lerp(it, c, a) } ?: c.copy(alpha = c.alpha * a))
     val stops = buildList {
         add(at(0f, if (ends > 0) 0f else alpha(0f))); if (ends > 0) add(at(ends, alpha(ends)))
         if (s != null && pen > ends + 1 && pen < w - ends - 1) { add(at(pen, 1f)); add(at(pen + 0.5f, look.old)) }

@@ -145,13 +145,11 @@ import com.alenlvovich.triage.ui.skin.Choice
 import com.alenlvovich.triage.ui.skin.CircularProgressIndicator
 import com.alenlvovich.triage.ui.skin.DropdownMenu
 import com.alenlvovich.triage.ui.skin.DropdownMenuItem
-import com.alenlvovich.triage.ui.skin.HeartWord
 import com.alenlvovich.triage.ui.skin.HorizontalDivider
 import com.alenlvovich.triage.ui.skin.Icon
 import com.alenlvovich.triage.ui.skin.LocalDeck
 import com.alenlvovich.triage.ui.skin.LocalSkin
 import com.alenlvovich.triage.ui.skin.OutlinedButton
-import com.alenlvovich.triage.ui.skin.PulseButton
 import com.alenlvovich.triage.ui.skin.rememberHeart
 import kotlin.math.abs
 import kotlin.math.max
@@ -837,7 +835,7 @@ fun RemoteDesktop(exit: () -> Unit, openHeart: () -> Unit) {
     /** Where the keyboard goes when the phone keyboard is picked but put away: one tap brings it back. */
     @Composable
     fun PhoneKeyboardButton(modifier: Modifier) = Row(
-        modifier.fillMaxWidth().heightIn(min = 44.dp).background(LocalDeck.current.key, RoundedCornerShape(12.dp)).clickable { typing = true },
+        modifier.fillMaxWidth().heightIn(min = 44.dp).background(LocalDeck.current.key, LocalDeck.current.keyShape).clickable { typing = true },
         horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(Icons.Filled.TextFields, null, tint = LocalDeck.current.ink); Spacer(Modifier.width(8.dp))
@@ -846,7 +844,7 @@ fun RemoteDesktop(exit: () -> Unit, openHeart: () -> Unit) {
 
     @Composable
     fun ClickButton(title: String, b: String, modifier: Modifier) = Box(
-        modifier.fillMaxHeight().background(LocalDeck.current.key, RoundedCornerShape(12.dp))
+        modifier.fillMaxHeight().background(LocalDeck.current.key, LocalDeck.current.keyShape)
             .clickable { haptic(HapticFeedbackConstants.KEYBOARD_TAP); send(listOf(Ev.click(b, takeMods()))) },
         contentAlignment = Alignment.Center,
     ) { Text(title, color = LocalDeck.current.ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold) }
@@ -859,7 +857,7 @@ fun RemoteDesktop(exit: () -> Unit, openHeart: () -> Unit) {
         for ((label, k) in keys) {
             val mod = k.takeIf { it.startsWith("+") }?.drop(1)
             val on = mod != null && (mod in mods || mod in locked)
-            Box(Modifier.weight(1f).fillMaxHeight().background(if (on) d.lit else d.key, RoundedCornerShape(12.dp)).clickable(role = androidx.compose.ui.semantics.Role.Button) {
+            Box(Modifier.weight(1f).fillMaxHeight().background(if (on) d.lit else d.key, d.keyShape).clickable(role = androidx.compose.ui.semantics.Role.Button) {
                 haptic(HapticFeedbackConstants.KEYBOARD_TAP)
                 if (mod != null) { val (a, b) = KeyLayout.tapMod(mod, mods, locked); mods = a; locked = b } else sendKey(k, takeMods())
             }.semantics { contentDescription = when (label) { "←" -> "Left arrow"; "→" -> "Right arrow"; else -> label }; if (mod != null) selected = on }, contentAlignment = Alignment.Center) {
@@ -1067,10 +1065,7 @@ fun RemoteDesktop(exit: () -> Unit, openHeart: () -> Unit) {
                     Box(Modifier.align(Alignment.BottomEnd).padding(8.dp)) { RoundButton(Icons.Filled.Fullscreen, "Full screen") { compactFull = true; chrome = true } }
                 }
                 val heart = rememberHeart()
-                if (!typing) Row(Modifier.fillMaxWidth().padding(end = 16.dp, top = 4.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    PulseButton(heart, Modifier.weight(1f).height(38.dp), open = openHeart)
-                    HeartWord(heart)
-                } else Spacer(Modifier.height(8.dp))
+                if (!typing) LocalSkin.current.Strip(heart, Modifier, openHeart) else Spacer(Modifier.height(8.dp))
                 ShellDeck(Modifier.fillMaxWidth().let { if (keysOnly) it else it.weight(1f) })
             }
         }
