@@ -142,7 +142,7 @@ public sealed class Pane
                 "kind" => Asc ? l.OrderBy(i => i.Kind) : l.OrderByDescending(i => i.Kind),
                 _ => Asc ? l.OrderBy(i => i.Name, cmp) : l.OrderByDescending(i => i.Name, cmp),
             };
-            return Store.Bool("files.foldersFirst", true) && Sort == "name" ? o.OrderByDescending(i => i.Dir).ThenBy(i => 0).ToList() : o.ToList();
+            return Store.Bool("files.foldersFirst", true) ? o.OrderByDescending(i => i.Dir).ToList() : o.ToList();
         }
     }
 
@@ -325,6 +325,12 @@ public sealed class FilesPage : PageBase
     {
         if (!p.Route.StartsWith("place:")) return;
         var path = p.Route[6..];
+        if (path == "::trash")
+        {
+            row.AllowDrop = true; row.Drop += (_, e) => { if (e.Data.GetData(DataFormats.FileDrop) is string[] f && f.Length > 0) { e.Handled = true; if (!Nav.IsFiles(shell.Route)) shell.Go("files"); (shell.Page as FilesPage)?.Trash(f.ToList()); } };
+            row.ContextMenu = new ContextMenu { Items = { Shell.Menu("Open", () => shell.Go(p.Route)), Shell.Menu("See It in Free Up Space", () => shell.Go("clean")) } };
+            return;
+        }
         FilesPage? Page() { if (!Nav.IsFiles(shell.Route)) shell.Go("files"); return shell.Page as FilesPage; }
         row.AllowDrop = path != "::drives";
         row.Drop += (_, e) => Page()?.DropInto(path, e);
@@ -343,7 +349,7 @@ public sealed class FilesPage : PageBase
         var row = new DockPanel();
         if (p.Note.Length > 0) { var n = Ui.T(p.Note, 11, color: Look.Secondary); n.VerticalAlignment = VerticalAlignment.Center; n.Margin = new Thickness(8, 0, 0, 0); DockPanel.SetDock(n, Dock.Right); row.Children.Add(n); }
         row.Children.Add(Ui.H(10, Ui.Icon(p.Icon, 13, null!, on), Ui.Lbl(p.Name)));
-        var b = new Press(Part.Nav, row, () => { if (p.Route.StartsWith("phone:")) { Reopen(p.Route); return; } if (phone != null) { phone = null; Render(); } A.Go(p.Route[6..]); }, p.Name) { On = on, Height = Skin.Current.HeightOf(Part.Nav), HorizontalContentAlignment = HorizontalAlignment.Stretch };
+        var b = new Press(Part.Nav, row, () => { if (p.Route.StartsWith("phone:")) { Reopen(p.Route); return; } if (p.Route == "place:::trash") { Shell.Go(p.Route); return; } if (phone != null) { phone = null; Render(); } A.Go(p.Route[6..]); }, p.Name) { On = on, Height = Skin.Current.HeightOf(Part.Nav), HorizontalContentAlignment = HorizontalAlignment.Stretch };
         Wire(b, p, Shell);
         return b;
     }

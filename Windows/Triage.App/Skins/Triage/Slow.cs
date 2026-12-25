@@ -131,7 +131,7 @@ public sealed class SlowPage : PageBase
         clock.Tick += (_, _) => { if (FeltSlow.Watching) RenderKeepingScroll(); };
     }
 
-    UIElement Foot() => Ui.H(14, Ui.Btn("That Felt Slow", () => FeltSlow.Mark(Shell), primary: true, icon: "history").Also(b => b.IsEnabled = !FeltSlow.Watching), Ui.T("Press it whenever something drags, or press Ctrl+Alt+S in any app.", 11, color: Look.Secondary, wrap: true).Also(t => t.VerticalAlignment = VerticalAlignment.Center)).Also(h => h.Margin = new Thickness(0, 18, 0, 0));
+    UIElement Foot() => Ui.H(14, Ui.Btn("That Felt Slow", () => FeltSlow.Mark(Shell), primary: true, icon: "forgotten").Also(b => b.IsEnabled = !FeltSlow.Watching), Ui.T("Press it whenever something drags, or press Ctrl+Alt+S in any app.", 11, color: Look.Secondary, wrap: true).Also(t => t.VerticalAlignment = VerticalAlignment.Center)).Also(h => h.Margin = new Thickness(0, 18, 0, 0));
 
     protected override UIElement Build()
     {

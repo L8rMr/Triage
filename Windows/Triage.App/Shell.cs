@@ -43,7 +43,7 @@ public static class Tools
         new("privacy", "Camera and Mic", "privacy", "Who's watching or listening", "This computer"),
         new("wifi", "Wi-Fi", "wifi", "How strong it is here", "This computer"),
         new("sound", "Sound Mixer", "sound", "Volume for each app", "This computer"),
-        new("overlay", "Game Overlay", "game", "Frames a second, over your game", "This computer"),
+        new("overlay", "Game Overlay", "game", "Frames a second, in games", "This computer"),
         new("alerts", "Alerts", "alerts", "What to tell you about", "This computer"),
     };
 
@@ -162,6 +162,7 @@ public sealed class Shell : Window
 
     public void Go(string r)
     {
+        if (r == "place:::trash") { Platform.Run("explorer.exe", "shell:RecycleBinFolder", 1000); return; }      // Windows shows its own
         if (r == route) { pages.GetValueOrDefault(PageKey(r))?.Reopen(r); return; }
         back.Add(route);
         if (back.Count > 50) back.RemoveAt(0);

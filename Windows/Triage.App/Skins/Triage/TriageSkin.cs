@@ -33,11 +33,11 @@ public sealed class TriageSkin : Skin
 
     public override UIElement? Slot(string where, PageBase? page) => !IsOn("slow") ? null : where switch
     {
-        "heart.foot" => Ui.H(12, Ui.Btn("That Felt Slow", () => FeltSlow.Mark(page!.Shell), primary: true, icon: "history"), Ui.T("Press it when something drags.", 11, color: Look.Secondary).Also(t => t.VerticalAlignment = VerticalAlignment.Center)),
+        "heart.foot" => Ui.H(12, Ui.Btn("That Felt Slow", () => FeltSlow.Mark(page!.Shell), icon: "forgotten"), Ui.T("Press it when something drags.", 11, color: Look.Secondary).Also(t => t.VerticalAlignment = VerticalAlignment.Center)),
         "tray" => Ui.Row(Ui.T("Did something drag?", 13, color: Look.Secondary).Also(t => t.VerticalAlignment = VerticalAlignment.Center), Ui.Link("That Felt Slow", () => { TrayPanel.Current?.Hide(); FeltSlow.Mark(null); })),
         "history" => FeltSlow.Past(page!.Shell),
         _ => null,
     };
-    public override SearchCommand? Command(string typed, Shell shell) => IsOn("slow") && typed.Length > 3 && "that felt slow".Contains(typed, StringComparison.OrdinalIgnoreCase) ? new("slow", "That Felt Slow", "Who was behind it?", "history", Array.Empty<string>(), () => FeltSlow.Mark(shell)) : null;
+    public override SearchCommand? Command(string typed, Shell shell) => IsOn("slow") && typed.Length > 3 && "that felt slow".Contains(typed, StringComparison.OrdinalIgnoreCase) ? new("slow", "That Felt Slow", "Who was behind it?", "forgotten", Array.Empty<string>(), () => FeltSlow.Mark(shell)) : null;
     public override PageBase? OwnPage(string route, Shell shell) => route.StartsWith("slow") && IsOn("slow") ? new SlowPage(shell) : null;
 }

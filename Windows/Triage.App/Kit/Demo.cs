@@ -45,7 +45,7 @@ public static class Demo
     {
         new("Alex", "place:" + H, "home", "", "", false), new("Desktop", $@"place:{H}\Desktop", "computer", "", "", false), new("Documents", $@"place:{H}\Documents", "document", "", "", false), new("Downloads", "place:" + Downloads, "download", "", "", false),
         new("Pictures", $@"place:{H}\Pictures", "picture", "", "", false), new("Music", $@"place:{H}\Music", "music", "", "", false), new("Videos", $@"place:{H}\Videos", "video", "", "", false),
-        new("This PC", "place:::drives", "computer", "268 GB free", "This PC", false), new("Network", @"place:\\", "network", "", "Network", false),
+        new("This PC", "place:::drives", "computer", "268 GB free", "This PC", false), new("Network", @"place:\\", "network", "", "Network", false), new("Recycle Bin", "place:::trash", "trash", "2.2 GB", "Network", false),
     };
 
     static Item F(string name, string kind, double size, DateTime when, bool dir = false) => new() { Path = $@"{Downloads}\{name}", Name = name, Kind = kind, Size = (long)size, Modified = when, Dir = dir };
@@ -76,7 +76,7 @@ public static class Demo
     /// Heart over 24 hours: average 72, highest 112 at 4:10 PM.
     public static List<(double at, double bpm)> Day()
     {
-        var o = new List<(double, double)>(); var bumps = new (double at, double high, double wide)[] { (0.02, 12, 0.02), (0.08, 11, 0.02), (0.22, 14, 0.03), (0.268, 42, 0.011), (0.33, 9, 0.012), (0.44, 12, 0.025), (0.98, 14, 0.03) };
+        var o = new List<(double, double)>(); var bumps = new (double at, double high, double wide)[] { (0.02, 12, 0.02), (0.08, 11, 0.02), (0.22, 14, 0.03), (0.268, 38.6, 0.011), (0.33, 9, 0.012), (0.44, 12, 0.025), (0.98, 14, 0.03) };
         for (var i = 0; i <= 288; i++) { var x = i / 288.0; var y = 69.0 - (x is > 0.5 and < 0.92 ? 3 : 0) + 0.8 * Math.Sin(i * 0.9) + 0.6 * Math.Sin(i * 0.37); foreach (var b in bumps) y += b.high * Math.Exp(-0.5 * Math.Pow((x - b.at) / b.wide, 2)); o.Add((x, i == 288 ? 78 : Math.Min(y, 112))); }
         return o;
     }

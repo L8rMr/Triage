@@ -32,7 +32,7 @@ public sealed class ToolsHub : PageBase
 
     protected override UIElement Build()
     {
-        var find = Ui.Field(query, "Find a tool", 220);
+        var find = Ui.Field(query, "Find a tool", 220); Aid.SetSign(find, "search");
         find.TextChanged += (_, _) => { query = find.Text; grid.Refresh(); };
         find.KeyDown += (_, e) => { if (e.Key == System.Windows.Input.Key.Enter && Groups.FirstOrDefault().tools is { Count: > 0 } l) Open(l[0]); };
         grid = new Live(() => new Adapt(Columns), onTick: false);
@@ -693,7 +693,7 @@ public sealed class HistoryPage : PageBase
         var span = hours switch { 6 => "six hours", 24 => "day", 72 => "three days", 168 => "week", _ => "two weeks" };
         var hungry = HomePage.Hungriest(5); var body = new List<UIElement?>
         {
-            Ui.Section("Heart", $"Average {avg:0} bpm. Calm {calm * 100:0}% of the time. Health {avgHealth:0} of 100.", Ui.Area(pts.Select(p => (p.T, p.Bpm)).ToList(), "heart", 50, 180, 160, labels)),
+            Ui.Section("Heart", $"Average {avg:0} bpm. Calm {calm * 100:0}% of the time. Health {avgHealth:0} of 100.", Ui.Area(pts.Select(p => (p.T, p.Bpm)).ToList(), "heart", 50, Math.Max(120, pts.Max(p => p.Bpm) + 6), 160, labels)),
             Ui.Grid(300, 28, new UIElement[]
             {
                 Ui.Section("Processor", null, Ui.Area(pts.Select(p => (p.T, p.Cpu)).ToList(), "cpu", 0, 100, 90)),

@@ -26,7 +26,7 @@ public class SideShell : ShellView
     readonly ColumnDefinition sideColumn = new(); FrameworkElement side = null!;
     readonly RowDefinition ruleRow = new();
     FrameworkElement back = null!, forward = null!, bell = null!, open = null!;
-    readonly TextBlock bpm = new(); readonly Border count = new() { HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, IsHitTestVisible = false };
+    readonly TextBlock bpm = new(); readonly Border count = new() { HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 1, -1, 0), IsHitTestVisible = false };
     readonly PulseLine line = Ui.Pulse(PulseSize.Rule);
     string route = "home", drawn = ""; int alerts = -1; double said = -1;
 
@@ -105,7 +105,7 @@ public class SideShell : ShellView
     }
 
     public override void Sidebar() { var show = side.Visibility != Visibility.Visible; Store.Set("shell.sideHidden", !show); ShowSide(show); }
-    void ShowSide(bool on) { side.Visibility = on ? Visibility.Visible : Visibility.Collapsed; sideColumn.Width = on ? new GridLength(Skin.T.Side * Math.Max(1, Look.TextScale)) : new GridLength(0); open.Visibility = on ? Visibility.Collapsed : Visibility.Visible; }
+    void ShowSide(bool on) { side.Visibility = on ? Visibility.Visible : Visibility.Collapsed; sideColumn.Width = on ? new GridLength((Skin.T.Side >= 150 ? Skin.T.Side : 212) * Math.Max(1, Look.TextScale)) : new GridLength(0); open.Visibility = on ? Visibility.Collapsed : Visibility.Visible; }
 
     // MARK: The toolbar
 
@@ -116,7 +116,7 @@ public class SideShell : ShellView
         var ends = Ui.H(0); foreach (var what in new[] { Caption.Do.Minimize, Caption.Do.Maximize, Caption.Do.Close }) ends.Children.Add(Caption.Button(Shell, what, new Size(46, 32)));
         ends.VerticalAlignment = VerticalAlignment.Top; Put(ends, Dock.Right); ends.VerticalAlignment = VerticalAlignment.Top;
         Put(Ui.IconBtn("help", () => Help.Show(Shell), "Help (F1)"), Dock.Right, 4, 14);
-        bell = new Grid { Children = { Ui.IconBtn("alerts", () => Shell.Go("tool:alerts"), "Alerts"), count } }; Put(bell, Dock.Right, 12);
+        bell = new Grid { Height = 32, VerticalAlignment = VerticalAlignment.Center, Children = { Ui.IconBtn("alerts", () => Shell.Go("tool:alerts"), "Alerts"), count } }; Put(bell, Dock.Right, 12);
         open = Ui.IconBtn("list", Sidebar, "Show the sidebar (Ctrl+B)"); Put(open, Dock.Left, 14); 
         back = Ui.IconBtn("back", Shell.GoBack, "Back (Alt+Left)"); Put(back, Dock.Left, 24); forward = Ui.IconBtn("forward", Shell.GoForward, "Forward (Alt+Right)"); Put(forward, Dock.Left, 4);
         Search = new SearchBox(Shell) { MaxWidth = 440, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 0, 0) };
@@ -165,7 +165,7 @@ public static class SideHome
 
     static StackPanel Page(HomePage h, bool narrow)
     {
-        var s = Skin.Current; var pad = s.T.Pad * Look.Density; var waiting = h.Waiting; var busy = waiting.Count > 0; var col = new StackPanel { Margin = new Thickness(0, 0, 0, 24) };
+        var s = Skin.Current; var pad = s.T.Pad * Look.Density; var waiting = h.Waiting; var busy = waiting.Count > 0; var col = new StackPanel { Margin = new Thickness(0, 0, 0, 14) };
         void In(UIElement e, double top) => col.Children.Add(new LeftColumn { Child = new Border { Child = e, Margin = new Thickness(pad, top, pad, 0), MaxWidth = s.PageWidth } });
 
         var lead = new DockPanel(); var number = new Live(() => s.Number($"{Vitals.Bpm:0}", "bpm", Vitals.Word, narrow)); number.VerticalAlignment = VerticalAlignment.Bottom; number.Margin = new Thickness(20, 0, 0, 0); DockPanel.SetDock(number, Dock.Right); lead.Children.Add(number);

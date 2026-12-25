@@ -78,7 +78,7 @@ public sealed class DayChart : FrameworkElement
     /// Heart: when (0 to 1 across the 24 hours) and how fast.
     public DayChart(List<(double at, double bpm)> heart, List<(double from, double to)> used, DateTime end)
     {
-        this.heart = heart; this.used = used; this.end = end; Height = 104;
+        this.heart = heart; this.used = used; this.end = end; Height = 94;
         MouseMove += (_, e) => { point = e.GetPosition(this).X; InvalidateVisual(); }; MouseLeave += (_, _) => { point = null; InvalidateVisual(); };
         System.Windows.Automation.AutomationProperties.SetName(this, "Heart rate and screen time over the last 24 hours");
     }

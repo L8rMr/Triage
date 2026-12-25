@@ -102,6 +102,7 @@ public static class Nav
         }
         foreach (var p in Triage.Remote.PhoneFiles.Shared.Phones) o.Add(new(p.Name, "phone:" + p.Id, "phone", p.Sharing == "off" ? "off" : "", "Phones", false));
         o.Add(new("Network", @"place:\\", "network", "", "Network", false));
+        o.Add(new("Recycle Bin", "place:::trash", "trash", "", "Network", false));
         return o;
     }
 

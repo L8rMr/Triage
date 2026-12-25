@@ -21,7 +21,7 @@ public sealed class SettingsPage : PageBase
     public static readonly NavItem[] Sections =
     {
         new("appearance", "Appearance", "appearance", "settings:appearance"), new("phone", "Phone", "phone", "settings:phone"), new("alerts", "Alerts", "alerts", "settings:alerts"), new("tray", "Tray", "computer", "settings:tray"),
-        new("files", "Files", "files", "settings:files"), new("ai", "AI", "ai", "settings:ai"), new("privacy", "Privacy", "privacy", "settings:privacy"), new("advanced", "Advanced", "settings", "settings:advanced"), new("plan", "Plan", "plan", "settings:plan"),
+        new("files", "Files", "files", "settings:files"), new("ai", "AI", "ai", "settings:ai"), new("privacy", "Privacy", "lock", "settings:privacy"), new("advanced", "Advanced", "settings", "settings:advanced"), new("plan", "Plan", "plan", "settings:plan"),
     };
     /// Where the old names went, and the group to scroll to.
     static (string tab, string? at) Find(string id) => id switch
@@ -152,8 +152,8 @@ public sealed class SettingsPage : PageBase
         var w = Watch.Shared; void Do(string id) { try { w.Act(id); } catch (Exception e) { Shell.Toast(e.Message); } }
         UIElement Line(string name, string id, Func<int, string> say)
         {
-            var k = WatchKind.Of(id)!; var steps = k.Limits; var g = new Grid { MinHeight = 46 * Look.Density, Margin = new Thickness(0, 5, 0, 5) }; var big = Math.Max(1, Look.TextScale);
-            foreach (var x in new[] { new GridLength(120 * big), new GridLength(1, GridUnitType.Star), new GridLength(150 * big), new GridLength(1, GridUnitType.Auto) }) g.ColumnDefinitions.Add(new ColumnDefinition { Width = x });
+            var k = WatchKind.Of(id)!; var steps = k.Limits; var g = new Grid { MinHeight = 46 * Look.Density, Margin = new Thickness(0, 5, 0, 5), Uid = "setting" }; var big = Math.Max(1, Look.TextScale);
+            foreach (var x in new[] { new GridLength(150 * big), new GridLength(1, GridUnitType.Star), new GridLength(150 * big), new GridLength(1, GridUnitType.Auto) }) g.ColumnDefinitions.Add(new ColumnDefinition { Width = x });
             void Put(FrameworkElement e, int c) { e.VerticalAlignment = VerticalAlignment.Center; Grid.SetColumn(e, c); g.Children.Add(e); }
             var words = Ui.T(steps.Length > 0 ? say(Watch.Limit(k)) : "", 13, color: Look.Secondary); words.Margin = new Thickness(20, 0, 0, 0);
             Put(Ui.T(name, 13), 0);
@@ -446,7 +446,7 @@ public sealed class SettingsPage : PageBase
     {
         yield return Group("The list", null,
             Row("Show files as", null, Ui.Segments(new List<(string, string)> { ("list", "List"), ("icons", "Icons"), ("columns", "Columns") }, Store.Str("files.view") ?? "list", x => { if (x != "list" && !Pro.Allow("Icon and column views")) return; Store.Set("files.view", x); Render(); })),
-            Flip("Folders first", "When sorted by name.", Store.Bool("files.foldersFirst", true), x => Store.Set("files.foldersFirst", x)),
+            Flip("Folders first", null, Store.Bool("files.foldersFirst", true), x => Store.Set("files.foldersFirst", x)),
             Flip("Show hidden files", "The ones Windows keeps out of sight.", Store.Bool("files.hidden"), x => Store.Set("files.hidden", x)),
             Flip("Show Preview", "What the picked file looks like, and whether it can go.", Store.Bool("files.preview", true), x => Store.Set("files.preview", x)),
             Flip("Open PDFs in Triage", "In the PDF Editor, instead of the app you usually use.", Store.Bool("files.pdfInTriage"), x => Store.Set("files.pdfInTriage", x)));

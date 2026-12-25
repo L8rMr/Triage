@@ -45,7 +45,7 @@ public sealed class HeartPage : PageBase
         trace.Height = 160;
         var pad = Skin.Current.T.Pad * Look.Density;
         FrameworkElement In(UIElement e, double top) => new LeftColumn { Child = new Border { Child = e, Margin = new Thickness(pad, top, pad, 0), MaxWidth = Skin.Current.PageWidth } };
-        var col = new StackPanel { Margin = new Thickness(0, 0, 0, 24) };
+        var col = new StackPanel { Margin = new Thickness(0, 0, 0, 14) };
         col.Children.Add(In(new Live(() => Ui.Row(Ui.V(0, Ui.T("Heart", 14, color: Look.Secondary), Ui.T(Sentence, 30, FontWeights.SemiBold, wrap: true)).Also(v => v.VerticalAlignment = VerticalAlignment.Bottom),
             Skin.Current.Number($"{Vitals.Bpm:0}", "bpm", Vitals.Word))), 14));
         col.Children.Add(new Border { Child = trace, Margin = new Thickness(0, 8, 0, 0), BorderBrush = Look.Stroke, BorderThickness = new Thickness(0, 1, 0, 1) });
@@ -55,7 +55,7 @@ public sealed class HeartPage : PageBase
             var (low, high) = Lately90;
             var g = new Grid(); foreach (var w in new[] { 1.9, 0.75, 0.8 }) g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(w, GridUnitType.Star) });
             void Put(UIElement e, int c) { ((FrameworkElement)e).Margin = new Thickness(c == 0 ? 0 : 20, 0, 0, 0); System.Windows.Controls.Grid.SetColumn(e, c); g.Children.Add(e); }
-            Put(Ui.V(4, Ui.Row(Ui.T("Last 90 seconds", 14, FontWeights.SemiBold), Ui.T($"{low} to {high} bpm", 11, color: Look.Secondary)), Ui.Spark(Vitals.BpmHistory.Select(b => b - 50).ToList(), Math.Max(60, high - 40), "heart", 32)), 0);
+            Put(Ui.V(4, Ui.Row(Ui.T("Last 90 seconds", 14, FontWeights.SemiBold), Ui.T($"{low} to {high} bpm", 11, color: Look.Secondary)), Ui.Spark(Vitals.BpmHistory.Select(b => b - low + 3).ToList(), Math.Max(14, high - low + 6), "heart", 32)), 0);
             Put(Ui.V(8, Ui.T($"Health {Health} of 100", 14, FontWeights.SemiBold), Ui.Bar(Health / 100.0)), 1);
             Put(Ui.V(2, Ui.T(OnFor, 14, FontWeights.SemiBold), Ui.T(Since, 11, color: Look.Secondary)), 2);
             return g;

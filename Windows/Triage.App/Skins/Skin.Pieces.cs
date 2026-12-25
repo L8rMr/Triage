@@ -82,7 +82,7 @@ public abstract partial class Skin
         foreach (var (v, label) in items)
         {
             var on = Equals(v, current); var val = v;
-            p.Children.Add(new Press(Part.Choice, Ui.Lbl(label, 13, on ? FontWeights.SemiBold : FontWeights.Medium), () => pick(val)) { On = on, Height = HeightOf(Part.Choice), HorizontalContentAlignment = HorizontalAlignment.Center });
+            p.Children.Add(new Press(Part.Choice, Ui.Lbl(label, 13, on ? FontWeights.SemiBold : FontWeights.Medium), () => pick(val)) { On = on, Height = HeightOf(Part.Choice), HorizontalContentAlignment = HorizontalAlignment.Center, Padding = wide ? new Thickness(4, 0, 4, 0) : PadOf(Part.Choice) });
         }
         KeyboardNavigation.SetDirectionalNavigation(p, KeyboardNavigationMode.Cycle);
         return new Box(Part.ChoiceFrame, p) { HorizontalAlignment = wide ? HorizontalAlignment.Stretch : HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center, Height = HeightOf(Part.ChoiceFrame) };
@@ -179,7 +179,7 @@ public abstract partial class Skin
     public virtual FrameworkElement Rows(IEnumerable<UIElement?> rows)
     {
         var v = new StackPanel();
-        foreach (var r in rows) if (r != null) v.Children.Add(new Border { Child = r, BorderBrush = B(T.Line), BorderThickness = new Thickness(0, v.Children.Count == 0 ? 1 : 0, 0, 1) });
+        foreach (var r in rows) if (r != null) v.Children.Add(new Border { Child = r, BorderBrush = B(T.Line), BorderThickness = new Thickness(0, v.Children.Count == 0 && r.Uid != "setting" ? 1 : 0, 0, 1) });      // settings start under their heading
         return v;
     }
     /// A setting: its name, a hint, and the control at the end.
@@ -187,7 +187,7 @@ public abstract partial class Skin
     {
         var words = Ui.V(1, Text(title, 13, FontWeights.Normal, null, false, true));
         if (!string.IsNullOrEmpty(hint)) words.Children.Add(Text(hint, 11, FontWeights.Normal, B(T.Dim), false, true).Also(t => t.MaxWidth = 560));
-        return Ui.Row(words.Also(w => w.VerticalAlignment = VerticalAlignment.Center), (control as FrameworkElement)?.Also(c => c.Margin = new Thickness(20, 0, 0, 0))).Also(r => { r.MinHeight = 46 * Look.Density; r.Margin = new Thickness(0, 5 * Look.Density, 0, 5 * Look.Density); });
+        return Ui.Row(words.Also(w => w.VerticalAlignment = VerticalAlignment.Center), (control as FrameworkElement)?.Also(c => c.Margin = new Thickness(20, 0, 0, 0))).Also(r => { r.MinHeight = 46 * Look.Density; r.Margin = new Thickness(0, 5 * Look.Density, 0, 5 * Look.Density); r.Uid = "setting"; });
     }
     /// A thing in a list: a picture, a name, a line about it, and something at the end.
     public virtual FrameworkElement Item(UIElement? icon, string title, string? sub, UIElement? right, Action? click, string tone)
@@ -245,7 +245,7 @@ public abstract partial class Skin
     public virtual FrameworkElement Act(HomeAction a, bool narrow)
     {
         var d = narrow ? 36.0 : 44; var c = new Border { Width = d, Height = d, CornerRadius = new CornerRadius(Math.Min(d / 2, Corner(Part.Icon))), Background = B(T.Surface), Child = Icon(a.Icon, narrow ? 18 : 22, B(Accent)) };
-        var words = Ui.V(0, Text(a.Title, 14, FontWeights.SemiBold, null, false, false), narrow ? null! : Text(a.Caption, 11, FontWeights.Normal, B(T.Dim), false, false)); words.VerticalAlignment = VerticalAlignment.Center; words.Margin = new Thickness(12, 0, 8, 0);
+        var words = Ui.V(0, Text(a.Title, 14, FontWeights.SemiBold, null, false, false), narrow ? null! : Text(a.Caption, 11, FontWeights.Normal, B(T.Dim), false, false)); words.VerticalAlignment = VerticalAlignment.Center; words.Margin = new Thickness(narrow ? 8 : 12, 0, narrow ? 0 : 8, 0);
         var row = new DockPanel(); DockPanel.SetDock(c, Dock.Left); row.Children.Add(c); row.Children.Add(words);
         Press p = null!; p = new Press(Part.Act, row, () => a.Act(p), $"{a.Title}. {a.Caption}") { ToolTip = narrow ? a.Caption : null }; return p;
     }
@@ -309,7 +309,7 @@ public abstract partial class Skin
     {
         var g = new Grid { MaxWidth = PageWidth, HorizontalAlignment = HorizontalAlignment.Stretch }; g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(168 * Math.Max(1, Look.TextScale)) }); g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(32) }); g.ColumnDefinitions.Add(new ColumnDefinition());
         var list = new StackPanel();
-        foreach (var i in items) { var on = i.Id == now; list.Children.Add(new Press(Part.Nav, Ui.H(10, Icon(i.Icon, 13, null, on), Ui.Lbl(i.Title, 13, on ? FontWeights.SemiBold : FontWeights.Normal)), () => pick(i.Id), i.Title) { On = on, Height = HeightOf(Part.Nav), Margin = new Thickness(0, 0, 0, 2) }); }
+        foreach (var i in items) { var on = i.Id == now; list.Children.Add(new Press(Part.Nav, Ui.H(10, Icon(i.Icon, 13, B(on ? Accent : T.Dim), on), Ui.Lbl(i.Title, 13, on ? FontWeights.SemiBold : FontWeights.Normal)), () => pick(i.Id), i.Title) { On = on, Height = HeightOf(Part.Nav), Margin = new Thickness(0, 0, 0, 2) }); }
         g.Children.Add(Ui.Scroller(list));
         var s = Ui.Scroller(new Border { Child = body, Padding = new Thickness(0, 0, 12, 24) }); Grid.SetColumn(s, 2); g.Children.Add(s);
         g.SizeChanged += (_, e) => g.ColumnDefinitions[1].Width = new GridLength(e.NewSize.Width < 720 ? 20 : 32);
@@ -419,7 +419,7 @@ public abstract partial class Skin
     /// The frame of a panel that floats on the desktop (the tray's, quick search, clipboard history).
     public virtual FrameworkElement PanelFrame(UIElement body)
     {
-        var b = new Box(Part.Panel, body) { Margin = new Thickness(14) };
+        var b = new Box(Part.Panel, body) { Margin = new Thickness(14), Padding = new Thickness(0) };
         b.Effect = new System.Windows.Media.Effects.DropShadowEffect { Color = Colors.Black, Opacity = 0.35, BlurRadius = 20, ShadowDepth = 5, Direction = 270 };
         return b;
     }

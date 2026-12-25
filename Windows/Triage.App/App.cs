@@ -581,12 +581,12 @@ public static class Shots
             if (name.Length > 0)
                 try
                 {
-                    var el = name.StartsWith("panel-") || name.EndsWith("-tray") ? (FrameworkElement)(TrayPanel.Current ?? throw new("the panel never opened")).Content : name.StartsWith("overlay-") ? GameOverlay.Picture ?? throw new("the overlay never opened") : (FrameworkElement)w.Content;
+                    var el = name.StartsWith("panel-") || name.EndsWith("-tray") ? (FrameworkElement)(TrayPanel.Current ?? throw new("the panel never opened")).Content : name.StartsWith("overlay-") ? GameOverlay.Picture ?? throw new("the overlay never opened") : stage!;
                     var k = name.StartsWith("theme-") || themes != null ? 2 : 1;      // theme pictures at 2x
-                    var rtb = new RenderTargetBitmap((int)Math.Ceiling(el.ActualWidth * k), (int)Math.Ceiling(el.ActualHeight * k), 96 * k, 96 * k, PixelFormats.Pbgra32);
-                    // drawn by itself, so a margin around it (the panel's shadow) doesn't shift it out of the picture
-                    var v = new DrawingVisual(); using (var dc = v.RenderOpen()) dc.DrawRectangle(new VisualBrush(el) { Stretch = Stretch.None, AlignmentX = AlignmentX.Left, AlignmentY = AlignmentY.Top, ViewboxUnits = BrushMappingMode.Absolute, Viewbox = new Rect(0, 0, el.ActualWidth, el.ActualHeight) }, null, new Rect(0, 0, el.ActualWidth, el.ActualHeight));
-                    rtb.Render(name.EndsWith("-tray") ? v : el);
+                    double wide = el.ActualWidth + el.Margin.Left + el.Margin.Right, tall = el.ActualHeight + el.Margin.Top + el.Margin.Bottom;      // with the panel's shadow
+                    var rtb = new RenderTargetBitmap((int)Math.Ceiling(wide * k), (int)Math.Ceiling(tall * k), 96 * k, 96 * k, PixelFormats.Pbgra32);
+                    if (themes != null) { var desk = new DrawingVisual(); using (var dc = desk.RenderOpen()) dc.DrawRectangle(Skin.B(Skin.Current.T.Dark ? Color.FromRgb(0x22, 0x41, 0x3D) : Color.FromRgb(0xB9, 0xC7, 0xC1)), null, new Rect(0, 0, wide, tall)); rtb.Render(desk); }
+                    rtb.Render(el);
                     var enc = new PngBitmapEncoder(); enc.Frames.Add(BitmapFrame.Create(rtb));
                     using var f = File.Create(Path.Combine(dir, numbered ? $"{i:00}-{name}.png" : name + ".png")); enc.Save(f);
                 }
@@ -598,12 +598,20 @@ public static class Shots
         timer.Start();
     }
 
+    static FrameworkElement? stage;
+    /// The window's insides at an exact size, whatever the build machine's screen is, and with no pointer over them.
+    static void Stage(Shell w, double width, double height)
+    {
+        if (stage == null) { stage = (FrameworkElement)w.Content; w.Content = null; w.Content = new System.Windows.Controls.Canvas { Children = { stage }, IsHitTestVisible = false }; }
+        stage.Width = width; stage.Height = height;
+    }
+
     static void Story(Shell w, List<(string name, Action act)> plan)
     {
         foreach (var (id, mode, name) in themes!)
         {
             void Add(string page, Action act) => plan.Add(($"{name}-{page}", act));
-            Add("home", () => { TrayPanel.Current?.Hide(); w.Width = 1200; w.Height = 736; Store.Set("theme.mode", mode ?? "auto"); if (Triage.Theme.ID == id) Look.Reload(); else Triage.Theme.ID = id; w.Go("home"); });
+            Add("home", () => { TrayPanel.Current?.Hide(); Stage(w, 1200, 736); Store.Set("theme.mode", mode ?? "auto"); if (Triage.Theme.ID == id) Look.Reload(); else Triage.Theme.ID = id; w.Go("home"); });
             Add("heart", () => w.Go("heart"));
             Add("files", () => { w.Go("place:" + Demo.Downloads); if (w.Page is FilesPage f) { var p = f.Active; p.Sort = "size"; p.Asc = false; p.Selection.Clear(); p.Selection.Add(Demo.Downloads + @"\Printer setup.exe"); f.Render(); w.Toast("“Old invoice.zip” is in the Recycle Bin.", () => { }); } });
             Add("space", () => w.Go("clean"));
@@ -616,13 +624,13 @@ public static class Shots
             Add("extra", () => { if (Skin.Current.OwnPage("slow", w) != null) w.Go("slow"); });
             Add("tray", () => TrayPanel.Make().Show("vitals"));
             Add("question", () => { TrayPanel.Current?.Hide(); w.Go("clean"); if (w.Page is CleanPage c) w.ShowQuestion(c.PickedQuestion); });
-            Add("home-900", () => { w.ShowQuestion(null); w.Width = 900; w.Height = 600; w.Go("home"); });
+            Add("home-900", () => { w.ShowQuestion(null); Stage(w, 900, 600); w.Go("home"); });
         }
     }
 
     static void Everything(Shell w, List<(string name, Action act)> plan)
     {
-        w.Width = 1360; w.Height = 860;
+        Stage(w, 1360, 860);
         void Page(string r) => plan.Add((r.Replace(":", "-"), () => w.Go(r)));
         foreach (var r in new[] { "home", "heart", "apps", "files", "clean", "hardware", "utilities", "search" }) Page(r);
         foreach (var s in SettingsPage.Sections) Page(s.Route);

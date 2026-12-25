@@ -83,12 +83,12 @@ public sealed class AppsPage : PageBase
     }
     void Flip(AppUsage a) { if (!open.Add(a.Id)) open.Remove(a.Id); list.Refresh(); }
 
-    static Col[] Cols(bool narrow) => narrow ? new Col[] { new("", 34), new("App", 0, "name"), new("Processor", 84, "cpu", true), new("Memory", 84, "memory", true), new("", 84, null, true) }
-        : new Col[] { new("", 34), new("App", 0, "name"), new("Processor", 110, "cpu", true), new("Memory", 110, "memory", true), new("Processor, last 90 seconds", 190), new("", 84, null, true) };
+    static Col[] Cols(bool narrow) => narrow ? new Col[] { new("", 40), new("App", 0, "name"), new("Processor", 84, "cpu", true), new("Memory", 84, "memory", true), new("", 84, null, true) }
+        : new Col[] { new("", 40), new("App", 0, "name"), new("Processor", 110, "cpu", true), new("Memory", 110, "memory", true), new("Last 90 seconds, to 20%", 190), new("", 84, null, true) };
 
     protected override UIElement Build()
     {
-        var field = Ui.Field(filter, "Filter", 160);
+        var field = Ui.Field(filter, "Filter", 128); Aid.SetSign(field, "filter");
         field.TextChanged += (_, _) => { filter = field.Text; list.Refresh(); };
         FrameworkElement more = null!;
         more = Ui.IconBtn("more", () =>
@@ -104,7 +104,7 @@ public sealed class AppsPage : PageBase
         return Ui.Page("Apps", Sentence, null, Ui.H(8, field, pick, more), new UIElement?[]
         {
             new Adapt(n => Ui.V(0, Table.Header(Cols(n), sortKey, asc, Sort))), list,
-            Ui.Note("Each little line runs from 0 to 20%. Quit asks an app to close the normal way, so you can save first."),
+            Ui.Note("Quit asks an app to close the normal way, so you can save first."),
         });
     }
 
@@ -122,7 +122,7 @@ public sealed class AppsPage : PageBase
             if (!narrow) cells.Add(Ui.Spark(a.History, 20, "app", 26).Also(x => x.HorizontalAlignment = HorizontalAlignment.Stretch));
             cells.Add(a.IsSystem ? null : Ui.Btn("Quit", () => Quit(app)));
             var row = Table.Row(cols, cells, click: () => Flip(app));
-            row.MinHeight = 46 * Look.Density; row.ContextMenu = MenuFor(a);
+            row.MinHeight = 41 * Look.Density; row.ContextMenu = MenuFor(a);
             v.Children.Add(new Border { Child = row, BorderBrush = Look.Stroke, BorderThickness = new Thickness(0, 0, 0, 1) });
             if (!open.Contains(a.Id)) continue;
             foreach (var p in a.Processes.OrderByDescending(p => p.Cpu).ThenByDescending(p => p.Memory).Take(60))
