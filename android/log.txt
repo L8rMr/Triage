@@ -1,5 +1,1 @@
-SkinTest > everyKitThemeWorks FAILED
-    java.lang.AssertionError at SkinTest.kt:79
-186 tests completed, 1 failed
-> Task :app:testDebugUnitTest FAILED
-BUILD FAILED in 4m 12s
+BUILD SUCCESSFUL in 6m 12s
