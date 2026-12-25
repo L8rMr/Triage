@@ -25,9 +25,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Share
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -46,17 +43,19 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.alenlvovich.triage.ui.components.ThemeBackdrop
+import com.alenlvovich.triage.ui.skin.CircularProgressIndicator
+import com.alenlvovich.triage.ui.skin.Icon
+import com.alenlvovich.triage.ui.skin.IconButton
 import com.alenlvovich.triage.ui.theme.Triage
+import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import java.io.File
 
 /** Android's own PDF renderer, one page at a time (it can't do two at once), off the main thread. */
 class PdfPages(file: File) : AutoCloseable {
@@ -160,7 +159,7 @@ private fun ZoomImage(file: File) {
     }
     Box(Modifier.fillMaxSize().transformable(t), contentAlignment = Alignment.Center) {
         val b = bmp
-        if (b == null) CircularProgressIndicator(color = Triage.palette.accent)
+        if (b == null) CircularProgressIndicator()
         else Image(b.asImageBitmap(), null, Modifier.fillMaxSize().graphicsLayer(scaleX = scale, scaleY = scale, translationX = dx, translationY = dy),
             contentScale = ContentScale.Fit)
     }
@@ -194,6 +193,6 @@ private fun TextPreview(file: File) {
         }
     }
     Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).horizontalScroll(rememberScrollState()).padding(14.dp)) {
-        Text(text, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall, color = Triage.palette.text)
+        Text(text, style = com.alenlvovich.triage.ui.skin.LocalSkin.current.code(MaterialTheme.typography.bodySmall), color = Triage.palette.text)
     }
 }

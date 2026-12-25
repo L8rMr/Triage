@@ -1,15 +1,10 @@
 package com.alenlvovich.triage.feature.files
 
-import androidx.compose.material.icons.outlined.Info
-import com.alenlvovich.triage.ui.components.SwipeTint
-import com.alenlvovich.triage.ui.components.SwipeRow
-import com.alenlvovich.triage.ui.components.SwipeAction
 import android.webkit.MimeTypeMap
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -24,23 +19,24 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.DriveFileMove
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.filled.ArrowUpward
+import androidx.compose.material.icons.filled.Autorenew
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Computer
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.CreateNewFolder
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Draw
-import androidx.compose.material.icons.filled.Autorenew
+import androidx.compose.material.icons.filled.DriveFileMove
 import androidx.compose.material.icons.filled.DriveFileRenameOutline
+import androidx.compose.material.icons.filled.FileCopy
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Info
@@ -48,29 +44,19 @@ import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PhoneAndroid
 import androidx.compose.material.icons.filled.PhotoLibrary
+import androidx.compose.material.icons.filled.Restore
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.UploadFile
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
-import androidx.compose.material.icons.filled.Computer
-import androidx.compose.material.icons.filled.FileCopy
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -80,30 +66,40 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import com.alenlvovich.triage.core.Core
-import com.alenlvovich.triage.feature.tools.openTool
 import com.alenlvovich.triage.core.files.PhoneDrive
 import com.alenlvovich.triage.core.link.MacLink
 import com.alenlvovich.triage.core.link.Phase
 import com.alenlvovich.triage.core.link.args
-import androidx.compose.material.icons.filled.Restore
 import com.alenlvovich.triage.core.models.FileEntry
 import com.alenlvovich.triage.core.models.decodeOrNull
+import com.alenlvovich.triage.feature.tools.openTool
+import com.alenlvovich.triage.ui.components.SwipeAction
+import com.alenlvovich.triage.ui.components.SwipeRow
+import com.alenlvovich.triage.ui.components.SwipeTint
 import com.alenlvovich.triage.ui.components.ThemeBackdrop
+import com.alenlvovich.triage.ui.components.themedCard
 import com.alenlvovich.triage.ui.nav.TitleBar
+import com.alenlvovich.triage.ui.skin.AlertDialog
+import com.alenlvovich.triage.ui.skin.DropdownMenu
+import com.alenlvovich.triage.ui.skin.DropdownMenuItem
+import com.alenlvovich.triage.ui.skin.HorizontalDivider
+import com.alenlvovich.triage.ui.skin.Icon
+import com.alenlvovich.triage.ui.skin.IconButton
+import com.alenlvovich.triage.ui.skin.OutlinedTextField
+import com.alenlvovich.triage.ui.skin.TextButton
 import com.alenlvovich.triage.ui.theme.Triage
+import java.io.File
+import java.time.LocalDate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonPrimitive
-import java.io.File
-import java.time.LocalDate
 
 private const val PRO = "Remote files"
 
@@ -373,10 +369,10 @@ fun FolderScreen(nav: NavHostController, path: String, global: Boolean = false, 
                 // Up one folder: the back button goes to the last screen you saw, which after a search or a jump isn't the folder above
                 val up = Paths.parent(path)
                 if (!global && !selecting && up.isNotEmpty() && up != path)
-                    IconButton(onClick = { nav.navigate(folderRoute(up, phone = src.phone)) }) { Icon(Icons.Filled.ArrowUpward, "Up one folder", tint = p.accent) }
-                if (selecting) TextButton(onClick = { selecting = false; selection = emptySet() }) { Text("Done", color = p.accent, fontWeight = FontWeight.SemiBold) }
+                    IconButton(onClick = { nav.navigate(folderRoute(up, phone = src.phone)) }) { Icon(Icons.Filled.ArrowUpward, "Up one folder") }
+                if (selecting) TextButton(onClick = { selecting = false; selection = emptySet() }) { Text("Done") }
                 else Box {
-                    IconButton(onClick = { topMenu = true }) { Icon(Icons.Filled.MoreVert, "More", tint = p.accent) }
+                    IconButton(onClick = { topMenu = true }) { Icon(Icons.Filled.MoreVert, "More") }
                     DropdownMenu(topMenu, onDismissRequest = { topMenu = false }) {
                         if (src.phone && !inTrash) { MenuRow("New Folder", Icons.Filled.CreateNewFolder) { topMenu = false; newName = "New Folder"; makingFolder = true }; HorizontalDivider() }
                         if (canEdit && !src.phone) {
@@ -414,11 +410,10 @@ fun FolderScreen(nav: NavHostController, path: String, global: Boolean = false, 
                 placeholder = { Text(if (global) "Ask ${w.whose}" else "Search this folder") },
                 leadingIcon = { Icon(Icons.Filled.Search, null, tint = p.secondary) },
                 trailingIcon = { if (query.isNotEmpty()) IconButton(onClick = { query = ""; results = null }) { Icon(Icons.Filled.Close, "Clear", tint = p.secondary) } },
-                singleLine = true, shape = RoundedCornerShape(12.dp),
+                singleLine = true,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(onSearch = { scope.launch { search() } }),
-                colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = p.accent, unfocusedBorderColor = p.stroke, focusedTextColor = p.text, unfocusedTextColor = p.text, cursorColor = p.accent),
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
             )
             PullToRefreshBox(isRefreshing = refreshing, onRefresh = { scope.launch { refreshing = true; refresh(); refreshing = false } }, modifier = Modifier.weight(1f)) {
                 val empty = !loading && shown.isEmpty()
@@ -456,7 +451,7 @@ fun FolderScreen(nav: NavHostController, path: String, global: Boolean = false, 
                 }
                 if (empty) Text(if (results != null) "Nothing matched." else "This folder is empty.",
                     Modifier.align(Alignment.TopCenter).padding(top = 40.dp), color = p.secondary)
-                if (loading && shown.isEmpty()) androidx.compose.material3.CircularProgressIndicator(Modifier.align(Alignment.Center), color = p.accent)
+                if (loading && shown.isEmpty()) com.alenlvovich.triage.ui.skin.CircularProgressIndicator(Modifier.align(Alignment.Center))
             }
             if (selecting) SelectionBar(
                 count = selection.size, bytes = FileWords.totalBytes(picked), canEdit = canEdit,
@@ -483,7 +478,7 @@ fun FolderScreen(nav: NavHostController, path: String, global: Boolean = false, 
             onDismissRequest = { confirmTrash = null },
             title = { Text(if (inTrash) "Delete ${if (t.size == 1) "“${t[0].name}”" else "${t.size} items"} for good?" else FileWords.trashTitle(t, w.trash)) },
             text = { Text(if (inTrash) "This can't be undone." else if (src.phone) "They stay in Triage's Trash for ${PhoneDrive.KEEP_DAYS} days, so you can still put them back." else "They go to the ${w.trash} on $macName, so you can still put them back.") },
-            confirmButton = { TextButton(onClick = { confirmTrash = null; trash(t) }) { Text(if (inTrash) "Delete" else "Move to ${w.trash}", color = p.warn) } },
+            confirmButton = { TextButton(onClick = { confirmTrash = null; trash(t) }, danger = true) { Text(if (inTrash) "Delete" else "Move to ${w.trash}") } },
             dismissButton = { TextButton(onClick = { confirmTrash = null }) { Text("Cancel") } },
         )
     }
@@ -546,7 +541,8 @@ fun NameDialog(title: String, value: String, onChange: (String) -> Unit, confirm
 private fun SelectionBar(count: Int, bytes: Double, canEdit: Boolean, anyFiles: Boolean, anyTrashable: Boolean, any: Boolean,
                          onSave: () -> Unit, onMove: () -> Unit, onCopy: () -> Unit, onTrash: () -> Unit) {
     val p = Triage.palette
-    Row(Modifier.fillMaxWidth().background(p.card).padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically,
+    com.alenlvovich.triage.ui.nav.Pinned()
+    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).themedCard().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween) {
         IconButton(onClick = onSave, enabled = anyFiles) { Icon(if (LocalFiles.current.phone) Icons.Filled.Share else Icons.Filled.PhoneAndroid, if (LocalFiles.current.phone) "Share" else "To Phone", tint = if (anyFiles) p.accent else p.stroke) }
         IconButton(onClick = onMove, enabled = canEdit && anyTrashable) { Icon(Icons.Filled.DriveFileMove, "Move", tint = if (canEdit && anyTrashable) p.accent else p.stroke) }

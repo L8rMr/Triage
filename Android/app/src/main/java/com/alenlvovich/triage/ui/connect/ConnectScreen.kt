@@ -31,15 +31,8 @@ import androidx.compose.material.icons.filled.LaptopMac
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -56,7 +49,6 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -67,13 +59,19 @@ import com.alenlvovich.triage.core.discovery.Found
 import com.alenlvovich.triage.core.link.Card
 import com.alenlvovich.triage.core.link.MacLink
 import com.alenlvovich.triage.core.link.Phase
-import com.alenlvovich.triage.ui.components.MainButton
-import com.alenlvovich.triage.ui.components.Headline
-import com.alenlvovich.triage.ui.components.ButtonKind
 import com.alenlvovich.triage.ui.components.Badge
-import com.alenlvovich.triage.ui.components.Pulse
+import com.alenlvovich.triage.ui.components.ButtonKind
+import com.alenlvovich.triage.ui.components.Headline
+import com.alenlvovich.triage.ui.components.MainButton
 import com.alenlvovich.triage.ui.components.ThemeBackdrop
 import com.alenlvovich.triage.ui.components.themedCard
+import com.alenlvovich.triage.ui.skin.Button
+import com.alenlvovich.triage.ui.skin.CircularProgressIndicator
+import com.alenlvovich.triage.ui.skin.Icon
+import com.alenlvovich.triage.ui.skin.LinearProgressIndicator
+import com.alenlvovich.triage.ui.skin.OutlinedButton
+import com.alenlvovich.triage.ui.skin.OutlinedTextField
+import com.alenlvovich.triage.ui.skin.TextButton
 import com.alenlvovich.triage.ui.theme.Triage
 import kotlinx.coroutines.delay
 
@@ -126,7 +124,7 @@ fun ConnectScreen(link: MacLink, version: String) {
             Column(Modifier.widthIn(max = 560.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(28.dp)) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Spacer(Modifier.height(30.dp))
-                    Pulse(if (connecting) 72f else 0f, p.accent, Modifier.fillMaxWidth().height(120.dp))
+                    com.alenlvovich.triage.feature.heart.EcgView(72.0, p.accent, Modifier.fillMaxWidth().height(120.dp), flat = !connecting, plain = true)
                     Text(title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = p.text, textAlign = TextAlign.Center)
                     Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = p.secondary, textAlign = TextAlign.Center)
                 }
@@ -167,7 +165,7 @@ private fun Welcome(link: MacLink, onWiFi: Boolean) {
                     Step(2, androidx.compose.ui.text.AnnotatedString("Open Triage there, then choose Settings › Phone"))
                     Step(3, androidx.compose.ui.text.AnnotatedString("Turn on access, and come back here"))
                     Row(Modifier.padding(top = 18.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        CircularProgressIndicator(Modifier.size(18.dp), color = p.secondary, strokeWidth = 2.dp)
+                        CircularProgressIndicator(Modifier.size(18.dp))
                         Text(if (onWiFi) "Looking on this Wi-Fi…" else "Join the same Wi-Fi as your computer to pair", style = MaterialTheme.typography.bodyMedium, color = p.secondary)
                     }
                     var slow by remember { mutableStateOf(false) }
@@ -307,7 +305,7 @@ private fun MacList(link: MacLink, lan: List<Found>, away: List<Card>, onWiFi: B
             if (l != null && l !== link) Core.links.select(l) else link.connectAnywhere(c, lan)
         }
         if (lan.isEmpty() && away.isEmpty()) {
-            CircularProgressIndicator(Modifier.size(22.dp).padding(top = 8.dp), color = p.accent, strokeWidth = 2.dp)
+            CircularProgressIndicator(Modifier.size(22.dp).padding(top = 8.dp))
             Text(if (onWiFi) "Looking on this Wi-Fi…" else "Looking for your computers…", style = MaterialTheme.typography.bodySmall, color = p.secondary, textAlign = TextAlign.Center)
             if (!onWiFi) Text("Pair on the same Wi-Fi as your computer first. After that, the phone finds it from anywhere your router allows.",
                 style = MaterialTheme.typography.labelSmall, color = p.secondary.copy(alpha = 0.7f), textAlign = TextAlign.Center)
@@ -318,7 +316,7 @@ private fun MacList(link: MacLink, lan: List<Found>, away: List<Card>, onWiFi: B
         // never paired a computer: maybe it doesn't have Triage yet
         val links by Core.links.all.collectAsState()
         if (lan.isEmpty() && away.isEmpty() && remembered == null && links.size <= 1) GetComputerCard(Modifier.padding(top = 6.dp))
-        TextButton(onClick = { showAddress = !showAddress }) { Text("Not listed? Type its address", color = p.secondary) }
+        TextButton(onClick = { showAddress = !showAddress }) { Text("Not listed? Type its address") }
         AnimatedVisibility(showAddress) { AddressField(link) }
         PairAnywhere(link)
         if (remembered != null) TextButton(onClick = { PhoneOnly.open.value = true }) { Text("Files on this phone") }
@@ -374,7 +372,7 @@ private fun CodeEntry(link: MacLink, wrong: Boolean) {
                             Modifier.size(44.dp, 58.dp).background(p.card, RoundedCornerShape(12.dp))
                                 .border(if (here) 2.dp else 1.dp, if (here) p.accent else p.stroke.copy(alpha = 0.5f), RoundedCornerShape(12.dp)),
                             contentAlignment = Alignment.Center,
-                        ) { Text(ch, fontSize = 30.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace, color = p.accent) }
+                        ) { Text(ch, style = com.alenlvovich.triage.ui.skin.LocalSkin.current.code(MaterialTheme.typography.bodyLarge).copy(fontSize = 30.sp, fontWeight = FontWeight.Bold), color = p.accent) }
                         Spacer(Modifier.width(if (i == 2) 14.dp else 8.dp))
                     }
                 }
@@ -395,7 +393,7 @@ private fun CodeEntry(link: MacLink, wrong: Boolean) {
             Icon(Icons.Filled.Warning, null, tint = p.warn, modifier = Modifier.size(16.dp)); Spacer(Modifier.width(6.dp))
             Text(warn, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold, color = p.warn, textAlign = TextAlign.Center)
         }
-        TextButton(onClick = { link.disconnect(); code = "" }) { Text("Cancel", color = p.secondary) }
+        TextButton(onClick = { link.disconnect(); code = "" }) { Text("Cancel") }
     }
     if (scanning) PairScanner(onFound = { scanning = false; link.submitQr(it) }, onCancel = { scanning = false })
 }
@@ -434,13 +432,13 @@ private fun Connecting(link: MacLink, target: String) {
     val plain = com.alenlvovich.triage.core.link.ConnWords.step(step, com.alenlvovich.triage.core.link.Computers.pretty(target))
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            CircularProgressIndicator(Modifier.size(20.dp), color = p.accent, strokeWidth = 2.dp)
+            CircularProgressIndicator(Modifier.size(20.dp))
             Text(plain, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, color = p.text)
         }
         if (details) {
             val t = ((now - started) / 1000).toInt().coerceAtLeast(0)
             val left = (link.giveUpSeconds - t).coerceAtLeast(0)
-            LinearProgressIndicator(progress = { (t.toFloat() / link.giveUpSeconds).coerceAtMost(1f) }, Modifier.width(240.dp), color = p.accent)
+            LinearProgressIndicator(progress = { (t.toFloat() / link.giveUpSeconds).coerceAtMost(1f) }, Modifier.width(240.dp))
             Text("$t s · gives up in $left s", style = MaterialTheme.typography.labelSmall, color = p.secondary)
             if (step.isNotEmpty()) Text(step, style = MaterialTheme.typography.bodySmall, color = p.secondary, textAlign = TextAlign.Center)
         }

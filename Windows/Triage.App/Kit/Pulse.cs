@@ -60,10 +60,17 @@ public sealed class PulseLine : FrameworkElement
     }
 
     /// The line's height at a place on the beat clock; the beats on either side count too, so they join smoothly.
-    static double Level(double b, double rr)
+    /// No two beats are quite alike: each is a little taller or shorter, and a little early or late, with the breath. `first`
+    /// counts the beats before this pass, so the next one never repeats it.
+    static double Wobble(double x) { var s = Math.Sin(x * 12.9898) * 43758.5453; return (s - Math.Floor(s)) * 2 - 1; }
+    static double Tall(double beat) => 0.86 + 0.09 * Math.Sin(beat * 2 * Math.PI / 5.3) + 0.05 * Wobble(beat);
+    static double Late(double beat) => 0.05 * Math.Sin(beat * 2 * Math.PI / 5.6) + 0.02 * Wobble(beat + 0.5);
+    double first;
+
+    double Level(double b, double rr)
     {
         var i = Math.Floor(b); var y = 0.0;
-        for (var j = i - 1; j <= i + 1; j++) y += Shape((b - j - At) * rr, rr);
+        for (var j = i - 1; j <= i + 1; j++) y += Shape((b - j - At - Late(first + j)) * rr, rr) * Tall(first + j);
         return y;
     }
 
@@ -104,24 +111,11 @@ public sealed class PulseLine : FrameworkElement
         if (head >= w)
         {
             head -= w; old = fresh; oldLine = stale ? null : freshLine; fresh = new double[old.Length];
-            var before = per; Layout(s); head *= per / before;
+            first += n; var before = per; Layout(s); head *= per / before;
             Ahead(0);
         }
         else if (Math.Abs(Now - drawnBpm) >= 0.5) Ahead(head);
         InvalidateVisual();
-    }
-
-    /// If this lands inside a bump or the spike, the next flat place: nothing is drawn cut in half.
-    double Flat(double x)
-    {
-        double rr = 60 / Now, k = Math.Sqrt(rr), pr = 0.16 * Math.Min(1, Math.Sqrt(rr / 0.6));
-        foreach (var (a, b) in new[] { (-pr - 0.055, -pr + 0.055), (-0.055, 0.06), (0.285 * k - 0.13 * k, 0.285 * k + 0.095 * k) })
-        {
-            if (x >= w) break;
-            var t = (x / per % 1 - At) * rr; if (t > rr + a) t -= rr;
-            if (t > a && t < b) x += (b - t) / rr * per;
-        }
-        return x;
     }
 
     StreamGeometry Line(double[] ys, PulseStyle s)
@@ -182,7 +176,8 @@ public sealed class PulseLine : FrameworkElement
             dc.Pop();
         }
         if (still) { Draw(freshLine, 0, w); return; }
-        var p = s.Pixel; double at = p > 0 ? Math.Floor(head / p) * p : head, back = Flat(head + s.Gap); if (p > 0) back = Math.Ceiling(back / p) * p;
+        var p = s.Pixel; double at = p > 0 ? Math.Floor(head / p) * p : head, back = head + s.Gap;      // a narrow gap just ahead of the pen, as on a monitor: it wipes a sliver, never a whole beat
+        if (p > 0) back = Math.Ceiling(back / p) * p;
         Draw(freshLine, 0, at);
         if (back < w) Draw(oldLine ??= Line(old, s), back, w, !s.Flat);
         var y = h * s.Base - (h * s.Base - h * s.Top) * fresh[Col(head)];

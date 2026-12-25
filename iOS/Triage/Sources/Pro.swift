@@ -288,7 +288,7 @@ struct ProGate<Content: View>: View {
         } else {
             ScrollView { ProLocked(feature: feature).padding(20) }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(Color.glass900)
+                .modifier(PageFrame(title: feature, help: "\(feature) is part of the full version."))
         }
     }
 }
@@ -301,10 +301,10 @@ struct ProLocked: View {
 
     var body: some View {
         VStack(spacing: 12) {
-            Image(systemName: "lock.fill").font(.title).foregroundStyle(Color.quiet)
-            Text(feature).font(.title3.weight(.semibold))
+            Icon("lock.fill").type(.title).foregroundStyle(Color.quiet)
+            Headline(feature, small: true)
             Text("Part of the full version. \(price) once, for 3 computers and every phone." + (pro.refusedBy.map { " The free trial on \(Computers.display($0)) has ended." } ?? (pro.trialStarted == nil ? " Try it free for 14 days." : "")))
-                .font(.subheadline).foregroundStyle(Color.quiet).multilineTextAlignment(.center)
+                .type(.subheadline).foregroundStyle(Color.quiet).multilineTextAlignment(.center)
             WhatYouGet().padding(.vertical, 6)
             Button { Task { await pro.buy(ProIDs.pro) } } label: {
                 Text(pro.busy == ProIDs.pro ? "Buying…" : "Buy for \(price), Once").frame(maxWidth: .infinity)
@@ -315,28 +315,27 @@ struct ProLocked: View {
                     .buttonStyle(MainButton(kind: .soft)).disabled(pro.busy != nil)
             }
             if pro.webLinkAllowed {
-                Link("Buy on the web", destination: ProIDs.buyOnWeb).font(.footnote)
+                Link("Buy on the web", destination: ProIDs.buyOnWeb).type(.footnote)
             }
-            Button("Already Paid? Restore It") { Task { await pro.restore() } }.font(.subheadline.weight(.semibold)).frame(minHeight: 44)
+            Button("Already Paid? Restore It") { Task { await pro.restore() } }.buttonStyle(.word)
             Text("Have a key? Paste it in Settings › Full version. If your computer has the full version, connect to it and this phone gets it too.")
-                .font(.footnote).foregroundStyle(Color.quiet).multilineTextAlignment(.center)
-            if let n = pro.note { Text(n).font(.footnote).foregroundStyle(.orange) }
+                .type(.footnote).foregroundStyle(Color.quiet).multilineTextAlignment(.center)
+            if let n = pro.note { Text(n).type(.footnote).foregroundStyle(Color.amber) }
         }
         .padding(20)
         .frame(maxWidth: 420)
-        .modifier(ThemedCard())
+        .modifier(Carded())
     }
 }
 
 struct ProAskSheet: View {
     let ask: ProAsk
     var body: some View {
-        VStack(spacing: 12) {
+        ScrollView { VStack(spacing: 12) {
             ProLocked(feature: ask.feature)
-            Button("Not now") { Pro.shared.asking = nil }
-        }
+            Button("Not Now") { Pro.shared.asking = nil }.buttonStyle(.word)
+        } }
         .padding().frame(maxWidth: .infinity, maxHeight: .infinity)
-        .themeBackdrop()
         .presentationDetents([.large])
     }
 }
@@ -345,14 +344,14 @@ struct ProAskSheet: View {
 struct WhatYouGet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("The full version adds").font(.headline)
+            Text("The full version adds").type(.headline)
             ForEach(["See and use its screen from here", "Open, send, and clean up its files", "Quit apps, change the volume, and every other tool", "Answer your AI's questions", "More than one computer"], id: \.self) { t in
                 HStack(alignment: .firstTextBaseline, spacing: 10) {
-                    Image(systemName: "checkmark").font(.subheadline.weight(.bold)).foregroundStyle(Color.phosphor).accessibilityHidden(true)
+                    Icon("checkmark").type(.subheadline.weight(.bold)).foregroundStyle(Color.phosphor).accessibilityHidden(true)
                     Text(t)
                 }
             }
-            Text("Seeing how it's doing, and the widget, stay free.").font(.subheadline).foregroundStyle(Color.quiet)
+            Text("Seeing how it's doing, and the widget, stay free.").type(.subheadline).foregroundStyle(Color.quiet)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -369,26 +368,26 @@ struct ProSection: View {
         Section {
             let plan = pro.plan
             VStack(alignment: .leading, spacing: 4) {
-                Label { Text(PlanWords.title(plan)).font(.headline) } icon: {
-                    Image(systemName: plan.unlocked ? "checkmark.seal.fill" : "seal").foregroundStyle(plan.unlocked ? Color.phosphor : Color.quiet)
+                Label { Text(PlanWords.title(plan)).type(.headline) } icon: {
+                    Icon(plan.unlocked ? "checkmark.seal.fill" : "seal").foregroundStyle(plan.unlocked ? Color.phosphor : Color.quiet)
                 }
-                Text(PlanWords.line(plan)).font(.subheadline).foregroundStyle(Color.quiet)
+                Text(PlanWords.line(plan)).type(.subheadline).foregroundStyle(Color.quiet)
             }
             if pro.keyRevoked {
                 Text("The key on this phone was turned off, usually because it was shared publicly. If you bought it, reply to your receipt email and we'll send a new one.")
-                    .font(.footnote).foregroundStyle(Color.amber)
+                    .type(.footnote).foregroundStyle(Color.amber)
             } else if pro.betaEnded && !plan.unlocked {
-                Text("\(LicenseInfo.betaEndedTitle) \(LicenseInfo.betaEndedLine)").font(.footnote).foregroundStyle(Color.quiet)
+                Text("\(LicenseInfo.betaEndedTitle) \(LicenseInfo.betaEndedLine)").type(.footnote).foregroundStyle(Color.quiet)
                 if pro.webLinkAllowed { Link("Keep the Full Version, $5 Once", destination: LicenseInfo.betaOfferURL) }
             }
             // nothing to sell to someone who has it; a trial can always be bought out of
             if plan.sells {
-                WhatYouGet().padding(.vertical, 4).listRowSeparator(.hidden)
-                Text("Once, not a subscription. For 3 computers and every phone you have.").font(.subheadline).listRowSeparator(.hidden)
+                WhatYouGet().padding(.vertical, 4).bareRow()
+                Text("Once, not a subscription. For 3 computers and every phone you have.").type(.subheadline).bareRow()
                 Button(pro.busy == ProIDs.pro ? "Buying…" : "Buy for \(pro.products[ProIDs.pro]?.displayPrice ?? "$5"), Once") {
                     Task { await pro.buy(ProIDs.pro) }
                 }
-                .buttonStyle(MainButton()).disabled(pro.busy != nil).listRowSeparator(.hidden)
+                .buttonStyle(MainButton()).disabled(pro.busy != nil).bareRow()
                 if pro.trialStarted == nil, plan == .free {
                     Button("Try Free for 14 Days") { Task { await pro.buy(ProIDs.trial) } }.buttonStyle(MainButton(kind: .soft)).disabled(pro.busy != nil)
                 }
@@ -396,8 +395,8 @@ struct ProSection: View {
             }
             if let key = pro.key {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Your key for Macs and PCs").font(.caption).foregroundStyle(Color.quiet)
-                    Text(key).font(.caption.monospaced()).textSelection(.enabled)
+                    Text("Your key for Macs and PCs").type(.caption).foregroundStyle(Color.quiet)
+                    Text(key).type(.caption.monospaced()).textSelection(.enabled)
                 }
                 Button("Copy Key") { Pasteboard.copyLocal(key) }      // this phone only (no Universal Clipboard), gone in 2 minutes
                 if link.phase == .ready, link.supports("license"), link.needsKey {
@@ -406,7 +405,7 @@ struct ProSection: View {
             }
             if pro.key == nil { KeyEntry() }
             Button("Restore Purchases") { Task { await pro.restore() } }
-            if let n = pro.note { Text(n).font(.footnote).foregroundStyle(Color.quiet) }
+            if let n = pro.note { Text(n).type(.footnote).foregroundStyle(Color.quiet) }
         } header: { Text("Full version").head() }
     }
 }
@@ -419,18 +418,19 @@ private struct KeyEntry: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Have a key? Tap Unlock Triage in your receipt email, or paste it here.").font(.caption).foregroundStyle(Color.quiet)
+            Text("Have a key? Tap Unlock Triage in your receipt email, or paste it here.").type(.caption).foregroundStyle(Color.quiet)
             TextField("TRIAGE-XXXXXXXX-…", text: $text, axis: .vertical)
-                .font(.caption.monospaced()).lineLimit(2...4)
+                .lineLimit(2...4)
                 .textInputAutocapitalization(.characters).autocorrectionDisabled()
                 .onSubmit { error = pro.enter(text) }
+                .fielded(trouble: error != nil)
             HStack {
                 Button("Enter Key") { error = pro.enter(text) }.disabled(text.isEmpty)
                 Spacer()
                 Button("Paste") { text = UIPasteboard.general.string ?? ""; error = pro.enter(text) }
             }
-            .buttonStyle(.borderless)
-            if let error { Text(error).font(.footnote).foregroundStyle(.orange) }
+            .buttonStyle(.word)
+            if let error { Text(error).type(.footnote).foregroundStyle(Color.amber) }
         }
     }
 }

@@ -1,40 +1,20 @@
 package com.alenlvovich.triage.feature.heart
 
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.BatteryChargingFull
-import androidx.compose.material.icons.filled.BatteryAlert
-import androidx.compose.material.icons.filled.BatteryStd
-import androidx.compose.material.icons.filled.SettingsInputAntenna
-import androidx.compose.material.icons.filled.TouchApp
-import androidx.compose.material.icons.outlined.TouchApp
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
+import androidx.compose.material.icons.outlined.Layers
+import androidx.compose.material.icons.outlined.Storage
+import androidx.compose.material.icons.outlined.Thermostat
+import androidx.compose.material.icons.outlined.Timeline
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -48,11 +28,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
@@ -61,14 +36,14 @@ import com.alenlvovich.triage.core.link.Phase
 import com.alenlvovich.triage.core.models.Fmt
 import com.alenlvovich.triage.core.models.Vitals
 import com.alenlvovich.triage.feature.home.HomeText
-import com.alenlvovich.triage.feature.tools.LevelBar
-import com.alenlvovich.triage.feature.tools.hero
-import com.alenlvovich.triage.ui.components.SectionLabel
 import com.alenlvovich.triage.ui.components.ThemeBackdrop
-import com.alenlvovich.triage.ui.components.TriageCard
-import com.alenlvovich.triage.ui.components.pulseColor
-import com.alenlvovich.triage.ui.components.vitalColor
-import com.alenlvovich.triage.ui.nav.TitleBar
+import com.alenlvovich.triage.ui.skin.ActionSpec
+import com.alenlvovich.triage.ui.skin.AlertDialog
+import com.alenlvovich.triage.ui.skin.HeartNow
+import com.alenlvovich.triage.ui.skin.IconSpec
+import com.alenlvovich.triage.ui.skin.LevelSpec
+import com.alenlvovich.triage.ui.skin.LocalSkin
+import com.alenlvovich.triage.ui.skin.TextButton
 import com.alenlvovich.triage.ui.theme.Triage
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -101,30 +76,51 @@ fun batteryDetail(health: Double?, cycles: Int?, minutesLeft: Int?): String = li
     minutesLeft?.takeIf { it > 0 }?.let { "${it / 60}h ${it % 60}m left" },
 ).joinToString(" · ")
 
+/**
+ * Heart for whichever skin arranges it: one sentence, the live pulse, how it's been, and what's driving it. The
+ * [vitals] are the last real ones when [offline].
+ */
+class HeartState(
+    val name: String, val vitals: Vitals, val offline: Boolean, val heart: HeartNow,
+    /** What's going on, in one sentence. */
+    val sentence: String,
+    /** The button that deals with it, when there is one. */
+    val fix: ActionSpec?,
+    /** Processor, memory, heat, disk, and battery; each opens what's behind it. */
+    val levels: List<LevelSpec>,
+    /** Every beat in the hand, and its switch. */
+    val feel: Boolean, val setFeel: (Boolean) -> Unit,
+    val awake: Boolean, val awakeBusy: Boolean, val setAwake: (Boolean) -> Unit,
+    /** Health History, Temperatures and Fans. */
+    val more: List<ActionSpec>,
+) {
+    /** The last minute or two of bpm, oldest first. */
+    val history get() = vitals.bpmHistory.orEmpty()
+    val battery get() = vitals.battery?.let { batteryDetail(it.health, it.cycles, null) }?.takeIf { it.isNotEmpty() }
+    val busiest get() = vitals.top.orEmpty().take(5)
+}
+
 @Composable
 fun HeartScreen(nav: NavHostController) {
     val p = Triage.palette
     val view = LocalView.current
+    val scope = rememberCoroutineScope()
     val link by Core.repo.link.collectAsState()
     val v by link.vitals.collectAsState()
+    val ops by link.ops.collectAsState()
     val phase by link.phase.collectAsState()
     val reconnecting by link.reconnecting.collectAsState()
     val name by link.macName.collectAsState()
     var haptics by remember { mutableStateOf(Core.prefs.bool("heart.haptics")) }
+    var awakeBusy by remember { mutableStateOf(false) }
     var back by remember { mutableStateOf(false) }          // "Pulse is back." for a moment after the link returns
     var error by remember { mutableStateOf<Pair<String, String>?>(null) }
     // the link dropped (or is finding its way back): what's on screen is the last reading, not a live one
     val offline = reconnecting || phase != Phase.Ready
 
-    TitleBar("Heart Monitor") {
-        TextButton(onClick = { haptics = !haptics; Core.prefs.putBool("heart.haptics", haptics) }, Modifier.semantics { selected = haptics }) {
-            Icon(if (haptics) Icons.Filled.TouchApp else Icons.Outlined.TouchApp, null, Modifier.size(18.dp), tint = p.accent)
-            Spacer(Modifier.size(6.dp))
-            Text(if (haptics) "Pulse on" else "Feel pulse", color = p.accent)
-        }
-    }
+    com.alenlvovich.triage.feature.home.HelpBar("Heart", "One heart rate for the whole computer, made from its processor, memory, heat, disk, and battery. Under 100 is calm, 100 to 139 is busy, and 140 and up is working hard.")
 
-    // back from LEADS OFF: one firm lub-dub, and the line says so for a moment
+    // back from no signal: one firm lub-dub, and the line says so for a moment
     var was by remember { mutableStateOf(offline) }
     LaunchedEffect(offline) {
         if (was && !offline) {
@@ -134,6 +130,21 @@ fun HeartScreen(nav: NavHostController) {
             back = false
         }
         was = offline
+    }
+    var tick by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    if (offline) LaunchedEffect(Unit) { while (true) { delay(1000); tick = System.currentTimeMillis() } }
+
+    fun awake(on: Boolean) {
+        awakeBusy = true
+        scope.launch {
+            try { Core.repo.call("keepAwake", com.alenlvovich.triage.core.link.args("on" to on)) }
+            catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                val m = e.message ?: ""
+                if (!m.startsWith("Part of Triage Pro")) error = (if (on) "Couldn't keep $name awake" else "Couldn't let $name sleep again") to m
+            }
+            awakeBusy = false
+        }
     }
 
     ThemeBackdrop {
@@ -146,24 +157,41 @@ fun HeartScreen(nav: NavHostController) {
                 Text("Listening for a heartbeat…", style = MaterialTheme.typography.bodyLarge, color = p.secondary)
             }
         } else {
-            BoxWithConstraints(Modifier.fillMaxSize()) {
-                val wide = maxWidth > 720.dp
-                Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                    // open foldable / tablet: monitor and vitals side by side. Closed: stacked.
-                    if (wide) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                                Monitor(vt, offline, haptics, back, name, { nav.navigate(it) }) { t, m -> error = t to m }; BatteryCard(vt)
-                            }
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(16.dp)) { Factors(vt); TopApps(vt) }
-                        }
-                    } else {
-                        Monitor(vt, offline, haptics, back, name, { nav.navigate(it) }) { t, m -> error = t to m }
-                        Factors(vt); BatteryCard(vt); TopApps(vt)
-                    }
-                    Spacer(Modifier.height(24.dp))
+            val apps = { by: String -> com.alenlvovich.triage.feature.apps.AppsLaunch.sort = by; nav.navigate("apps") }
+            val space = { nav.navigate(com.alenlvovich.triage.feature.files.FilesRoutes.SPACE) }
+            fun tool(id: String) = nav.navigate("tool/$id")
+            val levels = vt.factors.orEmpty().map { f ->
+                val strain = if (needsYou(vt, f)) maxOf(f.stress, 0.6) else 0.0
+                val who = f.cause?.takeIf { it.isNotEmpty() && f.stress > 0.25 }?.let { "$it is using the most" }
+                when (f.id) {
+                    "cpu" -> LevelSpec("processor", "Processor", f.reading, (vt.cpu / 100).coerceIn(0.0, 1.0), strain, null, who) { apps("cpu") }
+                    "mem" -> LevelSpec("memory", "Memory", "${HomeText.memory(vt.memUsed, vt.memTotal)} used", vt.memFraction, strain, HomeText.MEMORY_MARK, who) { apps("mem") }
+                    "disk" -> LevelSpec("storage", "Disk", "${Fmt.bytes(vt.diskFree)} free", 1 - vt.diskFreeFraction, strain, HomeText.DISK_MARK, null, space)
+                    "battery" -> LevelSpec("battery", "Battery", f.reading, (vt.battery?.percent ?: (100 - f.stress * 100)) / 100, strain, HomeText.BATTERY_MARK, vt.battery?.let { if (it.charging) "Charging" else if (it.onAC) "Plugged in" else "Not plugged in" }) { apps("cpu") }
+                    "thermal" -> LevelSpec("sensors", "Heat", f.reading, f.stress, strain, null, f.cause?.takeIf { f.stress > 0.45 }?.let { "$it is making most of it" }) { tool("sensors") }
+                    else -> LevelSpec(f.id, f.label, f.reading, f.stress, strain, null, who)
                 }
+            }.let { l ->
+                // an older computer leaves the battery out of its factors; it's still worth a line
+                val b = vt.battery
+                if (b == null || l.any { it.id == "battery" }) l
+                else l + LevelSpec("battery", "Battery", "${b.percent.toInt()}%", b.percent / 100, HomeText.batteryStress(b), HomeText.BATTERY_MARK, if (b.charging) "Charging" else if (b.onAC) "Plugged in" else "Not plugged in") { apps("cpu") }
             }
+            val fix = if (offline) null else when (vt.factors.orEmpty().filter { needsYou(vt, it) }.maxByOrNull { it.stress }?.id) {
+                "disk" -> ActionSpec("space", "Free Up Space", IconSpec(Icons.Outlined.Storage, "space")) { space() }
+                "cpu" -> ActionSpec("apps", "See in Apps", IconSpec(Icons.Outlined.Layers, "apps")) { apps("cpu") }
+                "mem" -> ActionSpec("apps", "See in Apps", IconSpec(Icons.Outlined.Layers, "apps")) { apps("mem") }
+                else -> null
+            }
+            val sentence = when {
+                offline -> "Lost the signal from $name. Last reading ${HomeText.ago(tick / 1000.0 - vt.t)} ago."
+                back -> "Pulse is back."
+                else -> diagnosis(vt) ?: "Nothing is working hard."
+            }
+            LocalSkin.current.Heart(HeartState(name, vt, offline, HeartNow(vt.bpm, !offline), sentence, fix, levels, haptics, { haptics = it; Core.prefs.putBool("heart.haptics", it) },
+                vt.keepAwake ?: false, awakeBusy || offline, ::awake,
+                listOfNotNull(ActionSpec("history", "Health History", IconSpec(Icons.Outlined.Timeline, "history")) { tool("history") }.takeIf { "toolHistory" in ops || ops.isEmpty() },
+                    ActionSpec("sensors", "Temperatures and Fans", IconSpec(Icons.Outlined.Thermostat, "sensors")) { tool("sensors") }.takeIf { "toolReport" in ops || ops.isEmpty() })))
         }
     }
 
@@ -173,153 +201,24 @@ fun HeartScreen(nav: NavHostController) {
     }
 }
 
+/** The apps behind it, busiest first. */
 @Composable
-private fun Monitor(v: Vitals, offline: Boolean, haptics: Boolean, back: Boolean, name: String, go: (String) -> Unit, onError: (String, String) -> Unit) {
-    val p = Triage.palette
-    val scope = rememberCoroutineScope()
-    var awakeBusy by remember { mutableStateOf(false) }
-    val c = if (offline) p.heat else pulseColor(v.bpm)
-    val glow = p.glow && !offline
-    val big = LocalDensity.current.fontScale > 1.3f
-    TriageCard(padding = 0) {
-        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.Top) {
-            Column(Modifier.weight(1f).semantics(mergeDescendants = true) {
-                contentDescription = if (offline) "Leads off. No live reading." else "Heart rate ${Math.round(v.bpm)} beats per minute"
-            }, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(if (offline) "No signal" else HomeText.pulse(v.bpm), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
-                    color = if (offline) p.heat else p.text)
-                Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    // the number rolls like a monitor's digits when it changes
-                    AnimatedContent(if (offline) "---" else "${Math.round(v.bpm)}", label = "bpm", transitionSpec = {
-                        val up = (targetState.toIntOrNull() ?: 0) > (initialState.toIntOrNull() ?: 0)
-                        (slideInVertically { if (up) it else -it } + fadeIn()) togetherWith (slideOutVertically { if (up) -it else it } + fadeOut())
-                    }) { s ->
-                        val style = hero(64f)
-                        Text(s, style = if (glow) style.copy(shadow = androidx.compose.ui.graphics.Shadow(c.copy(alpha = 0.5f), blurRadius = 24f)) else style,
-                            color = c, maxLines = 1)
-                    }
-                    Text("bpm", style = MaterialTheme.typography.bodyMedium, color = p.secondary, modifier = Modifier.padding(bottom = 12.dp))
-                }
-            }
-            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                if (!offline) {
-                    v.health?.let { Text("Health $it of 100", style = MaterialTheme.typography.bodySmall, color = p.secondary) }
-                    v.uptime?.let { Text("On for ${Fmt.span(it)}", style = MaterialTheme.typography.bodySmall, color = p.secondary) }
-                }
-            }
-        }
-        EcgView(v.bpm, c, Modifier.fillMaxWidth().height(if (big) 110.dp else 150.dp).padding(bottom = 12.dp), flat = offline, haptics = haptics && !offline)
-        DiagnosisLine(v, offline, back, name)
-        if (!offline) v.factors.orEmpty().filter { needsYou(v, it) }.maxByOrNull { it.stress }?.let { f ->
-            val (t, route) = when (f.id) {
-                "disk" -> "Free Up Space" to com.alenlvovich.triage.feature.files.FilesRoutes.SPACE
-                "cpu", "mem" -> "See Running Apps" to "apps"
-                else -> null to ""
-            }
-            if (t != null) com.alenlvovich.triage.ui.components.MainButton(t, Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp)) { go(route) }
-        }
-        HorizontalDivider(color = p.stroke.copy(alpha = 0.5f))
-        Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Icon(Icons.Filled.SettingsInputAntenna, null, tint = p.accent)
-            Text("Keep Awake", Modifier.weight(1f), color = p.text, style = MaterialTheme.typography.bodyLarge)
-            Switch(checked = v.keepAwake ?: false, enabled = !awakeBusy && !offline, onCheckedChange = { on ->
-                awakeBusy = true
-                scope.launch {
-                    try { Core.repo.call("keepAwake", com.alenlvovich.triage.core.link.args("on" to on)) }
-                    catch (e: Exception) {
-                        if (e is kotlinx.coroutines.CancellationException) throw e
-                        val m = e.message ?: ""
-                        if (!m.startsWith("Part of Triage Pro"))
-                            onError(if (on) "Couldn't keep $name awake" else "Couldn't let $name sleep again", m)
-                    }
-                    awakeBusy = false
-                }
-            })
-        }
-    }
-}
-
-@Composable
-private fun DiagnosisLine(v: Vitals, offline: Boolean, back: Boolean, name: String) {
-    val p = Triage.palette
-    var tick by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    if (offline) LaunchedEffect(Unit) { while (true) { delay(1000); tick = System.currentTimeMillis() } }
-    val (text, color) = when {
-        offline -> "Lost the signal from $name. Last reading ${HomeText.ago(tick / 1000.0 - v.t)} ago." to p.heat
-        back -> "Pulse is back." to p.text.copy(alpha = 0.85f)
-        else -> (diagnosis(v) ?: " ") to p.text.copy(alpha = 0.85f)
-    }
-    Text(text, Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 14.dp), style = MaterialTheme.typography.bodyLarge,
-        color = color, minLines = 1, maxLines = 4, overflow = TextOverflow.Ellipsis)
-}
-
-@Composable
-private fun Factors(v: Vitals) {
+fun BusiestApps(s: HeartState) {
     val p = Triage.palette
     val stacked = LocalDensity.current.fontScale > 1.3f
-    TriageCard {
-        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            SectionLabel("What it's made of")
-            for (f in v.factors.orEmpty()) {
-                val stress by animateFloatAsState(f.stress.toFloat(), tween(600), label = "stress")
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    if (!stacked) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(f.label, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = p.text)
-                            Text(f.reading, style = MaterialTheme.typography.bodySmall, color = p.secondary, maxLines = 1)
-                        }
-                    } else {
-                        // large text: stack it instead of squeezing
-                        Text(f.label, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = p.text)
-                        Text(f.reading, style = MaterialTheme.typography.bodySmall, color = p.secondary)
-                    }
-                    LevelBar(stress.toDouble(), stress = if (needsYou(v, f)) f.stress else 0.0, height = 5)
-                    val cause = f.cause
-                    val show = !cause.isNullOrEmpty() && f.stress > 0.3
-                    if (show) Text("Mostly $cause", style = MaterialTheme.typography.bodyMedium, color = p.secondary, maxLines = 1)
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        for (a in s.busiest) {
+            if (!stacked) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(a.name, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = p.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(Fmt.pct(a.cpu), style = MaterialTheme.typography.bodyMedium, color = p.text)
+                    Text(Fmt.mem(a.memory), Modifier.widthIn(min = 72.dp), style = MaterialTheme.typography.bodyMedium, color = p.secondary,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.End)
                 }
-            }
-        }
-    }
-}
-
-@Composable
-private fun BatteryCard(v: Vitals) {
-    val p = Triage.palette
-    val b = v.battery ?: return
-    TriageCard {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            Icon(if (b.charging) Icons.Filled.BatteryChargingFull else if (b.percent < 20) Icons.Filled.BatteryAlert else Icons.Filled.BatteryStd, null,
-                Modifier.size(28.dp), tint = if (HomeText.batteryLow(b)) p.warn else p.accent)
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text("${b.percent.toInt()}% · ${if (b.charging) "Charging" else if (b.onAC) "Plugged in" else "On battery"}",
-                    style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = p.text)
-                Text(batteryDetail(b.health, b.cycles, b.minutesLeft), style = MaterialTheme.typography.bodySmall, color = p.secondary)
-            }
-        }
-    }
-}
-
-@Composable
-private fun TopApps(v: Vitals) {
-    val p = Triage.palette
-    val stacked = LocalDensity.current.fontScale > 1.3f
-    TriageCard {
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            SectionLabel("Working hardest")
-            for (a in v.top.orEmpty().take(5)) {
-                if (!stacked) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(a.name, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = p.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(Fmt.pct(a.cpu), style = MaterialTheme.typography.bodyMedium, color = p.text)
-                        Text(Fmt.mem(a.memory), Modifier.widthIn(min = 72.dp), style = MaterialTheme.typography.bodySmall, color = p.secondary,
-                            textAlign = androidx.compose.ui.text.style.TextAlign.End)
-                    }
-                } else {
-                    Column {
-                        Text(a.name, style = MaterialTheme.typography.bodyMedium, color = p.text)
-                        Text("${Fmt.pct(a.cpu)} · ${Fmt.mem(a.memory)}", style = MaterialTheme.typography.bodySmall, color = p.secondary)
-                    }
+            } else {
+                Column {
+                    Text(a.name, style = MaterialTheme.typography.bodyLarge, color = p.text)
+                    Text("${Fmt.pct(a.cpu)} · ${Fmt.mem(a.memory)}", style = MaterialTheme.typography.bodySmall, color = p.secondary)
                 }
             }
         }

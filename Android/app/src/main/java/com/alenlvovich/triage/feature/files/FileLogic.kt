@@ -174,7 +174,12 @@ object SpaceLogic {
         return if (picks.containsAll(all)) picks - all else picks + all
     }
 
-    fun confirmTitle(count: Int, bytes: Double, trash: String, mac: String) = "Move $count items (${Fmt.bytes(bytes)}) to the $trash on $mac?"
+    /** What the clear does, before it does it. A Mac moves everything to its Trash. A PC deletes caches and puts your own files ([own] bytes) in its Recycle Bin. */
+    fun question(groups: Int, own: Double, pc: Boolean, trash: String, undo: Boolean): String = when {
+        pc && own <= 0 -> "Deleted right away. Apps make these again when they need them."
+        pc -> "Your own files go to the $trash. The rest is deleted, and apps make it again."
+        else -> (if (groups == 2) "Both go" else "They go") + " to the $trash" + (if (undo) ", and you can undo it." else ".") + " The space comes back when the $trash is emptied."
+    }
 }
 
 /** Clips: "Safari · 5 minutes ago" under each one (empty parts left out). */

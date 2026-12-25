@@ -12,7 +12,7 @@ fileGroups:
   - Triage.storekit
 settings:
   base:
-    MARKETING_VERSION: "1.1.15"
+    MARKETING_VERSION: "1.1.16"
     CURRENT_PROJECT_VERSION: "1"
     SWIFT_VERSION: "5.0"
     TRIAGE_CRASH_DSN: ""          # where opt-in crash reports go; set by the TestFlight build, empty = no crash reports
@@ -36,8 +36,12 @@ targets:
       - path: ../Sources/Triage/CrashReports.swift
       - path: PrivacyInfo.xcprivacy
         buildPhase: resources
-      # the themes' typefaces (Phosphor's VT323, Linux's Ubuntu, Braun's Space Grotesk), shared with the Mac app
+      # the themes' typefaces (Phosphor's VT323, Linux's Ubuntu, Ulm's Space Grotesk), shared with the Mac app
       - path: ../Resources/Fonts
+        buildPhase: resources
+      # every look's icons, fonts, and colors, as they are (Themes/README.md)
+      - path: ../Themes
+        type: folder
         buildPhase: resources
     settings:
       base:

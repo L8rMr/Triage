@@ -6,14 +6,16 @@ import android.view.HapticFeedbackConstants
 import android.view.KeyEvent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.isImeVisible
@@ -27,17 +29,12 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Gesture
 import androidx.compose.material.icons.filled.KeyboardHide
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.defaultMinSize
-import androidx.compose.foundation.clickable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -48,7 +45,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.isAltPressed
@@ -65,12 +61,15 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextRange
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.alenlvovich.triage.ui.skin.Icon
+import com.alenlvovich.triage.ui.skin.IconButton
+import com.alenlvovich.triage.ui.skin.LocalDeck
+import com.alenlvovich.triage.ui.skin.deckKey
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonObject
 
@@ -228,18 +227,18 @@ fun SwipeTyper(active: Boolean, setActive: (Boolean) -> Unit, send: (List<JsonOb
         @Composable
         fun chip(label: String, spoken: String, on: Boolean = false, tap: () -> Unit) = Box(
             Modifier.height(40.dp).defaultMinSize(minWidth = 48.dp)
-                .background(if (on) accent.copy(alpha = 0.35f) else Color.White.copy(alpha = 0.12f), RoundedCornerShape(10.dp))
+                .deckKey(LocalDeck.current, on, if (on) accent.copy(alpha = 0.35f) else LocalDeck.current.key)
                 .clickable { view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP); tap() }
                 .padding(horizontal = 12.dp).semantics { contentDescription = spoken },
             contentAlignment = Alignment.Center,
-        ) { Text(label, color = Color.White, fontSize = 15.sp) }
+        ) { Text(label, color = LocalDeck.current.ink, style = LocalDeck.current.word(15f)) }
         fun key(k: String) { felt(listOf(Ev.key(k, mods()))) }
         fun toggle(m: String) { sticky = if (m in sticky) sticky - m else sticky + m }
         chip(if (pc) "Esc" else "esc", "Escape") { key("escape") }
         chip(if (pc) "Tab" else "tab", "Tab") { key("tab") }
-        chip(if (pc) "Ctrl" else "⌃", "Control", "ctrl" in sticky) { toggle("ctrl") }
-        chip(if (pc) "Alt" else "⌥", if (pc) "Alt" else "Option", "opt" in sticky) { toggle("opt") }
-        chip(if (pc) "Win" else "⌘", if (pc) "Windows key" else "Command", (if (pc) "win" else "cmd") in sticky) { toggle(if (pc) "win" else "cmd") }
+        chip(if (pc) "Ctrl" else "ctrl", "Control", "ctrl" in sticky) { toggle("ctrl") }
+        chip(if (pc) "Alt" else "opt", if (pc) "Alt" else "Option", "opt" in sticky) { toggle("opt") }
+        chip(if (pc) "Win" else "cmd", if (pc) "Windows key" else "Command", (if (pc) "win" else "cmd") in sticky) { toggle(if (pc) "win" else "cmd") }
         chip("←", "Left arrow") { key("left") }
         chip("↑", "Up arrow") { key("up") }
         chip("↓", "Down arrow") { key("down") }
@@ -248,7 +247,7 @@ fun SwipeTyper(active: Boolean, setActive: (Boolean) -> Unit, send: (List<JsonOb
         if (fullKeyboard != null) chip("⌨ All keys", "Use the full $mac keyboard") { fullKeyboard() }
     }
     Row(
-        Modifier.fillMaxWidth().background(Color.White.copy(alpha = 0.08f), RoundedCornerShape(12.dp)).padding(start = 12.dp, end = 2.dp),
+        Modifier.fillMaxWidth().deckKey(LocalDeck.current).padding(start = 12.dp, end = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(Icons.Filled.Gesture, null, tint = accent)
@@ -273,20 +272,20 @@ fun SwipeTyper(active: Boolean, setActive: (Boolean) -> Unit, send: (List<JsonOb
                     }
                 },
                 singleLine = true,
-                textStyle = TextStyle(color = Color.White, fontSize = 17.sp),
+                textStyle = LocalDeck.current.word(17f).copy(color = LocalDeck.current.ink),
                 cursorBrush = SolidColor(accent),
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Send),
                 keyboardActions = KeyboardActions(onSend = { felt(listOf(Ev.key("return", modsNow()))); reset() }),
                 modifier = Modifier.fillMaxWidth().focusRequester(focus).hardwareKeys(send = { felt(it) }, armed = { modsNow() }, text = false)
                     .semantics { contentDescription = "Type for the $mac" },
                 decorationBox = { inner ->
-                    if (value.text == SENTINEL) Text("Type or swipe… it appears on the $mac as you go", color = Color.White.copy(alpha = 0.4f), fontSize = 17.sp, maxLines = 1)
+                    if (value.text == SENTINEL) Text("Type or swipe… it appears on the $mac as you go", color = LocalDeck.current.dim, style = LocalDeck.current.word(17f), maxLines = 1)
                     inner()
                 },
             )
         }
         IconButton(onClick = { setActive(false) }, Modifier.semantics { contentDescription = "Hide phone keyboard" }) {
-            Icon(Icons.Filled.KeyboardHide, null, tint = Color.White)
+            Icon(Icons.Filled.KeyboardHide, null, tint = LocalDeck.current.ink)
         }
     }
     }
