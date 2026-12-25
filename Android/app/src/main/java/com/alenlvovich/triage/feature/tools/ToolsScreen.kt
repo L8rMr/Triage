@@ -260,7 +260,6 @@ fun ToolsScreen(nav: NavHostController) {
     if (reallyEmpty) Confirm("This can't be undone", "Files in the ${w.trash} on $name will be permanently deleted.", "Empty ${w.trash}",
         onDismiss = { reallyEmpty = false }) { act("emptyTrash", "${w.trash} emptied", args("confirm" to "EMPTY")) }
 }
-}
 
 /** Which four are at the top. */
 @Composable

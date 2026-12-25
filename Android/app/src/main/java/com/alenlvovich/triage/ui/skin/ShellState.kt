@@ -1,5 +1,6 @@
 package com.alenlvovich.triage.ui.skin
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
@@ -57,6 +58,7 @@ fun rememberHeart(): HeartNow {
  * The pulse as a button, any size: tap for Heart. With "Feel the Pulse" on, hold it to feel each beat. A skin places it
  * and sizes it; its line is the skin's [Skin.pulse]. [open] null: only a picture (Heart itself).
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun PulseButton(h: HeartNow, modifier: Modifier, place: PulsePlace = PulsePlace.Small, open: (() -> Unit)?) {
     val p = Triage.palette
