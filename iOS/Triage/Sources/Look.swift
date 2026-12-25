@@ -30,91 +30,26 @@ enum Readable {
     }
 }
 
-/// The main button on a page: filled, full width unless told otherwise, with words you can read on any color.
-struct MainButton: ButtonStyle {
-    enum Kind { case main, soft, danger }
-    var kind: Kind = .main
-    var wide = true
-    @Environment(\.colorScheme) private var scheme
-    @Environment(\.isEnabled) private var enabled
-
-    func makeBody(configuration c: Configuration) -> some View {
-        let p = ThemeModel.current
-        let fill: Color = kind == .soft ? Color.primary.opacity(0.08) : kind == .danger ? p.warn : ThemeModel.shared.buttonTint
-        c.label
-            .font(.headline)
-            .multilineTextAlignment(.center)
-            .foregroundStyle(kind == .soft ? Color.primary : Readable.on(fill, scheme))
-            .padding(.horizontal, 18).padding(.vertical, 13)
-            .frame(maxWidth: wide ? .infinity : nil, minHeight: 50)
-            .background(fill, in: RoundedRectangle(cornerRadius: p.radius >= 12 ? 25 : p.radius, style: .continuous))
-            .opacity(enabled ? c.isPressed ? 0.75 : 1 : 0.4)
-            .contentShape(Rectangle())
-    }
-}
-
 extension Text {
-    /// A list section's heading or note: iOS's own gray is too faint to read on these backgrounds.
-    func head() -> some View { foregroundStyle(Color.quiet).textCase(nil) }
+    /// A section's heading or note, in the page's own words: the look sets its size and color.
+    func head() -> some View { textCase(nil) }
 }
 
-/// The big plain sentence a screen opens with.
+/// The big plain sentence a screen opens with, where there's no page header to say it.
 struct Headline: View {
-    let text: String
-    init(_ text: String) { self.text = text }
+    let text: String, small: Bool
+    init(_ text: String, small: Bool = false) { self.text = text; self.small = small }
     var body: some View {
-        Text(text).font(.largeTitle.weight(.bold)).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
+        Text(text).type(small ? .title : .largeTitle).foregroundStyle(Color.ink).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
     }
 }
 
-/// A group's name, in the page's own words.
+/// A group's name, where the group isn't a Section.
 struct GroupLabel: View {
     let text: String
     init(_ text: String) { self.text = text }
     var body: some View {
-        Text(text).font(.subheadline.weight(.semibold)).foregroundStyle(Color.quiet)
-            .frame(maxWidth: .infinity, alignment: .leading).accessibilityAddTraits(.isHeader)
-    }
-}
-
-/// A round button with its word under it.
-struct RoundAction: View {
-    let title: String, symbol: String
-    var square = false
-    @ScaledMetric(relativeTo: .body) private var size: CGFloat = 60
-    var body: some View {
-        let p = ThemeModel.current
-        let side = min(size, 84)
-        VStack(spacing: 8) {
-            Image(systemName: symbol).font(.system(size: side * 0.36, weight: .medium)).foregroundStyle(Color.phosphor)
-                .frame(width: side, height: side)
-                .background(p.card, in: RoundedRectangle(cornerRadius: p.radius < 12 ? p.radius : square ? 18 : side / 2, style: .continuous))
-                .overlay { if p.cardStyle != .quiet { RoundedRectangle(cornerRadius: p.radius < 12 ? p.radius : square ? 18 : side / 2, style: .continuous).strokeBorder(p.stroke) } }
-            Text(title).font(.footnote.weight(.medium)).multilineTextAlignment(.center).foregroundStyle(Color.primary)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .frame(maxWidth: .infinity, alignment: .top)
-        .contentShape(Rectangle())
-        .accessibilityElement(children: .combine)
-    }
-}
-
-/// A thin level: the text color when all is well, and only amber or red when it isn't.
-struct LevelLine: View {
-    let fraction: Double
-    var stress: Double = 0
-    var body: some View {
-        GeometryReader { g in
-            ZStack(alignment: .leading) {
-                Capsule().fill(Color.primary.opacity(0.1))
-                Group {
-                    if ThemeModel.current.oneBit { VitalFill(stress: stress) } else { stress >= 0.75 ? Color.coral : stress >= 0.6 ? Color.amber : Color.primary }
-                }
-                .frame(width: max(4, g.size.width * min(max(fraction, 0), 1))).clipShape(Capsule())
-            }
-        }
-        .frame(height: ThemeModel.current.oneBit ? 7 : 3)
-        .accessibilityHidden(true)
+        Text(text).type(.headline).foregroundStyle(Color.ink).frame(maxWidth: .infinity, alignment: .leading).accessibilityAddTraits(.isHeader)
     }
 }
 
@@ -147,14 +82,14 @@ struct FirstBeat: View {
         VStack(spacing: 0) {
             Spacer()
             ZStack {
-                Rectangle().fill(Color.primary.opacity(0.16)).frame(height: 2).offset(y: 14)
+                Rectangle().fill(Color.ink.opacity(0.16)).frame(height: 2).offset(y: 14)
                 BeatShape().trim(from: 0, to: drawn)
                     .stroke(Color.phosphor, style: .init(lineWidth: 2.6, lineCap: .round, lineJoin: .round))
             }
             .frame(height: 140)
             .accessibilityHidden(true)
             VStack(spacing: 8) {
-                Text("Connected to \(name)").font(.title.weight(.bold)).multilineTextAlignment(.center)
+                Text("Connected to \(name)").type(.title.weight(.bold)).multilineTextAlignment(.center)
                 Text("You only pair once.").foregroundStyle(Color.quiet)
             }
             .padding(24)
@@ -198,6 +133,7 @@ struct FirstBeat: View {
             let d = try await link.call("undoRun", ["id": id], timeout: 60)
             let back = d["back"] as? Int ?? 0, stuck = d["stuck"] as? Int ?? 0
             UINotificationFeedbackGenerator().notificationOccurred(stuck == 0 ? .success : .warning)
+            if back > 0 { Skins.current.happened(.undone) }
             say(UndoWords.result(back: back, stuck: stuck))
         } catch { say(error.localizedDescription) }
     }
@@ -220,22 +156,13 @@ struct UndoBar: View {
     var body: some View {
         Group {
             if let o = undo.offer {
-                HStack(spacing: 14) {
-                    Text(o.title).font(.subheadline.weight(.medium)).lineLimit(2)
-                    Spacer(minLength: 0)
-                    Button("Undo") { Task { await undo.undo(o.id, on: o.computer) } }.font(.subheadline.weight(.bold)).frame(minHeight: 44)
-                }
-                .padding(.leading, 18).padding(.trailing, 16)
-                .background(.regularMaterial, in: Capsule())
-                .padding(.horizontal, 16)
-                .transition(.move(edge: .bottom).combined(with: .opacity))
+                Worn { $0.strip(Strip(text: o.title, action: ("Undo", { Task { await undo.undo(o.id, on: o.computer) } }))) }
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
             } else if let s = undo.said {
-                Text(s).font(.subheadline.weight(.medium)).multilineTextAlignment(.center)
-                    .padding(.horizontal, 18).padding(.vertical, 12)
-                    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-                    .padding(.horizontal, 16).transition(.opacity)
+                Worn { $0.strip(Strip(text: s)) }.transition(.opacity)
             }
         }
+        .padding(.horizontal, 16)
         .animation(.snappy, value: undo.offer).animation(.snappy, value: undo.said)
     }
 }

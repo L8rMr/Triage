@@ -138,15 +138,14 @@ struct WhoseFiles: View {
     var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
-                chip("This iPhone", "iphone", phone) { phone = true }
-                ForEach(links.live, id: \.macName) { l in chip(l.macName, l.isPC ? "pc" : "laptopcomputer", !phone && l === links.active) { phone = false; links.select(l) } }
+                chip("This \(UIDevice.current.model)", "phone", phone) { phone = true }
+                ForEach(links.live, id: \.macName) { l in chip(Computers.display(l.macName), "computer", !phone && l === links.active) { phone = false; links.select(l) } }
             }
+            .padding(2)
         }
-        .listRowBackground(Color.clear).listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0)).listRowSeparator(.hidden)
     }
     private func chip(_ t: String, _ s: String, _ on: Bool, _ tap: @escaping () -> Void) -> some View {
-        Button { withAnimation(.snappy) { tap() } } label: { Label(t, systemImage: s).font(.subheadline.weight(on ? .semibold : .regular)) }
-            .buttonStyle(.bordered).buttonBorderShape(.capsule).tint(on ? .phosphor : Color.quiet).accessibilityAddTraits(on ? .isSelected : [])
+        Button { withAnimation(.snappy) { tap() } } label: { Label(t, symbol: on ? "check" : s) }.buttonStyle(.small).accessibilityAddTraits(on ? .isSelected : [])
     }
 }
 
@@ -154,7 +153,7 @@ extension View {
     /// Swipe left or long-press to take a picked folder off the list. Nothing for places that always stay.
     @ViewBuilder func removable(_ f: PhoneShare.Folder?) -> some View {
         if let f {
-            swipeActions(edge: .trailing) { Button("Remove", role: .destructive) { withAnimation { PhoneShare.shared.remove(f.name) } } }
+            swipes([SwipeAct(title: "Remove", icon: "close", destructive: true) { withAnimation { PhoneShare.shared.remove(f.name) } }])
                 .contextMenu { Button("Remove From Triage", systemImage: "minus.circle", role: .destructive) { withAnimation { PhoneShare.shared.remove(f.name) } } }
         } else { self }
     }
@@ -167,31 +166,31 @@ struct PhoneSections: View {
     @State private var why: String?
     var body: some View {
         Section {
-            if !phone.photosAllowed { Button { Task { await phone.askForPhotos() } } label: { Label("Show Photos and Videos Here", systemImage: "photo.on.rectangle") } }
-            Button { picking = true } label: { Label("Add a Folder…", systemImage: "folder.badge.plus") }
+            if !phone.photosAllowed { Button { Task { await phone.askForPhotos() } } label: { GoRow(icon: "picture", title: "Show Photos and Videos Here", arrow: false) }.buttonStyle(.rowPress) }
+            Button { picking = true } label: { GoRow(icon: "newfolder", title: "Add a Folder…", arrow: false) }.buttonStyle(.rowPress)
                 .fileImporter(isPresented: $picking, allowedContentTypes: [.folder]) { if case .success(let u) = $0 { why = phone.add(u) } }
-                .alert(why ?? "", isPresented: Binding(get: { why != nil }, set: { if !$0 { why = nil } })) { Button("OK") {} }
+                .ask(why ?? "", isPresented: Binding(get: { why != nil }, set: { if !$0 { why = nil } }), cancel: "OK") {}
             ForEach(phone.folders) { f in
-                HStack { Text(f.name); Spacer(); Button("Remove", role: .destructive) { withAnimation { phone.remove(f.name) } }.buttonStyle(.borderless).accessibilityLabel("Remove \(f.name)") }
+                HStack { Text(f.name); Spacer(); Button("Remove", role: .destructive) { withAnimation { phone.remove(f.name) } }.buttonStyle(.small).accessibilityLabel("Remove \(f.name)") }
                     .removable(f)
             }
         } header: { Text("What Triage can see").head() } footer: {
             Text("Apple lets apps see Photos and the folders you pick: anything in iCloud Drive, On My iPhone, or a connected drive. To take a folder off the list, tap Remove or swipe it left. Its files stay where they are.").head()
         }
         Section(header: Text("Clean up").head()) {
-            NavigationLink { DuplicatesScreen().environmentObject(MacLink.phone) } label: { Label("Duplicates", systemImage: "doc.on.doc") }
-            NavigationLink { ForgottenScreen().environmentObject(MacLink.phone) } label: { Label("Forgotten Files", systemImage: "clock.arrow.circlepath") }
+            NavigationLink { DuplicatesScreen().environmentObject(MacLink.phone) } label: { GoRow(icon: "dupes", title: "Duplicates") }.buttonStyle(.rowPress)
+            NavigationLink { ForgottenScreen().environmentObject(MacLink.phone) } label: { GoRow(icon: "forgotten", title: "Forgotten Files") }.buttonStyle(.rowPress)
         }
         Section {
             ForEach([(Sharing.off, "Off", "Computers can't see this iPhone's files."), (.look, "Look and copy", "See this iPhone in Files on your Mac or PC, and copy from it."), (.full, "Look and change", "Also add, move, rename, and throw away.")], id: \.0) { s, t, d in
                 Button { phone.set(s) } label: {
                     HStack {
-                        VStack(alignment: .leading, spacing: 2) { Text(t).foregroundStyle(Color.primary); Text(d).font(.caption).foregroundStyle(Color.quiet) }
+                        VStack(alignment: .leading, spacing: 2) { Text(t).foregroundStyle(Color.ink); Text(d).type(.caption).foregroundStyle(Color.quiet) }
                         Spacer()
-                        if phone.sharing == s { Image(systemName: "checkmark").foregroundStyle(Color.phosphor).fontWeight(.semibold) }
+                        if phone.sharing == s { Icon("checkmark").foregroundStyle(Color.phosphor).fontWeight(.semibold) }
                     }
                 }
-                .accessibilityAddTraits(phone.sharing == s ? .isSelected : [])
+                .buttonStyle(.rowPress).accessibilityAddTraits(phone.sharing == s ? .isSelected : [])
             }
         } header: { Text("From your computers").head() } footer: {
             Text("Only computers paired with this iPhone, over the same encrypted connection, and only while Triage is open here. iOS always asks you before a computer deletes a photo.").head()

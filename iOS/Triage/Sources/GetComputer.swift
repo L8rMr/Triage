@@ -25,14 +25,14 @@ private struct GetComputerActions: View {
     @State private var copied = false
     var body: some View {
         ShareLink(item: GetComputer.url, subject: Text(GetComputer.subject), message: Text("Triage for Mac and PC")) {
-            Label("Share Link", systemImage: "square.and.arrow.up")
+            Label("Share Link", symbol: "square.and.arrow.up")
         }
         Button {
             UIPasteboard.general.url = GetComputer.url
             copied = true
             Task { try? await Task.sleep(for: .seconds(2)); copied = false }
-        } label: { Label(copied ? "Copied" : "Copy Link", systemImage: copied ? "checkmark" : "doc.on.doc") }
-        Link(destination: GetComputer.mailto) { Label("Email Me the Link", systemImage: "envelope") }
+        } label: { Label(copied ? "Copied" : "Copy Link", symbol: copied ? "checkmark" : "doc.on.doc") }
+        Link(destination: GetComputer.mailto) { Label("Email Me the Link", symbol: "envelope") }
     }
 }
 
@@ -40,7 +40,7 @@ private struct GetComputerActions: View {
 struct GetComputerSection: View {
     var body: some View {
         Section {
-            Text(GetComputer.short).font(.system(size: 30, weight: .bold, design: .rounded)).foregroundStyle(Color.phosphor)
+            Text(GetComputer.short).modifier(BigFigure(size: 28)).foregroundStyle(Color.phosphor)
                 .textSelection(.enabled).accessibilityLabel("triage dot f y i slash get")
             GetComputerActions()
         } header: { Text("Get Triage for your computer").head() }
@@ -52,16 +52,16 @@ struct GetComputerCard: View {
     var body: some View {
         Card {
             VStack(alignment: .leading, spacing: 10) {
-                Label("No Triage on your computer yet?", systemImage: "laptopcomputer.and.arrow.down").font(.headline)
-                Text("On your Mac or PC, go to").font(.subheadline).foregroundStyle(Color.quiet)
-                Text(GetComputer.short).font(.system(size: 34, weight: .bold, design: .rounded)).foregroundStyle(Color.phosphor)
+                Label("No Triage on your computer yet?", symbol: "laptopcomputer.and.arrow.down").type(.headline)
+                Text("On your Mac or PC, go to").type(.subheadline).foregroundStyle(Color.quiet)
+                Text(GetComputer.short).modifier(BigFigure(size: 32)).foregroundStyle(Color.phosphor)
                     .minimumScaleFactor(0.6).lineLimit(1).textSelection(.enabled).accessibilityLabel("triage dot f y i slash get")
-                Text("or send yourself the link:").font(.subheadline).foregroundStyle(Color.quiet)
+                Text("or send yourself the link:").type(.subheadline).foregroundStyle(Color.quiet)
                 ViewThatFits(in: .horizontal) {
                     HStack(spacing: 10) { GetComputerActions() }
                     VStack(alignment: .leading, spacing: 8) { GetComputerActions() }
                 }
-                .buttonStyle(.bordered).font(.footnote)
+                .buttonStyle(.small).type(.footnote)
             }
         }
     }

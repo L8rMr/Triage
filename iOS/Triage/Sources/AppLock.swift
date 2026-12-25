@@ -90,17 +90,17 @@ private struct LockScreen: View {
     @ObservedObject private var theme = ThemeModel.shared
     var body: some View {
         VStack(spacing: 18) {
-            Image(systemName: "lock.fill").font(.system(size: 44)).foregroundStyle(theme.buttonTint).accessibilityHidden(true)
+            Icon("lock").font(.system(size: 44)).foregroundStyle(Color.phosphor)
             if lock.locked {
-                Text("Triage is locked").font(.title2.weight(.semibold))
-                if let n = lock.note { Text(n).font(.subheadline).foregroundStyle(Color.quiet).multilineTextAlignment(.center) }
+                Headline("Triage is locked", small: true)
+                if let n = lock.note { Text(n).type(.subheadline).foregroundStyle(Color.quiet).multilineTextAlignment(.center) }
                 Button("Unlock") { lock.ask() }.buttonStyle(MainButton(wide: false)).controlSize(.large)
             }
         }
         .padding(32)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .themeBackdrop()
-        .preferredColorScheme(theme.palette.scheme)
-        .tint(theme.buttonTint)
+        .modifier(Dressed())
+        .preferredColorScheme(theme.scheme)
     }
 }

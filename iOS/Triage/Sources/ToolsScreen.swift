@@ -5,7 +5,7 @@ import UIKit
 //
 // Each has a name that never changes (`id`, the same as Android's), so hiding or pinning one survives a new title.
 
-struct ToolDef: Identifiable, Equatable {
+struct ToolDef: Identifiable, Hashable {
     let id: String, title: String, symbol: String, group: String
     /// Words people might type for it that aren't in its title.
     var also: String = ""
@@ -17,12 +17,12 @@ struct ToolDef: Identifiable, Equatable {
     static let groups = ["Make room", "Speed up", "Files and PDFs", "This computer"]
 
     static let brief: [String: String] = [
-        "space": "Remove what's safe",
-        "diskmap": "What's the biggest",
+        "space": "Clear what's safe",
+        "diskmap": "What's biggest",
         "dupes": "Same file twice",
         "forgotten": "Big and unopened",
         "uninstall": "Remove whole apps",
-        "browsers": "Cache and cookies",
+        "browsers": "Caches and cookies",
         "emptytrash": "Get the space back",
         "apps": "What's slowing it",
         "startup": "What opens itself",
@@ -89,10 +89,10 @@ struct ToolDef: Identifiable, Equatable {
         .init(id: "uninstall", title: "App Uninstaller", symbol: "minus.square", group: "Make room", also: "remove delete apps"),
         .init(id: "browsers", title: "Browser Cleanup", symbol: "globe", group: "Make room", also: "chrome safari cookies cache extensions"),
         .init(id: "emptytrash", title: "Empty Trash", symbol: "trash", group: "Make room", also: "recycle bin delete"),
-        .init(id: "apps", title: "Running Apps", symbol: "square.stack.3d.up", group: "Speed up", also: "quit slow cpu memory processor task manager"),
+        .init(id: "apps", title: "Apps", symbol: "square.stack.3d.up", group: "Speed up", also: "running quit slow cpu memory processor task manager"),
         .init(id: "startup", title: "Startup Items", symbol: "power", group: "Speed up", also: "login boot open at start"),
         .init(id: "network", title: "Network by App", symbol: "arrow.up.arrow.down", group: "Speed up", also: "internet slow upload download"),
-        .init(id: "heart", title: "Heart Monitor", symbol: "waveform.path.ecg", group: "Speed up", also: "pulse bpm busy"),
+        .init(id: "heart", title: "Heart", symbol: "waveform.path.ecg", group: "Speed up", also: "monitor pulse bpm busy"),
         .init(id: "history", title: "Health History", symbol: "chart.xyaxis.line", group: "Speed up", also: "past days report"),
         .init(id: "game", title: "Game Stats", symbol: "gamecontroller", group: "Speed up", also: "fps overlay"),
         .init(id: "pdf", title: "PDF Editor", symbol: "signature", group: "Files and PDFs", also: "sign fill redact document"),
@@ -144,7 +144,7 @@ struct ToolDef: Identifiable, Equatable {
         case "autopilot": AutopilotScreen()
         case "sound": SoundScreen()
         case "wifi": WiFiScreen()
-        case "sensors": ReportScreen(id: "sensors", title: title, help: "How hot the \(W.mac) is, how fast its fans spin, and how hard the graphics chip is working and for which app. Updated every 2 seconds.")
+        case "sensors": ReportScreen.sensors
         case "drives": DrivesScreen()
         case "ports": PortsScreen()
         case "privacy": ReportScreen(id: "privacy", title: title, help: "Which app on the \(W.mac) has the camera or mic on right now, and when others used them.")
@@ -157,160 +157,61 @@ struct ToolDef: Identifiable, Equatable {
 struct ToolsScreen: View {
     @EnvironmentObject var link: MacLink
     @ObservedObject private var custom = ThemeModel.shared     // Settings › Show and hide, and the pins
-    @Environment(\.dynamicTypeSize) private var typeSize
-    @Environment(\.horizontalSizeClass) private var hsc
     @State private var query = ""
     @State private var pinning = false
     @State private var askEmpty = false
-    @State private var reallyEmpty = false
     @State private var askSleep = false
     @State private var error: String?
     @State private var toast: String?
+    @State private var opened: ToolDef?
 
     /// What this computer has, and you haven't hidden.
     private var tools: [ToolDef] {
         ToolDef.all.filter { t in custom.shown("tool.\(t.id)") && (t.id != "game" || link.isPC && link.ops.contains("toolGame")) }
     }
-    private var columns: [GridItem] {
-        Array(repeating: GridItem(.flexible(), spacing: 8, alignment: .leading), count: typeSize >= .accessibility1 ? 1 : hsc == .regular ? 3 : 2)
-    }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                Headline("Tools").padding(.top, 6)
-                search.padding(.top, 14)
-                if query.trimmingCharacters(in: .whitespaces).isEmpty {
-                    let pins = custom.pinned.compactMap { id in tools.first { $0.id == id } }
-                    HStack {
-                        GroupLabel("Pinned")
-                        Button("Edit") { pinning = true }.font(.subheadline.weight(.semibold)).frame(minHeight: 44)
-                    }
-                    .padding(.top, 14)
-                    if pins.isEmpty {
-                        Text("Touch and hold a tool to pin it here.").font(.subheadline).foregroundStyle(Color.quiet)
-                    } else {
-                        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8, alignment: .top), count: typeSize >= .accessibility1 ? 2 : 4), spacing: 16) {
-                            ForEach(pins) { t in open(t) { RoundAction(title: name(t), symbol: t.symbol, square: true) } }
-                        }
-                        .frame(maxWidth: 560).padding(.top, 2)
-                    }
-                    ForEach(ToolDef.groups, id: \.self) { g in
-                        let list = tools.filter { $0.group == g }
-                        if !list.isEmpty {
-                            GroupLabel(g).padding(.top, 28).padding(.bottom, 10)
-                            card(list)
-                        }
-                    }
-                    if !link.canEdit {
-                        Text("This phone can only look. To change things from here, turn on Full control in Triage › \(W.phonePage) on the \(W.mac).")
-                            .font(.footnote).foregroundStyle(Color.quiet).padding(.top, 14)
-                    }
-                } else {
-                    let found = ToolDef.find(query, in: tools)
-                    if found.isEmpty { Text("No tool called that. Try what you want to do, like “sign” or “slow”.").foregroundStyle(Color.quiet).padding(.top, 24) }
-                    else { list(found).padding(.top, 18) }
-                }
-            }
-            .padding(.horizontal, 16).padding(.bottom, 28)
+        Page("Tools", help: "Everything Triage can do on \(Computers.display(link.macName)). Things that delete go to its \(W.trash) first. Touch and hold a tool to see what it does, or to pin it.", plain: true) {
+            let m = model
+            Worn { s in if let own = s.tools(m) { own } else { ToolsLayout(m: m, note: link.canEdit ? nil : "This phone can only look. To change things from here, turn on Full control in Triage › \(W.phonePage) on the \(W.mac).") } }
         }
-        .scrollDismissesKeyboard(.immediately)
-        .themeBackdrop()
-        .navigationTitle("Tools")
-        .toolbarTitleDisplayMode(.inline)
-        .tabTop("Everything Triage can do on \(Computers.display(link.macName)). Things that delete go to its \(W.trash) first. Touch and hold a tool to see what it does, or to pin it.")
-        .sheet(isPresented: $pinning) { PinSheet(tools: tools, name: name) }
-        .confirmationDialog("Put \(Computers.display(link.macName)) to sleep?", isPresented: $askSleep, titleVisibility: .visible) {
+        .navigationDestination(item: $opened) { $0.screen }
+        .skinSheet(isPresented: $pinning) { PinSheet(tools: tools, name: name) }
+        .ask("Put \(Computers.display(link.macName)) to sleep?", isPresented: $askSleep) {
             Button("Sleep") { act("sleepMac", "Going to sleep") }
         } message: { Text("The phone loses its connection until the \(W.mac) wakes up.") }
-        // two steps on purpose: emptying the Trash can't be undone
-        .confirmationDialog("Empty the \(W.trash) on \(Computers.display(link.macName))?", isPresented: $askEmpty, titleVisibility: .visible) {
-            Button("Continue", role: .destructive) { reallyEmpty = true }
-        } message: { Text("Everything in it is deleted for good.") }
-        .alert("This can't be undone", isPresented: $reallyEmpty) {
-            Button("Empty \(W.trash)", role: .destructive) { act("emptyTrash", "\(W.trash) emptied", ["confirm": "EMPTY"]) }
-            Button("Cancel", role: .cancel) {}
-        } message: { Text("Files in the \(W.trash) on \(Computers.display(link.macName)) will be permanently deleted.") }
-        .alert("Couldn't do that", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
-            Button("OK", role: .cancel) {}
-        } message: { Text(error ?? "") }
+        .ask("Empty the \(W.trash) on \(Computers.display(link.macName))?", isPresented: $askEmpty) {
+            Button("Empty \(W.trash)", role: .destructive) { act("emptyTrash", "\(W.trash) emptied", ["confirm": "EMPTY"]); Skins.current.happened(.emptied) }
+        } message: { Text("Everything in it is gone for good, including things you put there before. You can't undo this.") }
+        .trouble($error)
         .overlay(alignment: .bottom) { Toast(text: toast) }
     }
 
-    private var search: some View {
-        HStack(spacing: 10) {
-            Image(systemName: "magnifyingglass").foregroundStyle(Color.quiet).accessibilityHidden(true)
-            TextField("Search tools", text: $query, prompt: Text("Search tools").foregroundStyle(Color.quiet)).autocorrectionDisabled().submitLabel(.done)
-            if !query.isEmpty {
-                Button { query = "" } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(Color.quiet).frame(width: 44, height: 44) }
-                    .accessibilityLabel("Clear").padding(.trailing, -12)
-            }
-        }
-        .padding(.horizontal, 16).frame(minHeight: 46)
-        .modifier(ThemedCard())
+    private var model: ToolsModel {
+        let q = query.trimmingCharacters(in: .whitespaces), all = tools
+        return ToolsModel(
+            computer: Computers.display(link.macName), pulse: PulseOf<EmptyView>.read(link), query: $query,
+            pinned: custom.pinned.compactMap { id in all.first { $0.id == id }.map(item) },
+            groups: ToolDef.groups.map { g in ToolsModel.Shelf(name: g, items: all.filter { $0.group == g }.map(item)) }.filter { !$0.items.isEmpty },
+            found: q.isEmpty ? nil : ToolDef.find(q, in: all).map(item), editPins: { pinning = true })
     }
-
-    private func card(_ list: [ToolDef]) -> some View {
-        LazyVGrid(columns: columns, spacing: 0) {
-            ForEach(list) { t in
-                open(t) {
-                    HStack(spacing: 10) {
-                        Image(systemName: t.symbol).font(.body.weight(.medium)).foregroundStyle(Color.phosphor).frame(width: 26)
-                        VStack(alignment: .leading, spacing: 0) {
-                            Text(name(t)).font(.subheadline.weight(.medium)).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
-                            Text(t.id == "awake" ? on(t) ? "On" : "Off" : t.brief).font(.caption).foregroundStyle(on(t) ? Color.phosphor : Color.quiet).multilineTextAlignment(.leading)
-                        }
-                        Spacer(minLength: 0)
-                    }
-                    .frame(maxWidth: .infinity, minHeight: 58, alignment: .leading)
-                    .contentShape(Rectangle())
-                }
-            }
-        }
-        .padding(.leading, 14).padding(.trailing, 6).padding(.vertical, 6)
-        .modifier(ThemedCard())
-    }
-
-    /// Search results, with what each one is for.
-    private func list(_ found: [ToolDef]) -> some View {
-        VStack(spacing: 0) {
-            ForEach(found) { t in
-                open(t) {
-                    HStack(spacing: 14) {
-                        Image(systemName: t.symbol).font(.body.weight(.medium)).foregroundStyle(Color.phosphor).frame(width: 26)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(name(t)).fontWeight(.medium)
-                            Text(t.what).font(.subheadline).foregroundStyle(Color.quiet).multilineTextAlignment(.leading)
-                        }
-                        Spacer(minLength: 0)
-                    }
-                    .padding(.vertical, 10).frame(maxWidth: .infinity, minHeight: 52, alignment: .leading).contentShape(Rectangle())
-                }
-                if t != found.last { Divider() }
-            }
-        }
-        .padding(.horizontal, 14)
-        .modifier(ThemedCard())
+    private func item(_ t: ToolDef) -> ToolsModel.Item {
+        let has = custom.pinned.contains(t.id), now = ["emptytrash", "sleep", "displayoff", "awake"].contains(t.id)
+        return .init(id: t.id, title: name(t), brief: t.id == "awake" ? on(t) ? "On" : "Off" : t.brief, what: t.what, icon: t.id, on: on(t), enabled: !now || link.canEdit, pinned: has,
+                     go: { go(t) }, pin: { custom.setPinned(t.id, !has) })
     }
 
     private func name(_ t: ToolDef) -> String { t.id == "emptytrash" ? "Empty \(W.trash)" : t.title }
     private func on(_ t: ToolDef) -> Bool { t.id == "awake" && link.vitals?.keepAwake == true }
 
-    /// A page, or (for the last few) something it does right here.
-    @ViewBuilder private func open<L: View>(_ t: ToolDef, @ViewBuilder _ label: () -> L) -> some View {
-        Group {
-            switch t.id {
-            case "emptytrash": Button { if Pro.allow("Tools") { askEmpty = true } } label: { label() }.disabled(!link.canEdit)
-            case "sleep": Button { if Pro.allow("Tools") { askSleep = true } } label: { label() }.disabled(!link.canEdit)
-            case "displayoff": Button { act("sleepDisplay", "Display off") } label: { label() }.disabled(!link.canEdit)
-            case "awake": Button { awake() } label: { label() }.disabled(!link.canEdit).accessibilityValue(on(t) ? "On" : "Off")
-            default: NavigationLink { t.screen } label: { label() }
-            }
-        }
-        .buttonStyle(.plain)
-        .contextMenu {
-            let has = custom.pinned.contains(t.id)
-            Section(t.what) { Button { custom.setPinned(t.id, !has) } label: { Label(has ? "Unpin" : "Pin to the Top", systemImage: has ? "pin.slash" : "pin") } }
+    /// A page, or (for a few) something it does right here.
+    private func go(_ t: ToolDef) {
+        switch t.id {
+        case "emptytrash": if Pro.allow("Tools") { askEmpty = true }
+        case "sleep": if Pro.allow("Tools") { askSleep = true }
+        case "displayoff": act("sleepDisplay", "Display off")
+        case "awake": awake()
+        default: opened = t
         }
     }
 
@@ -334,62 +235,88 @@ struct ToolsScreen: View {
     }
 }
 
+/// The shared arrangement of Tools: search, what's pinned, then the four groups.
+struct ToolsLayout: View {
+    let m: ToolsModel
+    let note: String?
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.horizontalSizeClass) private var hsc
+    private var pad: CGFloat { Skins.tokens.pad }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            SearchBox("Find a tool", text: m.query).padding(.horizontal, pad)
+            if let found = m.found {
+                VStack(spacing: 0) {
+                    if found.isEmpty { EmptyNote("search", "No tool called that", "Try what you want to do, like “sign” or “slow”.").padding(Skins.tokens.inset) }
+                    ForEach(found) { t in ToolOpen(t) { GoRow(icon: t.icon, title: t.title, detail: t.what) }.modifier(Placed(first: t.id == found.first?.id, last: t.id == found.last?.id)) }
+                }
+                .modifier(Carded()).padding(.horizontal, pad).padding(.top, 16)
+            } else {
+                HStack { GroupLabel("Pinned"); Button("Edit", action: m.editPins).buttonStyle(.word) }.padding(.horizontal, pad).padding(.top, 14)
+                if m.pinned.isEmpty {
+                    Text("Touch and hold a tool to pin it here.").foregroundStyle(Color.quiet).padding(.horizontal, pad)
+                } else {
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8, alignment: .top), count: typeSize >= .accessibility1 ? 2 : 4), spacing: 16) {
+                        ForEach(m.pinned) { t in ToolOpen(t, plain: true) { Worn { $0.round(RoundLook(title: t.title, icon: t.icon, on: t.on, pinned: true)) } } }
+                    }
+                    .frame(maxWidth: 560).padding(.horizontal, pad).padding(.top, 4)
+                }
+                ForEach(m.groups) { g in
+                    GroupLabel(g.name).padding(.horizontal, pad).padding(.top, 26).padding(.bottom, 10)
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12, alignment: .topLeading), count: typeSize >= .xxLarge ? 1 : hsc == .regular ? 3 : 2), spacing: 2) {
+                        ForEach(g.items) { t in ToolOpen(t, plain: true) { Worn { $0.toolTile(ToolTile(title: t.title, brief: t.brief, icon: t.icon, on: t.on)) } } }
+                    }
+                    .padding(.horizontal, 14).padding(.vertical, 8).modifier(Carded()).padding(.horizontal, pad)
+                }
+                if let note { Text(note).type(.footnote).foregroundStyle(Color.quiet).padding(.horizontal, pad).padding(.top, 14) }
+            }
+        }
+    }
+}
+/// The look's surface behind anything.
+struct Carded: ViewModifier { func body(content: Content) -> some View { let c = AnyView(content); return Worn { $0.card(c) } } }
+
+/// A tool you can tap, or hold to read about and pin.
+struct ToolOpen<L: View>: View {
+    let t: ToolsModel.Item, plain: Bool
+    let label: L
+    init(_ t: ToolsModel.Item, plain: Bool = false, @ViewBuilder label: () -> L) { self.t = t; self.plain = plain; self.label = label() }
+    var body: some View {
+        Group {
+            if plain { Button(action: t.go) { label }.buttonStyle(PlainPress()) } else { Button(action: t.go) { label }.buttonStyle(RowPress()) }
+        }
+        .disabled(!t.enabled).opacity(t.enabled ? 1 : 0.45)
+        .accessibilityElement(children: .combine).accessibilityValue(t.id == "awake" ? t.on ? "On" : "Off" : "")
+        .contextMenu { Section(t.what) { Button(action: t.pin) { Label(t.pinned ? "Unpin" : "Pin to the Top", systemImage: t.pinned ? "pin.slash" : "pin") } } }
+    }
+}
+
 /// Pick up to four for the top.
 private struct PinSheet: View {
     let tools: [ToolDef]
     let name: (ToolDef) -> String
     @ObservedObject private var custom = ThemeModel.shared
-    @Environment(\.dismiss) private var dismiss
     var body: some View {
-        NavigationStack {
-            List {
-                Group {
-                    Section {
-                        ForEach(tools) { t in
-                            let on = custom.pinned.contains(t.id)
-                            Button { custom.setPinned(t.id, !on) } label: {
-                                HStack {
-                                    Label { Text(name(t)).foregroundStyle(Color.primary) } icon: { Image(systemName: t.symbol).foregroundStyle(Color.phosphor) }
-                                    Spacer()
-                                    if on { Image(systemName: "checkmark").foregroundStyle(Color.phosphor) }
-                                }
-                            }
-                            .accessibilityAddTraits(on ? .isSelected : [])
-                        }
-                    } footer: { Text("Up to four. Picking a fifth takes the oldest one off.").head() }
-                }
-                .listRowBackground(Color.glass700)
+        SheetStack("Done") {
+            Page("Pinned tools", pulse: false) {
+                Section {
+                    ForEach(tools) { t in
+                        let on = custom.pinned.contains(t.id)
+                        TickRow(on) { custom.setPinned(t.id, !on) } label: { HStack(spacing: 12) { Icon(t.id).foregroundStyle(Color.phosphor); Text(name(t)) } }
+                    }
+                } footer: { Text("Up to four. Picking a fifth takes the oldest one off.") }
             }
-            .scrollContentBackground(.hidden).themeBackdrop()
-            .navigationTitle("Pinned tools").navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
         }
     }
 }
 
-struct Toast: View {
-    let text: String?
-    var body: some View {
-        Group {
-            if let text {
-                Text(text).font(.subheadline.weight(.semibold))
-                    .padding(.horizontal, 16).padding(.vertical, 10)
-                    .background(.ultraThinMaterial, in: Capsule())
-                    .padding(.bottom, 24)
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
-            }
-        }
-        .animation(.snappy, value: text)
-    }
-}
-
-// MARK: - Free Up Space (same suggestions as the Mac, with the files behind each one)
+// MARK: - Free Up Space (same suggestions as the computer, with the files behind each one)
 
 struct SpaceScreen: View {
     @EnvironmentObject var link: MacLink
     @State private var targets: [SpaceTarget] = []
     @State private var loading = true
-    @State private var open: Set<String> = []
     @State private var picks: Set<String> = []          // part paths
     @State private var confirm = false
     @State private var moved: Double?
@@ -400,119 +327,78 @@ struct SpaceScreen: View {
 
     /// The safe ones first, then the ones to look through.
     private var cleanable: [SpaceTarget] { let l = targets.filter { $0.id != "trash" && $0.size > 0 }; return l.filter(\.safe) + l.filter { !$0.safe } }
-    private var pickedBytes: Double { cleanable.flatMap(\.parts).filter { picks.contains($0.path) }.map(\.size).reduce(0, +) }
-    private func picked(safe: Bool) -> Double { cleanable.filter { $0.safe == safe }.flatMap(\.parts).filter { picks.contains($0.path) }.map(\.size).reduce(0, +) }
+    private func bytes(_ l: [SpaceTarget]) -> Double { l.flatMap(\.parts).filter { picks.contains($0.path) }.map(\.size).reduce(0, +) }
+    private var pickedBytes: Double { bytes(cleanable) }
+    private func picked(safe: Bool) -> Double { bytes(cleanable.filter { $0.safe == safe }) }
+    private var trash: Double { targets.first { $0.id == "trash" }?.size ?? 0 }
     /// A PC deletes caches outright (apps make them again) and puts your own files in the Recycle Bin; a Mac puts it all in the Trash.
     private var how: String {
-        if !W.pc { return "It stays in the \(W.trash) until you empty it." }
+        let n = cleanable.filter { state($0) != .off }.count, they = n == 1 ? "It goes" : n == 2 ? "Both go" : "They go"
+        let undoable = W.pc || !link.ops.contains("undoRun") ? "you can put things back from there" : "you can undo it"
+        if !W.pc { return "\(they) to the \(W.trash), and \(undoable). The space comes back when the \(W.trash) is emptied." }
         return picked(safe: false) <= 0 ? "Deleted right away. Apps make these again when they need them."
-            : "Your own files go to the \(W.trash). The rest is deleted, and apps make it again."
+            : "Your own files go to the \(W.trash), and \(undoable). The rest is deleted right away, and apps make it again."
     }
 
     var body: some View {
-        List {
-            Group {
-                if !cleanable.isEmpty {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(Fmt.bytes(cleanable.filter(\.safe).map(\.size).reduce(0, +))).font(.largeTitle.weight(.bold))
-                        Text("you can safely remove on \(Computers.display(link.macName))").foregroundStyle(Color.quiet)
-                    }
-                    .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 8, trailing: 16)).listRowBackground(Color.clear)
-                }
-                if !loading && cleanable.isEmpty { Text("Nothing worth clearing right now.").foregroundStyle(Color.quiet) }
-                if loading { HStack { ProgressView(); Text("Measuring \(link.macName)…").foregroundStyle(Color.quiet) } }
-                ForEach(cleanable) { t in
-                    Section {
-                        DisclosureGroup(isExpanded: Binding(get: { open.contains(t.id) }, set: { if $0 { open.insert(t.id) } else { open.remove(t.id) } })) {
-                            ForEach(t.parts) { p in
-                                Button { toggle(p.path) } label: {
-                                    HStack {
-                                        Image(systemName: picks.contains(p.path) ? "checkmark.circle.fill" : "circle").foregroundStyle(picks.contains(p.path) ? Color.phosphor : Color.quiet)
-                                        Text(p.name).lineLimit(1)
-                                        Spacer()
-                                        Text(Fmt.bytes(p.size)).font(.caption.monospacedDigit()).foregroundStyle(Color.quiet)
-                                    }
-                                }
-                                .buttonStyle(.plain)
-                            }
-                            if t.count > t.parts.count { Text("+ \(t.count - t.parts.count) smaller items").font(.caption).foregroundStyle(Color.quiet) }
-                        } label: {
-                            HStack(spacing: 12) {
-                                Button { toggleAll(t) } label: {
-                                    Image(systemName: state(t)).font(.title3).foregroundStyle(state(t) == "circle" ? Color.quiet : Color.phosphor)
-                                }
-                                .buttonStyle(.plain)
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(SpaceWords.title(t)).font(.subheadline.weight(.semibold))
-                                    Text(SpaceWords.detail(t)).font(.footnote).foregroundStyle(Color.quiet).lineLimit(2)
-                                }
-                                Spacer()
-                                Text(Fmt.bytes(t.size)).font(.subheadline.monospacedDigit().weight(.semibold))
-                            }
-                        }
-                    } header: { if t.id == cleanable.first(where: { !$0.safe })?.id { Text("Check these first").head() } }
-                }
-                if let trash = targets.first(where: { $0.id == "trash" }), trash.size > 0 {
-                    Section {
-                        HStack {
-                            Label("In the \(W.trash)", systemImage: "trash")
-                            Spacer()
-                            Text(Fmt.bytes(trash.size)).monospacedDigit().foregroundStyle(Color.quiet)
-                        }
-                        if link.canEdit { Button("Empty \(W.trash)…", role: .destructive) { askEmpty = true } }
-                    } footer: { Text("This space comes back when the \(W.trash) is emptied.").head() }
-                }
-            }
-            .listRowBackground(Color.glass700)      // the theme's card, not iOS gray
-        }
-        .listStyle(.insetGrouped)
-        .scrollContentBackground(.hidden)
-        .themeBackdrop()
-        .listSectionSpacing(12)
-        .navigationTitle("Free Up Space")
-        .whose(Computers.display(link.macName))
-        .safeAreaInset(edge: .bottom) {
-            if link.canEdit && !picks.isEmpty {
-                VStack(spacing: 6) {
-                    Button(W.pc ? "Clear \(Fmt.bytes(pickedBytes))" : "Move \(Fmt.bytes(pickedBytes)) to the \(W.trash)") { confirm = true }
-                    Text(how).multilineTextAlignment(.center).font(.subheadline).foregroundStyle(Color.quiet)
-                }
-                .buttonStyle(MainButton())
-                .padding(.horizontal, 16).padding(.vertical, 8)
-                .background { ThemeBackdrop().ignoresSafeArea() }
-            }
+        let m = model
+        Page("Free Up Space", sentence: headline, note: m.groups.isEmpty ? nil : "Triage ticked what's safe. The rest is your call.",
+             help: "What can go from \(Computers.display(link.macName)), biggest wins first. Tap a group to see the files in it. Nothing leaves until you say so.", plain: true) {
+            Worn { s in if let own = s.space(m) { own } else { SpaceLayout(m: m) } }
+        } foot: {
+            if m.canEdit && !picks.isEmpty { Button("Free Up \(Fmt.bytes(pickedBytes))", action: m.clear).buttonStyle(MainButton()) }
         }
         .task { await load() }
         .refreshable { await load() }
-        .confirmationDialog(W.pc ? "Clear \(picks.count) items (\(Fmt.bytes(pickedBytes))) on \(Computers.display(link.macName))?" : "Move \(picks.count) items (\(Fmt.bytes(pickedBytes))) to the \(W.trash) on \(Computers.display(link.macName))?", isPresented: $confirm, titleVisibility: .visible) {
-            Button(W.pc ? "Clear" : "Move to \(W.trash)", role: .destructive) { clean() }
-        } message: { Text(W.pc ? how : W.putBack) }
-        .sheet(isPresented: Binding(get: { moved != nil }, set: { if !$0 { moved = nil } })) {
-            VStack(spacing: 12) {
-                Spacer()
-                Image(systemName: "trash").font(.system(size: 40, weight: .light)).foregroundStyle(Color.phosphor).accessibilityHidden(true)
-                Text("\(Fmt.bytes(moved ?? 0)) is in the \(W.trash)").font(.title2.weight(.bold)).multilineTextAlignment(.center)
-                Text("Empty the \(W.trash) to get the space back.").foregroundStyle(Color.quiet).multilineTextAlignment(.center)
-                Spacer()
-                Button("Empty \(W.trash)…") { moved = nil; DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { askEmpty = true } }.buttonStyle(MainButton(kind: .danger))
-                Button("Not Now") { moved = nil }.buttonStyle(MainButton(kind: .soft))
-                if let u = undo { Button("Undo") { moved = nil; Task { await UndoOffer.shared.undo(u.id, on: u.computer); await load() } }.font(.body.weight(.semibold)).frame(minHeight: 44) }
+        .ask("Free up \(Fmt.bytes(pickedBytes))?", isPresented: $confirm) {
+            Button("Free Up \(Fmt.bytes(pickedBytes))") { clean() }
+        } message: {
+            VStack(alignment: .leading, spacing: 10) {
+                ForEach(cleanable.filter { state($0) != .off }) { t in
+                    HStack(alignment: .firstTextBaseline) {
+                        VStack(alignment: .leading, spacing: 1) { Text(SpaceWords.title(t)).type(.body.weight(.semibold)).foregroundStyle(Color.ink); Text(SpaceWords.detail(t)).type(.footnote) }
+                        Spacer(minLength: 8)
+                        Text(Fmt.bytes(bytes([t]))).type(.body.weight(.semibold).monospacedDigit()).foregroundStyle(Color.ink)
+                    }
+                    Rectangle().fill(Color.stroke).frame(height: 1)
+                }
+                Text(how).foregroundStyle(Color.ink)
             }
-            .padding(24).themeBackdrop().presentationDetents([.medium, .large])
         }
-        .alert("Empty the \(W.trash) on \(Computers.display(link.macName))?", isPresented: $askEmpty) {
+        .skinSheet(isPresented: Binding(get: { moved != nil }, set: { if !$0 { moved = nil } })) {
+            VStack(alignment: .leading, spacing: 12) {
+                Headline("\(Fmt.bytes(moved ?? 0)) is in the \(W.trash).", small: true)
+                Text("The space comes back when the \(W.trash) is emptied.").foregroundStyle(Color.quiet)
+                Spacer(minLength: 8)
+                if let u = undo { Button("Undo") { moved = nil; Task { await UndoOffer.shared.undo(u.id, on: u.computer); await load() } }.buttonStyle(MainButton(kind: .soft)) }
+                Button("Empty \(W.trash)…") { moved = nil; DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { askEmpty = true } }.buttonStyle(MainButton(kind: .danger))
+                Button("Not Now") { moved = nil }.buttonStyle(MainButton(kind: undo == nil ? .soft : .main))
+            }
+            .padding(24).padding(.top, 8).presentationDetents([.medium, .large])
+        }
+        .ask("Empty the \(W.trash) on \(Computers.display(link.macName))?", isPresented: $askEmpty) {
             Button("Empty \(W.trash)", role: .destructive) { empty() }
-            Button("Cancel", role: .cancel) {}
-        } message: { Text("Everything in it is deleted for good, including things you put there before. This can't be undone.") }
-        .alert("Couldn't do that", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
-            Button("OK", role: .cancel) {}
-        } message: { Text(error ?? "") }
+        } message: { Text("Everything in it is gone for good, including things you put there before. You can't undo this.") }
+        .trouble($error)
         .overlay(alignment: .bottom) { Toast(text: toast) }
     }
 
-    private func state(_ t: SpaceTarget) -> String {
+    private var headline: String {
+        if loading && targets.isEmpty { return "Measuring \(Computers.display(link.macName))…" }
+        let all = cleanable.map(\.size).reduce(0, +)
+        return all <= 0 ? "Nothing worth clearing right now." : "You could get \(Fmt.bytes(all)) back."
+    }
+
+    private var model: SpaceModel {
+        SpaceModel(computer: Computers.display(link.macName), loading: loading, groups: cleanable.map { t in
+            .init(id: t.id, title: SpaceWords.title(t), detail: SpaceWords.detail(t), size: t.size, safe: t.safe, state: state(t), parts: t.parts, hidden: max(0, t.count - t.parts.count)) { toggleAll(t) }
+        }, isPicked: { picks.contains($0) }, toggle: { toggle($0) }, picked: pickedBytes, total: cleanable.map(\.size).reduce(0, +), trash: trash, canEdit: link.canEdit,
+           clear: { confirm = true }, empty: { askEmpty = true })
+    }
+
+    private func state(_ t: SpaceTarget) -> CheckState {
         let n = t.parts.filter { picks.contains($0.path) }.count
-        return n == 0 ? "circle" : n == t.parts.count ? "checkmark.circle.fill" : "minus.circle.fill"
+        return n == 0 ? .off : n == t.parts.count ? .on : .some
     }
     private func toggle(_ p: String) { if picks.contains(p) { picks.remove(p) } else { picks.insert(p) } }
     private func toggleAll(_ t: SpaceTarget) {
@@ -535,6 +421,7 @@ struct SpaceScreen: View {
             do {
                 _ = try await link.call("emptyTrash", ["confirm": "EMPTY"])
                 UINotificationFeedbackGenerator().notificationOccurred(.success)
+                Skins.current.happened(.emptied)
                 UndoOffer.shared.offer = nil
                 toast = "\(W.trash) emptied"
                 try? await Task.sleep(for: .seconds(2)); toast = nil
@@ -549,6 +436,7 @@ struct SpaceScreen: View {
                 let d = try await link.call("clean", ["paths": Array(picks)])
                 let size = d["freed"] as? Double ?? Double(d["freed"] as? Int ?? 0)
                 UINotificationFeedbackGenerator().notificationOccurred(.success)
+                Skins.current.happened(.cleared(bytes: size))
                 // a PC says how much is only in its Recycle Bin (an older one doesn't: your own files, then)
                 let binned = !W.pc ? size : d["binned"] as? Double ?? (d["binned"] as? Int).map(Double.init) ?? min(size, picked(safe: false))
                 picks = []
@@ -562,6 +450,86 @@ struct SpaceScreen: View {
                 }
                 await load()
             } catch { self.error = error.localizedDescription }
+        }
+    }
+}
+
+/// The shared arrangement of Free Up Space: a strip sized by gigabytes, then each group with its files.
+struct SpaceLayout: View {
+    let m: SpaceModel
+    @State private var open: Set<String> = []
+    private var pad: CGFloat { Skins.tokens.pad }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            if m.loading && m.groups.isEmpty { Waiting("This takes a moment on a full disk.").padding(.horizontal, pad) }
+            if !m.groups.isEmpty {
+                strip.padding(.horizontal, pad)
+                VStack(spacing: 0) { ForEach(m.groups) { g in row(g).modifier(Placed(first: g.id == m.groups.first?.id, last: g.id == m.groups.last?.id)) } }.modifier(Carded()).padding(.horizontal, pad)
+            }
+            if m.trash > 0 {
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(spacing: 14) {
+                        Icon("trash").type(.title3.weight(.regular)).foregroundStyle(Color.quiet)
+                        VStack(alignment: .leading, spacing: 1) { Text("In the \(W.trash)").type(.body.weight(.semibold)); Text("Emptying it can't be undone").type(.footnote).foregroundStyle(Color.quiet) }
+                        Spacer(minLength: 4)
+                        Text(Fmt.bytes(m.trash)).type(.body.weight(.semibold).monospacedDigit())
+                    }
+                    if m.canEdit { Button("Empty \(W.trash)…", role: .destructive, action: m.empty).buttonStyle(.word) }
+                }
+                .padding(Skins.tokens.inset).modifier(Carded()).padding(.horizontal, pad)
+            }
+        }
+    }
+
+    /// One piece for each group, wide by its size. What's ticked is filled.
+    private var strip: some View {
+        GeometryReader { g in
+            let gap: CGFloat = 3, room = g.size.width - gap * CGFloat(m.groups.count - 1), r = min(6, Skins.tokens.radius)
+            HStack(spacing: gap) {
+                ForEach(m.groups) { x in
+                    ZStack {
+                        if x.state == .off { RoundedRectangle(cornerRadius: r).strokeBorder(Color.hint, lineWidth: 1.5) }
+                        else { RoundedRectangle(cornerRadius: r).fill(Color.phosphor.opacity(x.state == .on ? 1 : 0.5)) }
+                    }
+                    .frame(width: max(6, room * CGFloat(x.size / max(m.total, 1))))
+                }
+            }
+            .animation(.easeOut(duration: 0.2), value: m.picked)
+        }
+        .frame(height: 28).accessibilityHidden(true)
+    }
+
+    private func row(_ g: SpaceModel.Group) -> some View {
+        let shown = open.contains(g.id)
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 14) {
+                Button(action: g.toggle) { Worn { $0.check(g.state, enabled: true) }.padding(10).contentShape(Rectangle()) }.buttonStyle(PlainPress()).padding(-10)
+                    .accessibilityLabel(g.title).accessibilityValue(g.state == .on ? "Ticked" : g.state == .some ? "Some ticked" : "Not ticked")
+                Button { withAnimation(.easeOut(duration: 0.2)) { if shown { open.remove(g.id) } else { open.insert(g.id) } } } label: {
+                    HStack(spacing: 10) {
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(g.title).type(.body.weight(.semibold))
+                            Text(g.detail).type(.footnote).foregroundStyle(Color.quiet)
+                            Text(g.safe ? "Safe to clear" : "Your call").type(.footnote).foregroundStyle(Color.quiet)
+                        }
+                        .multilineTextAlignment(.leading)
+                        Spacer(minLength: 4)
+                        Text(Fmt.bytes(g.size)).type(.body.weight(.semibold).monospacedDigit())
+                        Icon("down").type(.footnote).foregroundStyle(Color.quiet).rotationEffect(.degrees(shown ? 180 : 0))
+                    }
+                }
+                .buttonStyle(RowPress()).accessibilityHint(shown ? "Hides its files" : "Shows its files")
+            }
+            if shown {
+                ForEach(g.parts) { p in
+                    TickRow(m.isPicked(p.path)) { m.toggle(p.path) } label: {
+                        HStack { Text(p.name).lineLimit(1).truncationMode(.middle); Spacer(minLength: 4); Text(Fmt.bytes(p.size)).monospacedDigit().foregroundStyle(Color.quiet) }.type(.subheadline)
+                    }
+                    .padding(.leading, 6).frame(minHeight: 40)
+                }
+                if g.hidden > 0 { Text("And \(g.hidden) smaller things").type(.footnote).foregroundStyle(Color.quiet).padding(.leading, 6) }
+            }
         }
     }
 }
@@ -591,42 +559,35 @@ struct ClipsScreen: View {
     @State private var error: String?
 
     var body: some View {
-        List {
-            Group {
-                Section {
-                    Button { sendPhoneClipboard() } label: { Label("Send iPhone clipboard to \(link.macName)", systemImage: "iphone.and.arrow.forward") }
-                        .disabled(!link.canEdit)
+        Page("Clipboard", help: "What was copied on \(Computers.display(link.macName)), newest first. Tap one to copy it to this phone.") {
+            Section {
+                Button { sendPhoneClipboard() } label: { GoRow(icon: "send", title: "Send this phone's clipboard to \(link.macName)", arrow: false) }.buttonStyle(.rowPress)
+                    .disabled(!link.canEdit)
+            }
+            Section {
+                if clips.isEmpty {
+                    if link.canEdit { EmptyNote("clips", "Nothing copied yet") }
+                    else { Text("This phone can only look, and copied text can hold secrets, so it isn't shown. Turn on Full control in Triage › \(W.phonePage) on the \(W.mac).").foregroundStyle(Color.quiet) }
                 }
-                Section(header: Text("\(link.macName)'s clipboard history").head()) {
-                    if clips.isEmpty { Text(link.canEdit ? "Nothing copied yet." : "This phone can only look, and copied text can hold secrets, so it isn't shown. Turn on Full control in Triage › \(W.phonePage) on the \(W.mac).").foregroundStyle(Color.quiet) }
-                    ForEach(clips) { c in
-                        Button {
-                            Pasteboard.copyLocal(c.text)
-                            UINotificationFeedbackGenerator().notificationOccurred(.success)
-                            flash("Copied to iPhone")
-                        } label: {
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text(c.text).lineLimit(3).foregroundStyle(Color.primary)
-                                Text([c.source, Fmt.date(c.date)].compactMap { $0?.isEmpty == false ? $0 : nil }.joined(separator: " · "))
-                                    .font(.caption).foregroundStyle(Color.quiet)
-                            }
+                ForEach(clips) { c in
+                    Button {
+                        Pasteboard.copyLocal(c.text)
+                        UINotificationFeedbackGenerator().notificationOccurred(.success)
+                        flash("Copied to this phone")
+                    } label: {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(c.text).lineLimit(3).multilineTextAlignment(.leading)
+                            Text([c.source, Fmt.date(c.date)].compactMap { $0?.isEmpty == false ? $0 : nil }.joined(separator: " · ")).type(.footnote).foregroundStyle(Color.quiet)
                         }
                     }
+                    .buttonStyle(.rowPress)
                 }
-            }
-            .listRowBackground(Color.glass700)      // the theme's card, not iOS gray
+            } header: { Text("Copied on \(link.macName)") }
         }
-        .listStyle(.insetGrouped)
-        .scrollContentBackground(.hidden)
-        .themeBackdrop()
-        .navigationTitle("Clipboard")
-        .whose(Computers.display(link.macName))
         .task { await load() }
         .refreshable { await load() }
         .overlay(alignment: .bottom) { Toast(text: toast) }
-        .alert("Couldn't do that", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
-            Button("OK", role: .cancel) {}
-        } message: { Text(error ?? "") }
+        .trouble($error)
     }
 
     private func load() async {

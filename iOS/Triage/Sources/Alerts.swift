@@ -116,63 +116,59 @@ struct AlertsScreen: View {
     private var earlier: [LoggedAlert] { log.all.filter { a in !waiting.contains { $0.ask.id == a.id } } }
 
     var body: some View {
-        List {
-            Group {
-                if !waiting.isEmpty {
-                    Section(header: Text("Waiting for you").head()) {
-                        ForEach(waiting, id: \.ask.id) { w in
-                            VStack(alignment: .leading, spacing: 12) {
-                                Label {
-                                    VStack(alignment: .leading, spacing: 2) {
-                                        Text(w.ask.headline).font(.headline)
-                                        Text(Computers.display(w.computer)).font(.subheadline).foregroundStyle(Color.quiet)
-                                    }
-                                } icon: { Image(systemName: "bell").foregroundStyle(Color.phosphor) }
-                                Button("Review") { asks.open = .init(id: w.ask.id, computer: w.computer) }.buttonStyle(MainButton())
-                            }
-                            .padding(.vertical, 6)
-                        }
-                    }
-                }
-                if !changes.isEmpty {
-                    Section {
-                        ForEach(changes) { c in
-                            HStack {
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(c.title)
-                                    Text(Fmt.stamp(c.t)).font(.subheadline).foregroundStyle(Color.quiet)
-                                }
-                                Spacer(minLength: 8)
-                                Button("Undo") { Task { await UndoOffer.shared.undo(c.id, on: link.macName); await loadChanges() } }.buttonStyle(.bordered)
-                            }
-                        }
-                    } header: { Text("Changes you can undo").head() } footer: { Text("Kept for a day on \(Computers.display(link.macName)).").head() }
-                }
+        Page("Alerts", sentence: waiting.isEmpty ? "Nothing needs you." : waiting.count == 1 ? "1 thing needs you." : "\(waiting.count) things need you.", help: "Questions from AI agents, changes you can undo for a day, and every alert this phone got. Choose what to hear about at the bottom.") {
+            if !waiting.isEmpty {
                 Section {
-                    if earlier.isEmpty { Text("Nothing yet. Alerts you get on this phone stay here.").foregroundStyle(Color.quiet) }
-                    ForEach(earlier.prefix(30)) { a in
-                        HStack(alignment: .center, spacing: 12) {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(a.title)
-                                Text(a.line()).font(.subheadline).foregroundStyle(Color.quiet)
+                    ForEach(waiting, id: \.ask.id) { w in
+                        VStack(alignment: .leading, spacing: 14) {
+                            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                                Icon("ai").foregroundStyle(Color.phosphor)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(AskWords.title(w.ask)).type(.headline)
+                                    Text("On \(Computers.display(w.computer))").type(.subheadline).foregroundStyle(Color.quiet)
+                                }
                             }
-                            Spacer(minLength: 0)
-                            if a.ask && a.end == nil { Button("Review") { asks.open = .init(id: a.id, computer: a.computer) }.buttonStyle(.bordered).font(.subheadline) }
-                            else if a.end == "over" || a.end == "timeout" { Button("Open Remote") { AlertCenter.shared.openPage = nil; AlertCenter.shared.openRemote = a.computer }.buttonStyle(.bordered).font(.subheadline) }
+                            Button("Review") { asks.open = .init(id: w.ask.id, computer: w.computer) }.buttonStyle(MainButton())
+                        }
+                        .padding(.vertical, 6)
+                    }
+                } header: { Text("Waiting for you") }
+            }
+            if !changes.isEmpty {
+                Section {
+                    ForEach(changes) { c in
+                        HStack {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(c.title)
+                                Text(Fmt.stamp(c.t)).type(.subheadline).foregroundStyle(Color.quiet)
+                            }
+                            Spacer(minLength: 8)
+                            Button("Undo") { Task { await UndoOffer.shared.undo(c.id, on: link.macName); await loadChanges() } }.buttonStyle(.small)
                         }
                     }
-                } header: {
-                    HStack {
-                        Text("Earlier").head(); Spacer()
-                        if !earlier.isEmpty { Button("Clear") { log.clear() }.font(.subheadline) }
+                } header: { Text("Changes you can undo").head() } footer: { Text("Kept for a day on \(Computers.display(link.macName)).").head() }
+            }
+            Section {
+                if earlier.isEmpty { Text("Nothing yet. Alerts you get on this phone stay here.").foregroundStyle(Color.quiet) }
+                ForEach(earlier.prefix(30)) { a in
+                    HStack(alignment: .center, spacing: 12) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(a.title)
+                            Text(a.line()).type(.subheadline).foregroundStyle(Color.quiet)
+                        }
+                        Spacer(minLength: 0)
+                        if a.ask && a.end == nil { Button("Review") { asks.open = .init(id: a.id, computer: a.computer) }.buttonStyle(.small) }
+                        else if a.end == "over" || a.end == "timeout" { Button("Open Remote") { AlertCenter.shared.openPage = nil; AlertCenter.shared.openRemote = a.computer }.buttonStyle(.small) }
                     }
                 }
-                tellMe
+            } header: {
+                HStack {
+                    Text("Earlier").head(); Spacer()
+                    if !earlier.isEmpty { Button("Clear") { log.clear() }.buttonStyle(.word) }
+                }
             }
-            .listRowBackground(Color.glass700)      // the theme's card, not iOS gray
+            tellMe
         }
-        .listStyle(.insetGrouped)
-        .navigationTitle("Alerts")
         .toolChrome(error: $error, toast: $toast)
         .task { log.reload(); await alerts.refresh(); await asks.refresh(link); await loadWatch(); await loadChanges() }
         .refreshable { log.reload(); await asks.refresh(link); await loadWatch(); await loadChanges() }
@@ -185,11 +181,11 @@ struct AlertsScreen: View {
             } else {
                 switch alerts.allowed {
                 case .none:
-                    Text("Notifications are off, so none of this reaches you with Triage closed.").font(.subheadline).listRowSeparator(.hidden)
+                    Text("Notifications are off, so none of this reaches you with Triage closed.").bareRow()
                     Button("Turn On Notifications") { Task { await alerts.ask() } }.buttonStyle(MainButton())
                 case .some(true): Toggle("AI questions", isOn: $alerts.enabled)
                 case .some(false):
-                    Text("Notifications are off, so none of this reaches you with Triage closed.").font(.subheadline).listRowSeparator(.hidden)
+                    Text("Notifications are off, so none of this reaches you with Triage closed.").bareRow()
                     Button("Allow notifications in iOS Settings") {
                         if let u = URL(string: UIApplication.openNotificationSettingsURLString) { UIApplication.shared.open(u) }
                     }
@@ -199,11 +195,11 @@ struct AlertsScreen: View {
                 Toggle(r.title, isOn: Binding(get: { r.on ?? false }, set: { _ in flip(r) })).disabled(!link.canEdit)
             }
             if link.supports("toolReport") {
-                NavigationLink("All alerts") {
+                NavigationLink {
                     ReportScreen(id: "alerts", title: "All alerts", help: "Pick what \(link.macName) should tell you about: a busy processor, full memory, heat, space, battery, or the internet going down. Every paired phone hears about it.")
-                }
+                } label: { GoRow(title: "All alerts") }.buttonStyle(.rowPress)
             }
-            if !alerts.cloudNote.isEmpty { Text(alerts.cloudNote).font(.footnote).foregroundStyle(Color.quiet) }
+            if !alerts.cloudNote.isEmpty { Text(alerts.cloudNote).type(.footnote).foregroundStyle(Color.quiet) }
         } header: { Text("What to tell me about").head() }
     }
 
@@ -235,8 +231,8 @@ struct NotifyCard: View {
             Card {
                 VStack(alignment: .leading, spacing: 14) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Hear when your computer needs you").font(.headline)
-                        Text("When an AI agent has a question. Alerts for heat and low space are under the bell.").font(.subheadline).foregroundStyle(Color.quiet)
+                        Text("Hear when your computer needs you").type(.headline)
+                        Text("When an AI agent has a question. Alerts for heat and low space are under the bell.").type(.subheadline).foregroundStyle(Color.quiet)
                     }
                     HStack(spacing: 10) {
                         Button("Turn On") { offered = true; Task { await alerts.ask() } }.buttonStyle(MainButton())

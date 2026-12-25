@@ -24,48 +24,41 @@ struct SettingsScreen: View {
 
     /// Settings' own pages, like the computer apps' sidebar. Kept across a theme change (that rebuilds every screen,
     /// and used to drop you back on Home in the middle of trying themes).
-    enum Page: String, Hashable, CaseIterable {
+    enum Part: String, Hashable, CaseIterable, Identifiable {
+        var id: String { rawValue }
         case general, computer, appearance, remote, pro, help
     }
-    static var lastPage: Page? = Shots.page.flatMap(Page.init(rawValue:))
-    @State private var page: Page? = SettingsScreen.lastPage
+    static var lastPage: Part? = Demo.shot == "appearance" ? .appearance : Shots.page.flatMap(Part.init(rawValue:))
+    @State private var page: Part? = SettingsScreen.lastPage
     @AppStorage("left.handed") private var leftHanded = false
 
     private var everPaired: Bool { Shots.owned || !Computers.all.isEmpty || !Cards.all.isEmpty }
 
     var body: some View {
-        List {
-            Group {
-                Section {
-                    proLine
-                    row(.help, "Help", "questionmark.circle")
-                } header: { Headline("Settings").foregroundStyle(Color.primary).textCase(nil).listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 12, trailing: 0)) }
-                Section {
-                    NavigationLink { AlertsScreen() } label: { Label { Text("Alerts") } icon: { Image(systemName: "bell").foregroundStyle(Color.phosphor) } }
-                    row(.general, "This \(UIDevice.current.model)", "iphone")
-                    if everPaired || link.phase == .ready { row(.computer, link.macName.isEmpty ? W.mac : Computers.display(link.macName), W.symbol) }
-                    row(.appearance, "Appearance", "paintpalette")
-                    row(.remote, "Remote desktop", "display")
-                }
-                Section {
-                    NavigationLink { ConnectionLogScreen() } label: { Label { Text("Connection Log") } icon: { Image(systemName: "clock.arrow.circlepath").foregroundStyle(Color.phosphor) } }
-                }
-                GetComputerSection()
-                Section {
-                    LabeledContent("Version", value: "\(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0") (\(Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? ""))")
-                }
+        Page("Settings", help: "Alerts, this phone, your computer, how Triage looks, and the remote screen. Help and your plan are at the top.") {
+            Section {
+                proLine
+                row(.help, "Help", "help")
             }
-            .listRowBackground(Color.glass700)      // the theme's card, not iOS gray
+            Section {
+                NavigationLink { AlertsScreen() } label: { GoRow(icon: "alerts", title: "Alerts") }.buttonStyle(.rowPress)
+                row(.general, "This \(UIDevice.current.model)", "phone")
+                if everPaired || link.phase == .ready { row(.computer, link.macName.isEmpty ? W.mac : Computers.display(link.macName), W.symbol) }
+                row(.appearance, "Appearance", "appearance")
+                row(.remote, "Remote desktop", "remote")
+            }
+            Section {
+                NavigationLink { ConnectionLogScreen() } label: { GoRow(icon: "history", title: "Connection Log") }.buttonStyle(.rowPress)
+            }
+            GetComputerSection()
+            Section {
+                LabeledContent("Version", value: "\(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0") (\(Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? ""))")
+            }
         }
-        .scrollContentBackground(.hidden)
-        .themeBackdrop()
-        .navigationTitle("Settings")
-        .toolbarTitleDisplayMode(.inline)
-        .tabTop("Alerts, this phone, your computer, how Triage looks, and the remote screen. Help and your plan are at the top.")
         .navigationDestination(item: $page) { p in pageView(p).onAppear { SettingsScreen.lastPage = p } }
         .onChange(of: page) { _, p in if p == nil { SettingsScreen.lastPage = nil } }
         .overlay(alignment: .bottom) { Toast(text: note) }
-        .confirmationDialog("Forget \(link.macName)?", isPresented: $confirmForget, titleVisibility: .visible) {
+        .ask("Forget \(link.macName)?", isPresented: $confirmForget) {
             Button("Forget", role: .destructive) { link.forgetMac() }
         } message: { Text("You'll need a new code from the \(W.mac) to connect again.") }
     }
@@ -73,50 +66,27 @@ struct SettingsScreen: View {
     /// What you have, in one line at the top: "Full version", "Free trial, 9 days left", or "Free version".
     private var proLine: some View {
         let have = Shots.owned ? PlanWords.Plan.full(nil) : pro.plan
-        return Button { page = .pro } label: {
-            HStack {
-                Label {
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(PlanWords.title(have)).foregroundStyle(Color.primary)
-                        Text(PlanWords.line(have)).font(.subheadline).foregroundStyle(Color.quiet)
-                    }
-                } icon: { Image(systemName: have.unlocked ? "checkmark.seal.fill" : "seal").foregroundStyle(have.unlocked ? Color.phosphor : Color.quiet) }
-                Spacer()
-                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
+        return Button { page = .pro } label: { GoRow(icon: "plan", title: PlanWords.title(have), detail: PlanWords.line(have)) }.buttonStyle(.rowPress)
+    }
+
+    private func row(_ p: Part, _ title: String, _ symbol: String) -> some View {
+        Button { page = p } label: { GoRow(icon: symbol, title: title) }.buttonStyle(.rowPress)
+    }
+
+    @ViewBuilder private func pageView(_ p: Part) -> some View {
+        Page(title(p)) {
+            switch p {
+            case .general: general; if CrashReports.available { CrashReportsSection() }
+            case .computer: connection
+            case .appearance: appearance; ExtrasSection(); CustomizeSections()
+            case .remote: remote
+            case .pro: ProSection()
+            case .help: help
             }
         }
     }
 
-    private func row(_ p: Page, _ title: String, _ symbol: String) -> some View {
-        Button { page = p } label: {
-            HStack {
-                Label { Text(title).foregroundStyle(Color.primary) } icon: { Image(systemName: symbol).foregroundStyle(Color.phosphor) }
-                Spacer()
-                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
-            }
-        }
-    }
-
-    @ViewBuilder private func pageView(_ p: Page) -> some View {
-        Form {
-            Group {
-                switch p {
-                case .general: general; if CrashReports.available { CrashReportsSection() }
-                case .computer: connection
-                case .appearance: appearance; CustomizeSections()
-                case .remote: remote
-                case .pro: ProSection()
-                case .help: help
-                }
-            }
-            .listRowBackground(Color.glass700)      // the theme's card, not iOS gray
-        }
-        .scrollContentBackground(.hidden)
-        .themeBackdrop()
-        .navigationTitle(title(p))
-    }
-
-    private func title(_ p: Page) -> String {
+    private func title(_ p: Part) -> String {
         switch p {
         case .general: "This \(UIDevice.current.model)"
         case .computer: Computers.display(link.macName)
@@ -133,6 +103,7 @@ struct SettingsScreen: View {
                 .textInputAutocapitalization(.words)
                 .submitLabel(.done)
                 .onSubmit { Task { await Links.shared.rename(deviceName) } }
+                .fielded()
         }
         Section {
             Toggle("Left-handed", isOn: $leftHanded)
@@ -144,18 +115,15 @@ struct SettingsScreen: View {
         }
         Section(header: Text("Heart").head()) {
             Toggle("Feel the pulse", isOn: $haptics)
-            Picker("Strength", selection: $strength) {
-                Text("Soft").tag(0); Text("Medium").tag(1); Text("Strong").tag(2)
-            }
-            .pickerStyle(.segmented)
-            Button("Feel it") { Pulse.beat(bpm: link.vitals?.bpm ?? 72) }
+            Choose("Strength", $strength, [("Soft", 0), ("Medium", 1), ("Strong", 2)])
+            Button("Feel It") { Pulse.beat(bpm: link.vitals?.bpm ?? 72) }
         }
     }
 
     @ViewBuilder private var help: some View {
         Section {
-            NavigationLink { HowToScreen() } label: { Label("How to use Triage", systemImage: "questionmark.circle") }
-            Button { ContactKind.open() } label: { Label("Contact the developer", systemImage: "envelope") }
+            NavigationLink { HowToScreen() } label: { GoRow(icon: "help", title: "How to use Triage") }.buttonStyle(.rowPress)
+            Button { ContactKind.open() } label: { GoRow(icon: "send", title: "Contact the developer") }.buttonStyle(.rowPress)
         }
     }
 
@@ -163,40 +131,37 @@ struct SettingsScreen: View {
     // MARK: Appearance
 
     @ViewBuilder private var appearance: some View {
-        if theme.palette.scheme == nil {
-            Section(header: Text("Light or dark").head()) {
-                Picker("Light or dark", selection: $theme.mode) { Text("Automatic").tag("auto"); Text("Light").tag("light"); Text("Dark").tag("dark") }
-                    .pickerStyle(.segmented).labelsHidden()
-            }
+        if theme.fixed == nil {
+            Section {
+                Choose("Light or dark", $theme.mode, [("Automatic", "auto"), ("Light", "light"), ("Dark", "dark")]).clearRow()
+            } header: { Text("Light or dark") }
         }
         Section {
             Button { withAnimation { theme.choice = "mac" } } label: {
-                HStack(spacing: 12) {
+                HStack(spacing: 14) {
                     Swatch(p: theme.macPalette)
-                    Text("Match \(W.mac)").foregroundStyle(.primary)
+                    VStack(alignment: .leading, spacing: 1) { Text("Match \(W.mac)"); Text("Now \(theme.macPalette.name)").type(.footnote).foregroundStyle(Color.quiet) }
                     Spacer()
-                    if theme.followsMac { Image(systemName: "checkmark").foregroundStyle(Color.phosphor) }
+                    if theme.followsMac { Icon("check").foregroundStyle(Color.phosphor) }
                 }
             }
-            .accessibilityAddTraits(theme.followsMac ? .isSelected : [])
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 96), spacing: 10)], spacing: 12) {
+            .buttonStyle(.rowPress).accessibilityAddTraits(theme.followsMac ? .isSelected : [])
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 96), spacing: 10, alignment: .top)], spacing: 14) {
                 ForEach(Palette.all) { p in
                     let on = !theme.followsMac && theme.choice == p.id
                     Button { withAnimation { theme.choice = p.id } } label: {
-                        VStack(spacing: 6) {
+                        VStack(spacing: 5) {
                             Swatch(p: p, big: true)
-                                .overlay(RoundedRectangle(cornerRadius: 12).stroke(on ? Color.primary : .clear, lineWidth: 3))
+                                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(on ? Color.ink : .clear, lineWidth: 3))
                                 .overlay(alignment: .topTrailing) {
-                                    // a checkmark too, not just a colored ring (the ring alone vanishes on some themes)
-                                    if on {
-                                        Image(systemName: "checkmark.circle.fill").font(.body.weight(.bold))
-                                            .symbolRenderingMode(.palette).foregroundStyle(Color.white, Color.black).padding(4)
-                                    }
+                                    // a checkmark too, not just a ring (the ring alone vanishes on some themes)
+                                    if on { Image(systemName: "checkmark.circle.fill").font(.body.weight(.bold)).symbolRenderingMode(.palette).foregroundStyle(Color.white, Color.black).padding(4) }
                                 }
-                            Text(p.name).font(.caption.weight(.semibold)).foregroundStyle(.primary)
+                            Text(p.name).type(.footnote.weight(.semibold))
+                            Text(p.era).type(.caption2).foregroundStyle(Color.quiet).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
                         }
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(PlainPress())
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel("\(p.name) theme, \(p.era)")
                     .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
@@ -209,38 +174,28 @@ struct SettingsScreen: View {
                         _ = try? await link.call("setTheme", ["id": theme.choice])
                         flash("\(link.macName) is wearing \(theme.palette.name) too")
                     }
-                } label: { Label("Use \(theme.palette.name) on the \(W.mac) too", systemImage: W.symbol) }
+                } label: { GoRow(icon: "computer", title: "Use \(theme.palette.name) on the \(W.mac) too", arrow: false) }.buttonStyle(.rowPress)
             }
-        } header: { Text("Theme").head() }
+        } header: { Text("Theme") }
     }
 
     // MARK: Remote desktop
 
     private var remote: some View {
         Section {
-            Picker("Picture", selection: $quality) {
-                Text("Fastest").tag("fast"); Text("Balanced").tag("balanced"); Text("Sharpest").tag("sharp")
-            }
-            Picker("Pointer", selection: $pointer) {
-                Label("Cursor", systemImage: "cursorarrow").tag("trackpad")
-                Label("Finger", systemImage: "hand.point.up.left").tag("touch")
-            }
-            Picker("Keyboard", selection: $keyboard) {
-                Label("\(W.mac) keyboard", systemImage: "keyboard").tag("mac")
-                Label("iPhone keyboard", systemImage: "character.cursor.ibeam").tag("iphone")
-            }
-            VStack(alignment: .leading) {
-                Text("Trackpad speed")
-                Slider(value: $sensitivity, in: 0.6...3.2) { Text("Speed") } minimumValueLabel: { Image(systemName: "tortoise") } maximumValueLabel: { Image(systemName: "hare") }
+            Pick("Picture", $quality, [("Fastest", "fast"), ("Balanced", "balanced"), ("Sharpest", "sharp")])
+            Pick("Pointer", $pointer, [("Cursor", "trackpad"), ("Finger", "touch")])
+            Pick("Keyboard", $keyboard, [("\(W.mac) keyboard", "mac"), ("iPhone keyboard", "iphone")])
+            VStack(alignment: .leading, spacing: 0) {
+                Text("Trackpad speed").accessibilityHidden(true)
+                Slide(name: "Trackpad speed", value: $sensitivity, range: 0.6...3.2, spoken: { String(format: "%.1f times", $0) })
+                HStack { Text("Slower"); Spacer(); Text("Faster") }.type(.footnote).foregroundStyle(Color.quiet).accessibilityHidden(true)
             }
             Toggle("Key clicks on the \(W.mac) keyboard", isOn: $keyClicks)
             Toggle("Autocorrect on the \(W.mac) keyboard", isOn: $autocorrect)
             Toggle("When zoomed in, scroll with the pointer", isOn: $edgePan)
             Toggle("Smart scrolling", isOn: $smartScroll)
-            Picker("Swipe gestures", selection: $fingers) {
-                Text("3 fingers, like a \(W.mac)").tag(3)
-                Text("4 fingers (iOS Zoom on)").tag(4)
-            }
+            Pick("Swipe gestures", $fingers, [("3 fingers, like a \(W.mac)", 3), ("4 fingers (iOS Zoom on)", 4)])
             Toggle("Copy from \(W.mac) to iPhone automatically", isOn: $clipAuto)
             DisclosureGroup("Trackpad gestures") {
                 VStack(alignment: .leading, spacing: 6) {
@@ -257,7 +212,7 @@ struct SettingsScreen: View {
                         gesture("4-finger swipe down", "Show desktop")
                     }
                 }
-                .font(.callout)
+                .type(.callout)
             }
         }
     }
@@ -308,8 +263,7 @@ struct Swatch: View {
             Circle().fill(p.accent).frame(width: big ? 12 : 7).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing).padding(big ? 8 : 4)
         }
         .frame(width: w, height: h)
-        .overlay(RoundedRectangle(cornerRadius: big ? 12 : 7).stroke(Color.primary.opacity(0.12)))
-        .environment(\.colorScheme, p.scheme ?? .light)
+        .overlay(RoundedRectangle(cornerRadius: big ? 12 : 7).stroke(Color.edge.opacity(0.6)))
     }
 }
 
@@ -330,33 +284,21 @@ struct ConnectionLogScreen: View {
     }
 
     var body: some View {
-        Form {
-            Group {
-                Picker("Show", selection: $filter) {
-                    Text("Everything").tag("all"); Text("Connects").tag("connects"); Text("Failed connections").tag("trouble")
-                }
-                .pickerStyle(.segmented)
-                Section { Toggle("Technical details", isOn: $technical) }
-                Section {
-                    if shown.isEmpty { Text(filter == "trouble" ? "No failed connections" : "Nothing yet").foregroundStyle(Color.quiet) }
-                    ForEach(shown) { e in
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(technical ? e.text : ConnWords.log(e.text)).font(.callout.weight(.medium)).foregroundStyle(e.trouble ? Color.coral : Color.primary)
-                            Text([e.computer, Self.fmt.string(from: e.t)].filter { !$0.isEmpty }.joined(separator: " · ")).font(.caption).foregroundStyle(Color.quiet)
-                        }
+        Page("Connection Log") {
+            Section { Choose("Show", $filter, [("Everything", "all"), ("Connects", "connects"), ("Failed", "trouble")]).clearRow() }
+            Section { Toggle("Technical details", isOn: $technical) }
+            Section {
+                if shown.isEmpty { Text(filter == "trouble" ? "No failed connections" : "Nothing yet").foregroundStyle(Color.quiet) }
+                ForEach(shown) { e in
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(technical ? e.text : ConnWords.log(e.text)).type(.callout.weight(.medium)).foregroundStyle(e.trouble ? Color.coral : Color.ink)
+                        Text([e.computer, Self.fmt.string(from: e.t)].filter { !$0.isEmpty }.joined(separator: " · ")).type(.caption).foregroundStyle(Color.quiet)
                     }
-                } header: { Text("\(shown.count) of the last \(log.all.count) events").head() }
-            }
-            .listRowBackground(Color.glass700)      // the theme's card, not iOS gray
-        }
-        .scrollContentBackground(.hidden)
-        .themeBackdrop()
-        .navigationTitle("Connection Log")
-        .toolbar {
-            ToolbarItemGroup(placement: .topBarTrailing) {
-                Button("Copy") { UIPasteboard.general.string = log.text(shown).isEmpty ? "(empty)" : log.text(shown) }
-                Button("Clear", role: .destructive) { log.clear() }
-            }
+                }
+            } header: { Text("\(shown.count) of the last \(log.all.count) events").head() }
+        } items: {
+            Button("Copy") { UIPasteboard.general.string = log.text(shown).isEmpty ? "(empty)" : log.text(shown) }.buttonStyle(.word)
+            Button("Clear", role: .destructive) { log.clear() }.buttonStyle(.word).padding(.horizontal, 12)
         }
     }
 }
@@ -373,6 +315,28 @@ enum ContactKind {
     }
 }
 
+
+/// Settings › Appearance › Extras: what only the look you're wearing has, each with its own switch.
+struct ExtrasSection: View {
+    @ObservedObject private var theme = ThemeModel.shared
+    var body: some View {
+        let skin = Skins.current
+        if !skin.extras.isEmpty {
+            Section {
+                ForEach(skin.extras) { e in ExtraSwitch(skin: skin.id, extra: e) }
+            } header: { Text("Extras") } footer: { Text("Only in \(theme.palette.name). Everything works without them.") }
+        }
+    }
+}
+private struct ExtraSwitch: View {
+    let extra: Extra
+    @AppStorage private var on: Bool
+    init(skin: String, extra: Extra) { self.extra = extra; _on = AppStorage(wrappedValue: extra.starts, Extra.key(skin, extra.id)) }
+    var body: some View {
+        Toggle(isOn: $on) { VStack(alignment: .leading, spacing: 1) { Text(extra.title); Text(extra.what).type(.footnote).foregroundStyle(Color.quiet) } }
+            .onChange(of: on) { _, _ in ThemeModel.shared.touched() }
+    }
+}
 
 /// Settings › Colors, and Show and hide: this phone only.
 struct CustomizeSections: View {
@@ -396,15 +360,15 @@ struct CustomizeSections: View {
                             HStack(spacing: 8) {
                                 let cur = theme.colors[k.rawValue]
                                 Button { theme.setColor(k.rawValue, nil) } label: {
-                                    Text("A").font(.caption2.weight(.semibold)).foregroundStyle(Color.quiet)
+                                    Text("A").type(.caption2.weight(.semibold)).foregroundStyle(Color.quiet)
                                         .frame(width: 32, height: 32)
-                                        .overlay(Circle().strokeBorder(cur == nil ? Color.primary : Color.secondary.opacity(0.4), lineWidth: cur == nil ? 2 : 1))
+                                        .overlay(Circle().strokeBorder(cur == nil ? Color.ink : Color.quiet.opacity(0.4), lineWidth: cur == nil ? 2 : 1))
                                 }
                                 .accessibilityLabel("\(k.title): theme color")
                                 ForEach(swatchHexes, id: \.self) { h in
                                     Button { theme.setColor(k.rawValue, h) } label: {
                                         Circle().fill(Palette.hex(UInt32(h, radix: 16) ?? 0)).frame(width: 32, height: 32)
-                                            .overlay(Circle().strokeBorder(cur == h ? Color.primary : Color.secondary.opacity(0.4), lineWidth: cur == h ? 3 : 1))
+                                            .overlay(Circle().strokeBorder(cur == h ? Color.ink : Color.quiet.opacity(0.4), lineWidth: cur == h ? 3 : 1))
                                     }
                                     .accessibilityLabel("\(k.title): color \(h)")
                                     .accessibilityAddTraits(cur == h ? .isSelected : [])
@@ -412,7 +376,7 @@ struct CustomizeSections: View {
                             }
                             .padding(.vertical, 2)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(PlainPress())
                     }
                     .padding(.vertical, 4)
                 }
@@ -420,12 +384,12 @@ struct CustomizeSections: View {
                 LabeledContent("Button colors", value: theme.colors.isEmpty ? "Theme's own" : "Your colors")
             }
             DisclosureGroup(isExpanded: $showOpen) {
-                Text("Home").font(.footnote.weight(.semibold)).foregroundStyle(Color.quiet)
+                Text("Home").type(.footnote.weight(.semibold)).foregroundStyle(Color.quiet)
                 ForEach(Self.homeTiles, id: \.0) { id, title in
                     Toggle(title, isOn: Binding(get: { theme.shown("home.\(id)") }, set: { theme.setShown("home.\(id)", $0) }))
                 }
                 ForEach(Self.tools, id: \.0) { section, list in
-                    Text("Tools · \(section)").font(.footnote.weight(.semibold)).foregroundStyle(Color.quiet).padding(.top, 6)
+                    Text("Tools · \(section)").type(.footnote.weight(.semibold)).foregroundStyle(Color.quiet).padding(.top, 6)
                     ForEach(list) { t in
                         Toggle(t.title, isOn: Binding(get: { theme.shown("tool.\(t.id)") }, set: { theme.setShown("tool.\(t.id)", $0) }))
                     }
@@ -442,9 +406,7 @@ private struct CrashReportsSection: View {
     @ObservedObject private var crashes = CrashReports.shared
     var body: some View {
         Section {
-            Picker("Send a report after a crash", selection: Binding(get: { crashes.choice }, set: { crashes.choice = $0 })) {
-                ForEach(CrashReports.Choice.allCases, id: \.self) { Text($0.label).tag($0) }
-            }
+            Pick("Send a report after a crash", Binding(get: { crashes.choice }, set: { crashes.choice = $0 }), CrashReports.Choice.allCases.map { ($0.label, $0) })
         } header: { Text("Crash reports").head() } footer: {
             Text("A report has the kind of error, where in Triage's code it happened, and version numbers. Never file names, screenshots, or anything you typed.").head()
         }

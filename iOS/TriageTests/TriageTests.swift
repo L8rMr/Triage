@@ -311,3 +311,92 @@ extension TriageTests {
         }
     }
 }
+
+// MARK: - The looks
+
+extension TriageTests {
+    @MainActor func testEveryLookIsThere() {
+        let ids = ["vitalos", "apple", "aqua", "win95", "xp", "win11", "mac1bit", "gnome", "braun", "phosphor", "rpg", "rig", "daybook", "flip"]
+        XCTAssertEqual(Set(Skins.makers.map(\.id)), Set(ids)); XCTAssertEqual(Skins.makers.count, 14)
+        XCTAssertEqual(Set(Palette.all.map(\.id)), Set(ids), "a look has a name and a swatch"); XCTAssertEqual(Palette.all.count, 14)
+        for m in Skins.makers {
+            XCTAssertEqual(m.make().id, m.id, "each look answers to its own id")
+            XCTAssertEqual(Set(m.make().extras.map(\.id)).count, m.make().extras.count)
+        }
+        XCTAssertEqual(Skins.make("something newer").id, "vitalos", "a look this phone doesn't know is Triage")
+        XCTAssertEqual(Palette.all.first { $0.id == "braun" }?.name, "Ulm")
+        for p in Palette.all { for bad in ["Braun", "Rams"] { XCTAssertFalse((p.name + p.era).contains(bad)) } }
+    }
+
+    /// Every icon a screen can ask for has a name in the kit, and a symbol to fall back on.
+    @MainActor func testIconsAllHaveSomethingToShow() throws {
+        let u = try XCTUnwrap(Kit.folder).appendingPathComponent("names.json")
+        let names = try XCTUnwrap((JSONSerialization.jsonObject(with: Data(contentsOf: u)) as? [String: Any])?["names"] as? [String: Any])
+        for n in names.keys {
+            XCTAssertNotNil(IconNames.symbol[n], "\(n) has no symbol"); XCTAssertNotNil(Kit.of("vitalos").icon(n), "Triage has no \(n)")
+        }
+        for (n, s) in IconNames.symbol { XCTAssertNotNil(names[n], "\(n) isn't in the kit"); XCTAssertNotNil(UIImage(systemName: s), "\(s) isn't a symbol") }
+        for (s, n) in IconNames.kit { XCTAssertNotNil(names[n], "\(n) isn't in the kit"); XCTAssertNotNil(UIImage(systemName: s), "\(s) isn't a symbol") }
+        for t in ToolDef.all where t.id != "alerts" { XCTAssertNotNil(names[t.id], "\(t.title)'s icon") }
+        for p in Pane.allCases { XCTAssertNotNil(names[p.icon]) }
+    }
+
+    /// Text reads on the page and on a card, in every look, light and dark.
+    @MainActor func testTextCanBeReadInEveryLook() {
+        func light(_ c: Color, _ dark: Bool) -> Double {
+            var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+            UIColor(c).resolvedColor(with: UITraitCollection(userInterfaceStyle: dark ? .dark : .light)).getRed(&r, green: &g, blue: &b, alpha: &a)
+            return Readable.luminance(r, g, b)
+        }
+        for m in Skins.makers {
+            let s = m.make(), t = s.makeTokens()
+            for dark in s.scheme == nil ? [false, true] : [s.scheme == .dark] {
+                for (name, c) in [("ink", t.ink), ("dim", t.dim)] {
+                    let x = light(c, dark), y = light(t.bg, dark), k = (max(x, y) + 0.05) / (min(x, y) + 0.05)
+                    XCTAssertGreaterThanOrEqual(k, name == "ink" ? 4.5 : 3, "\(m.id) \(name) on its page, \(dark ? "dark" : "light")")
+                }
+            }
+        }
+    }
+
+    /// Going back by swiping from the edge still works with the look's own bar in place of iOS's.
+    @MainActor func testSwipingBackStays() async throws {
+        struct Two: View {
+            @State private var path = [1]
+            var body: some View {
+                NavigationStack(path: $path) {
+                    Page("One") { Section { Text("One") } }.environment(\.stackRoot, true).navigationDestination(for: Int.self) { _ in Page("Two") { Section { Text("Two") } } }
+                }
+            }
+        }
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let win = UIWindow(windowScene: scene)
+        win.rootViewController = UIHostingController(rootView: Two().environmentObject(Links.shared.active).environmentObject(MacBrowser())); win.isHidden = false
+        defer { win.isHidden = true; win.rootViewController = nil }
+        try await Task.sleep(for: .seconds(2))
+        func find(_ v: UIViewController) -> UINavigationController? { v as? UINavigationController ?? v.children.lazy.compactMap(find).first }
+        let nav = try XCTUnwrap(win.rootViewController.flatMap(find))
+        XCTAssertEqual(nav.viewControllers.count, 2); XCTAssertTrue(nav.isNavigationBarHidden)
+        let g = try XCTUnwrap(nav.interactivePopGestureRecognizer)
+        XCTAssertTrue(g.isEnabled); XCTAssertEqual(g.delegate?.gestureRecognizerShouldBegin?(g), true)
+        nav.popViewController(animated: false)
+        try await Task.sleep(for: .seconds(1))
+        XCTAssertEqual(g.delegate?.gestureRecognizerShouldBegin?(g), false, "nothing to go back to on the first page")
+    }
+
+    func testAQuestionsTitleReadsAsASentence() {
+        func t(_ about: String?) -> String { AskWords.title(PhoneAsk(id: "ask-p-1", from: "Claude Code", kind: "permission", title: "Claude Code wants to run", text: "a\nb", about: about)) }
+        XCTAssertEqual(t("Put the new website online"), "Claude Code wants to put the new website online"); XCTAssertEqual(t("API keys get renewed"), "Claude Code wants to API keys get renewed")
+        XCTAssertEqual(t(nil), "Claude Code wants to run 2 commands")
+    }
+
+    func testBeatsAreNeverCutInHalf() {
+        let e = ECGEngine(); for _ in 0..<600 { e.step(1.0 / 30, bpm: 78, flat: false) }
+        let s = Sweep()
+        for _ in 0..<900 {
+            e.step(1.0 / 60, bpm: 78, flat: false); s.follow(e, width: 390, speed: 105)
+            XCTAssertLessThanOrEqual(s.start, e.now + 0.02); XCTAssertGreaterThan(s.start + s.span, e.now - 0.02)
+            XCTAssertFalse(e.beats.contains { abs($0.t - s.start) < 0.12 }, "a spike on the edge of the page")
+        }
+    }
+}

@@ -104,16 +104,20 @@ struct FileEntry: Decodable, Identifiable, Hashable {
 // MARK: - Look (follows the active theme)
 
 extension Color {
-    static var phosphor: Color { ThemeModel.current.accent }
+    // the names are from the first look; each is the worn look's own (Skins/Skins.swift)
+    static var phosphor: Color { Skins.tokens.accent }
+    static var ink: Color { Skins.tokens.ink }
     /// The second voice: captions and values. Dark enough to read on the page and on a card, and never a button's tint.
-    static var quiet: Color { ThemeModel.current.id == "vitalos" ? Palette.duo(0x54635D, 0x9FB0A9) : Color(uiColor: .secondaryLabel) }
-    static var folder: Color { ThemeModel.current.folder ?? ThemeModel.current.accent }
-    static var healthy: Color { ThemeModel.current.good }
-    static var amber: Color { ThemeModel.current.heat }
-    static var coral: Color { ThemeModel.current.warn }
-    static var glass900: Color { ThemeModel.current.bg }
-    static var glass700: Color { ThemeModel.current.card }
-    static var stroke: Color { ThemeModel.current.stroke }
+    static var quiet: Color { Skins.tokens.dim }
+    static var hint: Color { Skins.tokens.hint }
+    static var edge: Color { Skins.tokens.edge }
+    static var folder: Color { Skins.tokens.folder ?? Skins.tokens.accent }
+    static var healthy: Color { Skins.tokens.good }
+    static var amber: Color { Skins.tokens.busy }
+    static var coral: Color { Skins.tokens.warn }
+    static var glass900: Color { Skins.tokens.bg }
+    static var glass700: Color { Skins.tokens.surface }
+    static var stroke: Color { Skins.tokens.line }
 
     /// Same three states as the Mac: normal, elevated, critical.
     static func vital(_ stress: Double) -> Color {
@@ -136,6 +140,13 @@ enum Fmt {
         if d > 0 { return "\(d)d \(h)h" }
         if h > 0 { return "\(h)h \(m)m" }
         return "\(m)m"
+    }
+    /// "3 days, 2 hours"
+    static func long(_ s: Double) -> String {
+        let d = Int(s / 86_400), h = Int(s.truncatingRemainder(dividingBy: 86_400) / 3600), m = Int(s.truncatingRemainder(dividingBy: 3600) / 60)
+        func n(_ v: Int, _ w: String) -> String { "\(v) \(w)\(v == 1 ? "" : "s")" }
+        if d > 0 { return h > 0 ? n(d, "day") + ", " + n(h, "hour") : n(d, "day") }
+        return h > 0 ? n(h, "hour") + ", " + n(m, "minute") : n(m, "minute")
     }
     static func date(_ t: Double?) -> String {
         guard let t else { return "" }
@@ -161,39 +172,27 @@ enum Fmt {
     }
 }
 
-struct Card<Content: View>: View {
-    var padding: CGFloat = 16
-    var fill = false
-    @ViewBuilder var content: Content
-    var body: some View {
-        content
-            .padding(padding)
-            .frame(maxWidth: .infinity, maxHeight: fill ? .infinity : nil, alignment: .topLeading)
-            .modifier(ThemedCard())
-    }
-}
-
-/// The Mac's card styles (ThemeKit.swift's ThemedCard), on the phone: a Win95 bevel, System 7's frame and hard
+/// The old card styles, for looks that don't draw their own: a Win95 bevel, System 7's frame and hard
 /// shadow, Aqua's gloss, XP's blue rim, Phosphor's dashes. Corners are exactly the theme's radius.
 struct ThemedCard: ViewModifier {
     func body(content: Content) -> some View {
-        let p = ThemeModel.current
-        let r = p.radius
+        let p = ThemeModel.current, t = Skins.tokens
+        let r = t.radius
         switch p.cardStyle {
         case .quiet:
-            content.background(p.card, in: RoundedRectangle(cornerRadius: r, style: .continuous))
+            content.background(t.surface, in: RoundedRectangle(cornerRadius: r, style: .continuous))
         case .glass:
             content
-                .background(p.card, in: RoundedRectangle(cornerRadius: r, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: r, style: .continuous).strokeBorder(p.stroke.opacity(0.7), lineWidth: 0.5))
+                .background(t.surface, in: RoundedRectangle(cornerRadius: r, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: r, style: .continuous).strokeBorder(t.line.opacity(0.7), lineWidth: 0.5))
         case .flat:
             content
-                .background(p.card, in: RoundedRectangle(cornerRadius: r, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: r, style: .continuous).strokeBorder(p.stroke.opacity(0.6), lineWidth: 1))
+                .background(t.surface, in: RoundedRectangle(cornerRadius: r, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: r, style: .continuous).strokeBorder(t.line.opacity(0.6), lineWidth: 1))
         case .bevel:
             // sunken, like a Windows 95 group box: dark on the top-left edge, white on the bottom-right
             content
-                .background(p.card)
+                .background(t.surface)
                 .overlay(
                     ZStack {
                         Rectangle().strokeBorder(Palette.hex(0x808080), lineWidth: 1).padding(.trailing, 1).padding(.bottom, 1)
@@ -218,8 +217,8 @@ struct ThemedCard: ViewModifier {
                 .overlay(RoundedRectangle(cornerRadius: r).strokeBorder(Palette.hex(0x7F9DB9), lineWidth: 1))
         case .dashed:
             content
-                .background(p.card)
-                .overlay(Rectangle().strokeBorder(p.stroke, style: StrokeStyle(lineWidth: 1, dash: [4, 3])).allowsHitTesting(false))
+                .background(t.surface)
+                .overlay(Rectangle().strokeBorder(t.line, style: StrokeStyle(lineWidth: 1, dash: [4, 3])).allowsHitTesting(false))
         }
     }
 }
@@ -227,29 +226,29 @@ struct ThemedCard: ViewModifier {
 /// Behind every screen: the theme's color, Aqua's pinstripes or Phosphor's scanlines.
 struct ThemeBackdrop: View {
     var body: some View {
-        let p = ThemeModel.current
+        let p = ThemeModel.current, bg = Skins.tokens.bg
         switch p.backdrop {
         case .pinstripe:
             Canvas { ctx, size in
-                ctx.fill(Path(CGRect(origin: .zero, size: size)), with: .color(p.bg))
+                ctx.fill(Path(CGRect(origin: .zero, size: size)), with: .color(bg))
                 var y: CGFloat = 0
                 while y < size.height { ctx.fill(Path(CGRect(x: 0, y: y, width: size.width, height: 2)), with: .color(.white.opacity(0.45))); y += 4 }
             }
         case .scanlines:
             Canvas { ctx, size in
-                ctx.fill(Path(CGRect(origin: .zero, size: size)), with: .color(p.bg))
+                ctx.fill(Path(CGRect(origin: .zero, size: size)), with: .color(bg))
                 var y: CGFloat = 0
                 while y < size.height { ctx.fill(Path(CGRect(x: 0, y: y, width: size.width, height: 1)), with: .color(.black.opacity(0.28))); y += 3 }
             }
         case .plain:
-            p.bg
+            bg
         }
     }
 }
 
 extension View {
     /// The screen's background, edge to edge, in the theme's look.
-    func themeBackdrop() -> some View { background { ThemeBackdrop().ignoresSafeArea() } }
+    func themeBackdrop() -> some View { background { Worn { $0.backdrop() }.ignoresSafeArea() } }
 }
 
 /// A level bar's fill. Colors on every theme but System 7, which has only black and white: there a 50% checker
@@ -284,28 +283,9 @@ struct VitalFill: View {
 }
 
 extension Font {
-    /// The big numbers (heart rate, free space): the theme's face, at a size already scaled for Dynamic Type.
-    static func hero(_ size: CGFloat, weight: Font.Weight = .bold) -> Font {
-        let p = ThemeModel.current
-        if let f = p.font { return .custom(f, fixedSize: size * p.fontScale).weight(weight) }
-        if p.condensed { return .system(size: size * p.fontScale, weight: weight).width(.condensed) }
-        if p.cardStyle == .quiet { return .system(size: size, weight: weight).monospacedDigit() }
-        return .system(size: size, weight: weight, design: .monospaced)
-    }
-
-    /// Body text for the whole app: the theme's face, still following the reader's text size.
-    static var themeBody: Font? {
-        let p = ThemeModel.current
-        if let f = p.font { return .custom(f, size: 17 * p.fontScale, relativeTo: .body) }
-        if p.condensed { return .body.width(.condensed) }
-        return nil
-    }
-}
-
-struct SectionLabel: View {
-    let text: String
-    var body: some View {
-        Text(text).font(.subheadline.weight(.semibold)).foregroundStyle(Color.quiet)
+    /// The big numbers (heart rate, free space): the look's own figures, at a size already scaled for Dynamic Type.
+    static func hero(_ size: CGFloat, weight: UIFont.Weight = .bold) -> Font {
+        Font((Kit.font(Skins.tokens.fonts.number, size, weight, digits: true) ?? .monospacedDigitSystemFont(ofSize: size, weight: weight)) as CTFont)
     }
 }
 
