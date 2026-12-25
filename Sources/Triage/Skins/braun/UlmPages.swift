@@ -133,9 +133,9 @@ struct UlmHome: View {
         let s = monitor.snap, g = 1_073_741_824.0, gigs = Int((Double(s.memTotal) / g).rounded())
         let shapes: [Int: (Int, Int)] = [8: (4, 2), 16: (4, 4), 18: (6, 3), 24: (6, 4), 32: (8, 4), 36: (6, 6), 48: (8, 6), 64: (8, 8)]
         let grid = shapes[gigs] ?? (8, 8), count = grid.0 * grid.1
-        let each = Double(gigs) / Double(max(count, 1))
+        let per = Double(gigs) / Double(max(count, 1))
         return UlmModule(title: "memory", link: "Apps", go: { model.route = .apps }) {
-            square(UlmHoles(across: grid.0, rows: grid.1, filled: s.memFraction * Double(count)), Fmt.gb(s.memUsed), "used", "of " + Fmt.gb(s.memTotal), "is \(each.formatted(.number.precision(.fractionLength(0...1)))) GB")
+            square(UlmHoles(across: grid.0, rows: grid.1, filled: s.memFraction * Double(count)), Fmt.gb(s.memUsed), "used", "of " + Fmt.gb(s.memTotal), "is \(per.formatted(.number.precision(.fractionLength(0...1)))) GB")
         }
     }
     private func square(_ holes: UlmHoles, _ big: String, _ word: String, _ of: String, _ worth: String) -> some View {

@@ -377,11 +377,11 @@ private struct PhosLow: View {
 
     private var keys: some View {
         let shown = Nav.main + [Nav.settings]
-        let gaps = CGFloat(shown.count - 1) * 6, each = ((width - gaps) / CGFloat(shown.count)).rounded(.down), even = each >= Phos.cw * 13 + 8
+        let gaps = CGFloat(shown.count - 1) * 6, per = ((width - gaps) / CGFloat(shown.count)).rounded(.down), even = per >= Phos.cw * 13 + 8
         let letters = shown.reduce(0) { $0 + $1.title.count }, spare = (width - gaps - CGFloat(letters) * Phos.cw) / CGFloat(shown.count)
         return HStack(spacing: 6) {
             ForEach(shown) { item in
-                let n = (Nav.all.firstIndex { $0.id == item.id } ?? 7) + 1, wide = even ? each : CGFloat(item.title.count) * Phos.cw + spare
+                let n = (Nav.all.firstIndex { $0.id == item.id } ?? 7) + 1, wide = even ? per : CGFloat(item.title.count) * Phos.cw + spare
                 NavButton(item: item) { on, hover in
                     let lit = on || hover
                     VStack(alignment: .leading, spacing: 0) {

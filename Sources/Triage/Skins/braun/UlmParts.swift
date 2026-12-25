@@ -333,18 +333,18 @@ struct UlmScale: View {
     var zones = true
     var body: some View {
         GeometryReader { box in
-            let each = (box.size.width - 24) / 140, at = CGFloat(min(max(bpm, 40), 180) - 40)
+            let per = (box.size.width - 24) / 140, at = CGFloat(min(max(bpm, 40), 180) - 40)
             ZStack(alignment: .topLeading) {
-                Canvas { g, _ in draw(g, each) }
-                Rectangle().fill(Ulm.needle).frame(width: 2, height: zones ? 42 : 26).offset(x: 11 + at * each, y: 16)
+                Canvas { g, _ in draw(g, per) }
+                Rectangle().fill(Ulm.needle).frame(width: 2, height: zones ? 42 : 26).offset(x: 11 + at * per, y: 16)
                     .animation(ThemeStore.shared.reduceMotion || Shots.active ? nil : .easeOut(duration: 0.6), value: at)
             }
         }
         .frame(height: zones ? 80 : 42).accessibilityHidden(true)
     }
-    private func draw(_ g: GraphicsContext, _ each: CGFloat) {
+    private func draw(_ g: GraphicsContext, _ per: CGFloat) {
         for v in stride(from: 40, through: 180, by: zones ? 2 : 5) {
-            let big = v % 20 == 0, x = 12 + CGFloat(v - 40) * each, tall: CGFloat = big ? 14 : v % 10 == 0 ? 10 : 6
+            let big = v % 20 == 0, x = 12 + CGFloat(v - 40) * per, tall: CGFloat = big ? 14 : v % 10 == 0 ? 10 : 6
             g.fill(Path(CGRect(x: x - 0.5, y: 22, width: 1, height: tall)), with: .color(big ? Ulm.lit : Ulm.litDim))
             if big { g.draw(Text("\(v)").font(Ulm.font(zones ? 13 : 12)).foregroundStyle(Ulm.lit), at: CGPoint(x: x, y: 8)) }
         }
@@ -352,8 +352,8 @@ struct UlmScale: View {
         let word = Beats.word(bpm)
         for (a, b, name) in [(40, 100, "Calm"), (100, 140, "Busy"), (140, 180, "Working hard")] {
             let here = (name == word)
-            let x0: CGFloat = CGFloat(a - 40) * each + 15
-            let x1: CGFloat = CGFloat(b - 40) * each + 9
+            let x0: CGFloat = CGFloat(a - 40) * per + 15
+            let x1: CGFloat = CGFloat(b - 40) * per + 9
             g.fill(Path(CGRect(x: x0, y: 52, width: x1 - x0, height: here ? 2 : 1)), with: .color(here ? Ulm.lit : Color(hex6: 0x7A7467)))
             g.draw(Text(name.lowercased()).font(Ulm.font(12, bold: here)).foregroundStyle(here ? Ulm.lit : Ulm.litDim), at: CGPoint(x: (x0 + x1) / 2, y: 68))
         }

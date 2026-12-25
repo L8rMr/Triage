@@ -176,18 +176,18 @@ struct PhosHome: View {
     @ViewBuilder private func more(_ rows: Int, small: Bool) -> some View {
         let day = store.shown("home.day"), old = store.shown("home.downloads"), recent = store.shown("home.recent")
         if small {
-            let each = max(2, (rows - 1) / 2 - 2)
+            let per = max(2, (rows - 1) / 2 - 2)
             VStack(alignment: .leading, spacing: 0) {
-                HStack(alignment: .top, spacing: 8) { if day { screenTime(each, tight: true); hours(each, tight: true) } }
-                HStack(alignment: .top, spacing: 8) { if old { downloads(each, tight: true) }; if recent { files(each, tight: true) } }
+                HStack(alignment: .top, spacing: 8) { if day { screenTime(per, tight: true); hours(per, tight: true) } }
+                HStack(alignment: .top, spacing: 8) { if old { downloads(per, tight: true) }; if recent { files(per, tight: true) } }
                 PhosCommand(key: "PgUp", label: "Back to your computer", brackets: false) { deck.turn = 0 }.padding(.leading, 20)
             }
         } else {
-            let each = max(3, rows - 2), tight = rows < 8
+            let per = max(3, rows - 2), tight = rows < 8
             HStack(alignment: .top, spacing: 8) {
-                if day { screenTime(each, tight: tight); hours(each, tight: false) }
-                if old { downloads(each, tight: tight) }
-                if recent { files(each, tight: tight) }
+                if day { screenTime(per, tight: tight); hours(per, tight: false) }
+                if old { downloads(per, tight: tight) }
+                if recent { files(per, tight: tight) }
             }
         }
     }
