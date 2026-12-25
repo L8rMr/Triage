@@ -95,7 +95,7 @@ private fun Rail(s: ShellState) = Row(Modifier.fillMaxWidth().statusBarsPadding(
             Text(s.title, Modifier.semantics { heading() }, color = p.text, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
             s.about?.let { Text(it, color = p.secondary, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis) }
         }
-    } else if (c != null) { Named(c, Modifier.weight(1f, fill = false)); Spacer(Modifier.weight(0.01f)) }
+    } else if (c != null) { Box(Modifier.weight(1f)) { Named(c, Modifier) } }
     else Text(s.title, Modifier.weight(1f).semantics { heading() }, color = p.text, style = MaterialTheme.typography.titleSmall)
     s.actions?.invoke(this)
     if (c != null && s.here != null) AlertsButton(s, badge = {}) { Badged(s.alerts) }

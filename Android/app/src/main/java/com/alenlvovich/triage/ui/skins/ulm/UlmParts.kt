@@ -299,6 +299,7 @@ internal val LocalRoll = compositionLocalOf { false }
 /** "What's driving it" as "what's driving it"; a name that belongs to someone keeps its capital. */
 internal fun small(s: String): String {
     val w = s.split(' ')
+    if (w.first() in setOf("What", "What's", "Get", "Why", "How", "The", "More", "Ask", "On", "In", "About", "Other", "Places", "Find")) return s.replaceFirstChar { it.lowercase() }
     val name = w.first().drop(1).any { it.isUpperCase() } || w.first() in setOf("Triage", "Windows", "Android", "Docker", "Wi-Fi") || w.getOrNull(1)?.firstOrNull()?.isUpperCase() == true && w.getOrNull(1) != "Trash" || '.' in s || '/' in s
     return if (name) s else s.replaceFirstChar { it.lowercase() }
 }

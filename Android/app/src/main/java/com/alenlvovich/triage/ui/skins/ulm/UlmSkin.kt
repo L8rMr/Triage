@@ -129,7 +129,7 @@ class UlmSkin : ClassicSkin("braun") {
     }
     @Composable override fun Strip(h: HeartNow, modifier: Modifier, open: () -> Unit) = MiniGlass(h, modifier.padding(horizontal = 16.dp, vertical = 8.dp), open)
 
-    @Composable override fun Icon(i: IconSpec, said: String?, modifier: Modifier, tint: Color) = super.Icon(i, said, modifier, LocalGlyph.current ?: tint)
+    @Composable override fun Icon(i: IconSpec, said: String?, modifier: Modifier, tint: Color) = super.Icon(if (i.name == "forward" && i.vector.name.endsWith("Right")) IconSpec(i.vector, "chevron", i.chosen) else i, said, modifier, LocalGlyph.current ?: tint)
 
     @Composable
     override fun Title(text: String, kind: TitleKind, modifier: Modifier) = Text(text, modifier.semantics { heading() }, color = Triage.palette.text, style = if (kind == TitleKind.Sheet) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.headlineLarge)
