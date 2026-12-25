@@ -349,7 +349,7 @@ struct AskSheet: View {
             default: Button("Send") { send(["answer": "reply", "message": words]) }.buttonStyle(MainButton()).disabled(words.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }
         }
-        .handed().disabled(working)
+        .handed().disabled(working).containerValue(\.answers, true)
     }
 
     private func pick(_ c: PhoneAsk.Choice, _ o: String) {
