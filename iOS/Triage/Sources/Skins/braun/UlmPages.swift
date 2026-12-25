@@ -6,7 +6,7 @@ private struct Named: View {
     init(_ t: String) { title = t }
     var body: some View {
         VStack(alignment: .leading, spacing: 9) {
-            InkLine()
+            UlmLine()
             Text(Ulm.small(title)).type(.headline).foregroundStyle(Skins.tokens.ink).accessibilityLabel(title).accessibilityAddTraits(.isHeader)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -29,7 +29,7 @@ private struct Reading: View {
                     }
                     UlmGlyph("forward", 15)
                 }
-                HoleRow(fraction: meter.fraction, mark: meter.mark)
+                UlmHoleRow(fraction: meter.fraction, mark: meter.mark)
                 if !who.isEmpty { Text(who).type(.footnote).foregroundStyle(t.dim).multilineTextAlignment(.leading) }
             }
             .foregroundStyle(t.ink).padding(.vertical, 11)
@@ -59,7 +59,7 @@ struct UlmHome: View {
         let t = Skins.tokens, wide = m.width > 720
         VStack(alignment: .leading, spacing: 0) {
             if custom.shown("home.heart") {
-                BigGlass(r: m.pulse) { m.line(wide ? 110 : 80).ulmPaper() }.contentShape(Rectangle()).onTapGesture(perform: m.openHeart).padding(.bottom, 14)
+                UlmGlass(r: m.pulse) { m.line(wide ? 110 : 80).ulmPaper() }.contentShape(Rectangle()).onTapGesture(perform: m.openHeart).padding(.bottom, 14)
             }
             Text(m.greeting).type(.subheadline).foregroundStyle(t.dim)
             Text(m.sentence).type(.largeTitle).tracking(-0.2).foregroundStyle(t.ink).fixedSize(horizontal: false, vertical: true).padding(.top, 2).accessibilityAddTraits(.isHeader)
@@ -78,14 +78,14 @@ struct UlmHome: View {
 
     private var keys: some View {
         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4, alignment: .top), count: size >= .accessibility1 ? 2 : 4), spacing: 12) {
-            ForEach(m.actions) { a in Button(action: a.go) { ToolKey(id: a.icon, title: a.title) }.buttonStyle(PlainPress()).disabled(!a.enabled).accessibilityElement(children: .combine) }
+            ForEach(m.actions) { a in Button(action: a.go) { UlmTool(id: a.icon, title: a.title) }.buttonStyle(PlainPress()).disabled(!a.enabled).accessibilityElement(children: .combine) }
         }
         .frame(maxWidth: 560)
     }
 
     @ViewBuilder private var levels: some View {
         if size >= .xxLarge {
-            VStack(spacing: 0) { InkLine(); Readings(lines: m.levels.map { l in Reading(key: l.id, title: l.title, value: l.value, meter: l.meter, go: l.go) }) }
+            VStack(spacing: 0) { UlmLine(); Readings(lines: m.levels.map { l in Reading(key: l.id, title: l.title, value: l.value, meter: l.meter, go: l.go) }) }
         } else if !m.levels.isEmpty {
             HStack(alignment: .top, spacing: 17) {
                 ForEach(m.levels) { l in Button(action: l.go) { square(l) }.buttonStyle(PlainPress()).accessibilityElement(children: .ignore).accessibilityLabel("\(l.title), \(l.value)").accessibilityAddTraits(.isButton) }
@@ -106,9 +106,9 @@ struct UlmHome: View {
         else if let v, gigs > 0 { a = "\(Int((v.memUsed / g).rounded())) GB used"; b = "of \(gigs) GB" }
         else if let c = l.value.range(of: ", ") { a = "\(l.value[..<c.lowerBound]) left"; b = String(l.value[c.upperBound...]) }
         return VStack(alignment: .leading, spacing: 0) {
-            InkLine()
+            UlmLine()
             Text(Ulm.small(l.title)).type(.headline).padding(.top, 11).padding(.bottom, 8)
-            Holes(across: grid.0, rows: grid.1, filled: l.meter.fraction * Double(grid.0 * grid.1))
+            UlmHoles(across: grid.0, rows: grid.1, filled: l.meter.fraction * Double(grid.0 * grid.1))
             Text(a).type(.footnote).padding(.top, 9)
             if !b.isEmpty { Text(b).type(.footnote).foregroundStyle(t.dim) }
         }
@@ -135,7 +135,7 @@ struct UlmHeart: View {
     var body: some View {
         let t = Skins.tokens, wide = m.width > 720
         VStack(alignment: .leading, spacing: 0) {
-            BigGlass(r: m.pulse) { EmptyView() }.accessibilityElement(children: .ignore)
+            UlmGlass(r: m.pulse) { EmptyView() }.accessibilityElement(children: .ignore)
                 .accessibilityLabel(m.pulse.live ? "Heart, \(m.pulse.number) beats per minute, \(m.pulse.word.lowercased())" : "Heart, no reading")
             Text(m.sentence).type(.largeTitle).tracking(-0.2).foregroundStyle(t.ink).fixedSize(horizontal: false, vertical: true).padding(.top, 16).padding(.bottom, 12).accessibilityAddTraits(.isHeader)
             m.line(wide ? 200 : 176).ulmPaper().accessibilityHidden(true)
@@ -148,8 +148,8 @@ struct UlmHeart: View {
             .padding(.top, 22)
             Worn { s in if let x = s.heartExtra(m) { x } }
             VStack(alignment: .leading, spacing: 4) {
-                Button(action: m.openHistory) { BesideKey(dome: .black, glyph: "history") { Text("Health History").type(.body) } }
-                Button(action: m.openHeat) { BesideKey(dome: .black, glyph: "sensors") { Text("Temperatures").type(.body) } }
+                Button(action: m.openHistory) { UlmBeside(dome: .black, glyph: "history") { Text("Health History").type(.body) } }
+                Button(action: m.openHeat) { UlmBeside(dome: .black, glyph: "sensors") { Text("Temperatures").type(.body) } }
             }
             .buttonStyle(PlainPress()).padding(.top, 16)
         }
@@ -178,7 +178,7 @@ struct UlmHeart: View {
     }
     private var awake: some View {
         VStack(spacing: 0) {
-            InkLine()
+            UlmLine()
             Toggle(isOn: m.awake) {
                 VStack(alignment: .leading, spacing: 1) { Text("Keep Awake"); Text("So you can reach it from anywhere").type(.footnote).foregroundStyle(Skins.tokens.dim) }
             }
@@ -199,13 +199,13 @@ struct UlmTools: View {
             SearchBox("Find a tool", text: m.query).frame(maxWidth: 560)
             if let found = m.found {
                 VStack(spacing: 0) {
-                    InkLine()
+                    UlmLine()
                     if found.isEmpty { EmptyNote("search", "No tool is called that.", "Try what you want to do, like “sign” or “slow”.") }
                     ForEach(found) { x in ToolOpen(x) { GoRow(icon: x.icon, title: x.title, detail: x.what) }.modifier(Placed(first: x.id == found.first?.id, last: x.id == found.last?.id)) }
                 }
                 .padding(.top, 16)
             } else {
-                InkLine().padding(.top, 14)
+                UlmLine().padding(.top, 14)
                 HStack {
                     Text("pinned").type(.headline).accessibilityLabel("Pinned").accessibilityAddTraits(.isHeader)
                     Spacer()
@@ -225,7 +225,7 @@ struct UlmTools: View {
     private func keys(_ items: [ToolsModel.Item]) -> some View {
         let across = hsc == .regular ? 8 : size >= .accessibility1 ? 2 : size >= .xxLarge ? 3 : 4
         return LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 2, alignment: .top), count: across), spacing: 12) {
-            ForEach(items) { x in ToolOpen(x, plain: true) { ToolKey(id: x.icon, title: x.id == "awake" ? "\(x.title), \(x.brief.lowercased())" : x.title) } }
+            ForEach(items) { x in ToolOpen(x, plain: true) { UlmTool(id: x.icon, title: x.id == "awake" ? "\(x.title), \(x.brief.lowercased())" : x.title) } }
         }
     }
 }

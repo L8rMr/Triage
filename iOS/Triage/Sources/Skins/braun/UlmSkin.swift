@@ -90,7 +90,7 @@ final class UlmSkin: Skin {
 
     func panel(_ p: Panel) -> AnyView {
         AnyView(VStack(alignment: .leading, spacing: 0) {
-            if !p.clear { InkLine() }
+            if !p.clear { UlmLine() }
             if let x = p.title { x.type(.headline).foregroundStyle(self.t.ink).padding(.top, p.clear ? 0 : 9).padding(.bottom, p.clear ? 8 : 2) }
             p.content
             if let n = p.note { n.type(.footnote).foregroundStyle(self.t.dim).fixedSize(horizontal: false, vertical: true).padding(.top, 8) }
@@ -105,9 +105,9 @@ final class UlmSkin: Skin {
     }
 
     /// There are no cards: a line of ink says where a group starts.
-    func card(_ content: AnyView) -> AnyView { AnyView(content.frame(maxWidth: .infinity, alignment: .leading).background(self.t.bg).overlay(alignment: .top) { InkLine() }) }
+    func card(_ content: AnyView) -> AnyView { AnyView(content.frame(maxWidth: .infinity, alignment: .leading).background(self.t.bg).overlay(alignment: .top) { UlmLine() }) }
     /// Its words begin at the same left line as everything else, so the padding they bring is let out.
-    func box(_ content: AnyView) -> AnyView { AnyView(content.padding(.horizontal, -16).padding(.vertical, -4).frame(maxWidth: .infinity, alignment: .leading).overlay(alignment: .top) { InkLine() }) }
+    func box(_ content: AnyView) -> AnyView { AnyView(content.padding(.horizontal, -16).padding(.vertical, -4).frame(maxWidth: .infinity, alignment: .leading).overlay(alignment: .top) { UlmLine() }) }
 
     func heading(_ text: String) -> AnyView {
         AnyView(Text(Ulm.small(text)).type(.headline).foregroundStyle(self.t.ink).frame(maxWidth: .infinity, alignment: .leading).accessibilityLabel(text))
@@ -119,7 +119,7 @@ final class UlmSkin: Skin {
 
     func button(_ b: ButtonLook) -> AnyView { AnyView(UlmButton(b: b)) }
 
-    func toggle(_ on: Bool, enabled: Bool) -> AnyView? { AnyView(SlideSwitch(on: on, enabled: enabled)) }
+    func toggle(_ on: Bool, enabled: Bool) -> AnyView? { AnyView(UlmSwitch(on: on, enabled: enabled)) }
 
     func check(_ s: CheckState, enabled: Bool) -> AnyView {
         let ink = enabled ? Ulm.onDown : self.t.dim
@@ -171,18 +171,18 @@ final class UlmSkin: Skin {
         .overlay(r.strokeBorder(f.trouble ? Color.coral : f.focused ? self.t.ink : Ulm.edge, lineWidth: f.focused || f.trouble ? 2 : 1)))
     }
 
-    func meter(_ m: Meter) -> AnyView { AnyView(HoleRow(fraction: m.fraction, mark: m.mark)) }
-    func progress(_ fraction: Double?) -> AnyView { fraction.map { AnyView(HoleRow(fraction: $0)) } ?? AnyView(Counting()) }
+    func meter(_ m: Meter) -> AnyView { AnyView(UlmHoleRow(fraction: m.fraction, mark: m.mark)) }
+    func progress(_ fraction: Double?) -> AnyView { fraction.map { AnyView(UlmHoleRow(fraction: $0)) } ?? AnyView(UlmCounting()) }
 
     // MARK: Bigger pieces
 
-    func round(_ a: RoundLook) -> AnyView { AnyView(ToolKey(id: a.icon, title: a.title)) }
+    func round(_ a: RoundLook) -> AnyView { AnyView(UlmTool(id: a.icon, title: a.title)) }
 
-    func toolTile(_ x: ToolTile) -> AnyView { AnyView(ToolKey(id: x.icon, title: x.title)) }
+    func toolTile(_ x: ToolTile) -> AnyView { AnyView(UlmTool(id: x.icon, title: x.title)) }
 
     func need(_ n: Need) -> AnyView {
         AnyView(VStack(spacing: 0) {
-            InkLine()
+            UlmLine()
             HStack(alignment: .center, spacing: 14) {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(n.title).type(.body.weight(.bold)).foregroundStyle(self.t.ink)
@@ -197,7 +197,7 @@ final class UlmSkin: Skin {
 
     func fileRow(_ f: FileLook) -> AnyView {
         AnyView(HStack(spacing: 12) {
-            if f.picking { check(f.picked ? .on : .off, enabled: true) }
+            if f.picking { self.check(f.picked ? .on : .off, enabled: true) }
             Group { if let x = f.thumb { x } else { UlmGlyph(f.icon, 24).foregroundStyle(self.t.ink) } }.frame(width: 30, height: 30)
             VStack(alignment: .leading, spacing: 1) {
                 Text(f.name).type(.subheadline.weight(f.folder ? .bold : .regular)).lineLimit(1).truncationMode(.middle)
@@ -232,8 +232,8 @@ final class UlmSkin: Skin {
 
     func facts(_ title: String, _ rows: [(icon: String, text: String)]) -> AnyView? {
         AnyView(VStack(alignment: .leading, spacing: 0) {
-            InkLine()
-            heading(title).padding(.top, 12).padding(.bottom, 4)
+            UlmLine()
+            self.heading(title).padding(.top, 12).padding(.bottom, 4)
             ForEach(rows.indices, id: \.self) { i in
                 Text(rows[i].text).type(.body).foregroundStyle(Skins.tokens.ink).fixedSize(horizontal: false, vertical: true).padding(.vertical, 9)
                 if i < rows.count - 1 { Rectangle().fill(Skins.tokens.line).frame(height: 1).accessibilityHidden(true) }
@@ -247,7 +247,7 @@ final class UlmSkin: Skin {
             Text(s.text).type(.subheadline).foregroundStyle(self.t.ink).multilineTextAlignment(.leading).lineLimit(3).padding(.vertical, 10)
             if let a = s.action {
                 Spacer(minLength: 0)
-                Button(action: a.go) { BesideKey(dome: .black, glyph: a.title == "Undo" ? "undo" : "forward") { Text(a.title).type(.subheadline) } }.buttonStyle(PlainPress())
+                Button(action: a.go) { UlmBeside(dome: .black, glyph: a.title == "Undo" ? "undo" : "forward") { Text(a.title).type(.subheadline) } }.buttonStyle(PlainPress())
             }
         }
         .padding(.leading, 14).padding(.trailing, s.action == nil ? 14 : 10).frame(minHeight: 48)
@@ -283,9 +283,9 @@ private struct UlmRail: View {
         VStack(spacing: 8) {
             HStack(spacing: 12) {
                 if let c = b.close {
-                    Button(action: c.go) { BesideKey(dome: .black, glyph: "close") { Text(c.title).type(.body).lineLimit(1) } }.buttonStyle(PlainPress())
+                    Button(action: c.go) { UlmBeside(dome: .black, glyph: "close") { Text(c.title).type(.body).lineLimit(1) } }.buttonStyle(PlainPress())
                 } else if let back = b.back {
-                    Button(action: back) { DomeCap(dome: .black, size: 28) { UlmGlyph("back", 16) }.frame(width: 44, height: 44).contentShape(Rectangle()) }
+                    Button(action: back) { UlmDomeCap(dome: .black, size: 28) { UlmGlyph("back", 16) }.frame(width: 44, height: 44).contentShape(Rectangle()) }
                         .buttonStyle(PlainPress()).padding(.leading, -8).padding(.trailing, -8).accessibilityLabel("Back")
                 }
                 if let c = b.computer { c }
@@ -301,18 +301,18 @@ private struct UlmRail: View {
                 }
                 .padding(.trailing, -8)
                 if let d = b.done {
-                    Button(action: d.go) { BesideKey(dome: .yellow, glyph: "check", enabled: d.enabled) { Text(d.title).type(.body).lineLimit(1) } }.buttonStyle(PlainPress()).disabled(!d.enabled)
+                    Button(action: d.go) { UlmBeside(dome: .yellow, glyph: "check", enabled: d.enabled) { Text(d.title).type(.body).lineLimit(1) } }.buttonStyle(PlainPress()).disabled(!d.enabled)
                 }
             }
             .foregroundStyle(t.ink).frame(minHeight: 46)
-            if b.pulse { BarPulse { r, line in MiniGlass(r: r, line: line(44)) } }
+            if b.pulse { BarPulse { r, line in UlmMini(r: r, line: line(44)) } }
         }
         .padding(.horizontal, 16).padding(.bottom, b.pulse ? 10 : 2)
         .background { t.bg.ignoresSafeArea() }
     }
     private func small(_ icon: String, _ label: String, _ n: Int, _ go: @escaping () -> Void) -> some View {
         Button(action: go) {
-            DomeCap(dome: .black, size: 28) { if icon == "help" { Text("?").font(.system(size: 16)) } else { UlmGlyph(icon, 17) } }
+            UlmDomeCap(dome: .black, size: 28) { if icon == "help" { Text("?").font(.system(size: 16)) } else { UlmGlyph(icon, 17) } }
                 .overlay(alignment: .topTrailing) { if n > 0 { InkCount(n: n).offset(x: 9, y: -7) } }
                 .frame(width: 44, height: 44).contentShape(Rectangle())
         }
@@ -362,7 +362,7 @@ private struct Plate: View {
                 .environment(\.ulmPlace, .plate).padding(.top, 8).allowsHitTesting(ready)
             }
             .foregroundStyle(t.ink).padding(.horizontal, 16).padding(.top, 22).padding(.bottom, 12).frame(maxWidth: 640).frame(maxWidth: .infinity)
-            .background { t.bg.overlay(alignment: .top) { InkLine() }.ignoresSafeArea(edges: .bottom) }
+            .background { t.bg.overlay(alignment: .top) { UlmLine() }.ignoresSafeArea(edges: .bottom) }
         }
         .task { try? await Task.sleep(for: .milliseconds(500)); ready = true }
     }
@@ -393,22 +393,22 @@ private struct UlmButton: View {
         case .small:
             // a round key with its name beside it, or where four of them share a row, a square one with its name on it
             ViewThatFits(in: .horizontal) {
-                BesideKey(dome: b.destructive ? .red : .black, glyph: b.destructive ? "trash" : "forward", pressed: b.pressed, enabled: b.enabled) { b.label.type(.subheadline).lineLimit(1) }
+                UlmBeside(dome: b.destructive ? .red : .black, glyph: b.destructive ? "trash" : "forward", pressed: b.pressed, enabled: b.enabled) { b.label.type(.subheadline).lineLimit(1) }
                 b.label.type(.subheadline).foregroundStyle(b.destructive ? Color.coral : ink).lineLimit(1).minimumScaleFactor(0.7).padding(.horizontal, 6).frame(minHeight: 44).squareKey(down: false, enabled: b.enabled)
             }
         default:
             if let a = b.answer { under(a ? .green : .red, a ? "check" : "close", 72, .body) }
             else if place != .page { under(dome, leaves ? "close" : place == .row || b.kind == .soft ? "forward" : "check", 56, .subheadline) }
             else {
-                BesideKey(dome: dome, glyph: b.kind == .main ? "check" : b.kind == .danger ? "trash" : "forward", size: 44, pressed: b.pressed, enabled: b.enabled, after: true) { b.label.type(.headline) }
+                UlmBeside(dome: dome, glyph: b.kind == .main ? "check" : b.kind == .danger ? "trash" : "forward", size: 44, pressed: b.pressed, enabled: b.enabled, after: true) { b.label.type(.headline) }
                     .frame(maxWidth: b.wide ? .infinity : nil, minHeight: 56, alignment: .trailing).contentShape(Rectangle())
             }
         }
     }
-    private var dome: Dome { b.kind == .main ? .yellow : b.kind == .danger ? .red : .black }
-    private func under(_ d: Dome, _ glyph: String, _ size: CGFloat, _ words: T) -> some View {
+    private var dome: UlmDome { b.kind == .main ? .yellow : b.kind == .danger ? .red : .black }
+    private func under(_ d: UlmDome, _ glyph: String, _ size: CGFloat, _ words: T) -> some View {
         VStack(spacing: 9) {
-            DomeCap(dome: d, size: size, pressed: b.pressed, enabled: b.enabled) { UlmGlyph(glyph, size > 60 ? 28 : 24) }
+            UlmDomeCap(dome: d, size: size, pressed: b.pressed, enabled: b.enabled) { UlmGlyph(glyph, size > 60 ? 28 : 24) }
             b.label.type(words).multilineTextAlignment(.center).foregroundStyle(ink).fixedSize(horizontal: false, vertical: true)
         }
         .padding(4).frame(minWidth: 84).frame(maxWidth: b.answer != nil ? .infinity : nil).contentShape(Rectangle())

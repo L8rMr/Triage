@@ -23,7 +23,7 @@ import UIKit
     static var picked: Color? { let m = ThemeModel.shared; return m.color("buttons") ?? m.color("all") }
 }
 
-struct InkLine: View { var body: some View { Rectangle().fill(Skins.tokens.ink).frame(height: 1).accessibilityHidden(true) } }
+struct UlmLine: View { var body: some View { Rectangle().fill(Skins.tokens.ink).frame(height: 1).accessibilityHidden(true) } }
 
 /// One of the kit's drawings, by its name or a symbol's.
 struct UlmGlyph: View {
@@ -42,7 +42,7 @@ struct UlmGlyph: View {
 // MARK: - Round keys
 
 /// What a round key does, told by its color: look, change, answer, approve, or for good.
-enum Dome {
+enum UlmDome {
     case black, brown, yellow, green, red
     var tones: [UInt32] {
         switch self {
@@ -55,7 +55,7 @@ enum Dome {
     }
     var stops: [Gradient.Stop] { let t = tones; return [.init(color: Palette.hex(t[0]), location: 0), .init(color: Palette.hex(t[1]), location: 0.58), .init(color: Palette.hex(t[2]), location: 1)] }
     /// Brown changes something, black only looks, and red is for good.
-    static func of(_ tool: String) -> Dome {
+    static func of(_ tool: String) -> UlmDome {
         switch tool {
         case "emptytrash": .red
         case "speedup", "space", "sleep", "apps", "uninstall", "browsers", "startup", "tidy", "pdf", "convert", "rename", "autopilot", "awake", "displayoff": .brown
@@ -65,8 +65,8 @@ enum Dome {
 }
 
 /// Light falls from above. The shadow is a gradient, not a blur, so a page full of keys scrolls freely.
-struct DomeCap<G: View>: View {
-    let dome: Dome, size: CGFloat
+struct UlmDomeCap<G: View>: View {
+    let dome: UlmDome, size: CGFloat
     var pressed = false
     var enabled = true
     @ViewBuilder let glyph: G
@@ -98,8 +98,8 @@ struct DomeCap<G: View>: View {
 }
 
 /// A round key with its name beside it.
-struct BesideKey<L: View>: View {
-    let dome: Dome, glyph: String
+struct UlmBeside<L: View>: View {
+    let dome: UlmDome, glyph: String
     var size: CGFloat = 28
     var pressed = false
     var enabled = true
@@ -109,7 +109,7 @@ struct BesideKey<L: View>: View {
     var body: some View {
         HStack(spacing: 11) {
             if after { label }
-            DomeCap(dome: dome, size: size, pressed: pressed, enabled: enabled) { UlmGlyph(glyph, size > 40 ? 22 : 16) }.padding(3)
+            UlmDomeCap(dome: dome, size: size, pressed: pressed, enabled: enabled) { UlmGlyph(glyph, size > 40 ? 22 : 16) }.padding(3)
             if !after { label }
         }
         .foregroundStyle(enabled ? Skins.tokens.ink : Skins.tokens.dim).frame(minHeight: 44).contentShape(Rectangle())
@@ -117,7 +117,7 @@ struct BesideKey<L: View>: View {
 }
 
 /// A tool's key and its name under it. The volume is a knob wherever it appears.
-struct ToolKey: View {
+struct UlmTool: View {
     let id: String, title: String
     var pressed = false
     @Environment(\.isEnabled) private var enabled
@@ -125,7 +125,7 @@ struct ToolKey: View {
         if id == "volume" || id == "sound" { VolumeKnob(title: title) }
         else {
             VStack(spacing: 9) {
-                DomeCap(dome: .of(id), size: 56, enabled: enabled) { UlmGlyph(id, 24) }
+                UlmDomeCap(dome: .of(id), size: 56, enabled: enabled) { UlmGlyph(id, 24) }
                 Text(two).type(.footnote).multilineTextAlignment(.center).foregroundStyle(enabled ? Skins.tokens.ink : Skins.tokens.dim).fixedSize(horizontal: false, vertical: true).accessibilityLabel(title)
             }
             .padding(.vertical, 4).frame(maxWidth: .infinity, alignment: .top).contentShape(Rectangle())
@@ -203,7 +203,7 @@ extension View {
 }
 
 /// Both ends are named, and the true one is bold.
-struct SlideSwitch: View {
+struct UlmSwitch: View {
     let on: Bool, enabled: Bool
     var body: some View {
         let t = Skins.tokens
@@ -223,10 +223,10 @@ struct SlideSwitch: View {
     }
 }
 
-// MARK: - Holes that count
+// MARK: - UlmHoles that count
 
 /// `across` by `rows` holes, filled from the lower left; a part of a hole fills from its left. The first and the last touch the edges.
-struct Holes: View {
+struct UlmHoles: View {
     let across: Int, rows: Int, filled: Double
     var mark: Double? = nil
     var body: some View {
@@ -253,17 +253,17 @@ struct Holes: View {
     }
 }
 /// Twenty in a row, a twentieth each.
-struct HoleRow: View {
+struct UlmHoleRow: View {
     let fraction: Double
     var mark: Double? = nil
-    var body: some View { Holes(across: 20, rows: 1, filled: fraction * 20, mark: mark).frame(maxWidth: 420).frame(maxWidth: .infinity, alignment: .leading) }
+    var body: some View { UlmHoles(across: 20, rows: 1, filled: fraction * 20, mark: mark).frame(maxWidth: 420).frame(maxWidth: .infinity, alignment: .leading) }
 }
 /// Three holes that fill in turn: something is being counted.
-struct Counting: View {
+struct UlmCounting: View {
     @Environment(\.accessibilityReduceMotion) private var still
     var body: some View {
         TimelineView(.animation(minimumInterval: 0.4, paused: still)) { c in
-            Holes(across: 3, rows: 1, filled: still ? 2 : Double(Int(c.date.timeIntervalSinceReferenceDate / 0.4) % 4)).frame(width: 24)
+            UlmHoles(across: 3, rows: 1, filled: still ? 2 : Double(Int(c.date.timeIntervalSinceReferenceDate / 0.4) % 4)).frame(width: 24)
         }
         .frame(height: 24).accessibilityLabel("Working")
     }
@@ -304,7 +304,7 @@ struct UlmBpm: View {
     }
 }
 /// The glass on every page but Home and Heart: the reading, and a short length of paper.
-struct MiniGlass: View {
+struct UlmMini: View {
     let r: PulseReading, line: AnyView
     var body: some View {
         HStack(spacing: 12) {
@@ -315,7 +315,7 @@ struct MiniGlass: View {
     }
 }
 /// The glass on Home and Heart: the reading and its scale, and whatever goes under them.
-struct BigGlass<C: View>: View {
+struct UlmGlass<C: View>: View {
     let r: PulseReading
     @ViewBuilder let under: C
     var body: some View {

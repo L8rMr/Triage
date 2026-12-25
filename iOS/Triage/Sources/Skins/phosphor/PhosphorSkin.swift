@@ -34,7 +34,7 @@ final class PhosphorSkin: Skin {
         if s.wide {
             return AnyView(HStack(spacing: 0) {
                 if !s.full {
-                    sidebar(s.sidebar).frame(width: 250)
+                    self.sidebar(s.sidebar).frame(width: 250)
                     Rectangle().fill(Phos.half).frame(width: 2).ignoresSafeArea()
                 }
                 s.page(0).frame(maxWidth: .infinity)
@@ -44,7 +44,7 @@ final class PhosphorSkin: Skin {
         // the computer's own screen stays as it is: no lines over Remote
         return AnyView(VStack(spacing: 0) {
             s.page(0).frame(maxHeight: .infinity).overlay { if scan && !far { PhosScan() } }
-            if !s.typing && !s.full { tabBar(s.tabs).overlay { if scan { PhosScan() } } }
+            if !s.typing && !s.full { self.tabBar(s.tabs).overlay { if scan { PhosScan() } } }
         }
         .dynamicTypeSize(...DynamicTypeSize.accessibility1))            // the terminal's largest letters
     }
@@ -254,7 +254,7 @@ final class PhosphorSkin: Skin {
 
     func fileRow(_ f: FileLook) -> AnyView {
         AnyView(HStack(spacing: 10) {
-            if f.picking { check(f.picked ? .on : .off, enabled: true) }
+            if f.picking { self.check(f.picked ? .on : .off, enabled: true) }
             Group { if let x = f.thumb { x } else { Icon(f.icon).foregroundStyle(f.folder ? Phos.normal : Phos.half) } }.frame(width: 30, height: 30).clipped()
             VStack(alignment: .leading, spacing: 0) {
                 Text(f.name).foregroundStyle(f.picked || f.folder ? Phos.bold : Phos.normal).lineLimit(1).truncationMode(.middle)
