@@ -74,7 +74,7 @@ private fun ColumnScope.AskBody(o: AskCenter.Open) {
     val p = Triage.palette
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
-    var ask by remember(o.id) { mutableStateOf<PhoneAsk?>(null) }
+    var ask by remember(o.id) { mutableStateOf(AskCenter.known(o)) }        // what the phone already heard, then the computer's own word on it
     var note by remember(o.id) { mutableStateOf<String?>(null) }
     var working by remember(o.id) { mutableStateOf(false) }
     var words by remember(o.id) { mutableStateOf("") }
