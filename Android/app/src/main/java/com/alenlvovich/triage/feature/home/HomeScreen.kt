@@ -289,14 +289,15 @@ private fun ScreenTimeTile(g: Glance, open: () -> Unit) {
 @Composable
 private fun WeekBars(days: List<Glance.Day>, modifier: Modifier) {
     val p = Triage.palette
+    val face = Triage.face
     val max = days.maxOfOrNull { it.secs }?.takeIf { it > 0 } ?: 1.0
     val label = p.secondary
     Canvas(modifier) {
         if (days.isEmpty()) return@Canvas
-        val labelH = 14.dp.toPx()
+        val labelH = 14.dp.toPx() * maxOf(1f, p.fontScale)
         val slot = size.width / days.size
         val bw = slot * 0.6f
-        val paint = android.graphics.Paint().apply { isAntiAlias = true; textSize = 10.sp.toPx(); color = label.toArgb(); textAlign = android.graphics.Paint.Align.CENTER }
+        val paint = android.graphics.Paint().apply { isAntiAlias = true; typeface = face; textSize = 10.sp.toPx() * p.fontScale; color = label.toArgb(); textAlign = android.graphics.Paint.Align.CENTER }
         days.forEachIndexed { i, d ->
             val h = ((d.secs / max) * (size.height - labelH)).toFloat()
             val x = i * slot + (slot - bw) / 2
@@ -324,11 +325,11 @@ private fun HeartDayTile(g: Glance, open: () -> Unit) {
 /** bpm over the day: a soft area under a line, hours every 6 along the bottom. */
 @Composable
 private fun HeartChart(beats: List<Glance.Beat>, peak: Double, modifier: Modifier) {
-    val p = Triage.palette
+    val p = Triage.palette; val face = Triage.face
     val label = p.secondary
     Canvas(modifier) {
         if (beats.size < 2) return@Canvas
-        val labelH = 14.dp.toPx()
+        val labelH = 14.dp.toPx() * maxOf(1f, p.fontScale)
         val h = size.height - labelH
         val t0 = beats.first().t; val t1 = beats.last().t
         val lo = 50.0; val hi = maxOf(120.0, peak + 10)
@@ -339,7 +340,7 @@ private fun HeartChart(beats: List<Glance.Beat>, peak: Double, modifier: Modifie
         drawPath(area, Brush.verticalGradient(listOf(p.accent.copy(alpha = 0.35f), Color.Transparent), endY = h))
         drawPath(line, p.accent, style = Stroke(2.dp.toPx(), cap = StrokeCap.Round))
         // hour marks every 6 hours
-        val paint = android.graphics.Paint().apply { isAntiAlias = true; textSize = 10.sp.toPx(); color = label.toArgb() }
+        val paint = android.graphics.Paint().apply { isAntiAlias = true; typeface = face; textSize = 10.sp.toPx() * p.fontScale; color = label.toArgb() }
         val zone = ZoneId.systemDefault()
         var mark = Instant.ofEpochSecond(t0.toLong()).atZone(zone).withMinute(0).withSecond(0).withNano(0).plusHours(1)
         while (mark.hour % 6 != 0) mark = mark.plusHours(1)

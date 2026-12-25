@@ -2,24 +2,29 @@ package com.alenlvovich.triage.ui.skin
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.alenlvovich.triage.core.models.Level
 import com.alenlvovich.triage.feature.files.SpaceState
 import com.alenlvovich.triage.feature.heart.HeartState
@@ -49,8 +54,6 @@ interface Skin {
     fun type(p: Palette): Typography
     /** The big readings: the bpm, free space, screen time. [size] in sp. */
     fun number(p: Palette, size: Float): TextStyle
-    /** Commands, code, and keys. */
-    fun mono(p: Palette): FontFamily
     fun pulse(p: Palette, place: PulsePlace, color: Color): PulseLook
     /** Remote's keyboard and trackpad. */
     /** The pulse's color when Calm, Busy, and Working hard. Some eras drew it in one ink whatever the news. */
@@ -74,6 +77,12 @@ interface Skin {
     @Composable fun surface(modifier: Modifier, first: Boolean, last: Boolean): Modifier
     @Composable fun Title(text: String, kind: TitleKind, modifier: Modifier)
     @Composable fun Label(text: String, modifier: Modifier)
+    /** A named group: its name, then what's in it, on a card of its own when [card]. */
+    @Composable fun Group(title: String, card: Boolean, modifier: Modifier, content: @Composable ColumnScope.() -> Unit)
+    /** Around a page that scrolls, for an era that shows how far down you are. Must show [content] exactly once. */
+    @Composable fun Scrolled(at: ScrollableState, modifier: Modifier, content: @Composable () -> Unit)
+    /** [style] for commands, paths, and keys, where every letter counts. */
+    @Composable fun code(style: TextStyle): TextStyle
     @Composable fun Divider(modifier: Modifier)
     /** Short facts, each with its picture: what Triage can see in an AI's request. */
     @Composable fun Facts(rows: List<Pair<IconSpec, String>>, modifier: Modifier)
@@ -157,17 +166,18 @@ class ActionSpec(val id: String, val title: String, val icon: IconSpec, val enab
 
 /** Remote's keys and trackpad: over the page when the shell is there, over black in full screen (then [dark] is used). */
 data class Deck(val bg: Color, val pad: Color, val padEdge: Color, val key: Color, val ink: Color, val dim: Color, val lit: Color, val onLit: Color, val radius: Float,
-    /** A line around each key, for looks whose keys are the page's own color. */
-    val keyEdge: Color = Color.Transparent) {
+    /** The skin draws a key's face itself (a bevel); true when it's held down or on. */ val face: (DrawScope.(Boolean) -> Unit)? = null,
+    /** The same for the trackpad. */ val well: (DrawScope.() -> Unit)? = null,
+    /** The words on keys, for a typeface that only looks right at its own sizes. */ val words: TextStyle? = null,
+    /** A line around each key, for looks whose keys are the page's own color. */ val keyEdge: Color = Color.Transparent) {
+    @Composable fun word(size: Float, weight: FontWeight? = null) = words ?: LocalTextStyle.current.merge(TextStyle(fontSize = size.sp, fontWeight = weight))
     /** A key is smaller than the pad: never rounder than 12. */
     val keyShape get() = RoundedCornerShape(minOf(radius, 12f).dp)
     companion object {
         fun dark(accent: Color) = Deck(Color(0xFF121212), Color(0xFF242424), Color.White.copy(alpha = 0.1f), Color.White.copy(alpha = 0.11f), Color.White, Color.White.copy(alpha = 0.6f), accent, Color.Black, 16f)
     }
 }
-/** A key on the deck, filled with [fill]. */
-fun Modifier.deckKey(d: Deck, fill: Color = d.key, small: Boolean = false): Modifier {
-    val shape = if (small) RoundedCornerShape(minOf(d.radius, 6f).dp) else d.keyShape
-    return if (d.keyEdge == Color.Transparent) background(fill, shape) else background(fill, shape).border(1.dp, d.keyEdge, shape)
-}
+/** A key: the deck's color and corner (never rounder than [r]), or the skin's own drawing. */
+fun Modifier.deckKey(d: Deck, on: Boolean = false, fill: Color = if (on) d.lit else d.key, r: Float = 12f): Modifier = d.face?.let { f -> drawBehind { f(on) } }
+    ?: RoundedCornerShape(minOf(d.radius, r).dp).let { k -> background(fill, k).let { if (d.keyEdge == Color.Transparent) it else it.border(1.dp, d.keyEdge, k) } }
 val LocalDeck = staticCompositionLocalOf { Deck.dark(Color.White) }

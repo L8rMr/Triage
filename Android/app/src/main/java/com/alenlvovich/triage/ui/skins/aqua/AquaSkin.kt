@@ -91,7 +91,7 @@ class AquaSkin : ClassicSkin("aqua") {
         )
     }
     override fun number(p: Palette, size: Float) = TextStyle(fontFamily = kit?.font("number"), fontSize = size.sp, lineHeight = (size * 1.08f).sp, fontWeight = FontWeight.Bold)
-    override fun mono(p: Palette): FontFamily = Kit.family("Go Mono") ?: FontFamily.Monospace
+    @Composable override fun code(style: TextStyle) = style.copy(fontFamily = Kit.family("Go Mono") ?: FontFamily.Monospace)
     override fun pulseInk(p: Palette, level: Level) = if (level == Level.Critical) hex(0x9C1408) else Aq.ink
     override fun pulse(p: Palette, place: PulsePlace, color: Color): PulseLook = when (place) {
         PulsePlace.Small -> PulseLook(color, width = 1.7f, old = 0.42f, gap = 10f, dot = 1.35f, base = 0.74f, top = 0.18f, speed = 80f, ends = 0f)

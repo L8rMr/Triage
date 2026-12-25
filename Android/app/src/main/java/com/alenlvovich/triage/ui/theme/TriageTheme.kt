@@ -22,6 +22,11 @@ val LocalPalette = staticCompositionLocalOf { Palette.all[0] }
 
 object Triage {
     val palette: Palette @Composable get() = LocalPalette.current
+    /** The theme's own face for words drawn on a chart, where there's no Text. Their size follows [Palette.fontScale]. */
+    val face: android.graphics.Typeface @Composable get() {
+        val style = MaterialTheme.typography.labelSmall
+        return androidx.compose.ui.platform.LocalFontFamilyResolver.current.resolve(style.fontFamily, style.fontWeight ?: androidx.compose.ui.text.font.FontWeight.Normal).value as? android.graphics.Typeface ?: android.graphics.Typeface.DEFAULT
+    }
 }
 
 /** Wraps the whole app: the theme the person picked (or the computer's), as Material colors and the theme's type. */

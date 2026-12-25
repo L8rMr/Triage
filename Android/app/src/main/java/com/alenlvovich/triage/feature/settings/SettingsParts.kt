@@ -36,10 +36,10 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.alenlvovich.triage.core.Core
-import com.alenlvovich.triage.ui.components.SectionLabel
 import com.alenlvovich.triage.ui.components.themedCard
 import com.alenlvovich.triage.ui.skin.DropdownMenu
 import com.alenlvovich.triage.ui.skin.DropdownMenuItem
+import com.alenlvovich.triage.ui.skin.Group
 import com.alenlvovich.triage.ui.skin.HorizontalDivider
 import com.alenlvovich.triage.ui.skin.Icon
 import com.alenlvovich.triage.ui.skin.Switch
@@ -76,11 +76,8 @@ private class PrefState<T>(initial: T, private val write: (T) -> Unit) : Mutable
 /** A group: its name, and a card. */
 @Composable
 fun Section(title: String, footer: String? = null, content: @Composable ColumnScope.() -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (title.isNotEmpty()) SectionLabel(title)
-        Column(Modifier.fillMaxWidth().themedCard().padding(horizontal = 18.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), content = content)
-        // (no footnote under the card: Settings reads cleaner with just the controls)
-    }
+    // (no footnote under the card: Settings reads cleaner with just the controls)
+    Group(title) { Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), content = content) }
 }
 
 /** Rows that go somewhere, a hairline between them. */

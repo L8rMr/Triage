@@ -102,6 +102,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -709,8 +710,8 @@ fun RemoteDesktop(exit: () -> Unit, openHeart: () -> Unit) {
         }
         Box(modifier, contentAlignment = Alignment.Center) {
             val d = LocalDeck.current; val shape = RoundedCornerShape(d.radius.dp)
-            Box(Modifier.matchParentSize().background(d.pad, shape).border(1.dp, d.padEdge, shape))
-            Text("Slide to move. Tap to click.\nTwo fingers scroll, or tap for a right-click.", Modifier.padding(horizontal = 12.dp), color = d.dim, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
+            Box(Modifier.matchParentSize().let { m -> d.well?.let { w -> m.drawBehind { w() } } ?: m.background(d.pad, shape).border(1.dp, d.padEdge, shape) })
+            Text("Slide to move. Tap to click.\nTwo fingers scroll, or tap for a right-click.", Modifier.padding(horizontal = 12.dp), color = d.dim, style = d.word(14f), textAlign = TextAlign.Center)
             InputSurface(handler, inputFrames.value, Modifier.matchParentSize().semantics { contentDescription = "Trackpad" })
         }
     }
@@ -841,7 +842,7 @@ fun RemoteDesktop(exit: () -> Unit, openHeart: () -> Unit) {
         horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(Icons.Filled.TextFields, null, tint = LocalDeck.current.ink); Spacer(Modifier.width(8.dp))
-        Text("Type with the phone keyboard", color = LocalDeck.current.ink, style = MaterialTheme.typography.titleSmall)
+        Text("Type with the phone keyboard", color = LocalDeck.current.ink, style = LocalDeck.current.word(15f, FontWeight.SemiBold))
     }
 
     @Composable
@@ -849,7 +850,7 @@ fun RemoteDesktop(exit: () -> Unit, openHeart: () -> Unit) {
         modifier.fillMaxHeight().deckKey(LocalDeck.current)
             .clickable { haptic(HapticFeedbackConstants.KEYBOARD_TAP); send(listOf(Ev.click(b, takeMods()))) },
         contentAlignment = Alignment.Center,
-    ) { Text(title, color = LocalDeck.current.ink, style = MaterialTheme.typography.titleSmall) }
+    ) { Text(title, color = LocalDeck.current.ink, style = LocalDeck.current.word(15f, FontWeight.SemiBold)) }
 
     /** The keys a phone's own keyboard doesn't have, in one row over the shell. */
     @Composable
@@ -859,11 +860,11 @@ fun RemoteDesktop(exit: () -> Unit, openHeart: () -> Unit) {
         for ((label, k) in keys) {
             val mod = k.takeIf { it.startsWith("+") }?.drop(1)
             val on = mod != null && (mod in mods || mod in locked)
-            Box(Modifier.weight(1f).fillMaxHeight().deckKey(d, if (on) d.lit else d.key).clickable(role = androidx.compose.ui.semantics.Role.Button) {
+            Box(Modifier.weight(1f).fillMaxHeight().deckKey(d, on).clickable(role = androidx.compose.ui.semantics.Role.Button) {
                 haptic(HapticFeedbackConstants.KEYBOARD_TAP)
                 if (mod != null) { val (a, b) = KeyLayout.tapMod(mod, mods, locked); mods = a; locked = b } else sendKey(k, takeMods())
             }.semantics { contentDescription = when (label) { "←" -> "Left arrow"; "→" -> "Right arrow"; else -> label }; if (mod != null) selected = on }, contentAlignment = Alignment.Center) {
-                Text(label, color = if (on) d.onLit else d.ink, style = MaterialTheme.typography.bodyMedium, maxLines = 1, softWrap = false)
+                Text(label, color = if (on) d.onLit else d.ink, style = d.word(15f), maxLines = 1, softWrap = false)
             }
         }
     }

@@ -83,10 +83,10 @@ class Mac1BitSkin : ClassicSkin("mac1bit") {
     private var sp: (Int) -> TextUnit = { (it * 1.5f).sp }
 
     override fun palette(dark: Boolean) = kit?.palette(dark)?.copy(cardStyle = CardStyle.OneBit) ?: super.palette(dark)
-    override fun mono(p: Palette): FontFamily = Kit.family("Ward Mono 12") ?: FontFamily.Monospace
+    @Composable override fun code(style: TextStyle) = style.copy(fontFamily = Kit.family("Ward Mono 12") ?: FontFamily.Monospace, fontSize = sp(16), lineHeight = sp(18))
     override fun pulseInk(p: Palette, level: Level) = Ink
     override fun number(p: Palette, size: Float) = if (size >= 48) face("Ward 48", 64, 64, true) else face("Ward 24", 32, 32, true)
-    override fun deck(p: Palette) = Deck(Paper, Paper, Ink, Paper, Ink, Ink, Ink, Paper, 0f, keyEdge = Ink)
+    override fun deck(p: Palette) = Deck(Paper, Paper, Ink, Paper, Ink, Ink, Ink, Paper, 0f, words = face("Ward 12", 16, 16), keyEdge = Ink)
 
     override fun pulse(p: Palette, place: PulsePlace, color: Color): PulseLook {
         val d = dot.dp

@@ -112,7 +112,7 @@ fun LicenseField(modifier: Modifier = Modifier) {
         OutlinedTextField(
             value = key, onValueChange = { key = it; error = null },
             label = { Text("License key") }, placeholder = { Text("TRIAGE-XXXXXXXX-XXXXXXXX-…") },
-            textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = com.alenlvovich.triage.ui.skin.monoFont()),
+            textStyle = com.alenlvovich.triage.ui.skin.LocalSkin.current.code(MaterialTheme.typography.bodySmall),
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters, autoCorrectEnabled = false, imeAction = ImeAction.Done),
             keyboardActions = KeyboardActions(onDone = { error = Core.pro.enter(key) }),
             minLines = 2, maxLines = 4, modifier = Modifier.fillMaxWidth(),

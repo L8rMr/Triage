@@ -372,7 +372,7 @@ private fun CodeEntry(link: MacLink, wrong: Boolean) {
                             Modifier.size(44.dp, 58.dp).background(p.card, RoundedCornerShape(12.dp))
                                 .border(if (here) 2.dp else 1.dp, if (here) p.accent else p.stroke.copy(alpha = 0.5f), RoundedCornerShape(12.dp)),
                             contentAlignment = Alignment.Center,
-                        ) { Text(ch, fontSize = 30.sp, fontWeight = FontWeight.Bold, fontFamily = com.alenlvovich.triage.ui.skin.monoFont(), color = p.accent) }
+                        ) { Text(ch, style = com.alenlvovich.triage.ui.skin.LocalSkin.current.code(MaterialTheme.typography.bodyLarge).copy(fontSize = 30.sp, fontWeight = FontWeight.Bold), color = p.accent) }
                         Spacer(Modifier.width(if (i == 2) 14.dp else 8.dp))
                     }
                 }

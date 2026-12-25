@@ -12,6 +12,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -176,8 +177,6 @@ open class ClassicSkin(final override val id: String) : Skin {
         return TextStyle(fontFamily = p.font ?: if (own) null else FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = (size * (if (own) p.fontScale else 1f)).sp, lineHeight = (size * 1.1f).sp)
     }
 
-    override fun mono(p: Palette): FontFamily = FontFamily.Monospace
-
     override fun pulse(p: Palette, place: PulsePlace, color: Color): PulseLook = PulseLook(color, width = 2f, old = 1f, glow = if (p.glow) 6f else 0f, ends = 0f, base = 0.74f, top = 0.08f,
         grid = if (place == PulsePlace.Monitor) color.copy(alpha = 0.08f) else null, dot = if (place == PulsePlace.Monitor) 1.5f else 0f, ring = p.card)
 
@@ -311,6 +310,18 @@ open class ClassicSkin(final override val id: String) : Skin {
 
     @Composable
     override fun Label(text: String, modifier: Modifier) = Text(text, modifier.semantics { heading() }, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = Triage.palette.secondary)
+
+    @Composable
+    override fun Group(title: String, card: Boolean, modifier: Modifier, content: @Composable ColumnScope.() -> Unit) {
+        if (!card) { Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) { Label(title, Modifier); content() }; return }
+        Column(modifier) {
+            if (title.isNotEmpty()) Label(title, Modifier.padding(bottom = 8.dp))
+            Column(surface(Modifier.fillMaxWidth(), first = true, last = true), content = content)
+        }
+    }
+
+    @Composable override fun Scrolled(at: ScrollableState, modifier: Modifier, content: @Composable () -> Unit) = content()
+    @Composable override fun code(style: TextStyle): TextStyle = style.copy(fontFamily = FontFamily.Monospace)
 
     @Composable
     override fun Divider(modifier: Modifier) = androidx.compose.material3.HorizontalDivider(modifier, color = Triage.palette.stroke.copy(alpha = 0.5f))
@@ -556,7 +567,7 @@ open class ClassicSkin(final override val id: String) : Skin {
         val p = Triage.palette
         androidx.compose.ui.window.Dialog(c.close, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
             EveryEdge()
-            Backdrop(Modifier) {
+            Backdrop(Modifier.pastEdge(p.bg, top = true)) {
                 Column(Modifier.fillMaxSize().safeDrawingPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
                     CoverBar(c)
                     if (c.pulse) PulseButton(rememberHeart(), Modifier.fillMaxWidth().height(36.dp), open = null)
@@ -568,6 +579,13 @@ open class ClassicSkin(final override val id: String) : Skin {
 }
 
 // MARK: Small parts any skin can use
+
+/** Compose measures a dialog without the system bars, so its page stops at the gesture bar. This carries its color on past the edge. */
+fun Modifier.pastEdge(color: Color, top: Boolean = false) = drawBehind {
+    val more = 96.dp.toPx()
+    drawRect(color, Offset(0f, size.height - 1f), Size(size.width, more))
+    if (top) drawRect(color, Offset(0f, -more), Size(size.width, more + 1f))
+}
 
 /**
  * Call it first inside a Dialog that fills the screen (with decorFitsSystemWindows = false): its window then reaches under

@@ -6,7 +6,6 @@ import android.view.HapticFeedbackConstants
 import android.view.KeyEvent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
@@ -62,7 +61,6 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextRange
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.TextFieldValue
@@ -229,11 +227,11 @@ fun SwipeTyper(active: Boolean, setActive: (Boolean) -> Unit, send: (List<JsonOb
         @Composable
         fun chip(label: String, spoken: String, on: Boolean = false, tap: () -> Unit) = Box(
             Modifier.height(40.dp).defaultMinSize(minWidth = 48.dp)
-                .deckKey(LocalDeck.current, if (on) accent.copy(alpha = 0.35f) else LocalDeck.current.key)
+                .deckKey(LocalDeck.current, on, if (on) accent.copy(alpha = 0.35f) else LocalDeck.current.key)
                 .clickable { view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP); tap() }
                 .padding(horizontal = 12.dp).semantics { contentDescription = spoken },
             contentAlignment = Alignment.Center,
-        ) { Text(label, color = LocalDeck.current.ink, fontSize = 15.sp) }
+        ) { Text(label, color = LocalDeck.current.ink, style = LocalDeck.current.word(15f)) }
         fun key(k: String) { felt(listOf(Ev.key(k, mods()))) }
         fun toggle(m: String) { sticky = if (m in sticky) sticky - m else sticky + m }
         chip(if (pc) "Esc" else "esc", "Escape") { key("escape") }
@@ -274,14 +272,14 @@ fun SwipeTyper(active: Boolean, setActive: (Boolean) -> Unit, send: (List<JsonOb
                     }
                 },
                 singleLine = true,
-                textStyle = TextStyle(color = LocalDeck.current.ink, fontSize = 17.sp),
+                textStyle = LocalDeck.current.word(17f).copy(color = LocalDeck.current.ink),
                 cursorBrush = SolidColor(accent),
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Send),
                 keyboardActions = KeyboardActions(onSend = { felt(listOf(Ev.key("return", modsNow()))); reset() }),
                 modifier = Modifier.fillMaxWidth().focusRequester(focus).hardwareKeys(send = { felt(it) }, armed = { modsNow() }, text = false)
                     .semantics { contentDescription = "Type for the $mac" },
                 decorationBox = { inner ->
-                    if (value.text == SENTINEL) Text("Type or swipe… it appears on the $mac as you go", color = LocalDeck.current.dim, fontSize = 17.sp, maxLines = 1)
+                    if (value.text == SENTINEL) Text("Type or swipe… it appears on the $mac as you go", color = LocalDeck.current.dim, style = LocalDeck.current.word(17f), maxLines = 1)
                     inner()
                 },
             )

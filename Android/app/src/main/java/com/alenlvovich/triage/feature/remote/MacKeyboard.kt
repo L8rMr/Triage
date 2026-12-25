@@ -361,7 +361,7 @@ private fun KeyFace(
     Box(
         Modifier.size(width, h)
             .scale(if (lit && !ballooned) 0.94f else 1f)
-            .deckKey(d, bg, small = true)
+            .deckKey(d, on || lit, bg, 6f)
             .onGloballyPositioned { c: LayoutCoordinates -> val o = c.positionInRoot(); place(Rect(o, androidx.compose.ui.geometry.Size(c.size.width.toFloat(), c.size.height.toFloat()))) },
         contentAlignment = Alignment.Center,
     ) {

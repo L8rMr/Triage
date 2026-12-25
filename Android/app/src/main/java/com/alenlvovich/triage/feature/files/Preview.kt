@@ -193,6 +193,6 @@ private fun TextPreview(file: File) {
         }
     }
     Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).horizontalScroll(rememberScrollState()).padding(14.dp)) {
-        Text(text, fontFamily = com.alenlvovich.triage.ui.skin.monoFont(), style = MaterialTheme.typography.bodySmall, color = Triage.palette.text)
+        Text(text, style = com.alenlvovich.triage.ui.skin.LocalSkin.current.code(MaterialTheme.typography.bodySmall), color = Triage.palette.text)
     }
 }

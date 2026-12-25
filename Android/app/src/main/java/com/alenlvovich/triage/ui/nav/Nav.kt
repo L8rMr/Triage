@@ -1,5 +1,8 @@
 package com.alenlvovich.triage.ui.nav
 
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
@@ -193,7 +196,8 @@ fun MainShell(link: MacLink, onPairAnother: () -> Unit) {
 /** Every page. The skin may wrap or replace one ([Skin.Page]); going there and back is always this. */
 @Composable
 private fun Pages(nav: NavHostController) {
-    NavHost(nav, startDestination = Routes.HOME) {
+    // the shell changes at once, so the page under it can't take the usual 0.7 seconds
+    NavHost(nav, startDestination = Routes.HOME, enterTransition = { fadeIn(tween(180)) }, exitTransition = { fadeOut(tween(120)) }) {
         page(Routes.HOME) { HomeScreen(nav) }
         page(Routes.HEART) { HeartScreen(nav) }
         page(Routes.FILES) { FilesScreen(nav) }
