@@ -1,2 +1,8 @@
-** TEST BUILD FAILED **
-/Users/runner/work/Triage/Triage/iOS/Triage/Sources/Link.swift:1175:9: error: invalid redeclaration of 'open'
+** TEST BUILD SUCCEEDED **
+IOSurfaceClientSetSurfaceNotify failed e00002c7
+2026-12-25 05:49:08.466790+0000 Triage[18231:54523] fopen failed for data file: errno = 2 (No such file or directory)
+2026-12-25 05:49:08.836133+0000 Triage[18231:54523] fopen failed for data file: errno = 2 (No such file or directory)
+	 Executed 26 tests, with 1 test skipped and 0 failures (0 unexpected) in 12.020 (12.523) seconds
+	 Executed 26 tests, with 1 test skipped and 0 failures (0 unexpected) in 12.020 (12.524) seconds
+	 Executed 26 tests, with 1 test skipped and 0 failures (0 unexpected) in 12.020 (12.524) seconds
+** TEST EXECUTE SUCCEEDED **
