@@ -149,15 +149,18 @@ class GlanceTest {
         // a new reading counts from the next beat, not seconds later
         val e = EcgEngine(); repeat(600) { e.step(1 / 60.0, 60.0, false) }; e.step(1 / 60.0, 120.0, false)
         val next = e.beats.filter { it.t > e.now + 0.3 }.map { it.t }
-        assertEquals(0.5, next[1] - next[0], 0.02)
+        assertEquals(0.5, next[1] - next[0], 0.045)                             // give or take a breath
     }
 
     @Test fun ecgLine() {
         val e = EcgEngine(); repeat(600) { e.step(1 / 60.0, 78.0, false) }
         val p = ArrayList<Pair<Double, Double>>(); e.line(e.now - 4, e.now, 0.0111) { t, v -> p.add(t to v) }
         assertTrue(p.zipWithNext().all { (a, b) -> b.first >= a.first })
-        // every spike is drawn to its tip, however the points fall
-        for (b in e.beats.filter { it.t > e.now - 4 && it.t < e.now }) assertTrue(p.any { it.first == b.t && it.second > 0.95 })
+        // every spike is drawn to its tip, however the points fall, and none goes past the top
+        for (b in e.beats.filter { it.t > e.now - 4 && it.t < e.now }) assertTrue(p.any { it.first == b.t && it.second in 0.68..1.03 })
+        // no two beats are quite alike, in height or in spacing
+        val past = e.beats.filter { it.t < e.now }.map { it.t }; val tall = past.map { e.signal(it) }; val gaps = past.zipWithNext { a, b -> b - a }
+        assertTrue(tall.max() - tall.min() > 0.08); assertTrue(gaps.max() - gaps.min() > 0.03)
         // no signal is a flat line
         val f = EcgEngine.still(70.0, true); assertTrue((0..400).all { abs(f.signal(it / 100.0)) < 0.02 })
         // faster hearts pull the last bump in
