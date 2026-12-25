@@ -553,7 +553,7 @@ public sealed class FilesPage : PageBase
             foreach (var it in shown.Take(1500)) w.Children.Add(IconCell(p, it, shown, rows));
             return Ui.Scroller(w);
         }
-        var list = new StackPanel { Margin = new Thickness(0, 4, 8, 12) }; var cols = ColsFor(widths.GetValueOrDefault(index)); var n = 0; var drives = p.Dir == "::drives";
+        var list = new StackPanel { Margin = Skin.Current.ListPad }; var cols = ColsFor(widths.GetValueOrDefault(index)); var n = 0; var drives = p.Dir == "::drives";
         Item? above = null;
         // the first 2,000 are drawn; the filter finds the rest
         foreach (var it in shown.Take(2000))
@@ -573,7 +573,7 @@ public sealed class FilesPage : PageBase
         }
         if (shown.Count > 2000) list.Children.Add(Ui.Note($"{shown.Count - 2000:N0} more aren't shown. Filter to narrow it down."));
         var dock = new DockPanel();
-        var header = Table.Header(cols, p.Sort, p.Asc, k => SortBy(p, k)).Also(h => h.Margin = new Thickness(0, 0, 8, 0));
+        var header = Table.Header(cols, p.Sort, p.Asc, k => SortBy(p, k)).Also(h => h.Margin = Skin.Current.HeadPad);
         DockPanel.SetDock(header, Dock.Top);
         dock.Children.Add(header);
         dock.Children.Add(Ui.Scroller(list));
