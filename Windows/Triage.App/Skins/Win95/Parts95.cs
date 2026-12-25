@@ -61,7 +61,8 @@ sealed class HeadPress : ButtonBase
 /// A name that turns navy when it's picked, with a dotted yellow edge; nothing else in its row changes.
 sealed class Name95 : Decorator
 {
-    bool on; readonly Thickness pad;
+    bool on; readonly Thickness pad; readonly Brush fill = W95.Navy; readonly Color dots = W95.FocusOnNavy;
+    public Name95(Thickness pad, Brush fill, Color dots) { this.pad = pad; this.fill = fill; this.dots = dots; }
     /// `low`: a row down, as in a list; in the tree the words sit higher.
     public Name95(bool low = true) => pad = low ? new(2, 2, 3, 1) : new(2, 1, 3, 2);
     public bool On { get => on; set { if (on == value) return; on = value; Ink(Child); InvalidateVisual(); } }
@@ -75,8 +76,8 @@ sealed class Name95 : Decorator
     protected override Size ArrangeOverride(Size f) { Child?.Arrange(new Rect(pad.Left, pad.Top, Math.Max(0, f.Width - pad.Left - pad.Right), Math.Max(0, f.Height - pad.Top - pad.Bottom))); return f; }
     protected override void OnRender(DrawingContext dc)
     {
-        if (!on || Skin.Current is not Win95Skin s) return;
-        var p = new Px(dc, s.At); var r = p.S(new Rect(RenderSize)); p.Fill(W95.Navy, r); p.Dotted(r, Px.Check(W95.FocusOnNavy, Colors.Transparent, s.At));
+        if (!on) return; var k = Px.Scale;
+        var p = new Px(dc, k); var r = p.S(new Rect(RenderSize)); p.Fill(fill, r); p.Dotted(r, Px.Check(dots, Colors.Transparent, k));
     }
 }
 
