@@ -519,7 +519,13 @@ struct AqTools: View {
     }
 }
 /// The era's capitals. The names stay the same.
-enum ToolWords { static func title(_ t: String) -> String { t == "Files and PDFs" ? t : t.split(separator: " ").map { $0.prefix(1).uppercased() + $0.dropFirst() }.joined(separator: " ") } }
+enum ToolWords {
+    private static let small: Set<String> = ["a", "an", "the", "and", "or", "of", "to", "in", "on", "for", "with", "by", "at"]
+    static func title(_ t: String) -> String {
+        guard !t.contains(".") else { return t }
+        return t.split(separator: " ").enumerated().map { i, w -> String in i > 0 && small.contains(String(w)) ? String(w) : w.prefix(1).uppercased() + String(w.dropFirst()) }.joined(separator: " ")
+    }
+}
 
 // MARK: - Files
 
