@@ -32,6 +32,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.semantics.heading
@@ -103,11 +104,11 @@ class FlipSkin : ClassicSkin("flip") {
     override fun number(p: Palette, size: Float) = TextStyle(fontFamily = kit?.font("number"), fontWeight = FontWeight.ExtraBold, fontSize = size.sp, lineHeight = (size * 1.02f).sp, letterSpacing = (-size * 0.02f).sp, fontFeatureSettings = "tnum")
     @Composable override fun code(style: TextStyle) = style.copy(fontFamily = kit?.font("mono"))
 
-    override fun pulseInk(p: Palette, level: Level) = Plates.coat(p.dark).light(level)
+    override fun pulseInk(p: Palette, level: Level) = Plates.coat(p.dark).word(level)
     /** Early color screens were slow: the last sweep lingers, faint, until the new one gets there. */
     override fun pulse(p: Palette, place: PulsePlace, color: Color): PulseLook {
-        val c = Plates.coat(p.dark)
-        val look = PulseLook(color, old = 0.3f, dot = 1.5f, ends = 0f, ahead = color.copy(alpha = 0.38f).let { a -> Color(c.well.red + (color.red - c.well.red) * a.alpha, c.well.green + (color.green - c.well.green) * a.alpha, c.well.blue + (color.blue - c.well.blue) * a.alpha) }, halo = color, base = 0.76f, top = 0.1f)
+        val c = Plates.coat(p.dark); val light = c.glow(color)
+        val look = PulseLook(light, old = 0.3f, dot = 1.5f, ends = 0f, ahead = light.copy(alpha = 0.38f).compositeOver(c.well), halo = light, base = 0.76f, top = 0.1f)
         return when (place) {
             PulsePlace.Small -> look.copy(width = 2f, gap = 9f, speed = 100f)
             PulsePlace.Page -> look.copy(width = 2.5f, gap = 11f, speed = 112f)

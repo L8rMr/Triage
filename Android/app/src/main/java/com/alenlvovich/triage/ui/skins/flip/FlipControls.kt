@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -23,7 +22,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.isImeVisible
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -48,6 +47,7 @@ import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -74,8 +74,10 @@ import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -91,6 +93,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
 import com.alenlvovich.triage.feature.heart.reduceMotion
 import com.alenlvovich.triage.ui.components.ButtonKind
 import com.alenlvovich.triage.ui.skin.ActionSpec
@@ -147,7 +150,7 @@ internal fun FlipButton(b: ButtonSpec, modifier: Modifier, content: @Composable 
         // Deny and Approve are the two big keys under the screen
         Column(modifier.onGloballyPositioned { answers.top = it.positionInWindow().y }) {
             Spacer(Modifier.height(42.dp))
-            Row(Modifier.fillMaxWidth().heightIn(min = 72.dp).lit(c, 22.dp, if (main || danger) fill else null, down, !b.enabled, focus).clickable(touch, null, b.enabled, role = Role.Button, onClick = b.onClick).padding(horizontal = 14.dp, vertical = 12.dp), Arrangement.Center, Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().heightIn(min = if (LocalConfiguration.current.screenHeightDp < 480) 56.dp else 72.dp).lit(c, 22.dp, if (main || danger) fill else null, down, !b.enabled, focus).clickable(touch, null, b.enabled, role = Role.Button, onClick = b.onClick).padding(horizontal = 14.dp, vertical = 12.dp), Arrangement.Center, Alignment.CenterVertically) {
                 val low = !(main || danger)
                 if (b.enabled && LocalDensity.current.fontScale < 1.5f) { Printed(if (main) "check" else "close", 18.dp, low = low); Spacer(Modifier.width(9.dp)) }
                 Said(t.titleLarge, if (!b.enabled) c.print else if (low) c.ink else onFill(fill)) { content() }
@@ -331,11 +334,14 @@ internal fun FlipSheet(close: () -> Unit, content: @Composable ColumnScope.() ->
 }
 
 /** A page over the app is the same gadget with a taller screen. For the AI's question, the answers are keys under the hinge. */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun FlipCover(k: CoverSpec, content: @Composable ColumnScope.() -> Unit) = Dialog(k.close, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
     val c = coat; val answers = remember { Answers() }
     EveryEdge(0f, light = true)
+    // up beside the camera too: the plastic goes on under it
+    val window = (LocalView.current.parent as? DialogWindowProvider)?.window
+    SideEffect { window?.let { w -> w.attributes = w.attributes.apply { layoutInDisplayCutoutMode = android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES } } }
+    val low = LocalConfiguration.current.screenHeightDp < 480; val typing = WindowInsets.ime.getBottom(LocalDensity.current) > with(LocalDensity.current) { 120.dp.toPx() }
     OnScreen(if (k.pulse) answers else null) {
         Box(Modifier.fillMaxSize().plastic(over = true).statusBarsPadding().navigationBarsPadding().imePadding(), contentAlignment = Alignment.TopCenter) {
             Column(Modifier.widthIn(max = 640.dp).fillMaxSize()) {
@@ -346,6 +352,7 @@ internal fun FlipCover(k: CoverSpec, content: @Composable ColumnScope.() -> Unit
                         Text(if (k.back != null) "Back" else k.leave, color = c.print, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
                     }
                     Spacer(Modifier.weight(1f))
+                    if (k.pulse && low) Little(rememberHeart(), Modifier.width(190.dp), null)
                     CompositionLocalProvider(LocalOnPlastic provides true) { k.actions?.invoke() }
                 }
                 var start by remember { mutableFloatStateOf(0f) }
@@ -359,7 +366,7 @@ internal fun FlipCover(k: CoverSpec, content: @Composable ColumnScope.() -> Unit
                         Column(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 14.dp).padding(horizontal = if (k.pad) 16.dp else 0.dp).padding(top = if (k.pad) 12.dp else 0.dp, bottom = if (k.pulse) 0.dp else 14.dp), content = content)
                     }
                 }
-                if (k.pulse && !WindowInsets.isImeVisible) Little(rememberHeart(), Modifier.padding(top = 14.dp, bottom = 12.dp).width(190.dp).align(Alignment.CenterHorizontally), null)
+                if (k.pulse && !typing && !low) Little(rememberHeart(), Modifier.padding(top = 14.dp, bottom = 12.dp).width(190.dp).align(Alignment.CenterHorizontally), null)
             }
         }
     }
@@ -434,7 +441,7 @@ internal fun FlipNeed(n: NeedSpec, modifier: Modifier) {
             LocalSkin.current.Icon(n.icon, null, Modifier.size(28.dp), coat.ink)
             Column { Text(n.title, color = c.ink, style = t.bodyLarge, fontWeight = FontWeight.Bold); if (n.line.isNotEmpty()) Text(n.line, color = c.ink, style = t.bodySmall) }
         }
-        n.act?.let { a -> FlipButton(ButtonSpec(if (n.main) ButtonKind.Main else ButtonKind.Other, true, false, Place.Page, n.run), Modifier.fillMaxWidth()) { Text(a) } }
+        n.act?.let { a -> FlipButton(ButtonSpec(if (n.main) ButtonKind.Main else ButtonKind.Other, true, false, Place.Page, n.run), Modifier.widthIn(max = 480.dp).fillMaxWidth()) { Text(a) } }
     }
 }
 

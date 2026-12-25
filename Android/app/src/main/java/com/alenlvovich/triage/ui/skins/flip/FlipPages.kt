@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
@@ -135,14 +134,14 @@ internal fun FlipHome(s: HomeState) {
     val show = { scope.launch { if (more >= 0) far.animateScrollTo(more) }; Unit }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val w = maxWidth; val h = maxHeight
-        if (w > h && h < 480.dp) Row(Modifier.fillMaxSize().navigationBarsPadding().padding(start = 9.dp, end = 12.dp, bottom = 9.dp), Arrangement.spacedBy(12.dp)) {
+        if (w > h && h < 480.dp) Row(Modifier.fillMaxSize().padding(start = 9.dp, end = 12.dp), Arrangement.spacedBy(12.dp)) {
             Display(s, far, { more = it }, Modifier.weight(1f).fillMaxHeight())
-            Keys(s, 2, Modifier.width(230.dp).fillMaxHeight())
+            Keys(s, 2, Modifier.width(272.dp).fillMaxHeight())
         } else Column(Modifier.fillMaxSize()) {
             Display(s, far, { more = it }, Modifier.weight(1f).fillMaxWidth().padding(horizontal = 9.dp))
             Hinge(Modifier.padding(top = 6.dp))
             if (!large && w < 600.dp && h >= 580.dp && s.actions.size == 4) RingDeck(s, w, if (s.glance != null) show else null)
-            else Keys(s, if (w >= 600.dp) 4 else 2, (if (w >= 600.dp) Modifier.navigationBarsPadding().padding(bottom = 12.dp) else Modifier).fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 10.dp))
+            else Keys(s, if (w >= 600.dp) 4 else 2, (if (w >= 600.dp) Modifier.padding(bottom = 4.dp) else Modifier).fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 10.dp))
         }
     }
 }
@@ -238,7 +237,7 @@ private fun RingKey(a: ActionSpec, modifier: Modifier) {
 /** Once a beat, from the same clock as the line: up in 80 thousandths of a second, and down in 300. */
 @Composable
 private fun Glow(h: HeartNow, modifier: Modifier) {
-    val c = coat; val beat = LocalBeat.current; val still = reduceMotion(LocalContext.current); var a by remember { mutableFloatStateOf(0.5f) }; val light = pulseColor(h.bpm ?: 60.0)
+    val c = coat; val beat = LocalBeat.current; val still = reduceMotion(LocalContext.current); var a by remember { mutableFloatStateOf(0.5f) }; val light = c.glow(pulseColor(h.bpm ?: 60.0))
     if (beat != null && h.live && !still) LaunchedEffect(beat) {
         while (true) withFrameMillis {
             val since = beat.beats.lastOrNull { it.t <= beat.now }?.let { beat.now - it.t } ?: 1.0
@@ -357,7 +356,7 @@ internal fun FlipHeart(s: HeartState) {
 /** The last minute or two, in a small well of its own. */
 @Composable
 private fun Lately(beats: List<Double>) {
-    val c = coat; val lo = beats.min(); val hi = beats.max(); val ink = pulseColor(beats.last())
+    val c = coat; val lo = beats.min(); val hi = beats.max(); val ink = c.glow(pulseColor(beats.last()))
     Column(Modifier.semantics(mergeDescendants = true) {}, Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) { FlipHeading("Just now", Modifier.weight(1f)); Text("${Math.round(lo)} to ${Math.round(hi)} bpm", color = Triage.palette.secondary, style = MaterialTheme.typography.bodySmall) }
         Box(Modifier.fillMaxWidth().height(60.dp).well(c).padding(12.dp).drawBehind {
