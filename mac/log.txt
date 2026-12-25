@@ -1,8 +1,8 @@
-    [0;36m|[0;0m                                                                                                             `- [1;33mwarning: [1;39mreference to captured var 'p' in concurrently-executing code; this is an error in the Swift 6 language mode[0;0m [#]8;;https://docs.swift.org/compiler/documentation/diagnostics/sendable-closure-captures\SendableClosureCaptures]8;;\]
-    [0;36m|[0;0m                                     `- [1;33mwarning: [1;39mreference to captured var 'req' in concurrently-executing code; this is an error in the Swift 6 language mode[0;0m [#]8;;https://docs.swift.org/compiler/documentation/diagnostics/sendable-closure-captures\SendableClosureCaptures]8;;\]
-/Users/runner/work/Triage/Triage/Sources/Triage/AIAlerts.swift:453:109: [1;33mwarning: [1;39mreference to captured var 'p' in concurrently-executing code; this is an error in the Swift 6 language mode[0;0m [#]8;;https://docs.swift.org/compiler/documentation/diagnostics/sendable-closure-captures\SendableClosureCaptures]8;;\]
-/Users/runner/work/Triage/Triage/Sources/Triage/Cloud.swift:404:37: [1;33mwarning: [1;39mreference to captured var 'req' in concurrently-executing code; this is an error in the Swift 6 language mode[0;0m [#]8;;https://docs.swift.org/compiler/documentation/diagnostics/sendable-closure-captures\SendableClosureCaptures]8;;\]
-Build complete! (248.39 sec)
+    |                                                                                                             `- warning: reference to captured var 'p' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
+    |                                     `- warning: reference to captured var 'req' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
+/Users/runner/work/Triage/Triage/Sources/Triage/AIAlerts.swift:453:109: warning: reference to captured var 'p' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
+/Users/runner/work/Triage/Triage/Sources/Triage/Cloud.swift:404:37: warning: reference to captured var 'req' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
+Build complete! (239.02s)
 == undo-check
 undo: all good
 exit 0
@@ -40,7 +40,7 @@ ok   a made-up button does nothing:
 ok   a made-up button does nothing: trash:chrome
 ok   browsers: Zero KB of cache · Safari (1)
 ok   browsers has sections
-ok   crashes: 1 crash this week · Crashes the most (1), Last 60 days (7)
+ok   crashes: No crashes in 60 days · Last 60 days (0)
 ok   crashes has sections
 ok   privacy: Nothing is using your camera or mic · Before (0)
 ok   privacy has sections
