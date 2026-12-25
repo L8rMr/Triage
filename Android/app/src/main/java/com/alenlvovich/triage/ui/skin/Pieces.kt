@@ -1,6 +1,7 @@
 package com.alenlvovich.triage.ui.skin
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.RowScope
@@ -138,6 +139,14 @@ fun LinearProgressIndicator(progress: () -> Float, modifier: Modifier = Modifier
 fun LinearProgressIndicator(modifier: Modifier = Modifier) = LocalSkin.current.Progress(null, modifier)
 @Composable
 fun CircularProgressIndicator(modifier: Modifier = Modifier, color: Color = Triage.palette.secondary) = LocalSkin.current.Spinner(modifier, color)
+
+/** A named group of things. [card]: on a surface of its own; else only the name and what's under it. */
+@Composable
+fun Group(title: String, modifier: Modifier = Modifier, card: Boolean = true, content: @Composable ColumnScope.() -> Unit) = LocalSkin.current.Group(title, card, modifier, content)
+
+/** Around a page that scrolls ([at]): some eras show how far down you are. */
+@Composable
+fun Scrolled(at: ScrollableState, modifier: Modifier = Modifier, content: @Composable () -> Unit) = LocalSkin.current.Scrolled(at, modifier, content)
 
 /** Nothing here, said kindly. */
 @Composable

@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
@@ -40,7 +39,6 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -71,7 +69,7 @@ import kotlinx.serialization.Serializable
 /** A small status dot: running (green) or not. */
 @Composable
 fun Dot(on: Boolean, size: Int = 7) {
-    Box(Modifier.size(size.dp).background(if (on) Triage.palette.good else Triage.palette.secondary.copy(alpha = 0.4f), CircleShape))
+    Box(Modifier.size(size.dp).background(if (on) Triage.palette.good else Triage.palette.secondary.copy(alpha = 0.4f), Triage.palette.round))
 }
 
 /**
@@ -158,7 +156,7 @@ fun StartupScreen() {
                                     Dot(si.running)
                                     Text(si.vendor, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = Triage.palette.text)
                                 }
-                                Text(si.label, style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace), color = Triage.palette.secondary,
+                                Text(si.label, style = com.alenlvovich.triage.ui.skin.LocalSkin.current.code(MaterialTheme.typography.bodySmall), color = Triage.palette.secondary,
                                     maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                             if (si.canToggle && edit) Switch(si.enabled, onCheckedChange = { on ->
@@ -314,14 +312,14 @@ object History {
  * Times along the bottom of a history chart, with faint lines up the chart: every 4 hours for a day ("4 AM"), and
  * the date with the time below it for 3 days and longer ("Dec 15" over "12 PM"). Returns the height left for the chart.
  */
-private fun androidx.compose.ui.graphics.drawscope.DrawScope.timeAxis(t0: Double, t1: Double, hours: Double, color: Int): Float {
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.timeAxis(t0: Double, t1: Double, hours: Double, color: Int, face: android.graphics.Typeface, big: Float): Float {
     val day = hours <= 24
-    val axis = (if (day) 16 else 28).dp.toPx()
+    val axis = (if (day) 16 else 28).dp.toPx() * maxOf(1f, big)
     val h = size.height - axis
     val step = when { hours <= 24 -> 4L; hours <= 72 -> 12L; hours <= 168 -> 24L; else -> 48L } * 3600
     val zone = ZoneId.systemDefault()
     val timeF = DateTimeFormatter.ofPattern("h a"); val dateF = DateTimeFormatter.ofPattern("MMM d")
-    val paint = android.graphics.Paint().apply { isAntiAlias = true; textSize = 10.sp.toPx(); this.color = color; textAlign = android.graphics.Paint.Align.CENTER }
+    val paint = android.graphics.Paint().apply { isAntiAlias = true; typeface = face; textSize = 10.sp.toPx() * big; this.color = color; textAlign = android.graphics.Paint.Align.CENTER }
     val line = androidx.compose.ui.graphics.Color(color).copy(alpha = 0.18f)
     // the first whole step (in local time) after the start: midnight-aligned so labels land on round hours
     val start = Instant.ofEpochSecond(t0.toLong()).atZone(zone).toLocalDate().atStartOfDay(zone).toEpochSecond()
@@ -364,12 +362,12 @@ fun HistoryScreen() {
                 com.alenlvovich.triage.ui.skin.Choice(opts, hours, Modifier.padding(bottom = 14.dp)) { hours = it }
             }
             section("Heart rate", key = "hr") {
-                val good = p.good; val heat = p.heat; val warn = p.warn; val label = p.secondary; val text = p.text
+                val good = p.good; val heat = p.heat; val warn = p.warn; val label = p.secondary; val text = p.text; val face = Triage.face
                 Canvas(Modifier.fillMaxWidth().height(230.dp).padding(12.dp)) {
                     if (samples.size < 2) return@Canvas
                     val t0 = samples.first().t; val t1 = samples.last().t
                     val hi = maxOf(120.0, (peak?.bpm ?: 0.0) + 10); val lo = 40.0
-                    val h = timeAxis(t0, t1, hours, label.toArgb())
+                    val h = timeAxis(t0, t1, hours, label.toArgb(), face, p.fontScale)
                     fun x(t: Double) = ((t - t0) / maxOf(t1 - t0, 1.0) * size.width).toFloat()
                     fun y(b: Double) = (h - (b.coerceIn(lo, hi) - lo) / (hi - lo) * h).toFloat()
                     // each stretch colored by its level, like the iPhone's per-point color
@@ -380,11 +378,11 @@ fun HistoryScreen() {
                     }
                     peak?.let { pk ->
                         drawCircle(text, 3.5.dp.toPx(), Offset(x(pk.t), y(pk.bpm)))
-                        val paint = android.graphics.Paint().apply { isAntiAlias = true; textSize = 11.sp.toPx(); color = text.toArgb(); isFakeBoldText = true; textAlign = android.graphics.Paint.Align.CENTER }
+                        val paint = android.graphics.Paint().apply { isAntiAlias = true; typeface = face; textSize = 11.sp.toPx() * p.fontScale; color = text.toArgb(); isFakeBoldText = true; textAlign = android.graphics.Paint.Align.CENTER }
                         drawContext.canvas.nativeCanvas.drawText("${pk.bpm.toInt()}", x(pk.t).coerceIn(12f, size.width - 12f), (y(pk.bpm) - 8.dp.toPx()).coerceAtLeast(10f), paint)
                     }
-                    val lp = android.graphics.Paint().apply { isAntiAlias = true; textSize = 10.sp.toPx(); color = label.toArgb() }
-                    drawContext.canvas.nativeCanvas.drawText("bpm", 0f, 10.sp.toPx(), lp)
+                    val lp = android.graphics.Paint().apply { isAntiAlias = true; typeface = face; textSize = 10.sp.toPx() * p.fontScale; color = label.toArgb() }
+                    drawContext.canvas.nativeCanvas.drawText("bpm", 0f, 10.sp.toPx() * p.fontScale, lp)
                 }
             }
             section("Report card", key = "report") {
@@ -395,17 +393,17 @@ fun HistoryScreen() {
                     pk.top?.takeIf { it.isNotEmpty() }?.let { Labeled("Working hardest then", it) }
                 }
             }
-            section("CPU and memory", footer = "Green is CPU, amber is memory, as a percentage.", key = "cpu") {
-                val cpuC = p.accent; val memC = p.heat; val axisC = p.secondary
+            section("CPU and memory", footer = "The solid line is the processor, and the dashed one is memory, as a percentage.", key = "cpu") {
+                val cpuC = p.accent; val memC = p.heat; val axisC = p.secondary; val face = Triage.face
                 Canvas(Modifier.fillMaxWidth().height(190.dp).padding(12.dp)) {
                     if (samples.size < 2) return@Canvas
                     val t0 = samples.first().t; val t1 = samples.last().t
-                    val h = timeAxis(t0, t1, hours, axisC.toArgb())
+                    val h = timeAxis(t0, t1, hours, axisC.toArgb(), face, p.fontScale)
                     fun x(t: Double) = ((t - t0) / maxOf(t1 - t0, 1.0) * size.width).toFloat()
                     fun y(v: Double) = (h - v.coerceIn(0.0, 100.0) / 100 * h).toFloat()
-                    for ((c, f) in listOf(cpuC to { q: Sample -> q.cpu }, memC to { q: Sample -> q.mem })) {
+                    for ((c, f, dash) in listOf(Triple(cpuC, { q: Sample -> q.cpu }, false), Triple(memC, { q: Sample -> q.mem }, true))) {
                         val path = Path().apply { samples.forEachIndexed { i, q -> if (i == 0) moveTo(x(q.t), y(f(q))) else lineTo(x(q.t), y(f(q))) } }
-                        drawPath(path, c, style = Stroke(2.dp.toPx(), cap = StrokeCap.Round))
+                        drawPath(path, c, style = Stroke(2.dp.toPx(), cap = if (dash) StrokeCap.Butt else StrokeCap.Round, pathEffect = if (dash) androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx())) else null))
                     }
                 }
             }

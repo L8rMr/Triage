@@ -19,8 +19,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Computer
@@ -71,6 +69,7 @@ import com.alenlvovich.triage.ui.skin.HorizontalDivider
 import com.alenlvovich.triage.ui.skin.Icon
 import com.alenlvovich.triage.ui.skin.PageTitle
 import com.alenlvovich.triage.ui.skin.RadioButton
+import com.alenlvovich.triage.ui.skin.Scrolled
 import com.alenlvovich.triage.ui.theme.Triage
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -194,7 +193,8 @@ private fun PlacesList(nav: NavHostController) {
 
     com.alenlvovich.triage.feature.home.HelpBar(if (nav.previousBackStackEntry == null && src.phone && Core.links.live.isEmpty()) "Files on this phone" else null, if (src.phone) "Browse this phone's folders. Ask in plain words (“big files in Downloads”). Tap a file to open it. Touch and hold it for Share, Send to a computer, Move, Rename, Info, and more." else "Browse your ${w.short}'s folders. Ask in plain words (“big files in Downloads”). Tap a file to open it. Touch and hold it for Share, Open on ${w.short}, Move, Rename, Info, and more.")
     Box(Modifier.fillMaxSize()) {
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 24.dp)) {
+        val far = androidx.compose.foundation.lazy.rememberLazyListState()
+        Scrolled(far) { LazyColumn(Modifier.fillMaxSize(), far, contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 24.dp)) {
             item {
                 com.alenlvovich.triage.ui.skin.SearchField(query, { query = it }, "Ask: largest videos in Downloads", Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) { ask(query) }
             }
@@ -222,7 +222,7 @@ private fun PlacesList(nav: NavHostController) {
                 }
             }
             if (src.phone) { item { PhoneRoom() }; item { PhoneTools(nav) }; item { PhoneSharing() } }
-        }
+        } }
     }
 }
 
@@ -241,13 +241,13 @@ private fun PhoneRoom() {
     SectionLabel("Room", Modifier.padding(start = 16.dp, top = 20.dp, bottom = 8.dp))
     Column(Modifier.padding(horizontal = 16.dp).themedCard().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("${Fmt.bytes(free)} free of ${Fmt.bytes(total)}", color = p.text)
-        Row(Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(5.dp)).background(p.stroke)) {
+        Row(Modifier.fillMaxWidth().height(10.dp).clip(p.soft(5f)).background(p.stroke)) {
             kinds.forEachIndexed { i, (_, b) -> val f = (b / total).toFloat(); if (f > 0.002f) Box(Modifier.weight(f).fillMaxHeight().background(colors[i % colors.size])) }
             val rest = 1f - kinds.map { (it.second / total).toFloat() }.filter { it > 0.002f }.sum(); if (rest > 0) Box(Modifier.weight(rest))
         }
         kinds.forEachIndexed { i, (k, b) ->
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Box(Modifier.size(10.dp).clip(CircleShape).background(colors[i % colors.size])); Text(k, Modifier.weight(1f), color = p.text, style = MaterialTheme.typography.bodyMedium)
+                Box(Modifier.size(10.dp).clip(p.round).background(colors[i % colors.size])); Text(k, Modifier.weight(1f), color = p.text, style = MaterialTheme.typography.bodyMedium)
                 Text(Fmt.bytes(b), color = p.secondary, style = MaterialTheme.typography.bodyMedium)
             }
         }

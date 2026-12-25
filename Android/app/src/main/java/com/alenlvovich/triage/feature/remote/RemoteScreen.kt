@@ -101,6 +101,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -150,6 +151,7 @@ import com.alenlvovich.triage.ui.skin.Icon
 import com.alenlvovich.triage.ui.skin.LocalDeck
 import com.alenlvovich.triage.ui.skin.LocalSkin
 import com.alenlvovich.triage.ui.skin.OutlinedButton
+import com.alenlvovich.triage.ui.skin.deckKey
 import com.alenlvovich.triage.ui.skin.rememberHeart
 import kotlin.math.abs
 import kotlin.math.max
@@ -707,8 +709,8 @@ fun RemoteDesktop(exit: () -> Unit, openHeart: () -> Unit) {
         }
         Box(modifier, contentAlignment = Alignment.Center) {
             val d = LocalDeck.current; val shape = RoundedCornerShape(d.radius.dp)
-            Box(Modifier.matchParentSize().background(d.pad, shape).border(1.dp, d.padEdge, shape))
-            Text("Slide to move. Tap to click.\nTwo fingers scroll, or tap for a right-click.", Modifier.padding(horizontal = 12.dp), color = d.dim, fontSize = 14.sp, textAlign = TextAlign.Center)
+            Box(Modifier.matchParentSize().let { m -> d.well?.let { w -> m.drawBehind { w() } } ?: m.background(d.pad, shape).border(1.dp, d.padEdge, shape) })
+            Text("Slide to move. Tap to click.\nTwo fingers scroll, or tap for a right-click.", Modifier.padding(horizontal = 12.dp), color = d.dim, style = d.word(14f), textAlign = TextAlign.Center)
             InputSurface(handler, inputFrames.value, Modifier.matchParentSize().semantics { contentDescription = "Trackpad" })
         }
     }
@@ -835,19 +837,19 @@ fun RemoteDesktop(exit: () -> Unit, openHeart: () -> Unit) {
     /** Where the keyboard goes when the phone keyboard is picked but put away: one tap brings it back. */
     @Composable
     fun PhoneKeyboardButton(modifier: Modifier) = Row(
-        modifier.fillMaxWidth().heightIn(min = 44.dp).background(LocalDeck.current.key, LocalDeck.current.keyShape).clickable { typing = true },
+        modifier.fillMaxWidth().heightIn(min = 44.dp).deckKey(LocalDeck.current).clickable { typing = true },
         horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(Icons.Filled.TextFields, null, tint = LocalDeck.current.ink); Spacer(Modifier.width(8.dp))
-        Text("Type with the phone keyboard", color = LocalDeck.current.ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+        Text("Type with the phone keyboard", color = LocalDeck.current.ink, style = LocalDeck.current.word(15f, FontWeight.SemiBold))
     }
 
     @Composable
     fun ClickButton(title: String, b: String, modifier: Modifier) = Box(
-        modifier.fillMaxHeight().background(LocalDeck.current.key, LocalDeck.current.keyShape)
+        modifier.fillMaxHeight().deckKey(LocalDeck.current)
             .clickable { haptic(HapticFeedbackConstants.KEYBOARD_TAP); send(listOf(Ev.click(b, takeMods()))) },
         contentAlignment = Alignment.Center,
-    ) { Text(title, color = LocalDeck.current.ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold) }
+    ) { Text(title, color = LocalDeck.current.ink, style = LocalDeck.current.word(15f, FontWeight.SemiBold)) }
 
     /** The keys a phone's own keyboard doesn't have, in one row over the shell. */
     @Composable
@@ -857,11 +859,11 @@ fun RemoteDesktop(exit: () -> Unit, openHeart: () -> Unit) {
         for ((label, k) in keys) {
             val mod = k.takeIf { it.startsWith("+") }?.drop(1)
             val on = mod != null && (mod in mods || mod in locked)
-            Box(Modifier.weight(1f).fillMaxHeight().background(if (on) d.lit else d.key, d.keyShape).clickable(role = androidx.compose.ui.semantics.Role.Button) {
+            Box(Modifier.weight(1f).fillMaxHeight().deckKey(d, on).clickable(role = androidx.compose.ui.semantics.Role.Button) {
                 haptic(HapticFeedbackConstants.KEYBOARD_TAP)
                 if (mod != null) { val (a, b) = KeyLayout.tapMod(mod, mods, locked); mods = a; locked = b } else sendKey(k, takeMods())
             }.semantics { contentDescription = when (label) { "←" -> "Left arrow"; "→" -> "Right arrow"; else -> label }; if (mod != null) selected = on }, contentAlignment = Alignment.Center) {
-                Text(label, color = if (on) d.onLit else d.ink, fontSize = 15.sp, maxLines = 1)
+                Text(label, color = if (on) d.onLit else d.ink, style = d.word(15f), maxLines = 1)
             }
         }
     }

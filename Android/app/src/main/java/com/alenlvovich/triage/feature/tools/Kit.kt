@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -46,12 +47,13 @@ import com.alenlvovich.triage.ui.components.ButtonKind
 import com.alenlvovich.triage.ui.components.MainButton
 import com.alenlvovich.triage.ui.components.SectionLabel
 import com.alenlvovich.triage.ui.components.ThemeBackdrop
-import com.alenlvovich.triage.ui.components.TriageCard
 import com.alenlvovich.triage.ui.skin.AlertDialog
 import com.alenlvovich.triage.ui.skin.CircularProgressIndicator
+import com.alenlvovich.triage.ui.skin.Group
 import com.alenlvovich.triage.ui.skin.HorizontalDivider
 import com.alenlvovich.triage.ui.skin.LocalSkin
 import com.alenlvovich.triage.ui.skin.Meter
+import com.alenlvovich.triage.ui.skin.Scrolled
 import com.alenlvovich.triage.ui.skin.TextButton
 import com.alenlvovich.triage.ui.theme.Triage
 import kotlinx.coroutines.CancellationException
@@ -158,19 +160,19 @@ fun Confirm(title: String, message: String? = null, action: String, danger: Bool
 fun ToolList(onRefresh: (suspend () -> Unit)? = null, content: LazyListScope.() -> Unit) {
     val scope = rememberCoroutineScope()
     var refreshing by remember { mutableStateOf(false) }
+    val at = rememberLazyListState()
     val list = @Composable {
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp), content = content)
+        LazyColumn(Modifier.fillMaxSize(), at, contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp), content = content)
     }
-    if (onRefresh == null) list()
-    else PullToRefreshBox(isRefreshing = refreshing, onRefresh = { scope.launch { refreshing = true; try { onRefresh() } finally { refreshing = false } } }) { list() }
+    if (onRefresh == null) Scrolled(at) { list() }
+    else Scrolled(at) { PullToRefreshBox(isRefreshing = refreshing, onRefresh = { scope.launch { refreshing = true; try { onRefresh() } finally { refreshing = false } } }) { list() } }
 }
 
 /** One inset-grouped section as one card: header above, footer below. */
 fun LazyListScope.section(header: String? = null, footer: String? = null, key: Any? = null, content: @Composable ColumnScope.() -> Unit) {
     item(key = key) {
         Column(Modifier.fillMaxWidth().padding(bottom = 18.dp)) {
-            if (header != null) SectionLabel(header, Modifier.padding(bottom = 8.dp))
-            TriageCard(padding = 0) { Column(Modifier.padding(vertical = 4.dp), content = content) }
+            Group(header ?: "") { Column(Modifier.padding(vertical = 4.dp), content = content) }
             if (footer != null) FooterText(footer)
         }
     }

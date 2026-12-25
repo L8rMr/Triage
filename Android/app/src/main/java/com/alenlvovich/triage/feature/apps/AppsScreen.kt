@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Cancel
@@ -165,7 +164,7 @@ private fun AppRow(a: AppInfo, mem: Boolean, os: String, actions: Boolean, onOpe
                 .padding(horizontal = 18.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Box(Modifier.size(36.dp).background(p.pick, CircleShape), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(36.dp).background(p.pick, p.round), contentAlignment = Alignment.Center) {
                 Text(a.name.take(1).uppercase(), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = p.onPick)
             }
             Column(Modifier.weight(1f)) {

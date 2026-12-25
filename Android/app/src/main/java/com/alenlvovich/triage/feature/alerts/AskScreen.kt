@@ -37,7 +37,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.alenlvovich.triage.core.Core
@@ -48,6 +47,7 @@ import com.alenlvovich.triage.ui.components.themedCard
 import com.alenlvovich.triage.ui.skin.Checkbox
 import com.alenlvovich.triage.ui.skin.CircularProgressIndicator
 import com.alenlvovich.triage.ui.skin.FullSheet
+import com.alenlvovich.triage.ui.skin.Group
 import com.alenlvovich.triage.ui.skin.IconSpec
 import com.alenlvovich.triage.ui.skin.LocalSkin
 import com.alenlvovich.triage.ui.skin.OutlinedTextField
@@ -104,14 +104,14 @@ private fun ColumnScope.AskBody(o: AskCenter.Open) {
         if (a != null) {
             SheetTitle(a.sentence)
             if (a.kind == "permission") {
-                GroupLabel("What Triage can see in it", Modifier.padding(top = 8.dp))
-                LocalSkin.current.Facts(AskPlain.notes(a.title, a.text).map { n -> noteIcon(n).let { (icon, name) -> IconSpec(icon, name) } to n }, Modifier)
-                GroupLabel(if (a.text.lines().count { it.isNotBlank() } > 1) "The exact commands" else "The exact command", Modifier.padding(top = 10.dp))
-            }
-            if (a.kind != "choice") SelectionContainer {
-                Text(a.text, if (a.kind == "permission") Modifier.fillMaxWidth().themedCard().padding(16.dp) else Modifier, color = p.text, style = MaterialTheme.typography.bodyLarge, fontFamily = if (a.kind == "permission") FontFamily.Monospace else null)
-            }
-            if (a.kind == "permission") Text(listOfNotNull(a.folder.takeIf { it.isNotEmpty() }?.let { "In $it" }, "on $shown").joinToString(", ").replaceFirstChar { it.uppercase() }, style = MaterialTheme.typography.bodySmall, color = p.secondary)
+                Group("What Triage can see in it", Modifier.padding(top = 8.dp), card = false) {
+                    LocalSkin.current.Facts(AskPlain.notes(a.title, a.text).map { n -> noteIcon(n).let { (icon, name) -> IconSpec(icon, name) } to n }, Modifier)
+                }
+                Group(if (a.text.lines().count { it.isNotBlank() } > 1) "The exact commands" else "The exact command", Modifier.padding(top = 10.dp), card = false) {
+                    SelectionContainer { Text(a.text, Modifier.fillMaxWidth().themedCard().padding(16.dp), color = p.text, style = LocalSkin.current.code(MaterialTheme.typography.bodyLarge)) }
+                    Text(listOfNotNull(a.folder.takeIf { it.isNotEmpty() }?.let { "In $it" }, "on $shown").joinToString(", ").replaceFirstChar { it.uppercase() }, style = MaterialTheme.typography.bodySmall, color = p.secondary)
+                }
+            } else if (a.kind != "choice") SelectionContainer { Text(a.text, color = p.text, style = MaterialTheme.typography.bodyLarge) }
             history.firstOrNull { it.id == a.id && it.told }?.let {
                 Text("Asked ${com.alenlvovich.triage.feature.home.HomeText.ago(System.currentTimeMillis() / 1000.0 - it.at).substringBefore(",")} ago. It waits here for about an hour, then goes back to the computer.", color = p.secondary, style = MaterialTheme.typography.bodyMedium)
             }

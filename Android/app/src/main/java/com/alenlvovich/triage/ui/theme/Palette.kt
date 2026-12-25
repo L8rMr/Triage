@@ -1,10 +1,15 @@
 package com.alenlvovich.triage.ui.theme
 
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import com.alenlvovich.triage.R
 import com.alenlvovich.triage.core.store.Prefs
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -53,6 +58,10 @@ data class Palette(
     /** One bit: black and white only, so levels are drawn as dither patterns instead of colors. */
     val oneBit get() = cardStyle == CardStyle.OneBit
     val dark get() = scheme == Scheme.Dark
+    /** Small round things (a dot, an app's letter), square in a theme with no round corners. */
+    val round: Shape get() = if (radius == 0f) RectangleShape else CircleShape
+    /** [r] dp corners, or none in a theme that has none. */
+    fun soft(r: Float): Shape = if (radius == 0f) RectangleShape else RoundedCornerShape(r.dp)
     /** The finer tokens worked out again, after a copy() that changed the main ones. */
     fun fresh() = copy(onAccent = Readable.on(accent), onWarn = Readable.on(warn), hint = secondary, edge = secondary, line = stroke,
         track = text.copy(alpha = 0.1f), pick = accent.copy(alpha = 0.16f).compositeOver(card), onPick = text, side = card)

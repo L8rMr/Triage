@@ -408,8 +408,8 @@ fun HeartbeatChips() {
             val vt by l.vitals.collectAsState()
             val on = l === active
             Row(
-                Modifier.background(if (on) p.accent.copy(alpha = 0.14f) else p.card, RoundedCornerShape(50))
-                    .border(1.dp, if (on) p.accent.copy(alpha = 0.6f) else p.stroke, RoundedCornerShape(50))
+                Modifier.background(if (on) p.accent.copy(alpha = 0.14f) else p.card, p.soft(50f))
+                    .border(1.dp, if (on) p.accent.copy(alpha = 0.6f) else p.stroke, p.soft(50f))
                     .clickable { Core.links.select(l) }
                     .padding(horizontal = 12.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),

@@ -1,21 +1,29 @@
 package com.alenlvovich.triage.ui.skin
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.alenlvovich.triage.core.models.Level
 import com.alenlvovich.triage.feature.files.SpaceState
 import com.alenlvovich.triage.feature.heart.HeartState
@@ -68,6 +76,12 @@ interface Skin {
     @Composable fun surface(modifier: Modifier, first: Boolean, last: Boolean): Modifier
     @Composable fun Title(text: String, kind: TitleKind, modifier: Modifier)
     @Composable fun Label(text: String, modifier: Modifier)
+    /** A named group: its name, then what's in it, on a card of its own when [card]. */
+    @Composable fun Group(title: String, card: Boolean, modifier: Modifier, content: @Composable ColumnScope.() -> Unit)
+    /** Around a page that scrolls, for an era that shows how far down you are. Must show [content] exactly once. */
+    @Composable fun Scrolled(at: ScrollableState, modifier: Modifier, content: @Composable () -> Unit)
+    /** [style] for commands, paths, and keys, where every letter counts. */
+    @Composable fun code(style: TextStyle): TextStyle
     @Composable fun Divider(modifier: Modifier)
     /** Short facts, each with its picture: what Triage can see in an AI's request. */
     @Composable fun Facts(rows: List<Pair<IconSpec, String>>, modifier: Modifier)
@@ -148,11 +162,17 @@ class NeedSpec(val id: String, val icon: IconSpec, val tone: Tone, val title: St
 class ActionSpec(val id: String, val title: String, val icon: IconSpec, val enabled: Boolean = true, val square: Boolean = false, val run: () -> Unit)
 
 /** Remote's keys and trackpad: over the page when the shell is there, over black in full screen (then [dark] is used). */
-data class Deck(val bg: Color, val pad: Color, val padEdge: Color, val key: Color, val ink: Color, val dim: Color, val lit: Color, val onLit: Color, val radius: Float) {
+data class Deck(val bg: Color, val pad: Color, val padEdge: Color, val key: Color, val ink: Color, val dim: Color, val lit: Color, val onLit: Color, val radius: Float,
+    /** The skin draws a key's face itself (a bevel); true when it's held down or on. */ val face: (DrawScope.(Boolean) -> Unit)? = null,
+    /** The same for the trackpad. */ val well: (DrawScope.() -> Unit)? = null,
+    /** The words on keys, for a typeface that only looks right at its own sizes. */ val words: TextStyle? = null) {
+    @Composable fun word(size: Float, weight: FontWeight? = null) = words ?: LocalTextStyle.current.merge(TextStyle(fontSize = size.sp, fontWeight = weight))
     /** A key is smaller than the pad: never rounder than 12. */
-    val keyShape get() = androidx.compose.foundation.shape.RoundedCornerShape(minOf(radius, 12f).dp)
+    val keyShape get() = RoundedCornerShape(minOf(radius, 12f).dp)
     companion object {
         fun dark(accent: Color) = Deck(Color(0xFF121212), Color(0xFF242424), Color.White.copy(alpha = 0.1f), Color.White.copy(alpha = 0.11f), Color.White, Color.White.copy(alpha = 0.6f), accent, Color.Black, 16f)
     }
 }
+/** A key: the deck's color and corner (never rounder than [r]), or the skin's own drawing. */
+fun Modifier.deckKey(d: Deck, on: Boolean = false, fill: Color = if (on) d.lit else d.key, r: Float = 12f): Modifier = d.face?.let { f -> drawBehind { f(on) } } ?: background(fill, RoundedCornerShape(minOf(d.radius, r).dp))
 val LocalDeck = staticCompositionLocalOf { Deck.dark(Color.White) }

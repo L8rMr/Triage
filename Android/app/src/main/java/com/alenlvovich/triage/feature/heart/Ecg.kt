@@ -28,6 +28,7 @@ import androidx.compose.ui.graphics.asAndroidPath
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.contentDescription
@@ -225,7 +226,11 @@ fun PulseCanvas(bpm: Double, look: PulseLook, modifier: Modifier = Modifier, fla
     val label = said ?: if (flat) "Flat line" else "Heart, ${Math.round(bpm)} beats per minute, ${com.alenlvovich.triage.feature.home.HomeText.pulse(bpm).lowercase()}"
     Canvas(modifier.semantics { contentDescription = label }) {
         val seconds = (size.width / density / look.speed).toDouble().coerceIn(1.0, 14.0)
-        if (still) drawPulse(stillAt(bpm, flat, seconds), null, look)
+        if (look.flow) {
+            val e = if (still) stillAt(bpm, flat, seconds) else engine.also { it.keep = max(it.keep, seconds * 2 + 1); if (!flat) it.seed(bpm); it.advance(frame, bpm, flat) }
+            drawFlow(e, look)
+        }
+        else if (still) drawPulse(stillAt(bpm, flat, seconds), null, look)
         else {
             engine.keep = max(engine.keep, seconds * 2 + 1)
             if (!flat) engine.seed(bpm)
@@ -268,7 +273,57 @@ data class PulseLook(
     val round: Boolean = true,
     /** Fade by mixing into this color, not by letting what's behind show through (a grid under a thick line). */
     val on: Color? = null,
+    /** The pen stands still, [penInset] from the end, and the paper slides under it at exactly [speed] (a chart recorder, a system monitor). No gap, and [ends] fades only the oldest. */
+    val flow: Boolean = false,
+    val penInset: Float = 0f,
+    /** With [flow]: a tenth line between the [grid]'s, twenty-five to a second. */
+    val fine: Color? = null,
+    val gridWidth: Float = 1f,
+    /** The ground under the line, from this at the top to [fillEnd] at the bottom. */
+    val fill: Color? = null,
+    val fillEnd: Color = Color.Transparent,
+    /** The last pass, ahead of the pen, all in this color, and this pass all in [color]: nothing fades. */
+    val ahead: Color? = null,
+    /** A soft light around this pass, drawn as two wide faint lines: no blur, so it costs little. */
+    val halo: Color? = null,
+    /** A small mark along the bottom for every second. */
+    val ticks: Color? = null,
 )
+
+/** The recorder: the newest moment is under the pen, and everything older has moved on. */
+private fun DrawScope.drawFlow(e: EcgEngine, look: PulseLook) {
+    val w = size.width; val h = size.height
+    if (w < 4 || h < 4) return
+    val v = look.speed.dp.toPx(); val pen = w - look.penInset.dp.toPx()
+    val base = h * look.base; val amp = base - h * look.top
+    fun paper(every: Double, ink: Color, wide: Float) {
+        val cell = (every * v).toFloat()
+        var x = pen - ((e.now % every) * v).toFloat(); while (x + cell < w) x += cell
+        while (x > 0) { drawLine(ink, Offset(x, 0f), Offset(x, h), wide); x -= cell }
+        var y = base - kotlin.math.floor(base / cell) * cell; while (y < h) { drawLine(ink, Offset(0f, y), Offset(w, y), wide); y += cell }
+    }
+    look.fine?.let { paper(0.04, it, 0.5.dp.toPx()) }
+    look.grid?.let { paper(0.2, it, look.gridWidth.dp.toPx()) }
+
+    val from = e.now - pen / v
+    val path = Path(); var first = true
+    e.line(from, e.now, 1.2 / v) { t, s ->
+        val x = ((t - from) * v).toFloat(); val y = base - s.toFloat() * amp
+        if (first) { path.moveTo(x, y); first = false } else path.lineTo(x, y)
+    }
+    val c = look.color; val stroke = look.width.dp.toPx(); val ends = look.ends.dp.toPx().coerceAtMost(w / 3)
+    look.fill?.let { f ->
+        val under = Path().apply { addPath(path); lineTo(pen, h); lineTo(0f, h); close() }
+        val down = android.graphics.LinearGradient(0f, base - amp, 0f, h, f.toArgb(), look.fillEnd.toArgb(), android.graphics.Shader.TileMode.CLAMP)
+        // it fades at the old end like the line does
+        val shader = if (ends <= 0 || Build.VERSION.SDK_INT < 28) down else android.graphics.ComposeShader(down,
+            android.graphics.LinearGradient(0f, 0f, ends, 0f, 0, android.graphics.Color.BLACK, android.graphics.Shader.TileMode.CLAMP), android.graphics.PorterDuff.Mode.DST_IN)
+        drawPath(under, androidx.compose.ui.graphics.ShaderBrush(shader))
+    }
+    val brush = if (ends > 0) androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(c.copy(alpha = 0f), c), 0f, ends) else androidx.compose.ui.graphics.SolidColor(c)
+    drawPath(path, brush, style = Stroke(stroke, cap = StrokeCap.Round, join = StrokeJoin.Round))
+    if (look.dot > 0) drawCircle(c, stroke * look.dot, Offset(pen, base - e.signal(e.now).toFloat() * amp))
+}
 
 private fun DrawScope.drawPulse(e: EcgEngine, s: Sweep?, look: PulseLook) {
     val w = size.width; val h = size.height
@@ -300,6 +355,8 @@ private fun DrawScope.drawPulse(e: EcgEngine, s: Sweep?, look: PulseLook) {
         x(s.clear(t), s.lastStart, s.lastSpan)
     }
 
+    look.ticks?.let { t -> var x = 0f; while (x < w) { drawRect(t, Offset(x, h - 6.dp.toPx()), androidx.compose.ui.geometry.Size(2.dp.toPx(), 6.dp.toPx())); x += (w / span).toFloat() } }
+
     if (look.pixel > 0) {
         // whole dots on a grid of their own: each column runs from the last height to this one, so the line never breaks
         val d = look.pixel.dp.toPx()
@@ -320,6 +377,20 @@ private fun DrawScope.drawPulse(e: EcgEngine, s: Sweep?, look: PulseLook) {
         run(0f, pen, start, span, false)
         if (s != null && oldFrom < w) run(oldFrom, w, s.lastStart, s.lastSpan, true)
         if (s != null && look.dot > 0) drawRect(look.color, Offset(pen - d, base - e.signal(e.now).toFloat() * amp - d), androidx.compose.ui.geometry.Size(d * 2, d * 2))
+        return
+    }
+
+    if (look.ahead != null || look.halo != null) {
+        fun pass(a: Double, b: Double, from: Double, over: Double) = Path().apply {
+            var first = true
+            e.line(a, b, every) { t, v -> val px = x(t, from, over); val py = base - v.toFloat() * amp; if (first) { moveTo(px, py); first = false } else lineTo(px, py) }
+        }
+        fun line(p: Path, c: Color, wide: Float) = drawPath(p, c, style = Stroke(wide, cap = StrokeCap.Round, join = StrokeJoin.Round))
+        if (s != null && oldFrom < w) line(pass(s.lastStart + oldFrom / w * s.lastSpan, s.lastStart + s.lastSpan, s.lastStart, s.lastSpan), look.ahead ?: look.color.copy(alpha = look.old), stroke)
+        val now = pass(start, if (s == null) span else e.now, start, span)
+        look.halo?.let { line(now, it.copy(alpha = 0.04f), stroke + 9.dp.toPx()); line(now, it.copy(alpha = 0.09f), stroke + 4.dp.toPx()) }
+        line(now, look.color, stroke)
+        if (s != null && look.dot > 0) drawCircle(look.color, stroke * look.dot, Offset(pen, base - e.signal(e.now).toFloat() * amp))
         return
     }
 
