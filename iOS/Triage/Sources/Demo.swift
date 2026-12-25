@@ -79,10 +79,11 @@ enum Demo {
 
     static func vitals(_ t: Double = Date().timeIntervalSince1970) -> [String: Any] {
         let list = apps(t)
-        let cpu = min(100, list.reduce(0) { $0 + ($1["cpu"] as? Double ?? 0) } / 3.2)
-        let memUsed = min(34 * gb, list.reduce(0) { $0 + ($1["memory"] as? Double ?? 0) } + 3 * gb)
-        let bpm: Double = 62 + cpu * 0.55 + 3 * sin(t / 5)
-        let hist = (0..<60).map { (i: Int) -> Double in 66 + 8 * sin((t - Double(60 - i)) / 6) + 3 * sin(Double(i) * 0.9) }
+        let hot = UserDefaults.standard.bool(forKey: "hot")
+        let cpu = hot ? 86 + 3 * sin(t / 4) : min(100, list.reduce(0) { $0 + ($1["cpu"] as? Double ?? 0) } / 3.2)
+        let memUsed = hot ? 30.9 * gb : min(34 * gb, list.reduce(0) { $0 + ($1["memory"] as? Double ?? 0) } + 3 * gb)
+        let bpm: Double = hot ? 127 + 2 * sin(t / 5) : 62 + cpu * 0.55 + 3 * sin(t / 5)
+        let hist = (0..<60).map { (i: Int) -> Double in (hot ? 118 : 66) + 8 * sin((t - Double(60 - i)) / 6) + 3 * sin(Double(i) * 0.9) }
         let cpuHist = (0..<60).map { (i: Int) -> Double in 28 + 10 * sin((t - Double(60 - i)) / 7) }
         let top = list.sorted { ($0["cpu"] as? Double ?? 0) > ($1["cpu"] as? Double ?? 0) }.prefix(5).map { $0 }
         let leader = top.first?["name"] as? String ?? "Google Chrome"
@@ -97,7 +98,7 @@ enum Demo {
             "memUsed": memUsed, "memTotal": 36 * gb, "swap": 0.4 * gb, "pressure": 1,
             "netIn": netIn, "netOut": netOut,
             "diskFree": UserDefaults.standard.bool(forKey: "low") ? 9e9 : 268e9, "diskTotal": 994.7e9, "thermal": 0, "uptime": 266_400.0,
-            "keepAwake": false, "top": top, "health": 89, "status": "Resting",
+            "keepAwake": false, "top": top, "health": hot ? 43 : 89, "status": hot ? "Working hard" : "Resting",
             "factors": factors,
             "battery": ["percent": 82, "charging": false, "onAC": false, "minutesLeft": 312, "cycles": 141, "health": 94],
         ]

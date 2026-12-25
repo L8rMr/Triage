@@ -73,9 +73,9 @@ jobs:
             xcrun simctl install "$id" "$app"
             mkdir -p "out/$2"
             for orient in portrait; do
-              for s in home homeask heart apps quit files tools space ask t-alerts remote remotebare; do
+              for s in home hothome hotheart homeask heart apps quit files tools space ask t-alerts remote remotebare; do
                 xcrun simctl terminate "$id" "$bid" 2>/dev/null || true
-                fr="$frame"; sh="$s"; x=""; [ "$s" = homeask ] && { sh=home; x="-asks YES"; }
+                fr="$frame"; sh="$s"; x=""; [ "$s" = homeask ] && { sh=home; x="-asks YES"; }; [ "$s" = hothome ] && { sh=home; x="-hot YES"; }; [ "$s" = hotheart ] && { sh=heart; x="-hot YES"; }
                 xcrun simctl launch --terminate-running-process "$id" "$bid" -demo -shot "$sh" -remoteFrame "$fr" -theme.choice apple $x > "out/$2/$s.launch.txt" 2>&1
                 sleep 9
                 # still running? if not, keep why (the newest crash report) next to the picture
