@@ -99,14 +99,14 @@ enum Shots {
         if only == "site" {
             var n = 0
             NSApplication.shared.activate(ignoringOtherApps: true)
-            for hot in [true, false] {
+            for hot in [false] {
                 SystemMonitor.demoHot = hot
                 for i in 0..<SystemMonitor.historyLength { monitor.feedDemo(i) }
-                for (route, page, size, settle) in [(Route.heart, "heart", CGSize(width: 1100, height: 800), 12), (.heart, "heart-tall", CGSize(width: 1000, height: 1240), 12),
+                for (route, page, size, settle) in [(Route.heart, "heart", CGSize(width: 1100, height: 800), 4)] as [(Route, String, CGSize, Int)] + ([(.heart, "heart", CGSize(width: 1100, height: 800), 12), (.heart, "heart-tall", CGSize(width: 1000, height: 1240), 12),
                                             (.apps, "apps", CGSize(width: 1100, height: 800), 12), (.apps, "apps-tight", CGSize(width: 900, height: 660), 12), (.home, "home", CGSize(width: 1100, height: 800), 12),
                                             (.utilities, "tools", CGSize(width: 1100, height: 800), 10), (.utilities, "tools-tall", CGSize(width: 1240, height: 1500), 10),
                                             (.clean, "clean", CGSize(width: 1100, height: 800), 60), (.clean, "clean-tight", CGSize(width: 900, height: 660), 60),
-                                            (.tool(.alerts), "alerts", CGSize(width: 1000, height: 760), 10), (.files, "files", CGSize(width: 1100, height: 800), 14)] as [(Route, String, CGSize, Int)] {
+                                            (.tool(.alerts), "alerts", CGSize(width: 1000, height: 760), 10), (.files, "files", CGSize(width: 1100, height: 800), 14)] as [(Route, String, CGSize, Int)]).prefix(0) {
                     if !hot && page.hasPrefix("clean") { continue }
                     model.route = route
                     let root = RootView().environmentObject(monitor).environmentObject(model).environmentObject(UndoCenter.shared).frame(width: size.width, height: size.height).themed()
@@ -120,6 +120,11 @@ enum Shots {
             }
             AIConnect.shared.refresh()
             _ = await shoot(AISetupSheet().themed().fixedSize(), size: nil, to: out.appendingPathComponent("ai-setup.png"), monitor: monitor, settle: 8)
+            for t in ToolID.allCases {
+                model.route = .tool(t)
+                let root = RootView().environmentObject(monitor).environmentObject(model).environmentObject(UndoCenter.shared).frame(width: 1100, height: 800).themed()
+                _ = await shoot(root, size: CGSize(width: 1100, height: 800), to: out.appendingPathComponent("tool-\(t.rawValue).png"), monitor: monitor, settle: 14)
+            }
             print("site pictures: \(n)"); return 0
         }
         if only == "phone" { store.themeID = saved.0; store.mode = saved.1; return 0 }
