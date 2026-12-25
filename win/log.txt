@@ -1,0 +1,8 @@
+on a page: System.InvalidCastException: Unable to cast object of type 'Triage.App.UlmSkin' to type 'Triage.App.PhosphorSkin'.
+   at Triage.App.Glass.Line(Int32 times, Word[] words) in D:\a\Triage\Triage\Windows\Triage.App\Skins\Phosphor\Glass.cs:line 39
+   at Triage.App.PhosphorSkin.<>c.<Tray>b__124_1() in D:\a\Triage\Triage\Windows\Triage.App\Skins\Phosphor\PhosphorSkin.cs:line 408
+   at Triage.App.Live.SafeBuild() in D:\a\Triage\Triage\Windows\Triage.App\Kit\Live.cs:line 71
+on a page: System.InvalidCastException: Unable to cast object of type 'Triage.App.UlmSkin' to type 'Triage.App.PhosphorSkin'.
+   at Triage.App.Glass.Line(Int32 times, Word[] words) in D:\a\Triage\Triage\Windows\Triage.App\Skins\Phosphor\Glass.cs:line 39
+   at Triage.App.PhosphorSkin.<>c.<Tray>b__124_0() in D:\a\Triage\Triage\Windows\Triage.App\Skins\Phosphor\PhosphorSkin.cs:line 409
+   at Triage.App.Live.SafeBuild() in D:\a\Triage\Triage\Windows\Triage.App\Kit\Live.cs:line 71
