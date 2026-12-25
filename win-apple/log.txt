@@ -1,1 +1,0 @@
-D:\a\Triage\Triage\Windows\Triage.App\Skins\Mac\MacWindows.cs(146,65): error CS1579: foreach statement cannot operate on variables of type 'void' because 'void' does not contain a public instance or extension definition for 'GetEnumerator'
