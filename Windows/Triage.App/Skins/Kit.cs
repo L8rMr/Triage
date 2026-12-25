@@ -130,15 +130,18 @@ public sealed class Tokens
     public static string Scheme(string id) => Kit.Theme(id) is { } j && j.TryGetProperty("scheme", out var s) ? s.GetString() ?? "both"
         : AppTheme.HasModes(id) ? "both" : AppTheme.All.FirstOrDefault(t => t.Id == id)?.Dark == true ? "dark" : "light";
 
+    static double Light(Color c)
+    {
+        static double L(byte v) { var x = v / 255.0; return x <= 0.03928 ? x / 12.92 : Math.Pow((x + 0.055) / 1.055, 2.4); }
+        return 0.2126 * L(c.R) + 0.7152 * L(c.G) + 0.0722 * L(c.B);
+    }
+    /// How well one color reads on another: 4.5 or more for words.
+    public static double Contrast(Color a, Color b) { double x = Light(a), y = Light(b); return (Math.Max(x, y) + 0.05) / (Math.Min(x, y) + 0.05); }
     static Color Mix(Color a, Color b, double k) => Color.FromRgb((byte)(a.R + (b.R - a.R) * k), (byte)(a.G + (b.G - a.G) * k), (byte)(a.B + (b.B - a.B) * k));
     /// Part of the way from one color to another, for a skin's own shades.
     public static Color Blend(Color a, Color b, double k) => Mix(a, b, k);
     /// Black or white, whichever reads better on it.
-    public static Color On(Color c)
-    {
-        static double L(byte v) { var x = v / 255.0; return x <= 0.03928 ? x / 12.92 : Math.Pow((x + 0.055) / 1.055, 2.4); }
-        return 0.2126 * L(c.R) + 0.7152 * L(c.G) + 0.0722 * L(c.B) > 0.3 ? Color.FromRgb(0x06, 0x14, 0x0E) : Colors.White;
-    }
+    public static Color On(Color c) => Light(c) > 0.3 ? Color.FromRgb(0x06, 0x14, 0x0E) : Colors.White;
 
     public static Tokens Load(string id, bool dark)
     {

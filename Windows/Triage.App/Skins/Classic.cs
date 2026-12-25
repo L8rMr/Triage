@@ -15,6 +15,8 @@ public sealed class ClassicSkin : Skin
 
     protected override void Prepare()
     {
+        // a sidebar meant for a skin that colors its words its own way
+        if (Tokens.Contrast(T.Ink, T.Sidebar) < 4.5 || Tokens.Contrast(T.Dim, T.Sidebar) < 2.5) T.Sidebar = Tokens.Blend(T.Bg, T.Ink, 0.05);
         if (Style == CardStyle.OneBit) { T.Dim = T.Faint = T.Edge = T.Line = T.Ink = Colors.Black; T.Track = T.Hover = Colors.White; }
     }
 

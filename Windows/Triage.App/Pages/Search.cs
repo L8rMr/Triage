@@ -272,7 +272,8 @@ public sealed class SearchBox : Grid
         if (keys)
         {
             var k = Ui.T("Ctrl+K", 11, color: Look.Secondary); k.HorizontalAlignment = HorizontalAlignment.Right; k.VerticalAlignment = VerticalAlignment.Center; k.Margin = new Thickness(0, 0, 14, 0); k.IsHitTestVisible = false; Children.Add(k);
-            void Show() => k.Visibility = box.Text.Length > 0 || box.IsKeyboardFocused || ActualWidth is > 0 and < 330 ? Visibility.Collapsed : Visibility.Visible;
+            var words = Ui.T(Aid.GetHint(box), 13); words.Measure(new Size(double.PositiveInfinity, 100)); var need = words.DesiredSize.Width + 110;
+            void Show() => k.Visibility = box.Text.Length > 0 || box.IsKeyboardFocused || ActualWidth > 0 && ActualWidth < need ? Visibility.Collapsed : Visibility.Visible;
             box.TextChanged += (_, _) => Show(); box.GotKeyboardFocus += (_, _) => Show(); box.LostKeyboardFocus += (_, _) => Show(); SizeChanged += (_, _) => Show();
         }
         drop = new() { PlacementTarget = this, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom, StaysOpen = true, AllowsTransparency = true, VerticalOffset = 4, Focusable = false };

@@ -440,6 +440,25 @@ public abstract partial class Skin
 public sealed class RowBox : Box
 {
     public RowBox() { Part = Part.Row; MouseEnter += (_, _) => Hot = true; MouseLeave += (_, _) => Hot = false; }
+    // on a strong selection (navy, black) every word in the row changes with it, not just the name
+    List<(DependencyObject what, DependencyProperty p, object was)>? before;
+    protected override void OnPropertyChanged(DependencyPropertyChangedEventArgs e) { base.OnPropertyChanged(e); if (e.Property == OnProperty) Ink(); }
+    protected override void OnVisualChildrenChanged(DependencyObject added, DependencyObject removed) { base.OnVisualChildrenChanged(added, removed); if (On) Ink(); }
+    void Ink()
+    {
+        if (before != null) { foreach (var (w, p, v) in before) w.SetValue(p, v); before = null; }
+        var t = Skin.Current.T; if (!On || Tokens.Contrast(t.SelectionInk, t.Ink) < 2) return;
+        before = new(); var ink = Skin.B(t.SelectionInk);
+        void Walk(object? o)
+        {
+            if (o is TextBlock x) { before!.Add((x, TextBlock.ForegroundProperty, x.Foreground)); x.Foreground = ink; }
+            else if (o is KitIcon i) { before!.Add((i, KitIcon.ForegroundProperty, i.Foreground)); i.Foreground = ink; }
+            else if (o is Panel p) foreach (var c in p.Children) Walk(c);
+            else if (o is Decorator d and not Box) Walk(d.Child);
+        }
+        Walk(Child);
+    }
+
     public RowBox Does(Action? click, Action? twice = null)
     {
         if (click != null || twice != null) MouseLeftButtonDown += (_, e) => { if (e.ClickCount == 2 && twice != null) twice(); else click?.Invoke(); };

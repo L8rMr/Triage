@@ -541,20 +541,21 @@ public static class PairingWindow
 
 /// For CI: open every page (and a few themes), save a picture of each, then quit. `Triage.exe --shots <folder>`
 /// With TRIAGE_SHOTS_THEMES ("vitalos win95-light"), instead: the same few pages in each of those themes, with one sample story, so
-/// themes can be held side by side. A name can end in -light or -dark; without that, a theme with both gets both.
+/// themes can be held side by side. A name can end in -light or -dark; without that, a theme with both gets both. -big after it: text at 130%.
 public static class Shots
 {
-    static List<(string id, string? mode, string name)>? themes;
+    static List<(string id, string? mode, bool big, string name)>? themes;
 
     /// Before anything is drawn: which pictures, and whether they're the sample story.
     public static void Plan(string? dir)
     {
         if (dir == null || Environment.GetEnvironmentVariable("TRIAGE_SHOTS_THEMES") is not { } want || want.Trim().Length == 0) return;
         themes = new();
-        foreach (var w in want.Split(new[] { ' ', ',' }, StringSplitOptions.RemoveEmptyEntries))
+        foreach (var whole in want.Split(new[] { ' ', ',' }, StringSplitOptions.RemoveEmptyEntries))
         {
+            var big = whole.EndsWith("-big"); var w = big ? whole[..^4] : whole;
             var mode = w.EndsWith("-light") ? "light" : w.EndsWith("-dark") ? "dark" : null; var id = mode == null ? w : w[..^(mode.Length + 1)];
-            if (mode == null && Look.HasModes(id)) { themes.Add((id, "dark", id + "-dark")); themes.Add((id, "light", id + "-light")); } else themes.Add((id, mode, w));
+            if (mode == null && Look.HasModes(id)) { themes.Add((id, "dark", big, id + "-dark" + (big ? "-big" : ""))); themes.Add((id, "light", big, id + "-light" + (big ? "-big" : ""))); } else themes.Add((id, mode, big, whole));
         }
         Demo.On = true; PulseLine.Still = true;
         if (themes.Count > 0) { Store.Set("theme.mode", themes[0].mode ?? "auto"); Triage.Theme.ID = themes[0].id; }
@@ -571,7 +572,7 @@ public static class Shots
         var plan = new List<(string name, Action act)>();
         if (themes != null) Story(w, plan); else Everything(w, plan);
         var i = 0; var numbered = themes == null;
-        var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(themes == null ? 3 : 1.1) };
+        var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(themes == null ? 2.8 : 1.1) };
         void Do() { try { plan[i].act(); } catch (Exception e) { File.AppendAllText(Path.Combine(dir, "errors.txt"), $"{plan[i].name} (open): {e}\n"); } }
         if (plan.Count == 0) { app.Quit(); return; }
         Do();
@@ -608,10 +609,10 @@ public static class Shots
 
     static void Story(Shell w, List<(string name, Action act)> plan)
     {
-        foreach (var (id, mode, name) in themes!)
+        foreach (var (id, mode, big, name) in themes!)
         {
             void Add(string page, Action act) => plan.Add(($"{name}-{page}", act));
-            Add("home", () => { TrayPanel.Current?.Hide(); Stage(w, 1200, 736); Store.Set("theme.mode", mode ?? "auto"); if (Triage.Theme.ID == id) Look.Reload(); else Triage.Theme.ID = id; w.Go("home"); });
+            Add("home", () => { TrayPanel.Current?.Hide(); Stage(w, 1200, 736); Store.Set("theme.mode", mode ?? "auto"); Store.Set("theme.textScale", big ? 1.3 : 1.0); if (Triage.Theme.ID == id) Look.Reload(); else Triage.Theme.ID = id; w.Go("home"); });
             Add("heart", () => w.Go("heart"));
             Add("files", () => { w.Go("place:" + Demo.Downloads); if (w.Page is FilesPage f) { var p = f.Active; p.Sort = "size"; p.Asc = false; p.Selection.Clear(); p.Selection.Add(Demo.Downloads + @"\Printer setup.exe"); f.Render(); w.Toast("“Old invoice.zip” is in the Recycle Bin.", () => { }); } });
             Add("space", () => w.Go("clean"));

@@ -298,7 +298,7 @@ public sealed class FilesPage : PageBase
         UIElement left = said.text != null
             ? Ui.H(10, Ui.Icon(said.text.Contains("Recycle Bin") ? "trash" : "check", 16, Look.Text), Ui.T(said.text, 13), said.action != null ? Ui.Link(said.action, () => { said = default; Foot(); Shell.Undo(); }) : null!)
             : Ui.H(0);
-        var d = Ui.Row(left, Ui.T(Status(A), 11, color: Look.Secondary).Also(t => t.Margin = new Thickness(16, 0, 0, 0)));
+        var d = Ui.Row(said.text == null && Skin.Current.Slot("files.foot", this) is { } extra ? extra : left, Ui.T(Status(A), 11, color: Look.Secondary).Also(t => t.Margin = new Thickness(16, 0, 0, 0)));
         d.MinHeight = 44; d.Margin = new Thickness(Skin.Current.T.Pad, 0, 26, 0); foot.Child = d;
     }
 
@@ -658,7 +658,7 @@ public sealed class FilesPage : PageBase
     {
         if (it.Dir) p.Go(it.Path);
         else if (it.Path.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase) && Store.Bool("files.pdfInTriage")) { PdfEditorPage.Pending = it.Path; Shell.Go("tool:pdf"); }
-        else Platform.Open(it.Path);
+        else { Platform.Open(it.Path); Skin.Current.Notice("opened", 0, Shell); }
     }
 
     // drag files out to other apps (and to the other pane / sidebar)

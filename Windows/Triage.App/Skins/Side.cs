@@ -165,7 +165,7 @@ public static class SideHome
 
     static StackPanel Page(HomePage h, bool narrow)
     {
-        var s = Skin.Current; var pad = s.T.Pad * Look.Density; var waiting = h.Waiting; var busy = waiting.Count > 0; var col = new StackPanel { Margin = new Thickness(0, 0, 0, 14) };
+        var s = Skin.Current; var pad = s.T.Pad * Look.Density; var waiting = h.Waiting; var busy = waiting.Count > 0; var col = new StackPanel { Margin = new Thickness(0, 0, 0, 6) };
         void In(UIElement e, double top) => col.Children.Add(new LeftColumn { Child = new Border { Child = e, Margin = new Thickness(pad, top, pad, 0), MaxWidth = s.PageWidth } });
 
         var lead = new DockPanel(); var number = new Live(() => s.Number($"{Vitals.Bpm:0}", "bpm", Vitals.Word, narrow)); number.VerticalAlignment = VerticalAlignment.Bottom; number.Margin = new Thickness(20, 0, 0, 0); DockPanel.SetDock(number, Dock.Right); lead.Children.Add(number);
@@ -191,7 +191,7 @@ public static class SideHome
         else
         {
             var g = new Grid(); g.ColumnDefinitions.Add(new ColumnDefinition()); g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(28) }); g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(336) });
-            g.Children.Add(day); Grid.SetColumn(recent, 2); g.Children.Add(recent); In(g, 16);
+            g.Children.Add(day); Grid.SetColumn(recent, 2); g.Children.Add(recent); In(g, 14);
         }
         return col;
     }
