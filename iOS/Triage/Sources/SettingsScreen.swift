@@ -35,9 +35,8 @@ struct SettingsScreen: View {
     private var everPaired: Bool { Shots.owned || !Computers.all.isEmpty || !Cards.all.isEmpty }
 
     var body: some View {
-        Page("Settings", help: "Alerts, this phone, your computer, how Triage looks, and the remote screen. Help and your plan are at the top.") {
+        Page("Settings", help: "Alerts, this phone, your computer, how Triage looks, and the remote screen. Help is at the top, and your plan is at the bottom.") {
             Section {
-                proLine
                 row(.help, "Help", "help")
             }
             Section {
@@ -52,6 +51,7 @@ struct SettingsScreen: View {
             }
             GetComputerSection()
             Section {
+                proLine
                 LabeledContent("Version", value: "\(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0") (\(Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? ""))")
             }
         }
@@ -63,7 +63,7 @@ struct SettingsScreen: View {
         } message: { Text("You'll need a new code from the \(W.mac) to connect again.") }
     }
 
-    /// What you have, in one line at the top: "Full version", "Free trial, 9 days left", or "Free version".
+    /// What you have, in one line at the bottom: "Full version", "Free trial, 9 days left", or "Free version".
     private var proLine: some View {
         let have = Shots.owned ? PlanWords.Plan.full(nil) : pro.plan
         return Button { page = .pro } label: { GoRow(icon: "plan", title: PlanWords.title(have), detail: PlanWords.line(have)) }.buttonStyle(.rowPress)

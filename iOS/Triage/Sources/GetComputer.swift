@@ -22,17 +22,22 @@ enum GetComputer {
 
 /// The three ways to move the link to a computer, shared by both places.
 private struct GetComputerActions: View {
+    /// In Settings they are rows, the same size as every other one there.
+    var rows = false
     @State private var copied = false
     var body: some View {
         ShareLink(item: GetComputer.url, subject: Text(GetComputer.subject), message: Text("Triage for Mac and PC")) {
-            Label("Share Link", symbol: "square.and.arrow.up")
+            look("Share Link", "square.and.arrow.up")
         }
         Button {
             UIPasteboard.general.url = GetComputer.url
             copied = true
             Task { try? await Task.sleep(for: .seconds(2)); copied = false }
-        } label: { Label(copied ? "Copied" : "Copy Link", symbol: copied ? "checkmark" : "doc.on.doc") }
-        Link(destination: GetComputer.mailto) { Label("Email Me the Link", symbol: "envelope") }
+        } label: { look(copied ? "Copied" : "Copy Link", copied ? "checkmark" : "doc.on.doc") }
+        Link(destination: GetComputer.mailto) { look("Email Me the Link", "envelope") }
+    }
+    @ViewBuilder private func look(_ title: String, _ symbol: String) -> some View {
+        if rows { GoRow(icon: symbol, title: title, arrow: false) } else { Label(title, symbol: symbol) }
     }
 }
 
@@ -40,10 +45,10 @@ private struct GetComputerActions: View {
 struct GetComputerSection: View {
     var body: some View {
         Section {
-            Text(GetComputer.short).modifier(BigFigure(size: 28)).foregroundStyle(Color.phosphor)
-                .textSelection(.enabled).accessibilityLabel("triage dot f y i slash get")
-            GetComputerActions()
-        } header: { Text("Get Triage for your computer").head() }
+            GetComputerActions(rows: true)
+        } header: { Text("Get Triage for your computer").head() } footer: {
+            Text("Or open \(GetComputer.short) on your Mac or PC.").accessibilityLabel("Or open triage dot f y i slash get on your Mac or PC.")
+        }
     }
 }
 

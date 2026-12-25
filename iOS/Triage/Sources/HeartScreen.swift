@@ -17,6 +17,7 @@ final class ECGEngine {
     /// Called as each beat passes under the pen (the pulse in your hand).
     var onBeat: ((Double) -> Void)?
 
+    static let dip = 0.023                      // the small dips sit this close to the spike
     static func rate(_ b: Double) -> Double { min(max(b, 30), 220) }
 
     func advance(to date: Date, bpm target: Double, flat: Bool) { step(min(max(date.timeIntervalSince(last ?? date), 0), 0.25), bpm: target, flat: flat); last = date }
@@ -40,13 +41,17 @@ final class ECGEngine {
         beats.removeAll { $0.t < now - 16 }                 // two passes of the widest page
     }
 
-    /// Lead II, from smooth bumps around each spike. The faster the heart, the closer the last bump tucks in (Bazett).
+    /// Measured against recorded hearts (lead II): a spike under a tenth of a second wide with its two small dips tucked in
+    /// close, and a last wave that climbs slowly and drops away faster. A faster heart pulls that wave in (Bazett), and each
+    /// breath makes the beats a little taller and shorter.
     func signal(_ t: Double) -> Double {
-        func g(_ x: Double, _ mu: Double, _ s: Double, _ a: Double) -> Double { let z = (x - mu) / s; return a * exp(-0.5 * z * z) }
+        func g(_ x: Double, _ mu: Double, _ l: Double, _ r: Double, _ a: Double) -> Double { let z = (x - mu) / (x < mu ? l : r); return a * exp(-0.5 * z * z) }
         var v = 0.012 * sin(t * 2 * .pi / 6.5)
         for b in beats where b.t > t - 0.75 && b.t < t + 0.3 {
-            let d = t - b.t, qt = 0.40 * sqrt(b.rr), pr = 0.12 + 0.05 * min(b.rr, 1.2) / 1.2
-            v += g(d, -pr, 0.024, 0.11) + g(d, -0.032, 0.009, -0.11) + g(d, 0, 0.011, 1.0) + g(d, 0.032, 0.011, -0.24) + g(d, qt * 0.66, qt * 0.12, 0.28)
+            let d = t - b.t, k = sqrt(b.rr), pr = 0.115 + 0.0375 * min(b.rr, 1.2)
+            var beat = g(d, -pr, 0.026, 0.019, 0.12) + g(d, -Self.dip, 0.0055, 0.0055, -0.09) + g(d, 0, 0.0078, 0.0072, 1)
+            beat += g(d, Self.dip, 0.0065, 0.0065, -0.20) + g(d, 0.285 * k, 0.075 * k, 0.036 * k, 0.26)
+            v += beat * (1 + 0.03 * sin(b.t * 2 * .pi / 4.2))
         }
         return v
     }
@@ -55,7 +60,7 @@ final class ECGEngine {
     func line(_ from: Double, _ to: Double, every: Double) -> [(t: Double, v: Double)] {
         guard to > from else { return [] }
         var ts = Array(stride(from: from, to: to, by: every)) + [to]
-        ts += beats.flatMap { [$0.t - 0.032, $0.t, $0.t + 0.032] }.filter { $0 > from && $0 < to }
+        ts += beats.flatMap { [$0.t - Self.dip, $0.t, $0.t + Self.dip] }.filter { $0 > from && $0 < to }
         return ts.sorted().map { ($0, signal($0)) }
     }
 
