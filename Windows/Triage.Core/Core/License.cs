@@ -196,7 +196,7 @@ public sealed class License
         if (RemoteUnlocked || deviceRename || FreeOps.Contains(op)) return null;
         var feature = Triage.Remote.Desktop.Ops.Names.Contains(op) || op == "input" ? "Remote screen"
             : op.StartsWith("tool") || Triage.Remote.RemoteApi.ToolWriteOps.Contains(op) ? "Tools" : op == "aiAlerts" ? "AI alerts" : "Remote files";
-        return $"Part of Triage Pro: {feature}. Unlock it on this PC (Settings › License) or buy Pro on the iPhone.";
+        return $"Part of Triage Pro: {feature}. Unlock it on this PC (Settings, Plan) or buy Pro on the iPhone.";
     }
     public static readonly HashSet<string> FreeTools = new() { "clean" };
     public static readonly HashSet<string> FreeThemes = new() { "vitalos", "apple" };

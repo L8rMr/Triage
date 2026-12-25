@@ -13,7 +13,7 @@ public sealed class Live : ContentControl
 {
     readonly Func<UIElement> build;
     readonly DispatcherTimer? clock;
-    readonly bool onTick;
+    readonly bool onTick; bool on; long builtAt;
 
     public Live(Func<UIElement> build, double seconds = 0, bool onTick = true)
     {
@@ -25,14 +25,18 @@ public sealed class Live : ContentControl
             clock = new DispatcherTimer { Interval = TimeSpan.FromSeconds(seconds) };
             clock.Tick += (_, _) => Refresh();
         }
+        // Windows can say Loaded again when what's inside is swapped while it's being laid out: count it once, and don't build again
+        // what was built a moment ago
         Loaded += (_, _) =>
         {
-            Refresh();
+            if (on) return; on = true;
+            if (Environment.TickCount64 - builtAt > 400) Refresh();
             if (this.onTick) Monitor.Shared.Ticked += Tick;
             clock?.Start();
         };
         Unloaded += (_, _) =>
         {
+            if (!on) return; on = false;
             if (this.onTick) Monitor.Shared.Ticked -= Tick;
             clock?.Stop();
         };
@@ -63,6 +67,7 @@ public sealed class Live : ContentControl
 
     UIElement SafeBuild()
     {
+        builtAt = Environment.TickCount64;
         try { return build(); }
         catch (Exception e)
         {

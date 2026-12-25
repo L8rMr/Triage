@@ -196,7 +196,7 @@ public sealed class AiAlerts
     {
         var msg = Clip(message, 240);
         if (msg.Length == 0) return Fail("Nothing to send: add a message");
-        if (!License.IsUnlocked) return Fail("AI alerts are part of the full version. Open Triage › Settings › License.");
+        if (!License.IsUnlocked) return Fail("AI alerts are part of the full version. Open Triage, Settings, Plan.");
         from = string.IsNullOrWhiteSpace(from) ? null : Clip(from, 40);
         // it's already on the phone as a question with buttons: Claude Code's own "needs your permission" would be a second buzz
         if (auto && from != null && Asks.Shared.Holding(from))

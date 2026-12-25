@@ -23,7 +23,7 @@ public static class StorePackage
         if (!on) { t.Disable(); return; }
         var s = Task.Run(() => t.RequestEnableAsync().AsTask()).Result;
         if (s == global::Windows.ApplicationModel.StartupTaskState.DisabledByUser)
-            throw new InvalidOperationException("Turned off in Task Manager › Startup apps. Turn Triage on there.");
+            throw new InvalidOperationException("Turned off in Task Manager, Startup apps. Turn Triage on there.");
         if (s == global::Windows.ApplicationModel.StartupTaskState.DisabledByPolicy)
             throw new InvalidOperationException("Your organization doesn't allow apps to open at sign-in.");
     }

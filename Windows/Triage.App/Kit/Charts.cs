@@ -142,7 +142,7 @@ public sealed class Treemap : FrameworkElement
         {
             var p = e.GetPosition(this);
             var i = laid.FindIndex(l => l.r.Contains(p));
-            if (i != hover) { hover = i; InvalidateVisual(); ToolTip = i >= 0 ? $"{laid[i].label} · {Fmt.Bytes(laid[i].size)}" : null; }
+            if (i != hover) { hover = i; InvalidateVisual(); ToolTip = i >= 0 ? $"{laid[i].label}, {Fmt.Bytes(laid[i].size)}" : null; }
         };
         MouseLeave += (_, _) => { hover = -1; InvalidateVisual(); };
         MouseLeftButtonUp += (_, e) =>
