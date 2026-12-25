@@ -281,10 +281,10 @@ struct FileInspector: View {
                     RoundedRectangle(cornerRadius: min(14, Skins.current.metrics.radius * 1.75), style: .continuous).fill(Theme.panel)
                     let kind = FileKind.of(url.pathExtension)
                     // no picture of it to show: the theme's own drawing, big
-                    if !Skins.current.native, Kit.of(Skins.current.id).pixel == 0, [.archives, .installers, .audio, .other].contains(kind), url.pathExtension != "app" { Icon(kit: FileWords.icon(url.pathExtension), kind.symbol, size: 88).foregroundStyle(Theme.ink2) }
+                    if !Skins.current.native, Kit.of(Skins.current.id).pixel == 0 || Skins.current.metrics.drawn != nil, [.archives, .installers, .audio, .other].contains(kind), url.pathExtension != "app" { Icon(kit: FileWords.icon(url.pathExtension), kind.symbol, size: Skins.current.metrics.drawn ?? 88).foregroundStyle(Theme.ink2) }
                     else { Thumb(url: url, size: 200).padding(18) }
                 }
-                .frame(height: 164)
+                .frame(height: Skins.current.metrics.preview)
                 VStack(alignment: .leading, spacing: 8) {
                     Text(url.lastPathComponent).font(.ui(size: 15, weight: .semibold)).lineLimit(3).textSelection(.enabled)
                     ForEach(info, id: \.k) { r in

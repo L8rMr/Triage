@@ -313,7 +313,8 @@ struct FileListView: View {
     private var wDate: CGFloat { Skins.current.metrics.fileDate }
     /// The preview says whether a file is safe to delete; without it, the list does.
     private var safe: Bool { !showInspector && !narrow }
-    private var tight: Bool { narrow || model.panes.count > 1 }
+    /// No room for the kind, or a theme that leaves it out (a width of 0).
+    private var tight: Bool { narrow || model.panes.count > 1 || wKind == 0 }
 
     private var sortBinding: Binding<ColumnSort> {
         Binding(get: { ColumnSort(key: pane.sortKey, ascending: pane.sortAscending) },

@@ -66,6 +66,10 @@ struct Metrics {
     var iconScale: CGFloat = 1.25
     /// The columns after a file's name. An alphabet of another width may want more or less.
     var fileDate: CGFloat = 128, fileSize: CGFloat = 104, fileKind: CGFloat = 100
+    /// The menu bar panel's column of names, and the narrowest a box of facts in Hardware may be.
+    var panelName: CGFloat = 76, factBox: CGFloat = 200
+    /// The picture of a file in its preview. `drawn`: how big the theme's own icon is there, when a pixel theme has one that suits.
+    var preview: CGFloat = 164, drawn: CGFloat?
     /// Files' heading takes two lines: the name and its tools, then the path and the filter.
     var tallFilesHead = false
 

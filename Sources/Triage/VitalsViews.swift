@@ -217,7 +217,7 @@ struct HardwareView: View {
             VStack(alignment: .leading, spacing: 20) {
                 PageHead(kicker: "Hardware", title: "\(Clock.computer), with \(chip).", note: "\(Fmt.gb(s.memTotal)) of memory, \(Fmt.gb(s.diskTotal)) of storage, and \(MacFacts.macOS)")
                 ReadingList(readings: Readings.heart(monitor, home, heat.celsius)) { detail = Readings.detail($0.id) }
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 200), spacing: 28, alignment: .top)], alignment: .leading, spacing: 20) {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: Skins.current.metrics.factBox), spacing: 28, alignment: .top)], alignment: .leading, spacing: 20) {
                     split
                     network
                     facts
@@ -445,7 +445,7 @@ struct MenuPanel: View {
         VStack(alignment: .leading, spacing: 0) {
             ForEach(Readings.panel(monitor, home, heat.celsius)) { r in
                 HStack(spacing: 14) {
-                    Text(r.name).frame(width: 76, alignment: .leading)
+                    Text(r.name).frame(width: Skins.current.metrics.panelName, alignment: .leading)
                     Meter(value: r.value, mark: r.mark, tone: r.tone)
                     Text(r.short + (r.past.map { ", \($0)" } ?? "")).monospacedDigit().foregroundStyle(r.past == nil ? Theme.ink2 : Theme.ink).lineLimit(1).minimumScaleFactor(0.8).frame(width: 96, alignment: .trailing)
                 }
