@@ -2,6 +2,7 @@
 
 package com.alenlvovich.triage.ui.skins.mac1bit
 
+import com.alenlvovich.triage.ui.skin.ownLayer
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -44,7 +45,6 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -140,12 +140,12 @@ private fun span(s: Double): String {
 private fun Pulse(h: HeartNow, modifier: Modifier, place: PulsePlace, open: () -> Unit) {
     val px = LocalDot.current.px
     Box(modifier.framed().padding(1.d).clipToBounds()) {
-        Ruled(px); PulseButton(h, Modifier.fillMaxSize().graphicsLayer(), place, open)
+        Ruled(px); PulseButton(h, Modifier.fillMaxSize().ownLayer(), place, open)
     }
 }
 /** Its own layer, so the paper isn't drawn again for every beat. */
 @Composable
-private fun Ruled(px: Int) = Box(Modifier.fillMaxSize().graphicsLayer().drawBehind {
+private fun Ruled(px: Int) = Box(Modifier.fillMaxSize().ownLayer().drawBehind {
     val u = px.toFloat()
     // the paper's own lines begin five steps in
     drawRect(paper(px)); drawRect(Paper, size = Size(size.width, u)); drawRect(Paper, size = Size(u, size.height))
@@ -291,7 +291,7 @@ internal fun MacHeart(s: HeartState) = BoxWithConstraints(Modifier.fillMaxSize()
         }
         Box(Modifier.fillMaxWidth().height(if (wide) 140.d else 104.d).ruled().padding(vertical = 1.d).clipToBounds()) {
             Ruled(LocalDot.current.px)
-            EcgView(s.vitals.bpm, Ink, Modifier.fillMaxSize().graphicsLayer(), flat = s.offline, haptics = s.feel && !s.offline, said = s.heart.said)
+            EcgView(s.vitals.bpm, Ink, Modifier.fillMaxSize().ownLayer(), flat = s.offline, haptics = s.feel && !s.offline, said = s.heart.said)
         }
         if (s.history.size > 4) Lately(s.history)
         s.fix?.let { f -> MacButton(ButtonSpec(ButtonKind.Main, true, true, Place.Page, f.run), Modifier.padding(horizontal = 10.d).padding(top = 4.d, bottom = 10.d).fillMaxWidth()) { Text(f.title) } }

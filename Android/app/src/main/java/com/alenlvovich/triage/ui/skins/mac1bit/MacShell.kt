@@ -1,5 +1,6 @@
 package com.alenlvovich.triage.ui.skins.mac1bit
 
+import com.alenlvovich.triage.ui.skin.ownLayer
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -44,7 +45,6 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
@@ -115,8 +115,10 @@ private fun Machine(c: ComputerFace, modifier: Modifier) {
     Row(modifier.then(c.swipe).heightIn(min = 32.d).clickable(touch, null, role = Role.Button, onClick = c.open).semantics(mergeDescendants = true) { contentDescription = c.said }.padding(top = 3.d, bottom = 3.d, end = 1.d)
         .raised(down).heightIn(min = 26.d).padding(start = 9.d, end = 7.d), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.d)) {
         val ink = if (down) Paper else Ink
-        Icon(Icons.Filled.Computer, null, Modifier.size(16.d), tint = ink, name = "appmark")
-        Text(c.name, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.titleMedium, color = ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        // large text: the whole name, on two lines if it has to, instead of the picture
+        val large = LocalConfiguration.current.fontScale > 1.3f
+        if (!large) Icon(Icons.Filled.Computer, null, Modifier.size(16.d), tint = ink, name = "appmark")
+        Text(c.name, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.titleMedium, color = ink, maxLines = if (large) 2 else 1, overflow = TextOverflow.Ellipsis)
         if (!c.up) Text("…", style = MaterialTheme.typography.titleMedium, color = ink)
         if (c.count > 1) Text("${c.at + 1} of ${c.count}", style = MaterialTheme.typography.labelSmall, color = ink)
         Text("▾", style = MaterialTheme.typography.titleMedium, color = ink)
@@ -132,7 +134,7 @@ internal fun Count(n: Int) = Box(Modifier.background(Paper).padding(1.d).backgro
 /** Under the top strip on every page but Home: the pulse, its word, and the number. */
 @Composable
 internal fun MacStrip(h: HeartNow, modifier: Modifier, open: () -> Unit, top: Boolean = true) = Row(modifier.fillMaxWidth().ruled(top = top).clickable(role = Role.Button, onClickLabel = "Open Heart", onClick = open).padding(horizontal = 10.d, vertical = 1.d), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.d)) {
-    PulseButton(h, Modifier.weight(1f).height(29.d).graphicsLayer(), open = open)
+    PulseButton(h, Modifier.weight(1f).height(29.d).ownLayer(), open = open)
     HeartWords(h)
 }
 
