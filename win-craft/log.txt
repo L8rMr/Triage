@@ -1,0 +1,12 @@
+phosphor-tray (open): System.InvalidOperationException: Specified element is already the logical child of another element. Disconnect it first.
+   at System.Windows.FrameworkElement.ChangeLogicalParent(DependencyObject newParent)
+   at System.Windows.FrameworkElement.AddLogicalChild(Object child)
+   at System.Windows.Controls.UIElementCollection.AddInternal(UIElement element)
+   at Triage.App.PhosphorSkin.Tray(TrayParts p) in D:\a\Triage\Triage\Windows\Triage.App\Skins\Phosphor\PhosphorSkin.cs:line 408
+   at Triage.App.TrayPanel.Build() in D:\a\Triage\Triage\Windows\Triage.App\Pages\TrayPanel.cs:line 175
+   at Triage.App.TrayPanel..ctor() in D:\a\Triage\Triage\Windows\Triage.App\Pages\TrayPanel.cs:line 120
+   at Triage.App.TrayPanel.Make() in D:\a\Triage\Triage\Windows\Triage.App\Pages\TrayPanel.cs:line 101
+   at Triage.App.Shots.<>c.<Story>b__5_12() in D:\a\Triage\Triage\Windows\Triage.App\App.cs:line 635
+   at Triage.App.Shots.<>c__DisplayClass2_0.<Run>g__Do|0() in D:\a\Triage\Triage\Windows\Triage.App\App.cs:line 584
+phosphor-tray: System.Exception: the panel never opened
+   at Triage.App.Shots.<>c__DisplayClass2_0.<Run>b__1(Object _, EventArgs _) in D:\a\Triage\Triage\Windows\Triage.App\App.cs:line 594
