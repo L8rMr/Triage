@@ -484,14 +484,14 @@ struct LicensePage: View {
             VStack(alignment: .leading, spacing: 10) {
                 Heading("Enter key")
                 TextField("TRIAGE-XXXXXXXX-XXXXXXXX-…", text: $key, axis: .vertical)
-                    .fieldLook().font(.system(size: 12, design: .monospaced)).lineLimit(2...4)
+                    .fieldLook().font(.system(size: 12, design: .monospaced)).lineLimit(1...4)
                     .onSubmit { error = license.enter(key) }
                 if let error { Text(error).font(.ui(size: 11)).foregroundStyle(Theme.warn) }
                 HStack {
                     Button("Enter Key") { error = license.enter(key) }.buttonStyle(.main).disabled(key.isEmpty)
                     Button("Paste") { key = NSPasteboard.general.string(forType: .string) ?? ""; error = license.enter(key) }
                     Spacer()
-                    Button("Buy the Full Version — \(License.price)") { NSWorkspace.shared.open(License.buyURL) }
+                    Button("Buy the Full Version, \(License.price)") { NSWorkspace.shared.open(License.buyURL) }
                 }
             }
             .padding(16).frame(maxWidth: .infinity, alignment: .leading).glass(12)

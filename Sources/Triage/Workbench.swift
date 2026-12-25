@@ -708,10 +708,10 @@ private struct InlinePlace: View {
     let name: String, note: String?, on: Bool, eject: (() -> Void)?
     @State private var hover = false
     var body: some View {
-        HStack(spacing: 6) {
-            Text(name).font(.ui(size: 13, weight: on ? .semibold : .regular)).lineLimit(1)
-            Spacer(minLength: 4)
-            if let note { Text(note).font(.ui(size: 11)).foregroundStyle(Theme.ink2).lineLimit(1).fixedSize() }
+        HStack(spacing: 4) {
+            Text(name).font(.ui(size: 13, weight: on ? .semibold : .regular)).lineLimit(1).layoutPriority(1)
+            Spacer(minLength: 0)
+            if let note { Text(note).font(.ui(size: 11)).foregroundStyle(Theme.ink2).lineLimit(1).minimumScaleFactor(0.8) }
             if let eject { Button(action: eject) { Image(systemName: "eject.fill").font(.system(size: 9)) }.buttonStyle(.plain).foregroundStyle(Theme.ink2).iconHelp("Eject") }
         }
         .padding(.leading, 40).padding(.trailing, 10).frame(height: 22.d).frame(maxWidth: .infinity)

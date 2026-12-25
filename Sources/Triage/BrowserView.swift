@@ -24,7 +24,7 @@ struct BrowserView: View {
             if showInspector && !narrow { side }
         }
         .overlay(alignment: .trailing) {
-            if showInspector && narrow && !model.active.selection.isEmpty { side.background(Theme.bg).shadow(color: Skins.current.palette.shadow, radius: 16) }
+            if showInspector && narrow && !model.active.selection.isEmpty { side.background(Theme.bg).clipped().shadow(color: Skins.current.palette.shadow, radius: 16).padding(.top, 72) }      // under the buttons, so it can be closed
         }
         .quickLookPreview($model.peek)
     }

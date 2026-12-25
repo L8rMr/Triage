@@ -252,7 +252,7 @@ struct HelpItem: Identifiable {
 enum HelpCatalog {
     static let items: [HelpItem] = [
         HelpItem(section: "Heart", symbol: "waveform.path.ecg", title: "Heart rate & health score",
-                 detail: "One bpm from processor, memory, heat, disk, and battery. Health is 100 minus stress.", keys: "⌘0", route: .heart),
+                 detail: "One bpm from processor, memory, heat, disk, and battery. Health is 100 minus stress.", keys: "⌘2", route: .heart),
         HelpItem(section: "Heart", symbol: "stethoscope", title: "What's behind each vital",
                  detail: "Click a channel on Heart or a card on Hardware or Apps for its breakdown and scoring.", route: .heart),
         HelpItem(section: "Heart", symbol: "cross.case", title: "Suggestions",
@@ -260,9 +260,9 @@ enum HelpCatalog {
         HelpItem(section: "Heart", symbol: "waveform.path.ecg.rectangle", title: "Sidebar pulse",
                  detail: "Beats at your Mac's heart rate. Green calm, orange busy, red strained. Click it for Heart."),
         HelpItem(section: "Vitals", symbol: "square.grid.2x2", title: "Apps",
-                 detail: "Helpers grouped under their app. Sort by CPU or memory, expand for processes, hover to quit.", keys: "⌘2", route: .apps),
+                 detail: "Helpers grouped under their app. Sort by CPU or memory, expand for processes, hover to quit.", keys: "⌘5", route: .apps),
         HelpItem(section: "Vitals", symbol: "cpu", title: "Hardware",
-                 detail: "Chip, memory breakdown, network, battery cycles and health, thermal state, disk, uptime.", keys: "⌘3", route: .hardware),
+                 detail: "Chip, memory breakdown, network, battery cycles and health, thermal state, disk, uptime.", keys: "⌘6", route: .hardware),
         HelpItem(section: "Menu bar", symbol: "menubar.rectangle", title: "Menu bar monitor",
                  detail: "♥ and live numbers in the menu bar. Click for the panel: Vitals, Connectivity, and Sound."),
         HelpItem(section: "Menu bar", symbol: "bolt.heart", title: "Quick fixes",
@@ -290,7 +290,7 @@ enum HelpCatalog {
         HelpItem(section: "Search", symbol: "keyboard", title: "Result shortcuts",
                  detail: "Return open · ⌘Return show in Finder · ⌥Return open in Triage · ⌘Y Quick Look · ⇧⌘C copy path."),
         HelpItem(section: "Files", symbol: "folder", title: "Browse files",
-                 detail: "Glass folder cards with item counts, real thumbnails, grid or list, git branch in code folders.", keys: "⌘4", route: .files),
+                 detail: "Glass folder cards with item counts, real thumbnails, grid or list, git branch in code folders.", keys: "⌘3", route: .files),
         HelpItem(section: "Files", symbol: "line.3.horizontal.decrease", title: "Filter",
                  detail: "Click the funnel in any column and tick as many options as you like. Same filters in Files, Tidy Downloads, and Apps.", route: .files),
         HelpItem(section: "Files", symbol: "arrow.up.arrow.down", title: "Sort and group",
@@ -312,11 +312,11 @@ enum HelpCatalog {
         HelpItem(section: "Tools", symbol: "externaldrive.badge.minus", title: "Free Up Space",
                  detail: "Ten cleanup suggestions, split into Comes back on its own and Your call. Everything goes to the Trash first, so it can be undone.", route: .clean),
         HelpItem(section: "Tools", symbol: "tray.and.arrow.down", title: "Tidy Downloads",
-                 detail: "Sorts loose downloads by kind with sizes. Flags installers you already have, duplicates, and old files.", keys: "⌘6", route: .tidy),
+                 detail: "Sorts loose downloads by kind with sizes. Flags installers you already have, duplicates, and old files.", route: .tidy),
         HelpItem(section: "Files", symbol: "checkmark.shield", title: "Can I delete this?",
                  detail: "The info panel and the Delete? column say whether something is safe to delete and why. Risky deletes ask first.", keys: "⌥⌘I", route: .files),
         HelpItem(section: "Tools", symbol: "wrench.and.screwdriver", title: "All \(ToolID.allCases.count) tools",
-                 detail: "Every tool on one page. Star one, or drag it onto the bar on the left, to pin it there and to Home.", keys: "⌘5", route: .utilities),
+                 detail: "Every tool on one page. Star one, or drag it onto the bar on the left, to pin it there and to Home.", keys: "⌘7", route: .utilities),
     ] + ToolID.allCases.filter { $0 != .clean && $0 != .tidy }.map { t in
         HelpItem(section: "Tools", symbol: t.symbol, title: t.title, detail: t.blurb,
                  keys: t == .clipboard ? "⌘⇧2 · ⌥⇧V" : nil, route: t.route)
