@@ -1,0 +1,77 @@
+    [0;36m|[0;0m                                                                                                             `- [1;33mwarning: [1;39mreference to captured var 'p' in concurrently-executing code; this is an error in the Swift 6 language mode[0;0m [#]8;;https://docs.swift.org/compiler/documentation/diagnostics/sendable-closure-captures\SendableClosureCaptures]8;;\]
+    [0;36m|[0;0m                                     `- [1;33mwarning: [1;39mreference to captured var 'req' in concurrently-executing code; this is an error in the Swift 6 language mode[0;0m [#]8;;https://docs.swift.org/compiler/documentation/diagnostics/sendable-closure-captures\SendableClosureCaptures]8;;\]
+/Users/runner/work/Triage/Triage/Sources/Triage/AIAlerts.swift:453:109: [1;33mwarning: [1;39mreference to captured var 'p' in concurrently-executing code; this is an error in the Swift 6 language mode[0;0m [#]8;;https://docs.swift.org/compiler/documentation/diagnostics/sendable-closure-captures\SendableClosureCaptures]8;;\]
+/Users/runner/work/Triage/Triage/Sources/Triage/Cloud.swift:404:37: [1;33mwarning: [1;39mreference to captured var 'req' in concurrently-executing code; this is an error in the Swift 6 language mode[0;0m [#]8;;https://docs.swift.org/compiler/documentation/diagnostics/sendable-closure-captures\SendableClosureCaptures]8;;\]
+Build complete! (248.39 sec)
+== undo-check
+undo: all good
+exit 0
+== ask-check
+ok   the time away, in seconds
+ok   finished, and you left 20 seconds later
+ok   still using the Mac: you've seen it
+ok   answered at the desk, then left: nothing
+ok   only the newest from one agent, and the one that says most ["Codex is done"]
+ok   a question says it's waiting at the Mac
+ok   already asking through the phone: no second buzz
+ok   an hour old isn't news
+ok   one conversation waiting on the phone doesn't silence another
+ok   and it knows which one is waiting [true, false, true, false]
+ok   the server every Codex window shares belongs to none of them
+ok   answering needs Full control and Pro
+exit 0
+== license-check
+license: the beta vector decodes as beta ok
+license: Pro's seats and the id ok
+license: issued 2026-12-07, ends 2027-03-31 ok
+license: on through its last day ok
+license: off after it ok
+license: named Triage Beta ok
+license: forgiving input ok
+license: an unknown plan is refused ok
+license: a beta plan in a version-1 key is refused ok
+license: the vector fails against the shipped public key ok
+license: a tampered key is refused ok
+exit 0
+== report-check
+ok   a made-up button does nothing: cookies:chrome:../../Documents
+ok   a made-up button does nothing: cookies:chrome
+ok   a made-up button does nothing: 
+ok   a made-up button does nothing: trash:chrome
+ok   browsers: Zero KB of cache · Safari (1)
+ok   browsers has sections
+ok   crashes: 1 crash this week · Crashes the most (1), Last 60 days (7)
+ok   crashes has sections
+ok   privacy: Nothing is using your camera or mic · Before (0)
+ok   privacy has sections
+ok   sensors: Running fine · Graphics (1), Fans (0), Temperatures (0)
+ok   sensors has sections
+exit 0
+== watch-check
+ok   alerts: refused: “on:cpu:2”
+ok   alerts: refused: “limit:nope:50”
+ok   alerts: refused: “for:disk:5”
+ok   alerts: refused: “”
+ok   alerts: refused: “on:cpu”
+ok   alerts: refused: “phones:2”
+ok   alerts: the page goes over the wire
+ok   alerts: told here and sent once: Video Exporter is using the most, 88%.
+ok   alerts: with no way out it's kept, through a restart too
+ok   alerts: then it gets through, once
+ok   alerts: the internet: down, then back, and only “it's back” is left to send
+ok   alerts: and this machine's own internet is up
+exit 0
+== phone-check
+ok   lists a folder on the phone
+ok   copies a big file here, whole, and only into the folder picked
+ok   a second one doesn't write over the first, and nothing half-done is left
+ok   look only: the phone says no to a change
+ok   copies a big file to the phone, whole
+ok   a phone that never answers doesn't hang Files
+ok   the phone leaves: it says so at once
+ok   the name “a/b/c.txt” lands as “c.txt”
+ok   the name “..” lands as “file”
+ok   the name “.hidden” lands as “hidden”
+ok   the name “ok name (1).jpg” lands as “ok name (1).jpg”
+ok   the name “” lands as “file”
+exit 0
