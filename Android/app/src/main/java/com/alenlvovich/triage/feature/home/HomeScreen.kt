@@ -267,12 +267,14 @@ private fun ScreenTimeTile(g: Glance, open: () -> Unit) {
         val top = g.today.firstOrNull()?.secs ?: 1.0
         // big text: name and time on one line, the bar under them, nothing cut off
         val stacked = LocalDensity.current.fontScale > 1.3f
+        // a theme with larger letters gives them more room, so names and times stay whole
+        val room = (MaterialTheme.typography.bodySmall.fontSize.value / 12f).coerceIn(1f, 1.5f)
         for (a in g.today.take(5)) {
             if (!stacked) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(a.name, Modifier.width(92.dp), style = MaterialTheme.typography.bodySmall, color = p.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(a.name, Modifier.width(92.dp * room), style = MaterialTheme.typography.bodySmall, color = p.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     LevelBar(a.secs / maxOf(top, 1.0), Modifier.weight(1f), color = p.text.copy(alpha = 0.75f))
-                    Text(Fmt.span(a.secs), Modifier.width(52.dp), style = MaterialTheme.typography.bodySmall, color = p.secondary, textAlign = TextAlign.End)
+                    Text(Fmt.span(a.secs), Modifier.width(52.dp * room), style = MaterialTheme.typography.bodySmall, color = p.secondary, textAlign = TextAlign.End)
                 }
             } else {
                 Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
