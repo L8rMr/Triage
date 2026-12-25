@@ -30,8 +30,10 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.HelpOutline
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Computer
+import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.DesktopWindows
 import androidx.compose.material.icons.filled.Devices
 import androidx.compose.material.icons.filled.Email
@@ -42,6 +44,7 @@ import androidx.compose.material.icons.filled.LaptopMac
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Smartphone
 import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material.icons.filled.Verified
@@ -64,6 +67,8 @@ import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -72,6 +77,7 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import com.alenlvovich.triage.BuildConfig
 import com.alenlvovich.triage.BuildConfigInfo
+import com.alenlvovich.triage.ui.components.SectionLabel
 import com.alenlvovich.triage.TriageApp
 import com.alenlvovich.triage.core.Core
 import com.alenlvovich.triage.core.link.Computer
@@ -86,6 +92,7 @@ import com.alenlvovich.triage.feature.widgets.Background
 import com.alenlvovich.triage.ui.components.LicenseField
 import com.alenlvovich.triage.ui.components.ReachVerdict
 import com.alenlvovich.triage.ui.components.ThemeBackdrop
+import com.alenlvovich.triage.ui.components.SectionLabel
 import com.alenlvovich.triage.ui.nav.Routes
 import com.alenlvovich.triage.ui.nav.TitleBar
 import com.alenlvovich.triage.ui.skin.AlertDialog
@@ -110,9 +117,20 @@ object SettingsPages { var last: String? = null }
 
 @Composable
 private fun GetComputer() {
-    Section("Get Triage for your computer") {
-        com.alenlvovich.triage.ui.connect.GetComputerAddress()
-        com.alenlvovich.triage.ui.connect.GetComputerActions()
+    val ctx = LocalContext.current
+    val clip = LocalClipboardManager.current
+    val get = com.alenlvovich.triage.ui.connect.GetComputer
+    var copied by remember { mutableStateOf(false) }
+    LaunchedEffect(copied) { if (copied) { delay(2000); copied = false } }
+    // rows, the same size as every other one in Settings
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        SectionLabel("Get Triage for your computer")
+        Links({ LinkRow("Share Link", Icons.Filled.Share) { get.share(ctx) } },
+            { LinkRow(if (copied) "Copied" else "Copy Link", if (copied) Icons.Filled.Check else Icons.Filled.ContentCopy) {
+                clip.setText(AnnotatedString(get.URL)); copied = true } },
+            { LinkRow("Email Me the Link", Icons.Filled.Email) { get.email(ctx) } })
+        Text("Or open ${get.SHORT} on your Mac or PC.", Modifier.semantics { contentDescription = "Or open triage dot f y i slash get on your Mac or PC." },
+            style = MaterialTheme.typography.bodySmall, color = Triage.palette.secondary)
     }
 }
 
@@ -146,9 +164,7 @@ fun SettingsScreen(nav: NavHostController) {
                     null -> {
                         PageTitle("Settings")
                         val plan = pro.plan
-                        // what you have, in one line at the top
-                        Links({ LinkRow(plan.title, Icons.Outlined.Verified, plan.line, "plan") { page = "pro" } },
-                            { LinkRow("Help", Icons.AutoMirrored.Filled.HelpOutline) { page = "help" } })
+                        Links({ LinkRow("Help", Icons.AutoMirrored.Filled.HelpOutline) { page = "help" } })
                         Links({ LinkRow("Alerts", Icons.Filled.Notifications) { nav.navigate(Routes.ALERTS) } },
                             { LinkRow("This phone", Icons.Filled.Smartphone) { page = "general" } },
                             { LinkRow(Core.links.computers.display(macName).ifEmpty { words.mac }, Icons.Filled.Computer) { page = "computer" } },
@@ -158,6 +174,8 @@ fun SettingsScreen(nav: NavHostController) {
                         Links({ LinkRow("Connection Log", Icons.Filled.History) { nav.navigate(Routes.LOG) } },
                             if (BuildConfig.UPDATE_CHECK) ({ LinkRow("Updates", Icons.Filled.SystemUpdate) { page = "updates" } }) else null)
                         GetComputer()
+                        // what you have, in one line, last
+                        Links({ LinkRow(plan.title, Icons.Outlined.Verified, plan.line, "plan") { page = "pro" } })
                         Text("Triage ${BuildConfigInfo.version} (${BuildConfig.VERSION_CODE})", style = MaterialTheme.typography.bodySmall, color = Triage.palette.secondary)
                     }
                     "general" -> { PhoneSection(words.mac); LockSection(); HeartSection(words.mac); if (TriageApp.crashes.available) CrashSection()
