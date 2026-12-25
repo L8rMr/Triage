@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.CheckCircle
@@ -86,7 +85,7 @@ fun ThumbView(entry: FileEntry, size: Int, modifier: Modifier = Modifier) {
     }
     Box(modifier, contentAlignment = Alignment.Center) {
         val img = image
-        if (img != null) Image(img, null, Modifier.fillMaxSize().clip(RoundedCornerShape(6.dp)), contentScale = ContentScale.Crop)
+        if (img != null) Image(img, null, Modifier.fillMaxSize().clip(p.soft(6f)), contentScale = ContentScale.Crop)
         else Icon(entry.icon(), null, Modifier.fillMaxSize().padding(if (entry.isDir) 2.dp else 6.dp), tint = if (entry.isDir) p.accent else p.secondary)
     }
 }
@@ -113,7 +112,7 @@ fun FileRow(entry: FileEntry, subtitle: String?, selected: Boolean?, modifier: M
 fun FileCell(entry: FileEntry, selected: Boolean, modifier: Modifier = Modifier) {
     val p = Triage.palette
     Column(modifier.fillMaxWidth()
-        .background(if (selected) p.accent.copy(alpha = 0.15f) else androidx.compose.ui.graphics.Color.Transparent, RoundedCornerShape(12.dp))
+        .background(if (selected) p.accent.copy(alpha = 0.15f) else androidx.compose.ui.graphics.Color.Transparent, p.soft(12f))
         .padding(6.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Box {
             ThumbView(entry, 200, Modifier.size(72.dp))

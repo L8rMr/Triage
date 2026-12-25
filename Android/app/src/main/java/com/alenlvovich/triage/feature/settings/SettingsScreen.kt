@@ -24,7 +24,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -293,9 +292,9 @@ private fun ThemeSection(link: MacLink, flash: (String) -> Unit) {
                             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
                             Box {
-                                Box(Modifier.border(3.dp, if (on) p.text else Color.Transparent, RoundedCornerShape(14.dp)).padding(3.dp)) { Swatch(Core.theme.palette(t.id, dark, how), big = true) }
+                                Box(Modifier.border(3.dp, if (on) p.text else Color.Transparent, p.soft(14f)).padding(3.dp)) { Swatch(Core.theme.palette(t.id, dark, how), big = true) }
                                 // a check too, not just a ring (the ring alone vanishes on some themes)
-                                if (on) Icon(Icons.Filled.CheckCircle, null, Modifier.align(Alignment.BottomEnd).padding(7.dp).background(p.card, androidx.compose.foundation.shape.CircleShape).size(20.dp), tint = p.accent)
+                                if (on) Icon(Icons.Filled.CheckCircle, null, Modifier.align(Alignment.BottomEnd).padding(7.dp).background(p.card, p.round).size(20.dp), tint = p.accent)
                             }
                             Text(t.name, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = p.text, textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 2)
                         }
@@ -658,14 +657,14 @@ private fun CustomizeSection(mac: String) {
                 Text(k.title, style = MaterialTheme.typography.bodyLarge, color = p.text)
                 Row(Modifier.horizontalScroll(rememberScrollState()).padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     // "Theme": no color of your own
-                    Box(Modifier.size(32.dp).border(if (cur == null) 2.dp else 1.dp, if (cur == null) p.text else p.stroke, androidx.compose.foundation.shape.CircleShape)
+                    Box(Modifier.size(32.dp).border(if (cur == null) 2.dp else 1.dp, if (cur == null) p.text else p.stroke, p.round)
                         .clickable(onClickLabel = "${k.title}: theme color") { Core.theme.setColor(k.id, null) }, contentAlignment = Alignment.Center) {
                         Text("A", style = MaterialTheme.typography.labelSmall, color = p.secondary)
                     }
                     for (c in com.alenlvovich.triage.ui.theme.SwatchColors) {
                         val on = cur == c
-                        Box(Modifier.size(32.dp).background(androidx.compose.ui.graphics.Color(c), androidx.compose.foundation.shape.CircleShape)
-                            .border(if (on) 3.dp else 1.dp, if (on) p.text else p.stroke, androidx.compose.foundation.shape.CircleShape)
+                        Box(Modifier.size(32.dp).background(androidx.compose.ui.graphics.Color(c), p.round)
+                            .border(if (on) 3.dp else 1.dp, if (on) p.text else p.stroke, p.round)
                             .clickable(onClickLabel = "${k.title}: this color") { Core.theme.setColor(k.id, c) })
                     }
                 }

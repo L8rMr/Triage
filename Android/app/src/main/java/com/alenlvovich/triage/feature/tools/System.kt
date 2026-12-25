@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
@@ -71,7 +70,7 @@ import kotlinx.serialization.Serializable
 /** A small status dot: running (green) or not. */
 @Composable
 fun Dot(on: Boolean, size: Int = 7) {
-    Box(Modifier.size(size.dp).background(if (on) Triage.palette.good else Triage.palette.secondary.copy(alpha = 0.4f), CircleShape))
+    Box(Modifier.size(size.dp).background(if (on) Triage.palette.good else Triage.palette.secondary.copy(alpha = 0.4f), Triage.palette.round))
 }
 
 /**
