@@ -228,7 +228,7 @@ fun SwipeTyper(active: Boolean, setActive: (Boolean) -> Unit, send: (List<JsonOb
         @Composable
         fun chip(label: String, spoken: String, on: Boolean = false, tap: () -> Unit) = Box(
             Modifier.height(40.dp).defaultMinSize(minWidth = 48.dp)
-                .background(if (on) accent.copy(alpha = 0.35f) else LocalDeck.current.key, RoundedCornerShape(10.dp))
+                .background(if (on) accent.copy(alpha = 0.35f) else LocalDeck.current.key, LocalDeck.current.keyShape)
                 .clickable { view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP); tap() }
                 .padding(horizontal = 12.dp).semantics { contentDescription = spoken },
             contentAlignment = Alignment.Center,
@@ -248,7 +248,7 @@ fun SwipeTyper(active: Boolean, setActive: (Boolean) -> Unit, send: (List<JsonOb
         if (fullKeyboard != null) chip("⌨ All keys", "Use the full $mac keyboard") { fullKeyboard() }
     }
     Row(
-        Modifier.fillMaxWidth().background(LocalDeck.current.key, RoundedCornerShape(12.dp)).padding(start = 12.dp, end = 2.dp),
+        Modifier.fillMaxWidth().background(LocalDeck.current.key, LocalDeck.current.keyShape).padding(start = 12.dp, end = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(Icons.Filled.Gesture, null, tint = accent)

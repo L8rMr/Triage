@@ -313,6 +313,20 @@ open class ClassicSkin(final override val id: String) : Skin {
     @Composable
     override fun Divider(modifier: Modifier) = androidx.compose.material3.HorizontalDivider(modifier, color = Triage.palette.stroke.copy(alpha = 0.5f))
 
+    @Composable
+    override fun Facts(rows: List<Pair<IconSpec, String>>, modifier: Modifier) = Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        for ((i, text) in rows) Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(i, null, Modifier.size(22.dp), Triage.palette.accent)
+            Text(text, color = Triage.palette.text, style = MaterialTheme.typography.bodyLarge)
+        }
+    }
+
+    @Composable
+    override fun Strip(h: HeartNow, modifier: Modifier, open: () -> Unit) = Row(modifier.fillMaxWidth().padding(end = 16.dp, top = 4.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        PulseButton(h, Modifier.weight(1f).height(38.dp), open = open)
+        HeartWord(h)
+    }
+
     /** The kit's drawing when this theme has one, else Material's. Tinted unless the kit's icons carry their own colors. */
     @Composable
     override fun Icon(i: IconSpec, said: String?, modifier: Modifier, tint: Color) {

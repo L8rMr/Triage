@@ -15,6 +15,7 @@ import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import com.alenlvovich.triage.core.models.Level
 import com.alenlvovich.triage.feature.files.SpaceState
 import com.alenlvovich.triage.feature.heart.HeartState
@@ -68,6 +69,10 @@ interface Skin {
     @Composable fun Title(text: String, kind: TitleKind, modifier: Modifier)
     @Composable fun Label(text: String, modifier: Modifier)
     @Composable fun Divider(modifier: Modifier)
+    /** Short facts, each with its picture: what Triage can see in an AI's request. */
+    @Composable fun Facts(rows: List<Pair<IconSpec, String>>, modifier: Modifier)
+    /** The pulse and its word in one line, on a page that places it itself (Remote). */
+    @Composable fun Strip(h: HeartNow, modifier: Modifier, open: () -> Unit)
     @Composable fun Icon(i: IconSpec, said: String?, modifier: Modifier, tint: Color)
     @Composable fun Need(n: NeedSpec, modifier: Modifier)
     @Composable fun Level(l: LevelSpec, modifier: Modifier)
@@ -144,6 +149,8 @@ class ActionSpec(val id: String, val title: String, val icon: IconSpec, val enab
 
 /** Remote's keys and trackpad: over the page when the shell is there, over black in full screen (then [dark] is used). */
 data class Deck(val bg: Color, val pad: Color, val padEdge: Color, val key: Color, val ink: Color, val dim: Color, val lit: Color, val onLit: Color, val radius: Float) {
+    /** A key is smaller than the pad: never rounder than 12. */
+    val keyShape get() = androidx.compose.foundation.shape.RoundedCornerShape(minOf(radius, 12f).dp)
     companion object {
         fun dark(accent: Color) = Deck(Color(0xFF121212), Color(0xFF242424), Color.White.copy(alpha = 0.1f), Color.White.copy(alpha = 0.11f), Color.White, Color.White.copy(alpha = 0.6f), accent, Color.Black, 16f)
     }
