@@ -246,6 +246,7 @@ open class ClassicSkin(final override val id: String) : Skin {
     @Composable override fun Heart(s: HeartState) = ClassicHeart(s)
     @Composable override fun Tools(s: ToolsState) = ClassicTools(s)
     @Composable override fun Space(s: SpaceState) = ClassicSpace(s)
+    @Composable override fun Own() {}
 
     // MARK: Surfaces and words
 

@@ -329,6 +329,7 @@ private fun ThemeSection(link: MacLink, flash: (String) -> Unit) {
         Text("Light or dark", style = MaterialTheme.typography.bodyLarge, color = p.text, modifier = Modifier.padding(top = 8.dp))
         val opts = listOf("auto" to "Auto", "light" to "Light", "dark" to "Dark")
         Choice(opts, if (modes) lightDark else "", Modifier.padding(top = 6.dp), enabled = modes) { Core.theme.setMode(it) }
+        LocalSkin.current.Own()
         if (!follows && choice != macID && mode == "full" && phase == Phase.Ready) {
             val picked = Palette.all.firstOrNull { it.id == choice }?.name ?: choice
             OutlinedButton(onClick = {

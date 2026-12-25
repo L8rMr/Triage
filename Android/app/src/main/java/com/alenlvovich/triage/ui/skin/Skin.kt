@@ -70,6 +70,9 @@ interface Skin {
     @Composable fun Tools(s: ToolsState)
     @Composable fun Space(s: SpaceState)
 
+    /** Something only this theme lets you pick (the color of its case), under Light or dark in Settings › Appearance. */
+    @Composable fun Own()
+
     // surfaces and words
     @Composable fun Backdrop(modifier: Modifier, content: @Composable BoxScope.() -> Unit)
     /** A card. [first] and [last]: this is one row of a long card, and only the ends are rounded. */
