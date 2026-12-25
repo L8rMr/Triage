@@ -237,7 +237,7 @@ public sealed partial class MacSkin
     static readonly Col[] files = { new("", 34), new("Name", 0, "name"), new("Size", 84, "size", true), new("Kind", 112, "kind"), new("Last changed", 182, "date") };
     /// With two folders side by side, names get the room.
     static bool twoFolders;
-    public override Col[] FileColumns => twoFolders ? files[..3] : files;
+    public override Col[] FileColumns => (twoFolders ? files[..3] : files).Select(c => c with { Width = c.Width / Math.Max(1, Look.TextScale) }).ToArray();      // the letters in a list stay one size, so its columns do too
     /// Words after a column of numbers stand a little away from them.
     static double After(Col[] cols, int i) => i > 0 && cols[i - 1].Right && !cols[i].Right ? 10 : 0;
     public override RowBox TableRow(Col[] cols, IList<UIElement?> cells, bool on, bool alt)

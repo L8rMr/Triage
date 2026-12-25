@@ -104,7 +104,7 @@ public sealed partial class MacSkin : Skin
     public override void Paint(DrawingContext dc, Part part, Rect r, State s)
     {
         r = new Rect(Math.Round(r.X), Math.Round(r.Y), Math.Round(r.Width), Math.Round(r.Height));
-        if (r.Width < 2 || r.Height < 2) return;
+        if (r.Width < 2 || r.Height < 2) return; if (part == Part.Search) part = Part.Field;
         Rect Mid(double w, double h) => new(r.X + Math.Floor((r.Width - w) / 2), r.Y + Math.Floor((r.Height - h) / 2), w, h);
         Rect Shadowed() { var a = new Rect(r.X, r.Y, r.Width - 1, r.Height - 1); Ink.Shadow(dc, a); return a; }
         switch (part)

@@ -98,7 +98,7 @@ public sealed class MacWin : Grid
 public sealed class MacScroll : ScrollViewer
 {
     public bool SizeBox;
-    public MacScroll() { VerticalScrollBarVisibility = ScrollBarVisibility.Visible; HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled; Focusable = false; }
+    public MacScroll() { VerticalScrollBarVisibility = ScrollBarVisibility.Visible; HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled; Focusable = false; WholeRows.On(this); }
     public override void OnApplyTemplate()
     {
         base.OnApplyTemplate();

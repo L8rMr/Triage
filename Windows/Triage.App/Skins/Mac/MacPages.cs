@@ -33,7 +33,7 @@ public sealed partial class MacSkin
         if (shell.View is MacShell v) { v.Search = finder; finder.Unloaded += (_, _) => { if (v.Search == finder && shell.Route != "home") v.Search = null; }; }
         var hello = Large(HomePage.Greeting + "."); AutomationProperties.SetHeadingLevel(hello, AutomationHeadingLevel.Level1); var calm = BpmWord.Level(Vitals.Bpm) == 0;
         var look = Stack(At(Small(Vitals.Now.ToString("dddd, MMMM d")), 0, -3).Also(t => t.HorizontalAlignment = HorizontalAlignment.Right), Columns((At(Bold("Find:"), 0, 3, 8), GridLength.Auto), (finder, Rest)).Also(g => g.Margin = new Thickness(0, 6, 0, 0)), At(Small("Find a file, or say what you want done"), 42, 5));
-        var top = Columns((Stack(hello, At(Ui.T(h.Sentence + (Needs.Count > 0 && calm ? " Otherwise your PC is running easy." : ""), 13), 0, 6)), Rest), (look, new GridLength(290))).Also(g => { g.Margin = new Thickness(18, 14, 16, 0); g.Height = 61; g.SizeChanged += (_, e) => g.ColumnDefinitions[1].Width = new GridLength(e.NewSize.Width < 620 ? 230 : 290); });
+        var top = Columns((Stack(hello, At(Ui.T(h.Sentence + (Needs.Count > 0 && calm ? " Otherwise your PC is running easy." : ""), 13), 0, 6)), Rest), (look, new GridLength(290))).Also(g => { g.Margin = new Thickness(18, 14, 16, 0); g.Height = Big ? 67 : 61; g.SizeChanged += (_, e) => g.ColumnDefinitions[1].Width = new GridLength(e.NewSize.Width < 620 ? 230 : 290); });
 
         var col = new StackPanel(); col.Children.Add(top); col.Children.Add(Line1());
         foreach (var n in h.Waiting) { col.Children.Add(NeedRow(n)); col.Children.Add(Line1()); }
