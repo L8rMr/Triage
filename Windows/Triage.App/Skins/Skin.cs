@@ -19,6 +19,8 @@ public enum Part
     Main, Other, Link, Icon, Choice, Nav, NavChild, Chip, Tile, Act, Tick, Radio, Switch, Head, Row, Line, MenuItem, Thumb, Knob, Caption, CaptionClose,
     // surfaces
     Page, Side, Card, Need, Well, Menu, Dialog, Toast, Tip, Tag, Badge, Field, ChoiceFrame, Window, Panel, Code,
+    /// The face of a drop-down (a field, unless the skin draws it another way) and the line between groups in a menu.
+    Popup, MenuLine,
 }
 
 public readonly record struct State(bool Hover = false, bool Down = false, bool On = false, bool Focus = false, bool Off = false, bool Partial = false, bool Alt = false, bool Inactive = false);
@@ -29,6 +31,9 @@ public sealed record PulseStyle
     public double Width = 2, Speed = 165, Gap = 30, Old = 0.45, Glow, Base = 0.8, Top = 0.06, Fade = 16, Dot = 1.5;
     /// The size of one dot in a theme drawn in dots: the line is snapped to them. 0: a smooth line.
     public double Pixel;
+    /// Only in a theme drawn in dots. Pen: how many dots thick the line is. Head: a round pen point, this many dots from its middle (0: a
+    /// square, -1: none). Dither: past the gap the old line comes back dot by dot over this length, never gray.
+    public int Pen = 1, Head; public double Dither;
     public Func<double, Color> Color = _ => Colors.LimeGreen;      // by bpm
     public Brush? Grid; public double GridStep;                    // 0: a square is a fifth of a second, as on real paper
     public Brush? Back;
@@ -128,6 +133,15 @@ public abstract partial class Skin
     /// Crisp whole-pixel letters at 100%, smooth ones above. Pixel themes return Display always.
     public virtual TextFormattingMode Formatting(double dpi) => dpi < 1.25 ? TextFormattingMode.Display : TextFormattingMode.Ideal;
     public virtual bool Smooth => T.Pixel == 0;
+    /// The font of small words where only one can be asked for: tips, charts, and hints.
+    public virtual FontFamily SmallFont => Font;
+    /// How much bigger or smaller the whole window is drawn than Windows asks for, so a theme made of dots can keep each dot a whole
+    /// number of the screen's own pixels (at 125% or 150%).
+    public virtual double Zoom(double dpi) => 1;
+    internal double ZoomNow => Zoom(Dpi);
+    internal static double Dpi => TriageApplication.Current?.Main is { } w ? VisualTreeHelper.GetDpi(w).DpiScaleX : 1;
+    /// Black and white only: icons swap the two when the words around them are white.
+    public virtual bool OneBit => false;
     /// Fades and slides: off with Reduce motion, and in themes from before they existed.
     public virtual bool Animates => !Look.ReduceMotion && !Demo.On;
 
@@ -212,6 +226,7 @@ public abstract partial class Skin
     /// The corner of a part. Half the height or more makes a pill.
     public virtual double Corner(Part p) => p switch
     {
+        Part.Popup => Corner(Part.Field),
         Part.Main or Part.Other or Part.Choice or Part.ChoiceFrame or Part.Field or Part.Icon or Part.Chip or Part.Switch or Part.Radio or Part.Badge or Part.Tag or Part.Toast => T.Radius >= 4 ? 99 : T.Radius,
         Part.Tick => Math.Min(5, T.Radius), Part.NavChild or Part.Tip => Math.Min(7, T.Radius), Part.Menu => T.Radius * 1.5, Part.Card or Part.Need or Part.Well or Part.Panel => T.Radius * 1.75, Part.Dialog => T.Radius * 2, _ => T.Radius,
     };
@@ -219,9 +234,11 @@ public abstract partial class Skin
     /// Paints a part's background and edges. The words on top are colored by InkOf.
     public virtual void Paint(DrawingContext dc, Part part, Rect r, State s)
     {
+        if (part == Part.Popup) { Paint(dc, Part.Field, r, s); return; }
         var c = Corner(part);
         switch (part)
         {
+            case Part.MenuLine: Fill(dc, new Rect(r.X, r.Y + Math.Floor(r.Height / 2), r.Width, 1), T.LineUp); return;
             case Part.Main: Fill(dc, r, s.Off ? T.Track : s.Down ? Tokens.Blend(ButtonFill, Colors.Black, 0.2) : s.Hover ? Tokens.Blend(ButtonFill, T.Ink, 0.1) : ButtonFill, radius: c); break;
             case Part.Other: Fill(dc, r, s.Down || s.On ? T.Selection : s.Hover ? T.Hover : Colors.Transparent, s.Off ? T.Track : T.Edge, c); break;
             case Part.Icon: Fill(dc, r, s.On || s.Down ? T.Selection : s.Hover ? T.Hover : Colors.Transparent, radius: c); break;
@@ -277,6 +294,7 @@ public abstract partial class Skin
     /// The color of the words and icons on a part.
     public virtual Brush InkOf(Part part, State s) => part switch
     {
+        Part.Popup => InkOf(Part.Field, s),
         _ when s.Off => B(T.Faint, part is Part.Icon ? 0.6 : 1),
         Part.Main => B(ButtonText), Part.Link => B(Accent), Part.Icon => B(s.On ? Accent : T.Ink), Part.Choice => s.On ? B(ChoiceFill is { } f ? Tokens.On(f) : T.SelectionInk) : B(T.Dim), Part.Badge => B(T.WarnInk),
         Part.Nav or Part.NavChild => B(s.On ? T.SelectionInk : T.Ink), Part.Head => B(s.On || s.Hover ? T.Ink : T.Dim), Part.CaptionClose when s.Hover || s.Down => Brushes.White, _ => B(T.Ink),
@@ -284,6 +302,7 @@ public abstract partial class Skin
     /// Space around what's inside a part.
     public virtual Thickness PadOf(Part part) => part switch
     {
+        Part.Popup => PadOf(Part.Field), Part.MenuLine => new(PadOf(Part.MenuItem).Left, 0, PadOf(Part.MenuItem).Right, 0),
         Part.Main or Part.Other => new(16, 0, 16, 0), Part.Link => new(4, 0, 4, 0), Part.Choice => new(14, 0, 14, 0), Part.ChoiceFrame => new(3), Part.Chip => new(12, 0, 12, 0), Part.Nav => new(10, 0, 10, 0), Part.NavChild => new(40, 0, 10, 0),
         Part.Row => new(10, 0, 10, 0), Part.MenuItem => new(12, 0, 12, 0), Part.Menu => new(5), Part.Tag => new(8, 0, 8, 1), Part.Badge => new(4, 0, 4, 0), Part.Card => new(16), Part.Need => new(16, 14, 16, 14), Part.Well => new(14), Part.Code => new(16, 12, 16, 12),
         Part.Dialog => new(24, 22, 24, 20), Part.Tip => new(9, 5, 9, 6), Part.Toast => new(18, 0, 14, 0), Part.Field => new(12, 0, 12, 0), Part.Panel => new(16), _ => new(0),
@@ -291,13 +310,14 @@ public abstract partial class Skin
     /// How tall a part is; NaN when its insides decide.
     public virtual double HeightOf(Part part, bool small = false) => part switch
     {
+        Part.Popup => HeightOf(Part.Field, small), Part.MenuLine => 11,
         Part.Main or Part.Other or Part.Link or Part.Icon => small && part != Part.Icon ? T.ButtonH - 4 : T.ButtonH, Part.ChoiceFrame or Part.Field => T.FieldH, Part.Choice => T.FieldH - 6, Part.Chip => T.ButtonH - 4,
         Part.Nav => T.Tab, Part.NavChild => 22, Part.Row => 34, Part.Line => T.Row, Part.MenuItem => 28, Part.Head => 28, Part.Tick or Part.Radio => 18, Part.Switch => 24, Part.Badge => 16, Part.Tag => 20, Part.Toast => 40, Part.Knob => 26, _ => double.NaN,
     };
     /// How far the insides move while a part is pressed (1, 1 in the nineties).
     public virtual Vector Nudge(Part part, State s) => new(0, 0);
 
-    public sealed record MeterLook(double Fraction, double? Mark, bool Past, bool Warn, bool Live, bool Raised);
+    public sealed record MeterLook(double Fraction, double? Mark, bool Past, bool Warn, bool Live, bool Raised, bool Slider = false);
     public virtual double MeterHeight => 12;
     /// A bar with the small mark where Triage speaks up. `r` is MeterHeight tall.
     public virtual void PaintMeter(DrawingContext dc, Rect r, MeterLook m)

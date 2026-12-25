@@ -59,6 +59,13 @@ public abstract partial class Skin
     public virtual double ThumbInset => 4;
     /// More XAML for the resource dictionary, if a skin needs a whole template of its own.
     public virtual string MoreStyles => "";
+    /// XAML for Windows' scroll bars, when moving Part.Thumb isn't enough (arrows, a thumb of one size). Null: the usual ones.
+    public virtual string? ScrollBars => null;
+    /// Setters for the hint inside an empty field, as XAML attributes.
+    public virtual string HintLook => "";
+    /// How heavy the words in menus and drop-downs are, and the room kept on the left of a menu for a check mark (0: only when there is one).
+    public virtual FontWeight MenuWeight => FontWeights.Normal;
+    public virtual double MenuMark => 0;
 
     // MARK: Pressed things
 
@@ -352,6 +359,10 @@ public abstract partial class Skin
     public virtual Col[] FileColumns { get; } = { new("", 34), new("Name", 0, "name"), new("Changed", 120, "date"), new("Size", 88, "size", true), new("Kind", 110, "kind") };
     public virtual string FileDate(DateTime d) => FilesPage.Short(d);
 
+    /// Space around the rows of a folder, and around the names of its columns.
+    public virtual Thickness ListPad => new(0, 4, 8, 12);
+    public virtual Thickness HeadPad => new(0, 0, ListPad.Right, 0);
+
     // MARK: Tables
 
     /// A row was picked or let go. True: the skin showed it itself (only the name, say), so the words keep their colors.
@@ -454,6 +465,8 @@ public abstract partial class Skin
     /// The colors of a map of sizes, biggest first. A few shades that text reads on.
     public virtual Color MapColor(int i, bool folder) => Tokens.Blend(T.Selection, T.Bg, folder ? 0.12 * (i % 4) : 0.55);
     public virtual Color MapInk(int i, bool folder) => T.Ink;
+    /// One box of the map. True: the skin drew it, words and all.
+    public virtual bool PaintMapBox(DrawingContext dc, Rect r, int i, bool folder, bool hot, string name, string size) => false;
 }
 
 /// A row you can point at and click, without the weight of a button (a folder can have thousands).
@@ -511,7 +524,7 @@ public sealed class Meter : FrameworkElement
         var w = ActualWidth; if (w <= 0) return;
         var f = Inset > 0 ? (Inset + Math.Clamp(Fraction, 0, 1) * (w - 2 * Inset)) / w : Fraction;
         dc.DrawRectangle(Brushes.Transparent, null, new Rect(RenderSize));
-        Skin.Current.PaintMeter(dc, new Rect(RenderSize), new Skin.MeterLook(f, MarkAt, Past, Warn, Live, Raised));
+        Skin.Current.PaintMeter(dc, new Rect(RenderSize), new Skin.MeterLook(f, MarkAt, Past, Warn, Live, Raised, Inset > 0));
     }
 }
 

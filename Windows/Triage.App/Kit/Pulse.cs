@@ -135,13 +135,30 @@ public sealed class PulseLine : FrameworkElement
                 {
                     double top = double.MaxValue, bottom = double.MinValue;
                     for (var q = x; q <= x + p; q += 0.5) { var y = Snap(q); top = Math.Min(top, y); bottom = Math.Max(bottom, y); }
-                    c.BeginFigure(new Point(x, top), true, true); c.LineTo(new Point(x + p, top), false, false); c.LineTo(new Point(x + p, bottom + p), false, false); c.LineTo(new Point(x, bottom + p), false, false);
+                    c.BeginFigure(new Point(x, top), true, true); c.LineTo(new Point(x + p * s.Pen, top), false, false); c.LineTo(new Point(x + p * s.Pen, bottom + p * s.Pen), false, false); c.LineTo(new Point(x, bottom + p * s.Pen), false, false);
                 }
             }
             else for (var i = 0; i < ys.Length; i++) { var pt = new Point(i / 2.0, b - amp * ys[i]); if (i == 0) c.BeginFigure(pt, false, false); else c.LineTo(pt, true, true); }
         }
         g.Freeze();
         return g;
+    }
+
+    static readonly int[] bayer = { 0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5 };
+    /// The old line between two places, thicker with dots the farther along it is.
+    StreamGeometry? Dots(PulseStyle s, double from, double to)
+    {
+        double p = s.Pixel, b = h * s.Base, amp = b - h * s.Top; double Snap(double at) => Math.Round((b - amp * old[Math.Clamp((int)(at * 2), 0, old.Length - 1)]) / p);
+        var g = new StreamGeometry();
+        using (var c = g.Open())
+            for (var x = from; x < to; x += p)
+            {
+                double top = double.MaxValue, bottom = double.MinValue; for (var q = x; q <= x + p; q += 0.5) { var y = Snap(q); top = Math.Min(top, y); bottom = Math.Max(bottom, y); }
+                var col = (int)Math.Round(x / p); var level = (x - from) / Math.Max(1, to - from) * 16;
+                for (var y = (int)top; y <= bottom + s.Pen - 1; y++)
+                    if (bayer[(y & 3) * 4 + (col & 3)] < level) { c.BeginFigure(new Point(x, y * p), true, true); c.LineTo(new Point(x + p, y * p), false, false); c.LineTo(new Point(x + p, (y + 1) * p), false, false); c.LineTo(new Point(x, (y + 1) * p), false, false); }
+            }
+        g.Freeze(); return g;
     }
 
     protected override void OnRender(DrawingContext dc)
@@ -182,9 +199,19 @@ public sealed class PulseLine : FrameworkElement
         if (still) { Draw(freshLine, 0, w); return; }
         var p = s.Pixel; double at = p > 0 ? Math.Floor(head / p) * p : head, back = Flat(head + s.Gap); if (p > 0) back = Math.Ceiling(back / p) * p;
         Draw(freshLine, 0, at);
+        if (p > 0 && s.Dither > 0 && back < w)
+        {
+            var end = Math.Min(w, back + s.Dither); if (Dots(s, back, end) is { } some) dc.DrawGeometry(Skin.B(color), null, some);
+            back = end;
+        }
         if (back < w) Draw(oldLine ??= Line(old, s), back, w);
         var y = h * s.Base - (h * s.Base - h * s.Top) * fresh[Col(head)];
-        if (p > 0) dc.DrawRectangle(Skin.B(color), null, new Rect(at, Math.Round(y / p) * p - p, p * 2, p * 2));
+        if (p > 0 && s.Head != 0)
+        {
+            double cy = Math.Round(y / p), cx = at / p; int r = s.Head;
+            for (var j = -r; j <= r; j++) { var half = 0; while (half < r && (half + 1) * (half + 1) + j * j <= r * r + 1) half++; if (j * j <= r * r + 1) dc.DrawRectangle(Skin.B(color), null, new Rect((cx - half) * p, (cy + j) * p, (2 * half + 1) * p, p)); }
+        }
+        else if (p > 0) dc.DrawRectangle(Skin.B(color), null, new Rect(at, Math.Round(y / p) * p - p, p * 2, p * 2));
         else if (s.Dot > 0) dc.DrawEllipse(Skin.B(color), null, new Point(head, y), s.Width * s.Dot, s.Width * s.Dot);
     }
 

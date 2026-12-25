@@ -34,7 +34,7 @@ public static class ChartWords
     /// `anchor`: 0 starts at x, 0.5 is centered on it, 1 ends there.
     public static double Draw(DrawingContext dc, string text, double x, double y, double anchor = 0, Brush? ink = null, bool bold = false)
     {
-        var t = new FormattedText(text, System.Globalization.CultureInfo.CurrentUICulture, FlowDirection.LeftToRight, new Typeface(Look.Font, FontStyles.Normal, bold ? FontWeights.SemiBold : FontWeights.Normal, FontStretches.Normal),
+        var t = new FormattedText(text, System.Globalization.CultureInfo.CurrentUICulture, FlowDirection.LeftToRight, new Typeface(Skin.Current.SmallFont, FontStyles.Normal, bold ? FontWeights.SemiBold : FontWeights.Normal, FontStretches.Normal),
             Skin.Current.ChartWord * Look.TextScale, ink ?? Look.Secondary, 1.25);
         dc.DrawText(t, new Point(x - t.Width * anchor, y));
         return t.Width;
@@ -163,6 +163,7 @@ public sealed class Treemap : FrameworkElement
         for (var i = 0; i < laid.Count; i++)
         {
             var (r, tag, label, size) = laid[i]; var folder = tag is not DiskNode { Dir: false };
+            if (k.PaintMapBox(dc, r, i, folder, i == hover, label, Fmt.Bytes(size))) continue;
             var inner = new Rect(r.X + 1, r.Y + 1, Math.Max(0, r.Width - 2), Math.Max(0, r.Height - 2));
             dc.DrawRoundedRectangle(Skin.B(k.MapColor(i, folder)), i == hover ? new Pen(Look.Text, 2) : new Pen(Skin.B(k.T.Edge), 1), inner, round, round);
             if (inner.Width < 60 || inner.Height < 30) continue;

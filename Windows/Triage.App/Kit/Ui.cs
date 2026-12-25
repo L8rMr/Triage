@@ -197,6 +197,7 @@ public static class Win
         TextOptions.SetTextFormattingMode(w, Skin.Current.Formatting(VisualTreeHelper.GetDpi(w).DpiScaleX));
         TextOptions.SetTextRenderingMode(w, Skin.Current.Smooth ? TextRenderingMode.Auto : TextRenderingMode.Aliased);
         w.Content = Skin.Current.WindowFrame(w, w.Title, body);
+        if (Skin.Current.ZoomNow is var z && Math.Abs(z - 1) > 0.001 && w.Content is FrameworkElement f) f.LayoutTransform = new ScaleTransform(z, z);
     }
 }
 
