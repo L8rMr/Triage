@@ -1,0 +1,38 @@
+{
+  "id": "xp",
+  "name": "Windows XP",
+  "era": "2001 · Luna",
+  "about": "A blue title bar, a task pane that says what you can do here, and a pulse on a dark green screen.",
+  "scheme": "light",
+  "tint": false,
+  "pixel": 0,
+  "fonts": {"body": "DejaVu Sans Condensed", "bold": "DejaVu Sans Condensed", "title": "Libre Franklin", "mono": "system-mono", "number": "Libre Franklin"},
+  "sizes": {"body": 11, "small": 11, "title": 28, "h1": 28, "h2": 12, "number": 28},
+  "metrics": {"row": 19, "button": 23, "field": 21, "tab": 20, "radius": 3, "border": 1, "pad": 20, "gap": 12, "sidebar": 212},
+  "light": {"bg": "#FFFFFF", "surface": "#ECE9D8", "sidebar": "#7DA3E8", "ink": "#000000", "dim": "#4B4B4B", "line": "#ACA899", "accent": "#316AC5", "accentInk": "#FFFFFF", "good": "#3DFF55", "busy": "#FFC23D", "warn": "#FF7A5C", "selection": "#316AC5", "selectionInk": "#FFFFFF", "field": "#FFFFFF", "button": "#F5F4EA", "buttonInk": "#000000"},
+  "pulse": {"width": 1.6, "color": "good", "grid": "screenGrid", "glow": 0, "gap": 12, "old": 1},
+  "phone": {
+    "sizes": {"body": 15, "small": 13, "title": 17, "h1": 22, "h2": 15, "number": 28},
+    "metrics": {"row": 52, "button": 48, "field": 44, "tab": 46, "radius": 4, "border": 1, "pad": 16, "gap": 12, "sidebar": 0}
+  },
+  "more": {
+    "light": {"faceLine": "#C5C1AC", "title": "#0A2F86", "process": "#3C5A99", "link": "#0B3FB3", "paneInk": "#1549A5", "groupBody": "#D8E1F8", "firstBody": "#EFF3FF", "softSelection": "#C1D2EE", "fieldEdge": "#7F9DB9", "sorted": "#F5F5F0", "note": "#FFFFE1", "noteEdge": "#8C8A5E", "balloon": "#FFFFE1", "balloonEdge": "#000000", "hotTop": "#FEE9BE", "hotSide": "#F9CB73", "hotBottom": "#E89A12", "tab": "#F7A21B", "defaultTop": "#CFE1FD", "defaultSide": "#A9C3F5", "defaultBottom": "#6D8FE6", "disabled": "#6A6858", "disabledFill": "#F5F4EA", "pressedTop": "#D5D0C1", "hint": "#5F5F5F", "menuEdge": "#808080", "checkEdge": "#1C5180", "rowPicked": "#EEF3FD", "screen": "#04110A", "screenGrid": "#0E5A35", "screenText": "#7DFF8A", "screenOld": "#1FA53A", "pieStays": "#5C8FEA", "pieTicked": "#F6A21E", "pieCouldGo": "#FBE09A", "pieFree": "#F4F7FC", "badge": "#C32A10", "titleShadow": "#0A1F83"},
+    "gradients": {"titleBar": [[0, "#0B49C4"], [5, "#5AA6FF"], [10, "#3A8BF8"], [22, "#0F62E6"], [42, "#0957DD"], [74, "#0A5FEB"], [88, "#0C68F5"], [95, "#0A52D8"], [100, "#0938AC"]], "titleBarOff": [[0, "#5B77C4"], [6, "#8FA9E6"], [14, "#6883CC"], [40, "#516DBB"], [80, "#5571C0"], [94, "#4C67B4"], [100, "#3F589F"]], "pane": [[0, "#7DA3E8"], [100, "#5F74D3"]], "groupHead": [[35, "#FFFFFF"], [100, "#C4D2F7"]], "firstHead": [[0, "#0F43AE"], [100, "#2D62D0"]]},
+    "goodNote": "good, busy, and warn are for the dark screen: on white, use words in ink with an icon",
+    "pulseStates": {"calm": "good", "busy": "busy", "hard": "warn"},
+    "pulseOldColor": "screenOld",
+    "preferFonts": {"windows": {"body": "Tahoma", "title": "Franklin Gothic Medium", "titleBar": "Trebuchet MS", "mono": "Lucida Console"}, "mac": {"body": "Tahoma", "titleBar": "Trebuchet MS"}},
+    "titleBarFont": "Fira Sans",
+    "iconSizes": {"toolbar": 24, "menu": 16, "tile": 48, "row": 32, "list": 16},
+    "iconShadow": {"grid": 48, "dx": 1.4, "dy": 1.4, "blur": 1, "color": "#0000006B", "from": 32},
+    "hotIcon": {"saturation": 1.15},
+    "disabledIcon": {"gray": 1, "opacity": 0.45},
+    "type": {"bar": [11, 14, 400], "page": [12, 16, 400], "wizardTitle": [15, 20, 700], "pageTitle": [28, 34, 500], "titleBar": [13, 16, 700], "code": [12, 16, 400], "phoneTitle": [17, 22, 700], "phoneHeadline": [22, 28, 500]},
+    "heights": {"titleBar": 30, "menuBar": 22, "toolbar": 38, "pulseBox": 60, "address": 26, "filesToolbar": 26, "statusBar": 22, "button": 23, "tab": 20, "tabChosen": 23, "field": 21, "menuRow": 20, "toolbarButton": 32, "listRow": 19, "tickRow": 52, "progress": 13, "scrollBar": 17, "phoneTop": 48, "phoneBottom": 52, "phoneRow": 52},
+    "radii": {"windowTop": 8, "groupTop": 4, "button": 3, "tab": 3, "balloon": 7, "phoneButton": 4},
+    "screenGrid": 12,
+    "pulseBeats": {"corner": 3, "home": 4, "heart": 7, "phoneBar": 2, "phoneHome": 4},
+    "pulseSeconds": {"corner": 2.3, "home": 3.1, "heart": 5.4, "phoneBar": 1.5, "phoneHome": 3.1},
+    "pulseGapBeats": 0.25
+  }
+}

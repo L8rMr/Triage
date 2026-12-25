@@ -1,0 +1,31 @@
+{
+  "id": "gnome",
+  "name": "Linux",
+  "era": "Ubuntu · GNOME",
+  "about": "Header bars, boxed lists, and Ubuntu orange. Light and dark.",
+  "scheme": "both",
+  "tint": true,
+  "pixel": 0,
+  "fonts": {"body": "Ubuntu", "bold": "Ubuntu", "title": "Ubuntu", "mono": "Ubuntu Sans Mono", "number": "Ubuntu"},
+  "sizes": {"body": 14.67, "small": 12.5, "title": 26.5, "h1": 26.5, "h2": 14.67, "number": 26.5},
+  "metrics": {"row": 54, "button": 34, "field": 34, "tab": 34, "radius": 9, "border": 1, "pad": 24, "gap": 12, "sidebar": 232},
+  "light": {"bg": "#FAFAFB", "surface": "#FFFFFF", "sidebar": "#EBEBED", "ink": "#333338", "dim": "#5F5F65", "line": "#00000612", "accent": "#D04514", "accentInk": "#FFFFFF", "good": "#00703A", "busy": "#855000", "warn": "#B01018", "selection": "#E9542040", "selectionInk": "#333338", "field": "#00000614", "button": "#00000614", "buttonInk": "#333338"},
+  "dark": {"bg": "#222226", "surface": "#FFFFFF14", "sidebar": "#2E2E32", "ink": "#FFFFFF", "dim": "#BDBDC1", "line": "#0000065C", "accent": "#D04514", "accentInk": "#FFFFFF", "good": "#78E9AB", "busy": "#FFC252", "warn": "#FF938C", "selection": "#E9542040", "selectionInk": "#FFFFFF", "field": "#FFFFFF1A", "button": "#FFFFFF1A", "buttonInk": "#FFFFFF"},
+  "pulse": {"width": 2, "color": "orange", "grid": null, "glow": 0, "gap": 0, "old": 1},
+  "phone": {
+    "sizes": {"body": 16, "small": 13.5, "title": 28, "h1": 28, "h2": 16, "number": 28},
+    "metrics": {"row": 58, "button": 44, "field": 44, "tab": 58, "radius": 12, "border": 1, "pad": 16, "gap": 18, "sidebar": 0}
+  },
+  "more": {
+    "light": {"border": "#0000061F", "hover": "#0000060E", "chosen": "#00000614", "buttonHover": "#0000061F", "buttonDown": "#0000063D", "track": "#0000061F", "checkOff": "#0000067A", "shade": "#0000063D", "warnBg": "#E01B2424", "tooltip": "#000000CC", "view": "#FFFFFF", "headerBar": "#FFFFFF", "places": "#F3F3F5", "dialog": "#FAFAFB", "menu": "#FFFFFF", "toast": "#505053", "orange": "#E95420", "orangeText": "#B93D10", "heart": "#E95420", "processor": "#1C71D8", "memory": "#9141AC", "storage": "#1B7F91", "heat": "#8A5A33", "battery": "#1F8A54", "network": "#5F7387"},
+    "dark": {"border": "#FFFFFF26", "hover": "#FFFFFF12", "chosen": "#FFFFFF1A", "buttonHover": "#FFFFFF26", "buttonDown": "#FFFFFF4C", "track": "#FFFFFF26", "checkOff": "#FFFFFF7F", "shade": "#0000067F", "warnBg": "#E01B2424", "tooltip": "#000000CC", "view": "#1D1D20", "headerBar": "#2E2E32", "places": "#28282C", "dialog": "#36363A", "menu": "#36363A", "toast": "#505053", "orange": "#E95420", "orangeText": "#FF9C5B", "heart": "#E95420", "processor": "#62A0EA", "memory": "#C061CB", "storage": "#4FB3C6", "heat": "#CDAB8F", "battery": "#33D17A", "network": "#9FB3C6"},
+    "iconSizes": {"desktop": 16, "phone": 20, "empty": 72},
+    "type": {"title1": [26.5, 32, 700], "title2": [20, 26, 700], "title4": [17.33, 22, 700], "heading": [14.67, 20, 700], "body": [14.67, 20, 400], "small": [12.5, 17, 400]},
+    "radii": {"window": 15, "alert": 18, "sheet": 15, "card": 12, "button": 9, "field": 9, "row": 9, "inner": 6, "check": 6, "menu": 15},
+    "heights": {"headerBar": 47, "phoneHeaderBar": 56, "button": 34, "pill": 42, "phonePill": 50, "dialogButton": 44, "sidebarRow": 36, "row": 54, "fileRow": 40, "columnHead": 28, "beatBar": 86, "phoneBeatBar": 54},
+    "pulseStyle": "slides left, newest at the right, no gap",
+    "pulseFill": [26, 3],
+    "pulsePlaces": {"home": [108, 150], "heart": [128, 150], "phoneHome": [112, 120], "beatBar": [54, 95], "tray": [56, 95]},
+    "pulseStates": {"calm": "orange", "busy": "orange", "hard": "orange"}
+  }
+}
