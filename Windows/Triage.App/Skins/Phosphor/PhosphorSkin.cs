@@ -217,7 +217,8 @@ public sealed class PhosphorSkin : Skin
     public override FrameworkElement Radio(bool on, Action act, string name) => new Press(Part.Radio, null, act, name) { On = on, Width = 3 * CW, Height = CH, VerticalAlignment = VerticalAlignment.Center };
     public override FrameworkElement Switch(bool on, Action<bool> changed, string name)
     {
-        Press p = null!; p = new Press(Part.Switch, null, () => { p.On = !p.On; changed(p.On); }, name) { On = on, Width = 9 * CW, Height = CH, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Left }; return p;
+        Press p = null!; p = new Press(Part.Switch, null, () => { p.On = !p.On; changed(p.On); }, name) { On = on, Width = 9 * CW, Height = CH, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Left };
+        return new Border { Child = p, Padding = new Thickness(CW, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };      // a blank column between it and the words before it
     }
 
     // MARK: Words with a job
@@ -402,7 +403,7 @@ public sealed class PhosphorSkin : Skin
     /// The tray's panel: the heart line with its number beside it, then the one of three that's open.
     public override FrameworkElement? Tray(TrayParts p)
     {
-        p.Free(); FreshKeys(); var v = new StackPanel { Width = 40 * CW, Margin = new Thickness(2 * CW - 4, 0, 2 * CW - 4, 0) }; p.Head.Margin = p.Pulse.Margin = p.Body.Margin = default; p.Pulse.Height = 3 * CH;
+        p.Free(); if (p.Buttons.Parent is Panel old) old.Children.Remove(p.Buttons); FreshKeys(); var v = new StackPanel { Width = 40 * CW, Margin = new Thickness(2 * CW - 4, 0, 2 * CW - 4, 0) }; p.Head.Margin = p.Pulse.Margin = p.Body.Margin = default; p.Pulse.Height = 3 * CH;
         var top = new Grid(); top.ColumnDefinitions.Add(new ColumnDefinition()); top.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(10 * CW) }); top.Children.Add(p.Pulse);
         var beat = new Live(() => Ui.V(0, Glass.Line(1, Bold($"{Vitals.Bpm:0}"), Plain(" bpm")), Glass.Line(1, Half(Vitals.Word)))) { Margin = new Thickness(CW, CH, 0, 0) }; Grid.SetColumn(beat, 1); top.Children.Add(beat); v.Children.Add(top);
         v.Children.Add(new Live(() => Glass.Line(1, Needs.Count > 0 && !Demo.On ? Bold(Needs.Sentence) : Plain($"{Vitals.Computer} is on and doing well.")))); v.Children.Add(Rule(Lit.Half)); v.Children.Add(p.Tabs()); v.Children.Add(new Border { Height = CH / 2 }); v.Children.Add(p.Body); v.Children.Add(Rule(Lit.Half)); p.Buttons.Margin = default; v.Children.Add(p.Buttons);

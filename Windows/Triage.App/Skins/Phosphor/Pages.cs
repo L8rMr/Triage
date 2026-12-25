@@ -384,7 +384,7 @@ static class PhosphorPages
             foreach (FrameworkElement e in v.Children)
                 switch (e)
                 {
-                    case Box w: w.Height = 7 * CH - 8; w.Margin = new Thickness(0, 6, CW, 2); break;
+                    case Box w: w.Height = 5 * CH - 8; w.Margin = new Thickness(0, 6, CW, 2); break;
                     case Border { Height: < 3 } l: l.Height = 2; l.Margin = new Thickness(0, CH / 2 - 1, 0, CH / 2 - 1); break;
                     case Bracket b: b.HorizontalAlignment = HorizontalAlignment.Left; b.Margin = new Thickness(0, CH, 0, 0); break;
                     default: e.Margin = default; e.HorizontalAlignment = e is TextBlock ? HorizontalAlignment.Left : e.HorizontalAlignment; break;
