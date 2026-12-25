@@ -58,6 +58,8 @@ import SwiftUI
     // Controls
     func button(_ b: ButtonLook) -> AnyView
     func toggle(_ on: Bool, enabled: Bool) -> AnyView?
+    /// The switch goes before its words, like a tick box.
+    var toggleLeads: Bool { get }
     func check(_ s: CheckState, enabled: Bool) -> AnyView
     func choice(_ c: ChoiceLook) -> AnyView
     func menuLabel(_ text: String) -> AnyView
