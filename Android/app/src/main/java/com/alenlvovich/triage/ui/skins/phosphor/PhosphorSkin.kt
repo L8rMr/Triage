@@ -73,6 +73,7 @@ import com.alenlvovich.triage.ui.theme.Triage
 class PhosphorSkin : ClassicSkin("phosphor") {
     override val titlesInShell get() = true
     override val iconsFromKit get() = true
+    override val roundInList get() = true
     override val extras get() = listOf(
         Extra(SCAN, "Scan Lines", "The faint rows of a glass screen."),
         Extra(GLOW, "Glow", "The soft light around letters."),

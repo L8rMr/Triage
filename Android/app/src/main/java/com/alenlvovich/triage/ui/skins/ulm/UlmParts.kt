@@ -50,8 +50,10 @@ import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.findRootCoordinates
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -238,7 +240,7 @@ internal fun Scale(h: HeartNow, modifier: Modifier) {
             val big = v % 20 == 0; val x = (v - 40) * each
             drawRect(if (big) k.lit else k.litDim, Offset(x - line / 2, top), Size(line, (if (big) 14 else if (v % 10 == 0) 10 else 6).dp.toPx()))
             // the words keep their size: at large text only every other number has room
-            if (big && (fontScale < 1.2f || v % 40 == 20)) { val t = m.measure("$v", style); drawText(t, topLeft = Offset(x - t.size.width / 2f, top - t.size.height - 3.dp.toPx())) }
+            if (big && (fontScale < 1.2f || v % 40 == 20)) { val t = m.measure("$v", style); drawText(t, topLeft = Offset((x - t.size.width / 2f).coerceAtMost(size.width + 10.dp.toPx() - t.size.width), top - t.size.height - 3.dp.toPx())) }
         }
         drawRect(k.needle, Offset((at - 40) * each - line, top - 6.dp.toPx()), Size(2 * line, 25.dp.toPx()))
     }
@@ -251,19 +253,23 @@ internal fun Scale(h: HeartNow, modifier: Modifier) {
 internal fun Holes(across: Int, rows: Int, filled: Float, modifier: Modifier, up: Boolean = true) {
     val k = case
     Canvas(modifier) {
-        val pitch = size.width / (across - 0.34f); val r = pitch * 0.33f
-        for (i in 0 until across * rows) {
-            val col = i % across; val row = if (up) rows - 1 - i / across else i / across
-            val c = Offset(col * pitch + r, row * pitch + r); val f = (filled - i).coerceIn(0f, 1f)
+        val twice = if (rows == 1 && size.width >= WIDE.toPx()) 2 else 1; val wide = across * twice; val all = filled * twice
+        val pitch = size.width / (wide - 0.34f); val r = pitch * 0.33f
+        for (i in 0 until wide * rows) {
+            val col = i % wide; val row = if (up) rows - 1 - i / wide else i / wide
+            val c = Offset(col * pitch + r, row * pitch + r); val f = (all - i).coerceIn(0f, 1f)
             if (f < 0.999f) { drawCircle(k.hole, r - 0.4.dp.toPx(), c); drawCircle(k.holeLine, r - 0.4.dp.toPx(), c, style = Stroke(0.8.dp.toPx())) }
             if (f >= 0.999f) drawCircle(k.full, r, c) else if (f > 0.02f) clipRect(c.x - r, c.y - r, c.x - r + 2 * r * f, c.y + r) { drawCircle(k.full, r, c) }
         }
     }
 }
 
-/** A row of twenty, a twentieth each. */
+/** From here on a row has twice the holes, or they'd be as big as keys. */
+private val WIDE = 560.dp
+
+/** A row of twenty, a twentieth each; forty on a tablet. */
 @Composable
-internal fun HoleRow(fraction: Double, modifier: Modifier) = Box(modifier.fillMaxWidth().layout { m, c -> val w = c.maxWidth; val h = Math.round(w / 19.66f * 0.66f); val p = m.measure(androidx.compose.ui.unit.Constraints.fixed(w, h)); layout(w, h) { p.place(0, 0) } }) {
+internal fun HoleRow(fraction: Double, modifier: Modifier) = Box(modifier.fillMaxWidth().layout { m, c -> val w = c.maxWidth; val h = Math.round(w / (if (w >= WIDE.toPx()) 39.66f else 19.66f) * 0.66f); val p = m.measure(androidx.compose.ui.unit.Constraints.fixed(w, h)); layout(w, h) { p.place(0, 0) } }) {
     Holes(20, 1, (fraction * 20).toFloat(), Modifier.matchParentSize())
 }
 
@@ -299,6 +305,7 @@ internal val LocalRoll = compositionLocalOf { false }
 /** "What's driving it" as "what's driving it"; a name that belongs to someone keeps its capital. */
 internal fun small(s: String): String {
     val w = s.split(' ')
+    if (w.first() in setOf("What", "What's", "Get", "Why", "How", "The", "More", "Ask", "On", "In", "About", "Other", "Places", "Find")) return s.replaceFirstChar { it.lowercase() }
     val name = w.first().drop(1).any { it.isUpperCase() } || w.first() in setOf("Triage", "Windows", "Android", "Docker", "Wi-Fi") || w.getOrNull(1)?.firstOrNull()?.isUpperCase() == true && w.getOrNull(1) != "Trash" || '.' in s || '/' in s
     return if (name) s else s.replaceFirstChar { it.lowercase() }
 }
@@ -324,5 +331,16 @@ internal fun Modifier.letOut(by: Dp = 16.dp): Modifier = layout { m, c -> val x 
 internal fun Modifier.roll(k: Case, line: Color): Modifier = drawBehind {
     for (i in 1..3) drawRect(Color(0x0F23211E), Offset(-i.dp.toPx() / 2, i.dp.toPx()), Size(size.width + i.dp.toPx(), size.height))
     drawRect(k.paper); drawRect(line, style = Stroke(1.dp.toPx()))
+}
+/** Between rows. Where a row is let out to the screen's edge, its line still stops where the words do. */
+@Composable
+internal fun UlmHair(modifier: Modifier) {
+    val c = Triage.palette.stroke; val me = remember { arrayOfNulls<LayoutCoordinates>(1) }
+    Box(modifier.fillMaxWidth().height(1.dp).onGloballyPositioned { me[0] = it }.drawBehind {
+        val at = me[0]?.takeIf { it.isAttached }; val margin = 16.dp.toPx()
+        val x = at?.positionInRoot()?.x ?: 0f; val room = at?.findRootCoordinates()?.size?.width?.toFloat() ?: size.width
+        val from = (margin - x).coerceIn(0f, margin); val to = size.width - (x + size.width - (room - margin)).coerceIn(0f, margin)
+        drawRect(c, Offset(from, 0f), Size((to - from).coerceAtLeast(0f), size.height))
+    })
 }
 internal fun DrawScope.hair(c: Color, y: Float, from: Float = 0f) = drawRect(c, Offset(from, y), Size(size.width - from, 1.dp.toPx()))

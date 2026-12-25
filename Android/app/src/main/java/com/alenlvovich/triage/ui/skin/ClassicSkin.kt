@@ -141,6 +141,7 @@ open class ClassicSkin(final override val id: String) : Skin {
     override val modes: Boolean get() = id == "vitalos" || id == "apple" || id == "win11" || kit?.scheme == "both"
     override val extras: List<Extra> get() = emptyList()
     override val titlesInShell: Boolean get() = false
+    override val roundInList: Boolean get() = false
 
     /** The app's built-in colors, and the kit's where the app has none: the four new themes, and dark for themes that had only light. A finished skin uses `kit!!.palette(dark)`. */
     override fun palette(dark: Boolean): Palette {
@@ -582,16 +583,19 @@ fun Modifier.pastEdge(color: Color, top: Boolean = false) = drawBehind {
 /**
  * Call it first inside a Dialog that fills the screen (with decorFitsSystemWindows = false): its window then reaches under
  * the status bar and the gesture bar, where Android otherwise keeps a floating window out. Pad what's inside yourself.
+ * [light]: it covers the status bar with a light color, so the clock is dark (or the other way). [low]: it stands on the screen's bottom edge.
  */
 @Composable
-fun EveryEdge(dim: Float? = null) {
+fun EveryEdge(dim: Float? = null, light: Boolean? = null, low: Boolean = false) {
     val window = (androidx.compose.ui.platform.LocalView.current.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window ?: return
     androidx.compose.runtime.SideEffect {
         val fill = android.view.WindowManager.LayoutParams.MATCH_PARENT
         window.setLayout(fill, fill)
         window.addFlags(android.view.WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or android.view.WindowManager.LayoutParams.FLAG_LAYOUT_INSET_DECOR)
         if (android.os.Build.VERSION.SDK_INT >= 30) window.attributes = window.attributes.apply { fitInsetsTypes = 0; fitInsetsSides = 0 }
-        dim?.let { window.setDimAmount(it) }
+        dim?.let { window.setDimAmount(it); if (it == 0f) window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND) }      // a window that dims gets a white clock, whatever [light] says
+        light?.let { on -> androidx.core.view.WindowCompat.getInsetsController(window, window.decorView).run { isAppearanceLightStatusBars = on; isAppearanceLightNavigationBars = on } }
+        if (low) window.setGravity(android.view.Gravity.BOTTOM)
     }
 }
 

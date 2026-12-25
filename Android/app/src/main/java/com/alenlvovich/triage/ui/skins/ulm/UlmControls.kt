@@ -42,6 +42,7 @@ import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -286,7 +287,7 @@ internal fun UlmMenuItem(m: MenuSpec, modifier: Modifier) {
 @Composable
 internal fun UlmDialog(d: DialogSpec) = Dialog(d.close, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
     val p = Triage.palette; val t = MaterialTheme.typography
-    EveryEdge(0.42f)
+    EveryEdge(0.42f, low = true)
     var ready by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { delay(500); ready = true }
     Box(Modifier.fillMaxSize().clickable(remember { MutableInteractionSource() }, null, onClickLabel = "Close", onClick = d.close).statusBarsPadding().imePadding(), contentAlignment = Alignment.BottomCenter) {
@@ -309,7 +310,7 @@ internal fun UlmDialog(d: DialogSpec) = Dialog(d.close, DialogProperties(usePlat
 @Composable
 internal fun UlmSheet(close: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
     val p = Triage.palette
-    ModalBottomSheet(close, shape = RectangleShape, containerColor = p.bg, contentColor = p.text, tonalElevation = 0.dp, scrimColor = Color(0xFF23211E).copy(alpha = 0.42f), dragHandle = null) {
+    ModalBottomSheet(close, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), shape = RectangleShape, containerColor = p.bg, contentColor = p.text, tonalElevation = 0.dp, scrimColor = Color(0xFF23211E).copy(alpha = 0.42f), dragHandle = null) {
         CompositionLocalProvider(LocalGlyph provides null) {
             Column(Modifier.drawBehind { drawRect(p.text, size = Size(size.width, 1.dp.toPx())) }.navigationBarsPadding()) {
                 Row(Modifier.fillMaxWidth().padding(end = 8.dp, top = 6.dp), Arrangement.End) { Box(Modifier.semantics { contentDescription = "Close" }) { UlmIconButton(true, false, Modifier, close) { Glyph("close", 16.dp) } } }
@@ -322,7 +323,7 @@ internal fun UlmSheet(close: () -> Unit, content: @Composable ColumnScope.() -> 
 @Composable
 internal fun UlmCover(c: CoverSpec, content: @Composable ColumnScope.() -> Unit) = Dialog(c.close, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
     val p = Triage.palette; val t = MaterialTheme.typography
-    EveryEdge()
+    EveryEdge(0f, light = !p.dark)
     CompositionLocalProvider(LocalGlyph provides null, LocalHeads provides remember { Heads() }, LocalAsking provides c.pulse) {
         Box(Modifier.fillMaxSize().pastEdge(p.bg, top = true).background(p.bg).statusBarsPadding().navigationBarsPadding().imePadding(), contentAlignment = Alignment.TopCenter) {
             Column(Modifier.widthIn(max = 640.dp).fillMaxSize()) {
@@ -348,7 +349,7 @@ internal fun UlmLevel(l: LevelSpec, modifier: Modifier) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(small(l.title), Modifier.weight(1f), color = p.text, style = t.titleMedium)
             Text(l.value, color = p.text, style = t.bodyMedium, fontWeight = if (l.stress >= 0.6) FontWeight.Bold else null, textAlign = TextAlign.End)
-            if (l.open != null) Box(Modifier.padding(start = 6.dp)) { Glyph("forward", 16.dp, p.text) }
+            if (l.open != null) Box(Modifier.padding(start = 6.dp)) { Glyph("chevron", 16.dp, p.text) }
         }
         HoleRow(l.fraction, Modifier)
         l.note?.let { Text(it, color = p.secondary, style = t.bodySmall) }

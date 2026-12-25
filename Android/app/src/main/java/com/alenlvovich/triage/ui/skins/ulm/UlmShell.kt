@@ -33,12 +33,14 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -46,6 +48,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.alenlvovich.triage.ui.nav.Pane
 import com.alenlvovich.triage.ui.skin.AlertsButton
@@ -95,11 +98,15 @@ private fun Rail(s: ShellState) = Row(Modifier.fillMaxWidth().statusBarsPadding(
             Text(s.title, Modifier.semantics { heading() }, color = p.text, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
             s.about?.let { Text(it, color = p.secondary, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis) }
         }
-    } else if (c != null) { Named(c, Modifier.weight(1f, fill = false)); Spacer(Modifier.weight(0.01f)) }
+    } else if (c != null) { Box(Modifier.weight(1f)) { Named(c, Modifier) } }
     else Text(s.title, Modifier.weight(1f).semantics { heading() }, color = p.text, style = MaterialTheme.typography.titleSmall)
     s.actions?.invoke(this)
     if (c != null && s.here != null) AlertsButton(s, badge = {}) { Badged(s.alerts) }
-    if (c != null || s.help != null) HelpButton(s) { Text("?", Modifier.clearAndSetSemantics {}, color = LocalGlyph.current ?: p.text, style = MaterialTheme.typography.bodyMedium) }
+    if (c != null || s.help != null) HelpButton(s) {
+        // a mark on a key, not a word: it keeps its size
+        val d = LocalDensity.current
+        CompositionLocalProvider(LocalDensity provides Density(d.density, minOf(d.fontScale, 1f))) { Text("?", Modifier.clearAndSetSemantics {}, color = LocalGlyph.current ?: p.text, style = MaterialTheme.typography.bodyMedium) }
+    }
 }
 
 /** An ink disc, half outside the key and never over its glyph. */

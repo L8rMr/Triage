@@ -79,6 +79,7 @@ import com.alenlvovich.triage.core.link.WolTarget
 import com.alenlvovich.triage.core.link.args
 import com.alenlvovich.triage.ui.components.ButtonKind
 import com.alenlvovich.triage.ui.components.MainButton
+import com.alenlvovich.triage.ui.components.RoundAction
 import com.alenlvovich.triage.ui.components.pulseColor
 import com.alenlvovich.triage.ui.components.themedCard
 import com.alenlvovich.triage.ui.skin.AlertDialog
@@ -87,6 +88,7 @@ import com.alenlvovich.triage.ui.skin.DropdownMenu
 import com.alenlvovich.triage.ui.skin.DropdownMenuItem
 import com.alenlvovich.triage.ui.skin.Icon
 import com.alenlvovich.triage.ui.skin.IconButton
+import com.alenlvovich.triage.ui.skin.LocalSkin
 import com.alenlvovich.triage.ui.skin.ModalBottomSheet
 import com.alenlvovich.triage.ui.skin.OutlinedTextField
 import com.alenlvovich.triage.ui.skin.SheetTitle
@@ -295,8 +297,8 @@ fun ComputerControls(l: MacLink, done: () -> Unit = {}) {
             Text(if (muted) "Muted" else "${(volume * 100).toInt()}%", Modifier.width(52.dp), style = MaterialTheme.typography.bodyMedium, color = p.secondary, textAlign = TextAlign.End)
         }
         if (l.open) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Chip("Sleep", Icons.Outlined.Bedtime, Modifier.weight(1f)) { if (Core.pro.allow("Tools")) askSleep = true }
-            Chip("Display Off", Icons.Outlined.DesktopWindows, Modifier.weight(1f)) { run("sleepDisplay", "Display off") }
+            Chip("Sleep", "sleep", Icons.Outlined.Bedtime, Modifier.weight(1f)) { if (Core.pro.allow("Tools")) askSleep = true }
+            Chip("Display Off", "displayoff", Icons.Outlined.DesktopWindows, Modifier.weight(1f)) { run("sleepDisplay", "Display off") }
         }
         Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("Keep Awake", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = p.text)
@@ -312,7 +314,8 @@ fun ComputerControls(l: MacLink, done: () -> Unit = {}) {
 }
 
 @Composable
-private fun Chip(title: String, icon: androidx.compose.ui.graphics.vector.ImageVector, modifier: Modifier, onClick: () -> Unit) {
+private fun Chip(title: String, name: String, icon: androidx.compose.ui.graphics.vector.ImageVector, modifier: Modifier, onClick: () -> Unit) {
+    if (LocalSkin.current.roundInList) { RoundAction(title, icon, modifier, name = name, onClick = onClick); return }
     val p = Triage.palette
     Row(modifier.heightIn(min = 50.dp).clip(RoundedCornerShape(minOf(p.radius, 16f).dp)).background(p.text.copy(alpha = 0.07f)).clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick).padding(horizontal = 10.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {

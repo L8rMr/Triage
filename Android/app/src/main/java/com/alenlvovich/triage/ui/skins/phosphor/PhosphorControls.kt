@@ -47,6 +47,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -213,9 +214,10 @@ internal fun twoLines(s: String) = if (s.count { it == ' ' } == 1) s.replace(' '
 /** The row of keys over the page keys: what this page does, or which part of it you see. */
 @Composable
 internal fun KeyRow(names: List<String>, modifier: Modifier = Modifier, on: Int? = null, enabled: (Int) -> Boolean = { true }, height: Dp = 60.dp, tap: (Int) -> Unit) {
+    val roomy = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 600
     Row(modifier.fillMaxWidth().heightIn(min = height).let { if (on != null) it.selectableGroup() else it }.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
         names.forEachIndexed { i, n ->
-            val two = twoLines(n); val wide = if ('\n' in two) two.split('\n').maxOf { it.length } else if (n.length > 11) (n.length + 1) / 2 + 2 else n.length
+            val two = if (roomy) n else twoLines(n); val wide = if ('\n' in two) two.split('\n').maxOf { it.length } else if (n.length > 11) (n.length + 1) / 2 + 2 else n.length
             KeyCap({ tap(i) }, Modifier.weight(maxOf(wide, 5) + 3f).fillMaxHeight(), lit = on == i, enabled = enabled(i), role = if (on == null) Role.Button else Role.Tab, chosen = if (on == null) null else on == i, side = 2.dp) {
                 Text(two, Modifier.semantics { contentDescription = n }, style = LocalTextStyle.current.copy(lineHeight = MaterialTheme.typography.labelLarge.lineHeight), maxLines = 3)
             }
@@ -406,7 +408,7 @@ internal fun PhosphorDialog(d: DialogSpec) = Over(0.6f, d.close) {
 @Composable
 internal fun PhosphorSheet(close: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
     val scan = rememberExtra(SCAN)
-    ModalBottomSheet(close, shape = RectangleShape, containerColor = Glass, contentColor = Normal, tonalElevation = 0.dp, scrimColor = Color.Black.copy(alpha = 0.6f), dragHandle = null) {
+    ModalBottomSheet(close, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), shape = RectangleShape, containerColor = Glass, contentColor = Normal, tonalElevation = 0.dp, scrimColor = Color.Black.copy(alpha = 0.6f), dragHandle = null) {
         CompositionLocalProvider(LocalScanned provides true, LocalKeys provides Keys.None, LocalBoxed provides false) {
             Cells {
                 Column(Modifier.scanLines(scan).drawBehind { drawRect(Normal, size = Size(size.width, 2.dp.toPx())) }.navigationBarsPadding()) {

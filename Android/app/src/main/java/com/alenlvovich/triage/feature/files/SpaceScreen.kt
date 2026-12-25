@@ -203,7 +203,7 @@ fun SpaceGroupRow(s: SpaceState, g: SpaceGroup) {
             TriCheckbox(g.state, { s.tick(g) }, Modifier.semantics { contentDescription = g.title })
             Column(Modifier.weight(1f)) {
                 Text(g.title, style = MaterialTheme.typography.bodyLarge, color = p.text)
-                Text(g.detail, style = MaterialTheme.typography.bodySmall, color = p.secondary, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(g.detail, style = MaterialTheme.typography.bodySmall, color = p.secondary)
             }
             Text(Fmt.bytes(g.size), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, color = p.text)
             Icon(if (g.open) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore, null, Modifier.size(18.dp), tint = p.hint)

@@ -62,6 +62,7 @@ import com.alenlvovich.triage.ui.theme.Triage
 class UlmSkin : ClassicSkin("braun") {
     override val titlesInShell get() = true
     override val iconsFromKit get() = true
+    override val roundInList get() = true
 
     /** Ink for everything you read; the yellow belongs to one key, so it never comes to a page as its accent. */
     override fun palette(dark: Boolean): Palette {
@@ -80,7 +81,7 @@ class UlmSkin : ClassicSkin("braun") {
         )
     }
     override fun number(p: Palette, size: Float) = TextStyle(fontFamily = kit?.font("body"), fontSize = size.sp, lineHeight = (size * 1.12f).sp, letterSpacing = (-size * 0.02f).sp, fontFeatureSettings = "tnum")
-    @Composable override fun code(style: TextStyle) = style.copy(fontFamily = kit?.font("mono"), fontWeight = FontWeight.Bold, color = Triage.palette.text)
+    @Composable override fun code(style: TextStyle) = style.copy(fontFamily = kit?.font("mono"), fontWeight = FontWeight.Bold, color = if (LocalRoll.current) case.pen else Triage.palette.text)
 
     override fun pulseInk(p: Palette, level: Level) = Case(p.dark).pen
     /** Paper at 25 mm a second: a wide square is five of them. The pen stands still, 14 from the edge. */
@@ -129,13 +130,13 @@ class UlmSkin : ClassicSkin("braun") {
     }
     @Composable override fun Strip(h: HeartNow, modifier: Modifier, open: () -> Unit) = MiniGlass(h, modifier.padding(horizontal = 16.dp, vertical = 8.dp), open)
 
-    @Composable override fun Icon(i: IconSpec, said: String?, modifier: Modifier, tint: Color) = super.Icon(i, said, modifier, LocalGlyph.current ?: tint)
+    @Composable override fun Icon(i: IconSpec, said: String?, modifier: Modifier, tint: Color) = super.Icon(if (i.name == "forward" && i.vector.name.endsWith("Right")) IconSpec(i.vector, "chevron", i.chosen) else i, said, modifier, LocalGlyph.current ?: tint)
 
     @Composable
     override fun Title(text: String, kind: TitleKind, modifier: Modifier) = Text(text, modifier.semantics { heading() }, color = Triage.palette.text, style = if (kind == TitleKind.Sheet) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.headlineLarge)
 
     @Composable override fun Label(text: String, modifier: Modifier) = UlmLabel(text, modifier)
-    @Composable override fun Divider(modifier: Modifier) { val c = Triage.palette.stroke; Box(modifier.fillMaxWidth().height(1.dp).background(c)) }
+    @Composable override fun Divider(modifier: Modifier) = UlmHair(modifier)
     @Composable override fun Need(n: NeedSpec, modifier: Modifier) = UlmNeed(n, modifier)
     @Composable override fun Level(l: LevelSpec, modifier: Modifier) = UlmLevel(l, modifier)
     @Composable override fun Meter(m: MeterSpec, modifier: Modifier) = HoleRow(m.fraction, modifier)

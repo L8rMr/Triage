@@ -108,7 +108,8 @@ private fun ColumnScope.AskBody(o: AskCenter.Open) {
                     LocalSkin.current.Facts(AskPlain.notes(a.title, a.text).map { n -> noteIcon(n).let { (icon, name) -> IconSpec(icon, name) } to n }, Modifier)
                 }
                 Group(if (a.text.lines().count { it.isNotBlank() } > 1) "The exact commands" else "The exact command", Modifier.padding(top = 10.dp), card = false) {
-                    SelectionContainer { Text(a.text, Modifier.fillMaxWidth().themedCard().padding(16.dp), color = p.text, style = LocalSkin.current.code(MaterialTheme.typography.bodyLarge)) }
+                    val code = LocalSkin.current.code(MaterialTheme.typography.bodyLarge)
+                    SelectionContainer { Text(a.text, Modifier.fillMaxWidth().themedCard().padding(16.dp), color = if (code.color == androidx.compose.ui.graphics.Color.Unspecified) p.text else code.color, style = code) }
                     Text(listOfNotNull(a.folder.takeIf { it.isNotEmpty() }?.let { "In $it" }, "on $shown").joinToString(", ").replaceFirstChar { it.uppercase() }, style = MaterialTheme.typography.bodySmall, color = p.secondary)
                 }
             } else if (a.kind != "choice") SelectionContainer { Text(a.text, color = p.text, style = MaterialTheme.typography.bodyLarge) }
