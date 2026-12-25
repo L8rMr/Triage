@@ -1685,12 +1685,12 @@ struct PDFEditorView: View {
                 }
             } else {
                 HStack(spacing: 0) {
-                    PDFThumbs(model: m).frame(width: 140).background(.regularMaterial)
+                    PDFThumbs(model: m).frame(width: 140).background(Theme.sidebar)
                     PDFCanvas(model: m).frame(minWidth: 200, maxWidth: .infinity)
                     Group {
                         if m.editing || m.tool == .addText || m.tool == .eyedropper { FormatPanel(m: m) } else { sidePanel }
                     }
-                    .frame(width: 270).background(.regularMaterial)
+                    .frame(width: 270).background(Theme.sidebar)
                 }
             }
             statusBar
@@ -1884,7 +1884,7 @@ struct PDFEditorView: View {
         .font(.ui(size: 11))
         .frame(minWidth: 0, maxWidth: .infinity)
         .padding(.horizontal, 16).padding(.vertical, 6)
-        .background(.regularMaterial)
+        .background(Theme.sidebar)
     }
 }
 

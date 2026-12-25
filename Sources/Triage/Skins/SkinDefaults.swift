@@ -122,7 +122,7 @@ extension Skin {
         return AnyView(HStack(spacing: 8) {
             if let l = p.label { l }
             ZStack(alignment: p.on ? .trailing : .leading) {
-                if p.on { Capsule().fill(p.enabled ? Theme.button : palette.track) } else { Capsule().strokeBorder(p.enabled ? palette.edge : palette.track, lineWidth: 1.5) }
+                if p.on { Capsule().fill(p.enabled ? Theme.button : palette.track) } else { Capsule(style: .circular).strokeBorder(p.enabled ? palette.edge : palette.track, lineWidth: 1.5) }
                 Circle().fill(p.on ? Theme.onButton : p.enabled ? palette.edge : palette.track).frame(width: knob, height: knob).padding(4)
             }
             .frame(width: w, height: h)

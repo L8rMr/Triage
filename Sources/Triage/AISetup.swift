@@ -79,7 +79,7 @@ struct AISetupSheet: View {
 
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 8) {
-                    Text(AIPrefs.awayRule + (away == 0 ? "" : "")).font(.ui(size: 12, weight: .semibold))
+                    Text(AIPrefs.awayRule).id(away).font(.ui(size: 12, weight: .semibold))
                         .fixedSize(horizontal: false, vertical: true)
                     Spacer()
                 }

@@ -623,7 +623,7 @@ struct HealthHistoryView: View {
         }) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
-                    HStack(spacing: 14) {
+                    HStack(alignment: .top, spacing: 14) {
                         VStack(alignment: .leading, spacing: 4) {
                             Heading("Report card")
                             Text(grade.0).font(.ui(size: 54, weight: .bold, design: .rounded)).foregroundStyle(grade.1)
