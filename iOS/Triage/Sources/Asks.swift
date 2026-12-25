@@ -13,6 +13,8 @@ struct PhoneAsk: Decodable, Identifiable, Equatable {
     var folder: String? = nil
     var cut: Bool? = nil
     var choices: [Choice]? = nil
+    /// The agent's own few words for what a command does.
+    var about: String? = nil
 
     /// The project's folder by its own name.
     var place: String? { folder.flatMap { f in f.isEmpty ? nil : f.split(whereSeparator: { $0 == "/" || $0 == "\\" }).last.map(String.init) } }
@@ -22,6 +24,45 @@ struct PhoneAsk: Decodable, Identifiable, Equatable {
         guard kind == "permission", title.hasSuffix("wants to run") else { return title }
         let n = text.split(separator: "\n").filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }.count
         return n > 1 ? "\(title) \(n) commands" : "\(title) a command"
+    }
+}
+
+/// What a request does, in plain words, for people who don't read commands. Worked out here from the request itself, not
+/// from what the agent says about it, and it never calls anything safe: at most, that it only reads. Android's is the same.
+enum AskPlain {
+    static let unknown = "Triage can't tell what this does. If you can't either, deny it."
+    private static let rules: [(String, String)] = [
+        (#"\brm\s|\brmdir\b|\bdel\s|\berase\s|remove-item|git\s+clean|reset\s+--hard|drop\s+(table|database)|\btruncate\b|\bmkfs|\bdd\s+if=|\s-delete\b|\bshred\b|\bunlink\b"#, "It can delete things."),
+        (#"\bsudo\b|\brunas\b|\bchmod\b|\bchown\b|\blaunchctl\b|\bcrontab\b|\breg\s+add\b|\bdefaults\s+write\b|\bschtasks\b|set-executionpolicy"#, "It can change how the computer is set up."),
+        (#"\.env\b|id_rsa|\.ssh\b|credential|keychain|password|secret|\btoken\b|\.pem\b|\.p8\b"#, "It touches passwords or keys."),
+        (#"git\s+push|npm\s+publish|\bgh\s+(pr|release|repo|api)\b|deploy|\bvercel\b|\bnetlify\b|\bscp\b|\brsync\b|\baws\s|\bgcloud\s|docker\s+push|\bkubectl\b|terraform\s+apply"#, "It sends work online."),
+        (#"\bnpm\s+(i|install|ci|add)\b|\bnpx\s|\b(yarn|pnpm|bun)\s+(add|install)\b|\bpip3?\s+install|\bbrew\s+install|\bapt(-get)?\s+install|\bwinget\s+install|\bchoco\s+install|\bcargo\s+install|\|\s*(ba|z)?sh\b"#, "It installs software from the internet."),
+        (#"\bkill(all)?\s|\bpkill\b|\btaskkill\b|stop-process|\bshutdown\b|\breboot\b"#, "It can close running programs."),
+        (#"\bcurl\b|\bwget\b|invoke-webrequest|\bssh\s"#, "It talks to the internet."),
+        (#"\bgit\s+(commit|add|merge|rebase|checkout|switch|stash|pull)\b"#, "It changes the project's saved history."),
+        (#"\b(npm|yarn|pnpm|bun)\s+(run\b|test\b|start\b|build\b)|\bmake\b|\bpytest\b|\b(cargo|swift|go|dotnet)\s+(build|test|run)\b|\bgradlew?\b|\bxcodebuild\b"#, "It runs the project's own scripts."),
+    ]
+
+    static func notes(title: String, text: String) -> [String] {
+        let name = String(text.prefix { $0 != "\n" }.split(whereSeparator: { $0 == "/" || $0 == "\\" }).last ?? "")
+        if title.hasSuffix("wants to change a file") { return ["It changes one file: \(name)."] }
+        if title.hasSuffix("wants to read a file") { return ["It reads one file, \(name), and changes nothing."] }
+        if title.hasSuffix("wants to open") { return ["It opens a web address."] }
+        if title.hasSuffix("has a plan") { return ["It's a plan. Approve it, and the agent starts."] }
+        guard title.hasSuffix("wants to run") else { return [unknown] }
+        let t = text.lowercased()
+        var out = rules.filter { t.range(of: $0.0, options: .regularExpression) != nil }.map(\.1)
+        if out.isEmpty { return [onlyReads(t) ? "It only reads. Nothing changes." : unknown] }
+        if out.count > 1 { out.removeAll { $0 == "It talks to the internet." } }        // the others say more
+        return out
+    }
+
+    /// Every part is a command that can't change anything, with nothing that writes, or runs something else, tucked inside.
+    private static func onlyReads(_ t: String) -> Bool {
+        if [">", "$(", "`", "<(", "-exec", "-ok", "-fprint", "-fls", "--output", " -o", "--pre", "ext-diff"].contains(where: t.contains) { return false }
+        let looks: Set<String> = ["ls", "pwd", "cat", "head", "tail", "wc", "grep", "find", "which", "whoami", "echo", "dir", "type"]
+        let parts = t.split(whereSeparator: { "\n;|&".contains($0) }).map { $0.split(whereSeparator: \.isWhitespace).map(String.init) }.filter { !$0.isEmpty }
+        return !parts.isEmpty && parts.allSatisfy { looks.contains($0[0]) || ($0[0] == "git" && $0.count > 1 && ["status", "log", "diff", "show"].contains($0[1])) }
     }
 }
 
@@ -230,8 +271,14 @@ struct AskSheet: View {
                 if a.kind == "permission" {
                     Section {
                         VStack(alignment: .leading, spacing: 8) {
-                            Headline(a.headline).font(.title2.weight(.bold))
-                            Text("\(a.from) is waiting for your OK to run this on \(Computers.display(open.computer)). If you don't know what it is, deny it.")
+                            if let about = a.about, !about.isEmpty {
+                                Text("\(a.from) wants to").foregroundStyle(Color.quiet)
+                                Headline(about).font(.title2.weight(.bold))
+                            } else { Headline(a.headline).font(.title2.weight(.bold)) }
+                            Text("What Triage can see in it").font(.subheadline.weight(.semibold)).foregroundStyle(Color.quiet).padding(.top, 6)
+                            ForEach(AskPlain.notes(title: a.title, text: a.text), id: \.self) { n in
+                                Label(n, systemImage: "info.circle.fill").symbolRenderingMode(.hierarchical).font(.body.weight(.medium))
+                            }
                             if let t = AlertLog.shared.all.first(where: { $0.id == a.id && $0.late != true })?.t {
                                 Text("\(Fmt.stamp(t)). It waits here for about an hour, then goes back to the computer.").font(.subheadline).foregroundStyle(Color.quiet)
                             }
@@ -244,7 +291,7 @@ struct AskSheet: View {
                         Text(a.text).font(a.kind == "permission" ? .callout.monospaced() : .callout).textSelection(.enabled)
                     }
                     if a.cut == true { Label("This is only the first part. It's too long to approve from here: see the rest on the computer.", systemImage: "scissors").font(.footnote).foregroundStyle(.orange) }
-                } header: { if a.kind != "permission" { Text(a.headline).head() } } footer: { Text([a.folder.flatMap { $0.isEmpty ? nil : "In \($0)" }, "on \(Computers.display(open.computer))"].compactMap { $0 }.joined(separator: " ")).head() }
+                } header: { Text(a.kind == "permission" ? "Exactly what it will do" : a.headline).head() } footer: { Text([a.folder.flatMap { $0.isEmpty ? nil : "In \($0)" }, "on \(Computers.display(open.computer))"].compactMap { $0 }.joined(separator: " ")).head() }
                 ForEach(a.choices ?? [], id: \.question) { c in
                     Section(header: Text(c.question).head()) {
                         ForEach(c.options, id: \.self) { o in

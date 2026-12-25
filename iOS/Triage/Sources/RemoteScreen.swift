@@ -736,21 +736,23 @@ struct RemoteScreen: View {
         Segments(name: "Pointer", options: [
             .init(id: "trackpad", symbol: "cursorarrow", title: "Cursor", hint: "Your finger moves the pointer; a tap clicks where the pointer is"),
             .init(id: "touch", symbol: "hand.point.up.left", title: "Finger", hint: "Tap right where you want to click; drag to drag"),
-        ], selection: $mode, titles: titles) { m in
-            frames.flash(m == "touch" ? "Finger: tap where you want to click" : "Cursor: slide to move the pointer, tap to click", for: 1)
-        }
+        ], selection: $mode, titles: titles) { pointerChanged($0) }
+    }
+    private func pointerChanged(_ m: String) {
+        frames.flash(m == "touch" ? "Finger: tap where you want to click" : "Cursor: slide to move the pointer, tap to click", for: 1)
     }
 
     private func keyboardSwitch(titles: Bool) -> some View {
         Segments(name: "Keyboard", options: [
             .init(id: "mac", symbol: "keyboard", title: W.mac, spoken: "\(W.mac) keyboard", hint: "Every key, with the F-row, and modifiers"),
             .init(id: "iphone", symbol: "character.cursor.ibeam", title: "iPhone", spoken: "iPhone keyboard", hint: "Swipe typing and autocorrect"),
-        ], selection: $keyboard, titles: titles) { k in
-            frames.flash(k == "iphone" ? "iPhone keyboard: swipe typing and autocorrect" : "\(W.mac) keyboard: every key, F-row, and modifiers", for: 1)
-            // the one that was up goes away and the other comes up right now
-            if fullScreen { barKeys = true } else if deckTab == "trackpad" { deckTab = "both" }
-            typing = k == "iphone"
-        }
+        ], selection: $keyboard, titles: titles) { keyboardChanged($0) }
+    }
+    private func keyboardChanged(_ k: String) {
+        frames.flash(k == "iphone" ? "iPhone keyboard: swipe typing and autocorrect" : "\(W.mac) keyboard: every key, F-row, and modifiers", for: 1)
+        // the one that was up goes away and the other comes up right now
+        if fullScreen { barKeys = true } else if deckTab == "trackpad" { deckTab = "both" }
+        typing = k == "iphone"
     }
 
     private var macKeyboard: some View {
@@ -790,17 +792,51 @@ struct RemoteScreen: View {
         .accessibilityLabel(label)
     }
 
+    private var appsButton: some View {
+        iconButton(appsOK ? "square.stack.3d.up" : "square.grid.2x2", "Apps") { if appsOK { showSwitcher = true } else { showApps = true } }
+    }
+
+    // iOS's own paste button: it doesn't ask "Allow Paste?" every time
+    private var pasteButton: some View {
+        VStack(spacing: 2) {
+            PasteButton(payloadType: String.self) { s in pasteOnMac(s.first ?? "") }
+                .labelStyle(.iconOnly).buttonBorderShape(.capsule).controlSize(.small).tint(.white.opacity(0.18)).frame(height: 24)
+            Text("Paste").font(.system(size: 11, weight: .semibold)).foregroundStyle(.white).accessibilityHidden(true)
+        }
+        .frame(minWidth: 40, minHeight: 50)
+    }
+
+    /// Everything you set once, or use now and then.
+    private var moreMenu: some View {
+        Menu {
+            Picker("Pointer", selection: Binding(get: { mode }, set: { mode = $0; pointerChanged($0) })) {
+                Label("Cursor: slide to move it", systemImage: "cursorarrow").tag("trackpad")
+                Label("Finger: tap where you want", systemImage: "hand.point.up.left").tag("touch")
+            }.pickerStyle(.inline)
+            Picker("Keyboard", selection: Binding(get: { keyboard }, set: { keyboard = $0; keyboardChanged($0) })) {
+                Label("\(W.mac) keyboard", systemImage: "keyboard").tag("mac")
+                Label("iPhone keyboard", systemImage: "character.cursor.ibeam").tag("iphone")
+            }.pickerStyle(.inline)
+            Section {
+                Button { showShortcuts = true } label: { Label("Shortcuts", systemImage: "bolt") }
+                Button { showControls = true } label: { Label("Volume and Sleep", systemImage: "speaker.wave.2") }
+            }
+        } label: {
+            VStack(spacing: 4) {
+                Image(systemName: "ellipsis").font(.system(size: 16, weight: .medium)).frame(height: 18)
+                Text("More").font(.system(size: 11, weight: .semibold)).lineLimit(1).fixedSize()
+            }
+            .padding(.horizontal, 5).frame(minWidth: 44, minHeight: 50).contentShape(Rectangle())
+        }
+        .foregroundStyle(.white)
+        .accessibilityLabel("More controls")
+    }
+
     private var tools: some View {
         HStack(spacing: 0) {
             iconButton("bolt", "Shortcuts") { showShortcuts = true }
-            iconButton(appsOK ? "square.stack.3d.up" : "square.grid.2x2", "Apps") { if appsOK { showSwitcher = true } else { showApps = true } }
-            // iOS's own paste button: it doesn't ask "Allow Paste?" every time
-            VStack(spacing: 2) {
-                PasteButton(payloadType: String.self) { s in pasteOnMac(s.first ?? "") }
-                    .labelStyle(.iconOnly).buttonBorderShape(.capsule).controlSize(.small).tint(.white.opacity(0.18)).frame(height: 24)
-                Text("Paste").font(.system(size: 11, weight: .semibold)).foregroundStyle(.white).accessibilityHidden(true)
-            }
-            .frame(minWidth: 40, minHeight: 50)
+            appsButton
+            pasteButton
             iconButton("speaker.wave.2", "Volume") { showControls = true }
         }
     }
@@ -812,19 +848,12 @@ struct RemoteScreen: View {
         + "Shortcuts, Apps, and Paste (your iPhone clipboard, pasted on the \(W.mac)) sit next to them."
     }
 
-    /// Closed phone: two rows. Half folded or open: one.
+    /// One row. A closed phone keeps the two switches, Shortcuts, and Volume under More.
     private var deckHeader: some View {
         ViewThatFits(in: .horizontal) {
             HStack(spacing: 8) { deckTabs; switches(titles: true); Spacer(minLength: 0); tools }
             HStack(spacing: 6) { deckTabs; switches(titles: false); Spacer(minLength: 0); tools }
-            VStack(spacing: 6) {
-                HStack(spacing: 8) { switches(titles: true); Spacer(minLength: 0) }
-                HStack(spacing: 6) { deckTabs; Spacer(minLength: 0); tools }
-            }
-            VStack(spacing: 6) {
-                HStack(spacing: 6) { switches(titles: false); Spacer(minLength: 0) }
-                HStack(spacing: 4) { deckTabs; Spacer(minLength: 0); tools }
-            }
+            HStack(spacing: 4) { deckTabs; Spacer(minLength: 0); appsButton; pasteButton; moreMenu }
         }
         .handed()
         .tint(.white)

@@ -3,69 +3,67 @@ import UIKit
 
 // MARK: - The monitor
 
-/// A bedside-monitor trace: the beat timeline integrates bpm over time (so speeding up never
-/// jumps), each beat is a Gaussian PQRST complex with Bazett-scaled QT, and a sweep bar erases
-/// ahead of the pen like a real phosphor screen.
+/// The computer's own heart trace (Mac: PulseTrace.swift, PC: Ui.cs PulseLine), on the phone: beats sit on one timeline,
+/// each a full 60 ÷ bpm after the last, and a new reading moves every beat that hasn't started yet, so the count on the
+/// screen is the count in the number. The line is worked out for each point of the screen, not stored in columns, so it's
+/// as smooth as the screen, with every spike drawn to its tip. A sweep erases ahead of the pen like a real monitor.
 final class ECGEngine {
-    var phase = 0.0                   // position inside the current beat, 0..1
-    var shownBPM = 60.0               // eased toward the Mac's reading
-    var samples: [Double]             // one per column, written by the sweep
-    var cursor = 0.0                  // sweep position in columns
-    var last: Date?
-    var haptics = false
+    static let span = 4.0                       // seconds across the width
+    private(set) var beats: [(t: Double, rr: Double)] = []
+    private(set) var now = 0.0
+    private(set) var bpm = 60.0                 // the computer's reading, as planned
+    private var last: Date?
+    private var breath = 0.0
+    /// Called as each beat passes under the pen (the pulse in your hand).
+    var onBeat: ((Double) -> Void)?
 
-    init(columns: Int = 600) { samples = Array(repeating: 0, count: columns) }
+    static func rate(_ b: Double) -> Double { min(max(b, 30), 220) }
 
-    func advance(to now: Date, bpm target: Double, columns: Int, flat: Bool) {
-        if samples.count != columns { samples = Array(repeating: 0, count: max(columns, 2)); cursor = 0 }
-        let dt = min(max(now.timeIntervalSince(last ?? now), 0), 0.1)
-        last = now
-        // ~4 s for 60→160 bpm: the heart climbs gradually, the way the brand doc says
-        shownBPM += (max(target, 30) - shownBPM) * min(1, dt * 0.9)
-        let secondsAcross = 4.0
-        let colsPerSec = Double(columns) / secondsAcross
-        var steps = dt * colsPerSec
-        let perStep = 1 / colsPerSec
-        while steps > 0 {
-            let s = min(steps, 1)
-            let beatLen = 60 / shownBPM
-            let from = phase, width = perStep / beatLen
-            phase += s * perStep / beatLen
-            samples[Int(cursor) % columns] = flat ? jitter() : Self.column(from - (cursor - floor(cursor)) * width, width, bpm: shownBPM) + jitter()
-            if phase >= 1 {
-                phase -= 1
-                // the Mac's pulse in your hand: soft at rest, firmer when it's working hard
-                if !flat && haptics { Pulse.beat(bpm: shownBPM) }
+    func advance(to date: Date, bpm target: Double, flat: Bool) { step(min(max(date.timeIntervalSince(last ?? date), 0), 0.25), bpm: target, flat: flat); last = date }
+
+    func step(_ dt: Double, bpm target: Double, flat: Bool) {
+        let was = now
+        now += dt
+        if flat {
+            beats.removeAll { $0.t > now + 0.05 }
+        } else {
+            let b = Self.rate(target)
+            if abs(b - bpm) >= 0.5 { bpm = b; beats.removeAll { $0.t > now + 0.3 } }        // what may already be drawn stays
+            while (beats.last?.t ?? 0) < now + 1.5 {
+                let rr = 60 / bpm
+                breath += rr
+                let gap = rr * (1 + sin(breath * 2 * .pi / 4.5) * 0.02)                       // breathing, and no more than that
+                beats.append((max((beats.last?.t ?? -9) + gap, now + 0.3), rr))
             }
-            cursor += s
-            if cursor >= Double(columns) { cursor -= Double(columns) }
-            steps -= s
+            for b in beats where b.t > was && b.t <= now { onBeat?(bpm) }
         }
+        beats.removeAll { $0.t < now - Self.span - 1 }
     }
 
-    private func jitter() -> Double { Double.random(in: -0.012...0.012) }
-
-    static func g(_ x: Double, _ mu: Double, _ sigma: Double, _ a: Double) -> Double {
-        a * exp(-pow(x - mu, 2) / (2 * sigma * sigma))
+    /// Lead II, from smooth bumps around each spike. The faster the heart, the closer the last bump tucks in (Bazett).
+    func signal(_ t: Double) -> Double {
+        func g(_ x: Double, _ mu: Double, _ s: Double, _ a: Double) -> Double { let z = (x - mu) / s; return a * exp(-0.5 * z * z) }
+        var v = 0.012 * sin(t * 2 * .pi / 6.5)
+        for b in beats where b.t > t - 0.75 && b.t < t + 0.3 {
+            let d = t - b.t, qt = 0.40 * sqrt(b.rr), pr = 0.12 + 0.05 * min(b.rr, 1.2) / 1.2
+            v += g(d, -pr, 0.024, 0.11) + g(d, -0.032, 0.009, -0.11) + g(d, 0, 0.011, 1.0) + g(d, 0.032, 0.011, -0.24) + g(d, qt * 0.66, qt * 0.12, 0.28)
+        }
+        return v
     }
 
-    /// One column of the trace, from the moment it starts and how much of a beat it covers. The spike is thinner than a
-    /// column, so columns are counted from its tip: every beat is drawn the same, with one sharp point.
-    static func column(_ start: Double, _ width: Double, bpm: Double) -> Double {
-        let tip = 0.29, p = tip + floor((start + width - tip) / width + 1e-6) * width
-        return pqrst(p - floor(p), bpm: bpm)
+    /// The line between two moments: a point every `every` seconds, and one exactly on each tip, up and down.
+    func line(_ from: Double, _ to: Double, every: Double) -> [(t: Double, v: Double)] {
+        guard to > from else { return [] }
+        var ts = Array(stride(from: from, to: to, by: every)) + [to]
+        ts += beats.flatMap { [$0.t - 0.032, $0.t, $0.t + 0.032] }.filter { $0 > from && $0 < to }
+        return ts.sorted().map { ($0, signal($0)) }
     }
 
-    /// One heartbeat. Faster hearts shorten the QT interval (Bazett), so T creeps toward QRS.
-    static func pqrst(_ p: Double, bpm: Double) -> Double {
-        let rr = 60 / bpm
-        let qtScale = sqrt(rr)              // QT ∝ √RR
-        let tPos = 0.30 + 0.24 * qtScale
-        return g(p, 0.14, 0.022, 0.10)
-            + g(p, 0.265, 0.007, -0.12)
-            + g(p, 0.29, 0.008, 1.0)
-            + g(p, 0.315, 0.009, -0.24)
-            + g(p, tPos, 0.045 * qtScale, 0.28)
+    /// A still strip of this rhythm (Reduce Motion).
+    static func still(_ bpm: Double, flat: Bool) -> ECGEngine {
+        let e = ECGEngine(); e.bpm = rate(bpm); e.now = span
+        if !flat { var t = 0.35; while t < span + 1 { e.beats.append((t, 60 / e.bpm)); t += 60 / e.bpm } }
+        return e
     }
 }
 
@@ -83,14 +81,13 @@ struct ECGView: View {
         Group {
             if reduceMotion {
                 // Reduce Motion: a still strip of the current rhythm, redrawn only when the reading changes
-                Canvas { g, size in still(g, size) }
+                Canvas { g, size in draw(g, size, .still(bpm, flat: flat), moving: false) }
             } else {
-                // 30 frames a second is plenty for a 4-second sweep, and spares the battery on 120 Hz screens
-                TimelineView(.animation(minimumInterval: 1.0 / 30)) { ctx in
+                TimelineView(.animation(minimumInterval: 1.0 / 60)) { ctx in
                     Canvas { g, size in
-                        engine.haptics = haptics
-                        engine.advance(to: ctx.date, bpm: flat ? 60 : bpm, columns: max(Int(size.width / 2), 60), flat: flat)
-                        draw(g, size, samples: engine.samples, cursor: Int(engine.cursor))
+                        engine.onBeat = haptics && !flat ? { Pulse.beat(bpm: $0) } : nil
+                        engine.advance(to: ctx.date, bpm: bpm, flat: flat)
+                        draw(g, size, engine, moving: true)
                     }
                 }
             }
@@ -99,54 +96,36 @@ struct ECGView: View {
         .task(id: reduceMotion && haptics && !flat) {
             guard reduceMotion && haptics && !flat else { return }
             while !Task.isCancelled {
-                let b = max(engine.shownBPM, 30)
+                let b = ECGEngine.rate(bpm)
                 Pulse.beat(bpm: b)
                 try? await Task.sleep(for: .seconds(60 / b))
             }
         }
-        .onChange(of: bpm, initial: true) { _, b in if reduceMotion { engine.shownBPM = max(b, 30) } }
         .accessibilityLabel(flat ? "Flat line" : "Heart rate \(Int(bpm)) beats per minute")
     }
 
-    private func still(_ g: GraphicsContext, _ size: CGSize) {
-        let cols = max(Int(size.width / 2), 60)
-        let beat = 60 / max(flat ? 60 : bpm, 30), across = 4.0
-        let samples = (0..<cols).map { i -> Double in
-            guard !flat else { return 0 }
-            let t = Double(i) / Double(cols) * across
-            let a = t.truncatingRemainder(dividingBy: beat) / beat
-            return ECGEngine.column(a, across / Double(cols) / beat, bpm: bpm)
-        }
-        draw(g, size, samples: samples, cursor: nil)
-    }
-
-    private func draw(_ g: GraphicsContext, _ size: CGSize, samples: [Double], cursor: Int?) {
-        let p = ThemeModel.current
-        let cols = samples.count
-        guard cols > 1 else { return }
-        let step = size.width / CGFloat(cols - 1)
-        let mid = size.height * 0.62
-        let amp = size.height * 0.5
-        let gap = 10                     // erased columns ahead of the pen
+    private func draw(_ g: GraphicsContext, _ size: CGSize, _ e: ECGEngine, moving: Bool) {
+        let p = ThemeModel.current, span = ECGEngine.span
+        guard size.width > 4, size.height > 4 else { return }
+        let mid = size.height * 0.62, amp = size.height * 0.52
+        let pass = moving ? floor(e.now / span) * span : 0
+        let pen = moving ? (e.now - pass) / span : 1, gap = 0.055
+        let every = span / Double(size.width) * 0.5                  // half a point
 
         // faint grid, like monitor paper
-        var grid = Path()
         if !plain {
-        stride(from: 0, through: size.width, by: 24).forEach { x in grid.move(to: .init(x: x, y: 0)); grid.addLine(to: .init(x: x, y: size.height)) }
-        stride(from: 0, through: size.height, by: 24).forEach { y in grid.move(to: .init(x: 0, y: y)); grid.addLine(to: .init(x: size.width, y: y)) }
-        g.stroke(grid, with: .color(color.opacity(0.06)), lineWidth: 0.5)
+            var grid = Path()
+            stride(from: 0, through: size.width, by: 24).forEach { x in grid.move(to: .init(x: x, y: 0)); grid.addLine(to: .init(x: x, y: size.height)) }
+            stride(from: 0, through: size.height, by: 24).forEach { y in grid.move(to: .init(x: 0, y: y)); grid.addLine(to: .init(x: size.width, y: y)) }
+            g.stroke(grid, with: .color(color.opacity(0.06)), lineWidth: 0.5)
         }
 
         var path = Path()
-        var pen = false
-        for i in 0..<cols {
-            if let cur = cursor {
-                let ahead = (i - cur + cols) % cols
-                if ahead > 0 && ahead <= gap { pen = false; continue }
-            }
-            let pt = CGPoint(x: CGFloat(i) * step, y: mid - CGFloat(samples[i]) * amp)
-            if pen { path.addLine(to: pt) } else { path.move(to: pt); pen = true }
+        func add(_ from: Double, _ to: Double, _ start: Double) {
+            path.addLines(e.line(from, to, every: every).map { CGPoint(x: ($0.t - start) / span * size.width, y: mid - $0.v * amp) })
         }
+        add(pass, pass + pen * span, pass)                                        // this pass, up to the pen
+        if pen + gap < 1 { add(pass - span + (pen + gap) * span, pass, pass - span) }     // the last one, ahead of it
         // glow only where the theme glows (Triage, Phosphor), then the bright line
         if p.glow && !plain {
             g.drawLayer { l in
@@ -156,8 +135,8 @@ struct ECGView: View {
         }
         g.stroke(path, with: .color(color), style: .init(lineWidth: 2, lineCap: .round, lineJoin: .round))
         // the pen head: card-colored with a ring in the trace color, so it shows on light themes too
-        if let cur = cursor, !plain {
-            let head = CGPoint(x: CGFloat(cur % cols) * step, y: mid - CGFloat(samples[max(cur - 1, 0) % cols]) * amp)
+        if moving, !plain {
+            let head = CGPoint(x: pen * size.width, y: mid - e.signal(e.now) * amp)
             let dot = Path(ellipseIn: CGRect(x: head.x - 3, y: head.y - 3, width: 6, height: 6))
             g.fill(dot, with: .color(p.card))
             g.stroke(dot, with: .color(color), lineWidth: 1.5)

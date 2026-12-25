@@ -211,7 +211,7 @@ enum Demo {
         t("bigdl", "Large recent downloads", "Files over 500 MB from the last 90 days.", "externaldrive.badge.exclamationmark", false, [("Screen Recording 2026-12-03.mov", 1.2e9), ("Docker.dmg", 0.61e9)]),
     ]
     private static let asks: [[String: Any]] = [["id": "ask-p-1", "from": "Claude Code", "kind": "permission", "title": "Claude Code wants to run",
-                                                 "text": "git commit -am \"Fix tax rounding at checkout\"\ngit push origin main\nnpm run deploy", "folder": "~/Projects/website"]]
+                                                 "text": "git commit -am \"Fix tax rounding at checkout\"\ngit push origin main\nnpm run deploy", "folder": "~/Projects/website", "about": "Put the new website online"]]
 
     static func reset() {
         quit = []

@@ -40,7 +40,7 @@ struct ConnectView: View {
                 .padding(.horizontal, 24).padding(.top, 32)
                 VStack(alignment: .leading, spacing: 18) {
                     step(1, Text("On your Mac or PC, go to ") + Text(GetComputer.short).fontWeight(.semibold).foregroundStyle(Color.phosphor))
-                    step(2, Text("Open Triage there, then choose Settings › iPhone, or Phone on a PC"))
+                    step(2, Text("Open Triage there, then choose Settings › Phone"))
                     step(3, Text("Turn on access, and come back here"))
                 }
                 .padding(.horizontal, 24).padding(.top, 28)
@@ -164,7 +164,7 @@ struct ConnectView: View {
         default:
             if !awayMacs.isEmpty { return "Your computers, here on Wi-Fi or from anywhere." }
             return lanMacs.isEmpty
-                ? "Open Triage on your Mac or PC and turn on Settings › iPhone, or Phone on a PC. Pair once on the same Wi-Fi; after that it works from anywhere your router allows. Triage checks this for you."
+                ? "Open Triage on your Mac or PC and turn on Settings › Phone. Pair once on the same Wi-Fi; after that it works from anywhere your router allows. Triage checks this for you."
                 : "Computers on this Wi-Fi running Triage."
         }
     }
@@ -422,7 +422,7 @@ struct ConnectView: View {
                     .onSubmit { connectAddress() }
                 Button("Connect") { connectAddress() }.buttonStyle(MainButton(wide: false)).disabled(address.trimmingCharacters(in: .whitespaces).isEmpty)
             }
-            Text("Your computer shows its address in Triage › Settings › iPhone, or Phone on a PC.").font(.caption2).foregroundStyle(Color.quiet)
+            Text("Your computer shows its address in Triage › Settings › Phone.").font(.caption2).foregroundStyle(Color.quiet)
         } label: {
             Label("Not listed? Type its address", systemImage: "number").font(.subheadline)
         }
