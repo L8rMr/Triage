@@ -22,17 +22,22 @@ enum GetComputer {
 
 /// The three ways to move the link to a computer, shared by both places.
 private struct GetComputerActions: View {
+    /// In Settings they are rows, the same size as every other one there.
+    var rows = false
     @State private var copied = false
     var body: some View {
         ShareLink(item: GetComputer.url, subject: Text(GetComputer.subject), message: Text("Triage for Mac and PC")) {
-            Label("Share Link", systemImage: "square.and.arrow.up")
+            look("Share Link", "square.and.arrow.up")
         }
         Button {
             UIPasteboard.general.url = GetComputer.url
             copied = true
             Task { try? await Task.sleep(for: .seconds(2)); copied = false }
-        } label: { Label(copied ? "Copied" : "Copy Link", systemImage: copied ? "checkmark" : "doc.on.doc") }
-        Link(destination: GetComputer.mailto) { Label("Email Me the Link", systemImage: "envelope") }
+        } label: { look(copied ? "Copied" : "Copy Link", copied ? "checkmark" : "doc.on.doc") }
+        Link(destination: GetComputer.mailto) { look("Email Me the Link", "envelope") }
+    }
+    @ViewBuilder private func look(_ title: String, _ symbol: String) -> some View {
+        if rows { GoRow(icon: symbol, title: title, arrow: false) } else { Label(title, symbol: symbol) }
     }
 }
 
@@ -40,10 +45,10 @@ private struct GetComputerActions: View {
 struct GetComputerSection: View {
     var body: some View {
         Section {
-            Text(GetComputer.short).font(.system(size: 30, weight: .bold, design: .rounded)).foregroundStyle(Color.phosphor)
-                .textSelection(.enabled).accessibilityLabel("triage dot f y i slash get")
-            GetComputerActions()
-        } header: { Text("Get Triage for your computer").head() }
+            GetComputerActions(rows: true).buttonStyle(.rowPress)
+        } header: { Text("Get Triage for your computer").head() } footer: {
+            Text("Or open \(GetComputer.short) on your Mac or PC.").accessibilityLabel("Or open triage dot f y i slash get on your Mac or PC.")
+        }
     }
 }
 
@@ -52,16 +57,16 @@ struct GetComputerCard: View {
     var body: some View {
         Card {
             VStack(alignment: .leading, spacing: 10) {
-                Label("No Triage on your computer yet?", systemImage: "laptopcomputer.and.arrow.down").font(.headline)
-                Text("On your Mac or PC, go to").font(.subheadline).foregroundStyle(Color.quiet)
-                Text(GetComputer.short).font(.system(size: 34, weight: .bold, design: .rounded)).foregroundStyle(Color.phosphor)
+                Label("No Triage on your computer yet?", symbol: "laptopcomputer.and.arrow.down").type(.headline)
+                Text("On your Mac or PC, go to").type(.subheadline).foregroundStyle(Color.quiet)
+                Text(GetComputer.short).modifier(BigFigure(size: 32)).foregroundStyle(Color.phosphor)
                     .minimumScaleFactor(0.6).lineLimit(1).textSelection(.enabled).accessibilityLabel("triage dot f y i slash get")
-                Text("or send yourself the link:").font(.subheadline).foregroundStyle(Color.quiet)
+                Text("or send yourself the link:").type(.subheadline).foregroundStyle(Color.quiet)
                 ViewThatFits(in: .horizontal) {
                     HStack(spacing: 10) { GetComputerActions() }
                     VStack(alignment: .leading, spacing: 8) { GetComputerActions() }
                 }
-                .buttonStyle(.bordered).font(.footnote)
+                .buttonStyle(.small).type(.footnote)
             }
         }
     }

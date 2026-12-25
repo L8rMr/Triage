@@ -24,34 +24,28 @@ struct PDFEditorScreen: View {
     private var recent: [String] { recentRaw.split(separator: "\n").map(String.init).filter { !$0.isEmpty } }
 
     var body: some View {
-        List {
-            Group {
-                Section {
-                    Button { pickingMac = true } label: { Label("Open a PDF on \(link.macName)", systemImage: "laptopcomputer") }
-                    Button { pickingPhone = true } label: { Label("Open a PDF on this iPhone", systemImage: "iphone") }
-                } footer: {
-                    Text("Draw, highlight, add text, sign, insert pictures, redact, fill forms, and rearrange pages. Save back to the \(W.mac) or share it.")
-                }
-                if !recent.isEmpty {
-                    Section("Recent on \(link.macName)") {
-                        ForEach(recent, id: \.self) { p in
-                            Button { Task { await openMac(p) } } label: { Label((p as NSString).lastPathComponent, systemImage: "doc.richtext") }
-                        }
+        Page("PDF Editor", help: "Open a PDF from the \(W.mac) or the iPhone. The pencil draws, T adds text, the signature signs, the picture adds a photo, the box blacks out, the eraser removes marks, and the grid rearranges pages. Select text to highlight or redact it.") {
+            Section {
+                Button { pickingMac = true } label: { GoRow(icon: "computer", title: "Open a PDF on \(link.macName)") }.buttonStyle(.rowPress)
+                Button { pickingPhone = true } label: { GoRow(icon: "phone", title: "Open a PDF on this \(UIDevice.current.model)") }.buttonStyle(.rowPress)
+            } footer: {
+                Text("Draw, highlight, add text, sign, insert pictures, redact, fill forms, and rearrange pages. Save back to the \(W.mac) or share it.")
+            }
+            if !recent.isEmpty {
+                Section(header: Text("Recent on \(link.macName)")) {
+                    ForEach(recent, id: \.self) { p in
+                        Button { Task { await openMac(p) } } label: { GoRow(icon: "pdf", title: (p as NSString).lastPathComponent) }.buttonStyle(.rowPress)
                     }
                 }
             }
-            .listRowBackground(Color.glass700)      // the theme's card, not iOS gray
         }
-        .listStyle(.insetGrouped)
-        .navigationTitle("PDF Editor")
-        .helpTip("Open a PDF from the \(W.mac) or the iPhone. ✏️ draws, T adds text, ✍️ signs, 🖼 adds a picture, ■ blacks out, the eraser removes marks, ▦ rearranges pages. Select text to highlight or redact it.")
         .overlay {
             if let loading {
-                VStack(spacing: 10) { ProgressView(); Text(loading).font(.footnote.weight(.semibold)) }
-                    .padding(20).background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16))
+                VStack(spacing: 10) { ProgressView(); Text(loading).type(.footnote.weight(.semibold)) }
+                    .padding(20).frame(width: 260).modifier(Carded()).shadow(color: Skins.tokens.shadow, radius: 20, y: 8)
             }
         }
-        .sheet(isPresented: $pickingMac) {
+        .skinSheet(isPresented: $pickingMac) {
             MacFilePicker(title: "Open a PDF", exts: ["pdf"], multiple: false) { picked in
                 if let p = picked.first { Task { await openMac(p.path) } }
             }
@@ -532,11 +526,9 @@ struct PDFEditView: View {
 
     var body: some View {
         PDFKitView(model: m)
-            .themeBackdrop()
             .overlay(alignment: .top) {
                 if let hint {
-                    Text(hint).font(.footnote.weight(.semibold)).padding(.horizontal, 14).padding(.vertical, 8)
-                        .background(.ultraThinMaterial, in: Capsule()).padding(.top, 8)
+                    Worn { $0.strip(Strip(text: hint)) }.padding(.top, 8).padding(.horizontal, 16)
                 }
             }
             .overlay(alignment: .bottom) {
@@ -545,34 +537,30 @@ struct PDFEditView: View {
             }
             .overlay {
                 if let saving {
-                    VStack(spacing: 10) { ProgressView(); Text(saving).font(.footnote.weight(.semibold)) }
-                        .padding(20).background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16))
+                    VStack(spacing: 10) { ProgressView(); Text(saving).type(.footnote.weight(.semibold)) }
+                        .padding(20).frame(width: 260).modifier(Carded()).shadow(color: Skins.tokens.shadow, radius: 20, y: 8)
                 }
             }
-            .navigationTitle(source.local.lastPathComponent)
-            .navigationBarTitleDisplayMode(.inline)
-            .navigationBarBackButtonHidden(true)
-            .toolbar { top; bottom }
-            .alert("Add text", isPresented: $askText) {
-                TextField("Text", text: $text)
+            .modifier(PageFrame(title: source.local.lastPathComponent, items: AnyView(top), foot: AnyView(bottom),
+                                leave: BarButton(title: "Close") { if m.dirty { confirmLeave = true } else { dismiss() } }))
+            .ask("Add text", isPresented: $askText) {
+                TextField("Text", text: $text).askField()
                 Button("Black") { place(.black) }
                 Button("Blue") { place(.systemBlue) }
                 Button("Red") { place(.systemRed) }
-                Button("Cancel", role: .cancel) {}
             } message: { Text("Pick a color, then tap where it goes.") }
-            .alert("Change these words", isPresented: $editingWords) {
-                TextField("New words", text: $text)
+            .ask("Change these words", isPresented: $editingWords) {
+                TextField("New words", text: $text).askField()
                 Button("Replace") { m.replaceSelection(with: text) }
-                Button("Cancel", role: .cancel) {}
             } message: { Text("Covers the selected words and types yours in their place. Leave empty to just white them out.") }
-            .sheet(isPresented: $signing) { SignatureSheet { img in m.place(.image(img, 150)) } }
-            .sheet(isPresented: $showPages) { PagesSheet(model: m) }
-            .sheet(item: Binding(get: { share.map { ShareItem(url: $0) } }, set: { share = $0?.url })) { s in ShareSheet(items: [s.url]) }
-            .confirmationDialog("Save to \(link.macName)", isPresented: $askSave, titleVisibility: .visible) {
+            .skinSheet(isPresented: $signing) { SignatureSheet { img in m.place(.image(img, 150)) } }
+            .skinSheet(isPresented: $showPages) { PagesSheet(model: m) }
+            .skinSheet(item: Binding(get: { share.map { ShareItem(url: $0) } }, set: { share = $0?.url })) { s in ShareSheet(items: [s.url]) }
+            .ask("Save to \(link.macName)", isPresented: $askSave) {
                 Button("Replace the original") { Task { await saveMac(replace: true) } }
                 Button("Save as a copy") { Task { await saveMac(replace: false) } }
             } message: { Text("Replacing moves the original to the \(W.trash) on the \(W.mac), so you can get it back.") }
-            .confirmationDialog("Leave without saving?", isPresented: $confirmLeave, titleVisibility: .visible) {
+            .ask("Leave without saving?", isPresented: $confirmLeave) {
                 Button("Discard changes", role: .destructive) { dismiss() }
             }
             .onChange(of: photo) { _, item in
@@ -585,12 +573,8 @@ struct PDFEditView: View {
             .toolChrome(error: $error, toast: $toast)
     }
 
-    @ToolbarContentBuilder private var top: some ToolbarContent {
-        ToolbarItem(placement: .cancellationAction) {
-            Button("Close") { if m.dirty { confirmLeave = true } else { dismiss() } }
-        }
-        ToolbarItemGroup(placement: .primaryAction) {
-            Button { m.undo() } label: { Image(systemName: "arrow.uturn.backward").accessibilityLabel("Undo") }.disabled(!m.canUndo)
+    @ViewBuilder private var top: some View {
+        BarIcon("undo", "Undo") { m.undo() }.disabled(!m.canUndo).opacity(m.canUndo ? 1 : 0.4)
             Menu {
                 if source.macPath != nil && link.canEdit { Button { askSave = true } label: { Label("Save to \(link.macName)", systemImage: "laptopcomputer") } }
                 else if link.canEdit { Button { Task { await saveMacNew() } } label: { Label("Save to \(link.macName) (Downloads)", systemImage: "laptopcomputer") } }
@@ -600,52 +584,44 @@ struct PDFEditView: View {
                         Label("Edit existing words on the \(W.mac)", systemImage: "character.cursor.ibeam")
                     }
                 }
-            } label: { Text("Save").fontWeight(.semibold) }
-        }
+            } label: { Text("Save").type(.body.weight(.semibold)).foregroundStyle(Color.phosphor).frame(minHeight: 44).padding(.trailing, 12).contentShape(Rectangle()) }
     }
 
-    @ToolbarContentBuilder private var bottom: some ToolbarContent {
-        ToolbarItemGroup(placement: .bottomBar) {
-            tool("pencil.tip.crop.circle", .draw) { m.setMode(m.mode == .draw ? .view : .draw) }
-            Spacer()
-            Button { text = ""; askText = true } label: { Image(systemName: "textformat").accessibilityLabel("Add text") }
-            Spacer()
-            Button { signing = true } label: { Image(systemName: "signature").accessibilityLabel("Sign") }
-            Spacer()
-            PhotosPicker(selection: $photo, matching: .images) { Image(systemName: "photo") }
-            Spacer()
-            tool("rectangle.fill", .box) { m.setMode(m.mode == .box ? .view : .box) }
-            Spacer()
-            tool("eraser", .erase) { m.setMode(m.mode == .erase ? .view : .erase) }
-            Spacer()
-            Button { m.setMode(.view); showPages = true } label: { Image(systemName: "square.grid.2x2").accessibilityLabel("Pages") }
-            Spacer()
-            Button { m.view.findInteraction.presentFindNavigator(showingReplace: false) } label: { Image(systemName: "magnifyingglass").accessibilityLabel("Find") }
+    private var bottom: some View {
+        HStack(spacing: 0) {
+            tool("pencil.tip.crop.circle", "Draw", .draw) { m.setMode(m.mode == .draw ? .view : .draw) }
+            BarIcon("textformat", "Add text") { text = ""; askText = true }.frame(maxWidth: .infinity)
+            BarIcon("pdf", "Sign") { signing = true }.frame(maxWidth: .infinity)
+            PhotosPicker(selection: $photo, matching: .images) { Icon("picture", label: "Add a picture").type(.title3.weight(.regular)).foregroundStyle(Color.ink).frame(width: 44, height: 44) }.frame(maxWidth: .infinity)
+            tool("rectangle.fill", "Black out", .box) { m.setMode(m.mode == .box ? .view : .box) }
+            tool("eraser", "Erase", .erase) { m.setMode(m.mode == .erase ? .view : .erase) }
+            BarIcon("grid", "Pages") { m.setMode(.view); showPages = true }.frame(maxWidth: .infinity)
+            BarIcon("search", "Find") { m.view.findInteraction.presentFindNavigator(showingReplace: false) }.frame(maxWidth: .infinity)
         }
+        .foregroundStyle(Color.ink)
     }
 
-    private func tool(_ symbol: String, _ mode: PDFMode, _ action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Image(systemName: symbol)
-                .padding(6)
-                .background(m.mode == mode ? Color.phosphor.opacity(0.25) : .clear, in: RoundedRectangle(cornerRadius: 8))
-        }
+    private func tool(_ symbol: String, _ label: String, _ mode: PDFMode, _ action: @escaping () -> Void) -> some View {
+        let on = m.mode == mode
+        return BarIcon(symbol, label, action).foregroundStyle(on ? Color.phosphor : Color.ink)
+            .background(on ? Skins.tokens.selection : .clear, in: RoundedRectangle(cornerRadius: min(22, Skins.tokens.radius)))
+            .accessibilityAddTraits(on ? .isSelected : []).frame(maxWidth: .infinity)
     }
 
     private var inkBar: some View {
         HStack(spacing: 14) {
             ForEach(PDFEditorModel.InkKind.allCases, id: \.self) { k in
                 Button { m.ink = k } label: {
-                    Image(systemName: k == .pen ? "pencil.tip" : k == .marker ? "highlighter" : "eraser")
+                    Icon(k == .pen ? "pencil.tip" : k == .marker ? "highlighter" : "eraser", label: k == .pen ? "Pen" : k == .marker ? "Highlighter" : "Eraser")
                         .frame(width: 34, height: 34)
-                        .background(m.ink == k ? Color.phosphor.opacity(0.3) : .clear, in: Circle())
+                        .background(m.ink == k ? Skins.tokens.selection : .clear, in: RoundedRectangle(cornerRadius: min(17, Skins.tokens.radius)))
                 }
             }
             Divider().frame(height: 24)
             ForEach([UIColor.black, .systemBlue, .systemRed, .systemYellow, .systemGreen], id: \.self) { c in
                 Button { m.inkColor = c; if m.ink == .eraser { m.ink = .pen } } label: {
                     Circle().fill(Color(c)).frame(width: 22, height: 22)
-                        .overlay(Circle().stroke(Color.primary, lineWidth: m.inkColor == c && m.ink != .eraser ? 2.5 : 0).padding(-4))
+                        .overlay(Circle().stroke(Color.ink, lineWidth: m.inkColor == c && m.ink != .eraser ? 2.5 : 0).padding(-4))
                 }
             }
             Divider().frame(height: 24)
@@ -654,25 +630,25 @@ struct PDFEditView: View {
             }
         }
         .padding(.horizontal, 16).padding(.vertical, 8)
-        .background(.ultraThinMaterial, in: Capsule())
+        .modifier(Floating())
         .padding(.bottom, 12)
         .overlay(alignment: .top) {
-            Text("One finger draws · two fingers scroll").font(.caption2).foregroundStyle(Color.quiet).offset(y: -18)
+            Text("One finger draws · two fingers scroll").type(.caption2).foregroundStyle(Color.quiet).offset(y: -18)
         }
     }
 
     private var selectionBar: some View {
         HStack(spacing: 18) {
-            Button { text = m.selectedText; editingWords = true } label: { Label("Change words", systemImage: "character.cursor.ibeam") }
-            Button { m.markSelection(.highlight) } label: { Label("Highlight", systemImage: "highlighter") }
-            Button { m.markSelection(.underline) } label: { Label("Underline", systemImage: "underline") }
-            Button { m.markSelection(.strikeOut) } label: { Label("Strike", systemImage: "strikethrough") }
-            Button(role: .destructive) { m.redactSelection() } label: { Label("Redact", systemImage: "rectangle.fill") }
+            Button { text = m.selectedText; editingWords = true } label: { Label("Change words", symbol: "character.cursor.ibeam") }
+            Button { m.markSelection(.highlight) } label: { Label("Highlight", symbol: "highlighter") }
+            Button { m.markSelection(.underline) } label: { Label("Underline", symbol: "underline") }
+            Button { m.markSelection(.strikeOut) } label: { Label("Strike", symbol: "strikethrough") }
+            Button(role: .destructive) { m.redactSelection() } label: { Label("Redact", symbol: "rectangle.fill") }
         }
         .labelStyle(.iconOnly)
-        .font(.title3)
+        .type(.title3)
         .padding(.horizontal, 20).padding(.vertical, 12)
-        .background(.ultraThinMaterial, in: Capsule())
+        .modifier(Floating())
         .padding(.bottom, 16)
     }
 
@@ -720,6 +696,15 @@ struct PDFEditView: View {
     }
 }
 
+/// A bar that floats over the page.
+struct Floating: ViewModifier {
+    func body(content: Content) -> some View {
+        let t = Skins.tokens, r = t.radius >= 12 ? 24 : t.radius
+        content.background { RoundedRectangle(cornerRadius: r, style: .continuous).fill(t.surface).shadow(color: t.shadow, radius: 12, y: 6) }
+            .overlay(RoundedRectangle(cornerRadius: r, style: .continuous).strokeBorder(t.line, lineWidth: max(1, t.border)))
+    }
+}
+
 private struct ShareItem: Identifiable { let url: URL; var id: URL { url } }
 
 // MARK: - Signature
@@ -732,13 +717,13 @@ struct SignatureSheet: View {
     @State private var drawingNew = false
 
     var body: some View {
-        NavigationStack {
+        SheetStack("Cancel") {
             VStack(spacing: 16) {
                 if let saved, !drawingNew {
                     Image(uiImage: saved).resizable().scaledToFit().frame(maxHeight: 140).padding()
                         .background(Color.white, in: RoundedRectangle(cornerRadius: 14))
-                    Button { done(saved); dismiss() } label: { Text("Use this signature").frame(maxWidth: .infinity) }
-                        .buttonStyle(MainButton(wide: false))
+                    Button { done(saved); dismiss() } label: { Text("Use This Signature") }
+                        .buttonStyle(MainButton())
                     Button("Draw a new one") { drawingNew = true }
                 } else {
                     SignaturePad(canvas: canvas)
@@ -761,8 +746,7 @@ struct SignatureSheet: View {
                 Spacer()
             }
             .padding()
-            .navigationTitle("Signature").navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
+            .modifier(PageFrame(title: "Signature"))
         }
         .presentationDetents([.medium, .large])
     }
@@ -803,7 +787,7 @@ struct PagesSheet: View {
     @State private var version = 0
 
     var body: some View {
-        NavigationStack {
+        SheetStack("Done") {
             ScrollView {
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 100), spacing: 14)], spacing: 14) {
                     ForEach(0..<model.doc.pageCount, id: \.self) { i in
@@ -812,7 +796,7 @@ struct PagesSheet: View {
                                 Image(uiImage: page.thumbnail(of: CGSize(width: 200, height: 260), for: .cropBox))
                                     .resizable().scaledToFit().frame(height: 130)
                                     .overlay(RoundedRectangle(cornerRadius: 4).stroke(selected == i ? Color.phosphor : Color.stroke, lineWidth: selected == i ? 3 : 1))
-                                Text("\(i + 1)").font(.caption.monospacedDigit())
+                                Text("\(i + 1)").type(.caption.monospacedDigit())
                             }
                             .onTapGesture { selected = selected == i ? nil : i }
                         }
@@ -821,24 +805,23 @@ struct PagesSheet: View {
                 .padding()
                 .id(version)
             }
-            .navigationTitle("Pages").navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
-                ToolbarItemGroup(placement: .bottomBar) {
-                    Button { move(-1) } label: { Image(systemName: "arrow.left").accessibilityLabel("Move page earlier") }.disabled((selected ?? 0) == 0)
-                    Spacer()
-                    Button { move(1) } label: { Image(systemName: "arrow.right").accessibilityLabel("Move page later") }.disabled(selected == nil || selected! >= model.doc.pageCount - 1)
-                    Spacer()
-                    Button { rotate() } label: { Image(systemName: "rotate.right").accessibilityLabel("Rotate page") }.disabled(selected == nil)
-                    Spacer()
-                    Button { duplicate() } label: { Image(systemName: "plus.square.on.square").accessibilityLabel("Duplicate page") }.disabled(selected == nil)
-                    Spacer()
-                    Button { blank() } label: { Image(systemName: "doc.badge.plus").accessibilityLabel("Add blank page") }
-                    Spacer()
-                    Button(role: .destructive) { delete() } label: { Image(systemName: "trash").accessibilityLabel("Delete page") }.disabled(selected == nil || model.doc.pageCount <= 1)
-                }
-            }
+            .modifier(PageFrame(title: "Pages", foot: AnyView(tools)))
         }
+    }
+
+    private var tools: some View {
+        HStack(spacing: 0) {
+            Group {
+                BarIcon("back", "Move page earlier") { move(-1) }.disabled((selected ?? 0) == 0)
+                BarIcon("forward", "Move page later") { move(1) }.disabled(selected == nil || selected! >= model.doc.pageCount - 1)
+                BarIcon("rotate.right", "Rotate page") { rotate() }.disabled(selected == nil)
+                BarIcon("dupes", "Duplicate page") { duplicate() }.disabled(selected == nil)
+                BarIcon("add", "Add blank page") { blank() }
+                BarIcon("trash", "Delete page") { delete() }.disabled(selected == nil || model.doc.pageCount <= 1)
+            }
+            .frame(maxWidth: .infinity)
+        }
+        .foregroundStyle(Color.ink)
     }
 
     private func changed() { version += 1; model.pagesChanged() }

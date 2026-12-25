@@ -215,14 +215,54 @@ struct AskBar: View {
     var body: some View {
         if let f = center.first {
             Button { center.open = .init(id: f.ask.id, computer: f.computer) } label: {
-                Label("\(f.ask.title) on \(Computers.display(f.computer))", systemImage: "sparkles")
-                    .font(.footnote.weight(.semibold)).lineLimit(1)
-                    .padding(.horizontal, 14).padding(.vertical, 9)
-                    .background(.ultraThinMaterial, in: Capsule())
-                    .overlay(Capsule().stroke(.tint, lineWidth: 1))
+                Worn { $0.strip(Strip(text: AskWords.title(f.ask), icon: "ai")) }
             }
-            .padding(.top, 4)
+            .buttonStyle(PlainPress()).padding(.horizontal, 16)
             .accessibilityHint("Opens it so you can answer")
+        }
+    }
+}
+
+enum AskWords {
+    /// "Claude Code wants to put the new website online": who, and in its own few words what for, when it gave some.
+    static func title(_ a: PhoneAsk) -> String {
+        guard a.kind == "permission", let about = a.about?.trimmingCharacters(in: .whitespacesAndNewlines), let first = about.first else { return a.kind == "permission" ? a.headline : a.title }
+        // "Put the…" becomes "put the…", and "API keys" stays
+        let second = about.dropFirst().first
+        let low = second.map { $0.isLowercase || $0 == " " } ?? true
+        return "\(a.from) wants to \(low ? first.lowercased() + about.dropFirst() : about)"
+    }
+    /// The icon beside each plain fact.
+    static func icon(_ note: String) -> String {
+        if note.hasPrefix("It sends") { return "send" }
+        if note.contains("saved history") { return "history" }
+        if note.contains("own scripts") { return "autopilot" }
+        if note.contains("delete") { return "trash" }
+        if note.contains("passwords") { return "lock" }
+        if note.contains("installs") { return "download" }
+        if note.contains("internet") || note.contains("web address") { return "browsers" }
+        if note.contains("only reads") || note.contains("reads one file") { return "preview" }
+        if note.contains("changes one file") { return "rename" }
+        if note.contains("set up") { return "settings" }
+        if note.contains("running programs") { return "close" }
+        return "info"
+    }
+}
+
+/// What a request does, in plain words.
+private struct AskFacts: View {
+    let notes: [String]
+    private let title = "What Triage can see in it"
+    var body: some View {
+        Worn { s in
+            if let own = s.facts(title, notes.map { (icon: AskWords.icon($0), text: $0) }) { own } else {
+                VStack(alignment: .leading, spacing: 10) {
+                    Text(title).type(.headline).padding(.top, 8)
+                    ForEach(notes, id: \.self) { n in
+                        HStack(alignment: .firstTextBaseline, spacing: 14) { Icon(AskWords.icon(n)).foregroundStyle(Color.phosphor); Text(n) }.accessibilityElement(children: .combine)
+                    }
+                }
+            }
         }
     }
 }
@@ -240,22 +280,17 @@ struct AskSheet: View {
     @State private var other: [String: String] = [:]
 
     var body: some View {
-        NavigationStack {
-            Group {
-                if let ask { form(ask) } else {
-                    VStack(spacing: 14) {
-                        if note == "Connecting…" { ProgressView() }
-                        Text(note).multilineTextAlignment(.center).foregroundStyle(Color.quiet)
-                    }
-                    .padding(40).frame(maxWidth: .infinity, maxHeight: .infinity)
-                }
+        SheetStack("Not Now") {
+            Page(Computers.display(open.computer), pulse: true) {
+                if let ask { form(ask) } else if note == "Connecting…" { Section { Waiting(note).clearRow() } } else { Section { EmptyNote("alerts", note).clearRow() } }
+            } foot: {
+                if let ask { answers_(ask) }
             }
-            .themeBackdrop()
-            .navigationTitle(ask?.from ?? "Your AI")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Not Now") { dismiss() } } }
+            .environment(\.ownHeadline, ask != nil)
         }
+        .environmentObject(Links.shared.link(for: open.computer) ?? Links.shared.active)
         .task(id: open.id) { await load() }
+        .onAppear { Skins.current.happened(.asked) }
     }
 
     private func load() async {
@@ -265,62 +300,56 @@ struct AskSheet: View {
         if ask == nil { note = link.mode == "full" ? "That one's settled: it was answered already, or the agent moved on." : "This phone can only look at \(open.computer). Answering needs Full control." }
     }
 
-    private func form(_ a: PhoneAsk) -> some View {
-        VStack(spacing: 0) {
-            List {
+    @ViewBuilder private func form(_ a: PhoneAsk) -> some View {
+        Section {
+            VStack(alignment: .leading, spacing: 10) {
+                Headline(AskWords.title(a), small: true)
                 if a.kind == "permission" {
-                    Section {
-                        VStack(alignment: .leading, spacing: 8) {
-                            if let about = a.about, !about.isEmpty {
-                                Text("\(a.from) wants to").foregroundStyle(Color.quiet)
-                                Headline(about).font(.title2.weight(.bold))
-                            } else { Headline(a.headline).font(.title2.weight(.bold)) }
-                            Text("What Triage can see in it").font(.subheadline.weight(.semibold)).foregroundStyle(Color.quiet).padding(.top, 6)
-                            ForEach(AskPlain.notes(title: a.title, text: a.text), id: \.self) { n in
-                                Label(n, systemImage: "info.circle.fill").symbolRenderingMode(.hierarchical).font(.body.weight(.medium))
-                            }
-                            if let t = AlertLog.shared.all.first(where: { $0.id == a.id && $0.late != true })?.t {
-                                Text("\(Fmt.stamp(t)). It waits here for about an hour, then goes back to the computer.").font(.subheadline).foregroundStyle(Color.quiet)
-                            }
-                        }
-                        .listRowInsets(EdgeInsets(top: 8, leading: 4, bottom: 8, trailing: 4)).listRowBackground(Color.clear)
-                    }
-                }
-                Section {
-                    if a.kind != "choice" {
-                        Text(a.text).font(a.kind == "permission" ? .callout.monospaced() : .callout).textSelection(.enabled)
-                    }
-                    if a.cut == true { Label("This is only the first part. It's too long to approve from here: see the rest on the computer.", systemImage: "scissors").font(.footnote).foregroundStyle(.orange) }
-                } header: { Text(a.kind == "permission" ? "Exactly what it will do" : a.headline).head() } footer: { Text([a.folder.flatMap { $0.isEmpty ? nil : "In \($0)" }, "on \(Computers.display(open.computer))"].compactMap { $0 }.joined(separator: " ")).head() }
-                ForEach(a.choices ?? [], id: \.question) { c in
-                    Section(header: Text(c.question).head()) {
-                        ForEach(c.options, id: \.self) { o in
-                            Button { pick(c, o) } label: {
-                                HStack { Text(o).foregroundStyle(Color.primary); Spacer(); if picked[c.question]?.contains(o) == true { Image(systemName: "checkmark").foregroundStyle(.tint) } }
-                            }
-                        }
-                        TextField("Something else", text: Binding(get: { other[c.question] ?? "" }, set: { other[c.question] = $0; if !$0.isEmpty && !c.many { picked[c.question] = [] } }))
-                    }
-                }
-                if a.kind == "reply" || a.kind == "permission" {
-                    Section(header: Text(a.kind == "reply" ? "What next?" : "Why not (if you deny it)").head()) {
-                        TextField(a.kind == "reply" ? "Now run the tests" : "Optional", text: $words, axis: .vertical).lineLimit(1...6)
-                    }
-                }
-                if note != "Connecting…" { Text(note).font(.footnote).foregroundStyle(Color.coral) }
-            }
-            .scrollContentBackground(.hidden)
-            HStack(spacing: 12) {
-                if a.kind != "reply" { Button { send(["answer": "deny", "message": words]) } label: { Text("Deny").frame(maxWidth: .infinity) }.buttonStyle(MainButton(kind: .soft)) }
-                switch a.kind {
-                case "permission": Button { send(["answer": "allow"]) } label: { Text("Approve").frame(maxWidth: .infinity) }.buttonStyle(MainButton()).disabled(a.cut == true)
-                case "choice": Button { send(["answer": "choose", "answers": answers(a)]) } label: { Text("Send").frame(maxWidth: .infinity) }.buttonStyle(MainButton()).disabled(answers(a).count < (a.choices ?? []).count)
-                default: Button { send(["answer": "reply", "message": words]) } label: { Text("Send").frame(maxWidth: .infinity) }.buttonStyle(MainButton()).disabled(words.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    AskFacts(notes: AskPlain.notes(title: a.title, text: a.text))
                 }
             }
-            .handed()
-            .controlSize(.large).padding(16).disabled(working)
+            .clearRow()
         }
+        if a.kind != "choice" {
+            Section {
+                Text(a.text).type(a.kind == "permission" ? .callout.monospaced() : .callout).textSelection(.enabled)
+                if a.cut == true { Label("This is only the first part. It's too long to approve from here: see the rest on the computer.", symbol: "warning").type(.footnote).foregroundStyle(Color.amber) }
+            } header: { Text(a.kind == "permission" ? "The exact commands" : "What it said") } footer: { Text(place(a)) }
+        } else if a.cut == true {
+            Section { Label("This is only the first part. See the rest on the computer.", symbol: "warning").foregroundStyle(Color.amber) }
+        }
+        ForEach(a.choices ?? [], id: \.question) { c in
+            Section {
+                ForEach(c.options, id: \.self) { o in
+                    TickRow(picked[c.question]?.contains(o) == true) { pick(c, o) } label: { Text(o) }
+                }
+                TextField("Something else", text: Binding(get: { other[c.question] ?? "" }, set: { other[c.question] = $0; if !$0.isEmpty && !c.many { picked[c.question] = [] } })).fielded()
+            } header: { Text(c.question) }
+        }
+        if a.kind == "reply" || a.kind == "permission" {
+            Section {
+                TextField(a.kind == "reply" ? "Now run the tests" : "Optional", text: $words, prompt: Text(a.kind == "reply" ? "Now run the tests" : "Optional").foregroundStyle(Color.quiet), axis: .vertical).lineLimit(1...6).fielded().clearRow()
+            } header: { Text(a.kind == "reply" ? "What next?" : "Why not (if you deny it)") } footer: { Text(waits(a)) }
+        }
+        if note != "Connecting…" { Section { Label(note, symbol: "warning").foregroundStyle(Color.coral).clearRow() } }
+    }
+    private func place(_ a: PhoneAsk) -> String { [a.folder.flatMap { $0.isEmpty ? nil : "In \($0)," }, "on \(Computers.display(open.computer))"].compactMap { $0 }.joined(separator: " ") }
+    private func waits(_ a: PhoneAsk) -> String {
+        let since = AlertLog.shared.all.first { $0.id == a.id && $0.late != true }.map { "Asked \(Fmt.stamp($0.t)). " } ?? ""
+        return since + "It waits here for about an hour, then goes back to the computer."
+    }
+
+    /// Deny and Approve, side by side at the same size.
+    private func answers_(_ a: PhoneAsk) -> some View {
+        HStack(spacing: 10) {
+            if a.kind != "reply" { Button("Deny") { send(["answer": "deny", "message": words]) }.buttonStyle(MainButton(kind: .soft, answer: a.kind == "permission" ? false : nil)) }
+            switch a.kind {
+            case "permission": Button("Approve") { send(["answer": "allow"]) }.buttonStyle(MainButton(answer: true)).disabled(a.cut == true)
+            case "choice": Button("Send") { send(["answer": "choose", "answers": answers(a)]) }.buttonStyle(MainButton()).disabled(answers(a).count < (a.choices ?? []).count)
+            default: Button("Send") { send(["answer": "reply", "message": words]) }.buttonStyle(MainButton()).disabled(words.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            }
+        }
+        .handed().disabled(working)
     }
 
     private func pick(_ c: PhoneAsk.Choice, _ o: String) {
@@ -348,7 +377,11 @@ struct AskSheet: View {
             let why = await center.send(p.merging(["id": open.id]) { a, _ in a }, to: open.computer)
             working = false
             if let why { note = why; UINotificationFeedbackGenerator().notificationOccurred(.error) }
-            else { UINotificationFeedbackGenerator().notificationOccurred(.success); dismiss() }
+            else {
+                UINotificationFeedbackGenerator().notificationOccurred(.success)
+                if p["answer"] as? String == "allow" { Skins.current.happened(.approved) } else if p["answer"] as? String == "deny" { Skins.current.happened(.denied) }
+                dismiss()
+            }
         }
     }
 }

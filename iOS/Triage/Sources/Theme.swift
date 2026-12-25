@@ -5,7 +5,8 @@ import UIKit
 enum CardStyle { case quiet, glass, flat, bevel, oneBit, aqua, xp, dashed }
 enum Backdrop { case plain, pinstripe, scanlines }
 
-/// The Mac's ten themes, translated for the phone. Same ids as ThemeKit.swift on the Mac so they can sync.
+/// Each look's name and first colors: the widgets', Settings' swatches, and what a look falls back on when the kit has no
+/// theme.json for it. Same ids as ThemeKit.swift on the Mac so they can sync. How the app itself looks is in Skins/.
 struct Palette: Identifiable {
     let id: String
     let name: String
@@ -35,10 +36,10 @@ struct Palette: Identifiable {
 
     static let all: [Palette] = [
         Palette(id: "vitalos", name: "Triage", era: "An instrument, light or dark", scheme: nil,
-                // the icon's green on a page with a breath of it; every pair here reads at 4.5:1 or better
-                bg: duo(0xF3F6F4, 0x0A1411), card: duo(0xFFFFFF, 0x14211D), stroke: duo(0xDFE7E3, 0x22332D),
-                accent: duo(0x0A7357, 0x2CCB9B), good: duo(0x0A7357, 0x2CCB9B), warn: duo(0xB93A1C, 0xFF7A5C), heat: duo(0x8A5600, 0xF2B33D),
-                radius: 20, cardStyle: .quiet),
+                // deep indigo and sea green; every pair here reads at 4.5:1 or better
+                bg: duo(0xF4F6F5, 0x051230), card: duo(0xFFFFFF, 0x0F2048), stroke: duo(0xD9DFDC, 0x2A3B6B),
+                accent: duo(0x0B7A5C, 0x00B49B), good: duo(0x0B7A5C, 0x00B49B), warn: duo(0xB83A14, 0xF15A30), heat: duo(0x9A4F0C, 0xF68C50),
+                radius: 22, cardStyle: .quiet),
         Palette(id: "apple", name: "Apple Pro", era: "First-party, today", scheme: nil,
                 bg: Color(.systemGroupedBackground), card: Color(.secondarySystemGroupedBackground), stroke: Color(.separator),
                 accent: .blue, good: .green, warn: .red, heat: .orange, radius: 14, cardStyle: .glass),
@@ -63,13 +64,25 @@ struct Palette: Identifiable {
         Palette(id: "gnome", name: "Linux", era: "Ubuntu · GNOME", scheme: .light,
                 bg: hex(0xFAFAFA), card: .white, stroke: hex(0xD5D5D5),
                 accent: hex(0xE95420), good: hex(0x26A269), warn: hex(0xC01C28), heat: hex(0xE5A50A), radius: 12, font: "Ubuntu"),
-        Palette(id: "braun", name: "Braun", era: "Dieter Rams", scheme: .light,
+        Palette(id: "braun", name: "Ulm", era: "After the Ulm school · about 1970", scheme: .light,
                 bg: hex(0xEDEAE3), card: hex(0xF6F4EF), stroke: hex(0xCFC9BC),
                 accent: hex(0xF25C05), good: hex(0x3B7D3A), warn: hex(0xC8401A), heat: hex(0xC98A1A), radius: 6, font: "Space Grotesk"),
         Palette(id: "phosphor", name: "Phosphor", era: "CRT terminal", scheme: .dark,
                 bg: hex(0x030703), card: hex(0x061206), stroke: hex(0x1E9A3E),
                 accent: hex(0x33FF66), good: hex(0x33FF66), warn: hex(0xFF6B4A), heat: hex(0xFFD166), radius: 0, mono: true, glow: true,
                 cardStyle: .dashed, font: "VT323", fontScale: 1.3, backdrop: .scanlines),
+        Palette(id: "rpg", name: "Save Point", era: "A 16-bit adventure · 1994", scheme: .dark,
+                bg: hex(0x100829), card: hex(0x2A2F8C), stroke: hex(0xFFF7D6),
+                accent: hex(0xFFCE52), good: hex(0x73FFCE), warn: hex(0xFFBDCE), heat: hex(0xFFCE52), radius: 6),
+        Palette(id: "rig", name: "Rig", era: "For people who play · today", scheme: .dark,
+                bg: hex(0x202327), card: hex(0x30343A), stroke: hex(0x5A626A),
+                accent: hex(0xFFC04A), good: hex(0xFFC04A), warn: hex(0xF6F3EC), heat: hex(0xF6F3EC), radius: 2),
+        Palette(id: "daybook", name: "Daybook", era: "A paper planner · today", scheme: nil,
+                bg: duo(0xFBF6EA, 0x17304A), card: duo(0xFFFDF6, 0x1F3B57), stroke: duo(0xE3D8C2, 0x2C4965),
+                accent: duo(0x2B4C7E, 0xF3D79A), good: duo(0x7A3B5E, 0xEFB6CC), warn: duo(0xB1451B, 0xF3A07A), heat: duo(0xB1451B, 0xF3A07A), radius: 8),
+        Palette(id: "flip", name: "Flip", era: "Clear plastic · about 2001", scheme: .light,
+                bg: hex(0xF8F6FF), card: .white, stroke: hex(0xCDC0EE),
+                accent: hex(0x574782), good: hex(0x3F857C), warn: hex(0xB3261E), heat: hex(0xB0664C), radius: 10),
     ]
 }
 
@@ -78,8 +91,14 @@ final class ThemeModel: ObservableObject {
     static let shared = ThemeModel()
     private let d = UserDefaults.standard
 
-    @Published var macThemeID: String { didSet { d.set(macThemeID, forKey: "theme.mac"); Self.applyFonts(palette) } }
-    @Published var choice: String { didSet { d.set(choice, forKey: "theme.choice"); Self.applyFonts(palette) } }
+    @Published var macThemeID: String { didSet { stamp += 1; d.set(macThemeID, forKey: "theme.mac"); Self.applyFonts(palette) } }
+    @Published var choice: String { didSet { stamp += 1; d.set(choice, forKey: "theme.choice"); Self.applyFonts(palette) } }
+
+    /// Goes up whenever a color or the look changes, so what's drawn from them knows to redraw.
+    private(set) var stamp = 0
+
+    /// Something a look draws from changed: redraw it.
+    func touched() { stamp += 1; objectWillChange.send() }
 
     private init() {
         macThemeID = d.string(forKey: "theme.mac") ?? "vitalos"
@@ -118,7 +137,10 @@ final class ThemeModel: ObservableObject {
 
     /// "auto" (follow the phone), "light", or "dark", for the themes that come in both.
     @Published var mode: String { didSet { d.set(mode, forKey: "theme.mode") } }
-    var scheme: ColorScheme? { palette.scheme ?? (mode == "light" ? .light : mode == "dark" ? .dark : nil) }
+    /// What the look allows, then what you picked. The look says (Skins sets it): the widgets don't know the skins.
+    static var allows: (String) -> ColorScheme? = { id in Palette.all.first { $0.id == id }?.scheme }
+    var fixed: ColorScheme? { Self.allows(activeID) }
+    var scheme: ColorScheme? { fixed ?? (mode == "light" ? .light : mode == "dark" ? .dark : nil) }
 
     var followsMac: Bool { choice == "mac" }
     var activeID: String { followsMac ? macThemeID : choice }
@@ -132,7 +154,7 @@ final class ThemeModel: ObservableObject {
 
     // Settings › Colors: "all" colors every kind; a kind's own color wins over it. Hex RGB strings.
     @Published var colors: [String: String] {
-        didSet { d.set(colors, forKey: "custom.colors"); Self.applyAppearance(colors) }
+        didSet { stamp += 1; d.set(colors, forKey: "custom.colors"); Self.applyAppearance(colors) }
     }
     func color(_ kind: String) -> Color? { colors[kind].flatMap(UInt32.init(hexString:)).map(Palette.hex) }
     /// The tint for buttons and switches: their own color, or All buttons, or the theme's.
