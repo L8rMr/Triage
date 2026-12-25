@@ -244,6 +244,7 @@ public sealed class FilesPage : PageBase
 
     public IReadOnlyList<Pane> Panes => panes;
     public int ActiveIndex => active;
+    public void Activate(int index) { if (active != index) { active = index; Render(); } }
     public bool OnPhone => phone != null;
     /// Set in Takeover: something else was picked, or the folder changed under it. While it's set, messages go to the window.
     public Action? Picked;
