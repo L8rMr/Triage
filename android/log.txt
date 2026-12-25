@@ -1,4 +1,5 @@
-e: file:///home/runner/work/Triage/Triage/Android/app/src/main/java/com/alenlvovich/triage/feature/settings/SettingsScreen.kt:126:9 Unresolved reference 'SectionLabel'.
-> Task :app:compileDebugKotlin FAILED
-BUILD FAILED in 2m 48s
-no app to picture: the build failed
+SkinTest > everyKitThemeWorks FAILED
+    java.lang.AssertionError at SkinTest.kt:79
+186 tests completed, 1 failed
+> Task :app:testDebugUnitTest FAILED
+BUILD FAILED in 5m 50s
