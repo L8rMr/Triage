@@ -299,7 +299,7 @@ struct BitHeart: View {
                         VStack(alignment: .leading, spacing: 0) {
                             top; BitLine()
                             BitPulse(bpm: monitor.bpm, place: .heart, framed: false).frame(height: min(240, max(136, (((g.size.height - 530) / 8).rounded(.down)) * 8))).help("One big square is a fifth of a second or so. It speeds up when your Mac works harder.")
-                            BitLine(); ninety; BitLine()
+                            Group { BitLine(); ninety; BitLine() }
                             HStack { Text("What's driving it").font(Bit.bold); Spacer(); Text("Select one to see what's behind it.").lineLimit(1) }.padding(.leading, 18).padding(.trailing, 16).padding(.vertical, 9)
                             BitLine()
                             ForEach(lines) { r in

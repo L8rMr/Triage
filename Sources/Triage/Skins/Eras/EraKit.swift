@@ -19,6 +19,9 @@ final class EraScroll: ObservableObject {
     @Published private(set) var at: CGFloat = 0
     /// How much of it all shows, 0 to 1. 1: there's nothing to scroll.
     @Published private(set) var shows: CGFloat = 1
+    /// Where the scrolling area is, in the finder's own space.
+    @Published private(set) var area = CGRect.zero
+    fileprivate var place: (() -> CGRect)?
     fileprivate weak var view: NSScrollView? { didSet { if view !== oldValue { listen() } } }
     private var tokens: [NSObjectProtocol] = []
     var more: Bool { shows < 0.999 }
@@ -44,8 +47,14 @@ final class EraScroll: ObservableObject {
             let all = d.frame.height, seen = v.contentView.bounds.height, y = v.contentView.bounds.origin.y
             if all > seen + 1, seen > 0 { s = seen / all; let part = min(max(y / (all - seen), 0), 1); a = d.isFlipped ? part : 1 - part }
         }
-        guard abs(a - at) > 0.0005 || abs(s - shows) > 0.0005 else { return }
-        DispatchQueue.main.async { [weak self] in self?.at = a; self?.shows = s }
+        let box = view == nil ? .zero : place?() ?? .zero
+        guard abs(a - at) > 0.0005 || abs(s - shows) > 0.0005 || box != area else { return }
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            if self.at != a { self.at = a }
+            if self.shows != s { self.shows = s }
+            if self.area != box { self.area = box }
+        }
     }
     /// By this many points.
     func move(_ by: CGFloat) { guard let v = view, let d = v.documentView else { return }; go(offset(v, d) + by, v, d) }
@@ -70,6 +79,7 @@ struct EraScrollFinder: NSViewRepresentable {
     final class Finder: NSView {
         weak var scroll: EraScroll?
         private var page = "", tries = 0
+        override var isFlipped: Bool { true }
         override func hitTest(_ point: NSPoint) -> NSView? { nil }
         override func layout() { super.layout(); if scroll?.view == nil { look(page) } else { scroll?.tell() } }
         func look(_ p: String) {
@@ -92,7 +102,11 @@ struct EraScrollFinder: NSViewRepresentable {
             }
             walk(root)
             if best != nil { tries = 0 }
-            if scroll?.view !== best { scroll?.view = best }
+            scroll?.place = { [weak self, weak best] in
+                guard let self, let b = best, b.window != nil else { return .zero }
+                return self.convert(b.bounds, from: b)
+            }
+            if scroll?.view !== best { scroll?.view = best } else { scroll?.tell() }
         }
     }
 }
