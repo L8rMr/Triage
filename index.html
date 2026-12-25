@@ -119,7 +119,7 @@ header .btn{height:40px;padding:0 18px;font-size:15px}
 .ctas{display:flex;gap:12px;margin-top:30px;flex-wrap:wrap}
 .cost{display:inline-block;margin-top:20px;font-size:17px;color:var(--mut);text-decoration:none}
 .cost b{color:var(--ink);font-weight:600}.cost:hover b:last-of-type{color:var(--g2)}
-.fine{font-size:14.5px;color:var(--mut)}.hero .fine{margin-top:8px}
+.fine{font-size:14.5px;color:var(--mut)}.hero .fine{margin-top:8px}.safe a{color:inherit}
 .show{position:relative;padding:0 9% 11% 0}
 .mac{border-radius:14px;overflow:hidden;box-shadow:0 40px 90px #5a2a1d33,0 0 0 1px #0d101414;background:#fff}
 .phone{display:block;position:relative;flex:none;border-radius:15.5%/7.2%;background:#0d0f12;box-shadow:0 0 0 1.5px #a9afb7,0 24px 50px #1b123b40}
@@ -235,7 +235,7 @@ footer a{text-decoration:none}
   .card .open i{right:14px;top:16px}
   .c1 .ecg{width:100%;margin-top:18px}.c1 .raise{position:static;width:100%;margin-top:10px}
   .c2 .phone{margin-top:18px}
-  .c3{grid-template-columns:1fr}.c3 .txt{max-width:none;padding-right:48px}.c3 .pic{padding:0;margin-top:18px;justify-content:center}.c3 .phone{width:44%}
+  .c3{grid-template-columns:minmax(0,1fr) 40%;gap:14px}.c3 .txt{max-width:none;padding-right:0}.c3 .pic{padding:0;margin:0}.c3 .phone{width:100%}.c3 .phone:first-child{display:none}.c3 .open i{top:auto;bottom:18px;right:auto;left:22px}
   .c4 .sheet{margin-top:18px;width:100%}
   .glance h2{font-size:30px}.price h2{font-size:34px}
   .three .card{padding:0}
@@ -245,7 +245,9 @@ footer a{text-decoration:none}
   .zc .bpic{padding:56px 20px 22px}.zc .bpic .phone{height:auto;width:44%}
   .zc .bpic>img.tall{max-height:46svh}
   .zc .btxt,.zc .btxt:has(.chips){overflow:visible;padding:22px 22px 28px;justify-content:flex-start}
-  .zc .btxt p{margin-top:10px;font-size:17px}.zc .btxt h3{font-size:27px}
+  .zc .btxt .go{position:sticky;bottom:14px;align-self:stretch;box-shadow:0 0 0 8px #fff,0 -14px 24px 6px #fff}
+  .zc .btxt p{margin-top:10px;font-size:17px}
+  .glance{padding-top:32px}.price{padding-top:44px}.zc .btxt h3{font-size:27px}
 }
 @media (max-width:640px){.onphone .ctas .btn{width:100%}}
 @media (min-width:560px) and (max-width:900px){.three .card{grid-column:span 6}}
@@ -256,7 +258,7 @@ footer a{text-decoration:none}
 <header><div class="wrap">
   <a class="logo" href="./"><img src="icon-96.png?v=1115" alt="" width="30" height="30">Triage</a>
   <nav aria-label="Main"><a href="#glance">Features</a><a href="#remote">Remote desktop</a><a href="#tools">Tools</a><a href="#pricing">Pricing</a><a href="faq/">FAQ</a></nav>
-  <a class="btn" href="get/">Download free</a>
+  <a class="btn ifdesk" href="get/">Download free</a><button class="btn ifphone" type="button" data-send>Send to my computer</button>
 </div></header>
 
 <main>
@@ -267,6 +269,7 @@ footer a{text-decoration:none}
     <div class="ctas"><a class="btn  ifdesk" data-mine data-word href="get/">Download free</a><button class="btn  ifphone" type="button" data-send>Send to my computer</button><a class="btn ghost ifdesk" href="#glance">See what it does</a><a class="btn ghost ifphone" data-phoneapp href="get/">Get the iPhone app</a></div>
     <a class="cost" href="#pricing"><b>Free version.</b> The full version is <b>$5 once</b>, no subscription.</a>
     <p class="fine ifphone">Triage starts on your Mac or PC. The phone app pairs with it.</p>
+    <p class="fine safe">No account, no ads, and no tracking. <a href="https://github.com/L8rMr/Triage">The code is public</a>.</p>
   </div>
   <div class="show">
     <div class="mac"><img src="img/s/heart.webp?v=48c03a38" alt="Triage on a Mac: a heart rate of 127, and what is behind it" width="2200" height="1656" fetchpriority="high"></div>
@@ -295,7 +298,7 @@ footer a{text-decoration:none}
         <button class="open" type="button" aria-label="More: Know when your AI is stuck."><i aria-hidden="true"></i></button>
         <div class="more" hidden><div class="bpic"><span class="phone "><img src="img/s/home-ask.webp?v=7edfcdf3" alt="Triage on iPhone: Claude Code is waiting" width="760" height="1651" loading=lazy></span><span class="phone "><img src="img/s/ask.webp?v=4ec2cae7" alt="What Claude Code wants to do, with Deny and Approve" width="760" height="1651" loading=lazy></span></div><div class="btxt"><em class="pill">Full version</em><h3>Know when your AI is stuck.</h3><p>Claude Code or Codex stops to ask for something, and your iPhone buzzes. Read exactly what it wants to do, then approve it or say no.</p><ul><li>Works with the iPhone app closed</li><li>Setup takes about a minute</li><li>Quiet while you’re at the desk</li></ul></div></div>
       </article>
-      <article class="card c4" id="tools" data-views='[["All tools", "img/s/tools.webp?v=cb907f55"], ["Free Up Space", "img/s/space.webp?v=0e8062e8"], ["Disk Map", "img/l/tool-diskmap.webp?v=3eb3a739"], ["Duplicate Finder", "img/l/tool-duplicates.webp?v=6c88558e"], ["App Uninstaller", "img/l/tool-uninstaller.webp?v=8fa48e07"], ["Tidy Downloads", "img/l/tool-tidy.webp?v=b9007ef7"], ["PDF Editor", "img/l/tool-pdf.webp?v=a135d458"], ["Converter", "img/l/tool-converter.webp?v=ab03675d"], ["Batch Rename", "img/l/tool-rename.webp?v=c77b061a"], ["Clipboard", "img/l/tool-clipboard.webp?v=d441c45f"], ["Folder Autopilot", "img/l/tool-autopilot.webp?v=31eaef30"], ["Drive Health", "img/l/tool-diskhealth.webp?v=d6e4342b"], ["Forgotten Files", "img/l/tool-forgotten.webp?v=b0df37a5"], ["Startup Items", "img/l/tool-startup.webp?v=a78d9baf"], ["Network by App", "img/l/tool-network.webp?v=a6b390f3"], ["Dev Servers and Ports", "img/l/tool-ports.webp?v=eecaac48"], ["Health History", "img/l/tool-history.webp?v=5abba21d"], ["Wi-Fi", "img/l/tool-wifi.webp?v=76ab63ad"], ["Sound Mixer", "img/l/tool-sound.webp?v=b55aca3c"], ["GPU, Fans, and Sensors", "img/l/tool-sensors.webp?v=da0dee04"], ["Alerts", "img/s/alerts.webp?v=00bdfea5"], ["Crash History", "img/l/tool-crashes.webp?v=a6448a3d"], ["Browser Cleanup", "img/l/tool-browsers.webp?v=f4c64611"], ["Camera and Mic", "img/l/tool-privacy.webp?v=b35eaebb"], ["Heart", "img/s/heart.webp?v=48c03a38"], ["Apps", "img/s/apps.webp?v=1ca2c0d2"]]'>
+      <article class="card c4" id="tools" data-views='[["All tools", "img/s/tools.webp?v=cb907f55"], ["Free Up Space", "img/s/space.webp?v=0e8062e8"], ["Disk Map", "img/l/tool-diskmap.webp?v=3eb3a739"], ["Duplicate Finder", "img/l/tool-duplicates.webp?v=8faa3252"], ["App Uninstaller", "img/l/tool-uninstaller.webp?v=884d4a8e"], ["Tidy Downloads", "img/l/tool-tidy.webp?v=e36893aa"], ["PDF Editor", "img/l/tool-pdf.webp?v=712c1433"], ["Converter", "img/l/tool-converter.webp?v=aa83a066"], ["Batch Rename", "img/l/tool-rename.webp?v=98ce9bdf"], ["Clipboard", "img/l/tool-clipboard.webp?v=8ddc9767"], ["Folder Autopilot", "img/l/tool-autopilot.webp?v=82c03b07"], ["Drive Health", "img/l/tool-diskhealth.webp?v=d6e4342b"], ["Forgotten Files", "img/l/tool-forgotten.webp?v=0a72297b"], ["Startup Items", "img/l/tool-startup.webp?v=81d78584"], ["Network by App", "img/l/tool-network.webp?v=981ab0b1"], ["Dev Servers and Ports", "img/l/tool-ports.webp?v=1524f488"], ["Health History", "img/l/tool-history.webp?v=5abba21d"], ["Wi-Fi", "img/l/tool-wifi.webp?v=3711ff85"], ["Sound Mixer", "img/l/tool-sound.webp?v=9d7e0521"], ["GPU, Fans, and Sensors", "img/l/tool-sensors.webp?v=a80e7fc1"], ["Alerts", "img/s/alerts.webp?v=00bdfea5"], ["Crash History", "img/l/tool-crashes.webp?v=b8cf8eff"], ["Browser Cleanup", "img/l/tool-browsers.webp?v=9e30bc33"], ["Camera and Mic", "img/l/tool-privacy.webp?v=a4c28b61"], ["Heart", "img/s/heart.webp?v=48c03a38"], ["Apps", "img/s/apps.webp?v=1ca2c0d2"]]'>
         <div class="txt"><h3>25 tools in one window.</h3><p>For space, files, PDFs, and more.</p></div>
         <div class="pic"><img class="sheet" src="img/s/tools-crop.webp?v=b729a021" alt="Clipboard, PDF Editor, Folder Autopilot, and Wi-Fi, four of the tools" width="1134" height="704" loading=lazy></div>
         <button class="open" type="button" aria-label="More: 25 tools in one window."><i aria-hidden="true"></i></button>
@@ -310,10 +313,10 @@ footer a{text-decoration:none}
         <div class="more" hidden><div class="bpic"><img class="tall" src="img/s/panel.webp?v=94c8938d" alt="The menu bar panel" width="680" height="876" loading=lazy></div><div class="btxt"><em class="pill free">Free</em><h3>Check it from the menu bar.</h3><p>A heartbeat lives in your menu bar. Click it for the numbers, and the apps using the most, with a way to quit each one.</p><ul><li>Test your internet speed</li><li>Set a volume for each app</li></ul></div></div>
       </article>
       <article class="card m" id="m-phone">
-        <div class="txt"><h3>Check it from your phone.</h3><p>Ask how the computer is, from anywhere.</p></div>
+        <div class="txt"><h3>Check it from your phone.</h3><p>See how it’s doing, and quit an app.</p></div>
         <div class="pic"><span class="phone "><img src="img/s/home.webp?v=488a460b" alt="Home in Triage on iPhone" width="760" height="1651" loading=lazy></span><span class="phone "><img src="img/s/heart-ip.webp?v=f03db594" alt="Heart in Triage on iPhone" width="760" height="1651" loading=lazy></span></div>
         <button class="open" type="button" aria-label="More: Check it from your phone."><i aria-hidden="true"></i></button>
-        <div class="more" hidden><div class="bpic"><span class="phone "><img src="img/s/home.webp?v=488a460b" alt="Home in Triage on iPhone" width="760" height="1651" loading=lazy></span><span class="phone "><img src="img/s/heart-ip.webp?v=f03db594" alt="Heart in Triage on iPhone" width="760" height="1651" loading=lazy></span></div><div class="btxt"><em class="pill free">Free</em><h3>Check it from your phone.</h3><p>One sentence tells you how the computer is. Speed it up, free some space, change the volume, or put it to sleep in one tap.</p><ul><li>Pair with a 6-digit code</li><li>iPhone and Android</li><li>One computer is free</li></ul></div></div>
+        <div class="more" hidden><div class="bpic"><span class="phone "><img src="img/s/home.webp?v=488a460b" alt="Home in Triage on iPhone" width="760" height="1651" loading=lazy></span><span class="phone "><img src="img/s/heart-ip.webp?v=f03db594" alt="Heart in Triage on iPhone" width="760" height="1651" loading=lazy></span></div><div class="btxt"><em class="pill free">Free</em><h3>Check it from your phone.</h3><p>One sentence tells you how the computer is, and what is keeping it busy. Quit that app right from your phone.</p><ul><li>Pair with a 6-digit code</li><li>iPhone and Android, one computer free</li><li>Clearing space, volume, and sleep are in the full version</li></ul></div></div>
       </article>
       <article class="card m" id="m-apps">
         <div class="txt"><h3>See what’s using it all.</h3><p>Every app, ranked by processor and memory.</p></div>
@@ -328,10 +331,10 @@ footer a{text-decoration:none}
         <div class="more" hidden><div class="bpic"><img src="img/s/space.webp?v=0e8062e8" alt="Free Up Space in Triage" width="2200" height="1656" loading=lazy></div><div class="btxt"><em class="pill free">Free</em><h3>Get your space back.</h3><p>Triage finds caches and leftovers your apps rebuild on their own, and leaves the rest for you to decide.</p><ul><li>Goes to the Trash or Recycle Bin first</li><li>Every clear has an Undo</li></ul></div></div>
       </article>
       <article class="card m" id="m-files">
-        <div class="txt"><h3>Find and move your files.</h3><p>A full file manager, on both screens.</p></div>
+        <div class="txt"><h3>Find and move your files.</h3><p>A file manager, with previews.</p></div>
         <div class="pic"><img src="img/l/t-files-full.webp?v=50d0b95f" alt="Files in Triage" width="1800" height="1304" loading=lazy></div>
         <button class="open" type="button" aria-label="More: Find and move your files."><i aria-hidden="true"></i></button>
-        <div class="more" hidden><div class="bpic"><img src="img/l/t-files-full.webp?v=50d0b95f" alt="Files in Triage" width="1800" height="1304" loading=lazy></div><div class="btxt"><em class="pill free">Free</em><h3>Find and move your files.</h3><p>Favorites, previews, columns, and search. Browse the same folders from your phone.</p><ul><li>Quick Look with one key</li><li>Send files either way</li></ul></div></div>
+        <div class="more" hidden><div class="bpic"><img src="img/l/t-files-full.webp?v=50d0b95f" alt="Files in Triage" width="1800" height="1304" loading=lazy></div><div class="btxt"><em class="pill free">Free</em><h3>Find and move your files.</h3><p>Favorites, search, and previews, all in one window. Look through the same folders from your phone.</p><ul><li>Quick Look with one key</li><li>Two panes, and moving files by phone, are in the full version</li></ul></div></div>
       </article>
       <article class="card m" id="m-alerts">
         <div class="txt"><h3>Pick what to be told about.</h3><p>Heat, low space, a busy processor, and more.</p></div>

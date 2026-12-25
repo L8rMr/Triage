@@ -44,7 +44,7 @@ Triage is made by one person in New York, Alen Lvovich. It needs no account, has
 - View only or Full control permissions per phone, and every action is logged.
 
 ### AI alerts (Pro)
-- When an AI agent on the computer (Claude Code, Codex, Cursor, Gemini, and others) stops at a sign-in, a payment, or an Allow button, the iPhone gets an alert. Tapping it opens that computer's screen.
+- When an AI agent on the computer (Claude Code, Codex, Cursor, Gemini, and others) stops at a sign-in, a payment, or an Allow button, the iPhone gets an alert. For Claude Code and Codex, you can read exactly what it wants to do and approve or deny it on the phone. For anything else, tapping the alert opens that computer's screen.
 - One command for any tool: triage notify. Claude Code and Codex ping on their own once you've been away from the computer for a couple of minutes.
 - Alerts arrive through the user's own iCloud, even when the iPhone app is closed.
 
@@ -98,7 +98,7 @@ Yes, once you turn on Reach from anywhere on the computer: on Wi-Fi or cellular,
 So your phone can see the screen (Screen Recording) and click and type on it (Accessibility). Triage asks for both at once in Settings › iPhone, before you leave the house. The checkup, Files, and the tools don't need them.
 
 ### What are AI alerts?
-If you use an AI assistant that works on your computer (Claude, ChatGPT's Codex, Gemini, Cursor, and others), it often stops and waits for you: a sign-in, a payment, an Allow button. Triage buzzes your iPhone the moment that happens. Tap the alert and you're looking at that computer's screen, ready to handle it. How AI alerts work.
+If you use an AI assistant that works on your computer (Claude, ChatGPT's Codex, Gemini, Cursor, and others), it often stops and waits for you: a sign-in, a payment, an Allow button. Triage buzzes your iPhone the moment that happens. With Claude Code and Codex, read what it wants to do, then approve or deny it on the phone. For anything else, tap the alert and you're looking at that computer's screen, ready to handle it. How AI alerts work.
 
 ### Do I have to set it up?
 Barely. Triage installs what it needs and offers to connect your AI tools in one step. Claude Code and Codex also ping you on their own when they're waiting and you've been away from the computer for a couple of minutes. Any other tool can call one line: triage notify.
