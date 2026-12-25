@@ -1,3 +1,3 @@
 ** TEST BUILD FAILED **
-/Users/runner/work/Triage/Triage/iOS/Triage/Sources/MacTools.swift:628:18: error: unterminated string literal
-/Users/runner/work/Triage/Triage/iOS/Triage/Sources/MacTools.swift:628:18: error: Unterminated string literal
+/Users/runner/work/Triage/Triage/iOS/Triage/Sources/MacTools.swift:618:18: error: unterminated string literal
+/Users/runner/work/Triage/Triage/iOS/Triage/Sources/MacTools.swift:618:18: error: Unterminated string literal
