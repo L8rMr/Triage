@@ -1,7 +1,7 @@
 import SwiftUI
 import UIKit
 
-/// The tab and sidebar icons for the pixel-era themes (Phosphor, Macintosh, Windows 95): 12×12 bitmaps drawn
+/// The tab icons of the pixel-era looks until their own kit has them (Phosphor, Macintosh, Windows 95): 12×12 bitmaps drawn
 /// square-edged, the way a CRT terminal or System 7 would have drawn them. Same grids as PixelIcons.kt on Android.
 enum PixelIcons {
     static let grids: [String: [String]] = [
@@ -120,40 +120,8 @@ enum PixelIcons {
 }
 
 extension Palette {
-    /// Which icons fit the theme's era: pixels for the CRT and the early Macs and PCs, thin outlines for the
-    /// drawn-by-hand looks (Linux, Braun), and today's filled symbols for the rest.
-    var iconEra: IconEra {
-        switch id {
-        case "phosphor", "mac1bit", "win95": .pixel
-        case "gnome", "braun": .outline
-        default: .filled
-        }
-    }
-}
-
-enum IconEra { case pixel, outline, filled }
-
-extension Pane {
-    /// The tab's icon in the theme's era.
-    func icon(_ p: Palette) -> Image {
-        switch p.iconEra {
-        case .pixel: if let i = PixelIcons.image(rawValue) { return Image(uiImage: i) }
-        case .outline: return Image(systemName: outline)
-        case .filled: break
-        }
-        return Image(systemName: symbol)
-    }
-    private var outline: String {
-        switch self {
-        case .home: "house"
-        case .heart: "heart"
-        case .files: "folder"
-        case .remote: "display"
-        case .tools: "wrench.and.screwdriver"
-        case .settings: "gearshape"
-        case .help: "questionmark.circle"
-        }
-    }
+    /// The CRT and the early Macs and PCs, whose icons are pixels.
+    var pixels: Bool { ["phosphor", "mac1bit", "win95"].contains(id) }
 }
 
 /// CI's simulator pictures of Settings (ci.yml). Only in a Simulator build, so nothing in a real install can turn it on.

@@ -2,6 +2,14 @@ namespace Triage;
 
 public sealed record Factor(string Id, string Channel, string Label, double Stress, string Reading, string? Cause, string Color);
 
+/// The words for a heart rate, the only ones anywhere in the app: under 100 Calm, 100 to 139 Busy, 140 and up Working hard.
+public static class BpmWord
+{
+    /// 0 calm, 1 busy, 2 working hard. Rounded first, so the word always fits the number beside it.
+    public static int Level(double bpm) => Math.Round(bpm) switch { < 100 => 0, < 140 => 1, _ => 2 };
+    public static string Of(double bpm) => Level(bpm) switch { 0 => "Calm", 1 => "Busy", _ => "Working hard" };
+}
+
 /// Every vital sign turned into one stress level, then a heart rate and a health score (same formula as the Mac).
 public sealed class HeartReading
 {
@@ -11,17 +19,10 @@ public sealed class HeartReading
     public double Bpm => 54 + 126 * Stress;
     public int Health => (int)Math.Round((1 - Stress) * 100);
 
-    public string Status => Stress switch
-    {
-        < 0.2 => "Resting",
-        < 0.45 => "Active",
-        < 0.65 => "Working hard",
-        < 0.85 => "Strained",
-        _ => "Critical",
-    };
+    public string Status => BpmWord.Of(Bpm);
 
     /// "good" / "net" / "warn": which theme color the trace uses.
-    public string ColorKey => Stress < 0.45 ? "good" : Stress < 0.85 ? "net" : "warn";
+    public string ColorKey => BpmWord.Level(Bpm) switch { 0 => "good", 1 => "net", _ => "warn" };
 
     public Factor? Driver
     {
@@ -37,14 +38,14 @@ public sealed class HeartReading
         get
         {
             var d = Driver;
-            if (d == null) return "Normal sinus rhythm. Nothing is straining your PC.";
+            if (d == null) return "Nothing is working hard.";
             return d.Id switch
             {
-                "cpu" => $"Tachycardia: {d.Cause ?? "something"} is working the processor hard.",
-                "mem" => "High pressure: memory is tight" + (d.Cause != null ? $", and {d.Cause} is the biggest user." : "."),
-                "thermal" => $"Running a fever: the processor is {d.Reading.ToLowerInvariant()}. Expect it to slow itself down.",
-                "disk" => "Low oxygen: the system drive is nearly full, which slows Windows and blocks updates.",
-                "battery" => $"Low energy: {d.Reading}. Plug in soon.",
+                "cpu" => $"{d.Cause ?? "Something"} is working the processor hard.",
+                "mem" => "Memory is tight" + (d.Cause != null ? $", and {d.Cause} is the biggest user." : "."),
+                "thermal" => $"The processor is {d.Reading.ToLowerInvariant()}. Expect it to slow itself down.",
+                "disk" => "The main drive is nearly full, which slows Windows and blocks updates.",
+                "battery" => $"The battery is low, {d.Reading}. Plug in soon.",
                 _ => d.Label,
             };
         }
@@ -111,6 +112,12 @@ public static class Fmt
         while (a >= 1000 && i < u.Length - 1) { a /= 1000; b /= 1000; i++; }
         return a >= 100 ? $"{b:0} {u[i]}" : a >= 10 ? $"{b:0.#} {u[i]}" : $"{b:0.##} {u[i]}";
     }
+
+    /// A round amount of space for a headline: "268 GB", "11.8 GB", "640 MB".
+    public static string Gb(double b) => b >= 1e12 ? $"{b / 1e12:0.##} TB" : b >= 99.95e9 ? $"{b / 1e9:0} GB" : b >= 0.95e9 ? $"{b / 1e9:0.0} GB" : b >= 1e6 ? $"{b / 1e6:0} MB" : Bytes(b);
+
+    /// A round amount of memory (1 GB = 1024 MB): "23 GB", "4.2 GB", "890 MB".
+    public static string Ram(double b) { var g = b / 1073741824; return g >= 10 ? $"{g:0} GB" : g >= 0.95 ? $"{g:0.#} GB" : $"{b / 1048576:0} MB"; }
 
     /// Memory, counted like Task Manager does (1 GB = 1024 MB): a 16 GB PC says about 16 GB, not 17.
     public static string Mem(double b)

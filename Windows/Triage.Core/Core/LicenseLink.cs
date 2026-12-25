@@ -4,7 +4,7 @@ namespace Triage;
 
 // One-tap unlock from the receipt email. Its button is https://triage.fyi/activate#TRIAGE-… (the key in
 // the fragment, so no server ever logs it). That page opens triage://license?key=TRIAGE-…, which Windows hands to
-// Triage.exe as its first argument. The key is then checked offline, exactly like one pasted in Settings › License.
+// Triage.exe as its first argument. The key is then checked offline, exactly like one pasted in Settings, Plan.
 // Same rules as the Mac (Sources/Triage/LicenseKey.swift, LicenseLink).
 public static class LicenseLink
 {
@@ -53,10 +53,10 @@ public static class LicenseLink
         var s = new System.Text.StringBuilder();
         foreach (var c in (key ?? "").ToUpperInvariant()) if (c is >= 'A' and <= 'Z' or >= '0' and <= '9') s.Append(c);
         var t = s.ToString();
-        if (t.Length == 0) return "That link has no key in it. Copy the key from your receipt email and paste it in Settings › License.";
+        if (t.Length == 0) return "That link has no key in it. Copy the key from your receipt email and paste it in Settings, Plan.";
         var n = t.StartsWith("TRIAGE") ? t.Length - 6 : t.Length;
-        if (n < 128) return "That link's key is cut short (some mail apps break long links). Copy the key from your receipt email and paste it in Settings › License.";
-        if (n > 128) return "That link's key has extra characters on the end. Copy the key from your receipt email and paste it in Settings › License.";
+        if (n < 128) return "That link's key is cut short (some mail apps break long links). Copy the key from your receipt email and paste it in Settings, Plan.";
+        if (n > 128) return "That link's key has extra characters on the end. Copy the key from your receipt email and paste it in Settings, Plan.";
         return null;
     }
 

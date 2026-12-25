@@ -4,117 +4,124 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
-using System.Windows.Media.Effects;
-using System.Windows.Shapes;
 
 namespace Triage.App;
 
-/// Vertical bars with labels underneath (screen time by day, spikes by hour).
+/// Vertical bars with labels underneath (screen time by day).
 public sealed class Bars : FrameworkElement
 {
-    readonly IReadOnlyList<(string label, double value)> data;
-    readonly Color color;
-
-    public Bars(IReadOnlyList<(string, double)> data, Color color) { this.data = data; this.color = color; }
+    readonly IReadOnlyList<(string label, double value)> data; readonly Skin.ChartPen pen;
+    public Bars(IReadOnlyList<(string, double)> data, Skin.ChartPen pen) { this.data = data; this.pen = pen; }
 
     protected override void OnRender(DrawingContext dc)
     {
-        var w = ActualWidth; var h = ActualHeight;
-        if (data.Count == 0 || w <= 0 || h <= 14) return;
-        var max = Math.Max(data.Max(d => d.value), 1e-9);
-        var slot = w / data.Count;
-        var bw = Math.Max(3, slot * 0.6);
-        var labelH = 13;
-        var tf = new Typeface(Look.Font, FontStyles.Normal, FontWeights.Normal, FontStretches.Normal);
+        var w = ActualWidth; var h = ActualHeight - ChartWords.Height - 4;
+        if (data.Count == 0 || w <= 0 || h <= 0) return;
+        var max = Math.Max(data.Max(d => d.value), 1e-9); var slot = w / data.Count; var bw = Math.Max(3, Math.Min(36, slot * 0.6)); var r = pen.Rounded ? Math.Min(4, Look.Radius) : 0;
         for (var i = 0; i < data.Count; i++)
         {
-            var bh = Math.Max(data[i].value > 0 ? 3 : 0, (h - labelH - 2) * data[i].value / max);
-            var x = i * slot + (slot - bw) / 2;
-            var r = new Rect(x, h - labelH - bh, bw, bh);
-            dc.DrawRoundedRectangle(new LinearGradientBrush(color, Color.FromArgb(90, color.R, color.G, color.B), 90), null, r, 4, 4);
-            var ft = new FormattedText(data[i].label, System.Globalization.CultureInfo.CurrentUICulture, FlowDirection.LeftToRight, tf, 9, Look.Secondary, 1.0);
-            dc.DrawText(ft, new Point(i * slot + (slot - ft.Width) / 2, h - labelH + 1));
+            var bh = Math.Max(data[i].value > 0 ? 3 : 0, h * data[i].value / max);
+            dc.DrawRoundedRectangle(Skin.B(pen.Color), null, new Rect(Math.Round(i * slot + (slot - bw) / 2), h - bh, bw, bh), r, r);
+            ChartWords.Draw(dc, data[i].label, i * slot + slot / 2, h + 4, 0.5);
         }
     }
 }
 
-/// A filled area line over time (heart over 24 hours, health history).
+/// The small words on a chart, in the theme's smallest size.
+public static class ChartWords
+{
+    public static double Height => 16 * Look.TextScale;
+    /// `anchor`: 0 starts at x, 0.5 is centered on it, 1 ends there.
+    public static double Draw(DrawingContext dc, string text, double x, double y, double anchor = 0, Brush? ink = null, bool bold = false)
+    {
+        var t = new FormattedText(text, System.Globalization.CultureInfo.CurrentUICulture, FlowDirection.LeftToRight, new Typeface(Look.Font, FontStyles.Normal, bold ? FontWeights.SemiBold : FontWeights.Normal, FontStretches.Normal),
+            Skin.Current.ChartWord * Look.TextScale, ink ?? Look.Secondary, 1.25);
+        dc.DrawText(t, new Point(x - t.Width * anchor, y));
+        return t.Width;
+    }
+}
+
+/// A line over time (health history).
 public sealed class Area : FrameworkElement
 {
-    readonly IReadOnlyList<(double t, double v)> pts;
-    readonly Color color;
-    readonly double? min, max;
+    readonly IReadOnlyList<(double t, double v)> pts; readonly Skin.ChartPen pen; readonly double? min, max;
     public string[]? XLabels;
-
-    public Area(IReadOnlyList<(double t, double v)> pts, Color color, double? min = null, double? max = null)
-    { this.pts = pts; this.color = color; this.min = min; this.max = max; }
+    public Area(IReadOnlyList<(double t, double v)> pts, Skin.ChartPen pen, double? min = null, double? max = null) { this.pts = pts; this.pen = pen; this.min = min; this.max = max; }
 
     protected override void OnRender(DrawingContext dc)
     {
-        var w = ActualWidth; var h = ActualHeight - (XLabels != null ? 13 : 0);
+        var w = ActualWidth; var h = ActualHeight - (XLabels != null ? ChartWords.Height + 4 : 0);
         if (pts.Count < 2 || w <= 0 || h <= 0) return;
-        var t0 = pts[0].t; var t1 = pts[^1].t;
-        var lo = min ?? pts.Min(p => p.v); var hi = max ?? pts.Max(p => p.v);
+        var t0 = pts[0].t; var t1 = pts[^1].t; var lo = min ?? pts.Min(p => p.v); var hi = max ?? pts.Max(p => p.v);
         if (hi - lo < 1e-6) { hi += 1; lo -= 1; }
-        Point P((double t, double v) p) => new((p.t - t0) / Math.Max(1e-9, t1 - t0) * w, h - (p.v - lo) / (hi - lo) * (h - 2) - 1);
-        var line = new StreamGeometry();
-        var fill = new StreamGeometry();
+        Point P((double t, double v) p) => new((p.t - t0) / Math.Max(1e-9, t1 - t0) * w, h - (Math.Clamp(p.v, lo, hi) - lo) / (hi - lo) * (h - 3) - 1.5);
+        dc.DrawLine(new Pen(Look.Stroke, 1), new Point(0, Math.Round(h) - 0.5), new Point(w, Math.Round(h) - 0.5));
+        var line = new StreamGeometry(); var fill = new StreamGeometry();
         using (var g = line.Open())
         using (var f = fill.Open())
         {
-            var first = P(pts[0]);
-            g.BeginFigure(first, false, false);
-            f.BeginFigure(new Point(first.X, h), true, true);
-            f.LineTo(first, false, false);
-            for (var i = 1; i < pts.Count; i++)
-            {
-                var a = P(pts[i - 1]); var b = P(pts[i]);
-                var c1 = new Point((a.X + b.X) / 2, a.Y); var c2 = new Point((a.X + b.X) / 2, b.Y);
-                g.BezierTo(c1, c2, b, true, true);
-                f.BezierTo(c1, c2, b, false, false);
-            }
+            var first = P(pts[0]); g.BeginFigure(first, false, false); f.BeginFigure(new Point(first.X, h), true, true); f.LineTo(first, false, false);
+            for (var i = 1; i < pts.Count; i++) { g.LineTo(P(pts[i]), true, true); f.LineTo(P(pts[i]), false, false); }
             f.LineTo(new Point(P(pts[^1]).X, h), false, false);
         }
-        dc.DrawGeometry(new LinearGradientBrush(Color.FromArgb(115, color.R, color.G, color.B), Color.FromArgb(5, color.R, color.G, color.B), 90), null, fill);
-        dc.DrawGeometry(null, new Pen(new SolidColorBrush(color), 1.5), line);
-        if (XLabels != null)
-        {
-            var tf = new Typeface(Look.Font, FontStyles.Normal, FontWeights.Normal, FontStretches.Normal);
-            for (var i = 0; i < XLabels.Length; i++)
-            {
-                var ft = new FormattedText(XLabels[i], System.Globalization.CultureInfo.CurrentUICulture, FlowDirection.LeftToRight, tf, 9, Look.Secondary, 1.0);
-                var x = XLabels.Length == 1 ? 0 : i * (w - ft.Width) / (XLabels.Length - 1);
-                dc.DrawText(ft, new Point(x, h + 1));
-            }
-        }
+        if (pen.Filled) dc.DrawGeometry(Skin.B(pen.Color, 0.22), null, fill);
+        dc.DrawGeometry(null, new Pen(Skin.B(pen.Color), pen.Width) { LineJoin = PenLineJoin.Round }, line);
+        if (XLabels != null) for (var i = 0; i < XLabels.Length; i++) { var k = XLabels.Length == 1 ? 0 : i / (double)(XLabels.Length - 1); ChartWords.Draw(dc, XLabels[i], w * k, h + 4, k); }
     }
 }
 
-/// A ring that fills to a fraction (uptime, health score).
-public sealed class Ring : FrameworkElement
+/// The last 24 hours on one clock: the heart on top, warm where it was Busy, and when the PC was in use as a bar beneath.
+/// Point at it to read a moment.
+public sealed class DayChart : FrameworkElement
 {
-    readonly double fraction, thickness;
-    readonly Color color;
-    public Ring(double fraction, Color color, double thickness = 8) { this.fraction = Math.Clamp(fraction, 0, 1); this.color = color; this.thickness = thickness; }
+    readonly List<(double at, double bpm)> heart; readonly List<(double from, double to)> used; readonly DateTime end; double? point;
+    /// Heart: when (0 to 1 across the 24 hours) and how fast.
+    public DayChart(List<(double at, double bpm)> heart, List<(double from, double to)> used, DateTime end)
+    {
+        this.heart = heart; this.used = used; this.end = end; Height = 94;
+        MouseMove += (_, e) => { point = e.GetPosition(this).X; InvalidateVisual(); }; MouseLeave += (_, _) => { point = null; InvalidateVisual(); };
+        System.Windows.Automation.AutomationProperties.SetName(this, "Heart rate and screen time over the last 24 hours");
+    }
 
     protected override void OnRender(DrawingContext dc)
     {
-        var r = Math.Min(ActualWidth, ActualHeight) / 2 - thickness / 2;
-        if (r <= 0) return;
-        var c = new Point(ActualWidth / 2, ActualHeight / 2);
-        dc.DrawEllipse(null, new Pen(new SolidColorBrush(Color.FromArgb(38, color.R, color.G, color.B)), thickness), c, r, r);
-        if (fraction <= 0) return;
-        if (fraction >= 0.999) { dc.DrawEllipse(null, new Pen(new SolidColorBrush(color), thickness), c, r, r); return; }
-        var a = fraction * 2 * Math.PI;
-        var start = new Point(c.X, c.Y - r);
-        var end = new Point(c.X + r * Math.Sin(a), c.Y - r * Math.Cos(a));
-        var g = new StreamGeometry();
-        using (var x = g.Open())
+        var s = Skin.Current; var all = ActualWidth; double right = 38, w = all - right; if (w < 60) return;
+        dc.DrawRectangle(Brushes.Transparent, null, new Rect(RenderSize));
+        double top = 8, h = 48, bar = 66, words = ActualHeight - ChartWords.Height;
+        double lo = 50, hi = Math.Max(118, heart.Count > 0 ? heart.Max(p => p.bpm) + 4 : 118);
+        double Y(double b) => top + h - (Math.Clamp(b, lo, hi) - lo) / (hi - lo) * h;
+        var rule = new Pen(Look.Stroke, 1);
+        foreach (var g in new[] { 100.0, 60 }) { var y = Math.Round(Y(g)) + 0.5; dc.DrawLine(rule, new Point(0, y), new Point(w, y)); ChartWords.Draw(dc, $"{g:0}", w + 8, y - ChartWords.Height / 2); }
+        if (heart.Count > 1)
         {
-            x.BeginFigure(start, false, false);
-            x.ArcTo(end, new Size(r, r), 0, fraction > 0.5, SweepDirection.Clockwise, true, false);
+            var g = new StreamGeometry();
+            using (var c = g.Open()) for (var i = 0; i < heart.Count; i++) { var p = new Point(heart[i].at * w, Y(heart[i].bpm)); if (i == 0 || heart[i].at - heart[i - 1].at > 0.03) c.BeginFigure(p, false, false); else c.LineTo(p, true, true); }
+            g.Freeze();
+            Pen Line(Color k) { var p = new Pen(Skin.B(k), 2) { LineJoin = PenLineJoin.Round, StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round }; p.Freeze(); return p; }
+            // above 100 it's Busy, above 140 it's Working hard: the same line, cut where the word changes
+            foreach (var (from, to, b) in new[] { (lo - 20.0, 100.0, 60.0), (100.0, 140.0, 120.0), (140.0, 260.0, 160.0) })
+            {
+                double y1 = to > hi ? 0 : top + h - (to - lo) / (hi - lo) * h, y2 = from < lo ? bar - 4 : top + h - (from - lo) / (hi - lo) * h;
+                if (y2 <= y1) continue;
+                dc.PushClip(new RectangleGeometry(new Rect(-4, y1, w + 8, y2 - y1))); dc.DrawGeometry(null, Line(s.Beat(b)), g); dc.Pop();
+            }
+            dc.DrawEllipse(Skin.B(s.Beat(heart[^1].bpm)), null, new Point(heart[^1].at * w, Y(heart[^1].bpm)), 3.5, 3.5);
         }
-        dc.DrawGeometry(null, new Pen(new SolidColorBrush(color), thickness) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round }, g);
+        var round = Look.Radius > 0 ? 3 : 0;
+        dc.DrawRoundedRectangle(Skin.B(s.T.Track), null, new Rect(0, bar, w, 6), round, round);
+        foreach (var (a, b) in used) dc.DrawRoundedRectangle(Look.Text, null, new Rect(a * w, bar, Math.Max(3, (b - a) * w), 6), round, round);
+        // the hours that say something: noon, six, midnight, six, now
+        var start = end.AddHours(-24); var edge = ChartWords.Draw(dc, "Now", w, words, 1);
+        for (var t = start.Date.AddHours(Math.Ceiling(start.TimeOfDay.TotalHours / 6) * 6); t < end; t = t.AddHours(6))
+        {
+            var x = (t - start).TotalHours / 24 * w; if (x > w - edge - 40) break;
+            ChartWords.Draw(dc, t.Hour switch { 0 => "Midnight", 12 => "Noon", _ => t.ToString("h tt") }, x, words, x < 24 ? 0 : 0.5);
+        }
+        if (point is not double px || px > w || heart.Count == 0) return;
+        var near = heart.MinBy(p => Math.Abs(p.at * w - px)); var nx = Math.Round(near.at * w) + 0.5;
+        dc.DrawLine(new Pen(Look.Text, 1), new Point(nx, 0), new Point(nx, bar + 6));
+        var say = $"{Math.Round(near.bpm):0} bpm at {start.AddHours(near.at * 24):h:mm tt}";
+        ChartWords.Draw(dc, say, nx + (nx > w * 0.6 ? -8 : 8), -4, nx > w * 0.6 ? 1 : 0, Look.Text, true);
     }
 }
 
@@ -124,7 +131,6 @@ public sealed class Treemap : FrameworkElement
     readonly List<(string label, double size, object tag)> items;
     readonly Action<object> click;
     readonly List<(Rect r, object tag, string label, double size)> laid = new();
-    static readonly uint[] Palette = { 0x00B49B, 0x5A82B3, 0xB5B1D8, 0xF3A257, 0xF15A30, 0xFFDD00, 0x62C6BF, 0xB6BFC1, 0xC27544, 0x96D1AA };
     int hover = -1;
 
     public Treemap(List<(string, double, object)> items, Action<object> click)
@@ -136,7 +142,7 @@ public sealed class Treemap : FrameworkElement
         {
             var p = e.GetPosition(this);
             var i = laid.FindIndex(l => l.r.Contains(p));
-            if (i != hover) { hover = i; InvalidateVisual(); ToolTip = i >= 0 ? $"{laid[i].label} · {Fmt.Bytes(laid[i].size)}" : null; }
+            if (i != hover) { hover = i; InvalidateVisual(); ToolTip = i >= 0 ? $"{laid[i].label}, {Fmt.Bytes(laid[i].size)}" : null; }
         };
         MouseLeave += (_, _) => { hover = -1; InvalidateVisual(); };
         MouseLeftButtonUp += (_, e) =>
@@ -153,22 +159,17 @@ public sealed class Treemap : FrameworkElement
         var rect = new Rect(0, 0, ActualWidth, ActualHeight);
         if (rect.Width <= 0 || rect.Height <= 0 || items.Count == 0) return;
         Squarify(items.Take(60).ToList(), rect);
-        var tf = new Typeface(Look.Font, FontStyles.Normal, FontWeights.SemiBold, FontStretches.Normal);
+        var k = Skin.Current; var round = Math.Min(4, Look.Radius);
         for (var i = 0; i < laid.Count; i++)
         {
-            var (r, _, label, size) = laid[i];
-            var c = Look.C(Palette[i % Palette.Length]);
-            var inner = new Rect(r.X + 1.5, r.Y + 1.5, Math.Max(0, r.Width - 3), Math.Max(0, r.Height - 3));
-            dc.DrawRoundedRectangle(new SolidColorBrush(Color.FromArgb((byte)(i == hover ? 230 : 175), c.R, c.G, c.B)), null, inner, 6, 6);
-            if (inner.Width > 60 && inner.Height > 30)
-            {
-                var ft = new FormattedText(label, System.Globalization.CultureInfo.CurrentUICulture, FlowDirection.LeftToRight, tf, 12, Brushes.Black, 1.0)
-                { MaxTextWidth = inner.Width - 12, MaxLineCount = 1, Trimming = TextTrimming.CharacterEllipsis };
-                dc.DrawText(ft, new Point(inner.X + 6, inner.Y + 5));
-                var st = new FormattedText(Fmt.Bytes(size), System.Globalization.CultureInfo.CurrentUICulture, FlowDirection.LeftToRight, new Typeface(Look.Font, FontStyles.Normal, FontWeights.Normal, FontStretches.Normal), 11, new SolidColorBrush(Color.FromArgb(180, 0, 0, 0)), 1.0)
-                { MaxTextWidth = inner.Width - 12, MaxLineCount = 1 };
-                if (inner.Height > 46) dc.DrawText(st, new Point(inner.X + 6, inner.Y + 21));
-            }
+            var (r, tag, label, size) = laid[i]; var folder = tag is not DiskNode { Dir: false };
+            var inner = new Rect(r.X + 1, r.Y + 1, Math.Max(0, r.Width - 2), Math.Max(0, r.Height - 2));
+            dc.DrawRoundedRectangle(Skin.B(k.MapColor(i, folder)), i == hover ? new Pen(Look.Text, 2) : new Pen(Skin.B(k.T.Edge), 1), inner, round, round);
+            if (inner.Width < 60 || inner.Height < 30) continue;
+            var ink = Skin.B(k.MapInk(i, folder)); FormattedText F(string t, FontWeight w, double px) => new(t, System.Globalization.CultureInfo.CurrentUICulture, FlowDirection.LeftToRight, new Typeface(Look.Font, FontStyles.Normal, w, FontStretches.Normal), px * Look.TextScale, ink, 1.25)
+                { MaxTextWidth = inner.Width - 16, MaxLineCount = 1, Trimming = TextTrimming.CharacterEllipsis };
+            dc.DrawText(F(label, FontWeights.SemiBold, k.T.Body), new Point(inner.X + 8, inner.Y + 6));
+            if (inner.Height > 50) dc.DrawText(F(Fmt.Bytes(size), FontWeights.Normal, k.T.Small), new Point(inner.X + 8, inner.Y + 6 + k.T.Body * 1.45 * Look.TextScale));
         }
     }
 
@@ -211,39 +212,5 @@ public sealed class Treemap : FrameworkElement
             foreach (var k in row) { var w = a[k] / h; laid.Add((new Rect(x, r.Y, w, h), list[k].tag, list[k].label, list[k].size)); x += w; }
             return new Rect(r.X, r.Y + h, r.Width, Math.Max(0, r.Height - h));
         }
-    }
-}
-
-/// A dashboard tile: tinted glow in the corner, small labelled header, then content. Every tile the same height.
-public static class Tile
-{
-    public const double Height = 250, Short = 206;
-
-    public static FrameworkElement Make(string title, string symbol, Color tint, UIElement content, Action? action = null, double height = Height)
-    {
-        var head = Ui.Row(Ui.H(6,
-            new Border { Width = 22, Height = 22, CornerRadius = new CornerRadius(6), Background = Look.B(Color.FromArgb(38, tint.R, tint.G, tint.B)), Child = Ui.Icon(symbol, 11, Look.B(tint)) },
-            Ui.T(title, 10, FontWeights.SemiBold, Look.Secondary)),
-            action != null ? Ui.Icon("arrow.up.right", 10, Look.Tertiary) : null);
-        var stack = new StackPanel { Margin = new Thickness(16) };
-        stack.Children.Add(head);
-        content.SetValue(FrameworkElement.MarginProperty, new Thickness(0, 10, 0, 0));
-        stack.Children.Add(content);
-        // the soft tinted glow in the top-right corner: a radial fill, so nothing gets clipped into a hard edge
-        var glow = new Border
-        {
-            IsHitTestVisible = false,
-            Background = new RadialGradientBrush(Color.FromArgb(46, tint.R, tint.G, tint.B), Color.FromArgb(0, tint.R, tint.G, tint.B))
-            { Center = new Point(0.92, 0.02), GradientOrigin = new Point(0.92, 0.02), RadiusX = 0.55, RadiusY = 0.75 },
-        };
-        var g = new Grid();
-        g.Children.Add(glow);
-        g.Children.Add(stack);
-        var card = Ui.Card(g, 0);
-        card.CornerRadius = new CornerRadius(Look.Theme.Radius == 0 ? 0 : Math.Max(Look.Radius, 18));
-        card.Height = height;
-        card.ClipToBounds = true;
-        if (action != null) card.Hand(action);
-        return card;
     }
 }

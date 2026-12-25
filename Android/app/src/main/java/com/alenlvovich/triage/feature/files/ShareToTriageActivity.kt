@@ -21,16 +21,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ContentPaste
 import androidx.compose.material.icons.filled.Folder
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -53,6 +45,13 @@ import com.alenlvovich.triage.core.models.Fmt
 import com.alenlvovich.triage.ui.components.ProLocked
 import com.alenlvovich.triage.ui.components.ThemeBackdrop
 import com.alenlvovich.triage.ui.components.themedCard
+import com.alenlvovich.triage.ui.skin.AlertDialog
+import com.alenlvovich.triage.ui.skin.Button
+import com.alenlvovich.triage.ui.skin.CircularProgressIndicator
+import com.alenlvovich.triage.ui.skin.HorizontalDivider
+import com.alenlvovich.triage.ui.skin.Icon
+import com.alenlvovich.triage.ui.skin.OutlinedButton
+import com.alenlvovich.triage.ui.skin.TextButton
 import com.alenlvovich.triage.ui.theme.Triage
 import com.alenlvovich.triage.ui.theme.TriageTheme
 import kotlinx.coroutines.Dispatchers
@@ -159,7 +158,7 @@ private fun ShareScreen(items: List<Shared>, text: String?, onDone: () -> Unit, 
                     Button(onClick = openApp) { Text("Open Triage") }
                 }
                 !ready -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    CircularProgressIndicator(Modifier.size(20.dp), color = p.accent, strokeWidth = 2.dp)
+                    CircularProgressIndicator(Modifier.size(20.dp))
                     Text(if (phase is Phase.Failed) (phase as Phase.Failed).why else "Connecting to ${name.ifEmpty { "your computer" }}…", color = p.secondary)
                 }
             }
@@ -167,16 +166,15 @@ private fun ShareScreen(items: List<Shared>, text: String?, onDone: () -> Unit, 
                 Column(Modifier.fillMaxWidth().themedCard().padding(14.dp)) {
                     Text(text, color = p.text, maxLines = 8, overflow = TextOverflow.Ellipsis)
                 }
-                Button(onClick = { sendText() }, enabled = ready && !done, modifier = Modifier.fillMaxWidth(),
-                    colors = ButtonDefaults.buttonColors(containerColor = p.accent)) {
-                    Icon(Icons.Filled.ContentPaste, null); Text("  Put on $name's clipboard")
+                Button(onClick = { sendText() }, enabled = ready && !done, modifier = Modifier.fillMaxWidth()) {
+                    Icon(Icons.Filled.ContentPaste, null, Modifier.size(20.dp)); Text("  Put on $name's clipboard")
                 }
             } else if (items.isEmpty()) {
                 Text("Nothing to send.", color = p.secondary)
             } else {
                 Column(Modifier.fillMaxWidth().themedCard()) {
                     items.forEachIndexed { i, s ->
-                        if (i > 0) HorizontalDivider(color = p.stroke.copy(alpha = 0.5f))
+                        if (i > 0) HorizontalDivider()
                         Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text(s.name, Modifier.weight(1f), color = p.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             s.size?.let { Text(Fmt.bytes(it.toDouble()), style = MaterialTheme.typography.labelSmall, color = p.secondary) }
@@ -191,8 +189,7 @@ private fun ShareScreen(items: List<Shared>, text: String?, onDone: () -> Unit, 
                     }
                     TextButton(onClick = { picking = true }, enabled = ready) { Text("Change…") }
                 }
-                Button(onClick = { send() }, enabled = ready && !done && target != null, modifier = Modifier.fillMaxWidth(),
-                    colors = ButtonDefaults.buttonColors(containerColor = p.accent)) {
+                Button(onClick = { send() }, enabled = ready && !done && target != null, modifier = Modifier.fillMaxWidth()) {
                     Text(if (items.size == 1) "Send to ${name.ifEmpty { w.mac }}" else "Send ${items.size} files to ${name.ifEmpty { w.mac }}", fontWeight = FontWeight.SemiBold)
                 }
             }

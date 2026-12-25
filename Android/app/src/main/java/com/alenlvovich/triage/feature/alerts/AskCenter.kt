@@ -49,6 +49,8 @@ object AskCenter {
     private val _waiting = MutableStateFlow<Map<String, List<PhoneAsk>>>(emptyMap())
     /** Waiting for an answer, by computer. */
     val waiting: StateFlow<Map<String, List<PhoneAsk>>> = _waiting
+    /** A question as last heard, before asking its computer again. */
+    fun known(o: Open): PhoneAsk? = waiting.value[o.computer]?.firstOrNull { it.id == o.id }
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
     fun refreshSoon(l: MacLink) { scope.launch { refresh(l) } }

@@ -112,6 +112,27 @@ public static class Sensors
             return l.Count > 0 ? l.Max() : null;
         }
     }
+    static double? degrees; static DateTime degreesAt; static int reading;
+    /// The hottest temperature this PC shares, in °C, for the Heat line. Read on a worker at most every 10 seconds; null until
+    /// the first reading, and for good on a PC that shares none.
+    public static double? Degrees
+    {
+        get
+        {
+            if (Platform.Win && (DateTime.UtcNow - degreesAt).TotalSeconds > 10 && Interlocked.Exchange(ref reading, 1) == 0)
+            {
+                degreesAt = DateTime.UtcNow;
+                Task.Run(() =>
+                {
+                    try { lock (one) { Counters.Read(apps: false); var l = Nvml.Read().Where(x => x.Temp != null).Select(x => (double)x.Temp!).ToList(); if (Counters.Zone() is double z) l.Add(z); degrees = l.Count > 0 ? l.Max() : null; } }
+                    catch { }
+                    finally { reading = 0; }
+                });
+            }
+            return degrees;
+        }
+    }
+
     static Report Make()
     {
         var r = new Report { Live = 2 };

@@ -26,6 +26,9 @@
     <Resource Include="Assets\Fonts\*.ttf" />
     <Resource Include="Assets\AppIcon-1024.png" />
     <Resource Include="Assets\Triage.ico" />
+    <!-- the theme kit at the top of the repo: read by Skins/Kit.cs as pack://application:,,,/Themes/... -->
+    <Resource Include="..\..\Themes\**\*.json;..\..\Themes\**\*.png" Link="Themes\%(RecursiveDir)%(Filename)%(Extension)" />
+    <Resource Include="..\..\Themes\fonts\**\*.ttf;..\..\Themes\fonts\**\*.otf" Link="Themes\fonts\%(Filename)%(Extension)" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="PDFsharp" Version="6.1.1" />

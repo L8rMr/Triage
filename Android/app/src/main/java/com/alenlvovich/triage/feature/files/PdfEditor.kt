@@ -1,34 +1,6 @@
 package com.alenlvovich.triage.feature.files
 
 import android.graphics.Bitmap
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.LayoutCoordinates
-import androidx.compose.foundation.gestures.scrollBy
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.withFrameNanos
-import androidx.compose.ui.geometry.isSpecified
-import androidx.compose.foundation.gestures.calculateZoom
-import androidx.compose.foundation.gestures.calculatePan
-import androidx.compose.foundation.gestures.calculateCentroid
-import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.horizontalScroll
-import kotlin.math.roundToInt
-import androidx.compose.foundation.layout.offset
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.text.input.TextFieldValue
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.TextRange
-import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.BasicTextField
 import android.graphics.BitmapFactory
 import android.graphics.Paint
 import android.graphics.RectF
@@ -43,9 +15,14 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculateCentroid
+import androidx.compose.foundation.gestures.calculatePan
+import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -54,15 +31,18 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -70,12 +50,16 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.AddBox
+import androidx.compose.material.icons.filled.BorderColor
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.CleaningServices
 import androidx.compose.material.icons.filled.Close
@@ -94,58 +78,62 @@ import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.PhoneAndroid
 import androidx.compose.material.icons.filled.PictureAsPdf
-import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material.icons.filled.Rotate90DegreesCw
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Square
 import androidx.compose.material.icons.filled.StrikethroughS
 import androidx.compose.material.icons.filled.TextFields
-import androidx.compose.material.icons.filled.BorderColor
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.isSpecified
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -159,11 +147,23 @@ import com.alenlvovich.triage.ui.components.SectionLabel
 import com.alenlvovich.triage.ui.components.ThemeBackdrop
 import com.alenlvovich.triage.ui.components.themedCard
 import com.alenlvovich.triage.ui.nav.TitleBar
+import com.alenlvovich.triage.ui.skin.AlertDialog
+import com.alenlvovich.triage.ui.skin.Button
+import com.alenlvovich.triage.ui.skin.CircularProgressIndicator
+import com.alenlvovich.triage.ui.skin.DropdownMenu
+import com.alenlvovich.triage.ui.skin.FullSheet
+import com.alenlvovich.triage.ui.skin.HorizontalDivider
+import com.alenlvovich.triage.ui.skin.Icon
+import com.alenlvovich.triage.ui.skin.IconButton
+import com.alenlvovich.triage.ui.skin.OutlinedButton
+import com.alenlvovich.triage.ui.skin.OutlinedTextField
+import com.alenlvovich.triage.ui.skin.TextButton
 import com.alenlvovich.triage.ui.theme.Triage
+import java.io.File
+import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.File
 
 // MARK: - PDF Editor on the phone
 //
@@ -212,13 +212,11 @@ fun PdfEditorScreen(nav: NavHostController) {
 
     ThemeBackdrop {
         Column(Modifier.fillMaxSize()) {
-            TitleBar("PDF Editor") {
-                HelpTip("Open a PDF from the ${w.mac} or the phone. ✏️ draws, T adds text, ✍️ signs, 🖼 adds a picture, ■ blacks out, the eraser removes marks, ▦ rearranges pages. Select text to highlight or redact it.")
-            }
+            TitleBar("PDF Editor", "Open a PDF from the ${w.mac} or the phone. ✏️ draws, T adds text, ✍️ signs, 🖼 adds a picture, ■ blacks out, the eraser removes marks, ▦ rearranges pages. Select text to highlight or redact it.")
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Column(Modifier.fillMaxWidth().themedCard()) {
                     BigRow(Icons.Filled.Computer, "Open a PDF on $macName") { pickingMac = true }
-                    HorizontalDivider(color = p.stroke.copy(alpha = 0.5f))
+                    HorizontalDivider()
                     BigRow(Icons.Filled.PhoneAndroid, "Open a PDF on this phone") { pickPhone.launch(arrayOf("application/pdf")) }
                 }
                 Text("Draw, highlight, add text, sign, insert pictures, redact, fill forms, and rearrange pages. Save back to the ${w.mac} or share it.",
@@ -227,7 +225,7 @@ fun PdfEditorScreen(nav: NavHostController) {
                     SectionLabel("Recent on $macName", Modifier.padding(start = 6.dp, top = 10.dp))
                     Column(Modifier.fillMaxWidth().themedCard()) {
                         recent.forEachIndexed { i, path ->
-                            if (i > 0) HorizontalDivider(color = p.stroke.copy(alpha = 0.5f))
+                            if (i > 0) HorizontalDivider()
                             BigRow(Icons.Filled.PictureAsPdf, Paths.name(path)) { openMac(path) }
                         }
                     }
@@ -268,36 +266,26 @@ fun MacFilePicker(title: String, exts: Set<String>?, onCancel: () -> Unit, onPic
             .sortedWith { a, b -> if (a.isDir != b.isDir) (if (a.isDir) -1 else 1) else naturalOrder.compare(a.name, b.name) }
         loading = false
     }
-    Dialog(onDismissRequest = onCancel, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        ThemeBackdrop {
-            Column(Modifier.fillMaxSize()) {
-                Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    if (here != null) IconButton(onClick = { stack.removeAt(stack.lastIndex) }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back", tint = p.accent) }
-                    else TextButton(onClick = onCancel) { Text("Cancel", color = p.accent) }
-                    Text(here?.let { Paths.name(it) } ?: title, Modifier.weight(1f), color = p.text, fontWeight = FontWeight.SemiBold,
-                        textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    TextButton(onClick = { picked?.let(onPick) }, enabled = picked != null) { Text("Choose", fontWeight = FontWeight.SemiBold) }
-                }
-                HorizontalDivider(color = p.stroke)
-                LazyColumn(Modifier.fillMaxSize()) {
-                    if (loading) item { Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = p.accent) } }
-                    if (here == null) {
-                        item { SectionLabel("On $macName", Modifier.padding(16.dp)) }
-                        itemsIndexed(places) { _, pl -> BigRow(symbolIcon(pl.symbol), pl.name) { stack += pl.path } }
-                    } else itemsIndexed(entries, key = { _, e -> e.path }) { _, e ->
-                        if (e.isDir) BigRow(Icons.Filled.Folder, e.name) { stack += e.path }
-                        else {
-                            val ok = exts == null || Paths.ext(e.name) in exts
-                            val on = picked?.path == e.path
-                            Row(Modifier.fillMaxWidth().alpha(if (ok) 1f else 0.35f).clickable(enabled = ok) { picked = if (on) null else e }
-                                .padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                Icon(if (on) Icons.Filled.CheckCircle else Icons.Filled.RadioButtonUnchecked, null, tint = if (on) p.accent else p.secondary)
-                                Icon(e.icon(), null, Modifier.width(22.dp), tint = p.secondary)
-                                Column(Modifier.weight(1f)) {
-                                    Text(e.name, color = p.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    Text(Fmt.bytes(e.size ?: 0.0) + " · " + Fmt.date(e.modified), style = MaterialTheme.typography.bodySmall, color = p.secondary)
-                                }
-                            }
+    FullSheet(here?.let { Paths.name(it) } ?: title, onCancel, onBack = if (here != null) ({ stack.removeAt(stack.lastIndex); Unit }) else null,
+        actions = { TextButton(onClick = { picked?.let(onPick) }, enabled = picked != null) { Text("Choose") } }) {
+        HorizontalDivider()
+        LazyColumn(Modifier.fillMaxSize()) {
+            if (loading) item { Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() } }
+            if (here == null) {
+                item { SectionLabel("On $macName", Modifier.padding(16.dp)) }
+                itemsIndexed(places) { _, pl -> BigRow(symbolIcon(pl.symbol), pl.name) { stack += pl.path } }
+            } else itemsIndexed(entries, key = { _, e -> e.path }) { _, e ->
+                if (e.isDir) BigRow(Icons.Filled.Folder, e.name) { stack += e.path }
+                else {
+                    val ok = exts == null || Paths.ext(e.name) in exts
+                    val on = picked?.path == e.path
+                    Row(Modifier.fillMaxWidth().alpha(if (ok) 1f else 0.35f).clickable(enabled = ok) { picked = if (on) null else e }
+                        .padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        com.alenlvovich.triage.ui.skin.Checkbox(on, null)
+                        Icon(e.icon(), null, Modifier.width(22.dp), tint = p.secondary)
+                        Column(Modifier.weight(1f)) {
+                            Text(e.name, color = p.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(Fmt.bytes(e.size ?: 0.0) + " · " + Fmt.date(e.modified), style = MaterialTheme.typography.bodySmall, color = p.secondary)
                         }
                     }
                 }
@@ -410,11 +398,11 @@ fun PdfEditView(source: PdfSource, onClose: () -> Unit) {
         Column(Modifier.fillMaxSize().imePadding()) {
             // top bar: Close, the name, Undo, Save
             Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = { if (m.dirty) confirmLeave = true else onClose() }) { Text("Close", color = p.accent) }
+                TextButton(onClick = { if (m.dirty) confirmLeave = true else onClose() }) { Text("Close") }
                 Text(source.local.name, Modifier.weight(1f), color = p.text, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
                 IconButton(onClick = { m.undo() }, enabled = m.canUndo) { Icon(Icons.AutoMirrored.Filled.Undo, "Undo", tint = if (m.canUndo) p.accent else p.stroke) }
                 Box {
-                    TextButton(onClick = { saveMenu = true }) { Text("Save", color = p.accent, fontWeight = FontWeight.SemiBold) }
+                    TextButton(onClick = { saveMenu = true }) { Text("Save") }
                     DropdownMenu(saveMenu, onDismissRequest = { saveMenu = false }) {
                         if (source.macPath != null && canEdit) MenuRow("Save to $macName", Icons.Filled.Computer) { saveMenu = false; askSave = true }
                         else if (canEdit) MenuRow("Save to $macName (Downloads)", Icons.Filled.Computer) { saveMenu = false; saveMacNew() }
@@ -429,7 +417,7 @@ fun PdfEditView(source: PdfSource, onClose: () -> Unit) {
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 val failed = m.failed
                 if (failed != null) Text(failed, Modifier.padding(20.dp), color = p.secondary)
-                else if (m.pages == null) CircularProgressIndicator(Modifier.align(Alignment.Center), color = p.accent)
+                else if (m.pages == null) CircularProgressIndicator(Modifier.align(Alignment.Center))
                 else ZoomablePages(m, list)
                 hint?.let {
                     Text(it, Modifier.align(Alignment.TopCenter).padding(top = 8.dp).background(p.card, RoundedCornerShape(50)).padding(horizontal = 14.dp, vertical = 8.dp),
@@ -506,7 +494,7 @@ fun PdfEditView(source: PdfSource, onClose: () -> Unit) {
     if (confirmLeave) AlertDialog(
         onDismissRequest = { confirmLeave = false },
         title = { Text("Leave without saving?") },
-        confirmButton = { TextButton(onClick = { confirmLeave = false; onClose() }) { Text("Discard changes", color = p.warn) } },
+        confirmButton = { TextButton(onClick = { confirmLeave = false; onClose() }, danger = true) { Text("Discard changes") } },
         dismissButton = { TextButton(onClick = { confirmLeave = false }) { Text("Cancel") } },
     )
 }
@@ -760,7 +748,7 @@ private fun MarksLayer(m: PdfEditorModel, r: PageRef, pw: Float) {
         choosing?.let { f ->
             Box(Modifier.offset { IntOffset((f.rect.left * s).roundToInt(), (f.rect.bottom * s).roundToInt()) }) {
                 DropdownMenu(true, onDismissRequest = { choosing = null }) {
-                    for ((saved, shown) in f.options) androidx.compose.material3.DropdownMenuItem(
+                    for ((saved, shown) in f.options) com.alenlvovich.triage.ui.skin.DropdownMenuItem(
                         text = { Text(shown) },
                         trailingIcon = { if (m.formValues[f.field] == saved) Icon(Icons.Filled.CheckCircle, null, tint = p.accent) },
                         onClick = { m.setField(f.field, saved); choosing = null },

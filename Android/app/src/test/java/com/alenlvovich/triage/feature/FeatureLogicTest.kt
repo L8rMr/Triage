@@ -7,8 +7,8 @@ import com.alenlvovich.triage.core.models.WireJson
 import com.alenlvovich.triage.feature.alerts.AlertHistory
 import com.alenlvovich.triage.feature.alerts.AlertKind
 import com.alenlvovich.triage.feature.alerts.ReceivedAlert
-import com.alenlvovich.triage.feature.settings.Updates
 import com.alenlvovich.triage.feature.settings.UpdateInstaller
+import com.alenlvovich.triage.feature.settings.Updates
 import com.alenlvovich.triage.feature.widgets.CheckPlan
 import com.alenlvovich.triage.feature.widgets.Glyph
 import com.alenlvovich.triage.feature.widgets.Metric
@@ -152,7 +152,7 @@ class WidgetTest {
         assertEquals(1.0, Readings.fraction(Metric.Cpu, s.copy(cpu = 250.0))!!, 0.0)
         assertEquals(Tone.Accent, Readings.tone(Metric.Heart, s))
         assertEquals(Tone.Heat, Readings.tone(Metric.Heart, s.copy(bpm = 100.0)))
-        assertEquals(Tone.Warn, Readings.tone(Metric.Heart, s.copy(bpm = 130.0)))
+        assertEquals(Tone.Heat, Readings.tone(Metric.Heart, s.copy(bpm = 139.0))); assertEquals(Tone.Warn, Readings.tone(Metric.Heart, s.copy(bpm = 140.0)))
         assertEquals(Tone.Warn, Readings.tone(Metric.Memory, s.copy(pressure = 2)))
         assertEquals(Tone.Warn, Readings.tone(Metric.Storage, s.copy(diskFree = 10e9)))
         assertEquals(Tone.Warn, Readings.tone(Metric.Battery, s.copy(battery = 12.0)))

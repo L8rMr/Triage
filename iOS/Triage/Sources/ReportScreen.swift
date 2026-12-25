@@ -18,6 +18,9 @@ struct ReportR: Decodable {
 
 struct ReportScreen: View {
     let id: String, title: String, help: String
+    nonisolated static var sensors: ReportScreen {
+        ReportScreen(id: "sensors", title: "Temperatures and Fans", help: "How hot the \(W.mac) is, how fast its fans spin, and how hard the graphics chip is working and for which app. Updated every 2 seconds.")
+    }
     @EnvironmentObject var link: MacLink
     @State private var report: ReportR?
     @State private var asking: ReportR.Act?
@@ -26,30 +29,20 @@ struct ReportScreen: View {
     @State private var toast: String?
 
     var body: some View {
-        List {
-            Group {
-                if !link.supports("toolReport") {
-                    Text("Update Triage on the \(W.mac) to use this.").foregroundStyle(Color.quiet)
-                } else if let r = report {
-                    HStack(spacing: 10) {
-                        Circle().fill(color(r.tone)).frame(width: 9, height: 9).accessibilityHidden(true)
-                        Text(r.headline).font(.headline)
-                    }
-                    ForEach(Array(r.sections.enumerated()), id: \.offset) { _, s in
-                        Section { ForEach(s.rows) { row($0) } } header: { Text(s.title).head() } footer: { Text(s.note ?? "").head() }
-                    }
-                } else {
-                    HStack(spacing: 10) { ProgressView(); Text("Checking…").foregroundStyle(Color.quiet) }
+        Page(title, sentence: report.map { $0.headline.hasSuffix(".") || $0.headline.hasSuffix("?") ? $0.headline : $0.headline + "." }, help: help) {
+            if !link.supports("toolReport") {
+                EmptyNote("info", "Update Triage on the \(W.mac) to use this")
+            } else if let r = report {
+                ForEach(Array(r.sections.enumerated()), id: \.offset) { _, s in
+                    Section { ForEach(s.rows) { row($0) } } header: { Text(s.title).head() } footer: { if let n = s.note, !n.isEmpty { Text(n).head() } }
                 }
+            } else {
+                Waiting("Checking…")
             }
-            .listRowBackground(Color.glass700)      // the theme's card, not iOS gray
         }
-        .listStyle(.insetGrouped)
-        .navigationTitle(title)
-        .helpTip(help)
         .toolChrome(error: $error, toast: $toast)
         .refreshable { await load() }
-        .confirmationDialog(asking?.ask ?? "", isPresented: Binding(get: { asking != nil }, set: { if !$0 { asking = nil } }), titleVisibility: .visible, presenting: asking) { a in
+        .ask({ (a: ReportR.Act) in a.ask }, about: $asking) { a in
             Button(a.label, role: a.danger == true ? .destructive : nil) { Task { await act(a) } }
         }
         .task {
@@ -85,17 +78,17 @@ struct ReportScreen: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 10) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(r.title).font(.subheadline.weight(.semibold))
-                    if let s = r.sub, !s.isEmpty { Text(s).font(.caption).foregroundStyle(r.tone == "warn" && (r.value ?? "").isEmpty ? Color.amber : Color.secondary) }
+                    Text(r.title).type(.subheadline.weight(.semibold))
+                    if let s = r.sub, !s.isEmpty { Text(s).type(.caption).foregroundStyle(r.tone == "warn" && (r.value ?? "").isEmpty ? Color.amber : Color.quiet) }
                 }
                 Spacer(minLength: 8)
                 if let v = r.value, !v.isEmpty {
-                    Text(v).font(.subheadline.weight(.semibold).monospacedDigit()).multilineTextAlignment(.trailing)
-                        .foregroundStyle(r.tone == "bad" || r.tone == "warn" ? color(r.tone) : Color.primary)
+                    Text(v).type(.subheadline.weight(.semibold).monospacedDigit()).multilineTextAlignment(.trailing)
+                        .foregroundStyle(r.tone == "bad" || r.tone == "warn" ? color(r.tone) : Color.ink)
                 }
                 if let on = r.on {
                     Toggle(r.title, isOn: Binding(get: { on }, set: { _ in Task { await act(.init(id: r.flip ?? "", label: r.title, ask: "")) } }))
-                        .labelsHidden().disabled(working != nil || !link.canEdit)
+                        .bareToggle().disabled(working != nil || !link.canEdit)
                 }
             }
             if let picks = r.picks, !picks.isEmpty {
@@ -108,14 +101,14 @@ struct ReportScreen: View {
                                 }
                             }
                         }
-                        .buttonStyle(.bordered).controlSize(.small).disabled(working != nil || !link.canEdit)
+                        .buttonStyle(.small).disabled(working != nil || !link.canEdit)
                     }
                 }
             }
-            if let b = r.bar { SizeBar(fraction: b, color: color(r.tone)) }
+            if let b = r.bar { SizeBar(fraction: b, tone: r.tone == "bad" ? .warn : r.tone == "warn" ? .busy : .plain) }
             if let a = r.act, link.canEdit {
                 Button(working == a.id ? "Working…" : a.label) { if a.ask.isEmpty { Task { await act(a) } } else { asking = a } }
-                    .buttonStyle(.bordered).controlSize(.small).disabled(working != nil)
+                    .buttonStyle(.small).disabled(working != nil)
             }
         }
         .accessibilityElement(children: r.act == nil && r.on == nil ? .combine : .contain)

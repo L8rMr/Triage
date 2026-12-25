@@ -41,16 +41,16 @@ public static class Program
             "Triage from the Microsoft Store is on this PC. Bring everything over to this version?\n\n" +
             "Your license key, settings, theme, and paired phones come with it, and your phones see the same computer, so nothing needs pairing again." +
             (running ? " The Store version closes first." : "") +
-            "\n\nOnly one Triage can run at a time. You can do this later in Settings › Advanced.",
+            "\n\nOnly one Triage can run at a time. You can do this later in Settings, Advanced.",
             "Move from the Microsoft Store version?", MessageBoxButton.YesNo, MessageBoxImage.Question);
         if (ask != MessageBoxResult.Yes) return;
-        if (!StoreMove.QuitStore()) { MessageBox.Show("The Microsoft Store version didn't close. Close it from the tray, then try again in Settings › Advanced.", "Triage"); return; }
+        if (!StoreMove.QuitStore()) { MessageBox.Show("The Microsoft Store version didn't close. Close it from the tray, then try again in Settings, Advanced.", "Triage"); return; }
         var (n, err) = StoreMove.Copy();
         if (err != null) { MessageBox.Show(err, "Triage"); return; }
         var rm = MessageBox.Show($"Moved {n} files. Uninstall the Microsoft Store version now? (Recommended: two copies would take turns opening.)",
             "Triage", MessageBoxButton.YesNo, MessageBoxImage.Question);
         if (rm == MessageBoxResult.Yes && StoreMove.Uninstall() is string why)
-            MessageBox.Show("Windows didn't uninstall it: " + why + "\n\nUninstall it in Settings › Apps instead.", "Triage");
+            MessageBox.Show("Windows didn't uninstall it: " + why + "\n\nUninstall it in Windows Settings, Apps instead.", "Triage");
     }
 
     [STAThread]
@@ -134,7 +134,7 @@ public sealed class TriageApplication : Application
     readonly bool background;
     public Shell? Main;
     Tray? tray;
-    PairingWindow? pairing;
+    Window? pairing;
 
     public static new TriageApplication Current => (TriageApplication)Application.Current;
 
@@ -169,13 +169,14 @@ public sealed class TriageApplication : Application
     {
         if (!crashAsk || Main == null) return;
         crashAsk = false;
-        var r = MessageBox.Show(Main, CrashReports.AskText + "\n\nChange this any time in Settings › Advanced.", CrashReports.AskTitle, MessageBoxButton.YesNo, MessageBoxImage.Question);
-        if (r == MessageBoxResult.Yes) _ = CrashReports.Send(); else CrashReports.Drop();
+        if (Ui.Confirm(CrashReports.AskTitle, CrashReports.AskText + "\n\nYou can change this in Settings, Privacy.", "Send Report")) _ = CrashReports.Send(); else CrashReports.Drop();
     }
 
     void Boot()
     {
         if (ShotsDir != null) License.Showcase = true;    // pictures show everything
+        Shots.Plan(ShotsDir);
+        Skin.Renew();                 // the theme, before the first window
         InstallHooks();
         Monitor.Shared.Start();
         AppTime.Shared.Start();
@@ -198,7 +199,7 @@ public sealed class TriageApplication : Application
         Theme.Changed += _ => Dispatcher.BeginInvoke(Look.Reload);
         License.Shared.Changed += () => Dispatcher.BeginInvoke(Look.Reload);   // a key typed here or sent from the phone
         tray = new Tray(this);
-        if (ShotsDir == null) { StartRenewReminders(); Watch.Shared.Local = (title, words) => Dispatcher.BeginInvoke(() => Tray.Balloon(title, words)); }
+        if (ShotsDir == null) { StartRenewReminders(); Watch.Shared.Local = (title, words) => Dispatcher.BeginInvoke(() => { if (Store.Bool("alerts.sound")) System.Media.SystemSounds.Asterisk.Play(); Tray.Balloon(title, words); }); }
         if (ShotsDir == null && !Flavor.IsStore) LicenseLink.Register(Environment.ProcessPath ?? "");   // triage: links open this copy (the Store package declares them)
         if (!background || !Store.Bool("app.startHidden", true)) ShowMain();
         if (ShotsDir != null) Shots.Run(this, ShotsDir);
@@ -229,33 +230,26 @@ public sealed class TriageApplication : Application
     public string? PendingLink { get; set; }
 
     /// The receipt email's "Unlock Triage", by way of triage://license?key=…: the same offline check as a pasted key,
-    /// then a plain answer either way. Never silent: a bad link says why and offers Settings › License.
+    /// then a plain answer either way. Never silent: a bad link says why and offers Settings, Plan.
     public void OpenLink(string key)
     {
         ShowMain();
         var l = License.Shared;
         var same = l.State == License.Kind.Licensed && l.Info != null && LicenseKey.Decode(key) == l.Info;
         var error = LicenseLink.ShapeProblem(key) ?? (same ? null : l.Enter(key));
-        var owner = (Window?)Main ?? MainWindow;
-        MessageBoxResult Ask(string text, string title, MessageBoxButton b, MessageBoxImage img) =>
-            owner != null ? MessageBox.Show(owner, text, title, b, img) : MessageBox.Show(text, title, b, img);
-        if (error != null)
-        {
-            if (Ask(error + "\n\nOpen Settings › License now?", "The full version didn't unlock", MessageBoxButton.YesNo, MessageBoxImage.Warning) == MessageBoxResult.Yes)
-                Go("settings:license");
-            return;
-        }
+        if (error != null) { if (Ui.Confirm("The full version didn't unlock", error, "Open Plan", "Settings")) Go("settings:plan"); return; }
         if (l.Info is not { } i) return;
         if (l.State == License.Kind.UpdatesEnded)
         {
-            if (Ask(License.EndedLine(i) + (i.Beta ? "\n\nOpen the offer now?" : "\n\nRenew updates now?"), i.Beta ? LicenseInfo.BetaEndedTitle : $"Key saved: {i.PlanName}", MessageBoxButton.YesNo, MessageBoxImage.Warning) == MessageBoxResult.Yes)
+            if (Ui.Confirm(i.Beta ? LicenseInfo.BetaEndedTitle : $"Key saved: {i.PlanName}", License.EndedLine(i), i.Beta ? "See the Offer" : "Renew Updates", "Settings"))
                 try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(License.EndedUrl(i)) { UseShellExecute = true }); } catch { }
             return;
         }
-        var lines = new List<string> { i.PlanName, i.Seats };
-        if (i.Founder is int n) lines.Add($"Founder #{n} of 1,000. Thank you for being early.");
-        lines.Add(i.UpdatesLine);
-        Ask(string.Join("\n", lines), same ? "The full version is already unlocked here" : "Full version unlocked", MessageBoxButton.OK, MessageBoxImage.Information);
+        Ui.Answer(new Question
+        {
+            Title = same ? "The full version is already unlocked here" : "You have the full version", From = "Settings", Icon = "check", Text = i.Founder != null ? "Thank you for being early." : "",
+            Rows = new[] { new QRow(i.PlanName, "", i.Seats), new QRow("Updates", "", i.UpdatesLine), i.Founder is int n ? new QRow($"Founder {n} of 1,000") : null }.OfType<QRow>().ToList(), Buttons = { ("ok", "OK", true) },
+        });
     }
 
     /// The `triage` command is there from the first launch, no button to find. Once only: if the person removes it,
@@ -283,11 +277,7 @@ public sealed class TriageApplication : Application
             if (!Triage.Remote.AiConnect.ShouldAsk()) return;
             Store.Set(Triage.Remote.AiConnect.AskedKey, true);
             var names = Triage.Remote.AiConnect.List(Triage.Remote.AiConnect.Connectable().Select(t => t.Name).ToList());
-            var r = MessageBox.Show(
-                $"Triage found {names} on this PC. When an agent gets stuck at a sign-in, a payment, or an Allow button, it can buzz your {Phone.Word}, and tapping the alert opens this PC's screen.\n\n" +
-                $"Triage adds a short, marked note to each tool's own instructions. You can take it back out any time in Settings › {Phone.Section}.",
-                $"Let your AI reach your {Phone.Word}?", MessageBoxButton.YesNo, MessageBoxImage.Question);
-            if (r == MessageBoxResult.Yes) Triage.Remote.AiConnect.ConnectAll();
+            if (Ui.Confirm($"Let your AI reach your {Phone.Word}?", $"Triage found {names} on this PC. When one gets stuck at a sign-in, a payment, or an Allow button, it can buzz your {Phone.Word}, and tapping the alert opens this PC's screen.\n\nTriage adds a short, marked note to each tool's own instructions. You can take it back out in Settings, AI.", "Let It")) Triage.Remote.AiConnect.ConnectAll();
         }
         catch { }
     }
@@ -322,7 +312,7 @@ public sealed class TriageApplication : Application
     {
         if (p == null) { pairing?.Close(); pairing = null; return; }
         pairing?.Close();
-        pairing = new PairingWindow(p);
+        pairing = PairingWindow.Make(p);
         pairing.Show();
         pairing.Activate();
     }
@@ -467,10 +457,10 @@ public sealed class Tray : IDisposable
         var m = new System.Windows.Forms.ContextMenuStrip();
         m.Items.Add("Open Triage", null, (_, _) => app.Dispatcher.BeginInvoke(app.ShowMain));
         m.Items.Add("Free Up Space", null, (_, _) => app.Dispatcher.BeginInvoke(() => app.Go("clean")));
-        m.Items.Add("Search  (Alt+Space)", null, (_, _) => app.Dispatcher.BeginInvoke(QuickSearch.Toggle));
-        m.Items.Add("Grab text from the screen  (Ctrl+Shift+2)", null, (_, _) => app.Dispatcher.BeginInvoke(TextGrab.Start));
-        m.Items.Add("Clipboard history  (Alt+Shift+V)", null, (_, _) => app.Dispatcher.BeginInvoke(ClipPopup.Toggle));
-        m.Items.Add($"{Phone.Cap} access", null, (_, _) => app.Dispatcher.BeginInvoke(() => app.Go("settings:iphone")));
+        m.Items.Add("Search (Alt+Space)", null, (_, _) => app.Dispatcher.BeginInvoke(QuickSearch.Toggle));
+        m.Items.Add("Grab Text from the Screen (Ctrl+Shift+2)", null, (_, _) => app.Dispatcher.BeginInvoke(TextGrab.Start));
+        m.Items.Add("Things You Copied (Alt+Shift+V)", null, (_, _) => app.Dispatcher.BeginInvoke(ClipPopup.Toggle));
+        m.Items.Add("Phone", null, (_, _) => app.Dispatcher.BeginInvoke(() => app.Go("settings:iphone")));
         m.Items.Add(new System.Windows.Forms.ToolStripSeparator());
         m.Items.Add("Quit Triage", null, (_, _) => app.Dispatcher.BeginInvoke(app.Quit));
         icon.ContextMenuStrip = m;
@@ -478,7 +468,7 @@ public sealed class Tray : IDisposable
         timer.Tick += (_, _) =>
         {
             var h = Monitor.Shared.Heart;
-            var t = h == null ? "Triage" : $"Triage · {Math.Round(Monitor.Shared.Bpm)} bpm · {h.Status}";
+            var t = h == null ? "Triage" : $"{Needs.Sentence} {Math.Round(Monitor.Shared.Bpm)} bpm, {BpmWord.Of(Monitor.Shared.Bpm)}";
             icon.Text = t.Length > 63 ? t[..63] : t;
         };
         timer.Start();
@@ -499,49 +489,35 @@ public sealed class Tray : IDisposable
 }
 
 /// A phone wants to pair: Allow first, then the QR (and the code, as a fallback) big and readable, on top of everything.
-public sealed class PairingWindow : Window
+public static class PairingWindow
 {
-    public PairingWindow(PairingRequest p)
+    static Window Card(string title, params UIElement?[] kids)
     {
-        Title = $"Pair {Phone.Word}";
-        Width = 380; SizeToContent = SizeToContent.Height;
-        WindowStartupLocation = WindowStartupLocation.CenterScreen;
-        Topmost = true; ResizeMode = ResizeMode.NoResize;
-        Background = Look.Bg;
-        var head = Ui.T($"“{p.Device}” wants to connect", 17, FontWeights.Bold).Also(t => t.HorizontalAlignment = HorizontalAlignment.Center);
-        UIElement body;
-        if (!p.Allowed)
-        {
-            body = Ui.V(12,
-                Ui.Icon("iphone", 34, Look.Accent),
-                head,
-                Ui.T("Only allow a phone you're holding right now. The code shows after you click Allow.", 13, color: Look.Secondary, wrap: true).Also(t => t.TextAlignment = TextAlignment.Center),
-                Ui.H(10,
-                    Ui.Btn("Not now", () => { RemoteServer.Shared.CancelPairing(); Close(); }),
-                    Ui.Btn("Allow", () => RemoteServer.Shared.AllowPairing(), primary: true)).Also(h => h.HorizontalAlignment = HorizontalAlignment.Center));
-        }
-        else
-        {
-            var code = string.Join("  ", p.Code.Chunk(3).Select(c => new string(c)));
-            var kids = new System.Collections.Generic.List<UIElement> { head };
-            if (Qr(p.Qr) is BitmapSource qr)
-            {
-                var img = new System.Windows.Controls.Image { Source = qr, Width = 176, Height = 176 };
-                RenderOptions.SetBitmapScalingMode(img, BitmapScalingMode.NearestNeighbor);
-                kids.Add(new System.Windows.Controls.Border
-                {
-                    Background = Brushes.White, Padding = new Thickness(10), CornerRadius = new CornerRadius(12),
-                    HorizontalAlignment = HorizontalAlignment.Center, Child = img,
-                });
-            }
-            kids.Add(Ui.T($"Scan this with Triage on your {Phone.Word}, or type the code:", 13, color: Look.Secondary, wrap: true).Also(t => t.TextAlignment = TextAlignment.Center));
-            kids.Add(Ui.T(code, 36, FontWeights.Bold, Look.Accent, mono: true).Also(t => t.HorizontalAlignment = HorizontalAlignment.Center));
-            kids.Add(Ui.T($"Only pair phones you own. You can remove it any time in Settings › {Phone.Section}.", 11, color: Look.Tertiary, wrap: true).Also(t => t.TextAlignment = TextAlignment.Center));
-            kids.Add(Ui.Btn("Cancel", () => { RemoteServer.Shared.CancelPairing(); Close(); }).Also(b => b.HorizontalAlignment = HorizontalAlignment.Center));
-            body = Ui.V(12, kids.ToArray());
-        }
-        Content = new System.Windows.Controls.Border { Padding = new Thickness(26), Child = body };
+        var v = Ui.V(14, kids.OfType<UIElement>().ToArray()); foreach (FrameworkElement k in v.Children) { k.HorizontalAlignment = HorizontalAlignment.Center; if (k is System.Windows.Controls.TextBlock t) t.TextAlignment = TextAlignment.Center; }
+        var w = Win.Make(null, title, 400, double.NaN, new System.Windows.Controls.Border { Padding = new Thickness(26, 6, 26, 26), Child = v });
+        w.Topmost = true; w.ShowInTaskbar = true; return w;
     }
+
+    public static Window Make(PairingRequest p)
+    {
+        Window w = null!; void Cancel() { RemoteServer.Shared.CancelPairing(); w.Close(); }
+        var head = Ui.T($"“{p.Device}” wants to connect", 20, FontWeights.SemiBold, wrap: true);
+        if (!p.Allowed)
+            return w = Card($"Pair {Phone.A}", Ui.Icon("phone", 30, Look.Accent), head, Ui.T("Only allow a phone you're holding right now. The code shows after you press Allow.", 13, color: Look.Secondary, wrap: true),
+                Ui.H(10, Ui.Btn("Not Now", Cancel), Ui.Btn("Allow", () => RemoteServer.Shared.AllowPairing(), primary: true)));
+        return w = Card($"Pair {Phone.A}", head, Qr(p.Qr) is { } qr ? GetPhone.Code(qr, 184, "QR code for pairing") : null, Ui.T($"Scan this with Triage on your {Phone.Word}, or type the code.", 13, color: Look.Secondary, wrap: true),
+            Digits(string.Join("  ", p.Code.Chunk(3).Select(c => new string(c))), 36), Ui.T($"Only pair phones you own. You can remove it in Settings, {Phone.Section}.", 11, color: Look.Secondary, wrap: true), Ui.Btn("Cancel", Cancel));
+    }
+
+    /// Pair from anywhere: a one-time code (and QR) a phone without iCloud types or scans away from home. 10 minutes.
+    public static void Invite(string code, string qrText)
+    {
+        Window w = null!;
+        w = Card("Pair a phone from anywhere", Ui.T("Pair a phone from anywhere", 20, FontWeights.SemiBold), Qr(qrText) is { } qr ? GetPhone.Code(qr, 184, "QR code for pairing") : null, Digits(code, 24),
+            Ui.T("In Triage on the phone, choose “Away from your computer? Pair with its code.” Then scan this or type the code. It works once, for the next 10 minutes, and no one in between can read it.", 13, color: Look.Secondary, wrap: true), Ui.Btn("Done", () => w.Close(), primary: true));
+        w.Show();
+    }
+    static System.Windows.Controls.TextBlock Digits(string s, double size) => new() { Text = s, FontFamily = Look.Mono, FontSize = size * Math.Min(1.2, Look.TextScale), FontWeight = FontWeights.SemiBold, Foreground = Look.Text };
 
     /// Black-on-white QR, one pixel per module (shown without smoothing).
     internal static BitmapSource? Qr(string text)
@@ -563,52 +539,113 @@ public sealed class PairingWindow : Window
     }
 }
 
-/// Pair from anywhere: a one-time code (and QR) a phone without iCloud types or scans away from home. 10 minutes.
-public sealed class InviteWindow : Window
-{
-    public InviteWindow(string code, string qrText)
-    {
-        Title = "Pair a phone from anywhere";
-        Width = 380; SizeToContent = SizeToContent.Height;
-        WindowStartupLocation = WindowStartupLocation.CenterScreen;
-        Topmost = true; ResizeMode = ResizeMode.NoResize;
-        Background = Look.Bg;
-        var kids = new System.Collections.Generic.List<UIElement> { Ui.T("Pair a phone from anywhere", 17, FontWeights.Bold).Also(t => t.HorizontalAlignment = HorizontalAlignment.Center) };
-        if (PairingWindow.Qr(qrText) is BitmapSource qr)
-        {
-            var img = new System.Windows.Controls.Image { Source = qr, Width = 176, Height = 176 };
-            RenderOptions.SetBitmapScalingMode(img, BitmapScalingMode.NearestNeighbor);
-            kids.Add(new System.Windows.Controls.Border
-            {
-                Background = Brushes.White, Padding = new Thickness(10), CornerRadius = new CornerRadius(12),
-                HorizontalAlignment = HorizontalAlignment.Center, Child = img,
-            });
-        }
-        kids.Add(Ui.T(code, 24, FontWeights.Bold, Look.Accent, mono: true).Also(t => t.HorizontalAlignment = HorizontalAlignment.Center));
-        kids.Add(Ui.T("In Triage on the phone: Away from your computer? Pair with its code. Scan this or type the code. It works once, for the next 10 minutes, and only travels sealed: the relay can't read it.",
-            12, color: Look.Secondary, wrap: true).Also(t => t.TextAlignment = TextAlignment.Center));
-        kids.Add(Ui.Btn("Done", Close).Also(b => b.HorizontalAlignment = HorizontalAlignment.Center));
-        Content = new System.Windows.Controls.Border { Padding = new Thickness(26), Child = Ui.V(12, kids.ToArray()) };
-    }
-}
-
 /// For CI: open every page (and a few themes), save a picture of each, then quit. `Triage.exe --shots <folder>`
+/// With TRIAGE_SHOTS_THEMES ("vitalos win95-light"), instead: the same few pages in each of those themes, with one sample story, so
+/// themes can be held side by side. A name can end in -light or -dark; without that, a theme with both gets both. -big after it: text at 130%.
 public static class Shots
 {
+    static List<(string id, string? mode, bool big, string name)>? themes;
+
+    /// Before anything is drawn: which pictures, and whether they're the sample story.
+    public static void Plan(string? dir)
+    {
+        if (dir == null || Environment.GetEnvironmentVariable("TRIAGE_SHOTS_THEMES") is not { } want || want.Trim().Length == 0) return;
+        themes = new();
+        foreach (var whole in want.Split(new[] { ' ', ',' }, StringSplitOptions.RemoveEmptyEntries))
+        {
+            var big = whole.EndsWith("-big"); var w = big ? whole[..^4] : whole;
+            var mode = w.EndsWith("-light") ? "light" : w.EndsWith("-dark") ? "dark" : null; var id = mode == null ? w : w[..^(mode.Length + 1)];
+            if (mode == null && Look.HasModes(id)) { themes.Add((id, "dark", big, id + "-dark" + (big ? "-big" : ""))); themes.Add((id, "light", big, id + "-light" + (big ? "-big" : ""))); } else themes.Add((id, mode, big, whole));
+        }
+        Demo.On = true; PulseLine.Still = true;
+        if (themes.Count > 0) { Store.Set("theme.mode", themes[0].mode ?? "auto"); Triage.Theme.ID = themes[0].id; }
+    }
+
     public static void Run(TriageApplication app, string dir)
     {
         Directory.CreateDirectory(dir);
         Store.Set("tour.seen", true);
         Reports.Sample = ReportPage.Sample;
-        try { File.WriteAllText(Path.Combine(dir, "quic.txt"), $"QUIC supported: {System.Net.Quic.QuicListener.IsSupported} · Windows {Environment.OSVersion.Version} · msquic.dll next to exe: {File.Exists(Path.Combine(AppContext.BaseDirectory, "msquic.dll"))}"); } catch (Exception e) { File.WriteAllText(Path.Combine(dir, "quic.txt"), e.ToString()); }
+        try { File.WriteAllText(Path.Combine(dir, "quic.txt"), $"QUIC supported: {System.Net.Quic.QuicListener.IsSupported}. Windows {Environment.OSVersion.Version}. msquic.dll next to exe: {File.Exists(Path.Combine(AppContext.BaseDirectory, "msquic.dll"))}"); } catch (Exception e) { File.WriteAllText(Path.Combine(dir, "quic.txt"), e.ToString()); }
         app.ShowMain();
         var w = app.Main!;
-        w.Width = 1360; w.Height = 860;
-        var plan = new System.Collections.Generic.List<(string name, Action act)>();
+        var plan = new List<(string name, Action act)>();
+        if (themes != null) Story(w, plan); else Everything(w, plan);
+        var i = 0; var numbered = themes == null;
+        // a page that hangs says so, instead of the whole run ending with nothing to go on
+        long moved = Environment.TickCount64;
+        new Thread(() =>
+        {
+            while (Environment.TickCount64 - Interlocked.Read(ref moved) < 60_000) Thread.Sleep(1000);
+            try { File.AppendAllText(Path.Combine(dir, "errors.txt"), $"{(i < plan.Count ? plan[i].name : "the end")}: nothing happened for a minute\n"); } catch { }
+            Environment.Exit(3);
+        }) { IsBackground = true }.Start();
+        var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(themes == null ? 2.8 : 1.1) };
+        void Do() { try { plan[i].act(); } catch (Exception e) { File.AppendAllText(Path.Combine(dir, "errors.txt"), $"{plan[i].name} (open): {e}\n"); } }
+        if (plan.Count == 0) { app.Quit(); return; }
+        Do();
+        timer.Tick += (_, _) =>
+        {
+            Interlocked.Exchange(ref moved, Environment.TickCount64);
+            var name = plan[i].name;
+            if (name.Length > 0)
+                try
+                {
+                    var el = name.StartsWith("panel-") || themes != null && name.EndsWith("-tray") ? (FrameworkElement)(TrayPanel.Current ?? throw new("the panel never opened")).Content : name.StartsWith("overlay-") ? GameOverlay.Picture ?? throw new("the overlay never opened") : stage!;
+                    var k = name.StartsWith("theme-") || themes != null ? 2 : 1;      // theme pictures at 2x
+                    double wide = el.ActualWidth + el.Margin.Left + el.Margin.Right, tall = el.ActualHeight + el.Margin.Top + el.Margin.Bottom;      // with the panel's shadow
+                    var rtb = new RenderTargetBitmap((int)Math.Ceiling(wide * k), (int)Math.Ceiling(tall * k), 96 * k, 96 * k, PixelFormats.Pbgra32);
+                    if (themes != null) { var desk = new DrawingVisual(); using (var dc = desk.RenderOpen()) dc.DrawRectangle(Skin.B(Skin.Current.T.Dark ? Color.FromRgb(0x22, 0x41, 0x3D) : Color.FromRgb(0xB9, 0xC7, 0xC1)), null, new Rect(0, 0, wide, tall)); rtb.Render(desk); }
+                    rtb.Render(el);
+                    var enc = new PngBitmapEncoder(); enc.Frames.Add(BitmapFrame.Create(rtb));
+                    using var f = File.Create(Path.Combine(dir, numbered ? $"{i:00}-{name}.png" : name + ".png")); enc.Save(f);
+                }
+                catch (Exception e) { File.AppendAllText(Path.Combine(dir, "errors.txt"), $"{name}: {e}\n"); }
+            i++;
+            if (i >= plan.Count) { timer.Stop(); app.Quit(); return; }
+            Do();
+        };
+        timer.Start();
+    }
+
+    static FrameworkElement? stage;
+    /// The window's insides at an exact size, whatever the build machine's screen is, and with no pointer over them.
+    static void Stage(Shell w, double width, double height)
+    {
+        if (stage == null) { stage = (FrameworkElement)w.Content; w.Content = null; w.Content = new System.Windows.Controls.Canvas { Children = { stage }, IsHitTestVisible = false }; }
+        stage.Width = width; stage.Height = height;
+    }
+
+    static void Story(Shell w, List<(string name, Action act)> plan)
+    {
+        foreach (var (id, mode, big, name) in themes!)
+        {
+            void Add(string page, Action act) => plan.Add(($"{name}-{page}", act));
+            Add("home", () => { TrayPanel.Current?.Hide(); Stage(w, 1200, 736); Store.Set("theme.mode", mode ?? "auto"); Store.Set("theme.textScale", big ? 1.3 : 1.0); if (Triage.Theme.ID == id) Look.Reload(); else Triage.Theme.ID = id; w.Go("home"); });
+            Add("heart", () => w.Go("heart"));
+            Add("files", () => { w.Go("place:" + Demo.Downloads); if (w.Page is FilesPage f) { var p = f.Active; p.Sort = "size"; p.Asc = false; p.Selection.Clear(); p.Selection.Add(Demo.Downloads + @"\Printer setup.exe"); f.Render(); w.Toast("“Old invoice.zip” is in the Recycle Bin.", () => { }); } });
+            Add("space", () => w.Go("clean"));
+            Add("apps", () => w.Go("apps"));
+            Add("hardware", () => w.Go("hardware"));
+            Add("tools", () => w.Go("utilities"));
+            Add("settings", () => w.Go("settings:appearance"));
+            Add("alerts", () => w.Go("settings:alerts"));
+            Add("tool", () => w.Go("tool:history"));
+            Add("extra", () => { if (Skin.Current.OwnPage("slow", w) != null) w.Go("slow"); });
+            Add("tray", () => TrayPanel.Make().Show("vitals"));
+            Add("question", () => { TrayPanel.Current?.Hide(); w.Go("clean"); if (w.Page is CleanPage c) w.ShowQuestion(c.PickedQuestion); });
+            Add("home-900", () => { w.ShowQuestion(null); Stage(w, 900, 600); w.Go("home"); });
+        }
+    }
+
+    static void Everything(Shell w, List<(string name, Action act)> plan)
+    {
+        Stage(w, 1360, 860);
         void Page(string r) => plan.Add((r.Replace(":", "-"), () => w.Go(r)));
-        foreach (var r in new[] { "home", "heart", "apps", "files", "clean", "utilities", "search", "settings:appearance", "settings:iphone", "settings:license" }) Page(r);
+        foreach (var r in new[] { "home", "heart", "apps", "files", "clean", "hardware", "utilities", "search" }) Page(r);
+        foreach (var s in SettingsPage.Sections) Page(s.Route);
         plan.Add(("files-columns", () => { Store.Set("files.view", "columns"); w.Go(@"place:C:\Windows\System32\drivers"); }));
-        plan.Add(("files-phone", () => { Triage.Remote.PhoneFiles.Sample = PhonePane.Sample(); w.Go("files"); w.Go("phone:A"); }));
+        plan.Add(("files-phone", () => { Store.Set("files.view", "list"); Triage.Remote.PhoneFiles.Sample = PhonePane.Sample(); w.Go("files"); w.Go("phone:A"); }));
         plan.Add(("files-phone-duplicates", () => w.Go("phone:A!dupes")));
         plan.Add(("files-phone-off", () => w.Go("phone:B")));
         foreach (var t in Tools.All.Where(t => t.Id != "clean")) Page("tool:" + t.Id);
@@ -632,25 +669,5 @@ public static class Shots
         plan.Add(("tool-overlay-on", () => w.Go("tool:overlay")));
         plan.Add(("tool-overlay-off", () => GameOverlay.Toggle()));
         foreach (var t in new[] { "vitals", "net", "sound" }) { var tt = t; plan.Add(("panel-" + tt, () => TrayPanel.Make().Show(tt))); }
-        var i = 0;
-        var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
-        plan[0].act();
-        timer.Tick += (_, _) =>
-        {
-            try
-            {
-                var el = plan[i].name.StartsWith("panel-") && TrayPanel.Current is { } tp ? (FrameworkElement)tp.Content : plan[i].name.StartsWith("overlay-") ? GameOverlay.Picture ?? throw new("the overlay never opened") : (FrameworkElement)w.Content;
-                var k = plan[i].name.StartsWith("theme-") ? 2 : 1;      // theme pictures at 2x
-                var rtb = new RenderTargetBitmap((int)el.ActualWidth * k, (int)el.ActualHeight * k, 96 * k, 96 * k, PixelFormats.Pbgra32);
-                rtb.Render(el);
-                var enc = new PngBitmapEncoder(); enc.Frames.Add(BitmapFrame.Create(rtb));
-                using (var f = File.Create(Path.Combine(dir, $"{i:00}-{plan[i].name}.png"))) enc.Save(f);
-            }
-            catch (Exception e) { File.AppendAllText(Path.Combine(dir, "errors.txt"), $"{plan[i].name}: {e}\n"); }
-            i++;
-            if (i >= plan.Count) { timer.Stop(); app.Quit(); return; }
-            try { plan[i].act(); } catch (Exception e) { File.AppendAllText(Path.Combine(dir, "errors.txt"), $"{plan[i].name} (open): {e}\n"); }
-        };
-        timer.Start();
     }
 }
