@@ -252,6 +252,8 @@ protocol Skin {
     @MainActor func tile(_ p: TileParts) -> AnyView
     @MainActor func dialog(_ q: Question, close: @escaping () -> Void) -> AnyView
     @MainActor func undo(_ p: UndoParts) -> AnyView
+    /// A file or folder in its own colors, where the kit's drawings are one color. nil: the kit's.
+    @MainActor func fileIcon(_ kind: String, size: CGFloat) -> AnyView?
     /// nil: the shared line.
     @MainActor func place(_ p: PlaceParts) -> AnyView?
 }

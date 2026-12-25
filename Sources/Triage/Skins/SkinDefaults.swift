@@ -50,6 +50,7 @@ extension Skin {
     @MainActor func panelHead() -> AnyView? { nil }
     @MainActor func space(_ p: SpaceParts) -> AnyView? { nil }
     @MainActor func place(_ p: PlaceParts) -> AnyView? { nil }
+    @MainActor func fileIcon(_ kind: String, size: CGFloat) -> AnyView? { nil }
     @MainActor func extra(_ place: ExtraPlace) -> AnyView? { nil }
     @MainActor func backdrop() -> AnyView { AnyView(palette.bg) }
     @MainActor func veil() -> AnyView? { nil }

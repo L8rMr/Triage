@@ -512,7 +512,8 @@ struct FileIcon: View {
             Image(nsImage: NSWorkspace.shared.icon(forFile: url.path)).resizable().frame(width: size, height: size).accessibilityHidden(true)
         } else {
             let dir = folder ?? (url.pathExtension.isEmpty && FS.isFolder(url))
-            Icon(kit: dir ? Skins.current.folderIcon : FileWords.icon(url.pathExtension), dir ? "folder.fill" : "doc", size: size + 2).foregroundStyle(dir ? Theme.accent : Theme.ink2).accessibilityHidden(true)
+            if let own = Skins.current.fileIcon(dir ? "folder" : FileWords.icon(url.pathExtension), size: size) { own.accessibilityHidden(true) }
+            else { Icon(kit: dir ? Skins.current.folderIcon : FileWords.icon(url.pathExtension), dir ? "folder.fill" : "doc", size: size + 2).foregroundStyle(dir ? Theme.accent : Theme.ink2).accessibilityHidden(true) }
         }
     }
 }

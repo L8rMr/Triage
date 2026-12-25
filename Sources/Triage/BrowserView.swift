@@ -113,7 +113,7 @@ struct ToolGlyph: View {
     var body: some View {
         let p = Skins.current.palette, shape = RoundedRectangle(cornerRadius: Skins.current.metrics.buttonRadius, style: .circular)
         Group { if let kit { Icon(kit: kit, symbol, size: 20) } else { Icon(symbol, size: 20) } }
-            .foregroundStyle(on ? Theme.accent : p.ink).opacity(enabled ? 1 : 0.4)
+            .foregroundStyle(on ? Theme.on(true, Theme.accent) : p.ink).opacity(enabled ? 1 : 0.4)
             .frame(width: 32, height: 32).background(on ? p.pick : hover && enabled ? p.hover : .clear, in: shape).contentShape(Rectangle())
             .onHover { hover = $0 }
     }
