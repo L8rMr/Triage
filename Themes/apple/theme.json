@@ -1,0 +1,38 @@
+{
+  "id": "apple",
+  "name": "Apple Pro",
+  "era": "First-party, today",
+  "about": "Content first, with the controls floating on glass. Follows light and dark.",
+  "scheme": "both",
+  "tint": true,
+  "pixel": 0,
+  "fonts": {"body": "Inter", "bold": "Inter", "title": "Inter", "mono": "system-mono", "number": "Inter"},
+  "sizes": {"body": 13, "small": 11, "title": 26, "h1": 32, "h2": 17, "number": 56},
+  "metrics": {"row": 28, "button": 28, "field": 28, "tab": 28, "radius": 8, "border": 0.5, "pad": 24, "gap": 20, "sidebar": 216},
+  "light": {"bg": "#FFFFFF", "surface": "#F2F2F7", "sidebar": "#F5F5F7CC", "ink": "#1C1C1E", "dim": "#5F5F65", "line": "#3C3C4329", "accent": "#0C7D58", "accentInk": "#FFFFFF", "good": "#08724F", "busy": "#B54A00", "warn": "#C5162B", "selection": "#3C3C431C", "selectionInk": "#1C1C1E", "field": "#7676801F", "button": "#7676801F", "buttonInk": "#1C1C1E"},
+  "dark": {"bg": "#1C1C1E", "surface": "#2C2C2E", "sidebar": "#2C2C2FCC", "ink": "#F5F5F7", "dim": "#A6A6AD", "line": "#EBEBF526", "accent": "#0C7D58", "accentInk": "#FFFFFF", "good": "#4CD6A0", "busy": "#FF9F45", "warn": "#FF6B6E", "selection": "#EBEBF524", "selectionInk": "#F5F5F7", "field": "#76768042", "button": "#76768042", "buttonInk": "#F5F5F7"},
+  "pulse": {"width": 2.25, "color": "good", "grid": "line", "glow": 0, "gap": 26, "old": 1},
+  "phone": {
+    "sizes": {"body": 17, "small": 15, "title": 34, "h1": 28, "h2": 17, "number": 56},
+    "metrics": {"row": 52, "button": 50, "field": 52, "tab": 62, "radius": 26, "border": 0.5, "pad": 16, "gap": 24, "sidebar": 0},
+    "pulse": {"width": 2.5, "gap": 22},
+    "light": {"bg": "#F2F2F7", "surface": "#FFFFFF"},
+    "dark": {"bg": "#000000", "surface": "#1C1C1E"}
+  },
+  "more": {
+    "light": {"mark": "#8E8E93", "track": "#76768033", "warnSymbol": "#CF5C08", "warnRow": "#FFF3E6", "error": "#C5162B", "badge": "#E5142B", "meter": "#6C6C72", "meter2": "#B4B4BA", "glass": "#FAFAFCA8", "glassSide": "#F5F5F7CC", "glassAlert": "#F8F8FAE6", "glassRim": "#FFFFFFF2", "glassLine": "#00000012", "dim": "#00000038", "shadow": "#0000001A", "accentWash": "#0C7D581F", "folder": "#A3C2DE", "folderBack": "#7FA6C9"},
+    "dark": {"mark": "#7C7C82", "track": "#76768061", "warnSymbol": "#FF9F45", "warnRow": "#33261A", "error": "#FF6B6E", "badge": "#E5142B", "meter": "#AEAEB4", "meter2": "#6E6E74", "glass": "#3434389E", "glassSide": "#2C2C2FCC", "glassAlert": "#303033EB", "glassRim": "#FFFFFF33", "glassLine": "#00000073", "dim": "#00000073", "shadow": "#00000073", "accentWash": "#0C7D5833", "folder": "#A3C2DE", "folderBack": "#7FA6C9"},
+    "preferFonts": {"mac": "system", "ios": "system", "windows": "Inter", "android": "Inter"},
+    "systemMono": {"mac": "SF Mono", "windows": "Cascadia Mono", "ios": "SF Mono", "android": "Roboto Mono"},
+    "iconSizes": {"desktop": 18, "tools": 24, "phoneTab": 26},
+    "on": ["home", "files", "remote", "tools", "settings"],
+    "busyPulse": "stays green: only the word changes",
+    "blur": {"toolbar": 18, "sidebar": 18, "alert": 30},
+    "type": {"pageTitle": [26, 32, 700], "result": [32, 38, 600], "bpmHome": [40, 44, 600], "bpmHeart": [56, 58, 600], "section": [17, 22, 700], "vital": [22, 26, 600], "body": [13, 16, 400], "intro": [15, 20, 400], "tableHead": [11, 14, 600]},
+    "radii": {"window": 26, "sidebar": 18, "row": 8, "button": 8, "checkbox": 5, "meter": 4, "alert": 26, "group": 26, "sheetTop": 38, "sheetBottom": 47},
+    "heights": {"button": 28, "large": 36, "extraLarge": 44, "toolbarItem": 36, "tableRow": 28, "listRow": 54},
+    "pulsePlaces": {"home": [104, 2.25, 118], "heart": [132, 2.5, 118], "phoneHome": [84, 2.5, 96], "panel": [56, 2, 80], "phoneBar": [32, 1.75, 58], "toolbar": [22, 1.75, 40], "sheet": [20, 1.5, 36]},
+    "pulseFadeIn": 60,
+    "sfSymbols": {"home": "house", "heart": "heart", "files": "folder", "space": "externaldrive", "apps": "square.3.layers.3d", "hardware": "cpu", "tools": "wrench.adjustable", "tidy": "tray.and.arrow.down", "clips": "list.clipboard", "pdf": "signature", "settings": "gearshape", "help": "questionmark.circle", "search": "magnifyingglass", "alerts": "bell", "speedup": "gauge.with.dots.needle.67percent", "volume": "speaker.wave.2", "sleep": "moon", "battery": "battery.75percent", "memory": "memorychip", "sensors": "thermometer.medium", "wifi": "wifi", "computer": "display", "trash": "trash", "diskmap": "square.grid.3x3.square", "dupes": "square.on.square", "forgotten": "clock", "uninstall": "xmark.app", "browsers": "macwindow", "preview": "sidebar.trailing"}
+  }
+}
