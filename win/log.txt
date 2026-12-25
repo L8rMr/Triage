@@ -1,3 +1,0 @@
-Triage ended with 127
-settings-tray: System.Exception: the panel never opened
-   at Triage.App.Shots.<>c__DisplayClass2_0.<Run>b__1(Object _, EventArgs _) in D:\a\Triage\Triage\Windows\Triage.App\App.cs:line 594
