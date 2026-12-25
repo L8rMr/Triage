@@ -250,6 +250,8 @@ public sealed class FilesPage : PageBase
     public Action? Picked;
     public List<Item> PickedItems => A.Items.Where(i => A.Selection.Contains(i.Path)).ToList();
     public bool PreviewOn => preview;
+    public void RenameThis(string path) => Rename(path);
+    public void CopyThese(List<string> paths) => Copy(paths, false);
     public void TogglePreview() { preview = !preview; Store.Set("files.preview", preview); Render(); }
     public void Filter(int index, string words) { panes[index].Filter = words; RefreshList(index); Picked?.Invoke(); }
     /// "Can I delete this?": how sure Triage is, and why.
@@ -524,6 +526,7 @@ public sealed class FilesPage : PageBase
             return Ui.Scroller(w);
         }
         var list = new StackPanel { Margin = new Thickness(0, 4, 8, 12) }; var cols = ColsFor(widths.GetValueOrDefault(index)); var n = 0; var drives = p.Dir == "::drives";
+        Item? above = null;
         // the first 2,000 are drawn; the filter finds the rest
         foreach (var it in shown.Take(2000))
         {
@@ -537,6 +540,7 @@ public sealed class FilesPage : PageBase
             Drag(row, p, item);
             if (it.Dir) { row.AllowDrop = true; row.Drop += (_, e) => DropInto(item.Path, e); }
             row.ContextMenuOpening += (_, _) => row.ContextMenu = ItemMenu(p, item); row.ContextMenu = later;
+            if (Skin.Current.FileGroup(above, it, p.Sort) is { } group) list.Children.Add(group); above = it;
             rows.Add((it, row, name)); list.Children.Add(row);
         }
         if (shown.Count > 2000) list.Children.Add(Ui.Note($"{shown.Count - 2000:N0} more aren't shown. Filter to narrow it down."));

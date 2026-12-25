@@ -346,6 +346,8 @@ public abstract partial class Skin
 
     /// The columns of a folder: key "" is the picture, then "name", "date", "size", and "kind", in this theme's order and words.
     public virtual Col[] FileColumns { get; } = { new("", 34), new("Name", 0, "name"), new("Changed", 120, "date"), new("Size", 88, "size", true), new("Kind", 110, "kind") };
+    /// A heading over a file that starts a new group in a sorted folder ("Yesterday"), or null. `before`: the file above it.
+    public virtual UIElement? FileGroup(Item? before, Item it, string sort) => null;
     public virtual string FileDate(DateTime d) => FilesPage.Short(d);
 
     // MARK: Tables

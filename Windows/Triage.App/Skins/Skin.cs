@@ -29,6 +29,8 @@ public sealed record PulseStyle
     public double Width = 2, Speed = 165, Gap = 30, Old = 0.45, Glow, Base = 0.8, Top = 0.06, Fade = 16, Dot = 1.5;
     /// The size of one dot in a theme drawn in dots: the line is snapped to them. 0: a smooth line.
     public double Pixel;
+    /// The last pass is one even shade (Old) instead of fading with age.
+    public bool Flat;
     public Func<double, Color> Color = _ => Colors.LimeGreen;      // by bpm
     public Brush? Grid; public double GridStep;                    // 0: a square is a fifth of a second, as on real paper
     public Brush? Back;
