@@ -1,0 +1,35 @@
+{
+  "id": "win95",
+  "name": "Windows 95",
+  "era": "1995 · beveled gray",
+  "about": "Gray bevels, a navy title bar, and a scope in every status bar. Sharp to the pixel.",
+  "scheme": "light",
+  "tint": false,
+  "pixel": 1,
+  "fonts": {"body": "Triage Dialog 11", "bold": "Triage Dialog 11", "title": "Triage Dialog 19", "mono": "Triage Fixed 13", "number": "Triage Dialog 19"},
+  "sizes": {"body": 11, "small": 11, "title": 11, "h1": 19, "h2": 11, "number": 19},
+  "metrics": {"row": 17, "button": 23, "field": 21, "tab": 20, "radius": 0, "border": 1, "pad": 12, "gap": 6, "sidebar": 200},
+  "light": {"bg": "#C0C0C0", "surface": "#FFFFFF", "sidebar": "#FFFFFF", "ink": "#000000", "dim": "#000000", "line": "#808080", "accent": "#000080", "accentInk": "#FFFFFF", "good": "#00FF00", "busy": "#00FF00", "warn": "#00FF00", "selection": "#000080", "selectionInk": "#FFFFFF", "field": "#FFFFFF", "button": "#C0C0C0", "buttonInk": "#000000"},
+  "pulse": {"width": 1.5, "color": "good", "grid": "scopeGrid", "glow": 0, "gap": 12, "old": 1},
+  "phone": {
+    "fonts": {"body": "Triage Dialog 16", "bold": "Triage Dialog 16", "title": "Triage Dialog 16", "mono": "Triage Fixed 16"},
+    "sizes": {"body": 16, "small": 13, "title": 16, "h1": 19, "h2": 16, "number": 24},
+    "metrics": {"row": 49, "button": 46, "field": 44, "tab": 42, "radius": 0, "border": 1, "pad": 8, "gap": 8, "sidebar": 0},
+    "pulse": {"width": 1.75}
+  },
+  "more": {
+    "light": {"highlight": "#FFFFFF", "light": "#DFDFDF", "shadow": "#808080", "darkEdge": "#000000", "disabled": "#808080", "captionOff": "#808080", "captionOffInk": "#000000", "selectionFocus": "#FFFF7F", "tip": "#FFFFE1", "scope": "#000000", "scopeGrid": "#008000", "used": "#0000FF", "usedSide": "#000080", "free": "#FF00FF", "freeSide": "#800080", "heartHistory": "#008000", "heartHistoryEdge": "#004000", "mapUsed": "#008080", "mapTicked": "#800000", "mapSlash": "#FFFF00", "mapFree": "#FFFFFF", "mapEdge": "#808080"},
+    "bevels": {"window": {"outerTopLeft": "#DFDFDF", "outerBottomRight": "#000000", "innerTopLeft": "#FFFFFF", "innerBottomRight": "#808080"}, "button": {"outerTopLeft": "#FFFFFF", "outerBottomRight": "#000000", "innerTopLeft": "#DFDFDF", "innerBottomRight": "#808080"}, "pressed": {"outerTopLeft": "#000000", "outerBottomRight": "#FFFFFF", "innerTopLeft": "#808080", "innerBottomRight": "#DFDFDF"}, "field": {"outerTopLeft": "#808080", "outerBottomRight": "#FFFFFF", "innerTopLeft": "#000000", "innerBottomRight": "#DFDFDF"}, "status": {"outerTopLeft": "#808080", "outerBottomRight": "#FFFFFF", "innerTopLeft": null, "innerBottomRight": null}},
+    "bevelCorners": "bottom and right win where edges meet",
+    "pulseStates": {"calm": "good", "busy": "busy", "hard": "warn"},
+    "pulseNote": "the trace is always 00FF00: only the word changes. It is the one thing drawn smooth",
+    "fontSteps": {"desktop": ["Triage Dialog 11", "Triage Dialog 13", "Triage Dialog 16", "Triage Dialog 19", "Triage Dialog 24"], "mono": ["Triage Fixed 13", "Triage Fixed 16"]},
+    "fontLines": {"11": 13, "13": 16, "16": 20, "19": 24, "24": 29, "fixed13": 16, "fixed16": 22},
+    "fontRule": "only at the size in the name, on whole pixels, no smoothing, no letter spacing",
+    "iconSizes": {"list": 16, "toolbar": 16, "large": 32, "phone": 32},
+    "heights": {"titleBar": 18, "captionButton": [16, 14], "button": 23, "buttonMinWidth": 75, "field": 21, "check": 13, "checkRow": 18, "toolbarButton": [23, 22], "treeRow": 16, "listRow": 17, "listRowTall": 19, "columnHeader": 18, "tab": 20, "tabChosen": 24, "menuRow": 18, "scrollBar": 16, "progress": 16, "progressBlock": [8, 2], "statusBar": 22, "phoneTitle": 34, "phoneToolbar": 72, "phoneMenuRow": 44},
+    "gridStep": {"home": 12, "heart": 16},
+    "pulsePlaces": {"home": [104, 1.5, 12], "heart": [156, 1.75, 14], "phone": [84, 1.75, 12], "statusBar": [60, 1.25, 7], "phoneTitle": [48, 1.25, 6]},
+    "spacing": {"dialogMargin": 11, "related": 6, "unrelated": 11, "buttonGap": 6, "groupTop": 12, "groupSide": 9}
+  }
+}

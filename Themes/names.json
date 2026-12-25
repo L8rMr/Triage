@@ -11,8 +11,8 @@
 
     "processor": "Processor", "memory": "Memory", "storage": "Storage, a drive", "battery": "Battery",
 
-    "speedup": "Speed Up", "volume": "Volume, one speaker", "undo": "Undo", "back": "Back, points left", "forward": "Forward, and the arrow at the end of a row", "up": "Up one folder",
-    "down": "Opens a menu, or sorted biggest first", "more": "More", "add": "Add", "close": "Close, or clear a field", "check": "Chosen, or done", "filter": "Filter", "list": "List view",
+    "speedup": "Speed Up", "volume": "Volume, one speaker", "undo": "Undo", "back": "Back, points left", "forward": "Forward", "up": "Up one folder",
+    "chevron": "The arrow at the end of a row", "down": "Opens a menu, or sorted biggest first", "more": "More", "add": "Add", "close": "Close, or clear a field", "check": "Chosen, or done", "filter": "Filter", "list": "List view",
     "grid": "Grid view", "panes": "Two panes", "preview": "Preview", "newfolder": "New Folder", "send": "Share or send", "download": "Download, and the Downloads folder", "trash": "Move to Trash, and the Trash itself",
     "keyboard": "Keys in Remote", "trackpad": "Trackpad in Remote",
 
