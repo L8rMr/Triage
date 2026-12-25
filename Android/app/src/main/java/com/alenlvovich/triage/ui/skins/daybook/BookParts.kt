@@ -192,11 +192,12 @@ internal fun Pressed(modifier: Modifier = Modifier) = Row(modifier.fillMaxWidth(
     Art("daybook", "art/cosmos.png", Modifier.size(55.8.dp, 146.8.dp)); Art("daybook", "art/olive.png", Modifier.size(33.5.dp, 128.2.dp)); Art("daybook", "art/primrose.png", Modifier.size(48.8.dp, 56.5.dp))
 }
 
-/** Where you are in the book. */
+/** Where you are in the book. Flat color, darker at its edges: a gradient of four colors here stopped the test phone's drawing for good. */
 internal fun DrawScope.ribbon(p: Palette, at: Offset, w: Float, h: Float) {
     val tail = Path().apply { moveTo(at.x, at.y); lineTo(at.x + w, at.y); lineTo(at.x + w, at.y + h); lineTo(at.x + w / 2, at.y + h - w * 0.55f); lineTo(at.x, at.y + h); close() }
-    val edge = ink("ribbonEdge", p); val mid = ink("ribbon", p)
-    drawPath(tail, Brush.horizontalGradient(listOf(edge, mid, mid, edge), at.x, at.x + w))
+    val edge = ink("ribbonEdge", p); val side = w / 6; val long = h - side * 1.1f
+    drawPath(tail, ink("ribbon", p))
+    drawRect(edge, at, Size(side, long)); drawRect(edge, Offset(at.x + w - side, at.y), Size(side, long))
 }
 
 // MARK: Levels
