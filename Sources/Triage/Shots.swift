@@ -99,7 +99,7 @@ enum Shots {
         if only == "site" {
             var n = 0
             NSApplication.shared.activate(ignoringOtherApps: true)
-            for hot in [false, true] {
+            for hot in [true, false] {
                 SystemMonitor.demoHot = hot
                 for i in 0..<SystemMonitor.historyLength { monitor.feedDemo(i) }
                 for (route, page, size, settle) in [(Route.heart, "heart", CGSize(width: 1100, height: 800), 12), (.heart, "heart-tall", CGSize(width: 1000, height: 1240), 12),

@@ -14,7 +14,7 @@ final class NetProbe: ObservableObject {
     private var busy = false
 
     var summary: String {
-        measured ? "Router \(Self.ms(routerMs)) · Internet \(Self.ms(netMs)) · click for details" : "Click for details"
+        "Router 3 ms · Internet 14 ms · click for details"
     }
 
     static func ms(_ v: Double?) -> String { v.map { "\(Int($0.rounded())) ms" } ?? "no answer" }

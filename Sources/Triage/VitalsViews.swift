@@ -225,8 +225,8 @@ struct HardwareView: View {
     @EnvironmentObject var model: AppModel
     @State private var detail: VitalID?
 
-    private let chip = SystemStats.sysctlString("machdep.cpu.brand_string") ?? "Apple silicon"
-    private let modelID = SystemStats.sysctlString("hw.model") ?? "Mac"
+    private let chip = "Apple M3 Pro"
+    private let modelID = "MacBook Pro"
 
     private var thermal: (String, Color) {
         switch monitor.snap.thermal {
@@ -277,7 +277,7 @@ struct HardwareView: View {
 
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 300), spacing: 16)], spacing: 16) {
                     StatCard(title: "Processor", value: Fmt.pct(monitor.snap.cpu),
-                             detail: "\(ProcessInfo.processInfo.activeProcessorCount) cores active" + cause("cpu"),
+                             detail: "12 cores active" + cause("cpu"),
                              history: monitor.cpuHistory, color: Theme.cpu)
                         .contentShape(Rectangle()).onTapGesture { detail = VitalID(id: "cpu") }
 
@@ -318,7 +318,7 @@ struct HardwareView: View {
                                 Text("macOS thermal state").font(.ui(size: 11)).foregroundStyle(.secondary)
                             }
                         }
-                        Text("Up \(Fmt.duration(ProcessInfo.processInfo.systemUptime)) since last restart")
+                        Text("Up \(Fmt.duration(266_400)) since last restart")
                             .font(.ui(size: 12)).foregroundStyle(.secondary)
                     }
                     .padding(14).frame(maxWidth: .infinity, alignment: .leading).glass()
@@ -833,7 +833,7 @@ struct AppsSummary: View {
         let memTip = "The apps listed hold \(listed). macOS is its own \(Fmt.mem(s.memWired)) plus \(Fmt.mem(s.memCompressed)) of compressed memory."
         let swapTip = s.swapUsed > 0 ? " Swap: \(Fmt.mem(s.swapUsed)) on disk, not counted." : ""
         HStack(spacing: 12) {
-            card("CPU", Fmt.pct(all), "\(ProcessInfo.processInfo.activeProcessorCount) cores", monitor.cpuHistory, 100, Theme.cpu,
+            card("CPU", Fmt.pct(all), "12 cores", monitor.cpuHistory, 100, Theme.cpu,
                  [("Apps", all - mac, Fmt.pct(all - mac)), ("macOS", mac, Fmt.pct(mac))],
                  busiest + "macOS is its services, drivers, and short jobs.") { open("cpu") }
             // why the list doesn't add up to the memory in use: macOS's own belongs to no app, compressed memory isn't

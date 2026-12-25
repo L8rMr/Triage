@@ -21,18 +21,22 @@ jobs:
       - name: Take them
         timeout-minutes: 15
         run: |
-          swift .github/shotassets/res.swift || true
+          clang -fobjc-arc -framework Foundation -framework CoreGraphics .github/shotassets/vdisplay.m -o /tmp/vdisplay
+          /tmp/vdisplay > /tmp/vdisplay.txt 2>&1 &
+          sleep 6; cat /tmp/vdisplay.txt; system_profiler SPDisplaysDataType | tail -30
           sudo mkdir -p /Users/alex && sudo chown "$(whoami)" /Users/alex || true
           mkdir -p ~/.claude ~/.codex
           # things worth clearing, so Free Up Space has something real to measure
           fill() { mkdir -p "$1"; mkfile -n "$3" "$1/$2" 2>/dev/null; dd if=/dev/zero of="$1/$2" bs=1m count="$4" 2>/dev/null; }
-          fill ~/Library/Developer/Xcode/DerivedData/Website-app a.bin 1m 3400
-          fill ~/Library/Developer/Xcode/DerivedData/Notes b.bin 1m 1900
-          fill ~/.npm/_cacache c.bin 1m 1300
-          fill ~/Library/Caches/pip d.bin 1m 620
-          fill ~/Library/Logs/Studio e.bin 1m 410
-          fill ~/Downloads "Old installers.zip" 1m 2300
-          touch -t 202606010900 ~/Downloads/"Old installers.zip"
+          fill /Users/alex/Library/Developer/Xcode/DerivedData/Website-app a.bin 1m 3400
+          fill /Users/alex/Library/Developer/Xcode/DerivedData/Notes b.bin 1m 1900
+          fill /Users/alex/.npm/_cacache c.bin 1m 1300
+          fill /Users/alex/Library/Caches/pip d.bin 1m 620
+          fill /Users/alex/Library/Logs/Studio e.bin 1m 410
+          fill /Users/alex/Downloads "Old installers.zip" 1m 2300
+          touch -t 202606010900 /Users/alex/Downloads/"Old installers.zip"
+          mkdir -p ~/Library/Developer/Xcode ~/Library/Caches ~/Library/Logs
+          rm -rf ~/Library/Developer/Xcode/DerivedData; cp -R /Users/alex/Library/Developer/Xcode/DerivedData ~/Library/Developer/Xcode/; cp -R /Users/alex/.npm ~/ ; cp -R /Users/alex/Library/Caches/pip ~/Library/Caches/; cp -R /Users/alex/Library/Logs/Studio ~/Library/Logs/; mkdir -p ~/Downloads; cp /Users/alex/Downloads/* ~/Downloads/ || true
           ls -d /Applications/*.app | head -40; df -h / | tail -1
           mkdir -p out
           TRIAGE_SHOTS_ONLY=site .build/release/Triage --shots "$PWD/out" || true
