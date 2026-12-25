@@ -107,7 +107,7 @@ class EcgEngine {
             val d = t - b.t; val k = sqrt(b.rr); val pr = 0.115 + 0.0375 * min(b.rr, 1.2)
             val beat = g(d, -pr, 0.026, 0.019, 0.12) + g(d, -DIP, 0.0055, 0.0055, -0.09) + g(d, 0.0, 0.0078, 0.0072, 1.0) +
                 g(d, DIP, 0.0065, 0.0065, -0.20) + g(d, 0.285 * k, 0.075 * k, 0.036 * k, 0.26)
-            v += beat * (1 + 0.09 * kotlin.math.sin(b.t * 2 * Math.PI / 4.2) + 0.05 * wobble(b.t))
+            v += beat * (0.86 + 0.09 * kotlin.math.sin(b.t * 2 * Math.PI / 4.2) + 0.05 * wobble(b.t))          // the tallest reaches the top, never past it
         }
         return v
     }
