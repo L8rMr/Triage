@@ -18,6 +18,8 @@ public sealed class ToolsHub : PageBase
     string query = "";
     public ToolsHub(Shell s) : base(s) { }
     Live grid = null!;
+    /// What's typed to find a tool.
+    public string Query { get => query; set => query = value; }
 
     /// The four groups with their tools, narrowed by what's typed.
     public List<(string group, List<ToolDef> tools)> Groups => Tools.Categories.Select(c => (c, Tools.In(c).Where(t => query.Length == 0 || (t.Title + " " + t.Blurb).Contains(query, StringComparison.OrdinalIgnoreCase)).ToList())).Where(g => g.Item2.Count > 0).ToList();

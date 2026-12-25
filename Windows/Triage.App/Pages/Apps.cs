@@ -12,7 +12,7 @@ public sealed class AppsPage : PageBase
     string sortKey = "memory"; bool asc;
     string filter = "", load = "all";
     readonly HashSet<string> open = new();
-    Live list = null!;
+    Live? list;
 
     public AppsPage(Shell s) : base(s)
     {
@@ -24,10 +24,11 @@ public sealed class AppsPage : PageBase
     public override void Reopen(string route)
     {
         if (Store.Str("apps.sort") is not { } k) return;
-        Store.Set("apps.sort", (string?)null); sortKey = k; asc = false; if (IsLoaded) Render();
+        Store.Set("apps.sort", (string?)null); sortKey = k; asc = false; if (IsLoaded) Render(); else Child = null;
     }
 
     public string SortedBy => sortKey;
+    public void SortBy(string key) { sortKey = key; asc = false; Render(); }
     public void Sort(string key) { Table.Toggle(ref sortKey, ref asc, key, key != "name"); Render(); }
 
     /// The apps in the order asked for, filtered.
@@ -81,12 +82,15 @@ public sealed class AppsPage : PageBase
         if (!a.IsSystem) m.Items.Add(Shell.Menu("Uninstall…", () => Shell.Go("tool:uninstaller")));
         return m;
     }
-    void Flip(AppUsage a) { if (!open.Add(a.Id)) open.Remove(a.Id); Again(); }
+    void Flip(AppUsage a) => Open(a);
     void Again() { if (Redraw != null) Redraw(); else list?.Refresh(); }
 
     // for a skin that lays the page out itself
     public Action? Redraw;
     public bool IsOpen(AppUsage a) => open.Contains(a.Id);
+    /// Show or hide its processes.
+    public void Open(AppUsage a) { if (!open.Add(a.Id)) open.Remove(a.Id); Again(); }
+    public string Load => load;
     public string Words { get => filter; set { filter = value; Again(); } }
     public bool Ascending => asc;
     /// Which apps to show, and where the processor and memory go.
@@ -107,7 +111,7 @@ public sealed class AppsPage : PageBase
     {
         Redraw = null;
         var field = Ui.Field(filter, "Filter", 128); Aid.SetSign(field, "filter");
-        field.TextChanged += (_, _) => { filter = field.Text; list.Refresh(); };
+        field.TextChanged += (_, _) => { filter = field.Text; list!.Refresh(); };
         FrameworkElement more = null!;
         more = Ui.IconBtn("more", () => Nav.Open(more, More()), "More");
         var pick = Ui.Segments(new List<(string, string)> { ("cpu", "Processor"), ("memory", "Memory") }, sortKey, k => { sortKey = k; asc = false; Render(); });

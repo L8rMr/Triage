@@ -44,7 +44,7 @@ public sealed class SettingsPage : PageBase
     {
         if (!route.StartsWith("settings:")) return;
         (tab, jump) = Find(route[9..]);
-        if (IsLoaded) Render();
+        if (IsLoaded) Render(); else Child = null;      // drawn when it's shown, not left on the section from last time
     }
     string? jump;
 
@@ -74,6 +74,7 @@ public sealed class SettingsPage : PageBase
         var skin = Skin.Current;
         if (skin.Extras.Count > 0) yield return Group("Extras", $"Only in {Look.Theme.Name}. Turn off what you don't want.", skin.Extras.Select(x => Flip(x.Title, x.About, skin.IsOn(x.Id), on => { Store.Set($"extra.{skin.Id}.{x.Id}", on); Look.Reload(); })).Append(skin.Slot("settings", this)).ToArray());
 
+        if (skin.Slot("appearance", this) is { } own) yield return own;
         var modes = Look.HasModes(Look.Theme.Id);
         yield return Group("Look", null,
             Row("Light or dark", modes ? "Auto follows Windows." : "This theme has one look of its own.", Ui.Segments(new List<(string, string)> { ("auto", "Auto"), ("light", "Light"), ("dark", "Dark") }, Store.Str("theme.mode") ?? "auto", m => { Store.Set("theme.mode", m); Look.Reload(); }).Also(x => { x.IsEnabled = modes; x.Opacity = modes ? 1 : 0.45; })),
@@ -156,7 +157,7 @@ public sealed class SettingsPage : PageBase
             foreach (var x in new[] { new GridLength(150 * big), new GridLength(1, GridUnitType.Star), new GridLength(150 * big), new GridLength(1, GridUnitType.Auto) }) g.ColumnDefinitions.Add(new ColumnDefinition { Width = x });
             void Put(FrameworkElement e, int c) { e.VerticalAlignment = VerticalAlignment.Center; Grid.SetColumn(e, c); g.Children.Add(e); }
             var words = Ui.T(steps.Length > 0 ? say(Watch.Limit(k)) : "", 13, color: Look.Secondary); words.Margin = new Thickness(20, 0, 0, 0);
-            Put(Ui.T(name, 13), 0);
+            Put(Ui.T(name, 13).Also(t => Grid.SetColumnSpan(t, steps.Length > 1 ? 1 : 3)), 0);
             if (steps.Length > 1)
             {
                 var s = new Slider { Minimum = 0, Maximum = steps.Length - 1, Value = Math.Max(0, Array.IndexOf(steps, Watch.Limit(k))), TickFrequency = 1, IsSnapToTickEnabled = true, SmallChange = 1, LargeChange = 1, MaxWidth = 420 };

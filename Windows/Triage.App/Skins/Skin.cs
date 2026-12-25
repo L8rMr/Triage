@@ -36,6 +36,8 @@ public sealed record PulseStyle
     public Func<double, Color> Color = _ => Colors.LimeGreen;      // by bpm
     public Brush? Grid; public double GridStep;                    // 0: a square is a fifth of a second, as on real paper
     public Brush? Back;
+    /// The line fades toward this color instead of turning see-through, so a grid under it doesn't show.
+    public Color? Over;
 }
 public enum PulseSize { Big, Heart, Rule, Panel, Tiny }
 
@@ -320,7 +322,8 @@ public abstract partial class Skin
 
     public virtual IReadOnlyList<Extra> Extras => Array.Empty<Extra>();
     public bool IsOn(string extra) => Store.Bool($"extra.{Id}.{extra}", Extras.FirstOrDefault(e => e.Id == extra)?.Default ?? false);
-    /// Something an extra adds to a page. `where`: "home", "heart.foot", "history", "tray", "files.foot", "clean.done", "settings". Null for nothing.
+    /// Something an extra adds to a page. `where`: "home", "heart.foot", "history", "tray", "files.foot", "clean.done", "settings" (after the extras' switches),
+    /// "appearance" (a group of the theme's own in Settings, Appearance). Null for nothing.
     public virtual UIElement? Slot(string where, PageBase? page) => null;
     /// A typed command of the theme's own ("clean downloads" in a terminal), offered first in search. Null when it isn't one.
     public virtual SearchCommand? Command(string typed, Shell shell) => null;

@@ -186,7 +186,7 @@ public sealed class TrayPanel : Window
         foreach (FrameworkElement k in n.Children) k.VerticalAlignment = VerticalAlignment.Bottom;
         n.VerticalAlignment = VerticalAlignment.Bottom;
         // the panel is for how the PC is; what needs you is one press away
-        var say = Ui.T(Demo.On ? $"{App.Vitals.Computer} is on and doing well." : Needs.Sentence, 16, FontWeights.SemiBold, wrap: true); say.VerticalAlignment = VerticalAlignment.Bottom; say.MaxWidth = 170;
+        var say = Ui.T(Demo.On ? $"{App.Vitals.Computer} is on and doing well." : Needs.Sentence, Skin.Current.PanelTitle, FontWeights.SemiBold, wrap: true); say.VerticalAlignment = VerticalAlignment.Bottom; say.MaxWidth = 170;
         if (Needs.Count > 0 && !Demo.On) { say.Cursor = Cursors.Hand; say.MouseLeftButtonUp += (_, _) => Go("home"); }
         var d = new DockPanel { Margin = new Thickness(16, 0, 16, 0) }; DockPanel.SetDock(n, Dock.Right); d.Children.Add(n); d.Children.Add(say); head.Child = d;
     }
