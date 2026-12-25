@@ -1,61 +1,62 @@
-renew: 30 days: the 30-day one ok
-renew: 8 days: still the 30-day one ok
-renew: 7 days: the 7-day one ok
-renew: 2 days: still the 7-day one ok
-renew: 1 day: the last one ok
-renew: 0 days: nothing (updates have run out) ok
-renew: the 7-day one fires once ok
-renew: and not again two days later ok
-renew: the 1-day one still comes ok
-renew: Home card shows ok
-renew: a closed card stays closed ok
-renew: renewed mid-window: nothing (a year left) ok
-renew: a renewed key counts its reminders afresh ok
-renew: Lifetime and test keys: never ok
-renew: ended, free or trial: never ok
-renew: counts whole days ok
-renew: key prefix: the first 8 only ok
-renew: renew link: the whole key, after the # only ok
-renew: renew link without a key ok
-renew: desktop words ok
-renew: Store words ok
-store move: offers the move when the Store copy has data ok
-store move: copies everything (3 files) ok
-store move: settings and key arrive (read fresh, not the loaded copy) ok
-store move: paired phones and identity keys arrive ok
-store move: marked done, not offered again ok
-check-in: hash matches the server's (trimmed, upper-cased SHA-256) ok
-check-in: one random install id, kept ok
-check-in: no key: nothing sent ok
-cpace: generator ok
-cpace: generator, other branch ok
-cpace: phone share ok
-cpace: PC share ok
-cpace: shared key ok
-cpace: session key ok
-cpace: PC tag ok
-cpace: phone tag ok
-cpace: low-order point refused ok
-gate: app names can be looked up from many threads at once ok
-gate: opens on its own port ok
-gate: drops a packet that isn't a QUIC Initial ok
-gate: passes a packet to the door and its answer back ok
-update: reads version.json ok
-update: compares versions ok
-update: refuses a download from elsewhere ok
-update: refuses a missing hash ok
-update: a release is signed unless it says otherwise ok
-update: reads an unsigned release (offered as a download, never run) ok
-update: refuses a wrong hash ok
-update: refuses an unsigned file ok
-update: system file signature trusted=False publisher=False
-crash: no address, nothing kept ok
-crash: address ok
-crash: no messages, only the kind of error ok
-crash: only the promised fields ok
-crash: asks first, sends nothing ok
-crash: sent on yes, then deleted ok
-crash: envelope ok
-crash: Never deletes the waiting report ok
-SMOKE PASSED
-Triage ended with 124
+Triage ended with 3
+apps: nothing happened for a minute
+65548 refresh
+65549 built
+65551 adapt False 1084
+65554 adapted
+65628 refresh
+65628 built
+65630 adapt False 1084
+65633 adapted
+65708 refresh
+65709 built
+65711 adapt False 1084
+65816 adapted
+65891 refresh
+65892 built
+65895 adapt False 1084
+65898 adapted
+65968 refresh
+65969 built
+65971 adapt False 1084
+65974 adapted
+66046 refresh
+66047 built
+66049 adapt False 1084
+66051 adapted
+66124 refresh
+66125 built
+66127 adapt False 1084
+66130 adapted
+66202 refresh
+66203 built
+66205 adapt False 1084
+66207 adapted
+66283 refresh
+66283 built
+66285 adapt False 1084
+66288 adapted
+66361 refresh
+66361 built
+66364 adapt False 1084
+66366 adapted
+66438 refresh
+66439 built
+66441 adapt False 1084
+66443 adapted
+66513 refresh
+66514 built
+66516 adapt False 1084
+66519 adapted
+66591 refresh
+66592 built
+66594 adapt False 1084
+66596 adapted
+66669 refresh
+66670 built
+66672 adapt False 1084
+66674 adapted
+66748 refresh
+66748 built
+66751 adapt False 1084
+66753 adapted
