@@ -99,7 +99,13 @@ final class Kit {
     // MARK: Fonts
 
     private static var registered: Set<String> = []
-    /// Every font file the theme names (more.files), once.
+    /// Font file to family, from Themes/fonts/fonts.json.
+    private static let files: [String: String] = {
+        guard let u = folder?.appendingPathComponent("fonts/fonts.json"), let d = try? Data(contentsOf: u),
+              let j = (try? JSONSerialization.jsonObject(with: d)) as? [String: [String: Any]] else { return [:] }
+        return j.compactMapValues { $0["family"] as? String }
+    }()
+    /// Every font file the theme names (more.files), and every file of a family it names, once.
     private func registerFonts() {
         func names(_ v: Any?) -> [String] {
             if let s = v as? String { return [s] }
@@ -107,7 +113,9 @@ final class Kit {
             if let d = v as? [String: Any] { return d.values.flatMap(names) }
             return []
         }
-        for f in names(more["files"]) where !Self.registered.contains(f) {
+        let families = Set(names(all["fonts"]) + names(phone["fonts"]) + names(more))
+        let own = Self.files.filter { families.contains($0.value) }.map(\.key)
+        for f in names(more["files"]) + own where !Self.registered.contains(f) {
             Self.registered.insert(f)
             guard let u = Self.folder?.appendingPathComponent("fonts/\((f as NSString).lastPathComponent)"), FileManager.default.fileExists(atPath: u.path) else { continue }
             CTFontManagerRegisterFontsForURL(u as CFURL, .process, nil)          // already there is fine

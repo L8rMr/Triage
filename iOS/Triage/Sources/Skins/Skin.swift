@@ -15,6 +15,8 @@ import SwiftUI
     var scheme: ColorScheme? { get }
     /// Point size and weight for each kind of text.
     func type(_ t: T.Role) -> (size: CGFloat, weight: UIFont.Weight)
+    /// The font file for a family at a size: a look whose letters are drawn for exact sizes, or come one weight to a file, picks it here.
+    func cut(_ family: String, _ points: CGFloat, _ weight: UIFont.Weight) -> (family: String, points: CGFloat)
     /// An icon, `side` points square. `name` is a kit name; nil when only `symbol` is known.
     func icon(_ name: String?, symbol: String, on: Bool, side: CGFloat, dark: Bool) -> AnyView?
 
@@ -30,6 +32,10 @@ import SwiftUI
     func computerName(_ c: ComputerName) -> AnyView
     /// The page's title or sentence, with the pulse.
     func header(_ h: Header) -> AnyView
+
+    /// How wide the look's own scroll bar is, and the bar. nil: the phone's.
+    var railWidth: CGFloat? { get }
+    func rail(_ r: RailLook) -> AnyView
 
     // The pulse
     func pulse(_ size: PulseSize) -> PulseLook
@@ -167,6 +173,9 @@ struct Header {
     let line: (_ height: CGFloat) -> AnyView
 }
 
+/// Where a long page is: how far down its top is, and how much of it shows, both 0 to 1.
+struct RailLook: Equatable { var from: Double, part: Double }
+
 enum PulseSize { case home, small, heart }
 struct PulseLook {
     var width: CGFloat = 2.25
@@ -185,6 +194,11 @@ struct PulseLook {
     var ends: CGFloat = 16
     /// Snap the line to a grid of this many points, square-cornered (one-bit and pixel looks). 0: smooth.
     var snap: CGFloat = 0
+    /// A screen of its own behind the line, wherever it is. The grid is then drawn once, not with every beat.
+    var paper: Color? = nil
+    /// The grid's squares in points, instead of a fifth of a second, and whether its lines are dotted. For `paper`.
+    var cell: CGFloat = 12
+    var dotted = false
 }
 
 struct Panel {
@@ -297,7 +311,8 @@ struct T {
         let big = role == .largeTitle || role == .title || role == .title2 || role == .title3
         let family = mono ? k.mono : big ? k.title : w.rawValue >= UIFont.Weight.semibold.rawValue ? k.bold : k.body
         let pts = UIFontMetrics(forTextStyle: style).scaledValue(for: a.size, compatibleWith: UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(size)))
-        return Font((Kit.font(family, pts, w, digits: digits) ?? .systemFont(ofSize: pts, weight: w)) as CTFont)
+        let cut = skin.cut(family, pts, w)
+        return Font((Kit.font(cut.family, cut.points, w, digits: digits) ?? .systemFont(ofSize: pts, weight: w)) as CTFont)
     }
     private var style: UIFont.TextStyle {
         switch role {
