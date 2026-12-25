@@ -1,3 +1,2 @@
 ** TEST BUILD FAILED **
-/Users/runner/work/Triage/Triage/iOS/Triage/Sources/Theme.swift:91:18: error: cannot find 'ToolDef' in scope
-/Users/runner/work/Triage/Triage/iOS/Triage/Sources/Theme.swift:92:59: error: cannot find 'ToolDef' in scope
+/Users/runner/work/Triage/Triage/iOS/Triage/Sources/Demo.swift:142:16: error: the compiler is unable to type-check this expression in reasonable time; try breaking up the expression into distinct sub-expressions
