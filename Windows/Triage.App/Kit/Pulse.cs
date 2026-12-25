@@ -52,9 +52,11 @@ public sealed class PulseLine : FrameworkElement
     /// One heartbeat, in heights: t is seconds from the tall spike, rr the seconds between beats.
     public static double Shape(double t, double rr)
     {
-        double k = Math.Sqrt(rr), pr = 0.160 * Math.Min(1, Math.Sqrt(rr / 0.6)), tc = 0.285 * k, ts = (t < tc ? 0.050 : 0.034) * k;
-        double G(double c, double s) { var z = (t - c) / s; return Math.Exp(-0.5 * z * z); }
-        return 0.11 * G(-pr, 0.021) - 0.09 * G(-0.029, 0.0085) + G(0, 0.0110) - 0.21 * G(0.030, 0.0095) + 0.24 * G(tc, ts);
+        // measured against recorded hearts (lead II): a spike under a tenth of a second wide with its two small dips
+        // tucked in close, and a last wave that climbs slowly and drops away faster
+        double k = Math.Sqrt(rr), pr = 0.115 + 0.0375 * Math.Min(rr, 1.2);
+        double G(double c, double l, double r) { var z = (t - c) / (t < c ? l : r); return Math.Exp(-0.5 * z * z); }
+        return 0.12 * G(-pr, 0.026, 0.019) - 0.09 * G(-0.0235, 0.0055, 0.0055) + G(0, 0.0078, 0.0072) - 0.20 * G(0.0225, 0.0065, 0.0065) + 0.26 * G(0.285 * k, 0.075 * k, 0.036 * k);
     }
 
     /// The line's height at a place on the beat clock; the beats on either side count too, so they join smoothly.

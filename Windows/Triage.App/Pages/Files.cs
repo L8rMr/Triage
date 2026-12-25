@@ -614,7 +614,7 @@ public sealed class FilesPage : PageBase
                 Select(p, item, shown);
             };
             Drag(b, p, item);
-            b.ContextMenu = ItemMenu(p, item);
+            b.ContextMenuOpening += (_, _) => b.ContextMenu = ItemMenu(p, item); b.ContextMenu = later;
             if (item.Dir) { b.AllowDrop = true; b.Drop += (_, e) => DropInto(item.Path, e); }
             if (inChain || (current && sel && openRow == null)) openRow = b;
             list.Children.Add(b);
