@@ -49,6 +49,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -113,7 +114,7 @@ private fun TitleBar(title: String, off: Boolean, heart: HeartNow?, open: (() ->
         if (picture) { Pix("appmark", 16); Spacer(Modifier.width(6.dp)) }
         Text(title, Modifier.weight(1f).semantics { heading() }, style = type(16, true, 1.3f), color = ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
         if (heart != null) Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxHeight().let { m -> if (open == null) m else m.clickable(role = Role.Button, onClickLabel = "Open Heart", onClick = open) }.semantics(mergeDescendants = true) {}) {
-            Box(Modifier.size(76.dp, 24.dp).background(Color.Black)) { PulseButton(heart, Modifier.fillMaxSize(), PulsePlace.Small, null) }
+            Box(Modifier.size(76.dp, 24.dp).graphicsLayer { clip = true }.background(Color.Black)) { PulseButton(heart, Modifier.fillMaxSize(), PulsePlace.Small, null) }
             Text(heart.number?.let { "$it bpm, ${heart.word}" } ?: heart.word, Modifier.padding(horizontal = 6.dp).clearAndSetSemantics {}, style = type(13, most = 1f), color = ink, maxLines = 1)
         }
         CompositionLocalProvider(LocalBar provides Bar.Title) { buttons() }
@@ -186,11 +187,11 @@ private fun Leaf(icon: String, title: String, last: Boolean?, on: Boolean, open:
 @Composable
 internal fun Tip(text: String, modifier: Modifier = Modifier) = Text(text, modifier.drawBehind { drawRect(Color(0xFFFFFFE1)); frame(Color.Black, Offset.Zero, size, dot.toFloat()) }.padding(horizontal = 10.dp, vertical = 6.dp), style = type(13), color = Color.Black)
 
-/** The pulse in its black well, with its number and word in two panels. [side]: the panels beside it, not under it. */
+/** The pulse in its black well (a layer of its own: only it is drawn again with each frame), with its number and word in two panels. [side]: the panels beside it, not under it. */
 @Composable
 internal fun Scope(h: HeartNow, tall: androidx.compose.ui.unit.Dp, place: PulsePlace, modifier: Modifier = Modifier, side: Boolean = false, open: (() -> Unit)?) {
     val inner = LocalDensity.current.dots(2)
-    val well = @Composable { m: Modifier -> Box(m.height(tall).scope(if (place == PulsePlace.Monitor) 16 else if (tall < 40.dp) 0 else 12).padding(inner)) { PulseButton(h, Modifier.fillMaxSize(), place, open) } }
+    val well = @Composable { m: Modifier -> Box(m.height(tall).graphicsLayer { clip = true }.scope(if (place == PulsePlace.Monitor) 16 else if (tall < 40.dp) 0 else 12).padding(inner)) { PulseButton(h, Modifier.fillMaxSize(), place, open) } }
     val words = @Composable { m: Modifier, wide: Boolean ->
         Row(m.let { x -> if (open == null) x else x.clickable(role = Role.Button, onClickLabel = "Open Heart", onClick = open) }, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
             Panel(h.number?.let { "$it bpm" } ?: "-- bpm", if (wide) Modifier.widthIn(min = 96.dp) else Modifier, bold = true); Panel(h.word, if (wide) Modifier.weight(1f) else Modifier, bold = true)

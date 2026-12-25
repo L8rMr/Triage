@@ -51,6 +51,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import com.alenlvovich.triage.core.Core
 import com.alenlvovich.triage.core.models.Fmt
 import com.alenlvovich.triage.feature.alerts.NotifyCard
@@ -294,7 +295,7 @@ internal fun W95Tools(s: ToolsState) = BoxWithConstraints(Modifier.fillMaxSize()
 }
 
 @Composable
-private fun Tabs(names: List<String>, here: Int, pick: (Int) -> Unit) = Row(Modifier.fillMaxWidth().height(47.dp).padding(start = 2.dp, end = 2.dp).selectableGroup(), verticalAlignment = Alignment.Bottom) {
+private fun Tabs(names: List<String>, here: Int, pick: (Int) -> Unit) = Row(Modifier.zIndex(1f).fillMaxWidth().height(47.dp).padding(start = 2.dp, end = 2.dp).selectableGroup(), verticalAlignment = Alignment.Bottom) {
     names.forEachIndexed { i, t ->
         val on = i == here
         // each as wide as its words, and the row filled
