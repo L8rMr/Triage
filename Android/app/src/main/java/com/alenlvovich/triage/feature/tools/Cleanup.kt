@@ -11,16 +11,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.filled.Apps
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material.icons.filled.UnfoldMore
-import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -37,6 +35,8 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -189,14 +189,13 @@ fun DuplicatesScreen() {
                     section(fileName(g.firstOrNull()?.path ?: "") + " · " + Fmt.bytes(g.firstOrNull()?.size ?: 0.0) + " × ${g.size}", key = "g$gi") {
                         g.forEachIndexed { i, f ->
                             val on = f.path in marked
-                            Row(Modifier.clickable {
+                            Row(Modifier.semantics { stateDescription = if (on) "Goes to the ${w.trash}" else "Stays" }.clickable {
                                 if (on) marked = marked - f.path
                                 else if (Dupes.canMark(f.path, g.map { it.path }, marked)) marked = marked + f.path
                                 else scope.launch { s.flash(view, "That's the last copy, so it stays") }
                             }.then(RowPad),
                                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                Icon(if (on) Icons.Filled.CheckCircle else Icons.Filled.RadioButtonUnchecked, if (on) "Goes to the ${w.trash}" else "Stays",
-                                    tint = if (on) Triage.palette.accent else Triage.palette.secondary)
+                                Tick(on)
                                 Column {
                                     Text(folderOf(f.path, home), maxLines = 2, style = MaterialTheme.typography.bodyMedium, color = Triage.palette.text)
                                     Text("Modified " + Fmt.date(f.modified), style = MaterialTheme.typography.bodySmall, color = Triage.palette.secondary)
@@ -363,12 +362,10 @@ fun UninstallerScreen() {
                         AppIcon(a.path)
                         Column(Modifier.weight(1f)) {
                             Text(a.name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = Triage.palette.text)
-                            Text(Uninstall.detail(a), style = MaterialTheme.typography.bodySmall, color = Triage.palette.secondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(Fmt.bytes(a.size + a.leftoverBytes) + " · " + Uninstall.detail(a), style = MaterialTheme.typography.bodySmall, color = Triage.palette.secondary)
                         }
-                        Column(horizontalAlignment = Alignment.End) {
-                            Text(Fmt.bytes(a.size + a.leftoverBytes), style = MaterialTheme.typography.bodyMedium, color = Triage.palette.text)
-                            if (edit) TextButton(onClick = { removing = a }, danger = true) { Text("Uninstall") }
-                        }
+                        // its word ends where the rows end
+                        if (edit) TextButton(onClick = { removing = a }, Modifier.offset(x = 12.dp), danger = true) { Text("Uninstall") }
                     }
                     DropdownMenu(menu, onDismissRequest = { menu = false }) {
                         DropdownMenuItem(text = { Text("Uninstall…", color = Triage.palette.warn) }, leadingIcon = { Icon(Icons.Filled.Delete, null, tint = Triage.palette.warn) },

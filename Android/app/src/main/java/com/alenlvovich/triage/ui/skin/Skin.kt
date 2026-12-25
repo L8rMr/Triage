@@ -15,6 +15,7 @@ import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.Dp
+import com.alenlvovich.triage.core.models.Level
 import com.alenlvovich.triage.feature.files.SpaceState
 import com.alenlvovich.triage.feature.heart.HeartState
 import com.alenlvovich.triage.feature.heart.PulseLook
@@ -45,6 +46,8 @@ interface Skin {
     fun number(p: Palette, size: Float): TextStyle
     fun pulse(p: Palette, place: PulsePlace, color: Color): PulseLook
     /** Remote's keyboard and trackpad. */
+    /** The pulse's color when Calm, Busy, and Working hard. Some eras drew it in one ink whatever the news. */
+    fun pulseInk(p: Palette, level: Level): Color
     fun deck(p: Palette): Deck
 
     /** Around the whole app, the connect screen too: a place for the skin's own CompositionLocals. */

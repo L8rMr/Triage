@@ -1,9 +1,5 @@
 package com.alenlvovich.triage.feature.home
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.HelpOutline
 import androidx.compose.material.icons.filled.Build
@@ -19,11 +15,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import com.alenlvovich.triage.core.link.Words
 import com.alenlvovich.triage.feature.tools.FooterText
 import com.alenlvovich.triage.feature.tools.RowDivider
@@ -33,7 +25,6 @@ import com.alenlvovich.triage.feature.tools.section
 import com.alenlvovich.triage.feature.tools.words
 import com.alenlvovich.triage.ui.components.ThemeBackdrop
 import com.alenlvovich.triage.ui.nav.TitleBar
-import com.alenlvovich.triage.ui.skin.Icon
 import com.alenlvovich.triage.ui.theme.Triage
 
 /** A screen's title, and what it does in a sentence, for the shell's Help button (helpTip(_:) on the iPhone). */
@@ -99,17 +90,11 @@ fun howTopics(w: Words): List<Triple<String, ImageVector, List<String>>> = listO
 fun HowToScreen() {
     val w = words()
     val p = Triage.palette
-    TitleBar("How to")
+    TitleBar("How to use Triage")
     ThemeBackdrop {
         ToolList {
-            for ((title, icon, lines) in howTopics(w)) {
-                item(key = "t:$title") {
-                    Row(Modifier.padding(start = 4.dp, bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(icon, null, Modifier.size(16.dp), tint = p.secondary)
-                        Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = p.secondary)
-                    }
-                }
-                section(key = "s:$title") {
+            for ((title, _, lines) in howTopics(w)) {
+                section(title, key = "s:$title") {
                     lines.forEachIndexed { i, line ->
                         Text(line, RowPad, style = MaterialTheme.typography.bodyMedium, color = p.text)
                         if (i != lines.lastIndex) RowDivider()

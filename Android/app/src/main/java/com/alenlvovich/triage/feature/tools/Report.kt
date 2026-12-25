@@ -133,7 +133,7 @@ private fun ReportLine(r: ReportRow, edit: Boolean, working: String?, ask: (Repo
                 }
             }
         }
-        if (r.bar != null) SizeBar(r.bar, color = toneColor(r.tone))
+        if (r.bar != null) SizeBar(r.bar, color = if (r.tone == "bad" || r.tone == "warn") toneColor(r.tone) else null)
         if (r.act != null && edit) OutlinedButton(onClick = { ask(r.act) }, enabled = working == null) { Text(if (working == r.act.id) "Working…" else r.act.label) }
     }
 }

@@ -874,10 +874,7 @@ fun RemoteDesktop(exit: () -> Unit, openHeart: () -> Unit) {
         Choice(listOf("both" to "Both", "trackpad" to "Trackpad", "keys" to "Keys"), deckTab) { deckTab = it }
         when (deckTab) {
             "keys" -> if (keyboard == "iphone") {
-                if (typing) Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
-                    Text("Type or swipe below. It goes straight to the $mac.", color = LocalDeck.current.dim, fontSize = 14.sp, textAlign = TextAlign.Center)
-                } else PhoneKeyboardButton(Modifier.weight(1f))
-                QuickKeys()
+                if (!typing) { PhoneKeyboardButton(Modifier.weight(1f)); QuickKeys() }
             } else Keys(Modifier.fillMaxWidth().weight(1f))
             "trackpad" -> {
                 Trackpad(Modifier.fillMaxWidth().weight(1f))
@@ -885,9 +882,9 @@ fun RemoteDesktop(exit: () -> Unit, openHeart: () -> Unit) {
                     ClickButton("Click", "left", Modifier.weight(1f)); ClickButton("Right-click", "right", Modifier.weight(1f))
                 }
             }
-            else -> { Trackpad(Modifier.fillMaxWidth().weight(1f)); QuickKeys() }
+            else -> { Trackpad(Modifier.fillMaxWidth().weight(1f)); if (!typing) QuickKeys() }
         }
-        com.alenlvovich.triage.ui.components.Handed { Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (!typing) com.alenlvovich.triage.ui.components.Handed { Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton({ if (appsOK) showSwitcher = true else showApps = true }, Modifier.weight(1f)) { Text("Apps") }
             OutlinedButton({ pastePhone() }, Modifier.weight(1f)) { Text("Paste") }
             Box(Modifier.weight(1f)) {
@@ -1064,7 +1061,8 @@ fun RemoteDesktop(exit: () -> Unit, openHeart: () -> Unit) {
         } else {
             // a phone held upright: the picture, the pulse, and the controls, with the app's own bars around them
             Column(Modifier.fillMaxSize().background(deck.bg)) {
-                Box(Modifier.fillMaxWidth().height(minOf(maxWidth0 * 0.64f, maxHeight0 * 0.42f))) {
+                val keysOnly = typing && deckTab == "keys" && keyboard == "iphone"        // no pad to draw: the picture gets its room
+                Box(Modifier.fillMaxWidth().let { if (keysOnly) it.weight(1f) else it.height(minOf(maxWidth0 * 0.64f, maxHeight0 * 0.42f)) }) {
                     if (demo) SamplePicture(Modifier.fillMaxSize()) else Screen(Modifier.fillMaxSize())
                     Box(Modifier.align(Alignment.BottomEnd).padding(8.dp)) { RoundButton(Icons.Filled.Fullscreen, "Full screen") { compactFull = true; chrome = true } }
                 }
@@ -1073,7 +1071,7 @@ fun RemoteDesktop(exit: () -> Unit, openHeart: () -> Unit) {
                     PulseButton(heart, Modifier.weight(1f).height(38.dp), open = openHeart)
                     HeartWord(heart)
                 } else Spacer(Modifier.height(8.dp))
-                ShellDeck(Modifier.fillMaxWidth().weight(1f))
+                ShellDeck(Modifier.fillMaxWidth().let { if (keysOnly) it else it.weight(1f) })
             }
         }
         // the top bar; hidden in full screen without controls, it mustn't eat taps meant for the computer

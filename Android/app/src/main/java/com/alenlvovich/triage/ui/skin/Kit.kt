@@ -18,6 +18,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
+import com.alenlvovich.triage.core.models.Level
 import com.alenlvovich.triage.ui.theme.Palette
 import com.alenlvovich.triage.ui.theme.Scheme
 import kotlinx.serialization.json.Json
@@ -55,15 +56,22 @@ object Kit {
         }
     }
 
+    /** fonts/fonts.json: the files of each family, by weight. Ones with a `folder` ship with the app already. */
+    private val fonts: Map<String, List<Pair<Int, String>>> by lazy {
+        val all = read("fonts/fonts.json")?.let { b -> runCatching { Json.parseToJsonElement(b.decodeToString()) as JsonObject }.getOrNull() } ?: return@lazy emptyMap()
+        all.entries.mapNotNull { (file, v) -> (v as? JsonObject)?.takeIf { it["folder"] == null }?.let { o -> Triple(o.text("family") ?: return@let null, (o["weight"] as? JsonPrimitive)?.intOrNull ?: 400, file) } }
+            .groupBy({ it.first }, { it.second.coerceIn(1, 1000) to it.third })
+    }
+    fun fontFiles(family: String): List<Pair<Int, String>> = fonts[family].orEmpty()
+
     private val families = HashMap<String, FontFamily?>()
     /** A font family by its name in theme.json; null for the phone's own. */
-    fun family(t: KitTheme, name: String?): FontFamily? {
-        if (name == null || name == "system") return null
-        if (name == "system-mono") return FontFamily.Monospace
+    fun family(name: String?): FontFamily? {
+        when (name) { null, "system" -> return null; "system-mono" -> return FontFamily.Monospace; "Ubuntu" -> return Palette.Ubuntu; "VT323" -> return Palette.VT323 }
         val a = assets ?: return null
         return synchronized(families) {
-            families.getOrPut("${t.id}/$name") {
-                t.fontFiles(name).mapNotNull { (weight, file) -> runCatching { Font("fonts/$file", a, FontWeight(weight)) }.getOrNull() }.takeIf { it.isNotEmpty() }?.let { FontFamily(it) }
+            families.getOrPut(name!!) {
+                fontFiles(name).mapNotNull { (weight, file) -> runCatching { Font("fonts/$file", a, FontWeight(weight)) }.getOrNull() }.takeIf { it.isNotEmpty() }?.let { FontFamily(it) }
             }
         }
     }
@@ -114,14 +122,15 @@ class KitTheme(val id: String, private val json: JsonObject) {
         return Kit.color(s.takeIf { it.startsWith("#") }) ?: color(s, dark)
     }
 
-    /** "body", "bold", "title", "mono", or "number". */
-    fun font(k: String): FontFamily? = Kit.family(this, (part("fonts", k) as? JsonPrimitive)?.contentOrNull)
-    /** The files of a family by weight. Keys in more.files are a weight, or a family and a weight. */
-    fun fontFiles(family: String): List<Pair<Int, String>> {
-        val all = (more["files"] as? JsonObject)?.mapNotNull { (k, v) -> (v as? JsonPrimitive)?.contentOrNull?.let { f -> Triple(k.trimEnd { it.isDigit() }.trim(' ', '-'), k.takeLastWhile { it.isDigit() }.toIntOrNull() ?: 400, f) } }.orEmpty()
-        val mine = all.filter { it.first.equals(family, true) }.ifEmpty { all.filter { it.first.isEmpty() } }
-        return mine.map { it.second.coerceIn(1, 1000) to it.third }
+    /** The line's color when Calm, Busy, and Working hard (more.pulseStates): some eras drew it in one ink whatever the news. */
+    fun pulseState(level: Level, dark: Boolean): Color? {
+        val s = (more["pulseStates"] as? JsonObject)?.text(when (level) { Level.Normal -> "calm"; Level.Elevated -> "busy"; Level.Critical -> "hard" }) ?: return null
+        return Kit.color(s.takeIf { it.startsWith("#") }) ?: color(s, dark)
     }
+
+    /** "body", "bold", "title", "mono", or "number"; any other family by its name is Kit.family. */
+    fun font(k: String): FontFamily? = Kit.family(fontName(k))
+    fun fontName(k: String): String? = (part("fonts", k) as? JsonPrimitive)?.contentOrNull
 
     fun hasOn(icon: String) = icon in on
     /** An icon to draw; null when the theme doesn't have it. */

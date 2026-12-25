@@ -237,9 +237,9 @@ fun SwipeTyper(active: Boolean, setActive: (Boolean) -> Unit, send: (List<JsonOb
         fun toggle(m: String) { sticky = if (m in sticky) sticky - m else sticky + m }
         chip(if (pc) "Esc" else "esc", "Escape") { key("escape") }
         chip(if (pc) "Tab" else "tab", "Tab") { key("tab") }
-        chip(if (pc) "Ctrl" else "⌃", "Control", "ctrl" in sticky) { toggle("ctrl") }
-        chip(if (pc) "Alt" else "⌥", if (pc) "Alt" else "Option", "opt" in sticky) { toggle("opt") }
-        chip(if (pc) "Win" else "⌘", if (pc) "Windows key" else "Command", (if (pc) "win" else "cmd") in sticky) { toggle(if (pc) "win" else "cmd") }
+        chip(if (pc) "Ctrl" else "ctrl", "Control", "ctrl" in sticky) { toggle("ctrl") }
+        chip(if (pc) "Alt" else "opt", if (pc) "Alt" else "Option", "opt" in sticky) { toggle("opt") }
+        chip(if (pc) "Win" else "cmd", if (pc) "Windows key" else "Command", (if (pc) "win" else "cmd") in sticky) { toggle(if (pc) "win" else "cmd") }
         chip("←", "Left arrow") { key("left") }
         chip("↑", "Up arrow") { key("up") }
         chip("↓", "Down arrow") { key("down") }

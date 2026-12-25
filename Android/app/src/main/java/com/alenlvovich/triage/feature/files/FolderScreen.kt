@@ -369,10 +369,10 @@ fun FolderScreen(nav: NavHostController, path: String, global: Boolean = false, 
                 // Up one folder: the back button goes to the last screen you saw, which after a search or a jump isn't the folder above
                 val up = Paths.parent(path)
                 if (!global && !selecting && up.isNotEmpty() && up != path)
-                    IconButton(onClick = { nav.navigate(folderRoute(up, phone = src.phone)) }) { Icon(Icons.Filled.ArrowUpward, "Up one folder", tint = p.accent) }
+                    IconButton(onClick = { nav.navigate(folderRoute(up, phone = src.phone)) }) { Icon(Icons.Filled.ArrowUpward, "Up one folder") }
                 if (selecting) TextButton(onClick = { selecting = false; selection = emptySet() }) { Text("Done") }
                 else Box {
-                    IconButton(onClick = { topMenu = true }) { Icon(Icons.Filled.MoreVert, "More", tint = p.accent) }
+                    IconButton(onClick = { topMenu = true }) { Icon(Icons.Filled.MoreVert, "More") }
                     DropdownMenu(topMenu, onDismissRequest = { topMenu = false }) {
                         if (src.phone && !inTrash) { MenuRow("New Folder", Icons.Filled.CreateNewFolder) { topMenu = false; newName = "New Folder"; makingFolder = true }; HorizontalDivider() }
                         if (canEdit && !src.phone) {
@@ -413,7 +413,7 @@ fun FolderScreen(nav: NavHostController, path: String, global: Boolean = false, 
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(onSearch = { scope.launch { search() } }),
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
             )
             PullToRefreshBox(isRefreshing = refreshing, onRefresh = { scope.launch { refreshing = true; refresh(); refreshing = false } }, modifier = Modifier.weight(1f)) {
                 val empty = !loading && shown.isEmpty()

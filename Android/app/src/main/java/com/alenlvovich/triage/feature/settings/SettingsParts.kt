@@ -77,7 +77,7 @@ private class PrefState<T>(initial: T, private val write: (T) -> Unit) : Mutable
 @Composable
 fun Section(title: String, footer: String? = null, content: @Composable ColumnScope.() -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (title.isNotEmpty()) SectionLabel(title, Modifier.padding(start = 4.dp))
+        if (title.isNotEmpty()) SectionLabel(title)
         Column(Modifier.fillMaxWidth().themedCard().padding(horizontal = 18.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), content = content)
         // (no footnote under the card: Settings reads cleaner with just the controls)
     }
@@ -139,7 +139,8 @@ fun <T> PickRow(label: String, options: List<Pair<T, String>>, value: T, onPick:
     Row(Modifier.fillMaxWidth().heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = p.text)
         Box {
-            TextButton(onClick = { open = true }) {
+            // its arrow ends where the switches do
+            TextButton(onClick = { open = true }, Modifier.offset(x = 12.dp)) {
                 Text(options.firstOrNull { it.first == value }?.second ?: "", maxLines = 1)
                 Icon(Icons.Filled.ArrowDropDown, null, Modifier.padding(start = 4.dp).size(18.dp))
             }

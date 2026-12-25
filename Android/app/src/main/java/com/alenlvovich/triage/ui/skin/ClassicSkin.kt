@@ -1,6 +1,11 @@
 package com.alenlvovich.triage.ui.skin
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.BorderStroke
@@ -34,6 +39,7 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.progressSemantics
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -70,6 +76,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -106,6 +113,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.DialogProperties
+import com.alenlvovich.triage.core.models.Level
 import com.alenlvovich.triage.feature.files.SpaceState
 import com.alenlvovich.triage.feature.heart.HeartState
 import com.alenlvovich.triage.feature.heart.PulseLook
@@ -116,6 +124,7 @@ import com.alenlvovich.triage.ui.components.VitalFill
 import com.alenlvovich.triage.ui.theme.Backdrop
 import com.alenlvovich.triage.ui.theme.CardStyle
 import com.alenlvovich.triage.ui.theme.Palette
+import com.alenlvovich.triage.ui.theme.Readable
 import com.alenlvovich.triage.ui.theme.Triage
 import com.alenlvovich.triage.ui.theme.tabIcon
 
@@ -132,8 +141,15 @@ open class ClassicSkin(final override val id: String) : Skin {
     override val extras: List<Extra> get() = emptyList()
     override val titlesInShell: Boolean get() = false
 
-    /** The app's built-in colors. The four new themes take the kit's as soon as it has them. A finished skin uses `kit!!.palette(dark)`. */
-    override fun palette(dark: Boolean): Palette = (if (id in setOf("rpg", "rig", "daybook", "flip")) kit?.palette(dark && kit?.scheme != "light" || kit?.scheme == "dark") else null) ?: Palette.builtIn(id, dark)
+    /** The app's built-in colors, and the kit's where the app has none: the four new themes, and dark for themes that had only light. A finished skin uses `kit!!.palette(dark)`. */
+    override fun palette(dark: Boolean): Palette {
+        val own = Palette.builtIn(id, dark); val k = kit
+        val night = k?.scheme == "dark" || dark && k?.scheme == "both"
+        if (k == null || id !in setOf("rpg", "rig", "daybook", "flip") && (!night || own.dark)) return own
+        val p = k.palette(night)
+        // an accent made for filling a button isn't always one you can read as a word
+        return if (Readable.contrast(p.accent, p.card) >= 3.0) p else p.copy(accent = p.text, onAccent = p.card)
+    }
 
     /** Material's sizes in the theme's face (monospace for mono themes), scaled like the iPhone's fontScale. */
     override fun type(p: Palette): Typography {
@@ -162,6 +178,8 @@ open class ClassicSkin(final override val id: String) : Skin {
 
     override fun pulse(p: Palette, place: PulsePlace, color: Color): PulseLook = PulseLook(color, width = 2f, old = 1f, glow = if (p.glow) 6f else 0f, ends = 0f, base = 0.74f, top = 0.08f,
         grid = if (place == PulsePlace.Monitor) color.copy(alpha = 0.08f) else null, dot = if (place == PulsePlace.Monitor) 1.5f else 0f, ring = p.card)
+
+    override fun pulseInk(p: Palette, level: Level): Color = when (level) { Level.Normal -> p.good; Level.Elevated -> p.heat; Level.Critical -> p.warn }
 
     override fun deck(p: Palette): Deck = Deck(p.bg, p.card, p.stroke, p.card, p.text, p.secondary, p.accent, p.onAccent, minOf(p.radius, 16f))
 
@@ -359,7 +377,15 @@ open class ClassicSkin(final override val id: String) : Skin {
     }
 
     @Composable
-    override fun Spinner(modifier: Modifier, color: Color) = androidx.compose.material3.CircularProgressIndicator(modifier.size(22.dp), color = color, strokeWidth = 2.dp)
+    override fun Spinner(modifier: Modifier, color: Color) {
+        // drawn here so it still reads as one with the phone's animations off, where Material's stops as a dot
+        val turn by rememberInfiniteTransition(label = "wait").animateFloat(0f, 360f, infiniteRepeatable(tween(900, easing = LinearEasing)), label = "turn")
+        androidx.compose.foundation.Canvas(modifier.progressSemantics().size(22.dp)) {
+            val w = 2.dp.toPx(); val at = Offset(w / 2, w / 2); val s = Size(size.width - w, size.height - w)
+            drawArc(color.copy(alpha = color.alpha * 0.25f), 0f, 360f, false, at, s, style = Stroke(w))
+            drawArc(color, turn - 90f, 100f, false, at, s, style = Stroke(w, cap = androidx.compose.ui.graphics.StrokeCap.Round))
+        }
+    }
 
     @Composable
     override fun Empty(title: String, line: String?, modifier: Modifier) {
@@ -504,7 +530,8 @@ open class ClassicSkin(final override val id: String) : Skin {
     @Composable
     override fun Cover(c: CoverSpec, content: @Composable ColumnScope.() -> Unit) {
         val p = Triage.palette
-        androidx.compose.ui.window.Dialog(c.close, DialogProperties(usePlatformDefaultWidth = false)) {
+        androidx.compose.ui.window.Dialog(c.close, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+            EveryEdge()
             Backdrop(Modifier) {
                 Column(Modifier.fillMaxSize().safeDrawingPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
                     CoverBar(c)
@@ -518,9 +545,34 @@ open class ClassicSkin(final override val id: String) : Skin {
 
 // MARK: Small parts any skin can use
 
+/**
+ * Call it first inside a Dialog that fills the screen (with decorFitsSystemWindows = false): its window then reaches under
+ * the status bar and the gesture bar, where Android otherwise keeps a floating window out. Pad what's inside yourself.
+ */
+@Composable
+fun EveryEdge(dim: Float? = null) {
+    val window = (androidx.compose.ui.platform.LocalView.current.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window ?: return
+    androidx.compose.runtime.SideEffect {
+        val fill = android.view.WindowManager.LayoutParams.MATCH_PARENT
+        window.setLayout(fill, fill)
+        window.addFlags(android.view.WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or android.view.WindowManager.LayoutParams.FLAG_LAYOUT_INSET_DECOR)
+        if (android.os.Build.VERSION.SDK_INT >= 30) window.attributes = window.attributes.apply { fitInsetsTypes = 0; fitInsetsSides = 0 }
+        dim?.let { window.setDimAmount(it) }
+    }
+}
+
 /** The bar of a page over the app: the way out, the title in the middle, and its buttons. */
 @Composable
 fun CoverBar(c: CoverSpec, modifier: Modifier = Modifier) {
+    if (LocalDensity.current.fontScale > 1.3f) {
+        // large text: side by side, so the way out never touches the title
+        Row(modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (c.back != null) IconButton(c.back) { com.alenlvovich.triage.ui.skin.Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back", tint = Triage.palette.text) } else TextButton(c.close) { Text(c.leave) }
+            Text(c.title, Modifier.weight(1f).padding(horizontal = 12.dp).semantics { heading() }, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = Triage.palette.text, textAlign = TextAlign.End, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            c.actions?.invoke()
+        }
+        return
+    }
     Box(modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp).heightIn(min = 48.dp)) {
         Box(Modifier.align(Alignment.CenterStart)) {
             if (c.back != null) IconButton(c.back) { com.alenlvovich.triage.ui.skin.Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back", tint = Triage.palette.text) } else TextButton(c.close) { Text(c.leave) }

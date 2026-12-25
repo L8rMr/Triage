@@ -83,7 +83,7 @@ fun ClipsScreen(nav: NavHostController) {
                         Text("Send phone clipboard to $macName", color = if (canEdit) p.accent else p.secondary)
                     }
                 }
-                item { SectionLabel("$macName's clipboard history", Modifier.padding(start = 4.dp, top = 8.dp)) }
+                item { SectionLabel("$macName's clipboard history", Modifier.padding(top = 8.dp)) }
                 item {
                     Column(Modifier.fillMaxWidth().themedCard()) {
                         if (clips.isEmpty()) Text(if (canEdit) "Nothing copied yet." else "This phone can only look, and copied text can hold secrets, so it isn't shown. Turn on Full control in Triage › ${Core.repo.words.phonePage} on the ${Core.repo.words.mac}.", Modifier.padding(16.dp), color = p.secondary)

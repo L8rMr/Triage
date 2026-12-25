@@ -8,24 +8,20 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -40,7 +36,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -174,7 +169,7 @@ fun ToolList(onRefresh: (suspend () -> Unit)? = null, content: LazyListScope.() 
 fun LazyListScope.section(header: String? = null, footer: String? = null, key: Any? = null, content: @Composable ColumnScope.() -> Unit) {
     item(key = key) {
         Column(Modifier.fillMaxWidth().padding(bottom = 18.dp)) {
-            if (header != null) SectionLabel(header, Modifier.padding(start = 4.dp, bottom = 8.dp))
+            if (header != null) SectionLabel(header, Modifier.padding(bottom = 8.dp))
             TriageCard(padding = 0) { Column(Modifier.padding(vertical = 4.dp), content = content) }
             if (footer != null) FooterText(footer)
         }
@@ -183,7 +178,7 @@ fun LazyListScope.section(header: String? = null, footer: String? = null, key: A
 
 @Composable
 fun FooterText(text: String) {
-    Text(text, Modifier.padding(start = 4.dp, end = 4.dp, top = 6.dp), style = MaterialTheme.typography.bodySmall, color = Triage.palette.secondary)
+    Text(text, Modifier.padding(top = 6.dp), style = MaterialTheme.typography.bodySmall, color = Triage.palette.secondary)
 }
 
 /**
@@ -194,7 +189,7 @@ fun <T> LazyListScope.rows(
     items: List<T>, key: (T) -> Any, header: String? = null, footer: String? = null, headerKey: Any? = null,
     row: @Composable (T) -> Unit,
 ) {
-    if (header != null) item(key = headerKey ?: "h:$header") { SectionLabel(header, Modifier.padding(start = 4.dp, bottom = 8.dp)) }
+    if (header != null) item(key = headerKey ?: "h:$header") { SectionLabel(header, Modifier.padding(bottom = 8.dp)) }
     val seen = HashSet<Any>()
     items.forEachIndexed { i, t ->
         // the computer can send two rows with the same name; a list can't hold one key twice
@@ -306,8 +301,4 @@ fun LevelBar(fraction: Double, modifier: Modifier = Modifier, stress: Double = 0
 
 /** A row's size bar: the bigger it is, the more of the row it fills (SizeBar in MacTools.swift). */
 @Composable
-fun SizeBar(fraction: Double, modifier: Modifier = Modifier, color: Color = Triage.palette.accent) {
-    Box(modifier.fillMaxWidth().height(5.dp).clip(RoundedCornerShape(50)).background(color.copy(alpha = 0.18f))) {
-        Box(Modifier.fillMaxWidth(fraction.coerceIn(0.0, 1.0).toFloat()).widthIn(min = 3.dp).fillMaxHeight().clip(RoundedCornerShape(50)).background(color))
-    }
-}
+fun SizeBar(fraction: Double, modifier: Modifier = Modifier, color: Color? = null) = Meter(fraction, modifier.fillMaxWidth(), color = color)

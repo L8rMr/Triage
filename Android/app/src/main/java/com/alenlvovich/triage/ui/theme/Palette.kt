@@ -76,7 +76,7 @@ data class Palette(
             Palette("apple", "Apple Pro", "First-party, today", Scheme.System,
                 hex(0xF2F2F7), Color.White, hex(0xC6C6C8), hex(0x007AFF), hex(0x34C759), hex(0xFF3B30), hex(0xFF9500),
                 lightText, lightSecondary, radius = 14f, cardStyle = CardStyle.Glass),
-            Palette("aqua", "Aqua", "Mac OS X · 2001–2007", Scheme.Light,
+            Palette("aqua", "Aqua", "Mac OS X · 2001 to 2007", Scheme.Light,
                 hex(0xECECEC), Color.White, hex(0xA5A5A5), hex(0x2F7FE0), hex(0x2E9E3A), hex(0xD8382E), hex(0xD9A400),
                 lightText, lightSecondary, radius = 8f, cardStyle = CardStyle.Aqua, backdrop = Backdrop.Pinstripe),
             Palette("win95", "Windows 95", "1995 · beveled gray", Scheme.Light,
@@ -88,7 +88,7 @@ data class Palette(
             Palette("win11", "Windows 11", "2021 · Fluent", Scheme.Light,
                 hex(0xF3F3F3), hex(0xFBFBFB), hex(0xE0E0E0), hex(0x0067C0), hex(0x0F7B0F), hex(0xC42B1C), hex(0xC19C00),
                 lightText, lightSecondary, radius = 8f),
-            Palette("mac1bit", "Macintosh", "1984–1991 · System 7", Scheme.Light,
+            Palette("mac1bit", "Macintosh", "1984 to 1991 · one bit", Scheme.Light,
                 Color.White, Color.White, Color.Black, Color.Black, Color.Black, Color.Black, Color.Black,
                 Color.Black, Color.Black, radius = 0f, cardStyle = CardStyle.OneBit),
             Palette("gnome", "Linux", "Ubuntu · GNOME", Scheme.Light,
@@ -97,21 +97,21 @@ data class Palette(
             Palette("braun", "Ulm", "After the Ulm school · about 1970", Scheme.Light,
                 hex(0xEDEAE3), hex(0xF6F4EF), hex(0xCFC9BC), hex(0xF25C05), hex(0x3B7D3A), hex(0xC8401A), hex(0xC98A1A),
                 lightText, lightSecondary, radius = 6f, font = SpaceGrotesk),
-            Palette("phosphor", "Phosphor", "CRT terminal", Scheme.Dark,
+            Palette("phosphor", "Phosphor", "Green screen · 1987", Scheme.Dark,
                 hex(0x030703), hex(0x061206), hex(0x1E9A3E), hex(0x33FF66), hex(0x33FF66), hex(0xFF6B4A), hex(0xFFD166),
                 hex(0x33FF66), hex(0x1E9A3E), radius = 0f, mono = true, glow = true, cardStyle = CardStyle.Dashed,
                 font = VT323, fontScale = 1.3f, backdrop = Backdrop.Scanlines),
             // the four new ones: from their designs, until the kit has their own (Skins)
-            Palette("rpg", "Save Point", "A 16-bit adventure · 1994", Scheme.Dark,
+            Palette("rpg", "Save Point", "16-bit · 1994", Scheme.Dark,
                 hex(0x0C0C34), hex(0x20206A), hex(0x4A4A9C), hex(0xFFCE52), hex(0x73FFCE), hex(0xFFBDCE), hex(0xFFBDCE),
                 hex(0xFFF7D6), hex(0x94D6FF), radius = 6f, onAccent = hex(0x291042)),
-            Palette("rig", "Rig", "For people who play · today", Scheme.Dark,
+            Palette("rig", "Rig", "Now · made for players", Scheme.Dark,
                 hex(0x202327), hex(0x30343A), hex(0x5A626A), hex(0xFFC04A), hex(0xFFC04A), hex(0xF6F3EC), hex(0xF6F3EC),
                 hex(0xF6F3EC), hex(0xCDD1D1), radius = 6f, onAccent = hex(0x1A1D20), edge = hex(0xA0A8AD)),
             Palette("daybook", "Daybook", "A paper planner", Scheme.Light,
                 hex(0xFBF6EA), hex(0xFFFDF6), hex(0xE3D8C2), hex(0x2B4C7E), hex(0x7A3B5E), hex(0xB1451B), hex(0xB1451B),
                 hex(0x34302B), hex(0x6A6052), radius = 10f, edge = hex(0x8A7E6B)),
-            Palette("flip", "Flip", "A flip phone · 2003", Scheme.Light,
+            Palette("flip", "Flip", "Clear plastic · about 2000", Scheme.Light,
                 hex(0xECE5FD), hex(0xF8F6FF), hex(0xCDC0EE), hex(0x462494), hex(0x462494), hex(0x9C2740), hex(0x7A4300),
                 hex(0x22134A), hex(0x574782), radius = 14f, pick = hex(0xD9CBFA)),
         )
@@ -219,6 +219,8 @@ object Readable {
         fun f(v: Float): Double = if (v <= 0.03928f) v / 12.92 else Math.pow((v + 0.055) / 1.055, 2.4)
         return 0.2126 * f(c.red) + 0.7152 * f(c.green) + 0.0722 * f(c.blue)
     }
+    /** WCAG contrast between two colors, 1 to 21. */
+    fun contrast(a: Color, b: Color): Double { val x = luminance(a); val y = luminance(b); return (maxOf(x, y) + 0.05) / (minOf(x, y) + 0.05) }
     fun whiteReads(l: Double) = 1.05 / (l + 0.05) >= 4.5 || 1.05 / (l + 0.05) >= (l + 0.05) / 0.05
     fun on(c: Color): Color = if (whiteReads(luminance(c))) Color.White else Color(0xFF06231B)
 }

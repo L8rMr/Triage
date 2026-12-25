@@ -1,6 +1,7 @@
 package com.alenlvovich.triage.ui
 
 import androidx.compose.ui.graphics.Color
+import com.alenlvovich.triage.core.models.Level
 import com.alenlvovich.triage.feature.heart.EcgEngine
 import com.alenlvovich.triage.feature.heart.Sweep
 import com.alenlvovich.triage.feature.home.HomeText
@@ -54,7 +55,7 @@ class SkinTest {
         assertNull(Kit.color("blue")); assertNull(Kit.color(null)); assertNull(Kit.theme("hologram"))
         // Triage's built-in colors (widgets use them before anything is read) are the kit's
         val t = Kit.theme("vitalos")!!
-        assertEquals("both", t.scheme); assertEquals(22f, t.metric("radius", 0f)); assertEquals(105f, 105f)
+        assertEquals("both", t.scheme); assertEquals(22f, t.metric("radius", 0f))
         for (dark in listOf(false, true)) {
             val k = t.palette(dark); val p = Skins.triage.palette(dark)
             assertEquals(listOf(k.bg, k.card, k.text, k.secondary, k.accent, k.onAccent, k.heat, k.warn, k.edge, k.track, k.pick), listOf(p.bg, p.card, p.text, p.secondary, p.accent, p.onAccent, p.heat, p.warn, p.edge, p.track, p.pick))
@@ -63,12 +64,32 @@ class SkinTest {
         }
     }
 
+    /** The list in Settings says what the kit says, every font a theme asks for is there, and the default skin can be read. */
+    @Test fun everyKitThemeWorks() {
+        for (p in Palette.all) {
+            val t = Kit.theme(p.id); assertNotNull(p.id, t); t!!
+            assertEquals(t.name, p.name); assertEquals(p.id, t.era, p.era)
+            for (k in listOf("body", "bold", "title", "mono", "number")) t.fontName(k)?.takeIf { it !in setOf("system", "system-mono", "Ubuntu", "VT323") }?.let { f ->
+                val files = Kit.fontFiles(f)
+                assertTrue("${p.id} $f", files.isNotEmpty()); for ((_, file) in files) assertNotNull(file, Kit.read("fonts/$file"))
+            }
+            for (dark in listOf(false, true)) {
+                val q = Skins.of(p.id).palette(dark)
+                assertEquals(p.id, q.id)
+                assertTrue("${p.id} text ${Readable.contrast(q.text, q.card)}", Readable.contrast(q.text, q.card) >= 4.5)
+                assertTrue("${p.id} words ${Readable.contrast(q.accent, q.card)}", Readable.contrast(q.accent, q.card) >= 2.9)
+            }
+            if (t.scheme == "both") { assertTrue(p.id, Skins.of(p.id).modes); assertTrue(p.id, Readable.luminance(Skins.of(p.id).palette(true).bg) < 0.2) }
+            for (l in Level.entries) assertNotNull("${p.id} $l", t.pulseState(l, t.scheme == "dark"))
+        }
+    }
+
     @Test fun kitIcons() {
         val names = ((Json.parseToJsonElement(File(themes, "names.json").readText()) as JsonObject)["names"] as JsonObject).keys
         assertEquals(emptySet<String>(), KitNames.all - names)                    // every name a screen can ask for exists
         assertEquals(emptySet<String>(), allTools.map { it.id }.toSet() - names)  // tools ask by their id
         assertEquals("back", KitNames.named("AutoMirrored.Filled.ArrowBack")); assertEquals("folder", KitNames.named("Filled.Folder")); assertNull(KitNames.named("Filled.Mic"))
-        for (n in names) assertNotNull(n, Kit.read("vitalos/icons/$n.png"))
+        for (id in Skins.ids) for (n in names) assertNotNull("$id $n", Kit.read("$id/icons/$n.png"))
     }
 
     @Test fun threeWords() {

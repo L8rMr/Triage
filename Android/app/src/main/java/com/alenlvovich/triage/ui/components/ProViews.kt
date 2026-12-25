@@ -91,7 +91,7 @@ fun WhatYouGet() {
         Text("The full version adds", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = p.text)
         for (t in listOf("See and use its screen from here", "Open, send, and clean up its files", "Quit apps, change the volume, and every other tool", "Answer your AI's questions", "More than one computer"))
             androidx.compose.foundation.layout.Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Icon(Icons.Filled.Check, null, Modifier.padding(top = 2.dp), tint = p.accent)
+                Icon(Icons.Filled.Check, null, Modifier.padding(top = 1.dp).size(20.dp), tint = p.accent)
                 Text(t, style = MaterialTheme.typography.bodyLarge, color = p.text)
             }
         Text("Seeing how it's doing, and the widget, stay free.", style = MaterialTheme.typography.bodyMedium, color = p.secondary)

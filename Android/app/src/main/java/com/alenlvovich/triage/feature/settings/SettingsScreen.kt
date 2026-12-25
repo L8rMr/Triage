@@ -14,7 +14,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -157,7 +159,7 @@ fun SettingsScreen(nav: NavHostController) {
                         Links({ LinkRow("Connection Log", Icons.Filled.History) { nav.navigate(Routes.LOG) } },
                             if (BuildConfig.UPDATE_CHECK) ({ LinkRow("Updates", Icons.Filled.SystemUpdate) { page = "updates" } }) else null)
                         GetComputer()
-                        Text("Triage ${BuildConfigInfo.version} (${BuildConfig.VERSION_CODE})", Modifier.padding(start = 4.dp), style = MaterialTheme.typography.bodySmall, color = Triage.palette.secondary)
+                        Text("Triage ${BuildConfigInfo.version} (${BuildConfig.VERSION_CODE})", style = MaterialTheme.typography.bodySmall, color = Triage.palette.secondary)
                     }
                     "general" -> { PhoneSection(words.mac); LockSection(); HeartSection(words.mac); if (TriageApp.crashes.available) CrashSection()
                         Links({ LinkRow("Home screen widgets", Icons.Filled.Widgets) { nav.navigate(Routes.WIDGETS) } }) }
@@ -214,7 +216,7 @@ fun LicenseSection() {
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (s.plan.open) { Icon(Icons.Filled.CheckCircle, null, tint = p.good); Spacer(Modifier.width(8.dp)) }
-            Text(line, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = if (s.plan.open) p.accent else p.text)
+            Text(line, Modifier.padding(top = 4.dp), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = if (s.plan.open) p.accent else p.text)
         }
         if (!s.revoked && !s.updatesEnded) Text(s.plan.line, style = MaterialTheme.typography.bodyMedium, color = p.secondary)
         if (s.revoked) Text("It was revoked, usually because it was shared publicly, so it doesn't unlock the full version any more. If you bought it, reply to your receipt email and we'll send a new one.",
@@ -232,6 +234,7 @@ fun LicenseSection() {
             } else s.license?.updatesUntil?.let { Text("Full version until $it, then Triage keeps going on the free plan. Thank you for testing.", style = MaterialTheme.typography.bodySmall, color = p.secondary) }
         }
         if (!s.plan.open || s.plan.sells) {
+            Spacer(Modifier.height(4.dp))
             com.alenlvovich.triage.ui.components.WhatYouGet()
             if (Buy.enabled) Text("\$5 once, not a subscription. For 3 computers and every phone you have." + if (!s.trialStarted && s.refusedBy == null && !s.isUnlocked) " Try all of it free for 14 days first." else "",
                 style = MaterialTheme.typography.bodyMedium, color = p.text)
@@ -352,7 +355,7 @@ private fun PhoneSection(mac: String) {
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
             keyboardActions = KeyboardActions(onDone = { send() }),
         )
-        TextButton(onClick = { send() }) { Text("Rename on every computer") }
+        TextButton(onClick = { send() }, Modifier.offset(x = (-12).dp)) { Text("Rename on every computer") }
         var left by rememberBool("left.handed", false)
         SwitchRow("Left-handed", left, "Swaps sides on the remote controls and on Approve and Deny.") { left = it }
     }

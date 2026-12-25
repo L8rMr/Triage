@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -137,7 +138,7 @@ fun WiFiScreen() {
             }
             if (power) {
                 item(key = "nearby") {
-                    Row(Modifier.padding(start = 4.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.padding(bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                         com.alenlvovich.triage.ui.components.SectionLabel("Networks nearby", Modifier.weight(1f))
                         if (scanning) CircularProgressIndicator(Modifier.size(14.dp))
                     }
@@ -252,7 +253,7 @@ fun SoundScreen() {
                 problem?.let { Text(it, RowPad, style = MaterialTheme.typography.bodySmall, color = p.heat) }
             }
             if (apps.isNotEmpty()) item(key = "reset") {
-                TextButton(onClick = { set("reset" to true) }, enabled = edit) { Text("Reset all to 100%") }
+                TextButton(onClick = { set("reset" to true) }, Modifier.offset(x = (-12).dp), enabled = edit) { Text("Reset all to 100%") }
             }
         }
     }
@@ -305,7 +306,7 @@ fun TidyScreen() {
                 val list = items.filter { it.kind == k }
                 val all = list.all { it.path in picks }
                 item(key = "h:$k") {
-                    Row(Modifier.padding(start = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
                         com.alenlvovich.triage.ui.components.SectionLabel("$k → Downloads/$k", Modifier.weight(1f))
                         TextButton(onClick = { picks = if (all) picks - list.map { it.path }.toSet() else picks + list.map { it.path } }) {
                             Text(if (all) "None" else "All", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)

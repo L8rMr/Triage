@@ -13,15 +13,12 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.Archive
 import androidx.compose.material.icons.filled.AudioFile
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Image
-import androidx.compose.material.icons.filled.RemoveCircle
 import androidx.compose.material.icons.filled.VideoFile
-import androidx.compose.material.icons.outlined.Circle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -35,6 +32,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -66,9 +64,7 @@ fun symbolIcon(name: String): ImageVector = when {
 /** A tick in front of a row: on, off, or some (a group). */
 @Composable
 fun Tick(state: Boolean?, modifier: Modifier = Modifier) {
-    val p = Triage.palette
-    Icon(when (state) { true -> Icons.Filled.CheckCircle; null -> Icons.Filled.RemoveCircle; false -> Icons.Outlined.Circle },
-        null, modifier, tint = if (state == false) p.secondary else p.accent)
+    com.alenlvovich.triage.ui.skin.TriCheckbox(when (state) { true -> ToggleableState.On; null -> ToggleableState.Indeterminate; false -> ToggleableState.Off }, null, modifier)
 }
 
 // MARK: Pickers on the computer (MacFilePicker / FolderChooser)

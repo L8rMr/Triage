@@ -57,7 +57,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -73,7 +72,6 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -85,13 +83,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import androidx.compose.ui.window.DialogWindowProvider
 import com.alenlvovich.triage.ui.components.ButtonKind
 import com.alenlvovich.triage.ui.skin.ActionSpec
 import com.alenlvovich.triage.ui.skin.ButtonSpec
 import com.alenlvovich.triage.ui.skin.CoverBar
 import com.alenlvovich.triage.ui.skin.CoverSpec
 import com.alenlvovich.triage.ui.skin.DialogSpec
+import com.alenlvovich.triage.ui.skin.EveryEdge
 import com.alenlvovich.triage.ui.skin.FieldSpec
 import com.alenlvovich.triage.ui.skin.Icon
 import com.alenlvovich.triage.ui.skin.IconButton
@@ -307,8 +305,7 @@ internal fun TriageMenuItem(m: MenuSpec, modifier: Modifier) {
 @Composable
 private fun Over(close: () -> Unit, content: @Composable (Boolean) -> Unit) = Dialog(close, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
     val p = Triage.palette
-    val window = (LocalView.current.parent as? DialogWindowProvider)?.window
-    SideEffect { window?.setLayout(android.view.WindowManager.LayoutParams.MATCH_PARENT, android.view.WindowManager.LayoutParams.MATCH_PARENT); window?.setDimAmount(if (p.dark) 0.62f else 0.32f) }
+    EveryEdge(if (p.dark) 0.62f else 0.32f)
     BoxWithConstraints(Modifier.fillMaxSize().clickable(remember { MutableInteractionSource() }, null, onClickLabel = "Close", onClick = close)) {
         val wide = maxWidth >= 600.dp
         Box(Modifier.fillMaxSize().statusBarsPadding().imePadding().let { if (wide) it.navigationBarsPadding() else it }, contentAlignment = if (wide) Alignment.Center else Alignment.BottomCenter) { content(wide) }
@@ -376,6 +373,9 @@ internal fun TriageMeter(m: MeterSpec, modifier: Modifier) {
     }
 }
 
+/** On a wide page every row in a group keeps the notes' place, so the bars end together. */
+internal val LocalNotes = androidx.compose.runtime.compositionLocalOf { false }
+
 @Composable
 internal fun TriageLevel(l: LevelSpec, modifier: Modifier) {
     val p = Triage.palette
@@ -388,7 +388,7 @@ internal fun TriageLevel(l: LevelSpec, modifier: Modifier) {
             Text(l.title, Modifier.width(92.dp), style = MaterialTheme.typography.bodyLarge, color = p.text)
             TriageMeter(MeterSpec(l.fraction, l.stress, l.mark), Modifier.weight(1f))
             Text(l.value, Modifier.width(170.dp), style = MaterialTheme.typography.bodyLarge.copy(fontFeatureSettings = "tnum"), color = p.text)
-            if (l.note != null) Text(l.note, Modifier.width(210.dp), style = MaterialTheme.typography.bodySmall, color = word, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (l.note != null || LocalNotes.current) Text(l.note ?: "", Modifier.width(210.dp), style = MaterialTheme.typography.bodySmall, color = word, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (l.open != null) Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, Modifier.size(16.dp), tint = p.hint)
         }
         else Column(Modifier.heightIn(min = 60.dp).padding(horizontal = 18.dp).padding(top = 12.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {

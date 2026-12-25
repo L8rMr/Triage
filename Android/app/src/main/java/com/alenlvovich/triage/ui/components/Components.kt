@@ -37,7 +37,7 @@ import com.alenlvovich.triage.ui.theme.Triage
 /** The level colors: normal, elevated, critical (Color.vital / Color.pulse on the iPhone). */
 @Composable fun levelColor(l: Level): Color = Triage.palette.let { when (l) { Level.Normal -> it.good; Level.Elevated -> it.heat; Level.Critical -> it.warn } }
 @Composable fun vitalColor(stress: Double) = levelColor(Level.of(stress))
-@Composable fun pulseColor(bpm: Double) = levelColor(Level.ofBpm(bpm))
+@Composable fun pulseColor(bpm: Double) = LocalSkin.current.pulseInk(Triage.palette, Level.ofBpm(bpm))
 
 /** A card's surface, as the skin draws one. */
 @Composable

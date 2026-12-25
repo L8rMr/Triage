@@ -77,9 +77,11 @@ internal fun TriageShell(s: ShellState, page: @Composable () -> Unit) {
             if (side) SideBar(s, roomy)
             Column(Modifier.weight(1f).fillMaxHeight().imePadding()) {
                 TopRow(s, nameHere = !side || !roomy, low)
-                if (!s.pulseInPage) LivingRule(s, low)
+                // a tablet's margin is 24: Home and Heart keep it themselves, the rest have 16 of their own
+                val more = if (side && roomy && !s.pulseInPage && s.route != "remote") 8.dp else 0.dp
+                if (!s.pulseInPage) LivingRule(s, low, 16.dp + more)
                 Box(Modifier.weight(1f).fillMaxWidth().let { if (side) it else it.consumeWindowInsets(WindowInsets.navigationBars) }) {
-                    Box(Modifier.fillMaxHeight().widthIn(max = 1120.dp).fillMaxWidth()) { page() }
+                    Box(Modifier.fillMaxHeight().widthIn(max = 1120.dp).fillMaxWidth().padding(horizontal = more)) { page() }
                     // what scrolls under the bar fades into the page
                     if (!s.pinned && s.route != "remote") Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(28.dp).background(Brush.verticalGradient(listOf(p.bg.copy(alpha = 0f), p.bg))))
                     StatusPill(s.status, Modifier.align(Alignment.TopCenter).padding(top = 4.dp))
@@ -117,16 +119,16 @@ private fun TopRow(s: ShellState, nameHere: Boolean, low: Boolean) {
 /** The line the app hangs from. On a tab the page's name sits over it; on a page from a tab, the bpm sits beside it. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun LivingRule(s: ShellState, low: Boolean) {
+private fun LivingRule(s: ShellState, low: Boolean, margin: androidx.compose.ui.unit.Dp) {
     val p = Triage.palette
     if (s.here != null && !low) {
-        FlowRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+        FlowRow(Modifier.fillMaxWidth().padding(horizontal = margin), horizontalArrangement = Arrangement.SpaceBetween) {
             Text(s.title, Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineLarge, color = p.text)
             HeartWord(s.heart, Modifier.align(Alignment.Bottom).padding(bottom = 5.dp), MaterialTheme.typography.bodyLarge)
         }
         PulseButton(s.heart, Modifier.fillMaxWidth().padding(top = 8.dp).height(40.dp), open = s.openHeart)
         Spacer(Modifier.height(8.dp))
-    } else Row(Modifier.fillMaxWidth().padding(end = 16.dp, bottom = 6.dp), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    } else Row(Modifier.fillMaxWidth().padding(end = margin, bottom = 6.dp), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         PulseButton(s.heart, Modifier.weight(1f).height(34.dp), open = s.openHeart)
         HeartWord(s.heart, style = MaterialTheme.typography.bodySmall)
     }

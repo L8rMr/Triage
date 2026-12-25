@@ -132,7 +132,7 @@ fun AlertsScreen(nav: NavHostController) {
         ToolList(onRefresh = { load() }) {
             if (waiting.isNotEmpty()) item(key = "waiting") {
                 Column(Modifier.padding(bottom = 18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    SectionLabel("Waiting for you", Modifier.padding(start = 4.dp))
+                    SectionLabel("Waiting for you")
                     waiting.forEachIndexed { i, (c, a) ->
                         LocalSkin.current.Need(NeedSpec(a.id, IconSpec(Icons.Outlined.Notifications, "ai"), Tone.Live, a.sentence, shown(c), "Review", i == 0) { AskCenter.open.value = AskCenter.Open(a.id, c) }, Modifier)
                     }
@@ -167,7 +167,7 @@ fun AlertsScreen(nav: NavHostController) {
             }
             item(key = "tell") {
                 Column(Modifier.padding(bottom = 18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    SectionLabel("What to tell me about", Modifier.padding(start = 4.dp))
+                    SectionLabel("What to tell me about")
                     TriageCard(padding = 0) {
                         if (pro.isUnlocked) { Column(RowPad) { AlertsStatus(card = false) }; RowDivider() }
                         else { Text("AI questions are part of the full version", Modifier.clickable { Core.pro.allow("AI alerts") }.then(RowPad), style = MaterialTheme.typography.bodyLarge, color = p.accent); RowDivider() }

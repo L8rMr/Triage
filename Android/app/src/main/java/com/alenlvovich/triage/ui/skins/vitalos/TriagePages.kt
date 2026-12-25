@@ -27,6 +27,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -84,9 +85,9 @@ private val Side = 16.dp
 @Composable
 private fun Levels(levels: List<LevelSpec>, modifier: Modifier = Modifier) {
     val skin = LocalSkin.current
-    Column(modifier.fillMaxWidth().themedCard().padding(vertical = 2.dp)) {
+    CompositionLocalProvider(LocalNotes provides levels.any { it.note != null }) { Column(modifier.fillMaxWidth().themedCard().padding(vertical = 2.dp)) {
         levels.forEachIndexed { i, l -> if (i > 0) Hairline(Modifier.padding(horizontal = 18.dp)); skin.Level(l, Modifier) }
-    }
+    } }
 }
 
 /** The big number with its word, on a wide page. */
@@ -253,7 +254,7 @@ internal fun TriageSpace(s: SpaceState) {
         SpacePull(s, Modifier.weight(1f)) {
             LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = Side, end = Side, bottom = 32.dp)) {
                 item(key = "sum") {
-                    Column(Modifier.padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Column(Modifier.padding(top = 8.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Headline(s.headline)
                         s.line?.let { Text(it, style = MaterialTheme.typography.bodyLarge, color = p.secondary) }
                         if (s.groups.isNotEmpty()) Strip(s, Modifier.padding(top = 10.dp))
