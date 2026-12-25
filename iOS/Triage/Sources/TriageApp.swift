@@ -281,7 +281,7 @@ struct MainView: View {
     }
 
     @ViewBuilder private func screen(_ s: Pane) -> some View {
-        if let shot = Demo.shot, s == Demo.pane { Demo.screen(shot) } else { page(s) }
+        if let shot = Demo.shot, s == Demo.pane { Demo.screen(shot).defaultScrollAnchor(UserDefaults.standard.bool(forKey: "bottom") ? .bottom : .top) } else { page(s) }
     }
 
     @ViewBuilder private func page(_ s: Pane) -> some View {

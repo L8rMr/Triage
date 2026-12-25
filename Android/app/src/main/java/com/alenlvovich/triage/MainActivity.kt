@@ -35,6 +35,12 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         // only a fresh launch: turning the phone rebuilds the activity with the same intent, which ran the link again
         if (savedInstanceState == null) handle(intent)
+        intent.getStringExtra("demo")?.let { r ->
+            com.alenlvovich.triage.core.link.Demo.json = kotlinx.serialization.json.Json.parseToJsonElement(assets.open("demo.json").bufferedReader().readText()) as kotlinx.serialization.json.JsonObject
+            com.alenlvovich.triage.feature.settings.SettingsPages.last = intent.getStringExtra("page")
+            com.alenlvovich.triage.core.link.Demo.route = r
+            Core.links.active.value.demo()
+        }
         setContent {
             TriageTheme {
                 // locked: the app leaves the screen (its dialogs and sheets too) and comes back where it was

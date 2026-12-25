@@ -212,6 +212,14 @@ class MacLink internal constructor(private val host: LinkHost) {
         return Words(host.computers.os(_macName.value)?.let { it == "windows" } ?: isPC)
     }
 
+    fun demo() {
+        val j = Demo.json!!
+        _macName.value = "MacBook Pro"; _platform.value = "mac"; _mode.value = "full"; _pro.value = true; _route.value = "Wi-Fi"
+        _ops.value = (j["_ops"] as kotlinx.serialization.json.JsonArray).map { (it as kotlinx.serialization.json.JsonPrimitive).content }.toSet()
+        _info.value = j["info"]!!.decodeOrNull<MacInfo>(); _vitals.value = j["vitals"]!!.decodeOrNull<Vitals>()
+        _phase.value = Phase.Ready; _session.value += 1
+    }
+
     fun setRemembered(name: String?) { _remembered.value = name; host.prefs.put("link.mac", name) }
 
     // Connection state (on q only)
@@ -908,6 +916,7 @@ class MacLink internal constructor(private val host: LinkHost) {
 
     /** Ask the computer something and wait for its answer (25 s at most). Throws [LinkException] with its words. */
     suspend fun call(op: String, args: JsonObject = JsonObject(emptyMap()), timeoutMs: Long = 25_000): JsonObject {
+        if (Demo.json != null) return Demo.answer(op, args)
         val d = CompletableDeferred<JsonObject>()
         val id = withContext(q) {
             if (key == null || conn == null) throw LinkException("Not connected to your ${words.mac}")

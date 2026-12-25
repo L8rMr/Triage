@@ -171,6 +171,7 @@ fun MainShell(link: MacLink, onPairAnother: () -> Unit) {
     // Remote is edge to edge with its own controls, like the iPhone hides its tab and title bars there
     val full = route == Routes.REMOTE
     LaunchedEffect(route) { TabMemory.saw(route) }
+    LaunchedEffect(Unit) { com.alenlvovich.triage.core.link.Demo.route?.let { r -> kotlinx.coroutines.delay(700); if (r != "home") { if (Pane.tabs.any { it.route == r }) nav.tab(r) else nav.navigate(r) } } }
     Scaffold(
         containerColor = p.bg,
         topBar = {

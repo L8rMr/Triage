@@ -18,7 +18,12 @@ enum Demo {
         "boot": Date().addingTimeInterval(-3 * 86400 - 7200).timeIntervalSince1970,
     ] }
 
+    static let file: [String: Any] = {
+        guard let p = UserDefaults.standard.string(forKey: "demoFile"), let d = FileManager.default.contents(atPath: p) else { return [:] }
+        return (try? JSONSerialization.jsonObject(with: d)) as? [String: Any] ?? [:]
+    }()
     static var ops: Set<String> {
+        if let o = file["_ops"] as? [String] { return Set(o + ["screenStart", "clipSync", "input", "keyframe"]) }
         var o: Set<String> = ["vitals", "info", "apps", "list", "search", "glance", "space", "favorites",
                               "quitApp", "thumb", "clean", "aiAsks", "aiAnswer", "keepAwake", "renameDevice", "alertSeen", "displays"]
         if shooting { o.formUnion(["screenStart", "clipSync", "input", "keyframe"]) }   // screenshot runs: the real remote screen, fed a real Mac picture
@@ -137,6 +142,8 @@ enum Demo {
     // MARK: Answers
 
     static func respond(_ op: String, _ a: [String: Any]) throws -> [String: Any] {
+        if op == "toolReport", let r = file["toolReport:\(a["id"] as? String ?? "")"] as? [String: Any] { return r }
+        if !["vitals", "info", "apps", "list", "glance", "aiAsks"].contains(op), let r = file[op] as? [String: Any] { return r }
         switch op {
         case "vitals": return vitals()
         case "info": return info
@@ -186,7 +193,12 @@ enum Demo {
 
     /// The tab a screenshot belongs to, so the right one is lit.
     static var pane: Pane {
-        switch shot { case "files": .files; case "tools", "space": .tools; case "remote", "remoteup", "remotebare": .remote; default: .home }
+        guard let shot else { return .home }
+        if shot.hasPrefix("t-") || ["tools", "space"].contains(shot) { return .tools }
+        if shot.hasPrefix("remote") { return .remote }
+        if shot.hasPrefix("files") { return .files }
+        if shot.hasPrefix("settings") || ["howto", "log"].contains(shot) { return .settings }
+        return .home
     }
 
     /// Screenshot runs: `-demo -shot apps` opens straight on that screen (launch arguments land in UserDefaults).
@@ -201,6 +213,33 @@ enum Demo {
         case "heart": HeartScreen()
         case "files": FilesScreen(path: "\(home)/Downloads")
         case "tools": ToolsScreen()
+        case "filesroot": FilesScreen(path: nil)
+        case "settings": SettingsScreen()
+        case "howto": HowToScreen()
+        case "log": ConnectionLogScreen()
+        case "homefull": HomeScreen()
+        case "t-diskmap": DiskMapScreen()
+        case "t-dupes": DuplicatesScreen()
+        case "t-forgotten": ForgottenScreen()
+        case "t-uninstall": UninstallerScreen()
+        case "t-startup": StartupScreen()
+        case "t-network": NetworkScreen()
+        case "t-ports": PortsScreen()
+        case "t-drives": DrivesScreen()
+        case "t-history": HistoryScreen()
+        case "t-wifi": WiFiScreen()
+        case "t-sound": SoundScreen()
+        case "t-tidy": TidyScreen()
+        case "t-autopilot": AutopilotScreen()
+        case "t-convert": ConverterScreen()
+        case "t-rename": RenameScreen()
+        case "t-pdf": PDFEditorScreen()
+        case "t-clips": ClipsScreen()
+        case "t-alerts": ReportScreen(id: "alerts", title: "Alerts", help: "")
+        case "t-sensors": ReportScreen(id: "sensors", title: "GPU, Fans, and Sensors", help: "")
+        case "t-privacy": ReportScreen(id: "privacy", title: "Camera and Mic", help: "")
+        case "t-crashes": ReportScreen(id: "crashes", title: "Crash History", help: "")
+        case "t-browsers": ReportScreen(id: "browsers", title: "Browser Cleanup", help: "")
         case "space": SpaceScreen()
         case "ask": HomeScreen().task { @MainActor in try? await Task.sleep(for: .seconds(1)); AskCenter.shared.open = .init(id: "ask-p-1", computer: name) }
         case "remoteup": RemoteScreen(exit: {})
