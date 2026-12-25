@@ -25,8 +25,8 @@ public static class Phone
     public static string Cap => Word == "phone" ? "Phone" : Word;
     /// With its article: "an iPhone", "an Android phone", or "a phone".
     public static string A => Word == "phone" ? "a phone" : "an " + Word;
-    /// The settings section's name: "iPhone" with only iPhones paired, otherwise "Phone".
-    public static string Section => Word == "iPhone" ? "iPhone" : "Phone";
+    /// The settings section's name, the same on every computer, so a phone can say where to go.
+    public static string Section => "Phone";
     /// An iPhone is paired, so iCloud is worth mentioning.
     public static bool HasIPhone => Count().ios > 0;
     public static bool ShowICloud => HasIPhone || CloudKitWeb.Shared.HasToken;

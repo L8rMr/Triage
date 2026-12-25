@@ -91,7 +91,7 @@ final class PulseNSView: NSView {
         self.bpm = bpm; self.span = window; self.still = still
         if color != self.color { self.color = color; applyColor() }
         if restartNeeded { restart() }
-        else if abs(bpm - drawnBPM) >= 2 { replan() }   // the next beat follows the new rate, not the next sweep
+        else if abs(bpm - drawnBPM) >= 1 { replan() }   // the next beat follows the new rate, not the next sweep
     }
 
     private func applyColor() {
@@ -150,12 +150,12 @@ final class PulseNSView: NSView {
     private var drawnBPM: Double = 0
     private func now() -> Double { CACurrentMediaTime() - t0 }
 
-    /// Next R-R interval: the set rate, swaying with breathing (sinus arrhythmia) plus a little natural jitter.
+    /// Next R-R interval: the set rate, swaying with breathing (sinus arrhythmia) and no more than that: the beats you can count are the number.
     private func nextRR() -> Double {
         let rr = 60 / min(max(bpm, 35), 200)
         breath += rr
-        let sway = sin(breath * 2 * .pi / 4.5) * 0.035
-        return rr * (1 + sway + Double.random(in: -0.015...0.015))
+        let sway = sin(breath * 2 * .pi / 4.5) * 0.02
+        return rr * (1 + sway)
     }
 
     private func fill(until end: Double) {
@@ -183,7 +183,7 @@ final class PulseNSView: NSView {
         return v
     }
 
-    /// Builds the trace for the current pass, sampled every 4 ms so the narrow QRS is never skipped.
+    /// Builds the trace for the current pass, sampled every 2 ms so the narrow QRS is never skipped.
     private func tracePath() -> (CGPath, [CGPoint]) {
         let w = bounds.width, h = bounds.height
         let mid = h * 0.62, scale = h * 0.55
@@ -196,7 +196,7 @@ final class PulseNSView: NSView {
             let pt = CGPoint(x: x, y: mid - CGFloat(signal(passStart + t)) * scale)
             if t == 0 { path.move(to: pt) } else { path.addLine(to: pt) }
             if x - lastX >= 1.5 { points.append(pt); lastX = x }      // the write head only needs a point per 1.5 px
-            t += 0.004
+            t += 0.002
         }
         return (path, points)
     }

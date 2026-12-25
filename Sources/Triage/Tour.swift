@@ -47,7 +47,7 @@ enum TourScript {
                  tip: "The slider button in the panel picks which numbers sit in the menu bar."),
         TourStep(route: .home, symbol: "iphone.radiowaves.left.and.right", title: "Get a tap on your phone when Claude Code needs you",
                  body: "Pair your iPhone and connect Claude Code, and its permission prompts and questions buzz your phone once you've stepped away. The card on Home walks you through it in four steps.",
-                 tip: "Or Settings › iPhone. Type \u{201C}alerts\u{201D} in search to jump there."),
+                 tip: "Or Settings › Phone. Type \u{201C}alerts\u{201D} in search to jump there."),
         TourStep(route: .home, symbol: "paintpalette", title: "Make it yours",
                  body: "Settings › Appearance has 10 themes, from Windows 95 and Aqua to a green CRT terminal, plus accent color, text size, and a Touch layout.",
                  tip: "Press ⌘, any time. Type \u{201C}theme xp\u{201D} in search to switch instantly."),
@@ -169,7 +169,7 @@ enum TourScript {
                  tip: "Turn off Theme window frames to keep the usual macOS buttons.",
                  action: { _ in OpenSettings.section(SettingsView.Section.appearance.rawValue) }),
         TourStep(route: .home, symbol: "iphone.radiowaves.left.and.right", title: "Get a tap on your phone when Claude Code needs you",
-                 body: "Settings › iPhone: turn on iPhone access, pair, connect Claude Code, and send a test. Real pings wait until you've been away from this Mac for a couple of minutes, so your desk stays quiet. Before you leave home, Ready for away? checks that your iPhone can reach this Mac from outside.",
+                 body: "Settings › Phone: turn on iPhone access, pair, connect Claude Code, and send a test. Real pings wait until you've been away from this Mac for a couple of minutes, so your desk stays quiet. Before you leave home, Ready for away? checks that your iPhone can reach this Mac from outside.",
                  tip: "With the phone app closed, alerts come through iCloud: sign both into the same Apple Account."),
         TourStep(route: .home, symbol: "slider.horizontal.3", title: "Settings",
                  body: "Accent color, Auto/Light/Dark, Compact/Comfortable/Touch, text size, and Reduce motion live in Appearance. Heart & Readings sets how often Triage checks your Mac. iPhone turns on remote access and AI alerts. Files, Menu Bar, Privacy, Shortcuts, and Advanced are there too.",
@@ -321,11 +321,11 @@ enum HelpCatalog {
         HelpItem(section: "Tools", symbol: t.symbol, title: t.title, detail: t.blurb,
                  keys: t == .clipboard ? "⌘⇧2 · ⌥⇧V" : nil, route: t.route)
     } + [
-        HelpItem(section: "iPhone", symbol: "iphone.radiowaves.left.and.right", title: "AI alerts",
-                 detail: "Get a tap on your phone when Claude Code needs you. Settings › iPhone: turn on access, pair, connect Claude Code, send a test. Real pings wait until you've stepped away.", keys: "⌘,"),
-        HelpItem(section: "iPhone", symbol: "checkmark.shield", title: "Ready for away?",
-                 detail: "Settings › iPhone checks that your iPhone can reach, see, and control this Mac once it leaves home Wi-Fi, with a Fix button for each problem.", keys: "⌘,"),
-        HelpItem(section: "iPhone", symbol: "hand.raised", title: "Extras and permissions",
+        HelpItem(section: "Phone", symbol: "iphone.radiowaves.left.and.right", title: "AI alerts",
+                 detail: "Get a tap on your phone when Claude Code needs you. Settings › Phone: turn on access, pair, connect Claude Code, send a test. Real pings wait until you've stepped away.", keys: "⌘,"),
+        HelpItem(section: "Phone", symbol: "checkmark.shield", title: "Ready for away?",
+                 detail: "Settings › Phone checks that your iPhone can reach, see, and control this Mac once it leaves home Wi-Fi, with a Fix button for each problem.", keys: "⌘,"),
+        HelpItem(section: "Phone", symbol: "hand.raised", title: "Extras and permissions",
                  detail: "Triage asks for each one the first time you open the feature that needs it. Help › Extras & Permissions lists them all."),
         HelpItem(section: "Appearance", symbol: "paintpalette", title: "Themes",
                  detail: "10 looks in Settings › Appearance: Triage, Apple Pro, Aqua, Windows 95, Windows XP, Windows 11, Macintosh, Linux, Braun, and Phosphor.", keys: "⌘,"),
@@ -389,7 +389,7 @@ struct HelpCenter: View {
 
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 6) {
-                    let sections = ["Heart", "Vitals", "Menu bar", "Search", "Files", "Tools", "iPhone", "Appearance", "Settings", "Getting around"]
+                    let sections = ["Heart", "Vitals", "Menu bar", "Search", "Files", "Tools", "Phone", "Appearance", "Settings", "Getting around"]
                     ForEach(sections, id: \.self) { sec in
                         let items = filtered.filter { $0.section == sec }
                         if !items.isEmpty {

@@ -61,7 +61,8 @@ struct SettingsView: View {
                         HStack(spacing: 10) {
                             Image(systemName: s.symbol).font(.system(size: 12)).foregroundStyle(.white)
                                 .frame(width: 24, height: 24).background(s.tint, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
-                            Text(s == .iphone ? remote.phoneTitle : s.rawValue).font(.ui(size: 13, weight: on ? .semibold : .regular))
+                            Text(s == .iphone ? "Phone" : s.rawValue)          // one name on every computer, so a phone can say where to go
+                                .font(.ui(size: 13, weight: on ? .semibold : .regular))
                             Spacer()
                         }
                         .padding(.horizontal, 8).frame(height: 34)

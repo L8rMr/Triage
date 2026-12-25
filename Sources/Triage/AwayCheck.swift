@@ -3,7 +3,7 @@ import CoreGraphics
 import ApplicationServices
 
 /// "Ready for away?": once your iPhone leaves home Wi-Fi, can it reach this Mac, see the screen and control it?
-/// Settings › iPhone shows it before you leave, and the phone gets the same verdict in the hello.
+/// Settings › Phone shows it before you leave, and the phone gets the same verdict in the hello.
 struct AwayCheck {
     let reachable: Bool
     /// One sentence when it isn't.

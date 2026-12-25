@@ -11,7 +11,7 @@ namespace Triage.Remote;
 /// when it needs a person. The command hands the message to the running app over a named pipe that only this Windows user
 /// can open (network clients are refused), and the app sends it to the paired iPhone: over the encrypted link when the
 /// phone app is open, otherwise as a tiny record in the user's private iCloud database that the phone is subscribed to,
-/// so Apple's own push wakes it. That second way needs this PC signed in to iCloud (Settings › iPhone). No server of ours.
+/// so Apple's own push wakes it. That second way needs this PC signed in to iCloud (Settings › Phone). No server of ours.
 public sealed class AiAlerts
 {
     static readonly System.Collections.Concurrent.ConcurrentDictionary<string, TaskCompletionSource<bool>> receipts = new();
@@ -318,7 +318,7 @@ public sealed class AiAlerts
         {
             if (pushed > 0 || kept > 0) return relayed;
             var why = !ck.Configured ? "No iPhone is connected, and this build can't reach iCloud"
-                : "No iPhone is connected. To reach it while Triage is closed on the phone, sign in to iCloud in Settings › iPhone";
+                : "No iPhone is connected. To reach it while Triage is closed on the phone, sign in to iCloud in Settings › Phone";
             Note("Not sent: " + why);
             return Fail(why);
         }

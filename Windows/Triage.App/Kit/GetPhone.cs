@@ -7,7 +7,7 @@ namespace Triage.App;
 
 /// "Get Triage on your phone": a QR for https://triage.fyi/get/?from=pc. The page sends an iPhone to the App Store
 /// (TestFlight for now) and an Android phone to the APK, so one code works for both. Drawn here with QRCoder, the
-/// same as pairing; nothing is fetched. Always in Settings › iPhone; on Home until a phone has paired once, or it's closed.
+/// same as pairing; nothing is fetched. Always in Settings › Phone; on Home until a phone has paired once, or it's closed.
 public static class GetPhone
 {
     public const string Url = "https://triage.fyi/get/?from=pc";

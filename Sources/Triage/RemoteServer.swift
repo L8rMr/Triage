@@ -409,7 +409,7 @@ final class RemoteServer: ObservableObject {
     /// nil when this new phone may start pairing; otherwise why not.
     func pairingRefusal(_ s: RemoteSession) -> String? {     // on queue
         let d = UserDefaults.standard
-        if d.bool(forKey: Self.blockedKey) { return "Pairing is off on this Mac after too many wrong codes. Turn it back on in Triage › Settings › iPhone." }
+        if d.bool(forKey: Self.blockedKey) { return "Pairing is off on this Mac after too many wrong codes. Turn it back on in Triage › Settings › Phone." }
         let left = d.double(forKey: Self.pausedKey) - Date().timeIntervalSince1970
         if left > 0 { return "Too many wrong codes. Pairing is paused on this Mac for \(Int(left / 60) + 1) more minutes." }
         if let p = pairingSession, p != s.id, sessions[p] != nil { return "Another device is pairing with this Mac. Try again in a minute." }
@@ -471,7 +471,7 @@ final class RemoteServer: ObservableObject {
         return false
     }
 
-    /// Settings › iPhone: "Turn pairing back on".
+    /// Settings › Phone: "Turn pairing back on".
     func resumePairing() {
         let d = UserDefaults.standard
         d.removeObject(forKey: Self.failsKey); d.removeObject(forKey: Self.pausedKey); d.removeObject(forKey: Self.blockedKey)
@@ -932,7 +932,7 @@ final class RemoteSession {
 
     let framed: Bool
     private var cloudCandidate = false
-    /** Pair from anywhere: the open invite this unknown phone named in its hello (Settings › iPhone › Pair from anywhere). */
+    /** Pair from anywhere: the open invite this unknown phone named in its hello (Settings › Phone › Pair from anywhere). */
     private var inviteToken: Data?
 
     init(conn: NWConnection, server: RemoteServer, framed: Bool = false) {
@@ -1366,7 +1366,7 @@ enum RemoteAPI {
             // View only is an allow-list: only the looking-around ops run; anything else, including an op added later
             // and forgotten on a list, needs Full control
             if mode != .full && !deviceRename && !allOps.contains(op) {
-                done(.failure(RemoteError(message: "This Mac only allows viewing. Turn on Full control in Triage › Settings › iPhone.")))
+                done(.failure(RemoteError(message: "This Mac only allows viewing. Turn on Full control in Triage › Settings › Phone.")))
                 return
             }
             // View only: your home folder, minus dotfiles and Library, for every op that names a place or answers with paths

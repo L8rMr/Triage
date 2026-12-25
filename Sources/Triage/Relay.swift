@@ -321,7 +321,7 @@ final class Relay {
     }
 }
 
-// MARK: - Settings › iPhone › Pair from anywhere
+// MARK: - Settings › Phone › Pair from anywhere
 
 struct InviteSheet: View {
     @Environment(\.dismiss) private var dismiss

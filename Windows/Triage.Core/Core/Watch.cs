@@ -180,7 +180,7 @@ public sealed class Watch
             "You hear about it once, then not again until it has calmed down, and never twice in half an hour."));
         var phones = RemoteServer.Shared.DevicesSnapshot().Count; var pro = License.IsUnlocked;
         var where = new List<RRow> { new("phones", "Send to my phones too", !pro ? "Part of the full version. Alerts still show on this PC." : phones == 0 ? "No phone is paired yet. Alerts still show on this PC." : RemoteServer.Shared.DevicesSnapshot().Any(d => !d.IsAndroid) && !Cloud.CloudKitWeb.Shared.HasToken
-            ? "To reach an iPhone while Triage is closed on it, sign in to iCloud in Settings › iPhone." : "iPhone, iPad, and Android, even with Triage closed.", On: ToPhones, Flip: $"phones:{(ToPhones ? 0 : 1)}") };
+            ? "To reach an iPhone while Triage is closed on it, sign in to iCloud in Settings › Phone." : "iPhone, iPad, and Android, even with Triage closed.", On: ToPhones, Flip: $"phones:{(ToPhones ? 0 : 1)}") };
         if (stuck > 0) where.Add(new("stuck", $"{stuck} alert{Reports.S(stuck)} waiting to go out", AiPrefs.QuietNow() ? "Held until your quiet hours end." : "This PC couldn't reach your phones. It keeps trying for 12 hours.", Tone: "warn"));
         where.Add(new("test", "Try it", "Shows an alert here and on every phone.", Act: new("test", "Send a Test", "")));
         r.Sections.Add(new("Where they go", where, "Quiet hours in Settings › AI alerts hold these for your phones too. If the internet is down, your phones hear about it once it's back."));

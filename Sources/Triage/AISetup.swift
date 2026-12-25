@@ -76,7 +76,7 @@ struct AISetupSheet: View {
                  detail: claude == nil ? "Claude Code isn't on this Mac yet. Install it, then come back here."
                     : said ?? "Adds Triage to Claude Code's instructions and turns on its notification hook.") {
                 if let t = claude {
-                    Button("Connect") { said = connect.connect(t) ? "Connected." : "Couldn't write to Claude Code's settings. Settings › iPhone has a line to copy instead." }
+                    Button("Connect") { said = connect.connect(t) ? "Connected." : "Couldn't write to Claude Code's settings. Settings › Phone has a line to copy instead." }
                 }
             }
 
