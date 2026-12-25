@@ -51,7 +51,23 @@ data class ReceivedAlert(
     /** When the computer sent it (seconds since 1970). */
     val at: Double,
     val read: Boolean = false,
+    /** How a question ended: approved, denied, answered, elsewhere, over (nobody told this phone). Null: still open, or nothing to answer. */
+    val end: String? = null,
+    /** False: found by looking at what's waiting, so its notification hasn't been shown yet. */
+    val told: Boolean = true,
 ) {
+    val ask get() = id.startsWith("ask-")
+
+    /** The line under the title: how it ended when that says more, and when it was. */
+    fun line(time: String): String = when (end) {
+        "approved" -> "You approved it · $time"
+        "denied" -> "You denied it · $time"
+        "answered" -> "You answered · $time"
+        "over" -> "No longer waiting: answered there, or it timed out · $time"
+        "elsewhere" -> "Answered on the computer or another phone · $time"
+        else -> time
+    }
+
     val kind get() = if (id.startsWith("watch-")) AlertKind.Computer else AlertKind.of(title, message)
     /** The message without the computer's "(held during quiet hours)" note (the kind says it). */
     val text get() = message.removePrefix(AlertKind.HELD_PREFIX)
@@ -90,6 +106,20 @@ enum class AlertPage { Apps, Space, Alerts;
 /** The last [CAP] alerts, newest first. Pure, so the rules are tested on the JVM. */
 object AlertHistory {
     const val CAP = 50
+    /** Agents wait this long for a phone; after that the question is back at the computer. */
+    const val WAITS = 55 * 60.0
+
+    /** A question ended. The first answer stands. */
+    fun settle(list: List<ReceivedAlert>, id: String, how: String) = list.map { if (it.id == id && it.end == null) it.copy(end = how) else it }
+
+    /** How a question that wasn't answered here ended. Inside the hour, from an alert that says when it was asked, somebody
+     *  answered it. After that nobody told this phone, so it doesn't guess. */
+    fun ending(a: ReceivedAlert, now: Double) = if (a.told && now - a.at < WAITS - 60) "elsewhere" else "over"
+
+    /** What's really still waiting on a computer: any other open question from it is over. */
+    fun still(list: List<ReceivedAlert>, open: Set<String>, computer: String, now: Double) = list.map {
+        if (it.ask && it.end == null && it.computer == computer && it.id !in open) it.copy(end = ending(it, now)) else it
+    }
 
     /** A new alert goes on top. The same id twice (two links to one computer, a resend) is kept once. */
     fun add(list: List<ReceivedAlert>, a: ReceivedAlert): List<ReceivedAlert> =

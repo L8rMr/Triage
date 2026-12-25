@@ -20,6 +20,15 @@ data class PhoneAsk(
     val id: String, val from: String, val kind: String, val title: String, val text: String,
     val folder: String = "", val cut: Boolean = false, val choices: List<AskChoice> = emptyList(),
 ) {
+    /** The last part of the folder, for a sentence: "website". */
+    val place: String? get() = folder.trimEnd('/', '\\').split('/', '\\').last().ifEmpty { null }
+    /** "Claude Code wants to run 3 commands": the title, with how much there is to read. */
+    val headline: String get() {
+        if (kind != "permission" || !title.endsWith("wants to run")) return title
+        val n = text.lines().count { it.isNotBlank() }
+        return if (n > 1) "$title $n commands" else "$title a command"
+    }
+
     companion object {
         fun list(e: JsonElement?): List<PhoneAsk> =
             e?.let { runCatching { WireJson.decodeFromJsonElement(ListSerializer(serializer()), it) }.getOrNull() } ?: emptyList()

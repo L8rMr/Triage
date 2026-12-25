@@ -11,6 +11,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
@@ -65,18 +66,35 @@ fun ProLocked(feature: String, modifier: Modifier = Modifier) {
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Icon(Icons.Filled.Lock, null, tint = p.secondary)
             Text(feature, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = p.text)
-            Text((if (selling) "Part of Triage Pro — \$5 once." else "Part of Triage Pro.") + if (!s.trialStarted) " Try it free for 14 days." else "",
+            Text((if (selling) "Part of the full version. \$5 once, for 3 computers and every phone." else "Part of the full version.") +
+                (s.refusedBy?.let { " The free trial on ${com.alenlvovich.triage.core.link.Computers.pretty(it)} has ended." } ?: if (!s.trialStarted) " Try it free for 14 days." else ""),
                 style = MaterialTheme.typography.bodyMedium, color = p.secondary, textAlign = TextAlign.Center)
+            WhatYouGet()
             if (selling) {
-                Button(onClick = { Buy.open(ctx, Buy.Plan.Pro) }, Modifier.fillMaxWidth()) { Text(Buy.Plan.Pro.label) }
+                MainButton(Buy.Plan.Pro.label) { Buy.open(ctx, Buy.Plan.Pro) }
             }
-            if (!s.trialStarted) OutlinedButton(onClick = { Core.pro.startTrial() }, Modifier.fillMaxWidth()) { Text("Try Free for 14 Days") }
+            if (!s.trialStarted && (s.refusedBy == null || feature == "A second computer")) MainButton("Try Free for 14 Days", kind = ButtonKind.Soft) { Core.pro.startTrial(); Core.pro.asking.value = null }
             if (selling) Text("After you buy, tap Unlock Triage in the receipt email on this phone.",
                 style = MaterialTheme.typography.bodySmall, color = p.secondary, textAlign = TextAlign.Center)
             else LicenseField()
-            Text("Already have Triage Pro on your computer? Connect to it and this phone is Pro too.",
+            Text("Already have the full version on your computer? Connect to it, and this phone gets it too.",
                 style = MaterialTheme.typography.bodySmall, color = p.secondary, textAlign = TextAlign.Center)
         }
+    }
+}
+
+/** What the money buys, said as things you do. */
+@Composable
+fun WhatYouGet() {
+    val p = Triage.palette
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("The full version adds", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = p.text)
+        for (t in listOf("See and use its screen from here", "Open, send, and clean up its files", "Quit apps, change the volume, and every other tool", "Answer your AI's questions", "More than one computer"))
+            androidx.compose.foundation.layout.Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Icon(Icons.Filled.Check, null, Modifier.padding(top = 2.dp), tint = p.accent)
+                Text(t, style = MaterialTheme.typography.bodyLarge, color = p.text)
+            }
+        Text("Seeing how it's doing, and the widget, stay free.", style = MaterialTheme.typography.bodyMedium, color = p.secondary)
     }
 }
 

@@ -245,7 +245,7 @@ function keyLines(keys) {
     const d = describe(parse(k.key));
     const what = d.plan === "family" ? `Triage Family: ${d.people} people, ${d.computers} computers`
       : d.plan === "lifetime" ? `Triage Founder's Lifetime, Founder #${d.founder} of 1,000: you, on up to ${d.computers} computers`
-      : `Triage Pro: you, on up to ${d.computers} computers and every phone, updates forever`;
+      : `Triage, full version: you, on up to ${d.computers} computers and every phone, updates forever`;
     return { what, key: k.key, link: activateURL(k.key) };
   });
 }
@@ -364,7 +364,7 @@ async function appStore(request, env) {
   try { jws = (await request.json()).jws; } catch { return json({ ok: false, error: "Send {\"jws\": …}" }, 400); }
   let t;
   try { t = await verifyAppleJWS(jws); } catch (e) { return json({ ok: false, error: `That purchase didn't check out: ${e.message}` }, 400); }
-  if (t.bundleId !== env.APP_BUNDLE_ID || t.productId !== env.APP_PRO_PRODUCT) return json({ ok: false, error: "That isn't a Triage Pro purchase" }, 400);
+  if (t.bundleId !== env.APP_BUNDLE_ID || t.productId !== env.APP_PRO_PRODUCT) return json({ ok: false, error: "That isn't a Triage purchase" }, 400);
   if (t.revocationDate) return json({ ok: false, error: "That purchase was refunded" }, 410);
   const sandbox = t.environment !== "Production";
   if (sandbox && env.APPSTORE_ALLOW_SANDBOX !== "true") return json({ ok: false, error: "Test purchases don't make license keys" }, 403);

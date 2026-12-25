@@ -44,6 +44,7 @@ class Links(
     var onProRefusal: (String) -> Unit = {}
     var onProChanged: (MacLink) -> Unit = {}
     var onTheme: (String) -> Unit = {}
+    var onUndo: (kotlinx.serialization.json.JsonObject, String) -> Unit = { _, _ -> }
     /** The relay and push (Core wires them): a paired link came up; fresh cards, knocks and invites. */
     var onPaired: (MacLink, String, ByteArray) -> Unit = { _, _, _ -> }
     var relayKnowsHook: (String) -> Boolean = { false }
@@ -59,6 +60,8 @@ class Links(
     private val first = MacLink(this)
     private val _all = MutableStateFlow(listOf(first)); val all: StateFlow<List<MacLink>> = _all
     private val _active = MutableStateFlow(first); val active: StateFlow<MacLink> = _active
+    /** The computer on screen, right now. */
+    val onScreen: MacLink get() = _active.value
     /** Bumps when any link connects, drops or changes computer, so switchers redraw (vitals don't bump it). */
     private val _version = MutableStateFlow(0); val version: StateFlow<Int> = _version
     /** Every link's pushes, with the link they came from (alerts and clipboard come from any computer). */
@@ -98,6 +101,7 @@ class Links(
 
     /** Go to a computer: instantly if it's already connected, otherwise on a new link (the others stay up). */
     fun switchTo(name: String, lan: List<Found>) {
+        if (_active.value.demo.value) { if (name == Demo.NAME) return; _active.value.stopDemo() }          // from the sample to your own: the sample goes
         if (link(name) == null && _active.value.phase.value == Phase.Ready && !allow("A second computer")) return
         link(name)?.let { l ->
             select(l)
@@ -112,7 +116,11 @@ class Links(
     }
 
     /** "Pair another computer": a fresh link on the connect screen, the others stay connected. */
-    fun addAnother() { if (allow("A second computer")) select(fresh()) }
+    fun addAnother() {
+        // from the sample: your own computer takes its place
+        if (_active.value.demo.value) { _active.value.stopDemo(); return }
+        if (allow("A second computer")) select(fresh())
+    }
 
     /** For answering an agent on a computer that isn't on screen: the idle link, or an extra one. */
     fun forAnswer(name: String): MacLink? {
@@ -220,6 +228,9 @@ class Links(
     fun networkChanged() = _all.value.forEach { it.networkChanged() }
     suspend fun rename(name: String) { for (l in _all.value) if (l.phase.value == Phase.Ready) l.rename(name) }
 
+    var onDemoOver: () -> Unit = {}
+    override fun demoOver() = onDemoOver()
+    override fun canUndo(l: MacLink, reply: kotlinx.serialization.json.JsonObject) = onUndo(reply, l.macName.value)
     override fun proRefusal(feature: String) = onProRefusal(feature)
     override fun proChanged(l: MacLink) = onProChanged(l)
     override fun themeChanged(l: MacLink, id: String) = onTheme(id)

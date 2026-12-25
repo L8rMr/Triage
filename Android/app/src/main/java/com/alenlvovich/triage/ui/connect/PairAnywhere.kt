@@ -60,7 +60,7 @@ fun PairAnywhere(link: MacLink) {
                 Button(onClick = { go(code) }, enabled = code.isNotBlank() && !busy) { Text(if (busy) "Pairing…" else "Pair") }
             }
             why?.let { Text(it, style = MaterialTheme.typography.labelSmall, color = p.heat) }
-            Text("On the computer, turn on Reach from anywhere, then choose Pair from anywhere in Triage › Settings › iPhone. " +
+            Text("On the computer, turn on Reach from anywhere, then choose Pair from anywhere in Triage › Settings › iPhone, or Phone on a PC. " +
                 "It shows a code for 10 minutes. The code and the computer's address travel sealed: only this phone can open them.",
                 style = MaterialTheme.typography.labelSmall, color = p.secondary)
         }

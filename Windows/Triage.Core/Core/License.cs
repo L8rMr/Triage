@@ -24,13 +24,13 @@ public sealed record LicenseInfo(string Plan, int Computers, int People, DateTim
     public bool Expires => Beta || Plan == "test";
     /// For keys that expire: still on at `now` (through the whole of the last day).
     public bool Active(DateTime? now = null) => !Expires || (now ?? DateTime.UtcNow) <= UpdatesUntil.AddDays(1);
-    public string PlanName => (Plan == "family" ? "Triage Family" : Lifetime ? "Founder's Lifetime · updates forever" : Beta ? "Triage Beta" : "Triage Pro") + (Gift ? " · updates forever" : "");
+    public string PlanName => (Plan == "family" ? "Triage Family" : Lifetime ? "Founder's Lifetime · updates forever" : Beta ? "Triage Beta" : "Full version") + (Gift ? " · updates forever" : "");
     public string UpdatesLine => Lifetime || Gift ? "Updates forever, including future major versions."
-        : Beta ? $"Pro until {UpdatesUntil:MMMM d, yyyy}, then Triage keeps going on the free plan. Thank you for testing."
+        : Beta ? $"Full version until {UpdatesUntil:MMMM d, yyyy}, then Triage keeps going on the free plan. Thank you for testing."
         : $"Included until {UpdatesUntil:MMMM d, yyyy}. After that Triage keeps working as it is.";
     /// After a beta: the thank-you (and the 40% off Founder's Lifetime) the apps show once a beta key runs out.
     public const string BetaEndedTitle = "Beta ended — thanks!";
-    public const string BetaEndedLine = "Your beta key ran out, so Triage is on the free plan now. Thank you for testing. Keep Pro for $5 once: every update, forever.";
+    public const string BetaEndedLine = "Your beta key ran out, so Triage is on the free plan now. Thank you for testing. Keep the full version for $5 once: every update, forever.";
     public const string BetaOfferUrl = "https://triage.fyi/beta/thanks/";
     public string Seats => Plan == "family" ? $"{People} people, up to {Computers} computers, every phone"
         : $"You, on up to {Computers} computers (any mix of Mac and PC), plus all your phones";
@@ -152,7 +152,7 @@ public sealed class License
         : $"Your key covers versions released until {i.UpdatesUntil:MMM d, yyyy}. This one came out {BuildDate:MMM d, yyyy}. Triage keys now get every update forever, so write to hello@triage.fyi for a free replacement key. Or keep using a version from before {i.UpdatesUntil:MMM d, yyyy}: it stays Pro for good.";
 
     /// The button under EndedLine, and where it goes: renew updates, or (after a beta) 40% off Founder's Lifetime.
-    public static string EndedButton(LicenseInfo i) => i.Beta ? "Keep Pro, $5 Once" : "Get Updates Forever";
+    public static string EndedButton(LicenseInfo i) => i.Beta ? "Keep the Full Version, $5 Once" : "Get Updates Forever";
     public static string EndedUrl(LicenseInfo i) => i.Beta ? LicenseInfo.BetaOfferUrl : RenewUrl;
 
     // MARK: Renewal reminders (RenewReminder has the rules)
@@ -186,9 +186,11 @@ public sealed class License
 
     /// What a free PC still answers: vitals and the widget, looking around its files, quitting an app.
     public static readonly HashSet<string> FreeOps = new() { "vitals", "info", "apps", "list", "search", "renameDevice", "glance", "space", "thumb",
-        "favorites", "setTheme", "alertSeen", "pushRegister", "license", "keepAwake", "quitApp", "displays", "screenStop", "phoneFiles", "phoneAnswer" };
+        "favorites", "setTheme", "alertSeen", "pushRegister", "license", "keepAwake", "quitApp", "displays", "screenStop", "phoneFiles", "phoneAnswer",
+        "undoList", "undoRun" };      // putting back what a phone moved never needs anything
 
-    /// null when the phone may do this; otherwise the line it shows (it opens its locked card on "Part of Triage Pro").
+    /// null when the phone may do this; otherwise the line it answers with. Phones look for its first words, "Part of Triage Pro",
+    /// to open their locked card, so those stay as they are (people see "the full version", never this line).
     public static string? Refusal(string op, bool deviceRename = false)
     {
         if (RemoteUnlocked || deviceRename || FreeOps.Contains(op)) return null;
@@ -246,14 +248,14 @@ public sealed class License
         if (!string.IsNullOrWhiteSpace(key) && !skip)
         {
             if (Shared.Enter(key) is { } e) throw new RemoteError(e);
-            record(device, "Unlocked Triage Pro on this PC");
+            record(device, "Unlocked the full version on this PC");
         }
         var d = new D();
         Stamp(d);
         if (share && Shared.State == Kind.Licensed && Shared.KeyText is { } mine)
         {
             d["key"] = mine;
-            record(device, "Took your Triage Pro key along for your other computers");
+            record(device, "Took your license key along for your other computers");
         }
         return d;
     }

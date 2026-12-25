@@ -43,7 +43,7 @@ struct GetComputerSection: View {
             Text(GetComputer.short).font(.system(size: 30, weight: .bold, design: .rounded)).foregroundStyle(Color.phosphor)
                 .textSelection(.enabled).accessibilityLabel("triage dot f y i slash get")
             GetComputerActions()
-        } header: { Text("Get Triage for your computer") }
+        } header: { Text("Get Triage for your computer").head() }
     }
 }
 
@@ -53,10 +53,10 @@ struct GetComputerCard: View {
         Card {
             VStack(alignment: .leading, spacing: 10) {
                 Label("No Triage on your computer yet?", systemImage: "laptopcomputer.and.arrow.down").font(.headline)
-                Text("On your Mac or PC, go to").font(.subheadline).foregroundStyle(.secondary)
+                Text("On your Mac or PC, go to").font(.subheadline).foregroundStyle(Color.quiet)
                 Text(GetComputer.short).font(.system(size: 34, weight: .bold, design: .rounded)).foregroundStyle(Color.phosphor)
                     .minimumScaleFactor(0.6).lineLimit(1).textSelection(.enabled).accessibilityLabel("triage dot f y i slash get")
-                Text("or send yourself the link:").font(.subheadline).foregroundStyle(.secondary)
+                Text("or send yourself the link:").font(.subheadline).foregroundStyle(Color.quiet)
                 ViewThatFits(in: .horizontal) {
                     HStack(spacing: 10) { GetComputerActions() }
                     VStack(alignment: .leading, spacing: 8) { GetComputerActions() }

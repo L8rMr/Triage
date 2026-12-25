@@ -68,6 +68,9 @@ object Core {
         theme = ThemeModel(prefs)
         links.onTheme = { theme.setMacTheme(it) }
         pro = Pro(prefs, secrets, links, runCatching { LocalDate.parse(BuildConfig.BUILD_DATE) }.getOrDefault(LocalDate.now()))
+        com.alenlvovich.triage.core.link.Demo.read = { app.assets.open("sample.json").bufferedReader().use { it.readText() } }
+        links.onUndo = { d, computer -> com.alenlvovich.triage.ui.components.UndoOffer.take(d, computer) }
+        links.onDemoOver = { com.alenlvovich.triage.feature.alerts.AskCenter.forget(com.alenlvovich.triage.core.link.Demo.NAME) }
         com.alenlvovich.triage.core.files.PhoneShare.init(app)
         net.changed = { scope.launch { links.networkChanged() } }
         net.start()

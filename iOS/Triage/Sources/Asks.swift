@@ -13,6 +13,16 @@ struct PhoneAsk: Decodable, Identifiable, Equatable {
     var folder: String? = nil
     var cut: Bool? = nil
     var choices: [Choice]? = nil
+
+    /// The project's folder by its own name.
+    var place: String? { folder.flatMap { f in f.isEmpty ? nil : f.split(whereSeparator: { $0 == "/" || $0 == "\\" }).last.map(String.init) } }
+
+    /// "Claude Code wants to run 3 commands": the title, with how much there is to read.
+    var headline: String {
+        guard kind == "permission", title.hasSuffix("wants to run") else { return title }
+        let n = text.split(separator: "\n").filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }.count
+        return n > 1 ? "\(title) \(n) commands" : "\(title) a command"
+    }
 }
 
 /// Which buttons a notification gets. Pure, so it's tested.
@@ -66,16 +76,26 @@ enum AskRule {
         waiting.sorted { $0.key < $1.key }.compactMap { c, a in a.first.map { (c, $0) } }.first
     }
 
+    /// Everything waiting, on every connected computer.
+    var everything: [(computer: String, ask: PhoneAsk)] { waiting.sorted { $0.key < $1.key }.flatMap { c, a in a.map { (computer: c, ask: $0) } } }
+
     /// What's waiting on a computer right now. An empty list from an older one, or a view-only phone.
     @discardableResult func refresh(_ link: MacLink) async -> [PhoneAsk] {
-        guard link.phase == .ready, link.mode == "full", link.ops.contains("aiAsks") else { waiting[link.macName] = nil; return [] }
+        guard link.phase == .ready, link.mode == "full", link.ops.contains("aiAsks"), link.mayAsk else { waiting[link.macName] = nil; return [] }
         guard let d = try? await link.call("aiAsks"), let list = d["asks"], let asks: [PhoneAsk] = decode(list) else { return waiting[link.macName] ?? [] }
         waiting[link.macName] = asks.isEmpty ? nil : asks
+        if link.isDemo { return asks }          // made up: it isn't written down
+        for a in asks { AlertLog.shared.add(id: a.id, title: a.headline, body: a.text, computer: link.macName, late: true) }
+        AlertLog.shared.still(Set(asks.map(\.id)), on: link.macName)
         return asks
     }
 
+    /// That computer is gone from this phone (the sample, when you leave it).
+    func forget(_ computer: String) { waiting[computer] = nil; if open?.computer == computer { open = nil } }
+
     /// Settled somewhere (here, another phone, or the computer): take it down everywhere on this phone.
     func gone(_ id: String) {
+        AlertLog.shared.over(id)
         for (c, a) in waiting { let left = a.filter { $0.id != id }; waiting[c] = left.isEmpty ? nil : left }
         if open?.id == id { open = nil }
         let n = UNUserNotificationCenter.current()
@@ -94,7 +114,10 @@ enum AskRule {
         defer { if !had, UIApplication.shared.applicationState == .background { link.suspend() } }
         do {
             _ = try await link.call("aiAnswer", payload)
-            if let id = payload["id"] as? String { gone(id) }
+            if let id = payload["id"] as? String {
+                AlertLog.shared.settle(id, payload["answer"] as? String == "allow" ? "approved" : payload["answer"] as? String == "deny" ? "denied" : "answered")
+                gone(id)
+            }
             return nil
         } catch { return error.localizedDescription }
     }
@@ -181,11 +204,12 @@ struct AskSheet: View {
                 if let ask { form(ask) } else {
                     VStack(spacing: 14) {
                         if note == "Connecting…" { ProgressView() }
-                        Text(note).multilineTextAlignment(.center).foregroundStyle(.secondary)
+                        Text(note).multilineTextAlignment(.center).foregroundStyle(Color.quiet)
                     }
                     .padding(40).frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
             }
+            .themeBackdrop()
             .navigationTitle(ask?.from ?? "Your AI")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Not Now") { dismiss() } } }
@@ -203,14 +227,26 @@ struct AskSheet: View {
     private func form(_ a: PhoneAsk) -> some View {
         VStack(spacing: 0) {
             List {
+                if a.kind == "permission" {
+                    Section {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Headline(a.headline).font(.title2.weight(.bold))
+                            Text("\(a.from) is waiting for your OK to run this on \(Computers.display(open.computer)). If you don't know what it is, deny it.")
+                            if let t = AlertLog.shared.all.first(where: { $0.id == a.id && $0.late != true })?.t {
+                                Text("\(Fmt.stamp(t)). It waits here for about an hour, then goes back to the computer.").font(.subheadline).foregroundStyle(Color.quiet)
+                            }
+                        }
+                        .listRowInsets(EdgeInsets(top: 8, leading: 4, bottom: 8, trailing: 4)).listRowBackground(Color.clear)
+                    }
+                }
                 Section {
                     if a.kind != "choice" {
                         Text(a.text).font(a.kind == "permission" ? .callout.monospaced() : .callout).textSelection(.enabled)
                     }
                     if a.cut == true { Label("This is only the first part. It's too long to approve from here: see the rest on the computer.", systemImage: "scissors").font(.footnote).foregroundStyle(.orange) }
-                } header: { Text(a.title) } footer: { Text([a.folder.flatMap { $0.isEmpty ? nil : "In \($0)" }, "on \(Computers.display(open.computer))"].compactMap { $0 }.joined(separator: " ")) }
+                } header: { if a.kind != "permission" { Text(a.headline).head() } } footer: { Text([a.folder.flatMap { $0.isEmpty ? nil : "In \($0)" }, "on \(Computers.display(open.computer))"].compactMap { $0 }.joined(separator: " ")).head() }
                 ForEach(a.choices ?? [], id: \.question) { c in
-                    Section(c.question) {
+                    Section(header: Text(c.question).head()) {
                         ForEach(c.options, id: \.self) { o in
                             Button { pick(c, o) } label: {
                                 HStack { Text(o).foregroundStyle(Color.primary); Spacer(); if picked[c.question]?.contains(o) == true { Image(systemName: "checkmark").foregroundStyle(.tint) } }
@@ -220,20 +256,22 @@ struct AskSheet: View {
                     }
                 }
                 if a.kind == "reply" || a.kind == "permission" {
-                    Section(a.kind == "reply" ? "What next?" : "Why not (if you deny it)") {
+                    Section(header: Text(a.kind == "reply" ? "What next?" : "Why not (if you deny it)").head()) {
                         TextField(a.kind == "reply" ? "Now run the tests" : "Optional", text: $words, axis: .vertical).lineLimit(1...6)
                     }
                 }
-                if note != "Connecting…" { Text(note).font(.footnote).foregroundStyle(.red) }
+                if note != "Connecting…" { Text(note).font(.footnote).foregroundStyle(Color.coral) }
             }
+            .scrollContentBackground(.hidden)
             HStack(spacing: 12) {
-                if a.kind != "reply" { Button(role: .destructive) { send(["answer": "deny", "message": words]) } label: { Text("Deny").frame(maxWidth: .infinity) }.buttonStyle(.bordered) }
+                if a.kind != "reply" { Button { send(["answer": "deny", "message": words]) } label: { Text("Deny").frame(maxWidth: .infinity) }.buttonStyle(MainButton(kind: .soft)) }
                 switch a.kind {
-                case "permission": Button { send(["answer": "allow"]) } label: { Text("Approve").frame(maxWidth: .infinity) }.buttonStyle(.borderedProminent).disabled(a.cut == true)
-                case "choice": Button { send(["answer": "choose", "answers": answers(a)]) } label: { Text("Send").frame(maxWidth: .infinity) }.buttonStyle(.borderedProminent).disabled(answers(a).count < (a.choices ?? []).count)
-                default: Button { send(["answer": "reply", "message": words]) } label: { Text("Send").frame(maxWidth: .infinity) }.buttonStyle(.borderedProminent).disabled(words.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                case "permission": Button { send(["answer": "allow"]) } label: { Text("Approve").frame(maxWidth: .infinity) }.buttonStyle(MainButton()).disabled(a.cut == true)
+                case "choice": Button { send(["answer": "choose", "answers": answers(a)]) } label: { Text("Send").frame(maxWidth: .infinity) }.buttonStyle(MainButton()).disabled(answers(a).count < (a.choices ?? []).count)
+                default: Button { send(["answer": "reply", "message": words]) } label: { Text("Send").frame(maxWidth: .infinity) }.buttonStyle(MainButton()).disabled(words.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 }
             }
+            .handed()
             .controlSize(.large).padding(16).disabled(working)
         }
     }

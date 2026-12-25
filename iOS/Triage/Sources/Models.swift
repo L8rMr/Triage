@@ -105,6 +105,8 @@ struct FileEntry: Decodable, Identifiable, Hashable {
 
 extension Color {
     static var phosphor: Color { ThemeModel.current.accent }
+    /// The second voice: captions and values. Dark enough to read on the page and on a card, and never a button's tint.
+    static var quiet: Color { ThemeModel.current.id == "vitalos" ? Palette.duo(0x54635D, 0x9FB0A9) : Color(uiColor: .secondaryLabel) }
     static var folder: Color { ThemeModel.current.folder ?? ThemeModel.current.accent }
     static var healthy: Color { ThemeModel.current.good }
     static var amber: Color { ThemeModel.current.heat }
@@ -178,6 +180,8 @@ struct ThemedCard: ViewModifier {
         let p = ThemeModel.current
         let r = p.radius
         switch p.cardStyle {
+        case .quiet:
+            content.background(p.card, in: RoundedRectangle(cornerRadius: r, style: .continuous))
         case .glass:
             content
                 .background(p.card, in: RoundedRectangle(cornerRadius: r, style: .continuous))
@@ -285,6 +289,7 @@ extension Font {
         let p = ThemeModel.current
         if let f = p.font { return .custom(f, fixedSize: size * p.fontScale).weight(weight) }
         if p.condensed { return .system(size: size * p.fontScale, weight: weight).width(.condensed) }
+        if p.cardStyle == .quiet { return .system(size: size, weight: weight).monospacedDigit() }
         return .system(size: size, weight: weight, design: .monospaced)
     }
 
@@ -300,7 +305,7 @@ extension Font {
 struct SectionLabel: View {
     let text: String
     var body: some View {
-        Text(text.uppercased()).font(.caption.weight(.bold)).kerning(1).foregroundStyle(.secondary)
+        Text(text).font(.subheadline.weight(.semibold)).foregroundStyle(Color.quiet)
     }
 }
 

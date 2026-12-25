@@ -13,6 +13,7 @@ import androidx.compose.material.icons.filled.DesktopWindows
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.DropdownMenu
@@ -61,15 +62,25 @@ fun HelpBar(title: String?, help: String) = TitleBar(title) { HelpTip(help) }
 
 /** The topics, worded for the computer on screen. Android has no iCloud: away from home it uses the computer's card. */
 fun howTopics(w: Words): List<Triple<String, ImageVector, List<String>>> = listOf(
+    Triple("Something wrong?", Icons.AutoMirrored.Filled.HelpOutline, listOf(
+        "It's slow: Tools › Running Apps shows what's using the most, with a button to quit it.",
+        "It's full: Tools › Free Up Space shows what can safely go.",
+        "It won't connect: check that Triage is open on the ${w.mac}, that access is on under ${w.phonePage}, and that no VPN is running.",
+        "Its screen is black: tap it to wake it, then try Settings › Connection log.",
+        "You paid and it's still locked: paste the key from your receipt email in Settings › Full version.",
+        "Still stuck? Write to hello@triage.fyi. A person answers.",
+    )),
     Triple("Connect", Icons.Filled.Link, listOf(
         "At home, Triage finds your ${w.mac} on Wi-Fi by itself.",
         "Away, it finds it with the card the ${w.mac} handed over the last time you connected. No code.",
         "First time on a new phone: pair on the same Wi-Fi with the 6-digit code (or the QR code) the ${w.mac} shows.",
-        "On the ${w.mac}: Settings › iPhone chooses Off, View only, or Full control.",
+        "On the ${w.mac}: ${w.phonePage} chooses Off, View only, or Full control.",
     )),
     Triple("Home", Icons.Filled.Home, listOf(
-        "Your ${w.mac}'s heart rate, memory, storage, and battery at a glance. Tap a tile for more.",
-        "An amber “last reading” badge means you're not connected and the numbers are old.",
+        "One sentence says how your ${w.mac} is doing. Anything that needs you comes first, with the button that deals with it.",
+        "Tap the pulse for the heart monitor, or Storage, Memory, and Battery for what's behind them.",
+        "Tap the computer's name at the top for its volume, sleep, and display, or to switch to another computer.",
+        "“Last reading” in amber means you're not connected and the numbers are old.",
     )),
     Triple("Remote", Icons.Filled.DesktopWindows, listOf(
         "Cursor or Finger, one tap at the top of the controls. Cursor: sliding on the screen moves the pointer, a tap clicks where it is. Finger: tap right where you want to click.",
@@ -85,10 +96,13 @@ fun howTopics(w: Words): List<Triple<String, ImageVector, List<String>>> = listO
         "Send files and photos to the ${w.mac} from the ⋮ menu.",
     )),
     Triple("Tools", Icons.Filled.Build, listOf(
-        "Everyday: PDF Editor, Converter, Batch Rename, Clipboard, Tidy Downloads, Autopilot, Wi-Fi, Sound.",
-        "Make room: Free Up Space, Disk Map, Duplicates, Forgotten Files, App Uninstaller.",
-        "Fix a slow ${w.mac}: Heart monitor, Apps, Health History, Startup Items, Network, Ports, Drive Health.",
+        "Search for what you want to do: “sign”, “slow”, “quieter”.",
+        "Touch and hold a tool to pin it to the top, four at most.",
         "Anything that deletes goes to the ${w.mac}'s ${w.trash} first, so it can be undone.",
+    )),
+    Triple("Alerts", Icons.Filled.Notifications, listOf(
+        "The bell at the top holds questions from AI agents, changes you can undo for a day, and every alert this phone got.",
+        "Choose what to hear about at the bottom of that page.",
     )),
     Triple("Widgets", Icons.Filled.GridView, listOf(
         "Long-press the home screen › Widgets › Triage. Long-press a widget to choose what it shows.",
@@ -112,7 +126,7 @@ fun HowToScreen() {
                 item(key = "t:$title") {
                     Row(Modifier.padding(start = 4.dp, bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                         Icon(icon, null, Modifier.size(16.dp), tint = p.secondary)
-                        Text(title.uppercase(), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = p.secondary)
+                        Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = p.secondary)
                     }
                 }
                 section(key = "s:$title") {

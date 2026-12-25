@@ -11,19 +11,107 @@ struct ConnectView: View {
     @State private var address = UserDefaults.standard.string(forKey: "link.lastAddress") ?? ""
     @State private var showAddress = false
     @FocusState private var codeFocused: Bool
+    @State private var phoneFiles = false
     @State private var scanning = false
     /// The raw story (each way tried, the countdown, transport names): for when something's wrong and you want to know why.
     @AppStorage("connect.details") private var details = false
 
+    /// Nothing found, and nothing ever paired: this is somebody's first minute with Triage.
+    private var brandNew: Bool {
+        guard case .idle = link.phase else { return false }
+        return lanMacs.isEmpty && awayMacs.isEmpty && link.rememberedMac == nil && Links.shared.all.count <= 1 && Computers.all.isEmpty
+    }
+
     var body: some View {
+        if brandNew { welcome } else { finding.fullScreenCover(isPresented: $phoneFiles) { PhoneOnlyFiles { phoneFiles = false } } }
+    }
+
+    // MARK: The first minute
+
+    @State private var slow = false
+    private var welcome: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                Rectangle().fill(Color.primary.opacity(0.16)).frame(height: 2).padding(.top, 36).accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 10) {
+                    Headline("Your computer, in your pocket")
+                    Text("See how it's doing, fix it, and use it from anywhere.").foregroundStyle(Color.quiet)
+                }
+                .padding(.horizontal, 24).padding(.top, 32)
+                VStack(alignment: .leading, spacing: 18) {
+                    step(1, Text("On your Mac or PC, go to ") + Text(GetComputer.short).fontWeight(.semibold).foregroundStyle(Color.phosphor))
+                    step(2, Text("Open Triage there, then choose Settings › iPhone, or Phone on a PC"))
+                    step(3, Text("Turn on access, and come back here"))
+                }
+                .padding(.horizontal, 24).padding(.top, 28)
+                HStack(spacing: 10) {
+                    ProgressView().controlSize(.small)
+                    Text(PathWatch.shared.onWiFi ? "Looking on this Wi-Fi…" : "Join the same Wi-Fi as your computer to pair").font(.subheadline).foregroundStyle(Color.quiet)
+                }
+                .padding(.horizontal, 24).padding(.top, 28)
+                if slow {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("Don't see it yet?").font(.headline)
+                        ForEach(["Is Triage open on the computer?", "Is access turned on there, on that same page?", "Are both on the same Wi-Fi? Guest networks keep devices apart.", "Is a VPN on? Try with it off."], id: \.self) { Text("• " + $0) }
+                    }
+                    .font(.subheadline).padding(.horizontal, 24).padding(.top, 18).transition(.opacity)
+                }
+                addressField.padding(.horizontal, 24).padding(.top, 14)
+            }
+            .frame(maxWidth: 560, alignment: .leading).frame(maxWidth: .infinity)
+        }
+        .task { try? await Task.sleep(for: .seconds(20)); withAnimation(.easeOut) { slow = true } }
+        .scrollDismissesKeyboard(.interactively)
+        .safeAreaInset(edge: .bottom) {
+            VStack(spacing: 10) {
+                ShareLink(item: GetComputer.url, subject: Text(GetComputer.subject), message: Text("Triage for Mac and PC")) { Text("Send Me the Link") }.buttonStyle(MainButton())
+                Button("Try a Sample Mac") { link.startDemo() }.buttonStyle(MainButton(kind: .soft)).accessibilityHint("Shows Triage with made-up numbers, no computer needed")
+                HStack {
+                    Button("Type its address") { withAnimation(.snappy) { showAddress.toggle() } }
+                    Spacer()
+                    Button("Need help?") { ContactKind.open() }
+                }
+                .font(.subheadline).frame(minHeight: 44)
+            }
+            .padding(.horizontal, 24).padding(.top, 8)
+            .frame(maxWidth: 560)
+            .background { ThemeBackdrop().ignoresSafeArea() }
+        }
+    }
+
+    private func step(_ n: Int, _ t: Text) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 14) {
+            Text("\(n)").font(.subheadline.weight(.bold)).foregroundStyle(Color.phosphor).frame(width: 28, height: 28).background(Color.glass700, in: Circle())
+            t.fixedSize(horizontal: false, vertical: true)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    @ViewBuilder private var addressField: some View {
+        if showAddress {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack {
+                    TextField("192.168.1.20", text: $address)
+                        .keyboardType(.numbersAndPunctuation).textInputAutocapitalization(.never).autocorrectionDisabled()
+                        .textFieldStyle(.roundedBorder).onSubmit { connectAddress() }
+                    Button("Connect") { connectAddress() }.buttonStyle(.bordered).disabled(address.trimmingCharacters(in: .whitespaces).isEmpty)
+                }
+                Text("Triage on the computer shows its address on the page where you turned on access.").font(.footnote).foregroundStyle(Color.quiet)
+            }
+        }
+    }
+
+    // MARK: Finding a computer you know
+
+    private var finding: some View {
         ScrollView {
             VStack(spacing: 28) {
                 VStack(spacing: 10) {
-                    ECGView(bpm: isConnecting ? 72 : 0, color: .phosphor, flat: !isConnecting)
+                    ECGView(bpm: isConnecting ? 72 : 0, color: .phosphor, flat: !isConnecting, plain: true)
                         .frame(height: 120)
                         .padding(.horizontal, -20)
                     Text(title).font(.title2.weight(.bold))
-                    Text(subtitle).font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                    Text(subtitle).font(.subheadline).foregroundStyle(Color.quiet).multilineTextAlignment(.center)
                 }
                 .padding(.top, 30)
 
@@ -76,7 +164,7 @@ struct ConnectView: View {
         default:
             if !awayMacs.isEmpty { return "Your computers, here on Wi-Fi or from anywhere." }
             return lanMacs.isEmpty
-                ? "Open Triage on your Mac or PC and turn on Settings › iPhone. Pair once on the same Wi-Fi; after that it works from anywhere your router allows. Triage checks this for you."
+                ? "Open Triage on your Mac or PC and turn on Settings › iPhone, or Phone on a PC. Pair once on the same Wi-Fi; after that it works from anywhere your router allows. Triage checks this for you."
                 : "Computers on this Wi-Fi running Triage."
         }
     }
@@ -104,7 +192,7 @@ struct ConnectView: View {
         let entry = cloud.macs.first { $0.name == targetName }
         let doors = entry?.doors ?? ""
         if lanMacs.contains(where: { $0.id == targetName }) {
-            return "It's on this Wi-Fi but didn't answer. Check that iPhone access is on in Settings › iPhone on the \(W.mac)."
+            return "It's on this Wi-Fi but didn't answer. Check that iPhone access is on in \(W.phonePage) on the \(W.mac)."
         }
         if let net = otherWiFi {
             let closed = doors.contains("UDP none") && doors.contains("TCP none")
@@ -123,12 +211,12 @@ struct ConnectView: View {
                 + (closed ? ". Its router doesn't let outside connections in yet, so that's the only way in for now." : ", or turn off Wi-Fi to try over cellular.")
         }
         if doors.contains("UDP none") && doors.contains("TCP none") {
-            return "Your router doesn't let outside connections in yet, so it only works on home Wi-Fi. Fix it on your \(W.mac): Settings › iPhone."
+            return "Your router doesn't let outside connections in yet, so it only works on home Wi-Fi. Fix it on your \(W.mac): \(W.phonePage)."
         }
         if !PathWatch.shared.onWiFi {
-            return "It may be asleep, or Triage isn't open on it. Turn on Stay reachable on the \(W.mac) so it's always ready."
+            return "It may be asleep, or Triage isn't open on it. Turn on Stay reachable in Triage on the \(W.mac) so it's always ready."
         }
-        return "Make sure your \(W.mac) is awake with Triage open and iPhone access on in Settings › iPhone."
+        return "Make sure your \(W.mac) is awake with Triage open and iPhone access on in \(W.phonePage)."
     }
 
     private var macList: some View {
@@ -143,7 +231,7 @@ struct ConnectView: View {
                                 .background(Color.phosphor.opacity(0.12), in: Circle())
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(mac.id).font(.headline)
-                                Text("\(mac.os == "windows" ? "PC" : "Mac") · \(mac.id == link.rememberedMac ? "paired" : "tap to pair")").font(.caption).foregroundStyle(.secondary)
+                                Text("\(mac.os == "windows" ? "PC" : "Mac") · \(mac.id == link.rememberedMac ? "paired" : "tap to pair")").font(.caption).foregroundStyle(Color.quiet)
                             }
                             Spacer()
                             Image(systemName: "chevron.right").foregroundStyle(.tertiary)
@@ -162,7 +250,7 @@ struct ConnectView: View {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(mac.name).font(.headline)
                                 Text("\(mac.os == "windows" ? "PC" : "Mac") · \(mac.fromCloud ? "through iCloud" : "from anywhere") · seen \(mac.seen.formatted(.relative(presentation: .named)))")
-                                    .font(.caption).foregroundStyle(.secondary)
+                                    .font(.caption).foregroundStyle(Color.quiet)
                             }
                             Spacer()
                             Image(systemName: "chevron.right").foregroundStyle(.tertiary)
@@ -174,7 +262,7 @@ struct ConnectView: View {
             if lanMacs.isEmpty && awayMacs.isEmpty {
                 ProgressView().padding(.top, 8)
                 Text(cloud.status.isEmpty ? (PathWatch.shared.onWiFi ? "Looking on this Wi-Fi…" : "Looking for your computers…") : cloud.status)
-                    .font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                    .font(.caption).foregroundStyle(Color.quiet).multilineTextAlignment(.center)
                 if !PathWatch.shared.onWiFi {
                     Text("On cellular? Check Settings › Cellular › Triage is switched on.")
                         .font(.caption2).foregroundStyle(.tertiary).multilineTextAlignment(.center)
@@ -185,9 +273,10 @@ struct ConnectView: View {
                 GetComputerCard().padding(.top, 6)
             }
             addressEntry.padding(.top, 6)
+            if link.rememberedMac != nil { Button("Files on this \(UIDevice.current.model)") { phoneFiles = true }.frame(minHeight: 44) }
             if !link.notes.isEmpty { detailsCard(nil).padding(.top, 10) }
             if case .failed = link.phase, awayMacs.isEmpty, !cloud.status.isEmpty {
-                Text(cloud.status).font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                Text(cloud.status).font(.caption).foregroundStyle(Color.quiet).multilineTextAlignment(.center)
             }
         }
     }
@@ -230,12 +319,12 @@ struct ConnectView: View {
             }
             // iOS won't tell apps the phone's real name, so ask once, right where it matters
             VStack(alignment: .leading, spacing: 6) {
-                Text("Call this phone").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                Text("Call this phone").font(.caption.weight(.semibold)).foregroundStyle(Color.quiet)
                 TextField("Call this phone", text: $phoneName, prompt: Text(UIDevice.current.model))
                     .textInputAutocapitalization(.words)
                     .padding(10)
                     .background(Color.glass700, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-                Text("Your \(W.mac) shows this name in its settings and activity log.").font(.caption2).foregroundStyle(.secondary)
+                Text("Your \(W.mac) shows this name in its settings and activity log.").font(.caption2).foregroundStyle(Color.quiet)
             }
             .frame(maxWidth: 300)
             if link.pairAllowed {      // the computer is showing a QR (older computers only show digits)
@@ -249,7 +338,7 @@ struct ConnectView: View {
                 Label("That code didn't match. Try again.", systemImage: "exclamationmark.triangle.fill")
                     .font(.footnote.weight(.semibold)).foregroundStyle(Color.coral)
             }
-            Button("Cancel") { link.disconnect(); code = "" }.foregroundStyle(.secondary).frame(minHeight: 44)
+            Button("Cancel") { link.disconnect(); code = "" }.foregroundStyle(Color.quiet).frame(minHeight: 44)
         }
         .sheet(isPresented: $scanning) { PairScanner { link.submit(qr: $0) } }
         .onAppear { code = ""; codeFocused = true }
@@ -262,11 +351,12 @@ struct ConnectView: View {
         VStack(spacing: 14) {
             if otherWiFi == nil, PathWatch.shared.vpn {
                 Label("A VPN is on, and it may be blocking the way. Pause it, or connect on home Wi-Fi.", systemImage: "lock.shield")
-                    .font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.leading)
+                    .font(.footnote).foregroundStyle(Color.quiet).multilineTextAlignment(.leading)
                     .padding(12).background(Color.glass700, in: RoundedRectangle(cornerRadius: 12))
             }
             Button("Try again") { link.disconnect() }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(MainButton(wide: false))
+            Button("Files on this \(UIDevice.current.model)") { phoneFiles = true }.frame(minHeight: 44)
             detailsCard(why)
         }
     }
@@ -285,7 +375,7 @@ struct ConnectView: View {
                 let left = max(Int(MacLink.giveUpAfter) - t, 0)
                 VStack(spacing: 6) {
                     ProgressView(value: min(Double(t) / MacLink.giveUpAfter, 1)).tint(.phosphor).frame(maxWidth: 240)
-                    Text("\(t) s · gives up in \(left) s").font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                    Text("\(t) s · gives up in \(left) s").font(.caption.monospacedDigit()).foregroundStyle(Color.quiet)
                 }
             }
             detailsCard(nil)
@@ -308,10 +398,10 @@ struct ConnectView: View {
             ForEach(names.indices, id: \.self) { i in
                 HStack(spacing: 8) {
                     Image(systemName: i < stage ? "checkmark.circle.fill" : i == stage ? "circle.dotted" : "circle")
-                        .foregroundStyle(i < stage ? Color.phosphor : i == stage ? .primary : .secondary)
+                        .foregroundStyle(i < stage ? Color.phosphor : i == stage ? .primary : Color.quiet)
                         .symbolEffect(.pulse, isActive: i == stage)
                     Text(names[i]).font(.footnote.weight(i == stage ? .semibold : .regular))
-                        .foregroundStyle(i <= stage ? .primary : .secondary)
+                        .foregroundStyle(i <= stage ? .primary : Color.quiet)
                 }
                 .accessibilityElement(children: .combine)
                 .accessibilityValue(i < stage ? "done" : i == stage ? "in progress" : "waiting")
@@ -330,9 +420,9 @@ struct ConnectView: View {
                     .keyboardType(.numbersAndPunctuation).textInputAutocapitalization(.never).autocorrectionDisabled()
                     .textFieldStyle(.roundedBorder)
                     .onSubmit { connectAddress() }
-                Button("Connect") { connectAddress() }.buttonStyle(.borderedProminent).disabled(address.trimmingCharacters(in: .whitespaces).isEmpty)
+                Button("Connect") { connectAddress() }.buttonStyle(MainButton(wide: false)).disabled(address.trimmingCharacters(in: .whitespaces).isEmpty)
             }
-            Text("Your computer shows its address in Triage › Settings › iPhone.").font(.caption2).foregroundStyle(.secondary)
+            Text("Your computer shows its address in Triage › Settings › iPhone, or Phone on a PC.").font(.caption2).foregroundStyle(Color.quiet)
         } label: {
             Label("Not listed? Type its address", systemImage: "number").font(.subheadline)
         }
@@ -355,14 +445,14 @@ struct ConnectView: View {
             DisclosureGroup(isExpanded: $details) {
                 VStack(alignment: .leading, spacing: 4) {
                     if let why { Text(why).font(.caption.weight(.semibold)).foregroundStyle(Color.amber) }
-                    if link.phase.isConnecting, !link.step.isEmpty { Text(link.step).font(.caption.monospaced()).foregroundStyle(.secondary) }
-                    ForEach(Array(link.notes.enumerated()), id: \.offset) { _, n in Text("• " + n).font(.caption).foregroundStyle(.secondary) }
-                    if link.notes.isEmpty && why == nil { Text("Nothing's gone wrong yet.").font(.caption).foregroundStyle(.secondary) }
+                    if link.phase.isConnecting, !link.step.isEmpty { Text(link.step).font(.caption.monospaced()).foregroundStyle(Color.quiet) }
+                    ForEach(Array(link.notes.enumerated()), id: \.offset) { _, n in Text("• " + n).font(.caption).foregroundStyle(Color.quiet) }
+                    if link.notes.isEmpty && why == nil { Text("Nothing's gone wrong yet.").font(.caption).foregroundStyle(Color.quiet) }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.top, 6)
             } label: {
-                Text("Details").font(.caption.weight(.bold)).foregroundStyle(.secondary).frame(minHeight: 44)
+                Text("Details").font(.caption.weight(.bold)).foregroundStyle(Color.quiet).frame(minHeight: 44)
             }
             .tint(.secondary)
             .padding(.horizontal, 12)
@@ -387,13 +477,13 @@ struct ReachVerdict: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(away ? "Works away from home" : "Only works on home Wi-Fi for now").font(.subheadline.weight(.semibold))
                 Text(away ? "Your router lets your iPhone in from anywhere: cellular, a café, the office."
-                          : "Fix it on your \(W.mac): Settings › iPhone. Turn on Reach from anywhere there. If it still says home only, turn on UPnP in your router's app.")
-                    .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                          : "Fix it on your \(W.mac): \(W.phonePage). Turn on Reach from anywhere there. If it still says home only, turn on the port setting (UPnP) in your router's app.")
+                    .font(.caption).foregroundStyle(Color.quiet).fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 0)
             if let onClose {
                 Button(action: onClose) {
-                    Image(systemName: "xmark").font(.caption.weight(.bold)).foregroundStyle(.secondary)
+                    Image(systemName: "xmark").font(.caption.weight(.bold)).foregroundStyle(Color.quiet)
                         .frame(width: 44, height: 44).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)

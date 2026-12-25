@@ -137,6 +137,20 @@ object FileWords {
 
 /** Free Up Space: which parts are ticked, and how much that comes to. Same rules as SpaceScreen on the iPhone. */
 object SpaceLogic {
+    /** The usual suggestions in words anyone knows; anything new from the computer shows as it comes (SpaceWords on the iPhone). */
+    private val known = mapOf(
+        "derived" to ("Leftovers from Xcode" to "A coding app. It makes these again when it needs them."),
+        "simcache" to ("iPhone simulator leftovers" to "From a coding app. Made again when needed."),
+        "npm" to ("Leftovers from coding tools" to "Downloaded again when needed."),
+        "brew" to ("Homebrew downloads" to "Old installers it no longer needs."),
+        "pip" to ("Leftovers from Python" to "A coding tool. Downloaded again when needed."),
+        "logs" to ("App logs" to "Notes apps write and rarely read."),
+        "olddl" to ("Old downloads" to "In Downloads for more than 90 days."),
+        "bigdl" to ("Big recent downloads" to "Over 500 MB, from the last 90 days."),
+    )
+    fun title(t: SpaceTarget) = known[t.id]?.first ?: t.title
+    fun detail(t: SpaceTarget) = known[t.id]?.second ?: t.detail
+
     enum class Tick { None, Some, All }
 
     fun cleanable(targets: List<SpaceTarget>) = targets.filter { it.id != "trash" && it.size > 0 }

@@ -124,6 +124,8 @@ final class AlertCenter: NSObject, ObservableObject, UNUserNotificationCenterDel
             shown[id] = Date().timeIntervalSince1970
             g?.set(shown, forKey: "ai.shown")
         }
+        AlertLog.shared.add(id: b["id"] as? String ?? UUID().uuidString, title: b["title"] as? String ?? "Your AI needs you",
+                            body: b["message"] as? String ?? "", computer: b["computer"] as? String ?? computer)
         let c = UNMutableNotificationContent()
         c.title = b["title"] as? String ?? "Your AI needs you"
         c.subtitle = b["computer"] as? String ?? computer

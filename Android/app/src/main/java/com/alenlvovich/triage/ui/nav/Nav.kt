@@ -13,11 +13,13 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Check
@@ -137,14 +139,17 @@ object TabMemory {
 object ScreenBar {
     var title by mutableStateOf<String?>(null)
     var actions by mutableStateOf<(@Composable RowScope.() -> Unit)?>(null)
+    /** This page is about the phone itself, not the computer. */
+    var phone by mutableStateOf(false)
     internal var owner: Any? = null
 }
 
 @Composable
 fun TitleBar(title: String?, actions: (@Composable RowScope.() -> Unit)? = null) {
     val me = remember { Any() }
-    SideEffect { ScreenBar.owner = me; ScreenBar.title = title; ScreenBar.actions = actions }
-    DisposableEffect(me) { onDispose { if (ScreenBar.owner === me) { ScreenBar.owner = null; ScreenBar.title = null; ScreenBar.actions = null } } }
+    val phone = com.alenlvovich.triage.feature.files.LocalFiles.current.phone
+    SideEffect { ScreenBar.owner = me; ScreenBar.phone = phone; ScreenBar.title = title; ScreenBar.actions = actions }
+    DisposableEffect(me) { onDispose { if (ScreenBar.owner === me) { ScreenBar.owner = null; ScreenBar.phone = false; ScreenBar.title = null; ScreenBar.actions = null } } }
 }
 
 /** Go to a tab the way the tab bar does (one copy of each tab, state kept). */
@@ -163,6 +168,14 @@ fun MainShell(link: MacLink, onPairAnother: () -> Unit) {
     AlertsHook(nav)   // notification permission prompt, and a tapped alert opening its computer's screen
     WidgetsHook(nav)  // a tapped home-screen widget opening Home on its computer
     val p = Triage.palette
+    val demo by link.demo.collectAsState()
+    val barName by link.macName.collectAsState()
+    // a first pairing gets its one heartbeat across the screen
+    val fresh by link.justPaired.collectAsState()
+    var beat by remember(link) { mutableStateOf(false) }
+    var played by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }        // turning the phone isn't pairing again
+    LaunchedEffect(fresh) { if (fresh && !played) { beat = true; played = true }; if (!fresh) played = false }
+    val asks by com.alenlvovich.triage.feature.alerts.AskCenter.waiting.collectAsState()
     val entry by nav.currentBackStackEntryAsState()
     val route = entry?.destination?.route ?: Routes.HOME
     val reconnecting by link.reconnecting.collectAsState()
@@ -175,29 +188,51 @@ fun MainShell(link: MacLink, onPairAnother: () -> Unit) {
         containerColor = p.bg,
         topBar = {
             if (!full) TopAppBar(
-                title = { Text(ScreenBar.title ?: Pane.entries.firstOrNull { it.route == route }?.title ?: "", fontWeight = FontWeight.SemiBold, maxLines = 1) },
+                title = {
+                    // a page says which computer it's about
+                    if (Pane.tabs.none { it.route == route }) androidx.compose.foundation.layout.Column {
+                        Text(ScreenBar.title ?: Pane.entries.firstOrNull { it.route == route }?.title ?: "", fontWeight = FontWeight.SemiBold, maxLines = 1)
+                        if (route != Routes.ALERTS && route != "help") Text(if (ScreenBar.phone) "This phone" else com.alenlvovich.triage.core.Core.links.computers.display(barName), style = MaterialTheme.typography.bodySmall, color = p.secondary, maxLines = 1)
+                    }
+                },
                 // a pushed screen gets a back arrow (the system back gesture works too); a tab gets the computer switcher
                 navigationIcon = {
                     if (Pane.tabs.none { it.route == route } && nav.previousBackStackEntry != null)
                         IconButton(onClick = { nav.popBackStack() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
                     else ComputerMenu(link, onPairAnother)
                 },
-                actions = { ScreenBar.actions?.invoke(this) },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = p.bg, titleContentColor = p.text, navigationIconContentColor = p.accent),
+                actions = {
+                    ScreenBar.actions?.invoke(this)
+                    if (Pane.tabs.any { it.route == route }) {
+                        val n = asks.values.sumOf { it.size }
+                        IconButton(onClick = { nav.navigate(Routes.ALERTS) }) {
+                            androidx.compose.material3.BadgedBox(badge = { if (n > 0) androidx.compose.material3.Badge(containerColor = p.accent, contentColor = com.alenlvovich.triage.ui.theme.Readable.on(p.accent)) { Text("$n") } }) {
+                                Icon(Icons.Outlined.Notifications, if (n > 0) "Alerts, $n waiting" else "Alerts", tint = p.text)
+                            }
+                        }
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = p.bg, titleContentColor = p.text, navigationIconContentColor = p.text, actionIconContentColor = p.text),
             )
         },
         bottomBar = {
-            if (!full) NavigationBar(containerColor = p.card, contentColor = p.text) {
+            if (!full) Column {
+                if (demo) Row(Modifier.fillMaxWidth().background(p.text).padding(start = 16.dp, end = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("A sample Mac, made-up numbers", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = p.bg)
+                    TextButton(onClick = { link.stopDemo() }) { Text("Connect Yours", color = p.bg, fontWeight = FontWeight.Bold) }
+                }
+                NavigationBar(containerColor = if (p.cardStyle == com.alenlvovich.triage.ui.theme.CardStyle.Quiet) p.bg else p.card, contentColor = p.text, tonalElevation = 0.dp) {
                 for (t in Pane.tabs) {
                     NavigationBarItem(
                         selected = route == t.route, onClick = { nav.tab(t.route) },
-                        icon = { Icon(p.tabIcon(t.name.lowercase(), t.icon), null) }, label = { Text(t.title) },   // the theme's era: pixels on Phosphor
+                        icon = { Icon(p.tabIcon(t.name.lowercase(), t.icon), null) }, label = { TabWord(t.title) },   // the theme's era: pixels on Phosphor
                         colors = NavigationBarItemDefaults.colors(
                             selectedIconColor = p.accent, selectedTextColor = p.accent, indicatorColor = p.accent.copy(alpha = 0.14f),
                             unselectedIconColor = p.secondary, unselectedTextColor = p.secondary,
                         ),
                     )
                 }
+            }
             }
         },
     ) { pad ->
@@ -217,6 +252,7 @@ fun MainShell(link: MacLink, onPairAnother: () -> Unit) {
                 composable(Routes.LOG) { com.alenlvovich.triage.feature.settings.ConnectionLogScreen() }
                 filesRoutes(nav)   // Files: folders, PDF Editor, Clipboard, Free Up Space
             }
+            com.alenlvovich.triage.ui.components.UndoBar(Modifier.align(Alignment.BottomCenter))
             AnimatedVisibility(reconnecting, Modifier.align(Alignment.TopCenter).padding(top = 4.dp), enter = fadeIn(), exit = fadeOut()) {
                 Row(Modifier.background(p.card, RoundedCornerShape(50)).padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Filled.Sync, null, Modifier.size(16.dp), tint = p.secondary)
@@ -225,6 +261,35 @@ fun MainShell(link: MacLink, onPairAnother: () -> Unit) {
                         style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = p.text)
                 }
             }
+        }
+    }
+    if (beat) com.alenlvovich.triage.ui.components.FirstBeat(com.alenlvovich.triage.core.link.Computers.pretty(name)) { beat = false }
+}
+
+/** Five words have to fit side by side: they grow with the phone's text size only as far as there's room. */
+@Composable
+private fun TabWord(t: String) {
+    val d = androidx.compose.ui.platform.LocalDensity.current
+    androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(d.density, minOf(d.fontScale, 1.15f))) { Text(t, maxLines = 1, softWrap = false) }
+}
+
+/** This phone's own files, with no computer connected. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun PhoneFilesShell(onClose: () -> Unit) {
+    val nav = rememberNavController()
+    val p = Triage.palette
+    val entry by nav.currentBackStackEntryAsState()
+    val top = entry?.destination?.route.let { it == null || it == Routes.FILES }
+    androidx.activity.compose.BackHandler(enabled = top) { onClose() }
+    Scaffold(containerColor = p.bg, topBar = {
+        TopAppBar(title = { Text(if (top) "Files on this phone" else ScreenBar.title ?: "", fontWeight = FontWeight.SemiBold, maxLines = 1) },
+            navigationIcon = { IconButton(onClick = { if (top) onClose() else nav.popBackStack() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
+            actions = { ScreenBar.actions?.invoke(this) },
+            colors = TopAppBarDefaults.topAppBarColors(containerColor = p.bg, titleContentColor = p.text, navigationIconContentColor = p.text, actionIconContentColor = p.text))
+    }) { pad ->
+        Box(Modifier.fillMaxSize().padding(pad)) {
+            NavHost(nav, startDestination = Routes.FILES) { composable(Routes.FILES) { FilesScreen(nav, only = true) }; filesRoutes(nav) }
         }
     }
 }

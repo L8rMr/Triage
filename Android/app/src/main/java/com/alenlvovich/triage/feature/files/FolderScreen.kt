@@ -39,6 +39,7 @@ import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.CreateNewFolder
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Draw
+import androidx.compose.material.icons.filled.Autorenew
 import androidx.compose.material.icons.filled.DriveFileRenameOutline
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.GridView
@@ -85,6 +86,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import com.alenlvovich.triage.core.Core
+import com.alenlvovich.triage.feature.tools.openTool
 import com.alenlvovich.triage.core.files.PhoneDrive
 import com.alenlvovich.triage.core.link.MacLink
 import com.alenlvovich.triage.core.link.Phase
@@ -326,7 +328,8 @@ fun FolderScreen(nav: NavHostController, path: String, global: Boolean = false, 
         if (!e.isDir) {
             a += FileAction("Open", Icons.Filled.Visibility) { openFile(e) }
             a += FileAction(if (src.phone) "Share" else "Share or Save to Phone", Icons.Filled.Share) { save(listOf(e)) }
-            if (FileWords.isPdf(e) && !src.phone) a += FileAction("Edit PDF", Icons.Filled.Draw) { editPdf(e) }
+            if (FileWords.isPdf(e) && !src.phone) a += FileAction("Sign or Edit PDF", Icons.Filled.Draw) { editPdf(e) }
+            if (!src.phone && canEdit) a += FileAction("Convert…", Icons.Filled.Autorenew) { com.alenlvovich.triage.feature.tools.ConvertThis.file = e; nav.openTool("convert") }
         }
         if (results != null) a += FileAction("Show Enclosing Folder", Icons.Filled.Folder) { nav.navigate(folderRoute(Paths.parent(e.path), phone = src.phone)) }
         a += FileAction("Copy Path", Icons.Filled.Link) { PhoneClipboard.copy(ctx, e.path); c.say("Path copied") }
@@ -443,8 +446,9 @@ fun FolderScreen(nav: NavHostController, path: String, global: Boolean = false, 
                                 Box {
                                     FileRow(e, subtitle = if (results == null) null else Paths.tilde(Paths.parent(e.path), w.home),
                                         selected = if (selecting) e.id in selection else null,
-                                        modifier = Modifier.combinedClickable(onClick = { tap(e) }, onLongClick = { menuFor = e.id }))
-                                    RowMenu(menuFor == e.id, actions(e), onInfo = { inspected = e }) { menuFor = null }
+                                        modifier = Modifier.combinedClickable(onClick = { tap(e) }, onLongClick = { menuFor = e.id }),
+                                        more = if (selecting) null else { { menuFor = e.id } })
+                                    Box(Modifier.align(Alignment.BottomEnd)) { RowMenu(menuFor == e.id, actions(e), onInfo = { inspected = e }) { menuFor = null } }
                                 }
                             }
                         }

@@ -10,7 +10,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
 /** Same names as ThemeKit.swift on the Mac and Theme.swift on the iPhone. */
-enum class CardStyle { Glass, Flat, Bevel, OneBit, Aqua, Xp, Dashed }
+enum class CardStyle { Quiet, Glass, Flat, Bevel, OneBit, Aqua, Xp, Dashed }
 enum class Backdrop { Plain, Pinstripe, Scanlines }
 enum class Scheme { Dark, Light, System }
 
@@ -48,9 +48,10 @@ data class Palette(
         val VT323 = FontFamily(Font(R.font.vt323_regular))
 
         val all: List<Palette> = listOf(
-            Palette("vitalos", "Triage", "Clinical dark", Scheme.Dark,
-                hex(0x0B0D10), hex(0x14191E), hex(0x1E242C), hex(0x3DDC97), hex(0x3DDC97), hex(0xFF7A6B), hex(0xF5B451),
-                darkText, darkSecondary, glow = true),
+            // the icon's green on a page with a breath of it: these are its light colors (triageDark below)
+            Palette("vitalos", "Triage", "An instrument, light or dark", Scheme.System,
+                hex(0xF3F6F4), Color.White, hex(0xDFE7E3), hex(0x0A7357), hex(0x0A7357), hex(0xB93A1C), hex(0x8A5600),
+                hex(0x11201B), hex(0x54635D), radius = 20f, cardStyle = CardStyle.Quiet),
             // "Apple Pro" follows the phone's light or dark setting: these are its light colors (appleDark below)
             Palette("apple", "Apple Pro", "First-party, today", Scheme.System,
                 hex(0xF2F2F7), Color.White, hex(0xC6C6C8), hex(0x007AFF), hex(0x34C759), hex(0xFF3B30), hex(0xFF9500),
@@ -82,11 +83,10 @@ data class Palette(
                 font = VT323, fontScale = 1.3f, backdrop = Backdrop.Scanlines),
         )
 
-        // Light and Dark in Settings › Theme: Triage gets a light version on Light (Auto keeps its dark, which is its
-        // look); Windows 11 gets Fluent's dark on Dark, or on Auto with the phone dark. Same as the Windows app.
-        val triageLight = all[0].copy(
-            scheme = Scheme.Light, bg = hex(0xF4F6F8), card = Color.White, stroke = hex(0xD9DEE5), accent = hex(0x0E9F6E), good = hex(0x0E9F6E),
-            warn = hex(0xE5484D), heat = hex(0xB98200), text = lightText, secondary = lightSecondary, glow = false,
+        // Light and Dark in Settings › Theme: Triage, Apple Pro, and Windows 11 follow the phone on Auto.
+        val triageDark = all[0].copy(
+            scheme = Scheme.Dark, bg = hex(0x0A1411), card = hex(0x14211D), stroke = hex(0x22332D), accent = hex(0x2CCB9B), good = hex(0x2CCB9B),
+            warn = hex(0xFF7A5C), heat = hex(0xF2B33D), text = hex(0xEEF3F0), secondary = hex(0x9FB0A9),
         )
         val win11Dark = all[5].copy(
             scheme = Scheme.Dark, bg = hex(0x202020), card = hex(0x2B2B2B), stroke = hex(0x3A3A3A), accent = hex(0x4CC2FF), good = hex(0x6CCB5F),
@@ -127,6 +127,13 @@ class ThemeModel(private val prefs: Prefs) {
         prefs.put("custom.colors", m.entries.joinToString(";") { "${it.key}=${Integer.toHexString(it.value)}" })
     }
 
+    // Tools: up to four pinned at the top, in order
+    private val _pinned = MutableStateFlow((prefs.string("tools.pinned") ?: "space,apps,sound,pdf").split(',').filter { it.isNotEmpty() }); val pinned: StateFlow<List<String>> = _pinned
+    fun setPinned(id: String, on: Boolean) {
+        _pinned.value = if (!on) _pinned.value - id else if (id in _pinned.value) _pinned.value else (_pinned.value + id).takeLast(4)
+        prefs.put("tools.pinned", _pinned.value.joinToString(","))
+    }
+
     // Appearance › Show and hide: ids of Home tiles and Tools that are hidden
     private val _hidden = MutableStateFlow(prefs.string("custom.hidden").orEmpty().split(',').filter { it.isNotEmpty() }.toSet())
     val hidden: StateFlow<Set<String>> = _hidden
@@ -151,13 +158,24 @@ class ThemeModel(private val prefs: Prefs) {
         val dark = when (mode) { "dark" -> true; "light" -> false; else -> systemDark }
         return when (p.id) {
             "apple" -> if (dark) Palette.appleDark else p
-            "vitalos" -> if (mode == "light") Palette.triageLight else p
+            "vitalos" -> if (dark) Palette.triageDark else p
             "win11" -> if (dark) Palette.win11Dark else p
             else -> p
         }
     }
 }
 
+
+/** Words that can be read on a colored button, whatever the color (Readable in Look.swift). */
+object Readable {
+    /** WCAG relative luminance, 0 black to 1 white. */
+    fun luminance(c: Color): Double {
+        fun f(v: Float): Double = if (v <= 0.03928f) v / 12.92 else Math.pow((v + 0.055) / 1.055, 2.4)
+        return 0.2126 * f(c.red) + 0.7152 * f(c.green) + 0.0722 * f(c.blue)
+    }
+    fun whiteReads(l: Double) = 1.05 / (l + 0.05) >= 4.5 || 1.05 / (l + 0.05) >= (l + 0.05) / 0.05
+    fun on(c: Color): Color = if (whiteReads(luminance(c))) Color.White else Color(0xFF06231B)
+}
 
 /** What Appearance › Colors can recolor, in the order it lists them. */
 enum class ColorKind(val id: String, val title: String, val blurb: String) {

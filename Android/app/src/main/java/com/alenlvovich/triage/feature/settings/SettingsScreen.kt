@@ -1,5 +1,8 @@
 package com.alenlvovich.triage.feature.settings
 
+import androidx.compose.material.icons.filled.Smartphone
+import androidx.compose.material.icons.outlined.Verified
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.background
 import androidx.compose.material3.Switch
@@ -92,10 +95,8 @@ import com.alenlvovich.triage.core.link.MacLink
 import com.alenlvovich.triage.core.link.Phase
 import com.alenlvovich.triage.feature.alerts.AlertCenter
 import com.alenlvovich.triage.feature.alerts.AlertHistory
-import com.alenlvovich.triage.feature.alerts.AlertsStatus
 import com.alenlvovich.triage.feature.widgets.Background
 import com.alenlvovich.triage.ui.components.LicenseField
-import com.alenlvovich.triage.ui.components.ProLocked
 import com.alenlvovich.triage.ui.components.ReachVerdict
 import com.alenlvovich.triage.ui.components.SectionLabel
 import com.alenlvovich.triage.ui.components.ThemeBackdrop
@@ -128,17 +129,10 @@ fun SettingsScreen(nav: NavHostController) {
     val words = link.words
     val macName by link.macName.collectAsState()
     val pro by Core.pro.state.collectAsState()
-    val computers by Core.links.computers.all.collectAsState()
     // the page you're on (survives turning the phone and a theme change); Back returns to the list
     var page by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<String?>(SettingsPages.last) }
     LaunchedEffect(page) { SettingsPages.last = page }
     androidx.activity.compose.BackHandler(enabled = page != null) { page = null }
-    val proSettled = pro.licensed || pro.viaComputer != null
-    val proWhat = when {
-        pro.licensed -> pro.license?.let { if (it.lifetime || it.gift) "Lifetime" else it.planName } ?: "Pro"
-        else -> "through ${pro.viaComputer}"
-    }
-    val everPaired = computers.isNotEmpty()
 
     ThemeBackdrop {
         Column(
@@ -148,41 +142,46 @@ fun SettingsScreen(nav: NavHostController) {
             Column(Modifier.readable(), verticalArrangement = Arrangement.spacedBy(20.dp)) {
                 when (page) {
                     null -> {
-                        // like the computer apps' sidebar: a few places, each holding one kind of setting
+                        com.alenlvovich.triage.ui.components.Headline("Settings")
                         Section("") {
-                            LinkRow("General", Icons.Filled.Settings) { page = "general" }
-                            LinkRow(macName.ifEmpty { words.mac }, Icons.Filled.Computer) { page = "computer" }
+                            // what you have, in one line at the top
+                            val plan = pro.plan
+                            Row(Modifier.fillMaxWidth().clickable { page = "pro" }.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Icon(if (plan.open) Icons.Filled.Verified else Icons.Outlined.Verified, null, tint = if (plan.open) Triage.palette.accent else Triage.palette.secondary)
+                                Spacer(Modifier.width(12.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Text(plan.title, style = MaterialTheme.typography.bodyLarge, color = Triage.palette.text)
+                                    Text(plan.line, style = MaterialTheme.typography.bodyMedium, color = Triage.palette.secondary)
+                                }
+                                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = Triage.palette.secondary)
+                            }
+                            LinkRow("Help", Icons.AutoMirrored.Filled.HelpOutline) { page = "help" }
+                        }
+                        Section("") {
+                            LinkRow("Alerts", Icons.Filled.Notifications) { nav.navigate(Routes.ALERTS) }
+                            LinkRow("This phone", Icons.Filled.Smartphone) { page = "general" }
+                            LinkRow(Core.links.computers.display(macName).ifEmpty { words.mac }, Icons.Filled.Computer) { page = "computer" }
                             LinkRow("Appearance", Icons.Filled.Palette) { page = "appearance" }
                             LinkRow("Remote desktop", Icons.Filled.DesktopWindows) { page = "remote" }
                             LinkRow("Computers", Icons.Filled.Devices) { page = "computers" }
                         }
-                        if (!everPaired) GetComputer()
                         Section("") {
                             LinkRow("Connection Log", Icons.Filled.History) { nav.navigate(Routes.LOG) }
-                            LinkRow("Help", Icons.AutoMirrored.Filled.HelpOutline) { page = "help" }
                             if (BuildConfig.UPDATE_CHECK) LinkRow("Updates", Icons.Filled.SystemUpdate) { page = "updates" }
                         }
-                        if (everPaired) GetComputer()
-                        Section("") {
-                            // Pro and the key live at the bottom: one quiet line once you have it, a row to get it otherwise
-                            if (!proSettled) LinkRow("Triage Pro", Icons.Filled.Verified) { page = "pro" }
-                            if (proSettled) Row(Modifier.fillMaxWidth().clickable { page = "pro" }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Filled.CheckCircle, null, tint = Triage.palette.good); Spacer(Modifier.width(8.dp))
-                                Text("Triage Pro · ${proWhat}", style = MaterialTheme.typography.bodyLarge, color = Triage.palette.accent)
-                            }
-                            ValueRow("Version", "${BuildConfigInfo.version} (${BuildConfig.VERSION_CODE})")
-                        }
+                        GetComputer()
+                        Section("") { ValueRow("Version", "${BuildConfigInfo.version} (${BuildConfig.VERSION_CODE})") }
                     }
                     else -> {
                         Row(Modifier.fillMaxWidth().clickable { page = null }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back to Settings", tint = Triage.palette.accent)
                             Spacer(Modifier.width(8.dp))
-                            Text(when (page) { "general" -> "General"; "computer" -> macName.ifEmpty { words.mac }; "appearance" -> "Appearance"
-                                "remote" -> "Remote desktop"; "computers" -> "Computers"; "pro" -> "Triage Pro"; "help" -> "Help"; else -> "Updates" },
+                            Text(when (page) { "general" -> "This phone"; "computer" -> macName.ifEmpty { words.mac }; "appearance" -> "Appearance"
+                                "remote" -> "Remote desktop"; "computers" -> "Computers"; "pro" -> "Full version"; "help" -> "Help"; else -> "Updates" },
                                 style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, color = Triage.palette.text)
                         }
                         when (page) {
-                            "general" -> { PhoneSection(words.mac); LockSection(); HeartSection(words.mac); AlertsSection(nav); if (TriageApp.crashes.available) CrashSection()
+                            "general" -> { PhoneSection(words.mac); LockSection(); HeartSection(words.mac); if (TriageApp.crashes.available) CrashSection()
                                 Section("Home screen widgets") { LinkRow("Widgets", Icons.Filled.Widgets) { nav.navigate(Routes.WIDGETS) } } }
                             "computer" -> ConnectionSection(link)
                             "appearance" -> { ThemeSection(link, ::flash); CustomizeSection(words.mac) }
@@ -230,21 +229,19 @@ fun LicenseSection() {
     val name by link.macName.collectAsState()
     val clip = LocalClipboardManager.current
     val scope = rememberCoroutineScope()
-    Section("Triage Pro") {
+    Section("Full version") {
         val line = when {
             s.revoked -> "This key was turned off"
-            s.licensed -> s.license!!.planName
             s.license?.beta == true && s.updatesEnded -> com.alenlvovich.triage.core.pro.LicenseInfo.BETA_ENDED_TITLE
             s.license != null && s.updatesEnded -> "${s.license!!.planName}: updates ended before this version"
-            s.viaComputer != null -> "Pro through ${s.viaComputer}"
-            s.trialDaysLeft != null -> "Pro trial: ${s.trialDaysLeft} day${if (s.trialDaysLeft == 1) "" else "s"} left"
-            else -> "Free: vitals and the widget for one computer"
+            else -> s.plan.title
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            if (s.isUnlocked) { Icon(Icons.Filled.CheckCircle, null, tint = p.good); Spacer(Modifier.width(8.dp)) }
-            Text(line, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = if (s.isUnlocked) p.accent else p.text)
+            if (s.plan.open) { Icon(Icons.Filled.CheckCircle, null, tint = p.good); Spacer(Modifier.width(8.dp)) }
+            Text(line, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = if (s.plan.open) p.accent else p.text)
         }
-        if (s.revoked) Text("It was revoked, usually because it was shared publicly, so it doesn't unlock Pro any more. If you bought it, reply to your receipt email and we'll send a new one.",
+        if (!s.revoked && !s.updatesEnded) Text(s.plan.line, style = MaterialTheme.typography.bodyMedium, color = p.secondary)
+        if (s.revoked) Text("It was revoked, usually because it was shared publicly, so it doesn't unlock the full version any more. If you bought it, reply to your receipt email and we'll send a new one.",
             style = MaterialTheme.typography.bodySmall, color = p.secondary)
         else s.license?.let { Text(it.seats, style = MaterialTheme.typography.bodySmall, color = p.secondary) }
         s.license?.founder?.let { Text("Founder #$it of 1,000. Thank you for being early.", style = MaterialTheme.typography.bodySmall, color = p.accent) }
@@ -254,16 +251,21 @@ fun LicenseSection() {
                 if (Buy.enabled) {
                     val ctx = LocalContext.current
                     Button(onClick = { runCatching { ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(com.alenlvovich.triage.core.pro.LicenseInfo.BETA_OFFER_URL))) } },
-                        Modifier.fillMaxWidth()) { Text("Keep Pro, \$5 Once") }
+                        Modifier.fillMaxWidth()) { Text("Keep the Full Version, \$5 Once") }
                 }
-            } else s.license?.updatesUntil?.let { Text("Pro until $it, then Triage keeps going on the free plan. Thank you for testing.", style = MaterialTheme.typography.bodySmall, color = p.secondary) }
+            } else s.license?.updatesUntil?.let { Text("Full version until $it, then Triage keeps going on the free plan. Thank you for testing.", style = MaterialTheme.typography.bodySmall, color = p.secondary) }
+        }
+        if (!s.plan.open || s.plan.sells) {
+            com.alenlvovich.triage.ui.components.WhatYouGet()
+            if (Buy.enabled) Text("\$5 once, not a subscription. For 3 computers and every phone you have." + if (!s.trialStarted && s.refusedBy == null && !s.isUnlocked) " Try all of it free for 14 days first." else "",
+                style = MaterialTheme.typography.bodyMedium, color = p.text)
         }
         // a sideloaded APK sells Pro like the iPhone's Settings (the website's checkout); a Play build doesn't
-        if (!s.licensed && Buy.enabled) {
+        if (s.plan.sells && Buy.enabled) {
             val ctx = LocalContext.current
             Button(onClick = { Buy.open(ctx, Buy.Plan.Pro) }, Modifier.fillMaxWidth()) { Text(Buy.Plan.Pro.label) }
         }
-        if (!s.isUnlocked && !s.trialStarted) OutlinedButton(onClick = { Core.pro.startTrial() }, Modifier.fillMaxWidth()) { Text("Try Free for 14 Days") }
+        if (!s.isUnlocked && !s.trialStarted && s.refusedBy == null) OutlinedButton(onClick = { Core.pro.startTrial() }, Modifier.fillMaxWidth()) { Text("Try Free for 14 Days") }
         val key = Core.pro.key
         if (key != null) {
             Text("Your key for Macs and PCs", style = MaterialTheme.typography.bodySmall, color = p.secondary)
@@ -325,7 +327,7 @@ private fun ThemeSection(link: MacLink, flash: (String) -> Unit) {
         val activeID = Core.theme.activeID(choice, macID)
         val lightDark by Core.theme.mode.collectAsState()
         val modes = Palette.hasModes(activeID)
-        Text("Mode", style = MaterialTheme.typography.bodyLarge, color = p.text, modifier = Modifier.padding(top = 8.dp))
+        Text("Light or dark", style = MaterialTheme.typography.bodyLarge, color = p.text, modifier = Modifier.padding(top = 8.dp))
         val opts = listOf("auto" to "Auto", "light" to "Light", "dark" to "Dark")
         SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(top = 6.dp)) {
             opts.forEachIndexed { i, (k, t) ->
@@ -361,6 +363,8 @@ private fun PhoneSection(mac: String) {
             keyboardActions = KeyboardActions(onDone = { send() }),
         )
         TextButton(onClick = { send() }) { Text("Rename on every computer", color = p.accent) }
+        var left by rememberBool("left.handed", false)
+        SwitchRow("Left-handed", left, "Swaps sides on the remote controls and on Approve and Deny.") { left = it }
     }
 }
 
@@ -394,31 +398,19 @@ private fun HeartSection(mac: String) {
 
 /** One lub-dub, as strong as the setting. */
 
-// MARK: AI alerts
-
+/** Android can't be told about an alert while Triage is closed, so it can go and look. On the Alerts page. */
 @Composable
-private fun AlertsSection(nav: NavHostController) {
+fun BackgroundCheck() {
     val p = Triage.palette
     val ctx = LocalContext.current
-    val s by Core.pro.state.collectAsState()
-    val list by AlertCenter.history.collectAsState()
     var background by rememberBool(AlertCenter.BACKGROUND, true)
-    if (!s.isUnlocked) {
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) { SectionLabel("AI alerts", Modifier.padding(start = 4.dp)); ProLocked("AI alerts") }
-        return
+    SwitchRow("Check while Triage is closed", background, "About every 15 minutes on Wi-Fi") {
+        background = it
+        Background.reschedule(ctx)
     }
-    Section("AI alerts") {
-        AlertsStatus()
-        val unread = AlertHistory.unread(list)
-        LinkRow("Recent alerts", Icons.Filled.Notifications, if (list.isEmpty()) "None yet" else if (unread > 0) "$unread new" else "${list.size}") { nav.navigate(Routes.ALERTS) }
-        SwitchRow("Check while Triage is closed", background, "About every 15 minutes on Wi-Fi") {
-            background = it
-            Background.reschedule(ctx)
-        }
-        Background.lastCheck()?.let { (t, what) ->
-            Text("Last check: ${AlertHistory.ago(t, System.currentTimeMillis() / 1000.0)}${if (what.isNotEmpty()) " · $what" else ""}",
-                style = MaterialTheme.typography.labelSmall, color = p.secondary)
-        }
+    Background.lastCheck()?.let { (t, what) ->
+        Text("Last check: ${AlertHistory.ago(t, System.currentTimeMillis() / 1000.0)}${if (what.isNotEmpty()) " · $what" else ""}",
+            style = MaterialTheme.typography.labelSmall, color = p.secondary)
     }
 }
 
@@ -498,7 +490,7 @@ private fun ConnectionSection(link: MacLink) {
         // "Internet (router door)" and friends only with details on; otherwise just where it's coming from
         ValueRow("Connected over", if (route.isEmpty()) "Wi-Fi" else if (details || !route.startsWith("Internet")) route else "Internet")
         away?.let { ReachVerdict(it, mac) }
-        SwitchRow("Stay reachable", vitals?.keepAwake ?: false, "$name never sleeps, so you can always get in. Its screen still turns off.") { on ->
+        SwitchRow("Keep Awake", vitals?.keepAwake ?: false, "$name never sleeps, so you can always get in. Its screen still turns off.") { on ->
             scope.launch {
                 error = try { link.setKeepAwake(on); null } catch (e: LinkException) { e.message }
             }
@@ -691,9 +683,9 @@ private fun CustomizeSection(mac: String) {
         if (showOpen) {
         Text("Home", style = MaterialTheme.typography.labelLarge, color = p.secondary, modifier = Modifier.padding(top = 4.dp))
         for ((id, title) in HomeTiles) ShowRow(title, "home.$id", hidden)
-        for ((section, tools) in com.alenlvovich.triage.feature.tools.toolSections(mac)) {
-            Text(section, style = MaterialTheme.typography.labelLarge, color = p.secondary, modifier = Modifier.padding(top = 12.dp))
-            for (t in tools) ShowRow(t.title, "tool.${t.id}", hidden)
+        for (g in com.alenlvovich.triage.feature.tools.toolGroups) {
+            Text(g, style = MaterialTheme.typography.labelLarge, color = p.secondary, modifier = Modifier.padding(top = 12.dp))
+            for (t in com.alenlvovich.triage.feature.tools.allTools) if (t.group == g) ShowRow(t.title, "tool.${t.id}", hidden)
         }
         }
     }

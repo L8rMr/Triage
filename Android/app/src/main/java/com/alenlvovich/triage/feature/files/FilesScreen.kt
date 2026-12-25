@@ -62,6 +62,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -133,13 +135,13 @@ fun HelpTip(text: String) {
 
 /** Files: this phone or any connected computer, one tap apart. */
 @Composable
-fun FilesScreen(nav: NavHostController) {
-    var phone by remember { mutableStateOf(Core.prefs.bool("files.phone")) }
+fun FilesScreen(nav: NavHostController, only: Boolean = false) {
+    var phone by remember { mutableStateOf(only || Core.prefs.bool("files.phone")) }
     val active by Core.links.active.collectAsState()
     @Suppress("UNUSED_VARIABLE") val v by Core.links.version.collectAsState()
     ThemeBackdrop {
         Column(Modifier.fillMaxSize()) {
-            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (!only) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 WhoseChip("This phone", Icons.Filled.PhoneAndroid, phone) { phone = true; Core.prefs.putBool("files.phone", true) }
                 for (l in Core.links.live) WhoseChip(l.macName.collectAsState().value, if (l.isPC) Icons.Filled.Computer else Icons.Filled.LaptopMac, !phone && l === active) {
                     phone = false; Core.prefs.putBool("files.phone", false); Core.links.select(l)
@@ -158,6 +160,24 @@ private fun WhoseChip(name: String, icon: ImageVector, on: Boolean, tap: () -> U
     FilterChip(selected = on, onClick = tap, label = { Text(name) }, leadingIcon = { Icon(icon, null, Modifier.size(18.dp)) },
         colors = FilterChipDefaults.filterChipColors(labelColor = p.text, iconColor = p.secondary, selectedContainerColor = p.accent.copy(alpha = 0.18f), selectedLabelColor = p.accent, selectedLeadingIconColor = p.accent),
         border = FilterChipDefaults.filterChipBorder(true, on, borderColor = p.stroke, selectedBorderColor = p.accent))
+}
+
+/** Duplicate Finder looks on the computer, or on this phone. */
+@Composable
+fun WhoseDuplicates() {
+    var phone by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    val name by Core.repo.macName.collectAsState("")
+    val opts = listOf(false to Core.links.computers.display(name), true to "This phone")
+    ThemeBackdrop {
+        Column(Modifier.fillMaxSize()) {
+            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+                opts.forEachIndexed { i, (v, t) -> SegmentedButton(phone == v, { phone = v }, androidx.compose.material3.SegmentedButtonDefaults.itemShape(i, 2)) { Text(t, maxLines = 1) } }
+            }
+            androidx.compose.runtime.key(phone) {
+                CompositionLocalProvider(LocalFiles provides if (phone) ThisPhone else ComputerFiles) { if (phone) PhoneGate { DuplicatesScreen() } else DuplicatesScreen() }
+            }
+        }
+    }
 }
 
 /** Android asks the person once, on its own page, before any app may see the phone's files. */
@@ -202,17 +222,7 @@ private fun PlacesList(nav: NavHostController) {
     Box(Modifier.fillMaxSize()) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 24.dp)) {
             item {
-                OutlinedTextField(
-                    value = query, onValueChange = { query = it },
-                    placeholder = { Text("Ask: largest videos in Downloads") },
-                    leadingIcon = { Icon(Icons.Filled.Search, null, tint = p.secondary) },
-                    trailingIcon = { if (query.isNotEmpty()) IconButton(onClick = { query = "" }) { Icon(Icons.Filled.Close, "Clear", tint = p.secondary) } },
-                    singleLine = true, shape = RoundedCornerShape(12.dp),
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                    keyboardActions = KeyboardActions(onSearch = { ask(query) }),
-                    colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = p.accent, unfocusedBorderColor = p.stroke, focusedTextColor = p.text, unfocusedTextColor = p.text, cursorColor = p.accent),
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
-                )
+                com.alenlvovich.triage.ui.components.SearchField(query, { query = it }, "Ask: largest videos in Downloads", Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) { ask(query) }
             }
             item {
                 Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {

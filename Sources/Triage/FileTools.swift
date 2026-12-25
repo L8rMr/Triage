@@ -715,7 +715,8 @@ final class RuleStore: ObservableObject {
 
     private func save() { if let d = try? JSONEncoder().encode(rules) { try? d.write(to: file, options: .atomic) } }
 
-    func matches(_ r: AutoRule) -> [URL] {
+    /// `auto`: the rule running by itself, which leaves alone what you put back by hand. Running it yourself means all of it.
+    func matches(_ r: AutoRule, auto: Bool = false) -> [URL] {
         let cutoff = Date().addingTimeInterval(-Double(r.olderThanDays) * 86_400)
         return FS.list(URL(fileURLWithPath: r.folder), showHidden: false).filter { f in
             if f.isDir { return false }
@@ -725,13 +726,13 @@ final class RuleStore: ObservableObject {
             if !TextFilter.matches(f.name, r.nameContains) { return false }
             if r.olderThanDays > 0 && f.added > cutoff { return false }
             if r.minSizeMB > 0 && f.size < Int64(r.minSizeMB) * 1_000_000 { return false }
-            return true
+            return !(auto && RemoteUndo.shared.isResting(f.url.path))
         }.map(\.url)
     }
 
     @discardableResult
-    func run(_ r: AutoRule) -> [Moved] {
-        let urls = matches(r)
+    func run(_ r: AutoRule, auto: Bool = false) -> [Moved] {
+        let urls = matches(r, auto: auto)
         var moved: [Moved] = []
         if r.action == "trash" {
             moved = FileOps.trash(urls)
@@ -746,9 +747,9 @@ final class RuleStore: ObservableObject {
 
     func runAll(auto: Bool) {
         var all: [Moved] = []
-        for r in rules where r.enabled && (r.action == "trash" || !r.destination.isEmpty) { all += run(r) }
+        for r in rules where r.enabled && (r.action == "trash" || !r.destination.isEmpty) { all += run(r, auto: auto) }
         if !all.isEmpty {
-            UndoCenter.shared.show("Autopilot tidied \(all.count) file\(all.count == 1 ? "" : "s")") { FileOps.moveBack(all) }
+            UndoCenter.shared.show("Autopilot tidied \(all.count) file\(all.count == 1 ? "" : "s")") { FileOps.moveBack(all); RemoteUndo.shared.rest(all.map(\.from.path)) }
         } else if !auto {
             UndoCenter.shared.show("Autopilot: nothing to do right now")
         }
@@ -801,7 +802,7 @@ struct AutopilotView: View {
                             Text("\(n) match\(n == 1 ? "" : "es") now").font(.ui(size: 11)).foregroundStyle(n > 0 ? Theme.accent : .secondary)
                             Button("Run") {
                                 let moved = store.run(r)
-                                UndoCenter.shared.show("\(r.name): handled \(moved.count) file\(moved.count == 1 ? "" : "s")") { FileOps.moveBack(moved) }
+                                UndoCenter.shared.show("\(r.name): handled \(moved.count) file\(moved.count == 1 ? "" : "s")") { FileOps.moveBack(moved); RemoteUndo.shared.rest(moved.map(\.from.path)) }
                             }
                             .disabled(n == 0 || (r.action != "trash" && r.destination.isEmpty))
                             Button("Edit") { editing = r }
@@ -813,7 +814,7 @@ struct AutopilotView: View {
                         .contextMenu {
                             Button("Run Now") {
                                 let moved = store.run(r)
-                                UndoCenter.shared.show("\(r.name): handled \(moved.count) file\(moved.count == 1 ? "" : "s")") { FileOps.moveBack(moved) }
+                                UndoCenter.shared.show("\(r.name): handled \(moved.count) file\(moved.count == 1 ? "" : "s")") { FileOps.moveBack(moved); RemoteUndo.shared.rest(moved.map(\.from.path)) }
                             }
                             Button("Edit…") { editing = r }
                             Button(r.enabled ? "Turn Off" : "Turn On") {

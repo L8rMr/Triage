@@ -16,7 +16,7 @@ object Buy {
     const val SITE = "https://triage.fyi"
 
     enum class Plan(val query: String?, val label: String) {
-        Pro(null, "Buy Pro \$5"),
+        Pro(null, "Buy the Full Version \$5"),
     }
 
     /** Whether this build sells Pro at all. */

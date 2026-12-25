@@ -113,7 +113,7 @@ async function paddleOrders(env, sinceISO) {
   }
   return { error: note, orders: (d.data ?? []).map(t => ({
     id: "paddle:" + t.id, at: t.billed_at ?? t.created_at, source: "Paddle",
-    plan: (t.items?.[0]?.price?.description ?? t.items?.[0]?.price?.name ?? "Pro").replace(/^Triage\s*/i, "") || "Pro",
+    plan: (t.items?.[0]?.price?.description ?? t.items?.[0]?.price?.name ?? "Full version").replace(/^Triage\s*/i, "").replace(/^Pro$/i, "Full version") || "Full version",
     cents: Number(t.details?.totals?.grand_total ?? 0), net: Number(t.details?.payout_totals?.earnings ?? t.details?.totals?.earnings ?? 0),
     currency: t.currency_code, country: t.address?.country_code ?? "",
     email: t.customer?.email ?? "", refunded: (t.adjustments ?? []).some(a => a.action === "refund" && a.status === "approved") ? 1 : 0,

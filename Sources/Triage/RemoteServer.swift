@@ -1439,7 +1439,7 @@ enum RemoteAPI {
                 RemoteServer.shared.record(s.deviceName, "Emptied the Trash")
                 done(.success([:]))
             default:
-                if !desktop(op, a, s, done) && !more(op, a, s, done) && !tools(op, a, s, done) { done(.failure(RemoteError(message: "Unknown request \(op)"))) }
+                if !desktop(op, a, s, done) && !undoOps(op, a, s, done) && !more(op, a, s, done) && !tools(op, a, s, done) { done(.failure(RemoteError(message: "Unknown request \(op)"))) }
             }
         }
     }
@@ -1572,19 +1572,29 @@ enum RemoteAPI {
         let paths = (a["paths"] as? [String]) ?? []
         guard !paths.isEmpty, paths.count <= 500 else { done(.failure(RemoteError(message: "Pick between 1 and 500 items"))); return }
         DispatchQueue.global(qos: .userInitiated).async {
-            var trashed: [String] = [], failed: [[String: String]] = []
+            // Duplicate Finder: whatever the phone ticked, one copy of every file stays
+            var paths = paths
+            var trashed: [String] = [], failed: [[String: String]] = [], moves: [Moved] = []
+            // (only copies that are really there count: one deleted a minute ago can't be the one that stays)
+            for g in a["groups"] as? [[String]] ?? [] {
+                let real = g.filter { FileManager.default.fileExists(atPath: $0) }
+                if real.allSatisfy({ paths.contains($0) }), let k = real.first { paths.removeAll { $0 == k }; failed.append(["path": k, "error": "It's the last copy, so it stays"]) }
+            }
             for p in paths {
                 guard trashable(p) else { failed.append(["path": p, "error": "Protected location"]); continue }
                 do {
-                    try FileManager.default.trashItem(at: URL(fileURLWithPath: p), resultingItemURL: nil)
+                    let u = URL(fileURLWithPath: p)
+                    var at: NSURL?
+                    try FileManager.default.trashItem(at: u, resultingItemURL: &at)
                     trashed.append(p)
+                    if let at { moves.append(Moved(from: u, to: at as URL)) }
                 } catch {
                     failed.append(["path": p, "error": error.localizedDescription])
                 }
             }
             DispatchQueue.main.async {
                 for p in trashed { RemoteServer.shared.record(s.deviceName, "Moved to Trash: \(p.replacingOccurrences(of: NSHomeDirectory(), with: "~"))") }
-                done(.success(["trashed": trashed, "failed": failed]))
+                done(.success(undoable(["trashed": trashed, "failed": failed], "Moved \(trashed.count) item\(trashed.count == 1 ? "" : "s") to the Trash", moves)))
             }
         }
     }

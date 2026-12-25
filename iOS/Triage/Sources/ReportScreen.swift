@@ -29,17 +29,17 @@ struct ReportScreen: View {
         List {
             Group {
                 if !link.supports("toolReport") {
-                    Text("Update Triage on the \(W.mac) to use this.").foregroundStyle(.secondary)
+                    Text("Update Triage on the \(W.mac) to use this.").foregroundStyle(Color.quiet)
                 } else if let r = report {
                     HStack(spacing: 10) {
                         Circle().fill(color(r.tone)).frame(width: 9, height: 9).accessibilityHidden(true)
                         Text(r.headline).font(.headline)
                     }
                     ForEach(Array(r.sections.enumerated()), id: \.offset) { _, s in
-                        Section { ForEach(s.rows) { row($0) } } header: { Text(s.title) } footer: { Text(s.note ?? "") }
+                        Section { ForEach(s.rows) { row($0) } } header: { Text(s.title).head() } footer: { Text(s.note ?? "").head() }
                     }
                 } else {
-                    HStack(spacing: 10) { ProgressView(); Text("Checking…").foregroundStyle(.secondary) }
+                    HStack(spacing: 10) { ProgressView(); Text("Checking…").foregroundStyle(Color.quiet) }
                 }
             }
             .listRowBackground(Color.glass700)      // the theme's card, not iOS gray

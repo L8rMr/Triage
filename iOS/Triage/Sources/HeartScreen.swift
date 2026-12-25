@@ -29,14 +29,14 @@ final class ECGEngine {
         while steps > 0 {
             let s = min(steps, 1)
             let beatLen = 60 / shownBPM
+            let from = phase, width = perStep / beatLen
             phase += s * perStep / beatLen
+            samples[Int(cursor) % columns] = flat ? jitter() : Self.column(from - (cursor - floor(cursor)) * width, width, bpm: shownBPM) + jitter()
             if phase >= 1 {
                 phase -= 1
                 // the Mac's pulse in your hand: soft at rest, firmer when it's working hard
                 if !flat && haptics { Pulse.beat(bpm: shownBPM) }
             }
-            let i = Int(cursor) % columns
-            samples[i] = flat ? jitter() : Self.pqrst(phase, bpm: shownBPM) + jitter()
             cursor += s
             if cursor >= Double(columns) { cursor -= Double(columns) }
             steps -= s
@@ -47,6 +47,13 @@ final class ECGEngine {
 
     static func g(_ x: Double, _ mu: Double, _ sigma: Double, _ a: Double) -> Double {
         a * exp(-pow(x - mu, 2) / (2 * sigma * sigma))
+    }
+
+    /// One column of the trace, from the moment it starts and how much of a beat it covers. The spike is thinner than a
+    /// column, so columns are counted from its tip: every beat is drawn the same, with one sharp point.
+    static func column(_ start: Double, _ width: Double, bpm: Double) -> Double {
+        let tip = 0.29, p = tip + floor((start + width - tip) / width + 1e-6) * width
+        return pqrst(p - floor(p), bpm: bpm)
     }
 
     /// One heartbeat. Faster hearts shorten the QT interval (Bazett), so T creeps toward QRS.
@@ -67,6 +74,8 @@ struct ECGView: View {
     var color: Color
     var flat = false
     var haptics = false
+    /// Just the line, on the page itself: no monitor paper, no glow, no pen.
+    var plain = false
     @State private var engine = ECGEngine()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -105,7 +114,8 @@ struct ECGView: View {
         let samples = (0..<cols).map { i -> Double in
             guard !flat else { return 0 }
             let t = Double(i) / Double(cols) * across
-            return ECGEngine.pqrst(t.truncatingRemainder(dividingBy: beat) / beat, bpm: bpm)
+            let a = t.truncatingRemainder(dividingBy: beat) / beat
+            return ECGEngine.column(a, across / Double(cols) / beat, bpm: bpm)
         }
         draw(g, size, samples: samples, cursor: nil)
     }
@@ -121,9 +131,11 @@ struct ECGView: View {
 
         // faint grid, like monitor paper
         var grid = Path()
+        if !plain {
         stride(from: 0, through: size.width, by: 24).forEach { x in grid.move(to: .init(x: x, y: 0)); grid.addLine(to: .init(x: x, y: size.height)) }
         stride(from: 0, through: size.height, by: 24).forEach { y in grid.move(to: .init(x: 0, y: y)); grid.addLine(to: .init(x: size.width, y: y)) }
         g.stroke(grid, with: .color(color.opacity(0.06)), lineWidth: 0.5)
+        }
 
         var path = Path()
         var pen = false
@@ -136,7 +148,7 @@ struct ECGView: View {
             if pen { path.addLine(to: pt) } else { path.move(to: pt); pen = true }
         }
         // glow only where the theme glows (Triage, Phosphor), then the bright line
-        if p.glow {
+        if p.glow && !plain {
             g.drawLayer { l in
                 l.addFilter(.blur(radius: 6))
                 l.stroke(path, with: .color(color.opacity(0.7)), style: .init(lineWidth: 4, lineCap: .round, lineJoin: .round))
@@ -144,7 +156,7 @@ struct ECGView: View {
         }
         g.stroke(path, with: .color(color), style: .init(lineWidth: 2, lineCap: .round, lineJoin: .round))
         // the pen head: card-colored with a ring in the trace color, so it shows on light themes too
-        if let cur = cursor {
+        if let cur = cursor, !plain {
             let head = CGPoint(x: CGFloat(cur % cols) * step, y: mid - CGFloat(samples[max(cur - 1, 0) % cols]) * amp)
             let dot = Path(ellipseIn: CGRect(x: head.x - 3, y: head.y - 3, width: 6, height: 6))
             g.fill(dot, with: .color(p.card))
@@ -202,7 +214,7 @@ struct HeartScreen: View {
                 // first load: the same flat trace a monitor shows before the leads are on
                 VStack(spacing: 12) {
                     ECGView(bpm: 60, color: .phosphor, flat: true).frame(height: 120)
-                    Text("Listening for a heartbeat…").font(.callout).foregroundStyle(.secondary)
+                    Text("Listening for a heartbeat…").font(.callout).foregroundStyle(Color.quiet)
                 }
                 .padding(.top, 60).padding(.horizontal, 16)
             }
@@ -210,7 +222,8 @@ struct HeartScreen: View {
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         .scrollBounceBehavior(.basedOnSize)
         .themeBackdrop()
-        .navigationTitle(link.macName)
+        .navigationTitle("Heart Monitor")
+        .whose(Computers.display(link.macName))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
@@ -240,8 +253,8 @@ struct HeartScreen: View {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(alignment: .firstTextBaseline) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(offline ? "LEADS OFF" : "HR").font(.caption2.weight(.bold).monospaced())
-                            .foregroundStyle(offline ? Color.amber : c.opacity(0.8))
+                        Text(offline ? "No signal" : HomeWords.pulse(v.bpm)).font(.headline)
+                            .foregroundStyle(offline ? Color.amber : Color.primary)
                         HStack(alignment: .firstTextBaseline, spacing: 4) {
                             Text(offline ? "---" : "\(Int(v.bpm.rounded()))")
                                 .font(.hero(hero))
@@ -249,16 +262,15 @@ struct HeartScreen: View {
                                 .foregroundStyle(c)
                                 .shadow(color: glow ? c.opacity(0.5) : .clear, radius: glow ? 12 : 0)
                                 .minimumScaleFactor(0.6).lineLimit(1)
-                            Text("bpm").font(.subheadline.monospaced()).foregroundStyle(.secondary)
+                            Text("bpm").font(.subheadline).foregroundStyle(Color.quiet)
                         }
                     }
                     .accessibilityElement(children: .combine)
                     .accessibilityLabel(offline ? "Leads off. No live reading." : "Heart rate \(Int(v.bpm.rounded())) beats per minute")
                     Spacer()
                     VStack(alignment: .trailing, spacing: 4) {
-                        Text(offline ? "No signal" : v.status ?? "").font(.headline).foregroundStyle(c)
-                        if let h = v.health, !offline { Text("Health \(h)").font(.caption.monospacedDigit()).foregroundStyle(.secondary) }
-                        if let u = v.uptime, !offline { Text("Up \(Fmt.span(u))").font(.caption.monospacedDigit()).foregroundStyle(.secondary) }
+                        if let h = v.health, !offline { Text("Health \(h) of 100").font(.caption.monospacedDigit()).foregroundStyle(Color.quiet) }
+                        if let u = v.uptime, !offline { Text("On for \(Fmt.span(u))").font(.caption.monospacedDigit()).foregroundStyle(Color.quiet) }
                     }
                 }
                 .padding(16)
@@ -267,9 +279,16 @@ struct HeartScreen: View {
                     .padding(.bottom, 12)
                 diagnosisLine(v)
                     .font(.callout).foregroundStyle(.primary.opacity(0.85))
-                    .lineLimit(3, reservesSpace: true)
+                    .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 16).padding(.bottom, 14)
+                if !offline, let f = needs(v) {
+                    Group {
+                        if f.id == "disk" { NavigationLink("Free Up Space") { SpaceScreen() } }
+                        else if f.id == "cpu" || f.id == "mem" { NavigationLink("See Running Apps") { AppsScreen(sort: f.id) } }
+                    }
+                    .buttonStyle(MainButton()).padding(.horizontal, 16).padding(.bottom, 16)
+                }
                 Divider().overlay(ThemeModel.current.stroke.opacity(0.5))
                 Toggle(isOn: Binding(get: { v.keepAwake ?? false }, set: { on in
                     awakeBusy = true
@@ -281,7 +300,7 @@ struct HeartScreen: View {
                         awakeBusy = false
                     }
                 })) {
-                    Label("Keep \(link.macName) reachable", systemImage: "antenna.radiowaves.left.and.right")
+                    Label("Keep Awake", systemImage: "cup.and.saucer")
                 }
                 .disabled(awakeBusy || offline)
                 .padding(16)
@@ -300,16 +319,18 @@ struct HeartScreen: View {
         }
     }
 
-    /// Bedside manner: the reading, the cause in plain words, what to do.
+    private func needs(_ v: Vitals) -> Factor? { (v.factors ?? []).filter { HeartWords.needsYou(v, $0) }.max { $0.stress < $1.stress } }
+
+    /// The cause in plain words, and what to do.
     private func diagnosis(_ v: Vitals) -> String? {
-        guard let worst = v.factors?.max(by: { $0.stress < $1.stress }) else { return nil }
-        if worst.stress < 0.3 { return "Resting heart rate. Nothing needs you right now." }
+        guard v.factors?.isEmpty == false else { return nil }
+        guard let worst = needs(v) else { return "Doing well. Nothing here needs you." }
         switch worst.id {
-        case "cpu": return worst.cause.map { "Pulse is up to \(Int(v.bpm)). \($0) is doing most of the lifting." } ?? "The processor is working hard."
-        case "mem": return worst.cause.map { "Memory's tight. \($0) is holding the most." } ?? "Memory's tight."
-        case "disk": return "Your disk is \(100 - Int(v.diskFreeFraction * 100))% full. Files can help you find what's hogging it."
-        case "thermal": return "Running warm. Give it some air, or close something heavy."
-        case "battery": return "Battery's getting low. Time for the charger."
+        case "cpu": return worst.cause.map { "\($0) is keeping the processor busy." } ?? "The processor is working hard."
+        case "mem": return worst.cause.map { "Memory is nearly full. \($0) is using the most." } ?? "Memory is nearly full."
+        case "disk": return "Storage is \(100 - Int(v.diskFreeFraction * 100))% full."
+        case "thermal": return "It's running warm. Give it some air, or quit something heavy."
+        case "battery": return "The battery is getting low. Time for the charger."
         default: return nil
         }
     }
@@ -317,33 +338,29 @@ struct HeartScreen: View {
     private func factors(_ v: Vitals) -> some View {
         Card {
             VStack(alignment: .leading, spacing: 14) {
-                Text("VITALS").font(.caption.weight(.bold)).kerning(1).foregroundStyle(.secondary)
+                Text("What it's made of").font(.subheadline.weight(.semibold)).foregroundStyle(Color.quiet)
                 ForEach(v.factors ?? []) { f in
                     VStack(alignment: .leading, spacing: 6) {
                         ViewThatFits(in: .horizontal) {
                             HStack {
-                                Text(f.channel).font(.caption2.weight(.bold).monospaced()).foregroundStyle(Color.vital(f.stress))
-                                    .frame(minWidth: 42, alignment: .leading)
                                 Text(f.label).font(.subheadline.weight(.semibold))
                                 Spacer()
-                                Text(f.reading).font(.caption.monospacedDigit()).foregroundStyle(.secondary).lineLimit(1)
+                                Text(f.reading).font(.caption.monospacedDigit()).foregroundStyle(Color.quiet).lineLimit(1)
                             }
                             // large text: stack it instead of squeezing
                             VStack(alignment: .leading, spacing: 2) {
-                                Text("\(f.channel) · \(f.label)").font(.subheadline.weight(.semibold))
-                                Text(f.reading).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                                Text(f.label).font(.subheadline.weight(.semibold))
+                                Text(f.reading).font(.caption.monospacedDigit()).foregroundStyle(Color.quiet)
                             }
                         }
                         GeometryReader { geo in
                             ZStack(alignment: .leading) {
                                 Capsule().fill(Color.primary.opacity(0.08))
-                                VitalFill(stress: f.stress).frame(width: max(4, geo.size.width * f.stress)).clipShape(Capsule())
+                                VitalFill(stress: HeartWords.needsYou(v, f) ? f.stress : 0).frame(width: max(4, geo.size.width * f.stress)).clipShape(Capsule())
                             }
                         }
                         .frame(height: 5)
-                        Text(f.cause.flatMap { $0.isEmpty ? nil : "Mostly \($0)" } ?? " ")
-                            .font(.caption).foregroundStyle(.secondary).lineLimit(1)
-                            .opacity((f.cause ?? "").isEmpty || f.stress <= 0.3 ? 0 : 1)
+                        if let c = f.cause, !c.isEmpty, f.stress > 0.3 { Text("Mostly \(c)").font(.subheadline).foregroundStyle(Color.quiet).lineLimit(1) }
                     }
                     .animation(.easeInOut(duration: 0.6), value: f.stress)
                 }
@@ -363,7 +380,7 @@ struct HeartScreen: View {
                               b.cycles.flatMap { $0 > 0 ? "\($0) cycles" : nil },
                               b.minutesLeft.flatMap { $0 > 0 ? "\($0 / 60)h \($0 % 60)m left" : nil }]
                             .compactMap { $0 }.joined(separator: " · "))
-                            .font(.caption).foregroundStyle(.secondary)
+                            .font(.caption).foregroundStyle(Color.quiet)
                     }
                 }
             }
@@ -373,22 +390,33 @@ struct HeartScreen: View {
     private func topApps(_ v: Vitals) -> some View {
         Card {
             VStack(alignment: .leading, spacing: 10) {
-                Text("WORKING HARDEST").font(.caption.weight(.bold)).kerning(1).foregroundStyle(.secondary)
+                Text("Working hardest").font(.subheadline.weight(.semibold)).foregroundStyle(Color.quiet)
                 ForEach(Array((v.top ?? []).prefix(5))) { a in
                     ViewThatFits(in: .horizontal) {
                         HStack {
                             Text(a.name).font(.subheadline).lineLimit(1)
                             Spacer()
-                            Text(Fmt.pct(a.cpu)).font(.subheadline.monospacedDigit()).foregroundStyle(Color.vital(min(a.cpu / 100, 1)))
-                            Text(Fmt.mem(a.memory)).font(.caption.monospacedDigit()).foregroundStyle(.secondary).frame(minWidth: 72, alignment: .trailing)
+                            Text(Fmt.pct(a.cpu)).font(.subheadline.monospacedDigit())
+                            Text(Fmt.mem(a.memory)).font(.caption.monospacedDigit()).foregroundStyle(Color.quiet).frame(minWidth: 72, alignment: .trailing)
                         }
                         VStack(alignment: .leading, spacing: 2) {
                             Text(a.name).font(.subheadline)
-                            Text("\(Fmt.pct(a.cpu)) · \(Fmt.mem(a.memory))").font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                            Text("\(Fmt.pct(a.cpu)) · \(Fmt.mem(a.memory))").font(.caption.monospacedDigit()).foregroundStyle(Color.quiet)
                         }
                     }
                 }
             }
+        }
+    }
+}
+
+/// What needs you, by the same rules as Home: the heart monitor never worries about something Home calls fine.
+enum HeartWords {
+    static func needsYou(_ v: Vitals, _ f: Factor) -> Bool {
+        switch f.id {
+        case "disk": return v.diskFreeFraction <= 0.1
+        case "battery": return v.battery.map { $0.percent < 20 && !$0.onAC } ?? (f.stress >= 0.75)
+        default: return f.stress >= 0.75
         }
     }
 }

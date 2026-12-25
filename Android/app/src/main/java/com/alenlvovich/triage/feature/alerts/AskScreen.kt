@@ -38,7 +38,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import com.alenlvovich.triage.ui.components.TriageCard
+import com.alenlvovich.triage.ui.components.ButtonKind
+import com.alenlvovich.triage.ui.components.MainButton
+import com.alenlvovich.triage.ui.components.themedCard
 import com.alenlvovich.triage.ui.theme.Triage
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonObject
@@ -56,18 +58,6 @@ fun AskHook() {
     }
 }
 
-/** On Home: something's waiting for you. */
-@Composable
-fun AskCard() {
-    val waiting by AskCenter.waiting.collectAsState()
-    val (computer, asks) = waiting.entries.minByOrNull { it.key }?.toPair() ?: return
-    val a = asks.first()
-    TriageCard(Modifier.clickable { AskCenter.open.value = AskCenter.Open(a.id, computer) }) {
-        Text(a.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = Triage.palette.text)
-        Text("On $computer, waiting for your answer. Tap to see it.", style = MaterialTheme.typography.bodySmall, color = Triage.palette.secondary)
-    }
-}
-
 @Composable
 private fun AskBody(o: AskCenter.Open) {
     val p = Triage.palette
@@ -79,6 +69,7 @@ private fun AskBody(o: AskCenter.Open) {
     var words by remember(o.id) { mutableStateOf("") }
     val picked = remember(o.id) { mutableStateMapOf<String, Set<String>>() }
     val other = remember(o.id) { mutableStateMapOf<String, String>() }
+    val history by AlertCenter.history.collectAsState()
     LaunchedEffect(o.id) {
         val l = AskCenter.reachable(o.computer, 30)
         if (l == null) { note = "Couldn't reach ${o.computer}. It's still waiting there."; return@LaunchedEffect }
@@ -99,7 +90,7 @@ private fun AskBody(o: AskCenter.Open) {
     Column(Modifier.fillMaxSize().safeDrawingPadding().padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(ask?.title ?: "Your AI", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = p.text)
+                Text(ask?.headline ?: "Your AI", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = p.text)
                 Text(listOfNotNull(ask?.folder?.takeIf { it.isNotEmpty() }?.let { "In $it" }, "on ${o.computer}").joinToString(" "), style = MaterialTheme.typography.bodySmall, color = p.secondary)
             }
             TextButton(onClick = { AskCenter.open.value = null }) { Text("Not now") }
@@ -108,8 +99,13 @@ private fun AskBody(o: AskCenter.Open) {
         if (a == null && note == null) CircularProgressIndicator()
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (a != null) {
+                if (a.kind == "permission") Text("${a.from} is waiting for your OK to run this on ${com.alenlvovich.triage.core.link.Computers.pretty(o.computer)}. If you don't know what it is, deny it.",
+                    color = p.text, style = MaterialTheme.typography.bodyLarge)
                 if (a.kind != "choice") SelectionContainer {
-                    Text(a.text, color = p.text, style = MaterialTheme.typography.bodyMedium, fontFamily = if (a.kind == "permission") FontFamily.Monospace else null)
+                    Text(a.text, if (a.kind == "permission") Modifier.fillMaxWidth().themedCard().padding(16.dp) else Modifier, color = p.text, style = MaterialTheme.typography.bodyMedium, fontFamily = if (a.kind == "permission") FontFamily.Monospace else null)
+                }
+                history.firstOrNull { it.id == a.id && it.told }?.let {
+                    Text("Asked ${com.alenlvovich.triage.feature.home.HomeText.ago(System.currentTimeMillis() / 1000.0 - it.at).substringBefore(",")} ago. It waits here for about an hour, then goes back to the computer.", color = p.secondary, style = MaterialTheme.typography.bodyMedium)
                 }
                 if (a.cut) Text("This is only the first part. It's too long to approve from here: see the rest on the computer.", color = p.warn, style = MaterialTheme.typography.bodySmall)
                 for (c in a.choices) {
@@ -131,13 +127,13 @@ private fun AskBody(o: AskCenter.Open) {
             }
             note?.let { Text(it, color = p.warn, style = MaterialTheme.typography.bodyMedium) }
         }
-        if (a != null) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            if (a.kind != "reply") OutlinedButton(onClick = { send(simple("deny", words)) }, Modifier.weight(1f), enabled = !working) { Text("Deny") }
+        if (a != null) com.alenlvovich.triage.ui.components.Handed { Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (a.kind != "reply") MainButton("Deny", Modifier.weight(1f), ButtonKind.Soft, enabled = !working) { send(simple("deny", words)) }
             when (a.kind) {
-                "permission" -> Button(onClick = { send(simple("allow")) }, Modifier.weight(1f), enabled = !working && !a.cut) { Text("Approve") }
-                "choice" -> { val ans = AskRule.answers(a.choices, picked, other); Button(onClick = { send(AskRule.choose(a.id, ans)) }, Modifier.weight(1f), enabled = !working && ans.size == a.choices.size) { Text("Send") } }
-                else -> Button(onClick = { send(simple("reply", words)) }, Modifier.weight(1f), enabled = !working && words.isNotBlank()) { Text("Send") }
+                "permission" -> MainButton("Approve", Modifier.weight(1f), enabled = !working && !a.cut) { send(simple("allow")) }
+                "choice" -> { val ans = AskRule.answers(a.choices, picked, other); MainButton("Send", Modifier.weight(1f), enabled = !working && ans.size == a.choices.size) { send(AskRule.choose(a.id, ans)) } }
+                else -> MainButton("Send", Modifier.weight(1f), enabled = !working && words.isNotBlank()) { send(simple("reply", words)) }
             }
-        }
+        } }
     }
 }

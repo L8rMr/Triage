@@ -174,7 +174,7 @@ final class Watch {
         r.sections.append(.init(title: "Tell me when", note: "You hear about it once, then not again until it has calmed down, and never twice in half an hour.", rows: WatchKind.all.map { k in
             Report.Row(id: k.id, title: k.title, sub: reading(k), on: on(k.id), flip: "on:\(k.id):\(on(k.id) ? 0 : 1)", picks: on(k.id) ? picks(k) : [])
         }))
-        var rows = [Report.Row(id: "phones", title: "Send to my phones too", sub: !Pro.isUnlocked ? "Part of Triage Pro. Alerts still show on this Mac." : RemoteServer.shared.devices.isEmpty ? "No phone is paired yet. Alerts still show on this Mac."
+        var rows = [Report.Row(id: "phones", title: "Send to my phones too", sub: !Pro.isUnlocked ? "Part of the full version. Alerts still show on this Mac." : RemoteServer.shared.devices.isEmpty ? "No phone is paired yet. Alerts still show on this Mac."
             : "iPhone, iPad, and Android, even with Triage closed.", on: toPhones, flip: "phones:\(toPhones ? 0 : 1)")]
         if !waiting.isEmpty {
             rows.append(.init(id: "stuck", title: "\(waiting.count) alert\(waiting.count == 1 ? "" : "s") waiting to go out", sub: AIPrefs.quietNow() ? "Held until your quiet hours end." : "This Mac couldn't reach your phones. It keeps trying for 12 hours.", tone: .warn))

@@ -59,6 +59,7 @@ fun Modifier.themedCard(p: Palette = Triage.palette): Modifier {
     val r = p.radius.dp
     val shape = if (p.radius == 0f) RectangleShape else RoundedCornerShape(r)
     return when (p.cardStyle) {
+        CardStyle.Quiet -> this.clip(shape).background(p.card, shape)
         CardStyle.Glass -> this.clip(shape).background(p.card, shape).border(0.5.dp, p.stroke.copy(alpha = 0.7f), shape)
         CardStyle.Flat -> this.clip(shape).background(p.card, shape).border(1.dp, p.stroke.copy(alpha = 0.6f), shape)
         CardStyle.Bevel -> this.background(p.card).drawBehind {
@@ -105,8 +106,7 @@ fun ThemeBackdrop(modifier: Modifier = Modifier, content: @Composable BoxScope.(
 
 @Composable
 fun SectionLabel(text: String, modifier: Modifier = Modifier) {
-    Text(text.uppercase(), modifier, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold,
-        letterSpacing = 1.sp, color = Triage.palette.secondary)
+    Text(text, modifier, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = Triage.palette.secondary)
 }
 
 /**

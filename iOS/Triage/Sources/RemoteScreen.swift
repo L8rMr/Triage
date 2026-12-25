@@ -281,7 +281,9 @@ struct RemoteScreen: View {
     @State private var hardwareKeys = false            // a hardware keyboard is attached
     @State private var showApps = false
     @State private var showShortcuts = false
-    @State private var chrome = true
+    @State private var showControls = false             // the computer's volume, sleep, and display
+    @State private var showHelp = false
+    @State private var chrome = Demo.shot != "remotebare"
     @State private var zoom: CGFloat = 1
     @State private var pan: CGSize = .zero
     @State private var shareShot: [UIImage] = []
@@ -300,7 +302,8 @@ struct RemoteScreen: View {
     @State private var sentSize: CGSize?              // the phone size the computer last fitted the window to
     @State private var fitTask: Task<Void, Never>?
 
-    var body: some View {
+    // in pieces: one expression this long is more than the compiler will check
+    private var stage: some View {
         GeometryReader { proxy in
             let fold = Self.fold(proxy)
             Group {
@@ -396,8 +399,29 @@ struct RemoteScreen: View {
         } message: {
             Text("This phone already answers prompts on this PC with a different code. Only use the new one if you reinstalled Triage or Windows on the PC. A program on the PC could show a fake setup screen to get your passwords.")
         }
+    }
+
+    private var controlsSheet: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack {
+                Text(Computers.display(link.macName)).font(.title2.weight(.bold))
+                Spacer()
+                Button { showControls = false } label: { Image(systemName: "xmark").font(.headline).foregroundStyle(Color.primary).frame(width: 44, height: 44) }.accessibilityLabel("Close")
+            }
+            ComputerControls(l: link) { showControls = false }
+            Spacer(minLength: 0)
+        }
+        .padding(20).themeBackdrop().presentationDetents([.height(330), .medium])
+    }
+
+    private var panels: some View {
+        stage
         .sheet(isPresented: $showApps) { AppSwitcher().environmentObject(link).presentationDetents([.medium, .large]) }
         .sheet(isPresented: $sharing) { ShareSheet(items: shareShot) }
+        .sheet(isPresented: $showControls) { controlsSheet }
+        .sheet(isPresented: $showHelp) {
+            ScrollView { Text(remoteHelp).frame(maxWidth: .infinity, alignment: .leading).padding(24) }.themeBackdrop().presentationDetents([.medium, .large])
+        }
         .sheet(isPresented: $showSwitcher) {
             WindowSwitcher(current: appID, computer: link.macName, pick: { pickApp($0) },
                            launch: { showSwitcher = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { showApps = true } })
@@ -422,6 +446,10 @@ struct RemoteScreen: View {
             stop()
             if let m = modeBeforeApp { mode = m; modeBeforeApp = nil }
         }
+    }
+
+    private var living: some View {
+        panels
         // Back from the background, or the link came back on a new road: the Mac's stream ended with the old
         // connection, so start a fresh one instead of showing a black screen.
         .onChange(of: scenePhase) { _, p in
@@ -436,6 +464,10 @@ struct RemoteScreen: View {
         .onChange(of: frames.ended) { _, e in if e { exit() } }
         .onChange(of: [soundPlays, soundQuiet]) { _, _ in Task { await syncSound() } }
         .onReceive(Timer.publish(every: 3, on: .main, in: .common).autoconnect()) { _ in if onWiFi != PathWatch.shared.onWiFi { onWiFi = PathWatch.shared.onWiFi } }
+    }
+
+    var body: some View {
+        living
         .persistentSystemOverlays(.hidden)
         // App mode's bottom bar swipes: the system's home swipe waits for a second swipe
         .defersSystemGestures(on: appID != nil ? .bottom : [])
@@ -627,6 +659,7 @@ struct RemoteScreen: View {
                 if W.pc {
                     Button { scanningPrompt = true } label: { Label("Answer Windows prompts from this phone…", systemImage: "lock.shield") }
                 }
+                Button { showHelp = true } label: { Label("How this screen works", systemImage: "questionmark.circle") }
                 Button { zoom = 1; pan = .zero } label: { Label("Reset Zoom", systemImage: "arrow.down.right.and.arrow.up.left") }
                 Button { screenshot() } label: { Label("Screenshot to iPhone", systemImage: "camera.viewfinder") }
                 Toggle(isOn: $clipAuto) { Label("Copy from \(W.mac) to iPhone automatically", systemImage: "doc.on.clipboard") }
@@ -742,23 +775,33 @@ struct RemoteScreen: View {
             .init(id: "both", symbol: "laptopcomputer", title: "Both", spoken: "Keyboard and trackpad"),
             .init(id: "trackpad", symbol: "rectangle.and.hand.point.up.left", title: "Trackpad"),
             .init(id: "keys", symbol: "rectangle.grid.3x2", title: "Keys", spoken: "Keyboard only"),
-        ], selection: $deckTab, titles: false)
+        ], selection: $deckTab, titles: false, under: true)
     }
 
     private func iconButton(_ symbol: String, _ label: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Image(systemName: symbol).font(.system(size: 16, weight: .semibold)).frame(width: 44, height: 44).contentShape(Rectangle())
+            VStack(spacing: 4) {
+                Image(systemName: symbol).font(.system(size: 16, weight: .medium)).frame(height: 18)
+                Text(label).font(.system(size: 11, weight: .semibold)).lineLimit(1).fixedSize()
+            }
+            .padding(.horizontal, 5).frame(minWidth: 40, minHeight: 50).contentShape(Rectangle())
         }
+        .foregroundStyle(.white)
         .accessibilityLabel(label)
     }
 
     private var tools: some View {
         HStack(spacing: 0) {
-            HelpTip(remoteHelp)
-            iconButton("bolt.fill", "Shortcuts") { showShortcuts = true }
+            iconButton("bolt", "Shortcuts") { showShortcuts = true }
             iconButton(appsOK ? "square.stack.3d.up" : "square.grid.2x2", "Apps") { if appsOK { showSwitcher = true } else { showApps = true } }
-            PasteButton(payloadType: String.self) { s in pasteOnMac(s.first ?? "") }
-                .labelStyle(.iconOnly).buttonBorderShape(.capsule).controlSize(.large)
+            // iOS's own paste button: it doesn't ask "Allow Paste?" every time
+            VStack(spacing: 2) {
+                PasteButton(payloadType: String.self) { s in pasteOnMac(s.first ?? "") }
+                    .labelStyle(.iconOnly).buttonBorderShape(.capsule).controlSize(.small).tint(.white.opacity(0.18)).frame(height: 24)
+                Text("Paste").font(.system(size: 11, weight: .semibold)).foregroundStyle(.white).accessibilityHidden(true)
+            }
+            .frame(minWidth: 40, minHeight: 50)
+            iconButton("speaker.wave.2", "Volume") { showControls = true }
         }
     }
 
@@ -783,6 +826,7 @@ struct RemoteScreen: View {
                 HStack(spacing: 4) { deckTabs; Spacer(minLength: 0); tools }
             }
         }
+        .handed()
         .tint(.white)
         .popover(isPresented: $showShortcuts) {
             shortcutGrid
@@ -846,6 +890,10 @@ struct RemoteScreen: View {
                 in: RoundedRectangle(cornerRadius: 16, style: .continuous)
             )
             .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Color.white.opacity(0.1)))
+            .overlay {
+                Text("Tap to click. Two fingers scroll,\nor tap for a right-click.").font(.footnote).multilineTextAlignment(.center)
+                    .foregroundStyle(.white.opacity(0.55)).allowsHitTesting(false).accessibilityHidden(true)
+            }
     }
 
     private func clickButton(_ title: String, _ b: String) -> some View {
@@ -896,12 +944,12 @@ struct RemoteScreen: View {
     }
 
     @ViewBuilder private var status: some View {
-        if let error {
+        if link.isDemo && frames.image == nil && UserDefaults.standard.string(forKey: "remoteFrame") == nil { SampleDesk { exit() }.frame(maxWidth: .infinity, maxHeight: .infinity).background(Color(red: 0.07, green: 0.08, blue: 0.075)) } else if let error {
             VStack(spacing: 12) {
                 Image(systemName: "display.trianglebadge.exclamationmark").font(.largeTitle)
                 Text(error).multilineTextAlignment(.center)
                 HStack {
-                    Button("Try again") { Task { await start() } }.buttonStyle(.borderedProminent)
+                    Button("Try again") { Task { await start() } }.buttonStyle(MainButton(wide: false))
                     Button("Close") { exit() }.buttonStyle(.bordered)
                 }
             }
@@ -1211,6 +1259,8 @@ private struct Segments: View {
     let options: [Option]
     @Binding var selection: String
     var titles = true
+    /// The word under the picture instead of beside it.
+    var under = false
     var changed: (String) -> Void = { _ in }
 
     var body: some View {
@@ -1223,15 +1273,24 @@ private struct Segments: View {
                     selection = o.id
                     changed(o.id)
                 } label: {
-                    HStack(spacing: 5) {
-                        Image(systemName: o.symbol).font(.system(size: 15, weight: .semibold))
-                        if titles { Text(o.title).font(.caption.weight(.semibold)).lineLimit(1).fixedSize() }
+                    Group {
+                        if under {
+                            VStack(spacing: 4) {
+                                Image(systemName: o.symbol).font(.system(size: 16, weight: .medium)).frame(height: 18)
+                                Text(o.title).font(.system(size: 11, weight: .semibold)).lineLimit(1).fixedSize()
+                            }
+                        } else {
+                            HStack(spacing: 5) {
+                                Image(systemName: o.symbol).font(.system(size: 15, weight: .semibold))
+                                if titles { Text(o.title).font(.caption.weight(.semibold)).lineLimit(1).fixedSize() }
+                            }
+                        }
                     }
-                    .padding(.horizontal, titles ? 10 : 0)
-                    .frame(minWidth: 44, minHeight: 44)
+                    .padding(.horizontal, under ? 7 : titles ? 10 : 0)
+                    .frame(minWidth: 44, minHeight: under ? 50 : 44)
                     .foregroundStyle(on ? Color.black : Color.white)
-                    .background(on ? Color.white : Color.clear, in: Capsule())
-                    .contentShape(Capsule())
+                    .background(on ? Color.white : Color.clear, in: RoundedRectangle(cornerRadius: under ? 14 : 22, style: .continuous))
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(o.spoken ?? o.title)
@@ -1240,7 +1299,7 @@ private struct Segments: View {
             }
         }
         .padding(2)
-        .background(Color.white.opacity(0.1), in: Capsule())
+        .background(Color.white.opacity(0.1), in: RoundedRectangle(cornerRadius: under ? 16 : 24, style: .continuous))
         .accessibilityElement(children: .contain)
         .accessibilityLabel(name)
         .animation(.snappy(duration: 0.2), value: selection)
@@ -1301,12 +1360,12 @@ private struct WindowSwitcher: View {
                     }
                     ForEach(groups) { g in
                         VStack(alignment: .leading, spacing: 6) {
-                            Text(g.app).font(.caption.weight(.semibold)).foregroundStyle(.secondary).padding(.horizontal, 20)
+                            Text(g.app).font(.caption.weight(.semibold)).foregroundStyle(Color.quiet).padding(.horizontal, 20)
                             ForEach(g.windows) { w in row(w) }
                         }
                     }
                     if frames.windows.isEmpty {
-                        Text("No app windows are open on the \(W.mac).").font(.footnote).foregroundStyle(.secondary)
+                        Text("No app windows are open on the \(W.mac).").font(.footnote).foregroundStyle(Color.quiet)
                             .frame(maxWidth: .infinity).padding(.top, 20)
                     }
                 }
@@ -1388,7 +1447,7 @@ private struct AppSwitcher: View {
                                 HStack {
                                     Text(a["name"] as? String ?? "App")
                                     Spacer()
-                                    if a["active"] as? Bool == true { Text("In front").font(.caption).foregroundStyle(.secondary) }
+                                    if a["active"] as? Bool == true { Text("In front").font(.caption).foregroundStyle(Color.quiet) }
                                 }
                             }
                         }
@@ -2108,5 +2167,39 @@ final class MirrorField: UITextField, UITextFieldDelegate {
             }
         }
         if !handled { super.pressesBegan(presses, with: event) }
+    }
+}
+
+/// The sample has no screen to send: a still picture of one, and what you'd be looking at.
+private struct SampleDesk: View {
+    let close: () -> Void
+    var body: some View {
+        VStack(spacing: 16) {
+            Canvas { g, size in
+                func r(_ x: Double, _ y: Double, _ w: Double, _ h: Double, _ c: Color, _ k: Double = 0.012) {
+                    g.fill(Path(roundedRect: CGRect(x: x * size.width, y: y * size.height, width: w * size.width, height: h * size.height), cornerRadius: k * size.width), with: .color(c))
+                }
+                let green = Color(red: 0.17, green: 0.8, blue: 0.61), amber = Color(red: 0.95, green: 0.7, blue: 0.24), coral = Color(red: 0.73, green: 0.23, blue: 0.11)
+                g.fill(Path(roundedRect: CGRect(origin: .zero, size: size), cornerRadius: 0.02 * size.width),
+                       with: .linearGradient(Gradient(colors: [Color(red: 0.04, green: 0.45, blue: 0.34), Color(red: 0.07, green: 0.2, blue: 0.29)]), startPoint: .zero, endPoint: CGPoint(x: size.width, y: size.height)))
+                r(0, 0, 1, 0.045, .black.opacity(0.33), 0)
+                r(0.10, 0.13, 0.52, 0.60, Color(white: 0.97)); r(0.10, 0.13, 0.14, 0.60, Color(white: 0.89))
+                for (i, c) in [coral, amber, green].enumerated() { r(0.113 + Double(i) * 0.022, 0.16, 0.014, 0.0215, c, 0.007) }
+                for i in 0..<6 {
+                    let y = 0.22 + Double(i) * 0.08
+                    r(0.27, y, 0.03, 0.045, Color(red: 0.61, green: 0.77, blue: 0.72), 0.005)
+                    r(0.315, y + 0.012, 0.16 + Double(i % 3) * 0.04, 0.02, Color(white: 0.74), 0.004)
+                }
+                for i in 0..<5 { r(0.12, 0.24 + Double(i) * 0.07, 0.09, 0.018, Color(white: 0.72), 0.004) }
+                r(0.46, 0.32, 0.44, 0.48, Color(red: 0.08, green: 0.13, blue: 0.11))
+                for i in 0..<7 { r(0.49, 0.39 + Double(i) * 0.05, 0.10 + Double((i * 5) % 7) * 0.035, 0.018, i % 3 == 0 ? green : Color(white: 0.38), 0.004) }
+                r(0.27, 0.875, 0.46, 0.095, .white.opacity(0.4), 0.02)
+                for i in 0..<8 { r(0.285 + Double(i) * 0.055, 0.892, 0.042, 0.06, [amber, Color.white, green, Color(red: 0.5, green: 0.71, blue: 0.84)][i % 4], 0.009) }
+            }
+            .aspectRatio(1.54, contentMode: .fit).frame(maxWidth: 640).accessibilityLabel("A picture of a computer's screen")
+            Text("This is a sample picture. With your own computer, its real screen is here, and your finger is the mouse.").multilineTextAlignment(.center)
+            Button("Close", action: close).buttonStyle(.bordered)
+        }
+        .foregroundStyle(.white).padding(16)
     }
 }

@@ -1,5 +1,15 @@
 package com.alenlvovich.triage.feature
 
+import com.alenlvovich.triage.ui.components.UndoOffer
+import com.alenlvovich.triage.ui.theme.Readable
+import com.alenlvovich.triage.ui.theme.Palette
+import com.alenlvovich.triage.core.link.args
+import com.alenlvovich.triage.core.link.Demo
+import com.alenlvovich.triage.core.pro.ProState
+import com.alenlvovich.triage.core.pro.Plan
+import com.alenlvovich.triage.feature.tools.ToolFind
+import com.alenlvovich.triage.feature.tools.toolGroups
+import com.alenlvovich.triage.feature.tools.allTools
 import com.alenlvovich.triage.core.link.Words
 import com.alenlvovich.triage.core.models.AppInfo
 import com.alenlvovich.triage.core.models.Battery
@@ -32,7 +42,6 @@ import com.alenlvovich.triage.feature.tools.pickOrder
 import com.alenlvovich.triage.feature.tools.plural
 import com.alenlvovich.triage.feature.tools.rate
 import com.alenlvovich.triage.feature.tools.signalWord
-import com.alenlvovich.triage.feature.tools.toolSections
 import com.alenlvovich.triage.core.models.WireJson
 import com.alenlvovich.triage.feature.tools.Drive
 import kotlinx.serialization.decodeFromString
@@ -51,17 +60,24 @@ class GlanceTest {
     private fun f(id: String, stress: Double, cause: String? = null, label: String = id) = Factor(id, id.uppercase(), label, stress, "", cause)
 
     @Test fun greeting() {
-        assertEquals("Still up", HomeText.greeting(3, null))
+        assertEquals("Good evening", HomeText.greeting(3, null))
         assertEquals("Good morning, Alen", HomeText.greeting(9, "Alen Lvovich"))
         assertEquals("Good afternoon", HomeText.greeting(13, "  "))
         assertEquals("Good evening, Sam", HomeText.greeting(20, "Sam"))
     }
 
-    @Test fun statusLine() {
-        assertEquals("Listening for Studio…", HomeText.status(null, "Studio"))
-        assertEquals("Studio is running easy. Nothing needs you right now.", HomeText.status(Vitals(factors = listOf(f("cpu", 0.1))), "Studio"))
-        assertEquals("Processor is busy. Xcode is doing the most.", HomeText.status(Vitals(factors = listOf(f("cpu", 0.8, "Xcode", "Processor"), f("mem", 0.4))), "Studio"))
-        assertEquals("Studio is working, but nothing's urgent.", HomeText.status(Vitals(factors = listOf(f("mem", 0.5))), "Studio"))
+    @Test fun oneSentence() {
+        assertEquals("Checking on Studio…", HomeText.sentence("Studio", 0, true, false, null))
+        assertEquals("Studio is on and doing well.", HomeText.sentence("Studio", 0, true, true, null))
+        assertEquals("Studio is busy with Xcode.", HomeText.sentence("Studio", 0, true, true, "Xcode"))
+        assertEquals("Studio is on and busy.", HomeText.sentence("Studio", 0, true, true, ""))
+        assertEquals("Studio isn't connected right now.", HomeText.sentence("Studio", 0, false, true, "Xcode"))
+        assertEquals("1 thing needs you.", HomeText.sentence("Studio", 1, true, true, "Xcode"))
+        assertEquals("2 things need you.", HomeText.sentence("Studio", 2, true, true, null))
+        assertEquals("Xcode", HomeText.busyWith(Vitals(factors = listOf(f("cpu", 0.8, "Xcode"), f("mem", 0.4)))))
+        assertNull(HomeText.busyWith(Vitals(factors = listOf(f("cpu", 0.6, "Xcode")))))
+        assertEquals("Calm", HomeText.pulse(77.0)); assertEquals("Busy", HomeText.pulse(120.0)); assertEquals("Working hard", HomeText.pulse(150.0))
+        assertEquals("23 of 36 GB", HomeText.memory(23.2 * 1_073_741_824, 36.0 * 1_073_741_824))
     }
 
     @Test fun relativeAge() {
@@ -96,7 +112,7 @@ class GlanceTest {
         assertEquals(0.0, HomeText.diskStress(Vitals(diskFree = 80.0, diskTotal = 100.0)), 1e-9)
         assertEquals(1.0, HomeText.diskStress(Vitals(diskFree = 5.0, diskTotal = 100.0)), 1e-9)
         assertEquals(0.0, HomeText.memStress(Vitals(memUsed = 4.0, memTotal = 16.0)), 1e-9)
-        assertEquals(true, HomeText.pairs(384f, 1f)); assertEquals(false, HomeText.pairs(384f, 1.3f)); assertEquals(false, HomeText.pairs(320f, 1f)); assertEquals(false, HomeText.pairs(800f, 1f))
+        assertEquals(0.65, HomeText.diskStress(Vitals(diskFree = 9.0, diskTotal = 100.0)), 1e-9)
         assertEquals(null, HomeText.attention(0.5, 0.5, "Chrome", 80.0, false))
         assertEquals(HomeText.Attention.Battery(8), HomeText.attention(0.95, 0.95, null, 8.0, false))
         assertEquals(HomeText.Attention.Disk(95), HomeText.attention(0.95, 0.95, null, 8.0, true))
@@ -113,14 +129,16 @@ class GlanceTest {
 
     @Test fun diagnosisLines() {
         assertNull(diagnosis(Vitals()))
-        assertEquals("Resting heart rate. Nothing needs you right now.", diagnosis(Vitals(factors = listOf(f("cpu", 0.2)))))
-        assertEquals("Pulse is up to 131. Xcode is doing most of the lifting.", diagnosis(Vitals(bpm = 131.6, factors = listOf(f("cpu", 0.8, "Xcode")))))
+        assertEquals("Doing well. Nothing here needs you.", diagnosis(Vitals(factors = listOf(f("cpu", 0.2)))))
+        assertEquals("Xcode is keeping the processor busy.", diagnosis(Vitals(bpm = 131.6, factors = listOf(f("cpu", 0.8, "Xcode")))))
         assertEquals("The processor is working hard.", diagnosis(Vitals(factors = listOf(f("cpu", 0.8)))))
-        assertEquals("Memory's tight. Chrome is holding the most.", diagnosis(Vitals(factors = listOf(f("mem", 0.8, "Chrome")))))
-        assertEquals("Your disk is 91% full. Files can help you find what's hogging it.",
+        assertEquals("Memory is nearly full. Chrome is using the most.", diagnosis(Vitals(factors = listOf(f("mem", 0.8, "Chrome")))))
+        assertEquals("Storage is 91% full.",
             diagnosis(Vitals(diskFree = 9.0, diskTotal = 100.0, factors = listOf(f("disk", 0.9)))))
-        assertEquals("Running warm. Give it some air, or close something heavy.", diagnosis(Vitals(factors = listOf(f("thermal", 0.9)))))
-        assertEquals("Battery's getting low. Time for the charger.", diagnosis(Vitals(factors = listOf(f("battery", 0.9)))))
+        assertEquals("It's running warm. Give it some air, or quit something heavy.", diagnosis(Vitals(factors = listOf(f("thermal", 0.9)))))
+        // never worries about something Home calls fine
+        assertEquals("Doing well. Nothing here needs you.", diagnosis(Vitals(diskFree = 20.0, diskTotal = 100.0, factors = listOf(f("disk", 0.8), f("mem", 0.6)))))
+        assertEquals("The battery is getting low. Time for the charger.", diagnosis(Vitals(factors = listOf(f("battery", 0.9)))))
     }
 
     @Test fun ecgShape() {
@@ -128,6 +146,13 @@ class GlanceTest {
         val peak = (0 until 1000).map { it / 1000.0 }.maxByOrNull { EcgEngine.pqrst(it, 60.0) }!!
         assertEquals(0.29, peak, 0.01)
         assertTrue(EcgEngine.pqrst(0.29, 60.0) > 0.9)
+        // every beat is as tall as the last, however the columns fall
+        val e = EcgEngine(150, kotlin.random.Random(1)); var t = 0L; repeat(600) { e.advance(t, 78.0, 150, false); t += 33 }
+        assertTrue("" + e.samples.max(), e.samples.max() > 0.95)
+        for (k in 1..39) {
+            val a = 0.29 - 0.0345 * k / 40; val c = (-2..2).map { EcgEngine.column(a + it * 0.0345, 0.0345, 78.0) }
+            assertTrue(c[2] > 0.95 && c[1] < 0.7 && c[3] < 0.7)            // one column at the top, whatever comes before and after
+        }
         // faster hearts pull T toward QRS (Bazett)
         val tSlow = (500 until 1000).map { it / 1000.0 }.maxByOrNull { EcgEngine.pqrst(it, 60.0) }!!
         val tFast = (350 until 1000).map { it / 1000.0 }.maxByOrNull { EcgEngine.pqrst(it, 150.0) }!!
@@ -272,11 +297,72 @@ class GlanceTest {
 
     @Test fun windowsWording() {
         val pc = Words(pc = true)
-        assertEquals("Fix a slow PC", toolSections(pc.mac)[2].first)
-        assertTrue(toolSections(pc.mac)[0].second.any { it.blurb == "The PC's clipboard history" })
-        val tools = howTopics(pc).first { it.first == "Tools" }.third
-        assertTrue(tools.last().contains("PC's Recycle Bin first"))
-        assertTrue(howTopics(Words(pc = false)).first { it.first == "Home" }.third[0].startsWith("Your Mac's heart rate"))
+        assertEquals("Settings › Phone", pc.phonePage); assertEquals("Settings › iPhone", Words(pc = false).phonePage)
+        assertTrue(howTopics(pc).first { it.first == "Tools" }.third.last().contains("PC's Recycle Bin first"))
+        assertTrue(howTopics(pc).first { it.first == "Connect" }.third.last().contains("Settings › Phone"))
+        assertTrue(howTopics(Words(pc = false)).first { it.first == "Home" }.third[0].contains("your Mac is doing"))
+    }
+
+    @Test fun tools() {
+        val ids = allTools.map { it.id }
+        assertEquals(ids.size, ids.toSet().size)                                  // hiding and pinning go by id
+        assertTrue(allTools.all { it.group in toolGroups })
+        assertTrue(listOf("space", "apps", "sound", "pdf").all { it in ids })       // the first pins
+        assertEquals("pdf", ToolFind.find("sign", allTools).first().id)
+        assertEquals("sound", ToolFind.find("volume", allTools).first().id)
+        assertTrue(ToolFind.find("slow", allTools).map { it.id }.containsAll(listOf("apps", "network")))
+        assertEquals("sleep", ToolFind.find("Sleep", allTools).first().id)
+        assertTrue(ToolFind.find("zzz", allTools).isEmpty())
+        // the same list as the iPhone, in the same order
+        val ios = generateSequence(java.io.File("").absoluteFile) { it.parentFile }.map { java.io.File(it, "iOS/Triage/Sources/ToolsScreen.swift") }.first { it.exists() }.readText()
+        val theirs = Regex("""\.init\(id: "(\w+)", title: "([^"]+)",.*group: "([^"]+)"""").findAll(ios).map { it.groupValues.drop(1) }.toList()
+        assertEquals(theirs, allTools.map { listOf(it.id, it.title, it.group) })
+    }
+
+    @Test fun neverTheLastCopy() {
+        assertTrue(Dupes.canMark("a", listOf("a", "b"), emptySet()))
+        assertFalse(Dupes.canMark("a", listOf("a", "b"), setOf("b")))
+        assertTrue(Dupes.canMark("a", listOf("a", "b", "c"), setOf("b")))
+    }
+
+    @Test fun plans() {
+        assertEquals("Free trial, 1 day left", Plan.Trial(1, null).title)
+        assertEquals("Everything is open on Studio. Buying it once keeps it that way.", Plan.Trial(9, "Studio").line)
+        assertFalse(Plan.Full("Studio").sells); assertTrue(Plan.Over("Studio").sells); assertTrue(Plan.Free.sells)
+        // a phone's own trial doesn't count on a computer whose trial is over: it would only be refused
+        val s = ProState(trialStarted = true, trialDaysLeft = 9)
+        assertTrue(s.isUnlocked); assertFalse(s.copy(refusedBy = "Studio").isUnlocked)
+        assertEquals(Plan.Over("Studio"), s.copy(refusedBy = "Studio").plan)
+        assertEquals(Plan.Full("Studio"), s.copy(viaComputer = "Studio").plan)
+        assertEquals(Plan.Trial(5, "Studio"), s.copy(viaComputer = "Studio", viaTrialDays = 5).plan)
+    }
+
+    @Test fun readableButtons() {
+        for (p in Palette.all + Palette.triageDark) {
+            val l = Readable.luminance(p.accent); val on = Readable.luminance(Readable.on(p.accent))
+            val r = (maxOf(l, on) + 0.05) / (minOf(l, on) + 0.05)
+            assertTrue("${p.name}: $r", r >= 3.0)
+        }
+        for (p in listOf(Palette.all.first { it.id == "vitalos" }, Palette.triageDark)) for (c in listOf(p.text, p.secondary, p.accent, p.warn, p.heat)) for (b in listOf(p.bg, p.card)) {
+            val x = Readable.luminance(c); val y = Readable.luminance(b)
+            assertTrue("$c on $b", (maxOf(x, y) + 0.05) / (minOf(x, y) + 0.05) >= 4.5)
+        }
+    }
+
+    @Test fun sampleMac() {
+        val dir = generateSequence(java.io.File("").absoluteFile) { it.parentFile }.first { java.io.File(it, "iOS/Triage/sample.json").exists() }
+        val mine = java.io.File(dir, "Android/app/src/main/assets/sample.json").readText()
+        assertEquals(java.io.File(dir, "iOS/Triage/sample.json").readText(), mine)       // both phones carry the same one
+        Demo.read = { mine }
+        assertTrue(Demo.vitals()!!.memTotal > 0); assertTrue("space" in Demo.ops)
+        val g = WireJson.decodeFromJsonElement(Glance.serializer(), Demo.answer("glance", args()))
+        assertTrue(abs(System.currentTimeMillis() / 1000.0 - g.heart.last().t) < 2 * 86_400)      // its times are moved to now
+        assertTrue(runCatching { Demo.answer("trash", args("paths" to listOf("x"))) }.isFailure)
+    }
+
+    @Test fun putBackWords() {
+        assertEquals("Put back", UndoOffer.result(1, 0)); assertEquals("Put back 3 files", UndoOffer.result(3, 0))
+        assertTrue(UndoOffer.result(2, 1).startsWith("2 put back. 1 couldn't be"))
     }
 
     @Test fun driveDecodesInternalKey() {

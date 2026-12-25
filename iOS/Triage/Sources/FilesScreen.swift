@@ -13,9 +13,18 @@ struct FilesScreen: View {
     var body: some View { PlacesScreen(path: path, phone: $phone).environmentObject(phone && path == nil ? MacLink.phone : link).id(phone) }
 }
 
+/// This iPhone's own files don't need a computer.
+struct PhoneOnlyFiles: View {
+    let done: () -> Void
+    var body: some View {
+        NavigationStack { PlacesScreen(path: nil, phone: .constant(true), only: done).environmentObject(MacLink.phone) }
+    }
+}
+
 private struct PlacesScreen: View {
     let path: String?
     @Binding var phone: Bool
+    var only: (() -> Void)? = nil          // no computer: a Close button instead of the tab's own bar
     @ObservedObject private var share = PhoneShare.shared
     @Environment(\.scenePhase) private var scene
     @EnvironmentObject var link: MacLink
@@ -34,8 +43,8 @@ private struct PlacesScreen: View {
     private var placesList: some View {
         List {
             if let results {
-                Section("Results") {
-                    if results.isEmpty { Text("Nothing matched.").foregroundStyle(.secondary) }
+                Section(header: Text("Results").head()) {
+                    if results.isEmpty { Text("Nothing matched.").foregroundStyle(Color.quiet) }
                     ForEach(results) { e in
                         NavigationLink(value: e.isDir ? e : FileEntry(name: (e.path as NSString).deletingLastPathComponent, path: (e.path as NSString).deletingLastPathComponent, dir: true)) {
                             FileRow(entry: e, subtitle: (e.path as NSString).deletingLastPathComponent.tildePath(home: link.info?.home))
@@ -43,7 +52,7 @@ private struct PlacesScreen: View {
                     }
                 }
             } else {
-                Section { WhoseFiles(phone: $phone) }
+                if only == nil { Section { WhoseFiles(phone: $phone) } }
                 Section {
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 8) {
@@ -54,8 +63,8 @@ private struct PlacesScreen: View {
                     }
                     .listRowBackground(Color.clear)
                     .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
-                } header: { Text(link.local ? "Ask this iPhone" : "Ask your \(W.mac)") }
-                Section("Places on \(link.macName)") {
+                } header: { Text(link.local ? "Ask this iPhone" : "Ask your \(W.mac)").head() }
+                Section(header: Text("Places on \(link.macName)").head()) {
                     ForEach(places) { p in
                         NavigationLink(value: FileEntry(name: p.name, path: p.path, dir: true)) {
                             Label(p.name, systemImage: p.symbol)
@@ -70,7 +79,7 @@ private struct PlacesScreen: View {
         .scrollContentBackground(.hidden)
         .themeBackdrop()
         .navigationTitle("Files")
-        .helpTip(link.local ? "Browse this iPhone's photos and the folders you've picked. Ask in plain words (“largest videos”). Tap to open; long-press for Share, Send to a computer, Move, Rename, Info, and more." : "Browse your \(W.mac)'s folders. Ask in plain words (“big files in Downloads”). Tap a file to open it; long-press for Share, Open on \(W.mac), Move, Rename, Info, and more.")
+        .modifier(FilesTop(only: only, help: link.local ? "Browse this iPhone's photos and the folders you've picked. Ask in plain words (“largest videos”). Tap to open; long-press for Share, Send to a computer, Move, Rename, Info, and more." : "Browse your \(W.mac)'s folders. Ask in plain words (“big files in Downloads”). Tap a file to open it; long-press for Share, Open on \(W.mac), Move, Rename, Info, and more."))
         .navigationDestination(for: FileEntry.self) { e in FolderScreen(path: e.path).environmentObject(link) }
         // Results get the full folder screen: tap opens the file, long-press for every action.
         .navigationDestination(isPresented: Binding(get: { asked != nil }, set: { if !$0 { asked = nil } })) {
@@ -89,6 +98,14 @@ private struct PlacesScreen: View {
         let q = query.trimmingCharacters(in: .whitespaces)
         guard !q.isEmpty else { return }
         asked = q
+    }
+}
+
+private struct FilesTop: ViewModifier {
+    let only: (() -> Void)?
+    let help: String
+    func body(content: Content) -> some View {
+        if let only { content.toolbar { ToolbarItem(placement: .topBarLeading) { Button("Close", action: only) } } } else { content.tabTop(help) }
     }
 }
 
@@ -129,6 +146,7 @@ struct FolderScreen: View {
     @State private var error: String?
     @State private var toast: String?
     @State private var editing: PDFSource?
+    @State private var converting: FileEntry?
     @State private var showFolder: FileEntry?
 
     private var shown: [FileEntry] {
@@ -159,6 +177,7 @@ struct FolderScreen: View {
             .task(id: "\(path)|\(hidden)") {
                 if let q = initialQuery, results == nil { query = q; await search() } else if !global { await load() }
             }
+            .navigationDestination(item: $converting) { f in ConverterScreen(files: [f]).environmentObject(link) }
             .navigationDestination(item: $showFolder) { f in FolderScreen(path: f.path).environmentObject(link) }
             .fullScreenCover(item: $editing) { src in NavigationStack { PDFEditView(source: src) }.environmentObject(link) }
             .refreshable { if results != nil { await search() } else { await load() } }
@@ -223,15 +242,21 @@ struct FolderScreen: View {
     }
 
     private var empty: some View {
-        Text(results != nil ? "Nothing matched." : "This folder is empty.").foregroundStyle(.secondary).frame(maxWidth: .infinity).padding(.top, 40)
+        Text(results != nil ? "Nothing matched." : "This folder is empty.").foregroundStyle(Color.quiet).frame(maxWidth: .infinity).padding(.top, 40)
     }
 
     @ViewBuilder private func row(_ e: FileEntry) -> some View {
         Group {
             if e.isDir && !selecting {
                 NavigationLink(value: e) { FileRow(entry: e, subtitle: where_(e)) }
-            } else {
+            } else if selecting {
                 Button { tap(e) } label: { FileRow(entry: e, subtitle: where_(e)) }.buttonStyle(.plain)
+            } else {
+                HStack(spacing: 4) {
+                    Button { tap(e) } label: { FileRow(entry: e, subtitle: where_(e)) }.buttonStyle(.plain)
+                    Menu { menu(e) } label: { Image(systemName: "ellipsis").foregroundStyle(Color.quiet).frame(width: 40, height: 44).contentShape(Rectangle()).padding(.vertical, -6) }
+                        .accessibilityLabel("More for \(e.shown)")
+                }
             }
         }
         .tag(e.id)
@@ -281,8 +306,9 @@ struct FolderScreen: View {
             a.append(FileAction(title: "Open", symbol: "eye") { open(e) })
             a.append(FileAction(title: link.local ? "Share" : "Share or Save to iPhone", symbol: "square.and.arrow.up") { save([e]) })
             if !link.local, (e.name as NSString).pathExtension.lowercased() == "pdf" {
-                a.append(FileAction(title: "Edit PDF", symbol: "pencil.tip.crop.circle") { editPDF(e) })
+                a.append(FileAction(title: "Sign or Edit PDF", symbol: "signature") { editPDF(e) })
             }
+            if !link.local, link.canEdit { a.append(FileAction(title: "Convert…", symbol: "arrow.triangle.2.circlepath") { converting = e }) }
         }
         if results != nil {
             a.append(FileAction(title: "Show Enclosing Folder", symbol: "folder") {
@@ -349,7 +375,7 @@ struct FolderScreen: View {
                 Menu {
                     if link.local, !inTrash, !inPhotos, path != "/" { Button { newName = "New Folder"; makingFolder = true } label: { Label("New Folder", systemImage: "folder.badge.plus") } }
                     if link.canEdit, !link.local {
-                        Section("Send to \(link.macName)") {
+                        Section(header: Text("Send to \(link.macName)").head()) {
                             Button { importing = true } label: { Label("Files from iPhone", systemImage: "doc.badge.arrow.up") }
                             Button { showPhotos = true } label: { Label("Photos & Videos", systemImage: "photo.badge.arrow.down") }
                             Button { newName = "New Folder"; makingFolder = true } label: { Label("New Folder", systemImage: "folder.badge.plus") }
@@ -383,7 +409,7 @@ struct FolderScreen: View {
                 Button { pickItems = picked; pickOp = "copy" } label: { Label("Copy", systemImage: "doc.on.doc") }.disabled(!link.canEdit || picked.isEmpty)
                 Spacer()
                 Text(selection.isEmpty ? "Select" : "\(selection.count) · \(Fmt.bytes(picked.compactMap(\.size).reduce(0, +)))")
-                    .font(.footnote.monospacedDigit()).foregroundStyle(.secondary)
+                    .font(.footnote.monospacedDigit()).foregroundStyle(Color.quiet)
                 Spacer()
                 Button(role: .destructive) { confirmTrash = picked.filter { $0.trashable == true } } label: { Label("Trash", systemImage: "trash") }
                     .disabled(!link.canEdit || picked.filter { $0.trashable == true }.isEmpty)
@@ -410,7 +436,7 @@ struct FolderScreen: View {
             VStack(spacing: 10) {
                 ProgressView(value: progress).progressViewStyle(.linear).frame(width: 180).tint(.phosphor)
                 Text(busy).font(.footnote.weight(.semibold)).multilineTextAlignment(.center)
-                Text("\(Int(progress * 100))%").font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                Text("\(Int(progress * 100))%").font(.caption.monospacedDigit()).foregroundStyle(Color.quiet)
             }
             .padding(20)
             .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
@@ -641,11 +667,11 @@ struct FileRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(entry.shown).lineLimit(1)
                 Text(rowLine)
-                    .font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                    .font(.caption).foregroundStyle(Color.quiet).lineLimit(1)
             }
             Spacer()
             if let s = entry.size, !entry.isDir {
-                Text(Fmt.bytes(s)).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                Text(Fmt.bytes(s)).font(.caption.monospacedDigit()).foregroundStyle(Color.quiet)
             }
         }
         .contentShape(Rectangle())
@@ -663,7 +689,7 @@ struct FileCell: View {
                     if selected { Image(systemName: "checkmark.circle.fill").foregroundStyle(.white, Color.phosphor).font(.title3).offset(x: 6, y: 6) }
                 }
             Text(entry.shown).font(.caption).lineLimit(2).multilineTextAlignment(.center)
-            if let s = entry.size, !entry.isDir { Text(Fmt.bytes(s)).font(.caption2.monospacedDigit()).foregroundStyle(.secondary) }
+            if let s = entry.size, !entry.isDir { Text(Fmt.bytes(s)).font(.caption2.monospacedDigit()).foregroundStyle(Color.quiet) }
             if let m = entry.modified { Text(Fmt.shortStamp(m)).font(.caption2.monospacedDigit()).foregroundStyle(.tertiary).lineLimit(1) }
         }
         .frame(maxWidth: .infinity)
@@ -694,7 +720,7 @@ struct ThumbView: View {
             } else {
                 Image(systemName: entry.symbol)
                     .resizable().scaledToFit().padding(entry.isDir ? 2 : 6)
-                    .foregroundStyle(entry.isDir ? Color.folder : .secondary)
+                    .foregroundStyle(entry.isDir ? Color.folder : Color.quiet)
             }
         }
         .task(id: entry.path) {
@@ -740,7 +766,7 @@ private struct FileInfo: View {
                     Button(role: a.destructive ? .destructive : nil) { dismiss(); a.run() } label: { Label(a.title, systemImage: a.symbol) }
                 }
             } footer: {
-                if entry.trashable != true { Text("Triage protects system, Library, and hidden files from remote changes.") }
+                if entry.trashable != true { Text("Triage protects system, Library, and hidden files from remote changes.").head() }
             }
         }
         .navigationTitle("Info")

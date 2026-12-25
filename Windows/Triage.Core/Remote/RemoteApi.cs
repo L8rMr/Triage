@@ -26,6 +26,7 @@ public static partial class RemoteApi
     {
         "quitApp", "trash", "emptyTrash", "clean", "open", "reveal", "sleepDisplay", "sleepMac", "rename", "mkdir", "move", "copy",
         "upload", "setClipboard", "keepAwake", "clips", "endProcess",
+        "undoList", "undoRun",     // the last day's changes from a phone, and putting one back
         "aiAsks", "aiAnswer",      // what an AI agent wants to do, and saying yes to it: Full control only
     }.Concat(ToolWriteOps));
 
@@ -132,7 +133,7 @@ public static partial class RemoteApi
                 RemoteServer.Shared.Record(s.DeviceName, "Emptied the Recycle Bin");
                 return new D();
         }
-        var r = await Desktop.Ops.Handle(op, a, s) ?? await More(op, a, s) ?? await Tools(op, a, s);
+        var r = await Desktop.Ops.Handle(op, a, s) ?? await More(op, a, s) ?? RemoteUndo.Ops(op, a, s) ?? await Tools(op, a, s);
         return r ?? throw new RemoteError($"Unknown request {op}");
     }
 
@@ -414,6 +415,16 @@ public static partial class RemoteApi
         if (paths.Count == 0 || paths.Count > 500) throw new RemoteError("Pick between 1 and 500 items");
         var trashed = new List<string>();
         var failed = new List<D>();
+        // Duplicate Finder: whatever the phone ticked, one copy of every file stays
+        foreach (var g in (a["groups"] as JsonArray)?.OfType<JsonArray>().Select(x => x.Select(v => v?.ToString() ?? "").ToList()) ?? Enumerable.Empty<List<string>>())
+        {
+            // (only copies that are really there count: one deleted a minute ago can't be the one that stays)
+            var real = g.Where(File.Exists).ToList();
+            if (real.Count == 0 || !real.All(paths.Contains)) continue;
+            var last = real[0];
+            paths.Remove(last);
+            failed.Add(new D { ["path"] = last, ["error"] = "It's the last copy, so it stays" });
+        }
         foreach (var p in paths)
         {
             if (!Trashable(p)) { failed.Add(new D { ["path"] = p, ["error"] = "Protected location" }); continue; }

@@ -11,6 +11,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.em
@@ -36,30 +37,42 @@ fun TriageTheme(content: @Composable () -> Unit) {
 
 @Composable
 fun TriageTheme(p: Palette, content: @Composable () -> Unit, custom: Map<String, Int> = emptyMap()) {
-    val onAccent = if (p.accent.luminance() > 0.5f) Color.Black else Color.White
+    val onAccent = Readable.on(p.accent)
     val colors = if (p.dark) darkColorScheme(
         primary = p.accent, onPrimary = onAccent, secondary = p.accent, background = p.bg, onBackground = p.text,
         surface = p.card, onSurface = p.text, surfaceVariant = p.card, onSurfaceVariant = p.secondary,
-        surfaceContainer = p.card, surfaceContainerHigh = p.card, outline = p.stroke, outlineVariant = p.stroke, error = p.warn,
+        surfaceContainer = p.card, surfaceContainerHigh = p.card, outline = p.secondary, outlineVariant = p.stroke, error = p.warn, onError = Readable.on(p.warn),
+        // the picked segment and chip, and the round buttons, in the theme's color (Material's own is purple)
+        secondaryContainer = p.accent.copy(alpha = 0.16f).compositeOver(p.card), onSecondaryContainer = p.text, primaryContainer = p.accent, onPrimaryContainer = onAccent,
+        surfaceContainerLow = p.bg, surfaceContainerHighest = p.text.copy(alpha = 0.12f).compositeOver(p.card), surfaceContainerLowest = p.card,
     ) else lightColorScheme(
         primary = p.accent, onPrimary = onAccent, secondary = p.accent, background = p.bg, onBackground = p.text,
         surface = p.card, onSurface = p.text, surfaceVariant = p.card, onSurfaceVariant = p.secondary,
-        surfaceContainer = p.card, surfaceContainerHigh = p.card, outline = p.stroke, outlineVariant = p.stroke, error = p.warn,
+        surfaceContainer = p.card, surfaceContainerHigh = p.card, outline = p.secondary, outlineVariant = p.stroke, error = p.warn, onError = Readable.on(p.warn),
+        // the picked segment and chip, and the round buttons, in the theme's color (Material's own is purple)
+        secondaryContainer = p.accent.copy(alpha = 0.16f).compositeOver(p.card), onSecondaryContainer = p.text, primaryContainer = p.accent, onPrimaryContainer = onAccent,
+        surfaceContainerLow = p.bg, surfaceContainerHighest = p.text.copy(alpha = 0.12f).compositeOver(p.card), surfaceContainerLowest = p.card,
     )
     // Appearance › Colors: each kind of control takes its own color, or "All buttons", or the theme's
     fun pick(kind: String) = (custom[kind] ?: custom["all"])?.let { Color(it) }
-    fun on(c: Color) = if (c.luminance() > 0.5f) Color.Black else Color.White
+    fun on(c: Color) = Readable.on(c)
     var scheme = colors
     pick("buttons")?.let { scheme = scheme.copy(primary = it, onPrimary = on(it)) }
     pick("choices")?.let { scheme = scheme.copy(secondaryContainer = it.copy(alpha = 0.35f), onSecondaryContainer = p.text) }
     pick("floating")?.let { scheme = scheme.copy(primaryContainer = it, onPrimaryContainer = on(it)) }
     custom["danger"]?.let { Color(it) }?.let { scheme = scheme.copy(error = it, onError = on(it)) }
+    // the clock and signal at the top read against the page, whatever the phone's own setting
+    val view = androidx.compose.ui.platform.LocalView.current
+    if (!view.isInEditMode) androidx.compose.runtime.SideEffect {
+        (view.context as? android.app.Activity)?.window?.let { w ->
+            androidx.core.view.WindowCompat.getInsetsController(w, view).run { val light = Readable.luminance(p.bg) > 0.4; isAppearanceLightStatusBars = light; isAppearanceLightNavigationBars = light }
+        }
+    }
     CompositionLocalProvider(LocalPalette provides p) {
         MaterialTheme(colorScheme = scheme, typography = typography(p), content = content)
     }
 }
 
-private fun Color.luminance(): Float = 0.2126f * red + 0.7152f * green + 0.0722f * blue
 
 /** Every text style in the theme's face (monospace for mono themes), scaled like the iPhone's fontScale. */
 private fun typography(p: Palette): Typography {

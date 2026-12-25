@@ -75,6 +75,8 @@ jobs:
         run: .build/release/Triage --crash-check
       - name: GPU, camera and mic, crash, and browser reports
         run: .build/release/Triage --report-check
+      - name: Putting back what a phone moved
+        run: .build/release/Triage --undo-check
       - name: Answering an AI agent from the phone
         run: .build/release/Triage --ask-check
       - name: A password box waiting with nobody there

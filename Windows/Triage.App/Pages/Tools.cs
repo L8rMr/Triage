@@ -356,7 +356,7 @@ public sealed class AutopilotPage : PageBase
         var matches = RuleStore.Shared.Matches(r).Count;
         var v = Ui.V(10,
             Ui.Row(Ui.H(10, Ui.Toggle("", r.Enabled, on => { r.Enabled = on; Save(); }), name), Ui.H(6,
-                Ui.Btn($"Run now ({matches})", () => { var moved = RuleStore.Shared.Run(r); Shell.Toast($"“{r.Name}”: {ToolPages.Plural(moved.Count, "file")}", () => FileOps.MoveBack(moved)); }, small: true),
+                Ui.Btn($"Run now ({matches})", () => { var moved = RuleStore.Shared.Run(r); Shell.Toast($"“{r.Name}”: {ToolPages.Plural(moved.Count, "file")}", () => { FileOps.MoveBack(moved); Triage.Remote.RemoteUndo.Rest(moved.Select(m => m.from)); }); }, small: true),
                 Ui.IconBtn("trash", () => { RuleStore.Shared.Rules.Remove(r); Save(); }, "Delete rule"))),
             Ui.H(8, Ui.T("When", 12, color: Look.Secondary), kind, Ui.T("in", 12, color: Look.Secondary), folder,
                 Ui.IconBtn("folder", () => { var d = new Microsoft.Win32.OpenFolderDialog(); if (d.ShowDialog() == true) { r.Folder = d.FolderName; Save(); } }, "Choose")),
