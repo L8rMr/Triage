@@ -21,6 +21,8 @@ struct Palette {
     var ruleRaised: Color, trackRaised: Color
     /// Things a chart has to tell apart, in order.
     var series: [Color]
+    /// A folder in a list. nil: the accent.
+    var folder: Color? = nil
 
     /// Straight from the kit. A skin changes what it wants afterward.
     init(_ k: Kit) {
