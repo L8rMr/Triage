@@ -94,7 +94,7 @@ sealed class Shell95 : ShellView
 
     MenuItem Item(string marked, Action act, string keys = "", bool on = true, bool ticked = false, string hint = "")
     {
-        var m = new MenuItem { Header = s.Keyed(marked), InputGestureText = keys, IsEnabled = on, IsChecked = ticked, Tag = marked.IndexOf('_') is var i && i >= 0 ? char.ToUpperInvariant(marked[i + 1]) : ' ' }; AutomationProperties.SetName(m, Win95Skin.Plain(marked)); m.Click += (_, _) => act();
+        var m = new MenuItem { Header = on ? s.Keyed(marked) : s.Drained(marked), InputGestureText = keys, IsEnabled = on, IsChecked = ticked, Tag = marked.IndexOf('_') is var i && i >= 0 ? char.ToUpperInvariant(marked[i + 1]) : ' ' }; AutomationProperties.SetName(m, Win95Skin.Plain(marked)); m.Click += (_, _) => act();
         if (hint.Length > 0) Hint(m, hint); return m;
     }
     MenuItem More(string marked, IEnumerable<MenuItem> kids) { var m = Item(marked, () => { }); foreach (var k in kids) m.Items.Add(k); return m; }
@@ -191,19 +191,21 @@ sealed class Shell95 : ShellView
     const int Step = 19;
     void Draw()
     {
-        var files = Nav.IsFiles(route); var places = files ? Nav.Places().Where(p => p.Section != "Phones" || true).ToList() : new(); var pinned = Nav.Pinned; double row = 16 + G, room = treeView.ViewportHeight > 0 ? treeView.ViewportHeight - 6 : 628;
+        var files = Nav.IsFiles(route); var places = files ? Nav.Places().Where(p => p.Section != "Phones" || true).ToList() : new(); var pinned = Nav.Pinned; double row = 16 + G, room = treeView.ActualHeight > 0 ? treeView.ActualHeight - 6 : 628;
         bool Open(string id, bool usual) => hand.TryGetValue(id, out var h) ? h : usual; var filesOpen = Open("files", files); if (filesOpen && places.Count == 0) places = Nav.Places();
         var groups = Tools.Categories.Select(c => (name: c, tools: Tools.In(c).Where(t => t.Id is not ("clean" or "apps" or "hardware" or "alerts")).ToList())).ToList(); var toolsOpen = Open("tools", true); var pinnedOpen = Open("pinned", true);
         // fold just enough of the tool groups, from the bottom, that Pinned, Alerts, and Settings stay in view; all four when Files is open
-        var show = Nav.Main; double need = 1 + show.Count + (filesOpen ? places.Count : 0) + (toolsOpen ? 4 : 0) + (pinned.Count > 0 ? 1 + (pinnedOpen ? pinned.Count : 0) : 0) + 2; var folded = new HashSet<string>(); var fits = need + (toolsOpen ? groups.Sum(g => g.tools.Count) : 0);
-        foreach (var g in Enumerable.Reverse(groups)) { if (hand.ContainsKey(g.name) || fits * row <= room) continue; folded.Add(g.name); if (!filesOpen) fits -= g.tools.Count; } if (hand.TryGetValue("", out _)) folded.Clear();
-        var on = route.StartsWith("tool:") ? route : ""; if (on != "" && !pinned.Any(p => p.Route == on) && groups.FirstOrDefault(g => g.tools.Any(t => Tools.Route(t) == on)).name is { } has) folded.Remove(has);
+        var on = route.StartsWith("tool:") ? route : ""; var has = on != "" && !pinned.Any(p => p.Route == on) ? groups.FirstOrDefault(g => g.tools.Any(t => Tools.Route(t) == on)).name : null; var show = Nav.Main; double need = 1 + show.Count + (filesOpen ? places.Count : 0) + (toolsOpen ? 4 : 0) + (pinned.Count > 0 ? 1 + (pinnedOpen ? pinned.Count : 0) : 0) + 2; var folded = new HashSet<string>(); var fits = need + (toolsOpen ? groups.Sum(g => g.tools.Count) : 0);
+        if (filesOpen && fits * row > room) folded.UnionWith(groups.Select(g => g.name).Where(n => !hand.ContainsKey(n)));
+        // the smallest that is enough by itself, else from the bottom
+        else while (fits * row > room) { var left = groups.Where(g => !folded.Contains(g.name) && g.name != has && !hand.ContainsKey(g.name)).ToList(); if (left.Count == 0) break; var over = Math.Ceiling(fits - room / row); var g = left.Where(x => x.tools.Count >= over).OrderBy(x => x.tools.Count).FirstOrDefault(); if (g.name == null) g = left[^1]; folded.Add(g.name); fits -= g.tools.Count; }
+        if (has != null) folded.Remove(has);
         var key = $"{route}|{filesOpen}{toolsOpen}{pinnedOpen}|{string.Join(",", folded)}|{string.Join(",", show.Select(i => i.Id))}|{string.Join(",", pinned.Select(i => i.Id))}|{string.Join(",", places.Select(p => p.Name))}|{Needs.Count}|{string.Join(",", hand.Select(h => h.Key + h.Value))}"; if (key == drawn) return; drawn = key;
 
         var had = tree.IsKeyboardFocusWithin; tree.Children.Clear();
         Press Node(string icon, string name, Action act, bool[] lines, bool last, bool? open, string? id, bool lit, string? sayAs = null)
         {
-            var words = new Name95 { Child = Ui.Lbl(name), On = lit, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(2, 0, 0, 0) }; void Flip() { hand[id!] = !(open == true); drawn = ""; Draw(); }
+            var words = new Name95(false) { Child = Ui.Lbl(name), On = lit, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(2, 0, 0, 0) }; void Flip() { hand[id!] = !(open == true); drawn = ""; Draw(); }
             var d = new DockPanel(); if (lines.Length > 0 || id != null || icon != "computer") { var t = new Twig95(lines, last, open, row, Flip); DockPanel.SetDock(t, Dock.Left); d.Children.Add(t); }
             var g = new Glyph95(icon); DockPanel.SetDock(g, Dock.Left); d.Children.Add(g); d.Children.Add(words);
             var p = new Press(Part.NavChild, d, act, sayAs ?? name) { Height = row, Padding = default, HorizontalContentAlignment = HorizontalAlignment.Stretch, VerticalContentAlignment = VerticalAlignment.Stretch, Cursor = Cursors.Arrow, On = lit, Kind = System.Windows.Automation.Peers.AutomationControlType.TreeItem };

@@ -28,7 +28,21 @@ sealed class Frame95 : Decorator
 }
 
 /// The heads of a list. Told apart so a page can put its rows in the same white well.
-sealed class Head95 : Decorator { }
+sealed class Head95 : Decorator
+{
+    // a page may leave room at the end for its own scroll bar; in a well there isn't any to leave
+    public Head95() { Loaded += (_, _) => { if (Margin.Right == 8) Margin = default; if (Parent is StackPanel p && p.Children.IndexOf(this) < p.Children.Count - 1) (Skin.Current as Win95Skin)?.Gather(p); }; }
+}
+/// Words under a chart, each where it belongs: the first at the start, the last at the end, the rest centered on their place.
+sealed class Marks95 : Panel
+{
+    protected override Size MeasureOverride(Size a) { double h = 0; foreach (UIElement e in Children) { e.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity)); h = Math.Max(h, e.DesiredSize.Height); } return new Size(0, h); }
+    protected override Size ArrangeOverride(Size f)
+    {
+        var n = Children.Count; for (var i = 0; i < n; i++) { var w = Children[i].DesiredSize.Width; var k = n < 2 ? 0 : i / (double)(n - 1); Children[i].Arrange(new Rect(Math.Round(Math.Max(0, i == 0 ? 0 : i == n - 1 ? f.Width - w : f.Width * k - w / 2)), 0, w, f.Height)); }
+        return f;
+    }
+}
 sealed class HeadPress : ButtonBase
 {
     readonly Frame95 up, down;
@@ -47,7 +61,9 @@ sealed class HeadPress : ButtonBase
 /// A name that turns navy when it's picked, with a dotted yellow edge; nothing else in its row changes.
 sealed class Name95 : Decorator
 {
-    bool on; readonly Thickness pad = new(2, 1, 3, 2);
+    bool on; readonly Thickness pad;
+    /// `low`: a row down, as in a list; in the tree the words sit higher.
+    public Name95(bool low = true) => pad = low ? new(2, 2, 3, 1) : new(2, 1, 3, 2);
     public bool On { get => on; set { if (on == value) return; on = value; Ink(Child); InvalidateVisual(); } }
     readonly Dictionary<TextBlock, object> was = new();
     void Ink(object? o)

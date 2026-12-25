@@ -53,6 +53,7 @@ public sealed partial class Win95Skin
         return new Grid { Children = { copy, words } };
     }
 
+    internal FrameworkElement Drained(string marked) { var g = Fades(Keyed(marked), Keyed(marked), out var follow); follow(new State(Off: true)); return g; }
     internal Press Btn(string marked, Action act, bool main = false, string? icon = null, double min = 75)
     {
         var g = Fades(Keyed(marked), Keyed(marked), out var follow); var part = main ? Part.Main : Part.Other;
@@ -211,8 +212,8 @@ public sealed partial class Win95Skin
     public override FrameworkElement Rows(IEnumerable<UIElement?> rows)
     {
         var all = rows.Where(r => r != null).ToList(); var v = new StackPanel();
-        foreach (var r in all) v.Children.Add(r!);
-        if (all.Count == 0 || all.All(r => r!.Uid == "setting" || r is Panel and not DockPanel)) return v;
+        Grid.SetIsSharedSizeScope(v, true); foreach (var r in all) v.Children.Add(r is StackPanel p && p.Margin == default ? new Border { Child = r, Padding = new Thickness(7, 5, 7, 5) } : r!);
+        if (all.Count == 0 || all.All(r => r!.Uid == "setting")) return v;
         v.Margin = new Thickness(0, 1, 0, 1); return List(null, v);
     }
     public override FrameworkElement Setting(string title, string? hint, UIElement? control)
@@ -232,10 +233,11 @@ public sealed partial class Win95Skin
     {
         var g = new Grid { MinHeight = 19 + Grow, Background = Brushes.Transparent };
         foreach (var w in new[] { new GridLength(icon == null ? 4 : 22), new GridLength(2, GridUnitType.Star), new GridLength(string.IsNullOrEmpty(sub) ? 0 : 3, GridUnitType.Star), GridLength.Auto }) g.ColumnDefinitions.Add(new ColumnDefinition { Width = w });
+        g.ColumnDefinitions[3].SharedSizeGroup = "end";      // the same for every row, so what is said lines up
         void Put(FrameworkElement e, int c, Thickness m) { e.Margin = m; e.VerticalAlignment = VerticalAlignment.Center; Grid.SetColumn(e, c); g.Children.Add(e); }
         if (icon is FrameworkElement i) { i.HorizontalAlignment = HorizontalAlignment.Left; Put(i, 0, new Thickness(3, 1, 0, 1)); }
         Put(T0(title).Also(t => t.ToolTip = title), 1, new Thickness(2, 1, 8, 1)); if (!string.IsNullOrEmpty(sub)) Put(T0(sub, wrap: true), 2, new Thickness(2, 2, 8, 2));
-        if (right is FrameworkElement r) Put(r, 3, new Thickness(4, 1, 5, 1));
+        if (right is FrameworkElement r) { r.HorizontalAlignment = HorizontalAlignment.Right; Put(r, 3, new Thickness(4, 1, 5, 1)); }
         return click == null ? g : new Press(Part.Line, g, click, title) { Cursor = Cursors.Arrow };
     }
     public override FrameworkElement Fact(string name, string value)
@@ -359,7 +361,7 @@ public sealed partial class Win95Skin
     {
         var box = new DockPanel(); var shell = TriageApplication.Current?.Main; var x = Cap(W95.X, () => done(null), "Close"); var bar = Bar(shell!, q.From, false, (W95.X, x)); DockPanel.SetDock(bar, Dock.Top); box.Children.Add(bar);
         var v = new StackPanel(); v.Children.Add(T0(q.Title, true, true));
-        foreach (var r in q.Rows) v.Children.Add(new DockPanel { Margin = new Thickness(0, r == q.Rows[0] ? 10 : 4, 0, 0), Children = { new Glyph95(r.Icon.Length > 0 ? r.Icon : "document") { Margin = new Thickness(0, 0, 7, 0), VerticalAlignment = VerticalAlignment.Top }, T0($"{r.Name}{(r.Amount.Length > 0 ? ": " + r.Amount : "")}{(r.Detail.Length > 0 ? ". " + r.Detail : "")}", wrap: true).Also(t => t.VerticalAlignment = VerticalAlignment.Center) } });
+        foreach (var r in q.Rows) v.Children.Add(new DockPanel { Margin = new Thickness(0, r == q.Rows[0] ? 10 : 4, 0, 0), Children = { new Glyph95(r.Name switch { "Old downloads" => "download", "App caches" => "cache", "Old iPhone backups" => "backup", _ => r.Icon.Length > 0 ? r.Icon : "document" }) { Margin = new Thickness(0, 0, 7, 0), VerticalAlignment = VerticalAlignment.Top }, T0($"{r.Name}{(r.Amount.Length > 0 ? ": " + r.Amount : "")}{(r.Detail.Length > 0 ? ". " + r.Detail : "")}", wrap: true).Also(t => t.VerticalAlignment = VerticalAlignment.Center) } });
         if (q.Body != null) v.Children.Add(new Border { Child = q.Body, Margin = new Thickness(0, 10, 0, 0) });
         if (q.Text.Length > 0) v.Children.Add(T0(q.Text, wrap: true).Also(t => t.Margin = new Thickness(0, 11, 0, 0)));
         var top = new DockPanel(); var icon = new Glyph95(q.Danger ? "warning" : q.Icon == "ai" ? "ai" : "info", 32) { VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 0, 13, 0) }; DockPanel.SetDock(icon, Dock.Left); top.Children.Add(icon); top.Children.Add(v);
@@ -391,7 +393,7 @@ public sealed partial class Win95Skin
     /// What every window here starts from: whole pixels, sharp pictures, and an arrow for a pointer.
     internal static T Root<T>(T e) where T : FrameworkElement
     {
-        e.UseLayoutRounding = true; RenderOptions.SetBitmapScalingMode(e, BitmapScalingMode.NearestNeighbor);
+        e.UseLayoutRounding = true; TextOptions.SetTextRenderingMode(e, TextRenderingMode.Aliased); TextOptions.SetTextFormattingMode(e, TextFormattingMode.Display); RenderOptions.SetBitmapScalingMode(e, BitmapScalingMode.NearestNeighbor);
         e.AddHandler(Mouse.QueryCursorEvent, new QueryCursorEventHandler((_, a) => { if (a.Cursor == Cursors.Hand) { a.Cursor = Cursors.Arrow; a.Handled = true; } }), true); return e;
     }
     public override FrameworkElement PanelFrame(UIElement body) => Root(new Frame95(Bevel.Window, body) { Padding = new Thickness(4) });

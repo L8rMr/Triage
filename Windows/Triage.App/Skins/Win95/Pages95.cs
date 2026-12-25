@@ -52,7 +52,7 @@ public sealed partial class Win95Skin
         var g = new Grid(); g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto, MinWidth = 24 }); g.ColumnDefinitions.Add(new ColumnDefinition()); g.RowDefinitions.Add(new RowDefinition { Height = double.IsNaN(height) ? new GridLength(1, GridUnitType.Star) : new GridLength(height) }); g.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         var marks = new Grid { Margin = new Thickness(0, -3, 4, -3) }; for (var i = 0; i < scale.Length; i++) marks.Children.Add(T0(scale[i]).Also(t => { t.HorizontalAlignment = HorizontalAlignment.Right; t.VerticalAlignment = i == 0 ? VerticalAlignment.Top : i == scale.Length - 1 ? VerticalAlignment.Bottom : VerticalAlignment.Center; })); g.Children.Add(marks);
         var well = new Frame95(Bevel.Field, new Chart95(pts, fill, edge, rows)) { Fill = W95.Hi }; Grid.SetColumn(well, 1); g.Children.Add(well);
-        var w = new Grid { Margin = new Thickness(0, 2, 0, 0) }; for (var i = 0; i < below.Length; i++) w.Children.Add(T0(below[i]).Also(t => t.HorizontalAlignment = i == 0 ? HorizontalAlignment.Left : i == below.Length - 1 ? HorizontalAlignment.Right : HorizontalAlignment.Center)); Grid.SetColumn(w, 1); Grid.SetRow(w, 1); g.Children.Add(w); return g;
+        var w = new Marks95 { Margin = new Thickness(0, 2, 0, 0) }; foreach (var b in below) w.Children.Add(T0(b)); Grid.SetColumn(w, 1); Grid.SetRow(w, 1); g.Children.Add(w); return g;
     }
     static string Clock(DateTime t) => t.ToString("h tt");
     static List<(double x, double y)> Beats(IEnumerable<(double at, double bpm)> l, double lo, double hi) => l.Select(p => (p.at, Math.Clamp((p.bpm - lo) / (hi - lo), 0, 1))).ToList();
@@ -74,7 +74,7 @@ public sealed partial class Win95Skin
 
     static string? need; static readonly HashSet<string> put = new();
 
-    public override UIElement Home(HomePage h) => Desk(new Tall(new Adapt(slim => new Adapt(tight => HomeGrid(h, slim, tight), 720), 850)));
+    public override UIElement Home(HomePage h) => Desk(new Tall(new Adapt(slim => new Adapt(tight => HomeGrid(h, slim, tight), 720 + 80 * Grow), 850 + 80 * Grow)));
 
     FrameworkElement HomeGrid(HomePage h, bool slim, bool tight)
     {
@@ -97,7 +97,7 @@ public sealed partial class Win95Skin
 
     FrameworkElement Waiting95(HomePage h, List<Need> waiting)
     {
-        if (waiting.All(n => n.Id != need)) need = waiting[0].Id; var now = waiting.First(n => n.Id == need); var cols = new[] { new Col("", 20), new Col("What", 280), new Col("Why", 0) }; var rows = new StackPanel();
+        if (waiting.All(n => n.Id != need)) need = waiting[0].Id; var now = waiting.First(n => n.Id == need); var cols = new[] { new Col("", 20), new Col("What", 0), new Col("Why", 0) }; var rows = new StackPanel();
         foreach (var n in waiting) { var x = n; rows.Children.Add(Row95(cols, n.Id.StartsWith("ask:") ? "helper" : Kit.Name(n.Icon) ?? "warning", n.Title, n.Id == need, () => { need = x.Id; h.RenderKeepingScroll(); }, x.Act, T0(n.Detail))); }
         var d = new DockPanel(); var buttons = Ui.V(6, Btn(now.Id.StartsWith("ask:") ? "_Review..." : now.Button, now.Act, true, min: 112).Also(b => b.HorizontalAlignment = HorizontalAlignment.Stretch), Btn("Not No_w", () => { if (now.Later != null) now.Later(); else put.Add(now.Id); h.Render(); }, min: 112)); buttons.Margin = new Thickness(9, 0, 0, 0); DockPanel.SetDock(buttons, Dock.Right); d.Children.Add(buttons);
         d.Children.Add(List(TableHead(cols, "", true, _ => { }), rows, Math.Max(52 + 2 * Grow, 22 + Grow + waiting.Count * (17 + Grow)))); return d;
@@ -174,7 +174,7 @@ public sealed partial class Win95Skin
         var line = Ui.Pulse(PulseSize.Heart); var scope = new Scope95(line, 16) { MinHeight = 150 }; var facts = new Live(() => { var d = new DockPanel(); void C(string t, double w, bool end) { var e = Cell(Rich(t), w); e.Margin = new Thickness(end ? 3 : 0, 0, end ? 0 : 3, 0); DockPanel.SetDock(e, end ? Dock.Right : Dock.Left); d.Children.Add(e); } C($"**{Vitals.Bpm:0} bpm**", 90, false); C(HeartPage.OnFor, 160 + 14 * Grow, true); C($"Health {HeartPage.Health} of 100", 130 + 10 * Grow, true); d.Children.Add(Cell(Rich($"**{Vitals.Word}.** {HeartPage.Sentence}"))); return d; }) { Margin = new Thickness(0, 4, 0, 0) };
         var now = new DockPanel(); DockPanel.SetDock(facts, Dock.Bottom); now.Children.Add(facts); now.Children.Add(scope); Add(Group("Right now", now), 11, true); Add(Keyed("What is _driving it:"), 11);
         var cols = new[] { new Col("", 20), new Col("Part", 100), new Col("Level", 150), new Col("Now", 190), new Col("What is behind it", 0) }; Live rows = null!, behind = null!;
-        rows = new Live(() => { var v = new StackPanel(); foreach (var r in h.Lines) { var x = r; v.Children.Add(TableRow(cols, new UIElement?[] { new Glyph95(IconOf(r.Id)), T0(r.Name), new Meter { Fraction = r.Fraction, MarkAt = r.Mark, Past = r.Past, Width = 134, Height = 13, HorizontalAlignment = HorizontalAlignment.Left }, T0($"{r.Value} {r.Of}".Trim()), T0(r.Who) }, r.Id == part, false).Also(b => { b.MinHeight = 19 + Grow; b.ToolTip = (r.Tip + " Double-click for more.").Trim(); }).Does(() => { part = x.Id; rows.Refresh(); behind.Refresh(); }, x.Open)); } return v; });
+        rows = new Live(() => { var v = new StackPanel(); foreach (var r in h.Lines) { var x = r; v.Children.Add(TableRow(cols, new UIElement?[] { new Glyph95(IconOf(r.Id)), T0(r.Name), new Meter { Fraction = r.Fraction, MarkAt = r.Mark, Past = r.Past, Width = 134, Height = 13, Raised = true, HorizontalAlignment = HorizontalAlignment.Left }, T0($"{r.Value} {r.Of}".Trim()), T0(r.Who) }, r.Id == part, false).Also(b => { b.MinHeight = 19 + Grow; b.ToolTip = (r.Tip + " Double-click for more.").Trim(); }).Does(() => { part = x.Id; rows.Refresh(); behind.Refresh(); }, x.Open)); } return v; });
         Add(List(TableHead(cols, "", true, _ => { }), rows, double.NaN), 4);
         behind = new Live(() =>
         {
@@ -217,7 +217,7 @@ public sealed partial class Win95Skin
         var left = new DockPanel(); DockPanel.SetDock(bar, Dock.Bottom); left.Children.Add(bar); var rule = new Rule95 { Margin = new Thickness(0, 6, 0, 0) }; DockPanel.SetDock(rule, Dock.Bottom); left.Children.Add(rule); left.Children.Add(lists); g.Children.Add(left);
         var side = new Border(); if (preview) { Grid.SetColumn(side, 2); g.Children.Add(side); }
         void Show() { if (preview) side.Child = Preview95(f); if (f.Shell.View is Shell95 s) { s.Status(); s.Refresh(); } }
-        f.Picked = Show; if (preview) side.Child = Preview95(f); f.Dispatcher.BeginInvoke(() => (f.Shell.View as Shell95)?.Status()); return g;
+        f.Picked = Show; if (preview) side.Child = Preview95(f); f.Dispatcher.BeginInvoke(() => { if (f.Shell.Page == f && f.Shell.View is Shell95 s) { s.Status(); s.Refresh(); } }); return g;
     }
 
     FrameworkElement Preview95(FilesPage f)
@@ -252,7 +252,7 @@ public sealed partial class Win95Skin
         FrameworkElement Key(char k, string t) => Ui.H(5, new MapKey95(k), T0(t)); var keys = Ui.Row(Ui.H(24, Key('u', $"In use, {Fmt.Gb((used - tick) * 1e9)}"), Key('t', $"Ticked, {Fmt.Gb(tick * 1e9)}"), Key('f', $"Free, {Fmt.Gb(free * 1e9)}")), T0($"Each square is {map.Each} GB."));
         var root = Demo.On ? "C:" : Path.GetPathRoot(Places.Home)?.TrimEnd('\\') ?? "C:"; Add(Group($"Drive ({root}), {Fmt.Gb(s.DiskTotal)}", Ui.V(9, new Frame95(Bevel.Field, map) { Fill = W95.Hi, Padding = new Thickness(4, 4, 0, 4) }, keys)), 9);
 
-        var cols = new[] { new Col("", 20), new Col("Item", 0), new Col("Is it safe?", 180), new Col("Size", 80, "size", true), new Col("Items", 56, null, true) }; var rows = new StackPanel();
+        var cols = new[] { new Col("", 20), new Col("Item", 0), new Col("Is it safe?", 0), new Col("Size", 80, "size", true), new Col("Items", 56, null, true) }; var rows = new StackPanel();
         foreach (var t in groups)
         {
             var x = t; var name = Ui.H(4, new Glyph95(t.Id switch { "backups" => "backup", "downloads" => "download", "trash" => "trash", _ when t.Safe => "cache", _ => "folder" }), new Name95 { Child = T0(t.Title), On = t.Id == group });
@@ -311,7 +311,7 @@ public sealed partial class Win95Skin
     {
         FrameworkElement Facts(IEnumerable<(string, string)> l) { var v = Ui.V(0); foreach (var (a, b) in l) v.Children.Add(Fact(a, b)); return v; }
         var col = new StackPanel { Margin = new Thickness(12) }; col.Children.Add(Title95("hardware", "Hardware", h.Sentence));
-        var cols = new[] { new Col("", 20), new Col("Part", 100), new Col("Level", 150), new Col("Now", 190), new Col("What is behind it", 0) }; var rows = new Live(() => { var v = new StackPanel(); foreach (var r in h.Lines.Append(new Reading("net", "Network", Math.Min(1, (Vitals.Snap.NetIn + Vitals.Snap.NetOut) / 12_500_000), null, false, false, Fmt.Rate(Vitals.Snap.NetIn), "coming in", $"{Fmt.Rate(Vitals.Snap.NetOut)} going out", "The bar is full at 100 Mbps.", () => NetDetail.Show(h.Shell)))) { var x = r; v.Children.Add(TableRow(cols, new UIElement?[] { new Glyph95(IconOf(r.Id)), T0(r.Name), new Meter { Fraction = r.Fraction, MarkAt = r.Mark, Width = 134, Height = 13, HorizontalAlignment = HorizontalAlignment.Left }, T0($"{r.Value} {r.Of}".Trim()), T0(r.Who) }, false, false).Also(b => { b.MinHeight = 19 + Grow; b.ToolTip = (r.Tip + " Double-click for more.").Trim(); }).Does(null, x.Open)); } return v; });
+        var cols = new[] { new Col("", 20), new Col("Part", 100), new Col("Level", 150), new Col("Now", 190), new Col("What is behind it", 0) }; var rows = new Live(() => { var v = new StackPanel(); foreach (var r in h.Lines.Append(new Reading("net", "Network", Math.Min(1, (Vitals.Snap.NetIn + Vitals.Snap.NetOut) / 12_500_000), null, false, false, Fmt.Rate(Vitals.Snap.NetIn), "coming in", $"{Fmt.Rate(Vitals.Snap.NetOut)} going out", "The bar is full at 100 Mbps.", () => NetDetail.Show(h.Shell)))) { var x = r; v.Children.Add(TableRow(cols, new UIElement?[] { new Glyph95(IconOf(r.Id)), T0(r.Name), new Meter { Fraction = r.Fraction, MarkAt = r.Mark, Width = 134, Height = 13, Raised = true, HorizontalAlignment = HorizontalAlignment.Left }, T0($"{r.Value} {r.Of}".Trim()), T0(r.Who) }, false, false).Also(b => { b.MinHeight = 19 + Grow; b.ToolTip = (r.Tip + " Double-click for more.").Trim(); }).Does(null, x.Open)); } return v; });
         col.Children.Add(T0("How hard each part is working. Double-click one to see more.").Also(t => t.Margin = new Thickness(0, 11, 0, 4))); col.Children.Add(List(TableHead(cols, "", true, _ => { }), rows));
         var picture = new Frame95(Bevel.Field, new Glyph95("computer", 96) { HorizontalAlignment = HorizontalAlignment.Center }) { Fill = W95.Hi, Width = 150, Height = 130, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 7, 11, 0) }; var low = new DockPanel { Margin = new Thickness(0, 8, 0, 0) }; DockPanel.SetDock(picture, Dock.Left); low.Children.Add(picture);
         low.Children.Add(new Live(() => Ui.V(5, Group("What is inside", Facts(h.Parts)), Group("How it has held up", Facts(h.Wear))), 8)); col.Children.Add(low);
