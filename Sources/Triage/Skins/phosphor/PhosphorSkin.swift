@@ -8,7 +8,7 @@ struct PhosphorSkin: Skin {
 
     let metrics: Metrics = {
         var m = Metrics(Kit.of("phosphor"))
-        m.row = 22; m.fileRow = 22; m.button = 22; m.field = 22; m.radius = 0; m.buttonRadius = 0; m.fieldRadius = 0; m.border = 2
+        m.row = 22; m.fileRow = 26; m.wholeRows = true; m.button = 22; m.field = 22; m.radius = 0; m.buttonRadius = 0; m.fieldRadius = 0; m.border = 2
         m.buttonPad = 0; m.pad = 20; m.gap = 14; m.top = 4; m.sidebar = 0; m.boxed = false; m.iconScale = 1; m.appRow = 26; m.groupRow = 50
         return m
     }()
@@ -35,7 +35,7 @@ struct PhosphorSkin: Skin {
     var glows: Bool { true }
     var windowButtons: CGPoint? { CGPoint(x: 26, y: 26) }
     var showsPlaces: Bool { true }
-    var leastScale: CGFloat { 0.6 }
+    var leastScale: CGFloat { 0.5 }
 
     var extras: [Extra] { [Extra(id: "phos.scan", title: "Scan Lines", text: "The faint rows of a glass screen. They stay off the PDF Editor's pages.")] }
     var homeParts: [HomePart] {
@@ -111,9 +111,9 @@ struct PhosphorSkin: Skin {
 
     @MainActor func card(_ content: AnyView, _ p: CardParts) -> AnyView {
         switch p.kind {
-        case .group, .table, .pane, .tile: return AnyView(content.padding(.horizontal, -p.inset))
+        case .group, .table, .tile: return AnyView(content.padding(.horizontal, -p.inset))
         case .row: return AnyView(content)
-        case .cell: return AnyView(content.overlay(Rectangle().strokeBorder(Phos.half, lineWidth: 2)))
+        case .cell, .pane: return AnyView(content.overlay(Rectangle().strokeBorder(Phos.half, lineWidth: 2)))
         case .need, .float: return AnyView(content.background(Phos.glass).overlay(Rectangle().strokeBorder(Phos.normal, lineWidth: 2)))
         }
     }

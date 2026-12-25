@@ -7,7 +7,7 @@ struct GnomeShell: View {
     @EnvironmentObject var model: AppModel
     var body: some View {
         GeometryReader { g in
-            let tall = g.size.height, fold = g.size.width < 1000
+            let tall = g.size.height, fold = g.size.width < 1300
             let _ = (GnomeSkin.folded = fold)
             HStack(spacing: 0) {
                 GnomeSidebar(row: tall < 640 ? 29 : tall < 680 ? 32 : 36, tight: tall < 680, fold: fold).frame(width: 232)
@@ -26,7 +26,7 @@ struct GnomeShell: View {
     @ViewBuilder private var page: some View {
         switch model.route ?? .home {
         case .files, .place, .search, .tool(.pdf), .tool(.diskmap): parts.page.frame(maxWidth: .infinity, maxHeight: .infinity)
-        case .clean, .settings, .hardware: parts.page.frame(maxWidth: 860, maxHeight: .infinity).frame(maxWidth: .infinity)
+        case .clean, .settings, .hardware: parts.page.frame(maxWidth: 908, maxHeight: .infinity).frame(maxWidth: .infinity)
         default: parts.page.frame(maxWidth: 960, maxHeight: .infinity).frame(maxWidth: .infinity)
         }
     }
@@ -129,7 +129,7 @@ private struct GnomeSidebar: View {
                     Button("Remind Me to Restart Tonight") { QuickFix.remindRestartTonight() }
                 } label: {
                     VStack(spacing: 0) {
-                        Text("Triage").font(Gno.font(14.5, bold: true))
+                        Text("Triage").font(Gno.font(14.5, bold: true)).minimumScaleFactor(1).fixedSize()
                         HStack(spacing: 3) { Text(Clock.computer).font(Gno.font(12)).lineLimit(1).truncationMode(.tail); Icon("chevron.down", size: 10) }.foregroundStyle(Theme.ink2)
                     }
                     .foregroundStyle(Theme.ink).frame(maxWidth: .infinity).contentShape(Rectangle())

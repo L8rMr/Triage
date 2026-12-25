@@ -22,7 +22,7 @@ enum Ulm {
     /// "What's driving it" as "what's driving it"; a name that belongs to someone keeps its capital.
     static func small(_ s: String) -> String {
         guard let first = s.split(separator: " ").first.map(String.init) else { return s }
-        let named = first.dropFirst().contains { $0.isUppercase } || ["Triage", "Docker", "Wi-Fi", "Bluetooth"].contains(first)
+        let named = first.dropFirst().contains { $0.isUppercase } || ["Triage", "Docker", "Wi-Fi", "Bluetooth", "Apple", "Intel", "Google", "Finder", "Windows", "Mac"].contains(first)
         return named ? s : s.prefix(1).lowercased() + s.dropFirst()
     }
     /// The color you picked for buttons, if you did: it takes the yellow's place.

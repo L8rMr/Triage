@@ -14,7 +14,7 @@ struct UlmSkin: Skin {
     static func measures() -> Metrics {
         var m = Metrics(Kit.of("braun"))
         m.row = 40; m.fileRow = 28; m.button = 28; m.field = 28; m.radius = 3; m.buttonRadius = 3; m.fieldRadius = 3; m.buttonPad = 12
-        m.pad = 32; m.gap = 16; m.top = 20; m.sidebar = 200; m.widest = 1328; m.boxed = false; m.appRow = 40; m.groupRow = 54
+        m.pad = 32; m.gap = 16; m.top = 20; m.sidebar = 200; m.widest = 1328; m.boxed = false; m.wholeRows = true; m.appRow = 40; m.groupRow = 54
         return m
     }
     static func paint(_ from: Palette) -> Palette {
@@ -35,7 +35,7 @@ struct UlmSkin: Skin {
     var systemFrame: Bool { !ThemeStore.shared.chromeOn }
     var ownFrame: Bool { true }
     var windowButtons: CGPoint? { CGPoint(x: 18, y: 24) }
-    var leastScale: CGFloat { 0.8 }
+    var leastScale: CGFloat { 0.88 }
     var homeParts: [HomePart] {
         [HomePart(id: "actions", title: "Speed Up, Sleep, and Volume"), HomePart(id: "day", title: "Screen time, and the heart's last 24 hours"), HomePart(id: "downloads", title: "Downloads"), HomePart(id: "recent", title: "Recent files")]
     }
@@ -129,7 +129,8 @@ struct UlmSkin: Skin {
 
     @MainActor func card(_ content: AnyView, _ p: CardParts) -> AnyView {
         switch p.kind {
-        case .group, .table, .tile, .pane: return AnyView(content.padding(.horizontal, -p.inset))
+        case .group, .table, .tile: return AnyView(content.padding(.horizontal, -p.inset))
+        case .pane: return AnyView(content.overlay(alignment: .top) { UlmLine() })
         case .row: return AnyView(content.overlay(alignment: .bottom) { UlmPale() })
         case .cell: return AnyView(content.overlay(RoundedRectangle(cornerRadius: 3).strokeBorder(Ulm.line)))
         case .need: return AnyView(content.padding(.horizontal, -p.inset).overlay(alignment: .top) { UlmLine() })

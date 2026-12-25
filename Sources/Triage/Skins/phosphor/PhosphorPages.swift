@@ -86,7 +86,7 @@ struct PhosHome: View {
         let room = cols - 8 - title.count - end.count - 4
         return HStack(spacing: 0) {
             Text(key).foregroundStyle(ink).frame(width: Phos.cw * 3, alignment: .leading)
-            Text(title).foregroundStyle(ink)
+            Text(title).foregroundStyle(ink).layoutPriority(1)
             if text.count <= room { Text(text).foregroundStyle(lit ? Phos.onLit : Phos.half).fixedSize().padding(.leading, Phos.cw * 4) }
             Spacer(minLength: Phos.cw)
             Text(end).foregroundStyle(ink).fixedSize()
@@ -319,7 +319,7 @@ struct PhosHours: View {
             while t < day.to {
                 let h = Calendar.current.component(.hour, from: t), x = t.timeIntervalSince(day.from) / span * Double(step) * 24
                 let word = h == 0 ? "midnight" : h == 12 ? "noon" : t.formatted(.dateTime.hour()), half = Double(word.count) * Double(Phos.cw) / 2
-                if x - half > last + 8, x - half >= 0, x + half < Double(step) * 24 - 48 { say(word, CGFloat(x), .center); last = x + half }
+                if x - half > last + 8, x - half >= 0, x + half < Double(step) * 24 - 34 { say(word, CGFloat(x), .center); last = x + half }
                 t = t.addingTimeInterval(marks > 2 ? 6 * 3600 : 12 * 3600)
             }
         }

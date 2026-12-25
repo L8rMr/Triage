@@ -9,7 +9,7 @@ struct GnomeSkin: Skin {
     let metrics: Metrics = {
         var m = Metrics(Kit.of("gnome"))
         m.row = 54; m.fileRow = 38; m.button = 34; m.field = 34; m.radius = 9; m.buttonRadius = 9; m.fieldRadius = 9; m.buttonPad = 17
-        m.pad = 24; m.gap = 12; m.top = 10; m.sidebar = 232; m.iconScale = 1.1; m.groupRow = 58
+        m.pad = 24; m.gap = 12; m.top = 10; m.sidebar = 232; m.iconScale = 1.1; m.groupRow = 58; m.wholeRows = true
         return m
     }()
     static func paint(_ from: Palette) -> Palette {
@@ -28,8 +28,8 @@ struct GnomeSkin: Skin {
 
     /// On a Mac the system's own three stay, at the start of the sidebar's header.
     var windowButtons: CGPoint? { CGPoint(x: 14, y: 24) }
-    var leastScale: CGFloat { 0.8 }
-    /// Under 1000 wide the folders fold away, and the sidebar lists them under Files.
+    var leastScale: CGFloat { 0.88 }
+    /// Until there's room for three panes the folders fold away, and the sidebar lists them under Files.
     static var folded = false
     var showsPlaces: Bool { Self.folded }
     var homeParts: [HomePart] {
@@ -88,7 +88,7 @@ struct GnomeSkin: Skin {
     }
     @MainActor func heading(_ text: String, note: String?) -> AnyView {
         AnyView(VStack(alignment: .leading, spacing: 2) {
-            Text(Gno.caps(text)).font(Gno.font(14.5, bold: true)).foregroundStyle(palette.ink)
+            Text(Gno.caps(text)).font(Gno.font(14.5, bold: true)).foregroundStyle(palette.ink).minimumScaleFactor(1)
             if let note { Text(note).font(Gno.font(12.5)).foregroundStyle(palette.ink2).fixedSize(horizontal: false, vertical: true) }
         })
     }
