@@ -30,45 +30,35 @@ public static class Pro
     public static void Buy() { try { Process.Start(new ProcessStartInfo(License.BuyUrl) { UseShellExecute = true }); } catch { } }
 
     static string TrialLine => License.Shared.State == License.Kind.Expired
-        ? $"Your 14-day trial ended {License.Shared.TrialEnds.ToLocalTime():MMM d}."
+        ? $"Your 14-day trial ended {License.Shared.TrialEnds.ToLocalTime():MMMM d}."
         : "Try it free for 14 days.";
 
-    /// "Part of Triage Pro — $5 once. Try it free for 14 days." with Buy and Enter Key.
-    public static Border Card(string feature, bool compact = false)
+    /// "It's part of the full version, $5 once. Try it free for 14 days."
+    public static string Line => License.Shared.State == License.Kind.UpdatesEnded && License.Shared.Info is { } ended ? License.EndedLine(ended) : $"It's part of the full version, {License.Price} once. {TrialLine}";
+    /// Buy (or renew) and Enter Key.
+    public static UIElement Buttons()
     {
         var ended = License.Shared.State == License.Kind.UpdatesEnded ? License.Shared.Info : null;
-        var v = Ui.V(10,
-            Ui.Icon("lock", compact ? 16 : 26, Look.Secondary),
-            Ui.T(feature, compact ? 14 : 18, FontWeights.SemiBold),
-            Ui.T(ended != null ? License.EndedLine(ended) : $"Part of the full version — {License.Price} once. {TrialLine}", 12, color: Look.Secondary, wrap: true),
-            Ui.H(8, ended != null ? Ui.Btn(License.EndedButton(ended), () => Ended(ended), primary: true) : Ui.Btn("Buy", Buy, primary: true),
-                Ui.Btn("Enter Key", () => TriageApplication.Current.Go("settings:license"))));
-        if (!compact) foreach (UIElement c in v.Children) if (c is FrameworkElement f) f.HorizontalAlignment = HorizontalAlignment.Center;
-        var card = Ui.Card(v, compact ? 14 : 28);
-        if (!compact) { card.MaxWidth = 440; card.HorizontalAlignment = HorizontalAlignment.Center; card.VerticalAlignment = VerticalAlignment.Center; }
-        return card;
+        return Ui.H(8, ended != null ? Ui.Btn(License.EndedButton(ended), () => Ended(ended), primary: true) : Ui.Btn("Buy", Buy, primary: true), Ui.Btn("Enter Key", () => TriageApplication.Current.Go("settings:license")));
     }
+    public static FrameworkElement Card(string feature) => Ui.Item(Ui.Icon("lock", 16, Look.Secondary), feature, Line, Buttons());
 
     /// The tray panel's quiet countdown. Nothing once licensed.
     public static UIElement? TrialChip(Action open)
     {
         var l = License.Shared;
-        if (l.State == License.Kind.Licensed || License.Showcase) return null;
-        var text = l.State == License.Kind.Trial ? $"Free trial · {l.DaysLeft} day{(l.DaysLeft == 1 ? "" : "s")}" : l.State == License.Kind.UpdatesEnded ? (l.Info?.Beta == true ? "Beta ended" : "Updates ended") : "Free";
-        var t = Ui.T(text, 11, color: Look.Secondary);
-        t.Cursor = Cursors.Hand;
-        t.VerticalAlignment = VerticalAlignment.Center;
-        t.Margin = new Thickness(8, 0, 8, 0);
-        t.ToolTip = l.State == License.Kind.Trial ? $"Everything in the full version is on until {l.TrialEnds.ToLocalTime():MMM d}" : $"The full version is {License.Price} once";
-        t.MouseLeftButtonUp += (_, _) => open();
+        if (l.State == License.Kind.Licensed || License.Showcase || Demo.On) return null;
+        var text = l.State == License.Kind.Trial ? $"Free trial, {ToolPages.Plural(l.DaysLeft, "day")} left" : l.State == License.Kind.UpdatesEnded ? (l.Info?.Beta == true ? "The beta has ended" : "Updates have ended") : "Free version";
+        var t = Ui.Link(text, open);
+        t.ToolTip = l.State == License.Kind.Trial ? $"Everything in the full version is on until {l.TrialEnds.ToLocalTime():MMMM d}." : $"The full version is {License.Price} once.";
         return t;
     }
 }
 
-/// A locked tool (or "pro:<feature>" from Pro.Allow): the card, centered, in place of the page.
+/// A locked tool (or "pro:<feature>" from Pro.Allow), in place of the page.
 public sealed class LockedPage : PageBase
 {
     readonly string feature;
     public LockedPage(Shell s, string feature) : base(s) { this.feature = feature; }
-    protected override UIElement Build() => new Grid { Children = { Pro.Card(feature) } };
+    protected override UIElement Build() => Ui.Page(feature, null, null, null, new UIElement?[] { Ui.Empty("lock", $"{feature} {(feature.EndsWith('s') && !feature.EndsWith("ss") ? "are" : "is")} in the full version.", Pro.Line, Pro.Buttons()) });
 }

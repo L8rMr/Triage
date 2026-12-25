@@ -5,30 +5,18 @@ using Microsoft.Win32;
 
 namespace Triage.App;
 
-/// The current theme as WPF brushes and fonts (the same ten looks as the Mac app).
+/// The current theme: which one, light or dark, and its everyday brushes. The drawing itself is the skin's (Skins/Skin.cs).
 public static class Look
 {
     public static event Action? Changed;
     static AppTheme? cached;
 
-    public static AppTheme Theme
-    {
-        get
-        {
-            if (cached != null) return cached;
-            var t = Triage.Theme.Current;
-            var mode = Store.Str("theme.mode") ?? "auto";
-            if (t.Dark == null && !SystemDark) t = AppTheme.LightApple;
-            else if (t.Id == "vitalos" && mode == "light") t = AppTheme.LightTriage;
-            else if (t.Id == "win11" && SystemDark) t = AppTheme.DarkWin11;
-            return cached = t;
-        }
-    }
+    public static AppTheme Theme => cached ??= Triage.Theme.Current;
 
     public static void Reload()
     {
         cached = null;
-        accent = null; button = null; choice = null;
+        Skin.Renew();
         Changed?.Invoke();
     }
 
@@ -48,107 +36,60 @@ public static class Look
         }
     }
 
-    public static bool Dark => Theme.Dark ?? SystemDark;
+    /// Dark or light for a theme: its one scheme when it has one, else Mode in Settings. Triage's Auto is dark, which is its look.
+    public static bool DarkFor(string id) => Tokens.Scheme(id) switch
+    {
+        "dark" => true, "light" => false,
+        _ => id == "vitalos" && (Store.Str("theme.mode") ?? "auto") == "auto" || SystemDark,
+    };
+    public static bool HasModes(string id) => Tokens.Scheme(id) == "both";
+    public static bool Dark => Skin.Current.T.Dark;
 
     /// Follows Windows' animation setting (Settings › Accessibility › Visual effects) until the person flips
     /// Reduce motion in Triage; then their choice sticks.
-    public static bool ReduceMotion => Store.Bool("theme.reduceMotion", !System.Windows.SystemParameters.ClientAreaAnimation);
+    public static bool ReduceMotion => Store.Bool("theme.reduceMotion", !SystemParameters.ClientAreaAnimation);
 
-    /// A color of Home's own (the purple of screen time, say), except in themes with a strict palette: a one-bit
-    /// Macintosh or a green phosphor tube never showed purple.
-    public static Color Own(uint rgb, uint themed) => C(Theme.Id is "mac1bit" or "phosphor" or "win95" or "braun" ? themed : rgb);
     public static Color C(uint rgb, byte a = 255) => Color.FromArgb(a, (byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb);
-    public static SolidColorBrush B(uint rgb, byte a = 255) { var b = new SolidColorBrush(C(rgb, a)); b.Freeze(); return b; }
-    public static SolidColorBrush B(Color c) { var b = new SolidColorBrush(c); b.Freeze(); return b; }
-    public static SolidColorBrush B(Color c, byte a) => B(Color.FromArgb(a, c.R, c.G, c.B));
+    public static SolidColorBrush B(uint rgb, byte a = 255) => Skin.B(C(rgb, a));
+    public static SolidColorBrush B(Color c) => Skin.B(c);
+    public static SolidColorBrush B(Color c, byte a) => Skin.B(Color.FromArgb(a, c.R, c.G, c.B));
 
-    static uint? accent;
-    /// A custom accent from Settings › Appearance wins over the theme's.
-    public static uint AccentRGB
-    {
-        get
-        {
-            if (accent != null) return accent.Value;
-            var hex = Store.Str("theme.accent");
-            if (hex != null && hex.Length == 6 && uint.TryParse(hex, System.Globalization.NumberStyles.HexNumber, null, out var v)) return (accent = v).Value;
-            return (accent = Theme.Accent).Value;
-        }
-    }
-
-    public static Brush Bg => B(Theme.Bg);
-    public static Brush Sidebar => B(Theme.Sidebar);
-    public static Brush Card => B(Theme.Card);
-    public static Brush Stroke => B(Theme.Stroke);
-    /// Highlights: icons, selection, and chart lines (their own color, else All buttons, else the theme's).
-    public static Brush Accent => B(HighlightRGB);
-    public static uint HighlightRGB => Hex("theme.highlightColor") ?? AccentRGB;
-    static uint? button, choice;
-    /// Buttons, switches, and checkboxes (Settings › Appearance › Buttons and switches).
-    public static uint ButtonRGB => button ??= Hex("theme.buttonColor") ?? AccentRGB;
-    /// The selected segment in a choice (Day | Week).
-    public static uint ChoiceRGB => choice ??= Hex("theme.choiceColor") ?? AccentRGB;
-    public static Brush ButtonBrush => B(ButtonRGB);
-    public static Brush ChoiceBrush => B(ChoiceRGB);
-    static uint? Hex(string key)
+    /// A color picked in Settings › Appearance, or null.
+    public static Color? Custom(string key)
     {
         var hex = Store.Str(key);
-        return hex != null && hex.Length == 6 && uint.TryParse(hex, System.Globalization.NumberStyles.HexNumber, null, out var v) ? v : null;
-    }
-    public static Brush Good => B(Theme.Good);
-    public static Brush HeartC => B(Theme.Heart);
-    public static Brush Cpu => B(Theme.Cpu);
-    public static Brush Mem => B(Theme.Mem);
-    public static Brush Net => B(Theme.Net);
-    public static Brush Heat => B(Theme.Heat);
-    public static Brush Warn => B(Theme.Warn);
-    public static Brush Selection => B(Theme.Selection);
-    public static Brush SelectionText => B(Theme.SelectionText);
-    public static Brush Text => Dark ? B(0xF2F4F5) : B(0x1D1D1F);
-    public static Brush Secondary => Dark ? B(0x9AA3AB) : B(0x6E6E73);
-    public static Brush Tertiary => Dark ? B(0x5E666E) : B(0xA1A1A6);
-    public static Brush Faint => Dark ? B(0xFFFFFF, 18) : B(0x000000, 14);
-
-    public static Brush Of(string key) => key switch
-    {
-        "good" => Good, "warn" => Warn, "net" => Net, "heat" => Heat, "cpu" => Cpu, "mem" => Mem, "heart" => HeartC, _ => Accent,
-    };
-
-    public static uint RGBOf(string key) => key switch
-    {
-        "good" => Theme.Good, "warn" => Theme.Warn, "net" => Theme.Net, "heat" => Theme.Heat, "cpu" => Theme.Cpu, "mem" => Theme.Mem, "heart" => Theme.Heart, _ => AccentRGB,
-    };
-
-    static readonly Uri Pack = new("pack://application:,,,/");
-
-    public static FontFamily Font
-    {
-        get
-        {
-            var f = Theme.Font;
-            return f switch
-            {
-                "VT323" => new FontFamily(Pack, "./Assets/Fonts/#VT323"),
-                "Space Grotesk" => new FontFamily(Pack, "./Assets/Fonts/#Space Grotesk"),
-                "Ubuntu" => new FontFamily(Pack, "./Assets/Fonts/#Ubuntu"),
-                "Geneva" => new FontFamily("Verdana, Segoe UI"),          // Geneva's Windows cousin; Silkscreen stays for the title bar
-                "Lucida Grande" => new FontFamily("Lucida Sans Unicode, Segoe UI"),
-                null => new FontFamily("Segoe UI Variable Text, Segoe UI"),
-                _ => new FontFamily(f + ", Segoe UI"),
-            };
-        }
+        return hex is { Length: 6 } && uint.TryParse(hex, System.Globalization.NumberStyles.HexNumber, null, out var v) ? C(v) : null;
     }
 
-    public static FontFamily Mono => Theme.Mono switch
-    {
-        "VT323" => new FontFamily(Pack, "./Assets/Fonts/#VT323"),
-        "Space Grotesk" => new FontFamily(Pack, "./Assets/Fonts/#Space Grotesk"),
-        _ => new FontFamily("Cascadia Mono, Consolas"),
-    };
+    static Tokens T => Skin.Current.T;
+    public static Brush Bg => B(T.Bg);
+    public static Brush Sidebar => B(T.Sidebar);
+    public static Brush Card => B(T.Surface);
+    public static Brush Stroke => B(T.Line);
+    public static Brush Accent => B(Skin.Current.Accent);
+    public static Color AccentColor => Skin.Current.Accent;
+    public static Brush Good => B(T.Good);
+    public static Brush Warn => B(T.Warn);
+    public static Brush Heat => B(T.Busy);
+    public static Brush Selection => B(T.Selection);
+    public static Brush SelectionText => B(T.SelectionInk);
+    public static Brush Text => B(T.Ink);
+    public static Brush Secondary => B(T.Dim);
+    public static Brush Tertiary => B(T.Faint);
+    /// A barely-there fill behind something.
+    public static Brush Faint => B(T.Hover);
 
+    /// The colors the core names: "good", "net" (warm), "warn", and the rest plain.
+    public static Color ColorOf(string key) => key switch { "good" => T.Good, "warn" or "heart" => T.Warn, "net" or "heat" => T.Busy, "cpu" or "mem" => Skin.Current.Series(key), _ => Skin.Current.Accent };
+    public static Brush Of(string key) => B(ColorOf(key));
+
+    public static FontFamily Font => Skin.Current.Font;
+    public static FontFamily Mono => Skin.Current.Mono;
     public static FontFamily Icons => new("Segoe Fluent Icons, Segoe MDL2 Assets");
 
-    public static double Scale => Theme.FontScale * Store.Dbl("theme.textScale", 1);
-    public static double Radius => Theme.Radius;
+    /// Settings › Appearance › Text size.
+    public static double TextScale => Store.Dbl("theme.textScale", 1);
+    public static double Radius => T.Radius;
     public static double Density => Store.Str("theme.density") == "compact" ? 0.85 : Store.Str("theme.density") == "roomy" ? 1.15 : 1;
 }
 
@@ -157,6 +98,7 @@ public static class Glyph
 {
     public static string Of(string sf) => sf switch
     {
+        "bluetooth" => "\uE702",
         "house.fill" or "house" => "",
         "heart" or "heart.fill" or "waveform.path.ecg" => "",
         "folder" or "folder.fill" => "",

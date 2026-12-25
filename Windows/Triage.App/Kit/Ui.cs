@@ -7,298 +7,196 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
-using System.Windows.Media.Effects;
 using System.Windows.Shapes;
 
 namespace Triage.App;
 
-/// Small building blocks so every page is written the same way (and looks like the Mac's).
+/// What pages are made of. A page says what a thing is (a section, a row, a reading, the main button); the skin decides how it
+/// looks (Skins/Skin.Pieces.cs). Nothing here knows which theme is on.
 public static class Ui
 {
-    /// A drawn tick box, the same size in every font. (The ☑ character falls back to the emoji font on Windows, which
-    /// draws it bigger than ☐ and gets it clipped in its row.) `partial`: some of the items inside are picked.
-    public static FrameworkElement Tick(bool on, bool partial = false, double size = 16)
-    {
-        var b = new Border
-        {
-            Width = size, Height = size, CornerRadius = new CornerRadius(Math.Round(size * 0.24)), SnapsToDevicePixels = true,
-            BorderThickness = new Thickness(on ? 0 : 1.5), BorderBrush = Look.Secondary, Background = on ? Look.ButtonBrush : Brushes.Transparent,
-            VerticalAlignment = VerticalAlignment.Center,
-        };
-        if (on && partial)
-            b.Child = new Border { Height = 2, CornerRadius = new CornerRadius(1), Background = Brushes.White, Margin = new Thickness(size * 0.26, 0, size * 0.26, 0), VerticalAlignment = VerticalAlignment.Center };
-        else if (on)
-            b.Child = new Path
-            {
-                Data = Geometry.Parse("M 2,6.5 L 5.2,9.6 L 12,2.6"), Stroke = Brushes.White, StrokeThickness = 1.9, Stretch = Stretch.Uniform,
-                StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round, StrokeLineJoin = PenLineJoin.Round,
-                Margin = new Thickness(size * 0.22, size * 0.26, size * 0.22, size * 0.24),
-            };
-        return b;
-    }
+    static Skin S => Skin.Current;
 
-    public static TextBlock T(string text, double size = 13, FontWeight? weight = null, Brush? color = null, bool mono = false, bool wrap = false)
-    {
-        var t = new TextBlock
-        {
-            Text = text, FontSize = size * Look.Scale, FontWeight = weight ?? FontWeights.Normal, Foreground = color ?? Look.Text,
-            FontFamily = mono ? Look.Mono : Look.Font, TextTrimming = TextTrimming.CharacterEllipsis, HorizontalAlignment = HorizontalAlignment.Left,
-            TextWrapping = wrap ? TextWrapping.Wrap : TextWrapping.NoWrap,
-        };
-        if (Look.Theme.Glow is uint g && Store.Bool("theme.glow", true)) t.Effect = new DropShadowEffect { Color = Look.C(g), BlurRadius = 6, ShadowDepth = 0, Opacity = 0.55 };
-        return t;
-    }
+    // MARK: Words and pictures
 
-    public static TextBlock Caps(string text) =>
-        T(text.ToUpperInvariant(), 11, FontWeights.SemiBold, Look.Secondary).Also(t => t.Margin = new Thickness(0, 0, 0, 2));
+    /// Text in one of the old scale's sizes (9 to 30); the theme picks its nearest. `color` null: ink.
+    public static TextBlock T(string text, double size = 13, FontWeight? weight = null, Brush? color = null, bool mono = false, bool wrap = false) => S.Text(text, size, weight ?? FontWeights.Normal, color, mono, wrap);
+    /// Text inside something you press: it takes that thing's color.
+    public static TextBlock Lbl(string text, double size = 13, FontWeight? weight = null) => T(text, size, weight).Also(t => { t.ClearValue(TextBlock.ForegroundProperty); t.VerticalAlignment = VerticalAlignment.Center; });
+    public static FrameworkElement Caps(string text) => S.Label(text);
+    public static FrameworkElement Head(string text) => S.Heading(text);
+    public static FrameworkElement Icon(string symbol, double size = 14, Brush? color = null, bool on = false) => S.Icon(symbol, size, color ?? Look.Text, on);
+    public static FrameworkElement FileIcon(string path, bool dir = false, double size = 20) => S.FileIcon(path, Pane.KindOf(path), dir, size);
+    public static FrameworkElement AppIcon(string? path, string name, double size = 24) => S.AppIcon(path, name, size);
 
-    public static TextBlock Icon(string sf, double size = 14, Brush? color = null) => new()
-    {
-        Text = Glyph.Of(sf), FontFamily = Look.Icons, FontSize = size, Foreground = color ?? Look.Text,
-        VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center,
-    };
+    // MARK: Putting things together
 
     public static T Also<T>(this T x, Action<T> f) { f(x); return x; }
-
     public static StackPanel V(double spacing, params UIElement[] kids) => Stack(Orientation.Vertical, spacing, kids);
     public static StackPanel H(double spacing, params UIElement[] kids) => Stack(Orientation.Horizontal, spacing, kids);
-
     static StackPanel Stack(Orientation o, double spacing, UIElement[] kids)
     {
         var s = new Spaced { Orientation = o, Spacing = spacing };
         foreach (var k in kids) if (k != null) s.Children.Add(k);
         return s;
     }
-
     /// A row: left content, flexible space, right content.
     public static DockPanel Row(UIElement left, UIElement? right = null)
     {
         var d = new DockPanel { LastChildFill = true };
         if (right != null) { DockPanel.SetDock(right, Dock.Right); d.Children.Add(right); }
-        if (left is FrameworkElement fl && fl.HorizontalAlignment == HorizontalAlignment.Stretch && left is not TextBlock) fl.HorizontalAlignment = HorizontalAlignment.Left;
+        if (left is FrameworkElement fl && fl.HorizontalAlignment == HorizontalAlignment.Stretch && left is not (TextBlock or Panel)) fl.HorizontalAlignment = HorizontalAlignment.Left;
         if (right is FrameworkElement fr && fr.VerticalAlignment == VerticalAlignment.Stretch) fr.VerticalAlignment = VerticalAlignment.Center;
         d.Children.Add(left);
         return d;
     }
+    public static ScrollViewer Scroller(UIElement content) => new ScrollViewer { Content = content, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, Focusable = false }.Also(s => { if (S.WholeRows) WholeRows.On(s); });
+    public static ScrollViewer Scroll(UIElement content) => Scroller(content).Also(s => s.Padding = new Thickness(24, 16, 24, 24));
+    /// Tiles of equal width, as many across as fit.
+    public static UniformGridAuto Grid(double minWidth, double spacing, IEnumerable<UIElement> items) => new(minWidth, spacing, items);
+    public static void Hand(this FrameworkElement e, Action onClick) { e.Cursor = Cursors.Hand; e.MouseLeftButtonUp += (_, ev) => { ev.Handled = true; onClick(); }; }
 
-    /// A card in the theme's style (flat, glass, Windows 95 bevel, one-bit, Aqua, XP, dashed CRT).
-    public static Border Card(UIElement child, double pad = 16, Brush? tint = null)
+    // MARK: A page and its parts
+
+    /// A page. `sentence`: what was found ("You could get 23.5 GB back."). Without one the page is a place and `name` is its title.
+    public static UIElement Page(string name, string? sentence, string? note, UIElement? actions, IEnumerable<UIElement?> body, UIElement? foot = null, bool fill = false) =>
+        S.Page(new PageSpec { Name = name, Sentence = sentence, Note = note, Actions = actions, Body = body.OfType<UIElement>().ToList(), Foot = foot, Fill = fill });
+    public static UIElement Foot(string title, string note, UIElement? button) => S.Foot(title, note, button);
+    public static UIElement Section(string title, string? note, params UIElement?[] kids) => S.Section(title, note, kids);
+    public static UIElement Rows(params UIElement?[] rows) => S.Rows(rows);
+    public static UIElement Rows(IEnumerable<UIElement?> rows) => S.Rows(rows);
+    public static FrameworkElement Setting(string title, string? hint, UIElement? control) => S.Setting(title, hint, control);
+    public static FrameworkElement Item(UIElement? icon, string title, string? sub = null, UIElement? right = null, Action? click = null, string tone = "plain") => S.Item(icon, title, sub, right, click, tone);
+    public static FrameworkElement Fact(string name, string value) => S.Fact(name, value);
+    public static FrameworkElement Line(Reading r) => S.Line(r);
+    public static FrameworkElement Strip(IReadOnlyList<Share> parts) => S.Strip(parts);
+    public static FrameworkElement Tile(string icon, string title, string note, Action open) => S.Tile(icon, title, note, open);
+    public static FrameworkElement Card(UIElement child, double pad = 16) => S.Card(child, pad);
+    public static FrameworkElement Empty(string icon, string title, string text, UIElement? button = null) => S.Empty(icon, title, text, button);
+    public static FrameworkElement Trouble(string what, string then = "", UIElement? button = null) => S.Trouble(what, then, button);
+    public static FrameworkElement Waiting(string text) => S.Waiting(text);
+    public static FrameworkElement Note(string text) => T(text, 11, color: Look.Secondary, wrap: true).Also(t => { t.MaxWidth = 760; t.Margin = new Thickness(0, 10, 0, 0); });
+    public static FrameworkElement Tag(string text, string tone = "plain") => S.Tag(text, tone);
+
+    // MARK: Controls
+
+    public static FrameworkElement Btn(string text, Action onClick, bool primary = false, string? icon = null, bool small = false) => S.Button(text, onClick, primary, icon, small);
+    public static FrameworkElement Link(string text, Action onClick) => S.Link(text, onClick);
+    public static FrameworkElement IconBtn(string icon, Action onClick, string? tip = null, double size = 14, bool on = false) => S.IconButton(icon, onClick, tip, size, on);
+    public static FrameworkElement Segments<V>(IList<(V value, string label)> items, V current, Action<V> pick, bool wide = false) => S.Choice(items, current, pick, wide);
+    public static FrameworkElement Tick(bool on, bool partial = false, double size = 18, Action? act = null, string? name = null) => S.Tick(on, partial, size, act, name);
+    public static FrameworkElement Radio(bool on, Action act, string name) => S.Radio(on, act, name);
+    /// A switch, with its label beside it unless that's empty.
+    public static FrameworkElement Toggle(string label, bool on, Action<bool> changed, string? name = null)
     {
-        var th = Look.Theme;
-        var b = new Border
-        {
-            Child = child, Padding = new Thickness(pad * Look.Density), CornerRadius = new CornerRadius(th.Radius),
-            Background = tint ?? Look.Card, BorderBrush = Look.Stroke, BorderThickness = new Thickness(1),
-        };
-        switch (th.CardStyle)
-        {
-            case CardStyle.Bevel:
-                b.BorderBrush = Bevel(true);
-                b.BorderThickness = new Thickness(2);
-                break;
-            case CardStyle.OneBit:
-                b.BorderThickness = new Thickness(1.5);
-                b.Effect = new DropShadowEffect { Color = Colors.Black, ShadowDepth = 3, Direction = 315, BlurRadius = 0, Opacity = 1 };
-                break;
-            case CardStyle.Glass:
-                b.Background = tint ?? (Look.Dark ? Look.B(0xFFFFFF, 12) : Look.B(0xFFFFFF, 190));
-                b.BorderBrush = Look.Dark ? Look.B(0xFFFFFF, 22) : Look.B(0x000000, 18);
-                break;
-            case CardStyle.Aqua:
-                b.Effect = new DropShadowEffect { BlurRadius = 8, ShadowDepth = 1, Opacity = 0.25 };
-                break;
-            case CardStyle.XP:
-                b.BorderBrush = Look.B(0x7A96DF);
-                break;
-            case CardStyle.Dashed:
-                b.BorderBrush = Dashes();
-                b.Background = tint ?? Look.Card;
-                break;
-        }
-        return b;
+        var s = S.Switch(on, changed, label.Length > 0 ? label : name ?? "");
+        return label.Length == 0 ? s : H(10, s, T(label, 13).Also(t => t.VerticalAlignment = VerticalAlignment.Center));
     }
-
-    /// Windows 95 bevel: light on the top and left edges, dark on the bottom and right (raised), or the other way (sunken).
-    public static Brush Bevel(bool raised)
+    /// A tick box with its label.
+    public static FrameworkElement Check(string label, bool on, Action<bool> changed)
     {
-        var light = raised ? Colors.White : Look.C(0x404040);
-        var dark = raised ? Look.C(0x404040) : Colors.White;
-        var g = new DrawingGroup();
-        g.Children.Add(new GeometryDrawing(new SolidColorBrush(dark), null, new RectangleGeometry(new Rect(0, 0, 100, 100))));
-        g.Children.Add(new GeometryDrawing(new SolidColorBrush(light), null, new PathGeometry(new[] { new PathFigure(new Point(0, 0), new PathSegment[] { new LineSegment(new Point(100, 0), false), new LineSegment(new Point(98, 2), false), new LineSegment(new Point(2, 2), false), new LineSegment(new Point(2, 98), false), new LineSegment(new Point(0, 100), false) }, true) })));
-        return new DrawingBrush(g) { Stretch = Stretch.Fill };
+        var state = on; FrameworkElement b = null!;
+        b = S.Tick(on, false, 18, () => { state = !state; if (b is Press p) p.On = state; changed(state); }, label);
+        return H(10, b, T(label, 13).Also(t => { t.VerticalAlignment = VerticalAlignment.Center; t.Cursor = Cursors.Hand; t.MouseLeftButtonUp += (_, _) => { state = !state; if (b is Press p) p.On = state; changed(state); }; }));
     }
-
-    /// A dashed edge (the CRT theme's cards), drawn as a tiled brush so any Border can use it.
-    static Brush Dashes()
-    {
-        var c = Look.Accent;
-        var g = new DrawingGroup();
-        g.Children.Add(new GeometryDrawing(Brushes.Transparent, null, new RectangleGeometry(new Rect(0, 0, 8, 8))));
-        g.Children.Add(new GeometryDrawing(c, null, new RectangleGeometry(new Rect(0, 0, 4, 4))));
-        g.Children.Add(new GeometryDrawing(c, null, new RectangleGeometry(new Rect(4, 4, 4, 4))));
-        return new DrawingBrush(g) { TileMode = TileMode.Tile, Viewport = new Rect(0, 0, 7, 7), ViewportUnits = BrushMappingMode.Absolute, Stretch = Stretch.None };
-    }
-
-    public static Border Pill(string text, Brush? bg = null, Brush? fg = null) => new()
-    {
-        Child = T(text, 11, FontWeights.SemiBold, fg ?? Look.Text), Background = bg ?? Look.Faint,
-        CornerRadius = new CornerRadius(20), Padding = new Thickness(8, 2, 8, 3), VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Left,
-    };
-
-    // MARK: Buttons (template built in code: a rounded border around the content, with hover and press states)
-
-    public static Button Btn(string text, Action onClick, bool primary = false, string? icon = null, bool small = false)
-    {
-        var content = icon == null ? (UIElement)T(text, small ? 12 : 13, FontWeights.SemiBold, primary ? OnAccent : Look.Text)
-                                   : H(6, Icon(icon, small ? 11 : 13, primary ? OnAccent : Look.Text), T(text, small ? 12 : 13, FontWeights.SemiBold, primary ? OnAccent : Look.Text));
-        var b = new Button { Content = content, Cursor = Cursors.Hand, Padding = small ? new Thickness(10, 3, 10, 4) : new Thickness(14, 6, 14, 7) };
-        b.Template = ButtonTemplate(primary ? Look.ButtonBrush : Look.Faint, primary);
-        b.Click += (_, _) => onClick();
-        return b;
-    }
-
-    public static Button IconBtn(string sf, Action onClick, string? tip = null, double size = 14)
-    {
-        var b = new Button { Content = Icon(sf, size, Look.Secondary), Cursor = Cursors.Hand, Padding = new Thickness(6), ToolTip = tip };
-        AutomationProperties.SetName(b, tip ?? sf);   // Narrator reads this, not the icon font's private-use glyph
-        b.Template = ButtonTemplate(Brushes.Transparent, false);
-        b.Click += (_, _) => onClick();
-        return b;
-    }
-
-    /// Text on the accent color: dark on a light accent (a pale custom accent made white-on-white pills), white on a dark one.
-    static Brush OnAccent => OnColor(Look.ButtonRGB);
-    static Brush OnColor(uint c)
-    {
-        {
-            double L(uint v) { var x = v / 255.0; return x <= 0.03928 ? x / 12.92 : Math.Pow((x + 0.055) / 1.055, 2.4); }
-            var lum = 0.2126 * L((c >> 16) & 0xFF) + 0.7152 * L((c >> 8) & 0xFF) + 0.0722 * L(c & 0xFF);
-            return lum > 0.35 ? Look.B(0x06140E) : Brushes.White;
-        }
-    }
-
-    static ControlTemplate ButtonTemplate(Brush bg, bool primary)
-    {
-        var t = new ControlTemplate(typeof(Button));
-        var border = new FrameworkElementFactory(typeof(Border), "bd");
-        border.SetValue(Border.BackgroundProperty, bg);
-        var win95 = Look.Theme.CardStyle == CardStyle.Bevel;
-        border.SetValue(Border.CornerRadiusProperty, new CornerRadius(win95 ? 0 : Look.Theme.Id == "mac1bit" ? 4 : 8));
-        border.SetValue(Border.PaddingProperty, new TemplateBindingExtension(Control.PaddingProperty));
-        if (win95)
-        {
-            border.SetValue(Border.BorderBrushProperty, new LinearGradientBrush(Colors.White, Colors.Black, 45));
-            border.SetValue(Border.BorderThicknessProperty, new Thickness(2));
-            border.SetValue(Border.BackgroundProperty, Look.B(0xC0C0C0));
-        }
-        else if (Look.Theme.Id == "mac1bit")
-        {
-            border.SetValue(Border.BorderBrushProperty, Brushes.Black);
-            border.SetValue(Border.BorderThicknessProperty, new Thickness(1.5));
-        }
-        var cp = new FrameworkElementFactory(typeof(ContentPresenter));
-        cp.SetValue(ContentPresenter.HorizontalAlignmentProperty, HorizontalAlignment.Center);
-        cp.SetValue(ContentPresenter.VerticalAlignmentProperty, VerticalAlignment.Center);
-        border.AppendChild(cp);
-        t.VisualTree = border;
-        var hover = new Trigger { Property = UIElement.IsMouseOverProperty, Value = true };
-        hover.Setters.Add(new Setter(UIElement.OpacityProperty, 0.85, "bd"));
-        if (!primary && bg == Brushes.Transparent) hover.Setters.Add(new Setter(Border.BackgroundProperty, Look.Faint, "bd"));
-        t.Triggers.Add(hover);
-        var press = new Trigger { Property = ButtonBase.IsPressedProperty, Value = true };
-        press.Setters.Add(new Setter(UIElement.OpacityProperty, 0.65, "bd"));
-        t.Triggers.Add(press);
-        var off = new Trigger { Property = UIElement.IsEnabledProperty, Value = false };
-        off.Setters.Add(new Setter(UIElement.OpacityProperty, 0.4, "bd"));
-        t.Triggers.Add(off);
-        return t;
-    }
-
-    /// A segmented control (View only / Full control, theme mode…).
-    public static Border Segments<TVal>(IList<(TVal value, string label)> items, TVal current, Action<TVal> pick)
-    {
-        var p = new StackPanel { Orientation = Orientation.Horizontal };
-        foreach (var (v, label) in items)
-        {
-            var on = Equals(v, current);
-            var b = new Border
-            {
-                Child = T(label, 12, FontWeights.SemiBold, on ? OnColor(Look.ChoiceRGB) : Look.Text), Padding = new Thickness(14, 5, 14, 6),
-                Background = on ? Look.ChoiceBrush : Brushes.Transparent, CornerRadius = new CornerRadius(7), Cursor = Cursors.Hand,
-            };
-            var val = v;
-            b.MouseLeftButtonUp += (_, _) => pick(val);
-            p.Children.Add(b);
-        }
-        return new Border { Child = p, Background = Look.Faint, CornerRadius = new CornerRadius(9), Padding = new Thickness(2) };
-    }
-
-    public static CheckBox Toggle(string label, bool on, Action<bool> changed)
-    {
-        var c = new CheckBox { Content = T(label, 13), IsChecked = on, VerticalContentAlignment = VerticalAlignment.Center, Foreground = Look.Text };
-        c.Checked += (_, _) => changed(true);
-        c.Unchecked += (_, _) => changed(false);
-        return c;
-    }
-
     public static TextBox Field(string text = "", string? placeholder = null, double width = double.NaN)
     {
-        var t = new TextBox
-        {
-            Text = text, Width = width, FontSize = 13 * Look.Scale, FontFamily = Look.Font, Padding = new Thickness(8, 5, 8, 5),
-            Background = Look.Faint, Foreground = Look.Text, BorderBrush = Look.Stroke, CaretBrush = Look.Accent,
-            VerticalContentAlignment = VerticalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
-        };
-        if (placeholder != null) Placeholder(t, placeholder);
+        var t = new TextBox { Text = text, Width = width, VerticalAlignment = VerticalAlignment.Center };
+        if (placeholder != null) { Aid.SetHint(t, placeholder); AutomationProperties.SetName(t, placeholder); }
         return t;
     }
-
-    /// A gray hint inside an empty text box (drawn as its background, sized to the box).
-    public static void Placeholder(TextBox t, string hint)
+    public static ComboBox Combo<V>(IEnumerable<(V value, string label)> items, V current, Action<V> pick, double width = double.NaN, string? name = null)
     {
-        var bg = t.Background;
-        void Upd()
-        {
-            if (t.Text.Length > 0 || t.ActualWidth <= 0) { t.Background = bg; return; }
-            var face = new Border
-            {
-                Width = t.ActualWidth, Height = t.ActualHeight, Background = bg,
-                Child = T(hint, 13, color: Look.Tertiary).Also(x => { x.VerticalAlignment = VerticalAlignment.Center; x.Margin = new Thickness(t.Padding.Left + 3, 0, 0, 0); }),
-            };
-            t.Background = new VisualBrush(face) { Stretch = Stretch.None, AlignmentX = AlignmentX.Left, AlignmentY = AlignmentY.Top };
-        }
-        t.TextChanged += (_, _) => Upd();
-        t.SizeChanged += (_, _) => Upd();
+        var c = new ComboBox { Width = width, MinWidth = 90 };
+        foreach (var (v, label) in items) c.Items.Add(new ComboBoxItem { Content = label, Tag = v, IsSelected = Equals(v, current) });
+        c.SelectionChanged += (_, _) => { if (c.SelectedItem is ComboBoxItem { Tag: V v }) pick(v); };
+        if (name != null) AutomationProperties.SetName(c, name);
+        return c;
+    }
+    /// A slider with its value written beside it.
+    public static FrameworkElement Slide(double min, double max, double value, Func<double, string> say, Action<double> moved, double width = 220, string? name = null, Action<double>? let = null, double step = 0)
+    {
+        var words = T(say(value), 13, color: Look.Secondary).Also(t => { t.MinWidth = 48; t.VerticalAlignment = VerticalAlignment.Center; });
+        var s = new Slider { Minimum = min, Maximum = max, Value = value, Width = width, SmallChange = step > 0 ? step : (max - min) / 100, LargeChange = step > 0 ? step : (max - min) / 10 };
+        if (step > 0) { s.TickFrequency = step; s.IsSnapToTickEnabled = true; }
+        s.ValueChanged += (_, e) => { words.Text = say(e.NewValue); moved(e.NewValue); };
+        if (let != null) { s.PreviewMouseLeftButtonUp += (_, _) => s.Dispatcher.BeginInvoke(() => let(s.Value)); s.KeyUp += (_, e) => { if (e.Key is Key.Left or Key.Right or Key.Up or Key.Down or Key.PageUp or Key.PageDown) let(s.Value); }; }
+        if (name != null) AutomationProperties.SetName(s, name);
+        return H(12, s, words);
+    }
+    /// How much of something. `live`: something underway, in the accent; otherwise a plain reading.
+    public static Meter Bar(double fraction, bool live = false, double? mark = null, bool past = false, bool warn = false) => new() { Fraction = fraction, Live = live, MarkAt = mark, Past = past, Warn = warn };
+
+    // MARK: Charts and the heart
+
+    public static PulseLine Pulse(PulseSize size) => new(size);
+    public static FrameworkElement Spark(IReadOnlyList<double> values, double max, string key, double height = 34) => S.Spark(values, max, key, height);
+    public static FrameworkElement Area(IReadOnlyList<(double t, double v)> pts, string key, double? min = null, double? max = null, double height = 120, string[]? labels = null) => S.AreaChart(pts, key, min, max, height, labels);
+    public static FrameworkElement Bars(IReadOnlyList<(string label, double value)> data, string key, double height = 90) => S.BarChart(data, key, height);
+
+    // MARK: Asking
+
+    /// A yes-or-no question with a button that says the result. False for Cancel and Escape.
+    public static bool Confirm(string title, string text, string yes, string from = "Triage", IEnumerable<QRow>? rows = null, bool danger = false) =>
+        Answer(new Question { Title = title, Text = text, From = from, Rows = rows?.ToList() ?? new(), Danger = danger, Icon = danger ? "warning" : "help", Buttons = { ("no", "Cancel", false), ("yes", yes, true) } }) == "yes";
+    /// Something to know, with one button.
+    public static void Tell(string title, string text, string from = "Triage") => Answer(new Question { Title = title, Text = text, From = from, Icon = "info", Buttons = { ("ok", "OK", true) } });
+    /// The question in the main window when it's there to ask, else in a window of its own.
+    public static string? Answer(Question q)
+    {
+        var main = TriageApplication.Current?.Main;
+        if (main is { IsLoaded: true, IsVisible: true, Asking: false } && main.WindowState != WindowState.Minimized && main.OwnedWindows.Cast<Window>().All(w => !w.IsActive)) { main.Activate(); return main.Ask(q); }
+        string? answer = null; Window? w = null;
+        var owner = main?.OwnedWindows.Cast<Window>().FirstOrDefault(x => x.IsActive) ?? main;
+        w = Win.Make(owner, q.From, q.Width + 60, double.NaN, new Border { Padding = new Thickness(6), Child = S.Dialog(q, a => { answer = a; w!.Close(); }) });
+        w.PreviewKeyDown += (_, e) => { if (e.Key == Key.Escape) w.Close(); };
+        w.ShowDialog();
+        return answer;
     }
 
-    /// A thin capsule progress bar.
-    public static Grid Bar(double fraction, Brush color, double height = 6)
-    {
-        var g = new Grid { Height = height };
-        g.Children.Add(new Border { Background = Look.Faint, CornerRadius = new CornerRadius(height / 2) });
-        var fill = new Border { Background = color, CornerRadius = new CornerRadius(height / 2), HorizontalAlignment = HorizontalAlignment.Left };
-        g.Children.Add(fill);
-        g.SizeChanged += (_, e) => fill.Width = Math.Max(height, e.NewSize.Width * Math.Clamp(fraction, 0, 1));
-        return g;
-    }
+    // MARK: Looking around in what's drawn
 
-    public static ScrollViewer Scroll(UIElement content) => new()
+    public static T? Find<T>(DependencyObject root, Func<T, bool>? ok = null) where T : DependencyObject
     {
-        Content = content, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
-        Padding = new Thickness(28 * Look.Density, 22 * Look.Density, 28 * Look.Density, 28 * Look.Density),
+        if (root is T me && (ok == null || ok(me))) return me;
+        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++) if (Find(VisualTreeHelper.GetChild(root, i), ok) is { } hit) return hit;
+        return null;
+    }
+    /// The words inside something, for a screen reader.
+    public static string WordsIn(object? o) => o switch
+    {
+        string s => s, TextBlock t => t.Text.Length > 0 ? t.Text : string.Concat(t.Inlines.OfType<System.Windows.Documents.Run>().Select(r => r.Text)),
+        Panel p => string.Join(" ", p.Children.Cast<object>().Select(WordsIn).Where(x => x.Length > 0)), Decorator d => WordsIn(d.Child), ContentControl c => WordsIn(c.Content), _ => "",
     };
+}
 
-    /// Wrap panel with equal-width tiles (like a LazyVGrid with adaptive columns).
-    public static UniformGridAuto Grid(double minWidth, double spacing, IEnumerable<UIElement> items) => new UniformGridAuto(minWidth, spacing, items);
-
-    public static UIElement PageTitle(string title, string subtitle) =>
-        V(4, T(title, 28, FontWeights.Bold), T(subtitle, 13, color: Look.Secondary, wrap: true));
-
-    public static void Hand(this FrameworkElement e, Action onClick)
+/// A second window (Help, what's behind a reading), in the theme's own frame.
+public static class Win
+{
+    public static Window Make(Window? owner, string title, double width, double height, UIElement body, bool resize = false)
     {
-        e.Cursor = Cursors.Hand;
-        e.MouseLeftButtonUp += (_, ev) => { ev.Handled = true; onClick(); };
+        var w = new Window
+        {
+            Title = title, Width = width, ShowInTaskbar = owner == null, ResizeMode = resize ? ResizeMode.CanResize : ResizeMode.NoResize, WindowStyle = WindowStyle.SingleBorderWindow,
+            FontFamily = Look.Font, Foreground = Look.Text, Background = Look.Bg, WindowStartupLocation = owner is { IsVisible: true } ? WindowStartupLocation.CenterOwner : WindowStartupLocation.CenterScreen,
+        };
+        if (double.IsNaN(height)) w.SizeToContent = SizeToContent.Height; else w.Height = height;
+        if (owner is { IsLoaded: true }) w.Owner = owner;
+        w.MaxHeight = SystemParameters.WorkArea.Height;
+        Caption.Listen(w);
+        Caption.Frame(w, Skin.Current.Shape, resize);
+        Set(w, body);
+        void Again() => w.Close();      // another theme: these are quick to open again
+        Look.Changed += Again; w.Closed += (_, _) => Look.Changed -= Again;
+        w.KeyDown += (_, e) => { if (e.Key == Key.Escape) w.Close(); };
+        return w;
+    }
+    /// Other contents in the same window.
+    public static void Set(Window w, UIElement body)
+    {
+        TextOptions.SetTextFormattingMode(w, Skin.Current.Formatting(VisualTreeHelper.GetDpi(w).DpiScaleX));
+        TextOptions.SetTextRenderingMode(w, Skin.Current.Smooth ? TextRenderingMode.Auto : TextRenderingMode.Aliased);
+        w.Content = Skin.Current.WindowFrame(w, w.Title, body);
     }
 }
 
@@ -379,250 +277,29 @@ public sealed class UniformGridAuto : Panel
     }
 }
 
-/// A line chart of recent values with a soft fill underneath.
+/// A line of recent values, drawn with the skin's pen.
 public sealed class Sparkline : FrameworkElement
 {
-    public IReadOnlyList<double> Values = Array.Empty<double>();
-    public double Max = 100;
-    public Color Color = Colors.LimeGreen;
-
-    public Sparkline(IReadOnlyList<double> values, double max, Color color) { Values = values; Max = max; Color = color; }
-
-    public void Set(IReadOnlyList<double> v) { Values = v; InvalidateVisual(); }
+    readonly IReadOnlyList<double> values; readonly double max; readonly Skin.ChartPen pen;
+    public Sparkline(IReadOnlyList<double> values, double max, Skin.ChartPen pen) { this.values = values; this.max = max; this.pen = pen; }
 
     protected override void OnRender(DrawingContext dc)
     {
-        var w = ActualWidth; var h = ActualHeight;
-        if (Values.Count < 2 || w <= 0 || h <= 0) return;
-        var max = Max > 0 ? Max : Math.Max(1, Values.Max());
-        var step = w / (Values.Count - 1);          // stretched across the width, like the Mac's
-        var x0 = 0.0;
+        var w = ActualWidth - (pen.Dot ? 4 : 0); var h = ActualHeight;
+        if (values.Count < 2 || w <= 0 || h <= 0) return;
+        var top = max > 0 ? max : Math.Max(1, values.Max() * 1.1);
+        Point P(int i) => new(i * w / (values.Count - 1), h - 1.5 - Math.Clamp(values[i] / top, 0, 1) * (h - 4));
         var line = new StreamGeometry();
-        var fill = new StreamGeometry();
-        using (var g = line.Open())
-        using (var f = fill.Open())
+        using (var g = line.Open()) for (var i = 0; i < values.Count; i++) if (i == 0) g.BeginFigure(P(i), false, false); else g.LineTo(P(i), true, true);
+        line.Freeze();
+        if (pen.Filled)
         {
-            for (var i = 0; i < Values.Count; i++)
-            {
-                var p = new Point(x0 + i * step, h - Math.Clamp(Values[i] / max, 0, 1) * (h - 2) - 1);
-                if (i == 0) { g.BeginFigure(p, false, false); f.BeginFigure(new Point(p.X, h), true, true); f.LineTo(p, false, false); }
-                else { g.LineTo(p, true, true); f.LineTo(p, false, false); }
-            }
-            f.LineTo(new Point(w, h), false, false);
+            var fill = new StreamGeometry();
+            using (var g = fill.Open()) { g.BeginFigure(new Point(0, h), true, true); for (var i = 0; i < values.Count; i++) g.LineTo(P(i), false, false); g.LineTo(new Point(w, h), false, false); }
+            dc.DrawGeometry(Skin.B(pen.Color, 0.22), null, fill);
         }
-        dc.DrawGeometry(new LinearGradientBrush(Color.FromArgb(70, Color.R, Color.G, Color.B), Color.FromArgb(0, Color.R, Color.G, Color.B), 90), null, fill);
-        dc.DrawGeometry(null, new Pen(new SolidColorBrush(Color), 1.6) { LineJoin = PenLineJoin.Round }, line);
-    }
-}
-
-/// The heart trace, the same way the Mac draws it: a bedside-monitor sweep. Each 3-second pass of trace is built once
-/// (lead II, beats spaced by the heart rate with a little breathing sway); a write head reveals it left to right while the
-/// previous pass is erased just ahead of it. Every display frame only moves the head, so it's as smooth as the screen.
-public sealed class PulseLine : FrameworkElement
-{
-    public double Bpm = 60;
-    public Color Color = Colors.LimeGreen;
-    public bool Grid;
-    const double Span = 3.0;
-    readonly List<(double t, double rr)> beats = new();
-    StreamGeometry? fresh, old;
-    double passStart = -1, breath, drawnBpm, w0, h0;
-    Point[] headPath = Array.Empty<Point>();
-    readonly System.Diagnostics.Stopwatch clock = System.Diagnostics.Stopwatch.StartNew();
-    double Now => clock.Elapsed.TotalSeconds;
-
-    public PulseLine(double bpm, Color color, bool grid = false)
-    {
-        Bpm = bpm; Color = color; Grid = grid;
-        IsHitTestVisible = false;
-        Loaded += (_, _) => CompositionTarget.Rendering += Tick;
-        Unloaded += (_, _) => CompositionTarget.Rendering -= Tick;
-    }
-
-    double NextRR()
-    {
-        var rr = 60 / Math.Clamp(Bpm, 35, 200);
-        breath += rr;
-        var sway = Math.Sin(breath * 2 * Math.PI / 4.5) * 0.02;
-        return rr * (1 + sway);          // breathing, and no more than that: the beats you can count are the number
-    }
-
-    void Fill(double end)
-    {
-        if (beats.Count > 0 && beats[^1].t < passStart - 2) beats.Clear();
-        if (beats.Count == 0) beats.Add((passStart + 0.3, 60 / Math.Clamp(Bpm, 35, 200)));
-        while (beats[^1].t < end) { var rr = NextRR(); beats.Add((beats[^1].t + rr, rr)); }
-        beats.RemoveAll(b => b.t < passStart - Span - 1);
-    }
-
-    /// Lead II from smooth bumps around each R peak; QT follows Bazett so fast beats tuck the T wave in.
-    double Signal(double t)
-    {
-        static double G(double x, double mu, double s, double a) { var z = (x - mu) / s; return a * Math.Exp(-0.5 * z * z); }
-        var v = 0.015 * Math.Sin(t * 2 * Math.PI / 6.5);
-        foreach (var b in beats)
-        {
-            if (b.t <= t - 0.75 || b.t >= t + 0.3) continue;
-            var d = t - b.t;
-            var qt = 0.40 * Math.Sqrt(b.rr);
-            var pr = 0.12 + 0.05 * Math.Min(b.rr, 1.2) / 1.2;
-            v += G(d, -pr, 0.024, 0.12) + G(d, -0.030, 0.008, -0.12) + G(d, 0, 0.010, 1.0) + G(d, 0.030, 0.010, -0.26) + G(d, qt * 0.66, qt * 0.12, 0.30);
-        }
-        return v;
-    }
-
-    /// The whole pass, sampled every 2 ms so the narrow QRS is never skipped.
-    StreamGeometry Trace(out Point[] head)
-    {
-        double w = ActualWidth, h = ActualHeight, mid = h * 0.62, scale = h * 0.55;
-        var g = new StreamGeometry();
-        var pts = new List<Point>();
-        double lastX = -10;
-        using (var c = g.Open())
-        {
-            for (var t = 0.0; t <= Span; t += 0.002)
-            {
-                var p = new Point(t / Span * w, mid - Signal(passStart + t) * scale);
-                if (t == 0) c.BeginFigure(p, false, false); else c.LineTo(p, true, true);
-                if (p.X - lastX >= 1.5) { pts.Add(p); lastX = p.X; }
-            }
-        }
-        g.Freeze();
-        head = pts.ToArray();
-        return g;
-    }
-
-    void Pass()
-    {
-        passStart = Now;
-        Fill(passStart + Span + 0.5);
-        drawnBpm = Bpm;
-        old = fresh;
-        fresh = Trace(out headPath);
-        w0 = ActualWidth; h0 = ActualHeight;
-    }
-
-    void Replan()
-    {
-        var n = Now;
-        beats.RemoveAll(b => b.t > n + 0.3);
-        Fill(passStart + Span + 0.5);
-        fresh = Trace(out headPath);
-        drawnBpm = Bpm;
-    }
-
-    void Tick(object? s, EventArgs e)
-    {
-        if (ActualWidth < 4 || ActualHeight < 4) return;
-        if (passStart < 0 || Now - passStart >= Span || Math.Abs(ActualWidth - w0) > 0.5 || Math.Abs(ActualHeight - h0) > 0.5) Pass();
-        else if (Math.Abs(Bpm - drawnBpm) >= 1) Replan();
-        InvalidateVisual();
-    }
-
-    protected override void OnRender(DrawingContext dc)
-    {
-        var w = ActualWidth; var h = ActualHeight;
-        if (w <= 0 || h <= 0) return;
-        if (Grid)
-        {
-            var gp = new Pen(new SolidColorBrush(Color.FromArgb(22, Color.R, Color.G, Color.B)), 1);
-            for (double x = 0; x < w; x += 24) dc.DrawLine(gp, new Point(x, 0), new Point(x, h));
-            for (double y = 0; y < h; y += 24) dc.DrawLine(gp, new Point(0, y), new Point(w, y));
-        }
-        if (fresh == null) return;
-        var still = Look.ReduceMotion;
-        var frac = still ? 1 : Math.Clamp((Now - passStart) / Span, 0, 1);
-        var head = frac * w;
-        var gap = w * 0.06;
-        var pen = new Pen(new SolidColorBrush(Color), 1.6) { LineJoin = PenLineJoin.Round, StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round };
-        var glow = new Pen(new SolidColorBrush(Color.FromArgb(55, Color.R, Color.G, Color.B)), 5) { LineJoin = PenLineJoin.Round };
-        if (old != null && !still && head + gap < w)
-        {
-            dc.PushClip(new RectangleGeometry(new Rect(head + gap, 0, w - head - gap, h)));
-            dc.DrawGeometry(null, glow, old); dc.DrawGeometry(null, pen, old);
-            dc.Pop();
-        }
-        dc.PushClip(new RectangleGeometry(new Rect(0, 0, head, h)));
-        dc.DrawGeometry(null, glow, fresh); dc.DrawGeometry(null, pen, fresh);
-        dc.Pop();
-        if (still || headPath.Length == 0) return;
-        // the write head rides the trace
-        var i = Math.Clamp((int)(frac * (headPath.Length - 1)), 0, headPath.Length - 1);
-        var j = Math.Min(i + 1, headPath.Length - 1);
-        var k = frac * (headPath.Length - 1) - i;
-        var p = new Point(headPath[i].X + (headPath[j].X - headPath[i].X) * k, headPath[i].Y + (headPath[j].Y - headPath[i].Y) * k);
-        dc.DrawEllipse(new SolidColorBrush(Color.FromArgb(64, Color.R, Color.G, Color.B)), null, p, 4, 4);
-        dc.DrawEllipse(new SolidColorBrush(Color), null, p, 2, 2);
-    }
-}
-
-/// Thin, rounded scrollbars in the theme's colors (instead of Windows' grey classic bars), for every scroll view.
-public static class Scrollbars
-{
-    public static void Apply()
-    {
-        var thumb = Look.Dark ? "#55FFFFFF" : "#44000000";
-        var hot = Look.Dark ? "#88FFFFFF" : "#77000000";
-        if (Look.Theme.Id is "win95" or "xp") { Application.Current.Resources.Remove(typeof(System.Windows.Controls.Primitives.ScrollBar)); return; }   // the retro themes keep the classic bars
-        var xaml = $@"
-<Style xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml' TargetType='ScrollBar'>
-  <Setter Property='Background' Value='Transparent'/>
-  <Setter Property='Width' Value='10'/>
-  <Setter Property='MinWidth' Value='10'/>
-  <Setter Property='Template'>
-    <Setter.Value>
-      <ControlTemplate TargetType='ScrollBar'>
-        <Grid Background='Transparent'>
-          <Track x:Name='PART_Track' IsDirectionReversed='True'>
-            <Track.Thumb>
-              <Thumb>
-                <Thumb.Template>
-                  <ControlTemplate TargetType='Thumb'>
-                    <Border x:Name='b' CornerRadius='3' Background='{thumb}' Margin='2,2,2,2'/>
-                    <ControlTemplate.Triggers>
-                      <Trigger Property='IsMouseOver' Value='True'><Setter TargetName='b' Property='Background' Value='{hot}'/></Trigger>
-                      <Trigger Property='IsDragging' Value='True'><Setter TargetName='b' Property='Background' Value='{hot}'/></Trigger>
-                    </ControlTemplate.Triggers>
-                  </ControlTemplate>
-                </Thumb.Template>
-              </Thumb>
-            </Track.Thumb>
-          </Track>
-        </Grid>
-      </ControlTemplate>
-    </Setter.Value>
-  </Setter>
-  <Style.Triggers>
-    <Trigger Property='Orientation' Value='Horizontal'>
-      <Setter Property='Width' Value='Auto'/>
-      <Setter Property='MinWidth' Value='0'/>
-      <Setter Property='Height' Value='10'/>
-      <Setter Property='MinHeight' Value='10'/>
-      <Setter Property='Template'>
-        <Setter.Value>
-          <ControlTemplate TargetType='ScrollBar'>
-            <Grid Background='Transparent'>
-              <Track x:Name='PART_Track' IsDirectionReversed='False'>
-                <Track.Thumb>
-                  <Thumb>
-                    <Thumb.Template>
-                      <ControlTemplate TargetType='Thumb'>
-                        <Border x:Name='b' CornerRadius='3' Background='{thumb}' Margin='2,2,2,2'/>
-                        <ControlTemplate.Triggers>
-                          <Trigger Property='IsMouseOver' Value='True'><Setter TargetName='b' Property='Background' Value='{hot}'/></Trigger>
-                        </ControlTemplate.Triggers>
-                      </ControlTemplate>
-                    </Thumb.Template>
-                  </Thumb>
-                </Track.Thumb>
-              </Track>
-            </Grid>
-          </ControlTemplate>
-        </Setter.Value>
-      </Setter>
-    </Trigger>
-  </Style.Triggers>
-</Style>";
-        try { Application.Current.Resources[typeof(System.Windows.Controls.Primitives.ScrollBar)] = (Style)System.Windows.Markup.XamlReader.Parse(xaml); } catch { }
+        var p = new Pen(Skin.B(pen.Color), pen.Width) { LineJoin = pen.Rounded ? PenLineJoin.Round : PenLineJoin.Miter }; p.Freeze();
+        dc.DrawGeometry(null, p, line);
+        if (pen.Dot) dc.DrawEllipse(Look.Text, null, P(values.Count - 1), 2.75, 2.75);
     }
 }

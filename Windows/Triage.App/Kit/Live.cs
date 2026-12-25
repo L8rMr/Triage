@@ -13,7 +13,7 @@ public sealed class Live : ContentControl
 {
     readonly Func<UIElement> build;
     readonly DispatcherTimer? clock;
-    readonly bool onTick;
+    readonly bool onTick; bool on; long builtAt;
 
     public Live(Func<UIElement> build, double seconds = 0, bool onTick = true)
     {
@@ -25,14 +25,18 @@ public sealed class Live : ContentControl
             clock = new DispatcherTimer { Interval = TimeSpan.FromSeconds(seconds) };
             clock.Tick += (_, _) => Refresh();
         }
+        // Windows can say Loaded again when what's inside is swapped while it's being laid out: count it once, and don't build again
+        // what was built a moment ago
         Loaded += (_, _) =>
         {
-            Refresh();
+            if (on) return; on = true;
+            if (Environment.TickCount64 - builtAt > 400) Refresh();
             if (this.onTick) Monitor.Shared.Ticked += Tick;
             clock?.Start();
         };
         Unloaded += (_, _) =>
         {
+            if (!on) return; on = false;
             if (this.onTick) Monitor.Shared.Ticked -= Tick;
             clock?.Stop();
         };
@@ -63,34 +67,88 @@ public sealed class Live : ContentControl
 
     UIElement SafeBuild()
     {
+        builtAt = Environment.TickCount64;
         try { return build(); }
         catch (Exception e)
         {
             // in the build's picture run this fails the build (windows.yml)
             if (TriageApplication.Current?.ShotsDir is string dir) try { System.IO.File.AppendAllText(System.IO.Path.Combine(dir, "errors.txt"), $"on a page: {e}\n"); } catch { }
-            return Ui.T("Couldn't show this: " + e.Message, 12, color: Look.Warn, wrap: true);
+            return Ui.Trouble("Couldn't show this.", e.Message);
         }
     }
 }
 
-/// Snapshots of the monitor taken under its lock (its lists change on another thread).
+/// Snapshots of the monitor taken under its lock (its lists change on another thread). In the build's pictures: the sample story.
 public static class Vitals
 {
-    public static SystemSnapshot Snap => Monitor.Shared.Snap;
-    public static HeartReading? Heart => Monitor.Shared.Heart;
-    public static double Bpm => Monitor.Shared.Bpm;
-    public static List<double> Cpu => Monitor.Shared.Read(m => m.CpuHistory.ToList());
-    public static List<double> Mem => Monitor.Shared.Read(m => m.MemHistory.ToList());
-    public static List<double> NetIn => Monitor.Shared.Read(m => m.NetInHistory.ToList());
-    public static List<double> NetOut => Monitor.Shared.Read(m => m.NetOutHistory.ToList());
-    public static List<double> BpmHistory => Monitor.Shared.Read(m => m.BpmHistory.ToList());
-    public static List<double> Factor(string id) => Monitor.Shared.Read(m => m.FactorHistory.TryGetValue(id, out var h) ? h.ToList() : new List<double>());
-    public static List<AppUsage> Apps => Monitor.Shared.Read(m => m.Apps.ToList());
-    public static Color HeartColor => Look.C(Heart == null ? Look.AccentRGB : Look.RGBOf(Heart.ColorKey));
-    public static Brush HeartBrush => Look.B(HeartColor);
+    static T Or<T>(Func<T> demo, Func<T> real) => Demo.On ? demo() : real();
+    public static SystemSnapshot Snap => Or(() => Demo.Snap, () => Monitor.Shared.Snap);
+    public static HeartReading? Heart => Or(() => Demo.Heart, () => Monitor.Shared.Heart);
+    public static double Bpm => Demo.On ? Demo.Bpm : Monitor.Shared.Bpm;
+    /// "Calm", "Busy", "Working hard".
+    public static string Word => BpmWord.Of(Bpm);
+    public static List<double> Cpu => Or(() => Demo.Wave(18, 6), () => Monitor.Shared.Read(m => m.CpuHistory.ToList()));
+    public static List<double> Mem => Or(() => Demo.Wave(64, 1), () => Monitor.Shared.Read(m => m.MemHistory.ToList()));
+    public static List<double> NetIn => Or(() => Demo.Wave(1_800_000, 700_000), () => Monitor.Shared.Read(m => m.NetInHistory.ToList()));
+    public static List<double> NetOut => Or(() => Demo.Wave(240_000, 90_000), () => Monitor.Shared.Read(m => m.NetOutHistory.ToList()));
+    public static List<double> BpmHistory => Or(() => Demo.Wave(77.5, 3.5), () => Monitor.Shared.Read(m => m.BpmHistory.ToList()));
+    public static List<double> Factor(string id) => Or(() => Demo.Wave(0.3, 0.05), () => Monitor.Shared.Read(m => m.FactorHistory.TryGetValue(id, out var h) ? h.ToList() : new List<double>()));
+    public static List<AppUsage> Apps => Or(() => Demo.Apps, () => Monitor.Shared.Read(m => m.Apps.ToList()));
+    /// Apps a person would recognize, without Windows itself or Triage.
+    public static List<AppUsage> RealApps => Apps.Where(a => !a.IsSystem && !IsMe(a)).ToList();
+    public static double? Degrees => Demo.On ? 47 : Sensors.Degrees;
+    public static string Computer => Demo.On ? "Studio PC" : Platform.ComputerName;
+    public static double Uptime => Demo.On ? 3 * 86_400 + 2 * 3600 : Platform.Uptime;
+    public static DateTime Now => Demo.On ? Demo.Now : DateTime.Now;
     static readonly int me = Environment.ProcessId;
     /// Triage itself: never suggested as the thing to quit.
     public static bool IsMe(AppUsage a) => a.Processes.Any(p => p.Pid == me);
+
+    /// "3 days, 2 hours".
+    public static string Span(double seconds)
+    {
+        int d = (int)(seconds / 86_400), h = (int)(seconds % 86_400 / 3600), m = (int)(seconds % 3600 / 60);
+        string N(int n, string w) => $"{n} {w}{(n == 1 ? "" : "s")}";
+        return d > 0 ? h > 0 ? $"{N(d, "day")}, {N(h, "hour")}" : N(d, "day") : h > 0 ? m > 0 ? $"{N(h, "hour")}, {N(m, "minute")}" : N(h, "hour") : N(Math.Max(1, m), "minute");
+    }
+}
+
+/// The readings as lines, each with its mark: the number set in Alerts, where Triage speaks up. Home, Heart, Hardware, and the tray
+/// all draw these.
+public static class Readings
+{
+    static double Limit(string id) => Watch.Limit(WatchKind.Of(id)!);
+    static string Speaks(string id, string where) => Watch.On(id) || Demo.On ? $"The small mark is where Triage speaks up: {where}. Change it in Alerts." : $"The small mark is at {where}. Turn on this alert to hear about it.";
+    static string By(AppUsage? a, string tail = "") => a == null ? "" : $"{a.Name} is using the most{tail}";
+
+    public static Reading Storage(string name, Action? open)
+    {
+        var s = Vitals.Snap; var total = Math.Max(s.DiskTotal, 1); var gb = Limit("disk"); var past = s.DiskTotal > 0 && s.DiskFree < gb * 1e9;
+        var could = Leftovers.Biggest is { } b ? $"{Fmt.Gb(b.size)} of {b.name.ToLowerInvariant().Replace("iphone", "iPhone")} could go" : "";
+        return new("disk", name, s.DiskUsedFraction, 1 - gb * 1e9 / total, past, true, Fmt.Gb(s.DiskFree), $"free of {Fmt.Gb(total)}", could, Speaks("disk", $"{gb:0} GB free"), open);
+    }
+    public static Reading Memory(Action? open)
+    {
+        var s = Vitals.Snap; var top = Vitals.RealApps.MaxBy(a => a.Memory); var at = Limit("mem");
+        return new("mem", "Memory", s.MemFraction, at / 100, s.MemFraction * 100 > at, true, Fmt.Ram(s.MemUsed), $"used of {Fmt.Ram(s.MemTotal)}", By(top, top == null ? "" : $", {Fmt.Ram(top.Memory)}"), Speaks("mem", $"{at:0}%"), open);
+    }
+    public static Reading Processor(Action? open)
+    {
+        var c = Vitals.Snap.Cpu; var at = Limit("cpu"); var top = Vitals.RealApps.MaxBy(a => a.Cpu);
+        return new("cpu", "Processor", c / 100, at / 100, c > at, true, $"{c:0}%", c > at ? "busy" : "", top is { Cpu: >= 1 } ? By(top) : "Nothing is using much", Speaks("cpu", $"{at:0}%"), open);
+    }
+    public static Reading Heat(Action? open)
+    {
+        const double hot = 85;
+        if (Vitals.Degrees is not double d) return new("hot", "Heat", 0, null, false, false, "Not shared", "", "This PC keeps its temperature to itself", "", open);
+        return new("hot", "Heat", d / 100, hot / 100, d >= hot, d >= 95, $"{d:0} °C", d >= hot ? "hot" : "", d >= hot ? By(Vitals.RealApps.MaxBy(a => a.Cpu)) : d >= 70 ? "Warm, and that's fine" : "Comfortably cool", Speaks("hot", $"{hot:0} °C"), open);
+    }
+    public static Reading? Battery(Action? open)
+    {
+        if (Vitals.Snap.Battery is not { } b) return null;
+        var at = Limit("battery"); var low = !b.OnAC && b.Percent < at;
+        return new("battery", "Battery", b.Percent / 100, at / 100, low, true, $"{b.Percent:0}%", low ? "low" : "", b.Charging ? "Charging" : b.OnAC ? "Plugged in" : "Not plugged in", Speaks("battery", $"{at:0}%"), open);
+    }
 }
 
 /// One line of advice (same rules as the Mac's Coach).
@@ -114,11 +172,11 @@ public static class Coach
             if (top != null && top.Cpu > 8)
             {
                 if (Browsers.Contains(top.Name))
-                    o.Add(new("cpu-browser", "flame", $"Close heavy tabs in {top.Name}",
+                    o.Add(new("cpu-browser", "processor", $"Close heavy tabs in {top.Name}",
                         $"{top.Name} is using {Fmt.Pct(top.Cpu)} CPU across {top.Processes.Count} processes. Video, maps, and web apps are the usual culprits.",
                         "See its processes", () => shell.Go("apps")));
                 else
-                    o.Add(new("cpu-top", "flame", $"Quit {top.Name}", $"It's using {Fmt.Pct(top.Cpu)} CPU right now, more than anything else.",
+                    o.Add(new("cpu-top", "processor", $"Quit {top.Name}", $"It's using {Fmt.Pct(top.Cpu)} CPU right now, more than anything else.",
                         "Quit", () => Monitor.Shared.Quit(top)));
             }
         }
@@ -133,7 +191,7 @@ public static class Coach
             o.Add(new("restart", "arrow.clockwise", "Restart when you get a chance",
                 $"Your PC has been up {(int)upDays} days with {Fmt.Mem(s.SwapUsed)} in the page file. A restart clears both.", null, null));
         if (F("thermal") >= 0.4)
-            o.Add(new("heat", "flame", "Let it cool down",
+            o.Add(new("heat", "sensors", "Let it cool down",
                 "Windows is slowing the processor to protect it. Close heavy apps, keep vents clear and off soft surfaces like a bed or couch.",
                 "Heaviest apps", () => shell.Go("apps")));
         if (F("disk") > 0.2)
@@ -147,7 +205,7 @@ public static class Coach
         if (s.Battery is { } b)
         {
             if (!b.OnAC && b.Percent < 25)
-                o.Add(new("plug", "battery.100", "Plug in soon", $"Battery is at {(int)b.Percent}%. Battery saver also buys time.",
+                o.Add(new("plug", "battery.100", "Plug in soon", $"The battery is at {(int)b.Percent}%. Battery saver also buys time.",
                     "Battery settings", () => Platform.Open("ms-settings:batterysaver")));
             if (b.Health is double hl && hl < 80)
                 o.Add(new("service", "battery.100", "Battery is wearing out",

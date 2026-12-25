@@ -3,172 +3,151 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Media;
 
 namespace Triage.App;
 
-/// Apps: what's running now (with quit buttons), or what's installed (uninstall). Same two tabs as the Mac.
+/// Apps: what's running, what each one takes, and a way to quit it.
 public sealed class AppsPage : PageBase
 {
-    string tab = Store.Str("apps.tab") ?? "running";
-    string sortKey = "cpu"; bool asc;
-    string filter = "";
-    string load = "all";
+    string sortKey = "memory"; bool asc;
+    string filter = "", load = "all";
     readonly HashSet<string> open = new();
-    UninstallerPage? installed;
+    Live? list;
 
     public AppsPage(Shell s) : base(s)
     {
-        Loaded += (_, _) => Monitor.LiveApps = tab == "running";
+        Loaded += (_, _) => Monitor.LiveApps = true;
         Unloaded += (_, _) => Monitor.LiveApps = false;
     }
 
-    static readonly Col[] Cols =
+    /// Home's Memory line and Speed Up open this sorted by what they're about.
+    public override void Reopen(string route)
     {
-        new("App", 0, "name"), new("Last 90 seconds", 130), new("CPU", 70, "cpu", true), new("Memory", 90, "memory", true), new("", 150, null, true),
-    };
+        if (Store.Str("apps.sort") is not { } k) return;
+        Store.Set("apps.sort", (string?)null); sortKey = k; asc = false; if (IsLoaded) Render(); else Child = null;
+    }
+
+    public string SortedBy => sortKey;
+    public void SortBy(string key) { sortKey = key; asc = false; Render(); }
+    public void Sort(string key) { Table.Toggle(ref sortKey, ref asc, key, key != "name"); Render(); }
+
+    /// The apps in the order asked for, filtered.
+    public List<AppUsage> Shown
+    {
+        get
+        {
+            IEnumerable<AppUsage> l = Vitals.Apps;
+            if (filter.Length > 0) l = l.Where(a => a.Name.Contains(filter, StringComparison.OrdinalIgnoreCase) || a.Processes.Any(p => p.Name.Contains(filter, StringComparison.OrdinalIgnoreCase)));
+            if (load == "busy") l = l.Where(a => a.Cpu >= 5);
+            if (load == "heavy") l = l.Where(a => a.Memory >= 500_000_000);
+            l = sortKey switch { "name" => l.OrderBy(a => a.Name, StringComparer.CurrentCultureIgnoreCase), "memory" => l.OrderBy(a => a.Memory), _ => l.OrderBy(a => a.Cpu).ThenBy(a => a.Memory) };
+            return (asc ? l : l.Reverse()).OrderBy(a => a.IsSystem).ToList();      // Windows itself last: there's nothing to quit
+        }
+    }
+
+    /// "Visual Studio is the busiest, and that's fine."
+    public string Sentence
+    {
+        get
+        {
+            var top = Vitals.RealApps.MaxBy(a => a.Cpu);
+            if (top == null) return "Nothing is running.";
+            if (top.Cpu < 2) return "Nothing is working hard.";
+            return top.Cpu > 50 ? $"{top.Name} is taking {top.Cpu:0}% of the processor." : $"{top.Name} is the busiest, and that's fine.";
+        }
+    }
+
+    public void Quit(AppUsage a, bool force = false)
+    {
+        if (Demo.On) return;
+        Monitor.Shared.Quit(a, force);
+        Shell.Toast(force ? $"Closed {a.Name} without asking" : $"Asked {a.Name} to quit");
+    }
+
+    public ContextMenu MenuFor(AppUsage a)
+    {
+        var m = new ContextMenu();
+        if (!a.IsSystem)
+        {
+            m.Items.Add(Shell.Menu("Quit", () => Quit(a)));
+            m.Items.Add(Shell.Menu("Force Quit…", () => { if (Ui.Confirm($"Force {a.Name} to quit?", "It closes at once, and anything not saved in it is lost.", "Force Quit", "Apps", danger: true)) Quit(a, true); }));
+            m.Items.Add(new Separator());
+        }
+        m.Items.Add(Shell.Menu(open.Contains(a.Id) ? "Hide Its Processes" : "Show Its Processes", () => Flip(a)));
+        if (a.ExePath is { } path)
+        {
+            m.Items.Add(Shell.Menu("Show in File Explorer", () => Platform.Reveal(path)));
+            m.Items.Add(Shell.Menu("Search the Web for It", () => Platform.Open("https://www.bing.com/search?q=" + Uri.EscapeDataString(a.Name + " " + System.IO.Path.GetFileName(path)))));
+        }
+        if (!a.IsSystem) m.Items.Add(Shell.Menu("Uninstall…", () => Shell.Go("tool:uninstaller")));
+        return m;
+    }
+    void Flip(AppUsage a) => Open(a);
+    void Again() { if (Redraw != null) Redraw(); else list?.Refresh(); }
+
+    // for a skin that lays the page out itself
+    public Action? Redraw;
+    public bool IsOpen(AppUsage a) => open.Contains(a.Id);
+    /// Show or hide its processes.
+    public void Open(AppUsage a) { if (!open.Add(a.Id)) open.Remove(a.Id); Again(); }
+    public string Load => load;
+    public string Words { get => filter; set { filter = value; Again(); } }
+    public bool Ascending => asc;
+    /// Which apps to show, and where the processor and memory go.
+    public ContextMenu More()
+    {
+        var m = new ContextMenu();
+        foreach (var (id, label) in new[] { ("all", "All Apps"), ("busy", "Busy Ones Only"), ("heavy", "Only Ones Using Lots of Memory") }) { var i = Shell.Menu(label, () => { load = id; Again(); }); i.IsCheckable = true; i.IsChecked = load == id; m.Items.Add(i); }
+        m.Items.Add(new Separator());
+        m.Items.Add(Shell.Menu("Where the Processor Goes", () => VitalDetail.Show(Shell, "cpu"))); m.Items.Add(Shell.Menu("Where the Memory Goes", () => VitalDetail.Show(Shell, "mem"))); m.Items.Add(Shell.Menu("App Uninstaller", () => Shell.Go("tool:uninstaller")));
+        return m;
+    }
+    public void End(AppUsage a, ProcUsage p) { if (!Ui.Confirm($"End {p.Name}?", $"It's part of {a.Name}, which may close or misbehave without it.", "End It", "Apps", danger: true)) return; try { System.Diagnostics.Process.GetProcessById(p.Pid).Kill(); } catch { } }
+
+    static Col[] Cols(bool narrow) => narrow ? new Col[] { new("", 40), new("App", 0, "name"), new("Processor", 84, "cpu", true), new("Memory", 84, "memory", true), new("", 84, null, true) }
+        : new Col[] { new("", 40), new("App", 0, "name"), new("Processor", 110, "cpu", true), new("Memory", 110, "memory", true), new("Last 90 seconds, to 20%", 190), new("", 84, null, true) };
 
     protected override UIElement Build()
     {
-        var seg = Ui.Segments(new List<(string, string)> { ("running", "Running now"), ("installed", "Installed · uninstall") }, tab, v =>
+        Redraw = null;
+        var field = Ui.Field(filter, "Filter", 128); Aid.SetSign(field, "filter");
+        field.TextChanged += (_, _) => { filter = field.Text; list!.Refresh(); };
+        FrameworkElement more = null!;
+        more = Ui.IconBtn("more", () => Nav.Open(more, More()), "More");
+        var pick = Ui.Segments(new List<(string, string)> { ("cpu", "Processor"), ("memory", "Memory") }, sortKey, k => { sortKey = k; asc = false; Render(); });
+        list = new Live(() => new Adapt(Rows));
+        return Ui.Page("Apps", Sentence, null, Ui.H(8, field, pick, more), new UIElement?[]
         {
-            tab = v; Store.Set("apps.tab", v); Monitor.LiveApps = v == "running"; Render();
+            new Adapt(n => Ui.V(0, Table.Header(Cols(n), sortKey, asc, Sort))), list,
+            Ui.Note("Quit asks an app to close the normal way, so you can save first."),
         });
-        seg.HorizontalAlignment = HorizontalAlignment.Center;
-        seg.Margin = new Thickness(0, 16, 0, 0);
-        var dock = new DockPanel();
-        DockPanel.SetDock(seg, Dock.Top);
-        dock.Children.Add(seg);
-        if (tab == "installed")
-        {
-            installed ??= new UninstallerPage(Shell);
-            if (installed.Parent is Decorator d) d.Child = null;
-            installed.Render();
-            dock.Children.Add(new Border { Child = installed });
-            return dock;
-        }
-
-        var head = new StackPanel { Margin = new Thickness(28, 12, 28, 0) };
-        var field = Ui.Field(filter, "Filter apps", 190);
-        field.TextChanged += (_, _) => { filter = field.Text; list.Refresh(); };
-        var loads = Ui.Segments(new List<(string, string)> { ("all", "All"), ("busy", "Busy"), ("heavy", "Lots of memory") }, load, v => { load = v; Render(); });
-        head.Children.Add(Ui.Row(Ui.T("Apps", 28, FontWeights.Bold), Ui.H(10, field, loads)));
-        head.Children.Add(new Live(Top).Also(t => t.Margin = new Thickness(0, 12, 0, 12)));
-        head.Children.Add(Table.Header(Cols, sortKey, asc, k => { Table.Toggle(ref sortKey, ref asc, k, k != "name"); Render(); }));
-        DockPanel.SetDock(head, Dock.Top);
-        dock.Children.Add(head);
-        list = new Live(Rows);
-        dock.Children.Add(new ScrollViewer { Content = list, Padding = new Thickness(28, 0, 28, 20), VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
-        return dock;
     }
 
-    Live list = null!;
-
-    /// The whole PC in one row, each number split into who's using it. The Mac's is the same. Click a card for more.
-    UIElement Top()
+    UIElement Rows(bool narrow)
     {
-        var s = Vitals.Snap; var apps = Vitals.Apps;
-        double all = apps.Sum(a => a.Cpu), win = apps.Where(a => a.IsSystem).Sum(a => a.Cpu);
-        var top = apps.Where(a => !a.IsSystem).MaxBy(a => a.Cpu);
-        var held = Math.Min(apps.Where(a => !a.IsSystem).Aggregate(0UL, (n, a) => n + a.Memory), s.MemUsed);      // the same apps as the list, so it adds up
-        return new UniformGridAuto(230, 12, new UIElement[]
+        var cols = Cols(narrow); var v = new StackPanel(); var total = Math.Max(Vitals.Snap.MemTotal, 1);
+        foreach (var a in Shown)
         {
-            Card("CPU", Fmt.Pct(all), $"{Environment.ProcessorCount} cores", Vitals.Cpu, 100, Look.Theme.Cpu,
-                ("Apps", all - win, Fmt.Pct(all - win), Look.Cpu), ("Windows", win, Fmt.Pct(win), Look.Tertiary),
-                top is { Cpu: >= 1 } ? $"Busiest: {top.Name}, {Fmt.Pct(top.Cpu)}. Windows is its services, drivers, and short jobs." : "Windows is its services, drivers, and short jobs.",
-                () => VitalDetail.Show(Shell, "cpu")),
-            Card("Memory", Fmt.Mem(s.MemUsed), $"of {Fmt.Mem(s.MemTotal)}", Vitals.Mem, 100, Look.Theme.Mem,
-                ("Apps", (double)held, Fmt.Mem(held), Look.Mem), ("Windows", (double)(s.MemUsed - held), Fmt.Mem(s.MemUsed - held), Look.Tertiary),
-                "Windows is its services, drivers, and kernel, and shared memory that belongs to no one app." + (s.SwapUsed > 0 ? $" Page file: {Fmt.Mem(s.SwapUsed)} on disk, not counted." : ""),
-                () => VitalDetail.Show(Shell, "mem")),
-            Card("Network", Fmt.Rate(s.NetIn + s.NetOut), "", Vitals.NetIn, 0, Look.Theme.Net,
-                ("Down", s.NetIn, Fmt.Rate(s.NetIn), Look.Net), ("Up", s.NetOut, Fmt.Rate(s.NetOut), Look.Tertiary),
-                "Everything coming in and going out of this PC.", () => NetDetail.Show(Shell)),
-        }, fill: true);
-    }
-
-    static UIElement Card(string title, string value, string of, List<double> hist, double max, uint tint,
-        (string name, double size, string text, Brush color) a, (string name, double size, string text, Brush color) b, string tip, Action open)
-    {
-        var line = new Sparkline(hist, max, Look.C(tint)) { Height = 26, Width = 84, VerticalAlignment = VerticalAlignment.Center };
-        var number = Ui.H(6, Ui.T(value, 20, FontWeights.Bold, Look.B(tint)), Ui.T(of, 11, color: Look.Secondary).Also(t => { t.VerticalAlignment = VerticalAlignment.Bottom; t.Margin = new Thickness(0, 0, 0, 3); }));
-        var bar = new Grid { Height = 5 };
-        var key = new WrapPanel();
-        foreach (var (name, size, text, color) in new[] { a, b })
-        {
-            bar.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(Math.Max(size, 0.001), GridUnitType.Star), MinWidth = 3 });
-            var part = new Border { Background = color, CornerRadius = new CornerRadius(2.5), Margin = new Thickness(0, 0, 2, 0) };
-            Grid.SetColumn(part, bar.ColumnDefinitions.Count - 1);
-            bar.Children.Add(part);
-            key.Children.Add(Ui.H(5, new Border { Width = 7, Height = 7, CornerRadius = new CornerRadius(4), Background = color, VerticalAlignment = VerticalAlignment.Center }, Ui.T($"{name} {text}", 11, color: Look.Secondary)).Also(h => h.Margin = new Thickness(0, 0, 12, 0)));
-        }
-        return Ui.Card(Ui.V(6, Ui.Row(Ui.V(0, Ui.Caps(title), number), line), bar, key), 12).Also(c => { c.ToolTip = tip; c.Hand(open); });
-    }
-
-    UIElement Rows()
-    {
-        var apps = Vitals.Apps;
-        var total = Math.Max(Vitals.Snap.MemTotal, 1);
-        IEnumerable<AppUsage> l = apps;
-        if (filter.Length > 0) l = l.Where(a => a.Name.Contains(filter, StringComparison.OrdinalIgnoreCase) || a.Processes.Any(p => p.Name.Contains(filter, StringComparison.OrdinalIgnoreCase)));
-        if (load == "busy") l = l.Where(a => a.Cpu >= 5);
-        if (load == "heavy") l = l.Where(a => a.Memory >= 500_000_000);
-        l = sortKey switch
-        {
-            "name" => l.OrderBy(a => a.Name, StringComparer.CurrentCultureIgnoreCase),
-            "memory" => l.OrderBy(a => a.Memory),
-            _ => l.OrderBy(a => a.Cpu).ThenBy(a => a.Memory),
-        };
-        var sorted = (sortKey == "name" ? asc : asc) ? l.ToList() : l.Reverse().ToList();
-        var v = new StackPanel();
-        foreach (var a in sorted)
-        {
-            var app = a;
-            var isOpen = open.Contains(a.Id);
-            var name = Ui.H(10,
-                Ui.T(isOpen ? "▾" : "▸", 10, color: Look.Tertiary),
-                a.IsSystem ? (UIElement)Ui.Icon("pc", 18, Look.Accent).Also(i => i.Width = 24) : new System.Windows.Controls.Image { Source = Thumbs.Icon(a.ExePath, 32), Width = 24, Height = 24 },
-                Ui.V(0, Ui.T(a.IsSystem ? "Windows" : a.Name, 13, FontWeights.Medium), Ui.T($"{a.Processes.Count} process{(a.Processes.Count == 1 ? "" : "es")}", 10, color: Look.Secondary)));
-            var actions = a.IsSystem ? (UIElement)Ui.T("system", 10, color: Look.Tertiary) : Ui.H(6,
-                Ui.Btn("Quit", () => { Monitor.Shared.Quit(app); Shell.Toast($"Quit {app.Name} · {Fmt.Mem(app.Memory)} of memory back"); }, small: true),
-                Ui.Btn("Force", () => { Monitor.Shared.Quit(app, true); Shell.Toast($"Force quit {app.Name}"); }, small: true));
-            var row = Table.Row(Cols, new UIElement?[]
+            var app = a; var name = a.IsSystem ? "Windows" : a.Name;
+            var cells = new List<UIElement?>
             {
-                name,
-                new Sparkline(a.History, 100, Look.C(a.Cpu > 50 ? Look.Theme.Warn : Look.Theme.Cpu)) { Height = 22, Width = 120 },
-                Ui.T(Fmt.Pct(a.Cpu), 12, a.Cpu > 50 ? FontWeights.Bold : FontWeights.Normal, a.Cpu > 50 ? Look.Warn : Look.Text, mono: true),
-                Ui.T(Fmt.Mem(a.Memory), 12, color: (double)a.Memory / total > 0.2 ? Look.Heat : Look.Text, mono: true),
-                actions,
-            }, click: () => { if (!open.Add(app.Id)) open.Remove(app.Id); list.Refresh(); });
-            var m = new ContextMenu();
-            if (!a.IsSystem)
+                a.IsSystem ? Ui.Icon("computer", 20, Look.Secondary) : Ui.AppIcon(a.ExePath, a.Name, 26), Ui.T(name, 14, FontWeights.SemiBold).Also(t => t.ToolTip = $"{a.Processes.Count} process{(a.Processes.Count == 1 ? "" : "es")}. Click to see {(a.Processes.Count == 1 ? "it" : "them")}."),
+                Ui.T($"{a.Cpu:0}%", 14, a.Cpu > 50 ? FontWeights.SemiBold : FontWeights.Normal, a.Cpu > 50 ? Look.Warn : null), Ui.T(Fmt.Ram(a.Memory), 14, color: (double)a.Memory / total > 0.4 ? Look.Warn : null),
+            };
+            if (!narrow) cells.Add(Ui.Spark(a.History, 20, "app", 26).Also(x => x.HorizontalAlignment = HorizontalAlignment.Stretch));
+            cells.Add(a.IsSystem ? null : Ui.Btn("Quit", () => Quit(app)));
+            var row = Table.Row(cols, cells, click: () => Flip(app));
+            row.MinHeight = 41 * Look.Density; row.ContextMenu = MenuFor(a);
+            v.Children.Add(new Border { Child = row, BorderBrush = Look.Stroke, BorderThickness = new Thickness(0, 0, 0, 1) });
+            if (!open.Contains(a.Id)) continue;
+            foreach (var p in a.Processes.OrderByDescending(p => p.Cpu).ThenByDescending(p => p.Memory).Take(60))
             {
-                m.Items.Add(Shell.Menu($"Quit {a.Name}", () => Monitor.Shared.Quit(app)));
-                m.Items.Add(Shell.Menu($"Force quit {a.Name}", () => Monitor.Shared.Quit(app, true)));
+                var proc = p; var sub = new List<UIElement?> { null, Ui.T($"{p.Name}, {p.Pid}", 12, color: Look.Secondary).Also(t => t.ToolTip = p.Path), Ui.T(Fmt.Pct(p.Cpu), 12, color: Look.Secondary), Ui.T(Fmt.Ram(p.Memory), 12, color: Look.Secondary) };
+                if (!narrow) sub.Add(null);
+                sub.Add(a.IsSystem ? null : Ui.Link("End", () => End(app, proc)));
+                v.Children.Add(Table.Row(cols, sub));
             }
-            if (a.ExePath != null)
-            {
-                m.Items.Add(Shell.Menu("Show in Explorer", () => Platform.Reveal(app.ExePath!)));
-                m.Items.Add(Shell.Menu("Search the web for it", () => Platform.Open("https://www.bing.com/search?q=" + Uri.EscapeDataString(app.Name + " " + System.IO.Path.GetFileName(app.ExePath)))));
-            }
-            row.ContextMenu = m;
-            v.Children.Add(row);
-            if (isOpen)
-                foreach (var p in a.Processes.OrderByDescending(p => p.Cpu).ThenByDescending(p => p.Memory).Take(60))
-                {
-                    var proc = p;
-                    v.Children.Add(Table.Row(Cols, new UIElement?[]
-                    {
-                        Ui.T($"{p.Name}  ·  {p.Pid}", 11, color: Look.Secondary).Also(t => { t.Margin = new Thickness(44, 0, 0, 0); t.ToolTip = p.Path; }),
-                        null,
-                        Ui.T(Fmt.Pct(p.Cpu), 11, color: Look.Secondary, mono: true),
-                        Ui.T(Fmt.Mem(p.Memory), 11, color: Look.Secondary, mono: true),
-                        a.IsSystem ? null : Ui.Btn("End", () => { try { System.Diagnostics.Process.GetProcessById(proc.Pid).Kill(); } catch { } }, small: true),
-                    }));
-                }
         }
-        var shown = sorted.Count;
-        v.Children.Add(Ui.T($"{shown} of {apps.Count} apps · {Vitals.Apps.Sum(a => a.Processes.Count)} processes", 11, color: Look.Tertiary).Also(t => t.Margin = new Thickness(8, 10, 0, 0)));
         return v;
     }
 }

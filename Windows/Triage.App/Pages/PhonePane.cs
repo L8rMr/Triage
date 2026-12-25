@@ -95,17 +95,17 @@ public sealed class PhonePane : Border
         if (!asc) o = o.Reverse();
         return sort == "name" ? o.OrderByDescending(i => i.Dir).ToList() : o.ToList();
     }
-    static string Kind(F f) => f.Dir ? "Folder" : Pane.KindOf(f.Name);
-    static string Symbol(F f) => f.Dir ? "folder.fill" : Pane.KindOf(f.Name) switch { "Image" => "photo", "Video" => "film", "Audio" => "music.note", "Archive" => "shippingbox", _ => "doc" };
+    static string Kind(F f) => f.Dir ? "Folder" : Kinds.Say(Pane.KindOf(f.Name));
+    
 
     // MARK: Doing
 
     List<F> Picked => items.Where(i => picked.Contains(i.Path)).ToList();
-    string N(int n) => $"{n} item{(n == 1 ? "" : "s")}";
+    string N(int n) => ToolPages.Plural(n, "file");
 
     async void Try(Func<Task> what)
     {
-        try { await what(); } catch (OperationCanceledException) { shell.Toast("Stopped"); } catch (Exception e) { shell.Toast(e.Message); }
+        try { await what(); } catch (OperationCanceledException) { shell.Toast("Stopped."); } catch (Exception e) { shell.Toast(e.Message); }
         busy = null; copying = null; Draw();
     }
 
@@ -119,7 +119,7 @@ public sealed class PhonePane : Border
         {
             var last = ""; var n = 0;
             foreach (var f in want) { Busy($"Copying {f.Name} ({++n} of {want.Count})", 0); last = await PhoneFiles.Shared.Pull(Id, f.Path, f.Name, to, p => Busy(null, p), copying!.Token); }
-            shell.Toast($"Copied {N(want.Count)} to {Folders.Name(to)}", null);
+            shell.Toast($"{N(want.Count)} {(want.Count == 1 ? "was" : "were")} copied to {Folders.Name(to)}.", null);
             if (want.Count == 1) Platform.Reveal(last);
         });
     }
@@ -127,7 +127,7 @@ public sealed class PhonePane : Border
     void Send(string[] files)
     {
         if (busy != null || !Pro.Allow("Remote files")) return;
-        if (phone?.CanChange != true) { shell.Toast($"{phone?.Name ?? "The phone"} only lets computers look. Change it in Triage on the phone: Files › This phone."); return; }
+        if (phone?.CanChange != true) { shell.Toast($"{phone?.Name ?? "The phone"} only lets computers look. Change it in Triage on the phone: Files, This phone."); return; }
         var want = files.Where(File.Exists).ToList(); var to = asked == null && !dupes ? dir : phone.Home + "/Download";
         if (want.Count == 0) { shell.Toast("Folders can't be sent whole yet. Drop the files inside."); return; }
         copying = new();
@@ -135,7 +135,7 @@ public sealed class PhonePane : Border
         {
             var n = 0;
             foreach (var f in want) { Busy($"Sending {System.IO.Path.GetFileName(f)} ({++n} of {want.Count})", 0); await PhoneFiles.Shared.Send(Id, f, to, p => Busy(null, p), copying!.Token); }
-            shell.Toast($"Sent {N(want.Count)} to {phone.Name}"); await Load();
+            shell.Toast($"{N(want.Count)} went to {phone.Name}."); await Load();
         });
     }
 
@@ -165,20 +165,20 @@ public sealed class PhonePane : Border
     {
         if (!Pro.Allow("Remote files")) return false;
         if (phone?.CanChange == true) return true;
-        shell.Toast($"{phone?.Name ?? "The phone"} only lets computers look. Change it in Triage on the phone: Files › This phone."); return false;
+        shell.Toast($"{phone?.Name ?? "The phone"} only lets computers look. Change it in Triage on the phone: Files, This phone."); return false;
     }
 
     void Trash()
     {
         var want = Picked.Where(i => i.CanTrash).Select(i => i.Path).ToList();
         if (want.Count == 0 || !MayChange()) return;
-        Try(async () => { var n = ((await Call("trash", ("paths", want)))["trashed"] as JsonArray)?.Count ?? 0; shell.Toast($"Moved {N(n)} to the phone's Trash. They stay there for 30 days."); await Load(); });
+        Try(async () => { var n = ((await Call("trash", ("paths", want)))["trashed"] as JsonArray)?.Count ?? 0; shell.Toast($"{N(n)} {(n == 1 ? "is" : "are")} in the phone's Trash, for 30 days."); await Load(); });
     }
 
     void Rename(F f)
     {
         if (!MayChange()) return;
-        var name = Ask.Text("Rename", "New name:", f.Name);
+        var name = Ask.Text("Rename", "New name", f.Name);
         if (string.IsNullOrWhiteSpace(name) || name == f.Name) return;
         Try(async () => { await Call("rename", ("path", f.Path), ("name", name)); await Load(); });
     }
@@ -186,7 +186,7 @@ public sealed class PhonePane : Border
     void NewFolder()
     {
         if (!MayChange()) return;
-        var name = Ask.Text("New folder", "Name:", "New folder");
+        var name = Ask.Text("New folder", "Name", "New folder", yes: "Make It");
         if (!string.IsNullOrWhiteSpace(name)) Try(async () => { await Call("mkdir", ("dir", dir), ("name", name)); await Load(); });
     }
 
@@ -222,7 +222,7 @@ public sealed class PhonePane : Border
         {
             var gone = ((await Call("trash", ("paths", want)))["trashed"] as JsonArray)?.Select(x => x?.ToString() ?? "").ToHashSet() ?? new();
             groups = groups.Select(g => g.Where(f => !gone.Contains(f.Path)).ToList()).Where(g => g.Count > 1).ToList(); extra.ExceptWith(gone);
-            shell.Toast($"Moved {gone.Count} cop{(gone.Count == 1 ? "y" : "ies")} to the phone's Trash. They stay there for 30 days.");
+            shell.Toast($"{ToolPages.Plural(gone.Count, "copy")} {(gone.Count == 1 ? "is" : "are")} in the phone's Trash, for 30 days.");
         });
     }
 
@@ -243,81 +243,58 @@ public sealed class PhonePane : Border
         });
     }
 
-    static readonly Col[] Cols = { new("Name", 0, "name"), new("Date Modified", 138, "date"), new("Size", 78, "size", true), new("Kind", 104, "kind") };
+    static readonly Col[] Cols = { new("", 34), new("Name", 0, "name"), new("Changed", 120, "date"), new("Size", 88, "size", true), new("Kind", 110, "kind") };
 
-    UIElement Middle(string symbol, string title, string text, UIElement? more = null)
-    {
-        var v = Ui.V(10, Ui.Icon(symbol, 30, Look.Secondary), Ui.T(title, 16, FontWeights.SemiBold).Also(t => t.TextAlignment = TextAlignment.Center), Ui.T(text, 13, color: Look.Secondary, wrap: true).Also(t => { t.TextAlignment = TextAlignment.Center; t.MaxWidth = 420; }));
-        if (more != null) v.Children.Add(more);
-        return v.Also(s => { s.VerticalAlignment = VerticalAlignment.Center; s.HorizontalAlignment = HorizontalAlignment.Center; s.Margin = new Thickness(30); });
-    }
+    static UIElement Middle(string symbol, string title, string text, UIElement? more = null) => Ui.Empty(symbol, title, text, more).Also(e => e.VerticalAlignment = VerticalAlignment.Top);
 
     void Draw()
     {
-        if (phone == null) { Child = Middle("iphone", "This phone isn't connected", "Open Triage on the phone and it shows up here. Its files can only be seen while Triage is open on it."); return; }
-        if (phone.Sharing == "off") { Child = Middle("lock", $"{phone.Name} isn't sharing its files", "It's your phone's choice, so it's switched on there: open Triage on the phone, then Files › This phone › From your computers."); return; }
-        var dock = new DockPanel { Margin = new Thickness(12, 10, 12, 8) };
-        var ask = Ui.Field(asked ?? "", "Ask: largest videos", 190);
+        var pad = Skin.Current.T.Pad * Look.Density;
+        UIElement Alone(UIElement e) => new Border { Child = e, Padding = new Thickness(pad, 14, pad, 0) };
+        if (phone == null) { Child = Alone(Middle("phone", "This phone isn't connected.", "Open Triage on the phone and it shows up here. Its files can only be seen while Triage is open on it.")); return; }
+        if (phone.Sharing == "off") { Child = Alone(Middle("lock", $"{phone.Name} isn't sharing its files.", "That's switched on from the phone: open Triage there, then Files, This phone, From your computers.")); return; }
+        var ask = Ui.Field(asked ?? "", "Ask: largest videos", 180); Aid.SetSign(ask, "search");
         ask.KeyDown += (_, e) => { if (e.Key == Key.Enter) { e.Handled = true; Search(ask.Text); } };
-        var bar = new DockPanel { Margin = new Thickness(0, 0, 0, 6) };
-        var nav = Ui.H(2, Ui.IconBtn("chevron.left", Back, "Back").Also(b => b.IsEnabled = dupes || asked != null || back.Count > 0), Ui.IconBtn("arrow.up", Up, "Enclosing folder (Backspace)"));
-        DockPanel.SetDock(nav, Dock.Left); bar.Children.Add(nav);
-        var tools = Ui.H(4, ask, Ui.IconBtn("plus", NewFolder, "New folder"), Ui.IconBtn("arrow.clockwise", () => _ = Load(), "Refresh"), Ui.Btn("Find duplicates", Duplicates, small: true));
-        DockPanel.SetDock(tools, Dock.Right); bar.Children.Add(tools);
+        var tools = Ui.H(6, Ui.IconBtn("back", Back, "Back").Also(b => b.IsEnabled = dupes || asked != null || back.Count > 0), Ui.IconBtn("up", Up, "Up to the folder around this (Backspace)"), ask, Ui.IconBtn("add", NewFolder, "New folder"), Ui.Btn("Find Duplicates", Duplicates));
         var title = dupes ? "Duplicates" : asked != null ? $"“{asked}”" : dir == phone.Home ? phone.Name : dir[(dir.LastIndexOf('/') + 1)..];
-        bar.Children.Add(Ui.T(title, 15, FontWeights.SemiBold).Also(t => { t.Margin = new Thickness(8, 0, 8, 0); t.VerticalAlignment = VerticalAlignment.Center; t.TextTrimming = TextTrimming.CharacterEllipsis; }));
-        DockPanel.SetDock(bar, Dock.Top); dock.Children.Add(bar);
+        var dock = new DockPanel { Margin = new Thickness(pad, 14, 18, 0) };
+        var head = Skin.Current.PaneHead(title, Ui.T(phone.CanChange ? $"{phone.Name}. Drop files here to send them." : $"{phone.Name}. You can look, and copy.", 11, color: Look.Secondary), new Border(), tools, false, true); DockPanel.SetDock(head, Dock.Top); dock.Children.Add(head);
         var chips = new WrapPanel { Margin = new Thickness(0, 0, 0, 8) };
-        foreach (var p in places) { var at = p.Path; chips.Children.Add(Ui.Btn(p.Name, () => Go(at), primary: at == dir && asked == null && !dupes, small: true).Also(b => b.Margin = new Thickness(0, 0, 6, 4))); }
+        foreach (var p in places) { var at = p.Path; chips.Children.Add(new Press(Part.Chip, Ui.Lbl(p.Name), () => Go(at), p.Name) { On = at == dir && asked == null && !dupes, Height = Skin.Current.HeightOf(Part.Chip), Margin = new Thickness(0, 0, 8, 6) }); }
         DockPanel.SetDock(chips, Dock.Top); dock.Children.Add(chips);
-        var foot = Footer(); DockPanel.SetDock(foot, Dock.Bottom); dock.Children.Add(foot);
-        dock.Children.Add(new Border { Child = dupes ? Copies() : Listing(), CornerRadius = new CornerRadius(Math.Min(12, Look.Radius)), BorderBrush = Look.Stroke, BorderThickness = new Thickness(1), Background = Look.Card });
-        Child = dock;
+        dock.Children.Add(dupes ? Copies() : Listing());
+        var foot = new Border { Child = Footer(), BorderBrush = Look.Stroke, BorderThickness = new Thickness(0, 1, 0, 0), Padding = new Thickness(pad, 0, 26, 0) }; var all = new DockPanel(); DockPanel.SetDock(foot, Dock.Bottom); all.Children.Add(foot); all.Children.Add(dock);
+        Child = all;
     }
 
     UIElement Footer()
     {
-        var v = new DockPanel { Margin = new Thickness(2, 8, 2, 0), MinHeight = 28 };
-        if (busy != null)
-        {
-            var stop = Ui.Btn("Stop", () => copying?.Cancel(), small: true); DockPanel.SetDock(stop, Dock.Right); v.Children.Add(stop);
-            v.Children.Add(Ui.V(4, Ui.T(busy, 12), new ProgressBar { Height = 4, Maximum = 1, Value = progress, Foreground = Look.Accent, Background = Look.Faint, BorderThickness = new Thickness(0) }).Also(x => x.Margin = new Thickness(0, 0, 12, 0)));
-            return v;
-        }
-        if (dupes)
-        {
-            var b = Ui.Btn($"Move {extra.Count} cop{(extra.Count == 1 ? "y" : "ies")} to the phone's Trash", TrashCopies, primary: true, small: true).Also(x => x.IsEnabled = extra.Count > 0);
-            DockPanel.SetDock(b, Dock.Right); v.Children.Add(b);
-            v.Children.Add(Ui.T(scanning ? scanStatus : $"{Fmt.Bytes(groups.SelectMany(g => g).Where(f => extra.Contains(f.Path)).Sum(f => f.Size))} to free. Only files that match byte for byte are shown.", 11, color: Look.Tertiary));
-            return v;
-        }
-        var sel = Picked;
-        var acts = Ui.H(6);
+        TextBlock Say(string t) => Ui.T(t, 11, color: Look.Secondary).Also(x => x.VerticalAlignment = VerticalAlignment.Center);
+        if (busy != null) return Ui.Row(Ui.H(14, Ui.Bar(progress, live: true).Also(b => b.Width = 160), Say(busy + ".")), Ui.Btn("Stop", () => copying?.Cancel())).Also(r => r.MinHeight = 48);
+        if (dupes) return Ui.Row(Say(scanning ? scanStatus : $"{Fmt.Gb(groups.SelectMany(g => g).Where(f => extra.Contains(f.Path)).Sum(f => (double)f.Size))} to get back. Only files that are exactly the same are shown."), Ui.Btn($"Move {ToolPages.Plural(extra.Count, "Copy").Replace("Copys", "Copies")} to the Phone's Trash", TrashCopies, primary: true).Also(x => x.IsEnabled = extra.Count > 0)).Also(r => r.MinHeight = 48);
+        var sel = Picked; var acts = Ui.H(8);
+        if (sel.Any(i => i.CanTrash) && phone!.CanChange) acts.Children.Add(Ui.Btn("Move to Trash", Trash));
         if (sel.Any(i => !i.Dir))
         {
-            acts.Children.Add(Ui.Btn("Copy to Downloads", () => Copy(Places.Downloads), primary: true, small: true));
-            acts.Children.Add(Ui.Btn("Copy to…", () => { var d = new Microsoft.Win32.OpenFolderDialog { Title = "Copy to" }; if (d.ShowDialog() == true) Copy(d.FolderName); }, small: true));
+            acts.Children.Add(Ui.Btn("Copy to…", () => { var d = new Microsoft.Win32.OpenFolderDialog { Title = "Copy to" }; if (d.ShowDialog() == true) Copy(d.FolderName); }));
+            acts.Children.Add(Ui.Btn("Copy to Downloads", () => Copy(Places.Downloads), primary: true));
         }
-        if (sel.Any(i => i.CanTrash) && phone!.CanChange) acts.Children.Add(Ui.Btn("Move to Trash", Trash, small: true));
-        if (sel.Count == 0 && phone!.CanChange) acts.Children.Add(Ui.Btn("Send files…", () => { var d = new Microsoft.Win32.OpenFileDialog { Multiselect = true, Title = $"Send to {phone.Name}" }; if (d.ShowDialog() == true) Send(d.FileNames); }, small: true));
-        DockPanel.SetDock(acts, Dock.Right); v.Children.Add(acts);
-        v.Children.Add(Ui.T(loading ? "Loading…" : sel.Count > 0 ? $"{sel.Count} of {items.Count} selected · {Fmt.Bytes(sel.Sum(i => i.Size))}" : N(items.Count) + (phone!.CanChange ? " · drop files here to send them" : " · look only"), 11, color: Look.Tertiary).Also(t => t.VerticalAlignment = VerticalAlignment.Center));
-        return v;
+        if (sel.Count == 0 && phone!.CanChange) acts.Children.Add(Ui.Btn("Send Files…", () => { var d = new Microsoft.Win32.OpenFileDialog { Multiselect = true, Title = $"Send to {phone.Name}" }; if (d.ShowDialog() == true) Send(d.FileNames); }));
+        return Ui.Row(Say(loading ? "Opening" : sel.Count > 0 ? $"{sel.Count} of {items.Count:N0} picked, {Fmt.Bytes(sel.Sum(i => i.Size))}." : $"{ToolPages.Plural(items.Count, "thing")}."), acts).Also(r => r.MinHeight = 48);
     }
 
     UIElement Listing()
     {
-        if (error != null) return Middle("lock", "Couldn't open this", error, Ui.Btn("Try Again", () => _ = Load(), primary: true));
-        if (items.Count == 0) return Middle("folder", loading ? "Loading…" : asked != null ? "Nothing matched" : "This folder is empty", "");
-        var shown = Sorted(); var list = new StackPanel();
+        if (error != null) return Ui.Trouble("It couldn't be opened.", error, Ui.Btn("Try Again", () => _ = Load())).Also(t => t.VerticalAlignment = VerticalAlignment.Top);
+        if (items.Count == 0) return loading ? new Border() : Middle("folder", asked != null ? "Nothing matched." : "This folder is empty.", asked != null ? "Ask another way." : "");
+        var shown = Sorted(); var list = new StackPanel { Margin = new Thickness(0, 4, 8, 12) }; var n = 0;
         foreach (var it in shown.Take(2000))
         {
             var f = it;
             var row = Table.Row(Cols, new UIElement?[]
             {
-                Ui.H(8, Ui.Icon(Symbol(f), 14, f.Dir ? Look.Accent : Look.Secondary).Also(i => i.Width = 18), Ui.T(f.Name, 13)),
-                Ui.T(f.Modified.ToString("g"), 12, color: Look.Secondary), Ui.T(f.Dir ? "--" : Fmt.Bytes(f.Size), 12, color: Look.Secondary, mono: true), Ui.T(Kind(f), 12, color: Look.Secondary),
-            }, picked.Contains(f.Path), () => Pick(f, shown), () => Open(f));
+                Ui.FileIcon(f.Name, f.Dir), Ui.T(f.Name, 13), Ui.T(FilesPage.Short(f.Modified), 13, color: Look.Secondary), Ui.T(f.Dir ? "" : Fmt.Bytes(f.Size), 13), Ui.T(Kind(f), 13, color: Look.Secondary),
+            }, picked.Contains(f.Path), () => Pick(f, shown), () => Open(f), n++ % 2 == 1);
             var m = new ContextMenu();
             m.Opened += (_, _) => { if (picked.Add(f.Path) && picked.Count > 1 && anchor != f.Path) { picked.Clear(); picked.Add(f.Path); } anchor = f.Path; };
             m.Items.Add(Shell.Menu("Open", () => Open(f)));
@@ -326,11 +303,11 @@ public sealed class PhonePane : Border
             if (f.CanTrash && phone!.CanChange) { m.Items.Add(Shell.Menu("Rename", () => Rename(f))); m.Items.Add(new Separator()); m.Items.Add(Shell.Menu("Move to the Phone's Trash", Trash)); }
             row.ContextMenu = m; list.Children.Add(row);
         }
-        if (shown.Count > 2000) list.Children.Add(Ui.T($"…and {shown.Count - 2000:N0} more. Ask for what you're after to narrow it down.", 11, color: Look.Tertiary).Also(t => t.Margin = new Thickness(10)));
+        if (shown.Count > 2000) list.Children.Add(Ui.Note($"{shown.Count - 2000:N0} more aren't shown. Ask for what you're after to narrow it down."));
         var d = new DockPanel();
         var header = Table.Header(Cols, sort, asc, k => { if (sort == k) asc = !asc; else { sort = k; asc = k is "name" or "kind"; } Draw(); });
         DockPanel.SetDock(header, Dock.Top); d.Children.Add(header);
-        var sv = new ScrollViewer { Content = list, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Padding = new Thickness(4) };
+        var sv = Ui.Scroller(list);
         var key = dir + asked; sv.ScrollChanged += (_, _) => scrolled = (key, sv.VerticalOffset); if (scrolled.key == key) sv.Loaded += (_, _) => sv.ScrollToVerticalOffset(scrolled.at);
         d.Children.Add(sv);
         return d;
@@ -347,20 +324,14 @@ public sealed class PhonePane : Border
 
     UIElement Copies()
     {
-        if (scanning) return Middle("doc.on.doc", "Looking for duplicates…", scanStatus, Ui.Btn("Stop", () => { _ = Call("toolScan", ("kind", "dupes"), ("action", "stop")); }, small: true));
-        if (groups.Count == 0) return Middle("doc.on.doc", scanned ? "No duplicates" : "", scanned ? "Every file over 100 KB on the phone is one of a kind." : "");
-        var v = new StackPanel { Margin = new Thickness(12) };
-        foreach (var g in groups.Take(300))
+        if (scanning) return Middle("dupes", "Looking for the same file twice.", scanStatus, Ui.Btn("Stop", () => { _ = Call("toolScan", ("kind", "dupes"), ("action", "stop")); }));
+        if (groups.Count == 0) return Middle("dupes", scanned ? "No duplicates." : "", scanned ? "Every file over 100 KB on the phone is one of a kind." : "");
+        var sv = Ui.Scroller(Ui.Rows(groups.Take(300).Select(g =>
         {
-            v.Children.Add(Ui.T($"{g[0].Name} · {Fmt.Bytes(g[0].Size)} × {g.Count}", 13, FontWeights.SemiBold).Also(t => t.Margin = new Thickness(0, 10, 0, 4)));
-            foreach (var f in g)
-            {
-                var c = new CheckBox { IsChecked = extra.Contains(f.Path), Margin = new Thickness(4, 3, 0, 3), Foreground = Look.Text, Content = Ui.T($"{f.Path.Replace(phone!.Home + "/", "")}  ·  {f.Modified:d}", 12, color: Look.Secondary), ToolTip = "Ticked copies go to the phone's Trash" };
-                c.Click += (_, _) => { if (c.IsChecked == true) extra.Add(f.Path); else extra.Remove(f.Path); Draw(); };
-                v.Children.Add(c);
-            }
-        }
-        var sv = new ScrollViewer { Content = v, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+            var v = Ui.V(4, Ui.T($"{g[0].Name}, {ToolPages.Plural(g.Count, "copy")}, {Fmt.Bytes(g[0].Size)} each", 14, FontWeights.SemiBold));
+            foreach (var f in g) v.Children.Add(Ui.H(10, Ui.Tick(extra.Contains(f.Path), act: () => { if (!extra.Remove(f.Path)) extra.Add(f.Path); Draw(); }, name: f.Path), Ui.T($"{f.Path.Replace(phone!.Home + "/", "")}, {FilesPage.Short(f.Modified)}", 13, color: Look.Secondary)).Also(h => h.MinHeight = 28));
+            return (UIElement?)v.Also(x => x.Margin = new Thickness(0, 12, 0, 12));
+        })));
         sv.ScrollChanged += (_, _) => scrolled = ("dupes", sv.VerticalOffset); if (scrolled.key == "dupes") sv.Loaded += (_, _) => sv.ScrollToVerticalOffset(scrolled.at);
         return sv;
     }
