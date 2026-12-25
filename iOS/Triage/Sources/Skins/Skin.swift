@@ -32,6 +32,8 @@ import SwiftUI
     func computerName(_ c: ComputerName) -> AnyView
     /// The page's title or sentence, with the pulse.
     func header(_ h: Header) -> AnyView
+    /// The pulse along the bottom of every page that doesn't draw its own (BarPulse), or nil.
+    func beatBar() -> AnyView?
 
     /// How wide the look's own scroll bar is, and the bar. nil: the phone's.
     var railWidth: CGFloat? { get }
@@ -46,6 +48,10 @@ import SwiftUI
     func row(_ content: AnyView, _ place: RowPlace) -> AnyView
     /// A surface with nothing else to it.
     func card(_ content: AnyView) -> AnyView
+    /// A surface around a few words that bring their own padding (a tile, a note). The same as `card` unless a look has none behind its lists.
+    func box(_ content: AnyView) -> AnyView
+    /// A group's name, where the group isn't a Section.
+    func heading(_ text: String) -> AnyView
     /// Under a finger.
     func pressedRow() -> AnyView
 
@@ -68,6 +74,8 @@ import SwiftUI
     func fileCell(_ f: FileLook) -> AnyView
     func bigNumber(_ value: String, unit: String, word: String?) -> AnyView
     func empty(_ e: EmptyLook) -> AnyView
+    /// Plain facts under a name (what Triage can see in an AI's request). nil: words with an icon each.
+    func facts(_ title: String, _ rows: [(icon: String, text: String)]) -> AnyView?
     func strip(_ s: Strip) -> AnyView
     func dialog(_ d: DialogLook) -> AnyView
     func key(_ label: AnyView, on: Bool, locked: Bool) -> AnyView
@@ -84,6 +92,8 @@ import SwiftUI
     var extras: [Extra] { get }
     /// Over the whole app, never in the way of a tap unless it says so itself.
     func overlay() -> AnyView?
+    /// The same, over a sheet.
+    func sheetOverlay() -> AnyView?
     /// Below Home's readings, and below Heart's.
     func homeExtra(_ m: HomeModel) -> AnyView?
     func heartExtra(_ m: HeartModel) -> AnyView?
@@ -143,6 +153,8 @@ struct TopBar {
     let help: (() -> Void)?
     /// The page's own buttons.
     let items: AnyView?
+    /// The pulse goes with this page and the page doesn't draw it: a look may keep it up here (BarPulse).
+    var pulse = false
 }
 struct BarButton { let title: String; var enabled = true; let go: () -> Void }
 
@@ -171,6 +183,8 @@ struct Header {
     let pulse: PulseReading?
     /// The living line itself, at a height, already wired to open Heart (and to be felt).
     let line: (_ height: CGFloat) -> AnyView
+    /// The page opens with a headline of its own, so its name needn't be said big.
+    var quiet = false
 }
 
 /// Where a long page is: how far down its top is, and how much of it shows, both 0 to 1.
@@ -199,6 +213,24 @@ struct PulseLook {
     /// The grid's squares in points, instead of a fifth of a second, and whether its lines are dotted. For `paper`.
     var cell: CGFloat = 12
     var dotted = false
+    /// Where the line rests and where a spike ends, as parts of the height. nil: the usual place.
+    var base: CGFloat? = nil
+    var top: CGFloat = 0.06
+    /// The pen stands still, `penInset` from the end, and the paper slides under it (a recorder, a system monitor). No gap,
+    /// and `ends` fades only the oldest.
+    var flow = false
+    var penInset: CGFloat = 0
+    /// With `flow`: finer lines between the grid's, twenty-five to a second.
+    var fine: Color? = nil
+    var gridWidth: CGFloat = 1
+    /// With `flow`: the ground under the line, from this at the top to almost nothing.
+    var fill: Color? = nil
+    /// The last pass, ahead of the pen, all in this color, and this pass all in its own: nothing fades.
+    var ahead: Color? = nil
+    /// With `ahead`: a soft light around this pass, drawn as two wide faint lines, so there's no blur to pay for.
+    var halo: Color? = nil
+    /// A small mark along the bottom for every second.
+    var ticks: Color? = nil
 }
 
 struct Panel {
@@ -214,7 +246,10 @@ struct RowPlace { var first = true, last = true, flush = false, bare = false }
 /// `main`: the page's one main button. `soft`: any other. `danger`: something that can't be taken back. `text`: a verb,
 /// like a link. `small`: in a row or a bar.
 enum ButtonKind { case main, soft, danger, text, small }
-struct ButtonLook { let label: AnyView; let kind: ButtonKind; let wide: Bool; let pressed: Bool; let enabled: Bool; let destructive: Bool }
+struct ButtonLook { let label: AnyView; let kind: ButtonKind; let wide: Bool; let pressed: Bool; let enabled: Bool; let destructive: Bool
+    /// One of the two answers to an AI that asks permission: true lets it, false doesn't.
+    var answer: Bool? = nil
+}
 
 enum CheckState { case off, some, on }
 struct ChoiceLook {
