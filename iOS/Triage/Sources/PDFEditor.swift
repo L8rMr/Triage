@@ -657,7 +657,7 @@ struct PDFEditView: View {
         .background(.ultraThinMaterial, in: Capsule())
         .padding(.bottom, 12)
         .overlay(alignment: .top) {
-            Text("One finger draws · two fingers scroll").font(.caption2).foregroundStyle(.secondary).offset(y: -18)
+            Text("One finger draws · two fingers scroll").font(.caption2).foregroundStyle(Color.quiet).offset(y: -18)
         }
     }
 
@@ -738,7 +738,7 @@ struct SignatureSheet: View {
                     Image(uiImage: saved).resizable().scaledToFit().frame(maxHeight: 140).padding()
                         .background(Color.white, in: RoundedRectangle(cornerRadius: 14))
                     Button { done(saved); dismiss() } label: { Text("Use this signature").frame(maxWidth: .infinity) }
-                        .buttonStyle(.borderedProminent)
+                        .buttonStyle(MainButton(wide: false))
                     Button("Draw a new one") { drawingNew = true }
                 } else {
                     SignaturePad(canvas: canvas)

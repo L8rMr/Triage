@@ -141,6 +141,10 @@ enum W {
     static var trash: String { pc ? "Recycle Bin" : "Trash" }
     static var finder: String { pc ? "File Explorer" : "Finder" }
     static var os: String { pc ? "Windows" : "macOS" }
+    /// The computer's page about phones is called "Phone" on a PC.
+    static var phonePage: String { pc ? "Settings › Phone" : "Settings › iPhone" }
+    /// After something moved to the Trash: undone from here when the computer can, else from its Trash.
+    static var putBack: String { MacLink.shared.ops.contains("undoRun") && !pc ? "You can undo it here for a day." : "You can put them back from the \(trash) on the \(mac)." }
     static var symbol: String { pc ? "pc" : "laptopcomputer" }
 }
 
@@ -258,6 +262,8 @@ final class MacLink: ObservableObject {
     @Published private(set) var worksAway: Bool?
     /// This connection is the first one after pairing: the phone shows the away-from-home verdict once.
     @Published var justPaired = false
+    /// The first heartbeat has played for this pairing.
+    var beaten = false
 
     var canEdit: Bool { mode == "full" }
 
@@ -271,6 +277,8 @@ final class MacLink: ObservableObject {
     @Published private(set) var pro = false
     /// No key there yet: not Pro, or only trying it.
     @Published private(set) var needsKey = false
+    /// Days left in the computer's own free trial; nil when it isn't in one.
+    @Published private(set) var trialDays: Int?
     var isPC: Bool { platform == "windows" }
     func supports(_ op: String) -> Bool { ops.isEmpty || ops.contains(op) }
 
@@ -334,6 +342,7 @@ final class MacLink: ObservableObject {
     }
 
     func connect(host: String) {
+        if isDemo { stopDemo() }
         let h = host.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !h.isEmpty else { return }
         start([.address(h, h.hasPrefix("100.") ? "Tailscale" : "Wi-Fi")], cloud: nil)
@@ -342,6 +351,7 @@ final class MacLink: ObservableObject {
     var viaInternet: Bool { route != "Wi-Fi" && !route.isEmpty }
 
     func connect(_ mac: FoundMac) {
+        if isDemo { stopDemo() }
         // Bonjour first; if it's also in iCloud, a dropped Wi-Fi can fall through to the internet.
         let cloud = CloudDirectory.shared.macs.first { $0.name == mac.id }
         start((PathWatch.shared.onWiFi ? [.lan(mac)] : []) + (cloud.map { Self.plan(for: $0, lan: []) } ?? []), cloud: cloud)
@@ -349,6 +359,7 @@ final class MacLink: ObservableObject {
 
     /// From anywhere: this Wi-Fi, the Mac's own Wi-Fi addresses, then straight across the internet.
     func connect(anywhere mac: CloudMac, lan: [FoundMac]) {
+        if isDemo { stopDemo() }
         start(Self.plan(for: mac, lan: lan), cloud: mac)
     }
 
@@ -730,6 +741,7 @@ final class MacLink: ObservableObject {
     }
 
     func disconnect() {
+        if isDemo { stopDemo(); return }
         if case .ready = phase { ConnLog.shared.add(macName, "Disconnected") }
         wantConnected = false
         q.async { self.teardown() }
@@ -737,6 +749,7 @@ final class MacLink: ObservableObject {
     }
 
     func forgetMac() {
+        if isDemo { stopDemo(); return }
         Computers.forgetEverything(name: macName, id: macID)
         Links.shared.forgot(macName)
         rememberedMac = nil
@@ -1023,7 +1036,7 @@ final class MacLink: ObservableObject {
             let ops = Set(body["ops"] as? [String] ?? [])
             // a computer that knows licensing always says; one from before licensing has nothing to lock
             let pro = body["pro"] as? Bool ?? !ops.contains("license")
-            let trial = body["trialDays"] != nil
+            let days = body["trialDays"] as? Int, trial = body["trialDays"] != nil
             let via = label
             // a newer computer sends its "Ready for away?" check ({ready, reachable, screen, control});
             // an older one only has its card, where a router door means it's reachable
@@ -1038,11 +1051,12 @@ final class MacLink: ObservableObject {
             DispatchQueue.main.async {
                 self.route = via
                 self.worksAway = (via != "Wi-Fi") ? true : away
-                if fresh { self.justPaired = true }
+                if fresh { self.beaten = false; self.justPaired = true }
                 self.platform = os
                 self.ops = ops
                 self.pro = pro
                 self.needsKey = !pro || trial
+                self.trialDays = days
                 Pro.shared.computersChanged()
                 if let name { Computers.note(name, os: os, mac: macID) }
                 if let theme { self.macTheme = theme; if self.foreground { ThemeModel.shared.macThemeID = theme } }
@@ -1059,7 +1073,7 @@ final class MacLink: ObservableObject {
             }
             Task { _ = try? await self.call("subscribe", ["vitals": true]) }
             // a computer that can send "your AI needs you" alerts: ask for notifications once, now that it's paired
-            if ops.contains("aiAlerts") { DispatchQueue.main.async { AlertCenter.shared.askOnce() } }
+            // (Home offers notifications in words, after the first look: NotifyCard)
         case "reply":
             let id = o["id"] as? Int ?? -1
             guard let done = pending.removeValue(forKey: id) else { return }
@@ -1074,7 +1088,9 @@ final class MacLink: ObservableObject {
         case "vitals":
             if let v: Vitals = decode(o["body"] ?? [:]) { DispatchQueue.main.async { self.vitals = v } }
             if let p = (o["body"] as? [String: Any])?["pro"] as? Bool {
+                let days = (o["body"] as? [String: Any])?["trialDays"] as? Int
                 let need = !p || (o["body"] as? [String: Any])?["trialDays"] != nil
+                DispatchQueue.main.async { if self.trialDays != days { self.trialDays = days; Pro.shared.computersChanged() } }
                 DispatchQueue.main.async { if self.needsKey != need { self.needsKey = need }; if self.pro != p { self.pro = p; Pro.shared.computersChanged() } }
             }
         case "theme":
@@ -1154,11 +1170,56 @@ final class MacLink: ObservableObject {
         }
     }
 
+    /// This phone may ask it for the paid things. False: it would only say no, and each no opens the buy card, so nothing
+    /// that runs by itself (what's waiting, the volume, what can be undone) asks.
+    var mayAsk: Bool { isDemo || local || pro || !ops.contains("license") }
+
+    // MARK: Sample computer ("Try it without a computer"; see Demo.swift)
+
+    @Published private(set) var isDemo = false
+    private var demoTimer: Timer?
+
+    func startDemo() {                    // on main
+        Demo.reset()
+        isDemo = true
+        macName = Demo.name
+        ops = Demo.ops
+        pro = true               // the sample shows everything; it never counts as having bought anything (Pro.viaComputer)
+        info = decode(Demo.info)
+        vitals = decode(Demo.vitals())
+        route = "Sample"
+        worksAway = false
+        mode = "full"
+        phase = .ready
+        reconnecting = false
+        session += 1
+        demoTimer?.invalidate()
+        demoTimer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
+            guard let self, self.isDemo else { return }
+            self.vitals = decode(Demo.vitals())
+        }
+    }
+
+    func stopDemo() {                     // on main
+        demoTimer?.invalidate()
+        demoTimer = nil
+        isDemo = false
+        vitals = nil
+        info = nil
+        macName = ""
+        route = ""
+        phase = .idle
+        Task { @MainActor in AskCenter.shared.forget(Demo.name) }       // nothing from the sample stays behind
+    }
+
     // MARK: Requests
 
     func call(_ op: String, _ args: [String: Any] = [:], timeout: Double = 25) async throws -> [String: Any] {
+        if isDemo { return try Demo.respond(op, args) }
         if local { return try await PhoneShare.shared.ask(op, args) }
-        return try await callComputer(op, args, timeout: timeout)
+        let d = try await callComputer(op, args, timeout: timeout)
+        if d["undo"] != nil { let n = macName; Task { @MainActor in UndoOffer.shared.take(d, from: n) } }
+        return d
     }
 
     private func callComputer(_ op: String, _ args: [String: Any], timeout: Double) async throws -> [String: Any] {
@@ -1185,6 +1246,7 @@ final class MacLink: ObservableObject {
 
     /// Fire and forget (mouse and keys): no reply, no waiting.
     func send(_ op: String, _ args: [String: Any]) {
+        if isDemo { return }
         q.async {
             guard self.key != nil, self.conn != nil else { return }
             self.seq += 1
@@ -1332,6 +1394,7 @@ final class Links: ObservableObject {
 
     /// Go to a computer: instantly if it's already connected, otherwise on a new link (the others stay up).
     func switchTo(_ name: String, lan: [FoundMac]) {
+        if active.isDemo { if name == Demo.name { return }; active.stopDemo() }          // from the sample to your own: the sample goes
         if link(for: name) == nil && active.phase == .ready && !Pro.allow("A second computer") { return }
         if let l = link(for: name) {
             select(l)
@@ -1346,7 +1409,11 @@ final class Links: ObservableObject {
     }
 
     /// "Pair another computer": a fresh link on the connect screen, the others stay connected.
-    func addAnother() { if Pro.allow("A second computer") { select(fresh()) } }
+    func addAnother() {
+        // from the sample: your own computer takes its place
+        if active.isDemo { active.stopDemo(); return }
+        if Pro.allow("A second computer") { select(fresh()) }
+    }
 
     /// Back on another live computer from the connect screen.
     func back(to l: MacLink) { select(l) }
@@ -1399,7 +1466,7 @@ final class Links: ObservableObject {
 
     /// After launch (or coming home): bring back the other computers that were connected last time.
     func keepUp(lan: [FoundMac]) {
-        guard active.phase == .ready, Pro.shared.isUnlocked else { return }
+        guard active.phase == .ready, Pro.shared.isUnlocked || Pro.shared.trialDaysLeft != nil else { return }
         for name in saved where link(for: name) == nil && name != active.macName && live.count < Self.maxLive {
             let known = lan.contains { $0.id == name } || CloudDirectory.shared.macs.contains { $0.name == name }
             guard known else { continue }

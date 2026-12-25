@@ -39,6 +39,62 @@ enum ConnWords {
     }
 }
 
+/// What someone has, in words.
+enum PlanWords {
+    enum Plan: Equatable {
+        case full(String?)                    // through this computer, or this phone's own
+        case key(String)                      // a key with an end date, by its name
+        case trial(Int, on: String?)
+        case over(on: String)                 // that computer's trial has ended, and it decides
+        case free
+        var unlocked: Bool { switch self { case .full, .key, .trial: true; default: false } }
+        var sells: Bool { if case .full = self { return false }; return true }
+    }
+    static func title(_ p: Plan) -> String {
+        switch p {
+        case .full, .key: "Full version"
+        case .trial(let n, _): "Free trial, \(n) day\(n == 1 ? "" : "s") left"
+        case .over: "Free trial ended"
+        case .free: "Free version"
+        }
+    }
+    static func line(_ p: Plan) -> String {
+        switch p {
+        case .full(let via): via.map { "Through \($0)." } ?? "Yours for life, on 3 computers and every phone."
+        case .key(let name): name
+        case .trial(_, let on): "Everything is open" + (on.map { " on \($0)" } ?? "") + ". Buying it once keeps it that way."
+        case .over(let on): "\(on) now shows how it's doing, for free. Files, tools, its screen, and AI questions need the full version."
+        case .free: "How your computer is doing, and the widget. The rest needs the full version."
+        }
+    }
+}
+
+/// Home's words.
+enum HomeWords {
+    static func pulse(_ bpm: Double) -> String { bpm < 100 ? "Calm" : bpm < 140 ? "Busy" : "Working hard" }
+
+    static func sentence(name: String, needs: Int, connected: Bool, reading: Bool, busy: String?) -> String {
+        if needs > 0 { return needs == 1 ? "1 thing needs you." : "\(needs) things need you." }
+        if !reading { return "Checking on \(name)…" }
+        if !connected { return "\(name) isn't connected right now." }
+        if let busy { return busy.isEmpty ? "\(name) is on and busy." : "\(name) is busy with \(busy)." }
+        return "\(name) is on and doing well."
+    }
+
+    /// "23 of 36 GB": whole numbers, one unit.
+    static func memory(_ used: Double, _ total: Double) -> String {
+        let g = 1_073_741_824.0
+        return "\(Int((used / g).rounded())) of \(Int((total / g).rounded())) GB"
+    }
+}
+
+/// Duplicate Finder: a group never loses its last copy.
+enum DupRule {
+    static func canMark(_ path: String, group: [String], marked: Set<String>) -> Bool {
+        group.contains { $0 != path && !marked.contains($0) }
+    }
+}
+
 /// When the app lock asks again.
 enum LockRule {
     /// Switching apps for a moment doesn't.

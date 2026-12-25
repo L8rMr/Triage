@@ -146,7 +146,7 @@ struct WhoseFiles: View {
     }
     private func chip(_ t: String, _ s: String, _ on: Bool, _ tap: @escaping () -> Void) -> some View {
         Button { withAnimation(.snappy) { tap() } } label: { Label(t, systemImage: s).font(.subheadline.weight(on ? .semibold : .regular)) }
-            .buttonStyle(.bordered).buttonBorderShape(.capsule).tint(on ? .phosphor : .secondary).accessibilityAddTraits(on ? .isSelected : [])
+            .buttonStyle(.bordered).buttonBorderShape(.capsule).tint(on ? .phosphor : Color.quiet).accessibilityAddTraits(on ? .isSelected : [])
     }
 }
 
@@ -175,10 +175,10 @@ struct PhoneSections: View {
                 HStack { Text(f.name); Spacer(); Button("Remove", role: .destructive) { withAnimation { phone.remove(f.name) } }.buttonStyle(.borderless).accessibilityLabel("Remove \(f.name)") }
                     .removable(f)
             }
-        } header: { Text("What Triage can see") } footer: {
-            Text("Apple lets apps see Photos and the folders you pick: anything in iCloud Drive, On My iPhone, or a connected drive. To take a folder off the list, tap Remove or swipe it left. Its files stay where they are.")
+        } header: { Text("What Triage can see").head() } footer: {
+            Text("Apple lets apps see Photos and the folders you pick: anything in iCloud Drive, On My iPhone, or a connected drive. To take a folder off the list, tap Remove or swipe it left. Its files stay where they are.").head()
         }
-        Section("Clean up") {
+        Section(header: Text("Clean up").head()) {
             NavigationLink { DuplicatesScreen().environmentObject(MacLink.phone) } label: { Label("Duplicates", systemImage: "doc.on.doc") }
             NavigationLink { ForgottenScreen().environmentObject(MacLink.phone) } label: { Label("Forgotten Files", systemImage: "clock.arrow.circlepath") }
         }
@@ -186,15 +186,15 @@ struct PhoneSections: View {
             ForEach([(Sharing.off, "Off", "Computers can't see this iPhone's files."), (.look, "Look and copy", "See this iPhone in Files on your Mac or PC, and copy from it."), (.full, "Look and change", "Also add, move, rename, and throw away.")], id: \.0) { s, t, d in
                 Button { phone.set(s) } label: {
                     HStack {
-                        VStack(alignment: .leading, spacing: 2) { Text(t).foregroundStyle(Color.primary); Text(d).font(.caption).foregroundStyle(.secondary) }
+                        VStack(alignment: .leading, spacing: 2) { Text(t).foregroundStyle(Color.primary); Text(d).font(.caption).foregroundStyle(Color.quiet) }
                         Spacer()
                         if phone.sharing == s { Image(systemName: "checkmark").foregroundStyle(Color.phosphor).fontWeight(.semibold) }
                     }
                 }
                 .accessibilityAddTraits(phone.sharing == s ? .isSelected : [])
             }
-        } header: { Text("From your computers") } footer: {
-            Text("Only computers paired with this iPhone, over the same encrypted connection, and only while Triage is open here. iOS always asks you before a computer deletes a photo.")
+        } header: { Text("From your computers").head() } footer: {
+            Text("Only computers paired with this iPhone, over the same encrypted connection, and only while Triage is open here. iOS always asks you before a computer deletes a photo.").head()
         }
     }
 }

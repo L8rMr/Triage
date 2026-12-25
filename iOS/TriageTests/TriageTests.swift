@@ -114,6 +114,64 @@ final class TriageTests: XCTestCase {
 
     // MARK: Home
 
+    func testHomeSaysItInOneSentence() {
+        func s(_ needs: Int = 0, on: Bool = true, read: Bool = true, busy: String? = nil) -> String { HomeWords.sentence(name: "Lich", needs: needs, connected: on, reading: read, busy: busy) }
+        XCTAssertEqual(s(), "Lich is on and doing well.")
+        XCTAssertEqual(s(1), "1 thing needs you."); XCTAssertEqual(s(2, on: false), "2 things need you.")
+        XCTAssertEqual(s(on: false), "Lich isn't connected right now."); XCTAssertEqual(s(read: false), "Checking on Lich…")
+        XCTAssertEqual(s(busy: "Chrome"), "Lich is busy with Chrome."); XCTAssertEqual(s(busy: ""), "Lich is on and busy.")
+        XCTAssertEqual(HomeWords.memory(23.48 * 1_073_741_824, 36 * 1_073_741_824), "23 of 36 GB")
+        XCTAssertEqual(HomeWords.pulse(77), "Calm"); XCTAssertEqual(HomeWords.pulse(180), "Working hard")
+    }
+
+    /// A tool hidden before it was renamed stays hidden, and people's own words find tools.
+    func testToolsKeepTheirNames() {
+        XCTAssertEqual(ToolIDs.fixed(["tool.Sound Mixer", "tool.PDF Editor", "home.battery", "tool.dupes", "tool.GPU, Fans, and Sensors"]),
+                       ["tool.sound", "tool.pdf", "home.battery", "tool.dupes", "tool.sensors"])
+        XCTAssertEqual(Set(ToolDef.all.map(\.id)).count, ToolDef.all.count, "no two tools share a name")
+        for g in ToolDef.groups { XCTAssertFalse(ToolDef.all.filter { $0.group == g }.isEmpty) }
+        XCTAssertTrue(ToolDef.all.allSatisfy { ToolDef.groups.contains($0.group) })
+        for (q, id) in [("sign", "pdf"), ("slow", "apps"), ("full", "space"), ("hot", "sensors"), ("mute", "sound"), ("copies", "dupes"), ("wi-fi", "wifi")] {
+            XCTAssertTrue(ToolDef.find(q, in: ToolDef.all).contains { $0.id == id }, "“\(q)” should find \(id)")
+        }
+        XCTAssertEqual(ToolDef.find("volume", in: ToolDef.all).first?.id, "sound")
+    }
+
+    func testDuplicatesNeverLoseTheLastCopy() {
+        XCTAssertTrue(DupRule.canMark("a", group: ["a", "b"], marked: []))
+        XCTAssertFalse(DupRule.canMark("a", group: ["a", "b"], marked: ["b"]))
+        XCTAssertFalse(DupRule.canMark("c", group: ["a", "b", "c"], marked: ["a", "b"]))
+    }
+
+    func testAlertsAreWrittenDown() throws {
+        let d = try XCTUnwrap(UserDefaults(suiteName: "alerts.test")); d.removePersistentDomain(forName: "alerts.test"); defer { d.removePersistentDomain(forName: "alerts.test") }
+        let l = AlertLog(store: d), now = Date()
+        l.add(id: "ask-p-1", title: "Claude Code wants to run a command", body: "", computer: "Lich", at: now.addingTimeInterval(-56 * 60))
+        l.add(id: "ask-p-2", title: "Codex asked", body: "", computer: "Lich", at: now)
+        l.add(id: "ask-p-3", title: "Codex asked", body: "", computer: "Lich", at: now)
+        l.add(id: "ask-p-3", title: "again", body: "", computer: "Lich", at: now)
+        l.add(id: "watch-disk-1", title: "Low on space", body: "", computer: "Lich", at: now.addingTimeInterval(-10))
+        XCTAssertEqual(l.all.count, 4, "one line for each")
+        l.settle("ask-p-2", "approved"); l.over("ask-p-2")
+        XCTAssertEqual(l.all.first { $0.id == "ask-p-2" }?.end, "approved", "how you answered stays")
+        l.still(["ask-p-3"], on: "Lich", now: now)
+        XCTAssertEqual(l.all.first { $0.id == "ask-p-1" }?.end, "over"); XCTAssertNil(l.all.first { $0.id == "ask-p-3" }?.end)
+        XCTAssertEqual(AlertLog(store: d).all, l.all, "still there next time")
+        l.clear(); XCTAssertEqual(l.all.map(\.id), ["ask-p-3"], "a question still waiting isn't cleared")
+    }
+
+    func testPlansInWords() {
+        XCTAssertEqual(PlanWords.title(.trial(1, on: nil)), "Free trial, 1 day left"); XCTAssertTrue(PlanWords.Plan.trial(3, on: "Lich").sells)
+        XCTAssertFalse(PlanWords.Plan.full(nil).sells); XCTAssertFalse(PlanWords.Plan.over(on: "Lich").unlocked)
+        XCTAssertEqual(UndoWords.result(back: 3, stuck: 0), "Put back 3 files"); XCTAssertTrue(UndoWords.result(back: 0, stuck: 2).hasPrefix("Nothing put back. 2 couldn't be"))
+    }
+
+    /// White or near-black on a button, whichever reads: the look's own greens, and any color picked in Settings.
+    func testButtonWordsCanBeRead() {
+        func white(_ v: UInt32) -> Bool { Readable.whiteReads(on: Readable.luminance(Double((v >> 16) & 0xFF) / 255, Double((v >> 8) & 0xFF) / 255, Double(v & 0xFF) / 255)) }
+        XCTAssertTrue(white(0x0A7357)); XCTAssertFalse(white(0x2CCB9B)); XCTAssertFalse(white(0xFFD60A)); XCTAssertTrue(white(0x1C1C1E)); XCTAssertTrue(white(0xB93A1C)); XCTAssertFalse(white(0xFF7A5C))
+    }
+
     func testAttentionPicksOneThing() {
         XCTAssertNil(Attention.pick(diskUsed: 0.5, memUsed: 0.5, topApp: "Chrome", battery: 80, onPower: false))
         XCTAssertEqual(Attention.pick(diskUsed: 0.95, memUsed: 0.95, topApp: nil, battery: 8, onPower: false), .battery(percent: 8))

@@ -65,7 +65,7 @@ private struct Root: View {
             Button("Don't Send", role: .cancel) { crashes.answer(send: false) }
         } message: { Text(CrashReports.askText) }
         .sheet(item: $asks.open) { AskSheet(open: $0).tint(theme.buttonTint) }     // answering an AI agent, connected or not
-        .preferredColorScheme(theme.palette.scheme)
+        .preferredColorScheme(theme.scheme)
         .tint(theme.buttonTint)                 // Settings › Colors › Buttons and switches (or All buttons)
         .fontDesign(theme.palette.mono ? .monospaced : .default)
         .font(Font.themeBody)                     // the theme's typeface, still scaling with the reader's text size
@@ -73,6 +73,7 @@ private struct Root: View {
         .onAppear {
             WidgetFeed.shared.start()
             Pro.shared.start()
+            if Demo.autostart { link.startDemo() }
             browser.start()
             PathWatch.shared.changed = { Links.shared.networkChanged(); CloudDirectory.shared.refreshSoon() }
             Task { await cloud.refresh(); fallBackToHost() }
@@ -180,10 +181,12 @@ struct MainView: View {
     @EnvironmentObject var link: MacLink
     @Environment(\.horizontalSizeClass) private var hsc
     // every fresh open starts on Home; a theme change (which rebuilds every screen) keeps you where you were
-    static var lastSection: Pane = Shots.files ? .files : Shots.on ? .settings : .home
+    static var lastSection: Pane = Demo.shot != nil ? Demo.pane : Shots.files ? .files : Shots.on ? .settings : .home
     @State private var section: Pane = MainView.lastSection
     @State private var previous: Pane = .home
     @State private var columns: NavigationSplitViewVisibility = .automatic
+    @ObservedObject private var asks = AskCenter.shared
+    @State private var firstBeat = false
 
     var body: some View {
         // every screen's wording (PC or Mac, Recycle Bin or Trash) and the keyboard follow the computer you're on
@@ -209,11 +212,11 @@ struct MainView: View {
                 TabView(selection: $section) {
                     ForEach(Pane.tabs) { s in
                         Tab(value: s) {
-                            // which computer this is, always in view (the full-screen remote has its own)
-                            NavigationStack { screen(s).safeAreaInset(edge: .top) { if s != .remote { NowViewing() } } }
+                            NavigationStack { screen(s) }
                         } label: {
                             Label { Text(s.title) } icon: { s.icon(ThemeModel.current) }   // the theme's era: pixels on Phosphor
                         }
+                        .badge(s == .home ? asks.everything.count : 0)
                     }
                 }
             }
@@ -225,21 +228,39 @@ struct MainView: View {
             if new == .remote { previous = old == .remote ? .home : old; columns = .detailOnly } else { columns = .automatic }
             if hsc != .regular && new == .heart { section = .home }
         }
+        // one stack, so what's waiting never sits on top of the connection's own news
         .overlay(alignment: .top) {
-            if link.reconnecting || link.rejoining {
-                // on some other Wi-Fi than the computer's: say so first, it's usually why
-                let away = link.macName.isEmpty ? nil : CloudDirectory.shared.macs.first { $0.name == link.macName }?.lan
-                let other = PathWatch.shared.onWiFi ? away.flatMap(OtherWiFi.differs) : nil
-                Label(other != nil ? "\(Computers.display(link.macName)) is on another Wi-Fi · trying the internet" : link.step.isEmpty || link.step.hasPrefix("Connected") ? "Reconnecting to \(link.macName.isEmpty ? (link.rememberedMac ?? "your computer") : link.macName)…" : ConnWords.step(link.step, Computers.display(link.macName)), systemImage: other != nil ? "wifi.exclamationmark" : "arrow.triangle.2.circlepath")
-                    .font(.footnote.weight(.semibold))
-                    .padding(.horizontal, 14).padding(.vertical, 8)
-                    .background(.ultraThinMaterial, in: Capsule())
-                    .padding(.top, 4)
-                    .transition(.move(edge: .top).combined(with: .opacity))
+            VStack(spacing: 6) {
+                if link.reconnecting || link.rejoining {
+                    Label(finding.text, systemImage: finding.symbol)
+                        .font(.footnote.weight(.semibold))
+                        .padding(.horizontal, 14).padding(.vertical, 8)
+                        .background(.regularMaterial, in: Capsule())
+                        .transition(.move(edge: .top).combined(with: .opacity))
+                }
+                if section != .remote && section != .home { AskBar() }       // Home has it on the page
             }
+            .padding(.top, 4)
         }
         .animation(.snappy, value: link.reconnecting || link.rejoining)
-        .overlay(alignment: .top) { if section != .remote { AskBar() } }
+        .overlay(alignment: .bottom) { UndoBar().padding(.bottom, hsc == .regular ? 20 : 66) }
+        // paired for the first time: one heartbeat, then Home
+        .overlay { if firstBeat { FirstBeat(name: Computers.display(link.macName)) { withAnimation(.easeOut(duration: 0.3)) { firstBeat = false } }.transition(.opacity) } }
+        .onChange(of: link.justPaired, initial: true) { _, p in if p && !link.beaten && !Demo.autostart { link.beaten = true; firstBeat = true; section = .home } }
+        // the sample Mac says so on every screen, with the way out (hidden for the App Store screenshot runs)
+        .overlay(alignment: .bottom) {
+            if link.isDemo && !Demo.autostart {
+                Button { link.stopDemo() } label: {
+                    Label("This is a sample. Add your computer", systemImage: "laptopcomputer")
+                        .font(.footnote.weight(.semibold))
+                        .padding(.horizontal, 14).padding(.vertical, 9)
+                        .background(.ultraThinMaterial, in: Capsule())
+                }
+                .buttonStyle(.plain)
+                .padding(.bottom, hsc == .regular ? 16 : 62)
+                .accessibilityHint("Leaves the sample and goes back to pairing")
+            }
+        }
         // a tapped "your AI needs you" alert for this computer: straight to its screen
         .onReceive(AlertCenter.shared.$openRemote) { name in openRemoteIfAsked(name) }
         // …or the computer's own alert: what's behind it
@@ -249,7 +270,7 @@ struct MainView: View {
                     switch p {
                     case .apps: AppsScreen()
                     case .space: SpaceScreen()
-                    case .alerts: ReportScreen(id: "alerts", title: "Alerts", help: "Pick what \(link.macName) should tell you about.")
+                    case .alerts: AlertsScreen()
                     }
                 }
                 .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Done") { alertPage = nil } } }
@@ -265,7 +286,22 @@ struct MainView: View {
         DispatchQueue.main.async { AlertCenter.shared.openRemote = nil; AlertCenter.shared.openPage = nil }
     }
 
+    /// What finding the computer again looks like, in words.
+    private var finding: (text: String, symbol: String) {
+        // on some other Wi-Fi than the computer's: say so first, it's usually why
+        let away = link.macName.isEmpty ? nil : CloudDirectory.shared.macs.first { $0.name == link.macName }?.lan
+        if PathWatch.shared.onWiFi, away.flatMap(OtherWiFi.differs) != nil { return ("\(Computers.display(link.macName)) is on another Wi-Fi. Trying the internet…", "wifi.exclamationmark") }
+        if link.step.isEmpty || link.step.hasPrefix("Connected") {
+            return ("Reconnecting to \(link.macName.isEmpty ? (link.rememberedMac.map(Computers.display) ?? "your computer") : Computers.display(link.macName))…", "arrow.triangle.2.circlepath")
+        }
+        return (ConnWords.step(link.step, Computers.display(link.macName)), "arrow.triangle.2.circlepath")
+    }
+
     @ViewBuilder private func screen(_ s: Pane) -> some View {
+        if let shot = Demo.shot, s == Demo.pane { Demo.screen(shot) } else { page(s) }
+    }
+
+    @ViewBuilder private func page(_ s: Pane) -> some View {
         switch s {
         case .home: HomeScreen(go: { section = $0 })
         case .heart: HeartScreen()
@@ -285,7 +321,7 @@ private struct ComputersSection: View {
     @ObservedObject private var links = Links.shared
 
     var body: some View {
-        Section("Computers") {
+        Section(header: Text("Computers").head()) {
             ForEach(links.live.isEmpty ? [link] : links.live, id: \.macName) { l in Row(l: l, on: l === link) }
             ComputerMenu(title: "Switch or pair…")
         }
@@ -297,13 +333,13 @@ private struct ComputersSection: View {
         var body: some View {
             Button { withAnimation(.snappy) { Links.shared.select(l) } } label: {
                 HStack(spacing: 10) {
-                    Image(systemName: l.isPC ? "pc" : "laptopcomputer").foregroundStyle(on ? Color.phosphor : .secondary).frame(width: 24)
+                    Image(systemName: l.isPC ? "pc" : "laptopcomputer").foregroundStyle(on ? Color.phosphor : Color.quiet).frame(width: 24)
                     VStack(alignment: .leading, spacing: 1) {
                         Text(Computers.display(l.macName)).font(.subheadline.weight(on ? .semibold : .regular)).lineLimit(1)   // your nickname, as everywhere else
                         if l.phase == .ready, !l.reconnecting, let v = l.vitals {
                             Text("\(Int(v.bpm)) bpm\(v.status.map { " · \($0)" } ?? "")").font(.caption.monospacedDigit()).foregroundStyle(Color.pulse(v.bpm))
                         } else {
-                            Text(l.reconnecting ? "Reconnecting…" : "Connecting…").font(.caption).foregroundStyle(.secondary)
+                            Text(l.reconnecting ? "Reconnecting…" : "Connecting…").font(.caption).foregroundStyle(Color.quiet)
                         }
                     }
                     Spacer(minLength: 4)

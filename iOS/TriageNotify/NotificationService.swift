@@ -29,6 +29,7 @@ final class NotificationService: UNNotificationServiceExtension {
                     c.interruptionLevel = .timeSensitive
                 }
                 Self.markShown(id)
+                Self.log(id: id, title: c.title, body: c.body, computer: c.subtitle)
             } else {
                 var info = c.userInfo
                 info["empty"] = true          // a clean-up, not a new alert: the app hides it if it's open
@@ -58,6 +59,14 @@ final class NotificationService: UNNotificationServiceExtension {
         var d = shown.filter { Date().timeIntervalSince1970 - $0.value < 7 * 86400 }
         d[id] = Date().timeIntervalSince1970
         group?.set(d, forKey: "ai.shown")
+    }
+
+    /// Alerts in the app keeps what came in while Triage was closed (AlertLog reads the same list).
+    private static func log(id: String, title: String, body: String, computer: String) {
+        var l = group?.array(forKey: "alerts.log") as? [[String: Any]] ?? []
+        guard !l.contains(where: { $0["id"] as? String == id }) else { return }
+        l.insert(["id": id, "t": Date().timeIntervalSince1970, "title": title, "body": body, "computer": computer], at: 0)
+        group?.set(Array(l.prefix(60)), forKey: "alerts.log")
     }
 
     /// A question that's gone from iCloud was answered somewhere: take its notification down too.

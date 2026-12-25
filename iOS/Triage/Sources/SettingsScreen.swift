@@ -18,7 +18,6 @@ struct SettingsScreen: View {
     @AppStorage("remote.autocorrect") private var autocorrect = true
     @AppStorage("remote.edgePan") private var edgePan = true
     @AppStorage("remote.smartScroll") private var smartScroll = true
-    @ObservedObject private var alerts = AlertCenter.shared
     @ObservedObject private var pro = Pro.shared
     @State private var confirmForget = false
     @State private var note: String?
@@ -30,28 +29,29 @@ struct SettingsScreen: View {
     }
     static var lastPage: Page? = Shots.page.flatMap(Page.init(rawValue:))
     @State private var page: Page? = SettingsScreen.lastPage
+    @AppStorage("left.handed") private var leftHanded = false
 
-    private var proSettled: Bool { Shots.owned || pro.purchased || pro.keyUnlocks || pro.viaComputer != nil }
     private var everPaired: Bool { Shots.owned || !Computers.all.isEmpty || !Cards.all.isEmpty }
 
     var body: some View {
         List {
             Group {
                 Section {
-                    row(.general, "General", "gearshape")
+                    proLine
+                    row(.help, "Help", "questionmark.circle")
+                } header: { Headline("Settings").foregroundStyle(Color.primary).textCase(nil).listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 12, trailing: 0)) }
+                Section {
+                    NavigationLink { AlertsScreen() } label: { Label { Text("Alerts") } icon: { Image(systemName: "bell").foregroundStyle(Color.phosphor) } }
+                    row(.general, "This \(UIDevice.current.model)", "iphone")
                     if everPaired || link.phase == .ready { row(.computer, link.macName.isEmpty ? W.mac : Computers.display(link.macName), W.symbol) }
                     row(.appearance, "Appearance", "paintpalette")
                     row(.remote, "Remote desktop", "display")
                 }
-                if !everPaired { GetComputerSection() }
                 Section {
-                    NavigationLink { ConnectionLogScreen() } label: { Label("Connection Log", systemImage: "clock.arrow.circlepath") }
-                    row(.help, "Help", "questionmark.circle")
+                    NavigationLink { ConnectionLogScreen() } label: { Label { Text("Connection Log") } icon: { Image(systemName: "clock.arrow.circlepath").foregroundStyle(Color.phosphor) } }
                 }
-                if everPaired { GetComputerSection() }
+                GetComputerSection()
                 Section {
-                    // Pro and the key live at the bottom: one quiet line once you have it, a row to get it otherwise
-                    if proSettled { proLine } else { row(.pro, "Triage Pro", "seal") }
                     LabeledContent("Version", value: "\(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0") (\(Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? ""))")
                 }
             }
@@ -60,6 +60,8 @@ struct SettingsScreen: View {
         .scrollContentBackground(.hidden)
         .themeBackdrop()
         .navigationTitle("Settings")
+        .toolbarTitleDisplayMode(.inline)
+        .tabTop("Alerts, this phone, your computer, how Triage looks, and the remote screen. Help and your plan are at the top.")
         .navigationDestination(item: $page) { p in pageView(p).onAppear { SettingsScreen.lastPage = p } }
         .onChange(of: page) { _, p in if p == nil { SettingsScreen.lastPage = nil } }
         .overlay(alignment: .bottom) { Toast(text: note) }
@@ -68,20 +70,27 @@ struct SettingsScreen: View {
         } message: { Text("You'll need a new code from the \(W.mac) to connect again.") }
     }
 
-    /// Pro you already have: one quiet line, not a section to scroll past.
+    /// What you have, in one line at the top: "Full version", "Free trial, 9 days left", or "Free version".
     private var proLine: some View {
-        let what: String = pro.purchased || Shots.owned ? "Lifetime"
-            : pro.keyUnlocks ? (pro.keyInfo.map { $0.lifetime || $0.gift ? "Lifetime" : $0.planName } ?? "Pro")
-            : pro.viaComputer.map { "through \(Computers.display($0))" } ?? ""
+        let have = Shots.owned ? PlanWords.Plan.full(nil) : pro.plan
         return Button { page = .pro } label: {
-            Label("Triage Pro · \(what)", systemImage: "checkmark.seal.fill").foregroundStyle(Color.phosphor)
+            HStack {
+                Label {
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(PlanWords.title(have)).foregroundStyle(Color.primary)
+                        Text(PlanWords.line(have)).font(.subheadline).foregroundStyle(Color.quiet)
+                    }
+                } icon: { Image(systemName: have.unlocked ? "checkmark.seal.fill" : "seal").foregroundStyle(have.unlocked ? Color.phosphor : Color.quiet) }
+                Spacer()
+                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
+            }
         }
     }
 
     private func row(_ p: Page, _ title: String, _ symbol: String) -> some View {
         Button { page = p } label: {
             HStack {
-                Label(title, systemImage: symbol).foregroundStyle(.primary)
+                Label { Text(title).foregroundStyle(Color.primary) } icon: { Image(systemName: symbol).foregroundStyle(Color.phosphor) }
                 Spacer()
                 Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
             }
@@ -109,28 +118,31 @@ struct SettingsScreen: View {
 
     private func title(_ p: Page) -> String {
         switch p {
-        case .general: "General"
+        case .general: "This \(UIDevice.current.model)"
         case .computer: Computers.display(link.macName)
         case .appearance: "Appearance"
         case .remote: "Remote desktop"
-        case .pro: "Triage Pro"
+        case .pro: "Full version"
         case .help: "Help"
         }
     }
 
     @ViewBuilder private var general: some View {
-        Section("This \(UIDevice.current.model)") {
+        Section(header: Text("Name").head()) {
             TextField("Name", text: $deviceName, prompt: Text(UIDevice.current.model))
                 .textInputAutocapitalization(.words)
                 .submitLabel(.done)
                 .onSubmit { Task { await Links.shared.rename(deviceName) } }
         }
+        Section {
+            Toggle("Left-handed", isOn: $leftHanded)
+        } footer: { Text("Swaps sides on the remote controls and on Approve and Deny.").head() }
         if let how = AppLock.method {
-            Section("Security") {
+            Section(header: Text("Security").head()) {
                 Toggle("Unlock with \(how)", isOn: Binding(get: { appLock }, set: { v in AppLock.shared.set(v) { _ in } }))
             }
         }
-        Section("Heart") {
+        Section(header: Text("Heart").head()) {
             Toggle("Feel the pulse", isOn: $haptics)
             Picker("Strength", selection: $strength) {
                 Text("Soft").tag(0); Text("Medium").tag(1); Text("Strong").tag(2)
@@ -138,7 +150,6 @@ struct SettingsScreen: View {
             .pickerStyle(.segmented)
             Button("Feel it") { Pulse.beat(bpm: link.vitals?.bpm ?? 72) }
         }
-        if pro.isUnlocked { aiAlerts } else { Section("AI alerts") { ProLocked(feature: "AI alerts").frame(maxWidth: .infinity) } }
     }
 
     @ViewBuilder private var help: some View {
@@ -149,28 +160,15 @@ struct SettingsScreen: View {
     }
 
 
-    // MARK: AI alerts
-
-    private var aiAlerts: some View {
-        Section {
-            switch alerts.allowed {
-            case .none:
-                Button("Turn on AI alerts") { Task { await alerts.ask() } }
-            case .some(true):
-                Toggle("AI alerts", isOn: $alerts.enabled)
-            case .some(false):
-                Button("Allow notifications in iOS Settings") {
-                    if let u = URL(string: UIApplication.openNotificationSettingsURLString) { UIApplication.shared.open(u) }
-                }
-            }
-            if !alerts.cloudNote.isEmpty { Text(alerts.cloudNote).font(.footnote).foregroundStyle(.secondary) }
-        } header: { Text("AI alerts") }
-        .task { await alerts.refresh() }
-    }
-
     // MARK: Appearance
 
-    private var appearance: some View {
+    @ViewBuilder private var appearance: some View {
+        if theme.palette.scheme == nil {
+            Section(header: Text("Light or dark").head()) {
+                Picker("Light or dark", selection: $theme.mode) { Text("Automatic").tag("auto"); Text("Light").tag("light"); Text("Dark").tag("dark") }
+                    .pickerStyle(.segmented).labelsHidden()
+            }
+        }
         Section {
             Button { withAnimation { theme.choice = "mac" } } label: {
                 HStack(spacing: 12) {
@@ -213,7 +211,7 @@ struct SettingsScreen: View {
                     }
                 } label: { Label("Use \(theme.palette.name) on the \(W.mac) too", systemImage: W.symbol) }
             }
-        } header: { Text("Theme") }
+        } header: { Text("Theme").head() }
     }
 
     // MARK: Remote desktop
@@ -265,7 +263,7 @@ struct SettingsScreen: View {
     }
 
     private func gesture(_ g: String, _ does: String) -> some View {
-        HStack { Text(g); Spacer(); Text(does).foregroundStyle(.secondary) }
+        HStack { Text(g); Spacer(); Text(does).foregroundStyle(Color.quiet) }
     }
 
     // MARK: Connection
@@ -281,12 +279,12 @@ struct SettingsScreen: View {
             Toggle(isOn: Binding(get: { link.vitals?.keepAwake ?? false }, set: { on in
                 Task { try? await link.setKeepAwake(on) }
             })) {
-                Text("Stay reachable")
+                Text("Keep Awake")
             }
             Toggle("Show connection details", isOn: $details)
             Button("Disconnect") { link.disconnect() }
             Button("Forget this \(W.mac)", role: .destructive) { confirmForget = true }
-        } header: { Text("Connection") }
+        } header: { Text("Connection").head() }
     }
 
     private func flash(_ s: String) {
@@ -340,14 +338,14 @@ struct ConnectionLogScreen: View {
                 .pickerStyle(.segmented)
                 Section { Toggle("Technical details", isOn: $technical) }
                 Section {
-                    if shown.isEmpty { Text(filter == "trouble" ? "No failed connections" : "Nothing yet").foregroundStyle(.secondary) }
+                    if shown.isEmpty { Text(filter == "trouble" ? "No failed connections" : "Nothing yet").foregroundStyle(Color.quiet) }
                     ForEach(shown) { e in
                         VStack(alignment: .leading, spacing: 2) {
                             Text(technical ? e.text : ConnWords.log(e.text)).font(.callout.weight(.medium)).foregroundStyle(e.trouble ? Color.coral : Color.primary)
-                            Text([e.computer, Self.fmt.string(from: e.t)].filter { !$0.isEmpty }.joined(separator: " · ")).font(.caption).foregroundStyle(.secondary)
+                            Text([e.computer, Self.fmt.string(from: e.t)].filter { !$0.isEmpty }.joined(separator: " · ")).font(.caption).foregroundStyle(Color.quiet)
                         }
                     }
-                } header: { Text("\(shown.count) of the last \(log.all.count) events") }
+                } header: { Text("\(shown.count) of the last \(log.all.count) events").head() }
             }
             .listRowBackground(Color.glass700)      // the theme's card, not iOS gray
         }
@@ -379,15 +377,10 @@ enum ContactKind {
 /// Settings › Colors, and Show and hide: this phone only.
 struct CustomizeSections: View {
     @ObservedObject private var theme = ThemeModel.shared
-    static let homeTiles = [("heart", "Heart rate"), ("storage", "Storage"), ("memory", "Memory"), ("battery", "Battery"),
+    static let homeTiles = [("heart", "Pulse"), ("storage", "Storage"), ("memory", "Memory"), ("battery", "Battery"),
                             ("screentime", "Screen time"), ("heartday", "Heart rate today"), ("uptime", "Uptime"),
                             ("computer", "About the \(W.mac)"), ("hungry", "Hungriest apps")]
-    static var tools: [(String, [String])] {
-        [("Everyday", ["PDF Editor", "Converter", "Batch Rename", "Clipboard", "Tidy Downloads", "Folder Autopilot", "Wi-Fi", "Sound Mixer", "Camera and Mic", "Game Stats"]),
-         ("Make room", ["Free Up Space", "Disk Map", "Duplicate Finder", "Forgotten Files", "App Uninstaller", "Browser Cleanup"]),
-         ("Fix a slow \(W.mac)", ["Heart monitor", "Apps", "Health History", "Startup Items", "Network by App", "Servers & Ports", "Drive Health",
-                                         "GPU, Fans, and Sensors", "Alerts", "Crash History"])]
-    }
+    static var tools: [(String, [ToolDef])] { ToolDef.groups.map { g in (g, ToolDef.all.filter { $0.group == g }) } }
 
     @State private var colorsOpen = false
     @State private var showOpen = false
@@ -403,7 +396,7 @@ struct CustomizeSections: View {
                             HStack(spacing: 8) {
                                 let cur = theme.colors[k.rawValue]
                                 Button { theme.setColor(k.rawValue, nil) } label: {
-                                    Text("A").font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
+                                    Text("A").font(.caption2.weight(.semibold)).foregroundStyle(Color.quiet)
                                         .frame(width: 32, height: 32)
                                         .overlay(Circle().strokeBorder(cur == nil ? Color.primary : Color.secondary.opacity(0.4), lineWidth: cur == nil ? 2 : 1))
                                 }
@@ -427,20 +420,20 @@ struct CustomizeSections: View {
                 LabeledContent("Button colors", value: theme.colors.isEmpty ? "Theme's own" : "Your colors")
             }
             DisclosureGroup(isExpanded: $showOpen) {
-                Text("Home").font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
+                Text("Home").font(.footnote.weight(.semibold)).foregroundStyle(Color.quiet)
                 ForEach(Self.homeTiles, id: \.0) { id, title in
                     Toggle(title, isOn: Binding(get: { theme.shown("home.\(id)") }, set: { theme.setShown("home.\(id)", $0) }))
                 }
-                ForEach(Self.tools, id: \.0) { section, names in
-                    Text("Tools · \(section)").font(.footnote.weight(.semibold)).foregroundStyle(.secondary).padding(.top, 6)
-                    ForEach(names, id: \.self) { n in
-                        Toggle(n, isOn: Binding(get: { theme.shown("tool.\(n)") }, set: { theme.setShown("tool.\(n)", $0) }))
+                ForEach(Self.tools, id: \.0) { section, list in
+                    Text("Tools · \(section)").font(.footnote.weight(.semibold)).foregroundStyle(Color.quiet).padding(.top, 6)
+                    ForEach(list) { t in
+                        Toggle(t.title, isOn: Binding(get: { theme.shown("tool.\(t.id)") }, set: { theme.setShown("tool.\(t.id)", $0) }))
                     }
                 }
             } label: {
                 LabeledContent("Show and hide", value: theme.hidden.isEmpty ? "Everything shown" : "\(theme.hidden.count) hidden")
             }
-        } header: { Text("Customize") }
+        } header: { Text("Customize").head() }
     }
 }
 
@@ -452,8 +445,8 @@ private struct CrashReportsSection: View {
             Picker("Send a report after a crash", selection: Binding(get: { crashes.choice }, set: { crashes.choice = $0 })) {
                 ForEach(CrashReports.Choice.allCases, id: \.self) { Text($0.label).tag($0) }
             }
-        } header: { Text("Crash reports") } footer: {
-            Text("A report has the kind of error, where in Triage's code it happened, and version numbers. Never file names, screenshots, or anything you typed.")
+        } header: { Text("Crash reports").head() } footer: {
+            Text("A report has the kind of error, where in Triage's code it happened, and version numbers. Never file names, screenshots, or anything you typed.").head()
         }
     }
 }

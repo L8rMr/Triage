@@ -93,8 +93,8 @@ private struct LockScreen: View {
             Image(systemName: "lock.fill").font(.system(size: 44)).foregroundStyle(theme.buttonTint).accessibilityHidden(true)
             if lock.locked {
                 Text("Triage is locked").font(.title2.weight(.semibold))
-                if let n = lock.note { Text(n).font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center) }
-                Button("Unlock") { lock.ask() }.buttonStyle(.borderedProminent).controlSize(.large)
+                if let n = lock.note { Text(n).font(.subheadline).foregroundStyle(Color.quiet).multilineTextAlignment(.center) }
+                Button("Unlock") { lock.ask() }.buttonStyle(MainButton(wide: false)).controlSize(.large)
             }
         }
         .padding(32)

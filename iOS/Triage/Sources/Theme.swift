@@ -2,7 +2,7 @@ import SwiftUI
 import UIKit
 
 /// Same names as ThemeKit.swift on the Mac.
-enum CardStyle { case glass, flat, bevel, oneBit, aqua, xp, dashed }
+enum CardStyle { case quiet, glass, flat, bevel, oneBit, aqua, xp, dashed }
 enum Backdrop { case plain, pinstripe, scanlines }
 
 /// The Mac's ten themes, translated for the phone. Same ids as ThemeKit.swift on the Mac so they can sync.
@@ -34,12 +34,11 @@ struct Palette: Identifiable {
     }
 
     static let all: [Palette] = [
-        Palette(id: "vitalos", name: "Triage", era: "Clinical dark", scheme: .dark,
-                // the icon's night blue (Wada No. 155 Deep Indigo, No. 67 Dark Tyrian Blue) with No. 340's Sea Green and
-                // Peach Red, No. 284's Apricot Yellow, and the icon's glass folder in Calamine Blue: same as the Mac
-                bg: hex(0x051230), card: hex(0x0C1D3E), stroke: hex(0x1A2D52),
-                accent: hex(0x00B49B), good: hex(0x00B49B), warn: hex(0xF15A30), heat: hex(0xFFDD00), glow: true,
-                folder: hex(0x78CDD0)),
+        Palette(id: "vitalos", name: "Triage", era: "An instrument, light or dark", scheme: nil,
+                // the icon's green on a page with a breath of it; every pair here reads at 4.5:1 or better
+                bg: duo(0xF3F6F4, 0x0A1411), card: duo(0xFFFFFF, 0x14211D), stroke: duo(0xDFE7E3, 0x22332D),
+                accent: duo(0x0A7357, 0x2CCB9B), good: duo(0x0A7357, 0x2CCB9B), warn: duo(0xB93A1C, 0xFF7A5C), heat: duo(0x8A5600, 0xF2B33D),
+                radius: 20, cardStyle: .quiet),
         Palette(id: "apple", name: "Apple Pro", era: "First-party, today", scheme: nil,
                 bg: Color(.systemGroupedBackground), card: Color(.secondarySystemGroupedBackground), stroke: Color(.separator),
                 accent: .blue, good: .green, warn: .red, heat: .orange, radius: 14, cardStyle: .glass),
@@ -85,9 +84,12 @@ final class ThemeModel: ObservableObject {
     private init() {
         macThemeID = d.string(forKey: "theme.mac") ?? "vitalos"
         choice = d.string(forKey: "theme.choice") ?? "mac"
+        mode = d.string(forKey: "theme.mode") ?? "auto"
         let saved = d.dictionary(forKey: "custom.colors") as? [String: String] ?? [:]
         colors = saved
-        hidden = Set(d.stringArray(forKey: "custom.hidden") ?? [])
+        // tools were hidden by their titles; now by a name that never changes, so a renamed tool stays hidden
+        hidden = ToolIDs.fixed(Set(d.stringArray(forKey: "custom.hidden") ?? []))
+        pinned = d.stringArray(forKey: "tools.pinned") ?? ToolIDs.firstPins
         Self.applyAppearance(saved)          // a local: self isn't fully set up yet here
         Self.applyFonts(palette)
     }
@@ -113,6 +115,10 @@ final class ThemeModel: ObservableObject {
         nav.largeTitleTextAttributes = [.font: face(34, .bold)]
         UITabBarItem.appearance().setTitleTextAttributes([.font: face(10, .medium)], for: .normal)
     }
+
+    /// "auto" (follow the phone), "light", or "dark", for the themes that come in both.
+    @Published var mode: String { didSet { d.set(mode, forKey: "theme.mode") } }
+    var scheme: ColorScheme? { palette.scheme ?? (mode == "light" ? .light : mode == "dark" ? .dark : nil) }
 
     var followsMac: Bool { choice == "mac" }
     var activeID: String { followsMac ? macThemeID : choice }
@@ -145,6 +151,11 @@ final class ThemeModel: ObservableObject {
 
     // Settings › Show and hide: ids of Home tiles and Tools that are hidden
     @Published var hidden: Set<String> { didSet { d.set(Array(hidden), forKey: "custom.hidden") } }
+    /// Up to four tools at the top of Tools, in order.
+    @Published var pinned: [String] { didSet { d.set(pinned, forKey: "tools.pinned") } }
+    func setPinned(_ id: String, _ on: Bool) {
+        if !on { pinned.removeAll { $0 == id } } else if !pinned.contains(id) { pinned = Array((pinned + [id]).suffix(4)) }
+    }
     func shown(_ id: String) -> Bool { !hidden.contains(id) }
     func setShown(_ id: String, _ on: Bool) { if on { hidden.remove(id) } else { hidden.insert(id) } }
     var macPalette: Palette { Palette.all.first { $0.id == macThemeID } ?? Palette.all[0] }
@@ -182,4 +193,60 @@ let swatchHexes = ["0A84FF", "5E5CE6", "BF5AF2", "FF375F", "FF453A", "FF9F0A", "
 
 extension UInt32 {
     init?(hexString: String) { guard let v = UInt32(hexString, radix: 16) else { return nil }; self = v }
+}
+
+extension Palette {
+    /// One color for a light phone, one for a dark one.
+    static func duo(_ light: UInt32, _ dark: UInt32) -> Color {
+        func ui(_ v: UInt32) -> UIColor {
+            UIColor(red: CGFloat((v >> 16) & 0xFF) / 255, green: CGFloat((v >> 8) & 0xFF) / 255, blue: CGFloat(v & 0xFF) / 255, alpha: 1)
+        }
+        return Color(UIColor { $0.userInterfaceStyle == .dark ? ui(dark) : ui(light) })
+    }
+}
+
+/// Tools by the names that never change (the widgets share this file, so the list itself is in ToolsScreen).
+enum ToolIDs {
+    static let firstPins = ["space", "apps", "sound", "pdf"]
+    /// Until 1.1.15 a hidden tool was remembered by its title.
+    private static let byTitle = [
+        "Free Up Space": "space",
+        "Disk Map": "diskmap",
+        "Duplicate Finder": "dupes",
+        "Forgotten Files": "forgotten",
+        "App Uninstaller": "uninstall",
+        "Browser Cleanup": "browsers",
+        "Empty Trash": "emptytrash",
+        "Running Apps": "apps",
+        "Startup Items": "startup",
+        "Network by App": "network",
+        "Heart Monitor": "heart",
+        "Health History": "history",
+        "Game Stats": "game",
+        "PDF Editor": "pdf",
+        "Converter": "convert",
+        "Batch Rename": "rename",
+        "Clipboard": "clips",
+        "Tidy Downloads": "tidy",
+        "Folder Autopilot": "autopilot",
+        "Volume": "sound",
+        "Wi-Fi": "wifi",
+        "Temperatures and Fans": "sensors",
+        "Drive Health": "drives",
+        "Servers and Ports": "ports",
+        "Camera and Mic": "privacy",
+        "Crash History": "crashes",
+        "Alerts": "alerts",
+        "Keep Awake": "awake",
+        "Display Off": "displayoff",
+        "Sleep": "sleep",
+        "Sound Mixer": "sound",
+        "Apps": "apps",
+        "Heart monitor": "heart",
+        "Servers & Ports": "ports",
+        "GPU, Fans, and Sensors": "sensors",
+    ]
+    static func fixed(_ hidden: Set<String>) -> Set<String> {
+        Set(hidden.map { h in h.hasPrefix("tool.") ? "tool." + (byTitle[String(h.dropFirst(5))] ?? String(h.dropFirst(5))) : h })
+    }
 }
