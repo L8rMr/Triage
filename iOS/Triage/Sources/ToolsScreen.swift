@@ -485,20 +485,8 @@ struct SpaceLayout: View {
 
     /// One piece for each group, wide by its size. What's ticked is filled.
     private var strip: some View {
-        GeometryReader { g in
-            let gap: CGFloat = 3, room = g.size.width - gap * CGFloat(m.groups.count - 1), r = min(6, Skins.tokens.radius)
-            HStack(spacing: gap) {
-                ForEach(m.groups) { x in
-                    ZStack {
-                        if x.state == .off { RoundedRectangle(cornerRadius: r).strokeBorder(Color.hint, lineWidth: 1.5) }
-                        else { RoundedRectangle(cornerRadius: r).fill(Color.phosphor.opacity(x.state == .on ? 1 : 0.5)) }
-                    }
-                    .frame(width: max(6, room * CGFloat(x.size / max(m.total, 1))))
-                }
-            }
-            .animation(.easeOut(duration: 0.2), value: m.picked)
-        }
-        .frame(height: 28).accessibilityHidden(true)
+        Worn { $0.shares(m.groups.map { Share(id: $0.id, part: $0.size / max(m.total, 1), state: $0.state) }) }
+            .animation(.easeOut(duration: 0.2), value: m.picked).accessibilityHidden(true)
     }
 
     private func row(_ g: SpaceModel.Group) -> some View {

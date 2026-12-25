@@ -33,7 +33,7 @@ final class ECGEngine {
             while (beats.last?.t ?? 0) < now + 1.5 {
                 let rr = 60 / bpm
                 breath += rr
-                let gap = rr * (1 + sin(breath * 2 * .pi / 4.5) * 0.02)                       // breathing, and no more than that
+                let gap = rr * (1 + sin(breath * 2 * .pi / 4.5) * 0.055 + Self.wobble(breath) * 0.03)   // quicker breathing in, slower out, and no two beats quite alike
                 beats.append((max((beats.last?.t ?? -9) + gap, now + 0.3), rr))
             }
             for b in beats where b.t > was && b.t <= now { onBeat?(bpm) }
@@ -44,6 +44,9 @@ final class ECGEngine {
     /// Measured against recorded hearts (lead II): a spike under a tenth of a second wide with its two small dips tucked in
     /// close, and a last wave that climbs slowly and drops away faster. A faster heart pulls that wave in (Bazett), and each
     /// breath makes the beats a little taller and shorter.
+    /// The same small number, -1 to 1, for the same beat every time it's drawn.
+    static func wobble(_ x: Double) -> Double { let s = sin(x * 12.9898) * 43758.5453; return (s - s.rounded(.down)) * 2 - 1 }
+
     func signal(_ t: Double) -> Double {
         func g(_ x: Double, _ mu: Double, _ l: Double, _ r: Double, _ a: Double) -> Double { let z = (x - mu) / (x < mu ? l : r); return a * exp(-0.5 * z * z) }
         var v = 0.012 * sin(t * 2 * .pi / 6.5)
@@ -51,7 +54,7 @@ final class ECGEngine {
             let d = t - b.t, k = sqrt(b.rr), pr = 0.115 + 0.0375 * min(b.rr, 1.2)
             var beat = g(d, -pr, 0.026, 0.019, 0.12) + g(d, -Self.dip, 0.0055, 0.0055, -0.09) + g(d, 0, 0.0078, 0.0072, 1)
             beat += g(d, Self.dip, 0.0065, 0.0065, -0.20) + g(d, 0.285 * k, 0.075 * k, 0.036 * k, 0.26)
-            v += beat * (1 + 0.03 * sin(b.t * 2 * .pi / 4.2))
+            v += beat * (0.86 + 0.09 * sin(b.t * 2 * .pi / 4.2) + 0.05 * Self.wobble(b.t))          // the tallest reaches the top, never past it
         }
         return v
     }

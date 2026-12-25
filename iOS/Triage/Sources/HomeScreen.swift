@@ -339,8 +339,8 @@ struct LevelRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
             ViewThatFits(in: .horizontal) {
-                HStack(spacing: 10) { Text(title).type(.body); Spacer(minLength: 4); Text(value).type(.body.monospacedDigit()).foregroundStyle(Color.quiet); if arrow { Icon("forward").type(.footnote).foregroundStyle(Color.quiet) } }
-                VStack(alignment: .leading, spacing: 2) { Text(title).type(.body); Text(value).type(.body.monospacedDigit()).foregroundStyle(Color.quiet) }.frame(maxWidth: .infinity, alignment: .leading)
+                HStack(spacing: 10) { Text(title).type(Skins.current.rowTitle); Spacer(minLength: 4); Text(value).type(.body.monospacedDigit()).foregroundStyle(Color.quiet); if arrow { Icon("forward").type(.footnote).foregroundStyle(Color.quiet) } }
+                VStack(alignment: .leading, spacing: 2) { Text(title).type(Skins.current.rowTitle); Text(value).type(.body.monospacedDigit()).foregroundStyle(Color.quiet) }.frame(maxWidth: .infinity, alignment: .leading)
             }
             MeterBar(meter)
             if let who, !who.isEmpty { Text(who).type(.footnote).foregroundStyle(Color.quiet) }

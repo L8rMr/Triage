@@ -154,7 +154,7 @@ struct PageFrame: ViewModifier {
                 VStack(spacing: 0) {
                     if let foot {
                         Group(subviews: foot) { f in
-                            if !f.isEmpty { VStack(spacing: 8) { f }.padding(.horizontal, Skins.tokens.pad).padding(.vertical, 8).frame(maxWidth: 640).frame(maxWidth: .infinity).background { Worn { $0.backdrop() }.ignoresSafeArea() } }
+                            if !f.isEmpty { Worn { $0.foot(AnyView(VStack(spacing: 8) { f }), answer: f.first?.containerValues.answers == true) } }
                         }
                     }
                     if pulse { Worn { s in if let b = s.beatBar() { b } } }
@@ -268,6 +268,7 @@ extension ContainerValues {
     @Entry var clearSection = false
     @Entry var flushRow = false
     @Entry var bareRow = false
+    @Entry var answers = false
 }
 extension View {
     /// On a row alone in its Section: no surface behind it.
@@ -359,7 +360,7 @@ struct GoRow: View {
         HStack(spacing: 14) {
             if let icon { Icon(icon).type(.title3.weight(.regular)).foregroundStyle(Color.phosphor).frame(width: 24) }
             VStack(alignment: .leading, spacing: 1) {
-                Text(title).type(.body).foregroundStyle(Color.ink)
+                Text(title).type(Skins.current.rowTitle).foregroundStyle(Color.ink)
                 if let detail, !detail.isEmpty { Text(detail).type(.footnote).foregroundStyle(Color.quiet) }
             }
             .multilineTextAlignment(.leading)

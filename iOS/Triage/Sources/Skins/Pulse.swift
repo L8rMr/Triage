@@ -116,7 +116,7 @@ struct PulseTrace: View {
         var stale = Path()
         if s != nil {
             let gap = Double(look.gap) / w
-            let from = e.flat(after: last + (pen / span + gap) * lastSpan)          // never a beat cut in half
+            let from = last + (pen / span + gap) * lastSpan                         // a narrow gap just ahead of the pen, as on a monitor: it wipes a sliver, never a whole beat
             if from < last + lastSpan { stale = path(from, last + lastSpan, last, lastSpan) }
         }
         // the ends fade to nothing, and the line fades with age: full at the pen, weakest just past the gap

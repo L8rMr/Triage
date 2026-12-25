@@ -307,7 +307,10 @@ extension TriageTests {
             for _ in 0..<3600 { e.step(1.0 / 60, bpm: bpm, flat: false) }
             XCTAssertEqual(Double(beats), bpm, accuracy: 1.6)
             let tips = e.beats.map(\.t).filter { $0 > e.now - 4 && $0 < e.now }, line = e.line(e.now - 4, e.now, every: 0.01)
-            XCTAssertTrue(tips.allSatisfy { t in line.contains { $0.t == t && $0.v > 0.95 } })        // every spike to its tip
+            XCTAssertTrue(tips.allSatisfy { t in line.contains { $0.t == t && (0.68...1.03).contains($0.v) } })        // every spike to its tip, and none past the top
+            // no two beats are quite alike, in height or in spacing
+            let past = e.beats.map(\.t).filter { $0 < e.now }, tall = past.map { e.signal($0) }, gaps = zip(past, past.dropFirst()).map { $1 - $0 }
+            XCTAssertGreaterThan(tall.max()! - tall.min()!, 0.08); XCTAssertGreaterThan(gaps.max()! - gaps.min()!, 0.02)
         }
     }
 }
