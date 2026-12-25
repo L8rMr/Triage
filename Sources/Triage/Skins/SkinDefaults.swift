@@ -13,6 +13,7 @@ extension Skin {
     var ownFrame: Bool { false }
     var glows: Bool { false }
     var windowButtons: CGPoint? { nil }
+    var ownShape: Bool { false }
     var extras: [Extra] { [] }
     var folderIcon: String { "folder" }
     var showsPlaces: Bool { false }

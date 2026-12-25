@@ -228,6 +228,8 @@ protocol Skin {
     var glows: Bool { get }
     /// Where macOS's three buttons go: the first one's left edge, and the middle of the bar. nil: where macOS puts them.
     var windowButtons: CGPoint? { get }
+    /// The shell is a shape of its own, and the desktop shows around it: nothing is laid behind it.
+    var ownShape: Bool { get }
     var extras: [Extra] { get }
     /// A folder in a list: its name in the kit.
     var folderIcon: String { get }

@@ -293,7 +293,7 @@ struct Themed: ViewModifier {
             .preferredColorScheme(store.scheme)
             .modifier(ForceScheme(scheme: store.scheme))
             .controlSize(skin.native ? (store.density == "compact" ? .small : store.density == "touch" ? .large : .regular) : .regular)
-            .background(skin.backdrop().ignoresSafeArea())
+            .background { if !skin.ownShape { skin.backdrop().ignoresSafeArea() } }
             .overlay(alignment: .top) { if skin.native && store.usesCustomChrome { WindowChrome(theme: t).ignoresSafeArea(edges: .top) } }
             .overlay { if let v = skin.veil() { v.ignoresSafeArea().allowsHitTesting(false).accessibilityHidden(true) } }
             .modifier(Glow(color: skin.native && store.glowOn ? t.glow : nil))
