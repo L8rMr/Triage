@@ -271,7 +271,7 @@ struct HardwareView: View {
                 Trend(values: monitor.netInHistory, color: Theme.series(0)).frame(height: 28)
                 FactRow("Going out", Fmt.rate(monitor.snap.netOut))
                 Trend(values: monitor.netOutHistory, color: Theme.series(1)).frame(height: 28)
-                Text(probe.summary).font(.ui(size: 12)).foregroundStyle(Theme.ink2)
+                Text(probe.summary).font(.ui(size: 12)).foregroundStyle(Theme.ink2).lineLimit(Skins.current.leastScale < 1 ? 1 : nil)
             }
             .padding(14).glass(12, .tile).contentShape(Rectangle())
         }
