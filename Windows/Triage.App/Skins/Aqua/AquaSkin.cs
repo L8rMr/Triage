@@ -76,7 +76,9 @@ public sealed partial class AquaSkin : Skin
     internal static double Big => Math.Max(1, Look.TextScale);
     /// A control's height with larger text: the same share bigger, rounded to two.
     internal static double Up(double v) => Big <= 1 ? v : Math.Round(v * Big / 2) * 2;
-    /// Something in the middle of a height that may be odd: a whole number of units.
+    /// The toolbar: pictures of 32 and one line of words, which stop growing at 14.
+    internal static double BarHeight => 44 + Math.Round(14 * Math.Min(1.27, Big));
+    public override bool WholeRows => true;
     internal static AquaSkin Me => (AquaSkin)Current;
 
     public override double Leading(double size) => size switch { <= 10 => 13, <= 11 => 14, <= 12 => 15, <= 13 => 16, <= 18 => 24, _ => double.NaN };
@@ -178,7 +180,7 @@ public sealed partial class AquaSkin : Skin
     };
     public override double HeightOf(Part part, bool small = false) => part switch
     {
-        Part.Main or Part.Other => Up(small ? 17 : 20), Part.Chip or Part.Link => Up(17), Part.Icon => Up(21), Part.Choice or Part.ChoiceFrame => Up(23), Part.Popup => Up(20), Part.Field or Part.Search => Up(22), Part.Nav => Up(58), Part.NavChild => Up(22), Part.Row => Up(20), Part.Line => Up(44), Part.MenuItem => Up(19), Part.MenuLine => 13, Part.Head => Up(17), Part.Tick or Part.Radio or Part.Switch => 14, Part.Badge => Up(14), Part.Tag => Up(17), Part.Toast => Up(34), Part.Knob => 15, _ => double.NaN,
+        Part.Main or Part.Other => Up(small ? 17 : 20), Part.Chip or Part.Link => Up(17), Part.Icon => Up(21), Part.Choice or Part.ChoiceFrame => Up(23), Part.Popup => Up(20), Part.Field or Part.Search => Up(22), Part.Nav => BarHeight, Part.NavChild => Up(22), Part.Row => Up(20), Part.Line => Up(44), Part.MenuItem => Up(19), Part.MenuLine => 13, Part.Head => Up(17), Part.Tick or Part.Radio or Part.Switch => 14, Part.Badge => Up(14), Part.Tag => Up(17), Part.Toast => Up(34), Part.Knob => 15, _ => double.NaN,
     };
     public override string PopupSign => ""; public override double KnobWidth => 15; public override double BarWidth => 15; public override double ThumbInset => 0; public override double MeterHeight => 14; public override double PanelTitle => 13;
 
@@ -190,11 +192,12 @@ public sealed partial class AquaSkin : Skin
     public override void PaintStrip(DrawingContext dc, Rect r, bool on) => Aq.Bar(dc, r, (1, on ? Aq.BarAmber : Aq.BarBlue, on ? 0x8A5A08u : 0x2B5C9Au));
 
     static readonly (Brush fill, uint edge)[] map = { (Aq.BarBlue, 0x2B5C9A), (Aq.BarGreen, 0x2F6B1E), (Aq.BarAmber, 0x8A5A08), (Aq.G(true, (0, 0xEADFF8), (0.42, 0xC4A9E8), (0.5, 0x9F7BD2), (0.78, 0xC0A2E6), (1, 0xE8DAFA)), 0x4C2A8A), (Aq.White, 0x868686) };
+    static readonly Brush[] soft = { Aq.G(true, (0, 0xD3E7FB), (1, 0x9CC8F2)), Aq.G(true, (0, 0xD9F2C8), (1, 0xA5D886)), Aq.G(true, (0, 0xFDEBC4), (1, 0xF6CB7E)), Aq.G(true, (0, 0xE6DBF5), (1, 0xC3ABE4)), Aq.G(true, (0, 0xF7F7F7), (1, 0xDEDEDE)) };
     public override Color MapColor(int i, bool folder) => Aq.C(folder ? 0x8DBFF1u : 0xEDF3FEu);
     /// The Disk Map in gel, each folder its own color, with its name on a light plate.
     public override bool PaintMapBox(DrawingContext dc, Rect r, int i, bool folder, bool hot, string name, string size)
     {
-        if (r.Width < 4 || r.Height < 4) return true; var (fill, edge) = folder ? map[i % map.Length] : (Aq.White, 0xA0A0A0u); Aq.Pill(dc, r, fill, Aq.S(edge), Math.Min(4, r.Height / 3)); if (hot) FocusRing(dc, Part.Tile, r); if (r.Width < 48 || r.Height < 24) return true;
+        if (r.Width < 4 || r.Height < 4) return true; var (fill, edge) = folder ? map[i % map.Length] : (Aq.White, 0xA0A0A0u); if (folder && r.Height > 44) fill = soft[i % soft.Length]; Aq.Pill(dc, r, fill, Aq.S(edge), Math.Min(4, r.Height / 3)); if (hot) FocusRing(dc, Part.Tile, r); if (r.Width < 48 || r.Height < 24) return true;
         FormattedText F(string t, double d, FontWeight w) => new(t, System.Globalization.CultureInfo.CurrentUICulture, FlowDirection.LeftToRight, new Typeface(Font, FontStyles.Normal, w, FontStretches.Normal), d * Look.TextScale, Brushes.Black, Px.Scale) { MaxTextWidth = Math.Max(10, r.Width - 16), MaxLineCount = 1, Trimming = TextTrimming.CharacterEllipsis };
         var a = F(name, 12, FontWeights.Bold); var b = r.Height > 46 * Big ? F(size, 11, FontWeights.Normal) : null; dc.DrawRoundedRectangle(Aq.White_(0.72), null, new Rect(r.X + 4, r.Y + 4, Math.Max(a.Width, b?.Width ?? 0) + 8, a.Height + (b?.Height ?? 0) + 3), 3, 3); dc.DrawText(a, new Point(r.X + 8, r.Y + 5)); if (b != null) dc.DrawText(b, new Point(r.X + 8, r.Y + 5 + a.Height)); return true;
     }
