@@ -93,7 +93,7 @@ struct RootControls: ViewModifier {
         else {
             content.buttonStyle(DrawnButton(kind: .normal)).menuStyle(.button).toggleStyle(SkinSwitch())
                 .foregroundStyle(Theme.ink, Theme.ink2, Theme.ink3)
-                .font(skin.font(13, .regular, .default))
+                .font(skin.font(13, .regular, .default)).environment(\.minimumScaleFactor, skin.leastScale)
         }
     }
 }
@@ -516,7 +516,7 @@ struct FileIcon: View {
             Image(nsImage: NSWorkspace.shared.icon(forFile: url.path)).resizable().frame(width: size, height: size).accessibilityHidden(true)
         } else {
             let dir = folder ?? (url.pathExtension.isEmpty && FS.isFolder(url))
-            if let own = Skins.current.fileIcon(dir ? "folder" : FileWords.icon(url.pathExtension), size) { own.accessibilityHidden(true) }
+            if let own = Skins.current.fileIcon(dir ? "folder" : FileWords.icon(url.pathExtension), size: size) { own.accessibilityHidden(true) }
             else { Icon(kit: dir ? Skins.current.folderIcon : FileWords.icon(url.pathExtension), dir ? "folder.fill" : "doc", size: size + 2).foregroundStyle(dir ? Theme.accent : Theme.ink2).accessibilityHidden(true) }
         }
     }

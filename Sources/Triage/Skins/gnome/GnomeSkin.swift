@@ -64,7 +64,7 @@ struct GnomeSkin: Skin {
         default: return nil
         }
     }
-    @MainActor func panelTop() -> AnyView? { AnyView(GnomePanelTop()) }
+    @MainActor func panelHead() -> AnyView? { AnyView(GnomePanelTop()) }
     @MainActor func backdrop() -> AnyView { AnyView(palette.bg) }
 
     // MARK: Words with a job
@@ -146,7 +146,7 @@ struct GnomeSkin: Skin {
         }
         .font(Gno.font(12.5, bold: true)).foregroundStyle(p.sorted ? palette.ink : palette.ink2))
     }
-    @MainActor func fileIcon(_ kind: String, _ size: CGFloat) -> AnyView? {
+    @MainActor func fileIcon(_ kind: String, size: CGFloat) -> AnyView? {
         guard let img = kit.art("kind-\(kind).png") else { return nil }
         return AnyView(Image(nsImage: img).resizable().interpolation(.high).scaledToFit().frame(width: size + 4, height: size + 4))
     }

@@ -14,7 +14,7 @@ enum Theme {
     static var ink3: Color { p.ink3 }
     static var accent: Color { ThemeStore.shared.accent }
     /// What a main button is filled with, and the words on it. A color you picked gets black or white, whichever reads.
-    static var button: Color { ThemeStore.shared.ownButtons ? p.accent : ThemeStore.shared.buttonTint }
+    static var button: Color { ThemeStore.shared.ownButtons ? p.fill ?? p.accent : ThemeStore.shared.buttonTint }
     static var onButton: Color { ThemeStore.shared.ownButtons ? p.onAccent : readable(on: ThemeStore.shared.buttonTint) }
     static var good: Color { p.good }
     static var heart: Color { p.good }

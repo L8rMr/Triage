@@ -146,7 +146,7 @@ struct AppRow: View {
                     .help(app.canQuit ? "Ask \(app.name) to close" : "macOS needs this one").accessibilityLabel("Quit \(app.name)")
             }
             .font(.ui(size: 14)).monospacedDigit()
-            .frame(minHeight: 48.d)
+            .frame(minHeight: Skins.current.metrics.appRow.d)
             .contentShape(Rectangle())
             .onTapGesture(perform: onToggle)
             .accessibilityElement(children: .contain).accessibilityAction(named: expanded ? "Hide processes" : "Show processes", onToggle)
@@ -389,7 +389,7 @@ struct MenuPanel: View {
         let pad = min(16, Skins.current.metrics.pad)
         return VStack(alignment: .leading, spacing: 12) {
             Button { openMain(.heart) } label: {
-                Group { if let own = Skins.current.panelTop() { own.padding(.horizontal, pad) } else { panelTop(pad) } }
+                Group { if let own = Skins.current.panelHead() { own.padding(.horizontal, pad) } else { panelTop(pad) } }
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain).help("Your Mac's heart rate. Click for more.")

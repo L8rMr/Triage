@@ -64,7 +64,7 @@ struct PhosphorSkin: Skin {
         default: return nil
         }
     }
-    @MainActor func panelTop() -> AnyView? { AnyView(PhosPanelTop()) }
+    @MainActor func panelHead() -> AnyView? { AnyView(PhosPanelTop()) }
     @MainActor func backdrop() -> AnyView { AnyView(Phos.glass) }
     @MainActor func veil() -> AnyView? { extras[0].on && !ThemeStore.shared.contrast ? AnyView(PhosScan()) : nil }
 
