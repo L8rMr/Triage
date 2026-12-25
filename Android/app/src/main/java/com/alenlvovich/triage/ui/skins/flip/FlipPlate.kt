@@ -41,7 +41,12 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.alenlvovich.triage.core.Core
@@ -93,8 +98,6 @@ internal class Coat(val name: String, val dark: Boolean) {
     val well = if (!dark) pit else if (low) mix(pit, Color.Black, 0.28f) else kit?.color("well", true) ?: pit
     val onWellDim = mix(solid, Color.White, 0.58f)
     val needs = if (dark) Color(0xFF4A3B1C) else Color(0xFFFFF3C4)
-    /** Below and above everything, where a window's own drawing stops short. */
-    val foot = mix(mix(Color(0xFFD9D2CA), deep, 0.64f), deep, 0.36f); val head = mix(mix(Color(0xFFF3EEE6), solid, tint.alpha), Color.White, 0.42f)
     val shade = Color(0xFF261254).copy(alpha = 0.4f)
 
     // each reading has its color, the same on every screen
@@ -134,14 +137,14 @@ private object Moulding {
         val g = android.graphics.Canvas(map); g.scale(K, K)
         val fill = Paint(Paint.ANTI_ALIAS_FLAG); val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeJoin = Paint.Join.ROUND }
         val sw = w.toFloat(); val sh = h.toFloat()
-        fun fall(from: Float, to: Float, stops: FloatArray, vararg colors: Color) = g.drawRect(0f, from, sw, to, Paint().apply { shader = LinearGradient(0f, from, 0f, to, colors.map { it.toArgb() }.toIntArray(), stops, Shader.TileMode.CLAMP) })
+        fun fall(from: Float, to: Float, stops: FloatArray, colors: List<Color>) = g.drawRect(0f, from, sw, to, Paint().apply { shader = LinearGradient(0f, from, 0f, to, colors.map { it.toArgb() }.toIntArray(), stops, Shader.TileMode.CLAMP) })
         fun box(x: Float, y: Float, bw: Float, bh: Float, r: Float, a: Long, e: Color? = null) {
             val b = RectF(x, y, x + bw, y + bh); fill.color = a.toInt(); g.drawRoundRect(b, r, r, fill)
             if (e != null) { line.color = e.toArgb(); line.strokeWidth = 2f; g.drawRoundRect(b, r, r, line) }
         }
         fun disc(x: Float, y: Float, r: Float, a: Long, e: Long, wide: Float) { fill.color = a.toInt(); g.drawCircle(x, y, r, fill); if (wide > 0) { line.color = e.toInt(); line.strokeWidth = wide; g.drawCircle(x, y, r, line) } }
 
-        fall(0f, sh, floatArrayOf(0f, 1f), Color(0xFFF3EEE6), Color(0xFFD9D2CA))
+        fall(0f, sh, floatArrayOf(0f, 1f), listOf(Color(0xFFF3EEE6), Color(0xFFD9D2CA)))
         if (parts) {
             // the lower half hangs from the bottom of the phone, and the board spreads to fit
             val down = sh - 844f; val wide = sw / 390f; val board = c.board.toArgb().toLong(); val rim = Color.Black.copy(alpha = 0.28f).compositeOver(c.board)
@@ -166,9 +169,9 @@ private object Moulding {
             for ((x, y) in listOf(20f to 448f, 370f to 448f, 18f to 822f, 372f to 822f)) { val at = if (x > 200) sw - (390 - x) else x; disc(at, y + down, 11f, 0x8CFFFFFF, 0xFF8B8794, 1.5f); disc(at, y + down, 6f, 0xFFD5D3DA, 0xFF5E5A68, 1.5f) }
         }
         val a = c.tint.alpha
-        fall(0f, sh, floatArrayOf(0f, 0.7f, 1f), c.solid.copy(alpha = a), c.solid.copy(alpha = (a + 0.1f).coerceAtMost(1f)), c.deep.copy(alpha = if (c.name == "Clear") 0.44f else 0.64f))
-        fall(0f, 60f, floatArrayOf(0f, 0.43f, 1f), Color.White.copy(alpha = 0.42f), Color.White.copy(alpha = 0.1f), Color.White.copy(alpha = 0f))
-        fall(sh - 34f, sh, floatArrayOf(0f, 1f), c.deep.copy(alpha = 0f), c.deep.copy(alpha = 0.36f))
+        fall(0f, sh, floatArrayOf(0f, 0.7f, 1f), listOf(c.solid.copy(alpha = a), c.solid.copy(alpha = (a + 0.1f).coerceAtMost(1f)), c.deep.copy(alpha = if (c.name == "Clear") 0.44f else 0.64f)))
+        fall(0f, 60f, floatArrayOf(0f, 0.43f, 1f), listOf(Color.White.copy(alpha = 0.42f), Color.White.copy(alpha = 0.1f), Color.White.copy(alpha = 0f)))
+        fall(sh - 34f, sh, floatArrayOf(0f, 1f), listOf(c.deep.copy(alpha = 0f), c.deep.copy(alpha = 0.36f)))
         return map.asImageBitmap()
     }
 
@@ -186,18 +189,22 @@ private object Moulding {
     )
 }
 
-/** See-through plastic with its parts showing, or solid. [past]: carry the color on beyond a window that stops short of the screen's edges. */
+/** See-through plastic with its parts showing, or solid. [over]: a window over the app, which Android measures short of the screen's edges: it shows the app's own plastic, in the same place. */
 @Composable
-internal fun Modifier.plastic(past: Boolean = false): Modifier {
+internal fun Modifier.plastic(over: Boolean = false): Modifier {
     val c = coat; val parts = rememberExtra(PARTS)
-    return drawWithCache {
-        val pic = Moulding.of(size, density, c, parts); val all = IntSize(size.width.roundToInt(), size.height.roundToInt()); val more = 96.dp.toPx()
-        onDrawBehind {
-            if (past) { drawRect(c.foot, Offset(0f, size.height - 1f), Size(size.width, more)); drawRect(c.head, Offset(0f, -more), Size(size.width, more + 1f)) }
-            drawImage(pic, dstSize = all)
-        }
+    if (!over) return drawWithCache {
+        val pic = Moulding.of(size, density, c, parts); val all = IntSize(size.width.roundToInt(), size.height.roundToInt())
+        onDrawBehind { drawImage(pic, dstSize = all) }
+    }
+    val view = LocalView.current; val app = LocalContext.current.activity()?.window?.decorView; val at = remember { mutableStateOf(IntOffset.Zero) }
+    return onGloballyPositioned { val w = IntArray(2); view.getLocationOnScreen(w); val q = it.positionInWindow(); val m = IntOffset(w[0] + q.x.roundToInt(), w[1] + q.y.roundToInt()); if (at.value != m) at.value = m }.drawWithCache {
+        val all = if (app != null && app.width > 0) IntSize(app.width, app.height) else IntSize(size.width.roundToInt(), size.height.roundToInt())
+        val pic = Moulding.of(Size(all.width.toFloat(), all.height.toFloat()), density, c, parts)
+        onDrawBehind { drawImage(pic, dstOffset = IntOffset(-at.value.x, -at.value.y), dstSize = all) }
     }
 }
+private fun android.content.Context.activity(): android.app.Activity? { var c: android.content.Context? = this; while (c is android.content.ContextWrapper) { if (c is android.app.Activity) return c; c = c.baseContext }; return null }
 
 // MARK: Pieces of the case
 
@@ -223,7 +230,7 @@ internal fun DrawScope.hinge(c: Coat, y: Float) {
 
 /** Dark glass with a dot every 12, where the light is. */
 internal fun Modifier.well(c: Coat, corner: Dp = 12.dp): Modifier = clip(RoundedCornerShape(corner)).drawWithCache {
-    val step = 12.dp.toPx(); val dots = buildList { var y = step / 2; while (y < size.height) { var x = step / 2; while (x < size.width) { add(Offset(x, y)); x += step }; y += step } }
+    val step = 12.dp.toPx(); val wide = size.width; val tall = size.height; val dots = buildList { var y = step / 2; while (y < tall) { var x = step / 2; while (x < wide) { add(Offset(x, y)); x += step }; y += step } }
     onDrawBehind { drawRect(c.well); drawPoints(dots, PointMode.Points, c.specks, 1.8.dp.toPx(), StrokeCap.Round) }
 }
 
@@ -235,7 +242,7 @@ private fun DrawScope.glint(color: Color, x: Float, y: Float, reach: Float) {
 /** Pearl: soft tints that never change with the light. [chosen]: the key of the page you're on becomes screen. */
 internal fun Modifier.pearl(c: Coat, corner: Dp, down: Boolean = false, chosen: Boolean = false, focus: Boolean = false): Modifier = drawWithCache {
     val rr = minOf(corner.toPx(), size.minDimension / 2); val r = CornerRadius(rr); val d = 1.dp.toPx()
-    val shape = Path().apply { addRoundRect(RoundRect(Rect(Offset.Zero, size), r)) }
+    val all = size; val shape = Path().apply { addRoundRect(RoundRect(Rect(Offset.Zero, all), r)) }
     fun DrawScope.edge(color: Color, w: Float) = drawRoundRect(color, Offset(w / 2, w / 2), Size(size.width - w, size.height - w), CornerRadius((rr - w / 2).coerceAtLeast(0f)), style = Stroke(w))
     onDrawBehind {
         drawRoundRect(c.deep.copy(alpha = 0.42f), Offset(0f, if (down) 0f else 2.5f * d), size, r)
