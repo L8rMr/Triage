@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -128,14 +129,15 @@ fun SwitchRow(title: String, checked: Boolean, detail: String? = null, enabled: 
     }
 }
 
-/** A Picker: the label, and the current choice that opens a menu of the others. */
+/** A Picker: the label, and the current choice that opens a menu of the others; under the label where both don't fit. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun <T> PickRow(label: String, options: List<Pair<T, String>>, value: T, onPick: (T) -> Unit) {
     val p = Triage.palette
     var open by remember { mutableStateOf(false) }
-    Row(Modifier.fillMaxWidth().heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = p.text)
-        Box {
+    FlowRow(Modifier.fillMaxWidth().heightIn(min = 44.dp), Arrangement.SpaceBetween, Arrangement.Center) {
+        Text(label, Modifier.align(Alignment.CenterVertically).padding(end = 8.dp), style = MaterialTheme.typography.bodyLarge, color = p.text)
+        Box(Modifier.align(Alignment.CenterVertically)) {
             // its arrow ends where the switches do
             TextButton(onClick = { open = true }, Modifier.offset(x = 12.dp)) {
                 Text(options.firstOrNull { it.first == value }?.second ?: "", maxLines = 1)

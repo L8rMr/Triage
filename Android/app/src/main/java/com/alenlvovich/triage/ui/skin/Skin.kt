@@ -48,6 +48,8 @@ interface Skin {
     val extras: List<Extra>
     /** The shell writes a tab's name itself, so the page doesn't. */
     val titlesInShell: Boolean
+    /** Sleep and Display Off in the list of computers are this theme's own [Round] keys, not the app's soft ones. */
+    val roundInList: Boolean
 
     fun palette(dark: Boolean): Palette
     fun type(p: Palette): Typography
