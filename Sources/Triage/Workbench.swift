@@ -643,7 +643,8 @@ struct LocationsSidebar: View {
     }
 
     @ViewBuilder private func section(_ t: String) -> some View {
-        if !inline { Heading(t).padding(.horizontal, 10).padding(.top, 14).padding(.bottom, 4) }
+        if let own = Skins.current.place(PlaceParts(kind: .heading, name: t, symbol: "", note: nil, dot: nil, on: false, inline: inline, eject: nil)) { own }
+        else if !inline { Heading(t).padding(.horizontal, 10).padding(.top, 14).padding(.bottom, 4) }
     }
 
     private func isCurrent(_ u: URL) -> Bool {
@@ -674,7 +675,8 @@ struct LocationsSidebar: View {
     }
 
     @ViewBuilder private func label(_ name: String, symbol: String, note: String?, dot: Color?, on: Bool, eject: (() -> Void)? = nil) -> some View {
-        if inline { InlinePlace(name: name, note: note, on: on, eject: eject) } else { full(name, symbol: symbol, note: note, dot: dot, on: on, eject: eject) }
+        if let own = Skins.current.place(PlaceParts(kind: .place, name: name, symbol: symbol, note: note, dot: dot, on: on, inline: inline, eject: eject)) { own }
+        else if inline { InlinePlace(name: name, note: note, on: on, eject: eject) } else { full(name, symbol: symbol, note: note, dot: dot, on: on, eject: eject) }
     }
 
     private func full(_ name: String, symbol: String, note: String?, dot: Color?, on: Bool, eject: (() -> Void)?) -> some View {
@@ -694,12 +696,12 @@ struct LocationsSidebar: View {
         .contentShape(Rectangle())
     }
 
-    private func addLabel(_ t: String) -> some View {
-        HStack { Icon("plus"); Text(t).font(.ui(size: 12, weight: .semibold)); Spacer() }
+    @ViewBuilder private func addLabel(_ t: String) -> some View {
+        if let own = Skins.current.place(PlaceParts(kind: .add, name: t, symbol: "plus", note: nil, dot: nil, on: false, inline: inline, eject: nil)) { own } else { HStack { Icon("plus"); Text(t).font(.ui(size: 12, weight: .semibold)); Spacer() }
             .foregroundStyle(Theme.ink2)
             .padding(.horizontal, 10).frame(height: 34)
             .overlay(RoundedRectangle(cornerRadius: 9, style: .continuous).strokeBorder(Theme.stroke, style: StrokeStyle(lineWidth: 1, dash: [4, 3])))
-            .contentShape(Rectangle())
+            .contentShape(Rectangle()) }
     }
 }
 

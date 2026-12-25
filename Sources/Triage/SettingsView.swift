@@ -68,7 +68,7 @@ struct SettingsView: View {
     private func line(_ s: Section, on: Bool) -> some View {
         Button { section = s.rawValue } label: {
             HStack(spacing: 10) {
-                Icon(kit: s.icon.kit, s.icon.symbol, on: on, size: 20).foregroundStyle(on ? Theme.accent : Theme.ink2)
+                Icon(kit: s.icon.kit, s.icon.symbol, on: on, size: 20).foregroundStyle(Theme.on(on, on ? Theme.accent : Theme.ink2))
                 Text(s.title).font(.ui(size: 13, weight: on ? .semibold : .regular)).foregroundStyle(on ? Theme.selectionText : Theme.ink).lineLimit(1)
                 Spacer(minLength: 0)
             }

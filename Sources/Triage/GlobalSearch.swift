@@ -478,23 +478,23 @@ struct HitRow: View {
     var body: some View {
         HStack(spacing: 10) {
             if let c = hit.command {
-                Icon(c.symbol).font(.ui(size: 15)).foregroundStyle(Theme.accent).frame(width: 26, height: 26)
+                Icon(c.symbol).font(.ui(size: 15)).foregroundStyle(Theme.on(selected, Theme.accent)).frame(width: 26, height: 26)
             } else {
                 FileIcon(url: hit.url, size: 22).frame(width: 26, height: 26)
             }
             VStack(alignment: .leading, spacing: 1) {
                 Text(hit.name).font(.ui(size: 13, weight: .medium)).lineLimit(1).truncationMode(.middle)
                 Text(hit.command.map { $0.subtitle.isEmpty ? "Triage action · ↩ to do it" : $0.subtitle } ?? Places.abbreviate(hit.url.deletingLastPathComponent().path))
-                    .font(.ui(size: 10)).foregroundStyle(Theme.ink2).lineLimit(1).truncationMode(.head)
+                    .font(.ui(size: 10)).foregroundStyle(Theme.on(selected, Theme.ink2)).lineLimit(1).truncationMode(.head)
             }
             Spacer(minLength: 4)
             if hit.contentOnly {
                 Text("text").font(.ui(size: 9, weight: .semibold))
                     .padding(.horizontal, 5).padding(.vertical, 1)
-                    .background(Theme.accent.opacity(0.15), in: Capsule()).foregroundStyle(Theme.accent)
+                    .background(Theme.accent.opacity(0.15), in: Capsule()).foregroundStyle(Theme.on(selected, Theme.accent))
             }
             if let d = hit.lastUsed ?? hit.modified {
-                Text(d, format: .relative(presentation: .named)).font(.ui(size: 10)).foregroundStyle(Theme.ink3)
+                Text(d, format: .relative(presentation: .named)).font(.ui(size: 10)).foregroundStyle(Theme.on(selected, Theme.ink3))
             }
         }
         .padding(.horizontal, 10).padding(.vertical, 6)

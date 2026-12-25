@@ -138,6 +138,21 @@ struct NoteParts {
 }
 struct UndoParts { let text: String, undo: (() -> Void)?, close: () -> Void }
 struct TileParts { let title: String, text: String, icon: String, symbol: String, pinned: Bool, hover: Bool }
+/// A line in the list of folders: a group's name, a place, or a way to add one. `inline`: it's under Files in the skin's own sidebar.
+struct PlaceParts {
+    enum Kind { case heading, place, add }
+    let kind: Kind, name: String, symbol: String, note: String?, dot: Color?, on: Bool, inline: Bool, eject: (() -> Void)?
+}
+/// Free Up Space, for a skin that lays the page out itself: what could go, what's ticked, and every action the page has.
+struct SpaceParts {
+    let list: [CleanTarget], measuring: Bool, total: Int64, picked: Int64, working: String?
+    let on: (CleanTarget) -> Bool, some: (CleanTarget) -> Bool, bytes: (CleanTarget) -> Int64, partOn: (CleanTarget, CleanPart) -> Bool
+    let toggle: (CleanTarget) -> Void, togglePart: (CleanTarget, CleanPart) -> Void, setAll: (CleanTarget, Bool) -> Void
+    /// The question, about everything ticked or about one group.
+    let ask: () -> Void, askOne: (CleanTarget) -> Void, measure: () -> Void
+    /// What the last clear did, with Undo.
+    let result: AnyView?
+}
 struct TagParts { enum Tone { case plain, good, heat, strain }; let text: String, tone: Tone }
 
 /// A question with named answers. Cancel is added by itself, first; the last answer is the main one.
@@ -185,6 +200,8 @@ protocol Skin {
     var ownFrame: Bool { get }
     /// It has a glow, so Settings offers to turn that off (`ThemeStore.shared.glowOn`).
     var glows: Bool { get }
+    /// A chosen line is filled with a strong color, so all its words turn to `pickInk`.
+    var solidPick: Bool { get }
     /// Where macOS's three buttons go: the first one's left edge, and the middle of the bar. nil: where macOS puts them.
     var windowButtons: CGPoint? { get }
     var extras: [Extra] { get }
@@ -205,6 +222,10 @@ protocol Skin {
     /// A page the era has its own way with. nil: the shared one.
     @MainActor func page(_ r: Route) -> AnyView?
     @MainActor func panel() -> AnyView?
+    /// Only the top of the shared panel: the pulse and its bpm. nil: the shared one.
+    @MainActor func panelHead() -> AnyView?
+    /// Free Up Space, laid out by the skin. nil: the shared page.
+    @MainActor func space(_ p: SpaceParts) -> AnyView?
     /// The way into an extra, where a page has room for one.
     @MainActor func extra(_ place: ExtraPlace) -> AnyView?
     @MainActor func backdrop() -> AnyView
@@ -231,6 +252,8 @@ protocol Skin {
     @MainActor func tile(_ p: TileParts) -> AnyView
     @MainActor func dialog(_ q: Question, close: @escaping () -> Void) -> AnyView
     @MainActor func undo(_ p: UndoParts) -> AnyView
+    /// nil: the shared line.
+    @MainActor func place(_ p: PlaceParts) -> AnyView?
 }
 
 // MARK: - Which one is on

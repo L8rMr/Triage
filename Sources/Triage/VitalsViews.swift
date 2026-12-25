@@ -389,7 +389,7 @@ struct MenuPanel: View {
         let pad = min(16, Skins.current.metrics.pad)
         return VStack(alignment: .leading, spacing: 12) {
             Button { openMain(.heart) } label: {
-                VStack(spacing: 8) {
+                if let own = Skins.current.panelHead() { own } else { VStack(spacing: 8) {
                     HStack(alignment: .bottom, spacing: 6) {
                         Text(Needs.sentence(needs.list.count)).font(.ui(size: 15, weight: .semibold)).fixedSize(horizontal: false, vertical: true).frame(maxWidth: 170, alignment: .leading)
                         Spacer(minLength: 4)
@@ -399,7 +399,7 @@ struct MenuPanel: View {
                     .padding(.horizontal, pad)
                     PulseLine(bpm: monitor.bpm, color: Beats.color(monitor.bpm), place: .panel).frame(height: 58)
                 }
-                .contentShape(Rectangle())
+                .contentShape(Rectangle()) }
             }
             .buttonStyle(.plain).help("Your Mac's heart rate. Click for more.")
             Group {

@@ -344,10 +344,10 @@ struct FileListView: View {
             FileIcon(url: item.url, folder: item.isDir, size: 18).frame(width: 20)
             Text(item.name).font(.ui(size: 13, weight: selected ? .semibold : .regular)).lineLimit(1).truncationMode(.middle)
                 .frame(minWidth: 120, maxWidth: .infinity, alignment: .leading)
-            Text(Clock.short(item.modified)).foregroundStyle(Theme.ink2).lineLimit(1)
+            Text(Clock.short(item.modified)).foregroundStyle(Theme.on(selected, Theme.ink2)).lineLimit(1)
                 .frame(width: wDate, alignment: .leading).help(item.modified.formatted(date: .complete, time: .shortened))
             Text(item.isDir ? "" : Fmt.gb(item.size, 1)).monospacedDigit().frame(width: wSize, alignment: .trailing)
-            if !tight { Text(FileWords.kind(item.url.pathExtension, folder: item.isDir)).foregroundStyle(Theme.ink2).lineLimit(1).frame(width: wKind, alignment: .leading) }
+            if !tight { Text(FileWords.kind(item.url.pathExtension, folder: item.isDir)).foregroundStyle(Theme.on(selected, Theme.ink2)).lineLimit(1).frame(width: wKind, alignment: .leading) }
             if safe { SafetyBadge(url: item.url).frame(width: 74, alignment: .leading) }
         }
         .font(.ui(size: 12))
@@ -437,9 +437,9 @@ struct FileCard: View {
                 .lineLimit(2).truncationMode(.middle)
                 .multilineTextAlignment(.center)
             Text(item.isDir ? (count.map { "\($0) item\($0 == 1 ? "" : "s")" } ?? " ") : Fmt.gb(item.size, 1))
-                .font(.ui(size: 11)).foregroundStyle(Theme.ink2)
+                .font(.ui(size: 11)).foregroundStyle(Theme.on(selected, Theme.ink2))
             Text(FileCard.when(item.modified))
-                .font(.ui(size: 10)).monospacedDigit().foregroundStyle(Theme.ink3).lineLimit(1)
+                .font(.ui(size: 10)).monospacedDigit().foregroundStyle(Theme.on(selected, Theme.ink3)).lineLimit(1)
                 .help("Modified \(item.modified.formatted(date: .complete, time: .shortened))")
         }
         .padding(10)
