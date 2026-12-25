@@ -91,7 +91,7 @@ public static class Styles
     <Grid><t:Box x:Name='face' Part='Field'/><DockPanel>
       <t:Sign x:Name='sign' DockPanel.Dock='Left' Symbol='{{TemplateBinding t:Aid.Sign}}' Size='16' Margin='12,0,-5,0' VerticalAlignment='Center' Opacity='0.75' IsHitTestVisible='False'/>
       <Grid><TextBlock x:Name='hint' Text='{{TemplateBinding t:Aid.Hint}}' Foreground='{H(t.Dim)}' Margin='{{TemplateBinding Padding}}' Padding='2,0,0,0' VerticalAlignment='{{TemplateBinding VerticalContentAlignment}}' IsHitTestVisible='False' TextTrimming='CharacterEllipsis' Visibility='Collapsed'/>
-      <ScrollViewer x:Name='PART_ContentHost' Margin='{{TemplateBinding Padding}}' VerticalAlignment='{{TemplateBinding VerticalContentAlignment}}' Focusable='False'/></Grid></DockPanel></Grid>
+      <ScrollViewer x:Name='PART_ContentHost' VerticalAlignment='{{TemplateBinding VerticalContentAlignment}}' Focusable='False'/></Grid></DockPanel></Grid>
     <ControlTemplate.Triggers>
       <Trigger Property='t:Aid.Sign' Value=''><Setter TargetName='sign' Property='Visibility' Value='Collapsed'/></Trigger>
       <Trigger Property='Text' Value=''><Setter TargetName='hint' Property='Visibility' Value='Visible'/></Trigger>
@@ -104,7 +104,7 @@ public static class Styles
 <Style TargetType='PasswordBox'>
   <Setter Property='OverridesDefaultStyle' Value='True'/><Setter Property='FocusVisualStyle' Value='{{x:Null}}'/><Setter Property='FontSize' Value='{N(body)}'/><Setter Property='Foreground' Value='{H(t.Ink)}'/><Setter Property='CaretBrush' Value='{H(t.Ink)}'/>
   <Setter Property='MinHeight' Value='{N(s.HeightOf(Part.Field))}'/><Setter Property='Padding' Value='{N(s.PadOf(Part.Field))}'/>
-  <Setter Property='Template'><Setter.Value><ControlTemplate TargetType='PasswordBox'><Grid><t:Box x:Name='face' Part='Field'/><ScrollViewer x:Name='PART_ContentHost' Margin='{{TemplateBinding Padding}}' VerticalAlignment='Center' Focusable='False'/></Grid>
+  <Setter Property='Template'><Setter.Value><ControlTemplate TargetType='PasswordBox'><Grid><t:Box x:Name='face' Part='Field'/><ScrollViewer x:Name='PART_ContentHost' VerticalAlignment='Center' Focusable='False'/></Grid>
     <ControlTemplate.Triggers><Trigger Property='IsKeyboardFocused' Value='True'><Setter TargetName='face' Property='Lit' Value='True'/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
 </Style>
 <Style TargetType='ComboBoxItem'>

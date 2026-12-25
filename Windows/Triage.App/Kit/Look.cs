@@ -98,6 +98,7 @@ public static class Glyph
 {
     public static string Of(string sf) => sf switch
     {
+        "bluetooth" => "\uE702",
         "house.fill" or "house" => "",
         "heart" or "heart.fill" or "waveform.path.ecg" => "",
         "folder" or "folder.fill" => "",
