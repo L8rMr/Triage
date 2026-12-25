@@ -1,10 +1,86 @@
-BUILD SUCCESSFUL in 4m 28s
+BUILD SUCCESSFUL in 3m 15s
+vw lives
+3001 [qemu-system-x86] <defunct>
+[  350.666994] audit: type=1400 audit(1798234333.528:194): apparmor="DENIED" operation="open" class="file" profile="who" name="/etc/nsswitch.conf" pid=3962 comm="who" requested_mask="r" denied_mask="r
+[  350.667005] audit: type=1400 audit(1798234333.528:195): apparmor="DENIED" operation="open" class="file" profile="who" name="/etc/passwd" pid=3962 comm="who" requested_mask="r" denied_mask="r" fsuid
+[  377.752226] RenderThread[4145]: segfault at 562de8b14f00 ip 0000562e3c5fedc0 sp 00007fee5d430be0 error 4 likely on CPU 3 (core 1, socket 0)
+[  377.752246] Code: c0 0f 85 5f fc ff ff 44 0f 28 94 24 b0 00 00 00 45 0f 28 e1 44 0f 29 a4 24 40 01 00 00 66 44 0f 3a 17 e0 00 c1 e0 04 48 63 c0 <f3> 0f 6f ac 08 f0 84 01 00 f3 0f 6f 84 08 30 85 01 
 died at daybook-v0
+4210 /usr/local/lib/android/sdk/emulator/qemu/linux-x86_64/q
+[  350.667005] audit: type=1400 audit(1798234333.528:195): apparmor="DENIED" operation="open" class="file" profile="who" name="/etc/passwd" pid=3962 comm="who" requested_mask="r" denied_mask="r" fsuid
+[  377.752226] RenderThread[4145]: segfault at 562de8b14f00 ip 0000562e3c5fedc0 sp 00007fee5d430be0 error 4 likely on CPU 3 (core 1, socket 0)
+[  377.752246] Code: c0 0f 85 5f fc ff ff 44 0f 28 94 24 b0 00 00 00 45 0f 28 e1 44 0f 29 a4 24 40 01 00 00 66 44 0f 3a 17 e0 00 c1 e0 04 48 63 c0 <f3> 0f 6f ac 08 f0 84 01 00 f3 0f 6f 84 08 30 85 01 
+[  439.011203] kvm: kvm [4210]: vcpu0, guest rIP: 0xffffffffa7003a51 Unhandled WRMSR(0xc0010007) = 0xffff
+INFO         | setDisplayActiveConfig: id:0, 1080x2400
+INFO         | emulatorSetupEnvironment: Environment scene is not required
+USER_INFO    | Emulator is performing a full startup. This may take upto two minutes, or more.
+INFO         | Boot completed in 22987 ms
+INFO         | Increasing screen off timeout, logcat buffer size to 2M.
+died at daybook-v1
+4654 [qemu-system-x86] <defunct>
+[  377.752226] RenderThread[4145]: segfault at 562de8b14f00 ip 0000562e3c5fedc0 sp 00007fee5d430be0 error 4 likely on CPU 3 (core 1, socket 0)
+[  377.752246] Code: c0 0f 85 5f fc ff ff 44 0f 28 94 24 b0 00 00 00 45 0f 28 e1 44 0f 29 a4 24 40 01 00 00 66 44 0f 3a 17 e0 00 c1 e0 04 48 63 c0 <f3> 0f 6f ac 08 f0 84 01 00 f3 0f 6f 84 08 30 85 01 
+[  439.011203] kvm: kvm [4210]: vcpu0, guest rIP: 0xffffffffa7003a51 Unhandled WRMSR(0xc0010007) = 0xffff
+[  548.677815] kvm: kvm [4654]: vcpu0, guest rIP: 0xffffffffbc403a51 Unhandled WRMSR(0xc0010007) = 0xffff
+USER_INFO    | Emulator is performing a full startup. This may take upto two minutes, or more.
+INFO         | Boot completed in 23039 ms
+INFO         | Increasing screen off timeout, logcat buffer size to 2M.
+WARNING      | adb command '/usr/local/lib/android/sdk/platform-tools/adb -s emulator-5554 shell am broadcast -a com.android.emulator.multidisplay.START -n com.android.emulator.multidisplay/.MultiDisplayServiceReceiver --user 0 ' failed: 'B
+WARNING      | adb command '/usr/local/lib/android/sdk/platform-tools/adb -s emulator-5554 shell am broadcast -a com.android.emulator.multidisplay.START -n com.android.emulator.multidisplay/.MultiDisplayServiceReceiver --user 0 ' failed: 'a
+died at daybook-v2
+v4 lives
+5139 [qemu-system-x86] <defunct>
+[  377.752246] Code: c0 0f 85 5f fc ff ff 44 0f 28 94 24 b0 00 00 00 45 0f 28 e1 44 0f 29 a4 24 40 01 00 00 66 44 0f 3a 17 e0 00 c1 e0 04 48 63 c0 <f3> 0f 6f ac 08 f0 84 01 00 f3 0f 6f 84 08 30 85 01 
+[  439.011203] kvm: kvm [4210]: vcpu0, guest rIP: 0xffffffffa7003a51 Unhandled WRMSR(0xc0010007) = 0xffff
+[  548.677815] kvm: kvm [4654]: vcpu0, guest rIP: 0xffffffffbc403a51 Unhandled WRMSR(0xc0010007) = 0xffff
+[  652.928549] kvm: kvm [5139]: vcpu0, guest rIP: 0xffffffff8ae03a51 Unhandled WRMSR(0xc0010007) = 0xffff
+INFO         | emulatorSetupEnvironment: Environment scene is not required
+USER_INFO    | Emulator is performing a full startup. This may take upto two minutes, or more.
+INFO         | Boot completed in 22772 ms
+INFO         | Increasing screen off timeout, logcat buffer size to 2M.
+WARNING      | adb command '/usr/local/lib/android/sdk/platform-tools/adb -s emulator-5554 shell am broadcast -a com.android.emulator.multidisplay.START -n com.android.emulator.multidisplay/.MultiDisplayServiceReceiver --user 0 ' failed: 'B
 died at daybook-v16
+5684 [qemu-system-x86] <defunct>
+[  439.011203] kvm: kvm [4210]: vcpu0, guest rIP: 0xffffffffa7003a51 Unhandled WRMSR(0xc0010007) = 0xffff
+[  548.677815] kvm: kvm [4654]: vcpu0, guest rIP: 0xffffffffbc403a51 Unhandled WRMSR(0xc0010007) = 0xffff
+[  652.928549] kvm: kvm [5139]: vcpu0, guest rIP: 0xffffffff8ae03a51 Unhandled WRMSR(0xc0010007) = 0xffff
+[  767.951158] kvm: kvm [5684]: vcpu0, guest rIP: 0xffffffffb4c03a51 Unhandled WRMSR(0xc0010007) = 0xffff
+INFO         | setDisplayActiveConfig: id:0, 1080x2400
+INFO         | emulatorSetupEnvironment: Environment scene is not required
+USER_INFO    | Emulator is performing a full startup. This may take upto two minutes, or more.
+INFO         | Boot completed in 22539 ms
+INFO         | Increasing screen off timeout, logcat buffer size to 2M.
+died at daybook-v64
+6122 [qemu-system-x86] <defunct>
+[  548.677815] kvm: kvm [4654]: vcpu0, guest rIP: 0xffffffffbc403a51 Unhandled WRMSR(0xc0010007) = 0xffff
+[  652.928549] kvm: kvm [5139]: vcpu0, guest rIP: 0xffffffff8ae03a51 Unhandled WRMSR(0xc0010007) = 0xffff
+[  767.951158] kvm: kvm [5684]: vcpu0, guest rIP: 0xffffffffb4c03a51 Unhandled WRMSR(0xc0010007) = 0xffff
+[  872.059750] kvm: kvm [6122]: vcpu0, guest rIP: 0xffffffff84a03a51 Unhandled WRMSR(0xc0010007) = 0xffff
+WARNING      | adb command '/usr/local/lib/android/sdk/platform-tools/adb -s emulator-5554 shell cmd overlay enable-exclusive --user current --category com.android.systemui.emulation.pixel_7 ' failed: ''
+WARNING      | adb command '/usr/local/lib/android/sdk/platform-tools/adb -s emulator-5554 shell cmd overlay enable-exclusive --user 0 --category com.android.systemui.emulation.pixel_7 ' failed: ''
+WARNING      | adb command '/usr/local/lib/android/sdk/platform-tools/adb -s emulator-5554 shell cmd overlay enable-exclusive --user current --category com.android.systemui.emulation.pixel_7 ' failed: ''
+WARNING      | adb command '/usr/local/lib/android/sdk/platform-tools/adb -s emulator-5554 shell am broadcast -a com.android.emulator.multidisplay.START -n com.android.emulator.multidisplay/.MultiDisplayServiceReceiver --user 0 ' failed: ''
+WARNING      | adb command '/usr/local/lib/android/sdk/platform-tools/adb -s emulator-5554 shell cmd overlay enable-exclusive --user 0 --category com.android.systemui.emulation.pixel_7 ' failed: ''
+died at daybook-v128
+6505 [qemu-system-x86] <defunct>
+[  652.928549] kvm: kvm [5139]: vcpu0, guest rIP: 0xffffffff8ae03a51 Unhandled WRMSR(0xc0010007) = 0xffff
+[  767.951158] kvm: kvm [5684]: vcpu0, guest rIP: 0xffffffffb4c03a51 Unhandled WRMSR(0xc0010007) = 0xffff
+[  872.059750] kvm: kvm [6122]: vcpu0, guest rIP: 0xffffffff84a03a51 Unhandled WRMSR(0xc0010007) = 0xffff
+[  954.579995] kvm: kvm [6505]: vcpu0, guest rIP: 0xffffffff99403a51 Unhandled WRMSR(0xc0010007) = 0xffff
+INFO         | setDisplayActiveConfig: id:0, 1080x2400
+INFO         | emulatorSetupEnvironment: Environment scene is not required
+USER_INFO    | Emulator is performing a full startup. This may take upto two minutes, or more.
+INFO         | Boot completed in 23014 ms
+INFO         | Increasing screen off timeout, logcat buffer size to 2M.
 died at daybook-v32
-died at daybook-v48
-died at daybook-v127
-died at daybook-v126
-died at daybook-v125
-died at daybook-v63
-INFO         | Storing crashdata in: /tmp/android-runner/emu-crash-37.3.10.db, detection is enabled for process: 7808
+6889 [qemu-system-x86] <defunct>
+[  767.951158] kvm: kvm [5684]: vcpu0, guest rIP: 0xffffffffb4c03a51 Unhandled WRMSR(0xc0010007) = 0xffff
+[  872.059750] kvm: kvm [6122]: vcpu0, guest rIP: 0xffffffff84a03a51 Unhandled WRMSR(0xc0010007) = 0xffff
+[  954.579995] kvm: kvm [6505]: vcpu0, guest rIP: 0xffffffff99403a51 Unhandled WRMSR(0xc0010007) = 0xffff
+[ 1047.410271] kvm: kvm [6889]: vcpu0, guest rIP: 0xffffffffb5403a51 Unhandled WRMSR(0xc0010007) = 0xffff
+INFO         | setDisplayActiveConfig: id:0, 1080x2400
+INFO         | emulatorSetupEnvironment: Environment scene is not required
+USER_INFO    | Emulator is performing a full startup. This may take upto two minutes, or more.
+INFO         | Boot completed in 22670 ms
+INFO         | Increasing screen off timeout, logcat buffer size to 2M.
+died at daybook-v195
