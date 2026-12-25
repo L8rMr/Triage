@@ -1,32 +1,10 @@
-BUILD SUCCESSFUL in 4m 39s
-died at win11-v0
-died at win11-v1
-died at win11-v2
-died at win11-v4
-v8 lives
-v16 lives
-12-25 09:41:21.691  4144  4144 E AndroidRuntime: FATAL EXCEPTION: main
-12-25 09:41:21.691  4144  4144 E AndroidRuntime: Process: com.alenlvovich.triage, PID: 4144
-12-25 09:41:21.691  4144  4144 E AndroidRuntime: java.lang.IllegalStateException: You must call setGraph() before calling getGraph()
-12-25 09:41:21.691  4144  4144 E AndroidRuntime: 	at androidx.navigation.NavController.getGraph(NavController.kt:103)
-12-25 09:41:21.691  4144  4144 E AndroidRuntime: 	at com.alenlvovich.triage.ui.nav.NavKt.tab$lambda$12(Nav.kt:140)
-12-25 09:41:21.691  4144  4144 E AndroidRuntime: 	at com.alenlvovich.triage.ui.nav.NavKt.$r8$lambda$t35otlf4btwCRIi4KqfCPLkCdik(Unknown Source:0)
-12-25 09:41:21.691  4144  4144 E AndroidRuntime: 	at com.alenlvovich.triage.ui.nav.NavKt$$ExternalSyntheticLambda0.invoke(D8$$SyntheticClass:0)
-12-25 09:41:21.691  4144  4144 E AndroidRuntime: 	at androidx.navigation.NavOptionsBuilderKt.navOptions(NavOptionsBuilder.kt:29)
-12-25 09:41:21.691  4144  4144 E AndroidRuntime: 	at androidx.navigation.NavController.navigate(NavController.kt:2358)
-12-25 09:41:21.691  4144  4144 E AndroidRuntime: 	at com.alenlvovich.triage.ui.nav.NavKt.tab(Nav.kt:139)
-12-25 09:41:21.691  4144  4144 E AndroidRuntime: 	at com.alenlvovich.triage.ui.nav.NavKt$MainShell$3$1.invokeSuspend(Nav.kt:186)
-12-25 09:41:21.691  4144  4144 E AndroidRuntime: 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
-12-25 09:41:21.691  4144  4144 E AndroidRuntime: 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
-12-25 09:41:21.691  4144  4144 E AndroidRuntime: 	at androidx.compose.ui.platform.AndroidUiDispatcher.performTrampolineDispatch(AndroidUiDispatcher.android.kt:81)
-12-25 09:41:21.691  4144  4144 E AndroidRuntime: 	at androidx.compose.ui.platform.AndroidUiDispatcher.access$performTrampolineDispatch(AndroidUiDispatcher.android.kt:41)
-12-25 09:41:21.691  4144  4144 E AndroidRuntime: 	at androidx.compose.ui.platform.AndroidUiDispatcher$dispatchCallback$1.run(AndroidUiDispatcher.android.kt:57)
-12-25 09:41:21.691  4144  4144 E AndroidRuntime: 	at android.os.Handler.handleCallback(Handler.java:958)
-12-25 09:41:21.691  4144  4144 E AndroidRuntime: 	at android.os.Handler.dispatchMessage(Handler.java:99)
-12-25 09:41:21.691  4144  4144 E AndroidRuntime: 	at android.os.Looper.loopOnce(Looper.java:205)
-12-25 09:41:21.691  4144  4144 E AndroidRuntime: 	at android.os.Looper.loop(Looper.java:294)
-12-25 09:41:21.691  4144  4144 E AndroidRuntime: 	at android.app.ActivityThread.main(ActivityThread.java:8177)
-12-25 09:41:21.691  4144  4144 E AndroidRuntime: 	at java.lang.reflect.Method.invoke(Native Method)
-12-25 09:41:21.691  4144  4144 E AndroidRuntime: 	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:552)
-12-25 09:41:21.691  4144  4144 E AndroidRuntime: 	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:971)
-12-25 09:41:21.691  4144  4144 E AndroidRuntime: 	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [androidx.compose.ui.platform.MotionDurationScaleImpl@393d697, androidx.compose.runtime.BroadcastFrameClock@11e9084, StandaloneCorout
+BUILD SUCCESSFUL in 3m 20s
+v3 files lives
+v3 tools lives
+v3 settings lives
+v2 files lives
+v2 tools lives
+v2 settings lives
+died at win11-v1-files
+died at win11-v1-tools
+died at win11-v1-settings
