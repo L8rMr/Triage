@@ -74,6 +74,7 @@ public sealed class SettingsPage : PageBase
         var skin = Skin.Current;
         if (skin.Extras.Count > 0) yield return Group("Extras", $"Only in {Look.Theme.Name}. Turn off what you don't want.", skin.Extras.Select(x => Flip(x.Title, x.About, skin.IsOn(x.Id), on => { Store.Set($"extra.{skin.Id}.{x.Id}", on); Look.Reload(); })).Append(skin.Slot("settings", this)).ToArray());
 
+        if (skin.Slot("appearance", this) is { } own) yield return own;
         var modes = Look.HasModes(Look.Theme.Id);
         yield return Group("Look", null,
             Row("Light or dark", modes ? "Auto follows Windows." : "This theme has one look of its own.", Ui.Segments(new List<(string, string)> { ("auto", "Auto"), ("light", "Light"), ("dark", "Dark") }, Store.Str("theme.mode") ?? "auto", m => { Store.Set("theme.mode", m); Look.Reload(); }).Also(x => { x.IsEnabled = modes; x.Opacity = modes ? 1 : 0.45; })),

@@ -318,6 +318,10 @@ public abstract partial class Skin
 
     // MARK: Files
 
+    /// True to set out Files yourself in FilesLayout. FilesSays false: its messages show in the window's own place, not at the foot of the list.
+    public virtual bool OwnsFiles => false;
+    public virtual bool FilesSays => true;
+    public virtual FrameworkElement? FilesLayout(FilesSpec f) => null;
     /// Over a folder: its name, the path (every part can be clicked), and the filter and buttons. `nav`: the folder's own back,
     /// forward, and up, for when two are open; with one the window's arrows do it.
     public virtual FrameworkElement PaneHead(string title, UIElement path, UIElement nav, UIElement tools, bool two, bool active)

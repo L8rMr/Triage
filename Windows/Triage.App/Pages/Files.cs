@@ -192,6 +192,17 @@ public sealed class Pane
     }
 }
 
+/// Files, in pieces: the folders on the left (null when the shell shows them), a head and a list for each pane, the preview (null when
+/// it's hidden), and the foot with what's in the folder. A skin puts all of them somewhere.
+public sealed class FilesSpec
+{
+    public UIElement? Places; public List<(FrameworkElement head, FrameworkElement list)> Panes = new(); public Border? Preview; public Border Foot = null!;
+    /// One thing is picked, so the preview has something to show.
+    public Func<bool> Picked = () => false;
+    /// Set this to hear when what's picked changes (to show a preview only then).
+    public Action? Refit;
+}
+
 /// Words for the Kind column.
 public static class Kinds
 {
@@ -243,7 +254,7 @@ public sealed class FilesPage : PageBase
     /// Messages show at the foot of the list, with their Undo.
     public override bool Say(string text, string? action, Action? act)
     {
-        if (phone != null || !IsVisible) return false;
+        if (phone != null || !IsVisible || !Skin.Current.FilesSays) return false;
         said = (text, action, act); quiet?.Stop();
         quiet = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(action != null ? 10 : 6) };
         quiet.Tick += (_, _) => { if (foot.IsMouseOver || foot.IsKeyboardFocusWithin) return; quiet!.Stop(); said = default; Foot(); };
@@ -274,6 +285,7 @@ public sealed class FilesPage : PageBase
             Grid.SetColumn(v, i);
             panesGrid.Children.Add(v);
         }
+        if (Skin.Current.OwnsFiles && Skin.Current.FilesLayout(Parts()) is { } own) return own;
         var middle = new DockPanel(); foot.BorderBrush = Look.Stroke; foot.BorderThickness = new Thickness(0, 1, 0, 0);
         DockPanel.SetDock(foot, Dock.Bottom); middle.Children.Add(foot); middle.Children.Add(panesGrid); Foot();
         Grid.SetColumn(middle, 1); g.Children.Add(middle);
@@ -290,6 +302,18 @@ public sealed class FilesPage : PageBase
         return g;
     }
     Action? fit;
+    readonly Dictionary<int, (FrameworkElement head, FrameworkElement list)> pieces = new();
+    /// "42 things, 8.3 GB.": what's in the folder, or what's picked.
+    public string Summary => phone != null ? "" : Status(A);
+
+    /// The page in pieces, already filled in, for a skin that sets them out its own way.
+    FilesSpec Parts()
+    {
+        foreach (var (h, l) in pieces.Values) { Detach(h); Detach(l); }
+        var spec = new FilesSpec { Places = Skin.Current.FolderNav ? null : Sidebar(), Panes = Enumerable.Range(0, panes.Count).Select(i => pieces[i]).ToList(), Foot = foot, Picked = () => A.Selection.Count == 1 };
+        over = preview ? new Border { Child = Preview() } : null; spec.Preview = over; fit = () => spec.Refit?.Invoke(); Foot();
+        return spec;
+    }
     static void Detach(FrameworkElement e) { if (e.Parent is Panel p) p.Children.Remove(e); else if (e.Parent is Decorator d) d.Child = null; }
 
     /// The bottom of the page: what just happened, and what's in the folder.
@@ -443,7 +467,8 @@ public sealed class FilesPage : PageBase
         body.MouseLeftButtonDown += (_, e) => { if (e.OriginalSource == body || e.OriginalSource is ScrollViewer) { p.Selection.Clear(); Selected(p); } body.Focus(); };
         body.ContextMenu = FolderMenu(p);
         body.SizeChanged += (_, e) => { var was = widths.GetValueOrDefault(index); widths[index] = e.NewSize.Width; if (ColsFor(was).Length != ColsFor(e.NewSize.Width).Length) RefreshList(index); };
-        dock.Children.Add(body);
+        dock.Children.Add(body); pieces[index] = (head, body);
+        if (Skin.Current.OwnsFiles) foreach (var e in new FrameworkElement[] { head, body }) e.PreviewMouseDown += (_, _) => { if (active != index) { active = index; Render(); } };
         if (isActive && !Demo.On) Dispatcher.BeginInvoke(() => { if (Keyboard.FocusedElement is not TextBox) body.Focus(); }, System.Windows.Threading.DispatcherPriority.Input);
         return dock;
     }
