@@ -113,7 +113,8 @@ struct PhosphorSkin: Skin {
         switch p.kind {
         case .group, .table, .tile: return AnyView(content.padding(.horizontal, -p.inset))
         case .row: return AnyView(content)
-        case .cell, .pane: return AnyView(content.overlay(Rectangle().strokeBorder(Phos.half, lineWidth: 2)))
+        case .pane: return AnyView(content.padding(.horizontal, Phos.cw).overlay(Rectangle().strokeBorder(Phos.half, lineWidth: 2)))
+        case .cell: return AnyView(content.overlay(Rectangle().strokeBorder(Phos.half, lineWidth: 2)))
         case .need, .float: return AnyView(content.background(Phos.glass).overlay(Rectangle().strokeBorder(Phos.normal, lineWidth: 2)))
         }
     }

@@ -238,16 +238,17 @@ private struct UlmButton: View {
                     .overlay(alignment: .bottom) { Rectangle().fill(p.hover ? Ulm.ink : Ulm.edge).frame(height: 1) }
             } else if list {
                 p.label.font(Ulm.font(13)).foregroundStyle(ink).lineLimit(1).padding(.horizontal, 12).frame(minHeight: 28.d).ulmSquare(down: p.pressed, hover: p.hover, enabled: p.on)
-            } else if wide <= 26, p.kind != .main {
+            } else if wide <= 21, p.kind != .main {
                 ZStack {
                     UlmCap(dome: p.kind == .danger ? .red : .black, size: 24, glyph: "", pressed: p.pressed, hover: p.hover, enabled: p.on, focused: p.focused)
                     p.label.font(Ulm.font(12)).foregroundStyle(p.on ? Color.white : Ulm.dim).background { measure }
                 }
                 .padding(3)
             } else {
-                HStack(spacing: 10) {
+                let short = wide < 34 && p.kind != .main  // "Quit" at the end of a row
+                HStack(spacing: short ? 5 : 10) {
                     p.label.font(Ulm.font(13, bold: p.kind == .main)).foregroundStyle(ink).lineLimit(1).minimumScaleFactor(0.8).background { measure }
-                    UlmCap(dome: p.kind == .main ? .yellow : p.kind == .danger ? .red : .black, size: p.small ? 18 : p.kind == .main ? 28 : 22, glyph: p.kind == .danger ? "trash" : p.kind == .main ? "check" : "forward",
+                    UlmCap(dome: p.kind == .main ? .yellow : p.kind == .danger ? .red : .black, size: p.small || short ? 18 : p.kind == .main ? 28 : 22, glyph: p.kind == .danger ? "trash" : p.kind == .main ? "check" : "forward",
                            pressed: p.pressed, hover: p.hover, enabled: p.on, focused: p.focused).padding(3)
                 }
                 .padding(.vertical, 2)
