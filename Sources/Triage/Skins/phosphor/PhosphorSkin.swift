@@ -133,14 +133,19 @@ struct PhosphorSkin: Skin {
 
     @MainActor func button(_ p: ButtonParts) -> AnyView { AnyView(PhosButton(p: p)) }
     @MainActor func check(_ p: CheckParts) -> AnyView {
-        AnyView(HStack(spacing: Phos.cw) {
+        // In a table's narrow column three characters don't fit: one, in a box.
+        guard let label = p.label else {
+            return AnyView(Text(p.on ? (p.some ? "-" : "X") : " ").font(Phos.font()).foregroundStyle(p.enabled ? Phos.bold : Phos.half).minimumScaleFactor(1).fixedSize()
+                .frame(width: 16, height: 18).overlay { Rectangle().strokeBorder(p.hover ? Phos.normal : Phos.half, lineWidth: 1) })
+        }
+        return AnyView(HStack(spacing: Phos.cw) {
             HStack(spacing: 0) {
                 Text("[").foregroundStyle(p.hover ? Phos.normal : Phos.half)
                 Text(p.on ? (p.some ? "-" : "X") : " ").foregroundStyle(p.enabled ? Phos.bold : Phos.half)
                 Text("]").foregroundStyle(p.hover ? Phos.normal : Phos.half)
             }
             .fixedSize()
-            if let l = p.label { l }
+            label
         }
         .font(Phos.font()).frame(minHeight: Phos.ch))
     }
@@ -183,7 +188,7 @@ struct PhosphorSkin: Skin {
         .font(Phos.font()).frame(height: Phos.ch))
     }
     @MainActor func field(_ content: AnyView, focused: Bool) -> AnyView {
-        AnyView(content.foregroundStyle(Phos.normal).frame(height: Phos.ch).overlay(alignment: .bottom) { Rectangle().fill(focused ? Phos.normal : Phos.half).frame(height: 2).offset(y: 1) })
+        AnyView(content.foregroundStyle(Phos.normal).frame(height: Phos.ch).padding(.bottom, 3).overlay(alignment: .bottom) { Rectangle().fill(focused ? Phos.normal : Phos.half).frame(height: 2).offset(y: 1) })
     }
     @MainActor func meter(_ p: MeterParts) -> AnyView { AnyView(PhosBar(value: p.value, ink: p.tone == .heat || p.tone == .strain ? Phos.bold : Phos.normal, mark: p.mark)) }
     @MainActor func reading(_ r: Reading) -> AnyView { AnyView(PhosReading(r: r)) }
