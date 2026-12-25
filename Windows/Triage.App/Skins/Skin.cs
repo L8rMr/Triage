@@ -45,6 +45,8 @@ public sealed record PulseStyle
     public Brush? Back;
     /// The line fades toward this color instead of turning see-through, so a grid under it doesn't show.
     public Color? Over;
+    /// How strong each of the glow's three rings is.
+    public double GlowInk = 0.10;
 }
 public enum PulseSize { Big, Heart, Rule, Panel, Tiny }
 

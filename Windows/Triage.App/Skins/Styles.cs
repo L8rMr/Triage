@@ -41,17 +41,18 @@ public static class Styles
     static string Xaml(Skin s)
     {
         var t = s.T; var body = s.Size(13) * Look.TextScale; var small = s.Size(11) * Look.TextScale; var bar = s.BarWidth; var zoom = s.ZoomNow is var z && Math.Abs(z - 1) > 0.001 ? $"<Setter Property='LayoutTransform'><Setter.Value><ScaleTransform ScaleX='{z.ToString(CultureInfo.InvariantCulture)}' ScaleY='{z.ToString(CultureInfo.InvariantCulture)}'/></Setter.Value></Setter>" : "";
+        var lead = double.IsNaN(s.ControlLeading) ? "" : $"<Setter Property='TextBlock.LineHeight' Value='{N(s.ControlLeading)}'/><Setter Property='TextBlock.LineStackingStrategy' Value='BlockLineHeight'/>";
         string Triggers(string face) => $@"<Trigger Property='IsMouseOver' Value='True'><Setter TargetName='{face}' Property='Hot' Value='True'/></Trigger>";
         return $@"
 <ResourceDictionary xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml' xmlns:t='clr-namespace:Triage.App;assembly=Triage'>
 <Style TargetType='ToolTip'>
-  <Setter Property='OverridesDefaultStyle' Value='True'/><Setter Property='HasDropShadow' Value='False'/><Setter Property='FontFamily' Value='{{DynamicResource skin.small}}'/><Setter Property='FontSize' Value='{N(small)}'/>{zoom}
+  {lead}<Setter Property='OverridesDefaultStyle' Value='True'/><Setter Property='HasDropShadow' Value='False'/><Setter Property='FontFamily' Value='{{DynamicResource skin.small}}'/><Setter Property='FontSize' Value='{N(small)}'/>{zoom}
   <Setter Property='Foreground' Value='{H(((System.Windows.Media.SolidColorBrush)s.InkOf(Part.Tip, default)).Color)}'/><Setter Property='MaxWidth' Value='420'/>
   <Setter Property='ContentTemplate'><Setter.Value><DataTemplate><TextBlock Text='{{Binding}}' TextWrapping='Wrap'/></DataTemplate></Setter.Value></Setter>
   <Setter Property='Template'><Setter.Value><ControlTemplate TargetType='ToolTip'><t:Box Part='Tip'><ContentPresenter Margin='{N(s.PadOf(Part.Tip))}'/></t:Box></ControlTemplate></Setter.Value></Setter>
 </Style>
 <Style TargetType='ContextMenu'>
-  <Setter Property='OverridesDefaultStyle' Value='True'/><Setter Property='HasDropShadow' Value='{s.MenuShadow}'/>{zoom}<Setter Property='FontFamily' Value='{{DynamicResource skin.font}}'/><Setter Property='FontSize' Value='{N(body)}'/><Setter Property='Foreground' Value='{H(t.Ink)}'/>
+  {lead}<Setter Property='OverridesDefaultStyle' Value='True'/><Setter Property='HasDropShadow' Value='{s.MenuShadow}'/>{zoom}<Setter Property='FontFamily' Value='{{DynamicResource skin.font}}'/><Setter Property='FontSize' Value='{N(body)}'/><Setter Property='Foreground' Value='{H(t.Ink)}'/>
   <Setter Property='Grid.IsSharedSizeScope' Value='True'/>
   <Setter Property='Template'><Setter.Value><ControlTemplate TargetType='ContextMenu'>
     <t:Box x:Name='shell' Part='Menu'><ScrollViewer VerticalScrollBarVisibility='Auto' CanContentScroll='False' Margin='{N(s.PadOf(Part.Menu))}'><ItemsPresenter KeyboardNavigation.DirectionalNavigation='Cycle'/></ScrollViewer></t:Box>
@@ -87,7 +88,7 @@ public static class Styles
   <Setter Property='OverridesDefaultStyle' Value='True'/><Setter Property='Template'><Setter.Value><ControlTemplate TargetType='Separator'><t:Box Part='MenuLine' Height='{N(s.HeightOf(Part.MenuLine))}' Margin='{N(s.PadOf(Part.MenuLine))}'/></ControlTemplate></Setter.Value></Setter>
 </Style>
 <Style TargetType='TextBox'>
-  <Setter Property='OverridesDefaultStyle' Value='True'/><Setter Property='FocusVisualStyle' Value='{{x:Null}}'/><Setter Property='FontSize' Value='{N(body)}'/>
+  {lead}<Setter Property='OverridesDefaultStyle' Value='True'/><Setter Property='FocusVisualStyle' Value='{{x:Null}}'/><Setter Property='FontSize' Value='{N(body)}'/>
   <Setter Property='Foreground' Value='{H(t.Ink)}'/><Setter Property='CaretBrush' Value='{H(t.Ink)}'/><Setter Property='SelectionBrush' Value='{H(s.Accent)}'/><Setter Property='Padding' Value='{N(s.PadOf(Part.Field))}'/>
   <Setter Property='MinHeight' Value='{N(s.HeightOf(Part.Field))}'/><Setter Property='BorderThickness' Value='1'/><Setter Property='VerticalContentAlignment' Value='Center'/><Setter Property='KeyboardNavigation.TabNavigation' Value='None'/><Setter Property='AllowDrop' Value='True'/>
   <Setter Property='Template'><Setter.Value><ControlTemplate TargetType='TextBox'>
@@ -105,20 +106,20 @@ public static class Styles
   </ControlTemplate></Setter.Value></Setter>
 </Style>
 <Style TargetType='PasswordBox'>
-  <Setter Property='OverridesDefaultStyle' Value='True'/><Setter Property='FocusVisualStyle' Value='{{x:Null}}'/><Setter Property='FontSize' Value='{N(body)}'/><Setter Property='Foreground' Value='{H(t.Ink)}'/><Setter Property='CaretBrush' Value='{H(t.Ink)}'/>
+  {lead}<Setter Property='OverridesDefaultStyle' Value='True'/><Setter Property='FocusVisualStyle' Value='{{x:Null}}'/><Setter Property='FontSize' Value='{N(body)}'/><Setter Property='Foreground' Value='{H(t.Ink)}'/><Setter Property='CaretBrush' Value='{H(t.Ink)}'/>
   <Setter Property='MinHeight' Value='{N(s.HeightOf(Part.Field))}'/><Setter Property='Padding' Value='{N(s.PadOf(Part.Field))}'/>
   <Setter Property='Template'><Setter.Value><ControlTemplate TargetType='PasswordBox'><Grid><t:Box x:Name='face' Part='Field'/><ScrollViewer x:Name='PART_ContentHost' VerticalAlignment='Center' Focusable='False'/></Grid>
     <ControlTemplate.Triggers><Trigger Property='IsKeyboardFocused' Value='True'><Setter TargetName='face' Property='Lit' Value='True'/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
 </Style>
 <Style TargetType='ComboBoxItem'>
-  <Setter Property='OverridesDefaultStyle' Value='True'/><Setter Property='FocusVisualStyle' Value='{{x:Null}}'/><Setter Property='Foreground' Value='{H(t.Ink)}'/>
+  {lead}<Setter Property='OverridesDefaultStyle' Value='True'/><Setter Property='FocusVisualStyle' Value='{{x:Null}}'/><Setter Property='Foreground' Value='{H(t.Ink)}'/>
   <Setter Property='Template'><Setter.Value><ControlTemplate TargetType='ComboBoxItem'>
     <Grid MinHeight='{N(s.HeightOf(Part.MenuItem))}'><t:Box x:Name='face' Part='MenuItem'/><ContentPresenter Margin='{N(s.PadOf(Part.MenuItem))}' VerticalAlignment='Center'/></Grid>
     <ControlTemplate.Triggers><Trigger Property='IsHighlighted' Value='True'><Setter TargetName='face' Property='Hot' Value='True'/><Setter Property='Foreground' Value='{H(((System.Windows.Media.SolidColorBrush)s.InkOf(Part.MenuItem, new State(Hover: true))).Color)}'/></Trigger></ControlTemplate.Triggers>
   </ControlTemplate></Setter.Value></Setter>
 </Style>
 <Style TargetType='ComboBox'>
-  <Setter Property='OverridesDefaultStyle' Value='True'/><Setter Property='FontWeight' Value='{s.MenuWeight}'/><Setter Property='FocusVisualStyle' Value='{{x:Null}}'/><Setter Property='FontSize' Value='{N(body)}'/>
+  {lead}<Setter Property='OverridesDefaultStyle' Value='True'/><Setter Property='FontWeight' Value='{s.MenuWeight}'/><Setter Property='FocusVisualStyle' Value='{{x:Null}}'/><Setter Property='FontSize' Value='{N(body)}'/>
   <Setter Property='Foreground' Value='{H(t.Ink)}'/><Setter Property='MinHeight' Value='{N(s.HeightOf(Part.Popup))}'/><Setter Property='VerticalAlignment' Value='Center'/>
   <Setter Property='Template'><Setter.Value><ControlTemplate TargetType='ComboBox'>
     <Grid>

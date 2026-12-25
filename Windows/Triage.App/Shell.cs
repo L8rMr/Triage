@@ -145,6 +145,7 @@ public sealed class Shell : Window
         var ctrl = (Keyboard.Modifiers & ModifierKeys.Control) != 0;
         var alt = (Keyboard.Modifiers & ModifierKeys.Alt) != 0;
         if (alt && ctrl) return;      // AltGr types characters
+        if (view?.Typed(e) == true) { e.Handled = true; return; }
         if (ctrl && e.Key == Key.F || ctrl && e.Key == Key.K) { if (HeaderSearch != null) HeaderSearch.FocusBox(); else Go("search"); e.Handled = true; }
         else if (alt && e.SystemKey == Key.Left || ctrl && e.Key == Key.OemOpenBrackets) { GoBack(); e.Handled = true; }
         else if (alt && e.SystemKey == Key.Right || ctrl && e.Key == Key.OemCloseBrackets) { GoForward(); e.Handled = true; }

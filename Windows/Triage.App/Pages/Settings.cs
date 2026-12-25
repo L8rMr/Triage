@@ -154,7 +154,8 @@ public sealed class SettingsPage : PageBase
         UIElement Line(string name, string id, Func<int, string> say)
         {
             var k = WatchKind.Of(id)!; var steps = k.Limits; var g = new Grid { MinHeight = 46 * Look.Density, Margin = new Thickness(0, 5, 0, 5), Uid = "setting" }; var big = Math.Max(1, Look.TextScale);
-            foreach (var x in new[] { new GridLength(150 * big), new GridLength(1, GridUnitType.Star), new GridLength(150 * big), new GridLength(1, GridUnitType.Auto) }) g.ColumnDefinitions.Add(new ColumnDefinition { Width = x });
+            foreach (var x in new[] { new GridLength(150 * big), new GridLength(1, GridUnitType.Star), new GridLength(1, GridUnitType.Auto), new GridLength(1, GridUnitType.Auto) }) g.ColumnDefinitions.Add(new ColumnDefinition { Width = x });
+            g.ColumnDefinitions[2].MinWidth = 150 * big;      // wider when a theme's letters are
             void Put(FrameworkElement e, int c) { e.VerticalAlignment = VerticalAlignment.Center; Grid.SetColumn(e, c); g.Children.Add(e); }
             var words = Ui.T(steps.Length > 0 ? say(Watch.Limit(k)) : "", 13, color: Look.Secondary); words.Margin = new Thickness(20, 0, 0, 0);
             Put(Ui.T(name, 13).Also(t => Grid.SetColumnSpan(t, steps.Length > 1 ? 1 : 3)), 0);
