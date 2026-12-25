@@ -1,3 +1,2 @@
 ** TEST BUILD FAILED **
-/Users/runner/work/Triage/Triage/iOS/Triage/Sources/MacTools.swift:618:18: error: unterminated string literal
-/Users/runner/work/Triage/Triage/iOS/Triage/Sources/MacTools.swift:618:18: error: Unterminated string literal
+/Users/runner/work/Triage/Triage/iOS/Triage/Sources/Link.swift:1175:9: error: invalid redeclaration of 'open'
