@@ -2,10 +2,10 @@
     |                                     `- warning: reference to captured var 'req' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
 /Users/runner/work/Triage/Triage/Sources/Triage/AIAlerts.swift:453:109: warning: reference to captured var 'p' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
 /Users/runner/work/Triage/Triage/Sources/Triage/Cloud.swift:404:37: warning: reference to captured var 'req' in concurrently-executing code; this is an error in the Swift 6 language mode [#SendableClosureCaptures]
-Build complete! (312.14s)
-2026-12-25 22:16:06.927 Triage[9347:30374] <NSMetadataQuery: 0x87491cf00> is being deallocated without first calling -stopQuery. To avoid race conditions, you should first invoke -stopQuery on the run loop on which -startQuery was called
-2026-12-25 22:16:09.856 Triage[9347:30374] <NSMetadataQuery: 0x8738ade80> is being deallocated without first calling -stopQuery. To avoid race conditions, you should first invoke -stopQuery on the run loop on which -startQuery was called
-2026-12-25 22:18:19.791 Triage[9347:30374] <NSMetadataQuery: 0x874368180> is being deallocated without first calling -stopQuery. To avoid race conditions, you should first invoke -stopQuery on the run loop on which -startQuery was called
-2026-12-25 22:18:24.033 Triage[9347:30374] <NSMetadataQuery: 0x8739a4f80> is being deallocated without first calling -stopQuery. To avoid race conditions, you should first invoke -stopQuery on the run loop on which -startQuery was called
-2026-12-25 22:20:22.586 Triage[9347:30374] <NSMetadataQuery: 0x87406bc00> is being deallocated without first calling -stopQuery. To avoid race conditions, you should first invoke -stopQuery on the run loop on which -startQuery was called
-2026-12-25 22:20:25.054 Triage[9347:30374] <NSMetadataQuery: 0x872f75680> is being deallocated without first calling -stopQuery. To avoid race conditions, you should first invoke -stopQuery on the run loop on which -startQuery was called
+Build complete! (284.73s)
+2026-12-25 22:33:57.940 Triage[8041:27239] <NSMetadataQuery: 0xaa94bf580> is being deallocated without first calling -stopQuery. To avoid race conditions, you should first invoke -stopQuery on the run loop on which -startQuery was called
+2026-12-25 22:34:00.685 Triage[8041:27239] <NSMetadataQuery: 0xaa94bc780> is being deallocated without first calling -stopQuery. To avoid race conditions, you should first invoke -stopQuery on the run loop on which -startQuery was called
+2026-12-25 22:36:10.552 Triage[8041:27239] <NSMetadataQuery: 0xaa94bea80> is being deallocated without first calling -stopQuery. To avoid race conditions, you should first invoke -stopQuery on the run loop on which -startQuery was called
+2026-12-25 22:36:12.843 Triage[8041:27239] <NSMetadataQuery: 0xaa954e600> is being deallocated without first calling -stopQuery. To avoid race conditions, you should first invoke -stopQuery on the run loop on which -startQuery was called
+2026-12-25 22:38:35.399 Triage[8041:27239] <NSMetadataQuery: 0xaa8e15200> is being deallocated without first calling -stopQuery. To avoid race conditions, you should first invoke -stopQuery on the run loop on which -startQuery was called
+2026-12-25 22:38:37.944 Triage[8041:27239] <NSMetadataQuery: 0xaaa7ac280> is being deallocated without first calling -stopQuery. To avoid race conditions, you should first invoke -stopQuery on the run loop on which -startQuery was called
