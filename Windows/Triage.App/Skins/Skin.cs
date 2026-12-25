@@ -21,6 +21,8 @@ public enum Part
     Page, Side, Card, Need, Well, Menu, Dialog, Toast, Tip, Tag, Badge, Field, ChoiceFrame, Window, Panel, Code,
     /// The face of a drop-down (a field, unless the skin draws it another way) and the line between groups in a menu.
     Popup, MenuLine,
+    /// The face of a field with a small picture at its start (a search or a filter). A plain field, unless the skin draws it another way.
+    Search,
 }
 
 public readonly record struct State(bool Hover = false, bool Down = false, bool On = false, bool Focus = false, bool Off = false, bool Partial = false, bool Alt = false, bool Inactive = false);
@@ -230,7 +232,7 @@ public abstract partial class Skin
     /// The corner of a part. Half the height or more makes a pill.
     public virtual double Corner(Part p) => p switch
     {
-        Part.Popup => Corner(Part.Field),
+        Part.Popup or Part.Search => Corner(Part.Field),
         Part.Main or Part.Other or Part.Choice or Part.ChoiceFrame or Part.Field or Part.Icon or Part.Chip or Part.Switch or Part.Radio or Part.Badge or Part.Tag or Part.Toast => T.Radius >= 4 ? 99 : T.Radius,
         Part.Tick => Math.Min(5, T.Radius), Part.NavChild or Part.Tip => Math.Min(7, T.Radius), Part.Menu => T.Radius * 1.5, Part.Card or Part.Need or Part.Well or Part.Panel => T.Radius * 1.75, Part.Dialog => T.Radius * 2, _ => T.Radius,
     };
@@ -238,7 +240,7 @@ public abstract partial class Skin
     /// Paints a part's background and edges. The words on top are colored by InkOf.
     public virtual void Paint(DrawingContext dc, Part part, Rect r, State s)
     {
-        if (part == Part.Popup) { Paint(dc, Part.Field, r, s); return; }
+        if (part is Part.Popup or Part.Search) { Paint(dc, Part.Field, r, s); return; }
         var c = Corner(part);
         switch (part)
         {
@@ -298,7 +300,7 @@ public abstract partial class Skin
     /// The color of the words and icons on a part.
     public virtual Brush InkOf(Part part, State s) => part switch
     {
-        Part.Popup => InkOf(Part.Field, s),
+        Part.Popup or Part.Search => InkOf(Part.Field, s),
         _ when s.Off => B(T.Faint, part is Part.Icon ? 0.6 : 1),
         Part.Main => B(ButtonText), Part.Link => B(Accent), Part.Icon => B(s.On ? Accent : T.Ink), Part.Choice => s.On ? B(ChoiceFill is { } f ? Tokens.On(f) : T.SelectionInk) : B(T.Dim), Part.Badge => B(T.WarnInk),
         Part.Nav or Part.NavChild => B(s.On ? T.SelectionInk : T.Ink), Part.Head => B(s.On || s.Hover ? T.Ink : T.Dim), Part.CaptionClose when s.Hover || s.Down => Brushes.White, _ => B(T.Ink),
@@ -308,7 +310,7 @@ public abstract partial class Skin
     public virtual Thickness SignPad => new(12, 0, -5, 0);
     public virtual Thickness PadOf(Part part) => part switch
     {
-        Part.Popup => PadOf(Part.Field), Part.MenuLine => new(PadOf(Part.MenuItem).Left, 0, PadOf(Part.MenuItem).Right, 0),
+        Part.Popup or Part.Search => PadOf(Part.Field), Part.MenuLine => new(PadOf(Part.MenuItem).Left, 0, PadOf(Part.MenuItem).Right, 0),
         Part.Main or Part.Other => new(16, 0, 16, 0), Part.Link => new(4, 0, 4, 0), Part.Choice => new(14, 0, 14, 0), Part.ChoiceFrame => new(3), Part.Chip => new(12, 0, 12, 0), Part.Nav => new(10, 0, 10, 0), Part.NavChild => new(40, 0, 10, 0),
         Part.Row => new(10, 0, 10, 0), Part.MenuItem => new(12, 0, 12, 0), Part.Menu => new(5), Part.Tag => new(8, 0, 8, 1), Part.Badge => new(4, 0, 4, 0), Part.Card => new(16), Part.Need => new(16, 14, 16, 14), Part.Well => new(14), Part.Code => new(16, 12, 16, 12),
         Part.Dialog => new(24, 22, 24, 20), Part.Tip => new(9, 5, 9, 6), Part.Toast => new(18, 0, 14, 0), Part.Field => new(12, 0, 12, 0), Part.Panel => new(16), _ => new(0),
@@ -316,7 +318,7 @@ public abstract partial class Skin
     /// How tall a part is; NaN when its insides decide.
     public virtual double HeightOf(Part part, bool small = false) => part switch
     {
-        Part.Popup => HeightOf(Part.Field, small), Part.MenuLine => 11,
+        Part.Popup or Part.Search => HeightOf(Part.Field, small), Part.MenuLine => 11,
         Part.Main or Part.Other or Part.Link or Part.Icon => small && part != Part.Icon ? T.ButtonH - 4 : T.ButtonH, Part.ChoiceFrame or Part.Field => T.FieldH, Part.Choice => T.FieldH - 6, Part.Chip => T.ButtonH - 4,
         Part.Nav => T.Tab, Part.NavChild => 22, Part.Row => 34, Part.Line => T.Row, Part.MenuItem => 28, Part.Head => 28, Part.Tick or Part.Radio => 18, Part.Switch => 24, Part.Badge => 16, Part.Tag => 20, Part.Toast => 40, Part.Knob => 26, _ => double.NaN,
     };

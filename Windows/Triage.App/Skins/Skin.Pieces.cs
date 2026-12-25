@@ -66,6 +66,8 @@ public abstract partial class Skin
     /// How heavy the words in menus and drop-downs are, and the room kept on the left of a menu for a check mark (0: only when there is one).
     public virtual FontWeight MenuWeight => FontWeights.Normal;
     public virtual double MenuMark => 0;
+    /// The small picture at the end of a drop-down; "" when its face already has one.
+    public virtual string PopupSign => "down";
 
     // MARK: Pressed things
 

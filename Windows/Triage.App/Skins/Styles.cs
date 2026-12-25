@@ -91,12 +91,12 @@ public static class Styles
   <Setter Property='Foreground' Value='{H(t.Ink)}'/><Setter Property='CaretBrush' Value='{H(t.Ink)}'/><Setter Property='SelectionBrush' Value='{H(s.Accent)}'/><Setter Property='Padding' Value='{N(s.PadOf(Part.Field))}'/>
   <Setter Property='MinHeight' Value='{N(s.HeightOf(Part.Field))}'/><Setter Property='BorderThickness' Value='1'/><Setter Property='VerticalContentAlignment' Value='Center'/><Setter Property='KeyboardNavigation.TabNavigation' Value='None'/><Setter Property='AllowDrop' Value='True'/>
   <Setter Property='Template'><Setter.Value><ControlTemplate TargetType='TextBox'>
-    <Grid><t:Box x:Name='face' Part='Field'/><DockPanel>
+    <Grid><t:Box x:Name='face' Part='Search'/><DockPanel>
       <t:Sign x:Name='sign' DockPanel.Dock='Left' Symbol='{{TemplateBinding t:Aid.Sign}}' Size='16' Margin='{N(s.SignPad)}' VerticalAlignment='Center' Opacity='0.75' IsHitTestVisible='False'/>
       <Grid><TextBlock x:Name='hint' Text='{{TemplateBinding t:Aid.Hint}}' Foreground='{H(t.Dim)}' {s.HintLook} Margin='{{TemplateBinding Padding}}' Padding='2,0,0,0' VerticalAlignment='{{TemplateBinding VerticalContentAlignment}}' IsHitTestVisible='False' TextTrimming='CharacterEllipsis' Visibility='Collapsed'/>
       <ScrollViewer x:Name='PART_ContentHost' VerticalAlignment='{{TemplateBinding VerticalContentAlignment}}' Focusable='False'/></Grid></DockPanel></Grid>
     <ControlTemplate.Triggers>
-      <Trigger Property='t:Aid.Sign' Value=''><Setter TargetName='sign' Property='Visibility' Value='Collapsed'/></Trigger>
+      <Trigger Property='t:Aid.Sign' Value=''><Setter TargetName='sign' Property='Visibility' Value='Collapsed'/><Setter TargetName='face' Property='Part' Value='Field'/></Trigger>
       <Trigger Property='Text' Value=''><Setter TargetName='hint' Property='Visibility' Value='Visible'/></Trigger>
       <Trigger Property='IsKeyboardFocused' Value='True'><Setter TargetName='face' Property='Lit' Value='True'/></Trigger>
       <Trigger Property='IsEnabled' Value='False'><Setter TargetName='face' Property='Off' Value='True'/><Setter Property='Foreground' Value='{H(t.Faint)}'/></Trigger>
@@ -126,7 +126,7 @@ public static class Styles
       <ToggleButton x:Name='press' Focusable='False' ClickMode='Press' IsChecked='{{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={{RelativeSource TemplatedParent}}}}'><ToggleButton.Template><ControlTemplate TargetType='ToggleButton'><Border Background='Transparent'/></ControlTemplate></ToggleButton.Template></ToggleButton>
       <ContentPresenter x:Name='words' IsHitTestVisible='False' Content='{{TemplateBinding SelectionBoxItem}}' ContentTemplate='{{TemplateBinding SelectionBoxItemTemplate}}' Margin='{N(s.PadOf(Part.Popup).Left)},0,30,0' VerticalAlignment='Center'/>
       <TextBox x:Name='PART_EditableTextBox' BorderThickness='0' Visibility='Collapsed' Margin='0,0,26,0' Background='Transparent'/>
-      <t:Sign Symbol='down' Size='16' HorizontalAlignment='Right' Margin='0,0,10,0' IsHitTestVisible='False'/>
+      <t:Sign Symbol='{s.PopupSign}' Size='16' HorizontalAlignment='Right' Margin='0,0,10,0' IsHitTestVisible='False'/>
       <Popup x:Name='PART_Popup' AllowsTransparency='True' Placement='Bottom' VerticalOffset='4' IsOpen='{{TemplateBinding IsDropDownOpen}}' Focusable='False'>
         <t:Box Part='Menu' MinWidth='{{Binding ActualWidth, RelativeSource={{RelativeSource TemplatedParent}}}}'><ScrollViewer MaxHeight='{{TemplateBinding MaxDropDownHeight}}' Margin='{N(s.PadOf(Part.Menu))}' CanContentScroll='False' VerticalScrollBarVisibility='Auto'><ItemsPresenter KeyboardNavigation.DirectionalNavigation='Contained'/></ScrollViewer></t:Box>
       </Popup>
