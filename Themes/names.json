@@ -1,0 +1,31 @@
+{
+  "names": {
+    "home": "Home", "heart": "Heart", "files": "Files", "space": "Free Up Space (Free Space on the phone)", "apps": "Apps", "hardware": "Hardware", "tools": "Tools",
+    "remote": "Remote", "settings": "Settings", "alerts": "Alerts, the bell", "help": "Help", "search": "Search",
+
+    "diskmap": "Disk Map", "dupes": "Duplicate Finder", "forgotten": "Forgotten Files", "uninstall": "App Uninstaller", "browsers": "Browser Cleanup", "emptytrash": "Empty Trash, the tool",
+    "startup": "Startup Items", "network": "Network by App", "history": "Health History", "game": "Game Stats and Game Overlay", "pdf": "PDF Editor, and a PDF file", "convert": "Converter",
+    "rename": "Batch Rename", "clips": "Clipboard, and Paste in Remote", "tidy": "Tidy Downloads", "autopilot": "Folder Autopilot", "sound": "Sound Mixer", "wifi": "Wi-Fi",
+    "sensors": "Temperatures and Fans, and heat", "drives": "Drive Health", "ports": "Servers and Ports", "privacy": "Camera and Mic", "crashes": "Crash History", "awake": "Keep Awake",
+    "displayoff": "Display Off", "sleep": "Sleep",
+
+    "processor": "Processor", "memory": "Memory", "storage": "Storage, a drive", "battery": "Battery",
+
+    "speedup": "Speed Up", "volume": "Volume, one speaker", "undo": "Undo", "back": "Back, points left", "forward": "Forward, and the arrow at the end of a row", "up": "Up one folder",
+    "down": "Opens a menu, or sorted biggest first", "more": "More", "add": "Add", "close": "Close, or clear a field", "check": "Chosen, or done", "filter": "Filter", "list": "List view",
+    "grid": "Grid view", "panes": "Two panes", "preview": "Preview", "newfolder": "New Folder", "send": "Share or send", "download": "Download, and the Downloads folder", "trash": "Move to Trash, and the Trash itself",
+    "keyboard": "Keys in Remote", "trackpad": "Trackpad in Remote",
+
+    "folder": "A folder", "document": "Any other file", "picture": "A picture, and Pictures", "music": "Audio, and Music", "video": "A video, and Movies", "archive": "A zip or other archive",
+    "sheet": "A spreadsheet", "installer": "An installer, disk image, or app file",
+
+    "ok": "All is well", "warning": "Needs you, or went wrong", "info": "A note", "ai": "AI helpers, AI questions, and AI settings", "lock": "Privacy settings, or locked",
+    "computer": "A computer", "phone": "A phone, and Phone settings", "appearance": "Appearance settings", "plan": "Plan settings",
+    "appmark": "Triage's own mark"
+  },
+  "tabs": ["home", "files", "remote", "tools", "settings"],
+  "ownColors": ["appmark"],
+  "aliases": {
+    "clean": "space", "utilities": "tools", "clipboard": "clips", "converter": "convert", "diskhealth": "drives", "duplicates": "dupes", "uninstaller": "uninstall", "overlay": "game"
+  }
+}
