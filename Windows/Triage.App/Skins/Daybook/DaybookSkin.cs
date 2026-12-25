@@ -231,7 +231,7 @@ public sealed partial class DaybookSkin : Skin
     internal sealed class Dots20 : FrameworkElement
     {
         readonly int n; readonly double f; readonly double? mark; readonly bool past; public Dots20(Reading r, int n = 20) : this(r.Fraction, n, r.Mark, r.Past) { } public Dots20(double f, int n, double? mark = null, bool past = false) { this.f = f; this.n = n; this.mark = mark; this.past = past; Width = n * 11 - 2; Height = 20; HorizontalAlignment = HorizontalAlignment.Left; VerticalAlignment = VerticalAlignment.Center; }
-        protected override void OnRender(DrawingContext dc) => ((DaybookSkin)Current).Level(dc, 0, ActualHeight / 2, n, f, mark, past);
+        protected override void OnRender(DrawingContext dc) => (Current as DaybookSkin)?.Level(dc, 0, ActualHeight / 2, n, f, mark, past);
     }
     public override void PaintMeter(DrawingContext dc, Rect r, MeterLook m)
     {

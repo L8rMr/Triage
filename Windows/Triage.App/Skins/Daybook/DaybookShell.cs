@@ -49,7 +49,7 @@ sealed class DaybookShell : ShellView
         SetColumn(tabs, 2); body.Children.Add(tabs); foreach (var e in new UIElement[] { under, ruled, page }) { SetColumn(e, 1); body.Children.Add(e); } SetColumn(Host, 1); body.Children.Add(Host); ribbon = new Ribbon(k); SetColumn(ribbon, 1); body.Children.Add(ribbon); Children.Add(body);
 
         tabs.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); tabs.RowDefinitions.Add(new RowDefinition()); tabs.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); tabs.Children.Add(main); var hold = new ScrollViewer { Content = pins, VerticalScrollBarVisibility = ScrollBarVisibility.Hidden, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, Focusable = false }; SetRow(hold, 1); tabs.Children.Add(hold); SetRow(last, 2); tabs.Children.Add(last); KeyboardNavigation.SetDirectionalNavigation(tabs, KeyboardNavigationMode.Contained);
-        SizeChanged += (_, _) => { var now = ActualHeight < 660; if (now != low) { low = now; Tabs(); } Mark(false); if (bpm != null) bpm.Visibility = ActualWidth < 940 && Look.TextScale > 1.1 ? Visibility.Collapsed : Visibility.Visible; }; LayoutUpdated += (_, _) => Mark(false);
+        SizeChanged += (_, _) => { var now = ActualHeight < 660; if (now != low) { low = now; Tabs(); } Mark(false); if (bpm != null) bpm.Visibility = ActualWidth < 940 && Look.TextScale > 1.1 ? Visibility.Collapsed : Visibility.Visible; }; Loaded += (_, _) => Mark(false);
         KeyDown += (_, e) => { if (e.Key == Key.Escape && !e.Handled && Shell.CanGoBack && Keyboard.FocusedElement is not TextBox) { e.Handled = true; Shell.GoBack(); } };
     }
     static void TextBlockColor(DependencyObject o, Brush b) => System.Windows.Documents.TextElement.SetForeground(o, b);
@@ -102,7 +102,7 @@ sealed class DaybookShell : ShellView
 
     public override void Moved(string r)
     {
-        route = r; Tabs(); back.IsEnabled = Shell.CanGoBack; forward.IsEnabled = Shell.CanGoForward; back.Opacity = back.IsEnabled ? 1 : 0.4; forward.Opacity = forward.IsEnabled ? 1 : 0.4; tabs.UpdateLayout(); Mark(true); Beat();
+        route = r; Tabs(); back.IsEnabled = Shell.CanGoBack; forward.IsEnabled = Shell.CanGoForward; back.Opacity = back.IsEnabled ? 1 : 0.4; forward.Opacity = forward.IsEnabled ? 1 : 0.4; Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () => Mark(true)); Beat();
         if (Skin.Animates) Host.BeginAnimation(OpacityProperty, new DoubleAnimation(0.25, 1, TimeSpan.FromMilliseconds(120)) { FillBehavior = FillBehavior.Stop });
     }
     public override void Beat()

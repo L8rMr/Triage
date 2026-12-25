@@ -394,7 +394,7 @@ public sealed partial class RigSkin : Skin
         return new Box(Part.Need, d) { Padding = new Thickness(16, 0, 9, 0) };
     }
 
-    public override FrameworkElement TableHead(Col[] cols, string sortKey, bool ascending, Action<string> sort) => base.TableHead(cols, sortKey, ascending, sort).Also(h => { if (h is Border b) { b.Background = B(Plate); b.BorderThickness = default; b.CornerRadius = new CornerRadius(6, 6, 0, 0); Table.NamesFirst((Grid)b.Child, cols, 140); } });
+    public override FrameworkElement TableHead(Col[] cols, string sortKey, bool ascending, Action<string> sort) => base.TableHead(cols, sortKey, ascending, sort).Also(h => { if (h is Border b) { b.Background = B(Plate); b.BorderThickness = default; b.CornerRadius = new CornerRadius(6, 6, 0, 0); Table.NamesFirst((Grid)b.Child, cols, 154); } });
     public override RowBox TableRow(Col[] cols, IList<UIElement?> cells, bool on, bool alt) => base.TableRow(cols, cells, on, false).Also(r => { r.Margin = new Thickness(0, 2, 0, 0); Table.NamesFirst((Grid)r.Child, cols, 140); });
 
     // MARK: Floating things

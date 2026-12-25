@@ -167,7 +167,7 @@ public sealed partial class RigSkin
         public Slots(double used, int games, double each, double tall = 10) { this.used = used; this.games = games; this.each = each; this.tall = tall; SnapsToDevicePixels = true; }
         protected override void OnRender(DrawingContext dc)
         {
-            var s = (Current as RigSkin)!; double w = ActualWidth, y = Math.Round((ActualHeight - tall) / 2), x = Math.Round(w * used); if (w < 20) return; dc.DrawRectangle(B(s.Ink), null, new Rect(0, y, x, tall)); x += 2;
+            if (On is not { } s) return; double w = ActualWidth, y = Math.Round((ActualHeight - tall) / 2), x = Math.Round(w * used); if (w < 20) return; dc.DrawRectangle(B(s.Ink), null, new Rect(0, y, x, tall)); x += 2;
             for (var i = 0; i < games; i++)
             {
                 var wide = Math.Round(w * each) - 2; if (x + wide > w || wide < 4) break; Fill(dc, new Rect(x, y, wide, tall), null, s.Ink, 0, 1.5);
@@ -228,10 +228,10 @@ public sealed partial class RigSkin
     {
         var f = new Fill(8);
         f.Add(new Live(() => TitleRow($"{Vitals.Word}. {HeartPage.Sentence}", Button("Health History", () => h.Shell.Go("tool:history"), false, "history", false), Button("Temperatures", () => h.Shell.Go("tool:sensors"), false, "sensors", false))));
-        var trace = Ui.Pulse(PulseSize.Heart); var top = Cols(270 * Grow, -1); top.MinHeight = 214;
+        var trace = Ui.Pulse(PulseSize.Heart); var top = Cols(270 * Grow, -1); top.MinHeight = 214 * Grow;
         At(top, new Live(() =>
         {
-            var flag = Vitals.Bpm >= 140; var g = new Grid { MinHeight = 200 }; g.Children.Add(Words("Heart", 16, FontWeights.Bold, flag ? B(Dark) : null)); g.Children.Add(Value($"{Vitals.Bpm:0}", "bpm", 210 / Math.Max(1, Look.TextScale * 0.92), flag).Also(v => { v.VerticalAlignment = VerticalAlignment.Center; v.Margin = new Thickness(0, 6, 0, 0); }));
+            var flag = Vitals.Bpm >= 140; var g = new Grid { MinHeight = 200 * Grow }; g.Children.Add(Words("Heart", 16, FontWeights.Bold, flag ? B(Dark) : null)); g.Children.Add(Value($"{Vitals.Bpm:0}", "bpm", 210 / Math.Max(1, Look.TextScale * 0.92), flag).Also(v => { v.VerticalAlignment = VerticalAlignment.Center; v.Margin = new Thickness(0, 6, 0, 0); }));
             g.Children.Add(Words($"Health {HeartPage.Health} of 100", 11, ink: flag ? B(Dark) : null).Also(t => t.VerticalAlignment = VerticalAlignment.Bottom)); return Plated(g, new Thickness(16, 12, 12, 13), new CornerRadius(6, 0, 0, 6), flag);
         }) { VerticalContentAlignment = VerticalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch }, 0);
         At(top, Plated(trace, new Thickness(0, 14, 0, 14), new CornerRadius(0, 6, 6, 0)).Also(p => { p.Margin = new Thickness(2, 0, 0, 0); p.ToolTip = HeartPage.About; }), 1); f.Add(top, 1, 420);
@@ -407,7 +407,7 @@ public sealed partial class RigSkin
     {
         protected override void OnRender(DrawingContext dc)
         {
-            var s = (Current as RigSkin)!; var lit = s.T.Accent; var k = ActualHeight / 172; dc.PushTransform(new TranslateTransform((ActualWidth - 752 * k) / 2, 0)); dc.PushTransform(new ScaleTransform(k, k)); Color black = C(0x191C1F), gray = C(0x8C9499);
+            if (On is not { } s) return; var lit = s.T.Accent; var k = ActualHeight / 172; dc.PushTransform(new TranslateTransform((ActualWidth - 752 * k) / 2, 0)); dc.PushTransform(new ScaleTransform(k, k)); Color black = C(0x191C1F), gray = C(0x8C9499);
             Fill(dc, new Rect(8, 8, 444, 144), s.Raise, radius: 8); Fill(dc, new Rect(8, 150, 444, 7), lit, radius: 3.5);
             var rows = new[] { Enumerable.Repeat(1.0, 14).Append(1.6), Enumerable.Repeat(1.0, 12).Prepend(1.5).Append(2.1), Enumerable.Repeat(1.0, 11).Prepend(1.8).Append(2.9), Enumerable.Repeat(1.0, 10).Prepend(2.4).Append(3.4), new[] { 1.5, 1.2, 1.2, 6.4, 1.2, 1.2, 1.5, 1.4 } }; var y = 20.0;
             foreach (var (row, r) in rows.Select((x, i) => (x.ToList(), i)))

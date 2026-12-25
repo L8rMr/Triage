@@ -27,7 +27,7 @@ public sealed partial class DaybookSkin
         public Fold() { Width = 80; HorizontalAlignment = HorizontalAlignment.Center; IsHitTestVisible = false; }
         protected override void OnRender(DrawingContext dc)
         {
-            var c = ((DaybookSkin)Current).Shade2; var b = new LinearGradientBrush { StartPoint = new Point(0, 0), EndPoint = new Point(1, 0) };
+            if (Current is not DaybookSkin k) return; var c = k.Shade2; var b = new LinearGradientBrush { StartPoint = new Point(0, 0), EndPoint = new Point(1, 0) };
             foreach (var (at, a) in new[] { (0.0, 0.0), (0.34, 0.06), (0.494, 0.2), (0.5, 0.36), (0.508, 0.12), (0.64, 0.045), (1, 0) }) b.GradientStops.Add(new GradientStop(Color.FromArgb((byte)(255 * a), c.R, c.G, c.B), at)); b.Freeze(); dc.DrawRectangle(b, null, new Rect(RenderSize));
         }
     }
@@ -171,7 +171,7 @@ public sealed partial class DaybookSkin
         Press p = null!; p = new Press(Part.Act, Ui.V(5, new Grid { Children = { under, disc }, HorizontalAlignment = HorizontalAlignment.Center }, Say(a.Title, 13).Also(t => t.HorizontalAlignment = HorizontalAlignment.Center)), () => a.Act(p), $"{a.Title}. {a.Caption}") { ToolTip = a.Caption }; p.Changed += s => disc.Background = B(s.Down ? High : s.Hover ? High2 : T.Surface); return p;
     }
     static Col[] Narrower(Col[] cols) => cols.Select(c => c.SortKey == "date" ? c with { Width = 98 } : c.SortKey == "size" && c.Width < 96 ? c with { Width = 78 } : c).ToArray();
-    public override FrameworkElement TableHead(Col[] cols, string sortKey, bool ascending, Action<string> sort) { var h = base.TableHead(Narrower(cols), sortKey, ascending, sort); if (h is Border b) { b.BorderBrush = B(Edge); b.BorderThickness = new Thickness(0, 0, 0, 1.2); b.Margin = new Thickness(8, 0, 8, 0); b.Padding = default; ((Grid)b.Child).Margin = new Thickness(-6, 0, -6, 0); Table.NamesFirst((Grid)b.Child, Narrower(cols), 150); } return h; }
+    public override FrameworkElement TableHead(Col[] cols, string sortKey, bool ascending, Action<string> sort) { var h = base.TableHead(Narrower(cols), sortKey, ascending, sort); if (h is Border b) { b.BorderBrush = B(Edge); b.BorderThickness = new Thickness(0, 0, 0, 1.2); b.Margin = new Thickness(8, 0, 8, 0); b.Padding = default; ((Grid)b.Child).Margin = new Thickness(-6, 0, -6, 0); Table.NamesFirst((Grid)b.Child, Narrower(cols), 164); } return h; }
     public override RowBox TableRow(Col[] cols, IList<UIElement?> cells, bool on, bool alt) => base.TableRow(Narrower(cols), cells, on, false).Also(r => Table.NamesFirst((Grid)r.Child, Narrower(cols), 150));
 
     // MARK: Slips
