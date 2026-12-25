@@ -41,15 +41,14 @@ final class TriageSkin: Skin {
             ZStack(alignment: .bottom) {
                 s.page(shown ? 64 + lift - safe + 6 : 0)
                 if shown {
-                    self.tabBar(s.tabs).padding(.horizontal, 16).padding(.bottom, lift).padding(.top, 40)
+                    self.tabBar(s.tabs).padding(.horizontal, 16).padding(.bottom, lift - safe).padding(.top, 40)
                         .background {
                             VStack(spacing: 0) {
                                 LinearGradient(colors: [self.t.bg.opacity(0), self.t.bg], startPoint: .top, endPoint: .bottom).frame(height: 44)
                                 self.t.bg
                             }
-                            .allowsHitTesting(false)
+                            .padding(.bottom, -safe).allowsHitTesting(false)
                         }
-                        .ignoresSafeArea(.container, edges: .bottom)
                 }
             }
         })

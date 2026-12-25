@@ -52,6 +52,7 @@ struct Page: View {
             .frame(maxWidth: 1120).frame(maxWidth: .infinity)
         }
         .scrollDismissesKeyboard(.immediately)
+        .defaultScrollAnchor(UserDefaults.standard.bool(forKey: "shot.end") ? .bottom : nil)          // pictures of a page's end
         .modifier(Railed())
         .modifier(PageFrame(title: title, help: help, items: items, foot: foot, pulse: pulse && header))
     }

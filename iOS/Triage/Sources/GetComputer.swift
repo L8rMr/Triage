@@ -45,7 +45,7 @@ private struct GetComputerActions: View {
 struct GetComputerSection: View {
     var body: some View {
         Section {
-            GetComputerActions(rows: true)
+            GetComputerActions(rows: true).buttonStyle(.rowPress)
         } header: { Text("Get Triage for your computer").head() } footer: {
             Text("Or open \(GetComputer.short) on your Mac or PC.").accessibilityLabel("Or open triage dot f y i slash get on your Mac or PC.")
         }

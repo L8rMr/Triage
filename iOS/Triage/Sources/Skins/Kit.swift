@@ -177,7 +177,7 @@ enum IconNames {
         "wifi": "wifi", "sensors": "thermometer.medium", "drives": "stethoscope", "ports": "server.rack", "privacy": "video", "crashes": "exclamationmark.triangle",
         "awake": "cup.and.saucer", "displayoff": "display", "sleep": "moon", "processor": "cpu", "memory": "memorychip", "storage": "internaldrive",
         "battery": "battery.75percent", "speedup": "gauge.with.dots.needle.67percent", "volume": "speaker.wave.2", "undo": "arrow.uturn.backward", "back": "chevron.left",
-        "forward": "chevron.right", "up": "arrow.up", "down": "chevron.down", "more": "ellipsis", "add": "plus", "close": "xmark", "check": "checkmark",
+        "forward": "chevron.right", "chevron": "chevron.right", "up": "arrow.up", "down": "chevron.down", "more": "ellipsis", "add": "plus", "close": "xmark", "check": "checkmark",
         "filter": "line.3.horizontal.decrease", "list": "list.bullet", "grid": "square.grid.2x2", "panes": "rectangle.split.2x1", "preview": "eye",
         "newfolder": "folder.badge.plus", "send": "square.and.arrow.up", "download": "arrow.down.circle", "trash": "trash", "keyboard": "keyboard",
         "trackpad": "rectangle.and.hand.point.up.left", "folder": "folder", "document": "doc", "picture": "photo", "music": "waveform", "video": "film",
