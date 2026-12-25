@@ -1,0 +1,10 @@
+BUILD SUCCESSFUL in 4m 28s
+died at daybook-v0
+died at daybook-v16
+died at daybook-v32
+died at daybook-v48
+died at daybook-v127
+died at daybook-v126
+died at daybook-v125
+died at daybook-v63
+INFO         | Storing crashdata in: /tmp/android-runner/emu-crash-37.3.10.db, detection is enabled for process: 7808
