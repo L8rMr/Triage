@@ -1,0 +1,15 @@
+** TEST BUILD SUCCEEDED **
+IOSurfaceClientSetSurfaceNotify failed e00002c7
+2026-12-25 17:57:53.978677+0000 Triage[17946:53428] fopen failed for data file: errno = 2 (No such file or directory)
+2026-12-25 17:57:54.796506+0000 Triage[17946:53428] fopen failed for data file: errno = 2 (No such file or directory)
+/Users/runner/work/Triage/Triage/iOS/TriageTests/TriageTests.swift:336: error: -[TriageTests.TriageTests testIconsAllHaveSomethingToShow] : XCTAssertNotNil failed - chevron has no symbol
+Test Case '-[TriageTests.TriageTests testIconsAllHaveSomethingToShow]' failed (1.930 seconds).
+/Users/runner/work/Triage/Triage/iOS/TriageTests/TriageTests.swift:356: error: -[TriageTests.TriageTests testTextCanBeReadInEveryLook] : XCTAssertGreaterThanOrEqual failed: ("2.823688157313276") is less than ("4.4") - win95 good on its page, light
+Test Case '-[TriageTests.TriageTests testTextCanBeReadInEveryLook]' failed (0.218 seconds).
+Test Suite 'TriageTests' failed at 2026-12-25 17:58:19.368.
+	 Executed 34 tests, with 1 test skipped and 2 failures (0 unexpected) in 14.969 (14.994) seconds
+Test Suite 'TriageTests.xctest' failed at 2026-12-25 17:58:19.368.
+	 Executed 34 tests, with 1 test skipped and 2 failures (0 unexpected) in 14.969 (14.994) seconds
+Test Suite 'All tests' failed at 2026-12-25 17:58:19.368.
+	 Executed 34 tests, with 1 test skipped and 2 failures (0 unexpected) in 14.969 (14.996) seconds
+** TEST EXECUTE FAILED **
