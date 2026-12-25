@@ -66,6 +66,8 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.alenlvovich.triage.ui.nav.Pane
@@ -174,14 +176,14 @@ private val Shapes = mapOf(
 )
 
 @Composable
-private fun TabArt(route: String, on: Boolean) {
+private fun TabArt(route: String, on: Boolean, tall: Dp) {
     val shape = remember(route) { PathParser().parsePathString(Shapes[route] ?: Shapes.getValue("home")).toPath().apply { fillType = PathFillType.EvenOdd } }
-    Canvas(Modifier.size(30.dp)) { val k = size.height / 31; scale(k, k, Offset.Zero) { drawPath(shape, if (on) Brush.verticalGradient(0f to hex(0xE3F3FF), .5f to hex(0x7DBDF5), .52f to hex(0x3E90E4), 1f to hex(0x8FD0FF), startY = 3f, endY = 27f) else Brush.verticalGradient(listOf(hex(0xC4C4C4), hex(0x6F6F6F)), startY = 3f, endY = 27f)) } }
+    Canvas(Modifier.size(tall)) { val k = size.height / 31; scale(k, k, Offset.Zero) { drawPath(shape, if (on) Brush.verticalGradient(0f to hex(0xE3F3FF), .5f to hex(0x7DBDF5), .52f to hex(0x3E90E4), 1f to hex(0x8FD0FF), startY = 3f, endY = 27f) else Brush.verticalGradient(listOf(hex(0xC4C4C4), hex(0x6F6F6F)), startY = 3f, endY = 27f)) } }
 }
 
 @Composable
 private fun TabButton(t: Pane, on: Boolean, modifier: Modifier, go: () -> Unit) = Column(modifier.clip(RoundedCornerShape(4.dp)).let { if (on) it.background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.22f), Color.White.copy(alpha = 0.12f)))) else it }.selectable(on, remember { MutableInteractionSource() }, null, role = Role.Tab, onClick = go).padding(top = 2.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-    TabArt(t.route, on)
+    TabArt(t.route, on, if (LocalDensity.current.fontScale > 1.1f) 27.dp else 30.dp)      // larger words need the room
     TabWord(t.title, MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp, lineHeight = 13.sp), if (on) Color.White else hex(0xA8A8A8))
 }
 
