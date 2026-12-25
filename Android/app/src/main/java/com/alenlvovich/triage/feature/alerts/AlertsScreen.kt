@@ -73,6 +73,7 @@ import com.alenlvovich.triage.ui.components.UndoOffer
 import com.alenlvovich.triage.ui.components.readable
 import com.alenlvovich.triage.ui.nav.TitleBar
 import com.alenlvovich.triage.ui.skin.Button
+import com.alenlvovich.triage.ui.skin.Group
 import com.alenlvovich.triage.ui.skin.Icon
 import com.alenlvovich.triage.ui.skin.IconSpec
 import com.alenlvovich.triage.ui.skin.LocalSkin
@@ -166,9 +167,8 @@ fun AlertsScreen(nav: NavHostController) {
                 if (earlier.isNotEmpty()) { RowDivider(); TextButton(onClick = { AlertCenter.clear() }, Modifier.padding(horizontal = 6.dp)) { Text("Clear") } }
             }
             item(key = "tell") {
-                Column(Modifier.padding(bottom = 18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    SectionLabel("What to tell me about")
-                    TriageCard(padding = 0) {
+                Column(Modifier.padding(bottom = 18.dp)) {
+                    Group("What to tell me about") {
                         if (pro.isUnlocked) { Column(RowPad) { AlertsStatus(card = false) }; RowDivider() }
                         else { Text("AI questions are part of the full version", Modifier.clickable { Core.pro.allow("AI alerts") }.then(RowPad), style = MaterialTheme.typography.bodyLarge, color = p.accent); RowDivider() }
                         for (r in watch) {
