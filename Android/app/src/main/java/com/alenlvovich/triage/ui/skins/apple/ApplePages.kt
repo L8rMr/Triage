@@ -2,6 +2,7 @@
 
 package com.alenlvovich.triage.ui.skins.apple
 
+import com.alenlvovich.triage.ui.skin.ownLayer
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -42,7 +43,6 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -106,7 +106,7 @@ internal fun AppleHome(s: HomeState) = Column(Modifier.fillMaxSize().verticalScr
         for (n in s.needs) AppleNeed(n, Modifier.padding(top = 12.dp))
     }
     if (s.shows("heart")) {
-        PulseButton(s.heart, Modifier.fillMaxWidth().padding(top = 10.dp).height(if (LocalDensity.current.fontScale > 1.3f) 64.dp else 84.dp).graphicsLayer(), PulsePlace.Page, s.openHeart)
+        PulseButton(s.heart, Modifier.fillMaxWidth().padding(top = 10.dp).height(if (LocalDensity.current.fontScale > 1.3f) 64.dp else 84.dp).ownLayer(), PulsePlace.Page, s.openHeart)
         Row(Modifier.clickable(remember { MutableInteractionSource() }, null, role = Role.Button, onClickLabel = "Open Heart", onClick = s.openHeart).padding(horizontal = 16.dp).padding(top = 8.dp, bottom = 14.dp), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
             Text(s.heart.word, style = MaterialTheme.typography.titleMedium, color = p.text)
             s.heart.number?.let { Text("$it bpm", style = MaterialTheme.typography.bodyLarge.copy(fontFeatureSettings = "tnum"), color = p.secondary) }
@@ -134,7 +134,7 @@ internal fun AppleHeart(s: HeartState) = BoxWithConstraints(Modifier.fillMaxSize
                 s.vitals.uptime?.let { Text("On for ${Fmt.span(it)}", style = MaterialTheme.typography.bodyMedium, color = p.secondary) }
             }
         }
-        EcgView(s.vitals.bpm, ink, Modifier.fillMaxWidth().padding(vertical = 10.dp).height(tall).graphicsLayer(), flat = s.offline, haptics = s.feel && !s.offline, said = s.heart.said)
+        EcgView(s.vitals.bpm, ink, Modifier.fillMaxWidth().padding(vertical = 10.dp).height(tall).ownLayer(), flat = s.offline, haptics = s.feel && !s.offline, said = s.heart.said)
         Column(Modifier.padding(horizontal = 16.dp)) {
             s.fix?.let { f -> AppleButton(ButtonSpec(ButtonKind.Main, true, true, Place.Page, f.run), Modifier.fillMaxWidth().padding(bottom = 12.dp)) { Text(f.title) } }
             if (s.history.size > 4) Lately(s.history)

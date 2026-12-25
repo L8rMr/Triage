@@ -210,6 +210,8 @@ enum Clock {
         let name = Shots.firstName ?? NSFullUserName().split(separator: " ").first.map(String.init) ?? NSUserName()
         return (h < 12 ? "Good morning, " : h < 18 ? "Good afternoon, " : "Good evening, ") + name
     }
+    /// "9:12 AM", with a space every typeface has: macOS puts a narrow one there that older ones draw as nothing.
+    static func time(_ d: Date) -> String { d.formatted(date: .omitted, time: .shortened).replacingOccurrences(of: "\u{202F}", with: "\u{A0}") }
     /// "9:12 AM", "Yesterday", "Dec 2".
     static func short(_ d: Date) -> String {
         guard d > .distantPast else { return "" }

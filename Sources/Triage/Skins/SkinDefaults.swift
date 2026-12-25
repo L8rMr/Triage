@@ -12,10 +12,10 @@ extension Skin {
     var systemFrame: Bool { true }
     var ownFrame: Bool { false }
     var glows: Bool { false }
+    var solidPick: Bool { false }
     var windowButtons: CGPoint? { nil }
     var extras: [Extra] { [] }
     var folderIcon: String { "folder" }
-    @MainActor func fileIcon(_ kind: String, size: CGFloat) -> AnyView? { nil }
     var showsPlaces: Bool { false }
     var leastScale: CGFloat { 1 }
     func heard(_ m: SystemMonitor) {}
@@ -49,6 +49,9 @@ extension Skin {
     @MainActor func page(_ r: Route) -> AnyView? { nil }
     @MainActor func panel() -> AnyView? { nil }
     @MainActor func panelHead() -> AnyView? { nil }
+    @MainActor func space(_ p: SpaceParts) -> AnyView? { nil }
+    @MainActor func place(_ p: PlaceParts) -> AnyView? { nil }
+    @MainActor func fileIcon(_ kind: String, size: CGFloat) -> AnyView? { nil }
     @MainActor func extra(_ place: ExtraPlace) -> AnyView? { nil }
     @MainActor func backdrop() -> AnyView { AnyView(palette.bg) }
     @MainActor func veil() -> AnyView? { nil }

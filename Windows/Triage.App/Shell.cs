@@ -114,7 +114,7 @@ public sealed class Shell : Window
         PreviewKeyDown += Keys;
         StateChanged += (_, _) => Rebuild();
         // every Image says this once when it's first drawn, and it bubbles up here: only the window's own counts
-        DpiChanged += (_, e) => { if (ReferenceEquals(e.OriginalSource, this) && e.OldDpi.DpiScaleX != e.NewDpi.DpiScaleX) Dispatcher.BeginInvoke(Rebuild); };
+        DpiChanged += (_, e) => { if (ReferenceEquals(e.OriginalSource, this) && e.OldDpi.DpiScaleX != e.NewDpi.DpiScaleX) Dispatcher.BeginInvoke(() => { Styles.Apply(Skin.Current); Rebuild(); }); };
         Activated += (_, _) => { Monitor.Showing = true; view?.Active(true); };
         Deactivated += (_, _) => view?.Active(false);
         frame.Children.Add(questions); frame.Children.Add(toasts);
@@ -145,6 +145,7 @@ public sealed class Shell : Window
         var ctrl = (Keyboard.Modifiers & ModifierKeys.Control) != 0;
         var alt = (Keyboard.Modifiers & ModifierKeys.Alt) != 0;
         if (alt && ctrl) return;      // AltGr types characters
+        if (view?.Typed(e) == true) { e.Handled = true; return; }
         if (ctrl && e.Key == Key.F || ctrl && e.Key == Key.K) { if (HeaderSearch != null) HeaderSearch.FocusBox(); else Go("search"); e.Handled = true; }
         else if (alt && e.SystemKey == Key.Left || ctrl && e.Key == Key.OemOpenBrackets) { GoBack(); e.Handled = true; }
         else if (alt && e.SystemKey == Key.Right || ctrl && e.Key == Key.OemCloseBrackets) { GoForward(); e.Handled = true; }
@@ -239,6 +240,7 @@ public sealed class Shell : Window
         }
         FontFamily = skin.Font; Foreground = Look.Text; Background = Look.Bg;
         MinWidth = shape.MinWidth; MinHeight = shape.MinHeight;
+        var zoom = skin.ZoomNow; frame.LayoutTransform = Math.Abs(zoom - 1) > 0.001 ? new ScaleTransform(zoom, zoom) : Transform.Identity;
         TextOptions.SetTextFormattingMode(this, skin.Formatting(VisualTreeHelper.GetDpi(this).DpiScaleX));
         TextOptions.SetTextRenderingMode(this, skin.Smooth ? TextRenderingMode.Auto : TextRenderingMode.Aliased);
         Caption.Frame(this, shape, resize: true);
@@ -374,12 +376,12 @@ public abstract class PageBase : Border
 
     public void Render()
     {
-        try { Child = Skin.Current.Takeover(this) ?? Build(); }
+        try { Child = Skin.Current.Takeover(this) ?? Skin.Current.Around(this, Build()); }
         catch (Exception e)
         {
             // in the build's picture run this fails the build (windows.yml)
             if (TriageApplication.Current?.ShotsDir is string dir) try { System.IO.File.AppendAllText(System.IO.Path.Combine(dir, "errors.txt"), $"{GetType().Name} in {Skin.Current.Id}: {e}\n"); } catch { }
-            Child = Ui.Scroll(Ui.Trouble("Something went wrong drawing this page.", e.Message));
+            Child = Skin.Current.Around(this, Ui.Scroll(Ui.Trouble("Something went wrong drawing this page.", e.Message)));
         }
     }
 

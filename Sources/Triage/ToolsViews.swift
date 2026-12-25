@@ -173,6 +173,21 @@ struct CleanView: View {
     private var total: Int64 { targets.compactMap(\.size).reduce(0, +) }
 
     var body: some View {
+        Group { if let own = Skins.current.space(parts) { own } else { page } }
+            .task { await refresh() }
+            .onAppear { Permissions.shared.askWhenNeeded(.files) }
+            .question($asking) { question($0.list) }
+    }
+
+    private var parts: SpaceParts {
+        SpaceParts(list: shown, measuring: measuring, total: total, picked: pickedBytes, working: working,
+                   on: { pickedIDs.contains($0.id) }, some: { pickedIDs.contains($0.id) && partPicks[$0.id] != nil }, bytes: { bytes($0) }, partOn: { isPartPicked($0, $1) },
+                   toggle: { toggle($0) }, togglePart: { togglePart($0, $1) }, setAll: { t, all in setParts(t, all ? Set(t.parts.map(\.url)) : []) },
+                   ask: { asking = Clear(list: picked) }, askOne: { asking = Clear(list: [$0]) }, measure: { Task { await refresh() } },
+                   result: result == nil ? nil : AnyView(resultCard))
+    }
+
+    private var page: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 PageHead(kicker: "Free Up Space",
@@ -185,9 +200,6 @@ struct CleanView: View {
             }
             .pagePad()
         }
-        .task { await refresh() }
-        .onAppear { Permissions.shared.askWhenNeeded(.files) }
-        .question($asking) { question($0.list) }
     }
 
     /// One piece per group, as wide as it is big. Ticked ones are filled in.

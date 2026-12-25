@@ -29,6 +29,8 @@ public abstract class ShellView : Grid
     public virtual void Moved(string route) { }
     /// Every second and a half: the bpm and its word, counts, the clock.
     public virtual void Beat() { }
+    /// A key anywhere in the window, before the window's own keys (Ctrl+K, F1). True: it was used. Not asked while a question is up.
+    public virtual bool Typed(KeyEventArgs e) => false;
     /// Ctrl+B: hide or show the sidebar, in a shell that has one.
     public virtual void Sidebar() { }
     /// The window got or lost focus.
@@ -52,6 +54,8 @@ public abstract partial class Skin
     /// Return something to replace a page's own layout, using the page's public data and actions; null to keep it.
     /// Example: `page is CleanPage c ? DriveMap(c) : base.Takeover(page)`.
     public virtual UIElement? Takeover(PageBase page) => page is HomePage h ? Home(h) : null;
+    /// What goes around a page's own layout, when nobody took it over (a window inside the window, say).
+    public virtual UIElement Around(PageBase page, UIElement layout) => layout;
 }
 
 public sealed record NavItem(string Id, string Title, string Icon, string Route);

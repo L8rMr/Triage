@@ -70,7 +70,7 @@ struct GnomeSkin: Skin {
         default: return nil
         }
     }
-    @MainActor func panelHead() -> AnyView? { AnyView(GnomePanelTop()) }
+    @MainActor func panelHead() -> AnyView? { AnyView(GnomePanelTop().padding(.horizontal, min(16, metrics.pad))) }
     @MainActor func backdrop() -> AnyView { AnyView(palette.bg) }
 
     // MARK: Words with a job

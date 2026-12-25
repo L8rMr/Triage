@@ -390,8 +390,7 @@ struct MenuPanel: View {
         let pad = min(16, Skins.current.metrics.pad)
         return VStack(alignment: .leading, spacing: 12) {
             Button { openMain(.heart) } label: {
-                Group { if let own = Skins.current.panelHead() { own.padding(.horizontal, pad) } else { panelTop(pad) } }
-                .contentShape(Rectangle())
+                Group { if let own = Skins.current.panelHead() { own } else { panelTop(pad) } }.contentShape(Rectangle())
             }
             .buttonStyle(.plain).help("Your Mac's heart rate. Click for more.")
             Group {

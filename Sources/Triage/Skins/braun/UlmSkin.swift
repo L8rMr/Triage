@@ -74,7 +74,7 @@ struct UlmSkin: Skin {
     @MainActor func shell(_ s: ShellParts) -> AnyView { AnyView(UlmShell(parts: s)) }
     @MainActor func home() -> AnyView { AnyView(UlmHome()) }
     @MainActor func page(_ r: Route) -> AnyView? { r == .heart ? AnyView(UlmHeart()) : nil }
-    @MainActor func panelHead() -> AnyView? { AnyView(UlmPanelTop()) }
+    @MainActor func panelHead() -> AnyView? { AnyView(UlmPanelTop().padding(.horizontal, min(16, metrics.pad))) }
     @MainActor func backdrop() -> AnyView { AnyView(Ulm.bg) }
 
     // MARK: Words with a job

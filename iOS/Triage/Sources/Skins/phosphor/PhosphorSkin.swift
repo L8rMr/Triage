@@ -611,7 +611,17 @@ private struct PhosTop: View {
         .background { Phos.glass.ignoresSafeArea() }
     }
     @ViewBuilder private var middle: some View {
-        if b.pulse { BarPulse { r, line in PhosBeat(r: r, line: line(44)) }.frame(maxWidth: .infinity) }
+        if b.pulse {
+            BarPulse { r, line in
+                // a folder brings two more keys: then the number alone, or nothing, and never a page wider than the phone
+                ViewThatFits(in: .horizontal) {
+                    PhosBeat(r: r, line: line(44))
+                    Text(r.number).foregroundStyle(Phos.bold).fixedSize()
+                    Color.clear.frame(width: 0, height: 1)
+                }
+            }
+            .frame(minWidth: 0, maxWidth: .infinity)
+        }
         else if b.computer == nil {
             Text(b.title).foregroundStyle(Phos.bold).lineLimit(1).truncationMode(.middle).padding(.leading, 6).frame(maxWidth: .infinity, alignment: .leading).accessibilityAddTraits(.isHeader)
         } else { Spacer(minLength: 0) }

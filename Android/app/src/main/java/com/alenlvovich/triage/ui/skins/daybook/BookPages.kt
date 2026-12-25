@@ -68,6 +68,7 @@ import com.alenlvovich.triage.ui.skin.PulseButton
 import com.alenlvovich.triage.ui.skin.PulsePlace
 import com.alenlvovich.triage.ui.skin.SearchField
 import com.alenlvovich.triage.ui.skin.TextButton
+import com.alenlvovich.triage.ui.skin.ownLayer
 import com.alenlvovich.triage.ui.theme.Triage
 
 private val Side = 20.dp
@@ -86,7 +87,7 @@ internal fun BookHome(s: HomeState) {
             }
             if (s.needs.isNotEmpty()) Column(Modifier.padding(horizontal = Side).padding(top = 14.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) { Taped("Needs you"); for (n in s.needs) skin.Need(n, Modifier) }
             if (s.shows("heart")) {
-                PulseButton(s.heart, Modifier.fillMaxWidth().padding(top = 8.dp).height(if (wide) 124.dp else if (large) 72.dp else 92.dp), PulsePlace.Page, s.openHeart)
+                PulseButton(s.heart, Modifier.fillMaxWidth().padding(top = 8.dp).height(if (wide) 124.dp else if (large) 72.dp else 92.dp).ownLayer(), PulsePlace.Page, s.openHeart)
                 Row(Modifier.fillMaxWidth().clickable(role = Role.Button, onClickLabel = "Open Heart", onClick = s.openHeart).padding(horizontal = Side, vertical = 6.dp), Arrangement.spacedBy(8.dp)) {
                     Text(s.heart.word, Modifier.alignByBaseline(), style = t.titleLarge, color = p.text)
                     s.heart.number?.let { Text("$it bpm", Modifier.alignByBaseline(), style = t.labelLarge, color = p.secondary) }
@@ -115,7 +116,7 @@ internal fun BookHeart(s: HeartState) {
                 Column(Modifier.padding(bottom = 14.dp)) { Text("bpm", style = t.bodyLarge, color = p.secondary); Text(s.heart.word, style = t.titleLarge, color = p.text) }
             }
         }
-        EcgView(v.bpm, if (s.offline) p.secondary else pulseColor(v.bpm), Modifier.fillMaxWidth().height(140.dp), flat = s.offline, haptics = s.feel && !s.offline, said = s.heart.said)
+        EcgView(v.bpm, if (s.offline) p.secondary else pulseColor(v.bpm), Modifier.fillMaxWidth().height(140.dp).ownLayer(), flat = s.offline, haptics = s.feel && !s.offline, said = s.heart.said)
         Column(Modifier.padding(horizontal = Side).padding(top = 8.dp, bottom = 32.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
             Text(listOfNotNull(v.health?.let { "Health $it of 100." }, v.uptime?.let { "On for ${Fmt.span(it)}." }).joinToString(" "), style = t.bodyMedium, color = p.secondary)
             s.fix?.let { f -> MainButton(f.title, Modifier.widthIn(max = 420.dp), onClick = f.run) }
