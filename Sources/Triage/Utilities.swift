@@ -161,7 +161,7 @@ struct UtilitiesView: View {
 }
 
 /// One tool: press it to open, drag it to the sidebar (or use its pin) to keep it there.
-private struct ToolTile: View {
+struct ToolTile: View {
     let item: ToolGroup.Item
     @EnvironmentObject var model: AppModel
     @AppStorage("utilities.pinned") private var pinnedRaw = "clean,tidy,clipboard,pdf"

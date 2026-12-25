@@ -389,16 +389,7 @@ struct MenuPanel: View {
         let pad = min(16, Skins.current.metrics.pad)
         return VStack(alignment: .leading, spacing: 12) {
             Button { openMain(.heart) } label: {
-                VStack(spacing: 8) {
-                    HStack(alignment: .bottom, spacing: 6) {
-                        Text(Needs.sentence(needs.list.count)).font(.ui(size: 15, weight: .semibold)).fixedSize(horizontal: false, vertical: true).frame(maxWidth: 170, alignment: .leading)
-                        Spacer(minLength: 4)
-                        Text("\(Int(monitor.bpm.rounded()))").font(.ui(size: 30, weight: .medium)).monospacedDigit().fixedSize()
-                        Text("bpm, \(Beats.word(monitor.bpm))").font(.ui(size: 12)).foregroundStyle(Theme.ink2).padding(.bottom, 4).fixedSize()
-                    }
-                    .padding(.horizontal, pad)
-                    PulseLine(bpm: monitor.bpm, color: Beats.color(monitor.bpm), place: .panel).frame(height: 58)
-                }
+                Group { if let own = Skins.current.panelTop() { own.padding(.horizontal, pad) } else { panelTop(pad) } }
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain).help("Your Mac's heart rate. Click for more.")
@@ -439,6 +430,19 @@ struct MenuPanel: View {
         }
         .padding(.top, 16).padding(.bottom, 12)
         .frame(width: 340)
+    }
+
+    private func panelTop(_ pad: CGFloat) -> some View {
+        VStack(spacing: 8) {
+            HStack(alignment: .bottom, spacing: 6) {
+                Text(Needs.sentence(needs.list.count)).font(.ui(size: 15, weight: .semibold)).fixedSize(horizontal: false, vertical: true).frame(maxWidth: 170, alignment: .leading)
+                Spacer(minLength: 4)
+                Text("\(Int(monitor.bpm.rounded()))").font(.ui(size: 30, weight: .medium)).monospacedDigit().fixedSize()
+                Text("bpm, \(Beats.word(monitor.bpm))").font(.ui(size: 12)).foregroundStyle(Theme.ink2).padding(.bottom, 4).fixedSize()
+            }
+            .padding(.horizontal, pad)
+            PulseLine(bpm: monitor.bpm, color: Beats.color(monitor.bpm), place: .panel).frame(height: 58)
+        }
     }
 
     private var readings: some View {

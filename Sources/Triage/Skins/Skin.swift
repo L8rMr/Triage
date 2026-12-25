@@ -205,6 +205,8 @@ protocol Skin {
     /// A page the era has its own way with. nil: the shared one.
     @MainActor func page(_ r: Route) -> AnyView?
     @MainActor func panel() -> AnyView?
+    /// The top of the shared menu bar panel: the pulse and its number. It's inside the button that opens Heart. nil: the shared one.
+    @MainActor func panelTop() -> AnyView?
     /// The way into an extra, where a page has room for one.
     @MainActor func extra(_ place: ExtraPlace) -> AnyView?
     @MainActor func backdrop() -> AnyView

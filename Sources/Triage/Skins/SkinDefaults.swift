@@ -46,6 +46,7 @@ extension Skin {
     @MainActor func home() -> AnyView { AnyView(WorkbenchHome()) }
     @MainActor func page(_ r: Route) -> AnyView? { nil }
     @MainActor func panel() -> AnyView? { nil }
+    @MainActor func panelTop() -> AnyView? { nil }
     @MainActor func extra(_ place: ExtraPlace) -> AnyView? { nil }
     @MainActor func backdrop() -> AnyView { AnyView(palette.bg) }
     @MainActor func veil() -> AnyView? { nil }
