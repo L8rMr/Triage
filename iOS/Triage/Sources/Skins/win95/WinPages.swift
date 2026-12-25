@@ -188,3 +188,22 @@ struct WinShelves<Top: View, Head: View, Line: View, Foot: View>: View {
         if at != here { here = at }
     }
 }
+
+/// Tabs side by side, each as wide as its words, with what's left shared out evenly.
+struct WinSpread: Layout {
+    /// Shorter tabs stand on the bottom, or hang from the top.
+    var hang = false
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let s = subviews.map { $0.sizeThatFits(.unspecified) }
+        return CGSize(width: proposal.width ?? s.map(\.width).reduce(0, +), height: s.map(\.height).max() ?? 0)
+    }
+    func placeSubviews(in b: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let s = subviews.map { $0.sizeThatFits(.unspecified) }, sum = s.map(\.width).reduce(0, +), more = (b.width - sum) / CGFloat(max(1, s.count))
+        var x = b.minX
+        for (i, v) in subviews.enumerated() {
+            let end = (x + s[i].width + more).rounded()
+            v.place(at: CGPoint(x: x, y: hang ? b.minY : b.maxY), anchor: hang ? .topLeading : .bottomLeading, proposal: ProposedViewSize(width: end - x, height: s[i].height))
+            x = end
+        }
+    }
+}
