@@ -1,0 +1,26 @@
+aqua-tray (open): System.InvalidOperationException: Specified element is already the logical child of another element. Disconnect it first.
+   at System.Windows.FrameworkElement.ChangeLogicalParent(DependencyObject newParent)
+   at System.Windows.FrameworkElement.AddLogicalChild(Object child)
+   at System.Windows.Controls.UIElementCollection.AddInternal(UIElement element)
+   at Triage.App.TrayPanel.Build() in D:\a\Triage\Triage\Windows\Triage.App\Pages\TrayPanel.cs:line 169
+   at Triage.App.TrayPanel.Open() in D:\a\Triage\Triage\Windows\Triage.App\Pages\TrayPanel.cs:line 125
+   at Triage.App.TrayPanel.Show(String t) in D:\a\Triage\Triage\Windows\Triage.App\Pages\TrayPanel.cs:line 89
+   at Triage.App.Shots.<>c.<Story>b__6_12() in D:\a\Triage\Triage\Windows\Triage.App\App.cs:line 636
+   at Triage.App.Shots.<>c__DisplayClass2_0.<Run>g__Do|0() in D:\a\Triage\Triage\Windows\Triage.App\App.cs:line 584
+aqua-big-home (open): System.InvalidOperationException: Specified element is already the logical child of another element. Disconnect it first.
+   at System.Windows.FrameworkElement.ChangeLogicalParent(DependencyObject newParent)
+   at System.Windows.FrameworkElement.AddLogicalChild(Object child)
+   at System.Windows.Controls.UIElementCollection.AddInternal(UIElement element)
+   at Triage.App.TrayPanel.Build() in D:\a\Triage\Triage\Windows\Triage.App\Pages\TrayPanel.cs:line 169
+   at Triage.App.Look.Reload() in D:\a\Triage\Triage\Windows\Triage.App\Kit\Look.cs:line 21
+   at Triage.App.Shots.<>c__DisplayClass6_1.<Story>b__1() in D:\a\Triage\Triage\Windows\Triage.App\App.cs:line 625
+   at Triage.App.Shots.<>c__DisplayClass2_0.<Run>g__Do|0() in D:\a\Triage\Triage\Windows\Triage.App\App.cs:line 584
+aqua-big-tray (open): System.InvalidOperationException: Specified element is already the logical child of another element. Disconnect it first.
+   at System.Windows.FrameworkElement.ChangeLogicalParent(DependencyObject newParent)
+   at System.Windows.FrameworkElement.AddLogicalChild(Object child)
+   at System.Windows.Controls.UIElementCollection.AddInternal(UIElement element)
+   at Triage.App.TrayPanel.Build() in D:\a\Triage\Triage\Windows\Triage.App\Pages\TrayPanel.cs:line 169
+   at Triage.App.TrayPanel.Open() in D:\a\Triage\Triage\Windows\Triage.App\Pages\TrayPanel.cs:line 125
+   at Triage.App.TrayPanel.Show(String t) in D:\a\Triage\Triage\Windows\Triage.App\Pages\TrayPanel.cs:line 89
+   at Triage.App.Shots.<>c.<Story>b__6_12() in D:\a\Triage\Triage\Windows\Triage.App\App.cs:line 636
+   at Triage.App.Shots.<>c__DisplayClass2_0.<Run>g__Do|0() in D:\a\Triage\Triage\Windows\Triage.App\App.cs:line 584
