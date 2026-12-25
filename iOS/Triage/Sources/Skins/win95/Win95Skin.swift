@@ -343,7 +343,7 @@ final class Win95Skin: Skin {
     }
 
     func meter(_ m: Meter) -> AnyView {
-        let c: Color = m.tone == .busy || m.tone == .warn ? self.t.busyText : self.t.accent
+        let c: Color = m.tone == .busy || m.tone == .warn ? self.t.busyText! : self.t.accent
         return AnyView(VStack(spacing: 0) {
             W95Blocks(fraction: m.fraction, color: c)
             // the small mark is where Triage speaks up

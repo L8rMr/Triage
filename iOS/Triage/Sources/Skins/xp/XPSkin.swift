@@ -174,7 +174,7 @@ final class XPSkin: Skin {
         return AnyView(VStack(alignment: .leading, spacing: 3) {
             if let o = h.over { Text(o).type(.body).foregroundStyle(self.t.dim) }
             if h.sentence == nil { Text(s).type(.body).foregroundStyle(self.t.dim).fixedSize(horizontal: false, vertical: true) } else {
-                Text(s).type(.largeTitle).foregroundStyle(self.t.headline).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
+                Text(s).type(.largeTitle).foregroundStyle(self.t.headline!).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
                 if let n = h.note { Text(n).type(.subheadline).foregroundStyle(self.t.dim).fixedSize(horizontal: false, vertical: true) }
             }
         }
@@ -237,7 +237,7 @@ final class XPSkin: Skin {
     func button(_ b: ButtonLook) -> AnyView {
         let m = ThemeModel.shared
         if b.kind == .text {
-            return AnyView(b.label.type(.body).foregroundStyle(!b.enabled ? XP.c(0x6A6858) : b.destructive ? self.t.warnText : XP.link).underline(b.pressed).frame(minHeight: 44).contentShape(Rectangle()))
+            return AnyView(b.label.type(.body).foregroundStyle(!b.enabled ? XP.c(0x6A6858) : b.destructive ? self.t.warnText! : XP.link).underline(b.pressed).frame(minHeight: 44).contentShape(Rectangle()))
         }
         let own: Color? = b.kind == .main ? m.color("buttons") ?? m.color("all") : b.kind == .danger ? m.color("danger") : nil
         let small = b.kind == .small, main = b.enabled && b.kind == .main && b.answer == nil
@@ -317,7 +317,7 @@ final class XPSkin: Skin {
             f.content.type(.body).foregroundStyle(Color.black)
         }
         .padding(.horizontal, 10).padding(.vertical, 10).frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-        .background(Color.white).overlay(Rectangle().strokeBorder(f.trouble ? self.t.warnText : f.focused ? self.t.accent : XP.field, lineWidth: 1)))
+        .background(Color.white).overlay(Rectangle().strokeBorder(f.trouble ? self.t.warnText! : f.focused ? self.t.accent : XP.field, lineWidth: 1)))
     }
 
     func meter(_ m: Meter) -> AnyView {

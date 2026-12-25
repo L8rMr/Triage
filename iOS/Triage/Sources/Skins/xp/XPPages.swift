@@ -36,7 +36,7 @@ private struct XPScreen<Tail: View>: View {
         VStack(spacing: 0) {
             line
             HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text(pulse.word).type(.title3).fontWeight(nil).lineLimit(1)
+                Text(pulse.word).type(.title3).lineLimit(1)
                 if pulse.live { Text("\(pulse.number) bpm").type(.body) }
                 Spacer(minLength: 4)
                 tail
@@ -239,7 +239,7 @@ struct XPTools: View {
                 search; if let f = m.found { lines(f, what: true) } else { pinned; ForEach(m.groups) { g in XPHead(g.name); lines(g.items, what: false) } }
                 note
             }
-            .padding(.top, -6)
+            .padding(.top, 0 - 6 - Skins.tokens.gap)
         } else {
             VStack(alignment: .leading, spacing: 0) {
                 search
