@@ -81,24 +81,35 @@ public sealed class AppsPage : PageBase
         if (!a.IsSystem) m.Items.Add(Shell.Menu("Uninstall…", () => Shell.Go("tool:uninstaller")));
         return m;
     }
-    void Flip(AppUsage a) { if (!open.Add(a.Id)) open.Remove(a.Id); list.Refresh(); }
+    void Flip(AppUsage a) { if (!open.Add(a.Id)) open.Remove(a.Id); Again(); }
+    void Again() { if (Redraw != null) Redraw(); else list?.Refresh(); }
+
+    // for a skin that lays the page out itself
+    public Action? Redraw;
+    public bool IsOpen(AppUsage a) => open.Contains(a.Id);
+    public string Words { get => filter; set { filter = value; Again(); } }
+    public bool Ascending => asc;
+    /// Which apps to show, and where the processor and memory go.
+    public ContextMenu More()
+    {
+        var m = new ContextMenu();
+        foreach (var (id, label) in new[] { ("all", "All Apps"), ("busy", "Busy Ones Only"), ("heavy", "Only Ones Using Lots of Memory") }) { var i = Shell.Menu(label, () => { load = id; Again(); }); i.IsCheckable = true; i.IsChecked = load == id; m.Items.Add(i); }
+        m.Items.Add(new Separator());
+        m.Items.Add(Shell.Menu("Where the Processor Goes", () => VitalDetail.Show(Shell, "cpu"))); m.Items.Add(Shell.Menu("Where the Memory Goes", () => VitalDetail.Show(Shell, "mem"))); m.Items.Add(Shell.Menu("App Uninstaller", () => Shell.Go("tool:uninstaller")));
+        return m;
+    }
+    public void End(AppUsage a, ProcUsage p) { if (!Ui.Confirm($"End {p.Name}?", $"It's part of {a.Name}, which may close or misbehave without it.", "End It", "Apps", danger: true)) return; try { System.Diagnostics.Process.GetProcessById(p.Pid).Kill(); } catch { } }
 
     static Col[] Cols(bool narrow) => narrow ? new Col[] { new("", 40), new("App", 0, "name"), new("Processor", 84, "cpu", true), new("Memory", 84, "memory", true), new("", 84, null, true) }
         : new Col[] { new("", 40), new("App", 0, "name"), new("Processor", 110, "cpu", true), new("Memory", 110, "memory", true), new("Last 90 seconds, to 20%", 190), new("", 84, null, true) };
 
     protected override UIElement Build()
     {
+        Redraw = null;
         var field = Ui.Field(filter, "Filter", 128); Aid.SetSign(field, "filter");
         field.TextChanged += (_, _) => { filter = field.Text; list.Refresh(); };
         FrameworkElement more = null!;
-        more = Ui.IconBtn("more", () =>
-        {
-            var m = new ContextMenu();
-            foreach (var (id, label) in new[] { ("all", "All Apps"), ("busy", "Busy Ones Only"), ("heavy", "Only Ones Using Lots of Memory") }) { var i = Shell.Menu(label, () => { load = id; list.Refresh(); }); i.IsCheckable = true; i.IsChecked = load == id; m.Items.Add(i); }
-            m.Items.Add(new Separator());
-            m.Items.Add(Shell.Menu("Where the Processor Goes", () => VitalDetail.Show(Shell, "cpu"))); m.Items.Add(Shell.Menu("Where the Memory Goes", () => VitalDetail.Show(Shell, "mem"))); m.Items.Add(Shell.Menu("App Uninstaller", () => Shell.Go("tool:uninstaller")));
-            Nav.Open(more, m);
-        }, "More");
+        more = Ui.IconBtn("more", () => Nav.Open(more, More()), "More");
         var pick = Ui.Segments(new List<(string, string)> { ("cpu", "Processor"), ("memory", "Memory") }, sortKey, k => { sortKey = k; asc = false; Render(); });
         list = new Live(() => new Adapt(Rows));
         return Ui.Page("Apps", Sentence, null, Ui.H(8, field, pick, more), new UIElement?[]
@@ -129,7 +140,7 @@ public sealed class AppsPage : PageBase
             {
                 var proc = p; var sub = new List<UIElement?> { null, Ui.T($"{p.Name}, {p.Pid}", 12, color: Look.Secondary).Also(t => t.ToolTip = p.Path), Ui.T(Fmt.Pct(p.Cpu), 12, color: Look.Secondary), Ui.T(Fmt.Ram(p.Memory), 12, color: Look.Secondary) };
                 if (!narrow) sub.Add(null);
-                sub.Add(a.IsSystem ? null : Ui.Link("End", () => { if (!Ui.Confirm($"End {proc.Name}?", $"It's part of {app.Name}, which may close or misbehave without it.", "End It", "Apps", danger: true)) return; try { System.Diagnostics.Process.GetProcessById(proc.Pid).Kill(); } catch { } }));
+                sub.Add(a.IsSystem ? null : Ui.Link("End", () => End(app, proc)));
                 v.Children.Add(Table.Row(cols, sub));
             }
         }

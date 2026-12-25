@@ -57,7 +57,7 @@ public abstract partial class Skin
     public virtual double KnobWidth => 26;
     public virtual double BarWidth => 14;
     public virtual double ThumbInset => 4;
-    /// More XAML for the resource dictionary, if a skin needs a whole template of its own.
+    /// More XAML, if a skin needs a whole template of its own: a Style here replaces the shared one for the same control.
     public virtual string MoreStyles => "";
 
     // MARK: Pressed things

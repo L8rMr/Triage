@@ -21,8 +21,11 @@ public static class Styles
         {
             var d = (ResourceDictionary)XamlReader.Parse(Xaml(s));
             d["skin.font"] = s.Font;
+            var all = new ResourceDictionary(); all.MergedDictionaries.Add(d);
+            // a skin's own templates come last, so they win
+            if (s.MoreStyles is { Length: > 0 } own) all.MergedDictionaries.Add((ResourceDictionary)XamlReader.Parse($"<ResourceDictionary xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml' xmlns:t='clr-namespace:Triage.App;assembly=Triage'>{own}</ResourceDictionary>"));
             if (put != null) app.Resources.MergedDictionaries.Remove(put);
-            app.Resources.MergedDictionaries.Add(put = d);
+            app.Resources.MergedDictionaries.Add(put = all);
         }
         catch (Exception e)
         {
@@ -162,7 +165,6 @@ public static class Styles
       <Track.Thumb><Thumb><Thumb.Template><ControlTemplate TargetType='Thumb'><Grid Background='Transparent'><t:Box Part='Thumb' Margin='2,{N(s.ThumbInset)}'/></Grid></ControlTemplate></Thumb.Template></Thumb></Track.Thumb></Track></Grid></ControlTemplate></Setter.Value></Setter>
   </Trigger></Style.Triggers>
 </Style>
-{s.MoreStyles}
 </ResourceDictionary>";
     }
 }
