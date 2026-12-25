@@ -155,6 +155,11 @@ fun PageTitle(text: String, modifier: Modifier = Modifier) { if (!LocalSkin.curr
 @Composable
 fun SheetTitle(text: String, modifier: Modifier = Modifier) = LocalSkin.current.Title(text, TitleKind.Sheet, modifier)
 
+/** The name of a row in a list. Eras that set it bolder than a sentence say so in their Frame. */
+val LocalRowTitle = androidx.compose.runtime.staticCompositionLocalOf<TextStyle?> { null }
+@Composable
+fun rowTitle(): TextStyle = LocalRowTitle.current ?: MaterialTheme.typography.bodyLarge
+
 /** Commands and code, in the skin's own face. */
 @Composable
 fun monoFont(): androidx.compose.ui.text.font.FontFamily = LocalSkin.current.mono(Triage.palette)

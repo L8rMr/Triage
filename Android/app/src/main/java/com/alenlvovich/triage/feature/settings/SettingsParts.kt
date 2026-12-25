@@ -98,7 +98,7 @@ fun LinkRow(title: String, icon: ImageVector, detail: String? = null, name: Stri
     Row(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).heightIn(min = 54.dp).padding(horizontal = if (inset) 18.dp else 0.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
         if (name == null) Icon(icon, null, tint = p.accent) else Icon(icon, null, tint = p.accent, name = name)
         Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.bodyLarge, color = p.text)
+            Text(title, style = com.alenlvovich.triage.ui.skin.rowTitle(), color = p.text)
             detail?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = p.secondary) }
         }
         Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, Modifier.size(16.dp), tint = p.hint)
@@ -110,7 +110,7 @@ fun LinkRow(title: String, icon: ImageVector, detail: String? = null, name: Stri
 fun ValueRow(label: String, value: String) {
     val p = Triage.palette
     Row(Modifier.fillMaxWidth().heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = p.text)
+        Text(label, Modifier.weight(1f), style = com.alenlvovich.triage.ui.skin.rowTitle(), color = p.text)
         Text(value, style = MaterialTheme.typography.bodyLarge, color = p.secondary)
     }
 }
@@ -123,7 +123,7 @@ fun SwitchRow(title: String, checked: Boolean, detail: String? = null, enabled: 
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.bodyLarge, color = p.text)
+            Text(title, style = com.alenlvovich.triage.ui.skin.rowTitle(), color = p.text)
             // (no line of small print under the title: Settings shows just the controls)
         }
         Spacer(Modifier.width(12.dp))
@@ -137,7 +137,7 @@ fun <T> PickRow(label: String, options: List<Pair<T, String>>, value: T, onPick:
     val p = Triage.palette
     var open by remember { mutableStateOf(false) }
     Row(Modifier.fillMaxWidth().heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = p.text)
+        Text(label, Modifier.weight(1f), style = com.alenlvovich.triage.ui.skin.rowTitle(), color = p.text)
         Box {
             // its arrow ends where the switches do
             TextButton(onClick = { open = true }, Modifier.offset(x = 12.dp)) {

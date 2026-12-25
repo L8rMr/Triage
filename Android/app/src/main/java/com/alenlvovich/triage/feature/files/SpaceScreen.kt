@@ -202,7 +202,7 @@ fun SpaceGroupRow(s: SpaceState, g: SpaceGroup) {
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             TriCheckbox(g.state, { s.tick(g) }, Modifier.semantics { contentDescription = g.title })
             Column(Modifier.weight(1f)) {
-                Text(g.title, style = MaterialTheme.typography.bodyLarge, color = p.text)
+                Text(g.title, style = com.alenlvovich.triage.ui.skin.rowTitle(), color = p.text)
                 Text(g.detail, style = MaterialTheme.typography.bodySmall, color = p.secondary, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
             Text(Fmt.bytes(g.size), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, color = p.text)
@@ -233,7 +233,7 @@ fun SpaceTrashRow(s: SpaceState) {
     Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).padding(start = 18.dp, end = 8.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
         Icon(Icons.Outlined.Delete, null, tint = p.secondary)
         Column(Modifier.weight(1f)) {
-            Text("In the ${s.words.trash}: ${Fmt.bytes(size)}", style = MaterialTheme.typography.bodyLarge, color = p.text)
+            Text("In the ${s.words.trash}: ${Fmt.bytes(size)}", style = com.alenlvovich.triage.ui.skin.rowTitle(), color = p.text)
             Text("Emptying it can't be undone.", style = MaterialTheme.typography.bodySmall, color = p.secondary)
         }
         if (s.canEdit) TextButton(onClick = s.emptyTrash, danger = true) { Text("Empty…") }

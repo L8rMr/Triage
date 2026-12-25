@@ -135,7 +135,7 @@ private fun Monitor(s: HeartState) {
 @Composable
 fun SwitchLine(title: String, on: Boolean, enabled: Boolean = true, change: (Boolean) -> Unit) {
     Row(Modifier.fillMaxWidth().toggleable(on, enabled = enabled, role = Role.Switch, onValueChange = change).heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(title, Modifier.weight(1f), color = Triage.palette.text, style = MaterialTheme.typography.bodyLarge)
+        Text(title, Modifier.weight(1f), color = Triage.palette.text, style = com.alenlvovich.triage.ui.skin.rowTitle())
         Switch(on, null, enabled = enabled)
     }
 }
