@@ -546,7 +546,7 @@ open class ClassicSkin(final override val id: String) : Skin {
         val p = Triage.palette
         androidx.compose.ui.window.Dialog(c.close, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
             EveryEdge()
-            Backdrop(Modifier) {
+            Backdrop(Modifier.pastEdge(p.bg, top = true)) {
                 Column(Modifier.fillMaxSize().safeDrawingPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
                     CoverBar(c)
                     if (c.pulse) PulseButton(rememberHeart(), Modifier.fillMaxWidth().height(36.dp), open = null)
@@ -558,6 +558,13 @@ open class ClassicSkin(final override val id: String) : Skin {
 }
 
 // MARK: Small parts any skin can use
+
+/** Compose measures a dialog without the system bars, so its page stops at the gesture bar. This carries its color on past the edge. */
+fun Modifier.pastEdge(color: Color, top: Boolean = false) = drawBehind {
+    val more = 96.dp.toPx()
+    drawRect(color, Offset(0f, size.height - 1f), Size(size.width, more))
+    if (top) drawRect(color, Offset(0f, -more), Size(size.width, more + 1f))
+}
 
 /**
  * Call it first inside a Dialog that fills the screen (with decorFitsSystemWindows = false): its window then reaches under
