@@ -1,5 +1,14 @@
-BUILD SUCCESSFUL in 3m 24s
-tools rss 3642360 qemu-system-x86 Mem:           15982        4617         325          48       11433       11364
-settings rss 3775832 qemu-system-x86 Mem:           15982        4696         243         158       11545       11285
-apps rss  Mem:           15982        1096        9402          48        5876       14885
-EMULATOR DIED at apps
+BUILD SUCCESSFUL in 3m 27s
+variant 0 settings  lasted 37
+variant 1 settings  lasted 36
+variant 2 settings  lasted 36
+died at 2
+variant 3 settings  lasted 43
+died at 3
+variant 4 settings  lasted 37
+variant 5 settings  lasted 39
+died at 5
+variant 6 settings vitalos lasted 37
+WARNING      | adb command '/usr/local/lib/android/sdk/platform-tools/adb -s emulator-5554 shell cmd overlay enable-exclusive --user current --category com.android.internal.emulation.pixel_7 ' failed: ''
+WARNING      | adb command '/usr/local/lib/android/sdk/platform-tools/adb -s emulator-5554 shell cmd overlay enable-exclusive --user current --category com.android.systemui.emulation.pixel_7 ' failed: ''
+WARNING      | adb command '/usr/local/lib/android/sdk/platform-tools/adb -s emulator-5554 shell am broadcast -a com.android.emulator.multidisplay.START -n com.android.emulator.multidisplay/.MultiDisplayServiceReceiver --user 0 ' failed: 'adb: device 'emulator-5554' not found'
