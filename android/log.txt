@@ -1,5 +1,5 @@
-> Task :app:compileDebugKotlin FAILED
 e: file:///home/runner/work/Triage/Triage/Android/app/src/main/java/com/alenlvovich/triage/feature/files/FilesScreen.kt:172:79 Unresolved reference 'SegmentedButton'.
 e: file:///home/runner/work/Triage/Triage/Android/app/src/main/java/com/alenlvovich/triage/feature/files/FilesScreen.kt:172:192 @Composable invocations can only happen from the context of a @Composable function
 e: file:///home/runner/work/Triage/Triage/Android/app/src/main/java/com/alenlvovich/triage/feature/remote/RemoteScreen.kt:1003:50 This material API is experimental and is likely to change or to be removed in the future.
-BUILD FAILED in 1m 49s
+> Task :app:compileDebugKotlin FAILED
+BUILD FAILED in 2m 40s
