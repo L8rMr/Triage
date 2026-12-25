@@ -159,7 +159,7 @@ public static partial class RemoteApi
             if (mm.Heart is { } h)
             {
                 d["health"] = h.Health;
-                d["status"] = h.Status;
+                d["status"] = BpmWord.Of(mm.Bpm);       // the word for the number sent beside it
                 d["factors"] = h.Factors.Select(f => new D
                 {
                     ["id"] = f.Id, ["channel"] = f.Channel, ["label"] = f.Label, ["stress"] = f.Stress, ["reading"] = f.Reading, ["cause"] = f.Cause ?? "",

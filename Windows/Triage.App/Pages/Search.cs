@@ -27,34 +27,43 @@ public static class SearchCommands
         void Say(string s) => shell.Toast(s);
         var c = new List<SearchCommand>
         {
-            new("home", "Home", "Open Triage", "house.fill", new[] { "home", "triage", "open" }, () => shell.Go("home")),
-            new("heart", "Heart", "What's slowing your PC down", "heart.fill", new[] { "heart", "slow", "why", "performance", "cpu", "memory", "ram", "activity", "hardware", "battery", "temperature" }, () => shell.Go("heart")),
-            new("apps", "Apps", "Everything running, with quit buttons", "square.grid.2x2.fill", new[] { "apps", "running", "processes", "task", "manager" }, () => shell.Go("apps")),
+            new("home", "Home", "Back to the start", "home", new[] { "home", "triage", "open" }, () => shell.Go("home")),
+            new("heart", "Heart", "How hard this PC is working", "heart", new[] { "heart", "slow", "why", "performance", "cpu", "memory", "ram", "activity", "hardware", "battery", "temperature" }, () => shell.Go("heart")),
+            new("hardware", "Hardware", "What's inside this PC", "hardware", new[] { "hardware", "specs", "processor", "graphics", "inside", "about" }, () => shell.Go("hardware")),
+            new("apps", "Apps", "What's running, and Quit", "square.grid.2x2.fill", new[] { "apps", "running", "processes", "task", "manager" }, () => shell.Go("apps")),
             new("files", "Files", "The file manager", "folder.fill", new[] { "files", "explorer", "folder", "browse" }, () => shell.Go("files")),
             new("settings", "Settings", $"Themes, {Phone.Word} access, readings", "gearshape", new[] { "settings", "preferences", "options", "customize" }, () => shell.Go("settings")),
-            new("idle", "Quit idle apps", "Apps with no windows open give their memory back", "memorychip", new[] { "quit", "idle", "free", "memory", "ram" }, () =>
+            new("idle", "Quit Idle Apps", "Apps with no window open give their memory back", "memorychip", new[] { "quit", "idle", "free", "memory", "ram" }, () =>
             {
                 var idle = Vitals.Apps.Where(a => !a.IsSystem && a.Memory > 150_000_000 && a.Processes.All(p => { try { return Process.GetProcessById(p.Pid).MainWindowHandle == IntPtr.Zero; } catch { return true; } })).ToList();
                 foreach (var a in idle) Monitor.Shared.Quit(a);
-                Say(idle.Count == 0 ? "No idle apps right now" : $"Quit {idle.Count} idle app{(idle.Count == 1 ? "" : "s")}");
+                Say(idle.Count == 0 ? "No idle apps right now." : $"Quit {ToolPages.Plural(idle.Count, "idle app")}.");
             }),
-            new("hidden", "Show or hide hidden files", "Hidden and system files", "eye", new[] { "hidden", "dot", "files", "show" }, () => { Store.Set("files.hidden", !Store.Bool("files.hidden")); shell.Go("files"); }),
-            new("wifi-on", "Turn Wi-Fi on", "", "wifi", new[] { "wifi", "wi-fi", "on", "internet" }, () => { WiFi.Shared.SetPower(true); Say("Wi-Fi on"); }),
-            new("wifi-off", "Turn Wi-Fi off", "", "wifi", new[] { "wifi", "wi-fi", "off" }, () => { WiFi.Shared.SetPower(false); Say("Wi-Fi off"); }),
-            new("bt", "Bluetooth settings", "Pair and turn Bluetooth on or off", "network", new[] { "bluetooth", "airpods", "on", "off" }, () => Platform.Open("ms-settings:bluetooth")),
-            new("mute", "Mute or unmute the sound", "Main output", "speaker.wave.2", new[] { "mute", "unmute", "sound", "silence" }, () => { Mixer.Shared.Refresh(); Mixer.Shared.SetMute(!Mixer.Shared.Muted); Say(Mixer.Shared.Muted ? "Muted" : "Sound on"); }),
-            new("recycle", "Empty the Recycle Bin", "", "trash", new[] { "empty", "trash", "recycle", "bin" }, () => { Platform.EmptyRecycleBin(); Say("Recycle Bin emptied"); }),
+            new("hidden", "Show or Hide Hidden Files", "Files Windows keeps out of sight", "eye", new[] { "hidden", "dot", "files", "show" }, () => { Store.Set("files.hidden", !Store.Bool("files.hidden")); shell.Go("files"); }),
+            new("wifi-on", "Turn Wi-Fi On", "", "wifi", new[] { "wifi", "wi-fi", "on", "internet" }, () => { WiFi.Shared.SetPower(true); Say("Wi-Fi is on."); }),
+            new("wifi-off", "Turn Wi-Fi Off", "", "wifi", new[] { "wifi", "wi-fi", "off" }, () => { WiFi.Shared.SetPower(false); Say("Wi-Fi is off."); }),
+            new("bt", "Bluetooth Settings", "Pair and turn Bluetooth on or off", "network", new[] { "bluetooth", "airpods", "on", "off" }, () => Platform.Open("ms-settings:bluetooth")),
+            new("mute", "Mute or Unmute", "All sound", "speaker.wave.2", new[] { "mute", "unmute", "sound", "silence" }, () => { Mixer.Shared.Refresh(); Mixer.Shared.SetMute(!Mixer.Shared.Muted); Say(Mixer.Shared.Muted ? "The sound is off." : "The sound is on."); }),
+            new("recycle", "Empty the Recycle Bin", "", "trash", new[] { "empty", "trash", "recycle", "bin" }, () =>
+            {
+                if (!Ui.Confirm("Empty the Recycle Bin?", "Everything in it is gone for good. You can't undo this.", "Empty Recycle Bin", danger: true)) return;
+                Platform.EmptyRecycleBin(); Say("The Recycle Bin is empty.");
+            }),
             new("sleep", "Sleep", "Put the PC to sleep", "power", new[] { "sleep", "suspend" }, Platform.SleepPC),
             new("pair", $"Pair {Phone.A}", $"Remote access from Triage on your {Phone.Word}", "iphone", new[] { "iphone", "phone", "pair", "remote" }, () => shell.Go("settings:iphone")),
             new("ai-alerts", $"{Phone.Cap} & AI alerts", $"Settings › {Phone.Section}: Claude Code alerts, Ready for away?", "iphone", new[] { "iphone", "alerts", "alert", "claude", "codex", "ai", "notify", "ping", "away" }, () => shell.Go("settings:iphone")),
         };
         foreach (var t in Tools.All)
-            c.Add(new("tool-" + t.Id, t.Title, "Triage tool", "wrench.and.screwdriver", t.Title.ToLowerInvariant().Split(' ').Append(t.Id).ToArray(), () => shell.Go(Tools.Route(t))));
+            c.Add(new("tool-" + t.Id, t.Title, t.Blurb, t.Id, t.Title.ToLowerInvariant().Split(' ').Append(t.Id).ToArray(), () => shell.Go(Tools.Route(t))));
         foreach (var th in AppTheme.All)
-            c.Add(new("theme-" + th.Id, $"Switch theme to {th.Name}", th.Era, "paintpalette",
+            c.Add(new("theme-" + th.Id, $"Switch to {th.Name}", th.Era, "appearance",
                 new[] { "theme", "look", "appearance", "skin" }.Concat(th.Name.ToLowerInvariant().Split(' ')).Append(th.Id).ToArray(), () => Theme.ID = th.Id));
         return c;
     }
+
+    /// 0 Do this, 2 Tools, 3 Settings (files come between, as 1).
+    public static int Group(SearchCommand c) => c.Id.StartsWith("theme-") || c.Id is "settings" or "pair" or "ai-alerts" or "bt" ? 3 : c.Id.StartsWith("tool-") || c.Id is "home" or "heart" or "apps" or "files" or "hardware" ? 2 : 0;
+    public static readonly string[] Groups = { "Do this", "Files", "Tools", "Settings" };
 
     /// Commands whose words cover what was typed. "quit chrome" and "volume 30" are built on the fly.
     public static List<SearchCommand> Match(string raw, Shell shell)
@@ -63,18 +72,19 @@ public static class SearchCommands
         if (q.Length < 2) return new();
         var words = q.Split(' ', StringSplitOptions.RemoveEmptyEntries);
         var o = new List<SearchCommand>();
+        if (Skin.Current.Command(raw.Trim(), shell) is { } own) o.Add(own);
         if (words.Length >= 2 && words[0] is "quit" or "close" or "kill" or "force")
         {
             var name = string.Join(" ", words.Skip(1).Where(w => w != "quit"));
             var force = words[0] is "force" or "kill";
             foreach (var a in Vitals.Apps.Where(a => !a.IsSystem && a.Name.ToLowerInvariant().Contains(name) && a.Name != "Triage").Take(4))
-                o.Add(new("quit-" + a.Id, $"{(force ? "Force quit" : "Quit")} {a.Name}", "Running now", "xmark", Array.Empty<string>(), () => { Monitor.Shared.Quit(a, force); shell.Toast($"{(force ? "Force quit" : "Quit")} {a.Name}"); }));
+                o.Add(new("quit-" + a.Id, $"{(force ? "Force Quit" : "Quit")} {a.Name}", "Running now", "close", Array.Empty<string>(), () => { Monitor.Shared.Quit(a, force); shell.Toast($"{a.Name} was asked to quit."); }));
         }
         if (words.Length == 2 && words[0] is "volume" or "vol" && int.TryParse(words[1], out var v) && v is >= 0 and <= 100)
-            o.Add(new("vol", $"Set volume to {v}%", "Main output", "speaker.wave.2", Array.Empty<string>(), () => { Mixer.Shared.SetMaster(v / 100f); shell.Toast($"Volume {v}%"); }));
+            o.Add(new("vol", $"Set the Volume to {v}%", "All sound", "speaker.wave.2", Array.Empty<string>(), () => { Mixer.Shared.SetMaster(v / 100f); shell.Toast($"The volume is {v}%."); }));
         if (words.Length == 2 && words[0] == "theme")
             foreach (var th in AppTheme.All.Where(t => t.Id.StartsWith(words[1]) || t.Name.ToLowerInvariant().StartsWith(words[1])))
-                o.Add(new("theme-" + th.Id, $"Switch theme to {th.Name}", th.Era, "paintpalette", Array.Empty<string>(), () => Theme.ID = th.Id));
+                o.Add(new("theme-" + th.Id, $"Switch to {th.Name}", th.Era, "appearance", Array.Empty<string>(), () => Theme.ID = th.Id));
         var scored = All(shell).Select(c =>
         {
             var hay = (c.Title.ToLowerInvariant() + " " + string.Join(" ", c.Keywords)).Split(' ', StringSplitOptions.RemoveEmptyEntries);
@@ -83,7 +93,7 @@ public static class SearchCommands
             return (c, lead);
         }).Where(x => x.Item2 >= 0).OrderByDescending(x => x.Item2).Select(x => x.c);
         o.AddRange(scored.Where(s => o.All(x => x.Id != s.Id)));
-        return o.Take(5).ToList();
+        return o.GroupBy(Group).SelectMany(g => g.Take(4)).OrderBy(Group).ToList();
     }
 }
 
@@ -127,8 +137,8 @@ public static class Currency
         var rate = b / a; var value = r.amount * rate;
         var text = value.ToString(value < 1 ? "N4" : "N2", CultureInfo.CurrentCulture) + " " + r.to;
         var mins = (int)(age / 60);
-        var when = mins < 2 ? "just now" : mins < 120 ? $"{mins} min ago" : $"{mins / 60} h ago";
-        return (text, $"{r.amount:0.##} {r.from} → {r.to} · 1 {r.from} = {rate:0.0000} {r.to} · rates {when}");
+        var when = mins < 2 ? "just now" : mins < 120 ? $"{mins} minutes ago" : $"{mins / 60} hours ago";
+        return (text, $"{r.amount:0.##} {r.from} in {r.to}. 1 {r.from} is {rate:0.0000} {r.to}, checked {when}.");
     }
 
     static void Refresh(Action then)
@@ -208,7 +218,7 @@ public sealed class SearchEngine
     }
 
     /// Recently used files (Windows keeps shortcuts to them in Recent).
-    static List<SearchHit> Recents()
+    internal static List<SearchHit> Recents(int most = 30)
     {
         var dir = Environment.GetFolderPath(Environment.SpecialFolder.Recent);
         var o = new List<SearchHit>();
@@ -219,7 +229,7 @@ public sealed class SearchEngine
             var isDir = Directory.Exists(target);
             var fi = new FileInfo(target);
             o.Add(new SearchHit(Path.GetFileName(target), target, isDir ? 0 : fi.Length, new DateTimeOffset(fi.LastWriteTimeUtc).ToUnixTimeSeconds(), new DateTimeOffset(lnk.LastWriteTimeUtc).ToUnixTimeSeconds(), isDir));
-            if (o.Count >= 30) break;
+            if (o.Count >= most) break;
         }
         return o;
     }
@@ -246,155 +256,127 @@ public static class Shortcut
     }
 }
 
-/// The search field: in the header on every page. Typing opens the Search page; Enter runs the top result.
-public sealed class SearchBox : Border
+/// The search field, on every page. Results drop below as you type, in groups; Return does the first one.
+public sealed class SearchBox : Grid
 {
-    readonly TextBox box;
-    readonly Shell shell;
+    readonly TextBox box; readonly Shell shell;
+    readonly System.Windows.Controls.Primitives.Popup drop; readonly StackPanel list = new();
+    readonly List<(RowBox row, Action act)> rows = new(); int at;
 
-    public SearchBox(Shell shell, string placeholder, double size)
+    /// `keys`: show Ctrl+K at the end. `hint` null: the usual words.
+    public SearchBox(Shell shell, string? hint = null, bool keys = true)
     {
         this.shell = shell;
-        Background = Look.Card; BorderBrush = Look.Stroke; BorderThickness = new Thickness(1);
-        CornerRadius = new CornerRadius(Math.Min(10, Look.Radius + 4));
-        Padding = new Thickness(10, 0, 8, 0);
-        box = new TextBox
+        box = Ui.Field("", hint ?? "Find a file, or say what you want done"); box.HorizontalAlignment = HorizontalAlignment.Stretch; Aid.SetSign(box, "search");
+        Children.Add(box);
+        if (keys)
         {
-            Text = SearchEngine.Shared.Text, BorderThickness = new Thickness(0), Background = Brushes.Transparent, Foreground = Look.Text,
-            FontFamily = Look.Font, FontSize = size * Look.Scale, VerticalContentAlignment = VerticalAlignment.Center, CaretBrush = Look.Accent,
-        };
-        var hint = Ui.T(placeholder, size, color: Look.Tertiary).Also(t => { t.IsHitTestVisible = false; t.VerticalAlignment = VerticalAlignment.Center; t.Margin = new Thickness(3, 0, 0, 0); });
-        hint.Visibility = box.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
-        box.TextChanged += (_, _) =>
-        {
-            hint.Visibility = box.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
-            if (box.IsKeyboardFocused)
-            {
-                SearchEngine.Shared.Set(box.Text, shell);
-                if (shell.Route != "search") shell.Go("search");
-            }
-        };
+            var k = Ui.T("Ctrl+K", 11, color: Look.Secondary); k.HorizontalAlignment = HorizontalAlignment.Right; k.VerticalAlignment = VerticalAlignment.Center; k.Margin = new Thickness(0, 0, 14, 0); k.IsHitTestVisible = false; Children.Add(k);
+            void Show() => k.Visibility = box.Text.Length > 0 || box.IsKeyboardFocused || ActualWidth is > 0 and < 330 ? Visibility.Collapsed : Visibility.Visible;
+            box.TextChanged += (_, _) => Show(); box.GotKeyboardFocus += (_, _) => Show(); box.LostKeyboardFocus += (_, _) => Show(); SizeChanged += (_, _) => Show();
+        }
+        drop = new() { PlacementTarget = this, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom, StaysOpen = true, AllowsTransparency = true, VerticalOffset = 4, Focusable = false };
+        drop.Child = new Box(Part.Menu, Ui.Scroller(list).Also(x => x.MaxHeight = 560));
+        box.TextChanged += (_, _) => { if (box.IsKeyboardFocused) SearchEngine.Shared.Set(box.Text, shell); if (box.Text.Trim().Length == 0) Close(); };
+        box.GotKeyboardFocus += (_, _) => { if (box.Text.Trim().Length > 0) Draw(); };
+        box.LostKeyboardFocus += (_, _) => { if (!drop.IsMouseOver) Close(); };
         box.PreviewKeyDown += (_, e) =>
         {
-            if (e.Key == Key.Enter) { SearchPage.Current?.Activate(); e.Handled = true; }
-            else if (e.Key == Key.Down) { SearchPage.Current?.Move(1); e.Handled = true; }
-            else if (e.Key == Key.Up) { SearchPage.Current?.Move(-1); e.Handled = true; }
-            else if (e.Key == Key.Escape) { box.Text = ""; SearchEngine.Shared.Set("", shell); if (shell.Route == "search") shell.GoBack(); e.Handled = true; }
+            if (e.Key == Key.Enter) { if (rows.Count > 0 && drop.IsOpen) rows[at].act(); else if (box.Text.Trim().Length > 0) Everything(); e.Handled = true; }
+            else if (e.Key is Key.Down or Key.Up && rows.Count > 0) { Pick(Math.Clamp(at + (e.Key == Key.Down ? 1 : -1), 0, rows.Count - 1)); e.Handled = true; }
+            else if (e.Key == Key.Escape) { if (box.Text.Length == 0) shell.Page?.MoveFocus(new TraversalRequest(FocusNavigationDirection.First)); box.Text = ""; Close(); e.Handled = true; }
         };
-        var g = new Grid();
-        g.Children.Add(hint);
-        g.Children.Add(box);
-        var d = new DockPanel();
-        var icon = Ui.Icon("magnifyingglass", 13, Look.Secondary).Also(i => i.Margin = new Thickness(0, 0, 8, 0));
-        DockPanel.SetDock(icon, Dock.Left);
-        d.Children.Add(icon);
-        d.Children.Add(g);
-        Child = d;
+        void Changed() { if (IsLoaded && box.IsKeyboardFocused && box.Text.Trim().Length > 0) Draw(); }
+        void Away(object? s, EventArgs e) => Close();
+        Loaded += (_, _) => { SearchEngine.Shared.Changed += Changed; shell.Deactivated += Away; shell.LocationChanged += Away; };
+        Unloaded += (_, _) => { SearchEngine.Shared.Changed -= Changed; shell.Deactivated -= Away; shell.LocationChanged -= Away; Close(); };
+    }
+
+    void Close() => drop.IsOpen = false;
+    void Everything() { Close(); shell.Go("search"); if (shell.Route == "search") SearchEngine.Shared.Set(box.Text, shell); }
+    void Pick(int i) { if (rows.Count == 0) return; rows[Math.Min(at, rows.Count - 1)].row.On = false; at = i; rows[at].row.On = true; rows[at].row.BringIntoView(); }
+
+    void Draw()
+    {
+        var e = SearchEngine.Shared; list.Children.Clear(); rows.Clear(); at = 0;
+        void Row(UIElement icon, string title, string note, Action act)
+        {
+            var d = new DockPanel(); ((FrameworkElement)icon).Margin = new Thickness(0, 0, 12, 0); DockPanel.SetDock(icon, Dock.Left); d.Children.Add(icon);
+            d.Children.Add(Ui.V(0, Ui.T(title, 13), note.Length > 0 ? Ui.T(note, 11, color: Look.Secondary) : null!).Also(v => v.VerticalAlignment = VerticalAlignment.Center));
+            void Do() { Close(); e.Remember(box.Text.Trim()); act(); if (shell.Route != "search") box.Text = ""; }
+            var r = new RowBox { Child = d, Padding = new Thickness(10, 6, 10, 6), MinHeight = Skin.Current.HeightOf(Part.Row) }.Does(Do);
+            System.Windows.Automation.AutomationProperties.SetName(r, title); rows.Add((r, Do)); list.Children.Add(r);
+        }
+        void Head(string t) => list.Children.Add(Ui.Caps(t).Also(x => x.Margin = new Thickness(10, list.Children.Count == 0 ? 4 : 12, 0, 4)));
+        if (e.Answer is { } a) Row(Ui.Icon("check", 16, Look.Accent), a, e.AnswerCaption ?? "Return copies the answer", () => { Clipboard.SetText(a); shell.Toast($"Copied {a}."); });
+        for (var g = 0; g < SearchCommands.Groups.Length; g++)
+        {
+            if (g == 1)
+            {
+                if (e.Hits.Count == 0) continue;
+                Head("Files"); foreach (var h in e.Hits.Take(4)) Row(Ui.FileIcon(h.Path, h.Dir), h.Name, Platform.Tilde(Path.GetDirectoryName(h.Path) ?? ""), () => SearchPage.Open(shell, h));
+                continue;
+            }
+            var l = e.Commands.Where(c => SearchCommands.Group(c) == g).ToList(); if (l.Count == 0) continue;
+            Head(SearchCommands.Groups[g]); foreach (var c in l) Row(Ui.Icon(c.Symbol, 16, Look.Accent), c.Title, c.Subtitle, c.Run);
+        }
+        if (rows.Count == 0) list.Children.Add(Ui.T(e.Searching ? "Looking" : "Nothing found. Try fewer words.", 13, color: Look.Secondary).Also(t => t.Margin = new Thickness(10, 8, 10, 8)));
+        else if (e.Hits.Count > 4) { list.Children.Add(new Border { Height = 8 }); Row(Ui.Icon("search", 16, Look.Secondary), $"See All {e.Hits.Count:N0} Files", "", Everything); }
+        ((FrameworkElement)drop.Child).Width = Math.Max(ActualWidth, 360); drop.IsOpen = true;
+        if (rows.Count > 0) Pick(0);
     }
 
     public void FocusBox() { box.Focus(); box.SelectAll(); }
-    public void SetText(string t) { box.Text = t; box.CaretIndex = t.Length; box.Focus(); }
+    public void SetText(string t) { box.Focus(); box.Text = t; box.CaretIndex = t.Length; SearchEngine.Shared.Set(t, shell); }
 }
 
-/// Results: an answer (math or money), Triage actions, then files and folders, with a preview of the selected one.
+/// Every result: an answer (math or money), things to do, then files and folders, with the picked one beside them.
 public sealed class SearchPage : PageBase
 {
-    public static SearchPage? Current;
     int selected;
     List<(SearchCommand? cmd, SearchHit? hit)> flat = new();
-    StackPanel? list;
 
     public SearchPage(Shell s) : base(s)
     {
-        Current = this;
-        SearchEngine.Shared.Changed += () => { selected = 0; Render(); };
+        SearchEngine.Shared.Changed += () => { selected = 0; if (IsLoaded) Render(); };
+        Focusable = true; FocusVisualStyle = null;
+        KeyDown += (_, e) =>
+        {
+            if (e.Key is Key.Down or Key.Up && flat.Count > 0) { selected = Math.Clamp(selected + (e.Key == Key.Down ? 1 : -1), 0, flat.Count - 1); RenderKeepingScroll(); e.Handled = true; }
+            else if (e.Key == Key.Enter && flat.Count > 0 && e.OriginalSource is not Press) { Activate(); e.Handled = true; }
+        };
     }
 
-    public void Move(int d)
+    void Activate()
     {
-        if (flat.Count == 0) return;
-        selected = Math.Clamp(selected + d, 0, flat.Count - 1);
-        Render();
-    }
-
-    public void Activate()
-    {
-        var e = SearchEngine.Shared;
-        if (e.Answer != null && selected == 0 && flat.Count == 0) { Clipboard.SetText(e.Answer); Shell.Toast("Copied " + e.Answer); return; }
         if (flat.Count == 0) return;
         var (cmd, hit) = flat[Math.Clamp(selected, 0, flat.Count - 1)];
-        e.Remember(e.Text);
-        if (cmd != null) cmd.Run();
-        else if (hit != null) Open(hit);
+        SearchEngine.Shared.Remember(SearchEngine.Shared.Text);
+        if (cmd != null) cmd.Run(); else if (hit != null) Open(Shell, hit);
     }
 
-    void Open(SearchHit h)
-    {
-        if (h.Dir) Shell.Go("place:" + h.Path);
-        else Platform.Open(h.Path);
-    }
+    public static void Open(Shell shell, SearchHit h) { if (h.Dir) shell.Go("place:" + h.Path); else Platform.Open(h.Path); }
 
     protected override UIElement Build()
     {
-        var e = SearchEngine.Shared;
-        flat = e.Commands.Select(c => ((SearchCommand?)c, (SearchHit?)null)).Concat(e.Hits.Select(h => ((SearchCommand?)null, (SearchHit?)h))).ToList();
-        var col = new StackPanel();
-        col.Children.Add(Ui.PageTitle("Search", "Your whole PC. Type in the box above, use ↑↓ and Enter."));
+        var e = SearchEngine.Shared; var empty = string.IsNullOrWhiteSpace(e.Text);
+        flat = e.Commands.Select(c => ((SearchCommand?)c, (SearchHit?)null)).Concat(e.Hits.Take(200).Select(h => ((SearchCommand?)null, (SearchHit?)h))).ToList();
 
         // what Triage understood
-        var chips = new WrapPanel { Margin = new Thickness(0, 12, 0, 0) };
-        var q = e.Parsed;
-        void Chip(string s) => chips.Children.Add(Ui.Pill(s, Look.B(Look.AccentRGB, 36), Look.Accent).Also(p => p.Margin = new Thickness(0, 0, 6, 6)));
-        foreach (var k in q.Kinds) Chip(k.label);
-        if (q.DateLabel != null) Chip($"{q.DateVerb} {q.DateLabel}");
-        if (q.SizeLabel != null) Chip(q.SizeLabel);
-        if (q.ScopeLabel != null) Chip("in " + q.ScopeLabel);
-        foreach (var p in q.Phrases) Chip($"“{p}”");
-        if (chips.Children.Count > 0) col.Children.Add(chips);
+        var q = e.Parsed; var got = q.Kinds.Select(k => k.label).Concat(new[] { q.DateLabel != null ? $"{q.DateVerb} {q.DateLabel}" : null, q.SizeLabel, q.ScopeLabel != null ? "in " + q.ScopeLabel : null }.OfType<string>()).Concat(q.Phrases.Select(p => $"“{p}”")).ToList();
+        var body = new List<UIElement?>();
+        if (e.Answer is { } a) body.Add(Ui.Item(Ui.Icon("check", 16, Look.Accent), a, e.AnswerCaption, Ui.Btn("Copy", () => { Clipboard.SetText(a); Shell.Toast($"Copied {a}."); })));
 
-        if (e.Answer != null)
-        {
-            var ans = Ui.Card(Ui.V(4,
-                Ui.T("= " + e.Answer, 30, FontWeights.Bold, Look.Accent, mono: true),
-                Ui.T(e.AnswerCaption ?? "Enter copies the answer", 12, color: Look.Secondary)), 18);
-            ans.Margin = new Thickness(0, 14, 0, 0);
-            ans.Hand(() => { Clipboard.SetText(e.Answer); Shell.Toast("Copied " + e.Answer); });
-            col.Children.Add(ans);
-        }
-
-        var body = new Grid { Margin = new Thickness(0, 14, 0, 0) };
-        body.ColumnDefinitions.Add(new ColumnDefinition());
-        body.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(280) });
-        list = new StackPanel();
-        var i = 0;
-        if (e.Commands.Count > 0)
-        {
-            list.Children.Add(Ui.Caps("Triage actions").Also(t => t.Margin = new Thickness(10, 4, 0, 4)));
-            foreach (var c in e.Commands) list.Children.Add(Row(i++, c, null));
-        }
-        if (e.Hits.Count > 0)
-        {
-            list.Children.Add(Ui.Caps(string.IsNullOrWhiteSpace(e.Text) ? "Recently used" : $"Files · {e.Hits.Count}{(e.Hits.Count >= 400 ? "+" : "")}").Also(t => t.Margin = new Thickness(10, 10, 0, 4)));
-            foreach (var h in e.Hits.Take(200)) list.Children.Add(Row(i++, null, h));
-        }
-        if (i == 0)
-            list.Children.Add(Ui.V(8,
-                Ui.T(e.Searching ? "Searching…" : string.IsNullOrWhiteSpace(e.Text) ? "Type to search" : "Nothing found", 15, FontWeights.SemiBold, Look.Secondary),
-                Ui.T("Try: “presentations in 2025”, “big videos last month”, “1200 * 12 * 0.0725”, “100 usd to eur”, “quit chrome”, “theme xp”.", 12, color: Look.Tertiary, wrap: true),
-                History()).Also(s => s.Margin = new Thickness(10)));
-        var scroll = new ScrollViewer { Content = list, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
-        body.Children.Add(Ui.Card(scroll, 6));
-        var sel = flat.Count > 0 ? flat[Math.Clamp(selected, 0, flat.Count - 1)] : default;
-        var preview = sel.hit != null ? Preview(sel.hit) : new Border();
-        Grid.SetColumn(preview, 1);
-        preview.Margin = new Thickness(14, 0, 0, 0);
-        body.Children.Add(preview);
-
-        var dock = new DockPanel { Margin = new Thickness(28 * Look.Density, 22, 28 * Look.Density, 24) };
-        DockPanel.SetDock(col, Dock.Top);
-        dock.Children.Add(col);
-        dock.Children.Add(body);
-        return dock;
+        var list = new StackPanel { Margin = new Thickness(0, 0, 12, 0) }; var i = 0;
+        if (e.Commands.Count > 0) { list.Children.Add(Ui.Head("Do this").Also(h => h.Margin = new Thickness(10, 4, 0, 6))); foreach (var c in e.Commands) list.Children.Add(Row(i++, c, null)); }
+        if (e.Hits.Count > 0) { list.Children.Add(Ui.Head(empty ? "Used lately" : "Files").Also(h => h.Margin = new Thickness(10, i > 0 ? 18 : 4, 0, 6))); foreach (var h in e.Hits.Take(200)) list.Children.Add(Row(i++, null, h)); }
+        if (i == 0) list.Children.Add(Ui.V(16, Ui.Empty("search", e.Searching ? "Looking." : empty ? "What are you looking for?" : "Nothing found.", "Try “presentations in 2025”, “big videos last month”, “1200 * 12 * 0.0725”, “100 usd to eur”, or “quit chrome”."), History()));
+        var g = new Grid(); g.ColumnDefinitions.Add(new ColumnDefinition()); g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        g.Children.Add(Ui.Scroller(list));
+        if (flat.Count > 0 && flat[Math.Clamp(selected, 0, flat.Count - 1)].hit is { } sel) { var p = Preview(sel); Grid.SetColumn(p, 1); g.Children.Add(p); g.SizeChanged += (_, s) => p.Visibility = s.NewSize.Width < 720 ? Visibility.Collapsed : Visibility.Visible; }
+        body.Add(g);
+        return Ui.Page("Search", empty ? null : e.Searching ? $"Looking for “{e.Text.Trim()}”." : e.Hits.Count == 0 && e.Commands.Count == 0 && e.Answer == null ? $"Nothing found for “{e.Text.Trim()}”." : e.Hits.Count == 0 ? "Here's what you can do." : $"{e.Hits.Count:N0}{(e.Hits.Count >= 400 ? " or more" : "")} {(e.Hits.Count == 1 ? "file" : "files")} for “{e.Text.Trim()}”.",
+            got.Count > 0 ? "Looking at " + string.Join(", ", got) + "." : "Your whole PC.", null, body, fill: true);
     }
 
     UIElement History()
@@ -402,42 +384,23 @@ public sealed class SearchPage : PageBase
         var h = SearchEngine.Shared.History;
         if (h.Count == 0) return new Border();
         var w = new WrapPanel();
-        foreach (var s in h.Take(8))
-        {
-            var p = Ui.Pill(s).Also(x => { x.Margin = new Thickness(0, 0, 6, 6); x.Cursor = Cursors.Hand; });
-            p.MouseLeftButtonUp += (_, _) => Shell.HeaderSearch?.SetText(s);
-            w.Children.Add(p);
-        }
-        return Ui.V(6, Ui.Caps("Recent searches"), w);
+        foreach (var s in h.Take(8)) w.Children.Add(new Press(Part.Chip, Ui.Lbl(s), () => Shell.HeaderSearch?.SetText(s), s) { Height = Skin.Current.HeightOf(Part.Chip), Margin = new Thickness(0, 0, 8, 8) });
+        return Ui.V(8, Ui.Caps("Searched before"), w);
     }
 
     UIElement Row(int index, SearchCommand? c, SearchHit? h)
     {
-        var on = index == selected;
-        UIElement icon;
-        if (c != null)
-            icon = new Border { Width = 26, Height = 26, CornerRadius = new CornerRadius(7), Background = Look.Accent, Child = Ui.Icon(c.Symbol, 13, Brushes.White) };
-        else
-            icon = new System.Windows.Controls.Image { Source = Thumbs.Icon(h!.Path, 32), Width = 26, Height = 26 };
-        var sub = c != null ? (c.Subtitle.Length == 0 ? "Triage action · Enter to do it" : c.Subtitle) : Platform.Tilde(Path.GetDirectoryName(h!.Path) ?? "");
-        var right = h != null ? Ui.T(Ago(h.Used ?? h.Modified), 10, color: Look.Tertiary) : null;
-        var row = Ui.Row(Ui.H(10, icon, Ui.V(1, Ui.T(c?.Title ?? h!.Name, 13, FontWeights.Medium), Ui.T(sub, 10, color: Look.Secondary))), right);
-        var b = new Border
-        {
-            Child = row, Padding = new Thickness(10, 6, 10, 6), CornerRadius = new CornerRadius(9), Cursor = Cursors.Hand,
-            Background = on ? Look.B(Look.AccentRGB, 70) : Brushes.Transparent, BorderBrush = on ? Look.B(Look.AccentRGB, 180) : Brushes.Transparent, BorderThickness = new Thickness(1),
-        };
-        b.MouseLeftButtonDown += (_, ev) =>
-        {
-            if (ev.ClickCount == 2) { selected = index; Activate(); }
-            else { selected = index; Render(); }
-        };
+        var d = new DockPanel(); var icon = c != null ? Ui.Icon(c.Symbol, 16, Look.Accent) : Ui.FileIcon(h!.Path, h.Dir); icon.Margin = new Thickness(0, 0, 12, 0); DockPanel.SetDock(icon, Dock.Left); d.Children.Add(icon);
+        if (h != null) { var t = Ui.T(Ago(h.Used ?? h.Modified), 11, color: Look.Secondary); t.VerticalAlignment = VerticalAlignment.Center; t.Margin = new Thickness(12, 0, 0, 0); DockPanel.SetDock(t, Dock.Right); d.Children.Add(t); }
+        d.Children.Add(Ui.V(0, Ui.T(c?.Title ?? h!.Name, 13), Ui.T(c?.Subtitle ?? Platform.Tilde(Path.GetDirectoryName(h!.Path) ?? ""), 11, color: Look.Secondary)));
+        var b = new RowBox { Child = d, Padding = new Thickness(10, 6, 10, 6), On = index == selected };
+        b.Does(() => { selected = index; if (c != null) Activate(); else RenderKeepingScroll(); Focus(); }, () => { selected = index; Activate(); });
         if (h != null)
         {
             var m = new ContextMenu();
             m.Items.Add(Shell.Menu("Open", () => Platform.Open(h.Path)));
-            m.Items.Add(Shell.Menu("Show in Triage", () => Shell.Go("place:" + (h.Dir ? h.Path : Path.GetDirectoryName(h.Path)))));
-            m.Items.Add(Shell.Menu("Show in Explorer", () => Platform.Reveal(h.Path)));
+            m.Items.Add(Shell.Menu("Show in Files", () => Shell.Go("place:" + (h.Dir ? h.Path : Path.GetDirectoryName(h.Path)))));
+            m.Items.Add(Shell.Menu("Show in File Explorer", () => Platform.Reveal(h.Path)));
             m.Items.Add(Shell.Menu("Copy Path", () => Clipboard.SetText(h.Path)));
             b.ContextMenu = m;
         }
@@ -446,30 +409,25 @@ public sealed class SearchPage : PageBase
 
     static FrameworkElement Preview(SearchHit h)
     {
-        var img = new System.Windows.Controls.Image { Height = 160, Stretch = Stretch.Uniform, HorizontalAlignment = HorizontalAlignment.Center };
-        Task.Run(() => Thumbs.Get(h.Path, 320)).ContinueWith(t => img.Source = t.Result ?? Thumbs.Icon(h.Path, 96), TaskScheduler.FromCurrentSynchronizationContext());
-        var rows = new StackPanel { Margin = new Thickness(0, 8, 0, 0) };
-        void Info(string k, string v) => rows.Children.Add(Ui.Row(Ui.T(k, 11, color: Look.Secondary), Ui.T(v, 11)).Also(r => r.Margin = new Thickness(0, 2, 0, 2)));
-        Info("Kind", h.Dir ? "Folder" : (Path.GetExtension(h.Path).TrimStart('.').ToUpperInvariant() + " file"));
-        if (!h.Dir) Info("Size", Fmt.Bytes(h.Size));
-        Info("Modified", DateTimeOffset.FromUnixTimeSeconds((long)h.Modified).LocalDateTime.ToString("g"));
-        if (h.Used is double u) Info("Last opened", DateTimeOffset.FromUnixTimeSeconds((long)u).LocalDateTime.ToString("g"));
-        return Ui.Card(Ui.V(10, img,
-            Ui.T(h.Name, 14, FontWeights.SemiBold, wrap: true).Also(t => t.TextAlignment = TextAlignment.Center),
-            Ui.T(Platform.Tilde(Path.GetDirectoryName(h.Path) ?? ""), 11, color: Look.Secondary, wrap: true).Also(t => t.TextAlignment = TextAlignment.Center),
-            rows,
-            Ui.H(8, Ui.Btn("Open", () => Platform.Open(h.Path), primary: true, small: true), Ui.Btn("Show in Explorer", () => Platform.Reveal(h.Path), small: true))), 14);
+        var pic = new Border { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Child = Ui.FileIcon(h.Path, h.Dir, 96) };
+        Task.Run(() => Thumbs.Get(h.Path, 320)).ContinueWith(t => { if (t.Result != null) pic.Child = new Image { Source = t.Result, MaxHeight = 140, Stretch = Stretch.Uniform }; }, TaskScheduler.FromCurrentSynchronizationContext());
+        string When(double t) => DateTimeOffset.FromUnixTimeSeconds((long)t).LocalDateTime.ToString("MMMM d, yyyy");
+        var v = Ui.V(4, new Box(Part.Well, pic) { Height = 164, Margin = new Thickness(0, 0, 0, 12) }, Ui.T(h.Name, 16, FontWeights.SemiBold, wrap: true), Ui.T(Platform.Tilde(Path.GetDirectoryName(h.Path) ?? ""), 11, color: Look.Secondary, wrap: true).Also(t => t.Margin = new Thickness(0, 0, 0, 8)),
+            Ui.Fact("Kind", h.Dir ? "Folder" : Kinds.Say(Pane.KindOf(h.Path))), h.Dir ? null! : Ui.Fact("Size", Fmt.Bytes(h.Size)), Ui.Fact("Changed", When(h.Modified)), h.Used is double u ? Ui.Fact("Opened", When(u)) : null!,
+            Ui.H(8, Ui.Btn("Open", () => Platform.Open(h.Path), primary: true), Ui.Btn("Show in File Explorer", () => Platform.Reveal(h.Path))).Also(x => x.Margin = new Thickness(0, 14, 0, 0)));
+        v.Width = 280; v.Margin = new Thickness(12, 0, 0, 0); v.VerticalAlignment = VerticalAlignment.Top;
+        return v;
     }
 
     public static string Ago(double unix)
     {
         if (unix <= 0) return "";
         var d = Time.Now - unix;
-        return d < 60 ? "just now" : d < 3600 ? $"{(int)(d / 60)} min ago" : d < 86_400 ? $"{(int)(d / 3600)} h ago" : d < 86_400 * 2 ? "yesterday" : d < 86_400 * 30 ? $"{(int)(d / 86_400)} days ago" : DateTimeOffset.FromUnixTimeSeconds((long)unix).LocalDateTime.ToString("MMM d, yyyy");
+        return d < 60 ? "just now" : d < 3600 ? $"{ToolPages.Plural((int)(d / 60), "minute")} ago" : d < 86_400 ? $"{ToolPages.Plural((int)(d / 3600), "hour")} ago" : d < 86_400 * 2 ? "yesterday" : d < 86_400 * 30 ? $"{(int)(d / 86_400)} days ago" : DateTimeOffset.FromUnixTimeSeconds((long)unix).LocalDateTime.ToString("MMM d, yyyy");
     }
 }
 
-/// The ? next to the search box: what you can type, with an example of each that runs when clicked.
+/// What you can type in the search box, with examples that run when clicked. Part of Help.
 public static class SearchHelp
 {
     public static readonly (string what, string[] examples)[] Topics =
@@ -482,52 +440,21 @@ public static class SearchHelp
         ("Wi-Fi and Bluetooth", new[] { "wifi off", "bluetooth" }),
         ("Clean up", new[] { "free up space", "empty the recycle bin", "duplicates" }),
         ("Open a tool or page", new[] { "disk map", "startup items", "pdf editor", "settings" }),
-        ("Change the look", new[] { "theme xp", "theme" }),
+        ("Change the look", new[] { "theme ulm", "theme" }),
         ("Your phone", new[] { "pair a phone", "ai alerts" }),
         ("Power", new[] { "sleep" }),
     };
 
-    public static UIElement Button(Shell shell, SearchBox box)
+    public static UIElement List(Shell shell, Action close)
     {
-        var b = Ui.IconBtn("questionmark.circle", () => { }, "What can I type here?", 16);
-        b.Margin = new Thickness(0, 0, 8, 0);
-        b.VerticalAlignment = VerticalAlignment.Center;
-        var pop = new System.Windows.Controls.Primitives.Popup
+        var v = new StackPanel();
+        foreach (var (what, ex) in Topics)
         {
-            PlacementTarget = b, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom, StaysOpen = false,
-            AllowsTransparency = true, PopupAnimation = System.Windows.Controls.Primitives.PopupAnimation.Fade, HorizontalOffset = -300,
-        };
-        b.Click += (_, _) =>
-        {
-            var list = new StackPanel { Margin = new Thickness(16) };
-            list.Children.Add(Ui.T("Search for files or tasks", 14, FontWeights.SemiBold));
-            list.Children.Add(Ui.T("Type any of these. Click one to try it.", 11, color: Look.Secondary).Also(t => t.Margin = new Thickness(0, 2, 0, 10)));
-            foreach (var (what, ex) in Topics)
-            {
-                var row = new WrapPanel { Margin = new Thickness(0, 0, 0, 8) };
-                row.Children.Add(Ui.T(what, 12, FontWeights.Medium).Also(t => { t.Width = 150; t.VerticalAlignment = VerticalAlignment.Center; }));
-                foreach (var e in ex)
-                {
-                    var chip = new Border
-                    {
-                        Background = Look.Bg, BorderBrush = Look.Stroke, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(6),
-                        Padding = new Thickness(8, 3, 8, 3), Margin = new Thickness(0, 0, 6, 4), Cursor = System.Windows.Input.Cursors.Hand,
-                        Child = Ui.T(e, 12, color: Look.Accent, mono: true),
-                    };
-                    var text = e;
-                    chip.MouseLeftButtonUp += (_, _) => { pop.IsOpen = false; box.SetText(text); SearchEngine.Shared.Set(text, shell); shell.Go("search"); };
-                    row.Children.Add(chip);
-                }
-                list.Children.Add(row);
-            }
-            pop.Child = new Border
-            {
-                Background = Look.Card, BorderBrush = Look.Stroke, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(10),
-                Width = 520, Child = list,
-                Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 18, ShadowDepth = 4, Opacity = 0.25 },
-            };
-            pop.IsOpen = !pop.IsOpen;
-        };
-        return b;
+            var row = new WrapPanel { Margin = new Thickness(0, 0, 0, 4) };
+            row.Children.Add(Ui.T(what, 13).Also(t => { t.Width = 150 * Math.Max(1, Look.TextScale); t.VerticalAlignment = VerticalAlignment.Center; }));
+            foreach (var e in ex) { var text = e; row.Children.Add(new Press(Part.Chip, Ui.Lbl(e), () => { close(); if (shell.HeaderSearch is { } b) b.SetText(text); else { SearchEngine.Shared.Set(text, shell); shell.Go("search"); } }, e) { Height = Skin.Current.HeightOf(Part.Chip), Margin = new Thickness(0, 0, 8, 6) }); }
+            v.Children.Add(row);
+        }
+        return v;
     }
 }

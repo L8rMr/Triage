@@ -24,6 +24,17 @@ public static class Hotkeys
     [DllImport("user32.dll")] static extern bool UnregisterHotKey(IntPtr hWnd, int id);
     const uint ALT = 1, CTRL = 2, SHIFT = 4, NOREPEAT = 0x4000;
 
+    /// A shortcut that belongs to the theme that's on (Ctrl+Alt+S). False when another app has it.
+    public static bool Extra(string? keys, Action? act)
+    {
+        const int id = 9;
+        actions.Remove(id); if (sink != null) UnregisterHotKey(sink.Handle, id); extra = null;
+        if (keys == null || act == null) return true;
+        actions[id] = act; extra = keys;
+        return sink == null || Parse(keys) is { } k && RegisterHotKey(sink.Handle, id, k.mods | NOREPEAT, k.vk);
+    }
+    static string? extra;
+
     static HwndSource? sink;
     static readonly Dictionary<int, Action> actions = new();
     public static readonly List<string> Failed = new();
@@ -32,7 +43,7 @@ public static class Hotkeys
     {
         (1, "Alt+Space", "Search from anywhere", ALT, 0x20),
         (2, "Ctrl+Shift+2", "Grab text from the screen", CTRL | SHIFT, 0x32),
-        (3, "Alt+Shift+V", "Clipboard history", ALT | SHIFT, 0x56),
+        (3, "Alt+Shift+V", "Things you copied", ALT | SHIFT, 0x56),
     };
 
     /// The game overlay's: off until you use it, and the keys are yours to pick. (Not Ctrl+Shift+O: browsers and code editors use it.)
@@ -106,6 +117,7 @@ public static class Hotkeys
         actions[4] = GameOverlay.Toggle;
         actions[5] = GameOverlay.NextSpot;
         foreach (var o in Own) Register(o.id);
+        if (extra != null && actions.TryGetValue(9, out var theirs)) Extra(extra, theirs);
         foreach (var (id, keys, _, mods, vk) in All)
             if (Store.Bool("hotkey." + id, true) && !RegisterHotKey(sink.Handle, id, mods | NOREPEAT, vk)) Failed.Add(keys);
     }
@@ -122,14 +134,25 @@ public static class Hotkeys
     }
 }
 
-/// A floating panel that answers from any app: files, math, money, Triage actions (like the Mac's ⌥Space panel).
-public sealed class QuickSearch : Window
+/// A panel that floats on the desktop, in the theme's own frame.
+public abstract class FloatingPanel : Window
+{
+    protected FloatingPanel()
+    {
+        WindowStyle = WindowStyle.None; AllowsTransparency = true; Background = Brushes.Transparent; ResizeMode = ResizeMode.NoResize; Topmost = true; ShowInTaskbar = false; SizeToContent = SizeToContent.Height; WindowStartupLocation = WindowStartupLocation.Manual;
+        FontFamily = Skin.Current.Font; Foreground = Look.Text;
+        TextOptions.SetTextFormattingMode(this, Skin.Current.Formatting(VisualTreeHelper.GetDpi(this).DpiScaleX)); TextOptions.SetTextRenderingMode(this, Skin.Current.Smooth ? TextRenderingMode.Auto : TextRenderingMode.Aliased);
+    }
+}
+
+/// Search that answers from any app: files, math, money, and things to do.
+public sealed class QuickSearch : FloatingPanel
 {
     static QuickSearch? open;
     readonly TextBox box;
-    readonly StackPanel list = new();
+    readonly StackPanel list = new() { Margin = new Thickness(8, 0, 8, 0) };
     int selected;
-    List<(string title, string sub, ImageSource? icon, string symbol, Action run)> rows = new();
+    List<(string title, string sub, Func<FrameworkElement> icon, Action run)> rows = new();
 
     public static void Toggle()
     {
@@ -142,18 +165,11 @@ public sealed class QuickSearch : Window
 
     QuickSearch()
     {
-        WindowStyle = WindowStyle.None; AllowsTransparency = true; Background = Brushes.Transparent; ResizeMode = ResizeMode.NoResize;
-        Topmost = true; ShowInTaskbar = false; Width = 680; SizeToContent = SizeToContent.Height;
-        WindowStartupLocation = WindowStartupLocation.Manual;
+        Width = 680; Title = "Search";
         var wa = SystemParameters.WorkArea;
         Left = wa.Left + (wa.Width - Width) / 2; Top = wa.Top + wa.Height * 0.22;
-        box = new TextBox
-        {
-            BorderThickness = new Thickness(0), Background = Brushes.Transparent, Foreground = Look.Text, FontSize = 22, FontFamily = Look.Font,
-            CaretBrush = Look.Accent, VerticalContentAlignment = VerticalAlignment.Center,
-        };
-        var hint = Ui.T("Search files, or type “100 usd to eur”, “quit chrome”, “wifi off”…", 22, color: Look.Tertiary).Also(t => { t.IsHitTestVisible = false; t.Margin = new Thickness(3, 0, 0, 0); t.VerticalAlignment = VerticalAlignment.Center; });
-        box.TextChanged += (_, _) => { hint.Visibility = box.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed; Engine.Set(box.Text, Shell()); };
+        box = Ui.Field("", "Find a file, or say what you want done"); box.HorizontalAlignment = HorizontalAlignment.Stretch; box.FontSize = 20 * Look.TextScale; box.Height = 52; box.BorderThickness = new Thickness(0);
+        box.TextChanged += (_, _) => Engine.Set(box.Text, Shell());
         box.PreviewKeyDown += (_, e) =>
         {
             if (e.Key == Key.Escape) { Close(); e.Handled = true; }
@@ -161,21 +177,14 @@ public sealed class QuickSearch : Window
             else if (e.Key == Key.Up) { Move(-1); e.Handled = true; }
             else if (e.Key == Key.Enter) { Run(); e.Handled = true; }
         };
-        var field = new Grid { Height = 52 };
-        field.Children.Add(hint); field.Children.Add(box);
         var top = new DockPanel { Margin = new Thickness(18, 4, 18, 4) };
-        var icon = Ui.Icon("magnifyingglass", 20, Look.Accent).Also(i => i.Margin = new Thickness(0, 0, 12, 0));
+        var icon = Ui.Icon("search", 22, Look.Accent).Also(i => i.Margin = new Thickness(0, 0, 4, 0));
         DockPanel.SetDock(icon, Dock.Left);
-        top.Children.Add(icon); top.Children.Add(field);
-        var v = new StackPanel();
+        top.Children.Add(icon); top.Children.Add(box);
+        var v = new StackPanel { Margin = new Thickness(0, 4, 0, 8) };
         v.Children.Add(top);
-        v.Children.Add(new ScrollViewer { Content = list, MaxHeight = 430, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
-        Content = new Border
-        {
-            Child = v, Background = Look.Card, BorderBrush = Look.Stroke, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(Math.Max(8, Math.Min(16, Look.Radius + 4))),
-            Margin = new Thickness(18), Padding = new Thickness(0, 4, 0, 8),
-            Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 30, ShadowDepth = 6, Opacity = 0.45 },
-        };
+        v.Children.Add(Ui.Scroller(list).Also(x => x.MaxHeight = 430));
+        Content = Skin.Current.PanelFrame(v);
         Engine.Changed += Fill;
         Deactivated += (_, _) => { if (IsLoaded) Close(); };
         Closed += (_, _) => { Engine.Changed -= Fill; open = null; };
@@ -199,12 +208,12 @@ public sealed class QuickSearch : Window
         if (Engine.Answer != null)
         {
             var a = Engine.Answer;
-            rows.Add(("= " + a, Engine.AnswerCaption ?? "Enter copies it", null, "function", () => { Clipboard.SetText(a); }));
+            rows.Add((a, Engine.AnswerCaption ?? "Return copies it", () => Ui.Icon("check", 16, Look.Accent), () => { Clipboard.SetText(a); }));
         }
         foreach (var c in Engine.Commands)
         {
             var cmd = c;
-            rows.Add((c.Title, c.Subtitle.Length > 0 ? c.Subtitle : "Triage action", null, c.Symbol, () =>
+            rows.Add((c.Title, c.Subtitle, () => Ui.Icon(cmd.Symbol, 16, Look.Accent), () =>
             {
                 cmd.Run();
                 if (!StaysHidden.Contains(cmd.Id) && !cmd.Id.StartsWith("quit-") && !cmd.Id.StartsWith("theme-")) TriageApplication.Current.ShowMain();
@@ -213,7 +222,7 @@ public sealed class QuickSearch : Window
         foreach (var h in Engine.Hits.Take(40))
         {
             var hit = h;
-            rows.Add((h.Name, Platform.Tilde(System.IO.Path.GetDirectoryName(h.Path) ?? ""), Thumbs.Icon(h.Path, 32), "doc", () => Platform.Open(hit.Path)));
+            rows.Add((h.Name, Platform.Tilde(System.IO.Path.GetDirectoryName(h.Path) ?? ""), () => Ui.FileIcon(hit.Path, hit.Dir), () => Platform.Open(hit.Path)));
         }
         selected = Math.Clamp(selected, 0, Math.Max(0, rows.Count - 1));
         Draw();
@@ -223,20 +232,13 @@ public sealed class QuickSearch : Window
     {
         list.Children.Clear();
         if (rows.Count == 0 && box.Text.Length > 0)
-            list.Children.Add(Ui.T(Engine.Searching ? "Searching…" : "Nothing found", 13, color: Look.Secondary).Also(t => t.Margin = new Thickness(56, 8, 0, 8)));
+            list.Children.Add(Ui.T(Engine.Searching ? "Looking" : "Nothing found. Try fewer words.", 13, color: Look.Secondary).Also(t => t.Margin = new Thickness(12, 8, 0, 8)));
         for (var i = 0; i < rows.Count; i++)
         {
-            var (title, sub, icon, symbol, _) = rows[i];
-            var idx = i;
-            UIElement lead = icon != null ? new Image { Source = icon, Width = 26, Height = 26 } : new Border { Width = 26, Height = 26, CornerRadius = new CornerRadius(7), Background = Look.Accent, Child = Ui.Icon(symbol, 13, Brushes.White) };
-            var r = new Border
-            {
-                Child = Ui.H(12, lead, Ui.V(1, Ui.T(title, 14, FontWeights.Medium), Ui.T(sub, 11, color: Look.Secondary))),
-                Padding = new Thickness(14, 6, 14, 6), Margin = new Thickness(8, 1, 8, 1), CornerRadius = new CornerRadius(9), Cursor = Cursors.Hand,
-                Background = i == selected ? Look.B(Look.AccentRGB, 60) : Brushes.Transparent,
-            };
-            r.MouseLeftButtonUp += (_, _) => { selected = idx; Run(); };
-            list.Children.Add(r);
+            var (title, sub, icon, _) = rows[i]; var idx = i;
+            var r = new RowBox { Child = Ui.H(14, icon(), Ui.V(0, Ui.T(title, 13), sub.Length > 0 ? Ui.T(sub, 11, color: Look.Secondary) : null!)), Padding = new Thickness(12, 6, 12, 6), MinHeight = 34, On = i == selected };
+            r.Does(() => { selected = idx; Run(); }); list.Children.Add(r);
+            if (i == selected) Dispatcher.BeginInvoke(() => r.BringIntoView(), System.Windows.Threading.DispatcherPriority.Loaded);
         }
     }
 
@@ -253,7 +255,7 @@ public sealed class QuickSearch : Window
 }
 
 /// Clipboard history in a little list by the pointer: pick one and it's pasted into the app you were in.
-public sealed class ClipPopup : Window
+public sealed class ClipPopup : FloatingPanel
 {
     static ClipPopup? open;
     [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
@@ -280,14 +282,12 @@ public sealed class ClipPopup : Window
     ClipPopup()
     {
         previous = GetForegroundWindow();
-        WindowStyle = WindowStyle.None; AllowsTransparency = true; Background = Brushes.Transparent; ResizeMode = ResizeMode.NoResize;
-        Topmost = true; ShowInTaskbar = false; Width = 420; SizeToContent = SizeToContent.Height;
-        WindowStartupLocation = WindowStartupLocation.Manual;
+        Width = 420; Title = "Clipboard";
         GetCursorPos(out var p);
         var dpi = GetDpiForSystem() / 96.0;
         var wa = SystemParameters.WorkArea;
         Left = Math.Min(p.X / dpi, wa.Right - Width - 10); Top = Math.Min(p.Y / dpi + 12, wa.Bottom - 480);
-        filter = Ui.Field("", "Type to filter · Enter pastes");
+        filter = Ui.Field("", "Type to find one. Return pastes it.");
         filter.TextChanged += (_, _) => { selected = 0; Fill(); };
         filter.PreviewKeyDown += (_, e) =>
         {
@@ -297,14 +297,10 @@ public sealed class ClipPopup : Window
             else if (e.Key == Key.Enter) { Paste(); e.Handled = true; }
             else if (e.Key >= Key.D1 && e.Key <= Key.D9 && (Keyboard.Modifiers & ModifierKeys.Control) != 0) { selected = e.Key - Key.D1; Paste(); e.Handled = true; }
         };
-        var v = Ui.V(8, Ui.Row(Ui.T("Clipboard", 13, FontWeights.SemiBold), Ui.T("Alt+Shift+V", 10, color: Look.Tertiary, mono: true)), filter,
-            new ScrollViewer { Content = list, MaxHeight = 380, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
-        Content = new Border
-        {
-            Child = v, Background = Look.Card, BorderBrush = Look.Stroke, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(Math.Max(8, Math.Min(14, Look.Radius + 2))),
-            Padding = new Thickness(12), Margin = new Thickness(14),
-            Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 24, ShadowDepth = 4, Opacity = 0.4 },
-        };
+        filter.HorizontalAlignment = HorizontalAlignment.Stretch;
+        var v = Ui.V(10, Ui.Row(Ui.Head("Clipboard"), Ui.T("Alt+Shift+V", 11, color: Look.Secondary)), filter, Ui.Scroller(list).Also(x => x.MaxHeight = 380));
+        v.Margin = new Thickness(14);
+        Content = Skin.Current.PanelFrame(v);
         Deactivated += (_, _) => { if (IsLoaded) Close(); };
         Closed += (_, _) => open = null;
         Fill();
@@ -320,20 +316,18 @@ public sealed class ClipPopup : Window
     void Draw()
     {
         list.Children.Clear();
-        if (shown.Count == 0) list.Children.Add(Ui.T("Nothing copied yet", 12, color: Look.Secondary).Also(t => t.Margin = new Thickness(4, 6, 0, 6)));
+        if (shown.Count == 0) list.Children.Add(Ui.T(filter.Text.Length > 0 ? "Nothing matches." : "Nothing copied yet.", 13, color: Look.Secondary).Also(t => t.Margin = new Thickness(4, 6, 0, 6)));
         for (var i = 0; i < shown.Count; i++)
         {
             var c = shown[i]; var idx = i;
-            var text = c.Text.Replace("\r", " ").Replace("\n", " ⏎ ");
+            var text = c.Text.Replace("\r", " ").Replace("\n", " ");
             if (text.Length > 140) text = text[..140] + "…";
-            var r = new Border
+            var r = new RowBox
             {
-                Child = Ui.Row(Ui.H(8, Ui.T(i < 9 ? $"{i + 1}" : " ", 10, color: Look.Tertiary, mono: true).Also(t => t.Width = 12), Ui.T(text, 12, mono: c.Kind == "code").Also(t => t.MaxWidth = 300)),
-                    c.Pinned ? Ui.Icon("pin", 10, Look.Accent) : Ui.T(SearchPage.Ago(c.Date), 9, color: Look.Tertiary)),
-                Padding = new Thickness(8, 5, 8, 5), CornerRadius = new CornerRadius(7), Cursor = Cursors.Hand,
-                Background = i == selected ? Look.B(Look.AccentRGB, 60) : Brushes.Transparent, ToolTip = c.Text.Length > 140 ? c.Text[..Math.Min(1500, c.Text.Length)] : null,
+                Child = Ui.Row(Ui.H(10, Ui.T(i < 9 ? $"{i + 1}" : "", 11, color: Look.Secondary).Also(t => t.Width = 12), Ui.T(text, 13, mono: c.Kind == "code").Also(t => t.MaxWidth = 250)), c.Pinned ? Ui.Icon("pin", 11, Look.Accent) : Ui.T(SearchPage.Ago(c.Date), 11, color: Look.Secondary)),
+                Padding = new Thickness(8, 6, 8, 6), MinHeight = 30, On = i == selected, ToolTip = c.Text.Length > 140 ? c.Text[..Math.Min(1500, c.Text.Length)] : null,
             };
-            r.MouseLeftButtonUp += (_, _) => { selected = idx; Paste(); };
+            r.Does(() => { selected = idx; Paste(); });
             list.Children.Add(r);
         }
     }
@@ -406,7 +400,7 @@ public sealed class TextGrab : Window
         {
             HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 24, 0, 0),
             Background = new SolidColorBrush(Color.FromArgb(200, 20, 20, 20)), CornerRadius = new CornerRadius(14), Padding = new Thickness(14, 6, 14, 7), IsHitTestVisible = false,
-            Child = Ui.T("Drag over the text to copy it · Esc to cancel", 13, FontWeights.Medium, Brushes.White),
+            Child = Ui.T("Drag over the text to copy it. Esc to cancel.", 13, FontWeights.SemiBold, Brushes.White),
         });
         Content = g;
         SourceInitialized += (_, _) =>
@@ -469,12 +463,12 @@ public sealed class TextGrab : Window
             ras.Seek(0);
             var dec = await Windows.Graphics.Imaging.BitmapDecoder.CreateAsync(ras);
             using var sb = await dec.GetSoftwareBitmapAsync(Windows.Graphics.Imaging.BitmapPixelFormat.Bgra8, Windows.Graphics.Imaging.BitmapAlphaMode.Premultiplied);
-            var engine = Windows.Media.Ocr.OcrEngine.TryCreateFromUserProfileLanguages() ?? throw new Exception("Windows has no text-recognition language installed");
+            var engine = Windows.Media.Ocr.OcrEngine.TryCreateFromUserProfileLanguages() ?? throw new Exception("Windows has no language installed that it can read text in.");
             var result = await engine.RecognizeAsync(sb);
             var text = string.Join(Environment.NewLine, result.Lines.Select(l => l.Text)).Trim();
-            if (text.Length == 0) { Note("No text found there"); return; }
+            if (text.Length == 0) { Note("There's no text there."); return; }
             ClipboardStore.Shared.CopyText(text);
-            Note($"Copied {text.Split(Environment.NewLine).Length} line{(text.Contains(Environment.NewLine) ? "s" : "")}: “{(text.Length > 60 ? text[..60] + "…" : text)}”");
+            Note($"Copied “{(text.Length > 60 ? text[..60] + "…" : text)}”.");
         }
         catch (Exception e) { Note("Couldn't read text: " + e.Message); }
 

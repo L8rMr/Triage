@@ -140,16 +140,16 @@ public sealed class PdfEditorPage : PageBase
     async void Open(string file)
     {
         PdfText.Clear();
-        if (dirty && MessageBox.Show("Discard your changes to the open PDF?", "PDF Editor", MessageBoxButton.OKCancel) != MessageBoxResult.OK) return;
+        if (dirty && !Ui.Confirm("Open another PDF without saving this one?", "What you changed in it is lost.", "Don't Save", "PDF Editor", danger: true)) return;
         path = file; pages.Clear(); marks.Clear(); undo.Clear(); selected = null; dirty = false;
-        status = "Opening…"; Render();
+        status = "Opening"; Render();
         try
         {
             var refs = await Load(file);
             pages.AddRange(refs);
             status = "";
         }
-        catch (Exception e) { status = "Couldn't open it: " + e.Message; path = null; }
+        catch (Exception e) { status = "It couldn't be opened. " + e.Message; path = null; }
         Render();
     }
 
@@ -208,25 +208,12 @@ public sealed class PdfEditorPage : PageBase
     {
         if (path == null)
         {
-            var col = new StackPanel();
-            col.Children.Add(ToolPages.Title("pdf"));
-            var drop = Ui.Card(Ui.V(10, Ui.Icon("doc.richtext", 36, Look.Accent),
-                Ui.T("Drop a PDF here", 16, FontWeights.SemiBold), Ui.T("or", 12, color: Look.Secondary),
-                Ui.Btn("Open a PDF…", Choose, primary: true),
-                status.Length > 0 ? (UIElement)Ui.T(status, 12, color: Look.Warn, wrap: true) : new Border()).Also(s => s.HorizontalAlignment = HorizontalAlignment.Center), 40);
-            drop.Margin = new Thickness(0, 20, 0, 0);
-            col.Children.Add(drop);
             var recent = Store.Load<List<string>>("pdf-recent.json")?.Where(File.Exists).Take(8).ToList() ?? new();
-            if (recent.Count > 0)
+            return ToolPages.Page("pdf", null, "Sign, fill, highlight, hide words for good, and put pages in order.", null, new UIElement?[]
             {
-                col.Children.Add(Ui.Caps("Recent").Also(t => t.Margin = new Thickness(0, 22, 0, 8)));
-                foreach (var r in recent)
-                {
-                    var f = r;
-                    col.Children.Add(Table.Row(new[] { new Col("", 0) }, new UIElement?[] { Ui.H(8, new System.Windows.Controls.Image { Source = Thumbs.Icon(f, 32), Width = 18, Height = 18 }, Ui.T(System.IO.Path.GetFileName(f), 13), Ui.T(Platform.Tilde(System.IO.Path.GetDirectoryName(f) ?? ""), 11, color: Look.Tertiary)) }, click: () => Open(f)));
-                }
-            }
-            return Ui.Scroll(col);
+                status.Length > 0 ? Ui.Trouble(status) : null, Ui.Empty("pdf", "Drop a PDF here.", "Or open one. The original stays as it is until you save.", Ui.Btn("Open a PDF…", Choose, primary: true)),
+                recent.Count == 0 ? null : Ui.Section("Opened lately", null, Ui.Rows(recent.Select(f => (UIElement?)Ui.Item(Ui.FileIcon(f), System.IO.Path.GetFileName(f), Platform.Tilde(System.IO.Path.GetDirectoryName(f) ?? ""), null, () => Open(f))))),
+            });
         }
 
         var dock = new DockPanel();
@@ -266,54 +253,31 @@ public sealed class PdfEditorPage : PageBase
 
     UIElement Toolbar()
     {
-        Border ToolBtn(string id, string symbol, string tip)
+        FrameworkElement Tool(string id, UIElement picture, string name, string tip) => new Press(Part.Icon, picture, () =>
         {
-            var on = tool == id;
-            var b = new Border
-            {
-                Width = 34, Height = 30, CornerRadius = new CornerRadius(7), Cursor = Cursors.Hand, ToolTip = tip,
-                Background = on ? Look.Accent : Brushes.Transparent, Child = Ui.Icon(symbol, 14, on ? Brushes.White : Look.Text),
-            };
-            b.MouseLeftButtonUp += (_, _) =>
-            {
-                if (id == "image") { AddImage(); return; }
-                if (id == "sign") { Sign(); return; }
-                tool = id; selected = null; Render();
-            };
-            return b;
-        }
-        var tools = Ui.H(2,
-            ToolBtn("select", "text.cursor", "Select and move (Esc)"),
-            ToolBtn("text", "character.cursor.ibeam", "Add text: click where it goes"),
-            ToolBtn("replace", "pencil", "Edit text: click any line to change it in its own font, size, and color. Or drag to cover an area and type over it"),
-            ToolBtn("highlight", "highlighter", "Highlight: drag across"),
-            ToolBtn("redact", "eye.slash", "Redact: drag across. The text underneath is really removed when you save"),
-            ToolBtn("ink", "signature", "Draw"),
-            ToolBtn("sign", "signature", "Sign: draw or reuse your signature"),
-            ToolBtn("image", "photo", "Add an image"));
-        var fonts = new ComboBox { Width = 140, ItemsSource = new[] { "Arial", "Times New Roman", "Calibri", "Segoe UI", "Georgia", "Courier New", "Verdana", "Helvetica" }, SelectedItem = font, IsEditable = true, Text = font };
-        fonts.SelectionChanged += (_, _) => { if (fonts.SelectedItem is string f) { font = f; Store.Set("pdf.font", f); ApplyStyle(); } };
-        var sizes = new ComboBox { Width = 60, ItemsSource = new[] { 8, 9, 10, 11, 12, 14, 16, 18, 24, 32, 48 }, IsEditable = true, Text = size.ToString("0.#") };
-        sizes.LostFocus += (_, _) => { if (double.TryParse(sizes.Text, out var v) && v is > 3 and < 200) { size = v; Store.Set("pdf.size", v); ApplyStyle(); } };
-        sizes.SelectionChanged += (_, _) => { if (sizes.SelectedItem is int v) { size = v; Store.Set("pdf.size", (double)v); ApplyStyle(); } };
-        var swatches = Ui.H(4, new[] { Colors.Black, Color.FromRgb(0x1F, 0x4E, 0xD8), Color.FromRgb(0xD0, 0x21, 0x21), Color.FromRgb(0x1E, 0x8E, 0x3E) }.Select(c =>
+            if (id == "image") { AddImage(); return; }
+            if (id == "sign") { Sign(); return; }
+            tool = id; selected = null; Render();
+        }, name) { On = tool == id, ToolTip = tip, Height = 32, MinWidth = 32, Padding = new Thickness(8, 0, 8, 0) };
+        UIElement Word(string t) => Ui.Lbl(t, 13, FontWeights.SemiBold);
+        var tools = new WrapPanel { Children =
         {
-            var e = new Ellipse { Width = 18, Height = 18, Fill = new SolidColorBrush(c), Stroke = c == color ? Look.Accent : Look.Stroke, StrokeThickness = c == color ? 2.5 : 1, Cursor = Cursors.Hand };
-            e.MouseLeftButtonUp += (_, _) => { color = c; ApplyStyle(); Render(); };
-            return (UIElement)e;
-        }).ToArray());
-        var right = Ui.H(6,
-            Ui.IconBtn("arrow.uturn.backward", Undo, "Undo (Ctrl+Z)").Also(b => b.IsEnabled = undo.Count > 0),
-            Ui.T($"{Math.Round(zoom * 100)}%", 11, color: Look.Secondary).Also(t => { t.Cursor = Cursors.Hand; t.MouseLeftButtonUp += (_, _) => { zoom = 1; Render(); }; t.ToolTip = "Ctrl + scroll to zoom; click for 100%"; }),
-            Ui.Btn("Save", () => Save(path!), primary: dirty, small: true),
-            Ui.Btn("Save As…", () => { var d = new Microsoft.Win32.SaveFileDialog { Filter = "PDF|*.pdf", FileName = System.IO.Path.GetFileNameWithoutExtension(path) + " edited.pdf" }; if (d.ShowDialog() == true) Save(d.FileName); }, small: true),
-            Ui.Btn("Close", () => { if (dirty && MessageBox.Show("Close without saving?", "PDF Editor", MessageBoxButton.OKCancel) != MessageBoxResult.OK) return; path = null; pages.Clear(); marks.Clear(); dirty = false; Render(); }, small: true));
-        var title = Ui.V(0, Ui.T(System.IO.Path.GetFileName(path) + (dirty ? " •" : ""), 13, FontWeights.SemiBold), Ui.T(status.Length > 0 ? status : $"{pages.Count} page{(pages.Count == 1 ? "" : "s")}", 10, color: Look.Secondary));
-        var strip = new DockPanel { Margin = new Thickness(14, 8, 14, 8) };
-        DockPanel.SetDock(title, Dock.Left); strip.Children.Add(title);
-        DockPanel.SetDock(right, Dock.Right); strip.Children.Add(right);
-        strip.Children.Add(Ui.H(12, tools, fonts, sizes, swatches).Also(h => h.HorizontalAlignment = HorizontalAlignment.Center));
-        return new Border { Child = strip, BorderBrush = Look.Stroke, BorderThickness = new Thickness(0, 0, 0, 1) };
+            Tool("select", Word("Move"), "Move", "Pick something and move it (Esc)"), Tool("text", Word("Text"), "Add text", "Click where the words go"),
+            Tool("replace", Word("Change"), "Change text", "Click any line to change it in its own font, size, and color. Or drag over an area and type there"), Tool("highlight", Word("Highlight"), "Highlight", "Drag across"),
+            Tool("redact", Word("Hide"), "Hide for good", "Drag across. The words underneath are really gone when you save"), Tool("ink", Word("Draw"), "Draw", "Draw on the page"), Tool("sign", Word("Sign"), "Sign", "Draw your signature, or use the one you saved"), Tool("image", Word("Picture"), "Add a picture", "Put a picture on the page"),
+        } };
+        var fonts = Ui.Combo(new[] { "Arial", "Times New Roman", "Calibri", "Segoe UI", "Georgia", "Courier New", "Verdana", "Helvetica" }.Append(font).Distinct().Select(f => (f, f)), font, f => { font = f; Store.Set("pdf.font", f); ApplyStyle(); }, 150, "Font");
+        var sizes = Ui.Combo(new double[] { 8, 9, 10, 11, 12, 14, 16, 18, 24, 32, 48 }.Append(size).Distinct().OrderBy(v => v).Select(v => (v, v.ToString("0.#"))), size, v => { size = v; Store.Set("pdf.size", v); ApplyStyle(); }, 76, "Size"); sizes.MinWidth = 60;
+        var swatches = Ui.H(2, new[] { (Colors.Black, "Black"), (Color.FromRgb(0x1F, 0x4E, 0xD8), "Blue"), (Color.FromRgb(0xD0, 0x21, 0x21), "Red"), (Color.FromRgb(0x1E, 0x8E, 0x3E), "Green") }.Select(c =>
+            (UIElement)new Press(Part.Icon, new Ellipse { Width = 18, Height = 18, Fill = new SolidColorBrush(c.Item1), Stroke = c.Item1 == color ? Look.Accent : Look.Stroke, StrokeThickness = c.Item1 == color ? 2.5 : 1 }, () => { color = c.Item1; ApplyStyle(); Render(); }, c.Item2) { Width = 28, Height = 28, Padding = new Thickness(0), ToolTip = c.Item2 }).ToArray());
+        var right = Ui.H(8,
+            Ui.IconBtn("undo", Undo, "Undo (Ctrl+Z)").Also(b => b.IsEnabled = undo.Count > 0), Ui.Link($"{Math.Round(zoom * 100)}%", () => { zoom = 1; Render(); }).Also(l => l.ToolTip = "Ctrl and the wheel to come closer. Click for 100%"),
+            Ui.Btn("Close", () => { if (dirty && !Ui.Confirm("Close without saving?", "What you changed is lost.", "Don't Save", "PDF Editor", danger: true)) return; path = null; pages.Clear(); marks.Clear(); dirty = false; Render(); }),
+            Ui.Btn("Save As…", () => { var d = new Microsoft.Win32.SaveFileDialog { Filter = "PDF|*.pdf", FileName = System.IO.Path.GetFileNameWithoutExtension(path) + " edited.pdf" }; if (d.ShowDialog() == true) Save(d.FileName); }), Ui.Btn("Save", () => Save(path!), primary: true).Also(b => b.IsEnabled = dirty));
+        var say = Ui.T(status.Length > 0 ? status + "." : $"{ToolPages.Plural(pages.Count, "page")}{(dirty ? ", not saved yet" : "")}", 11, color: Look.Secondary);
+        var top = Skin.Current.PaneHead(System.IO.Path.GetFileName(path)!, say, new Border(), right, false, true);
+        var line = new WrapPanel(); foreach (FrameworkElement e in new FrameworkElement[] { tools, fonts, sizes, swatches }) { e.Margin = new Thickness(0, 0, 12, 6); line.Children.Add(e); }
+        return new Border { Child = Ui.V(2, top, line), BorderBrush = Look.Stroke, BorderThickness = new Thickness(0, 0, 0, 1), Padding = new Thickness(Skin.Current.T.Pad, 14, 26, 2) };
     }
 
     void ApplyStyle()
@@ -332,26 +296,21 @@ public sealed class PdfEditorPage : PageBase
             var idx = i;
             var p = pages[i];
             var img = new System.Windows.Controls.Image { Source = p.Image, Width = 96, LayoutTransform = new RotateTransform(p.Rotate) };
-            var cell = Ui.V(4, new Border { Child = img, BorderBrush = Look.Stroke, BorderThickness = new Thickness(1), Background = Brushes.White }, Ui.T($"{i + 1}", 10, color: Look.Secondary).Also(t => t.HorizontalAlignment = HorizontalAlignment.Center));
-            var b = new Border { Child = cell, Padding = new Thickness(6), CornerRadius = new CornerRadius(8), Cursor = Cursors.Hand, Background = Brushes.Transparent };
-            b.MouseLeftButtonUp += (_, _) => ScrollTo(idx);
+            var cell = Ui.V(4, new Border { Child = img, BorderBrush = Look.Stroke, BorderThickness = new Thickness(1), Background = Brushes.White }, Ui.T($"{i + 1}", 11, color: Look.Secondary).Also(t => t.HorizontalAlignment = HorizontalAlignment.Center));
+            var b = new Press(Part.Row, cell, () => ScrollTo(idx), $"Page {i + 1}") { Padding = new Thickness(8), HorizontalContentAlignment = HorizontalAlignment.Center };
             var m = new ContextMenu();
-            m.Items.Add(Shell.Menu("Rotate right", () => { p.Rotate = (p.Rotate + 90) % 360; dirty = true; Render(); }));
-            m.Items.Add(Shell.Menu("Rotate left", () => { p.Rotate = (p.Rotate + 270) % 360; dirty = true; Render(); }));
-            if (idx > 0) m.Items.Add(Shell.Menu("Move up", () => MovePage(idx, idx - 1)));
-            if (idx < pages.Count - 1) m.Items.Add(Shell.Menu("Move down", () => MovePage(idx, idx + 1)));
-            m.Items.Add(Shell.Menu("Duplicate page", () => { pages.Insert(idx + 1, new PageRef { Source = p.Source, Rotate = p.Rotate, Image = p.Image, SizePt = p.SizePt, File = p.File }); ShiftMarks(idx + 1, 1); dirty = true; Render(); }));
-            m.Items.Add(Shell.Menu("Insert pages from another PDF after this…", () => InsertFrom(idx + 1)));
+            m.Items.Add(Shell.Menu("Turn Right", () => { p.Rotate = (p.Rotate + 90) % 360; dirty = true; Render(); }));
+            m.Items.Add(Shell.Menu("Turn Left", () => { p.Rotate = (p.Rotate + 270) % 360; dirty = true; Render(); }));
+            if (idx > 0) m.Items.Add(Shell.Menu("Move Up", () => MovePage(idx, idx - 1)));
+            if (idx < pages.Count - 1) m.Items.Add(Shell.Menu("Move Down", () => MovePage(idx, idx + 1)));
+            m.Items.Add(Shell.Menu("Make a Copy", () => { pages.Insert(idx + 1, new PageRef { Source = p.Source, Rotate = p.Rotate, Image = p.Image, SizePt = p.SizePt, File = p.File }); ShiftMarks(idx + 1, 1); dirty = true; Render(); }));
+            m.Items.Add(Shell.Menu("Add Pages from Another PDF…", () => InsertFrom(idx + 1)));
             m.Items.Add(new Separator());
-            if (pages.Count > 1) m.Items.Add(Shell.Menu("Delete page", () => { Snapshot(); marks.RemoveAll(x => x.Page == idx); pages.RemoveAt(idx); ShiftMarks(idx + 1, -1); Render(); }));
+            if (pages.Count > 1) m.Items.Add(Shell.Menu("Remove This Page", () => { Snapshot(); marks.RemoveAll(x => x.Page == idx); pages.RemoveAt(idx); ShiftMarks(idx + 1, -1); Render(); }));
             b.ContextMenu = m;
             v.Children.Add(b);
         }
-        return new Border
-        {
-            Child = new ScrollViewer { Content = v, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Width = 132 },
-            BorderBrush = Look.Stroke, BorderThickness = new Thickness(0, 0, 1, 0), Background = Look.Sidebar,
-        };
+        return new Border { Child = new Box(Part.Side, Ui.Scroller(v).Also(x => x.Width = 140)) { Padding = new Thickness(0) }, BorderBrush = Look.Stroke, BorderThickness = new Thickness(0, 0, 1, 0) };
     }
 
     void ScrollTo(int idx)
@@ -382,7 +341,7 @@ public sealed class PdfEditorPage : PageBase
             pages.InsertRange(at, refs);
             dirty = true; Render();
         }
-        catch (Exception e) { Shell.Toast("Couldn't read that PDF: " + e.Message); }
+        catch (Exception e) { Shell.Toast("That PDF couldn't be read. " + e.Message); }
     }
 
     // MARK: One page with its marks
@@ -467,7 +426,7 @@ public sealed class PdfEditorPage : PageBase
                 if (hover == null) { hover = new Rectangle { Stroke = Look.Accent, StrokeThickness = 1.2, StrokeDashArray = new DoubleCollection { 3, 2 }, Fill = new SolidColorBrush(Color.FromArgb(28, 0, 120, 255)), IsHitTestVisible = false, RadiusX = 2, RadiusY = 2 }; canvas.Children.Add(hover); }
                 hover.Visibility = Visibility.Visible;
                 Canvas.SetLeft(hover, l.Cover.X * w); Canvas.SetTop(hover, l.Cover.Y * h); hover.Width = l.Cover.Width * w; hover.Height = l.Cover.Height * h;
-                hover.ToolTip = $"{l.Font}{(l.Bold ? " Bold" : "")}{(l.Italic ? " Italic" : "")} · {l.Size:0.#} pt";
+                hover.ToolTip = $"{l.Font}{(l.Bold ? " Bold" : "")}{(l.Italic ? " Italic" : "")}, {l.Size:0.#} pt";
                 canvas.Cursor = Cursors.IBeam;
                 return;
             }
@@ -594,7 +553,7 @@ public sealed class PdfEditorPage : PageBase
                 break;
             case BoxMark b:
                 e = new Rectangle { Width = r.Width, Height = r.Height, Fill = b.Kind == "redact" ? Brushes.Black : new SolidColorBrush(Color.FromArgb(100, b.Color.R, b.Color.G, b.Color.B)) };
-                if (b.Kind == "redact") e.ToolTip = "Redacted. When you save, this page is flattened so the text underneath is gone for good.";
+                if (b.Kind == "redact") e.ToolTip = "When you save, this page becomes a picture, so the words underneath are gone for good.";
                 break;
             case ImageMark i:
                 var bi = new BitmapImage(); bi.BeginInit(); bi.StreamSource = new MemoryStream(i.Png); bi.CacheOption = BitmapCacheOption.OnLoad; bi.EndInit();
@@ -629,7 +588,7 @@ public sealed class PdfEditorPage : PageBase
 
     void EditText(TextMark t, bool isNew = false)
     {
-        var s = Ask.Text(isNew ? (t.Cover != null ? "Replace text" : "Add text") : "Edit text", t.Baseline != null ? $"Change it ({t.Font}{(t.Bold ? " Bold" : "")}{(t.Italic ? " Italic" : "")}, {t.Size:0.#} pt, matched from the page):" : t.Cover != null ? $"New text (colors matched; {t.Size:0.#} pt):" : "Text:", t.Text);
+        var s = Ask.Text(isNew && t.Cover == null ? "Add text" : "Change text", t.Baseline != null ? $"Change it ({t.Font}{(t.Bold ? " Bold" : "")}{(t.Italic ? " Italic" : "")}, {t.Size:0.#} pt, matched from the page)" : t.Cover != null ? $"New text ({t.Size:0.#} pt, in the page's own colors)" : "Text", t.Text);
         if (s == null) { if (isNew) { marks.Remove(t); if (undo.Count > 0) undo.Pop(); selected = null; } Render(); return; }
         if (!isNew) Snapshot();
         t.Text = s;
@@ -683,7 +642,7 @@ public sealed class PdfEditorPage : PageBase
 
     async void Save(string dest)
     {
-        status = "Saving…"; Render();
+        status = "Saving"; Render();
         try
         {
             // redacted pages are flattened to pictures first, so the words under the black boxes are really gone
@@ -699,11 +658,11 @@ public sealed class PdfEditorPage : PageBase
                 Store.Save("pdf-recent.json", keep.Take(12).ToList());
             }
             dirty = false; status = "";
-            Shell.Toast($"Saved {System.IO.Path.GetFileName(dest)}");
+            Shell.Toast($"Saved “{System.IO.Path.GetFileName(dest)}”.");
             if (!string.Equals(dest, path, StringComparison.OrdinalIgnoreCase)) Platform.Reveal(dest);
             else { path = null; Open(dest); }
         }
-        catch (Exception e) { status = "Couldn't save: " + e.Message; Render(); }
+        catch (Exception e) { status = "It couldn't be saved. " + e.Message; Render(); }
     }
 
     async Task<byte[]> Flatten(int idx)
@@ -792,7 +751,7 @@ public static class SignaturePad
     public static byte[]? Get(Window owner)
     {
         var saved = Store.PathOf("signature.png");
-        var w = new Window { Owner = owner, Title = "Your signature", Width = 560, Height = 330, WindowStartupLocation = WindowStartupLocation.CenterOwner, Background = Look.Bg, ResizeMode = ResizeMode.NoResize };
+        Window w = null!;
         var ink = new InkCanvas { Background = Brushes.White, Height = 180 };
         ink.DefaultDrawingAttributes.Color = Colors.Black;
         ink.DefaultDrawingAttributes.Width = ink.DefaultDrawingAttributes.Height = 2.6;
@@ -813,14 +772,13 @@ public static class SignaturePad
             var enc = new PngBitmapEncoder(); enc.Frames.Add(BitmapFrame.Create(rtb));
             using var ms = new MemoryStream(); enc.Save(ms); return ms.ToArray();
         }
-        var buttons = Ui.H(8,
-            Ui.Btn("Use this", () => { if (ink.Strokes.Count == 0) return; result = Png(); try { File.WriteAllBytes(saved, result); } catch { } w.Close(); }, primary: true),
-            Ui.Btn("Clear", () => ink.Strokes.Clear()),
-            Ui.Btn("Cancel", w.Close));
-        var v = Ui.V(12, Ui.T("Sign with your mouse, pen, or finger.", 13, color: Look.Secondary), new Border { Child = ink, BorderBrush = Look.Stroke, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(8) }, buttons);
-        if (File.Exists(saved))
-            buttons.Children.Insert(0, Ui.Btn("Use my saved one", () => { result = File.ReadAllBytes(saved); w.Close(); }, primary: true));
-        w.Content = new Border { Padding = new Thickness(18), Child = v };
+        var buttons = Ui.H(8, Ui.Btn("Clear", () => ink.Strokes.Clear()), Ui.Btn("Cancel", () => w.Close()));
+        if (File.Exists(saved)) buttons.Children.Add(Ui.Btn("Use My Saved One", () => { result = File.ReadAllBytes(saved); w.Close(); }));
+        buttons.Children.Add(Ui.Btn("Use This", () => { if (ink.Strokes.Count == 0) return; result = Png(); try { File.WriteAllBytes(saved, result); } catch { } w.Close(); }, primary: true));
+        buttons.HorizontalAlignment = HorizontalAlignment.Right;
+        // white, whatever the theme: it goes on paper
+        var v = Ui.V(14, Ui.T("Sign with your mouse, pen, or finger. Triage keeps it for next time.", 13, color: Look.Secondary, wrap: true), new Border { Child = ink, BorderBrush = Look.Stroke, BorderThickness = new Thickness(1) }, buttons);
+        w = Win.Make(owner, "Your signature", 560, double.NaN, new Border { Padding = new Thickness(20, 6, 20, 20), Child = v });
         w.ShowDialog();
         return result;
     }

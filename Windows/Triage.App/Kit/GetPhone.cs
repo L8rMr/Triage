@@ -24,33 +24,32 @@ public static class GetPhone
         return !Store.Bool("getPhone.everPaired") && !Store.Bool("getPhone.dismissed");
     }
 
-    public static Border Card(Action? close = null)
+    public static FrameworkElement Card(Action? close = null)
     {
         qr ??= PairingWindow.Qr(Url);
-        var text = Ui.V(6,
-            Ui.T("Get Triage on your phone", 16, FontWeights.SemiBold, wrap: true),
-            Ui.T("Point your phone's camera at the code. It opens the right place for an iPhone or an Android phone. Then pair it here in a minute: vitals on your home screen, and help from the couch.", 12, color: Look.Secondary, wrap: true),
-            Ui.H(8, Ui.Btn("iPhone", () => Go(IPhoneUrl), small: true), Ui.Btn("Android", () => Go(AndroidUrl), small: true),
-                Ui.T("or type triage.fyi/get", 12, color: Look.Secondary).Also(t => t.VerticalAlignment = VerticalAlignment.Center)));
+        var text = Ui.V(6, Ui.Head("Get Triage on your phone"),
+            Ui.T("Point your phone's camera at the code. It opens the right place for an iPhone or an Android phone. Then pair it here in a minute, and see how this PC is from anywhere.", 13, color: Look.Secondary, wrap: true),
+            Ui.H(8, Ui.Btn("iPhone", () => Go(IPhoneUrl)), Ui.Btn("Android", () => Go(AndroidUrl)), Ui.T("or type triage.fyi/get", 13, color: Look.Secondary).Also(t => t.VerticalAlignment = VerticalAlignment.Center)).Also(h => h.Margin = new Thickness(0, 6, 0, 0)));
         var row = new DockPanel { LastChildFill = true };
         if (close != null)
         {
-            var x = Ui.IconBtn("xmark", close, $"Hide this. It stays in Settings › {Phone.Section}.", 10);
+            var x = Ui.IconBtn("close", close, $"Hide this. It stays in Settings, {Phone.Section}.", 11);
             x.VerticalAlignment = VerticalAlignment.Top;
             DockPanel.SetDock(x, Dock.Right);
             row.Children.Add(x);
         }
-        if (qr != null)
-        {
-            var img = new Image { Source = qr, Width = 120, Height = 120, Stretch = Stretch.Uniform };
-            RenderOptions.SetBitmapScalingMode(img, BitmapScalingMode.NearestNeighbor);
-            System.Windows.Automation.AutomationProperties.SetName(img, "QR code for triage.fyi/get");
-            var tile = new Border { Background = Brushes.White, CornerRadius = new CornerRadius(8), Padding = new Thickness(6), Child = img, Margin = new Thickness(0, 0, 18, 0), VerticalAlignment = VerticalAlignment.Center };
-            DockPanel.SetDock(tile, Dock.Left);
-            row.Children.Add(tile);
-        }
+        if (qr != null) { var c = Code(qr, 120, "QR code for triage.fyi/get"); c.Margin = new Thickness(0, 0, 20, 0); DockPanel.SetDock(c, Dock.Left); row.Children.Add(c); }
         text.VerticalAlignment = VerticalAlignment.Center;
         row.Children.Add(text);
         return Ui.Card(row);
+    }
+
+    /// A code on white, whatever the theme: a camera has to read it.
+    public static Border Code(System.Windows.Media.Imaging.BitmapSource qr, double size, string name)
+    {
+        var img = new Image { Source = qr, Width = size, Height = size, Stretch = Stretch.Uniform };
+        RenderOptions.SetBitmapScalingMode(img, BitmapScalingMode.NearestNeighbor);
+        System.Windows.Automation.AutomationProperties.SetName(img, name);
+        return new Border { Background = Brushes.White, CornerRadius = new CornerRadius(Math.Min(8, Look.Radius)), Padding = new Thickness(6), Child = img, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Left };
     }
 }
