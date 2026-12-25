@@ -1,1 +1,9 @@
-BUILD SUCCESSFUL in 2m 42s
+e: file:///home/runner/work/Triage/Triage/Android/app/src/main/java/com/alenlvovich/triage/ui/components/ProViews.kt:94:77 Unresolved reference 'size'.
+> Task :app:compileDebugKotlin FAILED
+BUILD FAILED in 2m 46s
+no "MacBook Pro, connected.*" to tap (computers)
+no "Help" to tap (help-menu)
+no "Find a tool" to tap (find)
+no "Free Up .*GB" to tap (space)
+no "Keys" to tap (remote-keys)
+no "More" to tap (remote-more)
