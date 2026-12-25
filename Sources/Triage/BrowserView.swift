@@ -45,22 +45,34 @@ struct FilesHead: View {
 
     var body: some View {
         let m = Skins.current.metrics
-        HStack(alignment: .center, spacing: 8) {
-            VStack(alignment: .leading, spacing: 0) {
-                Text(Places.name(pane.url)).font(.ui(size: 22, weight: .semibold)).lineLimit(1).accessibilityAddTraits(.isHeader)
-                Crumbs(pane: pane)
+        Group {
+            if m.tallFilesHead {
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(alignment: .center, spacing: 6) { title; Spacer(minLength: 8); tools }
+                    HStack(alignment: .center, spacing: 8) { Crumbs(pane: pane); Spacer(minLength: 8); filter }
+                }
+            } else {
+                HStack(alignment: .center, spacing: 8) {
+                    VStack(alignment: .leading, spacing: 0) { title; Crumbs(pane: pane) }
+                    Spacer(minLength: 8)
+                    filter
+                    tools
+                }
             }
-            Spacer(minLength: 8)
-            FilterField(hint: "Filter", text: $pane.filterText).frame(width: narrow ? 104 : 132)
-            tool("folder.badge.plus", kit: "add", "New Folder (⇧⌘N)") { model.newFolder() }
-            ThemeSegments(selection: Binding(get: { Pro.isUnlocked ? mode : "list" }, set: { if $0 == "list" || Pro.allow("Icon view") { mode = $0 } }),
-                          options: [("list", "List", "list.bullet"), ("grid", "Grid", "square.grid.2x2")], iconOnly: true).frame(width: 80)
-            tool("rectangle.split.2x1", on: model.panes.count > 1, model.panes.count > 1 ? "Close the second folder (⌘D)" : "Show two folders side by side (⌘D)") { model.toggleSplit() }
-            tool("sidebar.right", on: showInspector, "Preview, and “Can I delete this?” (⌥⌘I)") { showInspector.toggle() }.keyboardShortcut("i", modifiers: [.command, .option])
-            more
         }
         .padding(.leading, m.pad).padding(.trailing, 14).padding(.top, 14).padding(.bottom, 8)
         .background { keys }
+    }
+
+    private var title: some View { Text(Places.name(pane.url)).font(.ui(size: 22, weight: .semibold)).lineLimit(1).accessibilityAddTraits(.isHeader) }
+    private var filter: some View { FilterField(hint: "Filter", text: $pane.filterText).frame(width: narrow ? 104 : 132) }
+    @ViewBuilder private var tools: some View {
+        tool("folder.badge.plus", kit: "add", "New Folder (⇧⌘N)") { model.newFolder() }
+        ThemeSegments(selection: Binding(get: { Pro.isUnlocked ? mode : "list" }, set: { if $0 == "list" || Pro.allow("Icon view") { mode = $0 } }),
+                      options: [("list", "List", "list.bullet"), ("grid", "Grid", "square.grid.2x2")], iconOnly: true).frame(width: 80)
+        tool("rectangle.split.2x1", on: model.panes.count > 1, model.panes.count > 1 ? "Close the second folder (⌘D)" : "Show two folders side by side (⌘D)") { model.toggleSplit() }
+        tool("sidebar.right", on: showInspector, "Preview, and “Can I delete this?” (⌥⌘I)") { showInspector.toggle() }.keyboardShortcut("i", modifiers: [.command, .option])
+        more
     }
 
     private func tool(_ symbol: String, kit: String? = nil, on: Bool = false, _ help: String, _ run: @escaping () -> Void) -> some View {

@@ -66,6 +66,8 @@ struct Metrics {
     var iconScale: CGFloat = 1.25
     /// The columns after a file's name. An alphabet of another width may want more or less.
     var fileDate: CGFloat = 128, fileSize: CGFloat = 104, fileKind: CGFloat = 100
+    /// Files' heading takes two lines: the name and its tools, then the path and the filter.
+    var tallFilesHead = false
 
     init() {}
     init(_ k: Kit) {
