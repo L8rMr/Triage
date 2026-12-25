@@ -57,7 +57,7 @@ private struct AplBar: View {
                     glass { key("alerts", needs.list.isEmpty ? "Alerts" : "Alerts, \(needs.list.count) waiting") { alerts.toggle() }.popover(isPresented: $alerts, arrowEdge: .bottom) { AlertsList { alerts = false }.environmentObject(model).environmentObject(monitor).themedPanel() } }
                         .overlay(alignment: .topTrailing) { if !needs.list.isEmpty { AplBadge(n: needs.list.count).offset(x: 3, y: -3).allowsHitTesting(false) } }
                     InlineSearchField(engine: model.search, placeholder: files || tight ? "Search" : SearchWords.hint, focusToken: model.searchFocus) { model.route = .search }
-                        .environment(\.aplInGlass, true).padding(.horizontal, 4).frame(width: files ? (tight ? 104 : 150) : tight ? 170 : 290, height: 36).background { AplGlass() }
+                        .environment(\.aplInGlass, true).padding(.horizontal, 4).frame(width: files ? (tight ? 128 : 150) : tight ? 170 : 336, height: 36).background { AplGlass() }
                     if files { glass { key("preview", "Preview, and “Can I delete this?” (⌥⌘I)", on: info) { info.toggle() } } }
                 }
                 .padding(.leading, sidebar ? 8 : 8).padding(.trailing, 12)
@@ -115,22 +115,34 @@ private struct AplFileTools: View {
     @State private var filter = false
     var body: some View {
         HStack(spacing: 10) {
-            HStack(spacing: 0) {
-                view("list", "List", on: mode == "list" && model.panes.count == 1) { mode = "list"; if model.panes.count > 1 { model.toggleSplit() } }
-                view("grid", "Icons", on: mode == "grid" && model.panes.count == 1) { if Pro.allow("Icon view") { mode = "grid"; if model.panes.count > 1 { model.toggleSplit() } } }
-                view("panes", "Two folders side by side (⌘D)", on: model.panes.count > 1) { model.toggleSplit() }
-            }
-            .padding(.horizontal, 3).frame(height: 36).background { AplGlass() }
             if !tight {
+                HStack(spacing: 0) {
+                    view("list", "List", on: how == "list") { show("list") }
+                    view("grid", "Icons", on: how == "grid") { show("grid") }
+                    view("panes", "Two folders side by side (⌘D)", on: how == "panes") { show("panes") }
+                }
+                .padding(.horizontal, 3).frame(height: 36).background { AplGlass() }
                 Button { filter.toggle() } label: {
                     HStack(spacing: 5) { Text("Filter").font(Apl.font(13)); Icon(kit: "down", "chevron.down", size: 12).foregroundStyle(Apl.ink2) }.foregroundStyle(pane.isFiltered ? Theme.accent : Apl.ink).padding(.horizontal, 14).frame(height: 36).background { AplGlass() }.contentShape(Capsule())
                 }
                 .buttonStyle(.plain).popover(isPresented: $filter, arrowEdge: .bottom) { FilterPopover(title: "Name and kind", options: pane.kindOptions, selection: $pane.filterKinds, text: $pane.filterText).themedPanel() }
             }
-            Menu { EraFileMenu(pane: pane) } label: { Icon(kit: "more", "ellipsis", size: 18).foregroundStyle(Apl.ink).frame(width: 36, height: 36).background { AplGlass() }.contentShape(Capsule()) }
+            Menu {
+                // a narrow window has no room for the three buttons, so they're the first thing in here
+                if tight { Picker("View As", selection: Binding(get: { how }, set: { show($0) })) { Text("List").tag("list"); Text("Icons").tag("grid"); Text("Two Folders").tag("panes") }.pickerStyle(.inline) }
+                EraFileMenu(pane: pane)
+            } label: { Icon(kit: "more", "ellipsis", size: 18).foregroundStyle(Apl.ink).frame(width: 36, height: 36).background { AplGlass() }.contentShape(Capsule()) }
                 .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).fixedSize().iconHelp("New folder, sort, and more")
         }
         .background { EraFileKeys(pane: pane) }
+    }
+    private var how: String { model.panes.count > 1 ? "panes" : mode }
+    private func show(_ to: String) {
+        if to == how { return }
+        if to == "panes" { model.toggleSplit(); return }
+        if to == "grid", !Pro.allow("Icon view") { return }
+        mode = to
+        if model.panes.count > 1 { model.toggleSplit() }
     }
     private func view(_ icon: String, _ help: String, on: Bool, _ run: @escaping () -> Void) -> some View {
         Button(action: run) { Icon(kit: icon, "list.bullet", size: 18).foregroundStyle(Apl.ink).frame(width: 34, height: 30).background { if on { Capsule().fill(Apl.gray); Capsule().fill(Apl.gray).opacity(0.5) } }.contentShape(Rectangle()) }
@@ -157,7 +169,7 @@ private struct AplSidebar: View {
                 DragArea()
                 Button { shown = false } label: { Icon(kit: "preview", "sidebar.left", size: 18).scaleEffect(x: -1).foregroundStyle(Apl.ink2).frame(width: 30, height: 28).contentShape(Rectangle()) }.buttonStyle(.plain).iconHelp("Hide the sidebar (⌥⌘S)").padding(.trailing, 9)
             }
-            .frame(height: 42)
+            .frame(height: 38)
             ScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 0) {
                     computer

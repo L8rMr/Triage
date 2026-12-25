@@ -159,7 +159,7 @@ struct AplDay: View {
             func put() {
                 guard let f = bin.first, let e = bin.last else { return }
                 if let l = last, f.t.timeIntervalSince(l) > 2700 { runs.append([]) }
-                if let at = day.peakAt, at >= f.t, at <= e.t { runs[runs.count - 1].append(CGPoint(x: x(at), y: y(day.peak))) }
+                if let at = day.peakAt, at >= f.t, at <= e.t || at.timeIntervalSince(f.t) < 1800 { runs[runs.count - 1].append(CGPoint(x: x(at), y: y(day.peak))) }
                 else { runs[runs.count - 1].append(CGPoint(x: x(f.t.addingTimeInterval(e.t.timeIntervalSince(f.t) / 2)), y: y(bin.reduce(0) { $0 + $1.bpm } / Double(bin.count)))) }
                 last = e.t; bin = []
             }
@@ -169,7 +169,7 @@ struct AplDay: View {
             if day.beats.count > 2, let at = day.peakAt {
                 let p = CGPoint(x: x(at), y: y(day.peak)), dot = Path(ellipseIn: CGRect(x: p.x - 3.5, y: p.y - 3.5, width: 7, height: 7))
                 g.fill(dot, with: .color(Apl.page)); g.stroke(dot, with: .color(Apl.green), lineWidth: 2)
-                let words = g.resolve(Text("\(Int(day.peak.rounded())) at \(at.formatted(date: .omitted, time: .shortened))").font(Apl.font(11, .semibold)).foregroundStyle(Apl.ink)), size = words.measure(in: s), right = p.x + 12 + size.width < w
+                let words = g.resolve(Text("\(Int(day.peak.rounded())) at \(Clock.time(at))").font(Apl.font(11, .semibold)).foregroundStyle(Apl.ink)), size = words.measure(in: s), right = p.x + 12 + size.width < w
                 let box = CGRect(x: right ? p.x + 10 : p.x - 10 - size.width, y: p.y - size.height / 2, width: size.width, height: size.height)
                 g.fill(Path(roundedRect: box.insetBy(dx: -3, dy: 1), cornerRadius: 3), with: .color(Apl.page)); g.draw(words, in: box)
             }

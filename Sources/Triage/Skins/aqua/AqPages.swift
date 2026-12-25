@@ -397,7 +397,7 @@ struct AqSpace: View {
             Button { flip(t) } label: { AqArrow(way: open.contains(t.id) ? "down" : "right").opacity(t.parts.isEmpty ? 0 : 1).frame(width: 14, height: 30).contentShape(Rectangle()) }.buttonStyle(.plain).iconHelp(open.contains(t.id) ? "Hide what's in it" : "Show what's in it")
             Toggle(t.title, isOn: Binding(get: { p.on(t) }, set: { _ in p.toggle(t) })).toggleStyle(SkinCheck(some: p.some(t))).noLabel()
             Icon(kit: Self.icon(t), t.symbol, size: 32)
-            VStack(alignment: .leading, spacing: 1) { Text(t.title).font(Aq.font(13, bold: true)).lineLimit(1); Text(t.detail + ".").font(Aq.font(11)).foregroundStyle(Aq.ink2).lineLimit(wide ? 1 : 2).fixedSize(horizontal: false, vertical: true) }
+            VStack(alignment: .leading, spacing: 1) { Text(ToolWords.title(t.title)).font(Aq.font(13, bold: true)).lineLimit(1); Text(t.detail + ".").font(Aq.font(11)).foregroundStyle(Aq.ink2).lineLimit(wide ? 1 : 2).fixedSize(horizontal: false, vertical: true) }
             Spacer(minLength: 8)
             if wide { Text(trash ? "Emptied for good. Can't be undone." : t.safe ? "Safe. Goes to the Trash." : "Goes to the Trash. Your call.").font(Aq.font(11)).lineLimit(1).frame(width: 230, alignment: .leading) }
             Text("\(t.count)").frame(width: 60, alignment: .trailing)
@@ -523,7 +523,7 @@ enum ToolWords {
     private static let small: Set<String> = ["a", "an", "the", "and", "or", "of", "to", "in", "on", "for", "with", "by", "at"]
     static func title(_ t: String) -> String {
         guard !t.contains(".") else { return t }
-        return t.split(separator: " ").enumerated().map { i, w -> String in i > 0 && small.contains(String(w)) ? String(w) : w.prefix(1).uppercased() + String(w.dropFirst()) }.joined(separator: " ")
+        return t.split(separator: " ").enumerated().map { i, w -> String in (i > 0 && small.contains(String(w))) || w == "bpm" || w.dropFirst().contains(where: \.isUppercase) ? String(w) : w.prefix(1).uppercased() + String(w.dropFirst()) }.joined(separator: " ")
     }
 }
 

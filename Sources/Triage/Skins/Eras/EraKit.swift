@@ -43,6 +43,8 @@ final class EraScroll: ObservableObject {
     fileprivate func tell() {
         var a: CGFloat = 0, s: CGFloat = 1
         if let v = view, let d = v.documentView {
+            // the drawn bar stands in for macOS's own, which shouldn't take room either
+            if v.scrollerStyle != .overlay { v.scrollerStyle = .overlay }
             v.verticalScroller?.alphaValue = 0
             let all = d.frame.height, seen = v.contentView.bounds.height, y = v.contentView.bounds.origin.y
             if all > seen + 1, seen > 0 { s = seen / all; let part = min(max(y / (all - seen), 0), 1); a = d.isFlipped ? part : 1 - part }
@@ -130,12 +132,12 @@ struct EraDay {
     func label(_ i: Int, every n: Int) -> String? {
         if i == 23 { return "Now" }
         guard i % n == 0, i < 22 else { return nil }
-        return (Calendar.current.date(byAdding: .hour, value: i, to: first) ?? first).formatted(.dateTime.hour())
+        return (Calendar.current.date(byAdding: .hour, value: i, to: first) ?? first).formatted(.dateTime.hour()).replacingOccurrences(of: "\u{202F}", with: "\u{A0}")
     }
     static func average(_ d: HomeModel.Day) -> String { d.beats.count > 2 ? "\(Int(d.average.rounded()))" : "–" }
     static func highest(_ d: HomeModel.Day) -> String {
         guard d.beats.count > 2, let at = d.peakAt else { return "Counting starts now." }
-        return "Highest \(Int(d.peak.rounded())), at \(at.formatted(date: .omitted, time: .shortened))."
+        return "Highest \(Int(d.peak.rounded())), at \(Clock.time(at))."
     }
 }
 

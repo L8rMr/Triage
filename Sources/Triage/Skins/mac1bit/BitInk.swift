@@ -9,8 +9,19 @@ enum Bit {
     static func dots(_ asked: CGFloat) -> CGFloat { asked <= 12 ? (big ? 16 : 12) : asked < 23 ? 16 : asked < 40 ? 32 : 64 }
     /// Each face is drawn for one size: 12, 16, 32, or 64.
     static func face(_ dots: CGFloat, bold: Bool = false, italic: Bool = false) -> Font {
-        let name = dots <= 12 ? (italic ? "Ward9-Italic" : bold ? "Ward9-Bold" : "Ward9-Regular") : dots <= 16 ? (bold ? "Ward12-Bold" : "Ward12-Regular") : dots <= 32 ? "Ward24-Bold" : "Ward48-Bold"
-        return .custom(name, fixedSize: dots <= 12 ? 12 : dots <= 16 ? 16 : dots <= 32 ? 32 : 64)
+        let name = dots <= 12 ? (italic ? "Ward9-Italic" : bold ? "Ward9-Bold" : "Ward9") : dots <= 16 ? (bold ? "Ward12-Bold" : "Ward12") : dots <= 32 ? "Ward24-Bold" : "Ward48-Bold"
+        return file(name, dots <= 12 ? 12 : dots <= 16 ? 16 : dots <= 32 ? 32 : 64)
+    }
+    private static var faces: [String: Font] = [:]
+    /// Straight from its file: two of the faces give macOS the same name, and it mixes them up.
+    static func file(_ name: String, _ size: CGFloat) -> Font {
+        if let f = faces[name] { return f }
+        var f = Font.custom(name, fixedSize: size)
+        if let u = Kit.root?.appendingPathComponent("fonts/\(name).ttf"), let d = (CTFontManagerCreateFontDescriptorsFromURL(u as CFURL) as? [CTFontDescriptor])?.first {
+            f = Font(CTFontCreateWithFontDescriptor(d, size, nil))
+        }
+        faces[name] = f
+        return f
     }
     static var body: Font { face(16) }
     static var bold: Font { face(16, bold: true) }
@@ -215,7 +226,7 @@ struct BitApp: View {
 struct BitCount: View {
     let n: Int
     var body: some View {
-        Text(n > 9 ? "9+" : "\(n)").font(Bit.face(12, bold: true)).foregroundStyle(Color.white).padding(.horizontal, 3).frame(minWidth: 11, minHeight: 12).background(Color.black)
+        Text(n > 9 ? "9+" : "\(n)").font(Bit.face(12, bold: true)).foregroundStyle(Color.white).padding(.horizontal, 3).frame(minWidth: 11, minHeight: 12).background { Color.black }
     }
 }
 /// Twelve dots across: empty, an X, or a dash.

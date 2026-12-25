@@ -24,7 +24,7 @@ struct AppleSkin: Skin {
         return m
     }()
     var solidPick: Bool { true }
-    var windowButtons: CGPoint? { CGPoint(x: 22, y: 29) }
+    var windowButtons: CGPoint? { CGPoint(x: 22, y: 26) }
     var showsPlaces: Bool { true }
     var homeParts: [HomePart] { [HomePart(id: "day", title: "Screen time and heart, last 24 hours"), HomePart(id: "downloads", title: "Downloads"), HomePart(id: "recent", title: "Recent files")] }
 
@@ -45,7 +45,7 @@ struct AppleSkin: Skin {
 
     func pulse(_ place: PulseStyle.Place) -> PulseStyle {
         var s = PulseStyle()
-        s.dot = 0; s.old = 0.35; s.base = 0.80; s.top = 0.05
+        s.dot = 0; s.old = 0.6; s.base = 0.80; s.top = 0.05
         switch place {
         case .home: s.width = 2.25; s.speed = 118; s.gap = 28; s.endFade = 12
         case .heart: s.width = 2.5; s.speed = 118; s.gap = 28; s.grid = Apl.line.opacity(0.55); s.top = 0.08

@@ -31,7 +31,7 @@ struct Mac1BitSkin: Skin {
 
     /// 12 dots, 16, 32, or 64, and never a size between.
     func font(_ size: CGFloat, _ weight: Font.Weight, _ design: Font.Design) -> Font {
-        if design == .monospaced { return .custom("WardMono12-Regular", fixedSize: 16) }
+        if design == .monospaced { return Bit.file("WardMono12", 16) }
         let heavy = [Font.Weight.semibold, .bold, .heavy, .black].contains(weight)
         return Bit.face(Bit.dots(size), bold: heavy)
     }
@@ -65,11 +65,11 @@ struct Mac1BitSkin: Skin {
     @MainActor func backdrop() -> AnyView { AnyView(Color.white) }
     @MainActor func panel() -> AnyView? {
         AnyView(VStack(spacing: 0) {
-            ZStack { BitFill(.light); Text("Vitals").font(Bit.bold).padding(.horizontal, 8).frame(height: 18).background(Color.white) }.frame(height: 18)
+            ZStack { BitFill(.light); Text("Vitals").font(Bit.bold).padding(.horizontal, 8).frame(height: 18).background { Color.white } }.frame(height: 18)
             BitLine()
             MenuPanel()
         }
-        .frame(width: 340).foregroundStyle(Color.black).background(Color.white))
+        .frame(width: 340).foregroundStyle(Color.black).background { Color.white })
     }
     @MainActor func panelHead() -> AnyView? { AnyView(BitPanelHead()) }
 
@@ -112,7 +112,7 @@ struct Mac1BitSkin: Skin {
         }
     }
     @MainActor func row(_ content: AnyView, _ p: RowParts) -> AnyView {
-        p.selected ? AnyView(content.foregroundStyle(Color.white, Color.white, Color.white).background(Color.black)) : content
+        p.selected ? AnyView(content.foregroundStyle(Color.white, Color.white, Color.white).background { Color.black }) : content
     }
     @MainActor func column(_ p: ColumnParts) -> AnyView {
         AnyView(Text(p.title).font(Bit.small).lineLimit(1).minimumScaleFactor(0.8).foregroundStyle(Color.black).padding(.bottom, 1).overlay(alignment: .bottom) { if p.sorted { BitLine() } })
@@ -129,7 +129,7 @@ struct Mac1BitSkin: Skin {
                         if let s = o.symbol, let k = KitNames.of(s) { BitPic(name: k, on: o.on) }
                         if !p.iconOnly || o.symbol == nil { Text(o.label).font(o.on ? Bit.bold : Bit.body).lineLimit(1).minimumScaleFactor(0.7) }
                     }
-                    .foregroundStyle(o.on ? Color.white : Color.black).padding(.horizontal, p.iconOnly ? 2 : 6).frame(maxWidth: .infinity).frame(height: 20).background(o.on ? Color.black : Color.white)
+                    .foregroundStyle(o.on ? Color.white : Color.black).padding(.horizontal, p.iconOnly ? 2 : 6).frame(maxWidth: .infinity).frame(height: 20).background { o.on ? Color.black : Color.white }
                     .overlay(alignment: .leading) { if o.id != p.options.first?.id { BitSide() } }.contentShape(Rectangle())
                 }
                 .buttonStyle(.plain).help(o.label).accessibilityLabel(o.label).accessibilityAddTraits(o.on ? .isSelected : [])
@@ -192,7 +192,7 @@ struct Mac1BitSkin: Skin {
                 if let n = p.note, p.name != "This Mac" { Text(n).font(Bit.small).lineLimit(1).minimumScaleFactor(0.7) }
                 if let e = p.eject { Button(action: e) { BitPic(name: "up", on: p.on) }.buttonStyle(.plain).iconHelp("Eject") }
             }
-            .foregroundStyle(p.on ? Color.white : Color.black).padding(.horizontal, 10).frame(height: 23).background(p.on ? Color.black : Color.white).padding(.horizontal, -8).contentShape(Rectangle()))
+            .foregroundStyle(p.on ? Color.white : Color.black).padding(.horizontal, 10).frame(height: 23).background { p.on ? Color.black : Color.white }.padding(.horizontal, -8).contentShape(Rectangle()))
         }
     }
     private static let places = ["Desktop": "computer", "Documents": "document", "Downloads": "download", "Pictures": "picture", "Music": "music", "Movies": "video", "Applications": "apps", "This Mac": "storage"]

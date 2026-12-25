@@ -252,7 +252,7 @@ private struct AqSheet: View {
                 sheet.offset(y: out || !main ? 0 : -420).frame(maxWidth: .infinity)
                 Spacer(minLength: 0)
             }
-            .padding(.bottom, 30).clipped().padding(.top, main ? 81 : 0)
+            .padding(.bottom, 30).clipped().padding(.top, main ? max(0, 81 - g.safeAreaInsets.top) : 0)
         }
         .onAppear { withAnimation(.easeOut(duration: 0.2)) { out = true } }
     }

@@ -33,7 +33,7 @@ struct AqShell: View {
             .background { Aq.bar }.overlay(alignment: .top) { Color.white.opacity(0.8).frame(height: 1) }.overlay(alignment: .bottom) { Aq.hexed(0x7C7C7C).frame(height: 1) }
             parts.page.frame(maxHeight: .infinity)
                 .background { EraScrollFinder(scroll: scroll, page: "\(model.route ?? .home)") }
-                .overlay(alignment: .topLeading) { AqScrollBar(scroll: scroll) }
+                .overlay(alignment: .topLeading) { GeometryReader { g in AqScrollBar(scroll: scroll, wide: g.size.width) } }
                 .clipped()
             AqFoot()
         }
@@ -94,9 +94,9 @@ private struct AqToolbar: View {
 
     var body: some View {
         GeometryReader { g in
-            let mine = Nav.pinned(pinned), roomy = g.size.width >= 1120, search: CGFloat = roomy ? min(272, g.size.width - 890) : 124
-            let pages: CGFloat = Nav.main.map { Self.wide($0.title) }.reduce(0, +)
-            let used: CGFloat = pages + Self.wide("Settings") + 223 + search
+            let mine = Nav.pinned(pinned), pages: CGFloat = Nav.main.map { Self.wide($0.title) }.reduce(0, +), tools: CGFloat = mine.map { Self.wide($0.title) }.reduce(0, +)
+            let fixed: CGFloat = pages + Self.wide("Settings") + 223, left: CGFloat = g.size.width - fixed - tools, roomy = left >= 318
+            let search: CGFloat = roomy ? min(334, left) : max(124, min(200, left)), used: CGFloat = fixed + search
             let fits = count(mine, g.size.width - used)
             HStack(alignment: .top, spacing: 0) {
                 ForEach(Nav.main) { item($0) }
@@ -146,7 +146,7 @@ private struct AqMini: View {
     @EnvironmentObject var monitor: SystemMonitor
     var body: some View {
         let ink = Aq.inkFor(monitor.bpm)
-        VStack(spacing: 6) {
+        VStack(spacing: 2) {
             Button { model.route = .heart } label: {
                 AqGlass {
                     HStack(spacing: 4) {
@@ -164,7 +164,6 @@ private struct AqMini: View {
             .buttonStyle(.plain).help("Your Mac's heart rate. Click for more.")
             Text("Heart Rate").font(Aq.font(11)).foregroundStyle(Color.black)
         }
-        .padding(.top, 3)
     }
 }
 
@@ -195,7 +194,7 @@ private struct AqFoot: View {
                 if t.undo != nil { Button("Undo") { undo.undoLast() }.controlSize(.small) }
             } else { Text(status).lineLimit(1) }
             Spacer(minLength: 8)
-            if model.isInBrowser { AqCount(pane: model.active) } else { Text("Last checked at \(Clock.now.formatted(date: .omitted, time: .shortened))").lineLimit(1) }
+            if model.isInBrowser { AqCount(pane: model.active) } else { Text("Last checked at \(Clock.time(Clock.now))").lineLimit(1) }
             Button { alerts.toggle() } label: {
                 HStack(spacing: 4) { Icon(kit: "alerts", "bell", size: 16); Text("Alerts"); if !needs.list.isEmpty { AqBadge(n: needs.list.count) } }.contentShape(Rectangle())
             }

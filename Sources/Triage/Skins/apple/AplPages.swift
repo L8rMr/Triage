@@ -147,10 +147,10 @@ struct AplHome: View {
             AplSmallHead(text: "Downloads") { Button("Tidy Downloads") { model.route = .tidy }.buttonStyle(.quiet) }
             HStack(spacing: 8) {
                 Icon(kit: "tidy", "tray.and.arrow.down", size: 18).foregroundStyle(Apl.ink2)
-                Text(home.old.count == 0 ? "Nothing old in there" : "\(Fmt.gb(home.old.bytes, 1)) you haven't opened in 90 days").font(Apl.font(13)).foregroundStyle(Apl.ink).lineLimit(1).minimumScaleFactor(0.85)
-                Spacer(minLength: 4); if home.old.count > 0 { gray("\(home.old.count) file\(home.old.count == 1 ? "" : "s")", 12) }
+                Text(home.old.count == 0 ? "Nothing old in there" : "\(Fmt.gb(home.old.bytes, 1)) you haven't opened in 90 days").font(Apl.font(13)).foregroundStyle(Apl.ink).lineLimit(2).fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 4); if home.old.count > 0 { gray("\(home.old.count) file\(home.old.count == 1 ? "" : "s")", 12).fixedSize() }
             }
-            .frame(height: 24)
+            .frame(minHeight: 24)
         }
         .frame(maxWidth: .infinity, alignment: .topLeading)
     }

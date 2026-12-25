@@ -246,6 +246,9 @@ struct AqDay: View {
 /// Fifteen wide, a blue ribbed thumb, and both arrows at the bottom. When everything fits, it isn't there.
 struct AqScrollBar: View {
     @ObservedObject var scroll: EraScroll
+    let wide: CGFloat
+    /// In the page's margin when it has one, so nothing is covered; otherwise along the inside edge.
+    private var x: CGFloat { let e = scroll.area.maxX, room = wide - e; return room >= 16 && room < 40 ? e + 1 : e - 15 }
     var body: some View {
         if scroll.more, scroll.area.height > 60 {
             VStack(spacing: 0) {
@@ -261,7 +264,7 @@ struct AqScrollBar: View {
                 arrow("up", -40); arrow("down", 40)
             }
             .frame(width: 15, height: scroll.area.height).overlay(alignment: .leading) { Aq.hexed(0xA6A6A6).frame(width: 1) }
-            .offset(x: scroll.area.maxX - 15, y: scroll.area.minY)
+            .offset(x: x, y: scroll.area.minY)
             .accessibilityHidden(true)
         }
     }

@@ -184,7 +184,7 @@ struct BitHome: View {
 }
 /// A line that turns black while it's pressed.
 struct BitPressed: ButtonStyle {
-    func makeBody(configuration c: Configuration) -> some View { c.label.foregroundStyle(c.isPressed ? Color.white : Color.black).background(c.isPressed ? Color.black : Color.clear) }
+    func makeBody(configuration c: Configuration) -> some View { c.label.foregroundStyle(c.isPressed ? Color.white : Color.black).background { c.isPressed ? Color.black : Color.clear } }
 }
 
 /// The pulse on its paper, in a frame.
@@ -211,7 +211,7 @@ private struct BitFacts: View {
         let disk = Readings.storage(monitor, home), mem = Readings.memory(monitor), cpu = Readings.processor(monitor)
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 12) {
-                BitPic(name: "hardware", big: true)
+                BitPic(name: "appmark", big: true)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("On for \(Clock.upFor)").font(Bit.bold).lineLimit(1).minimumScaleFactor(0.7)
                     Text((heat.celsius.map { "\(Int($0.rounded())) °C, " } ?? "") + (s.battery.map { $0.charging ? "charging" : $0.onAC ? "plugged in" : "not plugged in" } ?? "always plugged in"))
@@ -403,7 +403,7 @@ struct BitReading: View {
             BitAmount(parts: [(r.past == nil ? .medium : .black, r.value)], mark: r.mark).overlay { if on { Rectangle().strokeBorder(Color.white, lineWidth: 1).padding(-1) } }.frame(width: narrow ? 160 : 250)
             Text(r.short + (r.past.map { ", " + $0 } ?? "")).font(Bit.bold).lineLimit(1).minimumScaleFactor(0.75).frame(width: 104, alignment: .trailing)
         }
-        .foregroundStyle(on ? Color.white : Color.black).padding(.leading, 18).padding(.trailing, 16).frame(height: 46).background(on ? Color.black : Color.white)
+        .foregroundStyle(on ? Color.white : Color.black).padding(.leading, 18).padding(.trailing, 16).frame(height: 46).background { on ? Color.black : Color.white }
     }
 }
 
@@ -459,7 +459,7 @@ struct BitApps: View {
             Text("\(Int(a.cpu.rounded()))%").frame(width: 84, alignment: .trailing)
             Text(Fmt.gb(a.memory, 1)).lineLimit(1).frame(width: 84, alignment: .trailing)
         }
-        .foregroundStyle(on ? Color.white : Color.black).padding(.leading, 18).padding(.trailing, 16).frame(height: 26).background(on ? Color.black : Color.white).contentShape(Rectangle())
+        .foregroundStyle(on ? Color.white : Color.black).padding(.leading, 18).padding(.trailing, 16).frame(height: 26).background { on ? Color.black : Color.white }.contentShape(Rectangle())
         .onTapGesture { s.pick(a) }
         .contextMenu { EraAppMenu(app: a) { s.quit(a) } }
         .accessibilityElement(children: .combine).accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton).accessibilityAction { s.pick(a) }
@@ -502,7 +502,7 @@ struct BitHardware: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 0) {
                         HStack(spacing: 12) {
-                            BitPic(name: "hardware", big: true)
+                            BitPic(name: "appmark", big: true)
                             VStack(alignment: .leading, spacing: 3) { Text("\(Clock.computer), with \(chip)").font(Bit.bold).accessibilityAddTraits(.isHeader); Text(lines.contains { $0.past != nil } ? "Something here is under strain." : "Everything inside is working well.") }
                         }
                         .padding(.horizontal, 18).padding(.vertical, 12)
@@ -776,7 +776,7 @@ private struct BitFolder: View {
     @ViewBuilder private var folders: some View { ForEach(Places.favorites + model.pinned + Places.volumes + [Places.trash], id: \.path) { u in Button(Places.name(u)) { model.active.go(u) } } }
     private func joined<C: View>(@ViewBuilder _ c: () -> C) -> some View { HStack(spacing: 0) { c() }.overlay(Rectangle().strokeBorder(Color.black, lineWidth: 1).allowsHitTesting(false)) }
     private func key(_ icon: String, _ help: String, _ off: Bool, on: Bool = false, _ run: @escaping () -> Void) -> some View {
-        Button(action: run) { BitPic(name: icon, on: on).opacity(off ? 0 : 1).frame(width: 26, height: 20).background(on ? Color.black : Color.white).overlay(alignment: .trailing) { BitSide() }.contentShape(Rectangle()) }
+        Button(action: run) { BitPic(name: icon, on: on).opacity(off ? 0 : 1).frame(width: 26, height: 20).background { on ? Color.black : Color.white }.overlay(alignment: .trailing) { BitSide() }.contentShape(Rectangle()) }
             .buttonStyle(.plain).disabled(off).iconHelp(help).accessibilityAddTraits(on ? .isSelected : [])
     }
 }

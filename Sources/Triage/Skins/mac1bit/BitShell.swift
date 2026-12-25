@@ -75,9 +75,9 @@ struct BitWindow<Content: View, Foot: View>: View {
     private var bar: some View {
         ZStack {
             if palette { BitFill(.light) }
-            else if front { VStack(spacing: 1) { ForEach(0..<6, id: \.self) { _ in Color.black.frame(height: 1) } }.padding(.horizontal, 1).padding(.top, 1).background(Color.white) }
+            else if front { VStack(spacing: 1) { ForEach(0..<6, id: \.self) { _ in Color.black.frame(height: 1) } }.padding(.horizontal, 1).padding(.top, 1).background { Color.white } }
             else { Color.white }
-            Text(title).font(Bit.bold).lineLimit(1).truncationMode(.middle).padding(.horizontal, 8).frame(height: 18).background(Color.white).padding(.horizontal, 28).accessibilityAddTraits(.isHeader)
+            Text(title).font(Bit.bold).lineLimit(1).truncationMode(.middle).padding(.horizontal, 8).frame(height: 18).background { Color.white }.padding(.horizontal, 28).accessibilityAddTraits(.isHeader)
             HStack {
                 if let close, front || palette { box(zoom: false, close).iconHelp("Put this window away") }
                 Spacer(minLength: 0)
@@ -90,7 +90,7 @@ struct BitWindow<Content: View, Foot: View>: View {
     private func box(zoom: Bool, _ run: @escaping () -> Void) -> some View {
         Button(action: run) {
             ZStack(alignment: .topLeading) { BitFrame(); if zoom { Rectangle().strokeBorder(Color.black, lineWidth: 1).frame(width: 7, height: 7) } }
-                .frame(width: 11, height: 11).padding(.horizontal, 1).background(Color.white).frame(height: 18).contentShape(Rectangle())
+                .frame(width: 11, height: 11).padding(.horizontal, 1).background { Color.white }.frame(height: 18).contentShape(Rectangle())
         }
         .buttonStyle(.plain)
     }
@@ -123,7 +123,7 @@ struct BitBar: View {
             BitLine(); arrow(.down, 40, live); BitLine()
             ZStack { Color.white; if front { BitArt(name: .size) } }.frame(height: 14)
         }
-        .frame(width: 15).background(Color.white).accessibilityHidden(true)
+        .frame(width: 15).background { Color.white }.accessibilityHidden(true)
     }
     private func arrow(_ n: BitArt.Name, _ by: CGFloat, _ live: Bool) -> some View {
         Button { scroll.move(by) } label: { ZStack { Color.white; if front { BitArt(name: n) } }.frame(width: 15, height: 15).contentShape(Rectangle()) }
@@ -186,7 +186,7 @@ struct BitShell: View {
             ZStack(alignment: .topLeading) {
                 BitFill(.medium)
                 VStack(alignment: .leading, spacing: 11) {
-                    if desk.finding { finder }
+                    if desk.finding || route == .search { finder }
                     if !desk.away {
                         if BitDesk.own(route) { parts.page }
                         else { BitWindow(title: BitDesk.title(route), key: "page", close: bitAway) { parts.page }.frame(maxWidth: 980) }
@@ -201,7 +201,7 @@ struct BitShell: View {
             .coordinateSpace(name: "bit")
         }
         .ignoresSafeArea()
-        .onChange(of: model.route) { _, r in desk.away = false; open = nil; if r != .search { desk.finding = false } }
+        .onChange(of: model.route) { _, r in desk.away = false; open = nil; desk.finding = r == .search }
         .onChange(of: model.searchFocus) { _, _ in if route != .home { find() } }
         .onExitCommand { open = nil }
     }
@@ -230,7 +230,7 @@ private struct BitIcons: View {
     @AppStorage("utilities.pinned") private var pinned = "clean,tidy,clipboard,pdf"
     @ObservedObject private var store = ThemeStore.shared
     @ObservedObject private var desk = BitDesk.shared
-    static func one(_ h: CGFloat) -> Bool { (h - 32) / CGFloat(Nav.main.count + Nav.pinned(UserDefaults.standard.string(forKey: "utilities.pinned") ?? "clean,tidy,clipboard,pdf").count + 2) >= 50 }
+    static func one(_ h: CGFloat) -> Bool { (h - 32) / CGFloat(Nav.main.count + Nav.pinned(UserDefaults.standard.string(forKey: "utilities.pinned") ?? "clean,tidy,clipboard,pdf").count + 2) >= 54 }
 
     var body: some View {
         let mine = Nav.pinned(pinned), all = Nav.main + mine + [Nav.settings], n = all.count + 1, rows = two ? (n + 1) / 2 : n
@@ -254,7 +254,7 @@ private struct BitIcons: View {
     private func face(_ icon: String, _ name: String, on: Bool, alias: Bool) -> some View {
         VStack(spacing: 2) {
             BitPic(name: icon, big: true, on: on)
-            Text(name).font(alias && !Bit.big ? Bit.face(12, italic: true) : Bit.small).lineLimit(1).minimumScaleFactor(0.7).padding(.horizontal, 3).foregroundStyle(on ? Color.white : Color.black).background(on ? Color.black : Color.white)
+            Text(name).font(alias && !Bit.big ? Bit.face(12, italic: true) : Bit.small).lineLimit(1).minimumScaleFactor(0.7).padding(.horizontal, 3).foregroundStyle(on ? Color.white : Color.black).background { on ? Color.black : Color.white }
         }
     }
 }
@@ -279,13 +279,13 @@ private struct BitMenuBar: View {
                     Button { model.route = .heart } label: {
                         let hard = monitor.bpm.rounded() >= 140
                         HStack(spacing: 8) {
-                            PulseLine(bpm: monitor.bpm, color: hard ? .white : .black, place: .strip).frame(width: 64, height: 18).background(hard ? Color.black : Color.clear)
+                            PulseLine(bpm: monitor.bpm, color: hard ? .white : .black, place: .strip).frame(width: 64, height: 18).background { hard ? Color.black : Color.clear }
                             Text("\(Int(monitor.bpm.rounded())) bpm").fixedSize()
                         }
                         .padding(.horizontal, 8).frame(height: 19).contentShape(Rectangle())
                     }
                     .help("\(Beats.line(monitor.bpm)). Open Heart")
-                    Text(Clock.now.formatted(date: .omitted, time: .shortened)).fixedSize().padding(.horizontal, 8)
+                    Text(Clock.time(Clock.now)).fixedSize().padding(.horizontal, 8)
                     Button { alerts.toggle() } label: { HStack(spacing: 2) { BitPic(name: "alerts"); if !needs.list.isEmpty { BitCount(n: needs.list.count) } }.padding(.horizontal, 6).frame(height: 19).contentShape(Rectangle()) }
                         .iconHelp(needs.list.isEmpty ? "Alerts" : "Alerts, \(needs.list.count) waiting")
                         .popover(isPresented: $alerts, arrowEdge: .bottom) { AlertsList { alerts = false }.environmentObject(model).environmentObject(monitor).themedPanel() }
@@ -295,7 +295,7 @@ private struct BitMenuBar: View {
                 }
                 .buttonStyle(.plain).padding(.leading, ThemeStore.shared.chromeOn ? 6 : 74).padding(.trailing, 6)
             }
-            .frame(height: 19).background(Color.white)
+            .frame(height: 19).background { Color.white }
             .simultaneousGesture(TapGesture(count: 2).onEnded { if open == nil { EraWindow.fill() } })
             BitLine()
         }
@@ -312,7 +312,7 @@ private struct BitMenuBar: View {
                 default: Text(t).fixedSize()
                 }
             }
-            .padding(.horizontal, 8).frame(height: 19).foregroundStyle(on ? Color.white : Color.black).background(on ? Color.black : Color.white).contentShape(Rectangle())
+            .padding(.horizontal, 8).frame(height: 19).foregroundStyle(on ? Color.white : Color.black).background { on ? Color.black : Color.white }.contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .background(GeometryReader { g in
@@ -366,7 +366,7 @@ private struct BitMenuRow: View {
                 Text(item.keys).font(Bit.bold)
             }
             .padding(.trailing, 10).frame(minWidth: 170, maxWidth: .infinity).frame(height: 16)
-            .foregroundStyle(lit ? Color.white : Color.black).background(lit ? Color.black : Color.white).contentShape(Rectangle())
+            .foregroundStyle(lit ? Color.white : Color.black).background { lit ? Color.black : Color.white }.contentShape(Rectangle())
         }
         .buttonStyle(.plain).disabled(!item.on).onHover { hover = $0 }.accessibilityAddTraits(item.checked ? .isSelected : [])
     }
