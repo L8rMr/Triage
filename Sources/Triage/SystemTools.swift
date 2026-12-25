@@ -143,14 +143,14 @@ struct StartupView: View {
                     if !m.loadedLogin { Button("Show login items") { m.loadLoginItems() }.controlSize(.small) }
                 }
                 if m.loadedLogin {
-                    if m.loginItems.isEmpty { Text("None.").font(.ui(size: 12)).foregroundStyle(.secondary) }
+                    if m.loginItems.isEmpty { Text("None.").font(.ui(size: 12)).foregroundStyle(Theme.ink2) }
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 8) {
                             ForEach(m.loginItems, id: \.self) { n in
                                 HStack(spacing: 6) {
                                     Text(n).font(.ui(size: 12))
                                     Button { m.removeLoginItem(n) } label: { Icon("xmark.circle.fill") }
-                                        .buttonStyle(.plain).foregroundStyle(.secondary).iconHelp("Stop opening at login")
+                                        .buttonStyle(.plain).foregroundStyle(Theme.ink2).iconHelp("Stop opening at login")
                                 }
                                 .padding(.horizontal, 10).padding(.vertical, 5)
                                 .background(Theme.ink.opacity(0.06), in: Capsule())
@@ -174,16 +174,16 @@ struct StartupView: View {
                     HStack(spacing: 0) {
                         VStack(alignment: .leading, spacing: 1) {
                             Text(i.label).font(.ui(size: 12, weight: .medium)).lineLimit(1)
-                            Text(i.program).font(.ui(size: 10)).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
+                            Text(i.program).font(.ui(size: 10)).foregroundStyle(Theme.ink2).lineLimit(1).truncationMode(.middle)
                         }
                         .frame(minWidth: 160, maxWidth: .infinity, alignment: .leading)
                         Text(i.vendor).frame(width: 130, alignment: .leading).lineLimit(1)
-                        Text(i.scope).foregroundStyle(.secondary).frame(width: 90, alignment: .leading)
+                        Text(i.scope).foregroundStyle(Theme.ink2).frame(width: 90, alignment: .leading)
                         HStack(spacing: 4) {
                             Circle().fill(i.running ? Theme.good : (i.enabled ? Theme.ink2 : Theme.net)).frame(width: 6, height: 6)
                             Text(state(i))
                         }
-                        .foregroundStyle(.secondary).frame(width: 100, alignment: .leading)
+                        .foregroundStyle(Theme.ink2).frame(width: 100, alignment: .leading)
                         Toggle("", isOn: Binding(get: { i.enabled }, set: { m.setEnabled(i, $0) }))
                             .noLabel().toggleStyle(.skinSwitch).controlSize(.mini)
                             .disabled(!i.canToggle)
@@ -309,8 +309,8 @@ struct NetworkView: View {
                             Text(u.name).lineLimit(1).frame(minWidth: 160, maxWidth: .infinity, alignment: .leading)
                             Text(Fmt.rate(u.down)).foregroundStyle(u.down > 100_000 ? Theme.cpu : Theme.ink2).frame(width: 100, alignment: .leading)
                             Text(Fmt.rate(u.up)).foregroundStyle(u.up > 100_000 ? Theme.net : Theme.ink2).frame(width: 100, alignment: .leading)
-                            Text(Fmt.bytes(u.received)).foregroundStyle(.secondary).frame(width: 100, alignment: .leading)
-                            Text(Fmt.bytes(u.sent)).foregroundStyle(.secondary).frame(width: 100, alignment: .leading)
+                            Text(Fmt.bytes(u.received)).foregroundStyle(Theme.ink2).frame(width: 100, alignment: .leading)
+                            Text(Fmt.bytes(u.sent)).foregroundStyle(Theme.ink2).frame(width: 100, alignment: .leading)
                         }
                         .font(.ui(size: 12)).monospacedDigit()
                         .padding(.horizontal, 16).padding(.vertical, 5)
@@ -447,7 +447,7 @@ struct PortsView: View {
                         Text(":\(l.port)").font(.ui(size: 13, weight: .semibold, design: .monospaced)).frame(width: 80, alignment: .leading)
                         VStack(alignment: .leading, spacing: 1) {
                             Text(l.app).font(.ui(size: 12, weight: .medium))
-                            Text(l.command).font(.ui(size: 10)).foregroundStyle(.secondary)
+                            Text(l.command).font(.ui(size: 10)).foregroundStyle(Theme.ink2)
                         }
                         .frame(minWidth: 140, maxWidth: .infinity, alignment: .leading)
                         HStack(spacing: 4) {
@@ -455,7 +455,7 @@ struct PortsView: View {
                             Text(reach(l))
                         }
                         .font(.ui(size: 11)).frame(width: 150, alignment: .leading)
-                        Text("\(l.pid)").font(.ui(size: 11, design: .monospaced)).foregroundStyle(.secondary).frame(width: 70, alignment: .leading)
+                        Text("\(l.pid)").font(.ui(size: 11, design: .monospaced)).foregroundStyle(Theme.ink2).frame(width: 70, alignment: .leading)
                         HStack(spacing: 6) {
                             Button("Open") { NSWorkspace.shared.open(URL(string: "http://localhost:\(l.port)")!) }
                             Button("Stop") { confirm = l }
@@ -478,16 +478,16 @@ struct PortsView: View {
             if m.docker != nil {
                 Heading("Docker containers")
                 VStack(spacing: 6) {
-                    if m.containers.isEmpty { Text("No containers, or Docker isn't running.").font(.ui(size: 12)).foregroundStyle(.secondary) }
+                    if m.containers.isEmpty { Text("No containers, or Docker isn't running.").font(.ui(size: 12)).foregroundStyle(Theme.ink2) }
                     ForEach(m.containers) { c in
                         HStack {
                             Circle().fill(c.running ? Theme.good : Theme.ink2).frame(width: 7, height: 7)
                             VStack(alignment: .leading, spacing: 1) {
                                 Text(c.name).font(.ui(size: 12, weight: .medium))
-                                Text("\(c.image) · \(c.status)").font(.ui(size: 10)).foregroundStyle(.secondary)
+                                Text("\(c.image) · \(c.status)").font(.ui(size: 10)).foregroundStyle(Theme.ink2)
                             }
                             Spacer()
-                            Text(c.ports).font(.ui(size: 10, design: .monospaced)).foregroundStyle(.secondary).lineLimit(1)
+                            Text(c.ports).font(.ui(size: 10, design: .monospaced)).foregroundStyle(Theme.ink2).lineLimit(1)
                             if c.running {
                                 Button("Restart") { m.dockerRun("restart", c) }
                                 Button("Stop") { m.dockerRun("stop", c) }
@@ -627,7 +627,7 @@ struct HealthHistoryView: View {
                         VStack(alignment: .leading, spacing: 4) {
                             Heading("Report card")
                             Text(grade.0).font(.ui(size: 54, weight: .bold, design: .rounded)).foregroundStyle(grade.1)
-                            Text(grade.2).font(.ui(size: 11)).foregroundStyle(.secondary)
+                            Text(grade.2).font(.ui(size: 11)).foregroundStyle(Theme.ink2)
                         }
                         .padding(14).frame(width: 240, alignment: .leading).glass(16, .tile)
                         stat("Average", shown.isEmpty ? "–" : "\(Int(shown.map(\.bpm).reduce(0, +) / Double(shown.count))) bpm")
@@ -660,13 +660,13 @@ struct HealthHistoryView: View {
                     HStack(alignment: .top, spacing: 14) {
                         VStack(alignment: .leading, spacing: 8) {
                             Heading("Busy stretches, over 120 bpm")
-                            if spikes.isEmpty { Text("None in this period.").font(.ui(size: 12)).foregroundStyle(.secondary) }
+                            if spikes.isEmpty { Text("None in this period.").font(.ui(size: 12)).foregroundStyle(Theme.ink2) }
                             ForEach(spikes.prefix(12)) { sp in
                                 HStack {
                                     Text(sp.start, format: .dateTime.weekday().hour().minute()).frame(width: 110, alignment: .leading)
-                                    Text("\(max(1, Int(sp.end.timeIntervalSince(sp.start) / 60))) min").foregroundStyle(.secondary).frame(width: 60, alignment: .leading)
+                                    Text("\(max(1, Int(sp.end.timeIntervalSince(sp.start) / 60))) min").foregroundStyle(Theme.ink2).frame(width: 60, alignment: .leading)
                                     Text("peak \(Int(sp.peak))").foregroundStyle(Theme.warn).frame(width: 70, alignment: .leading)
-                                    Text(sp.top ?? "").foregroundStyle(.secondary).lineLimit(1)
+                                    Text(sp.top ?? "").foregroundStyle(Theme.ink2).lineLimit(1)
                                 }
                                 .font(.ui(size: 12))
                                 .contentShape(Rectangle())
@@ -683,7 +683,7 @@ struct HealthHistoryView: View {
                         VStack(alignment: .leading, spacing: 10) {
                             Heading("Alerts")
                             Text("Get told here and on your phone when the heart rate, processor, memory, heat, or space gets out of hand.")
-                                .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                                .foregroundStyle(Theme.ink2).fixedSize(horizontal: false, vertical: true)
                             Button("Choose Alerts") { OpenSettings.section("Alerts") }.controlSize(.small)
                         }
                         .font(.ui(size: 12))

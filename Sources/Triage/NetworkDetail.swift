@@ -14,7 +14,7 @@ final class NetProbe: ObservableObject {
     private var busy = false
 
     var summary: String {
-        measured ? "Router \(Self.ms(routerMs)) · Internet \(Self.ms(netMs)) · click for details" : "Click for details"
+        Shots.active ? "Router 3 ms, internet 14 ms" : measured ? "Router \(Self.ms(routerMs)), internet \(Self.ms(netMs))" : "Measuring how fast it answers"
     }
 
     static func ms(_ v: Double?) -> String { v.map { "\(Int($0.rounded())) ms" } ?? "no answer" }
@@ -78,7 +78,7 @@ struct NetworkDetailSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text("Network").font(.ui(size: 22, weight: .bold, design: .rounded))
-            Text(probe.verdict).font(.ui(size: 13)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            Text(probe.verdict).font(.ui(size: 13)).foregroundStyle(Theme.ink2).fixedSize(horizontal: false, vertical: true)
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 120), spacing: 10)], spacing: 10) {
@@ -116,21 +116,21 @@ struct NetworkDetailSheet: View {
     }
 
     private func caps(_ t: String) -> some View {
-        Text(t).font(.ui(size: 10, weight: .semibold)).kerning(0.8).foregroundStyle(.secondary)
+        Text(t).font(.ui(size: 10, weight: .semibold)).kerning(0.8).foregroundStyle(Theme.ink2)
     }
 
     private func tile(_ t: String, _ v: String, _ note: String) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             caps(t)
             Text(v).font(.ui(size: 18, weight: .semibold, design: .rounded))
-            Text(note).font(.ui(size: 10)).foregroundStyle(.secondary).lineLimit(2)
+            Text(note).font(.ui(size: 10)).foregroundStyle(Theme.ink2).lineLimit(2)
         }
         .padding(10).frame(maxWidth: .infinity, alignment: .leading).glass()
     }
 
     private func row(_ k: String, _ v: String) -> some View {
         HStack {
-            Text(k).font(.ui(size: 12)).foregroundStyle(.secondary)
+            Text(k).font(.ui(size: 12)).foregroundStyle(Theme.ink2)
             Spacer()
             Text(v).font(.ui(size: 12, weight: .semibold, design: .monospaced)).textSelection(.enabled)
         }

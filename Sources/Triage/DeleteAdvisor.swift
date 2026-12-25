@@ -279,7 +279,10 @@ struct FileInspector: View {
             VStack(alignment: .leading, spacing: 14) {
                 ZStack {
                     RoundedRectangle(cornerRadius: min(14, Skins.current.metrics.radius * 1.75), style: .continuous).fill(Theme.panel)
-                    Thumb(url: url, size: 200).padding(18)
+                    let kind = FileKind.of(url.pathExtension)
+                    // no picture of it to show: the theme's own drawing, big
+                    if !Skins.current.native, Kit.of(Skins.current.id).pixel == 0, [.archives, .installers, .audio, .other].contains(kind), url.pathExtension != "app" { Icon(kit: FileWords.icon(url.pathExtension), kind.symbol, size: 88).foregroundStyle(Theme.ink2) }
+                    else { Thumb(url: url, size: 200).padding(18) }
                 }
                 .frame(height: 164)
                 VStack(alignment: .leading, spacing: 8) {
@@ -318,7 +321,7 @@ struct FileInspector: View {
             let u = url
             async let i = Work.run { SearchPreview.details(for: u) }
             async let v = Work.run { DeleteAdvisor.assess(u) }
-            info = await i
+            info = (await i).map { $0.k == "Kind" && !Skins.current.native ? InfoRow(k: "Kind", v: FileWords.kind(u.pathExtension, folder: FS.isFolder(u))) : $0 }
             verdict = await v
         }
     }

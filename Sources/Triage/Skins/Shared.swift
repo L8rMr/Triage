@@ -94,7 +94,7 @@ struct Reading: Identifiable {
     /// Past its mark: "hot", "nearly full".
     let past: String?
     var tone: MeterParts.Tone { past == nil ? .reading : id == "heat" ? .heat : .strain }
-    var short: String { id == "memory" ? amount + " of " + rest.replacingOccurrences(of: "used of ", with: "") : id == "storage" ? amount + " free" : amount }
+    var short: String { id == "memory" ? amount.replacingOccurrences(of: " GB", with: "") + " of " + rest.replacingOccurrences(of: "used of ", with: "") : id == "storage" ? amount + " free" : amount }
     var spoken: String { "\(amount) \(rest)" + (past.map { ", \($0)" } ?? "") + (mark.map { ". Triage speaks up at \(Int(($0 * 100).rounded())) percent" } ?? "") + ". \(who)" }
 }
 
@@ -183,7 +183,7 @@ extension Fmt {
         let g = Double(max(v, 0)) / 1e9
         if g >= 999.5 { return trim(g / 1000, 2) + " TB" }
         if g >= 1 || v == 0 { return trim(g, g >= 100 ? 0 : max(places, g < 10 ? 1 : places)) + " GB" }
-        return "\(Int((g * 1000).rounded())) MB"
+        return g >= 0.001 ? trim(g * 1000, places) + " MB" : "\(Int((Double(v) / 1000).rounded(.up))) KB"
     }
     /// Memory counts in 1024s, as Activity Monitor does.
     static func gb(_ v: UInt64, _ places: Int = 0) -> String {

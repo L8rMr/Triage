@@ -307,7 +307,7 @@ struct AddFolderPopover: View {
             Heading("Cloud drives and disks")
             if suggestions.isEmpty {
                 Text("None found. Google Drive, Dropbox, OneDrive, Box, and iDrive appear here once their Mac apps are installed and syncing.")
-                    .font(.ui(size: 11)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    .font(.ui(size: 11)).foregroundStyle(Theme.ink2).fixedSize(horizontal: false, vertical: true)
             } else {
                 ForEach(suggestions, id: \.self) { u in
                     Button { model.pin(u); close() } label: {
@@ -315,7 +315,7 @@ struct AddFolderPopover: View {
                             Icon(Places.symbol(u)).foregroundStyle(Theme.accent).frame(width: 18)
                             Text(Places.name(u)).lineLimit(1)
                             Spacer()
-                            Icon("plus.circle").foregroundStyle(.secondary)
+                            Icon("plus.circle").foregroundStyle(Theme.ink2)
                         }
                         .font(.ui(size: 12))
                         .padding(.horizontal, 8).padding(.vertical, 6)
@@ -390,7 +390,7 @@ struct TrashReview: View {
                 Icon("exclamationmark.triangle.fill", size: 24).foregroundStyle(Theme.net)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Check before you delete").font(.ui(size: 17, weight: .bold))
-                    Text("Some of these look like things you or your apps still need.").font(.ui(size: 12)).foregroundStyle(.secondary)
+                    Text("Some of these look like things you or your apps still need.").font(.ui(size: 12)).foregroundStyle(Theme.ink2)
                 }
             }
             ScrollView {
@@ -406,7 +406,7 @@ struct TrashReview: View {
                                         .font(.ui(size: 11, weight: .medium)).foregroundStyle(c.verdict.level.color)
                                 }
                                 ForEach(c.verdict.reasons, id: \.self) { r in
-                                    Text(r).font(.ui(size: 11)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                                    Text(r).font(.ui(size: 11)).foregroundStyle(Theme.ink2).fixedSize(horizontal: false, vertical: true)
                                 }
                             }
                         }

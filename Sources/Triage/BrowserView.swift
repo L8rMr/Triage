@@ -111,7 +111,7 @@ struct ToolGlyph: View {
     @State private var hover = false
     @Environment(\.isEnabled) private var enabled
     var body: some View {
-        let p = Skins.current.palette, shape = RoundedRectangle(cornerRadius: Skins.current.metrics.buttonRadius, style: .continuous)
+        let p = Skins.current.palette, shape = RoundedRectangle(cornerRadius: Skins.current.metrics.buttonRadius, style: .circular)
         Group { if let kit { Icon(kit: kit, symbol, size: 20) } else { Icon(symbol, size: 20) } }
             .foregroundStyle(on ? Theme.accent : p.ink).opacity(enabled ? 1 : 0.4)
             .frame(width: 32, height: 32).background(on ? p.pick : hover && enabled ? p.hover : .clear, in: shape).contentShape(Rectangle())
@@ -248,9 +248,9 @@ struct PaneView: View {
                         HStack(spacing: 8) {
                             Icon(group.symbol).foregroundStyle(Theme.accent)
                             Text(group.id).font(.ui(size: 13, weight: .semibold))
-                            Text("\(group.items.count)").font(.ui(size: 11)).foregroundStyle(.secondary)
+                            Text("\(group.items.count)").font(.ui(size: 11)).foregroundStyle(Theme.ink2)
                             if group.total > 0 {
-                                Text("· \(Fmt.bytes(group.total))").font(.ui(size: 11)).foregroundStyle(.secondary)
+                                Text("· \(Fmt.bytes(group.total))").font(.ui(size: 11)).foregroundStyle(Theme.ink2)
                             }
                             Spacer()
                         }
@@ -315,7 +315,7 @@ struct FileListView: View {
                 ColumnHeader("Changed", width: wDate, sortKey: "modified", sort: sortBinding,
                              options: pane.dateOptions, selection: $pane.filterDates, defaultAscending: false)
                 ColumnHeader("Size", width: wSize, sortKey: "size", sort: sortBinding,
-                             options: pane.sizeOptions, selection: $pane.filterSizes, defaultAscending: false)
+                             options: pane.sizeOptions, selection: $pane.filterSizes, defaultAscending: false, right: true)
                 if !tight {
                     ColumnHeader("Kind", width: wKind, sortKey: "kind", sort: sortBinding,
                                  options: pane.kindOptions, selection: $pane.filterKinds)
@@ -346,7 +346,7 @@ struct FileListView: View {
                 .frame(minWidth: 120, maxWidth: .infinity, alignment: .leading)
             Text(Clock.short(item.modified)).foregroundStyle(Theme.ink2).lineLimit(1)
                 .frame(width: wDate, alignment: .leading).help(item.modified.formatted(date: .complete, time: .shortened))
-            Text(item.isDir ? "" : Fmt.gb(item.size, 1)).monospacedDigit().frame(width: wSize, alignment: .leading)
+            Text(item.isDir ? "" : Fmt.gb(item.size, 1)).monospacedDigit().frame(width: wSize, alignment: .trailing)
             if !tight { Text(FileWords.kind(item.url.pathExtension, folder: item.isDir)).foregroundStyle(Theme.ink2).lineLimit(1).frame(width: wKind, alignment: .leading) }
             if safe { SafetyBadge(url: item.url).frame(width: 74, alignment: .leading) }
         }
@@ -437,9 +437,9 @@ struct FileCard: View {
                 .lineLimit(2).truncationMode(.middle)
                 .multilineTextAlignment(.center)
             Text(item.isDir ? (count.map { "\($0) item\($0 == 1 ? "" : "s")" } ?? " ") : Fmt.gb(item.size, 1))
-                .font(.ui(size: 11)).foregroundStyle(.secondary)
+                .font(.ui(size: 11)).foregroundStyle(Theme.ink2)
             Text(FileCard.when(item.modified))
-                .font(.ui(size: 10)).monospacedDigit().foregroundStyle(.tertiary).lineLimit(1)
+                .font(.ui(size: 10)).monospacedDigit().foregroundStyle(Theme.ink3).lineLimit(1)
                 .help("Modified \(item.modified.formatted(date: .complete, time: .shortened))")
         }
         .padding(10)

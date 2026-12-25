@@ -284,8 +284,8 @@ struct Themed: ViewModifier {
     func body(content: Content) -> some View {
         let t = store.current, skin = Skins.current
         content
-            .modifier(RootControls())
             .modifier(DialogHost())
+            .modifier(RootControls())
             .id(store.revision)
             .tint(store.buttonTint)
             .preferredColorScheme(store.scheme)
@@ -349,7 +349,7 @@ private struct TrafficLights: NSViewRepresentable {
             tokens.forEach(NotificationCenter.default.removeObserver); tokens = []
             guard let w = window else { return }
             // macOS puts them back whenever it lays out the frame
-            for n in [NSWindow.didResizeNotification, NSWindow.didBecomeKeyNotification, NSWindow.didExitFullScreenNotification] {
+            for n in [NSWindow.didResizeNotification, NSWindow.didBecomeKeyNotification, NSWindow.didExitFullScreenNotification, NSWindow.didUpdateNotification] {
                 tokens.append(NotificationCenter.default.addObserver(forName: n, object: w, queue: .main) { [weak self] _ in self?.apply() })
             }
             DispatchQueue.main.async { [weak self] in self?.apply() }
@@ -359,13 +359,17 @@ private struct TrafficLights: NSViewRepresentable {
         func apply() {
             guard let w = window else { return }
             let buttons = [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton].compactMap { w.standardWindowButton($0) }
-            buttons.forEach { $0.isHidden = hiddenButtons }
+            for b in buttons where b.isHidden != hiddenButtons { b.isHidden = hiddenButtons }
             guard let at, !hiddenButtons, !w.styleMask.contains(.fullScreen), let bar = buttons.first?.superview, let box = bar.superview else { return }
             // the strip they live in, made as tall as the bar they should sit in
             let h = at.y * 2
             var f = box.frame; f.size.height = h; f.origin.y = (box.superview?.bounds.height ?? w.frame.height) - h
             if box.frame != f { box.frame = f }
-            for (i, b) in buttons.enumerated() { b.setFrameOrigin(NSPoint(x: at.x + CGFloat(i) * 20, y: (h - b.frame.height) / 2)) }
+            if bar.frame != box.bounds { bar.frame = box.bounds }
+            for (i, b) in buttons.enumerated() {
+                let p = NSPoint(x: at.x + CGFloat(i) * 20, y: (h - b.frame.height) / 2)
+                if b.frame.origin != p { b.setFrameOrigin(p) }
+            }
         }
     }
 }
@@ -622,8 +626,8 @@ struct ThemedPanel: ViewModifier {
     func body(content: Content) -> some View {
         let skin = Skins.current
         content
-            .modifier(RootControls())
             .modifier(DialogHost())
+            .modifier(RootControls())
             .id(store.revision)
             .tint(store.buttonTint)
             .preferredColorScheme(store.scheme)

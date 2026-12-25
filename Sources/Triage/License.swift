@@ -362,10 +362,10 @@ struct ProLocked: View {
 
     var body: some View {
         VStack(alignment: compact ? .leading : .center, spacing: 10) {
-            Icon("lock.fill").font(.system(size: compact ? 16 : 26)).foregroundStyle(.secondary)
+            Icon("lock.fill").font(.system(size: compact ? 16 : 26)).foregroundStyle(Theme.ink2)
             Text(feature).font(.ui(size: compact ? 14 : 18, weight: .semibold))
             Text(ended.map { License.endedLine($0) } ?? "Part of the full version — \(License.price) once. \(trialLine)")
-                .font(.ui(size: 12)).foregroundStyle(.secondary).multilineTextAlignment(compact ? .leading : .center)
+                .font(.ui(size: 12)).foregroundStyle(Theme.ink2).multilineTextAlignment(compact ? .leading : .center)
             HStack(spacing: 8) {
                 if let ended {
                     Button(License.endedButton(ended)) { NSWorkspace.shared.open(License.endedURL(ended)) }.buttonStyle(.main)
@@ -400,11 +400,11 @@ struct TrialChip: View {
         switch license.state {
         case .trial(let n):
             Button("Free trial · \(n) day\(n == 1 ? "" : "s")") { license.openSettings() }
-                .buttonStyle(.quiet).foregroundStyle(.secondary).help("Everything in the full version is on until \(license.trialEnds.formatted(date: .abbreviated, time: .omitted))")
+                .buttonStyle(.quiet).foregroundStyle(Theme.ink2).help("Everything in the full version is on until \(license.trialEnds.formatted(date: .abbreviated, time: .omitted))")
         case .expired:
-            Button("Free") { license.openSettings() }.buttonStyle(.quiet).foregroundStyle(.secondary).help("The full version is \(License.price) once")
+            Button("Free") { license.openSettings() }.buttonStyle(.quiet).foregroundStyle(Theme.ink2).help("The full version is \(License.price) once")
         case .updatesEnded(let i):
-            Button(i.beta ? "Beta ended" : "Updates ended") { license.openSettings() }.buttonStyle(.quiet).foregroundStyle(.secondary)
+            Button(i.beta ? "Beta ended" : "Updates ended") { license.openSettings() }.buttonStyle(.quiet).foregroundStyle(Theme.ink2)
                 .help(i.beta ? "Thanks for testing. Triage is on the free plan now" : "Renew updates to keep the full version going")
         case .licensed:
             EmptyView()
@@ -426,32 +426,32 @@ struct LicensePage: View {
             if license.revoked, let gone = license.info {
                 Label("This key was turned off", icon: "xmark.seal").font(.ui(size: 16, weight: .semibold)).foregroundStyle(Theme.warn)
                 Text("License \(gone.id) was revoked, usually because it was shared publicly. Triage is on the free plan now. If you bought it, reply to your receipt email and we'll send a new one.")
-                    .font(.ui(size: 12)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    .font(.ui(size: 12)).foregroundStyle(Theme.ink2).fixedSize(horizontal: false, vertical: true)
                 Button("Remove Key From This Mac") { license.remove() }.controlSize(.small)
                 Divider()
             }
             switch license.state {
             case .licensed(let i):
                 Label(i.planName, icon: "checkmark.seal.fill").font(.ui(size: 16, weight: .semibold)).foregroundStyle(Theme.good)
-                Text(i.seats).font(.ui(size: 12)).foregroundStyle(.secondary)
+                Text(i.seats).font(.ui(size: 12)).foregroundStyle(Theme.ink2)
                 if license.overSeats {
                     Text("On \(LicenseCheckIn.computers) computers. This key covers \(i.computers). Nothing stops working, but if it's on a computer you don't use any more, remove it there (Settings › Plan).")
                         .font(.ui(size: 12)).foregroundStyle(Theme.heat).fixedSize(horizontal: false, vertical: true)
                 }
                 if let n = i.founder { Text("Founder #\(n) of 1,000. Thank you for being early.").font(.ui(size: 12, weight: .medium)).foregroundStyle(Theme.accent) }
                 Text(i.updatesLine)
-                    .font(.ui(size: 12)).foregroundStyle(.secondary)
+                    .font(.ui(size: 12)).foregroundStyle(Theme.ink2)
                 if let d = license.updatesDaysLeft {
                     HStack(spacing: 10) {
                         VStack(alignment: .leading, spacing: 2) {
                             Text("\(d) day\(d == 1 ? "" : "s") of updates left").font(.ui(size: 12, weight: .semibold))
-                            Text(RenewReminder.detail()).font(.ui(size: 11)).foregroundStyle(.secondary)
+                            Text(RenewReminder.detail()).font(.ui(size: 11)).foregroundStyle(Theme.ink2)
                         }
                         Spacer()
                         Button("Get Updates Forever") { NSWorkspace.shared.open(license.renewLink) }.controlSize(.small)
                     }
                 }
-                Text("License \(i.id) · issued \(i.issued.formatted(date: .abbreviated, time: .omitted))").font(.ui(size: 11)).foregroundStyle(.tertiary).textSelection(.enabled)
+                Text("License \(i.id) · issued \(i.issued.formatted(date: .abbreviated, time: .omitted))").font(.ui(size: 11)).foregroundStyle(Theme.ink3).textSelection(.enabled)
                 HStack {
                     Button(copied ? "Copied" : "Copy Key") {
                         NSPasteboard.general.clearContents()
@@ -460,10 +460,10 @@ struct LicensePage: View {
                     }
                     Button("Remove Key From This Mac") { license.remove() }
                 }.controlSize(.small)
-                Text("Another computer? Your phone brings the key along when it connects, or paste it there in Settings › Plan.").font(.ui(size: 11)).foregroundStyle(.secondary)
+                Text("Another computer? Your phone brings the key along when it connects, or paste it there in Settings › Plan.").font(.ui(size: 11)).foregroundStyle(Theme.ink2)
             case .updatesEnded(let i):
                 Label(i.beta ? LicenseInfo.betaEndedTitle : "\(i.planName): updates ended", icon: i.beta ? "heart.fill" : "clock.badge.exclamationmark").font(.ui(size: 16, weight: .semibold))
-                Text(License.endedLine(i)).font(.ui(size: 12)).foregroundStyle(.secondary)
+                Text(License.endedLine(i)).font(.ui(size: 12)).foregroundStyle(Theme.ink2)
                 HStack {
                     Button(License.endedButton(i)) { NSWorkspace.shared.open(License.endedURL(i)) }.buttonStyle(.main)
                     Button("Remove Key From This Mac") { license.remove() }
@@ -471,11 +471,11 @@ struct LicensePage: View {
             case .trial(let n):
                 Label("Free trial: \(n) day\(n == 1 ? "" : "s") left", icon: "hourglass").font(.ui(size: 16, weight: .semibold))
                 Text("Everything is on until \(license.trialEnds.formatted(date: .long, time: .omitted)). Then the free parts stay free: Heart, Checkup, Home, Files, and safe cleanup.")
-                    .font(.ui(size: 12)).foregroundStyle(.secondary)
+                    .font(.ui(size: 12)).foregroundStyle(Theme.ink2)
             case .expired:
                 Label("Free", icon: "heart").font(.ui(size: 16, weight: .semibold))
                 Text("Heart, Checkup, the menu bar pulse, Home, Files, and safe cleanup are yours to keep. The full version adds remote control from your iPhone, AI alerts, every tool and theme, and more.")
-                    .font(.ui(size: 12)).foregroundStyle(.secondary)
+                    .font(.ui(size: 12)).foregroundStyle(Theme.ink2)
             }
         }
         .padding(16).frame(maxWidth: .infinity, alignment: .leading).glass(12)
@@ -500,9 +500,9 @@ struct LicensePage: View {
         VStack(alignment: .leading, spacing: 8) {
             Heading("Plans and restore")
             Text("Full version, \(License.price) once: you, on up to 3 computers (Mac or PC), every phone, every update forever. No subscription.")
-                .font(.ui(size: 12)).foregroundStyle(.secondary)
+                .font(.ui(size: 12)).foregroundStyle(Theme.ink2)
             Text("Restore on a new Mac: paste the key from your receipt email. Bought it on your iPhone? Open Triage there › Settings › Full version › Unlock this computer.")
-                .font(.ui(size: 12)).foregroundStyle(.secondary)
+                .font(.ui(size: 12)).foregroundStyle(Theme.ink2)
         }
         .padding(16).frame(maxWidth: .infinity, alignment: .leading).glass(12)
     }

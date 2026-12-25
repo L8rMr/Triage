@@ -217,7 +217,7 @@ struct WorkbenchRail: View {
             Spacer(minLength: 0)
             Button { model.route = .settings } label: {
                 Icon("gearshape.fill").font(.system(size: 16)).frame(width: 64, height: 44)
-                    .foregroundStyle(model.route == .settings ? AnyShapeStyle(Theme.accent) : AnyShapeStyle(.secondary)).contentShape(Rectangle())
+                    .foregroundStyle(model.route == .settings ? AnyShapeStyle(Theme.accent) : AnyShapeStyle(Theme.ink2)).contentShape(Rectangle())
             }
             .buttonStyle(.plain).iconHelp("Settings (⌘,)")
         }
@@ -303,15 +303,15 @@ struct WorkbenchHome: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 22) {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(Clock.now, format: .dateTime.weekday(.wide).month(.wide).day()).font(.ui(size: 13)).foregroundStyle(.secondary)
+                    Text(Clock.now, format: .dateTime.weekday(.wide).month(.wide).day()).font(.ui(size: 13)).foregroundStyle(Theme.ink2)
                     Text(Clock.greeting).font(.ui(size: 30, weight: .bold))
                     Text(heart.map { $0.stress >= 0.65 ? $0.diagnosis : "Your Mac is running easy." + (tips.isEmpty ? " Nothing needs you right now." : "") } ?? " ")
-                        .font(.ui(size: 14)).foregroundStyle(.secondary).lineLimit(2)
+                        .font(.ui(size: 14)).foregroundStyle(Theme.ink2).lineLimit(2)
                 }
                 ForEach(waiting.list) { n in
                     HStack(spacing: 12) {
                         Icon(n.symbol).font(.system(size: 16)).foregroundStyle(Theme.accent)
-                        VStack(alignment: .leading, spacing: 1) { Text(n.title).font(.ui(size: 14, weight: .semibold)); Text(n.text).font(.ui(size: 12)).foregroundStyle(.secondary) }
+                        VStack(alignment: .leading, spacing: 1) { Text(n.title).font(.ui(size: 14, weight: .semibold)); Text(n.text).font(.ui(size: 12)).foregroundStyle(Theme.ink2) }
                         Spacer(minLength: 8)
                         if !n.button.isEmpty { Button(n.button) { waiting.act(n, model, monitor) }.buttonStyle(.main) }
                     }
@@ -400,7 +400,7 @@ struct WorkbenchHome: View {
             if let t = tips.first {
                 Icon(t.symbol).font(.system(size: 13)).foregroundStyle(Theme.accent).frame(width: 18)
                 Text(t.title).font(.ui(size: 13, weight: .semibold)).lineLimit(1)
-                Text(t.detail).font(.ui(size: 12)).foregroundStyle(.secondary).lineLimit(1).truncationMode(.tail)
+                Text(t.detail).font(.ui(size: 12)).foregroundStyle(Theme.ink2).lineLimit(1).truncationMode(.tail)
                 Spacer(minLength: 8)
                 if let label = t.actionLabel { Button(label) { run(t.action) }.controlSize(.small) }
                 if tips.count > 1 {
@@ -419,7 +419,7 @@ struct WorkbenchHome: View {
                 }
             } else {
                 Icon("checkmark.circle").font(.system(size: 13)).foregroundStyle(Theme.good).frame(width: 18)
-                Text("Nothing to fix right now").font(.ui(size: 13)).foregroundStyle(.secondary)
+                Text("Nothing to fix right now").font(.ui(size: 13)).foregroundStyle(Theme.ink2)
                 Spacer()
             }
         }
@@ -465,10 +465,10 @@ struct WorkbenchHome: View {
                                    action: @escaping () -> Void, @ViewBuilder extra: () -> Extra) -> some View {
         Button(action: action) {
             VStack(alignment: .leading, spacing: 8) {
-                Text(label).font(.ui(size: 11, weight: .semibold)).kerning(0.8).foregroundStyle(.secondary)
+                Text(label).font(.ui(size: 11, weight: .semibold)).kerning(0.8).foregroundStyle(Theme.ink2)
                 Text(value).font(.ui(size: 30, weight: .semibold, design: .monospaced)).foregroundStyle(color).lineLimit(1).minimumScaleFactor(0.6)
                 extra()
-                Text(note).font(.ui(size: 12)).foregroundStyle(.secondary).lineLimit(1)
+                Text(note).font(.ui(size: 12)).foregroundStyle(Theme.ink2).lineLimit(1)
                 Text(cta + " →").font(.ui(size: 12, weight: .semibold)).foregroundStyle(Theme.accent)
             }
             .padding(18)
@@ -682,11 +682,11 @@ struct LocationsSidebar: View {
             Icon(symbol).font(.system(size: 13)).foregroundStyle(on ? Theme.selectionText : Theme.accent).frame(width: 18)
             Text(name).font(.ui(size: 13, weight: on ? .semibold : .regular)).lineLimit(1).foregroundStyle(on ? Theme.selectionText : Theme.ink)
             Spacer(minLength: 4)
-            if let note { Text(note).font(.ui(size: 10)).foregroundStyle(.secondary).lineLimit(1) }
+            if let note { Text(note).font(.ui(size: 10)).foregroundStyle(Theme.ink2).lineLimit(1) }
             if let dot { Circle().fill(dot).frame(width: 7, height: 7) }
             if let eject {
                 Button(action: eject) { Icon("eject.fill").font(.system(size: 10)) }
-                    .buttonStyle(.plain).foregroundStyle(.secondary).iconHelp("Eject")
+                    .buttonStyle(.plain).foregroundStyle(Theme.ink2).iconHelp("Eject")
             }
         }
         .padding(.horizontal, 10).frame(height: 32.d)
@@ -696,7 +696,7 @@ struct LocationsSidebar: View {
 
     private func addLabel(_ t: String) -> some View {
         HStack { Icon("plus"); Text(t).font(.ui(size: 12, weight: .semibold)); Spacer() }
-            .foregroundStyle(.secondary)
+            .foregroundStyle(Theme.ink2)
             .padding(.horizontal, 10).frame(height: 34)
             .overlay(RoundedRectangle(cornerRadius: 9, style: .continuous).strokeBorder(Theme.stroke, style: StrokeStyle(lineWidth: 1, dash: [4, 3])))
             .contentShape(Rectangle())
@@ -711,7 +711,7 @@ private struct InlinePlace: View {
         HStack(spacing: 6) {
             Text(name).font(.ui(size: 13, weight: on ? .semibold : .regular)).lineLimit(1)
             Spacer(minLength: 4)
-            if let note { Text(note).font(.ui(size: 11)).foregroundStyle(Theme.ink2).lineLimit(1) }
+            if let note { Text(note).font(.ui(size: 11)).foregroundStyle(Theme.ink2).lineLimit(1).fixedSize() }
             if let eject { Button(action: eject) { Image(systemName: "eject.fill").font(.system(size: 9)) }.buttonStyle(.plain).foregroundStyle(Theme.ink2).iconHelp("Eject") }
         }
         .padding(.leading, 40).padding(.trailing, 10).frame(height: 22.d).frame(maxWidth: .infinity)
@@ -739,9 +739,9 @@ struct ConnectServerSheet: View {
         VStack(alignment: .leading, spacing: 14) {
             Text("Connect to a server").font(.ui(size: 18, weight: .semibold))
             ThemeSegments(selection: $proto, options: protos.map { ($0.0, $0.0) })
-            Text(p.2).font(.ui(size: 12)).foregroundStyle(.secondary)
+            Text(p.2).font(.ui(size: 12)).foregroundStyle(Theme.ink2)
             HStack(spacing: 6) {
-                Text(p.1).font(.ui(size: 13, design: .monospaced)).foregroundStyle(.secondary)
+                Text(p.1).font(.ui(size: 13, design: .monospaced)).foregroundStyle(Theme.ink2)
                 TextField(p.3, text: $address).fieldLook()
             }
             TextField("Name in the sidebar (optional)", text: $name).fieldLook()
@@ -750,7 +750,7 @@ struct ConnectServerSheet: View {
                     .font(.ui(size: 11)).foregroundStyle(Theme.heat).fixedSize(horizontal: false, vertical: true)
             } else {
                 Text("macOS asks for your username and password and can save them in your Keychain. The server then shows up under Network.")
-                    .font(.ui(size: 11)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    .font(.ui(size: 11)).foregroundStyle(Theme.ink2).fixedSize(horizontal: false, vertical: true)
             }
             HStack {
                 Spacer()
@@ -831,12 +831,12 @@ struct SearchHelpButton: View {
 
     var body: some View {
         Button { open.toggle() } label: { Icon("questionmark.circle").font(.system(size: 16)) }
-            .buttonStyle(.plain).foregroundStyle(.secondary)
+            .buttonStyle(.plain).foregroundStyle(Theme.ink2)
             .help("What can I type here?")
             .popover(isPresented: $open, arrowEdge: .bottom) {
                 VStack(alignment: .leading, spacing: 10) {
                     Text("What you can type").font(.ui(size: 15, weight: .semibold))
-                    Text("Click one to try it.").font(.ui(size: 12)).foregroundStyle(.secondary)
+                    Text("Click one to try it.").font(.ui(size: 12)).foregroundStyle(Theme.ink2)
                     ForEach(Self.topics, id: \.0) { what, ex in
                         HStack(alignment: .firstTextBaseline, spacing: 8) {
                             Text(what).font(.ui(size: 13, weight: .medium)).frame(width: 150, alignment: .leading)

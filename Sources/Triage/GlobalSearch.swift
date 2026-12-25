@@ -233,7 +233,7 @@ struct SearchStatus: View {
         HStack(spacing: 8) {
             if engine.searching { Busy() }
             if engine.total > 0 && !engine.text.isEmpty {
-                Text("\(engine.total) found").font(.ui(size: 11)).foregroundStyle(.secondary)
+                Text("\(engine.total) found").font(.ui(size: 11)).foregroundStyle(Theme.ink2)
             }
         }
     }
@@ -251,15 +251,17 @@ struct InlineSearchField: View {
     var body: some View {
         Group { if Skins.current.native { line } else { Skins.current.field(AnyView(line), focused: focused) } }
             .onChange(of: focusToken) { _, _ in focused = true }
+            // macOS puts the caret in the first field of a new window; here it waits for a click or Command+K
+            .onAppear { if !Skins.current.native { DispatchQueue.main.async { focused = false } } }
     }
 
     private var line: some View {
         HStack(spacing: 8) {
             Icon("magnifyingglass", size: 18).foregroundStyle(engine.text.isEmpty ? Theme.ink2 : Theme.accent)
-            TextField(placeholder, text: $engine.text, prompt: Text(placeholder).foregroundStyle(Theme.ink2))
+            TextField(placeholder, text: $engine.text, prompt: Text(""))
                 .textFieldStyle(.plain)
                 .font(.ui(size: size))
-                .focused($focused)
+                .focused($focused).hint(placeholder, engine.text.isEmpty)
                 .modifier(SearchKeys(engine: engine))
                 .onChange(of: engine.text) { _, t in if !t.isEmpty { onType?() } }
             if engine.text.isEmpty {
@@ -290,7 +292,7 @@ struct SearchResultsBody: View {
             if !engine.parsed.chips.isEmpty {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 6) {
-                        Text("Understood").font(.ui(size: 10, weight: .semibold)).foregroundStyle(.tertiary)
+                        Text("Understood").font(.ui(size: 10, weight: .semibold)).foregroundStyle(Theme.ink3)
                         ForEach(engine.parsed.chips, id: \.self) { c in
                             Text(c).font(.ui(size: 11, weight: .medium))
                                 .padding(.horizontal, 8).padding(.vertical, 3)
@@ -341,7 +343,7 @@ struct SearchResultsBody: View {
                 .background(Theme.ink.opacity(0.08), in: RoundedRectangle(cornerRadius: 4))
             Text(label).font(.ui(size: 10))
         }
-        .foregroundStyle(.secondary)
+        .foregroundStyle(Theme.ink2)
     }
 
     private var results: some View {
@@ -353,7 +355,7 @@ struct SearchResultsBody: View {
                             Icon("equal.circle.fill").font(.ui(size: 20)).foregroundStyle(Theme.accent)
                             Text(m).font(.ui(size: 18, weight: .semibold, design: .rounded)).textSelection(.enabled)
                             Spacer()
-                            Text("↩ copy").font(.ui(size: 10)).foregroundStyle(.secondary)
+                            Text("↩ copy").font(.ui(size: 10)).foregroundStyle(Theme.ink2)
                         }
                         .padding(10)
                         .background(engine.selected == -1 ? Theme.accent.opacity(0.18) : Color.clear,
@@ -372,7 +374,7 @@ struct SearchResultsBody: View {
                                     .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Theme.ink2)
                         }
                     }
 
@@ -401,7 +403,7 @@ struct SearchResultsBody: View {
                         VStack(alignment: .leading, spacing: 6) {
                             Text("Nothing matched.").font(.ui(size: 13, weight: .semibold))
                             Text("Try fewer words, or drop a filter like a date or size.")
-                                .font(.ui(size: 12)).foregroundStyle(.secondary)
+                                .font(.ui(size: 12)).foregroundStyle(Theme.ink2)
                         }
                         .padding(14)
                     }
@@ -420,18 +422,18 @@ struct SearchResultsBody: View {
     @ViewBuilder private var preview: some View {
         if engine.selected == -1, let m = engine.mathResult {
             VStack(spacing: 10) {
-                Text(engine.text).font(.ui(size: 14, design: .monospaced)).foregroundStyle(.secondary)
+                Text(engine.text).font(.ui(size: 14, design: .monospaced)).foregroundStyle(Theme.ink2)
                 Text("= \(m)").font(.ui(size: 34, weight: .semibold, design: .rounded)).textSelection(.enabled)
-                if let cap = engine.mathCaption { Text(cap).font(.ui(size: 11)).foregroundStyle(.secondary).multilineTextAlignment(.center) }
-                Text("Return copies the result").font(.ui(size: 11)).foregroundStyle(.tertiary)
+                if let cap = engine.mathCaption { Text(cap).font(.ui(size: 11)).foregroundStyle(Theme.ink2).multilineTextAlignment(.center) }
+                Text("Return copies the result").font(.ui(size: 11)).foregroundStyle(Theme.ink3)
             }
             .padding(20)
         } else if let hit = engine.current, let c = hit.command {
             VStack(spacing: 12) {
                 Icon(c.symbol, size: 48).foregroundStyle(Theme.accent)
                 Text(c.title).font(.ui(size: 18, weight: .semibold)).multilineTextAlignment(.center)
-                if !c.subtitle.isEmpty { Text(c.subtitle).font(.ui(size: 12)).foregroundStyle(.secondary) }
-                Text("Press Return to do it").font(.ui(size: 11)).foregroundStyle(.tertiary)
+                if !c.subtitle.isEmpty { Text(c.subtitle).font(.ui(size: 12)).foregroundStyle(Theme.ink2) }
+                Text("Press Return to do it").font(.ui(size: 11)).foregroundStyle(Theme.ink3)
             }
             .padding(20).frame(maxWidth: .infinity, maxHeight: .infinity)
         } else if let hit = engine.current {
@@ -440,7 +442,7 @@ struct SearchResultsBody: View {
             VStack(alignment: .leading, spacing: 10) {
                 Text("Ask for files the way you'd say it").font(.ui(size: 15, weight: .semibold))
                 Text("Triage understands kinds, dates, sizes, places, where a file was downloaded from, and math.")
-                    .font(.ui(size: 12)).foregroundStyle(.secondary)
+                    .font(.ui(size: 12)).foregroundStyle(Theme.ink2)
                 ForEach(examples, id: \.self) { ex in
                     Button { engine.text = ex } label: {
                         Text(ex).font(.ui(size: 12, design: .monospaced))
@@ -463,7 +465,7 @@ struct SearchPage: View {
         VStack(alignment: .leading, spacing: 14) {
             PageHead(title: "Search", note: "Your whole Mac. Type above, move with the arrow keys, and press Return.") { SearchHelpButton { model.search.text = $0 } }
             SearchResultsBody(engine: model.search, inline: true)
-                .glass(16, .table)
+                .glass(16, .pane)
         }
         .pagePad()
     }
@@ -483,7 +485,7 @@ struct HitRow: View {
             VStack(alignment: .leading, spacing: 1) {
                 Text(hit.name).font(.ui(size: 13, weight: .medium)).lineLimit(1).truncationMode(.middle)
                 Text(hit.command.map { $0.subtitle.isEmpty ? "Triage action · ↩ to do it" : $0.subtitle } ?? Places.abbreviate(hit.url.deletingLastPathComponent().path))
-                    .font(.ui(size: 10)).foregroundStyle(.secondary).lineLimit(1).truncationMode(.head)
+                    .font(.ui(size: 10)).foregroundStyle(Theme.ink2).lineLimit(1).truncationMode(.head)
             }
             Spacer(minLength: 4)
             if hit.contentOnly {
@@ -492,7 +494,7 @@ struct HitRow: View {
                     .background(Theme.accent.opacity(0.15), in: Capsule()).foregroundStyle(Theme.accent)
             }
             if let d = hit.lastUsed ?? hit.modified {
-                Text(d, format: .relative(presentation: .named)).font(.ui(size: 10)).foregroundStyle(.tertiary)
+                Text(d, format: .relative(presentation: .named)).font(.ui(size: 10)).foregroundStyle(Theme.ink3)
             }
         }
         .padding(.horizontal, 10).padding(.vertical, 6)
@@ -515,13 +517,13 @@ struct SearchPreview: View {
             Thumb(url: hit.url, size: 240).frame(width: 220, height: 160)
             Text(hit.name).font(.ui(size: 14, weight: .semibold)).multilineTextAlignment(.center).lineLimit(2)
             Text(Places.abbreviate(hit.url.deletingLastPathComponent().path))
-                .font(.ui(size: 11)).foregroundStyle(.secondary).lineLimit(2).truncationMode(.middle)
+                .font(.ui(size: 11)).foregroundStyle(Theme.ink2).lineLimit(2).truncationMode(.middle)
                 .multilineTextAlignment(.center)
             Rectangle().fill(Theme.ink.opacity(0.08)).frame(height: 1)
             VStack(alignment: .leading, spacing: 5) {
                 ForEach(info, id: \.k) { r in
                     HStack(alignment: .top, spacing: 8) {
-                        Text(r.k).foregroundStyle(.secondary).frame(width: 82, alignment: .leading)
+                        Text(r.k).foregroundStyle(Theme.ink2).frame(width: 82, alignment: .leading)
                         Text(r.v).lineLimit(2).textSelection(.enabled)
                         Spacer(minLength: 0)
                     }

@@ -145,10 +145,10 @@ struct DiskMapView: View {
                 ForEach(crumbs, id: \.self) { u in
                     Button(u.path == "/" ? "Macintosh HD" : (u.path == Places.home.path ? NSUserName() : u.lastPathComponent)) { m.load(u) }
                         .buttonStyle(.plain).font(.ui(size: 12, weight: u == m.root ? .semibold : .regular))
-                    if u != m.root { Icon("chevron.right").font(.ui(size: 9)).foregroundStyle(.tertiary) }
+                    if u != m.root { Icon("chevron.right").font(.ui(size: 9)).foregroundStyle(Theme.ink3) }
                 }
                 Spacer()
-                if m.loading { Busy(); Text("Measuring… \(m.scanned) items").font(.ui(size: 11)).foregroundStyle(.secondary) }
+                if m.loading { Busy(); Text("Measuring… \(m.scanned) items").font(.ui(size: 11)).foregroundStyle(Theme.ink2) }
                 Text(Fmt.bytes(total)).font(.ui(size: 12, weight: .semibold))
             }
             HStack(alignment: .top, spacing: 14) {
@@ -205,7 +205,7 @@ struct DiskMapView: View {
             if r.width > 70 && r.height > 34 {
                 VStack(alignment: .leading, spacing: 1) {
                     Text(n.name).font(.ui(size: 11, weight: .semibold)).lineLimit(1)
-                    Text(Fmt.bytes(n.size)).font(.ui(size: 10)).foregroundStyle(.secondary)
+                    Text(Fmt.bytes(n.size)).font(.ui(size: 10)).foregroundStyle(Theme.ink2)
                 }
                 .padding(6)
             }
@@ -238,7 +238,7 @@ struct DiskMapView: View {
                             Text(n.name).font(.ui(size: 12)).lineLimit(1).truncationMode(.middle)
                             Spacer()
                             SafetyBadge(url: n.url)
-                            Text(Fmt.bytes(n.size)).font(.ui(size: 11)).monospacedDigit().foregroundStyle(.secondary)
+                            Text(Fmt.bytes(n.size)).font(.ui(size: 11)).monospacedDigit().foregroundStyle(Theme.ink2)
                         }
                         .padding(.horizontal, 10).padding(.vertical, 5)
                         .background(hovered == n.url ? Theme.ink.opacity(0.06) : Color.clear, in: RoundedRectangle(cornerRadius: 6))
@@ -408,29 +408,28 @@ struct DuplicatesView: View {
             HStack {
                 Button { pick() } label: { Label(Places.name(m.root), icon: "folder") }
                 Choose("Smallest size", selection: $m.minSizeMB, options: [(0.1, "Over 100 KB"), (1.0, "Over 1 MB"), (10.0, "Over 10 MB"), (100.0, "Over 100 MB")]).fixedSize()
-                if m.scanning { Button("Stop") { m.stop() } } else { Button("Scan") { m.scan() }.buttonStyle(.main) }
+                if m.scanning { Button("Stop") { m.stop() } } else if m.groups.isEmpty { Button("Scan") { m.scan() }.buttonStyle(.main) } else { Button("Scan Again") { m.scan() } }
             }
         }) {
             if m.scanning || !m.status.isEmpty {
-                HStack { if m.scanning { Busy() }; Text(m.status).foregroundStyle(.secondary) }.font(.ui(size: 12))
+                HStack { if m.scanning { Busy() }; Text(m.status).foregroundStyle(Theme.ink2) }.font(.ui(size: 12))
             }
             if !m.groups.isEmpty {
-                HStack {
-                    Text("\(m.groups.count) groups · \(Fmt.bytes(m.wasted)) in extra copies").font(.ui(size: 13, weight: .semibold))
-                    Spacer()
-                    Menu("Keep in each group") {
-                        Button("The oldest (likely the original)") { m.keep("oldest") }
-                        Button("The newest") { m.keep("newest") }
-                        Button("The one with the shortest path") { m.keep("shortest") }
-                    }
-                    .fixedSize()
-                    Button("Move \(m.marked.count) copies to Trash (\(Fmt.bytes(m.markedBytes)))") { confirm = true }
-                        .buttonStyle(.main).disabled(m.marked.isEmpty)
-                }
                 ScrollView {
                     LazyVStack(spacing: 10) {
                         ForEach(m.groups, id: \.first!.url) { g in group(g) }
                     }
+                }
+                HStack(spacing: 8) {
+                    Text("\(m.marked.count) ticked, \(Fmt.gb(m.markedBytes, 1))").font(.ui(size: 14, weight: .semibold))
+                    Spacer()
+                    Menu("Keep in Each Group") {
+                        Button("The oldest (likely the original)") { m.keep("oldest") }
+                        Button("The newest") { m.keep("newest") }
+                        Button("The one with the shortest path") { m.keep("shortest") }
+                    }
+                    .menuIndicator(.hidden).fixedSize()
+                    Button("Move to Trash") { confirm = true }.buttonStyle(.main).disabled(m.marked.isEmpty)
                 }
             } else if !m.scanning && m.status.isEmpty {
                 empty("Pick a folder and press Scan. Your Library and code dependencies are skipped.")
@@ -454,7 +453,7 @@ struct DuplicatesView: View {
                 Thumb(url: g[0].url, size: 40).frame(width: 34, height: 34)
                 Text(g[0].url.lastPathComponent).font(.ui(size: 13, weight: .semibold)).lineLimit(1)
                 Spacer()
-                Text("\(g.count) copies · \(Fmt.bytes(g[0].size)) each").font(.ui(size: 11)).foregroundStyle(.secondary)
+                Text("\(g.count) copies · \(Fmt.bytes(g[0].size)) each").font(.ui(size: 11)).foregroundStyle(Theme.ink2)
             }
             ForEach(g) { f in
                 let marked = m.marked.contains(f.url)
@@ -470,7 +469,7 @@ struct DuplicatesView: View {
                         .foregroundStyle(marked ? Theme.warn : Theme.good).frame(width: 36, alignment: .leading)
                     Text(Places.abbreviate(f.url.deletingLastPathComponent().path)).font(.ui(size: 12)).lineLimit(1).truncationMode(.middle)
                     Spacer()
-                    Text(f.modified, format: .dateTime.month().day().year()).font(.ui(size: 11)).foregroundStyle(.secondary)
+                    Text(f.modified, format: .dateTime.month().day().year()).font(.ui(size: 11)).foregroundStyle(Theme.ink2)
                     Button { NSWorkspace.shared.activateFileViewerSelecting([f.url]) } label: { Icon("arrow.up.forward.square") }.iconHelp("Show in Finder")
                         .buttonStyle(.quiet)
                 }
@@ -490,13 +489,7 @@ struct DuplicatesView: View {
     }
 }
 
-func empty(_ text: String) -> some View {
-    VStack(spacing: 8) {
-        Icon("sparkles").font(.ui(size: 28)).foregroundStyle(.tertiary)
-        Text(text).font(.ui(size: 12)).foregroundStyle(.secondary).multilineTextAlignment(.center)
-    }
-    .frame(maxWidth: .infinity).padding(40)
-}
+func empty(_ text: String) -> some View { Note(.info, text).frame(maxWidth: 560, alignment: .leading).padding(.vertical, 20).frame(maxWidth: .infinity, alignment: .leading) }
 
 // MARK: - Forgotten Files
 
@@ -598,16 +591,11 @@ struct ForgottenView: View {
             HStack {
                 Choose("How long", selection: $m.months, options: [(6, "Untouched 6 months"), (12, "Untouched 1 year"), (24, "Untouched 2 years")]).fixedSize()
                 Choose("Smallest size", selection: $m.minMB, options: [(10, "Over 10 MB"), (50, "Over 50 MB"), (500, "Over 500 MB")]).fixedSize()
-                Button("Find") { m.run() }.buttonStyle(.main)
+                Button("Look Again") { m.run() }
             }
         }) {
-            HStack {
-                Text("\(visible.count) files · \(Fmt.bytes(visible.reduce(0) { $0 + $1.size }))").font(.ui(size: 13, weight: .semibold))
-                if m.searching { Busy() }
-                Spacer()
-                Button("Move \(marked.count) to Trash") { confirm = true }.disabled(marked.isEmpty)
-            }
-            TableBox(footer: "Ticked files go to the Trash with Undo. The dot shows whether each one looks safe to delete.") {
+            if m.searching { Busy("Looking for big files nobody has opened.") }
+            TableBox {
                 HStack(spacing: 0) {
                     Color.clear.frame(width: 26, height: 1)
                     ColumnHeader("Name", sortKey: "name", sort: $sort, text: $fName)
@@ -627,10 +615,10 @@ struct ForgottenView: View {
                             Text(it.url.lastPathComponent).lineLimit(1).truncationMode(.middle)
                         }
                         .frame(minWidth: 140, maxWidth: .infinity, alignment: .leading)
-                        Text(FileKind.of(it.url.pathExtension).rawValue).foregroundStyle(.secondary).frame(width: 110, alignment: .leading)
-                        Text(place(it.url)).foregroundStyle(.secondary).frame(width: 110, alignment: .leading)
-                        Text(Fmt.bytes(it.size)).monospacedDigit().frame(width: 90, alignment: .leading)
-                        Text(it.touched, format: .relative(presentation: .named)).foregroundStyle(.secondary).frame(width: 130, alignment: .leading)
+                        Text(FileKind.of(it.url.pathExtension).rawValue).foregroundStyle(Theme.ink2).frame(width: 110, alignment: .leading)
+                        Text(place(it.url)).foregroundStyle(Theme.ink2).frame(width: 110, alignment: .leading)
+                        Text(Fmt.gb(it.size, 1)).monospacedDigit().frame(width: 90, alignment: .leading)
+                        Text(it.touched, format: .relative(presentation: .named)).foregroundStyle(Theme.ink2).frame(width: 130, alignment: .leading)
                         SafetyBadge(url: it.url).frame(width: 60, alignment: .leading)
                     }
                     .font(.ui(size: 12))
@@ -647,6 +635,14 @@ struct ForgottenView: View {
                         Button("Move to Trash") { SafeTrash.trash([it.url], label: "file") { m.run() } }
                     }
                 }
+            }
+            HStack(spacing: 16) {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text("\(marked.count) ticked, \(Fmt.gb(m.items.filter { marked.contains($0.url) }.reduce(0) { $0 + $1.size }, 1))").font(.ui(size: 14, weight: .semibold))
+                    Text("Ticked files go to the Trash, with Undo.").font(.ui(size: 12)).foregroundStyle(Theme.ink2)
+                }
+                Spacer()
+                Button("Move to Trash") { confirm = true }.buttonStyle(.main).disabled(marked.isEmpty)
             }
         }
         .onAppear { if m.items.isEmpty { m.run() } }
@@ -804,11 +800,11 @@ struct UninstallerView: View {
                             Image(nsImage: NSWorkspace.shared.icon(forFile: a.url.path)).resizable().frame(width: 22, height: 22).frame(width: 30, alignment: .leading)
                             VStack(alignment: .leading, spacing: 1) {
                                 Text(a.name).font(.ui(size: 12, weight: .medium)).lineLimit(1)
-                                Text(a.version.map { "Version \($0)" } ?? "").font(.ui(size: 10)).foregroundStyle(.secondary)
+                                Text(a.version.map { "Version \($0)" } ?? "").font(.ui(size: 10)).foregroundStyle(Theme.ink2)
                             }
                             .frame(minWidth: 140, maxWidth: .infinity, alignment: .leading)
                             Text(a.lastUsed.map { RelativeDateTimeFormatter().localizedString(for: $0, relativeTo: Date()) } ?? "—")
-                                .foregroundStyle(.secondary).frame(width: 130, alignment: .leading)
+                                .foregroundStyle(Theme.ink2).frame(width: 130, alignment: .leading)
                             Text(a.size == 0 ? "…" : Fmt.bytes(a.size + a.leftoverBytes)).monospacedDigit().frame(width: 100, alignment: .leading)
                         }
                         .font(.ui(size: 12))
@@ -847,14 +843,14 @@ struct UninstallerView: View {
                     Image(nsImage: NSWorkspace.shared.icon(forFile: a.url.path)).resizable().frame(width: 44, height: 44)
                     VStack(alignment: .leading) {
                         Text(a.name).font(.ui(size: 15, weight: .semibold))
-                        Text(a.bundleID ?? "").font(.ui(size: 10)).foregroundStyle(.secondary).lineLimit(1)
+                        Text(a.bundleID ?? "").font(.ui(size: 10)).foregroundStyle(Theme.ink2).lineLimit(1)
                     }
                 }
                 HStack { Text("App"); Spacer(); Text(Fmt.bytes(a.size)) }.font(.ui(size: 12))
                 HStack { Text("Leftovers"); Spacer(); Text(Fmt.bytes(a.leftoverBytes)) }.font(.ui(size: 12))
                 Heading("Files it leaves behind").padding(.top, 4)
                 if a.leftovers.isEmpty {
-                    Text("None found.").font(.ui(size: 11)).foregroundStyle(.secondary)
+                    Text("None found.").font(.ui(size: 11)).foregroundStyle(Theme.ink2)
                 }
                 ScrollView {
                     VStack(alignment: .leading, spacing: 4) {

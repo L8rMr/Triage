@@ -85,7 +85,7 @@ struct SettingsView: View {
         case .menubar: MenuBarPage()
         case .files: FilesPage()
         case .ai: ProGate(Pro.isUnlocked ? nil : "AI alerts") { AIAlertsGroup() }
-        case .privacy: PermissionsView(firstRun: false)
+        case .privacy: PermissionsView(embedded: true)
         case .advanced: StartupGroup(); UpdatesGroup(); ReadingsGroup(); ShortcutsGroup(); AdvancedPage(); ContactGroup()
         case .plan: LicensePage()
         }

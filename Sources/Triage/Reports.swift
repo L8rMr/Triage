@@ -702,12 +702,12 @@ struct ReportView: View {
             }
         } content: {
             if let r = report {
-                if let said { Text(said).font(.ui(size: 13)).foregroundStyle(.secondary) }
+                if let said { Text(said).font(.ui(size: 13)).foregroundStyle(Theme.ink2) }
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 18) { ForEach(r.sections) { section($0) } }.padding(.bottom, 20)
                 }
             } else {
-                HStack(spacing: 10) { Busy(); Text("Checking…").foregroundStyle(.secondary) }.font(.ui(size: 13))
+                HStack(spacing: 10) { Busy(); Text("Checking…").foregroundStyle(Theme.ink2) }.font(.ui(size: 13))
             }
         }
         .task {
@@ -742,7 +742,7 @@ struct ReportView: View {
                 }
                 .glass(12, .group)
             }
-            if !s.note.isEmpty { Text(s.note).font(.ui(size: 11)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true) }
+            if !s.note.isEmpty { Text(s.note).font(.ui(size: 11)).foregroundStyle(Theme.ink2).fixedSize(horizontal: false, vertical: true) }
         }
     }
 

@@ -397,7 +397,7 @@ struct ConverterView: View {
                     Text("Convert to").font(.ui(size: 13))
                     Choose("Convert to", selection: $target, options: targets.map { ($0, Converter.describe($0)) })
                     if ["jpg", "heic"].contains(target) {
-                        Text("Quality").font(.ui(size: 12)).foregroundStyle(.secondary)
+                        Text("Quality").font(.ui(size: 12)).foregroundStyle(Theme.ink2)
                         Slide(value: $quality, in: 0.3...1).frame(width: 120)
                     }
                     Menu(outDir.map { "Save to \($0.lastPathComponent)" } ?? "Save next to originals") {
@@ -423,7 +423,7 @@ struct ConverterView: View {
                         TableTitle("Kind").frame(width: 100, alignment: .leading)
                         TableTitle("Status").frame(width: 200, alignment: .leading)
                     }
-                    .font(.ui(size: 10, weight: .semibold)).foregroundStyle(.secondary)
+                    .font(.ui(size: 10, weight: .semibold)).foregroundStyle(Theme.ink2)
                 } rows: {
                     ForEach(jobs) { j in
                         HStack(spacing: 0) {
@@ -469,7 +469,7 @@ struct ConverterView: View {
         VStack(spacing: 10) {
             Icon("arrow.down.doc").font(.ui(size: 36)).foregroundStyle(Theme.accent)
             Text("Drop files here").font(.ui(size: 15, weight: .semibold))
-            Text("Or use Add Files, or select files in the browser and press Use Files selection.").font(.ui(size: 12)).foregroundStyle(.secondary)
+            Text("Or use Add Files, or select files in the browser and press Use Files selection.").font(.ui(size: 12)).foregroundStyle(Theme.ink2)
         }
         .frame(maxWidth: .infinity, minHeight: 260)
         .background(RoundedRectangle(cornerRadius: 14).strokeBorder(dropping ? Theme.accent : Theme.stroke, style: StrokeStyle(lineWidth: 1.5, dash: [6, 5])))
@@ -617,11 +617,11 @@ struct RenameView: View {
                     TableTitle("Now").frame(maxWidth: .infinity, alignment: .leading)
                     TableTitle("Becomes").frame(maxWidth: .infinity, alignment: .leading)
                 }
-                .font(.ui(size: 10, weight: .semibold)).foregroundStyle(.secondary)
+                .font(.ui(size: 10, weight: .semibold)).foregroundStyle(Theme.ink2)
             } rows: {
                 ForEach(Array(preview.enumerated()), id: \.offset) { _, row in
                     HStack(spacing: 0) {
-                        Text(row.0.lastPathComponent).foregroundStyle(.secondary).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
+                        Text(row.0.lastPathComponent).foregroundStyle(Theme.ink2).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
                         Text(row.1).foregroundStyle(row.2 ? Theme.warn : (row.1 == row.0.lastPathComponent ? Theme.ink2 : Theme.ink))
                             .lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
                     }
@@ -791,9 +791,9 @@ struct AutopilotView: View {
                                 .noLabel().toggleStyle(.skinSwitch).controlSize(.small)
                             VStack(alignment: .leading, spacing: 3) {
                                 Text(r.name).font(.ui(size: 13, weight: .semibold))
-                                Text(r.sentence).font(.ui(size: 12)).foregroundStyle(.secondary)
+                                Text(r.sentence).font(.ui(size: 12)).foregroundStyle(Theme.ink2)
                                 Text(r.lastRun.map { "Last ran \(RelativeDateTimeFormatter().localizedString(for: $0, relativeTo: Date())), handled \(r.lastCount)" } ?? "Hasn't run yet")
-                                    .font(.ui(size: 11)).foregroundStyle(.tertiary)
+                                    .font(.ui(size: 11)).foregroundStyle(Theme.ink3)
                             }
                             Spacer()
                             Text("\(n) match\(n == 1 ? "" : "es") now").font(.ui(size: 11)).foregroundStyle(n > 0 ? Theme.accent : Theme.ink2)
@@ -883,7 +883,7 @@ struct RuleEditor: View {
                 }
             }
             .formStyle(.grouped)
-            Text("Right now this matches \(RuleStore.shared.matches(rule).count) file(s).").font(.ui(size: 12)).foregroundStyle(.secondary)
+            Text("Right now this matches \(RuleStore.shared.matches(rule).count) file(s).").font(.ui(size: 12)).foregroundStyle(Theme.ink2)
             HStack {
                 Spacer()
                 Button("Cancel", action: cancel)

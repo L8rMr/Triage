@@ -148,7 +148,7 @@ struct StatCard: View {
         VStack(alignment: .leading, spacing: 6) {
             Heading(title)
             Text(value).font(.ui(size: 26, weight: .semibold, design: .rounded)).monospacedDigit()
-            Text(detail).font(.ui(size: 11)).foregroundStyle(.secondary).lineLimit(1)
+            Text(detail).font(.ui(size: 11)).foregroundStyle(Theme.ink2).lineLimit(1)
             Sparkline(values: history, maxValue: maxValue, color: color).frame(height: 36)
         }
         .padding(14)

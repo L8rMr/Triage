@@ -7,11 +7,12 @@ struct TriageSkin: Skin {
 
     let metrics: Metrics = {
         var m = Metrics(Kit.of("vitalos"))
-        m.fileRow = 34; m.buttonRadius = 16; m.fieldRadius = 16; m.buttonPad = 16; m.top = 18; m.widest = 1120
+        m.fileRow = 34; m.buttonRadius = 16; m.fieldRadius = 16; m.buttonPad = 16; m.top = 18; m.widest = 1120; m.boxed = false
         return m
     }()
     var windowButtons: CGPoint? { CGPoint(x: 18, y: 26) }
     var showsPlaces: Bool { true }
+    var folderIcon: String { "files-on" }
 
     /// Pages ask in the sizes they've always used; these are the same steps in this theme's scale, and nothing under 12.
     static func size(_ s: CGFloat) -> CGFloat {
@@ -77,21 +78,24 @@ struct TriageSkin: Skin {
     @MainActor func reading(_ r: Reading) -> AnyView { AnyView(TriageReading(r: r)) }
 
     @MainActor func head(_ p: HeadParts) -> AnyView {
-        AnyView(HStack(alignment: .center, spacing: 16) {
-            VStack(alignment: .leading, spacing: 1) {
-                if let k = p.kicker { Text(k).font(Self.exact(15)).foregroundStyle(palette.ink2) }
-                Text(p.title).font(Self.exact(28, .semibold)).tracking(-0.3).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
-                if let n = p.note, !n.isEmpty { Text(n).font(Self.exact(14)).foregroundStyle(palette.ink2).fixedSize(horizontal: false, vertical: true) }
+        AnyView(VStack(alignment: .leading, spacing: 1) {
+            HStack(alignment: .center, spacing: 16) {
+                VStack(alignment: .leading, spacing: 1) {
+                    if let k = p.kicker { Text(k).font(Self.exact(15)).foregroundStyle(palette.ink2) }
+                    Text(p.title).font(Self.exact(28, .semibold)).tracking(-0.3).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
+                }
+                Spacer(minLength: 8)
+                if let t = p.trailing { t }
             }
-            Spacer(minLength: 8)
-            if let t = p.trailing { t }
+            if let n = p.note, !n.isEmpty { Text(n).font(Self.exact(14)).foregroundStyle(palette.ink2).fixedSize(horizontal: false, vertical: true) }
         })
     }
 
     @MainActor func card(_ content: AnyView, _ p: CardParts) -> AnyView {
         let rule = Rectangle().fill(palette.rule).frame(height: 1)
         switch p.kind {
-        case .table: return content
+        case .table: return AnyView(content.padding(.horizontal, -p.inset).overlay(alignment: .top) { if p.inset == 0 { rule } })
+        case .pane: return AnyView(content.overlay(alignment: .top) { rule })
         case .row: return AnyView(content.overlay(alignment: .bottom) { rule })
         case .group: return AnyView(content.padding(.horizontal, -p.inset).overlay(alignment: .bottom) { rule })
         case .tile: return AnyView(content.padding(.horizontal, -p.inset).overlay(alignment: .top) { rule })
@@ -112,8 +116,8 @@ struct TriageSkin: Skin {
         let fill: Color = p.tone == .progress ? Theme.accent : p.tone == .heat ? palette.heat : p.tone == .strain ? palette.strain : palette.ink
         return AnyView(GeometryReader { g in
             ZStack(alignment: .leading) {
-                Capsule().fill(p.raised ? palette.trackRaised : palette.track)
-                Capsule().fill(fill).frame(width: p.value > 0 ? max(4, g.size.width * p.value) : 0)
+                Capsule().fill(p.raised ? palette.trackRaised : palette.track).frame(height: 4)
+                Capsule().fill(fill).frame(width: p.value > 0 ? max(4, g.size.width * p.value) : 0, height: 4)
                     .animation(ThemeStore.shared.reduceMotion || Shots.active ? nil : .easeOut(duration: 0.3), value: p.value)
                 if let m = p.mark {
                     let x = g.size.width * min(max(m, 0), 1)

@@ -14,6 +14,7 @@ extension Skin {
     var glows: Bool { false }
     var windowButtons: CGPoint? { nil }
     var extras: [Extra] { [] }
+    var folderIcon: String { "folder" }
     var showsPlaces: Bool { false }
     func heard(_ m: SystemMonitor) {}
     func worn(_ on: Bool) {}
@@ -70,8 +71,9 @@ extension Skin {
         })
     }
     @MainActor func card(_ content: AnyView, _ p: CardParts) -> AnyView {
+        if p.kind == .row { return AnyView(content.overlay(alignment: .bottom) { Hairline() }) }
         let shape = RoundedRectangle(cornerRadius: min(p.radius, metrics.radius), style: .continuous)
-        return AnyView(content.background(palette.raised, in: shape).overlay(shape.strokeBorder(palette.rule, lineWidth: metrics.border)).environment(\.onRaised, true))
+        return AnyView(content.padding(.horizontal, p.kind == .table && p.inset == 0 ? 14 : 0).background(palette.raised, in: shape).overlay(shape.strokeBorder(palette.rule, lineWidth: metrics.border)).environment(\.onRaised, true))
     }
     @MainActor func row(_ content: AnyView, _ p: RowParts) -> AnyView {
         AnyView(content.background(p.selected ? palette.pick : p.hover ? palette.hover : .clear, in: RoundedRectangle(cornerRadius: metrics.radius, style: .continuous)))
@@ -85,7 +87,7 @@ extension Skin {
     }
 
     @MainActor func button(_ p: ButtonParts) -> AnyView {
-        let shape = RoundedRectangle(cornerRadius: metrics.buttonRadius, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: metrics.buttonRadius, style: .circular)
         let h = (p.small ? metrics.button - 6 : p.large ? metrics.button + 6 : metrics.button) * ThemeStore.shared.densityScale
         if p.kind == .quiet {
             return AnyView(p.label.font(.ui(size: p.small ? 12 : 13, weight: .semibold)).foregroundStyle(p.on ? Theme.accent : palette.ink3).underline(p.hover))
@@ -98,7 +100,7 @@ extension Skin {
             .background(fill, in: shape)
             .overlay { if !main { shape.strokeBorder(p.on ? palette.edge : palette.track, lineWidth: metrics.border) } }
             .brightness(main && p.pressed ? -0.1 : main && p.hover ? 0.05 : 0)
-            .overlay { if p.focused { RoundedRectangle(cornerRadius: metrics.buttonRadius + 4, style: .continuous).strokeBorder(palette.ink, lineWidth: 2).padding(-4) } })
+            .overlay { if p.focused { RoundedRectangle(cornerRadius: metrics.buttonRadius + 4, style: .circular).strokeBorder(palette.ink, lineWidth: 2).padding(-4) } })
     }
     @MainActor func check(_ p: CheckParts) -> AnyView {
         let shape = RoundedRectangle(cornerRadius: min(5, metrics.radius), style: .continuous)
@@ -136,14 +138,14 @@ extension Skin {
                         if !p.iconOnly || o.symbol == nil { Text(o.label).font(.ui(size: 13, weight: o.on ? .semibold : .medium)).lineLimit(1) }
                     }
                     .foregroundStyle(o.on ? palette.pickInk : palette.ink2)
-                    .padding(.horizontal, 10).frame(maxWidth: .infinity).frame(height: (metrics.button - 6) * ThemeStore.shared.densityScale)
-                    .background(o.on ? palette.pick : .clear, in: RoundedRectangle(cornerRadius: r, style: .continuous))
+                    .padding(.horizontal, 6).frame(maxWidth: .infinity).frame(height: (metrics.button - 6) * ThemeStore.shared.densityScale)
+                    .background(o.on ? palette.pick : .clear, in: RoundedRectangle(cornerRadius: r, style: .circular))
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain).help(o.label).accessibilityLabel(o.label).accessibilityAddTraits(o.on ? .isSelected : [])
             }
         }
-        .padding(3).overlay(RoundedRectangle(cornerRadius: metrics.buttonRadius, style: .continuous).strokeBorder(palette.edge, lineWidth: metrics.border)))
+        .padding(3).overlay(RoundedRectangle(cornerRadius: metrics.buttonRadius, style: .circular).strokeBorder(palette.edge, lineWidth: metrics.border)))
     }
     @MainActor func slide(_ p: SlideParts) -> AnyView {
         let knob: CGFloat = p.small ? 14 : 20
@@ -160,7 +162,7 @@ extension Skin {
         .frame(height: knob + 4))
     }
     @MainActor func field(_ content: AnyView, focused: Bool) -> AnyView {
-        let shape = RoundedRectangle(cornerRadius: metrics.fieldRadius, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: metrics.fieldRadius, style: .circular)
         return AnyView(content.padding(.horizontal, 10).frame(minHeight: metrics.field * ThemeStore.shared.densityScale).background(palette.field, in: shape)
             .overlay(shape.strokeBorder(focused ? Theme.accent : palette.edge, lineWidth: focused ? 2 : metrics.border)))
     }
@@ -214,7 +216,7 @@ extension Skin {
     }
     @MainActor func dialog(_ q: Question, close: @escaping () -> Void) -> AnyView { AnyView(PlainDialog(q: q, close: close)) }
     @MainActor func undo(_ p: UndoParts) -> AnyView {
-        let shape = RoundedRectangle(cornerRadius: metrics.buttonRadius + 4, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: metrics.buttonRadius + 4, style: .circular)
         return AnyView(HStack(spacing: 16) {
             Text(p.text).font(.ui(size: 13))
             if let u = p.undo { Button("Undo", action: u).buttonStyle(.quiet) }

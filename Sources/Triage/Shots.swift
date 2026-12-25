@@ -65,6 +65,7 @@ enum Shots {
         return code
     }
 
+    private static var step = SystemMonitor.historyLength
     private static let sampleSessions = [UUID(), UUID()]
     /// Two made-up phones, with nobody's files on them.
     private static func samplePhones() {
@@ -134,9 +135,9 @@ enum Shots {
                 w.contentView = host
                 w.orderFrontRegardless()
                 // let it lay out, load icons and settle its animations, with a few fresh readings on the way
-                for k in 0..<6 {
+                for _ in 0..<6 {
                     try? await Task.sleep(for: .milliseconds(300))
-                    monitor.feedDemo(SystemMonitor.historyLength + k)
+                    step += 1; monitor.feedDemo(step)
                 }
                 let file = out.appendingPathComponent("mac-theme-\(r.name)-\(page).png")
                 // the whole window as drawn (title bar buttons included), else just the content
@@ -207,12 +208,14 @@ enum Shots {
     }
 
     /// TRIAGE_SHOTS_THEMES="aqua vitalos-light": the pages that show whether a theme is finished, as <what you asked for>-<page>.png.
+    /// With a + at the end ("aqua+"): every tool, every part of Settings, and the sheets, too.
     @MainActor private static func themes(_ list: [String], _ out: URL, _ monitor: SystemMonitor, _ model: AppModel) async -> Int {
         let store = ThemeStore.shared, d = UserDefaults.standard
         d.set("Appearance", forKey: "settings.section"); d.set("vitals", forKey: "panel.tab"); d.set(true, forKey: "inspector"); d.set("list", forKey: "viewMode")
         let printer = Places.downloads.appendingPathComponent("Printer setup.dmg")
         var bad = 0
-        for asked in list {
+        for word in list {
+            let all = word.hasSuffix("+"), asked = all ? String(word.dropLast()) : word
             let mode = asked.hasSuffix("-light") ? "light" : asked.hasSuffix("-dark") ? "dark" : nil
             let id = mode == nil ? asked : String(asked.dropLast(mode!.count + 1))
             guard AppTheme.all.contains(where: { $0.id == id }) else { print("FAILED no theme called \(id)"); bad += 1; continue }
@@ -226,10 +229,25 @@ enum Shots {
             model.active.go(Places.downloads); try? await Task.sleep(for: .milliseconds(400)); model.active.selection = [printer]
             await page("files", .files, settle: 6)
             await page("space", .clean); await page("apps", .apps); await page("hardware", .hardware); await page("tools", .utilities)
-            await page("settings", .settings); await page("tool", .tool(.forgotten), settle: 10)
+            await page("settings", .settings); await page("tool", .tool(.startup))
             asking = true; await page("ask", .clean, settle: 6); asking = false
             await page("home-900", .home, CGSize(width: 900, height: 600))
             for e in Skins.current.extras where Skins.current.page(.extra(e.id)) != nil { await page("extra-\(e.id)", .extra(e.id)) }
+            func sheet<V: View>(_ name: String, _ v: V) async {
+                let s = v.environmentObject(monitor).environmentObject(model).environmentObject(UndoCenter.shared).themedPanel().fixedSize()
+                if !(await shoot(s, size: nil, to: out.appendingPathComponent("\(asked)-\(name).png"), monitor: monitor, settle: 3)) { bad += 1 }
+            }
+            if all {
+                for t in ToolID.allCases where t != .clean { await page("tool-\(t.rawValue)", t.route, settle: 6) }
+                for x in SettingsView.Section.allCases where x != .appearance { d.set(x.rawValue, forKey: "settings.section"); await page("settings-\(x.title.lowercased().replacingOccurrences(of: " ", with: "-"))", .settings, settle: 3) }
+                d.set("Appearance", forKey: "settings.section")
+                model.search.text = "invoice"; await page("search", .search, settle: 6); model.search.text = ""
+                await page("files-900", .files, CGSize(width: 900, height: 600))
+                await sheet("sheet-ask", AskSheet(ask: Sample.ask) {}); await sheet("sheet-alerts", AlertsList {}); await sheet("sheet-speedup", SpeedUpPanel {})
+                await sheet("sheet-help", HelpCenter()); await sheet("sheet-memory", VitalDetailSheet(factorID: "mem")); await sheet("sheet-server", ConnectServerSheet()); await sheet("sheet-ai", AISetupSheet())
+                for (tab, name) in [("net", "panel-net"), ("sound", "panel-sound")] { d.set(tab, forKey: "panel.tab"); await sheet(name, PanelRoot()) }
+                d.set("vitals", forKey: "panel.tab")
+            }
             let panel = PanelRoot().environmentObject(monitor).environmentObject(model).themedPanel().fixedSize()
             if !(await shoot(panel, size: nil, to: out.appendingPathComponent("\(asked)-panel.png"), monitor: monitor, settle: 4)) { bad += 1 }
         }
@@ -249,9 +267,9 @@ enum Shots {
         w.titleVisibility = .hidden
         w.contentView = host
         w.orderFrontRegardless()
-        for k in 0..<settle {
+        for _ in 0..<settle {
             try? await Task.sleep(for: .milliseconds(300))
-            monitor.feedDemo(SystemMonitor.historyLength + 100 + k)
+            step += 1; monitor.feedDemo(step)
         }
         let frame = size == nil ? host : (host.superview ?? host)
         defer { w.orderOut(nil); w.close() }

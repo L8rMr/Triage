@@ -252,13 +252,13 @@ struct DiskHealthView: View {
                                     Text(v.name).lineLimit(1)
                                 }
                                 .frame(minWidth: 140, maxWidth: .infinity, alignment: .leading)
-                                Text(v.format).foregroundStyle(.secondary).lineLimit(1).frame(width: 140, alignment: .leading)
+                                Text(v.format).foregroundStyle(Theme.ink2).lineLimit(1).frame(width: 140, alignment: .leading)
                                 Text(Fmt.bytes(v.total)).frame(width: 90, alignment: .leading)
                                 Text(Fmt.bytes(v.importantFree)).frame(width: 100, alignment: .leading)
-                                Text(v.purgeable > 0 ? Fmt.bytes(v.purgeable) : "—").foregroundStyle(.secondary).frame(width: 90, alignment: .leading)
+                                Text(v.purgeable > 0 ? Fmt.bytes(v.purgeable) : "—").foregroundStyle(Theme.ink2).frame(width: 90, alignment: .leading)
                                 HStack(spacing: 6) {
                                     Meter(value: v.usedFraction).frame(width: 80)
-                                    Text(Fmt.pct(v.usedFraction * 100)).foregroundStyle(.secondary)
+                                    Text(Fmt.pct(v.usedFraction * 100)).foregroundStyle(Theme.ink2)
                                 }
                                 .frame(width: 140, alignment: .leading)
                             }
@@ -280,7 +280,7 @@ struct DiskHealthView: View {
                     }
                     .glass(12)
                     Text("Purgeable space is held by caches and iCloud copies that macOS frees on its own when it needs room.")
-                        .font(.ui(size: 11)).foregroundStyle(.secondary)
+                        .font(.ui(size: 11)).foregroundStyle(Theme.ink2)
 
                     HStack(alignment: .top, spacing: 14) {
                         VStack(alignment: .leading, spacing: 8) {
@@ -288,7 +288,7 @@ struct DiskHealthView: View {
                             Text(m.snapshots.isEmpty ? "None stored locally." : "\(m.snapshots.count) local snapshot\(m.snapshots.count == 1 ? "" : "s").")
                                 .font(.ui(size: 13, weight: .semibold))
                             Text("macOS keeps these for up to 24 hours and deletes them automatically when space runs low. They count toward purgeable space.")
-                                .font(.ui(size: 11)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                                .font(.ui(size: 11)).foregroundStyle(Theme.ink2).fixedSize(horizontal: false, vertical: true)
                         }
                         .padding(14).frame(maxWidth: .infinity, alignment: .leading).glass(12)
 
@@ -301,7 +301,7 @@ struct DiskHealthView: View {
                                           icon: ok ? "checkmark.seal.fill" : "exclamationmark.triangle.fill")
                                         .foregroundStyle(ok ? Theme.good : Theme.warn).font(.ui(size: 13, weight: .semibold))
                                 } else {
-                                    Text("Read-only: looks for file system damage without changing anything.").font(.ui(size: 11)).foregroundStyle(.secondary)
+                                    Text("Read-only: looks for file system damage without changing anything.").font(.ui(size: 11)).foregroundStyle(Theme.ink2)
                                 }
                             }
                             HStack {
@@ -340,7 +340,7 @@ struct DiskHealthView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(d.name).font(.ui(size: 14, weight: .semibold)).lineLimit(1)
                     Text("\(d.isInternal ? "Internal" : "External") \(d.isSSD ? "SSD" : "drive") · \(d.bus) · \(Fmt.bytes(d.size)) · \(d.id)")
-                        .font(.ui(size: 11)).foregroundStyle(.secondary).lineLimit(1)
+                        .font(.ui(size: 11)).foregroundStyle(Theme.ink2).lineLimit(1)
                 }
                 Spacer()
                 Text(h.1).font(.ui(size: 11, weight: .semibold))
@@ -373,7 +373,7 @@ struct DiskHealthView: View {
                 }
             }
             ForEach(h.2, id: \.self) { n in
-                Label(n, icon: "info.circle").font(.ui(size: 11)).foregroundStyle(.secondary)
+                Label(n, icon: "info.circle").font(.ui(size: 11)).foregroundStyle(Theme.ink2)
             }
         }
         .padding(14)
@@ -398,7 +398,7 @@ struct DiskHealthView: View {
 
     private func row(_ k: String, _ v: String) -> some View {
         HStack {
-            Text(k).foregroundStyle(.secondary)
+            Text(k).foregroundStyle(Theme.ink2)
             Spacer()
             Text(v).monospacedDigit()
         }
@@ -411,7 +411,7 @@ struct DiskHealthView: View {
             VStack(alignment: .leading, spacing: 6) {
                 Text("Want wear, hours, and temperature?").font(.ui(size: 13, weight: .semibold))
                 Text("macOS only reports pass or fail. The free smartmontools package reads the drive's full health log (it's what most disk tools use).")
-                    .font(.ui(size: 12)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    .font(.ui(size: 12)).foregroundStyle(Theme.ink2).fixedSize(horizontal: false, vertical: true)
                 HStack {
                     if m.brew != nil {
                         Button(m.installing ? "Installing…" : "Install with Homebrew") { m.installSmartctl() }

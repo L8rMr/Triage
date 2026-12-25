@@ -40,9 +40,9 @@ struct PhonePane: View {
 
     private func middle(_ symbol: String, _ title: String, _ text: String) -> some View {
         VStack(spacing: 10) {
-            Icon(symbol).font(.system(size: 30)).foregroundStyle(.secondary)
+            Icon(symbol).font(.system(size: 30)).foregroundStyle(Theme.ink2)
             Text(title).font(.ui(size: 16, weight: .semibold))
-            if !text.isEmpty { Text(text).font(.ui(size: 13)).foregroundStyle(.secondary).multilineTextAlignment(.center).frame(maxWidth: 420) }
+            if !text.isEmpty { Text(text).font(.ui(size: 13)).foregroundStyle(Theme.ink2).multilineTextAlignment(.center).frame(maxWidth: 420) }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity).padding(30)
     }
@@ -83,8 +83,8 @@ struct PhonePane: View {
         else {
             Table(m.shown, selection: $m.picked, sortOrder: $m.order) {
                 TableColumn("Name", value: \.name) { f in Label { Text(f.name).lineLimit(1) } icon: { Icon(f.symbol).foregroundStyle(f.dir ? Theme.accent : Theme.ink2) } }
-                TableColumn("Date Modified", value: \.modified) { f in Text(f.modified, format: .dateTime.year().month().day().hour().minute()).foregroundStyle(.secondary) }.width(150)
-                TableColumn("Size", value: \.size) { f in Text(f.dir ? "--" : Fmt.bytes(f.size)).foregroundStyle(.secondary) }.width(80)
+                TableColumn("Date Modified", value: \.modified) { f in Text(f.modified, format: .dateTime.year().month().day().hour().minute()).foregroundStyle(Theme.ink2) }.width(150)
+                TableColumn("Size", value: \.size) { f in Text(f.dir ? "--" : Fmt.bytes(f.size)).foregroundStyle(Theme.ink2) }.width(80)
             }
             .contextMenu(forSelectionType: String.self) { ids in
                 let sel = m.items.filter { ids.contains($0.path) }
@@ -112,12 +112,12 @@ struct PhonePane: View {
                 VStack(alignment: .leading, spacing: 4) { Text(b).font(.ui(size: 12)).lineLimit(1); ProgressBar(value: m.progress) }
                 Button("Stop") { m.stop() }
             } else if m.dupes {
-                Text(m.scanning ? m.status : "\(Fmt.bytes(m.groups.flatMap { $0 }.filter { m.extra.contains($0.path) }.reduce(0) { $0 + $1.size })) to free. Only files that match byte for byte are shown.").font(.ui(size: 11)).foregroundStyle(.secondary)
+                Text(m.scanning ? m.status : "\(Fmt.bytes(m.groups.flatMap { $0 }.filter { m.extra.contains($0.path) }.reduce(0) { $0 + $1.size })) to free. Only files that match byte for byte are shown.").font(.ui(size: 11)).foregroundStyle(Theme.ink2)
                 Spacer()
                 Button("Move \(m.extra.count) cop\(m.extra.count == 1 ? "y" : "ies") to the Phone's Trash") { m.trashCopies() }.disabled(m.extra.isEmpty || !phone.canChange)
             } else {
                 Text(m.loading ? "Loading…" : sel.isEmpty ? "\(m.items.count) item\(m.items.count == 1 ? "" : "s")" + (phone.canChange ? " · drop files here to send them" : " · look only") : "\(sel.count) of \(m.items.count) selected · \(Fmt.bytes(sel.reduce(0) { $0 + $1.size }))")
-                    .font(.ui(size: 11)).foregroundStyle(.secondary)
+                    .font(.ui(size: 11)).foregroundStyle(Theme.ink2)
                 Spacer()
                 if sel.contains(where: { !$0.dir }) {
                     Button("Copy to…") { choose(sel) }
@@ -136,7 +136,7 @@ struct PhonePane: View {
                 Section("\(g[0].name) · \(Fmt.bytes(g[0].size)) × \(g.count)") {
                     ForEach(g) { f in
                         Toggle(isOn: Binding(get: { m.extra.contains(f.path) }, set: { if $0 { m.extra.insert(f.path) } else { m.extra.remove(f.path) } })) {
-                            Text(f.path.replacingOccurrences(of: phone.home + "/", with: "") + "  ·  " + f.modified.formatted(date: .abbreviated, time: .omitted)).font(.ui(size: 12)).foregroundStyle(.secondary)
+                            Text(f.path.replacingOccurrences(of: phone.home + "/", with: "") + "  ·  " + f.modified.formatted(date: .abbreviated, time: .omitted)).font(.ui(size: 12)).foregroundStyle(Theme.ink2)
                         }
                         .help("Ticked copies go to the phone's Trash")
                     }

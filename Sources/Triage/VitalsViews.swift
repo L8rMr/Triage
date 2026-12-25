@@ -77,19 +77,9 @@ struct AppsView: View {
             if filtersOn {
                 FilterSummary(shown: sorted.count, total: monitor.apps.count, bytes: nil) { filter = ""; types = []; loads = []; mems = [] }
             }
-            VStack(spacing: 0) {
-                HStack(spacing: 16) {
-                    Color.clear.frame(width: 28, height: 1)
-                    ColumnHeader("App", sortKey: "name", sort: $sort, options: typeOptions, selection: $types, text: $filter)
-                    ColumnHeader("Processor", width: 100, sortKey: "cpu", sort: $sort, options: loadOptions, selection: $loads, defaultAscending: false)
-                    ColumnHeader("Memory", width: 100, sortKey: "memory", sort: $sort, options: memOptions, selection: $mems, defaultAscending: false)
-                    if !narrow { TableTitle("Processor, last 90 seconds").frame(width: 180, alignment: .leading) }
-                    Color.clear.frame(width: 64, height: 1)
-                }
-                .frame(height: 28)
-                Hairline()
-                ScrollView {
-                    LazyVStack(spacing: 0) {
+            ScrollView {
+                LazyVStack(spacing: 0, pinnedViews: [.sectionHeaders]) {
+                    Section {
                         ForEach(sorted) { app in
                             AppRow(app: app, expanded: expanded.contains(app.id),
                                    onToggle: { if expanded.contains(app.id) { expanded.remove(app.id) } else { expanded.insert(app.id) } },
@@ -102,9 +92,11 @@ struct AppsView: View {
                             Button("Uninstall an App") { model.route = .tool(.uninstaller) }.buttonStyle(.quiet)
                         }
                         .padding(.vertical, 12)
+                    } header: {
+                        VStack(spacing: 0) { headings; Hairline() }.background(Skins.current.backdrop())
                     }
-                    .padding(.bottom, 30)
                 }
+                .padding(.bottom, 30)
             }
         }
         .pagePad()
@@ -113,6 +105,18 @@ struct AppsView: View {
         .question($confirmQuit) { a in
             Question(title: "Quit \(a.name)?", text: "It isn't an app with windows, so it can't ask you to save first. Work in it may be lost.", answers: [.init(label: "Quit") { monitor.quit(a) }])
         }
+    }
+
+    private var headings: some View {
+        HStack(spacing: 16) {
+            Color.clear.frame(width: 28, height: 1)
+            ColumnHeader("App", sortKey: "name", sort: $sort, options: typeOptions, selection: $types, text: $filter)
+            ColumnHeader("Processor", width: 100, sortKey: "cpu", sort: $sort, options: loadOptions, selection: $loads, defaultAscending: false, right: true)
+            ColumnHeader("Memory", width: 100, sortKey: "memory", sort: $sort, options: memOptions, selection: $mems, defaultAscending: false, right: true)
+            if !narrow { TableTitle("Processor, last 90 seconds").frame(width: 180, alignment: .leading) }
+            Color.clear.frame(width: 64, height: 1)
+        }
+        .frame(height: 28)
     }
 
     /// An app closes the normal way and asks you to save by itself. A bare process can't, so that one gets a question.
@@ -133,8 +137,8 @@ struct AppRow: View {
             HStack(spacing: 16) {
                 AppIcon(app: app)
                 Text(app.name).font(.ui(size: 14, weight: .medium)).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
-                Text("\(Int(app.cpu.rounded()))%").foregroundStyle(app.cpu > 80 ? Theme.warn : Theme.ink).frame(width: 100, alignment: .leading)
-                Text(Fmt.gb(app.memory, 1)).frame(width: 100, alignment: .leading)
+                Text("\(Int(app.cpu.rounded()))%").foregroundStyle(app.cpu > 80 ? Theme.warn : Theme.ink).frame(width: 100, alignment: .trailing)
+                Text(Fmt.gb(app.memory, 1)).frame(width: 100, alignment: .trailing)
                 if !narrow {
                     Trend(values: app.history, range: 0...max(20, app.history.max() ?? 0), floor: true).frame(width: 180, height: 22)
                 }
@@ -167,8 +171,8 @@ struct AppRow: View {
                             Text(p.name).lineLimit(1).truncationMode(.middle)
                             Text(p.pid > 0 ? "\(p.pid)" : "").font(.ui(size: 11, design: .monospaced)).foregroundStyle(Theme.ink3)
                             Spacer()
-                            Text(Fmt.pct(p.cpu)).frame(width: 100, alignment: .leading)
-                            Text(Fmt.gb(p.memory, 1)).foregroundStyle(Theme.ink2).frame(width: 100, alignment: .leading)
+                            Text(Fmt.pct(p.cpu)).frame(width: 100, alignment: .trailing)
+                            Text(Fmt.gb(p.memory, 1)).foregroundStyle(Theme.ink2).frame(width: 100, alignment: .trailing)
                             Color.clear.frame(width: narrow ? 64 : 260, height: 1)
                         }
                         .font(.ui(size: 12)).monospacedDigit()
@@ -213,7 +217,7 @@ struct HardwareView: View {
             VStack(alignment: .leading, spacing: 20) {
                 PageHead(kicker: "Hardware", title: "\(Clock.computer), with \(chip).", note: "\(Fmt.gb(s.memTotal)) of memory, \(Fmt.gb(s.diskTotal)) of storage, and \(MacFacts.macOS)")
                 ReadingList(readings: Readings.heart(monitor, home, heat.celsius)) { detail = Readings.detail($0.id) }
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 260), spacing: 28, alignment: .top)], alignment: .leading, spacing: 20) {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 200), spacing: 28, alignment: .top)], alignment: .leading, spacing: 20) {
                     split
                     network
                     facts
@@ -288,8 +292,8 @@ struct HardwareView: View {
     private func battery(_ b: BatteryInfo) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Heading("Battery")
-            if let h = b.health { FactRow("Holds", "\(Int(h))% of what it did when new"); Meter(value: h / 100, mark: 0.8, tone: h < 80 ? .strain : .reading) }
-            if let c = b.cycles { FactRow("Charge cycles", "\(c) of about 1,000") }
+            if let h = b.health { FactRow("Holds", "\(Int(h))% of new"); Meter(value: h / 100, mark: 0.8, tone: h < 80 ? .strain : .reading) }
+            if let c = b.cycles { FactRow("Charge cycles", "\(c) of 1,000") }
             FactRow("Power", b.charging ? "Charging" : b.onAC ? "Plugged in" : "Not plugged in")
         }
         .padding(14).glass(12, .tile)
@@ -399,11 +403,8 @@ struct MenuPanel: View {
             }
             .buttonStyle(.plain).help("Your Mac's heart rate. Click for more.")
             Group {
-                HStack(spacing: 6) {
-                    ThemeSegments(selection: Binding(get: { customizing ? "" : (tab == "wifi" ? "net" : tab) }, set: { tab = $0; customizing = false }),
-                                  options: [("vitals", "Vitals"), ("net", "Connectivity"), ("sound", "Sound")])
-                    Button { customizing.toggle() } label: { ToolGlyph(symbol: "slider.horizontal.3", kit: "filter", on: customizing) }.buttonStyle(.plain).iconHelp("Choose what shows in the menu bar")
-                }
+                ThemeSegments(selection: Binding(get: { customizing ? "" : (tab == "wifi" ? "net" : tab) }, set: { tab = $0; customizing = false }),
+                              options: [("vitals", "Vitals"), ("net", "Connectivity"), ("sound", "Sound")])
                 // a fixed height: the menu bar window moves when its size changes, so every tab gets the same box
                 ScrollView(.vertical, showsIndicators: false) {
                     Group {
@@ -418,7 +419,7 @@ struct MenuPanel: View {
                     }
                     .frame(maxWidth: .infinity, alignment: .topLeading)
                 }
-                .frame(height: 300)
+                .frame(height: 318)
                 Hairline()
                 HStack(spacing: 8) {
                     Button { openMain(nil) } label: { Text("Open Triage").frame(maxWidth: .infinity) }.buttonStyle(.main)
@@ -427,11 +428,12 @@ struct MenuPanel: View {
                 HStack(spacing: 14) {
                     Button("Search") { GlobalSearch.shared.show() }.help("Search from any app (⌥Space)")
                     Button("Settings") { OpenSettings.section(nil) }
+                    Button("Menu Bar") { customizing.toggle() }.help("Choose what shows in the menu bar")
                     Spacer()
-                    TrialChip()
-                    Button("Quit") { NSApp.terminate(nil) }
+                    Button("Quit") { NSApp.terminate(nil) }.help("Quit Triage")
                 }
                 .buttonStyle(.quiet).controlSize(.small)
+                TrialChip()
             }
             .padding(.horizontal, pad)
         }
@@ -511,7 +513,7 @@ struct MenuPanel: View {
                     VStack(alignment: .leading, spacing: 1) {
                         Text("\(Int(monitor.bpm.rounded()))")
                             .font(.ui(size: 26, weight: .semibold, design: .rounded)).monospacedDigit().foregroundStyle(color)
-                        Text("bpm, \(Beats.word(monitor.bpm))").font(.ui(size: 10)).foregroundStyle(.secondary)
+                        Text("bpm, \(Beats.word(monitor.bpm))").font(.ui(size: 10)).foregroundStyle(Theme.ink2)
                     }
                     .fixedSize()
                     PulseLine(bpm: monitor.bpm, color: color).frame(height: 36)
@@ -537,7 +539,7 @@ struct MenuPanel: View {
                     Text(app.name).font(.ui(size: 12)).lineLimit(1)
                     Spacer()
                     Text(Fmt.pct(app.cpu)).font(.ui(size: 11)).monospacedDigit().foregroundStyle(Theme.load(app.cpu))
-                    Text(Fmt.mem(app.memory)).font(.ui(size: 11)).monospacedDigit().foregroundStyle(.secondary)
+                    Text(Fmt.mem(app.memory)).font(.ui(size: 11)).monospacedDigit().foregroundStyle(Theme.ink2)
                         .frame(width: 58, alignment: .trailing)
                     Button {
                         monitor.quit(app)
@@ -557,7 +559,7 @@ struct MenuPanel: View {
 
     private func stat(_ t: String, _ v: String, _ c: Color) -> some View {
         VStack(alignment: .leading, spacing: 1) {
-            Text(t).font(.ui(size: 9)).foregroundStyle(.secondary)
+            Text(t).font(.ui(size: 9)).foregroundStyle(Theme.ink2)
             Text(v).font(.ui(size: 12, weight: .semibold, design: .rounded)).monospacedDigit().foregroundStyle(c)
                 .lineLimit(1).minimumScaleFactor(0.7)
         }
@@ -633,7 +635,7 @@ struct MenuPanel: View {
                 Icon(wifi.powerOn ? "wifi" : "wifi.slash").frame(width: 20)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(wifi.powerOn ? (wifi.ssid ?? "Not connected") : "Wi-Fi is off").font(.ui(size: 13, weight: .semibold)).lineLimit(1)
-                    Text(wifiDetail).font(.ui(size: 10)).foregroundStyle(.secondary).lineLimit(1)
+                    Text(wifiDetail).font(.ui(size: 10)).foregroundStyle(Theme.ink2).lineLimit(1)
                 }
                 Spacer()
                 Toggle("", isOn: Binding(get: { wifi.powerOn }, set: { wifi.setPower($0) }))
@@ -653,7 +655,7 @@ struct MenuPanel: View {
                 }
                 Button { showNetworks.toggle(); if showNetworks { wifi.scan() } } label: {
                     HStack { Text("Other networks").font(.ui(size: 12, weight: .semibold)); Spacer(); Icon(showNetworks ? "chevron.down" : "chevron.right").font(.ui(size: 10)) }
-                        .foregroundStyle(.secondary).frame(minHeight: 26).contentShape(Rectangle())
+                        .foregroundStyle(Theme.ink2).frame(minHeight: 26).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 if showNetworks { WiFiPanel(compact: true) }
@@ -669,7 +671,7 @@ struct MenuPanel: View {
             }
             if bt.powerOn {
                 if bt.devices.isEmpty {
-                    Text("No paired devices yet. Pair new ones in System Settings, Bluetooth.").font(.ui(size: 11)).foregroundStyle(.secondary)
+                    Text("No paired devices yet. Pair new ones in System Settings, Bluetooth.").font(.ui(size: 11)).foregroundStyle(Theme.ink2)
                 }
                 ForEach(bt.devices) { d in
                     Button { bt.toggle(d) } label: {
@@ -681,7 +683,7 @@ struct MenuPanel: View {
                             VStack(alignment: .leading, spacing: 1) {
                                 Text(d.name).font(.ui(size: 12, weight: .semibold)).lineLimit(1)
                                 Text(bt.busy == d.id ? "Working…" : d.connected ? (d.detail ?? "Connected") : "Not connected · click to connect")
-                                    .font(.ui(size: 10)).foregroundStyle(.secondary).lineLimit(1)
+                                    .font(.ui(size: 10)).foregroundStyle(Theme.ink2).lineLimit(1)
                             }
                             Spacer()
                             if d.connected, let b = d.battery {
@@ -708,7 +710,7 @@ struct MenuPanel: View {
         Button(action: run) {
             VStack(spacing: 1) {
                 Text(t).font(.ui(size: 11, weight: .semibold)).lineLimit(1)
-                Text(sub).font(.ui(size: 9)).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.8)
+                Text(sub).font(.ui(size: 9)).foregroundStyle(Theme.ink2).lineLimit(1).minimumScaleFactor(0.8)
             }
             .frame(maxWidth: .infinity, minHeight: 36)
             .background(Skins.current.palette.hover, in: RoundedRectangle(cornerRadius: min(9, Skins.current.metrics.radius), style: .continuous))
@@ -745,7 +747,7 @@ struct MenuPanel: View {
                 .buttonStyle(.plain).iconHelp(micMuted ? "Unmute the microphone" : "Mute the microphone for every app")
                 VStack(alignment: .leading, spacing: 1) {
                     Text(Mic.name).font(.ui(size: 12, weight: .semibold)).lineLimit(1)
-                    Text(micMuted ? "Muted for every app" : "On. Click to mute it everywhere").font(.ui(size: 10)).foregroundStyle(.secondary)
+                    Text(micMuted ? "Muted for every app" : "On. Click to mute it everywhere").font(.ui(size: 10)).foregroundStyle(Theme.ink2)
                 }
                 Spacer()
             }
@@ -759,7 +761,7 @@ struct MenuPanel: View {
         let on = Set(barItems.split(separator: ",").map(String.init))
         return VStack(alignment: .leading, spacing: 2) {
             Heading("Show in menu bar")
-            Text("Pick what you want to see without opening anything.").font(.ui(size: 11)).foregroundStyle(.secondary).padding(.bottom, 4)
+            Text("Pick what you want to see without opening anything.").font(.ui(size: 11)).foregroundStyle(Theme.ink2).padding(.bottom, 4)
             ForEach(BarItem.allCases) { item in
                 let sel = on.contains(item.rawValue)
                 HStack(spacing: 8) {
@@ -767,7 +769,7 @@ struct MenuPanel: View {
                         Toggle(item.title, isOn: Binding(get: { sel }, set: { _ in barItems = BarItem.toggle(item, in: barItems) })).toggleStyle(.skinCheck).font(.ui(size: 12))
                         Spacer()
                         Text(MenuBarText.compose(monitor, items: item.rawValue, icon: true))
-                            .font(.ui(size: 11, design: .monospaced)).foregroundStyle(.secondary).lineLimit(1)
+                            .font(.ui(size: 11, design: .monospaced)).foregroundStyle(Theme.ink2).lineLimit(1)
                     }
                     .frame(minHeight: 28)
                 }

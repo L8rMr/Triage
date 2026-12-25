@@ -52,7 +52,7 @@ struct AISetupSheet: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Get a tap on your phone when Claude Code needs you").font(.ui(size: 18, weight: .bold, design: .rounded))
                     Text("Permission prompts and questions buzz your iPhone, so you can step away while it works. Four steps, about a minute.")
-                        .font(.ui(size: 12)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                        .font(.ui(size: 12)).foregroundStyle(Theme.ink2).fixedSize(horizontal: false, vertical: true)
                 }
             }
 
@@ -64,7 +64,7 @@ struct AISetupSheet: View {
                 Icon(cloud.canAlert ? "checkmark.circle.fill" : "icloud")
                     .foregroundStyle(cloud.canAlert ? Theme.good : Theme.ink2).frame(width: 18)
                 Text("To get alerts with the phone app closed, sign both into the same Apple Account.")
-                    .font(.ui(size: 11)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    .font(.ui(size: 11)).foregroundStyle(Theme.ink2).fixedSize(horizontal: false, vertical: true)
             }
             .padding(.leading, 40)
 
@@ -114,7 +114,7 @@ struct AISetupSheet: View {
         let skipped = line.contains("skipped")
         return HStack(spacing: 8) {
             Circle().fill(skipped ? Theme.heat : line.contains(": sent") ? Theme.good : Theme.ink2).frame(width: 7, height: 7)
-            Text(line + (tick > 0 ? "" : "")).font(.ui(size: 12)).foregroundStyle(.secondary)
+            Text(line + (tick > 0 ? "" : "")).font(.ui(size: 12)).foregroundStyle(Theme.ink2)
         }
     }
 
@@ -129,7 +129,7 @@ struct AISetupSheet: View {
             .accessibilityLabel(done ? "Step \(n), done" : "Step \(n)")
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).font(.ui(size: 14, weight: .semibold))
-                Text(detail).font(.ui(size: 12)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                Text(detail).font(.ui(size: 12)).foregroundStyle(Theme.ink2).fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 8)
             if !done { a.controlSize(.small) }

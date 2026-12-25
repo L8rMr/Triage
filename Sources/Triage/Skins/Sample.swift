@@ -24,7 +24,7 @@ enum Sample {
     static func apps(_ i: Int) -> [AppUsage] {
         let list: [(String, String, String?, Double, Double)] = [
             ("xcode", "Xcode", "/Applications/Xcode.app", 9, 4.2), ("safari", "Safari", "/Applications/Safari.app", 4, 1.9),
-            ("photos", "Photos", "/System/Applications/Photos.app", 2, 1.1), ("slack", "Slack", nil, 1, 890 / 1024), ("macos", "macOS", nil, 1, 6.4), ("spotify", "Spotify", nil, 1, 412 / 1024),
+            ("photos", "Photos", "/System/Applications/Photos.app", 2, 1.1), ("slack", "Slack", nil, 1, 890 / 1024), ("spotify", "Spotify", nil, 1, 412 / 1024),
             ("mail", "Mail", "/System/Applications/Mail.app", 0, 380 / 1024), ("messages", "Messages", "/System/Applications/Messages.app", 0, 240 / 1024),
             ("calendar", "Calendar", "/System/Applications/Calendar.app", 0, 160 / 1024), ("notes", "Notes", "/System/Applications/Notes.app", 0, 120 / 1024),
             ("preview", "Preview", "/System/Applications/Preview.app", 0, 88 / 1024),
@@ -76,7 +76,7 @@ enum Sample {
         var d = HomeModel.Day(from: from, to: now)
         func h(_ hours: Double) -> Date { from.addingTimeInterval(hours * 3600) }
         d.used = [(h(0), h(0.9)), (h(1.5), h(2.7)), (h(4.9), h(6.8)), (h(7.6), h(8.1)), (h(10.2), h(11.3)), (h(23.1), h(24))]
-        let peakAt = 6.483      // 4:10 PM
+        let peakAt = 6.4834      // 4:10 PM
         for i in 0...288 {
             let x = Double(i) / 12
             var b = 69.0 - (x > 12 && x < 23 ? 3 : 0) + 0.7 * sin(Double(i) * 1.9) + 0.5 * sin(Double(i) * 0.7)

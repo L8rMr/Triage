@@ -120,12 +120,12 @@ struct FilterPopover: View {
                                     Icon(on ? "checkmark.circle.fill" : "circle")
                                         .foregroundStyle(on ? Theme.accent : Theme.ink2)
                                     if let s = opt.symbol {
-                                        Icon(s).foregroundStyle(.secondary).frame(width: 16)
+                                        Icon(s).foregroundStyle(Theme.ink2).frame(width: 16)
                                     }
                                     Text(opt.label).lineLimit(1)
                                     Spacer()
                                     if opt.count > 0 {
-                                        Text("\(opt.count)").foregroundStyle(.tertiary).monospacedDigit()
+                                        Text("\(opt.count)").foregroundStyle(Theme.ink3).monospacedDigit()
                                     }
                                 }
                                 .font(.ui(size: 12))
@@ -144,9 +144,9 @@ struct FilterPopover: View {
 
                 HStack {
                     Button("Select all") { selection = Set(options.map(\.id)) }
-                        .buttonStyle(.plain).foregroundStyle(.secondary)
+                        .buttonStyle(.plain).foregroundStyle(Theme.ink2)
                     Spacer()
-                    Text(selection.isEmpty ? "Showing all" : "\(selection.count) selected").foregroundStyle(.tertiary)
+                    Text(selection.isEmpty ? "Showing all" : "\(selection.count) selected").foregroundStyle(Theme.ink3)
                 }
                 .font(.ui(size: 11))
             }
@@ -158,7 +158,7 @@ struct FilterPopover: View {
 
     private func field(placeholder: String, text: Binding<String>) -> some View {
         HStack(spacing: 6) {
-            Icon("magnifyingglass").font(.ui(size: 11)).foregroundStyle(.secondary)
+            Icon("magnifyingglass").font(.ui(size: 11)).foregroundStyle(Theme.ink2)
             TextField(placeholder, text: text).textFieldStyle(.plain).font(.ui(size: 12))
         }
         .padding(.horizontal, 8).padding(.vertical, 6)
@@ -177,12 +177,14 @@ struct ColumnHeader: View {
     let selection: Binding<Set<String>>?
     let text: Binding<String>?
     var defaultAscending: Bool
+    var right = false
     @State private var open = false
     @State private var hover = false
 
     init(_ title: String, width: CGFloat? = nil, sortKey: String? = nil, sort: Binding<ColumnSort>,
          options: [FilterOption] = [], selection: Binding<Set<String>>? = nil, text: Binding<String>? = nil,
-         defaultAscending: Bool = true) {
+         defaultAscending: Bool = true, right: Bool = false) {
+        self.right = right
         self.title = title
         self.width = width
         self.sortKey = sortKey
@@ -199,36 +201,41 @@ struct ColumnHeader: View {
 
     var body: some View {
         HStack(spacing: 5) {
+            if right { Spacer(minLength: 0); funnel }
             Button {
                 guard let k = sortKey else { return }
                 if sort.key == k { sort.ascending.toggle() } else { sort = ColumnSort(key: k, ascending: defaultAscending) }
             } label: {
-                Skins.current.column(ColumnParts(title: title, sorted: sorted, ascending: sort.ascending, right: false)).contentShape(Rectangle())
+                Skins.current.column(ColumnParts(title: title, sorted: sorted, ascending: sort.ascending, right: right)).contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .disabled(sortKey == nil).accessibilityLabel(sorted ? "\(title), sorted \(sort.ascending ? "smallest first" : "biggest first")" : title)
-
-            if filterable {
-                Button { open.toggle() } label: {
-                    HStack(spacing: 2) {
-                        Icon(count > 0 ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle")
-                        if count > 0 { Text("\(count)").font(.ui(size: 9, weight: .bold)) }
-                    }
-                    .foregroundStyle(count > 0 ? Theme.accent : Theme.ink2.opacity(hover || open ? 1 : 0.55))
-                }
-                .buttonStyle(.plain)
-                .iconHelp("Filter \(title.lowercased())")
-                .popover(isPresented: $open, arrowEdge: .bottom) {
-                    FilterPopover(title: title, options: options,
-                                  selection: selection ?? .constant([]), text: text)
-                }
-            }
-            Spacer(minLength: 0)
+            .allowsHitTesting(sortKey != nil).accessibilityLabel(sorted ? "\(title), sorted \(sort.ascending ? "smallest first" : "biggest first")" : title)
+            if !right { funnel; Spacer(minLength: 0) }
         }
         .font(.ui(size: 10, weight: .semibold))
-        .frame(minWidth: width ?? 140, maxWidth: width ?? .infinity, alignment: .leading)
+        .frame(minWidth: width ?? 140, maxWidth: width ?? .infinity, alignment: right ? .trailing : .leading)
         .contentShape(Rectangle())
         .onHover { hover = $0 }
+        .contextMenu { if filterable { Button("Filter \(title)…") { open = true } } }
+    }
+
+    /// Drawn themes show it under the pointer, and while it's narrowing something down.
+    @ViewBuilder private var funnel: some View {
+        if filterable {
+            Button { open.toggle() } label: {
+                HStack(spacing: 2) {
+                    Icon(count > 0 ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle")
+                    if count > 0 { Text("\(count)").font(.ui(size: 9, weight: .bold)) }
+                }
+                .foregroundStyle(count > 0 ? Theme.accent : Theme.ink2.opacity(hover || open ? 1 : 0.55))
+            }
+            .buttonStyle(.plain).opacity(Skins.current.native || hover || open || count > 0 ? 1 : 0)
+            .iconHelp("Filter \(title.lowercased())")
+            .popover(isPresented: $open, arrowEdge: .bottom) {
+                FilterPopover(title: title, options: options,
+                              selection: selection ?? .constant([]), text: text)
+            }
+        }
     }
 }
 
@@ -288,6 +295,6 @@ struct FilterSummary: View {
             Button("Clear filters", action: clear).buttonStyle(.plain).foregroundStyle(Theme.accent)
         }
         .font(.ui(size: 11))
-        .foregroundStyle(.secondary)
+        .foregroundStyle(Theme.ink2)
     }
 }

@@ -316,35 +316,29 @@ struct PermissionsView: View {
     @ObservedObject var perms = Permissions.shared
     @Environment(\.dismiss) private var dismiss
     var firstRun = false
+    /// A part of Settings, not a sheet.
+    var embedded = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            HStack(spacing: 12) {
-                Icon("checkmark.shield.fill").font(.ui(size: 28)).foregroundStyle(Theme.accent)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Extras").font(.ui(size: 20, weight: .bold, design: .rounded))
-                    Text("Triage works without any of these. Each one is asked for the first time you open the feature that needs it, or turn it on here. Everything stays on your Mac.")
-                        .font(.ui(size: 12)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-                }
-            }
-            VStack(spacing: 6) {
-                ForEach(Perm.allCases) { p in row(p) }
-            }
+            let note = "Triage works without any of these. Each one is asked for the first time you open what needs it, or turn it on here. Everything stays on your Mac."
+            if embedded { Heading("What Triage may use", note: note) } else { PageHead(title: "Extras", note: note) }
+            VStack(spacing: 0) { ForEach(Perm.allCases) { p in row(p) } }.glass(12, .table, inset: 0)
             if Updater.installed == "local" && !Updater.isRelease && AppBundler.signingIdentity == "-" {   // developer builds only
                 Label("This copy has a temporary signature, so macOS forgets these answers after each rebuild. A free Apple Development certificate fixes it: Xcode › Settings › Accounts › your Apple ID › Manage Certificates › +.",
                       icon: "exclamationmark.triangle.fill")
                     .font(.ui(size: 11)).foregroundStyle(Theme.heat).fixedSize(horizontal: false, vertical: true)
             }
             HStack {
-                Button("Check again") { perms.checkFoldersNow() }.buttonStyle(.quiet).font(.ui(size: 11))
+                Button("Check Again") { perms.checkFoldersNow() }.buttonStyle(.quiet)
                 Spacer()
-                Button("Done") { finish() }.keyboardShortcut(.defaultAction)
+                if !embedded { Button("Done") { finish() }.buttonStyle(.main).keyboardShortcut(.defaultAction) }
             }
             Text("Full Disk Access is the only one macOS won't prompt for. Click Open, then switch on Triage (use + to add it if it's not listed).")
-                .font(.ui(size: 10)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                .font(.ui(size: 12)).foregroundStyle(Theme.ink2).fixedSize(horizontal: false, vertical: true)
         }
-        .padding(22)
-        .frame(width: 520)
+        .padding(embedded ? 0 : 22)
+        .frame(width: embedded ? nil : 560)
         .onAppear { perms.refresh() }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in perms.refresh() }   // quiet: never prompts
     }
@@ -358,29 +352,29 @@ struct PermissionsView: View {
     private func row(_ p: Perm) -> some View {
         let st = perms.state[p] ?? .unknown
         return HStack(spacing: 12) {
-            Icon(p.symbol).font(.ui(size: 15)).foregroundStyle(Theme.accent).frame(width: 24)
+            Icon(p.symbol, size: 20).foregroundStyle(Theme.ink2)
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
                     Text(p.title).font(.ui(size: 13, weight: .semibold))
                 }
-                Text(p.why).font(.ui(size: 11)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                Text(p.why).font(.ui(size: 12)).foregroundStyle(Theme.ink2).fixedSize(horizontal: false, vertical: true)
                 if st != .granted {
-                    Text(p.askedFrom).font(.ui(size: 10)).foregroundStyle(.tertiary).fixedSize(horizontal: false, vertical: true)
+                    Text(p.askedFrom).font(.ui(size: 12)).foregroundStyle(Theme.ink3).fixedSize(horizontal: false, vertical: true)
                 }
             }
             Spacer()
             if perms.asking == p {
                 Busy()
             } else if st == .granted {
-                Label("On", icon: "checkmark.circle.fill").font(.ui(size: 11, weight: .medium)).foregroundStyle(Theme.good)
+                Label("On", icon: "checkmark.circle.fill").font(.ui(size: 13, weight: .medium)).foregroundStyle(Theme.good)
             } else if st == .denied || p.settingsOnly {
-                Button(p.settingsOnly ? "Open" : "Fix in Settings") { p.openSettings() }.controlSize(.small)
+                Button(p.settingsOnly ? "Open" : "Fix in Settings") { p.openSettings() }
             } else {
-                Button("Turn on") { Task { await perms.ask(p) } }.controlSize(.small)
+                Button("Turn On") { Task { await perms.ask(p) } }
             }
         }
-        .padding(.horizontal, 12).padding(.vertical, 9)
-        .glass(10)
+        .padding(.vertical, 9)
+        .glass(10, .row, inset: 0)
         .contextMenu {
             Button("Allow") { Task { await perms.ask(p) } }
             Button("Open in System Settings") { p.openSettings() }

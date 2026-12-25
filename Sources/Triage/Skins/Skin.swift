@@ -58,6 +58,8 @@ struct Metrics {
     var pad: CGFloat = 28, gap: CGFloat = 16, top: CGFloat = 24, sidebar: CGFloat = 212
     /// Pages stop growing here and stay at the left. Files and Disk Map use the full width.
     var widest: CGFloat = .infinity
+    /// Lists and groups sit in boxes. False: rules inside them stop at the page's margin.
+    var boxed = true
     /// Kit icons beside text, against the text's own size.
     var iconScale: CGFloat = 1.25
 
@@ -122,7 +124,11 @@ struct HeadParts {
     let trailing: AnyView?
 }
 /// What a surface is for. Most eras draw a group as a box; Triage draws one as two hairlines.
-enum CardKind { case group, table, tile, row, cell, need, float }
+/// `table`: a list with its headings. `row`: one line in it. `pane`: one of two halves side by side. `tile`: one of a few facts next to
+/// each other. `cell`: one of many. `need`: something waiting for you. `float`: over the page.
+enum CardKind { case group, table, pane, tile, row, cell, need, float }
+/// `inset`: how much room the content already leaves at its sides. A look without boxes takes it back, so words line up with the page;
+/// a look with boxes adds its own where it's 0.
 struct CardParts { let kind: CardKind, radius: CGFloat, inset: CGFloat }
 struct RowParts { let selected: Bool, hover: Bool, odd: Bool, inset: CGFloat }
 struct ColumnParts { let title: String, sorted: Bool, ascending: Bool, right: Bool }
@@ -182,6 +188,8 @@ protocol Skin {
     /// Where macOS's three buttons go: the first one's left edge, and the middle of the bar. nil: where macOS puts them.
     var windowButtons: CGPoint? { get }
     var extras: [Extra] { get }
+    /// A folder in a list: its name in the kit.
+    var folderIcon: String { get }
     /// The shell lists the folders itself (in its own sidebar, a tree…), so the Files page doesn't.
     var showsPlaces: Bool { get }
     /// After every reading, about every second and a half: for an extra that keeps count of something. Keep it quick.

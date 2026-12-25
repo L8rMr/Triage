@@ -199,12 +199,12 @@ struct TourOverlay: View {
                         .background(Theme.accent.opacity(0.14), in: RoundedRectangle(cornerRadius: 9))
                     VStack(alignment: .leading, spacing: 1) {
                         Text("\(model.tourIndex + 1) of \(model.tourSteps.count)")
-                            .font(.ui(size: 10, weight: .semibold, design: .monospaced)).foregroundStyle(.secondary)
+                            .font(.ui(size: 10, weight: .semibold, design: .monospaced)).foregroundStyle(Theme.ink2)
                         Text(step.title).font(.ui(size: 16, weight: .bold, design: .rounded))
                     }
                     Spacer()
                     Button { model.endTour() } label: { Icon("xmark") }
-                        .buttonStyle(.plain).foregroundStyle(.secondary).iconHelp("End tour")
+                        .buttonStyle(.plain).foregroundStyle(Theme.ink2).iconHelp("End tour")
                 }
                 Text(step.body).font(.ui(size: 13)).fixedSize(horizontal: false, vertical: true)
                 if let tip = step.tip {
@@ -218,7 +218,7 @@ struct TourOverlay: View {
                             .frame(width: i == model.tourIndex ? 16 : 6, height: 6)
                     }
                     Spacer()
-                    Button("Skip") { model.endTour() }.buttonStyle(.quiet).foregroundStyle(.secondary)
+                    Button("Skip") { model.endTour() }.buttonStyle(.quiet).foregroundStyle(Theme.ink2)
                     Button("Back") { model.tourStep(-1) }.disabled(model.tourIndex == 0)
                     Button(last ? "Done" : "Next") { last ? model.endTour() : model.tourStep(1) }
                         .buttonStyle(.main).tint(Theme.accent.opacity(0.85))
@@ -365,47 +365,35 @@ struct HelpCenter: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            HStack {
-                VStack(alignment: .leading, spacing: 3) {
-                    Text("Everything Triage can do").font(.ui(size: 22, weight: .bold, design: .rounded))
-                    Text("Take a tour, or find a feature and jump straight to it.").font(.ui(size: 12)).foregroundStyle(.secondary)
-                }
-                Spacer()
-                Button { dismiss() } label: { Icon("xmark.circle.fill").font(.ui(size: 18)) }.iconHelp("Close")
-                    .buttonStyle(.plain).foregroundStyle(.secondary).keyboardShortcut(.cancelAction)
+            PageHead(title: "Help", note: "Take a tour, or find a feature and go straight to it.") {
+                Button { dismiss() } label: { ToolGlyph(symbol: "xmark") }.buttonStyle(.plain).iconHelp("Close").keyboardShortcut(.cancelAction)
             }
 
             HStack(spacing: 12) {
-                tourButton(.quick, "Quick tour", "\(TourScript.quick.count) stops · about two minutes", "hare")
-                tourButton(.deep, "In-depth tour", "\(TourScript.deep.count) stops · about eight minutes", "tortoise")
+                tourButton(.quick, "Quick tour", "\(TourScript.quick.count) stops, about two minutes", "hare")
+                tourButton(.deep, "In-depth tour", "\(TourScript.deep.count) stops, about eight minutes", "tortoise")
             }
 
-            HStack(spacing: 8) {
-                Icon("magnifyingglass").foregroundStyle(.secondary)
-                TextField("Find a feature or shortcut", text: $query).textFieldStyle(.plain)
-            }
-            .padding(.horizontal, 12).padding(.vertical, 8)
-            .background(Theme.ink.opacity(0.05), in: RoundedRectangle(cornerRadius: 9))
+            FilterField(hint: "Find a feature or shortcut", text: $query, search: true)
 
             ScrollView {
-                LazyVStack(alignment: .leading, spacing: 6) {
+                LazyVStack(alignment: .leading, spacing: 0) {
                     let sections = ["Heart", "Vitals", "Menu bar", "Search", "Files", "Tools", "Phone", "Appearance", "Settings", "Getting around"]
                     ForEach(sections, id: \.self) { sec in
                         let items = filtered.filter { $0.section == sec }
                         if !items.isEmpty {
-                            Heading(sec).padding(.top, 10)
+                            Heading(sec).padding(.top, 18).padding(.bottom, 4)
                             ForEach(items) { item in row(item) }
                         }
                     }
                     if filtered.isEmpty {
-                        Text("Nothing matches \u{201C}\(query)\u{201D}.").font(.ui(size: 12)).foregroundStyle(.secondary).padding(.top, 20)
+                        Text("Nothing matches \u{201C}\(query)\u{201D}.").font(.ui(size: 12)).foregroundStyle(Theme.ink2).padding(.top, 20)
                     }
                 }
             }
         }
         .padding(22)
         .frame(width: 680, height: 640)
-        .background(Theme.bg)
     }
 
     private func tourButton(_ kind: TourKind, _ title: String, _ sub: String, _ symbol: String) -> some View {
@@ -414,17 +402,17 @@ struct HelpCenter: View {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { model.startTour(kind) }
         } label: {
             HStack(spacing: 12) {
-                Icon(symbol).font(.ui(size: 22)).foregroundStyle(Theme.accent)
+                Icon(symbol, size: 24).foregroundStyle(Theme.accent)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title).font(.ui(size: 14, weight: .semibold))
-                    Text(sub).font(.ui(size: 11)).foregroundStyle(.secondary)
+                    Text(sub).font(.ui(size: 11)).foregroundStyle(Theme.ink2)
                 }
                 Spacer()
-                Icon("play.circle.fill").font(.ui(size: 20)).foregroundStyle(Theme.accent)
+                Icon("chevron.right", size: 16).foregroundStyle(Theme.ink3)
             }
             .padding(14)
             .frame(maxWidth: .infinity)
-            .glass(12)
+            .glass(12, .cell)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -432,23 +420,21 @@ struct HelpCenter: View {
 
     private func row(_ item: HelpItem) -> some View {
         HStack(alignment: .top, spacing: 12) {
-            Icon(item.symbol).font(.ui(size: 15)).foregroundStyle(Theme.accent).frame(width: 22)
+            Icon(item.symbol, size: 20).foregroundStyle(Theme.ink2)
             VStack(alignment: .leading, spacing: 2) {
                 Text(item.title).font(.ui(size: 13, weight: .semibold))
-                Text(item.detail).font(.ui(size: 12)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                Text(item.detail).font(.ui(size: 12)).foregroundStyle(Theme.ink2).fixedSize(horizontal: false, vertical: true)
             }
             Spacer()
             if let k = item.keys {
-                Text(k).font(.ui(size: 11, weight: .semibold, design: .monospaced))
-                    .padding(.horizontal, 6).padding(.vertical, 2)
-                    .background(Theme.ink.opacity(0.08), in: RoundedRectangle(cornerRadius: 5))
+                Text(k).font(.ui(size: 12)).foregroundStyle(Theme.ink2)
             }
             if let r = item.route {
-                Button("Show me") { model.route = r; dismiss() }.controlSize(.small)
+                Button("Show Me") { model.route = r; dismiss() }.buttonStyle(.quiet)
             }
         }
-        .padding(.horizontal, 12).padding(.vertical, 9)
-        .glass(10)
+        .padding(.vertical, 9)
+        .glass(10, .row, inset: 0)
     }
 }
 

@@ -153,11 +153,11 @@ struct HeartView: View {
 
     /// The last minute and a half, the score, and how long it's been on.
     private var lately: some View {
-        let past = monitor.bpmHistory, lo = Int((past.min() ?? 0).rounded()), hi = Int((past.max() ?? 0).rounded())
+        let past = monitor.bpmHistory, lo = Int((past.min() ?? 0).rounded()), hi = Int((past.max() ?? 0).rounded()), mid = ((past.min() ?? 60) + (past.max() ?? 80)) / 2
         return HStack(alignment: .top, spacing: 20) {
             VStack(alignment: .leading, spacing: 6) {
                 HStack { Text("Last 90 seconds").font(.ui(size: 14, weight: .semibold)); Spacer(); Text("\(lo) to \(hi) bpm").font(.ui(size: 12)).monospacedDigit().foregroundStyle(Theme.ink2) }
-                Trend(values: past, range: Double(min(lo, 60))...Double(max(hi + 4, 90)), color: Beats.color(monitor.bpm), width: 2, tip: false).frame(height: 32)
+                Trend(values: past, range: min((past.min() ?? 60) - 1, mid - 5)...max((past.max() ?? 80) + 1, mid + 5), color: Beats.color(monitor.bpm), width: 2, tip: false).frame(height: 32)
             }
             .frame(maxWidth: .infinity)
             VStack(alignment: .leading, spacing: 14) {
@@ -168,7 +168,7 @@ struct HeartView: View {
             .help("100 is a Mac with nothing straining it.")
             VStack(alignment: .leading, spacing: 2) {
                 Text("On for \(Clock.upFor)").font(.ui(size: 14, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.8)
-                Text("Since \(Clock.upSince.formatted(.dateTime.weekday(.wide).hour().minute()))").font(.ui(size: 12)).foregroundStyle(Theme.ink2)
+                Text("Since \(Clock.upSince.formatted(.dateTime.weekday(.wide))), \(Clock.upSince.formatted(date: .omitted, time: .shortened))").font(.ui(size: 12)).foregroundStyle(Theme.ink2)
             }
             .frame(width: narrow ? 170 : 206, alignment: .leading)
         }
@@ -188,6 +188,6 @@ struct ReadingList: View {
                     .help(r.mark == nil ? r.who : r.who + (r.who.isEmpty ? "" : ". ") + "The small mark is where Triage will speak up. Change it in Settings, Alerts.")
             }
         }
-        .glass(12, .table)
+        .glass(12, .table, inset: 0)
     }
 }

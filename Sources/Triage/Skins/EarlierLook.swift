@@ -40,7 +40,10 @@ extension EarlierLook {
             if let note { Text(note).font(.ui(size: 12)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true) }
         })
     }
-    @MainActor func card(_ content: AnyView, _ p: CardParts) -> AnyView { AnyView(content.modifier(ThemedCard(radius: p.radius))) }
+    @MainActor func card(_ content: AnyView, _ p: CardParts) -> AnyView {
+        if p.kind == .row { return AnyView(content.overlay(alignment: .bottom) { Hairline() }) }
+        return AnyView(content.padding(.horizontal, p.kind == .table && p.inset == 0 ? 14 : 0).modifier(ThemedCard(radius: p.radius)))
+    }
     @MainActor func row(_ content: AnyView, _ p: RowParts) -> AnyView {
         AnyView(content.background(p.selected ? Theme.accent.opacity(0.22) : .clear, in: RoundedRectangle(cornerRadius: min(6, theme.radius), style: .continuous)))
     }

@@ -133,7 +133,7 @@ final class FeltSlow: ObservableObject {
             make(t(24, 16, 10), { s in
                 let rise: Double = 1 / (1 + exp(-(s + 32) / 4)), fall: Double = 1 / (1 + exp((s - 42) / 4)), up = rise * fall
                 let w: Double = sin(s / 3.1) + 0.6 * sin(s / 1.7)
-                let bpm: Double = 78 + 34 * up + sin(s / 9), photos: Double = max(0.6, 59 * up + 1.4 * w * up), xcode: Double = 20 + 2.4 * w, safari: Double = 4 + 0.8 * sin(s / 4)
+                let bpm: Double = 78 + 33 * up + sin(s / 9), photos: Double = max(0.6, 59 * up + 1.4 * w * up), xcode: Double = 21 + 2.4 * w, safari: Double = 4 + 0.8 * sin(s / 4)
                 return (bpm, 26 + 58 * up, 66, ["Photos": photos, "Xcode": xcode, "Safari": safari])
             }, ["Xcode", "Safari"]),
             make(t(22, 14, 15), { s in (77 + sin(s / 9), 18, 64, ["Xcode": 9 + sin(s / 5), "Safari": 4]) }, ["Xcode", "Safari"]),
@@ -273,8 +273,8 @@ private struct MomentChart: View {
             }
             // you
             let px = x(m.at)
-            ctx.fill(Path(CGRect(x: px - 1, y: 4, width: 2, height: 242)), with: .color(c.ink))
-            ctx.fill(Path(ellipseIn: CGRect(x: px - 5, y: -1, width: 10, height: 10)), with: .color(c.ink))
+            ctx.fill(Path(CGRect(x: px - 1, y: 5, width: 2, height: 241)), with: .color(c.ink))
+            ctx.fill(Path(ellipseIn: CGRect(x: px - 5, y: 0, width: 10, height: 10)), with: .color(c.ink))
             func clock(_ t: Double, secs: Bool) -> String { Date(timeIntervalSince1970: t).formatted(secs ? .dateTime.hour().minute().second() : .dateTime.hour().minute()) }
             say(clock(a, secs: true), 12, c.ink2, CGPoint(x: left, y: 260))
             say("You pressed here, \(clock(m.at, secs: false))", 12, c.ink, CGPoint(x: px, y: 260), .center, bold: true)

@@ -180,7 +180,7 @@ struct CleanView: View {
                          note: "Triage ticked what's safe. The rest is your call.")
                 if !measuring && total > 0 { strip }
                 resultCard
-                VStack(spacing: 0) { ForEach(shown) { row($0) } }
+                VStack(spacing: 0) { ForEach(shown) { row($0) } }.glass(12, .table, inset: 0)
                 foot
             }
             .pagePad()
@@ -620,7 +620,7 @@ struct TidyView: View {
                             ForEach(visible) { item in row(item) }
                             if loaded && visible.isEmpty {
                                 VStack(spacing: 6) {
-                                    Text("No files match these filters.").font(.ui(size: 12)).foregroundStyle(.secondary)
+                                    Text("No files match these filters.").font(.ui(size: 12)).foregroundStyle(Theme.ink2)
                                     Button("Clear filters") { clearFilters() }
                                 }
                                 .padding(30)
@@ -629,7 +629,7 @@ struct TidyView: View {
                         }
                         .padding(.vertical, 4)
                     }
-                    Hairline()
+                    Hairline(inset: 14)
                     Group {
                         if filtersOn {
                             FilterSummary(shown: visible.count, total: plan.count,
@@ -640,12 +640,12 @@ struct TidyView: View {
                                 Spacer()
                                 Text("Click a column title to sort, its funnel to filter")
                             }
-                            .font(.ui(size: 11)).foregroundStyle(.secondary)
+                            .font(.ui(size: 11)).foregroundStyle(Theme.ink2)
                         }
                     }
                     .padding(.horizontal, 14).padding(.vertical, 8)
                 }
-                .glass(12, .table)
+                .glass(12, .table, inset: 14)
             }
         }
         .pagePad()
@@ -686,16 +686,16 @@ struct TidyView: View {
             }
             .frame(minWidth: 140, maxWidth: .infinity, alignment: .leading)
             Label(item.kind.rawValue, icon: item.kind.symbol)
-                .font(.ui(size: 12)).foregroundStyle(.secondary).lineLimit(1)
+                .font(.ui(size: 12)).foregroundStyle(Theme.ink2).lineLimit(1)
                 .frame(width: wKind, alignment: .leading)
             Text(Fmt.bytes(item.size)).font(.ui(size: 12, weight: item.size > 500_000_000 ? .semibold : .regular))
                 .monospacedDigit()
                 .foregroundStyle(item.size > 500_000_000 ? Theme.net : Theme.ink2)
                 .frame(width: wSize, alignment: .leading)
             Text(item.added, format: .relative(presentation: .numeric))
-                .font(.ui(size: 12)).foregroundStyle(.secondary).lineLimit(1)
+                .font(.ui(size: 12)).foregroundStyle(Theme.ink2).lineLimit(1)
                 .frame(width: wAdded, alignment: .leading)
-            Text(item.source ?? "—").font(.ui(size: 12)).foregroundStyle(.secondary)
+            Text(item.source ?? "—").font(.ui(size: 12)).foregroundStyle(Theme.ink2)
                 .lineLimit(1).truncationMode(.middle)
                 .frame(width: wSource, alignment: .leading)
             HStack(spacing: 4) {

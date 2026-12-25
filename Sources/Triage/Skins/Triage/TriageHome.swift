@@ -22,10 +22,7 @@ struct TriageHome: View {
                 Skins.current.hero(HeroParts(kicker: Clock.greeting, title: Needs.sentence(needs.list.count), place: .home, height: busy ? 104 : 138, between: busy ? AnyView(waiting) : nil))
                 VStack(alignment: .leading, spacing: 0) {
                     if store.shown("home.actions") { QuickActions().padding(.top, 12) }
-                    VStack(spacing: 0) {
-                        Hairline()
-                        ReadingList(readings: Readings.home(monitor, home, heat.celsius), open: open)
-                    }
+                    ReadingList(readings: Readings.home(monitor, home, heat.celsius), open: open)
                     .padding(.top, 14).environment(\.tightRows, busy)
                     if since > 0, Date().timeIntervalSince1970 - since < 7 * 86_400, !Shots.active {
                         Text("The small mark on each line is where Triage will speak up.").font(TriageSkin.exact(13)).foregroundStyle(Theme.ink2).padding(.top, 7)
@@ -116,7 +113,7 @@ struct TriageHome: View {
                 HStack(spacing: 12) {
                     VStack(alignment: .leading, spacing: 1) {
                         Text("Downloads").font(TriageSkin.exact(14, .semibold))
-                        Text(home.old.count == 0 ? "Nothing old in there" : "\(Fmt.gb(home.old.bytes, 1)) unopened in 90 days").font(TriageSkin.exact(13)).foregroundStyle(Theme.ink2)
+                        Text(home.old.count == 0 ? "Nothing old in there" : "\(Fmt.gb(home.old.bytes, 1)) unopened in 90 days").font(TriageSkin.exact(13)).foregroundStyle(Theme.ink2).lineLimit(1).minimumScaleFactor(0.85)
                     }
                     Spacer(minLength: 8)
                     Button("Tidy Downloads") { model.route = .tidy }
@@ -159,10 +156,10 @@ private struct ActionFace: View {
         HStack(spacing: narrow ? 8 : 12) {
             Icon(kit: icon, symbol, size: narrow ? 20 : 22).foregroundStyle(Theme.accent).frame(width: side, height: side).background(hover ? c.pick : c.raised, in: Circle())
             VStack(alignment: .leading, spacing: 1) {
-                Text(title).font(TriageSkin.exact(narrow ? 14 : 15, narrow ? .medium : .semibold)).lineLimit(1)
+                Text(title).font(TriageSkin.exact(narrow ? 14 : 15, narrow ? .medium : .semibold)).lineLimit(1).minimumScaleFactor(0.85)
                 if !narrow { Text(text).font(TriageSkin.exact(13)).foregroundStyle(c.ink2).lineLimit(1) }
             }
-            Spacer(minLength: 4)
+            Spacer(minLength: 0)
         }
         .contentShape(Rectangle()).onHover { hover = $0 }
     }

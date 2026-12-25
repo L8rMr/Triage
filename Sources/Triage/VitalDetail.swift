@@ -100,7 +100,7 @@ struct SuggestionsCard: View {
                         Icon(s.symbol, size: 20).foregroundStyle(Theme.ink2)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(s.title).font(.ui(size: 13, weight: .semibold))
-                            Text(s.detail).font(.ui(size: 12)).foregroundStyle(.secondary)
+                            Text(s.detail).font(.ui(size: 12)).foregroundStyle(Theme.ink2)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                         Spacer()
@@ -281,14 +281,14 @@ struct VitalDetailSheet: View {
 
     private func kv(_ k: String, _ v: String) -> some View {
         HStack {
-            Text(k).font(.ui(size: 12)).foregroundStyle(.secondary)
+            Text(k).font(.ui(size: 12)).foregroundStyle(Theme.ink2)
             Spacer()
             Text(v).font(.ui(size: 12, weight: .medium)).monospacedDigit()
         }
     }
 
     private func note(_ t: String) -> some View {
-        Text(t).font(.ui(size: 11)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+        Text(t).font(.ui(size: 11)).foregroundStyle(Theme.ink2).fixedSize(horizontal: false, vertical: true)
     }
 
     private func measureFolders() async {

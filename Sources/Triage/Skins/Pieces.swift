@@ -246,7 +246,13 @@ struct FieldLook: ViewModifier {
         else { skin.field(AnyView(content.textFieldStyle(.plain).font(.ui(size: 13)).focused($focused)), focused: focused) }
     }
 }
-extension View { func fieldLook() -> some View { modifier(FieldLook()) } }
+extension View {
+    func fieldLook() -> some View { modifier(FieldLook()) }
+    /// The words in an empty field, in the second ink (macOS colors its own, whatever it's told).
+    func hint(_ words: String, _ on: Bool) -> some View {
+        overlay(alignment: .leading) { if on { Text(words).font(.ui(size: 13)).foregroundStyle(Theme.ink2).lineLimit(1).allowsHitTesting(false).accessibilityHidden(true) } }
+    }
+}
 
 /// A field that narrows a list down, with its own way to empty it.
 struct FilterField: View {
@@ -257,7 +263,7 @@ struct FilterField: View {
     var body: some View {
         skin.field(AnyView(HStack(spacing: 8) {
             Icon(search ? "magnifyingglass" : "line.3.horizontal.decrease").font(.ui(size: 12)).foregroundStyle(Theme.ink2)
-            TextField(hint, text: $text, prompt: Text(hint).foregroundStyle(Theme.ink2)).textFieldStyle(.plain).font(.ui(size: 13)).focused($focused)
+            TextField(hint, text: $text, prompt: Text("")).textFieldStyle(.plain).font(.ui(size: 13)).focused($focused).hint(hint, text.isEmpty)
             if !text.isEmpty {
                 Button { text = "" } label: { Icon("xmark.circle.fill").font(.ui(size: 11)) }.buttonStyle(.plain).foregroundStyle(Theme.ink2).iconHelp("Clear")
             }
@@ -296,8 +302,10 @@ private struct RowLook: ViewModifier {
 }
 
 struct Hairline: View {
+    /// The room a box's content leaves at its sides: without the box, the line stops there too.
+    var inset: CGFloat = 0
     @Environment(\.onRaised) private var raised
-    var body: some View { Rectangle().fill(raised ? skin.palette.ruleRaised : skin.palette.rule).frame(height: 1).accessibilityHidden(true) }
+    var body: some View { Rectangle().fill(raised ? skin.palette.ruleRaised : skin.palette.rule).frame(height: 1).padding(.horizontal, skin.metrics.boxed ? 0 : inset).accessibilityHidden(true) }
 }
 
 struct Heading: View {
@@ -504,7 +512,7 @@ struct FileIcon: View {
             Image(nsImage: NSWorkspace.shared.icon(forFile: url.path)).resizable().frame(width: size, height: size).accessibilityHidden(true)
         } else {
             let dir = folder ?? (url.pathExtension.isEmpty && FS.isFolder(url))
-            Icon(kit: dir ? "folder" : FileWords.icon(url.pathExtension), dir ? "folder.fill" : "doc", size: size + 2).foregroundStyle(dir ? Theme.accent : Theme.ink2).accessibilityHidden(true)
+            Icon(kit: dir ? Skins.current.folderIcon : FileWords.icon(url.pathExtension), dir ? "folder.fill" : "doc", size: size + 2).foregroundStyle(dir ? Theme.accent : Theme.ink2).accessibilityHidden(true)
         }
     }
 }

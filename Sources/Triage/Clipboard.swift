@@ -300,8 +300,8 @@ struct ClipboardView: View {
                     .padding(6)
                 }
                 .frame(width: 340)
-                .glass(12, .table)
-                detail.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading).glass(12, .table)
+                .glass(12, .pane)
+                detail.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading).glass(12, .pane)
             }
         }
         .onChange(of: current?.id) { _, _ in draft = current?.text ?? "" }
@@ -313,7 +313,7 @@ struct ClipboardView: View {
             VStack(alignment: .leading, spacing: 12) {
                 HStack {
                     Label(c.kindLabel, icon: c.symbol).font(.ui(size: 12, weight: .semibold)).foregroundStyle(Theme.accent)
-                    Text("· \(c.source ?? "Unknown app") · \(c.date.formatted(.relative(presentation: .named)))").font(.ui(size: 11)).foregroundStyle(.secondary)
+                    Text("· \(c.source ?? "Unknown app") · \(c.date.formatted(.relative(presentation: .named)))").font(.ui(size: 11)).foregroundStyle(Theme.ink2)
                     Spacer()
                     Button { store.togglePin(c) } label: { Icon(c.pinned ? "pin.fill" : "pin") }.iconHelp(c.pinned ? "Unpin" : "Pin").buttonStyle(.quiet)
                     Button { store.delete(c); selected = nil } label: { Icon("trash") }.iconHelp("Delete").buttonStyle(.quiet)
@@ -324,7 +324,7 @@ struct ClipboardView: View {
                         .scrollContentBackground(.hidden)
                         .padding(6)
                         .background(Theme.ink.opacity(0.04), in: RoundedRectangle(cornerRadius: 8))
-                    Text("\(draft.count) characters · \(draft.split { $0.isWhitespace }.count) words").font(.ui(size: 11)).foregroundStyle(.secondary)
+                    Text("\(draft.count) characters · \(draft.split { $0.isWhitespace }.count) words").font(.ui(size: 11)).foregroundStyle(Theme.ink2)
                     HStack {
                         Button("Trim spaces") { draft = draft.trimmingCharacters(in: .whitespacesAndNewlines) }
                         Button("Join lines") { draft = draft.components(separatedBy: .newlines).map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }.joined(separator: " ") }
@@ -392,7 +392,7 @@ struct ClipRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(clip.title).font(.ui(size: 12)).lineLimit(2)
                 Text("\(clip.source ?? "Unknown") · \(clip.date.formatted(.relative(presentation: .named)))")
-                    .font(.ui(size: 10)).foregroundStyle(.secondary)
+                    .font(.ui(size: 10)).foregroundStyle(Theme.ink2)
             }
             Spacer(minLength: 0)
             if clip.pinned { Icon("pin.fill").font(.ui(size: 10)).foregroundStyle(Theme.accent) }
@@ -519,7 +519,7 @@ struct ClipPanelView: View {
                                 .id(i)
                                 .onTapGesture { ClipboardPanel.shared.pick(c) }
                         }
-                        if list.isEmpty { Text("Nothing yet").font(.ui(size: 12)).foregroundStyle(.secondary).padding(20) }
+                        if list.isEmpty { Text("Nothing yet").font(.ui(size: 12)).foregroundStyle(Theme.ink2).padding(20) }
                     }
                     .padding(6)
                 }
@@ -527,7 +527,7 @@ struct ClipPanelView: View {
             }
             Rectangle().fill(Theme.stroke).frame(height: 0.5)
             Text(AXIsProcessTrusted() ? "↩ pastes into your app · esc closes" : "↩ copies · allow Triage in Accessibility settings to paste directly")
-                .font(.ui(size: 10)).foregroundStyle(.secondary).padding(8)
+                .font(.ui(size: 10)).foregroundStyle(Theme.ink2).padding(8)
         }
         .frame(width: 460, height: 440)
         .background(VisualEffect(material: .popover))

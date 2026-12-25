@@ -305,15 +305,15 @@ struct TableBox<Header: View, Rows: View>: View {
     var body: some View {
         VStack(spacing: 0) {
             header.padding(.horizontal, 16).padding(.vertical, 6)
-            Hairline()
+            Hairline(inset: 16)
             ScrollView { LazyVStack(spacing: 0) { rows }.padding(.vertical, 4) }
             if let footer {
-                Hairline()
-                Text(footer).font(.ui(size: 12)).foregroundStyle(.secondary)
+                Hairline(inset: 16)
+                Text(footer).font(.ui(size: 12)).foregroundStyle(Theme.ink2)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 16).padding(.vertical, 8)
             }
         }
-        .glass(12, .table)
+        .glass(12, .table, inset: 16)
     }
 }
