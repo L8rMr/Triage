@@ -187,7 +187,7 @@ public sealed class SettingsPage : PageBase
             RemoteMode.View => "It can see how this PC is, look through files, and watch the screen. It can't change anything.",
             _ => $"Your {Phone.Word} can't see this PC.",
         };
-        var rows = new List<UIElement?> { Row($"What your {Phone.Word} can do", hint, Ui.Segments(new List<(RemoteMode, string)> { (RemoteMode.Off, "Nothing"), (RemoteMode.View, "Look"), (RemoteMode.Full, "Full control") }, r.Mode, m => { r.Mode = m; Render(); })) };
+        var rows = new List<UIElement?> { Row($"What your {Phone.Word} can do", hint, Ui.Segments(new List<(RemoteMode, string)> { (RemoteMode.Off, "Nothing"), (RemoteMode.View, "View only"), (RemoteMode.Full, "Full control") }, r.Mode, m => { r.Mode = m; Render(); })) };
         if (r.Mode != RemoteMode.Off)
             rows.Add(Flip("Reach this PC from anywhere", r.ReachAnywhere ? $"Paired {Phone.Word}s connect away from home. Triage asks your router to open ports 52384 and 52385{(Phone.ShowICloud ? ", and keeps this PC's address in your iCloud" : "")}."
                 : $"Off. Your {Phone.Word} connects on this Wi-Fi only. Nothing is opened on your router{(Phone.ShowICloud ? ", and nothing goes to iCloud" : "")}.", r.ReachAnywhere, on => { r.ReachAnywhere = on; Render(); }));
@@ -205,7 +205,7 @@ public sealed class SettingsPage : PageBase
         {
             var online = connected.Contains(d.Name); var kind = d.Model ?? (d.IsAndroid ? "Android" : "");
             return (UIElement?)Ui.Item(Ui.Icon("phone", 16, online ? Look.Good : Look.Secondary), d.Name, string.Join(", ", new[] { kind, $"paired {DateTimeOffset.FromUnixTimeSeconds((long)d.Paired).LocalDateTime:MMMM d, yyyy}", online ? "here now" : d.LastSeen is double ls ? $"last here {SearchPage.Ago(ls)}" : "" }.Where(x => x.Length > 0)),
-                Ui.H(10, r.Mode == RemoteMode.Full ? Ui.Segments(new List<(bool, string)> { (true, "Look"), (false, "Full control") }, d.ViewOnly == true, only => { r.SetViewOnly(d, only); Render(); }) : null!,
+                Ui.H(10, r.Mode == RemoteMode.Full ? Ui.Segments(new List<(bool, string)> { (true, "View only"), (false, "Full control") }, d.ViewOnly == true, only => { r.SetViewOnly(d, only); Render(); }) : null!,
                     Ui.Btn("Remove", () => { if (Ui.Confirm($"Remove {d.Name}?", "It needs a new code to connect again.", "Remove", "Settings")) { r.Forget(d); Render(); } })));
         }).ToList();
         if (devices.Count == 0) devices.Add(Row("None yet", $"Open Triage on your {Phone.Word} and pick this PC. This PC then shows a 6-digit code to type in."));
@@ -478,7 +478,7 @@ public sealed class SettingsPage : PageBase
         amount.TextChanged += (_, _) => Save();
         var mine = Ui.H(6, amount, Ui.Combo(new[] { (1, "minutes"), (60, "hours"), (1440, "days") }, u0, u => { unit = u; Save(); }, 104, "Unit")); mine.Margin = new Thickness(0, 0, 8, 0); mine.Visibility = custom ? Visibility.Visible : Visibility.Collapsed;
         var pick = Ui.Combo(choices, custom ? -1 : idle, m => { mine.Visibility = m == -1 ? Visibility.Visible : Visibility.Collapsed; if (m == -1) { Save(); amount.Focus(); } else RemoteServer.FullControlIdleMinutes = m; }, 140, "Full control turns off after");
-        yield return Group("If you lose your phone", null, Row("Full control turns off after", $"When no {Phone.Word} has connected for this long, Full control becomes Look, so a lost {Phone.Word} can look but not click.", Ui.H(0, mine, pick)));
+        yield return Group("If you lose your phone", null, Row("Full control turns off after", $"When no {Phone.Word} has connected for this long, Full control drops to View only, so a lost {Phone.Word} can look but not click.", Ui.H(0, mine, pick)));
         if (CrashReports.Available)
             yield return Group("If Triage crashes", null, Row("Send a report", "The kind of error, where in Triage it happened, and version numbers. Never file names, pictures of the screen, or anything you typed.", Ui.Segments(new List<(string, string)> { ("ask", "Ask me"), ("always", "Always"), ("never", "Never") }, CrashReports.Choice, c => { CrashReports.Choice = c; Render(); })));
 

@@ -384,7 +384,7 @@ public sealed class DriveHealthPage : PageBase
         // Scanning a drive needs administrator rights: ask Windows (the usual Yes/No prompt), run the read-only scan
         // there, and bring its answer back through a temp file.
         var letter = vol[0];
-        check = $"Checking {letter}: (read-only). Say Yes to Windows' prompt…"; Render();
+        check = $"Checking {letter}: (read-only). Say Yes to Windows' prompt."; Render();
         var outFile = Path.Combine(Path.GetTempPath(), $"triage-check-{letter}-{Guid.NewGuid():N}.txt");
         var script = $"$r = Repair-Volume -DriveLetter {letter} -Scan -EA Stop 2>&1 | Out-String; Set-Content -LiteralPath '{outFile}' -Value $r -Encoding UTF8";
         var encoded = Convert.ToBase64String(System.Text.Encoding.Unicode.GetBytes("try { " + script + $" }} catch {{ Set-Content -LiteralPath '{outFile}' -Value ('ERROR: ' + $_.Exception.Message) -Encoding UTF8 }}"));
@@ -399,7 +399,7 @@ public sealed class DriveHealthPage : PageBase
             check = $"Not checked: Windows asked for permission and it wasn't given. Click Check for errors again and choose Yes."; Render(); return;
         }
         catch (Exception e) { check = $"Couldn't start the check ({e.Message})."; Render(); return; }
-        check = $"Checking {letter}: (read-only). This can take a few minutes on a big drive…"; Render();
+        check = $"Checking {letter}: (read-only). This can take a few minutes on a big drive."; Render();
         Work(() =>
         {
             p?.WaitForExit(15 * 60_000);
@@ -409,10 +409,10 @@ public sealed class DriveHealthPage : PageBase
         {
             check = r switch
             {
-                "" => $"The check on {letter}: didn't finish. Try again, or open Explorer › {letter}: › Properties › Tools › Check.",
+                "" => $"The check on {letter}: didn't finish. Try again, or open File Explorer, right-click {letter}:, then Properties, Tools, Check.",
                 var x when x.Contains("NoErrorsFound", StringComparison.OrdinalIgnoreCase) => $"{letter}: No errors found.",
                 var x when x.Contains("ErrorsFound", StringComparison.OrdinalIgnoreCase) || x.Contains("SpotFix", StringComparison.OrdinalIgnoreCase)
-                    => $"{letter}: Windows found errors. To fix them, open Explorer › {letter}: › Properties › Tools › Check › Repair drive (C: is repaired on the next restart).",
+                    => $"{letter}: Windows found errors. To fix them, open File Explorer, right-click {letter}:, then Properties, Tools, Check, Repair drive (C: is repaired on the next restart).",
                 var x when x.StartsWith("ERROR: ") => $"{letter}: The check couldn't run ({x[7..]}).",
                 var x => $"{letter}: {x}",
             };

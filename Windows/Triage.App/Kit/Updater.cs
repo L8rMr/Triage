@@ -74,7 +74,7 @@ public sealed class Updater
             Latest = info;
             LatestSha = info.Sha;
             LatestDate = info.Date;
-            LatestNote = $"Triage {info.Version.ToString(3)}" + (string.IsNullOrWhiteSpace(info.Note) ? "" : $" · {info.Note}");
+            LatestNote = $"Triage {info.Version.ToString(3)}" + (string.IsNullOrWhiteSpace(info.Note) ? "" : $". {info.Note}");
             Download = info.Url;
             // a hand-built copy never updates itself
             var newer = Installed != "local" && UpdateCheck.IsNewer(info, Mine);
@@ -99,7 +99,7 @@ public sealed class Updater
         if (Latest is not UpdateInfo info) return;
         // not signed yet: the updater won't run it as administrator, so it goes to your browser and you run it yourself
         Progress = 0;
-        Set(State.Installing, "Downloading the update…");
+        Set(State.Installing, "Downloading the update.");
         try
         {
             // the download goes to Temp and installs quietly behind Windows' one Yes/No prompt (no setup wizard)
@@ -124,7 +124,7 @@ public sealed class Updater
                     {
                         shown = pct;
                         Progress = pct >= 0 ? pct / 100.0 : null;
-                        Set(State.Installing, total is > 0 ? $"Downloading the update… {pct}% of {total.Value / 1048576.0:0} MB" : $"Downloading the update… {done / 1048576.0:0} MB");
+                        Set(State.Installing, total is > 0 ? $"Downloading the update, {pct}% of {total.Value / 1048576.0:0} MB" : $"Downloading the update, {done / 1048576.0:0} MB");
                     }
                 }
             }
@@ -132,14 +132,14 @@ public sealed class Updater
             // keep it open read-only (others may read, nobody may write) from the checks until Windows has started it
             using (var held = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.Read))
             {
-                Set(State.Installing, "Checking the download…");
+                Set(State.Installing, "Checking the download.");
                 // The file decides, never the feed alone: the hash published with it, then either Windows' code signature
                 // from Triage's publisher or Triage's own release key (Ed25519, the same key that signs the Mac's updates;
                 // its private half lives only in the release build). Only then does the quiet install run.
                 var why = await Task.Run(() => UpdateCheck.RefuseHash(held, info)
                     ?? (UpdateCheck.Refuse(file, held, info) == null ? null : UpdateCheck.RefuseReleaseKey(held, info)));
                 if (why != null) { held.Dispose(); try { File.Delete(file); } catch { } Set(State.Failed, why); return; }
-                Set(State.Installing, "Installing… Windows asks once, then Triage reopens by itself.");
+                Set(State.Installing, "Installing. Windows asks once, then Triage reopens by itself.");
                 // the same choices as the first install (shortcuts, start with Windows, the prompt helper) carry over
                 Process.Start(new ProcessStartInfo(file, "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS") { UseShellExecute = true, Verb = "runas" });
             }

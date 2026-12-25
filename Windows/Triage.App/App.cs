@@ -41,16 +41,16 @@ public static class Program
             "Triage from the Microsoft Store is on this PC. Bring everything over to this version?\n\n" +
             "Your license key, settings, theme, and paired phones come with it, and your phones see the same computer, so nothing needs pairing again." +
             (running ? " The Store version closes first." : "") +
-            "\n\nOnly one Triage can run at a time. You can do this later in Settings › Advanced.",
+            "\n\nOnly one Triage can run at a time. You can do this later in Settings, Advanced.",
             "Move from the Microsoft Store version?", MessageBoxButton.YesNo, MessageBoxImage.Question);
         if (ask != MessageBoxResult.Yes) return;
-        if (!StoreMove.QuitStore()) { MessageBox.Show("The Microsoft Store version didn't close. Close it from the tray, then try again in Settings › Advanced.", "Triage"); return; }
+        if (!StoreMove.QuitStore()) { MessageBox.Show("The Microsoft Store version didn't close. Close it from the tray, then try again in Settings, Advanced.", "Triage"); return; }
         var (n, err) = StoreMove.Copy();
         if (err != null) { MessageBox.Show(err, "Triage"); return; }
         var rm = MessageBox.Show($"Moved {n} files. Uninstall the Microsoft Store version now? (Recommended: two copies would take turns opening.)",
             "Triage", MessageBoxButton.YesNo, MessageBoxImage.Question);
         if (rm == MessageBoxResult.Yes && StoreMove.Uninstall() is string why)
-            MessageBox.Show("Windows didn't uninstall it: " + why + "\n\nUninstall it in Settings › Apps instead.", "Triage");
+            MessageBox.Show("Windows didn't uninstall it: " + why + "\n\nUninstall it in Windows Settings, Apps instead.", "Triage");
     }
 
     [STAThread]
