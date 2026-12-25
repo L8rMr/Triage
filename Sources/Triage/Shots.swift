@@ -98,7 +98,7 @@ enum Shots {
         PhoneFiles.shared.showing = nil; for s in sampleSessions { PhoneFiles.shared.gone(s) }
         if only == "site" {
             var n = 0
-            app.activate(ignoringOtherApps: true)
+            NSApplication.shared.activate(ignoringOtherApps: true)
             for hot in [false, true] {
                 SystemMonitor.demoHot = hot
                 for i in 0..<SystemMonitor.historyLength { monitor.feedDemo(i) }
