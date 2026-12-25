@@ -51,7 +51,7 @@ public static class SearchCommands
             }),
             new("sleep", "Sleep", "Put the PC to sleep", "power", new[] { "sleep", "suspend" }, Platform.SleepPC),
             new("pair", $"Pair {Phone.A}", $"Remote access from Triage on your {Phone.Word}", "iphone", new[] { "iphone", "phone", "pair", "remote" }, () => shell.Go("settings:iphone")),
-            new("ai-alerts", $"{Phone.Cap} & AI alerts", $"Settings › {Phone.Section}: Claude Code alerts, Ready for away?", "iphone", new[] { "iphone", "alerts", "alert", "claude", "codex", "ai", "notify", "ping", "away" }, () => shell.Go("settings:iphone")),
+            new("ai-alerts", "When an AI Needs You", "A tap on your phone, with Approve and Deny", "iphone", new[] { "iphone", "alerts", "alert", "claude", "codex", "ai", "notify", "ping", "away" }, () => shell.Go("settings:ai")),
         };
         foreach (var t in Tools.All)
             c.Add(new("tool-" + t.Id, t.Title, t.Blurb, t.Id, t.Title.ToLowerInvariant().Split(' ').Append(t.Id).ToArray(), () => shell.Go(Tools.Route(t))));

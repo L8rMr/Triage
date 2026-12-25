@@ -30,7 +30,7 @@ public abstract class ShellView : Grid
     /// Every second and a half: the bpm and its word, counts, the clock.
     public virtual void Beat() { }
     /// A key anywhere in the window, before the window's own keys (Ctrl+K, F1). True: it was used. Not asked while a question is up.
-    public virtual bool Key(KeyEventArgs e) => false;
+    public virtual bool Typed(KeyEventArgs e) => false;
     /// Ctrl+B: hide or show the sidebar, in a shell that has one.
     public virtual void Sidebar() { }
     /// The window got or lost focus.

@@ -41,16 +41,16 @@ public static class Program
             "Triage from the Microsoft Store is on this PC. Bring everything over to this version?\n\n" +
             "Your license key, settings, theme, and paired phones come with it, and your phones see the same computer, so nothing needs pairing again." +
             (running ? " The Store version closes first." : "") +
-            "\n\nOnly one Triage can run at a time. You can do this later in Settings › Advanced.",
+            "\n\nOnly one Triage can run at a time. You can do this later in Settings, Advanced.",
             "Move from the Microsoft Store version?", MessageBoxButton.YesNo, MessageBoxImage.Question);
         if (ask != MessageBoxResult.Yes) return;
-        if (!StoreMove.QuitStore()) { MessageBox.Show("The Microsoft Store version didn't close. Close it from the tray, then try again in Settings › Advanced.", "Triage"); return; }
+        if (!StoreMove.QuitStore()) { MessageBox.Show("The Microsoft Store version didn't close. Close it from the tray, then try again in Settings, Advanced.", "Triage"); return; }
         var (n, err) = StoreMove.Copy();
         if (err != null) { MessageBox.Show(err, "Triage"); return; }
         var rm = MessageBox.Show($"Moved {n} files. Uninstall the Microsoft Store version now? (Recommended: two copies would take turns opening.)",
             "Triage", MessageBoxButton.YesNo, MessageBoxImage.Question);
         if (rm == MessageBoxResult.Yes && StoreMove.Uninstall() is string why)
-            MessageBox.Show("Windows didn't uninstall it: " + why + "\n\nUninstall it in Settings › Apps instead.", "Triage");
+            MessageBox.Show("Windows didn't uninstall it: " + why + "\n\nUninstall it in Windows Settings, Apps instead.", "Triage");
     }
 
     [STAThread]
@@ -572,17 +572,26 @@ public static class Shots
         var plan = new List<(string name, Action act)>();
         if (themes != null) Story(w, plan); else Everything(w, plan);
         var i = 0; var numbered = themes == null;
+        // a page that hangs says so, instead of the whole run ending with nothing to go on
+        long moved = Environment.TickCount64;
+        new Thread(() =>
+        {
+            while (Environment.TickCount64 - Interlocked.Read(ref moved) < 60_000) Thread.Sleep(1000);
+            try { File.AppendAllText(Path.Combine(dir, "errors.txt"), $"{(i < plan.Count ? plan[i].name : "the end")}: nothing happened for a minute\n"); } catch { }
+            Environment.Exit(3);
+        }) { IsBackground = true }.Start();
         var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(themes == null ? 2.8 : 1.1) };
         void Do() { try { plan[i].act(); } catch (Exception e) { File.AppendAllText(Path.Combine(dir, "errors.txt"), $"{plan[i].name} (open): {e}\n"); } }
         if (plan.Count == 0) { app.Quit(); return; }
         Do();
         timer.Tick += (_, _) =>
         {
+            Interlocked.Exchange(ref moved, Environment.TickCount64);
             var name = plan[i].name;
             if (name.Length > 0)
                 try
                 {
-                    var el = name.StartsWith("panel-") || name.EndsWith("-tray") ? (FrameworkElement)(TrayPanel.Current ?? throw new("the panel never opened")).Content : name.StartsWith("overlay-") ? GameOverlay.Picture ?? throw new("the overlay never opened") : stage!;
+                    var el = name.StartsWith("panel-") || themes != null && name.EndsWith("-tray") ? (FrameworkElement)(TrayPanel.Current ?? throw new("the panel never opened")).Content : name.StartsWith("overlay-") ? GameOverlay.Picture ?? throw new("the overlay never opened") : stage!;
                     var k = name.StartsWith("theme-") || themes != null ? 2 : 1;      // theme pictures at 2x
                     double wide = el.ActualWidth + el.Margin.Left + el.Margin.Right, tall = el.ActualHeight + el.Margin.Top + el.Margin.Bottom;      // with the panel's shadow
                     var rtb = new RenderTargetBitmap((int)Math.Ceiling(wide * k), (int)Math.Ceiling(tall * k), 96 * k, 96 * k, PixelFormats.Pbgra32);

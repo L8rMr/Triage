@@ -61,7 +61,7 @@ public static class Demo
 
     public static List<CleanTarget> Targets()
     {
-        CleanTarget T(string id, string title, string detail, bool safe, double size, int n, params (string, double)[] parts) => new() { Id = id, Title = title, Detail = detail, Safe = safe, Size = (long)size, Count = n, Parts = parts.Select(p => new CleanPart(Downloads + "\\" + p.Item1, p.Item1, (long)p.Item2)).ToList() };
+        CleanTarget T(string id, string title, string detail, bool safe, double size, int n, params (string, double)[] parts) => new() { Id = id, Symbol = id switch { "backups" => "iphone", "downloads" => "arrow.down.circle", "appcache" => "square.stack.3d.up", _ => "trash" }, Title = title, Detail = detail, Safe = safe, Size = (long)size, Count = n, Parts = parts.Select(p => new CleanPart(Downloads + "\\" + p.Item1, p.Item1, (long)p.Item2)).ToList() };
         return new()
         {
             T("backups", "Old iPhone backups", "Backups from phones you no longer use. Look before you clear them.", false, 11.8e9, 2, ("Alex's iPhone 13", 7.1e9), ("Old iPhone", 4.7e9)),

@@ -44,7 +44,7 @@ public sealed class SettingsPage : PageBase
     {
         if (!route.StartsWith("settings:")) return;
         (tab, jump) = Find(route[9..]);
-        if (IsLoaded) Render();
+        if (IsLoaded) Render(); else Child = null;      // drawn when it's shown, not left on the section from last time
     }
     string? jump;
 
@@ -154,10 +154,11 @@ public sealed class SettingsPage : PageBase
         UIElement Line(string name, string id, Func<int, string> say)
         {
             var k = WatchKind.Of(id)!; var steps = k.Limits; var g = new Grid { MinHeight = 46 * Look.Density, Margin = new Thickness(0, 5, 0, 5), Uid = "setting" }; var big = Math.Max(1, Look.TextScale);
-            foreach (var x in new[] { new GridLength(150 * big), new GridLength(1, GridUnitType.Star), new GridLength(150 * big), new GridLength(1, GridUnitType.Auto) }) g.ColumnDefinitions.Add(new ColumnDefinition { Width = x });
+            foreach (var x in new[] { new GridLength(150 * big), new GridLength(1, GridUnitType.Star), new GridLength(1, GridUnitType.Auto), new GridLength(1, GridUnitType.Auto) }) g.ColumnDefinitions.Add(new ColumnDefinition { Width = x });
+            g.ColumnDefinitions[2].MinWidth = 150 * big;      // wider when a theme's letters are
             void Put(FrameworkElement e, int c) { e.VerticalAlignment = VerticalAlignment.Center; Grid.SetColumn(e, c); g.Children.Add(e); }
             var words = Ui.T(steps.Length > 0 ? say(Watch.Limit(k)) : "", 13, color: Look.Secondary); words.Margin = new Thickness(20, 0, 0, 0);
-            Put(Ui.T(name, 13), 0);
+            Put(Ui.T(name, 13).Also(t => Grid.SetColumnSpan(t, steps.Length > 1 ? 1 : 3)), 0);
             if (steps.Length > 1)
             {
                 var s = new Slider { Minimum = 0, Maximum = steps.Length - 1, Value = Math.Max(0, Array.IndexOf(steps, Watch.Limit(k))), TickFrequency = 1, IsSnapToTickEnabled = true, SmallChange = 1, LargeChange = 1, MaxWidth = 420 };
@@ -188,7 +189,7 @@ public sealed class SettingsPage : PageBase
             RemoteMode.View => "It can see how this PC is, look through files, and watch the screen. It can't change anything.",
             _ => $"Your {Phone.Word} can't see this PC.",
         };
-        var rows = new List<UIElement?> { Row($"What your {Phone.Word} can do", hint, Ui.Segments(new List<(RemoteMode, string)> { (RemoteMode.Off, "Nothing"), (RemoteMode.View, "Look"), (RemoteMode.Full, "Full control") }, r.Mode, m => { r.Mode = m; Render(); })) };
+        var rows = new List<UIElement?> { Row($"What your {Phone.Word} can do", hint, Ui.Segments(new List<(RemoteMode, string)> { (RemoteMode.Off, "Nothing"), (RemoteMode.View, "View only"), (RemoteMode.Full, "Full control") }, r.Mode, m => { r.Mode = m; Render(); })) };
         if (r.Mode != RemoteMode.Off)
             rows.Add(Flip("Reach this PC from anywhere", r.ReachAnywhere ? $"Paired {Phone.Word}s connect away from home. Triage asks your router to open ports 52384 and 52385{(Phone.ShowICloud ? ", and keeps this PC's address in your iCloud" : "")}."
                 : $"Off. Your {Phone.Word} connects on this Wi-Fi only. Nothing is opened on your router{(Phone.ShowICloud ? ", and nothing goes to iCloud" : "")}.", r.ReachAnywhere, on => { r.ReachAnywhere = on; Render(); }));
@@ -199,14 +200,14 @@ public sealed class SettingsPage : PageBase
         rows.Add(Flip("Stay awake for it", $"This PC doesn't sleep, so your {Phone.Word} can always get in. The screen still turns off.", Store.Bool("remote.keepAwake"), on => { r.SetKeepAwake(on, "This PC"); Render(); }));
         if (LidAwake.HasLid)
             rows.Add(Flip("Stay awake with the lid closed", $"Only while it's plugged in. This is Windows' own lid setting, so it stays until you turn it off here.", LidAwake.On, on => { if (LidAwake.Set(on) is string err) Shell.Toast(err); }));
-        yield return Group($"Your {Phone.Word}", "See how this PC is, its files, its apps, and its screen. It's encrypted from end to end, with no one in between.", rows.ToArray());
+        yield return Group($"Your {Phone.Word}", "See how this PC is, its files, its apps, and its screen. It's encrypted from end to end.", rows.ToArray());
 
         var connected = r.ConnectedNames();
         var devices = r.DevicesSnapshot().Select(d =>
         {
             var online = connected.Contains(d.Name); var kind = d.Model ?? (d.IsAndroid ? "Android" : "");
             return (UIElement?)Ui.Item(Ui.Icon("phone", 16, online ? Look.Good : Look.Secondary), d.Name, string.Join(", ", new[] { kind, $"paired {DateTimeOffset.FromUnixTimeSeconds((long)d.Paired).LocalDateTime:MMMM d, yyyy}", online ? "here now" : d.LastSeen is double ls ? $"last here {SearchPage.Ago(ls)}" : "" }.Where(x => x.Length > 0)),
-                Ui.H(10, r.Mode == RemoteMode.Full ? Ui.Segments(new List<(bool, string)> { (true, "Look"), (false, "Full control") }, d.ViewOnly == true, only => { r.SetViewOnly(d, only); Render(); }) : null!,
+                Ui.H(10, r.Mode == RemoteMode.Full ? Ui.Segments(new List<(bool, string)> { (true, "View only"), (false, "Full control") }, d.ViewOnly == true, only => { r.SetViewOnly(d, only); Render(); }) : null!,
                     Ui.Btn("Remove", () => { if (Ui.Confirm($"Remove {d.Name}?", "It needs a new code to connect again.", "Remove", "Settings")) { r.Forget(d); Render(); } })));
         }).ToList();
         if (devices.Count == 0) devices.Add(Row("None yet", $"Open Triage on your {Phone.Word} and pick this PC. This PC then shows a 6-digit code to type in."));
@@ -468,7 +469,7 @@ public sealed class SettingsPage : PageBase
 
     IEnumerable<UIElement?> PrivacyTab()
     {
-        yield return Ui.Section("What stays here", null, Ui.T("Everything Triage reads about this PC stays on this PC. There's no account, and nothing is counted or sold. It goes online to look for updates, to connect your phone, to send alerts you asked for, and to look up money rates when you convert some.", 13, color: Look.Secondary, wrap: true).Also(t => t.MaxWidth = 720));
+        yield return Ui.Section("What stays here", null, Ui.T("Everything Triage reads about this PC stays on this PC. There's no account, and nothing is sold. It goes online to look for updates, to connect your phone, to send alerts you asked for, to look up money rates, and to test your speed when you ask. If you have a key, it says about once a day that the key is in use: a scrambled form of the key and a random number, nothing else.", 13, color: Look.Secondary, wrap: true).Also(t => t.MaxWidth = 720));
 
         var idle = RemoteServer.FullControlIdleMinutes; var choices = new[] { (0, "Never"), (15, "15 minutes"), (60, "1 hour"), (240, "4 hours"), (1440, "1 day"), (-1, "Custom…") };
         var custom = idle > 0 && choices.All(c => c.Item1 != idle);
@@ -479,7 +480,7 @@ public sealed class SettingsPage : PageBase
         amount.TextChanged += (_, _) => Save();
         var mine = Ui.H(6, amount, Ui.Combo(new[] { (1, "minutes"), (60, "hours"), (1440, "days") }, u0, u => { unit = u; Save(); }, 104, "Unit")); mine.Margin = new Thickness(0, 0, 8, 0); mine.Visibility = custom ? Visibility.Visible : Visibility.Collapsed;
         var pick = Ui.Combo(choices, custom ? -1 : idle, m => { mine.Visibility = m == -1 ? Visibility.Visible : Visibility.Collapsed; if (m == -1) { Save(); amount.Focus(); } else RemoteServer.FullControlIdleMinutes = m; }, 140, "Full control turns off after");
-        yield return Group("If you lose your phone", null, Row("Full control turns off after", $"When no {Phone.Word} has connected for this long, Full control becomes Look, so a lost {Phone.Word} can look but not click.", Ui.H(0, mine, pick)));
+        yield return Group("If you lose your phone", null, Row("Full control turns off after", $"When no {Phone.Word} has connected for this long, Full control drops to View only, so a lost {Phone.Word} can look but not click.", Ui.H(0, mine, pick)));
         if (CrashReports.Available)
             yield return Group("If Triage crashes", null, Row("Send a report", "The kind of error, where in Triage it happened, and version numbers. Never file names, pictures of the screen, or anything you typed.", Ui.Segments(new List<(string, string)> { ("ask", "Ask me"), ("always", "Always"), ("never", "Never") }, CrashReports.Choice, c => { CrashReports.Choice = c; Render(); })));
 

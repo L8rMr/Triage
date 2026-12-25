@@ -222,7 +222,7 @@ public sealed class Terminal : ShellView
         to.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, src, 0, k) { RoutedEvent = Keyboard.KeyDownEvent });
     }
 
-    public override bool Key(KeyEventArgs e)
+    public override bool Typed(KeyEventArgs e)
     {
         var ctrl = (Keyboard.Modifiers & ModifierKeys.Control) != 0; var alt = (Keyboard.Modifiers & ModifierKeys.Alt) != 0; var shift = (Keyboard.Modifiers & ModifierKeys.Shift) != 0; var k = e.Key == System.Windows.Input.Key.System ? e.SystemKey : e.Key; var on = Keyboard.FocusedElement; var deck = Me.deck;
         if (alt) return false;

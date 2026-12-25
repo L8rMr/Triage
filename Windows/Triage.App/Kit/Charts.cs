@@ -35,7 +35,7 @@ public static class ChartWords
     public static double Draw(DrawingContext dc, string text, double x, double y, double anchor = 0, Brush? ink = null, bool bold = false)
     {
         var t = new FormattedText(text, System.Globalization.CultureInfo.CurrentUICulture, FlowDirection.LeftToRight, new Typeface(Look.Font, FontStyles.Normal, bold ? FontWeights.SemiBold : FontWeights.Normal, FontStretches.Normal),
-            Math.Max(12, Skin.Current.T.Small - 1) * Look.TextScale, ink ?? Look.Secondary, 1.25);
+            Skin.Current.ChartWord * Look.TextScale, ink ?? Look.Secondary, 1.25);
         dc.DrawText(t, new Point(x - t.Width * anchor, y));
         return t.Width;
     }
@@ -142,7 +142,7 @@ public sealed class Treemap : FrameworkElement
         {
             var p = e.GetPosition(this);
             var i = laid.FindIndex(l => l.r.Contains(p));
-            if (i != hover) { hover = i; InvalidateVisual(); ToolTip = i >= 0 ? $"{laid[i].label} · {Fmt.Bytes(laid[i].size)}" : null; }
+            if (i != hover) { hover = i; InvalidateVisual(); ToolTip = i >= 0 ? $"{laid[i].label}, {Fmt.Bytes(laid[i].size)}" : null; }
         };
         MouseLeave += (_, _) => { hover = -1; InvalidateVisual(); };
         MouseLeftButtonUp += (_, e) =>

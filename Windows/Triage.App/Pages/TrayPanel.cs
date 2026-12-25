@@ -165,16 +165,18 @@ public sealed class TrayPanel : Window
         var side = new Thickness(16, 0, 16, 0); var col = new StackPanel();
         pulse = Ui.Pulse(PulseSize.Panel); pulse.Height = 62; pulse.Margin = new Thickness(0, 6, 0, 4); pulse.Cursor = Cursors.Hand; pulse.ToolTip = "See what's behind it"; pulse.MouseLeftButtonUp += (_, _) => Go("heart");
         Head(); col.Children.Add(head); col.Children.Add(pulse);
-        col.Children.Add(Ui.Segments(new List<(string, string)> { ("vitals", "Vitals"), ("net", "Connectivity"), ("sound", "Sound") }, tab, t => { tab = t; Store.Set("panel.tab", t); Build(); _ = Refresh(); }, wide: true).Also(x => x.Margin = new Thickness(16, 0, 16, 10)));
+        col.Children.Add(TrayTabs().Also(x => x.Margin = new Thickness(16, 0, 16, 10)));
         body.Margin = side; col.Children.Add(body);
         if (skin.Slot("tray", null) is FrameworkElement extra) { extra.Margin = new Thickness(16, 10, 16, 0); col.Children.Add(extra); }
         var foot = new System.Windows.Controls.Primitives.UniformGrid { Rows = 1, Margin = new Thickness(12, 0, 12, 0) };
         foreach (var b in new[] { Ui.Btn("Open Triage", () => { Hide(); app.ShowMain(); }, primary: true), Ui.Btn("Free Up Space", () => Go("clean")) }) { b.Margin = new Thickness(4, 0, 4, 0); b.HorizontalAlignment = HorizontalAlignment.Stretch; if (b is Control c) c.HorizontalContentAlignment = HorizontalAlignment.Center; foot.Children.Add(b); }
         col.Children.Add(Rule(10, 12)); col.Children.Add(foot);
         if (Pro.TrialChip(() => Go("settings:license")) is FrameworkElement chip) { chip.HorizontalAlignment = HorizontalAlignment.Center; chip.Margin = new Thickness(0, 10, 0, 0); col.Children.Add(chip); }
+        if (skin.Tray(new TrayParts(head, pulse, () => TrayTabs(), body, () => { foreach (var e in new FrameworkElement[] { head, pulse, body }) if (e.Parent is Panel in_) in_.Children.Remove(e); }, foot, () => { Hide(); closedAt = DateTime.Now; })) is { } own) { Content = own; Draw(); return; }
         Content = skin.PanelFrame(new StackPanel { Width = 340 * Math.Max(1, Math.Min(1.25, Look.TextScale)), Margin = new Thickness(0, 14, 0, 12), Children = { col } });
         Draw();
     }
+    FrameworkElement TrayTabs() => Ui.Segments(new List<(string, string)> { ("vitals", "Vitals"), ("net", "Connectivity"), ("sound", "Sound") }, tab, t => { tab = t; Store.Set("panel.tab", t); Build(); _ = Refresh(); }, wide: true);
     static Border Rule(double above, double below) => new() { Height = 1, Background = Look.Stroke, Margin = new Thickness(16, above, 16, below) };
 
     /// The same sentence as Home, and the bpm.
@@ -184,7 +186,7 @@ public sealed class TrayPanel : Window
         foreach (FrameworkElement k in n.Children) k.VerticalAlignment = VerticalAlignment.Bottom;
         n.VerticalAlignment = VerticalAlignment.Bottom;
         // the panel is for how the PC is; what needs you is one press away
-        var say = Ui.T(Demo.On ? $"{App.Vitals.Computer} is on and doing well." : Needs.Sentence, 16, FontWeights.SemiBold, wrap: true); say.VerticalAlignment = VerticalAlignment.Bottom; say.MaxWidth = 170;
+        var say = Ui.T(Demo.On ? $"{App.Vitals.Computer} is on and doing well." : Needs.Sentence, Skin.Current.PanelTitle, FontWeights.SemiBold, wrap: true); say.VerticalAlignment = VerticalAlignment.Bottom; say.MaxWidth = 170;
         if (Needs.Count > 0 && !Demo.On) { say.Cursor = Cursors.Hand; say.MouseLeftButtonUp += (_, _) => Go("home"); }
         var d = new DockPanel { Margin = new Thickness(16, 0, 16, 0) }; DockPanel.SetDock(n, Dock.Right); d.Children.Add(n); d.Children.Add(say); head.Child = d;
     }

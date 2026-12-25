@@ -295,17 +295,17 @@ static class PhosphorPages
 
     public static UIElement Apps(AppsPage p, Deck d) => Page(d, "QFSMK", s =>
     {
-        var small = Small; var shown = p.Shown; var busy = Vitals.RealApps.MaxBy(a => a.Cpu); var snap = Vitals.Snap; void Again() => Redraw(s);
+        var small = Small; var shown = p.Shown; var busy = Vitals.RealApps.MaxBy(a => a.Cpu); var snap = Vitals.Snap; void Again() => Redraw(s); p.Redraw = Again;
         var r = Head(s, small ? p.Sentence : $"{shown.Count(a => !a.IsSystem)} apps are open", new[] { Plain(small ? "" : p.Sentence) }, new[] { Half($"{Fmt.Ram(snap.MemUsed)} of {Fmt.Ram(snap.MemTotal)} in use. Quit asks an app to close the normal way.") });
         // the rows: apps, and the processes of the ones that are open
         var lines = new List<(AppUsage app, ProcUsage? proc)>(); foreach (var a in shown) { lines.Add((a, null)); if (p.IsOpen(a)) lines.AddRange(a.Processes.OrderByDescending(x => x.Cpu).ThenByDescending(x => x.Memory).Take(60).Select(x => (a, (ProcUsage?)x))); }
         var room = Math.Max(1, s.Rows - r - 5); var turns = Math.Max(1, (lines.Count + room - 1) / room); d.Turn = Math.Clamp(d.Turn, 0, turns - 1); var from = d.Turn * room; var rows = d.Rows();
         var box = s.Box(0, r, s.Cols, s.Rows - r, new[] { Bold(p.Load switch { "busy" => "BUSY ONES", "heavy" => "ONES USING LOTS OF MEMORY", _ => "WHAT'S RUNNING" }) }, new[] { Half(lines.Count == 0 ? "none" : $"{from + 1}-{Math.Min(lines.Count, from + room)} of {lines.Count}") }, Lit.Normal);
         // the filter sits in the last row, where it doesn't move
-        if (!d.Fields.TryGetValue("filter", out var field)) { d.Fields["filter"] = field = Ui.Field(p.Filter, "Name of an app"); field.TextChanged += (_, _) => { p.Filter = field.Text; d.Turn = 0; d.Cursor = 0; if (field.Parent is Sheet now) Redraw(now); }; }
+        if (!d.Fields.TryGetValue("filter", out var field)) { d.Fields["filter"] = field = Ui.Field(p.Words, "Name of an app"); field.TextChanged += (_, _) => { d.Turn = 0; d.Cursor = 0; p.Words = field.Text; }; }
         if (field.Parent is Panel was) was.Children.Remove(field);
         var last = s.Rows - 2; s.T(2, last, Bold("F"), Half(" Filter ")); s.Put(field, 11 * CW, last * CH, 24 * CW, CH); d.Letters["F"] = () => field.Focus();
-        FrameworkElement more = null!; more = new Bracket("M", p.Load == "all" ? "Show: all" : "Show: some", () => Nav.Open(more, p.More(Again))); s.At(more, 38, last); if (!small) s.TR(s.Cols - 2, last, Half("SPACE shows an app's processes."));
+        FrameworkElement more = null!; more = new Bracket("M", p.Load == "all" ? "Show: all" : "Show: some", () => Nav.Open(more, p.More())); s.At(more, 38, last); if (!small) s.TR(s.Cols - 2, last, Half("SPACE shows an app's processes."));
         int end = s.Cols - 2, mem = end - 11, spark = mem - 26, cpu = small ? mem - 12 : spark - 4, name = 2;
         void Top(int right, string title, string key) { var on = p.SortedBy == key; var h = new Press(Part.Head, Line(1, on ? Bold(title) : Half(title)), () => p.Sort(key), $"Sort by {title}") { Height = CH, Padding = new Thickness(0) }.Lamp(); s.At(h, right < 0 ? -right : right - title.Length, r + 1); if (on) s.Sign(right < 0 ? -right + title.Length + 1 : right + 1, r + 1, "down", Lit.Bold); }
         Top(-name, "App", "name"); Top(cpu, "Processor", "cpu"); Top(mem, "Memory", "memory"); if (!small) s.T(spark, r + 1, Half("Last minute")); s.Rule(box, r + 2);

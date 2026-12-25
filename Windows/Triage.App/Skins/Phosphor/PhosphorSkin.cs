@@ -82,7 +82,7 @@ public sealed class PhosphorSkin : Skin
 
     public override PulseStyle Pulse(PulseSize size) => new()
     {
-        Width = 2, Speed = size switch { PulseSize.Panel => 100, PulseSize.Tiny => 56, _ => 140 }, Gap = size == PulseSize.Panel ? 15 : 20, Old = 0, Steady = true, Over = half, Glow = Glow ? 5 : 0, Base = 0.74, Top = 0.08, Fade = 0, Dot = 1.6, Color = _ => bold,
+        Width = 2, Speed = size switch { PulseSize.Panel => 100, PulseSize.Tiny => 56, _ => 140 }, Gap = size == PulseSize.Panel ? 15 : 20, Old = 0, Flat = true, GlowInk = 0.035, Over = half, Glow = Glow ? 5 : 0, Base = 0.74, Top = 0.08, Fade = 0, Dot = 1.6, Color = _ => bold,
     };
 
     // MARK: Painting
@@ -351,7 +351,7 @@ public sealed class PhosphorSkin : Skin
 
     public override FrameworkElement TableHead(Col[] cols, string sortKey, bool ascending, Action<string> sort)
     {
-        var g = Table.Frame(cols); g.Height = CH;
+        var g = Table.NamesFirst(Table.Frame(cols), cols, Cells(20)); g.Height = CH;
         for (var i = 0; i < cols.Length; i++)
         {
             var c = cols[i]; if (c.Title.Length == 0) continue; var on = c.SortKey != null && c.SortKey == sortKey;
@@ -363,7 +363,7 @@ public sealed class PhosphorSkin : Skin
     }
     public override RowBox TableRow(Col[] cols, IList<UIElement?> cells, bool on, bool alt)
     {
-        var g = Table.Frame(cols);
+        var g = Table.NamesFirst(Table.Frame(cols), cols, Cells(20));
         for (var i = 0; i < cols.Length && i < cells.Count; i++)
         {
             if (cells[i] is not FrameworkElement e) continue;
@@ -394,10 +394,26 @@ public sealed class PhosphorSkin : Skin
     public override FrameworkElement PanelFrame(UIElement body)
     {
         if (body is StackPanel { Width: >= 300 and < 430 } p) { p.Width = 40 * CW; p.Margin = new Thickness(0, CH / 2, 0, 0); }
-        var g = new Grid { Margin = new Thickness(14), Children = { new BoxPanel(body, new[] { Bold("TRIAGE") }, at: Lit.Normal, pad: new Thickness(4, CH, 4, CH)), Scanner() } }; g.SetValue(TextBlock.LineHeightProperty, CH); g.SetValue(TextBlock.LineStackingStrategyProperty, LineStackingStrategy.BlockLineHeight);
+        var g = new Grid { Margin = new Thickness(14), Children = { new Border { Background = Ink(Lit.Glass) }, new BoxPanel(body, new[] { Bold("TRIAGE") }, at: Lit.Normal, pad: new Thickness(4, CH, 4, CH)) { Hug = true }, Scanner() } }; g.SetValue(TextBlock.LineHeightProperty, CH); g.SetValue(TextBlock.LineStackingStrategyProperty, LineStackingStrategy.BlockLineHeight);
         g.PreviewKeyDown += (_, e) => { if (LetterOf(e) is { } l && Type(g, l)) e.Handled = true; };
         return new Border { Child = g };
     }
+
+    /// The tray's panel: the heart line with its number beside it, then the one of three that's open.
+    public override FrameworkElement? Tray(TrayParts p)
+    {
+        p.Free(); FreshKeys(); var v = new StackPanel { Width = 40 * CW, Margin = new Thickness(2 * CW - 4, 0, 2 * CW - 4, 0) }; p.Head.Margin = p.Pulse.Margin = p.Body.Margin = default; p.Pulse.Height = 3 * CH;
+        var top = new Grid(); top.ColumnDefinitions.Add(new ColumnDefinition()); top.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(10 * CW) }); top.Children.Add(p.Pulse);
+        var beat = new Live(() => Ui.V(0, Glass.Line(1, Bold($"{Vitals.Bpm:0}"), Plain(" bpm")), Glass.Line(1, Half(Vitals.Word)))) { Margin = new Thickness(CW, CH, 0, 0) }; Grid.SetColumn(beat, 1); top.Children.Add(beat); v.Children.Add(top);
+        v.Children.Add(new Live(() => Glass.Line(1, Needs.Count > 0 && !Demo.On ? Bold(Needs.Sentence) : Plain($"{Vitals.Computer} is on and doing well.")))); v.Children.Add(Rule(Lit.Half)); v.Children.Add(p.Tabs()); v.Children.Add(new Border { Height = CH / 2 }); v.Children.Add(p.Body); v.Children.Add(Rule(Lit.Half)); p.Buttons.Margin = default; v.Children.Add(p.Buttons);
+        return PanelFrame(v);
+    }
+
+    // MARK: Files' columns, in cells
+
+    static double Cells(double n) => n * CW / Math.Max(1, Look.TextScale);
+    public override Col[] FileColumns => new Col[] { new("", Cells(2)), new("Name", 0, "name"), new("Changed", Cells(12), "date"), new("Size", Cells(9), "size", true), new("Kind", Cells(12), "kind") };
+    public override bool WholeRows => true;
 
     static ImageBrush? rows; static double rowsAt;
     /// The dark gap between a glass screen's rows, over everything: one unit clear, one unit shaded.

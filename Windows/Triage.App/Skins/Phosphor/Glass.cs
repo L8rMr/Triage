@@ -268,12 +268,14 @@ public sealed class BoxPanel : Panel
         TextBlock Cut(Word[] w) { var t = Line(1, w.Prepend(Plain(" ")).Append(Plain(" ")).ToArray()); Children.Add(t); return t; }
         if (title is { Length: > 0 }) this.title = Cut(title); if (right is { Length: > 0 }) this.right = Cut(right);
     }
+    /// As wide as what's in it, not as the room there is.
+    public bool Hug;
     static double Up(double v) => Math.Ceiling((v - 0.5) / CH) * CH;
     protected override Size MeasureOverride(Size a)
     {
         inside.Measure(new Size(Math.Max(0, a.Width - pad.Left - pad.Right), Math.Max(0, a.Height - pad.Top - pad.Bottom))); title?.Measure(a); right?.Measure(a);
         var h = Up(inside.DesiredSize.Height) + pad.Top + pad.Bottom;
-        return new Size(double.IsInfinity(a.Width) ? inside.DesiredSize.Width + pad.Left + pad.Right : a.Width, double.IsInfinity(a.Height) ? h : Math.Min(h, a.Height));
+        return new Size(Hug || double.IsInfinity(a.Width) ? inside.DesiredSize.Width + pad.Left + pad.Right : a.Width, double.IsInfinity(a.Height) ? h : Math.Min(h, a.Height));
     }
     protected override Size ArrangeOverride(Size f)
     {

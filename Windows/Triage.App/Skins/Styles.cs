@@ -21,8 +21,11 @@ public static class Styles
         {
             var d = (ResourceDictionary)XamlReader.Parse(Xaml(s));
             d["skin.font"] = s.Font;
+            var all = new ResourceDictionary(); all.MergedDictionaries.Add(d);
+            // a skin's own templates come last, so they win
+            if (s.MoreStyles is { Length: > 0 } own) all.MergedDictionaries.Add((ResourceDictionary)XamlReader.Parse($"<ResourceDictionary xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml' xmlns:t='clr-namespace:Triage.App;assembly=Triage'>{own}</ResourceDictionary>"));
             if (put != null) app.Resources.MergedDictionaries.Remove(put);
-            app.Resources.MergedDictionaries.Add(put = d);
+            app.Resources.MergedDictionaries.Add(put = all);
         }
         catch (Exception e)
         {
@@ -90,9 +93,9 @@ public static class Styles
   <Setter Property='MinHeight' Value='{N(s.HeightOf(Part.Field))}'/><Setter Property='BorderThickness' Value='1'/><Setter Property='VerticalContentAlignment' Value='Center'/><Setter Property='KeyboardNavigation.TabNavigation' Value='None'/><Setter Property='AllowDrop' Value='True'/>
   <Setter Property='Template'><Setter.Value><ControlTemplate TargetType='TextBox'>
     <Grid><t:Box x:Name='face' Part='Field'/><DockPanel>
-      <t:Sign x:Name='sign' DockPanel.Dock='Left' Symbol='{{TemplateBinding t:Aid.Sign}}' Size='16' Margin='12,0,-5,0' VerticalAlignment='Center' Opacity='0.75' IsHitTestVisible='False'/>
+      <t:Sign x:Name='sign' DockPanel.Dock='Left' Symbol='{{TemplateBinding t:Aid.Sign}}' Size='16' Margin='{N(s.SignPad)}' VerticalAlignment='Center' Opacity='0.75' IsHitTestVisible='False'/>
       <Grid><TextBlock x:Name='hint' Text='{{TemplateBinding t:Aid.Hint}}' Foreground='{H(t.Dim)}' Margin='{{TemplateBinding Padding}}' Padding='2,0,0,0' VerticalAlignment='{{TemplateBinding VerticalContentAlignment}}' IsHitTestVisible='False' TextTrimming='CharacterEllipsis' Visibility='Collapsed'/>
-      <ScrollViewer x:Name='PART_ContentHost' Margin='{{TemplateBinding Padding}}' VerticalAlignment='{{TemplateBinding VerticalContentAlignment}}' Focusable='False'/></Grid></DockPanel></Grid>
+      <ScrollViewer x:Name='PART_ContentHost' VerticalAlignment='{{TemplateBinding VerticalContentAlignment}}' Focusable='False'/></Grid></DockPanel></Grid>
     <ControlTemplate.Triggers>
       <Trigger Property='t:Aid.Sign' Value=''><Setter TargetName='sign' Property='Visibility' Value='Collapsed'/></Trigger>
       <Trigger Property='Text' Value=''><Setter TargetName='hint' Property='Visibility' Value='Visible'/></Trigger>
@@ -105,7 +108,7 @@ public static class Styles
 <Style TargetType='PasswordBox'>
   {lead}<Setter Property='OverridesDefaultStyle' Value='True'/><Setter Property='FocusVisualStyle' Value='{{x:Null}}'/><Setter Property='FontSize' Value='{N(body)}'/><Setter Property='Foreground' Value='{H(t.Ink)}'/><Setter Property='CaretBrush' Value='{H(t.Ink)}'/>
   <Setter Property='MinHeight' Value='{N(s.HeightOf(Part.Field))}'/><Setter Property='Padding' Value='{N(s.PadOf(Part.Field))}'/>
-  <Setter Property='Template'><Setter.Value><ControlTemplate TargetType='PasswordBox'><Grid><t:Box x:Name='face' Part='Field'/><ScrollViewer x:Name='PART_ContentHost' Margin='{{TemplateBinding Padding}}' VerticalAlignment='Center' Focusable='False'/></Grid>
+  <Setter Property='Template'><Setter.Value><ControlTemplate TargetType='PasswordBox'><Grid><t:Box x:Name='face' Part='Field'/><ScrollViewer x:Name='PART_ContentHost' VerticalAlignment='Center' Focusable='False'/></Grid>
     <ControlTemplate.Triggers><Trigger Property='IsKeyboardFocused' Value='True'><Setter TargetName='face' Property='Lit' Value='True'/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
 </Style>
 <Style TargetType='ComboBoxItem'>
@@ -163,7 +166,6 @@ public static class Styles
       <Track.Thumb><Thumb><Thumb.Template><ControlTemplate TargetType='Thumb'><Grid Background='Transparent'><t:Box Part='Thumb' Margin='2,{N(s.ThumbInset)}'/></Grid></ControlTemplate></Thumb.Template></Thumb></Track.Thumb></Track></Grid></ControlTemplate></Setter.Value></Setter>
   </Trigger></Style.Triggers>
 </Style>
-{s.MoreStyles}
 </ResourceDictionary>";
     }
 }
