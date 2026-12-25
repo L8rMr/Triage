@@ -63,3 +63,38 @@ struct PairedRows<D: Identifiable, V: View>: View {
         .fixedSize(horizontal: false, vertical: true)
     }
 }
+
+/// The kit's icon for each of Heart's readings.
+enum HeartIcon {
+    static func of(_ id: String) -> String { ["cpu": "processor", "mem": "memory", "disk": "storage", "thermal": "sensors", "battery": "battery", "gpu": "game", "net": "network"][id] ?? "info" }
+}
+
+/// Heart's Keep Awake, with its switch in the look's own drawing.
+struct AwakeSwitch: View {
+    let m: HeartModel
+    var body: some View {
+        Toggle(isOn: m.awake) {
+            VStack(alignment: .leading, spacing: 0) { Text("Keep Awake").type(.body.weight(.bold)); Text("So you can reach it from anywhere").type(.footnote).foregroundStyle(Color.quiet) }
+        }
+        .disabled(!m.canAwake)
+    }
+}
+
+/// A picture that belongs to the whole screen (a sky, a sheet of plastic), seen through whatever shape it's behind.
+struct ScreenPicture: View {
+    /// The picture for a screen this big, and the size to draw it at. Asked for often, so keep it.
+    let picture: (_ screen: CGSize) -> (image: UIImage, size: CGSize)?
+    var body: some View {
+        GeometryReader { g in
+            let at = g.frame(in: .global)
+            if let p = picture(Self.screen) {
+                Image(uiImage: p.image).resizable().interpolation(.none).frame(width: p.size.width, height: p.size.height).offset(x: -at.minX, y: -at.minY)
+            }
+        }
+        .clipped().allowsHitTesting(false).accessibilityHidden(true)
+    }
+    @MainActor private static var screen: CGSize {
+        let w = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.windows.first }.first
+        return w?.bounds.size ?? UIScreen.main.bounds.size
+    }
+}
