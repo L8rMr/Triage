@@ -22,6 +22,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material3.CircularProgressIndicator
@@ -96,9 +97,9 @@ fun ThumbView(entry: FileEntry, size: Int, modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun FileRow(entry: FileEntry, subtitle: String?, selected: Boolean?, modifier: Modifier = Modifier) {
+fun FileRow(entry: FileEntry, subtitle: String?, selected: Boolean?, modifier: Modifier = Modifier, more: (() -> Unit)? = null) {
     val p = Triage.palette
-    Row(modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically,
+    Row(modifier.fillMaxWidth().padding(start = 16.dp, end = if (more == null) 16.dp else 4.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         if (selected != null) Icon(if (selected) Icons.Filled.CheckCircle else Icons.Filled.RadioButtonUnchecked, null, Modifier.size(22.dp),
             tint = if (selected) p.accent else p.stroke)
@@ -109,7 +110,8 @@ fun FileRow(entry: FileEntry, subtitle: String?, selected: Boolean?, modifier: M
             if (sub.isNotEmpty()) Text(sub, style = MaterialTheme.typography.bodySmall, color = p.secondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         val s = entry.size
-        if (s != null && !entry.isDir) Text(Fmt.bytes(s), style = MaterialTheme.typography.labelSmall, color = p.secondary)
+        if (s != null && !entry.isDir) Text(Fmt.bytes(s), style = MaterialTheme.typography.bodySmall, color = p.secondary)
+        if (more != null) androidx.compose.material3.IconButton(onClick = more) { Icon(Icons.Filled.MoreVert, "More for ${entry.shown}", tint = p.secondary) }
     }
 }
 

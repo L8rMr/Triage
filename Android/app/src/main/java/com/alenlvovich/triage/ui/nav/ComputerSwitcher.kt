@@ -67,6 +67,26 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material.icons.automirrored.filled.VolumeOff
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.outlined.Bedtime
+import androidx.compose.material.icons.outlined.DesktopWindows
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Switch
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.style.TextAlign
+import com.alenlvovich.triage.core.link.LinkException
+import com.alenlvovich.triage.core.link.args
+import com.alenlvovich.triage.ui.components.ButtonKind
+import com.alenlvovich.triage.ui.components.MainButton
+import com.alenlvovich.triage.ui.components.themedCard
+import kotlinx.coroutines.delay
 import androidx.core.content.pm.ShortcutInfoCompat
 import androidx.core.content.pm.ShortcutManagerCompat
 import androidx.core.graphics.drawable.IconCompat
@@ -106,10 +126,8 @@ fun ComputerMenu(link: MacLink, onPairAnother: () -> Unit) {
     val name by link.macName.collectAsState()
     val nicks by Core.links.computers.nicks.collectAsState()
     @Suppress("UNUSED_VARIABLE") val v by Core.links.version.collectAsState()
-    val vt by link.vitals.collectAsState()
     val phase by link.phase.collectAsState()
     val again by link.reconnecting.collectAsState()
-    val route by link.route.collectAsState()
     val live = Core.links.live
     val up = phase == com.alenlvovich.triage.core.link.Phase.Ready && !again
     var drag by remember { mutableFloatStateOf(0f) }
@@ -135,18 +153,12 @@ fun ComputerMenu(link: MacLink, onPairAnother: () -> Unit) {
             },
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        TextButton(onClick = { open = true }, Modifier.semantics { contentDescription = "Connected to $name. Switch computer" }) {
-            // live or not, at a glance
+        TextButton(onClick = { open = true }, Modifier.semantics { contentDescription = "${nicks[name] ?: Computers.pretty(name)}, ${if (up) "connected" else "reconnecting"}. Volume, sleep, and your other computers" }) {
+            // live or not, at a glance; what it's called; and the sheet behind it
             Box(Modifier.size(8.dp).background(if (up) p.good else p.heat, CircleShape))
-            Spacer(Modifier.width(6.dp))
-            Icon(if (link.isPC) Icons.Filled.Computer else Icons.Filled.LaptopMac, null, tint = p.accent)
-            Spacer(Modifier.width(6.dp))
-            Text(nicks[name] ?: Computers.pretty(name), color = p.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            vt?.let { Spacer(Modifier.width(6.dp)); Text("${it.bpm.toInt()}", color = pulseColor(it.bpm), fontWeight = FontWeight.SemiBold) }
-            // how it's connected
-            val via = if (!up) "Reconnecting" else if (route.isEmpty()) "" else if (route.startsWith("Internet")) "Internet" else "Wi-Fi"
-            if (via.isNotEmpty()) { Spacer(Modifier.width(6.dp)); Text(via, style = MaterialTheme.typography.labelMedium, color = p.secondary, maxLines = 1) }
-            Spacer(Modifier.width(4.dp)); Icon(Icons.Filled.UnfoldMore, null, Modifier.size(16.dp), tint = p.secondary)
+            Spacer(Modifier.width(8.dp))
+            Text(nicks[name] ?: Computers.pretty(name), color = p.text, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 220.dp))
+            Spacer(Modifier.width(4.dp)); Icon(Icons.Filled.ExpandMore, null, Modifier.size(20.dp), tint = p.secondary)
         }
         // little dots: which of the connected computers is on screen (swipe to change)
         if (live.size > 1) Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -158,7 +170,7 @@ fun ComputerMenu(link: MacLink, onPairAnother: () -> Unit) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ComputerSheet(onDismiss: () -> Unit, onPairAnother: () -> Unit) {
+fun ComputerSheet(onDismiss: () -> Unit, onPairAnother: () -> Unit) {
     val p = Triage.palette
     val used by Core.links.computers.all.collectAsState()
     val cards by Core.links.cards.all.collectAsState()
@@ -169,11 +181,10 @@ private fun ComputerSheet(onDismiss: () -> Unit, onPairAnother: () -> Unit) {
     val sorted = Core.links.computers.sorted(names)
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = p.bg) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).navigationBarsPadding(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("Your computers", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = p.text)
-            Text("Tap to switch. Long-press for more. Swipe the name at the top to flip between connected ones.", style = MaterialTheme.typography.bodySmall, color = p.secondary)
-            Spacer(Modifier.height(4.dp))
+            Text("Your computers", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = p.text)
             for (n in sorted) ComputerCard(n, cards.firstOrNull { it.name == n }, here = found.any { it.name == n }, all = sorted, onPicked = onDismiss)
-            TextButton(onClick = onPairAnother) { Icon(Icons.Filled.Add, null); Spacer(Modifier.width(6.dp)); Text("Pair another computer") }
+            MainButton("Add a Computer", kind = ButtonKind.Soft, modifier = Modifier.padding(top = 8.dp), onClick = onPairAnother)
+            if (Core.links.live.size > 1) Text("Swipe the name at the top of a page to flip between connected computers.", style = MaterialTheme.typography.bodySmall, color = p.secondary)
             Spacer(Modifier.height(12.dp))
         }
     }
@@ -192,7 +203,6 @@ private fun ComputerCard(name: String, card: Card?, here: Boolean, all: List<Str
     val l = Core.links.link(name)
     val active by Core.links.active.collectAsState()
     val phase = l?.phase?.collectAsState()?.value
-    val vt = l?.vitals?.collectAsState()?.value
     val isPC = (card?.os ?: Core.links.computers.os(name) ?: found.firstOrNull { it.name == name }?.let { if (it.isPC) "windows" else "mac" }) == "windows"
     val reach = when {
         phase == Phase.Ready -> Reach.Connected
@@ -202,56 +212,44 @@ private fun ComputerCard(name: String, card: Card?, here: Boolean, all: List<Str
         card != null -> Reach.Home
         else -> Reach.Unknown
     }
-    val dot = when (reach) { Reach.Connected, Reach.Here -> p.good; Reach.Away, Reach.Connecting -> p.accent; else -> p.secondary }
     var menu by remember { mutableStateOf(false) }
     var renaming by remember { mutableStateOf(false) }
     var forgetting by remember { mutableStateOf(false) }
     val on = l != null && l === active
     Box {
-        Column(
-            Modifier.fillMaxWidth()
-                .background(if (on) p.accent.copy(alpha = 0.10f) else p.card, RoundedCornerShape(16.dp))
-                .border(1.dp, if (on) p.accent.copy(alpha = 0.5f) else p.stroke, RoundedCornerShape(16.dp))
-                .combinedClickable(
-                    onClick = { onPicked(); Core.links.switchTo(name, found) },
-                    onLongClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); menu = true },
-                )
-                .padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
+        Column(Modifier.fillMaxWidth().themedCard().padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(if (isPC) Icons.Filled.Computer else Icons.Filled.LaptopMac, null, tint = if (on) p.accent else p.text)
-                Spacer(Modifier.width(10.dp))
-                Column(Modifier.weight(1f)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(nicks[name] ?: Computers.pretty(name), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = p.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        if (def == name) { Spacer(Modifier.width(6.dp)); Icon(Icons.Filled.Star, "Opens first", Modifier.size(14.dp), tint = p.accent) }
+                Row(Modifier.weight(1f).heightIn(min = 52.dp)
+                    .combinedClickable(onClickLabel = if (on) null else "Switch to it", onClick = { onPicked(); Core.links.switchTo(name, found) },
+                        onLongClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); menu = true }),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Icon(if (isPC) Icons.Filled.Computer else Icons.Filled.LaptopMac, null, tint = p.text)
+                    Spacer(Modifier.width(14.dp))
+                    Column(Modifier.weight(1f)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(nicks[name] ?: Computers.pretty(name), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = p.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            if (def == name) { Spacer(Modifier.width(6.dp)); Icon(Icons.Filled.Star, "Opens first", Modifier.size(14.dp), tint = p.accent) }
+                        }
+                        Text(reach.label + (if (nicks[name] != null) " · $name" else ""), style = MaterialTheme.typography.bodyMedium, color = p.secondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.size(7.dp).background(dot, CircleShape))
-                        Spacer(Modifier.width(6.dp))
-                        Text(reach.label + (if (nicks[name] != null) " · $name" else "") + " · " + (if (isPC) "PC" else "Mac"),
-                            style = MaterialTheme.typography.bodySmall, color = p.secondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    if (on) Icon(Icons.Filled.Check, "On screen", tint = p.accent)
+                }
+                Box {
+                    IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, "More for ${nicks[name] ?: Computers.pretty(name)}", tint = p.text) }
+                    DropdownMenu(menu, onDismissRequest = { menu = false }) {
+                        DropdownMenuItem(text = { Text("Rename on this phone") }, onClick = { menu = false; renaming = true })
+                        DropdownMenuItem(text = { Text(if (def == name) "Don't open first" else "Open this one first") },
+                            onClick = { menu = false; Core.links.computers.setDefault(if (def == name) null else name) })
+                        if (all.indexOf(name) > 0) DropdownMenuItem(text = { Text("Move up") }, onClick = { menu = false; Core.links.computers.move(name, all, -1) })
+                        if (all.indexOf(name) in 0 until all.size - 1) DropdownMenuItem(text = { Text("Move down") }, onClick = { menu = false; Core.links.computers.move(name, all, 1) })
+                        if (card?.wol?.isNotEmpty() == true && reach != Reach.Connected)
+                            DropdownMenuItem(text = { Text("Wake it up") }, leadingIcon = { Icon(Icons.Filled.PowerSettingsNew, null) },
+                                onClick = { menu = false; scope.launch { Toast.makeText(ctx, wake(name, card.wol), Toast.LENGTH_LONG).show() } })
+                        DropdownMenuItem(text = { Text("Forget…", color = p.heat) }, onClick = { menu = false; forgetting = true })
                     }
                 }
-                vt?.let { Text("${it.bpm.toInt()} bpm", color = pulseColor(it.bpm), fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.titleSmall) }
             }
-            // its vital signs, small: processor and memory
-            vt?.let { v ->
-                Meter("Processor", (v.cpu / 100.0).toFloat(), p.accent)
-                if (v.memTotal > 0) Meter("Memory", (v.memUsed / v.memTotal).toFloat(), p.heat)
-            }
-        }
-        DropdownMenu(menu, onDismissRequest = { menu = false }) {
-            DropdownMenuItem(text = { Text("Rename on this phone") }, onClick = { menu = false; renaming = true })
-            DropdownMenuItem(text = { Text(if (def == name) "Don't open first" else "Open this one first") },
-                onClick = { menu = false; Core.links.computers.setDefault(if (def == name) null else name) })
-            if (all.indexOf(name) > 0) DropdownMenuItem(text = { Text("Move up") }, onClick = { menu = false; Core.links.computers.move(name, all, -1) })
-            if (all.indexOf(name) in 0 until all.size - 1) DropdownMenuItem(text = { Text("Move down") }, onClick = { menu = false; Core.links.computers.move(name, all, 1) })
-            if (card?.wol?.isNotEmpty() == true && reach != Reach.Connected)
-                DropdownMenuItem(text = { Text("Wake it up") }, leadingIcon = { Icon(Icons.Filled.PowerSettingsNew, null) },
-                    onClick = { menu = false; scope.launch { Toast.makeText(ctx, wake(name, card.wol), Toast.LENGTH_LONG).show() } })
-            DropdownMenuItem(text = { Text("Forget…", color = p.heat) }, onClick = { menu = false; forgetting = true })
+            if (on && phase == Phase.Ready) ComputerControls(l!!, onPicked)
         }
     }
     if (renaming) {
@@ -277,13 +275,70 @@ private fun ComputerCard(name: String, card: Card?, here: Boolean, all: List<Str
     }
 }
 
+/** Volume, Sleep, Display Off, and Keep Awake for one computer, wherever its name is. */
 @Composable
-private fun Meter(label: String, f: Float, c: Color) {
+fun ComputerControls(l: MacLink, done: () -> Unit = {}) {
     val p = Triage.palette
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(label, style = MaterialTheme.typography.labelSmall, color = p.secondary, modifier = Modifier.width(72.dp))
-        LinearProgressIndicator(progress = { f.coerceIn(0f, 1f) }, Modifier.weight(1f).height(4.dp), color = c, trackColor = c.copy(alpha = 0.15f))
-        Text("${(f * 100).toInt().coerceIn(0, 100)}%", style = MaterialTheme.typography.labelSmall, color = p.secondary, modifier = Modifier.padding(start = 8.dp).width(36.dp))
+    val scope = rememberCoroutineScope()
+    val mode by l.mode.collectAsState()
+    val ops by l.ops.collectAsState()
+    val vt by l.vitals.collectAsState()
+    val name by l.macName.collectAsState()
+    var volume by remember { mutableFloatStateOf(0.5f) }
+    var muted by remember { mutableStateOf(false) }
+    var heard by remember { mutableStateOf(false) }            // the computer has told us its volume
+    var dragging by remember { mutableStateOf(false) }
+    var askSleep by remember { mutableStateOf(false) }
+    var note by remember { mutableStateOf<String?>(null) }
+    if (mode != "full") {
+        Text("This phone can only look at it. Full control is in Triage › ${l.words.phonePage} on the computer.", style = MaterialTheme.typography.bodySmall, color = p.secondary)
+        return
+    }
+    fun hear(d: kotlinx.serialization.json.JsonObject) {
+        fun f(k: String) = d[k] as? kotlinx.serialization.json.JsonPrimitive
+        f("master")?.content?.toFloatOrNull()?.let { volume = it.coerceIn(0f, 1f) }
+        muted = f("muted")?.content == "true"; heard = true
+    }
+    fun set(k: String, v: Any) { scope.launch { try { hear(l.call("soundSet", args(k to v))); note = null } catch (e: LinkException) { note = e.message } } }
+    fun run(op: String, said: String) { scope.launch { note = try { l.call(op); said } catch (e: LinkException) { e.message } } }
+    val paid by l.pro.collectAsState()
+    LaunchedEffect(l, paid) { while ("toolSound" in l.ops.value && l.open) { if (!dragging) runCatching { l.call("toolSound") }.getOrNull()?.let { if (!dragging) hear(it) }; delay(4000) } }
+    Column(Modifier.padding(end = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        // Keep Awake, below, is free
+        if (!l.open) {
+            Text("Volume and sleep are part of the full version.", style = MaterialTheme.typography.bodyMedium, color = p.secondary)
+            MainButton("See the Full Version", kind = ButtonKind.Soft) { Core.pro.asking.value = "Volume and sleep" }
+        }
+        if (l.open && "soundSet" in ops) Row(verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = { set("muted", !muted) }, enabled = heard) { Icon(if (muted) Icons.AutoMirrored.Filled.VolumeOff else Icons.AutoMirrored.Filled.VolumeUp, if (muted) "Unmute" else "Mute", tint = p.text) }
+            Slider(volume, { dragging = true; volume = it }, Modifier.weight(1f).semantics { contentDescription = "Volume" }, enabled = heard, onValueChangeFinished = { dragging = false; set("master", volume.toDouble()) })
+            Text(if (muted) "Muted" else "${(volume * 100).toInt()}%", Modifier.width(52.dp), style = MaterialTheme.typography.bodyMedium, color = p.secondary, textAlign = TextAlign.End)
+        }
+        if (l.open) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Chip("Sleep", Icons.Outlined.Bedtime, Modifier.weight(1f)) { if (Core.pro.allow("Tools")) askSleep = true }
+            Chip("Display Off", Icons.Outlined.DesktopWindows, Modifier.weight(1f)) { run("sleepDisplay", "Display off") }
+        }
+        Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("Keep Awake", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = p.text)
+            Switch(vt?.keepAwake ?: false, { on -> scope.launch { note = try { l.setKeepAwake(on); null } catch (e: LinkException) { e.message } } })
+        }
+        note?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = p.secondary) }
+    }
+    if (askSleep) AlertDialog(onDismissRequest = { askSleep = false },
+        title = { Text("Put ${Computers.pretty(name)} to sleep?") },
+        text = { Text("The phone loses its connection until it wakes up.") },
+        confirmButton = { TextButton(onClick = { askSleep = false; run("sleepMac", "Going to sleep"); done() }) { Text("Sleep") } },
+        dismissButton = { TextButton(onClick = { askSleep = false }) { Text("Cancel") } })
+}
+
+@Composable
+private fun Chip(title: String, icon: androidx.compose.ui.graphics.vector.ImageVector, modifier: Modifier, onClick: () -> Unit) {
+    val p = Triage.palette
+    Row(modifier.heightIn(min = 50.dp).clip(RoundedCornerShape(minOf(p.radius, 16f).dp)).background(p.text.copy(alpha = 0.07f)).clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick).padding(horizontal = 10.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+        Icon(icon, null, Modifier.size(20.dp), tint = p.accent)
+        Spacer(Modifier.width(8.dp))
+        Text(title, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, color = p.text, maxLines = 1)
     }
 }
 

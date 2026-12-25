@@ -14,19 +14,26 @@ object HomeText {
     /** "Good morning, Alen" (first word of the computer's user name). */
     fun greeting(hour: Int, user: String?): String {
         val name = (user ?: "").trim().split(" ").firstOrNull().orEmpty()
-        val part = if (hour < 5) "Still up" else if (hour < 12) "Good morning" else if (hour < 17) "Good afternoon" else "Good evening"
+        val part = if (hour < 5) "Good evening" else if (hour < 12) "Good morning" else if (hour < 17) "Good afternoon" else "Good evening"
         return if (name.isEmpty()) part else "$part, $name"
     }
 
-    fun status(v: Vitals?, name: String): String {
-        if (v == null) return "Listening for $name…"
-        val f = v.factors.orEmpty()
-        if ((f.maxOfOrNull { it.stress } ?: 0.0) < 0.3) return "$name is running easy. Nothing needs you right now."
-        val worst = f.maxByOrNull { it.stress }
-        val c = worst?.cause
-        if (worst != null && !c.isNullOrEmpty()) return "${worst.label} is busy. $c is doing the most."
-        return "$name is working, but nothing's urgent."
+    /** One plain sentence: what needs you, or how it's doing (HomeWords in Rules.swift). [busy]: the app behind it, "" when unknown. */
+    fun sentence(name: String, needs: Int, connected: Boolean, reading: Boolean, busy: String?): String = when {
+        needs > 0 -> if (needs == 1) "1 thing needs you." else "$needs things need you."
+        !reading -> "Checking on $name…"
+        !connected -> "$name isn't connected right now."
+        busy != null -> if (busy.isEmpty()) "$name is on and busy." else "$name is busy with $busy."
+        else -> "$name is on and doing well."
     }
+
+    /** The app behind a busy computer; null when it isn't busy. */
+    fun busyWith(v: Vitals?): String? = v?.factors.orEmpty().maxByOrNull { it.stress }?.takeIf { it.stress >= 0.75 }?.let { it.cause ?: "" }
+
+    fun pulse(bpm: Double) = if (bpm < 100) "Calm" else if (bpm < 140) "Busy" else "Working hard"
+
+    /** "23 of 36 GB": whole numbers, one unit. */
+    fun memory(used: Double, total: Double): String { val g = 1_073_741_824.0; return "${Math.round(used / g)} of ${Math.round(total / g)} GB" }
 
     /** SwiftUI's relative style: "12 sec", "3 min", "2 hr, 5 min", "2 days, 3 hr". */
     fun ago(seconds: Double): String {
@@ -59,9 +66,10 @@ object HomeText {
 
     fun batteryLow(b: Battery) = b.percent < 20 && !b.onAC
 
-    /** Storage's stress: nothing until 30% full, critical near 95%. */
-    fun diskStress(v: Vitals) = maxOf(0.0, (1 - v.diskFreeFraction) - 0.3) / 0.65
-    fun memStress(v: Vitals) = maxOf(0.0, v.memFraction - 0.4) / 0.55
+    /** A level turns amber, then red, only when there's something to do about it. */
+    fun diskStress(v: Vitals) = if (v.diskFreeFraction <= 0.05) 1.0 else if (v.diskFreeFraction <= 0.1) 0.65 else 0.0
+    fun memStress(v: Vitals) = if (v.memFraction >= 0.95) 1.0 else if (v.memFraction >= 0.9) 0.65 else 0.0
+    fun batteryStress(b: Battery) = if (b.onAC) 0.0 else if (b.percent < 10) 1.0 else if (b.percent < 20) 0.65 else 0.0
 
     /** The busiest apps of the week (not the system), and the system's own share. */
     fun hungry(g: Glance): Pair<List<Glance.Hungry>, Glance.Hungry?> = g.hungry.filter { it.system != true } to g.hungry.firstOrNull { it.system == true }
@@ -78,9 +86,6 @@ object HomeText {
         memUsed >= 0.9 -> Attention.Memory(topApp)
         else -> null
     }
-
-    /** On a phone the numbers you check most sit two by two, so they're all on the first screen. Large text keeps one per row. */
-    fun pairs(widthDp: Float, fontScale: Float) = columns(widthDp) == 1 && widthDp >= 350 && fontScale <= 1.15f
 
     /** Tiles per row for a width in dp. */
     fun columns(widthDp: Float) = if (widthDp > 1000) 3 else if (widthDp > 640) 2 else 1

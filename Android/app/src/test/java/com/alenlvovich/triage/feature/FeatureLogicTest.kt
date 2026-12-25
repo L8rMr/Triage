@@ -40,6 +40,19 @@ class AlertTest {
         assertTrue(r.on == true && r.picks.single().options.single().id == "limit:cpu:90")
     }
 
+    @Test fun questionsSayHowTheyEnded() {
+        fun q(id: String, at: Double) = ReceivedAlert(id, "Claude Code wants to run a command", "x", "Studio", at = at)
+        var l = listOf(q("ask-p-1", 9000.0), q("ask-p-2", 1000.0), q("ask-p-3", 9000.0).copy(computer = "Lich"), q("watch-disk-1", 1000.0))
+        l = AlertHistory.settle(l, "ask-p-1", "approved")
+        l = AlertHistory.settle(l, "ask-p-1", "elsewhere")          // the first answer stands
+        assertEquals("You approved it · now", l[0].line("now"))
+        l = AlertHistory.still(l, emptySet(), "Studio", 10_000.0)
+        assertEquals("over", l[1].end); assertNull(l[2].end); assertNull(l[3].end)
+        assertEquals("elsewhere", AlertHistory.still(listOf(q("ask-p-9", 9900.0).copy(told = true)), emptySet(), "Studio", 10_000.0)[0].end)
+        assertEquals("over", AlertHistory.still(listOf(q("ask-p-9", 9900.0).copy(told = false)), emptySet(), "Studio", 10_000.0)[0].end)      // nobody said when it was asked
+        assertNull(AlertHistory.still(listOf(q("ask-p-9", 9900.0)), setOf("ask-p-9"), "Studio", 10_000.0)[0].end)
+    }
+
     @Test fun kindsFollowTheTitleTheComputerBuilt() {
         assertEquals(AlertKind.Claude, AlertKind.of("Claude Code needs you", "Waiting at a sign-in"))
         assertEquals(AlertKind.Codex, AlertKind.of("Codex needs you", "Approve the command"))

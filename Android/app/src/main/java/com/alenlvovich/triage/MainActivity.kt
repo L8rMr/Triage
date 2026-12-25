@@ -124,7 +124,11 @@ private fun Root() {
 
     Box(Modifier.fillMaxSize()) {
         if (phase == Phase.Ready) MainShell(link, onPairAnother = { Core.links.addAnother() })
-        else ConnectScreen(link, BuildConfigInfo.version)
+        else {
+            val files by com.alenlvovich.triage.ui.connect.PhoneOnly.open.collectAsState()
+            if (files) com.alenlvovich.triage.ui.nav.PhoneFilesShell { com.alenlvovich.triage.ui.connect.PhoneOnly.open.value = false }
+            else ConnectScreen(link, BuildConfigInfo.version)
+        }
         note?.let {
             Snackbar(Modifier.align(Alignment.BottomCenter).systemBarsPadding().padding(16.dp)) { Text(it) }
         }

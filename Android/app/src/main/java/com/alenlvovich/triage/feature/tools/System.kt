@@ -1,5 +1,6 @@
 package com.alenlvovich.triage.feature.tools
 
+import androidx.compose.material3.OutlinedButton
 import com.alenlvovich.triage.ui.components.SwipeTint
 import com.alenlvovich.triage.ui.components.SwipeRow
 import com.alenlvovich.triage.ui.components.SwipeAction
@@ -112,6 +113,8 @@ fun StartupScreen() {
     var items by remember { mutableStateOf<List<StartupItem>>(emptyList()) }
     var login by remember { mutableStateOf<List<String>>(emptyList()) }
     var loaded by remember { mutableStateOf(false) }
+    var removing by remember { mutableStateOf<String?>(null) }
+    val w = words()
 
     suspend fun load() {
         s.attempt {
@@ -123,18 +126,24 @@ fun StartupScreen() {
     }
     LaunchedEffect(Unit) { load() }
 
+    removing?.let { n ->
+        Confirm("Stop $n opening at login?", "To bring it back, add it again on the ${w.mac}, in ${if (w.pc) "Settings › Apps › Startup" else "System Settings › General › Login Items"}.", "Remove", onDismiss = { removing = null }) {
+            scope.launch { s.attempt { Core.repo.call("loginItemRemove", args("name" to n)); login = login - n; s.flash(view, "Removed") } }
+        }
+    }
     HelpBar("Startup Items", "What opens at login and what runs in the background. Your own items can be switched off; system ones are shown so you know.")
     ToolChrome(s) {
         ToolList(onRefresh = { load() }) {
-            section("Opens at login", footer = "Swipe to stop one opening when you log in.", key = "login") {
+            section("Opens at login", footer = "Removing one only stops it opening by itself. The app stays.", key = "login") {
                 if (login.isEmpty()) Quiet(if (loaded) "None" else "Loading…")
                 login.forEachIndexed { i, n ->
-                    fun remove() { scope.launch { s.attempt { Core.repo.call("loginItemRemove", args("name" to n)); login = login - n; s.flash(view, "Removed") } } }
+                    fun remove() { removing = n }
                     MenuRow(edit, menu = { close ->
                         DropdownMenuItem(text = { Text("Remove", color = Triage.palette.warn) }, onClick = { close(); remove() })
                     }, swipes = listOf(SwipeAction("Remove", SwipeTint.destructive) { remove() })) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Icon(Icons.Filled.PowerSettingsNew, null, tint = Triage.palette.accent); Text(n, color = Triage.palette.text)
+                            Icon(Icons.Filled.PowerSettingsNew, null, tint = Triage.palette.accent); Text(n, Modifier.weight(1f), color = Triage.palette.text)
+                            if (edit) OutlinedButton(onClick = { remove() }) { Text("Remove") }
                         }
                     }
                     if (i != login.lastIndex) RowDivider()
@@ -244,21 +253,22 @@ fun PortsScreen() {
         s.attempt { Core.repo.call("docker", args("id" to c.id, "verb" to verb)); s.flash(view, "${verb.replaceFirstChar { it.uppercase() }}: ${c.name}") }
     }
 
-    HelpBar("Servers & Ports", "Things listening for connections on the ${w.mac} (dev servers, databases) and Docker containers. Swipe to stop one.")
+    HelpBar("Servers and Ports", "Things listening for connections on the ${w.mac} (dev servers, databases), and Docker containers.")
     ToolChrome(s) {
         ToolList {
             val sorted = listeners.sortedBy { it.port }
-            if (sorted.isEmpty()) section("Listening", footer = "Swipe to stop a server.", key = "empty") { Quiet("Nothing is listening.") }
-            else rows(sorted, key = { it.id }, header = "Listening", footer = "Swipe to stop a server.", headerKey = "listening") { l ->
+            if (sorted.isEmpty()) section("Listening", footer = "Stopping a server ends the app that runs it.", key = "empty") { Quiet("Nothing is listening.") }
+            else rows(sorted, key = { it.id }, header = "Listening", footer = "Stopping a server ends the app that runs it.", headerKey = "listening") { l ->
                 MenuRow(edit, menu = { close -> DropdownMenuItem(text = { Text("Stop", color = p.warn) }, onClick = { close(); stopping = l }) },
                     swipes = listOf(SwipeAction("Stop", SwipeTint.destructive) { stopping = l })) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(":${l.port}", Modifier.widthIn(min = 64.dp), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = p.text)
-                        Column {
+                        Column(Modifier.weight(1f)) {
                             Text(l.app, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = p.text)
                             Text(if (l.local) "This ${w.mac} only" else "Open to the network (${l.host})", style = MaterialTheme.typography.bodySmall,
                                 color = if (l.local) p.secondary else p.heat)
                         }
+                        if (edit) OutlinedButton(onClick = { stopping = l }) { Text("Stop") }
                     }
                 }
             }

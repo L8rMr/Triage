@@ -69,13 +69,14 @@ class EcgEngine(columns: Int = 600, private val random: Random = Random.Default)
         while (steps > 0) {
             val s = min(steps, 1.0)
             val beatLen = 60 / shownBpm
+            val from = phase; val width = perStep / beatLen
             phase += s * perStep / beatLen
+            val i = cursor.toInt() % samples.size
+            samples[i] = if (flat) jitter() else column(from - (cursor - kotlin.math.floor(cursor)) * width, width, shownBpm) + jitter()
             if (phase >= 1) {
                 phase -= 1
                 if (!flat) onBeat?.invoke(shownBpm)
             }
-            val i = cursor.toInt() % samples.size
-            samples[i] = if (flat) jitter() else pqrst(phase, shownBpm) + jitter()
             cursor += s
             if (cursor >= samples.size) cursor -= samples.size
             steps -= s
@@ -101,13 +102,21 @@ class EcgEngine(columns: Int = 600, private val random: Random = Random.Default)
                 g(p, tPos, 0.045 * qtScale, 0.28)
         }
 
+        /** One column of the trace, from the moment it starts and how much of a beat it covers. The spike is thinner than a
+         *  column, so columns are counted from its tip: every beat is drawn the same, with one sharp point. */
+        fun column(start: Double, width: Double, bpm: Double): Double {
+            val tip = 0.29
+            val p = tip + kotlin.math.floor((start + width - tip) / width + 1e-6) * width
+            return pqrst(p - kotlin.math.floor(p), bpm)
+        }
+
         /** A still strip of the current rhythm (Reduce Motion). */
         fun still(columns: Int, bpm: Double, flat: Boolean): DoubleArray {
             val beat = 60 / max(if (flat) 60.0 else bpm, 30.0)
             return DoubleArray(columns) { i ->
                 if (flat) 0.0 else {
                     val t = i.toDouble() / columns * SECONDS_ACROSS
-                    pqrst((t % beat) / beat, bpm)
+                    val a = (t % beat) / beat; column(a, SECONDS_ACROSS / columns / beat, bpm)
                 }
             }
         }
@@ -120,7 +129,7 @@ fun reduceMotion(ctx: Context): Boolean =
 
 /** The trace. [haptics]: feel each beat (lub-dub). [flat]: no signal. */
 @Composable
-fun EcgView(bpm: Double, color: Color, modifier: Modifier = Modifier, flat: Boolean = false, haptics: Boolean = false) {
+fun EcgView(bpm: Double, color: Color, modifier: Modifier = Modifier, flat: Boolean = false, haptics: Boolean = false, plain: Boolean = false) {
     val ctx = LocalContext.current
     val view = LocalView.current
     val p = Triage.palette
@@ -149,15 +158,15 @@ fun EcgView(bpm: Double, color: Color, modifier: Modifier = Modifier, flat: Bool
     Canvas(modifier.semantics { contentDescription = label }) {
         val cols = max((size.width / 2.dp.toPx()).toInt(), 60)
         if (still) {
-            draw(EcgEngine.still(cols, bpm, flat), null, color, p.glow, p.card)
+            draw(EcgEngine.still(cols, bpm, flat), null, color, p.glow, p.card, plain)
         } else {
             engine.advance(frame, if (flat) 60.0 else bpm, cols, flat)
-            draw(engine.samples, engine.cursor.toInt(), color, p.glow, p.card)
+            draw(engine.samples, engine.cursor.toInt(), color, p.glow, p.card, plain)
         }
     }
 }
 
-private fun DrawScope.draw(samples: DoubleArray, cursor: Int?, color: Color, glow: Boolean, card: Color) {
+private fun DrawScope.draw(samples: DoubleArray, cursor: Int?, color: Color, glow: Boolean, card: Color, plain: Boolean = false) {
     val cols = samples.size
     if (cols < 2) return
     val step = size.width / (cols - 1)
@@ -167,9 +176,9 @@ private fun DrawScope.draw(samples: DoubleArray, cursor: Int?, color: Color, glo
 
     // faint grid, like monitor paper
     val cell = 24.dp.toPx()
-    var x = 0f
+    var x = if (plain) size.width + 1 else 0f          // Home's line runs on the page itself
     while (x <= size.width) { drawLine(color.copy(alpha = 0.06f), Offset(x, 0f), Offset(x, size.height), 0.5f); x += cell }
-    var y = 0f
+    var y = if (plain) size.height + 1 else 0f
     while (y <= size.height) { drawLine(color.copy(alpha = 0.06f), Offset(0f, y), Offset(size.width, y), 0.5f); y += cell }
 
     val path = Path()

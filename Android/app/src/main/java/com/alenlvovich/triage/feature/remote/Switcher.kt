@@ -101,7 +101,7 @@ data class SegOption(val id: String, val icon: ImageVector, val title: String, v
  * name, and says which one is on. White on the dark deck in every theme (an accent color can vanish on System 7).
  */
 @Composable
-fun Segments(name: String, options: List<SegOption>, selection: String, titles: Boolean = true, changed: (String) -> Unit) {
+fun Segments(name: String, options: List<SegOption>, selection: String, titles: Boolean = true, icons: Boolean = true, changed: (String) -> Unit) {
     val view = LocalView.current
     Row(
         Modifier.background(Color.White.copy(alpha = 0.1f), RoundedCornerShape(50)).padding(2.dp)
@@ -118,9 +118,9 @@ fun Segments(name: String, options: List<SegOption>, selection: String, titles: 
                     .padding(horizontal = if (titles) 10.dp else 0.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center,
             ) {
-                Icon(o.icon, null, Modifier.size(18.dp), tint = if (on) Color.Black else Color.White)
+                if (icons) Icon(o.icon, null, Modifier.size(18.dp), tint = if (on) Color.Black else Color.White)
                 if (titles) {
-                    Spacer(Modifier.width(5.dp))
+                    if (icons) Spacer(Modifier.width(5.dp))
                     Text(o.title, color = if (on) Color.Black else Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
                 }
             }

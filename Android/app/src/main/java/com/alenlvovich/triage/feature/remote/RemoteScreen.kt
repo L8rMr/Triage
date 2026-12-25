@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+
 package com.alenlvovich.triage.feature.remote
 
 import kotlinx.serialization.json.contentOrNull
@@ -40,6 +42,7 @@ import androidx.compose.foundation.layout.Column
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -266,6 +269,7 @@ fun RemoteDesktop(exit: () -> Unit) {
     // these survive turning the phone too (Android rebuilds the screen on rotation)
     var typing by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     var barKeys by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    var showControls by remember { mutableStateOf(false) }
     var showApps by remember { mutableStateOf(false) }
     var showShortcuts by remember { mutableStateOf(false) }
     var showMenu by remember { mutableStateOf(false) }
@@ -687,10 +691,13 @@ fun RemoteDesktop(exit: () -> Unit) {
             handler.tick = { haptic(HapticFeedbackConstants.KEYBOARD_TAP) }
             handler.thunk = { haptic(HapticFeedbackConstants.CONTEXT_CLICK) }
         }
-        InputSurface(handler, inputFrames.value, modifier
-            .background(Brush.verticalGradient(listOf(Color(0xFF292929), Color(0xFF1F1F1F))), RoundedCornerShape(16.dp))
-            .border(1.dp, Color.White.copy(alpha = 0.1f), RoundedCornerShape(16.dp))
-            .semantics { contentDescription = "Trackpad" })
+        Box(modifier, contentAlignment = Alignment.Center) {
+            Text("Tap to click. Two fingers scroll,\nor tap for a right-click.", color = Color.White.copy(alpha = 0.55f), fontSize = 13.sp, textAlign = TextAlign.Center)
+            InputSurface(handler, inputFrames.value, Modifier.matchParentSize()
+                .background(Brush.verticalGradient(listOf(Color(0x33292929), Color(0x331F1F1F))), RoundedCornerShape(16.dp))
+                .border(1.dp, Color.White.copy(alpha = 0.1f), RoundedCornerShape(16.dp))
+                .semantics { contentDescription = "Trackpad" })
+        }
     }
 
     @Composable
@@ -728,8 +735,8 @@ fun RemoteDesktop(exit: () -> Unit) {
         "Shortcuts, Apps, and Paste (your phone's clipboard, pasted on the $mac) sit next to them."
 
     @Composable
-    fun Tools() = Row(verticalAlignment = Alignment.CenterVertically) {
-        HelpTip(remoteHelp)
+    fun Tools(bwide: Boolean = true) = Row(verticalAlignment = Alignment.CenterVertically) {
+        if (bwide) HelpTip(remoteHelp)
         Box {
             IconBox(Icons.Filled.FlashOn, "Shortcuts") { showShortcuts = true }
             if (showShortcuts) Bubble({ showShortcuts = false }) {
@@ -738,6 +745,7 @@ fun RemoteDesktop(exit: () -> Unit) {
         }
         IconBox(if (appsOK) Icons.Outlined.Layers else Icons.Filled.Apps, "Apps") { if (appsOK) showSwitcher = true else showApps = true }
         IconBox(Icons.Filled.ContentPaste, "Paste") { pastePhone() }
+        IconBox(Icons.AutoMirrored.Filled.VolumeUp, "Volume") { showControls = true }
     }
 
     @Composable
@@ -745,7 +753,7 @@ fun RemoteDesktop(exit: () -> Unit) {
         SegOption("both", Icons.Filled.LaptopMac, "Both", spoken = "Keyboard and trackpad"),
         SegOption("trackpad", Icons.Filled.Gesture, "Trackpad"),
         SegOption("keys", Icons.Filled.ViewModule, "Keys", spoken = "Keyboard only"),
-    ), deckTab, titles = false) { deckTab = it }
+    ), deckTab, icons = false) { deckTab = it }
 
     /** Where the keyboard goes when the phone keyboard is picked but put away: one tap brings it back. */
     @Composable
@@ -767,15 +775,15 @@ fun RemoteDesktop(exit: () -> Unit) {
     /** The bottom half, laptop-style: keyboard over trackpad, or either one on its own. */
     @Composable
     fun Deck(modifier: Modifier) = Column(modifier.background(Color(0xFF121212)).navigationBarsPadding().imePadding().padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        BoxWithConstraints(Modifier.fillMaxWidth()) {
+        com.alenlvovich.triage.ui.components.Handed { BoxWithConstraints(Modifier.fillMaxWidth()) {
             val bw = maxWidth
             if (bw > 620.dp) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 DeckTabs(); Switches(true); Spacer(Modifier.weight(1f)); Tools()
             } else Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Row(Modifier.horizontalScroll(rememberScrollState())) { Switches(bw > 360.dp) }
-                Row(verticalAlignment = Alignment.CenterVertically) { DeckTabs(); Spacer(Modifier.weight(1f)); Tools() }
+                Row(verticalAlignment = Alignment.CenterVertically) { DeckTabs(); Spacer(Modifier.weight(1f)); Tools(bw > 400.dp) }
             }
-        }
+        } }
         when (deckTab) {
             "keys" -> if (keyboard == "iphone") {
                 if (typing) Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
@@ -994,6 +1002,12 @@ fun RemoteDesktop(exit: () -> Unit) {
         if (hardwareKeys) KeyCapture(!typing && !showApps, { send(it) }, armed)
     }
 
+    if (showControls) androidx.compose.material3.ModalBottomSheet(onDismissRequest = { showControls = false }, containerColor = com.alenlvovich.triage.ui.theme.Triage.palette.card) {
+        Column(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 32.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Text(macName, style = androidx.compose.material3.MaterialTheme.typography.titleLarge, color = com.alenlvovich.triage.ui.theme.Triage.palette.text)
+            com.alenlvovich.triage.ui.nav.ComputerControls(com.alenlvovich.triage.core.Core.links.active.collectAsState().value) { showControls = false }
+        }
+    }
     if (showApps) AppSwitcher(macName, mac) { showApps = false }
     if (showSwitcher) WindowSwitcher(appID, macName, mac, pick = { pickApp(it) }, launch = {
         showSwitcher = false
@@ -1023,14 +1037,41 @@ private fun RoundButton(icon: ImageVector, label: String, action: () -> Unit) = 
     contentAlignment = Alignment.Center,
 ) { Icon(icon, null, tint = Color.White) }
 
+/** An icon with its word under it: nobody should have to guess what one does. */
 @Composable
-private fun IconBox(icon: ImageVector, label: String, action: () -> Unit) = Box(
-    Modifier.size(44.dp).clickable(onClick = action).semantics { contentDescription = label }, contentAlignment = Alignment.Center,
-) { Icon(icon, null, Modifier.size(18.dp), tint = Color.White) }
+private fun IconBox(icon: ImageVector, label: String, action: () -> Unit) = Column(
+    Modifier.sizeIn(minWidth = 52.dp, minHeight = 46.dp).clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = action),
+    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
+) {
+    Icon(icon, null, Modifier.size(20.dp), tint = Color.White)
+    Text(label, color = Color.White, fontSize = 11.sp, maxLines = 1)
+}
+
+/** The sample has no screen to send: a still picture of one, and what you'd be looking at. */
+@Composable
+private fun SampleDesk(modifier: Modifier, close: () -> Unit) = Column(modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().widthIn(max = 640.dp).aspectRatio(1.54f).semantics { contentDescription = "A picture of a computer's screen" }) {
+        val w = size.width; val h = size.height
+        fun r(x: Float, y: Float, a: Float, b: Float, c: Color, k: Float = 0.012f) =
+            drawRoundRect(c, androidx.compose.ui.geometry.Offset(x * w, y * h), androidx.compose.ui.geometry.Size(a * w, b * h), androidx.compose.ui.geometry.CornerRadius(k * w))
+        drawRoundRect(Brush.linearGradient(listOf(Color(0xFF0A7357), Color(0xFF12344A))), cornerRadius = androidx.compose.ui.geometry.CornerRadius(0.02f * w))
+        r(0f, 0f, 1f, 0.045f, Color(0x55000000), 0.0f)
+        r(0.10f, 0.13f, 0.52f, 0.60f, Color(0xFFF7F9F8)); r(0.10f, 0.13f, 0.14f, 0.60f, Color(0xFFE3EAE6))
+        for (i in 0..2) drawCircle(listOf(Color(0xFFB93A1C), Color(0xFFF2B33D), Color(0xFF2CCB9B))[i], 0.007f * w, androidx.compose.ui.geometry.Offset((0.12f + i * 0.022f) * w, 0.17f * h))
+        for (i in 0..5) { r(0.27f, 0.22f + i * 0.08f, 0.03f, 0.045f, Color(0xFF9CC5B7), 0.005f); r(0.315f, 0.232f + i * 0.08f, 0.16f + (i % 3) * 0.04f, 0.02f, Color(0xFFB9C6C0), 0.004f) }
+        for (i in 0..4) r(0.12f, 0.24f + i * 0.07f, 0.09f, 0.018f, Color(0xFFB2C1BA), 0.004f)
+        r(0.46f, 0.32f, 0.44f, 0.48f, Color(0xFF14211D)); for (i in 0..6) r(0.49f, 0.39f + i * 0.05f, 0.10f + ((i * 5) % 7) * 0.035f, 0.018f, if (i % 3 == 0) Color(0xFF2CCB9B) else Color(0xFF53665E), 0.004f)
+        r(0.27f, 0.875f, 0.46f, 0.095f, Color(0x66FFFFFF), 0.02f)
+        for (i in 0..7) r(0.285f + i * 0.055f, 0.892f, 0.042f, 0.06f, listOf(Color(0xFFF2B33D), Color(0xFFFFFFFF), Color(0xFF2CCB9B), Color(0xFF7FB5D6))[i % 4], 0.009f)
+    }
+    Text("This is a sample picture. With your own computer, its real screen is here, and your finger is the mouse.", color = Color.White, textAlign = TextAlign.Center)
+    OutlinedButton(onClick = close) { Text("Close", color = Color.White) }
+}
 
 @Composable
 private fun Status(modifier: Modifier, error: String?, waiting: Boolean, noInput: Boolean, waitingText: String, mac: String, retry: () -> Unit, close: () -> Unit) {
     when {
+        com.alenlvovich.triage.core.Core.links.onScreen.isDemo -> Box(Modifier.fillMaxSize().background(Color(0xFF111413)).clickable(enabled = false) {}, contentAlignment = Alignment.Center) { SampleDesk(Modifier, close) }
         error != null -> Column(
             modifier.padding(30.dp).background(Color(0xF22C2C2E), RoundedCornerShape(20.dp)).padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp),

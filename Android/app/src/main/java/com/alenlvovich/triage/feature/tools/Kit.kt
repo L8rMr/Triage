@@ -313,7 +313,7 @@ fun plural(n: Int, one: String, many: String = one + "s") = "$n ${if (n == 1) on
 @Composable
 fun hero(size: Float, weight: FontWeight = FontWeight.Bold): androidx.compose.ui.text.TextStyle {
     val p = Triage.palette
-    val family = p.font ?: if (p.condensed) null else androidx.compose.ui.text.font.FontFamily.Monospace
+    val family = p.font ?: if (p.condensed || p.cardStyle == CardStyle.Quiet) null else androidx.compose.ui.text.font.FontFamily.Monospace
     return MaterialTheme.typography.displaySmall.copy(
         fontFamily = family, fontWeight = weight,
         fontSize = (size * (if (p.font != null || p.condensed) p.fontScale else 1f)).sp,

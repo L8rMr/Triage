@@ -67,6 +67,9 @@ import com.alenlvovich.triage.core.discovery.Found
 import com.alenlvovich.triage.core.link.Card
 import com.alenlvovich.triage.core.link.MacLink
 import com.alenlvovich.triage.core.link.Phase
+import com.alenlvovich.triage.ui.components.MainButton
+import com.alenlvovich.triage.ui.components.Headline
+import com.alenlvovich.triage.ui.components.ButtonKind
 import com.alenlvovich.triage.ui.components.Badge
 import com.alenlvovich.triage.ui.components.Pulse
 import com.alenlvovich.triage.ui.components.ThemeBackdrop
@@ -93,6 +96,10 @@ fun ConnectScreen(link: MacLink, version: String) {
     val shown = if (name.isEmpty() && remembered == null) target else com.alenlvovich.triage.core.link.Computers.pretty(target)
     val connecting = phase is Phase.Connecting || phase is Phase.NeedsCode
     val pairAllowed by link.pairAllowed.collectAsState()
+    // nothing found, and nothing ever paired: this is somebody's first minute with Triage
+    val used by Core.links.computers.all.collectAsState()
+    val links by Core.links.all.collectAsState()
+    if (phase == Phase.Idle && lan.isEmpty() && away.isEmpty() && remembered == null && links.size <= 1 && used.isEmpty()) { Welcome(link, onWiFi); return }
 
     val title = when (phase) {
         is Phase.Connecting -> "Connecting to ${(phase as Phase.Connecting).name}"
@@ -106,7 +113,7 @@ fun ConnectScreen(link: MacLink, version: String) {
         is Phase.Failed -> plainCause(target, lan, cards, onWiFi, mac).replace(target, shown)
         else -> when {
             away.isNotEmpty() -> "Your computers, here on Wi-Fi or from anywhere."
-            lan.isEmpty() -> "Open Triage on your Mac or PC and turn on Settings › iPhone. Pair once on the same Wi-Fi; after that it works from anywhere your router allows. Triage checks this for you."
+            lan.isEmpty() -> "Open Triage on your Mac or PC and turn on Settings › iPhone, or Phone on a PC. Pair once on the same Wi-Fi; after that it works from anywhere your router allows. Triage checks this for you."
             else -> "Computers on this Wi-Fi running Triage."
         }
     }
@@ -134,6 +141,87 @@ fun ConnectScreen(link: MacLink, version: String) {
             Text("Triage for Android · $version", style = MaterialTheme.typography.labelSmall, color = p.secondary.copy(alpha = 0.6f))
             Spacer(Modifier.height(8.dp))
         }
+    }
+}
+
+/** This phone's own files don't need a computer: a way to them when none is connected. */
+object PhoneOnly { val open = kotlinx.coroutines.flow.MutableStateFlow(false) }
+
+/** The first minute: what Triage is, three steps, and a way to look around with no computer at all. */
+@Composable
+private fun Welcome(link: MacLink, onWiFi: Boolean) {
+    val p = Triage.palette
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    var showAddress by remember { mutableStateOf(false) }
+    ThemeBackdrop {
+        Column(Modifier.fillMaxSize().systemBarsPadding().imePadding(), horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(Modifier.weight(1f).widthIn(max = 560.dp).fillMaxWidth().verticalScroll(rememberScrollState())) {
+                Box(Modifier.padding(top = 36.dp).fillMaxWidth().height(2.dp).background(p.text.copy(alpha = 0.16f)))
+                Column(Modifier.padding(horizontal = 24.dp).padding(top = 32.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Headline("Your computer, in your pocket")
+                    Text("See how it's doing, fix it, and use it from anywhere.", style = MaterialTheme.typography.bodyLarge, color = p.secondary)
+                    Spacer(Modifier.height(14.dp))
+                    Step(1, androidx.compose.ui.text.buildAnnotatedString {
+                        append("On your Mac or PC, go to "); pushStyle(androidx.compose.ui.text.SpanStyle(color = p.accent, fontWeight = FontWeight.SemiBold)); append(GetComputer.SHORT); pop()
+                    })
+                    Step(2, androidx.compose.ui.text.AnnotatedString("Open Triage there, then choose Settings › iPhone (it's for Android too), or Phone on a PC"))
+                    Step(3, androidx.compose.ui.text.AnnotatedString("Turn on access, and come back here"))
+                    Row(Modifier.padding(top = 18.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        CircularProgressIndicator(Modifier.size(18.dp), color = p.secondary, strokeWidth = 2.dp)
+                        Text(if (onWiFi) "Looking on this Wi-Fi…" else "Join the same Wi-Fi as your computer to pair", style = MaterialTheme.typography.bodyMedium, color = p.secondary)
+                    }
+                    var slow by remember { mutableStateOf(false) }
+                    LaunchedEffect(Unit) { kotlinx.coroutines.delay(20_000); slow = true }
+                    if (slow) Column(Modifier.padding(top = 18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text("Don't see it yet?", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = p.text)
+                        for (t in listOf("Is Triage open on the computer?", "Is access turned on there, on that same page?", "Are both on the same Wi-Fi? Guest networks keep devices apart.", "Is a VPN on? Try with it off."))
+                            Text("• $t", style = MaterialTheme.typography.bodyMedium, color = p.text)
+                    }
+                    if (showAddress) { AddressField(link); PairAnywhere(link) }
+                }
+            }
+            Column(Modifier.widthIn(max = 560.dp).padding(horizontal = 24.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                MainButton("Send Me the Link") { GetComputer.share(ctx) }
+                MainButton("Try a Sample Mac", kind = ButtonKind.Soft) { link.startDemo() }
+                Row(Modifier.fillMaxWidth()) {
+                    TextButton(onClick = { showAddress = !showAddress }) { Text("Type its address") }
+                    Spacer(Modifier.weight(1f))
+                    TextButton(onClick = {
+                        val i = android.content.Intent(android.content.Intent.ACTION_SENDTO, android.net.Uri.parse("mailto:")).putExtra(android.content.Intent.EXTRA_EMAIL, arrayOf("hello@triage.fyi"))
+                            .putExtra(android.content.Intent.EXTRA_SUBJECT, "Triage for Android")
+                        runCatching { ctx.startActivity(i) }.onFailure { android.widget.Toast.makeText(ctx, "No email app here: write to hello@triage.fyi", android.widget.Toast.LENGTH_LONG).show() }
+                    }) { Text("Need help?") }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Step(n: Int, text: androidx.compose.ui.text.AnnotatedString) {
+    val p = Triage.palette
+    Row(Modifier.padding(top = 8.dp).semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        Box(Modifier.size(28.dp).background(p.card, androidx.compose.foundation.shape.CircleShape), contentAlignment = Alignment.Center) {
+            Text("$n", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = p.accent)
+        }
+        Text(text, style = MaterialTheme.typography.bodyLarge, color = p.text)
+    }
+}
+
+/** When discovery can't see it (another subnet, a guest network, a PC that won't announce itself): type its address. */
+@Composable
+private fun AddressField(link: MacLink) {
+    val p = Triage.palette
+    var address by remember { mutableStateOf(Core.prefs.string("link.lastAddress") ?: "") }
+    fun go() { val a = address.trim(); if (a.isNotEmpty()) { Core.prefs.put("link.lastAddress", a); link.connect(a) } }
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(address, { address = it }, Modifier.weight(1f), singleLine = true, placeholder = { Text("192.168.1.20") },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrectEnabled = false),
+                keyboardActions = KeyboardActions(onDone = { go() }))
+            Button(onClick = { go() }, enabled = address.isNotBlank()) { Text("Connect") }
+        }
+        Text("Triage on the computer shows its address on the page where you turned on access.", style = MaterialTheme.typography.bodySmall, color = p.secondary)
     }
 }
 
@@ -209,7 +297,6 @@ private fun MacList(link: MacLink, lan: List<Found>, away: List<Card>, onWiFi: B
     val remembered by link.rememberedMac.collectAsState()
     val notes by link.notes.collectAsState()
     var showAddress by remember { mutableStateOf(false) }
-    var address by remember { mutableStateOf(Core.prefs.string("link.lastAddress") ?: "") }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         BackToLive(link)
         for (m in lan) ComputerRow(m.name, m.isPC, "${m.kind} · ${if (m.name == remembered) "paired" else "tap to pair"}") {
@@ -233,21 +320,10 @@ private fun MacList(link: MacLink, lan: List<Found>, away: List<Card>, onWiFi: B
         // never paired a computer: maybe it doesn't have Triage yet
         val links by Core.links.all.collectAsState()
         if (lan.isEmpty() && away.isEmpty() && remembered == null && links.size <= 1) GetComputerCard(Modifier.padding(top = 6.dp))
-        // When discovery can't see it (another subnet, a guest network, a PC that won't announce itself): type its address.
         TextButton(onClick = { showAddress = !showAddress }) { Text("Not listed? Type its address", color = p.secondary) }
-        AnimatedVisibility(showAddress) {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    fun go() { val a = address.trim(); if (a.isNotEmpty()) { Core.prefs.put("link.lastAddress", a); link.connect(a) } }
-                    OutlinedTextField(address, { address = it }, Modifier.weight(1f), singleLine = true, placeholder = { Text("192.168.1.20") },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrectEnabled = false),
-                        keyboardActions = KeyboardActions(onDone = { go() }))
-                    Button(onClick = { go() }, enabled = address.isNotBlank()) { Text("Connect") }
-                }
-                Text("Your computer shows its address in Triage › Settings › iPhone.", style = MaterialTheme.typography.labelSmall, color = p.secondary)
-            }
-        }
+        AnimatedVisibility(showAddress) { AddressField(link) }
         PairAnywhere(link)
+        if (remembered != null) TextButton(onClick = { PhoneOnly.open.value = true }) { Text("Files on this phone") }
         if (notes.isNotEmpty()) DetailsCard(link, null)
     }
 }
@@ -343,6 +419,7 @@ private fun Failed(link: MacLink, why: String, vpn: Boolean, wrongWiFi: Boolean)
             Button(onClick = { runCatching { ctx.startActivity(android.content.Intent(fix.second)) } }) { Text(fix.first) }
             OutlinedButton(onClick = { link.disconnect() }) { Text("Try again") }
         } else Button(onClick = { link.disconnect() }) { Text("Try again") }
+        TextButton(onClick = { PhoneOnly.open.value = true }) { Text("Files on this phone") }
         DetailsCard(link, why)
     }
 }

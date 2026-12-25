@@ -119,6 +119,10 @@ interface LinkHost {
     fun proRefusal(feature: String)
     fun proChanged(l: MacLink)
     fun themeChanged(l: MacLink, id: String)
+    /** The computer moved something for this phone and can put it back ("undo" in its answer). */
+    fun canUndo(l: MacLink, reply: JsonObject) {}
+    /** Nothing from the sample stays behind. */
+    fun demoOver() {}
     fun event(l: MacLink, e: LinkEvent)
     /** A link came up with a paired computer (its macID and pairing secret): the relay and push hook in here. */
     fun paired(l: MacLink, macID: String, secret: ByteArray) {}
@@ -143,6 +147,8 @@ data class Words(val pc: Boolean) {
     val trash get() = if (pc) "Recycle Bin" else "Trash"
     val finder get() = if (pc) "File Explorer" else "Finder"
     val os get() = if (pc) "Windows" else "macOS"
+    /** The computer's page about phones is called "Phone" on a PC. */
+    val phonePage get() = if (pc) "Settings › Phone" else "Settings › iPhone"
 }
 
 /**
@@ -211,6 +217,34 @@ class MacLink internal constructor(private val host: LinkHost) {
         if (_phase.value == Phase.Ready) return Words(isPC)
         return Words(host.computers.os(_macName.value)?.let { it == "windows" } ?: isPC)
     }
+
+    /** This phone may ask it for the paid things. False: it would only say no, and each no opens the buy card, so nothing
+     *  that runs by itself (what's waiting, the volume, what can be undone) asks. */
+    val open get() = _demo.value || _pro.value || "license" !in _ops.value
+
+    /** After something moved to the Trash: undone from here when the computer can, else from its Trash. */
+    val putBack get() = if ("undoRun" in _ops.value && !words.pc) "You can undo it here for a day." else "You can put them back from the ${words.trash} on the ${words.mac}."
+
+    /** The sample Mac: made-up answers, no computer. */
+    private val _demo = MutableStateFlow(false); val demo: StateFlow<Boolean> = _demo
+    val isDemo get() = _demo.value
+    fun startDemo() {
+        _demo.value = true
+        _macName.value = Demo.NAME; _platform.value = "mac"; _mode.value = "full"; _route.value = "Wi-Fi"
+        _ops.value = Demo.ops
+        _info.value = Demo.json["info"]?.decodeOrNull<MacInfo>()?.copy(user = null); _vitals.value = Demo.vitals()
+        _phase.value = Phase.Ready; _session.value += 1
+        host.proChanged(this)
+        scope.launch { while (_demo.value) { delay(2000); if (_demo.value) _vitals.value = Demo.vitals() } }
+    }
+    fun stopDemo() {
+        _demo.value = false
+        _phase.value = Phase.Idle; _vitals.value = null; _info.value = null; _macName.value = ""; _ops.value = emptySet(); _mode.value = "view"; _pro.value = false
+        host.proChanged(this); host.demoOver()
+    }
+
+    /** Days left when the computer's full version is only its free trial. */
+    private val _trialDays = MutableStateFlow<Int?>(null); val trialDays: StateFlow<Int?> = _trialDays
 
     fun setRemembered(name: String?) { _remembered.value = name; host.prefs.put("link.mac", name) }
 
@@ -374,6 +408,7 @@ class MacLink internal constructor(private val host: LinkHost) {
     }
 
     private fun start(routes: List<Route>, card: Card?) {
+        if (_demo.value) stopDemo()
         _notes.value = emptyList(); _step.value = "Starting"; _startedAt.value = System.currentTimeMillis()
         wantConnected = true
         scope.launch {
@@ -617,6 +652,7 @@ class MacLink internal constructor(private val host: LinkHost) {
     }
 
     fun disconnect() {
+        if (_demo.value) { stopDemo(); return }
         if (_phase.value == Phase.Ready) log.add(who(), "Disconnected")
         wantConnected = false
         invite = null; inviteMac = null
@@ -626,6 +662,7 @@ class MacLink internal constructor(private val host: LinkHost) {
 
     /** Forget this computer: its pairing secret, its card, the remembered name. */
     fun forget() {
+        if (_demo.value) { stopDemo(); return }
         val name = _macName.value
         val id = macID
         scope.launch { host.forgetEverything(name, id) }
@@ -853,6 +890,7 @@ class MacLink internal constructor(private val host: LinkHost) {
                 _ops.value = ops
                 _pro.value = pro
                 needsKey = !pro || body["trialDays"] != null
+                _trialDays.value = body["trialDays"].int()
                 if (name != null) host.computers.note(name, os, macID)
                 body["theme"].string()?.let { macTheme = it; if (foreground) host.themeChanged(this, it) }
                 _info.value = body.decodeOrNull<MacInfo>()
@@ -882,6 +920,7 @@ class MacLink internal constructor(private val host: LinkHost) {
             }
             "vitals" -> {
                 body.decodeOrNull<Vitals>()?.let { _vitals.value = it }
+                _trialDays.value = body["trialDays"].int()
                 body["pro"].bool()?.let { p -> needsKey = !p || body["trialDays"] != null; if (_pro.value != p) { _pro.value = p; host.proChanged(this) } }
             }
             "theme" -> body["id"].string()?.let { macTheme = it; if (foreground) host.themeChanged(this, it); emit(LinkEvent.Theme(it)) }
@@ -908,6 +947,7 @@ class MacLink internal constructor(private val host: LinkHost) {
 
     /** Ask the computer something and wait for its answer (25 s at most). Throws [LinkException] with its words. */
     suspend fun call(op: String, args: JsonObject = JsonObject(emptyMap()), timeoutMs: Long = 25_000): JsonObject {
+        if (_demo.value) return Demo.answer(op, args)
         val d = CompletableDeferred<JsonObject>()
         val id = withContext(q) {
             if (key == null || conn == null) throw LinkException("Not connected to your ${words.mac}")
@@ -917,7 +957,7 @@ class MacLink internal constructor(private val host: LinkHost) {
             seq
         }
         return try {
-            withTimeout(timeoutMs) { d.await() }
+            withTimeout(timeoutMs) { d.await() }.also { if ("undo" in it) host.canUndo(this, it) }
         } catch (e: TimeoutCancellationException) {
             withContext(q) { pending.remove(id) }
             throw LinkException("Your ${words.mac} took too long to answer")
@@ -1011,5 +1051,5 @@ fun featureFromRefusal(m: String): String? {
     if (!m.startsWith("Part of Triage Pro")) return null
     val rest = m.removePrefix("Part of Triage Pro").dropWhile { it == ':' || it == ' ' }
     val f = rest.takeWhile { it != '.' }
-    return f.ifEmpty { "Triage Pro" }
+    return f.ifEmpty { "Full version" }
 }

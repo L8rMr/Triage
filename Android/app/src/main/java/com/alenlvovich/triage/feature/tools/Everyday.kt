@@ -220,7 +220,7 @@ fun SoundScreen() {
         }
     }
 
-    HelpBar("Sound Mixer", "Volume for the whole ${w.mac} and for each app, and which speakers it plays through.")
+    HelpBar("Volume", "Volume for the whole ${w.mac} and for each app, and which speakers it plays through.")
     ToolChrome(s) {
         ToolList {
             section("$name volume", key = "master") {
@@ -290,14 +290,14 @@ fun TidyScreen() {
     }
     LaunchedEffect(Unit) { load() }
 
-    HelpBar("Tidy Downloads", "Sorts loose downloads into folders by kind (Images, Documents…). Things in progress or just opened stay unticked. Undo is on the ${w.mac}.")
+    HelpBar("Tidy Downloads", "Sorts loose downloads into folders by kind (Images, Documents…). Things in progress or just opened stay unticked. You can undo it from here for a day.")
     ToolChrome(s, bottom = {
         if (edit && picks.isNotEmpty()) BottomAction("Tidy ${plural(picks.size, "file")} into folders") {
             scope.launch {
                 s.attempt {
                     val d = Core.repo.call("tidyApply", args("paths" to picks.toList()))
                     launch { load() }
-                    s.flash(view, "Tidied ${d.int("moved") ?: 0} files. Undo is on the ${w.mac}.")
+                    s.flash(view, "Tidied ${plural(d.int("moved") ?: 0, "file")}")
                 }
             }
         }
@@ -348,6 +348,8 @@ fun AutopilotScreen() {
     var rules by remember { mutableStateOf<List<Rule>>(emptyList()) }
     var loaded by remember { mutableStateOf(false) }
 
+    var asking by remember { mutableStateOf<Rule?>(null) }
+
     suspend fun load() { s.attempt { rules = Core.repo.fetch<List<Rule>>("toolRules", field = "rules") }; loaded = true }
     LaunchedEffect(Unit) { load() }
 
@@ -367,18 +369,22 @@ fun AutopilotScreen() {
                 }
                 RowDivider()
                 Row(RowPad, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(if (r.waiting == 0) "Nothing waiting" else "${plural(r.waiting, "file")} waiting", style = MaterialTheme.typography.bodySmall, color = p.text)
+                    Text(if (!r.enabled) "Off" else if (r.waiting == 0) "Nothing waiting" else "${plural(r.waiting, "file")} waiting", style = MaterialTheme.typography.bodySmall, color = p.text)
                     r.lastRun?.let { Text("· last ran ${Fmt.date(it)} (${r.lastCount})", style = MaterialTheme.typography.bodySmall, color = p.secondary) }
                     Spacer(Modifier.weight(1f))
-                    if (edit) OutlinedButton(onClick = {
-                        scope.launch {
-                            s.attempt {
-                                val d = Core.repo.call("ruleRun", args("id" to r.id))
-                                launch { load() }
-                                s.flash(view, "Moved ${d.int("moved") ?: 0} files. Undo is on the ${w.mac}.")
-                            }
-                        }
-                    }, enabled = r.waiting != 0) { Text("Run now", style = MaterialTheme.typography.labelMedium) }
+                    if (edit) OutlinedButton(onClick = { asking = r }, enabled = r.waiting != 0 && r.enabled) { Text("Run Now", style = MaterialTheme.typography.labelMedium) }
+                }
+            }
+        }
+    }
+    asking?.let { r ->
+        val trash = r.action.equals("trash", ignoreCase = true)
+        Confirm("Run “${r.name}” now?", r.sentence, if (trash) "Move ${r.waiting} to the ${w.trash}" else "Run on ${plural(r.waiting, "file")}", danger = trash, onDismiss = { asking = null }) {
+            scope.launch {
+                s.attempt {
+                    val d = Core.repo.call("ruleRun", args("id" to r.id))
+                    launch { load() }
+                    s.flash(view, "Moved ${plural(d.int("moved") ?: 0, "file")}")
                 }
             }
         }
@@ -392,6 +398,9 @@ fun AutopilotScreen() {
 /** Formats that take a quality setting. */
 fun hasQuality(to: String) = to in setOf("jpg", "heic", "jp2", "mp4", "mov", "m4v", "gif")
 
+/** A file sent here from Files is already picked. */
+object ConvertThis { var file: FileEntry? = null }
+
 @Composable
 fun ConverterScreen() {
     val s = rememberToolState()
@@ -399,7 +408,7 @@ fun ConverterScreen() {
     val name = macName(); val edit = canEdit()
     val p = Triage.palette
     val scope = rememberCoroutineScope()
-    var files by remember { mutableStateOf<List<FileEntry>>(emptyList()) }
+    var files by remember { mutableStateOf(listOfNotNull(ConvertThis.file).also { ConvertThis.file = null }) }
     var targets by remember { mutableStateOf<List<ConvTarget>>(emptyList()) }
     var to by remember { mutableStateOf("") }
     var quality by remember { mutableStateOf(0.85f) }
@@ -418,6 +427,7 @@ fun ConverterScreen() {
         }
     }
 
+    LaunchedEffect(Unit) { if (files.isNotEmpty()) loadTargets() }
     HelpBar("Converter", "Converts images, PDFs, documents, audio, video, and data files. The new files land next to the originals.")
     ToolChrome(s) {
         ToolList {
@@ -511,6 +521,7 @@ fun RenameScreen() {
     var pad by remember { mutableStateOf(2) }
     var preview by remember { mutableStateOf<List<RenameRow>>(emptyList()) }
     var picking by remember { mutableStateOf(false) }
+    var sure by remember { mutableStateOf(false) }
 
     fun a() = args("paths" to files.map { it.path }, "pattern" to pattern, "find" to find, "replace" to replace, "regex" to regex,
         "case" to caseMode, "start" to start, "pad" to pad)
@@ -528,17 +539,7 @@ fun RenameScreen() {
     HelpBar("Batch Rename", "Renames many files at once. {name} keeps the old name, {n} numbers them, {date} adds the date. Red means that name is taken. Long-press a file to move it up or down.")
     val clashes = preview.count { it.clash }
     ToolChrome(s, bottom = {
-        if (edit && files.isNotEmpty()) BottomAction(if (clashes > 0) "Rename ($clashes clash${if (clashes == 1) "" else "es"} skipped)" else "Rename ${plural(files.size, "file")}") {
-            scope.launch {
-                s.attempt {
-                    val d = Core.repo.call("batchRename", a())
-                    val n = d.int("renamed") ?: 0
-                    val skipped = d.strings("skipped")
-                    files = emptyList(); preview = emptyList()
-                    s.flash(view, "Renamed $n" + if (skipped.isEmpty()) "" else ", skipped ${skipped.size}")
-                }
-            }
-        }
+        if (edit && files.isNotEmpty()) BottomAction(if (clashes > 0) "Rename ($clashes clash${if (clashes == 1) "" else "es"} skipped)" else "Rename ${plural(files.size, "file")}") { sure = true }
     }) {
         ToolList {
             section(key = "pick") {
@@ -589,6 +590,21 @@ fun RenameScreen() {
         }
     }
     if (picking) MacFilePicker("Files to rename", onClose = { picking = false }) { files = it }
+    if (sure) {
+        val change = preview.filter { !it.clash && fileName(it.path) != it.name }
+        Confirm("Rename ${plural(change.size, "file")}?", change.firstOrNull()?.let { "“${fileName(it.path)}” becomes “${it.name}”, and so on." } ?: "Nothing would change: every name stays the same.",
+            "Rename", danger = false, onDismiss = { sure = false }) {
+            scope.launch {
+                s.attempt {
+                    val d = Core.repo.call("batchRename", a())
+                    val n = d.int("renamed") ?: 0
+                    val skipped = d.strings("skipped")
+                    files = emptyList(); preview = emptyList()
+                    s.flash(view, "Renamed $n" + if (skipped.isEmpty()) "" else ", skipped ${skipped.size}")
+                }
+            }
+        }
+    }
 }
 
 /** − value + (a SwiftUI Stepper). */
