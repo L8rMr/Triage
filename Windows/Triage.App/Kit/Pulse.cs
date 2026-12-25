@@ -158,7 +158,7 @@ public sealed class PulseLine : FrameworkElement
         if (stale || freshLine == null) { freshLine = Line(fresh, s); stale = false; }
         var color = s.Color(Now); var still = Look.ReduceMotion && !Still;
         Color Ink(double a) => s.Over is { } over ? Tokens.Blend(over, color, a) : Color.FromArgb((byte)(255 * a * color.A / 255), color.R, color.G, color.B);
-        double Age(double x) => still ? 1 : 1 - (1 - s.Old) * ((x <= head ? head - x : head - x + w) / w);
+        double Age(double x) => still ? 1 : s.Steady ? x <= head ? 1 : s.Old : 1 - (1 - s.Old) * ((x <= head ? head - x : head - x + w) / w);
         var f = Math.Min(s.Fade, w / 4);
         var brush = new LinearGradientBrush { MappingMode = BrushMappingMode.Absolute, StartPoint = new Point(0, 0), EndPoint = new Point(w, 0) };
         void Stop(double x, double a) => brush.GradientStops.Add(new GradientStop(Ink(a), Math.Clamp(x / w, 0, 1)));
@@ -166,14 +166,14 @@ public sealed class PulseLine : FrameworkElement
         if (!still && head > f + 1 && head < w - f - 1) { Stop(head, 1); Stop(head + 0.01, s.Old); }
         if (f > 0) Stop(w - f, Age(w - f)); Stop(w, f > 0 ? 0 : Age(w));
         brush.Freeze();
-        void Draw(StreamGeometry g, double from, double to)
+        void Draw(StreamGeometry g, double from, double to, bool glow = true)
         {
             if (to - from < 1) return;
             dc.PushClip(new RectangleGeometry(new Rect(from, -h, to - from, h * 3)));
             if (s.Pixel > 0) dc.DrawGeometry(brush, null, g);
             else
             {
-                if (s.Glow > 0) for (var i = 3; i >= 1; i--) { var gl = brush.Clone(); gl.Opacity = 0.10; gl.Freeze(); var wide = new Pen(gl, s.Width + s.Glow * i * 0.6) { LineJoin = PenLineJoin.Round }; wide.Freeze(); dc.DrawGeometry(null, wide, g); }
+                if (s.Glow > 0 && glow) for (var i = 3; i >= 1; i--) { var gl = brush.Clone(); gl.Opacity = 0.10; gl.Freeze(); var wide = new Pen(gl, s.Width + s.Glow * i * 0.6) { LineJoin = PenLineJoin.Round }; wide.Freeze(); dc.DrawGeometry(null, wide, g); }
                 var pen = new Pen(brush, s.Width) { LineJoin = PenLineJoin.Round, StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round }; pen.Freeze();
                 dc.DrawGeometry(null, pen, g);
             }
@@ -182,7 +182,7 @@ public sealed class PulseLine : FrameworkElement
         if (still) { Draw(freshLine, 0, w); return; }
         var p = s.Pixel; double at = p > 0 ? Math.Floor(head / p) * p : head, back = Flat(head + s.Gap); if (p > 0) back = Math.Ceiling(back / p) * p;
         Draw(freshLine, 0, at);
-        if (back < w) Draw(oldLine ??= Line(old, s), back, w);
+        if (back < w) Draw(oldLine ??= Line(old, s), back, w, !s.Steady);
         var y = h * s.Base - (h * s.Base - h * s.Top) * fresh[Col(head)];
         if (p > 0) dc.DrawRectangle(Skin.B(color), null, new Rect(at, Math.Round(y / p) * p - p, p * 2, p * 2));
         else if (s.Dot > 0) dc.DrawEllipse(Skin.B(color), null, new Point(head, y), s.Width * s.Dot, s.Width * s.Dot);

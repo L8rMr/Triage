@@ -34,6 +34,8 @@ public sealed record PulseStyle
     public Brush? Back;
     /// The line fades toward this color instead of turning see-through, so a grid under it doesn't show.
     public Color? Over;
+    /// The new pass stays bright all the way to the pen and the old one is Old all the way, as on a monitor; false: it dims with age.
+    public bool Steady;
 }
 public enum PulseSize { Big, Heart, Rule, Panel, Tiny }
 

@@ -485,7 +485,7 @@ public sealed class FilesPage : PageBase
         foreach (var (i, row, name) in rows)
         {
             var on = p.Selection.Contains(i.Path); if (row.On == on) continue;
-            row.On = on; name.FontWeight = on ? FontWeights.SemiBold : FontWeights.Normal; name.Foreground = on ? Look.SelectionText : i.Hidden ? Look.Secondary : Look.Text;
+            row.On = on; name.FontWeight = on ? Skin.Current.Weight(FontWeights.SemiBold) : FontWeights.Normal; name.Foreground = on ? Look.SelectionText : i.Hidden ? Look.Secondary : Look.Text;
         }
         if (over != null) over.Child = Preview();
         fit?.Invoke(); Foot();

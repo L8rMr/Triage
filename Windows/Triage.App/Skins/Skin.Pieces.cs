@@ -51,6 +51,8 @@ public abstract partial class Skin
     // MARK: Small measures for Windows' own controls (Skins/Styles.cs)
 
     public virtual string MenuShadow => "False";
+    /// Line height in menus, drop-downs, and text boxes, for a font whose own is too tall for the theme's rows; NaN for the font's own.
+    public virtual double ControlLeading => double.NaN;
     public virtual double KnobWidth => 26;
     public virtual double BarWidth => 14;
     public virtual double ThumbInset => 4;
