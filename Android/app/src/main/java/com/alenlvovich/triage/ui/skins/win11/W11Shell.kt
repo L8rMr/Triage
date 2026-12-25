@@ -75,6 +75,7 @@ import com.alenlvovich.triage.ui.skin.ShellState
 import com.alenlvovich.triage.ui.skin.StatusPill
 import com.alenlvovich.triage.ui.skin.TabWord
 import com.alenlvovich.triage.ui.skin.TextButton
+import com.alenlvovich.triage.ui.skin.ownLayer
 import com.alenlvovich.triage.ui.theme.Triage
 
 /** "78 bpm" over "Calm", beside the line. The line itself is what TalkBack reads. */
@@ -133,7 +134,7 @@ private fun TopRow(s: ShellState, nameHere: Boolean) {
             }
             // Remote leaves the pulse to this bar
             if (s.pulseInPage && !(s.route == "remote" && s.computer != null)) name()
-            else BarFit({ w -> PulseButton(s.heart, Modifier.width(w).height(30.dp), open = s.openHeart) }, { W11Beats(s.heart, s.openHeart) }) { name() }
+            else BarFit({ w -> PulseButton(s.heart, Modifier.width(w).height(30.dp).ownLayer(), open = s.openHeart) }, { W11Beats(s.heart, s.openHeart) }) { name() }
         }
         s.actions?.invoke(this)
         if (s.computer != null && s.here != null) AlertsButton(s, badge = { CountBadge(it, W11Ink.of("phoneBadge", p), Color.White) }) { Icon(Icons.Outlined.Notifications, null, tint = p.text) }

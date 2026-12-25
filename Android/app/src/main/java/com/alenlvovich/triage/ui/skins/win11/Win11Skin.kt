@@ -75,7 +75,8 @@ class Win11Skin : ClassicSkin("win11") {
 
     override fun pulseInk(p: Palette, level: Level) = kit?.pulseState(level, p.dark) ?: super.pulseInk(p, level)
     override fun pulse(p: Palette, place: PulsePlace, color: Color): PulseLook = when (place) {
-        PulsePlace.Small -> PulseLook(color, width = 1.5f, gap = 7f, dot = 1.35f, ends = 6f, speed = 36f, base = 0.78f, top = 0.06f)
+        // no soft ends: with them the line's gradient has six colors, which stops the test tablet's drawing for good
+        PulsePlace.Small -> PulseLook(color, width = 1.5f, gap = 7f, dot = 1.35f, ends = 0f, speed = 36f, base = 0.78f, top = 0.06f)
         PulsePlace.Page -> PulseLook(color, width = 1.5f, gap = 16f, dot = 2.1f, ends = 0f, speed = 115f, base = 0.78f, top = 0.08f)
         PulsePlace.Monitor -> PulseLook(color, width = 1.5f, gap = 18f, dot = 2.3f, ends = 0f, speed = 115f, base = 0.78f, top = 0.08f, grid = kit?.color("grid", p.dark))
     }

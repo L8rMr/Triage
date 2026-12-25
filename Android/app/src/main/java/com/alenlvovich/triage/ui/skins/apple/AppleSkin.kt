@@ -82,7 +82,7 @@ class AppleSkin : ClassicSkin("apple") {
     override fun number(p: Palette, size: Float) = TextStyle(fontFamily = kit?.font("number"), fontSize = size.sp, lineHeight = (size * 1.08f).sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.02f).em, fontFeatureSettings = "tnum")
     override fun pulseInk(p: Palette, level: Level): Color = kit?.pulseState(level, p.dark) ?: p.good
     override fun pulse(p: Palette, place: PulsePlace, color: Color): PulseLook = when (place) {
-        PulsePlace.Small -> PulseLook(color, width = 1.75f, gap = 6f, fade = 8f, dot = 0f, base = 0.76f, top = 0.08f, speed = 58f, ends = 10f)
+        PulsePlace.Small -> PulseLook(color, width = 1.75f, gap = 6f, fade = 8f, dot = 0f, base = 0.76f, top = 0.08f, speed = 58f, ends = 0f)      // its ends fade under [feather]
         PulsePlace.Page -> PulseLook(color, width = 2.5f, gap = 12f, fade = 14f, dot = 0f, base = 0.8f, top = 0.03f, speed = 96f, ends = 0f)
         PulsePlace.Monitor -> PulseLook(color, width = 2.5f, gap = 12f, fade = 14f, dot = 0f, base = 0.78f, top = 0.05f, speed = 96f, ends = 0f)
     }
