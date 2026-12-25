@@ -1,141 +1,118 @@
-BUILD SUCCESSFUL in 7m 4s
-46 mac1bit-computers
-65 mac1bit-help-menu
-82 mac1bit-space
-96 mac1bit-folder
-105 mac1bit-tool-sound
-114 mac1bit-tool-convert
-123 mac1bit-set-general
-131 mac1bit-heart-more
-142 mac1bit-big
-150 mac1bit-big-tools
-158 mac1bit-big-settings
-166 mac1bit-big-heart
-174 mac1bit-big-ask
-182 mac1bit-remote-more
-195 mac1bit-remote
-203 mac1bit-ask
-211 mac1bit-moving
-222 apple-computers
-234 apple-help-menu
-247 apple-space
-260 apple-folder
-269 apple-tool-sound
-277 apple-tool-convert
-284 apple-set-general
-293 apple-heart-more
-303 apple-big
-312 apple-big-tools
-died at apple-big-tools
-E/io.grpc.internal.z1( 1095): 	at android.os.Handler.dispatchMessage(Handler.java:99)
-E/io.grpc.internal.z1( 1095): 	at android.os.Looper.loopOnce(Looper.java:205)
-E/io.grpc.internal.z1( 1095): 	at android.os.Looper.loop(Looper.java:294)
-E/io.grpc.internal.z1( 1095): 	at android.os.HandlerThread.run(HandlerThread.java:67)
-W/SearchServiceCore( 1792): Abort, client detached.
-W/WindowOnBackDispatcher( 8125): OnBackInvokedCallback is not enabled for the application.
-W/WindowOnBackDispatcher( 8125): Set 'android:enableOnBackInvokedCallback="true"' in the application manifest.
-E/TaskPersister(  521): File error accessing recents directory (directory doesn't exist?).
+e: The daemon has terminated unexpectedly on startup attempt #1 with error code: 0. The daemon process output:
+BUILD SUCCESSFUL in 2m 58s
+52 apple-space
+65 apple-files
+74 apple-ask
+83 apple-remote
+92 apple-remote-more
+104 apple-big
+112 apple-big-tools
+119 apple-big-settings
+126 apple-big-ask
+134 apple-moving
+143 apple-moving-tools
+152 apple-moving-ask
+died at apple-moving-ask
+W/InputManager-JNI(  525): Input channel object '5e19dd5 Splash Screen com.alenlvovich.triage (client)' was disposed without first being removed with the input manager!
+W/SearchServiceCore( 1790): Abort, client detached.
+W/WindowOnBackDispatcher( 6617): OnBackInvokedCallback is not enabled for the application.
+W/WindowOnBackDispatcher( 6617): Set 'android:enableOnBackInvokedCallback="true"' in the application manifest.
+W/nlvovich.triage( 6617): Method java.lang.Object androidx.compose.runtime.snapshots.SnapshotStateMap.mutate(kotlin.jvm.functions.Function1) failed lock verification and will run slower.
+W/nlvovich.triage( 6617): Method void androidx.compose.runtime.snapshots.SnapshotStateMap.update(kotlin.jvm.functions.Function1) failed lock verification and will run slower.
+W/nlvovich.triage( 6617): Method boolean androidx.compose.runtime.snapshots.SnapshotStateMap.removeIf$runtime_release(kotlin.jvm.functions.Function1) failed lock verification and will run slower.
+E/TaskPersister(  525): File error accessing recents directory (directory doesn't exist?).
 -- emulator
-died at apple-big-tools
-E/nect.controller( 3820): Not starting debugger since process cannot load the jdwp agent.
-W/A       ( 1593): [Download] response code: 400
-W/marvin.talkback( 3825): Unexpected CPU variant for x86: x86_64.
-W/marvin.talkback( 3825): Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, tremont, kabylake, default
-W/ProcessStats(  545): Tracking association SourceState{bf090bd com.google.android.gms.persistent/10131 BTop #1675} whose proc state 2 is better than process ProcessState{488a8d4 com.google.android.gms/10131 pkg=com.google.android.gms} proc
-E/marvin.talkback( 3825): Not starting debugger since process cannot load the jdwp agent.
-W/MetricsFeatureProvider( 3624): Disabled westworld logs writing!!!
-W/ProviderHelper( 3818): Unknown dynamite feature providerinstaller.dynamite
+243 apple-moving-remote
+252 apple-dark-files
+260 apple-dark-tools
+268 apple-dark-tool
+276 apple-dark-settings
+283 apple-dark-appearance
+290 apple-dark-alerts
+298 apple-dark-ask
+305 apple-dark-apps
+312 apple-dark-space
+320 apple-dark-home
+327 apple-dark-needs
+334 apple-dark-remote
+342 apple-dark-big
+349 apple-dark-heart
+357 apple-dark-moving
+367 aqua-computers
+379 aqua-help-menu
+392 aqua-space
+405 aqua-folder
+413 aqua-tool-sound
+421 aqua-tool-convert
+428 aqua-set-general
+died at aqua-set-general
+E/SurfaceSyncGroup( 6125): Failed to receive transaction ready in 1000ms. Marking SurfaceSyncGroup(wmsSync-VRI[MainActivity]#0) as ready
+W/ziparchive(  522): Unable to open '/data/app/~~UL4eQMluZdEOOdQsiY2_Tw==/com.alenlvovich.triage-8Ab0SH4B6FrVuJmA9EN4bQ==/base.dm': No such file or directory
+E/SurfaceSyncGroup( 6125): Failed to receive transaction ready in 1000ms. Marking SurfaceSyncGroup(VRI[MainActivity]#1) as ready
+W/WindowOnBackDispatcher(  737): sendCancelIfRunning: isInProgress=falsecallback=android.view.ViewRootImpl$$ExternalSyntheticLambda17@e687b60
+W/InputManager-JNI(  522): Input channel object 'add78ec Splash Screen com.alenlvovich.triage (client)' was disposed without first being removed with the input manager!
+E/A       ( 1582): disposing SearchServiceClient after timeout []
+W/WindowOnBackDispatcher( 6125): OnBackInvokedCallback is not enabled for the application.
+W/WindowOnBackDispatcher( 6125): Set 'android:enableOnBackInvokedCallback="true"' in the application manifest.
 -- emulator
-INFO         | setDisplayActiveConfig: id:0, 1080x2400
-INFO         | emulatorSetupEnvironment: Environment scene is not required
-USER_INFO    | Emulator is performing a full startup. This may take upto two minutes, or more.
-INFO         | Boot completed in 25589 ms
-INFO         | Increasing screen off timeout, logcat buffer size to 2M.
-WARNING      | adb command '/usr/local/lib/android/sdk/platform-tools/adb -s emulator-5554 shell am broadcast -a com.android.emulator.multidisplay.START -n com.android.emulator.multidisplay/.MultiDisplayServiceReceiver --user 0 ' failed: 'B
-495 apple-big-settings
-died at apple-big-settings
-W/.android.gms.ui( 3698): Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, tremont, kabylake, default
-W/marvin.talkback( 3704): Unexpected CPU variant for x86: x86_64.
-W/marvin.talkback( 3704): Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, tremont, kabylake, default
-E/.android.gms.ui( 3698): Not starting debugger since process cannot load the jdwp agent.
-W/nect.controller( 3712): Unexpected CPU variant for x86: x86_64.
-W/nect.controller( 3712): Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, tremont, kabylake, default
-E/nect.controller( 3712): Not starting debugger since process cannot load the jdwp agent.
-E/marvin.talkback( 3704): Not starting debugger since process cannot load the jdwp agent.
--- emulator
-WARNING      | adb command '/usr/local/lib/android/sdk/platform-tools/adb -s emulator-5554 shell cmd overlay enable-exclusive --user current --category com.android.systemui.emulation.pixel_7 ' failed: ''
 WARNING      | adb command '/usr/local/lib/android/sdk/platform-tools/adb -s emulator-5554 shell cmd overlay enable-exclusive --user 0 --category com.android.systemui.emulation.pixel_7 ' failed: ''
-WARNING      | adb command '/usr/local/lib/android/sdk/platform-tools/adb -s emulator-5554 shell cmd overlay enable-exclusive --user current --category com.android.internal.emulation.pixel_7 ' failed: ''
-WARNING      | adb command '/usr/local/lib/android/sdk/platform-tools/adb -s emulator-5554 shell cmd overlay enable-exclusive --user current --category com.android.internal.emulation.pixel_7 ' failed: ''
+WARNING      | adb command '/usr/local/lib/android/sdk/platform-tools/adb -s emulator-5554 shell cmd overlay enable-exclusive --user 0 --category com.android.systemui.emulation.pixel_7 ' failed: ''
+WARNING      | adb command '/usr/local/lib/android/sdk/platform-tools/adb -s emulator-5554 shell cmd overlay enable-exclusive --user 0 --category com.android.systemui.emulation.pixel_7 ' failed: ''
 WARNING      | adb command '/usr/local/lib/android/sdk/platform-tools/adb -s emulator-5554 shell cmd overlay enable-exclusive --user current --category com.android.systemui.emulation.pixel_7 ' failed: ''
 WARNING      | adb command '/usr/local/lib/android/sdk/platform-tools/adb -s emulator-5554 shell am broadcast -a com.android.emulator.multidisplay.START -n com.android.emulator.multidisplay/.MultiDisplayServiceReceiver --user 0 ' failed: ''
-died at apple-big-settings
-W/YouTubeMusic( 1515): 	at java.lang.Thread.run(Thread.java:1012)
-W/YouTubeMusic( 1515): Caused by: efc
-W/YouTubeMusic( 1515): 	at zgl.run(PG:13)
-W/YouTubeMusic( 1515): 	... 5 more
-W/WindowOnBackDispatcher( 3158): OnBackInvokedCallback is not enabled for the application.
-W/WindowOnBackDispatcher( 3158): Set 'android:enableOnBackInvokedCallback="true"' in the application manifest.
-W/ActivityTaskManager(  525): Launch timeout has expired, giving up wake lock!
-W/A       ( 1518): [Download] response code: 400
+WARNING      | adb command '/usr/local/lib/android/sdk/platform-tools/adb -s emulator-5554 shell am broadcast -a com.android.emulator.multidisplay.START -n com.android.emulator.multidisplay/.MultiDisplayServiceReceiver --user 0 ' failed: 'a
+527 aqua-heart-more
+538 aqua-big
+546 aqua-big-tools
+died at aqua-big-tools
+E/SurfaceSyncGroup( 4361): Failed to receive transaction ready in 1000ms. Marking SurfaceSyncGroup(wmsSync-VRI[MainActivity]#0) as ready
+W/ziparchive(  541): Unable to open '/data/app/~~UL4eQMluZdEOOdQsiY2_Tw==/com.alenlvovich.triage-8Ab0SH4B6FrVuJmA9EN4bQ==/base.dm': No such file or directory
+E/SurfaceSyncGroup( 4361): Failed to receive transaction ready in 1000ms. Marking SurfaceSyncGroup(VRI[MainActivity]#1) as ready
+W/WindowOnBackDispatcher(  752): sendCancelIfRunning: isInProgress=falsecallback=android.view.ViewRootImpl$$ExternalSyntheticLambda17@c2c9068
+W/InputManager-JNI(  541): Input channel object 'acded0f Splash Screen com.alenlvovich.triage (client)' was disposed without first being removed with the input manager!
+W/WindowOnBackDispatcher( 4361): OnBackInvokedCallback is not enabled for the application.
+W/WindowOnBackDispatcher( 4361): Set 'android:enableOnBackInvokedCallback="true"' in the application manifest.
+E/TaskPersister(  541): File error accessing recents directory (directory doesn't exist?).
 -- emulator
 INFO         | emulatorSetupEnvironment: Environment scene is not required
 USER_INFO    | Emulator is performing a full startup. This may take upto two minutes, or more.
-INFO         | Boot completed in 27031 ms
+INFO         | Boot completed in 22181 ms
 INFO         | Increasing screen off timeout, logcat buffer size to 2M.
 WARNING      | adb command '/usr/local/lib/android/sdk/platform-tools/adb -s emulator-5554 shell am broadcast -a com.android.emulator.multidisplay.START -n com.android.emulator.multidisplay/.MultiDisplayServiceReceiver --user 0 ' failed: 'B
 WARNING      | adb command '/usr/local/lib/android/sdk/platform-tools/adb -s emulator-5554 shell am broadcast -a com.android.emulator.multidisplay.START -n com.android.emulator.multidisplay/.MultiDisplayServiceReceiver --user 0 ' failed: 'a
-683 apple-big-heart
-696 apple-big-ask
-706 apple-remote-more
-died at apple-remote-more
-W/ChimeraUtils( 1112): Module com.google.android.gms.nearby_en missing resource null(0)
-W/ziparchive(  523): Unable to open '/data/app/~~B4KyE-n1CNfHifvmEh3Xrg==/com.alenlvovich.triage-UH4F5B_PbLENuP9dNhveQw==/base.dm': No such file or directory
-W/WindowOnBackDispatcher(  732): sendCancelIfRunning: isInProgress=falsecallback=android.view.ViewRootImpl$$ExternalSyntheticLambda17@78693d2
-W/InputManager-JNI(  523): Input channel object 'dd7e027 Splash Screen com.alenlvovich.triage (client)' was disposed without first being removed with the input manager!
-W/healthd (    0): battery l=100 v=5000 t=25.0 h=2 st=2 c=900000 fc=3000000 cc=10 chg=a
-W/WindowOnBackDispatcher( 4102): OnBackInvokedCallback is not enabled for the application.
-W/WindowOnBackDispatcher( 4102): Set 'android:enableOnBackInvokedCallback="true"' in the application manifest.
-E/TaskPersister(  523): File error accessing recents directory (directory doesn't exist?).
--- emulator
-INFO         | emulatorSetupEnvironment: Environment scene is not required
-USER_INFO    | Emulator is performing a full startup. This may take upto two minutes, or more.
-INFO         | Boot completed in 26231 ms
-INFO         | Increasing screen off timeout, logcat buffer size to 2M.
-WARNING      | adb command '/usr/local/lib/android/sdk/platform-tools/adb -s emulator-5554 shell am broadcast -a com.android.emulator.multidisplay.START -n com.android.emulator.multidisplay/.MultiDisplayServiceReceiver --user 0 ' failed: 'B
-WARNING      | adb command '/usr/local/lib/android/sdk/platform-tools/adb -s emulator-5554 shell am broadcast -a com.android.emulator.multidisplay.START -n com.android.emulator.multidisplay/.MultiDisplayServiceReceiver --user 0 ' failed: 'a
-died at apple-remote-more
-W/MetricsFeatureProvider( 3607): Disabled westworld logs writing!!!
-W/MetricsFeatureProvider( 3607): Disabled westworld logs writing!!!
-W/ChimeraUtils( 1125): Module com.google.android.gms.nearby_en missing resource null(0)
-W/ChimeraUtils( 1125): Module com.google.android.gms.nearby_en missing resource null(0)
-W/WindowOnBackDispatcher( 3309): OnBackInvokedCallback is not enabled for the application.
-W/WindowOnBackDispatcher( 3309): Set 'android:enableOnBackInvokedCallback="true"' in the application manifest.
-W/SystemServiceRegistry( 1125): No service published for: persistent_data_block
-W/ndroid.systemui(  746): Suspending all threads took: 5.350ms
+645 aqua-big-settings
+died at aqua-big-settings
+W/YouTubeMusic( 1513): 	... 5 more
+W/WindowOnBackDispatcher( 4067): OnBackInvokedCallback is not enabled for the application.
+W/WindowOnBackDispatcher( 4067): Set 'android:enableOnBackInvokedCallback="true"' in the application manifest.
+E/TaskPersister(  519): File error accessing recents directory (directory doesn't exist?).
+W/BugleConnectivity( 2017): Unregister ConnectivityStateListener for subId -1 fail.
+W/BugleConnectivity( 2017): Unregister ConnectivityStateListener for subId -1 fail.
+W/LocationOracle( 1556): getBestLocation(): no location is available
+W/LocationOracle( 1556): No location returned by GMS core getLastLocation()
 -- emulator
 INFO         | Setting display: 0 configuration to: 1080x2400, dpi: 420x420 
 INFO         | setDisplayActiveConfig: id:0, 1080x2400
 INFO         | emulatorSetupEnvironment: Environment scene is not required
 USER_INFO    | Emulator is performing a full startup. This may take upto two minutes, or more.
-INFO         | Boot completed in 25804 ms
+INFO         | Boot completed in 22009 ms
 INFO         | Increasing screen off timeout, logcat buffer size to 2M.
-no "More" to tap (remote-more)
-898 apple-remote
-died at apple-remote
-E/MDD     ( 2038): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798209695946
-E/MDD     ( 2038): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798209695947
-E/MDD     ( 2038): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798209695948
-E/MDD     ( 2038): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798209695949
-E/MDD     ( 2038): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798209695950
-E/MDD     ( 2038): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798209695951
-E/MDD     ( 2038): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798209695952
-E/MDD     ( 2038): DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798209695953
--- emulator
-INFO         | Setting display: 0 configuration to: 1080x2400, dpi: 420x420 
-INFO         | setDisplayActiveConfig: id:0, 1080x2400
-INFO         | emulatorSetupEnvironment: Environment scene is not required
-USER_INFO    | Emulator is performing a full startup. This may take upto two minutes, or more.
-INFO         | Boot completed in 25276 ms
-INFO         | Increasing screen off timeout, logcat buffer size to 2M.
-gave up
+741 aqua-big-heart
+749 aqua-big-ask
+757 aqua-remote-more
+770 aqua-remote
+778 aqua-ask
+786 aqua-moving
+796 mac1bit-space
+808 mac1bit-files
+816 mac1bit-ask
+823 mac1bit-remote
+830 mac1bit-remote-more
+842 mac1bit-big
+849 mac1bit-big-tools
+857 mac1bit-big-settings
+864 mac1bit-big-ask
+871 mac1bit-moving
+880 mac1bit-moving-tools
+888 mac1bit-moving-ask
+896 mac1bit-moving-remote
