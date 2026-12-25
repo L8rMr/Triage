@@ -1,0 +1,6 @@
+e: file:///home/runner/work/Triage/Triage/Android/app/src/main/java/com/alenlvovich/triage/ui/skins/flip/FlipPlate.kt:137:61 Prohibited vararg parameter type 'androidx.compose.ui.graphics.Color'.
+e: file:///home/runner/work/Triage/Triage/Android/app/src/main/java/com/alenlvovich/triage/ui/skins/flip/FlipPlate.kt:226:87 Function invocation 'height(...)' expected.
+e: file:///home/runner/work/Triage/Triage/Android/app/src/main/java/com/alenlvovich/triage/ui/skins/flip/FlipPlate.kt:226:131 Unresolved reference 'width'.
+> Task :app:compileDebugKotlin FAILED
+BUILD FAILED in 2m 26s
+no app to picture: the build failed
