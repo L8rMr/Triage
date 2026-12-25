@@ -88,7 +88,7 @@ struct PulseTrace: View {
 
     private func draw(_ g: GraphicsContext, _ box: CGSize, _ look: PulseLook, _ e: ECGEngine, _ s: Sweep?) {
         guard box.width > 8, box.height > 8 else { return }
-        let ink = color ?? look.color ?? (live ? Color.pulse(bpm) : Color.quiet)
+        let ink = color ?? look.color ?? look.states.map { $0[bpm < 100 ? 0 : bpm < 140 ? 1 : 2] } ?? (live ? Color.pulse(bpm) : Color.quiet)
         if look.flow { return drawFlow(g, box, look, e, ink) }
         // a spike reaches 6% from the top, and the line rests at 80% of the height (82% when it's small)
         let base = box.height * (look.base ?? (size == .small ? 0.82 : 0.80)), up = base - box.height * look.top
@@ -150,7 +150,7 @@ struct PulseTrace: View {
         if s != nil, look.dot > 0 {
             let r = look.width * look.dot, at = CGPoint(x: box.width * CGFloat(head), y: base - CGFloat(e.signal(start + pen)) * up)
             let dot = CGRect(x: at.x - r, y: at.y - r, width: r * 2, height: r * 2)
-            g.fill(look.snap > 0 ? Path(dot) : Path(ellipseIn: dot), with: .color(ink))
+            g.fill(look.snap > 0 ? Path(dot) : Path(ellipseIn: dot), with: .color(look.tip ?? ink))
         }
     }
 

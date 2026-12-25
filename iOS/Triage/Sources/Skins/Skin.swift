@@ -126,6 +126,10 @@ struct Shell {
     let full: Bool
     /// The keyboard is up: tabs step aside for it.
     let typing: Bool
+    /// The computer's pulse, for a look that keeps it around the pages: the living line at a height, and what opens Heart (a sheet).
+    var pulse = PulseReading()
+    var line: (_ height: CGFloat) -> AnyView = { _ in AnyView(EmptyView()) }
+    var openHeart: () -> Void = {}
     /// The pages, with real navigation inside. `under`: how many points of its bottom are covered by a floating bar.
     let page: (_ under: CGFloat) -> AnyView
 }
@@ -197,6 +201,10 @@ struct PulseLook {
     var width: CGFloat = 2.25
     /// nil: green, amber, or red by how hard it's working.
     var color: Color? = nil
+    /// Calm, Busy, and Working hard, for a line on a ground of its own, where the page's word colors wouldn't show.
+    var states: [Color]? = nil
+    /// The dot at the pen. nil: the line's color.
+    var tip: Color? = nil
     var grid: Color? = nil
     var glow: CGFloat = 0
     /// Points left clear ahead of the pen.
